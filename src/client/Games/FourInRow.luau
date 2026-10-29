@@ -103,6 +103,23 @@ return {
 				return
 			end
 			pulsing = true
+			local colours = { UI.Colors.Accent, DISC[1], DISC[2], Color3.new(1, 1, 1) }
+			for k = 1, 20 do
+				local bit = UI.make("Frame", {
+					Position = UDim2.fromScale((k - 0.5) / 20, -0.05),
+					Size = UDim2.fromOffset(8, 12),
+					BackgroundColor3 = colours[k % #colours + 1],
+					ZIndex = 8,
+					Parent = board,
+				})
+				TweenService:Create(bit, TweenInfo.new(1.1 + (k % 4) * 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					Position = UDim2.fromScale((k - 0.5) / 20, 1.05),
+					Rotation = 220,
+				}):Play()
+				task.delay(1.8, function()
+					bit:Destroy()
+				end)
+			end
 			task.spawn(function()
 				for k = 1, 16 do
 					for _, i in cells do

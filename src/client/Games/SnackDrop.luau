@@ -526,11 +526,17 @@ return {
 		end
 
 		-- Effects for what the evaluator reports.
+		local streak = 0 -- catches in a row, for the call-outs only (scoring is unchanged)
 		local function onHappened(e: any)
 			local s = schedule :: Sim.Schedule
 			if e.kind == "catch" then
 				local snack = s.snacks[e.index]
 				popup(if snack.golden then "+50" else "+10", if snack.golden then Color3.fromRGB(255, 215, 60) else Color3.new(1, 1, 1), pos)
+				streak += 1
+				if streak % 5 == 0 then
+					popup(("%d in a row!"):format(streak), Color3.fromRGB(120, 255, 160), pos + Vector2.new(0, -2))
+					Sfx.play("LevelUp", 0.5, 1.2)
+				end
 				Sfx.play("Collect", 0.6, if snack.golden then 1.3 else 1)
 				local m = snackModels[e.index] or groundedModels[e.index]
 				if m then
@@ -549,6 +555,7 @@ return {
 					groundedModels[e.index] = m
 				end
 			elseif e.kind == "miss" then
+				streak = 0
 				local m = groundedModels[e.index]
 				if m then
 					m:Destroy()
@@ -645,11 +652,19 @@ return {
 				local snack = s.snacks[spawnedSnacks]
 				local shape = SNACK_SHAPES[snack.kind]
 				if snack.golden then
-					snackModels[spawnedSnacks] = model(
+					local golden = model(
 						folder,
 						"GoldenSnack",
 						{ { Vector3.new(1.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 210, 60), Enum.Material.Neon, Enum.PartType.Ball } }
 					)
+					local sparkles = Instance.new("Sparkles")
+					sparkles.SparkleColor = Color3.fromRGB(255, 230, 120)
+					sparkles.Parent = golden.PrimaryPart
+					local glow = Instance.new("PointLight")
+					glow.Color = Color3.fromRGB(255, 210, 60)
+					glow.Range = 8
+					glow.Parent = golden.PrimaryPart
+					snackModels[spawnedSnacks] = golden
 				else
 					snackModels[spawnedSnacks] = model(folder, "Snack", shape)
 				end

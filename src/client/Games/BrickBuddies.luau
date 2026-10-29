@@ -330,6 +330,38 @@ return {
 				if data.level then
 					if level > 0 and newLevel then
 						Sfx.play("LevelUp", 0.7)
+						local banner = UI.label({
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.fromScale(0.5, 0.55),
+							Size = UDim2.fromScale(0.8, 0.16),
+							Text = ("Level %d!"):format(data.level),
+							TextColor3 = Color3.fromRGB(255, 220, 80),
+							ZIndex = 8,
+							MaxTextSize = 52,
+							Parent = field,
+						})
+						banner.TextStrokeTransparency = 0
+						local pop = UI.make("UIScale", { Scale = 0.4, Parent = banner })
+						TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+						for k = 1, 16 do
+							local bit = UI.make("Frame", {
+								Position = UDim2.fromScale((k - 0.5) / 16, -0.05),
+								Size = UDim2.fromOffset(7, 11),
+								BackgroundColor3 = ROW_COLORS[k % #ROW_COLORS + 1],
+								ZIndex = 7,
+								Parent = field,
+							})
+							TweenService:Create(bit, TweenInfo.new(1 + (k % 4) * 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+								Position = UDim2.fromScale((k - 0.5) / 16, 1.05),
+								Rotation = 200,
+							}):Play()
+							task.delay(1.7, function()
+								bit:Destroy()
+							end)
+						end
+						task.delay(1.4, function()
+							banner:Destroy()
+						end)
 					end
 					level = data.level
 					shell:setStatus(("Level %d"):format(data.level))

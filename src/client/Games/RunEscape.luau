@@ -109,6 +109,14 @@ return {
 		end
 		for i, b in level.bots do
 			local f = frame(if b[1] == "vac" then Color3.fromRGB(230, 70, 70) else Color3.fromRGB(80, 140, 255), 6, 6)
+			if b[1] == "vac" then
+				for _, wx in { 0.22, 0.78 } do
+					local wheel = frame(Color3.fromRGB(25, 25, 30), 7, 99, f)
+					wheel.AnchorPoint = Vector2.new(0.5, 0.5)
+					wheel.Position = UDim2.fromScale(wx, 1)
+					wheel.Size = UDim2.fromScale(0.32, 0.5)
+				end
+			end
 			local eye = frame(Color3.new(1, 1, 1), 7, 99, f)
 			eye.Position = UDim2.fromScale(0.15, 0.2)
 			eye.Size = UDim2.fromScale(0.3, 0.4)
@@ -264,6 +272,19 @@ return {
 				Sfx.play("Point", 0.45, 0.9 + e.tier * 0.1)
 			elseif e.kind == "bot" then
 				Sfx.play("BrickPop", 0.6, 0.8)
+			elseif e.kind == "jump" then
+				for k = -1, 1 do
+					local puff = frame(Color3.fromRGB(200, 190, 230), 7, 99)
+					puff.BackgroundTransparency = 0.3
+					place(puff, s.x + k * 0.4 - 0.2, s.x + k * 0.4 + 0.2, s.y, s.y + 0.4)
+					TweenService:Create(puff, TweenInfo.new(0.3), {
+						Position = puff.Position + UDim2.fromScale(k * 0.02, 0.02),
+						BackgroundTransparency = 1,
+					}):Play()
+					task.delay(0.32, function()
+						puff:Destroy()
+					end)
+				end
 			elseif e.kind == "fire" then
 				Sfx.play("PaddleHit", 0.35, 1.6)
 			elseif e.kind == "stun" then
