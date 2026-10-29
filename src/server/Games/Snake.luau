@@ -1,12 +1,15 @@
 --!strict
--- Single-player Snake, simulated on the server. The client only sends
--- direction changes. Cells are packed as (y - 1) * N + x, y = 1 at the top.
+-- Single-player Snake. The player's device runs the game so turns respond
+-- instantly; the server hands out the random seed, records every turn the
+-- client reports, and replays the game with Shared.Sim.Snake to decide the
+-- real score. A client can't report more steps than real time allows.
 
-local Config = require(game.ReplicatedStorage.Shared.Config)
+local Shared = game.ReplicatedStorage.Shared
+local Sim = require(Shared.Sim.Snake)
 
-local N = Config.Snake.GridSize
-local DIRS = { U = { 0, -1 }, D = { 0, 1 }, L = { -1, 0 }, R = { 1, 0 } }
-local OPPOSITE = { U = "D", D = "U", L = "R", R = "L" }
+local COUNTDOWN = 1.5
+local TIME_TOLERANCE = 1.5 -- seconds of slack for network delay
+local IDLE_TIMEOUT = 12 -- seconds without any message ends the game
 
 local Snake = {}
 Snake.__index = Snake
@@ -15,88 +18,36 @@ function Snake.new(ctx: any)
 	local self = setmetatable({}, Snake)
 	self.ctx = ctx
 	self.alive = true
-	local mid = N // 2
-	self.body = { (mid - 1) * N + mid, (mid - 1) * N + mid - 1, (mid - 1) * N + mid - 2 }
-	self.dir = "R"
-	self.queue = {}
-	self.fruit = 0
-	self.interval = Config.Snake.StartInterval
-	self.fruitCell = 0
-	self:placeFruit()
+	self.seed = math.random(1, 2 ^ 30)
+	self.sim = Sim.new(self.seed)
+	self.turns = {} :: { [number]: string }
+	self.simTime = 0 -- game time the replay has used so far
+	self.startedAt = 0
+	self.lastMessage = os.clock()
 	return self
 end
 
-function Snake:placeFruit()
-	local occupied = {}
-	for _, cell in self.body do
-		occupied[cell] = true
-	end
-	local free = {}
-	for i = 1, N * N do
-		if not occupied[i] then
-			table.insert(free, i)
+-- Replays up to `target` steps, but never further than real time allows.
+function Snake:advanceTo(target: number)
+	local elapsed = os.clock() - self.startedAt + TIME_TOLERANCE
+	while self.sim.step < target and not self.sim.dead do
+		if self.simTime + self.sim.interval > elapsed then
+			break
 		end
+		self.simTime += self.sim.interval
+		Sim.step(self.sim, self.turns[self.sim.step + 1])
 	end
-	self.fruitCell = if #free > 0 then free[math.random(1, #free)] else 0
-end
-
-function Snake:send()
-	self.ctx.send(nil, {
-		body = self.body,
-		fruitCell = self.fruitCell,
-		fruit = self.fruit,
-		interval = self.interval,
-		grid = N,
-	})
-end
-
-function Snake:step(): boolean
-	local nextDir = table.remove(self.queue, 1)
-	if nextDir then
-		self.dir = nextDir
-	end
-	local head = self.body[1]
-	local x, y = (head - 1) % N + 1, (head - 1) // N + 1
-	local d = DIRS[self.dir]
-	x += d[1]
-	y += d[2]
-	if x < 1 or x > N or y < 1 or y > N then
-		return false
-	end
-	local newHead = (y - 1) * N + x
-	local growing = newHead == self.fruitCell
-	-- The tail moves out of the way this step unless the snake is growing.
-	local last = if growing then #self.body else #self.body - 1
-	for i = 1, last do
-		if self.body[i] == newHead then
-			return false
-		end
-	end
-	table.insert(self.body, 1, newHead)
-	if growing then
-		self.fruit += 1
-		if self.fruit % Config.Snake.SpeedUpEvery == 0 then
-			self.interval = math.max(Config.Snake.MinInterval, self.interval * Config.Snake.SpeedUpFactor)
-		end
-		self:placeFruit()
-	else
-		table.remove(self.body)
-	end
-	return true
 end
 
 function Snake:start()
-	self:send()
+	self.startedAt = os.clock() + COUNTDOWN
+	self.ctx.send(nil, { seed = self.seed, countdown = COUNTDOWN })
 	task.spawn(function()
-		task.wait(1.5)
 		while self.alive do
-			if not self:step() then
-				self:send()
+			task.wait(1)
+			if self.alive and os.clock() - self.lastMessage > IDLE_TIMEOUT then
 				self:finish()
-				return
 			end
-			self:send()
-			task.wait(self.interval)
 		end
 	end)
 end
@@ -105,17 +56,27 @@ function Snake:input(_index: number, payload: any)
 	if not self.alive then
 		return
 	end
+	self.lastMessage = os.clock()
 	if payload.forfeit == true then
 		self:finish()
 		return
 	end
-	local dir = payload.dir
-	if type(dir) ~= "string" or not DIRS[dir] then
-		return
+	local turn = payload.turn
+	if type(turn) == "table" and type(turn.step) == "number" and type(turn.dir) == "string" and Sim.DIRS[turn.dir] then
+		-- Only steps the replay hasn't reached yet can still be changed.
+		if turn.step > self.sim.step and turn.step < self.sim.step + 10000 then
+			self.turns[turn.step] = turn.dir
+		end
 	end
-	local lastDir = self.queue[#self.queue] or self.dir
-	if dir ~= lastDir and dir ~= OPPOSITE[lastDir] and #self.queue < 2 then
-		table.insert(self.queue, dir)
+	if type(payload.progress) == "number" then
+		self:advanceTo(payload.progress)
+		if self.sim.dead then
+			self:finish()
+		end
+	end
+	if type(payload.done) == "number" then
+		self:advanceTo(payload.done)
+		self:finish()
 	end
 end
 
@@ -124,7 +85,8 @@ function Snake:finish()
 		return
 	end
 	self.alive = false
-	self.ctx.finish({ fruit = self.fruit })
+	-- Pays for the fruit the server's replay counted, whatever the client says.
+	self.ctx.finish({ fruit = self.sim.fruit })
 end
 
 function Snake:leave(_index: number)
