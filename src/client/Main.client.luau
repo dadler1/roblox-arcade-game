@@ -108,7 +108,7 @@ UI.corner(8).Parent = boostBadge
 hudButton("👤", "Customize", 1, Menus.openCustomize)
 hudButton("💃", "Emotes", 2, Menus.openEmotes)
 hudButton("❓", "How to Play", 3, Menus.openHowToPlay)
-hudButton("🎡", "Wheels", 4, Menus.openWheels)
+hudButton("🎡", "Spin!", 4, Menus.openWheels)
 
 local hudButtons = { ticketButton, menuColumn }
 
