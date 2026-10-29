@@ -2,7 +2,7 @@
 
 A Roblox social hangout: a large arcade venue with board games, arcade
 cabinets, a snack bar and prize wheels. Code is Luau in `src/`, synced into
-Studio by Rojo. The Studio place is "Lawnmower RNG!" (placeId 138310403112781).
+Studio by Rojo. The Studio place is "Arcade Cafe" (placeId 138310403112781).
 
 ## Commands
 
