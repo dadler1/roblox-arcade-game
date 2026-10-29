@@ -173,7 +173,7 @@ return {
 		local banner = UI.label({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.42, 0.13),
+			Size = UDim2.fromScale(0.36, 0.085), -- fits the gap between the two rows of pits
 			BackgroundTransparency = 0.1,
 			BackgroundColor3 = Color3.fromRGB(40, 28, 18),
 			Text = "",

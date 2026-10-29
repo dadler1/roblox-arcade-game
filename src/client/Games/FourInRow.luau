@@ -22,6 +22,7 @@ return {
 			Parent = shell.body,
 		}, { UI.corner(14), UI.stroke(Color3.fromRGB(240, 200, 110), 4) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = COLS / ROWS, Parent = board })
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 190, 180)), Parent = board })
 
 		local discs: { [number]: Frame } = {}
 		for r = 1, ROWS do
@@ -33,9 +34,38 @@ return {
 					BackgroundColor3 = EMPTY,
 					Parent = board,
 				}, { UI.corner(999), UI.stroke(Color3.fromRGB(120, 80, 30), 2) })
+				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 175)), Parent = d })
 				discs[(r - 1) * COLS + c] = d
 			end
 		end
+		-- On your turn, hovering a column shows a see-through disc where yours would land.
+		local myTurn = false
+		local latestCells: { number }? = nil
+		local ghost = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromScale(0.8 / COLS, 0.8 / ROWS),
+			BackgroundColor3 = DISC[you] or DISC[1],
+			BackgroundTransparency = 0.5,
+			Visible = false,
+			ZIndex = 4,
+			Parent = board,
+		}, { UI.corner(999), UI.stroke(Color3.new(1, 1, 1), 2) })
+		local function showGhost(c: number?)
+			ghost.Visible = false
+			local cells = latestCells
+			if not c or not myTurn or not cells then
+				return
+			end
+			for r = 1, ROWS do
+				local i = (r - 1) * COLS + c
+				if cells[i] == 0 then
+					ghost.Position = discs[i].Position
+					ghost.Visible = true
+					return
+				end
+			end
+		end
+
 		local columns: { TextButton } = {}
 		for c = 1, COLS do
 			local col = UI.make("TextButton", {
@@ -49,9 +79,11 @@ return {
 			})
 			col.MouseEnter:Connect(function()
 				col.BackgroundTransparency = 0.88
+				showGhost(c)
 			end)
 			col.MouseLeave:Connect(function()
 				col.BackgroundTransparency = 1
+				showGhost(nil)
 			end)
 			col.Activated:Connect(function()
 				ctx.send({ col = c })
@@ -115,6 +147,9 @@ return {
 			onState = function(data: any)
 				local view = data.view
 				latest = view
+				latestCells = view.cells
+				myTurn = data.turn == you
+				ghost.Visible = false
 				if previous then
 					for i, v in view.cells do
 						if v ~= 0 and previous[i] == 0 then

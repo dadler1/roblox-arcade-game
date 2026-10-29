@@ -43,11 +43,23 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(16, 12, 26),
+			BackgroundColor3 = Color3.new(1, 1, 1),
 			ClipsDescendants = true,
 			Parent = shell.body,
 		}, { UI.corner(8), UI.stroke(Color3.fromRGB(255, 120, 60), 3) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = C.Width / C.Height, Parent = field })
+		-- A deep space-arcade backdrop with a faint grid, so the bricks glow against it
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(40, 24, 72), Color3.fromRGB(10, 8, 20)), Parent = field })
+		for k = 1, 7 do
+			UI.make("Frame", {
+				Position = UDim2.fromScale(k / 8, 0),
+				Size = UDim2.new(0, 1, 1, 0),
+				BackgroundColor3 = Color3.fromRGB(120, 90, 200),
+				BackgroundTransparency = 0.85,
+				BorderSizePixel = 0,
+				Parent = field,
+			})
+		end
 		UI.make("Frame", {
 			Size = UDim2.new(0, 2, 0.12, 0),
 			Position = UDim2.fromScale(0.5, 0.88),
@@ -86,7 +98,16 @@ return {
 						BorderSizePixel = 0,
 						Visible = false,
 						Parent = field,
-					}, { UI.corner(3) })
+					}, { UI.corner(4) })
+					-- Shading and a glowing edge give each brick some depth
+					UI.make("UIGradient", {
+						Rotation = 90,
+						Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)),
+						Parent = b,
+					})
+					local edge = UI.stroke(Color3.new(1, 1, 1), 1.5)
+					edge.Transparency = 0.55
+					edge.Parent = b
 					UI.label({
 						Name = "Icon",
 						Size = UDim2.fromScale(1, 1),
@@ -170,7 +191,7 @@ return {
 		for i = 1, 2 do
 			paddles[i] = UI.make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromScale(C.PaddleWidth / C.Width, 3 / C.Height),
+				Size = UDim2.fromScale(C.PaddleWidth / C.Width, 4.5 / C.Height),
 				Position = UDim2.fromScale(if i == 1 then 0.25 else 0.75, C.PaddleY / C.Height),
 				BackgroundColor3 = PADDLE[i],
 				Parent = field,
@@ -244,7 +265,7 @@ return {
 
 			shownWidth += (paddleWidth - shownWidth) * math.min(1, dt * 10)
 			for i = 1, 2 do
-				paddles[i].Size = UDim2.fromScale(shownWidth / C.Width, 3 / C.Height)
+				paddles[i].Size = UDim2.fromScale(shownWidth / C.Width, 4.5 / C.Height)
 				paddles[i].Position = UDim2.fromScale(paddleX[i] / C.Width, C.PaddleY / C.Height)
 			end
 		end)

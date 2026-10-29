@@ -28,29 +28,62 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(28, 96, 70),
+			BackgroundColor3 = Color3.new(1, 1, 1),
 			ClipsDescendants = true,
 			Parent = shell.body,
-		}, { UI.corner(8), UI.stroke(Color3.fromRGB(240, 240, 230), 3) })
+		}, { UI.corner(18), UI.stroke(Color3.fromRGB(60, 230, 255), 5) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = C.Width / C.Height, Parent = field })
+		-- An air hockey surface: glossy ice, a red centre line and circle, and
+		-- a coloured goal crease at each end.
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(240, 248, 255), Color3.fromRGB(226, 240, 252)), Parent = field })
 		UI.make("Frame", {
-			Size = UDim2.new(0, 3, 1, 0),
-			Position = UDim2.new(0.5, -1, 0, 0),
-			BackgroundColor3 = Color3.fromRGB(240, 240, 230),
-			BackgroundTransparency = 0.3,
+			Size = UDim2.new(0, 4, 1, 0),
+			Position = UDim2.new(0.5, -2, 0, 0),
+			BackgroundColor3 = Color3.fromRGB(230, 60, 70),
 			BorderSizePixel = 0,
 			Parent = field,
 		})
+		UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.26, 0.26 * C.Width / C.Height),
+			BackgroundTransparency = 1,
+			Parent = field,
+		}, { UI.corner(999), UI.stroke(Color3.fromRGB(230, 60, 70), 3) })
+		for i = 1, 2 do
+			UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(if i == 1 then 0 else 1, 0.5),
+				Size = UDim2.fromScale(0.2, 0.5),
+				BackgroundColor3 = PADDLE_COLORS[i],
+				BackgroundTransparency = 0.75,
+				Parent = field,
+			}, { UI.corner(999) })
+		end
+		-- Big faded score in each half
+		local bigScores: { TextLabel } = {}
+		for i = 1, 2 do
+			bigScores[i] = UI.label({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(if i == 1 then 0.25 else 0.75, 0.5),
+				Size = UDim2.fromScale(0.3, 0.5),
+				Text = "0",
+				TextColor3 = PADDLE_COLORS[i],
+				TextTransparency = 0.55,
+				MaxTextSize = 140,
+				Parent = field,
+			})
+		end
 
 		local paddles: { Frame } = {}
 		for i = 1, 2 do
 			paddles[i] = UI.make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromScale(3 / C.Width, C.PaddleHeight / C.Height),
+				Size = UDim2.fromScale(4.5 / C.Width, C.PaddleHeight / C.Height),
 				Position = UDim2.fromScale(if i == 1 then C.PaddleInset / C.Width else 1 - C.PaddleInset / C.Width, 0.5),
 				BackgroundColor3 = PADDLE_COLORS[i],
 				Parent = field,
-			}, { UI.corner(6), if i == you then UI.stroke(Color3.new(1, 1, 1), 2) else UI.stroke(PADDLE_COLORS[i], 0) })
+			}, { UI.corner(8), if i == you then UI.stroke(Color3.fromRGB(30, 30, 50), 3) else UI.stroke(PADDLE_COLORS[i], 0) })
 		end
 
 		-- The bagel: drawn a bit larger than its hit size so it reads clearly.
@@ -66,7 +99,7 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.34, 0.34),
-			BackgroundColor3 = Color3.fromRGB(28, 96, 70),
+			BackgroundColor3 = Color3.fromRGB(226, 240, 252),
 			Parent = bagel,
 		}, { UI.corner(999), UI.stroke(Color3.fromRGB(150, 92, 40), 1) })
 		for k = 1, 5 do -- sesame seeds, so the spin is visible
@@ -142,6 +175,8 @@ return {
 			onState = function(data: any)
 				if data.scores then
 					shell:setStatus(("%d  –  %d"):format(data.scores[1], data.scores[2]))
+					bigScores[1].Text = tostring(data.scores[1])
+					bigScores[2].Text = tostring(data.scores[2])
 					local total = data.scores[1] + data.scores[2]
 					if total > lastTotal then
 						Sfx.play("Point", 0.7)
