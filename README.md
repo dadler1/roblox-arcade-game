@@ -33,7 +33,8 @@ the venue freely in Studio. Delete it to get a fresh copy.
   buttons show "Coming soon".
 - **Cosmetics:** the catalog only has placeholder test items. Add real items to
   `src/shared/Catalog.luau` and delete the `TEST ITEMS` block.
-- **Final names** for Spell Volley and Brick Buddies: change `Config.GameNames`.
+- **Final name** for Brick Buddies: change `Config.GameNames`. (Bagel Tennis
+  is still `SpellVolley` in code, so saved data and station names don't change.)
 - **Studio API access** must be on (Game Settings → Security) for saving to
   work in Studio playtests. Playtests write to the real data store.
 
@@ -45,6 +46,13 @@ server command bar:
 
 ```lua
 game.ServerStorage.DevCommands:Invoke("tickets", game.Players:GetPlayers()[1], 500)
+```
+
+Automated tests for the payout rules live in `src/server/Tests`. Run them
+from the command bar in edit mode:
+
+```lua
+print(require(game.ServerScriptService.Server.Tests["PayoutRules.spec"])())
 ```
 
 ## Decisions not in the design doc

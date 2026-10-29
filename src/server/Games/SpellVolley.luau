@@ -1,17 +1,17 @@
 --!strict
--- Spell Volley: two wizards return a lightning orb. Player 1 is on the left.
--- The server owns the orb and caps how fast each wizard can move; clients
--- send the position they want their wizard at.
+-- Bagel Tennis (internal id SpellVolley): two paddles return a bagel.
+-- Player 1 is on the left. The server owns the bagel and caps how fast each
+-- paddle can move; clients send the position they want their paddle at.
+-- Ball physics live in Shared.Sim.Volley so clients can predict bounces.
 
 local RunService = game:GetService("RunService")
 
-local Config = require(game.ReplicatedStorage.Shared.Config)
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Volley = require(Shared.Sim.Volley)
 
 local C = Config.SpellVolley
-local SEND_INTERVAL = 1 / 20
-local SUBSTEP = 1 / 240
-local PADDLE_HALF_THICK = 1.5
-local MAX_ANGLE = math.rad(55)
+local SEND_INTERVAL = 1 / 30
 
 local SpellVolley = {}
 SpellVolley.__index = SpellVolley
@@ -23,28 +23,23 @@ function SpellVolley.new(ctx: any)
 	self.scores = { 0, 0 }
 	self.paddleY = { C.Height / 2, C.Height / 2 }
 	self.target = { C.Height / 2, C.Height / 2 }
-	self.paddleX = { C.PaddleInset, C.Width - C.PaddleInset }
 	self.server = 1
-	self.ball = Vector2.new(C.Width / 2, C.Height / 2)
-	self.vel = Vector2.zero
-	self.speed = C.StartSpeed
+	self.ball = { pos = Vector2.new(C.Width / 2, C.Height / 2), vel = Vector2.zero, speed = C.StartSpeed } :: Volley.Ball
 	self.serveAt = 0
 	self.sendAcc = 0
 	return self
 end
 
 function SpellVolley:serve()
-	self.ball = Vector2.new(C.Width / 2, C.Height / 2)
-	self.vel = Vector2.zero
-	self.speed = C.StartSpeed
+	self.ball = { pos = Vector2.new(C.Width / 2, C.Height / 2), vel = Vector2.zero, speed = C.StartSpeed }
 	self.serveAt = os.clock() + C.ServeDelay
 end
 
 function SpellVolley:launch()
-	-- The serving player sends the orb toward their opponent.
+	-- The serving player sends the bagel toward their opponent.
 	local dirX = if self.server == 1 then 1 else -1
 	local angle = math.rad(math.random(-30, 30))
-	self.vel = Vector2.new(math.cos(angle) * dirX, math.sin(angle)) * self.speed
+	self.ball.vel = Vector2.new(math.cos(angle) * dirX, math.sin(angle)) * self.ball.speed
 	self.serveAt = 0
 end
 
@@ -63,42 +58,18 @@ function SpellVolley:point(scorer: number)
 	self:serve()
 end
 
-function SpellVolley:substep(dt: number)
-	local r = C.BallRadius
-	local pos = self.ball + self.vel * dt
-	local vel = self.vel
-
-	if pos.Y - r < 0 then
-		pos = Vector2.new(pos.X, r)
-		vel = Vector2.new(vel.X, math.abs(vel.Y))
-	elseif pos.Y + r > C.Height then
-		pos = Vector2.new(pos.X, C.Height - r)
-		vel = Vector2.new(vel.X, -math.abs(vel.Y))
-	end
-
-	for i = 1, 2 do
-		local px = self.paddleX[i]
-		local movingToward = if i == 1 then vel.X < 0 else vel.X > 0
-		local faceX = if i == 1 then px + PADDLE_HALF_THICK else px - PADDLE_HALF_THICK
-		local touching = if i == 1 then pos.X - r <= faceX and pos.X >= px - PADDLE_HALF_THICK else pos.X + r >= faceX and pos.X <= px + PADDLE_HALF_THICK
-		if movingToward and touching and math.abs(pos.Y - self.paddleY[i]) <= C.PaddleHeight / 2 + r then
-			self.speed *= C.SpeedUpPerReturn
-			local offset = math.clamp((pos.Y - self.paddleY[i]) / (C.PaddleHeight / 2), -1, 1)
-			local angle = offset * MAX_ANGLE
-			local dirX = if i == 1 then 1 else -1
-			vel = Vector2.new(math.cos(angle) * dirX, math.sin(angle)) * self.speed
-			pos = Vector2.new(if i == 1 then faceX + r else faceX - r, pos.Y)
-		end
-	end
-
-	self.ball = pos
-	self.vel = vel
-
-	if pos.X < -r then
-		self:point(2)
-	elseif pos.X > C.Width + r then
-		self:point(1)
-	end
+function SpellVolley:sendFrame()
+	local b = self.ball
+	self.ctx.frame({
+		bx = b.pos.X,
+		by = b.pos.Y,
+		vx = b.vel.X,
+		vy = b.vel.Y,
+		sp = b.speed,
+		p1 = self.paddleY[1],
+		p2 = self.paddleY[2],
+		t = workspace:GetServerTimeNow(),
+	})
 end
 
 function SpellVolley:update(dt: number)
@@ -111,28 +82,22 @@ function SpellVolley:update(dt: number)
 	if self.serveAt > 0 then
 		if os.clock() >= self.serveAt then
 			self:launch()
+			self:sendFrame() -- tell clients right away so the serve starts smoothly
 		end
 	else
-		local remaining = dt
-		while remaining > 0 and self.alive and self.serveAt == 0 do
-			local step = math.min(SUBSTEP, remaining)
-			self:substep(step)
-			remaining -= step
+		local scorer = Volley.advance(self.ball, dt, self.paddleY)
+		if scorer then
+			self:point(scorer)
+			if self.alive then
+				self:sendFrame()
+			end
 		end
 	end
 
 	self.sendAcc += dt
 	if self.sendAcc >= SEND_INTERVAL and self.alive then
 		self.sendAcc = 0
-		self.ctx.frame({
-			bx = self.ball.X,
-			by = self.ball.Y,
-			vx = self.vel.X,
-			vy = self.vel.Y,
-			p1 = self.paddleY[1],
-			p2 = self.paddleY[2],
-			t = workspace:GetServerTimeNow(),
-		})
+		self:sendFrame()
 	end
 end
 

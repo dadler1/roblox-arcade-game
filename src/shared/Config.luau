@@ -12,7 +12,7 @@ Config.GameNames = {
 	Mancala = "Mancala",
 	FourInRow = "Four in a Row",
 	Snake = "Snake",
-	SpellVolley = "Spell Volley",
+	SpellVolley = "Bagel Tennis",
 	BrickBuddies = "Brick Buddies",
 }
 
@@ -75,7 +75,7 @@ Config.SpellVolley = {
 	BallRadius = 2.5,
 	StartSpeed = 70,
 	SpeedUpPerReturn = 1.06,
-	PointsToWin = 7,
+	PointsToWin = 3,
 	ServeDelay = 1.2,
 }
 
