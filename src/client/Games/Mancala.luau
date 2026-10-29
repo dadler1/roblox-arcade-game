@@ -3,7 +3,10 @@
 -- right; sowing runs left to right along the bottom, then back along the top.
 -- Each pit draws its stones instead of a number.
 
+local TweenService = game:GetService("TweenService")
+
 local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
 
 local WOOD = Color3.fromRGB(176, 120, 66)
 local PIT = Color3.fromRGB(110, 70, 36)
@@ -93,8 +96,9 @@ return {
 			Parent = area,
 		}, { UI.corner(24), UI.stroke(Color3.fromRGB(90, 56, 30), 4) })
 		-- Each side tinted in its owner's color
-		UI.make("Frame", { Size = UDim2.new(0.82, 0, 0.47, 0), Position = UDim2.fromScale(0.09, 0.02), BackgroundColor3 = THEIRS, BackgroundTransparency = 0.75, Parent = board }, { UI.corner(16) })
-		UI.make("Frame", { Size = UDim2.new(0.82, 0, 0.47, 0), Position = UDim2.fromScale(0.09, 0.51), BackgroundColor3 = MINE, BackgroundTransparency = 0.75, Parent = board }, { UI.corner(16) })
+		-- Each side tinted in its owner's color; the side whose turn it is glows.
+		local theirTint = UI.make("Frame", { Size = UDim2.new(0.82, 0, 0.47, 0), Position = UDim2.fromScale(0.09, 0.02), BackgroundColor3 = THEIRS, BackgroundTransparency = 0.75, Parent = board }, { UI.corner(16) })
+		local myTint = UI.make("Frame", { Size = UDim2.new(0.82, 0, 0.47, 0), Position = UDim2.fromScale(0.09, 0.51), BackgroundColor3 = MINE, BackgroundTransparency = 0.75, Parent = board }, { UI.corner(16) })
 
 		local cells: { [number]: TextButton } = {}
 		local stonePools: { [number]: { Frame } } = {}
@@ -137,27 +141,198 @@ return {
 		(cells[myStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = MINE;
 		(cells[theirStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = THEIRS
 
+		-- Turn banner across the middle of the board
+		local banner = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.42, 0.13),
+			BackgroundTransparency = 0.1,
+			BackgroundColor3 = Color3.fromRGB(40, 28, 18),
+			Text = "",
+			ZIndex = 6,
+			MaxTextSize = 26,
+			Parent = board,
+		})
+		UI.corner(999).Parent = banner
+
+		local function centerOf(i: number): UDim2
+			local b = cells[i]
+			return UDim2.fromScale(b.Position.X.Scale + b.Size.X.Scale / 2, b.Position.Y.Scale + b.Size.Y.Scale / 2)
+		end
+
+		-- A short label that pops up over a pit or store and fades away.
+		local function burst(i: number, text: string, color: Color3)
+			local label = UI.label({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = centerOf(i),
+				Size = UDim2.fromScale(0.3, 0.16),
+				Text = text,
+				TextColor3 = color,
+				TextStrokeTransparency = 0,
+				ZIndex = 8,
+				MaxTextSize = 34,
+				Parent = board,
+			})
+			local scale = UI.make("UIScale", { Scale = 0.4, Parent = label })
+			TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			task.delay(0.9, function()
+				TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				task.delay(0.35, function()
+					label:Destroy()
+				end)
+			end)
+		end
+
+		-- A stone that hops from one pit to another.
+		local function hop(from: number, to: number, duration: number)
+			local stone = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = centerOf(from),
+				Size = UDim2.fromScale(0.035, 0.06),
+				BackgroundColor3 = STONE_COLORS[math.random(1, #STONE_COLORS)],
+				ZIndex = 7,
+				Parent = board,
+			}, { UI.corner(999), UI.stroke(Color3.fromRGB(40, 30, 25), 1) })
+			TweenService:Create(stone, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { Position = centerOf(to) }):Play()
+			task.delay(duration, function()
+				stone:Destroy()
+			end)
+		end
+
+		local shown: { number }? = nil -- pit counts currently drawn
+		local queue: { any } = {}
+		local animating = false
+
+		local function draw(pits: { number })
+			for i, b in cells do
+				layoutStones(b :: any, stonePools[i], pits[i], aspects[i])
+			end
+		end
+
+		local function lockInput()
+			for _, b in cells do
+				b.Active = false
+			end
+		end
+
+		local function applyFinal(data: any)
+			local pits = data.view.pits
+			local myTurn = data.turn == you
+			draw(pits)
+			for i, b in cells do
+				local playable = myTurn and table.find(myPits, i) ~= nil and pits[i] > 0
+				b.Active = playable
+				local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
+				stroke.Color = if playable
+					then UI.Colors.Accent
+					elseif i == myStore then MINE
+					elseif i == theirStore then THEIRS
+					elseif i == data.view.last then Color3.fromRGB(230, 200, 140)
+					else Color3.fromRGB(70, 45, 20)
+				stroke.Thickness = if playable then 4 else 3
+			end
+			banner.Text = if myTurn then "Your turn!" else ("%s's turn"):format(theirName)
+			banner.TextColor3 = if myTurn then MINE else THEIRS
+			myTint.BackgroundTransparency = if myTurn then 0.45 else 0.8
+			theirTint.BackgroundTransparency = if myTurn then 0.8 else 0.45
+			shell:setTurn(data.turn, data.deadline)
+			shown = table.clone(pits)
+		end
+
+		-- Replays the move that turned `before` into the new state: stones
+		-- leave the chosen pit and drop one by one, then any capture or
+		-- end-of-game sweep moves the rest.
+		local function animateMove(before: { number }, data: any)
+			local pit = data.view.last
+			local mover = if pit and pit <= 6 then 1 else 2
+			local stones = if pit then before[pit] else 0
+			if not pit or stones == 0 then
+				return
+			end
+			lockInput()
+			local myMove = mover == you
+			local moverStore = if mover == 1 then 7 else 14
+			local skip = if mover == 1 then 14 else 7
+			local display = table.clone(before)
+			display[pit] = 0
+			draw(display)
+			local step = math.min(0.12, 1.6 / stones)
+			local pos = pit
+			local from = pit
+			for _ = 1, stones do
+				repeat
+					pos = pos % 14 + 1
+				until pos ~= skip
+				hop(from, pos, step)
+				task.wait(step)
+				display[pos] += 1
+				layoutStones(cells[pos] :: any, stonePools[pos], display[pos], aspects[pos])
+				Sfx.play("BrickPop", 0.25, 1.3 + math.random() * 0.3)
+				from = pos
+			end
+			local final = data.view.pits
+			-- Anything still different was a capture or the final sweep.
+			local differs = false
+			for i = 1, 14 do
+				if display[i] ~= final[i] then
+					differs = true
+					break
+				end
+			end
+			if pos == moverStore and data.turn == mover then
+				burst(moverStore, "Go again!", if myMove then MINE else THEIRS)
+				Sfx.play("LevelUp", 0.5)
+			end
+			if differs then
+				task.wait(0.25)
+				local captured = display[pos] == 1 and final[pos] == 0 and pos ~= moverStore
+				for i = 1, 14 do
+					if display[i] > final[i] and i ~= 7 and i ~= 14 then
+						local store = if captured then moverStore elseif i <= 6 then 7 else 14
+						hop(i, store, 0.3)
+					end
+				end
+				if captured then
+					burst(pos, "Capture!", Color3.fromRGB(255, 120, 120))
+					Sfx.play("Collect", 0.6)
+				end
+				task.wait(0.32)
+			end
+		end
+
+		local function run()
+			animating = true
+			while #queue > 0 do
+				local data = table.remove(queue, 1)
+				if shown and data.view.last then
+					local changed = false
+					for i = 1, 14 do
+						if (shown :: { number })[i] ~= data.view.pits[i] then
+							changed = true
+							break
+						end
+					end
+					if changed then
+						animateMove(shown :: { number }, data)
+					end
+				end
+				applyFinal(data)
+			end
+			animating = false
+		end
+
+		shell:setFooter("Most stones in your store wins. Ending in your store gives you another turn.")
+
 		return {
 			onState = function(data: any)
-				local pits = data.view.pits
-				local myTurn = data.turn == you
-				for i, b in cells do
-					layoutStones(b :: any, stonePools[i], pits[i], aspects[i])
-					local playable = myTurn and table.find(myPits, i) ~= nil and pits[i] > 0
-					b.Active = playable
-					local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-					stroke.Color = if playable
-						then UI.Colors.Accent
-						elseif i == myStore then MINE
-						elseif i == theirStore then THEIRS
-						elseif i == data.view.last then Color3.fromRGB(230, 200, 140)
-						else Color3.fromRGB(70, 45, 20)
-					stroke.Thickness = if playable then 4 else 3
+				table.insert(queue, data)
+				if not animating then
+					task.spawn(run)
 				end
-				shell:setTurn(data.turn, data.deadline)
-				shell:setFooter("Most stones in your store wins. Ending in your store gives you another turn.")
 			end,
-			destroy = function() end,
+			destroy = function()
+				table.clear(queue)
+			end,
 		}
 	end,
 }

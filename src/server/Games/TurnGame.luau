@@ -13,6 +13,7 @@ export type Spec = {
 	view: (state: any) -> any,
 	apply: (state: any, payload: any) -> (boolean, any?),
 	randomMove: (state: any) -> any?,
+	turnBonus: number?, -- extra seconds per turn, e.g. to cover a move animation
 }
 
 local TurnGame = {}
@@ -42,8 +43,9 @@ end
 function TurnGame:startTimer()
 	self.timerToken += 1
 	local token = self.timerToken
-	self.deadline = workspace:GetServerTimeNow() + Config.BoardGames.TurnSeconds
-	task.delay(Config.BoardGames.TurnSeconds, function()
+	local seconds = Config.BoardGames.TurnSeconds + (self.spec.turnBonus or 0)
+	self.deadline = workspace:GetServerTimeNow() + seconds
+	task.delay(seconds, function()
 		if self.alive and token == self.timerToken then
 			self:timeout()
 		end

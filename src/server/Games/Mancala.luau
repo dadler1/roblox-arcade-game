@@ -6,6 +6,8 @@ return {
 	new = function(ctx: any)
 		return TurnGame.new(ctx, {
 			newState = Rules.new,
+			-- Clients animate each move for up to about 2 seconds.
+			turnBonus = 2,
 			view = function(state)
 				return { pits = state.pits, last = state.last }
 			end,
