@@ -1,0 +1,78 @@
+--!strict
+-- All remotes live in ReplicatedStorage.Remotes. The server creates them;
+-- clients wait for them by name.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Net = {}
+
+-- Reliable events (server <-> client)
+Net.Events = {
+	"StationState", -- server -> client: waiting panel / cleared
+	"LeaveSeat", -- client -> server
+	"MatchStart", -- server -> client: game type, players, initial state
+	"MatchState", -- server -> client: turn-based state or arcade snapshot
+	"MatchInput", -- client -> server: a move or arcade input
+	"MatchResult", -- server -> client: results panel
+	"Profile", -- server -> client: tickets, inventory, equipped, boost
+	"Equip", -- client -> server
+	"Announce", -- server -> all: system chat line
+	"WheelResult", -- server -> client: spin outcome to animate
+	"Notice", -- server -> client: short toast
+}
+
+-- Unreliable events for high-rate arcade snapshots
+Net.Unreliable = {
+	"ArcadeFrame", -- server -> client
+	"ArcadeInput", -- client -> server
+}
+
+Net.Functions = {
+	"SpinWheel", -- client -> server: returns ok, message
+	"GetShop", -- client -> server: product availability for this player
+	"BuyProduct", -- client -> server: prompts a purchase
+}
+
+local folder: Folder
+
+if RunService:IsServer() then
+	local existing = ReplicatedStorage:FindFirstChild("Remotes")
+	if existing then
+		existing:Destroy()
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "Remotes"
+	for _, name in Net.Events do
+		local r = Instance.new("RemoteEvent")
+		r.Name = name
+		r.Parent = folder
+	end
+	for _, name in Net.Unreliable do
+		local r = Instance.new("UnreliableRemoteEvent")
+		r.Name = name
+		r.Parent = folder
+	end
+	for _, name in Net.Functions do
+		local r = Instance.new("RemoteFunction")
+		r.Name = name
+		r.Parent = folder
+	end
+	folder.Parent = ReplicatedStorage
+else
+	folder = ReplicatedStorage:WaitForChild("Remotes") :: Folder
+end
+
+function Net.event(name: string): RemoteEvent
+	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+function Net.unreliable(name: string): UnreliableRemoteEvent
+	return folder:WaitForChild(name) :: UnreliableRemoteEvent
+end
+
+function Net.func(name: string): RemoteFunction
+	return folder:WaitForChild(name) :: RemoteFunction
+end
+
+return Net

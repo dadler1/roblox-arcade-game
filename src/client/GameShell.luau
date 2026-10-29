@@ -1,0 +1,150 @@
+--!strict
+-- The panel every game is played in: player names and avatars, whose turn
+-- it is, the turn timer or score line, the game area and a Forfeit button.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local UI = require(script.Parent.UI)
+
+local GameShell = {}
+GameShell.__index = GameShell
+
+export type Start = {
+	matchId: string,
+	gameType: string,
+	gameName: string,
+	you: number,
+	names: { string },
+	userIds: { number },
+}
+
+local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true }
+
+function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
+	local self = setmetatable({}, GameShell)
+	self.start = start
+	self.deadline = nil :: number?
+	self.turn = nil :: number?
+
+	local arcade = ARCADE[start.gameType] == true
+	local panel = UI.panel(parent, "GamePanel", Vector2.new(720, 760))
+	if arcade then
+		panel.BackgroundColor3 = Color3.fromRGB(12, 10, 22)
+		panel:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(255, 70, 200)
+	end
+	self.panel = panel
+
+	local header = UI.make("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = panel })
+	self.nameplates = {}
+	for i, name in start.names do
+		local isLeft = i == 1
+		local plate = UI.make("Frame", {
+			Size = UDim2.new(0.38, 0, 1, 0),
+			Position = if isLeft then UDim2.fromScale(0, 0) else UDim2.fromScale(0.62, 0),
+			BackgroundColor3 = UI.Colors.PanelLight,
+			Parent = header,
+		}, { UI.corner(10) })
+		local stroke = UI.stroke(UI.Colors.Accent, 3)
+		stroke.Enabled = false
+		stroke.Parent = plate
+		local avatar = UI.make("ImageLabel", {
+			Size = UDim2.new(0, 48, 0, 48),
+			Position = if isLeft then UDim2.new(0, 4, 0.5, -24) else UDim2.new(1, -52, 0.5, -24),
+			BackgroundTransparency = 1,
+			Parent = plate,
+		}, { UI.corner(24) })
+		task.spawn(function()
+			local ok, image = pcall(function()
+				return Players:GetUserThumbnailAsync(start.userIds[i], Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+			end)
+			if ok then
+				avatar.Image = image
+			end
+		end)
+		UI.label({
+			Size = UDim2.new(1, -62, 1, -8),
+			Position = if isLeft then UDim2.new(0, 56, 0, 4) else UDim2.new(0, 6, 0, 4),
+			Text = name .. (if i == start.you then " (you)" else ""),
+			TextXAlignment = if isLeft then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
+			MaxTextSize = 22,
+			Parent = plate,
+		})
+		self.nameplates[i] = stroke
+	end
+
+	self.status = UI.label({
+		Size = if #start.names == 1 then UDim2.new(0.6, 0, 1, 0) else UDim2.new(0.24, 0, 1, 0),
+		Position = if #start.names == 1 then UDim2.fromScale(0.4, 0) else UDim2.fromScale(0.38, 0),
+		Text = start.gameName,
+		TextColor3 = UI.Colors.Accent,
+		MaxTextSize = 24,
+		Parent = header,
+	})
+
+	self.body = UI.make("Frame", {
+		Name = "Body",
+		Position = UDim2.new(0, 0, 0, 64),
+		Size = UDim2.new(1, 0, 1, -64 - 52),
+		BackgroundTransparency = 1,
+		Parent = panel,
+	})
+
+	local footer = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundTransparency = 1, Parent = panel })
+	self.footerText = UI.label({
+		Size = UDim2.new(0.7, 0, 1, 0),
+		Text = "",
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = UI.BodyFont,
+		MaxTextSize = 20,
+		Parent = footer,
+	})
+	UI.button({
+		Size = UDim2.new(0.26, 0, 1, 0),
+		Position = UDim2.fromScale(0.74, 0),
+		Text = "Forfeit",
+		BackgroundColor3 = UI.Colors.Bad,
+		TextColor3 = Color3.new(1, 1, 1),
+		Parent = footer,
+	}, onForfeit)
+
+	self.conn = RunService.RenderStepped:Connect(function()
+		self:tick()
+	end)
+	return self
+end
+
+-- Highlights whose turn it is and starts the countdown to `deadline`
+-- (server time). Pass nil to hide both.
+function GameShell:setTurn(turn: number?, deadline: number?)
+	self.turn = turn
+	self.deadline = deadline
+	for i, stroke in self.nameplates do
+		stroke.Enabled = turn == i
+	end
+end
+
+function GameShell:setStatus(text: string)
+	self.status.Text = text
+end
+
+function GameShell:setFooter(text: string)
+	self.footerText.Text = text
+end
+
+function GameShell:tick()
+	if self.turn and self.deadline then
+		local left = math.max(0, math.ceil(self.deadline - workspace:GetServerTimeNow()))
+		local mine = self.turn == self.start.you
+		self.status.Text = (if mine then "Your turn" else "Their turn") .. "  " .. left .. "s"
+		self.status.TextColor3 = if left <= 5 then UI.Colors.Bad elseif mine then UI.Colors.Accent else UI.Colors.Muted
+	end
+end
+
+function GameShell:destroy()
+	self.conn:Disconnect()
+	self.panel:Destroy()
+end
+
+return GameShell

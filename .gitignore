@@ -1,0 +1,12 @@
+# Place and model files built or saved locally
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.lock
+
+# Editor and OS
+.vscode/
+.DS_Store
+Thumbs.db
+sourcemap.json

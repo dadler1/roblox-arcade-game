@@ -1,0 +1,99 @@
+--!strict
+-- Every wheel prize. Items without a season drop from the ticket wheels;
+-- items with season = Config.Season.id drop only from the seasonal wheel.
+--
+-- Kinds and what they need:
+--   Pet        color, shape ("Ball" | "Block"), material (optional)
+--   Hat        color, shape                   -- worn on the head
+--   Back       color, shape                   -- worn on the back
+--   Animation  slot ("idle" | "walk" | "sit"), animationId
+--   Emote      animationId
+--
+-- Entries marked test = true are placeholders so the wheels can be tested.
+-- Delete the whole TEST ITEMS block once real items exist.
+
+export type Item = {
+	id: string,
+	name: string,
+	kind: string,
+	rarity: string,
+	season: string?,
+	test: boolean?,
+	color: Color3?,
+	shape: string?,
+	material: Enum.Material?,
+	slot: string?,
+	animationId: string?,
+}
+
+local items: { Item } = {}
+
+local function add(item: Item)
+	table.insert(items, item)
+end
+
+-- TEST ITEMS ----------------------------------------------------------------
+do
+	local grey = Color3.fromRGB(150, 150, 150)
+	local tint = {
+		Common = grey,
+		Rare = Color3.fromRGB(80, 150, 230),
+		Epic = Color3.fromRGB(160, 90, 230),
+		Legendary = Color3.fromRGB(240, 180, 50),
+	}
+	-- Roblox's own R15 emote animations, used only as stand-ins.
+	local testAnims = {
+		Common = "rbxassetid://507770239", -- wave
+		Rare = "rbxassetid://507770677", -- cheer
+		Epic = "rbxassetid://507771019", -- dance 1
+		Legendary = "rbxassetid://507776043", -- dance 2
+	}
+	local animSlots = { Common = "idle", Rare = "walk", Epic = "idle", Legendary = "sit" }
+
+	for _, rarity in { "Common", "Rare", "Epic", "Legendary" } do
+		add({ id = "TestPet" .. rarity, name = "Test Pet " .. rarity, kind = "Pet", rarity = rarity, test = true, color = tint[rarity], shape = "Ball", material = if rarity == "Legendary" then Enum.Material.Neon else nil })
+		add({ id = "TestHat" .. rarity, name = "Test Hat " .. rarity, kind = "Hat", rarity = rarity, test = true, color = tint[rarity], shape = "Block" })
+		add({ id = "TestBack" .. rarity, name = "Test Back " .. rarity, kind = "Back", rarity = rarity, test = true, color = tint[rarity], shape = "Block" })
+		add({ id = "TestAnim" .. rarity, name = "Test " .. animSlots[rarity] .. " Anim " .. rarity, kind = "Animation", rarity = rarity, test = true, slot = animSlots[rarity], animationId = testAnims[rarity] })
+		add({ id = "TestEmote" .. rarity, name = "Test Emote " .. rarity, kind = "Emote", rarity = rarity, test = true, animationId = testAnims[rarity] })
+		add({ id = "TestSeasonPet" .. rarity, name = "Test Season Pet " .. rarity, kind = "Pet", rarity = rarity, season = "Season1", test = true, color = tint[rarity], shape = "Block", material = Enum.Material.Neon })
+	end
+end
+-- END TEST ITEMS ------------------------------------------------------------
+
+local byId: { [string]: Item } = {}
+for _, item in items do
+	assert(not byId[item.id], "Duplicate catalog id " .. item.id)
+	byId[item.id] = item
+end
+
+local Catalog = {}
+
+Catalog.Items = items
+
+function Catalog.get(id: string): Item?
+	return byId[id]
+end
+
+-- Items a wheel can drop, grouped by rarity. season = nil for ticket wheels.
+function Catalog.pool(season: string?): { [string]: { Item } }
+	local pool: { [string]: { Item } } = { Common = {}, Rare = {}, Epic = {}, Legendary = {} }
+	for _, item in items do
+		if item.season == season and pool[item.rarity] then
+			table.insert(pool[item.rarity], item)
+		end
+	end
+	return pool
+end
+
+-- Kinds that occupy an equip slot, and which slot. Emotes are not equipped.
+function Catalog.slotFor(item: Item): string?
+	if item.kind == "Pet" or item.kind == "Hat" or item.kind == "Back" then
+		return item.kind
+	elseif item.kind == "Animation" then
+		return "Anim_" .. (item.slot or "idle")
+	end
+	return nil
+end
+
+return Catalog

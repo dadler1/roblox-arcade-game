@@ -1,0 +1,206 @@
+--!strict
+-- Equips owned cosmetics on the player's character: a following pet, hats
+-- and back items worn as accessories, and animation replacements. Emotes
+-- are played by the client and need nothing here.
+
+local Players = game:GetService("Players")
+
+local Shared = game.ReplicatedStorage.Shared
+local Catalog = require(Shared.Catalog)
+local Net = require(Shared.Net)
+local DataService = require(script.Parent.DataService)
+
+local CosmeticService = {}
+
+local petsFolder = Instance.new("Folder")
+petsFolder.Name = "Pets"
+petsFolder.Parent = workspace
+
+local pets: { [Player]: BasePart } = {}
+
+-- Where each animation slot lives in the default R15 Animate script.
+local ANIM_PATHS = {
+	idle = { { "idle", "Animation1" }, { "idle", "Animation2" } },
+	walk = { { "walk", "WalkAnim" }, { "run", "RunAnim" } },
+	sit = { { "sit", "SitAnim" } },
+}
+
+local function makePart(item: Catalog.Item, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Shape = if item.shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
+	part.Size = size
+	part.Color = item.color or Color3.new(1, 1, 1)
+	part.Material = item.material or Enum.Material.SmoothPlastic
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	return part
+end
+
+local function clearPet(player: Player)
+	local pet = pets[player]
+	if pet then
+		pet:Destroy()
+		pets[player] = nil
+	end
+end
+
+local function applyPet(player: Player, character: Model, item: Catalog.Item?)
+	clearPet(player)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not item or not root then
+		return
+	end
+	local pet = makePart(item, Vector3.new(1.6, 1.6, 1.6))
+	pet.Name = player.Name .. "_Pet"
+	pet.CFrame = root.CFrame * CFrame.new(3, 1, 2)
+
+	local petAttach = Instance.new("Attachment")
+	petAttach.Parent = pet
+	local anchor = Instance.new("Attachment")
+	anchor.Name = "PetAnchor"
+	anchor.Position = Vector3.new(3, 1, 2)
+	anchor.Parent = root
+
+	local align = Instance.new("AlignPosition")
+	align.Attachment0 = petAttach
+	align.Attachment1 = anchor
+	align.Responsiveness = 18
+	align.MaxForce = 1e5
+	align.Parent = pet
+	local orient = Instance.new("AlignOrientation")
+	orient.Attachment0 = petAttach
+	orient.Attachment1 = anchor
+	orient.Responsiveness = 12
+	orient.Parent = pet
+
+	pet.Destroying:Connect(function()
+		anchor:Destroy()
+	end)
+	pet.Parent = petsFolder
+	pcall(function()
+		pet:SetNetworkOwner(player)
+	end)
+	pets[player] = pet
+end
+
+local function applyAccessory(character: Model, slot: string, item: Catalog.Item?)
+	local name = "Cosmetic_" .. slot
+	local existing = character:FindFirstChild(name)
+	if existing then
+		existing:Destroy()
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not item or not humanoid then
+		return
+	end
+	local accessory = Instance.new("Accessory")
+	accessory.Name = name
+	local handle = makePart(item, if slot == "Hat" then Vector3.new(1.3, 0.7, 1.3) else Vector3.new(1.4, 1.6, 0.4))
+	handle.Name = "Handle"
+	local attach = Instance.new("Attachment")
+	attach.Name = if slot == "Hat" then "HatAttachment" else "BodyBackAttachment"
+	attach.Position = if slot == "Hat" then Vector3.new(0, -0.2, 0) else Vector3.zero
+	attach.Parent = handle
+	handle.Parent = accessory
+	humanoid:AddAccessory(accessory)
+end
+
+local function applyAnimation(character: Model, animSlot: string, item: Catalog.Item?)
+	local animate = character:FindFirstChild("Animate")
+	local paths = ANIM_PATHS[animSlot]
+	if not animate or not paths then
+		return
+	end
+	for _, path in paths do
+		local folder = animate:FindFirstChild(path[1])
+		local anim = folder and folder:FindFirstChild(path[2])
+		if anim and anim:IsA("Animation") then
+			-- Remember the default so unequipping can restore it.
+			if anim:GetAttribute("DefaultId") == nil then
+				anim:SetAttribute("DefaultId", anim.AnimationId)
+			end
+			anim.AnimationId = if item and item.animationId then item.animationId else anim:GetAttribute("DefaultId")
+		end
+	end
+end
+
+local function applySlot(player: Player, slot: string, item: Catalog.Item?)
+	local character = player.Character
+	if not character then
+		return
+	end
+	if slot == "Pet" then
+		applyPet(player, character, item)
+	elseif slot == "Hat" or slot == "Back" then
+		applyAccessory(character, slot, item)
+	elseif slot:sub(1, 5) == "Anim_" then
+		applyAnimation(character, slot:sub(6), item)
+	end
+end
+
+local function applyAll(player: Player)
+	local p = DataService.get(player)
+	if not p then
+		return
+	end
+	for slot, id in p.equipped do
+		local item = Catalog.get(id)
+		if item and p.inventory[id] then
+			applySlot(player, slot, item)
+		end
+	end
+end
+
+local function onEquip(player: Player, itemId: any)
+	if type(itemId) ~= "string" then
+		return
+	end
+	local p = DataService.get(player)
+	local item = Catalog.get(itemId)
+	if not p or not item or not p.inventory[itemId] then
+		return
+	end
+	local slot = Catalog.slotFor(item)
+	if not slot then
+		return
+	end
+	if p.equipped[slot] == itemId then
+		p.equipped[slot] = nil
+		applySlot(player, slot, nil)
+	else
+		p.equipped[slot] = itemId
+		applySlot(player, slot, item)
+	end
+	DataService.push(player)
+end
+
+local function onPlayer(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		if not DataService.waitFor(player) then
+			return
+		end
+		character:WaitForChild("HumanoidRootPart", 10)
+		character:WaitForChild("Animate", 10)
+		applyAll(player)
+	end)
+	if player.Character then
+		task.spawn(function()
+			if DataService.waitFor(player) then
+				applyAll(player)
+			end
+		end)
+	end
+end
+
+function CosmeticService.start()
+	Net.event("Equip").OnServerEvent:Connect(onEquip)
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(clearPet)
+end
+
+return CosmeticService

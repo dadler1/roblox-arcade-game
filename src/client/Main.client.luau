@@ -1,0 +1,303 @@
+--!strict
+-- Client entry point: HUD, seat panels, game screens, results, menus,
+-- chat announcements and the spinning prize wheel decoration.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Net = require(Shared.Net)
+local GameShell = require(script.Parent.GameShell)
+local Menus = require(script.Parent.Menus)
+local State = require(script.Parent.State)
+local UI = require(script.Parent.UI)
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local GameUIs: { [string]: any } = {
+	Checkers = require(script.Parent.Games.Checkers),
+	Mancala = require(script.Parent.Games.Mancala),
+	FourInRow = require(script.Parent.Games.FourInRow),
+	Snake = require(script.Parent.Games.Snake),
+	SpellVolley = require(script.Parent.Games.SpellVolley),
+	BrickBuddies = require(script.Parent.Games.BrickBuddies),
+}
+
+-- HUD ---------------------------------------------------------------------------
+
+-- The player list sits where the Customize button goes and catches its taps,
+-- and there are no tools, so both core panels are off.
+local StarterGui = game:GetService("StarterGui")
+for _, coreGui in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack } do
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(coreGui, false)
+	end)
+end
+
+local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Parent = playerGui })
+
+local function hudButton(icon: string, label: string, anchor: Vector2, pos: UDim2, onClick: () -> ()): TextButton
+	local b = UI.button({
+		Name = label .. "Button",
+		AnchorPoint = anchor,
+		Position = pos,
+		Size = UDim2.fromOffset(64, 64),
+		Text = "",
+		BackgroundColor3 = UI.Colors.Panel,
+		Parent = hud,
+	}, onClick)
+	UI.stroke(UI.Colors.Accent, 2).Parent = b
+	UI.label({ Size = UDim2.fromScale(1, 0.68), Text = icon, Parent = b })
+	UI.label({ Position = UDim2.fromScale(0, 0.66), Size = UDim2.fromScale(1, 0.34), Text = label, Font = UI.BodyFont, MaxTextSize = 12, Parent = b })
+	return b
+end
+
+local ticketButton = UI.button({
+	Name = "TicketButton",
+	Position = UDim2.fromOffset(12, 12),
+	Size = UDim2.fromOffset(170, 48),
+	Text = "",
+	BackgroundColor3 = UI.Colors.Panel,
+	Parent = hud,
+}, function()
+	Menus.openShop()
+end)
+UI.stroke(UI.Colors.Accent, 2).Parent = ticketButton
+local ticketLabel = UI.label({ Size = UDim2.fromScale(1, 1), Text = "🎟 0", MaxTextSize = 28, Parent = ticketButton })
+local boostBadge = UI.label({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 6, 0, -10),
+	Size = UDim2.fromOffset(46, 22),
+	BackgroundTransparency = 0,
+	BackgroundColor3 = UI.Colors.Good,
+	Text = "2×",
+	TextColor3 = Color3.fromRGB(10, 40, 20),
+	Visible = false,
+	MaxTextSize = 16,
+	Parent = ticketButton,
+})
+UI.corner(8).Parent = boostBadge
+
+local hudButtons = {
+	ticketButton,
+	hudButton("👤", "Customize", Vector2.new(1, 0), UDim2.new(1, -12, 0, 12), Menus.openCustomize),
+	hudButton("💃", "Emotes", Vector2.new(1, 0.5), UDim2.new(1, -12, 0.5, 0), Menus.openEmotes),
+	hudButton("🎡", "Wheels", Vector2.new(0, 1), UDim2.new(0, 12, 1, -12), Menus.openWheels),
+}
+
+local function setHudVisible(visible: boolean)
+	for _, b in hudButtons do
+		b.Visible = visible
+	end
+end
+
+State.changed:Connect(function()
+	ticketLabel.Text = "🎟 " .. UI.formatNumber(State.profile.tickets)
+	boostBadge.Visible = State.profile.boostUntil > os.time()
+end)
+
+-- Toasts ------------------------------------------------------------------------
+
+local toastGui: ScreenGui = UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, Parent = playerGui })
+local toastToken = 0
+local function toast(text: string)
+	toastToken += 1
+	local token = toastToken
+	local existing = toastGui:FindFirstChild("Toast")
+	if existing then
+		existing:Destroy()
+	end
+	local t = UI.label({
+		Name = "Toast",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.new(0.8, 0, 0, 40),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = UI.Colors.Panel,
+		Text = text,
+		Font = UI.BodyFont,
+		MaxTextSize = 20,
+		Parent = toastGui,
+	})
+	UI.make("UISizeConstraint", { MaxSize = Vector2.new(520, 40), Parent = t })
+	UI.corner(10).Parent = t
+	task.delay(3, function()
+		if token == toastToken then
+			t:Destroy()
+		end
+	end)
+end
+Menus.setToast(toast)
+Net.event("Notice").OnClientEvent:Connect(toast)
+
+-- Seats, games and results ----------------------------------------------------------
+
+local seatGui: ScreenGui = UI.make("ScreenGui", { Name = "Seat", ResetOnSpawn = false, DisplayOrder = 8, Parent = playerGui })
+local waitingPanel: Frame? = nil
+
+local function clearWaiting()
+	if waitingPanel then
+		waitingPanel:Destroy()
+		waitingPanel = nil
+	end
+end
+
+local function leaveSeat()
+	Net.event("LeaveSeat"):FireServer()
+end
+
+Net.event("StationState").OnClientEvent:Connect(function(data)
+	clearWaiting()
+	if data.state == "waiting" then
+		Menus.close()
+		local panel = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -24),
+			Size = UDim2.fromOffset(340, 110),
+			BackgroundColor3 = UI.Colors.Panel,
+			Parent = seatGui,
+		}, { UI.corner(14), UI.stroke(UI.Colors.Accent, 2), UI.padding(10) })
+		UI.label({ Size = UDim2.fromScale(1, 0.32), Text = data.game, TextColor3 = UI.Colors.Accent, MaxTextSize = 22, Parent = panel })
+		UI.label({ Position = UDim2.fromScale(0, 0.32), Size = UDim2.fromScale(1, 0.28), Text = "Waiting for more players…", Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
+		UI.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.5, 0.34), Text = "Leave", BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Parent = panel }, leaveSeat)
+		waitingPanel = panel
+	end
+end)
+
+local gameGui: ScreenGui = UI.make("ScreenGui", { Name = "Game", ResetOnSpawn = false, DisplayOrder = 10, Parent = playerGui })
+local current: { shell: any, controller: any, matchId: string }? = nil
+
+local function closeGame()
+	if current then
+		current.controller.destroy()
+		current.shell:destroy()
+		current = nil
+	end
+	setHudVisible(true)
+end
+
+Net.event("MatchStart").OnClientEvent:Connect(function(start)
+	closeGame()
+	clearWaiting()
+	Menus.close()
+	setHudVisible(false)
+	local matchId = start.matchId
+	local shell = GameShell.new(gameGui, start, function()
+		Net.event("MatchInput"):FireServer(matchId, { forfeit = true })
+	end)
+	local controller = GameUIs[start.gameType].mount(shell, {
+		you = start.you,
+		names = start.names,
+		send = function(payload)
+			Net.event("MatchInput"):FireServer(matchId, payload)
+		end,
+		sendArcade = function(payload)
+			Net.unreliable("ArcadeInput"):FireServer(matchId, payload)
+		end,
+	})
+	current = { shell = shell, controller = controller, matchId = matchId }
+end)
+
+Net.event("MatchState").OnClientEvent:Connect(function(matchId, data)
+	if current and current.matchId == matchId then
+		current.controller.onState(data)
+	end
+end)
+
+Net.unreliable("ArcadeFrame").OnClientEvent:Connect(function(matchId, frame)
+	if current and current.matchId == matchId and current.controller.onFrame then
+		current.controller.onFrame(frame)
+	end
+end)
+
+local resultsPanel: Frame? = nil
+Net.event("MatchResult").OnClientEvent:Connect(function(msg)
+	clearWaiting()
+	-- Let the final board stay visible for a moment under the results.
+	local closing = current
+	task.delay(1.5, function()
+		if current == closing then
+			closeGame()
+		end
+	end)
+	if resultsPanel then
+		resultsPanel:Destroy()
+	end
+	local panel = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(360, 230),
+		BackgroundColor3 = UI.Colors.Panel,
+		Parent = seatGui,
+	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 3), UI.padding(14) })
+	resultsPanel = panel
+	UI.label({ Size = UDim2.fromScale(1, 0.14), Text = msg.game, TextColor3 = UI.Colors.Muted, MaxTextSize = 18, Parent = panel })
+	UI.label({ Position = UDim2.fromScale(0, 0.14), Size = UDim2.fromScale(1, 0.24), Text = msg.title, TextColor3 = UI.Colors.Accent, MaxTextSize = 36, Parent = panel })
+	UI.label({ Position = UDim2.fromScale(0, 0.38), Size = UDim2.fromScale(1, 0.14), Text = msg.detail, Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
+	UI.label({ Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.18), Text = ("+%d 🎟"):format(msg.tickets), TextColor3 = if msg.tickets > 0 then UI.Colors.Good else UI.Colors.Muted, MaxTextSize = 30, Parent = panel })
+	if msg.note then
+		UI.label({ Position = UDim2.fromScale(0, 0.7), Size = UDim2.fromScale(1, 0.12), Text = msg.note, TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 14, Parent = panel })
+	end
+	UI.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.4, 0.16), Text = "OK", Parent = panel }, function()
+		panel:Destroy()
+	end)
+	task.delay(8, function()
+		if panel.Parent then
+			panel:Destroy()
+		end
+	end)
+end)
+
+-- No jumping out of a seat by accident during a game; the Leave and Forfeit
+-- buttons are the way out.
+local function applyJump()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, not player:GetAttribute("InGame"))
+	end
+end
+player:GetAttributeChangedSignal("InGame"):Connect(applyJump)
+player.CharacterAdded:Connect(function(character)
+	character:WaitForChild("Humanoid")
+	applyJump()
+	closeGame()
+	clearWaiting()
+end)
+
+-- Profile, wheel results and announcements ---------------------------------------------
+
+Net.event("Profile").OnClientEvent:Connect(State.set)
+Net.event("WheelResult").OnClientEvent:Connect(function(result)
+	task.spawn(Menus.showSpin, result)
+end)
+
+Net.event("Announce").OnClientEvent:Connect(function(text, rarity)
+	local channels = TextChatService:FindFirstChild("TextChannels")
+	local general = channels and channels:FindFirstChild("RBXGeneral")
+	if general and general:IsA("TextChannel") then
+		local color = Config.RarityColors[rarity] or UI.Colors.Accent
+		general:DisplaySystemMessage(("<font color=\"#%s\">🎡 %s</font>"):format(color:ToHex(), text))
+	end
+end)
+
+-- Decorative prize wheel ---------------------------------------------------------------
+
+task.spawn(function()
+	local venue = workspace:WaitForChild("Venue", 30)
+	local wheel = venue and venue:FindFirstChild("PrizeCorner", true)
+	local model = wheel and wheel:FindFirstChild("Wheel")
+	if not model or not model:IsA("Model") or not model.PrimaryPart then
+		return
+	end
+	local pivot = model:GetPivot()
+	local angle = 0
+	RunService.RenderStepped:Connect(function(dt)
+		angle += dt * 0.6
+		-- The hub is a cylinder whose axis is its local X.
+		model:PivotTo(pivot * CFrame.Angles(angle, 0, 0))
+	end)
+end)

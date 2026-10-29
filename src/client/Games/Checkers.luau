@@ -1,0 +1,144 @@
+--!strict
+-- Checkers board. Each player sees their own pieces at the bottom.
+-- Tap one of your pieces, then a highlighted square.
+
+local Shared = game.ReplicatedStorage.Shared
+local Rules = require(Shared.Rules.Checkers)
+local UI = require(script.Parent.Parent.UI)
+
+local LIGHT = Color3.fromRGB(236, 222, 196)
+local DARK = Color3.fromRGB(122, 78, 52)
+local PIECE = { Color3.fromRGB(205, 50, 50), Color3.fromRGB(40, 38, 46) }
+
+return {
+	mount = function(shell: any, ctx: any)
+		local you = ctx.you
+		local board = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(70, 44, 30),
+			Parent = shell.body,
+		}, { UI.corner(8) })
+		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
+
+		local squares: { [number]: TextButton } = {}
+		local pieces: { [number]: Frame } = {}
+		local view: any = nil
+		local turn = 1
+		local selected: number? = nil
+
+		local function screenPos(i: number): (number, number)
+			local r, c = Rules.rc(i)
+			if you == 2 then
+				r, c = 9 - r, 9 - c
+			end
+			return r, c
+		end
+
+		local function currentState(): any
+			return { board = view.board, turn = turn, lock = view.lock, quiet = 0, turnHadEvent = false, drawMoves = 40 }
+		end
+
+		local function refresh()
+			if not view then
+				return
+			end
+			local targets: { [number]: boolean } = {}
+			local movable: { [number]: boolean } = {}
+			if turn == you then
+				for _, m in Rules.legal(currentState()) do
+					movable[m.from] = true
+					if m.from == selected then
+						targets[m.to] = true
+					end
+				end
+			end
+			for i = 1, 64 do
+				local sq = squares[i]
+				local r, c = Rules.rc(i)
+				local dark = (r + c) % 2 == 1
+				local base = if dark then DARK else LIGHT
+				if targets[i] then
+					base = Color3.fromRGB(90, 190, 110)
+				elseif i == selected then
+					base = Color3.fromRGB(220, 180, 60)
+				elseif view.last and (view.last.from == i or view.last.to == i) then
+					base = base:Lerp(Color3.fromRGB(255, 220, 120), 0.35)
+				end
+				sq.BackgroundColor3 = base
+				local v = view.board[i]
+				local piece = pieces[i]
+				piece.Visible = v ~= 0
+				if v ~= 0 then
+					piece.BackgroundColor3 = PIECE[Rules.owner(v)]
+					local crown = piece:FindFirstChild("Crown") :: TextLabel
+					crown.Visible = v >= 3
+					local stroke = piece:FindFirstChildOfClass("UIStroke") :: UIStroke
+					stroke.Color = if movable[i] then UI.Colors.Accent else Color3.fromRGB(20, 20, 20)
+				end
+			end
+		end
+
+		for i = 1, 64 do
+			local r, c = screenPos(i)
+			local sq = UI.make("TextButton", {
+				Text = "",
+				AutoButtonColor = false,
+				BorderSizePixel = 0,
+				Size = UDim2.fromScale(1 / 8, 1 / 8),
+				Position = UDim2.fromScale((c - 1) / 8, (r - 1) / 8),
+				Parent = board,
+			})
+			local piece = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.78, 0.78),
+				Visible = false,
+				Parent = sq,
+			}, { UI.corner(999), UI.stroke(Color3.fromRGB(20, 20, 20), 2) })
+			UI.label({ Name = "Crown", Size = UDim2.fromScale(1, 1), Text = "♛", TextColor3 = UI.Colors.Accent, Visible = false, Parent = piece })
+			squares[i] = sq
+			pieces[i] = piece
+			sq.Activated:Connect(function()
+				if not view or turn ~= you then
+					return
+				end
+				local legal = Rules.legal(currentState())
+				if selected then
+					for _, m in legal do
+						if m.from == selected and m.to == i then
+							ctx.send({ from = selected, to = i })
+							selected = nil
+							return
+						end
+					end
+				end
+				selected = nil
+				if view.lock then
+					selected = view.lock
+				else
+					for _, m in legal do
+						if m.from == i then
+							selected = i
+							break
+						end
+					end
+				end
+				refresh()
+			end)
+		end
+
+		return {
+			onState = function(data: any)
+				view = data.view
+				turn = data.turn
+				selected = if turn == you and view.lock then view.lock else nil
+				shell:setTurn(turn, data.deadline)
+				shell:setFooter(("You are %s. Captures are mandatory."):format(if you == 1 then "red" else "black"))
+				refresh()
+			end,
+			destroy = function() end,
+		}
+	end,
+}
