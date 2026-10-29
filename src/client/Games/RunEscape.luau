@@ -1,0 +1,488 @@
+--!nonstrict
+-- Run and Escape: a side-scroller in the game window. The runner moves
+-- right on its own; Space/W/Up jumps (hold for higher), F/Ctrl/click fires
+-- the ticket blaster, A/D or arrows slow down or speed up. Touch screens get
+-- Jump and Blast buttons, and tapping the screen jumps too.
+--
+-- The run is simulated here with Shared.Sim.RunEscape in fixed ticks. Every
+-- change to the held buttons is reported to the server as { tick, bits },
+-- and the server replays them to decide the score it pays for.
+
+local ContextActionService = game:GetService("ContextActionService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Sim = require(Shared.Sim.RunEscape)
+local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
+
+local C = Config.RunEscape
+local VIEW_W = 28 -- blocks across the window
+local VIEW_H = VIEW_W * 9 / 16
+local CAM_BOTTOM = -2.5
+local RUNNER_AT = 7 -- blocks from the left edge
+local SEND_EVERY = 0.25
+
+local TIER_COLORS = {
+	Color3.fromRGB(205, 127, 50),
+	Color3.fromRGB(205, 210, 225),
+	Color3.fromRGB(255, 210, 60),
+	Color3.new(1, 1, 1),
+}
+local NEON_PINK = Color3.fromRGB(255, 70, 200)
+local NEON_CYAN = Color3.fromRGB(60, 230, 255)
+
+return {
+	mount = function(shell: any, ctx: any)
+		local field = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(14, 10, 30),
+			ClipsDescendants = true,
+			Active = true,
+			Parent = shell.body,
+		}, { UI.corner(6), UI.stroke(NEON_PINK, 3) })
+		UI.make("UIAspectRatioConstraint", { AspectRatio = 16 / 9, Parent = field })
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(46, 24, 80), Color3.fromRGB(10, 8, 22)), Parent = field })
+
+		local camX = 0
+		local function sx(x: number): number
+			return (x - camX) / VIEW_W
+		end
+		local function sy(y: number): number
+			return 1 - (y - CAM_BOTTOM) / VIEW_H
+		end
+		-- Places `f` over x0..x1, y0..y1 in level blocks.
+		local function place(f: GuiObject, x0: number, x1: number, y0: number, y1: number)
+			f.Position = UDim2.fromScale(sx(x0), sy(y1))
+			f.Size = UDim2.fromScale((x1 - x0) / VIEW_W, (y1 - y0) / VIEW_H)
+		end
+		local function frame(color: Color3, z: number, radius: number?, parent: Instance?): Frame
+			local f = UI.make("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z, Parent = parent or field })
+			if radius then
+				UI.corner(radius).Parent = f
+			end
+			return f
+		end
+
+		-- Parallax scenery: rows of arcade cabinets in two layers that scroll
+		-- slower than the course and wrap around.
+		local scenery: { { f: Frame, x: number, w: number, h: number, depth: number, period: number } } = {}
+		for _, layer in { { depth = 0.3, count = 6, gap = 7, w = 3, z = 1 }, { depth = 0.6, count = 8, gap = 5, w = 2.2, z = 2 } } do
+			for k = 0, layer.count - 1 do
+				local h = if layer.depth < 0.5 then 7 + (k * 7) % 4 else 4.5 + (k * 5) % 3
+				local f = frame(if layer.depth < 0.5 then Color3.fromRGB(34, 22, 60) else Color3.fromRGB(52, 30, 84), layer.z, 4)
+				local screen = frame(if k % 3 == 0 then NEON_CYAN elseif k % 3 == 1 then NEON_PINK else Color3.fromRGB(255, 200, 60), layer.z, 2, f)
+				screen.BackgroundTransparency = if layer.depth < 0.5 then 0.75 else 0.55
+				screen.Position = UDim2.fromScale(0.15, 0.12)
+				screen.Size = UDim2.fromScale(0.7, 0.3)
+				table.insert(scenery, { f = f, x = k * layer.gap, w = layer.w, h = h, depth = layer.depth, period = layer.count * layer.gap })
+			end
+		end
+
+		local level = (Sim.new() :: any).level
+		local grounds, platforms, movers, crushers, bots, tokens = {}, {}, {}, {}, {}, {}
+		for i in level.ground do
+			local f = frame(Color3.fromRGB(70, 46, 110), 3)
+			frame(NEON_PINK, 4, nil, f).Size = UDim2.new(1, 0, 0, 3)
+			grounds[i] = f
+		end
+		for i in level.platforms do
+			platforms[i] = frame(NEON_CYAN, 4, 4)
+		end
+		for i in level.movers do
+			movers[i] = frame(Color3.fromRGB(110, 255, 150), 4, 4)
+		end
+		for i in level.crushers do
+			local f = frame(Color3.fromRGB(120, 120, 140), 5, 3)
+			UI.stroke(Color3.fromRGB(40, 40, 50), 2).Parent = f
+			local teeth = frame(Color3.fromRGB(230, 60, 60), 6, nil, f)
+			teeth.Position = UDim2.fromScale(0, 0.88)
+			teeth.Size = UDim2.fromScale(1, 0.12)
+			crushers[i] = { f = f, teeth = teeth }
+		end
+		for i, b in level.bots do
+			local f = frame(if b[1] == "vac" then Color3.fromRGB(230, 70, 70) else Color3.fromRGB(80, 140, 255), 6, 6)
+			local eye = frame(Color3.new(1, 1, 1), 7, 99, f)
+			eye.Position = UDim2.fromScale(0.15, 0.2)
+			eye.Size = UDim2.fromScale(0.3, 0.4)
+			bots[i] = f
+		end
+		local function tokenFrame(tier: number): Frame
+			local f = frame(TIER_COLORS[tier], 6, 99)
+			UI.stroke(Color3.fromRGB(30, 20, 10), 2).Parent = f
+			if tier == 4 then
+				UI.make("UIGradient", {
+					Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+						ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 230, 60)),
+						ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 255)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255)),
+					}),
+					Parent = f,
+				})
+			end
+			return f
+		end
+		for i, tok in level.tokens do
+			tokens[i] = tokenFrame(tok[3])
+		end
+		local door = frame(Color3.fromRGB(40, 160, 90), 3, 4)
+		local doorLabel = UI.label({ Size = UDim2.fromScale(1, 0.25), Text = "EXIT", TextColor3 = Color3.new(1, 1, 1), ZIndex = 4, Parent = door })
+		doorLabel.TextStrokeTransparency = 0
+		local flags = {}
+		for i in level.checkpoints do
+			flags[i] = frame(Color3.fromRGB(255, 220, 90), 3)
+		end
+
+		-- Runner
+		local runner = frame(Color3.fromRGB(60, 140, 230), 8, 4)
+		local head = frame(Color3.fromRGB(250, 205, 160), 9, 99, runner)
+		head.AnchorPoint = Vector2.new(0.5, 1)
+		head.Position = UDim2.fromScale(0.5, 0.05)
+		head.Size = UDim2.fromScale(0.9, 0.5)
+		local blaster = frame(Color3.fromRGB(255, 200, 60), 9, 2, runner)
+		blaster.Position = UDim2.fromScale(0.7, 0.45)
+		blaster.Size = UDim2.fromScale(0.6, 0.12)
+
+		local shotPool: { Frame } = {}
+		local dropPool: { Frame } = {}
+
+		-- Progress bar along the bottom, with checkpoint marks
+		local bar = frame(Color3.fromRGB(20, 16, 36), 10, 4)
+		bar.Position = UDim2.fromScale(0.05, 0.94)
+		bar.Size = UDim2.fromScale(0.9, 0.025)
+		local fill = frame(NEON_PINK, 11, 4, bar)
+		for _, x in level.checkpoints do
+			local mark = frame(Color3.fromRGB(255, 220, 90), 12, nil, bar)
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Position = UDim2.fromScale(math.max(x, 0) / level.door, 0.5)
+			mark.Size = UDim2.new(0, 3, 2, 0)
+		end
+		local marker = frame(Color3.new(1, 1, 1), 13, 99, bar)
+		marker.AnchorPoint = Vector2.new(0.5, 0.5)
+		marker.Size = UDim2.new(0, 12, 0, 12)
+
+		local center = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.35),
+			Size = UDim2.fromScale(0.7, 0.16),
+			Text = "",
+			ZIndex = 14,
+			MaxTextSize = 48,
+			Parent = field,
+		})
+		center.TextStrokeTransparency = 0
+		local function flash(text: string, color: Color3?)
+			center.Text = text
+			center.TextColor3 = color or Color3.new(1, 1, 1)
+			center.TextTransparency = 0
+			center.TextStrokeTransparency = 0
+			task.delay(1.2, function()
+				if center.Text == text then
+					TweenService:Create(center, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				end
+			end)
+		end
+		local function popup(text: string, color: Color3, x: number, y: number)
+			local l = UI.label({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(sx(x), sy(y)),
+				Size = UDim2.fromScale(0.2, 0.08),
+				Text = text,
+				TextColor3 = color,
+				ZIndex = 14,
+				MaxTextSize = 30,
+				Parent = field,
+			})
+			l.TextStrokeTransparency = 0
+			TweenService:Create(l, TweenInfo.new(0.7), { Position = UDim2.fromScale(sx(x), sy(y + 2)), TextTransparency = 1, TextStrokeTransparency = 1 })
+				:Play()
+			task.delay(0.75, function()
+				l:Destroy()
+			end)
+		end
+
+		-- Run state -----------------------------------------------------------
+		local state: Sim.State? = nil
+		local startAt = math.huge
+		local held = { jump = 0, fire = 0, slow = 0, fast = 0 } -- counts of inputs holding each
+		local latch = { jump = false, fire = false } -- a quick tap lasts at least one tick
+		local lastBits = -1
+		local pending: { { number } } = {}
+		local sendAcc = 0
+		local doneSent = false
+
+		local function currentBits(): number
+			local bits = 0
+			if held.jump > 0 or latch.jump then
+				bits += Sim.JUMP
+			end
+			if held.fire > 0 or latch.fire then
+				bits += Sim.FIRE
+			end
+			if held.slow > 0 then
+				bits += Sim.SLOW
+			end
+			if held.fast > 0 then
+				bits += Sim.FAST
+			end
+			return bits
+		end
+
+		local function press(name: string, down: boolean)
+			held[name] = math.max(0, held[name] + (if down then 1 else -1))
+			if down and latch[name] ~= nil then
+				latch[name] = true
+			end
+		end
+
+		local function onEvent(e: any, s: Sim.State)
+			if e.kind == "token" then
+				popup(("+%d"):format(C.TokenPoints[e.tier]), TIER_COLORS[e.tier], e.x, e.y + 0.6)
+				Sfx.play("Point", 0.45, 0.9 + e.tier * 0.1)
+			elseif e.kind == "bot" then
+				Sfx.play("BrickPop", 0.6, 0.8)
+			elseif e.kind == "fire" then
+				Sfx.play("PaddleHit", 0.35, 1.6)
+			elseif e.kind == "stun" then
+				Sfx.play("Stun", 0.6)
+				popup("Bonk!", Color3.fromRGB(255, 120, 120), s.x, s.y + 2.2)
+			elseif e.kind == "respawn" then
+				Sfx.play("Denied", 0.5)
+				flash(if e.reason == "crush" then "Squashed! Back to the checkpoint" else "Back to the checkpoint", Color3.fromRGB(255, 140, 140))
+			elseif e.kind == "checkpoint" then
+				Sfx.play("LevelUp", 0.5)
+				flash("Checkpoint!", Color3.fromRGB(255, 220, 90))
+			elseif e.kind == "door" then
+				Sfx.play("Collect", 0.7, 1.2)
+				flash(("Escaped! +%d time bonus"):format(Sim.bonus(s)), Color3.fromRGB(120, 255, 160))
+			elseif e.kind == "timeout" then
+				flash("Locked in!", Color3.fromRGB(255, 120, 120))
+			end
+		end
+
+		local function flush(final: boolean)
+			if #pending > 0 or final then
+				local payload: any = { inputs = pending }
+				if final then
+					payload.done = true
+				end
+				ctx.send(payload)
+				pending = {}
+			end
+		end
+
+		local function render(s: Sim.State, t: number)
+			camX = s.x - RUNNER_AT
+			for _, item in scenery do
+				local wrapped = (item.x - camX * item.depth + 4) % item.period - 4
+				item.f.Position = UDim2.fromScale(wrapped / VIEW_W, sy(item.h - 0.5))
+				item.f.Size = UDim2.fromScale(item.w / VIEW_W, item.h / VIEW_H)
+			end
+			for i, g in level.ground do
+				place(grounds[i], g[1], g[2], CAM_BOTTOM - 1, 0)
+			end
+			for i, p in level.platforms do
+				place(platforms[i], p[1], p[2], p[3] - 0.5, p[3])
+			end
+			for i, m in level.movers do
+				local x0, x1, top = Sim.moverAt(m, t)
+				place(movers[i], x0, x1, top - 0.5, top)
+			end
+			for i, c in level.crushers do
+				local bottom, phase = Sim.crusherAt(c, t)
+				local shake = if phase == "warn" then math.sin(t * 60) * 0.12 else 0
+				place(crushers[i].f, c[1] - Sim.CRUSHER_HALF + shake, c[1] + Sim.CRUSHER_HALF + shake, bottom, Sim.CRUSHER_TOP + 6)
+				crushers[i].teeth.BackgroundColor3 = if phase == "warn" then Color3.fromRGB(255, 220, 60) else Color3.fromRGB(230, 60, 60)
+			end
+			for i, b in level.bots do
+				local f = bots[i]
+				f.Visible = not s.botDead[i]
+				if f.Visible then
+					local bx, by = Sim.botAt(b, t)
+					local size = Sim.BOT_SIZE[b[1]]
+					place(f, bx - size.X / 2, bx + size.X / 2, by, by + size.Y)
+				end
+			end
+			for i, tok in level.tokens do
+				tokens[i].Visible = not s.taken[i]
+				place(tokens[i], tok[1] - 0.35, tok[1] + 0.35, tok[2] - 0.35, tok[2] + 0.35)
+			end
+			for i, d in s.drops do
+				local f = dropPool[i]
+				if not f then
+					f = tokenFrame(d.tier)
+					dropPool[i] = f
+				end
+				f.Visible = not d.taken
+				place(f, d.x - 0.35, d.x + 0.35, d.y - 0.35, d.y + 0.35)
+			end
+			for i, shot in s.shots do
+				local f = shotPool[i]
+				if not f then
+					f = frame(Color3.fromRGB(255, 230, 120), 7, 2)
+					shotPool[i] = f
+				end
+				f.Visible = true
+				place(f, shot.x - 0.3, shot.x + 0.3, shot.y - 0.12, shot.y + 0.12)
+			end
+			for i = #s.shots + 1, #shotPool do
+				shotPool[i].Visible = false
+			end
+			place(door, level.door, level.door + 3, 0, 6)
+			for i, x in level.checkpoints do
+				place(flags[i], x, x + 0.15, 0, 3)
+			end
+
+			local w = C.Width
+			place(runner, s.x - w / 2, s.x + w / 2, s.y, s.y + C.Height * 0.7)
+			local stunned = s.tick < s.stunUntil
+			runner.Rotation = if stunned then math.sin(t * 30) * 20 else 0
+			local safe = s.tick < s.safeUntil and not stunned
+			runner.BackgroundTransparency = if safe and math.floor(t * 12) % 2 == 0 then 0.6 else 0
+
+			fill.Size = UDim2.fromScale(math.clamp(s.x / level.door, 0, 1), 1)
+			marker.Position = UDim2.fromScale(math.clamp(s.x / level.door, 0, 1), 0.5)
+			local left = math.max(0, C.RoundSeconds - s.tick / C.TickRate)
+			shell:setStatus(("Score %d  ·  %ds"):format(s.points, math.ceil(left)))
+		end
+
+		local conn = RunService.RenderStepped:Connect(function(dt)
+			local s = state
+			if not s then
+				return
+			end
+			local t = workspace:GetServerTimeNow() - startAt
+			if t < 0 then
+				center.Text = if t > -3 then tostring(math.ceil(-t)) else "Closing time! Get ready…"
+				center.TextTransparency = 0
+				center.TextStrokeTransparency = 0
+				shell:setStatus("Get ready…")
+				render(s, 0)
+				return
+			end
+			if s.tick == 0 and not doneSent then
+				flash("RUN!", Color3.fromRGB(120, 255, 160))
+			end
+			local target = math.min(math.floor(t * C.TickRate), Sim.RoundTicks)
+			while s.tick < target and not s.done do
+				local bits = currentBits()
+				if bits ~= lastBits then
+					lastBits = bits
+					table.insert(pending, { s.tick + 1, bits })
+				end
+				for _, e in Sim.step(s, bits) do
+					onEvent(e, s)
+				end
+				latch.jump = false
+				latch.fire = false
+			end
+			render(s, s.tick * Sim.DT)
+			sendAcc += dt
+			if s.done and not doneSent then
+				doneSent = true
+				flush(true)
+			elseif sendAcc >= SEND_EVERY then
+				sendAcc = 0
+				flush(false)
+			end
+		end)
+
+		-- Input -----------------------------------------------------------------
+		local KEYS = {
+			[Enum.KeyCode.Space] = "jump",
+			[Enum.KeyCode.W] = "jump",
+			[Enum.KeyCode.Up] = "jump",
+			[Enum.KeyCode.F] = "fire",
+			[Enum.KeyCode.LeftControl] = "fire",
+			[Enum.KeyCode.RightControl] = "fire",
+			[Enum.KeyCode.A] = "slow",
+			[Enum.KeyCode.Left] = "slow",
+			[Enum.KeyCode.D] = "fast",
+			[Enum.KeyCode.Right] = "fast",
+		}
+		local keyList = {}
+		for k in KEYS do
+			table.insert(keyList, k)
+		end
+		local keyDown: { [Enum.KeyCode]: boolean } = {}
+		ContextActionService:BindActionAtPriority("RunEscapeKeys", function(_, inputState, input)
+			local name = KEYS[input.KeyCode]
+			local down = inputState == Enum.UserInputState.Begin
+			if name and down ~= (keyDown[input.KeyCode] == true) and inputState ~= Enum.UserInputState.Change then
+				keyDown[input.KeyCode] = down
+				press(name, down)
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, table.unpack(keyList))
+
+		-- Mouse clicks blast; touching the screen jumps.
+		local pointer: { [InputObject]: string } = {}
+		local c1 = field.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				pointer[input] = "fire"
+				press("fire", true)
+			elseif input.UserInputType == Enum.UserInputType.Touch then
+				pointer[input] = "jump"
+				press("jump", true)
+			end
+		end)
+		local c2 = UserInputService.InputEnded:Connect(function(input)
+			local name = pointer[input]
+			if name then
+				pointer[input] = nil
+				press(name, false)
+			end
+		end)
+
+		if UserInputService.TouchEnabled then
+			local function touchButton(text: string, name: string, pos: UDim2)
+				local b = UI.make("TextButton", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = pos,
+					Size = UDim2.fromScale(0.16, 0.22),
+					Text = text,
+					Font = UI.Font,
+					TextScaled = true,
+					TextColor3 = Color3.new(1, 1, 1),
+					BackgroundColor3 = Color3.fromRGB(40, 30, 70),
+					BackgroundTransparency = 0.3,
+					AutoButtonColor = false,
+					ZIndex = 15,
+					Parent = field,
+				}, { UI.corner(999), UI.stroke(NEON_CYAN, 3) })
+				b.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.Touch then
+						pointer[input] = name
+						press(name, true)
+					end
+				end)
+			end
+			touchButton("JUMP", "jump", UDim2.fromScale(0.88, 0.75))
+			touchButton("BLAST", "fire", UDim2.fromScale(0.7, 0.8))
+		end
+
+		shell:setFooter("Jump: Space · Blast: F or click · A/D: slower/faster")
+		shell:setStatus("Get ready…")
+
+		return {
+			onState = function(data: any)
+				if data.startAt and not state then
+					state = Sim.new()
+					startAt = data.startAt
+				end
+			end,
+			destroy = function()
+				conn:Disconnect()
+				c1:Disconnect()
+				c2:Disconnect()
+				ContextActionService:UnbindAction("RunEscapeKeys")
+			end,
+		}
+	end,
+}

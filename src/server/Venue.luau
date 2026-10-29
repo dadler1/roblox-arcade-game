@@ -311,7 +311,7 @@ end
 
 -- Arcade cabinets -----------------------------------------------------------------
 
-local CABINET_GLOW = { Snake = NEON_GREEN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60) }
+local CABINET_GLOW = { Snake = NEON_GREEN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60), RunEscape = NEON_PURPLE }
 
 -- The screen faces +Z of `cf`; players sit on the +Z side facing it.
 local function cabinet(parent: Instance, gameType: string, n: number, cf: CFrame)
@@ -1006,6 +1006,13 @@ function Venue.addSnackDropCabinets(arcade: Instance)
 	deco(arcade, "SnackDropStrip", Vector3.new(44, 0.1, 0.5), CFrame.new(98, 0.12, -96), Color3.fromRGB(255, 210, 60), Enum.Material.Neon)
 end
 
+-- Run and Escape: a row of 3 cabinets north of the air hockey tables, facing north.
+function Venue.addRunEscapeCabinets(arcade: Instance)
+	for n = 1, Config.CopiesPerGame do
+		cabinet(arcade, "RunEscape", n, CFrame.new(120 + (n - 1) * 14, 0, 35))
+	end
+end
+
 local function buildArcade(venue: Instance)
 	local arcade = newFolder("Arcade")
 	box(arcade, "Floor", Vector3.new(140, 0.1, 260), CFrame.new(130, 0.05, -30), NAVY, Enum.Material.Fabric)
@@ -1041,6 +1048,7 @@ local function buildArcade(venue: Instance)
 	end
 
 	Venue.addSnackDropCabinets(arcade)
+	Venue.addRunEscapeCabinets(arcade)
 
 	-- Decorative machines
 	local clawColors = { Color3.fromRGB(220, 40, 120), Color3.fromRGB(40, 140, 220), Color3.fromRGB(240, 170, 30), Color3.fromRGB(120, 60, 200) }
@@ -1138,6 +1146,9 @@ function Venue.ensure()
 	if arcade then
 		Venue.migrateBagelTennis(arcade)
 		Venue.migrateHoopGames(arcade)
+		if not arcade:FindFirstChild("RunEscape_1") then
+			Venue.addRunEscapeCabinets(arcade)
+		end
 	end
 end
 

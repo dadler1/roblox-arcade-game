@@ -22,6 +22,7 @@ local GameModules: { [string]: any } = {
 	BrickBuddies = require(Games.BrickBuddies),
 	SnackDrop = require(Games.SnackDrop),
 	BasketToss = require(Games.BasketToss),
+	RunEscape = require(Games.RunEscape),
 }
 
 type Station = {
@@ -120,6 +121,19 @@ local function payout(station: Station, result: any, players: { Player? })
 			messages[1] = {
 				title = "Time's up!",
 				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
+				tickets = pay.tickets,
+				note = pay.note,
+				replay = true,
+			}
+		end
+	elseif gameType == "RunEscape" then
+		local p = players[1]
+		if p then
+			local pay = TicketService.payRunEscape(p, result.score)
+			local c = result.counts
+			messages[1] = {
+				title = if result.escaped then "You escaped!" else "Locked in!",
+				detail = ("Tokens %d/%d/%d/%d = %d · time bonus %d · score %d"):format(c[1], c[2], c[3], c[4], result.points, result.bonus, result.score),
 				tickets = pay.tickets,
 				note = pay.note,
 				replay = true,

@@ -132,6 +132,21 @@ local guides: { Guide } = {
 		controls = "Mouse or finger to aim, hold and release to shoot. Space charges too; W/S or arrows nudge the aim.",
 		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.BasketToss.pointsPerTicket, P.BasketToss.dailyCap),
 	},
+	{
+		gameType = "RunEscape",
+		where = "Arcade · 1 player",
+		goal = ("It's closing time! Run to the exit doors before they lock in %d seconds."):format(Config.RunEscape.RoundSeconds),
+		steps = {
+			"You run right on your own. Jump over gaps; hold jump to jump higher.",
+			"Blast Vac-Bots and Cam-Drones with your ticket blaster. They drop tokens; touching one stuns you.",
+			"Crushers shake before they slam. Wait for them to rise, then dash under.",
+			"Tokens: bronze 1, silver 2, gold 3, rainbow 4. The best ones are on the risky routes.",
+			"Fall into a pit and you go back to the last checkpoint.",
+		},
+		win = "Points from tokens, plus 1 point for every second left when you reach the doors.",
+		controls = "Space/W/Up to jump, F/Ctrl/click to blast, A/D or arrows to slow down or speed up. On touch: Jump and Blast buttons.",
+		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.RunEscape.pointsPerTicket, P.RunEscape.dailyCap),
+	},
 }
 
 return guides

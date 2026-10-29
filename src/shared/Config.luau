@@ -21,6 +21,7 @@ Config.GameNames = {
 	BrickBuddies = "Brick Buddies",
 	SnackDrop = "Snack Drop",
 	BasketToss = "Basket Toss",
+	RunEscape = "Run and Escape",
 }
 
 -- Seats needed before a match starts.
@@ -33,6 +34,7 @@ Config.SeatsRequired = {
 	BrickBuddies = 2,
 	SnackDrop = 1,
 	BasketToss = 1,
+	RunEscape = 1,
 }
 
 Config.BoardGames = {
@@ -52,6 +54,7 @@ Config.Payouts = {
 	BrickBuddies = { perLevel = 2 },
 	SnackDrop = { pointsPerTicket = 100, dailyCap = 20 },
 	BasketToss = { pointsPerTicket = 4, dailyCap = 20 },
+	RunEscape = { pointsPerTicket = 10, dailyCap = 20 },
 }
 
 -- Repeat matches against the same opponent within 24 hours.
@@ -187,6 +190,36 @@ Config.BasketToss = {
 		{ 30, 7, 2.5, 8 },
 	},
 	MaxShots = 80,
+}
+
+-- Run and Escape: an auto-running side-scroller. Units are blocks: x to the
+-- right, y up, the floor at y = 0. The level itself is Shared.Sim.RunEscapeLevel.
+Config.RunEscape = {
+	RoundSeconds = 75,
+	IntroSeconds = 4,
+	TickRate = 60, -- the run is simulated in fixed ticks
+	RunSpeed = 8,
+	SlowSpeed = 5, -- holding left
+	FastSpeed = 10.5, -- holding right
+	Gravity = 40,
+	HoldGravity = 22, -- while jump is held on the way up, for a higher jump
+	JumpSpeed = 15,
+	JumpHoldSeconds = 0.3,
+	CoyoteSeconds = 0.08, -- can still jump just after running off an edge
+	JumpBufferSeconds = 0.1, -- a jump pressed just before landing still counts
+	Width = 0.8,
+	Height = 1.6,
+	StunSeconds = 1,
+	Knockback = 1.5,
+	SafeSeconds = 1.5, -- after a stun ends, bots can't stun you again for this long
+	RespawnSafeSeconds = 1,
+	FireCooldown = 0.45,
+	ShotSpeed = 24,
+	ShotSeconds = 0.7,
+	FallY = -4, -- below this you've fallen into a pit
+	TokenPoints = { 1, 2, 3, 4 }, -- bronze, silver, gold, rainbow
+	BonusPerSecond = 1, -- for each whole second left at the exit doors
+	MaxEvents = 4000,
 }
 
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }
