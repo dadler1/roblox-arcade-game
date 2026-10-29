@@ -222,6 +222,14 @@ local function toast(text: string)
 	end)
 end
 Menus.setToast(toast)
+-- First steps for new arrivals
+task.delay(4, function()
+	toast(
+		if UserInputService.TouchEnabled
+			then "Welcome! Walk up to a glowing stool and tap Sit to play."
+			else "Welcome! Walk up to a glowing stool and press E to play."
+	)
+end)
 Net.event("Notice").OnClientEvent:Connect(toast)
 
 -- Seats, games and results ----------------------------------------------------------

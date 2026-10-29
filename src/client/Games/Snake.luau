@@ -24,6 +24,14 @@ local SNAKE = Color3.fromRGB(90, 230, 140)
 local HEAD = Color3.fromRGB(190, 255, 120)
 local FRUIT = Color3.fromRGB(255, 90, 120)
 local CRASH = Color3.fromRGB(255, 80, 80)
+-- Fruit changes colour as you eat: apple, orange, plum, lemon, berry
+local FRUIT_COLORS = {
+	Color3.fromRGB(255, 90, 120),
+	Color3.fromRGB(255, 160, 60),
+	Color3.fromRGB(170, 110, 240),
+	Color3.fromRGB(250, 220, 70),
+	Color3.fromRGB(80, 160, 255),
+}
 local GRACE = 0.45 -- fraction of a step during which a late turn still counts
 local PROGRESS_INTERVAL = 0.3
 
@@ -294,6 +302,7 @@ return {
 			if s.fruitCell > 0 then
 				local fx, fy = cellXY(s.fruitCell, n)
 				local pulse = 0.72 + math.sin(os.clock() * 6) * 0.06
+				fruitFrame.BackgroundColor3 = FRUIT_COLORS[s.fruit % #FRUIT_COLORS + 1]
 				fruitFrame.Size = UDim2.fromScale(pulse / n, pulse / n)
 				fruitFrame.Position = UDim2.fromScale((fx + (1 - pulse) / 2) / n, (fy + (1 - pulse) / 2) / n)
 			end

@@ -231,9 +231,28 @@ return {
 		local queue: { any } = {}
 		local animating = false
 
+		local storeCounts: { [number]: TextLabel } = {}
+		for _, i in { myStore, theirStore } do
+			local count = UI.label({
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0.02),
+				Size = UDim2.fromScale(1.4, 0.12),
+				Text = "0",
+				TextColor3 = if i == myStore then MINE else THEIRS,
+				ZIndex = 9,
+				MaxTextSize = 28,
+				Parent = cells[i],
+			})
+			count.TextStrokeTransparency = 0
+			storeCounts[i] = count
+		end
+
 		local function draw(pits: { number })
 			for i, b in cells do
 				layoutStones(b :: any, stonePools[i], pits[i], aspects[i])
+			end
+			for i, label in storeCounts do
+				label.Text = tostring(pits[i])
 			end
 		end
 

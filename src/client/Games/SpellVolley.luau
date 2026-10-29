@@ -8,6 +8,7 @@
 -- instead of snapping.
 
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -130,6 +131,8 @@ return {
 		local out = false -- ball left the court; wait for the next serve
 		local spin = 0
 		local lastTotal = 0
+		local lastScores = { 0, 0 }
+		local trailClock = 0
 		local function onBounce(kind: string)
 			if kind == "paddle" then
 				Sfx.play("PaddleHit", 0.8, 0.95 + math.random() * 0.1)
@@ -163,6 +166,22 @@ return {
 				bagel.Position = UDim2.fromScale(pos.X / C.Width, math.clamp(pos.Y, 0, C.Height) / C.Height)
 				spin += dt * ball.vel.Magnitude * 6 * (if ball.vel.X >= 0 then 1 else -1)
 				bagel.Rotation = spin
+				trailClock += dt
+				if not out and trailClock >= 0.03 then
+					trailClock = 0
+					local dot = UI.make("Frame", {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = bagel.Position,
+						Size = bagel.Size,
+						BackgroundColor3 = Color3.fromRGB(240, 190, 120),
+						BackgroundTransparency = 0.55,
+						Parent = field,
+					}, { UI.corner(999) })
+					TweenService:Create(dot, TweenInfo.new(0.22), { BackgroundTransparency = 1, Size = UDim2.new(0, 3, 0, 3) }):Play()
+					task.delay(0.23, function()
+						dot:Destroy()
+					end)
+				end
 			end
 			for i = 1, 2 do
 				paddles[i].Position = UDim2.fromScale(paddles[i].Position.X.Scale, paddleY[i] / C.Height)
@@ -178,9 +197,28 @@ return {
 					bigScores[1].Text = tostring(data.scores[1])
 					bigScores[2].Text = tostring(data.scores[2])
 					local total = data.scores[1] + data.scores[2]
-					if total > lastTotal then
+					if total > lastTotal and lastTotal >= 0 then
 						Sfx.play("Point", 0.7)
+						-- Who scored: the side whose count went up
+						local scorer = if data.scores[1] > lastScores[1] then 1 else 2
+						local banner = UI.label({
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.fromScale(0.5, 0.2),
+							Size = UDim2.fromScale(0.6, 0.16),
+							Text = if scorer == you then "Point!" else "Their point",
+							TextColor3 = PADDLE_COLORS[scorer],
+							MaxTextSize = 48,
+							ZIndex = 5,
+							Parent = field,
+						})
+						banner.TextStrokeTransparency = 0
+						local pop = UI.make("UIScale", { Scale = 0.5, Parent = banner })
+						TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+						task.delay(0.9, function()
+							banner:Destroy()
+						end)
 					end
+					lastScores = { data.scores[1], data.scores[2] }
 					lastTotal = total
 				end
 			end,

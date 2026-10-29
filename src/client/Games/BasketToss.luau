@@ -134,6 +134,9 @@ return {
 		local armL = box(Color3.fromRGB(250, 205, 160), 4, 4)
 		local armR = box(Color3.fromRGB(250, 205, 160), 4, 4)
 		-- Ball, aim dots and power meter
+		local ballShadow = box(Color3.new(0, 0, 0), 3, 999)
+		ballShadow.BackgroundTransparency = 0.6
+		local trailClock = 0
 		local ball = box(BALL, 7, 999)
 		UI.stroke(Color3.fromRGB(90, 40, 10), 2).Parent = ball
 		local seam = box(Color3.fromRGB(90, 40, 10), 8)
@@ -427,6 +430,23 @@ return {
 				x, y = shot.xs[i], shot.ys[i]
 			end
 			rect(ball, x - C.BallRadius, x + C.BallRadius, y - C.BallRadius, y + C.BallRadius)
+			-- A shadow on the court that shrinks as the ball rises
+			local lift = math.clamp(1 - (y - 2) / 40, 0.3, 1)
+			ballShadow.Visible = y > 2.5
+			rect(ballShadow, x - 2 * lift, x + 2 * lift, 1.6, 2.4)
+			if shot and t < shot.endTime then
+				trailClock += dt
+				if trailClock >= 0.035 then
+					trailClock = 0
+					local dot = box(Color3.fromRGB(255, 180, 90), 6, 999)
+					dot.BackgroundTransparency = 0.45
+					rect(dot, x - C.BallRadius * 0.7, x + C.BallRadius * 0.7, y - C.BallRadius * 0.7, y + C.BallRadius * 0.7)
+					TweenService:Create(dot, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+					task.delay(0.26, function()
+						dot:Destroy()
+					end)
+				end
+			end
 
 			-- Aim arrow, power meter, wind and fire
 			if aimDir ~= 0 then

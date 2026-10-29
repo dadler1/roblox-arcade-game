@@ -10,6 +10,7 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
@@ -360,6 +361,42 @@ return {
 			return b
 		end
 
+		-- Speed lines streak in from the edges while boosting
+		local speedLines: { Frame } = {}
+		for k = 1, 10 do
+			speedLines[k] = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromScale(0.12, 0.006),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0.3,
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 4,
+				Parent = view,
+			})
+		end
+
+		local function confetti()
+			local colours = { Color3.fromRGB(255, 196, 64), Color3.fromRGB(90, 200, 120), Color3.fromRGB(255, 70, 200), Color3.fromRGB(60, 230, 255) }
+			for k = 1, 24 do
+				local bit = UI.make("Frame", {
+					Position = UDim2.fromScale((k - 0.5) / 24, -0.05),
+					Size = UDim2.fromOffset(8, 12),
+					Rotation = (k * 37) % 90,
+					BackgroundColor3 = colours[k % #colours + 1],
+					ZIndex = 7,
+					Parent = view,
+				})
+				TweenService:Create(bit, TweenInfo.new(1.2 + (k % 4) * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					Position = UDim2.fromScale((k - 0.5) / 24 + ((k % 3) - 1) * 0.04, 1.05),
+					Rotation = bit.Rotation + 220,
+				}):Play()
+				task.delay(2.2, function()
+					bit:Destroy()
+				end)
+			end
+		end
+
 		local function onEvent(e: any)
 			if e.kind == "crash" then
 				Sfx.play("Explosion", 0.4, 1.4)
@@ -375,6 +412,7 @@ return {
 				Sfx.play("LevelUp", 0.5, 0.8)
 			elseif e.kind == "finish" then
 				Sfx.play("Collect", 0.7)
+				confetti()
 				center.Text = "FINISH!"
 				center.TextColor3 = Color3.fromRGB(120, 255, 160)
 			end
@@ -451,6 +489,16 @@ return {
 			gaugeFill.Size = UDim2.fromScale(math.clamp(c.speed / (C.MaxSpeed * C.BoostMultiplier), 0, 1), 1)
 			gaugeFill.BackgroundColor3 = if Sim.boosting(c) then Color3.fromRGB(60, 230, 255) else Color3.fromRGB(255, 170, 60)
 			boostLabel.Visible = Sim.boosting(c)
+			local boosting = Sim.boosting(c)
+			for k, line in speedLines do
+				line.Visible = boosting
+				if boosting then
+					local a = k / #speedLines * math.pi * 2
+					local r = 0.32 + ((os.clock() * 2.5 + k * 0.37) % 1) * 0.3
+					line.Position = UDim2.fromScale(0.5 + math.cos(a) * r, 0.55 + math.sin(a) * r * 0.8)
+					line.Rotation = math.deg(a)
+				end
+			end
 
 			local p = world(c.d, c.x, 0.8)
 			local f = forward(c.d + 6)
