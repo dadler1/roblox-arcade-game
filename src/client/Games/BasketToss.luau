@@ -46,7 +46,7 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(22, 20, 40),
+			BackgroundColor3 = Color3.new(1, 1, 1),
 			ClipsDescendants = true,
 			Active = true,
 			Parent = shell.body,
@@ -54,7 +54,7 @@ return {
 		UI.make("UIAspectRatioConstraint", { AspectRatio = W / H, Parent = field })
 		UI.make("UIGradient", {
 			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromRGB(40, 36, 80), Color3.fromRGB(16, 14, 30)),
+			Color = ColorSequence.new(Color3.fromRGB(70, 52, 140), Color3.fromRGB(28, 20, 60)),
 			Parent = field,
 		})
 
@@ -66,32 +66,112 @@ return {
 			return f
 		end
 
-		-- Floor
-		rect(box(Color3.fromRGB(150, 96, 52)), 0, W, 0, 2)
+		-- A thin bar from (x0, y0) to (x1, y1) in court units.
+		local function line(f: Frame, x0: number, y0: number, x1: number, y1: number, thick: number)
+			local dx, dy = x1 - x0, y1 - y0
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.Position = UDim2.fromScale(ux((x0 + x1) / 2), uy((y0 + y1) / 2))
+			f.Size = UDim2.fromScale(math.sqrt(dx * dx + dy * dy) / W, thick / H)
+			f.Rotation = -math.deg(math.atan2(dy, dx))
+		end
+
+		-- Arena: a spotlight on the hoop side and a crowd in the stands
+		local spotlight = box(Color3.fromRGB(255, 230, 170), 1, 999)
+		spotlight.BackgroundTransparency = 0.88
+		rect(spotlight, C.HoopX - 30, C.HoopX + 22, -10, C.CourtHeight + 6)
+		for k = 0, 24 do
+			local cx = 2 + k * 4.1
+			local cy = 9 + (k * 7) % 3
+			local fan = box(Color3.fromRGB(46, 34, 96), 1, 999)
+			rect(fan, cx - 1.5, cx + 1.5, cy, cy + 3)
+			local torso = box(Color3.fromRGB(46, 34, 96), 1, 6)
+			rect(torso, cx - 1.9, cx + 1.9, 2, cy + 0.4)
+		end
+		local stands = box(Color3.fromRGB(36, 26, 76), 1)
+		rect(stands, 0, W, 2, 7)
+		-- Court floor: wood with a painted three-point mark
+		local floor = box(Color3.fromRGB(196, 132, 74), 2)
+		rect(floor, 0, W, 0, 2.2)
+		local floorEdge = box(Color3.fromRGB(240, 190, 120), 3)
+		rect(floorEdge, 0, W, 2, 2.3)
+		local three = box(Color3.new(1, 1, 1), 3)
+		three.BackgroundTransparency = 0.2
+		rect(three, C.HoopX - C.FarDistance - 0.25, C.HoopX - C.FarDistance + 0.25, 0, 2.2)
+		local threeLabel = UI.label({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(ux(C.HoopX - C.FarDistance), uy(2.6)),
+			Size = UDim2.fromScale(0.08, 0.05),
+			Text = "3 PT",
+			TextColor3 = Color3.new(1, 1, 1),
+			TextTransparency = 0.3,
+			ZIndex = 3,
+			Parent = field,
+		})
+		threeLabel.TextStrokeTransparency = 0.6
 		-- Hoop parts, moved every frame
-		local post = box(Color3.fromRGB(70, 70, 84))
-		local board = box(Color3.fromRGB(235, 240, 255), 3, 2)
-		board.BackgroundTransparency = 0.15
+		local post = box(Color3.fromRGB(90, 92, 110), 2, 2)
+		local board = box(Color3.fromRGB(245, 248, 255), 3, 2)
+		UI.stroke(Color3.fromRGB(40, 40, 60), 2).Parent = board
 		local square = box(RIM, 4)
 		square.BackgroundTransparency = 1
 		UI.stroke(RIM, 2).Parent = square
-		local net = box(Color3.new(1, 1, 1), 3)
-		net.BackgroundTransparency = 0.65
+		local netLines: { Frame } = {}
+		for _ = 1, 7 do
+			local f = box(Color3.new(1, 1, 1), 5)
+			f.BackgroundTransparency = 0.15
+			table.insert(netLines, f)
+		end
 		local rim = box(RIM, 6, 4)
-		-- Shooter on an optional step
-		local step = box(Color3.fromRGB(90, 70, 120))
-		local body = box(Color3.fromRGB(60, 140, 230), 4, 3)
+		UI.stroke(Color3.fromRGB(150, 50, 10), 1.5).Parent = rim
+		-- Shooter on an optional step: legs, jersey, head, and arms up to the ball
+		local step = box(Color3.fromRGB(120, 92, 170), 2, 3)
+		local legL = box(Color3.fromRGB(40, 40, 60), 4, 3)
+		local legR = box(Color3.fromRGB(40, 40, 60), 4, 3)
+		local body = box(Color3.fromRGB(60, 140, 230), 4, 4)
+		local number = UI.label({ Size = UDim2.fromScale(1, 1), Text = "7", TextColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = body })
+		number.TextStrokeTransparency = 1
 		local head = box(Color3.fromRGB(250, 205, 160), 4, 999)
-		-- Ball, aim arrow and power meter
+		local armL = box(Color3.fromRGB(250, 205, 160), 4, 4)
+		local armR = box(Color3.fromRGB(250, 205, 160), 4, 4)
+		-- Ball, aim dots and power meter
 		local ball = box(BALL, 7, 999)
 		UI.stroke(Color3.fromRGB(90, 40, 10), 2).Parent = ball
-		local arrow = box(Color3.new(1, 1, 1), 5, 4)
-		arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-		arrow.BackgroundTransparency = 0.25
-		local meterBack = box(Color3.fromRGB(10, 10, 20), 5, 4)
-		rect(meterBack, 2, 4.5, 10, 50)
-		local meterFill = box(Color3.fromRGB(90, 230, 120), 6, 4)
+		local seam = box(Color3.fromRGB(90, 40, 10), 8)
+		seam.Parent = ball
+		seam.AnchorPoint = Vector2.new(0.5, 0.5)
+		seam.Position = UDim2.fromScale(0.5, 0.5)
+		seam.Size = UDim2.fromScale(1, 0.12)
+		local aimDots: { Frame } = {}
+		for k = 1, 5 do
+			local d = box(Color3.new(1, 1, 1), 6, 999)
+			d.BackgroundTransparency = 0.1 + k * 0.12
+			table.insert(aimDots, d)
+		end
+		local meterBack = box(Color3.fromRGB(20, 16, 40), 5, 6)
+		UI.stroke(Color3.new(1, 1, 1), 2).Parent = meterBack
+		rect(meterBack, 1.5, 5, 10, 50)
+		local meterFill = box(Color3.new(1, 1, 1), 6, 6)
 		meterFill.AnchorPoint = Vector2.new(0, 1)
+		UI.make("UIGradient", {
+			Rotation = -90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 230, 120)),
+				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 220, 60)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 60)),
+			}),
+			Parent = meterFill,
+		})
+		local meterLabel = UI.label({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(ux(1.2), uy(51)),
+			Size = UDim2.fromScale(0.09, 0.05),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "POWER",
+			TextColor3 = Color3.new(1, 1, 1),
+			ZIndex = 6,
+			Parent = field,
+		})
+		meterLabel.TextStrokeTransparency = 0.4
 
 		local function label(props: any): TextLabel
 			props.ZIndex = props.ZIndex or 8
@@ -131,6 +211,21 @@ return {
 			task.delay(1, function()
 				l:Destroy()
 			end)
+		end
+
+		local function burst(x: number, y: number, color: Color3)
+			for k = 1, 10 do
+				local d = box(if k % 2 == 0 then color else Color3.new(1, 1, 1), 9, 999)
+				rect(d, x - 0.5, x + 0.5, y - 0.5, y + 0.5)
+				local a = k / 10 * math.pi * 2
+				TweenService:Create(d, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Position = UDim2.fromScale(ux(x + math.cos(a) * 7), uy(y + math.sin(a) * 7)),
+					BackgroundTransparency = 1,
+				}):Play()
+				task.delay(0.65, function()
+					d:Destroy()
+				end)
+			end
 		end
 
 		local banners = {} -- stage starts already announced
@@ -221,6 +316,7 @@ return {
 					popup("Swish!", Color3.fromRGB(120, 220, 255), hx, C.RimY + 12)
 				end
 				Sfx.play("Collect", 0.6, if shot.touched then 1 else 1.25)
+				burst(hx, C.RimY - 2, if shot.fire then FIRE else Color3.fromRGB(120, 220, 255))
 				if shot.fire and not shownFire then
 					flash("ON FIRE!", FIRE)
 					Sfx.play("LevelUp", 0.6)
@@ -276,16 +372,33 @@ return {
 			rect(square, bx - 0.4, bx + 0.6, C.RimY + 1, C.RimY + 6)
 			rect(post, bx + 1, bx + 2.2, 0, C.RimY + C.BackboardAbove - 2)
 			rect(rim, hx - C.RimRadius, hx + C.RimRadius, C.RimY - 0.4, C.RimY + 0.4)
-			rect(net, hx - C.RimRadius + 0.6, hx + C.RimRadius - 0.6, C.RimY - 6, C.RimY - 0.4)
+			-- Net: strings taper from the rim to a narrower bottom, plus two rings
+			local top0, top1 = hx - C.RimRadius + 0.4, hx + C.RimRadius - 0.4
+			local bot0, bot1 = hx - C.RimRadius * 0.55, hx + C.RimRadius * 0.55
+			local netBottom = C.RimY - 6
+			for k = 1, 5 do
+				local a = (k - 1) / 4
+				line(netLines[k], top0 + (top1 - top0) * a, C.RimY - 0.3, bot0 + (bot1 - bot0) * a, netBottom, 0.25)
+			end
+			line(netLines[6], hx - C.RimRadius * 0.78, C.RimY - 3, hx + C.RimRadius * 0.78, C.RimY - 3, 0.25)
+			line(netLines[7], bot0, netBottom, bot1, netBottom, 0.3)
 
 			-- Shooter and ball
 			local s = g.spots[g.spot]
 			local stepTop = math.max(0, s.y - 6)
 			step.Visible = stepTop > 0.3
 			rect(step, s.x - 4, s.x + 4, 0, stepTop)
-			rect(body, s.x - 1.3, s.x + 1.3, stepTop, stepTop + 2.6)
-			rect(head, s.x - 1.2, s.x + 1.2, stepTop + 2.6, stepTop + 5)
+			rect(legL, s.x - 1.1, s.x - 0.2, stepTop, stepTop + 1.6)
+			rect(legR, s.x + 0.2, s.x + 1.1, stepTop, stepTop + 1.6)
+			rect(body, s.x - 1.4, s.x + 1.4, stepTop + 1.4, stepTop + 3.6)
+			rect(head, s.x - 1.1, s.x + 1.1, stepTop + 3.5, stepTop + 5.4)
 			local x, y = s.x, s.y
+			local holding = not (shot and t < shot.endTime)
+			armL.Visible, armR.Visible = holding, holding
+			if holding then
+				line(armL, s.x - 1.2, stepTop + 3.3, s.x - 0.9, s.y - 0.8, 0.6)
+				line(armR, s.x + 1.2, stepTop + 3.3, s.x + 0.9, s.y - 0.8, 0.6)
+			end
 			if shot and t < shot.endTime then
 				local i = math.clamp(math.floor((t - shot.t) / Sim.DT) + 1, 1, #shot.xs)
 				x, y = shot.xs[i], shot.ys[i]
@@ -300,16 +413,17 @@ return {
 			if pressed and canShoot and not chargeFrom then
 				chargeFrom = os.clock()
 			end
-			arrow.Visible = canShoot
 			local a = math.rad(aim)
-			local len = 9
-			arrow.Position = UDim2.fromScale(ux(s.x + math.cos(a) * (len / 2 + 2)), uy(s.y + math.sin(a) * (len / 2 + 2)))
-			arrow.Size = UDim2.fromScale(len / W, 0.8 / H)
-			arrow.Rotation = -aim
+			for k, d in aimDots do
+				d.Visible = canShoot
+				local r = 3 + k * 2.2
+				local size = 1.1 - k * 0.12
+				rect(d, s.x + math.cos(a) * r - size / 2, s.x + math.cos(a) * r + size / 2, s.y + math.sin(a) * r - size / 2, s.y + math.sin(a) * r + size / 2)
+			end
 			local power = if chargeFrom then Sim.meter(os.clock() - chargeFrom) else 0
-			meterFill.Position = UDim2.fromScale(ux(2), uy(10))
-			meterFill.Size = UDim2.fromScale(2.5 / W, power * 40 / H)
-			meterFill.BackgroundColor3 = Color3.fromRGB(90, 230, 120):Lerp(Color3.fromRGB(255, 80, 60), power)
+			meterFill.Position = UDim2.fromScale(ux(1.5), uy(10))
+			meterFill.Size = UDim2.fromScale(3.5 / W, power * 40 / H)
+			meterBack.BackgroundColor3 = if chargeFrom then Color3.fromRGB(30, 24, 60) else Color3.fromRGB(20, 16, 40)
 			local wind = Sim.windAt(s, math.max(t, 0))
 			if math.abs(wind) < 0.5 then
 				windLabel.Text = ""

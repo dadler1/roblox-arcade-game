@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Sim = require(Shared.Sim.Snake)
+local Config = require(Shared.Config)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
@@ -50,8 +51,79 @@ return {
 		}, { UI.corner(6), UI.stroke(Color3.fromRGB(80, 255, 140), 3) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = field })
 
+		-- A subtle checkerboard so the grid (and the snake's speed) reads at a glance
+		local tiles = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = field })
+		local tileCount = Config.Snake.GridSize
+		for ty = 0, tileCount - 1 do
+			for tx = 0, tileCount - 1 do
+				if (tx + ty) % 2 == 0 then
+					UI.make("Frame", {
+						Position = UDim2.fromScale(tx / tileCount, ty / tileCount),
+						Size = UDim2.fromScale(1 / tileCount, 1 / tileCount),
+						BackgroundColor3 = Color3.fromRGB(26, 36, 48),
+						BorderSizePixel = 0,
+						ZIndex = 1,
+						Parent = tiles,
+					})
+				end
+			end
+		end
+
 		local pool: { Frame } = {}
-		local fruitFrame = UI.make("Frame", { BackgroundColor3 = FRUIT, BorderSizePixel = 0, Visible = false, Parent = field }, { UI.corner(999) })
+		local fruitFrame = UI.make("Frame", { BackgroundColor3 = FRUIT, BorderSizePixel = 0, Visible = false, ZIndex = 3, Parent = field }, {
+			UI.corner(999),
+			UI.stroke(Color3.fromRGB(140, 30, 60), 2),
+		})
+		UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.62, 0.15),
+			Size = UDim2.fromScale(0.38, 0.28),
+			Rotation = 30,
+			BackgroundColor3 = Color3.fromRGB(90, 220, 110),
+			BorderSizePixel = 0,
+			ZIndex = 4,
+			Parent = fruitFrame,
+		}, { UI.corner(999) })
+		local eyes: { Frame } = {}
+		for _ = 1, 2 do
+			local eye = UI.make(
+				"Frame",
+				{ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.26, 0.26), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 },
+				{
+					UI.corner(999),
+				}
+			)
+			UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.6, 0.5),
+				Size = UDim2.fromScale(0.55, 0.55),
+				BackgroundColor3 = Color3.fromRGB(20, 20, 30),
+				ZIndex = 6,
+				Parent = eye,
+			}, { UI.corner(999) })
+			table.insert(eyes, eye)
+		end
+		local overlay = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.42),
+			Size = UDim2.fromScale(0.8, 0.16),
+			Text = "",
+			ZIndex = 8,
+			MaxTextSize = 54,
+			Parent = field,
+		})
+		overlay.TextStrokeTransparency = 0
+		local overlaySub = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.56),
+			Size = UDim2.fromScale(0.8, 0.07),
+			Text = "",
+			Font = UI.BodyFont,
+			ZIndex = 8,
+			MaxTextSize = 22,
+			Parent = field,
+		})
+		overlaySub.TextStrokeTransparency = 0
 
 		local sim: Sim.State? = nil
 		local startAt = math.huge
@@ -154,9 +226,20 @@ return {
 				local y = y0 + (y1 - y0) * alpha
 				f.Position = UDim2.fromScale((x + 0.5) / n, (y + 0.5) / n)
 				f.Size = UDim2.fromScale(0.9 / n, 0.9 / n)
-				f.BackgroundColor3 = if s.dead then CRASH elseif k == 1 then HEAD else SNAKE
-				f.ZIndex = if k == 1 then 3 else 2
+				local fade = math.clamp((k - 1) / math.max(#s.body - 1, 1), 0, 1)
+				f.BackgroundColor3 = if s.dead then CRASH elseif k == 1 then HEAD else SNAKE:Lerp(Color3.fromRGB(40, 150, 110), fade)
+				f.ZIndex = if k == 1 then 4 else 3
 				f.Visible = true
+				if k == 1 then
+					-- Eyes look the way the snake is heading
+					local dx = if s.dir == "R" then 1 elseif s.dir == "L" then -1 else 0
+					local dy = if s.dir == "D" then 1 elseif s.dir == "U" then -1 else 0
+					for e, eye in eyes do
+						local side = if e == 1 then -1 else 1
+						eye.Parent = f
+						eye.Position = UDim2.fromScale(0.5 + dx * 0.22 + dy * side * 0.22, 0.5 + dy * 0.22 - dx * side * 0.22)
+					end
+				end
 			end
 			for k = #s.body + 1, #pool do
 				pool[k].Visible = false
@@ -164,10 +247,28 @@ return {
 			fruitFrame.Visible = s.fruitCell > 0
 			if s.fruitCell > 0 then
 				local fx, fy = cellXY(s.fruitCell, n)
-				fruitFrame.Size = UDim2.fromScale(0.7 / n, 0.7 / n)
-				fruitFrame.Position = UDim2.fromScale((fx + 0.15) / n, (fy + 0.15) / n)
+				local pulse = 0.72 + math.sin(os.clock() * 6) * 0.06
+				fruitFrame.Size = UDim2.fromScale(pulse / n, pulse / n)
+				fruitFrame.Position = UDim2.fromScale((fx + (1 - pulse) / 2) / n, (fy + (1 - pulse) / 2) / n)
 			end
 			shell:setStatus(if running or s.dead then ("Fruit: %d"):format(s.fruit) else "Get ready…")
+			if s.dead and (finished or deathAt) then
+				overlay.Text = "Crashed!"
+				overlay.TextColor3 = CRASH
+				overlaySub.Text = ("%d fruit"):format(s.fruit)
+			elseif not running then
+				local left = startAt - os.clock()
+				overlay.Text = if left > 0 then tostring(math.ceil(left)) else ""
+				overlay.TextColor3 = Color3.new(1, 1, 1)
+				overlaySub.Text = "Arrow keys / WASD or swipe to steer"
+			elseif os.clock() - startAt < 0.6 then
+				overlay.Text = "GO!"
+				overlay.TextColor3 = HEAD
+				overlaySub.Text = ""
+			else
+				overlay.Text = ""
+				overlaySub.Text = ""
+			end
 		end
 
 		local conn = RunService.RenderStepped:Connect(function(dt)

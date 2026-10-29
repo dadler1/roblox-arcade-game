@@ -265,16 +265,21 @@ return {
 		-- HUD --------------------------------------------------------------------
 		local gui: ScreenGui =
 			UI.make("ScreenGui", { Name = "SnackDropHud", ResetOnSpawn = false, DisplayOrder = 12, Parent = player:WaitForChild("PlayerGui") })
+		-- The timer sits in its own pill so it reads cleanly over the arena sign.
 		local timerLabel = UI.label({
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 8),
-			Size = UDim2.fromOffset(160, 64),
+			Position = UDim2.new(0.5, 0, 0, 10),
+			Size = UDim2.fromOffset(150, 56),
 			Text = tostring(C.RoundSeconds),
 			TextColor3 = Color3.new(1, 1, 1),
 			TextStrokeTransparency = 0.2,
-			MaxTextSize = 60,
+			BackgroundTransparency = 0.1,
+			BackgroundColor3 = UI.Colors.Panel,
+			MaxTextSize = 44,
 			Parent = gui,
 		})
+		UI.corner(999).Parent = timerLabel
+		UI.stroke(UI.Colors.Accent, 3).Parent = timerLabel
 		local scorePanel = UI.make("Frame", {
 			Position = UDim2.fromOffset(12, 12),
 			Size = UDim2.fromOffset(190, 80),

@@ -39,9 +39,12 @@ end
 function Snake.new(seed: number): State
 	local n = Config.Snake.GridSize
 	local mid = n // 2
+	-- Start near the left wall heading right, so a new player has a couple of
+	-- seconds to find the controls before reaching the far wall.
+	local startX = 4
 	local state: State = {
 		n = n,
-		body = { (mid - 1) * n + mid, (mid - 1) * n + mid - 1, (mid - 1) * n + mid - 2 },
+		body = { (mid - 1) * n + startX, (mid - 1) * n + startX - 1, (mid - 1) * n + startX - 2 },
 		dir = "R",
 		fruit = 0,
 		fruitCell = 0,
