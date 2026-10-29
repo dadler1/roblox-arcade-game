@@ -36,6 +36,9 @@ return function(t)
 			paid = result.fruit
 		end,
 	})
+	-- A fixed seed keeps the bot's game the same every run
+	game.seed = 777
+	game.sim = Sim.new(game.seed)
 	game:start()
 	game.startedAt = t.clock.now - 120 -- plenty of real time has passed
 	local client = Sim.new(seed)
