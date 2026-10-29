@@ -1,10 +1,16 @@
 --!strict
 -- Brick Buddies. Player 1's paddle stays on the left half, player 2's on the
--- right. One shared ball and one shared life.
+-- right. One shared life: it's over when the last ball falls.
+--
+-- Balls are predicted with the same physics as the server
+-- (Shared.Sim.Bricks), so bounces show the moment they happen. Server
+-- updates correct each ball, and differences fade out instead of snapping.
 
 local RunService = game:GetService("RunService")
 
-local Config = require(game.ReplicatedStorage.Shared.Config)
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Sim = require(Shared.Sim.Bricks)
 local UI = require(script.Parent.Parent.UI)
 local Arcade = require(script.Parent.Arcade)
 
@@ -17,7 +23,16 @@ local ROW_COLORS = {
 	Color3.fromRGB(80, 180, 255),
 	Color3.fromRGB(170, 120, 255),
 }
+local SPECIAL_LOOK = {
+	[Sim.MULTI] = { icon = "×3", color = Color3.fromRGB(240, 240, 255) },
+	[Sim.WIDE] = { icon = "↔", color = Color3.fromRGB(120, 255, 200) },
+	[Sim.BOOM] = { icon = "💥", color = Color3.fromRGB(255, 120, 40) },
+}
 local PADDLE = { Color3.fromRGB(255, 130, 70), Color3.fromRGB(80, 200, 255) }
+local SNAP_DISTANCE = 25
+local BLEND_RATE = 12
+
+type Predicted = { pos: Vector2, vel: Vector2, offset: Vector2, charged: boolean, out: boolean, frame: Frame }
 
 return {
 	mount = function(shell: any, ctx: any)
@@ -40,7 +55,8 @@ return {
 		})
 
 		local bw, bh = 1 / C.Columns, C.BrickHeight / C.Height
-		local bricks: { Frame } = {}
+		local brickFrames: { Frame } = {}
+		local brickState: { number } = table.create(C.Columns * C.Rows, 0)
 		for row = 1, C.Rows do
 			for col = 1, C.Columns do
 				local b = UI.make("Frame", {
@@ -51,7 +67,8 @@ return {
 					Visible = false,
 					Parent = field,
 				}, { UI.corner(3) })
-				bricks[(row - 1) * C.Columns + col] = b
+				UI.label({ Name = "Icon", Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = Color3.fromRGB(30, 20, 40), Visible = false, MaxTextSize = 18, Parent = b })
+				brickFrames[(row - 1) * C.Columns + col] = b
 			end
 		end
 
@@ -65,43 +82,67 @@ return {
 				Parent = field,
 			}, { UI.corner(4), if i == you then UI.stroke(Color3.new(1, 1, 1), 2) else UI.stroke(PADDLE[i], 0) })
 		end
-		local ball = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromScale(C.BallRadius * 2 / C.Width, C.BallRadius * 2 / C.Height),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Visible = false,
-			Parent = field,
-		}, { UI.corner(999) })
 
-		local half = C.PaddleWidth / 2
-		local lo = if you == 1 then half else C.Width / 2 + half
-		local hi = if you == 1 then C.Width / 2 - half else C.Width - half
 		local startX = if you == 1 then C.Width * 0.25 else C.Width * 0.75
 		local control = Arcade.control(field, "X", C.Width, C.PaddleSpeed, startX, { Enum.KeyCode.A, Enum.KeyCode.Left }, { Enum.KeyCode.D, Enum.KeyCode.Right })
-		local myX, theirX = startX, if you == 1 then C.Width * 0.75 else C.Width * 0.25
-		local last: any = nil
+		local paddleX = { C.Width * 0.25, C.Width * 0.75 }
+		local paddleWidth = C.PaddleWidth
+		local shownWidth = C.PaddleWidth
+		local balls: { [number]: Predicted } = {}
 		local sendAcc, lastSent = 0, -1
+
+		local function ballFrame(): Frame
+			return UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromScale(C.BallRadius * 2 / C.Width, C.BallRadius * 2 / C.Height),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				ZIndex = 3,
+				Parent = field,
+			}, { UI.corner(999), UI.stroke(Color3.fromRGB(255, 140, 40), 0) })
+		end
 
 		local conn = RunService.RenderStepped:Connect(function(dt)
 			control.step(dt)
+			local lo, hi = Sim.limits(you, paddleWidth)
 			control.value = math.clamp(control.value, lo, hi)
 			local target = control.value
-			myX = Arcade.approach(myX, target, C.PaddleSpeed, dt)
+			paddleX[you] = math.clamp(Arcade.approach(paddleX[you], target, C.PaddleSpeed, dt), lo, hi)
 			sendAcc += dt
-			if sendAcc >= 0.05 and target ~= lastSent then
+			if sendAcc >= 1 / 30 and target ~= lastSent then
 				sendAcc = 0
 				lastSent = target
 				ctx.sendArcade({ x = target })
 			end
-			if last then
-				local them = if you == 1 then last.p2 else last.p1
-				theirX = theirX + (them - theirX) * math.min(1, dt * 15)
-				local bx, by = Arcade.ball(last, 0.15)
-				ball.Visible = true
-				ball.Position = UDim2.fromScale(math.clamp(bx, 0, C.Width) / C.Width, by / C.Height)
+
+			-- Predict each ball against the bricks we know about.
+			local world = { bricks = brickState, paddleX = paddleX, paddleWidth = paddleWidth }
+			for _, b in balls do
+				if not b.out then
+					local remaining = dt
+					while remaining > 0 do
+						local step = math.min(Sim.SUBSTEP, remaining)
+						remaining -= step
+						local event = Sim.substep(b :: any, step, world)
+						if event == "fell" then
+							b.out = true
+							break
+						end
+					end
+				end
+				b.offset *= math.exp(-BLEND_RATE * dt)
+				local pos = b.pos + b.offset
+				b.frame.Visible = not b.out
+				b.frame.Position = UDim2.fromScale(math.clamp(pos.X, 0, C.Width) / C.Width, pos.Y / C.Height)
+				local stroke = b.frame:FindFirstChildOfClass("UIStroke") :: UIStroke
+				stroke.Thickness = if b.charged then 3 else 0
+				b.frame.BackgroundColor3 = if b.charged then Color3.fromRGB(255, 200, 80) else Color3.new(1, 1, 1)
 			end
-			paddles[you].Position = UDim2.fromScale(myX / C.Width, C.PaddleY / C.Height)
-			paddles[3 - you].Position = UDim2.fromScale(theirX / C.Width, C.PaddleY / C.Height)
+
+			shownWidth += (paddleWidth - shownWidth) * math.min(1, dt * 10)
+			for i = 1, 2 do
+				paddles[i].Size = UDim2.fromScale(shownWidth / C.Width, 3 / C.Height)
+				paddles[i].Position = UDim2.fromScale(paddleX[i] / C.Width, C.PaddleY / C.Height)
+			end
 		end)
 
 		shell:setFooter(("Your paddle is outlined (%s half). A/D, arrows, or drag."):format(if you == 1 then "left" else "right"))
@@ -109,8 +150,20 @@ return {
 		return {
 			onState = function(data: any)
 				if data.bricks then
-					for i, b in bricks do
-						b.Visible = data.bricks[i] == 1
+					for i, b in brickFrames do
+						local v = data.bricks[i] or 0
+						brickState[i] = v
+						b.Visible = v ~= Sim.EMPTY
+						local look = SPECIAL_LOOK[v]
+						local icon = b:FindFirstChild("Icon") :: TextLabel
+						icon.Visible = look ~= nil
+						if look then
+							icon.Text = look.icon
+							b.BackgroundColor3 = look.color
+						else
+							local row = (i - 1) // C.Columns + 1
+							b.BackgroundColor3 = ROW_COLORS[row] or ROW_COLORS[1]
+						end
 					end
 				end
 				if data.level then
@@ -118,7 +171,46 @@ return {
 				end
 			end,
 			onFrame = function(frame: any)
-				last = frame
+				local other = 3 - you
+				paddleX[other] = if other == 1 then frame.p1 else frame.p2
+				paddleWidth = frame.w or C.PaddleWidth
+				local lag = math.clamp(workspace:GetServerTimeNow() - frame.t, 0, 0.25)
+				local world = { bricks = brickState, paddleX = paddleX, paddleWidth = paddleWidth }
+				local seen: { [number]: boolean } = {}
+				for _, data in frame.balls do
+					local id = data[1]
+					seen[id] = true
+					local server = { pos = Vector2.new(data[2], data[3]), vel = Vector2.new(data[4], data[5]) }
+					-- Bring the server's ball up to now before comparing.
+					local remaining = lag
+					while remaining > 0 do
+						local step = math.min(Sim.SUBSTEP, remaining)
+						remaining -= step
+						if Sim.substep(server :: any, step, world) == "fell" then
+							break
+						end
+					end
+					local b = balls[id]
+					if b and not b.out and (server.pos - b.pos).Magnitude < SNAP_DISTANCE then
+						b.offset += b.pos - server.pos
+					elseif b then
+						b.offset = Vector2.zero
+					else
+						b = { pos = server.pos, vel = server.vel, offset = Vector2.zero, charged = false, out = false, frame = ballFrame() }
+						balls[id] = b
+					end
+					local p = b :: Predicted
+					p.pos = server.pos
+					p.vel = server.vel
+					p.charged = data[6] == true
+					p.out = false
+				end
+				for id, b in balls do
+					if not seen[id] then
+						b.frame:Destroy()
+						balls[id] = nil
+					end
+				end
 			end,
 			destroy = function()
 				conn:Disconnect()

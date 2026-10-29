@@ -1,17 +1,20 @@
 --!strict
--- Brick Buddies: co-op brick breaking with one shared ball and one shared
--- life. Player 1's paddle stays on the left half, player 2's on the right.
+-- Brick Buddies: co-op brick breaking with one shared life. Player 1's
+-- paddle stays on the left half, player 2's on the right. Special bricks add
+-- balls, widen both paddles, or charge a ball to explode on its next hit.
+-- The shared life is lost when the last ball falls.
 
 local RunService = game:GetService("RunService")
 
-local Config = require(game.ReplicatedStorage.Shared.Config)
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Sim = require(Shared.Sim.Bricks)
 
 local C = Config.BrickBuddies
-local SEND_INTERVAL = 1 / 20
-local SUBSTEP = 1 / 240
-local PADDLE_HALF_THICK = 1.5
-local MAX_ANGLE = math.rad(60)
-local BRICK_W = C.Width / C.Columns
+local SEND_INTERVAL = 1 / 30
+local SPECIALS = { Sim.MULTI, Sim.WIDE, Sim.BOOM }
+
+type Ball = { id: number, pos: Vector2, vel: Vector2, charged: boolean }
 
 local BrickBuddies = {}
 BrickBuddies.__index = BrickBuddies
@@ -25,48 +28,64 @@ function BrickBuddies.new(ctx: any)
 	self.speed = C.StartSpeed
 	self.paddleX = { C.Width * 0.25, C.Width * 0.75 }
 	self.target = { C.Width * 0.25, C.Width * 0.75 }
-	self.bricks = {}
+	self.bricks = {} :: { number }
 	self.remaining = 0
-	self.ball = Vector2.zero
-	self.vel = Vector2.zero
+	self.balls = {} :: { Ball }
+	self.nextBallId = 0
+	self.wideUntil = 0
 	self.launchAt = 0
 	self.sendAcc = 0
 	return self
 end
 
-local function limits(index: number): (number, number)
-	local half = C.PaddleWidth / 2
-	if index == 1 then
-		return half, C.Width / 2 - half
-	end
-	return C.Width / 2 + half, C.Width - half
+function BrickBuddies:paddleWidth(): number
+	return if os.clock() < self.wideUntil then C.PaddleWidth * C.WideMultiplier else C.PaddleWidth
+end
+
+function BrickBuddies:addBall(pos: Vector2, vel: Vector2): Ball
+	self.nextBallId += 1
+	local ball = { id = self.nextBallId, pos = pos, vel = vel, charged = false }
+	table.insert(self.balls, ball)
+	return ball
 end
 
 function BrickBuddies:newLevel()
-	local bricks = table.create(C.Columns * C.Rows, 0)
-	local count = 0
-	while count < 8 do
-		count = 0
-		for i = 1, C.Columns * C.Rows do
-			bricks[i] = if math.random() < C.BrickFill then 1 else 0
-			count += bricks[i]
+	local total = C.Columns * C.Rows
+	local bricks = table.create(total, 0)
+	local filled = {}
+	while #filled < 8 do
+		filled = {}
+		for i = 1, total do
+			bricks[i] = if math.random() < C.BrickFill then Sim.NORMAL else Sim.EMPTY
+			if bricks[i] ~= Sim.EMPTY then
+				table.insert(filled, i)
+			end
 		end
 	end
+	-- Turn 1-2 random bricks into special bricks.
+	for _ = 1, math.random(C.SpecialBricksMin, C.SpecialBricksMax) do
+		local pick = table.remove(filled, math.random(1, #filled))
+		bricks[pick] = SPECIALS[math.random(1, #SPECIALS)]
+	end
 	self.bricks = bricks
-	self.remaining = count
-	self:resetBall()
-	self:sendState()
-end
-
-function BrickBuddies:resetBall()
-	self.ball = Vector2.new(C.Width / 2, C.PaddleY - 24)
-	self.vel = Vector2.zero
+	self.remaining = 0
+	for _, v in bricks do
+		if v ~= Sim.EMPTY then
+			self.remaining += 1
+		end
+	end
+	self.wideUntil = 0
+	self.balls = {}
+	self:addBall(Vector2.new(C.Width / 2, C.PaddleY - 24), Vector2.zero)
 	self.launchAt = os.clock() + C.LaunchDelay
+	self:sendState()
 end
 
 function BrickBuddies:launch()
 	local angle = math.rad(math.random(-35, 35))
-	self.vel = Vector2.new(math.sin(angle), -math.cos(angle)) * self.speed
+	for _, ball in self.balls do
+		ball.vel = Vector2.new(math.sin(angle), -math.cos(angle)) * self.speed
+	end
 	self.launchAt = 0
 end
 
@@ -74,115 +93,131 @@ function BrickBuddies:sendState()
 	self.ctx.send(nil, { bricks = self.bricks, level = self.level, cleared = self.levelsCleared })
 end
 
-local function brickAt(self: any, x: number, y: number): number?
-	if y < C.BrickTop or y >= C.BrickTop + C.Rows * C.BrickHeight or x < 0 or x >= C.Width then
-		return nil
-	end
-	local col = math.floor(x / BRICK_W) + 1
-	local row = math.floor((y - C.BrickTop) / C.BrickHeight) + 1
-	local i = (row - 1) * C.Columns + col
-	return if self.bricks[i] == 1 then i else nil
+function BrickBuddies:cellCenter(i: number): Vector2
+	local col = (i - 1) % C.Columns
+	local row = (i - 1) // C.Columns
+	return Vector2.new((col + 0.5) * C.Width / C.Columns, C.BrickTop + (row + 0.5) * C.BrickHeight)
 end
 
-function BrickBuddies:substep(dt: number)
-	local r = C.BallRadius
-	local pos = self.ball + self.vel * dt
-	local vel = self.vel
-
-	if pos.X - r < 0 then
-		pos = Vector2.new(r, pos.Y)
-		vel = Vector2.new(math.abs(vel.X), vel.Y)
-	elseif pos.X + r > C.Width then
-		pos = Vector2.new(C.Width - r, pos.Y)
-		vel = Vector2.new(-math.abs(vel.X), vel.Y)
-	end
-	if pos.Y - r < 0 then
-		pos = Vector2.new(pos.X, r)
-		vel = Vector2.new(vel.X, math.abs(vel.Y))
-	end
-
-	-- Bricks: test the ball's four edge points; vertical hits flip Y.
-	local hit = brickAt(self, pos.X, pos.Y - r) or brickAt(self, pos.X, pos.Y + r)
-	local flipY = hit ~= nil
-	if not hit then
-		hit = brickAt(self, pos.X - r, pos.Y) or brickAt(self, pos.X + r, pos.Y)
-	end
-	if hit then
-		self.bricks[hit] = 0
-		self.remaining -= 1
-		if flipY then
-			vel = Vector2.new(vel.X, -vel.Y)
-		else
-			vel = Vector2.new(-vel.X, vel.Y)
-		end
-		pos = self.ball -- step back out of the brick
-		self.ball = pos
-		self.vel = vel
-		if self.remaining <= 0 then
-			self.levelsCleared += 1
-			self.level += 1
-			self.speed *= C.LevelSpeedUp
-			self:newLevel()
-		else
-			self:sendState()
-		end
+-- Breaks one brick and applies its effect. `ball` is the ball that broke
+-- it, or nil when an explosion did. Explosions don't chain.
+function BrickBuddies:breakBrick(i: number, ball: Ball?)
+	local kind = self.bricks[i]
+	if kind == Sim.EMPTY then
 		return
 	end
+	self.bricks[i] = Sim.EMPTY
+	self.remaining -= 1
+	if kind == Sim.MULTI then
+		local base = if ball then ball.vel else Vector2.new(0, -self.speed)
+		local speed = math.max(base.Magnitude, self.speed)
+		local dir = if base.Magnitude > 0 then base.Unit else Vector2.new(0, -1)
+		for _, deg in { -30, 30 } do
+			local a = math.rad(deg)
+			local rotated = Vector2.new(dir.X * math.cos(a) - dir.Y * math.sin(a), dir.X * math.sin(a) + dir.Y * math.cos(a))
+			self:addBall(self:cellCenter(i), rotated * speed)
+		end
+	elseif kind == Sim.WIDE then
+		self.wideUntil = math.max(self.wideUntil, os.clock()) + C.WideSeconds
+	elseif kind == Sim.BOOM and ball then
+		ball.charged = true
+	end
+end
 
-	if vel.Y > 0 and pos.Y + r >= C.PaddleY - PADDLE_HALF_THICK and pos.Y <= C.PaddleY + PADDLE_HALF_THICK then
-		for i = 1, 2 do
-			if math.abs(pos.X - self.paddleX[i]) <= C.PaddleWidth / 2 + r then
-				local offset = math.clamp((pos.X - self.paddleX[i]) / (C.PaddleWidth / 2), -1, 1)
-				local angle = offset * MAX_ANGLE
-				local speed = vel.Magnitude
-				vel = Vector2.new(math.sin(angle), -math.cos(angle)) * speed
-				pos = Vector2.new(pos.X, C.PaddleY - PADDLE_HALF_THICK - r)
-				break
+function BrickBuddies:explode(center: number)
+	local col = (center - 1) % C.Columns
+	local row = (center - 1) // C.Columns
+	for dr = -1, 1 do
+		for dc = -1, 1 do
+			local r, c = row + dr, col + dc
+			if r >= 0 and r < C.Rows and c >= 0 and c < C.Columns then
+				self:breakBrick(r * C.Columns + c + 1, nil)
 			end
 		end
 	end
+end
 
-	self.ball = pos
-	self.vel = vel
-
-	if pos.Y - r > C.Height then
-		self:finish({ levelsCleared = self.levelsCleared })
+function BrickBuddies:onBrickHit(ball: Ball, i: number)
+	if ball.charged then
+		ball.charged = false
+		self:breakBrick(i, nil)
+		self:explode(i)
+	else
+		self:breakBrick(i, ball)
+	end
+	if self.remaining <= 0 then
+		self.levelsCleared += 1
+		self.level += 1
+		self.speed *= C.LevelSpeedUp
+		self:newLevel()
+	else
+		self:sendState()
 	end
 end
 
+function BrickBuddies:simulate(dt: number)
+	local remaining = dt
+	while remaining > 0 and self.alive and self.launchAt == 0 do
+		local step = math.min(Sim.SUBSTEP, remaining)
+		remaining -= step
+		local world = { bricks = self.bricks, paddleX = self.paddleX, paddleWidth = self:paddleWidth() }
+		local n = #self.balls
+		for k = n, 1, -1 do
+			local ball = self.balls[k]
+			local event, cell = Sim.substep(ball :: any, step, world)
+			if event == "brick" then
+				local levelBefore = self.level
+				self:onBrickHit(ball, cell :: number)
+				if self.level ~= levelBefore then
+					return -- new level: balls were reset
+				end
+			elseif event == "fell" then
+				table.remove(self.balls, k)
+			end
+		end
+		if #self.balls == 0 then
+			self:finish({ levelsCleared = self.levelsCleared })
+			return
+		end
+	end
+end
+
+function BrickBuddies:sendFrame()
+	local balls = {}
+	for _, b in self.balls do
+		table.insert(balls, { b.id, b.pos.X, b.pos.Y, b.vel.X, b.vel.Y, b.charged })
+	end
+	self.ctx.frame({
+		balls = balls,
+		p1 = self.paddleX[1],
+		p2 = self.paddleX[2],
+		w = self:paddleWidth(),
+		t = workspace:GetServerTimeNow(),
+	})
+end
+
 function BrickBuddies:update(dt: number)
+	local width = self:paddleWidth()
 	for i = 1, 2 do
-		local lo, hi = limits(i)
+		local lo, hi = Sim.limits(i, width)
 		local diff = math.clamp(self.target[i], lo, hi) - self.paddleX[i]
 		local maxMove = C.PaddleSpeed * dt
-		self.paddleX[i] += math.clamp(diff, -maxMove, maxMove)
+		self.paddleX[i] = math.clamp(self.paddleX[i] + math.clamp(diff, -maxMove, maxMove), lo, hi)
 	end
 
 	if self.launchAt > 0 then
 		if os.clock() >= self.launchAt then
 			self:launch()
+			self:sendFrame()
 		end
 	else
-		local remaining = dt
-		while remaining > 0 and self.alive and self.launchAt == 0 do
-			local step = math.min(SUBSTEP, remaining)
-			self:substep(step)
-			remaining -= step
-		end
+		self:simulate(dt)
 	end
 
 	self.sendAcc += dt
 	if self.sendAcc >= SEND_INTERVAL and self.alive then
 		self.sendAcc = 0
-		self.ctx.frame({
-			bx = self.ball.X,
-			by = self.ball.Y,
-			vx = self.vel.X,
-			vy = self.vel.Y,
-			p1 = self.paddleX[1],
-			p2 = self.paddleX[2],
-			t = workspace:GetServerTimeNow(),
-		})
+		self:sendFrame()
 	end
 end
 
@@ -198,8 +233,7 @@ end
 function BrickBuddies:arcadeInput(index: number, payload: any)
 	local x = payload.x
 	if type(x) == "number" and x == x then
-		local lo, hi = limits(index)
-		self.target[index] = math.clamp(x, lo, hi)
+		self.target[index] = math.clamp(x, 0, C.Width)
 	end
 end
 
