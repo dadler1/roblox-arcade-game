@@ -20,7 +20,7 @@ return {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Color3.fromRGB(70, 44, 30),
 			Parent = shell.body,
-		}, { UI.corner(8) })
+		}, { UI.corner(8), UI.stroke(Color3.fromRGB(150, 98, 52), 8) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
 
 		local endTurn = UI.button({
@@ -89,6 +89,7 @@ return {
 					crown.Visible = v >= 3
 					local stroke = piece:FindFirstChildOfClass("UIStroke") :: UIStroke
 					stroke.Color = if movable[i] then UI.Colors.Accent else Color3.fromRGB(20, 20, 20)
+					stroke.Thickness = if movable[i] then 4 else 2
 				end
 			end
 		end
@@ -110,6 +111,20 @@ return {
 				Visible = false,
 				Parent = sq,
 			}, { UI.corner(999), UI.stroke(Color3.fromRGB(20, 20, 20), 2) })
+			-- Shading and an inner ring make the piece read as a real checker
+			UI.make("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150)),
+				Parent = piece,
+			})
+			UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.62, 0.62),
+				BackgroundTransparency = 1,
+				Parent = piece,
+			}, { UI.corner(999), UI.stroke(Color3.fromRGB(0, 0, 0), 2) }).Name =
+				"Ring"
 			UI.label({ Name = "Crown", Size = UDim2.fromScale(1, 1), Text = "♛", TextColor3 = UI.Colors.Accent, Visible = false, Parent = piece })
 			squares[i] = sq
 			pieces[i] = piece

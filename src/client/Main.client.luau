@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -284,13 +285,20 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	if resultsPanel then
 		resultsPanel:Destroy()
 	end
+	-- A good result glows green, a loss stays gold; the panel springs in and
+	-- the ticket count rolls up.
+	local won = msg.tickets > 0
+	local tone = if won then UI.Colors.Good else UI.Colors.Accent
 	local panel = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(360, 230),
-		BackgroundColor3 = UI.Colors.Panel,
+		Size = UDim2.fromOffset(400, 270),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = seatGui,
-	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 3), UI.padding(14) })
+	}, { UI.corner(18), UI.stroke(tone, 3), UI.padding(16) })
+	UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = panel })
+	local pop = UI.make("UIScale", { Scale = 0.6, Parent = panel })
+	TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	resultsPanel = panel
 	UI.label({ Size = UDim2.fromScale(1, 0.14), Text = msg.game, TextColor3 = UI.Colors.Muted, MaxTextSize = 18, Parent = panel })
 	UI.label({
@@ -302,14 +310,28 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 		Parent = panel,
 	})
 	UI.label({ Position = UDim2.fromScale(0, 0.38), Size = UDim2.fromScale(1, 0.14), Text = msg.detail, Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
-	UI.label({
+	local gainLabel = UI.label({
 		Position = UDim2.fromScale(0, 0.52),
 		Size = UDim2.fromScale(1, 0.18),
-		Text = ("+%d 🎟"):format(msg.tickets),
-		TextColor3 = if msg.tickets > 0 then UI.Colors.Good else UI.Colors.Muted,
-		MaxTextSize = 30,
+		Text = "+0 🎟",
+		TextColor3 = if won then UI.Colors.Good else UI.Colors.Muted,
+		MaxTextSize = 34,
 		Parent = panel,
 	})
+	task.spawn(function()
+		local steps = math.min(msg.tickets, 20)
+		for k = 1, steps do
+			task.wait(0.04)
+			if not gainLabel.Parent then
+				return
+			end
+			gainLabel.Text = ("+%d 🎟"):format(math.floor(msg.tickets * k / steps))
+		end
+		gainLabel.Text = ("+%d 🎟"):format(msg.tickets)
+		if won then
+			Sfx.play("Point", 0.6, 1.2)
+		end
+	end)
 	if msg.note then
 		UI.label({
 			Position = UDim2.fromScale(0, 0.7),
@@ -327,7 +349,7 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 		UI.button({
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0.04, 1),
-			Size = UDim2.fromScale(0.44, 0.16),
+			Size = UDim2.fromScale(0.44, 0.19),
 			Text = "Play again",
 			BackgroundColor3 = UI.Colors.Good,
 			Parent = panel,
@@ -338,7 +360,7 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 		UI.button({
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.fromScale(0.96, 1),
-			Size = UDim2.fromScale(0.44, 0.16),
+			Size = UDim2.fromScale(0.44, 0.19),
 			Text = "Leave",
 			BackgroundColor3 = UI.Colors.PanelLight,
 			TextColor3 = UI.Colors.Text,

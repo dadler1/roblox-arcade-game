@@ -20,10 +20,10 @@ local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
 local C = Config.RunEscape
-local VIEW_W = 28 -- blocks across the window
+local VIEW_W = 22 -- blocks across the window (close enough to read the runner and tokens)
 local VIEW_H = VIEW_W * 9 / 16
-local CAM_BOTTOM = -2.5
-local RUNNER_AT = 7 -- blocks from the left edge
+local CAM_BOTTOM = -1.8
+local RUNNER_AT = 6 -- blocks from the left edge
 local SEND_EVERY = 0.25
 
 local TIER_COLORS = {
@@ -76,8 +76,10 @@ return {
 			for k = 0, layer.count - 1 do
 				local h = if layer.depth < 0.5 then 7 + (k * 7) % 4 else 4.5 + (k * 5) % 3
 				local f = frame(if layer.depth < 0.5 then Color3.fromRGB(34, 22, 60) else Color3.fromRGB(52, 30, 84), layer.z, 4)
+				-- Scenery stays dim so the course, bots and tokens stand out
+				f.BackgroundTransparency = if layer.depth < 0.5 then 0.55 else 0.35
 				local screen = frame(if k % 3 == 0 then NEON_CYAN elseif k % 3 == 1 then NEON_PINK else Color3.fromRGB(255, 200, 60), layer.z, 2, f)
-				screen.BackgroundTransparency = if layer.depth < 0.5 then 0.75 else 0.55
+				screen.BackgroundTransparency = if layer.depth < 0.5 then 0.85 else 0.7
 				screen.Position = UDim2.fromScale(0.15, 0.12)
 				screen.Size = UDim2.fromScale(0.7, 0.3)
 				table.insert(scenery, { f = f, x = k * layer.gap, w = layer.w, h = h, depth = layer.depth, period = layer.count * layer.gap })
@@ -114,7 +116,10 @@ return {
 		end
 		local function tokenFrame(tier: number): Frame
 			local f = frame(TIER_COLORS[tier], 6, 99)
-			UI.stroke(Color3.fromRGB(30, 20, 10), 2).Parent = f
+			-- A bright rim makes tokens pop against the dark arcade
+			local rim = UI.stroke(Color3.new(1, 1, 1), 2.5)
+			rim.Transparency = 0.15
+			rim.Parent = f
 			if tier == 4 then
 				UI.make("UIGradient", {
 					Color = ColorSequence.new({
@@ -154,7 +159,7 @@ return {
 
 		-- Progress bar along the bottom, with checkpoint marks
 		local bar = frame(Color3.fromRGB(20, 16, 36), 10, 4)
-		bar.Position = UDim2.fromScale(0.05, 0.94)
+		bar.Position = UDim2.fromScale(0.05, 0.03)
 		bar.Size = UDim2.fromScale(0.9, 0.025)
 		local fill = frame(NEON_PINK, 11, 4, bar)
 		for _, x in level.checkpoints do
@@ -311,7 +316,8 @@ return {
 			end
 			for i, tok in level.tokens do
 				tokens[i].Visible = not s.taken[i]
-				place(tokens[i], tok[1] - 0.35, tok[1] + 0.35, tok[2] - 0.35, tok[2] + 0.35)
+				local bob = math.sin(t * 4 + i) * 0.12
+				place(tokens[i], tok[1] - 0.42, tok[1] + 0.42, tok[2] - 0.42 + bob, tok[2] + 0.42 + bob)
 			end
 			for i, d in s.drops do
 				local f = dropPool[i]
@@ -320,7 +326,7 @@ return {
 					dropPool[i] = f
 				end
 				f.Visible = not d.taken
-				place(f, d.x - 0.35, d.x + 0.35, d.y - 0.35, d.y + 0.35)
+				place(f, d.x - 0.42, d.x + 0.42, d.y - 0.42, d.y + 0.42)
 			end
 			for i, shot in s.shots do
 				local f = shotPool[i]
