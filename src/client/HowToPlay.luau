@@ -78,7 +78,7 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "SpellVolley",
-		where = "Arcade · 2 players",
+		where = "Arcade air hockey tables · sit at both ends · 2 players",
 		goal = "Get the bagel past your opponent's paddle.",
 		steps = {
 			"Move your paddle up and down to hit the bagel back.",

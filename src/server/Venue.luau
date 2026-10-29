@@ -311,7 +311,7 @@ end
 
 -- Arcade cabinets -----------------------------------------------------------------
 
-local CABINET_GLOW = { Snake = NEON_GREEN, SpellVolley = NEON_CYAN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60) }
+local CABINET_GLOW = { Snake = NEON_GREEN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60) }
 
 -- The screen faces +Z of `cf`; players sit on the +Z side facing it.
 local function cabinet(parent: Instance, gameType: string, n: number, cf: CFrame)
@@ -874,19 +874,73 @@ local function rollerLane(parent: Instance, cf: CFrame, color: Color3)
 	deco(parent, "Score", Vector3.new(3.4, 1, 0.3), cf * CFrame.new(0, 8, -5.9), color, Enum.Material.Neon)
 end
 
-local function airHockey(parent: Instance, cf: CFrame)
-	box(parent, "TableBase", Vector3.new(6, 3, 10), cf * CFrame.new(0, 1.5, 0), Color3.fromRGB(30, 30, 50))
-	deco(parent, "TableTop", Vector3.new(5.4, 0.2, 9.4), cf * CFrame.new(0, 3.1, 0), Color3.fromRGB(230, 240, 255), Enum.Material.Glass)
-	deco(parent, "CenterLine", Vector3.new(5.4, 0.22, 0.2), cf * CFrame.new(0, 3.12, 0), Color3.fromRGB(255, 60, 60), Enum.Material.Neon)
+-- Bagel Tennis is played at air hockey tables: a stool at each end.
+local AIR_HOCKEY_SPOTS = {
+	CFrame.new(120, 0, -70),
+	CFrame.new(140, 0, -95) * CFrame.Angles(0, math.rad(90), 0),
+	CFrame.new(150, 0, 15) * CFrame.Angles(0, math.rad(45), 0),
+}
+
+local function airHockeyTable(parent: Instance, n: number, cf: CFrame)
+	local model = station(parent, "SpellVolley", n)
+	model:SetAttribute("AirHockey", true)
+	box(model, "TableBase", Vector3.new(6, 3, 10), cf * CFrame.new(0, 1.5, 0), Color3.fromRGB(30, 30, 50))
+	deco(model, "TableTop", Vector3.new(5.4, 0.2, 9.4), cf * CFrame.new(0, 3.1, 0), Color3.fromRGB(230, 240, 255), Enum.Material.Glass)
+	deco(model, "CenterLine", Vector3.new(5.4, 0.22, 0.2), cf * CFrame.new(0, 3.12, 0), Color3.fromRGB(255, 60, 60), Enum.Material.Neon)
 	for _, z in { -4.7, 4.7 } do
-		deco(parent, "Rail", Vector3.new(6, 0.6, 0.3), cf * CFrame.new(0, 3.3, z), NEON_CYAN, Enum.Material.Neon)
+		deco(model, "Rail", Vector3.new(6, 0.6, 0.3), cf * CFrame.new(0, 3.3, z), NEON_CYAN, Enum.Material.Neon)
 	end
-	deco(parent, "Puck", Vector3.new(0.2, 0.9, 0.9), cf * CFrame.new(0.6, 3.25, 1) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 50, 50)).Shape =
+	deco(model, "Puck", Vector3.new(0.2, 0.9, 0.9), cf * CFrame.new(0.6, 3.25, 1) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 50, 50)).Shape =
 		Enum.PartType.Cylinder
 	for _, z in { -3.5, 3.5 } do
-		deco(parent, "Mallet", Vector3.new(0.5, 1.2, 1.2), cf * CFrame.new(0, 3.4, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 200, 40)).Shape =
+		deco(model, "Mallet", Vector3.new(0.5, 1.2, 1.2), cf * CFrame.new(0, 3.4, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 200, 40)).Shape =
 			Enum.PartType.Cylinder
 	end
+	local stoolColor = Color3.fromRGB(200, 40, 90)
+	stationSeat(model, "Seat1", cf * CFrame.new(0, 1.6, 6.8), stoolColor, false)
+	stationSeat(model, "Seat2", cf * CFrame.new(0, 1.6, -6.8) * CFrame.Angles(0, math.pi, 0), stoolColor, false)
+	local label = deco(model, "Label", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 7, 0), Color3.new())
+	label.Transparency = 1
+	billboard(label, Config.GameNames.SpellVolley, NEON_CYAN)
+	local glow = deco(model, "Glow", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 5, 0), NEON_CYAN)
+	glow.Transparency = 1
+	light(glow, NEON_CYAN, 12, 1)
+end
+
+function Venue.addAirHockeyTables(arcade: Instance)
+	for n, cf in AIR_HOCKEY_SPOTS do
+		airHockeyTable(arcade, n, cf)
+	end
+end
+
+-- Older saved venues have Bagel Tennis cabinets on an island and two
+-- decorative air hockey tables made of loose parts. Swap them for the tables.
+local OLD_AIR_HOCKEY_PARTS = { TableBase = true, TableTop = true, CenterLine = true, Rail = true, Puck = true, Mallet = true }
+local OLD_TABLE_CENTERS = { Vector3.new(120, 0, -70), Vector3.new(140, 0, -95) }
+
+function Venue.migrateBagelTennis(arcade: Instance)
+	local first = arcade:FindFirstChild("SpellVolley_1")
+	if first and first:GetAttribute("AirHockey") then
+		return
+	end
+	for _, child in arcade:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("GameType") == "SpellVolley" then
+			child:Destroy()
+		elseif child:IsA("BasePart") then
+			if child.Name == "IslandCore" or child.Name == "IslandTop" then
+				child:Destroy()
+			elseif OLD_AIR_HOCKEY_PARTS[child.Name] then
+				local flat = Vector3.new(child.Position.X, 0, child.Position.Z)
+				for _, c in OLD_TABLE_CENTERS do
+					if (flat - c).Magnitude < 7 then
+						child:Destroy()
+						break
+					end
+				end
+			end
+		end
+	end
+	Venue.addAirHockeyTables(arcade)
 end
 
 local function hoopGame(parent: Instance, cf: CFrame, color: Color3)
@@ -940,17 +994,8 @@ local function buildArcade(venue: Instance)
 		-- Screen (+Z of the cabinet) faces the arc's centre
 		cabinet(arcade, "Snake", n, CFrame.lookAt(pos, Vector3.new(snakeCenter.X, 0, snakeCenter.Z)) * CFrame.Angles(0, math.pi, 0))
 	end
-	-- Bagel Tennis: a three-sided island, cabinets facing out
-	local tennisCenter = Vector3.new(150, 0, 15)
-	box(arcade, "IslandCore", Vector3.new(6, 12, 6), CFrame.new(tennisCenter + Vector3.new(0, 6, 0)), Color3.fromRGB(30, 26, 50))
-	deco(arcade, "IslandTop", Vector3.new(7, 0.6, 7), CFrame.new(tennisCenter + Vector3.new(0, 12.3, 0)), NEON_CYAN, Enum.Material.Neon)
-	for n = 1, Config.CopiesPerGame do
-		local theta = math.rad((n - 1) * 120)
-		local out = Vector3.new(math.sin(theta), 0, math.cos(theta))
-		local pos = tennisCenter + out * 8
-		-- Screens (+Z) face away from the core
-		cabinet(arcade, "SpellVolley", n, CFrame.lookAt(pos, pos - out))
-	end
+	-- Bagel Tennis: air hockey tables with a stool at each end
+	Venue.addAirHockeyTables(arcade)
 	-- Brick Buddies: an angled row along the east wall
 	for n = 1, Config.CopiesPerGame do
 		local pos = Vector3.new(185, 0, -40 - (n - 1) * 16)
@@ -967,8 +1012,6 @@ local function buildArcade(venue: Instance)
 	for i = 0, 5 do
 		rollerLane(arcade, CFrame.new(78 + i * 5, 0, -140), confetti[i % #confetti + 1])
 	end
-	airHockey(arcade, CFrame.new(120, 0, -70))
-	airHockey(arcade, CFrame.new(140, 0, -95) * CFrame.Angles(0, math.rad(90), 0))
 	hoopGame(arcade, CFrame.new(150, 0, -135), NEON_ORANGE)
 	hoopGame(arcade, CFrame.new(160, 0, -135), NEON_GREEN)
 	hoopGame(arcade, CFrame.new(190, 0, 80) * CFrame.Angles(0, math.rad(90), 0), NEON_PINK)
@@ -1044,9 +1087,8 @@ function Venue.build(): Folder
 	return venue
 end
 
--- Builds the venue if it doesn't exist yet.
--- Builds the venue if it doesn't exist yet, and adds any game stations that
--- were introduced after an existing venue was saved.
+-- Builds the venue if it doesn't exist yet, and updates an existing saved
+-- venue with game stations introduced or moved since it was saved.
 function Venue.ensure()
 	local venue = workspace:FindFirstChild("Venue")
 	if not venue then
@@ -1056,6 +1098,9 @@ function Venue.ensure()
 	local arcade = venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing")
 	if arcade and not arcade:FindFirstChild("SnackDrop_1") then
 		Venue.addSnackDropCabinets(arcade)
+	end
+	if arcade then
+		Venue.migrateBagelTennis(arcade)
 	end
 end
 
