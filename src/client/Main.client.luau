@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
+local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -31,14 +32,12 @@ local GameUIs: { [string]: any } = {
 
 -- HUD ---------------------------------------------------------------------------
 
--- The player list overlapped the old Customize spot and catches taps, and
--- there are no tools, so both core panels are off.
+-- The player list isn't used and catches taps meant for the HUD. The
+-- backpack stays on for snack bar items.
 local StarterGui = game:GetService("StarterGui")
-for _, coreGui in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack } do
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(coreGui, false)
-	end)
-end
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
 
 local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Parent = playerGui })
 
@@ -288,11 +287,36 @@ local function applyJump()
 	end
 end
 player:GetAttributeChangedSignal("InGame"):Connect(applyJump)
+-- Sitting on a snack bar counter stool opens the snack menu.
+local function watchSeat(character: Model)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(function()
+		local seat = humanoid.SeatPart
+		if seat and seat:GetAttribute("SnackStool") then
+			Menus.openSnackBar()
+		else
+			Menus.closeSnackBar()
+		end
+	end)
+end
+
 player.CharacterAdded:Connect(function(character)
 	character:WaitForChild("Humanoid")
 	applyJump()
 	closeGame()
 	clearWaiting()
+	watchSeat(character)
+end)
+if player.Character then
+	task.spawn(watchSeat, player.Character)
+end
+
+Net.event("SnackUsed").OnClientEvent:Connect(function(kind)
+	if kind == "drink" then
+		Sfx.play("BrickPop", 0.6, 0.55)
+	else
+		Sfx.play("Crunch", 0.7, 0.95 + math.random() * 0.1)
+	end
 end)
 
 -- Profile, wheel results and announcements ---------------------------------------------

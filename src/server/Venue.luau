@@ -326,10 +326,10 @@ local function couch(parent: Instance, cf: CFrame, color: Color3, seats: number)
 end
 
 -- A bar stool with an ordinary seat. Faces -Z of `cf`.
-local function stool(parent: Instance, cf: CFrame, color: Color3)
+local function stool(parent: Instance, cf: CFrame, color: Color3): Seat
 	box(parent, "StoolPole", Vector3.new(0.4, 3, 0.4), cf * CFrame.new(0, 1.5, 0), Color3.fromRGB(180, 180, 190), Enum.Material.Metal)
 	cylinder(parent, "StoolFoot", 0.3, 1.8, cf * CFrame.new(0, 0.15, 0), Color3.fromRGB(180, 180, 190), Enum.Material.Metal)
-	plainSeat(parent, cf * CFrame.new(0, 3.2, 0), Vector3.new(1.8, 0.4, 1.8), color)
+	return plainSeat(parent, cf * CFrame.new(0, 3.2, 0), Vector3.new(1.8, 0.4, 1.8), color)
 end
 
 local function screenTV(parent: Instance, cf: CFrame, text: string)
@@ -559,7 +559,8 @@ local function buildSnackBar(venue: Instance)
 	end
 	-- 6 bar stools along the counter, facing it (east)
 	for i = 0, 5 do
-		stool(bar, CFrame.new(41, 0, 71 + i * 4.5) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(220, 50, 60))
+		-- Sitting on a counter stool opens the snack menu (SnackService).
+		stool(bar, CFrame.new(41, 0, 71 + i * 4.5) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(220, 50, 60)):SetAttribute("SnackStool", true)
 	end
 	-- High-top tables with stools, off the central walkway
 	for _, pos in { Vector3.new(-42, 0, 86), Vector3.new(-42, 0, 72), Vector3.new(-22, 0, 34), Vector3.new(24, 0, 34) } do

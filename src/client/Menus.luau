@@ -10,6 +10,7 @@ local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local HowToPlay = require(script.Parent.HowToPlay)
+local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
@@ -380,6 +381,84 @@ function Menus.openShop()
 			b.TextColor3 = if product.enabled then Color3.fromRGB(10, 40, 20) else UI.Colors.Muted
 		end
 	end
+end
+
+-- Snack bar ----------------------------------------------------------------------
+
+local snackPanel: Frame? = nil
+
+function Menus.closeSnackBar()
+	if snackPanel and open == snackPanel then
+		Menus.close()
+	end
+	snackPanel = nil
+end
+
+function Menus.openSnackBar()
+	local panel, body = window("Snack Bar", Vector2.new(560, 600))
+	snackPanel = panel
+	UI.label({ Size = UDim2.new(1, 0, 0, 22), Text = "Pay with tickets. Click or tap a snack in your hands to eat it.", TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, MaxTextSize = 15, Parent = body })
+	local s = UI.make("ScrollingFrame", {
+		Position = UDim2.new(0, 0, 0, 28),
+		Size = UDim2.new(1, 0, 1, -28),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+
+	local rows: { { button: TextButton, price: number, note: TextLabel } } = {}
+	for order, snack in Snacks.list do
+		local row = UI.make("Frame", { Size = UDim2.new(1, -8, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = s }, { UI.corner(12), UI.padding(8) })
+		UI.label({ Size = UDim2.fromScale(0.14, 1), Text = snack.icon, MaxTextSize = 36, Parent = row })
+		UI.label({ Position = UDim2.fromScale(0.15, 0), Size = UDim2.fromScale(0.5, 0.55), Text = snack.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 20, Parent = row })
+		local note = UI.label({
+			Position = UDim2.fromScale(0.15, 0.55),
+			Size = UDim2.fromScale(0.5, 0.45),
+			Text = ("%s · %d uses"):format(if snack.kind == "drink" then "Drink" else "Snack", snack.uses),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			MaxTextSize = 15,
+			Parent = row,
+		})
+		local button = UI.button({ Name = "Buy" .. snack.id, Position = UDim2.fromScale(0.68, 0.1), Size = UDim2.fromScale(0.32, 0.8), Text = ("Buy · %d 🎟"):format(snack.price), Parent = row }, function()
+			if State.profile.tickets < snack.price then
+				return
+			end
+			local ok, message = Net.func("BuySnack"):InvokeServer(snack.id)
+			if ok then
+				toast(("Enjoy your %s!"):format(snack.name))
+			elseif message then
+				toast(message)
+			end
+		end)
+		table.insert(rows, { button = button, price = snack.price, note = note, uses = snack.uses, kind = snack.kind } :: any)
+	end
+
+	local function refresh()
+		for _, r in rows do
+			local affordable = State.profile.tickets >= r.price
+			r.button.Active = affordable
+			r.button.AutoButtonColor = affordable
+			r.button.BackgroundColor3 = if affordable then UI.Colors.Accent else Color3.fromRGB(80, 80, 90)
+			r.button.TextColor3 = if affordable then Color3.fromRGB(40, 30, 10) else UI.Colors.Muted
+			local base = ("%s · %d uses"):format(if (r :: any).kind == "drink" then "Drink" else "Snack", (r :: any).uses)
+			r.note.Text = if affordable then base else ("Need %d more tickets"):format(r.price - State.profile.tickets)
+			r.note.TextColor3 = if affordable then UI.Colors.Muted else UI.Colors.Bad
+		end
+	end
+	refresh()
+	local conn = State.changed:Connect(refresh)
+	panel.Destroying:Connect(function()
+		conn:Disconnect()
+		if snackPanel == panel then
+			snackPanel = nil
+		end
+	end)
 end
 
 -- How to Play ------------------------------------------------------------------

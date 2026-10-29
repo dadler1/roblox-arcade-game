@@ -20,6 +20,7 @@ Net.Events = {
 	"Announce", -- server -> all: system chat line
 	"WheelResult", -- server -> client: spin outcome to animate
 	"Notice", -- server -> client: short toast
+	"SnackUsed", -- server -> client: play the eat/drink sound
 }
 
 -- Unreliable events for high-rate arcade snapshots
@@ -32,6 +33,7 @@ Net.Functions = {
 	"SpinWheel", -- client -> server: returns ok, message
 	"GetShop", -- client -> server: product availability for this player
 	"BuyProduct", -- client -> server: prompts a purchase
+	"BuySnack", -- client -> server: buy a snack bar item with tickets
 }
 
 local folder: Folder
