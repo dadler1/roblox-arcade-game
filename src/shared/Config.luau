@@ -97,11 +97,17 @@ Config.BrickBuddies = {
 	BallRadius = 2.5,
 	StartSpeed = 75,
 	LevelSpeedUp = 1.1,
-	Columns = 10,
-	Rows = 6,
 	BrickTop = 12,
-	BrickHeight = 6,
-	BrickFill = 0.7, -- chance each brick cell is filled in a new level
+	-- { columns, rows, brick height } per level: a few big bricks first,
+	-- then more and smaller ones. Levels past the end reuse the last entry.
+	LevelLayouts = {
+		{ 4, 2, 9 },
+		{ 5, 3, 8 },
+		{ 6, 4, 7 },
+		{ 8, 5, 6.5 },
+		{ 10, 6, 6 },
+	},
+	BrickFill = 0.75, -- chance each brick cell is filled from level 2 on (level 1 is full)
 	LaunchDelay = 1.5,
 }
 

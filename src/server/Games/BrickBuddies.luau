@@ -29,6 +29,8 @@ function BrickBuddies.new(ctx: any)
 	self.paddleX = { C.Width * 0.25, C.Width * 0.75 }
 	self.target = { C.Width * 0.25, C.Width * 0.75 }
 	self.bricks = {} :: { number }
+	self.layout = Sim.layoutFor(1)
+	self.lastExplosion = nil :: number?
 	self.remaining = 0
 	self.balls = {} :: { Ball }
 	self.nextBallId = 0
@@ -50,13 +52,15 @@ function BrickBuddies:addBall(pos: Vector2, vel: Vector2): Ball
 end
 
 function BrickBuddies:newLevel()
-	local total = C.Columns * C.Rows
+	self.layout = Sim.layoutFor(self.level)
+	local total = self.layout.cols * self.layout.rows
+	local fill = if self.level == 1 then 1 else C.BrickFill
 	local bricks = table.create(total, 0)
 	local filled = {}
-	while #filled < 8 do
+	while #filled < math.min(8, total) do
 		filled = {}
 		for i = 1, total do
-			bricks[i] = if math.random() < C.BrickFill then Sim.NORMAL else Sim.EMPTY
+			bricks[i] = if math.random() < fill then Sim.NORMAL else Sim.EMPTY
 			if bricks[i] ~= Sim.EMPTY then
 				table.insert(filled, i)
 			end
@@ -90,13 +94,18 @@ function BrickBuddies:launch()
 end
 
 function BrickBuddies:sendState()
-	self.ctx.send(nil, { bricks = self.bricks, level = self.level, cleared = self.levelsCleared })
+	self.ctx.send(nil, {
+		bricks = self.bricks,
+		layout = self.layout,
+		level = self.level,
+		cleared = self.levelsCleared,
+		explosion = self.lastExplosion,
+	})
+	self.lastExplosion = nil
 end
 
 function BrickBuddies:cellCenter(i: number): Vector2
-	local col = (i - 1) % C.Columns
-	local row = (i - 1) // C.Columns
-	return Vector2.new((col + 0.5) * C.Width / C.Columns, C.BrickTop + (row + 0.5) * C.BrickHeight)
+	return Sim.cellCenter(self.layout, i)
 end
 
 -- Breaks one brick and applies its effect. `ball` is the ball that broke
@@ -125,13 +134,15 @@ function BrickBuddies:breakBrick(i: number, ball: Ball?)
 end
 
 function BrickBuddies:explode(center: number)
-	local col = (center - 1) % C.Columns
-	local row = (center - 1) // C.Columns
+	local L = self.layout
+	local col = (center - 1) % L.cols
+	local row = (center - 1) // L.cols
+	self.lastExplosion = center
 	for dr = -1, 1 do
 		for dc = -1, 1 do
 			local r, c = row + dr, col + dc
-			if r >= 0 and r < C.Rows and c >= 0 and c < C.Columns then
-				self:breakBrick(r * C.Columns + c + 1, nil)
+			if r >= 0 and r < L.rows and c >= 0 and c < L.cols then
+				self:breakBrick(r * L.cols + c + 1, nil)
 			end
 		end
 	end
@@ -160,7 +171,7 @@ function BrickBuddies:simulate(dt: number)
 	while remaining > 0 and self.alive and self.launchAt == 0 do
 		local step = math.min(Sim.SUBSTEP, remaining)
 		remaining -= step
-		local world = { bricks = self.bricks, paddleX = self.paddleX, paddleWidth = self:paddleWidth() }
+		local world = { bricks = self.bricks, layout = self.layout, paddleX = self.paddleX, paddleWidth = self:paddleWidth() }
 		local n = #self.balls
 		for k = n, 1, -1 do
 			local ball = self.balls[k]

@@ -7,11 +7,13 @@
 -- updates correct each ball, and differences fade out instead of snapping.
 
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Sim = require(Shared.Sim.Bricks)
 local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
 local Arcade = require(script.Parent.Arcade)
 
 local C = Config.BrickBuddies
@@ -54,22 +56,98 @@ return {
 			Parent = field,
 		})
 
-		local bw, bh = 1 / C.Columns, C.BrickHeight / C.Height
+		-- Bricks are rebuilt whenever a level brings a new grid size.
+		local layout: Sim.Layout = Sim.layoutFor(1)
 		local brickFrames: { Frame } = {}
-		local brickState: { number } = table.create(C.Columns * C.Rows, 0)
-		for row = 1, C.Rows do
-			for col = 1, C.Columns do
-				local b = UI.make("Frame", {
-					Size = UDim2.new(bw, -3, bh, -3),
-					Position = UDim2.fromScale((col - 1) * bw, (C.BrickTop + (row - 1) * C.BrickHeight) / C.Height),
-					BackgroundColor3 = ROW_COLORS[row] or ROW_COLORS[1],
-					BorderSizePixel = 0,
-					Visible = false,
-					Parent = field,
-				}, { UI.corner(3) })
-				UI.label({ Name = "Icon", Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = Color3.fromRGB(30, 20, 40), Visible = false, MaxTextSize = 18, Parent = b })
-				brickFrames[(row - 1) * C.Columns + col] = b
+		local brickState: { number } = {}
+		local level = 0
+
+		local function rowColor(i: number): Color3
+			local row = (i - 1) // layout.cols + 1
+			-- Spread the palette over however many rows this level has.
+			local k = math.clamp(math.round(row * #ROW_COLORS / layout.rows), 1, #ROW_COLORS)
+			return ROW_COLORS[k]
+		end
+
+		local function buildBricks(newLayout: Sim.Layout)
+			for _, b in brickFrames do
+				b:Destroy()
 			end
+			brickFrames = {}
+			brickState = {}
+			layout = newLayout
+			local bw, bh = 1 / layout.cols, layout.brickH / C.Height
+			for row = 1, layout.rows do
+				for col = 1, layout.cols do
+					local i = (row - 1) * layout.cols + col
+					local b = UI.make("Frame", {
+						Size = UDim2.new(bw, -3, bh, -3),
+						Position = UDim2.fromScale((col - 1) * bw, (C.BrickTop + (row - 1) * layout.brickH) / C.Height),
+						BorderSizePixel = 0,
+						Visible = false,
+						Parent = field,
+					}, { UI.corner(3) })
+					UI.label({ Name = "Icon", Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = Color3.fromRGB(30, 20, 40), Visible = false, MaxTextSize = 22, Parent = b })
+					brickFrames[i] = b
+					brickState[i] = 0
+				end
+			end
+		end
+
+		-- A broken brick swells, fades and throws a few fragments.
+		local function popBrick(b: Frame)
+			local ghost = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = b.Position + UDim2.new(b.Size.X.Scale / 2, b.Size.X.Offset / 2, b.Size.Y.Scale / 2, b.Size.Y.Offset / 2),
+				Size = b.Size,
+				BackgroundColor3 = b.BackgroundColor3,
+				BorderSizePixel = 0,
+				ZIndex = 4,
+				Parent = field,
+			}, { UI.corner(3) })
+			local grow = UDim2.new(ghost.Size.X.Scale * 1.4, 0, ghost.Size.Y.Scale * 1.6, 0)
+			TweenService:Create(ghost, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = grow, BackgroundTransparency = 1 }):Play()
+			task.delay(0.25, function()
+				ghost:Destroy()
+			end)
+			for k = 1, 4 do
+				local angle = (k - 0.5) * math.pi / 2 + math.random() * 0.6
+				local shard = UI.make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = ghost.Position,
+					Size = UDim2.fromScale(0.012, 0.016),
+					BackgroundColor3 = b.BackgroundColor3,
+					BorderSizePixel = 0,
+					Rotation = math.random(0, 90),
+					ZIndex = 4,
+					Parent = field,
+				})
+				local fly = ghost.Position + UDim2.fromScale(math.cos(angle) * 0.05, math.sin(angle) * 0.07 + 0.03)
+				TweenService:Create(shard, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = fly, BackgroundTransparency = 1, Rotation = shard.Rotation + 180 }):Play()
+				task.delay(0.42, function()
+					shard:Destroy()
+				end)
+			end
+		end
+
+		-- An expanding orange flash over the 3x3 blast.
+		local function explosion(cell: number)
+			local center = Sim.cellCenter(layout, cell)
+			local flash = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(center.X / C.Width, center.Y / C.Height),
+				Size = UDim2.fromScale(0.02, 0.02),
+				BackgroundColor3 = Color3.fromRGB(255, 160, 40),
+				BackgroundTransparency = 0.1,
+				ZIndex = 5,
+				Parent = field,
+			}, { UI.corner(999) })
+			local size = UDim2.fromScale(3 / layout.cols * 1.2, 3 * layout.brickH / C.Height * 1.4)
+			TweenService:Create(flash, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = size, BackgroundTransparency = 1, BackgroundColor3 = Color3.fromRGB(255, 240, 160) }):Play()
+			task.delay(0.4, function()
+				flash:Destroy()
+			end)
+			Sfx.play("Explosion", 0.5)
 		end
 
 		local paddles: { Frame } = {}
@@ -115,7 +193,7 @@ return {
 			end
 
 			-- Predict each ball against the bricks we know about.
-			local world = { bricks = brickState, paddleX = paddleX, paddleWidth = paddleWidth }
+			local world = { bricks = brickState, layout = layout, paddleX = paddleX, paddleWidth = paddleWidth }
 			for _, b in balls do
 				if not b.out then
 					local remaining = dt
@@ -123,7 +201,9 @@ return {
 						local step = math.min(Sim.SUBSTEP, remaining)
 						remaining -= step
 						local event = Sim.substep(b :: any, step, world)
-						if event == "fell" then
+						if event == "paddle" then
+							Sfx.play("PaddleHit", 0.7, 0.9 + math.random() * 0.15)
+						elseif event == "fell" then
 							b.out = true
 							break
 						end
@@ -149,9 +229,21 @@ return {
 
 		return {
 			onState = function(data: any)
+				local newLevel = data.level ~= nil and data.level ~= level
+				if data.layout and (newLevel or data.layout.cols ~= layout.cols or data.layout.rows ~= layout.rows) then
+					buildBricks(data.layout)
+				end
+				if data.explosion and not newLevel then
+					explosion(data.explosion)
+				end
 				if data.bricks then
+					local broken = 0
 					for i, b in brickFrames do
 						local v = data.bricks[i] or 0
+						if not newLevel and brickState[i] ~= Sim.EMPTY and v == Sim.EMPTY then
+							broken += 1
+							popBrick(b)
+						end
 						brickState[i] = v
 						b.Visible = v ~= Sim.EMPTY
 						local look = SPECIAL_LOOK[v]
@@ -161,12 +253,18 @@ return {
 							icon.Text = look.icon
 							b.BackgroundColor3 = look.color
 						else
-							local row = (i - 1) // C.Columns + 1
-							b.BackgroundColor3 = ROW_COLORS[row] or ROW_COLORS[1]
+							b.BackgroundColor3 = rowColor(i)
 						end
+					end
+					if broken > 0 then
+						Sfx.play("BrickPop", 0.6, 0.9 + math.random() * 0.25)
 					end
 				end
 				if data.level then
+					if level > 0 and newLevel then
+						Sfx.play("LevelUp", 0.7)
+					end
+					level = data.level
 					shell:setStatus(("Level %d"):format(data.level))
 				end
 			end,
@@ -175,7 +273,7 @@ return {
 				paddleX[other] = if other == 1 then frame.p1 else frame.p2
 				paddleWidth = frame.w or C.PaddleWidth
 				local lag = math.clamp(workspace:GetServerTimeNow() - frame.t, 0, 0.25)
-				local world = { bricks = brickState, paddleX = paddleX, paddleWidth = paddleWidth }
+				local world = { bricks = brickState, layout = layout, paddleX = paddleX, paddleWidth = paddleWidth }
 				local seen: { [number]: boolean } = {}
 				for _, data in frame.balls do
 					local id = data[1]
