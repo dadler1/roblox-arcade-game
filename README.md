@@ -1,8 +1,12 @@
 # Board Game Hangout
 
-A social Roblox hangout: a café lounge with board games, an arcade wing with
-cabinet games, and prize wheels that turn tickets into cosmetics. Built from
+A social Roblox hangout: a big entertainment arcade with board games, arcade
+cabinets, a snack bar, lounges, karaoke rooms and a jumping puzzle, plus prize
+wheels that turn tickets into cosmetics. Built from
 `Board Game Hangout — Game Design Document.docx`.
+
+Games: Checkers, Mancala and Four in a Row (café); Snake, Bagel Tennis, Brick
+Buddies and Snack Drop (arcade).
 
 ## Working on it
 
@@ -17,9 +21,9 @@ Then in Studio, open **Plugins → Rojo** and click **Connect**.
 
 | Folder | Lands in Studio as | What's in it |
 | --- | --- | --- |
-| `src/shared` | `ReplicatedStorage.Shared` | `Config` (all tunable numbers), `Catalog` (wheel prizes), `Net` (remotes), `Rules/` (board game rules) |
-| `src/server` | `ServerScriptService.Server` | Data saving, tickets, seats and matches, the six games, wheels, cosmetics, shop, venue builder |
-| `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | HUD, game screens, wheel / Customize / Emotes / Shop menus |
+| `src/shared` | `ReplicatedStorage.Shared` | `Config` (all tunable numbers), `Catalog` (wheel prizes), `Snacks` (snack bar menu), `Net` (remotes), `Rules/` (board game rules), `Sim/` (arcade game physics and rules shared by client and server) |
+| `src/server` | `ServerScriptService.Server` | Data saving, tickets, seats and matches, the games, wheels, cosmetics, shop, snack bar, venue builder |
+| `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | HUD, game screens, wheel / Customize / Emotes / Shop / Snack Bar / How to Play menus, sprint, sound effects |
 
 The venue (`Workspace.Venue`) is built by `src/server/Venue.luau`. Rojo doesn't
 sync Workspace, so the venue is saved in the place file. If `Workspace.Venue`
@@ -66,3 +70,13 @@ print(require(game.ServerScriptService.Server.Tests["PayoutRules.spec"])())
 - Where PolicyService restricts paid random items, every Robux product is
   hidden, so the ticket wheels there only use earned tickets.
 - Epic and Legendary wheel wins are announced in chat.
+- Snake and Snack Drop run on the player's own device for instant controls;
+  the server replays each game from its seed to decide the payout.
+- Snack Drop pays 1 ticket per 100 points, capped at 20 tickets a day.
+- Snack bar items cost 5–12 tickets and are just for fun.
+
+## Sound credits
+
+Sound effects come from the Roblox Creator Store: the licensed **Pro Sound
+Effects** library and the free, self-made **Daily Sounds** set. Asset IDs are
+listed in `src/client/Sfx.luau`.
