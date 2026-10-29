@@ -86,6 +86,7 @@ local hudButtons = {
 	hudButton("👤", "Customize", Vector2.new(1, 0), UDim2.new(1, -12, 0, 12), Menus.openCustomize),
 	hudButton("💃", "Emotes", Vector2.new(1, 0.5), UDim2.new(1, -12, 0.5, 0), Menus.openEmotes),
 	hudButton("🎡", "Wheels", Vector2.new(0, 1), UDim2.new(0, 12, 1, -12), Menus.openWheels),
+	hudButton("❓", "How to Play", Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0), Menus.openHowToPlay),
 }
 
 local function setHudVisible(visible: boolean)

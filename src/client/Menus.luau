@@ -1,5 +1,5 @@
 --!strict
--- The HUD menus: prize wheels, Customize, Emotes and the Shop. Only one is
+-- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
 -- open at a time.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local HowToPlay = require(script.Parent.HowToPlay)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
@@ -378,6 +379,84 @@ function Menus.openShop()
 			end)
 			b.TextColor3 = if product.enabled then Color3.fromRGB(10, 40, 20) else UI.Colors.Muted
 		end
+	end
+end
+
+-- How to Play ------------------------------------------------------------------
+
+local function textBlock(parent: Instance, order: number, text: string, color: Color3, font: Enum.Font, size: number)
+	UI.make("TextLabel", {
+		Size = UDim2.new(1, -8, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Text = text,
+		TextColor3 = color,
+		Font = font,
+		TextSize = size,
+		TextWrapped = true,
+		RichText = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = order,
+		Parent = parent,
+	})
+end
+
+local function openGuide(guide: HowToPlay.Guide)
+	local _, body = window(Config.GameNames[guide.gameType], Vector2.new(520, 620))
+	local s = UI.make("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, -48),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+	local muted, text, accent = UI.Colors.Muted, UI.Colors.Text, UI.Colors.Accent
+	textBlock(s, 1, guide.where, muted, UI.BodyFont, 15)
+	textBlock(s, 2, "<b>Goal</b>  " .. guide.goal, text, UI.BodyFont, 17)
+	textBlock(s, 3, "How to play", accent, UI.Font, 20)
+	local steps = {}
+	for _, step in guide.steps do
+		table.insert(steps, "•  " .. step)
+	end
+	textBlock(s, 4, table.concat(steps, "\n"), text, UI.BodyFont, 16)
+	textBlock(s, 5, "How to win", accent, UI.Font, 20)
+	textBlock(s, 6, guide.win, text, UI.BodyFont, 16)
+	textBlock(s, 7, "<b>Controls</b>  " .. guide.controls, text, UI.BodyFont, 16)
+	textBlock(s, 8, "<b>Tickets</b>  " .. guide.tickets, UI.Colors.Good, UI.BodyFont, 16)
+	UI.button({
+		Name = "Back",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(0.4, 0, 0, 40),
+		Text = "← Back",
+		BackgroundColor3 = UI.Colors.PanelLight,
+		TextColor3 = UI.Colors.Text,
+		Parent = body,
+	}, function()
+		Menus.openHowToPlay()
+	end)
+end
+
+function Menus.openHowToPlay()
+	local _, body = window("How to Play", Vector2.new(520, 560))
+	local s = scroller(body, UDim2.new(0.5, -6, 0, 70))
+	for order, guide in HowToPlay do
+		local b = UI.button({
+			Name = guide.gameType,
+			LayoutOrder = order,
+			Text = Config.GameNames[guide.gameType] .. "\n" .. guide.where,
+			BackgroundColor3 = UI.Colors.PanelLight,
+			TextColor3 = UI.Colors.Text,
+			Font = UI.BodyFont,
+			MaxTextSize = 18,
+			Parent = s,
+		}, function()
+			openGuide(guide)
+		end)
+		UI.stroke(UI.Colors.Accent, 2).Parent = b
 	end
 end
 

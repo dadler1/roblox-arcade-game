@@ -1,0 +1,108 @@
+--!strict
+-- Short guides for each game, shown from the How to Play menu. Ticket lines
+-- are built from Config so they stay right when payouts are tuned.
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+
+local P = Config.Payouts
+
+local function boardPay(gameType: string): string
+	local pay = (P :: any)[gameType]
+	return ("Win: %d tickets. Win by forfeit: %d. Draw: %d each."):format(pay.win, pay.forfeitWin, pay.draw)
+end
+
+export type Guide = {
+	gameType: string,
+	where: string,
+	goal: string,
+	steps: { string },
+	win: string,
+	controls: string,
+	tickets: string,
+}
+
+local guides: { Guide } = {
+	{
+		gameType = "Checkers",
+		where = "Café · 2 players",
+		goal = "Capture all of your opponent's pieces, or leave them with no moves.",
+		steps = {
+			"Pieces move one square diagonally forward.",
+			"Jump over an enemy piece to capture it. If you can capture, you must.",
+			"After a capture, keep jumping if the same piece can capture again.",
+			"Reach the far row to become a king, which moves forwards and backwards.",
+		},
+		win = "Your opponent has no pieces or no legal moves. 40 turns with no capture or crowning is a draw.",
+		controls = "Tap one of your glowing pieces, then a green square.",
+		tickets = boardPay("Checkers"),
+	},
+	{
+		gameType = "Mancala",
+		where = "Café · 2 players",
+		goal = "Collect more stones in your store (the big pit on your right) than your opponent.",
+		steps = {
+			"Pick one of your pits on the bottom row. Its stones are dropped one by one to the right.",
+			"Stones go into your store too, then continue along your opponent's row.",
+			"Last stone lands in your store? Take another turn.",
+			"Last stone lands in an empty pit on your side? Capture it and the stones opposite.",
+		},
+		win = "When one row is empty, each player keeps what's left on their side. Most stones in the store wins.",
+		controls = "Tap a highlighted pit on your row.",
+		tickets = boardPay("Mancala"),
+	},
+	{
+		gameType = "FourInRow",
+		where = "Café · 2 players",
+		goal = "Line up four of your discs.",
+		steps = {
+			"Take turns dropping a disc into one of the 7 columns.",
+			"Discs fall to the lowest open slot.",
+			"Block your opponent when they have three in a line.",
+		},
+		win = "Four in a row across, up and down, or diagonally. A full board is a draw.",
+		controls = "Tap a column.",
+		tickets = boardPay("FourInRow"),
+	},
+	{
+		gameType = "Snake",
+		where = "Arcade · 1 player",
+		goal = "Eat as much fruit as you can.",
+		steps = {
+			"The snake keeps moving; you choose which way it turns.",
+			"Each fruit makes the snake longer.",
+			"Every few fruit, it speeds up.",
+		},
+		win = "There's no winning, just a high score. The game ends if you hit a wall or your own tail.",
+		controls = "Arrow keys or WASD. On touch screens, swipe.",
+		tickets = ("1 ticket per %d fruit, up to %d tickets a day."):format(P.Snake.fruitPerTicket, P.Snake.dailyCap),
+	},
+	{
+		gameType = "SpellVolley",
+		where = "Arcade · 2 players",
+		goal = "Get the bagel past your opponent's paddle.",
+		steps = {
+			"Move your paddle up and down to hit the bagel back.",
+			"Where it hits your paddle changes the angle it flies off.",
+			"The bagel speeds up with every return.",
+		},
+		win = ("First to %d points wins."):format(Config.SpellVolley.PointsToWin),
+		controls = "W/S or arrow keys, or drag on the court.",
+		tickets = ("Win: %d tickets. Win by forfeit: %d."):format(P.SpellVolley.win, P.SpellVolley.forfeitWin),
+	},
+	{
+		gameType = "BrickBuddies",
+		where = "Arcade · 2 players, team up",
+		goal = "Work together to break every brick.",
+		steps = {
+			"Each player moves a paddle along their half of the bottom.",
+			"You share one ball and one life: if the last ball falls, it's over for both.",
+			"Special bricks: Multi-Ball adds 2 balls, Wide Paddle widens both paddles for 10s, Boom Ball makes the next hit explode.",
+			"Each level is a new pattern, and the ball gets faster.",
+		},
+		win = "Clear as many levels as you can.",
+		controls = "A/D or arrow keys, or drag on the screen.",
+		tickets = ("%d tickets per level cleared, for both players."):format(P.BrickBuddies.perLevel),
+	},
+}
+
+return guides
