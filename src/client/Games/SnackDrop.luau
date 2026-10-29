@@ -468,6 +468,7 @@ return {
 		end
 
 		local snackModels: { [number]: Model } = {}
+		local groundedModels: { [number]: Model } = {}
 		local shadows: { [number]: Part } = {}
 		local hazardModels: { [number]: Model } = {}
 		local warnings: { [number]: Part } = {}
@@ -524,21 +525,27 @@ return {
 				local snack = s.snacks[e.index]
 				popup(if snack.golden then "+50" else "+10", if snack.golden then Color3.fromRGB(255, 215, 60) else Color3.new(1, 1, 1), pos)
 				Sfx.play("Collect", 0.6, if snack.golden then 1.3 else 1)
-				local m = snackModels[e.index]
+				local m = snackModels[e.index] or groundedModels[e.index]
 				if m then
 					m:Destroy()
 					snackModels[e.index] = nil
+					groundedModels[e.index] = nil
 				end
-			elseif e.kind == "miss" then
+			elseif e.kind == "land" then
+				-- Rests on the floor for the grace period and blinks until it goes.
 				local m = snackModels[e.index]
 				if m then
 					local root = m.PrimaryPart :: BasePart
 					local landed = root.Position
 					m:PivotTo(CFrame.new(Vector3.new(landed.X, ORIGIN.Y + 0.5, landed.Z)))
-					task.delay(0.4, function()
-						m:Destroy()
-					end)
 					snackModels[e.index] = nil
+					groundedModels[e.index] = m
+				end
+			elseif e.kind == "miss" then
+				local m = groundedModels[e.index]
+				if m then
+					m:Destroy()
+					groundedModels[e.index] = nil
 				end
 			elseif e.kind == "stun" then
 				stunUntil = e.time + C.StunSeconds
@@ -640,6 +647,14 @@ return {
 					snackModels[spawnedSnacks] = model(folder, "Snack", shape)
 				end
 				shadows[spawnedSnacks] = shadow(Vector2.new(snack.x, snack.z), 0.5, Color3.fromRGB(20, 20, 30))
+			end
+			for _, m in groundedModels do
+				local blink = if math.sin(t * 30) > 0 then 0 else 0.7
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = blink
+					end
+				end
 			end
 			for i, m in snackModels do
 				local snack = s.snacks[i]

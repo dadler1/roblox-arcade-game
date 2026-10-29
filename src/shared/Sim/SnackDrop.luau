@@ -136,7 +136,9 @@ export type Event = { time: number, kind: string, index: number }
 function Sim.evaluator(schedule: Schedule, rawPos: (number) -> Vector2)
 	local events: { Event } = {}
 	for i, s in schedule.snacks do
-		table.insert(events, { time = Sim.landTime(s.t, s.speed), kind = "snack", index = i })
+		local land = Sim.landTime(s.t, s.speed)
+		table.insert(events, { time = land, kind = "snack", index = i })
+		table.insert(events, { time = land + C.GroundGraceSeconds, kind = "expire", index = i })
 	end
 	for i, h in schedule.hazards do
 		table.insert(events, { time = Sim.landTime(h.t, h.speed), kind = "hazard", index = i })
@@ -159,6 +161,7 @@ function Sim.evaluator(schedule: Schedule, rawPos: (number) -> Vector2)
 	self.result = { score = 0, caught = 0, stuns = 0 } :: Result
 	self.hazardTargets = {} :: { [number]: Vector2 }
 	self.caughtSnacks = {} :: { [number]: boolean }
+	self.grounded = {} :: { [number]: boolean } -- landed snacks that can still be picked up
 	return self
 end
 
@@ -197,8 +200,24 @@ function Evaluator.stun(self: any, t: number)
 	self.result.stuns += 1
 end
 
+function Evaluator.canReach(self: any, i: number, t: number): boolean
+	local s = self.schedule.snacks[i]
+	return not self:stunnedAt(t) and (self:posAt(t) - Vector2.new(s.x, s.z)).Magnitude <= C.CatchRadius
+end
+
+function Evaluator.collect(self: any, i: number, t: number, happened: { any })
+	local s = self.schedule.snacks[i]
+	self.result.score += if s.golden then C.GoldenPoints else C.SnackPoints
+	self.result.caught += 1
+	self.caughtSnacks[i] = true
+	table.insert(happened, { kind = "catch", index = i, time = t })
+end
+
 -- Processes every event up to time `upTo`. Returns a list of what happened
--- (for the client's effects): { kind = "catch"|"stun"|"miss", index, time }.
+-- (for the client's effects): { kind = "catch"|"land"|"miss"|"stun", index, time }.
+-- A snack that isn't caught in the air lands ("land") and rests on the floor
+-- for GroundGraceSeconds; walking into it then still collects it, otherwise
+-- it goes ("miss").
 function Evaluator.advance(self: any, upTo: number): { any }
 	local happened = {}
 	local limit = math.min(upTo, C.RoundSeconds)
@@ -206,14 +225,15 @@ function Evaluator.advance(self: any, upTo: number): { any }
 		local e = self.events[self.next]
 		self.next += 1
 		if e.kind == "snack" then
-			local s = self.schedule.snacks[e.index]
-			local p = self:posAt(e.time)
-			if not self:stunnedAt(e.time) and (p - Vector2.new(s.x, s.z)).Magnitude <= C.CatchRadius then
-				self.result.score += if s.golden then C.GoldenPoints else C.SnackPoints
-				self.result.caught += 1
-				self.caughtSnacks[e.index] = true
-				table.insert(happened, { kind = "catch", index = e.index, time = e.time })
+			if self:canReach(e.index, e.time) then
+				self:collect(e.index, e.time, happened)
 			else
+				self.grounded[e.index] = true
+				table.insert(happened, { kind = "land", index = e.index, time = e.time })
+			end
+		elseif e.kind == "expire" then
+			if self.grounded[e.index] then
+				self.grounded[e.index] = nil
 				table.insert(happened, { kind = "miss", index = e.index, time = e.time })
 			end
 		elseif e.kind == "hazard" then
@@ -223,6 +243,12 @@ function Evaluator.advance(self: any, upTo: number): { any }
 				table.insert(happened, { kind = "stun", index = e.index, time = e.time, by = "ball" })
 			end
 		else
+			for i in self.grounded do
+				if self:canReach(i, e.time) then
+					self.grounded[i] = nil
+					self:collect(i, e.time, happened)
+				end
+			end
 			if e.time >= self.protectUntil then
 				local p = self:posAt(e.time)
 				for _, m in self.schedule.mowers do

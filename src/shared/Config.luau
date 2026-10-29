@@ -126,6 +126,7 @@ Config.SnackDrop = {
 	DropHeight = 22,
 	CatchHeight = 2.5,
 	CatchRadius = 2.4,
+	GroundGraceSeconds = 0.75, -- a missed snack rests on the floor this long and can still be picked up
 	HazardRadius = 1.9,
 	MowerRadius = 2.2,
 	StunSeconds = 1.2,

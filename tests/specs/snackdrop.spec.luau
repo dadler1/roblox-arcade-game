@@ -90,4 +90,25 @@ return function(t)
 	-- Leaving early only counts the time actually played
 	local early = serverScore(samples, 10)
 	t.check("leaving at 10s counts only the first 10s", early.caught < client.caught)
+
+	-- A missed snack rests on the floor for the grace period and can still be picked up
+	local function groundPickup(arriveAfterLanding)
+		local snack = { t = 0, x = 10, z = 0, speed = 10, golden = false, kind = 1 }
+		local land = Sim.landTime(snack.t, snack.speed)
+		local only = { snacks = { snack }, hazards = {}, mowers = {} }
+		local e = Sim.evaluator(only, function(time)
+			return if time < land + arriveAfterLanding then V2.new(-10, 0) else V2.new(10, 0)
+		end)
+		local kinds = {}
+		for _, h in e:advance(C.RoundSeconds) do
+			table.insert(kinds, h.kind)
+		end
+		return e.result.caught, table.concat(kinds, ",")
+	end
+	local caught, kinds = groundPickup(C.GroundGraceSeconds * 0.5)
+	t.equal("walking onto a landed snack in time collects it", caught, 1)
+	t.equal("it lands, then is caught", kinds, "land,catch")
+	caught, kinds = groundPickup(C.GroundGraceSeconds + 0.2)
+	t.equal("arriving after the grace period is too late", caught, 0)
+	t.equal("it lands, then is missed", kinds, "land,miss")
 end
