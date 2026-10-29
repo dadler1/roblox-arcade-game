@@ -192,6 +192,23 @@ return {
 		marker.AnchorPoint = Vector2.new(0.5, 0.5)
 		marker.Size = UDim2.new(0, 12, 0, 12)
 
+		local hasJumped = false
+		local jumpHint = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.55),
+			Size = UDim2.fromScale(0.5, 0.13),
+			Text = if UserInputService.TouchEnabled then "Tap JUMP!" else "Press SPACE to jump!",
+			TextColor3 = Color3.fromRGB(255, 230, 90),
+			BackgroundTransparency = 0.2,
+			BackgroundColor3 = Color3.fromRGB(20, 14, 40),
+			ZIndex = 15,
+			MaxTextSize = 34,
+			Visible = false,
+			Parent = field,
+		})
+		UI.corner(999).Parent = jumpHint
+		UI.stroke(Color3.fromRGB(255, 230, 90), 2).Parent = jumpHint
+		local jumpHintScale = UI.make("UIScale", { Parent = jumpHint })
 		local center = UI.label({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.35),
@@ -273,6 +290,8 @@ return {
 			elseif e.kind == "bot" then
 				Sfx.play("BrickPop", 0.6, 0.8)
 			elseif e.kind == "jump" then
+				hasJumped = true
+				jumpHint.Visible = false
 				for k = -1, 1 do
 					local puff = frame(Color3.fromRGB(200, 190, 230), 7, 99)
 					puff.BackgroundTransparency = 0.3
@@ -428,6 +447,12 @@ return {
 				latch.fire = false
 			end
 			render(s, s.tick * Sim.DT)
+			-- Until the first jump, a prompt pops up as the first gap gets close
+			if not hasJumped then
+				local gapAt = level.ground[1][2]
+				jumpHint.Visible = s.x > gapAt - 9 and s.x < gapAt + 2
+				jumpHintScale.Scale = 1 + math.sin(os.clock() * 10) * 0.08
+			end
 			sendAcc += dt
 			if s.done and not doneSent then
 				doneSent = true
