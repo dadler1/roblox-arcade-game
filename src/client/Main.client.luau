@@ -28,6 +28,7 @@ local GameUIs: { [string]: any } = {
 	Snake = require(script.Parent.Games.Snake),
 	SpellVolley = require(script.Parent.Games.SpellVolley),
 	BrickBuddies = require(script.Parent.Games.BrickBuddies),
+	SnackDrop = require(script.Parent.Games.SnackDrop),
 }
 
 -- HUD ---------------------------------------------------------------------------
@@ -267,9 +268,20 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	if msg.note then
 		UI.label({ Position = UDim2.fromScale(0, 0.7), Size = UDim2.fromScale(1, 0.12), Text = msg.note, TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 14, Parent = panel })
 	end
-	UI.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.4, 0.16), Text = "OK", Parent = panel }, function()
-		panel:Destroy()
-	end)
+	if msg.replay then
+		-- Single-player games: sit straight back down at the same cabinet.
+		UI.button({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0.04, 1), Size = UDim2.fromScale(0.44, 0.16), Text = "Play again", BackgroundColor3 = UI.Colors.Good, Parent = panel }, function()
+			panel:Destroy()
+			Net.event("PlayAgain"):FireServer()
+		end)
+		UI.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.96, 1), Size = UDim2.fromScale(0.44, 0.16), Text = "Leave", BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Parent = panel }, function()
+			panel:Destroy()
+		end)
+	else
+		UI.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.4, 0.16), Text = "OK", Parent = panel }, function()
+			panel:Destroy()
+		end)
+	end
 	task.delay(8, function()
 		if panel.Parent then
 			panel:Destroy()

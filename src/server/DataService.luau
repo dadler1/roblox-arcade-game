@@ -21,6 +21,7 @@ export type Profile = {
 	boostUntil: number,
 	pairs: { [string]: { t: number, n: number } },
 	snake: { t: number, earned: number },
+	snackDrop: { t: number, earned: number },
 	receipts: { string },
 }
 
@@ -50,6 +51,7 @@ local function newProfile(): Profile
 		boostUntil = 0,
 		pairs = {},
 		snake = { t = 0, earned = 0 },
+		snackDrop = { t = 0, earned = 0 },
 		receipts = {},
 	}
 end

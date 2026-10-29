@@ -21,6 +21,7 @@ Net.Events = {
 	"WheelResult", -- server -> client: spin outcome to animate
 	"Notice", -- server -> client: short toast
 	"SnackUsed", -- server -> client: play the eat/drink sound
+	"PlayAgain", -- client -> server: sit back down at the last single-player cabinet
 }
 
 -- Unreliable events for high-rate arcade snapshots

@@ -53,32 +53,44 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 	return { tickets = amount, note = note }
 end
 
-function TicketService.paySnake(player: Player, fruit: number): Payout
-	local cfg = Config.Payouts.Snake
-	local base = fruit // cfg.fruitPerTicket
+-- Single-player games pay up to a daily cap, tracked per game in the
+-- profile field `capField`. The cap window starts at the first payout.
+local function payCapped(player: Player, base: number, capField: string, dailyCap: number, gameName: string): Payout
 	if base <= 0 then
 		return { tickets = 0 }
 	end
-	local p = DataService.get(player)
+	local p = DataService.get(player) :: any
 	if not p then
 		return { tickets = 0 }
 	end
 	local now = os.time()
-	if now - p.snake.t >= Config.SnakeCapWindowSeconds then
-		p.snake = { t = now, earned = 0 }
+	local rec = p[capField]
+	if now - rec.t >= Config.SnakeCapWindowSeconds then
+		rec = { t = now, earned = 0 }
+		p[capField] = rec
 	end
 	local wanted = math.floor(boosted(player, base))
-	local room = math.max(0, cfg.dailyCap - p.snake.earned)
+	local room = math.max(0, dailyCap - rec.earned)
 	local amount = math.min(wanted, room)
-	p.snake.earned += amount
+	rec.earned += amount
 	if amount > 0 then
 		DataService.addTickets(player, amount)
 	end
 	local note = nil
 	if amount < wanted then
-		note = ("Daily Snake limit reached (%d tickets a day)."):format(cfg.dailyCap)
+		note = ("Daily %s limit reached (%d tickets a day)."):format(gameName, dailyCap)
 	end
 	return { tickets = amount, note = note }
+end
+
+function TicketService.paySnake(player: Player, fruit: number): Payout
+	local cfg = Config.Payouts.Snake
+	return payCapped(player, fruit // cfg.fruitPerTicket, "snake", cfg.dailyCap, "Snake")
+end
+
+function TicketService.paySnackDrop(player: Player, score: number): Payout
+	local cfg = Config.Payouts.SnackDrop
+	return payCapped(player, score // cfg.pointsPerTicket, "snackDrop", cfg.dailyCap, "Snack Drop")
 end
 
 return TicketService

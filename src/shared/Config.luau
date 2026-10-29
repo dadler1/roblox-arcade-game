@@ -19,6 +19,7 @@ Config.GameNames = {
 	Snake = "Snake",
 	SpellVolley = "Bagel Tennis",
 	BrickBuddies = "Brick Buddies",
+	SnackDrop = "Snack Drop",
 }
 
 -- Seats needed before a match starts.
@@ -29,6 +30,7 @@ Config.SeatsRequired = {
 	Snake = 1,
 	SpellVolley = 2,
 	BrickBuddies = 2,
+	SnackDrop = 1,
 }
 
 Config.BoardGames = {
@@ -46,6 +48,7 @@ Config.Payouts = {
 	Snake = { fruitPerTicket = 4, dailyCap = 20 },
 	-- Paid per level cleared, so dying on level 1 pays nothing.
 	BrickBuddies = { perLevel = 2 },
+	SnackDrop = { pointsPerTicket = 100, dailyCap = 20 },
 }
 
 -- Repeat matches against the same opponent within 24 hours.
@@ -109,6 +112,36 @@ Config.BrickBuddies = {
 	},
 	BrickFill = 0.75, -- chance each brick cell is filled from level 2 on (level 1 is full)
 	LaunchDelay = 1.5,
+}
+
+-- Snack Drop: catch falling snacks, dodge bowling balls and mowers.
+-- Distances are studs on the play floor (x across, z toward the camera).
+Config.SnackDrop = {
+	RoundSeconds = 55,
+	IntroSeconds = 4, -- instruction card and countdown before the round
+	HalfWidth = 18,
+	HalfDepth = 11,
+	StartZ = 6,
+	PlayerSpeed = 16,
+	DropHeight = 22,
+	CatchHeight = 2.5,
+	CatchRadius = 2.4,
+	HazardRadius = 1.9,
+	MowerRadius = 2.2,
+	StunSeconds = 1.2,
+	ProtectSeconds = 1.0, -- no new stun right after one ends
+	SnackPoints = 10,
+	GoldenPoints = 50,
+	GoldenChance = 0.06,
+	-- Stages: { starts at (s), snack interval (s), snack fall speed, hazard interval (s), mowers, mower speed }
+	Stages = {
+		{ 0, 0.85, 14, 6.0, 1, 6 },
+		{ 18, 0.72, 16.1, 5.0, 1, 8 },
+		{ 38, 0.58, 19.0, 4.0, 2, 10 },
+	},
+	HazardSpeedFactor = 2.1, -- bowling balls fall this much faster than snacks
+	HazardMinOffset = 4, -- never aimed closer than this to where you stood
+	HazardMaxOffset = 9,
 }
 
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }

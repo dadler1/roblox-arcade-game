@@ -20,6 +20,7 @@ local GameModules: { [string]: any } = {
 	Snake = require(Games.Snake),
 	SpellVolley = require(Games.SpellVolley),
 	BrickBuddies = require(Games.BrickBuddies),
+	SnackDrop = require(Games.SnackDrop),
 }
 
 type Station = {
@@ -36,6 +37,7 @@ local StationService = {}
 
 local stations: { [Model]: Station } = {}
 local seatedAt: { [Player]: { station: Station, index: number } } = {}
+local lastSolo: { [Player]: Station } = {}
 
 local StationState = Net.event("StationState")
 local MatchStart = Net.event("MatchStart")
@@ -98,7 +100,19 @@ local function payout(station: Station, result: any, players: { Player? })
 	local name = Config.GameNames[gameType]
 	local messages: { [number]: any } = {}
 
-	if gameType == "Snake" then
+	if gameType == "SnackDrop" then
+		local p = players[1]
+		if p then
+			local pay = TicketService.paySnackDrop(p, result.score)
+			messages[1] = {
+				title = "Time's up!",
+				detail = ("Score %d · %d snacks caught · stunned %d×"):format(result.score, result.caught, result.stuns),
+				tickets = pay.tickets,
+				note = pay.note,
+				replay = true,
+			}
+		end
+	elseif gameType == "Snake" then
 		local p = players[1]
 		if p then
 			local pay = TicketService.paySnake(p, result.fruit)
@@ -107,6 +121,7 @@ local function payout(station: Station, result: any, players: { Player? })
 				detail = ("You ate %d fruit."):format(result.fruit),
 				tickets = pay.tickets,
 				note = pay.note,
+				replay = true,
 			}
 		end
 	elseif gameType == "BrickBuddies" then
@@ -183,6 +198,10 @@ local function endMatch(station: Station, result: any)
 		players[i] = station.occupants[i]
 	end
 	payout(station, result, players)
+	-- Remember single-player cabinets so the results panel can offer Play Again.
+	if seatCount(station) == 1 and players[1] then
+		lastSolo[players[1] :: Player] = station
+	end
 	for i = 1, seatCount(station) do
 		local p = station.occupants[i]
 		clearSeat(station, i)
@@ -374,6 +393,13 @@ function StationService.start()
 		StationService.leave(player)
 	end)
 
+	Net.event("PlayAgain").OnServerEvent:Connect(function(player)
+		local station = lastSolo[player]
+		if station and not station.occupants[1] and not station.match then
+			sit(station, 1, player)
+		end
+	end)
+
 	MatchInput.OnServerEvent:Connect(function(player, matchId, payload)
 		local entry = seatedAt[player]
 		if not entry or entry.station.matchId ~= matchId or not entry.station.match then
@@ -398,6 +424,7 @@ function StationService.start()
 
 	Players.PlayerRemoving:Connect(function(player)
 		StationService.leave(player)
+		lastSolo[player] = nil
 	end)
 
 	-- Dying (or respawning) while seated also leaves the seat.

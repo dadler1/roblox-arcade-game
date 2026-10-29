@@ -103,6 +103,20 @@ local guides: { Guide } = {
 		controls = "A/D or arrow keys, or drag on the screen.",
 		tickets = ("%d tickets per level cleared, for both players."):format(P.BrickBuddies.perLevel),
 	},
+	{
+		gameType = "SnackDrop",
+		where = "Arcade · 1 player",
+		goal = "Catch as many falling snacks as you can in 55 seconds.",
+		steps = {
+			"Run around the floor with your basket under the falling snacks. Shadows show where they'll land.",
+			"Snacks are worth 10 points; shiny golden ones are worth 50.",
+			"Bowling balls drop fast where the red rings flash. Getting hit stuns you for a moment.",
+			"Runaway mowers zoom across the floor. Bumping one stuns you too.",
+		},
+		win = "Score as many points as you can before the timer runs out. It gets faster as the round goes on.",
+		controls = "WASD or arrow keys, a gamepad thumbstick, or the on-screen joystick.",
+		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.SnackDrop.pointsPerTicket, P.SnackDrop.dailyCap),
+	},
 }
 
 return guides

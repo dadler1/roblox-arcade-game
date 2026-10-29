@@ -273,7 +273,7 @@ end
 
 -- Arcade cabinets -----------------------------------------------------------------
 
-local CABINET_GLOW = { Snake = NEON_GREEN, SpellVolley = NEON_CYAN, BrickBuddies = NEON_ORANGE }
+local CABINET_GLOW = { Snake = NEON_GREEN, SpellVolley = NEON_CYAN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60) }
 
 -- The screen faces +Z of `cf`; players sit on the +Z side facing it.
 local function cabinet(parent: Instance, gameType: string, n: number, cf: CFrame)
@@ -734,6 +734,14 @@ local function hoopGame(parent: Instance, cf: CFrame, color: Color3)
 	deco(parent, "Marquee", Vector3.new(6, 1.2, 0.4), cf * CFrame.new(0, 12, -7), color, Enum.Material.Neon)
 end
 
+-- Snack Drop: a row of 3 cabinets in the middle of the arcade, facing south.
+function Venue.addSnackDropCabinets(arcade: Instance)
+	for n = 1, Config.CopiesPerGame do
+		cabinet(arcade, "SnackDrop", n, CFrame.new(84 + (n - 1) * 14, 0, -104))
+	end
+	deco(arcade, "SnackDropStrip", Vector3.new(44, 0.1, 0.5), CFrame.new(98, 0.12, -96), Color3.fromRGB(255, 210, 60), Enum.Material.Neon)
+end
+
 local function buildArcade(venue: Instance)
 	local arcade = newFolder("Arcade")
 	box(arcade, "Floor", Vector3.new(140, 0.1, 260), CFrame.new(130, 0.05, -30), NAVY, Enum.Material.Fabric)
@@ -775,6 +783,8 @@ local function buildArcade(venue: Instance)
 		local pos = Vector3.new(185, 0, -40 - (n - 1) * 16)
 		cabinet(arcade, "BrickBuddies", n, CFrame.new(pos) * CFrame.Angles(0, math.rad(-90 + 20), 0))
 	end
+
+	Venue.addSnackDropCabinets(arcade)
 
 	-- Decorative machines
 	local clawColors = { Color3.fromRGB(220, 40, 120), Color3.fromRGB(40, 140, 220), Color3.fromRGB(240, 170, 30), Color3.fromRGB(120, 60, 200) }
@@ -860,11 +870,18 @@ function Venue.build(): Folder
 end
 
 -- Builds the venue if it doesn't exist yet.
+-- Builds the venue if it doesn't exist yet, and adds any game stations that
+-- were introduced after an existing venue was saved.
 function Venue.ensure()
-	if workspace:FindFirstChild("Venue") then
+	local venue = workspace:FindFirstChild("Venue")
+	if not venue then
+		Venue.build()
 		return
 	end
-	Venue.build()
+	local arcade = venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing")
+	if arcade and not arcade:FindFirstChild("SnackDrop_1") then
+		Venue.addSnackDropCabinets(arcade)
+	end
 end
 
 return Venue
