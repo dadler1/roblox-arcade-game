@@ -13,6 +13,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Volley = require(Shared.Sim.Volley)
 local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
 local Arcade = require(script.Parent.Arcade)
 
 local C = Config.SpellVolley
@@ -80,6 +81,14 @@ return {
 		local offset = Vector2.zero -- display correction being blended away
 		local out = false -- ball left the court; wait for the next serve
 		local spin = 0
+		local lastTotal = 0
+		local function onBounce(kind: string)
+			if kind == "paddle" then
+				Sfx.play("PaddleHit", 0.8, 0.95 + math.random() * 0.1)
+			else
+				Sfx.play("WallBounce", 0.35)
+			end
+		end
 		local sendAcc, lastSent = 0, -1
 
 		local conn = RunService.RenderStepped:Connect(function(dt)
@@ -95,7 +104,7 @@ return {
 			end
 
 			if ball and not out then
-				if Volley.advance(ball, dt, paddleY) then
+				if Volley.advance(ball, dt, paddleY, onBounce) then
 					out = true
 				end
 			end
@@ -118,6 +127,11 @@ return {
 			onState = function(data: any)
 				if data.scores then
 					shell:setStatus(("%d  –  %d"):format(data.scores[1], data.scores[2]))
+					local total = data.scores[1] + data.scores[2]
+					if total > lastTotal then
+						Sfx.play("Point", 0.7)
+					end
+					lastTotal = total
 				end
 			end,
 			onFrame = function(frame: any)

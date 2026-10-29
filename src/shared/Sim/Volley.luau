@@ -15,9 +15,12 @@ Volley.SUBSTEP = 1 / 240
 
 export type Ball = { pos: Vector2, vel: Vector2, speed: number }
 
+export type OnBounce = (kind: string) -> () -- "paddle" or "wall"
+
 -- Advances the ball by dt (keep dt small; see SUBSTEP). Returns the scoring
--- player (1 or 2) if the ball left the court.
-function Volley.substep(ball: Ball, dt: number, paddleY: { number }): number?
+-- player (1 or 2) if the ball left the court. `onBounce` is told about each
+-- bounce (the client uses it for sounds).
+function Volley.substep(ball: Ball, dt: number, paddleY: { number }, onBounce: OnBounce?): number?
 	local r = C.BallRadius
 	local pos = ball.pos + ball.vel * dt
 	local vel = ball.vel
@@ -25,9 +28,15 @@ function Volley.substep(ball: Ball, dt: number, paddleY: { number }): number?
 	if pos.Y - r < 0 then
 		pos = Vector2.new(pos.X, r)
 		vel = Vector2.new(vel.X, math.abs(vel.Y))
+		if onBounce and ball.vel.Y < 0 then
+			onBounce("wall")
+		end
 	elseif pos.Y + r > C.Height then
 		pos = Vector2.new(pos.X, C.Height - r)
 		vel = Vector2.new(vel.X, -math.abs(vel.Y))
+		if onBounce and ball.vel.Y > 0 then
+			onBounce("wall")
+		end
 	end
 
 	for i = 1, 2 do
@@ -44,6 +53,9 @@ function Volley.substep(ball: Ball, dt: number, paddleY: { number }): number?
 			local dirX = if i == 1 then 1 else -1
 			vel = Vector2.new(math.cos(angle) * dirX, math.sin(angle)) * ball.speed
 			pos = Vector2.new(if i == 1 then faceX + r else faceX - r, pos.Y)
+			if onBounce then
+				onBounce("paddle")
+			end
 		end
 	end
 
@@ -59,11 +71,11 @@ function Volley.substep(ball: Ball, dt: number, paddleY: { number }): number?
 end
 
 -- Advances the ball by dt in substeps. Stops early if a point is scored.
-function Volley.advance(ball: Ball, dt: number, paddleY: { number }): number?
+function Volley.advance(ball: Ball, dt: number, paddleY: { number }, onBounce: OnBounce?): number?
 	local remaining = dt
 	while remaining > 0 do
 		local step = math.min(Volley.SUBSTEP, remaining)
-		local scorer = Volley.substep(ball, step, paddleY)
+		local scorer = Volley.substep(ball, step, paddleY, onBounce)
 		if scorer then
 			return scorer
 		end
