@@ -11,11 +11,14 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
+local Sprint = require(script.Parent.Sprint)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+Sprint.start()
 
 local GameUIs: { [string]: any } = {
 	Checkers = require(script.Parent.Games.Checkers),

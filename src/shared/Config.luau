@@ -7,6 +7,11 @@ local Config = {}
 Config.MaxPlayers = 24
 Config.CopiesPerGame = 3
 
+Config.Movement = {
+	WalkSpeed = 16,
+	SprintSpeed = 26, -- while holding Shift
+}
+
 Config.GameNames = {
 	Checkers = "Checkers",
 	Mancala = "Mancala",
