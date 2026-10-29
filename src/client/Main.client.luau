@@ -389,6 +389,32 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 			Sfx.play("Point", 0.6, 1.2)
 		end
 	end)
+	-- Confetti for a win, falling from the top of the panel
+	if won then
+		local colours = { UI.Colors.Accent, UI.Colors.Good, Color3.fromRGB(255, 70, 200), Color3.fromRGB(60, 230, 255) }
+		for k = 1, 18 do
+			local bit = UI.make("Frame", {
+				Position = UDim2.fromScale((k - 0.5) / 18, -0.05),
+				Size = UDim2.fromOffset(8, 12),
+				Rotation = (k * 47) % 90,
+				BackgroundColor3 = colours[k % #colours + 1],
+				ZIndex = 3,
+				Parent = panel,
+			})
+			TweenService:Create(bit, TweenInfo.new(0.9 + (k % 5) * 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = UDim2.fromScale((k - 0.5) / 18 + ((k % 3) - 1) * 0.05, 1.05),
+				Rotation = bit.Rotation + 180,
+				BackgroundTransparency = 1,
+			}):Play()
+			task.delay(1.6, function()
+				bit:Destroy()
+			end)
+		end
+	end
+	-- Point the way to the wheels once there are enough tickets for a spin
+	if not msg.note and State.profile and State.profile.tickets + msg.tickets >= Config.Wheels[1].cost then
+		msg.note = "You can spin a prize wheel! Tap Spin! 🎡"
+	end
 	if msg.note then
 		UI.label({
 			Position = UDim2.fromScale(0, 0.7),

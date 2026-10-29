@@ -40,6 +40,9 @@ local KEYS = {
 
 type Snapshot = { body: { number }, dir: string, step: number }
 
+-- Best fruit count this session, shown under every game.
+local bestFruit = 0
+
 return {
 	mount = function(shell: any, ctx: any)
 		local field = UI.make("Frame", {
@@ -130,6 +133,7 @@ return {
 		local startAt = math.huge
 		local running = false
 		local finished = false
+		local newBest = false
 		local acc = 0
 		local lastStepAt = 0
 		local lastStepAte = false
@@ -293,11 +297,15 @@ return {
 				fruitFrame.Size = UDim2.fromScale(pulse / n, pulse / n)
 				fruitFrame.Position = UDim2.fromScale((fx + (1 - pulse) / 2) / n, (fy + (1 - pulse) / 2) / n)
 			end
-			shell:setStatus(if running or s.dead then ("Fruit: %d"):format(s.fruit) else "Get ready…")
+			shell:setStatus(if running or s.dead then ("Fruit: %d  ·  Best %d"):format(s.fruit, math.max(bestFruit, s.fruit)) else "Get ready…")
 			if s.dead and (finished or deathAt) then
 				overlay.Text = "Crashed!"
 				overlay.TextColor3 = CRASH
-				overlaySub.Text = ("%d fruit"):format(s.fruit)
+				if s.fruit > bestFruit and finished then
+					bestFruit = s.fruit
+					newBest = true
+				end
+				overlaySub.Text = if newBest then ("%d fruit · New best!"):format(s.fruit) else ("%d fruit"):format(s.fruit)
 			elseif not running then
 				local left = startAt - os.clock()
 				overlay.Text = if left > 0 then tostring(math.ceil(left)) else ""

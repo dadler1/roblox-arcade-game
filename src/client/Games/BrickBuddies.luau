@@ -224,8 +224,14 @@ return {
 			}, { UI.corner(999), UI.stroke(Color3.fromRGB(255, 140, 40), 0) })
 		end
 
+		local trailClock = 0
 		local conn = RunService.RenderStepped:Connect(function(dt)
 			control.step(dt)
+			trailClock += dt
+			local spawnTrail = trailClock >= 0.03
+			if spawnTrail then
+				trailClock = 0
+			end
 			local lo, hi = Sim.limits(you, paddleWidth)
 			control.value = math.clamp(control.value, lo, hi)
 			local target = control.value
@@ -258,6 +264,22 @@ return {
 				local pos = b.pos + b.offset
 				b.frame.Visible = not b.out
 				b.frame.Position = UDim2.fromScale(math.clamp(pos.X, 0, C.Width) / C.Width, pos.Y / C.Height)
+				-- A short fading trail behind each ball
+				if not b.out and spawnTrail then
+					local dot = UI.make("Frame", {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = b.frame.Position,
+						Size = b.frame.Size,
+						BackgroundColor3 = if b.charged then Color3.fromRGB(255, 200, 80) else Color3.fromRGB(200, 220, 255),
+						BackgroundTransparency = 0.5,
+						ZIndex = 2,
+						Parent = field,
+					}, { UI.corner(999) })
+					TweenService:Create(dot, TweenInfo.new(0.25), { BackgroundTransparency = 1, Size = UDim2.new(0, 2, 0, 2) }):Play()
+					task.delay(0.26, function()
+						dot:Destroy()
+					end)
+				end
 				local stroke = b.frame:FindFirstChildOfClass("UIStroke") :: UIStroke
 				stroke.Thickness = if b.charged then 3 else 0
 				b.frame.BackgroundColor3 = if b.charged then Color3.fromRGB(255, 200, 80) else Color3.new(1, 1, 1)

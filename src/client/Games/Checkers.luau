@@ -5,7 +5,10 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local Rules = require(Shared.Rules.Checkers)
+local TweenService = game:GetService("TweenService")
+
 local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
 
 local LIGHT = Color3.fromRGB(236, 222, 196)
 local DARK = Color3.fromRGB(122, 78, 52)
@@ -157,6 +160,71 @@ return {
 			end)
 		end
 
+		-- Slides the piece that just moved from its old square, and pops the
+		-- captured piece's square.
+		local lastShown: string? = nil
+		local seenState = false -- the first state (joining) is drawn without animation
+		local function animateLast()
+			local last = view and view.last
+			if not last then
+				return
+			end
+			local key = last.from .. ">" .. last.to
+			if key == lastShown then
+				return
+			end
+			lastShown = key
+			if not seenState then
+				return
+			end
+			local target = pieces[last.to]
+			local function centre(i: number): UDim2
+				local sq = squares[i]
+				return sq.Position + UDim2.fromScale(1 / 16, 1 / 16)
+			end
+			local ghost = target:Clone()
+			ghost.Parent = board
+			ghost.ZIndex = 4
+			ghost.Size = UDim2.fromScale(0.78 / 8, 0.78 / 8)
+			ghost.Position = centre(last.from)
+			target.Visible = false
+			local slide = TweenService:Create(ghost, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = centre(last.to) })
+			slide:Play()
+			slide.Completed:Once(function()
+				ghost:Destroy()
+				target.Visible = view.board[last.to] ~= 0
+			end)
+			Sfx.play("BrickPop", 0.4, 0.9)
+			if last.cap then
+				local ring = UI.make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = centre(last.cap),
+					Size = UDim2.fromScale(0.6 / 8, 0.6 / 8),
+					BackgroundTransparency = 1,
+					ZIndex = 5,
+					Parent = board,
+				}, { UI.corner(999), UI.stroke(Color3.fromRGB(255, 120, 90), 4) })
+				TweenService:Create(ring, TweenInfo.new(0.4), { Size = UDim2.fromScale(1.4 / 8, 1.4 / 8) }):Play()
+				TweenService:Create(ring:FindFirstChildOfClass("UIStroke") :: UIStroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+				task.delay(0.45, function()
+					ring:Destroy()
+				end)
+				Sfx.play("Collect", 0.5)
+			end
+		end
+
+		-- Pieces each side has taken, from what's left on the board (12 each).
+		local function capturedText(): string
+			local left = { 0, 0 }
+			for _, v in view.board do
+				local o = Rules.owner(v)
+				if o > 0 then
+					left[o] += 1
+				end
+			end
+			return ("Taken: you %d · them %d"):format(12 - left[3 - you], 12 - left[you])
+		end
+
 		return {
 			onState = function(data: any)
 				view = data.view
@@ -167,9 +235,11 @@ return {
 				shell:setFooter(
 					if endTurn.Visible
 						then "Keep jumping, or press End turn."
-						else ("You are %s. Capturing is optional."):format(if you == 1 then "red" else "black")
+						else ("You are %s · %s"):format(if you == 1 then "red" else "black", capturedText())
 				)
 				refresh()
+				animateLast()
+				seenState = true
 			end,
 			destroy = function() end,
 		}

@@ -137,6 +137,9 @@ return {
 			tokens[i] = tokenFrame(tok[3])
 		end
 		local door = frame(Color3.fromRGB(40, 160, 90), 3, 4)
+		-- The exit glows and pulses so it reads as the goal from far away
+		local doorGlow = UI.stroke(Color3.fromRGB(120, 255, 160), 4)
+		doorGlow.Parent = door
 		local doorLabel = UI.label({ Size = UDim2.fromScale(1, 0.25), Text = "EXIT", TextColor3 = Color3.new(1, 1, 1), ZIndex = 4, Parent = door })
 		doorLabel.TextStrokeTransparency = 0
 		local flags = {}
@@ -153,6 +156,15 @@ return {
 		local blaster = frame(Color3.fromRGB(255, 200, 60), 9, 2, runner)
 		blaster.Position = UDim2.fromScale(0.7, 0.45)
 		blaster.Size = UDim2.fromScale(0.6, 0.12)
+		-- Legs that swing while running and tuck in the air
+		local legs: { Frame } = {}
+		for k = 1, 2 do
+			local leg = frame(Color3.fromRGB(40, 50, 90), 7, 3, runner)
+			leg.AnchorPoint = Vector2.new(0.5, 0)
+			leg.Position = UDim2.fromScale(if k == 1 then 0.32 else 0.68, 0.92)
+			leg.Size = UDim2.fromScale(0.3, 0.6)
+			legs[k] = leg
+		end
 
 		local shotPool: { Frame } = {}
 		local dropPool: { Frame } = {}
@@ -341,12 +353,18 @@ return {
 				shotPool[i].Visible = false
 			end
 			place(door, level.door, level.door + 3, 0, 6)
+			doorGlow.Thickness = 3 + (math.sin(t * 5) + 1) * 2
 			for i, x in level.checkpoints do
 				place(flags[i], x, x + 0.15, 0, 3)
 			end
 
 			local w = C.Width
-			place(runner, s.x - w / 2, s.x + w / 2, s.y, s.y + C.Height * 0.7)
+			place(runner, s.x - w / 2, s.x + w / 2, s.y + 0.5, s.y + C.Height * 0.85)
+			local swing = if s.onGround then math.sin(t * 16) * 30 else 0
+			legs[1].Rotation = swing
+			legs[2].Rotation = -swing
+			legs[1].Size = UDim2.fromScale(0.3, if s.onGround then 0.6 else 0.4)
+			legs[2].Size = legs[1].Size
 			local stunned = s.tick < s.stunUntil
 			runner.Rotation = if stunned then math.sin(t * 30) * 20 else 0
 			local safe = s.tick < s.safeUntil and not stunned

@@ -5,6 +5,7 @@
 local TweenService = game:GetService("TweenService")
 
 local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
 
 local COLS, ROWS = 7, 6
 local FRAME = Color3.fromRGB(190, 132, 58)
@@ -95,6 +96,25 @@ return {
 		local latest: any = nil
 		local landing: { [number]: boolean } = {} -- slots with a disc still falling
 
+		-- The winning four pulse gold for a few seconds.
+		local pulsing = false
+		local function pulseLine(cells: { number })
+			if pulsing then
+				return
+			end
+			pulsing = true
+			task.spawn(function()
+				for k = 1, 16 do
+					for _, i in cells do
+						local stroke = discs[i]:FindFirstChildOfClass("UIStroke") :: UIStroke
+						stroke.Color = if k % 2 == 0 then UI.Colors.Accent else Color3.new(1, 1, 1)
+						stroke.Thickness = if k % 2 == 0 then 6 else 4
+					end
+					task.wait(0.18)
+				end
+			end)
+		end
+
 		local function paint(view: any)
 			local line: { [number]: boolean } = {}
 			if not next(landing) then
@@ -109,6 +129,10 @@ return {
 				local settled = i == view.last and not landing[i]
 				stroke.Color = if line[i] then Color3.new(1, 1, 1) elseif settled then UI.Colors.Accent else Color3.fromRGB(120, 80, 30)
 				stroke.Thickness = if line[i] or settled then 4 else 2
+			end
+			if next(line) then
+				Sfx.play("LevelUp", 0.6)
+				pulseLine(view.line)
 			end
 		end
 
@@ -140,6 +164,7 @@ return {
 			settle.Completed:Wait()
 			landing[i] = nil
 			falling:Destroy()
+			Sfx.play("BrickPop", 0.5, 0.75)
 			paint(latest)
 		end
 

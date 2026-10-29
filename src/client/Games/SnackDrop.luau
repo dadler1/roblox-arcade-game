@@ -284,9 +284,9 @@ return {
 			Position = UDim2.fromOffset(12, 12),
 			Size = UDim2.fromOffset(190, 80),
 			BackgroundColor3 = UI.Colors.Panel,
-			BackgroundTransparency = 0.15,
+			BackgroundTransparency = 0.1,
 			Parent = gui,
-		}, { UI.corner(12), UI.padding(8) })
+		}, { UI.corner(14), UI.padding(8), UI.stroke(UI.Colors.Accent, 2) })
 		local scoreLabel =
 			UI.label({ Size = UDim2.fromScale(1, 0.55), Text = "Score 0", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 28, Parent = scorePanel })
 		local caughtLabel = UI.label({
@@ -348,17 +348,19 @@ return {
 			Parent = intro,
 		})
 		local controlsHint = if UserInputService.TouchEnabled then "Use the joystick to move." else "Move with WASD or the arrow keys."
-		UI.label({
+		local hint = UI.label({
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -12),
-			Size = UDim2.fromOffset(400, 26),
+			Position = UDim2.new(0.5, 0, 1, -14),
+			Size = UDim2.fromOffset(380, 36),
 			Text = controlsHint,
 			Font = UI.BodyFont,
 			TextColor3 = Color3.new(1, 1, 1),
-			TextStrokeTransparency = 0.3,
-			MaxTextSize = 18,
+			BackgroundTransparency = 0.2,
+			BackgroundColor3 = UI.Colors.Panel,
+			MaxTextSize = 20,
 			Parent = gui,
 		})
+		UI.corner(999).Parent = hint
 
 		-- Touch joystick
 		local stickInput = Vector2.zero
