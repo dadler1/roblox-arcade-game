@@ -1,12 +1,18 @@
 --!strict
--- Builds the venue (entrance hall, café lounge, arcade wing, prize corner
--- and all game stations) into Workspace.Venue. It only builds when
--- Workspace.Venue is missing, so edits made to the venue in Studio stick.
+-- Builds the venue into Workspace.Venue. It only builds when Workspace.Venue
+-- is missing, so edits made to the venue in Studio stick.
 --
--- Layout, looking from the spawn point (south) toward the prize wheel (north):
---   west  x -120..-25  Café lounge  (board game tables)
---   mid   x  -25.. 25  Entrance hall (spawn, prize wheel, signs)
---   east  x   25..120  Arcade wing  (cabinets)
+-- A 400 x 320 stud entertainment arcade. Zones are spread out so proximity
+-- voice in one zone doesn't carry into the next (Roblox voice fades out over
+-- roughly 80 studs). Looking north from the spawn:
+--
+--   z 100..160  Lobby: spawn, prize wheel, prize display walls, directory
+--   west  x -200..-60   z  -20..100  Board game café (9 tables)
+--                       z -160..-20  Karaoke rooms, lounge pit 1
+--   mid   x  -60.. 60   z   20..100  Snack bar
+--                       z  -60.. 10  Lounge pit 2
+--                       z -160..-70  Jumping puzzle up to the Sky Perch
+--   east  x   60..200   z -160..100  Arcade floor (9 cabinets + machines)
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -15,8 +21,21 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local Venue = {}
 
-local HEIGHT = 22
-local WALL = 1
+local HEIGHT = 44
+local WALL = 2
+local X0, X1, Z0, Z1 = -200, 200, -160, 160
+
+local WOOD = Color3.fromRGB(122, 84, 56)
+local DARK_WOOD = Color3.fromRGB(84, 56, 38)
+local CREAM = Color3.fromRGB(232, 218, 196)
+local NAVY = Color3.fromRGB(28, 24, 48)
+local NEON_PINK = Color3.fromRGB(255, 60, 200)
+local NEON_CYAN = Color3.fromRGB(60, 230, 255)
+local NEON_GREEN = Color3.fromRGB(80, 255, 140)
+local NEON_ORANGE = Color3.fromRGB(255, 140, 50)
+local NEON_PURPLE = Color3.fromRGB(160, 100, 255)
+
+-- Helpers -------------------------------------------------------------------------
 
 local function part(parent: Instance, props: { [string]: any }): Part
 	local p = Instance.new("Part")
@@ -31,35 +50,79 @@ local function part(parent: Instance, props: { [string]: any }): Part
 	return p
 end
 
-local function sign(parent: Instance, cf: CFrame, size: Vector3, text: string, color: Color3, face: Enum.NormalId?)
-	local board = part(parent, {
-		Name = "Sign",
-		Size = size,
-		CFrame = cf,
-		Color = Color3.fromRGB(30, 30, 36),
-		CanCollide = false,
+local function box(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, extra: { [string]: any }?): Part
+	local props: { [string]: any } = { Name = name, Size = size, CFrame = cf, Color = color, Material = material or Enum.Material.SmoothPlastic }
+	if extra then
+		for k, v in extra do
+			props[k] = v
+		end
+	end
+	return part(parent, props)
+end
+
+local function deco(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
+	return box(parent, name, size, cf, color, material, { CanCollide = false, CanQuery = false, CanTouch = false })
+end
+
+local function cylinder(parent: Instance, name: string, height: number, diameter: number, cf: CFrame, color: Color3, material: Enum.Material?, collide: boolean?): Part
+	-- Cylinders run along their X axis; this stands them upright.
+	return box(parent, name, Vector3.new(height, diameter, diameter), cf * CFrame.Angles(0, 0, math.rad(90)), color, material, {
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = collide ~= false,
 	})
+end
+
+local function light(parent: BasePart, color: Color3, range: number, brightness: number)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = range
+	l.Brightness = brightness
+	l.Shadows = false
+	l.Parent = parent
+end
+
+local function spotlight(parent: BasePart, color: Color3, angle: number, range: number)
+	local l = Instance.new("SpotLight")
+	l.Color = color
+	l.Angle = angle
+	l.Range = range
+	l.Brightness = 4
+	l.Face = Enum.NormalId.Bottom
+	l.Parent = parent
+end
+
+local function surfaceText(target: BasePart, face: Enum.NormalId, text: string, color: Color3, font: Enum.Font?, background: Color3?)
 	local gui = Instance.new("SurfaceGui")
-	gui.Face = face or Enum.NormalId.Back
+	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
+	-- Keep big signs' canvases a sensible size so their text always renders.
+	gui.PixelsPerStud = math.min(40, 1000 / math.max(target.Size.X, target.Size.Y, target.Size.Z))
 	gui.LightInfluence = 0
-	gui.Parent = board
+	gui.Parent = target
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
+	label.BackgroundTransparency = if background then 0 else 1
+	label.BackgroundColor3 = background or Color3.new()
 	label.Text = text
 	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
+	label.TextWrapped = true
+	label.Font = font or Enum.Font.FredokaOne
 	label.TextColor3 = color
 	label.Parent = gui
+end
+
+-- A double-sided hanging or standing sign. `cf` faces its text toward -Z
+-- (Front) and +Z (Back).
+local function sign(parent: Instance, cf: CFrame, size: Vector3, text: string, color: Color3, font: Enum.Font?)
+	local board = deco(parent, "Sign", size, cf, Color3.fromRGB(26, 22, 36))
+	surfaceText(board, Enum.NormalId.Front, text, color, font)
+	surfaceText(board, Enum.NormalId.Back, text, color, font)
 	return board
 end
 
-local function billboard(parent: BasePart, text: string, color: Color3, offset: number)
+local function billboard(parent: BasePart, text: string, color: Color3)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(220, 46)
-	gui.StudsOffset = Vector3.new(0, offset, 0)
 	gui.MaxDistance = 36
 	gui.LightInfluence = 0
 	gui.Parent = parent
@@ -74,42 +137,58 @@ local function billboard(parent: BasePart, text: string, color: Color3, offset: 
 	label.Parent = gui
 end
 
-local function light(parent: BasePart, color: Color3, range: number, brightness: number)
-	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = range
-	l.Brightness = brightness
-	l.Shadows = false
-	l.Parent = parent
-end
-
--- A seat players sit in through the station's prompt. Seats face -Z by
--- default; pass a CFrame already rotated toward the table.
-local function seat(model: Model, name: string, cf: CFrame, color: Color3, withBack: boolean)
+-- An ordinary Roblox seat (sit by walking into it). Faces -Z of `cf`.
+local function plainSeat(parent: Instance, cf: CFrame, size: Vector3, color: Color3): Seat
 	local s = Instance.new("Seat")
-	s.Name = name
+	s.Name = "Seat"
 	s.Anchored = true
-	s.Size = Vector3.new(2.4, 0.8, 2.4)
+	s.Size = size
 	s.CFrame = cf
 	s.Color = color
 	s.Material = Enum.Material.Fabric
 	s.TopSurface = Enum.SurfaceType.Smooth
-	s.Parent = model
-	part(model, {
-		Name = "SeatBase",
-		Size = Vector3.new(1, cf.Position.Y - 0.4, 1),
-		CFrame = CFrame.new(cf.Position.X, (cf.Position.Y - 0.4) / 2, cf.Position.Z),
-		Color = Color3.fromRGB(60, 50, 45),
-	})
-	if withBack then
-		part(model, {
-			Name = "SeatBack",
-			Size = Vector3.new(2.4, 1.4, 0.4),
-			CFrame = cf * CFrame.new(0, 0.9, 1.2),
-			Color = color,
-			Material = Enum.Material.Fabric,
-		})
+	s.Parent = parent
+	return s
+end
+
+-- Floor slabs covering a rectangle except for rectangular holes (pits).
+local function floorWithHoles(parent: Instance, name: string, xa: number, xb: number, za: number, zb: number, holes: { { number } }, color: Color3, material: Enum.Material, topY: number)
+	local xs = { xa, xb }
+	for _, h in holes do
+		table.insert(xs, h[1])
+		table.insert(xs, h[2])
 	end
+	table.sort(xs)
+	for i = 1, #xs - 1 do
+		local x0, x1 = xs[i], xs[i + 1]
+		if x1 - x0 > 0.01 then
+			local cuts = {}
+			for _, h in holes do
+				if h[1] <= x0 and h[2] >= x1 then
+					table.insert(cuts, { h[3], h[4] })
+				end
+			end
+			table.sort(cuts, function(a, b)
+				return a[1] < b[1]
+			end)
+			local z = za
+			for _, cut in cuts do
+				if cut[1] > z then
+					box(parent, name, Vector3.new(x1 - x0, 1, cut[1] - z), CFrame.new((x0 + x1) / 2, topY - 0.5, (z + cut[1]) / 2), color, material)
+				end
+				z = math.max(z, cut[2])
+			end
+			if zb > z then
+				box(parent, name, Vector3.new(x1 - x0, 1, zb - z), CFrame.new((x0 + x1) / 2, topY - 0.5, (z + zb) / 2), color, material)
+			end
+		end
+	end
+end
+
+local function newFolder(name: string): Folder
+	local f = Instance.new("Folder")
+	f.Name = name
+	return f
 end
 
 local function station(parent: Instance, gameType: string, n: number): Model
@@ -121,81 +200,61 @@ local function station(parent: Instance, gameType: string, n: number): Model
 	return model
 end
 
--- Café tables -------------------------------------------------------------------
+-- A seat players sit in through the station's prompt. Faces -Z of `cf`.
+local function stationSeat(model: Model, name: string, cf: CFrame, color: Color3, withBack: boolean)
+	local s = Instance.new("Seat")
+	s.Name = name
+	s.Anchored = true
+	s.Size = Vector3.new(2.4, 0.8, 2.4)
+	s.CFrame = cf
+	s.Color = color
+	s.Material = Enum.Material.Fabric
+	s.TopSurface = Enum.SurfaceType.Smooth
+	s.Parent = model
+	box(model, "SeatBase", Vector3.new(1, cf.Position.Y - 0.4, 1), CFrame.new(cf.Position.X, (cf.Position.Y - 0.4) / 2, cf.Position.Z), Color3.fromRGB(60, 50, 45))
+	if withBack then
+		box(model, "SeatBack", Vector3.new(2.4, 1.4, 0.4), cf * CFrame.new(0, 0.9, 1.2), color, Enum.Material.Fabric)
+	end
+end
 
-local WOOD = Color3.fromRGB(122, 84, 56)
-local DARK_WOOD = Color3.fromRGB(84, 56, 38)
+-- Board game tables -------------------------------------------------------------
 
 local function checkersTop(model: Model, top: CFrame)
 	for r = 1, 8 do
 		for c = 1, 8 do
-			part(model, {
-				Name = "Square",
-				Size = Vector3.new(0.6, 0.1, 0.6),
-				CFrame = top * CFrame.new((c - 4.5) * 0.6, 0.05, (r - 4.5) * 0.6),
-				Color = if (r + c) % 2 == 1 then Color3.fromRGB(70, 40, 30) else Color3.fromRGB(235, 220, 190),
-				CanCollide = false,
-			})
+			deco(model, "Square", Vector3.new(0.6, 0.1, 0.6), top * CFrame.new((c - 4.5) * 0.6, 0.05, (r - 4.5) * 0.6), if (r + c) % 2 == 1 then Color3.fromRGB(70, 40, 30) else Color3.fromRGB(235, 220, 190))
 		end
 	end
 end
 
 local function mancalaTop(model: Model, top: CFrame)
-	part(model, {
-		Name = "MancalaBoard",
-		Size = Vector3.new(4.6, 0.3, 1.8),
-		CFrame = top * CFrame.new(0, 0.15, 0),
-		Color = Color3.fromRGB(160, 110, 60),
-		Material = Enum.Material.Wood,
-		CanCollide = false,
-	})
+	deco(model, "MancalaBoard", Vector3.new(4.6, 0.3, 1.8), top * CFrame.new(0, 0.15, 0), Color3.fromRGB(160, 110, 60), Enum.Material.Wood)
 	for i = 1, 6 do
 		for _, z in { -0.45, 0.45 } do
-			part(model, {
-				Name = "Pit",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(0.1, 0.55, 0.55),
-				CFrame = top * CFrame.new((i - 3.5) * 0.6, 0.31, z) * CFrame.Angles(0, 0, math.rad(90)),
-				Color = Color3.fromRGB(90, 60, 30),
-				CanCollide = false,
-			})
+			local pit = cylinder(model, "Pit", 0.1, 0.55, top * CFrame.new((i - 3.5) * 0.6, 0.31, z), Color3.fromRGB(90, 60, 30), nil, false)
+			pit.CanQuery = false
 		end
 	end
 end
 
 local function fourTop(model: Model, top: CFrame)
-	-- Upright frame in an original warm wood and gold style.
-	part(model, {
-		Name = "Frame",
-		Size = Vector3.new(4.2, 3.6, 0.3),
-		CFrame = top * CFrame.new(0, 1.9, 0),
-		Color = Color3.fromRGB(196, 140, 60),
-		Material = Enum.Material.Wood,
-		CanCollide = false,
-	})
+	deco(model, "Frame", Vector3.new(4.2, 3.6, 0.3), top * CFrame.new(0, 1.9, 0), Color3.fromRGB(196, 140, 60), Enum.Material.Wood)
 	for r = 1, 6 do
 		for c = 1, 7 do
-			local colorIndex = (r * 7 + c) % 5
-			part(model, {
-				Name = "Hole",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(0.32, 0.42, 0.42),
-				CFrame = top * CFrame.new((c - 4) * 0.55, 0.4 + r * 0.52, 0) * CFrame.Angles(0, math.rad(90), 0),
-				Color = if r <= 2 and colorIndex == 0
-					then Color3.fromRGB(220, 50, 50)
-					elseif r <= 2 and colorIndex == 1 then Color3.fromRGB(50, 110, 230)
-					else Color3.fromRGB(60, 40, 25),
-				CanCollide = false,
-			})
+			local tint = (r * 7 + c) % 5
+			deco(model, "Hole", Vector3.new(0.32, 0.42, 0.42), top * CFrame.new((c - 4) * 0.55, 0.4 + r * 0.52, 0) * CFrame.Angles(0, math.rad(90), 0), if r <= 2 and tint == 0
+				then Color3.fromRGB(220, 50, 50)
+				elseif r <= 2 and tint == 1 then Color3.fromRGB(50, 110, 230)
+				else Color3.fromRGB(60, 40, 25)).Shape = Enum.PartType.Cylinder
 		end
 	end
 end
 
-local function boardTable(parent: Instance, gameType: string, n: number, pos: Vector3)
+local function boardTable(parent: Instance, gameType: string, n: number, cf: CFrame)
 	local model = station(parent, gameType, n)
-	local top = CFrame.new(pos + Vector3.new(0, 2.6, 0))
-	part(model, { Name = "TableTop", Size = Vector3.new(6, 0.4, 5), CFrame = top, Color = WOOD, Material = Enum.Material.Wood })
-	part(model, { Name = "TableLeg", Size = Vector3.new(1, 2.4, 1), CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0)), Color = DARK_WOOD })
+	local top = cf * CFrame.new(0, 2.6, 0)
+	box(model, "TableTop", Vector3.new(6, 0.4, 5), top, WOOD, Enum.Material.Wood)
+	box(model, "TableLeg", Vector3.new(1, 2.4, 1), cf * CFrame.new(0, 1.2, 0), DARK_WOOD)
 	local surface = top * CFrame.new(0, 0.2, 0)
 	if gameType == "Checkers" then
 		checkersTop(model, surface)
@@ -205,252 +264,579 @@ local function boardTable(parent: Instance, gameType: string, n: number, pos: Ve
 		fourTop(model, surface)
 	end
 	local chair = Color3.fromRGB(150, 70, 60)
-	seat(model, "Seat1", CFrame.new(pos + Vector3.new(0, 1.6, 4.4)), chair, true)
-	seat(model, "Seat2", CFrame.new(pos + Vector3.new(0, 1.6, -4.4)) * CFrame.Angles(0, math.pi, 0), chair, true)
-	local labelAnchor = part(model, {
-		Name = "Label",
-		Size = Vector3.new(0.2, 0.2, 0.2),
-		CFrame = top * CFrame.new(0, 5, 0),
-		Transparency = 1,
-		CanCollide = false,
-	})
-	billboard(labelAnchor, Config.GameNames[gameType], Color3.fromRGB(255, 236, 200), 0)
-	local lamp = part(model, {
-		Name = "Lamp",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(1.4, 1.4, 1.4),
-		CFrame = top * CFrame.new(0, 9, 0),
-		Color = Color3.fromRGB(255, 210, 150),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-	})
-	light(lamp, Color3.fromRGB(255, 190, 120), 16, 1.4)
+	stationSeat(model, "Seat1", cf * CFrame.new(0, 1.6, 4.4), chair, true)
+	stationSeat(model, "Seat2", cf * CFrame.new(0, 1.6, -4.4) * CFrame.Angles(0, math.pi, 0), chair, true)
+	local label = deco(model, "Label", Vector3.new(0.2, 0.2, 0.2), top * CFrame.new(0, 5, 0), Color3.new())
+	label.Transparency = 1
+	billboard(label, Config.GameNames[gameType], Color3.fromRGB(255, 236, 200))
 end
 
-local function couch(parent: Instance, cf: CFrame)
-	local color = Color3.fromRGB(120, 140, 100)
-	part(parent, { Name = "CouchBase", Size = Vector3.new(9, 1.6, 3.4), CFrame = cf * CFrame.new(0, 0.8, 0), Color = color, Material = Enum.Material.Fabric })
-	part(parent, { Name = "CouchBack", Size = Vector3.new(9, 3, 1), CFrame = cf * CFrame.new(0, 2, 1.7), Color = color, Material = Enum.Material.Fabric })
-	for _, x in { -4.8, 4.8 } do
-		part(parent, { Name = "CouchArm", Size = Vector3.new(1, 2.4, 3.4), CFrame = cf * CFrame.new(x, 1.2, 0), Color = color, Material = Enum.Material.Fabric })
-	end
-end
+-- Arcade cabinets -----------------------------------------------------------------
 
-local function plant(parent: Instance, pos: Vector3)
-	part(parent, { Name = "Pot", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 2.4, 2.4), CFrame = CFrame.new(pos + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(180, 100, 70) })
-	part(parent, { Name = "Leaves", Shape = Enum.PartType.Ball, Size = Vector3.new(3.4, 3.4, 3.4), CFrame = CFrame.new(pos + Vector3.new(0, 3.4, 0)), Color = Color3.fromRGB(70, 140, 70), Material = Enum.Material.Grass })
-end
+local CABINET_GLOW = { Snake = NEON_GREEN, SpellVolley = NEON_CYAN, BrickBuddies = NEON_ORANGE }
 
-local function buildCafe(venue: Instance)
-	local cafe = Instance.new("Folder")
-	cafe.Name = "CafeLounge"
-	cafe.Parent = venue
-	part(cafe, { Name = "Floor", Size = Vector3.new(95, 1, 90), CFrame = CFrame.new(-72.5, -0.5, 0), Color = Color3.fromRGB(150, 105, 70), Material = Enum.Material.WoodPlanks })
-	part(cafe, { Name = "Rug", Size = Vector3.new(70, 0.1, 70), CFrame = CFrame.new(-72, 0.05, 0), Color = Color3.fromRGB(104, 122, 92), Material = Enum.Material.Fabric, CanCollide = false })
-
-	local games = { "Checkers", "Mancala", "FourInRow" }
-	for row, gameType in games do
-		for n = 1, Config.CopiesPerGame do
-			local x = -100 + (n - 1) * 28
-			local z = -26 + (row - 1) * 26
-			boardTable(cafe, gameType, n, Vector3.new(x, 0, z))
-		end
-	end
-
-	-- Counter along the west wall
-	part(cafe, { Name = "Counter", Size = Vector3.new(4, 3.6, 40), CFrame = CFrame.new(-115, 1.8, 0), Color = DARK_WOOD, Material = Enum.Material.Wood })
-	part(cafe, { Name = "CounterTop", Size = Vector3.new(4.6, 0.4, 40.6), CFrame = CFrame.new(-115, 3.8, 0), Color = Color3.fromRGB(230, 225, 215), Material = Enum.Material.Marble })
-	sign(cafe, CFrame.new(-119.4, 11, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(26, 5, 0.4), "Café Lounge", Color3.fromRGB(255, 220, 170), Enum.NormalId.Back)
-
-	couch(cafe, CFrame.new(-60, 0, 41) * CFrame.Angles(0, 0, 0))
-	couch(cafe, CFrame.new(-90, 0, 41))
-	couch(cafe, CFrame.new(-60, 0, -41) * CFrame.Angles(0, math.pi, 0))
-	couch(cafe, CFrame.new(-90, 0, -41) * CFrame.Angles(0, math.pi, 0))
-	for _, p in { Vector3.new(-30, 0, 40), Vector3.new(-30, 0, -40), Vector3.new(-110, 0, 40), Vector3.new(-110, 0, -40), Vector3.new(-75, 0, 41), Vector3.new(-75, 0, -41) } do
-		plant(cafe, p)
-	end
-	for x = -110, -35, 25 do
-		for z = -30, 30, 30 do
-			local lamp = part(cafe, { Name = "CeilingLamp", Size = Vector3.new(2, 0.4, 2), CFrame = CFrame.new(x, HEIGHT - 0.6, z), Color = Color3.fromRGB(255, 220, 170), Material = Enum.Material.Neon, CanCollide = false })
-			light(lamp, Color3.fromRGB(255, 196, 130), 30, 0.8)
-		end
-	end
-end
-
--- Arcade cabinets ---------------------------------------------------------------
-
-local NEON = {
-	Snake = Color3.fromRGB(80, 255, 140),
-	SpellVolley = Color3.fromRGB(150, 110, 255),
-	BrickBuddies = Color3.fromRGB(255, 120, 60),
-}
-
-local function cabinet(parent: Instance, gameType: string, n: number, pos: Vector3)
+-- The screen faces +Z of `cf`; players sit on the +Z side facing it.
+local function cabinet(parent: Instance, gameType: string, n: number, cf: CFrame)
 	local model = station(parent, gameType, n)
 	local two = Config.SeatsRequired[gameType] == 2
 	local width = if two then 7 else 5
-	local glow = NEON[gameType]
-	part(model, { Name = "Body", Size = Vector3.new(width, 9, 4), CFrame = CFrame.new(pos + Vector3.new(0, 4.5, 0)), Color = Color3.fromRGB(25, 25, 40) })
-	local screen = part(model, {
-		Name = "Screen",
-		Size = Vector3.new(width - 1.2, 3.6, 0.2),
-		CFrame = CFrame.new(pos + Vector3.new(0, 5.8, 2.05)),
-		Color = Color3.fromRGB(10, 10, 20),
-		Material = Enum.Material.Glass,
-	})
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 50
-	gui.LightInfluence = 0
-	gui.Parent = screen
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.fromScale(1, 1)
-	title.BackgroundColor3 = Color3.fromRGB(8, 8, 18)
-	title.Text = Config.GameNames[gameType]
-	title.TextScaled = true
-	title.Font = Enum.Font.Arcade
-	title.TextColor3 = glow
-	title.Parent = gui
-	part(model, { Name = "Marquee", Size = Vector3.new(width, 1, 0.4), CFrame = CFrame.new(pos + Vector3.new(0, 8.6, 2.1)), Color = glow, Material = Enum.Material.Neon, CanCollide = false })
-	part(model, { Name = "Panel", Size = Vector3.new(width, 0.4, 1.6), CFrame = CFrame.new(pos + Vector3.new(0, 3.4, 2.6)) * CFrame.Angles(math.rad(-15), 0, 0), Color = Color3.fromRGB(40, 40, 60) })
-	local glowPart = part(model, { Name = "Glow", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(pos + Vector3.new(0, 5, 4)), Transparency = 1, CanCollide = false })
+	local glow = CABINET_GLOW[gameType]
+	box(model, "Body", Vector3.new(width, 9, 4), cf * CFrame.new(0, 4.5, 0), Color3.fromRGB(25, 25, 40))
+	local screen = box(model, "Screen", Vector3.new(width - 1.2, 3.6, 0.2), cf * CFrame.new(0, 5.8, 2.05), Color3.fromRGB(10, 10, 20), Enum.Material.Glass)
+	surfaceText(screen, Enum.NormalId.Back, Config.GameNames[gameType], glow, Enum.Font.Arcade, Color3.fromRGB(8, 8, 18))
+	deco(model, "Marquee", Vector3.new(width, 1, 0.4), cf * CFrame.new(0, 8.6, 2.1), glow, Enum.Material.Neon)
+	box(model, "Panel", Vector3.new(width, 0.4, 1.6), cf * CFrame.new(0, 3.4, 2.6) * CFrame.Angles(math.rad(-15), 0, 0), Color3.fromRGB(40, 40, 60))
+	local glowPart = deco(model, "Glow", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 5, 4), glow)
+	glowPart.Transparency = 1
 	light(glowPart, glow, 12, 1.2)
 	local stool = Color3.fromRGB(200, 40, 90)
 	if two then
-		seat(model, "Seat1", CFrame.new(pos + Vector3.new(-1.8, 1.6, 5.2)), stool, false)
-		seat(model, "Seat2", CFrame.new(pos + Vector3.new(1.8, 1.6, 5.2)), stool, false)
+		stationSeat(model, "Seat1", cf * CFrame.new(-1.8, 1.6, 5.2), stool, false)
+		stationSeat(model, "Seat2", cf * CFrame.new(1.8, 1.6, 5.2), stool, false)
 	else
-		seat(model, "Seat1", CFrame.new(pos + Vector3.new(0, 1.6, 5.2)), stool, false)
+		stationSeat(model, "Seat1", cf * CFrame.new(0, 1.6, 5.2), stool, false)
 	end
 end
 
-local function buildArcade(venue: Instance)
-	local arcade = Instance.new("Folder")
-	arcade.Name = "ArcadeWing"
-	arcade.Parent = venue
-	part(arcade, { Name = "Floor", Size = Vector3.new(95, 1, 90), CFrame = CFrame.new(72.5, -0.5, 0), Color = Color3.fromRGB(22, 20, 34), Material = Enum.Material.Fabric })
-	local games = { "Snake", "SpellVolley", "BrickBuddies" }
-	for row, gameType in games do
-		for n = 1, Config.CopiesPerGame do
-			local x = 46 + (n - 1) * 26
-			local z = -34 + (row - 1) * 26
-			cabinet(arcade, gameType, n, Vector3.new(x, 0, z))
-			-- Neon floor strip in front of each row
-			if n == 1 then
-				part(arcade, { Name = "FloorStrip", Size = Vector3.new(80, 0.1, 0.4), CFrame = CFrame.new(72, 0.06, z + 9), Color = NEON[gameType], Material = Enum.Material.Neon, CanCollide = false })
-			end
-		end
+-- Shared furniture --------------------------------------------------------------
+
+local function plant(parent: Instance, pos: Vector3, scale: number?)
+	local s = scale or 1
+	cylinder(parent, "Pot", 2.4 * s, 2.2 * s, CFrame.new(pos + Vector3.new(0, 1.2 * s, 0)), Color3.fromRGB(180, 100, 70))
+	deco(parent, "Leaves", Vector3.new(3.4, 3.4, 3.4) * s, CFrame.new(pos + Vector3.new(0, 3.6 * s, 0)), Color3.fromRGB(70, 140, 70), Enum.Material.Grass).Shape = Enum.PartType.Ball
+end
+
+local function floorLamp(parent: Instance, pos: Vector3, color: Color3)
+	box(parent, "LampPole", Vector3.new(0.4, 7, 0.4), CFrame.new(pos + Vector3.new(0, 3.5, 0)), Color3.fromRGB(40, 36, 30), Enum.Material.Metal)
+	local shade = cylinder(parent, "LampShade", 1.6, 2.4, CFrame.new(pos + Vector3.new(0, 7.4, 0)), color, Enum.Material.Neon, false)
+	light(shade, Color3.fromRGB(255, 190, 120), 18, 1.2)
+end
+
+-- A couch whose cushions are ordinary seats. Faces -Z of `cf`.
+local function couch(parent: Instance, cf: CFrame, color: Color3, seats: number)
+	local width = seats * 3
+	box(parent, "CouchBase", Vector3.new(width + 2, 1.4, 3.4), cf * CFrame.new(0, 0.7, 0), color, Enum.Material.Fabric)
+	box(parent, "CouchBack", Vector3.new(width + 2, 3, 1), cf * CFrame.new(0, 2, 1.7), color, Enum.Material.Fabric)
+	for _, x in { -(width / 2 + 0.5), width / 2 + 0.5 } do
+		box(parent, "CouchArm", Vector3.new(1, 2.4, 3.4), cf * CFrame.new(x, 1.2, 0), color, Enum.Material.Fabric)
 	end
-	sign(arcade, CFrame.new(119.4, 12, 0) * CFrame.Angles(0, math.rad(-90), 0), Vector3.new(26, 5, 0.4), "ARCADE", Color3.fromRGB(255, 80, 200), Enum.NormalId.Back)
-	for x = 35, 110, 25 do
-		for z = -40, 40, 80 do
-			part(arcade, { Name = "WallNeon", Size = Vector3.new(18, 0.4, 0.4), CFrame = CFrame.new(x, 14, z * 1.08), Color = Color3.fromRGB(255, 60, 200), Material = Enum.Material.Neon, CanCollide = false })
-		end
+	for i = 1, seats do
+		plainSeat(parent, cf * CFrame.new((i - (seats + 1) / 2) * 3, 1.6, -0.2), Vector3.new(2.8, 0.4, 2.6), color:Lerp(Color3.new(1, 1, 1), 0.1))
 	end
 end
 
--- Entrance hall and prize corner ---------------------------------------------------
+-- A bar stool with an ordinary seat. Faces -Z of `cf`.
+local function stool(parent: Instance, cf: CFrame, color: Color3)
+	box(parent, "StoolPole", Vector3.new(0.4, 3, 0.4), cf * CFrame.new(0, 1.5, 0), Color3.fromRGB(180, 180, 190), Enum.Material.Metal)
+	cylinder(parent, "StoolFoot", 0.3, 1.8, cf * CFrame.new(0, 0.15, 0), Color3.fromRGB(180, 180, 190), Enum.Material.Metal)
+	plainSeat(parent, cf * CFrame.new(0, 3.2, 0), Vector3.new(1.8, 0.4, 1.8), color)
+end
 
-local function buildHall(venue: Instance)
-	local hall = Instance.new("Folder")
-	hall.Name = "EntranceHall"
-	hall.Parent = venue
-	part(hall, { Name = "Floor", Size = Vector3.new(50, 1, 90), CFrame = CFrame.new(0, -0.5, 0), Color = Color3.fromRGB(235, 232, 225), Material = Enum.Material.Marble })
+local function screenTV(parent: Instance, cf: CFrame, text: string)
+	box(parent, "TVStand", Vector3.new(1, 5, 1), cf * CFrame.new(0, 2.5, 0.6), Color3.fromRGB(30, 30, 36), Enum.Material.Metal)
+	local screen = box(parent, "TV", Vector3.new(14, 8, 0.6), cf * CFrame.new(0, 8, 0), Color3.fromRGB(12, 12, 18))
+	surfaceText(screen, Enum.NormalId.Front, text, Color3.fromRGB(120, 220, 255), Enum.Font.FredokaOne, Color3.fromRGB(20, 30, 60))
+	local glow = deco(parent, "TVGlow", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 8, -3), Color3.new())
+	glow.Transparency = 1
+	light(glow, Color3.fromRGB(120, 200, 255), 16, 1)
+end
+
+-- Shell: floors, walls, ceiling ------------------------------------------------------
+
+local PIT1 = { -180, -136, -90, -56 } -- x0, x1, z0, z1
+local PIT2 = { -24, 24, -48, -8 }
+local PIT_DEPTH = 2.5
+
+local function buildShell(venue: Instance)
+	local shell = newFolder("Shell")
+	-- Base floor (concrete-look walkways) with holes for the lounge pits
+	floorWithHoles(shell, "Floor", X0, X1, Z0, Z1, { PIT1, PIT2 }, Color3.fromRGB(70, 66, 74), Enum.Material.Concrete, 0)
+	local wall = Color3.fromRGB(46, 40, 64)
+	box(shell, "WallNorth", Vector3.new(X1 - X0 + WALL * 2, HEIGHT, WALL), CFrame.new(0, HEIGHT / 2, Z0 - WALL / 2), wall)
+	box(shell, "WallSouth", Vector3.new(X1 - X0 + WALL * 2, HEIGHT, WALL), CFrame.new(0, HEIGHT / 2, Z1 + WALL / 2), wall)
+	box(shell, "WallWest", Vector3.new(WALL, HEIGHT, Z1 - Z0), CFrame.new(X0 - WALL / 2, HEIGHT / 2, 0), wall)
+	box(shell, "WallEast", Vector3.new(WALL, HEIGHT, Z1 - Z0), CFrame.new(X1 + WALL / 2, HEIGHT / 2, 0), wall)
+	box(shell, "Ceiling", Vector3.new(X1 - X0 + WALL * 2, 1, Z1 - Z0 + WALL * 2), CFrame.new(0, HEIGHT + 0.5, 0), Color3.fromRGB(30, 26, 40))
+
+	-- Partial walls between zones, 16 high so the space still feels open
+	local h = 16
+	local inner = Color3.fromRGB(60, 52, 80)
+	local function wallX(x: number, za: number, zb: number)
+		box(shell, "InnerWall", Vector3.new(WALL, h, zb - za), CFrame.new(x, h / 2, (za + zb) / 2), inner)
+		deco(shell, "WallTrim", Vector3.new(WALL + 0.2, 0.4, zb - za), CFrame.new(x, h, (za + zb) / 2), NEON_PURPLE, Enum.Material.Neon)
+	end
+	local function wallZ(z: number, xa: number, xb: number)
+		box(shell, "InnerWall", Vector3.new(xb - xa, h, WALL), CFrame.new((xa + xb) / 2, h / 2, z), inner)
+		deco(shell, "WallTrim", Vector3.new(xb - xa, 0.4, WALL + 0.2), CFrame.new((xa + xb) / 2, h, z), NEON_PURPLE, Enum.Material.Neon)
+	end
+	-- Lobby / zones boundary at z = 100, with openings to the café, middle and arcade
+	wallZ(100, -200, -145)
+	wallZ(100, -105, -20)
+	wallZ(100, 20, 105)
+	wallZ(100, 145, 200)
+	-- Café east wall (x = -60), opening at z 40..64
+	wallX(-60, -20, 40)
+	wallX(-60, 64, 100)
+	-- Arcade west wall (x = 60), openings at z 40..64 and -100..-76
+	wallX(60, -160, -100)
+	wallX(60, -76, 40)
+	wallX(60, 64, 100)
+
+	-- Ceiling lights
+	for x = -175, 175, 50 do
+		for z = -135, 135, 54 do
+			local lamp = deco(shell, "CeilingLamp", Vector3.new(3, 0.4, 3), CFrame.new(x, HEIGHT - 0.4, z), Color3.fromRGB(255, 240, 220), Enum.Material.Neon)
+			light(lamp, Color3.fromRGB(255, 236, 214), 44, 0.9)
+		end
+	end
+	shell.Parent = venue
+end
+
+-- Lobby and prize corner -------------------------------------------------------------
+
+local function buildLobby(venue: Instance)
+	local lobby = newFolder("Lobby")
+	box(lobby, "Floor", Vector3.new(400, 0.1, 60), CFrame.new(0, 0.05, 130), Color3.fromRGB(235, 230, 222), Enum.Material.Marble)
+	-- Checkered entrance runner
+	for i = 0, 9 do
+		deco(lobby, "Runner", Vector3.new(12, 0.1, 6), CFrame.new(0, 0.12, 157 - i * 6), if i % 2 == 0 then Color3.fromRGB(30, 30, 36) else Color3.fromRGB(240, 236, 228))
+	end
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "Spawn"
 	spawn.Anchored = true
-	spawn.Size = Vector3.new(10, 0.4, 10)
-	spawn.CFrame = CFrame.new(0, 0.2, 30)
+	spawn.Size = Vector3.new(12, 0.4, 12)
+	spawn.CFrame = CFrame.new(0, 0.2, 140) * CFrame.Angles(0, 0, 0)
 	spawn.Color = Color3.fromRGB(230, 190, 110)
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.Duration = 0
 	spawn.TopSurface = Enum.SurfaceType.Smooth
-	spawn.Parent = hall
+	spawn.Parent = lobby
 	local decal = spawn:FindFirstChildOfClass("Decal")
 	if decal then
 		decal:Destroy()
 	end
 
-	sign(hall, CFrame.new(0, 14, 44.4), Vector3.new(24, 4, 0.4), "Board Game Hangout", Color3.fromRGB(255, 220, 120), Enum.NormalId.Front)
-	sign(hall, CFrame.new(-14, 11, 10), Vector3.new(16, 3.4, 0.4), "← Café Lounge", Color3.fromRGB(255, 220, 170))
-	sign(hall, CFrame.new(14, 11, 10), Vector3.new(16, 3.4, 0.4), "Arcade →", Color3.fromRGB(255, 90, 210))
-	for _, x in { -14, 14 } do
-		part(hall, { Name = "SignPost", Size = Vector3.new(0.6, 9.4, 0.6), CFrame = CFrame.new(x, 4.6, 10), Color = Color3.fromRGB(60, 60, 70) })
+	-- Glass entrance doors on the south wall
+	for _, x in { -8, 8 } do
+		deco(lobby, "Door", Vector3.new(14, 14, 0.4), CFrame.new(x, 7, 159.6), Color3.fromRGB(160, 210, 230), Enum.Material.Glass).Transparency = 0.4
 	end
+	sign(lobby, CFrame.new(0, 22, 158.8), Vector3.new(60, 8, 0.4), "Board Game Hangout", Color3.fromRGB(255, 210, 90))
 
-	-- Prize corner: a big decorative wheel the client slowly spins.
+	-- Zone signs over each opening in the lobby wall
+	sign(lobby, CFrame.new(-125, 19, 100), Vector3.new(36, 5, 0.4), "Board Game Café", Color3.fromRGB(255, 220, 170))
+	sign(lobby, CFrame.new(0, 19, 100), Vector3.new(44, 5, 0.4), "Snack Bar · Lounge · Sky Climb", Color3.fromRGB(150, 230, 255))
+	sign(lobby, CFrame.new(125, 19, 100), Vector3.new(36, 5, 0.4), "ARCADE", NEON_PINK, Enum.Font.Arcade)
+
+	-- Directory board near the spawn
+	local board = box(lobby, "Directory", Vector3.new(16, 10, 0.6), CFrame.new(24, 7, 132) * CFrame.Angles(0, math.rad(-25), 0), Color3.fromRGB(26, 22, 36))
+	surfaceText(board, Enum.NormalId.Front, "WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n↑ Karaoke · Sky Climb (back)\n→ Arcade\n\nPrize Wheels: just to your left!", Color3.fromRGB(255, 236, 200), Enum.Font.GothamBold)
+	surfaceText(board, Enum.NormalId.Back, "WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n↑ Karaoke · Sky Climb (back)\n→ Arcade\n\nPrize Wheels: just to your left!", Color3.fromRGB(255, 236, 200), Enum.Font.GothamBold)
+	box(lobby, "DirectoryPost", Vector3.new(1, 2, 1), CFrame.new(24, 1, 132), Color3.fromRGB(40, 40, 50), Enum.Material.Metal)
+
+	-- Prize corner: big decorative wheel (the client slowly spins it), on the
+	-- west side of the lobby so it doesn't block the doorway north.
+	local PRIZE = Vector3.new(-45, 0, 125)
 	local corner = Instance.new("Model")
 	corner.Name = "PrizeCorner"
-	corner.Parent = hall
-	part(corner, { Name = "Stage", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 22, 22), CFrame = CFrame.new(0, 0.5, -30) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(60, 40, 90), Material = Enum.Material.SmoothPlastic })
-	part(corner, { Name = "Stand", Size = Vector3.new(2, 10, 2), CFrame = CFrame.new(0, 5, -36), Color = Color3.fromRGB(200, 170, 60), Material = Enum.Material.Metal })
+	corner.Parent = lobby
+	cylinder(corner, "Stage", 1, 26, CFrame.new(PRIZE + Vector3.new(0, 0.5, 0)), Color3.fromRGB(60, 40, 90))
+	box(corner, "Stand", Vector3.new(2, 10, 2), CFrame.new(PRIZE + Vector3.new(0, 5, -5)), Color3.fromRGB(200, 170, 60), Enum.Material.Metal)
 	local wheel = Instance.new("Model")
 	wheel.Name = "Wheel"
 	wheel.Parent = corner
-	local center = CFrame.new(0, 12, -35) -- disc faces +Z toward the spawn
-	local hub = part(wheel, { Name = "Hub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 3, 3), CFrame = center * CFrame.new(0, 0, 0.6) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(240, 210, 90), Material = Enum.Material.Metal, CanCollide = false })
+	local center = CFrame.new(PRIZE + Vector3.new(0, 13, -4)) -- disc faces +Z, toward the entrance
+	local hub = deco(wheel, "Hub", Vector3.new(1.4, 3, 3), center * CFrame.new(0, 0, 0.6) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(240, 210, 90), Enum.Material.Metal)
+	hub.Shape = Enum.PartType.Cylinder
 	wheel.PrimaryPart = hub
 	local colors = { Config.RarityColors.Common, Config.RarityColors.Rare, Config.RarityColors.Epic, Config.RarityColors.Legendary }
 	for i = 1, 12 do
 		local angle = (i - 1) * (math.pi * 2 / 12)
-		part(wheel, {
-			Name = "Segment",
-			Size = Vector3.new(2.9, 7, 0.6),
-			CFrame = center * CFrame.Angles(0, 0, angle) * CFrame.new(0, 4, 0),
-			Color = colors[(i - 1) % 4 + 1],
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-		})
+		deco(wheel, "Segment", Vector3.new(2.9, 7, 0.6), center * CFrame.Angles(0, 0, angle) * CFrame.new(0, 4, 0), colors[(i - 1) % 4 + 1], Enum.Material.Neon)
 	end
-	part(wheel, { Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 16.5, 16.5), CFrame = center * CFrame.new(0, 0, -0.4) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(40, 30, 60), CanCollide = false })
-	part(corner, { Name = "Pointer", Size = Vector3.new(1, 2, 0.6), CFrame = CFrame.new(0, 20.6, -34.4) * CFrame.Angles(0, 0, math.rad(45)), Color = Color3.fromRGB(255, 255, 255), Material = Enum.Material.Neon, CanCollide = false })
-	sign(corner, CFrame.new(0, 2.6, -24), Vector3.new(14, 2.4, 0.4), "Prize Wheels", Color3.fromRGB(255, 220, 120))
-	local glow = part(corner, { Name = "Glow", Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(0, 12, -28), Transparency = 1, CanCollide = false })
-	light(glow, Color3.fromRGB(255, 220, 160), 24, 1.5)
+	deco(wheel, "Rim", Vector3.new(0.4, 16.5, 16.5), center * CFrame.new(0, 0, -0.4) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 30, 60)).Shape = Enum.PartType.Cylinder
+	deco(corner, "Pointer", Vector3.new(1, 2, 0.6), CFrame.new(PRIZE + Vector3.new(0, 21.6, -3.4)) * CFrame.Angles(0, 0, math.rad(45)), Color3.new(1, 1, 1), Enum.Material.Neon)
+	sign(corner, CFrame.new(PRIZE + Vector3.new(0, 2.6, 11)), Vector3.new(14, 2.4, 0.4), "Prize Wheels", Color3.fromRGB(255, 220, 120))
+	local glow = deco(corner, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(PRIZE + Vector3.new(0, 13, 4)), Color3.new())
+	glow.Transparency = 1
+	light(glow, Color3.fromRGB(255, 220, 160), 28, 1.5)
 
-	for z = -30, 30, 30 do
-		local lamp = part(hall, { Name = "CeilingLamp", Size = Vector3.new(3, 0.4, 3), CFrame = CFrame.new(0, HEIGHT - 0.6, z), Color = Color3.fromRGB(255, 245, 225), Material = Enum.Material.Neon, CanCollide = false })
-		light(lamp, Color3.fromRGB(255, 240, 220), 34, 1)
+	-- Prize display walls: shelves of plush prizes along the south wall
+	local plushColors = { Color3.fromRGB(255, 140, 180), Color3.fromRGB(140, 200, 255), Color3.fromRGB(255, 220, 120), Color3.fromRGB(160, 240, 160), Color3.fromRGB(200, 160, 255) }
+	for _, side in { -1, 1 } do
+		local cx = side * 120
+		box(lobby, "PrizeWall", Vector3.new(70, 18, 2), CFrame.new(cx, 9, 158.5), Color3.fromRGB(60, 30, 80))
+		sign(lobby, CFrame.new(cx, 20, 157), Vector3.new(30, 4, 0.4), "PRIZE COUNTER", Color3.fromRGB(255, 220, 120))
+		for shelf = 0, 3 do
+			local y = 2 + shelf * 4
+			deco(lobby, "Shelf", Vector3.new(66, 0.4, 2), CFrame.new(cx, y, 156.6), Color3.fromRGB(230, 220, 200), Enum.Material.Wood)
+			for k = 0, 10 do
+				local p = deco(lobby, "Plush", Vector3.new(2.2, 2.2, 2.2), CFrame.new(cx - 30 + k * 6, y + 1.3, 156.6), plushColors[(k + shelf + side) % #plushColors + 1], Enum.Material.Fabric)
+				p.Shape = Enum.PartType.Ball
+			end
+		end
+		box(lobby, "Counter", Vector3.new(40, 4, 4), CFrame.new(cx, 2, 150), Color3.fromRGB(80, 40, 100))
+		deco(lobby, "CounterTop", Vector3.new(41, 0.4, 4.6), CFrame.new(cx, 4.2, 150), NEON_PINK, Enum.Material.Neon)
 	end
-	plant(hall, Vector3.new(-20, 0, 40))
-	plant(hall, Vector3.new(20, 0, 40))
+	for _, x in { -60, -35, 35, 60 } do
+		plant(lobby, Vector3.new(x, 0, 104))
+	end
+	lobby.Parent = venue
 end
 
-local function buildShell(venue: Instance)
-	local shell = Instance.new("Folder")
-	shell.Name = "Shell"
-	shell.Parent = venue
-	local wallColor = Color3.fromRGB(225, 210, 190)
-	local arcadeWall = Color3.fromRGB(30, 26, 50)
-	-- Outer walls
-	part(shell, { Name = "WallNorthCafe", Size = Vector3.new(95, HEIGHT, WALL), CFrame = CFrame.new(-72.5, HEIGHT / 2, -45.5), Color = wallColor })
-	part(shell, { Name = "WallSouthCafe", Size = Vector3.new(95, HEIGHT, WALL), CFrame = CFrame.new(-72.5, HEIGHT / 2, 45.5), Color = wallColor })
-	part(shell, { Name = "WallWest", Size = Vector3.new(WALL, HEIGHT, 92), CFrame = CFrame.new(-120.5, HEIGHT / 2, 0), Color = wallColor })
-	part(shell, { Name = "WallNorthHall", Size = Vector3.new(50, HEIGHT, WALL), CFrame = CFrame.new(0, HEIGHT / 2, -45.5), Color = Color3.fromRGB(245, 240, 230) })
-	part(shell, { Name = "WallSouthHall", Size = Vector3.new(50, HEIGHT, WALL), CFrame = CFrame.new(0, HEIGHT / 2, 45.5), Color = Color3.fromRGB(245, 240, 230) })
-	part(shell, { Name = "WallNorthArcade", Size = Vector3.new(95, HEIGHT, WALL), CFrame = CFrame.new(72.5, HEIGHT / 2, -45.5), Color = arcadeWall })
-	part(shell, { Name = "WallSouthArcade", Size = Vector3.new(95, HEIGHT, WALL), CFrame = CFrame.new(72.5, HEIGHT / 2, 45.5), Color = arcadeWall })
-	part(shell, { Name = "WallEast", Size = Vector3.new(WALL, HEIGHT, 92), CFrame = CFrame.new(120.5, HEIGHT / 2, 0), Color = arcadeWall })
-	-- Inner walls with wide doorways (z -12..12)
-	for _, x in { -25, 25 } do
-		local color = if x < 0 then wallColor else arcadeWall
-		part(shell, { Name = "InnerWall", Size = Vector3.new(WALL, HEIGHT, 33), CFrame = CFrame.new(x, HEIGHT / 2, -28.5), Color = color })
-		part(shell, { Name = "InnerWall", Size = Vector3.new(WALL, HEIGHT, 33), CFrame = CFrame.new(x, HEIGHT / 2, 28.5), Color = color })
-		part(shell, { Name = "Lintel", Size = Vector3.new(WALL, HEIGHT - 12, 24), CFrame = CFrame.new(x, 12 + (HEIGHT - 12) / 2, 0), Color = color })
+-- Board game café --------------------------------------------------------------------
+
+local function buildCafe(venue: Instance)
+	local cafe = newFolder("BoardGameCafe")
+	box(cafe, "Floor", Vector3.new(140, 0.1, 120), CFrame.new(-130, 0.05, 40), Color3.fromRGB(150, 105, 70), Enum.Material.WoodPlanks)
+
+	-- Three cozy clusters, one per game, each on its own rug around a lamp
+	local clusters = {
+		{ game = "Checkers", center = Vector3.new(-170, 0, 68), rug = Color3.fromRGB(104, 122, 92) },
+		{ game = "Mancala", center = Vector3.new(-108, 0, 72), rug = Color3.fromRGB(150, 90, 70) },
+		{ game = "FourInRow", center = Vector3.new(-140, 0, 14), rug = Color3.fromRGB(90, 110, 150) },
+	}
+	for _, c in clusters do
+		cylinder(cafe, "Rug", 0.1, 34, CFrame.new(c.center + Vector3.new(0, 0.12, 0)), c.rug, Enum.Material.Fabric, false)
+		floorLamp(cafe, c.center, Color3.fromRGB(255, 210, 150))
+		for n = 1, Config.CopiesPerGame do
+			local theta = math.rad(90 + (n - 1) * 120)
+			local pos = c.center + Vector3.new(math.cos(theta) * 11, 0, math.sin(theta) * 11)
+			-- Seats point toward and away from the lamp
+			local cf = CFrame.lookAt(pos, c.center) * CFrame.Angles(0, 0, 0)
+			boardTable(cafe, c.game, n, CFrame.new(pos) * cf.Rotation)
+		end
+		-- Pendant lamp above each cluster
+		local pendant = deco(cafe, "Pendant", Vector3.new(4, 1.4, 4), CFrame.new(c.center + Vector3.new(0, 18, 0)), Color3.fromRGB(255, 200, 140), Enum.Material.Neon)
+		pendant.Shape = Enum.PartType.Ball
+		light(pendant, Color3.fromRGB(255, 190, 120), 28, 1.2)
+		deco(cafe, "PendantCord", Vector3.new(0.2, HEIGHT - 18, 0.2), CFrame.new(c.center + Vector3.new(0, 18 + (HEIGHT - 18) / 2, 0)), Color3.fromRGB(30, 30, 30))
 	end
-	part(shell, { Name = "Ceiling", Size = Vector3.new(242, 1, 92), CFrame = CFrame.new(0, HEIGHT + 0.5, 0), Color = Color3.fromRGB(50, 45, 55) })
+
+	-- Bookshelves along the west wall
+	local bookColors = { Color3.fromRGB(180, 60, 60), Color3.fromRGB(60, 120, 180), Color3.fromRGB(220, 180, 60), Color3.fromRGB(80, 150, 90), Color3.fromRGB(150, 90, 160) }
+	for i = 0, 4 do
+		local z = -10 + i * 22
+		box(cafe, "Bookshelf", Vector3.new(3, 14, 16), CFrame.new(-198, 7, z), DARK_WOOD, Enum.Material.Wood)
+		for shelf = 0, 3 do
+			for b = 0, 6 do
+				deco(cafe, "Book", Vector3.new(1.4, 2.2, 1.2), CFrame.new(-196.4, 2 + shelf * 3.2, z - 6 + b * 2), bookColors[(i + shelf + b) % #bookColors + 1])
+			end
+		end
+	end
+	-- Couches facing the clusters, plants and a sign
+	couch(cafe, CFrame.new(-90, 0, 96) * CFrame.Angles(0, 0, 0), Color3.fromRGB(120, 140, 100), 3)
+	couch(cafe, CFrame.new(-185, 0, -12) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(150, 110, 90), 3)
+	for _, p in { Vector3.new(-70, 0, 92), Vector3.new(-70, 0, -12), Vector3.new(-190, 0, 92), Vector3.new(-120, 0, 44), Vector3.new(-155, 0, 44) } do
+		plant(cafe, p)
+	end
+	sign(cafe, CFrame.new(-130, 24, 40) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(30, 5, 0.4), "Board Game Café", Color3.fromRGB(255, 220, 170))
+	cafe.Parent = venue
+end
+
+-- Snack bar ------------------------------------------------------------------------
+
+local function buildSnackBar(venue: Instance)
+	local bar = newFolder("SnackBar")
+	box(bar, "Floor", Vector3.new(120, 0.1, 80), CFrame.new(0, 0.05, 60), Color3.fromRGB(200, 60, 60), Enum.Material.Slate)
+	-- Checker border
+	for i = 0, 19 do
+		deco(bar, "Tile", Vector3.new(6, 0.1, 4), CFrame.new(-57 + i * 6, 0.12, 22), if i % 2 == 0 then Color3.new(1, 1, 1) else Color3.fromRGB(20, 20, 20))
+	end
+	-- Counter along the east side, kitchen wall behind it. Kept north of the
+	-- arcade doorway (z 40..64) and clear of the central walkway.
+	box(bar, "Counter", Vector3.new(4, 4, 30), CFrame.new(46, 2, 82), Color3.fromRGB(240, 240, 235))
+	deco(bar, "CounterTop", Vector3.new(5, 0.5, 32), CFrame.new(46, 4.25, 82), Color3.fromRGB(30, 30, 36), Enum.Material.Marble)
+	deco(bar, "CounterNeon", Vector3.new(0.4, 0.4, 30), CFrame.new(43.9, 1, 82), NEON_CYAN, Enum.Material.Neon)
+	box(bar, "KitchenWall", Vector3.new(2, 16, 32), CFrame.new(57, 8, 82), Color3.fromRGB(240, 236, 228), Enum.Material.Brick)
+	local menu = box(bar, "MenuBoard", Vector3.new(0.5, 9, 26), CFrame.new(55.8, 12, 82), Color3.fromRGB(24, 24, 28))
+	surfaceText(menu, Enum.NormalId.Left, "SNACKS\nCheesy Dice Fries · Checkmate Nachos · Pixel Pizza\nBagel Bites · Rainbow Slush · Ticket Twister Pretzel", Color3.fromRGB(255, 230, 150), Enum.Font.GothamBold)
+	for z = 70, 94, 8 do
+		local lamp = deco(bar, "BarLamp", Vector3.new(2, 2, 2), CFrame.new(46, 12, z), Color3.fromRGB(255, 220, 160), Enum.Material.Neon)
+		lamp.Shape = Enum.PartType.Ball
+		light(lamp, Color3.fromRGB(255, 210, 160), 14, 1)
+		deco(bar, "BarLampCord", Vector3.new(0.2, HEIGHT - 12, 0.2), CFrame.new(46, 12 + (HEIGHT - 12) / 2, z), Color3.fromRGB(30, 30, 30))
+	end
+	-- 6 bar stools along the counter, facing it (east)
+	for i = 0, 5 do
+		stool(bar, CFrame.new(41, 0, 71 + i * 4.5) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(220, 50, 60))
+	end
+	-- High-top tables with stools, off the central walkway
+	for _, pos in { Vector3.new(-42, 0, 86), Vector3.new(-42, 0, 72), Vector3.new(-22, 0, 34), Vector3.new(24, 0, 34) } do
+		box(bar, "HighTopLeg", Vector3.new(0.8, 4, 0.8), CFrame.new(pos + Vector3.new(0, 2, 0)), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
+		cylinder(bar, "HighTop", 0.4, 5, CFrame.new(pos + Vector3.new(0, 4.2, 0)), Color3.fromRGB(240, 240, 235))
+		stool(bar, CFrame.new(pos + Vector3.new(0, 0, 3.6)), Color3.fromRGB(60, 160, 220))
+		stool(bar, CFrame.new(pos + Vector3.new(0, 0, -3.6)) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(60, 160, 220))
+	end
+	sign(bar, CFrame.new(46, 21, 82) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(24, 5, 0.4), "Snack Bar", Color3.fromRGB(255, 120, 120))
+	bar.Parent = venue
+end
+
+-- Lounge pits ------------------------------------------------------------------------
+
+local function loungePit(parent: Instance, rect: { number }, name: string, couchColor: Color3, tvText: string)
+	local pit = newFolder(name)
+	local x0, x1, z0, z1 = rect[1], rect[2], rect[3], rect[4]
+	local cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+	local w, d = x1 - x0, z1 - z0
+	box(pit, "PitFloor", Vector3.new(w, 1, d), CFrame.new(cx, -PIT_DEPTH - 0.5, cz), Color3.fromRGB(70, 50, 90), Enum.Material.Fabric)
+	-- Pit walls (the edge of the main floor) with a neon lip
+	for _, side in { { cx, z0, w, true }, { cx, z1, w, true }, { x0, cz, d, false }, { x1, cz, d, false } } do
+		local alongX = side[4] :: boolean
+		local size = if alongX then Vector3.new(side[3] :: number, PIT_DEPTH, 0.6) else Vector3.new(0.6, PIT_DEPTH, side[3] :: number)
+		box(pit, "PitWall", size, CFrame.new(side[1] :: number, -PIT_DEPTH / 2, side[2] :: number), Color3.fromRGB(50, 40, 70))
+		deco(pit, "PitLip", size + Vector3.new(0.2, -PIT_DEPTH + 0.3, 0.2), CFrame.new(side[1] :: number, 0.15, side[2] :: number), NEON_CYAN, Enum.Material.Neon)
+	end
+	-- Steps down on the south side
+	box(pit, "Step", Vector3.new(8, PIT_DEPTH / 2, 3), CFrame.new(cx, -PIT_DEPTH * 0.75, z1 - 1.5), Color3.fromRGB(90, 70, 110))
+	-- U of couches facing the big screen on the north side
+	local floorY = -PIT_DEPTH
+	screenTV(pit, CFrame.new(cx, floorY, z0 + 2) * CFrame.Angles(0, math.pi, 0), tvText)
+	couch(pit, CFrame.new(cx, floorY, z1 - 9), couchColor, 4)
+	couch(pit, CFrame.new(x0 + 3, floorY, cz) * CFrame.Angles(0, math.rad(-90), 0), couchColor, 3)
+	couch(pit, CFrame.new(x1 - 3, floorY, cz) * CFrame.Angles(0, math.rad(90), 0), couchColor, 3)
+	cylinder(pit, "CoffeeTable", 1.6, 6, CFrame.new(cx, floorY + 0.8, cz), DARK_WOOD, Enum.Material.Wood)
+	pit.Parent = parent
+end
+
+-- Karaoke rooms ----------------------------------------------------------------------
+
+local function karaokeRoom(parent: Instance, name: string, x0: number, z0: number, accent: Color3)
+	local room = newFolder(name)
+	local size = 40
+	local cx, cz = x0 + size / 2, z0 + size / 2
+	local h = 18
+	box(room, "Floor", Vector3.new(size, 0.1, size), CFrame.new(cx, 0.08, cz), Color3.fromRGB(30, 20, 40), Enum.Material.Fabric)
+	local wallColor = Color3.fromRGB(40, 30, 60)
+	-- Walls on all sides; the south wall has a doorway
+	box(room, "Wall", Vector3.new(size, h, 1), CFrame.new(cx, h / 2, z0), wallColor)
+	box(room, "Wall", Vector3.new(1, h, size), CFrame.new(x0, h / 2, cz), wallColor)
+	box(room, "Wall", Vector3.new(1, h, size), CFrame.new(x0 + size, h / 2, cz), wallColor)
+	box(room, "Wall", Vector3.new(14, h, 1), CFrame.new(x0 + 7, h / 2, z0 + size), wallColor)
+	box(room, "Wall", Vector3.new(14, h, 1), CFrame.new(x0 + size - 7, h / 2, z0 + size), wallColor)
+	box(room, "Lintel", Vector3.new(12, h - 10, 1), CFrame.new(cx, 10 + (h - 10) / 2, z0 + size), wallColor)
+	box(room, "Roof", Vector3.new(size, 1, size), CFrame.new(cx, h + 0.5, cz), wallColor)
+	sign(room, CFrame.new(cx, h - 3, z0 + size + 0.8), Vector3.new(16, 4, 0.4), "KARAOKE", accent, Enum.Font.FredokaOne)
+	-- Stage along the north wall
+	box(room, "Stage", Vector3.new(24, 1.6, 10), CFrame.new(cx, 0.8, z0 + 6), Color3.fromRGB(60, 40, 30), Enum.Material.WoodPlanks)
+	deco(room, "StageEdge", Vector3.new(24, 0.3, 0.3), CFrame.new(cx, 1.6, z0 + 11), accent, Enum.Material.Neon)
+	-- Mic stand
+	box(room, "MicStand", Vector3.new(0.3, 5, 0.3), CFrame.new(cx, 4.1, z0 + 8), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
+	cylinder(room, "MicBase", 0.3, 1.6, CFrame.new(cx, 1.75, z0 + 8), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
+	deco(room, "Mic", Vector3.new(0.5, 0.9, 0.5), CFrame.new(cx, 6.9, z0 + 8) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(30, 30, 30), Enum.Material.Metal)
+	-- Speakers
+	for _, dx in { -10, 10 } do
+		box(room, "Speaker", Vector3.new(3, 6, 3), CFrame.new(cx + dx, 4.6, z0 + 3), Color3.fromRGB(20, 20, 24))
+		deco(room, "Cone", Vector3.new(0.2, 2, 2), CFrame.new(cx + dx, 5, z0 + 4.6) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(70, 70, 80)).Shape = Enum.PartType.Cylinder
+	end
+	-- Spotlights on the stage and a disco ball
+	for _, dx in { -6, 0, 6 } do
+		local can = deco(room, "SpotCan", Vector3.new(1.2, 1.4, 1.2), CFrame.new(cx + dx, h - 1, z0 + 14), Color3.fromRGB(30, 30, 30), Enum.Material.Metal)
+		spotlight(can, if dx == 0 then Color3.fromRGB(255, 240, 220) else accent, 40, 26)
+	end
+	local disco = deco(room, "DiscoBall", Vector3.new(2.4, 2.4, 2.4), CFrame.new(cx, h - 3, cz + 4), Color3.fromRGB(220, 220, 230), Enum.Material.Foil)
+	disco.Shape = Enum.PartType.Ball
+	light(disco, accent, 24, 1.5)
+	-- Audience couches
+	couch(room, CFrame.new(cx, 0, z0 + 30) * CFrame.Angles(0, 0, 0), Color3.fromRGB(120, 60, 140), 4)
+	couch(room, CFrame.new(x0 + 4, 0, cz + 6) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(120, 60, 140), 2)
+	room.Parent = parent
+end
+
+-- Jumping puzzle (Sky Climb) ------------------------------------------------------------
+
+local function buildSkyClimb(venue: Instance)
+	local climb = newFolder("SkyClimb")
+	local base = Vector3.new(0, 0, -120)
+	box(climb, "Floor", Vector3.new(80, 0.1, 80), CFrame.new(base + Vector3.new(0, 0.05, 0)), Color3.fromRGB(40, 60, 90), Enum.Material.Fabric)
+	-- Soft landing mat around the tower, so a fall lands you back at the start
+	cylinder(climb, "Mat", 0.4, 52, CFrame.new(base + Vector3.new(0, 0.2, 0)), Color3.fromRGB(60, 140, 220), Enum.Material.Fabric)
+	box(climb, "Pillar", Vector3.new(8, 36, 8), CFrame.new(base + Vector3.new(0, 18, 0)), Color3.fromRGB(70, 60, 100))
+	box(climb, "StartPad", Vector3.new(8, 0.6, 8), CFrame.new(base + Vector3.new(0, 0.5, 30)), NEON_GREEN, Enum.Material.Neon)
+	sign(climb, CFrame.new(base + Vector3.new(0, 7, 35)), Vector3.new(18, 4, 0.4), "SKY CLIMB: jump to the top!", NEON_GREEN)
+
+	-- Platforms spiral around the pillar, 2 studs higher each time
+	local colors = { NEON_PINK, NEON_CYAN, NEON_ORANGE, NEON_PURPLE, NEON_GREEN }
+	local steps = 17
+	for i = 1, steps do
+		local angle = math.rad(90 + i * 26)
+		local radius = if i % 3 == 0 then 15 else 13
+		local y = 1 + i * 2
+		local size = if i % 4 == 0 then 4 else 5
+		local p = box(climb, "Platform", Vector3.new(size, 1, size), CFrame.new(base + Vector3.new(math.cos(angle) * radius, y, math.sin(angle) * radius)), colors[(i - 1) % #colors + 1], Enum.Material.Neon)
+		p:SetAttribute("Step", i)
+	end
+	-- The Sky Perch on top of the pillar
+	local top = 36
+	box(climb, "Perch", Vector3.new(16, 1, 16), CFrame.new(base + Vector3.new(0, top + 0.5, 0)), Color3.fromRGB(240, 210, 90), Enum.Material.Metal)
+	for _, side in { { 0, -8, 16, 0.4 }, { 0, 8, 16, 0.4 }, { -8, 0, 0.4, 16 }, { 8, 0, 0.4, 16 } } do
+		deco(climb, "Rail", Vector3.new(side[3], 0.3, side[4]), CFrame.new(base + Vector3.new(side[1], top + 3, side[2])), Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
+	end
+	local trophyBase = box(climb, "TrophyBase", Vector3.new(2, 1, 2), CFrame.new(base + Vector3.new(0, top + 1.5, -4)), Color3.fromRGB(60, 40, 30))
+	deco(climb, "Trophy", Vector3.new(2, 3, 2), trophyBase.CFrame * CFrame.new(0, 2, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Foil).Shape = Enum.PartType.Cylinder
+	sign(climb, CFrame.new(base + Vector3.new(0, top + 6, -7.6)), Vector3.new(12, 2.4, 0.4), "SKY PERCH", Color3.fromRGB(255, 220, 120))
+	-- Seats on the perch facing out over the venue (south)
+	for _, dx in { -4, 0, 4 } do
+		plainSeat(climb, CFrame.new(base + Vector3.new(dx, top + 1.2, 5)) * CFrame.Angles(0, math.pi, 0), Vector3.new(2.6, 0.4, 2.6), Color3.fromRGB(200, 60, 120))
+	end
+	climb.Parent = venue
+end
+
+-- Arcade floor ---------------------------------------------------------------------
+
+local function clawMachine(parent: Instance, cf: CFrame, color: Color3)
+	box(parent, "ClawBase", Vector3.new(5, 4, 5), cf * CFrame.new(0, 2, 0), color)
+	local glass = deco(parent, "ClawGlass", Vector3.new(5, 6, 5), cf * CFrame.new(0, 7, 0), Color3.fromRGB(200, 230, 255), Enum.Material.Glass)
+	glass.Transparency = 0.6
+	glass.CanCollide = true
+	box(parent, "ClawTop", Vector3.new(5.2, 1, 5.2), cf * CFrame.new(0, 10.5, 0), color)
+	local rng = Random.new(cf.Position.X * 7 + cf.Position.Z)
+	for _ = 1, 10 do
+		local plush = deco(parent, "Prize", Vector3.new(1.2, 1.2, 1.2), cf * CFrame.new(rng:NextNumber(-1.8, 1.8), 4.7 + rng:NextNumber(0, 0.8), rng:NextNumber(-1.8, 1.8)), Color3.fromHSV(rng:NextNumber(), 0.5, 1), Enum.Material.Fabric)
+		plush.Shape = Enum.PartType.Ball
+	end
+	deco(parent, "Claw", Vector3.new(0.6, 1.4, 0.6), cf * CFrame.new(0.5, 9.2, -0.5), Color3.fromRGB(200, 200, 210), Enum.Material.Metal)
+	deco(parent, "ClawSign", Vector3.new(5.2, 0.4, 0.4), cf * CFrame.new(0, 11.2, 2.6), NEON_PINK, Enum.Material.Neon)
+end
+
+local function rollerLane(parent: Instance, cf: CFrame, color: Color3)
+	-- A ticket-style ball-roll lane: ramp toward scoring rings
+	local ramp = box(parent, "Lane", Vector3.new(3.4, 0.4, 12), cf * CFrame.new(0, 1.6, 0) * CFrame.Angles(math.rad(-6), 0, 0), Color3.fromRGB(230, 200, 140), Enum.Material.Wood)
+	box(parent, "LaneSide", Vector3.new(0.3, 1.4, 12), ramp.CFrame * CFrame.new(-1.85, 0.5, 0), color)
+	box(parent, "LaneSide", Vector3.new(0.3, 1.4, 12), ramp.CFrame * CFrame.new(1.85, 0.5, 0), color)
+	box(parent, "Backboard", Vector3.new(3.8, 8, 1), cf * CFrame.new(0, 4.5, -6.5), Color3.fromRGB(30, 30, 50))
+	for k, d in { 2.6, 1.8, 1 } do
+		deco(parent, "Ring", Vector3.new(0.2, d, d), cf * CFrame.new(0, 3.5 + k * 1.1, -5.9) * CFrame.Angles(0, math.rad(90), 0), ({ NEON_CYAN, NEON_PINK, NEON_ORANGE })[k], Enum.Material.Neon).Shape = Enum.PartType.Cylinder
+	end
+	deco(parent, "Score", Vector3.new(3.4, 1, 0.3), cf * CFrame.new(0, 8, -5.9), color, Enum.Material.Neon)
+end
+
+local function airHockey(parent: Instance, cf: CFrame)
+	box(parent, "TableBase", Vector3.new(6, 3, 10), cf * CFrame.new(0, 1.5, 0), Color3.fromRGB(30, 30, 50))
+	deco(parent, "TableTop", Vector3.new(5.4, 0.2, 9.4), cf * CFrame.new(0, 3.1, 0), Color3.fromRGB(230, 240, 255), Enum.Material.Glass)
+	deco(parent, "CenterLine", Vector3.new(5.4, 0.22, 0.2), cf * CFrame.new(0, 3.12, 0), Color3.fromRGB(255, 60, 60), Enum.Material.Neon)
+	for _, z in { -4.7, 4.7 } do
+		deco(parent, "Rail", Vector3.new(6, 0.6, 0.3), cf * CFrame.new(0, 3.3, z), NEON_CYAN, Enum.Material.Neon)
+	end
+	deco(parent, "Puck", Vector3.new(0.2, 0.9, 0.9), cf * CFrame.new(0.6, 3.25, 1) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 50, 50)).Shape = Enum.PartType.Cylinder
+	for _, z in { -3.5, 3.5 } do
+		deco(parent, "Mallet", Vector3.new(0.5, 1.2, 1.2), cf * CFrame.new(0, 3.4, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 200, 40)).Shape = Enum.PartType.Cylinder
+	end
+end
+
+local function hoopGame(parent: Instance, cf: CFrame, color: Color3)
+	box(parent, "HoopCage", Vector3.new(6, 1, 14), cf * CFrame.new(0, 0.5, 0), Color3.fromRGB(30, 30, 46))
+	deco(parent, "HoopFloor", Vector3.new(5, 0.2, 10), cf * CFrame.new(0, 2.2, -1) * CFrame.Angles(math.rad(8), 0, 0), Color3.fromRGB(200, 140, 70), Enum.Material.WoodPlanks)
+	box(parent, "Backboard", Vector3.new(5, 4, 0.3), cf * CFrame.new(0, 9, -7), Color3.fromRGB(240, 240, 250), Enum.Material.Glass).Transparency = 0.2
+	deco(parent, "Hoop", Vector3.new(0.2, 2, 2), cf * CFrame.new(0, 8, -6) * CFrame.Angles(0, 0, math.rad(90)), NEON_ORANGE, Enum.Material.Neon).Shape = Enum.PartType.Cylinder
+	box(parent, "HoopPost", Vector3.new(0.5, 9, 0.5), cf * CFrame.new(0, 4.5, -7.4), Color3.fromRGB(60, 60, 70), Enum.Material.Metal)
+	deco(parent, "Marquee", Vector3.new(6, 1.2, 0.4), cf * CFrame.new(0, 12, -7), color, Enum.Material.Neon)
+end
+
+local function buildArcade(venue: Instance)
+	local arcade = newFolder("Arcade")
+	box(arcade, "Floor", Vector3.new(140, 0.1, 260), CFrame.new(130, 0.05, -30), NAVY, Enum.Material.Fabric)
+	-- Patterned carpet: scattered neon shapes on dark carpet
+	local rng = Random.new(42)
+	local confetti = { NEON_PINK, NEON_CYAN, NEON_GREEN, NEON_ORANGE, NEON_PURPLE }
+	for _ = 1, 110 do
+		local x = rng:NextNumber(64, 196)
+		local z = rng:NextNumber(-156, 96)
+		local c = confetti[rng:NextInteger(1, #confetti)]
+		if rng:NextNumber() < 0.5 then
+			deco(arcade, "Carpet", Vector3.new(0.1, 1.6, 1.6), CFrame.new(x, 0.12, z) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon).Shape = Enum.PartType.Cylinder
+		else
+			deco(arcade, "Carpet", Vector3.new(2.6, 0.1, 0.5), CFrame.new(x, 0.12, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), c, Enum.Material.Neon)
+		end
+	end
+
+	-- Snake: an arc of 3 cabinets facing a shared aisle
+	local snakeCenter = Vector3.new(100, 0, 70)
+	for n = 1, Config.CopiesPerGame do
+		local theta = math.rad(-60 + (n - 1) * 60)
+		local pos = snakeCenter + Vector3.new(math.sin(theta) * 18, 0, -math.cos(theta) * 18)
+		-- Screen (+Z of the cabinet) faces the arc's centre
+		cabinet(arcade, "Snake", n, CFrame.lookAt(pos, Vector3.new(snakeCenter.X, 0, snakeCenter.Z)) * CFrame.Angles(0, math.pi, 0))
+	end
+	-- Bagel Tennis: a three-sided island, cabinets facing out
+	local tennisCenter = Vector3.new(150, 0, 15)
+	box(arcade, "IslandCore", Vector3.new(6, 12, 6), CFrame.new(tennisCenter + Vector3.new(0, 6, 0)), Color3.fromRGB(30, 26, 50))
+	deco(arcade, "IslandTop", Vector3.new(7, 0.6, 7), CFrame.new(tennisCenter + Vector3.new(0, 12.3, 0)), NEON_CYAN, Enum.Material.Neon)
+	for n = 1, Config.CopiesPerGame do
+		local theta = math.rad((n - 1) * 120)
+		local out = Vector3.new(math.sin(theta), 0, math.cos(theta))
+		local pos = tennisCenter + out * 8
+		-- Screens (+Z) face away from the core
+		cabinet(arcade, "SpellVolley", n, CFrame.lookAt(pos, pos - out))
+	end
+	-- Brick Buddies: an angled row along the east wall
+	for n = 1, Config.CopiesPerGame do
+		local pos = Vector3.new(185, 0, -40 - (n - 1) * 16)
+		cabinet(arcade, "BrickBuddies", n, CFrame.new(pos) * CFrame.Angles(0, math.rad(-90 + 20), 0))
+	end
+
+	-- Decorative machines
+	local clawColors = { Color3.fromRGB(220, 40, 120), Color3.fromRGB(40, 140, 220), Color3.fromRGB(240, 170, 30), Color3.fromRGB(120, 60, 200) }
+	for i, color in clawColors do
+		clawMachine(arcade, CFrame.new(72 + i * 7, 0, -20) * CFrame.Angles(0, 0, 0), color)
+	end
+	for i = 0, 5 do
+		rollerLane(arcade, CFrame.new(78 + i * 5, 0, -140), confetti[i % #confetti + 1])
+	end
+	airHockey(arcade, CFrame.new(120, 0, -70))
+	airHockey(arcade, CFrame.new(140, 0, -95) * CFrame.Angles(0, math.rad(90), 0))
+	hoopGame(arcade, CFrame.new(150, 0, -135), NEON_ORANGE)
+	hoopGame(arcade, CFrame.new(160, 0, -135), NEON_GREEN)
+	hoopGame(arcade, CFrame.new(190, 0, 80) * CFrame.Angles(0, math.rad(90), 0), NEON_PINK)
+
+	-- Neon ceiling rings and wall stripes
+	for _, pos in { Vector3.new(100, 30, 70), Vector3.new(150, 30, 15), Vector3.new(120, 30, -80), Vector3.new(180, 30, -60) } do
+		deco(arcade, "CeilingRing", Vector3.new(0.6, 22, 22), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), NEON_PINK, Enum.Material.Neon).Shape = Enum.PartType.Cylinder
+		deco(arcade, "CeilingRingInner", Vector3.new(0.7, 20, 20), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), NAVY, Enum.Material.SmoothPlastic).Shape = Enum.PartType.Cylinder
+	end
+	for z = -150, 90, 30 do
+		deco(arcade, "WallStripe", Vector3.new(0.4, 0.6, 20), CFrame.new(199, 18, z), confetti[((z // 30) % #confetti) + 1], Enum.Material.Neon)
+	end
+	sign(arcade, CFrame.new(130, 26, -30) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(40, 7, 0.4), "ARCADE", NEON_PINK, Enum.Font.Arcade)
+	arcade.Parent = venue
+end
+
+-- Back of the west wing: karaoke and lounge pit 1 ------------------------------------------
+
+local function buildBackWest(venue: Instance)
+	local back = newFolder("KaraokeAndLounge")
+	floorWithHoles(back, "Floor", -200, -60, -160, -20, { PIT1 }, Color3.fromRGB(56, 44, 70), Enum.Material.Fabric, 0.1)
+	karaokeRoom(back, "KaraokeRoom1", -198, -158, NEON_PINK)
+	karaokeRoom(back, "KaraokeRoom2", -150, -158, NEON_CYAN)
+	loungePit(back, PIT1, "LoungePit1", Color3.fromRGB(70, 110, 160), "Board Game Hangout TV\nNow showing: Highlights!")
+	sign(back, CFrame.new(-130, 24, -40) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(30, 5, 0.4), "Karaoke & Lounge", NEON_PINK)
+	for _, p in { Vector3.new(-90, 0, -30), Vector3.new(-80, 0, -110) } do
+		plant(back, p, 1.3)
+	end
+	-- A photo booth for fun
+	box(back, "PhotoBooth", Vector3.new(8, 10, 8), CFrame.new(-82, 5, -140), Color3.fromRGB(220, 60, 90))
+	local booth = box(back, "PhotoBoothSign", Vector3.new(8, 2, 0.4), CFrame.new(-82, 11, -135.8), Color3.fromRGB(20, 20, 28))
+	surfaceText(booth, Enum.NormalId.Back, "PHOTO BOOTH", Color3.fromRGB(255, 220, 120))
+	back.Parent = venue
+end
+
+local function buildMiddleLounge(venue: Instance)
+	local mid = newFolder("CenterLounge")
+	loungePit(mid, PIT2, "LoungePit2", Color3.fromRGB(150, 80, 110), "Board Game Hangout TV\nTonight: Bagel Tennis finals")
+	for _, p in { Vector3.new(-32, 0, -4), Vector3.new(32, 0, -4), Vector3.new(-32, 0, -52), Vector3.new(32, 0, -52) } do
+		plant(mid, p, 1.2)
+	end
+	mid.Parent = venue
 end
 
 local function setLighting()
 	Lighting.ClockTime = 14
 	Lighting.Brightness = 2
-	Lighting.Ambient = Color3.fromRGB(150, 140, 140)
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 140, 150)
+	Lighting.Ambient = Color3.fromRGB(130, 120, 130)
+	Lighting.OutdoorAmbient = Color3.fromRGB(130, 120, 140)
 	Lighting.EnvironmentDiffuseScale = 0.4
 	Lighting.EnvironmentSpecularScale = 0.4
-	if not Lighting:FindFirstChildOfClass("Bloom") and not Lighting:FindFirstChildOfClass("BloomEffect") then
+	if not Lighting:FindFirstChildOfClass("BloomEffect") then
 		local bloom = Instance.new("BloomEffect")
 		bloom.Intensity = 0.6
 		bloom.Size = 20
@@ -462,12 +848,13 @@ end
 function Venue.build(): Folder
 	local venue = Instance.new("Folder")
 	venue.Name = "Venue"
-	buildShell(venue)
-	buildHall(venue)
-	buildCafe(venue)
-	buildArcade(venue)
-	setLighting()
 	venue.Parent = workspace
+	-- Each zone is built detached, then parented, to keep each insert small.
+	for _, build in { buildShell, buildLobby, buildCafe, buildSnackBar, buildMiddleLounge, buildBackWest, buildSkyClimb, buildArcade } do
+		build(venue)
+		task.wait()
+	end
+	setLighting()
 	return venue
 end
 
