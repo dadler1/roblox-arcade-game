@@ -19,7 +19,7 @@ export type Start = {
 	userIds: { number },
 }
 
-local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true }
+local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true }
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	local self = setmetatable({}, GameShell)

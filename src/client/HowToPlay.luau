@@ -117,6 +117,21 @@ local guides: { Guide } = {
 		controls = "WASD or arrow keys, a gamepad thumbstick, or the on-screen joystick.",
 		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.SnackDrop.pointsPerTicket, P.SnackDrop.dailyCap),
 	},
+	{
+		gameType = "BasketToss",
+		where = "Arcade hoop machines · 1 player",
+		goal = ("Sink as many baskets as you can in %d seconds."):format(Config.BasketToss.RoundSeconds),
+		steps = {
+			"Aim with the arrow, then hold to charge. The power meter rises and falls, so let go at the right moment.",
+			"Too soft falls short; too hard bounces off the backboard.",
+			"After every basket you throw from a new spot. Far spots are worth 3 points, the rest 2.",
+			"Sink 3 in a row to catch fire: baskets count double until you miss.",
+			"Halfway through the hoop starts sliding, and near the end it speeds up and the wind blows.",
+		},
+		win = "Score as many points as you can before the timer runs out.",
+		controls = "Mouse or finger to aim, hold and release to shoot. Space charges too; W/S or arrows nudge the aim.",
+		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.BasketToss.pointsPerTicket, P.BasketToss.dailyCap),
+	},
 }
 
 return guides

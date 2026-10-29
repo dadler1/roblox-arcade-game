@@ -20,6 +20,7 @@ Config.GameNames = {
 	SpellVolley = "Bagel Tennis",
 	BrickBuddies = "Brick Buddies",
 	SnackDrop = "Snack Drop",
+	BasketToss = "Basket Toss",
 }
 
 -- Seats needed before a match starts.
@@ -31,6 +32,7 @@ Config.SeatsRequired = {
 	SpellVolley = 2,
 	BrickBuddies = 2,
 	SnackDrop = 1,
+	BasketToss = 1,
 }
 
 Config.BoardGames = {
@@ -49,6 +51,7 @@ Config.Payouts = {
 	-- Paid per level cleared, so dying on level 1 pays nothing.
 	BrickBuddies = { perLevel = 2 },
 	SnackDrop = { pointsPerTicket = 100, dailyCap = 20 },
+	BasketToss = { pointsPerTicket = 4, dailyCap = 20 },
 }
 
 -- Repeat matches against the same opponent within 24 hours.
@@ -143,6 +146,47 @@ Config.SnackDrop = {
 	HazardSpeedFactor = 2.1, -- bowling balls fall this much faster than snacks
 	HazardMinOffset = 4, -- never aimed closer than this to where you stood
 	HazardMaxOffset = 9,
+}
+
+-- Basket Toss: aim, hold to charge, release to shoot. A side-on court in
+-- court units: x across (0..CourtWidth), y up from the floor.
+Config.BasketToss = {
+	RoundSeconds = 45,
+	IntroSeconds = 4,
+	CourtWidth = 100,
+	CourtHeight = 60,
+	Gravity = 60,
+	MinSpeed = 50, -- launch speed at 0% power
+	MaxSpeed = 90, -- launch speed at 100% power
+	MinAngle = 15, -- degrees above horizontal
+	MaxAngle = 70,
+	MeterRiseSeconds = 1.0, -- the power meter fills in this long, then drains, and repeats
+	HoopX = 84, -- centre of the rim when it isn't moving
+	RimY = 32,
+	RimRadius = 4.5, -- half the rim's width
+	RimThickness = 0.5,
+	BallRadius = 1.8,
+	Bounce = 0.6, -- speed kept off the rim and backboard
+	BackboardGap = 3.5, -- from the back of the rim
+	BackboardBelow = 3,
+	BackboardAbove = 12,
+	SpotMinDistance = 28, -- throwing spots, measured from the hoop
+	SpotMaxDistance = 68,
+	FarDistance = 55, -- baskets from this far are worth FarPoints
+	SpotMinHeight = 6, -- release height; higher spots stand on a step
+	SpotMaxHeight = 12,
+	Points = 2,
+	FarPoints = 3,
+	FireStreak = 3, -- baskets in a row to catch fire
+	FireMultiplier = 2, -- while on fire, until the next miss
+	-- Stages: { starts at (s), hoop sway (units), sway period (s), max wind (units/s^2) }
+	-- Each stage lasts a whole number of sway periods so the hoop never jumps.
+	Stages = {
+		{ 0, 0, 1, 0 },
+		{ 15, 5, 3.75, 0 },
+		{ 30, 7, 2.5, 8 },
+	},
+	MaxShots = 80,
 }
 
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }

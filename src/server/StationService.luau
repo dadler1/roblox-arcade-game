@@ -21,6 +21,7 @@ local GameModules: { [string]: any } = {
 	SpellVolley = require(Games.SpellVolley),
 	BrickBuddies = require(Games.BrickBuddies),
 	SnackDrop = require(Games.SnackDrop),
+	BasketToss = require(Games.BasketToss),
 }
 
 type Station = {
@@ -107,6 +108,18 @@ local function payout(station: Station, result: any, players: { Player? })
 			messages[1] = {
 				title = "Time's up!",
 				detail = ("Score %d · %d snacks caught · stunned %d×"):format(result.score, result.caught, result.stuns),
+				tickets = pay.tickets,
+				note = pay.note,
+				replay = true,
+			}
+		end
+	elseif gameType == "BasketToss" then
+		local p = players[1]
+		if p then
+			local pay = TicketService.payBasketToss(p, result.score)
+			messages[1] = {
+				title = "Time's up!",
+				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
 				tickets = pay.tickets,
 				note = pay.note,
 				replay = true,

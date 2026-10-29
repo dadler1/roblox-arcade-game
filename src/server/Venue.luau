@@ -943,7 +943,15 @@ function Venue.migrateBagelTennis(arcade: Instance)
 	Venue.addAirHockeyTables(arcade)
 end
 
-local function hoopGame(parent: Instance, cf: CFrame, color: Color3)
+-- Basket Toss hoop machines: the hoop is at -Z of `cf`, the player's stool at +Z.
+local HOOP_SPOTS = {
+	{ CFrame.new(150, 0, -135), NEON_ORANGE },
+	{ CFrame.new(160, 0, -135), NEON_GREEN },
+	{ CFrame.new(190, 0, 80) * CFrame.Angles(0, math.rad(-90), 0), NEON_PINK },
+}
+
+local function hoopGame(parent: Instance, n: number, cf: CFrame, color: Color3)
+	parent = station(parent, "BasketToss", n)
 	box(parent, "HoopCage", Vector3.new(6, 1, 14), cf * CFrame.new(0, 0.5, 0), Color3.fromRGB(30, 30, 46))
 	deco(
 		parent,
@@ -957,7 +965,37 @@ local function hoopGame(parent: Instance, cf: CFrame, color: Color3)
 	deco(parent, "Hoop", Vector3.new(0.2, 2, 2), cf * CFrame.new(0, 8, -6) * CFrame.Angles(0, 0, math.rad(90)), NEON_ORANGE, Enum.Material.Neon).Shape =
 		Enum.PartType.Cylinder
 	box(parent, "HoopPost", Vector3.new(0.5, 9, 0.5), cf * CFrame.new(0, 4.5, -7.4), Color3.fromRGB(60, 60, 70), Enum.Material.Metal)
-	deco(parent, "Marquee", Vector3.new(6, 1.2, 0.4), cf * CFrame.new(0, 12, -7), color, Enum.Material.Neon)
+	local marquee = deco(parent, "Marquee", Vector3.new(6, 1.2, 0.4), cf * CFrame.new(0, 12, -7), color, Enum.Material.Neon)
+	billboard(marquee, Config.GameNames.BasketToss, color)
+	stationSeat(parent :: Model, "Seat1", cf * CFrame.new(0, 1.6, 9.2), Color3.fromRGB(200, 40, 90), false)
+end
+
+function Venue.addHoopGames(arcade: Instance)
+	for n, spot in HOOP_SPOTS do
+		hoopGame(arcade, n, spot[1], spot[2])
+	end
+end
+
+-- Older saved venues have the hoop machines as loose decorative parts.
+local OLD_HOOP_PARTS = { HoopCage = true, HoopFloor = true, Backboard = true, Hoop = true, HoopPost = true, Marquee = true }
+local OLD_HOOP_CENTERS = { Vector3.new(150, 0, -135), Vector3.new(160, 0, -135), Vector3.new(190, 0, 80) }
+
+function Venue.migrateHoopGames(arcade: Instance)
+	if arcade:FindFirstChild("BasketToss_1") then
+		return
+	end
+	for _, child in arcade:GetChildren() do
+		if child:IsA("BasePart") and OLD_HOOP_PARTS[child.Name] then
+			local flat = Vector3.new(child.Position.X, 0, child.Position.Z)
+			for _, c in OLD_HOOP_CENTERS do
+				if (flat - c).Magnitude < 9 then
+					child:Destroy()
+					break
+				end
+			end
+		end
+	end
+	Venue.addHoopGames(arcade)
 end
 
 -- Snack Drop: a row of 3 cabinets in the middle of the arcade, facing south.
@@ -1012,9 +1050,7 @@ local function buildArcade(venue: Instance)
 	for i = 0, 5 do
 		rollerLane(arcade, CFrame.new(78 + i * 5, 0, -140), confetti[i % #confetti + 1])
 	end
-	hoopGame(arcade, CFrame.new(150, 0, -135), NEON_ORANGE)
-	hoopGame(arcade, CFrame.new(160, 0, -135), NEON_GREEN)
-	hoopGame(arcade, CFrame.new(190, 0, 80) * CFrame.Angles(0, math.rad(90), 0), NEON_PINK)
+	Venue.addHoopGames(arcade)
 
 	-- Neon ceiling rings and wall stripes
 	for _, pos in { Vector3.new(100, 30, 70), Vector3.new(150, 30, 15), Vector3.new(120, 30, -80), Vector3.new(180, 30, -60) } do
@@ -1101,6 +1137,7 @@ function Venue.ensure()
 	end
 	if arcade then
 		Venue.migrateBagelTennis(arcade)
+		Venue.migrateHoopGames(arcade)
 	end
 end
 

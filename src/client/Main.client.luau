@@ -29,6 +29,7 @@ local GameUIs: { [string]: any } = {
 	SpellVolley = require(script.Parent.Games.SpellVolley),
 	BrickBuddies = require(script.Parent.Games.BrickBuddies),
 	SnackDrop = require(script.Parent.Games.SnackDrop),
+	BasketToss = require(script.Parent.Games.BasketToss),
 }
 
 -- HUD ---------------------------------------------------------------------------
