@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game.ReplicatedStorage.Shared
 local Sim = require(Shared.Sim.Snake)
 local UI = require(script.Parent.Parent.UI)
+local Sfx = require(script.Parent.Parent.Sfx)
 
 local SNAKE = Color3.fromRGB(90, 230, 140)
 local HEAD = Color3.fromRGB(190, 255, 120)
@@ -80,6 +81,9 @@ return {
 			local turn = table.remove(queue, 1)
 			local dirBefore = s.dir
 			lastStepAte = Sim.step(s, turn)
+			if lastStepAte then
+				Sfx.play("Crunch", 0.7, 1 + math.random() * 0.15)
+			end
 			lastStepAt = os.clock()
 			if s.dir ~= dirBefore then
 				report({ turn = { step = s.step, dir = s.dir } })
@@ -175,6 +179,7 @@ return {
 					-- Wait out the grace window before the crash is final.
 					if os.clock() - deathAt > GRACE * s.interval then
 						finished = true
+						Sfx.play("Stun", 0.6)
 						report({ done = s.step })
 					end
 				else

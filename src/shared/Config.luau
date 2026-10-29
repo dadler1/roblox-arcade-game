@@ -64,7 +64,7 @@ Config.BoostMultiplier = 2
 Config.BoostSeconds = 7 * 24 * 60 * 60
 
 Config.Snake = {
-	GridSize = 20,
+	GridSize = 15, -- 75% of the original 20
 	StartInterval = 0.16, -- seconds per step
 	SpeedUpEvery = 5, -- fruit
 	SpeedUpFactor = 0.9,
