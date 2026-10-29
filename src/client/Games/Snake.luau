@@ -83,7 +83,7 @@ return {
 			local dirBefore = s.dir
 			lastStepAte = Sim.step(s, turn)
 			if lastStepAte then
-				Sfx.play("Crunch", 0.7, 1 + math.random() * 0.15)
+				Sfx.play("BrickPop", 0.35, 1.15 + math.random() * 0.1)
 			end
 			lastStepAt = os.clock()
 			if s.dir ~= dirBefore then
