@@ -63,15 +63,39 @@ return function(t)
 		c.board[idx(4, 5)] = 2
 		c.board[idx(1, 2)] = 2
 		local legal = Checkers.legal(c)
-		t.check("captures are mandatory", #legal == 1 and legal[1].cap == idx(4, 5))
+		local hasCap, hasStep = false, false
+		for _, m in legal do
+			hasCap = hasCap or m.cap == idx(4, 5)
+			hasStep = hasStep or (m.cap == nil and m.to == idx(4, 3))
+		end
+		t.check("captures are optional: jump and step both legal", hasCap and hasStep)
+		local before = table.clone(c.board)
+		t.check("a normal move is allowed with a capture available", (Checkers.apply(c, idx(5, 4), idx(4, 3))) and c.turn == 2)
+		c.board = before
+		c.turn = 1
+		c.lock = nil
 
 		c.board[idx(2, 5)] = 2
 		c.board[idx(1, 2)] = 0
 		c.board[idx(1, 8)] = 2
 		local ok1 = Checkers.apply(c, idx(5, 4), idx(3, 6))
-		t.check("a piece that can jump again must", ok1 and c.lock == idx(3, 6) and c.turn == 1)
+		t.check("a piece that can jump again may continue", ok1 and c.lock == idx(3, 6) and c.turn == 1)
+		t.check("mid-chain, only that piece's jumps are legal", #Checkers.legal(c) == 1 and Checkers.legal(c)[1].from == idx(3, 6))
+		local snapshot = { board = table.clone(c.board), lock = c.lock, turn = c.turn }
 		local ok2 = Checkers.apply(c, idx(3, 6), idx(1, 4))
 		t.check("crowning ends the turn", ok2 and c.board[idx(1, 4)] == 3 and c.turn == 2 and c.lock == nil)
+
+		c.board, c.lock, c.turn = snapshot.board, snapshot.lock, snapshot.turn
+		local okEnd = Checkers.endTurn(c)
+		t.check("End turn stops a chain early", okEnd and c.turn == 2 and c.lock == nil and c.board[idx(2, 5)] == 2)
+		t.equal("End turn is rejected outside a chain", (Checkers.endTurn(c)), false)
+
+		-- Timing out mid-chain ends the turn instead of jumping at random
+		local Game = t.load("src/server/Games/Checkers.luau")
+		local g = Game.new({ send = function() end, finish = function() end })
+		g.state.board, g.state.lock, g.state.turn = table.clone(snapshot.board), snapshot.lock, snapshot.turn
+		g.spec.randomMove(g.state)
+		t.check("a mid-chain timeout just ends the turn", g.state.turn == 2 and g.state.board[idx(2, 5)] == 2)
 
 		c = Checkers.new(40)
 		c.board = table.create(64, 0)

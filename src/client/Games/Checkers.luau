@@ -1,6 +1,7 @@
 --!nonstrict
 -- Checkers board. Each player sees their own pieces at the bottom.
--- Tap one of your pieces, then a highlighted square.
+-- Tap one of your pieces, then a highlighted square. Mid-jump-chain an
+-- End turn button lets you stop jumping.
 
 local Shared = game.ReplicatedStorage.Shared
 local Rules = require(Shared.Rules.Checkers)
@@ -21,6 +22,18 @@ return {
 			Parent = shell.body,
 		}, { UI.corner(8) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
+
+		local endTurn = UI.button({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -10),
+			Size = UDim2.fromScale(0.34, 0.09),
+			Text = "End turn",
+			ZIndex = 5,
+			Visible = false,
+			Parent = board,
+		}, function()
+			ctx.send({ endTurn = true })
+		end)
 
 		local squares: { [number]: TextButton } = {}
 		local pieces: { [number]: Frame } = {}
@@ -134,8 +147,13 @@ return {
 				view = data.view
 				turn = data.turn
 				selected = if turn == you and view.lock then view.lock else nil
+				endTurn.Visible = turn == you and view.lock ~= nil
 				shell:setTurn(turn, data.deadline)
-				shell:setFooter(("You are %s. Captures are mandatory."):format(if you == 1 then "red" else "black"))
+				shell:setFooter(
+					if endTurn.Visible
+						then "Keep jumping, or press End turn."
+						else ("You are %s. Capturing is optional."):format(if you == 1 then "red" else "black")
+				)
 				refresh()
 			end,
 			destroy = function() end,

@@ -28,8 +28,8 @@ local guides: { Guide } = {
 		goal = "Capture all of your opponent's pieces, or leave them with no moves.",
 		steps = {
 			"Pieces move one square diagonally forward.",
-			"Jump over an enemy piece to capture it. If you can capture, you must.",
-			"After a capture, keep jumping if the same piece can capture again.",
+			"Jump over an enemy piece to capture it. Capturing is optional.",
+			"After a capture, you can keep jumping with the same piece, or press End turn.",
 			"Reach the far row to become a king, which moves forwards and backwards.",
 		},
 		win = "Your opponent has no pieces or no legal moves. 40 turns with no capture or crowning is a draw.",

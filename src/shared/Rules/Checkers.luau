@@ -1,5 +1,7 @@
 --!nonstrict
--- American checkers on an 8x8 board. Squares are indexed 1..64 as
+-- Checkers on an 8x8 board, American rules except that capturing is
+-- optional (a house rule): you may jump or make a normal move, and after a
+-- jump you may keep jumping with the same piece or end your turn. Squares are indexed 1..64 as
 -- (row - 1) * 8 + col, row 1 at the top. Player 1 starts on rows 6-8 and
 -- moves up; player 2 starts on rows 1-3 and moves down.
 -- Cell values: 0 empty, 1 / 2 men, 3 / 4 kings (3 = player 1's king).
@@ -10,7 +12,7 @@ export type Move = { from: number, to: number, cap: number? }
 export type State = {
 	board: { number },
 	turn: number,
-	lock: number?, -- piece that must keep jumping
+	lock: number?, -- piece mid-chain: it may only keep jumping, or the turn ends
 	quiet: number, -- completed turns with no capture or crowning
 	turnHadEvent: boolean,
 	drawMoves: number,
@@ -87,30 +89,41 @@ local function pieceMoves(state: State, from: number, out: { Move }, capturesOnl
 	end
 end
 
--- Legal moves for the player whose turn it is. Captures are mandatory.
+-- Legal moves for the player whose turn it is. Mid-chain, only further
+-- jumps by the chaining piece; otherwise any jump or normal move.
 function Checkers.legal(state: State): { Move }
+	local out = {}
 	if state.lock then
-		local caps = {}
-		pieceMoves(state, state.lock, caps, true)
-		return caps
+		pieceMoves(state, state.lock, out, true)
+		return out
 	end
-	local caps, steps = {}, {}
 	for i = 1, 64 do
 		if owner(state.board[i]) == state.turn then
-			pieceMoves(state, i, caps, true)
-			pieceMoves(state, i, steps, false)
+			pieceMoves(state, i, out, false)
 		end
 	end
-	if #caps > 0 then
-		return caps
+	return out
+end
+
+-- Passes the turn and checks whether the game is over.
+local function finishTurn(state: State): Outcome?
+	state.lock = nil
+	if state.turnHadEvent then
+		state.quiet = 0
+	else
+		state.quiet += 1
 	end
-	local simple = {}
-	for _, m in steps do
-		if not m.cap then
-			table.insert(simple, m)
-		end
+	state.turnHadEvent = false
+	local mover = state.turn
+	state.turn = 3 - mover
+
+	if #Checkers.legal(state) == 0 then
+		return { winner = mover }
 	end
-	return simple
+	if state.quiet >= state.drawMoves then
+		return { draw = true }
+	end
+	return nil
 end
 
 -- Applies a move given as { from, to }. Returns ok and, if the game ended,
@@ -151,7 +164,7 @@ function Checkers.apply(state: State, from: any, to: any): (boolean, Outcome?)
 	state.board[move.to] = v
 	state.last = move
 
-	-- A capturing piece keeps jumping unless it was just crowned.
+	-- A capturing piece may keep jumping unless it was just crowned.
 	if move.cap and not crowned then
 		local more = {}
 		pieceMoves(state, move.to, more, true)
@@ -160,24 +173,15 @@ function Checkers.apply(state: State, from: any, to: any): (boolean, Outcome?)
 			return true, nil
 		end
 	end
+	return true, finishTurn(state)
+end
 
-	state.lock = nil
-	if state.turnHadEvent then
-		state.quiet = 0
-	else
-		state.quiet += 1
+-- Stops a jump chain early. Only allowed mid-chain.
+function Checkers.endTurn(state: State): (boolean, Outcome?)
+	if not state.lock then
+		return false, nil
 	end
-	state.turnHadEvent = false
-	local mover = state.turn
-	state.turn = 3 - mover
-
-	if #Checkers.legal(state) == 0 then
-		return true, { winner = mover }
-	end
-	if state.quiet >= state.drawMoves then
-		return true, { draw = true }
-	end
-	return true, nil
+	return true, finishTurn(state)
 end
 
 function Checkers.randomMove(state: State): (number, number)
