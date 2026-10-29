@@ -31,6 +31,7 @@ local GameUIs: { [string]: any } = {
 	SnackDrop = require(script.Parent.Games.SnackDrop),
 	BasketToss = require(script.Parent.Games.BasketToss),
 	RunEscape = require(script.Parent.Games.RunEscape),
+	MountainRacers = require(script.Parent.Games.MountainRacers),
 }
 
 -- HUD ---------------------------------------------------------------------------
@@ -193,7 +194,7 @@ Net.event("StationState").OnClientEvent:Connect(function(data)
 			Parent = seatGui,
 		}, { UI.corner(14), UI.stroke(UI.Colors.Accent, 2), UI.padding(10) })
 		UI.label({ Size = UDim2.fromScale(1, 0.32), Text = data.game, TextColor3 = UI.Colors.Accent, MaxTextSize = 22, Parent = panel })
-		UI.label({
+		local waitLabel = UI.label({
 			Position = UDim2.fromScale(0, 0.32),
 			Size = UDim2.fromScale(1, 0.28),
 			Text = "Waiting for more players…",
@@ -201,6 +202,16 @@ Net.event("StationState").OnClientEvent:Connect(function(data)
 			MaxTextSize = 18,
 			Parent = panel,
 		})
+		-- Lobby games start after a join countdown.
+		if data.startsAt then
+			task.spawn(function()
+				while waitLabel.Parent do
+					local left = math.max(0, math.ceil(data.startsAt - workspace:GetServerTimeNow()))
+					waitLabel.Text = ("Starting in %ds · more players can join"):format(left)
+					task.wait(0.2)
+				end
+			end)
+		end
 		UI.button({
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 1),

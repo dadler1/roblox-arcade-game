@@ -19,7 +19,7 @@ export type Start = {
 	userIds: { number },
 }
 
-local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true }
+local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true }
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	local self = setmetatable({}, GameShell)
@@ -37,11 +37,14 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 
 	local header = UI.make("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = panel })
 	self.nameplates = {}
+	-- One or two players: plates at the ends with the status between them.
+	-- Three or more: a row of plates, and the status moves to the footer.
+	local many = #start.names > 2
 	for i, name in start.names do
-		local isLeft = i == 1
+		local isLeft = i == 1 or many
 		local plate = UI.make("Frame", {
-			Size = UDim2.new(0.38, 0, 1, 0),
-			Position = if isLeft then UDim2.fromScale(0, 0) else UDim2.fromScale(0.62, 0),
+			Size = if many then UDim2.new(1 / #start.names, -6, 1, 0) else UDim2.new(0.38, 0, 1, 0),
+			Position = if many then UDim2.fromScale((i - 1) / #start.names, 0) elseif isLeft then UDim2.fromScale(0, 0) else UDim2.fromScale(0.62, 0),
 			BackgroundColor3 = UI.Colors.PanelLight,
 			Parent = header,
 		}, { UI.corner(10) })
@@ -81,6 +84,9 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 		MaxTextSize = 24,
 		Parent = header,
 	})
+	if many then
+		self.status.Visible = false
+	end
 
 	self.body = UI.make("Frame", {
 		Name = "Body",
@@ -91,8 +97,19 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	})
 
 	local footer = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundTransparency = 1, Parent = panel })
+	if many then
+		self.status = UI.label({
+			Size = UDim2.new(0.3, 0, 1, 0),
+			Text = start.gameName,
+			TextColor3 = UI.Colors.Accent,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 22,
+			Parent = footer,
+		})
+	end
 	self.footerText = UI.label({
-		Size = UDim2.new(0.7, 0, 1, 0),
+		Position = if many then UDim2.fromScale(0.31, 0) else UDim2.fromScale(0, 0),
+		Size = if many then UDim2.new(0.42, 0, 1, 0) else UDim2.new(0.7, 0, 1, 0),
 		Text = "",
 		TextColor3 = UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Left,

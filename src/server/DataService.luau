@@ -24,6 +24,7 @@ export type Profile = {
 	snackDrop: { t: number, earned: number },
 	basketToss: { t: number, earned: number },
 	runEscape: { t: number, earned: number },
+	racePractice: { t: number, earned: number },
 	receipts: { string },
 }
 
@@ -56,6 +57,7 @@ local function newProfile(): Profile
 		snackDrop = { t = 0, earned = 0 },
 		basketToss = { t = 0, earned = 0 },
 		runEscape = { t = 0, earned = 0 },
+		racePractice = { t = 0, earned = 0 },
 		receipts = {},
 	}
 end

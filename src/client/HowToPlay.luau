@@ -147,6 +147,28 @@ local guides: { Guide } = {
 		controls = "Space/W/Up to jump, F/Ctrl/click to blast, A/D or arrows to slow down or speed up. On touch: Jump and Blast buttons.",
 		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.RunEscape.pointsPerTicket, P.RunEscape.dailyCap),
 	},
+	{
+		gameType = "MountainRacers",
+		where = ("Arcade racing rigs · 1-4 players · joins for %ds after the first player sits"):format(Config.LobbySeconds.MountainRacers),
+		goal = "Race your car down the mountain and cross the finish line first.",
+		steps = {
+			"Your car drives itself and speeds up as you go. You only steer.",
+			"Rocks and fallen logs crash you for a moment. Look for the gaps.",
+			"Boost strips give you a burst of speed. Bumps slow you a little.",
+			"Hit the ramp to jump the log across the road near the end.",
+			"Play alone for a practice run against the clock.",
+		},
+		win = "First across the finish line wins. Everyone who finishes gets tickets by place.",
+		controls = "A/D or arrow keys, a gamepad stick, or the on-screen arrows.",
+		tickets = ("1st %d, 2nd %d, 3rd %d, 4th %d tickets. Practice: %d per finish, up to %d a day."):format(
+			P.MountainRacers.places[1],
+			P.MountainRacers.places[2],
+			P.MountainRacers.places[3],
+			P.MountainRacers.places[4],
+			P.MountainRacers.practice,
+			P.MountainRacers.practiceDailyCap
+		),
+	},
 }
 
 return guides

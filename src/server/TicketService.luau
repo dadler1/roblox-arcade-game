@@ -93,6 +93,11 @@ function TicketService.paySnackDrop(player: Player, score: number): Payout
 	return payCapped(player, score // cfg.pointsPerTicket, "snackDrop", cfg.dailyCap, "Snack Drop")
 end
 
+function TicketService.payRacePractice(player: Player): Payout
+	local cfg = Config.Payouts.MountainRacers
+	return payCapped(player, cfg.practice, "racePractice", cfg.practiceDailyCap, "Mountain Racers practice")
+end
+
 function TicketService.payRunEscape(player: Player, score: number): Payout
 	local cfg = Config.Payouts.RunEscape
 	return payCapped(player, score // cfg.pointsPerTicket, "runEscape", cfg.dailyCap, "Run and Escape")

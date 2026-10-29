@@ -311,6 +311,14 @@ end
 
 -- Arcade cabinets -----------------------------------------------------------------
 
+-- Stool colors match each racer's car color.
+local CAR_SEAT_COLORS = {
+	Color3.fromRGB(230, 60, 60),
+	Color3.fromRGB(60, 130, 240),
+	Color3.fromRGB(70, 200, 90),
+	Color3.fromRGB(250, 200, 50),
+}
+
 local CABINET_GLOW = { Snake = NEON_GREEN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60), RunEscape = NEON_PURPLE }
 
 -- The screen faces +Z of `cf`; players sit on the +Z side facing it.
@@ -1013,6 +1021,44 @@ function Venue.addRunEscapeCabinets(arcade: Instance)
 	end
 end
 
+-- Mountain Racers: wide racing rigs with 4 stools in a row, facing west.
+local RACING_RIGS = {
+	CFrame.new(186, 0, 45) * CFrame.Angles(0, math.rad(-90), 0),
+	CFrame.new(186, 0, 18) * CFrame.Angles(0, math.rad(-90), 0),
+}
+
+local function racingRig(parent: Instance, n: number, cf: CFrame)
+	local model = station(parent, "MountainRacers", n)
+	local orange = Color3.fromRGB(255, 140, 40)
+	box(model, "Body", Vector3.new(16, 9, 4), cf * CFrame.new(0, 4.5, 0), Color3.fromRGB(25, 25, 40))
+	local screen = box(model, "Screen", Vector3.new(14.4, 4.2, 0.2), cf * CFrame.new(0, 5.8, 2.05), Color3.fromRGB(10, 10, 20), Enum.Material.Glass)
+	surfaceText(screen, Enum.NormalId.Back, Config.GameNames.MountainRacers, orange, Enum.Font.Arcade, Color3.fromRGB(8, 8, 18))
+	deco(model, "Marquee", Vector3.new(16, 1.2, 0.4), cf * CFrame.new(0, 8.6, 2.1), orange, Enum.Material.Neon)
+	box(model, "Dash", Vector3.new(16, 0.4, 1.8), cf * CFrame.new(0, 3.4, 2.7) * CFrame.Angles(math.rad(-15), 0, 0), Color3.fromRGB(40, 40, 60))
+	for k = 1, 4 do
+		local x = -6 + (k - 1) * 4
+		-- A steering wheel in front of each stool
+		deco(
+			model,
+			"Wheel",
+			Vector3.new(0.3, 1.4, 1.4),
+			cf * CFrame.new(x, 4.1, 3.3) * CFrame.Angles(0, math.rad(90), math.rad(-15)),
+			Color3.fromRGB(30, 30, 30)
+		).Shape =
+			Enum.PartType.Cylinder
+		stationSeat(model, "Seat" .. k, cf * CFrame.new(x, 1.6, 5.4), CAR_SEAT_COLORS[k], false)
+	end
+	local glow = deco(model, "Glow", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 5, 4), orange)
+	glow.Transparency = 1
+	light(glow, orange, 14, 1.2)
+end
+
+function Venue.addRacingRigs(arcade: Instance)
+	for n, cf in RACING_RIGS do
+		racingRig(arcade, n, cf)
+	end
+end
+
 local function buildArcade(venue: Instance)
 	local arcade = newFolder("Arcade")
 	box(arcade, "Floor", Vector3.new(140, 0.1, 260), CFrame.new(130, 0.05, -30), NAVY, Enum.Material.Fabric)
@@ -1049,6 +1095,7 @@ local function buildArcade(venue: Instance)
 
 	Venue.addSnackDropCabinets(arcade)
 	Venue.addRunEscapeCabinets(arcade)
+	Venue.addRacingRigs(arcade)
 
 	-- Decorative machines
 	local clawColors = { Color3.fromRGB(220, 40, 120), Color3.fromRGB(40, 140, 220), Color3.fromRGB(240, 170, 30), Color3.fromRGB(120, 60, 200) }
@@ -1148,6 +1195,9 @@ function Venue.ensure()
 		Venue.migrateHoopGames(arcade)
 		if not arcade:FindFirstChild("RunEscape_1") then
 			Venue.addRunEscapeCabinets(arcade)
+		end
+		if not arcade:FindFirstChild("MountainRacers_1") then
+			Venue.addRacingRigs(arcade)
 		end
 	end
 end

@@ -22,6 +22,7 @@ Config.GameNames = {
 	SnackDrop = "Snack Drop",
 	BasketToss = "Basket Toss",
 	RunEscape = "Run and Escape",
+	MountainRacers = "Mountain Racers",
 }
 
 -- Seats needed before a match starts.
@@ -35,6 +36,13 @@ Config.SeatsRequired = {
 	SnackDrop = 1,
 	BasketToss = 1,
 	RunEscape = 1,
+	MountainRacers = 4, -- up to 4; the race starts after a join countdown (Config.LobbySeconds)
+}
+
+-- Stations that start with whoever has sat down once a join countdown ends
+-- (or when every seat fills), instead of waiting for every seat.
+Config.LobbySeconds = {
+	MountainRacers = 10,
 }
 
 Config.BoardGames = {
@@ -55,6 +63,8 @@ Config.Payouts = {
 	SnackDrop = { pointsPerTicket = 100, dailyCap = 20 },
 	BasketToss = { pointsPerTicket = 4, dailyCap = 20 },
 	RunEscape = { pointsPerTicket = 10, dailyCap = 20 },
+	-- By finishing place; a solo practice run pays `practice` per finish, up to practiceDailyCap.
+	MountainRacers = { places = { 6, 3, 2, 1 }, practice = 1, practiceDailyCap = 10 },
 }
 
 -- Repeat matches against the same opponent within 24 hours.
@@ -219,6 +229,33 @@ Config.RunEscape = {
 	FallY = -4, -- below this you've fallen into a pit
 	TokenPoints = { 1, 2, 3, 4 }, -- bronze, silver, gold, rainbow
 	BonusPerSecond = 1, -- for each whole second left at the exit doors
+	MaxEvents = 4000,
+}
+
+-- Mountain Racers: a downhill car race. Distances are track units: d along
+-- the road from the start, x across it (0 is the middle). The track itself
+-- is Shared.Sim.RacerTrack.
+Config.MountainRacers = {
+	IntroSeconds = 4, -- 3-2-1-GO
+	TimeLimitSeconds = 100, -- racers still on the road then don't finish
+	TickRate = 60,
+	BaseSpeed = 40,
+	MaxSpeed = 65,
+	RampDistance = 2000, -- speed rises from Base to Max over this distance
+	SpeedEase = 40, -- units/s^2 toward the target speed
+	SteerSpeed = 18,
+	SteerAccel = 90, -- how fast steering reaches full sideways speed
+	AirSteer = 0.4, -- share of steering while airborne
+	CarHalfWidth = 1.2,
+	CarHalfLength = 2,
+	CrashSeconds = 1.8,
+	CrashSafeSeconds = 1, -- no second crash right after recovering
+	RecoverSpeedShare = 0.5, -- of BaseSpeed, when a crash ends
+	BoostMultiplier = 1.3,
+	BoostSeconds = 2,
+	BumpHopSeconds = 0.35,
+	BumpSpeedShare = 0.85, -- speed kept over a bump
+	RampAirSeconds = 0.9,
 	MaxEvents = 4000,
 }
 

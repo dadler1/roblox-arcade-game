@@ -1,7 +1,9 @@
 --!nonstrict
 -- Seats and matches. Every table or cabinet is a Model tagged "GameStation"
--- with a GameType attribute and Seat1 (and Seat2) children. Players sit with
--- a ProximityPrompt; a match starts once the station's seats are full.
+-- with a GameType attribute and Seat1 (Seat2, ...) children. Players sit with
+-- a ProximityPrompt; a match starts once the station's seats are full, or,
+-- for games in Config.LobbySeconds, when the join countdown that starts
+-- with the first player ends.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -23,6 +25,7 @@ local GameModules: { [string]: any } = {
 	SnackDrop = require(Games.SnackDrop),
 	BasketToss = require(Games.BasketToss),
 	RunEscape = require(Games.RunEscape),
+	MountainRacers = require(Games.MountainRacers),
 }
 
 type Station = {
@@ -33,6 +36,10 @@ type Station = {
 	match: any?,
 	matchId: string?,
 	ending: boolean,
+	roster: { Player }?, -- players in the match, in match order
+	rosterIndex: { [number]: number }?, -- seat index -> match index
+	lobbyEndsAt: number?,
+	lobbyToken: number,
 }
 
 local StationService = {}
@@ -126,6 +133,62 @@ local function payout(station: Station, result: any, players: { Player? })
 				replay = true,
 			}
 		end
+	elseif gameType == "MountainRacers" then
+		local function ordinal(n: number): string
+			return ({ "1st", "2nd", "3rd", "4th" })[n] or (n .. "th")
+		end
+		local function timeText(i: number): string
+			local ticks = result.times[i]
+			return if ticks then ("%.1fs"):format(ticks / Config.MountainRacers.TickRate) else "DNF"
+		end
+		if result.count == 1 then
+			local p = players[1]
+			if p then
+				local pay = if result.finished[1] then TicketService.payRacePractice(p) else { tickets = 0 }
+				messages[1] = {
+					title = if result.finished[1] then "Practice run done!" else "Out of time",
+					detail = ("Time %s · %d crashes · %d boosts"):format(timeText(1), result.crashes[1], result.boosts[1]),
+					tickets = pay.tickets,
+					note = pay.note,
+				}
+			end
+		else
+			-- Repeat races against the same opponents pay less, as in other games.
+			local mults = {}
+			for i = 1, result.count do
+				mults[i] = 1
+			end
+			for i = 1, result.count do
+				for j = i + 1, result.count do
+					local a, b = players[i], players[j]
+					if a and b then
+						local mi, mj = TicketService.recordPair(a, b, gameType)
+						mults[i] = math.min(mults[i], mi)
+						mults[j] = math.min(mults[j], mj)
+					end
+				end
+			end
+			for i = 1, result.count do
+				local p = players[i]
+				if p then
+					local place = result.places[i]
+					local base = if result.finished[i] then cfg.places[place] or 0 else 0
+					local pay = TicketService.payMatch(p, base, mults[i])
+					messages[i] = {
+						title = if result.finished[i] then ("%s place!"):format(ordinal(place)) else "Didn't finish",
+						detail = ("%s of %d · time %s · %d crashes · %d boosts"):format(
+							ordinal(place),
+							result.count,
+							timeText(i),
+							result.crashes[i],
+							result.boosts[i]
+						),
+						tickets = pay.tickets,
+						note = if base > 0 then pay.note else nil,
+					}
+				end
+			end
+		end
 	elseif gameType == "RunEscape" then
 		local p = players[1]
 		if p then
@@ -218,10 +281,17 @@ local function endMatch(station: Station, result: any)
 	if match and match.destroy then
 		match:destroy()
 	end
+	-- Players still seated, in match order (a player who left gets nothing).
 	local players: { Player? } = {}
-	for i = 1, seatCount(station) do
-		players[i] = station.occupants[i]
+	local roster: { Player } = station.roster or {}
+	for i, p in roster do
+		local entry = seatedAt[p]
+		if entry and entry.station == station then
+			players[i] = p
+		end
 	end
+	station.roster = nil
+	station.rosterIndex = nil
 	payout(station, result, players)
 	-- Remember single-player cabinets so the results panel can offer Play Again.
 	if seatCount(station) == 1 and players[1] then
@@ -241,26 +311,40 @@ end
 -- Match start -----------------------------------------------------------------
 
 local function startMatch(station: Station)
+	-- Seated players in seat order; lobby games may have empty seats.
 	local roster: { Player } = {}
+	local rosterIndex = {}
 	for i = 1, seatCount(station) do
-		roster[i] = station.occupants[i] :: Player
+		local p = station.occupants[i]
+		if p then
+			table.insert(roster, p)
+			rosterIndex[i] = #roster
+		end
 	end
+	station.roster = roster
+	station.rosterIndex = rosterIndex
+	station.lobbyEndsAt = nil
+	station.lobbyToken += 1
 	local matchId = HttpService:GenerateGUID(false)
 	station.matchId = matchId
+	local function stillHere(p: Player): boolean
+		local entry = seatedAt[p]
+		return entry ~= nil and entry.station == station
+	end
 
 	local ctx = {
 		players = roster,
 		matchId = matchId,
 		send = function(index: number?, data: any)
 			for i, p in roster do
-				if (index == nil or index == i) and station.occupants[i] == p then
+				if (index == nil or index == i) and stillHere(p) then
 					MatchState:FireClient(p, matchId, data)
 				end
 			end
 		end,
 		frame = function(data: any)
-			for i, p in roster do
-				if station.occupants[i] == p then
+			for _, p in roster do
+				if stillHere(p) then
 					ArcadeFrame:FireClient(p, matchId, data)
 				end
 			end
@@ -317,10 +401,18 @@ function StationService.leave(player: Player)
 	local station, index = entry.station, entry.index
 	if station.match then
 		-- Leaving mid-match is a forfeit; the match decides what that means.
-		station.match:leave(index)
-		-- If the match didn't end itself, end it on the leaver's behalf.
-		if station.match then
-			endMatch(station, { winner = 3 - index, forfeit = true })
+		-- A match that carries on without the player returns true.
+		local matchIndex = if station.rosterIndex then station.rosterIndex[index] or index else index
+		local carriesOn = station.match:leave(matchIndex) == true
+		if station.match and carriesOn then
+			clearSeat(station, index)
+			if player.Parent then
+				StationState:FireClient(player, { state = "none" })
+			end
+			unseat(player)
+		elseif station.match then
+			-- If the match didn't end itself, end it on the leaver's behalf.
+			endMatch(station, { winner = 3 - matchIndex, forfeit = true })
 		end
 	else
 		clearSeat(station, index)
@@ -328,6 +420,11 @@ function StationService.leave(player: Player)
 			StationState:FireClient(player, { state = "none" })
 		end
 		unseat(player)
+		-- An empty lobby stops counting down.
+		if station.lobbyEndsAt and next(station.occupants) == nil then
+			station.lobbyEndsAt = nil
+			station.lobbyToken += 1
+		end
 	end
 end
 
@@ -347,8 +444,22 @@ local function sit(station: Station, index: number, player: Player)
 	setPrompts(station)
 	seat:Sit(humanoid)
 	player:SetAttribute("InGame", true)
+	local lobby = (Config.LobbySeconds :: any)[station.gameType]
+	if lobby and not station.lobbyEndsAt then
+		station.lobbyEndsAt = workspace:GetServerTimeNow() + lobby
+		station.lobbyToken += 1
+		local token = station.lobbyToken
+		task.delay(lobby, function()
+			if station.lobbyToken == token and not station.match and not station.ending and next(station.occupants) ~= nil then
+				startMatch(station)
+			end
+		end)
+	end
 	if seatCount(station) > 1 then
-		StationState:FireClient(player, { state = "waiting", game = Config.GameNames[station.gameType] })
+		-- Everyone waiting sees the same countdown.
+		for _, p in station.occupants do
+			StationState:FireClient(p, { state = "waiting", game = Config.GameNames[station.gameType], startsAt = station.lobbyEndsAt })
+		end
 	end
 	checkStart(station)
 end
@@ -381,6 +492,7 @@ local function register(model: Instance)
 		match = nil,
 		matchId = nil,
 		ending = false,
+		lobbyToken = 0,
 	}
 	for i = 1, Config.SeatsRequired[gameType] do
 		local seat = model:WaitForChild("Seat" .. i, 10)
@@ -445,7 +557,8 @@ function StationService.start()
 		if type(payload) ~= "table" then
 			return
 		end
-		entry.station.match:input(entry.index, payload)
+		local station = entry.station
+		station.match:input(if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index, payload)
 	end)
 
 	ArcadeInput.OnServerEvent:Connect(function(player, matchId, payload)
@@ -455,7 +568,8 @@ function StationService.start()
 		end
 		local match = entry.station.match
 		if match.arcadeInput and type(payload) == "table" then
-			match:arcadeInput(entry.index, payload)
+			local station = entry.station
+			match:arcadeInput(if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index, payload)
 		end
 	end)
 
