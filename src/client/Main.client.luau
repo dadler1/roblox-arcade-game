@@ -28,8 +28,8 @@ local GameUIs: { [string]: any } = {
 
 -- HUD ---------------------------------------------------------------------------
 
--- The player list sits where the Customize button goes and catches its taps,
--- and there are no tools, so both core panels are off.
+-- The player list overlapped the old Customize spot and catches taps, and
+-- there are no tools, so both core panels are off.
 local StarterGui = game:GetService("StarterGui")
 for _, coreGui in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack } do
 	pcall(function()
@@ -39,15 +39,39 @@ end
 
 local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Parent = playerGui })
 
-local function hudButton(icon: string, label: string, anchor: Vector2, pos: UDim2, onClick: () -> ()): TextButton
+-- The menu buttons share one column in the bottom-left corner. On touch
+-- screens it sits higher, clear of the movement thumbstick.
+local UserInputService = game:GetService("UserInputService")
+local menuColumn = UI.make("Frame", {
+	Name = "MenuColumn",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = if UserInputService.TouchEnabled then UDim2.new(0, 12, 1, -190) else UDim2.new(0, 12, 1, -12),
+	Size = UDim2.fromOffset(64, 4 * 64 + 3 * 8),
+	BackgroundTransparency = 1,
+	Parent = hud,
+})
+UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Parent = menuColumn })
+local columnScale = UI.make("UIScale", { Parent = menuColumn })
+local function fitColumn()
+	-- Shrink on short screens so the column never reaches the ticket counter.
+	local camera = workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 800
+	local reserved = if UserInputService.TouchEnabled then 190 + 80 else 12 + 80
+	columnScale.Scale = math.clamp((height - reserved) / menuColumn.Size.Y.Offset, 0.6, 1)
+end
+fitColumn()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitColumn)
+end
+
+local function hudButton(icon: string, label: string, order: number, onClick: () -> ()): TextButton
 	local b = UI.button({
-		Name = label .. "Button",
-		AnchorPoint = anchor,
-		Position = pos,
+		Name = label:gsub("[^%w]", "") .. "Button",
+		LayoutOrder = order,
 		Size = UDim2.fromOffset(64, 64),
 		Text = "",
 		BackgroundColor3 = UI.Colors.Panel,
-		Parent = hud,
+		Parent = menuColumn,
 	}, onClick)
 	UI.stroke(UI.Colors.Accent, 2).Parent = b
 	UI.label({ Size = UDim2.fromScale(1, 0.68), Text = icon, Parent = b })
@@ -81,13 +105,12 @@ local boostBadge = UI.label({
 })
 UI.corner(8).Parent = boostBadge
 
-local hudButtons = {
-	ticketButton,
-	hudButton("👤", "Customize", Vector2.new(1, 0), UDim2.new(1, -12, 0, 12), Menus.openCustomize),
-	hudButton("💃", "Emotes", Vector2.new(1, 0.5), UDim2.new(1, -12, 0.5, 0), Menus.openEmotes),
-	hudButton("🎡", "Wheels", Vector2.new(0, 1), UDim2.new(0, 12, 1, -12), Menus.openWheels),
-	hudButton("❓", "How to Play", Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0), Menus.openHowToPlay),
-}
+hudButton("👤", "Customize", 1, Menus.openCustomize)
+hudButton("💃", "Emotes", 2, Menus.openEmotes)
+hudButton("❓", "How to Play", 3, Menus.openHowToPlay)
+hudButton("🎡", "Wheels", 4, Menus.openWheels)
+
+local hudButtons = { ticketButton, menuColumn }
 
 local function setHudVisible(visible: boolean)
 	for _, b in hudButtons do
