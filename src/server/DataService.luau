@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Net = require(game.ReplicatedStorage.Shared.Net)
+local PayoutRules = require(script.Parent.PayoutRules)
 
 local STORE_NAME = "PlayerData_v1"
 local AUTOSAVE_SECONDS = 120
@@ -83,12 +84,7 @@ local function key(player: Player): string
 end
 
 local function pruneOld(p: Profile)
-	local now = os.time()
-	for opp, rec in p.pairs do
-		if now - rec.t >= 24 * 60 * 60 then
-			p.pairs[opp] = nil
-		end
-	end
+	PayoutRules.prune(p.pairs, os.time())
 end
 
 function DataService.push(player: Player)

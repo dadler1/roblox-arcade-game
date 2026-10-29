@@ -5,47 +5,32 @@
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
+local PayoutRules = require(script.Parent.PayoutRules)
 
 local TicketService = {}
 
 export type Payout = { tickets: number, note: string? }
 
-local function multiplierFor(previousMatches: number): number
-	local nth = previousMatches + 1
-	for _, step in Config.DiminishingReturns.Steps do
-		if nth <= step.upTo then
-			return step.multiplier
-		end
-	end
-	return 0
+local function boostActive(player: Player): boolean
+	local p = DataService.get(player)
+	return p ~= nil and p.boostUntil > os.time()
 end
 
 local function boosted(player: Player, amount: number): number
-	local p = DataService.get(player)
-	if p and p.boostUntil > os.time() then
-		return amount * Config.BoostMultiplier
-	end
-	return amount
+	return if boostActive(player) then amount * Config.BoostMultiplier else amount
 end
 
--- Records that a 2-player match between a and b finished. Returns each
--- player's payout multiplier for that match (based on matches before it).
-function TicketService.recordPair(a: Player, b: Player): (number, number)
+-- Records that a match of `gameType` between a and b finished. Each game
+-- keeps its own count per opponent. Returns each player's payout multiplier
+-- for that match (based on the matches before it).
+function TicketService.recordPair(a: Player, b: Player, gameType: string): (number, number)
 	local now = os.time()
 	local function bump(me: Player, them: Player): number
 		local p = DataService.get(me)
 		if not p then
 			return 0
 		end
-		local k = tostring(them.UserId)
-		local rec = p.pairs[k]
-		if not rec or now - rec.t >= Config.DiminishingReturns.WindowSeconds then
-			rec = { t = now, n = 0 }
-			p.pairs[k] = rec
-		end
-		local mult = multiplierFor(rec.n)
-		rec.n += 1
-		return mult
+		return PayoutRules.record(p.pairs, PayoutRules.pairKey(gameType, them.UserId), now)
 	end
 	return bump(a, b), bump(b, a)
 end
@@ -55,7 +40,7 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 	if base <= 0 then
 		return { tickets = 0 }
 	end
-	local amount = if multiplier <= 0 then 0 else math.floor(boosted(player, base * multiplier))
+	local amount = PayoutRules.amount(base, multiplier, boostActive(player))
 	if amount > 0 then
 		DataService.addTickets(player, amount)
 	end

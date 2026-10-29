@@ -113,7 +113,7 @@ local function payout(station: Station, result: any, players: { Player? })
 		local a, b = players[1], players[2]
 		local m1, m2 = 1, 1
 		if a and b then
-			m1, m2 = TicketService.recordPair(a, b)
+			m1, m2 = TicketService.recordPair(a, b, gameType)
 		end
 		local mults = { m1, m2 }
 		for i = 1, 2 do
@@ -133,7 +133,7 @@ local function payout(station: Station, result: any, players: { Player? })
 		local a, b = players[1], players[2]
 		local m1, m2 = 1, 1
 		if a and b then
-			m1, m2 = TicketService.recordPair(a, b)
+			m1, m2 = TicketService.recordPair(a, b, gameType)
 		end
 		local mults = { m1, m2 }
 		for i = 1, 2 do
