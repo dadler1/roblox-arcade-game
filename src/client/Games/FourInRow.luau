@@ -2,6 +2,8 @@
 -- Four in a Row. Tap a column to drop a disc. Red and blue discs in a warm
 -- wood and gold frame.
 
+local TweenService = game:GetService("TweenService")
+
 local UI = require(script.Parent.Parent.UI)
 
 local COLS, ROWS = 7, 6
@@ -57,20 +59,71 @@ return {
 			columns[c] = col
 		end
 
-		return {
-			onState = function(data: any)
-				local view = data.view
-				local line: { [number]: boolean } = {}
+		local previous: { number }? = nil
+		local latest: any = nil
+		local landing: { [number]: boolean } = {} -- slots with a disc still falling
+
+		local function paint(view: any)
+			local line: { [number]: boolean } = {}
+			if not next(landing) then
 				for _, i in view.line or {} do
 					line[i] = true
 				end
-				for i, d in discs do
-					local v = view.cells[i]
-					d.BackgroundColor3 = if v == 0 then EMPTY else DISC[v]
-					local stroke = d:FindFirstChildOfClass("UIStroke") :: UIStroke
-					stroke.Color = if line[i] then Color3.new(1, 1, 1) elseif i == view.last then UI.Colors.Accent else Color3.fromRGB(120, 80, 30)
-					stroke.Thickness = if line[i] or i == view.last then 4 else 2
+			end
+			for i, d in discs do
+				local v = view.cells[i]
+				d.BackgroundColor3 = if v == 0 or landing[i] then EMPTY else DISC[v]
+				local stroke = d:FindFirstChildOfClass("UIStroke") :: UIStroke
+				local settled = i == view.last and not landing[i]
+				stroke.Color = if line[i] then Color3.new(1, 1, 1) elseif settled then UI.Colors.Accent else Color3.fromRGB(120, 80, 30)
+				stroke.Thickness = if line[i] or settled then 4 else 2
+			end
+		end
+
+		-- Drops a disc from above the column into slot i, then repaints.
+		local function drop(i: number, player: number)
+			local slot = discs[i]
+			local row = (i - 1) // COLS + 1
+			local fallRows = ROWS - row + 1 -- rows between the top edge and the slot
+			local duration = math.min(0.5, 0.16 + 0.05 * fallRows)
+			landing[i] = true
+			local falling = UI.make("Frame", {
+				AnchorPoint = slot.AnchorPoint,
+				Size = slot.Size,
+				Position = UDim2.fromScale(slot.Position.X.Scale, -0.5 / ROWS),
+				BackgroundColor3 = DISC[player],
+				ZIndex = 3,
+				Parent = board,
+			}, { UI.corner(999), UI.stroke(Color3.fromRGB(120, 80, 30), 2) })
+			local fall = TweenService:Create(falling, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = slot.Position })
+			fall:Play()
+			fall.Completed:Wait()
+			-- A small settle bounce
+			local up = slot.Position - UDim2.fromScale(0, 0.12 / ROWS)
+			local bounce = TweenService:Create(falling, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = up })
+			bounce:Play()
+			bounce.Completed:Wait()
+			local settle = TweenService:Create(falling, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = slot.Position })
+			settle:Play()
+			settle.Completed:Wait()
+			landing[i] = nil
+			falling:Destroy()
+			paint(latest)
+		end
+
+		return {
+			onState = function(data: any)
+				local view = data.view
+				latest = view
+				if previous then
+					for i, v in view.cells do
+						if v ~= 0 and previous[i] == 0 then
+							task.spawn(drop, i, v)
+						end
+					end
 				end
+				previous = table.clone(view.cells)
+				paint(view)
 				shell:setTurn(data.turn, data.deadline)
 				shell:setFooter(("You are %s. Connect four in any direction."):format(if you == 1 then "red" else "blue"))
 			end,
