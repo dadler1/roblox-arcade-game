@@ -179,7 +179,21 @@ return {
 			props.TextStrokeTransparency = 0
 			return UI.label(props)
 		end
-		local windLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Size = UDim2.fromScale(0.4, 0.08), Text = "" })
+		local windLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.15), Size = UDim2.fromScale(0.4, 0.07), Text = "" })
+		-- Arena scoreboard: score and clock, turning red for the last 10 seconds
+		local scoreboard = label({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.03),
+			Size = UDim2.fromScale(0.3, 0.1),
+			Text = "",
+			BackgroundTransparency = 0.1,
+			BackgroundColor3 = Color3.fromRGB(20, 16, 36),
+			MaxTextSize = 30,
+		})
+		UI.corner(999).Parent = scoreboard
+		local boardStroke = UI.stroke(UI.Colors.Accent, 2)
+		boardStroke.Parent = scoreboard
+		local lastTick = -1
 		local fireLabel = label({
 			Position = UDim2.fromScale(0.07, 0.03),
 			Size = UDim2.fromScale(0.3, 0.08),
@@ -351,6 +365,15 @@ return {
 				end
 				local left = math.max(0, C.RoundSeconds - t)
 				shell:setStatus(("Score %d  ·  %ds"):format(shownScore, math.ceil(left)))
+				local secs = math.ceil(left)
+				local urgent = secs <= 10 and left > 0
+				scoreboard.Text = ("%d  ·  0:%02d"):format(shownScore, secs)
+				scoreboard.TextColor3 = if urgent then Color3.fromRGB(255, 110, 100) else Color3.new(1, 1, 1)
+				boardStroke.Color = if urgent then Color3.fromRGB(255, 80, 70) else UI.Colors.Accent
+				if urgent and secs <= 5 and secs ~= lastTick then
+					lastTick = secs
+					Sfx.play("WallBounce", 0.4, 1.4)
+				end
 			end
 			local shot = current
 			if shot and not resolved then

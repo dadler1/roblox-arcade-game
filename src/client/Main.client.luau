@@ -74,33 +74,72 @@ if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitColumn)
 end
 
-local function hudButton(icon: string, label: string, order: number, onClick: () -> ()): TextButton
+-- Buttons grow a little under the pointer and dip when pressed.
+local function bouncy(b: GuiButton)
+	local scale = UI.make("UIScale", { Parent = b })
+	local function to(v: number)
+		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = v }):Play()
+	end
+	b.MouseEnter:Connect(function()
+		to(1.06)
+	end)
+	b.MouseLeave:Connect(function()
+		to(1)
+	end)
+	b.MouseButton1Down:Connect(function()
+		to(0.94)
+	end)
+	b.MouseButton1Up:Connect(function()
+		to(1.06)
+	end)
+end
+
+local function hudButton(icon: string, label: string, order: number, onClick: () -> (), accent: Color3?): TextButton
 	local b = UI.button({
 		Name = label:gsub("[^%w]", "") .. "Button",
 		LayoutOrder = order,
 		Size = UDim2.fromOffset(64, 64),
 		Text = "",
-		BackgroundColor3 = UI.Colors.Panel,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = menuColumn,
 	}, onClick)
-	UI.stroke(UI.Colors.Accent, 2).Parent = b
+	UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = b })
+	UI.stroke(accent or UI.Colors.Accent, 2).Parent = b
 	UI.label({ Size = UDim2.fromScale(1, 0.68), Text = icon, Parent = b })
 	UI.label({ Position = UDim2.fromScale(0, 0.66), Size = UDim2.fromScale(1, 0.34), Text = label, Font = UI.BodyFont, MaxTextSize = 12, Parent = b })
+	bouncy(b)
 	return b
 end
 
 local ticketButton = UI.button({
 	Name = "TicketButton",
 	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.fromOffset(170, 48),
+	Size = UDim2.fromOffset(176, 48),
 	Text = "",
-	BackgroundColor3 = UI.Colors.Panel,
+	BackgroundColor3 = Color3.new(1, 1, 1),
 	Parent = hud,
 }, function()
 	Menus.openShop()
 end)
+UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = ticketButton })
 UI.stroke(UI.Colors.Accent, 2).Parent = ticketButton
-local ticketLabel = UI.label({ Size = UDim2.fromScale(1, 1), Text = "🎟 0", MaxTextSize = 28, Parent = ticketButton })
+UI.corner(999).Parent = ticketButton
+bouncy(ticketButton)
+local ticketLabel = UI.label({ Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(6, 0), Text = "🎟 0", MaxTextSize = 28, Parent = ticketButton })
+-- A "+" chip says the counter is also the way into the shop.
+local plus = UI.label({
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(30, 30),
+	Text = "+",
+	TextColor3 = Color3.fromRGB(30, 24, 10),
+	BackgroundTransparency = 0,
+	BackgroundColor3 = UI.Colors.Accent,
+	MaxTextSize = 24,
+	Parent = ticketButton,
+})
+UI.corner(999).Parent = plus
+local ticketScale = UI.make("UIScale", { Parent = ticketLabel })
 local boostBadge = UI.label({
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, 6, 0, -10),
@@ -118,7 +157,7 @@ UI.corner(8).Parent = boostBadge
 hudButton("👤", "Customize", 1, Menus.openCustomize)
 hudButton("💃", "Emotes", 2, Menus.openEmotes)
 hudButton("❓", "How to Play", 3, Menus.openHowToPlay)
-hudButton("🎡", "Spin!", 4, Menus.openWheels)
+local spinButton = hudButton("🎡", "Spin!", 4, Menus.openWheels, Color3.fromRGB(255, 70, 200))
 
 local hudButtons = { ticketButton, menuColumn }
 
@@ -128,9 +167,27 @@ local function setHudVisible(visible: boolean)
 	end
 end
 
+-- The ticket count pops when it changes, and the Spin! button pulses once
+-- there are enough tickets for the cheapest wheel.
+local lastTickets: number? = nil
+local spinStroke = spinButton:FindFirstChildOfClass("UIStroke") :: UIStroke
 State.changed:Connect(function()
-	ticketLabel.Text = "🎟 " .. UI.formatNumber(State.profile.tickets)
+	local tickets = State.profile.tickets
+	ticketLabel.Text = "🎟 " .. UI.formatNumber(tickets)
 	boostBadge.Visible = State.profile.boostUntil > os.time()
+	if lastTickets and tickets ~= lastTickets then
+		ticketScale.Scale = 1.25
+		TweenService:Create(ticketScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+	lastTickets = tickets
+	spinButton:SetAttribute("CanSpin", tickets >= Config.Wheels[1].cost)
+end)
+RunService.Heartbeat:Connect(function()
+	if spinButton:GetAttribute("CanSpin") then
+		spinStroke.Thickness = 2 + (math.sin(os.clock() * 4) + 1) * 1.2
+	else
+		spinStroke.Thickness = 2
+	end
 end)
 
 -- Toasts ------------------------------------------------------------------------

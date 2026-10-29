@@ -11,6 +11,7 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
@@ -146,6 +147,46 @@ return {
 			ctx.send(payload)
 		end
 
+		-- A burst of sparks where the fruit was eaten, and a cue on each speed-up
+		local function eatBurst(cell: number, n: number, fruit: number)
+			local cx, cy = (cell - 1) % n, (cell - 1) // n
+			for k = 1, 8 do
+				local a = k / 8 * math.pi * 2
+				local spark = UI.make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale((cx + 0.5) / n, (cy + 0.5) / n),
+					Size = UDim2.fromScale(0.25 / n, 0.25 / n),
+					BackgroundColor3 = if k % 2 == 0 then FRUIT else HEAD,
+					ZIndex = 6,
+					Parent = field,
+				}, { UI.corner(999) })
+				TweenService:Create(spark, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Position = UDim2.fromScale((cx + 0.5 + math.cos(a) * 1.4) / n, (cy + 0.5 + math.sin(a) * 1.4) / n),
+					BackgroundTransparency = 1,
+				}):Play()
+				task.delay(0.4, function()
+					spark:Destroy()
+				end)
+			end
+			if fruit % Config.Snake.SpeedUpEvery == 0 then
+				local cue = UI.label({
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.2),
+					Size = UDim2.fromScale(0.6, 0.1),
+					Text = "Faster!",
+					TextColor3 = HEAD,
+					ZIndex = 8,
+					MaxTextSize = 34,
+					Parent = field,
+				})
+				cue.TextStrokeTransparency = 0
+				TweenService:Create(cue, TweenInfo.new(0.9), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				task.delay(0.95, function()
+					cue:Destroy()
+				end)
+			end
+		end
+
 		local function doStep()
 			local s = sim :: Sim.State
 			local snap = { body = table.clone(s.body), dir = s.dir, step = s.step }
@@ -156,6 +197,7 @@ return {
 			lastStepAte = Sim.step(s, turn)
 			if lastStepAte then
 				Sfx.play("BrickPop", 0.35, 1.15 + math.random() * 0.1)
+				eatBurst(s.body[1], s.n, s.fruit)
 			end
 			lastStepAt = os.clock()
 			if s.dir ~= dirBefore then

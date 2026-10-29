@@ -51,18 +51,33 @@ return {
 		local you = ctx.you
 		local count = #ctx.names
 
-		local view = UI.make("ViewportFrame", {
+		-- A gradient sky behind the 3D view (the viewport itself is see-through)
+		local sky = UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(120, 180, 240),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			Parent = shell.body,
+		}, { UI.corner(6), UI.stroke(Color3.fromRGB(255, 140, 40), 3) })
+		UI.make("UIAspectRatioConstraint", { AspectRatio = 16 / 10, Parent = sky })
+		UI.make("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 130, 230)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(150, 200, 250)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 210, 170)),
+			}),
+			Parent = sky,
+		})
+		local view = UI.make("ViewportFrame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
 			Ambient = Color3.fromRGB(150, 150, 160),
 			LightColor = Color3.fromRGB(255, 245, 225),
 			LightDirection = Vector3.new(-0.4, -1, -0.3),
 			Active = true,
-			Parent = shell.body,
-		}, { UI.corner(6), UI.stroke(Color3.fromRGB(255, 140, 40), 3) })
-		UI.make("UIAspectRatioConstraint", { AspectRatio = 16 / 10, Parent = view })
+			Parent = sky,
+		}, { UI.corner(6) })
 		local worldModel = Instance.new("WorldModel")
 		worldModel.Parent = view
 		local camera = Instance.new("Camera")
@@ -146,7 +161,7 @@ return {
 					Shape = Enum.PartType.Ball,
 					Size = Vector3.one * o[4] * 2,
 					CFrame = CFrame.new(world(d, o[3], o[4] * 0.6)),
-					Color = Color3.fromRGB(125, 120, 115),
+					Color = Color3.fromRGB(92, 80, 74),
 					Material = Enum.Material.Slate,
 				})
 			else
@@ -278,9 +293,25 @@ return {
 			TextXAlignment = Enum.TextXAlignment.Right,
 			MaxTextSize = 30,
 		})
-		local boostLabel = hud({
+		-- A speed bar under the readout; it turns cyan while boosting
+		local gauge = UI.make("Frame", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(0.97, 0.13),
+			Size = UDim2.fromScale(0.22, 0.025),
+			BackgroundColor3 = Color3.fromRGB(20, 20, 30),
+			BackgroundTransparency = 0.3,
+			ZIndex = 5,
+			Parent = view,
+		}, { UI.corner(999) })
+		local gaugeFill = UI.make("Frame", {
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = Color3.fromRGB(255, 170, 60),
+			ZIndex = 6,
+			Parent = gauge,
+		}, { UI.corner(999) })
+		local boostLabel = hud({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.97, 0.17),
 			Size = UDim2.fromScale(0.3, 0.07),
 			Text = "BOOST!",
 			TextColor3 = Color3.fromRGB(60, 230, 255),
@@ -417,6 +448,8 @@ return {
 				placeLabel.Text = "Practice"
 			end
 			speedLabel.Text = ("%d mph"):format(math.floor(c.speed * 1.2))
+			gaugeFill.Size = UDim2.fromScale(math.clamp(c.speed / (C.MaxSpeed * C.BoostMultiplier), 0, 1), 1)
+			gaugeFill.BackgroundColor3 = if Sim.boosting(c) then Color3.fromRGB(60, 230, 255) else Color3.fromRGB(255, 170, 60)
 			boostLabel.Visible = Sim.boosting(c)
 
 			local p = world(c.d, c.x, 0.8)
