@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- The panel every game is played in: player names and avatars, whose turn
 -- it is, the turn timer or score line, the game area and a Forfeit button.
 

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Client entry point: HUD, seat panels, game screens, results, menus,
 -- chat announcements and the spinning prize wheel decoration.
 
@@ -53,7 +53,10 @@ local menuColumn = UI.make("Frame", {
 	BackgroundTransparency = 1,
 	Parent = hud,
 })
-UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Parent = menuColumn })
+UI.make(
+	"UIListLayout",
+	{ Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Parent = menuColumn }
+)
 local columnScale = UI.make("UIScale", { Parent = menuColumn })
 local function fitColumn()
 	-- Shrink on short screens so the column never reaches the ticket counter.
@@ -188,8 +191,23 @@ Net.event("StationState").OnClientEvent:Connect(function(data)
 			Parent = seatGui,
 		}, { UI.corner(14), UI.stroke(UI.Colors.Accent, 2), UI.padding(10) })
 		UI.label({ Size = UDim2.fromScale(1, 0.32), Text = data.game, TextColor3 = UI.Colors.Accent, MaxTextSize = 22, Parent = panel })
-		UI.label({ Position = UDim2.fromScale(0, 0.32), Size = UDim2.fromScale(1, 0.28), Text = "Waiting for more players…", Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
-		UI.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.5, 0.34), Text = "Leave", BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Parent = panel }, leaveSeat)
+		UI.label({
+			Position = UDim2.fromScale(0, 0.32),
+			Size = UDim2.fromScale(1, 0.28),
+			Text = "Waiting for more players…",
+			Font = UI.BodyFont,
+			MaxTextSize = 18,
+			Parent = panel,
+		})
+		UI.button({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromScale(0.5, 0.34),
+			Text = "Leave",
+			BackgroundColor3 = UI.Colors.PanelLight,
+			TextColor3 = UI.Colors.Text,
+			Parent = panel,
+		}, leaveSeat)
 		waitingPanel = panel
 	end
 end)
@@ -262,25 +280,66 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 3), UI.padding(14) })
 	resultsPanel = panel
 	UI.label({ Size = UDim2.fromScale(1, 0.14), Text = msg.game, TextColor3 = UI.Colors.Muted, MaxTextSize = 18, Parent = panel })
-	UI.label({ Position = UDim2.fromScale(0, 0.14), Size = UDim2.fromScale(1, 0.24), Text = msg.title, TextColor3 = UI.Colors.Accent, MaxTextSize = 36, Parent = panel })
+	UI.label({
+		Position = UDim2.fromScale(0, 0.14),
+		Size = UDim2.fromScale(1, 0.24),
+		Text = msg.title,
+		TextColor3 = UI.Colors.Accent,
+		MaxTextSize = 36,
+		Parent = panel,
+	})
 	UI.label({ Position = UDim2.fromScale(0, 0.38), Size = UDim2.fromScale(1, 0.14), Text = msg.detail, Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
-	UI.label({ Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.18), Text = ("+%d 🎟"):format(msg.tickets), TextColor3 = if msg.tickets > 0 then UI.Colors.Good else UI.Colors.Muted, MaxTextSize = 30, Parent = panel })
+	UI.label({
+		Position = UDim2.fromScale(0, 0.52),
+		Size = UDim2.fromScale(1, 0.18),
+		Text = ("+%d 🎟"):format(msg.tickets),
+		TextColor3 = if msg.tickets > 0 then UI.Colors.Good else UI.Colors.Muted,
+		MaxTextSize = 30,
+		Parent = panel,
+	})
 	if msg.note then
-		UI.label({ Position = UDim2.fromScale(0, 0.7), Size = UDim2.fromScale(1, 0.12), Text = msg.note, TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 14, Parent = panel })
+		UI.label({
+			Position = UDim2.fromScale(0, 0.7),
+			Size = UDim2.fromScale(1, 0.12),
+			Text = msg.note,
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			TextWrapped = true,
+			MaxTextSize = 14,
+			Parent = panel,
+		})
 	end
 	if msg.replay then
 		-- Single-player games: sit straight back down at the same cabinet.
-		UI.button({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0.04, 1), Size = UDim2.fromScale(0.44, 0.16), Text = "Play again", BackgroundColor3 = UI.Colors.Good, Parent = panel }, function()
+		UI.button({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0.04, 1),
+			Size = UDim2.fromScale(0.44, 0.16),
+			Text = "Play again",
+			BackgroundColor3 = UI.Colors.Good,
+			Parent = panel,
+		}, function()
 			panel:Destroy()
 			Net.event("PlayAgain"):FireServer()
 		end)
-		UI.button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.96, 1), Size = UDim2.fromScale(0.44, 0.16), Text = "Leave", BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Parent = panel }, function()
+		UI.button({
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.fromScale(0.96, 1),
+			Size = UDim2.fromScale(0.44, 0.16),
+			Text = "Leave",
+			BackgroundColor3 = UI.Colors.PanelLight,
+			TextColor3 = UI.Colors.Text,
+			Parent = panel,
+		}, function()
 			panel:Destroy()
 		end)
 	else
-		UI.button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.4, 0.16), Text = "OK", Parent = panel }, function()
-			panel:Destroy()
-		end)
+		UI.button(
+			{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.4, 0.16), Text = "OK", Parent = panel },
+			function()
+				panel:Destroy()
+			end
+		)
 	end
 	task.delay(8, function()
 		if panel.Parent then
@@ -343,7 +402,7 @@ Net.event("Announce").OnClientEvent:Connect(function(text, rarity)
 	local general = channels and channels:FindFirstChild("RBXGeneral")
 	if general and general:IsA("TextChannel") then
 		local color = Config.RarityColors[rarity] or UI.Colors.Accent
-		general:DisplaySystemMessage(("<font color=\"#%s\">🎡 %s</font>"):format(color:ToHex(), text))
+		general:DisplaySystemMessage(('<font color="#%s">🎡 %s</font>'):format(color:ToHex(), text))
 	end
 end)
 

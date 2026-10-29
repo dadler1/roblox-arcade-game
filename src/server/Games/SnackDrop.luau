@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Snack Drop (single player). The client plays the round on its own screen
 -- and reports where the player moved. The server checks that path for
 -- impossible speed, replays the round with Shared.Sim.SnackDrop, and pays

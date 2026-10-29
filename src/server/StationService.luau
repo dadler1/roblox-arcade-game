@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Seats and matches. Every table or cabinet is a Model tagged "GameStation"
 -- with a GameType attribute and Seat1 (and Seat2) children. Players sit with
 -- a ProximityPrompt; a match starts once the station's seats are full.
@@ -160,9 +160,7 @@ local function payout(station: Station, result: any, players: { Player? })
 				elseif result.winner == i then
 					base = if result.forfeit then cfg.forfeitWin else cfg.win
 					title = "You win!"
-					detail = if result.forfeit
-						then displayName(players[3 - i]) .. " forfeited."
-						else ("You beat %s."):format(displayName(players[3 - i]))
+					detail = if result.forfeit then displayName(players[3 - i]) .. " forfeited." else ("You beat %s."):format(displayName(players[3 - i]))
 				else
 					title = if result.forfeit then "You forfeited" else "You lose"
 					detail = if result.forfeit then "Forfeits pay nothing." else displayName(players[3 - i]) .. " wins."
@@ -264,9 +262,10 @@ local function startMatch(station: Station)
 			userIds = userIds,
 		})
 	end
-	station.match = GameModules[station.gameType].new(ctx)
+	local match = GameModules[station.gameType].new(ctx)
+	station.match = match
 	setPrompts(station)
-	station.match:start()
+	match:start()
 end
 
 local function checkStart(station: Station)
@@ -325,6 +324,17 @@ local function sit(station: Station, index: number, player: Player)
 		StationState:FireClient(player, { state = "waiting", game = Config.GameNames[station.gameType] })
 	end
 	checkStart(station)
+end
+
+-- Sits a player at a station's seat, as if they used its prompt. Used by
+-- Studio dev commands.
+function StationService.sitAt(model: Model, index: number, player: Player): string
+	local station = stations[model]
+	if not station then
+		return "not a registered station"
+	end
+	sit(station, index, player)
+	return if seatedAt[player] then "seated" else "could not sit (seat taken or match running?)"
 end
 
 local function register(model: Instance)

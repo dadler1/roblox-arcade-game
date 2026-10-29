@@ -10,3 +10,7 @@
 .DS_Store
 Thumbs.db
 sourcemap.json
+
+# Local tooling downloads and generated files
+.tooling/
+roblox.yml

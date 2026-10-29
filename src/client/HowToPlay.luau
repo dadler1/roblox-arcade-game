@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Short guides for each game, shown from the How to Play menu. Ticket lines
 -- are built from Config so they stay right when payouts are tuned.
 

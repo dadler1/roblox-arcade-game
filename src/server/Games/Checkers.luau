@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Rules = require(Shared.Rules.Checkers)

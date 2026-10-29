@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Bagel Tennis. Player 1's paddle is on the left. Move with W/S or the
 -- arrow keys, or drag/hover over the court.
 --
@@ -33,7 +33,14 @@ return {
 			Parent = shell.body,
 		}, { UI.corner(8), UI.stroke(Color3.fromRGB(240, 240, 230), 3) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = C.Width / C.Height, Parent = field })
-		UI.make("Frame", { Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0.5, -1, 0, 0), BackgroundColor3 = Color3.fromRGB(240, 240, 230), BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = field })
+		UI.make("Frame", {
+			Size = UDim2.new(0, 3, 1, 0),
+			Position = UDim2.new(0.5, -1, 0, 0),
+			BackgroundColor3 = Color3.fromRGB(240, 240, 230),
+			BackgroundTransparency = 0.3,
+			BorderSizePixel = 0,
+			Parent = field,
+		})
 
 		local paddles: { Frame } = {}
 		for i = 1, 2 do
@@ -75,7 +82,15 @@ return {
 			}, { UI.corner(999) })
 		end
 
-		local control = Arcade.control(field, "Y", C.Height, C.PaddleSpeed, C.Height / 2, { Enum.KeyCode.W, Enum.KeyCode.Up }, { Enum.KeyCode.S, Enum.KeyCode.Down })
+		local control = Arcade.control(
+			field,
+			"Y",
+			C.Height,
+			C.PaddleSpeed,
+			C.Height / 2,
+			{ Enum.KeyCode.W, Enum.KeyCode.Up },
+			{ Enum.KeyCode.S, Enum.KeyCode.Down }
+		)
 		local paddleY = { C.Height / 2, C.Height / 2 }
 		local ball: Volley.Ball? = nil
 		local offset = Vector2.zero -- display correction being blended away

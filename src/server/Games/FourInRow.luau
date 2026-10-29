@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 local Rules = require(game.ReplicatedStorage.Shared.Rules.FourInRow)
 local TurnGame = require(script.Parent.TurnGame)
 

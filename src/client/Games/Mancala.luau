@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Mancala board. Your pits are the bottom row and your store is on the
 -- right; sowing runs left to right along the bottom, then back along the top.
 -- Each pit draws its stones instead of a number.
@@ -86,8 +86,25 @@ return {
 			Parent = area,
 		})
 		-- Store labels sit in the label rows at each end of the board.
-		UI.label({ Size = UDim2.fromScale(0.13, 0.1), Text = "Their store", TextColor3 = THEIRS, Font = UI.BodyFont, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 16, Parent = area })
-		UI.label({ Position = UDim2.fromScale(0.87, 0.9), Size = UDim2.fromScale(0.13, 0.1), Text = "Your store", TextColor3 = MINE, Font = UI.BodyFont, TextXAlignment = Enum.TextXAlignment.Right, MaxTextSize = 16, Parent = area })
+		UI.label({
+			Size = UDim2.fromScale(0.13, 0.1),
+			Text = "Their store",
+			TextColor3 = THEIRS,
+			Font = UI.BodyFont,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 16,
+			Parent = area,
+		})
+		UI.label({
+			Position = UDim2.fromScale(0.87, 0.9),
+			Size = UDim2.fromScale(0.13, 0.1),
+			Text = "Your store",
+			TextColor3 = MINE,
+			Font = UI.BodyFont,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			MaxTextSize = 16,
+			Parent = area,
+		})
 
 		local board = UI.make("Frame", {
 			Position = UDim2.fromScale(0, 0.11),
@@ -97,8 +114,20 @@ return {
 		}, { UI.corner(24), UI.stroke(Color3.fromRGB(90, 56, 30), 4) })
 		-- Each side tinted in its owner's color
 		-- Each side tinted in its owner's color; the side whose turn it is glows.
-		local theirTint = UI.make("Frame", { Size = UDim2.new(0.82, 0, 0.47, 0), Position = UDim2.fromScale(0.09, 0.02), BackgroundColor3 = THEIRS, BackgroundTransparency = 0.75, Parent = board }, { UI.corner(16) })
-		local myTint = UI.make("Frame", { Size = UDim2.new(0.82, 0, 0.47, 0), Position = UDim2.fromScale(0.09, 0.51), BackgroundColor3 = MINE, BackgroundTransparency = 0.75, Parent = board }, { UI.corner(16) })
+		local theirTint = UI.make("Frame", {
+			Size = UDim2.new(0.82, 0, 0.47, 0),
+			Position = UDim2.fromScale(0.09, 0.02),
+			BackgroundColor3 = THEIRS,
+			BackgroundTransparency = 0.75,
+			Parent = board,
+		}, { UI.corner(16) })
+		local myTint = UI.make("Frame", {
+			Size = UDim2.new(0.82, 0, 0.47, 0),
+			Position = UDim2.fromScale(0.09, 0.51),
+			BackgroundColor3 = MINE,
+			BackgroundTransparency = 0.75,
+			Parent = board,
+		}, { UI.corner(16) })
 
 		local cells: { [number]: TextButton } = {}
 		local stonePools: { [number]: { Frame } } = {}

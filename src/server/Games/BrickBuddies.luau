@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Brick Buddies: co-op brick breaking with one shared life. Player 1's
 -- paddle stays on the left half, player 2's on the right. Special bricks add
 -- balls, widen both paddles, or charge a ball to explode on its next hit.

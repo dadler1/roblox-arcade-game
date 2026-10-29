@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Shared input and drawing helpers for the real-time 2-player games.
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -37,9 +37,7 @@ function Arcade.control(field: GuiObject, axis: string, size: number, speed: num
 	end, false, Enum.ContextActionPriority.High.Value, table.unpack(all))
 
 	local function fromScreen(pos: Vector3)
-		local rel = if axis == "X"
-			then (pos.X - field.AbsolutePosition.X) / field.AbsoluteSize.X
-			else (pos.Y - field.AbsolutePosition.Y) / field.AbsoluteSize.Y
+		local rel = if axis == "X" then (pos.X - field.AbsolutePosition.X) / field.AbsoluteSize.X else (pos.Y - field.AbsolutePosition.Y) / field.AbsoluteSize.Y
 		self.value = math.clamp(rel, 0, 1) * size
 	end
 

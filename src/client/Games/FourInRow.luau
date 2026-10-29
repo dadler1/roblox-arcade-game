@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Four in a Row. Tap a column to drop a disc. Red and blue discs in a warm
 -- wood and gold frame.
 

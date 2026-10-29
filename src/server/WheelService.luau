@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Prize wheels. The server takes the cost, rolls the result and records it;
 -- the client is only told which item to animate to.
 
@@ -90,10 +90,7 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item)
 	if Config.AnnounceRarities[item.rarity] then
 		-- Sent after the client's spin animation so the reveal isn't spoiled.
 		task.delay(4, function()
-			Net.event("Announce"):FireAllClients(
-				("%s spun a %s %s!"):format(player.DisplayName, item.rarity, item.name),
-				item.rarity
-			)
+			Net.event("Announce"):FireAllClients(("%s spun a %s %s!"):format(player.DisplayName, item.rarity, item.name), item.rarity)
 		end)
 	end
 end

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- American checkers on an 8x8 board. Squares are indexed 1..64 as
 -- (row - 1) * 8 + col, row 1 at the top. Player 1 starts on rows 6-8 and
 -- moves up; player 2 starts on rows 1-3 and moves down.

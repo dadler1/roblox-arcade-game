@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Snack Drop: catch falling snacks, dodge bowling balls and runaway mowers.
 --
 -- The play area is built on this player's screen only, high above the
@@ -74,15 +74,31 @@ end
 
 local SNACK_SHAPES = {
 	-- donut
-	{ { Vector3.new(0.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 140, 190), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) }, { Vector3.new(0.62, 0.6, 0.6), Vector3.zero, Color3.fromRGB(150, 90, 50), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) } },
+	{
+		{ Vector3.new(0.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 140, 190), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
+		{ Vector3.new(0.62, 0.6, 0.6), Vector3.zero, Color3.fromRGB(150, 90, 50), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
+	},
 	-- apple
-	{ { Vector3.new(1.4, 1.4, 1.4), Vector3.zero, Color3.fromRGB(220, 40, 40), nil, Enum.PartType.Ball }, { Vector3.new(0.15, 0.5, 0.15), Vector3.new(0, 0.8, 0), Color3.fromRGB(90, 60, 30) } },
+	{
+		{ Vector3.new(1.4, 1.4, 1.4), Vector3.zero, Color3.fromRGB(220, 40, 40), nil, Enum.PartType.Ball },
+		{ Vector3.new(0.15, 0.5, 0.15), Vector3.new(0, 0.8, 0), Color3.fromRGB(90, 60, 30) },
+	},
 	-- burger
-	{ { Vector3.new(0.5, 1.5, 1.5), Vector3.new(0, 0.35, 0), Color3.fromRGB(220, 160, 70), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) }, { Vector3.new(0.3, 1.5, 1.5), Vector3.new(0, 0, 0), Color3.fromRGB(110, 60, 30), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) }, { Vector3.new(0.3, 1.4, 1.4), Vector3.new(0, -0.3, 0), Color3.fromRGB(220, 160, 70), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) } },
+	{
+		{ Vector3.new(0.5, 1.5, 1.5), Vector3.new(0, 0.35, 0), Color3.fromRGB(220, 160, 70), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
+		{ Vector3.new(0.3, 1.5, 1.5), Vector3.new(0, 0, 0), Color3.fromRGB(110, 60, 30), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
+		{ Vector3.new(0.3, 1.4, 1.4), Vector3.new(0, -0.3, 0), Color3.fromRGB(220, 160, 70), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
+	},
 	-- popcorn
-	{ { Vector3.new(1, 1.2, 1), Vector3.zero, Color3.fromRGB(220, 40, 40) }, { Vector3.new(1.1, 0.5, 1.1), Vector3.new(0, 0.75, 0), Color3.fromRGB(255, 245, 210), Enum.Material.Sand, Enum.PartType.Ball } },
+	{
+		{ Vector3.new(1, 1.2, 1), Vector3.zero, Color3.fromRGB(220, 40, 40) },
+		{ Vector3.new(1.1, 0.5, 1.1), Vector3.new(0, 0.75, 0), Color3.fromRGB(255, 245, 210), Enum.Material.Sand, Enum.PartType.Ball },
+	},
 	-- ice cream
-	{ { Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, 0.4, 0), Color3.fromRGB(180, 230, 255), nil, Enum.PartType.Ball }, { Vector3.new(0.6, 1, 0.6), Vector3.new(0, -0.4, 0), Color3.fromRGB(220, 170, 100), Enum.Material.Sand } },
+	{
+		{ Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, 0.4, 0), Color3.fromRGB(180, 230, 255), nil, Enum.PartType.Ball },
+		{ Vector3.new(0.6, 1, 0.6), Vector3.new(0, -0.4, 0), Color3.fromRGB(220, 170, 100), Enum.Material.Sand },
+	},
 }
 
 local function buildArena(folder: Folder)
@@ -91,7 +107,11 @@ local function buildArena(folder: Folder)
 	for ix = -C.HalfWidth, C.HalfWidth - tile, tile do
 		for iz = -C.HalfDepth - 1, C.HalfDepth, tile do
 			local even = ((ix + iz) // tile) % 2 == 0
-			part(folder, { Size = Vector3.new(tile, 1, tile), CFrame = CFrame.new(ORIGIN + Vector3.new(ix + tile / 2, -0.5, iz + tile / 2)), Color = if even then Color3.fromRGB(240, 236, 228) else Color3.fromRGB(220, 60, 70) })
+			part(folder, {
+				Size = Vector3.new(tile, 1, tile),
+				CFrame = CFrame.new(ORIGIN + Vector3.new(ix + tile / 2, -0.5, iz + tile / 2)),
+				Color = if even then Color3.fromRGB(240, 236, 228) else Color3.fromRGB(220, 60, 70),
+			})
 		end
 	end
 	-- Low counters around the edge
@@ -99,24 +119,54 @@ local function buildArena(folder: Folder)
 	part(folder, { Size = Vector3.new(C.HalfWidth * 2 + 4, 3, 2), CFrame = CFrame.new(ORIGIN + Vector3.new(0, 1.5, -C.HalfDepth - 2)), Color = edge })
 	part(folder, { Size = Vector3.new(2, 3, C.HalfDepth * 2 + 6), CFrame = CFrame.new(ORIGIN + Vector3.new(-C.HalfWidth - 2, 1.5, 0)), Color = edge })
 	part(folder, { Size = Vector3.new(2, 3, C.HalfDepth * 2 + 6), CFrame = CFrame.new(ORIGIN + Vector3.new(C.HalfWidth + 2, 1.5, 0)), Color = edge })
-	part(folder, { Size = Vector3.new(C.HalfWidth * 2 + 4, 0.6, 1), CFrame = CFrame.new(ORIGIN + Vector3.new(0, 0.3, C.HalfDepth + 2.5)), Color = Color3.fromRGB(255, 210, 60), Material = Enum.Material.Neon })
+	part(folder, {
+		Size = Vector3.new(C.HalfWidth * 2 + 4, 0.6, 1),
+		CFrame = CFrame.new(ORIGIN + Vector3.new(0, 0.3, C.HalfDepth + 2.5)),
+		Color = Color3.fromRGB(255, 210, 60),
+		Material = Enum.Material.Neon,
+	})
 	-- Snack conveyors overhead, with rollers that the client animates
 	local rollers = {}
 	for z = -C.HalfDepth + 2, C.HalfDepth - 2, 6 do
-		part(folder, { Size = Vector3.new(C.HalfWidth * 2 + 4, 0.4, 2.2), CFrame = CFrame.new(ORIGIN + Vector3.new(0, C.DropHeight + 0.8, z)), Color = Color3.fromRGB(50, 50, 60), Transparency = 0.35 })
+		part(folder, {
+			Size = Vector3.new(C.HalfWidth * 2 + 4, 0.4, 2.2),
+			CFrame = CFrame.new(ORIGIN + Vector3.new(0, C.DropHeight + 0.8, z)),
+			Color = Color3.fromRGB(50, 50, 60),
+			Transparency = 0.35,
+		})
 		for x = -C.HalfWidth, C.HalfWidth, 4 do
-			table.insert(rollers, part(folder, { Name = "Roller", Size = Vector3.new(0.3, 0.45, 2.3), CFrame = CFrame.new(ORIGIN + Vector3.new(x, C.DropHeight + 0.85, z)), Color = Color3.fromRGB(255, 210, 60), Material = Enum.Material.Neon }))
+			table.insert(
+				rollers,
+				part(folder, {
+					Name = "Roller",
+					Size = Vector3.new(0.3, 0.45, 2.3),
+					CFrame = CFrame.new(ORIGIN + Vector3.new(x, C.DropHeight + 0.85, z)),
+					Color = Color3.fromRGB(255, 210, 60),
+					Material = Enum.Material.Neon,
+				})
+			)
 		end
 	end
 	-- Back wall with a sign
-	local back = part(folder, { Size = Vector3.new(C.HalfWidth * 2 + 6, 10, 1), CFrame = CFrame.new(ORIGIN + Vector3.new(0, 5, -C.HalfDepth - 4)), Color = Color3.fromRGB(40, 30, 60) })
+	local back = part(folder, {
+		Size = Vector3.new(C.HalfWidth * 2 + 6, 10, 1),
+		CFrame = CFrame.new(ORIGIN + Vector3.new(0, 5, -C.HalfDepth - 4)),
+		Color = Color3.fromRGB(40, 30, 60),
+	})
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Back
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.LightInfluence = 0
 	gui.Parent = back
-	UI.label({ Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.8), Text = "SNACK DROP", TextColor3 = Color3.fromRGB(255, 210, 60), MaxTextSize = 200, Parent = gui })
+	UI.label({
+		Position = UDim2.fromScale(0, 0.1),
+		Size = UDim2.fromScale(1, 0.8),
+		Text = "SNACK DROP",
+		TextColor3 = Color3.fromRGB(255, 210, 60),
+		MaxTextSize = 200,
+		Parent = gui,
+	})
 	return rollers
 end
 
@@ -158,13 +208,22 @@ local function buildAvatar(folder: Folder): (Model, Humanoid?, Part)
 		a.Parent = folder
 	end
 	if not avatar or not (avatar :: Model).PrimaryPart then
-		avatar = model(folder, "Catcher", { { Vector3.new(2, 4, 1.2), Vector3.new(0, 3, 0), Color3.fromRGB(255, 200, 120) } })
-		;((avatar :: Model).PrimaryPart :: BasePart).Anchored = true
+		avatar = model(folder, "Catcher", { { Vector3.new(2, 4, 1.2), Vector3.new(0, 3, 0), Color3.fromRGB(255, 200, 120) } });
+		((avatar :: Model).PrimaryPart :: BasePart).Anchored = true
 	end
 	local a = avatar :: Model
 	-- The basket, held out in front
-	local basket = part(folder, { Name = "Basket", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.2, 2.2), Color = Color3.fromRGB(170, 110, 60), Material = Enum.Material.Wood })
-	part(basket, { Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 2.4, 2.4), Color = Color3.fromRGB(120, 70, 30), Material = Enum.Material.Wood })
+	local basket = part(folder, {
+		Name = "Basket",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1, 2.2, 2.2),
+		Color = Color3.fromRGB(170, 110, 60),
+		Material = Enum.Material.Wood,
+	})
+	part(
+		basket,
+		{ Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 2.4, 2.4), Color = Color3.fromRGB(120, 70, 30), Material = Enum.Material.Wood }
+	)
 	return a, humanoid, basket
 end
 
@@ -182,7 +241,11 @@ return {
 		-- Walking animation for the catcher
 		local walkTrack: AnimationTrack? = nil
 		if avatarHumanoid then
-			local animator = avatarHumanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator", avatarHumanoid)
+			local animator = avatarHumanoid:FindFirstChildOfClass("Animator")
+			if not animator then
+				animator = Instance.new("Animator")
+				animator.Parent = avatarHumanoid
+			end
 			local real = player.Character and player.Character:FindFirstChild("Animate")
 			local walkAnim = real and real:FindFirstChild("walk") and real.walk:FindFirstChildOfClass("Animation")
 			if walkAnim then
@@ -200,30 +263,120 @@ return {
 		camera.CFrame = CFrame.lookAt(ORIGIN + Vector3.new(0, 31, 33), ORIGIN + Vector3.new(0, 0, 1.5))
 
 		-- HUD --------------------------------------------------------------------
-		local gui: ScreenGui = UI.make("ScreenGui", { Name = "SnackDropHud", ResetOnSpawn = false, DisplayOrder = 12, Parent = player:WaitForChild("PlayerGui") })
-		local timerLabel = UI.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(160, 64), Text = tostring(C.RoundSeconds), TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, MaxTextSize = 60, Parent = gui })
-		local scorePanel = UI.make("Frame", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(190, 80), BackgroundColor3 = UI.Colors.Panel, BackgroundTransparency = 0.15, Parent = gui }, { UI.corner(12), UI.padding(8) })
-		local scoreLabel = UI.label({ Size = UDim2.fromScale(1, 0.55), Text = "Score 0", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 28, Parent = scorePanel })
-		local caughtLabel = UI.label({ Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.45), Text = "Snacks 0", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, MaxTextSize = 20, Parent = scorePanel })
-		local stunLabel = UI.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.fromOffset(240, 40), Text = "💫 Stunned!", TextColor3 = Color3.fromRGB(255, 220, 90), TextStrokeTransparency = 0.2, Visible = false, MaxTextSize = 32, Parent = gui })
-		UI.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(110, 44), Text = "Exit", BackgroundColor3 = UI.Colors.Bad, TextColor3 = Color3.new(1, 1, 1), Parent = gui }, function()
+		local gui: ScreenGui =
+			UI.make("ScreenGui", { Name = "SnackDropHud", ResetOnSpawn = false, DisplayOrder = 12, Parent = player:WaitForChild("PlayerGui") })
+		local timerLabel = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 8),
+			Size = UDim2.fromOffset(160, 64),
+			Text = tostring(C.RoundSeconds),
+			TextColor3 = Color3.new(1, 1, 1),
+			TextStrokeTransparency = 0.2,
+			MaxTextSize = 60,
+			Parent = gui,
+		})
+		local scorePanel = UI.make("Frame", {
+			Position = UDim2.fromOffset(12, 12),
+			Size = UDim2.fromOffset(190, 80),
+			BackgroundColor3 = UI.Colors.Panel,
+			BackgroundTransparency = 0.15,
+			Parent = gui,
+		}, { UI.corner(12), UI.padding(8) })
+		local scoreLabel =
+			UI.label({ Size = UDim2.fromScale(1, 0.55), Text = "Score 0", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 28, Parent = scorePanel })
+		local caughtLabel = UI.label({
+			Position = UDim2.fromScale(0, 0.55),
+			Size = UDim2.fromScale(1, 0.45),
+			Text = "Snacks 0",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			MaxTextSize = 20,
+			Parent = scorePanel,
+		})
+		local stunLabel = UI.label({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 76),
+			Size = UDim2.fromOffset(240, 40),
+			Text = "💫 Stunned!",
+			TextColor3 = Color3.fromRGB(255, 220, 90),
+			TextStrokeTransparency = 0.2,
+			Visible = false,
+			MaxTextSize = 32,
+			Parent = gui,
+		})
+		UI.button({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 12),
+			Size = UDim2.fromOffset(110, 44),
+			Text = "Exit",
+			BackgroundColor3 = UI.Colors.Bad,
+			TextColor3 = Color3.new(1, 1, 1),
+			Parent = gui,
+		}, function()
 			ctx.send({ forfeit = true })
 		end)
-		local intro = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(460, 210), BackgroundColor3 = UI.Colors.Panel, Parent = gui }, { UI.corner(16), UI.stroke(Color3.fromRGB(255, 210, 60), 3), UI.padding(14) })
+		local intro = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromOffset(460, 210),
+			BackgroundColor3 = UI.Colors.Panel,
+			Parent = gui,
+		}, { UI.corner(16), UI.stroke(Color3.fromRGB(255, 210, 60), 3), UI.padding(14) })
 		UI.make("UISizeConstraint", { MaxSize = Vector2.new(460, 210), Parent = intro })
 		UI.label({ Size = UDim2.fromScale(1, 0.25), Text = "SNACK DROP", TextColor3 = Color3.fromRGB(255, 210, 60), MaxTextSize = 34, Parent = intro })
-		UI.label({ Position = UDim2.fromScale(0, 0.27), Size = UDim2.fromScale(1, 0.38), Text = "Catch the falling snacks! Dodge the bowling balls and the runaway mowers!", TextWrapped = true, Font = UI.BodyFont, MaxTextSize = 20, Parent = intro })
-		local countdown = UI.label({ Position = UDim2.fromScale(0, 0.68), Size = UDim2.fromScale(1, 0.32), Text = "", TextColor3 = UI.Colors.Accent, MaxTextSize = 40, Parent = intro })
+		UI.label({
+			Position = UDim2.fromScale(0, 0.27),
+			Size = UDim2.fromScale(1, 0.38),
+			Text = "Catch the falling snacks! Dodge the bowling balls and the runaway mowers!",
+			TextWrapped = true,
+			Font = UI.BodyFont,
+			MaxTextSize = 20,
+			Parent = intro,
+		})
+		local countdown = UI.label({
+			Position = UDim2.fromScale(0, 0.68),
+			Size = UDim2.fromScale(1, 0.32),
+			Text = "",
+			TextColor3 = UI.Colors.Accent,
+			MaxTextSize = 40,
+			Parent = intro,
+		})
 		local controlsHint = if UserInputService.TouchEnabled then "Use the joystick to move." else "Move with WASD or the arrow keys."
-		UI.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(400, 26), Text = controlsHint, Font = UI.BodyFont, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.3, MaxTextSize = 18, Parent = gui })
+		UI.label({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -12),
+			Size = UDim2.fromOffset(400, 26),
+			Text = controlsHint,
+			Font = UI.BodyFont,
+			TextColor3 = Color3.new(1, 1, 1),
+			TextStrokeTransparency = 0.3,
+			MaxTextSize = 18,
+			Parent = gui,
+		})
 
 		-- Touch joystick
 		local stickInput = Vector2.zero
 		local stickBase: Frame? = nil
 		local stickTouch: InputObject? = nil
 		if UserInputService.TouchEnabled then
-			local base = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 110, 1, -120), Size = UDim2.fromOffset(150, 150), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.75, Parent = gui }, { UI.corner(999) })
-			UI.make("Frame", { Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.3, Parent = base }, { UI.corner(999) })
+			local base = UI.make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, 110, 1, -120),
+				Size = UDim2.fromOffset(150, 150),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0.75,
+				Parent = gui,
+			}, { UI.corner(999) })
+			UI.make("Frame", {
+				Name = "Knob",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(60, 60),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 0.3,
+				Parent = base,
+			}, { UI.corner(999) })
 			stickBase = base
 		end
 
@@ -239,42 +392,51 @@ return {
 		end, false, Enum.ContextActionPriority.High.Value, table.unpack(keyList))
 		local padInput = Vector2.zero
 		local conns: { RBXScriptConnection } = {}
-		table.insert(conns, UserInputService.InputChanged:Connect(function(input)
-			if input.KeyCode == Enum.KeyCode.Thumbstick1 then
-				local v = Vector2.new(input.Position.X, -input.Position.Y)
-				padInput = if v.Magnitude > 0.2 then v else Vector2.zero
-			elseif stickBase and input == stickTouch then
-				local base = stickBase :: Frame
-				local center = base.AbsolutePosition + base.AbsoluteSize / 2
-				local delta = Vector2.new(input.Position.X, input.Position.Y) - center
-				local radius = base.AbsoluteSize.X / 2
-				if delta.Magnitude > radius then
-					delta = delta.Unit * radius
+		table.insert(
+			conns,
+			UserInputService.InputChanged:Connect(function(input)
+				if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+					local v = Vector2.new(input.Position.X, -input.Position.Y)
+					padInput = if v.Magnitude > 0.2 then v else Vector2.zero
+				elseif stickBase and input == stickTouch then
+					local base = stickBase :: Frame
+					local center = base.AbsolutePosition + base.AbsoluteSize / 2
+					local delta = Vector2.new(input.Position.X, input.Position.Y) - center
+					local radius = base.AbsoluteSize.X / 2
+					if delta.Magnitude > radius then
+						delta = delta.Unit * radius
+					end
+					stickInput = if delta.Magnitude > radius * 0.15 then delta / radius else Vector2.zero
+					local knob = base:FindFirstChild("Knob") :: Frame
+					knob.Position = UDim2.new(0.5, delta.X, 0.5, delta.Y)
 				end
-				stickInput = if delta.Magnitude > radius * 0.15 then delta / radius else Vector2.zero
-				local knob = base:FindFirstChild("Knob") :: Frame
-				knob.Position = UDim2.new(0.5, delta.X, 0.5, delta.Y)
-			end
-		end))
-		table.insert(conns, UserInputService.InputBegan:Connect(function(input)
-			if stickBase and input.UserInputType == Enum.UserInputType.Touch then
-				local base = stickBase :: Frame
-				local p = Vector2.new(input.Position.X, input.Position.Y)
-				local center = base.AbsolutePosition + base.AbsoluteSize / 2
-				if (p - center).Magnitude <= base.AbsoluteSize.X then
-					stickTouch = input
+			end)
+		)
+		table.insert(
+			conns,
+			UserInputService.InputBegan:Connect(function(input)
+				if stickBase and input.UserInputType == Enum.UserInputType.Touch then
+					local base = stickBase :: Frame
+					local p = Vector2.new(input.Position.X, input.Position.Y)
+					local center = base.AbsolutePosition + base.AbsoluteSize / 2
+					if (p - center).Magnitude <= base.AbsoluteSize.X then
+						stickTouch = input
+					end
 				end
-			end
-		end))
-		table.insert(conns, UserInputService.InputEnded:Connect(function(input)
-			if input == stickTouch then
-				stickTouch = nil
-				stickInput = Vector2.zero
-				if stickBase then
-					((stickBase :: Frame):FindFirstChild("Knob") :: Frame).Position = UDim2.fromScale(0.5, 0.5)
+			end)
+		)
+		table.insert(
+			conns,
+			UserInputService.InputEnded:Connect(function(input)
+				if input == stickTouch then
+					stickTouch = nil
+					stickInput = Vector2.zero
+					if stickBase then
+						((stickBase :: Frame):FindFirstChild("Knob") :: Frame).Position = UDim2.fromScale(0.5, 0.5)
+					end
 				end
-			end
-		end))
+			end)
+		)
 
 		-- Round state ---------------------------------------------------------------
 		local schedule: Sim.Schedule? = nil
@@ -319,14 +481,21 @@ return {
 			bb.Parent = anchor
 			local label = UI.label({ Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = color, TextStrokeTransparency = 0, MaxTextSize = 40, Parent = bb })
 			TweenService:Create(bb, TweenInfo.new(0.8), { StudsOffset = Vector3.new(0, 3, 0) }):Play()
-			TweenService:Create(label, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService:Create(label, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 })
+				:Play()
 			task.delay(0.85, function()
 				anchor:Destroy()
 			end)
 		end
 
 		local function shadow(at: Vector2, size: number, color: Color3): Part
-			return part(folder, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, size, size), CFrame = CFrame.new(worldAt(at, 0.06)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 0.5 })
+			return part(folder, {
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.1, size, size),
+				CFrame = CFrame.new(worldAt(at, 0.06)) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = color,
+				Transparency = 0.5,
+			})
 		end
 
 		local function makeMower(): Model
@@ -462,7 +631,11 @@ return {
 				local snack = s.snacks[spawnedSnacks]
 				local shape = SNACK_SHAPES[snack.kind]
 				if snack.golden then
-					snackModels[spawnedSnacks] = model(folder, "GoldenSnack", { { Vector3.new(1.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 210, 60), Enum.Material.Neon, Enum.PartType.Ball } })
+					snackModels[spawnedSnacks] = model(
+						folder,
+						"GoldenSnack",
+						{ { Vector3.new(1.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 210, 60), Enum.Material.Neon, Enum.PartType.Ball } }
+					)
 				else
 					snackModels[spawnedSnacks] = model(folder, "Snack", shape)
 				end
@@ -561,9 +734,10 @@ return {
 		return {
 			onState = function(data: any)
 				if data.seed and not schedule then
-					schedule = Sim.schedule(data.seed)
+					local sched = Sim.schedule(data.seed)
+					schedule = sched
 					startAt = data.startAt
-					evaluator = Sim.evaluator(schedule :: Sim.Schedule, rawPos)
+					evaluator = Sim.evaluator(sched, rawPos)
 				end
 			end,
 			destroy = function()

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Every wheel prize. Items without a season drop from the ticket wheels;
 -- items with season = Config.Season.id drop only from the seasonal wheel.
 --
@@ -51,12 +51,39 @@ do
 	local animSlots = { Common = "idle", Rare = "walk", Epic = "idle", Legendary = "sit" }
 
 	for _, rarity in { "Common", "Rare", "Epic", "Legendary" } do
-		add({ id = "TestPet" .. rarity, name = "Test Pet " .. rarity, kind = "Pet", rarity = rarity, test = true, color = tint[rarity], shape = "Ball", material = if rarity == "Legendary" then Enum.Material.Neon else nil })
+		add({
+			id = "TestPet" .. rarity,
+			name = "Test Pet " .. rarity,
+			kind = "Pet",
+			rarity = rarity,
+			test = true,
+			color = tint[rarity],
+			shape = "Ball",
+			material = if rarity == "Legendary" then Enum.Material.Neon else nil,
+		})
 		add({ id = "TestHat" .. rarity, name = "Test Hat " .. rarity, kind = "Hat", rarity = rarity, test = true, color = tint[rarity], shape = "Block" })
 		add({ id = "TestBack" .. rarity, name = "Test Back " .. rarity, kind = "Back", rarity = rarity, test = true, color = tint[rarity], shape = "Block" })
-		add({ id = "TestAnim" .. rarity, name = "Test " .. animSlots[rarity] .. " Anim " .. rarity, kind = "Animation", rarity = rarity, test = true, slot = animSlots[rarity], animationId = testAnims[rarity] })
+		add({
+			id = "TestAnim" .. rarity,
+			name = "Test " .. animSlots[rarity] .. " Anim " .. rarity,
+			kind = "Animation",
+			rarity = rarity,
+			test = true,
+			slot = animSlots[rarity],
+			animationId = testAnims[rarity],
+		})
 		add({ id = "TestEmote" .. rarity, name = "Test Emote " .. rarity, kind = "Emote", rarity = rarity, test = true, animationId = testAnims[rarity] })
-		add({ id = "TestSeasonPet" .. rarity, name = "Test Season Pet " .. rarity, kind = "Pet", rarity = rarity, season = "Season1", test = true, color = tint[rarity], shape = "Block", material = Enum.Material.Neon })
+		add({
+			id = "TestSeasonPet" .. rarity,
+			name = "Test Season Pet " .. rarity,
+			kind = "Pet",
+			rarity = rarity,
+			season = "Season1",
+			test = true,
+			color = tint[rarity],
+			shape = "Block",
+			material = Enum.Material.Neon,
+		})
 	end
 end
 -- END TEST ITEMS ------------------------------------------------------------

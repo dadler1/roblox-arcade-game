@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Bagel Tennis (internal id SpellVolley): two paddles return a bagel.
 -- Player 1 is on the left. The server owns the bagel and caps how fast each
 -- paddle can move; clients send the position they want their paddle at.

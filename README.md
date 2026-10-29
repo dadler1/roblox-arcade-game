@@ -42,21 +42,30 @@ the venue freely in Studio. Delete it to get a fresh copy.
 - **Studio API access** must be on (Game Settings → Security) for saving to
   work in Studio playtests. Playtests write to the real data store.
 
+## Checks and tests
+
+```bash
+scripts/check.sh          # type check (luau-lsp), lint (selene), format check (StyLua), tests (Lune)
+scripts/check.sh --fix    # formats the code first
+lune run tests/run snake  # only specs whose name contains "snake"
+```
+
+The Lune tests in `tests/specs` run the real game modules from `src/`
+outside Studio (rules, payouts, arcade physics, server score replays), in
+about a second.
+
 ## Testing in Studio
 
 Two-player games need two players: use **Test → Clients and Servers** with
-2 players. To give yourself tickets in a Studio playtest, run this in the
-server command bar:
+2 players. During a playtest, shortcuts are available from the server
+command bar:
 
 ```lua
-game.ServerStorage.DevCommands:Invoke("tickets", game.Players:GetPlayers()[1], 500)
-```
-
-Automated tests for the payout rules live in `src/server/Tests`. Run them
-from the command bar in edit mode:
-
-```lua
-print(require(game.ServerScriptService.Server.Tests["PayoutRules.spec"])())
+local dev = game.ServerStorage.DevCommands
+dev:Invoke("tickets", 500)          -- give yourself tickets
+dev:Invoke("seat", "SnackDrop_1")   -- sit at a station
+dev:Invoke("teleport", "SnackBar")  -- jump to a venue zone
+dev:Invoke("state")                 -- tickets, game and seat status
 ```
 
 ## Decisions not in the design doc

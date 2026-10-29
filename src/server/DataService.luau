@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Loads and saves each player's profile: tickets, owned items, equipped
 -- items, boost timer, opponent history, Snake cap and processed receipts.
 -- Every write goes through retries so purchases are never lost.

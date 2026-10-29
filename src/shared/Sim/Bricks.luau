@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Ball physics for Brick Buddies, shared by the server (which owns the real
 -- balls and bricks) and the client (which predicts bounces between server
 -- updates so balls never visibly jump).

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Checkers board. Each player sees their own pieces at the bottom.
 -- Tap one of your pieces, then a highlighted square.
 

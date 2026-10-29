@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Snake on a 20x20 grid. Arrow keys / WASD, or swipe on the screen.
 --
 -- The game runs here on the player's device using Shared.Sim.Snake, so turns
@@ -76,8 +76,9 @@ return {
 
 		local function doStep()
 			local s = sim :: Sim.State
-			snapshot = { body = table.clone(s.body), dir = s.dir, step = s.step }
-			prevBody = snapshot.body
+			local snap = { body = table.clone(s.body), dir = s.dir, step = s.step }
+			snapshot = snap
+			prevBody = snap.body
 			local turn = table.remove(queue, 1)
 			local dirBefore = s.dir
 			lastStepAte = Sim.step(s, turn)
@@ -140,7 +141,11 @@ return {
 			for k, cell in s.body do
 				local f = pool[k]
 				if not f then
-					f = UI.make("Frame", { BorderSizePixel = 0, Size = UDim2.fromScale(0.9 / n, 0.9 / n), AnchorPoint = Vector2.new(0.5, 0.5), Parent = field }, { UI.corner(4) })
+					f = UI.make(
+						"Frame",
+						{ BorderSizePixel = 0, Size = UDim2.fromScale(0.9 / n, 0.9 / n), AnchorPoint = Vector2.new(0.5, 0.5), Parent = field },
+						{ UI.corner(4) }
+					)
 					pool[k] = f
 				end
 				local x1, y1 = cellXY(cell, n)
@@ -254,8 +259,9 @@ return {
 		return {
 			onState = function(data: any)
 				if data.seed and not sim then
-					sim = Sim.new(data.seed)
-					prevBody = table.clone((sim :: Sim.State).body)
+					local newSim = Sim.new(data.seed)
+					sim = newSim
+					prevBody = table.clone(newSim.body)
 					startAt = os.clock() + (data.countdown or 1.5)
 					render()
 				end

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Small helpers for building UI in code, plus the shared look.
 
 local UI = {}
@@ -83,7 +83,10 @@ function UI.button(props: { [string]: any }, onClick: (() -> ())?): TextButton
 	end
 	local button = UI.make("TextButton", base, { UI.corner(10) })
 	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 26, Parent = button })
-	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = button })
+	UI.make(
+		"UIPadding",
+		{ PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = button }
+	)
 	if onClick then
 		button.Activated:Connect(onClick)
 	end

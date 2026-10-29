@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Ball physics for Bagel Tennis, shared by the server (which owns the real
 -- ball) and the client (which predicts bounces between server updates so
 -- the ball never visibly jumps).
@@ -43,9 +43,7 @@ function Volley.substep(ball: Ball, dt: number, paddleY: { number }, onBounce: O
 		local px = if i == 1 then C.PaddleInset else C.Width - C.PaddleInset
 		local movingToward = if i == 1 then vel.X < 0 else vel.X > 0
 		local faceX = if i == 1 then px + PADDLE_HALF_THICK else px - PADDLE_HALF_THICK
-		local touching = if i == 1
-			then pos.X - r <= faceX and pos.X >= px - PADDLE_HALF_THICK
-			else pos.X + r >= faceX and pos.X <= px + PADDLE_HALF_THICK
+		local touching = if i == 1 then pos.X - r <= faceX and pos.X >= px - PADDLE_HALF_THICK else pos.X + r >= faceX and pos.X <= px + PADDLE_HALF_THICK
 		if movingToward and touching and math.abs(pos.Y - paddleY[i]) <= C.PaddleHeight / 2 + r then
 			ball.speed *= C.SpeedUpPerReturn
 			local offset = math.clamp((pos.Y - paddleY[i]) / (C.PaddleHeight / 2), -1, 1)

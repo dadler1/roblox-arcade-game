@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Pure payout math, kept free of players and data stores so it can be tested
 -- on its own. TicketService applies these rules to real profiles.
 

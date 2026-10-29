@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Equips owned cosmetics on the player's character: a following pet, hats
 -- and back items worn as accessories, and animation replacements. Emotes
 -- are played by the client and need nothing here.

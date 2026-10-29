@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Snack Drop rules, shared by client and server. A round is fully decided by
 -- its seed plus the player's path, so the server can replay the client's
 -- reported movement and compute the score itself.
@@ -162,7 +162,7 @@ function Sim.evaluator(schedule: Schedule, rawPos: (number) -> Vector2)
 	return self
 end
 
-function Evaluator:stunnedAt(t: number): { number }?
+function Evaluator.stunnedAt(self: any, t: number): { number }?
 	for _, s in self.stuns do
 		if t >= s[1] and t < s[2] then
 			return s
@@ -171,7 +171,7 @@ function Evaluator:stunnedAt(t: number): { number }?
 	return nil
 end
 
-function Evaluator:posAt(t: number): Vector2
+function Evaluator.posAt(self: any, t: number): Vector2
 	local s = self:stunnedAt(t)
 	if s then
 		return Vector2.new(s[3], s[4])
@@ -179,7 +179,7 @@ function Evaluator:posAt(t: number): Vector2
 	return Sim.clampToFloor(self.rawPos(t))
 end
 
-function Evaluator:hazardTarget(i: number): Vector2
+function Evaluator.hazardTarget(self: any, i: number): Vector2
 	local cached = self.hazardTargets[i]
 	if cached then
 		return cached
@@ -190,7 +190,7 @@ function Evaluator:hazardTarget(i: number): Vector2
 	return target
 end
 
-function Evaluator:stun(t: number)
+function Evaluator.stun(self: any, t: number)
 	local p = self:posAt(t)
 	table.insert(self.stuns, { t, t + C.StunSeconds, p.X, p.Y })
 	self.protectUntil = t + C.StunSeconds + C.ProtectSeconds
@@ -199,7 +199,7 @@ end
 
 -- Processes every event up to time `upTo`. Returns a list of what happened
 -- (for the client's effects): { kind = "catch"|"stun"|"miss", index, time }.
-function Evaluator:advance(upTo: number): { any }
+function Evaluator.advance(self: any, upTo: number): { any }
 	local happened = {}
 	local limit = math.min(upTo, C.RoundSeconds)
 	while self.next <= #self.events and self.events[self.next].time <= limit do

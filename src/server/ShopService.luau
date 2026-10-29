@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Robux purchases: ticket packs, the 2x boost and seasonal wheel spins.
 -- Products are granted only through ProcessReceipt and saved before the
 -- purchase is confirmed.

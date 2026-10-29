@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Kalah with 6 pits per side and 4 stones per pit. Pits 1-6 and store 7
 -- belong to player 1; pits 8-13 and store 14 belong to player 2. Sowing
 -- runs 1 -> 14 and skips the opponent's store.

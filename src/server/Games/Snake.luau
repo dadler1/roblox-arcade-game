@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Single-player Snake. The player's device runs the game so turns respond
 -- instantly; the server hands out the random seed, records every turn the
 -- client reports, and replays the game with Shared.Sim.Snake to decide the

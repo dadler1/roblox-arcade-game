@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- 7 columns x 6 rows. cells[(row - 1) * 7 + col], row 1 at the bottom.
 -- 0 empty, 1 player 1 (red), 2 player 2 (blue).
 

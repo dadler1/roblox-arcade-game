@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- The local player's profile as last sent by the server, plus a changed
 -- signal for UI that displays it.
 

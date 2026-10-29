@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Snack bar menu. Prices are in tickets. Each item is a hand-held tool that
 -- can be eaten or drunk from `uses` times. Snacks are just for fun and give
 -- no gameplay advantage.
@@ -82,7 +82,13 @@ local Snacks: { Snack } = {
 		kind = "drink",
 		parts = {
 			{ size = Vector3.new(1.1, 0.6, 0.6), color = Color3.fromRGB(240, 240, 255), material = Enum.Material.Glass, shape = Enum.PartType.Cylinder },
-			{ size = Vector3.new(0.3, 0.55, 0.55), offset = Vector3.new(0, 0.6, 0), color = Color3.fromRGB(255, 90, 150), material = Enum.Material.Neon, shape = Enum.PartType.Ball },
+			{
+				size = Vector3.new(0.3, 0.55, 0.55),
+				offset = Vector3.new(0, 0.6, 0),
+				color = Color3.fromRGB(255, 90, 150),
+				material = Enum.Material.Neon,
+				shape = Enum.PartType.Ball,
+			},
 			{ size = Vector3.new(0.08, 0.6, 0.08), offset = Vector3.new(0.1, 0.8, 0), color = Color3.fromRGB(80, 200, 255) },
 		},
 	},

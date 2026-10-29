@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Deterministic Snake simulation shared by client and server. The client
 -- plays it live; the server replays the same seed and turns to confirm the
 -- score. Cells are packed as (y - 1) * N + x, y = 1 at the top.

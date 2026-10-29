@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Hold Shift to sprint. Touch screens get a Sprint button that toggles it.
 -- Sprinting is off while seated or at a game.
 

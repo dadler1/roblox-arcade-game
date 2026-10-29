@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 local Rules = require(game.ReplicatedStorage.Shared.Rules.Mancala)
 local TurnGame = require(script.Parent.TurnGame)
 

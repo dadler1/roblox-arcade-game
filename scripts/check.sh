@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Runs every offline check: type check, lint, formatting and tests.
+#   scripts/check.sh          all checks
+#   scripts/check.sh --fix    format the code with StyLua first
+# Exits non-zero if any check fails. Needs the tools from rokit.toml
+# (run `rokit install` once).
+
+set -u
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.rokit/bin:$PATH"
+
+failed=0
+step() { printf '\n== %s\n' "$1"; }
+
+# One-time downloads, kept out of git.
+if [ ! -f .tooling/globalTypes.d.luau ]; then
+	mkdir -p .tooling
+	curl -sSfL -o .tooling/globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau
+fi
+if [ ! -f roblox.yml ]; then
+	selene generate-roblox-std >/dev/null
+fi
+
+if [ "${1:-}" = "--fix" ]; then
+	step "Formatting (StyLua)"
+	stylua src tests
+fi
+
+step "Type check (luau-lsp)"
+rojo sourcemap default.project.json -o sourcemap.json >/dev/null
+if output=$(luau-lsp analyze --definitions=.tooling/globalTypes.d.luau --sourcemap=sourcemap.json src 2>&1); then
+	echo "ok"
+else
+	failed=1
+fi
+printf '%s\n' "$output" | grep -v '^\[INFO\]\|^\[WARN\]' || true
+
+step "Lint (selene)"
+selene --display-style quiet src || failed=1
+
+step "Formatting (StyLua)"
+stylua --check src tests >/dev/null 2>&1 && echo "ok" || { echo "Some files need formatting: run scripts/check.sh --fix"; failed=1; }
+
+step "Tests (Lune)"
+lune run tests/run || failed=1
+
+if [ "$failed" -ne 0 ]; then
+	printf '\nSome checks failed.\n'
+	exit 1
+fi
+printf '\nAll checks passed.\n'

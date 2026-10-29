@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+# We write UDim2.new(x, 0, y, 0) and fromScale interchangeably; not worth flagging.
+roblox_manual_fromscale_or_fromoffset = "allow"

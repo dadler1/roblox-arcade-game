@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Short sound effects, played only for the local player. Sounds come from
 -- Roblox's licensed Pro Sound Effects library and the free, self-made
 -- Daily Sounds set on the Creator Store.

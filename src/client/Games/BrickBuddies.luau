@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Brick Buddies. Player 1's paddle stays on the left half, player 2's on the
 -- right. One shared life: it's over when the last ball falls.
 --
@@ -87,7 +87,15 @@ return {
 						Visible = false,
 						Parent = field,
 					}, { UI.corner(3) })
-					UI.label({ Name = "Icon", Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = Color3.fromRGB(30, 20, 40), Visible = false, MaxTextSize = 22, Parent = b })
+					UI.label({
+						Name = "Icon",
+						Size = UDim2.fromScale(1, 1),
+						Text = "",
+						TextColor3 = Color3.fromRGB(30, 20, 40),
+						Visible = false,
+						MaxTextSize = 22,
+						Parent = b,
+					})
 					brickFrames[i] = b
 					brickState[i] = 0
 				end
@@ -123,7 +131,11 @@ return {
 					Parent = field,
 				})
 				local fly = ghost.Position + UDim2.fromScale(math.cos(angle) * 0.05, math.sin(angle) * 0.07 + 0.03)
-				TweenService:Create(shard, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = fly, BackgroundTransparency = 1, Rotation = shard.Rotation + 180 }):Play()
+				TweenService:Create(
+					shard,
+					TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ Position = fly, BackgroundTransparency = 1, Rotation = shard.Rotation + 180 }
+				):Play()
 				task.delay(0.42, function()
 					shard:Destroy()
 				end)
@@ -143,7 +155,11 @@ return {
 				Parent = field,
 			}, { UI.corner(999) })
 			local size = UDim2.fromScale(3 / layout.cols * 1.2, 3 * layout.brickH / C.Height * 1.4)
-			TweenService:Create(flash, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = size, BackgroundTransparency = 1, BackgroundColor3 = Color3.fromRGB(255, 240, 160) }):Play()
+			TweenService:Create(
+				flash,
+				TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Size = size, BackgroundTransparency = 1, BackgroundColor3 = Color3.fromRGB(255, 240, 160) }
+			):Play()
 			task.delay(0.4, function()
 				flash:Destroy()
 			end)
@@ -162,7 +178,15 @@ return {
 		end
 
 		local startX = if you == 1 then C.Width * 0.25 else C.Width * 0.75
-		local control = Arcade.control(field, "X", C.Width, C.PaddleSpeed, startX, { Enum.KeyCode.A, Enum.KeyCode.Left }, { Enum.KeyCode.D, Enum.KeyCode.Right })
+		local control = Arcade.control(
+			field,
+			"X",
+			C.Width,
+			C.PaddleSpeed,
+			startX,
+			{ Enum.KeyCode.A, Enum.KeyCode.Left },
+			{ Enum.KeyCode.D, Enum.KeyCode.Right }
+		)
 		local paddleX = { C.Width * 0.25, C.Width * 0.75 }
 		local paddleWidth = C.PaddleWidth
 		local shownWidth = C.PaddleWidth

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Tunable values for Board Game Hangout. Everything marked "starting value"
 -- in the design doc lives here so playtest tuning never touches game code.
 

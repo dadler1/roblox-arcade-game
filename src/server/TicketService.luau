@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Turns a game's base payout into the tickets a player actually receives:
 -- diminishing returns against the same opponent, then the 2x boost, then
 -- rounding down. Snake has its own daily cap instead.

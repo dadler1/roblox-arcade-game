@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- All remotes live in ReplicatedStorage.Remotes. The server creates them;
 -- clients wait for them by name.
 

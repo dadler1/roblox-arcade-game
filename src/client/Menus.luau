@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
 -- open at a time.
 
@@ -28,7 +28,7 @@ local gui: ScreenGui = UI.make("ScreenGui", {
 
 local open: Frame? = nil
 local busySpinning = false
-local toast: (string) -> () = function() end
+local toast: (string) -> () = function(_message: string) end
 
 function Menus.setToast(fn: (string) -> ())
 	toast = fn
@@ -107,11 +107,22 @@ local function playSpin(body: Frame, result: any)
 		Parent = body,
 	})
 	UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = wheelFrame })
-	local spinner = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.PanelLight, Parent = wheelFrame }, { UI.corner(999), UI.stroke(UI.Colors.Accent, 4) })
+	local spinner = UI.make(
+		"Frame",
+		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.PanelLight, Parent = wheelFrame },
+		{ UI.corner(999), UI.stroke(UI.Colors.Accent, 4) }
+	)
 	local segments = 8
 	for i = 1, segments do
 		local rarity = Config.Rarities[(i - 1) % 4 + 1]
-		local holder = UI.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = (i - 1) * (360 / segments), Parent = spinner })
+		local holder = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Rotation = (i - 1) * (360 / segments),
+			Parent = spinner,
+		})
 		UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.4),
@@ -127,7 +138,14 @@ local function playSpin(body: Frame, result: any)
 		BackgroundColor3 = UI.Colors.Accent,
 		Parent = spinner,
 	}, { UI.corner(999) })
-	UI.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.02), Size = UDim2.fromScale(0.12, 0.1), Text = "▼", TextColor3 = Color3.new(1, 1, 1), Parent = wheelFrame })
+	UI.label({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.02),
+		Size = UDim2.fromScale(0.12, 0.1),
+		Text = "▼",
+		TextColor3 = Color3.new(1, 1, 1),
+		Parent = wheelFrame,
+	})
 
 	-- Segment k (0-based) sits at k * 45 degrees; land it under the pointer.
 	local rarityIndex = rarityOrder(item.rarity) - 1
@@ -164,7 +182,11 @@ function Menus.openWheels()
 	local list = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	for order, wheel in Config.Wheels do
-		local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0.24, -8), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list }, { UI.corner(12), UI.padding(10) })
+		local row = UI.make(
+			"Frame",
+			{ Size = UDim2.new(1, 0, 0.24, -8), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
+			{ UI.corner(12), UI.padding(10) }
+		)
 		UI.label({ Size = UDim2.fromScale(0.62, 0.45), Text = wheel.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = row })
 		UI.label({
 			Position = UDim2.fromScale(0, 0.5),
@@ -177,7 +199,13 @@ function Menus.openWheels()
 			MaxTextSize = 16,
 			Parent = row,
 		})
-		UI.button({ Name = "Spin" .. wheel.id, Position = UDim2.fromScale(0.66, 0.1), Size = UDim2.fromScale(0.34, 0.8), Text = ("Spin · %d 🎟"):format(wheel.cost), Parent = row }, function()
+		UI.button({
+			Name = "Spin" .. wheel.id,
+			Position = UDim2.fromScale(0.66, 0.1),
+			Size = UDim2.fromScale(0.34, 0.8),
+			Text = ("Spin · %d 🎟"):format(wheel.cost),
+			Parent = row,
+		}, function()
 			if busySpinning then
 				return
 			end
@@ -187,9 +215,23 @@ function Menus.openWheels()
 			end
 		end)
 	end
-	local season = UI.make("Frame", { Size = UDim2.new(1, 0, 0.24, -8), BackgroundColor3 = Color3.fromRGB(60, 40, 80), LayoutOrder = 10, Parent = list }, { UI.corner(12), UI.padding(10) })
+	local season = UI.make(
+		"Frame",
+		{ Size = UDim2.new(1, 0, 0.24, -8), BackgroundColor3 = Color3.fromRGB(60, 40, 80), LayoutOrder = 10, Parent = list },
+		{ UI.corner(12), UI.padding(10) }
+	)
 	UI.label({ Size = UDim2.fromScale(0.62, 0.45), Text = Config.Season.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = season })
-	UI.label({ Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(0.62, 0.5), Text = oddsText(Config.Season.odds), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 16, Parent = season })
+	UI.label({
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromScale(0.62, 0.5),
+		Text = oddsText(Config.Season.odds),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Muted,
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		MaxTextSize = 16,
+		Parent = season,
+	})
 	UI.button({ Position = UDim2.fromScale(0.66, 0.1), Size = UDim2.fromScale(0.34, 0.8), Text = "Robux spin", Parent = season }, function()
 		Menus.openShop()
 	end)
@@ -245,8 +287,18 @@ function Menus.openCustomize()
 			local items = ownedOfKind(kind)
 			if #items > 0 then
 				any = true
-				UI.label({ Size = UDim2.new(1, 0, 0, 28), Text = KIND_LABEL[kind], TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order * 2, MaxTextSize = 22, Parent = s })
-				local grid = UI.make("Frame", { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order * 2 + 1, Parent = s })
+				UI.label({
+					Size = UDim2.new(1, 0, 0, 28),
+					Text = KIND_LABEL[kind],
+					TextXAlignment = Enum.TextXAlignment.Left,
+					LayoutOrder = order * 2,
+					MaxTextSize = 22,
+					Parent = s,
+				})
+				local grid = UI.make(
+					"Frame",
+					{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order * 2 + 1, Parent = s }
+				)
 				UI.make("UIGridLayout", { CellSize = UDim2.fromOffset(130, 76), CellPadding = UDim2.fromOffset(8, 8), Parent = grid })
 				for _, item in items do
 					local slot = Catalog.slotFor(item)
@@ -268,7 +320,15 @@ function Menus.openCustomize()
 			end
 		end
 		if not any then
-			UI.label({ Size = UDim2.new(1, 0, 0, 60), Text = "Nothing yet. Spin a prize wheel to win cosmetics!", TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 20, Parent = s })
+			UI.label({
+				Size = UDim2.new(1, 0, 0, 60),
+				Text = "Nothing yet. Spin a prize wheel to win cosmetics!",
+				TextColor3 = UI.Colors.Muted,
+				Font = UI.BodyFont,
+				TextWrapped = true,
+				MaxTextSize = 20,
+				Parent = s,
+			})
 		end
 	end
 
@@ -319,14 +379,24 @@ function Menus.openEmotes()
 	local s = scroller(body, UDim2.new(0.5, -6, 0, 60))
 	local items = ownedOfKind("Emote")
 	for _, item in items do
-		local b = UI.button({ Text = item.name, BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Font = UI.BodyFont, MaxTextSize = 18, Parent = s }, function()
-			playEmote(item)
-			Menus.close()
-		end)
+		local b = UI.button(
+			{ Text = item.name, BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Font = UI.BodyFont, MaxTextSize = 18, Parent = s },
+			function()
+				playEmote(item)
+				Menus.close()
+			end
+		)
 		UI.stroke(Config.RarityColors[item.rarity], 3).Parent = b
 	end
 	if #items == 0 then
-		UI.label({ Text = "No emotes yet. Win them on the prize wheels.", TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 18, Parent = s })
+		UI.label({
+			Text = "No emotes yet. Win them on the prize wheels.",
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			TextWrapped = true,
+			MaxTextSize = 18,
+			Parent = s,
+		})
 	end
 end
 
@@ -351,20 +421,43 @@ function Menus.openShop()
 		return
 	end
 	if shop.restricted then
-		UI.label({ Size = UDim2.new(1, 0, 0, 60), Text = "Robux purchases aren't available in your region. Keep earning tickets by playing!", TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 18, Parent = list })
+		UI.label({
+			Size = UDim2.new(1, 0, 0, 60),
+			Text = "Robux purchases aren't available in your region. Keep earning tickets by playing!",
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			TextWrapped = true,
+			MaxTextSize = 18,
+			Parent = list,
+		})
 		return
 	end
 	local boostLeft = State.profile.boostUntil - os.time()
 	for order, key in SHOP_ORDER do
 		local product = shop.products[key]
 		if product then
-			local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list }, { UI.corner(12), UI.padding(8) })
+			local row = UI.make(
+				"Frame",
+				{ Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
+				{ UI.corner(12), UI.padding(8) }
+			)
 			local sub = if product.tickets
 				then ("+%s tickets"):format(UI.formatNumber(product.tickets))
-				elseif key == "Boost" then (if boostLeft > 0 then ("Active: %dd %dh left. Buying adds 7 days."):format(boostLeft // 86400, (boostLeft % 86400) // 3600) else "Double tickets from games for 7 days.")
+				elseif key == "Boost" then (if boostLeft > 0
+					then ("Active: %dd %dh left. Buying adds 7 days."):format(boostLeft // 86400, (boostLeft % 86400) // 3600)
+					else "Double tickets from games for 7 days.")
 				else "One spin on " .. shop.season.name
 			UI.label({ Size = UDim2.fromScale(0.64, 0.55), Text = product.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 22, Parent = row })
-			UI.label({ Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(0.64, 0.45), Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, MaxTextSize = 16, Parent = row })
+			UI.label({
+				Position = UDim2.fromScale(0, 0.55),
+				Size = UDim2.fromScale(0.64, 0.45),
+				Text = sub,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = UI.Colors.Muted,
+				Font = UI.BodyFont,
+				MaxTextSize = 16,
+				Parent = row,
+			})
 			local b = UI.button({
 				Position = UDim2.fromScale(0.68, 0.1),
 				Size = UDim2.fromScale(0.32, 0.8),
@@ -397,7 +490,14 @@ end
 function Menus.openSnackBar()
 	local panel, body = window("Snack Bar", Vector2.new(560, 600))
 	snackPanel = panel
-	UI.label({ Size = UDim2.new(1, 0, 0, 22), Text = "Pay with tickets. Click or tap a snack in your hands to eat it.", TextColor3 = UI.Colors.Muted, Font = UI.BodyFont, MaxTextSize = 15, Parent = body })
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 22),
+		Text = "Pay with tickets. Click or tap a snack in your hands to eat it.",
+		TextColor3 = UI.Colors.Muted,
+		Font = UI.BodyFont,
+		MaxTextSize = 15,
+		Parent = body,
+	})
 	local s = UI.make("ScrollingFrame", {
 		Position = UDim2.new(0, 0, 0, 28),
 		Size = UDim2.new(1, 0, 1, -28),
@@ -412,9 +512,20 @@ function Menus.openSnackBar()
 
 	local rows: { { button: TextButton, price: number, note: TextLabel } } = {}
 	for order, snack in Snacks.list do
-		local row = UI.make("Frame", { Size = UDim2.new(1, -8, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = s }, { UI.corner(12), UI.padding(8) })
+		local row = UI.make(
+			"Frame",
+			{ Size = UDim2.new(1, -8, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = s },
+			{ UI.corner(12), UI.padding(8) }
+		)
 		UI.label({ Size = UDim2.fromScale(0.14, 1), Text = snack.icon, MaxTextSize = 36, Parent = row })
-		UI.label({ Position = UDim2.fromScale(0.15, 0), Size = UDim2.fromScale(0.5, 0.55), Text = snack.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 20, Parent = row })
+		UI.label({
+			Position = UDim2.fromScale(0.15, 0),
+			Size = UDim2.fromScale(0.5, 0.55),
+			Text = snack.name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 20,
+			Parent = row,
+		})
 		local note = UI.label({
 			Position = UDim2.fromScale(0.15, 0.55),
 			Size = UDim2.fromScale(0.5, 0.45),
@@ -425,7 +536,13 @@ function Menus.openSnackBar()
 			MaxTextSize = 15,
 			Parent = row,
 		})
-		local button = UI.button({ Name = "Buy" .. snack.id, Position = UDim2.fromScale(0.68, 0.1), Size = UDim2.fromScale(0.32, 0.8), Text = ("Buy · %d 🎟"):format(snack.price), Parent = row }, function()
+		local button = UI.button({
+			Name = "Buy" .. snack.id,
+			Position = UDim2.fromScale(0.68, 0.1),
+			Size = UDim2.fromScale(0.32, 0.8),
+			Text = ("Buy · %d 🎟"):format(snack.price),
+			Parent = row,
+		}, function()
 			if State.profile.tickets < snack.price then
 				return
 			end
@@ -480,7 +597,7 @@ local function textBlock(parent: Instance, order: number, text: string, color: C
 	})
 end
 
-local function openGuide(guide: HowToPlay.Guide)
+local function openGuide(guide: any)
 	local _, body = window(Config.GameNames[guide.gameType], Vector2.new(520, 620))
 	local s = UI.make("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, -48),

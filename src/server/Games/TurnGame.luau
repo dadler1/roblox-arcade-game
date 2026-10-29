@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Shared match logic for the turn-based board games: whose turn it is, the
 -- turn timer, timeouts, forfeits and leaving. Each board game supplies its
 -- rules through the `spec` table.

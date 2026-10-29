@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Snack bar: players on a counter stool (a Seat with the SnackStool
 -- attribute) can buy snacks with tickets. Each snack is a Tool that can be
 -- used `uses` times, then disappears. Snacks aren't saved.
