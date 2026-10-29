@@ -46,7 +46,7 @@ local guides: { Guide } = {
 			"Last stone lands in your store? Take another turn.",
 			"Last stone lands in an empty pit on your side? Capture it and the stones opposite.",
 		},
-		win = "When one row is empty, each player keeps what's left on their side. Most stones in the store wins.",
+		win = "When it's your turn and your row is empty, the game ends and your opponent keeps what's left on their side. Most stones in the store wins.",
 		controls = "Tap a highlighted pit on your row.",
 		tickets = boardPay("Mancala"),
 	},

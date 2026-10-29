@@ -14,6 +14,7 @@ export type Spec = {
 	apply: (state: any, payload: any) -> (boolean, any?),
 	randomMove: (state: any) -> any?,
 	turnBonus: number?, -- extra seconds per turn, e.g. to cover a move animation
+	finishDelay: number?, -- seconds to let the final move animate before the result
 }
 
 local TurnGame = {}
@@ -66,7 +67,17 @@ end
 function TurnGame:afterMove(outcome: any?)
 	if outcome then
 		self:broadcast()
-		self:finish(outcome)
+		local delay = self.spec.finishDelay or 0
+		if delay <= 0 then
+			self:finish(outcome)
+			return
+		end
+		-- The board is decided; no more input while the last move plays out.
+		self.pending = outcome
+		self.timerToken += 1
+		task.delay(delay, function()
+			self:finish(outcome)
+		end)
 		return
 	end
 	self:startTimer()
@@ -88,7 +99,7 @@ function TurnGame:start()
 end
 
 function TurnGame:input(index: number, payload: any)
-	if not self.alive then
+	if not self.alive or self.pending then
 		return
 	end
 	if payload.forfeit == true then
@@ -105,7 +116,7 @@ function TurnGame:input(index: number, payload: any)
 end
 
 function TurnGame:leave(index: number)
-	self:finish({ winner = 3 - index, forfeit = true })
+	self:finish(self.pending or { winner = 3 - index, forfeit = true })
 end
 
 function TurnGame:destroy()

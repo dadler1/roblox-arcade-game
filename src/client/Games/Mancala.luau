@@ -112,7 +112,6 @@ return {
 			BackgroundColor3 = WOOD,
 			Parent = area,
 		}, { UI.corner(24), UI.stroke(Color3.fromRGB(90, 56, 30), 4) })
-		-- Each side tinted in its owner's color
 		-- Each side tinted in its owner's color; the side whose turn it is glows.
 		local theirTint = UI.make("Frame", {
 			Size = UDim2.new(0.82, 0, 0.47, 0),
@@ -246,7 +245,8 @@ return {
 
 		local function applyFinal(data: any)
 			local pits = data.view.pits
-			local myTurn = data.turn == you
+			local ended = data.view.ended == true
+			local myTurn = data.turn == you and not ended
 			draw(pits)
 			for i, b in cells do
 				local playable = myTurn and table.find(myPits, i) ~= nil and pits[i] > 0
@@ -260,17 +260,28 @@ return {
 					else Color3.fromRGB(70, 45, 20)
 				stroke.Thickness = if playable then 4 else 3
 			end
-			banner.Text = if myTurn then "Your turn!" else ("%s's turn"):format(theirName)
-			banner.TextColor3 = if myTurn then MINE else THEIRS
-			myTint.BackgroundTransparency = if myTurn then 0.45 else 0.8
-			theirTint.BackgroundTransparency = if myTurn then 0.8 else 0.45
-			shell:setTurn(data.turn, data.deadline)
+			if ended then
+				local mine, theirs = pits[myStore], pits[theirStore]
+				banner.Text = ("Game over · %d – %d"):format(mine, theirs)
+				banner.TextColor3 = if mine > theirs then MINE elseif mine < theirs then THEIRS else Color3.new(1, 1, 1)
+				myTint.BackgroundTransparency = 0.8
+				theirTint.BackgroundTransparency = 0.8
+				shell:setTurn(nil, nil)
+				shell:setStatus("Game over")
+			else
+				banner.Text = if myTurn then "Your turn!" else ("%s's turn"):format(theirName)
+				banner.TextColor3 = if myTurn then MINE else THEIRS
+				myTint.BackgroundTransparency = if myTurn then 0.45 else 0.8
+				theirTint.BackgroundTransparency = if myTurn then 0.8 else 0.45
+				shell:setTurn(data.turn, data.deadline)
+			end
 			shown = table.clone(pits)
 		end
 
 		-- Replays the move that turned `before` into the new state: stones
-		-- leave the chosen pit and drop one by one, then any capture or
-		-- end-of-game sweep moves the rest.
+		-- leave the chosen pit and drop one by one, then a capture goes to the
+		-- mover's store and, at the end of the game, each side's leftover
+		-- stones go to their owner's store.
 		local function animateMove(before: { number }, data: any)
 			local pit = data.view.last
 			local mover = if pit and pit <= 6 then 1 else 2
@@ -308,21 +319,26 @@ return {
 					break
 				end
 			end
-			if pos == moverStore and data.turn == mover then
+			if pos == moverStore and data.turn == mover and not data.view.ended then
 				burst(moverStore, "Go again!", if myMove then MINE else THEIRS)
 				Sfx.play("LevelUp", 0.5)
 			end
 			if differs then
 				task.wait(0.25)
-				local captured = display[pos] == 1 and final[pos] == 0 and pos ~= moverStore
+				local captured = data.view.captured
+				local taken = {}
+				if captured then
+					taken[captured] = true
+					taken[14 - captured] = true
+				end
 				for i = 1, 14 do
 					if display[i] > final[i] and i ~= 7 and i ~= 14 then
-						local store = if captured then moverStore elseif i <= 6 then 7 else 14
+						local store = if taken[i] then moverStore elseif i <= 6 then 7 else 14
 						hop(i, store, 0.3)
 					end
 				end
 				if captured then
-					burst(pos, "Capture!", Color3.fromRGB(255, 120, 120))
+					burst(captured, "Capture!", Color3.fromRGB(255, 120, 120))
 					Sfx.play("Collect", 0.6)
 				end
 				task.wait(0.32)

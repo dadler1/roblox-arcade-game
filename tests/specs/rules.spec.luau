@@ -49,6 +49,65 @@ return function(t)
 
 		m = Mancala.new()
 		t.equal("can't play the opponent's pit", (Mancala.apply(m, 9)), false)
+
+		-- Emptying your own side doesn't end the game while the opponent can still move
+		m = Mancala.new()
+		m.pits = { 0, 0, 0, 0, 0, 2, 10, 0, 0, 0, 0, 0, 3, 5 }
+		m.turn = 1
+		local _, early = Mancala.apply(m, 6)
+		t.check("game goes on when the next player can move", early == nil and m.turn == 2 and not m.ended)
+		t.check("sowing past your store reaches their pits", m.pits[7] == 11 and m.pits[8] == 1)
+		-- Player 2's sow doesn't reach player 1's row, so player 1 must move with
+		-- nothing to play: the game ends and player 2 keeps their own stones.
+		local _, done = Mancala.apply(m, 8)
+		t.check("game ends when the player to move has no stones", done ~= nil and m.ended == true and done.winner == 1)
+		t.check("the other player sweeps their own row", m.pits[7] == 11 and m.pits[14] == 9)
+
+		-- Landing in an empty pit across from an empty pit captures nothing
+		m = Mancala.new()
+		m.pits = { 1, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 0, 4, 0 }
+		m.turn = 1
+		Mancala.apply(m, 1)
+		t.check("no capture when the opposite pit is empty", m.pits[2] == 1 and m.pits[7] == 0 and m.captured == nil and m.turn == 2)
+
+		m = Mancala.new()
+		m.pits = { 1, 0, 0, 0, 1, 0, 0, 4, 4, 4, 4, 4, 4, 0 }
+		m.turn = 1
+		Mancala.apply(m, 5)
+		t.equal("a capture is recorded for the client", m.captured, 6)
+
+		-- Sowing skips the opponent's store
+		m = Mancala.new()
+		m.pits = { 0, 0, 0, 0, 0, 10, 0, 1, 1, 1, 1, 1, 1, 0 }
+		m.turn = 1
+		Mancala.apply(m, 6)
+		t.check("the opponent's store is skipped", m.pits[14] == 0 and m.pits[1] == 1 and m.pits[2] == 1)
+
+		-- Equal stores is a draw
+		m = Mancala.new()
+		m.pits = { 0, 0, 0, 0, 0, 1, 23, 0, 0, 0, 0, 0, 0, 24 }
+		m.turn = 1
+		local _, tie = Mancala.apply(m, 6)
+		t.check("equal stores draw", tie ~= nil and tie.draw == true)
+
+		-- The server holds the result back while the final move animates;
+		-- leaving in that window can't turn a loss into a forfeit win.
+		local MancalaGame = t.load("src/server/Games/Mancala.luau")
+		local finished
+		local g = MancalaGame.new({
+			send = function() end,
+			finish = function(r)
+				finished = r
+			end,
+		})
+		g:start()
+		g.state.pits = { 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0, 0, 30 }
+		g:input(1, { pit = 6 })
+		t.equal("final move doesn't end the match at once", finished, nil)
+		g:input(2, { forfeit = true })
+		t.equal("no input after the final move", finished, nil)
+		g:leave(2)
+		t.check("leaving during the delay keeps the real result", finished and finished.winner == 2 and not finished.forfeit)
 	end
 
 	-- Checkers
