@@ -158,11 +158,13 @@ Products are granted only through `ProcessReceipt`, which removes duplicate rece
   - Clients send inputs only.
   - Arcade games predict on the client with the shared `Sim/` code.
   - Snake and Snack Drop are replayed on the server from a seed.
-- **Save data** is in `DataService`: retries and autosave. **Known gap:** there's no session locking yet, which is a launch blocker. *Decided 2026-10-30 (card A1, hand-rolled rather than ProfileStore):*
+- **Save data** is in `DataService`: retries, autosave and a session lock. *Built 2026-10-30 (card A1, hand-rolled rather than ProfileStore):*
   - Same store and key (`PlayerData_v1`, `u_<UserId>`). Each save carries `schemaVersion` (2) and a `session` lock `{ id, job, t }`.
   - Loads and saves use `UpdateAsync` that reads the stored value. A server writes only while it holds the lock.
   - The 60 s autosave is the lock heartbeat. A lock older than 180 s can be taken over. A joining server waits up to 30 s for a held lock, then kicks with a reassuring message.
-  - A save with a newer `schemaVersion` is never loaded or overwritten. Additive fields need no version bump.
+  - A save with a newer `schemaVersion` is never loaded or overwritten. Additive fields need no version bump: a server on an older build writes back fields it doesn't know unchanged.
+  - A purchase is confirmed to Roblox only after a save holding its PurchaseId has succeeded.
+  - Publish with "Migrate to latest update" (or shut down all servers) when the save format changes.
   - Data store down: a temporary profile, with spins and purchases paused and a toast saying existing tickets are safe.
   - Players can't sit until their profile has loaded.
   - Lock, schema and receipt rules are pure modules with Lune specs (`SessionLock`, `ProfileSchema`, `ReceiptRules`).
