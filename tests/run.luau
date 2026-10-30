@@ -40,6 +40,7 @@ for _, name in files do
 		load = Loader.require,
 		clock = Loader.clock,
 		Vector2 = Loader.Vector2,
+		Random = Loader.Random,
 	}
 	local ok, err = pcall(spec, t)
 	if not ok then

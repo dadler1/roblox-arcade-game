@@ -17,6 +17,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
 local ReceiptRules = require(script.Parent.ReceiptRules)
+local ShopRules = require(script.Parent.ShopRules)
 local WheelService = require(script.Parent.WheelService)
 
 local ShopService = {}
@@ -32,8 +33,8 @@ local function isRestricted(player: Player): boolean
 	local ok, info = pcall(function()
 		return PolicyService:GetPolicyInfoForPlayerAsync(player)
 	end)
-	-- If the check fails, play it safe and treat the player as restricted.
-	local restricted = not ok or (info :: any).ArePaidRandomItemsRestricted == true
+	-- Anything unclear counts as restricted.
+	local restricted = ShopRules.restrictedFrom(ok, info)
 	restrictedCache[player] = restricted
 	return restricted
 end
@@ -52,33 +53,20 @@ local function priceOf(id: number): number?
 	return nil
 end
 
-local function productEnabled(key: string): boolean
-	local product = (Config.Products :: any)[key]
-	if not product or product.id == 0 then
-		return false
-	end
-	if key == "SeasonalSpin" and not WheelService.hasPrizes(Config.Season.id) then
-		return false
-	end
-	return true
-end
-
 local function getShop(player: Player)
 	local restricted = isRestricted(player)
-	local list = {}
-	for key, product in Config.Products :: any do
-		list[key] = {
-			name = product.name,
-			tickets = product.tickets,
-			enabled = not restricted and productEnabled(key),
-			price = if product.id ~= 0 then priceOf(product.id) else nil,
-		}
+	local prices = {}
+	for _, product in Config.Products :: any do
+		if product.id ~= 0 then
+			prices[product.id] = priceOf(product.id)
+		end
 	end
+	local list = ShopRules.listing(restricted, nil, prices, WheelService.hasPrizes(Config.Season.id))
 	return { restricted = restricted, products = list, season = Config.Season }
 end
 
 local function buy(player: Player, key: any): boolean
-	if type(key) ~= "string" or isRestricted(player) or not productEnabled(key) then
+	if not ShopRules.canBuy(isRestricted(player), key, nil, WheelService.hasPrizes(Config.Season.id)) then
 		return false
 	end
 	-- Never take Robux for a purchase that couldn't be saved.
@@ -90,20 +78,12 @@ local function buy(player: Player, key: any): boolean
 	return true
 end
 
-local function productByPurchaseId(id: number): (string?, any?)
-	for key, product in Config.Products :: any do
-		if product.id ~= 0 and product.id == id then
-			return key, product
-		end
-	end
-	return nil, nil
-end
-
 -- Applies a product to the player's in-memory profile. Must not yield, and
 -- must change nothing when it returns false.
 local function grantProduct(player: Player, key: string, product: any, p: any): boolean
-	if product.tickets then
-		DataService.addTickets(player, product.tickets)
+	local grant = ShopRules.grantFor(key, product)
+	if grant then
+		DataService.addTickets(player, grant.tickets)
 		return true
 	elseif key == "Boost" then
 		p.boostUntil = math.max(os.time(), p.boostUntil) + Config.BoostSeconds
@@ -145,7 +125,7 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	if not player or not DataService.waitFor(player) then
 		return NotProcessedYet
 	end
-	local key, product = productByPurchaseId(receipt.ProductId)
+	local key, product = ShopRules.productByPurchaseId(receipt.ProductId)
 	if not key then
 		warn("[ShopService] Unknown product", receipt.ProductId)
 		return NotProcessedYet

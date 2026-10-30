@@ -6,6 +6,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local WheelRules = require(Shared.WheelRules)
 local DataService = require(script.Parent.DataService)
 
 local WheelService = {}
@@ -21,47 +22,14 @@ local function wheelById(id: string): any?
 	return nil
 end
 
--- Picks a rarity by the wheel's odds, skipping rarities with no items, then
--- an item of that rarity uniformly.
+local rng = Random.new()
+
 local function roll(odds: { [string]: number }, season: string?): Catalog.Item?
-	local pool = Catalog.pool(season)
-	local total = 0
-	for _, rarity in Config.Rarities do
-		if #pool[rarity] > 0 then
-			total += odds[rarity] or 0
-		end
-	end
-	if total <= 0 then
-		return nil
-	end
-	local pick = math.random() * total
-	for _, rarity in Config.Rarities do
-		local items = pool[rarity]
-		if #items > 0 then
-			pick -= odds[rarity] or 0
-			if pick <= 0 then
-				return items[math.random(1, #items)]
-			end
-		end
-	end
-	-- Floating point leftovers land on the last available rarity.
-	for i = #Config.Rarities, 1, -1 do
-		local items = pool[Config.Rarities[i]]
-		if #items > 0 then
-			return items[math.random(1, #items)]
-		end
-	end
-	return nil
+	return WheelRules.roll(Catalog.pool(season), odds, rng)
 end
 
 function WheelService.hasPrizes(season: string?): boolean
-	local pool = Catalog.pool(season)
-	for _, rarity in Config.Rarities do
-		if #pool[rarity] > 0 then
-			return true
-		end
-	end
-	return false
+	return WheelRules.hasPrizes(Catalog.pool(season))
 end
 
 -- Grants a rolled item: new items go to the inventory, duplicates refund
@@ -71,21 +39,17 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item)
 	if not p then
 		return
 	end
-	local duplicate = p.inventory[item.id] == true
-	local refund = 0
-	if duplicate then
-		refund = Config.DuplicateRefunds[item.rarity] or 0
-		p.tickets += refund
+	local result = WheelRules.resolve(p.inventory, item)
+	if result.refund > 0 then
+		DataService.addTickets(player, result.refund)
 	else
-		p.inventory[item.id] = true
+		DataService.push(player)
 	end
-	player:SetAttribute("Tickets", p.tickets)
-	DataService.push(player)
 	Net.event("WheelResult"):FireClient(player, {
 		wheel = wheelId,
 		itemId = item.id,
-		duplicate = duplicate,
-		refund = refund,
+		duplicate = result.duplicate,
+		refund = result.refund,
 	})
 	if Config.AnnounceRarities[item.rarity] then
 		-- Sent after the client's spin animation so the reveal isn't spoiled.
@@ -136,7 +100,7 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 		return false, "No prizes yet."
 	end
 	spinning[player] = true
-	p.tickets -= wheel.cost
+	DataService.addTickets(player, -wheel.cost)
 	grant(player, wheel.id, item)
 	-- Short cooldown roughly matching the client animation.
 	task.delay(3, function()

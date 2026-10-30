@@ -9,6 +9,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
+local EquipRules = require(script.Parent.EquipRules)
 
 local CosmeticService = {}
 
@@ -145,11 +146,8 @@ local function applyAll(player: Player)
 	if not p then
 		return
 	end
-	for slot, id in p.equipped do
-		local item = Catalog.get(id)
-		if item and p.inventory[id] then
-			applySlot(player, slot, item)
-		end
+	for _, entry in EquipRules.toApply(p.equipped, p.inventory, Catalog.get) do
+		applySlot(player, entry.slot, entry.item)
 	end
 end
 
@@ -158,20 +156,17 @@ local function onEquip(player: Player, itemId: any)
 		return
 	end
 	local p = DataService.get(player)
+	if not p then
+		return
+	end
 	local item = Catalog.get(itemId)
-	if not p or not item or not p.inventory[itemId] then
-		return
-	end
-	local slot = Catalog.slotFor(item)
-	if not slot then
-		return
-	end
-	if p.equipped[slot] == itemId then
-		p.equipped[slot] = nil
-		applySlot(player, slot, nil)
+	local result, slot = EquipRules.toggle(p.inventory, p.equipped, item)
+	if result == "equipped" then
+		applySlot(player, slot :: string, item)
+	elseif result == "unequipped" then
+		applySlot(player, slot :: string, nil)
 	else
-		p.equipped[slot] = itemId
-		applySlot(player, slot, item)
+		return
 	end
 	DataService.push(player)
 end
