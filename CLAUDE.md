@@ -66,6 +66,9 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 
 | Task | Skills |
 | --- | --- |
+| Wheel prizes and cosmetics | `cosmetic-catalog` |
+| Save data, purchases, exploits | `roblox-datastore-persistence`, `roblox-security-economy` |
+| Publishing and release | `roblox-release-operations`, `roblox-publishing-discovery`, `roblox-policy-compliance` |
 | Any UI: screens, HUD, shop, wheel, toasts | `hangout-ui-style` first, then `roblox-ui` and `game-ui-ux` for layout, `roblox-game-ux` for flow and onboarding, `roblox-ui-implementation` for building, and `rbx-device-simulator-lua` to check phone, tablet and desktop |
 | Rewards, payouts, wheels, streaks, daily goals, shop offers | `player-motivation` first, then `roblox-economy-balancing`, `roblox-retention-monetization`, `roblox-quest-progression-systems`, `roblox-social-systems`, and `roblox-policy-compliance` for anything random or paid |
 | Feel and juice: hits, wins, reward moments, sound | `game-feel`, `roblox-animation-audio-feedback`, `audio-design` |
@@ -82,10 +85,47 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 - **Planning and tracking** use the Trello workflow below. Ignore references to `roblox-to-issues`, `roblox-triage`, `ROADMAP.md` and `roblox-liveops-roadmap`.
 - **Skills that are referenced but not installed:**
   - for `roblox-performance-optimization`, use `rbx-perf-profiling` and `roblox-dev-skill`
-  - for `roblox-security-economy`, use `roblox-dev-skill`'s security reference
   - for `roblox-analytics-instrumentation`, use `rbx-instrument-analytics`
   - for `roblox-debugging-bugfix`, use `rbx-debug`
+  - ignore `roblox-community-ops` and `roblox-growth-marketing`
 - **Tunable values** still go in `Config`. `roblox-dev-skill`'s knowledge-update routine only runs when the user asks.
+
+## Workflow
+
+**Sources of truth:**
+- `docs/design.md`: the living design doc. Update it when a decision changes.
+- `docs/review-*.md`: the latest review backlog, written as ready-to-paste cards.
+- the Trello board: the work in flight
+
+**Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
+
+| Agent | Runs when | Output |
+| --- | --- | --- |
+| `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |
+| `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator |
+| `code-reviewer` | Every card, before In Review | Review table plus the `scripts/check.sh` result |
+| `ui-reviewer` | Cards that touch UI | Issues by device, checked against `hangout-ui-style` |
+| `playtester` | Player-facing cards, plus a first-session pass each sprint | Pass/fail by acceptance criterion, timings, bugs |
+
+**The loop:**
+1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
+2. **Design.** `game-designer` writes the card spec, using the card template in its agent file.
+   - Economy cards also get an `economy-analyst` report.
+   - Art needs become 3D modeler briefs (`/new-model board-game-hangout …`) or follow `cosmetic-catalog`.
+   - Daniel approves before the card moves to Current Sprint.
+   - Only write to Trello when Daniel asks.
+3. **Build.** Use "let's roll" (below) in the main session, following Conventions and Skills.
+4. **Verify,** in parallel:
+   - `code-reviewer` on every card
+   - `ui-reviewer` when the card touches UI
+   - `economy-analyst` when it touches the economy
+   - `playtester` when it's player-facing
+
+   Fix what they find, then put their summaries in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
+5. **Ship.** Before publishing, run `roblox-release-operations` and `roblox-policy-compliance`.
+6. **Measure.** `rbx-instrument-analytics` events and `rbx-configs-experimentation` feed the next Discover.
+
+**Economy guard:** `tests/specs/economy.spec.luau` prints the simulator report on every check run. The fair-first targets are warnings until the rebalance card lands. After that, set `ENFORCE_FAIR_FIRST = true` so they fail the checks.
 
 ## Trello sprint workflow ("let's roll")
 
