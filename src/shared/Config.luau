@@ -45,6 +45,16 @@ Config.LobbySeconds = {
 	MountainRacers = 10,
 }
 
+-- Saving and the session lock (DataService, SessionLock).
+Config.Data = {
+	AutosaveSeconds = 60, -- also the session-lock heartbeat
+	LockStaleSeconds = 180, -- another server's lock older than this can be taken over
+	LockWaitSeconds = 30, -- a joining server retries a held lock this long, then kicks
+	LockRetrySeconds = 3,
+	MaxReceipts = 50, -- processed purchase ids kept per player
+	ShutdownSaveSeconds = 25, -- BindToClose budget
+}
+
 Config.BoardGames = {
 	TurnSeconds = 30,
 	TimeoutsToForfeit = 2,

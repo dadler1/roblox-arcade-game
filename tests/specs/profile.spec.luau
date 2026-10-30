@@ -1,0 +1,120 @@
+-- Saved profile shape: v1 -> v2 migration, reconcile defaults, newer saves
+-- refused, and serialize/reconcile round trips.
+
+local function deepEqual(a: any, b: any): boolean
+	if type(a) ~= type(b) then
+		return false
+	end
+	if type(a) ~= "table" then
+		return a == b
+	end
+	for k, v in a do
+		if not deepEqual(v, b[k]) then
+			return false
+		end
+	end
+	for k in b do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+return function(t)
+	local ProfileSchema = t.load("src/server/ProfileSchema.luau")
+
+	-- A v1 save as written by the old DataService (no schemaVersion, no session).
+	local function v1Save()
+		return {
+			tickets = 321,
+			inventory = { TestPetRare = true },
+			equipped = { Pet = "TestPetRare" },
+			boostUntil = 0,
+			pairs = { ["Checkers:42"] = { t = 1_000_000, n = 2 } },
+			snake = { t = 1_000_000, earned = 12 },
+			snackDrop = { t = 1_000_000, earned = 5 },
+			basketToss = { t = 0, earned = 0 },
+			runEscape = { t = 1_000_000, earned = 3 },
+			racePractice = { t = 0, earned = 0 },
+			receipts = { "r1", "r2", "r3" },
+		}
+	end
+
+	do
+		local stored = v1Save()
+		local data, status = ProfileSchema.migrate(stored)
+		t.equal("v1 save migrates", status, "migrated")
+		t.equal("migrated data is version 2", data.schemaVersion, 2)
+		t.equal("migration leaves the stored table alone", stored.schemaVersion, nil)
+		local p = ProfileSchema.reconcile(data)
+		t.check("every v1 field survives migration", deepEqual(p, v1Save()))
+		local written = ProfileSchema.serialize(p, nil)
+		t.equal("next save writes version 2", written.schemaVersion, 2)
+		t.equal("released save has no session", written.session, nil)
+	end
+
+	do
+		local _, status = ProfileSchema.migrate(nil)
+		t.equal("nil is a new player", status, "new")
+		_, status = ProfileSchema.migrate("garbage")
+		t.equal("non-table is a new player", status, "new")
+		t.check("new player gets defaults", deepEqual(ProfileSchema.reconcile(nil), ProfileSchema.new()))
+	end
+
+	do
+		local stored = v1Save()
+		stored.schemaVersion = 2
+		local data, status = ProfileSchema.migrate(stored)
+		t.equal("version 2 is current", status, "current")
+		t.check("current data is unchanged", data == stored)
+	end
+
+	do
+		local stored = v1Save()
+		stored.schemaVersion = 3
+		local data, status = ProfileSchema.migrate(stored)
+		t.equal("version 3 is newer", status, "newer")
+		t.equal("newer save returns no data", data, nil)
+	end
+
+	do
+		local stored = v1Save() :: any
+		stored.tickets = "lots"
+		stored.inventory = 5
+		local p = ProfileSchema.reconcile(stored)
+		t.equal("wrong-type tickets falls back to 0", p.tickets, 0)
+		t.check("wrong-type inventory falls back to empty", type(p.inventory) == "table" and next(p.inventory) == nil)
+		t.equal("other fields kept", p.snake.earned, 12)
+	end
+
+	do
+		local p = ProfileSchema.reconcile(v1Save())
+		local session = { id = "abc", job = "job", t = 5 }
+		local written = ProfileSchema.serialize(p, session)
+		t.check("serialize keeps the session", written.session == session)
+		t.check("reconcile(serialize(p)) == p", deepEqual(ProfileSchema.reconcile(written), p))
+		t.equal("reconcile drops session", ProfileSchema.reconcile(written).session, nil)
+	end
+
+	-- A field added by a newer build at the same version survives a save by
+	-- this build.
+	do
+		local stored = v1Save() :: any
+		stored.schemaVersion = 2
+		stored.session = { id = "x", t = 1 }
+		stored.futureField = { level = 3 }
+		local data = ProfileSchema.migrate(stored)
+		local extras = ProfileSchema.extras(data)
+		t.check("unknown field kept as an extra", extras.futureField == stored.futureField)
+		t.equal("known fields aren't extras", extras.tickets, nil)
+		t.equal("session isn't an extra", extras.session, nil)
+		t.equal("version isn't an extra", extras.schemaVersion, nil)
+		local p = ProfileSchema.reconcile(data)
+		p.tickets = 999
+		local written = ProfileSchema.serialize(p, nil, extras)
+		t.check("extra written back", written.futureField == stored.futureField)
+		t.equal("profile wins over extras", written.tickets, 999)
+		t.equal("reconcile still ignores the extra", ProfileSchema.reconcile(written).futureField, nil)
+	end
+end

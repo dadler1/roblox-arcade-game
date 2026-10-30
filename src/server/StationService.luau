@@ -12,6 +12,7 @@ local HttpService = game:GetService("HttpService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local DataService = require(script.Parent.DataService)
 local TicketService = require(script.Parent.TicketService)
 
 local Games = script.Parent.Games
@@ -436,6 +437,11 @@ local function sit(station: Station, index: number, player: Player)
 	end
 	local humanoid = humanoidOf(player)
 	if not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
+		return
+	end
+	-- Payouts need a profile, and taking the save lock can take a while.
+	if not DataService.get(player) then
+		Net.event("Notice"):FireClient(player, "Loading your tickets… try again in a moment.")
 		return
 	end
 	local seat = station.seats[index]

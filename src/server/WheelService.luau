@@ -122,6 +122,9 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 	if not p then
 		return false, "Still loading your profile."
 	end
+	if DataService.isTemporary(player) then
+		return false, "Saving is down right now, so the wheels are paused. Try again later."
+	end
 	if not WheelService.hasPrizes(nil) then
 		return false, "No prizes yet."
 	end

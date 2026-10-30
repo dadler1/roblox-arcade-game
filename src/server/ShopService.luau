@@ -1,7 +1,8 @@
 --!nonstrict
 -- Robux purchases: ticket packs, the 2x boost and seasonal wheel spins.
--- Products are granted only through ProcessReceipt and saved before the
--- purchase is confirmed.
+-- Products are granted only through ProcessReceipt. Each PurchaseId is
+-- granted once (ReceiptRules), and a purchase is confirmed only after a save
+-- holding that id has succeeded.
 --
 -- Because tickets can be bought, every wheel counts as a paid random item.
 -- Where PolicyService says paid random items are restricted, all Robux
@@ -15,6 +16,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
+local ReceiptRules = require(script.Parent.ReceiptRules)
 local WheelService = require(script.Parent.WheelService)
 
 local ShopService = {}
@@ -79,6 +81,10 @@ local function buy(player: Player, key: any): boolean
 	if type(key) ~= "string" or isRestricted(player) or not productEnabled(key) then
 		return false
 	end
+	-- Never take Robux for a purchase that couldn't be saved.
+	if not DataService.canSave(player) then
+		return false
+	end
 	local product = (Config.Products :: any)[key]
 	MarketplaceService:PromptProductPurchase(player, product.id)
 	return true
@@ -93,43 +99,68 @@ local function productByPurchaseId(id: number): (string?, any?)
 	return nil, nil
 end
 
+-- Applies a product to the player's in-memory profile. Must not yield, and
+-- must change nothing when it returns false.
+local function grantProduct(player: Player, key: string, product: any, p: any): boolean
+	if product.tickets then
+		DataService.addTickets(player, product.tickets)
+		return true
+	elseif key == "Boost" then
+		p.boostUntil = math.max(os.time(), p.boostUntil) + Config.BoostSeconds
+		DataService.push(player)
+		return true
+	elseif key == "SeasonalSpin" then
+		return WheelService.spinSeasonal(player)
+	end
+	return false
+end
+
+local NotProcessedYet = Enum.ProductPurchaseDecision.NotProcessedYet
+
+-- Grants a purchase once per PurchaseId, then confirms it only after a save
+-- holding that id has succeeded (also when it was granted earlier but that
+-- save failed).
+local function grantAndSave(player: Player, key: string, product: any, purchaseId: string): Enum.ProductPurchaseDecision
+	local p = DataService.get(player)
+	if not p or not DataService.canSave(player) then
+		warn("[ShopService] Receipt not processed, profile not saveable:", purchaseId)
+		return NotProcessedYet
+	end
+	local result = ReceiptRules.apply(p, purchaseId, function(profile)
+		return grantProduct(player, key, product, profile)
+	end)
+	if result == "failed" then
+		warn("[ShopService] Grant failed for", key, purchaseId)
+		return NotProcessedYet
+	end
+	if not DataService.save(player) then
+		warn("[ShopService] Receipt not processed, save failed:", purchaseId)
+		return NotProcessedYet
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
 local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	if not player then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	local p = DataService.waitFor(player)
-	if not p then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	if table.find(p.receipts, receipt.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+	if not player or not DataService.waitFor(player) then
+		return NotProcessedYet
 	end
 	local key, product = productByPurchaseId(receipt.ProductId)
 	if not key then
 		warn("[ShopService] Unknown product", receipt.ProductId)
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+		return NotProcessedYet
 	end
+	return grantAndSave(player, key, product, tostring(receipt.PurchaseId))
+end
 
-	if product.tickets then
-		DataService.addTickets(player, product.tickets)
-	elseif key == "Boost" then
-		p.boostUntil = math.max(os.time(), p.boostUntil) + Config.BoostSeconds
-		DataService.push(player)
-	elseif key == "SeasonalSpin" then
-		if not WheelService.spinSeasonal(player) then
-			return Enum.ProductPurchaseDecision.NotProcessedYet
-		end
+-- Studio dev command: processes a fake receipt for a product key, even one
+-- whose id is still 0.
+function ShopService.testReceipt(player: Player, key: string, purchaseId: string): string
+	local product = (Config.Products :: any)[key]
+	if not product then
+		return "unknown product " .. tostring(key)
 	end
-
-	table.insert(p.receipts, receipt.PurchaseId)
-	while #p.receipts > DataService.MAX_RECEIPTS do
-		table.remove(p.receipts, 1)
-	end
-	if not DataService.save(player) then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	return grantAndSave(player, key, product, purchaseId).Name
 end
 
 function ShopService.start()

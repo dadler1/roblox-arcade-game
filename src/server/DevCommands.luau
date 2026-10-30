@@ -10,14 +10,18 @@
 --   dev:Invoke("stand")                     -- leave any seat or game
 --   dev:Invoke("teleport", "SnackBar")      -- teleport into a venue zone
 --   dev:Invoke("state")                     -- a one-line status summary
+--   dev:Invoke("profile")                   -- the loaded profile and lock id, as JSON
+--   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 
 local DataService = require(script.Parent.DataService)
+local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
 
 local DevCommands = {}
@@ -105,6 +109,31 @@ function commands.state(...)
 		tostring(player:GetAttribute("InGame")),
 		if seat then seat:GetFullName() else "none"
 	)
+end
+
+function commands.profile(...)
+	local player = pickPlayer(...)
+	local p = player and DataService.get(player)
+	if not player or not p then
+		return "no player or profile"
+	end
+	return HttpService:JSONEncode({
+		session = DataService.sessionId(player),
+		canSave = DataService.canSave(player),
+		temporary = DataService.isTemporary(player),
+		profile = p,
+	})
+end
+
+function commands.receipt(productKey: string, purchaseId: any, ...)
+	local player = pickPlayer(purchaseId, ...)
+	if not player then
+		return "no player"
+	end
+	if type(purchaseId) ~= "string" then
+		purchaseId = nil
+	end
+	return ShopService.testReceipt(player, productKey, purchaseId or ("test-" .. os.time()))
 end
 
 function DevCommands.start()

@@ -1,31 +1,49 @@
 --!nonstrict
 -- Loads and saves each player's profile: tickets, owned items, equipped
--- items, boost timer, opponent history, Snake cap and processed receipts.
--- Every write goes through retries so purchases are never lost.
+-- items, boost timer, opponent history, daily caps and processed receipts.
+--
+-- Each save is locked to one server (SessionLock). A joining server waits for
+-- the previous one to release the lock, and a server whose lock was taken
+-- over stops saving and closes the player's session. Every autosave is also
+-- the lock's heartbeat. Saves for one player run one at a time.
+--
+-- If the data store can't be read, the player gets a temporary profile that
+-- is never saved: wheels and purchases are paused, games and snacks still work.
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Net = require(game.ReplicatedStorage.Shared.Net)
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Net = require(Shared.Net)
 local PayoutRules = require(script.Parent.PayoutRules)
+local ProfileSchema = require(script.Parent.ProfileSchema)
+local ReceiptRules = require(script.Parent.ReceiptRules)
+local SessionLock = require(script.Parent.SessionLock)
 
 local STORE_NAME = "PlayerData_v1"
-local AUTOSAVE_SECONDS = 120
-local MAX_RECEIPTS = 50
 
-export type Profile = {
-	tickets: number,
-	inventory: { [string]: boolean },
-	equipped: { [string]: string },
-	boostUntil: number,
-	pairs: { [string]: { t: number, n: number } },
-	snake: { t: number, earned: number },
-	snackDrop: { t: number, earned: number },
-	basketToss: { t: number, earned: number },
-	runEscape: { t: number, earned: number },
-	racePractice: { t: number, earned: number },
-	receipts: { string },
+local MESSAGES = {
+	stillSaving = "Your tickets are still saving from your last visit. Please rejoin in a minute. Nothing is lost.",
+	outOfDate = "This server is out of date. Please rejoin to get the latest version.",
+	lostLock = "You've joined from another server, so this one has closed. Your tickets are safe there.",
+	tempProfile = "We couldn't load your tickets right now. They're safe! Anything you earn this visit won't be saved.",
+}
+
+export type Profile = ProfileSchema.Profile
+
+type Session = {
+	profile: Profile,
+	extras: { [string]: any }, -- stored fields this build doesn't know, kept as they were
+	id: string, -- this load's lock id (a GUID: JobId is "" in Studio)
+	temporary: boolean, -- the data store couldn't be read; never saved
+	lost: boolean, -- another server took the lock; never saved again
+	released: boolean, -- the final save cleared the lock
+	leaving: boolean, -- a final save was requested; no later save may re-lock
+	saving: boolean,
+	saved: BindableEvent, -- fires when a save finishes
 }
 
 local DataService = {}
@@ -42,38 +60,10 @@ do
 	end
 end
 
-local profiles: { [Player]: Profile } = {}
-local saveable: { [Player]: boolean } = {}
+local sessions: { [Player]: Session } = {}
 local loadedSignal = Instance.new("BindableEvent")
-
-local function newProfile(): Profile
-	return {
-		tickets = 0,
-		inventory = {},
-		equipped = {},
-		boostUntil = 0,
-		pairs = {},
-		snake = { t = 0, earned = 0 },
-		snackDrop = { t = 0, earned = 0 },
-		basketToss = { t = 0, earned = 0 },
-		runEscape = { t = 0, earned = 0 },
-		racePractice = { t = 0, earned = 0 },
-		receipts = {},
-	}
-end
-
-local function reconcile(data: any): Profile
-	local p = newProfile()
-	if type(data) ~= "table" then
-		return p
-	end
-	for k, v in data do
-		if (p :: any)[k] ~= nil and type(v) == type((p :: any)[k]) then
-			(p :: any)[k] = v
-		end
-	end
-	return p
-end
+local shuttingDown = false
+local loading = 0
 
 local function withRetries<T>(label: string, fn: () -> T): (boolean, T?)
 	for attempt = 1, 4 do
@@ -82,7 +72,9 @@ local function withRetries<T>(label: string, fn: () -> T): (boolean, T?)
 			return true, result
 		end
 		warn(("[DataService] %s failed (attempt %d): %s"):format(label, attempt, tostring(result)))
-		task.wait(attempt * 2)
+		if attempt < 4 then
+			task.wait(attempt * 2)
+		end
 	end
 	return false, nil
 end
@@ -91,15 +83,12 @@ local function key(player: Player): string
 	return "u_" .. player.UserId
 end
 
-local function pruneOld(p: Profile)
-	PayoutRules.prune(p.pairs, os.time())
-end
-
 function DataService.push(player: Player)
-	local p = profiles[player]
-	if not p then
+	local s = sessions[player]
+	if not s then
 		return
 	end
+	local p = s.profile
 	Net.event("Profile"):FireClient(player, {
 		tickets = p.tickets,
 		inventory = p.inventory,
@@ -109,116 +98,317 @@ function DataService.push(player: Player)
 end
 
 function DataService.get(player: Player): Profile?
-	return profiles[player]
+	local s = sessions[player]
+	return s and s.profile
 end
 
 -- Yields until the player's profile has loaded (or they left).
 function DataService.waitFor(player: Player): Profile?
-	while player.Parent and not profiles[player] do
+	while player.Parent and not sessions[player] do
 		loadedSignal.Event:Wait()
 	end
-	return profiles[player]
+	return DataService.get(player)
 end
 
-function DataService.save(player: Player): boolean
-	local p = profiles[player]
-	if not p or not saveable[player] or not store then
-		return not store -- treat "no datastore" as success so Studio still works
+-- True while the player's progress is being kept: the profile is loaded and
+-- this server still holds its lock. False for temporary profiles.
+function DataService.canSave(player: Player): boolean
+	local s = sessions[player]
+	return s ~= nil and not s.temporary and not s.lost and not s.released
+end
+
+-- True when the data store couldn't be read and this visit isn't saved.
+function DataService.isTemporary(player: Player): boolean
+	local s = sessions[player]
+	return s ~= nil and s.temporary
+end
+
+-- The lock id this server holds for the player (dev commands and tests).
+function DataService.sessionId(player: Player): string?
+	local s = sessions[player]
+	return s and s.id
+end
+
+-- One save per player at a time; a waiting save runs after the current one.
+local function acquire(s: Session)
+	while s.saving do
+		s.saved.Event:Wait()
 	end
-	local s = store :: DataStore
-	local ok = withRetries("save " .. player.UserId, function()
-		s:UpdateAsync(key(player), function()
-			return p
+	s.saving = true
+end
+
+local function releaseQueue(s: Session)
+	s.saving = false
+	s.saved:Fire()
+end
+
+local function lostLock(player: Player, s: Session)
+	if s.lost then
+		return
+	end
+	s.lost = true
+	warn("[DataService] Lock taken by another server for", player.UserId, "- this server stops saving it")
+	if player.Parent then
+		player:Kick(MESSAGES.lostLock)
+	end
+end
+
+-- Writes the profile if this server still holds the lock. `final` releases
+-- the lock. Returns true once a save holding the current profile succeeded.
+local function write(player: Player, s: Session, final: boolean): boolean
+	local s_store = store :: DataStore
+	local userId = player.UserId
+	local outcome: string? = nil
+	local ok = withRetries("save " .. userId, function()
+		outcome = nil
+		s_store:UpdateAsync(key(player), function(stored)
+			if not SessionLock.canSave(stored, s.id) then
+				-- A final save whose earlier attempt committed but then threw
+				-- finds the lock already released.
+				if final and type(stored) == "table" and SessionLock.decide(stored, s.id, os.time()) == "free" then
+					outcome = "released"
+				else
+					outcome = "lost"
+				end
+				return nil
+			end
+			outcome = "saved"
+			local session = if final then nil else SessionLock.claim(s.id, game.JobId, os.time())
+			return ProfileSchema.serialize(s.profile, session, s.extras), { userId }
 		end)
 		return true
 	end)
-	return ok
+	if outcome == "lost" then
+		lostLock(player, s)
+		return false
+	end
+	return ok and (outcome == "saved" or outcome == "released")
+end
+
+local function save(player: Player, s: Session, final: boolean): boolean
+	if final then
+		s.leaving = true
+	end
+	if not store then
+		return true -- no data store at all (Studio only; live servers get a temporary profile)
+	end
+	acquire(s)
+	local result = false
+	if s.released then
+		result = final -- already released: a second final save is a no-op
+	elseif not final and s.leaving then
+		result = false -- never re-lock for a player who is leaving
+	elseif not s.temporary and not s.lost then
+		result = write(player, s, final)
+		if result and final then
+			s.released = true
+		end
+	end
+	releaseQueue(s)
+	return result
+end
+
+function DataService.save(player: Player): boolean
+	local s = sessions[player]
+	if not s then
+		return false
+	end
+	return save(player, s, false)
 end
 
 function DataService.addTickets(player: Player, amount: number)
-	local p = profiles[player]
-	if not p then
+	local s = sessions[player]
+	if not s then
 		return
 	end
+	local p = s.profile
 	p.tickets = math.max(0, p.tickets + amount)
 	player:SetAttribute("Tickets", p.tickets)
 	DataService.push(player)
 end
 
-local function load(player: Player)
-	local data: any = nil
-	local canSave = false
-	if store then
-		local s = store :: DataStore
-		local ok, result = withRetries("load " .. player.UserId, function()
-			return s:GetAsync(key(player))
+-- Reads the stored value and takes its lock in one UpdateAsync. Retries a
+-- held lock for LockWaitSeconds. Returns the profile, the stored fields this
+-- build doesn't know, and how it went: "ok", "held", "newer" or
+-- "unavailable".
+local function claim(player: Player, id: string): (Profile?, { [string]: any }, string)
+	local s_store = store :: DataStore
+	local userId = player.UserId
+	local deadline = os.clock() + Config.Data.LockWaitSeconds
+	local started = os.clock()
+	local retried = false
+	while true do
+		local outcome: string? = nil
+		local status: string? = nil
+		local profile: Profile? = nil
+		local extras = {}
+		local ok = withRetries("load " .. userId, function()
+			outcome, status, profile, extras = nil, nil, nil, {}
+			s_store:UpdateAsync(key(player), function(stored)
+				local data, migration = ProfileSchema.migrate(stored)
+				if migration == "newer" then
+					outcome = "newer"
+					return nil
+				end
+				local decision = SessionLock.decide(stored, id, os.time())
+				if decision == "held" then
+					outcome = "held"
+					return nil
+				end
+				local p = ProfileSchema.reconcile(data)
+				outcome, status, profile, extras = decision, migration, p, ProfileSchema.extras(data)
+				return ProfileSchema.serialize(p, SessionLock.claim(id, game.JobId, os.time()), extras), { userId }
+			end)
+			return true
 		end)
-		if ok then
-			data = result
-			canSave = true
-		else
-			-- Never overwrite a save we failed to read.
-			warn("[DataService] Using a temporary profile for", player.Name)
+		if not ok or outcome == nil then
+			return nil, {}, "unavailable"
+		end
+		if outcome == "newer" then
+			return nil, {}, "newer"
+		end
+		if outcome ~= "held" then
+			if outcome == "stale" then
+				warn("[DataService] Took over a stale lock for", userId)
+			end
+			if status == "migrated" then
+				print("[DataService] Migrated save to version", ProfileSchema.VERSION, "for", userId)
+			end
+			if retried then
+				local waited = os.clock() - started
+				warn(("[DataService] Waited %.0f s for the lock for %d"):format(waited, userId))
+			end
+			return profile, extras, "ok"
+		end
+		if os.clock() + Config.Data.LockRetrySeconds > deadline or shuttingDown or not player.Parent then
+			return nil, {}, "held"
+		end
+		retried = true
+		task.wait(Config.Data.LockRetrySeconds)
+		if shuttingDown or not player.Parent then
+			return nil, {}, "held"
 		end
 	end
-	if not player.Parent then
+end
+
+local function load(player: Player)
+	local id = HttpService:GenerateGUID(false)
+	local profile: Profile? = nil
+	local extras = {}
+	local temporary = false
+	if not store and not RunService:IsStudio() then
+		warn("[DataService] No data store, using a temporary profile for", player.UserId)
+		temporary = true
+	elseif store then
+		local result
+		profile, extras, result = claim(player, id)
+		if result == "held" then
+			if player.Parent and not shuttingDown then
+				warn("[DataService] Lock still held, kicking", player.UserId)
+				player:Kick(MESSAGES.stillSaving)
+			end
+			return
+		elseif result == "newer" then
+			warn("[DataService] Save is from a newer version, kicking", player.UserId)
+			player:Kick(MESSAGES.outOfDate)
+			return
+		elseif result == "unavailable" then
+			-- Never overwrite a save we failed to read.
+			warn("[DataService] Using a temporary profile for", player.UserId)
+			temporary = true
+		end
+	end
+	local p = profile or ProfileSchema.new()
+	PayoutRules.prune(p.pairs, os.time())
+	ReceiptRules.trim(p)
+
+	local s: Session = {
+		profile = p,
+		extras = extras,
+		id = id,
+		temporary = temporary,
+		lost = false,
+		released = false,
+		leaving = false,
+		saving = false,
+		saved = Instance.new("BindableEvent"),
+	}
+	if not player.Parent or shuttingDown then
+		-- They left (or the server closed) while we were taking the lock.
+		if store and not temporary then
+			save(player, s, true)
+		end
 		return
 	end
-	local p = reconcile(data)
-	pruneOld(p)
-	while #p.receipts > MAX_RECEIPTS do
-		table.remove(p.receipts, 1)
-	end
-	profiles[player] = p
-	saveable[player] = canSave
+	sessions[player] = s
 	player:SetAttribute("Tickets", p.tickets)
 	loadedSignal:Fire(player)
 	DataService.push(player)
+	if temporary then
+		Net.event("Notice"):FireClient(player, MESSAGES.tempProfile, 8)
+	end
+end
+
+-- Counts loads in flight, so BindToClose also waits for a load that is
+-- releasing a lock it took while the server was closing.
+local function tracked(player: Player)
+	loading += 1
+	local ok, err = pcall(load, player)
+	loading -= 1
+	if not ok then
+		warn("[DataService] Loading", player.UserId, "errored:", err)
+	end
 end
 
 function DataService.start()
-	Players.PlayerAdded:Connect(load)
+	Players.PlayerAdded:Connect(tracked)
 	for _, player in Players:GetPlayers() do
-		task.spawn(load, player)
+		task.spawn(tracked, player)
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		-- Give match code a moment to pay out before the final save.
 		task.wait(0.5)
-		DataService.save(player)
-		profiles[player] = nil
-		saveable[player] = nil
+		local s = sessions[player]
+		if s then
+			save(player, s, true)
+		end
+		sessions[player] = nil
 		loadedSignal:Fire(player)
 	end)
 
+	-- Autosave doubles as the lock heartbeat, so it runs even when nothing
+	-- changed.
 	task.spawn(function()
 		while true do
-			task.wait(AUTOSAVE_SECONDS)
-			for player in profiles do
-				task.spawn(DataService.save, player)
+			task.wait(Config.Data.AutosaveSeconds)
+			for player, s in sessions do
+				-- Skip a player whose last save is still running (throttled).
+				if not s.saving then
+					task.spawn(save, player, s, false)
+				end
 			end
 		end
 	end)
 
 	game:BindToClose(function()
+		shuttingDown = true
 		if RunService:IsStudio() and not store then
 			return
 		end
 		local pending = 0
-		for player in profiles do
+		for player, s in sessions do
 			pending += 1
 			task.spawn(function()
-				DataService.save(player)
+				save(player, s, true)
 				pending -= 1
 			end)
 		end
-		local deadline = os.clock() + 25
-		while pending > 0 and os.clock() < deadline do
+		local deadline = os.clock() + Config.Data.ShutdownSaveSeconds
+		while (pending > 0 or loading > 0) and os.clock() < deadline do
 			task.wait(0.1)
 		end
 	end)
 end
-
-DataService.MAX_RECEIPTS = MAX_RECEIPTS
 
 return DataService

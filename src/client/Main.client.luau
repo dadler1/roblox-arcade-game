@@ -194,7 +194,7 @@ end)
 
 local toastGui: ScreenGui = UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, Parent = playerGui })
 local toastToken = 0
-local function toast(text: string)
+local function toast(text: string, seconds: number?)
 	toastToken += 1
 	local token = toastToken
 	local existing = toastGui:FindFirstChild("Toast")
@@ -205,17 +205,19 @@ local function toast(text: string)
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 70),
-		Size = UDim2.new(0.8, 0, 0, 40),
+		Size = UDim2.new(0.8, 0, 0, if #text > 60 then 56 else 40),
 		BackgroundTransparency = 0.1,
 		BackgroundColor3 = UI.Colors.Panel,
 		Text = text,
+		TextWrapped = true,
 		Font = UI.BodyFont,
 		MaxTextSize = 20,
 		Parent = toastGui,
 	})
-	UI.make("UISizeConstraint", { MaxSize = Vector2.new(520, 40), Parent = t })
+	UI.make("UISizeConstraint", { MaxSize = Vector2.new(520, 56), Parent = t })
+	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = t })
 	UI.corner(10).Parent = t
-	task.delay(3, function()
+	task.delay(seconds or 3, function()
 		if token == toastToken then
 			t:Destroy()
 		end
