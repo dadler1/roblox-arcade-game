@@ -99,6 +99,11 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 
 **Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
 
+**Model and effort.** Each agent file sets a default `model` and `effort` in its frontmatter. Override it per card when the Agent call is made:
+- **Opus, high** for `code-reviewer` on cards that touch save data, receipts or Robux purchases (`DataService`, `ShopService`, `ProcessReceipt`).
+- **Haiku, low** for mechanical work such as copying specs to Trello or moving files.
+- Agents write long output to a file and return a short summary, so it doesn't fill the main session's context.
+
 | Agent | Runs when | Output |
 | --- | --- | --- |
 | `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |

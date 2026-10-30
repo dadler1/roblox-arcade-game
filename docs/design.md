@@ -16,7 +16,7 @@ Board Game Hangout is a social Roblox space. Players roam a big entertainment ar
 **Audience:** everyone. A large share of Roblox players are under 13, so content, chat and monetization must suit young players as well as teens and adults.
 
 ## Core loop
-Players play a game and earn tickets. They spend the tickets on a wheel spin, win a cosmetic, show it off, and head to the next table. Robux can buy ticket packs, a 2× ticket boost or seasonal spins, as an optional shortcut.
+Players play a game and earn tickets. They spend the tickets on a wheel spin, win a cosmetic, show it off, and head to the next table. Robux can buy ticket packs as an optional shortcut (see Monetization). The 2× boost and Robux seasonal spins are being removed (card A3a).
 
 ## Hub world
 - **Server size:** `Config.MaxPlayers` = 24.
@@ -66,16 +66,27 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **Anti-farming:**
   - daily caps on solo games
   - diminishing returns against the same opponent within 24 hours (`Config.DiminishingReturns`), counted per game
-  - the 2× boost applies after diminishing returns, so it never revives a 0 payout
+  - any boost applies after diminishing returns and inside daily caps, so it never revives a 0 payout or lifts a cap (no boost is sold at launch, see Monetization)
+- **Robux pricing** (decided 2026-10-30; cards A3a–A3d):
+  - one flat rate for every ticket pack, 0.5 R$ per ticket, with no "best value" badges and no decoy tiers
+  - pack sizes are whole Basic spins (multiples of the Basic Wheel cost), so there's no leftover that pushes a second purchase
+  - the largest single purchase is about 10–12 days of casual play; no whale tier
+  - nothing a player can win is sold only for Robux
 - **Ethics:** every reward change passes the `player-motivation` skill's checklist. No loss-framed pressure, no purchase prompts mid-match or after a loss, no near-miss wheel animations, and the odds are always shown.
 
 ## Prize wheels
 - **Ticket wheels** (`Config.Wheels`): Basic, Epic and Super Epic. Pricier wheels weight rarer tiers more heavily.
-- **Seasonal wheel** (`Config.Season`): Robux only, rotates about every 3 months, with exclusive items.
+- **Seasonal wheel** (`Config.Season`): rotates about every 3 months. *Decided 2026-10-30, built by card A3c (today it is still a Robux spin):*
+  - paid in tickets (`Config.Season.cost`), never Robux
+  - season items are "season-first", not exclusive forever: they debut on the seasonal wheel and join the ticket wheels when the season ends, so nothing can be missed for good
+  - no countdown or end date on the wheel. The copy says the prizes join the main wheels later
+  - Season 1 opens 3–4 weeks after launch, not at launch
 - **Rolls happen on the server.** The server rolls a rarity by the odds, then an item within that rarity. The client only animates to the result.
-- **Duplicates** refund tickets by rarity (`Config.DuplicateRefunds`).
-- **Big wins:** Epic and Legendary wins are announced to the server (`Config.AnnounceRarities`).
-- **Paid random items:** tickets can be bought with Robux, so every wheel counts as a paid random item. The odds are shown before every spin, and `ShopService` hides all Robux products where `PolicyService` restricts paid random items.
+- **Duplicates** refund tickets by rarity (`Config.DuplicateRefunds`). Refunds and spin costs go through `DataService.addTickets` like every other ticket change (decided; built by card A2).
+- **Big wins:** Epic and Legendary wins are announced to the server (`Config.AnnounceRarities`). *Decided 2026-10-30 (card A3b): Legendary only.* Epic wins come up often enough that a server-wide message works as an advert for spinning.
+- **Paid random items:** tickets can be bought with Robux, so every wheel counts as a paid random item. The odds are shown before every spin, and `ShopService` hides all Robux products where `PolicyService` restricts paid random items. *Decided 2026-10-30 (card A3b), required by Roblox's policy before launch:*
+  - every wheel has a "Prizes & odds" list showing every item it can drop and each item's odds as a percentage
+  - a wheel with an empty rarity can't be spun. It shows "Coming soon" rather than quietly moving that rarity's odds onto the others
 
 ## Cosmetics
 - **Kinds** (`src/shared/Catalog.luau`):
@@ -86,6 +97,23 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **Equipping** is done in the Customize menu and persists between sessions.
 - **Cosmetic only:** nothing gives an advantage in any game.
 - **Status: the catalog is still placeholders.** Every item is `test = true`. Making a real launch set is the top priority (see `docs/review-2026-10-30.md`). The `cosmetic-catalog` skill describes how items are made and added.
+- **Launch set** (decided 2026-10-30; cards A4a–A4j, sized by the economy-analyst's 90-day simulation):
+  - **Ticket pool: 40 items** (16 Common, 12 Rare, 8 Epic, 4 Legendary), shared by all three ticket wheels:
+
+    | Kind | Common | Rare | Epic | Legendary | Total |
+    |---|---|---|---|---|---|
+    | Pets | 3 | 3 | 2 | 1 | 9 |
+    | Hats | 5 | 3 | 2 | 1 | 11 |
+    | Back items | 4 | 3 | 2 | 1 | 10 |
+    | Animations | 2 | 2 | 1 | 0 | 5 |
+    | Emotes | 2 | 1 | 1 | 1 | 5 |
+
+  - **The minimum to launch is 30:** 3D waves 1–2 plus both animation waves. If wave 3 isn't ready, it ships in weeks 3–4.
+  - **Season 1 pool: 12 items** (4/4/3/1), opening 3–4 weeks after launch.
+  - **A drop of about 10 ticket-pool items around day 45,** when the heaviest players reach about 80% of the collection.
+  - **Every rarity has at least one item in every pool.** The ticket pool has at least 2. A Lune spec enforces this.
+  - **Rarity look:** the `cosmetic-catalog` table. Common is simple and matte; Rare has a blue Neon trim; Epic has a distinct silhouette, purple accents and one gentle particle effect; Legendary is a gold-accented showpiece with a particle aura or trail. Emote rarity shows in length and choreography, since emotes carry no effects.
+  - **Item icons:** a transparent PNG per item. The UI draws the rarity glow behind it, so icons don't need recapturing if the rarity colours change.
 
 ## UI/UX
 The style guide is the `hangout-ui-style` skill.
@@ -102,28 +130,59 @@ The style guide is the `hangout-ui-style` skill.
 ## Monetization
 These are developer products (`Config.Products`). **Prices and product IDs are not set yet.**
 
-| Product | Effect |
-|---|---|
-| Ticket packs (small, medium, large) | Fixed tickets |
-| 2× Tickets | 7 days, extends if bought again |
-| Seasonal Wheel spin | One spin on the current seasonal wheel |
+*Launch list (decided 2026-10-30, card A3a).* Prices are set on the Creator Dashboard. Config holds the IDs and the expected price.
 
-Products are granted only through `ProcessReceipt`, which removes duplicate receipts and saves before confirming.
+| Product | Effect | Price |
+|---|---|---|
+| Ticket Pack (Small) | 100 tickets | 50 R$ |
+| Ticket Pack (Medium) | 300 tickets | 150 R$ |
+
+**Removed for launch (decided 2026-10-30):**
+- **The Large pack (800 tickets).** It's about a month of casual play in one purchase, and nothing needs it. It could return later at the same flat rate (800 for 400 R$), but only if analytics show demand.
+- **The timed 2× Tickets boost.** It shows a countdown on a paid item, and the same price buys anything from 0 to about 1,000 extra tickets a week depending on play style. A non-expiring "Ticket Doubler" (card A3d) is parked. It's not for launch, and it may not be built at all.
+- **The Robux Seasonal Wheel spin.** It was the only route to season items, its odds weren't shown at purchase, and its button sat where the Spin buttons sit. The seasonal wheel becomes a ticket wheel (card A3c).
+
+**Shop access** (decided 2026-10-30):
+- The ticket counter's "+" chip, and tapping the counter to open the shop, start after the player's first wheel spin. Before that, tapping the counter opens the Prize Wheels.
+- Restricted players never see the "+" chip. For them, the counter always opens the Prize Wheels.
+- The shop footer says "Everything in the game can be earned by playing."
+
+Products are granted only through `ProcessReceipt`, which removes duplicate receipts. *Decided 2026-10-30 (cards A1, A2):*
+- PurchaseGranted is returned only after a successful save that includes the PurchaseId, including for a receipt already seen.
+- No purchase is granted to a temporary profile (data store down) or one that has lost its session lock; Roblox redelivers it later.
+- Restricted players' receipts are still granted. The restriction blocks prompting only, so nobody pays and gets nothing.
+- A policy lookup that fails or is unclear counts as restricted.
 
 ## Tech and anti-exploit
 - **The server decides everything that touches tickets.**
   - Clients send inputs only.
   - Arcade games predict on the client with the shared `Sim/` code.
   - Snake and Snack Drop are replayed on the server from a seed.
-- **Save data** is in `DataService`: retries and autosave. **Known gap:** there's no session locking yet, which is a launch blocker.
-- **Offline checks:** `scripts/check.sh` runs the type check, lint, formatting check and Lune tests.
+- **Save data** is in `DataService`: retries and autosave. **Known gap:** there's no session locking yet, which is a launch blocker. *Decided 2026-10-30 (card A1, hand-rolled rather than ProfileStore):*
+  - Same store and key (`PlayerData_v1`, `u_<UserId>`). Each save carries `schemaVersion` (2) and a `session` lock `{ id, job, t }`.
+  - Loads and saves use `UpdateAsync` that reads the stored value. A server writes only while it holds the lock.
+  - The 60 s autosave is the lock heartbeat. A lock older than 180 s can be taken over. A joining server waits up to 30 s for a held lock, then kicks with a reassuring message.
+  - A save with a newer `schemaVersion` is never loaded or overwritten. Additive fields need no version bump.
+  - Data store down: a temporary profile, with spins and purchases paused and a toast saying existing tickets are safe.
+  - Players can't sit until their profile has loaded.
+  - Lock, schema and receipt rules are pure modules with Lune specs (`SessionLock`, `ProfileSchema`, `ReceiptRules`).
+- **Offline checks:** `scripts/check.sh` runs the type check, lint, formatting check and Lune tests. Wheel odds are checked over 50,000 seeded rolls (card A2).
+
+## Measurement
+*Decided 2026-10-30 (card A5, not built yet).* Server-side `AnalyticsService` events, never sent from Studio:
+- **Onboarding funnel, 7 steps:** Joined, FirstSit, FirstMatchStarted, FirstMatchFinished, CanAffordSpin, FirstSpin, FirstEquip. Each is logged once per player and in order. There's no purchase step, on purpose.
+- **Economy:** one resource, `Tickets`. Every change goes through `DataService.addTickets` with a reason, and is logged as a Gameplay, IAP, Refund or Shop transaction with a per-game, per-pack, per-wheel or per-snack SKU. Dev grants are never logged.
+- **Custom events (9):** MatchStarted, MatchFinished, MatchScore, SeatWaited, PayoutLimited, WheelPrize, CosmeticEquipped, OnboardingTime, DataSession. Fields never hold names, UserIds or item ids.
+- **Purpose:** replace the economy simulator's guesses (match lengths, scores, win rates, play mixes) with real numbers before B1. The data must never be used to target spending at young players.
 
 ## Legal and IP
 Every game uses public-domain rules or generic mechanics with original names and art. Avoid "Connect Four", "Pong" and close variants, "Breakout", "Brick Breaker", "Block Blast" and "Fable". Check the final names on Roblox and the app stores before launch.
 
 ## Open questions
-- [ ] Launch cosmetic catalog: how many items per kind and rarity, and the visual language for each rarity.
-- [ ] Robux prices for the packs, boost and seasonal spins.
+- [x] Launch cosmetic catalog: how many items per kind and rarity, and the visual language for each rarity. *Decided 2026-10-30:* 40 items in the ticket pool (16/12/8/4), with 30 as the minimum to launch. A 12-item Season 1. The rarity look is the `cosmetic-catalog` table. See Cosmetics.
+- [x] Robux prices for the packs, boost and seasonal spins. *Decided 2026-10-30:* 100 tickets for 50 R$ and 300 for 150 R$. No Large pack, no boost and no Robux seasonal spins at launch. See Monetization.
+- [x] Season 1 theme: a winter "Snow Day" set, not tied to any holiday. Season 1 opens 3–4 weeks after launch.
+- [ ] Art pipeline for the launch set: Studio `generate_mesh` with uploads to Daniel's account, or Tripo credits? Who makes the animations, and is the place owned by a user or a group?
 - [ ] Progression beyond cosmetics: collections, personal bests, daily goals, badges?
 - [ ] Social features: rematch, spectating, shared goals?
 - [ ] Copies per game for 24 players (`Config.CopiesPerGame` = 3).
@@ -131,6 +190,6 @@ Every game uses public-domain rules or generic mechanics with original names and
 
 **Decided:**
 - Snake has a daily cap.
-- Epic and Legendary wins are announced.
+- Only Legendary wins are announced server-wide (changed 2026-10-30, card A3b).
 - Spell Volley is now Bagel Tennis.
 - The economy is fair-first.

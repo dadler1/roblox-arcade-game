@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Bash
 skills:
   - roblox-economy-balancing
   - player-motivation
+model: sonnet
+effort: high
 color: green
 ---
 

@@ -8,6 +8,8 @@ skills:
   - roblox-economy-balancing
   - roblox-quest-progression-systems
   - roblox-social-systems
+model: opus
+effort: medium
 color: purple
 ---
 

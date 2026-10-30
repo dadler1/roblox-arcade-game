@@ -7,6 +7,8 @@ skills:
   - hangout-ui-style
   - roblox-ui
   - game-ui-ux
+model: sonnet
+effort: medium
 color: cyan
 ---
 

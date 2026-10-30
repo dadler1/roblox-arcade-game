@@ -6,6 +6,8 @@ disallowedTools: mcp__Roblox_Studio__multi_edit, mcp__Roblox_Studio__insert_asse
 skills:
   - roblox-playtest-qa
   - roblox-mobile-playtest
+model: sonnet
+effort: medium
 color: orange
 ---
 

@@ -6,6 +6,8 @@ skills:
   - roblox-dev-skill
   - roblox-security-economy
   - roblox-datastore-persistence
+model: sonnet
+effort: medium
 color: red
 ---
 
