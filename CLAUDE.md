@@ -60,6 +60,33 @@ add it to PATH in shell commands.
 - **Rojo crashes when a synced folder is deleted.** Restart `rojo serve`, and ask the user to click Connect again.
 - **Playtests use the real data store.**
 
+## Skills
+
+Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each came from). Roblox's own `rbx-*` skills load through the Studio MCP `skill` tool. Use the skill that fits the task:
+
+| Task | Skills |
+| --- | --- |
+| Any UI: screens, HUD, shop, wheel, toasts | `hangout-ui-style` first, then `roblox-ui` and `game-ui-ux` for layout, `roblox-game-ux` for flow and onboarding, `roblox-ui-implementation` for building, and `rbx-device-simulator-lua` to check phone, tablet and desktop |
+| Rewards, payouts, wheels, streaks, daily goals, shop offers | `player-motivation` first, then `roblox-economy-balancing`, `roblox-retention-monetization`, `roblox-quest-progression-systems`, `roblox-social-systems`, and `roblox-policy-compliance` for anything random or paid |
+| Feel and juice: hits, wins, reward moments, sound | `game-feel`, `roblox-animation-audio-feedback`, `audio-design` |
+| Venue layout and new areas | `roblox-world-level-design`, `level-design` |
+| 3D assets | Custom meshes come from the 3D modeler agent (`C:\Users\danie\dev\agents\3d-modeler`, `/new-model board-game-hangout …`). `roblox-asset-pipeline` covers Creator Store assets and imports. |
+| Engine and API facts, monetization APIs, Studio MCP limits | `roblox-dev-skill` (read its routing table); code review uses the `roblox-dev` plugin's `roblox-reviewer` agent, if it's installed |
+| Measuring and tuning | `rbx-instrument-analytics`, `rbx-configs-experimentation`; for performance, `rbx-perf-profiling` and `rbx-scene-analysis` |
+| Playtesting | `roblox-playtest-qa`, `roblox-mobile-playtest` |
+
+**This repo's rules win over a skill's rules:**
+- **File headers:** files start with `--!nonstrict`, not the `--!strict` that `roblox-dev-skill` requires. Match the surrounding style.
+- **UI is built in code** with `UI.make`. Rojo doesn't sync `StarterGui`, so don't author UI as Instances in Studio as `roblox-ui` suggests. Follow its layout and quality rules in code.
+- **UI briefs go in the Trello card,** not in `design/features/…/design.md`. `hangout-ui-style` is the global `design/DESIGN.md`.
+- **Planning and tracking** use the Trello workflow below. Ignore references to `roblox-to-issues`, `roblox-triage`, `ROADMAP.md` and `roblox-liveops-roadmap`.
+- **Skills that are referenced but not installed:**
+  - for `roblox-performance-optimization`, use `rbx-perf-profiling` and `roblox-dev-skill`
+  - for `roblox-security-economy`, use `roblox-dev-skill`'s security reference
+  - for `roblox-analytics-instrumentation`, use `rbx-instrument-analytics`
+  - for `roblox-debugging-bugfix`, use `rbx-debug`
+- **Tunable values** still go in `Config`. `roblox-dev-skill`'s knowledge-update routine only runs when the user asks.
+
 ## Trello sprint workflow ("let's roll")
 
 The board is "Roblox Agile Sprint Board" in the Roblox Arcade Game workspace:
