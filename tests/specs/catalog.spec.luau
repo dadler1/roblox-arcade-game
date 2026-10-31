@@ -1,0 +1,63 @@
+-- The prize catalog: ids, names, kinds and rarities are valid, real items
+-- have their art, every wheel can roll every rarity it gives odds to, and
+-- released ids never disappear.
+
+-- Ids that have shipped to players. Saved inventories reference them, so
+-- they must never be renamed or removed. Add each id here when it launches.
+local RELEASED = {}
+
+-- Roblox's own R15 animations, allowed only as placeholders on test items.
+local STOCK_ANIMATIONS = {
+	["rbxassetid://507770239"] = true,
+	["rbxassetid://507770677"] = true,
+	["rbxassetid://507771019"] = true,
+	["rbxassetid://507776043"] = true,
+}
+
+return function(t)
+	local Catalog = t.load("src/shared/Catalog.luau")
+	local Config = t.load("src/shared/Config.luau")
+
+	local KINDS = { Pet = true, Hat = true, Back = true, Animation = true, Emote = true }
+	local SLOTS = { idle = true, walk = true, sit = true }
+	local seen = {}
+	for _, item in Catalog.Items do
+		local label = tostring(item.id)
+		t.check(label .. ": id is PascalCase", type(item.id) == "string" and item.id:match("^[A-Z][A-Za-z0-9]*$") ~= nil)
+		t.check(label .. ": id is unique", not seen[item.id])
+		seen[item.id] = true
+		t.check(label .. ": kind is valid", KINDS[item.kind] == true)
+		t.check(label .. ": rarity is valid", table.find(Config.Rarities, item.rarity) ~= nil)
+		if item.kind == "Animation" then
+			t.check(label .. ": animation has an idle, walk or sit slot", SLOTS[item.slot] == true)
+		end
+		if not item.test then
+			t.check(label .. ": name fits a tile (18 characters)", type(item.name) == "string" and #item.name <= 18)
+			if item.kind == "Pet" or item.kind == "Hat" or item.kind == "Back" then
+				t.check(label .. ": has a model", type(item.model) == "string" and item.model ~= "")
+			end
+			if item.kind == "Animation" or item.kind == "Emote" then
+				t.check(label .. ": has its own animation", type(item.animationId) == "string" and not STOCK_ANIMATIONS[item.animationId])
+			end
+			t.check(label .. ": icon is an asset id", item.icon == nil or item.icon:match("^rbxassetid://%d+$") ~= nil)
+		end
+	end
+
+	-- Every rarity a ticket wheel can roll has at least 2 prizes.
+	local pool = Catalog.pool(nil)
+	for _, rarity in Config.Rarities do
+		t.check("ticket pool has 2+ " .. rarity .. " prizes", #pool[rarity] >= 2)
+	end
+
+	-- A ticket-priced season wheel (A3c) needs a prize in every rarity.
+	if Config.Season.cost then
+		local season = Catalog.pool(Config.Season.id)
+		for _, rarity in Config.Rarities do
+			t.check("season pool has a " .. rarity .. " prize", #season[rarity] >= 1)
+		end
+	end
+
+	for _, id in RELEASED do
+		t.check("released id still exists: " .. id, Catalog.get(id) ~= nil)
+	end
+end

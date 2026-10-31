@@ -1,6 +1,7 @@
 --!nonstrict
 -- Equips owned cosmetics on the player's character: a following pet, hats
--- and back items worn as accessories, and animation replacements. Emotes
+-- and back items worn as accessories (real models from CosmeticAssets, or
+-- primitives), and animation replacements. Emotes
 -- are played by the client and need nothing here.
 
 local Players = game:GetService("Players")
@@ -9,6 +10,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
+local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local EquipRules = require(script.Parent.EquipRules)
 
@@ -18,7 +20,7 @@ local petsFolder = Instance.new("Folder")
 petsFolder.Name = "Pets"
 petsFolder.Parent = workspace
 
-local pets: { [Player]: BasePart } = {}
+local pets: { [Player]: Instance } = {}
 
 -- Where each animation slot lives in the default R15 Animate script.
 local ANIM_PATHS = {
@@ -54,12 +56,25 @@ local function applyPet(player: Player, character: Model, item: Catalog.Item?)
 	if not item or not root then
 		return
 	end
-	local pet = makePart(item, Vector3.new(1.6, 1.6, 1.6))
+	local start = root.CFrame * CFrame.new(3, 1, 2)
+	-- A real model follows by its PrimaryPart; the primitive is one part.
+	local pet: Instance
+	local body: BasePart
+	local model = CosmeticAssets.clone(item) :: Model?
+	if model then
+		body = model.PrimaryPart :: BasePart
+		model:PivotTo(start)
+		pet = model
+	else
+		local part = makePart(item, Vector3.new(1.6, 1.6, 1.6))
+		part.CFrame = start
+		body = part
+		pet = part
+	end
 	pet.Name = player.Name .. "_Pet"
-	pet.CFrame = root.CFrame * CFrame.new(3, 1, 2)
 
 	local petAttach = Instance.new("Attachment")
-	petAttach.Parent = pet
+	petAttach.Parent = body
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "PetAnchor"
 	anchor.Position = Vector3.new(3, 1, 2)
@@ -70,19 +85,19 @@ local function applyPet(player: Player, character: Model, item: Catalog.Item?)
 	align.Attachment1 = anchor
 	align.Responsiveness = 18
 	align.MaxForce = 1e5
-	align.Parent = pet
+	align.Parent = body
 	local orient = Instance.new("AlignOrientation")
 	orient.Attachment0 = petAttach
 	orient.Attachment1 = anchor
 	orient.Responsiveness = 12
-	orient.Parent = pet
+	orient.Parent = body
 
 	pet.Destroying:Connect(function()
 		anchor:Destroy()
 	end)
 	pet.Parent = petsFolder
 	pcall(function()
-		pet:SetNetworkOwner(player)
+		body:SetNetworkOwner(player)
 	end)
 	pets[player] = pet
 end
@@ -97,16 +112,20 @@ local function applyAccessory(character: Model, slot: string, item: Catalog.Item
 	if not item or not humanoid then
 		return
 	end
-	local accessory = Instance.new("Accessory")
-	accessory.Name = name
-	local handle = makePart(item, if slot == "Hat" then Vector3.new(1.3, 0.7, 1.3) else Vector3.new(1.4, 1.6, 0.4))
-	handle.Name = "Handle"
-	local attach = Instance.new("Attachment")
-	attach.Name = if slot == "Hat" then "HatAttachment" else "BodyBackAttachment"
-	attach.Position = if slot == "Hat" then Vector3.new(0, -0.2, 0) else Vector3.zero
-	attach.Parent = handle
-	handle.Parent = accessory
-	humanoid:AddAccessory(accessory)
+	local accessory = CosmeticAssets.clone(item) :: Accessory?
+	if not accessory then
+		accessory = Instance.new("Accessory")
+		local handle = makePart(item, if slot == "Hat" then Vector3.new(1.3, 0.7, 1.3) else Vector3.new(1.4, 1.6, 0.4))
+		handle.Name = "Handle"
+		local attach = Instance.new("Attachment")
+		attach.Name = if slot == "Hat" then "HatAttachment" else "BodyBackAttachment"
+		attach.Position = if slot == "Hat" then Vector3.new(0, -0.2, 0) else Vector3.zero
+		attach.Parent = handle
+		handle.Parent = accessory
+	end
+	local acc = accessory :: Accessory
+	acc.Name = name
+	humanoid:AddAccessory(acc)
 end
 
 local function applyAnimation(character: Model, animSlot: string, item: Catalog.Item?)

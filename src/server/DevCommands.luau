@@ -15,6 +15,8 @@
 --   dev:Invoke("restricted", true)          -- pretend paid random items are restricted
 --   dev:Invoke("clearInventory")            -- empty the inventory (saved: restore after)
 --   dev:Invoke("forceRarity", "Legendary")  -- the next wheel spin lands on this rarity
+--   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
+--   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved: restore after)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -26,6 +28,8 @@ local HttpService = game:GetService("HttpService")
 
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
+local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
+local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
@@ -160,6 +164,24 @@ function commands.forceRarity(rarity: string, ...)
 	end
 	WheelService.forceRarity(player, rarity)
 	return "next spin: " .. tostring(rarity)
+end
+
+function commands.cosmetics()
+	return table.concat(CosmeticAssets.report(Catalog.Items), "\n")
+end
+
+function commands.grant(itemId: string, ...)
+	local player = pickPlayer(...)
+	local p = player and DataService.get(player)
+	if not player or not p then
+		return "no player or profile"
+	end
+	if not Catalog.get(itemId) then
+		return "no catalog item " .. tostring(itemId)
+	end
+	p.inventory[itemId] = true
+	DataService.push(player)
+	return "granted " .. itemId
 end
 
 function commands.events()

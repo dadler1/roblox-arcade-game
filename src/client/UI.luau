@@ -1,6 +1,8 @@
 --!nonstrict
 -- Small helpers for building UI in code, plus the shared look.
 
+local ContentProvider = game:GetService("ContentProvider")
+
 local UI = {}
 
 UI.Colors = {
@@ -111,18 +113,13 @@ function UI.panel(parent: Instance, name: string, maxSize: Vector2, aspect: numb
 	return frame
 end
 
--- A prize tile: a rarity stroke, the item's icon on a soft rarity glow (or a
--- rarity-coloured placeholder with the kind name), the name, and an optional
--- state pill ("Equipped ✓", "Owned ✓" or "Use in Emotes").
-function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: boolean?): Frame
-	local tile = UI.make("Frame", { BackgroundColor3 = UI.Colors.PanelLight }, { UI.corner(8), UI.stroke(rarityColor, 2) })
+-- An item's icon on a soft rarity glow, or a rarity-coloured placeholder
+-- with the kind name while the icon is missing or loading.
+function UI.itemArt(item: any, rarityColor: Color3, size: number): Frame
 	local art = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.fromOffset(72, 72),
+		Size = UDim2.fromOffset(size, size),
 		BackgroundColor3 = rarityColor,
 		BackgroundTransparency = 0.7,
-		Parent = tile,
 	}, { UI.corner(12) })
 	local placeholder = UI.label({
 		Size = UDim2.fromScale(1, 1),
@@ -133,18 +130,29 @@ function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: bo
 		Parent = art,
 	})
 	if item.icon then
-		local image = UI.make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = item.icon, Parent = art })
-		placeholder.Visible = false
-		-- Fall back to the placeholder until (and unless) the icon loads.
-		image.Visible = image.IsLoaded
-		if not image.IsLoaded then
-			placeholder.Visible = true
-			image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-				image.Visible = image.IsLoaded
-				placeholder.Visible = not image.IsLoaded
+		local image = UI.make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = item.icon, Visible = false, Parent = art })
+		-- The placeholder stays until the icon has loaded, and for good if it fails.
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ image }, function(_, status)
+				if image.Parent then
+					local loaded = status == Enum.AssetFetchStatus.Success
+					image.Visible = loaded
+					placeholder.Visible = not loaded
+				end
 			end)
-		end
+		end)
 	end
+	return art
+end
+
+-- A prize tile: a rarity stroke, the item's art (UI.itemArt), the name, and
+-- an optional state pill ("Equipped ✓", "Owned ✓" or "Use in Emotes").
+function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: boolean?): Frame
+	local tile = UI.make("Frame", { BackgroundColor3 = UI.Colors.PanelLight }, { UI.corner(8), UI.stroke(rarityColor, 2) })
+	local art = UI.itemArt(item, rarityColor, 72)
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = UDim2.new(0.5, 0, 0, 6)
+	art.Parent = tile
 	UI.label({
 		Position = UDim2.new(0, 4, 0, 80),
 		Size = UDim2.new(1, -8, 0, 20),

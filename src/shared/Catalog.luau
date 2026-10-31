@@ -4,11 +4,16 @@
 -- parked until it returns as a ticket wheel (A3c), so they can't be won yet.
 --
 -- Kinds and what they need:
---   Pet        color, shape ("Ball" | "Block"), material (optional)
---   Hat        color, shape                   -- worn on the head
---   Back       color, shape                   -- worn on the back
+--   Pet        model, or color, shape ("Ball" | "Block"), material (optional)
+--   Hat        model, or color, shape         -- worn on the head
+--   Back       model, or color, shape         -- worn on the back
 --   Animation  slot ("idle" | "walk" | "sit"), animationId
 --   Emote      animationId
+--
+-- `model` names a Model (pets) or Accessory (hats, back items) under
+-- ReplicatedStorage.Assets.Cosmetics; see CosmeticAssets for the contract.
+-- Without one, the item is built from color and shape. `icon` is an
+-- rbxassetid for the wheel reveal, Customize and prize tiles.
 --
 -- Entries marked test = true are placeholders so the wheels can be tested.
 -- Delete the whole TEST ITEMS block once real items exist.
@@ -25,6 +30,8 @@ export type Item = {
 	material: Enum.Material?,
 	slot: string?,
 	animationId: string?,
+	model: string?,
+	icon: string?,
 }
 
 local items: { Item } = {}
@@ -61,9 +68,29 @@ do
 			color = tint[rarity],
 			shape = "Ball",
 			material = if rarity == "Legendary" then Enum.Material.Neon else nil,
+			-- Throwaway sample models (A4a) exercise the model path.
+			model = if rarity == "Common" then "SamplePet" else nil,
 		})
-		add({ id = "TestHat" .. rarity, name = "Test Hat " .. rarity, kind = "Hat", rarity = rarity, test = true, color = tint[rarity], shape = "Block" })
-		add({ id = "TestBack" .. rarity, name = "Test Back " .. rarity, kind = "Back", rarity = rarity, test = true, color = tint[rarity], shape = "Block" })
+		add({
+			id = "TestHat" .. rarity,
+			name = "Test Hat " .. rarity,
+			kind = "Hat",
+			rarity = rarity,
+			test = true,
+			color = tint[rarity],
+			shape = "Block",
+			model = if rarity == "Common" then "SampleHat" else nil,
+		})
+		add({
+			id = "TestBack" .. rarity,
+			name = "Test Back " .. rarity,
+			kind = "Back",
+			rarity = rarity,
+			test = true,
+			color = tint[rarity],
+			shape = "Block",
+			model = if rarity == "Common" then "SampleBack" else nil,
+		})
 		add({
 			id = "TestAnim" .. rarity,
 			name = "Test " .. animSlots[rarity] .. " Anim " .. rarity,

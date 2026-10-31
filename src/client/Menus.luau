@@ -2,6 +2,7 @@
 -- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
 -- open at a time.
 
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -100,6 +101,10 @@ local function playSpin(body: Frame, result: any)
 		return
 	end
 	busySpinning = true
+	-- Start loading the icon now, so the reveal doesn't flash the placeholder.
+	if item.icon then
+		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { item.icon })
+	end
 	for _, c in body:GetChildren() do
 		c:Destroy()
 	end
@@ -160,25 +165,52 @@ local function playSpin(body: Frame, result: any)
 	tween:Play()
 	tween.Completed:Wait()
 
+	-- The reveal: the prize's icon on its rarity glow, then rarity and name.
+	-- It pops in, or appears at once with reduced motion.
+	-- The card covers the lower part of the wheel once it has stopped. Short
+	-- screens (phones in landscape) get a smaller icon so it fits the window.
+	local artSize = if gui.AbsoluteSize.Y < 500 then 56 else 104
 	local card = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromScale(0.9, 0.32),
+		Size = UDim2.new(0.9, 0, 0, artSize + 132),
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = body,
 	}, { UI.corner(14), UI.stroke(Config.RarityColors[item.rarity], 4), UI.padding(10) })
-	UI.label({ Size = UDim2.fromScale(1, 0.25), Text = item.rarity:upper(), TextColor3 = Config.RarityColors[item.rarity], MaxTextSize = 22, Parent = card })
-	UI.label({ Position = UDim2.fromScale(0, 0.25), Size = UDim2.fromScale(1, 0.4), Text = item.name, MaxTextSize = 34, Parent = card })
+	local art = UI.itemArt(item, Config.RarityColors[item.rarity], artSize)
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = UDim2.fromScale(0.5, 0)
+	art.Parent = card
 	UI.label({
-		Position = UDim2.fromScale(0, 0.68),
-		Size = UDim2.fromScale(1, 0.3),
+		Position = UDim2.fromOffset(0, artSize + 4),
+		Size = UDim2.new(1, 0, 0, 22),
+		Text = item.rarity:upper(),
+		TextColor3 = Config.RarityColors[item.rarity],
+		MaxTextSize = 20,
+		Parent = card,
+	})
+	UI.label({ Position = UDim2.fromOffset(0, artSize + 28), Size = UDim2.new(1, 0, 0, 40), Text = item.name, MaxTextSize = 34, Parent = card })
+	UI.label({
+		Position = UDim2.fromOffset(0, artSize + 72),
+		Size = UDim2.new(1, 0, 0, 36),
 		Text = if result.duplicate then ("Duplicate: +%d tickets refunded"):format(result.refund) else "New! Find it in Customize.",
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
 		MaxTextSize = 20,
 		Parent = card,
 	})
+	if not GuiService.ReducedMotionEnabled then
+		local pop = UI.make("UIScale", { Scale = 0.6, Parent = card })
+		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	busySpinning = false
+end
+
+-- 3 item tiles a row on a phone in portrait, 5 in landscape, 4 on bigger
+-- screens.
+local function tileColumns(): number
+	local screen = gui.AbsoluteSize
+	return if screen.Y < 500 then 5 elseif screen.X < 600 then 3 else 4
 end
 
 -- Opens a panel with a short pop, or instantly with reduced motion.
@@ -301,8 +333,7 @@ function Menus.openPrizes(wheel: any)
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
 
-	-- 3 tiles a row on a phone in portrait, 5 in landscape, 4 on bigger screens.
-	local columns = if short then 5 elseif screen.X < 600 then 3 else 4
+	local columns = tileColumns()
 
 	local pool = Catalog.pool(nil)
 	local available = WheelRules.available(pool, wheel.odds)
@@ -470,23 +501,32 @@ function Menus.openCustomize()
 					"Frame",
 					{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order * 2 + 1, Parent = s }
 				)
-				UI.make("UIGridLayout", { CellSize = UDim2.fromOffset(130, 76), CellPadding = UDim2.fromOffset(8, 8), Parent = grid })
-				for _, item in items do
+				UI.make("UIGridLayout", {
+					CellSize = UDim2.new(1 / tileColumns(), -8, 0, 120),
+					CellPadding = UDim2.fromOffset(8, 8),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					Parent = grid,
+				})
+				for i, item in items do
 					local slot = Catalog.slotFor(item)
 					local equipped = slot ~= nil and State.profile.equipped[slot] == item.id
-					local b = UI.button({
-						Text = item.name .. (if equipped then "\n✓ Equipped" elseif slot then "" else "\n(use in Emotes)"),
-						BackgroundColor3 = if equipped then Color3.fromRGB(60, 90, 60) else UI.Colors.PanelLight,
-						TextColor3 = UI.Colors.Text,
-						Font = UI.BodyFont,
-						MaxTextSize = 16,
-						Parent = grid,
-					}, function()
-						if slot then
-							Net.event("Equip"):FireServer(item.id)
-						end
-					end)
-					UI.stroke(Config.RarityColors[item.rarity], 3).Parent = b
+					local pill = if equipped then "Equipped ✓" elseif not slot then "Use in Emotes" else nil
+					local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
+					tile.LayoutOrder = i
+					tile.Parent = grid
+					-- The whole tile is the button.
+					UI.make("TextButton", {
+						Name = "Equip",
+						Size = UDim2.fromScale(1, 1),
+						BackgroundTransparency = 1,
+						Text = "",
+						Parent = tile,
+					}).Activated
+						:Connect(function()
+							if slot then
+								Net.event("Equip"):FireServer(item.id)
+							end
+						end)
 				end
 			end
 		end
