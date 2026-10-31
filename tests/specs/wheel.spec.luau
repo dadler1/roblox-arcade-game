@@ -175,4 +175,39 @@ return function(t)
 		t.equal("new item refunds nothing", result.refund, 0)
 		t.equal("new item joins the inventory", inventory.New, true)
 	end
+
+	-- Published odds (A3b): per-item odds add up to 100, empty rarities make
+	-- a wheel unavailable, and rounding.
+	do
+		local uneven = makePool({ Common = 16, Rare = 7, Epic = 3, Legendary = 2 })
+		for _, wheel in wheels do
+			local sum = 0
+			for _, r in WheelRules.prizeOdds(uneven, wheel.odds) do
+				sum += r.each * r.count
+			end
+			t.check(wheel.id .. " per-item odds add up to 100", math.abs(sum - 100) < 1e-9)
+			t.check(wheel.id .. " is available with every rarity filled", WheelRules.available(uneven, wheel.odds))
+			t.check(wheel.id .. " is unavailable with Legendary empty", not WheelRules.available(makePool({ Common = 1, Rare = 1, Epic = 1 }), wheel.odds))
+		end
+		t.check("a rarity with 0 odds may be empty", WheelRules.available(makePool({ Common = 1 }), { Common = 100, Rare = 0 }))
+		t.check("an empty pool is unavailable", not WheelRules.available(makePool({}), Config.Wheels[1].odds))
+		t.check("all-zero odds are unavailable", not WheelRules.available(uneven, { Common = 0, Rare = 0 }))
+		local basic = WheelRules.prizeOdds(uneven, { Common = 70, Rare = 25, Epic = 4.5, Legendary = 0.5 })
+		t.equal("Common first", basic[1].rarity, "Common")
+		t.equal("70 / 16 formats as 4.375", WheelRules.formatPercent(basic[1].each), "4.375")
+		t.equal("0.5 / 2 formats as 0.25", WheelRules.formatPercent(basic[4].each), "0.25")
+		t.equal("25 / 12 keeps 4 places", WheelRules.formatPercent(25 / 12), "2.0833")
+		t.equal("0.5 / 8 keeps 4 places below the first digit", WheelRules.formatPercent(0.5 / 8), "0.0625")
+		t.equal("0.5 / 3 keeps 4 places below the first digit", WheelRules.formatPercent(0.5 / 3), "0.16667")
+		t.equal("whole numbers have no decimals", WheelRules.formatPercent(14), "14")
+		-- No prize that can drop is ever shown as 0%.
+		for _, wheel in wheels do
+			for _, r in WheelRules.prizeOdds(makePool({ Common = 16, Rare = 12, Epic = 8, Legendary = 4 }), wheel.odds) do
+				if r.each > 0 then
+					t.check(wheel.id .. " " .. r.rarity .. " odds shown above 0", tonumber(WheelRules.formatPercent(r.each)) > 0)
+				end
+			end
+		end
+		t.equal("empty rarity has 0 each", WheelRules.prizeOdds(makePool({}), { Common = 70 })[1].each, 0)
+	end
 end

@@ -14,6 +14,7 @@ local DataService = require(script.Parent.DataService)
 local WheelService = {}
 
 local spinning: { [Player]: boolean } = {}
+local forced: { [Player]: string } = {} -- Studio dev command: the next spin's rarity
 
 local function wheelById(id: string): any?
 	for _, w in Config.Wheels do
@@ -63,6 +64,9 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item)
 end
 
 local function spin(player: Player, wheelId: any): (boolean, string?)
+	-- A forced rarity (Studio only) applies to this attempt only.
+	local force = forced[player]
+	forced[player] = nil
 	if type(wheelId) ~= "string" then
 		return false, "Unknown wheel."
 	end
@@ -83,13 +87,18 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 	if DataService.isTemporary(player) then
 		return false, "Saving is down right now, so the wheels are paused. Try again later."
 	end
-	if not WheelService.hasPrizes(nil) then
-		return false, "No prizes yet."
+	-- An empty rarity would quietly change the published odds.
+	if not WheelRules.available(Catalog.pool(nil), wheel.odds) then
+		return false, "This wheel is coming soon."
 	end
 	if p.tickets < wheel.cost then
 		return false, ("You need %d tickets."):format(wheel.cost)
 	end
 	local item = roll(wheel.odds, nil)
+	if force then
+		local items = Catalog.pool(nil)[force]
+		item = if items and #items > 0 then items[rng:NextInteger(1, #items)] else item
+	end
 	if not item then
 		return false, "No prizes yet."
 	end
@@ -104,10 +113,18 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 	return true, nil
 end
 
+-- Studio dev command: make the player's next spin land on `rarity`.
+function WheelService.forceRarity(player: Player, rarity: string)
+	if game:GetService("RunService"):IsStudio() then
+		forced[player] = rarity
+	end
+end
+
 function WheelService.start()
 	Net.func("SpinWheel").OnServerInvoke = spin
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
 		spinning[player] = nil
+		forced[player] = nil
 	end)
 end
 

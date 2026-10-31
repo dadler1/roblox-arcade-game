@@ -14,6 +14,7 @@
 --   dev:Invoke("events")                    -- the last analytics events, as JSON
 --   dev:Invoke("restricted", true)          -- pretend paid random items are restricted
 --   dev:Invoke("clearInventory")            -- empty the inventory (saved: restore after)
+--   dev:Invoke("forceRarity", "Legendary")  -- the next wheel spin lands on this rarity
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -28,6 +29,7 @@ local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
+local WheelService = require(script.Parent.WheelService)
 
 local DevCommands = {}
 
@@ -149,6 +151,15 @@ function commands.clearInventory(...)
 	table.clear(p.equipped)
 	DataService.push(player)
 	return "cleared"
+end
+
+function commands.forceRarity(rarity: string, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	WheelService.forceRarity(player, rarity)
+	return "next spin: " .. tostring(rarity)
 end
 
 function commands.events()

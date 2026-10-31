@@ -1,6 +1,7 @@
 --!nonstrict
 -- Prize wheel rules shared by the server (rolling) and the client (the
--- prize list): rolls, empty pools and duplicate refunds. Pure, so Lune can
+-- prize list): rolls, empty pools, duplicate refunds, availability and the
+-- published odds. Pure, so Lune can
 -- test it; pools come from Catalog.pool and the rng is a Random.
 
 local Config = require(script.Parent.Config)
@@ -59,6 +60,53 @@ function WheelRules.resolve(inventory: { [string]: boolean }, item: any): Resolu
 	end
 	inventory[item.id] = true
 	return { duplicate = false, refund = 0 }
+end
+
+-- A wheel can only be spun when every rarity it gives odds to has at least
+-- one prize. Otherwise roll() would quietly move that rarity's odds onto the
+-- others and the published odds would be wrong.
+function WheelRules.available(pool: Pool, odds: { [string]: number }): boolean
+	local any = false
+	for _, rarity in Config.Rarities do
+		local p = odds[rarity] or 0
+		if p > 0 then
+			if #pool[rarity] == 0 then
+				return false
+			end
+			any = true
+		end
+	end
+	return any
+end
+
+export type RarityOdds = { rarity: string, odds: number, count: number, each: number }
+
+-- The published odds of a wheel, Common first: each rarity's share in
+-- percent, how many prizes it holds and each prize's share. A rarity with
+-- no prizes has `each` = 0.
+function WheelRules.prizeOdds(pool: Pool, odds: { [string]: number }): { RarityOdds }
+	local out = {}
+	for _, rarity in Config.Rarities do
+		local p = odds[rarity] or 0
+		local count = #pool[rarity]
+		table.insert(out, { rarity = rarity, odds = p, count = count, each = if count > 0 then p / count else 0 })
+	end
+	return out
+end
+
+-- A percentage rounded to Config.OddsPlaces decimal places below its first
+-- non-zero digit, without trailing zeros: 70 / 16 -> "4.375",
+-- 25 / 12 -> "2.0833", 0.5 / 8 -> "0.0625", 14 -> "14".
+function WheelRules.formatPercent(value: number): string
+	if value <= 0 then
+		return "0"
+	end
+	local decimals = math.max(0, Config.OddsPlaces - math.floor(math.log10(value)))
+	local text = ("%." .. decimals .. "f"):format(value)
+	if text:find(".", 1, true) then
+		text = text:gsub("0+$", ""):gsub("%.$", "")
+	end
+	return text
 end
 
 return WheelRules

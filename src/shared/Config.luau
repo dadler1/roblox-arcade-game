@@ -293,7 +293,8 @@ Config.DuplicateRefunds = {
 	Legendary = 100,
 }
 
--- Wheel odds are percentages per rarity.
+-- Wheel odds are percentages per rarity. A wheel can only be spun while every
+-- rarity it gives odds to has at least one prize (WheelRules.available).
 Config.Wheels = {
 	{
 		id = "Basic",
@@ -324,7 +325,14 @@ Config.Season = {
 	odds = { Common = 40, Rare = 35, Epic = 20, Legendary = 5 },
 }
 
-Config.AnnounceRarities = { Epic = true, Legendary = true }
+-- Wins announced to the whole server. Only Legendary: Epic wins are common
+-- enough that announcing them would advertise a paid random item.
+Config.AnnounceRarities = { Legendary = true }
+
+-- Odds in each wheel's "Prizes & odds" list are rounded to this many decimal
+-- places below their first non-zero digit (Roblox's paid-random-items rule
+-- asks for at least 4), e.g. 4.375% and 0.0625%.
+Config.OddsPlaces = 4
 
 Config.Shop = {
 	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes

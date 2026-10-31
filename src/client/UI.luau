@@ -111,6 +111,67 @@ function UI.panel(parent: Instance, name: string, maxSize: Vector2, aspect: numb
 	return frame
 end
 
+-- A prize tile: a rarity stroke, the item's icon on a soft rarity glow (or a
+-- rarity-coloured placeholder with the kind name), the name, and an optional
+-- state pill ("Equipped ✓", "Owned ✓" or "Use in Emotes").
+function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: boolean?): Frame
+	local tile = UI.make("Frame", { BackgroundColor3 = UI.Colors.PanelLight }, { UI.corner(8), UI.stroke(rarityColor, 2) })
+	local art = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(72, 72),
+		BackgroundColor3 = rarityColor,
+		BackgroundTransparency = 0.7,
+		Parent = tile,
+	}, { UI.corner(12) })
+	local placeholder = UI.label({
+		Size = UDim2.fromScale(1, 1),
+		Text = item.kind,
+		TextColor3 = UI.Colors.Text,
+		Font = UI.BodyFont,
+		MaxTextSize = 14,
+		Parent = art,
+	})
+	if item.icon then
+		local image = UI.make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = item.icon, Parent = art })
+		placeholder.Visible = false
+		-- Fall back to the placeholder until (and unless) the icon loads.
+		image.Visible = image.IsLoaded
+		if not image.IsLoaded then
+			placeholder.Visible = true
+			image:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+				image.Visible = image.IsLoaded
+				placeholder.Visible = not image.IsLoaded
+			end)
+		end
+	end
+	UI.label({
+		Position = UDim2.new(0, 4, 0, 80),
+		Size = UDim2.new(1, -8, 0, 20),
+		Text = item.name,
+		TextWrapped = true,
+		Font = UI.BodyFont,
+		MaxTextSize = 16,
+		Parent = tile,
+	})
+	if pill then
+		local p = UI.label({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, -12, 0, 16),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = if pillGood then UI.Colors.Good else UI.Colors.Panel,
+			TextColor3 = if pillGood then Color3.fromRGB(10, 40, 20) else UI.Colors.Text,
+			Text = pill,
+			Font = UI.BodyFont,
+			MaxTextSize = 12,
+			Parent = tile,
+		})
+		UI.corner(8).Parent = p
+	end
+	return tile
+end
+
 function UI.formatNumber(n: number): string
 	local s = tostring(math.floor(n))
 	local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()

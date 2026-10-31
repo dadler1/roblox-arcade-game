@@ -2,6 +2,7 @@
 -- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
 -- open at a time.
 
+local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -14,6 +15,7 @@ local HowToPlay = require(script.Parent.HowToPlay)
 local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
+local WheelRules = require(Shared.WheelRules)
 
 local player = Players.LocalPlayer
 
@@ -42,11 +44,12 @@ function Menus.close()
 	end
 end
 
-local function window(title: string, maxSize: Vector2): (Frame, Frame)
+local function window(title: string, maxSize: Vector2): (Frame, Frame, TextLabel)
 	Menus.close()
 	local panel = UI.panel(gui, title, maxSize)
 	open = panel
-	UI.label({ Size = UDim2.new(1, -50, 0, 36), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = panel })
+	local heading =
+		UI.label({ Name = "Title", Size = UDim2.new(1, -50, 0, 36), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = panel })
 	UI.button({
 		Size = UDim2.new(0, 40, 0, 36),
 		Position = UDim2.new(1, -40, 0, 0),
@@ -57,7 +60,7 @@ local function window(title: string, maxSize: Vector2): (Frame, Frame)
 		Parent = panel,
 	}, Menus.close)
 	local body = UI.make("Frame", { Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 1, -46), BackgroundTransparency = 1, Parent = panel })
-	return panel, body
+	return panel, body, heading
 end
 
 local function scroller(parent: Instance, cellSize: UDim2): ScrollingFrame
@@ -113,9 +116,11 @@ local function playSpin(body: Frame, result: any)
 		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.PanelLight, Parent = wheelFrame },
 		{ UI.corner(999), UI.stroke(UI.Colors.Accent, 4) }
 	)
+	-- Plain segments: the wheel doesn't colour segments by rarity, because
+	-- equal slices would make rare prizes look far more likely than they are.
+	-- The reveal card shows the rarity.
 	local segments = 8
 	for i = 1, segments do
-		local rarity = Config.Rarities[(i - 1) % 4 + 1]
 		local holder = UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -128,7 +133,7 @@ local function playSpin(body: Frame, result: any)
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.4),
 			Size = UDim2.fromScale(0.16, 0.36),
-			BackgroundColor3 = Config.RarityColors[rarity],
+			BackgroundColor3 = if i % 2 == 0 then UI.Colors.Muted else UI.Colors.Panel,
 			Parent = holder,
 		}, { UI.corner(8) })
 	end
@@ -149,9 +154,7 @@ local function playSpin(body: Frame, result: any)
 	})
 
 	-- Segment k (0-based) sits at k * 45 degrees; land it under the pointer.
-	local rarityIndex = rarityOrder(item.rarity) - 1
-	local choices = { rarityIndex, rarityIndex + 4 }
-	local k = choices[math.random(1, 2)]
+	local k = math.random(0, segments - 1)
 	local final = 360 * 5 - k * (360 / segments)
 	local tween = TweenService:Create(spinner, TweenInfo.new(3.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final })
 	tween:Play()
@@ -178,44 +181,231 @@ local function playSpin(body: Frame, result: any)
 	busySpinning = false
 end
 
+-- Opens a panel with a short pop, or instantly with reduced motion.
+local function popIn(panel: Frame)
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	local scale = UI.make("UIScale", { Scale = 0.96, Parent = panel })
+	TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+local function setEnabled(button: TextButton, enabled: boolean)
+	button.Active = enabled
+	button.AutoButtonColor = enabled
+	button.BackgroundTransparency = if enabled then 0 else 0.5
+	button.TextTransparency = if enabled then 0 else 0.5
+end
+
+local function spin(wheel: any)
+	if busySpinning then
+		toast("Wait for the wheel to stop.")
+		return
+	end
+	local ok, message = Net.func("SpinWheel"):InvokeServer(wheel.id)
+	if not ok then
+		toast(message or "Can't spin right now.")
+	end
+end
+
 function Menus.openWheels()
-	local _, body = window("Prize Wheels", Vector2.new(560, 640))
-	local list = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body })
+	local panel, body = window("Prize Wheels", Vector2.new(560, 640))
+	popIn(panel)
+	local list = UI.make("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	local pool = Catalog.pool(nil)
 	for order, wheel in Config.Wheels do
+		local available = WheelRules.available(pool, wheel.odds)
 		local row = UI.make(
 			"Frame",
-			{ Size = UDim2.new(1, 0, 0.24, -8), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
+			{ Size = UDim2.new(1, -8, 0, 112), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
 			{ UI.corner(12), UI.padding(10) }
 		)
-		UI.label({ Size = UDim2.fromScale(0.62, 0.45), Text = wheel.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = row })
+		UI.label({ Size = UDim2.new(0.62, 0, 0, 28), Text = wheel.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = row })
 		UI.label({
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromScale(0.62, 0.5),
+			Position = UDim2.fromOffset(0, 28),
+			Size = UDim2.new(0.62, 0, 0, 18),
 			Text = oddsText(wheel.odds),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = UI.Colors.Muted,
 			Font = UI.BodyFont,
-			TextWrapped = true,
 			MaxTextSize = 16,
 			Parent = row,
 		})
-		UI.button({
-			Name = "Spin" .. wheel.id,
-			Position = UDim2.fromScale(0.66, 0.1),
-			Size = UDim2.fromScale(0.34, 0.8),
-			Text = ("Spin · %d 🎟"):format(wheel.cost),
+		local details = UI.button({
+			Name = "Odds" .. wheel.id,
+			Position = UDim2.new(0, 0, 1, -44),
+			Size = UDim2.new(0.62, 0, 0, 44),
+			Text = "Prizes & odds ›",
+			BackgroundColor3 = UI.Colors.Panel,
+			TextColor3 = UI.Colors.Text,
+			MaxTextSize = 18,
 			Parent = row,
 		}, function()
-			if busySpinning then
-				return
-			end
-			local ok, message = Net.func("SpinWheel"):InvokeServer(wheel.id)
-			if not ok then
-				toast(message or "Can't spin right now.")
+			Menus.openPrizes(wheel)
+		end)
+		UI.stroke(UI.Colors.Muted, 2).Parent = details
+		local b = UI.button({
+			Name = "Spin" .. wheel.id,
+			Position = UDim2.fromScale(0.66, 0),
+			Size = UDim2.fromScale(0.34, 1),
+			Text = if available then ("Spin · %d 🎟"):format(wheel.cost) else "Coming soon",
+			Parent = row,
+		}, function()
+			if available then
+				spin(wheel)
 			end
 		end)
+		setEnabled(b, available)
 	end
+end
+
+-- Every prize a wheel can drop, grouped by rarity with each prize's odds,
+-- before any spin. Required for paid random items: no Robux on this screen.
+function Menus.openPrizes(wheel: any)
+	local panel, body, title = window(wheel.name .. ": prizes & odds", Vector2.new(560, 640))
+	popIn(panel)
+	-- On short screens (phones in landscape) only the Spin button stays
+	-- pinned; the rounding note and refunds move to the end of the list.
+	local screen = gui.AbsoluteSize
+	local short = screen.Y < 500
+	local FOOTER = if short then 50 else 104
+	-- A quiet Back button at the left of the title row.
+	title.Position = UDim2.fromOffset(84, 0)
+	title.Size = UDim2.new(1, -134, 0, 36)
+	UI.button({
+		Name = "Back",
+		Size = UDim2.fromOffset(80, 36),
+		Text = "‹ Back",
+		BackgroundTransparency = 1,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 20,
+		Parent = panel,
+	}, Menus.openWheels)
+	local s = UI.make("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, -FOOTER),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+
+	-- 3 tiles a row on a phone in portrait, 5 in landscape, 4 on bigger screens.
+	local columns = if short then 5 elseif screen.X < 600 then 3 else 4
+
+	local pool = Catalog.pool(nil)
+	local available = WheelRules.available(pool, wheel.odds)
+	for i, r in WheelRules.prizeOdds(pool, wheel.odds) do
+		if r.odds > 0 then
+			UI.label({
+				Size = UDim2.new(1, -8, 0, 24),
+				Text = ("%s · %s%% · %d %s"):format(r.rarity, tostring(r.odds), r.count, if r.count == 1 then "prize" else "prizes"),
+				TextColor3 = Config.RarityColors[r.rarity],
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 20,
+				LayoutOrder = i * 3,
+				Parent = s,
+			})
+			UI.label({
+				Size = UDim2.new(1, -8, 0, 18),
+				Text = if r.count > 0 then ("Each prize: %s%%"):format(WheelRules.formatPercent(r.each)) else "Coming soon",
+				TextColor3 = UI.Colors.Muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = UI.BodyFont,
+				MaxTextSize = 16,
+				LayoutOrder = i * 3 + 1,
+				Parent = s,
+			})
+			local grid = UI.make(
+				"Frame",
+				{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = i * 3 + 2, Parent = s }
+			)
+			UI.make("UIGridLayout", {
+				CellSize = UDim2.new(1 / columns, -8, 0, 120),
+				CellPadding = UDim2.fromOffset(8, 8),
+				SortOrder = Enum.SortOrder.Name,
+				Parent = grid,
+			})
+			for _, item in pool[r.rarity] do
+				local owned = State.profile.inventory[item.id] == true
+				local tile = UI.itemTile(item, Config.RarityColors[r.rarity], if owned then "Owned ✓" else nil, false)
+				tile.Name = item.name
+				tile.Parent = grid
+			end
+		end
+	end
+
+	local footer = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, FOOTER),
+		BackgroundTransparency = 1,
+		Parent = body,
+	})
+	local refunds = {}
+	for _, rarity in Config.Rarities do
+		table.insert(refunds, ("%s %d"):format(rarity, Config.DuplicateRefunds[rarity] or 0))
+	end
+	local notes = footer
+	if short then
+		notes = UI.make("Frame", { Size = UDim2.new(1, -8, 0, 56), BackgroundTransparency = 1, LayoutOrder = 100, Parent = s })
+	end
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 18),
+		Text = "Odds are rounded, so the odds shown may not add up to exactly 100%.",
+		TextColor3 = UI.Colors.Muted,
+		Font = UI.BodyFont,
+		MaxTextSize = 16,
+		Parent = notes,
+	})
+	UI.label({
+		Position = UDim2.fromOffset(0, 20),
+		Size = UDim2.new(1, 0, 0, 34),
+		Text = "Duplicates refund tickets: " .. table.concat(refunds, " · "),
+		TextColor3 = UI.Colors.Muted,
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		MaxTextSize = 16,
+		Parent = notes,
+	})
+	local spinButton = UI.button({
+		Name = "Spin",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 44),
+		Parent = footer,
+	}, function()
+		if available and State.profile.tickets >= wheel.cost then
+			spin(wheel)
+		end
+	end)
+	local function refresh()
+		local need = wheel.cost - State.profile.tickets
+		if not available then
+			spinButton.Text = "Coming soon"
+		elseif need > 0 then
+			spinButton.Text = ("Need %d more 🎟"):format(need)
+		else
+			spinButton.Text = ("Spin · %d 🎟"):format(wheel.cost)
+		end
+		setEnabled(spinButton, available and need <= 0)
+	end
+	refresh()
+	local conn = State.changed:Connect(refresh)
+	panel.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
 end
 
 function Menus.showSpin(result: any)
