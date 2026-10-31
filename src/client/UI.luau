@@ -12,6 +12,7 @@ UI.Colors = {
 	Muted = Color3.fromRGB(170, 165, 185),
 	Accent = Color3.fromRGB(255, 196, 64),
 	Good = Color3.fromRGB(90, 200, 120),
+	OnGood = Color3.fromRGB(10, 40, 20), -- text on a Good background
 	Bad = Color3.fromRGB(230, 80, 80),
 	Red = Color3.fromRGB(225, 55, 55),
 	Blue = Color3.fromRGB(50, 120, 235),
@@ -126,7 +127,7 @@ function UI.itemArt(item: any, rarityColor: Color3, size: number): Frame
 		Text = item.kind,
 		TextColor3 = UI.Colors.Text,
 		Font = UI.BodyFont,
-		MaxTextSize = 14,
+		MaxTextSize = 16,
 		Parent = art,
 	})
 	if item.icon then
@@ -145,17 +146,20 @@ function UI.itemArt(item: any, rarityColor: Color3, size: number): Frame
 	return art
 end
 
--- A prize tile: a rarity stroke, the item's art (UI.itemArt), the name, and
--- an optional state pill ("Equipped ✓", "Owned ✓" or "Use in Emotes").
+-- A prize tile (UI.TILE_HEIGHT tall): a rarity stroke, the item's art
+-- (UI.itemArt), the name on up to 2 lines, and an optional state pill
+-- ("Equipped ✓", "Owned ✓" or "Use in Emotes").
+UI.TILE_HEIGHT = 136
+
 function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: boolean?): Frame
 	local tile = UI.make("Frame", { BackgroundColor3 = UI.Colors.PanelLight }, { UI.corner(8), UI.stroke(rarityColor, 2) })
 	local art = UI.itemArt(item, rarityColor, 72)
 	art.AnchorPoint = Vector2.new(0.5, 0)
-	art.Position = UDim2.new(0.5, 0, 0, 6)
+	art.Position = UDim2.new(0.5, 0, 0, 4)
 	art.Parent = tile
 	UI.label({
-		Position = UDim2.new(0, 4, 0, 80),
-		Size = UDim2.new(1, -8, 0, 20),
+		Position = UDim2.new(0, 4, 0, 78),
+		Size = UDim2.new(1, -8, 0, 34),
 		Text = item.name,
 		TextWrapped = true,
 		Font = UI.BodyFont,
@@ -166,13 +170,13 @@ function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: bo
 		local p = UI.label({
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -4),
-			Size = UDim2.new(1, -12, 0, 16),
+			Size = UDim2.new(1, -8, 0, 20),
 			BackgroundTransparency = 0,
 			BackgroundColor3 = if pillGood then UI.Colors.Good else UI.Colors.Panel,
-			TextColor3 = if pillGood then Color3.fromRGB(10, 40, 20) else UI.Colors.Text,
+			TextColor3 = if pillGood then UI.Colors.OnGood else UI.Colors.Text,
 			Text = pill,
 			Font = UI.BodyFont,
-			MaxTextSize = 12,
+			MaxTextSize = 16,
 			Parent = tile,
 		})
 		UI.corner(8).Parent = p

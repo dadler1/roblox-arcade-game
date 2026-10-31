@@ -176,7 +176,7 @@ local function playSpin(body: Frame, result: any)
 		Size = UDim2.new(0.9, 0, 0, artSize + 132),
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = body,
-	}, { UI.corner(14), UI.stroke(Config.RarityColors[item.rarity], 4), UI.padding(10) })
+	}, { UI.corner(12), UI.stroke(Config.RarityColors[item.rarity], 2), UI.padding(12) })
 	local art = UI.itemArt(item, Config.RarityColors[item.rarity], artSize)
 	art.AnchorPoint = Vector2.new(0.5, 0)
 	art.Position = UDim2.fromScale(0.5, 0)
@@ -207,10 +207,13 @@ local function playSpin(body: Frame, result: any)
 end
 
 -- 3 item tiles a row on a phone in portrait, 5 in landscape, 4 on bigger
--- screens.
-local function tileColumns(): number
+-- screens, but never so many that a tile drops below 96 px. `maxWidth` is
+-- the panel's size cap.
+local function tileColumns(maxWidth: number): number
 	local screen = gui.AbsoluteSize
-	return if screen.Y < 500 then 5 elseif screen.X < 600 then 3 else 4
+	local preferred = if screen.Y < 500 then 5 elseif screen.X < 600 then 3 else 4
+	local width = math.min(screen.X * 0.92, maxWidth) - 32 -- panel padding and scroll bar
+	return math.clamp(math.floor((width + 8) / 104), 2, preferred)
 end
 
 -- Opens a panel with a short pop, or instantly with reduced motion.
@@ -333,7 +336,7 @@ function Menus.openPrizes(wheel: any)
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
 
-	local columns = tileColumns()
+	local columns = tileColumns(560)
 
 	local pool = Catalog.pool(nil)
 	local available = WheelRules.available(pool, wheel.odds)
@@ -363,7 +366,7 @@ function Menus.openPrizes(wheel: any)
 				{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = i * 3 + 2, Parent = s }
 			)
 			UI.make("UIGridLayout", {
-				CellSize = UDim2.new(1 / columns, -8, 0, 120),
+				CellSize = UDim2.new(1 / columns, -8, 0, UI.TILE_HEIGHT),
 				CellPadding = UDim2.fromOffset(8, 8),
 				SortOrder = Enum.SortOrder.Name,
 				Parent = grid,
@@ -502,7 +505,7 @@ function Menus.openCustomize()
 					{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order * 2 + 1, Parent = s }
 				)
 				UI.make("UIGridLayout", {
-					CellSize = UDim2.new(1 / tileColumns(), -8, 0, 120),
+					CellSize = UDim2.new(1 / tileColumns(620), -8, 0, UI.TILE_HEIGHT),
 					CellPadding = UDim2.fromOffset(8, 8),
 					SortOrder = Enum.SortOrder.LayoutOrder,
 					Parent = grid,
@@ -514,19 +517,31 @@ function Menus.openCustomize()
 					local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
 					tile.LayoutOrder = i
 					tile.Parent = grid
-					-- The whole tile is the button.
-					UI.make("TextButton", {
+					-- The whole tile is the button; it dims while pressed.
+					local press = UI.make("TextButton", {
 						Name = "Equip",
 						Size = UDim2.fromScale(1, 1),
+						BackgroundColor3 = Color3.new(0, 0, 0),
 						BackgroundTransparency = 1,
 						Text = "",
 						Parent = tile,
-					}).Activated
-						:Connect(function()
-							if slot then
-								Net.event("Equip"):FireServer(item.id)
-							end
-						end)
+					}, { UI.corner(8) })
+					press.MouseButton1Down:Connect(function()
+						press.BackgroundTransparency = 0.7
+					end)
+					press.MouseButton1Up:Connect(function()
+						press.BackgroundTransparency = 1
+					end)
+					press.MouseLeave:Connect(function()
+						press.BackgroundTransparency = 1
+					end)
+					press.Activated:Connect(function()
+						if slot then
+							Net.event("Equip"):FireServer(item.id)
+						else
+							toast("Play emotes from the Emotes menu.")
+						end
+					end)
 				end
 			end
 		end
