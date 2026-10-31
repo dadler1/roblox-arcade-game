@@ -53,6 +53,8 @@ Config.Data = {
 	LockRetrySeconds = 3,
 	MaxReceipts = 50, -- processed purchase ids kept per player
 	ShutdownSaveSeconds = 25, -- BindToClose budget
+	StudioStoreSuffix = "_studio", -- Studio playtests use "PlayerData_studio", not the live store
+	UseLiveStoreInStudio = false, -- true only for a deliberate migration test against the live save
 }
 
 -- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.

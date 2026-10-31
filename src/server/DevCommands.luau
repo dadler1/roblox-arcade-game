@@ -10,13 +10,14 @@
 --   dev:Invoke("stand")                     -- leave any seat or game
 --   dev:Invoke("teleport", "SnackBar")      -- teleport into a venue zone
 --   dev:Invoke("state")                     -- a one-line status summary
+--   dev:Invoke("resetProfile")              -- back to a new player (test store only)
 --   dev:Invoke("profile")                   -- the loaded profile and lock id, as JSON
 --   dev:Invoke("events")                    -- the last analytics events, as JSON
 --   dev:Invoke("restricted", true)          -- pretend paid random items are restricted
---   dev:Invoke("clearInventory")            -- empty the inventory (saved: restore after)
+--   dev:Invoke("clearInventory")            -- empty the inventory (saved to the test store)
 --   dev:Invoke("forceRarity", "Legendary")  -- the next wheel spin lands on this rarity
 --   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
---   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved: restore after)
+--   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved to the test store)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -114,8 +115,9 @@ function commands.state(...)
 	end
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local seat = humanoid and humanoid.SeatPart
-	return ("%s: tickets=%s inGame=%s seat=%s"):format(
+	return ("%s: store=%s tickets=%s inGame=%s seat=%s"):format(
 		player.Name,
+		DataService.activeStoreName(),
 		tostring(player:GetAttribute("Tickets")),
 		tostring(player:GetAttribute("InGame")),
 		if seat then seat:GetFullName() else "none"
@@ -134,6 +136,14 @@ function commands.profile(...)
 		temporary = DataService.isTemporary(player),
 		profile = p,
 	})
+end
+
+function commands.resetProfile(...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	return DataService.resetProfile(player)
 end
 
 function commands.restricted(on: boolean?, ...)

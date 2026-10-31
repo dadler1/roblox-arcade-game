@@ -22,9 +22,10 @@ local PayoutRules = require(script.Parent.PayoutRules)
 local ProfileSchema = require(script.Parent.ProfileSchema)
 local ReceiptRules = require(script.Parent.ReceiptRules)
 local SessionLock = require(script.Parent.SessionLock)
+local StoreRules = require(script.Parent.StoreRules)
 local TicketWallet = require(script.Parent.TicketWallet)
 
-local STORE_NAME = "PlayerData_v1"
+local STORE_BASE = "PlayerData_v1"
 
 local MESSAGES = {
 	stillSaving = "Your tickets are still saving from your last visit. Please rejoin in a minute. Nothing is lost.",
@@ -52,6 +53,14 @@ type TicketObserver = (player: Player, delta: number, balance: number, reason: a
 type SessionObserver = (player: Player, outcome: string, waited: number, fromV1: boolean) -> ()
 
 local DataService = {}
+
+-- Every store goes through this, so Studio playtests never touch a live one.
+function DataService.storeName(base: string): string
+	return StoreRules.storeName(base, Config.Data.StudioStoreSuffix, RunService:IsStudio(), Config.Data.UseLiveStoreInStudio)
+end
+
+local STORE_NAME = DataService.storeName(STORE_BASE)
+print("[DataService] using data store", STORE_NAME)
 
 local store: DataStore? = nil
 do
@@ -156,6 +165,33 @@ function DataService.playSeconds(player: Player): number
 		return 0
 	end
 	return s.profile.playSeconds + (os.clock() - s.since)
+end
+
+-- The name of the store this server saves to (dev commands).
+function DataService.activeStoreName(): string
+	return STORE_NAME
+end
+
+-- Dev only: puts the player's profile back to a new player's state. The
+-- session lock stays; the next save writes the defaults. Refuses on the live
+-- store.
+function DataService.resetProfile(player: Player): string
+	local s = sessions[player]
+	if not s then
+		return "no profile"
+	end
+	if not RunService:IsStudio() or STORE_NAME == STORE_BASE then
+		return "error: resetProfile refuses to run on the live store"
+	end
+	ProfileSchema.resetInPlace(s.profile)
+	s.extras = {}
+	s.since = os.clock()
+	player:SetAttribute("Tickets", s.profile.tickets)
+	DataService.push(player)
+	if DataService.canSave(player) and DataService.save(player) then
+		return "reset"
+	end
+	return "reset (not saved yet)"
 end
 
 -- The lock id this server holds for the player (dev commands and tests).

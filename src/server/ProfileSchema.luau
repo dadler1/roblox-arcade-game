@@ -53,6 +53,17 @@ end
 -- A profile with every known field taken from `data` when its type matches,
 -- and the default otherwise. Unknown fields (schemaVersion, session) are
 -- dropped.
+-- Dev only: puts a profile back to a new player's state, keeping the same table
+-- so everything holding it sees the change.
+function ProfileSchema.resetInPlace(profile: any)
+	for k in profile do
+		profile[k] = nil
+	end
+	for k, v in ProfileSchema.new() do
+		profile[k] = v
+	end
+end
+
 function ProfileSchema.reconcile(data: any): Profile
 	local p = ProfileSchema.new()
 	if type(data) ~= "table" then
