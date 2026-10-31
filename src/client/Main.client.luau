@@ -197,6 +197,7 @@ State.changed:Connect(function()
 end)
 player:GetAttributeChangedSignal("ShopRestricted"):Connect(function()
 	plus.Visible = shopOffered()
+	spinButton:SetAttribute("CanSpin", State.spinnable() >= Config.Wheels[1].cost)
 end)
 -- A short pulse when a spin first becomes affordable, then it stops: no
 -- constant pull toward the wheels. Off with reduced motion.

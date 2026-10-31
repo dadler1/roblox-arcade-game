@@ -63,6 +63,8 @@ function ProfileSchema.reconcile(data: any): Profile
 			(p :: any)[k] = v
 		end
 	end
+	-- An older build may have spent tickets without knowing which were bought.
+	p.paidTickets = math.clamp(p.paidTickets, 0, math.max(0, p.tickets))
 	return p
 end
 

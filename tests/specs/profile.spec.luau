@@ -103,6 +103,18 @@ return function(t)
 		t.equal("reconcile drops session", ProfileSchema.reconcile(written).session, nil)
 	end
 
+	-- Bought tickets (A3a): an old save has none, and the count never exceeds
+	-- the balance (an older build may have spent them).
+	do
+		t.equal("old save has no bought tickets", ProfileSchema.reconcile(v1Save()).paidTickets, 0)
+		local stored = v1Save() :: any
+		stored.tickets = 30
+		stored.paidTickets = 100
+		t.equal("bought tickets capped at the balance", ProfileSchema.reconcile(stored).paidTickets, 30)
+		stored.paidTickets = -5
+		t.equal("bought tickets never negative", ProfileSchema.reconcile(stored).paidTickets, 0)
+	end
+
 	-- Analytics fields (A5): kept when valid, defaulted when the wrong type.
 	do
 		local stored = v1Save() :: any
