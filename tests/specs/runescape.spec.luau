@@ -4,7 +4,9 @@
 
 return function(t)
 	local Sim = t.load("src/shared/Sim/RunEscape.luau")
-	local Level = t.load("src/shared/Sim/RunEscapeLevel.luau")
+	local Gen = t.load("src/shared/Sim/RunEscapeGen.luau")
+	local SEED = 777
+	local Level = Gen.generate(SEED) -- the real game builds each round from a seed
 	local Game = t.load("src/server/Games/RunEscape.luau")
 	local C = t.load("src/shared/Config.luau").RunEscape
 
@@ -126,12 +128,13 @@ return function(t)
 	t.check("and scores well", played.points >= 40)
 
 	-- Replaying the recorded inputs gives the same run
-	local again = Sim.replay(inputs, Sim.RoundTicks)
+	local again = Sim.replay(inputs, Sim.RoundTicks, Level)
 	t.check("replay matches the live run", again.tick == bot.tick and again.points == bot.points and again.finishedAt == bot.finishedAt)
 
 	-- The server replays reported inputs and pays the same score
 	local result
 	local server = Game.new({
+		seed = SEED,
 		send = function() end,
 		finish = function(res)
 			result = res

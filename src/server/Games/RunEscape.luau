@@ -6,6 +6,7 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Gen = require(Shared.Sim.RunEscapeGen)
 local Sim = require(Shared.Sim.RunEscape)
 
 local C = Config.RunEscape
@@ -18,6 +19,7 @@ RunEscape.__index = RunEscape
 function RunEscape.new(ctx: any)
 	local self = setmetatable({}, RunEscape)
 	self.ctx = ctx
+	self.level = Gen.generate(ctx.seed or 1) -- the client builds the same course from the same seed
 	self.alive = true
 	self.startAt = 0
 	self.inputs = {} :: { { number } }
@@ -30,7 +32,7 @@ end
 
 function RunEscape:start()
 	self.startAt = workspace:GetServerTimeNow() + C.IntroSeconds
-	self.ctx.send(nil, { startAt = self.startAt })
+	self.ctx.send(nil, { startAt = self.startAt, checksum = Gen.checksum(self.level) })
 	task.delay(C.IntroSeconds + C.RoundSeconds + 1.5, function()
 		self:finish()
 	end)
@@ -74,7 +76,7 @@ function RunEscape:finish()
 		return
 	end
 	self.alive = false
-	local played = Sim.replay(self.inputs, math.max(0, self:elapsedTicks() + GRACE_TICKS))
+	local played = Sim.replay(self.inputs, math.max(0, self:elapsedTicks() + GRACE_TICKS), self.level)
 	self.ctx.finish(Sim.result(played))
 end
 

@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Gen = require(Shared.Sim.RunEscapeGen)
 local Sim = require(Shared.Sim.RunEscape)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
@@ -86,7 +87,8 @@ return {
 			end
 		end
 
-		local level = (Sim.new() :: any).level
+		-- The same course the server builds from the same seed.
+		local level = Gen.generate(ctx.seed or 1)
 		local grounds, platforms, movers, crushers, bots, tokens = {}, {}, {}, {}, {}, {}
 		for i in level.ground do
 			local f = frame(Color3.fromRGB(70, 46, 110), 3)
@@ -543,7 +545,10 @@ return {
 		return {
 			onState = function(data: any)
 				if data.startAt and not state then
-					state = Sim.new()
+					state = Sim.new(level)
+					if data.checksum and data.checksum ~= Gen.checksum(level) then
+						warn("[RunEscape] course differs from the server's", data.checksum, Gen.checksum(level))
+					end
 					startAt = data.startAt
 				end
 			end,

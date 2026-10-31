@@ -223,7 +223,7 @@ Config.BasketToss = {
 }
 
 -- Run and Escape: an auto-running side-scroller. Units are blocks: x to the
--- right, y up, the floor at y = 0. The level itself is Shared.Sim.RunEscapeLevel.
+-- right, y up, the floor at y = 0. Each round's course is built from a seed by Shared.Sim.RunEscapeGen (chunks cut from Shared.Sim.RunEscapeLevel).
 Config.RunEscape = {
 	RoundSeconds = 75,
 	IntroSeconds = 4,
@@ -250,6 +250,20 @@ Config.RunEscape = {
 	TokenPoints = { 1, 2, 3, 4 }, -- bronze, silver, gold, rainbow
 	BonusPerSecond = 1, -- for each whole second left at the exit doors
 	MaxEvents = 4000,
+	-- Each round's course is built from a seed (Sim/RunEscapeGen).
+	Gen = {
+		-- A level has MinChunks..MaxChunks chunks, start and exit included.
+		MinChunks = 9,
+		MaxChunks = 11,
+		TierAt = { 1, 1, 2, 2, 2, 3, 3, 3, 3 }, -- difficulty tier of the 1st, 2nd... chunk after the start
+		MaxRetries = 8,
+		DoorMin = 360, -- the exit doors' distance: about 45-56 s at the default run speed
+		DoorMax = 450,
+		TokenPointsMin = 60, -- a level's tokens are worth this much at most/least (the hand-made course: 84)
+		TokenPointsMax = 90,
+		ReachMargin = 0.85, -- reachable() uses this share of a jump's distance
+		HeightMargin = 0.9, -- ...and this share of its height
+	},
 }
 
 -- Mountain Racers: a downhill car race. Distances are track units: d along

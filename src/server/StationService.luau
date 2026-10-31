@@ -368,6 +368,7 @@ local function startMatch(station: Station)
 	station.lobbyToken += 1
 	local matchId = HttpService:GenerateGUID(false)
 	station.matchId = matchId
+	local matchSeed = Random.new():NextInteger(1, 2147483646)
 	local function stillHere(p: Player): boolean
 		local entry = seatedAt[p]
 		return entry ~= nil and entry.station == station
@@ -376,6 +377,7 @@ local function startMatch(station: Station)
 	local ctx = {
 		players = roster,
 		matchId = matchId,
+		seed = matchSeed, -- generated games (Run and Escape, Mountain Racers) build their course from it
 		send = function(index: number?, data: any)
 			for i, p in roster do
 				if (index == nil or index == i) and stillHere(p) then
@@ -412,6 +414,7 @@ local function startMatch(station: Station)
 			you = i,
 			names = names,
 			userIds = userIds,
+			seed = matchSeed,
 		})
 	end
 	station.startedAt = os.clock()

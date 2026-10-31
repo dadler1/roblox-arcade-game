@@ -343,6 +343,7 @@ Net.event("MatchStart").OnClientEvent:Connect(function(start)
 	local controller = GameUIs[start.gameType].mount(shell, {
 		you = start.you,
 		names = start.names,
+		seed = start.seed,
 		send = function(payload)
 			Net.event("MatchInput"):FireServer(matchId, payload)
 		end,
