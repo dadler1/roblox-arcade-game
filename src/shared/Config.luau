@@ -295,6 +295,23 @@ Config.DuplicateRefunds = {
 	Legendary = 100,
 }
 
+-- The spin menu's wheel drawing (WheelArt).
+Config.WheelArt = {
+	Segments = 8,
+	Turns = 5, -- full turns before it stops
+	SliversPerWedge = 12, -- radial slivers that fill one wedge
+	RimThickness = 12, -- pixels
+}
+
+-- The prize wheel in the lobby turns when anyone in the server spins (at most
+-- once per MinSeconds); it never shows who spun or what they won.
+Config.VenueWheel = {
+	MinSeconds = 20,
+	Turns = 2.5,
+	SpinSeconds = 4,
+	CelebrateSeconds = 5, -- gold flash and winner sign after a Legendary win
+}
+
 -- Wheel odds are percentages per rarity. A wheel can only be spun while every
 -- rarity it gives odds to has at least one prize (WheelRules.available).
 Config.Wheels = {

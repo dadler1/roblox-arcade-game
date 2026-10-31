@@ -16,6 +16,7 @@ local HowToPlay = require(script.Parent.HowToPlay)
 local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
+local WheelArt = require(Shared.WheelArt)
 local WheelRules = require(Shared.WheelRules)
 
 local player = Players.LocalPlayer
@@ -116,54 +117,99 @@ local function playSpin(body: Frame, result: any)
 		Parent = body,
 	})
 	UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = wheelFrame })
-	local spinner = UI.make(
-		"Frame",
-		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.PanelLight, Parent = wheelFrame },
-		{ UI.corner(999), UI.stroke(UI.Colors.Accent, 4) }
-	)
-	-- Plain segments: the wheel doesn't colour segments by rarity, because
-	-- equal slices would make rare prizes look far more likely than they are.
-	-- The reveal card shows the rarity.
-	local segments = 8
-	for i = 1, segments do
-		local holder = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Rotation = (i - 1) * (360 / segments),
-			Parent = spinner,
-		})
-		UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromScale(0.5, 0.4),
-			Size = UDim2.fromScale(0.16, 0.36),
-			BackgroundColor3 = if i % 2 == 0 then UI.Colors.Muted else UI.Colors.Panel,
-			Parent = holder,
-		}, { UI.corner(8) })
-	end
+	-- Plain wedges: the wheel doesn't colour them by rarity, because equal
+	-- slices would make rare prizes look far more likely than they are. The
+	-- reveal card shows the rarity.
+	-- The light disc, and the wedges on top of it turning as one. Wedges
+	-- are plain frames only: every second wedge is a fan of thin radial
+	-- slivers over the disc, so there is no clipping and no two wedges share
+	-- an edge. The rim ring covers the slivers' outer ends.
 	UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.16, 0.16),
+		Size = UDim2.fromScale(0.9, 0.9),
+		BackgroundColor3 = UI.Colors.PanelLight,
+		Parent = wheelFrame,
+	}, { UI.corner(999) })
+	local spinner = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.9, 0.9),
+		BackgroundTransparency = 1,
+		Parent = wheelFrame,
+	})
+	local segments = Config.WheelArt.Segments
+	-- A sliver this wide leaves no gap at the rim between neighbours.
+	local width = 1.15 * math.tan(math.rad(180 / segments / Config.WheelArt.SliversPerWedge))
+	for _, w in WheelArt.wedges(segments) do
+		if w.index % 2 == 1 then
+			for _, angle in WheelArt.slivers(w, Config.WheelArt.SliversPerWedge) do
+				local holder = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = angle, Parent = spinner })
+				UI.make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.fromScale(0.5, 0),
+					Size = UDim2.fromScale(width, 0.5),
+					BackgroundColor3 = UI.Colors.PanelLight:Lerp(UI.Colors.Muted, 0.3),
+					BorderSizePixel = 0,
+					Parent = holder,
+				})
+			end
+		end
+	end
+	-- The rim: a gold ring drawn outside a still circle, so it sits over the
+	-- disc's edge.
+	UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.88, 0.88),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = wheelFrame,
+	}, { UI.corner(999), UI.stroke(UI.Colors.Accent, Config.WheelArt.RimThickness) })
+	local wheelName = "Prize Wheel"
+	for _, wheel in Config.Wheels do
+		if wheel.id == result.wheel then
+			wheelName = wheel.name
+		end
+	end
+	local hub = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.28, 0.28),
 		BackgroundColor3 = UI.Colors.Accent,
-		Parent = spinner,
+		ZIndex = 3,
+		Parent = wheelFrame,
 	}, { UI.corner(999) })
 	UI.label({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.02),
-		Size = UDim2.fromScale(0.12, 0.1),
+		Size = UDim2.fromScale(0.8, 0.5),
+		Position = UDim2.fromScale(0.1, 0.25),
+		Text = wheelName,
+		TextColor3 = UI.Colors.Panel,
+		ZIndex = 4,
+		Parent = hub,
+	})
+	-- The pointer sits on the rim and doesn't turn with the wheel.
+	UI.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.03),
+		Size = UDim2.fromScale(0.14, 0.12),
 		Text = "▼",
-		TextColor3 = Color3.new(1, 1, 1),
+		TextColor3 = UI.Colors.Red,
+		ZIndex = 5,
 		Parent = wheelFrame,
 	})
 
-	-- Segment k (0-based) sits at k * 45 degrees; land it under the pointer.
+	-- Wedge k sits at k * 45 degrees; land it under the pointer. Reduced
+	-- motion shows the stopped wheel with no tween.
 	local k = math.random(0, segments - 1)
-	local final = 360 * 5 - k * (360 / segments)
-	local tween = TweenService:Create(spinner, TweenInfo.new(3.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final })
-	tween:Play()
-	tween.Completed:Wait()
+	local final = WheelArt.landing(segments, k + 1, Config.WheelArt.Turns)
+	if GuiService.ReducedMotionEnabled then
+		spinner.Rotation = final
+	else
+		local tween = TweenService:Create(spinner, TweenInfo.new(3.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final })
+		tween:Play()
+		tween.Completed:Wait()
+	end
 
 	-- The reveal: the prize's icon on its rarity glow, then rarity and name.
 	-- It pops in, or appears at once with reduced motion.
