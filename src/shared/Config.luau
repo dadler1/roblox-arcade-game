@@ -267,8 +267,9 @@ Config.RunEscape = {
 }
 
 -- Mountain Racers: a downhill car race. Distances are track units: d along
--- the road from the start, x across it (0 is the middle). The track itself
--- is Shared.Sim.RacerTrack.
+-- the road from the start, x across it (0 is the middle). Each race's track
+-- is built from a seed by Shared.Sim.RacerTrackGen; Shared.Sim.RacerTrack is
+-- the hand-made fallback.
 Config.MountainRacers = {
 	IntroSeconds = 4, -- 3-2-1-GO
 	TimeLimitSeconds = 100, -- racers still on the road then don't finish
@@ -291,6 +292,20 @@ Config.MountainRacers = {
 	BumpSpeedShare = 0.85, -- speed kept over a bump
 	RampAirSeconds = 0.9,
 	MaxEvents = 4000,
+	-- Each race's track is built from a seed (Sim/RacerTrackGen).
+	Gen = {
+		TargetSeconds = 70, -- a clean run takes this long (the road is as long as that needs)
+		EasyDistance = 600, -- only the easy kinds before this distance
+		StartGap = 200, -- clear road before the first row
+		FinishStraight = 260, -- clear road, two boost strips and a rock before the line
+		MinRowGap = 90, -- rows of obstacles are at least this far apart
+		RowGapExtra = 40, -- up to this much more
+		PassMargin = 1.0, -- free road beyond the car's width in every row
+		Weights = {
+			easy = { rock_single = 3, rock_pair = 2, log_gap = 3, bump_row = 2, boost_edge = 2 },
+			hard = { rock_pair = 1, log_gap = 1, log_two_gaps = 3, narrow_pass = 2, slalom = 2, ramp_log = 2, boost_between = 2, bump_row = 1, boost_edge = 1 },
+		},
+	},
 }
 
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }

@@ -4,7 +4,9 @@
 
 return function(t)
 	local Sim = t.load("src/shared/Sim/Racer.luau")
-	local Track = t.load("src/shared/Sim/RacerTrack.luau")
+	local TrackGen = t.load("src/shared/Sim/RacerTrackGen.luau")
+	local SEED = 4321
+	local Track = TrackGen.generate(SEED) -- the real game builds each race from a seed
 	local Game = t.load("src/server/Games/MountainRacers.luau")
 	local C = t.load("src/shared/Config.luau").MountainRacers
 
@@ -97,12 +99,13 @@ return function(t)
 		end
 	end
 	t.check("the track can be driven cleanly", bot.finishedAt ~= nil and bot.crashes == 0)
-	t.check("in a sensible time", bot.finishedAt and bot.finishedAt / C.TickRate < 60)
+	t.check("in a sensible time", bot.finishedAt and bot.finishedAt / C.TickRate < C.TimeLimitSeconds - 10)
 
 	-- The server steps each car from its inputs and ranks them
 	local result
 	local frames = 0
 	local server = Game.new({
+		seed = SEED,
 		players = { 1, 2, 3 },
 		send = function() end,
 		frame = function()

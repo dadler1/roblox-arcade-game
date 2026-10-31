@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Gen = require(Shared.Sim.RacerTrackGen)
 local Sim = require(Shared.Sim.Racer)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
@@ -102,7 +103,8 @@ return {
 		end
 
 		-- Track -------------------------------------------------------------------
-		local track = Sim.new().track
+		-- The same track the server builds from the same seed.
+		local track = Gen.generate(ctx.seed or 1)
 		local half = track.halfWidth
 		local segment = 0
 		for d = -40, track.length + 120, SEGMENT do
@@ -566,7 +568,10 @@ return {
 		return {
 			onState = function(data: any)
 				if data.startAt and not car then
-					car = Sim.new()
+					car = Sim.new(track)
+					if data.checksum and data.checksum ~= Gen.checksum(track) then
+						warn("[MountainRacers] track differs from the server's", data.checksum, Gen.checksum(track))
+					end
 					startAt = data.startAt
 				end
 			end,

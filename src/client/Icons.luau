@@ -1,0 +1,24 @@
+--!nonstrict
+-- The icon set for the game UI kit (UI.icon). `id` is an uploaded white PNG
+-- (asset id, once uploaded to the group); until then `glyph` is drawn as text,
+-- so every screen already works.
+--
+-- To add art: export the icon from Lucide or Tabler (MIT) or Kenney UI (CC0)
+-- as a white PNG, upload it to the group, and paste its rbxassetid here.
+
+return {
+	ticket = { glyph = "🎟", id = nil },
+	heart = { glyph = "❤", id = nil },
+	star = { glyph = "⭐", id = nil },
+	timer = { glyph = "⏱", id = nil },
+	trophy = { glyph = "🏆", id = nil },
+	pause = { glyph = "⏸", id = nil },
+	close = { glyph = "✕", id = nil },
+	play = { glyph = "▶", id = nil },
+	arrow = { glyph = "➜", id = nil },
+	sound = { glyph = "🔊", id = nil },
+	help = { glyph = "❓", id = nil },
+	flag = { glyph = "🏁", id = nil },
+	flame = { glyph = "🔥", id = nil },
+	spinner = { glyph = "⏳", id = nil },
+}

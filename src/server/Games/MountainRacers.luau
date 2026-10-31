@@ -9,6 +9,7 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Gen = require(Shared.Sim.RacerTrackGen)
 local Sim = require(Shared.Sim.Racer)
 
 local C = Config.MountainRacers
@@ -24,9 +25,10 @@ function MountainRacers.new(ctx: any)
 	self.alive = true
 	self.startAt = 0
 	self.count = #ctx.players
+	self.track = Gen.generate(ctx.seed or 1) -- every racer's client builds the same track from the same seed
 	self.cars, self.inputs, self.cursor, self.bits, self.out = {}, {}, {}, {}, {}
 	for i = 1, self.count do
-		self.cars[i] = Sim.new()
+		self.cars[i] = Sim.new(self.track)
 		self.inputs[i] = {}
 		self.cursor[i] = 1
 		self.bits[i] = 0
@@ -41,7 +43,7 @@ end
 
 function MountainRacers:start()
 	self.startAt = workspace:GetServerTimeNow() + C.IntroSeconds
-	self.ctx.send(nil, { startAt = self.startAt, count = self.count })
+	self.ctx.send(nil, { startAt = self.startAt, count = self.count, checksum = Gen.checksum(self.track) })
 	task.spawn(function()
 		while self.alive do
 			task.wait(FRAME_SECONDS)
