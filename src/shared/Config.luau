@@ -57,6 +57,20 @@ Config.Data = {
 	UseLiveStoreInStudio = false, -- true only for a deliberate migration test against the live save
 }
 
+-- The game UI kit (client/UI: chunkyButton, pill, countdown, bezel).
+Config.UIKit = {
+	ButtonRadius = 16,
+	PopScale = 0.94, -- a pressed button shrinks to this...
+	PopDownSeconds = 0.08, -- ...in this long
+	PopUpSeconds = 0.12, -- and springs back in this long
+	MinTap = 44, -- px: the smallest button side on a phone
+	MinText = 16, -- px: the smallest text
+	CountdownSeconds = 1, -- per number
+	CountdownGoSeconds = 0.6, -- how long GO! stays
+	CountdownPop = 1.5, -- each number starts this big and settles
+	PillHeight = 36, -- px
+}
+
 -- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.
 Config.Analytics = {
 	Enabled = true,

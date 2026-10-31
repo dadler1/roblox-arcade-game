@@ -30,12 +30,14 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	local arcade = ARCADE[start.gameType] == true
 	local panel = UI.panel(parent, "GamePanel", Vector2.new(720, 760))
 	if arcade then
-		panel.BackgroundColor3 = Color3.fromRGB(12, 10, 22)
-		panel:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(255, 70, 200)
+		UI.bezel(panel, start.gameType)
 	end
 	self.panel = panel
 
 	local header = UI.make("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = panel })
+	self.header = header
+	self.pillRow = nil :: Frame?
+	self.usesPills = false
 	self.nameplates = {}
 	-- One or two players: plates at the ends with the status between them.
 	-- Three or more: a row of plates, and the status moves to the footer.
@@ -117,14 +119,13 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 		MaxTextSize = 20,
 		Parent = footer,
 	})
-	UI.button({
-		Size = UDim2.new(0.26, 0, 1, 0),
-		Position = UDim2.fromScale(0.74, 0),
-		Text = "Forfeit",
-		BackgroundColor3 = UI.Colors.Bad,
-		TextColor3 = Color3.new(1, 1, 1),
-		Parent = footer,
-	}, onForfeit)
+	UI.chunkyButton(footer, {
+		role = "destructive",
+		text = "Forfeit",
+		size = UDim2.new(0.26, 0, 1, 0),
+		position = UDim2.fromScale(0.74, 0),
+		onClick = onForfeit,
+	})
 
 	self.conn = RunService.RenderStepped:Connect(function()
 		self:tick()
@@ -142,8 +143,41 @@ function GameShell:setTurn(turn: number?, deadline: number?)
 	end
 end
 
+-- Adds a score, lives or timer pill to the header (one-player games only;
+-- returns nil otherwise). With pills the header has no room for the status
+-- line, so setStatus does nothing; use setFooter for hints.
+function GameShell:addPill(icon: string, value: any): { frame: Frame, set: (any) -> () }?
+	if #self.start.names > 1 then
+		return nil
+	end
+	if not self.pillRow then
+		self.pillRow = UI.make("Frame", {
+			Name = "Pills",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(1, 0.5),
+			Size = UDim2.fromScale(0.6, 1),
+			BackgroundTransparency = 1,
+			Parent = self.header,
+		}, {
+			UI.make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		self.status.Visible = false
+		self.usesPills = true
+	end
+	return UI.pill(self.pillRow, icon, value)
+end
+
+-- With pills there is no status line; the footer is the game's own hint.
 function GameShell:setStatus(text: string)
-	self.status.Text = text
+	if not self.usesPills then
+		self.status.Text = text
+	end
 end
 
 function GameShell:setFooter(text: string)

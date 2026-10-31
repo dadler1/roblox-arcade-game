@@ -2,6 +2,11 @@
 -- Small helpers for building UI in code, plus the shared look.
 
 local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local Icons = require(script.Parent.Icons)
 
 local UI = {}
 
@@ -16,6 +21,26 @@ UI.Colors = {
 	Bad = Color3.fromRGB(230, 80, 80),
 	Red = Color3.fromRGB(225, 55, 55),
 	Blue = Color3.fromRGB(50, 120, 235),
+	-- Game screens (the kit): the arcade backdrop, dark outlines, and the
+	-- neon that only game identity colours and confetti may use.
+	Ink = Color3.fromRGB(12, 10, 22),
+	Outline = Color3.fromRGB(20, 16, 30),
+	OnAccent = Color3.fromRGB(40, 30, 10), -- text on an Accent background
+	White = Color3.new(1, 1, 1),
+	Pink = Color3.fromRGB(255, 70, 200),
+	Cyan = Color3.fromRGB(60, 230, 255),
+	Green = Color3.fromRGB(80, 255, 140),
+	Orange = Color3.fromRGB(255, 140, 50),
+}
+
+-- Each arcade game's identity colour: its bezel and cabinet glow.
+UI.GameColors = {
+	Snake = UI.Colors.Green,
+	SpellVolley = UI.Colors.Cyan,
+	BrickBuddies = UI.Colors.Accent,
+	BasketToss = UI.Colors.Orange,
+	RunEscape = UI.Colors.Pink,
+	MountainRacers = UI.Colors.Green,
 }
 
 UI.Font = Enum.Font.FredokaOne
@@ -62,12 +87,12 @@ function UI.label(props: { [string]: any }): TextLabel
 		TextScaled = true,
 	}
 	for k, v in props do
-		if k ~= "MaxTextSize" then
+		if k ~= "MaxTextSize" and k ~= "MinTextSize" then
 			base[k] = v
 		end
 	end
 	local label = UI.make("TextLabel", base)
-	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 40, Parent = label })
+	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 40, MinTextSize = props.MinTextSize or 1, Parent = label })
 	return label
 end
 
@@ -191,6 +216,210 @@ function UI.formatNumber(n: number): string
 		formatted = formatted:sub(2)
 	end
 	return formatted
+end
+
+-- The game UI kit -------------------------------------------------------------
+-- Chunky, kid-friendly parts for game screens, shells and results. Every
+-- animated helper skips its motion when reduced motion is on.
+
+function UI.reducedMotion(): boolean
+	return GuiService.ReducedMotionEnabled
+end
+
+-- An icon from Icons: the uploaded image if there is one, else its glyph.
+function UI.icon(name: string, size: number?): GuiObject
+	local px = size or 24
+	local entry = Icons[name] or Icons.help
+	if entry.id then
+		return UI.make("ImageLabel", { Size = UDim2.fromOffset(px, px), BackgroundTransparency = 1, Image = entry.id, ImageColor3 = UI.Colors.White })
+	end
+	return UI.make("TextLabel", {
+		Size = UDim2.fromOffset(px, px),
+		BackgroundTransparency = 1,
+		Text = entry.glyph,
+		TextSize = math.max(px - 4, Config.UIKit.MinText),
+		Font = UI.Font,
+		TextColor3 = UI.Colors.Text,
+	})
+end
+
+local ROLES = {
+	primary = { bg = UI.Colors.Accent, text = UI.Colors.OnAccent },
+	secondary = { bg = UI.Colors.PanelLight, text = UI.Colors.Text },
+	quiet = { bg = UI.Colors.Panel, text = UI.Colors.Muted, flat = true },
+	destructive = { bg = UI.Colors.Bad, text = UI.Colors.White },
+}
+
+-- A cartoon button: a dark outline, a lighter rim inside it, a top-light
+-- gradient and a pop when pressed. opts: role (primary, secondary, quiet,
+-- destructive), text, icon, size, position, anchorPoint, onClick.
+function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
+	local role = ROLES[opts.role or "secondary"]
+	local kit = Config.UIKit
+	local glyph = if opts.icon then ((Icons[opts.icon] or Icons.help).glyph or "") .. " " else ""
+	local button = UI.make("TextButton", {
+		AnchorPoint = opts.anchorPoint,
+		Position = opts.position,
+		Size = opts.size or UDim2.fromOffset(160, 52),
+		BackgroundColor3 = role.bg,
+		BackgroundTransparency = if role.flat then 1 else 0,
+		AutoButtonColor = false,
+		Font = UI.Font,
+		Text = glyph .. (opts.text or ""),
+		TextColor3 = role.text,
+		TextScaled = true,
+		Parent = parent,
+	}, { UI.corner(kit.ButtonRadius) })
+	UI.make("UITextSizeConstraint", { MinTextSize = kit.MinText, MaxTextSize = opts.maxTextSize or 26, Parent = button })
+	UI.make("UISizeConstraint", { MinSize = Vector2.new(kit.MinTap, kit.MinTap), Parent = button })
+	UI.make(
+		"UIPadding",
+		{ PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), Parent = button }
+	)
+	button:SetAttribute("Role", opts.role or "secondary")
+	if not role.flat then
+		UI.stroke(UI.Colors.Outline, 3).Parent = button
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.White, Color3.fromRGB(205, 205, 205)), Parent = button })
+		-- The inner rim: a second, lighter outline on its own frame.
+		local rim = UI.make("Frame", {
+			Position = UDim2.fromOffset(-6, -2), -- 4 px inside the button, past its padding
+			Size = UDim2.new(1, 12, 1, 4),
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = button,
+		}, { UI.corner(kit.ButtonRadius - 4) })
+		local rimStroke = UI.stroke(UI.Colors.White, 2)
+		rimStroke.Transparency = 0.7
+		rimStroke.Parent = rim
+	end
+	local scale = UI.make("UIScale", { Parent = button })
+	local function pop(to: number, seconds: number)
+		if UI.reducedMotion() or not button.Active then
+			scale.Scale = 1
+			return
+		end
+		TweenService:Create(scale, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = to }):Play()
+	end
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			pop(kit.PopScale, kit.PopDownSeconds)
+		end
+	end)
+	button.InputEnded:Connect(function()
+		pop(1, kit.PopUpSeconds)
+	end)
+	if opts.onClick then
+		button.Activated:Connect(opts.onClick)
+	end
+	return button
+end
+
+-- Sets a chunky button to "default", "disabled" or "loading".
+function UI.setButtonState(button: TextButton, state: string)
+	assert(state == "default" or state == "disabled" or state == "loading", "unknown button state " .. tostring(state))
+	local original = button:GetAttribute("Label")
+	if original == nil then
+		original = button.Text
+		button:SetAttribute("Label", original)
+	end
+	local role = ROLES[button:GetAttribute("Role") or "secondary"]
+	if state == "loading" then
+		button.Text = Icons.spinner.glyph .. " …"
+	else
+		button.Text = original
+	end
+	local off = state ~= "default"
+	button.Active = not off
+	button.TextColor3 = role.text
+	button.TextTransparency = if off then 0.5 else 0
+	button.BackgroundTransparency = if role.flat then 1 elseif off then 0.5 else 0
+end
+
+-- Tints a game panel's frame in the game's identity colour: the dark arcade
+-- backdrop and a thick outline. This is where neon is allowed.
+function UI.bezel(panel: Frame, gameType: string?): UIStroke
+	local color = UI.GameColors[gameType or ""] or UI.Colors.Accent
+	panel.BackgroundColor3 = UI.Colors.Ink
+	local stroke = panel:FindFirstChildOfClass("UIStroke") or UI.stroke()
+	stroke.Parent = panel
+	stroke.Color = color
+	stroke.Thickness = 4
+	return stroke
+end
+
+-- A rounded readout: an icon and a value, for score, lives and timers.
+-- Returns { frame, set(value) }.
+function UI.pill(parent: Instance?, iconName: string, value: any): { frame: Frame, set: (any) -> () }
+	local frame = UI.make("Frame", {
+		Size = UDim2.fromOffset(0, Config.UIKit.PillHeight),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = UI.Colors.PanelLight,
+		Parent = parent,
+	}, { UI.corner(999), UI.stroke(UI.Colors.Outline, 2) })
+	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 12), Parent = frame })
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = frame,
+	})
+	local icon = UI.icon(iconName, 24)
+	icon.LayoutOrder = 1
+	icon.Parent = frame
+	local label = UI.make("TextLabel", {
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(0, 24),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		TextSize = 22,
+		TextColor3 = UI.Colors.Text,
+		Parent = frame,
+	})
+	local function set(v: any)
+		label.Text = if type(v) == "number" then UI.formatNumber(v) else tostring(v)
+	end
+	set(value)
+	return { frame = frame, set = set }
+end
+
+-- A big 3-2-1-GO in the middle of `parent`, then `onDone`. Cancel it by
+-- destroying the returned label.
+function UI.countdown(parent: Instance, from: number, onDone: (() -> ())?): TextLabel
+	local label = UI.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromScale(0.4, 0.3),
+		Text = "",
+		TextColor3 = UI.Colors.Accent,
+		MaxTextSize = 96,
+		ZIndex = 20,
+		Parent = parent,
+	})
+	UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 4, Parent = label })
+	local scale = UI.make("UIScale", { Parent = label })
+	task.spawn(function()
+		for n = from, 0, -1 do
+			if not label:IsDescendantOf(game) then
+				return
+			end
+			label.Text = if n == 0 then "GO!" else tostring(n)
+			scale.Scale = if UI.reducedMotion() then 1 else Config.UIKit.CountdownPop
+			if not UI.reducedMotion() then
+				TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end
+			task.wait(if n == 0 then Config.UIKit.CountdownGoSeconds else Config.UIKit.CountdownSeconds)
+		end
+		if not label:IsDescendantOf(game) then
+			return
+		end
+		label:Destroy()
+		if onDone then
+			onDone()
+		end
+	end)
+	return label
 end
 
 return UI

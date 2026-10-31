@@ -386,49 +386,64 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	local panel = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 270),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.fromOffset(400, 290),
+		BackgroundColor3 = UI.Colors.White,
 		Parent = seatGui,
 	}, { UI.corner(18), UI.stroke(tone, 3), UI.padding(16) })
 	UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = panel })
-	local pop = UI.make("UIScale", { Scale = 0.6, Parent = panel })
-	TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local pop = UI.make("UIScale", { Scale = if UI.reducedMotion() then 1 else 0.6, Parent = panel })
+	if not UI.reducedMotion() then
+		TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	resultsPanel = panel
-	UI.label({ Size = UDim2.fromScale(1, 0.14), Text = msg.game, TextColor3 = UI.Colors.Muted, MaxTextSize = 18, Parent = panel })
+	UI.label({ Size = UDim2.fromScale(1, 0.12), Text = msg.game, TextColor3 = UI.Colors.Muted, MaxTextSize = 18, Parent = panel })
 	UI.label({
-		Position = UDim2.fromScale(0, 0.14),
-		Size = UDim2.fromScale(1, 0.24),
+		Position = UDim2.fromScale(0, 0.12),
+		Size = UDim2.fromScale(1, 0.2),
 		Text = msg.title,
 		TextColor3 = UI.Colors.Accent,
 		MaxTextSize = 36,
 		Parent = panel,
 	})
-	UI.label({ Position = UDim2.fromScale(0, 0.38), Size = UDim2.fromScale(1, 0.14), Text = msg.detail, Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
+	UI.label({ Position = UDim2.fromScale(0, 0.32), Size = UDim2.fromScale(1, 0.12), Text = msg.detail, Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
+	-- The payout: a big number beside the ticket icon.
+	local gain = UI.make("Frame", { Position = UDim2.fromScale(0, 0.45), Size = UDim2.fromScale(1, 0.2), BackgroundTransparency = 1, Parent = panel }, {
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8),
+		}),
+	})
+	UI.icon("ticket", 44).Parent = gain
 	local gainLabel = UI.label({
-		Position = UDim2.fromScale(0, 0.52),
-		Size = UDim2.fromScale(1, 0.18),
-		Text = "+0 🎟",
+		Size = UDim2.new(0, 150, 1, 0),
+		Text = "+0",
 		TextColor3 = if won then UI.Colors.Good else UI.Colors.Muted,
-		MaxTextSize = 34,
-		Parent = panel,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 48,
+		Parent = gain,
 	})
 	task.spawn(function()
-		local steps = math.min(msg.tickets, 20)
+		-- The count rolls up, or just shows the total with reduced motion.
+		local steps = if UI.reducedMotion() then 1 else math.min(msg.tickets, 20)
 		for k = 1, steps do
-			task.wait(0.04)
+			if steps > 1 then
+				task.wait(0.04)
+			end
 			if not gainLabel.Parent then
 				return
 			end
-			gainLabel.Text = ("+%d 🎟"):format(math.floor(msg.tickets * k / steps))
+			gainLabel.Text = ("+%d"):format(math.floor(msg.tickets * k / steps))
 		end
-		gainLabel.Text = ("+%d 🎟"):format(msg.tickets)
+		gainLabel.Text = ("+%d"):format(msg.tickets)
 		if won then
 			Sfx.play("Point", 0.6, 1.2)
 		end
 	end)
-	-- Confetti for a win, falling from the top of the panel
-	if won then
-		local colours = { UI.Colors.Accent, UI.Colors.Good, Color3.fromRGB(255, 70, 200), Color3.fromRGB(60, 230, 255) }
+	-- Confetti for a win, falling from the top of the panel (not with reduced motion)
+	if won and not UI.reducedMotion() then
+		local colours = { UI.Colors.Accent, UI.Colors.Good, UI.Colors.Pink, UI.Colors.Cyan }
 		for k = 1, 18 do
 			local bit = UI.make("Frame", {
 				Position = UDim2.fromScale((k - 0.5) / 18, -0.05),
@@ -454,47 +469,51 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	end
 	if msg.note then
 		UI.label({
-			Position = UDim2.fromScale(0, 0.7),
-			Size = UDim2.fromScale(1, 0.12),
+			Position = UDim2.fromScale(0, 0.65),
+			Size = UDim2.fromScale(1, 0.16),
 			Text = msg.note,
 			TextColor3 = UI.Colors.Muted,
 			Font = UI.BodyFont,
 			TextWrapped = true,
-			MaxTextSize = 14,
+			MinTextSize = 16,
+			MaxTextSize = 16,
 			Parent = panel,
 		})
 	end
 	if msg.replay then
 		-- Single-player games: sit straight back down at the same cabinet.
-		UI.button({
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0.04, 1),
-			Size = UDim2.fromScale(0.44, 0.19),
-			Text = "Play again",
-			BackgroundColor3 = UI.Colors.Good,
-			Parent = panel,
-		}, function()
-			panel:Destroy()
-			Net.event("PlayAgain"):FireServer()
-		end)
-		UI.button({
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.fromScale(0.96, 1),
-			Size = UDim2.fromScale(0.44, 0.19),
-			Text = "Leave",
-			BackgroundColor3 = UI.Colors.PanelLight,
-			TextColor3 = UI.Colors.Text,
-			Parent = panel,
-		}, function()
-			panel:Destroy()
-		end)
-	else
-		UI.button(
-			{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.4, 0.16), Text = "OK", Parent = panel },
-			function()
+		UI.chunkyButton(panel, {
+			role = "primary",
+			text = "Play again",
+			anchorPoint = Vector2.new(0, 1),
+			position = UDim2.fromScale(0.04, 1),
+			size = UDim2.fromScale(0.5, 0.18),
+			onClick = function()
 				panel:Destroy()
-			end
-		)
+				Net.event("PlayAgain"):FireServer()
+			end,
+		})
+		UI.chunkyButton(panel, {
+			role = "quiet",
+			text = "Leave",
+			anchorPoint = Vector2.new(1, 1),
+			position = UDim2.fromScale(0.96, 1),
+			size = UDim2.fromScale(0.38, 0.18),
+			onClick = function()
+				panel:Destroy()
+			end,
+		})
+	else
+		UI.chunkyButton(panel, {
+			role = "primary",
+			text = "OK",
+			anchorPoint = Vector2.new(0.5, 1),
+			position = UDim2.fromScale(0.5, 1),
+			size = UDim2.fromScale(0.4, 0.18),
+			onClick = function()
+				panel:Destroy()
+			end,
+		})
 	end
 	task.delay(8, function()
 		if panel.Parent then

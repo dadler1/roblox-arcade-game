@@ -20,6 +20,9 @@ Use a warm arcade at night: deep navy-purple panels, cream text, and one gold ac
 | `UI.Colors.Accent` | `#FFC440` | the primary action and the ticket highlight. Use **one primary per screen** |
 | `UI.Colors.Good` / `Bad` | `#5AC878` / `#E65050` | success and failure states, and destructive actions |
 | `UI.Colors.Red` / `Blue` | `#E13737` / `#3278EB` | player sides in two-player games |
+| `UI.Colors.Ink` / `Outline` | `#0C0A16` / `#14101E` | the arcade backdrop of a game screen; dark outlines on kit buttons and pills |
+| `UI.Colors.OnAccent` / `White` | `#281E0A` / white | text on an Accent button; white text and gradients |
+| `UI.Colors.Pink` / `Cyan` / `Green` / `Orange` | neon | game identity colours (`UI.GameColors`) and confetti only |
 | `UI.Font` | FredokaOne | headings, buttons and numbers |
 | `UI.BodyFont` | GothamMedium | body copy longer than one line |
 
@@ -30,8 +33,8 @@ Game screens in `Games/` may use their own art colours. Keep them together in a 
 - **Corner radius (`UI.corner`):**
   - `999` for pills: chips, badges, round buttons
   - `8` for small items: rows, cells
-  - `12` for buttons and cards
-  - `16` for panels
+  - `12` for cards
+  - `16` for panels and buttons (`Config.UIKit.ButtonRadius`; buttons were 12)
 - **Spacing (padding and gaps):** `4`, `8`, `12`, `16` or `24` px.
 - **Stroke:** `UI.stroke()` at 2 px on panels only. Don't stroke every nested frame.
 
@@ -49,6 +52,15 @@ Game screens in `Games/` may use their own art colours. Keep them together in a 
 - **Toasts:** a short message at the top centre that disappears after about 3 s and never covers a game screen's controls. Use them for rewards, not errors that need a decision.
 - **Rewards and results:** show the gain clearly ("+6 tickets"), then the next goal ("12 more for an Epic spin"). See the `player-motivation` skill.
 
+## The game UI kit (`UI.luau`, sizes in `Config.UIKit`)
+Game screens, the game shell and results panels use only these parts:
+- **`UI.chunkyButton(parent, opts)`:** the button for game screens. `opts.role` is `primary`, `secondary`, `quiet` or `destructive` (same meaning as above); also `text`, `icon`, `size`, `position`, `anchorPoint`, `onClick`. It has a dark outline, a lighter inner rim on its own frame, a top-light gradient, radius 16, FredokaOne and a press pop (0.94 over 0.08 s, back over 0.12 s). It is never smaller than 44 px or 16 px text. `UI.setButtonState(button, "default" | "disabled" | "loading")` sets the other states.
+- **`UI.bezel(panel, gameType)`:** the dark arcade frame in the game's identity colour (`UI.GameColors`). This is the only place neon is allowed on a game screen.
+- **`UI.pill(parent, icon, value)`:** a rounded readout for score, lives or time; returns `{ frame, set }`. In a shell, use `shell:addPill(icon, value)`; with pills the status line moves to the footer.
+- **`UI.countdown(parent, n, onDone)`:** the 3-2-1-GO.
+- **`UI.icon(name, size)`:** reads `src/client/Icons.luau`: an uploaded white PNG (`id`) or, until it is uploaded, a glyph. The set: ticket, heart, star, timer, trophy, pause, close, play, arrow, sound, help, flag, flame, spinner. Never use an emoji directly in a screen; add it to `Icons`.
+- **Results panel:** a big number beside the ticket icon, one primary button, the rest quiet.
+
 ## Touch and layout
 - **Tap targets are at least 44 px** on the shortest side on phones, with at least 8 px between them.
 - Keep the bottom-left (thumbstick) and bottom-right (jump) corners free on touch devices.
@@ -59,7 +71,7 @@ Game screens in `Games/` may use their own art colours. Keep them together in a 
 ## Motion
 - **Opening and closing:** about 0.15 s, `Quad` easing, `Out` direction. Tween the panel or its `CanvasGroup`, not each child.
 - **Reward pop:** about 0.25 s with `Back` easing and `Out` direction (overshoot), only for real rewards.
-- **Respect reduced motion.** If `GuiService.ReducedMotionEnabled` is on, skip tweens and set the final values directly. The current code doesn't do this yet, so add it when touching a screen.
+- **Respect reduced motion.** If `UI.reducedMotion()` (`GuiService.ReducedMotionEnabled`) is on, skip tweens, shakes, particles and count-ups and set the final values directly. Every kit helper, the results panel and the wheels already do; add it to anything else you touch.
 - Avoid constant idle motion on menus. Disconnect and cancel tweens when a screen closes.
 
 ## Before building a new screen
