@@ -34,6 +34,13 @@ return function(t)
 	t.check("unknown key rejected", not ShopRules.productEnabled("Huge", products))
 	t.equal("listing shows id 0 disabled", ShopRules.listing(false, products).NoId.enabled, false)
 	t.equal("listing shows the live price", ShopRules.listing(false, products, { [1111] = 50 }).Small.price, 50)
+	t.equal("id 0 has no price", ShopRules.listing(false, products, { [1111] = 50 }).NoId.price, nil)
+	do
+		local withSpin = { SeasonalSpin = { id = 3333, name = "Spin" } }
+		t.check("seasonal spin off without season prizes", not ShopRules.productEnabled("SeasonalSpin", withSpin, false))
+		t.check("seasonal spin on with season prizes", ShopRules.productEnabled("SeasonalSpin", withSpin, true))
+		t.equal("a product without tickets grants no tickets", ShopRules.grantFor("SeasonalSpin", withSpin.SeasonalSpin), nil)
+	end
 	t.equal("receipt for a known id", (ShopRules.productByPurchaseId(2222, products)), "Medium")
 	t.equal("receipt for id 0 is ignored", (ShopRules.productByPurchaseId(0, products)), nil)
 	t.equal("receipt for an unknown id is ignored", (ShopRules.productByPurchaseId(9999, products)), nil)

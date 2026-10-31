@@ -100,6 +100,27 @@ return function(t)
 		local total = basic.Common + basic.Rare
 		checkOdds("Basic, Epic and Legendary empty", byRarity, { Common = basic.Common / total, Rare = basic.Rare / total, Epic = 0, Legendary = 0 })
 	end
+	-- An empty leading rarity: the walk must not hand its share to the next one.
+	do
+		local pool = makePool({ Rare = 5, Epic = 5, Legendary = 5 })
+		local season = Config.Season.odds
+		local byRarity = rollMany(pool, season, 78)
+		local total = season.Rare + season.Epic + season.Legendary
+		checkOdds(
+			"Season, Common empty",
+			byRarity,
+			{ Common = 0, Rare = season.Rare / total, Epic = season.Epic / total, Legendary = season.Legendary / total }
+		)
+	end
+
+	-- Every wheel's odds add up to 100.
+	for _, wheel in wheels do
+		local sum = 0
+		for _, rarity in Config.Rarities do
+			sum += wheel.odds[rarity] or 0
+		end
+		t.check(wheel.id .. " odds add up to 100", math.abs(sum - 100) < 1e-9)
+	end
 
 	do
 		local empty = makePool({})
@@ -125,6 +146,13 @@ return function(t)
 		t.equal("rng 0 skips an empty first rarity", WheelRules.roll(makePool({ Rare = 1, Epic = 1 }), odds, stub(0)).rarity, "Rare")
 		t.equal("rng 0.9999999 picks the last rarity", WheelRules.roll(full, odds, stub(0.9999999)).rarity, "Legendary")
 		t.equal("rng 0.9999999 with Legendary empty picks Epic", WheelRules.roll(makePool({ Common = 1, Epic = 1 }), odds, stub(0.9999999)).rarity, "Epic")
+
+		-- A floating point leftover (0.1 + 0.2 - 0.1 - 0.2 > 0) reaches the
+		-- fallback, which picks the last available rarity.
+		local leftover = { Common = 0.1, Rare = 0.2, Epic = 5, Legendary = 5 }
+		t.check("leftover case really leaves a remainder", (leftover.Common + leftover.Rare) - leftover.Common - leftover.Rare > 0)
+		local item = WheelRules.roll(makePool({ Common = 1, Rare = 1 }), leftover, stub(1))
+		t.equal("leftover lands on the last available rarity", item and item.rarity, "Rare")
 	end
 
 	-- Duplicate refunds.
