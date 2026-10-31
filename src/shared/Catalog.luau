@@ -62,7 +62,7 @@ add({ id = "JoystickJetpack", name = "Joystick Jetpack", kind = "Back", rarity =
 add({ id = "PaddleWings", name = "Paddle Wings", kind = "Back", rarity = "Epic", model = "PaddleWings", icon = "rbxassetid://106206401977348" })
 
 -- Animations
-add({ id = "FootTapper", name = "Foot Tapper", kind = "Animation", rarity = "Common", slot = "idle", animationId = "rbxassetid://113052037555451" })
+add({ id = "FootTapper", name = "Foot Tapper", kind = "Animation", rarity = "Common", slot = "idle", animationId = "rbxassetid://123611036376423" })
 add({ id = "ArcadeStrut", name = "Arcade Strut", kind = "Animation", rarity = "Rare", slot = "walk", animationId = "rbxassetid://138627654798259" })
 
 -- Emotes
