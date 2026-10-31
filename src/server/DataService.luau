@@ -22,6 +22,7 @@ local PayoutRules = require(script.Parent.PayoutRules)
 local ProfileSchema = require(script.Parent.ProfileSchema)
 local ReceiptRules = require(script.Parent.ReceiptRules)
 local SessionLock = require(script.Parent.SessionLock)
+local TicketWallet = require(script.Parent.TicketWallet)
 
 local STORE_NAME = "PlayerData_v1"
 
@@ -109,6 +110,7 @@ function DataService.push(player: Player)
 	local p = s.profile
 	Net.event("Profile"):FireClient(player, {
 		tickets = p.tickets,
+		paidTickets = p.paidTickets,
 		inventory = p.inventory,
 		equipped = p.equipped,
 		boostUntil = p.boostUntil,
@@ -139,6 +141,12 @@ end
 function DataService.isTemporary(player: Player): boolean
 	local s = sessions[player]
 	return s ~= nil and s.temporary
+end
+
+-- How many of the player's tickets were bought with Robux.
+function DataService.paidTickets(player: Player): number
+	local s = sessions[player]
+	return if s then s.profile.paidTickets else 0
 end
 
 -- Total time played, including this visit.
@@ -256,7 +264,7 @@ function DataService.addTickets(player: Player, amount: number, reason: any)
 	end
 	local p = s.profile
 	local before = p.tickets
-	p.tickets = math.max(0, p.tickets + amount)
+	p.tickets, p.paidTickets = TicketWallet.apply(p.tickets, p.paidTickets, amount, reason)
 	player:SetAttribute("Tickets", p.tickets)
 	DataService.push(player)
 	if onTickets then

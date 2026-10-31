@@ -10,6 +10,7 @@ local WheelRules = require(Shared.WheelRules)
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
+local TicketWallet = require(script.Parent.TicketWallet)
 
 local WheelService = {}
 
@@ -37,14 +38,15 @@ end
 
 -- Grants a rolled item: new items go to the inventory, duplicates refund
 -- tickets. Tells the client what to animate, and announces big wins.
-local function grant(player: Player, wheelId: string, item: Catalog.Item)
+local function grant(player: Player, wheelId: string, item: Catalog.Item, paidUsed: number)
 	local p = DataService.get(player)
 	if not p then
 		return
 	end
 	local result = WheelRules.resolve(p.inventory, item)
 	if result.refund > 0 then
-		DataService.addTickets(player, result.refund, AnalyticsEvents.refund(item.rarity))
+		-- A refund from a spin paid with bought tickets stays bought.
+		DataService.addTickets(player, result.refund, AnalyticsEvents.refund(item.rarity, paidUsed))
 	else
 		DataService.push(player)
 	end
@@ -94,6 +96,12 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 	if p.tickets < wheel.cost then
 		return false, ("You need %d tickets."):format(wheel.cost)
 	end
+	-- Where paid random items are restricted (or we don't know yet), only
+	-- tickets earned by playing can be spun.
+	local restricted = player:GetAttribute("ShopRestricted") ~= false
+	if restricted and TicketWallet.earned(p.tickets, p.paidTickets) < wheel.cost then
+		return false, "Only tickets you earn by playing can be spun here. Play a game to earn more!"
+	end
 	local item = roll(wheel.odds, nil)
 	if force then
 		local items = Catalog.pool(nil)[force]
@@ -103,8 +111,9 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 		return false, "No prizes yet."
 	end
 	spinning[player] = true
-	DataService.addTickets(player, -wheel.cost, AnalyticsEvents.wheel(wheel.id))
-	grant(player, wheel.id, item)
+	local paidBefore = p.paidTickets
+	DataService.addTickets(player, -wheel.cost, AnalyticsEvents.wheel(wheel.id, restricted))
+	grant(player, wheel.id, item, paidBefore - p.paidTickets)
 	Analytics.step(player, "FirstSpin")
 	-- Short cooldown roughly matching the client animation.
 	task.delay(3, function()

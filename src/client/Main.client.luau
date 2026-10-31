@@ -2,6 +2,7 @@
 -- Client entry point: HUD, seat panels, game screens, results, menus,
 -- chat announcements and the spinning prize wheel decoration.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
@@ -178,8 +179,8 @@ local function setHudVisible(visible: boolean)
 	end
 end
 
--- The ticket count pops when it changes, and the Spin! button pulses once
--- there are enough tickets for the cheapest wheel.
+-- The ticket count pops when it changes, and the Spin! button pulses briefly
+-- once there are enough tickets for the cheapest wheel.
 local lastTickets: number? = nil
 local spinStroke = spinButton:FindFirstChildOfClass("UIStroke") :: UIStroke
 State.changed:Connect(function()
@@ -191,14 +192,22 @@ State.changed:Connect(function()
 		TweenService:Create(ticketScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 	lastTickets = tickets
-	spinButton:SetAttribute("CanSpin", tickets >= Config.Wheels[1].cost)
+	spinButton:SetAttribute("CanSpin", State.spinnable() >= Config.Wheels[1].cost)
 	plus.Visible = shopOffered()
 end)
 player:GetAttributeChangedSignal("ShopRestricted"):Connect(function()
 	plus.Visible = shopOffered()
 end)
+-- A short pulse when a spin first becomes affordable, then it stops: no
+-- constant pull toward the wheels. Off with reduced motion.
+local pulseUntil = 0
+spinButton:GetAttributeChangedSignal("CanSpin"):Connect(function()
+	if spinButton:GetAttribute("CanSpin") and not GuiService.ReducedMotionEnabled then
+		pulseUntil = os.clock() + 2.5
+	end
+end)
 RunService.Heartbeat:Connect(function()
-	if spinButton:GetAttribute("CanSpin") then
+	if os.clock() < pulseUntil then
 		spinStroke.Thickness = 2 + (math.sin(os.clock() * 4) + 1) * 1.2
 	else
 		spinStroke.Thickness = 2

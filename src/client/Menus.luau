@@ -386,12 +386,12 @@ function Menus.openPrizes(wheel: any)
 		Size = UDim2.new(1, 0, 0, 44),
 		Parent = footer,
 	}, function()
-		if available and State.profile.tickets >= wheel.cost then
+		if available and State.spinnable() >= wheel.cost then
 			spin(wheel)
 		end
 	end)
 	local function refresh()
-		local need = wheel.cost - State.profile.tickets
+		local need = wheel.cost - State.spinnable()
 		if not available then
 			spinButton.Text = "Coming soon"
 		elseif need > 0 then
@@ -579,14 +579,14 @@ local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
 -- pushed. The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
 	local panel, body = window("Shop", Vector2.new(520, 600))
-	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, Parent = body })
+	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -56), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	UI.label({
 		Name = "Footer",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 32),
-		Text = "Everything in the game can be earned by playing.",
+		Size = UDim2.new(1, 0, 0, 52),
+		Text = "Tickets are spent on prize wheels with random prizes. Each wheel lists its prizes and odds. Everything in the game can be earned by playing.",
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
 		TextWrapped = true,
@@ -617,7 +617,7 @@ function Menus.openShop()
 		return
 	end
 	if shop.restricted then
-		message("Robux purchases aren't available in your region. Keep earning tickets by playing!")
+		message("Ticket packs aren't available on your account. Keep earning tickets by playing!")
 		return
 	end
 

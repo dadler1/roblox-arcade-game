@@ -128,7 +128,7 @@ The style guide is the `hangout-ui-style` skill.
 **Results panel:** winner, tickets earned, and a note when diminishing returns reduced the payout.
 
 ## Monetization
-These are developer products (`Config.Products`). **Prices and product IDs are not set yet.**
+These are developer products (`Config.Products`), owned by the group Aether Sim Studio: Small is id 3724359636, Medium is id 3724360225.
 
 *Launch list (decided 2026-10-30, card A3a).* Prices are set on the Creator Dashboard. Config holds the IDs and the expected price.
 
@@ -145,7 +145,15 @@ These are developer products (`Config.Products`). **Prices and product IDs are n
 **Shop access** (decided 2026-10-30):
 - The ticket counter's "+" chip, and tapping the counter to open the shop, start after the player's first wheel spin. Before that, tapping the counter opens the Prize Wheels.
 - Restricted players never see the "+" chip. For them, the counter always opens the Prize Wheels.
-- The shop footer says "Everything in the game can be earned by playing."
+- The shop footer says what tickets are for (prize wheels with random prizes, each listing its prizes and odds) and that everything can be earned by playing.
+- **Release gate:** live servers sell no ticket packs while any ticket wheel still holds placeholder (`test`) prizes.
+
+**Paid random items** (built 2026-10-30, cards A3a and A3b, after the `roblox-policy-compliance` review):
+- Every wheel has a "Prizes & odds" list: every prize, its rarity's odds and each prize's odds, rounded to 4 places below the first non-zero digit, with the note "Odds are rounded, so the odds shown may not add up to exactly 100%."
+- A wheel with an empty rarity can't be spun, so published odds are always the real odds.
+- The spin animation doesn't colour equal slices by rarity.
+- **Bought tickets are tracked** (`paidTickets`, `TicketWallet`). Spends use bought tickets first. Where paid random items are restricted (or the policy lookup hasn't answered), wheel spins may only use tickets earned by playing; bought tickets still buy snacks. A duplicate refund from a spin paid with bought tickets counts as bought.
+- Only Legendary wins are announced server-wide.
 
 Products are granted only through `ProcessReceipt`, which removes duplicate receipts. *Decided 2026-10-30 (cards A1, A2):*
 - PurchaseGranted is returned only after a successful save that includes the PurchaseId, including for a receipt already seen.
@@ -185,6 +193,7 @@ Every game uses public-domain rules or generic mechanics with original names and
 - [x] Robux prices for the packs, boost and seasonal spins. *Decided 2026-10-30:* 100 tickets for 50 R$ and 300 for 150 R$. No Large pack, no boost and no Robux seasonal spins at launch. See Monetization.
 - [x] Season 1 theme: a winter "Snow Day" set, not tied to any holiday. Season 1 opens 3–4 weeks after launch.
 - [ ] Art pipeline for the launch set: Studio `generate_mesh` with uploads to Daniel's account, or Tripo credits? Who makes the animations, and is the place owned by a user or a group?
+- [ ] **Public title before publishing.** Roblox treats an experience whose title or description mentions a social hangout as a social hangout, which limits it to 16+. Either publish under a title without "Hangout" that leads with the games (and answer No in the questionnaire), or accept 16+. The place is already called "Arcade Cafe".
 - [ ] Progression beyond cosmetics: collections, personal bests, daily goals, badges?
 - [ ] Social features: rematch, spectating, shared goals?
 - [ ] Copies per game for 24 players (`Config.CopiesPerGame` = 3).

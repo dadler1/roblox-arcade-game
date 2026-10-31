@@ -65,7 +65,9 @@ AnalyticsEvents.FIELDS = {
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").
 AnalyticsEvents.TRANSACTION_TYPES = { Gameplay = true, IAP = true, Shop = true, Refund = true }
 
-export type Reason = { type: string, sku: string? }
+-- `earnedOnly`: a spend that may not use bought tickets. `paid`: how much of
+-- a gain counts as bought (TicketWallet).
+export type Reason = { type: string, sku: string?, earnedOnly: boolean?, paid: number? }
 
 -- Reasons for DataService.addTickets. Dev grants are never logged.
 AnalyticsEvents.Dev = { type = "Dev" } :: Reason
@@ -78,12 +80,12 @@ function AnalyticsEvents.purchase(productKey: string): Reason
 	return { type = "IAP", sku = productKey }
 end
 
-function AnalyticsEvents.refund(rarity: string): Reason
-	return { type = "Refund", sku = "Refund_" .. rarity }
+function AnalyticsEvents.refund(rarity: string, paid: number?): Reason
+	return { type = "Refund", sku = "Refund_" .. rarity, paid = paid }
 end
 
-function AnalyticsEvents.wheel(wheelId: string): Reason
-	return { type = "Shop", sku = "Wheel_" .. wheelId }
+function AnalyticsEvents.wheel(wheelId: string, earnedOnly: boolean?): Reason
+	return { type = "Shop", sku = "Wheel_" .. wheelId, earnedOnly = earnedOnly }
 end
 
 function AnalyticsEvents.snack(snackId: string): Reason

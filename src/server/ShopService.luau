@@ -21,10 +21,24 @@ local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local ReceiptRules = require(script.Parent.ReceiptRules)
 local ShopRules = require(script.Parent.ShopRules)
+local Catalog = require(Shared.Catalog)
+local RunService = game:GetService("RunService")
 
 local ShopService = {}
 
 local restrictedCache: { [Player]: boolean } = {}
+
+-- Release gate: while the ticket wheels still hold placeholder (test) prizes,
+-- live servers sell no ticket packs. Studio keeps the shop open for testing.
+local function placeholderPrizes(): boolean
+	for _, item in Catalog.Items do
+		if item.test and not item.season then
+			return true
+		end
+	end
+	return false
+end
+local SHOP_CLOSED = placeholderPrizes() and not RunService:IsStudio()
 local priceCache: { [number]: number } = {}
 
 local function isRestricted(player: Player): boolean
@@ -75,11 +89,11 @@ local function getShop(player: Player)
 			prices[product.id] = priceOf(product.id)
 		end
 	end
-	return { restricted = restricted, products = ShopRules.listing(restricted, nil, prices) }
+	return { restricted = restricted, products = ShopRules.listing(restricted or SHOP_CLOSED, nil, prices) }
 end
 
 local function buy(player: Player, key: any): boolean
-	if not ShopRules.canBuy(isRestricted(player), key) then
+	if SHOP_CLOSED or not ShopRules.canBuy(isRestricted(player), key) then
 		return false
 	end
 	-- Never take Robux for a purchase that couldn't be saved.
@@ -162,6 +176,9 @@ function ShopService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		restrictedCache[player] = nil
 	end)
+	if SHOP_CLOSED then
+		warn("[ShopService] Ticket packs are off: the wheels still have placeholder prizes")
+	end
 	-- The price is decided in Config but set on the dashboard: catch drift.
 	task.spawn(function()
 		for key, product in Config.Products :: any do

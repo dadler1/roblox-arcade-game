@@ -14,6 +14,7 @@ ProfileSchema.VERSION = 2
 
 export type Profile = {
 	tickets: number,
+	paidTickets: number, -- how many of `tickets` were bought with Robux (TicketWallet)
 	inventory: { [string]: boolean },
 	equipped: { [string]: string },
 	boostUntil: number,
@@ -33,6 +34,7 @@ export type Status = "new" | "current" | "migrated" | "newer"
 function ProfileSchema.new(): Profile
 	return {
 		tickets = 0,
+		paidTickets = 0,
 		inventory = {},
 		equipped = {},
 		boostUntil = 0,
