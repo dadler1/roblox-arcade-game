@@ -22,9 +22,38 @@ local C = Config.BasketToss
 local W, H = C.CourtWidth, C.CourtHeight
 local AIM_KEY_SPEED = 45 -- degrees per second while W/S or arrows are held
 
-local BALL = Color3.fromRGB(240, 120, 40)
-local RIM = Color3.fromRGB(255, 90, 30)
-local FIRE = Color3.fromRGB(255, 150, 40)
+-- Art colours for this screen, in one place.
+local COLORS = {
+	Backboard = Color3.fromRGB(245, 248, 255),
+	Ball = Color3.fromRGB(240, 120, 40),
+	BallLine = Color3.fromRGB(90, 40, 10),
+	Banner = Color3.fromRGB(255, 220, 120),
+	Black = Color3.new(0, 0, 0),
+	Cream = Color3.fromRGB(255, 230, 170),
+	Fire = Color3.fromRGB(255, 150, 40),
+	FloorBottom = Color3.fromRGB(36, 26, 76),
+	FloorEdge = Color3.fromRGB(240, 190, 120),
+	FloorTop = Color3.fromRGB(46, 34, 96),
+	Ice = Color3.fromRGB(120, 220, 255),
+	Ink = Color3.fromRGB(40, 40, 60),
+	Jersey = Color3.fromRGB(60, 140, 230),
+	MeterBack = Color3.fromRGB(20, 16, 40),
+	MeterCharging = Color3.fromRGB(30, 24, 60),
+	MeterHigh = Color3.fromRGB(255, 80, 60),
+	MeterLow = Color3.fromRGB(90, 230, 120),
+	MeterMid = Color3.fromRGB(255, 220, 60),
+	Night = Color3.fromRGB(20, 16, 36),
+	Post = Color3.fromRGB(90, 92, 110),
+	Rim = Color3.fromRGB(255, 90, 30),
+	RimLine = Color3.fromRGB(150, 50, 10),
+	Skin = Color3.fromRGB(250, 205, 160),
+	SkyBottom = Color3.fromRGB(28, 20, 60),
+	SkyTop = Color3.fromRGB(70, 52, 140),
+	Step = Color3.fromRGB(120, 92, 170),
+	Trail = Color3.fromRGB(255, 180, 90),
+	Urgent = Color3.fromRGB(255, 80, 70),
+	Wood = Color3.fromRGB(196, 132, 74),
+}
 
 local function ux(x: number): number
 	return x / W
@@ -46,15 +75,15 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundColor3 = UI.Colors.White,
 			ClipsDescendants = true,
 			Active = true,
 			Parent = shell.body,
-		}, { UI.corner(6), UI.stroke(RIM, 3) })
+		}, { UI.corner(6), UI.stroke(COLORS.Rim, 3) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = W / H, Parent = field })
 		UI.make("UIGradient", {
 			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromRGB(70, 52, 140), Color3.fromRGB(28, 20, 60)),
+			Color = ColorSequence.new(COLORS.SkyTop, COLORS.SkyBottom),
 			Parent = field,
 		})
 
@@ -76,25 +105,25 @@ return {
 		end
 
 		-- Arena: a spotlight on the hoop side and a crowd in the stands
-		local spotlight = box(Color3.fromRGB(255, 230, 170), 1, 999)
+		local spotlight = box(COLORS.Cream, 1, 999)
 		spotlight.BackgroundTransparency = 0.88
 		rect(spotlight, C.HoopX - 30, C.HoopX + 22, -10, C.CourtHeight + 6)
 		for k = 0, 24 do
 			local cx = 2 + k * 4.1
 			local cy = 9 + (k * 7) % 3
-			local fan = box(Color3.fromRGB(46, 34, 96), 1, 999)
+			local fan = box(COLORS.FloorTop, 1, 999)
 			rect(fan, cx - 1.5, cx + 1.5, cy, cy + 3)
-			local torso = box(Color3.fromRGB(46, 34, 96), 1, 6)
+			local torso = box(COLORS.FloorTop, 1, 6)
 			rect(torso, cx - 1.9, cx + 1.9, 2, cy + 0.4)
 		end
-		local stands = box(Color3.fromRGB(36, 26, 76), 1)
+		local stands = box(COLORS.FloorBottom, 1)
 		rect(stands, 0, W, 2, 7)
 		-- Court floor: wood with a painted three-point mark
-		local floor = box(Color3.fromRGB(196, 132, 74), 2)
+		local floor = box(COLORS.Wood, 2)
 		rect(floor, 0, W, 0, 2.2)
-		local floorEdge = box(Color3.fromRGB(240, 190, 120), 3)
+		local floorEdge = box(COLORS.FloorEdge, 3)
 		rect(floorEdge, 0, W, 2, 2.3)
-		local three = box(Color3.new(1, 1, 1), 3)
+		local three = box(UI.Colors.White, 3)
 		three.BackgroundTransparency = 0.2
 		rect(three, C.HoopX - C.FarDistance - 0.25, C.HoopX - C.FarDistance + 0.25, 0, 2.2)
 		local threeLabel = UI.label({
@@ -102,65 +131,73 @@ return {
 			Position = UDim2.fromScale(ux(C.HoopX - C.FarDistance), uy(2.6)),
 			Size = UDim2.fromScale(0.08, 0.05),
 			Text = "3 PT",
-			TextColor3 = Color3.new(1, 1, 1),
+			TextColor3 = UI.Colors.White,
 			TextTransparency = 0.3,
 			ZIndex = 3,
 			Parent = field,
 		})
 		threeLabel.TextStrokeTransparency = 0.6
 		-- Hoop parts, moved every frame
-		local post = box(Color3.fromRGB(90, 92, 110), 2, 2)
-		local board = box(Color3.fromRGB(245, 248, 255), 3, 2)
-		UI.stroke(Color3.fromRGB(40, 40, 60), 2).Parent = board
-		local square = box(RIM, 4)
+		local post = box(COLORS.Post, 2, 2)
+		local board = box(COLORS.Backboard, 3, 2)
+		UI.stroke(COLORS.Ink, 2).Parent = board
+		local square = box(COLORS.Rim, 4)
 		square.BackgroundTransparency = 1
-		UI.stroke(RIM, 2).Parent = square
+		UI.stroke(COLORS.Rim, 2).Parent = square
 		local netLines: { Frame } = {}
 		for _ = 1, 7 do
-			local f = box(Color3.new(1, 1, 1), 5)
+			local f = box(UI.Colors.White, 5)
 			f.BackgroundTransparency = 0.15
 			table.insert(netLines, f)
 		end
-		local rim = box(RIM, 6, 4)
-		UI.stroke(Color3.fromRGB(150, 50, 10), 1.5).Parent = rim
+		local rim = box(COLORS.Rim, 6, 4)
+		UI.stroke(COLORS.RimLine, 1.5).Parent = rim
 		-- Shooter on an optional step: legs, jersey, head, and arms up to the ball
-		local step = box(Color3.fromRGB(120, 92, 170), 2, 3)
-		local legL = box(Color3.fromRGB(40, 40, 60), 4, 3)
-		local legR = box(Color3.fromRGB(40, 40, 60), 4, 3)
-		local body = box(Color3.fromRGB(60, 140, 230), 4, 4)
-		local number = UI.label({ Size = UDim2.fromScale(1, 1), Text = "7", TextColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = body })
+		local step = box(COLORS.Step, 2, 3)
+		local legL = box(COLORS.Ink, 4, 3)
+		local legR = box(COLORS.Ink, 4, 3)
+		local body = box(COLORS.Jersey, 4, 4)
+		local number = UI.label({ Size = UDim2.fromScale(1, 1), Text = "7", TextColor3 = UI.Colors.White, ZIndex = 5, Parent = body })
 		number.TextStrokeTransparency = 1
-		local head = box(Color3.fromRGB(250, 205, 160), 4, 999)
-		local armL = box(Color3.fromRGB(250, 205, 160), 4, 4)
-		local armR = box(Color3.fromRGB(250, 205, 160), 4, 4)
+		local head = box(COLORS.Skin, 4, 999)
+		local armL = box(COLORS.Skin, 4, 4)
+		local armR = box(COLORS.Skin, 4, 4)
 		-- Ball, aim dots and power meter
-		local ballShadow = box(Color3.new(0, 0, 0), 3, 999)
+		local ballShadow = box(COLORS.Black, 3, 999)
 		ballShadow.BackgroundTransparency = 0.6
 		local trailClock = 0
-		local ball = box(BALL, 7, 999)
-		UI.stroke(Color3.fromRGB(90, 40, 10), 2).Parent = ball
-		local seam = box(Color3.fromRGB(90, 40, 10), 8)
+		local ball = box(COLORS.Ball, 7, 999)
+		UI.stroke(COLORS.BallLine, 2).Parent = ball
+		local seam = box(COLORS.BallLine, 8)
 		seam.Parent = ball
 		seam.AnchorPoint = Vector2.new(0.5, 0.5)
 		seam.Position = UDim2.fromScale(0.5, 0.5)
 		seam.Size = UDim2.fromScale(1, 0.12)
 		local aimDots: { Frame } = {}
 		for k = 1, 5 do
-			local d = box(Color3.new(1, 1, 1), 6, 999)
+			local d = box(UI.Colors.White, 6, 999)
 			d.BackgroundTransparency = 0.1 + k * 0.12
 			table.insert(aimDots, d)
 		end
-		local meterBack = box(Color3.fromRGB(20, 16, 40), 5, 6)
-		UI.stroke(Color3.new(1, 1, 1), 2).Parent = meterBack
+		local meterBack = box(COLORS.MeterBack, 5, 6)
+		UI.stroke(UI.Colors.White, 2).Parent = meterBack
 		rect(meterBack, 1.5, 5, 10, 50)
-		local meterFill = box(Color3.new(1, 1, 1), 6, 6)
+		-- The sweet spot: the powers that would score from where you aim now.
+		local sweet = box(COLORS.MeterMid, 7, 3)
+		sweet.BackgroundTransparency = 0.55
+		UI.stroke(COLORS.MeterMid, 2).Parent = sweet
+		sweet.Visible = false
+		local sweetHas = false
+		local sweetKey = ""
+		local sweetAt = 0
+		local meterFill = box(UI.Colors.White, 6, 6)
 		meterFill.AnchorPoint = Vector2.new(0, 1)
 		UI.make("UIGradient", {
 			Rotation = -90,
 			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 230, 120)),
-				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 220, 60)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 60)),
+				ColorSequenceKeypoint.new(0, COLORS.MeterLow),
+				ColorSequenceKeypoint.new(0.6, COLORS.MeterMid),
+				ColorSequenceKeypoint.new(1, COLORS.MeterHigh),
 			}),
 			Parent = meterFill,
 		})
@@ -170,7 +207,7 @@ return {
 			Size = UDim2.fromScale(0.09, 0.05),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = "POWER",
-			TextColor3 = Color3.new(1, 1, 1),
+			TextColor3 = UI.Colors.White,
 			ZIndex = 6,
 			Parent = field,
 		})
@@ -183,28 +220,24 @@ return {
 			return UI.label(props)
 		end
 		local windLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.15), Size = UDim2.fromScale(0.4, 0.07), Text = "" })
-		-- Arena scoreboard: score and clock, turning red for the last 10 seconds
-		local scoreboard = label({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.03),
-			Size = UDim2.fromScale(0.3, 0.1),
-			Text = "",
-			BackgroundTransparency = 0.1,
-			BackgroundColor3 = Color3.fromRGB(20, 16, 36),
-			MaxTextSize = 30,
-		})
-		UI.corner(999).Parent = scoreboard
-		local boardStroke = UI.stroke(UI.Colors.Accent, 2)
-		boardStroke.Parent = scoreboard
+		local scorePill = shell:addPill("star", 0)
+		local timePill = shell:addPill("timer", C.RoundSeconds)
+		local timeStroke = if timePill then timePill.frame:FindFirstChildOfClass("UIStroke") else nil
+		local shownSecs = -1
 		local lastTick = -1
 		local fireLabel = label({
-			Position = UDim2.fromScale(0.07, 0.03),
-			Size = UDim2.fromScale(0.3, 0.08),
-			Text = "ON FIRE ×2",
-			TextColor3 = FIRE,
+			Position = UDim2.new(0.07, 44, 0.03, 0),
+			Size = UDim2.fromScale(0.2, 0.08),
+			Text = ("x%d"):format(C.FireMultiplier),
+			TextColor3 = COLORS.Fire,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Visible = false,
 		})
+		local fireIcon = UI.icon("flame", 40)
+		fireIcon.Position = UDim2.fromScale(0.07, 0.04)
+		fireIcon.ZIndex = 8
+		fireIcon.Visible = false
+		fireIcon.Parent = field
 		local center = label({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.4),
@@ -231,8 +264,11 @@ return {
 		end
 
 		local function burst(x: number, y: number, color: Color3)
+			if UI.reducedMotion() then
+				return
+			end
 			for k = 1, 10 do
-				local d = box(if k % 2 == 0 then color else Color3.new(1, 1, 1), 9, 999)
+				local d = box(if k % 2 == 0 then color else UI.Colors.White, 9, 999)
 				rect(d, x - 0.5, x + 0.5, y - 0.5, y + 0.5)
 				local a = k / 10 * math.pi * 2
 				TweenService:Create(d, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
@@ -248,7 +284,7 @@ return {
 		local banners = {} -- stage starts already announced
 		local function flash(text: string, color: Color3?)
 			center.Text = text
-			center.TextColor3 = color or Color3.new(1, 1, 1)
+			center.TextColor3 = color or UI.Colors.White
 			center.TextTransparency = 0
 			center.TextStrokeTransparency = 0
 			task.delay(1.4, function()
@@ -328,20 +364,21 @@ return {
 			if shot.made then
 				shownScore += shot.points
 				local hx = Sim.hoopX(shot.madeAt :: number)
-				popup(("+%d"):format(shot.points), if shot.points > C.FarPoints then FIRE else Color3.new(1, 1, 1), hx, C.RimY + 6)
+				popup(("+%d"):format(shot.points), if shot.points > C.FarPoints then COLORS.Fire else UI.Colors.White, hx, C.RimY + 6)
 				if not shot.touched then
-					popup("Swish!", Color3.fromRGB(120, 220, 255), hx, C.RimY + 12)
+					popup("Swish!", COLORS.Ice, hx, C.RimY + 12)
 				end
 				Sfx.play("Collect", 0.6, if shot.touched then 1 else 1.25)
-				burst(hx, C.RimY - 2, if shot.fire then FIRE else Color3.fromRGB(120, 220, 255))
+				burst(hx, C.RimY - 2, if shot.fire then COLORS.Fire else COLORS.Ice)
 				if shot.fire and not shownFire then
-					flash("ON FIRE!", FIRE)
+					flash("ON FIRE!", COLORS.Fire)
 					Sfx.play("LevelUp", 0.6)
 				end
 			end
 			shownFire = shot.fire
 		end
 
+		local intro: Frame -- the intro pictograms, built below
 		local conn = RunService.RenderStepped:Connect(function(dt)
 			local g = round
 			if not g then
@@ -351,28 +388,33 @@ return {
 
 			-- Countdown, stage announcements and the end of the round
 			if t < 0 then
-				center.Text = if t > -3 then tostring(math.ceil(-t)) else "Get ready…"
+				center.Text = if t > -3 then tostring(math.ceil(-t)) else ""
+				intro.Visible = true
 				center.TextTransparency = 0
 				center.TextStrokeTransparency = 0
-				shell:setStatus("Get ready…")
 			else
 				if not banners[1] then
 					banners[1] = true
+					intro.Visible = false
 					flash("Shoot!")
 				end
 				for i = 2, #C.Stages do
 					if not banners[i] and t >= C.Stages[i][1] then
 						banners[i] = true
-						flash(if C.Stages[i][4] > 0 then "Faster hoop, and wind!" else "The hoop is moving!", Color3.fromRGB(255, 220, 120))
+						flash(if C.Stages[i][4] > 0 then "Wind!" else "Moving hoop!", COLORS.Banner)
 					end
 				end
 				local left = math.max(0, C.RoundSeconds - t)
-				shell:setStatus(("Score %d  ·  %ds"):format(shownScore, math.ceil(left)))
 				local secs = math.ceil(left)
 				local urgent = secs <= 10 and left > 0
-				scoreboard.Text = ("%d  ·  0:%02d"):format(shownScore, secs)
-				scoreboard.TextColor3 = if urgent then Color3.fromRGB(255, 110, 100) else Color3.new(1, 1, 1)
-				boardStroke.Color = if urgent then Color3.fromRGB(255, 80, 70) else UI.Colors.Accent
+				if scorePill then
+					scorePill.set(shownScore)
+				end
+				if timePill and shownSecs ~= secs then
+					shownSecs = secs
+					timePill.set(secs)
+					timeStroke.Color = if urgent then COLORS.Urgent else UI.Colors.Outline
+				end
 				if urgent and secs <= 5 and secs ~= lastTick then
 					lastTick = secs
 					Sfx.play("WallBounce", 0.4, 1.4)
@@ -434,11 +476,11 @@ return {
 			local lift = math.clamp(1 - (y - 2) / 40, 0.3, 1)
 			ballShadow.Visible = y > 2.5
 			rect(ballShadow, x - 2 * lift, x + 2 * lift, 1.6, 2.4)
-			if shot and t < shot.endTime then
+			if shot and t < shot.endTime and not UI.reducedMotion() then
 				trailClock += dt
 				if trailClock >= 0.035 then
 					trailClock = 0
-					local dot = box(Color3.fromRGB(255, 180, 90), 6, 999)
+					local dot = box(COLORS.Trail, 6, 999)
 					dot.BackgroundTransparency = 0.45
 					rect(dot, x - C.BallRadius * 0.7, x + C.BallRadius * 0.7, y - C.BallRadius * 0.7, y + C.BallRadius * 0.7)
 					TweenService:Create(dot, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
@@ -463,18 +505,44 @@ return {
 				local size = 1.1 - k * 0.12
 				rect(d, s.x + math.cos(a) * r - size / 2, s.x + math.cos(a) * r + size / 2, s.y + math.sin(a) * r - size / 2, s.y + math.sin(a) * r + size / 2)
 			end
+			-- Only a hint while the hoop holds still (a swaying hoop makes it wrong
+			-- by the time the ball arrives), only when you can shoot, and not more
+			-- than ~7 times a second.
+			local now = math.max(t, 0)
+			local still = math.abs(Sim.hoopX(now) - Sim.hoopX(now + 1.5)) < 0.01
+			if canShoot and still and os.clock() - sweetAt > 0.15 then
+				local key = ("%d:%d:%d:%d"):format(g.spot, math.floor(aim * 2), math.floor(now), math.floor(Sim.windAt(s, now) * 2))
+				if key ~= sweetKey then
+					sweetKey = key
+					sweetAt = os.clock()
+					local lo, hi
+					for k = 0, 20 do
+						local p = k / 20
+						if Sim.fly(now, s.x, s.y, aim, p, Sim.windAt(s, now)).made then
+							lo = lo or p
+							hi = p
+						end
+					end
+					sweetHas = lo ~= nil
+					if lo and hi then
+						rect(sweet, 1.5, 5, 10 + lo * 40, 10 + math.max(hi, lo + 0.05) * 40)
+					end
+				end
+			end
+			sweet.Visible = sweetHas and canShoot and still
 			local power = if chargeFrom then Sim.meter(os.clock() - chargeFrom) else 0
 			meterFill.Position = UDim2.fromScale(ux(1.5), uy(10))
 			meterFill.Size = UDim2.fromScale(3.5 / W, power * 40 / H)
-			meterBack.BackgroundColor3 = if chargeFrom then Color3.fromRGB(30, 24, 60) else Color3.fromRGB(20, 16, 40)
+			meterBack.BackgroundColor3 = if chargeFrom then COLORS.MeterCharging else COLORS.MeterBack
 			local wind = Sim.windAt(s, math.max(t, 0))
 			if math.abs(wind) < 0.5 then
 				windLabel.Text = ""
 			else
-				local arrows = string.rep(if wind > 0 then "→" else "←", math.clamp(math.ceil(math.abs(wind) / 3), 1, 3))
+				local arrows = string.rep(if wind > 0 then ">" else "<", math.clamp(math.ceil(math.abs(wind) / 3), 1, 3))
 				windLabel.Text = "Wind " .. arrows
 			end
 			fireLabel.Visible = shownFire
+			fireIcon.Visible = shownFire
 		end)
 
 		-- Input -----------------------------------------------------------------
@@ -525,8 +593,33 @@ return {
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Space, Enum.KeyCode.W, Enum.KeyCode.S, Enum.KeyCode.Up, Enum.KeyCode.Down)
 
-		shell:setFooter("Aim, hold to charge, let go to shoot. Far spots score 3.")
-		shell:setStatus("Get ready…")
+		intro = UI.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.64),
+			Size = UDim2.fromScale(0.6, 0.26),
+			BackgroundColor3 = COLORS.Night,
+			BackgroundTransparency = 0.25,
+			ZIndex = 12,
+			Parent = field,
+		}, {
+			UI.corner(16),
+			UI.make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 28),
+			}),
+		})
+		for _, item in { { "up", "AIM" }, { "timer", "HOLD" }, { "star", "SHOOT" } } do
+			local cell = UI.make("Frame", { Size = UDim2.fromOffset(84, 64), BackgroundTransparency = 1, ZIndex = 13, Parent = intro })
+			local icon = UI.icon(item[1], 36)
+			icon.AnchorPoint = Vector2.new(0.5, 0)
+			icon.Position = UDim2.fromScale(0.5, 0)
+			icon.ZIndex = 13
+			icon.Parent = cell
+			UI.label({ Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 24), Text = item[2], MaxTextSize = 20, ZIndex = 13, Parent = cell })
+		end
+		shell:setFooter("")
 
 		return {
 			onState = function(data: any)

@@ -386,10 +386,16 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	local panel = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 290),
+		Size = UDim2.fromScale(0.92, 0.9),
 		BackgroundColor3 = UI.Colors.White,
 		Parent = seatGui,
-	}, { UI.corner(18), UI.stroke(tone, 3), UI.padding(16) })
+	}, {
+		UI.corner(18),
+		UI.stroke(tone, 3),
+		UI.padding(16),
+		UI.make("UIAspectRatioConstraint", { AspectRatio = 400 / 290 }),
+		UI.make("UISizeConstraint", { MaxSize = Vector2.new(400, 290) }),
+	})
 	UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = panel })
 	local pop = UI.make("UIScale", { Scale = if UI.reducedMotion() then 1 else 0.6, Parent = panel })
 	if not UI.reducedMotion() then
@@ -465,7 +471,7 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	end
 	-- Point the way to the wheels once there are enough tickets for a spin
 	if not msg.note and State.profile and State.profile.tickets + msg.tickets >= Config.Wheels[1].cost then
-		msg.note = "You can spin a prize wheel! Tap Spin! 🎡"
+		msg.note = "You can spin a prize wheel! Tap Spin!"
 	end
 	if msg.note then
 		UI.label({

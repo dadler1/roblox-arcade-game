@@ -185,6 +185,7 @@ local function playSpin(body: Frame, result: any)
 		Position = UDim2.fromScale(0.1, 0.25),
 		Text = wheelName,
 		TextColor3 = UI.Colors.Panel,
+		MinTextSize = 16,
 		ZIndex = 4,
 		Parent = hub,
 	})

@@ -58,7 +58,7 @@ Game screens, the game shell and results panels use only these parts:
 - **`UI.bezel(panel, gameType)`:** the dark arcade frame in the game's identity colour (`UI.GameColors`). This is the only place neon is allowed on a game screen.
 - **`UI.pill(parent, icon, value)`:** a rounded readout for score, lives or time; returns `{ frame, set }`. In a shell, use `shell:addPill(icon, value)`; with pills the status line moves to the footer.
 - **`UI.countdown(parent, n, onDone)`:** the 3-2-1-GO.
-- **`UI.icon(name, size)`:** reads `src/client/Icons.luau`: an uploaded white PNG (`id`) or, until it is uploaded, a glyph. The set: ticket, heart, star, timer, trophy, pause, close, play, arrow, sound, help, flag, flame, spinner. Never use an emoji directly in a screen; add it to `Icons`.
+- **`UI.icon(name, size)`:** reads `src/client/Icons.luau`: an uploaded white PNG (`id`) or, until it is uploaded, a glyph. The set: ticket, heart, star, timer, trophy, pause, close, play, arrow, up, sound, help, flag, flame, spinner. Never use an emoji directly in a screen; add it to `Icons`.
 - **Results panel:** a big number beside the ticket icon, one primary button, the rest quiet.
 
 ## Touch and layout
