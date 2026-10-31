@@ -24,6 +24,8 @@ export type Profile = {
 	runEscape: { t: number, earned: number },
 	racePractice: { t: number, earned: number },
 	receipts: { string },
+	onboarding: { logged: number, seen: { [string]: number } }, -- analytics funnel: steps logged, playtime each was reached
+	playSeconds: number, -- total time played, added up at each save
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -41,6 +43,8 @@ function ProfileSchema.new(): Profile
 		runEscape = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
 		receipts = {},
+		onboarding = { logged = 0, seen = {} },
+		playSeconds = 0,
 	}
 end
 

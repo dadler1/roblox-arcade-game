@@ -7,6 +7,8 @@ local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local WheelRules = require(Shared.WheelRules)
+local Analytics = require(script.Parent.Analytics)
+local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 
 local WheelService = {}
@@ -41,10 +43,11 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item)
 	end
 	local result = WheelRules.resolve(p.inventory, item)
 	if result.refund > 0 then
-		DataService.addTickets(player, result.refund)
+		DataService.addTickets(player, result.refund, AnalyticsEvents.refund(item.rarity))
 	else
 		DataService.push(player)
 	end
+	Analytics.custom(player, "WheelPrize", 1, wheelId, item.rarity, if result.duplicate then "duplicate" else "new")
 	Net.event("WheelResult"):FireClient(player, {
 		wheel = wheelId,
 		itemId = item.id,
@@ -100,8 +103,9 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 		return false, "No prizes yet."
 	end
 	spinning[player] = true
-	DataService.addTickets(player, -wheel.cost)
+	DataService.addTickets(player, -wheel.cost, AnalyticsEvents.wheel(wheel.id))
 	grant(player, wheel.id, item)
+	Analytics.step(player, "FirstSpin")
 	-- Short cooldown roughly matching the client animation.
 	task.delay(3, function()
 		spinning[player] = nil

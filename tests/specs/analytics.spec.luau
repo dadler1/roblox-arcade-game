@@ -1,0 +1,147 @@
+-- Analytics event plan: economy reasons and clamping, onboarding order,
+-- playtime buckets, custom event checks, AnalyticsService's limits, and
+-- every addTickets call passing a reason.
+
+local fs = require("@lune/fs")
+
+return function(t)
+	local AnalyticsEvents = t.load("src/server/AnalyticsEvents.luau")
+	local Config = t.load("src/shared/Config.luau")
+
+	-- Economy events.
+	do
+		local e = AnalyticsEvents.economy(12, 40, AnalyticsEvents.play("Snake"))
+		t.equal("payout is a source", e.flow, "Source")
+		t.equal("payout amount", e.amount, 12)
+		t.equal("payout ending balance", e.endingBalance, 40)
+		t.equal("payout type", e.transactionType, "Gameplay")
+		t.equal("payout sku", e.sku, "Play_Snake")
+
+		e = AnalyticsEvents.economy(-50, 0, AnalyticsEvents.wheel("Basic"))
+		t.equal("spin is a sink", e.flow, "Sink")
+		t.equal("sink amount is positive", e.amount, 50)
+		t.equal("spin sku", e.sku, "Wheel_Basic")
+		t.equal("spin type", e.transactionType, "Shop")
+
+		-- A sink clamped at 0 logs the actual change, which the caller passes.
+		e = AnalyticsEvents.economy(-3, 0, AnalyticsEvents.snack("CheesyDiceFries"))
+		t.equal("clamped sink logs the actual change", e.amount, 3)
+
+		t.equal("refund type", AnalyticsEvents.economy(15, 65, AnalyticsEvents.refund("Rare")).transactionType, "Refund")
+		t.equal("refund sku", AnalyticsEvents.economy(15, 65, AnalyticsEvents.refund("Rare")).sku, "Refund_Rare")
+		t.equal("pack type", AnalyticsEvents.economy(100, 137, AnalyticsEvents.purchase("TicketsSmall")).transactionType, "IAP")
+		t.equal("dev grant logs nothing", AnalyticsEvents.economy(500, 537, AnalyticsEvents.Dev), nil)
+		t.equal("no change logs nothing", AnalyticsEvents.economy(0, 10, AnalyticsEvents.play("Snake")), nil)
+		t.check("missing reason errors", not pcall(AnalyticsEvents.economy, 5, 5, nil))
+		t.check("unknown type errors", not pcall(AnalyticsEvents.economy, 5, 5, { type = "Gift" }))
+	end
+
+	-- Onboarding order.
+	do
+		local function names(list)
+			local out = {}
+			for _, s in list do
+				table.insert(out, s.index .. s.name)
+			end
+			return table.concat(out, ",")
+		end
+		local state = { logged = 0, seen = {} }
+		t.equal("Joined logs step 1", names(AnalyticsEvents.reach(state, "Joined", 10)), "1Joined")
+		t.equal("FirstSit logs step 2", names(AnalyticsEvents.reach(state, "FirstSit", 20)), "2FirstSit")
+		t.equal("step 4 before 3 waits", names(AnalyticsEvents.reach(state, "FirstMatchFinished", 30)), "")
+		t.equal("step 3 then logs 3 and 4", names(AnalyticsEvents.reach(state, "FirstMatchStarted", 40)), "3FirstMatchStarted,4FirstMatchFinished")
+		t.equal("a repeated step logs nothing", names(AnalyticsEvents.reach(state, "FirstSit", 50)), "")
+		t.equal("CanAffordSpin logs step 5", names(AnalyticsEvents.reach(state, "CanAffordSpin", 60)), "5CanAffordSpin")
+
+		local fresh = {}
+		t.equal("missing seen and logged handled", names(AnalyticsEvents.reach(fresh, "Joined", 70)), "1Joined")
+
+		t.equal("a step reports the playtime it was reached", AnalyticsEvents.reach(state, "FirstSpin", 999)[1].at, 999)
+		AnalyticsEvents.reach(state, "FirstEquip", 1000)
+		t.equal("a finished funnel logs nothing more", #AnalyticsEvents.reach(state, "Joined", 2000), 0)
+		t.equal("all 7 steps logged", state.logged, 7)
+
+		local delayed = { logged = 3, seen = { Joined = 1, FirstSit = 2, FirstMatchStarted = 3 } }
+		AnalyticsEvents.reach(delayed, "CanAffordSpin", 300)
+		local due = AnalyticsEvents.reach(delayed, "FirstMatchFinished", 1800)
+		t.equal("held CanAffordSpin reports when it was reached", due[2].at, 300)
+
+		local early = { logged = 2, seen = { Joined = true, FirstSit = true } }
+		t.equal("CanAffordSpin before FirstMatchFinished waits", names(AnalyticsEvents.reach(early, "CanAffordSpin", 80)), "")
+		AnalyticsEvents.reach(early, "FirstMatchStarted", 90)
+		t.equal("logged after FirstMatchFinished", names(AnalyticsEvents.reach(early, "FirstMatchFinished", 100)), "4FirstMatchFinished,5CanAffordSpin")
+	end
+
+	-- Playtime buckets.
+	t.equal("1199 s", AnalyticsEvents.bucket(1199), "under20m")
+	t.equal("1200 s", AnalyticsEvents.bucket(1200), "under1h")
+	t.equal("3600 s", AnalyticsEvents.bucket(3600), "under5h")
+	t.equal("5 h", AnalyticsEvents.bucket(5 * 3600), "5hPlus")
+
+	-- Custom events.
+	do
+		local name, value, fields = AnalyticsEvents.custom("MatchFinished", 95, "Checkers", "win", "under20m")
+		t.equal("custom name", name, "MatchFinished")
+		t.equal("custom value", value, 95)
+		t.equal("field 1", fields.CustomField01, "Checkers")
+		t.equal("field 3", fields.CustomField03, "under20m")
+		local _, one, empty = AnalyticsEvents.custom("WheelPrize", nil)
+		t.equal("value defaults to 1", one, 1)
+		t.equal("no fields", next(empty), nil)
+		local _, _, gap = AnalyticsEvents.custom("MatchStarted", 2, "Snake", nil, "under1h")
+		t.equal("a skipped field stays empty", gap.CustomField02, nil)
+		t.equal("field after a gap kept", gap.CustomField03, "under1h")
+		t.check("unlisted event errors", not pcall(AnalyticsEvents.custom, "PlayerJoined", 1))
+		t.check("unlisted field value errors", not pcall(AnalyticsEvents.custom, "MatchFinished", 1, "Checkers", "victory"))
+		t.check("names can't go in fields", not pcall(AnalyticsEvents.custom, "WheelPrize", 1, "Basic", "Legendary", "DicePup"))
+	end
+
+	-- AnalyticsService limits.
+	do
+		local skus = AnalyticsEvents.allSkus()
+		t.check(("SKUs within 100 (%d)"):format(#skus), #skus <= 100)
+		local seen = {}
+		for _, sku in skus do
+			t.check("unique sku " .. sku, not seen[sku])
+			seen[sku] = true
+		end
+		local types = 0
+		for _ in AnalyticsEvents.TRANSACTION_TYPES do
+			types += 1
+		end
+		t.check("transaction types within 20", types <= 20)
+		local names, combos = 0, 0
+		for name in AnalyticsEvents.CUSTOM_EVENTS do
+			names += 1
+			local n = 1
+			for i = 1, 3 do
+				local values = AnalyticsEvents.FIELDS[name][i]
+				n *= if values then #values else 1
+			end
+			combos += n
+		end
+		t.check("custom event names within 100", names <= 100)
+		t.check(("field combinations within 8,000 (%d)"):format(combos), combos <= 8000)
+		t.check("onboarding steps within 100", #AnalyticsEvents.STEPS <= 100)
+		t.equal("playtime bucket limits", #Config.Analytics.PlaytimeBuckets, 3)
+	end
+
+	-- Every addTickets call passes a reason (a third argument).
+	do
+		local function scan(dir: string)
+			for _, name in fs.readDir(dir) do
+				local path = dir .. "/" .. name
+				if fs.isDir(path) then
+					scan(path)
+				elseif name:match("%.luau$") and name ~= "DataService.luau" then
+					local source = fs.readFile(path)
+					for args in source:gmatch("addTickets(%b())") do
+						local commas = select(2, args:gsub(",", ""))
+						t.check(("%s: addTickets%s passes a reason"):format(name, args), commas >= 2)
+					end
+				end
+			end
+		end
+		scan("src")
+	end
+end

@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Net = require(Shared.Net)
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local EquipRules = require(script.Parent.EquipRules)
 
@@ -163,6 +164,9 @@ local function onEquip(player: Player, itemId: any)
 	local result, slot = EquipRules.toggle(p.inventory, p.equipped, item)
 	if result == "equipped" then
 		applySlot(player, slot :: string, item)
+		local equippedItem = item :: Catalog.Item
+		Analytics.custom(player, "CosmeticEquipped", 1, equippedItem.kind, equippedItem.rarity, Analytics.bucket(player))
+		Analytics.step(player, "FirstEquip")
 	elseif result == "unequipped" then
 		applySlot(player, slot :: string, nil)
 	else

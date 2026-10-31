@@ -48,7 +48,13 @@ return function(t)
 		t.equal("migrated data is version 2", data.schemaVersion, 2)
 		t.equal("migration leaves the stored table alone", stored.schemaVersion, nil)
 		local p = ProfileSchema.reconcile(data)
-		t.check("every v1 field survives migration", deepEqual(p, v1Save()))
+		local v1 = v1Save()
+		local same = true
+		for k, v in v1 do
+			same = same and deepEqual(p[k], v)
+		end
+		t.check("every v1 field survives migration", same)
+		t.equal("new fields get defaults", p.playSeconds, 0)
 		local written = ProfileSchema.serialize(p, nil)
 		t.equal("next save writes version 2", written.schemaVersion, 2)
 		t.equal("released save has no session", written.session, nil)
@@ -95,6 +101,21 @@ return function(t)
 		t.check("serialize keeps the session", written.session == session)
 		t.check("reconcile(serialize(p)) == p", deepEqual(ProfileSchema.reconcile(written), p))
 		t.equal("reconcile drops session", ProfileSchema.reconcile(written).session, nil)
+	end
+
+	-- Analytics fields (A5): kept when valid, defaulted when the wrong type.
+	do
+		local stored = v1Save() :: any
+		stored.onboarding = { logged = 3, seen = { Joined = 0, FirstSit = 40, FirstMatchStarted = 90 } }
+		stored.playSeconds = 1234.5
+		local p = ProfileSchema.reconcile(stored)
+		t.equal("onboarding kept", p.onboarding.logged, 3)
+		t.equal("playSeconds kept", p.playSeconds, 1234.5)
+		stored.onboarding = "done"
+		stored.playSeconds = "lots"
+		p = ProfileSchema.reconcile(stored)
+		t.equal("wrong-type onboarding defaults", p.onboarding.logged, 0)
+		t.equal("wrong-type playSeconds defaults", p.playSeconds, 0)
 	end
 
 	-- A field added by a newer build at the same version survives a save by

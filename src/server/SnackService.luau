@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local Snacks = require(Shared.Snacks)
+local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 
 local SnackService = {}
@@ -137,7 +138,7 @@ local function buy(player: Player, snackId: any): (boolean, string?)
 		return false, ("You need %d more tickets."):format(snack.price - p.tickets)
 	end
 	busy[player] = true
-	DataService.addTickets(player, -snack.price)
+	DataService.addTickets(player, -snack.price, AnalyticsEvents.snack(snack.id))
 	local tool = buildTool(snack)
 	tool.Activated:Connect(function()
 		onUse(player, tool, snack)

@@ -11,6 +11,7 @@
 --   dev:Invoke("teleport", "SnackBar")      -- teleport into a venue zone
 --   dev:Invoke("state")                     -- a one-line status summary
 --   dev:Invoke("profile")                   -- the loaded profile and lock id, as JSON
+--   dev:Invoke("events")                    -- the last analytics events, as JSON
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -20,6 +21,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 
+local Analytics = require(script.Parent.Analytics)
+local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
@@ -51,7 +54,7 @@ function commands.tickets(amount: number?, ...)
 	if not player then
 		return "no player"
 	end
-	DataService.addTickets(player, amount or 100)
+	DataService.addTickets(player, amount or 100, AnalyticsEvents.Dev)
 	local p = DataService.get(player)
 	return p and p.tickets
 end
@@ -123,6 +126,10 @@ function commands.profile(...)
 		temporary = DataService.isTemporary(player),
 		profile = p,
 	})
+end
+
+function commands.events()
+	return HttpService:JSONEncode(Analytics.recent())
 end
 
 function commands.receipt(productKey: string, purchaseId: any, ...)

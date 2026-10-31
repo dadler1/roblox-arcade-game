@@ -171,8 +171,8 @@ Products are granted only through `ProcessReceipt`, which removes duplicate rece
 - **Offline checks:** `scripts/check.sh` runs the type check, lint, formatting check and Lune tests. Wheel odds are checked over 50,000 seeded rolls (card A2).
 
 ## Measurement
-*Decided 2026-10-30 (card A5, not built yet).* Server-side `AnalyticsService` events, never sent from Studio:
-- **Onboarding funnel, 7 steps:** Joined, FirstSit, FirstMatchStarted, FirstMatchFinished, CanAffordSpin, FirstSpin, FirstEquip. Each is logged once per player and in order. There's no purchase step, on purpose.
+*Built 2026-10-30 (card A5).* Server-side `AnalyticsService` events, never sent from Studio (Studio keeps the last 50 for `DevCommands("events")`). The plan lives in `src/server/AnalyticsEvents.luau`, which `analytics.spec` checks against Roblox's limits:
+- **Onboarding funnel, 7 steps:** Joined, FirstSit, FirstMatchStarted, FirstMatchFinished, CanAffordSpin, FirstSpin, FirstEquip. Each is logged once per player and in order, with the playtime when it was reached (`OnboardingTime`). Temporary profiles log no steps. Steps may only be added at the end of the list. There's no purchase step, on purpose.
 - **Economy:** one resource, `Tickets`. Every change goes through `DataService.addTickets` with a reason, and is logged as a Gameplay, IAP, Refund or Shop transaction with a per-game, per-pack, per-wheel or per-snack SKU. Dev grants are never logged.
 - **Custom events (9):** MatchStarted, MatchFinished, MatchScore, SeatWaited, PayoutLimited, WheelPrize, CosmeticEquipped, OnboardingTime, DataSession. Fields never hold names, UserIds or item ids.
 - **Purpose:** replace the economy simulator's guesses (match lengths, scores, win rates, play mixes) with real numbers before B1. The data must never be used to target spending at young players.

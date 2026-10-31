@@ -55,6 +55,14 @@ Config.Data = {
 	ShutdownSaveSeconds = 25, -- BindToClose budget
 }
 
+-- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.
+Config.Analytics = {
+	Enabled = true,
+	StudioLog = false, -- print each event to the Studio output
+	DebugBufferSize = 50, -- events kept for DevCommands("events")
+	PlaytimeBuckets = { 20 * 60, 60 * 60, 5 * 60 * 60 }, -- seconds: under20m / under1h / under5h / 5hPlus
+}
+
 Config.BoardGames = {
 	TurnSeconds = 30,
 	TimeoutsToForfeit = 2,

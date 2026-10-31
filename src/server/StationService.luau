@@ -12,6 +12,7 @@ local HttpService = game:GetService("HttpService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local TicketService = require(script.Parent.TicketService)
 
@@ -41,6 +42,7 @@ type Station = {
 	rosterIndex: { [number]: number }?, -- seat index -> match index
 	lobbyEndsAt: number?,
 	lobbyToken: number,
+	startedAt: number?, -- os.clock() when the current match started
 }
 
 local StationService = {}
@@ -48,6 +50,7 @@ local StationService = {}
 local stations: { [Model]: Station } = {}
 local seatedAt: { [Player]: { station: Station, index: number } } = {}
 local lastSolo: { [Player]: Station } = {}
+local satAt: { [Player]: number } = {} -- os.clock() a player sat at a 2+ seat station, until it starts
 
 local StationState = Net.event("StationState")
 local MatchStart = Net.event("MatchStart")
@@ -104,16 +107,21 @@ local function displayName(player: Player?): string
 	return if player then player.DisplayName else "Your opponent"
 end
 
-local function payout(station: Station, result: any, players: { Player? })
+-- Pays each player and shows their results. Returns each player's outcome
+-- and score for analytics.
+local function payout(station: Station, result: any, players: { Player? }): ({ [number]: string }, { [number]: number })
 	local gameType = station.gameType
 	local cfg = (Config.Payouts :: any)[gameType]
 	local name = Config.GameNames[gameType]
 	local messages: { [number]: any } = {}
+	local outcomes: { [number]: string } = {}
+	local scores: { [number]: number } = {}
 
 	if gameType == "SnackDrop" then
 		local p = players[1]
 		if p then
 			local pay = TicketService.paySnackDrop(p, result.score)
+			outcomes[1], scores[1] = "done", result.score
 			messages[1] = {
 				title = "Time's up!",
 				detail = ("Score %d · %d snacks caught · stunned %d×"):format(result.score, result.caught, result.stuns),
@@ -126,6 +134,7 @@ local function payout(station: Station, result: any, players: { Player? })
 		local p = players[1]
 		if p then
 			local pay = TicketService.payBasketToss(p, result.score)
+			outcomes[1], scores[1] = "done", result.score
 			messages[1] = {
 				title = "Time's up!",
 				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
@@ -146,6 +155,7 @@ local function payout(station: Station, result: any, players: { Player? })
 			local p = players[1]
 			if p then
 				local pay = if result.finished[1] then TicketService.payRacePractice(p) else { tickets = 0 }
+				outcomes[1] = if result.finished[1] then "done" else "dnf"
 				messages[1] = {
 					title = if result.finished[1] then "Practice run done!" else "Out of time",
 					detail = ("Time %s · %d crashes · %d boosts"):format(timeText(1), result.crashes[1], result.boosts[1]),
@@ -174,7 +184,9 @@ local function payout(station: Station, result: any, players: { Player? })
 				if p then
 					local place = result.places[i]
 					local base = if result.finished[i] then cfg.places[place] or 0 else 0
-					local pay = TicketService.payMatch(p, base, mults[i])
+					outcomes[i] = if not result.finished[i] then "dnf" elseif place == 1 then "win" else "loss"
+					scores[i] = if result.finished[i] then place else nil
+					local pay = TicketService.payMatch(p, base, mults[i], gameType)
 					messages[i] = {
 						title = if result.finished[i] then ("%s place!"):format(ordinal(place)) else "Didn't finish",
 						detail = ("%s of %d · time %s · %d crashes · %d boosts"):format(
@@ -194,6 +206,7 @@ local function payout(station: Station, result: any, players: { Player? })
 		local p = players[1]
 		if p then
 			local pay = TicketService.payRunEscape(p, result.score)
+			outcomes[1], scores[1] = "done", result.score
 			local c = result.counts
 			messages[1] = {
 				title = if result.escaped then "You escaped!" else "Locked in!",
@@ -207,6 +220,7 @@ local function payout(station: Station, result: any, players: { Player? })
 		local p = players[1]
 		if p then
 			local pay = TicketService.paySnake(p, result.fruit)
+			outcomes[1], scores[1] = "done", result.fruit
 			messages[1] = {
 				title = "Game over",
 				detail = ("You ate %d fruit."):format(result.fruit),
@@ -226,7 +240,9 @@ local function payout(station: Station, result: any, players: { Player? })
 			local p = players[i]
 			if p then
 				local base = if result.leaver == i then 0 else cfg.perLevel * result.levelsCleared
-				local pay = TicketService.payMatch(p, base, mults[i])
+				outcomes[i] = if result.leaver == i then "forfeit" else "done"
+				scores[i] = result.levelsCleared
+				local pay = TicketService.payMatch(p, base, mults[i], gameType)
 				messages[i] = {
 					title = if result.leaver and result.leaver ~= i then "Your partner left" else "Game over",
 					detail = ("Levels cleared: %d"):format(result.levelsCleared),
@@ -248,15 +264,18 @@ local function payout(station: Station, result: any, players: { Player? })
 				local base, title, detail = 0, "", ""
 				if result.draw then
 					base, title, detail = cfg.draw or 0, "Draw", "Nobody wins this one."
+					outcomes[i] = "draw"
 				elseif result.winner == i then
+					outcomes[i] = if result.forfeit then "forfeitWin" else "win"
 					base = if result.forfeit then cfg.forfeitWin else cfg.win
 					title = "You win!"
 					detail = if result.forfeit then displayName(players[3 - i]) .. " forfeited." else ("You beat %s."):format(displayName(players[3 - i]))
 				else
+					outcomes[i] = if result.forfeit then "forfeit" else "loss"
 					title = if result.forfeit then "You forfeited" else "You lose"
 					detail = if result.forfeit then "Forfeits pay nothing." else displayName(players[3 - i]) .. " wins."
 				end
-				local pay = TicketService.payMatch(p, base, mults[i])
+				local pay = TicketService.payMatch(p, base, mults[i], gameType)
 				messages[i] = { title = title, detail = detail, tickets = pay.tickets, note = if base > 0 then pay.note else nil }
 			end
 		end
@@ -269,6 +288,13 @@ local function payout(station: Station, result: any, players: { Player? })
 			MatchResult:FireClient(p, msg)
 		end
 	end
+	return outcomes, scores
+end
+
+-- The game name used in analytics fields: a solo Mountain Racers run is
+-- logged as practice.
+local function analyticsKey(gameType: string, playerCount: number): string
+	return if gameType == "MountainRacers" and playerCount == 1 then "MountainRacersPractice" else gameType
 end
 
 local function endMatch(station: Station, result: any)
@@ -293,7 +319,21 @@ local function endMatch(station: Station, result: any)
 	end
 	station.roster = nil
 	station.rosterIndex = nil
-	payout(station, result, players)
+	local outcomes, scores = payout(station, result, players)
+	local key = analyticsKey(station.gameType, #roster)
+	local seconds = math.floor(os.clock() - (station.startedAt or os.clock()))
+	for i, p in roster do
+		if players[i] then
+			local bucket = Analytics.bucket(p)
+			Analytics.custom(p, "MatchFinished", seconds, key, outcomes[i] or "done", bucket)
+			if scores[i] then
+				Analytics.custom(p, "MatchScore", scores[i], key, nil, bucket)
+			end
+			Analytics.step(p, "FirstMatchFinished")
+		elseif p.Parent then
+			Analytics.custom(p, "MatchFinished", seconds, key, "left", Analytics.bucket(p))
+		end
+	end
 	-- Remember single-player cabinets so the results panel can offer Play Again.
 	if seatCount(station) == 1 and players[1] then
 		lastSolo[players[1] :: Player] = station
@@ -374,6 +414,17 @@ local function startMatch(station: Station)
 			userIds = userIds,
 		})
 	end
+	station.startedAt = os.clock()
+	local key = analyticsKey(station.gameType, #roster)
+	for _, p in roster do
+		local bucket = Analytics.bucket(p)
+		Analytics.custom(p, "MatchStarted", #roster, key, nil, bucket)
+		if satAt[p] then
+			Analytics.custom(p, "SeatWaited", math.floor(os.clock() - satAt[p]), station.gameType, "started", bucket)
+			satAt[p] = nil
+		end
+		Analytics.step(p, "FirstMatchStarted")
+	end
 	local match = GameModules[station.gameType].new(ctx)
 	station.match = match
 	setPrompts(station)
@@ -416,6 +467,10 @@ function StationService.leave(player: Player)
 			endMatch(station, { winner = 3 - matchIndex, forfeit = true })
 		end
 	else
+		if satAt[player] then
+			Analytics.custom(player, "SeatWaited", math.floor(os.clock() - satAt[player]), station.gameType, "gaveUp", Analytics.bucket(player))
+			satAt[player] = nil
+		end
 		clearSeat(station, index)
 		if player.Parent then
 			StationState:FireClient(player, { state = "none" })
@@ -450,6 +505,10 @@ local function sit(station: Station, index: number, player: Player)
 	setPrompts(station)
 	seat:Sit(humanoid)
 	player:SetAttribute("InGame", true)
+	if seatCount(station) > 1 then
+		satAt[player] = os.clock()
+	end
+	Analytics.step(player, "FirstSit")
 	local lobby = (Config.LobbySeconds :: any)[station.gameType]
 	if lobby and not station.lobbyEndsAt then
 		station.lobbyEndsAt = workspace:GetServerTimeNow() + lobby

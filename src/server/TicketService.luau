@@ -4,6 +4,8 @@
 -- rounding down. Snake has its own daily cap instead.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local Analytics = require(script.Parent.Analytics)
+local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local PayoutRules = require(script.Parent.PayoutRules)
 
@@ -36,13 +38,17 @@ function TicketService.recordPair(a: Player, b: Player, gameType: string): (numb
 end
 
 -- Pays a 2-player game reward that has already had its multiplier looked up.
-function TicketService.payMatch(player: Player, base: number, multiplier: number): Payout
+function TicketService.payMatch(player: Player, base: number, multiplier: number, gameType: string): Payout
 	if base <= 0 then
 		return { tickets = 0 }
 	end
 	local amount = PayoutRules.amount(base, multiplier, boostActive(player))
 	if amount > 0 then
-		DataService.addTickets(player, amount)
+		DataService.addTickets(player, amount, AnalyticsEvents.play(gameType))
+	end
+	local full = PayoutRules.amount(base, 1, boostActive(player))
+	if full > amount then
+		Analytics.custom(player, "PayoutLimited", full - amount, gameType, "repeatOpponent", Analytics.bucket(player))
 	end
 	local note = nil
 	if multiplier <= 0 or amount == 0 then
@@ -55,7 +61,7 @@ end
 
 -- Single-player games pay up to a daily cap, tracked per game in the
 -- profile field `capField`. The cap window starts at the first payout.
-local function payCapped(player: Player, base: number, capField: string, dailyCap: number, gameName: string): Payout
+local function payCapped(player: Player, base: number, capField: string, dailyCap: number, gameName: string, gameKey: string): Payout
 	if base <= 0 then
 		return { tickets = 0 }
 	end
@@ -74,10 +80,11 @@ local function payCapped(player: Player, base: number, capField: string, dailyCa
 	local amount = math.min(wanted, room)
 	rec.earned += amount
 	if amount > 0 then
-		DataService.addTickets(player, amount)
+		DataService.addTickets(player, amount, AnalyticsEvents.play(gameKey))
 	end
 	local note = nil
 	if amount < wanted then
+		Analytics.custom(player, "PayoutLimited", wanted - amount, gameKey, "dailyCap", Analytics.bucket(player))
 		note = ("Daily %s limit reached (%d tickets a day)."):format(gameName, dailyCap)
 	end
 	return { tickets = amount, note = note }
@@ -85,27 +92,27 @@ end
 
 function TicketService.paySnake(player: Player, fruit: number): Payout
 	local cfg = Config.Payouts.Snake
-	return payCapped(player, fruit // cfg.fruitPerTicket, "snake", cfg.dailyCap, "Snake")
+	return payCapped(player, fruit // cfg.fruitPerTicket, "snake", cfg.dailyCap, "Snake", "Snake")
 end
 
 function TicketService.paySnackDrop(player: Player, score: number): Payout
 	local cfg = Config.Payouts.SnackDrop
-	return payCapped(player, score // cfg.pointsPerTicket, "snackDrop", cfg.dailyCap, "Snack Drop")
+	return payCapped(player, score // cfg.pointsPerTicket, "snackDrop", cfg.dailyCap, "Snack Drop", "SnackDrop")
 end
 
 function TicketService.payRacePractice(player: Player): Payout
 	local cfg = Config.Payouts.MountainRacers
-	return payCapped(player, cfg.practice, "racePractice", cfg.practiceDailyCap, "Mountain Racers practice")
+	return payCapped(player, cfg.practice, "racePractice", cfg.practiceDailyCap, "Mountain Racers practice", "MountainRacersPractice")
 end
 
 function TicketService.payRunEscape(player: Player, score: number): Payout
 	local cfg = Config.Payouts.RunEscape
-	return payCapped(player, score // cfg.pointsPerTicket, "runEscape", cfg.dailyCap, "Run and Escape")
+	return payCapped(player, score // cfg.pointsPerTicket, "runEscape", cfg.dailyCap, "Run and Escape", "RunEscape")
 end
 
 function TicketService.payBasketToss(player: Player, score: number): Payout
 	local cfg = Config.Payouts.BasketToss
-	return payCapped(player, score // cfg.pointsPerTicket, "basketToss", cfg.dailyCap, "Basket Toss")
+	return payCapped(player, score // cfg.pointsPerTicket, "basketToss", cfg.dailyCap, "Basket Toss", "BasketToss")
 end
 
 return TicketService

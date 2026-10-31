@@ -15,6 +15,7 @@ local PolicyService = game:GetService("PolicyService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local ReceiptRules = require(script.Parent.ReceiptRules)
 local ShopRules = require(script.Parent.ShopRules)
@@ -83,7 +84,7 @@ end
 local function grantProduct(player: Player, key: string, product: any, p: any): boolean
 	local grant = ShopRules.grantFor(key, product)
 	if grant then
-		DataService.addTickets(player, grant.tickets)
+		DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
 		return true
 	elseif key == "Boost" then
 		p.boostUntil = math.max(os.time(), p.boostUntil) + Config.BoostSeconds

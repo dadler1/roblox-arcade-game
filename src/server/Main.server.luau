@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 require(game.ReplicatedStorage.Shared.Net) -- creates the remotes first
 
 local Venue = require(script.Parent.Venue)
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
 local WheelService = require(script.Parent.WheelService)
@@ -17,6 +18,7 @@ local DevCommands = require(script.Parent.DevCommands)
 Players.CharacterAutoLoads = true
 
 Venue.ensure()
+Analytics.start() -- before DataService, so it sees every profile load
 DataService.start()
 StationService.start()
 WheelService.start()

@@ -44,7 +44,11 @@ type Session = {
 	leaving: boolean, -- a final save was requested; no later save may re-lock
 	saving: boolean,
 	saved: BindableEvent, -- fires when a save finishes
+	since: number, -- os.clock() when playSeconds was last added up
 }
+
+type TicketObserver = (player: Player, delta: number, balance: number, reason: any) -> ()
+type SessionObserver = (player: Player, outcome: string, waited: number, fromV1: boolean) -> ()
 
 local DataService = {}
 
@@ -64,6 +68,20 @@ local sessions: { [Player]: Session } = {}
 local loadedSignal = Instance.new("BindableEvent")
 local shuttingDown = false
 local loading = 0
+local onTickets: TicketObserver? = nil
+local onSession: SessionObserver? = nil
+
+-- Analytics listens here, so DataService doesn't depend on it. Observers run
+-- in their own thread and never delay or break a save or a grant.
+function DataService.observe(tickets: TicketObserver, session: SessionObserver)
+	onTickets, onSession = tickets, session
+end
+
+local function notifySession(player: Player, outcome: string, waited: number, fromV1: boolean)
+	if onSession then
+		task.spawn(onSession :: SessionObserver, player, outcome, waited, fromV1)
+	end
+end
 
 local function withRetries<T>(label: string, fn: () -> T): (boolean, T?)
 	for attempt = 1, 4 do
@@ -123,6 +141,15 @@ function DataService.isTemporary(player: Player): boolean
 	return s ~= nil and s.temporary
 end
 
+-- Total time played, including this visit.
+function DataService.playSeconds(player: Player): number
+	local s = sessions[player]
+	if not s then
+		return 0
+	end
+	return s.profile.playSeconds + (os.clock() - s.since)
+end
+
 -- The lock id this server holds for the player (dev commands and tests).
 function DataService.sessionId(player: Player): string?
 	local s = sessions[player]
@@ -148,6 +175,7 @@ local function lostLock(player: Player, s: Session)
 	end
 	s.lost = true
 	warn("[DataService] Lock taken by another server for", player.UserId, "- this server stops saving it")
+	notifySession(player, "lostLock", 0, false)
 	if player.Parent then
 		player:Kick(MESSAGES.lostLock)
 	end
@@ -199,6 +227,9 @@ local function save(player: Player, s: Session, final: boolean): boolean
 	elseif not final and s.leaving then
 		result = false -- never re-lock for a player who is leaving
 	elseif not s.temporary and not s.lost then
+		local now = os.clock()
+		s.profile.playSeconds += now - s.since
+		s.since = now
 		result = write(player, s, final)
 		if result and final then
 			s.released = true
@@ -216,22 +247,30 @@ function DataService.save(player: Player): boolean
 	return save(player, s, false)
 end
 
-function DataService.addTickets(player: Player, amount: number)
+-- Every ticket change goes through here, with a reason from AnalyticsEvents
+-- (play, purchase, refund, wheel, snack or Dev). Never yields.
+function DataService.addTickets(player: Player, amount: number, reason: any)
 	local s = sessions[player]
 	if not s then
 		return
 	end
 	local p = s.profile
+	local before = p.tickets
 	p.tickets = math.max(0, p.tickets + amount)
 	player:SetAttribute("Tickets", p.tickets)
 	DataService.push(player)
+	if onTickets then
+		task.spawn(onTickets :: TicketObserver, player, p.tickets - before, p.tickets, reason)
+	end
 end
+
+type ClaimInfo = { waited: number, stale: boolean, migrated: boolean }
 
 -- Reads the stored value and takes its lock in one UpdateAsync. Retries a
 -- held lock for LockWaitSeconds. Returns the profile, the stored fields this
--- build doesn't know, and how it went: "ok", "held", "newer" or
--- "unavailable".
-local function claim(player: Player, id: string): (Profile?, { [string]: any }, string)
+-- build doesn't know, how it went ("ok", "held", "newer" or "unavailable")
+-- and what happened on the way.
+local function claim(player: Player, id: string): (Profile?, { [string]: any }, string, ClaimInfo)
 	local s_store = store :: DataStore
 	local userId = player.UserId
 	local deadline = os.clock() + Config.Data.LockWaitSeconds
@@ -261,11 +300,12 @@ local function claim(player: Player, id: string): (Profile?, { [string]: any }, 
 			end)
 			return true
 		end)
+		local info = { waited = os.clock() - started, stale = outcome == "stale", migrated = status == "migrated" }
 		if not ok or outcome == nil then
-			return nil, {}, "unavailable"
+			return nil, {}, "unavailable", info
 		end
 		if outcome == "newer" then
-			return nil, {}, "newer"
+			return nil, {}, "newer", info
 		end
 		if outcome ~= "held" then
 			if outcome == "stale" then
@@ -278,15 +318,15 @@ local function claim(player: Player, id: string): (Profile?, { [string]: any }, 
 				local waited = os.clock() - started
 				warn(("[DataService] Waited %.0f s for the lock for %d"):format(waited, userId))
 			end
-			return profile, extras, "ok"
+			return profile, extras, "ok", info
 		end
 		if os.clock() + Config.Data.LockRetrySeconds > deadline or shuttingDown or not player.Parent then
-			return nil, {}, "held"
+			return nil, {}, "held", info
 		end
 		retried = true
 		task.wait(Config.Data.LockRetrySeconds)
 		if shuttingDown or not player.Parent then
-			return nil, {}, "held"
+			return nil, {}, "held", info
 		end
 	end
 end
@@ -296,15 +336,17 @@ local function load(player: Player)
 	local profile: Profile? = nil
 	local extras = {}
 	local temporary = false
+	local info: ClaimInfo = { waited = 0, stale = false, migrated = false }
 	if not store and not RunService:IsStudio() then
 		warn("[DataService] No data store, using a temporary profile for", player.UserId)
 		temporary = true
 	elseif store then
 		local result
-		profile, extras, result = claim(player, id)
+		profile, extras, result, info = claim(player, id)
 		if result == "held" then
 			if player.Parent and not shuttingDown then
 				warn("[DataService] Lock still held, kicking", player.UserId)
+				notifySession(player, "kicked", info.waited, false)
 				player:Kick(MESSAGES.stillSaving)
 			end
 			return
@@ -332,6 +374,7 @@ local function load(player: Player)
 		leaving = false,
 		saving = false,
 		saved = Instance.new("BindableEvent"),
+		since = os.clock(),
 	}
 	if not player.Parent or shuttingDown then
 		-- They left (or the server closed) while we were taking the lock.
@@ -344,6 +387,8 @@ local function load(player: Player)
 	player:SetAttribute("Tickets", p.tickets)
 	loadedSignal:Fire(player)
 	DataService.push(player)
+	local outcome = if temporary then "tempProfile" elseif info.stale then "tookOver" else "acquired"
+	notifySession(player, outcome, info.waited, info.migrated)
 	if temporary then
 		Net.event("Notice"):FireClient(player, MESSAGES.tempProfile, 8)
 	end
