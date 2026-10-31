@@ -35,12 +35,7 @@ return function(t)
 	t.equal("listing shows id 0 disabled", ShopRules.listing(false, products).NoId.enabled, false)
 	t.equal("listing shows the live price", ShopRules.listing(false, products, { [1111] = 50 }).Small.price, 50)
 	t.equal("id 0 has no price", ShopRules.listing(false, products, { [1111] = 50 }).NoId.price, nil)
-	do
-		local withSpin = { SeasonalSpin = { id = 3333, name = "Spin" } }
-		t.check("seasonal spin off without season prizes", not ShopRules.productEnabled("SeasonalSpin", withSpin, false))
-		t.check("seasonal spin on with season prizes", ShopRules.productEnabled("SeasonalSpin", withSpin, true))
-		t.equal("a product without tickets grants no tickets", ShopRules.grantFor("SeasonalSpin", withSpin.SeasonalSpin), nil)
-	end
+	t.equal("a product without tickets grants nothing", ShopRules.grantFor("Pass", { id = 3333, name = "Pass" }), nil)
 	t.equal("receipt for a known id", (ShopRules.productByPurchaseId(2222, products)), "Medium")
 	t.equal("receipt for id 0 is ignored", (ShopRules.productByPurchaseId(0, products)), nil)
 	t.equal("receipt for an unknown id is ignored", (ShopRules.productByPurchaseId(9999, products)), nil)
@@ -62,5 +57,23 @@ return function(t)
 		ReceiptRules.apply(p, "purchase-9", grant)
 		ReceiptRules.apply(p, "purchase-9", grant)
 		t.equal("same PurchaseId twice adds once", p.tickets, 100)
+	end
+
+	-- The real products (A3a): a flat 0.5 R$ per ticket, whole Basic spins,
+	-- and nothing but the two packs.
+	do
+		local Config = t.load("src/shared/Config.luau")
+		local basic = Config.Wheels[1].cost
+		local count = 0
+		for key, product in Config.Products do
+			count += 1
+			t.equal(key .. " is whole Basic spins", product.tickets % basic, 0)
+			t.equal(key .. " costs 0.5 R$ a ticket", product.robux / product.tickets, 0.5)
+			t.check(key .. " has a dashboard id", type(product.id) == "number" and product.id > 0)
+		end
+		t.equal("exactly two products", count, 2)
+		for _, gone in { "TicketsLarge", "Boost", "SeasonalSpin" } do
+			t.equal(gone .. " is gone", Config.Products[gone], nil)
+		end
 	end
 end

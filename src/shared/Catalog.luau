@@ -1,6 +1,7 @@
 --!nonstrict
 -- Every wheel prize. Items without a season drop from the ticket wheels;
--- items with season = Config.Season.id drop only from the seasonal wheel.
+-- items with season = Config.Season.id are for the seasonal wheel, which is
+-- parked until it returns as a ticket wheel (A3c), so they can't be won yet.
 --
 -- Kinds and what they need:
 --   Pet        color, shape ("Ball" | "Block"), material (optional)

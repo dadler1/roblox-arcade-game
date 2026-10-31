@@ -111,6 +111,10 @@ local function hudButton(icon: string, label: string, order: number, onClick: ()
 	return b
 end
 
+local function shopOffered(): boolean
+	return player:GetAttribute("ShopRestricted") == false and next(State.profile.inventory) ~= nil
+end
+
 local ticketButton = UI.button({
 	Name = "TicketButton",
 	Position = UDim2.fromOffset(12, 12),
@@ -119,14 +123,20 @@ local ticketButton = UI.button({
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	Parent = hud,
 }, function()
-	Menus.openShop()
+	-- The shop is offered only after the first spin, and never to players
+	-- in places where paid random items are restricted.
+	if shopOffered() then
+		Menus.openShop()
+	else
+		Menus.openWheels()
+	end
 end)
 UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = ticketButton })
 UI.stroke(UI.Colors.Accent, 2).Parent = ticketButton
 UI.corner(999).Parent = ticketButton
 bouncy(ticketButton)
 local ticketLabel = UI.label({ Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(6, 0), Text = "🎟 0", MaxTextSize = 28, Parent = ticketButton })
--- A "+" chip says the counter is also the way into the shop.
+-- A "+" chip says the counter is also the way into the shop, when it is.
 local plus = UI.label({
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -8, 0.5, 0),
@@ -136,6 +146,7 @@ local plus = UI.label({
 	BackgroundTransparency = 0,
 	BackgroundColor3 = UI.Colors.Accent,
 	MaxTextSize = 24,
+	Visible = false,
 	Parent = ticketButton,
 })
 UI.corner(999).Parent = plus
@@ -181,6 +192,10 @@ State.changed:Connect(function()
 	end
 	lastTickets = tickets
 	spinButton:SetAttribute("CanSpin", tickets >= Config.Wheels[1].cost)
+	plus.Visible = shopOffered()
+end)
+player:GetAttributeChangedSignal("ShopRestricted"):Connect(function()
+	plus.Visible = shopOffered()
 end)
 RunService.Heartbeat:Connect(function()
 	if spinButton:GetAttribute("CanSpin") then

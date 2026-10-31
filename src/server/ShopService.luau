@@ -1,5 +1,5 @@
 --!nonstrict
--- Robux purchases: ticket packs, the 2x boost and seasonal wheel spins.
+-- Robux purchases: two ticket packs at one flat price per ticket.
 -- Products are granted only through ProcessReceipt. Each PurchaseId is
 -- granted once (ReceiptRules), and a purchase is confirmed only after a save
 -- holding that id has succeeded.
@@ -7,6 +7,8 @@
 -- Because tickets can be bought, every wheel counts as a paid random item.
 -- Where PolicyService says paid random items are restricted, all Robux
 -- products are hidden, so the ticket wheels there run on earned tickets only.
+-- The player's ShopRestricted attribute tells the HUD whether to offer the
+-- shop at all.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -19,7 +21,6 @@ local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local ReceiptRules = require(script.Parent.ReceiptRules)
 local ShopRules = require(script.Parent.ShopRules)
-local WheelService = require(script.Parent.WheelService)
 
 local ShopService = {}
 
@@ -36,8 +37,20 @@ local function isRestricted(player: Player): boolean
 	end)
 	-- Anything unclear counts as restricted.
 	local restricted = ShopRules.restrictedFrom(ok, info)
+	if not player.Parent then
+		return restricted -- left during the lookup: don't cache
+	end
+	if restrictedCache[player] == nil then
+		restrictedCache[player] = restricted
+		player:SetAttribute("ShopRestricted", restricted)
+	end
+	return restrictedCache[player]
+end
+
+-- Studio dev command: pretend the player is (or isn't) restricted.
+function ShopService.setRestricted(player: Player, restricted: boolean)
 	restrictedCache[player] = restricted
-	return restricted
+	player:SetAttribute("ShopRestricted", restricted)
 end
 
 local function priceOf(id: number): number?
@@ -62,12 +75,11 @@ local function getShop(player: Player)
 			prices[product.id] = priceOf(product.id)
 		end
 	end
-	local list = ShopRules.listing(restricted, nil, prices, WheelService.hasPrizes(Config.Season.id))
-	return { restricted = restricted, products = list, season = Config.Season }
+	return { restricted = restricted, products = ShopRules.listing(restricted, nil, prices) }
 end
 
 local function buy(player: Player, key: any): boolean
-	if not ShopRules.canBuy(isRestricted(player), key, nil, WheelService.hasPrizes(Config.Season.id)) then
+	if not ShopRules.canBuy(isRestricted(player), key) then
 		return false
 	end
 	-- Never take Robux for a purchase that couldn't be saved.
@@ -81,19 +93,13 @@ end
 
 -- Applies a product to the player's in-memory profile. Must not yield, and
 -- must change nothing when it returns false.
-local function grantProduct(player: Player, key: string, product: any, p: any): boolean
+local function grantProduct(player: Player, key: string, product: any): boolean
 	local grant = ShopRules.grantFor(key, product)
-	if grant then
-		DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
-		return true
-	elseif key == "Boost" then
-		p.boostUntil = math.max(os.time(), p.boostUntil) + Config.BoostSeconds
-		DataService.push(player)
-		return true
-	elseif key == "SeasonalSpin" then
-		return WheelService.spinSeasonal(player)
+	if not grant then
+		return false
 	end
-	return false
+	DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
+	return true
 end
 
 local NotProcessedYet = Enum.ProductPurchaseDecision.NotProcessedYet
@@ -107,8 +113,8 @@ local function grantAndSave(player: Player, key: string, product: any, purchaseI
 		warn("[ShopService] Receipt not processed, profile not saveable:", purchaseId)
 		return NotProcessedYet
 	end
-	local result = ReceiptRules.apply(p, purchaseId, function(profile)
-		return grantProduct(player, key, product, profile)
+	local result = ReceiptRules.apply(p, purchaseId, function()
+		return grantProduct(player, key, product)
 	end)
 	if result == "failed" then
 		warn("[ShopService] Grant failed for", key, purchaseId)
@@ -148,8 +154,26 @@ function ShopService.start()
 	Net.func("GetShop").OnServerInvoke = getShop
 	Net.func("BuyProduct").OnServerInvoke = buy
 	MarketplaceService.ProcessReceipt = processReceipt
+	-- Look up the policy on join so the HUD knows whether to offer the shop.
+	Players.PlayerAdded:Connect(isRestricted)
+	for _, player in Players:GetPlayers() do
+		task.spawn(isRestricted, player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		restrictedCache[player] = nil
+	end)
+	-- The price is decided in Config but set on the dashboard: catch drift.
+	task.spawn(function()
+		for key, product in Config.Products :: any do
+			if product.id ~= 0 then
+				local price = priceOf(product.id)
+				if not price then
+					warn(("[ShopService] Couldn't read the dashboard price of %s"):format(key))
+				elseif price ~= product.robux then
+					warn(("[ShopService] %s costs R$ %d on the dashboard but R$ %d in Config"):format(key, price, product.robux))
+				end
+			end
+		end
 	end)
 end
 

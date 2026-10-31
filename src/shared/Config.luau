@@ -293,7 +293,7 @@ Config.DuplicateRefunds = {
 	Legendary = 100,
 }
 
--- Wheel odds are percentages per rarity. Seasonal wheels are paid in Robux.
+-- Wheel odds are percentages per rarity.
 Config.Wheels = {
 	{
 		id = "Basic",
@@ -315,8 +315,9 @@ Config.Wheels = {
 	},
 }
 
--- The current seasonal wheel. Its items are catalog entries with
--- season = Config.Season.id. Change both when a season rotates.
+-- The current season. Its items are catalog entries with
+-- season = Config.Season.id. Change both when a season rotates. There is no
+-- seasonal wheel until A3c brings it back as a ticket wheel.
 Config.Season = {
 	id = "Season1",
 	name = "Season 1 Wheel",
@@ -325,14 +326,18 @@ Config.Season = {
 
 Config.AnnounceRarities = { Epic = true, Legendary = true }
 
--- Developer product IDs from the Creator Dashboard. A product with id 0 is
--- shown disabled in the shop until a real ID is pasted in here.
+Config.Shop = {
+	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes
+}
+
+-- Developer products on the Creator Dashboard (owned by the group that owns
+-- the place). One flat rate of 0.5 R$ per ticket, and each pack is a whole
+-- number of Basic spins. `robux` is the price set on the dashboard: the
+-- server warns at startup if the live price differs. A product with id 0 is
+-- shown as "Coming soon".
 Config.Products = {
-	TicketsSmall = { id = 0, name = "Ticket Pack (Small)", tickets = 100 },
-	TicketsMedium = { id = 0, name = "Ticket Pack (Medium)", tickets = 300 },
-	TicketsLarge = { id = 0, name = "Ticket Pack (Large)", tickets = 800 },
-	Boost = { id = 0, name = "2x Tickets (7 days)" },
-	SeasonalSpin = { id = 0, name = "Seasonal Wheel Spin" },
+	TicketsSmall = { id = 3724359636, name = "Ticket Pack (Small)", tickets = 100, robux = 50 },
+	TicketsMedium = { id = 3724360225, name = "Ticket Pack (Medium)", tickets = 300, robux = 150 },
 }
 
 return Config

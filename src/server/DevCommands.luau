@@ -12,6 +12,8 @@
 --   dev:Invoke("state")                     -- a one-line status summary
 --   dev:Invoke("profile")                   -- the loaded profile and lock id, as JSON
 --   dev:Invoke("events")                    -- the last analytics events, as JSON
+--   dev:Invoke("restricted", true)          -- pretend paid random items are restricted
+--   dev:Invoke("clearInventory")            -- empty the inventory (saved: restore after)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -126,6 +128,27 @@ function commands.profile(...)
 		temporary = DataService.isTemporary(player),
 		profile = p,
 	})
+end
+
+function commands.restricted(on: boolean?, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	ShopService.setRestricted(player, on ~= false)
+	return "restricted=" .. tostring(on ~= false)
+end
+
+function commands.clearInventory(...)
+	local player = pickPlayer(...)
+	local p = player and DataService.get(player)
+	if not player or not p then
+		return "no player or profile"
+	end
+	table.clear(p.inventory)
+	table.clear(p.equipped)
+	DataService.push(player)
+	return "cleared"
 end
 
 function commands.events()

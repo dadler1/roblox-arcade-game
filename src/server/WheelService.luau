@@ -62,15 +62,6 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item)
 	end
 end
 
-function WheelService.spinSeasonal(player: Player): boolean
-	local item = roll(Config.Season.odds, Config.Season.id)
-	if not item then
-		return false
-	end
-	grant(player, "Seasonal", item)
-	return true
-end
-
 local function spin(player: Player, wheelId: any): (boolean, string?)
 	if type(wheelId) ~= "string" then
 		return false, "Unknown wheel."

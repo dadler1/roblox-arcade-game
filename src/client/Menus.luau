@@ -2,6 +2,7 @@
 -- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
 -- open at a time.
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -215,26 +216,6 @@ function Menus.openWheels()
 			end
 		end)
 	end
-	local season = UI.make(
-		"Frame",
-		{ Size = UDim2.new(1, 0, 0.24, -8), BackgroundColor3 = Color3.fromRGB(60, 40, 80), LayoutOrder = 10, Parent = list },
-		{ UI.corner(12), UI.padding(10) }
-	)
-	UI.label({ Size = UDim2.fromScale(0.62, 0.45), Text = Config.Season.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = season })
-	UI.label({
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromScale(0.62, 0.5),
-		Text = oddsText(Config.Season.odds),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = UI.Colors.Muted,
-		Font = UI.BodyFont,
-		TextWrapped = true,
-		MaxTextSize = 16,
-		Parent = season,
-	})
-	UI.button({ Position = UDim2.fromScale(0.66, 0.1), Size = UDim2.fromScale(0.34, 0.8), Text = "Robux spin", Parent = season }, function()
-		Menus.openShop()
-	end)
 end
 
 function Menus.showSpin(result: any)
@@ -402,12 +383,26 @@ end
 
 -- Shop -------------------------------------------------------------------------
 
-local SHOP_ORDER = { "TicketsSmall", "TicketsMedium", "TicketsLarge", "Boost", "SeasonalSpin" }
+local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
 
+-- Ticket packs. Both buy buttons use the secondary role, so neither pack is
+-- pushed. The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
-	local _, body = window("Shop", Vector2.new(520, 600))
-	local list = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body })
+	local panel, body = window("Shop", Vector2.new(520, 600))
+	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	UI.label({
+		Name = "Footer",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 32),
+		Text = "Everything in the game can be earned by playing.",
+		TextColor3 = UI.Colors.Muted,
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		MaxTextSize = 16,
+		Parent = body,
+	})
 	local loading = UI.label({ Size = UDim2.new(1, 0, 0, 40), Text = "Loading…", TextColor3 = UI.Colors.Muted, Parent = list })
 	local ok, shop = pcall(function()
 		return Net.func("GetShop"):InvokeServer()
@@ -416,64 +411,113 @@ function Menus.openShop()
 		return
 	end
 	loading:Destroy()
-	if not ok or not shop then
-		UI.label({ Size = UDim2.new(1, 0, 0, 40), Text = "The shop is unavailable right now.", TextColor3 = UI.Colors.Muted, Parent = list })
-		return
-	end
-	if shop.restricted then
+	local function message(text: string)
 		UI.label({
 			Size = UDim2.new(1, 0, 0, 60),
-			Text = "Robux purchases aren't available in your region. Keep earning tickets by playing!",
+			Text = text,
 			TextColor3 = UI.Colors.Muted,
 			Font = UI.BodyFont,
 			TextWrapped = true,
-			MaxTextSize = 18,
+			MaxTextSize = 16,
 			Parent = list,
 		})
+	end
+	if not ok or not shop then
+		message("The shop is unavailable right now. Your tickets are safe.")
 		return
 	end
-	local boostLeft = State.profile.boostUntil - os.time()
+	if shop.restricted then
+		message("Robux purchases aren't available in your region. Keep earning tickets by playing!")
+		return
+	end
+
+	local buttons: { [string]: TextButton } = {}
+	local labels: { [string]: string } = {}
+	local pending = false
+	local function settle()
+		pending = false
+		for key, b in buttons do
+			b.Text = labels[key]
+			b.Active = true
+			b.AutoButtonColor = true
+		end
+	end
 	for order, key in SHOP_ORDER do
 		local product = shop.products[key]
 		if product then
 			local row = UI.make(
 				"Frame",
 				{ Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
-				{ UI.corner(12), UI.padding(8) }
+				{ UI.corner(8), UI.padding(8) }
 			)
-			local sub = if product.tickets
-				then ("+%s tickets"):format(UI.formatNumber(product.tickets))
-				elseif key == "Boost" then (if boostLeft > 0
-					then ("Active: %dd %dh left. Buying adds 7 days."):format(boostLeft // 86400, (boostLeft % 86400) // 3600)
-					else "Double tickets from games for 7 days.")
-				else "One spin on " .. shop.season.name
-			UI.label({ Size = UDim2.fromScale(0.64, 0.55), Text = product.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 22, Parent = row })
+			UI.label({ Size = UDim2.fromScale(0.64, 0.55), Text = product.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = row })
 			UI.label({
 				Position = UDim2.fromScale(0, 0.55),
 				Size = UDim2.fromScale(0.64, 0.45),
-				Text = sub,
+				Text = ("+%s tickets"):format(UI.formatNumber(product.tickets or 0)),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = UI.Colors.Muted,
 				Font = UI.BodyFont,
 				MaxTextSize = 16,
 				Parent = row,
 			})
+			local label = if not product.enabled then "Coming soon" elseif product.price then ("R$ %d"):format(product.price) else "Buy"
 			local b = UI.button({
-				Position = UDim2.fromScale(0.68, 0.1),
-				Size = UDim2.fromScale(0.32, 0.8),
-				Text = if not product.enabled then "Coming soon" elseif product.price then ("R$ %d"):format(product.price) else "Buy",
-				BackgroundColor3 = if product.enabled then Color3.fromRGB(90, 200, 120) else Color3.fromRGB(80, 80, 90),
+				Name = "Buy" .. key,
+				Position = UDim2.fromScale(0.68, 0),
+				Size = UDim2.fromScale(0.32, 1),
+				Text = label,
+				BackgroundColor3 = UI.Colors.Panel,
+				TextColor3 = UI.Colors.Text,
+				BackgroundTransparency = if product.enabled then 0 else 0.5,
+				TextTransparency = if product.enabled then 0 else 0.5,
 				Active = product.enabled,
 				AutoButtonColor = product.enabled,
+				MaxTextSize = 20,
 				Parent = row,
-			}, function()
-				if product.enabled then
-					Net.func("BuyProduct"):InvokeServer(key)
-				end
-			end)
-			b.TextColor3 = if product.enabled then Color3.fromRGB(10, 40, 20) else UI.Colors.Muted
+			}, nil)
+			local stroke = UI.stroke(UI.Colors.Muted, 2)
+			stroke.Transparency = if product.enabled then 0 else 0.5
+			stroke.Parent = b
+			if product.enabled then
+				buttons[key] = b
+				labels[key] = label
+				b.Activated:Connect(function()
+					if pending then
+						return
+					end
+					pending = true
+					for _, other in buttons do
+						other.Active = false
+						other.AutoButtonColor = false
+					end
+					b.Text = "…"
+					local called, prompted = pcall(function()
+						return Net.func("BuyProduct"):InvokeServer(key)
+					end)
+					if not called or not prompted then
+						settle()
+						toast("You can't buy this right now.")
+						return
+					end
+					-- If the prompt never shows (another one is already open),
+					-- don't leave the buttons stuck.
+					task.delay(Config.Shop.PromptTimeoutSeconds, function()
+						if pending then
+							settle()
+						end
+					end)
+				end)
+			end
 		end
 	end
+	-- The buttons wait for the purchase prompt to close.
+	local conn = MarketplaceService.PromptProductPurchaseFinished:Connect(function()
+		settle()
+	end)
+	panel.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
 end
 
 -- Snack bar ----------------------------------------------------------------------

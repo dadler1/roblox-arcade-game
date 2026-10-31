@@ -18,9 +18,8 @@ function ShopRules.restrictedFrom(ok: boolean, info: any): boolean
 	return not ok or type(info) ~= "table" or info.ArePaidRandomItemsRestricted ~= false
 end
 
--- A product with id 0 has no Creator Dashboard id yet. `seasonHasPrizes`
--- gates the seasonal spin.
-function ShopRules.productEnabled(key: any, products: any?, seasonHasPrizes: boolean?): boolean
+-- A product with id 0 has no Creator Dashboard id yet.
+function ShopRules.productEnabled(key: any, products: any?): boolean
 	local list = products or Config.Products
 	if type(key) ~= "string" then
 		return false
@@ -29,26 +28,23 @@ function ShopRules.productEnabled(key: any, products: any?, seasonHasPrizes: boo
 	if type(product) ~= "table" or type(product.id) ~= "number" or product.id == 0 then
 		return false
 	end
-	if key == "SeasonalSpin" and not seasonHasPrizes then
-		return false
-	end
 	return true
 end
 
-function ShopRules.canBuy(restricted: boolean, key: any, products: any?, seasonHasPrizes: boolean?): boolean
-	return not restricted and ShopRules.productEnabled(key, products, seasonHasPrizes)
+function ShopRules.canBuy(restricted: boolean, key: any, products: any?): boolean
+	return not restricted and ShopRules.productEnabled(key, products)
 end
 
 -- What the shop shows: every product, enabled only when it can be bought.
 -- `prices` maps product id to the live Robux price.
-function ShopRules.listing(restricted: boolean, products: any?, prices: { [number]: number }?, seasonHasPrizes: boolean?): { [string]: any }
+function ShopRules.listing(restricted: boolean, products: any?, prices: { [number]: number }?): { [string]: any }
 	local list = products or Config.Products
 	local out = {}
 	for key, product in list do
 		out[key] = {
 			name = product.name,
 			tickets = product.tickets,
-			enabled = ShopRules.canBuy(restricted, key, list, seasonHasPrizes),
+			enabled = ShopRules.canBuy(restricted, key, list),
 			price = if product.id ~= 0 and prices then prices[product.id] else nil,
 		}
 	end
@@ -68,8 +64,7 @@ function ShopRules.productByPurchaseId(id: any, products: any?): (string?, any?)
 	return nil, nil
 end
 
--- What a ticket product grants, or nil when it grants no tickets (unknown
--- keys, and products granted elsewhere).
+-- What a ticket product grants, or nil when it grants no tickets.
 function ShopRules.grantFor(key: any, product: any): Grant?
 	if type(key) ~= "string" or type(product) ~= "table" then
 		return nil
