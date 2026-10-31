@@ -116,6 +116,25 @@ do
 end
 -- END TEST ITEMS ------------------------------------------------------------
 
+-- WAVE 1 (A4b): 3D models made with Studio generate_mesh, under
+-- ReplicatedStorage.Assets.Cosmetics.<id>. Ids never change once released.
+
+-- Pets
+add({ id = "DicePup", name = "Dice Pup", kind = "Pet", rarity = "Common", model = "DicePup", icon = "rbxassetid://113713613426140" })
+add({ id = "GumballSnail", name = "Gumball Snail", kind = "Pet", rarity = "Rare", model = "GumballSnail", icon = "rbxassetid://100900632108125" })
+add({ id = "ClawCrab", name = "Claw Crab", kind = "Pet", rarity = "Epic", model = "ClawCrab", icon = "rbxassetid://93532495837019" })
+add({ id = "ArcadeDragon", name = "Arcade Dragon", kind = "Pet", rarity = "Legendary", model = "ArcadeDragon", icon = "rbxassetid://125305089798742" })
+
+-- Hats
+add({ id = "EspressoBeanie", name = "Espresso Beanie", kind = "Hat", rarity = "Common", model = "EspressoBeanie", icon = "rbxassetid://79896105314384" })
+add({ id = "SnackBarCap", name = "Snack Bar Cap", kind = "Hat", rarity = "Common", model = "SnackBarCap", icon = "rbxassetid://84032325904286" })
+add({ id = "CheckersCrown", name = "Checkers Crown", kind = "Hat", rarity = "Rare", model = "CheckersCrown", icon = "rbxassetid://76841103426600" })
+
+-- Back items
+add({ id = "PopcornPack", name = "Popcorn Pack", kind = "Back", rarity = "Common", model = "PopcornPack", icon = "rbxassetid://93516979269731" })
+add({ id = "JoystickJetpack", name = "Joystick Jetpack", kind = "Back", rarity = "Rare", model = "JoystickJetpack", icon = "rbxassetid://101034834685579" })
+add({ id = "PaddleWings", name = "Paddle Wings", kind = "Back", rarity = "Epic", model = "PaddleWings", icon = "rbxassetid://106206401977348" })
+
 local byId: { [string]: Item } = {}
 for _, item in items do
 	assert(not byId[item.id], "Duplicate catalog id " .. item.id)
