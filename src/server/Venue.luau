@@ -441,6 +441,129 @@ end
 
 -- Lobby and prize corner -------------------------------------------------------------
 
+-- Prize wheel -----------------------------------------------------------------------
+
+local PRIZE = Vector3.new(-45, 0, 125) -- the stage's centre in the lobby
+local WHEEL_VERSION = 2
+local WHEEL_RADIUS = 8.2 -- the gold disc; the wedges sit just inside it
+local WHEEL_SEGMENTS = Config.WheelArt.Segments -- as in the spin menu
+local WHEEL_LIGHT = Color3.fromRGB(82, 77, 96) -- the spin menu's two tones; they never map to rarity
+local WHEEL_DARK = Color3.fromRGB(44, 40, 58)
+
+-- A flat triangle from two WedgeParts, `thickness` deep along the plane's normal.
+local function triangle(parent: Instance, a: Vector3, b: Vector3, c: Vector3, thickness: number, color: Color3)
+	local ab, ac, bc = b - a, c - a, c - b
+	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+	if abd > acd and abd > bcd then
+		c, a = a, c
+	elseif acd > bcd and acd > abd then
+		a, b = b, a
+	end
+	ab, ac, bc = b - a, c - a, c - b
+	local right = ac:Cross(ab).Unit
+	local up = bc:Cross(right).Unit
+	local back = bc.Unit
+	local height = math.abs(ab:Dot(up))
+	local function wedge(size: Vector3, cf: CFrame)
+		local w = Instance.new("WedgePart")
+		w.Name = "Wedge"
+		w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
+		w.Material = Enum.Material.SmoothPlastic
+		w.Color = color
+		w.Size = size
+		w.CFrame = cf
+		w.Parent = parent
+	end
+	wedge(Vector3.new(thickness, height, math.abs(ab:Dot(back))), CFrame.fromMatrix((a + b) / 2, right, up, back))
+	wedge(Vector3.new(thickness, height, math.abs(ac:Dot(back))), CFrame.fromMatrix((a + c) / 2, -right, up, -back))
+end
+
+-- The lobby prize wheel: eight wedges in two neutral tones on a gold disc, a
+-- hub and a pointer. Parts sit at separate depths, so nothing z-fights. The
+-- client turns the "Wheel" model (see client/VenueWheel) and opens Prize
+-- Wheels from the prompt.
+function Venue.buildPrizeWheel(corner: Model)
+	local center = CFrame.new(PRIZE + Vector3.new(0, 13, -4)) -- the disc faces +Z, toward the entrance
+	local wheel = Instance.new("Model")
+	wheel.Name = "Wheel"
+	wheel.Parent = corner
+	-- The hub is a cylinder whose axis (its local X) is the disc's normal.
+	local hub = deco(
+		wheel,
+		"Hub",
+		Vector3.new(0.8, 3.2, 3.2),
+		center * CFrame.new(0, 0, 0.9) * CFrame.Angles(0, math.rad(90), 0),
+		Color3.fromRGB(240, 210, 90),
+		Enum.Material.Metal
+	)
+	hub.Shape = Enum.PartType.Cylinder
+	wheel.PrimaryPart = hub
+	deco(
+		wheel,
+		"Outline",
+		Vector3.new(0.4, WHEEL_RADIUS * 2.12, WHEEL_RADIUS * 2.12),
+		center * CFrame.new(0, 0, -0.5) * CFrame.Angles(0, math.rad(90), 0),
+		Color3.fromRGB(40, 30, 60)
+	).Shape =
+		Enum.PartType.Cylinder
+	deco(
+		wheel,
+		"Rim",
+		Vector3.new(0.5, WHEEL_RADIUS * 2, WHEEL_RADIUS * 2),
+		center * CFrame.new(0, 0, -0.2) * CFrame.Angles(0, math.rad(90), 0),
+		Color3.fromRGB(240, 190, 70),
+		Enum.Material.Metal
+	).Shape =
+		Enum.PartType.Cylinder
+	local r = WHEEL_RADIUS * 0.92
+	local half = math.rad(180 / WHEEL_SEGMENTS)
+	for i = 1, WHEEL_SEGMENTS do
+		local mid = (i - 1) * half * 2 -- clockwise from the top
+		local function at(angle: number): Vector3
+			return (center * CFrame.new(math.sin(angle) * r, math.cos(angle) * r, 0.2)).Position
+		end
+		triangle(wheel, (center * CFrame.new(0, 0, 0.2)).Position, at(mid - half), at(mid + half), 0.4, if i % 2 == 1 then WHEEL_LIGHT else WHEEL_DARK)
+	end
+	deco(
+		corner,
+		"Pointer",
+		Vector3.new(1.2, 2, 0.6),
+		CFrame.new(PRIZE + Vector3.new(0, 13 + WHEEL_RADIUS + 0.8, -3.2)) * CFrame.Angles(0, 0, math.rad(45)),
+		Color3.fromRGB(235, 60, 60),
+		Enum.Material.SmoothPlastic
+	)
+	local glow = deco(corner, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(PRIZE + Vector3.new(0, 13, 4)), Color3.new())
+	glow.Transparency = 1
+	light(glow, Color3.fromRGB(255, 220, 160), 28, 1.5)
+	-- One prompt opens Prize Wheels; the client hides it while seated.
+	local spot = deco(corner, "WheelPromptPart", Vector3.new(4, 1, 4), CFrame.new(PRIZE + Vector3.new(0, 2, 6)), Color3.new())
+	spot.Transparency = 1
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "WheelPrompt"
+	prompt.ActionText = "Open"
+	prompt.ObjectText = "Prize Wheels"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = spot
+	corner:SetAttribute("WheelVersion", WHEEL_VERSION)
+end
+
+-- Swaps a saved venue's old prize wheel for the current one.
+function Venue.replacePrizeWheel(lobby: Instance)
+	local corner = lobby:FindFirstChild("PrizeCorner")
+	if not corner or corner:GetAttribute("WheelVersion") == WHEEL_VERSION then
+		return
+	end
+	for _, name in { "Wheel", "Pointer", "Glow", "WheelPromptPart" } do
+		local old = corner:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	Venue.buildPrizeWheel(corner)
+end
+
 local function buildLobby(venue: Instance)
 	local lobby = newFolder("Lobby")
 	box(lobby, "Floor", Vector3.new(400, 0.1, 60), CFrame.new(0, 0.05, 130), Color3.fromRGB(235, 230, 222), Enum.Material.Marble)
@@ -499,47 +622,15 @@ local function buildLobby(venue: Instance)
 	)
 	box(lobby, "DirectoryPost", Vector3.new(1, 2, 1), CFrame.new(24, 1, 132), Color3.fromRGB(40, 40, 50), Enum.Material.Metal)
 
-	-- Prize corner: big decorative wheel (the client slowly spins it), on the
-	-- west side of the lobby so it doesn't block the doorway north.
-	local PRIZE = Vector3.new(-45, 0, 125)
+	-- Prize corner: the wheel (see buildPrizeWheel), on the west side of the
+	-- lobby so it doesn't block the doorway north.
 	local corner = Instance.new("Model")
 	corner.Name = "PrizeCorner"
 	corner.Parent = lobby
 	cylinder(corner, "Stage", 1, 26, CFrame.new(PRIZE + Vector3.new(0, 0.5, 0)), Color3.fromRGB(60, 40, 90))
 	box(corner, "Stand", Vector3.new(2, 10, 2), CFrame.new(PRIZE + Vector3.new(0, 5, -5)), Color3.fromRGB(200, 170, 60), Enum.Material.Metal)
-	local wheel = Instance.new("Model")
-	wheel.Name = "Wheel"
-	wheel.Parent = corner
-	local center = CFrame.new(PRIZE + Vector3.new(0, 13, -4)) -- disc faces +Z, toward the entrance
-	local hub = deco(
-		wheel,
-		"Hub",
-		Vector3.new(1.4, 3, 3),
-		center * CFrame.new(0, 0, 0.6) * CFrame.Angles(0, math.rad(90), 0),
-		Color3.fromRGB(240, 210, 90),
-		Enum.Material.Metal
-	)
-	hub.Shape = Enum.PartType.Cylinder
-	wheel.PrimaryPart = hub
-	local colors = { Config.RarityColors.Common, Config.RarityColors.Rare, Config.RarityColors.Epic, Config.RarityColors.Legendary }
-	for i = 1, 12 do
-		local angle = (i - 1) * (math.pi * 2 / 12)
-		deco(wheel, "Segment", Vector3.new(2.9, 7, 0.6), center * CFrame.Angles(0, 0, angle) * CFrame.new(0, 4, 0), colors[(i - 1) % 4 + 1], Enum.Material.Neon)
-	end
-	deco(wheel, "Rim", Vector3.new(0.4, 16.5, 16.5), center * CFrame.new(0, 0, -0.4) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 30, 60)).Shape =
-		Enum.PartType.Cylinder
-	deco(
-		corner,
-		"Pointer",
-		Vector3.new(1, 2, 0.6),
-		CFrame.new(PRIZE + Vector3.new(0, 21.6, -3.4)) * CFrame.Angles(0, 0, math.rad(45)),
-		Color3.new(1, 1, 1),
-		Enum.Material.Neon
-	)
 	sign(corner, CFrame.new(PRIZE + Vector3.new(0, 2.6, 11)), Vector3.new(14, 2.4, 0.4), "Prize Wheels", Color3.fromRGB(255, 220, 120))
-	local glow = deco(corner, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(PRIZE + Vector3.new(0, 13, 4)), Color3.new())
-	glow.Transparency = 1
-	light(glow, Color3.fromRGB(255, 220, 160), 28, 1.5)
+	Venue.buildPrizeWheel(corner)
 
 	-- Prize display walls: shelves of plush prizes along the south wall
 	local plushColors = {
@@ -1185,6 +1276,10 @@ function Venue.ensure()
 	if not venue then
 		Venue.build()
 		return
+	end
+	local lobby = venue:FindFirstChild("Lobby")
+	if lobby then
+		Venue.replacePrizeWheel(lobby)
 	end
 	local arcade = venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing")
 	if arcade and not arcade:FindFirstChild("SnackDrop_1") then

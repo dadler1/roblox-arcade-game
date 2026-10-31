@@ -19,6 +19,8 @@ Net.Events = {
 	"Equip", -- client -> server
 	"Announce", -- server -> all: system chat line
 	"WheelResult", -- server -> client: spin outcome to animate
+	"VenueWheelSpin", -- server -> all: turn the lobby wheel (no payload)
+	"VenueWheelWin", -- server -> all: Legendary win text for the lobby wheel sign
 	"Notice", -- server -> client: short toast
 	"SnackUsed", -- server -> client: play the eat/drink sound
 	"PlayAgain", -- client -> server: sit back down at the last single-player cabinet

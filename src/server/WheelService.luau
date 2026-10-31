@@ -6,6 +6,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local VenueWheelRules = require(Shared.VenueWheelRules)
 local WheelRules = require(Shared.WheelRules)
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
@@ -15,6 +16,7 @@ local TicketWallet = require(script.Parent.TicketWallet)
 local WheelService = {}
 
 local spinning: { [Player]: boolean } = {}
+local lastVenueTurn: number? = nil -- when the lobby wheel last turned
 local forced: { [Player]: string } = {} -- Studio dev command: the next spin's rarity
 
 local function wheelById(id: string): any?
@@ -57,10 +59,18 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item, paidUs
 		duplicate = result.duplicate,
 		refund = result.refund,
 	})
+	-- The lobby wheel turns for everyone, with no player or prize in the message.
+	local now = os.clock()
+	if VenueWheelRules.shouldTurn(lastVenueTurn, now, Config.VenueWheel.MinSeconds) then
+		lastVenueTurn = now
+		Net.event("VenueWheelSpin"):FireAllClients()
+	end
 	if Config.AnnounceRarities[item.rarity] then
 		-- Sent after the client's spin animation so the reveal isn't spoiled.
 		task.delay(4, function()
-			Net.event("Announce"):FireAllClients(("%s spun a %s %s!"):format(player.DisplayName, item.rarity, item.name), item.rarity)
+			local text = ("%s spun a %s %s!"):format(player.DisplayName, item.rarity, item.name)
+			Net.event("Announce"):FireAllClients(text, item.rarity)
+			Net.event("VenueWheelWin"):FireAllClients(("%s won %s!"):format(player.DisplayName, item.name))
 		end)
 	end
 end

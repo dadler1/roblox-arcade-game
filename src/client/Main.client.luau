@@ -17,6 +17,7 @@ local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
+local VenueWheel = require(script.Parent.VenueWheel)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -559,20 +560,6 @@ Net.event("Announce").OnClientEvent:Connect(function(text, rarity)
 	end
 end)
 
--- Decorative prize wheel ---------------------------------------------------------------
+-- The lobby prize wheel (turns on spins, opens Prize Wheels) -------------------------------
 
-task.spawn(function()
-	local venue = workspace:WaitForChild("Venue", 30)
-	local wheel = venue and venue:FindFirstChild("PrizeCorner", true)
-	local model = wheel and wheel:FindFirstChild("Wheel")
-	if not model or not model:IsA("Model") or not model.PrimaryPart then
-		return
-	end
-	local pivot = model:GetPivot()
-	local angle = 0
-	RunService.RenderStepped:Connect(function(dt)
-		angle += dt * 0.6
-		-- The hub is a cylinder whose axis is its local X.
-		model:PivotTo(pivot * CFrame.Angles(angle, 0, 0))
-	end)
-end)
+VenueWheel.start()
