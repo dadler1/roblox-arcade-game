@@ -1,6 +1,6 @@
 # Board Game Hangout: game design
 
-Living design doc. Last updated 2026-10-30. It started as a copy of the 2026-10-28 doc (`OneDrive\Desktop\Board Game Hangout — Game Design Document.docx`) and was updated to match the game as built.
+Living design doc. Last updated 2026-10-31. It started as a copy of the 2026-10-28 doc (`OneDrive\Desktop\Board Game Hangout — Game Design Document.docx`) and was updated to match the game as built.
 
 **This file is the source of truth.** Agents read it before designing and update it when a decision changes. The `.docx` is an export for collaborators. Every number lives in `src/shared/Config.luau`, so this doc describes intent and links to the Config key instead of copying values.
 
@@ -42,6 +42,19 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 - Leaving the seat or the server counts as a forfeit.
 - Players can hold Shift to sprint around the venue.
 
+### Venue and roleplay vision (decided 2026-10-31)
+Daniel's playtest found the venue sparse: most attractions are decoration only. The new direction, grounded in `docs/research-2026-10-31.md`, with cards in `docs/cards-2026-10-31.md`:
+- **Zones with landmarks.** Every zone is a named venue with one tall landmark visible from spawn: Lobby and Prize Wheel, Arcade floor, Board game café, Snack bar and café, Stage and runway, Lounge with DJ booth and dance floor, Jam rooms (the old karaoke rooms), Sky Climb, Photo booth, Prize counter. Card E1 fixes the map and blockout; E2–E4 build it.
+- **Roleplay pillars:**
+  1. **Props and places, not rules.** Free props and reservable party booths (R7).
+  2. **Named venues and jobs.** Optional café jobs (R3) that earn no tickets, so roleplay is never a ticket faucet.
+  3. **Being seen.** A runway Show Time (R1), photos (R2), high-score boards (X1). Reactions are hearts and claps with no counts, ranks or star votes.
+  4. **Predictable shared timers.** Show Time on a fixed server clock. Timers announce free activities only, never paid items.
+  5. **Secrets.** Hidden collectibles and secret badges (R4) reward exploring.
+- **Social value exchange:** gifting is snacks only, friends only, opt-in, with daily limits (R9). Tickets and cosmetics are never transferable.
+- **Music** comes only from Roblox-provided licensed instrumental tracks; no lyrics.
+- **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged.
+
 ## Games (10)
 All payouts are in `Config.Payouts`, and each game's tuning is in its own `Config.<Game>` table. Rules shown to players are in `src/client/HowToPlay.luau`.
 
@@ -72,6 +85,10 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
   - pack sizes are whole Basic spins (multiples of the Basic Wheel cost), so there's no leftover that pushes a second purchase
   - the largest single purchase is about 10–12 days of casual play; no whale tier
   - nothing a player can win is sold only for Robux
+- **Rebalance and daily gift** (decided 2026-10-31, card B1; numbers in `docs/cards-2026-10-31.md#b1-numbers`):
+  - new payouts that bring a new player's first Basic spin to about 14 minutes, a one-time welcome grant (`Config.StartingTickets` = 20), and a versus daily cap (`Config.Payouts.VersusDailyCap` = 60) against collusion between two accounts
+  - a 7-step daily gift calendar (`Config.DailyGift`): 5 tickets a step, 15 on step 7. A missed day never resets it, and a claim needs one paid play that day
+- **No tickets from exploring or roleplay** (decided 2026-10-31): secrets, the Sky Climb perch, Show Time and jobs give badges and cosmetics only. New ticket sources are play payouts, the X2 quest board (10 a day plus 30 a week, with its own ceiling) and the daily gift.
 - **Ethics:** every reward change passes the `player-motivation` skill's checklist. No loss-framed pressure, no purchase prompts mid-match or after a loss, no near-miss wheel animations, and the odds are always shown.
 
 ## Prize wheels
@@ -83,7 +100,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
   - Season 1 opens 3–4 weeks after launch, not at launch
 - **Rolls happen on the server.** The server rolls a rarity by the odds, then an item within that rarity. The client only animates to the result.
 - **Duplicates** refund tickets by rarity (`Config.DuplicateRefunds`). Refunds and spin costs go through `DataService.addTickets` like every other ticket change (decided; built by card A2).
-- **Big wins:** Epic and Legendary wins are announced to the server (`Config.AnnounceRarities`). *Decided 2026-10-30 (card A3b): Legendary only.* Epic wins come up often enough that a server-wide message works as an advert for spinning.
+- **Big wins:** Epic and Legendary wins are announced to the server (`Config.AnnounceRarities`). *Decided 2026-10-30 (card A3b): Legendary only.* Epic wins come up often enough that a server-wide message works as an advert for spinning. *Added 2026-10-31 (card W2):* a Legendary win also flashes the venue wheel gold and shows the winner on its sign. Ordinary spins turn the venue wheel without showing who spun or what they won.
 - **Paid random items:** tickets can be bought with Robux, so every wheel counts as a paid random item. The odds are shown before every spin, and `ShopService` hides all Robux products where `PolicyService` restricts paid random items. *Decided 2026-10-30 (card A3b), required by Roblox's policy before launch:*
   - every wheel has a "Prizes & odds" list showing every item it can drop and each item's odds as a percentage
   - a wheel with an empty rarity can't be spun. It shows "Coming soon" rather than quietly moving that rarity's odds onto the others
@@ -194,8 +211,13 @@ Every game uses public-domain rules or generic mechanics with original names and
 - [x] Season 1 theme: a winter "Snow Day" set, not tied to any holiday. Season 1 opens 3–4 weeks after launch.
 - [x] Art pipeline for the launch set. *Decided 2026-10-30:* Studio `generate_mesh` is the primary pipeline while there are no Tripo credits (the 3D modeler agent is Tripo-only); simple items may be hand-built from parts; no Creator Store free models. Neon trims and one particle emitter are added in Studio per the rarity look. Icons are captured on a green backdrop in Studio, keyed to transparent PNGs and uploaded. Claude drafts the animations; Daniel publishes them, because the place belongs to the group "Aether Sim Studio" and animations must be owned by it. **Watch:** generated meshes, textures and icons are uploaded to Daniel's user account, not the group; check that they load on the live game after the first publish.
 - [ ] **Public title before publishing.** Roblox treats an experience whose title or description mentions a social hangout as a social hangout, which limits it to 16+. Either publish under a title without "Hangout" that leads with the games (and answer No in the questionnaire), or accept 16+. The place is already called "Arcade Cafe".
-- [ ] Progression beyond cosmetics: collections, personal bests, daily goals, badges?
-- [ ] Social features: rematch, spectating, shared goals?
+- [x] Free art sources (decided 2026-10-31). Studio AI generators (`generate_mesh`, procedural models, texture and material generators) plus CC0 packs (Kenney, Quaternius) that Daniel downloads and imports with the 3D Importer into `ReplicatedStorage.Assets.Venue`. **No Creator Store free models** (backdoor scripts found in café models). Tripo and Meshy free tiers are unusable: Tripo's free outputs carry no commercial rights, and Meshy's are CC-BY. UI icons: Lucide, Tabler or Phosphor (MIT) or Kenney UI (CC0).
+- [ ] Progression beyond cosmetics: collections, personal bests, daily goals, badges? *Proposed 2026-10-31:* X1 (personal bests), X2 (quest board), R4 (secrets and badges), alongside B4 (collections).
+- [ ] Social features: rematch, spectating, shared goals? *Proposed 2026-10-31:* the roleplay cards R1–R9; C1 still covers rematch and spectating.
+- [x] Prize counter stock (R4). *Decided 2026-10-31:* 9 counter-only items at fixed prices from 100 to 1,000 tickets; the wheel pool is unchanged.
+- [x] Hangout Phone (R5) replacing the HUD button column, with Spin! and Shop reached from the phone and the ticket counter. *Decided 2026-10-31:* yes, after R1–R4 give it enough apps.
+- [x] Corner radius for the G1 game kit buttons. *Decided 2026-10-31:* 16 (the style guide's general scale stays at 12).
+- [ ] Roleplay and the age rating. Jobs, party booths and a phone make the game read more like a social hangout. Keep the public title and description game-led (see "Public title" above) whatever features ship.
 - [ ] Copies per game for 24 players (`Config.CopiesPerGame` = 3).
 - [ ] Final name for Brick Buddies.
 
