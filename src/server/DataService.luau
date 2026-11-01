@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
 local PayoutRules = require(script.Parent.PayoutRules)
 local ProfileSchema = require(script.Parent.ProfileSchema)
@@ -123,6 +124,7 @@ function DataService.push(player: Player)
 		inventory = p.inventory,
 		equipped = p.equipped,
 		boostUntil = p.boostUntil,
+		guide = FirstSteps.shouldGuide({ seen = p.onboarding and p.onboarding.seen, inventory = p.inventory }), -- shows the first-session hint
 	})
 end
 

@@ -20,6 +20,16 @@ Config.PlayAgain = {
 	EjectWaitSeconds = 1, -- how long to wait for a seat to finish seating before throwing the occupant out
 }
 
+-- The first-session hint (client/FirstHint): a beam and an arrow to the nearest
+-- free solo cabinet. Only games that start at once (one seat, no lobby).
+Config.FirstSteps = {
+	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape" },
+	RetargetSeconds = 1,
+	BeamWidth = 0.8, -- studs
+	ArrowBob = 0.6, -- studs the arrow moves up and down
+	MaxWidth = 360, -- px, the hint line
+}
+
 Config.GameNames = {
 	Checkers = "Checkers",
 	Mancala = "Mancala",

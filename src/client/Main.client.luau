@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
 local Sfx = require(script.Parent.Sfx)
@@ -250,14 +251,8 @@ local function toast(text: string, seconds: number?)
 	end)
 end
 Menus.setToast(toast)
--- First steps for new arrivals
-task.delay(4, function()
-	toast(
-		if UserInputService.TouchEnabled
-			then "Welcome! Walk up to a glowing stool and tap Sit to play."
-			else "Welcome! Walk up to a glowing stool and press E to play."
-	)
-end)
+-- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
+FirstHint.start()
 Net.event("Notice").OnClientEvent:Connect(toast)
 
 -- Seats, games and results ----------------------------------------------------------
