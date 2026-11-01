@@ -8,6 +8,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -15,6 +16,7 @@ local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local TicketService = require(script.Parent.TicketService)
+local SeatRules = require(script.Parent.SeatRules)
 
 local Games = script.Parent.Games
 local GameModules: { [string]: any } = {
@@ -49,7 +51,7 @@ local StationService = {}
 
 local stations: { [Model]: Station } = {}
 local seatedAt: { [Player]: { station: Station, index: number } } = {}
-local lastSolo: { [Player]: Station } = {}
+local lastSolo: { [Player]: SeatRules.PlayAgainEntry } = {} -- the last solo cabinet a player finished, for Play Again
 local satAt: { [Player]: number } = {} -- os.clock() a player sat at a 2+ seat station, until it starts
 
 local StationState = Net.event("StationState")
@@ -89,6 +91,33 @@ local function unseat(player: Player)
 		end
 		humanoid.Jump = true
 	end
+end
+
+-- Throws a humanoid out of a seat the station did not put it in.
+-- A humanoid thrown out in the same frame it sat keeps a stale SeatPart and
+-- stays stuck, so wait until its state has become Seated.
+local function eject(humanoid: Humanoid, seat: Seat, stillUnassigned: () -> boolean)
+	if not humanoid.Parent then
+		return
+	end
+	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+	if RunService:IsStudio() then
+		print("[StationService] ejecting an unassigned occupant from", seat:GetFullName(), player and player.Name)
+	end
+	task.spawn(function()
+		local deadline = os.clock() + Config.PlayAgain.EjectWaitSeconds
+		while humanoid:GetState() ~= Enum.HumanoidStateType.Seated and seat.Occupant == humanoid and os.clock() < deadline do
+			task.wait()
+		end
+		if humanoid.SeatPart ~= seat or not stillUnassigned() then
+			return
+		end
+		if player then
+			unseat(player)
+		else
+			humanoid.Sit = false
+		end
+	end)
 end
 
 local function clearSeat(station: Station, index: number)
@@ -336,7 +365,7 @@ local function endMatch(station: Station, result: any)
 	end
 	-- Remember single-player cabinets so the results panel can offer Play Again.
 	if seatCount(station) == 1 and players[1] then
-		lastSolo[players[1] :: Player] = station
+		lastSolo[players[1] :: Player] = SeatRules.remember(station, os.clock())
 	end
 	for i = 1, seatCount(station) do
 		local p = station.occupants[i]
@@ -489,7 +518,9 @@ end
 
 -- Sitting ----------------------------------------------------------------------
 
-local function sit(station: Station, index: number, player: Player)
+-- `source` ("prompt", "playAgain" or "dev") is printed in Studio so an
+-- unexpected seat can be traced.
+local function sit(station: Station, index: number, player: Player, source: string)
 	if seatedAt[player] or station.occupants[index] or station.match or station.ending then
 		return
 	end
@@ -503,6 +534,10 @@ local function sit(station: Station, index: number, player: Player)
 		return
 	end
 	local seat = station.seats[index]
+	if RunService:IsStudio() then
+		print("[StationService] seating", player.Name, "at", station.model.Name, "via", source)
+	end
+	lastSolo[player] = nil
 	seatedAt[player] = { station = station, index = index }
 	station.occupants[index] = player
 	setPrompts(station)
@@ -539,7 +574,7 @@ function StationService.sitAt(model: Model, index: number, player: Player): stri
 	if not station then
 		return "not a registered station"
 	end
-	sit(station, index, player)
+	sit(station, index, player, "dev")
 	return if seatedAt[player] then "seated" else "could not sit (seat taken or match running?)"
 end
 
@@ -583,15 +618,25 @@ local function register(model: Instance)
 			prompt = p
 		end
 		(prompt :: ProximityPrompt).Triggered:Connect(function(player)
-			sit(station, i, player)
+			sit(station, i, player, "prompt")
 		end)
 		seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+			local occupant = seat.Occupant
 			local p = station.occupants[i]
+			if occupant then
+				-- Only the station seats players; anyone else who lands here
+				-- (by touch or another script) is thrown out.
+				local owner = Players:GetPlayerFromCharacter(occupant.Parent)
+				if not SeatRules.occupantAllowed(p, owner) then
+					eject(occupant, seat, function()
+						return seat.Occupant == occupant and not SeatRules.occupantAllowed(station.occupants[i], owner)
+					end)
+				end
+			end
 			if not p or station.ending then
 				return
 			end
-			local humanoid = humanoidOf(p)
-			if seat.Occupant == nil or seat.Occupant ~= humanoid then
+			if occupant == nil or occupant ~= humanoidOf(p) then
 				StationService.leave(p)
 			end
 		end)
@@ -611,9 +656,17 @@ function StationService.start()
 	end)
 
 	Net.event("PlayAgain").OnServerEvent:Connect(function(player)
-		local station = lastSolo[player]
-		if station and not station.occupants[1] and not station.match then
-			sit(station, 1, player)
+		local entry = lastSolo[player]
+		local station = entry and entry.station
+		if not station or station.occupants[1] or station.match then
+			return
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local distance = if root then (root.Position - station.seats[1].Position).Magnitude else nil
+		if SeatRules.playAgainAllowed(entry, os.clock(), distance) then
+			sit(station, 1, player, "playAgain")
+		else
+			lastSolo[player] = nil
 		end
 	end)
 
@@ -650,11 +703,13 @@ function StationService.start()
 	Players.PlayerAdded:Connect(function(player)
 		player.CharacterRemoving:Connect(function()
 			StationService.leave(player)
+			lastSolo[player] = nil
 		end)
 	end)
 	for _, player in Players:GetPlayers() do
 		player.CharacterRemoving:Connect(function()
 			StationService.leave(player)
+			lastSolo[player] = nil
 		end)
 	end
 end

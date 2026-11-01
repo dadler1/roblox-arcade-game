@@ -12,6 +12,14 @@ Config.Movement = {
 	SprintSpeed = 26, -- while holding Shift
 }
 
+-- A Play Again on the results panel only seats a player who is still next to
+-- that cabinet, and only for a short while after the result.
+Config.PlayAgain = {
+	Seconds = 20,
+	MaxDistance = 12, -- studs from the seat
+	EjectWaitSeconds = 1, -- how long to wait for a seat to finish seating before throwing the occupant out
+}
+
 Config.GameNames = {
 	Checkers = "Checkers",
 	Mancala = "Mancala",
