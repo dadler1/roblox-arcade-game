@@ -585,6 +585,19 @@ Config.Tournament = {
 	Pitch = "Play arcade games, win style, mog your friends in the arena.",
 }
 
+-- The Arcade's client-side darkness (ArcadeLook): the lighting while a player
+-- stands inside Bounds, faded over FadeSeconds. Outside, the lighting is
+-- whatever the venue set. Margin keeps the edge from flickering.
+Config.ArcadeLook = {
+	Bounds = { x0 = 60, x1 = 200, z0 = -160, z1 = 100 },
+	Margin = 3,
+	CheckSeconds = 0.25,
+	FadeSeconds = 1,
+	Ambient = Color3.fromRGB(62, 52, 92),
+	OutdoorAmbient = Color3.fromRGB(62, 52, 92),
+	Brightness = 1.3,
+}
+
 Config.Shop = {
 	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes
 }

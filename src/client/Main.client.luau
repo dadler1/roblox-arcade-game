@@ -12,6 +12,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local BestScores = require(Shared.BestScores)
+local ArcadeLook = require(script.Parent.ArcadeLook)
 local Boards = require(script.Parent.Boards)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
@@ -28,6 +29,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 Sprint.start()
+ArcadeLook.start()
 
 local GameUIs: { [string]: any } = {
 	Checkers = require(script.Parent.Games.Checkers),

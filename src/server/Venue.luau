@@ -16,8 +16,12 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local MaterialService = game:GetService("MaterialService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
+local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 
 local Venue = {}
 
@@ -1416,6 +1420,161 @@ function Venue.addMogArena(arcade: Instance)
 	end
 end
 
+-- Arcade look upgrades ---------------------------------------------------------------
+-- docs/arcade-overhaul.md. Each step is idempotent (it finds things by name), and
+-- Venue.upgradeArcade runs the ones a saved Arcade is missing, in order.
+
+-- ServerStorage.ArcadeKit holds the generated mesh templates the Arcade clones.
+function Venue.arcadeKit(): Folder
+	local kit = ServerStorage:FindFirstChild("ArcadeKit")
+	if not kit then
+		kit = Instance.new("Folder")
+		kit.Name = "ArcadeKit"
+		kit.Parent = ServerStorage
+	end
+	return kit :: Folder
+end
+
+-- A flat invisible part that carries a light.
+local function lightHost(parent: Instance, name: string, position: Vector3): Part
+	local p = deco(parent, name, Vector3.new(0.2, 0.2, 0.2), CFrame.new(position), Color3.new())
+	p.Transparency = 1
+	return p
+end
+
+-- The spots of the cluster fills: one shadowless light per cluster, in the
+-- cluster's identity colour. (AO1 starts with 7; the final cap is 9.)
+local ARCADE_FILLS = {
+	{ "Entrance", Vector3.new(130, 16, 82), VenueStyle.Magenta },
+	{ "Snake", Vector3.new(96, 14, 64), VenueStyle.Lime },
+	{ "RunEscape", Vector3.new(134, 14, 40), VenueStyle.Purple },
+	{ "Racing", Vector3.new(176, 14, 30), VenueStyle.Cyan },
+	{ "PartyPit", Vector3.new(176, 14, -56), VenueStyle.Orange },
+	{ "SportsCourt", Vector3.new(140, 14, -100), VenueStyle.Cyan },
+	{ "RetroCorner", Vector3.new(98, 14, -104), VenueStyle.Sun },
+}
+
+-- The main loop the floor LEDs trace: the corners of the aisle ring.
+local ARCADE_LOOP = { { 72, 84 }, { 168, 84 }, { 168, -120 }, { 72, -120 } }
+
+-- AO1: dark carpet, floor LEDs along the main loop, cluster fills in place of
+-- every cabinet's own light, purple ceiling rings (6).
+local function arcadeLookStep1(arcade: Instance)
+	local arena = arcade:FindFirstChild("MogArena")
+	local function inArena(inst: Instance): boolean
+		return arena ~= nil and inst:IsDescendantOf(arena)
+	end
+
+	local floor = arcade:FindFirstChild("Floor")
+	if floor and floor:IsA("BasePart") then
+		floor.Color = VenueStyle.Carpet
+	end
+
+	-- The scattered neon confetti goes; the material carries the pattern.
+	for _, child in arcade:GetChildren() do
+		if child.Name == "Carpet" then
+			child:Destroy()
+		end
+	end
+
+	-- Cabinets lose their own lights (and the invisible parts that held them).
+	local fills = arcade:FindFirstChild("ClusterFills")
+	for _, d in arcade:GetDescendants() do
+		if d:IsA("Light") and not inArena(d) and not (fills and d:IsDescendantOf(fills)) then
+			d:Destroy()
+		end
+	end
+	for _, d in arcade:GetDescendants() do
+		if d.Name == "Glow" and d:IsA("BasePart") and d.Transparency == 1 and #d:GetChildren() == 0 and not inArena(d) then
+			d:Destroy()
+		end
+	end
+
+	if not fills then
+		fills = Instance.new("Folder")
+		fills.Name = "ClusterFills"
+		for _, fill in ARCADE_FILLS do
+			local host = lightHost(fills, "Fill_" .. fill[1], fill[2])
+			local l = Instance.new("PointLight")
+			l.Color = fill[3]
+			l.Range = 30
+			l.Brightness = 1.2
+			l.Shadows = false
+			l.Parent = host
+		end
+		fills.Parent = arcade
+	end
+
+	-- Floor LEDs: short cyan dashes every 25 studs around the main loop. Not collidable,
+	-- so the regulars' legs ignore them.
+	if not arcade:FindFirstChild("FloorLEDs") then
+		local leds = Instance.new("Folder")
+		leds.Name = "FloorLEDs"
+		for _, dash in ArcadeUpgrade.ledDashes(ARCADE_LOOP, 25, 12) do
+			deco(
+				leds,
+				"FloorLED",
+				if dash.alongX then Vector3.new(12, 0.1, 0.5) else Vector3.new(0.5, 0.1, 12),
+				CFrame.new(dash.x, 0.17, dash.z),
+				VenueStyle.Cyan,
+				Enum.Material.Neon
+			)
+		end
+		leds.Parent = arcade
+	end
+
+	-- Ceiling rings: the four pink ones turn purple, two more are added.
+	for _, d in arcade:GetChildren() do
+		if d.Name == "CeilingRing" and d:IsA("BasePart") then
+			d.Color = VenueStyle.Purple
+		end
+	end
+	for i, pos in { Vector3.new(170, 30, 20), Vector3.new(90, 30, -60) } do
+		if not arcade:FindFirstChild("CeilingRingNew" .. i) then
+			deco(
+				arcade,
+				"CeilingRingNew" .. i,
+				Vector3.new(0.6, 22, 22),
+				CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)),
+				VenueStyle.Purple,
+				Enum.Material.Neon
+			).Shape =
+				Enum.PartType.Cylinder
+		end
+		if not arcade:FindFirstChild("CeilingRingNewInner" .. i) then
+			local inner = deco(
+				arcade,
+				"CeilingRingNewInner" .. i,
+				Vector3.new(0.7, 20, 20),
+				CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)),
+				VenueStyle.Wall,
+				Enum.Material.SmoothPlastic
+			)
+			inner.Shape = Enum.PartType.Cylinder
+		end
+	end
+	Venue.arcadeKit()
+end
+
+local ARCADE_STEPS = { [1] = arcadeLookStep1 }
+
+-- Brings an Arcade up to ArcadeUpgrade.LATEST: runs every step above its
+-- LookVersion, in order. Running it again changes nothing.
+function Venue.upgradeArcade(arcade: Instance)
+	for _, id in ArcadeUpgrade.stepsFrom(arcade:GetAttribute("LookVersion")) do
+		ARCADE_STEPS[id](arcade)
+		arcade:SetAttribute("LookVersion", id)
+	end
+	-- Generated materials live in the saved place (MaterialService), not in git, so they
+	-- are applied every time and a variant added after an upgrade still gets picked up.
+	local floor = arcade:FindFirstChild("Floor")
+	local variant = MaterialService:FindFirstChild("ArcadeCarpet")
+	if floor and floor:IsA("BasePart") and variant and variant:IsA("MaterialVariant") then
+		floor.Material = variant.BaseMaterial
+		floor.MaterialVariant = variant.Name
+	end
+end
+
 local function buildArcade(venue: Instance)
 	local arcade = newFolder("Arcade")
 	box(arcade, "Floor", Vector3.new(140, 0.1, 260), CFrame.new(130, 0.05, -30), NAVY, Enum.Material.Fabric)
@@ -1476,6 +1635,7 @@ local function buildArcade(venue: Instance)
 	end
 	sign(arcade, CFrame.new(130, 26, -30) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(40, 7, 0.4), "ARCADE", NEON_PINK, Enum.Font.Arcade)
 	Venue.addMogArena(arcade)
+	Venue.upgradeArcade(arcade)
 	arcade.Parent = venue
 end
 
@@ -1562,6 +1722,7 @@ function Venue.ensure()
 			Venue.addRacingRigs(arcade)
 		end
 		Venue.addMogArena(arcade)
+		Venue.upgradeArcade(arcade)
 	end
 end
 
