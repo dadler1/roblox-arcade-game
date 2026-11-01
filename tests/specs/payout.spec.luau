@@ -57,4 +57,33 @@ return function(t)
 		t.check("current record kept", pairs["Checkers:42"] ~= nil)
 		t.check("expired record dropped", pairs["Mancala:42"] == nil)
 	end
+	-- The versus daily cap (B1a): a budget per window, taken in pieces.
+	do
+		local cap = Config.Payouts.VersusDailyCap
+		local rec = { t = 0, earned = 0 }
+		t.equal("the first take starts the window and is paid", PayoutRules.takeCapped(rec, now, 7, cap), 7)
+		t.equal("the window starts at the first payout", rec.t, now)
+		t.equal("a take inside the budget is paid in full", PayoutRules.takeCapped(rec, now + 60, cap - 7, cap), cap - 7)
+		t.equal("nothing is left once the cap is reached", PayoutRules.takeCapped(rec, now + 120, 9, cap), 0)
+		t.equal("the earned total stops at the cap", rec.earned, cap)
+
+		local partial = { t = now, earned = cap - 4 }
+		t.equal("a take past the cap is trimmed to what is left", PayoutRules.takeCapped(partial, now + 5, 9, cap), 4)
+		t.equal("a zero payout stays zero", PayoutRules.takeCapped({ t = now, earned = 0 }, now, 0, cap), 0)
+		t.equal("the budget renews a day after the window started", PayoutRules.takeCapped(rec, now + Config.SnakeCapWindowSeconds, 9, cap), 9)
+		t.equal("a renewed window restarts the count", rec.earned, 9)
+		local broken: any = { t = "x" }
+		t.equal("a malformed record counts as an expired window", PayoutRules.takeCapped(broken, now, 5, cap), 5)
+		t.equal("and is repaired", broken.earned, 5)
+		t.check(
+			"one account can't pass the cap by playing 20 wins",
+			(function()
+				local r, total = { t = 0, earned = 0 }, 0
+				for i = 1, 20 do
+					total += PayoutRules.takeCapped(r, now + i, Config.Payouts.FourInRow.win, cap)
+				end
+				return total == cap
+			end)()
+		)
+	end
 end

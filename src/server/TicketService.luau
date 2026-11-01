@@ -42,16 +42,26 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 	if base <= 0 then
 		return { tickets = 0 }
 	end
-	local amount = PayoutRules.amount(base, multiplier, boostActive(player))
+	local wanted = PayoutRules.amount(base, multiplier, boostActive(player))
+	local amount = wanted
+	local profile = DataService.get(player) :: any
+	if profile and wanted > 0 then
+		amount = PayoutRules.takeCapped(profile.versus, os.time(), wanted, Config.Payouts.VersusDailyCap)
+	end
 	if amount > 0 then
 		DataService.addTickets(player, amount, AnalyticsEvents.play(gameType))
 	end
 	local full = PayoutRules.amount(base, 1, boostActive(player))
-	if full > amount then
-		Analytics.custom(player, "PayoutLimited", full - amount, gameType, "repeatOpponent", Analytics.bucket(player))
+	if full > wanted then
+		Analytics.custom(player, "PayoutLimited", full - wanted, gameType, "repeatOpponent", Analytics.bucket(player))
+	end
+	if wanted > amount then
+		Analytics.custom(player, "PayoutLimited", wanted - amount, gameType, "versusCap", Analytics.bucket(player))
 	end
 	local note = nil
-	if multiplier <= 0 or amount == 0 then
+	if wanted > amount then
+		note = ("Daily limit reached: %d tickets a day from matches with other players."):format(Config.Payouts.VersusDailyCap)
+	elseif multiplier <= 0 or amount == 0 then
 		note = "No tickets: you've played this opponent a lot today."
 	elseif multiplier < 1 then
 		note = ("Reduced to %d%%: you've played this opponent a lot today."):format(math.floor(multiplier * 100))

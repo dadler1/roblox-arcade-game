@@ -185,7 +185,7 @@ function DataService.resetProfile(player: Player): string
 	if not RunService:IsStudio() or STORE_NAME == STORE_BASE then
 		return "error: resetProfile refuses to run on the live store"
 	end
-	ProfileSchema.resetInPlace(s.profile)
+	ProfileSchema.resetInPlace(s.profile, Config.StartingTickets)
 	s.extras = {}
 	s.since = os.clock()
 	player:SetAttribute("Tickets", s.profile.tickets)
@@ -340,7 +340,7 @@ local function claim(player: Player, id: string): (Profile?, { [string]: any }, 
 					outcome = "held"
 					return nil
 				end
-				local p = ProfileSchema.reconcile(data)
+				local p = if migration == "new" then ProfileSchema.newPlayer(Config.StartingTickets) else ProfileSchema.reconcile(data)
 				outcome, status, profile, extras = decision, migration, p, ProfileSchema.extras(data)
 				return ProfileSchema.serialize(p, SessionLock.claim(id, game.JobId, os.time()), extras), { userId }
 			end)

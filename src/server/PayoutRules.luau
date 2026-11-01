@@ -50,6 +50,19 @@ function PayoutRules.amount(base: number, multiplier: number, boostActive: boole
 	return math.floor(value)
 end
 
+-- Takes up to `wanted` tickets from a daily budget of `cap`, tracked in
+-- `rec` ({ t = window start, earned }). The window starts at the first
+-- payout and renews after a day. Returns the tickets granted.
+function PayoutRules.takeCapped(rec: { t: number, earned: number }, now: number, wanted: number, cap: number): number
+	if type(rec.t) ~= "number" or type(rec.earned) ~= "number" or now - rec.t >= Config.SnakeCapWindowSeconds then
+		rec.t = now
+		rec.earned = 0
+	end
+	local amount = math.max(0, math.min(wanted, cap - rec.earned))
+	rec.earned += amount
+	return amount
+end
+
 -- Drops expired records and any saved in the old shared format (a bare
 -- user id with no game prefix).
 function PayoutRules.prune(pairs: { [string]: PairRecord }, now: number)

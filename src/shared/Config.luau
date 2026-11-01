@@ -107,19 +107,27 @@ Config.BoardGames = {
 
 -- Ticket payouts. win / forfeitWin / draw are per player.
 Config.Payouts = {
-	Checkers = { win = 4, forfeitWin = 1, draw = 1 },
-	Mancala = { win = 4, forfeitWin = 1, draw = 1 },
-	FourInRow = { win = 6, forfeitWin = 2, draw = 2 },
-	SpellVolley = { win = 4, forfeitWin = 1 },
-	Snake = { fruitPerTicket = 4, dailyCap = 20 },
+	Checkers = { win = 7, forfeitWin = 1, draw = 2 },
+	Mancala = { win = 7, forfeitWin = 1, draw = 2 },
+	FourInRow = { win = 9, forfeitWin = 2, draw = 3 },
+	SpellVolley = { win = 6, forfeitWin = 1 },
+	Snake = { fruitPerTicket = 2, dailyCap = 20 },
 	-- Paid per level cleared, so dying on level 1 pays nothing.
 	BrickBuddies = { perLevel = 2 },
-	SnackDrop = { pointsPerTicket = 100, dailyCap = 20 },
-	BasketToss = { pointsPerTicket = 4, dailyCap = 20 },
-	RunEscape = { pointsPerTicket = 10, dailyCap = 20 },
+	SnackDrop = { pointsPerTicket = 50, dailyCap = 20 },
+	BasketToss = { pointsPerTicket = 3, dailyCap = 20 },
+	RunEscape = { pointsPerTicket = 6, dailyCap = 20 },
 	-- By finishing place; a solo practice run pays `practice` per finish, up to practiceDailyCap.
-	MountainRacers = { places = { 6, 3, 2, 1 }, practice = 1, practiceDailyCap = 10 },
+	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1, practiceDailyCap = 10 },
+	-- Tickets one player can earn in a day from matches with other players:
+	-- board games, Mountain Racers races and Brick Buddies (the window starts
+	-- at the first payout). Stops two colluding accounts trading wins.
+	VersusDailyCap = 60,
 }
+
+-- A new player's one-time welcome grant, given when their profile is first
+-- created (and by the dev resetProfile).
+Config.StartingTickets = 20
 
 -- Repeat matches against the same opponent within 24 hours.
 Config.DiminishingReturns = {

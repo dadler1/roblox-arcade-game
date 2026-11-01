@@ -150,4 +150,21 @@ return function(t)
 		t.equal("profile wins over extras", written.tickets, 999)
 		t.equal("reconcile still ignores the extra", ProfileSchema.reconcile(written).futureField, nil)
 	end
+	-- B1a: the welcome grant and the versus cap field.
+	do
+		t.equal("a new player gets the welcome grant", ProfileSchema.newPlayer(20).tickets, 20)
+		t.equal("a new player has no bought tickets", ProfileSchema.newPlayer(20).paidTickets, 0)
+		t.equal("plain defaults still start at 0", ProfileSchema.new().tickets, 0)
+		t.equal("an old save keeps its tickets, with no grant", ProfileSchema.reconcile(v1Save()).tickets, 321)
+		t.equal("a wrong-type save is not granted tickets", ProfileSchema.reconcile({ tickets = "lots" }).tickets, 0)
+		t.equal("old saves start with an empty versus window", ProfileSchema.reconcile(v1Save()).versus.earned, 0)
+		local p: any = ProfileSchema.newPlayer(20)
+		p.versus = { t = 5, earned = 33 }
+		p.tickets = 99
+		ProfileSchema.resetInPlace(p, 20)
+		t.equal("reset puts the welcome grant back", p.tickets, 20)
+		t.equal("reset clears the versus window", p.versus.earned, 0)
+		ProfileSchema.resetInPlace(p)
+		t.equal("reset without a grant starts at 0", p.tickets, 0)
+	end
 end

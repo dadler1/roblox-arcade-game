@@ -24,6 +24,7 @@ export type Profile = {
 	basketToss: { t: number, earned: number },
 	runEscape: { t: number, earned: number },
 	racePractice: { t: number, earned: number },
+	versus: { t: number, earned: number }, -- tickets earned from matches with other players in the current daily window
 	receipts: { string },
 	onboarding: { logged: number, seen: { [string]: number } }, -- analytics funnel: steps logged, playtime each was reached
 	playSeconds: number, -- total time played, added up at each save
@@ -44,26 +45,35 @@ function ProfileSchema.new(): Profile
 		basketToss = { t = 0, earned = 0 },
 		runEscape = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
+		versus = { t = 0, earned = 0 },
 		receipts = {},
 		onboarding = { logged = 0, seen = {} },
 		playSeconds = 0,
 	}
 end
 
--- A profile with every known field taken from `data` when its type matches,
--- and the default otherwise. Unknown fields (schemaVersion, session) are
--- dropped.
 -- Dev only: puts a profile back to a new player's state, keeping the same table
 -- so everything holding it sees the change.
-function ProfileSchema.resetInPlace(profile: any)
+function ProfileSchema.resetInPlace(profile: any, startingTickets: number?)
 	for k in profile do
 		profile[k] = nil
 	end
 	for k, v in ProfileSchema.new() do
 		profile[k] = v
 	end
+	profile.tickets = startingTickets or 0
 end
 
+-- A brand-new player's profile: the defaults plus the one-time welcome grant.
+function ProfileSchema.newPlayer(startingTickets: number): Profile
+	local p = ProfileSchema.new()
+	p.tickets = startingTickets
+	return p
+end
+
+-- A profile with every known field taken from `data` when its type matches,
+-- and the default otherwise. Unknown fields (schemaVersion, session) are
+-- dropped.
 function ProfileSchema.reconcile(data: any): Profile
 	local p = ProfileSchema.new()
 	if type(data) ~= "table" then

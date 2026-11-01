@@ -8,7 +8,12 @@ local P = Config.Payouts
 
 local function boardPay(gameType: string): string
 	local pay = (P :: any)[gameType]
-	return ("Win: %d tickets. Win by forfeit: %d. Draw: %d each."):format(pay.win, pay.forfeitWin, pay.draw)
+	return ("Win: %d tickets. Win by forfeit: %d. Draw: %d each. Up to %d tickets a day from matches with other players."):format(
+		pay.win,
+		pay.forfeitWin,
+		pay.draw,
+		P.VersusDailyCap
+	)
 end
 
 export type Guide = {

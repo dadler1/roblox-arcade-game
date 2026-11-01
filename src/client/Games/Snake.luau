@@ -413,7 +413,7 @@ return {
 			end
 		end)
 
-		shell:setFooter("Arrow keys / WASD, or swipe. 1 ticket per 4 fruit.")
+		shell:setFooter(("Arrow keys / WASD, or swipe. 1 ticket per %d fruit."):format(Config.Payouts.Snake.fruitPerTicket))
 		shell:setStatus("Get ready…")
 
 		return {
