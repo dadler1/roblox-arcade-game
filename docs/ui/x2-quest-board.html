@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Quest board (daily and weekly goals)</title>
+<style>
+:root {
+	/* hangout-ui-style tokens (UI.Colors) */
+	--panel: #1C1A26;
+	--panel-light: #2C283A;
+	--text: #F5F0E6;
+	--muted: #AAA5B9;
+	--accent: #FFC440;
+	--good: #5AC878;
+	--on-good: #0A2814;
+	--bad: #E65050;
+	--ink: #0C0A16;
+	--outline: #14101E;
+	--on-accent: #281E0A;
+	--white: #FFFFFF;
+	--pink: #FF46C8;
+	--cyan: #3CE6FF;
+	--green: #50FF8C;
+	--orange: #FF8C32;
+	--stroke-default: #504A64;
+	/* Config.UIKit */
+	--radius-btn: 16px;
+	--min-tap: 44px;
+	--font-head: "Fredoka One", "Fredoka", "Baloo 2", "Nunito", "Varela Round", "Arial Rounded MT Bold", ui-rounded, "Segoe UI", system-ui, sans-serif;
+	--font-body: "Gotham Rounded", "Nunito", "Varela Round", ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #08060f; color: var(--text); font-family: var(--font-body); }
+header.top { position: sticky; top: 0; z-index: 50; background: #100d1c; border-bottom: 1px solid #2a2540; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+header.top h1 { font: 22px var(--font-head); margin: 0 12px 0 0; color: var(--accent); }
+.switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.switch button { font: 14px var(--font-head); color: var(--text); background: var(--panel-light); border: 2px solid var(--outline); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.switch button.on { background: var(--accent); color: var(--on-accent); }
+.controls { display: flex; gap: 14px; align-items: center; font-size: 14px; color: var(--muted); }
+.desc { padding: 10px 16px; font-size: 15px; color: var(--muted); max-width: 1200px; line-height: 1.4; }
+.desc b { color: var(--text); }
+.devices { display: flex; gap: 32px; align-items: flex-start; padding: 16px; width: max-content; }
+.device h2, .boardwrap h2 { font: 16px var(--font-head); color: var(--muted); margin: 0 0 6px; }
+.device h2 span { color: var(--text); }
+
+/* Device screen at its exact size */
+.screen { position: relative; overflow: hidden; border-radius: 18px; border: 3px solid #333;
+	background: radial-gradient(60% 40% at 20% 30%, rgba(255,70,200,.18), transparent 70%), radial-gradient(50% 40% at 80% 25%, rgba(60,230,255,.14), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(255,196,64,.10), transparent 70%), linear-gradient(#1b1430 0%, #120e22 55%, #0d0a18 100%); }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 40px, transparent 40px 80px), linear-gradient(transparent, rgba(0,0,0,.35)); }
+.cab { position: absolute; bottom: 30%; width: 46px; height: 90px; border-radius: 10px 10px 4px 4px; background: #241d3a; box-shadow: 0 0 18px var(--glow); border-top: 4px solid var(--glow); opacity: .75; }
+.inset { position: absolute; left: 0; right: 0; top: 0; background: rgba(0,0,0,.55); border-bottom: 1px dashed #555; font-size: 12px; color: #777; display: flex; align-items: center; padding-left: 12px; }
+.safe { position: absolute; left: 0; right: 0; bottom: 0; }
+.dim-bg { position: absolute; inset: 0; background: rgba(8,6,15,.45); z-index: 9; }
+
+/* Existing HUD (reference) and the new Goals button */
+.hud { position: absolute; top: 12px; height: 48px; display: flex; align-items: center; z-index: 5; }
+.hud-ticket { left: 12px; width: 168px; border-radius: 999px; background: linear-gradient(var(--panel-light), var(--panel)); box-shadow: 0 0 0 2px var(--accent); padding-left: 10px; font: 24px var(--font-head); }
+.hud-mog { left: 244px; width: 96px; justify-content: center; border-radius: 16px; background: var(--panel-light); box-shadow: 0 0 0 3px var(--outline); font: 22px var(--font-head); }
+.hud-goals { left: 188px; width: 48px; flex-direction: column; justify-content: center; gap: 3px; border-radius: 16px; border: 0; cursor: pointer; color: var(--text);
+	background: var(--panel-light) linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.12)); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.18); transition: transform .12s; }
+.hud-goals:active { transform: scale(.94); transition-duration: .08s; }
+.hud-goals .q { font-size: 20px; line-height: 22px; }
+.hud-goals .newdot { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--outline); }
+.hud-col { position: absolute; left: 12px; display: flex; flex-direction: column; z-index: 4; }
+.hud-col i { display: block; border-radius: 10px; background: linear-gradient(var(--panel-light), var(--panel)); box-shadow: 0 0 0 2px var(--accent); opacity: .85; }
+.zone { position: absolute; border: 2px dashed rgba(255,255,255,.18); border-radius: 50%; color: rgba(255,255,255,.3); font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.tchip { position: absolute; top: 12px; height: 52px; right: 12px; border-radius: 16px; border: 2px dashed rgba(255,196,64,.35); color: rgba(255,196,64,.5); font: 13px var(--font-head); display: flex; align-items: center; justify-content: center; z-index: 4; }
+
+/* Pips (UI.pips) */
+.pips { display: inline-flex; gap: var(--pg, 4px); flex: none; }
+.pip { width: var(--ps, 8px); height: var(--ps, 8px); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); display: inline-flex; align-items: center; justify-content: center; color: var(--on-good); font: calc(var(--ps, 8px) * .62) / 1 var(--font-head); }
+.pip.on { background: var(--good); box-shadow: 0 0 0 2px var(--outline); }
+
+/* Bar (UI.progressBar) */
+.bar { height: 10px; border-radius: 999px; background: var(--panel); box-shadow: 0 0 0 2px var(--outline); overflow: hidden; flex: 1; min-width: 40px; }
+.bar i { display: block; height: 100%; background: var(--good); border-radius: 999px; transition: width .4s cubic-bezier(.25,.46,.45,.94); }
+
+/* Buttons (UI.chunkyButton) */
+.cbtn { position: relative; height: var(--min-tap); min-width: var(--min-tap); border-radius: var(--radius-btn); border: 0; cursor: pointer; font: 20px var(--font-head); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; transition: transform .12s cubic-bezier(.25,.46,.45,.94); white-space: nowrap; }
+.cbtn:active { transform: scale(.94); transition-duration: .08s; }
+.cbtn.primary { background: var(--accent) linear-gradient(rgba(255,255,255,.22), rgba(0,0,0,.12)); color: var(--on-accent); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.3); }
+.cbtn.secondary { background: var(--panel-light) linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.12)); color: var(--text); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.18); }
+.cbtn.quiet { background: transparent; color: var(--muted); }
+.cbtn[disabled] { opacity: .5; cursor: default; transform: none; }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Panel (UI.panel via Menus window()) */
+.panel { position: absolute; left: 50%; transform: translateX(-50%); background: var(--panel); border-radius: 16px; box-shadow: 0 0 0 2px var(--stroke-default), 0 10px 30px rgba(0,0,0,.5); padding: 12px; z-index: 10; display: flex; flex-direction: column; }
+.panel.open { animation: popen .15s cubic-bezier(.25,.46,.45,.94); }
+@keyframes popen { from { opacity: 0; transform: translateX(-50%) scale(.96); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+.titlerow { height: 36px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.title { font: 30px/36px var(--font-head); flex: 1; white-space: nowrap; }
+.pbody { flex: 1; display: flex; gap: 12px; min-height: 0; }
+.tall .pbody { flex-direction: column; }
+.rows { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.alldone-group { border-radius: 12px; box-shadow: 0 0 0 2px var(--good); padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.alldone-head { display: flex; align-items: center; gap: 8px; font: 20px var(--font-head); color: var(--good); height: 24px; }
+.alldone-head .sub { font: 16px var(--font-body); color: var(--muted); margin-left: auto; }
+
+/* Quest row (UI.questRow) */
+.qrow { height: var(--rh, 64px); background: var(--panel-light); border-radius: 8px; padding: 8px; display: flex; align-items: center; gap: 8px; position: relative; flex: none; }
+.qrow.done { box-shadow: 0 0 0 2px var(--good); }
+.qrow.dimmed { opacity: .5; }
+.qrow.skel .tile, .qrow.skel .skl { background: var(--panel); }
+.skl { height: 14px; border-radius: 7px; }
+.tile { width: var(--ts, 48px); height: var(--ts, 48px); border-radius: 8px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: calc(var(--ts, 48px) * .62); position: relative; flex: none; line-height: 1; }
+.tile.locked { box-shadow: inset 0 0 0 2px var(--muted); background: transparent; }
+.tile .badge { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--good); color: var(--on-good); box-shadow: 0 0 0 2px var(--outline); font: 13px/20px var(--font-head); text-align: center; }
+.tb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.gl { font: var(--gl, 20px)/1.1 var(--font-head); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.done .gl { color: var(--muted); }
+.tag { font: 16px/1 var(--font-body); color: var(--muted); }
+.tag.good { color: var(--good); }
+.pl { display: flex; align-items: center; gap: 8px; height: 16px; }
+.pv { font: 16px/16px var(--font-head); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.done .pv { color: var(--good); }
+.rw { width: 56px; font: var(--gl, 20px) var(--font-head); color: var(--accent); text-align: center; flex: none; white-space: nowrap; }
+.done .rw { color: var(--good); }
+
+/* Goal-days card and footer */
+.side { display: flex; flex-direction: column; gap: 8px; width: 196px; flex: none; }
+.tall .side { width: auto; }
+.days { background: var(--panel-light); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.days.done { box-shadow: 0 0 0 2px var(--good); }
+.tall .days { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; row-gap: 4px; }
+.cap { font: 16px/18px var(--font-body); color: var(--muted); }
+.capH { font: 16px/18px var(--font-head); color: var(--muted); letter-spacing: .5px; }
+.dl { font: 20px/22px var(--font-head); }
+.dr { font: 26px/28px var(--font-head); color: var(--accent); }
+.days.done .dr { color: var(--good); }
+
+/* Toasts and cards (toastCard) */
+.qtoast { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 2px var(--stroke-default), 0 6px 18px rgba(0,0,0,.45); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.qtoast.reward { box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0,0,0,.45); }
+.qtoast.slide { animation: slide .15s cubic-bezier(.25,.46,.45,.94); }
+@keyframes slide { from { opacity: 0; translate: 0 -12px; } to { opacity: 1; translate: 0 0; } }
+.qtoast .big { font: 34px/36px var(--font-head); color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qtoast .h { font: 20px/22px var(--font-head); }
+.qtoast .s { font: 16px/18px var(--font-body); color: var(--muted); }
+.plain { font: 18px var(--font-body); }
+.card { flex-direction: column; align-items: stretch; padding: 12px; gap: 6px; }
+.card .row { display: flex; align-items: center; gap: 10px; }
+.card .huge { font: 48px/50px var(--font-head); color: var(--accent); }
+.card .head34 { font: 34px/36px var(--font-head); color: var(--accent); white-space: nowrap; }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 12px; }
+.confetti b { position: absolute; top: -10px; width: 7px; height: 11px; border-radius: 2px; animation: fall 1s ease-in forwards; }
+@keyframes fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(170px) rotate(300deg); opacity: 0; } }
+
+/* Feedback motion */
+.anim-pop { animation: pop .25s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes pop { from { transform: scale(1.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.stamp { animation: pop .25s cubic-bezier(.34,1.56,.64,1) both; }
+.flash-good { animation: fgood .4s; }
+@keyframes fgood { 0%, 60% { box-shadow: 0 0 0 3px var(--good); } 100% { box-shadow: none; } }
+.flash-bad { animation: fbad .4s, shake .24s; }
+@keyframes fbad { 0%, 60% { box-shadow: 0 0 0 3px var(--bad); } 100% { box-shadow: none; } }
+@keyframes shake { 0%, 100% { translate: 0; } 17% { translate: -2px; } 33% { translate: 2px; } 50% { translate: -2px; } 67% { translate: 2px; } 83% { translate: -2px; } }
+.xfade { animation: xf .2s ease-out; }
+@keyframes xf { from { opacity: 0; translate: 8px 0; } to { opacity: 1; translate: 0 0; } }
+.late { animation: fin .3s ease-out both; }
+@keyframes fin { from { opacity: 0; } to { opacity: 1; } }
+
+/* Lobby board (SurfaceGui, 800x600 canvas) */
+.boardwrap { padding: 0 16px 16px; }
+.boardscale { width: 400px; height: 300px; }
+.board { width: 800px; height: 600px; transform: scale(.5); transform-origin: 0 0; background: var(--panel-light); box-shadow: inset 0 0 0 6px var(--accent); padding: 20px; display: flex; flex-direction: column; gap: 12px; border-radius: 6px; position: relative; }
+.board .bh { height: 72px; display: flex; align-items: center; justify-content: center; gap: 16px; font: 60px var(--font-head); color: var(--accent); }
+.board .ribbon { position: absolute; top: 20px; right: 20px; background: var(--good); color: var(--on-good); font: 32px/48px var(--font-head); padding: 0 18px; border-radius: 999px; }
+.board .br { height: 112px; background: var(--panel); border-radius: 12px; display: flex; align-items: center; gap: 16px; padding: 12px; flex: none; }
+.board .br.done { box-shadow: inset 0 0 0 4px var(--good); }
+.board .br .tile { --ts: 88px; background: var(--panel-light); }
+.board .br .tile .badge { width: 36px; height: 36px; font-size: 24px; line-height: 36px; }
+.board .bt { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.board .bgl { font: 44px/46px var(--font-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .br.done .bgl { color: var(--muted); }
+.board .bpl { display: flex; align-items: center; gap: 14px; }
+.board .bar { height: 20px; }
+.board .bpv { font: 40px/40px var(--font-head); min-width: 120px; text-align: right; }
+.board .brw { font: 48px var(--font-head); color: var(--accent); width: 130px; text-align: center; }
+.board .br.done .brw, .board .br.done .bpv { color: var(--good); }
+.board .bw { height: 88px; display: flex; align-items: center; gap: 24px; padding: 0 12px; }
+.board .bw .lab { font: 40px var(--font-head); color: var(--muted); flex: 1; }
+.board .lockmsg { flex: 1; display: flex; align-items: center; justify-content: center; font: 52px var(--font-head); color: var(--muted); text-align: center; }
+.prompt { margin-top: 8px; display: inline-flex; gap: 10px; align-items: center; background: rgba(0,0,0,.6); border-radius: 10px; padding: 6px 12px; font: 15px var(--font-body); color: var(--text); }
+.prompt kbd { background: var(--text); color: var(--ink); border-radius: 6px; padding: 2px 8px; font: 14px var(--font-head); }
+
+/* Reduced motion: the OS setting or the checkbox (UI.reducedMotion()) */
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation: none !important; transition: none !important; }
+	.confetti { display: none; }
+}
+body.rm *, body.rm *::before, body.rm *::after { animation: none !important; transition: none !important; }
+body.rm .confetti { display: none; }
+.legend { padding: 0 16px 24px; color: var(--muted); font-size: 14px; max-width: 1200px; line-height: 1.5; }
+.legend code { color: var(--text); }
+</style>
+</head>
+<body>
+<header class="top">
+	<h1>Quest board</h1>
+	<div class="switch" id="switch"></div>
+	<div class="controls">
+		<label>Zoom <select id="zoom"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5" selected>50%</option><option value="0.35">35%</option></select></label>
+		<label><input type="checkbox" id="rm"> Reduced motion</label>
+		<label><input type="checkbox" id="showme" checked> Show me (proposed)</label>
+		<button class="cbtn secondary" id="replay" style="height:32px;font-size:15px">Replay</button>
+	</div>
+</header>
+<div class="desc" id="desc"></div>
+<div class="devices" id="devices"></div>
+<div class="boardwrap">
+	<h2>Lobby board (SurfaceGui, 800x600 canvas on an 8 x 6 stud face, shown at 50%) · same state as above</h2>
+	<div class="boardscale"><div class="board" id="board"></div></div>
+	<div class="prompt"><kbd>E</kbd> Open <span style="color:var(--muted)">Your goals</span></div>
+</div>
+<div class="legend">
+	A look-and-feel reference, not the source; the real UI is built with <code>UI.make</code>, <code>Menus</code>' <code>window()</code> (<code>UI.panel</code>) and the kit (<code>UI.chunkyButton</code>, <code>UI.icon</code>) plus the new <code>UI.pips</code>, <code>UI.progressBar</code>, <code>UI.questRow</code> and <code>UI.countUp</code>.
+	Device frames are at exact sizes; the dark band is the Roblox top bar inset. The HUD row shows the proposed widths (tickets 168, Goals 48, Mog 96); the dashed outline at the top right is where the planned tournament chip sits (from x 360). Menu column, thumbstick and jump zones are drawn for clearance only.
+	Buttons work: the Goals button, ▶ (Show me), Swap a goal, Swap, Cancel, Close, Done and Try again. Emoji stand in for the <code>Icons.luau</code> glyphs. No timer appears anywhere, by design.
+</div>
+
+<script>
+(function () {
+	"use strict";
+	var DEVICES = [
+		{ id: "land", name: "Phone landscape", w: 750, h: 381, inset: 58, mode: "compact" },
+		{ id: "port", name: "Phone portrait", w: 401, h: 778, inset: 58, mode: "tall" },
+		{ id: "tab", name: "Tablet", w: 1375, h: 1032, inset: 58, mode: "large" },
+	];
+	var STATES = [
+		["locked", "Locked", "<b>Locked (before the first match).</b> No Goals button. The board shows dashed rows and \"Play 1 game to unlock\"; its prompt opens this small panel, and ▶ points at the nearest free solo cabinet."],
+		["unlocked", "Unlocked", "<b>Unlocked.</b> After the first finished match the Goals button pops in (Collect) and a toast says \"Goals unlocked!\". Tap the Goals button."],
+		["default", "Starter set", "<b>Default, first set.</b> Head start: \"Play 2 different games\" is already 1 / 2. One action per row (▶ Show me), no Accent button; gold is only on rewards. \"Goals wait for you. No rush!\" shows until the first goal is done."],
+		["progress", "In progress", "<b>In progress.</b> One goal done (Good stroke, check badge, \"New goal tomorrow\"). The HUD pips show 1 of 3. Goal days 1 / 3."],
+		["loading", "Loading", "<b>Loading.</b> Static skeleton rows with ⏳; no shimmer, no idle motion."],
+		["error", "Error", "<b>Error.</b> No quest data after 5 s. \"Couldn't load goals.\" with a secondary Try again."],
+		["swapmode", "Swap mode", "<b>Swap mode.</b> \"Swap a goal\" turns the unfinished rows' ▶ into Swap; done rows dim; the footer becomes Cancel. This two-step choice is the confirmation."],
+		["swapping", "Swapping (loading)", "<b>Loading.</b> The tapped row shows the spinner within 0.1 s; the other Swaps disable."],
+		["swapped", "Swap success", "<b>Success.</b> The new goal cross-fades in, the row flashes Good, the footer reads \"Swap used\" and \"New swap tomorrow\". The slot keeps its reward."],
+		["swapfail", "Swap refused", "<b>Error.</b> Shake, Bad flash, Denied, and the toast says why. The panel leaves swap mode."],
+		["tprogress", "Progress toast", "<b>Progress toast</b> (after the results panel closes). 2 s, bar fills from old to new, Point. At most 2 per match."],
+		["tdone", "Goal done toast", "<b>Goal done.</b> Check badge pops with Collect, +0 counts to +3 with Point ticks, the ticket counter rises, then today's pips fill (2 of 3). 3 s."],
+		["tdays", "Goal days card", "<b>Goal days (weekly).</b> The 3rd pip stamps, +30 counts up, LevelUp. 4 s. No week calendar, no missed days."],
+		["alldone", "All done today", "<b>All done today.</b> Three pips stamp into checks, \"All done today!\" with LevelUp, +10 from goals, confetti inside the card, then goal days and \"New goals tomorrow\". Done is the only button. No timer, no shop, no \"keep playing\"."],
+		["alldonePanel", "Panel: all done", "<b>Empty / all done.</b> The panel groups the three done rows under \"All done today! ✓\" and \"New goals tomorrow\". Nothing to act on but Close."],
+		["daysdone", "Goal days done", "<b>Goal days done.</b> The weekly card shows three checks and \"New one next week\", with no date or timer."],
+		["duelsoff", "Duels off swap", "<b>Duels turned off.</b> The mog goal swaps automatically (the free swap isn't used), and a toast shows the new goal so it isn't silent."],
+		["ingame", "In a game (hidden)", "<b>Hidden.</b> During a game or on a results panel the Goals button hides with the HUD and quest toasts wait in a queue."],
+	];
+
+	var GOALS = {
+		playTwoGames: { icon: "🕹", line: "Play 2 different games", t: 2, r: 3 },
+		scoreSnake: { icon: "🐍", line: "Snake: 10 fruit", t: 10, r: 3 },
+		finishMog: { icon: "✨", line: "Finish 1 mog", tag: "Regulars count", t: 1, r: 4 },
+		playBoardGame: { icon: "🎲", line: "Play 1 board game", t: 1, r: 4 },
+		scoreBasketToss: { icon: "🏀", line: "Basket Toss: 15 points", t: 15, r: 3 },
+	};
+	function g(id, p, extra) { var o = Object.assign({ id: id }, GOALS[id], { p: p }); return Object.assign(o, extra || {}); }
+	function starter() { return [g("playTwoGames", 1, { head: true }), g("scoreSnake", 0), g("finishMog", 0)]; }
+
+	// The view model for a state.
+	function model(s) {
+		var m = { unlocked: true, panel: true, rows: null, days: 1, daysDone: false, swap: "free", firstLine: false, mode: "default", toast: null, card: null, newDot: false, hudPips: 0 };
+		switch (s) {
+			case "locked": m.unlocked = false; m.rows = "locked"; m.days = 0; break;
+			case "unlocked": m.panel = false; m.toast = "unlocked"; m.days = 0; m.newDot = true; m.rows = starter(); break;
+			case "default": m.rows = starter(); m.firstLine = true; m.days = 0; break;
+			case "progress": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 4), g("finishMog", 0)]; m.hudPips = 1; break;
+			case "loading": m.rows = "skeleton"; break;
+			case "error": m.rows = "error"; break;
+			case "swapmode": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 4), g("finishMog", 0)]; m.mode = "swap"; m.hudPips = 1; break;
+			case "swapping": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 4), g("finishMog", 0, { loading: true })]; m.mode = "swap"; m.hudPips = 1; break;
+			case "swapped": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 4), g("playBoardGame", 0, { fresh: true })]; m.swap = "used"; m.hudPips = 1; break;
+			case "swapfail": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 4), g("finishMog", 0, { fail: true })]; m.swap = "used"; m.hudPips = 1; m.toast = "swapfail"; break;
+			case "tprogress": m.panel = false; m.toast = "progress"; m.hudPips = 1; m.rows = []; break;
+			case "tdone": m.panel = false; m.toast = "done"; m.hudPips = 2; m.rows = []; break;
+			case "tdays": m.panel = false; m.toast = "days"; m.hudPips = 1; m.days = 3; m.rows = []; break;
+			case "alldone": m.panel = false; m.card = "alldone"; m.hudPips = 3; m.days = 2; m.rows = []; break;
+			case "alldonePanel": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 10, { done: true }), g("finishMog", 1, { done: true })]; m.all = true; m.swap = "used"; m.hudPips = 3; m.days = 2; break;
+			case "daysdone": m.rows = [g("playTwoGames", 2, { done: true }), g("scoreBasketToss", 6), g("finishMog", 0)]; m.days = 3; m.daysDone = true; m.hudPips = 1; break;
+			case "duelsoff": m.panel = false; m.toast = "duelsoff"; m.hudPips = 1; m.rows = []; break;
+			case "ingame": m.panel = false; m.rows = []; break;
+		}
+		return m;
+	}
+
+	var state = "default";
+	var closed = false; // the panel or card was closed: show the world with the HUD only
+	var openAnim = false;
+	var timers = [];
+	function rm() { return document.body.classList.contains("rm") || window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+	function showMe() { return document.getElementById("showme").checked; }
+
+	function pips(done, total, size, gap, stampFrom) {
+		var h = '<span class="pips" style="--ps:' + size + "px;--pg:" + gap + 'px">';
+		for (var i = 0; i < total; i++) {
+			var on = i < done;
+			var stamp = stampFrom !== undefined && i >= stampFrom && on;
+			h += '<span class="pip' + (on ? " on" : "") + (stamp ? " stamp" : "") + '"' + (stamp ? ' style="animation-delay:' + (i - stampFrom) * 0.1 + 's"' : "") + ' aria-label="' + (on ? "done" : "not yet") + '">' + (on && size >= 16 ? "✓" : "") + "</span>";
+		}
+		return h + "</span>";
+	}
+	function bar(frac, from) {
+		return '<span class="bar"><i data-to="' + Math.round(frac * 100) + '" style="width:' + Math.round((from === undefined ? frac : from) * 100) + '%"></i></span>';
+	}
+	function btn(role, text, act, opts) {
+		opts = opts || {};
+		return '<button class="cbtn ' + role + '" data-act="' + (act || "") + '"' + (opts.disabled ? " disabled" : "") + (opts.style ? ' style="' + opts.style + '"' : "") + ">" + text + "</button>";
+	}
+	var SKEL = '<div class="qrow skel"><span class="tile"></span><div class="tb"><div class="skl" style="width:70%"></div><div class="skl" style="width:45%"></div></div></div>';
+
+	function row(goal, m, dev) {
+		var cls = "qrow" + (goal.done ? " done" : "") + (m.mode === "swap" && goal.done ? " dimmed" : "") + (goal.fresh ? " flash-good" : "") + (goal.fail ? " flash-bad" : "");
+		var tile = '<span class="tile">' + goal.icon + (goal.done ? '<span class="badge">✓</span>' : "") + "</span>";
+		var tags = "";
+		if (goal.head) tags = '<span class="tag good">Head start</span>';
+		else if (goal.tag && !goal.done) tags = '<span class="tag">' + goal.tag + "</span>";
+		var compact = dev.mode === "compact";
+		var gl = '<div class="gl"><span>' + goal.line + "</span>" + (compact ? tags : "") + "</div>";
+		var pl;
+		if (goal.done) pl = '<div class="pl"><span class="tag good">✓ Done!</span><span class="tag">New goal tomorrow</span></div>';
+		else {
+			pl = '<div class="pl">' + bar(goal.p / goal.t) + '<span class="pv">' + goal.p + " / " + goal.t + "</span></div>";
+			if (!compact && tags) pl += '<div class="pl" style="height:auto">' + tags + "</div>";
+		}
+		var rw = '<span class="rw">' + (goal.done ? "+" + goal.r + " ✓" : "🎟 " + goal.r) + "</span>";
+		var act = "";
+		if (!goal.done) {
+			if (m.mode === "swap") {
+				act = goal.loading ? btn("secondary", '<span class="spin">⏳</span>', "", { disabled: true, style: "width:72px" })
+					: btn("secondary", "Swap", "doswap", { style: "width:72px", disabled: m.anyLoading });
+			} else if (showMe()) {
+				act = btn("secondary", "▶", "showme", { style: "width:44px" });
+			}
+		}
+		return '<div class="' + cls + '">' + tile + '<div class="tb' + (goal.fresh ? " xfade" : "") + '">' + gl + pl + "</div>" + rw + act + "</div>";
+	}
+
+	function panelHTML(m, dev) {
+		var compact = dev.mode === "compact";
+		var vars = dev.mode === "large" ? "--rh:88px;--ts:64px;--gl:26px" : dev.mode === "tall" ? "--rh:72px;--ts:48px;--gl:18px" : "--rh:64px;--ts:48px;--gl:20px";
+		var rows = "";
+		var locked = m.rows === "locked";
+		if (locked) {
+			rows = '<div class="qrow"><span class="tile locked">🔒</span><div class="tb"><div class="gl">Play 1 game to unlock goals</div><div class="pl"><span class="tag">3 goals a day</span></div></div>' + (showMe() ? btn("secondary", "▶", "showme", { style: "width:44px" }) : "") + "</div>";
+			for (var k = 0; k < 2; k++) rows += '<div class="qrow" style="background:transparent;box-shadow:inset 0 0 0 2px var(--panel-light)"><span class="tile locked" style="opacity:.5"></span></div>';
+		} else if (m.rows === "skeleton") {
+			rows = SKEL.replace('<span class="tile"></span>', '<span class="tile">⏳</span>') + SKEL + SKEL;
+		} else if (m.rows === "error") {
+			rows = '<div class="qrow" style="justify-content:space-between"><span class="dl">Couldn\'t load goals.</span>' + btn("secondary", "Try again", "retry") + "</div>" + SKEL + SKEL;
+		} else {
+			m.anyLoading = m.rows.some(function (r) { return r.loading; });
+			rows = m.rows.map(function (r) { return row(r, m, dev); }).join("");
+			if (m.all) rows = '<div class="alldone-group"><div class="alldone-head">✅ All done today!<span class="sub">New goals tomorrow</span></div>' + rows + "</div>";
+		}
+		var days = "";
+		if (!locked) {
+			var dd = m.daysDone;
+			days = '<div class="days' + (dd ? " done" : "") + '">' +
+				'<span class="capH">GOAL DAYS</span>' + (compact ? "" : '<span class="dr" style="grid-row:span 2">' + (dd ? "Done ✓" : "🎟 30") + "</span>") +
+				'<span class="dl">Goals on 3 days</span>' +
+				'<span style="display:flex;align-items:center;gap:12px">' + pips(m.days, 3, dev.mode === "large" ? 32 : 28, 12) + (compact ? '<span class="dr">' + (dd ? "✓" : "🎟 30") + "</span>" : "") + "</span>" +
+				'<span class="cap">' + (dd ? "New one next week" : "Any 3 days") + "</span></div>";
+		}
+		var foot = "";
+		if (m.rows === "skeleton" || m.rows === "error") {
+			foot = btn("secondary", "🔄 Swap a goal", "", { disabled: true, style: "width:100%" }) + '<span class="cap" style="text-align:center">' + (m.rows === "skeleton" ? "Loading goals…" : "") + "</span>";
+		} else if (!locked) {
+			if (m.mode === "swap") foot = btn("quiet", "Cancel", "cancelswap", { style: "width:100%" }) + '<span class="cap" style="text-align:center">Pick a goal to swap</span>';
+			else if (m.swap === "used") foot = btn("secondary", "🔄 Swap used", "", { disabled: true, style: "width:100%" }) + '<span class="cap" style="text-align:center">New swap tomorrow</span>';
+			else foot = btn("secondary", "🔄 Swap a goal", "swap", { style: "width:100%" + (dev.mode === "large" ? ";height:52px" : "") }) +
+				'<span class="cap" style="text-align:center">' + (m.firstLine ? "Goals wait for you. No rush!" : "1 free swap a day") + "</span>";
+		}
+		var w, h, safeH = dev.h - dev.inset;
+		if (compact) { w = Math.round(dev.w * 0.92); h = Math.round(safeH * 0.88); }
+		else if (dev.mode === "tall") { w = Math.min(Math.round(dev.w * 0.92), 640); h = locked ? 300 : 518; }
+		else { w = 640; h = locked ? 340 : 584; }
+		var top = Math.round((safeH - h) / 2);
+		return '<div class="panel ' + (compact ? "compact" : "tall") + (m.openAnim ? " open" : "") + '" style="width:' + w + "px;height:" + h + "px;top:" + top + "px;" + vars + '">' +
+			'<div class="titlerow"><span class="title">📋 Daily goals</span>' + btn("secondary", "✕", "close", { style: "width:44px" }) + "</div>" +
+			'<div class="pbody"><div class="rows">' + rows + "</div>" + (locked ? "" : '<div class="side">' + days + foot + "</div>") + "</div></div>";
+	}
+
+	function toastHTML(kind, dev) {
+		var w = Math.min(Math.round(dev.w * 0.8), 440);
+		switch (kind) {
+			case "unlocked":
+				return '<div class="qtoast reward slide" style="width:' + w + 'px;height:64px;cursor:pointer" data-act="openpanel"><span class="tile anim-pop" style="--ts:44px">📋</span><div style="flex:1"><div class="h">Goals unlocked!</div><div class="s">3 goals a day</div></div>' + pips(0, 3, 12, 4) + "</div>";
+			case "progress":
+				return '<div class="qtoast slide" style="width:' + w + 'px;height:52px"><span class="tile" style="--ts:36px">🐍</span><span class="h" style="font-size:18px;flex:1;white-space:nowrap">Snake: 10 fruit</span><span style="width:80px;display:flex">' + bar(0.7, 0.4) + '</span><span class="pv">7 / 10</span></div>';
+			case "done":
+				return '<div class="qtoast reward slide" style="width:' + w + 'px;height:64px"><span class="tile" style="--ts:44px">🐍<span class="badge anim-pop" style="animation-delay:.15s">✓</span></span><div style="flex:1;min-width:0"><div class="h">Goal done!</div><div class="s">Snake: 10 fruit</div></div>' +
+					'<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="big">🎟 <span class="count" data-to="3" data-delay="300">+3</span></span>' + pips(2, 3, 10, 4, 1) + "</div></div>";
+			case "days":
+				return '<div class="qtoast reward card slide" style="width:' + w + 'px;height:96px"><div class="row" style="justify-content:space-between">' + pips(3, 3, 32, 10, 2) + '<span class="h" style="font-size:26px">3 goal days!</span><span class="huge" style="font-size:40px"><span class="count" data-to="30" data-delay="350">+30</span></span></div><div class="s" style="text-align:center">🎟 added · New one next week</div></div>';
+			case "duelsoff":
+				return '<div class="qtoast slide" style="width:' + w + 'px;height:52px"><span class="tile" style="--ts:36px">🎲</span><span class="h" style="font-size:18px;flex:1">New goal: Play 1 board game</span></div>';
+			case "swapfail":
+				return '<div class="qtoast plain slide" style="width:' + w + 'px;height:40px;justify-content:center">Your swap is used for today.</div>';
+		}
+		return "";
+	}
+
+	function allDoneHTML(dev) {
+		var w = dev.id === "port" ? dev.w - 24 : 440, h = dev.id === "port" ? 170 : 150;
+		var cols = ["var(--pink)", "var(--cyan)", "var(--green)", "var(--orange)", "var(--accent)"];
+		var conf = "";
+		for (var i = 0; i < 16; i++) conf += '<b style="left:' + (4 + i * 6) + "%;background:" + cols[i % 5] + ";animation-delay:" + (0.4 + (i % 4) * 0.06) + 's"></b>';
+		return '<div class="qtoast reward card slide" style="width:' + w + "px;height:" + h + 'px"><div class="confetti">' + conf + "</div>" +
+			'<div class="row">' + pips(3, 3, 40, 8, 0) + '<span style="flex:1"></span>' + btn("quiet", "Done", "closecard", { style: "width:80px" }) + "</div>" +
+			'<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px 10px"><span class="head34 anim-pop" style="animation-delay:.4s">All done today!</span><span class="h late" style="animation-delay:.6s">🎟 +10 from goals</span></div>' +
+			'<div class="row late" style="animation-delay:.9s"><span class="capH">GOAL DAYS</span>' + pips(2, 3, 20, 6) + '<span class="pv" style="color:var(--muted)">2 / 3</span><span style="flex:1"></span><span class="cap">New goals tomorrow</span></div></div>';
+	}
+
+	function boardHTML(m) {
+		var head = '<div class="bh">📋 YOUR GOALS</div>';
+		if (!m.unlocked) {
+			var dash = "";
+			for (var i = 0; i < 2; i++) dash += '<div class="br" style="background:transparent;box-shadow:inset 0 0 0 3px var(--panel)"></div>';
+			return head + '<div class="br"><span class="tile locked" style="--ts:88px">🔒</span><div class="lockmsg">Play 1 game to unlock</div></div>' + dash + '<div class="bw"><span class="lab">Goal days</span>' + pips(0, 3, 48, 16) + '<span class="brw">🎟 30</span></div>';
+		}
+		var rows = Array.isArray(m.rows) && m.rows.length ? m.rows : model("progress").rows;
+		if (state === "alldone") rows = model("alldonePanel").rows;
+		if (state === "tdone") rows = [g("playTwoGames", 2, { done: true }), g("scoreSnake", 10, { done: true }), g("finishMog", 0)];
+		if (state === "loading" || state === "error") rows = model("progress").rows;
+		var all = rows.every(function (r) { return r.done; });
+		var h = head + (all ? '<span class="ribbon">All done today!</span>' : "");
+		rows.forEach(function (r) {
+			h += '<div class="br' + (r.done ? " done" : "") + '"><span class="tile">' + r.icon + (r.done ? '<span class="badge">✓</span>' : "") + '</span><div class="bt"><div class="bgl">' + r.line + "</div>" +
+				(r.done ? '<div class="bpl"><span class="bpv" style="text-align:left;min-width:0">✓ Done!</span></div>' : '<div class="bpl">' + bar(r.p / r.t) + '<span class="bpv">' + r.p + " / " + r.t + "</span></div>") +
+				'</div><span class="brw">' + (r.done ? "+" + r.r + " ✓" : "🎟 " + r.r) + "</span></div>";
+		});
+		h += '<div class="bw"><span class="lab">Goal days</span>' + pips(m.days, 3, 48, 16) + '<span class="brw">' + (m.daysDone ? "✓" : "🎟 30") + "</span></div>";
+		return h;
+	}
+
+	function frame(dev) {
+		var safeH = dev.h - dev.inset;
+		var col = "";
+		var b = dev.id === "land" ? 38 : 64, gap = dev.id === "land" ? 5 : 8;
+		var colTop = dev.id === "land" ? 68 : safeH - 190 - (4 * b + 3 * gap);
+		for (var i = 0; i < 4; i++) col += '<i style="width:' + b + "px;height:" + b + "px;margin-bottom:" + (i < 3 ? gap : 0) + 'px"></i>';
+		var cabs = "", glows = ["var(--pink)", "var(--cyan)", "var(--green)", "var(--orange)"];
+		for (var c = 0; c < Math.floor(dev.w / 140); c++) cabs += '<span class="cab" style="left:' + (60 + c * 140) + "px;--glow:" + glows[c % 4] + '"></span>';
+		var chipW = dev.id === "port" ? 0 : (dev.id === "land" ? 378 : 400);
+		return '<div class="device"><h2><span>' + dev.name + "</span> " + dev.w + "x" + dev.h + " (" + safeH + ' usable)</h2>' +
+			'<div class="screen" style="width:' + dev.w + "px;height:" + dev.h + 'px"><div class="inset" style="height:' + dev.inset + 'px">Roblox top bar inset</div>' +
+			'<div class="safe" id="safe-' + dev.id + '" style="height:' + safeH + 'px"><div class="floor"></div>' + cabs +
+			(chipW ? '<div class="tchip" style="width:' + chipW + 'px">planned tournament chip (from x 360)</div>' : "") +
+			'<div id="hud-' + dev.id + '"></div>' +
+			'<div class="hud-col" style="top:' + colTop + 'px">' + col + "</div>" +
+			'<div class="zone" style="left:24px;bottom:24px;width:110px;height:110px">thumbstick</div><div class="zone" style="right:24px;bottom:24px;width:80px;height:80px">jump</div>' +
+			'<div id="slot-' + dev.id + '"></div></div></div></div>';
+	}
+
+	function render() {
+		timers.forEach(clearTimeout);
+		timers = [];
+		var m = model(state);
+		if (closed) { m.panel = false; m.card = null; m.toast = null; }
+		m.openAnim = openAnim && !rm();
+		openAnim = false;
+		DEVICES.forEach(function (dev) {
+			var hud = document.getElementById("hud-" + dev.id);
+			var slot = document.getElementById("slot-" + dev.id);
+			var inGame = state === "ingame";
+			var hh = "";
+			if (!inGame) {
+				hh += '<div class="hud hud-ticket">🎟 <span class="tk">' + (state === "tdone" && !closed ? '<span class="count" data-to="343" data-from="340" data-plain="1" data-delay="300">343</span>' : "340") + "</span></div>";
+				if (m.unlocked) hh += '<button class="hud hud-goals' + (state === "unlocked" && !closed && !rm() ? " anim-pop" : "") + '" data-act="openpanel" aria-label="Daily goals"><span class="q">📋</span>' + pips(m.hudPips, 3, 8, 4) + (m.newDot ? '<span class="newdot"></span>' : "") + "</button>";
+				hh += '<div class="hud hud-mog">✨ Mog</div>';
+			}
+			hud.innerHTML = hh;
+			var s = "";
+			if (inGame) s += '<div class="dim-bg" style="background:rgba(12,10,22,.85);display:flex;align-items:center;justify-content:center;font:18px var(--font-head);color:var(--muted);text-align:center;padding:20px">Game screen or results panel: the Goals button hides and quest toasts wait in a queue</div>';
+			if (m.panel) s += '<div class="dim-bg"></div>' + panelHTML(m, dev);
+			if (m.toast) s += toastHTML(m.toast, dev);
+			if (m.card === "alldone") s += allDoneHTML(dev);
+			slot.innerHTML = s;
+		});
+		document.getElementById("board").innerHTML = boardHTML(m);
+		// Count-ups and bar fills (UI.countUp, UI.progressBar)
+		document.querySelectorAll(".count").forEach(function (n) {
+			var to = +n.dataset.to, from = n.dataset.from ? +n.dataset.from : 0, plain = !!n.dataset.plain;
+			var fmt = function (v) { return (plain ? "" : "+") + v; };
+			if (rm()) { n.textContent = fmt(to); return; }
+			n.textContent = fmt(from);
+			timers.push(setTimeout(function () {
+				var t0 = null;
+				function step(ts) {
+					if (t0 === null) t0 = ts;
+					var k = Math.min(1, (ts - t0) / 400);
+					n.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 2))));
+					if (k < 1) requestAnimationFrame(step);
+				}
+				requestAnimationFrame(step);
+			}, +(n.dataset.delay || 0)));
+		});
+		document.querySelectorAll(".bar i[data-to]").forEach(function (b) {
+			if (b.style.width === b.dataset.to + "%") return;
+			if (rm()) { b.style.width = b.dataset.to + "%"; return; }
+			timers.push(setTimeout(function () { b.style.width = b.dataset.to + "%"; }, 200));
+		});
+		document.querySelectorAll(".switch button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === state); });
+		var d = STATES.filter(function (x) { return x[0] === state; })[0];
+		document.getElementById("desc").innerHTML = d ? d[2] : "";
+		// Toast lifetimes (Config.Quests.*Seconds)
+		var life = { progress: 2000, done: 3000, days: 4000, unlocked: 3000, duelsoff: 3000, swapfail: 3000 }[m.toast];
+		if (life) timers.push(setTimeout(function () { document.querySelectorAll(".qtoast").forEach(function (t) { t.style.transition = "opacity .15s"; t.style.opacity = "0"; }); }, life));
+		if (m.card === "alldone") timers.push(setTimeout(function () { if (state === "alldone") go("alldonePanel"); }, 6000));
+	}
+
+	function go(s, anim) { state = s; closed = false; openAnim = !!anim; render(); }
+
+	document.addEventListener("click", function (e) {
+		var t = e.target.closest("[data-act]");
+		if (!t || t.disabled) return;
+		var act = t.dataset.act;
+		if (!act) return;
+		if (act === "openpanel") {
+			var target = state === "unlocked" ? "default" : state === "alldone" ? "alldonePanel" : model(state).panel ? state : "progress";
+			go(target, true);
+		}
+		else if (act === "close" || act === "closecard") { closed = true; render(); }
+		else if (act === "swap") go("swapmode");
+		else if (act === "cancelswap") go("progress");
+		else if (act === "doswap") { go("swapping"); setTimeout(function () { if (state === "swapping") go("swapped"); }, 600); }
+		else if (act === "retry") { go("loading"); setTimeout(function () { if (state === "loading") go("progress"); }, 700); }
+		else if (act === "showme") {
+			closed = true;
+			render();
+			DEVICES.forEach(function (dev) {
+				var slot = document.getElementById("slot-" + dev.id);
+				slot.innerHTML = '<div class="qtoast plain slide" style="width:' + Math.min(Math.round(dev.w * 0.8), 440) + 'px;height:40px;justify-content:center;box-shadow:0 0 0 2px var(--accent)">(Panel closes; the gold beam points at a free cabinet)</div>';
+			});
+		}
+	});
+
+	var sw = document.getElementById("switch");
+	STATES.forEach(function (s) {
+		var b = document.createElement("button");
+		b.textContent = s[1];
+		b.dataset.s = s[0];
+		b.addEventListener("click", function () { go(s[0], true); });
+		sw.appendChild(b);
+	});
+	document.getElementById("devices").innerHTML = DEVICES.map(frame).join("");
+	var zoom = document.getElementById("zoom");
+	function applyZoom() { document.getElementById("devices").style.zoom = zoom.value; }
+	zoom.addEventListener("change", applyZoom);
+	applyZoom();
+	document.getElementById("rm").addEventListener("change", function (e) { document.body.classList.toggle("rm", e.target.checked); render(); });
+	document.getElementById("showme").addEventListener("change", render);
+	document.getElementById("replay").addEventListener("click", function () { go(state, true); });
+	render();
+})();
+</script>
+</body>
+</html>
