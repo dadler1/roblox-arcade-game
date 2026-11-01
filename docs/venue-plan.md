@@ -210,15 +210,17 @@ Teleport targets are the blockout Models (`BO_<name>`), or zone folders after E4
 | 13 | `BO_PrizeCounter` | counter and 9 stands fit; #03 | 11 s |
 | 14 | top-down screenshot | matches the map in section 1; voice-spacing pairs measured with `execute_luau` | n/a |
 
-## 8. Open questions for Daniel
+## 8. Decisions (Daniel, 2026-10-31)
 
-1. **Lobby wall:** may the 16-high wall at z 100 become 4-high planters with the same three arches? Without this, only the Sky beacon and the joystick clear it, so the three-landmark sightline fails.
-2. **Moves:** the photo booth moves to the lobby's west wing and the prize counter takes the east wing, both right by spawn. The old photo-booth corner becomes the secret BackHall. OK?
-3. **Stage audience:** the Stage reuses lounge pit 1 as a sunken audience pit with the runway crossing it, so pit 1 stops being a separate lounge. OK?
-4. **Jam rooms:** keep 2 rooms, which fits the voice spacing, or add a third, which would eat BackHall and the secret storeroom?
-5. **Blockout location:** build it in the live place at +1000 on X (my default, so teleport works), or in a copy of the place?
+1. **Lobby wall:** yes. The 16-high wall at z 100 becomes 4-high planters with the same three arches, so the three-landmark sightline from spawn works.
+2. **Moves:** yes. The photo booth moves to the lobby's west wing and the prize counter takes the east wing, both by spawn. The old photo-booth corner becomes the secret BackHall.
+3. **Stage audience:** yes. The Stage reuses lounge pit 1 as a sunken audience pit with the runway crossing it.
+4. **Jam rooms:** keep 2 (fits the voice spacing, keeps the BackHall secret storeroom).
+5. **Blockout location:** the live place at +1000 on X (delete it before publishing).
+
+The five open questions are resolved. Daniel has not yet reviewed the rest of the plan, so E2-E4 still wait for his sign-off on it.
 
 ## 9. Blockout status (built 2026-10-31)
-- `Workspace.Venue.VenueBlockout` exists in the open Studio place, offset +1000 on X (open question 5, default). It holds 12 `BO_<zone>` models (a `Floor` and a `Landmark` each), a `SpawnMarker` and `R4_Spot_01..12` (yellow neon, `Hint` attribute). It is saved in the place only if Daniel saves the place, not in git. Delete it before publishing.
+- `Workspace.Venue.VenueBlockout` exists in the open Studio place, offset +1000 on X (decision 5). It holds 12 `BO_<zone>` models (a `Floor` and a `Landmark` each), a `SpawnMarker` and `R4_Spot_01..12` (yellow neon, `Hint` attribute). It is saved in the place only if Daniel saves the place, not in git. Delete it before publishing.
 - Walk test passed: `("teleport", "BO_<zone>")` lands a player on the floor in all 12 zones (the Balcony at y 16).
-- From the spawn marker, the snack cone, DJ arch, Sky beacon and stage marquee read as separate landmarks in the spawn-view screenshot. The lobby wall (open question 1) is not in the blockout, so the real sightline still needs checking after E4.
+- From the spawn marker, the snack cone, DJ arch, Sky beacon and stage marquee read as separate landmarks in the spawn-view screenshot. The lobby wall (decision 1) is not in the blockout, so the real sightline still needs checking after E4.

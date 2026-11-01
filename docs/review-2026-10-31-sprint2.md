@@ -67,4 +67,5 @@ Sources: the `playtester` first-session pass (its report was returned inline; th
 - **Problem:** `design.md` calls the karaoke rooms "south-west" and the Sky Climb "south-middle", but by `Venue.luau`'s compass (north is -z) they are north-west and north-middle (flagged by `game-designer` in `docs/venue-plan.md`).
 - **Acceptance criteria:**
   - [ ] The labels in `design.md` match `Venue.luau` and `docs/venue-plan.md`.
-  - [ ] Daniel's answers to the 5 open questions in `docs/venue-plan.md` section 8 are recorded before E2-E4 start.
+  - [x] Daniel's answers to the 5 open questions are recorded in `docs/venue-plan.md` section 8 (2026-10-31).
+  - [ ] Daniel signs off the rest of the venue plan before E2-E4 start.
