@@ -1037,6 +1037,27 @@ function MogService.isBusy(id: number): boolean
 	return flow:isBusy(id)
 end
 
+-- The two floor marks of the challenge pad (Vector3, contestant 1 then 2), found by
+-- their Contestant attribute so a rebuilt arena still works; nil if there is no pad.
+function MogService.padMarks(): { Vector3 }?
+	local arena = workspace:FindFirstChild("MogArena", true)
+	local pad = arena and arena:FindFirstChild("ChallengePad")
+	if not pad then
+		return nil
+	end
+	local marks = {}
+	for _, child in pad:GetChildren() do
+		local n = child:GetAttribute("Contestant")
+		if n and child:IsA("BasePart") then
+			marks[n] = child.Position + Vector3.new(0, Config.MogCutscene.MarkTopOffset, 0)
+		end
+	end
+	if marks[1] and marks[2] then
+		return marks
+	end
+	return nil
+end
+
 function MogService.matchOf(player: Player): any?
 	return matchOf[player]
 end

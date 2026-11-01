@@ -34,6 +34,19 @@ return function(t)
 		t.check("market researcher writes docs/trends.md", source:find(TRENDS, 1, true) ~= nil)
 	end
 
+	-- The UI designer owns the UI brief: it exists, can write the mockups, and the
+	-- agents around it point at it.
+	do
+		t.check("the ui designer exists", fs.isFile(AGENT_DIR .. "/ui-designer.md"))
+		local designer = fs.readFile(AGENT_DIR .. "/ui-designer.md")
+		t.check("the ui designer writes docs/ui", designer:find("docs/ui/", 1, true) ~= nil)
+		local designerTools = designer:match("tools:([^\r\n]*)") or ""
+		t.check("the ui designer cannot edit code", designerTools:find("Edit", 1, true) == nil and designerTools:find("Bash", 1, true) == nil)
+		t.check("the ui designer doesn't use Studio", designerTools:find("Roblox_Studio", 1, true) == nil)
+		t.check("game-designer hands the UI brief over", fs.readFile(AGENT_DIR .. "/game-designer.md"):find("ui-designer", 1, true) ~= nil)
+		t.check("ui-reviewer checks the build against the brief", fs.readFile(AGENT_DIR .. "/ui-reviewer.md"):find("ui-designer", 1, true) ~= nil)
+	end
+
 	do
 		t.check("the trends brief exists", fs.isFile(TRENDS))
 		local source = fs.readFile(TRENDS)

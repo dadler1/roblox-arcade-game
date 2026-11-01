@@ -16,6 +16,8 @@ You review UI for Board Game Hangout. You **report**; you don't fix. The main se
 
 **Trends (required):** read `docs/trends.md` first, including its **ui-reviewer** guidance block. If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked. `hangout-ui-style` still wins where they disagree; flag the conflict instead of choosing silently.
 
+**Design brief.** If the card has a `ui-designer` brief in `docs/ui/<slug>.md`, read it and its mockup. Check the built result against its layout, states, feedback map, copy and acceptance criteria, and list every gap in the report.
+
 **1. Code review.** Read the changed client files (`src/client/**`) and check them against `hangout-ui-style`:
 - tokens from `UI.luau` and no new inline colours in menus
 - the text, corner and spacing scales

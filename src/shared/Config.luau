@@ -497,6 +497,34 @@ Config.Mog = {
 	ReportReasons = { "Rude", "Cheating", "Other" },
 }
 
+-- The mog as a directed cutscene (docs/mog-cutscene.md): the camera comfort
+-- limits that MogShots and the client CameraDirector keep, and (MogTimeline) the
+-- length of every beat. Beat lengths are what the server schedules; the client
+-- plays the shot for each beat against the same server times.
+Config.MogCutscene = {
+	-- Camera comfort. Turning, field of view and shake stay under these in every mode.
+	MaxTurnDegPerSec = 90, -- the camera never turns faster than this, blends and cuts aside
+	MaxFovChangeDeg = 15, -- most a single shot may change the field of view
+	FovMin = 30,
+	FovMax = 80,
+	MaxShake = 0.3, -- trauma a shot may ask for (0 to 1 scale, kept low)
+	ShakeAmplitude = 0.8, -- studs of camera offset at full trauma (translation only, never roll)
+	ShakeDecayPerSec = 1.5,
+	DefaultFov = 70, -- Roblox's default, restored when the cutscene ends
+	DefaultMode = "Full", -- "Full" | "Calm" | "Off"; Reduced Motion picks "Calm"
+	BlendInSeconds = 0.5, -- from the live camera into the first shot
+	BlendOutSeconds = 0.4, -- from the last shot to a pose behind the player, then Custom
+	ShotBlendSeconds = 0.3, -- between two shots unless the second is a hard cut
+	RenderStepOffset = 1, -- bound at Camera + this, so the director runs after the default camera
+	WatchdogSeconds = 8, -- no server message this long past the expected next beat: restore the camera and leave
+	OcclusionPadding = 0.6, -- studs the camera stays in front of a wall that blocks the view
+	MinCameraDistance = 1.5, -- studs, the closest the occlusion pull-in goes to the look point
+	ChestHeight = 4.5, -- studs above a mark: the pair frame sits at this height
+	MarkTopOffset = 0.05, -- half the thickness of a floor mark (its Position is its middle)
+	BehindDistance = 12.5, -- the blend-out ends this far behind the player (the default Custom distance)
+	SpectatorRange = 120, -- studs: MogShow reaches players this close to the pair
+}
+
 -- NPC regulars (RegularService, RegularRules, Regulars): named arcade
 -- characters that wander the aisles, play cabinets, always accept a mog and
 -- have a learnable habit. They are server-built rigs, not Players, so they
@@ -537,6 +565,10 @@ Config.Regulars = {
 	Face = 144075659,
 	-- Aisle corners (x, z) are set below, from the active layout.
 }
+-- Regulars walk straight legs between corners that can see each other; this is not full
+-- pathfinding. The corners come from the active layout (Config.Venue.Layout); a layout built
+-- from aisles has every leg cut to LinkDistance or less, and "current" is the hand-placed list.
+Config.Regulars.Aisles = VenueLayout.aisleNodes(VenueLayout.get(Config.Venue.Layout), Config.Regulars.LinkDistance)
 
 -- Mog tournaments (TournamentRules, TournamentService): optional, every
 -- 10-15 minutes. A 2-minute sign-up at the arena podium, then a 4-player
@@ -597,7 +629,3 @@ Config.Products = {
 }
 
 return Config
--- Regulars walk straight legs between corners that can see each other; this is not full
--- pathfinding. The corners come from the active layout (Config.Venue.Layout); a layout built
--- from aisles has every leg cut to LinkDistance or less, and "current" is the hand-placed list.
-Config.Regulars.Aisles = VenueLayout.aisleNodes(VenueLayout.get(Config.Venue.Layout), Config.Regulars.LinkDistance)

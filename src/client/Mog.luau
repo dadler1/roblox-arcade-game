@@ -16,6 +16,7 @@ local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
+local CameraDirector = require(script.Parent.CameraDirector)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -672,6 +673,10 @@ end
 
 function Mog.start(toastFn: (string, number?) -> ())
 	toast = toastFn
+	-- If the server goes quiet mid-cutscene the camera is already back; tell the server we are leaving.
+	CameraDirector.onWatchdog(function()
+		Net.event("MogLeave"):FireServer()
+	end)
 	gui = UI.make("ScreenGui", { Name = "Mog", ResetOnSpawn = false, DisplayOrder = 12, Parent = player:WaitForChild("PlayerGui") })
 
 	Net.event("MogState").OnClientEvent:Connect(function(msg)
@@ -679,7 +684,10 @@ function Mog.start(toastFn: (string, number?) -> ())
 			return
 		end
 		local kind = msg.kind
-		if kind == "incoming" then
+		if kind == "devShot" then
+			-- Studio's dev command: play a camera shot, beat or whole set over the pad.
+			CameraDirector.playDev(msg)
+		elseif kind == "incoming" then
 			if not match then
 				showIncoming(msg)
 			end
@@ -693,6 +701,7 @@ function Mog.start(toastFn: (string, number?) -> ())
 				toast(msg.message, 3)
 			end
 		elseif kind == "start" then
+			CameraDirector.stop("start") -- a dev shot never runs into a real mog
 			Mog.closeMenu()
 			showPanel(msg)
 		elseif kind == "read" then
@@ -724,6 +733,7 @@ function Mog.start(toastFn: (string, number?) -> ())
 		elseif kind == "over" then
 			showOver(msg)
 		elseif kind == "closed" then
+			CameraDirector.stop("closed")
 			clearPanel()
 		elseif kind == "fx" then
 			local camera = workspace.CurrentCamera

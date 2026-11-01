@@ -19,6 +19,7 @@
 --   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
 --   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved to the test store)
 --   dev:Invoke("mog", "lose")             -- a mog against a practice bot ("win", "lose" or "random" for the player)
+--   dev:Invoke("shot", "casual", "reveal") -- plays a mog camera shot/beat/"all" over the challenge pad ("shot" alone lists them)
 --   dev:Invoke("regular", "PixelPete")   -- brings an NPC regular (name, key or 1-6) to you and starts a mog
 --   dev:Invoke("regulars")                -- where each regular is and what it is doing
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
@@ -38,6 +39,8 @@ local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local MogService = require(script.Parent.MogService)
+local MogShots = require(game.ReplicatedStorage.Shared.MogShots)
+local Net = require(game.ReplicatedStorage.Shared.Net)
 local RegularService = require(script.Parent.RegularService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
@@ -95,6 +98,54 @@ function commands.mog(mode: string?, ...)
 	end
 	local playerMode = if mode == "win" then "lose" elseif mode == "lose" then "win" else "random"
 	return if MogService.startPractice(player, playerMode) then "started" else "busy"
+end
+
+-- ("shot", "casual", "reveal"): plays a camera shot on your client over the challenge pad's two
+-- marks (or a pair in front of you if the arena has no pad). The beat can be a beat name, a shot id
+-- or "all" for the whole set in order. With no arguments it lists the sets and their beats.
+function commands.shot(set: string?, beat: string?, ...)
+	if not set then
+		local out = {}
+		for _, id in MogShots.SetIds do
+			table.insert(out, id .. ": " .. table.concat(MogShots.beats(id), ","))
+		end
+		return table.concat(out, " | ")
+	end
+	if not MogShots.Sets[set] then
+		return "no shot set " .. tostring(set) .. " (" .. table.concat(MogShots.SetIds, ", ") .. ")"
+	end
+	local want = beat or "all"
+	if want ~= "all" and #MogShots.shotsFor(set, want) == 0 and not MogShots.get(set, want) then
+		return "no beat or shot " .. tostring(want) .. " in " .. set
+	end
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	local marks = MogService.padMarks()
+	if not marks then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return "no pad and no character"
+		end
+		local centre = root.Position + root.CFrame.LookVector * 10 - Vector3.new(0, 3, 0)
+		local side = root.CFrame.RightVector * 2.6
+		marks = { centre - side, centre + side }
+	end
+	Net.event("MogState"):FireClient(player, {
+		kind = "devShot",
+		set = set,
+		beat = want,
+		marks = { CFrame.new(marks[1]), CFrame.new(marks[2]) },
+		seat = 1,
+		winnerSeat = 1,
+	})
+	local seconds = 0
+	local beats: { string } = if want == "all" then MogShots.beats(set) else { want }
+	for _, b in beats do
+		seconds += MogShots.beatSeconds(set, b, { role = "winner" })
+	end
+	return ("playing %s/%s (about %.1f s)"):format(set, want, seconds)
 end
 
 -- ("regular", "PixelPete"): the regular walks up (is placed in front of you) and the mog starts.

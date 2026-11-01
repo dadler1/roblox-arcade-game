@@ -38,7 +38,7 @@ Live counts and charts are snapshots: write the date next to them. If you can't 
 - **Filter every trend through the pillars and the ethics check** from `docs/design.md` and `player-motivation`: hang out first, original games only (no copies of specific games or brands), a fair economy, nothing gambling-like, no FOMO or loss framing for a young audience. A trend that fails goes in **Rejected trends** with the reason. It never goes into the guidance blocks.
 - **No real brand names in guidance.** Name a game only as evidence, and describe the mechanic, not the game.
 - **No Robux-spend or financial advice.**
-- **Keep it small.** The brief is read by five agents on every run, so aim for under 250 lines. Cut anything no agent would act on.
+- **Keep it small.** The brief is read by six agents on every run, so aim for under 250 lines. Cut anything no agent would act on.
 - **You may write only `docs/trends.md`** (and append sources to a `docs/research-*.md`). Never edit code, `Config`, Trello or other agents.
 
 **Write `docs/trends.md`, overwriting the old one (git history is the archive), in this format:**
@@ -60,6 +60,7 @@ Scope: <what you searched, in one line>
 
 ## Guidance per agent
 **game-designer** — <what to favour or avoid when writing specs now>
+**ui-designer** — <screen patterns, feedback and reward-moment styles that are current or fading>
 **economy-analyst** — <what to check or model differently>
 **ui-reviewer** — <style or flow expectations that changed>
 **playtester** — <what to measure or watch for in a session>

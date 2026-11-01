@@ -98,7 +98,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 **This repo's rules win over a skill's rules:**
 - **File headers:** files start with `--!nonstrict`, not the `--!strict` that `roblox-dev-skill` requires. Match the surrounding style.
 - **UI is built in code** with `UI.make`. Rojo doesn't sync `StarterGui`, so don't author UI as Instances in Studio as `roblox-ui` suggests. Follow its layout and quality rules in code.
-- **UI briefs go in the Trello card,** not in `design/features/…/design.md`. `hangout-ui-style` is the global `design/DESIGN.md`.
+- **UI briefs:** `ui-designer` writes the full brief and an HTML mockup to `docs/ui/<slug>.md` and `.html` (not `design/features/…/design.md`); the Trello card gets a short summary and the paths. `hangout-ui-style` is the global `design/DESIGN.md`.
 - **Planning and tracking** use the Trello workflow below. Ignore references to `roblox-to-issues`, `roblox-triage`, `ROADMAP.md` and `roblox-liveops-roadmap`.
 - **Skills that are referenced but not installed:**
   - for `roblox-performance-optimization`, use `rbx-perf-profiling` and `roblox-dev-skill`
@@ -126,6 +126,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 | --- | --- | --- |
 | `market-researcher` | On demand: before a sprint or a new game, or when `docs/trends.md` is past its review date | `docs/trends.md`: trends, rejected trends and guidance for each agent |
 | `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |
+| `ui-designer` | After `game-designer`, on any card that adds or changes a screen, HUD, menu, results or reward moment | A UI brief and an HTML mockup in `docs/ui/` |
 | `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator |
 | `code-reviewer` | Every card, before In Review | Review table plus the `scripts/check.sh` result |
 | `ui-reviewer` | Cards that touch UI | Issues by device, checked against `hangout-ui-style` |
@@ -134,6 +135,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 **The loop:**
 1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), `docs/trends.md` (run `market-researcher` first if it is past its review date), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
 2. **Design.** `game-designer` writes the card spec, using the card template in its agent file; the spec says which trend it follows, tests or ignores.
+   - UI cards also get a `ui-designer` brief and mockup; Daniel approves the mockup with the spec.
    - Economy cards also get an `economy-analyst` report.
    - Art needs become 3D modeler briefs (`/new-model board-game-hangout …`) or follow `cosmetic-catalog`.
    - Daniel approves before the card moves to Current Sprint.
@@ -141,7 +143,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 3. **Build.** Use "let's roll" (below) in the main session, following Conventions and Skills.
 4. **Verify,** in parallel:
    - `code-reviewer` on every card
-   - `ui-reviewer` when the card touches UI
+   - `ui-reviewer` when the card touches UI (it checks the build against the `ui-designer` brief)
    - `economy-analyst` when it touches the economy
    - `playtester` when it's player-facing
 
