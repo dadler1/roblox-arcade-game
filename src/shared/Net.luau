@@ -25,6 +25,15 @@ Net.Events = {
 	"SnackUsed", -- server -> client: play the eat/drink sound
 	"PlayAgain", -- client -> server: sit back down at the last single-player cabinet
 	"BoardData", -- server -> client: the cabinet score boards (today and all-time top lists)
+	"MogChallenge", -- client -> server: challenge a player (their UserId)
+	"MogRespond", -- client -> server: answer a challenge (challenger UserId, accept)
+	"MogPick", -- client -> server: a secret pick (move id, signature flag)
+	"MogLeave", -- client -> server: leave the mog (or take back a challenge)
+	"MogReport", -- client -> server: report the other player (UserId, preset reason)
+	"MogSetting", -- client -> server: Duels off on or off
+	"MogSlot", -- client -> server: equip an emote in a move slot (slot, item id or nil)
+	"MogBlocked", -- client -> server: the Roblox block list (UserIds)
+	"MogState", -- server -> client: challenge, read, reveal and end messages
 }
 
 -- Unreliable events for high-rate arcade snapshots

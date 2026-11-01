@@ -125,6 +125,8 @@ function DataService.push(player: Player)
 		equipped = p.equipped,
 		boostUntil = p.boostUntil,
 		bests = p.bests,
+		duelsOff = p.duelsOff,
+		mogSlots = p.mogSlots,
 		guide = FirstSteps.shouldGuide({ seen = p.onboarding and p.onboarding.seen, inventory = p.inventory }), -- shows the first-session hint
 	})
 end

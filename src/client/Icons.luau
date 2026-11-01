@@ -22,5 +22,6 @@ return {
 	flag = { glyph = "🏁", id = nil },
 	flame = { glyph = "🔥", id = nil },
 	crown = { glyph = "♛", id = nil },
+	mog = { glyph = "✨", id = nil },
 	spinner = { glyph = "⏳", id = nil },
 }

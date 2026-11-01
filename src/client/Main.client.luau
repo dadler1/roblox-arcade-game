@@ -16,6 +16,7 @@ local Boards = require(script.Parent.Boards)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
+local Mog = require(script.Parent.Mog)
 local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
 local State = require(script.Parent.State)
@@ -175,7 +176,20 @@ hudButton("💃", "Emotes", 2, Menus.openEmotes)
 hudButton("❓", "How to Play", 3, Menus.openHowToPlay)
 local spinButton = hudButton("🎡", "Spin!", 4, Menus.openWheels, Color3.fromRGB(255, 70, 200))
 
-local hudButtons = { ticketButton, menuColumn }
+-- Mog sits beside the ticket counter, not in the column: the column is already
+-- as tall as a phone in landscape allows.
+local mogButton = UI.chunkyButton(hud, {
+	role = "secondary",
+	text = "Mog",
+	icon = "mog",
+	position = UDim2.fromOffset(204, 12),
+	size = UDim2.fromOffset(104, 48),
+	maxTextSize = 24,
+	onClick = Mog.openMenu,
+})
+mogButton.Name = "MogButton"
+
+local hudButtons = { ticketButton, menuColumn, mogButton }
 
 local function setHudVisible(visible: boolean)
 	for _, b in hudButtons do
@@ -253,6 +267,7 @@ local function toast(text: string, seconds: number?)
 	end)
 end
 Menus.setToast(toast)
+Mog.start(toast)
 -- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
 FirstHint.start()
 Boards.start()

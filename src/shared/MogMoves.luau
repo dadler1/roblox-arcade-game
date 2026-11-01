@@ -35,6 +35,15 @@ MogMoves.Moves = {
 -- by owning a paid or random item. Also a stock placeholder for now.
 MogMoves.DefaultSignatureAnimation = "rbxassetid://507776043"
 
+-- Played after a mog: a friendly wave for the one who lost, a cheer for the
+-- winner. Stock placeholders too. Nothing mocking, by policy.
+MogMoves.ConsolationAnimation = "rbxassetid://507770239"
+MogMoves.VictoryAnimation = "rbxassetid://507770677"
+
+-- The slot names a player can fill with an emote: one per move, plus the
+-- signature. Saved in the profile as { [slot] = itemId }.
+MogMoves.Slots = { "Aura", "Disrespect", "Goofy", "Signature" }
+
 -- The only strings a mog may show besides move names and player names.
 -- `%s` is a move name or a player's display name.
 MogMoves.Callouts = {
@@ -72,6 +81,18 @@ function MogMoves.animationFor(family: string, item: any?): string?
 		return item.animationId
 	end
 	return move.defaultAnimation
+end
+
+-- Can `item` go in `slot`? Only emotes (not idle or walk loops) with an
+-- animation; a move slot takes its own family, the signature slot any family.
+function MogMoves.fitsSlot(slot: any, item: any?): boolean
+	if item == nil or item.kind ~= "Emote" or type(item.animationId) ~= "string" or item.animationId == "" then
+		return false
+	end
+	if slot == "Signature" then
+		return true
+	end
+	return MogMoves.isMove(slot) and item.moveFamily == slot
 end
 
 -- The animation for the signature slot: any family is fine, and it falls

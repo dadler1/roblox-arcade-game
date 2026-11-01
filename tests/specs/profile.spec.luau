@@ -115,6 +115,17 @@ return function(t)
 		t.equal("bought tickets never negative", ProfileSchema.reconcile(stored).paidTickets, 0)
 	end
 
+	-- Mog fields (MG1): defaults, and junk in the slots is dropped.
+	do
+		local p = ProfileSchema.reconcile({ duelsOff = true, mogSlots = { Aura = "ArcadeChampion", Mew = "x", Goofy = 5 } })
+		t.equal("duelsOff kept", p.duelsOff, true)
+		t.equal("a real slot kept", p.mogSlots.Aura, "ArcadeChampion")
+		t.equal("an unknown slot dropped", p.mogSlots.Mew, nil)
+		t.equal("a non-string item dropped", p.mogSlots.Goofy, nil)
+		t.equal("duelsOff defaults off", ProfileSchema.reconcile({}).duelsOff, false)
+		t.equal("wrong-type duelsOff defaults", ProfileSchema.reconcile({ duelsOff = "yes" }).duelsOff, false)
+	end
+
 	-- Analytics fields (A5): kept when valid, defaulted when the wrong type.
 	do
 		local stored = v1Save() :: any

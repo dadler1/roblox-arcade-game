@@ -18,6 +18,7 @@
 --   dev:Invoke("forceRarity", "Legendary")  -- the next wheel spin lands on this rarity
 --   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
 --   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved to the test store)
+--   dev:Invoke("mog", "lose")             -- a mog against a practice bot ("win", "lose" or "random" for the player)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -33,6 +34,7 @@ local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
+local MogService = require(script.Parent.MogService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
 local WheelService = require(script.Parent.WheelService)
@@ -77,6 +79,17 @@ function commands.boardScore(game: string, score: number, ...)
 	end
 	local best = BoardService.record(player, game, score)
 	return if best then ("new best %d (was %s)"):format(best.score, tostring(best.previous)) else "not a best"
+end
+
+-- ("mog", "lose"): starts a mog against a practice bot. The mode is the
+-- player's result: "win", "lose" or "random".
+function commands.mog(mode: string?, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	local playerMode = if mode == "win" then "lose" elseif mode == "lose" then "win" else "random"
+	return if MogService.startPractice(player, playerMode) then "started" else "busy"
 end
 
 function commands.seat(stationName: string, seatIndex: number?, ...)

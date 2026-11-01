@@ -9,6 +9,7 @@
 -- does need one: bump VERSION and add a step to migrate().
 
 local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
+local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 
 local ProfileSchema = {}
 
@@ -31,6 +32,8 @@ export type Profile = {
 	receipts: { string },
 	onboarding: { logged: number, seen: { [string]: number } }, -- analytics funnel: steps logged, playtime each was reached
 	playSeconds: number, -- total time played, added up at each save
+	duelsOff: boolean, -- mog challenges are refused (MogService)
+	mogSlots: { [string]: string }, -- emote id per mog move slot (MogMoves.Slots)
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -53,6 +56,8 @@ function ProfileSchema.new(): Profile
 		receipts = {},
 		onboarding = { logged = 0, seen = {} },
 		playSeconds = 0,
+		duelsOff = false,
+		mogSlots = {},
 	}
 end
 
@@ -91,6 +96,15 @@ function ProfileSchema.reconcile(data: any): Profile
 	-- An older build may have spent tickets without knowing which were bought.
 	p.paidTickets = math.clamp(p.paidTickets, 0, math.max(0, p.tickets))
 	p.bests = BestScores.sanitize(p.bests)
+	-- Only real mog slots holding an item id survive.
+	local slots = {}
+	for _, slot in MogMoves.Slots do
+		local id = p.mogSlots[slot]
+		if type(id) == "string" then
+			slots[slot] = id
+		end
+	end
+	p.mogSlots = slots
 	return p
 end
 

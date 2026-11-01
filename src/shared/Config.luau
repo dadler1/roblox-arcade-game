@@ -448,6 +448,35 @@ Config.Mog = {
 	PickSeconds = 3, -- the pick window
 	PickGraceSeconds = 0.3, -- network allowance after the window; later picks are rejected
 	MaxClones = 6, -- stunt doubles alive at once, across the whole server
+	-- Challenges (MogFlow). Every mog is opt-in each time.
+	ChallengeSeconds = 15, -- how long a challenge waits for an answer
+	DeclineCooldownSeconds = 600, -- after a decline, that pair can't challenge again
+	TimeoutCooldownSeconds = 60, -- after no answer, that pair waits this long
+	ChallengeGapSeconds = 4, -- least gap between two challenges from one player (any target)
+	MaxChallengesPerWindow = 5, -- challenges one player may send per window
+	ChallengeWindowSeconds = 60,
+	FriendsOnly = true, -- casual challenges go to friends until an age signal exists (docs/review-policy-mog.md, finding 4)
+	StudioSkipsFriendsOnly = true, -- so two test clients can play each other in Studio
+	MaxBlockedIds = 500, -- block-list entries a client may report
+	FriendCacheSeconds = 300, -- how long a friend check is remembered
+	ChallengeCallGapSeconds = 1, -- least gap between two challenge calls from one player
+	BlockedGapSeconds = 0.2, -- least gap between two block-list reports
+	-- Reveal and cartoon launch.
+	RevealSeconds = 2.5, -- the reveal stays up this long
+	BetweenReadsSeconds = 1,
+	CannonLoadSeconds = 0.6, -- the stunt double sits in the cannon this long
+	CloneSeconds = 0.9, -- then flies this long before it pops into confetti
+	CannonSpeed = 140, -- studs per second, straight up
+	CannonSideSpeed = 40, -- studs per second, away from the winner
+	CannonSpin = 8, -- radians per second of comic spin
+	-- Remote throttles: least seconds between two calls from one player.
+	PickGapSeconds = 0.1,
+	RespondGapSeconds = 0.3,
+	SettingGapSeconds = 0.5,
+	-- Reports: preset reasons only (no free text), for someone from the last mog.
+	ReportWindowSeconds = 180,
+	ReportGapSeconds = 5,
+	ReportReasons = { "Rude", "Cheating", "Other" },
 }
 
 Config.Shop = {

@@ -1,0 +1,789 @@
+--!nonstrict
+-- The player's side of a mog (docs/arcade-plan.md section 3d): the Mog menu
+-- (Duels on/off, challenge a friend, the emote for each move), the incoming
+-- and outgoing challenge cards, the pick panel, the reveal, the end card with
+-- the rematch button, a report button and a way out at any time.
+--
+-- Everything shown comes from the server: move names from MogMoves, lines from
+-- MogMoves.Callouts. There is no text entry and no tally of wins or losses.
+
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+
+local Shared = game.ReplicatedStorage.Shared
+local Catalog = require(Shared.Catalog)
+local Config = require(Shared.Config)
+local MogMoves = require(Shared.MogMoves)
+local Net = require(Shared.Net)
+local Sfx = require(script.Parent.Sfx)
+local State = require(script.Parent.State)
+local UI = require(script.Parent.UI)
+
+local Mog = {}
+
+local player = Players.LocalPlayer
+local gui: ScreenGui
+local toast: ((string, number?) -> ())? = nil
+
+local card: Frame? = nil -- the challenge card or the end card
+local panel: Frame? = nil -- the pick panel during a mog
+local menu: Frame? = nil -- the Mog menu
+local match: any = nil -- the mog in progress
+
+local SLOT_LABELS = { Aura = "Aura Farm", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }
+
+-- On a wide, short screen (a phone in landscape) the bottom corners belong to
+-- the thumbstick and the jump button, so the bottom panels stay in the middle.
+local function bottomWidth(): number
+	local camera = workspace.CurrentCamera
+	local size = if camera then camera.ViewportSize else Vector2.new(800, 600)
+	return if size.X > size.Y and size.Y < 500 then 0.56 else 0.96
+end
+
+local function clear(frame: Instance?)
+	if frame then
+		frame:Destroy()
+	end
+end
+
+local function clearCard()
+	clear(card)
+	card = nil
+end
+
+local function clearPanel()
+	clear(panel)
+	panel = nil
+	match = nil
+end
+
+-- A card sitting at the bottom centre: a heading, a line and a row of buttons.
+local function makeCard(heading: string, line: string, height: number): Frame
+	clearCard()
+	local frame = UI.make("Frame", {
+		Name = "MogCard",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.new(bottomWidth(), 0, 0, height),
+		BackgroundColor3 = UI.Colors.Panel,
+		Parent = gui,
+	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(460, 400) }) })
+	UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 30), Text = heading, TextColor3 = UI.Colors.Accent, MaxTextSize = 26, Parent = frame })
+	UI.label({
+		Name = "Line",
+		Position = UDim2.fromOffset(0, 32),
+		Size = UDim2.new(1, 0, 0, 24),
+		Text = line,
+		Font = UI.BodyFont,
+		MaxTextSize = 20,
+		TextColor3 = UI.Colors.Text,
+		Parent = frame,
+	})
+	card = frame
+	return frame
+end
+
+local function buttonRow(parent: Frame, specs: { { [string]: any } }): { TextButton }
+	local buttons = {}
+	local row = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 48),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = row,
+	})
+	for i, spec in specs do
+		spec.size = UDim2.new(1 / #specs, -8, 1, 0)
+		local button = UI.chunkyButton(row, spec)
+		button.LayoutOrder = i
+		table.insert(buttons, button)
+	end
+	return buttons
+end
+
+-- Counts down a label while it lives.
+local function countdown(label: TextLabel, seconds: number, format: string)
+	task.spawn(function()
+		local stop = os.clock() + seconds
+		while label.Parent do
+			local left = math.max(0, math.ceil(stop - os.clock()))
+			label.Text = format:format(left)
+			if os.clock() >= stop then
+				break
+			end
+			task.wait(0.25)
+		end
+	end)
+end
+
+-- Challenges ------------------------------------------------------------------
+
+local function showIncoming(msg: any)
+	local frame = makeCard(msg.name .. " wants to mog", "", 136)
+	local line = frame:FindFirstChild("Line") :: TextLabel
+	countdown(line, msg.seconds, "Answer in %ds")
+	buttonRow(frame, {
+		{
+			role = "primary",
+			text = "Accept",
+			onClick = function()
+				Net.event("MogRespond"):FireServer(msg.from, true)
+				clearCard()
+			end,
+		},
+		{
+			role = "quiet",
+			text = "No thanks",
+			onClick = function()
+				Net.event("MogRespond"):FireServer(msg.from, false)
+				clearCard()
+			end,
+		},
+	})
+end
+
+local function showOutgoing(msg: any)
+	local frame = makeCard("Waiting for " .. msg.name, "", 136)
+	countdown(frame:FindFirstChild("Line") :: TextLabel, msg.seconds, "%ds")
+	buttonRow(frame, {
+		{
+			role = "quiet",
+			text = "Cancel",
+			onClick = function()
+				Net.event("MogLeave"):FireServer()
+				clearCard()
+			end,
+		},
+	})
+end
+
+-- The pick panel -----------------------------------------------------------------
+
+local function scoreText(): string
+	return ("Read %d   You %d - %d %s"):format(match.read, match.mine, match.theirs, match.oppName)
+end
+
+local function setScore()
+	if match and match.scoreLabel.Parent then
+		match.scoreLabel.Text = scoreText()
+	end
+end
+
+local function setPickable(on: boolean)
+	for move, button in match.moveButtons do
+		UI.setButtonState(button, if on then "default" else "disabled")
+		button.BackgroundColor3 = if match.chosen == move then UI.Colors.Accent else UI.Colors.PanelLight
+	end
+	local sig = match.signatureButton
+	UI.setButtonState(sig, if on and match.signatureAvailable then "default" else "disabled")
+	sig.BackgroundColor3 = if match.signatureOn then UI.Colors.Accent else UI.Colors.PanelLight
+	sig.TextColor3 = if match.signatureOn then UI.Colors.OnAccent else UI.Colors.Text
+end
+
+local function startBar(seconds: number)
+	local fill = match.barFill
+	fill.Size = UDim2.fromScale(1, 1)
+	if UI.reducedMotion() then
+		-- The bar steps down once at the end instead of sliding.
+		task.delay(seconds, function()
+			if fill.Parent then
+				fill.Size = UDim2.fromScale(0, 1)
+			end
+		end)
+		return
+	end
+	TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
+end
+
+local function showPanel(msg: any)
+	clearCard()
+	clearPanel()
+	local frame = UI.make("Frame", {
+		Name = "MogPanel",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.new(bottomWidth(), 0, 0, 184),
+		BackgroundColor3 = UI.Colors.Panel,
+		Parent = gui,
+	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 2), UI.padding(6), UI.make("UISizeConstraint", { MaxSize = Vector2.new(620, 400) }) })
+	panel = frame
+	match = {
+		you = msg.you,
+		oppId = msg.opponent.id,
+		oppName = msg.opponent.name,
+		read = 1,
+		mine = 0,
+		theirs = 0,
+		chosen = nil,
+		signatureOn = false,
+		signatureAvailable = true,
+		open = false,
+		moveButtons = {},
+	}
+	match.scoreLabel = UI.label({
+		Size = UDim2.new(0.5, 0, 0, 44),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 22,
+		Parent = frame,
+	})
+	-- A way out at any time, and a report for the other player.
+	UI.chunkyButton(frame, {
+		role = "secondary",
+		text = "Leave",
+		anchorPoint = Vector2.new(1, 0),
+		position = UDim2.fromScale(1, 0),
+		size = UDim2.new(0.22, 0, 0, 44),
+		maxTextSize = 20,
+		onClick = function()
+			Net.event("MogLeave"):FireServer()
+		end,
+	})
+	if msg.canReport then
+		UI.chunkyButton(frame, {
+			role = "quiet",
+			text = "Report",
+			anchorPoint = Vector2.new(1, 0),
+			position = UDim2.fromScale(0.74, 0),
+			size = UDim2.new(0.22, 0, 0, 44),
+			maxTextSize = 20,
+			onClick = function()
+				Mog.openReport(match.oppId)
+			end,
+		})
+	end
+	local bar = UI.make(
+		"Frame",
+		{ Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = UI.Colors.PanelLight, Parent = frame },
+		{ UI.corner(3) }
+	)
+	match.barFill = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Accent, Parent = bar }, { UI.corner(3) })
+	match.reveal = UI.label({
+		Position = UDim2.fromOffset(0, 58),
+		Size = UDim2.new(1, 0, 0, 52),
+		Text = "Get ready…",
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		MinTextSize = 16,
+		MaxTextSize = 20,
+		Parent = frame,
+	})
+	local row = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 56),
+		BackgroundTransparency = 1,
+		Parent = frame,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = row,
+	})
+	for i, move in MogMoves.Order do
+		local button = UI.chunkyButton(row, {
+			role = "secondary",
+			text = MogMoves.Moves[move].name,
+			size = UDim2.new(0.25, -9, 1, 0),
+			maxTextSize = 20,
+			onClick = function()
+				if not match or not match.open or match.chosen then
+					return
+				end
+				match.chosen = move
+				if match.signatureOn then
+					match.signatureAvailable = false
+				end
+				Net.event("MogPick"):FireServer(move, match.signatureOn, match.read)
+				setPickable(false)
+				match.reveal.Text = "Locked in. Waiting…"
+			end,
+		})
+		button.LayoutOrder = i
+		match.moveButtons[move] = button
+	end
+	match.signatureButton = UI.chunkyButton(row, {
+		role = "secondary",
+		text = "Signature",
+		size = UDim2.new(0.25, -9, 1, 0),
+		maxTextSize = 20,
+		onClick = function()
+			if match and match.open and not match.chosen and match.signatureAvailable then
+				match.signatureOn = not match.signatureOn
+				setPickable(true)
+			end
+		end,
+	})
+	match.signatureButton.LayoutOrder = 4
+	setScore()
+	setPickable(false)
+	match.barFill.Size = UDim2.fromScale(0, 1)
+end
+
+local function onRead(msg: any)
+	if not match then
+		return
+	end
+	match.read = msg.read
+	match.mine = msg.mine
+	match.theirs = msg.theirs
+	match.chosen = nil
+	match.signatureOn = false
+	match.signatureAvailable = msg.signatureAvailable
+	match.open = true
+	setScore()
+	match.reveal.Text = "Pick a move!"
+	setPickable(true)
+	startBar(msg.seconds)
+	-- The window shuts for good a little after the bar ends.
+	task.delay(msg.seconds + Config.Mog.PickGraceSeconds, function()
+		if match and match.read == msg.read then
+			match.open = false
+			if not match.chosen then
+				setPickable(false)
+			end
+		end
+	end)
+end
+
+local function onReveal(msg: any)
+	if not match then
+		return
+	end
+	match.open = false
+	setPickable(false)
+	local parts = {}
+	for i, pick in msg.picks do
+		local who = if pick.userId == match.you then "You" else match.oppName:sub(1, 14)
+		table.insert(parts, ("%s: %s"):format(who, pick.line or "…"))
+		if pick.userId == match.you then
+			match.mine = msg.wins[i]
+		else
+			match.theirs = msg.wins[i]
+		end
+	end
+	local text = table.concat(parts, "   ")
+	if msg.effect then
+		text ..= "\n" .. msg.effect
+	end
+	if msg.won then
+		text ..= " " .. msg.won
+	end
+	match.reveal.Text = text
+	setScore()
+	Sfx.play(if msg.winner == match.you then "Point" else "Collect", 0.5, 1)
+end
+
+-- The end card --------------------------------------------------------------------
+
+local function showOver(msg: any)
+	local opponent = msg.opponent
+	clearPanel()
+	local frame = makeCard(msg.headline, msg.consolation, 144)
+	local specs = {}
+	-- A rematch is another challenge: it needs the other player to accept again.
+	if msg.canRematch then
+		table.insert(specs, {
+			role = "primary",
+			text = "Rematch",
+			onClick = function()
+				Net.event("MogChallenge"):FireServer(opponent.id)
+				clearCard()
+			end,
+		})
+	end
+	table.insert(specs, { role = if msg.canRematch then "quiet" else "primary", text = "Done", onClick = clearCard })
+	buttonRow(frame, specs)
+	if msg.canReport then
+		UI.chunkyButton(frame, {
+			role = "quiet",
+			text = "Report",
+			anchorPoint = Vector2.new(1, 0),
+			position = UDim2.fromScale(1, 0),
+			size = UDim2.fromOffset(96, 44),
+			maxTextSize = 20,
+			onClick = function()
+				Mog.openReport(opponent.id)
+			end,
+		})
+	end
+	task.delay(25, function()
+		if card == frame then
+			clearCard()
+		end
+	end)
+end
+
+-- Report: preset reasons only ---------------------------------------------------------
+
+function Mog.openReport(userId: number)
+	local existing = gui:FindFirstChild("MogReport")
+	clear(existing)
+	local frame = UI.make("Frame", {
+		Name = "MogReport",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.new(0.8, 0, 0, 176),
+		BackgroundColor3 = UI.Colors.Panel,
+		ZIndex = 5,
+		Parent = gui,
+	}, { UI.corner(16), UI.stroke(UI.Colors.Bad, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(440, 200) }) })
+	UI.label({ Size = UDim2.new(1, 0, 0, 30), Text = "Report this player for…", MaxTextSize = 24, ZIndex = 5, Parent = frame })
+	local row = UI.make("Frame", {
+		Position = UDim2.fromOffset(0, 40),
+		Size = UDim2.new(1, 0, 0, 48),
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+		Parent = frame,
+	})
+	UI.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), Parent = row })
+	for _, reason in Config.Mog.ReportReasons do
+		local b = UI.chunkyButton(row, {
+			role = "secondary",
+			text = reason,
+			size = UDim2.new(1 / #Config.Mog.ReportReasons, -8, 1, 0),
+			maxTextSize = 20,
+			onClick = function()
+				Net.event("MogReport"):FireServer(userId, reason)
+				frame:Destroy()
+			end,
+		})
+		b.ZIndex = 5
+	end
+	UI.chunkyButton(frame, {
+		role = "quiet",
+		text = "Cancel",
+		anchorPoint = Vector2.new(0.5, 1),
+		position = UDim2.new(0.5, 0, 1, 0),
+		size = UDim2.fromOffset(140, 44),
+		maxTextSize = 20,
+		onClick = function()
+			frame:Destroy()
+		end,
+	}).ZIndex =
+		5
+end
+
+-- The Mog menu ------------------------------------------------------------------------
+
+local function ownedFor(slot: string): { any }
+	local out = {}
+	for _, item in Catalog.Items do
+		if State.profile.inventory[item.id] and MogMoves.fitsSlot(slot, item) then
+			table.insert(out, item)
+		end
+	end
+	return out
+end
+
+local buildMenu
+
+local function section(parent: Instance, text: string, order: number)
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 28),
+		Text = text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.Accent,
+		MaxTextSize = 22,
+		LayoutOrder = order,
+		Parent = parent,
+	})
+end
+
+local function row(parent: Instance, order: number): Frame
+	return UI.make("Frame", { Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
+end
+
+buildMenu = function()
+	clear(menu)
+	local frame = UI.panel(gui, "MogMenu", Vector2.new(480, 560))
+	menu = frame
+	UI.label({ Size = UDim2.new(1, -54, 0, 36), Text = "Mog", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = frame })
+	UI.chunkyButton(frame, {
+		role = "secondary",
+		icon = "close",
+		text = "",
+		anchorPoint = Vector2.new(1, 0),
+		position = UDim2.fromScale(1, 0),
+		size = UDim2.fromOffset(44, 44),
+		onClick = function()
+			Mog.closeMenu()
+		end,
+	})
+	local list = UI.make("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.new(1, 0, 1, -46),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = frame,
+	})
+	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+
+	-- Duels on or off.
+	local off = State.profile.duelsOff == true
+	local toggle = row(list, 1)
+	UI.chunkyButton(toggle, {
+		role = if off then "destructive" else "secondary",
+		text = if off then "Duels are off" else "Duels are on",
+		size = UDim2.fromScale(1, 1),
+		onClick = function()
+			Net.event("MogSetting"):FireServer(not off)
+		end,
+	})
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 40),
+		Text = "Turn Duels off and nobody can challenge you.",
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 16,
+		LayoutOrder = 2,
+		Parent = list,
+	})
+
+	-- Challenge: one tap; the other player has to accept.
+	section(list, "Challenge a friend", 3)
+	local others = 0
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			others += 1
+			local r = row(list, 10 + others)
+			UI.label({
+				Size = UDim2.new(0.55, 0, 1, 0),
+				Text = other.DisplayName,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = UI.BodyFont,
+				MaxTextSize = 20,
+				Parent = r,
+			})
+			UI.chunkyButton(r, {
+				role = "primary",
+				text = "Challenge",
+				anchorPoint = Vector2.new(1, 0),
+				position = UDim2.fromScale(1, 0),
+				size = UDim2.new(0.42, 0, 1, 0),
+				maxTextSize = 22,
+				onClick = function()
+					Net.event("MogChallenge"):FireServer(other.UserId)
+					Mog.closeMenu()
+				end,
+			})
+		end
+	end
+	if others == 0 then
+		UI.label({
+			Size = UDim2.new(1, 0, 0, 30),
+			Text = "No one else is here yet.",
+			Font = UI.BodyFont,
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 18,
+			LayoutOrder = 10,
+			Parent = list,
+		})
+	end
+
+	-- The emote played for each move. Tap to cycle through the ones you own.
+	section(list, "Your moves", 100)
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 40),
+		Text = "Emotes only change how a move looks, never who wins.",
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 16,
+		LayoutOrder = 101,
+		Parent = list,
+	})
+	for i, slot in MogMoves.Slots do
+		local r = row(list, 110 + i)
+		UI.label({
+			Size = UDim2.new(0.38, 0, 1, 0),
+			Text = SLOT_LABELS[slot],
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 20,
+			Parent = r,
+		})
+		local current = State.profile.mogSlots and State.profile.mogSlots[slot]
+		local item = current and Catalog.get(current)
+		UI.chunkyButton(r, {
+			role = "secondary",
+			text = if item then item.name else "Free default",
+			anchorPoint = Vector2.new(1, 0),
+			position = UDim2.fromScale(1, 0),
+			size = UDim2.new(0.6, 0, 1, 0),
+			maxTextSize = 20,
+			onClick = function()
+				local choices = ownedFor(slot)
+				local nextId = nil
+				if #choices > 0 then
+					local at = 0
+					for k, c in choices do
+						if c.id == current then
+							at = k
+						end
+					end
+					-- Past the last one comes the free default again.
+					nextId = if at < #choices then choices[at + 1].id else nil
+				end
+				Net.event("MogSlot"):FireServer(slot, nextId)
+			end,
+		})
+	end
+end
+
+function Mog.openMenu()
+	if menu then
+		Mog.closeMenu()
+		return
+	end
+	buildMenu()
+end
+
+function Mog.closeMenu()
+	clear(menu)
+	menu = nil
+end
+
+-- Start ---------------------------------------------------------------------------------
+
+local function sendBlockList()
+	local ok, list = pcall(function()
+		return StarterGui:GetCore("GetBlockedUserIds")
+	end)
+	if ok and type(list) == "table" then
+		Net.event("MogBlocked"):FireServer(list)
+		return true
+	end
+	return false
+end
+
+function Mog.start(toastFn: (string, number?) -> ())
+	toast = toastFn
+	gui = UI.make("ScreenGui", { Name = "Mog", ResetOnSpawn = false, DisplayOrder = 12, Parent = player:WaitForChild("PlayerGui") })
+
+	Net.event("MogState").OnClientEvent:Connect(function(msg)
+		if type(msg) ~= "table" then
+			return
+		end
+		local kind = msg.kind
+		if kind == "incoming" then
+			if not match then
+				showIncoming(msg)
+			end
+		elseif kind == "outgoing" then
+			showOutgoing(msg)
+		elseif kind == "challengeEnded" then
+			if not match then
+				clearCard()
+			end
+			if msg.message and toast then
+				toast(msg.message, 3)
+			end
+		elseif kind == "start" then
+			Mog.closeMenu()
+			showPanel(msg)
+		elseif kind == "read" then
+			onRead(msg)
+		elseif kind == "picked" then
+			if match then
+				match.reveal.Text = "Locked in. Waiting…"
+			end
+		elseif kind == "opponentPicked" then
+			if match and not match.chosen and match.open then
+				match.reveal.Text = match.oppName .. " is ready"
+			end
+		elseif kind == "pickRejected" then
+			if match then
+				match.chosen = nil
+				if msg.reason == "SignatureUsed" then
+					match.signatureAvailable = false
+				elseif msg.reason == "TooLate" or msg.reason == "NoRead" then
+					match.open = false
+				end
+				match.signatureOn = false
+				setPickable(match.open)
+				if match.open then
+					match.reveal.Text = "Pick a move!"
+				end
+			end
+		elseif kind == "reveal" then
+			onReveal(msg)
+		elseif kind == "over" then
+			showOver(msg)
+		elseif kind == "closed" then
+			clearPanel()
+		elseif kind == "fx" then
+			local camera = workspace.CurrentCamera
+			if camera and (camera.CFrame.Position - msg.position).Magnitude < 160 then
+				if msg.sound == "boing" then
+					Sfx.play("LevelUp", 0.5, 0.6)
+				elseif msg.sound == "whoosh" then
+					Sfx.play("LevelUp", 0.4, 1.7)
+				else
+					Sfx.play("BrickPop", 0.7, 1.1)
+				end
+			end
+		end
+	end)
+
+	-- The Menu refreshes when the profile or the player list changes.
+	State.changed:Connect(function()
+		if menu then
+			buildMenu()
+		end
+	end)
+	Players.PlayerAdded:Connect(function()
+		if menu then
+			buildMenu()
+		end
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(function()
+			if menu then
+				buildMenu()
+			end
+		end)
+	end)
+
+	-- Tell the server our Roblox block list, now and when it changes.
+	task.spawn(function()
+		local sent = false
+		for _ = 1, 10 do
+			if sendBlockList() then
+				sent = true
+				break
+			end
+			task.wait(2)
+		end
+		if not sent then
+			-- No block list available on this client: say so, so we aren't stuck "unknown".
+			Net.event("MogBlocked"):FireServer({})
+		end
+		for _, name in { "PlayerBlockedEvent", "PlayerUnblockedEvent" } do
+			local ok, event = pcall(function()
+				return StarterGui:GetCore(name)
+			end)
+			if ok and typeof(event) == "Instance" and event:IsA("BindableEvent") then
+				event.Event:Connect(function()
+					task.wait(0.5)
+					sendBlockList()
+				end)
+			end
+		end
+	end)
+end
+
+return Mog
