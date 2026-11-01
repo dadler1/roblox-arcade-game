@@ -3,6 +3,7 @@
 -- throttles this and sends no player or prize), flashes gold with the winner's
 -- name after a Legendary win, and its prompt opens Prize Wheels.
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -29,39 +30,58 @@ local function signLabels(sign: Instance): { TextLabel }
 	return labels
 end
 
+-- The wheel is found by the Config.Venue.WheelTag tag on its PrizeCorner model, not by a path,
+-- so it works wherever the venue puts it and when it streams in and out: each time it arrives
+-- it is set up again, and when it leaves every connection made for it is dropped.
 function VenueWheel.start()
-	task.spawn(function()
-		local venue = workspace:WaitForChild("Venue", 30)
-		local corner = venue and venue:WaitForChild("Lobby", 30) and venue.Lobby:WaitForChild("PrizeCorner", 30)
-		if not corner then
-			return
+	local setupId = 0 -- bumped whenever a corner arrives or leaves, so a stale setup stops itself
+	local connections: { RBXScriptConnection } = {}
+	local current: Instance? = nil
+
+	local function teardown()
+		setupId += 1
+		for _, c in connections do
+			c:Disconnect()
 		end
+		table.clear(connections)
+		current = nil
+	end
+
+	local function setup(corner: Instance)
+		teardown()
+		current = corner
+		local mine = setupId
+		local function keep(c: RBXScriptConnection)
+			table.insert(connections, c)
+		end
+		-- The pieces can arrive a moment after the tag does.
 		local model = corner:WaitForChild("Wheel", 30)
-		local prompt = corner:WaitForChild("WheelPromptPart", 30) and corner.WheelPromptPart:WaitForChild("WheelPrompt", 30)
-		if not model or not model.PrimaryPart then
+		local promptPart = corner:WaitForChild("WheelPromptPart", 30)
+		local prompt = promptPart and promptPart:WaitForChild("WheelPrompt", 30)
+		if mine ~= setupId or not model or not model.PrimaryPart then
 			return
 		end
 
 		-- The prompt opens the same menu as the HUD button, and hides while seated.
 		if prompt then
-			prompt.Triggered:Connect(function()
+			keep(prompt.Triggered:Connect(function()
 				Menus.openWheels()
-			end)
+			end))
 			local function track(character: Model)
 				local humanoid = character:WaitForChild("Humanoid", 10)
-				if not humanoid then
+				if not humanoid or mine ~= setupId then
 					return
 				end
 				local function update()
 					prompt.Enabled = humanoid.SeatPart == nil
 				end
-				humanoid:GetPropertyChangedSignal("SeatPart"):Connect(update)
+				keep(humanoid:GetPropertyChangedSignal("SeatPart"):Connect(update))
 				update()
 			end
 			if player.Character then
 				task.spawn(track, player.Character)
 			end
-			player.CharacterAdded:Connect(track)
+			keep(player.CharacterAdded:Connect(track))
 		end
 
 		-- Turning: eases out over SpinSeconds to a random stop. Reduced motion
@@ -69,7 +89,7 @@ function VenueWheel.start()
 		local pivot = model:GetPivot()
 		local angle = 0
 		local turning: { from: number, to: number, start: number }? = nil
-		Net.event("VenueWheelSpin").OnClientEvent:Connect(function()
+		keep(Net.event("VenueWheelSpin").OnClientEvent:Connect(function()
 			local to = VenueWheelRules.endAngle(angle, Config.VenueWheel.Turns, math.random())
 			if GuiService.ReducedMotionEnabled then
 				turning = nil
@@ -78,8 +98,8 @@ function VenueWheel.start()
 				return
 			end
 			turning = { from = angle, to = to, start = os.clock() }
-		end)
-		RunService.RenderStepped:Connect(function()
+		end))
+		keep(RunService.RenderStepped:Connect(function()
 			if not turning then
 				return
 			end
@@ -91,19 +111,19 @@ function VenueWheel.start()
 			if t >= 1 then
 				turning = nil
 			end
-		end)
+		end))
 
 		-- A Legendary win: the rim flashes gold and the sign shows the winner.
 		local rim = model:FindFirstChild("Rim")
 		local rimColor = rim and rim.Color
 		local normalText = {} -- each sign label's own text, noted the first time it is changed
 		local celebrations = 0
-		Net.event("VenueWheelWin").OnClientEvent:Connect(function(text)
+		keep(Net.event("VenueWheelWin").OnClientEvent:Connect(function(text)
 			if type(text) ~= "string" then
 				return
 			end
 			celebrations += 1
-			local mine = celebrations
+			local thisWin = celebrations
 			if rim then
 				rim.Color = GOLD
 				rim.Material = Enum.Material.Neon
@@ -118,7 +138,7 @@ function VenueWheel.start()
 				label.Text = text
 			end
 			task.delay(Config.VenueWheel.CelebrateSeconds, function()
-				if celebrations ~= mine then
+				if celebrations ~= thisWin then
 					return
 				end
 				if rim then
@@ -129,7 +149,21 @@ function VenueWheel.start()
 					label.Text = original
 				end
 			end)
-		end)
+		end))
+	end
+
+	local tag = Config.Venue.WheelTag
+	for _, corner in CollectionService:GetTagged(tag) do
+		task.spawn(setup, corner)
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(function(corner)
+		task.spawn(setup, corner)
+	end)
+	-- Streamed out (or removed): drop everything made for it.
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(corner)
+		if corner == current then
+			teardown()
+		end
 	end)
 end
 

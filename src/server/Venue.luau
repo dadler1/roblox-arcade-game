@@ -20,6 +20,7 @@ local MaterialService = game:GetService("MaterialService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 
@@ -488,6 +489,7 @@ end
 -- Wheels from the prompt.
 function Venue.buildPrizeWheel(corner: Model)
 	local center = CFrame.new(PRIZE + Vector3.new(0, 13, -4)) -- the disc faces +Z, toward the entrance
+	CollectionService:AddTag(corner, Config.Venue.WheelTag) -- clients find the wheel by this tag, not by its path
 	local wheel = Instance.new("Model")
 	wheel.Name = "Wheel"
 	wheel.Parent = corner
@@ -556,7 +558,11 @@ end
 -- Swaps a saved venue's old prize wheel for the current one.
 function Venue.replacePrizeWheel(lobby: Instance)
 	local corner = lobby:FindFirstChild("PrizeCorner")
-	if not corner or corner:GetAttribute("WheelVersion") == WHEEL_VERSION then
+	if not corner then
+		return
+	end
+	CollectionService:AddTag(corner, Config.Venue.WheelTag) -- a saved venue gets the tag even when its wheel is current
+	if corner:GetAttribute("WheelVersion") == WHEEL_VERSION then
 		return
 	end
 	for _, name in { "Wheel", "Pointer", "Glow", "WheelPromptPart" } do
@@ -1292,6 +1298,9 @@ function Venue.buildMogArena(parent: Instance, offset: Vector3, blockout: boolea
 
 	-- Challenge pad: two foot marks inside a neon ring, close to the stage for the cinematic casual mog.
 	local pad = group("ChallengePad", "ChallengePad")
+	if not blockout then
+		CollectionService:AddTag(pad, Config.Venue.ChallengePadTag) -- FirstHint points at it by this tag
+	end
 	cylinder(pad, "RingOuter", 0.25, 12.6, put(140, 0.43, -20), tone(NEON_CYAN), neon(), false)
 	cylinder(pad, "RingInner", 0.3, 11.4, put(140, 0.45, -20), tone(Color3.fromRGB(30, 26, 56)), Enum.Material.SmoothPlastic, false)
 	for i, x in { 137.4, 142.6 } do
@@ -1683,9 +1692,45 @@ local function setLighting()
 	end
 end
 
+-- Tags the things clients look for by tag (not by path, so they keep working under streaming):
+-- the lobby prize wheel and the arena's challenge pad. Idempotent; it also tags a saved venue.
+function Venue.tagLandmarks(venue: Instance)
+	local lobby = venue:FindFirstChild("Lobby")
+	local corner = lobby and lobby:FindFirstChild("PrizeCorner")
+	if corner then
+		CollectionService:AddTag(corner, Config.Venue.WheelTag)
+	end
+	local arcade = venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing")
+	local arena = arcade and arcade:FindFirstChild("MogArena")
+	local pad = arena and arena:FindFirstChild("ChallengePad")
+	if pad then
+		CollectionService:AddTag(pad, Config.Venue.ChallengePadTag)
+	end
+end
+
+-- The layout version the code builds (VenueLayout.get(Config.Venue.Layout).version) against the
+-- LayoutVersion attribute on the saved venue; a venue saved before versioning is layout 1.
+-- Returns true when they match. A mismatch only warns: a live server never rebuilds the whole venue.
+local function layoutMatches(venue: Instance): boolean
+	local expected = VenueLayout.get(Config.Venue.Layout).version
+	local stored = venue:GetAttribute("LayoutVersion")
+	local status = VenueLayout.versionStatus(stored, expected)
+	if status ~= "ok" then
+		warn(
+			("[Venue] the saved venue is layout %s but this build expects layout %d (%s): not rebuilding, and not adding stations to it. Restore a matching place or finish the cutover."):format(
+				tostring(stored or 1),
+				expected,
+				status
+			)
+		)
+	end
+	return status == "ok"
+end
+
 function Venue.build(): Folder
 	local venue = Instance.new("Folder")
 	venue.Name = "Venue"
+	venue:SetAttribute("LayoutVersion", VenueLayout.get(Config.Venue.Layout).version)
 	venue.Parent = workspace
 	-- Each zone is built detached, then parented, to keep each insert small.
 	for _, build in { buildShell, buildLobby, buildCafe, buildSnackBar, buildMiddleLounge, buildBackWest, buildSkyClimb, buildArcade } do
@@ -1703,6 +1748,10 @@ function Venue.ensure()
 	if not venue then
 		Venue.build()
 		return
+	end
+	Venue.tagLandmarks(venue)
+	if not layoutMatches(venue) then
+		return -- the steps below add stations at the old layout's places
 	end
 	local lobby = venue:FindFirstChild("Lobby")
 	if lobby then

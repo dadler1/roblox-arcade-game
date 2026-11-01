@@ -2,7 +2,17 @@
 -- Tunable values for Board Game Hangout. Everything marked "starting value"
 -- in the design doc lives here so playtest tuning never touches game code.
 
+local VenueLayout = require(script.Parent.VenueLayout)
+
 local Config = {}
+
+-- Which layout (Shared/VenueLayout) the code reads its zone rectangles, regulars' aisles and
+-- dark-look bounds from. The live venue is "current"; the VR9 cutover switches it to "redesign".
+Config.Venue = {
+	Layout = "current",
+	WheelTag = "VenueWheel", -- on Lobby.PrizeCorner (the wheel's model), so clients find it under streaming
+	ChallengePadTag = "MogChallengePad", -- on the arena's ChallengePad group
+}
 
 Config.MaxPlayers = 24
 Config.CopiesPerGame = 3
@@ -525,34 +535,7 @@ Config.Regulars = {
 	IdleAnimation = "rbxassetid://507766666",
 	WalkAnimation = "rbxassetid://507777826",
 	Face = 144075659,
-	-- Aisle corners (x, z) in the live Arcade. Regulars walk straight legs
-	-- between corners that can see each other; this is not full pathfinding.
-	Aisles = {
-		{ 72, 84 },
-		{ 72, 44 },
-		{ 72, 6 },
-		{ 72, -40 },
-		{ 72, -84 },
-		{ 72, -120 },
-		{ 100, -120 },
-		{ 130, -120 },
-		{ 160, -120 },
-		{ 168, -90 },
-		{ 168, -50 },
-		{ 168, -10 },
-		{ 168, 28 },
-		{ 168, 60 },
-		{ 168, 90 },
-		{ 132, 84 },
-		{ 100, 84 },
-		{ 130, 52 },
-		{ 100, 28 },
-		{ 130, 28 },
-		{ 160, 28 },
-		{ 100, -62 },
-		{ 140, -72 },
-		{ 96, -30 },
-	},
+	-- Aisle corners (x, z) are set below, from the active layout.
 }
 
 -- Mog tournaments (TournamentRules, TournamentService): optional, every
@@ -589,7 +572,8 @@ Config.Tournament = {
 -- stands inside Bounds, faded over FadeSeconds. Outside, the lighting is
 -- whatever the venue set. Margin keeps the edge from flickering.
 Config.ArcadeLook = {
-	Bounds = { x0 = 60, x1 = 200, z0 = -160, z1 = 100 },
+	Bounds = VenueLayout.get(Config.Venue.Layout).arcadeBounds,
+	Exclude = VenueLayout.get(Config.Venue.Layout).arcadeExclude, -- bright rooms inside Bounds (the Prize Hall)
 	Margin = 3,
 	CheckSeconds = 0.25,
 	FadeSeconds = 1,
@@ -613,3 +597,7 @@ Config.Products = {
 }
 
 return Config
+-- Regulars walk straight legs between corners that can see each other; this is not full
+-- pathfinding. The corners come from the active layout (Config.Venue.Layout); a layout built
+-- from aisles has every leg cut to LinkDistance or less, and "current" is the hand-placed list.
+Config.Regulars.Aisles = VenueLayout.aisleNodes(VenueLayout.get(Config.Venue.Layout), Config.Regulars.LinkDistance)

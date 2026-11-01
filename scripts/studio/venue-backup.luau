@@ -19,9 +19,18 @@
 -- ignores child order, so export -> restore -> "hash" VenueRestored must equal
 -- "hash" Venue. Only the properties listed below are saved; anything else is
 -- reported as skipped (classes) or not compared (properties).
+--
+-- MeshPart (MeshId, TextureID, CollisionFidelity, RenderFidelity), SurfaceAppearance
+-- and each part's MaterialVariant name are saved. MeshId can't be assigned to a
+-- MeshPart made with Instance.new in some contexts, so restore first tries to set
+-- it, then builds the part with AssetService:CreateMeshPartAsync, and if neither
+-- works it keeps an empty MeshPart and counts it ("mesh failures" in the restore
+-- message, and a fingerprint that no longer matches). The MaterialVariant instances
+-- themselves live in MaterialService, not in the venue, so only their names are kept.
 
 local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
+local AssetService = game:GetService("AssetService")
 
 local BASE = "http://127.0.0.1:34891"
 local CHUNK = 700000 -- bytes per POST, under Roblox's request size limit
@@ -30,7 +39,7 @@ local CHUNK = 700000 -- bytes per POST, under Roblox's request size limit
 local PART = {
 	"Anchored", "CanCollide", "CanQuery", "CanTouch", "CastShadow", "Color", "Material", "Transparency",
 	"Reflectance", "Size", "CFrame", "Massless", "Locked", "TopSurface", "BottomSurface", "LeftSurface",
-	"RightSurface", "FrontSurface", "BackSurface",
+	"RightSurface", "FrontSurface", "BackSurface", "MaterialVariant",
 }
 local GUI = { "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "BorderSizePixel", "Position", "Size", "Visible", "ZIndex", "LayoutOrder", "Rotation", "ClipsDescendants" }
 local TEXT = { "Text", "TextColor3", "TextSize", "TextScaled", "TextWrapped", "TextTransparency", "TextStrokeTransparency", "TextStrokeColor3", "Font", "TextXAlignment", "TextYAlignment", "RichText", "LineHeight" }
@@ -47,6 +56,8 @@ end
 
 local PROPS = {
 	Part = join({ "Shape" }, PART),
+	MeshPart = join(PART, { "MeshId", "TextureID", "CollisionFidelity", "RenderFidelity" }),
+	SurfaceAppearance = { "ColorMap", "MetalnessMap", "NormalMap", "RoughnessMap", "AlphaMode" },
 	WedgePart = PART,
 	CornerWedgePart = PART,
 	TrussPart = PART,
@@ -311,6 +322,58 @@ local function export(): string
 	return ("%s; %d instances, %d bytes in %d part(s); %s"):format(reply, #records, #json, n, data.fingerprint)
 end
 
+local function propOf(r: any, name: string): any
+	for _, p in r.props do
+		if p[1] == name then
+			return decode(p[2])
+		end
+	end
+	return nil
+end
+
+-- Makes the instance for a record. Returns it and how: "plain", "asset" (a MeshPart built
+-- with AssetService:CreateMeshPartAsync because MeshId could not be assigned) or "meshFailed"
+-- (an empty MeshPart, because neither way worked). nil if the class can't be created at all.
+local function createInstance(r: any): (Instance?, string)
+	local ok, inst = pcall(Instance.new, r.class)
+	if not ok then
+		return nil, "plain"
+	end
+	if r.class ~= "MeshPart" then
+		return inst, "plain"
+	end
+	local meshId = propOf(r, "MeshId")
+	if meshId == nil or meshId == "" then
+		return inst, "plain"
+	end
+	pcall(function()
+		(inst :: any).MeshId = meshId
+	end)
+	if (inst :: any).MeshId == meshId then
+		return inst, "plain"
+	end
+	-- MeshId is not assignable here: build the part from the asset instead.
+	local options = {
+		CollisionFidelity = propOf(r, "CollisionFidelity") or Enum.CollisionFidelity.Default,
+		RenderFidelity = propOf(r, "RenderFidelity") or Enum.RenderFidelity.Automatic,
+	}
+	local made
+	for _, source in { meshId, if (Content :: any) then (Content :: any).fromUri(meshId) else nil } do
+		local built, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(source, options)
+		end)
+		if built and result then
+			made = result
+			break
+		end
+	end
+	if made then
+		inst:Destroy()
+		return made, "asset"
+	end
+	return inst, "meshFailed"
+end
+
 local function restore(name: string?): string
 	local body = request("GET", "/venue/" .. (name or "latest"))
 	local data = HttpService:JSONDecode(body)
@@ -325,14 +388,22 @@ local function restore(name: string?): string
 	root.Name = "VenueRestored"
 	local made: { [number]: Instance } = {}
 	local failed = 0
+	local meshViaAsset, meshFailed = 0, 0
 	for _, r in data.records do
-		local ok, inst = pcall(Instance.new, r.class)
-		if not ok then
+		local inst, how = createInstance(r)
+		if how == "asset" then
+			meshViaAsset += 1
+		elseif how == "meshFailed" then
+			meshFailed += 1
+		end
+		if not inst then
 			failed += 1
 		else
 			inst.Name = r.name
 			for _, p in r.props do
-				local pok = pcall(function()
+				-- A MeshId that is already right (the part was built from it) needs no assignment.
+				local skip = r.class == "MeshPart" and p[1] == "MeshId" and inst.MeshId == decode(p[2])
+				local pok = skip or pcall(function()
 					(inst :: any)[p[1]] = decode(p[2])
 				end)
 				if not pok then
@@ -350,7 +421,13 @@ local function restore(name: string?): string
 		end
 	end
 	root.Parent = workspace
-	return ("restored %d instances into Workspace.VenueRestored (%d failed); %s"):format(#data.records, failed, fingerprint(root))
+	return ("restored %d instances into Workspace.VenueRestored (%d failed; meshes built from the asset: %d, mesh failures: %d); %s"):format(
+		#data.records,
+		failed,
+		meshViaAsset,
+		meshFailed,
+		fingerprint(root)
+	)
 end
 
 local function classes(): string

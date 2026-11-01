@@ -20,6 +20,7 @@ local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
 local Regulars = require(Shared.Regulars)
+local VenueLayout = require(Shared.VenueLayout)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local MogService = require(script.Parent.MogService)
 local RegularRules = require(script.Parent.RegularRules)
@@ -88,7 +89,9 @@ local function spotFree(position: Vector3): boolean
 end
 
 local function buildGraph(arcade: Instance)
-	local all = Config.Regulars.Aisles
+	-- The active layout's aisle corners, with any leg longer than LinkDistance cut into nodes
+	-- (the same list as Config.Regulars.Aisles; "current" is the hand-placed one).
+	local all = VenueLayout.aisleNodes(VenueLayout.get(Config.Venue.Layout), Config.Regulars.LinkDistance)
 	local function makeGraph(nodes)
 		return RegularRules.buildGraph(nodes, Config.Regulars.LinkDistance, function(i, j)
 			return legClear(groundPoint(nodes[i][1], nodes[i][2]), groundPoint(nodes[j][1], nodes[j][2]))
@@ -121,8 +124,9 @@ local function buildGraph(arcade: Instance)
 	end
 	graph = first
 
-	-- Cabinet spots: beside a cabinet's front edge, facing its screen.
-	for _, model in arcade:GetChildren() do
+	-- Cabinet spots: beside a cabinet's front edge, facing its screen. The stations may sit in
+	-- sub-folders of the Arcade (the redesign groups them by zone), so search all its descendants.
+	for _, model in arcade:GetDescendants() do
 		local gameType = model:IsA("Model") and model:GetAttribute("GameType")
 		local body = gameType and model:FindFirstChild("Body")
 		local screen = gameType and model:FindFirstChild("Screen")

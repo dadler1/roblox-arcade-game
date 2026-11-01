@@ -336,6 +336,8 @@ Every stage follows the same rules:
   - [ ] A backup restore with a MeshPart gives the same fingerprint.
   - [ ] Today's live venue behaves exactly as before.
 
+**VR0 built (2026-11-01):** `Shared/VenueLayout` holds the layouts (`Config.Venue.Layout` stays `"current"` until VR9), `tests/specs/venuelayout.spec.luau` proves the offline acceptance items, and the client finds the wheel and the challenge pad by tag. Still to check in Studio: the live venue's wheel, FirstHint and regulars, and a backup round trip with a MeshPart.
+
 **Streaming (decided in this plan):**
 - **Settings:**
   - `StreamingEnabled` on

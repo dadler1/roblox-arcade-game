@@ -30,7 +30,6 @@ local playerGui = player:WaitForChild("PlayerGui")
 local FirstHint = {}
 
 local ARROW_HEIGHT = 4 -- studs above the seat
-local PAD_LOOKUP_GAP = 5 -- seconds between searches for the arena's challenge pad
 
 local matchDone = false -- a match result arrived this session (the server sends the arena stage next)
 local mogged = false -- a mog started this session
@@ -46,8 +45,11 @@ local beam: Beam? = nil
 local pointerEnd: Attachment? = nil -- sits on the target part
 local arrow: BillboardGui? = nil
 local targetSeat: BasePart? = nil
-local padPart: BasePart? = nil -- the arena's challenge pad, found once
-local padLookupAt = 0 -- os.clock() before which a missed search isn't repeated
+-- What is in the world right now, kept up to date by tag signals so it stays right when parts of
+-- the venue stream in and out (a one-time scan at start would miss anything that arrives later).
+local stations: { [Instance]: boolean } = {} -- every GameStation model that is loaded
+local padGroup: Instance? = nil -- the arena's ChallengePad (tagged Config.Venue.ChallengePadTag)
+local padPart: BasePart? = nil -- its RingInner, found when needed
 
 local function character(): (Model?, BasePart?)
 	local c = player.Character
@@ -197,7 +199,7 @@ end
 -- The nearest free solo cabinet's seat; also writes the line (the pitch first).
 local function cabinetTarget(from): BasePart?
 	local candidates, seats = {}, {}
-	for _, model in CollectionService:GetTagged("GameStation") do
+	for model in stations do
 		local gameType = model:GetAttribute("GameType")
 		local seat = model:FindFirstChild("Seat1")
 		if type(gameType) == "string" and seat and seat:IsA("BasePart") then
@@ -219,15 +221,32 @@ local function arenaPad(): BasePart?
 	if padPart and padPart:IsDescendantOf(workspace) then
 		return padPart
 	end
-	if os.clock() < padLookupAt then
-		return nil -- a recent search found nothing
-	end
-	padLookupAt = os.clock() + PAD_LOOKUP_GAP
-	local arena = workspace:FindFirstChild("MogArena", true)
-	local pad = arena and arena:FindFirstChild("ChallengePad")
-	local ring = pad and pad:FindFirstChild("RingInner")
+	local ring = padGroup and padGroup:FindFirstChild("RingInner")
 	padPart = if ring and ring:IsA("BasePart") then ring else nil
 	return padPart
+end
+
+-- Keeps `stations` and `padGroup` current from the tag signals.
+local function watchWorld()
+	for _, model in CollectionService:GetTagged("GameStation") do
+		stations[model] = true
+	end
+	CollectionService:GetInstanceAddedSignal("GameStation"):Connect(function(model)
+		stations[model] = true
+	end)
+	CollectionService:GetInstanceRemovedSignal("GameStation"):Connect(function(model)
+		stations[model] = nil
+	end)
+	local padTag = Config.Venue.ChallengePadTag
+	padGroup = CollectionService:GetTagged(padTag)[1]
+	CollectionService:GetInstanceAddedSignal(padTag):Connect(function(group)
+		padGroup, padPart = group, nil
+	end)
+	CollectionService:GetInstanceRemovedSignal(padTag):Connect(function(group)
+		if group == padGroup then
+			padGroup, padPart = nil, nil
+		end
+	end)
 end
 
 -- The nearest free tutorial regular's body; also writes the line (its habit).
@@ -267,6 +286,7 @@ end
 
 function FirstHint.start()
 	buildLine()
+	watchWorld()
 	Net.event("MatchResult").OnClientEvent:Connect(function()
 		matchDone = true
 		hide()
