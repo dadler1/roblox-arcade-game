@@ -40,6 +40,7 @@ local activeClones = 0
 local nextMatchId = 0
 local clonesFolder: Folder? = nil
 local regularHandler: ((Player, number) -> ())? = nil
+local busyCheck: ((Player) -> boolean)? = nil -- TournamentService: a signed-up player isn't free for a casual mog
 
 -- Reports are kept for review; there is no tally per player.
 MogService.reports = {} :: { { reporter: number, reported: number, reason: string, at: number } }
@@ -422,7 +423,10 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 				headline = lines.headline,
 				consolation = lines.consolation,
 				opponent = { id = other.id, name = other.name },
+				tournament = m.tournament == true,
+				-- A tournament has no rematch button: the bracket moves on.
 				canRematch = not other.bot
+					and not m.tournament
 					and leaver == nil
 					and ((other.player ~= nil and other.player.Parent ~= nil) or (other.regular ~= nil and characterOf(other) ~= nil)),
 			})
@@ -435,6 +439,13 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 		end
 	end
 	flow:finish(m.parts[1].id, m.parts[2].id)
+
+	-- A tournament match tells its bracket who took it (nil: a draw or an abort).
+	local onDone = m.onDone
+	if onDone then
+		m.onDone = nil
+		task.spawn(onDone, winnerId, drawn)
+	end
 
 	-- The stage direction: the winner cheers; the loser is launched, then
 	-- gets a friendly wave. A leaver owes nothing; a draw is just a wave.
@@ -553,7 +564,9 @@ local function run(m: any)
 	end
 end
 
-local function startMatch(a: any, b: any)
+-- `options.tournament` marks a bracket match (no rematch button); `options.onDone`
+-- is called once with the winner's id (nil for a draw or an abort).
+local function startMatch(a: any, b: any, options: any?)
 	nextMatchId += 1
 	local m = {
 		id = nextMatchId,
@@ -564,6 +577,8 @@ local function startMatch(a: any, b: any)
 		ended = false,
 		concluded = false,
 		conns = {},
+		tournament = options and options.tournament == true,
+		onDone = options and options.onDone,
 	}
 	for _, part in m.parts do
 		if part.player then
@@ -588,6 +603,7 @@ local function startMatch(a: any, b: any)
 			opponent = { id = other.id, name = other.name },
 			readsToWin = Config.Mog.ReadsToWin,
 			canReport = other.player ~= nil,
+			tournament = m.tournament,
 		})
 	end
 	task.spawn(run, m)
@@ -629,8 +645,8 @@ local function onChallenge(player: Player, targetUserId: any)
 		friends = friends,
 		fromDuelsOff = duelsOff(player),
 		toDuelsOff = duelsOff(target),
-		fromInGame = player:GetAttribute("InGame") == true,
-		toInGame = target:GetAttribute("InGame") == true,
+		fromInGame = player:GetAttribute("InGame") == true or (busyCheck ~= nil and busyCheck(player)),
+		toInGame = target:GetAttribute("InGame") == true or (busyCheck ~= nil and busyCheck(target)),
 	}, os.clock())
 	if not ok then
 		local public = MogFlow.publicReason(reason)
@@ -904,7 +920,7 @@ function MogService.startRegular(player: Player, regular: any, character: Model)
 	if matchOf[player] then
 		return false, NOTICE.Busy
 	end
-	if player:GetAttribute("InGame") then
+	if player:GetAttribute("InGame") or (busyCheck ~= nil and busyCheck(player)) then
 		return false, NOTICE.Busy
 	end
 	if flow:isBusy(regular.id) then
@@ -922,6 +938,88 @@ function MogService.startRegular(player: Player, regular: any, character: Model)
 		return false, NOTICE.Busy
 	end
 	return true
+end
+
+-- A tournament match (TournamentService): both sides are in the bracket, which
+-- they joined or are regulars. Each spec is { player = Player } or { regular =
+-- <Regulars entry>, character = <its rig> }; two regulars are settled by
+-- TournamentRules.simulate instead. `onDone(winnerId, drawn)` runs once when the
+-- mog ends. Returns the match handle, or nil and why ("busy" | "npc").
+function MogService.startTournament(specA: any, specB: any, onDone: (number?, boolean?) -> ()): (any?, string?)
+	local function partOf(spec: any): any
+		if spec.player then
+			return partFor(spec.player)
+		end
+		return { id = spec.regular.id, name = spec.regular.name, character = spec.character, regular = spec.regular }
+	end
+	local a, b = partOf(specA), partOf(specB)
+	if a.regular and b.regular then
+		return nil, "npc"
+	end
+	if b.player and not a.player then
+		a, b = b, a -- the player first, like startNpc
+	end
+	for _, part in { a, b } do
+		if part.player and (matchOf[part.player] or part.player:GetAttribute("InGame")) then
+			return nil, "busy"
+		end
+	end
+	if not flow:begin(a.id, b.id) then
+		return nil, "busy"
+	end
+	local m = startMatch(a, b, { tournament = true, onDone = onDone })
+	if b.regular then
+		local rng = Random.new()
+		runNpc(m, a.player, b, function(history)
+			return RegularRules.choose(b.regular, history, rng)
+		end, Config.Regulars.PickDelayMin, Config.Regulars.PickDelayMax)
+	end
+	return m
+end
+
+-- Ends a tournament match that ran too long (a draw; the bracket has settled it already).
+function MogService.abort(m: any)
+	if m and not m.concluded then
+		m.ended = true
+		conclude(m, nil, true, true, nil)
+	end
+end
+
+-- A player backs out of the tournament: a bracket match they are in ends (they forfeit); a
+-- casual mog or challenge that has nothing to do with the bracket is left alone.
+function MogService.leaveMatch(player: Player)
+	local m = matchOf[player]
+	if m and m.tournament then
+		forfeit(m, m.byId[player.UserId])
+	end
+end
+
+-- Withdraws any challenge waiting for this player, or sent by them (signing up for a bracket).
+function MogService.clearChallenges(player: Player)
+	local to = flow:cancel(player.UserId)
+	if to then
+		endChallenge(player.UserId, to)
+	end
+	local from = flow:incomingFrom(player.UserId)
+	if from then
+		flow:cancel(from)
+		endChallenge(from, player.UserId, "No mog this time.")
+	end
+end
+
+-- True for a pair that can't be matched: a block either way, or a report this visit.
+function MogService.isBlockedPair(a: Player, b: Player): boolean
+	return isBlockedPair(a, b)
+end
+
+-- TournamentService: a player signed up for the bracket isn't free for a casual challenge.
+function MogService.setBusyCheck(check: (Player) -> boolean)
+	busyCheck = check
+end
+
+-- Is this player free to play now? (Not mid-mog, not at a cabinet.)
+function MogService.isFree(player: Player): boolean
+	return matchOf[player] == nil and player:GetAttribute("InGame") ~= true
 end
 
 -- RegularService registers how a tap on a regular (or the rematch button, which

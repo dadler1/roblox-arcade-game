@@ -17,6 +17,7 @@ local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
 local Mog = require(script.Parent.Mog)
+local Tournament = require(script.Parent.Tournament)
 local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
 local State = require(script.Parent.State)
@@ -268,6 +269,7 @@ local function toast(text: string, seconds: number?)
 end
 Menus.setToast(toast)
 Mog.start(toast)
+Tournament.start()
 -- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
 FirstHint.start()
 Boards.start()
@@ -602,12 +604,12 @@ Net.event("WheelResult").OnClientEvent:Connect(function(result)
 	task.spawn(Menus.showSpin, result)
 end)
 
-Net.event("Announce").OnClientEvent:Connect(function(text, rarity)
+Net.event("Announce").OnClientEvent:Connect(function(text, rarity, icon)
 	local channels = TextChatService:FindFirstChild("TextChannels")
 	local general = channels and channels:FindFirstChild("RBXGeneral")
 	if general and general:IsA("TextChannel") then
 		local color = Config.RarityColors[rarity] or UI.Colors.Accent
-		general:DisplaySystemMessage(('<font color="#%s">🎡 %s</font>'):format(color:ToHex(), text))
+		general:DisplaySystemMessage(('<font color="#%s">%s %s</font>'):format(color:ToHex(), if type(icon) == "string" then icon else "🎡", text))
 	end
 end)
 

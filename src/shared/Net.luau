@@ -34,6 +34,8 @@ Net.Events = {
 	"MogSlot", -- client -> server: equip an emote in a move slot (slot, item id or nil)
 	"MogBlocked", -- client -> server: the Roblox block list (UserIds)
 	"MogState", -- server -> client: challenge, read, reveal and end messages
+	"TournamentJoin", -- client -> server: join (true) or leave (false) the mog tournament
+	"TournamentState", -- server -> client: the tournament's phase, timer and this player's place in it
 }
 
 -- Unreliable events for high-rate arcade snapshots

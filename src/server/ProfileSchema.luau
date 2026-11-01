@@ -34,6 +34,8 @@ export type Profile = {
 	playSeconds: number, -- total time played, added up at each save
 	duelsOff: boolean, -- mog challenges are refused (MogService)
 	mogSlots: { [string]: string }, -- emote id per mog move slot (MogMoves.Slots)
+	flex: number, -- Flex points from mog tournaments: personal, earned by play, never bought
+	flexToday: { t: number, earned: number }, -- Flex taken in the current daily window (the cap)
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -58,6 +60,8 @@ function ProfileSchema.new(): Profile
 		playSeconds = 0,
 		duelsOff = false,
 		mogSlots = {},
+		flex = 0,
+		flexToday = { t = 0, earned = 0 },
 	}
 end
 
@@ -105,6 +109,11 @@ function ProfileSchema.reconcile(data: any): Profile
 		end
 	end
 	p.mogSlots = slots
+	-- Flex is a whole, non-negative count (a bad value from a hand-edited save falls back to 0).
+	if p.flex ~= p.flex or p.flex < 0 or p.flex == math.huge then
+		p.flex = 0
+	end
+	p.flex = math.floor(p.flex)
 	return p
 end
 

@@ -21,6 +21,7 @@
 --   dev:Invoke("mog", "lose")             -- a mog against a practice bot ("win", "lose" or "random" for the player)
 --   dev:Invoke("regular", "PixelPete")   -- brings an NPC regular (name, key or 1-6) to you and starts a mog
 --   dev:Invoke("regulars")                -- where each regular is and what it is doing
+--   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -40,6 +41,7 @@ local MogService = require(script.Parent.MogService)
 local RegularService = require(script.Parent.RegularService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
+local TournamentService = require(script.Parent.TournamentService)
 local WheelService = require(script.Parent.WheelService)
 
 local DevCommands = {}
@@ -106,6 +108,12 @@ end
 
 function commands.regulars()
 	return RegularService.describe()
+end
+
+-- ("tournament", "go"): opens sign-up, joins you and closes it, so the bracket starts.
+-- Also "open", "join", "close" and "state" (the default).
+function commands.tournament(action: string?, ...)
+	return TournamentService.dev(action or "state", pickPlayer(...))
 end
 
 function commands.seat(stationName: string, seatIndex: number?, ...)

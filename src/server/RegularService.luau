@@ -424,7 +424,7 @@ end
 local function tick(now: number)
 	local list = {}
 	for _, npc in npcs do
-		local busy = MogService.isBusy(npc.def.id)
+		local busy = MogService.isBusy(npc.def.id) or npc.held == true
 		table.insert(list, { id = npc.def.id, distance = nearestPlayerDistance(npc.root.Position), busy = busy })
 	end
 	local active = RegularRules.animated(list)
@@ -494,6 +494,10 @@ function RegularService.challenge(player: Player, id: number)
 	if not npc then
 		return
 	end
+	if npc.held then
+		notice(player, "They're busy right now.") -- in the tournament bracket
+		return
+	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not root or not humanoid or humanoid.Health <= 0 then
@@ -511,6 +515,52 @@ function RegularService.challenge(player: Player, id: number)
 	elseif why then
 		notice(player, why)
 	end
+end
+
+-- Tournaments (TournamentService) ----------------------------------------------------
+
+-- The regulars free to take a bracket seat: built, not in a mog and not held already.
+function RegularService.available(): { any }
+	local out = {}
+	for _, npc in npcs do
+		if not npc.held and not MogService.isBusy(npc.def.id) then
+			table.insert(out, { id = npc.def.id, name = npc.def.name, regular = npc.def })
+		end
+	end
+	return out
+end
+
+-- A regular's rig (for the stage), or nil.
+function RegularService.model(id: number): Model?
+	local npc = byId[id]
+	return npc and npc.model
+end
+
+-- Holds a regular for the bracket: it stops wandering and can't be challenged.
+-- Releasing it sends it to `releaseAt` (a world point) so it doesn't walk off a stage.
+function RegularService.hold(id: number, on: boolean, releaseAt: Vector3?)
+	local npc = byId[id]
+	if not npc then
+		return
+	end
+	npc.held = on
+	if on then
+		setFrozen(npc, false)
+		standStill(npc)
+	elseif releaseAt then
+		npc.model:PivotTo(CFrame.new(releaseAt))
+		standStill(npc)
+	end
+end
+
+-- Puts a held regular at a spot on the stage, facing a point.
+function RegularService.place(id: number, at: Vector3, facing: Vector3?)
+	local npc = byId[id]
+	if not npc then
+		return
+	end
+	npc.model:PivotTo(if facing then CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) else CFrame.new(at))
+	standStill(npc)
 end
 
 -- Studio only (DevCommands): brings a regular to the player and starts the mog.

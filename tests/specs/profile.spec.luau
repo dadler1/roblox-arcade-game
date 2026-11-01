@@ -126,6 +126,18 @@ return function(t)
 		t.equal("wrong-type duelsOff defaults", ProfileSchema.reconcile({ duelsOff = "yes" }).duelsOff, false)
 	end
 
+	-- Flex (TN1): an old save has none; junk falls back to 0 and the count is whole.
+	do
+		t.equal("old save has no Flex", ProfileSchema.reconcile(v1Save()).flex, 0)
+		t.equal("Flex is kept", ProfileSchema.reconcile({ flex = 40 }).flex, 40)
+		t.equal("a negative Flex is dropped", ProfileSchema.reconcile({ flex = -5 }).flex, 0)
+		t.equal("a fractional Flex is floored", ProfileSchema.reconcile({ flex = 7.9 }).flex, 7)
+		t.equal("wrong-type Flex defaults", ProfileSchema.reconcile({ flex = "lots" }).flex, 0)
+		t.equal("the daily Flex window defaults empty", ProfileSchema.reconcile({}).flexToday.earned, 0)
+		t.equal("a junk daily Flex window defaults", ProfileSchema.reconcile({ flexToday = "x" }).flexToday.earned, 0)
+		t.equal("the daily Flex window is kept", ProfileSchema.reconcile({ flexToday = { t = 5, earned = 30 } }).flexToday.earned, 30)
+	end
+
 	-- Analytics fields (A5): kept when valid, defaulted when the wrong type.
 	do
 		local stored = v1Save() :: any

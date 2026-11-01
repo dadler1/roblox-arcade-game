@@ -547,6 +547,36 @@ Config.Regulars = {
 	},
 }
 
+-- Mog tournaments (TournamentRules, TournamentService): optional, every
+-- 10-15 minutes. A 2-minute sign-up at the arena podium, then a 4-player
+-- single-elimination bracket on the main stage; NPC regulars fill empty seats.
+-- Nobody is forced in. Rewards are fixed Flex points (never tickets, never
+-- random, nothing staked), capped per day.
+Config.Tournament = {
+	Size = 4, -- seats in the bracket (two semi-finals, a final)
+	FirstSignupDelay = 120, -- seconds after the server starts until the first sign-up
+	IntervalMin = 600, -- seconds from the end of one tournament to the next sign-up
+	IntervalMax = 900,
+	SignupSeconds = 120,
+	FullStartSeconds = 10, -- when four players have signed up, the window closes after this
+	MinEntrants = 1, -- a tournament needs this many players (NPCs fill the rest)
+	BracketIntroSeconds = 6, -- from the bracket being set to the first match
+	BreakSeconds = 8, -- between played matches
+	SimSeconds = 4, -- after a match between two regulars (settled instantly, shown on the screen)
+	MatchTimeoutSeconds = 150, -- a played match this slow is settled by a seeded coin
+	StartRetrySeconds = 10, -- how long a match call waits for a contestant who is busy
+	ResultsSeconds = 25, -- the champion banner stays on the screen this long
+	JoinGapSeconds = 1, -- least gap between two sign-up calls from one player
+	PromptDistance = 10,
+	CardSeconds = 12, -- the full sign-up card stays this long, then shrinks to a one-line pill
+	BannerTop = 128, -- the banner's top edge in pixels: below the toasts and the first-steps hint
+	-- Flex points by placing, and the most one player can earn per day (the same daily
+	-- window as the ticket caps). Flex is a personal meter: no list ranks players by it.
+	Flex = { champion = 25, finalist = 15, semi = 10 },
+	FlexDailyCap = 100,
+	Pitch = "Play arcade games, win style, mog your friends in the arena.",
+}
+
 Config.Shop = {
 	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes
 }
