@@ -463,7 +463,8 @@ Config.Mog = {
 	ReadsToWin = 2, -- best of 3
 	MaxReads = 5, -- washes included; then the leader wins, level is a draw
 	MoveSeconds = 1.5, -- every move animation is cut to this length, free or paid
-	PickSeconds = 3, -- the pick window
+	KeyPoseSeconds = 0.45, -- when a move's key pose lands, from the moment the reveal shows
+	PickSeconds = 4, -- the pick window (closes early once both have picked, see MogCutscene.EarlyCloseSeconds)
 	PickGraceSeconds = 0.3, -- network allowance after the window; later picks are rejected
 	MaxClones = 6, -- stunt doubles alive at once, across the whole server
 	-- Challenges (MogFlow). Every mog is opt-in each time.
@@ -491,6 +492,8 @@ Config.Mog = {
 	PickGapSeconds = 0.1,
 	RespondGapSeconds = 0.3,
 	SettingGapSeconds = 0.5,
+	SkipGapSeconds = 0.3,
+	RematchGapSeconds = 0.3,
 	-- Reports: preset reasons only (no free text), for someone from the last mog.
 	ReportWindowSeconds = 180,
 	ReportGapSeconds = 5,
@@ -523,6 +526,37 @@ Config.MogCutscene = {
 	MarkTopOffset = 0.05, -- half the thickness of a floor mark (its Position is its middle)
 	BehindDistance = 12.5, -- the blend-out ends this far behind the player (the default Custom distance)
 	SpectatorRange = 120, -- studs: MogShow reaches players this close to the pair
+	-- Beat lengths in seconds (MogTimeline; the shots for each beat in MogShots add up to the same).
+	WarpSeconds = 1.2, -- beat 1: fade out, move both players onto the pad, fade in
+	WarpFadeSeconds = 0.3, -- the warp itself happens this long into the beat, behind the fade
+	EstablishSeconds = 1.2,
+	CloseUpSeconds = 1.4, -- each of the two close-ups
+	ShortIntroSeconds = 1.5, -- one two-shot in place of beats 2 to 4, after a player's first mog this session
+	StageWalkSeconds = 1.5, -- tournament: walk to the marks
+	StageBackSeconds = 2, -- tournament: the reverse-angle opening
+	StageVersusSeconds = 1.2, -- tournament: the versus two-shot
+	StageCutscene = false, -- tournament matches use the stage opening (card MC6 turns this on)
+	FirstReadDelaySeconds = 1, -- a match with no intro (a tournament, for now) opens its first read this long after it starts
+	PickSetupSeconds = 0.4, -- before the first read: the camera settles and the pedestals rise
+	EarlyCloseSeconds = 0.4, -- a read closes this long after the second pick
+	SuspenseSeconds = 0.6,
+	RevealBeatSeconds = 1.5, -- the moves play (Config.Mog.MoveSeconds), then the reaction
+	ClashSeconds = 1.2, -- an extra beat when both played the same move (a signature or flourish decides)
+	ReactionSeconds = 1,
+	BackToPickSeconds = 0.6,
+	CannonSeconds = 1.8,
+	WinnerSeconds = 2.5,
+	StageWinnerSeconds = 4,
+	ForfeitEndSeconds = 2.5, -- the one who stayed after a leave
+	RematchSeconds = 8, -- the end pedestals stay up this long; both say yes or both go back
+	SkipBlendSeconds = 0.3, -- a skip jumps to this long before the next beat
+	CeilingSeconds = 52, -- the longest a mog can run, intro to winner moment, over every run of up to five reads (mogtimeline.spec plays them all; the design doc's 50 s missed two washes between three clashes)
+	-- The warp onto the challenge pad (MogService).
+	WarpEnabled = true, -- false: casual mogs are played where the players stand (the in-place layout)
+	WarpBehindStuds = 3, -- both are placed this far behind their marks; the client walks them on
+	StreamTimeoutSeconds = 1, -- most the server waits for the pad to stream in before it moves a player
+	ReturnPendingSeconds = 15, -- a player who died or respawned is put back at their old spot if they spawn within this
+	PracticeBotDistance = 6, -- studs in front of the player where the practice bot's mark goes
 }
 
 -- NPC regulars (RegularService, RegularRules, Regulars): named arcade

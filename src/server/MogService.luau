@@ -4,14 +4,26 @@
 -- the end of the mog. The rules are in MogFlow (who may challenge whom) and
 -- MogRules (the match); this wires them to players, remotes and characters.
 --
+-- The mog is a directed cutscene (docs/mog-cutscene.md): MogTimeline decides when
+-- each beat happens, every message carries server times (GetServerTimeNow) so both
+-- contestants and nearby spectators cut together, and a casual mog is played on
+-- the challenge pad. Accepting moves both players onto the pad (one mog at a time;
+-- the in-place layout, where nobody is moved, when it is busy), and every way out
+-- (Done, leave, forfeit, death, respawn, disconnect, report) puts them back.
+--
 -- Policy conditions (docs/review-policy-mog.md) kept here:
 --  * Opt-in every time: a challenge waits for an explicit accept; Duels off;
 --    the Roblox block list (reported by the client) and anyone reported.
 --  * Picks are held in MogRules and revealed together; a pick outside the
 --    window is rejected; every remote is type-checked and throttled.
---  * The real avatar is never moved. The loser's stunt double is a server clone
---    launched from a cartoon cannon (no damage, no impact effects); clones are
---    capped (MogRules.canSpawnClone) and a confetti pop shows instead at the cap.
+--  * The loser's stunt double is a server clone launched from a cartoon cannon (no
+--    damage, no impact effects); clones are capped (MogRules.canSpawnClone) and a
+--    confetti pop shows instead at the cap. A real avatar is never flung or
+--    ragdolled: the only thing done to it is the consented move onto the pad and
+--    back (a placement with the velocity cleared).
+--  * A report ends the mog with no result for either player, and no cannon.
+--  * MogShow (spectators) carries only public facts; a pick never reaches it before
+--    the reveal plays (MogTimeline.showMessage).
 --  * Only preset lines (MogMoves.Callouts); no free text; no tallies are kept,
 --    shown or saved; nothing pays tickets.
 
@@ -22,10 +34,12 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
+local MogTimeline = require(Shared.MogTimeline)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local MogFlow = require(script.Parent.MogFlow)
+local MogPlacement = require(script.Parent.MogPlacement)
 local MogRules = require(script.Parent.MogRules)
 local RegularRules = require(script.Parent.RegularRules)
 
@@ -42,6 +56,11 @@ local nextMatchId = 0
 local clonesFolder: Folder? = nil
 local regularHandler: ((Player, number) -> ())? = nil
 local busyCheck: ((Player) -> boolean)? = nil -- TournamentService: a signed-up player isn't free for a casual mog
+local padOwner: any = nil -- the casual mog holding the challenge pad (one at a time)
+local seenIntro: { [number]: boolean } = {} -- who has watched the full intro this server session
+local pendingReturn: { [Player]: { cf: CFrame, expires: number } } = {} -- a player who died or reset in a mog, to put back on spawn
+local startMatch: any, runNpc: any -- defined below (a rematch starts a match from inside the end of one)
+local CS = Config.MogCutscene
 
 -- Reports are kept for review; there is no tally per player.
 MogService.reports = {} :: { { reporter: number, reported: number, reason: string, at: number } }
@@ -57,6 +76,12 @@ local NOTICE = {
 	TargetPending = "They already have a challenge waiting.",
 	YouDuelsOff = "Turn Duels on to challenge someone.",
 }
+
+-- The rules and the loop run on os.clock; messages carry server time, so every client schedules
+-- the same beat against its own GetServerTimeNow.
+local function stamp(clockTime: number): number
+	return clockTime + (workspace:GetServerTimeNow() - os.clock())
+end
 
 local function send(part: any, payload: { [string]: any })
 	if part.player and part.player.Parent then
@@ -388,6 +413,170 @@ local function launchDouble(loser: any, winner: any)
 	end)
 end
 
+-- Layout, the warp and the way back ---------------------------------------------------
+
+-- A character in shape to be moved: alive, with a humanoid and a root. The practice bot has no body.
+local function bodyReady(part: any): boolean
+	if part.bot then
+		return true
+	end
+	local character = characterOf(part)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return character ~= nil and humanoid ~= nil and humanoid.Health > 0 and character:FindFirstChild("HumanoidRootPart") ~= nil
+end
+
+local function rootOf(part: any): BasePart?
+	local character = characterOf(part)
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- The two floor marks facing each other, as CFrames.
+local function faceMarks(p1: Vector3, p2: Vector3): { CFrame }
+	return {
+		CFrame.lookAt(p1, Vector3.new(p2.X, p1.Y, p2.Z)),
+		CFrame.lookAt(p2, Vector3.new(p1.X, p2.Y, p1.Z)),
+	}
+end
+
+-- The floor under a standing avatar.
+local function floorUnder(part: any, root: BasePart): Vector3
+	local character = characterOf(part)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local lift = (if humanoid then humanoid.HipHeight else 2) + root.Size.Y / 2
+	return Vector3.new(root.Position.X, root.Position.Y - lift, root.Position.Z)
+end
+
+-- Where each of the two stands now, for a mog played in place. A rig-less opponent (the
+-- practice bot) gets a mark in front of the player.
+local function inPlaceMarks(a: any, b: any): { CFrame }
+	local ra, rb = rootOf(a), rootOf(b)
+	local pa = if ra then floorUnder(a, ra) else nil
+	local pb = if rb then floorUnder(b, rb) else nil
+	if pa and not pb then
+		pb = MogPlacement.spotAhead(pa, (ra :: BasePart).CFrame.LookVector, CS.PracticeBotDistance)
+	elseif pb and not pa then
+		pa = MogPlacement.spotAhead(pb, (rb :: BasePart).CFrame.LookVector, CS.PracticeBotDistance)
+	elseif not pa or not pb then
+		pa, pb = Vector3.new(-3, 0, 0), Vector3.new(3, 0, 0)
+	end
+	return faceMarks(pa, MogPlacement.separate(pa, pb, 1))
+end
+
+-- Decides where a casual mog is played. The pad if it is free and both are in shape to be
+-- moved; otherwise right where they stand (the in-place layout, nobody is moved).
+-- Returns the layout and the two marks (seat 1, seat 2) as floor CFrames.
+local function chooseLayout(a: any, b: any): (string, { CFrame })
+	local pad = MogService.padMarks()
+	local layout = MogPlacement.layout({
+		warp = CS.WarpEnabled,
+		padExists = pad ~= nil,
+		padFree = padOwner == nil,
+		ready = { bodyReady(a), bodyReady(b) },
+	})
+	if layout == "pad" and pad then
+		return "pad", faceMarks(pad[1], pad[2])
+	end
+	return "inPlace", inPlaceMarks(a, b)
+end
+
+-- Waits for the pad to stream in around a player before they are moved there.
+local function streamPad(m: any)
+	if not workspace.StreamingEnabled then
+		return
+	end
+	local waiting = 0
+	for i, part in m.parts do
+		if part.player then
+			waiting += 1
+			task.spawn(function()
+				pcall(function()
+					part.player:RequestStreamAroundAsync(m.marks[i].Position, CS.StreamTimeoutSeconds)
+				end)
+				waiting -= 1
+			end)
+		end
+	end
+	local deadline = os.clock() + CS.StreamTimeoutSeconds + 0.5
+	while waiting > 0 and os.clock() < deadline do
+		task.wait(0.05)
+	end
+end
+
+-- Puts one contestant a few studs behind their mark, facing the other, and notes where they
+-- were. The client walks them onto the mark. Never flings: it is a move to a standing spot
+-- with the velocity cleared, and a seated avatar is stood up first.
+local function placeOnMark(m: any, part: any, i: number)
+	local character = characterOf(part)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not root then
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	part.returnCF = character:GetPivot()
+	local lift = (if humanoid then humanoid.HipHeight else 2) + root.Size.Y / 2
+	local at, facing = MogPlacement.standAt(m.marks[i].Position, m.marks[3 - i].Position, lift, CS.WarpBehindStuds)
+	if humanoid and humanoid.Sit then
+		humanoid.Sit = false
+	end
+	character:PivotTo(CFrame.lookAt(at, facing))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+end
+
+-- Takes a contestant back to where they accepted. If their avatar is gone or dead (they died,
+-- reset or are leaving) the spot waits for their next spawn.
+local function warpBack(m: any, part: any, reason: string)
+	local cf = part.returnCF
+	part.returnCF = nil
+	local character = characterOf(part)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local bodyOk = root ~= nil and (humanoid == nil or humanoid.Health > 0)
+	local plan = MogPlacement.returnPlan(m.layout, reason, cf ~= nil, bodyOk)
+	if plan == "back" then
+		character:PivotTo(cf)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	elseif plan == "onSpawn" and part.player then
+		pendingReturn[part.player] = { cf = cf, expires = os.clock() + CS.ReturnPendingSeconds }
+	end
+end
+
+-- Spectators -----------------------------------------------------------------------------
+
+-- The public MogShow broadcast: players near the pair see what the server shows (names, the
+-- read, who has locked in, and the moves only from the moment they play). MogTimeline builds
+-- the payload from a whitelist, so a pick cannot ride along early. Blocked pairs get nothing.
+local function spectate(m: any, stage: string, extra: { [string]: any }?, at: number?)
+	local facts: { [string]: any } = { matchId = m.id, layout = m.layout, marks = m.marks, names = { m.parts[1].name, m.parts[2].name } }
+	if extra then
+		for k, v in extra do
+			facts[k] = v
+		end
+	end
+	local message = MogTimeline.showMessage(stage, facts, at or workspace:GetServerTimeNow())
+	if not message then
+		return
+	end
+	local centre = (m.marks[1].Position + m.marks[2].Position) / 2
+	for _, other in Players:GetPlayers() do
+		if not m.byId[other.UserId] then
+			local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			if root and MogTimeline.inRange((root.Position - centre).Magnitude) then
+				local blocked = false
+				for _, part in m.parts do
+					if part.player and isBlockedPair(other, part.player) then
+						blocked = true
+					end
+				end
+				if not blocked then
+					Net.event("MogShow"):FireClient(other, message)
+				end
+			end
+		end
+	end
+end
+
 -- A match ------------------------------------------------------------------
 
 local function nameOf(m: any): (any) -> string
@@ -400,19 +589,140 @@ local function opponentOf(m: any, part: any): any
 	return if m.parts[1] == part then m.parts[2] else m.parts[1]
 end
 
-local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?)
+-- Waits until the time `getTime()` gives has passed, or until `m[flag]` is set. The time may
+-- move while we wait (a Skip pulls it in).
+local function sleepUntil(m: any, flag: string, getTime: () -> number)
+	while not m[flag] and os.clock() < getTime() do
+		task.wait(math.clamp(getTime() - os.clock(), 0.01, 0.05))
+	end
+end
+
+-- Everyone is out: the match is over for good and its books are closed.
+local function finishMatch(m: any)
+	if m.finished then
+		return
+	end
+	m.finished = true
+	for _, c in m.conns do
+		c:Disconnect()
+	end
+	m.conns = {}
+	if not m.handedOver then
+		flow:finish(m.parts[1].id, m.parts[2].id)
+		if padOwner == m then
+			padOwner = nil
+		end
+		spectate(m, "closed")
+	end
+end
+
+-- One contestant leaves the cutscene: back to where they accepted (unless they walked to a
+-- cabinet themselves), and the client is told to hand everything back.
+local function exitPart(m: any, part: any, reason: string)
+	if part.exited then
+		return
+	end
+	part.exited = true
+	if part.player and matchOf[part.player] == m then
+		matchOf[part.player] = nil
+	end
+	warpBack(m, part, reason) -- "ingame": they sat down at a cabinet themselves, so they stay there
+	send(part, { kind = "exit", reason = reason })
+	if m.parts[1].exited and m.parts[2].exited then
+		finishMatch(m)
+	end
+end
+
+local function exitMatch(m: any, reason: string)
+	for _, part in m.parts do
+		exitPart(m, part, reason)
+	end
+end
+
+-- The rematch happens: the same two, the same marks, a short intro and no warp.
+local function doRematch(m: any)
+	if m.finished then
+		return
+	end
+	m.handedOver = true
+	for _, c in m.conns do
+		c:Disconnect()
+	end
+	m.conns = {}
+	m.finished = true
+	local fresh = startMatch(m.parts[1], m.parts[2], { rematch = true, layout = m.layout, marks = m.marks })
+	fresh.npc = m.npc
+	if m.npc then
+		runNpc(fresh, m.npc.player, m.npc.part, m.npc.chooser, m.npc.delayMin, m.npc.delayMax)
+	end
+end
+
+-- After the result: the cannon, the winner moment and (casual) the rematch window, then everyone goes home.
+local function runEnding(m: any)
+	sleepUntil(m, "finished", function()
+		return m.endsClock
+	end)
+	if m.finished then
+		return
+	end
+	if not m.ending.rematchUntil or m.noRematch then
+		exitMatch(m, "end")
+		return
+	end
+	while not m.finished do
+		local result = m.rematch:expire(os.clock())
+		if m.noRematch or result == "declined" or result == "timeout" then
+			break
+		elseif result == "start" then
+			doRematch(m)
+			return
+		end
+		task.wait(0.05)
+	end
+	exitMatch(m, "end")
+end
+
+local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?, startClock: number?, noResult: boolean?)
 	if m.concluded then
 		return
 	end
 	m.concluded = true
 	m.ended = true
-	for _, c in m.conns do
-		c:Disconnect()
-	end
-	m.conns = {}
+	local from = startClock or os.clock()
 	local lines = MogFlow.endLines(winnerId, nameOf(m))
+	local winner = if winnerId then m.byId[winnerId] else nil
+	local loser = if winner then opponentOf(m, winner) else nil
+
+	-- Can the two play again? Casual only, and only if nobody left and both are still here.
+	local rematchOffered = not noResult and not m.tournament and not forfeit and leaver == nil
 	for _, part in m.parts do
-		if part ~= leaver then
+		local present = part.bot or part.player and part.player.Parent ~= nil or part.regular ~= nil and characterOf(part) ~= nil
+		if not present then
+			rematchOffered = false
+		end
+	end
+	local ending = MogTimeline.afterMatch(from, {
+		winner = winner ~= nil,
+		drawn = drawn,
+		forfeit = forfeit,
+		tournament = m.tournament,
+		rematch = rematchOffered,
+	})
+	m.ending = ending
+	m.endsClock = ending.endsAt
+	m.rematch = MogTimeline.newRematchVote({ m.parts[1].id, m.parts[2].id }, MogTimeline.autoIds({ m.parts[1].id, m.parts[2].id }))
+	if ending.rematchUntil then
+		m.rematch:open(ending.rematchUntil)
+	end
+	m.skip:close()
+	if not m.tournament and not noResult and not forfeit then
+		m.skip:open("winner", ending.winnerAt, ending.endsAt)
+	end
+
+	for _, part in m.parts do
+		if noResult then
+			send(part, { kind = "closed", reason = "report" })
+		elseif part ~= leaver then
 			local other = opponentOf(m, part)
 			send(part, {
 				kind = "over",
@@ -426,10 +736,12 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 				opponent = { id = other.id, name = other.name },
 				tournament = m.tournament == true,
 				-- A tournament has no rematch button: the bracket moves on.
-				canRematch = not other.bot
-					and not m.tournament
-					and leaver == nil
-					and ((other.player ~= nil and other.player.Parent ~= nil) or (other.regular ~= nil and characterOf(other) ~= nil)),
+				canRematch = rematchOffered,
+				winnerSeat = if winner then (if m.parts[1] == winner then 1 else 2) else nil,
+				cannonAt = if ending.cannonAt then stamp(ending.cannonAt) else nil,
+				winnerAt = stamp(ending.winnerAt),
+				endsAt = stamp(ending.endsAt),
+				rematch = if rematchOffered then { open = true, untilAt = stamp(ending.rematchUntil) } else nil,
 			})
 			if part.player and not forfeit then
 				-- The onboarding funnel; also ends the first-steps hint. Never lets analytics break the cleanup below.
@@ -439,11 +751,27 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 			send(part, { kind = "closed" })
 		end
 		if part.player then
-			matchOf[part.player] = nil
 			recent[part.player] = { userId = opponentOf(m, part).id, at = os.clock() }
 		end
 	end
-	flow:finish(m.parts[1].id, m.parts[2].id)
+	if not noResult then
+		spectate(m, "over", {
+			winnerSeat = if winner then (if m.parts[1] == winner then 1 else 2) else nil,
+			drawn = drawn,
+			cannonAt = if ending.cannonAt then stamp(ending.cannonAt) else nil,
+			winnerAt = stamp(ending.winnerAt),
+			endsAt = stamp(ending.endsAt),
+		})
+	end
+
+	-- Whoever left is out at once. A tournament match and a report end everything now; otherwise
+	-- the others stay for the winner moment and the rematch window.
+	if leaver then
+		exitPart(m, leaver, leaver.exitReason or "left")
+	end
+	if m.tournament or noResult then
+		exitMatch(m, if noResult then "report" else "end")
+	end
 
 	-- A tournament match tells its bracket who took it (nil: a draw or an abort).
 	local onDone = m.onDone
@@ -452,31 +780,59 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 		task.spawn(onDone, winnerId, drawn)
 	end
 
-	-- The stage direction: the winner cheers; the loser is launched, then
-	-- gets a friendly wave. A leaver owes nothing; a draw is just a wave.
-	task.spawn(function()
-		local winner = if winnerId then m.byId[winnerId] else nil
-		if winner then
-			local loser = opponentOf(m, winner)
-			playAnimation(winner, MogMoves.VictoryAnimation)
-			if not forfeit then
-				launchDouble(loser, winner)
-				task.wait(Config.Mog.CannonLoadSeconds + Config.Mog.CloneSeconds + 0.3)
-				playAnimation(loser, MogMoves.ConsolationAnimation)
+	-- The stage direction: the winner cheers; the loser is launched, then gets a friendly wave.
+	-- A leaver owes nothing, a draw is just a wave and a report shows nothing at all.
+	if not noResult then
+		task.spawn(function()
+			local function waitFor(untilClock: number)
+				local seconds = untilClock - os.clock()
+				if seconds > 0 then
+					task.wait(seconds)
+				end
+				return not m.cancelled
 			end
-		elseif drawn then
-			for _, part in m.parts do
-				playAnimation(part, MogMoves.ConsolationAnimation)
+			if winner and loser then
+				if forfeit then
+					playAnimation(winner, MogMoves.VictoryAnimation)
+				else
+					if not waitFor(ending.cannonAt) then
+						return
+					end
+					launchDouble(loser, winner)
+					if not waitFor(ending.winnerAt) then
+						return
+					end
+					playAnimation(winner, MogMoves.VictoryAnimation)
+					playAnimation(loser, MogMoves.ConsolationAnimation)
+				end
+			elseif drawn then
+				for _, part in m.parts do
+					playAnimation(part, MogMoves.ConsolationAnimation)
+				end
 			end
-		end
-	end)
+		end)
+	end
+	if not m.tournament and not noResult then
+		task.spawn(runEnding, m)
+	end
 end
 
-local function forfeit(m: any, part: any)
+-- A contestant leaves, dies, resets, disconnects or sits at a cabinet.
+local function forfeit(m: any, part: any, reason: string?)
+	if m.finished then
+		return
+	end
+	if m.concluded then
+		-- The result is in and the end is showing: leaving is Done, and the others go home too.
+		m.noRematch = true
+		exitPart(m, part, reason or "left")
+		return
+	end
 	if m.ended then
 		return
 	end
 	m.ended = true
+	part.exitReason = reason or "left"
 	local rules = m.rules
 	if rules.phase == "over" then
 		-- The last read was decided and its reveal is still showing: the real
@@ -488,17 +844,48 @@ local function forfeit(m: any, part: any)
 	conclude(m, winnerId, false, true, part)
 end
 
-local function reveal(m: any, result: any)
+-- A report ends the mog with no result for anyone, no cannon, and nobody "wins" by it.
+local function endNoResult(m: any)
+	if m.finished then
+		return
+	end
+	m.cancelled = true
+	m.noRematch = true
+	if m.concluded then
+		exitMatch(m, "report")
+		return
+	end
+	m.ended = true
+	conclude(m, nil, false, true, nil, nil, true)
+end
+
+local function reveal(m: any, result: any, plan: any)
 	local lines = MogFlow.readLines(result, nameOf(m))
 	local picks = {}
+	local moves = {}
 	for i, part in m.parts do
 		local pick = result.picks[part.id]
 		if pick then
 			picks[i] = { userId = part.id, move = pick.move, signature = pick.signature, line = lines.moves[part.id] }
-			playAnimation(part, animationOf(m.byId[part.id], pick.move, pick.signature))
+			moves[i] = pick.move
 		else
 			picks[i] = { userId = part.id, missed = true }
+			moves[i] = ""
 		end
+	end
+	local winnerSeat = nil
+	if result.winner ~= nil then
+		winnerSeat = if m.parts[1].id == result.winner then 1 else 2
+	end
+	local wins = { [1] = result.wins[m.parts[1].id], [2] = result.wins[m.parts[2].id] }
+	local ending = nil
+	if result.matchOver then
+		ending = MogTimeline.afterMatch(plan.reactionEndsAt, {
+			winner = result.matchWinner ~= nil,
+			drawn = result.drawn,
+			tournament = m.tournament,
+			rematch = not m.tournament,
+		})
 	end
 	local message = {
 		kind = "reveal",
@@ -507,17 +894,62 @@ local function reveal(m: any, result: any)
 		effect = lines.effect,
 		won = lines.won,
 		winner = result.winner,
-		wins = { [1] = result.wins[m.parts[1].id], [2] = result.wins[m.parts[2].id] },
+		wins = wins,
 		seconds = Config.Mog.RevealSeconds,
+		-- The cutscene's schedule, in server time.
+		moves = moves,
+		reason = result.reason,
+		winnerSeat = winnerSeat,
+		showAt = stamp(plan.showAt),
+		keyAt = stamp(plan.keyAt),
+		clashAt = if plan.clashAt then stamp(plan.clashAt) else nil,
+		reactionAt = stamp(plan.reactionAt),
+		reactionEndsAt = stamp(plan.reactionEndsAt),
+		nextAt = if plan.nextOpensAt then stamp(plan.nextOpensAt) else nil,
+		matchOver = result.matchOver,
+		cannonAt = if ending and ending.cannonAt then stamp(ending.cannonAt) else nil,
+		winnerAt = if ending then stamp(ending.winnerAt) else nil,
+		endsAt = if ending then stamp(ending.endsAt) else nil,
 	}
 	for _, part in m.parts do
 		send(part, message)
 	end
+	-- The moves play when the reveal shows (the server starts them, so spectators see them
+	-- through replication); the spectator broadcast goes out then too, never before.
+	local showClock = plan.showAt
+	task.delay(math.max(0, showClock - os.clock()), function()
+		if m.finished or m.cancelled then
+			return
+		end
+		for _, part in m.parts do
+			local pick = result.picks[part.id]
+			if pick then
+				playAnimation(part, animationOf(part, pick.move, pick.signature))
+			end
+		end
+		spectate(m, "reveal", {
+			read = result.read,
+			wins = wins,
+			moves = moves,
+			reason = result.reason,
+			effect = lines.effect,
+			winnerSeat = winnerSeat,
+			showAt = stamp(showClock),
+			nextAt = if plan.nextOpensAt then stamp(plan.nextOpensAt) else nil,
+		}, stamp(showClock))
+	end)
 end
 
-local function openRead(m: any)
+local function readyFlags(m: any): { boolean }
+	return { m.rules.picks[m.parts[1].id] ~= nil, m.rules.picks[m.parts[2].id] ~= nil }
+end
+
+local function openRead(m: any, window: any)
 	local rules = m.rules
-	rules:openRead(os.clock())
+	rules:openRead(window.opensAt)
+	m.window = window
+	m.bothPickedAt = nil
+	m.closeAt = nil
 	for _, part in m.parts do
 		local view = rules:view(part.id)
 		local other = opponentOf(m, part)
@@ -528,34 +960,105 @@ local function openRead(m: any)
 			mine = view.wins[part.id],
 			theirs = view.wins[other.id],
 			signatureAvailable = view.signatureAvailable,
+			opensAt = stamp(window.opensAt),
+			closesAt = stamp(window.closesAt),
 		})
+	end
+	local view = rules:view(m.parts[1].id)
+	spectate(m, "read", {
+		read = view.read,
+		wins = { rules.wins[m.parts[1].id], rules.wins[m.parts[2].id] },
+		ready = readyFlags(m),
+		opensAt = stamp(window.opensAt),
+		closesAt = stamp(window.closesAt),
+	})
+end
+
+-- A pick landed: tell the spectators who is ready, and if that makes both, close the read soon.
+local function afterCommit(m: any)
+	local a, b = m.parts[1], m.parts[2]
+	local view = m.rules:view(a.id)
+	spectate(m, "read", {
+		read = view.read,
+		wins = { m.rules.wins[a.id], m.rules.wins[b.id] },
+		ready = readyFlags(m),
+		opensAt = stamp(m.window.opensAt),
+		closesAt = stamp(m.window.closesAt),
+	})
+	if m.rules.picks[a.id] and m.rules.picks[b.id] and not m.closeAt then
+		m.bothPickedAt = os.clock()
+		m.closeAt = MogTimeline.earlyClose(m.window, m.bothPickedAt)
+		for _, part in m.parts do
+			send(part, { kind = "closing", read = view.read, closesAt = stamp(m.closeAt) })
+		end
 	end
 end
 
 local function runLoop(m: any)
 	local rules = m.rules
-	task.wait(Config.Mog.BetweenReadsSeconds)
+	-- The opening. On the pad the warp happens behind the fade, a moment into the first beat.
+	if m.layout == "pad" and m.intro.warpSeconds > 0 then
+		streamPad(m)
+		sleepUntil(m, "ended", function()
+			return m.startClock + CS.WarpFadeSeconds
+		end)
+		if m.ended then
+			return
+		end
+		for i, part in m.parts do
+			placeOnMark(m, part, i)
+		end
+	end
+	-- The intro can be cut short by both players pressing Skip.
+	sleepUntil(m, "ended", function()
+		return m.introEndsClock
+	end)
+	if m.ended then
+		return
+	end
+	m.skip:close()
+	local opens = m.introEndsClock + (if m.intro.kind == "none" then CS.FirstReadDelaySeconds else CS.PickSetupSeconds)
 	while not m.ended do
-		openRead(m)
-		while not m.ended and not rules:ready(os.clock()) do
-			task.wait(0.05)
+		sleepUntil(m, "ended", function()
+			return opens
+		end)
+		if m.ended then
+			return
+		end
+		local window = MogTimeline.window(opens)
+		openRead(m, window)
+		-- The read closes when the window runs out, or a moment after both have picked.
+		while not m.ended do
+			local t = os.clock()
+			if m.closeAt then
+				if t >= m.closeAt then
+					break
+				end
+			elseif t > rules:closesAt() then
+				break
+			end
+			task.wait(0.03)
 		end
 		if m.ended then
 			return
 		end
+		local resolveAt = m.closeAt or window.resolveAt
 		local result = rules:resolve(os.clock(), function(info)
 			return MogFlow.flourishWinner(m.seed, info.read, info.players)
 		end)
-		reveal(m, result)
-		task.wait(Config.Mog.RevealSeconds)
+		local plan = MogTimeline.afterResolve(resolveAt, result.reason, result.matchOver)
+		reveal(m, result, plan)
+		sleepUntil(m, "ended", function()
+			return plan.reactionEndsAt
+		end)
 		if m.ended then
 			return
 		end
 		if result.matchOver then
-			conclude(m, result.matchWinner, result.drawn, false, nil)
+			conclude(m, result.matchWinner, result.drawn, false, nil, plan.reactionEndsAt)
 			return
 		end
-		task.wait(Config.Mog.BetweenReadsSeconds)
+		opens = plan.nextOpensAt
 	end
 end
 
@@ -566,12 +1069,16 @@ local function run(m: any)
 		warn("[MogService] mog loop failed:", err)
 		m.ended = true
 		conclude(m, nil, true, true, nil)
+		exitMatch(m, "error")
 	end
 end
 
 -- `options.tournament` marks a bracket match (no rematch button); `options.onDone`
--- is called once with the winner's id (nil for a draw or an abort).
-local function startMatch(a: any, b: any, options: any?)
+-- is called once with the winner's id (nil for a draw or an abort); `options.marks` are
+-- the stage's two floor positions for that bracket match. `options.rematch` with
+-- `options.layout` and `options.marks` continues the same pair without a warp.
+startMatch = function(a: any, b: any, options: any?)
+	local opt = options or {}
 	nextMatchId += 1
 	local m = {
 		id = nextMatchId,
@@ -581,25 +1088,87 @@ local function startMatch(a: any, b: any, options: any?)
 		seed = nextMatchId * 7919 + os.time() % 100003,
 		ended = false,
 		concluded = false,
+		finished = false,
 		conns = {},
-		tournament = options and options.tournament == true,
-		onDone = options and options.onDone,
+		tournament = opt.tournament == true,
+		onDone = opt.onDone,
 	}
+	for _, part in m.parts do
+		part.exited = false
+	end
+
+	if opt.layout then
+		m.layout, m.marks = opt.layout, opt.marks
+	elseif m.tournament and opt.marks then
+		m.layout, m.marks = "stage", faceMarks(opt.marks[1], opt.marks[2])
+	elseif m.tournament then
+		m.layout, m.marks = "stage", inPlaceMarks(a, b)
+	else
+		m.layout, m.marks = chooseLayout(a, b)
+	end
+	if m.layout == "pad" then
+		padOwner = m
+	end
+
+	-- The opening: the full one the first time a player sees it, a short one after.
+	local seen = true
+	for _, part in m.parts do
+		if part.player and not seenIntro[part.id] then
+			seen = false
+		end
+	end
+	local kind = MogTimeline.introKind(m.layout, seen, opt.rematch == true)
+	m.intro = MogTimeline.intro(kind, { layout = m.layout, warp = not opt.rematch })
+	if kind == "full" then
+		for _, part in m.parts do
+			if part.player then
+				seenIntro[part.id] = true
+			end
+		end
+	end
+	m.startClock = os.clock()
+	m.introEndsClock = m.startClock + m.intro.seconds
+	m.skip = MogTimeline.newSkipVote({ a.id, b.id }, MogTimeline.autoIds({ a.id, b.id }))
+	if m.intro.skipFrom then
+		m.skip:open("intro", m.startClock + m.intro.skipFrom, m.startClock + m.intro.skipUntil)
+	end
+
 	for _, part in m.parts do
 		if part.player then
 			matchOf[part.player] = m
-			-- Sitting down at a game cabinet leaves the mog.
+			-- Sitting down at a game cabinet leaves the mog, and so does losing the avatar.
 			table.insert(
 				m.conns,
 				part.player:GetAttributeChangedSignal("InGame"):Connect(function()
 					if part.player:GetAttribute("InGame") then
-						forfeit(m, part)
+						forfeit(m, part, "ingame")
 					end
 				end)
 			)
+			table.insert(
+				m.conns,
+				part.player.CharacterRemoving:Connect(function()
+					forfeit(m, part, "removing")
+				end)
+			)
+			local humanoid = part.player.Character and part.player.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				table.insert(
+					m.conns,
+					humanoid.Died:Connect(function()
+						forfeit(m, part, "died")
+					end)
+				)
+			end
 		end
 	end
-	for _, part in m.parts do
+
+	local beats = {}
+	for _, beat in m.intro.beats do
+		table.insert(beats, { name = beat.name, at = stamp(m.startClock + beat.at), ends = stamp(m.startClock + beat.ends) })
+	end
+	local opensFirst = m.introEndsClock + (if kind == "none" then CS.FirstReadDelaySeconds else CS.PickSetupSeconds)
+	for i, part in m.parts do
 		local other = opponentOf(m, part)
 		send(part, {
 			kind = "start",
@@ -609,8 +1178,22 @@ local function startMatch(a: any, b: any, options: any?)
 			readsToWin = Config.Mog.ReadsToWin,
 			canReport = other.player ~= nil,
 			tournament = m.tournament,
+			-- The cutscene's plan, in server time.
+			layout = m.layout,
+			marks = m.marks,
+			seat = i,
+			intro = kind,
+			rematch = opt.rematch == true,
+			introBeats = beats,
+			startedAt = stamp(m.startClock),
+			warpAt = if m.layout == "pad" and m.intro.warpSeconds > 0 then stamp(m.startClock + CS.WarpFadeSeconds) else nil,
+			skipFrom = if m.intro.skipFrom then stamp(m.startClock + m.intro.skipFrom) else nil,
+			introEndsAt = stamp(m.introEndsClock),
+			firstReadAt = stamp(opensFirst),
+			opponentKind = if other.player then "player" else "regular",
 		})
 	end
+	spectate(m, "start", { readsToWin = Config.Mog.ReadsToWin })
 	task.spawn(run, m)
 	return m
 end
@@ -626,8 +1209,32 @@ local function endChallenge(fromId: number, toId: number, message: string?)
 	end
 end
 
+-- A rematch vote from a player (the Rematch pedestal, or the old end card's button).
+local function castRematch(m: any, player: Player, yes: boolean)
+	local part = m.byId[player.UserId]
+	if not m.concluded or m.finished or not m.rematch or not part then
+		return
+	end
+	local status = m.rematch:cast(player.UserId, yes, os.clock())
+	if status ~= "closed" then
+		send(opponentOf(m, part), { kind = "opponentRematch", yes = yes })
+	end
+end
+
 local function onChallenge(player: Player, targetUserId: any)
 	if type(targetUserId) ~= "number" or not flow:allow(player.UserId, "challenge", Config.Mog.ChallengeCallGapSeconds, os.clock()) then
+		return
+	end
+	-- The old end card's Rematch button challenges the opponent again: while the end is showing
+	-- that is a rematch vote, since both players are still on the pad.
+	local current = matchOf[player]
+	if current and current.concluded and not current.finished then
+		local opponent = opponentOf(current, current.byId[player.UserId])
+		if opponent.id == targetUserId then
+			castRematch(current, player, true)
+		else
+			notice(player, NOTICE.Busy)
+		end
 		return
 	end
 	if targetUserId < 0 then
@@ -728,15 +1335,64 @@ local function onPick(player: Player, move: any, signature: any, read: any)
 	if ok then
 		send(part, { kind = "picked" })
 		send(opponentOf(m, part), { kind = "opponentPicked" })
+		afterCommit(m)
 	elseif reason ~= "Already" then
 		send(part, { kind = "pickRejected", reason = reason })
+	end
+end
+
+-- Both players pressing Skip during the intro or the winner moment moves the next beat up.
+local function onSkip(player: Player)
+	if not flow:allow(player.UserId, "skip", Config.Mog.SkipGapSeconds, os.clock()) then
+		return
+	end
+	local m = matchOf[player]
+	if not m or m.finished or m.tournament then
+		return
+	end
+	local phase = m.skip.phase
+	local accepted, complete = m.skip:press(player.UserId, os.clock())
+	if not accepted then
+		return
+	end
+	send(opponentOf(m, m.byId[player.UserId]), { kind = "opponentSkip" })
+	if not complete then
+		return
+	end
+	local to = os.clock() + CS.SkipBlendSeconds
+	m.skip:close()
+	if phase == "intro" and to < m.introEndsClock then
+		m.introEndsClock = to
+		for _, part in m.parts do
+			send(part, { kind = "skipped", phase = phase, introEndsAt = stamp(to), firstReadAt = stamp(to + CS.PickSetupSeconds) })
+		end
+	elseif phase == "winner" and to < m.endsClock then
+		m.endsClock = to
+		local rematchUntil = if m.ending.rematchUntil then to + CS.RematchSeconds else nil
+		m.ending.endsAt, m.ending.rematchUntil = to, rematchUntil
+		if rematchUntil and m.rematch.isOpen then
+			m.rematch.untilAt = rematchUntil
+		end
+		for _, part in m.parts do
+			send(part, { kind = "skipped", phase = phase, endsAt = stamp(to), rematchUntil = if rematchUntil then stamp(rematchUntil) else nil })
+		end
+	end
+end
+
+local function onRematchVote(player: Player, yes: any)
+	if type(yes) ~= "boolean" or not flow:allow(player.UserId, "rematch", Config.Mog.RematchGapSeconds, os.clock()) then
+		return
+	end
+	local m = matchOf[player]
+	if m then
+		castRematch(m, player, yes)
 	end
 end
 
 local function leave(player: Player)
 	local m = matchOf[player]
 	if m then
-		forfeit(m, m.byId[player.UserId])
+		forfeit(m, m.byId[player.UserId], "left")
 		return
 	end
 	local to = flow:cancel(player.UserId)
@@ -825,12 +1481,16 @@ local function onReport(player: Player, userId: any, reason: any)
 	reportedBy[player] = reportedBy[player] or {}
 	reportedBy[player][userId] = true -- no more mogs between them this visit
 	notice(player, "Thanks. We got your report, and you won't be matched with them.")
+	-- Reporting ends the mog with no result for either player: nobody wins because of a report.
+	if m then
+		endNoResult(m)
+	end
 end
 
 local function onRemoving(player: Player)
 	local m = matchOf[player]
 	if m then
-		forfeit(m, m.byId[player.UserId])
+		forfeit(m, m.byId[player.UserId], "removing")
 	end
 	for _, id in flow:clearPlayer(player.UserId) do
 		endChallenge(id, id)
@@ -839,6 +1499,26 @@ local function onRemoving(player: Player)
 	reportedBy[player] = nil
 	matchOf[player] = nil
 	recent[player] = nil
+	pendingReturn[player] = nil
+end
+
+-- A player who died or reset in a mog is put back at their old spot when they spawn again.
+local function watchSpawns(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		local pending = pendingReturn[player]
+		if not pending then
+			return
+		end
+		pendingReturn[player] = nil
+		if os.clock() > pending.expires then
+			return
+		end
+		local root = character:WaitForChild("HumanoidRootPart", 5)
+		if root and character.Parent and not matchOf[player] then
+			character:PivotTo(pending.cf)
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
 end
 
 -- NPC opponents --------------------------------------------------------------
@@ -862,7 +1542,8 @@ local function historyFor(m: any, npcId: number, playerId: number): { any }
 	return out
 end
 
-local function runNpc(m: any, player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number)
+runNpc = function(m: any, player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number)
+	m.npc = { player = player, part = npc, chooser = chooser, delayMin = delayMin, delayMax = delayMax }
 	task.spawn(function()
 		local rng = Random.new()
 		while not m.ended do
@@ -878,6 +1559,7 @@ local function runNpc(m: any, player: Player, npc: any, chooser: (any, any) -> (
 					local ok = m.rules:commit(npc.id, move, signature == true, os.clock())
 					if ok then
 						send(m.parts[1], { kind = "opponentPicked" })
+						afterCommit(m)
 					end
 				end
 			end
@@ -949,8 +1631,9 @@ end
 -- they joined or are regulars. Each spec is { player = Player } or { regular =
 -- <Regulars entry>, character = <its rig> }; two regulars are settled by
 -- TournamentRules.simulate instead. `onDone(winnerId, drawn)` runs once when the
--- mog ends. Returns the match handle, or nil and why ("busy" | "npc").
-function MogService.startTournament(specA: any, specB: any, onDone: (number?, boolean?) -> ()): (any?, string?)
+-- mog ends. `stageMarks` are the two floor positions they stand on (spec 1, spec 2).
+-- Returns the match handle, or nil and why ("busy" | "npc").
+function MogService.startTournament(specA: any, specB: any, onDone: (number?, boolean?) -> (), stageMarks: { Vector3 }?): (any?, string?)
 	local function partOf(spec: any): any
 		if spec.player then
 			return partFor(spec.player)
@@ -961,8 +1644,12 @@ function MogService.startTournament(specA: any, specB: any, onDone: (number?, bo
 	if a.regular and b.regular then
 		return nil, "npc"
 	end
+	local marks = stageMarks
 	if b.player and not a.player then
 		a, b = b, a -- the player first, like startNpc
+		if marks then
+			marks = { marks[2], marks[1] }
+		end
 	end
 	for _, part in { a, b } do
 		if part.player and (matchOf[part.player] or part.player:GetAttribute("InGame")) then
@@ -972,7 +1659,7 @@ function MogService.startTournament(specA: any, specB: any, onDone: (number?, bo
 	if not flow:begin(a.id, b.id) then
 		return nil, "busy"
 	end
-	local m = startMatch(a, b, { tournament = true, onDone = onDone })
+	local m = startMatch(a, b, { tournament = true, onDone = onDone, marks = marks })
 	if b.regular then
 		local rng = Random.new()
 		runNpc(m, a.player, b, function(history)
@@ -995,7 +1682,7 @@ end
 function MogService.leaveMatch(player: Player)
 	local m = matchOf[player]
 	if m and m.tournament then
-		forfeit(m, m.byId[player.UserId])
+		forfeit(m, m.byId[player.UserId], "left")
 	end
 end
 
@@ -1058,6 +1745,11 @@ function MogService.padMarks(): { Vector3 }?
 	return nil
 end
 
+-- Is a casual mog holding the challenge pad right now? (One mog at a time on it.)
+function MogService.padBusy(): boolean
+	return padOwner ~= nil
+end
+
 function MogService.matchOf(player: Player): any?
 	return matchOf[player]
 end
@@ -1075,7 +1767,13 @@ function MogService.start()
 	Net.event("MogSetting").OnServerEvent:Connect(onSetting)
 	Net.event("MogSlot").OnServerEvent:Connect(onSlot)
 	Net.event("MogBlocked").OnServerEvent:Connect(onBlocked)
+	Net.event("MogSkip").OnServerEvent:Connect(onSkip)
+	Net.event("MogRematchVote").OnServerEvent:Connect(onRematchVote)
 	Players.PlayerRemoving:Connect(onRemoving)
+	Players.PlayerAdded:Connect(watchSpawns)
+	for _, player in Players:GetPlayers() do
+		watchSpawns(player)
+	end
 	task.spawn(function()
 		while true do
 			task.wait(1)

@@ -8,6 +8,7 @@
 -- MogMoves.Callouts. There is no text entry and no tally of wins or losses.
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
@@ -22,6 +23,26 @@ local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
 local Mog = {}
+
+-- When each timed beat actually started on this client, in server time, against the time the server
+-- planned it. Two clients' logs for the same beat should differ by well under 0.2 s (the MC2 check).
+Mog.beatLog = {} :: { { beat: string, read: number?, at: number, planned: number } }
+
+local function logBeat(beat: string, read: number?, planned: number?)
+	if type(planned) ~= "number" then
+		return
+	end
+	task.delay(math.max(0, planned - workspace:GetServerTimeNow()), function()
+		local at = workspace:GetServerTimeNow()
+		table.insert(Mog.beatLog, { beat = beat, read = read, at = at, planned = planned })
+		if #Mog.beatLog > 50 then
+			table.remove(Mog.beatLog, 1)
+		end
+		if RunService:IsStudio() then
+			print(("[Mog] %s %s at %.3f (planned %.3f)"):format(beat, tostring(read or "-"), at, planned))
+		end
+	end)
+end
 
 local player = Players.LocalPlayer
 local gui: ScreenGui
@@ -705,6 +726,7 @@ function Mog.start(toastFn: (string, number?) -> ())
 			Mog.closeMenu()
 			showPanel(msg)
 		elseif kind == "read" then
+			logBeat("read", msg.read, msg.opensAt)
 			onRead(msg)
 		elseif kind == "picked" then
 			if match then
@@ -729,6 +751,7 @@ function Mog.start(toastFn: (string, number?) -> ())
 				end
 			end
 		elseif kind == "reveal" then
+			logBeat("reveal", msg.read, msg.showAt)
 			onReveal(msg)
 		elseif kind == "over" then
 			showOver(msg)

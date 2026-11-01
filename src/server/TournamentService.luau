@@ -302,10 +302,11 @@ local function playMatch(index: number)
 			specs[i] = { regular = e.regular, character = model }
 		end
 	end
+	local lift = Vector3.new(0, Config.MogCutscene.MarkTopOffset, 0)
 	local handle = MogService.startTournament(specs[1], specs[2], function(winnerId)
 		rules:report(index, winnerId, now())
 		pushAll()
-	end)
+	end, { marks[1] + lift, marks[2] + lift })
 	if not handle then
 		rules:report(index, nil, now())
 		pushAll()

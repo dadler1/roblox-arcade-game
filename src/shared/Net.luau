@@ -33,6 +33,9 @@ Net.Events = {
 	"MogSetting", -- client -> server: Duels off on or off
 	"MogSlot", -- client -> server: equip an emote in a move slot (slot, item id or nil)
 	"MogBlocked", -- client -> server: the Roblox block list (UserIds)
+	"MogSkip", -- client -> server: press Skip during the intro or the winner moment (no payload; the server needs both players)
+	"MogRematchVote", -- client -> server: yes (true) or no (false) to a rematch while the end is showing
+	"MogShow", -- server -> nearby clients: the public view of a mog (names, read, who has locked in, the moves from the reveal on)
 	"MogState", -- server -> client: challenge, read, reveal and end messages
 	"TournamentJoin", -- client -> server: join (true) or leave (false) the mog tournament
 	"TournamentState", -- server -> client: the tournament's phase, timer and this player's place in it
