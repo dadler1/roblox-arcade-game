@@ -124,6 +124,8 @@ The kitchen half walls and back-bar shelves in this strip must stay at 10 or low
 
 ## 5. Art kit
 
+**Arcade rows superseded (2026-11-01):** the Arcade's art (cabinet shells, claws, joystick, floor) now comes from Studio's generators only, as set out in `docs/arcade-overhaul.md`. The other zones' rows are unchanged.
+
 The sources follow the decisions already made: Studio generators or CC0 Kenney and Quaternius packs that Daniel imports into `ReplicatedStorage.Assets.Venue`. **No Creator Store.** No brand names or look-alike logos. Every mesh stays under 20k triangles.
 
 | Item | Zone | Source | Budget (tris) |
