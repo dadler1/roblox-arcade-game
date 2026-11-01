@@ -1,5 +1,7 @@
 # Arcade overhaul: neon 80s arcade (staged plan)
 
+> **Superseded 2026-11-01 by `docs/arcade-redesign.md`.** Daniel rejected this plan as not enough: the whole venue is now rebuilt around a larger Arcade. AO1 is built and stays in the current place until the cutover (VR9); AO2-AO8 are cancelled. The look bible and budgets below were reused where still right.
+
 Status: **approved by Daniel, 2026-11-01** (decisions below); building starts with AO1. Nothing in it is built yet.
 
 **Decisions (Daniel, 2026-11-01):**

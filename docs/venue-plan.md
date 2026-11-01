@@ -1,5 +1,7 @@
 # Venue plan (card E1)
 
+> **Zone map superseded 2026-11-01 by `docs/arcade-redesign.md`** (sections 1-3 and 7 here). The roleplay content (R1-R9 spots, hidden-spot rules, verticality rules, ramps not stairs) still applies, at the new coordinates.
+
 Status: **draft, waiting for Daniel's sign-off** (E2 and E4 start only after it). Spec: `docs/cards-2026-10-31.md#e1`. Drives E2 (art kit), E3 (lighting), E4 (rebuild) and places R1–R9, X1–X3.
 
 **Conventions.** The coordinates are the ones `Venue.luau` uses: x -200..200, z -160..160, floor y 0, ceiling y 44. **North is -z** (the Sky Climb end) and **south is +z** (the lobby and the entrance doors). Spawn is at (24, 3, 132), facing north. Eye height is about 5. Inner walls are 16 high today. Movement uses `Config.WalkSpeed` 16 and `SprintSpeed` 26, with the default jump (about 7.2 studs high and about 8 studs of running gap at walk speed).
