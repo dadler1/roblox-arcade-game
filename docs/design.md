@@ -1,14 +1,14 @@
 # Board Game Hangout: game design
 
-Living design doc. Last updated 2026-10-31. It started as a copy of the 2026-10-28 doc (`OneDrive\Desktop\Board Game Hangout — Game Design Document.docx`) and was updated to match the game as built.
+Living design doc. Last updated 2026-11-01. It started as a copy of the 2026-10-28 doc (`OneDrive\Desktop\Board Game Hangout — Game Design Document.docx`) and was updated to match the game as built.
 
 **This file is the source of truth.** Agents read it before designing and update it when a decision changes. The `.docx` is an export for collaborators. Every number lives in `src/shared/Config.luau`, so this doc describes intent and links to the Config key instead of copying values.
 
 ## Overview
-Board Game Hangout is a social Roblox space. Players roam a big entertainment arcade and café, sit down at tables or machines to play quick games, and earn tickets to spend on cosmetic prize wheels.
+Board Game Hangout (working title; the public name avoids "Hangout") is a Roblox arcade for quick games with friends. Players roam a big entertainment arcade and café, sit down at tables or machines to play quick games, and earn tickets to spend on cosmetic prize wheels.
 
 ### Pillars
-1. **Hang out first.** The venue is a place to socialise. Games give people a reason to sit together and talk.
+1. **Play together first** (reworded 2026-11-01; was "Hang out first"). The arcade is a place to play, and friends make every game better. Games give people a reason to sit, compete or cheer side by side. Talking is something that happens around the games, never the headline or the reason to visit. Every social action works without chat: emotes, hearts and preset lines. Why: Roblox treats a game whose main activity is chat or voice as a social hangout (16+, and excluded from Select accounts, which every 13-15 player is on). See `docs/trends.md`.
 2. **Instantly familiar games.** Every game is a classic or a well-known genre, so nobody needs a long tutorial. The "How to Play" menu covers each game in a few lines.
 3. **Cosmetics as the reward.** Tickets buy wheel spins for pets, wearables, animations and emotes that players show off in the hub.
 4. **Fair to everyone** (added 2026-10-30). See "Economy rules" below.
