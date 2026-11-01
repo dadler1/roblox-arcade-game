@@ -5,7 +5,10 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Config = require(game.ReplicatedStorage.Shared.Config)
 local UI = require(script.Parent.UI)
+
+local CORNER_BUTTON = 96 -- width of the header Forfeit button on a short screen
 
 local GameShell = {}
 GameShell.__index = GameShell
@@ -29,6 +32,14 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 
 	local arcade = ARCADE[start.gameType] == true
 	local panel = UI.panel(parent, "GamePanel", Vector2.new(720, 760))
+	-- A short screen (a phone held sideways) with one player: the game gets
+	-- the room. The panel grows, and Forfeit moves into the header, so the
+	-- footer row goes.
+	local compact = #start.names == 1 and parent:IsA("GuiBase2d") and parent.AbsoluteSize.Y < Config.UIKit.CompactHeight
+	self.compact = compact
+	if compact then
+		panel.Size = UDim2.fromScale(0.98, 0.98)
+	end
 	if arcade then
 		UI.bezel(panel, start.gameType)
 	end
@@ -93,7 +104,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	self.body = UI.make("Frame", {
 		Name = "Body",
 		Position = UDim2.new(0, 0, 0, 64),
-		Size = UDim2.new(1, 0, 1, -64 - 52),
+		Size = UDim2.new(1, 0, 1, if compact then -64 else -64 - 52),
 		BackgroundTransparency = 1,
 		Parent = panel,
 	})
@@ -119,13 +130,25 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 		MaxTextSize = 20,
 		Parent = footer,
 	})
-	UI.chunkyButton(footer, {
-		role = "destructive",
-		text = "Forfeit",
-		size = UDim2.new(0.26, 0, 1, 0),
-		position = UDim2.fromScale(0.74, 0),
-		onClick = onForfeit,
-	})
+	if compact then
+		footer.Visible = false
+		UI.chunkyButton(header, {
+			role = "destructive",
+			text = "Forfeit",
+			anchorPoint = Vector2.new(1, 0.5),
+			size = UDim2.fromOffset(CORNER_BUTTON, Config.UIKit.MinTap),
+			position = UDim2.fromScale(1, 0.5),
+			onClick = onForfeit,
+		})
+	else
+		UI.chunkyButton(footer, {
+			role = "destructive",
+			text = "Forfeit",
+			size = UDim2.new(0.26, 0, 1, 0),
+			position = UDim2.fromScale(0.74, 0),
+			onClick = onForfeit,
+		})
+	end
 
 	self.conn = RunService.RenderStepped:Connect(function()
 		self:tick()
@@ -154,7 +177,7 @@ function GameShell:addPill(icon: string, value: any): { frame: Frame, set: (any)
 		self.pillRow = UI.make("Frame", {
 			Name = "Pills",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(1, 0.5),
+			Position = UDim2.new(1, if self.compact then -(CORNER_BUTTON + 8) else 0, 0.5, 0),
 			Size = UDim2.fromScale(0.6, 1),
 			BackgroundTransparency = 1,
 			Parent = self.header,

@@ -129,8 +129,9 @@ return {
 		local threeLabel = UI.label({
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(ux(C.HoopX - C.FarDistance), uy(2.6)),
-			Size = UDim2.fromScale(0.08, 0.05),
+			Size = UDim2.fromScale(0.1, 0.07),
 			Text = "3 PT",
+			MinTextSize = 16,
 			TextColor3 = UI.Colors.White,
 			TextTransparency = 0.3,
 			ZIndex = 3,
@@ -201,17 +202,6 @@ return {
 			}),
 			Parent = meterFill,
 		})
-		local meterLabel = UI.label({
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(ux(1.2), uy(51)),
-			Size = UDim2.fromScale(0.09, 0.05),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = "POWER",
-			TextColor3 = UI.Colors.White,
-			ZIndex = 6,
-			Parent = field,
-		})
-		meterLabel.TextStrokeTransparency = 0.4
 
 		local function label(props: any): TextLabel
 			props.ZIndex = props.ZIndex or 8

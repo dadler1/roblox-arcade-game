@@ -51,10 +51,10 @@ local function window(title: string, maxSize: Vector2): (Frame, Frame, TextLabel
 	local panel = UI.panel(gui, title, maxSize)
 	open = panel
 	local heading =
-		UI.label({ Name = "Title", Size = UDim2.new(1, -50, 0, 36), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = panel })
+		UI.label({ Name = "Title", Size = UDim2.new(1, -54, 0, 36), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = panel })
 	UI.button({
-		Size = UDim2.new(0, 40, 0, 36),
-		Position = UDim2.new(1, -40, 0, 0),
+		Size = UDim2.new(0, 44, 0, 44),
+		Position = UDim2.new(1, -44, 0, 0),
 		Name = "Close",
 		Text = "X",
 		BackgroundColor3 = UI.Colors.PanelLight,
@@ -180,7 +180,9 @@ local function playSpin(body: Frame, result: any)
 		ZIndex = 3,
 		Parent = wheelFrame,
 	}, { UI.corner(999) })
-	UI.label({
+	-- The name only fits in the hub on a wheel this big; on a phone it would
+	-- spill out of it, so it stays hidden there (the window title says it).
+	local hubLabel = UI.label({
 		Size = UDim2.fromScale(0.8, 0.5),
 		Position = UDim2.fromScale(0.1, 0.25),
 		Text = wheelName,
@@ -189,6 +191,11 @@ local function playSpin(body: Frame, result: any)
 		ZIndex = 4,
 		Parent = hub,
 	})
+	local function fitHub()
+		hubLabel.Visible = wheelFrame.AbsoluteSize.X >= Config.WheelArt.HubNameMinWheel
+	end
+	wheelFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHub)
+	fitHub()
 	-- The pointer sits on the rim and doesn't turn with the wheel.
 	UI.label({
 		AnchorPoint = Vector2.new(0.5, 0.5),

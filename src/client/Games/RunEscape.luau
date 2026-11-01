@@ -617,9 +617,10 @@ return {
 					text = text,
 					anchorPoint = Vector2.new(0.5, 0.5),
 					position = pos,
-					size = UDim2.fromScale(0.16, 0.22),
+					size = UDim2.fromOffset(68, 48),
 				})
 				b.ZIndex = 15
+				b.TextWrapped = false
 				b.InputBegan:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.Touch then
 						pointer[input] = name
@@ -627,8 +628,8 @@ return {
 					end
 				end)
 			end
-			touchButton("JUMP", "jump", UDim2.fromScale(0.88, 0.75))
-			touchButton("BLAST", "fire", UDim2.fromScale(0.7, 0.8))
+			touchButton("JUMP", "jump", UDim2.fromScale(0.85, 0.72))
+			touchButton("BLAST", "fire", UDim2.fromScale(0.55, 0.8))
 		end
 
 		-- Intro: three pictograms (icon + one word) until the run starts.

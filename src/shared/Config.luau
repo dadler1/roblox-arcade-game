@@ -65,6 +65,7 @@ Config.UIKit = {
 	PopUpSeconds = 0.12, -- and springs back in this long
 	MinTap = 44, -- px: the smallest button side on a phone
 	MinText = 16, -- px: the smallest text
+	CompactHeight = 500, -- px: a screen shorter than this gives a one-player game the room
 	CountdownSeconds = 1, -- per number
 	CountdownGoSeconds = 0.6, -- how long GO! stays
 	CountdownPop = 1.5, -- each number starts this big and settles
@@ -344,6 +345,7 @@ Config.WheelArt = {
 	Turns = 5, -- full turns before it stops
 	SliversPerWedge = 12, -- radial slivers that fill one wedge
 	RimThickness = 12, -- pixels
+	HubNameMinWheel = 260, -- px: the wheel name shows in the hub only on a wheel this wide
 }
 
 -- The prize wheel in the lobby turns when anyone in the server spins (at most
