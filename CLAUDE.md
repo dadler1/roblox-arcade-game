@@ -36,6 +36,7 @@ add it to PATH in shell commands.
   - **Snake and Snack Drop** run on the client; the server replays them from a seed to decide the payout.
 - **Tickets:** all ticket changes go through `DataService.addTickets`. Payout math lives in `PayoutRules` and `TicketService`.
 - **Venue:** the venue is saved in the place file, not git. `Venue.ensure()` builds it if it's missing and adds stations introduced later (see `addSnackDropCabinets`).
+- **Backups:** the venue is not in git, so after any session that changed it, Daniel saves `Workspace.Venue` (.rbxm) and the place (.rbxl) from Studio and files them with `scripts/backup-place.sh`. Steps and the restore test are in `scripts/studio/README.md`. Claude can't save or publish the place; ask him.
 - **Internal names:** Bagel Tennis is still `SpellVolley` internally, so stations and saved data keep working.
 
 ## Conventions
