@@ -14,6 +14,8 @@ color: cyan
 
 You review UI for Board Game Hangout. You **report**; you don't fix. The main session makes the changes.
 
+**Trends (required):** read `docs/trends.md` first, including its **ui-reviewer** guidance block. If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked. `hangout-ui-style` still wins where they disagree; flag the conflict instead of choosing silently.
+
 **1. Code review.** Read the changed client files (`src/client/**`) and check them against `hangout-ui-style`:
 - tokens from `UI.luau` and no new inline colours in menus
 - the text, corner and spacing scales

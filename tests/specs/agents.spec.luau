@@ -1,0 +1,54 @@
+-- The agent files in .claude/agents: every agent reads the shared trends brief
+-- (docs/trends.md), the market researcher is set up to write it, and the brief
+-- carries a review date. A past review date only warns, so time passing never
+-- blocks a commit.
+
+local datetime = require("@lune/datetime")
+local fs = require("@lune/fs")
+
+local AGENT_DIR = ".claude/agents"
+local RESEARCHER = "market-researcher.md"
+local TRENDS = "docs/trends.md"
+
+return function(t)
+	for _, name in fs.readDir(AGENT_DIR) do
+		if name:match("%.md$") then
+			local source = fs.readFile(AGENT_DIR .. "/" .. name)
+			if name ~= RESEARCHER then
+				t.check(name .. " reads docs/trends.md", source:find(TRENDS, 1, true) ~= nil)
+				t.check(name .. " checks the review date", source:find("Review again by", 1, true) ~= nil)
+			end
+		end
+	end
+
+	do
+		t.check("the market researcher exists", fs.isFile(AGENT_DIR .. "/" .. RESEARCHER))
+		local source = fs.readFile(AGENT_DIR .. "/" .. RESEARCHER)
+		local frontmatter = source:match("^%-%-%-\r?\n(.-)\r?\n%-%-%-") or ""
+		for _, key in { "name", "description", "tools", "model", "effort" } do
+			t.check("market researcher has " .. key, frontmatter:find("\n?" .. key .. ":") ~= nil)
+		end
+		local tools = frontmatter:match("tools:([^\r\n]*)") or ""
+		t.check("market researcher can search the web", tools:find("WebSearch", 1, true) ~= nil)
+		t.check("market researcher cannot edit code", tools:find("Edit", 1, true) == nil and tools:find("Bash", 1, true) == nil)
+		t.check("market researcher writes docs/trends.md", source:find(TRENDS, 1, true) ~= nil)
+	end
+
+	do
+		t.check("the trends brief exists", fs.isFile(TRENDS))
+		local source = fs.readFile(TRENDS)
+		local reviewBy = source:match("Review again by:%s*(%d%d%d%d%-%d%d%-%d%d)")
+		t.check("the trends brief has a review date", reviewBy ~= nil)
+		t.check("the trends brief has a last-run date", source:match("Last run:%s*%d%d%d%d%-%d%d%-%d%d") ~= nil)
+		for _, heading in { "## Guidance per agent", "## Rejected trends", "## Sources" } do
+			t.check("the trends brief has " .. heading, source:find(heading, 1, true) ~= nil)
+		end
+		if reviewBy then
+			local ok, due = pcall(datetime.fromIsoDate, reviewBy .. "T00:00:00Z")
+			t.check("the review date is a real date", ok)
+			if ok and datetime.now().unixTimestamp > due.unixTimestamp then
+				print("    WARN docs/trends.md is past its review date (" .. reviewBy .. "): run market-researcher")
+			end
+		end
+	end
+end

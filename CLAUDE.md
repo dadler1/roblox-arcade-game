@@ -112,6 +112,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 **Sources of truth:**
 - `docs/design.md`: the living design doc. Update it when a decision changes.
 - `docs/review-*.md`: the latest review backlog, written as ready-to-paste cards.
+- `docs/trends.md`: the market-research brief. Every agent reads it first (a spec checks this), and it has a `Review again by` date.
 - the Trello board: the work in flight
 
 **Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
@@ -123,6 +124,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 
 | Agent | Runs when | Output |
 | --- | --- | --- |
+| `market-researcher` | On demand: before a sprint or a new game, or when `docs/trends.md` is past its review date | `docs/trends.md`: trends, rejected trends and guidance for each agent |
 | `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |
 | `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator |
 | `code-reviewer` | Every card, before In Review | Review table plus the `scripts/check.sh` result |
@@ -130,8 +132,8 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 | `playtester` | Player-facing cards, plus a first-session pass each sprint | Pass/fail by acceptance criterion, timings, bugs |
 
 **The loop:**
-1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
-2. **Design.** `game-designer` writes the card spec, using the card template in its agent file.
+1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), `docs/trends.md` (run `market-researcher` first if it is past its review date), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
+2. **Design.** `game-designer` writes the card spec, using the card template in its agent file; the spec says which trend it follows, tests or ignores.
    - Economy cards also get an `economy-analyst` report.
    - Art needs become 3D modeler briefs (`/new-model board-game-hangout …`) or follow `cosmetic-catalog`.
    - Daniel approves before the card moves to Current Sprint.
