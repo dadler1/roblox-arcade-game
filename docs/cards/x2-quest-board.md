@@ -21,24 +21,25 @@ Added by the main session after the run: this pack was written before the status
 Needs decisions: the design, UI brief and economy check agree on the core (3+3+4 a day, 30 a week, per-slot pause-not-reset, UTC days, losses count, fair-first targets met), but six spec points need your call or a spec fix before build.
 1. Quests lift a casual player from 38.5 to 52.8 tickets a day (59.2 with the daily gift): a Basic spin every 0.84 days instead of 1.3, and progression about 54% faster than the catalog was sized on. Re-run the 90-day catalog sim before approving.
 2. `forfeitWin` must come out of `CountOutcomes` (an alt pair can finish Together goals in seconds), and Decision 7's "at most 4 tickets a day" claim for alt pairs is wrong (the ceiling is 10 a day + 30 a week per account).
-3. The Together slot and the starter mog goal depend on NPC regulars (NPC1), which is not built; duels are friends-only. A solo new player cannot finish `finishMog` until then.
+3. ~~The Together slot and the starter mog goal depend on NPC regulars (NPC1), which is not built.~~ **Corrected by the main session:** NPC regulars are built (NPC1, commit 5c1e0dd; TN1 uses them and ONB1 leads a new player to a tutorial regular), so a solo player can finish `finishMog`. The agents trusted `docs/arcade-plan.md`, which still lists NPC1 as to do.
 
 ## Daniel to approve
-- [ ] Build X2 for the soft launch rather than after it (arcade-plan.md line 108 says after). Designer recommends: for the soft launch.
-- [ ] Remove `forfeitWin` from `CountOutcomes` (economy-analyst, required). Optional `MinMatchSeconds` ~15 for `done` outcomes.
-- [ ] Define the weekly goal: pays once per UTC week, needs 3 new distinct days since the last payout, count resets to 0 on payment, unfinished days carry over (economy-analyst finding 4; spec only says "carry").
-- [ ] Rewrite Decision 7's farming line as per-account ceilings (10 a day + 30 a week each).
-- [ ] Keep slots 3/3/4, weekly 30, ceilings 10 and 30 (economy-analyst: keep). Fallback: weekly 20 if the 90-day catalog re-run shows heavy players hitting 80% before day 45.
-- [ ] Order of work: NPC1 (or tournament bracket fill) before X2, or the starter set uses `playWithPlayer` instead of `finishMog` until regulars exist (economy-analyst finding 8).
-- [ ] No holdout; before/after cohort comparison (designer recommends).
-- [ ] Studio-only practice bot counts toward the mog goal (designer recommends yes).
-- [ ] UI: add "Show me" (a beam on each goal row, reusing FirstHint via new `FirstHint.pointAt`). UI designer recommends yes (Clarity 4 to 5).
-- [ ] UI: HUD top-row change (ticket counter 168, Goals 48, Mog 96, tournament chip from x 360, 378 wide). UI designer recommends yes.
-- [ ] Reset wording: "New goals tomorrow" (spec) or a local clock time such as "New goals at 7 PM" (UI designer raised it; UTC midnight is evening in the Americas). Not a countdown either way.
-- [ ] Starter Score goal follows the game of the player's first match, not always Snake (UI designer recommends; first match itself does not count).
-- [ ] Goal copy: replace the spec's 5-8 word lines with the UI brief's short lines (game name counts as one word, e.g. "Snake: 10 fruit", "Play 1 game together", "Goals on 3 days") to meet "up to 4 words".
-- [ ] Score targets: either fix the copy ("1.5x the median round") or the numbers; against the simulator assumptions Snake 10 is 0.83x, Snack Drop 300 is 0.75x, Basket Toss 15 is 0.38x. Tune from `MatchScore` after the playtest.
-- [ ] Move "Finish a Mountain Racers run" out of the Score pool (it counts finishes, and Racers is 1-4 players).
+Decided by Daniel on 2026-11-01: everything ticked below, taking the recommended option each time. For the economy: ship in the soft launch only after the 90-day catalog re-run; keep 3/3/4 and a weekly 30, with a weekly 20 as the fallback. For the score targets: fix the copy and tune later. Still open: the proposed docs/design.md changes, the metric-definition conflict and the UI-raised gaps (all marked recommended below).
+- [x] Build X2 for the soft launch rather than after it (arcade-plan.md line 108 says after). Designer recommends: for the soft launch.
+- [x] Remove `forfeitWin` from `CountOutcomes` (economy-analyst, required). Optional `MinMatchSeconds` ~15 for `done` outcomes.
+- [x] Define the weekly goal: pays once per UTC week, needs 3 new distinct days since the last payout, count resets to 0 on payment, unfinished days carry over (economy-analyst finding 4; spec only says "carry").
+- [x] Rewrite Decision 7's farming line as per-account ceilings (10 a day + 30 a week each).
+- [x] Keep slots 3/3/4, weekly 30, ceilings 10 and 30 (economy-analyst: keep). Fallback: weekly 20 if the 90-day catalog re-run shows heavy players hitting 80% before day 45.
+- [x] Order of work: no change needed, NPC regulars are already built (the economy-analyst's finding 8 rested on a stale doc).
+- [x] No holdout; before/after cohort comparison (designer recommends).
+- [x] Studio-only practice bot counts toward the mog goal (designer recommends yes).
+- [x] UI: add "Show me" (a beam on each goal row, reusing FirstHint via new `FirstHint.pointAt`). UI designer recommends yes (Clarity 4 to 5).
+- [x] UI: HUD top-row change (ticket counter 168, Goals 48, Mog 96, tournament chip from x 360, 378 wide). UI designer recommends yes.
+- [x] Reset wording: "New goals tomorrow" (spec) or a local clock time such as "New goals at 7 PM" (UI designer raised it; UTC midnight is evening in the Americas). Not a countdown either way.
+- [x] Starter Score goal follows the game of the player's first match, not always Snake (UI designer recommends; first match itself does not count).
+- [x] Goal copy: replace the spec's 5-8 word lines with the UI brief's short lines (game name counts as one word, e.g. "Snake: 10 fruit", "Play 1 game together", "Goals on 3 days") to meet "up to 4 words".
+- [x] Score targets: either fix the copy ("1.5x the median round") or the numbers; against the simulator assumptions Snake 10 is 0.83x, Snack Drop 300 is 0.75x, Basket Toss 15 is 0.38x. Tune from `MatchScore` after the playtest.
+- [x] Move "Finish a Mountain Racers run" out of the Score pool (it counts finishes, and Racers is 1-4 players).
 - [ ] Proposed docs/design.md changes (below).
 
 ## Conflicts for Daniel
@@ -47,7 +48,7 @@ Agents are cold-started and cannot be continued, so these were not sent back for
 - **Decision 7 farming claim** ("at most 4 tickets a day for alt pairs") is contradicted by the economy report (20 a day for a pair, plus welcome grant and gift each). Recommend rewriting.
 - **"Up to 4 words" vs spec goal lines:** the spec's own pool breaks its acceptance criterion; UI designer supplies short lines. Recommend the UI lines.
 - **Metric 4 and the "24%" figure:** the spec treats 24% as a pre-release estimate; economy-analyst finds 24.1% is the full-completion share of total income including the gift (27% without the gift, 31% for 0.6x skill) and that the 2026-10-31 figure measured something else. Define it as share of total daily tickets including the gift, retune trigger 30%. Its second tripwire ("first Basic spin under 10 minutes") is already tripped on the solo-cabinet path (6 min before quests); define it on the mixed new-player profile (14 min now, 11-13 with quests).
-- **Spec vs unbuilt things:** Together/mog dependency on NPC1; the daily gift (B1b) is not in Config, so the gift numbers are provisional; the old B1b text says gift claims use X2's "paid above 0" rule, which X2 dropped, so the gift rule must be stated on its own.
+- **Spec vs unbuilt things:** (NPC1 is built; the agents' note was wrong.) The daily gift (B1b) is not in Config, so the gift numbers are provisional; the old B1b text says gift claims use X2's "paid above 0" rule, which X2 dropped, so the gift rule must be stated on its own.
 - **UI-raised gaps not in the spec:** weekly-goal wording ("Goal days", not "this week"), quest toasts queue while in a game or on a results panel, a locked board and an "unlocked" toast before and at `FirstMatchFinished`, a toast when a mog goal swaps automatically for Duels off. Recommend adding to the spec.
 
 ## Card spec
@@ -218,4 +219,4 @@ After the first finished match: 3 daily goals (Play 3, Score 3, Together 4) and 
 - Quest tickets outside per-game, versus and arcade caps; SKUs Quest_Daily/Quest_Weekly
 - Fuzz test: never above 10/day or 30/week; weekly pays once per UTC week
 - Lobby board (QuestBoard tag) plus HUD panel; measured on 750x381, 401x778, 1375x1032
-Blocked on: NPC1 (finishable mog goal), approvals listed in the pack.
+Blocked on: the approvals listed in the pack (NPC1 is built).

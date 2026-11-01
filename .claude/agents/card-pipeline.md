@@ -79,6 +79,7 @@ Risk: <normal | high>
 **Rules:**
 - **Agents are cold-started and cannot see each other.** Pass each one everything it needs in its prompt, including file paths of what earlier agents wrote.
 - **Keep delegation shallow.** You are a subagent, so your own helpers are one level further down. Never ask a helper to spawn more agents.
+- **Verify "not built" claims against the code.** Docs go stale (`docs/arcade-plan.md` still listed finished cards as to do). Before the pack says a dependency is unbuilt or blocks the card, check `src/` and `git log --oneline` for it, and tell each helper to do the same.
 - **Quote, don't rewrite.** Put each agent's output in the pack as it wrote it, apart from the short summaries above.
 - **Scope.** If the request is too big for one card, ask `game-designer` to split it, and run the pipeline once per card, writing one pack each.
 - **You may write only files under `docs/cards/`.** Helpers write their own files (`docs/ui/`, `docs/design.md` after approval only).
