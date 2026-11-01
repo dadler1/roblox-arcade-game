@@ -11,12 +11,12 @@ if ! printf '%s' "$input" | grep -q 'git commit'; then
 fi
 
 cd "$(dirname "$0")/../.." || exit 0
-if output=$(bash scripts/check.sh 2>&1); then
+if output=$(bash scripts/check.sh --summary 2>&1); then
 	exit 0
 fi
 
 {
 	echo "Commit blocked: scripts/check.sh failed. Fix these first:"
-	printf '%s\n' "$output" | grep -E '^(FAIL |    x |== )|[1-9][0-9]* errors|Diff in|checks failed' | head -40
+	printf '%s\n' "$output"
 } >&2
 exit 2

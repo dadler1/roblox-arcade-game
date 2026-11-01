@@ -58,7 +58,23 @@ add it to PATH in shell commands.
 - **Mouse input uses GUI coordinates** (`AbsolutePosition`), not screenshot pixels.
 - **Blank screenshots:** Studio stops drawing the 3D view when its window is minimized or hidden, so screenshots come back blank.
 - **Rojo crashes when a synced folder is deleted.** Restart `rojo serve`, and ask the user to click Connect again.
-- **Playtests use the real data store.**
+- **Playtests use the test data store.** In Studio `DataService` uses `PlayerData_studio` (`Config.Data.UseLiveStoreInStudio = false`), so granting tickets never touches the live save. `("resetProfile")` puts the test profile back to a new player. Never set the live flag for a normal playtest.
+
+**Studio MCP gotchas** (learned in sprint 2):
+- **Parameters:** every call takes `studio_id`. `execute_luau` also takes `datamodel_type` (`Edit`, `Client` or `Server`), `start_stop_play` takes `is_start`, `screen_capture` takes `capture_id`. The Edit datamodel is unavailable while playing.
+- **`execute_luau` returns only its first return value.** Return one concatenated string. Attributes set from the Client datamodel are not visible on the Server one.
+- **Never `require` `Shared.Net` from the server.** It destroys and recreates `ReplicatedStorage.Remotes`, so every later remote call hangs until the playtest restarts. Use `game.ReplicatedStorage.Remotes.<Name>` directly.
+- **One Studio user at a time.** Don't run a Studio-using subagent (`playtester`, `ui-reviewer`) while the main session or another agent is in Studio, and don't run several in parallel.
+- **A Studio restart gives a new `studio_id` and ends `rojo serve`.** Before any playtest, run `list_roblox_studios`, check Rojo is running (`tasklist`) and run the sync check in `scripts/studio/README.md`. If Rojo is down, `scripts/studio/push-scripts.py` pushes changed files without it; Daniel clicks Connect again later.
+- **Device simulator:** set the device first, then the orientation, both before entering play (setters fail in play). End with `StopSimulationAsync()`.
+- **UI is only done when it has been measured on phone landscape (750x381, 323 usable height), phone portrait (401x778) and a tablet (1375x1032),** with `scripts/studio/measure-ui.luau`.
+
+## Git, scripts and Trello (token and time savers)
+
+- **Commits:** one card, one commit, made before the next card starts. Stage by path (`git add <files>`), never `git add -A`; cards share `Config.luau`, spec files and `Icons.luau`, so check `git status` first. The commit hook runs `scripts/check.sh` on the whole working tree, not the index. If a blocked commit shows no reason, run `scripts/check.sh --summary`.
+- **Scripts:** write multi-line Python or Luau with the Write tool (scratchpad) and run it. Bash heredocs with quotes break. In Python open files with `encoding="utf-8"` and keep CRLF line endings (the tree is CRLF).
+- **Trello:** keep a card-id table in the session notes folder at sprint start. Never call `trelloReadCard` `list_by_board` for a whole board (it returned 212k characters); use `list_by_list` with a small `limit`. Each `move` echoes the card description, so keep descriptions short and put detail in comments.
+- **Subagents:** reviewers write long output to a file and return a table. If an agent has no write tool it returns the report inline. Give Opus only to cards that touch `DataService`, `ShopService` or `ProcessReceipt`.
 
 ## Skills
 
@@ -126,6 +142,8 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
    - `economy-analyst` when it touches the economy
    - `playtester` when it's player-facing
 
+   Run `ui-reviewer` right after the kit or screen change (not batched at sprint end), with measurements for phone landscape, phone portrait and tablet. Studio agents run one at a time.
+
    Fix what they find, then put their summaries in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
 5. **Ship.** Before publishing, run `roblox-release-operations` and `roblox-policy-compliance`.
 6. **Measure.** `rbx-instrument-analytics` events and `rbx-configs-experimentation` feed the next Discover.
@@ -139,7 +157,10 @@ Backlog → Current Sprint → In Progress → In Review → Done. When the user
 **"let's roll"**:
 
 1. Read every card in **Current Sprint**.
-2. Ask follow-up questions, batched, before building. Flag anything that conflicts with the design doc, copies an existing game or brand, or breaks the ticket economy.
+2. Ask follow-up questions, batched, before building. Flag anything that conflicts with the design doc, copies an existing game or brand, or breaks the ticket economy. Also check each spec against the code before building:
+   - names, formats and line numbers it mentions still exist (specs drift)
+   - acceptance criteria that need an asset import (Kenney or Quaternius packs, uploaded PNGs) are marked blocked, not built around silently
+   - anything that changes round length, payouts or caps gets an `economy-analyst` run
 3. Rewrite each card with a summary, decisions, acceptance criteria, How to test, and the original request quoted at the bottom.
 4. For each card: move it to In Progress, build, run checks, test in Studio, commit.
 5. Comment on each card (what changed, what was tested, what wasn't), then move it to **In Review**. Never move cards to Done.

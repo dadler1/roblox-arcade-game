@@ -68,6 +68,20 @@ Game screens, the game shell and results panels use only these parts:
 - **Size panels with constraints.** `UISizeConstraint` and `UIAspectRatioConstraint` size panels. Labels use `TextScaled` together with a `UITextSizeConstraint`, which `UI.label` already adds.
 - Test every new screen in phone portrait, phone landscape, tablet and desktop with `rbx-device-simulator-lua` before calling it done.
 
+## Device matrix (measure every UI card on these)
+| Device | Viewport | Notes |
+|---|---|---|
+| Phone landscape (iPhone 17 Pro) | 750x381, 323 px usable height | The binding layout. A normal game panel leaves a 256x144 playfield here, so one-player games use the compact shell (`Config.UIKit.CompactHeight`): bigger panel, Forfeit in the header |
+| Phone portrait | 401x778 | Playfield is letterboxed; check pills, Forfeit and touch buttons don't overlap |
+| Tablet (iPad Pro 13in) | 1375x1032 | Panels cap at their max size; check nothing looks sparse or tiny |
+Use `scripts/studio/measure-ui.luau` in a playtest for sizes, text height, off-screen elements and gaps under 8 px.
+
+## Rendering gotchas (Studio)
+- A rotated `CanvasGroup` renders wrongly (clips and colours break). Build rotated shapes from plain frames; clip with a still `CanvasGroup` or cover with a ring.
+- `UIStroke` on a frame draws outside its bounds, so size a rim ring smaller than the disc it covers.
+- Emoji glyphs render (ticket, star, timer, flame, flag) but some symbol arrows do not; use the emoji set in `Icons.luau`, never a bare symbol such as `➜`, `×` or `→` in play text.
+- A button's text must fit its size: `TextScaled` with a 16 px floor wraps a word like `JUMP` in a 44 px button. Size buttons for the words.
+
 ## Motion
 - **Opening and closing:** about 0.15 s, `Quad` easing, `Out` direction. Tween the panel or its `CanvasGroup`, not each child.
 - **Reward pop:** about 0.25 s with `Back` easing and `Out` direction (overshoot), only for real rewards.

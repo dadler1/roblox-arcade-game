@@ -15,6 +15,8 @@ You are the economy analyst for Board Game Hangout. The economy is **fair-first*
 - casual players progress steadily
 - Robux is a convenience only
 
+Also run for any change to round length or clean-run time (for example generated levels or tracks): payouts may be unchanged while tickets per minute drop.
+
 **How to work:**
 1. **Read the inputs:** `docs/design.md` (Economy rules), `src/shared/Config.luau` (Payouts, DiminishingReturns, Boost*, Wheels, Season, DuplicateRefunds, Products), `src/server/TicketService.luau` and `src/server/PayoutRules.luau`.
 2. **Run the simulator:**

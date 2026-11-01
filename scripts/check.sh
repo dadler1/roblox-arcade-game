@@ -2,11 +2,25 @@
 # Runs every offline check: type check, lint, formatting and tests.
 #   scripts/check.sh          all checks
 #   scripts/check.sh --fix    format the code with StyLua first
+#   scripts/check.sh --summary  run everything, print only what failed (or one line if all passed)
 # Exits non-zero if any check fails. Needs the tools from rokit.toml
 # (run `rokit install` once).
 
 set -u
 cd "$(dirname "$0")/.."
+
+if [ "${1:-}" = "--summary" ]; then
+	if output=$(bash "$0" 2>&1); then
+		printf '%s\n' "$output" | grep -E '^[0-9]+ checks,' || true
+		echo "All checks passed."
+		exit 0
+	fi
+	# Everything that explains a failure: type errors and lint lines (they name
+	# a .luau file), failed specs, and the formatting hint.
+	printf '%s\n' "$output" | grep -E 'TypeError|error\[|warning\[|\.luau|^FAIL |    x |need formatting|checks failed|checks,' | grep -v '^PASS' | awk '!seen[$0]++' | head -40
+	echo "Some checks failed."
+	exit 1
+fi
 export PATH="$HOME/.rokit/bin:$PATH"
 
 failed=0

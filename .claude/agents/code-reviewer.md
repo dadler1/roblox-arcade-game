@@ -27,6 +27,9 @@ You review code for Board Game Hangout. You **report**; you don't edit files.
       - receipts are idempotent and saved before `PurchaseGranted`
       - the `PolicyService` paid-random-items gate is still respected
    3. **Correctness:** game rules, edge cases (players leaving mid-match, ties, timeouts), and cleanup of connections and tweens.
+      - cancel conditions: `label.Parent == nil` is not a destroy check (use `IsDescendantOf(game)`), delayed callbacks must check their screen is still alive
+      - determinism for server/client shared code: no `math.random`, `os.clock` or `pairs` order, scrambled seeds (`Sim/SeedMix`), values kept under 2^53
+      - ceilings and ranges count every source (token points, bot drops, bonuses), not just the one the spec names
    4. **Performance on mobile:** per-frame work, instance counts, particles, lights.
    5. **Repo conventions** (`CLAUDE.md`):
       - `--!nonstrict` headers
