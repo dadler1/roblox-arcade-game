@@ -77,7 +77,7 @@ local function buildLine()
 		Size = UDim2.new(1, -62, 1, 0),
 		Text = "",
 		TextScaled = false,
-		TextSize = 18,
+		TextSize = if workspace.CurrentCamera.ViewportSize.X >= 600 then 20 else 16,
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,

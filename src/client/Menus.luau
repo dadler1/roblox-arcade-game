@@ -234,6 +234,12 @@ local function playSpin(body: Frame, result: any)
 	if short then
 		wheelFrame.Visible = false -- the card and buttons need the room
 		rarityY, nameY, nameH, noteY, noteH, cardExtra = 2, 22, 32, 54, 24, 102
+		-- A very short screen (a small phone in landscape) shrinks the icon,
+		-- or drops it, so the card never reaches the title row.
+		artSize = math.clamp(body.AbsoluteSize.Y - rowHeight - 8 - cardExtra, 0, artSize)
+		if artSize < 32 then
+			artSize = 0
+		end
 	end
 	local card = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -242,10 +248,12 @@ local function playSpin(body: Frame, result: any)
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = body,
 	}, { UI.corner(12), UI.stroke(Config.RarityColors[item.rarity], 2), UI.padding(12) })
-	local art = UI.itemArt(item, Config.RarityColors[item.rarity], artSize)
-	art.AnchorPoint = Vector2.new(0.5, 0)
-	art.Position = UDim2.fromScale(0.5, 0)
-	art.Parent = card
+	if artSize > 0 then
+		local art = UI.itemArt(item, Config.RarityColors[item.rarity], artSize)
+		art.AnchorPoint = Vector2.new(0.5, 0)
+		art.Position = UDim2.fromScale(0.5, 0)
+		art.Parent = card
+	end
 	UI.label({
 		Position = UDim2.fromOffset(0, artSize + rarityY),
 		Size = UDim2.new(1, 0, 0, if short then 20 else 22),
