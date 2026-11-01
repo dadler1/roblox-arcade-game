@@ -1,0 +1,423 @@
+-- Backs up and restores Workspace.Venue as JSON, because Studio can't write
+-- files itself. Run in the Edit datamodel through execute_luau; it talks to
+-- scripts/studio/backup-receiver.py on localhost (start that first).
+--
+--   execute_luau code (Edit):
+--     local HttpService = game:GetService("HttpService")
+--     return loadstring(HttpService:GetAsync("http://127.0.0.1:34891/script/venue-backup.luau"))("export")
+--   or, if loadstring is off, paste this file with its `local mode, arg = ...` line
+--   changed to e.g. `local mode, arg = "export", nil`.
+--
+--   "export"            serialize Workspace.Venue and POST it; the receiver files it in backups/
+--   "restore" [name]    GET the newest backup (or backups/<name>) and rebuild it as
+--                       Workspace.VenueRestored, beside the live venue (nothing is replaced)
+--   "hash" [root]       the fingerprint of Workspace.<root> (default Venue)
+--   "diff"              the first instances that differ between Venue and VenueRestored
+--   "classes"           which classes Workspace.Venue holds and which this script can't back up
+--
+-- The fingerprint covers names, classes, properties, attributes and tags, and
+-- ignores child order, so export -> restore -> "hash" VenueRestored must equal
+-- "hash" Venue. Only the properties listed below are saved; anything else is
+-- reported as skipped (classes) or not compared (properties).
+
+local HttpService = game:GetService("HttpService")
+local CollectionService = game:GetService("CollectionService")
+
+local BASE = "http://127.0.0.1:34891"
+local CHUNK = 700000 -- bytes per POST, under Roblox's request size limit
+
+-- Properties by class --------------------------------------------------------------
+local PART = {
+	"Anchored", "CanCollide", "CanQuery", "CanTouch", "CastShadow", "Color", "Material", "Transparency",
+	"Reflectance", "Size", "CFrame", "Massless", "Locked", "TopSurface", "BottomSurface", "LeftSurface",
+	"RightSurface", "FrontSurface", "BackSurface",
+}
+local GUI = { "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "BorderSizePixel", "Position", "Size", "Visible", "ZIndex", "LayoutOrder", "Rotation", "ClipsDescendants" }
+local TEXT = { "Text", "TextColor3", "TextSize", "TextScaled", "TextWrapped", "TextTransparency", "TextStrokeTransparency", "TextStrokeColor3", "Font", "TextXAlignment", "TextYAlignment", "RichText", "LineHeight" }
+
+local function join(...)
+	local out = {}
+	for _, list in { ... } do
+		for _, p in list do
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+local PROPS = {
+	Part = join({ "Shape" }, PART),
+	WedgePart = PART,
+	CornerWedgePart = PART,
+	TrussPart = PART,
+	Seat = join(PART, { "Disabled" }),
+	SpawnLocation = join({ "Shape" }, PART, { "Neutral", "Duration", "AllowTeamChangeOnTouch", "Enabled" }),
+	Model = {},
+	Folder = {},
+	SpecialMesh = { "MeshType", "MeshId", "TextureId", "Scale", "Offset", "VertexColor" },
+	Decal = { "Texture", "Face", "Transparency", "Color3", "ZIndex" },
+	Texture = { "Texture", "Face", "Transparency", "Color3", "ZIndex", "StudsPerTileU", "StudsPerTileV" },
+	PointLight = { "Color", "Brightness", "Range", "Shadows", "Enabled" },
+	SpotLight = { "Color", "Brightness", "Range", "Shadows", "Enabled", "Angle", "Face" },
+	SurfaceLight = { "Color", "Brightness", "Range", "Shadows", "Enabled", "Angle", "Face" },
+	SurfaceGui = { "Face", "SizingMode", "PixelsPerStud", "LightInfluence", "AlwaysOnTop", "Brightness", "Enabled", "ClipsDescendants", "CanvasSize", "ZIndexBehavior" },
+	BillboardGui = { "Size", "StudsOffset", "ExtentsOffset", "MaxDistance", "AlwaysOnTop", "LightInfluence", "Enabled", "ClipsDescendants" },
+	Frame = GUI,
+	TextLabel = join(GUI, TEXT),
+	TextButton = join(GUI, TEXT),
+	ImageLabel = join(GUI, { "Image", "ImageColor3", "ImageTransparency", "ScaleType" }),
+	UICorner = { "CornerRadius" },
+	UIStroke = { "Color", "Thickness", "Transparency", "ApplyStrokeMode" },
+	UIListLayout = { "FillDirection", "HorizontalAlignment", "VerticalAlignment", "SortOrder", "Padding" },
+	UIPadding = { "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight" },
+	Attachment = { "CFrame" },
+	Sound = { "SoundId", "Volume", "Looped", "PlaybackSpeed", "RollOffMaxDistance", "RollOffMinDistance", "RollOffMode" },
+	ProximityPrompt = { "ActionText", "ObjectText", "HoldDuration", "MaxActivationDistance", "RequiresLineOfSight", "Enabled", "KeyboardKeyCode", "Style" },
+	ClickDetector = { "MaxActivationDistance" },
+	StringValue = { "Value" },
+	BoolValue = { "Value" },
+	NumberValue = { "Value" },
+	IntValue = { "Value" },
+	ParticleEmitter = { "Color", "Size", "Transparency", "Lifetime", "Rate", "Speed", "SpreadAngle", "LightEmission", "Texture", "Enabled", "Rotation", "RotSpeed", "Acceleration" },
+	Script = { "Source", "Enabled" },
+	LocalScript = { "Source", "Enabled" },
+	ModuleScript = { "Source" },
+}
+
+-- Encoding -------------------------------------------------------------------------
+-- Numbers are kept exactly as Studio reports them (float32 widened to double). Rounding
+-- them looks tidier but moves a value by one step now and then on the way back
+-- (Part.Color is 8-bit, rotation matrices are renormalised), which would break the fingerprint.
+local function r4(n: number): number
+	return if n == 0 then 0 else n -- also turns -0 into 0, which a rebuilt CFrame loses
+end
+
+local function encode(v: any): any
+	local t = typeof(v)
+	if t == "number" then
+		return r4(v)
+	elseif t == "boolean" or t == "string" then
+		return v
+	elseif t == "Color3" then
+		return { "C", v.R, v.G, v.B } -- unrounded: Part.Color is stored in 8 bits and a rounded value can land one step off
+	elseif t == "Vector3" then
+		return { "V", r4(v.X), r4(v.Y), r4(v.Z) }
+	elseif t == "Vector2" then
+		return { "V2", r4(v.X), r4(v.Y) }
+	elseif t == "CFrame" then
+		local c = { v:GetComponents() }
+		for i, x in c do
+			c[i] = r4(x)
+		end
+		return { "CF", table.unpack(c) }
+	elseif t == "UDim2" then
+		return { "U2", r4(v.X.Scale), v.X.Offset, r4(v.Y.Scale), v.Y.Offset }
+	elseif t == "UDim" then
+		return { "U", r4(v.Scale), v.Offset }
+	elseif t == "EnumItem" then
+		return { "E", tostring(v.EnumType), v.Name }
+	elseif t == "NumberRange" then
+		return { "NR", r4(v.Min), r4(v.Max) }
+	elseif t == "NumberSequence" then
+		local out = { "NS" }
+		for _, k in v.Keypoints do
+			table.insert(out, { r4(k.Time), r4(k.Value), r4(k.Envelope) })
+		end
+		return out
+	elseif t == "ColorSequence" then
+		local out = { "CS" }
+		for _, k in v.Keypoints do
+			table.insert(out, { r4(k.Time), k.Value.R, k.Value.G, k.Value.B })
+		end
+		return out
+	end
+	return nil -- a type this script can't save
+end
+
+local function decode(e: any): any
+	if type(e) ~= "table" then
+		return e
+	end
+	local k = e[1]
+	if k == "C" then
+		return Color3.new(e[2], e[3], e[4])
+	elseif k == "V" then
+		return Vector3.new(e[2], e[3], e[4])
+	elseif k == "V2" then
+		return Vector2.new(e[2], e[3])
+	elseif k == "CF" then
+		return CFrame.new(table.unpack(e, 2, 13))
+	elseif k == "U2" then
+		return UDim2.new(e[2], e[3], e[4], e[5])
+	elseif k == "U" then
+		return UDim.new(e[2], e[3])
+	elseif k == "E" then
+		return (Enum :: any)[e[2]][e[3]]
+	elseif k == "NR" then
+		return NumberRange.new(e[2], e[3])
+	elseif k == "NS" then
+		local keys = {}
+		for i = 2, #e do
+			table.insert(keys, NumberSequenceKeypoint.new(e[i][1], e[i][2], e[i][3]))
+		end
+		return NumberSequence.new(keys)
+	elseif k == "CS" then
+		local keys = {}
+		for i = 2, #e do
+			table.insert(keys, ColorSequenceKeypoint.new(e[i][1], Color3.new(e[i][2], e[i][3], e[i][4])))
+		end
+		return ColorSequence.new(keys)
+	end
+	return nil
+end
+
+-- Defaults, to leave out properties that haven't changed.
+local defaults: { [string]: Instance? } = {}
+local function defaultOf(class: string): Instance?
+	if defaults[class] == nil then
+		local ok, inst = pcall(Instance.new, class)
+		defaults[class] = if ok then inst else false :: any
+	end
+	return defaults[class] or nil
+end
+
+local function same(a: any, b: any): boolean
+	return HttpService:JSONEncode({ a }) == HttpService:JSONEncode({ b })
+end
+
+-- One record per instance, in the parent-before-child order restore needs.
+-- Returns the records, the classes it skipped (with counts) and the number of
+-- property values it couldn't encode.
+local function serialize(root: Instance)
+	local records, skipped, unencoded = {}, {}, 0
+	local function visit(inst: Instance, parentId: number)
+		local class = inst.ClassName
+		local list = PROPS[class]
+		if not list then
+			skipped[class] = (skipped[class] or 0) + 1
+			return
+		end
+		local default = defaultOf(class)
+		local props = {}
+		for _, name in list do
+			local ok, value = pcall(function()
+				return (inst :: any)[name]
+			end)
+			if ok then
+				local e = encode(value)
+				if e == nil then
+					unencoded += 1
+				else
+					local keep = true
+					if default and name ~= "Size" and name ~= "CFrame" then
+						local okd, dv = pcall(function()
+							return (default :: any)[name]
+						end)
+						keep = not (okd and same(e, encode(dv)))
+					end
+					if keep then
+						table.insert(props, { name, e })
+					end
+				end
+			end
+		end
+		local attrs = {}
+		for k, v in inst:GetAttributes() do
+			local e = encode(v)
+			if e ~= nil then
+				table.insert(attrs, { k, e })
+			end
+		end
+		table.sort(attrs, function(a, b)
+			return a[1] < b[1]
+		end)
+		local tags = CollectionService:GetTags(inst)
+		table.sort(tags)
+		table.insert(records, { id = #records + 1, parent = parentId, class = class, name = inst.Name, props = props, attrs = attrs, tags = tags })
+		local id = #records
+		for _, child in inst:GetChildren() do
+			visit(child, id)
+		end
+	end
+	for _, child in root:GetChildren() do
+		visit(child, 0)
+	end
+	return records, skipped, unencoded
+end
+
+local function hash(s: string, h: number): number
+	for i = 1, #s do
+		h = (h * 31 + string.byte(s, i)) % 2147483629
+	end
+	return h
+end
+
+-- One comparable line per instance under `root` ("<path>|<class>|<props>"), and the
+-- serialize() extras.
+local function linesOf(root: Instance)
+	local records, skipped, unencoded = serialize(root)
+	local paths = {}
+	local lines = {}
+	for _, r in records do
+		paths[r.id] = (if r.parent == 0 then "" else paths[r.parent]) .. "/" .. r.name
+		table.insert(lines, paths[r.id] .. "|" .. r.class .. "|" .. HttpService:JSONEncode({ r.props, r.attrs, r.tags }))
+	end
+	table.sort(lines)
+	return lines, records, skipped, unencoded
+end
+
+-- Order-independent fingerprint of the saved properties under `root`.
+local function fingerprint(root: Instance): string
+	local lines, records, skipped, unencoded = linesOf(root)
+	local h = 0
+	for _, line in lines do
+		h = hash(line, h)
+	end
+	local skippedCount = 0
+	for _, n in skipped do
+		skippedCount += n
+	end
+	return ("%d instances hash=%d skipped=%d unencoded=%d"):format(#records, h, skippedCount, unencoded)
+end
+
+-- Transport ----------------------------------------------------------------------
+local function request(method: string, path: string, body: string?): string
+	local res = HttpService:RequestAsync({
+		Url = BASE .. path,
+		Method = method,
+		Headers = { ["Content-Type"] = "text/plain" },
+		Body = body,
+	})
+	if not res.Success then
+		error(("%s %s -> %d %s"):format(method, path, res.StatusCode, res.Body), 0)
+	end
+	return res.Body
+end
+
+local function export(): string
+	local venue = workspace:FindFirstChild("Venue")
+	if not venue then
+		return "no Workspace.Venue"
+	end
+	local records, skipped, unencoded = serialize(venue)
+	local data = { format = "venue-export-1", count = #records, exportedAt = os.time(), skipped = skipped, unencoded = unencoded, fingerprint = fingerprint(venue), records = records }
+	local json = HttpService:JSONEncode(data)
+	local run = tostring(os.time())
+	local n = math.ceil(#json / CHUNK)
+	local reply = ""
+	for i = 1, n do
+		reply = request("POST", ("/venue?run=%s&i=%d&n=%d"):format(run, i, n), json:sub((i - 1) * CHUNK + 1, i * CHUNK))
+	end
+	return ("%s; %d instances, %d bytes in %d part(s); %s"):format(reply, #records, #json, n, data.fingerprint)
+end
+
+local function restore(name: string?): string
+	local body = request("GET", "/venue/" .. (name or "latest"))
+	local data = HttpService:JSONDecode(body)
+	if data.format ~= "venue-export-1" then
+		return "not a venue export"
+	end
+	local old = workspace:FindFirstChild("VenueRestored")
+	if old then
+		old:Destroy()
+	end
+	local root = Instance.new("Folder")
+	root.Name = "VenueRestored"
+	local made: { [number]: Instance } = {}
+	local failed = 0
+	for _, r in data.records do
+		local ok, inst = pcall(Instance.new, r.class)
+		if not ok then
+			failed += 1
+		else
+			inst.Name = r.name
+			for _, p in r.props do
+				local pok = pcall(function()
+					(inst :: any)[p[1]] = decode(p[2])
+				end)
+				if not pok then
+					failed += 1
+				end
+			end
+			for _, a in r.attrs do
+				inst:SetAttribute(a[1], decode(a[2]))
+			end
+			for _, tag in r.tags do
+				CollectionService:AddTag(inst, tag)
+			end
+			inst.Parent = if r.parent == 0 then root else made[r.parent]
+			made[r.id] = inst
+		end
+	end
+	root.Parent = workspace
+	return ("restored %d instances into Workspace.VenueRestored (%d failed); %s"):format(#data.records, failed, fingerprint(root))
+end
+
+local function classes(): string
+	local venue = workspace:FindFirstChild("Venue")
+	if not venue then
+		return "no Workspace.Venue"
+	end
+	local counts, unsupported = {}, {}
+	for _, d in venue:GetDescendants() do
+		counts[d.ClassName] = (counts[d.ClassName] or 0) + 1
+		if not PROPS[d.ClassName] then
+			unsupported[d.ClassName] = (unsupported[d.ClassName] or 0) + 1
+		end
+	end
+	local function list(t)
+		local out = {}
+		for k, v in t do
+			table.insert(out, k .. "=" .. v)
+		end
+		table.sort(out)
+		return table.concat(out, " ")
+	end
+	return "classes: " .. list(counts) .. "\nunsupported: " .. (if next(unsupported) then list(unsupported) else "none")
+end
+
+-- The first few instances whose saved data differs between two roots (for a failed round trip).
+local function diff(a: string, b: string): string
+	local rootA, rootB = workspace:FindFirstChild(a), workspace:FindFirstChild(b)
+	if not rootA or not rootB then
+		return "missing root"
+	end
+	local la, lb = linesOf(rootA), linesOf(rootB)
+	local setB = {}
+	for _, line in lb do
+		setB[line] = true
+	end
+	local out, shown = {}, 0
+	for _, line in la do
+		if not setB[line] then
+			shown += 1
+			if shown <= 5 then
+				local path = line:match("^[^|]*")
+				local other
+				for _, l in lb do
+					if l:sub(1, #path + 1) == path .. "|" then
+						other = l
+						break
+					end
+				end
+				table.insert(out, "A: " .. line:sub(1, 300) .. "\nB: " .. (other or "(missing)"):sub(1, 300))
+			end
+		end
+	end
+	return ("%d differ\n%s"):format(shown, table.concat(out, "\n"))
+end
+
+local mode, arg = ...
+if mode == "export" then
+	return export()
+elseif mode == "restore" then
+	return restore(arg)
+elseif mode == "hash" then
+	local root = workspace:FindFirstChild(arg or "Venue")
+	return if root then fingerprint(root) else "no Workspace." .. (arg or "Venue")
+elseif mode == "classes" then
+	return classes()
+elseif mode == "diff" then
+	return diff("Venue", "VenueRestored")
+end
+return 'usage: ("export" | "restore" [name] | "hash" [root] | "classes")'

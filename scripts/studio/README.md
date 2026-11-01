@@ -9,6 +9,19 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `push-scripts.py` | Pushes changed files into Studio when Rojo is down |
 | `venue-fingerprint.luau` | Run in the Edit datamodel; read-only count and hash of `Workspace.Venue` for backup checks |
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
+| `venue-backup.luau` | Run in the Edit datamodel; exports `Workspace.Venue` as JSON to `backups/`, restores it, fingerprints it |
+| `backup-receiver.py` | Localhost server that files those exports (start it first) |
+
+## Automatic venue backup (no clicks)
+Claude can back up and restore the venue without Daniel saving anything. Studio can't write files, so a script in Studio sends the venue as JSON to a tiny localhost server that files it in `backups/` (git-ignored, newest 10 kept). One-time setup: Studio must be connected as an MCP server and `HttpService.HttpEnabled` on (it is in this place).
+1. Start the receiver in the background: `python scripts/studio/backup-receiver.py` (it exits with an error if another copy is already running on port 34891).
+2. Back up: `execute_luau` (Edit) with
+   `local HttpService = game:GetService("HttpService")`
+   `return loadstring(HttpService:GetAsync("http://127.0.0.1:34891/script/venue-backup.luau"))("export")`
+   It answers with the file name, the instance count and a fingerprint.
+3. Check a backup: `"restore"` rebuilds the newest one as `Workspace.VenueRestored` beside the live venue (replacing nothing); `"hash"` and `"hash", "VenueRestored"` must give the same fingerprint, `"diff"` lists any differences. Delete `Workspace.VenueRestored` afterwards. To bring a backup back for real: restore it, delete or rename `Workspace.Venue`, move the restored children under a Folder named `Venue`, then save the place.
+4. `"classes"` lists the classes in the venue and any this script can't save (none on 2026-11-01: Part, Seat, SpawnLocation, Model, Folder, lights, SurfaceGui, BillboardGui, TextLabel). Properties saved are listed at the top of `venue-backup.luau`; a venue with other classes (meshes, particles, constraints) needs them added first.
+Tested 2026-11-01: export, restore and fingerprint match exactly (2144 instances, 0 failures, 0 differences). Not covered: scripts in `ServerScriptService` and the rest of the place (those are in git); lighting and terrain (rebuilt by `Venue.build()`); a full restore into a brand-new place.
 
 ## Backing up the venue and the place
 The venue exists only in the saved place, not in git. Saving a file from Studio needs a person (the Studio MCP can't write files), so Daniel does the Studio steps; Claude can run the rest.

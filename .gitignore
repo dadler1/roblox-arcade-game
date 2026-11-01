@@ -4,6 +4,7 @@
 *.rbxm
 *.rbxmx
 *.lock
+backups/
 
 # Editor and OS
 .vscode/
