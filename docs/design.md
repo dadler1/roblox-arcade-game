@@ -27,10 +27,10 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 |---|---|
 | Lobby (spawn) | Spawn point, prize wheel, prize display walls, directory signs |
 | Board game café (west) | 9 tables for Checkers, Mancala and Four in a Row |
-| Karaoke rooms and lounge pit 1 (south-west) | Social seating |
+| Karaoke rooms and lounge pit 1 (north-west) | Social seating |
 | Snack bar (middle) | Counter stools. Snacks are bought with tickets (`Snacks.luau`) and are just for fun |
 | Lounge pit 2 (middle) | Social seating |
-| Sky Climb (south-middle) | Jumping puzzle up to the Sky Perch |
+| Sky Climb (north-middle) | Jumping puzzle up to the Sky Perch |
 | Arcade floor (east) | Cabinets and machines: Snake, Brick Buddies, Snack Drop, Run and Escape, Basket Toss hoops, Mountain Racers rigs, 3 air hockey tables for Bagel Tennis |
 
 **Seating and stations:**
