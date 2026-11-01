@@ -24,3 +24,6 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 3. Server datamodel: `game.ServerStorage.DevCommands:Invoke("seat", "RunEscape_1")` (or open a menu from the Client datamodel), wait for the screen.
 4. Client datamodel: run `measure-ui.luau`. Take at most one screenshot per device class.
 5. Stop the playtest, then `StopSimulationAsync()` and reset the orientation to `LandscapeLeft`.
+
+## Known console noise
+- `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (about 3 times per start) comes from the Rojo Studio plugin, not the place: its bundled `Sounds.Notification` id is a sound requested as an image. Nothing in the place references it (scanned all properties, attributes and script sources). Ignore it; it may go away with a newer Rojo plugin.
