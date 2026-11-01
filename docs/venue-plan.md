@@ -218,7 +218,7 @@ Teleport targets are the blockout Models (`BO_<name>`), or zone folders after E4
 4. **Jam rooms:** keep 2 (fits the voice spacing, keeps the BackHall secret storeroom).
 5. **Blockout location:** the live place at +1000 on X (delete it before publishing).
 
-The five open questions are resolved. Daniel has not yet reviewed the rest of the plan, so E2-E4 still wait for his sign-off on it.
+The five open questions are resolved, and Daniel approved sections 1-7 on 2026-10-31. E2-E4 can build from this plan once the CC0 packs are imported (Daniel's step).
 
 ## 9. Blockout status (built 2026-10-31)
 - `Workspace.Venue.VenueBlockout` exists in the open Studio place, offset +1000 on X (decision 5). It holds 12 `BO_<zone>` models (a `Floor` and a `Landmark` each), a `SpawnMarker` and `R4_Spot_01..12` (yellow neon, `Hint` attribute). It is saved in the place only if Daniel saves the place, not in git. Delete it before publishing.

@@ -53,7 +53,7 @@ Daniel's playtest found the venue sparse: most attractions are decoration only. 
   5. **Secrets.** Hidden collectibles and secret badges (R4) reward exploring.
 - **Social value exchange:** gifting is snacks only, friends only, opt-in, with daily limits (R9). Tickets and cosmetics are never transferable.
 - **Music** comes only from Roblox-provided licensed instrumental tracks; no lyrics.
-- **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged.
+- **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged, except that S1 (first-session cue, 2026-10-31) replaces B2 and its "point them at the wheel" step moves to B3.
 
 ## Games (10)
 All payouts are in `Config.Payouts`, and each game's tuning is in its own `Config.<Game>` table. Rules shown to players are in `src/client/HowToPlay.luau`.
@@ -88,6 +88,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **Rebalance and daily gift** (decided 2026-10-31, card B1; numbers in `docs/cards-2026-10-31.md#b1-numbers`):
   - new payouts that bring a new player's first Basic spin to about 14 minutes, a one-time welcome grant (`Config.StartingTickets` = 20), and a versus daily cap (`Config.Payouts.VersusDailyCap` = 60) against collusion between two accounts
   - a 7-step daily gift calendar (`Config.DailyGift`): 5 tickets a step, 15 on step 7. A missed day never resets it, and a claim needs one paid play that day
+  - B1 is split (decided 2026-10-31): B1a (payouts, welcome grant, versus cap) is built in sprint 3 with the Racers and Run and Escape economy run; B1b (the daily gift) goes to sprint 4 with the Hangout Phone
 - **No tickets from exploring or roleplay** (decided 2026-10-31): secrets, the Sky Climb perch, Show Time and jobs give badges and cosmetics only. New ticket sources are play payouts, the X2 quest board (10 a day plus 30 a week, with its own ceiling) and the daily gift.
 - **Ethics:** every reward change passes the `player-motivation` skill's checklist. No loss-framed pressure, no purchase prompts mid-match or after a loss, no near-miss wheel animations, and the odds are always shown.
 
@@ -169,6 +170,7 @@ These are developer products (`Config.Products`), owned by the group Aether Sim 
 - Every wheel has a "Prizes & odds" list: every prize, its rarity's odds and each prize's odds, rounded to 4 places below the first non-zero digit, with the note "Odds are rounded, so the odds shown may not add up to exactly 100%."
 - A wheel with an empty rarity can't be spun, so published odds are always the real odds.
 - The spin animation doesn't colour equal slices by rarity.
+- **The reveal never offers a one-tap respin** (decided 2026-10-31, card S2): it shows "Back to wheels" (the list with odds and costs) and "Done", so every spin starts from the odds and cost, and it never links to the shop.
 - **Bought tickets are tracked** (`paidTickets`, `TicketWallet`). Spends use bought tickets first. Where paid random items are restricted (or the policy lookup hasn't answered), wheel spins may only use tickets earned by playing; bought tickets still buy snacks. A duplicate refund from a spin paid with bought tickets counts as bought.
 - Only Legendary wins are announced server-wide.
 
