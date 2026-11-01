@@ -1,6 +1,6 @@
 # Arcade plan v2 (approved 2026-11-01)
 
-Status: **approved by Daniel, 2026-11-01** as the direction. Nothing in it is built yet; cards are in the Trello Backlog. Decisions made while writing it: soft launch early; 13-15 lead audience (younger welcome); direct fixed-price cosmetic sales are OK; the "mog / flex" vocabulary (opt-in skill duels, scored in Flex points earned by play, never by cosmetics); versus cap stays at 60; cabinet boards keep 5 rows; venue plan sections 1-2 approved with the Arcade provisional until this plan lands.
+Status: **approved by Daniel, 2026-11-01** as the direction. Nothing in it is built yet; cards are in the Trello Backlog. Decisions made while writing it: soft launch early; **fully round-based loop with mogging as the finale (section 3c)**; 13-15 lead audience (younger welcome); direct fixed-price cosmetic sales are OK; the "mog / flex" vocabulary (opt-in skill duels, scored in Flex points earned by play, never by cosmetics); versus cap stays at 60; cabinet boards keep 5 rows; venue plan sections 1-2 approved with the Arcade provisional until this plan lands.
 
 
 
@@ -70,6 +70,39 @@ Consequence: design with the H items, and **A/B test every L item** (holdout gro
 **Streamer and creator enablement:** a spectate/replay camera for the last duel and big wins, a **streamer mode** (hides personal UI), a join-friend code and a "Show Time" schedule, plus a creator kit (key art, mascot, press page). Evidence is directional only: trend reports claim one mega-creator video can bring 50k–500k visits in days and that well under 1% of new games pass 100k visits organically (both unverified); Roblox says developers carry most marketing themselves. Treat creator seeding as a measured experiment inside the soft-launch budget (Robux spend can include creator sponsorship only where Roblox's ad and disclosure rules allow it).
 
 **Cost and fit:** Flex Duel is size M on top of a two-player Mole Mallet/Target Gallery race, clip kit S, spectate camera S; they slot into Phase 2 beside the arcade rebuild. KPIs: duels per session, rematch rate, shares or clips per 1,000 sessions (via Roblox's share tools and creator reports), visits from creator links, and complaint/report rate on duels (must stay near zero).
+
+## 3c. Loop decision (Daniel, 2026-11-01): fully round-based, with mogging as the finale
+
+Decided: the game is **round-based**. The venue is the lobby and the Rush floor; mogging is the payoff of each round. (The analysis recommended a hybrid with a persistent hangout; Daniel chose fully round-based. The risks it adds are listed below and are watched in the soft launch.)
+
+**Mog mechanic as decided:**
+- **Start:** a player challenges another at any moment except mid-game; the target accepts in one tap (auto-declined if in a game or Duels off). No forced cutscenes.
+- **Cutscene:** both players are moved into a cinematic scene (camera cuts, both avatars face each other) and take turns emoting at each other using their equipped cosmetics and emotes.
+- **Flex score for a mog:** equipped cosmetics carry a small **innate flex value based on style and theme match (not rarity or price), capped at about a third of the total**; the rest comes from **posing during your turn** (timed pose inputs, validated on the server). After both turns the higher total wins and the loser does the cartoon confetti pop (no damage, instant respawn); loser gets a consolation emote and a rematch button.
+- No tickets from a mog; nothing a player pays for adds power beyond the capped style bonus (which is equal for free and paid items of the same theme).
+
+**Round cycle (target 8-10 minutes):**
+
+| Phase | Length | What happens |
+|---|---|---|
+| Lobby | up to 60 s | Players gather in the venue; countdown starts when a minimum number are present; bots or ghost duelists fill if too few |
+| Rush | 4-5 min | Everyone plays cabinets; Flex points and tickets are earned inside the daily caps (per-round cap about 10 tickets; the 90 a day arcade cap still applies) |
+| Mog Time | 2-3 min | Challenges are open; the arena screen shows duels; spectators react; a final bracket among willing players |
+| Results | 30 s | Awards, Flex totals, cosmetic finisher drops (cap-safe), then back to Lobby |
+
+**What this changes:**
+- **Layout:** the Mog Arena (raised pit, bleachers, big screen, key lighting, camera spots) is the central landmark; cabinets surround it as the Rush floor. Capacity matters: a server of up to 24 players needs at least as many stations as players, so the Rush floor must count stations per player (today 20 stations, with 2-seat tables).
+- **Economy:** tickets stay inside daily caps; Rush points become Flex points and a small per-round ticket amount, not extra income.
+- **Cold start:** rounds need a minimum player count; ghost duelists (replays of earlier players' pose chains) and bots fill the gaps.
+- **Risks added by fully round-based:** fewer reasons to linger between rounds, the venue's hangout identity is weaker, servers must fill on a schedule; the soft launch must measure round completion and drop-off between rounds.
+
+**Revised priorities (supersede the phase order in section 7):**
+1. Policy review of the mog flow and wording (consent, cartoon pop, ad and thumbnail copy), plus the other Phase 0 blockers (name and icon, odds rounding, place backup).
+2. **Round manager (RM1)** and **mog system (MG1: challenge with accept, cutscene, pop)** with **flex scoring (MG2: capped cosmetic style value plus pose timing)**. These are the soft-launch core.
+3. Bots and ghost duelists (P0-1 widened) so a round never starts empty.
+4. Game registry (AR1) with seeded shared rounds, then the arcade cap (AR2), the arena in the layout (AR3) and the alive pass (AR4).
+5. New games (G5 Mole Mallet, G6 Target Gallery, G7) only after the soft launch, one at a time; the existing seven games are the Rush content at launch.
+6. Mog finishers as a cosmetic kind (MG3), direct sales (DS1), clip kit and spectate camera, creator seeding.
 
 ## 4. Mechanics, each reinforced by evidence
 
