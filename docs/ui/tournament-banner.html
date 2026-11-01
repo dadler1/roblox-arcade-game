@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Mog tournament banner (redesign)</title>
+<style>
+:root {
+	/* hangout-ui-style tokens (UI.Colors) */
+	--panel: #1C1A26;
+	--panel-light: #2C283A;
+	--text: #F5F0E6;
+	--muted: #AAA5B9;
+	--accent: #FFC440;
+	--good: #5AC878;
+	--on-good: #0A2814;
+	--bad: #E65050;
+	--ink: #0C0A16;
+	--outline: #14101E;
+	--on-accent: #281E0A;
+	--white: #FFFFFF;
+	--pink: #FF46C8;
+	--cyan: #3CE6FF;
+	--green: #50FF8C;
+	--orange: #FF8C32;
+	--stroke-default: #504A64;
+	/* Config.UIKit and the proposed Config.Tournament values */
+	--radius-btn: 16px;
+	--radius-card: 16px;
+	--min-tap: 44px;
+	--chip-h: 52px;
+	--pill-h: 36px;
+	--font-head: "Fredoka One", "Fredoka", "Baloo 2", "Nunito", "Varela Round", "Arial Rounded MT Bold", ui-rounded, "Segoe UI", system-ui, sans-serif;
+	--font-body: "Gotham Rounded", "Nunito", "Varela Round", ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #08060f; color: var(--text); font-family: var(--font-body); }
+header.top {
+	position: sticky; top: 0; z-index: 50; background: #100d1c; border-bottom: 1px solid #2a2540;
+	padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+}
+header.top h1 { font: 22px var(--font-head); margin: 0 12px 0 0; color: var(--accent); }
+.switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.switch button {
+	font: 14px var(--font-head); color: var(--text); background: var(--panel-light); border: 2px solid var(--outline);
+	border-radius: 999px; padding: 5px 11px; cursor: pointer;
+}
+.switch button.on { background: var(--accent); color: var(--on-accent); }
+.controls { display: flex; gap: 14px; align-items: center; font-size: 14px; color: var(--muted); }
+.controls select, .controls input { accent-color: var(--accent); }
+.desc { padding: 10px 16px; font-size: 15px; color: var(--muted); max-width: 1200px; line-height: 1.4; }
+.desc b { color: var(--text); }
+.devices { display: flex; gap: 32px; align-items: flex-start; padding: 16px; width: max-content; }
+.device h2 { font: 16px var(--font-head); color: var(--muted); margin: 0 0 6px; }
+.device h2 span { color: var(--text); }
+
+/* A device screen at its exact size */
+.screen {
+	position: relative; overflow: hidden; border-radius: 18px; border: 3px solid #333;
+	background:
+		radial-gradient(60% 40% at 20% 30%, rgba(255,70,200,.18), transparent 70%),
+		radial-gradient(50% 40% at 80% 25%, rgba(60,230,255,.14), transparent 70%),
+		radial-gradient(70% 50% at 50% 100%, rgba(255,196,64,.10), transparent 70%),
+		linear-gradient(#1b1430 0%, #120e22 55%, #0d0a18 100%);
+}
+.screen .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+	background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 40px, transparent 40px 80px), linear-gradient(transparent, rgba(0,0,0,.35)); }
+.screen .cab { position: absolute; bottom: 30%; width: 46px; height: 90px; border-radius: 10px 10px 4px 4px; background: #241d3a; box-shadow: 0 0 18px var(--glow); border-top: 4px solid var(--glow); opacity: .75; }
+.inset { position: absolute; left: 0; right: 0; top: 0; background: rgba(0,0,0,.55); border-bottom: 1px dashed #555; font-size: 12px; color: #777; display: flex; align-items: center; padding-left: 12px; }
+.safe { position: absolute; left: 0; right: 0; bottom: 0; }
+
+/* Existing HUD (reference only) */
+.hud-ticket, .hud-mog { position: absolute; top: 12px; height: 48px; display: flex; align-items: center; font: 24px var(--font-head); }
+.hud-ticket { left: 12px; width: 176px; border-radius: 999px; background: linear-gradient(var(--panel-light), var(--panel)); box-shadow: 0 0 0 2px var(--accent); padding-left: 10px; }
+.hud-mog { left: 204px; width: 104px; justify-content: center; border-radius: 16px; background: var(--panel-light); box-shadow: 0 0 0 3px var(--outline); font-size: 22px; }
+.hud-col { position: absolute; left: 12px; display: flex; flex-direction: column; }
+.hud-col i { display: block; border-radius: 10px; background: linear-gradient(var(--panel-light), var(--panel)); box-shadow: 0 0 0 2px var(--accent); opacity: .85; }
+.zone { position: absolute; border: 2px dashed rgba(255,255,255,.18); border-radius: 50%; color: rgba(255,255,255,.3); font-size: 11px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.toastlane { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); height: 40px; border: 1px dashed rgba(255,255,255,.14); border-radius: 10px; color: rgba(255,255,255,.25); font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.toast { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); height: 40px; border-radius: 10px; background: rgba(28,26,38,.92); display: flex; align-items: center; justify-content: center; font: 18px var(--font-body); padding: 0 12px; z-index: 30; animation: toast 3s forwards; }
+@keyframes toast { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.gamepanel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 86%; height: 86%; border-radius: 16px; background: var(--ink); box-shadow: 0 0 0 4px var(--green); display: flex; align-items: center; justify-content: center; color: var(--muted); font: 18px var(--font-head); text-align: center; padding: 12px; }
+
+/* The banner ---------------------------------------------------------------- */
+.banner {
+	position: absolute; z-index: 20; background: var(--panel); border-radius: var(--radius-card);
+	box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0,0,0,.45); /* UIStroke(Accent, 2) draws outside, like Roblox */
+	overflow: visible;
+}
+.banner.quietstroke { box-shadow: 0 0 0 2px var(--stroke-default), 0 6px 18px rgba(0,0,0,.45); }
+.chip { height: var(--chip-h); display: flex; align-items: center; gap: 8px; padding: 0 8px; cursor: default; }
+.chip.tappable { cursor: pointer; }
+.card { padding: 8px; display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; gap: 8px; }
+.heading { font: 26px/28px var(--font-head); color: var(--accent); letter-spacing: .5px; white-space: nowrap; }
+.caption { font: 16px/16px var(--font-body); color: var(--muted); }
+.prize { font: 16px/20px var(--font-head); color: var(--text); white-space: nowrap; }
+.prize .fx { color: var(--accent); }
+.status { font: 18px/20px var(--font-head); color: var(--text); flex: 1; min-width: 0; }
+.narrow .status { font-size: 16px; }
+.ico { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 1; }
+
+/* UI.pill */
+.kpill { height: var(--pill-h); border-radius: 999px; background: var(--panel-light); box-shadow: 0 0 0 2px var(--outline);
+	display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; font: 22px var(--font-head); flex: none; }
+.kpill .ico { width: 24px; height: 24px; font-size: 20px; }
+.kpill .v { min-width: 46px; font-variant-numeric: tabular-nums; }
+
+/* UI.chunkyButton */
+.cbtn {
+	position: relative; height: var(--min-tap); min-width: var(--min-tap); border-radius: var(--radius-btn); border: 0; cursor: pointer;
+	font: 22px var(--font-head); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+	transition: transform .12s cubic-bezier(.25,.46,.45,.94); white-space: nowrap;
+}
+.cbtn:active { transform: scale(.94); transition-duration: .08s; }
+.cbtn.primary { background: var(--accent) linear-gradient(rgba(255,255,255,.22), rgba(0,0,0,.12)); color: var(--on-accent); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.3); }
+.cbtn.secondary { background: var(--panel-light) linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.12)); color: var(--text); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.18); }
+.cbtn.quiet { background: transparent; color: var(--muted); }
+.cbtn.destructive { background: var(--bad) linear-gradient(rgba(255,255,255,.18), rgba(0,0,0,.12)); color: var(--white); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.3); }
+.cbtn[disabled] { opacity: .5; cursor: default; transform: none; }
+.cbtn.loading .spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* UI.seatRow (new) */
+.seats { display: flex; gap: var(--seat-gap, 4px); flex: none; }
+.seat { width: var(--seat, 24px); height: var(--seat, 24px); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--seat, 24px) * .6); line-height: 1; }
+.seat.free { border: 2px dashed var(--muted); opacity: .8; }
+.seat.player { background: var(--panel-light); box-shadow: 0 0 0 2px var(--outline); }
+.seat.you { background: var(--accent); box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px rgba(255,196,64,.35); }
+.seat.ghost { background: rgba(255,196,64,.5); box-shadow: 0 0 0 2px var(--outline); }
+
+/* UI.stepTrack (new) */
+.track { display: flex; align-items: center; flex: none; }
+.node { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 15px var(--font-head); background: var(--panel-light); color: var(--muted); box-shadow: 0 0 0 2px var(--outline); }
+.node.done { background: var(--good); color: var(--on-good); }
+.node.cur { width: 28px; height: 28px; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--outline), 0 0 0 5px rgba(255,196,64,.35); }
+.node.out { background: transparent; box-shadow: 0 0 0 2px var(--muted); color: var(--muted); }
+.node.dim { opacity: .45; }
+.link { width: 20px; height: 4px; background: var(--panel-light); }
+.link.done { background: var(--good); }
+
+/* Reward card */
+.reward { display: flex; gap: 12px; padding: 8px 8px 8px 12px; }
+.badgecol { width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: none; }
+.badge { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; background: var(--panel-light); box-shadow: 0 0 0 3px var(--accent); }
+.place { font: 20px var(--font-head); color: var(--accent); text-align: center; }
+.rcol { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.big { font: 48px/52px var(--font-head); color: var(--accent); font-variant-numeric: tabular-nums; }
+.big .ico { font-size: 34px; width: 40px; height: 40px; }
+.total { font: 16px/20px var(--font-body); color: var(--muted); }
+.today { font: 16px/20px var(--font-head); color: var(--text); display: flex; justify-content: space-between; }
+.bar { height: 12px; border-radius: 999px; background: var(--panel-light); box-shadow: 0 0 0 2px var(--outline); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--good); border-radius: 999px; transition: width .4s cubic-bezier(.25,.46,.45,.94); }
+.done-line { font: 16px/20px var(--font-head); color: var(--good); }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.confetti b { position: absolute; top: -6px; width: 7px; height: 11px; border-radius: 2px; animation: fall 1s ease-in forwards; }
+@keyframes fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(150px) rotate(300deg); opacity: 0; } }
+
+/* Feedback motion */
+.anim-drop { animation: drop .15s cubic-bezier(.25,.46,.45,.94); }
+@keyframes drop { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.anim-pop { animation: pop .25s cubic-bezier(.34,1.56,.64,1); }
+@keyframes pop { from { transform: scale(1.3); } to { transform: scale(1); } }
+.anim-badge { animation: badge .25s cubic-bezier(.34,1.56,.64,1); }
+@keyframes badge { from { transform: scale(1.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.flash-good { animation: fgood .4s; }
+@keyframes fgood { 0%, 60% { box-shadow: 0 0 0 3px var(--good), 0 6px 18px rgba(0,0,0,.45); } 100% { box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0,0,0,.45); } }
+.flash-bad { animation: fbad .4s, shake .24s; }
+@keyframes fbad { 0%, 60% { box-shadow: 0 0 0 3px var(--bad), 0 6px 18px rgba(0,0,0,.45); } 100% { box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0,0,0,.45); } }
+@keyframes shake { 0%, 100% { translate: 0; } 17% { translate: -2px; } 33% { translate: 2px; } 50% { translate: -2px; } 67% { translate: 2px; } 83% { translate: -2px; } }
+.fade-in { animation: fin .15s ease-out; }
+@keyframes fin { from { opacity: 0; } to { opacity: 1; } }
+.fade-late { animation: fin .4s ease-out .4s both; }
+
+/* Reduced motion: the OS setting or the checkbox (UI.reducedMotion()) */
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation: none !important; transition: none !important; }
+	.confetti { display: none; }
+}
+body.rm *, body.rm *::before, body.rm *::after { animation: none !important; transition: none !important; }
+body.rm .confetti { display: none; }
+
+.legend { padding: 0 16px 24px; color: var(--muted); font-size: 14px; max-width: 1200px; line-height: 1.5; }
+.legend code { color: var(--text); }
+</style>
+</head>
+<body>
+<header class="top">
+	<h1>Mog tournament banner</h1>
+	<div class="switch" id="switch"></div>
+	<div class="controls">
+		<label>Zoom <select id="zoom"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5" selected>50%</option><option value="0.35">35%</option></select></label>
+		<label><input type="checkbox" id="rm"> Reduced motion</label>
+		<button class="cbtn secondary" id="replay" style="height:32px;font-size:15px">Replay</button>
+	</div>
+</header>
+<div class="desc" id="desc"></div>
+<div class="devices" id="devices"></div>
+<div class="legend">
+	A look-and-feel reference, not the source; the real banner is built with <code>UI.make</code> and the kit (<code>UI.chunkyButton</code>, <code>UI.pill</code>, <code>UI.icon</code>, plus the new <code>UI.seatRow</code>, <code>UI.stepTrack</code> and <code>UI.countUp</code>).
+	Device frames are drawn at their exact sizes; the dark band is the Roblox top bar inset, and everything below it is the safe area. The HUD, menu column, thumbstick and jump zones and the toast lane are drawn for clearance only.
+	Buttons work: Join, Not now, tap the chip, Leave (twice in the bracket), Done. The sign-up card shrinks to the chip after 12 s, as <code>CardSeconds</code> does. Emoji stand in for the <code>Icons.luau</code> glyphs.
+</div>
+
+<script>
+(function () {
+	"use strict";
+	var DEVICES = [
+		{ id: "land", name: "Phone landscape", w: 750, h: 381, inset: 58, wide: true },
+		{ id: "port", name: "Phone portrait", w: 401, h: 778, inset: 58, wide: false },
+		{ id: "tab", name: "Tablet", w: 1375, h: 1032, inset: 58, wide: true },
+	];
+	var STATES = [
+		["idle", "Idle (empty)", "<b>Idle.</b> No tournament: nothing on screen. No countdown to the next one here (the arena's big screen has it)."],
+		["fresh", "Sign-up opens", "<b>Sign-up opens.</b> Bell, the card drops in for 12 s, then shrinks into the chip. One primary: Join. Free seats are dashed and labelled as regulars."],
+		["chip", "Sign-up chip", "<b>Sign-up chip.</b> Seats, a calm timer and Join. Tap the chip to reopen the card."],
+		["joining", "Joining (loading)", "<b>Loading.</b> Join shows the spinner and your seat a ghost star within 0.1 s, before the server answers."],
+		["joined", "Joined (success)", "<b>Success.</b> Your seat pops gold with a star, the stroke flashes Good, and Join becomes a quiet Leave."],
+		["full", "Full", "<b>Full.</b> Four seats filled; Join disabled and reads Full. The timer stays calm (no red, no pulse)."],
+		["locked", "Duels off (locked)", "<b>Locked.</b> Duels are off: Join becomes a secondary \"Duels off\" button that opens the Mog menu, where the toggle is."],
+		["error", "Join refused (error)", "<b>Error.</b> The server refused (busy, closed, a block). The chip shakes, flashes Bad and plays Denied; the server's toast says why. Press Join to replay."],
+		["next", "Bracket: up next", "<b>Bracket.</b> Your place on a 3-step track (Semi, Final, crown) and two or three words."],
+		["live", "Bracket: on stage", "<b>On stage.</b> Shown for reference: contestants don't see the banner during the cutscene."],
+		["final", "Bracket: in the final", "<b>Made the final.</b> The semi node is checked, the final node is lit."],
+		["leaveConfirm", "Leave? (bracket)", "<b>Leave? (bracket only).</b> Leaving now gives your next match away, so the first tap turns Leave into a destructive \"Leave?\" for 3 s. In sign-up Leave is one tap."],
+		["out", "Bracket: nice run", "<b>Out.</b> \"Nice run!\" with your node ringed. The Flex arrives at the end. A quiet close hides the chip."],
+		["champion", "Results: champion", "<b>Reward (champion).</b> The badge pops, +25 counts up with ticks, confetti (champion only), then Total and today's bar fill."],
+		["semi", "Results: top 4", "<b>Reward (top 4).</b> The same card, a smaller number: proportionate, never inflated."],
+		["capped", "Results: daily Flex done", "<b>Daily cap.</b> No refusal wording: a full bar and \"Flex done for today. GG!\""],
+		["cancelled", "Didn't start", "<b>Didn't start.</b> Today this lives only in chat. Now a 4 s chip with the flag, so players without chat see it."],
+		["watch", "Champion (not entered)", "<b>Champion, not entered.</b> A quiet 5 s chip, no sound, no button. Modest for everyone else."],
+		["ingame", "In a game (hidden)", "<b>Hidden.</b> The banner never covers a game screen, a menu or a cutscene; it comes back afterwards."],
+	];
+	var state = "fresh";
+	var prevShape = {};
+	var timerLeft = 102;
+	var timers = [];
+	var leaveTimer = null;
+	var collapseTimer = null;
+
+	function rm() {
+		return document.body.classList.contains("rm") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	}
+	function clock(s) {
+		s = Math.max(0, Math.ceil(s));
+		return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+	}
+	function ico(g, px) {
+		return '<span class="ico" style="width:' + px + "px;height:" + px + "px;font-size:" + Math.round(px * 0.82) + 'px">' + g + "</span>";
+	}
+	function seat(kind, extra) {
+		var glyph = kind === "player" ? "👤" : (kind === "you" || kind === "ghost") ? "⭐" : "";
+		var label = kind === "you" ? "Your seat" : kind === "ghost" ? "Your seat (joining)" : kind === "player" ? "Player" : "Free seat";
+		return '<span class="seat ' + kind + " " + (extra || "") + '" role="img" aria-label="' + label + '">' + glyph + "</span>";
+	}
+	function seatRow(kinds, size, gap, popIndex) {
+		var h = '<span class="seats" style="--seat:' + size + "px;--seat-gap:" + gap + 'px">';
+		kinds.forEach(function (k, i) { h += seat(k, i === popIndex ? "anim-pop" : ""); });
+		return h + "</span>";
+	}
+	function pill(glyph, value, cls) {
+		return '<span class="kpill"><span class="ico">' + glyph + '</span><span class="v ' + (cls || "") + '">' + value + "</span></span>";
+	}
+	function btn(role, text, act, opts) {
+		opts = opts || {};
+		var style = opts.style ? ' style="' + opts.style + '"' : "";
+		return '<button class="cbtn ' + role + (opts.loading ? " loading" : "") + '" data-act="' + (act || "") + '"' + (opts.disabled ? " disabled" : "") + style + ">" + text + "</button>";
+	}
+	function track(cur, done, out) {
+		// nodes: 0 semi, 1 final, 2 crown
+		var h = '<span class="track">';
+		for (var i = 0; i < 3; i++) {
+			var cls = "node", g = i === 2 ? "♛" : "";
+			if (i < done) { cls += " done"; g = "✓"; }
+			else if (out && i === cur) { cls += " out"; g = "●"; }
+			else if (i === cur) { cls += " cur"; g = i === 2 ? "♛" : "●"; }
+			else { cls += " dim"; if (!g) g = "○"; }
+			h += '<span class="' + cls + '">' + g + "</span>";
+			if (i < 2) h += '<span class="link' + (i < done ? " done" : "") + '"></span>';
+		}
+		return h + "</span>";
+	}
+	var TROPHY = "🏆", TIMER = "⏱", FLEX = "⚡";
+
+	// Seat lists per state (count = real players; regulars only fill at close).
+	function seatsFor(s) {
+		switch (s) {
+			case "fresh": return ["player", "free", "free", "free"];
+			case "chip": case "locked": case "error": return ["player", "player", "free", "free"];
+			case "joining": return ["player", "player", "ghost", "free"];
+			case "joined": return ["player", "player", "you", "free"];
+			case "full": return ["player", "player", "player", "player"];
+		}
+		return ["free", "free", "free", "free"];
+	}
+
+	// Returns { shape: "none"|"chip"|"card"|"reward", w, h, cls, html } for a device.
+	function build(s, dev) {
+		var narrow = !dev.wide;
+		var chipW = narrow ? dev.w - 24 : 400;
+		var cardW = narrow ? dev.w - 100 : 400; // portrait: right of the menu column
+		var signupChip = function (action, opts) {
+			opts = opts || {};
+			return {
+				shape: "chip", w: chipW, h: 52, cls: "chip tappable" + (opts.cls ? " " + opts.cls : ""), act: opts.tap === false ? "" : "expand",
+				html: ico(TROPHY, 28) + seatRow(seatsFor(s), 24, 4, opts.pop) + pill(TIMER, clock(s === "full" ? Math.min(timerLeft, 8) : timerLeft), "timerVal") +
+					'<span style="flex:1"></span>' + action,
+			};
+		};
+		switch (s) {
+			case "idle": case "ingame": return { shape: "none" };
+			case "fresh": case "locked": {
+				var locked = s === "locked";
+				var join = locked
+					? btn("secondary", "✨ Duels off", "duels", { style: narrow ? "width:100%" : "flex:1" })
+					: btn("primary", "Join", "join", { style: narrow ? "width:100%" : "flex:1" });
+				var later = btn("quiet", narrow ? "Later" : "Not now", "notnow", { style: narrow ? "width:84px" : "width:100px" });
+				var html =
+					'<div class="row" style="height:28px">' + ico(TROPHY, 28) + '<span class="heading">MOG TOURNAMENT</span></div>' +
+					'<div class="row" style="height:32px;margin-top:6px">' + seatRow(seatsFor(s), 32, 8) +
+					'<span class="caption">' + (locked ? "Turn Duels on to join" : "Free seats get a regular") + "</span></div>" +
+					'<div class="row prize" style="height:20px;margin-top:8px">Win <span class="fx">' + FLEX + "25</span> · Final <span class=\"fx\">" + FLEX + "15</span> · Play <span class=\"fx\">" + FLEX + "10</span></div>";
+				if (narrow) {
+					html += '<div class="row" style="height:44px;margin-top:8px">' + pill(TIMER, clock(timerLeft), "timerVal") + '<span style="flex:1"></span>' + later + "</div>" +
+						'<div class="row" style="height:44px;margin-top:8px">' + join + "</div>";
+				} else {
+					html += '<div class="row" style="height:44px;margin-top:8px">' + pill(TIMER, clock(timerLeft), "timerVal") + join + later + "</div>";
+				}
+				return { shape: "card", w: cardW, h: narrow ? 214 : 162, cls: "card", html: html };
+			}
+			case "chip": return signupChip(btn("primary", "Join", "join", { style: "width:96px" }));
+			case "error": return signupChip(btn("primary", "Join", "joinfail", { style: "width:96px" }), { cls: "flash-bad" });
+			case "joining": return signupChip(btn("primary", '<span class="spin">⏳</span>', "", { style: "width:96px", disabled: true, loading: true }), { tap: false });
+			case "joined": return signupChip(btn("quiet", "Leave", "leave", { style: "width:80px" }), { cls: "flash-good", pop: 2, tap: false });
+			case "full": return signupChip(btn("primary", "Full", "", { style: "width:96px", disabled: true }), { tap: false });
+			case "next": case "live": case "final": case "leaveConfirm": case "out": {
+				var cur = s === "final" ? 1 : 0, done = s === "final" ? 1 : 0;
+				var word = { next: "You're up next", live: "On stage!", final: "You made the final!", leaveConfirm: "You're up next", out: "Nice run!" }[s];
+				var action = s === "out" ? btn("quiet", "✕", "close", { style: "width:44px" })
+					: s === "leaveConfirm" ? btn("destructive", "Leave?", "leaveYes", { style: "width:80px" })
+					: btn("quiet", "Leave", "leaveB", { style: "width:80px" });
+				return { shape: "chip", w: chipW, h: 52, cls: "chip", html: track(cur, done, s === "out") + '<span class="status">' + word + "</span>" + action };
+			}
+			case "cancelled":
+				return { shape: "chip", w: chipW, h: 52, cls: "chip fade-in", quiet: true, html: ico("🏁", 28) + '<span class="status">No tournament this time. Next one soon!</span>' };
+			case "watch":
+				return { shape: "chip", w: chipW, h: 52, cls: "chip fade-in", quiet: true, html: ico("♛", 28) + '<span class="status">Kai is champion!</span>' };
+			case "champion": case "semi": case "capped": {
+				var R = {
+					champion: { badge: "♛", place: "Champion!", flex: 25, total: 125, from: 20, to: 45 },
+					semi: { badge: "🏅", place: "Top 4!", flex: 10, total: 60, from: 20, to: 30 },
+					capped: { badge: "🏅", place: "Finalist!", flex: 0, total: 240, from: 100, to: 100 },
+				}[s];
+				var right;
+				if (s === "capped") {
+					right = '<div class="row" style="height:52px"><span class="done-line" style="flex:1">Flex done for today. GG!</span>' + btn("quiet", "Done", "close", { style: "width:80px" }) + "</div>" +
+						'<div class="total">Total ' + FLEX + R.total + "</div>" +
+						'<div class="today"><span>Today</span><span>100 / 100 ✓</span></div><div class="bar"><i data-to="100" style="width:100%"></i></div>';
+				} else {
+					right = '<div class="row" style="height:52px"><span class="big">' + ico(FLEX, 40) + '<span class="count" data-to="' + R.flex + '">+' + R.flex + '</span></span><span style="flex:1"></span>' +
+						btn("quiet", "Done", "close", { style: "width:80px" }) + "</div>" +
+						'<div class="total fade-late">Total ' + FLEX + R.total + "</div>" +
+						'<div class="today fade-late"><span>Today</span><span>' + R.to + ' / 100</span></div><div class="bar"><i data-from="' + R.from + '" data-to="' + R.to + '" style="width:' + R.from + '%"></i></div>';
+				}
+				var confetti = s === "champion" ? '<div class="confetti">' + confettiBits() + "</div>" : "";
+				if (narrow) {
+					var html2 =
+						'<div class="row" style="height:56px">' + '<span class="badge anim-badge">' + R.badge + '</span><span class="place" style="font-size:26px">' + R.place + "</span></div>" +
+						'<div class="rcol" style="margin-top:8px">' + right + "</div>";
+					return { shape: "reward", w: cardW, h: 214, cls: "card", html: confetti + html2 };
+				}
+				return {
+					shape: "reward", w: cardW, h: 162, cls: "reward",
+					html: confetti + '<div class="badgecol"><span class="badge anim-badge">' + R.badge + '</span><span class="place">' + R.place + '</span></div><div class="rcol">' + right + "</div>",
+				};
+			}
+		}
+		return { shape: "none" };
+	}
+	function confettiBits() {
+		var cols = ["var(--pink)", "var(--cyan)", "var(--green)", "var(--orange)", "var(--accent)"];
+		var h = "";
+		for (var i = 0; i < 12; i++) {
+			h += '<b style="left:' + (6 + i * 8) + "%;background:" + cols[i % cols.length] + ";animation-delay:" + (i % 4) * 0.06 + 's"></b>';
+		}
+		return h;
+	}
+
+	function frame(dev) {
+		var safeH = dev.h - dev.inset;
+		var col = "";
+		var btn = dev.id === "land" ? 38 : 64, gap = dev.id === "land" ? 5 : 8;
+		var colTop = dev.id === "land" ? 68 : safeH - 190 - (4 * btn + 3 * gap);
+		for (var i = 0; i < 4; i++) col += '<i style="width:' + btn + "px;height:" + btn + "px;margin-bottom:" + (i < 3 ? gap : 0) + 'px"></i>';
+		var toastW = Math.min(dev.w * 0.8, 520);
+		var cabs = "";
+		var glows = ["var(--pink)", "var(--cyan)", "var(--green)", "var(--orange)"];
+		for (var c = 0; c < Math.floor(dev.w / 140); c++) cabs += '<span class="cab" style="left:' + (60 + c * 140) + "px;--glow:" + glows[c % 4] + '"></span>';
+		return '<div class="device"><h2><span>' + dev.name + "</span> " + dev.w + "x" + dev.h + " (" + safeH + ' usable)</h2>' +
+			'<div class="screen" style="width:' + dev.w + "px;height:" + dev.h + 'px">' +
+			'<div class="inset" style="height:' + dev.inset + 'px">Roblox top bar inset</div>' +
+			'<div class="safe" id="safe-' + dev.id + '" style="height:' + safeH + 'px">' +
+			'<div class="floor"></div>' + cabs +
+			'<div class="toastlane" style="width:' + toastW + 'px">toast and first-hint lane (y 70)</div>' +
+			'<div class="hud-ticket">🎟 340</div><div class="hud-mog">✨ Mog</div>' +
+			'<div class="hud-col" style="top:' + colTop + 'px">' + col + "</div>" +
+			'<div class="zone" style="left:24px;bottom:24px;width:110px;height:110px">thumbstick</div>' +
+			'<div class="zone" style="right:24px;bottom:24px;width:80px;height:80px">jump</div>' +
+			'<div class="slot" id="slot-' + dev.id + '"></div>' +
+			"</div></div></div>";
+	}
+
+	function place(el, dev, b) {
+		el.style.width = b.w + "px";
+		el.style.height = b.h + "px";
+		el.style.top = (dev.wide ? 12 : 128) + "px";
+		el.style.right = "12px";
+	}
+
+	function render() {
+		timers.forEach(clearTimeout);
+		timers = [];
+		DEVICES.forEach(function (dev) {
+			var slot = document.getElementById("slot-" + dev.id);
+			var safe = document.getElementById("safe-" + dev.id);
+			slot.innerHTML = "";
+			var old = safe.querySelector(".gamepanel");
+			if (old) old.remove();
+			if (state === "ingame") {
+				var gp = document.createElement("div");
+				gp.className = "gamepanel";
+				gp.textContent = "Game screen (compact shell): the banner waits until you leave";
+				safe.appendChild(gp);
+			}
+			var b = build(state, dev);
+			var from = prevShape[dev.id];
+			prevShape[dev.id] = b.shape === "none" ? null : { shape: b.shape, w: b.w, h: b.h };
+			if (b.shape === "none") return;
+			var el = document.createElement("div");
+			el.className = "banner " + b.cls + (b.quiet ? " quietstroke" : "") + (dev.wide ? "" : " narrow");
+			if (b.act) el.dataset.act = b.act;
+			el.innerHTML = b.html;
+			place(el, dev, b);
+			slot.appendChild(el);
+			// Card <-> chip: one object changing size (consistent compact and expanded layouts).
+			if (!rm()) {
+				if (from && (from.h !== b.h || from.w !== b.w) && el.animate) {
+					el.animate([{ width: from.w + "px", height: from.h + "px" }, { width: b.w + "px", height: b.h + "px" }], { duration: 150, easing: "cubic-bezier(.25,.46,.45,.94)" });
+					Array.prototype.forEach.call(el.children, function (c) {
+						c.animate && c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 60, fill: "backwards" });
+					});
+				} else if (!from && state === "fresh") {
+					el.classList.add("anim-drop");
+				}
+			}
+			// Reward: count-up, then today's bar fills.
+			el.querySelectorAll(".count").forEach(function (n) { countUp(n, +n.dataset.to); });
+			el.querySelectorAll(".bar i[data-from]").forEach(function (bar) {
+				if (rm()) { bar.style.width = bar.dataset.to + "%"; return; }
+				timers.push(setTimeout(function () { bar.style.width = bar.dataset.to + "%"; }, 700));
+			});
+		});
+		if (state === "error") showToast("Finish what you're doing first.");
+		document.querySelectorAll(".switch button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === state); });
+		var d = STATES.filter(function (x) { return x[0] === state; })[0];
+		document.getElementById("desc").innerHTML = d ? d[2] : "";
+		clearTimeout(collapseTimer);
+		if (state === "fresh") collapseTimer = setTimeout(function () { if (state === "fresh") go("chip"); }, 12000);
+		if (state === "cancelled") timers.push(setTimeout(function () { if (state === "cancelled") go("idle"); }, 4000));
+		if (state === "watch") timers.push(setTimeout(function () { if (state === "watch") go("idle"); }, 5000));
+	}
+
+	function countUp(node, to) {
+		if (rm()) { node.textContent = "+" + to; return; }
+		var t0 = null, dur = 400; // Config.UIKit.CountUpSeconds
+		node.textContent = "+0";
+		timers.push(setTimeout(function () {
+			function step(ts) {
+				if (t0 === null) t0 = ts;
+				var k = Math.min(1, (ts - t0) / dur);
+				node.textContent = "+" + Math.round(to * (1 - Math.pow(1 - k, 2)));
+				if (k < 1) requestAnimationFrame(step);
+			}
+			requestAnimationFrame(step);
+		}, 300));
+	}
+
+	function showToast(text) {
+		DEVICES.forEach(function (dev) {
+			var safe = document.getElementById("safe-" + dev.id);
+			var t = document.createElement("div");
+			t.className = "toast";
+			t.style.width = Math.min(dev.w * 0.8, 520) + "px";
+			t.textContent = text;
+			safe.appendChild(t);
+			setTimeout(function () { t.remove(); }, 3000);
+		});
+	}
+
+	function go(s) {
+		state = s;
+		render();
+	}
+
+	document.addEventListener("click", function (e) {
+		var target = e.target.closest("[data-act]");
+		if (!target) return;
+		var act = target.dataset.act;
+		if (!act) return;
+		e.stopPropagation();
+		if (act === "join") { go("joining"); setTimeout(function () { if (state === "joining") go("joined"); }, 450); }
+		else if (act === "joinfail") { go("joining"); setTimeout(function () { if (state === "joining") go("error"); }, 600); }
+		else if (act === "notnow") go("chip");
+		else if (act === "expand" && (state === "chip" || state === "error")) go("fresh");
+		else if (act === "leave") go("chip");
+		else if (act === "leaveB") {
+			go("leaveConfirm");
+			clearTimeout(leaveTimer);
+			leaveTimer = setTimeout(function () { if (state === "leaveConfirm") go("next"); }, 3000); // LeaveConfirmSeconds
+		}
+		else if (act === "leaveYes") { clearTimeout(leaveTimer); go("idle"); }
+		else if (act === "close") go("idle");
+		else if (act === "duels") showToast("(Opens the Mog menu: the Duels toggle)");
+	});
+
+	// Build the page
+	var sw = document.getElementById("switch");
+	STATES.forEach(function (s) {
+		var b = document.createElement("button");
+		b.textContent = s[1];
+		b.dataset.s = s[0];
+		b.addEventListener("click", function () { prevShape = {}; go(s[0]); });
+		sw.appendChild(b);
+	});
+	document.getElementById("devices").innerHTML = DEVICES.map(frame).join("");
+	var zoom = document.getElementById("zoom");
+	function applyZoom() { document.getElementById("devices").style.zoom = zoom.value; }
+	zoom.addEventListener("change", applyZoom);
+	applyZoom();
+	document.getElementById("rm").addEventListener("change", function (e) { document.body.classList.toggle("rm", e.target.checked); render(); });
+	document.getElementById("replay").addEventListener("click", function () { prevShape = {}; render(); });
+
+	// The calm sign-up timer: text only, every second, never red.
+	setInterval(function () {
+		timerLeft = timerLeft <= 0 ? 102 : timerLeft - 1;
+		document.querySelectorAll(".timerVal").forEach(function (n) {
+			n.textContent = clock(state === "full" ? Math.min(timerLeft, 8) : timerLeft);
+		});
+	}, 1000);
+
+	render();
+})();
+</script>
+</body>
+</html>
