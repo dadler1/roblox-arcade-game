@@ -104,6 +104,20 @@ Decided: the game is **round-based**. The venue is the lobby and the Rush floor;
 5. New games (G5 Mole Mallet, G6 Target Gallery, G7) only after the soft launch, one at a time; the existing seven games are the Rush content at launch.
 6. Mog finishers as a cosmetic kind (MG3), direct sales (DS1), clip kit and spectate camera, creator seeding.
 
+## 3d. The mog mini-game: rock-paper-scissors reads (Daniel, 2026-11-01)
+
+Supersedes the pose-timing score in sections 3b and 3c. A mog is **best of 3 reads**:
+- Each player secretly picks one of three moves within about 3 seconds; the server holds both picks and reveals them at the same moment (freeze-frame, "super effective!" callout, crowd reaction).
+- **Cycle:** Aura Farm beats Mew, Mew beats L Dance, L Dance beats Aura Farm. Move names, callouts and animations live in a data table so they can be swapped without code changes.
+- **Ties (a clash):** broken by a short timing flourish, not a re-roll.
+- **Cosmetics:** items add no score. Each player gets one **signature move** per match from an equipped emote, which wins ties. A small capped theme bonus is an optional later addition. Nothing paid for adds power.
+- **NPC regulars** have learnable habits (one opens with Mew, another loves Aura Farm), so reading them is a real skill; against players it is psychology.
+- **Server-authoritative:** picks are committed to the server and revealed together, so there is no timing input to cheat.
+- **Art:** three move animations plus reveal VFX; original animations only (no licensed dances).
+- **Open for policy review (P0-5):** the name "Mew" comes from "mewing" (looks-ranking culture); fall back to a neutral name such as "Shush" if flagged.
+
+**Open decision (Daniel proposed on 2026-11-01, not yet confirmed):** replace the fully round-based loop (3c) with a persistent arcade plus optional periodic mog tournaments in a central arena (a 2-minute sign-up window, 4-player brackets filled by NPC regulars, NPC spectators, casual one-tap challenges kept). That would swap RM1 (round manager) for a tournament manager (TN1), drop the Rush station gating and the per-round ticket cap, and make the board-game demotion unnecessary. The one-sentence pitch to keep it one identity: "Play arcade games, win style, mog your friends in the arena."
+
 ## 4. Mechanics, each reinforced by evidence
 
 | Mechanic | Why | Evidence | How we test it |

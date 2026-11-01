@@ -100,7 +100,7 @@ Full plan, evidence and card list: `docs/arcade-plan.md`.
 - **Audience:** 13-15 lead, younger players welcome. The public title and description do not use "Hangout" (that would classify the game as a 16+ social hangout).
 - **Arcade:** laid out like a real arcade (entrance attractors, genre clusters, a main loop, a prize hand-off), with a shared daily arcade ticket cap so more games add variety, not income. Eighteen games over three waves, built on a few shared engines.
 - **"Mog / flex":** "mog" means outplaying a friend in an opt-in skill duel (a cartoon confetti pop, no damage); "Flex" is a score earned by play. Cosmetics never add power, and nothing bought with Robux affects a duel.
-- **Loop (decided 2026-11-01):** fully round-based (Lobby, Rush, Mog Time, Results; about 8-10 minutes). A mog is a challenge the other player accepts in one tap; the cutscene has both players emoting with their equipped cosmetics; the score is a capped style bonus from equipped items plus timed posing; the loser does a cartoon confetti pop. See `docs/arcade-plan.md` section 3c.
+- **Loop (decided 2026-11-01):** fully round-based (Lobby, Rush, Mog Time, Results; about 8-10 minutes). A mog is a challenge the other player accepts in one tap; the cutscene has both players emoting with their equipped cosmetics; a mog is best of 3 rock-paper-scissors reads (Aura Farm beats Mew, Mew beats L Dance, L Dance beats Aura Farm) with a signature move from an equipped emote winning ties; the loser is launched by the booth cannon (a cartoon stunt double, no damage). See `docs/arcade-plan.md` section 3c.
 - **Money:** direct fixed-price cosmetics are allowed alongside ticket packs and the wheels (odds always shown); no pressure or loss framing.
 
 ## Prize wheels
