@@ -1,6 +1,6 @@
 # Arcade plan v2 (approved 2026-11-01)
 
-Status: **approved by Daniel, 2026-11-01** as the direction. Nothing in it is built yet; cards are in the Trello Backlog. Decisions made while writing it: soft launch early; **fully round-based loop with mogging as the finale (section 3c)**; 13-15 lead audience (younger welcome); direct fixed-price cosmetic sales are OK; the "mog / flex" vocabulary (opt-in skill duels, scored in Flex points earned by play, never by cosmetics); versus cap stays at 60; cabinet boards keep 5 rows; venue plan sections 1-2 approved with the Arcade provisional until this plan lands.
+Status: **approved by Daniel, 2026-11-01** as the direction. Nothing in it is built yet; cards are in the Trello Backlog. Decisions made while writing it: soft launch early; **persistent arcade with optional periodic mog tournaments in a central arena (section 3c)**; 13-15 lead audience (younger welcome); direct fixed-price cosmetic sales are OK; the "mog / flex" vocabulary (opt-in skill duels, scored in Flex points earned by play, never by cosmetics); versus cap stays at 60; cabinet boards keep 5 rows; venue plan sections 1-2 approved with the Arcade provisional until this plan lands.
 
 
 
@@ -71,38 +71,39 @@ Consequence: design with the H items, and **A/B test every L item** (holdout gro
 
 **Cost and fit:** Flex Duel is size M on top of a two-player Mole Mallet/Target Gallery race, clip kit S, spectate camera S; they slot into Phase 2 beside the arcade rebuild. KPIs: duels per session, rematch rate, shares or clips per 1,000 sessions (via Roblox's share tools and creator reports), visits from creator links, and complaint/report rate on duels (must stay near zero).
 
-## 3c. Loop decision (Daniel, 2026-11-01): fully round-based, with mogging as the finale
+## 3c. Loop decision (Daniel, revised 2026-11-01): persistent arcade with optional periodic mog tournaments
 
-Decided: the game is **round-based**. The venue is the lobby and the Rush floor; mogging is the payoff of each round. (The analysis recommended a hybrid with a persistent hangout; Daniel chose fully round-based. The risks it adds are listed below and are watched in the soft launch.)
+Decided: the venue stays a **persistent arcade** where players play, chill, use the board tables and spend tickets as they do today. A **Mog Arena in the middle of the arcade** runs **optional mog tournaments** at a regular interval. Nobody is ever forced into a round. (This replaces the earlier fully round-based loop. The reasons: no pressure on people who just want to play, the venue's identity stays, the tournament can always run because NPCs fill it, and it is much cheaper to build.)
 
-**Mog mechanic as decided:**
-- **Start:** a player challenges another at any moment except mid-game; the target accepts in one tap (auto-declined if in a game or Duels off). No forced cutscenes.
-- **Cutscene:** both players are moved into a cinematic scene (camera cuts, both avatars face each other) and take turns emoting at each other using their equipped cosmetics and emotes.
-- **Flex score for a mog:** equipped cosmetics carry a small **innate flex value based on style and theme match (not rarity or price), capped at about a third of the total**; the rest comes from **posing during your turn** (timed pose inputs, validated on the server). After both turns the higher total wins and the loser does the cartoon confetti pop (no damage, instant respawn); loser gets a consolation emote and a rematch button.
-- No tickets from a mog; nothing a player pays for adds power beyond the capped style bonus (which is equal for free and paid items of the same theme).
+**One identity.** Pitch used everywhere (title, icon, thumbnail, tutorial): **"Play arcade games, win style, mog your friends in the arena."** The coupling that keeps it one game:
+- What you win in the arcade (tickets, cosmetics, emotes) is what you flex in the arena; the first mog shows something you just earned.
+- The arena sits in the middle of the arcade, visible from every aisle; its big screen shows live arcade highlights (top scores, rare wins) between matches.
+- One cast: NPC regulars play cabinets around the arcade and compete in the arena.
+- One visual language and announcer voice.
+- Check: in the first-session playtest and soft launch, can a new player describe the game in one sentence after about three minutes?
 
-**Round cycle (target 8-10 minutes):**
-
-| Phase | Length | What happens |
-|---|---|---|
-| Lobby | up to 60 s | Players gather in the venue; countdown starts when a minimum number are present; bots or ghost duelists fill if too few |
-| Rush | 4-5 min | Everyone plays cabinets; Flex points and tickets are earned inside the daily caps (per-round cap about 10 tickets; the 90 a day arcade cap still applies) |
-| Mog Time | 2-3 min | Challenges are open; the arena screen shows duels; spectators react; a final bracket among willing players |
-| Results | 30 s | Awards, Flex totals, cosmetic finisher drops (cap-safe), then back to Lobby |
+**Mog tournament (optional):**
+- **Cadence:** every 10-15 minutes a bell and announcer open a **2-minute sign-up window** at the arena podium (a calm timer, no alarm styling).
+- **Format:** a 4-player single-elimination bracket on the main stage (two semi-finals and a final, about 60 seconds each, so about 3-4 minutes in total). Real players sign up; **NPC regulars fill empty spots**, so the tournament always runs, even for one player. Eliminated players spectate and cheer with hearts and claps (no counts, no ranks). A bracket can be 4 players of any mix.
+- **Spectators:** NPC regulars fill the bleachers (about 10 animated NPCs on a cheap rig plus a flat silhouette backdrop, to stay inside performance budgets); real players join the crowd.
+- **Rewards:** Flex points, a champion banner on the arena screen, and cosmetic drops within caps. No tickets from a mog, no wagering.
+- **Casual challenges stay:** a player can challenge any other player outside a game at any time; the target accepts in one tap (declined mid-game or with Duels off). A challenge pad next to the stage is the cinematic spot. NPC regulars always accept.
+- Mog rules, emotes and the launch are in section 3d.
 
 **What this changes:**
-- **Layout:** the Mog Arena (raised pit, bleachers, big screen, key lighting, camera spots) is the central landmark; cabinets surround it as the Rush floor. Capacity matters: a server of up to 24 players needs at least as many stations as players, so the Rush floor must count stations per player (today 20 stations, with 2-seat tables).
-- **Economy:** tickets stay inside daily caps; Rush points become Flex points and a small per-round ticket amount, not extra income.
-- **Cold start:** rounds need a minimum player count; ghost duelists (replays of earlier players' pose chains) and bots fill the gaps.
-- **Risks added by fully round-based:** fewer reasons to linger between rounds, the venue's hangout identity is weaker, servers must fill on a schedule; the soft launch must measure round completion and drop-off between rounds.
+- **Layout:** the Mog Arena (raised pit, main stage, sign-up podium, big screen, bleachers, key lights, camera spots) is the central landmark; one stage is enough for the soft launch (side booths can come later). No Rush gating, no 16-station Rush floor and no board-game demotion are needed; board games stay as the calm option.
+- **Economy:** unchanged. Arcade play keeps its daily caps; no per-round ticket cap. Flex belongs to mogs.
+- **Server size:** launch cap of 12 (one config value), raise to 16 when average fill stays above 75-80% for two weeks and there are no performance complaints; no reserved social slots at first.
+- **Cold start:** tournaments always run (NPCs), casual mogs always have an opponent (NPCs); board-game bots are no longer a launch blocker.
+- **Risks:** fewer forced peaks than rounds, so the soft launch measures sign-up rate and whether NPC-filled brackets feel real (label NPCs as named regulars, never as players); watch whether arcade players ever visit the arena (the identity check above).
 
-**Revised priorities (supersede the phase order in section 7):**
-1. Policy review of the mog flow and wording (consent, cartoon pop, ad and thumbnail copy), plus the other Phase 0 blockers (name and icon, odds rounding, place backup).
-2. **Round manager (RM1)** and **mog system (MG1: challenge with accept, cutscene, pop)** with **flex scoring (MG2: capped cosmetic style value plus pose timing)**. These are the soft-launch core.
-3. Bots and ghost duelists (P0-1 widened) so a round never starts empty.
-4. Game registry (AR1) with seeded shared rounds, then the arcade cap (AR2), the arena in the layout (AR3) and the alive pass (AR4).
-5. New games (G5 Mole Mallet, G6 Target Gallery, G7) only after the soft launch, one at a time; the existing seven games are the Rush content at launch.
-6. Mog finishers as a cosmetic kind (MG3), direct sales (DS1), clip kit and spectate camera, creator seeding.
+**Revised soft-launch priorities (supersede the phase order in section 7):**
+1. Policy review (P0-5), name and icon (P0-2), odds rounding (P0-3), place backup (P0-4).
+2. **Mog rules and emote skins (MG2)** and **mog flow (MG1)**: challenge and accept, booth cutscene, best of 3 reads, cannon launch with a stunt double.
+3. **Tournament manager (TN1)** and the **Mog Arena** in the venue (AR3).
+4. **NPC regulars (NPC1)**: arcade wandering, bracket filler, bleacher crowd, tutorial mog.
+5. First-minute flow (ONB1), clip polish (CL1), launch checklist and a real two-client test (LC1); emotes per move family (A4f) in parallel.
+6. After the soft launch, in this order: direct sales (DS1), mog finishers (MG3), quest board tied to mogs (X2), new games (G5-G7, X3), registry and arcade cap (AR1, AR2), seasons and the deferred hangout features.
 
 ## 3d. The mog mini-game: rock-paper-scissors reads (Daniel, 2026-11-01)
 
@@ -117,7 +118,7 @@ Supersedes the pose-timing score in sections 3b and 3c. A mog is **best of 3 rea
 - **Art:** three move animations plus reveal VFX; original animations only (no licensed dances).
 - **Open for policy review (P0-5):** the name "Mew" comes from "mewing" (looks-ranking culture); fall back to a neutral name such as "Shush" if flagged.
 
-**Open decision (Daniel proposed on 2026-11-01, not yet confirmed):** replace the fully round-based loop (3c) with a persistent arcade plus optional periodic mog tournaments in a central arena (a 2-minute sign-up window, 4-player brackets filled by NPC regulars, NPC spectators, casual one-tap challenges kept). That would swap RM1 (round manager) for a tournament manager (TN1), drop the Rush station gating and the per-round ticket cap, and make the board-game demotion unnecessary. The one-sentence pitch to keep it one identity: "Play arcade games, win style, mog your friends in the arena."
+**Decided (2026-11-01):** the loop is the persistent arcade with optional mog tournaments (section 3c).
 
 ## 4. Mechanics, each reinforced by evidence
 

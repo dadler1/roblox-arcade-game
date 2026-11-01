@@ -224,6 +224,8 @@ The five open questions are resolved, and Daniel approved sections 1-7 on 2026-1
 - All five layout changes in section 2 are fine: planters instead of the lobby wall, the photo booth move, the Stage audience pit, the BackHall, and Jam Rooms.
 - **Arcade direction:** the Arcade should feel like a real arcade, with the machines laid out the way real arcades arrange them, and a space that feels alive. More kinds of games are wanted before launch, to give players more reasons to stay. This needs its own design pass (a layout based on real-world arcade floors, new game candidates, and how any new ticket income is balanced with sinks) before E4 builds the Arcade zone. The Arcade rows in sections 2 and 7 are provisional until then.
 
+- **Loop and venue (2026-11-01, see `docs/arcade-plan.md` section 3c):** a Mog Arena (main stage, sign-up podium, big screen, bleachers, challenge pad) goes in the middle of the Arcade for optional tournaments. The E4 rebuild is cut down to the Arcade and the arena; the Stage, Jam Rooms, Back Hall, Lounge, Balcony and Sky Climb are not rebuilt for the soft launch (they stay as built).
+
 ## 9. Blockout status (built 2026-10-31)
 - `Workspace.Venue.VenueBlockout` exists in the open Studio place, offset +1000 on X (decision 5). It holds 12 `BO_<zone>` models (a `Floor` and a `Landmark` each), a `SpawnMarker` and `R4_Spot_01..12` (yellow neon, `Hint` attribute). It is saved in the place only if Daniel saves the place, not in git. Delete it before publishing.
 - Walk test passed: `("teleport", "BO_<zone>")` lands a player on the floor in all 12 zones (the Balcony at y 16).
