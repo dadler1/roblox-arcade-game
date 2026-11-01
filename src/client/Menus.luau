@@ -223,11 +223,22 @@ local function playSpin(body: Frame, result: any)
 	-- It pops in, or appears at once with reduced motion.
 	-- The card covers the lower part of the wheel once it has stopped. Short
 	-- screens (phones in landscape) get a smaller icon so it fits the window.
-	local artSize = if gui.AbsoluteSize.Y < 500 then 56 else 104
+	-- Two buttons sit under the card: side by side, or stacked on a narrow phone.
+	local short = gui.AbsoluteSize.Y < Config.UIKit.CompactHeight
+	local stacked = gui.AbsoluteSize.X < 600 and not short -- a short narrow phone keeps them side by side
+	local tap = Config.UIKit.MinTap
+	local rowHeight = if stacked then tap * 2 + 8 else tap
+	local artSize = if short then 48 else 104
+	-- Row offsets below the icon, and the card's height beyond it.
+	local rarityY, nameY, nameH, noteY, noteH, cardExtra = 4, 28, 40, 72, 36, 132
+	if short then
+		wheelFrame.Visible = false -- the card and buttons need the room
+		rarityY, nameY, nameH, noteY, noteH, cardExtra = 2, 22, 32, 54, 24, 102
+	end
 	local card = UI.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(0.9, 0, 0, artSize + 132),
+		Position = UDim2.new(0.5, 0, 1, -(rowHeight + 8)),
+		Size = UDim2.new(0.9, 0, 0, artSize + cardExtra),
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = body,
 	}, { UI.corner(12), UI.stroke(Config.RarityColors[item.rarity], 2), UI.padding(12) })
@@ -236,17 +247,23 @@ local function playSpin(body: Frame, result: any)
 	art.Position = UDim2.fromScale(0.5, 0)
 	art.Parent = card
 	UI.label({
-		Position = UDim2.fromOffset(0, artSize + 4),
-		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.fromOffset(0, artSize + rarityY),
+		Size = UDim2.new(1, 0, 0, if short then 20 else 22),
 		Text = item.rarity:upper(),
 		TextColor3 = Config.RarityColors[item.rarity],
 		MaxTextSize = 20,
 		Parent = card,
 	})
-	UI.label({ Position = UDim2.fromOffset(0, artSize + 28), Size = UDim2.new(1, 0, 0, 40), Text = item.name, MaxTextSize = 34, Parent = card })
 	UI.label({
-		Position = UDim2.fromOffset(0, artSize + 72),
-		Size = UDim2.new(1, 0, 0, 36),
+		Position = UDim2.fromOffset(0, artSize + nameY),
+		Size = UDim2.new(1, 0, 0, nameH),
+		Text = item.name,
+		MaxTextSize = if short then 28 else 34,
+		Parent = card,
+	})
+	UI.label({
+		Position = UDim2.fromOffset(0, artSize + noteY),
+		Size = UDim2.new(1, 0, 0, noteH),
 		Text = if result.duplicate then ("Duplicate: +%d tickets refunded"):format(result.refund) else "New! Find it in Customize.",
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
@@ -255,8 +272,54 @@ local function playSpin(body: Frame, result: any)
 	})
 	if not GuiService.ReducedMotionEnabled then
 		local pop = UI.make("UIScale", { Scale = 0.6, Parent = card })
-		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		local popTween = TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		popTween:Play()
+		popTween.Completed:Wait()
 	end
+	if not body:IsDescendantOf(game) then
+		busySpinning = false
+		return
+	end
+
+	-- The way out: back to the wheels list (odds and costs), or close. No
+	-- spin-again here and no shop link: every spin goes through the odds.
+	local row = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(0.9, 0, 0, rowHeight),
+		BackgroundTransparency = 1,
+		Parent = body,
+	}, {
+		UI.make("UIListLayout", {
+			FillDirection = if stacked then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 8),
+		}),
+	})
+	local backButton = UI.chunkyButton(row, {
+		role = "primary",
+		text = "Back to wheels",
+		size = if stacked then UDim2.new(1, 0, 0, tap) else UDim2.new(0.6, -4, 1, 0),
+		onClick = Menus.openWheels,
+	})
+	backButton.Name = "BackToWheels"
+	backButton.LayoutOrder = if stacked then 1 else 2
+	local doneButton = UI.chunkyButton(row, {
+		role = "quiet",
+		text = "Done",
+		size = if stacked then UDim2.new(1, 0, 0, tap) else UDim2.new(0.4, -4, 1, 0),
+		onClick = function()
+			local own = body.Parent -- this reveal's own window, even if another one opened meanwhile
+			if open == own then
+				open = nil
+			end
+			own:Destroy()
+		end,
+	})
+	doneButton.Name = "Done"
+	doneButton.LayoutOrder = if stacked then 2 else 1
 	busySpinning = false
 end
 
