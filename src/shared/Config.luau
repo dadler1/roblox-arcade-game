@@ -439,6 +439,17 @@ Config.AnnounceRarities = { Legendary = true }
 -- asks for at least 4), e.g. 4.375% and 0.0625%.
 Config.OddsPlaces = 4
 
+-- Mog duels (MogRules). A mog is first to ReadsToWin reads; a washed read
+-- (dead even) is replayed up to MaxReads in total, then the leader wins or it is a draw.
+Config.Mog = {
+	ReadsToWin = 2, -- best of 3
+	MaxReads = 5, -- washes included; then the leader wins, level is a draw
+	MoveSeconds = 1.5, -- every move animation is cut to this length, free or paid
+	PickSeconds = 3, -- the pick window
+	PickGraceSeconds = 0.3, -- network allowance after the window; later picks are rejected
+	MaxClones = 6, -- stunt doubles alive at once, across the whole server
+}
+
 Config.Shop = {
 	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes
 }

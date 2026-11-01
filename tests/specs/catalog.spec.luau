@@ -43,6 +43,21 @@ return function(t)
 		end
 	end
 
+	-- Mog move families: every emote is tagged, and only with a real move id.
+	local MogMoves = t.load("src/shared/MogMoves.luau")
+	for _, item in Catalog.Items do
+		if item.moveFamily ~= nil then
+			t.check(item.id .. ": moveFamily is a mog move", MogMoves.isMove(item.moveFamily))
+			t.check(item.id .. ": a move skin has an animation", type(item.animationId) == "string")
+		end
+		if item.kind == "Emote" then
+			t.check(item.id .. ": emote has a moveFamily", item.moveFamily ~= nil)
+		end
+	end
+	for _, id in { "BigWave", "VictorySpin", "ArcadeChampion", "FootTapper", "ArcadeStrut" } do
+		t.check(id .. ": tagged into a family", Catalog.get(id).moveFamily ~= nil)
+	end
+
 	-- Every rarity a ticket wheel can roll has at least 2 prizes.
 	local pool = Catalog.pool(nil)
 	for _, rarity in Config.Rarities do

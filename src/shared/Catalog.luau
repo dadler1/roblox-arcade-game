@@ -10,6 +10,9 @@
 --   Animation  slot ("idle" | "walk" | "sit"), animationId
 --   Emote      animationId
 --
+-- `moveFamily` ("Aura" | "Disrespect" | "Goofy", ids in MogMoves) lets an emote or
+-- animation be equipped as that mog move's skin. It never changes who wins.
+--
 -- `model` names a Model (pets) or Accessory (hats, back items) under
 -- ReplicatedStorage.Assets.Cosmetics; see CosmeticAssets for the contract.
 -- Without one, the item is built from color and shape. `icon` is an
@@ -31,6 +34,7 @@ export type Item = {
 	material: Enum.Material?,
 	slot: string?,
 	animationId: string?,
+	moveFamily: string?,
 	model: string?,
 	icon: string?,
 }
@@ -62,13 +66,29 @@ add({ id = "JoystickJetpack", name = "Joystick Jetpack", kind = "Back", rarity =
 add({ id = "PaddleWings", name = "Paddle Wings", kind = "Back", rarity = "Epic", model = "PaddleWings", icon = "rbxassetid://106206401977348" })
 
 -- Animations
-add({ id = "FootTapper", name = "Foot Tapper", kind = "Animation", rarity = "Common", slot = "idle", animationId = "rbxassetid://123611036376423" })
-add({ id = "ArcadeStrut", name = "Arcade Strut", kind = "Animation", rarity = "Rare", slot = "walk", animationId = "rbxassetid://138627654798259" })
+add({
+	id = "FootTapper",
+	name = "Foot Tapper",
+	kind = "Animation",
+	rarity = "Common",
+	slot = "idle",
+	animationId = "rbxassetid://123611036376423",
+	moveFamily = "Disrespect",
+})
+add({
+	id = "ArcadeStrut",
+	name = "Arcade Strut",
+	kind = "Animation",
+	rarity = "Rare",
+	slot = "walk",
+	animationId = "rbxassetid://138627654798259",
+	moveFamily = "Aura",
+})
 
 -- Emotes
-add({ id = "BigWave", name = "Big Wave", kind = "Emote", rarity = "Common", animationId = "rbxassetid://102420266640876" })
-add({ id = "VictorySpin", name = "Victory Spin", kind = "Emote", rarity = "Epic", animationId = "rbxassetid://131184264936896" })
-add({ id = "ArcadeChampion", name = "Arcade Champion", kind = "Emote", rarity = "Legendary", animationId = "rbxassetid://131804340697701" })
+add({ id = "BigWave", name = "Big Wave", kind = "Emote", rarity = "Common", animationId = "rbxassetid://102420266640876", moveFamily = "Goofy" })
+add({ id = "VictorySpin", name = "Victory Spin", kind = "Emote", rarity = "Epic", animationId = "rbxassetid://131184264936896", moveFamily = "Goofy" })
+add({ id = "ArcadeChampion", name = "Arcade Champion", kind = "Emote", rarity = "Legendary", animationId = "rbxassetid://131804340697701", moveFamily = "Aura" })
 
 local byId: { [string]: Item } = {}
 for _, item in items do
