@@ -14,6 +14,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
+local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
 local TicketService = require(script.Parent.TicketService)
 local SeatRules = require(script.Parent.SeatRules)
@@ -313,6 +314,10 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 	for i, msg in messages do
 		local p = players[i]
 		if p and p.Parent then
+			-- The scores above are the ones the server computed or replayed.
+			if scores[i] then
+				msg.best = BoardService.record(p, gameType, scores[i])
+			end
 			msg.game = name
 			MatchResult:FireClient(p, msg)
 		end

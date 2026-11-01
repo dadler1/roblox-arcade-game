@@ -167,4 +167,11 @@ return function(t)
 		ProfileSchema.resetInPlace(p)
 		t.equal("reset without a grant starts at 0", p.tickets, 0)
 	end
+	-- X1: personal bests.
+	do
+		t.equal("a new profile has no bests", next(ProfileSchema.new().bests), nil)
+		t.equal("an old save has no bests", next(ProfileSchema.reconcile(v1Save()).bests), nil)
+		t.equal("saved bests survive", ProfileSchema.reconcile({ bests = { Snake = 31 } }).bests.Snake, 31)
+		t.equal("a corrupt bests array is cleaned", next(ProfileSchema.reconcile({ bests = { 1, 2 } }).bests), nil)
+	end
 end

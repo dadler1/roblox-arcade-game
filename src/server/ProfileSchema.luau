@@ -8,6 +8,8 @@
 -- (extras) and writes them back unchanged. Renaming or removing a field
 -- does need one: bump VERSION and add a step to migrate().
 
+local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
+
 local ProfileSchema = {}
 
 ProfileSchema.VERSION = 2
@@ -24,6 +26,7 @@ export type Profile = {
 	basketToss: { t: number, earned: number },
 	runEscape: { t: number, earned: number },
 	racePractice: { t: number, earned: number },
+	bests: { [string]: number }, -- personal best score per cabinet game (X1)
 	versus: { t: number, earned: number }, -- tickets earned from matches with other players in the current daily window
 	receipts: { string },
 	onboarding: { logged: number, seen: { [string]: number } }, -- analytics funnel: steps logged, playtime each was reached
@@ -45,6 +48,7 @@ function ProfileSchema.new(): Profile
 		basketToss = { t = 0, earned = 0 },
 		runEscape = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
+		bests = {},
 		versus = { t = 0, earned = 0 },
 		receipts = {},
 		onboarding = { logged = 0, seen = {} },
@@ -86,6 +90,7 @@ function ProfileSchema.reconcile(data: any): Profile
 	end
 	-- An older build may have spent tickets without knowing which were bought.
 	p.paidTickets = math.clamp(p.paidTickets, 0, math.max(0, p.tickets))
+	p.bests = BestScores.sanitize(p.bests)
 	return p
 end
 

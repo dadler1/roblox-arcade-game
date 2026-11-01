@@ -125,6 +125,20 @@ Config.Payouts = {
 	VersusDailyCap = 60,
 }
 
+-- The cabinet high-score boards (server/BoardService, client/Boards). Scores
+-- are celebration only: they pay no tickets.
+Config.BestScores = {
+	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape" },
+	Units = { Snake = "fruit", SnackDrop = "points", BasketToss = "points", RunEscape = "points" },
+	TopCount = 10, -- rows kept and sent for each board
+	BoardRows = 5, -- rows drawn on a cabinet board: big enough to read from where players stand
+	RotateSeconds = 8, -- an untouched board flips between Today and All-time this often
+	IdleSeconds = 20, -- ...once nobody has tapped its tabs for this long
+	RefreshSeconds = 60, -- the all-time lists are read at most this often
+	WriteGapSeconds = 6, -- at most one all-time write batch per game in this time
+	BroadcastSeconds = 10, -- changed boards go to players at most this often
+}
+
 -- A new player's one-time welcome grant, given when their profile is first
 -- created (and by the dev resetProfile).
 Config.StartingTickets = 20

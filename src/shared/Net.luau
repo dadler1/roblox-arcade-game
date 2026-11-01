@@ -24,6 +24,7 @@ Net.Events = {
 	"Notice", -- server -> client: short toast
 	"SnackUsed", -- server -> client: play the eat/drink sound
 	"PlayAgain", -- client -> server: sit back down at the last single-player cabinet
+	"BoardData", -- server -> client: the cabinet score boards (today and all-time top lists)
 }
 
 -- Unreliable events for high-rate arcade snapshots

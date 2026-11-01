@@ -30,6 +30,7 @@ local HttpService = game:GetService("HttpService")
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
+local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
@@ -66,6 +67,16 @@ function commands.tickets(amount: number?, ...)
 	DataService.addTickets(player, amount or 100, AnalyticsEvents.Dev)
 	local p = DataService.get(player)
 	return p and p.tickets
+end
+
+-- ("boardScore", "Snake", 12): records a score as if the server had validated it.
+function commands.boardScore(game: string, score: number, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	local best = BoardService.record(player, game, score)
+	return if best then ("new best %d (was %s)"):format(best.score, tostring(best.previous)) else "not a best"
 end
 
 function commands.seat(stationName: string, seatIndex: number?, ...)

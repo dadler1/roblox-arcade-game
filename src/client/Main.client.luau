@@ -11,6 +11,8 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local BestScores = require(Shared.BestScores)
+local Boards = require(script.Parent.Boards)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
@@ -253,6 +255,7 @@ end
 Menus.setToast(toast)
 -- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
 FirstHint.start()
+Boards.start()
 Net.event("Notice").OnClientEvent:Connect(toast)
 
 -- Seats, games and results ----------------------------------------------------------
@@ -468,18 +471,30 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	if not msg.note and State.profile and State.profile.tickets + msg.tickets >= Config.Wheels[1].cost then
 		msg.note = "You can spin a prize wheel! Tap Spin!"
 	end
+	-- A new personal best leads the line (no wording at all for a missed one).
+	local bestLine = BestScores.bestLine(msg.best)
+	if bestLine then
+		local gold = ('<font color="#%s">%s</font>'):format(UI.Colors.Accent:ToHex(), bestLine)
+		msg.note = if msg.note then gold .. "\n" .. msg.note else gold
+	end
 	if msg.note then
-		UI.label({
-			Position = UDim2.fromScale(0, 0.65),
+		local noteLabel = UI.label({
+			Position = UDim2.fromScale(0, 0.64),
 			Size = UDim2.fromScale(1, 0.16),
 			Text = msg.note,
 			TextColor3 = UI.Colors.Muted,
+			RichText = bestLine ~= nil,
 			Font = UI.BodyFont,
 			TextWrapped = true,
 			MinTextSize = 16,
 			MaxTextSize = 16,
 			Parent = panel,
 		})
+		if bestLine and not UI.reducedMotion() then
+			-- The reward pop for a new best.
+			local notePop = UI.make("UIScale", { Scale = 0.8, Parent = noteLabel })
+			TweenService:Create(notePop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
 	end
 	if msg.replay then
 		-- Single-player games: sit straight back down at the same cabinet.
