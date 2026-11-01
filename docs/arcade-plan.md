@@ -150,7 +150,7 @@ Proposed clusters (real-arcade principles: attractors at the entrance, genre clu
 | Entrance Plaza | x 90–170, z 55–100 | Attractor machines facing the lobby opening (Snake arc stays, brightest signage), ticket-eater mascot kiosk at (130,88), "Top Scores" wall over the entrance, welcome attract screen |
 | Skill Lanes | x 70–110, z 5–50 (by the west opening z 40..64) | Ramp Roll lanes (convert the decorative roller lanes into 6 playable lanes), ring-style lane games |
 | Racing Row | x 170–195, z 0–70 | Existing 2 rigs plus 2 more along the east wall (seated row) |
-| Reflex and Aim Gallery | x 100–160, z -45–5 (island, 12-stud aisles) | Mole Mallet, Light Chase, Target Gallery, Bottle Splash cabinets back to back |
+| Reflex and Aim Gallery | x 100–160, z -45–5 (island, 12-stud aisles) | Mole Mallet, Light Chase, Target Gallery, Bottle Splash cabinets back to back. **Taken by the Mog Arena (AR3, built 2026-11-01, x 106–158, z -46–2); these cabinets need another spot in the arcade when they are built.** |
 | Sports Court | x 110–170, z -115–-55 | Hoops (Basket Toss) and Bagel Tennis tables |
 | Retro Corner | x 75–115, z -115–-90 | SnackDrop plus Tower Stack and quick score cabinets |
 | Party Pit | x 160–195, z -85–-30 | BrickBuddies and 2-seat games (Shuffle Slide) |

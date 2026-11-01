@@ -1150,6 +1150,272 @@ function Venue.addRacingRigs(arcade: Instance)
 	end
 end
 
+-- Mog Arena: the stage, screen, sign-up podium, challenge pad and bleachers in
+-- the middle of the Arcade (docs/arcade-plan.md section 3c, sized in section
+-- 5a: the Reflex and Aim Gallery band, x 106..158, z -46..2). North is -z: the
+-- stage and big screen are at the back and face the entrance plaza (+z).
+-- About 95 parts and 7 lights, so the Arcade stays near 520 parts and 24
+-- lights. `blockout` builds the same shapes in grey with no lights or screens
+-- (docs/venue-plan.md blockout rules); `offset` moves it (the blockout sits at
+-- +1000 on X, away from the live venue).
+local ARENA = { x = 132, z = -22 } -- centre of the arena floor
+local ARENA_GREY = Color3.fromRGB(150, 150, 156)
+
+function Venue.buildMogArena(parent: Instance, offset: Vector3, blockout: boolean): Model
+	local model = Instance.new("Model")
+	model.Name = if blockout then "BO_MogArena" else "MogArena"
+	-- A colour in the live build; grey in the blockout (a landmark keeps its tint).
+	local function tone(color: Color3, landmark: boolean?): Color3
+		if blockout and not landmark then
+			return ARENA_GREY
+		end
+		return color
+	end
+	local function put(x: number, y: number, z: number): CFrame
+		return CFrame.new(x + offset.X, y + offset.Y, z + offset.Z)
+	end
+	local function neon(): Enum.Material
+		return if blockout then Enum.Material.SmoothPlastic else Enum.Material.Neon
+	end
+	local function solid(parentGroup: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, landmark: boolean?): Part
+		return box(parentGroup, name, size, cf, tone(color, landmark), if blockout then Enum.Material.SmoothPlastic else material)
+	end
+	local function glow(parentGroup: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, landmark: boolean?): Part
+		return deco(parentGroup, name, size, cf, tone(color, landmark), neon())
+	end
+	local function ghost(parentGroup: Instance, name: string, size: Vector3, cf: CFrame): Part
+		local p = deco(parentGroup, name, size, cf, Color3.new())
+		p.Transparency = 1
+		return p
+	end
+	local function group(name: string, role: string): Model
+		local g = Instance.new("Model")
+		g.Name = name
+		g:SetAttribute("Role", role)
+		g.Parent = model
+		return g
+	end
+	local function lamp(host: BasePart, color: Color3, range: number, brightness: number)
+		if blockout then
+			return
+		end
+		local l = Instance.new("PointLight")
+		l.Color = color
+		l.Range = range
+		l.Brightness = brightness
+		l.Shadows = false
+		l.Parent = host
+	end
+
+	-- Floor: a raised carpet pad (top y 0.3) with neon edges, so the arena reads from every aisle.
+	solid(model, "Floor", Vector3.new(52, 0.3, 48), put(ARENA.x, 0.15, ARENA.z), Color3.fromRGB(44, 30, 78), Enum.Material.Fabric)
+	glow(model, "EdgeSouth", Vector3.new(52, 0.1, 0.5), put(ARENA.x, 0.35, ARENA.z + 23.8), NEON_PINK)
+	glow(model, "EdgeNorth", Vector3.new(52, 0.1, 0.5), put(ARENA.x, 0.35, ARENA.z - 23.8), NEON_PINK)
+	glow(model, "EdgeWest", Vector3.new(0.5, 0.1, 48), put(ARENA.x - 25.8, 0.35, ARENA.z), NEON_CYAN)
+	glow(model, "EdgeEast", Vector3.new(0.5, 0.1, 48), put(ARENA.x + 25.8, 0.35, ARENA.z), NEON_CYAN)
+
+	-- Main stage: a deck 3 high at the north end, a ramp at its front-left, two
+	-- marks for the contestants and a lighting truss with four key lights.
+	local stage = group("Stage", "MogStage")
+	solid(stage, "Deck", Vector3.new(26, 3, 12), put(132, 1.5, -35), Color3.fromRGB(60, 40, 110), Enum.Material.SmoothPlastic)
+	glow(stage, "DeckTrim", Vector3.new(26, 0.3, 0.4), put(132, 3.15, -28.8), NEON_PINK, true)
+	local rise = math.atan2(2.7, 9)
+	solid(stage, "Ramp", Vector3.new(5, 0.6, 9.5), put(122, 1.4, -24.5) * CFrame.Angles(rise, 0, 0), Color3.fromRGB(80, 60, 130), Enum.Material.SmoothPlastic)
+	for i, x in { 125, 139 } do
+		local mark = cylinder(stage, "Mark" .. i, 0.1, 4.8, put(x, 3.05, -35), tone(if i == 1 then NEON_CYAN else NEON_PINK), neon(), false)
+		mark:SetAttribute("Contestant", i)
+	end
+	for i, x in { 118, 146 } do
+		solid(stage, "TrussPost" .. i, Vector3.new(1.2, 12.4, 1.2), put(x, 6.2, -40.2), Color3.fromRGB(34, 32, 46), Enum.Material.Metal)
+	end
+	solid(stage, "TrussBeam", Vector3.new(30, 1.2, 1.2), put(132, 11.8, -40.2), Color3.fromRGB(34, 32, 46), Enum.Material.Metal)
+	local keyColors = { Color3.fromRGB(255, 240, 220), NEON_PINK, NEON_CYAN, Color3.fromRGB(255, 240, 220) }
+	for i, x in { 122, 129, 135, 142 } do
+		local bar = deco(stage, "KeyLight" .. i, Vector3.new(1.4, 0.8, 1.4), put(x, 10.8, -38.8), tone(keyColors[i]), neon())
+		if not blockout then
+			local s = Instance.new("SpotLight")
+			s.Color = keyColors[i]
+			s.Angle = 40
+			s.Range = 34
+			s.Brightness = 3
+			s.Face = Enum.NormalId.Bottom
+			s.Shadows = false
+			s.Parent = bar
+		end
+	end
+
+	-- Big screen behind the stage (placeholder text until the tournament manager drives it).
+	local screenGroup = group("Screen", "MogScreen")
+	solid(screenGroup, "Frame", Vector3.new(24, 12, 1), put(132, 16.2, -43.5), Color3.fromRGB(26, 22, 36), Enum.Material.SmoothPlastic)
+	for i, x in { 120.5, 143.5 } do
+		solid(screenGroup, "Leg" .. i, Vector3.new(1.5, 10, 1.5), put(x, 5, -43.5), Color3.fromRGB(34, 32, 46), Enum.Material.Metal)
+	end
+	local screen = solid(
+		screenGroup,
+		"Display",
+		Vector3.new(22, 10, 0.3),
+		CFrame.lookAt(put(132, 16.2, -42.8).Position, put(132, 16.2, -40).Position),
+		Color3.fromRGB(10, 10, 24),
+		Enum.Material.SmoothPlastic
+	)
+	if not blockout then
+		Venue.mogScreenGui(screen)
+		local l = Instance.new("SurfaceLight")
+		l.Face = Enum.NormalId.Front
+		l.Color = NEON_CYAN
+		l.Range = 26
+		l.Brightness = 0.8
+		l.Shadows = false
+		l.Parent = screen
+	end
+
+	-- Sign-up podium at the south end: the tournament manager attaches its prompt to PromptAnchor.
+	local podium = group("Podium", "SignupPodium")
+	local podiumBase = solid(
+		podium,
+		"Base",
+		Vector3.new(3.6, 3.6, 2.4),
+		CFrame.lookAt(put(132, 2.1, -6).Position, put(132, 2.1, 0).Position),
+		Color3.fromRGB(34, 32, 50),
+		Enum.Material.SmoothPlastic
+	)
+	glow(podium, "Top", Vector3.new(3.8, 0.3, 2.6), put(132, 4.0, -6) * CFrame.Angles(math.rad(-12), 0, 0), NEON_ORANGE)
+	local anchor = ghost(podium, "PromptAnchor", Vector3.one, put(132, 3.2, -4.6))
+	if not blockout then
+		surfaceText(podiumBase, Enum.NormalId.Front, "SIGN\nUP", NEON_ORANGE, Enum.Font.Arcade, Color3.fromRGB(14, 12, 24))
+		lamp(anchor, NEON_ORANGE, 14, 1)
+	end
+
+	-- Challenge pad: two foot marks inside a neon ring, close to the stage for the cinematic casual mog.
+	local pad = group("ChallengePad", "ChallengePad")
+	cylinder(pad, "RingOuter", 0.25, 12.6, put(140, 0.43, -20), tone(NEON_CYAN), neon(), false)
+	cylinder(pad, "RingInner", 0.3, 11.4, put(140, 0.45, -20), tone(Color3.fromRGB(30, 26, 56)), Enum.Material.SmoothPlastic, false)
+	for i, x in { 137.4, 142.6 } do
+		local mark = cylinder(pad, "Mark" .. i, 0.1, 3, put(x, 0.65, -20), tone(if i == 1 then NEON_CYAN else NEON_PINK), neon(), false)
+		mark:SetAttribute("Contestant", i)
+	end
+	lamp(ghost(pad, "Glow", Vector3.new(0.2, 0.2, 0.2), put(140, 2.5, -20)), NEON_CYAN, 16, 1)
+
+	-- Bleachers on both flanks: three steps of 1.5, crowd spots for the NPC regulars on the two upper
+	-- steps and a flat silhouette backdrop behind the top step.
+	local crowd = group("Crowd", "CrowdSpots")
+	local backdrops = group("Backdrops", "CrowdBackdrop")
+	local spotNumber = 0
+	for _, side in { { name = "West", sign = -1, x0 = 115 }, { name = "East", sign = 1, x0 = 149 } } do
+		local stands = group("Bleachers" .. side.name, "Bleachers")
+		for tier = 1, 3 do
+			local x = side.x0 + side.sign * (tier - 1) * 2.6
+			local top = 0.3 + tier * 1.5
+			solid(
+				stands,
+				"Tier" .. tier,
+				Vector3.new(2.6, top, 28),
+				put(x, top / 2, -25),
+				if tier % 2 == 1 then Color3.fromRGB(70, 44, 120) else Color3.fromRGB(52, 34, 96),
+				Enum.Material.SmoothPlastic
+			)
+			glow(stands, "TierTrim" .. tier, Vector3.new(0.2, 0.2, 28), put(x - side.sign * 1.3, top + 0.1, -25), if tier == 3 then NEON_PINK else NEON_CYAN)
+			if tier >= 2 then
+				local rows = if tier == 2 then { -34, -24, -14 } else { -29, -19 }
+				for _, z in rows do
+					spotNumber += 1
+					local spot = ghost(
+						crowd,
+						("CrowdSpot_%02d"):format(spotNumber),
+						Vector3.new(1, 0.2, 1),
+						CFrame.lookAt(put(x, top + 0.1, z).Position, put(ARENA.x, top + 0.1, z).Position)
+					)
+					spot:SetAttribute("Side", side.name)
+					spot:SetAttribute("Tier", tier)
+				end
+			end
+		end
+		-- The silhouette backdrop: a dark board with flat cut-out figures above the top step, so the
+		-- stands look full without animated rigs.
+		local backX = side.x0 + side.sign * 7.9
+		solid(backdrops, "Backdrop" .. side.name, Vector3.new(0.4, 8.7, 28), put(backX, 4.65, -25), Color3.fromRGB(24, 20, 44), Enum.Material.SmoothPlastic)
+		for i = 1, 9 do
+			local z = -37.5 + (i - 1) * 3.1
+			local lift = if i % 2 == 0 then 0.3 else 0
+			local faceX = backX - side.sign * 0.35
+			deco(backdrops, "Figure", Vector3.new(0.3, 2.4, 2.2), put(faceX, 6 + lift, z), tone(Color3.fromRGB(74, 60, 128)), Enum.Material.SmoothPlastic)
+			local head = deco(
+				backdrops,
+				"FigureHead",
+				Vector3.new(1.5, 1.5, 1.5),
+				put(faceX, 7.8 + lift, z),
+				tone(Color3.fromRGB(74, 60, 128)),
+				Enum.Material.SmoothPlastic
+			)
+			head.Shape = Enum.PartType.Ball
+		end
+	end
+
+	-- Camera spots for the cinematic cuts (small invisible parts; `Look` is where each aims).
+	local cameras = group("CameraSpots", "CameraSpots")
+	for _, c in
+		{
+			{ "Wide", Vector3.new(132, 14, 1), Vector3.new(132, 6, -32) },
+			{ "StageFront", Vector3.new(132, 8, -17), Vector3.new(132, 5, -35) },
+			{ "PadSide", Vector3.new(128, 6, -12), Vector3.new(140, 2, -20) },
+			{ "Reverse", Vector3.new(132, 10, -39), Vector3.new(132, 6, -10) },
+		}
+	do
+		local from, look = c[2], c[3]
+		local spot =
+			ghost(cameras, "CameraSpot_" .. c[1], Vector3.one, CFrame.lookAt(put(from.X, from.Y, from.Z).Position, put(look.X, look.Y, look.Z).Position))
+		spot:SetAttribute("Look", look + offset)
+	end
+
+	model.Parent = parent
+	return model
+end
+
+-- The big screen's placeholder content: the timer, the bracket and arcade
+-- highlights, each a labelled TextLabel the tournament manager can find by name.
+function Venue.mogScreenGui(screen: BasePart)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "ScreenGui"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = screen
+	local function label(name: string, text: string, position: UDim2, size: UDim2, color: Color3)
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.BackgroundTransparency = 1
+		l.Position = position
+		l.Size = size
+		l.Text = text
+		l.TextScaled = true
+		l.TextWrapped = true
+		l.Font = Enum.Font.Arcade
+		l.TextColor3 = color
+		l.Parent = gui
+	end
+	-- Big, separate labels (the canvas is 880 x 400 px): the timer is the loudest thing on it.
+	label("Title", "MOG ARENA", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.2), NEON_PINK)
+	label("TimerHeader", "NEXT MOG", UDim2.fromScale(0.03, 0.26), UDim2.fromScale(0.32, 0.14), NEON_CYAN)
+	label("Timer", "--:--", UDim2.fromScale(0.03, 0.42), UDim2.fromScale(0.32, 0.42), NEON_CYAN)
+	label("BracketHeader", "BRACKET", UDim2.fromScale(0.38, 0.26), UDim2.fromScale(0.28, 0.14), Color3.new(1, 1, 1))
+	for i, text in { "Semi 1: TBD", "Semi 2: TBD", "Final: TBD" } do
+		label("Bracket" .. i, text, UDim2.fromScale(0.38, 0.42 + (i - 1) * 0.15), UDim2.fromScale(0.28, 0.13), Color3.new(1, 1, 1))
+	end
+	label("HighlightsHeader", "HIGHLIGHTS", UDim2.fromScale(0.69, 0.26), UDim2.fromScale(0.28, 0.14), NEON_ORANGE)
+	for i, text in { "Top scores", "Big wins" } do
+		label("Highlights" .. i, text, UDim2.fromScale(0.69, 0.42 + (i - 1) * 0.15), UDim2.fromScale(0.28, 0.13), NEON_ORANGE)
+	end
+end
+
+-- Adds the arena to an existing saved Arcade if it is missing; delete
+-- Arcade.MogArena in Studio to have it rebuilt from this code.
+function Venue.addMogArena(arcade: Instance)
+	if not arcade:FindFirstChild("MogArena") then
+		Venue.buildMogArena(arcade, Vector3.zero, false)
+	end
+end
+
 local function buildArcade(venue: Instance)
 	local arcade = newFolder("Arcade")
 	box(arcade, "Floor", Vector3.new(140, 0.1, 260), CFrame.new(130, 0.05, -30), NAVY, Enum.Material.Fabric)
@@ -1209,6 +1475,7 @@ local function buildArcade(venue: Instance)
 		deco(arcade, "WallStripe", Vector3.new(0.4, 0.6, 20), CFrame.new(199, 18, z), confetti[((z // 30) % #confetti) + 1], Enum.Material.Neon)
 	end
 	sign(arcade, CFrame.new(130, 26, -30) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(40, 7, 0.4), "ARCADE", NEON_PINK, Enum.Font.Arcade)
+	Venue.addMogArena(arcade)
 	arcade.Parent = venue
 end
 
@@ -1294,6 +1561,7 @@ function Venue.ensure()
 		if not arcade:FindFirstChild("MountainRacers_1") then
 			Venue.addRacingRigs(arcade)
 		end
+		Venue.addMogArena(arcade)
 	end
 end
 
