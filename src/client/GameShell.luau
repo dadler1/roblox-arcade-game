@@ -22,6 +22,7 @@ export type Start = {
 	userIds: { number },
 }
 
+local BOARD = { Checkers = true, Mancala = true, FourInRow = true }
 local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true }
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
@@ -35,21 +36,32 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	-- A short screen (a phone held sideways) with one player: the game gets
 	-- the room. The panel grows, and Forfeit moves into the header, so the
 	-- footer row goes.
-	local compact = #start.names == 1 and parent:IsA("GuiBase2d") and parent.AbsoluteSize.Y < Config.UIKit.CompactHeight
+	local short = parent:IsA("GuiBase2d") and parent.AbsoluteSize.Y < Config.UIKit.CompactHeight
+	local compact = short and (#start.names == 1 or BOARD[start.gameType] == true)
 	self.compact = compact
 	if compact then
 		panel.Size = UDim2.fromScale(0.98, 0.98)
+	elseif BOARD[start.gameType] and parent:IsA("GuiBase2d") and parent.AbsoluteSize.X < 500 then
+		-- A phone in portrait: use the width, so an 8-column board keeps 44 px cells.
+		panel.Size = UDim2.new(1, -8, 0.88, 0)
 	end
 	if arcade then
 		UI.bezel(panel, start.gameType)
+	elseif BOARD[start.gameType] then
+		UI.tableBezel(panel)
 	end
 	self.panel = panel
 
 	local header = UI.make("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = panel })
 	self.header = header
+	-- Two players on a short screen: the plates leave the top-right corner to Forfeit.
+	if compact and #start.names == 2 then
+		header.Size = UDim2.new(1, -(CORNER_BUTTON + 8), 0, 56)
+	end
 	self.pillRow = nil :: Frame?
 	self.usesPills = false
 	self.nameplates = {}
+	self.plates = {}
 	-- One or two players: plates at the ends with the status between them.
 	-- Three or more: a row of plates, and the status moves to the footer.
 	local many = #start.names > 2
@@ -87,6 +99,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 			Parent = plate,
 		})
 		self.nameplates[i] = stroke
+		self.plates[i] = plate
 	end
 
 	self.status = UI.label({
@@ -132,12 +145,13 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	})
 	if compact then
 		footer.Visible = false
-		UI.chunkyButton(header, {
+		local oneAtATable = #start.names == 1
+		UI.chunkyButton(if oneAtATable then header else panel, {
 			role = "destructive",
 			text = "Forfeit",
-			anchorPoint = Vector2.new(1, 0.5),
+			anchorPoint = if oneAtATable then Vector2.new(1, 0.5) else Vector2.new(1, 0),
 			size = UDim2.fromOffset(CORNER_BUTTON, Config.UIKit.MinTap),
-			position = UDim2.fromScale(1, 0.5),
+			position = if oneAtATable then UDim2.fromScale(1, 0.5) else UDim2.new(1, 0, 0, 6),
 			onClick = onForfeit,
 		})
 	else
@@ -163,6 +177,10 @@ function GameShell:setTurn(turn: number?, deadline: number?)
 	self.deadline = deadline
 	for i, stroke in self.nameplates do
 		stroke.Enabled = turn == i
+		stroke.Color = UI.Colors.Accent
+		stroke.Thickness = 3
+		-- The side not on turn dims, so whose turn it is reads without the words.
+		self.plates[i].BackgroundTransparency = if turn and turn ~= i then 0.55 else 0
 	end
 end
 
@@ -213,6 +231,12 @@ function GameShell:tick()
 		local mine = self.turn == self.start.you
 		self.status.Text = (if mine then "Your turn" else "Their turn") .. "  " .. left .. "s"
 		self.status.TextColor3 = if left <= 5 then UI.Colors.Bad elseif mine then UI.Colors.Accent else UI.Colors.Muted
+		-- The active plate's glow breathes, and goes red for the last seconds.
+		local stroke = self.nameplates[self.turn]
+		if stroke then
+			stroke.Color = if left <= 5 then UI.Colors.Bad else UI.Colors.Accent
+			stroke.Thickness = if UI.reducedMotion() then 3 else 3 + (math.sin(os.clock() * 5) + 1) * 0.8
+		end
 	end
 end
 

@@ -8,16 +8,25 @@ local TweenService = game:GetService("TweenService")
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
-local WOOD = Color3.fromRGB(176, 120, 66)
-local PIT = Color3.fromRGB(110, 70, 36)
-local MINE = Color3.fromRGB(90, 200, 120)
-local THEIRS = Color3.fromRGB(90, 150, 240)
-local STONE_COLORS = {
-	Color3.fromRGB(120, 200, 230),
-	Color3.fromRGB(240, 240, 235),
-	Color3.fromRGB(150, 220, 150),
-	Color3.fromRGB(230, 150, 190),
-	Color3.fromRGB(200, 170, 240),
+local COLORS = {
+	Wood = Color3.fromRGB(176, 120, 66),
+	Pit = Color3.fromRGB(110, 70, 36),
+	Mine = Color3.fromRGB(90, 200, 120),
+	Theirs = Color3.fromRGB(90, 150, 240),
+	Stones = {
+		Color3.fromRGB(120, 200, 230),
+		Color3.fromRGB(240, 240, 235),
+		Color3.fromRGB(150, 220, 150),
+		Color3.fromRGB(230, 150, 190),
+		Color3.fromRGB(200, 170, 240),
+	},
+	StoneOutline = Color3.fromRGB(40, 30, 25),
+	BoardRim = Color3.fromRGB(90, 56, 30),
+	PitRim = Color3.fromRGB(70, 45, 20),
+	Banner = Color3.fromRGB(40, 28, 18),
+	Last = Color3.fromRGB(230, 200, 140),
+	Draw = Color3.fromRGB(255, 255, 255),
+	Capture = Color3.fromRGB(255, 120, 120),
 }
 
 -- Places `count` stones in a loose grid that fills the pit, packing tighter
@@ -33,9 +42,9 @@ local function layoutStones(holder: Frame, pool: { Frame }, count: number, aspec
 			if not stone then
 				stone = UI.make("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundColor3 = STONE_COLORS[(n * 7) % #STONE_COLORS + 1],
+					BackgroundColor3 = COLORS.Stones[(n * 7) % #COLORS.Stones + 1],
 					Parent = holder,
-				}, { UI.corner(999), UI.stroke(Color3.fromRGB(40, 30, 25), 1) })
+				}, { UI.corner(999), UI.stroke(COLORS.StoneOutline, 1) })
 				UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = stone })
 				pool[n] = stone
 			end
@@ -56,7 +65,6 @@ end
 return {
 	mount = function(shell: any, ctx: any)
 		local you = ctx.you
-		local theirName = ctx.names[3 - you] or "Opponent"
 		local myPits = if you == 1 then { 1, 2, 3, 4, 5, 6 } else { 8, 9, 10, 11, 12, 13 }
 		local theirPits = if you == 1 then { 13, 12, 11, 10, 9, 8 } else { 6, 5, 4, 3, 2, 1 }
 		local myStore, theirStore = if you == 1 then 7 else 14, if you == 1 then 14 else 7
@@ -70,60 +78,26 @@ return {
 		})
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1.8, Parent = area })
 
-		UI.label({
-			Size = UDim2.fromScale(1, 0.1),
-			Text = ("← %s's pits (they sow this way)"):format(theirName),
-			TextColor3 = THEIRS,
-			MaxTextSize = 20,
-			Parent = area,
-		})
-		UI.label({
-			Position = UDim2.fromScale(0, 0.9),
-			Size = UDim2.fromScale(1, 0.1),
-			Text = "Your pits: tap one to sow its stones this way →",
-			TextColor3 = MINE,
-			MaxTextSize = 20,
-			Parent = area,
-		})
-		-- Store labels sit in the label rows at each end of the board.
-		UI.label({
-			Size = UDim2.fromScale(0.13, 0.1),
-			Text = "Their store",
-			TextColor3 = THEIRS,
-			Font = UI.BodyFont,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			MaxTextSize = 16,
-			Parent = area,
-		})
-		UI.label({
-			Position = UDim2.fromScale(0.87, 0.9),
-			Size = UDim2.fromScale(0.13, 0.1),
-			Text = "Your store",
-			TextColor3 = MINE,
-			Font = UI.BodyFont,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			MaxTextSize = 16,
-			Parent = area,
-		})
-
+		-- No captions around the board: the plates' glow shows whose turn it is, and
+		-- the colours tell the sides apart.
 		local board = UI.make("Frame", {
-			Position = UDim2.fromScale(0, 0.11),
-			Size = UDim2.fromScale(1, 0.78),
-			BackgroundColor3 = WOOD,
+			Position = UDim2.fromScale(0, 0),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = COLORS.Wood,
 			Parent = area,
-		}, { UI.corner(24), UI.stroke(Color3.fromRGB(90, 56, 30), 4) })
+		}, { UI.corner(24), UI.stroke(COLORS.BoardRim, 4) })
 		-- Each side tinted in its owner's color; the side whose turn it is glows.
 		local theirTint = UI.make("Frame", {
 			Size = UDim2.new(0.82, 0, 0.47, 0),
 			Position = UDim2.fromScale(0.09, 0.02),
-			BackgroundColor3 = THEIRS,
+			BackgroundColor3 = COLORS.Theirs,
 			BackgroundTransparency = 0.75,
 			Parent = board,
 		}, { UI.corner(16) })
 		local myTint = UI.make("Frame", {
 			Size = UDim2.new(0.82, 0, 0.47, 0),
 			Position = UDim2.fromScale(0.09, 0.51),
-			BackgroundColor3 = MINE,
+			BackgroundColor3 = COLORS.Mine,
 			BackgroundTransparency = 0.75,
 			Parent = board,
 		}, { UI.corner(16) })
@@ -136,23 +110,24 @@ return {
 			local b = UI.make("TextButton", {
 				Position = pos,
 				Size = size,
-				BackgroundColor3 = PIT,
+				BackgroundColor3 = COLORS.Pit,
 				Text = "",
 				AutoButtonColor = false,
 				Parent = board,
 			}, { UI.corner(999) })
-			UI.stroke(Color3.fromRGB(70, 45, 20), 3).Parent = b
+			UI.stroke(COLORS.PitRim, 3).Parent = b
 			cells[i] = b
 			stonePools[i] = {}
 			aspects[i] = aspect
 			return b
 		end
 
-		local pitW = 0.8 / 6
+		-- Six pits between the two stores, wide enough to tap (44 px) on a phone in portrait.
+		local pitW = 0.82 / 6
 		for n = 1, 6 do
-			local x = 0.1 + (n - 1) * pitW + pitW * 0.08
-			cell(theirPits[n], UDim2.fromScale(x, 0.07), UDim2.fromScale(pitW * 0.84, 0.38), 1.45)
-			local mine = cell(myPits[n], UDim2.fromScale(x, 0.55), UDim2.fromScale(pitW * 0.84, 0.38), 1.45)
+			local x = 0.09 + (n - 1) * pitW + pitW * 0.04
+			cell(theirPits[n], UDim2.fromScale(x, 0.07), UDim2.fromScale(pitW * 0.92, 0.38), 1.45)
+			local mine = cell(myPits[n], UDim2.fromScale(x, 0.55), UDim2.fromScale(pitW * 0.92, 0.38), 1.45)
 			local pit = myPits[n]
 			mine.Activated:Connect(function()
 				if mine.Active then
@@ -166,8 +141,8 @@ return {
 			(cells[i]:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 18)
 		end
 		-- Stores are tinted like their side
-		(cells[myStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = MINE;
-		(cells[theirStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = THEIRS
+		(cells[myStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = COLORS.Mine;
+		(cells[theirStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = COLORS.Theirs
 
 		-- Turn banner across the middle of the board
 		local banner = UI.label({
@@ -175,9 +150,10 @@ return {
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.36, 0.085), -- fits the gap between the two rows of pits
 			BackgroundTransparency = 0.1,
-			BackgroundColor3 = Color3.fromRGB(40, 28, 18),
+			BackgroundColor3 = COLORS.Banner,
 			Text = "",
 			ZIndex = 6,
+			MinTextSize = 16,
 			MaxTextSize = 26,
 			Parent = board,
 		})
@@ -198,6 +174,7 @@ return {
 				TextColor3 = color,
 				TextStrokeTransparency = 0,
 				ZIndex = 8,
+				MinTextSize = 16,
 				MaxTextSize = 34,
 				Parent = board,
 			})
@@ -217,10 +194,10 @@ return {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = centerOf(from),
 				Size = UDim2.fromScale(0.035, 0.06),
-				BackgroundColor3 = STONE_COLORS[math.random(1, #STONE_COLORS)],
+				BackgroundColor3 = COLORS.Stones[math.random(1, #COLORS.Stones)],
 				ZIndex = 7,
 				Parent = board,
-			}, { UI.corner(999), UI.stroke(Color3.fromRGB(40, 30, 25), 1) })
+			}, { UI.corner(999), UI.stroke(COLORS.StoneOutline, 1) })
 			TweenService:Create(stone, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { Position = centerOf(to) }):Play()
 			task.delay(duration, function()
 				stone:Destroy()
@@ -238,8 +215,9 @@ return {
 				Position = UDim2.fromScale(0.5, 0.02),
 				Size = UDim2.fromScale(1.4, 0.12),
 				Text = "0",
-				TextColor3 = if i == myStore then MINE else THEIRS,
+				TextColor3 = if i == myStore then COLORS.Mine else COLORS.Theirs,
 				ZIndex = 9,
+				MinTextSize = 16,
 				MaxTextSize = 28,
 				Parent = cells[i],
 			})
@@ -273,23 +251,22 @@ return {
 				local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
 				stroke.Color = if playable
 					then UI.Colors.Accent
-					elseif i == myStore then MINE
-					elseif i == theirStore then THEIRS
-					elseif i == data.view.last then Color3.fromRGB(230, 200, 140)
-					else Color3.fromRGB(70, 45, 20)
+					elseif i == myStore then COLORS.Mine
+					elseif i == theirStore then COLORS.Theirs
+					elseif i == data.view.last then COLORS.Last
+					else COLORS.PitRim
 				stroke.Thickness = if playable then 4 else 3
 			end
 			if ended then
 				local mine, theirs = pits[myStore], pits[theirStore]
 				banner.Text = ("Game over · %d – %d"):format(mine, theirs)
-				banner.TextColor3 = if mine > theirs then MINE elseif mine < theirs then THEIRS else Color3.new(1, 1, 1)
+				banner.TextColor3 = if mine > theirs then COLORS.Mine elseif mine < theirs then COLORS.Theirs else COLORS.Draw
 				myTint.BackgroundTransparency = 0.8
 				theirTint.BackgroundTransparency = 0.8
 				shell:setTurn(nil, nil)
 				shell:setStatus("Game over")
 			else
-				banner.Text = if myTurn then "Your turn!" else ("%s's turn"):format(theirName)
-				banner.TextColor3 = if myTurn then MINE else THEIRS
+				banner.Text = ""
 				myTint.BackgroundTransparency = if myTurn then 0.45 else 0.8
 				theirTint.BackgroundTransparency = if myTurn then 0.8 else 0.45
 				shell:setTurn(data.turn, data.deadline)
@@ -339,7 +316,7 @@ return {
 				end
 			end
 			if pos == moverStore and data.turn == mover and not data.view.ended then
-				burst(moverStore, "Go again!", if myMove then MINE else THEIRS)
+				burst(moverStore, "Go again!", if myMove then COLORS.Mine else COLORS.Theirs)
 				Sfx.play("LevelUp", 0.5)
 			end
 			if differs then
@@ -357,7 +334,7 @@ return {
 					end
 				end
 				if captured then
-					burst(captured, "Capture!", Color3.fromRGB(255, 120, 120))
+					burst(captured, "Capture!", COLORS.Capture)
 					Sfx.play("Collect", 0.6)
 				end
 				task.wait(0.32)

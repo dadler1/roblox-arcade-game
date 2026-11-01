@@ -8,8 +8,15 @@ local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
 local COLS, ROWS = 7, 6
-local FRAME = Color3.fromRGB(190, 132, 58)
-local EMPTY = Color3.fromRGB(70, 46, 26)
+local COLORS = {
+	Frame = Color3.fromRGB(190, 132, 58),
+	FrameRim = Color3.fromRGB(240, 200, 110),
+	FrameShade = Color3.fromRGB(200, 190, 180),
+	Empty = Color3.fromRGB(104, 70, 40),
+	Hole = Color3.fromRGB(150, 104, 46),
+	Shade = Color3.fromRGB(175, 175, 175),
+	White = Color3.fromRGB(255, 255, 255),
+}
 local DISC = { UI.Colors.Red, UI.Colors.Blue }
 
 return {
@@ -19,11 +26,11 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = FRAME,
+			BackgroundColor3 = COLORS.Frame,
 			Parent = shell.body,
-		}, { UI.corner(14), UI.stroke(Color3.fromRGB(240, 200, 110), 4) })
+		}, { UI.corner(14), UI.stroke(COLORS.FrameRim, 4) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = COLS / ROWS, Parent = board })
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 190, 180)), Parent = board })
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(COLORS.White, COLORS.FrameShade), Parent = board })
 
 		local discs: { [number]: Frame } = {}
 		for r = 1, ROWS do
@@ -32,10 +39,10 @@ return {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale((c - 0.5) / COLS, 1 - (r - 0.5) / ROWS),
 					Size = UDim2.fromScale(0.8 / COLS, 0.8 / ROWS),
-					BackgroundColor3 = EMPTY,
+					BackgroundColor3 = COLORS.Empty,
 					Parent = board,
-				}, { UI.corner(999), UI.stroke(Color3.fromRGB(120, 80, 30), 2) })
-				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 175)), Parent = d })
+				}, { UI.corner(999), UI.stroke(COLORS.Hole, 2) })
+				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(COLORS.White, COLORS.Shade), Parent = d })
 				discs[(r - 1) * COLS + c] = d
 			end
 		end
@@ -50,7 +57,7 @@ return {
 			Visible = false,
 			ZIndex = 4,
 			Parent = board,
-		}, { UI.corner(999), UI.stroke(Color3.new(1, 1, 1), 2) })
+		}, { UI.corner(999), UI.stroke(COLORS.White, 2) })
 		local function showGhost(c: number?)
 			ghost.Visible = false
 			local cells = latestCells
@@ -72,7 +79,7 @@ return {
 			local col = UI.make("TextButton", {
 				Text = "",
 				BackgroundTransparency = 1,
-				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundColor3 = COLORS.White,
 				Size = UDim2.fromScale(1 / COLS, 1),
 				Position = UDim2.fromScale((c - 1) / COLS, 0),
 				ZIndex = 5,
@@ -103,7 +110,7 @@ return {
 				return
 			end
 			pulsing = true
-			local colours = { UI.Colors.Accent, DISC[1], DISC[2], Color3.new(1, 1, 1) }
+			local colours = { UI.Colors.Accent, DISC[1], DISC[2], COLORS.White }
 			for k = 1, 20 do
 				local bit = UI.make("Frame", {
 					Position = UDim2.fromScale((k - 0.5) / 20, -0.05),
@@ -124,7 +131,7 @@ return {
 				for k = 1, 16 do
 					for _, i in cells do
 						local stroke = discs[i]:FindFirstChildOfClass("UIStroke") :: UIStroke
-						stroke.Color = if k % 2 == 0 then UI.Colors.Accent else Color3.new(1, 1, 1)
+						stroke.Color = if k % 2 == 0 then UI.Colors.Accent else COLORS.White
 						stroke.Thickness = if k % 2 == 0 then 6 else 4
 					end
 					task.wait(0.18)
@@ -141,10 +148,10 @@ return {
 			end
 			for i, d in discs do
 				local v = view.cells[i]
-				d.BackgroundColor3 = if v == 0 or landing[i] then EMPTY else DISC[v]
+				d.BackgroundColor3 = if v == 0 or landing[i] then COLORS.Empty else DISC[v]
 				local stroke = d:FindFirstChildOfClass("UIStroke") :: UIStroke
 				local settled = i == view.last and not landing[i]
-				stroke.Color = if line[i] then Color3.new(1, 1, 1) elseif settled then UI.Colors.Accent else Color3.fromRGB(120, 80, 30)
+				stroke.Color = if line[i] then COLORS.White elseif settled then UI.Colors.Accent else COLORS.Hole
 				stroke.Thickness = if line[i] or settled then 4 else 2
 			end
 			if next(line) then
@@ -167,7 +174,7 @@ return {
 				BackgroundColor3 = DISC[player],
 				ZIndex = 3,
 				Parent = board,
-			}, { UI.corner(999), UI.stroke(Color3.fromRGB(120, 80, 30), 2) })
+			}, { UI.corner(999), UI.stroke(COLORS.Hole, 2) })
 			local fall = TweenService:Create(falling, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = slot.Position })
 			fall:Play()
 			fall.Completed:Wait()

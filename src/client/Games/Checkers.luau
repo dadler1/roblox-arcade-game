@@ -7,12 +7,25 @@ local Shared = game.ReplicatedStorage.Shared
 local Rules = require(Shared.Rules.Checkers)
 local TweenService = game:GetService("TweenService")
 
+local Icons = require(script.Parent.Parent.Icons)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
-local LIGHT = Color3.fromRGB(236, 222, 196)
-local DARK = Color3.fromRGB(122, 78, 52)
-local PIECE = { Color3.fromRGB(205, 50, 50), Color3.fromRGB(40, 38, 46) }
+local COLORS = {
+	Light = Color3.fromRGB(236, 222, 196),
+	Dark = Color3.fromRGB(122, 78, 52),
+	Piece = { Color3.fromRGB(205, 50, 50), Color3.fromRGB(40, 38, 46) },
+	BoardBack = Color3.fromRGB(70, 44, 30),
+	BoardRim = Color3.fromRGB(196, 136, 72),
+	Target = Color3.fromRGB(90, 190, 110),
+	Selected = Color3.fromRGB(220, 180, 60),
+	Last = Color3.fromRGB(255, 220, 120),
+	Outline = Color3.fromRGB(20, 20, 20),
+	Shade = Color3.fromRGB(150, 150, 150),
+	Ring = Color3.fromRGB(0, 0, 0),
+	Highlight = Color3.fromRGB(255, 255, 255),
+	Capture = Color3.fromRGB(255, 120, 90),
+}
 
 return {
 	mount = function(shell: any, ctx: any)
@@ -21,9 +34,9 @@ return {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(70, 44, 30),
+			BackgroundColor3 = COLORS.BoardBack,
 			Parent = shell.body,
-		}, { UI.corner(8), UI.stroke(Color3.fromRGB(150, 98, 52), 8) })
+		}, { UI.corner(8), UI.stroke(COLORS.BoardRim, 8) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
 
 		local endTurn = UI.button({
@@ -74,24 +87,24 @@ return {
 				local sq = squares[i]
 				local r, c = Rules.rc(i)
 				local dark = (r + c) % 2 == 1
-				local base = if dark then DARK else LIGHT
+				local base = if dark then COLORS.Dark else COLORS.Light
 				if targets[i] then
-					base = Color3.fromRGB(90, 190, 110)
+					base = COLORS.Target
 				elseif i == selected then
-					base = Color3.fromRGB(220, 180, 60)
+					base = COLORS.Selected
 				elseif view.last and (view.last.from == i or view.last.to == i) then
-					base = base:Lerp(Color3.fromRGB(255, 220, 120), 0.35)
+					base = base:Lerp(COLORS.Last, 0.35)
 				end
 				sq.BackgroundColor3 = base
 				local v = view.board[i]
 				local piece = pieces[i]
 				piece.Visible = v ~= 0
 				if v ~= 0 then
-					piece.BackgroundColor3 = PIECE[Rules.owner(v)]
+					piece.BackgroundColor3 = COLORS.Piece[Rules.owner(v)]
 					local crown = piece:FindFirstChild("Crown") :: TextLabel
 					crown.Visible = v >= 3
 					local stroke = piece:FindFirstChildOfClass("UIStroke") :: UIStroke
-					stroke.Color = if movable[i] then UI.Colors.Accent else Color3.fromRGB(20, 20, 20)
+					stroke.Color = if movable[i] then UI.Colors.Accent else COLORS.Outline
 					stroke.Thickness = if movable[i] then 4 else 2
 				end
 			end
@@ -113,11 +126,11 @@ return {
 				Size = UDim2.fromScale(0.78, 0.78),
 				Visible = false,
 				Parent = sq,
-			}, { UI.corner(999), UI.stroke(Color3.fromRGB(20, 20, 20), 2) })
+			}, { UI.corner(999), UI.stroke(COLORS.Outline, 2) })
 			-- Shading and an inner ring make the piece read as a real checker
 			UI.make("UIGradient", {
 				Rotation = 90,
-				Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150)),
+				Color = ColorSequence.new(COLORS.Highlight, COLORS.Shade),
 				Parent = piece,
 			})
 			UI.make("Frame", {
@@ -126,9 +139,9 @@ return {
 				Size = UDim2.fromScale(0.62, 0.62),
 				BackgroundTransparency = 1,
 				Parent = piece,
-			}, { UI.corner(999), UI.stroke(Color3.fromRGB(0, 0, 0), 2) }).Name =
+			}, { UI.corner(999), UI.stroke(COLORS.Ring, 2) }).Name =
 				"Ring"
-			UI.label({ Name = "Crown", Size = UDim2.fromScale(1, 1), Text = "♛", TextColor3 = UI.Colors.Accent, Visible = false, Parent = piece })
+			UI.label({ Name = "Crown", Size = UDim2.fromScale(1, 1), Text = Icons.crown.glyph, TextColor3 = UI.Colors.Accent, Visible = false, Parent = piece })
 			squares[i] = sq
 			pieces[i] = piece
 			sq.Activated:Connect(function()
@@ -203,7 +216,7 @@ return {
 					BackgroundTransparency = 1,
 					ZIndex = 5,
 					Parent = board,
-				}, { UI.corner(999), UI.stroke(Color3.fromRGB(255, 120, 90), 4) })
+				}, { UI.corner(999), UI.stroke(COLORS.Capture, 4) })
 				TweenService:Create(ring, TweenInfo.new(0.4), { Size = UDim2.fromScale(1.4 / 8, 1.4 / 8) }):Play()
 				TweenService:Create(ring:FindFirstChildOfClass("UIStroke") :: UIStroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
 				task.delay(0.45, function()

@@ -26,6 +26,8 @@ UI.Colors = {
 	Ink = Color3.fromRGB(12, 10, 22),
 	Outline = Color3.fromRGB(20, 16, 30),
 	OnAccent = Color3.fromRGB(40, 30, 10), -- text on an Accent background
+	Wood = Color3.fromRGB(70, 44, 30), -- the board-game table
+	WoodRim = Color3.fromRGB(196, 136, 72),
 	White = Color3.new(1, 1, 1),
 	Pink = Color3.fromRGB(255, 70, 200),
 	Cyan = Color3.fromRGB(60, 230, 255),
@@ -343,6 +345,17 @@ function UI.bezel(panel: Frame, gameType: string?): UIStroke
 	local stroke = panel:FindFirstChildOfClass("UIStroke") or UI.stroke()
 	stroke.Parent = panel
 	stroke.Color = color
+	stroke.Thickness = 4
+	return stroke
+end
+
+-- The board games' wooden-table frame: warm wood and a lighter rim, in place
+-- of the arcade bezel's neon.
+function UI.tableBezel(panel: Frame): UIStroke
+	panel.BackgroundColor3 = UI.Colors.Wood
+	local stroke = panel:FindFirstChildOfClass("UIStroke") or UI.stroke()
+	stroke.Parent = panel
+	stroke.Color = UI.Colors.WoodRim
 	stroke.Thickness = 4
 	return stroke
 end
