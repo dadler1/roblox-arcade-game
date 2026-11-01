@@ -47,6 +47,32 @@ return function(t)
 		t.check("ui-reviewer checks the build against the brief", fs.readFile(AGENT_DIR .. "/ui-reviewer.md"):find("ui-designer", 1, true) ~= nil)
 	end
 
+	-- Only the card pipeline may start other agents, and never the ones that use
+	-- Studio (one Studio user at a time).
+	do
+		t.check("the card pipeline exists", fs.isFile(AGENT_DIR .. "/card-pipeline.md"))
+		for _, name in fs.readDir(AGENT_DIR) do
+			if name:match("%.md$") then
+				local source = fs.readFile(AGENT_DIR .. "/" .. name)
+				local frontmatter = source:match("^%-%-%-\r?\n(.-)\r?\n%-%-%-") or ""
+				local tools = frontmatter:match("tools:([^\r\n]*)") or ""
+				local spawns = tools:match("%f[%w]Agent%f[%W]") ~= nil
+				t.equal(name .. " spawns agents only if it is the card pipeline", spawns, name == "card-pipeline.md")
+			end
+		end
+		local pipeline = fs.readFile(AGENT_DIR .. "/card-pipeline.md")
+		for _, agent in { "game-designer", "ui-designer", "economy-analyst" } do
+			t.check("the card pipeline runs " .. agent, pipeline:find(agent, 1, true) ~= nil)
+		end
+		t.check("the card pipeline writes docs/cards", pipeline:find("docs/cards/", 1, true) ~= nil)
+		local pipelineTools = pipeline:match("tools:([^\r\n]*)") or ""
+		t.check(
+			"the card pipeline has no Studio, Bash or Edit",
+			not (pipelineTools:find("Roblox_Studio", 1, true) or pipelineTools:find("Bash", 1, true) or pipelineTools:find("Edit", 1, true))
+		)
+		t.check("the card pipeline never delegates to the Studio agents", pipeline:find("Never delegate to `playtester`", 1, true) ~= nil)
+	end
+
 	do
 		t.check("the trends brief exists", fs.isFile(TRENDS))
 		local source = fs.readFile(TRENDS)

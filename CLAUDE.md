@@ -125,6 +125,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 | Agent | Runs when | Output |
 | --- | --- | --- |
 | `market-researcher` | On demand: before a sprint or a new game, or when `docs/trends.md` is past its review date | `docs/trends.md`: trends, rejected trends and guidance for each agent |
+| `card-pipeline` | Start of a new card: runs `game-designer`, then `ui-designer` and `economy-analyst` where needed, and checks they agree. Run it in the foreground. The only agent allowed to start other agents | `docs/cards/<slug>.md`, the card pack for Daniel to approve |
 | `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |
 | `ui-designer` | After `game-designer`, on any card that adds or changes a screen, HUD, menu, results or reward moment | A UI brief and an HTML mockup in `docs/ui/` |
 | `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator |
@@ -134,7 +135,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 
 **The loop:**
 1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), `docs/trends.md` (run `market-researcher` first if it is past its review date), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
-2. **Design.** `game-designer` writes the card spec, using the card template in its agent file; the spec says which trend it follows, tests or ignores.
+2. **Design.** Run `card-pipeline` for a new card; it calls the design agents below in order and writes the card pack. Or run them by hand. `game-designer` writes the card spec, using the card template in its agent file; the spec says which trend it follows, tests or ignores.
    - UI cards also get a `ui-designer` brief and mockup; Daniel approves the mockup with the spec.
    - Economy cards also get an `economy-analyst` report.
    - Art needs become 3D modeler briefs (`/new-model board-game-hangout …`) or follow `cosmetic-catalog`.
