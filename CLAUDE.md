@@ -65,7 +65,7 @@ add it to PATH in shell commands.
 - **Parameters:** every call takes `studio_id`. `execute_luau` also takes `datamodel_type` (`Edit`, `Client` or `Server`), `start_stop_play` takes `is_start`, `screen_capture` takes `capture_id`. The Edit datamodel is unavailable while playing.
 - **`execute_luau` returns only its first return value.** Return one concatenated string. Attributes set from the Client datamodel are not visible on the Server one.
 - **Never `require` `Shared.Net` from the server.** It destroys and recreates `ReplicatedStorage.Remotes`, so every later remote call hangs until the playtest restarts. Use `game.ReplicatedStorage.Remotes.<Name>` directly.
-- **One Studio user at a time.** Don't run a Studio-using subagent (`playtester`, `ui-reviewer`) while the main session or another agent is in Studio, and don't run several in parallel.
+- **One Studio user at a time, across sessions.** Don't run a Studio-using subagent (`playtester`, `ui-reviewer`) while the main session, another agent or another session is in Studio, and don't run several in parallel. Take the lock before using Studio and release it after: `python scripts/studio/studio-lock.py acquire <owner> <purpose>` (exit 1 means someone holds it; `status` shows who; a lock older than 2 hours counts as free), then `release <owner>`.
 - **A Studio restart gives a new `studio_id` and ends `rojo serve`.** Before any playtest, run `list_roblox_studios`, check Rojo is running (`tasklist`) and run the sync check in `scripts/studio/README.md`. If Rojo is down, `scripts/studio/push-scripts.py` pushes changed files without it; Daniel clicks Connect again later.
 - **Device simulator:** set the device first, then the orientation, both before entering play (setters fail in play). End with `StopSimulationAsync()`.
 - **UI is only done when it has been measured on phone landscape (750x381, 323 usable height), phone portrait (401x778) and a tablet (1375x1032),** with `scripts/studio/measure-ui.luau`.
@@ -112,13 +112,15 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 **Sources of truth:**
 - `docs/design.md`: the living design doc. Update it when a decision changes.
 - `docs/review-*.md`: the latest review backlog, written as ready-to-paste cards.
-- `docs/trends.md`: the market-research brief. Every agent reads it first (a spec checks this), and it has a `Review again by` date.
+- `docs/trends.md`: the market-research brief. Every agent reads its header and its own guidance block first (a spec checks this), and it has a `Review again by` date.
+- `docs/cards/<slug>.md`: the card pack (spec, UI brief summary, economy check, acceptance criteria, Lane, Risk and a status table). It travels with the card from design to In Review.
+- `docs/reviews/<slug>-<kind>.md`: the reviewers' reports (`-code`, `-ui`, `-economy`, `-playtest`).
 - the Trello board: the work in flight
 
 **Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
 
 **Model and effort.** Each agent file sets a default `model` and `effort` in its frontmatter. Override it per card when the Agent call is made:
-- **Opus, high** for `code-reviewer` on cards that touch save data, receipts or Robux purchases (`DataService`, `ShopService`, `ProcessReceipt`).
+- **Opus, high** for `code-reviewer` on cards whose pack says `Risk: high` (save data, receipts, Robux purchases, remotes, payout paths: `DataService`, `ShopService`, `ProcessReceipt`, `ProfileSchema`). On those cards also run `roblox-dev:roblox-reviewer` as a read-only second opinion.
 - **Haiku, low** for mechanical work such as copying specs to Trello or moving files.
 - Agents write long output to a file and return a short summary, so it doesn't fill the main session's context.
 
@@ -128,10 +130,10 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 | `card-pipeline` | Start of a new card: runs `game-designer`, then `ui-designer` and `economy-analyst` where needed, and checks they agree. Run it in the foreground. The only agent allowed to start other agents | `docs/cards/<slug>.md`, the card pack for Daniel to approve |
 | `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |
 | `ui-designer` | After `game-designer`, on any card that adds or changes a screen, HUD, menu, results or reward moment | A UI brief and an HTML mockup in `docs/ui/` |
-| `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator |
-| `code-reviewer` | Every card, before In Review | Review table plus the `scripts/check.sh` result |
-| `ui-reviewer` | Cards that touch UI | Issues by device, checked against `hangout-ui-style` |
-| `playtester` | Player-facing cards, plus a first-session pass each sprint | Pass/fail by acceptance criterion, timings, bugs |
+| `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator, in `docs/reviews/<slug>-economy.md` |
+| `code-reviewer` | Every card with code, before In Review, and again on the fixes (re-review, at most two passes) | `docs/reviews/<slug>-code.md`: findings by severity, acceptance-criteria table, the `scripts/check.sh` result |
+| `ui-reviewer` | Cards that touch UI. Part 1 (code and brief) is offline; Part 2 (measuring) needs Studio | `docs/reviews/<slug>-ui.md`: issues by device, checked against the `ui-designer` brief and `hangout-ui-style` |
+| `playtester` | Player-facing cards, plus a first-session pass each sprint | `docs/reviews/<slug>-playtest.md`: pass/fail by acceptance criterion, timings, bugs |
 
 **The loop:**
 1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), `docs/trends.md` (run `market-researcher` first if it is past its review date), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
@@ -142,15 +144,19 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
    - Daniel approves before the card moves to Current Sprint.
    - Only write to Trello when Daniel asks.
 3. **Build.** Use "let's roll" (below) in the main session, following Conventions and Skills.
-4. **Verify,** in parallel:
-   - `code-reviewer` on every card
-   - `ui-reviewer` when the card touches UI (it checks the build against the `ui-designer` brief)
-   - `economy-analyst` when it touches the economy
-   - `playtester` when it's player-facing
+4. **Verify,** by the card's **lane** (the pack sets Lane and Risk; a small fix or tweak is the Fix lane and has no pack):
 
-   Run `ui-reviewer` right after the kit or screen change (not batched at sprint end), with measurements for phone landscape, phone portrait and tablet. Studio agents run one at a time.
+   | Lane | When | Agents |
+   | --- | --- | --- |
+   | Fix | bug, tweak, copy, about one file | `code-reviewer`, one pass |
+   | Standard | new logic, no UI, economy or save data | `code-reviewer` (checks the pack's acceptance criteria) |
+   | UI | screen, HUD, menu, reward moment | + `ui-reviewer` Part 1 offline, then Part 2 in Studio |
+   | Economy | payouts, caps, wheels, prices, round length | + `economy-analyst` after the build |
+   | Risk high | save data, receipts, purchases, remotes, `ProfileSchema` | any lane above, with `code-reviewer` on Opus plus `roblox-dev:roblox-reviewer`, and a re-review |
 
-   Fix what they find, then put their summaries in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
+   **Order:** the offline agents (`code-reviewer`, `economy-analyst`, `ui-reviewer` Part 1) run in parallel. Then the Studio agents run one at a time under the Studio lock: `ui-reviewer` Part 2, then `playtester` when the card is player-facing. Run `ui-reviewer` right after the screen change (not batched at sprint end), with measurements for phone landscape, phone portrait and tablet.
+
+   **Fix loop:** fix what they find, then run `code-reviewer` in re-review mode on the fix diff. It does at most two passes; anything still open after the second goes to Daniel. Tick the pack's status table as each step finishes, then put the summaries and the pack and report paths in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
 5. **Ship.** Before publishing, run `roblox-release-operations` and `roblox-policy-compliance`.
 6. **Measure.** `rbx-instrument-analytics` events and `rbx-configs-experimentation` feed the next Discover.
 

@@ -11,6 +11,7 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
 | `venue-backup.luau` | Run in the Edit datamodel; exports `Workspace.Venue` as JSON to `backups/`, restores it, fingerprints it |
 | `backup-receiver.py` | Localhost server that files those exports (start it first) |
+| `studio-lock.py` | The Studio lock: `status`, `acquire <owner> <purpose>`, `release <owner>`. Only one session or agent uses Studio at a time; take the lock first. State is `.studio.lock` in the repo root (git-ignored); a lock older than 2 hours counts as free |
 
 ## Automatic venue backup (no clicks)
 Claude can back up and restore the venue without Daniel saving anything. Studio can't write files, so a script in Studio sends the venue as JSON to a tiny localhost server that files it in `backups/` (git-ignored, newest 10 kept). One-time setup: Studio must be connected as an MCP server and `HttpService.HttpEnabled` on (it is in this place).

@@ -73,6 +73,26 @@ return function(t)
 		t.check("the card pipeline never delegates to the Studio agents", pipeline:find("Never delegate to `playtester`", 1, true) ~= nil)
 	end
 
+	-- The review loop: the code reviewer reads the card pack, rates by shared
+	-- severities, writes its report and can re-review; the card pack carries the
+	-- lane, risk and status; the other reviewers report to docs/reviews.
+	do
+		local reviewer = fs.readFile(AGENT_DIR .. "/code-reviewer.md")
+		local reviewerTools = reviewer:match("tools:([^\r\n]*)") or ""
+		t.check("the code reviewer can write its report", reviewerTools:find("Write", 1, true) ~= nil)
+		t.check("the code reviewer cannot edit code", reviewerTools:find("Edit", 1, true) == nil)
+		for _, needle in { "Re-review", "Blocker", "Major", "Minor", "docs/cards/", "docs/reviews/", "Risk" } do
+			t.check("the code reviewer mentions " .. needle, reviewer:find(needle, 1, true) ~= nil)
+		end
+		local pipeline = fs.readFile(AGENT_DIR .. "/card-pipeline.md")
+		for _, needle in { "Lane:", "Risk:", "## Status", "## Acceptance criteria" } do
+			t.check("the card pack has " .. needle, pipeline:find(needle, 1, true) ~= nil)
+		end
+		for _, name in { "ui-reviewer.md", "playtester.md", "economy-analyst.md" } do
+			t.check(name .. " reports to docs/reviews", fs.readFile(AGENT_DIR .. "/" .. name):find("docs/reviews/", 1, true) ~= nil)
+		end
+	end
+
 	do
 		t.check("the trends brief exists", fs.isFile(TRENDS))
 		local source = fs.readFile(TRENDS)

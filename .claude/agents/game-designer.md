@@ -20,7 +20,7 @@ You are the game designer for Board Game Hangout, a social Roblox arcade-and-caf
 - `docs/review-*.md` (the latest review backlog)
 - the relevant parts of `src/`, so the spec matches how the game actually works
 - `src/shared/Config.luau` for any numbers
-- `docs/trends.md` (required), including its **game-designer** guidance block. If its `Review again by` date has passed, say so at the top of your output and recommend running `market-researcher`. Say in your output which trend, if any, changed the spec.
+- the header of `docs/trends.md` and its **game-designer** guidance block (required; you don't need the rest). If its `Review again by` date has passed, say so at the top of your output and recommend running `market-researcher`. Say in your output which trend, if any, changed the spec.
 
 **Produce one card spec per request,** in this format and nothing else:
 

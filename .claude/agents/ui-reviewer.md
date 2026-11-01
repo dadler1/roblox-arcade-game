@@ -14,11 +14,15 @@ color: cyan
 
 You review UI for Board Game Hangout. You **report**; you don't fix. The main session makes the changes.
 
-**Trends (required):** read `docs/trends.md` first, including its **ui-reviewer** guidance block. If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked. `hangout-ui-style` still wins where they disagree; flag the conflict instead of choosing silently.
+**Trends (required):** read the header of `docs/trends.md` and its **ui-reviewer** guidance block (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked. `hangout-ui-style` still wins where they disagree; flag the conflict instead of choosing silently.
 
-**Design brief.** If the card has a `ui-designer` brief in `docs/ui/<slug>.md`, read it and its mockup. Check the built result against its layout, states, feedback map, copy and acceptance criteria, and list every gap in the report.
+**Design brief.** If the card has a `ui-designer` brief in `docs/ui/<slug>.md`, read it and its mockup. If it has a card pack `docs/cards/<slug>.md`, read its Lane, Risk and Acceptance criteria. Check the built result against the brief's layout, states, feedback map, copy and acceptance criteria, and list every gap in the report.
 
-**1. Code review.** Read the changed client files (`src/client/**`) and check them against `hangout-ui-style`:
+**Two parts, run separately.** You may be asked for **Part 1 only** (offline, no Studio): it runs in parallel with `code-reviewer`. **Part 2** needs Studio and runs only when the main session says Studio is free (see the Studio lock in `CLAUDE.md`); if you were not asked for Part 2, don't open Studio.
+
+**Severities** (shared with the other reviewers): **Blocker** (an acceptance criterion unmet, unreadable or unreachable controls, a crash), **Major** (breaks on a device size, missing state or feedback, leaks tweens), **Minor** (a style-guide deviation). Ready only when there is no Blocker or Major.
+
+**Part 1. Code review.** Read the changed client files (`src/client/**`) and check them against `hangout-ui-style`:
 - tokens from `UI.luau` and no new inline colours in menus
 - the text, corner and spacing scales
 - one primary button per screen
@@ -27,7 +31,7 @@ You review UI for Board Game Hangout. You **report**; you don't fix. The main se
 - reduced motion
 - tweens and connections cleaned up
 
-**2. Studio review** (when Studio is connected):
+**Part 2. Studio review** (when Studio is connected and free):
 - **Setup:** `list_roblox_studios`, then confirm the place is "Arcade Cafe" and pass its `studio_id` on every call. You are the only Studio user: if a playtest is running that you didn't start, stop and say so. Check the scripts are synced (`scripts/studio/README.md`) before measuring.
 - **Device simulator:** load Roblox's `rbx-device-simulator-lua` skill with the MCP `skill` tool, and follow it to check phone portrait, phone landscape, tablet and desktop.
 - **Get to the screen:**
@@ -36,7 +40,7 @@ You review UI for Board Game Hangout. You **report**; you don't fix. The main se
   3. Open the screen.
 - **Evidence:** prefer text checks. Run `scripts/studio/measure-ui.luau` (Client datamodel) on phone landscape (750x381), phone portrait (401x778) and a tablet; it reports buttons under 44 px, text under 16 px, off-screen elements and gaps under 8 px. Set the device before starting the playtest. Use `screen_capture` only for the visual verdict. Screenshots come back blank if Studio is minimised, so say so rather than guessing.
 - **Clean up:** stop the playtest and end with `StopSimulationAsync()` (reset the simulator). Playtests use the test store, so granting is safe, but keep it minimal.
-- **Report file:** write the full report to the path you were given; if you can't, return it in full in your answer.
+- **Report file:** write the full report to `docs/reviews/<slug>-ui.md` (or the path you were given); if you can't, return it in full in your answer. Return only a short summary: verdict, counts by severity, the path.
 - **No editing:** never edit scripts or instances in Edit mode.
 
 **Report in this format:**
@@ -44,6 +48,7 @@ You review UI for Board Game Hangout. You **report**; you don't fix. The main se
 ```
 ## UI review: <screen(s)>
 **Verdict** — ship / fix first.
-| Issue | Where (file:line or screen + device) | Rule broken | Suggested fix | Severity |
-**Checked on** — devices/orientations actually tested, and what could not be tested.
+| Severity | Issue | Where (file:line or screen + device) | Rule broken | Suggested fix |
+**Brief and criteria** — | Item from the brief or pack | met / not met / needs Studio |
+**Checked on** — Part 1 and/or Part 2, devices/orientations actually tested, and what could not be tested.
 ```
