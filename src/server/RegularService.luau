@@ -146,24 +146,24 @@ end
 local function nameTag(head: BasePart, name: string)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
-	gui.Size = UDim2.fromOffset(150, 44)
+	gui.Size = UDim2.fromScale(Config.Regulars.NameTagStuds.X, Config.Regulars.NameTagStuds.Y) -- in studs, so it shrinks with distance
 	gui.StudsOffset = Vector3.new(0, 2.6, 0)
-	gui.MaxDistance = 70
+	gui.MaxDistance = Config.Regulars.NameTagDistance
 	gui.AlwaysOnTop = false
-	local function label(text: string, y: number, h: number, color: Color3, size: number)
+	local function label(text: string, y: number, h: number, color: Color3)
 		local l = Instance.new("TextLabel")
 		l.BackgroundTransparency = 1
-		l.Position = UDim2.fromOffset(0, y)
-		l.Size = UDim2.new(1, 0, 0, h)
+		l.Position = UDim2.fromScale(0, y)
+		l.Size = UDim2.fromScale(1, h)
 		l.Text = text
-		l.Font = Enum.Font.GothamBold
-		l.TextSize = size
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
 		l.TextColor3 = color
 		l.TextStrokeTransparency = 0.4
 		l.Parent = gui
 	end
-	label(name, 0, 26, Color3.new(1, 1, 1), 20)
-	label("Regular", 26, 16, Color3.fromRGB(120, 230, 255), 13)
+	label(name, 0, 0.6, Color3.fromRGB(255, 244, 225))
+	label("Regular", 0.62, 0.38, Color3.fromRGB(150, 150, 175))
 	gui.Parent = head
 end
 

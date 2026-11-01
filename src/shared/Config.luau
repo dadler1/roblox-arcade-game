@@ -505,7 +505,9 @@ Config.Regulars = {
 	SpotFrontOffset = 3.2, -- studs in front of the cabinet face
 	PlayGames = { "Snake", "RunEscape", "SnackDrop", "BrickBuddies" },
 	-- Challenging a regular: close by, and spaced out per player.
-	PromptDistance = 10,
+	PromptDistance = 12,
+	NameTagStuds = Vector2.new(6, 1.9), -- the floating name tag, in studs
+	NameTagDistance = 35, -- studs it stays visible
 	ChallengeRange = 24,
 	ChallengeGapSeconds = 3,
 	-- A regular picks a moment after the pick window opens, like a person would.
