@@ -10,6 +10,7 @@ Config.CopiesPerGame = 3
 Config.Movement = {
 	WalkSpeed = 16,
 	SprintSpeed = 26, -- while holding Shift
+	SprintButtonGap = 12, -- px between the touch Sprint button and the jump button below it
 }
 
 -- A Play Again on the results panel only seats a player who is still next to

@@ -4,6 +4,7 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 
@@ -35,6 +36,46 @@ local function apply()
 	end
 end
 
+-- Puts the Sprint touch button above the jump button. The button's position is
+-- relative to the touch frame, so it is worked out from where both are now.
+local function place()
+	local playerGui = player:WaitForChild("PlayerGui")
+	local jump, frame, button
+	for _ = 1, 40 do
+		local touch = playerGui:FindFirstChild("TouchGui")
+		local controls = touch and touch:FindFirstChild("TouchControlFrame")
+		local context = playerGui:FindFirstChild("ContextActionGui")
+		jump = controls and controls:FindFirstChild("JumpButton")
+		frame = context and context:FindFirstChild("ContextButtonFrame")
+		button = ContextActionService:GetButton(ACTION)
+		if jump and frame and button and button.AbsoluteSize.X > 0 then
+			break
+		end
+		task.wait(0.25)
+	end
+	if not (jump and frame and button) then
+		return
+	end
+	local offset = jump.AbsolutePosition - frame.AbsolutePosition
+	local x = offset.X + (jump.AbsoluteSize.X - button.AbsoluteSize.X) / 2
+	local y = offset.Y - button.AbsoluteSize.Y - Config.Movement.SprintButtonGap
+	ContextActionService:SetPosition(ACTION, UDim2.fromOffset(x, y))
+end
+
+-- One placement at a time, a frame after the trigger so the touch controls
+-- have laid out. A new trigger replaces a pending or waiting one.
+local placing: thread? = nil
+local function schedulePlace()
+	if placing then
+		task.cancel(placing)
+	end
+	placing = task.spawn(function()
+		task.wait()
+		place()
+		placing = nil
+	end)
+end
+
 function Sprint.start()
 	ContextActionService:BindAction(ACTION, function(_, state, input)
 		if input.UserInputType == Enum.UserInputType.Touch then
@@ -53,7 +94,15 @@ function Sprint.start()
 		return Enum.ContextActionResult.Pass
 	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonL3)
 	ContextActionService:SetTitle(ACTION, "Sprint")
-	ContextActionService:SetPosition(ACTION, UDim2.new(1, -160, 1, -70))
+	-- The touch button sits right above the jump button, wherever the touch
+	-- controls end up on this screen (portrait, landscape, tablet).
+	if UserInputService.TouchEnabled then
+		schedulePlace()
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera:GetPropertyChangedSignal("ViewportSize"):Connect(schedulePlace)
+		end
+	end
 
 	player:GetAttributeChangedSignal("InGame"):Connect(apply)
 	local function onCharacter(character: Model)
