@@ -1,9 +1,15 @@
 --!nonstrict
 -- The first-session hint: one line at the top of the screen, a gold beam from
--- the player's feet to the nearest free solo cabinet and a bobbing arrow over
--- its seat. It shows only while the server says `guide` (a new profile), hides
--- while seated, in a menu or under a toast, and is gone for good after the
--- first match result. Nothing here pays tickets. FirstSteps holds the rules.
+-- the player's feet to a target and a bobbing arrow over it. The server's
+-- `guide` is the stage (FirstSteps.stage):
+--   "cabinet"  the nearest free solo cabinet; a new player's first seconds show
+--              the pitch on the line
+--   "arena"    after the first match: a tutorial regular (its habit as the
+--              line) or, if none is free, the arena's challenge pad. Offered in
+--              one session only and gives up after a while.
+-- It hides while seated, in a menu or under a toast, can be skipped with the x,
+-- and is gone for good once a mog starts. Nothing here forces a mog or pays
+-- tickets. FirstSteps holds the rules.
 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -14,6 +20,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
+local Regulars = require(Shared.Regulars)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
@@ -23,26 +30,43 @@ local playerGui = player:WaitForChild("PlayerGui")
 local FirstHint = {}
 
 local ARROW_HEIGHT = 4 -- studs above the seat
+local PAD_LOOKUP_GAP = 5 -- seconds between searches for the arena's challenge pad
 
-local done = false -- a match result arrived this session
+local matchDone = false -- a match result arrived this session (the server sends the arena stage next)
+local mogged = false -- a mog started this session
 local dismissed = false -- the player tapped the x
+local pitchShown = 0 -- seconds the pitch has been on screen
+local arenaShown = 0 -- seconds the arena hint has been on screen
+local shownStage: string? = nil
 
 local gui: ScreenGui
 local textLabel: TextLabel
+local widthLimit: UISizeConstraint
 local beam: Beam? = nil
-local pointerEnd: Attachment? = nil -- sits on the target seat
+local pointerEnd: Attachment? = nil -- sits on the target part
 local arrow: BillboardGui? = nil
 local targetSeat: BasePart? = nil
+local padPart: BasePart? = nil -- the arena's challenge pad, found once
+local padLookupAt = 0 -- os.clock() before which a missed search isn't repeated
 
 local function character(): (Model?, BasePart?)
 	local c = player.Character
 	return c, c and c:FindFirstChild("HumanoidRootPart")
 end
 
-local function wanted(): boolean
-	if done or dismissed or not State.profile.guide then
-		return false
+-- The stage to show, or nil. A finished match waits for the server to send the arena stage.
+local function currentStage(): string?
+	if mogged or dismissed then
+		return nil
 	end
+	local stage = State.profile.guide
+	if stage == "cabinet" and matchDone then
+		return nil
+	end
+	return stage
+end
+
+local function wanted(): boolean
 	if player:GetAttribute("InGame") then
 		return false
 	end
@@ -54,6 +78,11 @@ local function wanted(): boolean
 	-- A menu or a toast has the screen: wait for it.
 	local menus = playerGui:FindFirstChild("Menus")
 	if menus and menus:FindFirstChildWhichIsA("Frame") then
+		return false
+	end
+	-- The waiting panel or the results panel (the Seat gui holds only those).
+	local seat = playerGui:FindFirstChild("Seat")
+	if seat and seat:FindFirstChildWhichIsA("Frame") then
 		return false
 	end
 	local toasts = playerGui:FindFirstChild("Toasts")
@@ -70,7 +99,7 @@ local function buildLine()
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
 	}, { UI.corner(12), UI.stroke(UI.Colors.Accent, 2) })
-	UI.make("UISizeConstraint", { MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52), Parent = frame })
+	widthLimit = UI.make("UISizeConstraint", { MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52), Parent = frame })
 	textLabel = UI.label({
 		Name = "Text",
 		Position = UDim2.fromOffset(12, 0),
@@ -83,7 +112,7 @@ local function buildLine()
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = frame,
 	})
-	-- Quiet x: dismisses the hint for this session.
+	-- Quiet x: skips the hint for this session.
 	local close = UI.button({
 		Name = "Dismiss",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -165,11 +194,8 @@ local function setTarget(seat: BasePart?)
 	end
 end
 
-local function retarget()
-	local _, root = character()
-	if not root then
-		return
-	end
+-- The nearest free solo cabinet's seat; also writes the line (the pitch first).
+local function cabinetTarget(from): BasePart?
 	local candidates, seats = {}, {}
 	for _, model in CollectionService:GetTagged("GameStation") do
 		local gameType = model:GetAttribute("GameType")
@@ -181,10 +207,57 @@ local function retarget()
 			seats[model.Name] = seat
 		end
 	end
+	local target = FirstSteps.pickTarget(candidates, from)
+	local pitch = FirstSteps.showPitch("cabinet", pitchShown)
+	textLabel.Text = if pitch then FirstSteps.pitchLine() else FirstSteps.line(target)
+	widthLimit.MaxSize = Vector2.new(if pitch then Config.FirstSteps.PitchMaxWidth else Config.FirstSteps.MaxWidth, 52)
+	return if target then seats[target.name] else nil
+end
+
+-- The arena's challenge pad: where the arrow points when no tutorial regular is free.
+local function arenaPad(): BasePart?
+	if padPart and padPart:IsDescendantOf(workspace) then
+		return padPart
+	end
+	if os.clock() < padLookupAt then
+		return nil -- a recent search found nothing
+	end
+	padLookupAt = os.clock() + PAD_LOOKUP_GAP
+	local arena = workspace:FindFirstChild("MogArena", true)
+	local pad = arena and arena:FindFirstChild("ChallengePad")
+	local ring = pad and pad:FindFirstChild("RingInner")
+	padPart = if ring and ring:IsA("BasePart") then ring else nil
+	return padPart
+end
+
+-- The nearest free tutorial regular's body; also writes the line (its habit).
+local function regularTarget(from): BasePart?
+	local candidates, roots = {}, {}
+	local folder = workspace:FindFirstChild("Regulars")
+	for _, model in if folder then folder:GetChildren() else {} do
+		local def = Regulars.get(model:GetAttribute("RegularId"))
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if def and root and root:IsA("BasePart") then
+			local prompt = root:FindFirstChild("MogPrompt")
+			local p = root.Position
+			table.insert(candidates, { key = def.key, name = def.name, tell = def.tell, x = p.X, y = p.Y, z = p.Z, free = prompt ~= nil and prompt.Enabled })
+			roots[def.key] = root
+		end
+	end
+	local pick = FirstSteps.pickRegular(candidates, from)
+	textLabel.Text = FirstSteps.arenaLine(pick)
+	widthLimit.MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52)
+	return if pick then roots[pick.key] else arenaPad()
+end
+
+local function retarget(stage: string)
+	local _, root = character()
+	if not root then
+		return
+	end
 	local at = root.Position
-	local target = FirstSteps.pickTarget(candidates, { x = at.X, y = at.Y, z = at.Z })
-	textLabel.Text = FirstSteps.line(target)
-	setTarget(if target then seats[target.name] else nil)
+	local from = { x = at.X, y = at.Y, z = at.Z }
+	setTarget(if stage == "arena" then regularTarget(from) else cabinetTarget(from))
 end
 
 local function hide()
@@ -195,8 +268,15 @@ end
 function FirstHint.start()
 	buildLine()
 	Net.event("MatchResult").OnClientEvent:Connect(function()
-		done = true
+		matchDone = true
 		hide()
+	end)
+	-- A mog (any opponent) ends the hint for good.
+	Net.event("MogState").OnClientEvent:Connect(function(msg)
+		if type(msg) == "table" and msg.kind == "start" then
+			mogged = true
+			hide()
+		end
 	end)
 
 	-- The arrow bobs, unless motion is reduced.
@@ -208,13 +288,23 @@ function FirstHint.start()
 
 	task.spawn(function()
 		local since = 0
-		while not done do
-			if wanted() and ensureWorld() then
+		while not (mogged or dismissed or FirstSteps.arenaExpired(arenaShown)) do
+			local stage = currentStage()
+			if stage and wanted() and ensureWorld() then
 				gui.Enabled = true
+				if stage ~= shownStage then
+					shownStage = stage
+					since = Config.FirstSteps.RetargetSeconds -- a new stage: retarget at once
+				end
+				if stage == "arena" then
+					arenaShown += 0.25
+				else
+					pitchShown += 0.25
+				end
 				since += 0.25
 				if since >= Config.FirstSteps.RetargetSeconds or not targetSeat then
 					since = 0
-					retarget()
+					retarget(stage)
 				end
 			else
 				since = Config.FirstSteps.RetargetSeconds -- retarget at once when it comes back
@@ -224,6 +314,7 @@ function FirstHint.start()
 			end
 			task.wait(0.25)
 		end
+		hide()
 	end)
 end
 

@@ -17,6 +17,7 @@ local Analytics = {}
 
 local IS_STUDIO = RunService:IsStudio()
 local recent: { any } = {}
+local HINT_STEPS = { FirstMatchFinished = true, FirstMogFinished = true }
 
 local function record(kind: string, player: Player, args: any)
 	table.insert(recent, { kind = kind, player = player.UserId, args = args })
@@ -67,6 +68,7 @@ function Analytics.step(player: Player, stepName: string)
 	if not p or DataService.isTemporary(player) then
 		return
 	end
+	local firstTime = type(p.onboarding.seen) ~= "table" or p.onboarding.seen[stepName] == nil
 	local ok, due = pcall(AnalyticsEvents.reach, p.onboarding, stepName, math.floor(DataService.playSeconds(player)))
 	if not ok then
 		warn("[Analytics]", due)
@@ -78,6 +80,10 @@ function Analytics.step(player: Player, stepName: string)
 			AnalyticsService:LogOnboardingFunnelStepEvent(player, step.index, step.name)
 		end)
 		Analytics.custom(player, "OnboardingTime", step.at, step.name)
+	end
+	-- These two change what the first-steps hint shows (the first time only): tell the client now.
+	if firstTime and HINT_STEPS[stepName] then
+		pcall(DataService.push, player)
 	end
 end
 

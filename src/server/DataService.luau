@@ -48,6 +48,7 @@ type Session = {
 	saving: boolean,
 	saved: BindableEvent, -- fires when a save finishes
 	since: number, -- os.clock() when playSeconds was last added up
+	arenaOffered: boolean?, -- the first-steps arena hint was sent this session
 }
 
 type TicketObserver = (player: Player, delta: number, balance: number, reason: any) -> ()
@@ -112,6 +113,23 @@ local function key(player: Player): string
 	return "u_" .. player.UserId
 end
 
+-- The first-steps stage for this player ("cabinet", "arena" or nil). The arena
+-- stage is offered in one session only: the first time it is sent, the profile
+-- notes it (onboarding.seen.ArenaOffered), and later sessions skip it.
+local function guideStage(s: Session, player: Player): string?
+	local p = s.profile
+	local onboarding = p.onboarding
+	local seen = if type(onboarding) == "table" and type(onboarding.seen) == "table" then onboarding.seen else nil
+	local stage = FirstSteps.stage({ seen = seen, inventory = p.inventory, offeredThisSession = s.arenaOffered })
+	if stage == "arena" and not s.arenaOffered then
+		s.arenaOffered = true
+		if seen then
+			seen[FirstSteps.OFFERED_KEY] = math.floor(DataService.playSeconds(player))
+		end
+	end
+	return stage
+end
+
 function DataService.push(player: Player)
 	local s = sessions[player]
 	if not s then
@@ -127,7 +145,7 @@ function DataService.push(player: Player)
 		bests = p.bests,
 		duelsOff = p.duelsOff,
 		mogSlots = p.mogSlots,
-		guide = FirstSteps.shouldGuide({ seen = p.onboarding and p.onboarding.seen, inventory = p.inventory }), -- shows the first-session hint
+		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena" or nil
 	})
 end
 
@@ -191,6 +209,7 @@ function DataService.resetProfile(player: Player): string
 	ProfileSchema.resetInPlace(s.profile, Config.StartingTickets)
 	s.extras = {}
 	s.since = os.clock()
+	s.arenaOffered = nil -- the first-steps arena hint is new again
 	player:SetAttribute("Tickets", s.profile.tickets)
 	DataService.push(player)
 	if DataService.canSave(player) and DataService.save(player) then

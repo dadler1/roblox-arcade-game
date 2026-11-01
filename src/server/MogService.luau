@@ -23,6 +23,7 @@ local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local MogFlow = require(script.Parent.MogFlow)
 local MogRules = require(script.Parent.MogRules)
@@ -430,6 +431,10 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 					and leaver == nil
 					and ((other.player ~= nil and other.player.Parent ~= nil) or (other.regular ~= nil and characterOf(other) ~= nil)),
 			})
+			if part.player and not forfeit then
+				-- The onboarding funnel; also ends the first-steps hint. Never lets analytics break the cleanup below.
+				task.spawn(Analytics.step, part.player, "FirstMogFinished")
+			end
 		else
 			send(part, { kind = "closed" })
 		end

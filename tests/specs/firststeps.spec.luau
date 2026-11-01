@@ -1,17 +1,50 @@
--- First-session hint rules: who sees it, which cabinet it points at, and that
--- every guide game really is a solo game that starts at once.
+-- First-session hint rules: which stage a player is on (cabinet, then a tutorial
+-- mog at the arena), when to stop, which cabinet or regular it points at, and
+-- that every guide game really is a solo game that starts at once.
 
 return function(t)
 	local FirstSteps = t.load("src/shared/FirstSteps.luau")
 	local Config = t.load("src/shared/Config.luau")
+	local Regulars = t.load("src/shared/Regulars.luau")
+	local MogMoves = t.load("src/shared/MogMoves.luau")
+
+	-- Stages.
+	t.equal("a new player starts on a cabinet", FirstSteps.stage({ seen = {}, inventory = {} }), "cabinet")
+	t.equal("no onboarding data yet is still new", FirstSteps.stage({ inventory = {} }), "cabinet")
+	t.equal("other steps alone stay on the cabinet", FirstSteps.stage({ seen = { FirstSit = 10 }, inventory = {} }), "cabinet")
+	t.equal("no profile yet shows nothing", FirstSteps.stage(nil), nil)
+	t.equal("a finished match moves to the arena", FirstSteps.stage({ seen = { FirstMatchFinished = 120 }, inventory = {} }), "arena")
+	t.equal("a prize in the inventory ends the hint", FirstSteps.stage({ seen = {}, inventory = { SnackBarCap = true } }), nil)
+	t.equal("a prize ends the arena stage too", FirstSteps.stage({ seen = { FirstMatchFinished = 120 }, inventory = { SnackBarCap = true } }), nil)
+	t.equal("a first mog ends the hint", FirstSteps.stage({ seen = { FirstMatchFinished = 120, FirstMogFinished = 200 }, inventory = {} }), nil)
+	t.equal("a mog before any cabinet match ends it too", FirstSteps.stage({ seen = { FirstMogFinished = 90 }, inventory = {} }), nil)
+
+	local offered = { FirstMatchFinished = 120, [FirstSteps.OFFERED_KEY] = 125 }
+	t.equal("the arena stage stays on in the session it was offered", FirstSteps.stage({ seen = offered, inventory = {}, offeredThisSession = true }), "arena")
+	t.equal("a later session doesn't offer the arena again", FirstSteps.stage({ seen = offered, inventory = {} }), nil)
+	t.equal(
+		"the offered session still stops at a first mog",
+		FirstSteps.stage({ seen = { FirstMatchFinished = 120, FirstMogFinished = 130, ArenaOffered = 125 }, inventory = {}, offeredThisSession = true }),
+		nil
+	)
 
 	t.check("a new player is guided", FirstSteps.shouldGuide({ seen = {}, inventory = {} }))
-	t.check("no onboarding data yet is still new", FirstSteps.shouldGuide({ inventory = {} }))
-	t.check("a finished match ends the hint", not FirstSteps.shouldGuide({ seen = { FirstMatchFinished = 120 }, inventory = {} }))
-	t.check("a prize in the inventory ends the hint", not FirstSteps.shouldGuide({ seen = {}, inventory = { SnackBarCap = true } }))
-	t.check("other steps alone still guide", FirstSteps.shouldGuide({ seen = { FirstSit = 10 }, inventory = {} }))
-	t.check("no profile yet shows nothing", not FirstSteps.shouldGuide(nil))
+	t.check("a player on the arena stage is guided", FirstSteps.shouldGuide({ seen = { FirstMatchFinished = 120 }, inventory = {} }))
+	t.check("no profile yet is not guided", not FirstSteps.shouldGuide(nil))
+	t.check("a mogged player is not guided", not FirstSteps.shouldGuide({ seen = { FirstMogFinished = 1 }, inventory = {} }))
 
+	-- When to stop, and the pitch.
+	t.check("the arena hint is live at the start", not FirstSteps.arenaExpired(0))
+	t.check("the arena hint is live just before its limit", not FirstSteps.arenaExpired(Config.FirstSteps.ArenaHintSeconds - 0.25))
+	t.check("the arena hint gives up at its limit", FirstSteps.arenaExpired(Config.FirstSteps.ArenaHintSeconds))
+	t.check("the pitch shows at the start of the cabinet stage", FirstSteps.showPitch("cabinet", 0))
+	t.check("the pitch is gone after its seconds", not FirstSteps.showPitch("cabinet", Config.FirstSteps.PitchSeconds))
+	t.check("the pitch never shows on the arena stage", not FirstSteps.showPitch("arena", 0))
+	t.check("the pitch never shows with no stage", not FirstSteps.showPitch(nil, 0))
+	t.equal("the pitch line is the one sentence", FirstSteps.pitchLine(), "Play arcade games, win style, mog your friends in the arena.")
+	t.check("the pitch fits two lines on the widest hint", #FirstSteps.pitchLine() <= 70)
+
+	-- Cabinets.
 	local from = { x = 0, y = 0, z = 0 }
 	local function station(name, gameType, x, free)
 		return { name = name, gameType = gameType, x = x, y = 0, z = 0, free = free }
@@ -39,4 +72,32 @@ return function(t)
 		t.check(gameType .. " has no lobby wait", Config.LobbySeconds[gameType] == nil)
 		t.check(gameType .. " has a display name", Config.GameNames[gameType] ~= nil)
 	end
+
+	-- Tutorial regulars.
+	local function regular(key, x, free)
+		local def = Regulars.byName(key)
+		return { key = key, name = def.name, tell = def.tell, x = x, y = 0, z = 0, free = free }
+	end
+	local pete = regular("PixelPete", 30, true)
+	t.equal("the tutorial regular is picked", FirstSteps.pickRegular({ regular("ComboCarl", 1, true), pete }, from), pete)
+	t.equal("a busy tutorial regular is skipped", FirstSteps.pickRegular({ regular("PixelPete", 30, false) }, from), nil)
+	t.equal("a regular outside the tutorial list is skipped", FirstSteps.pickRegular({ regular("ComboCarl", 1, true) }, from), nil)
+	t.equal("no regulars gives nil", FirstSteps.pickRegular({}, from), nil)
+	t.equal("the arena line shows the habit", FirstSteps.arenaLine(pete), "Pixel Pete always opens with Disrespect. Tap to mog!")
+	t.check("the arena line without a regular still points at the arena", FirstSteps.arenaLine(nil):find("arena", 1, true) ~= nil)
+	t.check("the arena line stays short enough for two lines", #FirstSteps.arenaLine(pete) <= 70)
+
+	for _, key in Config.FirstSteps.TutorialRegulars do
+		local def = Regulars.byName(key)
+		t.check(key .. " is a real regular", def ~= nil)
+		t.check(key .. " has a tell to show", def ~= nil and def.tell ~= "")
+		t.check(key .. " has a habit that can be read from the first move", def ~= nil and def.habit.kind == "opener")
+		t.check(key .. " opens with a real move", def ~= nil and MogMoves.isMove(def.habit.first))
+	end
+
+	-- A new player can mog at once: no equipped emote needed, every move has a free animation.
+	for _, move in MogMoves.Order do
+		t.check(move .. " has a free default for a new player", MogMoves.animationFor(move, nil) == MogMoves.Moves[move].defaultAnimation)
+	end
+	t.equal("a new player has a free signature", MogMoves.signatureAnimation(nil), MogMoves.DefaultSignatureAnimation)
 end

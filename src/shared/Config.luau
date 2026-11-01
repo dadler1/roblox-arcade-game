@@ -22,13 +22,21 @@ Config.PlayAgain = {
 }
 
 -- The first-session hint (client/FirstHint): a beam and an arrow to the nearest
--- free solo cabinet. Only games that start at once (one seat, no lobby).
+-- free solo cabinet, then, once, to a regular for a tutorial mog. Only games
+-- that start at once (one seat, no lobby).
 Config.FirstSteps = {
 	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape" },
 	RetargetSeconds = 1,
 	BeamWidth = 0.8, -- studs
 	ArrowBob = 0.6, -- studs the arrow moves up and down
 	MaxWidth = 360, -- px, the hint line
+	-- The pitch (Config.Tournament.Pitch) fills the hint line for a new player's first seconds.
+	PitchSeconds = 6, -- seconds it shows (only counted while the hint is on screen)
+	PitchMaxWidth = 480, -- px, the hint line while the pitch shows
+	-- The tutorial mog: Regulars keys with a habit that is easy to learn. The nearest free one is
+	-- pointed at; if none is free the arrow points at the arena's challenge pad.
+	TutorialRegulars = { "PixelPete" },
+	ArenaHintSeconds = 120, -- seconds on screen before the arena hint gives up (about a first minute plus a spare)
 }
 
 Config.GameNames = {

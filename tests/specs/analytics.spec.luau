@@ -58,8 +58,21 @@ return function(t)
 
 		t.equal("a step reports the playtime it was reached", AnalyticsEvents.reach(state, "FirstSpin", 999)[1].at, 999)
 		AnalyticsEvents.reach(state, "FirstEquip", 1000)
+		t.equal("FirstMogFinished is the last step", AnalyticsEvents.STEPS[#AnalyticsEvents.STEPS], "FirstMogFinished")
+		t.equal("FirstMogFinished logs step 8", names(AnalyticsEvents.reach(state, "FirstMogFinished", 1100)), "8FirstMogFinished")
 		t.equal("a finished funnel logs nothing more", #AnalyticsEvents.reach(state, "Joined", 2000), 0)
-		t.equal("all 7 steps logged", state.logged, 7)
+		t.equal("all 8 steps logged", state.logged, 8)
+
+		-- A mog before the first spin keeps its own time and logs once the earlier steps have.
+		local earlyMog = { logged = 4, seen = { Joined = 1, FirstSit = 2, FirstMatchStarted = 3, FirstMatchFinished = 4 } }
+		t.equal("a first mog before the first spin waits", names(AnalyticsEvents.reach(earlyMog, "FirstMogFinished", 150)), "")
+		AnalyticsEvents.reach(earlyMog, "CanAffordSpin", 400)
+		AnalyticsEvents.reach(earlyMog, "FirstSpin", 410)
+		local later = AnalyticsEvents.reach(earlyMog, "FirstEquip", 420)
+		t.equal("the waiting mog logs last", later[#later].name, "FirstMogFinished")
+		t.equal("the waiting mog reports when it happened", later[#later].at, 150)
+		local _, _, fields = AnalyticsEvents.custom("OnboardingTime", 150, "FirstMogFinished")
+		t.equal("the first mog time is allowed in OnboardingTime", fields.CustomField01, "FirstMogFinished")
 
 		local delayed = { logged = 3, seen = { Joined = 1, FirstSit = 2, FirstMatchStarted = 3 } }
 		AnalyticsEvents.reach(delayed, "CanAffordSpin", 300)

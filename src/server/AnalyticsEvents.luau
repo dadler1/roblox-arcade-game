@@ -22,6 +22,7 @@ AnalyticsEvents.STEPS = {
 	"CanAffordSpin",
 	"FirstSpin",
 	"FirstEquip",
+	"FirstMogFinished", -- a mog played to the end (any opponent); also ends the first-steps hint
 }
 
 AnalyticsEvents.CUSTOM_EVENTS = {

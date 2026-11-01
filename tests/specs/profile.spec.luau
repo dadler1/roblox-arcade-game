@@ -146,6 +146,9 @@ return function(t)
 		local p = ProfileSchema.reconcile(stored)
 		t.equal("onboarding kept", p.onboarding.logged, 3)
 		t.equal("playSeconds kept", p.playSeconds, 1234.5)
+		stored.onboarding = { logged = 4, seen = { FirstMatchFinished = 100, ArenaOffered = 105 } }
+		p = ProfileSchema.reconcile(stored)
+		t.equal("the arena hint's offered mark is kept", p.onboarding.seen.ArenaOffered, 105)
 		stored.onboarding = "done"
 		stored.playSeconds = "lots"
 		p = ProfileSchema.reconcile(stored)

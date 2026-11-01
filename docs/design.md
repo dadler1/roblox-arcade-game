@@ -53,6 +53,7 @@ Daniel's playtest found the venue sparse: most attractions are decoration only. 
   5. **Secrets.** Hidden collectibles and secret badges (R4) reward exploring.
 - **Social value exchange:** gifting is snacks only, friends only, opt-in, with daily limits (R9). Tickets and cosmetics are never transferable.
 - **Music** comes only from Roblox-provided licensed instrumental tracks; no lyrics.
+- **First minute (S1 + ONB1, 2026-11-01):** one hint line, beam and arrow. Stage "cabinet" (new player, no match yet) shows the pitch for its first 6 seconds on screen, then points at the nearest free solo cabinet. After the first finished match, stage "arena" points at a tutorial regular (Pixel Pete, whose tell is the line) and gives up after 120 seconds on screen. The arena stage is offered in one session only (`onboarding.seen.ArenaOffered`), the x skips it, and a first mog (`FirstMogFinished`, the last onboarding funnel step) or any prize in the inventory ends it. Never forced, never paid, never against a real player. Values in `Config.FirstSteps`.
 - **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged, except that S1 (first-session cue, 2026-10-31) replaces B2 and its "point them at the wheel" step moves to B3.
 
 ## Games (10)
