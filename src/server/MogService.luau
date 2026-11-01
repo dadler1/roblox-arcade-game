@@ -26,6 +26,7 @@ local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
 local MogFlow = require(script.Parent.MogFlow)
 local MogRules = require(script.Parent.MogRules)
+local RegularRules = require(script.Parent.RegularRules)
 
 local MogService = {}
 
@@ -38,6 +39,7 @@ local friendCache: { [string]: { value: boolean, at: number } } = {}
 local activeClones = 0
 local nextMatchId = 0
 local clonesFolder: Folder? = nil
+local regularHandler: ((Player, number) -> ())? = nil
 
 -- Reports are kept for review; there is no tally per player.
 MogService.reports = {} :: { { reporter: number, reported: number, reason: string, at: number } }
@@ -66,6 +68,15 @@ end
 
 local function partFor(player: Player): any
 	return { id = player.UserId, name = player.DisplayName, player = player }
+end
+
+-- The model a mog animates and launches: a player's character, or an NPC
+-- regular's own rig (part.character). Never moves a real avatar.
+local function characterOf(part: any): Model?
+	if part.character then
+		return if part.character.Parent then part.character else nil
+	end
+	return part.player and part.player.Character
 end
 
 local function duelsOff(player: Player): boolean
@@ -108,7 +119,7 @@ end
 -- Plays an animation on a player's character, cut to Config.Mog.MoveSeconds so
 -- no emote is longer than another.
 local function playAnimation(part: any, animationId: string?, seconds: number?)
-	local character = part.player and part.player.Character
+	local character = characterOf(part)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 	if not animator or not animationId then
@@ -148,7 +159,24 @@ local function slotItem(player: Player?, slot: string): any?
 	return nil
 end
 
+-- A regular's emotes come from its data (Regulars), checked against the same
+-- slot rules as a player's, so no regular has an animation a player couldn't.
+local function regularSlotItem(part: any, slot: string): any?
+	local id = if slot == "Signature" then part.regular.signature else part.regular.moves[slot]
+	local item = id and Catalog.get(id)
+	if item and MogMoves.fitsSlot(slot, item) then
+		return item
+	end
+	return nil
+end
+
 local function animationOf(part: any, move: string, signature: boolean): string?
+	if part.regular then
+		if signature then
+			return MogMoves.signatureAnimation(regularSlotItem(part, "Signature"))
+		end
+		return MogMoves.animationFor(move, regularSlotItem(part, move))
+	end
 	if signature then
 		return MogMoves.signatureAnimation(slotItem(part.player, "Signature"))
 	end
@@ -236,7 +264,7 @@ end
 -- pop. The real avatar stays where it is (hidden for the moment of the launch).
 -- At the clone cap the launch is skipped and only the pop shows.
 local function launchDouble(loser: any, winner: any)
-	local character = loser.player and loser.player.Character
+	local character = characterOf(loser)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return
@@ -250,7 +278,8 @@ local function launchDouble(loser: any, winner: any)
 	local cleanup = nil
 	local ok, err = pcall(function()
 		local away = Vector3.new(1, 0, 0)
-		local winnerRoot = winner.player and winner.player.Character and winner.player.Character:FindFirstChild("HumanoidRootPart")
+		local winnerCharacter = characterOf(winner)
+		local winnerRoot = winnerCharacter and winnerCharacter:FindFirstChild("HumanoidRootPart")
 		if winnerRoot then
 			local flat = Vector3.new(origin.X - winnerRoot.Position.X, 0, origin.Z - winnerRoot.Position.Z)
 			if flat.Magnitude > 0.1 then
@@ -266,7 +295,7 @@ local function launchDouble(loser: any, winner: any)
 		character.Archivable = wasArchivable
 		clone.Name = "StuntDouble"
 		for _, d in clone:GetDescendants() do
-			if d:IsA("BaseScript") or d:IsA("Tool") then
+			if d:IsA("BaseScript") or d:IsA("Tool") or d:IsA("ProximityPrompt") or d:IsA("BillboardGui") then
 				d:Destroy()
 			elseif d:IsA("BasePart") then
 				d.CanCollide = false
@@ -291,6 +320,7 @@ local function launchDouble(loser: any, winner: any)
 		-- Hide the real avatar for the moment of the launch. The cleanup is
 		-- defined first, so an error part-way still puts everything back.
 		local hidden = {}
+		local hiddenGuis = {} -- a regular's name tag and prompt
 		local realHumanoid = character:FindFirstChildOfClass("Humanoid")
 		local nameMode = realHumanoid and realHumanoid.DisplayDistanceType
 		cleanup = function()
@@ -303,6 +333,11 @@ local function launchDouble(loser: any, winner: any)
 					d.Transparency = t
 				end
 			end
+			for g in hiddenGuis do
+				if g.Parent then
+					g.Enabled = true
+				end
+			end
 			if realHumanoid and realHumanoid.Parent and nameMode then
 				realHumanoid.DisplayDistanceType = nameMode
 			end
@@ -311,6 +346,9 @@ local function launchDouble(loser: any, winner: any)
 			if (d:IsA("BasePart") or d:IsA("Decal")) and d.Transparency < 1 then
 				hidden[d] = d.Transparency
 				d.Transparency = 1
+			elseif d:IsA("BillboardGui") and d.Enabled then
+				hiddenGuis[d] = true
+				d.Enabled = false
 			end
 		end
 		if realHumanoid then
@@ -384,7 +422,9 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 				headline = lines.headline,
 				consolation = lines.consolation,
 				opponent = { id = other.id, name = other.name },
-				canRematch = not other.bot and other.player ~= nil and other.player.Parent ~= nil and leaver == nil,
+				canRematch = not other.bot
+					and leaver == nil
+					and ((other.player ~= nil and other.player.Parent ~= nil) or (other.regular ~= nil and characterOf(other) ~= nil)),
 			})
 		else
 			send(part, { kind = "closed" })
@@ -569,6 +609,13 @@ local function onChallenge(player: Player, targetUserId: any)
 	if type(targetUserId) ~= "number" or not flow:allow(player.UserId, "challenge", Config.Mog.ChallengeCallGapSeconds, os.clock()) then
 		return
 	end
+	if targetUserId < 0 then
+		-- A regular (an id below zero is never a Roblox user): its own handler checks range.
+		if regularHandler then
+			regularHandler(player, targetUserId)
+		end
+		return
+	end
 	local target = Players:GetPlayerByUserId(targetUserId)
 	if not target or target == player then
 		return
@@ -731,7 +778,7 @@ local function onBlocked(player: Player, list: any)
 end
 
 local function onReport(player: Player, userId: any, reason: any)
-	if type(userId) ~= "number" or type(reason) ~= "string" or not table.find(Config.Mog.ReportReasons, reason) then
+	if type(userId) ~= "number" or userId <= 0 or type(reason) ~= "string" or not table.find(Config.Mog.ReportReasons, reason) then
 		return
 	end
 	if not flow:allow(player.UserId, "report", Config.Mog.ReportGapSeconds, os.clock()) then
@@ -773,39 +820,118 @@ local function onRemoving(player: Player)
 	recent[player] = nil
 end
 
--- Studio only: a practice opponent, so a one-client playtest can run a whole
--- mog. `mode` is "win" or "lose" (the bot counters or loses to the player's
--- pick, read straight from the rules: a dev cheat) or "random". The same seam
--- is where NPC regulars plug in later (NPC1).
-function MogService.startPractice(player: Player, mode: string?)
-	assert(RunService:IsStudio(), "practice mogs are Studio only")
-	if matchOf[player] or not flow:begin(player.UserId, -1) then
-		return false
+-- NPC opponents --------------------------------------------------------------
+-- A practice bot (Studio only) and the NPC regulars (RegularService) share one
+-- seam: an NPC part has an id below zero and no player; `chooser(history, rules)`
+-- returns its move and whether it spends its signature. The history is only the
+-- reads already played, so an NPC can be read but never cheats (a regular's
+-- chooser never sees the current pick; only the Studio practice bot does).
+
+-- The reads played so far as the NPC saw them, oldest first.
+local function historyFor(m: any, npcId: number, playerId: number): { any }
+	local out = {}
+	for _, r in m.rules.history do
+		local mine, theirs = r.picks[npcId], r.picks[playerId]
+		table.insert(out, {
+			mine = mine and mine.move,
+			theirs = theirs and theirs.move,
+			won = if r.winner == nil then nil else r.winner == npcId,
+		})
 	end
-	local bot = { id = -1, name = "Practice Bot", bot = true }
-	local m = startMatch(partFor(player), bot)
+	return out
+end
+
+local function runNpc(m: any, player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number)
 	task.spawn(function()
 		local rng = Random.new()
 		while not m.ended do
-			if m.rules.phase == "picking" and not m.rules.picks[-1] then
-				task.wait(0.4 + rng:NextNumber() * 1.2)
-				local theirs = m.rules.picks[player.UserId]
-				local pick = MogMoves.Order[rng:NextInteger(1, 3)]
-				if theirs and mode == "lose" then
-					pick = MogMoves.Moves[theirs.move].beats
-				elseif theirs and mode == "win" then
-					for _, id in MogMoves.Order do
-						if MogMoves.beats(id, theirs.move) then
-							pick = id
-						end
+			if m.rules.phase == "picking" and not m.rules.picks[npc.id] then
+				-- A moment to think, like a person; never past the pick window.
+				task.wait(delayMin + rng:NextNumber() * (delayMax - delayMin))
+				if m.ended then
+					return
+				end
+				if m.rules.phase == "picking" and not m.rules.picks[npc.id] then
+					-- Only the Studio practice bot is handed the rules (its dev cheat reads the live pick).
+					local move, signature = chooser(historyFor(m, npc.id, player.UserId), if npc.bot then m.rules else nil)
+					local ok = m.rules:commit(npc.id, move, signature == true, os.clock())
+					if ok then
+						send(m.parts[1], { kind = "opponentPicked" })
 					end
 				end
-				m.rules:commit(-1, pick, false, os.clock())
 			end
 			task.wait(0.1)
 		end
 	end)
+end
+
+local function startNpc(player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number): boolean
+	if matchOf[player] or not flow:begin(player.UserId, npc.id) then
+		return false
+	end
+	local m = startMatch(partFor(player), npc)
+	runNpc(m, player, npc, chooser, delayMin, delayMax)
 	return true
+end
+
+-- Studio only: a practice opponent, so a one-client playtest can run a whole
+-- mog. `mode` is "win" or "lose" (the bot counters or loses to the player's
+-- pick, read straight from the rules: a dev cheat) or "random".
+function MogService.startPractice(player: Player, mode: string?)
+	assert(RunService:IsStudio(), "practice mogs are Studio only")
+	local rng = Random.new()
+	local bot = { id = -1, name = "Practice Bot", bot = true }
+	return startNpc(player, bot, function(_, rules)
+		local theirs = rules.picks[player.UserId]
+		local pick = MogMoves.Order[rng:NextInteger(1, 3)]
+		if theirs and mode == "lose" then
+			pick = MogMoves.Moves[theirs.move].beats
+		elseif theirs and mode == "win" then
+			for _, id in MogMoves.Order do
+				if MogMoves.beats(id, theirs.move) then
+					pick = id
+				end
+			end
+		end
+		return pick, false
+	end, 0.4, 1.6)
+end
+
+-- A mog against an NPC regular (docs/arcade-plan.md section 3c). The player
+-- asked for it (one tap on the regular), which is the opt-in; the regular
+-- always accepts. Returns true, or false and a reason for the player.
+function MogService.startRegular(player: Player, regular: any, character: Model): (boolean, string?)
+	if matchOf[player] then
+		return false, NOTICE.Busy
+	end
+	if player:GetAttribute("InGame") then
+		return false, NOTICE.Busy
+	end
+	if flow:isBusy(regular.id) then
+		return false, NOTICE.TargetBusy
+	end
+	if not flow:allow(player.UserId, "regular", Config.Regulars.ChallengeGapSeconds, os.clock()) then
+		return false, NOTICE.Gap
+	end
+	local rng = Random.new()
+	local npc = { id = regular.id, name = regular.name, character = character, regular = regular }
+	local started = startNpc(player, npc, function(history)
+		return RegularRules.choose(regular, history, rng)
+	end, Config.Regulars.PickDelayMin, Config.Regulars.PickDelayMax)
+	if not started then
+		return false, NOTICE.Busy
+	end
+	return true
+end
+
+-- RegularService registers how a tap on a regular (or the rematch button, which
+-- challenges the regular's negative id) is handled.
+function MogService.setRegularHandler(handler: (Player, number) -> ())
+	regularHandler = handler
+end
+
+function MogService.isBusy(id: number): boolean
+	return flow:isBusy(id)
 end
 
 function MogService.matchOf(player: Player): any?

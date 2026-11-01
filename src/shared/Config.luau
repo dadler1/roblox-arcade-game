@@ -479,6 +479,72 @@ Config.Mog = {
 	ReportReasons = { "Rude", "Cheating", "Other" },
 }
 
+-- NPC regulars (RegularService, RegularRules, Regulars): named arcade
+-- characters that wander the aisles, play cabinets, always accept a mog and
+-- have a learnable habit. They are server-built rigs, not Players, so they
+-- never count toward the player cap.
+Config.Regulars = {
+	MaxAnimated = 4, -- walking or animating at once; the rest stand still (mobile performance)
+	ActiveRange = 90, -- a regular only moves while a player is this close
+	TickSeconds = 0.25,
+	WalkSpeed = 10,
+	IdleMin = 3, -- seconds standing around between trips
+	IdleMax = 8,
+	PlayMin = 8, -- seconds spent at a cabinet
+	PlayMax = 18,
+	PlayChance = 0.65, -- a trip goes to a cabinet this often, else to an aisle corner
+	SignatureChance = 0.2, -- chance an idle spell shows the signature emote
+	CheerChance = 0.5, -- at a cabinet, how often a cheer follows a gap
+	CheerGapMin = 3, -- seconds between possible cheers at a cabinet
+	CheerGapMax = 7,
+	AfterMogSeconds = 3, -- a regular stands still this long after a mog (the cannon launch)
+	ArriveDistance = 3, -- studs from a waypoint that counts as there
+	LegTimeoutSeconds = 12, -- a leg this slow means the regular is stuck: snap to the waypoint
+	LinkDistance = 52, -- aisle corners further apart than this are not linked
+	SpotSideOffset = 1.4, -- studs beside a cabinet's edge where a regular stands
+	SpotFrontOffset = 3.2, -- studs in front of the cabinet face
+	PlayGames = { "Snake", "RunEscape", "SnackDrop", "BrickBuddies" },
+	-- Challenging a regular: close by, and spaced out per player.
+	PromptDistance = 10,
+	ChallengeRange = 24,
+	ChallengeGapSeconds = 3,
+	-- A regular picks a moment after the pick window opens, like a person would.
+	PickDelayMin = 0.6,
+	PickDelayMax = 1.9,
+	-- Stock R15 animations (same placeholders as MogMoves) and the default face.
+	IdleAnimation = "rbxassetid://507766666",
+	WalkAnimation = "rbxassetid://507777826",
+	Face = 144075659,
+	-- Aisle corners (x, z) in the live Arcade. Regulars walk straight legs
+	-- between corners that can see each other; this is not full pathfinding.
+	Aisles = {
+		{ 72, 84 },
+		{ 72, 44 },
+		{ 72, 6 },
+		{ 72, -40 },
+		{ 72, -84 },
+		{ 72, -120 },
+		{ 100, -120 },
+		{ 130, -120 },
+		{ 160, -120 },
+		{ 168, -90 },
+		{ 168, -50 },
+		{ 168, -10 },
+		{ 168, 28 },
+		{ 168, 60 },
+		{ 168, 90 },
+		{ 132, 84 },
+		{ 100, 84 },
+		{ 130, 52 },
+		{ 100, 28 },
+		{ 130, 28 },
+		{ 160, 28 },
+		{ 100, -62 },
+		{ 140, -72 },
+		{ 96, -30 },
+	},
+}
+
 Config.Shop = {
 	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes
 }

@@ -19,6 +19,8 @@
 --   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
 --   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved to the test store)
 --   dev:Invoke("mog", "lose")             -- a mog against a practice bot ("win", "lose" or "random" for the player)
+--   dev:Invoke("regular", "PixelPete")   -- brings an NPC regular (name, key or 1-6) to you and starts a mog
+--   dev:Invoke("regulars")                -- where each regular is and what it is doing
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -35,6 +37,7 @@ local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local MogService = require(script.Parent.MogService)
+local RegularService = require(script.Parent.RegularService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
 local WheelService = require(script.Parent.WheelService)
@@ -90,6 +93,19 @@ function commands.mog(mode: string?, ...)
 	end
 	local playerMode = if mode == "win" then "lose" elseif mode == "lose" then "win" else "random"
 	return if MogService.startPractice(player, playerMode) then "started" else "busy"
+end
+
+-- ("regular", "PixelPete"): the regular walks up (is placed in front of you) and the mog starts.
+function commands.regular(which: any, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	return RegularService.devStart(player, which)
+end
+
+function commands.regulars()
+	return RegularService.describe()
 end
 
 function commands.seat(stationName: string, seatIndex: number?, ...)

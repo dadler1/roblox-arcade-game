@@ -15,6 +15,7 @@ local ShopService = require(script.Parent.ShopService)
 local SnackService = require(script.Parent.SnackService)
 local BoardService = require(script.Parent.BoardService)
 local MogService = require(script.Parent.MogService)
+local RegularService = require(script.Parent.RegularService)
 local DevCommands = require(script.Parent.DevCommands)
 
 Players.CharacterAutoLoads = true
@@ -29,6 +30,7 @@ ShopService.start()
 SnackService.start()
 BoardService.start()
 MogService.start()
+RegularService.start()
 
 -- Studio-only playtest shortcuts (see DevCommands.luau)
 DevCommands.start()
