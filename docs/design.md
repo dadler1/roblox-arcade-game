@@ -93,6 +93,15 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **No tickets from exploring or roleplay** (decided 2026-10-31): secrets, the Sky Climb perch, Show Time and jobs give badges and cosmetics only. New ticket sources are play payouts, the X2 quest board (10 a day plus 30 a week, with its own ceiling) and the daily gift.
 - **Ethics:** every reward change passes the `player-motivation` skill's checklist. No loss-framed pressure, no purchase prompts mid-match or after a loss, no near-miss wheel animations, and the odds are always shown.
 
+## Arcade and launch direction (decided 2026-11-01)
+
+Full plan, evidence and card list: `docs/arcade-plan.md`.
+- **Launch path:** soft launch early on the current games plus 2-3 quick new ones; expand the Arcade from real retention, session and age data. Ads are scaled only after the soft-launch gates pass.
+- **Audience:** 13-15 lead, younger players welcome. The public title and description do not use "Hangout" (that would classify the game as a 16+ social hangout).
+- **Arcade:** laid out like a real arcade (entrance attractors, genre clusters, a main loop, a prize hand-off), with a shared daily arcade ticket cap so more games add variety, not income. Eighteen games over three waves, built on a few shared engines.
+- **"Mog / flex":** "mog" means outplaying a friend in an opt-in skill duel (a cartoon confetti pop, no damage); "Flex" is a score earned by play. Cosmetics never add power, and nothing bought with Robux affects a duel.
+- **Money:** direct fixed-price cosmetics are allowed alongside ticket packs and the wheels (odds always shown); no pressure or loss framing.
+
 ## Prize wheels
 - **Ticket wheels** (`Config.Wheels`): Basic, Epic and Super Epic. Pricier wheels weight rarer tiers more heavily.
 - **Seasonal wheel** (`Config.Season`): rotates about every 3 months. *Decided 2026-10-30, built by card A3c (today it is still a Robux spin):*
