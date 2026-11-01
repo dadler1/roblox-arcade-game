@@ -12,6 +12,26 @@ Config.Venue = {
 	Layout = "current",
 	WheelTag = "VenueWheel", -- on Lobby.PrizeCorner (the wheel's model), so clients find it under streaming
 	ChallengePadTag = "MogChallengePad", -- on the arena's ChallengePad group
+	StationTag = "GameStation", -- what StationService registers; the staged venue is built without it
+	-- The redesign's grey blockout (VenueV2): built beside the live venue until the VR9 cutover.
+	StagedFolder = "VenueV2", -- Workspace.VenueV2
+	StagedOffsetX = 1000, -- studs on X from its final place, clear of the live venue
+	-- Heights of the blockout's walls and ceilings (docs/arcade-redesign.md sections 1d and 2).
+	Heights = {
+		Arcade = 56,
+		Dome = 72,
+		SkyAtrium = 72,
+		Lobby = 32,
+		WestWing = 36,
+		PrizeHall = 24,
+		PartyRoom = 20,
+		JamRoom = 18,
+		BackstageWall = 24,
+		Planter = 4,
+		Door = 14, -- an inner door's opening
+		GrandDoor = 24, -- the Arcade's grand entrance
+		Rail = 3.5, -- glass rails on the rim and the balcony
+	},
 }
 
 Config.MaxPlayers = 24

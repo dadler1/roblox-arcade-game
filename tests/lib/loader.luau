@@ -78,6 +78,43 @@ local workspaceStub = {
 	GetServerTimeNow = function()
 		return Loader.clock.now
 	end,
+	-- An empty world: nothing is found in it.
+	FindFirstChild = function()
+		return nil
+	end,
+}
+
+-- A CollectionService that remembers tags. Lune instances have no tag store, so the tags live in a
+-- hidden attribute on the instance itself (comma separated).
+local function tagsOf(instance: any): { string }
+	local out = {}
+	for tag in string.gmatch(tostring(instance:GetAttribute("__tags") or ""), "[^,]+") do
+		table.insert(out, tag)
+	end
+	return out
+end
+local collectionService = {
+	AddTag = function(_, instance: any, tag: string)
+		local tags = tagsOf(instance)
+		if not table.find(tags, tag) then
+			table.insert(tags, tag)
+			instance:SetAttribute("__tags", table.concat(tags, ","))
+		end
+	end,
+	RemoveTag = function(_, instance: any, tag: string)
+		local tags = tagsOf(instance)
+		local at = table.find(tags, tag)
+		if at then
+			table.remove(tags, at)
+			instance:SetAttribute("__tags", table.concat(tags, ","))
+		end
+	end,
+	HasTag = function(_, instance: any, tag: string)
+		return table.find(tagsOf(instance), tag) ~= nil
+	end,
+	GetTags = function(_, instance: any)
+		return tagsOf(instance)
+	end,
 }
 
 local cache: { [string]: any } = {}
@@ -162,6 +199,8 @@ local gameProxy = setmetatable({}, {
 					return node("game/" .. name, ROOTS[name])
 				elseif name == "Workspace" then
 					return workspaceStub
+				elseif name == "CollectionService" then
+					return collectionService
 				end
 				return stubService
 			end

@@ -215,11 +215,27 @@ local function newFolder(name: string): Folder
 	return f
 end
 
+-- Is `instance` inside a staged venue (VenueV2 before its cutover, marked with a `Staged`
+-- attribute)? Staged stations are built without the GameStation tag, so the live game
+-- (StationService, Boards, FirstHint, DevCommands) does not register a second copy.
+local function isStaged(instance: Instance?): boolean
+	local node = instance
+	while node do
+		if node:GetAttribute("Staged") == true then
+			return true
+		end
+		node = node.Parent
+	end
+	return false
+end
+
 local function station(parent: Instance, gameType: string, n: number): Model
 	local model = Instance.new("Model")
 	model.Name = ("%s_%d"):format(gameType, n)
 	model:SetAttribute("GameType", gameType)
-	CollectionService:AddTag(model, "GameStation")
+	if not isStaged(parent) then
+		CollectionService:AddTag(model, "GameStation")
+	end
 	model.Parent = parent
 	return model
 end
@@ -1774,5 +1790,16 @@ function Venue.ensure()
 		Venue.upgradeArcade(arcade)
 	end
 end
+
+-- The station and part builders, shared with VenueV2 (the redesign's grey blockout builds the
+-- same stations, so their names, seats, Body and Screen match the live ones).
+Venue.box = box
+Venue.deco = deco
+Venue.cylinder = cylinder
+Venue.cabinet = cabinet
+Venue.boardTable = boardTable
+Venue.airHockeyTable = airHockeyTable
+Venue.hoopGame = hoopGame
+Venue.racingRig = racingRig
 
 return Venue

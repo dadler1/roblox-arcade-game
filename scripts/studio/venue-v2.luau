@@ -1,0 +1,160 @@
+-- VR1 (docs/arcade-redesign.md): build, check or clear the redesigned venue's grey blockout.
+-- Paste into execute_luau (Edit datamodel; `teleport` runs in the Server datamodel of a playtest).
+-- Set MODE first:
+--   "build"     builds Workspace.VenueV2 at +Config.Venue.StagedOffsetX on X (replacing an old one) and
+--               returns part, light and station counts and a per-zone summary
+--   "check"     re-reads the existing VenueV2: counts, missing names, tags (none while staged) and the
+--               sightline and camera raycasts
+--   "clear"     deletes Workspace.VenueV2
+--   "zones"     lists the BO_<Zone> names
+--   "teleport"  (playtest, Server datamodel) moves the first player onto BO_<ZONE>'s floor
+-- The code is loaded fresh by cloning the modules into a temp folder (a `require` of the real ones is
+-- cached by the plugin until Studio restarts). The clone needs its sibling modules too: Venue
+-- needs ArcadeUpgrade (script.Parent) and VenueV2 finds a VenueBlockout copy next to it. Config and
+-- VenueLayout are required by path, so after changing them restart Studio (the check below says so).
+-- Back up first (scripts/studio/README.md): this adds parts to the live place beside the venue.
+
+local MODE = "build"
+local ZONE = "Lobby"
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
+local Players = game:GetService("Players")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local VenueLayout = require(ReplicatedStorage.Shared.VenueLayout)
+if not Config.Venue.Heights or not Config.Venue.StagedFolder then
+	return "Config is stale in this Studio session (no Config.Venue.Heights): restart Studio, let Rojo sync, and run again"
+end
+
+local FOLDER = Config.Venue.StagedFolder
+local layout = VenueLayout.get("redesign")
+
+local function lines(list)
+	return table.concat(list, "\n")
+end
+
+local function loadModules()
+	local old = ServerStorage:FindFirstChild("VenueV2Temp")
+	if old then
+		old:Destroy()
+	end
+	local temp = Instance.new("Folder")
+	temp.Name = "VenueV2Temp"
+	temp.Parent = ServerStorage
+	local server = ServerScriptService.Server
+	for _, source in { server.VenueV2, server.Venue, server.ArcadeUpgrade, ReplicatedStorage.Shared.VenueBlockout } do
+		source:Clone().Parent = temp
+	end
+	return require(temp.VenueV2), temp
+end
+
+local function describe(V2, root)
+	local s = V2.summary(root, layout)
+	local zoneNames = {}
+	for name in s.zones do
+		table.insert(zoneNames, name)
+	end
+	table.sort(zoneNames)
+	local out = {
+		("%s: %d parts, %d lights, %d SurfaceGui/BillboardGui, %d stations (%d tagged), %d reserved slots"):format(
+			root.Name,
+			s.total,
+			s.lights,
+			s.guis,
+			s.stations,
+			s.tagged,
+			s.reserved
+		),
+		"by folder: " .. (function()
+			local f = {}
+			for name, n in s.folders do
+				table.insert(f, name .. "=" .. n)
+			end
+			table.sort(f)
+			return table.concat(f, " ")
+		end)(),
+	}
+	for _, name in zoneNames do
+		table.insert(out, ("  %-14s %d parts"):format(name, s.zones[name]))
+	end
+	local missing = V2.missing(root, layout)
+	table.insert(out, if #missing == 0 then "names: every required name is there" else "MISSING: " .. table.concat(missing, ", "))
+	return out
+end
+
+if MODE == "zones" then
+	local names = {}
+	for name in layout.zones do
+		table.insert(names, "BO_" .. name)
+	end
+	table.sort(names)
+	return table.concat(names, " ")
+elseif MODE == "clear" then
+	local root = workspace:FindFirstChild(FOLDER)
+	if root then
+		root:Destroy()
+	end
+	local temp = ServerStorage:FindFirstChild("VenueV2Temp")
+	if temp then
+		temp:Destroy()
+	end
+	return "cleared Workspace." .. FOLDER
+elseif MODE == "teleport" then
+	local root = workspace:FindFirstChild(FOLDER) or workspace:FindFirstChild("Venue")
+	local model = root and root.Zones:FindFirstChild("BO_" .. ZONE)
+	local floor = model and model:FindFirstChild("Floor")
+	local player = Players:GetPlayers()[1]
+	if not floor or not player or not player.Character then
+		return "no player, no character or no BO_" .. ZONE
+	end
+	player.Character:PivotTo(CFrame.new(floor.Position + Vector3.new(0, 5, 0)))
+	return "teleported to BO_" .. ZONE
+elseif MODE == "build" then
+	local V2, temp = loadModules()
+	local existing = workspace:FindFirstChild(FOLDER)
+	if existing then
+		existing:Destroy()
+	end
+	local started = os.clock()
+	local root = V2.build(workspace, Config.Venue.StagedOffsetX, true)
+	temp:Destroy()
+	local out = describe(V2, root)
+	table.insert(out, 1, ("built in %.1f s"):format(os.clock() - started))
+	return lines(out)
+elseif MODE == "check" then
+	local root = workspace:FindFirstChild(FOLDER)
+	if not root then
+		return "no Workspace." .. FOLDER .. ': run MODE = "build" first'
+	end
+	local V2, temp = loadModules()
+	local out = describe(V2, root)
+	temp:Destroy()
+	local off = root:GetAttribute("OffsetX") or 0
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { root }
+	local function ray(label, from, to, okNames)
+		local hit = workspace:Raycast(from, to - from, params)
+		local blocked = hit and not okNames[hit.Instance.Name]
+		table.insert(out, ("%s: %s"):format(label, if blocked then "BLOCKED by " .. hit.Instance:GetFullName() else "clear"))
+	end
+	local sp, screen = layout.spawn, layout.hooks.screen.center
+	local eye = Vector3.new(sp.x + off, 5, sp.z)
+	ray("sightline spawn -> main screen", eye, Vector3.new(screen.x + off, screen.y, screen.z + 1), { Display = true, ScreenGui = true })
+	local marks = layout.hooks.stageMarks
+	for _, spot in layout.hooks.cameraSpots do
+		local from = Vector3.new(spot.from.x + off, spot.from.y, spot.from.z)
+		for i, m in marks do
+			ray(
+				("CameraSpot_%s -> mark %d"):format(spot.name, i),
+				from,
+				Vector3.new(m.x + off, m.y + 1, m.z),
+				{ Mark1 = true, Mark2 = true, Thrust = true, Deck = true }
+			)
+		end
+	end
+	return lines(out)
+end
+return "unknown MODE " .. tostring(MODE)
