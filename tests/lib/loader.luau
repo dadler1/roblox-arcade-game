@@ -8,6 +8,11 @@
 -- Only what the tested modules use is provided: Roblox datatypes from
 -- @lune/roblox, a deterministic Random, and stub services. A fake clock
 -- (Loader.clock) stands in for os.clock and workspace:GetServerTimeNow.
+--
+-- An L2 scenario installs a "world" (Loader.install) that replaces the stubs: its `services` answer
+-- game:GetService / game.<Service>, its `game` table adds members such as JobId and BindToClose, and
+-- its `env` overrides the module globals (task, os, Instance, workspace, print, warn, Random ...).
+-- Installing or uninstalling forgets every loaded module, so the next require sees the new world.
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -118,6 +123,8 @@ local collectionService = {
 }
 
 local cache: { [string]: any } = {}
+local compiled: { [string]: string } = {} -- compiled bytecode by path (the source never changes in a run)
+local activeWorld: any = nil
 local node -- forward declaration
 
 -- Every folder and file under src/, scanned once up front: Lune can't touch
@@ -193,8 +200,21 @@ end
 
 local gameProxy = setmetatable({}, {
 	__index = function(_, key)
+		if activeWorld then
+			local field = activeWorld.game[key]
+			if field ~= nil then
+				return field
+			end
+			local service = activeWorld.services[key]
+			if service ~= nil then
+				return service
+			end
+		end
 		if key == "GetService" then
 			return function(_, name)
+				if activeWorld and activeWorld.services[name] ~= nil then
+					return activeWorld.services[name]
+				end
 				if ROOTS[name] then
 					return node("game/" .. name, ROOTS[name])
 				elseif name == "Workspace" then
@@ -218,7 +238,11 @@ local function load(path: string): any
 	if cache[path] ~= nil then
 		return cache[path]
 	end
-	local source = fs.readFile(path)
+	local bytecode = compiled[path]
+	if not bytecode then
+		bytecode = luau.compile(fs.readFile(path))
+		compiled[path] = bytecode
+	end
 	local scriptProxy = node((string.gsub(path, "%.[%w%.]*luau$", "")), nil)
 	local env = {
 		script = scriptProxy,
@@ -256,7 +280,12 @@ local function load(path: string): any
 			return require(target)
 		end,
 	}
-	local chunk = luau.load(luau.compile(source), { debugName = path, environment = env, injectGlobals = true })
+	if activeWorld then
+		for name, value in activeWorld.env do
+			env[name] = value
+		end
+	end
+	local chunk = luau.load(bytecode, { debugName = path, environment = env, injectGlobals = true })
 	local result = chunk()
 	cache[path] = result
 	return result
@@ -271,6 +300,37 @@ end
 -- Forgets loaded modules, so a test can edit Config and reload.
 function Loader.reset()
 	table.clear(cache)
+end
+
+-- Installs an L2 world (see the header). `world` = { services = {}, game = {}, env = {} }.
+function Loader.install(world: any)
+	assert(type(world) == "table" and world.services and world.game and world.env, "a world needs services, game and env tables")
+	activeWorld = world
+	table.clear(cache)
+end
+
+function Loader.uninstall()
+	activeWorld = nil
+	table.clear(cache)
+end
+
+function Loader.worldInstalled(): boolean
+	return activeWorld ~= nil
+end
+
+-- The module folders under each Studio container, for a world to expose on its own container
+-- objects: { ReplicatedStorage = { Shared = <proxy> }, ServerScriptService = { Server = <proxy> }, ... }.
+function Loader.containers(): { [string]: { [string]: any } }
+	local out = {}
+	for container, mapping in ROOTS do
+		local root = node("game/" .. container, mapping)
+		local children = {}
+		for key in mapping do
+			children[key] = root[key]
+		end
+		out[container] = children
+	end
+	return out
 end
 
 Loader.Random = Random

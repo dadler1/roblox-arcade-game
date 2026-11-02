@@ -123,6 +123,7 @@ function Testkit.new(options: { specName: string?, seed: number? }?)
 
 	local t = {
 		load = Loader.require,
+		loader = Loader, -- install / uninstall for L2 worlds (tools/rbxtest/lune/scenario.luau)
 		clock = Loader.clock,
 		Vector2 = Loader.Vector2,
 		Random = Loader.Random,
@@ -217,9 +218,10 @@ function Testkit.new(options: { specName: string?, seed: number? }?)
 end
 
 -- Reads the tags and layer a spec declares from its source (top-level `t.tag("a")` and
--- `t.layer("L2")` lines), so the runner can filter without running the spec.
-function Testkit.scanSpec(source: string): ({ string }, string)
-	local tags, layer = {}, "L1"
+-- `t.layer("L2")` lines), so the runner can filter without running the spec. `defaultLayer` is the
+-- layer of a file that declares none (L1 for specs, L2 for scenarios).
+function Testkit.scanSpec(source: string, defaultLayer: string?): ({ string }, string)
+	local tags, layer = {}, defaultLayer or "L1"
 	for line in string.gmatch(source, "[^\r\n]+") do
 		local args = string.match(line, "^%s*t%.tag%((.*)%)")
 		if args then

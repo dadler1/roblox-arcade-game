@@ -37,13 +37,13 @@ fi
 
 if [ "${1:-}" = "--fix" ]; then
 	step "Formatting (StyLua)"
-	stylua src tests
+	stylua src tests tools
 fi
 
-step "Type check (luau-lsp: src and tests)"
-# tests/.luaurc maps @lune/* to the stubs in tests/typedefs/lune and mutes the style lints for tests.
+step "Type check (luau-lsp: src, tests and tools)"
+# tests/.luaurc and tools/rbxtest/.luaurc map @lune/* to analysis-only stubs and mute the style lints.
 rojo sourcemap default.project.json -o sourcemap.json >/dev/null
-if output=$(luau-lsp analyze --definitions=.tooling/globalTypes.d.luau --sourcemap=sourcemap.json src tests 2>&1); then
+if output=$(luau-lsp analyze --definitions=.tooling/globalTypes.d.luau --sourcemap=sourcemap.json src tests tools 2>&1); then
 	echo "ok"
 else
 	failed=1
@@ -54,7 +54,7 @@ step "Lint (selene)"
 selene --display-style quiet src || failed=1
 
 step "Formatting (StyLua)"
-stylua --check src tests >/dev/null 2>&1 && echo "ok" || { echo "Some files need formatting: run scripts/check.sh --fix"; failed=1; }
+stylua --check src tests tools >/dev/null 2>&1 && echo "ok" || { echo "Some files need formatting: run scripts/check.sh --fix"; failed=1; }
 
 step "Tests (Lune)"
 lune run tests/run || failed=1
