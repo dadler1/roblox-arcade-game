@@ -228,27 +228,160 @@ return function(t)
 			{ "a string", "1000" },
 			{ "a table", {} },
 			{ "a boolean", true },
+			{ "nil", nil },
 		}
 		for _, game in SOLO do
-			local rec = Game.profile(w, ann)[game.field]
-			for _, case in invalid do
-				local ok, pay = pcall(Tickets[game.method], ann, case[2])
-				w:expect(game.method .. " with " .. case[1] .. " does not throw", ok)
-				w:expectEqual(game.method .. " with " .. case[1] .. " pays nothing", ok and pay.tickets or -1, 0)
-				w:expect(game.method .. " with " .. case[1] .. " leaves a valid cap record", rec.earned == 0 and rec.t == rec.t)
+			-- The record is read again after every call: a paying call replaces or edits it, and a
+			-- stale reference would never see that. A new profile has t = 0 (no window started yet).
+			local function untouched(label: string)
+				local rec = Game.profile(w, ann)[game.field]
+				w:expectEqual(label .. ": nothing earned", rec.earned, 0)
+				w:expect(label .. ": earned is a number, not NaN", type(rec.earned) == "number" and rec.earned == rec.earned)
+				w:expectEqual(label .. ": the cap window did not start", rec.t, 0)
 			end
-			local ok, pay = pcall(Tickets[game.method], ann, nil)
-			w:expect(game.method .. " with nil does not throw", ok)
-			w:expectEqual(game.method .. " with nil pays nothing", ok and pay.tickets or -1, 0)
-			w:expectEqual(game.method .. " recorded nothing", rec.earned, 0)
+			for _, case in invalid do
+				local label = game.method .. " with " .. case[1]
+				local ok, pay = pcall(Tickets[game.method], ann, case[2])
+				w:expect(label .. " does not throw", ok)
+				w:expectEqual(label .. " pays nothing", if ok then pay.tickets else -1, 0)
+				untouched(label)
+			end
+			w:expectEqual(game.method .. ": no balance moved", Game.tickets(w, ann), before)
+			w:expect(game.method .. ": no handler errors", #w.scheduler.errors == 0)
+
+			-- Today's behaviour for a huge but finite score is kept: it pays the daily cap, no more,
+			-- unboosted or boosted (the boost doubles a number that is already far above the cap).
+			local cap = Config.Payouts[game.payout][game.cap]
+			w:expectEqual(game.method .. ": a huge finite score pays exactly the cap", Tickets[game.method](ann, 1e300).tickets, cap)
+			local rec = Game.profile(w, ann)[game.field]
+			w:expectEqual(game.method .. ": the record holds the cap", rec.earned, cap)
+			w:expect(game.method .. ": the record is a finite number", rec.earned == rec.earned and rec.earned < math.huge)
+			w:expectEqual(game.method .. ": the balance moved by the cap", Game.tickets(w, ann), before + cap)
+			w:advance(Config.SnakeCapWindowSeconds + 1)
+			Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 1000
+			w:expectEqual(game.method .. ": a boosted huge score pays exactly the cap", Tickets[game.method](ann, 1e300).tickets, cap)
+			w:expectEqual(game.method .. ": the boosted record holds the cap", Game.profile(w, ann)[game.field].earned, cap)
+			w:expectEqual(game.method .. ": the balance moved by two caps", Game.tickets(w, ann), before + 2 * cap)
+			Game.profile(w, ann).boostUntil = 0
+			before += 2 * cap
+			-- The next game starts from a fresh window for this one, so wait the window out first.
+			w:advance(Config.SnakeCapWindowSeconds + 1)
 		end
-		w:expectEqual("no balance moved", Game.tickets(w, ann), before)
+		w:expect("no handler errors at the end", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "damaged cap records in a save are repaired and pay normally", { isStudio = true }, function(w)
+		boot(w)
+		local Tickets = w:require("src/server/TicketService.luau")
+		local Config = Game.config(w)
+		-- Loaded from the data store: an empty record and one with a text window start.
+		w.datastore:seed("PlayerData_studio", "u_1", {
+			schemaVersion = 2,
+			tickets = 5,
+			snake = {},
+			snackDrop = { t = "x", earned = 0 },
+		})
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		-- Damage set in memory: NaN fields (the store would refuse to save them) and a non-table.
+		local profile = Game.profile(w, ann)
+		profile.basketToss = { t = math.floor(w.scheduler:unixNow()), earned = 0 / 0 }
+		profile.runEscape = { t = 0 / 0, earned = 3 }
+		profile.racePractice = 7
+		local cases = {
+			{ method = "paySnake", unit = 2, field = "snake", payout = "Snake" },
+			{ method = "paySnackDrop", unit = 50, field = "snackDrop", payout = "SnackDrop" },
+			{ method = "payBasketToss", unit = 3, field = "basketToss", payout = "BasketToss" },
+			{ method = "payRunEscape", unit = 6, field = "runEscape", payout = "RunEscape" },
+		}
+		local expectedBalance = Game.tickets(w, ann)
+		for _, case in cases do
+			local ok, pay = pcall(Tickets[case.method], ann, 4 * case.unit)
+			w:expect(case.method .. " does not throw on a damaged record", ok)
+			w:expectEqual(case.method .. " pays normally", if ok then pay.tickets else -1, 4)
+			expectedBalance += 4
+			local rec = Game.profile(w, ann)[case.field]
+			w:expectEqual(case.method .. ": the record is repaired", rec.earned, 4)
+			w:expect(case.method .. ": with a numeric window start", type(rec.t) == "number" and rec.t == rec.t and rec.t > 0)
+			-- The repaired record still enforces the cap.
+			local cap = Config.Payouts[case.payout].dailyCap
+			w:expectEqual(case.method .. ": and still stops at the cap", Tickets[case.method](ann, 1000 * case.unit).tickets, cap - 4)
+			expectedBalance += cap - 4
+		end
+		local ok, pay = pcall(Tickets.payRacePractice, ann)
+		w:expect("payRacePractice does not throw on a non-table record", ok)
+		w:expectEqual("and pays the practice ticket", if ok then pay.tickets else -1, Config.Payouts.MountainRacers.practice)
+		expectedBalance += Config.Payouts.MountainRacers.practice
+		w:expectEqual("the record is a table again", Game.profile(w, ann).racePractice.earned, Config.Payouts.MountainRacers.practice)
+		w:expectEqual("the balance is exactly what was paid", Game.tickets(w, ann), expectedBalance)
 		w:expect("no handler errors", #w.scheduler.errors == 0)
-		-- Today's behaviour for a huge but finite score is kept: it pays the daily cap, no more.
-		local cap = Config.Payouts.SnackDrop.dailyCap
-		w:expectEqual("a huge finite score pays exactly the cap", Tickets.paySnackDrop(ann, 1e300).tickets, cap)
-		w:expectEqual("and the record is a finite number", Game.profile(w, ann).snackDrop.earned, cap)
-		w:expectEqual("the balance moved by the cap", Game.tickets(w, ann), before + cap)
+	end)
+
+	-- Every route that credits tickets ends in DataService.addTickets, so one guard there keeps a NaN
+	-- or infinite amount out of the balance (it would never save). Gift, quest, shop, wheel refund,
+	-- play, snack and dev grants are all reasons for that one function.
+	scenario(t, "no ticket route can put NaN or infinity into a balance", { isStudio = true }, function(w)
+		boot(w)
+		local AnalyticsEvents = w:require("src/server/AnalyticsEvents.luau")
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local data = Game.data(w)
+		local reasons = {
+			gift = AnalyticsEvents.gift("Daily"),
+			quest = AnalyticsEvents.quest("Daily"),
+			shop = AnalyticsEvents.purchase("TicketsSmall"),
+			wheelRefund = AnalyticsEvents.refund("Rare", 5),
+			play = AnalyticsEvents.play("Snake"),
+			snack = AnalyticsEvents.snack("FizzyCola"),
+			dev = AnalyticsEvents.Dev,
+		}
+		local bad = {
+			{ "NaN", 0 / 0 },
+			{ "+inf", math.huge },
+			{ "-inf", -math.huge },
+			{ "a string", "50" },
+			{ "a table", {} },
+			{ "a boolean", true },
+			{ "nil", nil },
+		}
+		local profile = Game.profile(w, ann)
+		profile.paidTickets = 7
+		local tickets, paid = profile.tickets, profile.paidTickets
+		local pushes = #w:events(ann, "Profile")
+		for name, reason in reasons do
+			for _, case in bad do
+				local label = name .. " with " .. case[1]
+				local ok = pcall(data.addTickets, ann, case[2], reason)
+				w:expect(label .. " does not throw", ok)
+				w:expectEqual(label .. ": the balance is unchanged", profile.tickets, tickets)
+				w:expectEqual(label .. ": the bought count is unchanged", profile.paidTickets, paid)
+				w:expectEqual(label .. ": the shown balance is unchanged", ann:GetAttribute("Tickets"), tickets)
+			end
+		end
+		w:expectEqual("a refused change sends the client nothing", #w:events(ann, "Profile"), pushes)
+		w:expect("the refusals were logged", #w:warnings("not a finite number") > 0)
+		-- A real amount still goes through the same function.
+		data.addTickets(ann, 10, reasons.gift)
+		w:expectEqual("a finite amount still pays", profile.tickets, tickets + 10)
+		data.addTickets(ann, -4, reasons.snack)
+		w:expectEqual("and a finite spend still spends", profile.tickets, tickets + 6)
+		w:expect("no handler errors", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "a leaderboard score that is not finite is never stored in the profile", { isStudio = true }, function(w)
+		local svc, Config = boot(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local game = Config.BestScores.Games[1]
+		for _, case in { { "NaN", 0 / 0 }, { "+inf", math.huge }, { "-inf", -math.huge }, { "zero", 0 }, { "negative", -3 }, { "a string", "9" } } do
+			local ok, result = pcall(svc.BoardService.record, ann, game, case[2])
+			w:expect(case[1] .. " does not throw", ok)
+			w:expect(case[1] .. " is not a personal best", result == nil)
+			w:expect(case[1] .. " stores nothing", Game.profile(w, ann).bests[game] == nil)
+		end
+		local best = svc.BoardService.record(ann, game, 12)
+		w:expectEqual("a real score is recorded", best and best.score, 12)
+		w:expectEqual("and kept in the profile", Game.profile(w, ann).bests[game], 12)
+		w:expect("+inf does not replace it", svc.BoardService.record(ann, game, math.huge) == nil)
+		w:expectEqual("the best is still the real score", Game.profile(w, ann).bests[game], 12)
+		w:expect("no handler errors", #w.scheduler.errors == 0)
 	end)
 
 	scenario(t, "Mountain Racers practice pays its small daily cap", { isStudio = true }, function(w)

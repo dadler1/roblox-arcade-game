@@ -75,6 +75,14 @@ return function(t)
 		local broken: any = { t = "x" }
 		t.equal("a malformed record counts as an expired window", PayoutRules.takeCapped(broken, now, 5, cap), 5)
 		t.equal("and is repaired", broken.earned, 5)
+		local nanEarned: any = { t = now, earned = 0 / 0 }
+		t.equal("a NaN total counts as an expired window", PayoutRules.takeCapped(nanEarned, now, 5, cap), 5)
+		t.equal("and is repaired to a number", nanEarned.earned, 5)
+		local nanStart: any = { t = 0 / 0, earned = 3 }
+		t.equal("a NaN window start counts as an expired window", PayoutRules.takeCapped(nanStart, now, 5, cap), 5)
+		t.equal("and starts at now", nanStart.t, now)
+		local infTotal: any = { t = now, earned = math.huge }
+		t.equal("an infinite total counts as an expired window", PayoutRules.takeCapped(infTotal, now, 5, cap), 5)
 		t.check(
 			"one account can't pass the cap by playing 20 wins",
 			(function()
@@ -85,5 +93,15 @@ return function(t)
 				return total == cap
 			end)()
 		)
+	end
+
+	-- TicketService.unitsOf divides a score by these; zero, negative or non-finite would break it.
+	for game, field in { Snake = "fruitPerTicket", SnackDrop = "pointsPerTicket", BasketToss = "pointsPerTicket", RunEscape = "pointsPerTicket" } do
+		local perTicket = Config.Payouts[game][field]
+		t.check(game .. "." .. field .. " is a positive, finite number", type(perTicket) == "number" and perTicket > 0 and perTicket < math.huge)
+	end
+	for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape" } do
+		local cap = Config.Payouts[game].dailyCap
+		t.check(game .. " dailyCap is a positive, finite number", type(cap) == "number" and cap > 0 and cap < math.huge)
 	end
 end

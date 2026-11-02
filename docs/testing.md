@@ -1,6 +1,6 @@
 # Testing
 
-How this game is tested, layer by layer, and how to add a test. The plan behind it is the "rbxtest" testing framework: a reusable kit in `tools/rbxtest/` (no game names inside) plus this game's adapter in `tests/`. Phases 0 (the L1 upgrades) and 1 (the L2 server-integration harness) exist; rows marked **not yet** arrive with later phases.
+How this game is tested, layer by layer, and how to add a test. The plan behind it is the "rbxtest" testing framework: a reusable kit in `tools/rbxtest/` (no game names inside) plus this game's adapter in `tests/`. Phases 0 (the L1 upgrades), 1 (the L2 server-integration harness) and 2 (the L3 scripted Studio rehearsal) exist; rows marked **not yet** arrive with later phases.
 
 ## Principles
 
@@ -17,7 +17,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L0 Static | `scripts/check.sh` | type, lint, format (also over `tests/` and `tools/`) | yes |
 | L1 Unit / data | Lune | rules, sim, layout, UI math, economy | yes (`t` API upgraded in Phase 0) |
 | L2 Server integration | Lune + fakes | remote validation, services, persistence, receipts, timers, tournaments | yes (Phase 1: `tests/scenarios/`, the kit in `tools/rbxtest/lune/`) |
-| L3 World and boot audit | Studio playtest, one scripted run | tags/names contract, reachability, budgets, console errors, services picking up the world | manual snippets only (`scripts/studio/`) |
+| L3 World and boot audit | Studio playtest, one scripted run | tags/names contract, reachability, budgets, console errors, services picking up the world | yes (Phase 2: `tools/rbxtest/studio/`, `tests/adapters/`, the `studio-rehearsal` skill) |
 | L4 Player simulation and devices | Studio playtest (UI driver) | real UI flows, first-session timings, device matrix, FPS/memory | partly (`scripts/studio/measure-ui.luau`) |
 | L5 Multi-client | Studio Test tab, semi-manual | shared-state timing, spectators, joins/leaves | **not yet** |
 | L6 Release smoke | checklist, mostly manual | live-only items (publish, second account) | `docs/launch-checklist.md` ST-0 to ST-15 |
@@ -29,7 +29,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L0 | `scripts/check.sh` (add `--fix` to format first, `--summary` for a short result). Needs `~/.rokit/bin` on PATH. |
 | L1 | `lune run tests/run` (L1 and L2 together). Filters, which combine: a file-name word (`snake`), `--tag <name>`, `--layer <L1\|L2>`, `--seed <N>`, `--budget <seconds>`. |
 | L2 | `lune run tests/run --layer L2` (all scenarios), or a file-name word such as `shop` or `tournament.scen`. Same flags as L1; `--seed N` reruns one seed of a seeded scenario. |
-| L3 | by hand with the scripts in `scripts/studio/` (see its README) under the Studio lock: `python scripts/studio/studio-lock.py acquire <owner> <purpose>` |
+| L3 | the `studio-rehearsal` skill (`.claude/skills/studio-rehearsal/SKILL.md`): about 16 `execute_luau` calls under the Studio lock (`python scripts/studio/studio-lock.py acquire <owner> <purpose>`), about 4 minutes of run time. The older one-off snippets stay in `scripts/studio/` (see its README). |
 | L4 | `scripts/studio/measure-ui.luau` on phone landscape (750x381), phone portrait (401x778) and tablet (1375x1032); the `playtester` and `ui-reviewer` agents drive the rest |
 | L5 | not yet |
 | L6 | `docs/launch-checklist.md` |
@@ -122,6 +122,62 @@ None were needed in Phase 1: every service already reaches the engine through `g
 - `Venue`, the dress modules, `DevCommands` and cosmetic asset loading are not exercised.
 - `TicketService.payCapped` does not validate its score: a NaN score would turn the cap record into NaN, which the data store refuses to save. Scores come from server-side replays, so a client cannot reach it; unscheduled.
 
+## L3: the scripted Studio rehearsal
+
+One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtest it performs the cutover on the playtest copy, runs the audits and files a machine-readable pass/fail table. Studio cannot write files and scripts cannot call the MCP, so the run is Luau executed through `execute_luau`, one **phase** per call, by an agent following the `studio-rehearsal` skill. Each phase posts its rows to a localhost receiver (`tools/rbxtest/python/report-receiver.py`), which files them in `reports/<date>/<run>/` (git-ignored) and merges them into `report.json` and a Markdown table.
+
+### Pieces
+
+| Where | What |
+|---|---|
+| `tools/rbxtest/studio/` (the kit, no game names) | `bootstrap` (the loader), `rehearsal_core` (the phase runner), `audit` (result shaping), `contract`, `budgets`, `nav`, `console`, `assets`, `perf` |
+| `tools/rbxtest/python/report-receiver.py` | serves the kit and the adapter to Studio, `/sync` (hashes of the repo's scripts), files the reports; it also holds the venue backup routes (`scripts/studio/backup-receiver.py` now starts it) |
+| `tests/adapters/` (this game) | `rehearsal.luau` (the phases), `contract.json`, `budgets.json`, `console-allowlist.json`, `fixtures/` |
+| `src/server/DevCommands.luau` | the Studio-only hooks: `("audit")`, `("cutover")`, `("tournament","auto")` with `"result"` and `"rebind"`, `("regulars","restart")`, `("hint")` |
+| `src/client/FirstHint.luau` | a Studio-only beacon: the `FirstHintTarget` attribute on the LocalPlayer |
+
+### The phases
+
+`prepare` (Edit: compares every Studio script with the repo, snapshots the place, sets `Config.Venue.Layout` to `"redesign"` in the Studio copy and installs the kit as ModuleScripts in `ReplicatedStorage.RbxtestKit`), then in the playtest `boot` (cutover, respawn, tournament rebind, regulars restart), `world` (the game's audit, contract, budgets, reachability, the server's view of the hint), `client_world` (hint beacon, wheel by tag, assets, zone grade, three wheel spins, perf at three views), `stations`, `mog_start` and `mog_beats`, `tournament_start` and `tournament_wait`, `server_console` and `client_console`; then stop and `restore` (Config back, the place compared with its snapshot) and `finish`.
+
+### What each audit covers
+
+| Audit | Checks | Source of truth |
+|---|---|---|
+| contract | 167 required names, the tag counts, the stations per game type and the layout version | `tests/adapters/contract.json`, kept equal to `VenueLayout` by `adapters.spec` |
+| budgets | parts, lights and GUIs for the Arcade (arena left out), the arena (crowd left out), the crowd and the venue; a baseline per budget catches growth | `budgets.json` (the numbers of `docs/arcade-redesign.md` section 5) |
+| reachability | `PathfindingService` from the spawn to every seat, the wheel, the pad and the podium (90 targets). A prop cannot be walked into, so a target counts when a ring of points within its use distance can be | `nav.luau` |
+| console | any error or warning not on the allowlist fails; every entry needs a reason; some are allowed before the cutover only | `console-allowlist.json` |
+| assets | `ContentProvider:PreloadAsync` over every asset id in the venue (on the client) | `assets.luau` |
+| perf | frame times, instances and memory at three views (a Studio playtest is not a phone: the limit is generous) | `perf.luau` |
+| the game's own | stations and seats as `StationService` registered them, the wheel and its prompt, the pad, the regulars, the first hint (server and client), a seat at each game type, the wheel spun as Basic, Epic and SuperEpic, the zone grade, a casual mog's beat log, a tournament to its champion | `rehearsal.luau` |
+
+### What is simulated
+
+- The cutover is `VenueV2.cutover` on the playtest copy; nothing is saved. Config's layout is changed in Studio and put back by `restore`, which puts back only that one line (an old copy of the file could undo a change Rojo synced during the run).
+- The tournament is real except that the player's picks are made by the server through `MogService.devPick`, the handler a client pick reaches. The regulars pick for themselves.
+- Nobody clicks: seats are taken through `StationService`, the wheel is spun through the client's remote.
+
+### Seams in game code (Phase 2)
+
+`RegularService.devRestart` (Studio only: stop the loop, destroy the rigs, build again), `TournamentService.devRebind` (the marks, the screen and the prompt belong to the arena found at start; `start` and the rebind share `bindWorld`) and `MogService.devPick`; `DevCommands` gained the hooks above. All are no-ops outside Studio.
+
+### Hazards
+
+- Never `require` server modules from `execute_luau`: it re-creates the Remotes. Use `ServerStorage.DevCommands`.
+- `loadstring` and HTTP work in Edit; in a playtest `loadstring` is off (so `prepare` installs the kit as ModuleScripts) and HTTP works on the server only (a client files its part through `ReplicatedStorage.RbxtestRelay`, which the server datamodel creates).
+- Edit is unavailable while playing; one Studio user at a time; a hidden Studio window draws nothing.
+- A server-side stand-up does not free a character whose physics a client owns, so the `stations` phase respawns the character between stations.
+- Run `tournament_start` and `tournament_wait` as two calls: one call that did both timed out in the MCP once.
+
+### Known noise and defects the run reports
+
+- `ContentId 203785492` (asset type mismatch, from the Rojo plugin) and `81504106` (not found): allowlisted.
+- Before the cutover the build warns that the saved venue is layout 1, and `RegularService` finds its aisle corners cut off (the old venue is still the world): allowlisted before the cutover only.
+- **Known defect, allowlisted with a reason:** every mog start prints `ContextActionService could not find the function passed in` twice on the client.
+- Not done in Phase 2: the L3 fidelity checks for the L2 fakes (receipt delivery order, DataStore throttling and yields). `Sit` timing is exercised by the `stations` phase.
+- The `suspense` beat of a mog starts 55 to 70 ms after its plan (the other beats within 18 ms), so the audit allows 100 ms per beat and reports how many exceed 25 ms. The manual rehearsal saw 1 to 5 ms because nobody picked.
+
 ## Testability rules for game code
 
 - Services reach engine services only through `game:GetService`, so a fake can stand in for them.
@@ -154,14 +210,15 @@ TODO (Phases 1 to 5). Placeholder checklist; each item is filled in when its pha
 - [ ] Copy `tools/rbxtest/` into the new repo.
 - [ ] Write `tests/run.luau` and a loader mapping for the new `default.project.json`.
 - [ ] Write `tests/adapters/contract.json` (required names and tags per layout version) and `budgets.json`.
-- [ ] Add a Studio-only `DevCommands` audit command that returns the documented JSON shape.
+- [ ] Add a Studio-only `DevCommands` audit command that returns the documented JSON shape (see `commands.audit` in `src/server/DevCommands.luau`), plus whatever hooks the rehearsal needs (a cutover, a restart for each service that caches the world).
+- [ ] Write `tests/adapters/rehearsal.luau` (the phases), `console-allowlist.json` (every entry with a reason) and the project skill that lists the phases; the kit's `skills/studio-rehearsal/SKILL.md` is the generic procedure.
 - [ ] Write the first scenarios (L2): the kit is `tools/rbxtest/lune/`; start the new game's adapter from `tests/scenarios/lib/game.luau` (service order, station and arena builders, profile helpers).
 - [ ] Run the identifier grep (`tests/specs/rbxtest_kit.spec.luau`) with the new game's names.
 - [ ] Dry-run the kit on a throwaway toy module.
 
 ## Mutation sanity
 
-Each layer's checks are trusted only after a deliberately injected bug makes them fail. For L2 this is a runnable list: `lune run tests/mutation/run` (about 15 s) applies 13 one-line bugs to a throwaway copy of the repo, one at a time, runs the scenario file that should notice and requires the named scenario to fail. `tests/mutation/README.md` explains the runner and records the last run; `tests/specs/mutation.spec.luau` keeps the list in step with the code (every changed line must still exist exactly once). Run it after changing a scenario, a fake or the code a mutation touches, and add a mutation whenever a scenario is written for a bug class that has none.
+Each layer's checks are trusted only after a deliberately injected bug makes them fail. For L2 this is a runnable list: `lune run tests/mutation/run` (about 15 s) applies 17 one-line bugs to a throwaway copy of the repo, one at a time, runs the scenario file that should notice and requires the named scenario to fail. `tests/mutation/README.md` explains the runner and records the last run; `tests/specs/mutation.spec.luau` keeps the list in step with the code (every changed line must still exist exactly once). Run it after changing a scenario, a fake or the code a mutation touches, and add a mutation whenever a scenario is written for a bug class that has none.
 
 | Layer | Injected bug | Expected failing check | Verified |
 |---|---|---|---|
@@ -175,8 +232,12 @@ Each layer's checks are trusted only after a deliberately injected bug makes the
 | L2 | accept a pick for any read | `mog.scenario` | yes, Phase 1 |
 | L2 | break the session lock; keep the lock on the final save | `data.scenario` | yes, Phase 1 |
 | L2 | RegularService ignores walls on an aisle leg | `regulars.scenario` | yes, Phase 1 |
-| L3 | remove the `GameStation` tag at cutover | contract audit | no |
-| L3 | exceed a part budget | budget audit | no |
-| L3 | unreachable seat | reachability audit | no |
-| L3 | add an unlisted console error | console budget | no |
+| L2 | remove the solo-game score guard in `TicketService` | `tickets.scenario`: "invalid scores pay nothing and leave the cap record valid" | yes, ticket-score guard |
+| L2 | remove the non-finite guard in `DataService.addTickets`; let `BoardService.record` store an infinite score; trust a damaged daily-cap record | `tickets.scenario`: "no ticket route can put NaN or infinity into a balance", "a leaderboard score that is not finite ...", "damaged cap records in a save are repaired ..." | yes, ticket-score guard |
+| L3 | remove the `GameStation` tag at cutover | contract audit (`GameStation: expected 59, got 58`) and `stations_by_type` | yes, Phase 2 (in a playtest) |
+| L3 | exceed a part budget (400 parts added to the Arcade) | budget audit (`arcade_parts parts = 2157 (max 1900) OVER BUDGET`) | yes, Phase 2 |
+| L3 | unreachable seat (a wall enclosure around one seat) | reachability audit (`1 of 89 unreachable: Checkers_2.Seat1`) | yes, Phase 2 |
+| L3 | add an unlisted console error and warning | console budget (`2 unlisted`) | yes, Phase 2 |
+| L3 | a cut-off warning after the cutover (allowed only before it) | console budget and `regulars_no_cutoff` | yes, Phase 2 |
+| L3 | the same faults at the logic level, on fake trees | `tests/specs/rbxtest_studio.spec.luau`, "mutations: every injected fault is caught by its audit" | yes, always in `check.sh` |
 | L5 | delay a cutscene beat past the spread limit | beacon spread check | no |

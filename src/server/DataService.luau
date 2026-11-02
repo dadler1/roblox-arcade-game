@@ -322,6 +322,11 @@ function DataService.addTickets(player: Player, amount: number, reason: any)
 	if not s then
 		return
 	end
+	-- NaN or infinity would poison the balance, and the data store refuses to save it.
+	if not TicketWallet.isAmount(amount) then
+		warn("[DataService] refused a ticket change that is not a finite number:", tostring(amount))
+		return
+	end
 	local p = s.profile
 	local before = p.tickets
 	p.tickets, p.paidTickets = TicketWallet.apply(p.tickets, p.paidTickets, amount, reason)

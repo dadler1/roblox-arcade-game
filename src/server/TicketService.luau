@@ -73,6 +73,7 @@ end
 -- non-negative number (nil, a string, NaN, infinity, a negative). A NaN here
 -- would poison the cap record, which the data store refuses to save.
 local function unitsOf(score: any, perTicket: number): number
+	assert(type(perTicket) == "number" and perTicket > 0 and perTicket < math.huge, "perTicket must be a positive number")
 	if type(score) ~= "number" or score ~= score or score < 0 or score == math.huge then
 		return 0
 	end
@@ -89,16 +90,15 @@ local function payCapped(player: Player, base: number, capField: string, dailyCa
 	if not p then
 		return { tickets = 0 }
 	end
-	local now = os.time()
+	-- takeCapped starts a fresh window for a record that is expired or damaged
+	-- (missing or non-numeric fields), so a bad save cannot throw here.
 	local rec = p[capField]
-	if now - rec.t >= Config.SnakeCapWindowSeconds then
-		rec = { t = now, earned = 0 }
+	if type(rec) ~= "table" then
+		rec = { t = 0, earned = 0 }
 		p[capField] = rec
 	end
 	local wanted = math.floor(boosted(player, base))
-	local room = math.max(0, dailyCap - rec.earned)
-	local amount = math.min(wanted, room)
-	rec.earned += amount
+	local amount = PayoutRules.takeCapped(rec, os.time(), wanted, dailyCap)
 	if amount > 0 then
 		DataService.addTickets(player, amount, AnalyticsEvents.play(gameKey))
 	end

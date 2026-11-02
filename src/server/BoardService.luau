@@ -147,7 +147,7 @@ end
 -- Records a finished run. `score` must be one the server computed or replayed.
 -- Returns { score, previous } when it is a new personal best, else nil.
 function BoardService.record(player: Player, game: string, score: number): { score: number, previous: number? }?
-	if not isBoardGame(game) or type(score) ~= "number" or score ~= score or score <= 0 then
+	if not isBoardGame(game) or type(score) ~= "number" or score ~= score or score <= 0 or score == math.huge then
 		return nil
 	end
 	local profile = DataService.get(player)

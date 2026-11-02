@@ -20,7 +20,7 @@ lune run tests/mutation/run shop         # only mutations whose id contains "sho
 2. Add an entry to `mutations.luau` with the smallest change that introduces it. Use long strings (`[[ ... ]]`) for several lines and keep the tabs.
 3. `lune run tests/mutation/run <id>`; the status must read `caught` and the first failing check should be the one you expect. A mutation that `SURVIVED` shows a scenario that does not test what it claims: fix the scenario, not the list.
 
-## Last run (Phase 1, all caught)
+## Last run (17 mutations, all caught)
 
 | Mutation | Bug injected | Caught by (first failing check) |
 |---|---|---|
@@ -37,5 +37,9 @@ lune run tests/mutation/run shop         # only mutations whose id contains "sho
 | `session-lock` | another server's fresh lock is ignored | data: "still waiting, not kicked yet" |
 | `final-save-keeps-lock` | the final save keeps the session lock | data: "the lock was released" |
 | `aisle-walls-ignored` | an aisle leg ignores walls | regulars: "one warning names the dropped corners (got 0, expected 1)" |
+| `score-guard-removed` | TicketService stops checking a solo-game score is finite and non-negative | tickets: "paySnake with NaN: the cap window did not start (got 1700000001, expected 0)" |
+| `add-tickets-guard-removed` | DataService.addTickets accepts a NaN or infinite amount | tickets: "a refused change sends the client nothing (got 50, expected 1)" |
+| `board-inf-guard-removed` | BoardService.record accepts an infinite score | tickets: "+inf is not a personal best" |
+| `cap-record-check-removed` | a damaged saved daily-cap record is trusted | tickets: "paySnake does not throw on a damaged record" |
 
 The same list is summarised in the mutation table of `docs/testing.md`. The runner never leaves a mutation applied in the working tree, and no mutation is ever committed.

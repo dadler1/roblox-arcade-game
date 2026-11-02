@@ -152,4 +152,34 @@ return {
 		runs = "tickets.scenario",
 		caughtBy = "invalid scores pay nothing and leave the cap record valid",
 	},
+	{
+		id = "add-tickets-guard-removed",
+		bug = "DataService.addTickets no longer refuses a NaN or infinite amount",
+		file = "src/server/DataService.luau",
+		find = [[	if not TicketWallet.isAmount(amount) then
+		warn("[DataService] refused a ticket change that is not a finite number:", tostring(amount))
+		return
+	end]],
+		replace = "",
+		runs = "tickets.scenario",
+		caughtBy = "no ticket route can put NaN or infinity into a balance",
+	},
+	{
+		id = "board-inf-guard-removed",
+		bug = "BoardService.record accepts an infinite score and stores it in the profile",
+		file = "src/server/BoardService.luau",
+		find = [[ or score <= 0 or score == math.huge then]],
+		replace = [[ or score <= 0 then]],
+		runs = "tickets.scenario",
+		caughtBy = "a leaderboard score that is not finite is never stored in the profile",
+	},
+	{
+		id = "cap-record-check-removed",
+		bug = "a saved daily-cap record with missing or non-numeric fields is trusted and throws or never resets",
+		file = "src/server/PayoutRules.luau",
+		find = [[	if not isFinite(rec.t) or not isFinite(rec.earned) or now - rec.t >= Config.SnakeCapWindowSeconds then]],
+		replace = [[	if now - rec.t >= Config.SnakeCapWindowSeconds then]],
+		runs = "tickets.scenario",
+		caughtBy = "damaged cap records in a save are repaired and pay normally",
+	},
 }

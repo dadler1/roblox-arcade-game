@@ -19,3 +19,5 @@ roblox.yml
 # Studio run reports (rbxtest): the folder is kept, its contents are not
 reports/*
 !reports/.gitkeep
+__pycache__/
+*.pyc

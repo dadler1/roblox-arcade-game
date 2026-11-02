@@ -50,11 +50,16 @@ function PayoutRules.amount(base: number, multiplier: number, boostActive: boole
 	return math.floor(value)
 end
 
+local function isFinite(value: any): boolean
+	return type(value) == "number" and math.abs(value) < math.huge
+end
+
 -- Takes up to `wanted` tickets from a daily budget of `cap`, tracked in
 -- `rec` ({ t = window start, earned }). The window starts at the first
 -- payout and renews after a day. Returns the tickets granted.
 function PayoutRules.takeCapped(rec: { t: number, earned: number }, now: number, wanted: number, cap: number): number
-	if type(rec.t) ~= "number" or type(rec.earned) ~= "number" or now - rec.t >= Config.SnakeCapWindowSeconds then
+	-- A damaged record (a missing, non-numeric, NaN or infinite field) starts a fresh window.
+	if not isFinite(rec.t) or not isFinite(rec.earned) or now - rec.t >= Config.SnakeCapWindowSeconds then
 		rec.t = now
 		rec.earned = 0
 	end

@@ -37,4 +37,37 @@ return function(t)
 	t.equal("paid never exceeds the balance", p2, 0)
 	t2, p2 = TicketWallet.apply(30, 20, 500, AnalyticsEvents.Dev)
 	t.equal("dev grant is earned", p2, 20)
+
+	-- A NaN, infinite or non-number amount changes nothing: the balance would never save.
+	for _, bad in { 0 / 0, math.huge, -math.huge, "5", {}, true } do
+		local label = if bad ~= bad then "NaN" else tostring(bad)
+		t2, p2 = TicketWallet.apply(96, 50, bad, AnalyticsEvents.gift("Daily"))
+		t.equal(label .. " leaves the balance alone", t2, 96)
+		t.equal(label .. " leaves the paid count alone", p2, 50)
+		t.check(label .. " is not an amount", not TicketWallet.isAmount(bad))
+	end
+	t.check("a real number is an amount", TicketWallet.isAmount(5) and TicketWallet.isAmount(-5) and TicketWallet.isAmount(0))
+
+	-- Everything Config feeds to addTickets (pack sizes, refunds, gift and quest rewards) is finite.
+	local Config = t.load("src/shared/Config.luau")
+	local function finiteAmount(label: string, value: any)
+		t.check(label .. " is a finite number", TicketWallet.isAmount(value))
+	end
+	for key, product in Config.Products do
+		finiteAmount("product " .. key .. " tickets", product.tickets)
+	end
+	for rarity, refund in Config.DuplicateRefunds do
+		finiteAmount("refund for " .. rarity, refund)
+	end
+	for index, reward in Config.DailyGift.Rewards do
+		finiteAmount("gift reward " .. index, reward)
+	end
+	for index, slot in Config.Quests.Slots do
+		finiteAmount("quest slot " .. index .. " reward", slot.reward)
+	end
+	finiteAmount("weekly quest reward", Config.Quests.Weekly.reward)
+	local Snacks = t.load("src/shared/Snacks.luau")
+	for _, snack in Snacks.list do
+		finiteAmount("snack " .. snack.id .. " price", snack.price)
+	end
 end

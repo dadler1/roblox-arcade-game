@@ -15,9 +15,18 @@ function TicketWallet.earned(tickets: number, paid: number): number
 	return math.max(0, tickets - paid)
 end
 
+-- True for a real, finite number (not NaN, infinity or another type).
+function TicketWallet.isAmount(amount: any): boolean
+	return type(amount) == "number" and math.abs(amount) < math.huge
+end
+
 -- The balance and paid count after changing tickets by `amount` (clamped at
--- 0, like DataService.addTickets).
+-- 0, like DataService.addTickets). An amount that is not a finite number
+-- changes nothing: a NaN balance would never save.
 function TicketWallet.apply(tickets: number, paid: number, amount: number, reason: any): (number, number)
+	if not TicketWallet.isAmount(amount) then
+		return tickets, paid
+	end
 	local after = math.max(0, tickets + amount)
 	local change = after - tickets
 	if change > 0 then
