@@ -7,7 +7,7 @@ Risk: high (pays tickets through `DataService.addTickets`, adds `gift` state to 
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel | [ ] not available in this run: every open point below is "recommended, build proceeds with the recommendation" |
+| Approved by Daniel | [x] 2026-11-01, "I approve all your changes" after the build, the reviews and the TL;DR of every recommended decision (manual claim, mogs not counted, no carry, 50% combined trigger, weekly quest goal stays 30, no holdout, the UI copy and 640x380 panel, playedDay far-future becomes no match) |
 | Built | [x] 2026-11-01, offline only (no Studio): `GiftRules`, `GiftFlow`, `DayClock`, `GiftService`, `Gift.luau`, `Config.DailyGift`, `ProfileSchema.gift`, analytics `Gift_Daily` and `DailyGift`, dev command `("gift", ...)`, simulator reads `Config.DailyGift.Rewards`. See "Build notes" |
 | Code review (docs/reviews/daily-gift-code.md) | [x] Opus review: 1 Major (payment rollback after the credit) and 5 Minors fixed; roblox-reviewer: no Blocker or Major, 9 Lows (5 fixed, rest accepted) |
 | Fixes re-reviewed | [x] pass 1 of 2: ready (docs/reviews/daily-gift-code-2.md) |
@@ -23,7 +23,7 @@ Risk: high (pays tickets through `DataService.addTickets`, adds `gift` state to 
 - Client: `Gift.luau` is started by `Quests.start` (it passes the toast kit), so `Main.client.luau`, `Menus.luau` and the HUD layout are untouched. `Gift.placeEntry` reads `Config.DailyGift.Entry`. `Quests.pending()` is exported and `FirstHint` waits on it. New icons `check` and `stamp` (glyphs). Gift cards are not soft and never dropped; the claim card waits for the panel to close.
 - Review fixes (docs/reviews/daily-gift-code.md, Roblox reviewer clean): a payment that threw after `addTickets` had already credited keeps the claim (`GiftFlow.claim` takes `credited()`); a `playedDay` more than a day ahead becomes 0 (no match), not today, which differs from the Amendment text "pulled back to today" because that would make a gift ready without a match (a far-future `claimedDay` still becomes today); the ready card only shows when the visit is saved and is dropped from the queue if stale; a throttled claim gets the current gift back; the gift and goals panels close each other; `FirstHint` also waits while either panel is open; `("gift","day")` also refreshes the quests and `("quest","day")` also syncs the gift.
 - Not built: gamepad selection of Claim, the optional "Show me", the Studio measuring, the HUD placement (the default entry at (244, 12) sits on the Mog button until the HUD session moves it through `Config.DailyGift.Entry`).
-- Docs still to apply after approval: the proposed `docs/design.md` changes and the quest-board pack corrections (Amendment 8).
+- Docs applied after approval (2026-11-01): the `docs/design.md` changes and the quest-board pack corrections (Amendment 8).
 
 ## Acceptance criteria
 The checklist under "Card spec" below is the consolidated one ([rules], [save], [service], [analytics], [economy], [UI] tags; the spec's tags map to [spec]). Additions from the other agents:

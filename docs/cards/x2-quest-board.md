@@ -91,7 +91,7 @@ Label: Rewards
    - Why: this is the direct return-days goal that the 28-day ranking rewards.
 5. **The tournament goal is folded into the mog goal for now.** Any finished mog counts, casual or tournament bracket. A daily "Enter a tournament" goal doesn't fit a 5-8 minute visit, because sign-ups open every 10-15 minutes (`Config.Tournament.IntervalMin`/`IntervalMax`). Instant forfeits and leavers don't count, same rule as `FirstMogFinished`.
 6. **Duels off.** A player with Duels off is never dealt a mog goal. If they turn Duels off while holding one, it swaps automatically, without using their daily swap.
-7. **Any finished match counts, including losses and plays after a game's daily cap is reached.** A match counts when its outcome is win, loss, draw, done or forfeitWin. Forfeit, left and dnf never count.
+7. **Any finished match counts, including losses and plays after a game's daily cap is reached.** A match counts when its outcome is win, loss, draw, done (not forfeitWin, removed from `CountOutcomes` before build). Forfeit, left, dnf and forfeitWin never count.
    - Replaces the old rule that "only plays that paid more than 0 count". The old rule shut out weaker players and players who had already hit a cap.
    - Farming is not a concern: the fixed quest ceiling holds whatever the play count. A pair of alt accounts can gain at most 4 tickets a day from the Together slot.
 8. **Goals pay automatically when they finish.** A toast shows the goal icon and the tickets earned. No claim button, so no "unclaimed rewards" nudge and no rewards piling up across days.
@@ -155,7 +155,7 @@ Config.Quests = {
 	WeeklyCeiling = 30,
 	SwapsPerDay = 1,
 	UnlockStep = "FirstMatchFinished",
-	CountOutcomes = { "win", "loss", "draw", "done", "forfeitWin" },
+	CountOutcomes = { "win", "loss", "draw", "done" }, -- forfeitWin removed before build (see the economy check)
 	Starter = { "playTwoGames", "scoreSnake", "finishMog" }, -- playTwoGames starts at 1
 	StarterNoDuels = "playWithPlayer",
 	Pool = {
@@ -202,7 +202,7 @@ Verdict (economy-analyst): meets fair-first targets, safe on ceilings, but fix `
 - Recommended Config: keep Slots 3/3/4, DailyCeiling 10, Weekly 3 days / 30, WeeklyCeiling 30. `CountOutcomes = { "win", "loss", "draw", "done" }`. Optional `MinMatchSeconds` ~15 for `done`. If the catalog re-run shows heavy players at 80% before day 45, Weekly.reward and WeeklyCeiling 20.
 - Tests: extend `tests/lib/economy.luau` and `tests/specs/economy.spec.luau` with quest and gift income and a quest-share output; raise the "solo caps plus versus cap" check from 150 to 175, plus 30 on a weekly-payout day.
 - Ethics: pass. Caution: Together pays most, so it must stay finishable alone (NPC regulars) or it quietly excludes players with Duels off.
-- Other findings: spec SKU wording in old X2 text is `Quest`, new is `Quest_Daily`/`Quest_Weekly`; update docs and `AnalyticsEvents`. Rests on assumptions (near-100% daily completion, average rounds, gift claimed every day, no transfers) to replace with `QuestDone`, `MatchScore` and gift-claim data.
+- Other findings: spec SKU wording in old X2 text is `Quest`, new is `Quest_Daily`/`Quest_Weekly`; update docs and `AnalyticsEvents`. Rests on assumptions (near-100% daily completion, average rounds, gift claimed every day, no transfers) to replace with `QuestDone`, `MatchScore` and gift-claim data. [B1b built 2026-11-01: the gift is manual, so "claimed every day" is replaced by the measured claim rate from the `DailyGift` event; at a 70% claim rate the casual share is 32.8% combined.]
 
 ## Proposed docs/design.md changes
 Apply once approved (and with the spec fixes above):
