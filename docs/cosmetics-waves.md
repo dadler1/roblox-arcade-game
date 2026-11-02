@@ -656,3 +656,208 @@ Waves of new candidates for `docs/cosmetics-plan-150.md`. Same method and rules 
 - **Screenshot:** A gold elephant with violet ears, a gem headband and a star on its trunk.
 - **Catalog entry:** `add({ id = "GoldenElephant", name = "Golden Elephant", kind = "Pet", rarity = "Legendary", model = "GoldenElephant" })`
 
+## Wave 8 (the last 25: more headwear, wings and capes, and pets)
+
+| id | Name | Kind | Rarity | Tris | Size (studs) | Effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CowboyHat` | Cowboy Hat | Hat | Common | 798 | 1.86 x 0.97 x 2.10 | none |
+| `DetectiveCap` | Detective Cap | Hat | Common | 800 | 1.60 x 1.09 x 1.90 | none |
+| `SafariHat` | Safari Hat | Hat | Common | 800 | 2.10 x 1.29 x 2.10 | none |
+| `FoxEarHeadband` | Fox Ear Headband | Hat | Common | 798 | 1.38 x 1.50 x 0.32 | none |
+| `NinjaHeadband` | Ninja Headband | Hat | Rare | 1,474 | 1.29 x 1.10 x 1.24 | grey smoke wisps trailing back (3/s) |
+| `GamerVisor` | Gamer Visor | Hat | Rare | 1,496 | 1.49 x 1.40 x 1.08 | cyan-to-pink pixel flecks rising (3/s) |
+| `FlameCrown` | Flame Crown | Hat | Epic | 2,500 | 1.80 x 1.31 x 1.69 | orange-to-yellow embers rising fast (5/s) |
+| `FrostCrown` | Frost Crown | Hat | Epic | 2,496 | 1.80 x 0.89 x 1.80 | ice-blue snow falling (5/s) |
+| `InfinityHalo` | Infinity Halo | Hat | Legendary | 3,996 | 1.33 x 1.60 x 1.33 | gold-to-pink glitter swirling around it (10/s) |
+| `GuitarCase` | Guitar Case | Back | Common | 796 | 0.70 x 1.07 x 0.70 | none |
+| `FishBowlPack` | Fish Bowl Pack | Back | Common | 800 | 1.06 x 1.03 x 0.90 | none |
+| `CloudSurfboard` | Cloud Surfboard | Back | Rare | 1,500 | 0.63 x 0.55 x 0.60 | pink-to-blue cloud puffs drifting (3/s) |
+| `DragonflyWings` | Dragonfly Wings | Back | Rare | 1,412 | 2.34 x 1.80 x 0.35 | mint-to-gold glitter fluttering (3/s) |
+| `HoloWings` | Holo Wings | Back | Epic | 2,496 | 1.40 x 1.35 x 0.50 | cyan-to-magenta glitch squares falling (5/s) |
+| `AuroraCape` | Aurora Cape | Back | Epic | 2,488 | 1.13 x 0.96 x 0.80 | green-to-violet light ribbons rising (5/s) |
+| `RainbowWings` | Rainbow Wings | Back | Legendary | 3,990 | 2.36 x 2.20 x 0.62 | pink-to-cyan rainbow sparkles all around (10/s) |
+| `CometCape` | Comet Cape | Back | Legendary | 3,912 | 0.79 x 0.66 x 0.80 | white-gold to violet comet sparks streaming back (10/s) |
+| `SleepySloth` | Sleepy Sloth | Pet | Common | 798 | 1.48 x 1.65 x 1.30 | none |
+| `KitFox` | Kit Fox | Pet | Common | 800 | 1.19 x 1.60 x 1.21 | none |
+| `RedPanda` | Red Panda | Pet | Rare | 1,500 | 1.34 x 1.70 x 1.28 | green and orange leaf bits falling (3/s) |
+| `RoboPup` | Robo Pup | Pet | Rare | 1,500 | 1.40 x 1.64 x 1.38 | orange-to-blue sparks dropping (3/s) |
+| `SparkFox` | Spark Fox | Pet | Epic | 2,494 | 1.11 x 1.70 x 1.34 | yellow-to-violet electric flecks (5/s) |
+| `CrystalTurtle` | Crystal Turtle | Pet | Epic | 2,496 | 1.47 x 1.50 x 1.60 | aqua-to-pink prismatic shimmer (5/s) |
+| `StarlightUnicorn` | Starlight Unicorn | Pet | Legendary | 3,994 | 1.37 x 2.30 x 2.04 | pink-to-cyan rainbow stardust (10/s) |
+| `ArcadeMascot` | Arcade Mascot | Pet | Legendary | 3,670 | 1.73 x 1.94 x 1.50 | gold-to-cyan pixel sparkle rising (10/s) |
+
+### CowboyHat (Hat, Common, 798 tris)
+- **Prompt:** A friendly cartoon cowboy hat in warm tan and cream with a wide curled brim, a chunky red band with a gold star buckle and a small feather, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://93707805110131`, texture `rbxassetid://138474856721570`, published `110631664700815`.
+- **Effect:** none
+- **Screenshot:** A tan cowboy hat with a red band and a star buckle.
+- **Catalog entry:** `add({ id = "CowboyHat", name = "Cowboy Hat", kind = "Hat", rarity = "Common", model = "CowboyHat" })`
+
+### DetectiveCap (Hat, Common, 800 tris)
+- **Prompt:** A cosy detective flat cap with a small button on top in olive green and brown houndstooth check, a short front brim and a tiny magnifier-lens badge on the side, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://104958734412649`, texture `rbxassetid://132747081287046`, published `87715269151995`.
+- **Effect:** none
+- **Screenshot:** A checked flat cap with a button and a small lens badge.
+- **Catalog entry:** `add({ id = "DetectiveCap", name = "Detective Cap", kind = "Hat", rarity = "Common", model = "DetectiveCap" })`
+
+### SafariHat (Hat, Common, 800 tris)
+- **Prompt:** A sandy safari hat with a wide round brim and a tall soft crown, a chunky orange band with a leaf pattern, two tiny side air holes and a small green parrot feather, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://135222431652377`, texture `rbxassetid://116705275923818`, published `84428098979045`.
+- **Effect:** none
+- **Screenshot:** A sandy wide-brim hat with an orange leaf band.
+- **Catalog entry:** `add({ id = "SafariHat", name = "Safari Hat", kind = "Hat", rarity = "Common", model = "SafariHat" })`
+
+### FoxEarHeadband (Hat, Common, 798 tris)
+- **Prompt:** A soft headband worn on the head with two pointed fluffy fox ears in bright orange with cream inner tufts and dark brown tips, a little white fluff at the base, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://107538426736367`, texture `rbxassetid://85180751473026`, published `110197012034455`.
+- **Effect:** none
+- **Screenshot:** A headband with two orange fox ears.
+- **Catalog entry:** `add({ id = "FoxEarHeadband", name = "Fox Ear Headband", kind = "Hat", rarity = "Common", model = "FoxEarHeadband" })`
+
+### NinjaHeadband (Hat, Rare, 1,474 tris)
+- **Prompt:** A cool martial-arts style headband worn on the head in deep navy with a shiny silver metal plate on the front engraved with a plain swirl, two long cloth tails trailing behind in navy with a red stripe, no weapons, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://129889294350831`, texture `rbxassetid://133033934447659`, published `104477773670454`.
+- **Effect:** grey smoke wisps trailing back (3/s)
+- **Screenshot:** A navy headband with a silver plate and two cloth tails. No weapons.
+- **Catalog entry:** `add({ id = "NinjaHeadband", name = "Ninja Headband", kind = "Hat", rarity = "Rare", model = "NinjaHeadband" })`
+
+### GamerVisor (Hat, Rare, 1,496 tris)
+- **Prompt:** A chunky gamer headset with a wide glowing visor worn on the head: a matte black and purple band, a curved cyan screen visor across the front showing two happy pixel eyes, big round ear cups with magenta light rings, a small boom microphone, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://111533842862859`, texture `rbxassetid://113524111300436`, published `72087860235657`.
+- **Effect:** cyan-to-pink pixel flecks rising (3/s)
+- **Screenshot:** A black and purple headset with a cyan visor and magenta rings.
+- **Catalog entry:** `add({ id = "GamerVisor", name = "Gamer Visor", kind = "Hat", rarity = "Rare", model = "GamerVisor" })`
+
+### FlameCrown (Hat, Epic, 2,500 tris)
+- **Prompt:** A cartoon crown of friendly stylised flames worn on the head: a golden ring base with five rounded flame tongues in orange, red and yellow, a glowing ruby gem in the front, soft rounded shapes, flat underside. Epic look, purple accents on the base. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://118136060764577`, texture `rbxassetid://89487571724196`, published `128159581361396`.
+- **Effect:** orange-to-yellow embers rising fast (5/s)
+- **Screenshot:** A gold ring crown with rounded flame tongues and a ruby.
+- **Catalog entry:** `add({ id = "FlameCrown", name = "Flame Crown", kind = "Hat", rarity = "Epic", model = "FlameCrown" })`
+
+### FrostCrown (Hat, Epic, 2,496 tris)
+- **Prompt:** A frosty crown of ice crystals worn on the head: a silver-white ring base with tall faceted icy-blue crystal points of different heights, a big snowflake gem in front, small icicles hanging from the base, soft glow, flat underside. Epic look, purple accents on the gem. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://124881661954437`, texture `rbxassetid://120340578553704`, published `75702845716164`.
+- **Effect:** ice-blue snow falling (5/s)
+- **Screenshot:** An icy crown with crystal points and a snowflake gem.
+- **Catalog entry:** `add({ id = "FrostCrown", name = "Frost Crown", kind = "Hat", rarity = "Epic", model = "FrostCrown" })`
+
+### InfinityHalo (Hat, Legendary, 3,996 tris)
+- **Prompt:** A radiant golden double halo worn above the head: two thick glossy gold rings crossing in a figure-eight loop with tiny star gems along them, a soft cream-white cushion base so it sits on the head, a faint rainbow shine on the gold, thick and chunky and clearly visible, flat underside. Showpiece look with gold accents. (A thicker replacement idea for the thin SoftHalo.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://136572765210719`, texture `rbxassetid://117234945173087`, published `73869049941212`.
+- **Effect:** gold-to-pink glitter swirling around it (10/s)
+- **Screenshot:** Two crossing gold rings on a cream cushion.
+- **Catalog entry:** `add({ id = "InfinityHalo", name = "Infinity Halo", kind = "Hat", rarity = "Legendary", model = "InfinityHalo" })`
+
+### GuitarCase (Back, Common, 796 tris)
+- **Prompt:** A chunky guitar case carried on the back like a rounded backpack: a glossy tangerine-orange hard case in the shape of a fat guitar body with cream stitching, silver latches, a chunky black handle and two soft straps, no brand marks and no text, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://105430570920350`, texture `rbxassetid://80030492526872`, published `94380245836932`.
+- **Effect:** none
+- **Screenshot:** An orange guitar-shaped case with latches.
+- **Catalog entry:** `add({ id = "GuitarCase", name = "Guitar Case", kind = "Back", rarity = "Common", model = "GuitarCase" })`
+
+### FishBowlPack (Back, Common, 800 tris)
+- **Prompt:** A round glass fishbowl backpack carried on the back: a big clear round bowl with soft blue water, a happy orange goldfish, a little green plant and pebbles, a pale-yellow lid ring, two chunky padded straps, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://80527595840797`, texture `rbxassetid://125254897098415`, published `100117954941023`.
+- **Effect:** none
+- **Screenshot:** A round bowl with a goldfish and a plant.
+- **Catalog entry:** `add({ id = "FishBowlPack", name = "Fish Bowl Pack", kind = "Back", rarity = "Common", model = "FishBowlPack" })`
+
+### CloudSurfboard (Back, Rare, 1,500 tris)
+- **Prompt:** A small fluffy white cloud shaped like a surfboard carried on the back: a smooth rounded board-shaped cloud with a pink and baby-blue stripe, a soft sleepy smile face on the front, tiny sparkles, two soft straps, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://115716782545959`, texture `rbxassetid://116522755990284`, published `134940530262048`.
+- **Effect:** pink-to-blue cloud puffs drifting (3/s)
+- **Screenshot:** A small cloud with a sleepy face. Small as modelled; a candidate for a re-roll.
+- **Catalog entry:** `add({ id = "CloudSurfboard", name = "Cloud Surfboard", kind = "Back", rarity = "Rare", model = "CloudSurfboard" })`
+
+### DragonflyWings (Back, Rare, 1,412 tris)
+- **Prompt:** A pair of delicate dragonfly wings worn on the back, spread wide: four long rounded translucent-looking wings in mint, aqua and soft gold with fine vein patterns and little shimmering spots, joined at the centre by a slim mint harness with a gem, the harness side flat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://98507152143145`, texture `rbxassetid://85477999874509`, published `119516453710346`.
+- **Effect:** mint-to-gold glitter fluttering (3/s)
+- **Screenshot:** Four long mint and gold wings.
+- **Catalog entry:** `add({ id = "DragonflyWings", name = "Dragonfly Wings", kind = "Back", rarity = "Rare", model = "DragonflyWings" })`
+
+### HoloWings (Back, Epic, 2,496 tris)
+- **Prompt:** A pair of hologram-style wings worn on the back, spread wide: layered rounded wing shapes made of glowing cyan and magenta light panels with a bright white grid pattern and rounded pixel-block feather tips, joined at the centre by a slim silver harness with a glowing core, the harness side flat. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://74995143409079`, texture `rbxassetid://137037653697308`, published `140198694154055`.
+- **Effect:** cyan-to-magenta glitch squares falling (5/s)
+- **Screenshot:** Cyan and magenta panel wings.
+- **Catalog entry:** `add({ id = "HoloWings", name = "Holo Wings", kind = "Back", rarity = "Epic", model = "HoloWings" })`
+
+### AuroraCape (Back, Epic, 2,488 tris)
+- **Prompt:** A flowing cape worn on the back in deep midnight blue shifting into green, teal and violet ribbons of soft light across its folds like northern lights, tiny white stars, a silver collar with a snowflake clasp, soft rounded folds, the inner side plain and flat at the shoulders. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://119199362736744`, texture `rbxassetid://74177188918338`, published `128043100725465`.
+- **Effect:** green-to-violet light ribbons rising (5/s)
+- **Screenshot:** A midnight-blue cape with green and violet light ribbons.
+- **Catalog entry:** `add({ id = "AuroraCape", name = "Aurora Cape", kind = "Back", rarity = "Epic", model = "AuroraCape" })`
+
+### RainbowWings (Back, Legendary, 3,990 tris)
+- **Prompt:** A magnificent pair of rainbow wings worn on the back, spread wide: big layered feathers shading smoothly from red through orange, yellow, green and blue to violet, each with a glossy white highlight, golden tips and a few tiny stars, joined at the centre by a golden harness with a heart gem, the harness side flat. Showpiece look with gold accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://117955942437898`, texture `rbxassetid://72056122872720`, published `94755842063941`.
+- **Effect:** pink-to-cyan rainbow sparkles all around (10/s)
+- **Screenshot:** Big layered rainbow feather wings with a gold harness.
+- **Catalog entry:** `add({ id = "RainbowWings", name = "Rainbow Wings", kind = "Back", rarity = "Legendary", model = "RainbowWings" })`
+
+### CometCape (Back, Legendary, 3,912 tris)
+- **Prompt:** A grand comet-tail cape worn on the back: a deep violet cape with a glowing white-gold comet shape in the middle whose long sparkling tail sweeps down the folds in blue and magenta, tiny stars all over, a golden collar with a star clasp, soft rounded folds, the inner side plain and flat at the shoulders. Showpiece look with gold accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://77699050140593`, texture `rbxassetid://115279547757798`, published `79696262660033`.
+- **Effect:** white-gold to violet comet sparks streaming back (10/s)
+- **Screenshot:** A violet cape with a comet. Small as modelled.
+- **Catalog entry:** `add({ id = "CometCape", name = "Comet Cape", kind = "Back", rarity = "Legendary", model = "CometCape" })`
+
+### SleepySloth (Pet, Common, 798 tris)
+- **Prompt:** A cute sleepy sloth pet floating in the air hanging relaxed with long soft arms, shaggy cream and brown fur, a sweet half-closed-eyes smile with a tiny round dark mask pattern, a small green leaf in one hand, pink cheeks. Kawaii plush toy style. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://92069465667306`, texture `rbxassetid://98815747632890`, published `129548904111672`.
+- **Effect:** none
+- **Screenshot:** A golden-brown sloth with a leaf.
+- **Catalog entry:** `add({ id = "SleepySloth", name = "Sleepy Sloth", kind = "Pet", rarity = "Common", model = "SleepySloth" })`
+
+### KitFox (Pet, Common, 800 tris)
+- **Prompt:** A cute fox kit pet floating in the air, bright orange fur with a cream chest and tail tip, big pointy ears with dark tips, a cheeky closed-mouth smile, big shiny amber eyes, a fluffy curled tail, a tiny blue scarf. Kawaii plush toy style. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://81166563905069`, texture `rbxassetid://73323513889579`, published `131184575595914`.
+- **Effect:** none
+- **Screenshot:** An orange fox with a blue scarf.
+- **Catalog entry:** `add({ id = "KitFox", name = "Kit Fox", kind = "Pet", rarity = "Common", model = "KitFox" })`
+
+### RedPanda (Pet, Rare, 1,500 tris)
+- **Prompt:** A cute red panda pet floating in the air, russet-red and cream fur, a ringed bushy tail curled up, white-tipped ears, a masked cream face with a tiny black nose and a happy closed-mouth smile, big shiny eyes, holding a green bamboo leaf. Kawaii plush toy style. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://137243118016320`, texture `rbxassetid://121610670969084`, published `83992037165059`.
+- **Effect:** green and orange leaf bits falling (3/s)
+- **Screenshot:** A red panda holding a bamboo leaf.
+- **Catalog entry:** `add({ id = "RedPanda", name = "Red Panda", kind = "Pet", rarity = "Rare", model = "RedPanda" })`
+
+### RoboPup (Pet, Rare, 1,500 tris)
+- **Prompt:** A friendly robot dog pet floating in the air: a chunky silver and bright orange metal puppy with round glowing blue eyes and a wagging antenna tail with a yellow tip, a smiling closed mouth, floppy panel ears, a red collar with a gold heart tag, rounded paws with tiny cyan joint rings, no weapons. Cool, bold look, friendly not scary. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://89212629804660`, texture `rbxassetid://89360513202528`, published `110496294061265`.
+- **Effect:** orange-to-blue sparks dropping (3/s)
+- **Screenshot:** A white and coral robot puppy with blue eyes. Cuter than bold.
+- **Catalog entry:** `add({ id = "RoboPup", name = "Robo Pup", kind = "Pet", rarity = "Rare", model = "RoboPup" })`
+
+### SparkFox (Pet, Epic, 2,494 tris)
+- **Prompt:** A cool electric fox pet floating in the air, sleek bright yellow and violet fur with glowing cyan stripe markings, big pointed ears with lightning-shaped tips, a confident closed-mouth smirk, big glowing eyes, a long bolt-shaped tail with a glowing tip, chunky paws. Epic look, purple accents, friendly not scary. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://115414255737520`, texture `rbxassetid://133927300600541`, published `97552139230697`.
+- **Effect:** yellow-to-violet electric flecks (5/s)
+- **Screenshot:** A sleek cream and violet fox with purple boots. One of the bolder pets.
+- **Catalog entry:** `add({ id = "SparkFox", name = "Spark Fox", kind = "Pet", rarity = "Epic", model = "SparkFox" })`
+
+### CrystalTurtle (Pet, Epic, 2,496 tris)
+- **Prompt:** A cute crystal turtle pet floating in the air with a shell made of faceted glowing aqua, violet and pink crystals, a soft teal body, a kind closed-mouth smile, big shiny eyes, rosy cheeks, little flippers tucked in, tiny sparkling gems on its head. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://96249044019763`, texture `rbxassetid://118716592198005`, published `97400444590343`.
+- **Effect:** aqua-to-pink prismatic shimmer (5/s)
+- **Screenshot:** A mint turtle with a pale crystal shell.
+- **Catalog entry:** `add({ id = "CrystalTurtle", name = "Crystal Turtle", kind = "Pet", rarity = "Epic", model = "CrystalTurtle" })`
+
+### StarlightUnicorn (Pet, Legendary, 3,994 tris)
+- **Prompt:** A magical starlight unicorn pet floating in the air: a glossy white body with a flowing rainbow mane and tail in pink, violet, blue and mint, a spiral golden horn with a tiny star on its tip, big shiny kind eyes, a closed-mouth smile, golden hooves, little gold stars on its flank, graceful chunky proportions. Showpiece look with gold accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://71102280425617`, texture `rbxassetid://78267820011047`, published `140334805638367`.
+- **Effect:** pink-to-cyan rainbow stardust (10/s)
+- **Screenshot:** A white unicorn with a pastel rainbow mane and a gold horn.
+- **Catalog entry:** `add({ id = "StarlightUnicorn", name = "Starlight Unicorn", kind = "Pet", rarity = "Legendary", model = "StarlightUnicorn" })`
+
+### ArcadeMascot (Pet, Legendary, 3,670 tris)
+- **Prompt:** A cheerful arcade machine mascot pet hovering in the air: a chubby deep-purple arcade cabinet body with a big glowing cyan screen showing a happy pixel smile, a golden marquee crown on top with a star, two round gold hands waving, a red joystick and round yellow buttons on the front, small boots with a glowing blue hover ring, cute showpiece look, gold and purple accents. (The planned ArcadeColossus prompt was rejected by moderation and softened to a mascot.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://96687695352834`, texture `rbxassetid://73152650090694`, published `73345350021398`.
+- **Effect:** gold-to-cyan pixel sparkle rising (10/s)
+- **Screenshot:** A purple arcade cabinet with a smiling screen, waving hands and a hover ring. The venue's own mascot.
+- **Catalog entry:** `add({ id = "ArcadeMascot", name = "Arcade Mascot", kind = "Pet", rarity = "Legendary", model = "ArcadeMascot" })`
+
