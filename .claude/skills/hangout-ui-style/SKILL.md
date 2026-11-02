@@ -83,7 +83,7 @@ Game screens, the game shell and results panels use only these parts:
 | Phone landscape (iPhone 17 Pro) | 750x381, 323 px usable height | The binding layout. A normal game panel leaves a 256x144 playfield here, so one-player games use the compact shell (`Config.UIKit.CompactHeight`): bigger panel, Forfeit in the header |
 | Phone portrait | 401x778 | Playfield is letterboxed; check pills, Forfeit and touch buttons don't overlap |
 | Tablet (iPad Pro 13in) | 1375x1032 | Panels cap at their max size; check nothing looks sparse or tiny |
-Use `scripts/studio/measure-ui.luau` in a playtest for sizes, text height, off-screen elements and gaps under 8 px.
+Use `scripts/studio/measure-ui.luau` in a playtest for sizes, text height, off-screen elements and gaps under 8 px, and `scripts/studio/overlap-audit.luau` for overlaps, clipping, text fit and the style checks (see "No overlap" below). Both run for every screen state on all three devices.
 
 ## Rendering gotchas (Studio)
 - A rotated `CanvasGroup` renders wrongly (clips and colours break). Build rotated shapes from plain frames; clip with a still `CanvasGroup` or cover with a ring.
@@ -103,3 +103,46 @@ Write a short brief in the Trello card description, the repo's equivalent of the
 - which components from this guide it uses
 - its states: default, empty, loading, error, locked
 - its phone and desktop layouts
+
+## No overlap (added 2026-11-02: Daniel saw UI elements overlapping "in weird and unpredictable ways", the prize wheel above all)
+**Rule: no UI element may overlap another unless the design says so.** An intended overlap is a named layer with a reason (a badge on a card corner, a tooltip, a glow behind a hero, the reveal card over the wheel). Everything else is a defect, and a Blocker in review.
+- **Layout by construction.** Place things with `UIListLayout`, `UIGridLayout`, `UIPadding`, `UISizeConstraint` and `UIAspectRatioConstraint`, so the engine keeps siblings apart. A child of a layout never gets a free `Position`. Free-floating absolute offsets are allowed only for the parts of a single art object (a wheel's rim, bulbs and hub; a badge on its card) and each such object is one declared layer.
+- **Mark an intended layer** with the attribute `IntendedOverlap = "<reason>"` on the child (in code: `child:SetAttribute("IntendedOverlap", "badge on the card corner")`). The audit then lists the overlap as intended instead of failing it; the reason must match the "intended overlaps" list in the UI brief. Never mark an overlap to silence the audit.
+- **One column of regions.** Divide every screen into named regions (title row, hero, body, footer) that tile the panel with at least 8 px between neighbours; nothing from the body may reach into the footer or the title row. Use `AutomaticSize` and scroll for content that grows, never a fixed height for text that can wrap.
+- **Safe area.** Panels stay inside the safe area (`ScreenGui.IgnoreGuiInset = false`: phone landscape 750x323, portrait 401x720, tablet 1375x974). Keep the bottom-left and bottom-right thumb corners free on touch.
+- **Long text and big numbers.** Every text has room for its worst case: a long item name (two lines), a number with separators (`1,234,567`), a longer translation. Use `TextWrapped` with a height for two lines, `TextTruncate` for a single line, or `TextScaled` with a `MinTextSize` of 16 and a wider box. Text that shrinks below 16 px is a defect, not a fit.
+- **Every state.** Idle, loading, spinning or animating, result, error, empty, long text, large numbers and disabled are laid out and checked, not only the idle one. A reveal or toast that appears over a screen is a layer and is declared.
+- **Tests required.** Each screen with a pure layout gets a spec like `tests/specs/hudlayout.spec.luau` or `menulayout.spec.luau`, asserting zero unintended overlaps on the three devices. Every screen state is audited by measurement on all three devices with `scripts/studio/overlap-audit.luau` (see `docs/testing.md`, layer L4), never by eye.
+
+## Usability and consistency rubric (single source; ui-designer answers it, ui-reviewer scores it)
+Score every screen and every state on all three devices. A failed line is a finding. Severity: a failure that makes the action unclear or untappable (U1, U2, U4, U5, U12) is a **Blocker**; any other failed line is a **Major**, except where it says Minor. A screen that fails the style match (S1 to S8) is a **Major**.
+
+**Usability**
+| # | Line |
+|---|---|
+| U1 | The screen's purpose is clear in 3 seconds, to a first-time player. |
+| U2 | One obvious primary action; primary, secondary and destructive look different (button roles). |
+| U3 | Every button is labelled and says what it does (a word or an icon that everyone knows); never a bare "OK" or an unmarked glyph. |
+| U4 | Tap targets are at least 44 px (88 px hit boxes where the project uses them) with 8 px or more between them; the primary action is inside the thumb reach on a phone. |
+| U5 | Nothing important is hidden behind, or pushed off by, another element or the safe area (see "No overlap"). |
+| U6 | Every action answers within 0.1 s: pressed, loading, success and error states. |
+| U7 | Every state is designed: empty, error, long text, big numbers, and disabled with a reason shown. |
+| U8 | No dead ends: a clear way out or back on every screen; keyboard and gamepad focus order is sensible. |
+| U9 | Copy is short, kid-friendly and consistent with the rest of the game (the text budget). |
+| U10 | Numbers and rewards are readable at a glance (size, contrast, separators, the unit beside the number). |
+| U11 | The first-time player knows what happens next and what it costs, before committing (odds and prices shown). |
+| U12 | A mistake can be undone or confirmed: a destructive or costly action asks first. |
+
+**Look and feel**
+| # | Line |
+|---|---|
+| S1 | Real tokens only: `UI.Colors`, `UI.Font` and `UI.BodyFont`, the text, corner and spacing scales, `Config.UIKit` sizes (no inline colours, no off-scale sizes). The audit reports palette and font strays. |
+| S2 | Kit parts only: `UI.panel`, `UI.chunkyButton`, `UI.pill`, `UI.bezel`, `UI.icon` and the arcade kit, in the roles this guide gives them. |
+| S3 | It matches two or three existing reference screens at the same device, side by side: same panel treatment, title row, button placement and spacing. Name the references. |
+| S4 | No prototype-looking element: no default grey Roblox button, no default font, no unstyled text, no mismatched stroke or gradient, no mixed icon styles, no emoji as final art. |
+| S5 | The neon-80s arcade feel: trim, bezel, glow, one hero visual that is art, not text. |
+| S6 | Motion, sound and feedback follow the shared language (`Sfx` names, the press pop, the reward pop; reduced motion respected). |
+| S7 | Contrast is at least 4.5:1 for text under 24 px (3:1 above), and colour is never the only signal. |
+| S8 | It meets the polish bar of the top Roblox games (memory `ui-bar-top-roblox-games`): a studio art director would ship it. |
+
+**Automatic checks** (`scripts/studio/overlap-audit.luau`, tokens in `tests/adapters/ui-tokens.json`, code in `tools/rbxtest/studio/overlap.luau` and `uicheck.luau`): unintended overlaps, clipped and off-screen elements, text overflow (TextBounds against the label), tap targets under 44 px (U4), text under 16 px, text contrast below 4.5:1 (3:1 from 24 px; a disabled look at 40% text transparency is exempt) (S7), the engine's default button colour and font (S4), fonts and colours outside the token list (S1), and buttons with no text or image (U3). The rest of the rubric is judged by the reviewer looking at the screen.

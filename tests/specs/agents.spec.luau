@@ -9,8 +9,22 @@ local fs = require("@lune/fs")
 local AGENT_DIR = ".claude/agents"
 local RESEARCHER = "market-researcher.md"
 local TRENDS = "docs/trends.md"
+local LESSONS = "docs/quality-lessons.md"
 
 return function(t)
+	t.check("the quality lessons file exists", fs.isFile(LESSONS))
+	do
+		local lessons = fs.readFile(LESSONS)
+		t.check("the quality lessons file says how to add a lesson", lessons:find("How to add one", 1, true) ~= nil)
+		local rows = 0
+		for line in string.gmatch(lessons, "[^\r\n]+") do
+			if line:match("^| 20%d%d%-%d%d%-%d%d |") then
+				rows += 1
+			end
+		end
+		t.check("the quality lessons file has dated lessons (" .. rows .. ")", rows >= 8)
+	end
+
 	for _, name in fs.readDir(AGENT_DIR) do
 		if name:match("%.md$") then
 			local source = fs.readFile(AGENT_DIR .. "/" .. name)
@@ -18,6 +32,8 @@ return function(t)
 				t.check(name .. " reads docs/trends.md", source:find(TRENDS, 1, true) ~= nil)
 				t.check(name .. " checks the review date", source:find("Review again by", 1, true) ~= nil)
 			end
+			-- Daniel's feedback lives in one file every agent must read (see the file's own rules).
+			t.check(name .. " reads docs/quality-lessons.md", source:find(LESSONS, 1, true) ~= nil)
 		end
 	end
 
@@ -88,6 +104,39 @@ return function(t)
 		local style = fs.readFile(".claude/skills/hangout-ui-style/SKILL.md")
 		t.check("the style guide has a text budget", style:find("Text budget and immersion", 1, true) ~= nil)
 		t.check("game-designer leaves the copy to the ui designer", fs.readFile(AGENT_DIR .. "/game-designer.md"):find("never copy", 1, true) ~= nil)
+	end
+
+	-- Daniel, 2026-11-02: UI elements overlapped on the click-through screens. The designer plans a layout
+	-- map with declared layers, the reviewer audits every state on three devices and fails any overlap, and
+	-- the usability and consistency rubric lives once in the style guide and is named by both agents.
+	do
+		local designer = fs.readFile(AGENT_DIR .. "/ui-designer.md")
+		local uiReviewer = fs.readFile(AGENT_DIR .. "/ui-reviewer.md")
+		local style = fs.readFile(".claude/skills/hangout-ui-style/SKILL.md")
+		for _, needle in { "**Layout map**", "intended overlaps", "no-overlap check", "IntendedOverlap", "UIListLayout", "long text" } do
+			t.check("the ui designer's brief has " .. needle, designer:find(needle, 1, true) ~= nil)
+		end
+		for _, needle in
+			{ "overlap audit", "overlap-audit.luau", "all three devices", "Blocker, not a Minor", "regression pass", "Screens not opened", "UI.luau" }
+		do
+			t.check("the ui reviewer requires " .. needle, uiReviewer:find(needle, 1, true) ~= nil)
+		end
+		for _, needle in { "## No overlap", "IntendedOverlap", "layout by construction", "Tests required", "safe area", "Long text" } do
+			t.check("the style guide's no-overlap section has " .. needle, style:lower():find(needle:lower(), 1, true) ~= nil)
+		end
+		local RUBRIC = "Usability and consistency rubric"
+		t.check("the style guide holds the rubric", style:find("## " .. RUBRIC, 1, true) ~= nil)
+		t.check("the ui designer answers the rubric", designer:find(RUBRIC, 1, true) ~= nil)
+		t.check("the ui reviewer scores the rubric", uiReviewer:find(RUBRIC, 1, true) ~= nil)
+		for _, line in { "U1", "U12", "S1", "S3", "S8" } do
+			t.check("the rubric has line " .. line, style:find("| " .. line .. " |", 1, true) ~= nil)
+		end
+		t.check("the ui designer names a reference screen", designer:find("reference screen", 1, true) ~= nil)
+		t.check("the ui reviewer compares with reference screens", uiReviewer:find("reference screens", 1, true) ~= nil)
+		local lessons = fs.readFile(LESSONS)
+		t.check("the lessons file has the overlap lesson", lessons:find("overlapping each other", 1, true) ~= nil)
+		t.check("the testing doc has the layout spec rule", fs.readFile("docs/testing.md"):find("Each screen has a layout spec", 1, true) ~= nil)
+		t.check("the testing doc has the L4 device matrix", fs.readFile("docs/testing.md"):find("overlap-audit.luau", 1, true) ~= nil)
 	end
 
 	-- The review loop: the code reviewer reads the card pack, rates by shared

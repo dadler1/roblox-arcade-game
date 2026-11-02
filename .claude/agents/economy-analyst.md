@@ -46,3 +46,7 @@ Also run for any change to round length or clean-run time (for example generated
 ```
 
 **Once the fair-first rebalance lands,** recommend setting `ENFORCE_FAIR_FIRST = true` in `tests/specs/economy.spec.luau`, so regressions fail the checks.
+
+## Quality lessons (required reading)
+
+Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.

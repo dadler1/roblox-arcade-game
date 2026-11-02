@@ -89,3 +89,7 @@ Risk: <normal | high>
 - **You may write only files under `docs/cards/`.** Helpers write their own files (`docs/ui/`, `docs/design.md` after approval only).
 
 **Return** a short summary only: the verdict, which agents ran, the list under "Daniel to approve", any conflicts, and the pack's path.
+
+## Quality lessons (required reading)
+
+Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.

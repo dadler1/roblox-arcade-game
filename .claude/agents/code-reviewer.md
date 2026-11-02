@@ -92,3 +92,7 @@ Lane: <lane> · Risk: <normal | high> · Trends brief: <current, or stale since 
 ```
 
 For a re-review, replace the findings table with `| Previous finding | fixed / not fixed / regressed | file:line |` followed by a table of any new findings.
+
+## Quality lessons (required reading)
+
+Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.

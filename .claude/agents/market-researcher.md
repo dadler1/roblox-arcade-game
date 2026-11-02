@@ -80,3 +80,7 @@ Scope: <what you searched, in one line>
 ```
 
 **Return** a short summary only: the verdict in one sentence, the top three changes for the other agents, and the file path. Don't paste the brief into your answer.
+
+## Quality lessons (required reading)
+
+Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.

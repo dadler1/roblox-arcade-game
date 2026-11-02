@@ -18,7 +18,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L1 Unit / data | Lune | rules, sim, layout, UI math, economy | yes (`t` API upgraded in Phase 0) |
 | L2 Server integration | Lune + fakes | remote validation, services, persistence, receipts, timers, tournaments | yes (Phase 1: `tests/scenarios/`, the kit in `tools/rbxtest/lune/`) |
 | L3 World and boot audit | Studio playtest, one scripted run | tags/names contract, reachability, budgets, console errors, services picking up the world | yes (Phase 2: `tools/rbxtest/studio/`, `tests/adapters/`, the `studio-rehearsal` skill) |
-| L4 Player simulation and devices | Studio playtest (UI driver) | real UI flows, first-session timings, device matrix, FPS/memory | partly (`scripts/studio/measure-ui.luau`) |
+| L4 Player simulation and devices | Studio playtest (UI driver) | real UI flows, first-session timings, device matrix (overlaps, clipping, text fit, style), FPS/memory | partly (`scripts/studio/measure-ui.luau`, `scripts/studio/overlap-audit.luau`) |
 | L5 Multi-client | Studio Test tab, semi-manual | shared-state timing, spectators, joins/leaves | **not yet** |
 | L6 Release smoke | checklist, mostly manual | live-only items (publish, second account) | `docs/launch-checklist.md` ST-0 to ST-15 |
 
@@ -30,7 +30,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L1 | `lune run tests/run` (L1 and L2 together). Filters, which combine: a file-name word (`snake`), `--tag <name>`, `--layer <L1\|L2>`, `--seed <N>`, `--budget <seconds>`. |
 | L2 | `lune run tests/run --layer L2` (all scenarios), or a file-name word such as `shop` or `tournament.scen`. Same flags as L1; `--seed N` reruns one seed of a seeded scenario. |
 | L3 | the `studio-rehearsal` skill (`.claude/skills/studio-rehearsal/SKILL.md`): about 16 `execute_luau` calls under the Studio lock (`python scripts/studio/studio-lock.py acquire <owner> <purpose>`), about 4 minutes of run time. The older one-off snippets stay in `scripts/studio/` (see its README). |
-| L4 | `scripts/studio/measure-ui.luau` on phone landscape (750x381), phone portrait (401x778) and tablet (1375x1032); the `playtester` and `ui-reviewer` agents drive the rest |
+| L4 | the device matrix: open every menu and every state of every screen the card touches, and run `scripts/studio/overlap-audit.luau` (overlaps, clipped and off-screen elements, text overflow, tap targets, contrast, default look, fonts and palette) and `scripts/studio/measure-ui.luau` on phone landscape (750x381), phone portrait (401x778) and tablet (1375x1032); zero unintended findings passes. The `playtester` and `ui-reviewer` agents drive it |
 | L5 | not yet |
 | L6 | `docs/launch-checklist.md` |
 
@@ -55,6 +55,16 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 4. Put a per-seed assertion inside `forSeeds` (even `t.check(("seed %d is clean"):format(seed), ...)`) so a failure is attributed to a seed. A counter checked only after the loop cannot name one.
 5. Test the tests: the `t` features themselves are specified in `tests/specs/testkit.spec.luau`, which builds nested runs with `Testkit.new` and asserts on the failures they record.
 6. Run `lune run tests/run <name>`, then `scripts/check.sh`. Type checking covers `tests/` too: `tests/.luaurc` maps `@lune/*` to the stubs in `tests/typedefs/lune/` (Lune never reads them) and mutes the style lints (shadowing, unused names) for test code; real type errors still fail the check.
+
+## Layout specs and the UI audit (layers L1 and L4)
+
+Daniel's feedback of 2026-11-02 (`docs/quality-lessons.md`): UI elements overlapped each other on the click-through screens, the prize wheel most. The rule is that nothing overlaps unless the design names it, and it is tested twice.
+
+1. **Each screen has a layout spec (L1).** Like `tests/specs/hudlayout.spec.luau` and `tests/specs/menulayout.spec.luau`, it resolves the screen's layout from the same numbers the code uses, on phone landscape, phone portrait and tablet, for every state (idle, spinning, result, long text), and asserts zero unintended overlaps, nothing off-screen and nothing clipped (`Overlap.layout` resolves `UDim2` scale and offset, padding, size and aspect constraints; `Overlap.find` does the check). Prefer a pure layout function in `src/shared` that the screen calls and the spec tests (as `HudLayout` does). A screen built inline with absolute offsets, like the `Menus.luau` wheel screens, gets a spec that models the code and pins the constants it copies from the source, so a change to the screen fails the spec; say so in the spec's header. A known defect is listed in the spec's `KNOWN` table with its audit reference and is deleted when it is fixed.
+2. **Every state is audited on a device (L4).** `scripts/studio/overlap-audit.luau` runs in the Client datamodel with the screen open and prints the overlap findings and the style findings; the install snippet and the three device settings are in its header and in `scripts/studio/README.md`. The pass is zero unintended overlaps, clipped, off-screen or overflowing items. An intended layer carries the attribute `IntendedOverlap = "<reason>"` (see `hangout-ui-style`, "No overlap").
+3. **The finder and the style checks are tested offline.** `tests/specs/overlap.spec.luau` (stacked siblings, a declared layer, parent and child, a clipped child, scrolled-out rows, off-screen, text overflow, the collector on fake nodes) and `tests/specs/uicheck.spec.luau` (contrast, tap size, default look, unlabelled buttons, fonts, palette, and the token list kept equal to `UI.Colors`). The kit code is `tools/rbxtest/studio/overlap.luau` and `uicheck.luau`; the game's token list is `tests/adapters/ui-tokens.json`.
+
+Contrast uses the WCAG ratio of the text colour against the nearest opaque background: 4.5:1 for text under 24 px, 3:1 from 24 px (ratios chosen to match the style guide's 4.5:1 rule); a disabled look (text 40% transparent or more) is exempt.
 
 ## L2: server-integration scenarios
 

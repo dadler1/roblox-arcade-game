@@ -52,3 +52,7 @@ Label: <Rewards | Economy | UI | Art | Social | Onboarding | Tech/Data | Launch>
   - When a decision changes the design, update `docs/design.md` and say what changed.
   - Never edit code, `Config` or Trello. The main session does that after Daniel approves.
 - **If a request conflicts with `docs/design.md`,** say so and ask which wins.
+
+## Quality lessons (required reading)
+
+Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
