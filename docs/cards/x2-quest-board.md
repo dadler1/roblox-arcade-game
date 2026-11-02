@@ -9,7 +9,7 @@ Added by the main session after the run: this pack was written before the status
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel | [ ] |
+| Approved by Daniel | [x] 2026-11-01, with the economy re-run done |
 | Built | [ ] |
 | Code review (docs/reviews/x2-quest-board-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -24,9 +24,9 @@ Needs decisions: the design, UI brief and economy check agree on the core (3+3+4
 3. ~~The Together slot and the starter mog goal depend on NPC regulars (NPC1), which is not built.~~ **Corrected by the main session:** NPC regulars are built (NPC1, commit 5c1e0dd; TN1 uses them and ONB1 leads a new player to a tutorial regular), so a solo player can finish `finishMog`. The agents trusted `docs/arcade-plan.md`, which still lists NPC1 as to do.
 
 ## Daniel to approve
-**Economy re-run done (docs/reviews/x2-quest-board-economy.md, 2026-11-01): Daniel keeps the weekly at 30.** The weekly-20 fallback fired but moves heavy players by at most one day; the real lever is the planned 10-item catalog drop (about day 45, suggested about day 35), still undecided.
+**Economy re-run done (docs/reviews/x2-quest-board-economy.md, 2026-11-01): Daniel keeps the weekly at 30.** The weekly-20 fallback fired but moves heavy players by at most one day; the real lever is the planned 10-item catalog drop, which Daniel approved moving from about day 45 to about day 35 (2026-11-01, applied in `docs/design.md`).
 
-Decided by Daniel on 2026-11-01: everything ticked below, taking the recommended option each time. For the economy: ship in the soft launch only after the 90-day catalog re-run; keep 3/3/4 and a weekly 30, with a weekly 20 as the fallback. For the score targets: fix the copy and tune later. Still open: the proposed docs/design.md changes, the metric-definition conflict and the UI-raised gaps (all marked recommended below).
+Decided by Daniel on 2026-11-01: everything ticked below, taking the recommended option each time. For the economy: ship in the soft launch only after the 90-day catalog re-run; keep 3/3/4 and a weekly 30, with a weekly 20 as the fallback. For the score targets: fix the copy and tune later. Later the same day Daniel approved the rest: the proposed `docs/design.md` changes (applied), the metric definition (quest share = quest tickets over total daily tickets including the daily gift, retune trigger 30%; the "first Basic spin under 10 minutes" tripwire is measured on the mixed new-player profile and watched in data), the UI-raised gaps (weekly wording "Goal days", quest toasts queue during a game or results panel, a locked board and an "unlocked" toast around `FirstMatchFinished`, a toast when a mog goal swaps for Duels off) and the catalog drop move. All of it goes into the build spec.
 - [x] Build X2 for the soft launch rather than after it (arcade-plan.md line 108 says after). Designer recommends: for the soft launch.
 - [x] Remove `forfeitWin` from `CountOutcomes` (economy-analyst, required). Optional `MinMatchSeconds` ~15 for `done` outcomes.
 - [x] Define the weekly goal: pays once per UTC week, needs 3 new distinct days since the last payout, count resets to 0 on payment, unfinished days carry over (economy-analyst finding 4; spec only says "carry").
@@ -42,7 +42,7 @@ Decided by Daniel on 2026-11-01: everything ticked below, taking the recommended
 - [x] Goal copy: replace the spec's 5-8 word lines with the UI brief's short lines (game name counts as one word, e.g. "Snake: 10 fruit", "Play 1 game together", "Goals on 3 days") to meet "up to 4 words".
 - [x] Score targets: either fix the copy ("1.5x the median round") or the numbers; against the simulator assumptions Snake 10 is 0.83x, Snack Drop 300 is 0.75x, Basket Toss 15 is 0.38x. Tune from `MatchScore` after the playtest.
 - [x] Move "Finish a Mountain Racers run" out of the Score pool (it counts finishes, and Racers is 1-4 players).
-- [ ] Proposed docs/design.md changes (below).
+- [x] Proposed docs/design.md changes (below): applied 2026-11-01.
 
 ## Conflicts for Daniel
 Agents are cold-started and cannot be continued, so these were not sent back for a second pass; each has a recommended resolution above.

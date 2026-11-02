@@ -25,7 +25,7 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 
 | Zone | Contents |
 |---|---|
-| Lobby (spawn) | Spawn point, prize wheel, prize display walls, directory signs |
+| Lobby (spawn) | Spawn point, prize wheel, prize display walls, directory signs, quest board (X2) |
 | Board game café (west) | 9 tables for Checkers, Mancala and Four in a Row |
 | Karaoke rooms and lounge pit 1 (north-west) | Social seating |
 | Snack bar (middle) | Counter stools. Snacks are bought with tickets (`Snacks.luau`) and are just for fun |
@@ -54,7 +54,7 @@ Daniel's playtest found the venue sparse: most attractions are decoration only. 
 - **Social value exchange:** gifting is snacks only, friends only, opt-in, with daily limits (R9). Tickets and cosmetics are never transferable.
 - **Music** comes only from Roblox-provided licensed instrumental tracks; no lyrics.
 - **First minute (S1 + ONB1, 2026-11-01):** one hint line, beam and arrow. Stage "cabinet" (new player, no match yet) shows the pitch for its first 6 seconds on screen, then points at the nearest free solo cabinet. After the first finished match, stage "arena" points at a tutorial regular (Pixel Pete, whose tell is the line) and gives up after 120 seconds on screen. The arena stage is offered in one session only (`onboarding.seen.ArenaOffered`), the x skips it, and a first mog (`FirstMogFinished`, the last onboarding funnel step) or any prize in the inventory ends it. Never forced, never paid, never against a real player. Values in `Config.FirstSteps`.
-- **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged, except that S1 (first-session cue, 2026-10-31) replaces B2 and its "point them at the wheel" step moves to B3.
+- **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged, except that S1 (first-session cue, 2026-10-31) replaces B2 and its "point them at the wheel" step moves to B3. X2 was re-specced on 2026-11-01 around return days, and its old "paid above 0" rule is replaced by "finished matches, losses included".
 
 ## Games (10)
 All payouts are in `Config.Payouts`, and each game's tuning is in its own `Config.<Game>` table. Rules shown to players are in `src/client/HowToPlay.luau`.
@@ -92,6 +92,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
   - **B1a built (sprint 3), economy-analyst run** (`tests/specs/economy.spec.luau`, `ENFORCE_FAIR_FIRST = true`): a new player's first Basic spin at 14 min (19 min at 0.6× skill, 6 min on the solo-cabinet path); a casual player earns a Basic spin every 1.3 days; solo ceiling 90 a day. The versus cap applies to board games, Mountain Racers races and Brick Buddies. **Decided (Daniel, 2026-11-01): the cap stays at 60.** At 60 it only trims two colluding accounts from 126 to 120 a day, but it stops a hub account, and a tighter cap would cut into the social board games (40 is reached after about 52 minutes of pure versus play, and capped players drift to solo cabinets). The repeat-opponent rule already limits any single pair. Watch the `PayoutLimited` reason `versusCap` after launch (players hitting it, accounts pinned at it) and tighten only if the data shows farming; 40 would hold a pair at 80.
   - B1 is split (decided 2026-10-31): B1a (payouts, welcome grant, versus cap) is built in sprint 3 with the Racers and Run and Escape economy run; B1b (the daily gift) goes to sprint 4 with the Hangout Phone
 - **No tickets from exploring or roleplay** (decided 2026-10-31): secrets, the Sky Climb perch, Show Time and jobs give badges and cosmetics only. New ticket sources are play payouts, the X2 quest board (10 a day plus 30 a week, with its own ceiling) and the daily gift.
+  - **X2 quest board** (re-specced and approved 2026-11-01; pack `docs/cards/x2-quest-board.md`): three daily slots paying 3, 3 and 4, refilled per slot at UTC midnight, and a weekly goal paying 30 for finishing a daily goal on 3 different days (pays once per UTC week, count resets on payment, unfinished days carry over). Unfinished goals pause and never expire. Finished matches count, losses included, but not forfeits or leaves (`forfeitWin` does not count). Quests never reward exploring, spending or spinning. Quest tickets sit outside the per-game, versus and arcade caps, with their own ceilings of 10 a day and 30 a week per account. **Economy re-run (2026-11-01, `docs/reviews/x2-quest-board-economy.md`):** with quests and the provisional daily gift a casual player earns about 52.8 tickets a day (59.2 with the gift) and a Basic spin every 0.84 days, and 80% of the catalog arrives 12 to 36% sooner. Daniel keeps the weekly at 30. Quests are 8.7 to 24.1% of daily tickets, under the 30% retune trigger.
 - **Ethics:** every reward change passes the `player-motivation` skill's checklist. No loss-framed pressure, no purchase prompts mid-match or after a loss, no near-miss wheel animations, and the odds are always shown.
 
 ## Arcade and launch direction (decided 2026-11-01)
@@ -144,7 +145,7 @@ Full plan, evidence and card list: `docs/arcade-plan.md`.
 
   - **The minimum to launch is 30:** 3D waves 1–2 plus both animation waves. If wave 3 isn't ready, it ships in weeks 3–4.
   - **Season 1 pool: 12 items** (4/4/3/1), opening 3–4 weeks after launch.
-  - **A drop of about 10 ticket-pool items around day 45,** when the heaviest players reach about 80% of the collection.
+  - **A drop of about 10 ticket-pool items around day 35** (moved up from day 45 on 2026-11-01 after the X2 re-run: with quests and the gift the heaviest players reach about 80% of the collection by days 30 to 44).
   - **Every rarity has at least one item in every pool.** The ticket pool has at least 2. A Lune spec enforces this.
   - **Rarity look:** the `cosmetic-catalog` table. Common is simple and matte; Rare has a blue Neon trim; Epic has a distinct silhouette, purple accents and one gentle particle effect; Legendary is a gold-accented showpiece with a particle aura or trail. Emote rarity shows in length and choreography, since emotes carry no effects.
   - **Item icons:** a transparent PNG per item. The UI draws the rarity glow behind it, so icons don't need recapturing if the rarity colours change.
@@ -218,6 +219,7 @@ Products are granted only through `ProcessReceipt`, which removes duplicate rece
 - **Onboarding funnel, 7 steps:** Joined, FirstSit, FirstMatchStarted, FirstMatchFinished, CanAffordSpin, FirstSpin, FirstEquip. Each is logged once per player and in order, with the playtime when it was reached (`OnboardingTime`). Temporary profiles log no steps. Steps may only be added at the end of the list. There's no purchase step, on purpose.
 - **Economy:** one resource, `Tickets`. Every change goes through `DataService.addTickets` with a reason, and is logged as a Gameplay, IAP, Refund or Shop transaction with a per-game, per-pack, per-wheel or per-snack SKU. Dev grants are never logged.
 - **Custom events (9):** MatchStarted, MatchFinished, MatchScore, SeatWaited, PayoutLimited, WheelPrize, CosmeticEquipped, OnboardingTime, DataSession. Fields never hold names, UserIds or item ids.
+- **Planned with X2:** transaction SKUs `Quest_Daily` and `Quest_Weekly`, and a custom event `QuestDone` (goal kind, daily or weekly, playtime bucket). Quest share is defined as quest tickets over total daily tickets including the daily gift, with a retune trigger at 30%.
 - **Purpose:** replace the economy simulator's guesses (match lengths, scores, win rates, play mixes) with real numbers before B1. The data must never be used to target spending at young players.
 
 ## Legal and IP
@@ -230,7 +232,7 @@ Every game uses public-domain rules or generic mechanics with original names and
 - [x] Art pipeline for the launch set. *Decided 2026-10-30:* Studio `generate_mesh` is the primary pipeline while there are no Tripo credits (the 3D modeler agent is Tripo-only); simple items may be hand-built from parts; no Creator Store free models. Neon trims and one particle emitter are added in Studio per the rarity look. Icons are captured on a green backdrop in Studio, keyed to transparent PNGs and uploaded. Claude drafts the animations; Daniel publishes them, because the place belongs to the group "Aether Sim Studio" and animations must be owned by it. **Watch:** generated meshes, textures and icons are uploaded to Daniel's user account, not the group; check that they load on the live game after the first publish.
 - [ ] **Public title before publishing.** Roblox treats an experience whose title or description mentions a social hangout as a social hangout, which limits it to 16+. Either publish under a title without "Hangout" that leads with the games (and answer No in the questionnaire), or accept 16+. The place is already called "Arcade Cafe".
 - [x] Free art sources (decided 2026-10-31). Studio AI generators (`generate_mesh`, procedural models, texture and material generators) plus CC0 packs (Kenney, Quaternius) that Daniel downloads and imports with the 3D Importer into `ReplicatedStorage.Assets.Venue`. **No Creator Store free models** (backdoor scripts found in café models). Tripo and Meshy free tiers are unusable: Tripo's free outputs carry no commercial rights, and Meshy's are CC-BY. UI icons: Lucide, Tabler or Phosphor (MIT) or Kenney UI (CC0).
-- [ ] Progression beyond cosmetics: collections, personal bests, daily goals, badges? *Proposed 2026-10-31:* X1 (personal bests), X2 (quest board), R4 (secrets and badges), alongside B4 (collections).
+- [ ] Progression beyond cosmetics: collections, personal bests, daily goals, badges? *Proposed 2026-10-31:* X1 (personal bests), X2 (quest board), R4 (secrets and badges), alongside B4 (collections). *X2 re-specced and approved 2026-11-01* around return days (see Economy rules).
 - [ ] Social features: rematch, spectating, shared goals? *Proposed 2026-10-31:* the roleplay cards R1–R9; C1 still covers rematch and spectating.
 - [x] Prize counter stock (R4). *Decided 2026-10-31:* 9 counter-only items at fixed prices from 100 to 1,000 tickets; the wheel pool is unchanged.
 - [x] Hangout Phone (R5) replacing the HUD button column, with Spin! and Shop reached from the phone and the ticket counter. *Decided 2026-10-31:* yes, after R1–R4 give it enough apps.
