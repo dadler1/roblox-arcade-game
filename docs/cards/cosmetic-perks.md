@@ -8,10 +8,10 @@ Risk: high
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-11-02 (all recommendations) |
-| Built | [ ] |
-| Code review (docs/reviews/cosmetic-perks-code.md) | [ ] |
+| Built (card A) | [x] 2026-11-02 |
+| Code review (docs/reviews/cosmetic-perks-core-code.md) | [x] fix-first findings fixed; re-review pending |
 | Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| UI checked, if UI lane | [x] part 1 (docs/reviews/cosmetic-perks-core-ui.md); part 2 measured by script on 3 devices |
 | Economy checked after build, if Economy lane | [ ] |
 | Playtested, if player-facing | [ ] |
 
@@ -68,6 +68,31 @@ Totals: 12 Common, 12 Rare, 10 Epic, 4 Legendary. Slots: 12 pets, 15 hats, 11 ba
 **Rules that apply to all 10:** off in every context in `Config.Perks.NeverContexts`; the value is flat per kind in `Config.Perks`; `perk` is a key of `Config.Perks.Kinds` (the spec fails on anything else); no perk item is sold for Robux; wheel odds unchanged; copy has none of the banned words. 10 perk icons are needed (Lucide/Tabler/Phosphor, MIT), 7 more than the three in the art list below. `economy-analyst` must re-run for `questSwap` (quest share) and `giftShield` (never above `CycleTotal`); the other new kinds create no tickets.
 
 Everything below that mentions the 25-item table, `snackBites`, "three kinds" or the old perk counts is superseded by these two amendments and gets updated when the card is built.
+
+## Card A build notes (2026-11-02)
+
+Built: `Config.Perks`, `PerkRules` (pure, spec `perkrules.spec.luau`), `PerkService` (server: `PerkContext`, `PerkWalk`, `PerkOn`, `PerkPaused` on the player, refreshed on equip, seat, game and every 0.5 s for mogs and tournaments), `Catalog.perk` plus `walk` on EspressoBeanie, JoystickJetpack and PaddleWings, the `PerkEquipped` analytics event (kind, slot, bucket; no item id), the walk multiplier in `Sprint.luau`, the perk token (`client/Perks`), the rack at the top of Customize, a token on Customize and Prizes tiles, hold a Customize perk tile for 0.5 s to read its line, the perk line on the wheel reveal, a "Perks" legend on Prizes & odds, a first-equip toast once per kind per session, `fastReveal` (the wheel spin runs at 60% of its length) and `friendFinder` (edge pins for friends, `client/FriendPins`).
+
+Not built in this card, on purpose:
+- `emoteSlot` is switched off: the Emotes menu has no favourites bar, so there is nothing to add a slot to.
+- `outfitSlot`, `photoPlus`, `djRequest`: their features don't exist.
+- `arcadeBonus`, `questSwap`, `giftShield`: card B.
+- From the UI brief: the title-plate rack on phone landscape (the rack is a strip at the top of the Customize list), the avatar `PerkBurst` and token flight, the Sprint badge, the pause badge (dimmed tokens and "Off in tournaments" text in the rack instead), the Snack Bar pips (the snack perk is cut), and the toast at x 12-278 (it uses the shared centred toast).
+- Only the three walk items are tagged: every item for `friendFinder` and `fastReveal` is still a candidate, so those two kinds can't be seen in a playtest until candidates are registered. `UI.PerkCopy` was never made; the banned-word check is `PerkRules.configProblems` (in `perkrules.spec`).
+- Icons are placeholder emoji glyphs on a cream disc (white PNGs from Lucide/Tabler still to upload); the brief's Ink disc can't show coloured emoji.
+
+## Test plan (card A)
+
+| Test | How | Status |
+| --- | --- | --- |
+| Rules, contexts, caps, copy, config | `lune run tests/run perkrules` (217 checks), `catalog` | pass |
+| Walk 16.96 in the hub, 1.0 seated, in a game or entered in a tournament | Studio playtest: grant and equip EspressoBeanie, `seat`, `tournament open/join` | pass (2026-11-02) |
+| First-equip toast once per kind per session | Studio: equip, unequip, equip | pass |
+| Rack, tile tokens, legend, reveal line on 750x381, 401x778, 1032x1375 | `measure` by script and screenshots | pass; recheck after the review fixes |
+| Other players see nothing | Two-client test | not run |
+| Mog dimming within 1 s | Start a mog, read `PerkPaused` | not run (tournament path run) |
+| friendFinder pins, fastReveal on a real item | needs candidates registered | blocked |
+| Gamepad press equips a perk tile | gamepad or key press on a tile | fixed in code; not run |
 
 ## Acceptance criteria
 

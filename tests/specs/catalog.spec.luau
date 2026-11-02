@@ -28,6 +28,11 @@ return function(t)
 		seen[item.id] = true
 		t.check(label .. ": kind is valid", KINDS[item.kind] == true)
 		t.check(label .. ": rarity is valid", table.find(Config.Rarities, item.rarity) ~= nil)
+		if item.perk ~= nil then
+			t.check(label .. ": perk is a Config.Perks kind", Config.Perks.Kinds[item.perk] ~= nil)
+			t.check(label .. ": only a pet, hat or back item has a perk", item.kind == "Pet" or item.kind == "Hat" or item.kind == "Back")
+			t.check(label .. ": its perk kind is switched on", Config.Perks.Kinds[item.perk] ~= nil and Config.Perks.Kinds[item.perk].enabled == true)
+		end
 		if item.kind == "Animation" then
 			t.check(label .. ": animation has an idle, walk or sit slot", SLOTS[item.slot] == true)
 		end

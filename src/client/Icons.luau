@@ -32,6 +32,15 @@ return {
 	spinner = { glyph = "⏳", id = nil },
 	customize = { glyph = "👤", id = nil }, -- the HUD dock
 	emote = { glyph = "💃", id = nil },
+	-- Perk kinds (Config.Perks.Kinds[kind].icon). Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
+	footprints = { glyph = "👣", id = nil },
+	pin = { glyph = "📍", id = nil },
+	swap = { glyph = "🔁", id = nil },
+	hanger = { glyph = "👕", id = nil },
+	bolt = { glyph = "⚡", id = nil },
+	frame = { glyph = "🖼", id = nil },
+	shield = { glyph = "🛡", id = nil },
+	note = { glyph = "🎵", id = nil },
 	wheel = { glyph = "🎡", id = nil },
 	-- The HUD doors (docs/ui/hud-doors.md): full-colour sticker PNGs from art/icons, and a white
 	-- silhouette of each (`white`) for the disabled and pressed tint. The glyphs are placeholders.

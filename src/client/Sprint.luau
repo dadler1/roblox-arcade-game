@@ -29,7 +29,10 @@ local function apply()
 	if not allowed then
 		held = false
 	end
-	h.WalkSpeed = if held and allowed then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed
+	-- A walk perk (server-decided: PerkService) adds a little speed in the hub only.
+	local perk = player:GetAttribute("PerkWalk")
+	local multiplier = if type(perk) == "number" and perk >= 1 then perk else 1
+	h.WalkSpeed = (if held and allowed then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed) * multiplier
 	local button = ContextActionService:GetButton(ACTION)
 	if button then
 		button.ImageColor3 = if held then Color3.fromRGB(255, 210, 90) else Color3.new(1, 1, 1)
@@ -124,6 +127,7 @@ function Sprint.start()
 	end
 
 	player:GetAttributeChangedSignal("InGame"):Connect(apply)
+	player:GetAttributeChangedSignal("PerkWalk"):Connect(apply)
 	local function onCharacter(character: Model)
 		held = false
 		local h = character:WaitForChild("Humanoid") :: Humanoid

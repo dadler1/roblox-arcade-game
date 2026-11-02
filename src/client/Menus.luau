@@ -13,6 +13,7 @@ local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local HowToPlay = require(script.Parent.HowToPlay)
+local Perks = require(script.Parent.Perks)
 local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -140,7 +141,8 @@ local function playSpin(body: Frame, result: any)
 	if GuiService.ReducedMotionEnabled then
 		spinner.Rotation = final
 	else
-		local tween = TweenService:Create(spinner, TweenInfo.new(3.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final })
+		local tween =
+			TweenService:Create(spinner, TweenInfo.new(3.2 * Perks.revealFactor(), Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final })
 		tween:Play()
 		tween.Completed:Wait()
 	end
@@ -156,10 +158,13 @@ local function playSpin(body: Frame, result: any)
 	local rowHeight = if stacked then tap * 2 + 8 else tap
 	local artSize = if short then 48 else 104
 	-- Row offsets below the icon, and the card's height beyond it.
-	local rarityY, nameY, nameH, noteY, noteH, cardExtra = 4, 28, 40, 72, 36, 132
+	-- An item with a perk gets a line under the note (Perks.revealLine), so its card is that much taller.
+	local perkLine = Perks.revealLine(item, short)
+	local perkExtra = if perkLine and not short then 36 else 0
+	local rarityY, nameY, nameH, noteY, noteH, cardExtra = 4, 28, 40, 72, 36, 132 + perkExtra
 	if short then
 		wheelFrame.Visible = false -- the card and buttons need the room
-		rarityY, nameY, nameH, noteY, noteH, cardExtra = 2, 22, 32, 54, 24, 102
+		rarityY, nameY, nameH, noteY, noteH, cardExtra = 2, 22, 32, 54, 24, 102 + perkExtra
 		-- A very short screen (a small phone in landscape) shrinks the icon,
 		-- or drops it, so the card never reaches the title row.
 		artSize = math.clamp(body.AbsoluteSize.Y - rowHeight - 8 - cardExtra, 0, artSize)
@@ -204,6 +209,15 @@ local function playSpin(body: Frame, result: any)
 		MaxTextSize = 20,
 		Parent = card,
 	})
+	if perkLine then
+		if short then
+			perkLine.AnchorPoint = Vector2.new(1, 0)
+			perkLine.Position = UDim2.fromScale(1, 0)
+		else
+			perkLine.Position = UDim2.fromOffset(0, artSize + noteY + noteH + 4)
+		end
+		perkLine.Parent = card
+	end
 	if not GuiService.ReducedMotionEnabled then
 		local pop = UI.make("UIScale", { Scale = 0.6, Parent = card })
 		local popTween = TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
@@ -390,6 +404,44 @@ function Menus.openPrizes(wheel: any)
 	local columns = tileColumns(560)
 
 	local pool = Catalog.pool(nil)
+	-- A one-word legend for the perk token (up to three of the kinds in this wheel's pool), only when the pool has a
+	-- perk item.
+	do
+		local kinds = {}
+		for _, items in pool do
+			for _, item in items do
+				local kind = Perks.kindOf(item)
+				if kind and not table.find(kinds, kind) then
+					table.insert(kinds, kind)
+				end
+			end
+		end
+		if #kinds > 0 then
+			local row = UI.make("Frame", { Name = "PerkLegend", Size = UDim2.new(1, -8, 0, 22), BackgroundTransparency = 1, LayoutOrder = 0, Parent = s }, {
+				UI.make("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					Padding = UDim.new(0, 4),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+				}),
+			})
+			for i = 1, math.min(#kinds, 3) do
+				local token = Perks.token(kinds[i], 20)
+				token.LayoutOrder = i
+				token.Parent = row
+			end
+			UI.label({
+				Size = UDim2.fromOffset(60, 20),
+				Text = "Perks",
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = UI.BodyFont,
+				TextColor3 = UI.Colors.Muted,
+				MaxTextSize = 16,
+				LayoutOrder = 4,
+				Parent = row,
+			})
+		end
+	end
 	local available = WheelRules.available(pool, wheel.odds)
 	for i, r in WheelRules.prizeOdds(pool, wheel.odds) do
 		if r.odds > 0 then
@@ -427,6 +479,7 @@ function Menus.openPrizes(wheel: any)
 				local tile = UI.itemTile(item, Config.RarityColors[r.rarity], if owned then "Owned ✓" else nil, false)
 				tile.Name = item.name
 				tile.Parent = grid
+				Perks.markTile(tile, item)
 			end
 		end
 	end
@@ -539,6 +592,7 @@ function Menus.openCustomize()
 			end
 		end
 		local any = false
+		Perks.rack(s, 0)
 		for order, kind in KIND_ORDER do
 			local items = ownedOfKind(kind)
 			if #items > 0 then
@@ -568,6 +622,7 @@ function Menus.openCustomize()
 					local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
 					tile.LayoutOrder = i
 					tile.Parent = grid
+					Perks.markTile(tile, item)
 					-- The whole tile is the button; it dims while pressed.
 					local press = UI.make("TextButton", {
 						Name = "Equip",
@@ -577,16 +632,40 @@ function Menus.openCustomize()
 						Text = "",
 						Parent = tile,
 					}, { UI.corner(8) })
+					-- Holding a perk tile for half a second shows what it does (while held); letting go then doesn't
+					-- equip. A tap, a gamepad press or a key press equips as before.
+					local perkKind = Perks.kindOf(item)
+					local pressId = 0
+					local showedLine = false
 					press.MouseButton1Down:Connect(function()
 						press.BackgroundTransparency = 0.7
+						pressId += 1
+						local mine = pressId
+						showedLine = false
+						if perkKind then
+							task.delay(0.5, function()
+								if pressId == mine then
+									showedLine = true
+									toast(Config.Perks.Kinds[perkKind].short)
+								end
+							end)
+						end
 					end)
 					press.MouseButton1Up:Connect(function()
 						press.BackgroundTransparency = 1
+						pressId += 1 -- the hold timer ends with the press
 					end)
 					press.MouseLeave:Connect(function()
 						press.BackgroundTransparency = 1
+						pressId += 1 -- a slide off cancels the hold
+						showedLine = false
 					end)
 					press.Activated:Connect(function()
+						pressId += 1
+						if showedLine then
+							showedLine = false
+							return
+						end
 						if slot then
 							Net.event("Equip"):FireServer(item.id)
 						else
@@ -611,8 +690,11 @@ function Menus.openCustomize()
 
 	render()
 	local conn = State.changed:Connect(render)
+	-- A perk pausing or resuming (a mog, a tournament) redraws the rack's dimming.
+	local perkConn = player:GetAttributeChangedSignal("PerkPaused"):Connect(render)
 	panel.Destroying:Connect(function()
 		conn:Disconnect()
+		perkConn:Disconnect()
 	end)
 end
 

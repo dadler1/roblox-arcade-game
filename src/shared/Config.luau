@@ -671,6 +671,131 @@ Config.CosmeticFx = {
 	MaxLifetime = 4,
 }
 
+-- Cosmetic perks (PerkRules, server/PerkService; card cosmetic-perks). A pet, hat or back item may carry
+-- one perk (`perk` on its Catalog entry, a key of Kinds). Value is flat per kind and the same at every
+-- rarity; a kind counts once however many worn items carry it. Perks work only in the `contexts` a kind
+-- lists and never in NeverContexts (anything against a person, any mog or tournament, any race). They
+-- never change a score, a payout, a wheel's odds or a match. `enabled = false` kinds are designed but wait
+-- for their card or for a feature that doesn't exist yet (emoteSlot needs a favourites bar, which the Emotes
+-- menu doesn't have; outfitSlot, photoPlus and djRequest need their features); items for them stay untagged.
+Config.Perks = {
+	ToastSeconds = 4, -- the first-equip toast, once per kind per session
+	WalkCap = 0.06, -- the most a walk perk may add (a share of walk and sprint speed)
+	NeverContexts = { "versus", "coop", "race", "mog", "tournament", "off" },
+	Contexts = { "hub", "seated", "solo", "game", "versus", "coop", "race", "mog", "tournament", "off" },
+	-- Words no perk copy may use (trends brief: nothing new, limited, timed or power-flavoured).
+	BannedWords = { "new", "limited", "last chance", "power", "boost", "lose", "expires", "timer" },
+	-- Shown in this order in the rack.
+	Order = { "walk", "arcadeBonus", "questSwap", "friendFinder", "emoteSlot", "outfitSlot", "fastReveal", "photoPlus", "giftShield", "djRequest" },
+	-- Why a worn perk is paused, by the player's context.
+	OffReasons = {
+		seated = "Off while seated",
+		game = "Off in games",
+		versus = "Off against players",
+		coop = "Off against players",
+		race = "Off in races",
+		mog = "Off in mogs",
+		tournament = "Off in tournaments",
+		off = "Off",
+	},
+	-- value: walk is a share of speed; fastReveal is the share of the reveal time that stays; the rest are counts.
+	-- short is the hold label and the rack line; line is the reveal line; toast is the first-equip toast (<= 6 words).
+	Kinds = {
+		walk = {
+			enabled = true,
+			contexts = { "hub" },
+			value = 0.06,
+			icon = "footprints",
+			short = "Walk faster",
+			line = "Walk faster in the lobby",
+			toast = "Walk faster in the lobby",
+		},
+		arcadeBonus = {
+			enabled = false,
+			contexts = { "solo" },
+			value = 1,
+			icon = "ticket",
+			short = "+1 solo ticket",
+			line = "+1 ticket per solo run",
+			toast = "+1 ticket per solo run",
+		},
+		questSwap = {
+			enabled = false,
+			contexts = { "hub" },
+			value = 1,
+			icon = "swap",
+			short = "+1 quest swap",
+			line = "+1 quest swap a day",
+			toast = "+1 quest swap a day",
+		},
+		friendFinder = {
+			enabled = true,
+			contexts = { "hub" },
+			value = 1,
+			icon = "pin",
+			short = "Find friends",
+			line = "Friends show at the edge",
+			toast = "Friends show at the edge",
+		},
+		emoteSlot = {
+			enabled = false,
+			contexts = { "hub" },
+			value = 1,
+			icon = "emote",
+			short = "+1 emote slot",
+			line = "One more favourite emote",
+			toast = "One more favourite emote",
+		},
+		outfitSlot = {
+			enabled = false,
+			contexts = { "hub" },
+			value = 1,
+			icon = "hanger",
+			short = "+1 outfit slot",
+			line = "One more saved outfit",
+			toast = "One more saved outfit",
+		},
+		fastReveal = {
+			enabled = true,
+			contexts = { "hub" },
+			value = 0.6,
+			icon = "bolt",
+			short = "Quicker reveals",
+			line = "Prize reveals play quicker",
+			toast = "Prize reveals play quicker",
+		},
+		photoPlus = {
+			enabled = false,
+			contexts = { "hub" },
+			value = 1,
+			icon = "frame",
+			short = "+1 photo frame",
+			line = "One more photo frame",
+			toast = "One more photo frame",
+		},
+		giftShield = {
+			enabled = false,
+			contexts = { "hub" },
+			value = 1,
+			icon = "shield",
+			short = "Gift streak shield",
+			line = "A missed day keeps your streak",
+			toast = "A missed day keeps your streak",
+		},
+		djRequest = {
+			enabled = false,
+			contexts = { "hub" },
+			value = 1,
+			icon = "note",
+			short = "+1 song request",
+			line = "One more song request a day",
+			toast = "One more song request a day",
+		},
+	},
+	-- Friend pins (friendFinder): friends only, in the hub, drawn at the screen edge.
+	FriendPins = { Max = 6, EdgeMargin = 28, Size = 28, TouchBottom = 190 },
+}
+
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }
 
 Config.RarityColors = {

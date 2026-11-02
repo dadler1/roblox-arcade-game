@@ -18,6 +18,9 @@
 -- Without one, the item is built from color and shape. `icon` is an
 -- rbxassetid for the wheel reveal, Customize and prize tiles.
 --
+-- `perk` (Pet, Hat and Back only) is a key of Config.Perks.Kinds: a small perk the item gives while worn, the same
+-- size at every rarity (PerkRules). Items without one are purely cosmetic.
+--
 -- `test = true` marks a placeholder; the shop's release gate stays closed
 -- while any ticket-wheel item is one. Ids never change once released, and
 -- items are never removed (saved inventories reference them).
@@ -37,6 +40,7 @@ export type Item = {
 	moveFamily: string?,
 	model: string?,
 	icon: string?,
+	perk: string?,
 }
 
 local items: { Item } = {}
@@ -56,14 +60,30 @@ add({ id = "ClawCrab", name = "Claw Crab", kind = "Pet", rarity = "Epic", model 
 add({ id = "ArcadeDragon", name = "Arcade Dragon", kind = "Pet", rarity = "Legendary", model = "ArcadeDragon", icon = "rbxassetid://125305089798742" })
 
 -- Hats
-add({ id = "EspressoBeanie", name = "Espresso Beanie", kind = "Hat", rarity = "Common", model = "EspressoBeanie", icon = "rbxassetid://79896105314384" })
+add({
+	id = "EspressoBeanie",
+	name = "Espresso Beanie",
+	kind = "Hat",
+	rarity = "Common",
+	model = "EspressoBeanie",
+	icon = "rbxassetid://79896105314384",
+	perk = "walk",
+})
 add({ id = "SnackBarCap", name = "Snack Bar Cap", kind = "Hat", rarity = "Common", model = "SnackBarCap", icon = "rbxassetid://84032325904286" })
 add({ id = "CheckersCrown", name = "Checkers Crown", kind = "Hat", rarity = "Rare", model = "CheckersCrown", icon = "rbxassetid://76841103426600" })
 
 -- Back items
 add({ id = "PopcornPack", name = "Popcorn Pack", kind = "Back", rarity = "Common", model = "PopcornPack", icon = "rbxassetid://93516979269731" })
-add({ id = "JoystickJetpack", name = "Joystick Jetpack", kind = "Back", rarity = "Rare", model = "JoystickJetpack", icon = "rbxassetid://101034834685579" })
-add({ id = "PaddleWings", name = "Paddle Wings", kind = "Back", rarity = "Epic", model = "PaddleWings", icon = "rbxassetid://106206401977348" })
+add({
+	id = "JoystickJetpack",
+	name = "Joystick Jetpack",
+	kind = "Back",
+	rarity = "Rare",
+	model = "JoystickJetpack",
+	icon = "rbxassetid://101034834685579",
+	perk = "walk",
+})
+add({ id = "PaddleWings", name = "Paddle Wings", kind = "Back", rarity = "Epic", model = "PaddleWings", icon = "rbxassetid://106206401977348", perk = "walk" })
 
 -- Animations
 add({

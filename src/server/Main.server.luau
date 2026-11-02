@@ -19,6 +19,7 @@ local RegularService = require(script.Parent.RegularService)
 local TournamentService = require(script.Parent.TournamentService)
 local QuestService = require(script.Parent.QuestService)
 local GiftService = require(script.Parent.GiftService)
+local PerkService = require(script.Parent.PerkService)
 local DevCommands = require(script.Parent.DevCommands)
 
 Players.CharacterAutoLoads = true
@@ -37,6 +38,7 @@ RegularService.start()
 TournamentService.start()
 QuestService.start()
 GiftService.start()
+PerkService.start()
 
 -- Studio-only playtest shortcuts (see DevCommands.luau)
 DevCommands.start()

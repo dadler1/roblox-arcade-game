@@ -15,6 +15,7 @@ local WearScale = require(Shared.WearScale)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local EquipRules = require(script.Parent.EquipRules)
+local PerkService = require(script.Parent.PerkService)
 
 local CosmeticService = {}
 
@@ -303,12 +304,17 @@ local function onEquip(player: Player, itemId: any)
 		local equippedItem = item :: Catalog.Item
 		Analytics.custom(player, "CosmeticEquipped", 1, equippedItem.kind, equippedItem.rarity, Analytics.bucket(player))
 		Analytics.step(player, "FirstEquip")
+		if equippedItem.perk then
+			-- The kind and slot only, never an item id.
+			Analytics.custom(player, "PerkEquipped", 1, equippedItem.perk, equippedItem.kind, Analytics.bucket(player))
+		end
 	elseif result == "unequipped" then
 		applySlot(player, slot :: string, nil)
 	else
 		return
 	end
 	DataService.push(player)
+	PerkService.refresh(player)
 end
 
 local function onPlayer(player: Player)
@@ -319,12 +325,14 @@ local function onPlayer(player: Player)
 		character:WaitForChild("HumanoidRootPart", 10)
 		character:WaitForChild("Animate", 10)
 		applyAll(player)
+		PerkService.refresh(player)
 		watchWearerSize(player, character)
 	end)
 	if player.Character then
 		task.spawn(function()
 			if DataService.waitFor(player) then
 				applyAll(player)
+				PerkService.refresh(player)
 				if player.Character then
 					watchWearerSize(player, player.Character)
 				end
