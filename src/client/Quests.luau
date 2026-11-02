@@ -166,7 +166,9 @@ local function pump()
 			local item = table.remove(queue, 1)
 			if item and not (item.soft and os.clock() - item.at > STALE_SECONDS) then
 				local ok, seconds = pcall(item.build)
-				if ok and type(seconds) == "number" then
+				if not ok then
+					warn("[Quests] a toast failed to build:", seconds)
+				elseif type(seconds) == "number" then
 					task.wait(seconds)
 				end
 				removeToast()
@@ -636,7 +638,8 @@ local function swapFooter(parent: Instance, compact: boolean)
 	if view.swapUsed and not swapMode then
 		UI.setButtonState(button, "disabled")
 	end
-	local firstTimer = view.slots[1] and doneToday() == 0 and not view.weekly.paidThisWeek
+	-- The first-time line shows until the player has finished a goal on any day (a goal day counts).
+	local firstTimer = view.slots[1] and doneToday() == 0 and view.weekly.days == 0 and not view.weekly.paidThisWeek
 	local captionText = if swapMode
 		then "Pick a goal to swap"
 		elseif view.swapUsed then "New swap tomorrow"

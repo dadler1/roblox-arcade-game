@@ -13,9 +13,9 @@ Added by the main session after the run: this pack was written before the status
 | Built | [x] X2a (rules, service, payouts, hooks, dev commands) and X2b-1 (Goals button, panel, toasts) 2026-11-01; not built: the lobby QuestBoard, the Show me beam, confetti, shared kit parts |
 | Code review (docs/reviews/x2a-code.md) | [x] X2a: Opus review, 1 Blocker and 1 Major fixed |
 | Fixes re-reviewed | [x] X2a: pass 1 of 2 ready (docs/reviews/x2a-code-2.md); its one Minor (clock skew) fixed |
-| UI checked | [ ] X2b-1: offline review done (docs/reviews/x2b-ui.md, 1 Blocker and 5 Major fixed); device measurements in Studio still to do |
+| UI checked | [x] X2b-1: offline review done (docs/reviews/x2b-ui.md, 1 Blocker and 5 Major fixed). Studio 2026-11-01: HUD row at 750 wide matches the brief; the panel was measured at the three device sizes by re-parenting it into fake screens (the device simulator blocks the click tool): no button under 44 px, no text under 16 px, nothing outside the panel on phone landscape (640x284, compact), phone portrait (368x600) and tablet (640x600); goal done, All done today, unlock and swap flows ran end to end |
 | Economy checked after build | [ ] |
-| Playtested | [ ] |
+| Playtested | [ ] X2a/X2b-1 ran in Studio with dev commands (pay once, ceilings, day roll, swap); no two-client or real-match playtest yet |
 
 ## Verdict
 Needs decisions: the design, UI brief and economy check agree on the core (3+3+4 a day, 30 a week, per-slot pause-not-reset, UTC days, losses count, fair-first targets met), but six spec points need your call or a spec fix before build.
