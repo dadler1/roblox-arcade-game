@@ -23,6 +23,7 @@
 --   dev:Invoke("regular", "PixelPete")   -- brings an NPC regular (name, key or 1-6) to you and starts a mog
 --   dev:Invoke("regulars")                -- where each regular is and what it is doing
 --   dev:Invoke("quest", "match", "Snake", "done") -- the quest board: "state", "unlock", "reset", "day" (+1 UTC day), "match", "mog"
+--   dev:Invoke("uikit")                   -- opens the arcade kit gallery (client/UIKitGallery)
 --   dev:Invoke("gift", "claim")          -- the daily gift: "state", "ready" (a counted match), "claim", "day" (+1 UTC day), "step" (n), "reset"
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
@@ -170,6 +171,16 @@ end
 -- Also "open", "join", "close" and "state" (the default).
 function commands.tournament(action: string?, ...)
 	return TournamentService.dev(action or "state", pickPlayer(...))
+end
+
+-- ("uikit"): opens the arcade kit gallery on your client (every part, every state; client/UIKitGallery).
+function commands.uikit(...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	player:SetAttribute("DevUIKit", os.clock())
+	return "gallery opened"
 end
 
 -- ("quest", "state"): the quest board. Also "unlock" (game), "reset", "day" (shift the UTC day),

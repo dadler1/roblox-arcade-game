@@ -33,7 +33,13 @@ UI.Colors = {
 	Cyan = Color3.fromRGB(60, 230, 255),
 	Green = Color3.fromRGB(80, 255, 140),
 	Orange = Color3.fromRGB(255, 140, 50),
+	AccentDeep = Color3.fromRGB(217, 154, 30), -- the bottom of a ticket stub's gradient, and its perforation
 }
+
+UI.Colors.Chrome = UI.Colors.Muted -- the trim of "you" menus (Customize, Emotes) and the shop
+
+-- Neon is for game identity and for places you can walk to (decision D1).
+UI.PlaceColors = { Wheel = UI.Colors.Pink, Arena = UI.Colors.Cyan, Snack = UI.Colors.Orange }
 
 -- Each arcade game's identity colour: its bezel and cabinet glow.
 UI.GameColors = {
@@ -434,5 +440,18 @@ function UI.countdown(parent: Instance, from: number, onDone: (() -> ())?): Text
 	end)
 	return label
 end
+
+-- The arcade kit (card KIT2): ticket stubs, push buttons, bulbs, cabinet panels, Tix.
+local arcade = require(script.Parent.UIArcade)(UI)
+UI.neonTrim = arcade.neonTrim
+UI.bulbs = arcade.bulbs
+UI.arcadeButton = arcade.arcadeButton
+UI.setArcadeEnabled = arcade.setArcadeEnabled
+UI.ticketStub = arcade.ticketStub
+UI.cabinetPanel = arcade.cabinetPanel
+UI.mascot = arcade.mascot
+UI.flyTickets = arcade.flyTickets
+UI.rays = arcade.rays
+UI.wheelArt = arcade.wheelArt
 
 return UI

@@ -16,7 +16,7 @@ return {
 	timer = { glyph = "⏱", id = nil },
 	trophy = { glyph = "🏆", id = nil },
 	pause = { glyph = "⏸", id = nil },
-	close = { glyph = "✕", id = nil },
+	close = { glyph = "X", id = nil }, -- a letter: no Roblox font draws ✕ (blank in Fredoka, a box in Gotham)
 	play = { glyph = "▶", id = nil },
 	arrow = { glyph = "⏩", id = nil },
 	up = { glyph = "⏫", id = nil },

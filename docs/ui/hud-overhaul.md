@@ -331,7 +331,7 @@ Every surface after this pass uses at most 3 text sizes.
 *HUD3a (HUD row and dock skin):*
 - [ ] Text census: PL 0 and PP 0 (1 until ICON1), T ≤ 4.
 - [ ] `TicketButton` 168x48 at (12,12) built from `ticketStub`, OnAccent number ≥ 26 px; `GoalsButton` 48 at (188,12); `MogButton` **48x48 at (244,12)**; no word on Goals or Mog.
-- [ ] Dock positions and sizes exactly as HUD1; each cell is an `arcadeButton`; Spin! has a Pink ring and 10 `SpinBulb` children, each inside the cap edge and ≥ 4 px from the icon.
+- [ ] Dock positions and sizes exactly as HUD1; each cell is an `arcadeButton`; Spin! has a Pink ring and 10 `SpinBulb` descendants (inside a `SpinBulbs` frame), each inside the cap edge and ≥ 4 px from the icon.
 - [ ] `("tickets", 30)` on a fresh profile lights 6 bulbs; `("tickets", 20)` more lights 10, turns them Good and plays one 0.6 s chase; a restricted profile with only bought tickets shows 0.
 - [ ] T: captions `Spin!`, `Customize`, `Emotes`, `Help` at ≥ 16 px with none clipped; Spin! shows `N/50`.
 - [ ] Nothing in the HUD tweens at rest (no `Heartbeat` connection, no playing tween 2 s after the last change).

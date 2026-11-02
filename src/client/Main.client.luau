@@ -395,6 +395,7 @@ Quests.start(hud, function()
 		or Tournament.cardOpen()
 		or (mogHud ~= nil and mogHud.Enabled == true)
 end, toastGui)
+require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
 Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	clearWaiting()
 	-- Let the final board stay visible for a moment under the results.

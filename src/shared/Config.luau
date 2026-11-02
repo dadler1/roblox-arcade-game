@@ -118,6 +118,27 @@ Config.UIKit = {
 	CountdownGoSeconds = 0.6, -- how long GO! stays
 	CountdownPop = 1.5, -- each number starts this big and settles
 	PillHeight = 36, -- px
+	-- The arcade kit (client/UIArcade, shared/ArcadeKit; card KIT2)
+	BulbSize = 6, -- px: a marquee or panel bulb
+	MarqueeBulbs = 12, -- bulbs along a cabinet panel's title plate
+	ChaseSeconds = 0.6, -- one lap of lit bulbs
+	FlySeconds = 0.5, -- one earned-ticket stub, from the card to the counter
+	FlyStagger = 0.04, -- between stubs
+	FlyMax = 8, -- stubs for any one gain
+	TicketsPerStub = 3, -- one stub per this many tickets earned
+	HeroMinShare = 0.2, -- a surface's hero covers at least this share of its panel
+	CountUpSeconds = 0.4, -- a counter counting to a new value
+	SwellScale = 1.12, -- a ticket stub swells to this when tickets land...
+	SwellSeconds = 0.18, -- ...and settles in this long
+	RaysSeconds = 1.2, -- a reveal's rays fade out over this long
+	PlateHeight = 48, -- px: a cabinet panel's marquee title plate
+	-- Ticket stub sizes: W x H, number size, icon size.
+	Stubs = {
+		hud = { w = 168, h = 48, font = 28, icon = 28 },
+		title = { w = 112, h = 36, font = 22, icon = 22 },
+		mini = { w = 88, h = 30, font = 18, icon = 18 },
+		big = { w = 200, h = 72, font = 48, icon = 40 },
+	},
 }
 
 -- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
@@ -134,6 +155,7 @@ Config.Hud = {
 	Gap = 8,
 	TouchBottomReserve = 190, -- px: kept free at the bottom of a touch screen (the thumb zone)
 	MouseBottom = 12,
+	SpinBulbs = 10, -- bulbs in the Spin! ring: one per 5 earned tickets toward the Basic Wheel (HUD3a)
 	SpinPulseSeconds = 2.5, -- the Spin! outline pulses this long once a spin becomes affordable
 	SpinPulseThickness = 3, -- px added to the outline at the peak
 }
@@ -452,6 +474,14 @@ Config.WheelArt = {
 	SliversPerWedge = 12, -- radial slivers that fill one wedge
 	RimThickness = 12, -- pixels
 	HubNameMinWheel = 260, -- px: the wheel name shows in the hub only on a wheel this wide
+	MiniSlivers = 3, -- slivers per wedge on a small wheel (UI.wheelArt), so a card's wheel stays under 40 instances
+	SmallWheel = 200, -- px: a wheel under this draws MiniSlivers and square rim bulbs
+	-- A wheel's tier changes only its rim and bulbs, never its wedges.
+	Tiers = {
+		basic = { bulbs = 8, rim = "chrome" },
+		epic = { bulbs = 12, rim = "pink" },
+		super = { bulbs = 16, rim = "double" },
+	},
 }
 
 -- The prize wheel in the lobby turns when anyone in the server spins (at most
