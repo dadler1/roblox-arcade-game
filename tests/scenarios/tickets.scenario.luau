@@ -208,15 +208,47 @@ return function(t)
 		end
 		w:expectEqual("the balance is unchanged", Game.tickets(w, ann), before)
 		w:expectEqual("the cap record is unchanged", Game.profile(w, ann).snackDrop.earned, 0)
-		-- Known gap (see the Phase 1 report): TicketService.payCapped does not validate its score.
-		-- A NaN would turn the cap record into NaN, which the data store refuses to save. Scores come
-		-- from server-side replays (integers), so it is not reachable from a client; there is no
-		-- check here because a fix belongs in TicketService, not in the test.
 		-- A player without a profile is paid nothing, not an error.
 		local ghost = w.instances.new("Player")
 		ghost.UserId = 999
 		w:expectEqual("no profile, no payout", Tickets.paySnake(ghost, 100).tickets, 0)
 		w:expect("and no error", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "invalid scores pay nothing and leave the cap record valid", { isStudio = true }, function(w)
+		local _, Config = boot(w)
+		local Tickets = w:require("src/server/TicketService.luau")
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local before = Game.tickets(w, ann)
+		local invalid = {
+			{ "NaN", 0 / 0 },
+			{ "+inf", math.huge },
+			{ "-inf", -math.huge },
+			{ "negative", -1000 },
+			{ "a string", "1000" },
+			{ "a table", {} },
+			{ "a boolean", true },
+		}
+		for _, game in SOLO do
+			local rec = Game.profile(w, ann)[game.field]
+			for _, case in invalid do
+				local ok, pay = pcall(Tickets[game.method], ann, case[2])
+				w:expect(game.method .. " with " .. case[1] .. " does not throw", ok)
+				w:expectEqual(game.method .. " with " .. case[1] .. " pays nothing", ok and pay.tickets or -1, 0)
+				w:expect(game.method .. " with " .. case[1] .. " leaves a valid cap record", rec.earned == 0 and rec.t == rec.t)
+			end
+			local ok, pay = pcall(Tickets[game.method], ann, nil)
+			w:expect(game.method .. " with nil does not throw", ok)
+			w:expectEqual(game.method .. " with nil pays nothing", ok and pay.tickets or -1, 0)
+			w:expectEqual(game.method .. " recorded nothing", rec.earned, 0)
+		end
+		w:expectEqual("no balance moved", Game.tickets(w, ann), before)
+		w:expect("no handler errors", #w.scheduler.errors == 0)
+		-- Today's behaviour for a huge but finite score is kept: it pays the daily cap, no more.
+		local cap = Config.Payouts.SnackDrop.dailyCap
+		w:expectEqual("a huge finite score pays exactly the cap", Tickets.paySnackDrop(ann, 1e300).tickets, cap)
+		w:expectEqual("and the record is a finite number", Game.profile(w, ann).snackDrop.earned, cap)
+		w:expectEqual("the balance moved by the cap", Game.tickets(w, ann), before + cap)
 	end)
 
 	scenario(t, "Mountain Racers practice pays its small daily cap", { isStudio = true }, function(w)

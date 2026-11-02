@@ -69,6 +69,16 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 	return { tickets = amount, note = note }
 end
 
+-- Whole ticket units in a score, or 0 for anything that is not a finite,
+-- non-negative number (nil, a string, NaN, infinity, a negative). A NaN here
+-- would poison the cap record, which the data store refuses to save.
+local function unitsOf(score: any, perTicket: number): number
+	if type(score) ~= "number" or score ~= score or score < 0 or score == math.huge then
+		return 0
+	end
+	return score // perTicket
+end
+
 -- Single-player games pay up to a daily cap, tracked per game in the
 -- profile field `capField`. The cap window starts at the first payout.
 local function payCapped(player: Player, base: number, capField: string, dailyCap: number, gameName: string, gameKey: string): Payout
@@ -102,12 +112,12 @@ end
 
 function TicketService.paySnake(player: Player, fruit: number): Payout
 	local cfg = Config.Payouts.Snake
-	return payCapped(player, fruit // cfg.fruitPerTicket, "snake", cfg.dailyCap, "Snake", "Snake")
+	return payCapped(player, unitsOf(fruit, cfg.fruitPerTicket), "snake", cfg.dailyCap, "Snake", "Snake")
 end
 
 function TicketService.paySnackDrop(player: Player, score: number): Payout
 	local cfg = Config.Payouts.SnackDrop
-	return payCapped(player, score // cfg.pointsPerTicket, "snackDrop", cfg.dailyCap, "Snack Drop", "SnackDrop")
+	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "snackDrop", cfg.dailyCap, "Snack Drop", "SnackDrop")
 end
 
 function TicketService.payRacePractice(player: Player): Payout
@@ -117,12 +127,12 @@ end
 
 function TicketService.payRunEscape(player: Player, score: number): Payout
 	local cfg = Config.Payouts.RunEscape
-	return payCapped(player, score // cfg.pointsPerTicket, "runEscape", cfg.dailyCap, "Run and Escape", "RunEscape")
+	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "runEscape", cfg.dailyCap, "Run and Escape", "RunEscape")
 end
 
 function TicketService.payBasketToss(player: Player, score: number): Payout
 	local cfg = Config.Payouts.BasketToss
-	return payCapped(player, score // cfg.pointsPerTicket, "basketToss", cfg.dailyCap, "Basket Toss", "BasketToss")
+	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "basketToss", cfg.dailyCap, "Basket Toss", "BasketToss")
 end
 
 return TicketService

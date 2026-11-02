@@ -143,4 +143,13 @@ return {
 		runs = "regulars.scenario",
 		caughtBy = "a corner boxed in by walls is dropped, and nobody is placed on it",
 	},
+	{
+		id = "score-guard-removed",
+		bug = "TicketService no longer checks a solo-game score is a finite, non-negative number",
+		file = "src/server/TicketService.luau",
+		find = [[	if type(score) ~= "number" or score ~= score or score < 0 or score == math.huge then]],
+		replace = "	if false then",
+		runs = "tickets.scenario",
+		caughtBy = "invalid scores pay nothing and leave the cap record valid",
+	},
 }
