@@ -24,6 +24,9 @@ return function(t)
 		pad = { Vector3.new(137.4, 0.7, -20), Vector3.new(142.6, 0.7, -20) },
 		stage = { Vector3.new(125, 3.1, -35), Vector3.new(139, 3.1, -35) },
 		inPlace = { Vector3.new(10, 3, 4), Vector3.new(22, 3, -9) },
+		-- VR3's redesigned arena: contestants 3 times as far apart as before (stage 14 -> 42, pad 6 -> 18).
+		wideStage = { Vector3.new(79, 2.05, -77), Vector3.new(121, 2.05, -77) },
+		widePad = { Vector3.new(91, -3.95, -46), Vector3.new(109, -3.95, -46) },
 	}
 
 	local function contexts()
@@ -208,6 +211,64 @@ return function(t)
 	t.check(
 		"every sampled shot turns at most the limit (worst " .. ("%.1f"):format(rateWorst) .. " deg/s in " .. rateWorstName .. ")",
 		rateWorst <= cfg.MaxTurnDegPerSec
+	)
+
+	-- Wide pairs: a two-shot written in the pair frame pulls back until both contestants fit across the frame.
+	t.equal("a pair that already fits keeps the shot as written", MogShots.pairDistance(9.5, 42, 5.2, MogShots.LandscapeAspect), 9.5)
+	t.check("a pair 42 apart needs a pull-back", MogShots.pairDistance(9.5, 42, 42, MogShots.LandscapeAspect) > 28)
+	t.equal("but never past the cap", MogShots.pairDistance(9.5, 42, 400, MogShots.LandscapeAspect), cfg.MaxPairDistance)
+	t.equal("a shot already farther back than the cap is left alone", MogShots.pairDistance(60, 42, 400, MogShots.LandscapeAspect), 60)
+	t.check(
+		"an upright phone needs far more room than a landscape one",
+		MogShots.pairDistance(9.5, 50, 18, MogShots.PortraitAspect) > MogShots.pairDistance(9.5, 50, 18, MogShots.LandscapeAspect)
+	)
+	local fitChecked = 0
+	for _, setId in MogShots.SetIds do
+		for _, shot in MogShots.Sets[setId] do
+			if shot.from.anchor == "pair" and shot.from.offset.Z > 0 and shot.variant ~= "portrait" then
+				for _, name in { "pad", "stage", "widePad", "wideStage" } do
+					local ctx = MogShots.context(layouts[name], { seat = 1, spots = arenaSpots })
+					local steps = 4
+					for i = 0, steps do
+						local pose = MogShots.pose(shot, shot.seconds * i / steps, ctx)
+						local flat = Vector3.new(pose.look.X - pose.position.X, 0, pose.look.Z - pose.position.Z).Unit
+						local half = math.atan(math.tan(math.rad(pose.fov) / 2) * MogShots.LandscapeAspect)
+						for k = 1, 2 do
+							local toChest = Vector3.new(ctx.chest[k].X - pose.position.X, 0, ctx.chest[k].Z - pose.position.Z)
+							local angle = math.acos(math.clamp(flat:Dot(toChest.Unit), -1, 1)) + math.atan(MogShots.PairMargin / toChest.Magnitude)
+							fitChecked += 1
+							if angle > half + 1e-6 then
+								t.check(
+									("%s/%s in %s: contestant %d fits across a 16:9 frame (%.1f > %.1f deg)"):format(
+										setId,
+										shot.id,
+										name,
+										k,
+										math.deg(angle),
+										math.deg(half)
+									),
+									false
+								)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	t.check("the fit check covered many two-shots", fitChecked > 200)
+	local wideCtx = MogShots.context(layouts.wideStage, { seat = 1, spots = arenaSpots })
+	local reveal = MogShots.pose(MogShots.get("casual", "reveal"), 0, wideCtx)
+	t.check(
+		"the reveal two-shot at 42 apart stands off 23 to 45 studs (it was 10)",
+		(reveal.position - wideCtx.pair.Position).Magnitude > 23 and (reveal.position - wideCtx.pair.Position).Magnitude <= cfg.MaxPairDistance + 5
+	)
+	local singleClose = MogShots.pose(MogShots.get("casual", "introSeat1"), 0, wideCtx)
+	t.check("the close-up on seat 1 is unchanged by the spacing (6 studs from the face)", (singleClose.position - wideCtx.chest[1]).Magnitude < 7.5)
+	local padCtx = MogShots.context(layouts.pad, { seat = 1, spots = arenaSpots })
+	t.check(
+		"shots for avatars 5.2 apart are exactly as written",
+		math.abs((MogShots.pose(MogShots.get("casual", "reveal"), 0, padCtx).position - padCtx.pair.Position).Magnitude - math.sqrt(3.5 ^ 2 + 9.5 ^ 2)) < 1e-6
 	)
 
 	-- Calm: nothing moving is ever a Calm replacement.

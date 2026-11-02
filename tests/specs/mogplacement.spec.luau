@@ -63,6 +63,17 @@ return function(t)
 	t.equal("nothing to go back to", plan("pad", "end", false, true), "stay")
 	t.equal("in place nobody was moved, so nobody goes back", plan("inPlace", "end", true, true), "stay")
 	t.equal("the stage is the tournament's own", plan("stage", "end", true, true), "stay")
+	-- VR3's marks stand 3 times as far apart (stage 42, pad 18): placement only depends on the line through them.
+	for _, pair in { { 79, 121 }, { 91, 109 } } do
+		local m1, m2 = Vector3.new(pair[1], 2, -77), Vector3.new(pair[2], 2, -77)
+		local wideAt1, wideFace1 = MogPlacement.standAt(m1, m2, 3, 3)
+		local wideAt2, wideFace2 = MogPlacement.standAt(m2, m1, 3, 3)
+		t.equal(("marks %d apart: contestant 1 is placed 3 behind the first mark"):format(pair[2] - pair[1]), wideAt1.X, pair[1] - 3)
+		t.equal("...and contestant 2 behind the second", wideAt2.X, pair[2] + 3)
+		t.check("...each faces the other mark level with themselves", wideFace1.X == pair[2] and wideFace2.X == pair[1] and wideFace1.Y == wideAt1.Y)
+		t.check("...and both stay on the line through the marks", wideAt1.Z == -77 and wideAt2.Z == -77)
+	end
+
 	-- Every way out has an answer.
 	for _, layoutName in { "pad", "inPlace", "stage" } do
 		for _, reason in { "left", "end", "report", "error", "died", "removing", "ingame" } do

@@ -929,12 +929,62 @@ end
 
 export type Pose = { position: Vector3, look: Vector3, fov: number, shake: number }
 
+-- How far from the pair a two-shot has to stand for both avatars to fit across the frame. The shots are
+-- written for avatars a few studs apart (a pad); contestants on the stage or a wide pad stand much
+-- farther apart, so a shot written in the pair frame pulls back as far as the pair needs, with the
+-- narrowest field of view it uses, a body's half width of margin and the frame's aspect (16:9 for a
+-- landscape screen, the upright phone's 401:778 for a portrait variant). It never pulls back past
+-- Config.MogCutscene.MaxPairDistance (an upright phone cannot fit two contestants far apart: the
+-- singles are the way to see each of them), and a shot already farther back than that stays as written.
+MogShots.LandscapeAspect = 16 / 9
+MogShots.PortraitAspect = 401 / 778
+MogShots.PairMargin = 1.5
+
+-- Both avatars (a body's half width, PairMargin, either side of its chest) are inside the frame when the angle
+-- from the look direction to the farther edge of the avatar is at most half the horizontal field of view.
+local function fits(distance: number, span: number, half: number): boolean
+	local angle = math.atan2(span / 2, distance) + math.atan2(MogShots.PairMargin, math.sqrt(distance * distance + span * span / 4))
+	return angle <= half
+end
+
+function MogShots.pairDistance(distance: number, fov: number, span: number, aspect: number): number
+	local half = math.atan(math.tan(math.rad(fov) / 2) * aspect)
+	local limit = math.max(distance, Config.MogCutscene.MaxPairDistance)
+	if fits(distance, span, half) then
+		return distance
+	end
+	local lo, hi = distance, limit
+	if not fits(hi, span, half) then
+		return limit -- too wide to fit even at the cap
+	end
+	for _ = 1, 24 do
+		local mid = (lo + hi) / 2
+		if fits(mid, span, half) then
+			hi = mid
+		else
+			lo = mid
+		end
+	end
+	return hi
+end
+
+local function fitted(ref: Ref, shot: Shot, ctx: Context): Ref
+	if ref.anchor ~= "pair" or ref.offset.Z <= 0 then
+		return ref
+	end
+	local span = (ctx.chest[2] - ctx.chest[1]).Magnitude
+	local aspect = if shot.variant == "portrait" then MogShots.PortraitAspect else MogShots.LandscapeAspect
+	local fov = math.min(shot.fov[1], shot.fov[2]) - (if shot.ease[1] == "Back" then 2 else 0) -- a Back ease overshoots the field of view a little
+	local z = MogShots.pairDistance(ref.offset.Z, fov, span, aspect)
+	return if z == ref.offset.Z then ref else { anchor = ref.anchor, offset = Vector3.new(ref.offset.X, ref.offset.Y, z) }
+end
+
 -- The camera pose of a shot `t` seconds in.
 function MogShots.pose(shot: Shot, t: number, ctx: Context): Pose
 	local alpha = if shot.seconds > 0 then math.clamp(t / shot.seconds, 0, 1) else 1
 	local k = MogShots.ease(shot.ease[1], shot.ease[2], alpha)
-	local p0 = MogShots.anchorPoint(shot.from, ctx)
-	local p1 = if shot.to then MogShots.anchorPoint(shot.to, ctx) else p0
+	local p0 = MogShots.anchorPoint(fitted(shot.from, shot, ctx), ctx)
+	local p1 = if shot.to then MogShots.anchorPoint(fitted(shot.to, shot, ctx), ctx) else p0
 	return {
 		position = p0:Lerp(p1, k),
 		look = MogShots.anchorPoint(shot.look, ctx),

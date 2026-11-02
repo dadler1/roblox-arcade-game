@@ -13,9 +13,11 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local ArenaKitPlan = require(script.Parent:FindFirstChild("ArenaKitPlan") or game.ReplicatedStorage.Shared.ArenaKitPlan)
+local CrowdPlan = require(script.Parent:FindFirstChild("CrowdPlan") or game.ReplicatedStorage.Shared.CrowdPlan)
 
 local ArenaDress = {}
 
@@ -30,6 +32,18 @@ local STYLES = {
 	neonCyan = { VenueStyle.Cyan, NEON },
 	chrome = { Color3.fromRGB(190, 196, 222), METAL },
 	cable = { Color3.fromRGB(70, 70, 90), SMOOTH },
+}
+-- The fans' tints: the neon colours and two pale ones, each softened toward white so the skin and the
+-- clothes of the mesh still read.
+local FAN_TINTS = {
+	VenueStyle.Magenta,
+	VenueStyle.Cyan,
+	VenueStyle.Purple,
+	VenueStyle.Orange,
+	VenueStyle.Lime,
+	VenueStyle.Sun,
+	Color3.fromRGB(235, 235, 245),
+	Color3.fromRGB(255, 190, 230),
 }
 local SCREEN_GLASS = Color3.fromRGB(12, 10, 26) -- the blank faces of the scoreboard and the ribbons
 
@@ -208,6 +222,76 @@ function ArenaDress.setShowMode(arena: Instance, on: boolean)
 	end
 end
 
+-- The crowd: one MeshPart per fan (Shared/CrowdPlan says where), in a Model called Fans in the arena
+-- group, apart from the Dress model so the crowd's own budget (Config.ArenaCrowd.Budget) is counted
+-- separately from the arena's. The fans are static decor: anchored, no collision, not queried, no
+-- lights. client/ArenaCrowd animates them, finding the Model by the Config.ArenaCrowd.Tag tag (added at
+-- the cutover from the CutoverTag attribute while the arena is staged). Returns the number of fans.
+function ArenaDress.dressCrowd(arena: Model, ctx: any, lookup: ((string) -> Model?)?): (number, { string })
+	local find = lookup or VenueKit.template
+	local cfg = Config.ArenaCrowd
+	local old = arena:FindFirstChild("Fans")
+	if old then
+		old:Destroy()
+	end
+	local templates, missing = {}, {}
+	for i, name in cfg.Templates do
+		templates[i] = find(name)
+		if not templates[i] then
+			table.insert(missing, name)
+			warnOnce(name)
+		end
+	end
+	local fallback = templates[1] or templates[2]
+	local fans = Instance.new("Model")
+	fans.Name = "Fans"
+	fans:SetAttribute("Role", "ArenaCrowd")
+	local count = 0
+	if fallback then
+		for _, m in CrowdPlan.build(ctx.layout, cfg).members do
+			local template = templates[m.variant] or fallback
+			local copy = template:Clone()
+			local part
+			for _, d in copy:GetDescendants() do
+				if d:IsA("BasePart") then
+					part = part or d
+				end
+			end
+			if part then
+				local height = cfg.Height * m.scale
+				part.Size = part.Size * (height / part.Size.Y)
+				part.CFrame = CFrame.new(m.x + ctx.off, m.y + height / 2, m.z) * CFrame.Angles(0, math.rad(m.yaw), 0)
+				part.Name = m.id
+				-- MeshPart.Color does not tint a textured mesh; a SurfaceAppearance over the same texture does.
+				local tint = FAN_TINTS[m.tint]:Lerp(Color3.new(1, 1, 1), 0.3)
+				part.Color = tint
+				if part:IsA("MeshPart") and part.TextureID ~= "" then
+					local look = Instance.new("SurfaceAppearance")
+					look.ColorMap = part.TextureID
+					pcall(function()
+						look.Color = tint
+					end)
+					look.Parent = part
+				end
+				part:SetAttribute("Phase", m.phase)
+				part:SetAttribute("Wave", m.wave)
+				part:SetAttribute("Tier", m.tier)
+				inert(part)
+				part.Parent = fans
+				count += 1
+			end
+			copy:Destroy()
+		end
+	end
+	if ctx.staged then
+		fans:SetAttribute("CutoverTag", cfg.Tag) -- VenueV2.tagLandmarks adds the tag at the cutover
+	else
+		CollectionService:AddTag(fans, cfg.Tag)
+	end
+	fans.Parent = arena
+	return count, missing
+end
+
 -- Dresses `arena` (the MogArena group) with the plan for `ctx.layout`. `shell` is the venue's Shell folder,
 -- where the rim and mouth walls are. `lookup` finds a template by name (default: ServerStorage.ArcadeKit).
 -- Returns { parts, lights, missing = { names } }.
@@ -310,7 +394,11 @@ function ArenaDress.dress(arena: Model, shell: Instance?, ctx: any, lookup: ((st
 			count += 1
 		end
 	end
-	return { parts = count, lights = #lights, missing = missing, planned = ArenaKitPlan.partCount(plan) }
+	local fanCount, fanMissing = ArenaDress.dressCrowd(arena, ctx, find)
+	for _, name in fanMissing do
+		table.insert(missing, name)
+	end
+	return { parts = count, lights = #lights, missing = missing, planned = ArenaKitPlan.partCount(plan), fans = fanCount }
 end
 
 return ArenaDress

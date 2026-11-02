@@ -58,19 +58,18 @@ local function lineBox(
 	}
 end
 
+local PILASTER_CLEAR = 6 -- studs a pilaster keeps from a stage mark
+
 -- The stage fascia: a skirt of dark panel, a magenta light strip, a cyan lip and a plinth round the
 -- thrust and the deck front, with a pilaster at each corner.
 local function fascia(layout: any, plan: any)
 	local a = layout.arena
 	local t = a.thrust
 	local y0, y1 = a.pitY, a.stageY
-	local pitNorth = { a.pitPoly[1], a.pitPoly[2] } -- the pit's north flat (the deck's front edge)
 	local runs = {
 		{ name = "ThrustWest", from = { t.x0, t.z0 }, to = { t.x0, t.z1 }, n = { -1, 0 } },
 		{ name = "ThrustEnd", from = { t.x0, t.z1 }, to = { t.x1, t.z1 }, n = { 0, 1 } },
 		{ name = "ThrustEast", from = { t.x1, t.z1 }, to = { t.x1, t.z0 }, n = { 1, 0 } },
-		{ name = "FrontWest", from = { pitNorth[1][1], t.z0 }, to = { t.x0, t.z0 }, n = { 0, 1 } },
-		{ name = "FrontEast", from = { t.x1, t.z0 }, to = { pitNorth[2][1], t.z0 }, n = { 0, 1 } },
 	}
 	for _, r in runs do
 		local h = y1 - y0
@@ -80,16 +79,30 @@ local function fascia(layout: any, plan: any)
 		table.insert(plan.parts, lineBox("Fascia_" .. r.name .. "_Lip", "neonCyan", r.from, r.to, r.n, 0.9, 0.3, 0.45, y1 - 0.15))
 		table.insert(plan.parts, lineBox("Fascia_" .. r.name .. "_Plinth", "plinth", r.from, r.to, r.n, 0.9, 0.9, 0.45, y0 + 0.45))
 	end
-	-- Pilasters on the thrust's four corners and the two ends of the deck-front runs.
-	local corners = {
-		{ t.x0, t.z0 },
-		{ t.x1, t.z0 },
-		{ t.x0, t.z1 },
-		{ t.x1, t.z1 },
-		{ pitNorth[1][1], t.z0 },
-		{ pitNorth[2][1], t.z0 },
-	}
-	for i, c in corners do
+	-- Pilasters on the corners and along the runs (one every 13 studs at most), but never within
+	-- PILASTER_CLEAR of a stage mark: that is where a contestant stands.
+	local spots, seen = {}, {}
+	local function add(x: number, z: number)
+		local key = ("%.2f,%.2f"):format(x, z)
+		if seen[key] then
+			return
+		end
+		seen[key] = true
+		for _, m in layout.hooks.stageMarks do
+			if (m.x - x) ^ 2 + (m.z - z) ^ 2 < PILASTER_CLEAR ^ 2 then
+				return
+			end
+		end
+		table.insert(spots, { x, z })
+	end
+	for _, r in runs do
+		local dx, dz = r.to[1] - r.from[1], r.to[2] - r.from[2]
+		local pieces = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / 13))
+		for k = 0, pieces do
+			add(r.from[1] + dx * k / pieces, r.from[2] + dz * k / pieces)
+		end
+	end
+	for i, c in spots do
 		table.insert(plan.meshes, {
 			id = "Pilaster" .. i,
 			template = "Pilaster",
@@ -157,13 +170,15 @@ end
 
 -- Two lighting trusses over the pit: B (front, over the pad side) and A (back, behind the marks),
 -- each tiled from truss segments and hung from the dome by four cables.
-local TRUSS = { y = 38, from = 82, to = 118, segment = 4.5, section = { 4.2, 3.6 } }
+local TRUSS = { y = 38, reach = 15, segment = 4.5, section = { 4.2, 3.6 } } -- spans the marks and `reach` studs beyond each
 local TRUSS_ZS = { B = -52, A = -80 }
 
 local function trusses(layout: any, plan: any)
-	local count = math.floor((TRUSS.to - TRUSS.from) / TRUSS.segment + 0.5)
+	local marks = layout.hooks.stageMarks
+	local from, to = marks[1].x - TRUSS.reach, marks[#marks].x + TRUSS.reach
+	local count = math.floor((to - from) / TRUSS.segment + 0.5)
 	local len = count * TRUSS.segment
-	local mid = (TRUSS.from + TRUSS.to) / 2
+	local mid = (from + to) / 2
 	for name, z in TRUSS_ZS do
 		for i = 1, count do
 			table.insert(plan.meshes, {
@@ -225,16 +240,17 @@ local function cans(layout: any, plan: any)
 		end
 	end
 	local m1, m2 = marks[1].x, marks[2].x
+	local mid = (m1 + m2) / 2
 	can("CanKey1", "B", m1 - 7, "Key", 1)
-	can("CanDecorB1", "B", m1 - 3, nil, nil)
-	can("CanFill1", "B", m1 + 1, "Fill", 1)
-	can("CanFill2", "B", m2 - 1, "Fill", 2)
-	can("CanDecorB2", "B", m2 + 3, nil, nil)
+	can("CanFill1", "B", m1 + 7, "Fill", 1)
+	can("CanDecorB1", "B", mid - 7, nil, nil)
+	can("CanDecorB2", "B", mid + 7, nil, nil)
+	can("CanFill2", "B", m2 - 7, "Fill", 2)
 	can("CanKey2", "B", m2 + 7, "Key", 2)
 	can("CanBack1", "A", m1, "Back", 1)
 	can("CanBack2", "A", m2, "Back", 2)
-	can("CanDecorA1", "A", m1 - 9, nil, nil)
-	can("CanDecorA2", "A", m2 + 9, nil, nil)
+	can("CanDecorA1", "A", m1 - 12, nil, nil)
+	can("CanDecorA2", "A", m2 + 12, nil, nil)
 end
 
 -- Four fills on the trusses' ends (the "bowl fills" the show mode dims) and two surface lights on
@@ -469,11 +485,14 @@ local function decor(layout: any, plan: any)
 	local target = { a.focus.x, floor + 3, (a.thrust.z0 + a.thrust.z1) / 2 }
 	table.insert(
 		plan.meshes,
-		{ id = "Dolly", template = "Dolly", group = "Decor", x = 82, y = floor + 2.2, z = -81, size = { 2.9, 4.4, 3.2 }, faceTo = target }
+		{ id = "Dolly", template = "Dolly", group = "Decor", x = 72.5, y = floor + 2.2, z = -62, size = { 2.9, 4.4, 3.2 }, faceTo = target }
 	)
-	table.insert(plan.meshes, { id = "Crane", template = "Crane", group = "Decor", x = 118, y = floor + 6, z = -81, size = { 5.4, 12, 11.3 }, faceTo = target })
+	table.insert(
+		plan.meshes,
+		{ id = "Crane", template = "Crane", group = "Decor", x = 127.5, y = floor + 6, z = -62, size = { 5.4, 12, 11.3 }, faceTo = target }
+	)
 	for i, dx in { -1.2, 1.2 } do
-		table.insert(plan.parts, { name = "DollyTrack" .. i, style = "chrome", x = 82 + dx, y = floor + 0.15, z = -81, sx = 0.4, sy = 0.3, sz = 12, yaw = 0 })
+		table.insert(plan.parts, { name = "DollyTrack" .. i, style = "chrome", x = 72.5 + dx, y = floor + 0.15, z = -62, sx = 0.4, sy = 0.3, sz = 12, yaw = 0 })
 	end
 end
 

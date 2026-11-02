@@ -59,10 +59,11 @@ return function(t)
 
 	-- The undressed arena plus the dressing stays inside 500 parts.
 	local OFFSET = Config.Venue.StagedOffsetX
-	local function countParts(inst: any): number
+	-- The crowd (Model "Fans") has its own budget (Config.ArenaCrowd.Budget), so the arena's count leaves it out.
+	local function countParts(inst: any, withFans: boolean?): number
 		local n = 0
 		for _, d in inst:GetDescendants() do
-			if d:IsA("BasePart") then
+			if d:IsA("BasePart") and (withFans or not d:FindFirstAncestor("Fans")) then
 				n += 1
 			end
 		end
@@ -83,6 +84,7 @@ return function(t)
 		for i, partName in partNames do
 			local part = roblox.Instance.new("MeshPart")
 			part.Name = partName
+			part.TextureID = "rbxassetid://1"
 			part.Size = roblox.Vector3.new(size[1], size[2] / #partNames, size[3])
 			part.CFrame = roblox.CFrame.new(0, (i - 0.5) * size[2] / #partNames, 0)
 			part.Parent = model
@@ -97,6 +99,8 @@ return function(t)
 		SpotCan = fakeTemplate("SpotCan", { "housing", "lens", "yoke bracket" }, { 2, 2.4, 1.5 }, "+Z"),
 		Dolly = fakeTemplate("Dolly", { "camera", "dolly platform", "wheels" }, { 2.2, 3.5, 2.4 }, "+Z"),
 		Crane = fakeTemplate("Crane", { "base and mast", "boom arm", "camera head" }, { 2.7, 6, 5.6 }, "+Z"),
+		CrowdFanA = fakeTemplate("CrowdFanA", { "body_geom" }, { 2.2, 2.6, 0.9 }),
+		CrowdFanB = fakeTemplate("CrowdFanB", { "body_geom" }, { 1.8, 2.4, 1.1 }),
 		ArenaScoreboard = fakeTemplate("ArenaScoreboard", { "frame_geom", "screen faces_geom", "chains_geom", "underside cap_geom" }, { 6.95, 9, 6.95 }, "-Z"),
 	}
 	local function lookup(name: string): any
@@ -108,7 +112,7 @@ return function(t)
 		return nil
 	end)
 	t.equal("a missing kit still builds the part-made pieces", bare.parts, #plan.parts)
-	t.equal("and lists every template that is missing", #bare.missing, 8)
+	t.equal("and lists every template that is missing (8 for the arena, 2 for the crowd)", #bare.missing, 10)
 	t.equal("no light is placed without its host", bare.lights, 2) -- the two screen lights sit on blockout parts
 
 	local result = Dress.dress(arena, root.Shell, { off = OFFSET, layout = layout, staged = true }, lookup)
@@ -164,10 +168,16 @@ return function(t)
 
 	-- Clear of the stage marks and the thrust's edge --------------------------------------------------
 	local function lo_hi(part: any): (any, any)
+		-- The world box of a part: the half sizes projected on each axis through the rotation.
 		local half = part.Size / 2
-		local c = part.CFrame.Position
-		local reach = math.max(half.X, half.Y, half.Z) -- a safe bound for a rotated part
-		return roblox.Vector3.new(c.X - reach, c.Y - reach, c.Z - reach), roblox.Vector3.new(c.X + reach, c.Y + reach, c.Z + reach)
+		local cf = part.CFrame
+		local right, up, back = cf.RightVector, cf.UpVector, -cf.LookVector
+		local function reach(axis: string): number
+			return math.abs(right[axis]) * half.X + math.abs(up[axis]) * half.Y + math.abs(back[axis]) * half.Z
+		end
+		local c = cf.Position
+		local rx, ry, rz = reach("X"), reach("Y"), reach("Z")
+		return roblox.Vector3.new(c.X - rx, c.Y - ry, c.Z - rz), roblox.Vector3.new(c.X + rx, c.Y + ry, c.Z + rz)
 	end
 	local a = layout.arena
 	for i, mark in layout.hooks.stageMarks do
@@ -176,7 +186,9 @@ return function(t)
 			if d:IsA("BasePart") then
 				local lo, hi = lo_hi(d)
 				-- the standing space: from the deck to head height, in the ring the plan keeps clear
-				local near = (d.CFrame.Position.X - OFFSET - mark.x) ^ 2 + (d.CFrame.Position.Z - mark.z) ^ 2 < (a.markClearRadius - 3) ^ 2
+				local nx = math.clamp(mark.x + OFFSET, lo.X, hi.X) - (mark.x + OFFSET)
+				local nz = math.clamp(mark.z, lo.Z, hi.Z) - mark.z
+				local near = nx * nx + nz * nz < (a.markClearRadius - 3) ^ 2
 				if near and hi.Y > a.stageY + 0.3 and lo.Y < a.stageY + 6 then
 					table.insert(intruders, d.Name)
 				end

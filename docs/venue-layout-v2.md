@@ -217,7 +217,7 @@ arena = {
 	pit = { {86,-90}, {114,-90}, {132,-72}, {132,-44}, {114,-26}, {86,-26}, {68,-44}, {68,-72} },  -- apothem 32, y -4
 	pitY = -4, rimY = 0, tierCount = 3, tierRise = 4 / 3, tierDepth = 8,
 	stageDeck = { {76,-114}, {124,-114}, {140,-98}, {140,-90}, {60,-90}, {60,-98} }, stageY = 2,
-	thrust = { x0 = 90, x1 = 110, z0 = -90, z1 = -66 },
+	thrust = { x0 = 75, x1 = 125, z0 = -90, z1 = -69 }, -- VR3: was x 90..110, z -90..-66; its back corners sit on the wing stairs
 	mouth = { x0 = 86, x1 = 114, z = -2, rampRun = 24 },        -- 1:6 from y 0 down to the pit's S flat
 	balconyY = 16, -- deck top; rail top 18.5; open over the NW, N and NE sides (stage and screen)
 	balcony = { {43,-81.61}, {43,-34.39}, {76.39,-1}, {123.61,-1}, {157,-34.39}, {157,-81.61},
@@ -241,7 +241,7 @@ arena = {
 }
 ```
 
-- **Pit** 64 x 64 (was 72 x 62), an octagon. The thrust reaches from the deck's front edge (z -90) to z -66; the pad ring (z -53..-39) is 13 clear of it.
+- **Pit** 64 x 64 (was 72 x 62), an octagon. The thrust (VR3) reaches from the deck's front edge (z -90) to z -69 and is 50 wide (x 75..125); the pad ring (22 wide, z -57..-35) is 12 clear of it.
 - **Tiers** run 8 deep on all sides except the stage (north) and the mouth. The west, east and diagonal tiers sit at y -2.67, -1.33 and 0.
 - **Rotunda vs loop:** the rim is at apothem 56, the ramps at 57..67 and the loop's inner edge at 68.
 
@@ -262,15 +262,16 @@ Every spot is inside the rim, outside the pit and outside the mouth (the nearest
 | Hook | v1 redesign | **v2** |
 |---|---|---|
 | `Podium.PromptAnchor` | (100, 3.2, 12) | **(118, 3.2, 6)**, yaw 0: the mouth's east jamb, on the apron between the rim and the loop, off the spawn axis so it blocks neither the mouth nor the AisleSouth shot |
-| Stage marks | (93,2,-74) (107,2,-74) | unchanged |
+| Stage marks | (93,2,-74) (107,2,-74) | **(79,2,-77) (121,2,-77)**, 42 apart (VR3: 3x the 14 before; Daniel) |
 | `Screen.Display` | (100,34,-114) 44 x 24 yaw 0 | unchanged |
 | Scoreboard mirror | (100,53,-55) | **(100,53,-58)**, 24 x 14, 4 faces |
 | Ribbons | W (44,14,-55), E (156,14,-55), S (100,14,-1), 60 wide | **W (52,14,-58), E (148,14,-58), S (100,14,-10), 40 wide** (the balcony's inner faces) |
-| `ChallengePad` | (100,-4,-46), ring 14, marks (97 / 103, -4, -46) | unchanged |
+| `ChallengePad` | (100,-4,-46), ring 14, marks (97 / 103, -4, -46) | centre unchanged; **ring 22, marks (91 / 109, -4, -46)**, 18 apart (VR3: 3x the 6 before) |
 | Tunnel | (100,0,-150) (100,-3,-130) (100,2,-104) | **(100,0,-156)** (100,-3,-134) (100,2,-104) |
-| NextUpMarks | (93,2,-100) (107,2,-100) | unchanged (on the deck) |
+| NextUpMarks | (93,2,-100) (107,2,-100) | **(79,2,-100) (121,2,-100)** (VR3: straight behind the new marks) |
 | Wide | (100,22,-1) | **(100,22,-6)**, the bridge centre |
-| StageFront, PadSide, Reverse, Crane, Shoulder1/2, Overhead | | unchanged |
+| StageFront, PadSide, Reverse, Crane, Overhead | | unchanged |
+| Shoulder1 / Shoulder2 | (91,-1.5,-41) look (104,-2.5,-47) / (109,-1.5,-41) look (96,-2.5,-47) | **(85,-1.5,-41) look (110,-2.5,-47) / (115,-1.5,-41) look (90,-2.5,-47)** (VR3: still 6 behind and 5 toward the audience of each pad mark) |
 | BalconyWest / East | (44,20,-60) / (156,20,-60) | **(48,20,-58) / (152,20,-58)**, look (100,2,-74) |
 | AisleSouth | (100,5,28) | unchanged; it now looks under the bridge and through the mouth with nothing in the way |
 

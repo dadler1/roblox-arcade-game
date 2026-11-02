@@ -332,6 +332,7 @@ Quests.start(hud, function()
 		or (mogHud ~= nil and mogHud.Enabled == true)
 end, toastGui)
 require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
+require(script.Parent.ArenaCrowd).start() -- animates the Mog Arena crowd once the redesigned arena is live (inert until then)
 -- The ticket counter shows the payout when the tickets land, not before: while a payout is on its
 -- way the counter holds its old value and each landing stub adds its share.
 local resultsToken = 0 -- which results card is current; a stale card's timers and landings are ignored

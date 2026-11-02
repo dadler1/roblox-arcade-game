@@ -26,6 +26,33 @@ Config.Venue = {
 	},
 }
 
+-- The Mog Arena's crowd (VR3): static fans built into the staged arena (Shared/CrowdPlan places them,
+-- server/ArenaDress builds them) and animated on the client only (client/ArenaCrowd, Shared/CrowdMotion).
+-- The crowd has its own part budget, counted apart from the arena's 500.
+Config.ArenaCrowd = {
+	Budget = 160, -- MeshParts at most: anchored, no collision, not queried, no lights
+	Tag = "ArenaCrowd", -- on the Model that holds the fans (a CutoverTag while the arena is staged)
+	Templates = { "CrowdFanA", "CrowdFanB" }, -- ArcadeKit meshes, one MeshPart each
+	Height = 3.9, -- studs a fan stands with its arms up (before its own 0.92 to 1.08 scale)
+	MinSpacing = 2.4, -- studs between fans in a row; the plan widens it until the crowd fits the budget
+	BalconyMax = 36, -- fans on the balcony, in one row along its inner rail
+	BalconyMinStep = 5.5,
+	PaletteSize = 8, -- tints (VenueStyle neon colours and two pale ones)
+	-- Client animation.
+	UpdateHz = 10, -- one shared update loop, never faster than 10 per second
+	Range = 80, -- studs from the camera: farther fans stay still
+	MinQuality = 4, -- nothing animates at graphics quality level 3 or below (0 is Automatic)
+	BobHz = 1.3,
+	BobHeight = 0.18,
+	SwayDeg = 3,
+	CheerJump = 2.2, -- studs a fan jumps at a full cheer
+	CheerHz = 2.4,
+	CheerStretch = 0.1, -- arms up: the fan grows this much taller at the top of a jump
+	CheerAttack = 0.2,
+	CheerRelease = 0.8,
+	WaveSeconds = 0.9, -- a cheer takes this long to travel from the stage to the far side
+}
+
 Config.MaxPlayers = 24
 Config.CopiesPerGame = 3
 
@@ -778,6 +805,7 @@ Config.MogCutscene = {
 	OcclusionPadding = 0.6, -- studs the camera stays in front of a wall that blocks the view
 	MinCameraDistance = 1.5, -- studs, the closest the occlusion pull-in goes to the look point
 	ChestHeight = 4.5, -- studs above a mark: the pair frame sits at this height
+	MaxPairDistance = 40, -- studs: the most a two-shot pulls back to fit contestants far apart (MogShots.pairDistance)
 	MarkTopOffset = 0.05, -- half the thickness of a floor mark (its Position is its middle)
 	BehindDistance = 12.5, -- the blend-out ends this far behind the player (the default Custom distance)
 	SpectatorRange = 120, -- studs: MogShow reaches players this close to the pair

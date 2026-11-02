@@ -95,6 +95,8 @@ They never see pedestals or a pick before the reveal. The arena screen shows "A 
 - `cut`: true for a hard cut; otherwise a 0.3 s blend
 - `variant`: optional, `portrait` or `singles`
 
+**Wide pairs (VR3).** The two-shots were written for avatars about 5 studs apart. In the redesigned arena the stage marks are 42 apart and the pad marks 18, so `MogShots.pose` pulls a `pair`-anchored shot back along the pair frame's +Z until both avatars fit across the frame (narrowest field of view of the shot, a body's half width of margin, 16:9 for landscape and 401:778 for a portrait variant), up to `Config.MogCutscene.MaxPairDistance` (40). A pair that already fits keeps the shot as written, so the live pad is unchanged. An upright phone cannot fit two contestants 42 apart in one frame; it gets the pulled-back frame at the cap, and the close-ups (`me`, `them`, `seatN`) are unaffected.
+
 Shot sets: `casual`, `casualShort`, `stage`, `singles`, `spectator`. Shots are written in the pair frame, so the pad, the stage and the in-place fallback all reuse them, and AO2's arena rebuild can't break them (only `spot:` shots read `CameraSpot_*`).
 
 **CameraDirector.**

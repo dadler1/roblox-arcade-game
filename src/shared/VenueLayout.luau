@@ -37,7 +37,7 @@
 --   rim, pit, stageDeck   RECTS { x0, x1, z0, z1 }: bounding boxes of the polygons below (compat)
 --   rimPoly           8 points, apothem 56, y rimY        pitPoly   8 points, apothem 32, y pitY
 --   stageDeckPoly     6 points: the deck, top y stageY, front edge at z -90
---   thrust            RECT x 90..110, z -90..-66 (unchanged)      stageY, pitY, rimY  numbers
+--   thrust            RECT x 75..125, z -90..-69 (VR3 widened)    stageY, pitY, rimY  numbers
 --   mouth             { x0, x1, z, rampRun }  x 86..114, the ramp runs north from z -2
 --   tierCount, tierRise, tierDepth   3, 4/3, 8: tier t of a sector tops at pitY + t * tierRise
 --   tierSectors       { West, East, SouthWest, SouthEast, WingWest, WingEast } = polygons
@@ -786,7 +786,7 @@ local function buildRedesign()
 		tierRise = 4 / 3,
 		tierDepth = 8,
 		stageY = 2,
-		thrust = rect(90, 110, -90, -66),
+		thrust = rect(75, 125, -90, -69), -- VR3: 50 wide so the marks stand 42 apart (3x the 14 of layout v2); its back corners sit on the wing stairs
 		mouth = { x0 = 86, x1 = 114, z = -2, rampRun = 24 }, -- 1:6 from y 0 down to the pit's south flat
 		balconyY = 16, -- deck top; rail top 18.5; open over the NW, N and NE sides (stage and screen)
 		balcony = {
@@ -850,7 +850,7 @@ local function buildRedesign()
 		-- Podium.PromptAnchor: the mouth's east jamb, on the apron between the rim and the loop.
 		podium = { promptAnchor = point(118, 3.2, 6), yaw = 0 },
 		-- Stage children with Contestant 1 and 2, on the thrust.
-		stageMarks = { point(93, 2, -74), point(107, 2, -74) },
+		stageMarks = { point(79, 2, -77), point(121, 2, -77) }, -- 42 apart (was 14: 93 and 107 at z -74)
 		-- Screen.Display, 44 x 24, facing +z. ScreenMirror parts copy its labels on the client.
 		screen = { center = point(100, 34, -114), width = 44, height = 24, yaw = 0 },
 		screenMirrors = {
@@ -860,7 +860,7 @@ local function buildRedesign()
 			{ name = "RibbonSouth", center = point(100, 14, -10), width = 40, height = 2, faces = 2 },
 		},
 		-- ChallengePad with its Contestant marks, on the pit floor.
-		challengePad = { center = point(100, -4, -46), ringDiameter = 14, marks = { point(97, -4, -46), point(103, -4, -46) } },
+		challengePad = { center = point(100, -4, -46), ringDiameter = 22, marks = { point(91, -4, -46), point(109, -4, -46) } }, -- marks 18 apart (was 6), ring 22 wide (was 14)
 		crowdSpots = crowd,
 		-- Camera spots: `from` is where the camera sits, `look` where it aims. The first four keep
 		-- today's names; the rest are proposed, and docs/mog-cutscene.md owns the final list.
@@ -873,14 +873,14 @@ local function buildRedesign()
 			{ name = "BalconyWest", from = point(48, 20, -58), look = point(100, 2, -74), proposed = true, balcony = true },
 			{ name = "BalconyEast", from = point(152, 20, -58), look = point(100, 2, -74), proposed = true, balcony = true },
 			{ name = "AisleSouth", from = point(100, 5, 28), look = point(100, 2, -70), proposed = true },
-			{ name = "Shoulder1", from = point(91, -1.5, -41), look = point(104, -2.5, -47), proposed = true },
-			{ name = "Shoulder2", from = point(109, -1.5, -41), look = point(96, -2.5, -47), proposed = true },
+			{ name = "Shoulder1", from = point(85, -1.5, -41), look = point(110, -2.5, -47), proposed = true },
+			{ name = "Shoulder2", from = point(115, -1.5, -41), look = point(90, -2.5, -47), proposed = true },
 			{ name = "Overhead", from = point(100, 40, -44), look = point(100, -4, -50), proposed = true },
 		},
 		-- Backstage.Tunnel: the walk-on to the stage. It runs under the north loop. NextUpMarks are
 		-- where contestants wait on the deck's front edge.
 		tunnel = { point(100, 0, -156), point(100, -3, -134), point(100, 2, -104) },
-		nextUpMarks = { point(93, 2, -100), point(107, 2, -100) },
+		nextUpMarks = { point(79, 2, -100), point(121, 2, -100) },
 	}
 
 	-- Zone grades: the zone polygons in this order, the last match winning (section 10).

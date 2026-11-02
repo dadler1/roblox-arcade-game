@@ -922,9 +922,23 @@ return function(t)
 	end
 	t.check("the thrust starts at the deck's front edge and ends inside the pit", arena.thrust.z0 == deckFront and arena.thrust.z1 <= pitBack)
 	t.check(
-		"the thrust is inside the pit's width",
-		VenueLayout.inPolygon(arena.pitPoly, arena.thrust.x0, arena.thrust.z0 + 0.5) and VenueLayout.inPolygon(arena.pitPoly, arena.thrust.x1, arena.thrust.z1)
+		"the thrust's front end is inside the pit and its back corners sit on the wing stairs (VR3: 50 wide for marks 42 apart)",
+		VenueLayout.inPolygon(arena.pitPoly, arena.thrust.x0, arena.thrust.z1)
+			and VenueLayout.inPolygon(arena.pitPoly, arena.thrust.x1, arena.thrust.z1)
+			and VenueLayout.inPolygon(arena.tierSectors.WingWest, arena.thrust.x0 + 0.5, arena.thrust.z0 + 0.5)
+			and VenueLayout.inPolygon(arena.tierSectors.WingEast, arena.thrust.x1 - 0.5, arena.thrust.z0 + 0.5)
 	)
+	t.check("the thrust stays inside the stage deck's width", arena.thrust.x0 >= arena.stageDeck.x0 and arena.thrust.x1 <= arena.stageDeck.x1)
+	-- Contestants stand 3 times as far apart as before the widening (marks 14 apart, pad marks 6 apart).
+	t.equal("the stage marks are 42 apart", hooks.stageMarks[2].x - hooks.stageMarks[1].x, 3 * 14)
+	t.equal("and level", hooks.stageMarks[2].z, hooks.stageMarks[1].z)
+	t.check(
+		"each stage mark is 4 or more from the thrust's side edges",
+		hooks.stageMarks[1].x - arena.thrust.x0 >= 4 and arena.thrust.x1 - hooks.stageMarks[2].x >= 4
+	)
+	t.check("and centred on the stage", hooks.stageMarks[1].x + hooks.stageMarks[2].x == 2 * arena.focus.x)
+	t.check("the stage marks are 8 or more from the thrust's front end", arena.thrust.z1 - hooks.stageMarks[1].z >= 8)
+	t.equal("the pad marks are 18 apart", hooks.challengePad.marks[2].x - hooks.challengePad.marks[1].x, 3 * 6)
 	t.check(
 		"the main screen is 44 x 24 and faces the plaza",
 		hooks.screen.width == 44 and hooks.screen.height == 24 and hooks.screen.yaw == 0 and hooks.screen.center.y == 34
@@ -947,7 +961,10 @@ return function(t)
 		mirrors.RibbonWest.center.x == 52 and mirrors.RibbonEast.center.x == 148 and mirrors.RibbonSouth.center.z == -10 and mirrors.RibbonSouth.width == 40
 	)
 	local pad = hooks.challengePad
-	t.check("the challenge pad is in the pit with a 14-wide ring", pad.ringDiameter == 14 and onPoly(arena.pitPoly, pad.center) and pad.center.y == arena.pitY)
+	t.check(
+		"the challenge pad is in the pit with a 22-wide ring (VR3: room for marks 18 apart)",
+		pad.ringDiameter == 22 and onPoly(arena.pitPoly, pad.center) and pad.center.y == arena.pitY
+	)
 	t.equal("the pad has two contestant marks", #pad.marks, 2)
 	for i, mark in pad.marks do
 		t.check(("pad mark %d is inside the ring"):format(i), math.sqrt((mark.x - pad.center.x) ^ 2 + (mark.z - pad.center.z) ^ 2) < pad.ringDiameter / 2)

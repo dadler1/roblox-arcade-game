@@ -54,11 +54,21 @@ local function loadModules()
 		server.ArenaDress,
 		ReplicatedStorage.Shared.VenueBlockout,
 		ReplicatedStorage.Shared.ArenaKitPlan,
+		ReplicatedStorage.Shared.CrowdPlan,
+		ReplicatedStorage.Shared.CrowdMotion,
+		ReplicatedStorage.Shared.Config,
 		ReplicatedStorage.Shared.VenueLayout,
 	} do
 		source:Clone().Parent = temp
 	end
 	-- The fresh layout goes to the build as an override (the plugin's cached VenueLayout may be stale).
+	-- Tables the plugin's cached Config lacks (it was required before they existed) are copied in from the fresh one.
+	local fresh = require(temp.Config)
+	for key, value in fresh do
+		if Config[key] == nil then
+			Config[key] = value
+		end
+	end
 	return require(temp.VenueV2), temp, require(temp.VenueLayout).get("redesign")
 end
 
@@ -100,7 +110,14 @@ local function describe(V2, root)
 	for _, name in zoneNames do
 		table.insert(out, ("  %-14s %d parts"):format(name, s.zones[name]))
 	end
-	table.insert(out, ("arena (MogArena_Staged): %d parts, %d lights, Dress model: %s"):format(arenaParts, arenaLights, tostring(arena and arena:FindFirstChild("Dress") ~= nil)))
+	local fans = arena and arena:FindFirstChild("Fans")
+	local fanCount = 0
+	for _, d in if fans then fans:GetChildren() else {} do
+		if d:IsA("BasePart") then
+			fanCount += 1
+		end
+	end
+	table.insert(out, ("arena (MogArena_Staged): %d parts incl. %d fans (%d without the crowd), %d lights, Dress model: %s"):format(arenaParts, fanCount, arenaParts - fanCount, arenaLights, tostring(arena and arena:FindFirstChild("Dress") ~= nil)))
 	local missing = V2.missing(root, layout)
 	table.insert(out, if #missing == 0 then "names: every required name is there" else "MISSING: " .. table.concat(missing, ", "))
 	return out
@@ -157,7 +174,8 @@ elseif MODE == "check" then
 	if not root then
 		return "no Workspace." .. FOLDER .. ': run MODE = "build" first'
 	end
-	local V2, temp = loadModules()
+	local V2, temp, freshLayout = loadModules()
+	layout = freshLayout -- the rays below use the layout as it is in the repo, not the plugin's cached copy
 	local out = describe(V2, root)
 	temp:Destroy()
 	local off = root:GetAttribute("OffsetX") or 0
