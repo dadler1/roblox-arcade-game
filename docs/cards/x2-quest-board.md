@@ -24,6 +24,8 @@ Needs decisions: the design, UI brief and economy check agree on the core (3+3+4
 3. ~~The Together slot and the starter mog goal depend on NPC regulars (NPC1), which is not built.~~ **Corrected by the main session:** NPC regulars are built (NPC1, commit 5c1e0dd; TN1 uses them and ONB1 leads a new player to a tutorial regular), so a solo player can finish `finishMog`. The agents trusted `docs/arcade-plan.md`, which still lists NPC1 as to do.
 
 ## Daniel to approve
+**Economy re-run done (docs/reviews/x2-quest-board-economy.md, 2026-11-01): Daniel keeps the weekly at 30.** The weekly-20 fallback fired but moves heavy players by at most one day; the real lever is the planned 10-item catalog drop (about day 45, suggested about day 35), still undecided.
+
 Decided by Daniel on 2026-11-01: everything ticked below, taking the recommended option each time. For the economy: ship in the soft launch only after the 90-day catalog re-run; keep 3/3/4 and a weekly 30, with a weekly 20 as the fallback. For the score targets: fix the copy and tune later. Still open: the proposed docs/design.md changes, the metric-definition conflict and the UI-raised gaps (all marked recommended below).
 - [x] Build X2 for the soft launch rather than after it (arcade-plan.md line 108 says after). Designer recommends: for the soft launch.
 - [x] Remove `forfeitWin` from `CountOutcomes` (economy-analyst, required). Optional `MinMatchSeconds` ~15 for `done` outcomes.
