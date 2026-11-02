@@ -653,10 +653,14 @@ local function buildRedesign()
 		end
 		table.insert(list, slot)
 	end
+	-- The next station number per game: a game placed in several calls (or several rooms) keeps counting.
+	local lastNumber: { [string]: number } = {}
 	local function station(gameType: string, zone: string, placed: { any }, first: number?)
+		local from = first or (lastNumber[gameType] or 0) + 1
 		for n, at in placed do
-			put(stations, ("%s_%d"):format(gameType, n + (first or 1) - 1), gameType, zone, at)
+			put(stations, ("%s_%d"):format(gameType, n + from - 1), gameType, zone, at)
 		end
+		lastNumber[gameType] = from + #placed - 1
 	end
 	local function hold(gameType: string, zone: string, wave: string, placed: { any }, first: number?)
 		for n, at in placed do
@@ -698,6 +702,52 @@ local function buildRedesign()
 	hold("BottleSplash", "SportsCourt", "1b", rowSlots({ -36, -44 }, { 0, 10 }, 2, 120))
 	hold("RampRoll", "SportsCourt", "1", rowSlots({ 29.27, 26.73 }, { -4.95, -4.95 }, 6, 135))
 	hold("Claw", "PrizeHall", "claw", arcSlots({ 4, 74 }, 24, { -60, -36, -12, 12, 36, 60 }))
+
+	-- More playable copies (section 16): every cabinet game gets a section of its own, a themed area
+	-- of one game in its room, so a player walks into a clear stretch of Snake, Snack Drop, Run Escape
+	-- or Brick Buddies. A section is its banks: a wall bank (one row along a wall), an island (two
+	-- rows back to back, origins 4 apart, fronts to the aisles) or a ring round a landmark. A bank is
+	-- one game and one room; the numbers continue from the first cabinets (Snake_4, Snack Drop_4, ...).
+	-- `sign` is the hook for the wayfinding blade (VR4): where it hangs and how wide it is, with the
+	-- yaw the sign faces (the same convention as a station's).
+	local sections = {}
+	local function section(name: string, gameType: string, zone: string, sign: any): any
+		local entry = { name = name, gameType = gameType, zone = zone, sign = sign, banks = {} }
+		table.insert(sections, entry)
+		return entry
+	end
+	local function bank(sec: any, kind: string, placed: { any })
+		local first = (lastNumber[sec.gameType] or 0) + 1
+		station(sec.gameType, sec.zone, placed)
+		local names = {}
+		for n = 1, #placed do
+			names[n] = ("%s_%d"):format(sec.gameType, first + n - 1)
+		end
+		table.insert(sec.banks, { kind = kind, stations = names })
+	end
+
+	-- Snake Square: the plaza's west flank. One wall bank on the Prize Hall's wall and an island of
+	-- two back-to-back rows, both facing the plaza's open floor. The original pod stays on the axis.
+	local snake = section("Snake Square", "Snake", "EntrancePlaza", { x = 66, y = 20, z = 40.5, width = 28, yaw = 0 })
+	bank(snake, "wall", rowSlots({ 50, 48.5 }, { 0, 9 }, 3, 90))
+	bank(snake, "island", rowSlots({ 62, 36.5 }, { 9, 0 }, 2, 180))
+	bank(snake, "island", rowSlots({ 62, 40.5 }, { 9, 0 }, 2, 0))
+	-- Drop Corner: the Retro Corner. The ring round the hanging CRT cluster goes on clockwise, and a
+	-- wall bank stands on the corner's south wall, facing the cluster.
+	local drop = section("Drop Corner", "SnackDrop", "RetroCorner", { x = 0, y = 11, z = -174.5, width = 24, yaw = 0 })
+	bank(drop, "ring", arcSlots({ 0, -146 }, 24, { -26.6, -48.2, -69.8 }))
+	bank(drop, "wall", rowSlots({ -36, -120.3 }, { 9, 0 }, 3, 180))
+	-- Escape Alley: the Video Alley. Wall banks on the east wall and on the west wall's south half,
+	-- facing each other across the spine aisle.
+	local escape = section("Escape Alley", "RunEscape", "VideoAlley", { x = 214, y = 11, z = 4, width = 18, yaw = 0 })
+	bank(escape, "wall", rowSlots({ 228.3, -107.5 }, { 0, 9 }, 3, -90))
+	bank(escape, "wall", rowSlots({ 228.3, -39.5 }, { 0, 9 }, 5, -90))
+	bank(escape, "wall", rowSlots({ 194.5, -12.5 }, { 0, 9 }, 2, 90))
+	-- Buddy Lounge: the Party Room's south glass. Buddy Nook: Photo and Rest's east wall.
+	local lounge = section("Buddy Lounge", "BrickBuddies", "PartyRoom", { x = 195, y = 14, z = -126, width = 24, yaw = 180 })
+	bank(lounge, "wall", rowSlots({ 180, -126.2 }, { 10, 0 }, 4, 180))
+	local nook = section("Buddy Nook", "BrickBuddies", "PhotoRest", { x = 231, y = 11, z = 65, width = 24, yaw = -90 })
+	bank(nook, "wall", rowSlots({ 229.5, 50 }, { 0, 10 }, 3, -90))
 
 	-- The arena rotunda (section 7) ------------------------------------------------------------
 	local rimPoly = { { 76, -114 }, { 124, -114 }, { 156, -82 }, { 156, -34 }, { 124, -2 }, { 76, -2 }, { 44, -34 }, { 44, -82 } }
@@ -974,15 +1024,15 @@ local function buildRedesign()
 				name = "RetroCorner",
 				gameType = "SnackDrop",
 				via = { "Arcade", { 100, 40 }, { 56, 6 }, { 24, -26 }, { 24, -90 }, { 46, -112 }, { 12, -146 } },
-				seconds = 25, -- 26 before the density pass: the bank moved 12 studs nearer the aisle end
-				sprintSeconds = 16,
+				seconds = 24, -- 26 before the density pass, 25 before the copies: the Drop Corner ring now reaches the aisle end
+				sprintSeconds = 15,
 			},
 			{
 				name = "PartyRoom",
 				gameType = "BrickBuddies",
 				via = { "Arcade", { 115, 109 }, { 150, 30 }, { 176, -26 }, { 176, -90 }, { 149, -117 }, "PartyArch" },
-				seconds = 25,
-				sprintSeconds = 15,
+				seconds = 22, -- 25 before the copies: the Buddy Lounge bank stands just inside the arch
+				sprintSeconds = 14,
 			},
 		},
 	}
@@ -1007,6 +1057,7 @@ local function buildRedesign()
 		footprints = footprints,
 		stations = stations,
 		reserved = reserved,
+		sections = sections,
 		arena = arena,
 		hooks = hooks,
 		grades = grades,

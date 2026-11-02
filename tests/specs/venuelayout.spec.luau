@@ -381,7 +381,9 @@ return function(t)
 	end
 
 	-- Stations and reserved slots ---------------------------------------------------------
-	local expected = {
+	-- The first 29 cabinets and tables, then the "more playable copies" pass (section 16): 30 more
+	-- of the four cabinet games, numbered on from the first ones.
+	local original = {
 		Checkers = 3,
 		Mancala = 3,
 		FourInRow = 3,
@@ -391,6 +393,18 @@ return function(t)
 		SnackDrop = 3,
 		BasketToss = 3,
 		RunEscape = 3,
+		MountainRacers = 2,
+	}
+	local expected = {
+		Checkers = 3,
+		Mancala = 3,
+		FourInRow = 3,
+		Snake = 10,
+		SpellVolley = 3,
+		BrickBuddies = 10,
+		SnackDrop = 9,
+		BasketToss = 3,
+		RunEscape = 13,
 		MountainRacers = 2,
 	}
 	local total = 0
@@ -408,8 +422,17 @@ return function(t)
 			t.equal(name .. " is in the slot list exactly once", found, 1)
 		end
 	end
-	t.equal("all 29 stations are listed", total, 29)
-	t.equal("and no others", #layout.stations, 29)
+	t.equal("all 59 stations are listed", total, 59)
+	t.equal("and no others", #layout.stations, 59)
+	local added = 0
+	for gameType, count in expected do
+		t.check(gameType .. " has at least as many cabinets as before", count >= original[gameType])
+		added += count - original[gameType]
+		if gameType ~= "Snake" and gameType ~= "SnackDrop" and gameType ~= "RunEscape" and gameType ~= "BrickBuddies" then
+			t.equal(gameType .. " is not given extra copies", count, original[gameType])
+		end
+	end
+	t.check(("20 to 30 extra cabinets (got %d)"):format(added), added >= 20 and added <= 30)
 	for gameType in Config.GameNames do
 		t.check(gameType .. " has stations in the layout", expected[gameType] ~= nil)
 	end
@@ -548,7 +571,10 @@ return function(t)
 		for _, a in list do
 			local best, bestAcross = math.huge, nil
 			for _, c in list do
-				if c ~= a then
+				-- A cabinet back to back with this one (the other row of an island) stands on the island's far
+				-- side, not along this bank, so it is not a neighbour.
+				local backToBack = math.cos(math.rad(c.cf.yaw - a.cf.yaw)) < -0.5
+				if c ~= a and not backToBack then
 					local d = dist({ a.cf.x, a.cf.z }, { c.cf.x, c.cf.z })
 					if d < best then
 						local yaw = math.rad(a.cf.yaw)
@@ -581,7 +607,7 @@ return function(t)
 		end
 		return least
 	end
-	for gameType, limit in { Snake = 9.5, SnackDrop = 9.1, TowerStack = 9.1, BrickBuddies = 10.1, MountainRacers = 18.5 } do
+	for gameType, limit in { Snake = 9.5, SnackDrop = 9.1, TowerStack = 9.1, BrickBuddies = 10.1, RunEscape = 9.1, MountainRacers = 18.5 } do
 		t.check(("%s is at most %.1f from its neighbour (got %.2f)"):format(gameType, limit, pitchOf(gameType)), pitchOf(gameType) <= limit)
 	end
 	-- Every reserved slot stands in a bank: no lone slot, a neighbour within 20 studs.
@@ -608,7 +634,7 @@ return function(t)
 		roomArea += math.abs(VenueLayout.polygonArea(layout.zones[name]))
 		roomSlots += count
 	end
-	t.equal("48 slots stand in the Arcade", arcadeSlots, 48)
+	t.equal("78 slots stand in the Arcade (48, and 30 more copies)", arcadeSlots, 78)
 	local arcadeArea = math.abs(VenueLayout.polygonArea(layout.zones.Arcade))
 	t.check(("the Arcade floor is under 85,000 (got %d)"):format(arcadeArea), arcadeArea < 85000)
 	t.check(("the Arcade floor per slot is under 1,800 (got %d)"):format(arcadeArea / arcadeSlots), arcadeArea / arcadeSlots < 1800)
@@ -616,6 +642,129 @@ return function(t)
 	local shellArea = math.abs(VenueLayout.polygonArea(layout.shell))
 	t.check(("the whole shell is under 180,000 (got %d)"):format(shellArea), shellArea < 180000)
 	t.check("the tunnel's start still has 20 studs of Backstage behind it", layout.hooks.tunnel[1].z - layout.zones.Backstage[1][2] >= 20)
+
+	-- Sections (section 16): each cabinet game has its own themed area -------------------------------
+	local stationByName = {}
+	for _, s in layout.stations do
+		stationByName[s.name] = s
+	end
+	local inSection = {}
+	local sectionNames = {}
+	local sectionOfGame = {}
+	local cabinetGames = { Snake = true, SnackDrop = true, RunEscape = true, BrickBuddies = true }
+	local kindsOk = { wall = true, island = true, ring = true }
+	for _, sec in layout.sections do
+		t.check("the section " .. sec.name .. " has a unique name", not sectionNames[sec.name])
+		sectionNames[sec.name] = true
+		t.check(sec.name .. " is one of the four cabinet games", cabinetGames[sec.gameType] == true)
+		sectionOfGame[sec.gameType] = (sectionOfGame[sec.gameType] or 0) + 1
+		local zone = layout.zones[sec.zone]
+		t.check(sec.name .. " names a real zone", zone ~= nil)
+		local sign = sec.sign
+		t.check(
+			sec.name .. " has a sign hook with a position, a height and a width",
+			type(sign.x) == "number"
+				and type(sign.y) == "number"
+				and type(sign.z) == "number"
+				and sign.width >= 12
+				and sign.width <= 30
+				and type(sign.yaw) == "number"
+		)
+		t.check(sec.name .. " hangs its sign inside its room", zone ~= nil and VenueLayout.inPolygon(zone, sign.x, sign.z))
+		t.check(
+			sec.name .. " hangs its sign under the ceiling and above head height",
+			sign.y >= 9 and sign.y + 2 <= layout.ceilingY[sec.zone] and sign.y <= layout.ceilingY[sec.zone] - 2
+		)
+		t.check(sec.name .. " has banks", #sec.banks >= 1)
+		for _, bk in sec.banks do
+			t.check(sec.name .. " has a known bank kind (" .. tostring(bk.kind) .. ")", kindsOk[bk.kind] == true)
+			t.check(sec.name .. " has a bank with cabinets", #bk.stations >= 2)
+			for _, name in bk.stations do
+				local s = stationByName[name]
+				t.check(name .. " is a station of " .. sec.name, s ~= nil and s.gameType == sec.gameType and s.zone == sec.zone)
+				t.check(name .. " is in one section only", not inSection[name])
+				inSection[name] = sec.name
+				-- A section is a clear area of one game: the cabinets beside the bank are the same game.
+				t.check(name .. " is one of the added copies", s ~= nil and tonumber(name:match("(%d+)$")) > original[sec.gameType])
+			end
+		end
+	end
+	local addedNames = 0
+	for _, s in layout.stations do
+		local n = tonumber(s.name:match("(%d+)$"))
+		if n > original[s.gameType] then
+			addedNames += 1
+			t.check(s.name .. " (an added copy) belongs to a section", inSection[s.name] ~= nil)
+		end
+	end
+	t.equal("every added copy is in a section", addedNames, added)
+	for gameType in cabinetGames do
+		t.check(gameType .. " has a section", (sectionOfGame[gameType] or 0) >= 1)
+	end
+	-- Added copies of one game share a room's section: no row mixes two games, and the numbers run
+	-- on without a gap or a repeat.
+	for gameType in cabinetGames do
+		local seen = {}
+		for _, s in layout.stations do
+			if s.gameType == gameType then
+				seen[tonumber(s.name:match("(%d+)$"))] = true
+			end
+		end
+		for n = 1, expected[gameType] do
+			t.check(("%s_%d exists (numbers run 1 to %d)"):format(gameType, n, expected[gameType]), seen[n] == true)
+		end
+	end
+	-- An island is two rows back to back: every cabinet has a partner 4 studs behind it facing away.
+	for _, sec in layout.sections do
+		for _, bk in sec.banks do
+			if bk.kind == "island" then
+				for _, name in bk.stations do
+					local a = stationByName[name]
+					local partner
+					for _, other in layout.sections do
+						for _, ob in other.banks do
+							if ob ~= bk and ob.kind == "island" then
+								for _, oname in ob.stations do
+									local c = stationByName[oname]
+									if c.gameType == a.gameType and dist({ a.cf.x, a.cf.z }, { c.cf.x, c.cf.z }) < 4.01 then
+										partner = c
+									end
+								end
+							end
+						end
+					end
+					t.check(name .. " is back to back with a partner 4 studs away", partner ~= nil and math.cos(math.rad(partner.cf.yaw - a.cf.yaw)) < -0.99)
+				end
+			end
+		end
+	end
+	-- Every room that holds stations holds a bank (two or more of one game in a row), and the added
+	-- banks reach every room of the arcade that has cabinets.
+	local perRoom = {}
+	for _, s in layout.stations do
+		if s.zone ~= "BoardCafe" then
+			perRoom[s.zone] = perRoom[s.zone] or {}
+			perRoom[s.zone][s.gameType] = (perRoom[s.zone][s.gameType] or 0) + 1
+		end
+	end
+	local rooms = 0
+	for zone, games in perRoom do
+		rooms += 1
+		local best = 0
+		for _, count in games do
+			best = math.max(best, count)
+		end
+		t.check(("%s holds a bank (%d of one game)"):format(zone, best), best >= 2)
+	end
+	t.equal("seven arcade rooms hold stations", rooms, 7)
+	for _, zone in { "EntrancePlaza", "RetroCorner", "VideoAlley", "PartyRoom", "PhotoRest" } do
+		local sectionHere = false
+		for _, sec in layout.sections do
+			sectionHere = sectionHere or sec.zone == zone
+		end
+		t.check(zone .. " has a section", sectionHere)
+	end
+	t.equal("the 28 reserved slots are untouched (no section took one)", #layout.reserved, 28)
 
 	-- Walk times ------------------------------------------------------------------------
 	local spawnPoint = { layout.spawn.x, layout.spawn.z }

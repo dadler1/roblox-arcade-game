@@ -304,7 +304,7 @@ return function(t)
 	for _, slot in layout.stations do
 		t.check(slot.name .. " has a path", pathSet[B.slotFolder(slot) .. "/" .. slot.name] == true)
 	end
-	t.equal("29 stations", #layout.stations, 29)
+	t.equal("59 stations (29, and 30 more copies of the cabinet games)", #layout.stations, 59)
 
 	-- The build ---------------------------------------------------------------------------------------
 	local OFFSET = Config.Venue.StagedOffsetX
@@ -316,7 +316,7 @@ return function(t)
 	t.equal("nothing the plan names is missing", table.concat(VenueV2.missing(root), ", "), "")
 
 	local summary = VenueV2.summary(root)
-	t.equal("29 stations are built", summary.stations, 29)
+	t.equal("59 stations are built", summary.stations, 59)
 	t.equal("none carries the GameStation tag", summary.tagged, 0)
 	t.equal("there are no lights", summary.lights, 0)
 	t.equal("every reserved slot is a grey base", summary.reserved, #layout.reserved)
@@ -356,6 +356,19 @@ return function(t)
 		end
 		t.equal(slot.name .. " is a plain shell (no lights or guis)", lights, 0)
 	end
+	-- The added copies (layout section 16) are built into their room's folder, section by section.
+	local sectioned = 0
+	for _, sec in layout.sections do
+		for _, bk in sec.banks do
+			for _, name in bk.stations do
+				sectioned += 1
+				local model = findPath(root, "Arcade/" .. sec.zone .. "/" .. name)
+				t.check(name .. " of " .. sec.name .. " is built under Arcade/" .. sec.zone, model ~= nil and model:GetAttribute("GameType") == sec.gameType)
+				t.equal(name .. " carries its Zone", model and model:GetAttribute("Zone"), sec.zone)
+			end
+		end
+	end
+	t.equal("every added copy (30) is built", sectioned, 30)
 	-- Slots stand on their zone's floor.
 	for _, slot in layout.reserved do
 		local base = findPath(root, B.slotFolder(slot) .. "/" .. slot.name)
@@ -424,7 +437,7 @@ return function(t)
 			tagged += 1
 		end
 	end
-	t.equal("every station is tagged", tagged, 29)
+	t.equal("every station is tagged", tagged, 59)
 	t.check("the challenge pad is tagged", hasTag(pad, Config.Venue.ChallengePadTag))
 	local ok = pcall(VenueV2.cutover, root)
 	t.check("a venue that is already cut over cannot be cut over again", not ok)
@@ -441,7 +454,7 @@ return function(t)
 	local finished = VenueV2.build(roblox.Instance.new("Folder"), 0, false)
 	t.equal("an unstaged build is called Venue", finished.Name, "Venue")
 	t.equal("it has LayoutVersion 2 from the start", finished:GetAttribute("LayoutVersion"), layout.version)
-	t.equal("and its stations are tagged by the builder", VenueV2.summary(finished).tagged, 29)
+	t.equal("and its stations are tagged by the builder", VenueV2.summary(finished).tagged, 59)
 	t.check(
 		"its arena has the real name",
 		findPath(finished, "Arcade/MogArena/ChallengePad") ~= nil and hasTag(findPath(finished, "Arcade/MogArena/ChallengePad"), Config.Venue.ChallengePadTag)
