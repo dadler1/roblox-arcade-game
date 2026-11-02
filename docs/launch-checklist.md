@@ -98,6 +98,8 @@ Common to A to C: the game must still earn about 250 unique engaged plays from a
 
 ### 3a. Title options (none contain "Hangout")
 
+**Decided by Daniel, 2026-11-01: the experience is called "The Mog Arcade"** (open to suggestions). The table below was written before that and recommends keeping "mog" out of the first publish; treat its risks as checks to run on the day: ad moderation of the title and thumbnail, search clashes, and the tagline A/B with "Flex" as the fallback word. Nothing here is a blocker for the name itself except G15.
+
 Roblox's name guidance: keep it consistent, avoid repeated words, use decorations sparingly (H, publish page). The internal place is called "Arcade Cafe". "Arcade", "Cafe" and "Neon" are crowded words on Roblox search; check uniqueness on the day.
 
 | Option | For | Against |
@@ -287,9 +289,9 @@ Error spikes; purchase and grant failures; `DataSession` tempProfile, kicked and
 
 1. **Public name** (section 3a) and **icon and thumbnail direction** (3c to 3d), and who makes them: Studio captures by Claude, or the 3D modeler for a hero model.
 2. **Select route:** A, B, C or D (section 2). Route A needs a start date because of the two-month wait; B and C are paid in Robux, refundable on the page's terms. Also: which account holds the subscription or pays, given the place belongs to the group Aether Sim Studio.
-3. **Whose Robux** pay for ads and fees: group (needs "Manage and spend group revenue" and group ad credit) or personal ad credits (conversion is permanent, 13+); the payment method cannot change after publishing a campaign.
+3. **Whose Robux** pay for ads and fees: group (needs "Manage and spend group revenue" and group ad credit) or personal ad credits (conversion is permanent, 13+); the payment method cannot change after publishing a campaign. **Daniel's answer (2026-11-01): "Oblivonize's" Robux pay for ads and fees.** Still to confirm: whether Oblivonize is a personal account or a group, and whether it can fund campaigns and the Select fee for a place owned by the group Aether Sim Studio (not stated on the pages I read, L).
 4. **Ad budget stage 1.** The plan's draft is about 5-8% of the 2M Robux over 7 days (100-160k), then gated stages (`docs/arcade-plan.md` section 7). The figure is yours. Note the stage-1 reach issue in section 0.
-5. **Audience before Select:** (a) soft launch with a quiet 16+ audience to learn and fill the 250 trial plays, with no ads until gates read; (b) wait for Select before any ads; (c) ads to 16-17 and 18+ as the trial and a retention read. This changes what the gates mean.
+5. **Audience before Select:** (a) soft launch with a quiet 16+ audience to learn and fill the 250 trial plays, with no ads until gates read; (b) wait for Select before any ads; (c) ads to 16-17 and 18+ as the trial and a retention read. This changes what the gates mean. **Daniel's answer (2026-11-01): (c) ads to 16-17 and adults.** So the stage-1 gates read a 16+ cohort, not the 13-15 target. Set the campaign's age targeting to 16 and over, read D1/D7 and session as "16+ results", and treat any pass as a pass for that cohort only. Those plays also count toward the Select trial. Start the Select route (decision 2) in parallel so 13-15 players are not waiting on it.
 6. **Soft-launch server size:** 12 (arcade plan) or 24 (`Config.MaxPlayers`).
 7. **Voice and private-feeling rooms:** spatial voice on or off; keep karaoke rooms, party booths and the photo booth in the soft launch or defer (trends open question 3).
 8. **"Mog" in public copy:** in the description and title now, held for an A/B test, or "duel" only. Also whether the live Small-pack purchase test (ST-11) is done and by whom.
