@@ -153,6 +153,35 @@ function CosmeticAssets.clone(item: any): Instance?
 	return copy
 end
 
+-- How big a hat or back item is as modelled: the extents of all its parts,
+-- measured in the Handle's own axes, as x, y, z studs.
+function CosmeticAssets.size(accessory: Instance): { x: number, y: number, z: number }?
+	local handle = accessory:FindFirstChild("Handle")
+	if not handle or not handle:IsA("BasePart") then
+		return nil
+	end
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = Vector3.new(-math.huge, -math.huge, -math.huge)
+	local inverse = handle.CFrame:Inverse()
+	for _, d in accessory:GetDescendants() do
+		if d:IsA("BasePart") then
+			local cf = inverse * d.CFrame
+			local half = d.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local p = cf * Vector3.new(sx * half.X, sy * half.Y, sz * half.Z)
+						lo = lo:Min(p)
+						hi = hi:Max(p)
+					end
+				end
+			end
+		end
+	end
+	local extent = hi - lo
+	return { x = extent.X, y = extent.Y, z = extent.Z }
+end
+
 -- Every catalog item with a model and its problems, for DevCommands.
 function CosmeticAssets.report(items: { any }): { string }
 	local out = {}

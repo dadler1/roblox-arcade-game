@@ -1,0 +1,133 @@
+-- Worn hat and back item size (WearScale): hats are brought up to a readable
+-- size, big or small heads and bodies scale them, Roblox's own HeadScale and
+-- body scale values are not applied twice, and bad measurements fall back to 1.
+
+return function(t)
+	local WearScale = t.load("src/shared/WearScale.luau")
+	local Config = t.load("src/shared/Config.luau")
+	local W = Config.Wear
+
+	local function near(label: string, actual: number, expected: number)
+		t.check(("%s (got %.3f, expected %.3f)"):format(label, actual, expected), math.abs(actual - expected) < 0.001)
+	end
+	local function size(x: number, y: number, z: number)
+		return { x = x, y = y, z = z }
+	end
+	-- A default R15 wearer: 1.2 stud head, 1.6 stud torso, all scales 1.
+	local default = { headWidth = 1.2, headScale = 1, torsoHeight = 1.6, heightScale = 1 }
+	local function with(changes: any)
+		local m = table.clone(default)
+		for k, v in changes do
+			m[k] = v
+		end
+		return m
+	end
+
+	-- Hat fit: small hats are boosted, big ones left alone, tall ones held back.
+	do
+		-- 1.2 wide, 1.2 tall: wants 1.68 wide (1.4 x 1.2), 1.8 tall -> width limits.
+		near("small hat is boosted to the footprint", WearScale.fit("Hat", size(1.2, 1.2, 1.2)), 1.4)
+		near("a very small hat hits the ceiling", WearScale.fit("Hat", size(1, 1, 1)), W.HatFitMax)
+		-- 1.06 x 1.4 x 1.06 (the Checkers Crown): width wants 1.58, height wants 1.29.
+		near("tall hat is held to the height limit", WearScale.fit("Hat", size(1.06, 1.4, 1.05)), 1.8 / 1.4)
+		near("a hat already big enough is not boosted", WearScale.fit("Hat", size(1.68, 1, 1.68)), 1)
+		t.check("a huge hat is shrunk", WearScale.fit("Hat", size(3, 3, 3)) < 1)
+		near("shrinking stops at the minimum", WearScale.fit("Hat", size(30, 30, 30)), W.HatFitMin)
+		near("boost stops at the maximum", WearScale.fit("Hat", size(0.1, 0.1, 0.1)), W.HatFitMax)
+		near("the wider of x and z counts", WearScale.fit("Hat", size(1, 1, 1.4)), 1.2)
+	end
+
+	-- Back fit: boosted up to a longest side, never shrunk.
+	do
+		near("small back item is boosted", WearScale.fit("Back", size(1, 1, 0.5)), 1.4)
+		near("back item boost has a ceiling", WearScale.fit("Back", size(0.5, 0.5, 0.5)), W.BackFitMax)
+		near("big back item is left alone", WearScale.fit("Back", size(2.63, 1.36, 0.78)), 1)
+		near("the longest side counts", WearScale.fit("Back", size(1, 1.9, 1)), 1)
+	end
+
+	-- A default wearer changes nothing beyond the fit.
+	do
+		near("default head", WearScale.body("Hat", default), 1)
+		near("default torso", WearScale.body("Back", default), 1)
+		local s = size(1.06, 1.4, 1.05)
+		near("factor = fit on a default avatar", WearScale.factor("Hat", s, default), WearScale.fit("Hat", s))
+	end
+
+	-- HeadScale is Roblox's job: a head that is big only because HeadScale is
+	-- big gets no extra scale from us.
+	do
+		for _, scale in { 0.5, 0.8, 1, 1.3, 2, 3 } do
+			local m = with({ headWidth = 1.2 * scale, headScale = scale })
+			near(("HeadScale %.1f adds nothing"):format(scale), WearScale.body("Hat", m), 1)
+		end
+		-- No HeadScale value on the humanoid: the head size is all there is.
+		near("no HeadScale value, 2.4 head", WearScale.body("Hat", with({ headWidth = 2.4, headScale = false })), 2)
+	end
+
+	-- A head that is big at scale 1 (a big-head or Rthro avatar) scales hats.
+	do
+		near("big head at scale 1", WearScale.body("Hat", with({ headWidth = 1.8 })), 1.5)
+		near("big head and HeadScale 2", WearScale.body("Hat", with({ headWidth = 3.6, headScale = 2 })), 1.5)
+		near("small head", WearScale.body("Hat", with({ headWidth = 0.9 })), 0.75)
+		near("head ratio is clamped high", WearScale.body("Hat", with({ headWidth = 30 })), W.BodyMax)
+		near("head ratio is clamped low", WearScale.body("Hat", with({ headWidth = 0.1 })), W.BodyMin)
+	end
+
+	-- Back items follow the torso height, with BodyHeightScale divided out.
+	do
+		near("tall torso at scale 1", WearScale.body("Back", with({ torsoHeight = 2.4 })), 1.5)
+		near("BodyHeightScale 1.5 adds nothing", WearScale.body("Back", with({ torsoHeight = 2.4, heightScale = 1.5 })), 1)
+		near("short torso", WearScale.body("Back", with({ torsoHeight = 1.2 })), 0.75)
+		near("the head does not scale a back item", WearScale.body("Back", with({ headWidth = 3 })), 1)
+		near("the torso does not scale a hat", WearScale.body("Hat", with({ torsoHeight = 3 })), 1)
+	end
+
+	-- The Checkers Crown (1.06 x 1.40 x 1.05) and Popcorn Pack (1.39 x 1.42 x 1.17)
+	-- on avatars that differ a lot: the worn size follows the wearer.
+	do
+		local crown = size(1.06, 1.4, 1.05)
+		local pack = size(1.39, 1.42, 1.17)
+		local wearers = {
+			{ "default", default, 1, 1 },
+			{ "big head (1.8)", with({ headWidth = 1.8 }), 1.5, 1 },
+			{ "tiny head, HeadScale 0.5", with({ headWidth = 0.6, headScale = 0.5 }), 1, 1 },
+			{ "tall body 1.3", with({ torsoHeight = 2.08, heightScale = 1.3 }), 1, 1 },
+			{ "native tall torso 2.4", with({ torsoHeight = 2.4 }), 1, 1.5 },
+		}
+		for _, w in wearers do
+			near(w[1] .. " crown", WearScale.factor("Hat", crown, w[2]), WearScale.fit("Hat", crown) * w[3])
+			near(w[1] .. " pack", WearScale.factor("Back", pack, w[2]), WearScale.fit("Back", pack) * w[4])
+		end
+		-- A hat on a big head ends up wider than the head (not "tiny").
+		local worn = WearScale.factor("Hat", crown, with({ headWidth = 1.8 })) * math.max(crown.x, crown.z)
+		t.check("hat is wider than a big head", worn > 1.8)
+	end
+
+	-- Bad measurements never produce nonsense.
+	do
+		for _, bad in { 0, -1, math.huge, 0 / 0, "x", false } do
+			near("bad head width " .. tostring(bad), WearScale.body("Hat", with({ headWidth = bad })), 1)
+			near("bad torso height " .. tostring(bad), WearScale.body("Back", with({ torsoHeight = bad })), 1)
+			near("bad HeadScale " .. tostring(bad), WearScale.body("Hat", with({ headScale = bad })), 1)
+			near("bad size " .. tostring(bad), WearScale.fit("Hat", size(bad, 1, 1)), 1)
+		end
+	end
+
+	-- Whatever the inputs, the factor stays in a sane range.
+	do
+		local lo = W.HatFitMin * W.BodyMin
+		local hi = W.HatFitMax * W.BodyMax
+		local worst = true
+		for hw = 0.05, 40, 3.7 do
+			for sx = 0.1, 6, 1.1 do
+				for sy = 0.1, 6, 1.1 do
+					local f = WearScale.factor("Hat", size(sx, sy, sx), with({ headWidth = hw }))
+					if f < lo - 1e-9 or f > hi + 1e-9 then
+						worst = false
+					end
+				end
+			end
+		end
+		t.check("hat factor stays in range over a sweep", worst)
+	end
+end

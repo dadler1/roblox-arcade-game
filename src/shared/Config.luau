@@ -411,6 +411,24 @@ Config.MountainRacers = {
 	},
 }
 
+-- How big worn hats and back items are (WearScale). Head and torso sizes are the
+-- default R15 avatar's, in studs.
+Config.Wear = {
+	DefaultHeadWidth = 1.2,
+	DefaultTorsoHeight = 1.6,
+	BodyMin = 0.5, -- a wearer's head or torso is clamped to this range of the default
+	BodyMax = 3,
+	HatFootprint = 1.4, -- a hat is brought up to this many head widths wide...
+	HatHeight = 1.5, -- ...but never taller than this many
+	HatFitMin = 0.6, -- the readability boost stays between these
+	HatFitMax = 1.6,
+	BackLongest = 1.7, -- a back item is brought up to this many studs on its longest side
+	BackFitMax = 1.4,
+	PrimitiveHat = Vector3.new(1.7, 0.9, 1.7), -- fallback shapes, before WearScale
+	PrimitiveBack = Vector3.new(1.4, 1.6, 0.5),
+	RefitDelay = 0.15, -- seconds to wait after a scale change before re-fitting
+}
+
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }
 
 Config.RarityColors = {
