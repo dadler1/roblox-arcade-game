@@ -79,15 +79,17 @@ return function(UI)
 	-- Marquee bulbs in a row or a ring. Unlit is Ink with a Muted ring, lit is
 	-- `litColor` with a soft glow. opts: count, shape ("row" or "ring"), size (px),
 	-- radius (ring), gap (row), spread (a row that fills a frame of the caller's
-	-- width), litColor, stroke (false for the plain two-instance bulb), name (each
+	-- width), dash (a Vector2 w x l: a ring of rotated dashes instead of round bulbs), startDegrees (ring), litColor, stroke (false for the plain two-instance bulb), name (each
 	-- bulb's name), position, anchorPoint. Steady at rest; chase() runs one lap.
 	-- Returns { frame, bulbs, set(lit), setColor(color), chase() }.
 	function Arcade.bulbs(parent: Instance?, opts: { [string]: any }): any
 		local count = opts.count
-		local size = opts.size or kit.BulbSize
+		local dash: Vector2? = opts.dash -- ring only: rotated dashes (w x l px) instead of round bulbs
+		local size = if dash then dash.Y else (opts.size or kit.BulbSize)
 		local ring = opts.shape == "ring"
 		local withStroke = opts.stroke ~= false
 		local litColor = opts.litColor or C.Text
+		local unlitColor = opts.unlitColor or C.Ink
 		local lit = 0
 		local frame
 		if ring then
@@ -103,7 +105,7 @@ return function(UI)
 		frame.Name = opts.name and (opts.name .. "s") or "Bulbs"
 		frame.Position = opts.position or UDim2.new()
 		frame.AnchorPoint = opts.anchorPoint or Vector2.zero
-		local offsets = if ring then ArcadeKit.ringPositions(count, opts.radius or 17) else nil
+		local offsets = if ring then ArcadeKit.ringPositions(count, opts.radius or 17, opts.startDegrees) else nil
 		local bulbs, strokes = {}, {}
 		for i = 1, count do
 			local position
@@ -118,12 +120,13 @@ return function(UI)
 				Name = opts.name or "Bulb",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = position,
-				Size = UDim2.fromOffset(size, size),
+				Size = if dash then UDim2.fromOffset(dash.X, dash.Y) else UDim2.fromOffset(size, size),
+				Rotation = if dash and offsets then math.deg(math.atan2(offsets[i].X, -offsets[i].Y)) else 0,
 				BackgroundColor3 = C.Ink,
 				BorderSizePixel = 0,
 				Active = false,
 				Parent = frame,
-			}, { UI.corner(size) })
+			}, { UI.corner(if dash then 2 else size) })
 			if withStroke then
 				strokes[i] = UI.stroke(C.Muted, 1)
 				strokes[i].Parent = bulb
@@ -144,7 +147,7 @@ return function(UI)
 					stroke.Color, stroke.Thickness, stroke.Transparency = litColor, 2, 0.6
 				end
 			else
-				bulb.BackgroundColor3 = C.Ink
+				bulb.BackgroundColor3 = unlitColor
 				if stroke then
 					stroke.Color, stroke.Thickness, stroke.Transparency = C.Muted, 1, 0
 				end
@@ -346,11 +349,10 @@ return function(UI)
 	-- notches and a number. opts: value, size ("hud", "title", "mini", "big"), tearOff
 	-- (a "+" end for the shop), muted, prefix ("+" for a gain), button (a TextButton
 	-- instead of a Frame), name, position, anchorPoint. 14 instances.
-	-- Returns { frame, set(n), pop() }.
+	-- Returns { frame, set(n), pop(), setTearOff(on) }.
 	function Arcade.ticketStub(parent: Instance?, opts: { [string]: any }): any
 		local s = kit.Stubs[opts.size or "hud"]
 		local pad = math.floor(s.h * 0.17 + 0.5)
-		local perfX = math.floor(s.w * (if opts.tearOff then 0.762 else 0.857) + 0.5)
 		local numberX = pad + s.icon + 6
 		local frame = UI.make(if opts.button then "TextButton" else "Frame", {
 			Name = opts.name or "TicketStub",
@@ -375,7 +377,6 @@ return function(UI)
 		local label = UI.make("TextLabel", {
 			Name = "Value",
 			Position = UDim2.fromOffset(numberX, 0),
-			Size = UDim2.fromOffset(perfX - numberX - 4, s.h),
 			BackgroundTransparency = 1,
 			Font = UI.Font,
 			TextSize = s.font,
@@ -386,18 +387,17 @@ return function(UI)
 		local notch = math.floor(s.h * 0.21 + 0.5)
 		UI.make("Frame", {
 			Name = "Perforation",
-			Position = UDim2.fromOffset(perfX - 1, notch / 2 + 3),
 			Size = UDim2.new(0, 2, 1, -(notch + 6)),
 			BackgroundColor3 = C.AccentDeep,
 			BorderSizePixel = 0,
 			Active = false,
 			Parent = frame,
 		}, { UI.make("UIGradient", { Rotation = 90, Transparency = dashed(4) }) })
-		for _, y in { 0, 1 } do
-			UI.make("Frame", {
+		local notches = {}
+		for y = 0, 1 do
+			notches[y + 1] = UI.make("Frame", {
 				Name = "Notch",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0, perfX, y, 0),
 				Size = UDim2.fromOffset(notch, notch),
 				BackgroundColor3 = C.Outline,
 				BorderSizePixel = 0,
@@ -405,19 +405,16 @@ return function(UI)
 				Parent = frame,
 			}, { UI.corner(notch) })
 		end
-		if opts.tearOff then
-			UI.make("TextLabel", {
-				Name = "Plus",
-				Position = UDim2.fromOffset(perfX, 0),
-				Size = UDim2.fromOffset(s.w - perfX, s.h),
-				BackgroundTransparency = 1,
-				Font = UI.Font,
-				Text = "+",
-				TextSize = math.floor(s.font * 0.85),
-				TextColor3 = C.OnAccent,
-				Parent = frame,
-			})
-		end
+		local plus = UI.make("TextLabel", {
+			Name = "Plus",
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = "+",
+			TextSize = math.floor(s.font * 0.85),
+			TextColor3 = C.OnAccent,
+			Parent = frame,
+		})
+		local perforation = frame.Perforation
 		local scale = UI.make("UIScale", { Parent = frame })
 		local api = { frame = frame, value = 0 }
 		function api.set(n: number)
@@ -434,6 +431,20 @@ return function(UI)
 			scale.Scale = kit.SwellScale
 			TweenService:Create(scale, TweenInfo.new(kit.SwellSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end
+		-- The "+" tear-off end says the stub is also the way into the shop: the
+		-- perforation moves left to make room for it.
+		function api.setTearOff(on: boolean)
+			local perfX = math.floor(s.w * (if on then 0.762 else 0.857) + 0.5)
+			perforation.Position = UDim2.fromOffset(perfX - 1, notch / 2 + 3)
+			for y, n in notches do
+				n.Position = UDim2.new(0, perfX, y - 1, 0)
+			end
+			label.Size = UDim2.fromOffset(perfX - numberX - 4, s.h)
+			plus.Position = UDim2.fromOffset(perfX, 0)
+			plus.Size = UDim2.fromOffset(s.w - perfX, s.h)
+			plus.Visible = on
+		end
+		api.setTearOff(opts.tearOff == true)
 		api.set(opts.value or 0)
 		return api
 	end

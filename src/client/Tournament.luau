@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Doors = require(script.Parent.Doors)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -26,7 +27,10 @@ local expanded = false -- the full card is showing
 local expandToken = 0
 
 local CARD_SECONDS = Config.Tournament.CardSeconds -- how long the full card stays before it shrinks to the pill
-local TOP = Config.Tournament.BannerTop -- below the toasts and the first-steps hint
+-- The banner's top edge: below the doors, the toasts and the first-steps hint.
+local function bannerTop(): number
+	return Doors.below() + (Config.Tournament.BannerTop - 70)
+end
 
 local function clock(seconds: number): string
 	local s = math.max(0, math.ceil(seconds))
@@ -83,7 +87,7 @@ local function frame(height: number): Frame
 	return UI.make("Frame", {
 		Name = "TournamentBanner",
 		AnchorPoint = if narrow then Vector2.new(1, 0) else Vector2.new(0.5, 0),
-		Position = if narrow then UDim2.new(1, -8, 0, TOP) else UDim2.new(0.5, 0, 0, TOP),
+		Position = if narrow then UDim2.new(1, -8, 0, bannerTop()) else UDim2.new(0.5, 0, 0, bannerTop()),
 		Size = if narrow then UDim2.new(1, -94, 0, height) else UDim2.new(0.94, 0, 0, height),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
@@ -224,6 +228,12 @@ function Tournament.start()
 		return
 	end
 	gui = UI.make("ScreenGui", { Name = "Tournament", ResetOnSpawn = false, DisplayOrder = 11, Parent = player:WaitForChild("PlayerGui") })
+	Doors.onChanged(function() -- the banner stays under the doors when one appears or the screen turns
+		local shown: any = (player.PlayerGui :: any):FindFirstChild("TournamentBanner", true)
+		if shown then
+			shown.Position = UDim2.new(shown.Position.X.Scale, shown.Position.X.Offset, 0, bannerTop())
+		end
+	end)
 	Net.event("TournamentState").OnClientEvent:Connect(onState)
 	-- Rotating the device or resizing the window re-lays the banner out.
 	local camera = workspace.CurrentCamera

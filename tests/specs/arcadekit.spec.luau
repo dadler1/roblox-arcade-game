@@ -33,6 +33,18 @@ return function(t)
 	end
 	t.equal("a zero cost lights nothing", ArcadeKit.litBulbs(10, 0, 10), 0)
 
+	-- The ring fills with earned tickets only: bought ones don't light it.
+	t.equal("earned tickets light the ring", ArcadeKit.spinLit(30, 0, 50, 10), 6)
+	t.equal("bought tickets don't", ArcadeKit.spinLit(30, 30, 50, 10), 0)
+	t.equal("half bought", ArcadeKit.spinLit(40, 20, 50, 10), 4)
+	t.equal("an old save with no paid count", ArcadeKit.spinLit(50, nil, 50, 10), 10)
+	t.equal("paid more than held never goes negative", ArcadeKit.spinLit(10, 30, 50, 10), 0)
+	do
+		local ring = ArcadeKit.ringPositions(10, 23, 18)
+		t.check("a start angle moves the first dash off the top", ring[1].X > 0 and ring[1].Y < 0)
+		t.check("no dash sits at the top (under the wheel's pointer)", math.abs(ring[1].X) > 5 and math.abs(ring[10].X) > 5)
+	end
+
 	-- One stub per three earned tickets, at least one, at most eight.
 	for _, case in { { 0, 0 }, { -2, 0 }, { 1, 1 }, { 3, 1 }, { 4, 2 }, { 6, 2 }, { 30, 8 }, { 1000, 8 } } do
 		t.equal(("%d tickets fly %d stubs"):format(case[1], case[2]), ArcadeKit.flyCount(case[1]), case[2])

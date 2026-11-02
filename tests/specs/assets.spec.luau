@@ -83,9 +83,19 @@ return function(t)
 	_, unusable = CosmeticAssets.problems(pet, petModel({ inst("Script") }))
 	t.check("a script makes the asset unusable", unusable)
 
-	problems, unusable = CosmeticAssets.problems(pet, petModel({ inst("ParticleEmitter"), inst("ParticleEmitter"), inst("PointLight") }))
+	local epicPet = { id = "Pup", kind = "Pet", model = "Pup", rarity = "Epic" }
+	problems, unusable = CosmeticAssets.problems(epicPet, petModel({ inst("ParticleEmitter"), inst("ParticleEmitter"), inst("PointLight") }))
 	t.equal("two emitters and a light are reported", #problems, 2)
 	t.check("emitters and lights don't block the asset", not unusable)
+
+	-- One emitter is fine on Epic, an emitter on a Common item is reported, and
+	-- one over its rarity's rate cap is reported.
+	problems = CosmeticAssets.problems(epicPet, petModel({ inst("ParticleEmitter", { Rate = 4 }) }))
+	t.equal("one emitter under the cap is fine", #problems, 0)
+	problems = CosmeticAssets.problems({ id = "Pup", kind = "Pet", model = "Pup", rarity = "Common" }, petModel({ inst("ParticleEmitter") }))
+	t.equal("an effect on a Common item is reported", #problems, 1)
+	problems = CosmeticAssets.problems(epicPet, petModel({ inst("ParticleEmitter", { Rate = 50 }) }))
+	t.equal("an emitter over its rate cap is reported", #problems, 1)
 
 	local loose = part("Body")
 	loose.CanCollide = true

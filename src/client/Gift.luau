@@ -9,13 +9,13 @@
 -- nothing lost and nothing said.
 --
 -- Quests.start calls Gift.start with the quest toast kit, so the two share one toast
--- queue (a gift card waits behind a game or a results card like a goal card). The
--- button's place comes from Gift.placeEntry, which reads Config.DailyGift.Entry, so
--- the HUD redesign can move it by changing that one function.
+-- queue (a gift card waits behind a game or a results card like a goal card). Its HUD door is
+-- added through client/Doors, which places it.
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Doors = require(script.Parent.Doors)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -27,9 +27,7 @@ local GAP = 8 -- px between stamps
 
 local kit: any = nil -- the quest toast kit: enqueue, card, closeOnTap, iconTile, makePips, tween, removeToast
 local view: any = nil -- the latest gift from the server
-local entry: TextButton? = nil
-local readyDot: Frame? = nil
-local doneBadge: Frame? = nil
+local entry: any = nil -- the Gift door (client/Doors)
 local panelGui: ScreenGui
 local panel: Frame? = nil
 local panelBody: Frame? = nil
@@ -37,7 +35,6 @@ local panelOpen = false
 local claiming = false
 local claimToken = 0 -- tells one claim attempt's timeout from the next
 local loadToken = 0
-local hudVisible = true
 local errorNote = false -- a claim failed: the caption says so until the next update
 local slam: { step: number, reward: number }? = nil -- the stamp to land when the strip next draws
 local heldCard: { step: number, reward: number }? = nil -- the claim card waits for the panel to close
@@ -52,36 +49,25 @@ local TOAST_REFUSALS = {
 
 -- The entry -----------------------------------------------------------------------------------
 
+local wasReady = false
 local function refreshEntry()
 	if not entry then
 		return
 	end
-	entry.Visible = hudVisible and view ~= nil and view.seen == true
-	if readyDot then
-		readyDot.Visible = view ~= nil and view.ready == true and view.canSave ~= false
+	Doors.setPresent("gift", view ~= nil and view.seen == true)
+	local ready = view ~= nil and view.ready == true and view.canSave ~= false
+	entry.setBadge(if ready then "bang" elseif view ~= nil and view.claimedToday == true then "tick" else nil)
+	if ready and not wasReady then
+		Doors.attention({ "gift" })
 	end
-	if doneBadge then
-		doneBadge.Visible = view ~= nil and view.claimedToday == true
-	end
-end
-
--- Puts the gift button in the HUD. The only place that knows where it goes: the HUD
--- redesign changes Config.DailyGift.Entry, or this function, and nothing else.
-function Gift.placeEntry(button: GuiObject)
-	button.AnchorPoint = G.Entry.AnchorPoint
-	button.Position = G.Entry.Position
-	button.Size = G.Entry.Size
+	wasReady = ready
 end
 
 local function bounceEntry()
 	if not entry or UI.reducedMotion() then
 		return
 	end
-	local scale = entry:FindFirstChildOfClass("UIScale")
-	if scale then
-		scale.Scale = M.BounceScale
-		kit.tween(scale, M.BounceSeconds, { Scale = 1 }, Enum.EasingStyle.Back)
-	end
+	entry.hop()
 end
 
 -- The panel ------------------------------------------------------------------------------------
@@ -688,19 +674,20 @@ end
 
 -- Setup -----------------------------------------------------------------------------------------------------
 
--- Adds the gift button to `hud` and starts listening. `gui` is the ScreenGui the panel
+-- Adds the Gift door and starts listening. `gui` is the ScreenGui the panel
 -- lives in; `toastKit` is the quest toast kit (see Quests.start).
-function Gift.start(hud: ScreenGui, gui: ScreenGui, toastKit: any)
+function Gift.start(_hud: ScreenGui, gui: ScreenGui, toastKit: any)
 	if entry then
 		return
 	end
 	kit = toastKit
 	panelGui = gui
-	local button = UI.chunkyButton(hud, {
-		role = "secondary",
-		text = "",
-		icon = "gift",
-		maxTextSize = 20,
+	-- The Gift door: a gift-box sticker, a "!" badge when today's gift is ready and a tick once it is
+	-- claimed. It appears after the player's first counted match.
+	entry = Doors.add("gift", {
+		name = "GiftButton",
+		icon = "door_gift",
+		present = false,
 		onClick = function()
 			if panelOpen then
 				closePanel()
@@ -709,36 +696,6 @@ function Gift.start(hud: ScreenGui, gui: ScreenGui, toastKit: any)
 			end
 		end,
 	})
-	entry = button
-	button.Name = "GiftButton"
-	button.Visible = false
-	Gift.placeEntry(button)
-	readyDot = UI.make("Frame", {
-		Name = "ReadyDot",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 2, 0, -2),
-		Size = UDim2.fromOffset(12, 12),
-		BackgroundColor3 = UI.Colors.Accent,
-		Visible = false,
-		ZIndex = 3,
-		Parent = button,
-	}, { UI.corner(999), UI.stroke(UI.Colors.Outline, 2) })
-	doneBadge = UI.make("Frame", {
-		Name = "DoneCheck",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, 2, 1, 2),
-		Size = UDim2.fromOffset(18, 18),
-		BackgroundColor3 = UI.Colors.Good,
-		Visible = false,
-		ZIndex = 3,
-		Parent = button,
-	}, { UI.corner(999) })
-	local tick = UI.icon("check", 14)
-	tick.AnchorPoint = Vector2.new(0.5, 0.5)
-	tick.Position = UDim2.fromScale(0.5, 0.5)
-	tick.TextColor3 = UI.Colors.OnGood
-	tick.ZIndex = 4
-	tick.Parent = doneBadge
 
 	Net.event("GiftState").OnClientEvent:Connect(onState)
 	-- Ask once the profile has had time to load; the server also waits for it.
@@ -754,7 +711,6 @@ end
 
 -- The HUD hides during a game; the panel closes with it.
 function Gift.setHudVisible(visible: boolean)
-	hudVisible = visible
 	refreshEntry()
 	if not visible then
 		closePanel()

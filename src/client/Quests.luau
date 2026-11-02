@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Doors = require(script.Parent.Doors)
 local Gift = require(script.Parent.Gift)
 local Pointer = require(script.Parent.Pointer)
 local Sfx = require(script.Parent.Sfx)
@@ -24,9 +25,7 @@ local player = Players.LocalPlayer
 local Q = Config.Quests
 
 local view: any = nil -- the latest goals from the server
-local goalsButton: TextButton? = nil
-local goalsPips: any = nil
-local newDot: Frame? = nil
+local goalsButton: any = nil -- the Goals door (client/Doors)
 local panelGui: ScreenGui
 local toastGui: ScreenGui
 local panel: Frame? = nil
@@ -39,7 +38,6 @@ local loadToken = 0
 local isBusy: () -> boolean = function()
 	return false
 end
-local hudVisible = true
 local lastAllDone = false
 
 local REFUSALS = {
@@ -124,9 +122,9 @@ local function refreshButton()
 	if not goalsButton then
 		return
 	end
-	goalsButton.Visible = hudVisible and view ~= nil and view.unlocked == true
-	if goalsPips and view then
-		goalsPips.set(doneToday())
+	Doors.setPresent("goals", view ~= nil and view.unlocked == true)
+	if view then
+		goalsButton.setTicks(doneToday())
 	end
 end
 
@@ -197,7 +195,7 @@ local function card(height: number, width: number?, accent: boolean?): Frame
 		Name = "QuestToast",
 		ZIndex = 5,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 70),
+		Position = UDim2.new(0.5, 0, 0, Doors.below()), -- under the doors
 		Size = UDim2.new(0.8, 0, 0, height),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = toastGui,
@@ -1070,9 +1068,7 @@ openPanel = function()
 	swapMode = false
 	swapping = nil
 	loadToken = os.clock()
-	if newDot then
-		newDot.Visible = false
-	end
+	goalsButton.setBadge(nil)
 	local frame = UI.panel(panelGui, "QuestPanel", Q.PanelMax)
 	panel = frame
 	local title = UI.label({
@@ -1147,14 +1143,9 @@ local function onState(msg: any)
 		local slot = if change.slot then view.slots[change.slot] else nil
 		if change.kind == "unlocked" and not wasUnlocked then
 			showNote("Goals unlocked!", "star")
-			if goalsButton and not UI.reducedMotion() then
-				goalsButton.Visible = hudVisible
-				local scale = goalsButton:FindFirstChildOfClass("UIScale")
-				if scale then
-					scale.Scale = 1.3
-					tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
-				end
-			end
+			Doors.setPresent("goals", true)
+			goalsButton.setBadge("bang")
+			Doors.attention({ "goals" })
 		elseif change.kind == "progress" and slot and not doneSlots[change.slot] and progressShown < Q.MaxProgressToasts then
 			progressShown += 1
 			showProgress(slot)
@@ -1163,9 +1154,8 @@ local function onState(msg: any)
 				showNote("New goal: " .. slot.text, slot.icon)
 			end
 			if not panelOpen and not change.swapped and wasUnlocked then
-				if newDot then
-					newDot.Visible = true
-				end
+				goalsButton.setBadge("bang")
+				Doors.attention({ "goals" })
 			end
 		end
 	end
@@ -1203,39 +1193,11 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	-- Quest cards live in the shared toast gui (above its notices) so the first-steps line waits for them too.
 	toastGui = toastParent or UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, Parent = playerGui })
 
-	local button = UI.chunkyButton(hud, {
-		role = "secondary",
-		text = "",
-		icon = "star",
-		position = UDim2.fromOffset(188, 12),
-		size = UDim2.fromOffset(48, 48),
-		maxTextSize = 20,
-		onClick = openPanel,
-	})
-	goalsButton = button
-	button.Name = "GoalsButton"
-	button.Visible = false
-	button.TextYAlignment = Enum.TextYAlignment.Top
-	local holder = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -4),
-		Size = UDim2.fromOffset(32, 8),
-		BackgroundTransparency = 1,
-		Parent = goalsButton,
-	})
-	goalsPips = makePips(holder, 3, 8, 4)
-	goalsPips.set(0)
-	newDot = UI.make("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 2, 0, -2),
-		Size = UDim2.fromOffset(12, 12),
-		BackgroundColor3 = UI.Colors.Accent,
-		Visible = false,
-		ZIndex = 3,
-		Parent = goalsButton,
-	}, { UI.corner(999) })
+	-- The Goals door (docs/ui/hud-doors.md): a clipboard sticker with a word, a tick for each goal done
+	-- today and a "!" badge for a new day's goals. It waits for the board to unlock.
+	goalsButton = Doors.add("goals", { name = "GoalsButton", icon = "door_goals", present = false, onClick = openPanel })
 
-	-- The daily gift (B1b) shares the panel gui and the toast queue; its button is placed by Gift.placeEntry.
+	-- The daily gift (B1b) shares the panel gui and the toast queue; its door is added by Gift.start.
 	Gift.start(hud, panelGui, {
 		enqueue = enqueue,
 		card = card,
@@ -1263,7 +1225,6 @@ end
 
 -- The HUD hides during a game; the Goals button also stays hidden until the board is unlocked.
 function Quests.setHudVisible(visible: boolean)
-	hudVisible = visible
 	Gift.setHudVisible(visible)
 	refreshButton()
 	if not visible then

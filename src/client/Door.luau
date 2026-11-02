@@ -1,0 +1,466 @@
+--!nonstrict
+-- One HUD door (docs/ui/hud-doors.md): a filled sticker of the thing itself with a word
+-- under it and nothing behind it. The hit box is a transparent button of fixed size; only
+-- the art squashes. A touch held for HoldSeconds shows the door's name and cancels the tap,
+-- a mouse resting on it shows the name too. Badges (a count, "!", a tick, a lock) sit on the
+-- art. Nothing here moves at rest.
+
+local TweenService = game:GetService("TweenService")
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local Icons = require(script.Parent.Icons)
+local Sfx = require(script.Parent.Sfx)
+local UI = require(script.Parent.UI)
+
+local Door = {}
+
+local C = UI.Colors
+
+local function isPress(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function tween(object: Instance, seconds: number, props: { [string]: any }, style: Enum.EasingStyle?, direction: Enum.EasingDirection?)
+	TweenService:Create(object, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out), props):Play()
+end
+
+-- opts: id, name (the instance name), icon (an Icons key), word (shown under the door, or nil), label
+-- (the hold and hover name), primary (Spin!: bigger, with a ring of dashes), onClick.
+-- Returns { frame, layout(slot, spec), setBadge(kind, value), setEnabled(on), setWord(text),
+-- ring, hop(), showLabel(), hideLabel() }; `ring` is the dash ring (Spin! only).
+function Door.new(parent: Instance, opts: { [string]: any }): any
+	local D = Config.Doors
+	local primary = opts.primary == true
+	local enabled = true
+	local spec = D.Phone
+	local api: any = {}
+
+	local hit = UI.make("TextButton", {
+		Name = opts.name or "Door",
+		Text = "",
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Size = UDim2.fromOffset(spec.w, spec.h),
+		Parent = parent,
+	})
+	hit:SetAttribute("DoorId", opts.id)
+	api.frame = hit
+
+	-- The art: everything that squashes, hops and tilts.
+	local art = UI.make("Frame", {
+		Name = "Art",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Active = false,
+		Parent = hit,
+	})
+	local artScale = UI.make("UIScale", { Parent = art })
+	local sticker = UI.icon(opts.icon, spec.sticker)
+	sticker.Name = "Sticker"
+	sticker.AnchorPoint = Vector2.new(0.5, 0.5)
+	sticker.Position = UDim2.fromScale(0.5, 0.5)
+	sticker.Parent = art
+
+	if primary then
+		-- The meter: 10 dashes around the wheel, one per 5 earned tickets (client/Doors fills it).
+		api.ring = UI.bulbs(hit, {
+			name = "SpinDash",
+			count = Config.Hud.SpinBulbs,
+			shape = "ring",
+			radius = spec.ringRadius,
+			dash = Vector2.new(spec.dashW, spec.dashL),
+			startDegrees = D.RingDegrees,
+			litColor = UI.PlaceColors.Wheel,
+			unlitColor = C.PanelLight, -- an empty meter still reads on the world behind it
+		})
+		api.ring.frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		api.ring.frame.ZIndex = 2
+	end
+
+	local word = nil
+	if opts.word then
+		word = UI.make("TextLabel", {
+			Name = "Word",
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = opts.word,
+			TextColor3 = C.Text,
+			TextSize = spec.font,
+			Active = false,
+			Parent = hit,
+		}, { UI.make("UIStroke", { Color = C.Outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
+	end
+
+	-- The badge: a Badge-red circle with a count or "!", a Good tick, or an Ink lock. Built the first
+	-- time a door needs one, so a door without a badge costs nothing.
+	local badge: any, badgeScale: any, badgeText: any = nil, nil, nil
+	local function placeBadge()
+		if badge then
+			local box = if primary then spec.pArt else spec.art
+			badge.Size = UDim2.fromOffset(spec.badge, spec.badge)
+			badge.Position = UDim2.fromOffset(hit.Size.X.Offset / 2 + box / 2 + 4, -4)
+			badgeText.TextSize = math.max(Config.UIKit.MinText, spec.badge - 6)
+		end
+	end
+	local function buildBadge()
+		if badge then
+			return
+		end
+		badge = UI.make("Frame", {
+			Name = "Badge",
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundColor3 = C.Badge,
+			Visible = false,
+			ZIndex = 5,
+			Active = false,
+			Parent = hit,
+		}, { UI.corner(99), UI.stroke(C.Outline, 2) })
+		badgeScale = UI.make("UIScale", { Parent = badge })
+		badgeText = UI.make("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			TextColor3 = C.White,
+			Text = "",
+			TextSize = 16,
+			ZIndex = 6,
+			Parent = badge,
+		})
+		placeBadge()
+	end
+
+	-- The name pill (hold, hover): made the first time it is needed.
+	local pill: any = nil
+	local pillToken = 0
+	function api.showLabel()
+		pillToken += 1
+		if not pill then
+			pill = UI.make("Frame", {
+				Name = "NamePill",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 1, 4),
+				Size = UDim2.fromOffset(0, 26),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = C.Ink,
+				BackgroundTransparency = 0.1,
+				ZIndex = 8,
+				Active = false,
+				Parent = hit,
+			}, {
+				UI.corner(10),
+				UI.stroke(C.Outline, 2),
+				UI.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
+			})
+			UI.make("TextLabel", {
+				Size = UDim2.fromOffset(0, 26),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				Font = UI.Font,
+				Text = Config.Doors.Labels[opts.id] or opts.label or "",
+				TextColor3 = C.Text,
+				TextSize = Config.UIKit.MinText,
+				ZIndex = 9,
+				Parent = pill,
+			})
+		end
+		pill.Visible = true
+	end
+	function api.hideLabel(afterSeconds: number?)
+		pillToken += 1
+		local token = pillToken
+		local function hide()
+			if token == pillToken and pill then
+				pill.Visible = false
+			end
+		end
+		if afterSeconds and afterSeconds > 0 then
+			task.delay(afterSeconds, hide)
+		else
+			hide()
+		end
+	end
+
+	-- Where everything sits for a slot (a hit box position and size) at a device's door sizes.
+	function api.layout(slot: { pos: Vector2, size: Vector2 }, d: any)
+		spec = d
+		hit.Position = UDim2.fromOffset(slot.pos.X, slot.pos.Y)
+		hit.Size = UDim2.fromOffset(slot.size.X, slot.size.Y)
+		local box = if primary then d.pArt else d.art
+		art.Position = UDim2.fromOffset(slot.size.X / 2, box / 2)
+		art.Size = UDim2.fromOffset(box, box)
+		local px = if primary then d.pSticker else d.sticker
+		sticker.Size = UDim2.fromOffset(px, px)
+		if sticker:IsA("TextLabel") then
+			sticker.TextSize = math.max(px - 4, Config.UIKit.MinText)
+		end
+		if word then
+			word.Position = UDim2.new(0.5, 0, 0, if primary then d.pWordY else d.wordY)
+			word.Size = UDim2.new(1, 8, 0, if primary then d.pWordH else d.wordH)
+			word.TextSize = if primary then d.pFont else d.font
+		end
+		if api.ring then
+			api.ring.frame.Position = UDim2.fromOffset(slot.size.X / 2, box / 2)
+			for _, dash in api.ring.bulbs do
+				dash.Size = UDim2.fromOffset(d.dashW, d.dashL)
+			end
+		end
+		placeBadge()
+		if api.meterTag then
+			api.meterTag.Visible = d.w >= 80 and api.meterTag.Text ~= ""
+			api.meterTag.Position = UDim2.new(0.5, 0, 0, box - 18)
+		end
+	end
+	api.layout({ pos = Vector2.zero, size = Vector2.new(spec.w, spec.h) }, spec)
+
+	-- Badges ---------------------------------------------------------------------------
+	-- kind: nil (none), "count" (value 1-9, then 9+), "bang" ("!"), "tick" (done) or "lock".
+	function api.setBadge(kind: string?, value: number?)
+		if not kind then
+			if badge then
+				badge.Visible = false
+			end
+			return
+		end
+		buildBadge()
+		local was = badge.Visible
+		badge.Visible = true
+		if kind == "tick" then
+			badge.BackgroundColor3 = C.Good
+			badgeText.Text = "✓"
+			badgeText.TextColor3 = C.OnGood
+		elseif kind == "lock" then
+			badge.BackgroundColor3 = C.Ink
+			badgeText.Text = Icons.lock.glyph
+			badgeText.TextColor3 = C.White
+		else
+			badge.BackgroundColor3 = C.Badge
+			badgeText.Text = if kind == "bang" then "!" else (if (value or 0) > 9 then "9+" else tostring(value or 0))
+			badgeText.TextColor3 = C.White
+		end
+		if not was and not UI.reducedMotion() then
+			badgeScale.Scale = 0
+			tween(badgeScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		else
+			badgeScale.Scale = 1
+		end
+	end
+
+	-- Goals: a green tick over each of the clipboard's three boxes for each goal done today. The ticks
+	-- are placed for the sticker PNG; until it is uploaded (the emoji stands in) a small Good count
+	-- badge says the same.
+	local ticks: { TextLabel } = {}
+	local count: any = nil
+	local countText: any = nil
+	function api.setTicks(done: number)
+		if sticker:IsA("ImageLabel") then
+			if #ticks == 0 then
+				for i = 1, 3 do
+					-- The boxes sit at x 0.41 and y 0.42, 0.57, 0.71 of the sticker (docs/ui/hud-doors.md).
+					ticks[i] = UI.make("TextLabel", {
+						Name = "GoalTick",
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.41, 0.42 + (i - 1) * 0.145),
+						Size = UDim2.fromScale(0.2, 0.2),
+						BackgroundTransparency = 1,
+						Font = UI.Font,
+						Text = "✓",
+						TextScaled = true,
+						TextColor3 = C.Good,
+						ZIndex = 3,
+						Parent = sticker,
+					})
+				end
+			end
+			for i, tick in ticks do
+				tick.Visible = i <= done
+			end
+		else
+			if not count then
+				count = UI.make("Frame", {
+					Name = "GoalCount",
+					AnchorPoint = Vector2.new(0, 0),
+					Size = UDim2.fromOffset(22, 22),
+					Position = UDim2.new(0, 0, 0, -2),
+					BackgroundColor3 = C.Good,
+					ZIndex = 5,
+					Active = false,
+					Parent = hit,
+				}, { UI.corner(99), UI.stroke(C.Outline, 2) })
+				countText = UI.make("TextLabel", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Font = UI.Font,
+					TextColor3 = C.OnGood,
+					TextSize = Config.UIKit.MinText,
+					ZIndex = 6,
+					Parent = count,
+				})
+			end
+			count.Visible = done > 0
+			countText.Text = tostring(done)
+		end
+	end
+
+	-- Spin! on a tablet: "38/50" on the wheel's lower edge. A phone has no room for it, so it stays hidden there.
+	function api.setMeterText(text: string)
+		if not api.meterTag then
+			api.meterTag = UI.make("TextLabel", {
+				Name = "MeterTag",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Size = UDim2.fromOffset(0, 20),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = C.Ink,
+				Font = UI.BodyFont,
+				TextSize = Config.UIKit.MinText,
+				TextColor3 = C.Text,
+				ZIndex = 4,
+				Active = false,
+				Parent = hit,
+			}, { UI.corner(10), UI.stroke(C.Outline, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+		end
+		api.meterTag.Text = text
+		api.layout({ pos = Vector2.new(hit.Position.X.Offset, hit.Position.Y.Offset), size = Vector2.new(hit.Size.X.Offset, hit.Size.Y.Offset) }, spec)
+	end
+
+	function api.setEnabled(on: boolean)
+		enabled = on
+		if sticker:IsA("ImageLabel") then
+			sticker.ImageTransparency = if on then 0 else 0.55
+		else
+			sticker.TextTransparency = if on then 0 else 0.55
+		end
+		if word then
+			word.TextColor3 = if on then C.Text else C.Muted
+		end
+	end
+
+	function api.setWord(text: string?)
+		if word then
+			word.Text = text or ""
+			word.Visible = text ~= nil
+		end
+	end
+
+	-- A short hop, three times (Gift and Goals when something is waiting). Not with reduced motion.
+	function api.hop()
+		if UI.reducedMotion() then
+			return
+		end
+		task.spawn(function()
+			for _ = 1, 3 do
+				if not hit:IsDescendantOf(game) then
+					return
+				end
+				tween(art, 0.15, { Position = art.Position - UDim2.fromOffset(0, 6) })
+				task.wait(0.15)
+				tween(art, 0.15, { Position = art.Position + UDim2.fromOffset(0, 6) }, Enum.EasingStyle.Bounce)
+				task.wait(0.15)
+			end
+		end)
+	end
+
+	-- Input: press squashes the art, a hold shows the name and cancels the tap -------------
+	local pressed, held = false, false
+	local pressId = 0
+	local function squash(down: boolean)
+		if UI.reducedMotion() then
+			return
+		end
+		if down then
+			tween(artScale, 0.06, { Scale = D.PressScale })
+			tween(art, 0.06, { Position = UDim2.new(art.Position.X.Scale, art.Position.X.Offset, art.Position.Y.Scale, art.Position.Y.Offset + D.PressDrop) })
+		else
+			tween(artScale, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
+			tween(art, 0.16, { Position = UDim2.new(art.Position.X.Scale, art.Position.X.Offset, art.Position.Y.Scale, art.Position.Y.Offset - D.PressDrop) })
+		end
+	end
+	hit.InputBegan:Connect(function(input)
+		if not isPress(input) or pressed then
+			return
+		end
+		pressed, held = true, false
+		pressId += 1
+		local id = pressId
+		Sfx.play("BrickPop", D.TapVolume)
+		squash(true)
+		if input.UserInputType ~= Enum.UserInputType.Touch then
+			return -- a mouse shows the name on hover instead; only a touch has a hold
+		end
+		task.delay(D.HoldSeconds, function()
+			if pressed and pressId == id then
+				held = true
+				Sfx.play("BrickPop", 0.1, 1.6)
+				api.showLabel()
+			end
+		end)
+	end)
+	hit.InputEnded:Connect(function(input)
+		if not isPress(input) or not pressed then
+			return
+		end
+		pressed = false
+		squash(false)
+		if held then
+			api.hideLabel(D.LabelStaySeconds)
+		end
+	end)
+	-- A mouse: the art grows and tilts, and the name shows after a moment.
+	local hoverId = 0
+	hit.MouseEnter:Connect(function()
+		if UI.reducedMotion() then
+			Sfx.play("BrickPop", 0.12, 1.5)
+		else
+			Sfx.play("BrickPop", 0.12, 1.5)
+			tween(artScale, 0.12, { Scale = D.HoverScale })
+			tween(art, 0.12, { Rotation = D.HoverTilt })
+		end
+		hoverId += 1
+		local id = hoverId
+		task.delay(D.HoverLabelSeconds, function()
+			if hoverId == id then
+				api.showLabel()
+			end
+		end)
+	end)
+	hit.MouseLeave:Connect(function()
+		hoverId += 1
+		if not UI.reducedMotion() then
+			tween(artScale, 0.12, { Scale = 1 })
+			tween(art, 0.12, { Rotation = 0 })
+		end
+		api.hideLabel()
+	end)
+	hit.Activated:Connect(function()
+		if held then
+			held = false -- the tap after a hold only closed the name
+			return
+		end
+		if not enabled then
+			Sfx.play("Denied", D.TapVolume)
+			if not UI.reducedMotion() then
+				local home = art.Position
+				for _, dx in { -2, 2, -2, 2, 0 } do
+					tween(art, 0.04, { Position = home + UDim2.fromOffset(dx, 0) })
+					task.wait(0.04)
+				end
+			end
+			return
+		end
+		if opts.onClick then
+			opts.onClick()
+		end
+	end)
+	-- The HUD hid or came back mid-press: put the art back.
+	function api.reset()
+		pressed, held = false, false
+		pressId += 1
+		artScale.Scale = 1
+		art.Rotation = 0
+		api.hideLabel()
+		api.layout({ pos = Vector2.new(hit.Position.X.Offset, hit.Position.Y.Offset), size = Vector2.new(hit.Size.X.Offset, hit.Size.Y.Offset) }, spec)
+	end
+	return api
+end
+
+return Door

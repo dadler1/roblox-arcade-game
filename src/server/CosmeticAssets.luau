@@ -6,12 +6,15 @@
 --   Hat, Back  an Accessory with one Handle and a HatAttachment or
 --              BodyBackAttachment
 -- Every part: welded to that root part (directly or through other parts),
--- no collisions, queries or touches, massless. At most one ParticleEmitter,
--- no lights, and no scripts or Humanoids. A missing or broken model warns once and
+-- no collisions, queries or touches, massless. At most one ParticleEmitter
+-- (its rate capped by rarity, see CosmeticFx), no lights, and no scripts or Humanoids. A missing or broken model warns once and
 -- the item falls back to its primitive look, so a bad import never breaks
 -- equipping.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local CosmeticFx = require(ReplicatedStorage.Shared.CosmeticFx)
 
 local CosmeticAssets = {}
 
@@ -74,6 +77,10 @@ function CosmeticAssets.problems(item: any, asset: Instance?): ({ string }, bool
 	for _, d in asset:GetDescendants() do
 		if d:IsA("ParticleEmitter") then
 			emitters += 1
+			local fxProblem = CosmeticFx.problem(item.rarity, (d :: any).Rate, if (d :: any).Lifetime then (d :: any).Lifetime.Max else nil)
+			if fxProblem then
+				table.insert(out, fxProblem)
+			end
 		elseif d:IsA("Light") then
 			lights += 1
 		elseif d:IsA("LuaSourceContainer") or d:IsA("Humanoid") then
@@ -148,6 +155,15 @@ function CosmeticAssets.clone(item: any): Instance?
 			d.CanTouch = false
 			d.Massless = true
 			d.Anchored = false
+		elseif d:IsA("ParticleEmitter") then
+			-- Whatever the import says, an effect never exceeds its rarity's cap.
+			local cap = CosmeticFx.maxRate(item.rarity)
+			if cap <= 0 then
+				d.Enabled = false
+			else
+				d.Rate = math.min(d.Rate, cap)
+				d.Lifetime = NumberRange.new(math.min(d.Lifetime.Min, Config.CosmeticFx.MaxLifetime), math.min(d.Lifetime.Max, Config.CosmeticFx.MaxLifetime))
+			end
 		end
 	end
 	return copy

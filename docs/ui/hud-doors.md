@@ -277,3 +277,15 @@ At most 3 text sizes on the HUD: phone 16 / 20 / 28 (stub); tablet 16 (badges, t
 12. **Badge red:** a new darker `Badge` token (#C8323C), because white on `Bad` is about 3.7:1. *Recommend yes.*
 
 **Mockup** — docs/ui/hud-doors.html
+
+## Built as (2026-11-02, card HUD3a-v2)
+
+Built: the ticket readout (a plain stub), the shop "+", seven sticker doors in `DoorLayout` slots (`client/Door`, `client/Doors`), press-and-hold names (touch) and hover names (mouse), badges (count, "!", tick, lock), the Spin! dash ring (earned tickets only, one chase when it fills, Good with a tick), Gift and Goals as doors, drop-in on return, and `Doors.below()` for toasts, the first-hint line and the tournament banner (they re-place when a door appears or the screen turns). Checked in Studio against the brief on phone landscape, phone portrait and a wide desktop.
+
+Differences from this brief:
+- Toasts, the hint line and the banner are **centred under the doors** (`Doors.below()`), not left-aligned under the stub; the banner keeps its old gap below the hint lane (`Config.Tournament.BannerTop - 70`).
+- The row wraps to another line when a door would reach the readout and the "+" (`Config.Doors.LeftBound`), so narrow phones (360 wide) get three short rows.
+- The Spin! tablet tag `38/50` is built (`setMeterText`); Goals shows a small Good count badge until the sticker PNG is uploaded (the ticks are placed for the PNG).
+- Instance count under `Doors` is about 82 at rest (badges and tags build lazily); the 60 budget was for the brief's smaller door.
+
+Not built yet (each its own follow-up): the Help word for a player's first 2 sessions, gamepad selection, the first-Spin Tix arrow and toast, Style and Emotes count badges, the Mog lock and the Emotes-while-seated disabled state, the loading spinner, the "+" hold label. The welcome toast and first-hint pitch ("Play arcade games, win style, mog your friends in the arena.", 11 words) is Daniel's decided pitch copy and is over the in-play text budget while it shows: Daniel decides.

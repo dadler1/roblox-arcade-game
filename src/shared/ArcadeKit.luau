@@ -8,12 +8,13 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local ArcadeKit = {}
 
--- Offsets from the ring's centre for `count` bulbs, the first at the top and
--- the rest clockwise.
-function ArcadeKit.ringPositions(count: number, radius: number): { Vector2 }
+-- Offsets from the ring's centre for `count` bulbs, the first at the top (or
+-- `startDegrees` clockwise of it) and the rest clockwise.
+function ArcadeKit.ringPositions(count: number, radius: number, startDegrees: number?): { Vector2 }
 	local out = {}
+	local start = math.rad(startDegrees or 0)
 	for i = 0, count - 1 do
-		local angle = math.pi * 2 * i / count
+		local angle = start + math.pi * 2 * i / count
 		table.insert(out, Vector2.new(math.sin(angle) * radius, -math.cos(angle) * radius))
 	end
 	return out
@@ -26,6 +27,11 @@ function ArcadeKit.litBulbs(spinnable: number, cost: number, count: number): num
 		return 0
 	end
 	return math.clamp(math.floor(math.min(spinnable, cost) * count / cost), 0, count)
+end
+
+-- The Spin! ring's lit dashes for a profile: tickets earned (never bought ones) toward the spin.
+function ArcadeKit.spinLit(tickets: number, paidTickets: number?, cost: number, count: number): number
+	return ArcadeKit.litBulbs(math.max(0, tickets - (paidTickets or 0)), cost, count)
 end
 
 -- How many stubs fly into the counter for `gain` earned tickets: one per

@@ -34,6 +34,11 @@ UI.Colors = {
 	Green = Color3.fromRGB(80, 255, 140),
 	Orange = Color3.fromRGB(255, 140, 50),
 	AccentDeep = Color3.fromRGB(217, 154, 30), -- the bottom of a ticket stub's gradient, and its perforation
+	Badge = Color3.fromRGB(200, 50, 60), -- a count or "!" badge (white text on it is 5.3:1; Bad is only about 3.7:1)
+	-- Sticker-art hues for the HUD doors only, never for panels or chrome.
+	Violet = Color3.fromRGB(154, 123, 255),
+	Sky = Color3.fromRGB(77, 184, 255),
+	Coral = Color3.fromRGB(255, 122, 89),
 }
 
 UI.Colors.Chrome = UI.Colors.Muted -- the trim of "you" menus (Customize, Emotes) and the shop

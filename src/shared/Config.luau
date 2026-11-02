@@ -155,9 +155,90 @@ Config.Hud = {
 	Gap = 8,
 	TouchBottomReserve = 190, -- px: kept free at the bottom of a touch screen (the thumb zone)
 	MouseBottom = 12,
-	SpinBulbs = 10, -- bulbs in the Spin! ring: one per 5 earned tickets toward the Basic Wheel (HUD3a)
-	SpinPulseSeconds = 2.5, -- the Spin! outline pulses this long once a spin becomes affordable
-	SpinPulseThickness = 3, -- px added to the outline at the peak
+	SpinBulbs = 10, -- dashes in the Spin! ring: one per 5 earned tickets toward the Basic Wheel
+}
+
+-- The HUD doors (DoorLayout, client/Doors; docs/ui/hud-doors.md): filled sticker art with a word
+-- under it, in a row in the top-right corner. Phone = landscape and portrait, Tablet = wide screens.
+Config.Doors = {
+	Order = { "spin", "style", "emotes", "gift", "goals", "mog", "help" }, -- from the corner inward
+	Margin = 12, -- px from the right edge
+	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
+	LeftBound = 240, -- px: a door never starts left of this (the ticket readout and the shop + end at 232)
+	-- The word under a door that always shows one (Gift and Help are icon-only).
+	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", goals = "Goals", mog = "Mog" },
+	-- The name a door shows on hover, gamepad focus and press-and-hold.
+	Labels = {
+		spin = "Prize wheels",
+		style = "Style",
+		emotes = "Emotes",
+		gift = "Daily gift",
+		goals = "Daily goals",
+		mog = "Mog arena",
+		help = "How to play",
+		plus = "Get tickets",
+	},
+	-- Per device: hit box w x h, art box and sticker px, word box (y, h, font); Spin! is the primary door (pw x ph,
+	-- art box, sticker px, word box, dash ring radius and dash size); badge px; gap and top of the row.
+	Phone = {
+		w = 56,
+		h = 64,
+		art = 44,
+		sticker = 40,
+		wordY = 46,
+		wordH = 18,
+		font = 16,
+		pw = 68,
+		ph = 78,
+		pArt = 56,
+		pSticker = 36,
+		pWordY = 56,
+		pWordH = 22,
+		pFont = 20,
+		ringRadius = 23,
+		dashW = 4,
+		dashL = 8,
+		badge = 22,
+		gap = 8,
+		top = 8,
+	},
+	Tablet = {
+		w = 80,
+		h = 92,
+		art = 64,
+		sticker = 56,
+		wordY = 68,
+		wordH = 24,
+		font = 20,
+		pw = 96,
+		ph = 112,
+		pArt = 84,
+		pSticker = 52,
+		pWordY = 88,
+		pWordH = 24,
+		pFont = 20,
+		ringRadius = 34,
+		dashW = 5,
+		dashL = 12,
+		badge = 26,
+		gap = 12,
+		top = 12,
+	},
+	RingDegrees = 18, -- the 10 dashes start this far right of the top, so none sits under the wheel's pointer
+	PressScale = 0.88, -- the art squashes to this when pressed...
+	PressDrop = 2, -- ...and drops this many px
+	HoverScale = 1.08,
+	HoverTilt = -6, -- degrees
+	HoldSeconds = 0.45, -- a touch held this long shows the door's name and cancels the tap
+	HoverLabelSeconds = 0.3, -- a mouse resting this long shows the name
+	LabelStaySeconds = 1.5, -- the name stays this long after release
+	TapVolume = 0.3,
+	DropSeconds = 0.18, -- doors drop in when you return to the lobby...
+	DropStagger = 0.04, -- ...staggered from the corner
+	DropFrom = 16, -- px above their place
+	HopCooldownSeconds = 120, -- each of Gift and Goals hops (3 times, 6 px) at most this often
+	PlusSize = Vector2.new(44, 48), -- the shop "+" beside the ticket readout
+	PlusPosition = Vector2.new(188, 12),
 }
 
 -- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.
@@ -536,6 +617,14 @@ Config.PetMotion = {
 			hopImpulse = 2,
 		},
 	},
+}
+
+-- Particle effects on cosmetics (CosmeticFx): the most an emitter may emit per
+-- second by rarity (Common none, Rare a gentle sparkle, Epic subtle, Legendary an
+-- aura) and the longest a particle may live. One emitter per item, no lights.
+Config.CosmeticFx = {
+	MaxRate = { Common = 0, Rare = 3, Epic = 5, Legendary = 10 },
+	MaxLifetime = 4,
 }
 
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }
@@ -953,11 +1042,6 @@ Config.DailyGift = {
 	RequestGapSeconds = 0.5, -- a player may ask for their gift this often
 	ClaimGapSeconds = 1, -- and try a claim this often (the rule itself is one claim per UTC day)
 	-- The client (src/client/Gift.luau; docs/ui/daily-gift.md)
-	Entry = { -- anchor data only; Gift.placeEntry reads it, so the HUD redesign can move the button
-		Position = UDim2.fromOffset(244, 12),
-		Size = UDim2.fromOffset(48, 48),
-		AnchorPoint = Vector2.new(0, 0),
-	},
 	PanelMax = Vector2.new(640, 380),
 	NarrowBelow = 480, -- a panel body narrower than this (a phone in portrait) draws two rows of stamps
 	TileHeights = { compact = 84, roomy = 96, narrow = 80 }, -- px, stamps 1 to 6 (compact: a screen shorter than UIKit.CompactHeight); the big stamp is taller

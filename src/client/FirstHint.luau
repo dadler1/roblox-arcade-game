@@ -21,6 +21,7 @@ local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
 local Regulars = require(Shared.Regulars)
+local Doors = require(script.Parent.Doors)
 local Quests = require(script.Parent.Quests)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -106,12 +107,17 @@ local function buildLine()
 	local frame = UI.make("Frame", {
 		Name = "Line",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 70),
+		Position = UDim2.new(0.5, 0, 0, Doors.below()), -- under the doors
 		Size = UDim2.new(0.8, 0, 0, 52),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
 	}, { UI.corner(12), UI.stroke(UI.Colors.Accent, 2) })
 	widthLimit = UI.make("UISizeConstraint", { MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52), Parent = frame })
+	Doors.onChanged(function() -- stay under the doors when one appears or the screen turns
+		if frame.Parent then
+			frame.Position = UDim2.new(0.5, 0, 0, Doors.below())
+		end
+	end)
 	textLabel = UI.label({
 		Name = "Text",
 		Position = UDim2.fromOffset(12, 0),

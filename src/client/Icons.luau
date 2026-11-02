@@ -35,6 +35,7 @@ return {
 	wheel = { glyph = "🎡", id = nil },
 	-- The HUD doors (docs/ui/hud-doors.md): full-colour sticker PNGs from art/icons, and a white
 	-- silhouette of each (`white`) for the disabled and pressed tint. The glyphs are placeholders.
+	lock = { glyph = "🔒", id = nil, white = nil }, -- a badge on a locked door (art: a white lock, ICON1)
 	door_spin = { glyph = "🎡", id = nil, white = nil },
 	door_style = { glyph = "👕", id = nil, white = nil },
 	door_emotes = { glyph = "💃", id = nil, white = nil },

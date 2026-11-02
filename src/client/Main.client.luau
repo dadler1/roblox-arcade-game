@@ -2,7 +2,6 @@
 -- Client entry point: HUD, seat panels, game screens, results, menus,
 -- chat announcements and the spinning prize wheel decoration.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
@@ -11,12 +10,12 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local BestScores = require(Shared.BestScores)
+local ArcadeKit = require(Shared.ArcadeKit)
 local ArcadeLook = require(script.Parent.ArcadeLook)
 local Boards = require(script.Parent.Boards)
+local Doors = require(script.Parent.Doors)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
-local HudLayout = require(Shared.HudLayout)
-local Icons = require(script.Parent.Icons)
 local Menus = require(script.Parent.Menus)
 local Mog = require(script.Parent.Mog)
 local Quests = require(script.Parent.Quests)
@@ -57,74 +56,16 @@ end)
 
 local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Parent = playerGui })
 
--- The menu dock (card HUD1): Spin!, Customize, Emotes and How to Play. Where the
--- buttons sit depends on the screen (HudLayout): a 2x2 icon grid under the ticket
--- counter on a phone in landscape, an icon column on a phone held upright, a
--- captioned column on a tablet. Nothing scales. The holder is a transparent
--- full-screen frame, so the buttons use the Hud's own pixels.
-local UserInputService = game:GetService("UserInputService")
-local menuColumn = UI.make("Frame", { Name = "MenuColumn", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = hud })
-
--- Buttons grow a little under the pointer and dip when pressed.
-local function bouncy(b: GuiButton)
-	local scale = UI.make("UIScale", { Parent = b })
-	local function to(v: number)
-		TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = v }):Play()
-	end
-	b.MouseEnter:Connect(function()
-		to(1.06)
-	end)
-	b.MouseLeave:Connect(function()
-		to(1)
-	end)
-	b.MouseButton1Down:Connect(function()
-		to(0.94)
-	end)
-	b.MouseButton1Up:Connect(function()
-		to(1.06)
-	end)
-end
-
+-- The HUD (docs/ui/hud-doors.md): the ticket readout and the shop "+" at the top left, and a
+-- row of sticker doors (client/Doors) in the top-right corner. Nothing here moves at rest.
 local function shopOffered(): boolean
 	return player:GetAttribute("ShopRestricted") == false and next(State.profile.inventory) ~= nil
 end
 
-local ticketButton = UI.button({
-	Name = "TicketButton",
-	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.fromOffset(168, 48),
-	Text = "",
-	BackgroundColor3 = Color3.new(1, 1, 1),
-	Parent = hud,
-}, function()
-	-- The shop is offered only after the first spin, and never to players
-	-- in places where paid random items are restricted.
-	if shopOffered() then
-		Menus.openShop()
-	else
-		Menus.openWheels()
-	end
-end)
-UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = ticketButton })
-UI.stroke(UI.Colors.Accent, 2).Parent = ticketButton
-UI.corner(999).Parent = ticketButton
-bouncy(ticketButton)
-local ticketLabel = UI.label({ Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(6, 0), Text = "🎟 0", MaxTextSize = 28, Parent = ticketButton })
--- A "+" chip says the counter is also the way into the shop, when it is.
-local plus = UI.label({
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -8, 0.5, 0),
-	Size = UDim2.fromOffset(30, 30),
-	Text = "+",
-	TextColor3 = Color3.fromRGB(30, 24, 10),
-	BackgroundTransparency = 0,
-	BackgroundColor3 = UI.Colors.Accent,
-	MaxTextSize = 24,
-	Visible = false,
-	Parent = ticketButton,
-})
-UI.corner(999).Parent = plus
-local ticketScale = UI.make("UIScale", { Parent = ticketLabel })
+-- The ticket readout: a gold stub showing the count. It is not a button.
+local ticketStub = UI.ticketStub(hud, { name = "TicketButton", size = "hud", position = UDim2.fromOffset(12, 12) })
+local ticketButton = ticketStub.frame
+ticketButton.Active = false
 local boostBadge = UI.label({
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, 6, 0, -10),
@@ -132,110 +73,90 @@ local boostBadge = UI.label({
 	BackgroundTransparency = 0,
 	BackgroundColor3 = UI.Colors.Good,
 	Text = "2×",
-	TextColor3 = Color3.fromRGB(10, 40, 20),
+	TextColor3 = UI.Colors.OnGood,
 	Visible = false,
 	MaxTextSize = 16,
+	ZIndex = 3,
 	Parent = ticketButton,
 })
 UI.corner(8).Parent = boostBadge
 
-local DOCK = {
-	{ id = "Spin", name = "SpinButton", icon = "wheel", caption = "Spin!", open = Menus.openWheels },
-	{ id = "Customize", name = "CustomizeButton", icon = "customize", caption = "Customize", open = Menus.openCustomize },
-	{ id = "Emotes", name = "EmotesButton", icon = "emote", caption = "Emotes", open = Menus.openEmotes },
-	{ id = "HowToPlay", name = "HowtoPlayButton", icon = "help", caption = "How to Play", open = Menus.openHowToPlay },
-}
-local dockButtons: { TextButton } = {}
-for i, item in DOCK do
-	local button = UI.chunkyButton(menuColumn, { role = "secondary", text = "", icon = item.icon, maxTextSize = 28, onClick = item.open })
-	button.Name = item.name
-	button.LayoutOrder = i
-	dockButtons[i] = button
-end
-local spinButton = dockButtons[1]
--- Spin! keeps its pink identity (never the gold primary).
-local spinStroke = spinButton:FindFirstChildOfClass("UIStroke") :: UIStroke
-spinStroke.Color = UI.Colors.Pink
-
--- Sizes and places the dock for the current screen. Runs again when the screen changes shape.
-local function layoutDock()
-	local layout = HudLayout.dock(hud.AbsoluteSize, UserInputService.TouchEnabled, #dockButtons)
-	for i, button in dockButtons do
-		local item = DOCK[i]
-		local glyph = Icons[item.icon].glyph
-		button.Size = UDim2.fromOffset(layout.cell.X, layout.cell.Y)
-		button.Position = UDim2.fromOffset(layout.positions[i].X, layout.positions[i].Y)
-		button.Text = if layout.captions then glyph .. " " .. item.caption else glyph
-		local limit = button:FindFirstChildOfClass("UITextSizeConstraint")
-		if limit then
-			limit.MaxTextSize = if layout.mode == "narrow" then 34 elseif layout.mode == "wide" then 18 else 28
-		end
-	end
-end
-layoutDock()
-task.defer(layoutDock) -- the safe area is known one frame later
-hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutDock)
-
--- Mog sits beside the ticket counter, not in the column: the column is already
--- as tall as a phone in landscape allows.
-local mogButton = UI.chunkyButton(hud, {
-	role = "secondary",
-	text = "Mog",
-	icon = "mog",
-	position = UDim2.fromOffset(244, 12), -- after the ticket counter (12-180) and the Goals button (188-236)
-	size = UDim2.fromOffset(96, 48),
-	maxTextSize = 24,
-	onClick = Mog.openMenu,
+-- The shop "+": a quiet cream sticker beside the readout, only when the shop is offered. Never
+-- gold, never badged, never animated.
+local plusAction = UI.make("TextButton", {
+	Name = "ShopPlus",
+	Text = "",
+	BackgroundTransparency = 1,
+	AutoButtonColor = false,
+	Position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y),
+	Size = UDim2.fromOffset(Config.Doors.PlusSize.X, Config.Doors.PlusSize.Y),
+	Visible = false,
+	Parent = hud,
 })
-mogButton.Name = "MogButton"
+local plusIcon = UI.icon("plus", 30)
+plusIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+plusIcon.Position = UDim2.fromScale(0.5, 0.5)
+if plusIcon:IsA("TextLabel") then
+	plusIcon.TextSize = 34
+	UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = plusIcon })
+end
+plusIcon.Parent = plusAction
+plusAction.Activated:Connect(function()
+	Menus.openShop()
+end)
 
-local hudButtons = { ticketButton, menuColumn, mogButton }
+local hudShown = true
+Doors.start(hud)
+Doors.add("spin", { name = "SpinButton", icon = "door_spin", onClick = Menus.openWheels })
+Doors.add("style", { name = "CustomizeButton", icon = "door_style", onClick = Menus.openCustomize })
+Doors.add("emotes", { name = "EmotesButton", icon = "door_emotes", onClick = Menus.openEmotes })
+Doors.add("mog", { name = "MogButton", icon = "door_mog", onClick = Mog.openMenu })
+Doors.add("help", { name = "HowtoPlayButton", icon = "door_help", onClick = Menus.openHowToPlay })
 
 local function setHudVisible(visible: boolean)
-	for _, b in hudButtons do
-		b.Visible = visible
-	end
-	Quests.setHudVisible(visible) -- the Goals button also waits for its board to unlock
+	hudShown = visible
+	ticketButton.Visible = visible
+	plusAction.Visible = visible and shopOffered()
+	Doors.setVisible(visible)
+	Quests.setHudVisible(visible) -- Quests and the gift close their panels when the HUD hides
 end
 
--- The ticket count pops when it changes, and the Spin! button pulses briefly
--- once there are enough tickets for the cheapest wheel.
+-- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
+-- ones) toward the Basic Wheel; when it fills it turns Good with a tick and runs one lap, once.
 local lastTickets: number? = nil
+local spinRing = Doors.get("spin").ring
+local spinLit = 0
+local function refreshSpin(announce: boolean)
+	local p = State.profile
+	local lit = ArcadeKit.spinLit(p.tickets, p.paidTickets, Config.Wheels[1].cost, Config.Hud.SpinBulbs)
+	local full = lit >= Config.Hud.SpinBulbs
+	local wasFull = spinLit >= Config.Hud.SpinBulbs
+	spinLit = lit
+	spinRing.setColor(if full then UI.Colors.Good else UI.PlaceColors.Wheel)
+	spinRing.set(lit)
+	Doors.get("spin").setBadge(if full then "tick" else nil)
+	Doors.get("spin").setMeterText(("%d/%d"):format(math.min(math.max(0, p.tickets - (p.paidTickets or 0)), Config.Wheels[1].cost), Config.Wheels[1].cost))
+	if full and not wasFull and announce then
+		spinRing.chase()
+	end
+end
+local function refreshPlus()
+	plusAction.Visible = hudShown and shopOffered()
+end
 State.changed:Connect(function()
 	local tickets = State.profile.tickets
-	ticketLabel.Text = "🎟 " .. UI.formatNumber(tickets)
+	ticketStub.set(tickets)
 	boostBadge.Visible = State.profile.boostUntil > os.time()
 	if lastTickets and tickets ~= lastTickets then
-		ticketScale.Scale = 1.25
-		TweenService:Create(ticketScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		ticketStub.pop()
 	end
+	refreshSpin(lastTickets ~= nil)
 	lastTickets = tickets
-	spinButton:SetAttribute("CanSpin", State.spinnable() >= Config.Wheels[1].cost)
-	plus.Visible = shopOffered()
+	refreshPlus()
 end)
 player:GetAttributeChangedSignal("ShopRestricted"):Connect(function()
-	plus.Visible = shopOffered()
-	spinButton:SetAttribute("CanSpin", State.spinnable() >= Config.Wheels[1].cost)
-end)
--- A short pulse when a spin first becomes affordable, then it stops: no
--- constant pull toward the wheels. One 2.5 s tween; off with reduced motion.
-local spinBase = spinStroke.Thickness
-local spinPulse: Tween? = nil
-spinButton:GetAttributeChangedSignal("CanSpin"):Connect(function()
-	if spinButton:GetAttribute("CanSpin") and not GuiService.ReducedMotionEnabled then
-		if spinPulse then
-			spinPulse:Cancel()
-		end
-		spinStroke.Thickness = spinBase
-		-- 0.625 s up and back, twice: 2.5 s in all
-		local pulse = TweenService:Create(
-			spinStroke,
-			TweenInfo.new(Config.Hud.SpinPulseSeconds / 4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 1, true),
-			{ Thickness = spinBase + Config.Hud.SpinPulseThickness }
-		)
-		spinPulse = pulse
-		pulse:Play()
-	end
+	refreshPlus()
+	refreshSpin(false)
 end)
 
 -- Toasts ------------------------------------------------------------------------
@@ -252,7 +173,7 @@ local function toast(text: string, seconds: number?)
 	local t = UI.label({
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 70),
+		Position = UDim2.new(0.5, 0, 0, Doors.below()), -- under the doors
 		Size = UDim2.new(0.8, 0, 0, if #text > 60 then 56 else 40),
 		BackgroundTransparency = 0.1,
 		BackgroundColor3 = UI.Colors.Panel,
