@@ -14,7 +14,7 @@ Added by the main session after the run: this pack was written before the status
 | Code review (docs/reviews/x2a-code.md) | [x] X2a: Opus review, 1 Blocker and 1 Major fixed |
 | Fixes re-reviewed | [x] X2a: pass 1 of 2 ready (docs/reviews/x2a-code-2.md); its one Minor (clock skew) fixed |
 | UI checked | [x] X2b-1: offline review done (docs/reviews/x2b-ui.md, 1 Blocker and 5 Major fixed). Studio 2026-11-01: HUD row at 750 wide matches the brief; the panel was measured at the three device sizes by re-parenting it into fake screens (the device simulator blocks the click tool): no button under 44 px, no text under 16 px, nothing outside the panel on phone landscape (640x284, compact), phone portrait (368x600) and tablet (640x600); goal done, All done today, unlock and swap flows ran end to end |
-| Economy checked after build | [ ] |
+| Economy checked after build | [x] 2026-11-01: the simulator (tests/lib/economy.luau) now models quest and gift income and an expected-value catalog pace; quest share is 24.1% for the casual profile (analyst: 24.1%), 12.9% for the grinder, all under the 30% trigger, and the first Basic spin with quests is 13 minutes for a new player. Its 80%-of-catalog days run about 10% slower than the analyst's Monte Carlo medians (casual 90 against 82) |
 | Playtested | [ ] X2a/X2b-1 ran in Studio with dev commands (pay once, ceilings, day roll, swap); no two-client or real-match playtest yet |
 
 ## Verdict

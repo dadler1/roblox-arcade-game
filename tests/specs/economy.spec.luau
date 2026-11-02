@@ -59,6 +59,47 @@ return function(t)
 		)
 	)
 
+	-- The quest board and the daily gift (X2): the share of income from quests, and how
+	-- fast the catalog is reached with and without them. Heavy profiles are the
+	-- economy analyst's definitions (docs/reviews/x2-quest-board-economy.md), in
+	-- game tickets a day; the catalog is the design number, 40 items.
+	local pace = {
+		{ "Casual (38.5)", results.casual.perDay[2] },
+		{ "Regular (78)", 78 },
+		{ "Arcade grinder (90)", results.arcadeGrinder.perDay[2] },
+		{ "Heavy, all games (125)", 125 },
+		{ "Heavy, near the 150 ceiling (144)", 144 },
+	}
+	local function day(reached: any, share: number): string
+		return if reached[share] then tostring(reached[share]) else ">400"
+	end
+	print("    Quest share of income (play + quests + gift): ")
+	for _, key in { "casualQuests", "newPlayerQuests", "newPlayerSlowQuests", "arcadeGrinderQuests" } do
+		print(("      %-58s %4.1f%%"):format(Economy.PROFILES[key].label, results[key].questShare * 100))
+	end
+	print("    Days to 50% / 80% / 100% of the catalog: no quests / gift only / quests + weekly + gift")
+	local paces = {}
+	for i, entry in pace do
+		local none = Economy.catalogPace(Config, { playPerDay = entry[2] })
+		local gift = Economy.catalogPace(Config, { playPerDay = entry[2], gift = true })
+		local both = Economy.catalogPace(Config, { playPerDay = entry[2], gift = true, quests = true })
+		paces[i] = { none = none, gift = gift, both = both }
+		print(
+			("      %-34s %s / %s / %s   |   %s / %s / %s   |   %s / %s / %s"):format(
+				entry[1],
+				day(none, 0.5),
+				day(none, 0.8),
+				day(none, 1),
+				day(gift, 0.5),
+				day(gift, 0.8),
+				day(gift, 1),
+				day(both, 0.5),
+				day(both, 0.8),
+				day(both, 1)
+			)
+		)
+	end
+
 	-- Invariants (always enforced) -----------------------------------------------
 	for _, wheel in Config.Wheels do
 		local sum = 0
@@ -104,6 +145,42 @@ return function(t)
 	t.check("two colluding accounts are held to twice the versus cap", ceilings.pairCapped <= 2 * versusCap)
 	t.check("an honest board gamer does not reach the versus cap on an average day", results.boardGamer.perDay[1] < versusCap)
 
+	-- Quests and the gift stay inside their own ceilings, whatever the play (X2).
+	local questCeilingWeek = 7 * Config.Quests.DailyCeiling + Config.Quests.Weekly.reward
+	local giftMax = Economy.QUEST_ASSUMPTIONS.gift.lastStep
+	for _, key in { "casualQuests", "newPlayerQuests", "newPlayerSlowQuests", "arcadeGrinderQuests" } do
+		local r = results[key]
+		local week = 0
+		for d = 1, DAYS do
+			t.check(
+				("%s day %d quests stay within the daily ceiling and the weekly goal"):format(key, d),
+				r.perDayQuests[d] <= Config.Quests.DailyCeiling + Config.Quests.Weekly.reward
+			)
+			t.check(
+				("%s day %d stays within solo caps, versus cap, quests and the gift"):format(key, d),
+				r.perDay[d] + r.perDayQuests[d] + r.perDayGift[d]
+					<= capTotal + versusCap + Config.Quests.DailyCeiling + Config.Quests.Weekly.reward + giftMax + 1e-6
+			)
+			week += r.perDayQuests[d]
+		end
+		t.check(key .. " quests pay at most the weekly ceiling in a week", week <= questCeilingWeek)
+	end
+	t.equal("quests pay nothing for a profile without them", results.casual.perDayQuests[1], 0)
+	t.check("a profile without quests has no quest share", results.casual.questShare == 0)
+	-- The card's retune trigger: quests over 30% of a casual player's income.
+	for _, key in { "casualQuests", "newPlayerQuests", "newPlayerSlowQuests", "arcadeGrinderQuests" } do
+		t.check(("quests are at most 30%% of income for %s"):format(key), results[key].questShare <= 0.3)
+	end
+
+	-- Catalog pace: quests and the gift bring the catalog forward, and nobody completes it in 90 days.
+	for i, entry in pace do
+		local p = paces[i]
+		t.check(entry[1] .. ": the gift brings 80% of the catalog forward", (p.gift[0.8] or math.huge) <= (p.none[0.8] or math.huge))
+		t.check(entry[1] .. ": quests bring it further forward", (p.both[0.8] or math.huge) <= (p.gift[0.8] or math.huge))
+		t.check(entry[1] .. ": nobody completes the catalog in 90 days", (p.both[1] or math.huge) > 90)
+		t.check(entry[1] .. ": 50% comes before 80%", (p.both[0.5] or math.huge) <= (p.both[0.8] or math.huge))
+	end
+
 	-- The first-session hint points at the solo cabinets the simulator uses.
 	local hinted, simulated = {}, {}
 	for _, game in Config.FirstSteps.Games do
@@ -139,6 +216,19 @@ return function(t)
 				Economy.TARGETS.firstSessionMinutes
 			),
 			ok = (results.newPlayerSolo.reachedAt[basic.id] or math.huge) <= Economy.TARGETS.firstSessionMinutes,
+		},
+		{
+			label = ("a new player with quests and the gift still reaches a Basic spin within their first %d minutes"):format(
+				Economy.TARGETS.firstSessionMinutes
+			),
+			ok = (results.newPlayerQuests.reachedAt[basic.id] or math.huge) <= Economy.TARGETS.firstSessionMinutes,
+		},
+		{
+			label = ("a new player at %.1fx skill with quests and the gift reaches a Basic spin within their first %d minutes"):format(
+				Economy.TARGETS.slowSkill,
+				Economy.TARGETS.firstSessionMinutes
+			),
+			ok = (results.newPlayerSlowQuests.reachedAt[basic.id] or math.huge) <= Economy.TARGETS.firstSessionMinutes,
 		},
 		{
 			label = ("a casual player earns a Basic spin at least every %d days"):format(Economy.TARGETS.casualDaysPerBasicSpin),

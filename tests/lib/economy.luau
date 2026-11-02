@@ -3,6 +3,11 @@
 -- and boost from Config and PayoutRules, and reports how fast they earn
 -- tickets and reach each wheel.
 --
+-- Quest board income (card X2) and the daily gift (B1b, not built: provisional
+-- numbers) are modelled for profiles that set `quests` and `gift`; the quest
+-- numbers come from Config.Quests. Economy.catalogPace turns daily income into
+-- the day each share of the cosmetic catalog is reached.
+--
 -- Payout rules come from the game code. How long a match takes and how
 -- well a typical player scores are estimates (ASSUMPTIONS below); change them
 -- when analytics give real numbers.
@@ -42,6 +47,18 @@ Economy.ASSUMPTIONS = {
 	-- gets BonusPerSecond for every whole second left at the doors.
 	-- overheadSeconds is walking up, sitting and the results screen.
 	RunEscape = { tokenShare = 0.7, botDropPoints = 5, delaySeconds = 5, overheadSeconds = 25 },
+}
+
+-- Quests and the gift. A player who plays at least questMinutes in a day has
+-- finished all three goals (the card's 5-8 minute visit). The gift is the
+-- provisional B1b calendar: step tickets for steps 1-6, lastStep on step 7; a
+-- claim needs one play that day and a missed day never resets it.
+-- The catalog is the design number (40 items, 16/12/8/4); Catalog.luau holds
+-- placeholders until the launch set exists.
+Economy.QUEST_ASSUMPTIONS = {
+	questMinutes = 8,
+	gift = { step = 5, lastStep = 15, steps = 7 },
+	catalog = { Common = 16, Rare = 12, Epic = 8, Legendary = 4 },
 }
 
 -- Fair-first targets from docs/design.md (Economy rules).
@@ -108,6 +125,38 @@ Economy.PROFILES = {
 	arcadeGrinder = {
 		label = "Arcade grinder, 120 min a day, solo games",
 		minutesPerDay = 120,
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+	},
+	-- With the quest board and the provisional daily gift, playing every day.
+	casualQuests = {
+		label = "Casual, 20 min a day, with quests and the daily gift",
+		minutesPerDay = 20,
+		quests = true,
+		gift = true,
+		mix = { "FourInRow", "Snake", "Checkers", "BasketToss", "Mancala", "SnackDrop" },
+	},
+	newPlayerQuests = {
+		label = "New player, first session, with quests and the gift",
+		newProfile = true,
+		minutesPerDay = 20,
+		quests = true,
+		gift = true,
+		mix = { "Snake", "FourInRow", "BasketToss", "Checkers", "SnackDrop", "MountainRacers" },
+	},
+	newPlayerSlowQuests = {
+		label = "New player at 0.6x skill, with quests and the gift",
+		newProfile = true,
+		skill = Economy.TARGETS.slowSkill,
+		minutesPerDay = 20,
+		quests = true,
+		gift = true,
+		mix = { "Snake", "FourInRow", "BasketToss", "Checkers", "SnackDrop", "MountainRacers" },
+	},
+	arcadeGrinderQuests = {
+		label = "Arcade grinder, 120 min a day, with quests and the gift",
+		minutesPerDay = 120,
+		quests = true,
+		gift = true,
 		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
 	},
 	arcadeGrinderBoosted = {
@@ -211,10 +260,16 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 	local playedMinutes = 0
 	local cursor = 0
 	local skill = profile.skill or 1
+	local QA = Economy.QUEST_ASSUMPTIONS
+	local perDayQuests, perDayGift = {}, {}
+	local goalDays, weeklyPaidWeek, giftClaims = 0, 0, 0
+	local questTotal, giftTotal = 0, 0
 	-- The versus budget of the player, on the profile own clock (seconds since day 1 began).
 	local versus = { t = 0, earned = 0 }
 	for day = 1, days do
-		local dayTickets = 0
+		local dayTickets, dayQuests, dayGift = 0, 0, 0
+		local dayMinutes, questsDone, giftDone = 0, false, false
+		local week = (day - 1) // 7 + 1
 		local capped: { [string]: number } = {}
 		local pairCounts: { [string]: number } = {}
 		local minutesLeft = profile.minutesPerDay
@@ -254,6 +309,30 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 
 			total += amount
 			dayTickets += amount
+			dayMinutes += minutes
+
+			-- Income that is not a payout, credited the moment it is earned.
+			local extra = 0
+			if profile.quests and not questsDone and dayMinutes >= QA.questMinutes then
+				questsDone = true
+				extra += Config.Quests.DailyCeiling
+				dayQuests += Config.Quests.DailyCeiling
+				goalDays += 1
+				if goalDays >= Config.Quests.Weekly.target and weeklyPaidWeek < week then
+					weeklyPaidWeek, goalDays = week, 0
+					extra += Config.Quests.Weekly.reward
+					dayQuests += Config.Quests.Weekly.reward
+				end
+			end
+			if profile.gift and not giftDone then
+				giftDone = true
+				giftClaims += 1
+				local step = (giftClaims - 1) % QA.gift.steps + 1
+				local gift = if step == QA.gift.steps then QA.gift.lastStep else QA.gift.step
+				extra += gift
+				dayGift += gift
+			end
+			total += extra
 			for _, wheel in Config.Wheels do
 				if not reachedAt[wheel.id] and total >= wheel.cost then
 					reachedAt[wheel.id] = playedMinutes
@@ -261,8 +340,98 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 			end
 		end
 		table.insert(perDay, dayTickets)
+		table.insert(perDayQuests, dayQuests)
+		table.insert(perDayGift, dayGift)
+		questTotal += dayQuests
+		giftTotal += dayGift
 	end
-	return { total = total, perDay = perDay, reachedAt = reachedAt, grant = grant }
+	local earned = total - grant
+	return {
+		total = total,
+		perDay = perDay,
+		perDayQuests = perDayQuests,
+		perDayGift = perDayGift,
+		reachedAt = reachedAt,
+		grant = grant,
+		-- Quest tickets as a share of everything earned (play, quests and the gift): the
+		-- card's retune trigger is 30%.
+		questShare = if earned > 0 then questTotal / earned else 0,
+		giftTotal = giftTotal,
+	}
+end
+
+-- Days to reach each share of the cosmetic catalog (an expected-value model, so
+-- the figures are smooth: no luck). opts: playPerDay (tickets from games),
+-- quests and gift (as in simulate: a player who plays every day), weeklyReward
+-- (default Config.Quests.Weekly.reward), days (horizon, default 400), shares
+-- (default 50%, 80%, 100%). Tickets go to whichever wheel gives the most new
+-- items per net ticket (spin cost less the expected duplicate refund), saving
+-- for it when it is not yet affordable. Returns { [share] = day or nil }.
+function Economy.catalogPace(Config: any, opts: any)
+	local QA = Economy.QUEST_ASSUMPTIONS
+	local catalog = QA.catalog
+	local totalItems = 0
+	local owned = {}
+	for rarity, n in catalog do
+		totalItems += n
+		owned[rarity] = 0
+	end
+	local shares = opts.shares or { 0.5, 0.8, 1 }
+	local reached: { [number]: number } = {}
+	local balance = Config.StartingTickets or 0
+	local goalDays, weeklyPaidWeek, claims = 0, 0, 0
+	for day = 1, opts.days or 400 do
+		local week = (day - 1) // 7 + 1
+		balance += opts.playPerDay
+		if opts.quests then
+			balance += Config.Quests.DailyCeiling
+			goalDays += 1
+			if goalDays >= Config.Quests.Weekly.target and weeklyPaidWeek < week then
+				weeklyPaidWeek, goalDays = week, 0
+				balance += opts.weeklyReward or Config.Quests.Weekly.reward
+			end
+		end
+		if opts.gift then
+			claims += 1
+			local step = (claims - 1) % QA.gift.steps + 1
+			balance += if step == QA.gift.steps then QA.gift.lastStep else QA.gift.step
+		end
+		while true do
+			local best, bestValue
+			for _, wheel in Config.Wheels do
+				local fresh, refund = 0, 0
+				for rarity, n in catalog do
+					local odds = (wheel.odds[rarity] or 0) / 100
+					fresh += odds * (1 - owned[rarity] / n)
+					refund += odds * (owned[rarity] / n) * (Config.DuplicateRefunds[rarity] or 0)
+				end
+				local value = fresh / math.max(wheel.cost - refund, 1)
+				if not bestValue or value > bestValue then
+					best, bestValue = wheel, value
+				end
+			end
+			if not best or balance < best.cost then
+				break
+			end
+			local refund = 0
+			for rarity, n in catalog do
+				local odds = (best.odds[rarity] or 0) / 100
+				refund += odds * (owned[rarity] / n) * (Config.DuplicateRefunds[rarity] or 0)
+				owned[rarity] += odds * (1 - owned[rarity] / n)
+			end
+			balance += refund - best.cost
+		end
+		local have = 0
+		for _, count in owned do
+			have += count
+		end
+		for _, share in shares do
+			if not reached[share] and have >= share * totalItems - (if share >= 1 then 0.5 else 0) then
+				reached[share] = day
+			end
+		end
+	end
+	return reached
 end
 
 -- The most a solo player can earn in a day from capped games.
