@@ -8,7 +8,7 @@
 --   dev:Invoke("seat", "SnackDrop_1")       -- sit them at a station (seat 1)
 --   dev:Invoke("seat", "Checkers_2", 2)     -- ...or at a given seat
 --   dev:Invoke("stand")                     -- leave any seat or game
---   dev:Invoke("teleport", "SnackBar")      -- teleport into a venue zone
+--   dev:Invoke("teleport", "SnackBar")      -- teleport into a venue zone (or "BO_Lobby", a staged VenueV2 zone)
 --   dev:Invoke("state")                     -- a one-line status summary
 --   dev:Invoke("resetProfile")              -- back to a new player (test store only)
 --   dev:Invoke("profile")                   -- the loaded profile and lock id, as JSON
@@ -35,6 +35,7 @@ local HttpService = game:GetService("HttpService")
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
+local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
@@ -191,8 +192,12 @@ end
 
 function commands.teleport(zoneName: string, ...)
 	local player = pickPlayer(...)
-	local venue = workspace:FindFirstChild("Venue")
-	local zone = venue and venue:FindFirstChild(zoneName, true)
+	-- The live venue first, then the staged redesign (Workspace.VenueV2, before its cutover).
+	local zone = nil
+	for _, name in { "Venue", Config.Venue.StagedFolder } do
+		local venue = workspace:FindFirstChild(name)
+		zone = zone or (venue and venue:FindFirstChild(zoneName, true))
+	end
 	if not player or not player.Character or not zone then
 		return "no player or no zone named " .. tostring(zoneName)
 	end

@@ -3,27 +3,20 @@
 -- VenueV2 needs to know about the venue's SHAPE, worked out from a VenueLayout layout
 -- without making an Instance, so Lune can test it.
 --
--- Nothing here assumes rectangles. A zone is a polygon, a wall is a polyline, a door is
--- a gate (a centre and a width) cut wherever it crosses a wall. The rectangles in
--- today's "redesign" layout are the special case, and `VenueBlockout.polygon` turns
--- them into polygons first. What a layout may provide (all optional except zones):
+-- Nothing here assumes rectangles. A zone is a polygon, a wall is a polyline, a door is a
+-- gate (a centre and a width) cut wherever it crosses a wall, an aisle is a polyline with a
+-- width. What the layout provides (docs/venue-layout-v2.md, VenueLayout's header):
 --
---   zones[name]     a rect { x0, x1, z0, z1 }, a polygon { points = { {x, z}, ... } }, or a
---                   bare array of { x, z } points
---   walls           { { name, points = { {x, z}, ... }, h, kind = "solid" | "glass" | "low",
---                       y0 = 0, openings = { { x, z, width, top } } } }
---                   without it the walls are worked out from the zone rectangles
---   gates[name]     { x, z, width, top? } the doors; cut into any wall that passes through
---   ceilings        { { name, zone | points, y } } without it every zone gets its ceiling
---                   from Config.Venue.Heights
---   cutouts         { [zone] = { zone, ... } } zones whose footprint is cut out of another's
---                   floor and ceiling (default: the Mog arena out of the Arcade)
---   landmarks, focalPoints   where the landmark boxes would like to stand (a landmark that
---                   would hit an aisle or a station moves to the nearest clear spot)
---   aisles, doors, stations, reserved, hooks, arena   as VenueLayout documents them
+--   shell, zones[name], floorY[zone], ceilingY[zone], ceilings, cutouts
+--   walls   { { name, points, h, kind = "solid" | "glass" | "low", y0 = 0, openings = { { x, z, width, top? } } } }
+--           a wall stands from y0 to y0 + h
+--   gates[name] = { x, z, width, top? }   doors, cut into every wall that passes through them
+--   columns, aisles, doors, roomEnds, stations, reserved, footprints, landmarks, focalPoints
+--   arena   rimPoly, pitPoly, stageDeckPoly, balcony, tierSectors, balconyRampPaths, dome, columns ...
+--   hooks   podium, stageMarks, screen, screenMirrors, challengePad, crowdSpots, cameraSpots, tunnel ...
 --
--- Names (zones, stations, hooks) always come from the layout. The arena bowl is built from
--- `layout.arena` and `layout.hooks`, so it still expects the fields VenueLayout gives it.
+-- Zones in a rect shape ({ x0, x1, z0, z1 }) are still read. Names (zones, stations, hooks) always
+-- come from the layout.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
@@ -385,6 +378,104 @@ function VenueBlockout.triangulate(outer: { any }, holes: { any }?): ({ any }, {
 	return earClip(ring), skipped
 end
 
+-- Clipping --------------------------------------------------------------------------------
+
+-- A convex polygon clipped to the half-plane a * x + b * z <= c (Sutherland-Hodgman).
+function VenueBlockout.clipHalfPlane(poly: { any }, a: number, b: number, c: number): { any }
+	local out = {}
+	for i = 1, #poly do
+		local p, q = poly[i], poly[i % #poly + 1]
+		local dp, dq = a * p[1] + b * p[2] - c, a * q[1] + b * q[2] - c
+		if dp <= EPS then
+			table.insert(out, p)
+		end
+		if (dp < -EPS and dq > EPS) or (dp > EPS and dq < -EPS) then
+			local t = dp / (dp - dq)
+			table.insert(out, { p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t })
+		end
+	end
+	return out
+end
+
+-- A convex polygon as triangles from its first corner, dropping slivers.
+function VenueBlockout.fan(poly: { any }): { any }
+	local out = {}
+	for i = 2, #poly - 1 do
+		local a, b, c = poly[1], poly[i], poly[i + 1]
+		if math.abs(cross(a, b, c)) > 1e-4 then
+			table.insert(out, { a, b, c })
+		end
+	end
+	return out
+end
+
+-- Triangles clipped to the half-plane a * x + b * z <= c, as triangles.
+function VenueBlockout.clipTriangles(tris: { any }, a: number, b: number, c: number): { any }
+	local out = {}
+	for _, tri in tris do
+		for _, t in VenueBlockout.fan(VenueBlockout.clipHalfPlane(tri, a, b, c)) do
+			table.insert(out, t)
+		end
+	end
+	return out
+end
+
+-- Triangles with rectangular holes cut out of them, as triangles.
+function VenueBlockout.carve(tris: { any }, rects: { any }): { any }
+	local current = tris
+	for _, r in rects do
+		local nextTris = {}
+		for _, tri in current do
+			local mid = VenueBlockout.clipHalfPlane(VenueBlockout.clipHalfPlane(tri, -1, 0, -r.x0), 1, 0, r.x1)
+			local pieces = {
+				VenueBlockout.clipHalfPlane(tri, 1, 0, r.x0),
+				VenueBlockout.clipHalfPlane(tri, -1, 0, -r.x1),
+				if #mid >= 3 then VenueBlockout.clipHalfPlane(mid, 0, 1, r.z0) else {},
+				if #mid >= 3 then VenueBlockout.clipHalfPlane(mid, 0, -1, -r.z1) else {},
+			}
+			for _, piece in pieces do
+				if #piece >= 3 then
+					for _, t in VenueBlockout.fan(piece) do
+						table.insert(nextTris, t)
+					end
+				end
+			end
+		end
+		current = nextTris
+	end
+	return current
+end
+
+function VenueBlockout.trianglesArea(tris: { any }): number
+	local sum = 0
+	for _, t in tris do
+		sum += math.abs(VenueBlockout.area(t))
+	end
+	return sum
+end
+
+-- Does the rectangle touch the polygon's bounding box?
+function VenueBlockout.rectTouches(poly: { any }, r: any): boolean
+	local bb = VenueBlockout.bbox(poly)
+	return r.x0 < bb.x1 and r.x1 > bb.x0 and r.z0 < bb.z1 and r.z1 > bb.z0
+end
+
+-- A polygon scaled about a point.
+function VenueBlockout.scalePoly(poly: { any }, cx: number, cz: number, f: number): { any }
+	local out = {}
+	for _, p in poly do
+		table.insert(out, { cx + (p[1] - cx) * f, cz + (p[2] - cz) * f })
+	end
+	return out
+end
+
+-- The distance from the centre of a regular-ish convex polygon to its first edge.
+local function apothem(poly: { any }, cx: number, cz: number): number
+	local p, q = poly[1], poly[2]
+	local dx, dz = q[1] - p[1], q[2] - p[2]
+	return math.abs((cx - p[1]) * dz - (cz - p[2]) * dx) / math.sqrt(dx * dx + dz * dz)
+end
+
 -- Zones ---------------------------------------------------------------------------------
 
 -- Zone name -> polygon, from the layout (rects and polygons alike).
@@ -437,24 +528,128 @@ function VenueBlockout.zoneAt(layout: any, x: number, z: number): string?
 	return best
 end
 
--- Zones cut out of another zone's floor and ceiling: { [zone] = { zone, ... } }.
+-- The floor height of a zone, and of the floor at a point (the smallest zone that has it).
+function VenueBlockout.floorOf(layout: any, zone: string): number
+	return VenueLayout.floorY(layout, zone)
+end
+
+function VenueBlockout.floorAt(layout: any, x: number, z: number): number
+	local zone = VenueBlockout.zoneAt(layout, x, z)
+	return if zone then VenueLayout.floorY(layout, zone) else 0
+end
+
+-- Zones whose floor is cut out of another zone's slab: { [zone] = { child, ... } }.
 function VenueBlockout.cutouts(layout: any): { [string]: { string } }
-	return layout.cutouts or { Arcade = { "MogArena" } }
+	return layout.cutouts or {}
+end
+
+-- The hole the arena's bowl leaves in the Arcade's floor: the rim polygon with the walk-on
+-- tunnel's trench joining it, or nil if the layout has no arena.
+function VenueBlockout.bowlHole(layout: any): { any }?
+	return if layout.arena and layout.arena.rimPoly then layout.arena.rimPoly else nil
 end
 
 -- Gates, walls and openings --------------------------------------------------------------
 
--- The gates as a list { name, x, z, width, top? }: the layout's gates plus, when the walls are
--- worked out here, the doors those walls need that the layout does not list.
+local function wallThickness(wall: any): number
+	if wall.thickness then
+		return wall.thickness
+	end
+	return if wall.kind == "low" then 3 elseif wall.kind == "glass" or wall.kind == "skirt" then 0.6 else 2
+end
+VenueBlockout.wallThickness = wallThickness
+
+-- A point on the closest edge of a polyline to (x, z), and the distance to it.
+local function nearestOnPolyline(points: { any }, x: number, z: number): (number, number, number)
+	local bx, bz, best = points[1][1], points[1][2], math.huge
+	for i = 1, #points - 1 do
+		local p, q = points[i], points[i + 1]
+		local dx, dz = q[1] - p[1], q[2] - p[2]
+		local len2 = math.max(dx * dx + dz * dz, 1e-9)
+		local t = math.clamp(((x - p[1]) * dx + (z - p[2]) * dz) / len2, 0, 1)
+		local px, pz = p[1] + dx * t, p[2] + dz * t
+		local d = math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
+		if d < best then
+			bx, bz, best = px, pz, d
+		end
+	end
+	return bx, bz, best
+end
+
+local function closed(poly: { any }): { any }
+	local pts = table.clone(poly)
+	table.insert(pts, poly[1])
+	return pts
+end
+
+-- The tunnel's trench (the walk-on from Backstage to the stage, under the north loop): the cut it
+-- makes in the floors and the deck, and the ramps and walls that make it, or nil.
+function VenueBlockout.trench(layout: any): any?
+	local tunnel = layout.hooks and layout.hooks.tunnel
+	if not tunnel or #tunnel < 3 or not layout.arena then
+		return nil
+	end
+	local half = 8
+	local cx = tunnel[1].x
+	local rimBox = VenueBlockout.bbox(layout.arena.rimPoly)
+	local deckBox = VenueBlockout.bbox(layout.arena.stageDeckPoly)
+	-- Where the loop crosses the trench: the closed aisle called Loop, if there is one.
+	local roof
+	for _, aisle in layout.aisles or {} do
+		if aisle.name == "Loop" and aisle.closed then
+			local pts = closed(aisle.points)
+			for i = 1, #pts - 1 do
+				local p, q = pts[i], pts[i + 1]
+				if p[2] == q[2] and math.min(p[1], q[1]) <= cx and math.max(p[1], q[1]) >= cx and p[2] < rimBox.z0 then
+					roof = rect(cx - half, cx + half, p[2] - aisle.width / 2, p[2] + aisle.width / 2)
+				end
+			end
+		end
+	end
+	return {
+		cx = cx,
+		half = half,
+		points = tunnel,
+		cut = rect(cx - half, cx + half, tunnel[1].z, rimBox.z0), -- through the floors, from Backstage to the rim
+		notch = rect(cx - half, cx + half, deckBox.z0 - 0.5, tunnel[3].z), -- through the stage deck
+		roof = roof,
+	}
+end
+
+-- Doors the walk-on tunnel needs where it crosses a wall (the CHAMPIONS wall).
+local function tunnelGates(layout: any): { any }
+	local trench = VenueBlockout.trench(layout)
+	local out = {}
+	if not trench then
+		return out
+	end
+	local a, b = trench.points[1], trench.points[#trench.points]
+	local rx, rz = 0, b.z - a.z
+	for _, w in layout.walls or {} do
+		for i = 1, #w.points - 1 do
+			local p, q = w.points[i], w.points[i + 1]
+			local sx, sz = q[1] - p[1], q[2] - p[2]
+			local denom = rx * sz - rz * sx
+			if math.abs(denom) > 1e-9 then
+				local t = ((p[1] - a.x) * sz - (p[2] - a.z) * sx) / denom
+				local u = ((p[1] - a.x) * rz - (p[2] - a.z) * rx) / denom
+				if t >= 0 and t <= 1 and u >= 0 and u <= 1 then
+					table.insert(out, { name = "TunnelMouth_" .. w.name, x = a.x, z = a.z + rz * t, width = trench.half * 2, top = 14 })
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The gates as a list { name, x, z, width, top? }: the layout's own plus the walk-on tunnel's.
 function VenueBlockout.gates(layout: any): { any }
 	local out = {}
 	for name, g in layout.gates or {} do
 		table.insert(out, { name = name, x = g.x, z = g.z, width = g.width, top = g.top })
 	end
-	if not layout.walls then
-		for _, g in VenueBlockout.derivedGates(layout) do
-			table.insert(out, g)
-		end
+	for _, g in tunnelGates(layout) do
+		table.insert(out, g)
 	end
 	table.sort(out, function(a, b)
 		return a.name < b.name
@@ -462,143 +657,95 @@ function VenueBlockout.gates(layout: any): { any }
 	return out
 end
 
-local function wallThickness(wall: any): number
-	return wall.thickness or (if wall.kind == "low" then 3 else 2)
-end
-VenueBlockout.wallThickness = wallThickness
-
-local function zoneRect(layout: any, name: string): any
-	local r = VenueBlockout.asRect(VenueBlockout.polygon(layout.zones[name]))
-	assert(r, "zone " .. name .. " is not a rectangle: give the layout a walls list")
-	return r
-end
-
--- Doors the derived walls need besides layout.gates (rect layouts only).
-function VenueBlockout.derivedGates(layout: any): { any }
-	local Z = function(name)
-		return zoneRect(layout, name)
+-- Rails and walls the arena's data implies: the rim rail (open at the mouth, the stage and the stage
+-- door), the mouth's side walls, the balcony rail (open where the ramps land) and the dome's LED ring.
+-- Same shape as layout.walls.
+function VenueBlockout.arenaWalls(layout: any): { any }
+	local a = layout.arena
+	if not a or not a.rimPoly then
+		return {}
 	end
-	local back, sky, lounge, food, cafe, party, champions =
-		Z("BackHall"), Z("SkyClimb"), Z("ShowLounge"), Z("FoodCourt"), Z("BoardCafe"), Z("PartyRoom"), Z("Backstage")
 	local H = Config.Venue.Heights
-	local list = {
-		{ name = "CafeOpening", x = food.x0, z = (cafe.z0 + cafe.z1) / 2 - 5, width = 30 }, -- the café opens onto the food court
-		{ name = "Vestibule", x = (back.x0 + back.x1) / 2, z = lounge.z0, width = 16 },
-		{ name = "SkyDoor", x = (sky.x0 + sky.x1) / 2, z = lounge.z0, width = 20 },
-		{ name = "BackHallDoor", x = (back.x0 + back.x1) / 2, z = back.z1, width = 6 },
-		{ name = "PartyDoorA", x = party.x0 + 11, z = party.z1 - 1, width = 10 },
-		{ name = "PartyDoorB", x = party.x0 + 53, z = party.z1 - 1, width = 10 },
-		{
-			name = "ChampionsOpening",
-			x = (layout.focalPoints and layout.focalPoints.ChampionsWall and layout.focalPoints.ChampionsWall.x) or (champions.x0 + champions.x1) / 2,
-			z = champions.z1 - 1,
-			width = 40,
-			top = H.BackstageWall,
-		},
+	local out: { any } = {}
+	local pitBox = VenueBlockout.bbox(a.pitPoly)
+	local mouthX = (a.mouth.x0 + a.mouth.x1) / 2
+	local stageEdge = { a.rimPoly[1], a.rimPoly[2] } -- the north flat is the first edge
+	local wing = a.tierSectors and a.tierSectors.WingWest
+	local openings = {
+		{ x = mouthX, z = a.mouth.z, width = a.mouth.x1 - a.mouth.x0 },
+		{ x = (stageEdge[1][1] + stageEdge[2][1]) / 2, z = stageEdge[1][2], width = math.abs(stageEdge[2][1] - stageEdge[1][1]) },
 	}
-	for i, room in VenueBlockout.jamRooms(layout) do
-		table.insert(list, { name = "JamDoor" .. i, x = (room.x0 + room.x1) / 2, z = room.z1, width = 12 })
+	if wing then -- the stage door: a gap in the rim where the wing meets it
+		table.insert(openings, { x = (wing[1][1] + wing[2][1]) / 2, z = (wing[1][2] + wing[2][2]) / 2, width = 10 })
 	end
-	return list
-end
-
--- The two 40 x 40 jam rooms inside the Jam Rooms zone (rect layouts).
-function VenueBlockout.jamRooms(layout: any): { any }
-	local jam = zoneRect(layout, "JamRooms")
-	local z0 = jam.z0 + 4
-	return { rect(jam.x0 + 4, jam.x0 + 44, z0, z0 + 40), rect(jam.x0 + 46, jam.x0 + 86, z0, z0 + 40) }
-end
-
--- The walls worked out from a layout of rectangles: { name, points, h, kind, y0? }. Openings are
--- not listed; the gates cut them.
-function VenueBlockout.derivedWalls(layout: any): { any }
-	local H = Config.Venue.Heights
-	local b = layout.bounds
-	local Z = function(name)
-		return zoneRect(layout, name)
-	end
-	local lobby, arcade, prize, food, cafe, lounge, jam, back, sky, party, backstage =
-		Z("Lobby"),
-		Z("Arcade"),
-		Z("PrizeHall"),
-		Z("FoodCourt"),
-		Z("BoardCafe"),
-		Z("ShowLounge"),
-		Z("JamRooms"),
-		Z("BackHall"),
-		Z("SkyClimb"),
-		Z("PartyRoom"),
-		Z("Backstage")
-	local list = {}
-	local function wall(name: string, h: number, kind: string?, ...)
-		table.insert(list, { name = name, points = { ... }, h = h, kind = kind or "solid" })
-	end
-	-- Outer walls, in lengths of the ceiling they hold up.
-	wall("OuterNorthWest", H.WestWing, nil, { b.x0, b.z0 }, { sky.x0, b.z0 })
-	wall("OuterNorthSky", H.SkyAtrium, nil, { sky.x0, b.z0 }, { arcade.x0, b.z0 })
-	wall("OuterNorthArcade", H.Arcade, nil, { arcade.x0, b.z0 }, { b.x1, b.z0 })
-	wall("OuterSouth", H.Lobby, nil, { b.x0, b.z1 }, { b.x1, b.z1 })
-	wall("OuterWest", H.WestWing, nil, { b.x0, lobby.z0 }, { b.x0, b.z0 })
-	wall("OuterWestLobby", H.Lobby, nil, { b.x0, b.z1 }, { b.x0, lobby.z0 })
-	wall("OuterEast", H.Arcade, nil, { b.x1, b.z0 }, { b.x1, lobby.z0 })
-	wall("OuterEastLobby", H.Lobby, nil, { b.x1, lobby.z0 }, { b.x1, b.z1 })
-	-- The lobby's front: planters (4 high) in front of the café and food court, the Prize Hall's
-	-- front, and the Arcade's facade.
-	wall("LobbyPlanters", H.Planter, "low", { b.x0, lobby.z0 }, { prize.x0, lobby.z0 })
-	wall("PrizeFront", H.PrizeHall, nil, { prize.x0, lobby.z0 }, { prize.x1, lobby.z0 })
-	wall("ArcadeFacade", H.Arcade, nil, { prize.x1, lobby.z0 }, { b.x1, lobby.z0 })
-	-- The west edge of the Arcade, and the Prize Hall's other walls.
-	wall("ArcadeWest", H.Arcade, nil, { arcade.x0, arcade.z0 }, { arcade.x0, prize.z0 })
-	wall("PrizeWest", H.WestWing, nil, { prize.x0, prize.z0 }, { prize.x0, prize.z1 })
-	wall("PrizeEast", H.PrizeHall, nil, { prize.x1, prize.z0 }, { prize.x1, prize.z1 })
-	wall("PrizeNorth", H.PrizeHall, nil, { prize.x0, prize.z0 }, { prize.x1, prize.z0 })
-	-- West wing.
-	wall("FoodCourtWest", H.WestWing, nil, { food.x0, food.z0 }, { food.x0, food.z1 })
-	wall("CafeNorth", H.WestWing, nil, { cafe.x0, cafe.z0 }, { cafe.x1, cafe.z0 })
-	wall("LoungeSouth", H.WestWing, nil, { lounge.x0, lounge.z1 }, { lounge.x1, lounge.z1 })
-	wall("LoungeNorth", H.WestWing, nil, { lounge.x0, lounge.z0 }, { lounge.x1, lounge.z0 })
-	wall("JamEast", H.WestWing, nil, { jam.x1, jam.z0 }, { jam.x1, jam.z1 })
-	wall("SkyWest", H.SkyAtrium, nil, { sky.x0, sky.z0 }, { sky.x0, sky.z1 })
-	wall("BackHallSouth", H.WestWing, nil, { back.x0, back.z1 }, { back.x1, back.z1 })
-	for i, room in VenueBlockout.jamRooms(layout) do
-		wall("JamRoom" .. i, H.JamRoom, nil, { room.x0, room.z1 }, { room.x0, room.z0 }, { room.x1, room.z0 }, { room.x1, room.z1 }, { room.x0, room.z1 })
-	end
-	-- Party Room (glass on the loop side) and Backstage.
-	wall("PartyGlass", H.PartyRoom, "glass", { party.x0, party.z1 - 1 }, { party.x1, party.z1 - 1 })
-	wall("PartyWest", H.PartyRoom, nil, { party.x0, party.z0 }, { party.x0, party.z1 - 1 })
-	wall("BackstageSouth", H.BackstageWall, nil, { backstage.x0, backstage.z1 - 1 }, { backstage.x1, backstage.z1 - 1 })
-	wall("BackstageWest", H.BackstageWall, nil, { backstage.x0, backstage.z0 }, { backstage.x0, backstage.z1 - 1 })
-	return list
-end
-
--- The walls of a layout (its own list, or the derived one), each { name, points, h, kind, y0 }.
-function VenueBlockout.walls(layout: any): { any }
-	local list = {}
-	for _, w in layout.walls or VenueBlockout.derivedWalls(layout) do
+	table.insert(out, { name = "RimRail", points = closed(a.rimPoly), h = H.Rail, y0 = a.rimY, kind = "glass", thickness = 0.4, openings = openings })
+	for i, x in { a.mouth.x0, a.mouth.x1 } do
 		table.insert(
-			list,
-			{ name = w.name, points = w.points, h = w.h, kind = w.kind or "solid", y0 = w.y0 or 0, openings = w.openings, thickness = w.thickness }
+			out,
+			{ name = "MouthWall" .. i, points = { { x, pitBox.z1 }, { x, a.mouth.z } }, h = H.Rail, y0 = a.rimY, kind = "glass", thickness = 0.4 }
 		)
 	end
-	for _, s in VenueBlockout.domeSkirts(layout) do
-		table.insert(list, s)
+	if a.balcony then
+		local rail = { name = "BalconyRail", points = closed(a.balcony), h = H.BalconyRail, y0 = a.balconyY, kind = "glass", thickness = 0.4, openings = {} }
+		for _, path in { a.balconyRampPaths.West, a.balconyRampPaths.East } do
+			local last = path[#path]
+			local x, z = nearestOnPolyline(rail.points, last.x, last.z)
+			table.insert(rail.openings, { x = x, z = z, width = a.balconyRampPaths.width + 4 })
+		end
+		table.insert(out, rail)
+		-- The dome's LED ring: the rim octagon scaled in to the ring's apothem, from y0 to y1.
+		local f = a.dome.ringApothem / apothem(a.rimPoly, a.focus.x, a.focus.z)
+		table.insert(out, {
+			name = "DomeRing",
+			points = closed(VenueBlockout.scalePoly(a.rimPoly, a.focus.x, a.focus.z, f)),
+			h = a.dome.y1 - a.dome.y0,
+			y0 = a.dome.y0,
+			kind = "skirt",
+		})
+	end
+	return out
+end
+
+-- Every wall of the layout, normalised: { name, points, h, y0, top, kind, thickness, openings }.
+function VenueBlockout.walls(layout: any): { any }
+	assert(layout.walls, "the layout needs a walls list")
+	local list: { any } = {}
+	local function add(w: any)
+		table.insert(list, {
+			name = w.name,
+			points = w.points,
+			h = w.h,
+			y0 = w.y0 or 0,
+			top = (w.y0 or 0) + w.h,
+			kind = w.kind or "solid",
+			thickness = wallThickness(w),
+			openings = w.openings,
+		})
+	end
+	for _, w in layout.walls do
+		add(w)
+	end
+	for _, w in VenueBlockout.arenaWalls(layout) do
+		add(w)
 	end
 	return list
 end
 
--- How wide a gate must be near a wall's centre line to count as in it.
+-- How far from a wall's centre line a gate may stand and still cut it.
 local GATE_REACH = 1.6
 
--- Every cut a wall gets: { gate, wall, segment, from, to, top, yaw } with from/to the distance
--- along that segment. A gate cuts every wall segment it stands on.
+-- Every cut a wall gets: { gate, wall, segment, from, to, top, yaw, x, z, width } with from/to the
+-- distance along that segment. A gate cuts every wall segment it stands on.
 function VenueBlockout.openings(layout: any, walls: { any }?): { any }
 	local H = Config.Venue.Heights
 	local cuts = {}
 	local gates = VenueBlockout.gates(layout)
 	for _, w in walls or VenueBlockout.walls(layout) do
 		local list = {}
-		for _, g in gates do
-			table.insert(list, g)
+		if w.kind ~= "skirt" then
+			for _, g in gates do
+				table.insert(list, g)
+			end
 		end
 		for i, o in w.openings or {} do
 			table.insert(list, { name = w.name .. "_opening" .. i, x = o.x, z = o.z, width = o.width, top = o.top })
@@ -611,14 +758,13 @@ function VenueBlockout.openings(layout: any, walls: { any }?): { any }
 				local t = ((g.x - p[1]) * dx + (g.z - p[2]) * dz) / len
 				local off = math.abs((g.x - p[1]) * dz - (g.z - p[2]) * dx) / len
 				if off <= GATE_REACH and t >= -EPS and t <= len + EPS then
-					local top = g.top or (if g.name == "Arcade" then H.GrandDoor else H.Door)
 					table.insert(cuts, {
 						gate = g.name,
 						wall = w.name,
 						segment = si,
 						from = math.max(0, t - g.width / 2),
 						to = math.min(len, t + g.width / 2),
-						top = top,
+						top = g.top or H.Door,
 						yaw = math.deg(math.atan2(dx, dz)),
 						x = g.x,
 						z = g.z,
@@ -631,9 +777,9 @@ function VenueBlockout.openings(layout: any, walls: { any }?): { any }
 	return cuts
 end
 
--- The solid pieces of one wall segment (length `len`) once its cuts are taken out:
--- { from, to, y0, y1 } along the segment. A cut whose top is under the wall's height leaves a
--- lintel above it.
+-- The solid pieces of one wall segment (length `len`, from y0 to y1) once its cuts are taken out:
+-- { from, to, y0, y1 } along the segment. A cut whose top is under y1 leaves a lintel above it (from
+-- the cut's top, or y0 if the cut is below the wall's foot).
 function VenueBlockout.segmentPieces(len: number, y0: number, y1: number, cuts: { any }): { any }
 	local sorted = table.clone(cuts)
 	table.sort(sorted, function(a, b)
@@ -656,72 +802,94 @@ function VenueBlockout.segmentPieces(len: number, y0: number, y1: number, cuts: 
 	return pieces
 end
 
+-- Risers at every door between floors of different heights: { name, x, z, yaw, w, d, top }, boxes
+-- w across the door and d deep, centred on (x, z) and turned by yaw. A step rises at most 0.6.
+function VenueBlockout.risers(layout: any, cuts: { any }?): { any }
+	local out = {}
+	local seen = {}
+	for _, c in cuts or VenueBlockout.openings(layout) do
+		if not string.find(c.gate, "_opening", 1, true) and not seen[c.gate] then
+			seen[c.gate] = true
+			local yaw = math.rad(c.yaw)
+			local nx, nz = math.cos(yaw), -math.sin(yaw) -- across the wall
+			local fa = VenueBlockout.floorAt(layout, c.x + nx * 3, c.z + nz * 3)
+			local fb = VenueBlockout.floorAt(layout, c.x - nx * 3, c.z - nz * 3)
+			if math.abs(fa - fb) > 0.05 then
+				local hi, lo, sx, sz = fa, fb, -nx, -nz -- sx, sz point from the high side to the low side
+				if fb > fa then
+					hi, lo, sx, sz = fb, fa, nx, nz
+				end
+				local steps = math.ceil((hi - lo) / 0.6 - 1e-6)
+				for k = 1, steps do
+					-- The top step sits in the doorway; the lower ones step out on the low side.
+					local j = steps - k
+					local offset = if j == 0 then 0 else 1 + (j - 1) * 2.5 + 1.25
+					table.insert(out, {
+						name = ("Riser_%s_%d"):format(c.gate, k),
+						x = c.x + sx * offset,
+						z = c.z + sz * offset,
+						yaw = c.yaw,
+						w = c.width,
+						d = if j == 0 then 2 else 2.5,
+						top = lo + (hi - lo) * k / steps,
+					})
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Floors and ceilings ---------------------------------------------------------------------
 
--- The ceilings: { name, poly, y, holes? } slabs seen from below at height y.
+local function loopAisle(layout: any): any?
+	for _, aisle in layout.aisles or {} do
+		if aisle.name == "Loop" and aisle.closed then
+			return aisle
+		end
+	end
+	return nil
+end
+
+-- The ceilings: { name, poly, y, holes?, slope? } slabs seen from below at height y.
+--   * one slab per zone in layout.ceilings, except the Arcade, which is a soffit round the loop: the
+--     ring between the loop band's edges (its south flat is higher, as the layout says);
+--   * a tunnel with a `slope` { z0, y0, z1, y1 } drops from y0 at z0 to y1 at z1;
+--   * the dome over the rotunda at dome.y1.
 function VenueBlockout.ceilings(layout: any): { any }
-	local H = Config.Venue.Heights
 	local polys = VenueBlockout.zonePolygons(layout)
-	local list = {}
-	if layout.ceilings then
-		for _, c in layout.ceilings do
-			table.insert(list, { name = c.name, poly = c.points or polys[c.zone], y = c.y })
-		end
-	else
-		local heights = {
-			Lobby = H.Lobby,
-			BoardCafe = H.WestWing,
-			FoodCourt = H.WestWing,
-			ShowLounge = H.WestWing,
-			JamRooms = H.WestWing,
-			BackHall = H.WestWing,
-			SkyClimb = H.SkyAtrium,
-			Arcade = H.Arcade,
-			PrizeHall = H.PrizeHall,
-		}
-		for _, name in VenueBlockout.zoneNames(layout) do
-			if heights[name] then
-				table.insert(list, { name = name, poly = polys[name], y = heights[name] })
+	local list: { any } = {}
+	for _, c in layout.ceilings or {} do
+		local poly = c.points or polys[c.zone]
+		if c.zone == "Arcade" and loopAisle(layout) then
+			local aisle = loopAisle(layout)
+			local centre = VenueBlockout.centroid(aisle.points)
+			local a = apothem(aisle.points, centre[1], centre[2])
+			table.insert(list, {
+				name = c.name,
+				poly = VenueBlockout.scalePoly(aisle.points, centre[1], centre[2], (a + aisle.width / 2) / a),
+				holes = { VenueBlockout.scalePoly(aisle.points, centre[1], centre[2], (a - aisle.width / 2) / a) },
+				y = c.y,
+			})
+			if c.south then
+				-- The south flat: the loop's southernmost run, between the two vertices with the greatest z.
+				local sorted = table.clone(aisle.points)
+				table.sort(sorted, function(p, q)
+					return p[2] > q[2]
+				end)
+				local x0, x1 = math.min(sorted[1][1], sorted[2][1]), math.max(sorted[1][1], sorted[2][1])
+				table.insert(list, { name = c.name .. "South", poly = VenueBlockout.polygon(rect(x0, x1, c.south.z0, c.south.z1)), y = c.south.y })
 			end
+		elseif poly then
+			table.insert(list, { name = c.name, poly = poly, y = c.y, slope = c.slope })
 		end
 	end
-	for _, c in list do
-		local holeZones: { string } = VenueBlockout.cutouts(layout)[c.name] or {}
-		for _, hole in holeZones do
-			if hole == "MogArena" then
-				c.holes = { VenueBlockout.polygon(VenueBlockout.arenaDome(layout)) }
-				c.holeName = "Dome"
-			elseif polys[hole] then
-				c.holes = c.holes or {}
-				table.insert(c.holes, polys[hole])
-			end
-		end
-	end
-	if layout.arena then
-		table.insert(list, { name = "Dome", poly = VenueBlockout.polygon(VenueBlockout.arenaDome(layout)), y = H.Dome })
+	local a = layout.arena
+	if a and a.rimPoly then
+		local f = a.dome.ringApothem / apothem(a.rimPoly, a.focus.x, a.focus.z)
+		table.insert(list, { name = "Dome", poly = VenueBlockout.scalePoly(a.rimPoly, a.focus.x, a.focus.z, f), y = a.dome.y1 })
 	end
 	return list
-end
-
--- The footprint of the arena's dome: the bowl, the balcony ramps and the bridge with a margin.
-function VenueBlockout.arenaDome(layout: any): any
-	local a = layout.arena
-	local x0, x1 = a.rim.x0, a.rim.x1
-	for _, r in a.balconyRamps do
-		x0, x1 = math.min(x0, r.x0), math.max(x1, r.x1)
-	end
-	return rect(x0 - 2, x1 + 2, a.stageDeck.z0 - 6, a.bridge.z1 + 2)
-end
-
--- The four skirt walls that close the gap between the Arcade ceiling and the dome.
-function VenueBlockout.domeSkirts(layout: any): { any }
-	if not layout.arena then
-		return {}
-	end
-	local H = Config.Venue.Heights
-	local d = VenueBlockout.arenaDome(layout)
-	local corners = { { d.x0, d.z0 }, { d.x1, d.z0 }, { d.x1, d.z1 }, { d.x0, d.z1 }, { d.x0, d.z0 } }
-	return { { name = "DomeSkirt", points = corners, h = H.Dome, y0 = H.Arcade, kind = "skirt" } }
 end
 
 -- Aisles ----------------------------------------------------------------------------------
@@ -767,24 +935,105 @@ function VenueBlockout.aisleStrips(layout: any): { any }
 	return out
 end
 
+-- Things on the floor a landmark must not stand on: the aisles, the stations and reserved slots.
+local function floorObstacles(layout: any): { any }
+	local list = {}
+	for _, s in VenueBlockout.aisleStrips(layout) do
+		table.insert(list, VenueBlockout.rectPoly(s.cx, s.cz, s.width, s.len, s.yaw))
+	end
+	for _, slot in layout.stations or {} do
+		table.insert(list, VenueLayout.slotCorners(layout, slot))
+	end
+	for _, slot in layout.reserved or {} do
+		table.insert(list, VenueLayout.slotCorners(layout, slot))
+	end
+	return list
+end
+VenueBlockout.floorObstacles = floorObstacles
+
 -- Landmarks --------------------------------------------------------------------------------
 
--- One tinted box (or cylinder) at its full height per zone. `prefer` is where it would like to
--- stand when the layout does not say; `key` is the name it has in layout.landmarks or
--- layout.focalPoints. y0 is the height of its underside (a sign on a pylon, a marquee over a door).
+-- One tinted box (or cylinder) at its full height per zone, plus the layout's hung landmarks.
+-- `prefer` is where it would like to stand when the layout does not say; `key` is its name in
+-- layout.landmarks or layout.focalPoints. y0 is the height of its underside above the floor; a
+-- landmark with y0 of 12 or more (or `overhead`) hangs and is not checked against the floor.
+-- `fixed` ones go exactly where they are given. `anchor = "westEdge"` puts it on the zone's west wall.
 local LANDMARKS = {
 	{ zone = "Lobby", name = "PalmPlanter", shape = "cylinder", w = 6, d = 6, h = 14, prefer = { 40, 160 } },
-	{ zone = "Arcade", name = "FacadeMarquee", shape = "box", w = 60, d = 3, h = 10, y0 = 30, prefer = { 100, 132.6 }, overhead = true, key = "Marquee" },
-	{ zone = "EntrancePlaza", name = "Joystick", shape = "cylinder", w = 8, d = 8, h = 36, prefer = { 145, 70 }, key = "Joystick" },
-	{ zone = "EntrancePlaza", name = "TicketMascot", shape = "box", w = 6, d = 6, h = 14, prefer = { 55, 70 }, key = "TicketMascot" },
-	{ zone = "PrizeHall", name = "PrizeWheels", shape = "box", w = 18, d = 3, h = 22, prefer = { 0, 100 }, key = "PrizeWheels" },
-	{ zone = "PhotoRest", name = "PhotoBooth1", shape = "box", w = 8, d = 8, h = 10, prefer = { 185, 112 } },
-	{ zone = "PhotoRest", name = "PhotoBooth2", shape = "box", w = 8, d = 8, h = 10, prefer = { 205, 112 } },
-	{ zone = "SportsCourt", name = "SportsTotem", shape = "box", w = 4, d = 4, h = 24, prefer = { -2, -38 } },
-	{ zone = "VideoAlley", name = "VideoTotem", shape = "box", w = 6, d = 6, h = 26, prefer = { 198, 10 } },
-	{ zone = "RetroCorner", name = "RetroSign", shape = "box", w = 14, d = 2, h = 34, prefer = { 18, -150 }, key = "RetroSign" },
-	{ zone = "PartyRoom", name = "PartySign", shape = "box", w = 20, d = 2, h = 22, prefer = { 182, -146 }, key = "PartyGlass" },
-	{ zone = "Backstage", name = "ChampionsWall", shape = "box", w = 40, d = 2, h = 18, y0 = 6, prefer = { 105, -139 }, key = "ChampionsWall", onWall = true },
+	{ zone = "Arcade", name = "FacadeMarquee", shape = "box", w = 72, d = 3, h = 10, y0 = 30, prefer = { 100, 132.6 }, overhead = true, fixed = true },
+	{ zone = "EntranceTunnel", name = "TunnelTotem", shape = "box", w = 3, d = 3, h = 10, prefer = { 82, 121 } },
+	{ zone = "EntrancePlaza", name = "Joystick", shape = "cylinder", w = 12, d = 12, h = 36, prefer = { 124, 60 }, key = "Joystick" },
+	{ zone = "EntrancePlaza", name = "TicketMascot", shape = "box", w = 8, d = 8, h = 14, prefer = { 118, 80 }, key = "TicketMascot" },
+	{
+		zone = "Raceway",
+		name = "RacewayGantry",
+		shape = "box",
+		w = 34,
+		d = 3,
+		h = 6,
+		y0 = 14,
+		prefer = { 172, 82 },
+		key = "RacewayGantry",
+		overhead = true,
+		fixed = true,
+	},
+	{ zone = "PrizeHall", name = "PrizeWheels", shape = "box", w = 18, d = 3, h = 22, prefer = { 4, 74 }, key = "PrizeWheels" },
+	{ zone = "PhotoRest", name = "PhotoBooth1", shape = "box", w = 8, d = 8, h = 10, prefer = { 202, 115 } },
+	{ zone = "PhotoRest", name = "PhotoBooth2", shape = "box", w = 8, d = 8, h = 10, prefer = { 226, 115 } },
+	{ zone = "SportsCourt", name = "SportsTotem", shape = "box", w = 4, d = 4, h = 24, prefer = { 25, 0 } },
+	{ zone = "VideoAlley", name = "VideoTotem", shape = "box", w = 6, d = 6, h = 26, prefer = { 200, 10 } },
+	{
+		zone = "RetroCorner",
+		name = "RetroSign",
+		shape = "box",
+		w = 9,
+		d = 9,
+		h = 10,
+		y0 = 18,
+		prefer = { 26, -132 },
+		key = "RetroSign",
+		overhead = true,
+		fixed = true,
+	},
+	{
+		zone = "RetroCorner",
+		name = "CRTCluster",
+		shape = "box",
+		w = 10,
+		d = 10,
+		h = 6,
+		y0 = 7,
+		prefer = { 0, -158 },
+		key = "CRTCluster",
+		overhead = true,
+		fixed = true,
+	},
+	{
+		zone = "PartyRoom",
+		name = "PartySign",
+		shape = "box",
+		w = 20,
+		d = 2,
+		h = 8,
+		y0 = 12,
+		prefer = { 193, -124 },
+		key = "PartyGlass",
+		overhead = true,
+		fixed = true,
+	},
+	{
+		zone = "Backstage",
+		name = "ChampionsWall",
+		shape = "box",
+		w = 40,
+		d = 2.4,
+		h = 10,
+		y0 = 6,
+		prefer = { 100, -150 },
+		key = "ChampionsWall",
+		overhead = true,
+		fixed = true,
+	},
 	{
 		zone = "MogArena",
 		name = "ArenaScreenFrame",
@@ -793,14 +1042,14 @@ local LANDMARKS = {
 		d = 1,
 		h = 26,
 		y0 = 21,
-		prefer = { 100, -114.5 },
+		prefer = { 100, -114 },
 		key = "ArenaScreen",
 		overhead = true,
 		fixed = true,
 	},
 	{ zone = "BoardCafe", name = "StackedDice", shape = "box", w = 10, d = 10, h = 24, prefer = { -230, 40 } },
-	{ zone = "FoodCourt", name = "SoftServeCone", shape = "cylinder", w = 8, d = 8, h = 30, prefer = { -55, 60 } },
-	{ zone = "ShowLounge", name = "Proscenium", shape = "box", w = 3, d = 44, h = 30, y0 = 4, prefer = { -238.5, -40 }, fixed = true, anchor = "westEdge" },
+	{ zone = "FoodCourt", name = "SoftServeCone", shape = "cylinder", w = 8, d = 8, h = 30, prefer = { -100, 60 } },
+	{ zone = "ShowLounge", name = "Proscenium", shape = "box", w = 3, d = 44, h = 30, y0 = 4, prefer = { -238.5, -28 }, fixed = true, anchor = "westEdge" },
 	{ zone = "JamRooms", name = "GuitarSign", shape = "box", w = 10, d = 2, h = 34, prefer = { -195, -120 } },
 	{ zone = "BackHall", name = "Crates", shape = "box", w = 6, d = 6, h = 6, prefer = { -132, -190 } },
 	{ zone = "SkyClimb", name = "SkyTower", shape = "box", w = 10, d = 10, h = 62, prefer = { -78, -150 }, key = "SkyTower" },
@@ -819,25 +1068,10 @@ local LANDMARKS = {
 	},
 }
 
--- Things on the floor a landmark must not stand on: the aisles, the stations and reserved slots.
-local function floorObstacles(layout: any): { any }
-	local list = {}
-	for _, s in VenueBlockout.aisleStrips(layout) do
-		table.insert(list, VenueBlockout.rectPoly(s.cx, s.cz, s.width, s.len, s.yaw))
-	end
-	for _, slot in layout.stations or {} do
-		table.insert(list, VenueLayout.slotCorners(layout, slot))
-	end
-	for _, slot in layout.reserved or {} do
-		table.insert(list, VenueLayout.slotCorners(layout, slot))
-	end
-	return list
-end
-VenueBlockout.floorObstacles = floorObstacles
-
--- The landmarks, each { zone, name, shape, x, z, w, d, h, y0, overhead } with a clear spot chosen
--- in its zone: the layout's own position if it has one, else the preferred one, else the nearest
--- spot where the footprint is inside the zone and off every aisle and station.
+-- The landmarks, each { zone, name, shape, x, z, w, d, h, y0, overhead } with y0 the height of the
+-- underside above the zone's floor (the floor height is added by the builder), standing on a clear
+-- spot in its zone: the layout's own position if it has one, else the preferred one, else the
+-- nearest spot where the footprint is inside the zone and off every aisle and station.
 function VenueBlockout.landmarks(layout: any): { any }
 	local polys = VenueBlockout.zonePolygons(layout)
 	local obstacles = floorObstacles(layout)
@@ -858,7 +1092,7 @@ function VenueBlockout.landmarks(layout: any): { any }
 			elseif def.key and placedByKey[def.key] and def.fixed then
 				x, z = placedByKey[def.key][1], placedByKey[def.key][2] -- a beacon stays on its tower
 			elseif not def.fixed and not def.overhead then
-				x, z = VenueBlockout.clearSpot(poly, def.w, def.d, from[1], from[2], obstacles, def.onWall)
+				x, z = VenueBlockout.clearSpot(poly, def.w, def.d, from[1], from[2], obstacles)
 			end
 			if def.key then
 				placedByKey[def.key] = { x, z }
@@ -881,13 +1115,12 @@ function VenueBlockout.landmarks(layout: any): { any }
 end
 
 -- The point nearest to (px, pz) where a w x d footprint sits inside `poly` and clear of the
--- obstacles. Falls back to (px, pz) if the zone has no such place. A footprint that may stand on
--- a wall (onWall) only has to be inside the zone's outline grown by a stud.
-function VenueBlockout.clearSpot(poly: { any }, w: number, d: number, px: number, pz: number, obstacles: { any }, onWall: boolean?): (number, number)
+-- obstacles. Falls back to (px, pz) if the zone has no such place.
+function VenueBlockout.clearSpot(poly: { any }, w: number, d: number, px: number, pz: number, obstacles: { any }): (number, number)
 	local function fits(x: number, z: number): boolean
 		local foot = VenueBlockout.rectPoly(x, z, w, d, 0)
 		for _, v in foot do
-			if not VenueBlockout.contains(poly, v[1], v[2]) and not onWall then
+			if not VenueBlockout.contains(poly, v[1], v[2]) then
 				return false
 			end
 		end
@@ -903,15 +1136,14 @@ function VenueBlockout.clearSpot(poly: { any }, w: number, d: number, px: number
 	end
 	local bb = VenueBlockout.bbox(poly)
 	local spots = {}
-	local step = 2
 	local x = bb.x0 + w / 2
 	while x <= bb.x1 - w / 2 do
 		local z = bb.z0 + d / 2
 		while z <= bb.z1 - d / 2 do
 			table.insert(spots, { x, z, (x - px) ^ 2 + (z - pz) ^ 2 })
-			z += step
+			z += 2
 		end
-		x += step
+		x += 2
 	end
 	table.sort(spots, function(a, b)
 		return a[3] < b[3]
@@ -926,122 +1158,182 @@ end
 
 -- The mog arena -----------------------------------------------------------------------------
 
--- The bowl, stage, rails and balcony as boxes and ramps worked out from layout.arena:
---   boxes  { group, name, x0, x1, z0, z1, y0, y1, kind }   kind: floor, tier, stage, glass, deck, post
---   ramps  { group, name, from = {x, y, z}, to = {x, y, z}, width, thickness, lift?, kind }
--- A ramp's walking surface runs through `from` and `to`; a rail (lift > 0) stands on that line.
+-- The frame of a tier sector: the pit edge it shares (both of its end points are corners of the sector)
+-- gives the outward normal n (away from the focus) and c = n . p on that edge. A point's depth into
+-- the stands is n . p - c; tier t covers depths (t - 1) * tierDepth to t * tierDepth.
+local function sectorFrame(sector: { any }, pit: { any }, focus: any): (number?, number?, number?)
+	local function hasCorner(p: any): boolean
+		for _, v in sector do
+			if math.abs(v[1] - p[1]) < 1e-6 and math.abs(v[2] - p[2]) < 1e-6 then
+				return true
+			end
+		end
+		return false
+	end
+	for i = 1, #pit do
+		local p, q = pit[i], pit[i % #pit + 1]
+		if hasCorner(p) and hasCorner(q) then
+			local dx, dz = q[1] - p[1], q[2] - p[2]
+			local len = math.sqrt(dx * dx + dz * dz)
+			local nx, nz = dz / len, -dx / len
+			if nx * ((p[1] + q[1]) / 2 - focus.x) + nz * ((p[2] + q[2]) / 2 - focus.z) < 0 then
+				nx, nz = -nx, -nz
+			end
+			return nx, nz, nx * p[1] + nz * p[2]
+		end
+	end
+	return nil, nil, nil
+end
+
+-- What the arena's floor is at (x, z): { y, kind } for the stage, the thrust, a tier (by sector), the pit,
+-- or nil outside the bowl's solids. This is the same data the blocks are built from.
+function VenueBlockout.surfaceAt(layout: any, x: number, z: number): (number?, string?)
+	local a = layout.arena
+	if a.thrust and x >= a.thrust.x0 and x <= a.thrust.x1 and z >= a.thrust.z0 and z <= a.thrust.z1 then
+		return a.stageY, "thrust"
+	end
+	if VenueBlockout.contains(a.stageDeckPoly, x, z) then
+		return a.stageY, "stage"
+	end
+	for name, sector in a.tierSectors do
+		if VenueBlockout.contains(sector, x, z) then
+			local nx, nz, c = sectorFrame(sector, a.pitPoly, a.focus)
+			if nx then
+				local depth = nx * x + nz * z - c
+				local tier = math.clamp(math.floor(depth / a.tierDepth) + 1, 1, a.tierCount)
+				return a.pitY + tier * a.tierRise, "tier:" .. name .. ":" .. tier
+			end
+		end
+	end
+	if VenueBlockout.contains(a.pitPoly, x, z) then
+		return a.pitY, "pit"
+	end
+	return nil, nil
+end
+
+-- The rotunda's solids and ramps from layout.arena:
+--   prisms  { group, name, poly | tris, y0, y1, kind, cuts? } polygons (or triangles) with a height range;
+--           kind: floor, tier, stage, deck
+--   boxes   { group, name, x0, x1, z0, z1, y0, y1, kind } axis-aligned blocks (thrust, balcony posts)
+--   ramps   { group, name, from = {x, y, z}, to = {x, y, z}, width, thickness, lift?, kind }
+--           a ramp's walking surface runs through `from` and `to`; a rail (lift > 0) stands on that line
+--   columns the dome columns
 function VenueBlockout.arena(layout: any): any
 	local a = layout.arena
-	local boxes, ramps = {}, {}
-	local function add(group: string, name: string, r: any, y0: number, y1: number, kind: string)
-		table.insert(boxes, { group = group, name = name, x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1, y0 = y0, y1 = y1, kind = kind })
+	local prisms, boxes, ramps = {}, {}, {}
+	local trench = VenueBlockout.trench(layout)
+	local H = Config.Venue.Heights
+	table.insert(prisms, { group = "Bowl", name = "PitFloor", poly = a.pitPoly, y0 = a.pitY - 1, y1 = a.pitY, kind = "floor" })
+	-- Tiers: each sector is stepped in bands tierDepth deep, parallel to the pit edge it shares.
+	local names = {}
+	for name in a.tierSectors do
+		table.insert(names, name)
 	end
-	local rim, pit, mouth = a.rim, a.pit, a.mouth
-	local railH = Config.Venue.Heights.Rail
-	local railT = 0.4
-	add("Bowl", "PitFloor", pit, a.pitY - 1, a.pitY, "floor")
-	local depthX = (pit.x0 - rim.x0) / a.tierCount
-	local depthZ = (rim.z1 - pit.z1) / a.tierCount
-	for k = 1, a.tierCount do
-		local top = a.pitY + k * a.tierRise
-		add("Bowl", "WestTier" .. k, rect(pit.x0 - k * depthX, pit.x0 - (k - 1) * depthX, pit.z0, pit.z1), a.pitY, top, "tier")
-		add("Bowl", "EastTier" .. k, rect(pit.x1 + (k - 1) * depthX, pit.x1 + k * depthX, pit.z0, pit.z1), a.pitY, top, "tier")
-		local z0, z1 = pit.z1 + (k - 1) * depthZ, pit.z1 + k * depthZ
-		add("Bowl", "SouthWestTier" .. k, rect(rim.x0, mouth.x0, z0, z1), a.pitY, top, "tier")
-		add("Bowl", "SouthEastTier" .. k, rect(mouth.x1, rim.x1, z0, z1), a.pitY, top, "tier")
+	table.sort(names)
+	for _, name in names do
+		local sector = a.tierSectors[name]
+		local nx, nz, c = sectorFrame(sector, a.pitPoly, a.focus)
+		assert(nx, "tier sector " .. name .. " shares no edge with the pit")
+		local tris = VenueBlockout.triangulate(sector)
+		for t = 1, a.tierCount do
+			local inner = if t == 1 then tris else VenueBlockout.clipTriangles(tris, -nx, -nz, -(c + (t - 1) * a.tierDepth))
+			table.insert(prisms, {
+				group = "Bowl",
+				name = ("%sTier%d"):format(name, t),
+				tris = inner,
+				y0 = a.pitY,
+				y1 = a.pitY + t * a.tierRise,
+				kind = "tier",
+				sector = name,
+				tier = t,
+			})
+		end
 	end
-	-- Wings either side of the stage, the stage deck and the thrust.
-	add("Bowl", "WingWest", rect(rim.x0, a.stageDeck.x0, rim.z0, a.stageDeck.z1), a.pitY, a.rimY, "floor")
-	add("Bowl", "WingEast", rect(a.stageDeck.x1, rim.x1, rim.z0, a.stageDeck.z1), a.pitY, a.rimY, "floor")
-	add("Stage", "Deck", a.stageDeck, a.pitY, a.stageY, "stage")
-	add("Stage", "Thrust", a.thrust, a.pitY, a.stageY, "stage")
-	-- The apron under the bridge, level with the rim.
-	add("Bowl", "Apron", rect(rim.x0, rim.x1, rim.z1, a.bridge.z1), a.rimY - 1, a.rimY, "floor")
-	-- Rim rail (glass), open at the mouth and at the stage door on the west side.
-	local doorZ0, doorZ1 = rim.z0 + 4, rim.z0 + 14
-	add("Rails", "RimWestA", rect(rim.x0, rim.x0 + railT, rim.z0, doorZ0), a.rimY, a.rimY + railH, "glass")
-	add("Rails", "RimWestB", rect(rim.x0, rim.x0 + railT, doorZ1, rim.z1), a.rimY, a.rimY + railH, "glass")
-	add("Rails", "RimEast", rect(rim.x1 - railT, rim.x1, rim.z0, rim.z1), a.rimY, a.rimY + railH, "glass")
-	add("Rails", "RimNorthWest", rect(rim.x0, a.stageDeck.x0, rim.z0, rim.z0 + railT), a.rimY, a.rimY + railH, "glass")
-	add("Rails", "RimNorthEast", rect(a.stageDeck.x1, rim.x1, rim.z0, rim.z0 + railT), a.rimY, a.rimY + railH, "glass")
-	add("Rails", "RimSouthWest", rect(rim.x0, mouth.x0, rim.z1 - railT, rim.z1), a.rimY, a.rimY + railH, "glass")
-	add("Rails", "RimSouthEast", rect(mouth.x1, rim.x1, rim.z1 - railT, rim.z1), a.rimY, a.rimY + railH, "glass")
-	-- Balcony: a U (west arm, east arm, the bridge across the mouth) 12 wide at balconyY.
-	local by = a.balconyY
-	local arm = 12
-	local armZ0 = rim.z0 + 12
-	local deck = rect(a.balconyRamps[1].x0, a.balconyRamps[#a.balconyRamps].x1, a.bridge.z0, a.bridge.z1)
-	add("Balcony", "ArmWest", rect(rim.x0, rim.x0 + arm, armZ0, rim.z1), by - 1, by, "deck")
-	add("Balcony", "ArmEast", rect(rim.x1 - arm, rim.x1, armZ0, rim.z1), by - 1, by, "deck")
-	add("Balcony", "Bridge", deck, by - 1, by, "deck")
-	for i, z in { armZ0 + 2, armZ0 + 30, armZ0 + 58, rim.z1 - 6 } do
-		add("Balcony", "PostWest" .. i, rect(rim.x0 + 0.5, rim.x0 + 2, z - 0.75, z + 0.75), a.rimY, by - 1, "post")
-		add("Balcony", "PostEast" .. i, rect(rim.x1 - 2, rim.x1 - 0.5, z - 0.75, z + 0.75), a.rimY, by - 1, "post")
+	table.insert(prisms, {
+		group = "Stage",
+		name = "Deck",
+		poly = a.stageDeckPoly,
+		y0 = a.pitY,
+		y1 = a.stageY,
+		kind = "stage",
+		cuts = if trench then { trench.notch } else nil,
+	})
+	table.insert(
+		boxes,
+		{ group = "Stage", name = "Thrust", x0 = a.thrust.x0, x1 = a.thrust.x1, z0 = a.thrust.z0, z1 = a.thrust.z1, y0 = a.pitY, y1 = a.stageY, kind = "stage" }
+	)
+	-- Balcony: the horseshoe deck, with posts under its outer corners.
+	if a.balcony then
+		table.insert(prisms, { group = "Balcony", name = "Deck", poly = a.balcony, y0 = a.balconyY - 1, y1 = a.balconyY, kind = "deck" })
+		for i = 1, #a.balcony / 2 do
+			local p = a.balcony[i]
+			local dx, dz = a.focus.x - p[1], a.focus.z - p[2]
+			local len = math.sqrt(dx * dx + dz * dz)
+			local px, pz = p[1] + dx / len * 2, p[2] + dz / len * 2
+			table.insert(boxes, {
+				group = "Balcony",
+				name = "Post" .. i,
+				x0 = px - 0.75,
+				x1 = px + 0.75,
+				z0 = pz - 0.75,
+				z1 = pz + 0.75,
+				y0 = a.rimY,
+				y1 = a.balconyY - 1,
+				kind = "post",
+			})
+		end
 	end
-	local bridgeMidZ = (a.bridge.z0 + a.bridge.z1) / 2
-	for i, x in { rim.x0 + 1.25, rim.x0 + 22, rim.x1 - 22, rim.x1 - 1.25 } do
-		add("Balcony", "PostBridge" .. i, rect(x - 0.75, x + 0.75, bridgeMidZ - 0.75, bridgeMidZ + 0.75), a.rimY, by - 1, "post")
-	end
-	local ry = by + railH
-	add("Balcony", "BalconyRailWestOuter", rect(rim.x0, rim.x0 + railT, armZ0, rim.z1), by, ry, "glass")
-	add("Balcony", "BalconyRailWestInner", rect(rim.x0 + arm - railT, rim.x0 + arm, armZ0, rim.z1), by, ry, "glass")
-	add("Balcony", "BalconyRailWestEnd", rect(rim.x0, rim.x0 + arm, armZ0, armZ0 + railT), by, ry, "glass")
-	add("Balcony", "BalconyRailEastOuter", rect(rim.x1 - railT, rim.x1, armZ0, rim.z1), by, ry, "glass")
-	add("Balcony", "BalconyRailEastInner", rect(rim.x1 - arm, rim.x1 - arm + railT, armZ0, rim.z1), by, ry, "glass")
-	add("Balcony", "BalconyRailEastEnd", rect(rim.x1 - arm, rim.x1, armZ0, armZ0 + railT), by, ry, "glass")
-	add("Balcony", "BalconyRailBridgeNorth", rect(rim.x0 + arm, rim.x1 - arm, a.bridge.z0, a.bridge.z0 + railT), by, ry, "glass")
-	add("Balcony", "BalconyRailBridgeSouth", rect(deck.x0, deck.x1, a.bridge.z1 - railT, a.bridge.z1), by, ry, "glass")
-	add("Balcony", "BalconyRailBridgeWest", rect(deck.x0, deck.x0 + railT, a.bridge.z0, a.bridge.z1), by, ry, "glass")
-	add("Balcony", "BalconyRailBridgeEast", rect(deck.x1 - railT, deck.x1, a.bridge.z0, a.bridge.z1), by, ry, "glass")
-	-- Ramps: down the mouth into the pit, up the outside of the bowl to the bridge, up to the stage.
-	local mx = (mouth.x0 + mouth.x1) / 2
+	-- The mouth ramp: 1:6 from the rim down to the pit's south flat.
+	local mx = (a.mouth.x0 + a.mouth.x1) / 2
 	table.insert(ramps, {
 		group = "Bowl",
 		name = "MouthRamp",
-		from = { x = mx, y = a.rimY, z = rim.z1 },
-		to = { x = mx, y = a.pitY, z = rim.z1 - mouth.rampRun },
-		width = mouth.x1 - mouth.x0,
+		from = { x = mx, y = a.rimY, z = a.mouth.z },
+		to = { x = mx, y = a.pitY, z = a.mouth.z - a.mouth.rampRun },
+		width = a.mouth.x1 - a.mouth.x0,
 		thickness = 1,
 		kind = "floor",
 	})
-	for i, r in a.balconyRamps do
-		local cx = (r.x0 + r.x1) / 2
-		table.insert(ramps, {
-			group = "Balcony",
-			name = "BalconyRamp" .. i,
-			from = { x = cx, y = a.rimY, z = r.z0 },
-			to = { x = cx, y = by, z = r.z1 },
-			width = r.x1 - r.x0,
-			thickness = 1,
-			kind = "floor",
-		})
-		local edge = if cx < (rim.x0 + rim.x1) / 2 then r.x0 + railT / 2 else r.x1 - railT / 2 -- the outer edge
-		table.insert(ramps, {
-			group = "Balcony",
-			name = "BalconyRampRail" .. i,
-			from = { x = edge, y = a.rimY, z = r.z0 },
-			to = { x = edge, y = by, z = r.z1 },
-			width = railT,
-			thickness = railH,
-			lift = railH / 2,
-			kind = "glass",
-		})
+	-- The balcony ramps: one slab per leg of each centre line, glass rails along the edges.
+	local width = a.balconyRampPaths.width
+	for _, side in { "West", "East" } do
+		local path = a.balconyRampPaths[side]
+		for i = 1, #path - 1 do
+			local p, q = path[i], path[i + 1]
+			local dx, dz = q.x - p.x, q.z - p.z
+			local run = math.sqrt(dx * dx + dz * dz)
+			local ux, uz = dx / run, dz / run
+			local slope = (q.y - p.y) / run
+			-- Overlap the slab into the next leg so the bend has no gap.
+			local backPad = if i > 1 then width / 2 else 0
+			local frontPad = if i < #path - 1 then width / 2 else 0
+			local from = { x = p.x - ux * backPad, y = p.y - slope * backPad, z = p.z - uz * backPad }
+			local to = { x = q.x + ux * frontPad, y = q.y + slope * frontPad, z = q.z + uz * frontPad }
+			table.insert(ramps, { group = "Balcony", name = ("%sRamp%d"):format(side, i), from = from, to = to, width = width, thickness = 1, kind = "floor" })
+			for _, lateral in { -1, 1 } do
+				local ox, oz = -uz * lateral * (width / 2 - 0.2), ux * lateral * (width / 2 - 0.2)
+				-- The side nearer the focus is open on the last leg, where the ramp meets the deck.
+				local towardFocus = ((p.x + ox) - a.focus.x) ^ 2 + ((p.z + oz) - a.focus.z) ^ 2 < (p.x - a.focus.x) ^ 2 + (p.z - a.focus.z) ^ 2
+				if not (i == #path - 1 and towardFocus) then
+					table.insert(ramps, {
+						group = "Balcony",
+						name = ("%sRamp%dRail%s"):format(side, i, if lateral < 0 then "A" else "B"),
+						from = { x = p.x + ox, y = p.y, z = p.z + oz },
+						to = { x = q.x + ox, y = q.y, z = q.z + oz },
+						width = 0.4,
+						thickness = H.BalconyRail,
+						lift = H.BalconyRail / 2,
+						kind = "glass",
+					})
+				end
+			end
+		end
 	end
-	local doorZ = (doorZ0 + doorZ1) / 2
-	table.insert(ramps, {
-		group = "Stage",
-		name = "StageRamp",
-		from = { x = a.stageDeck.x0 - 12, y = a.rimY, z = doorZ },
-		to = { x = a.stageDeck.x0, y = a.stageY, z = doorZ },
-		width = 8,
-		thickness = 1,
-		kind = "floor",
-	})
-	return { boxes = boxes, ramps = ramps }
+	return { prisms = prisms, boxes = boxes, ramps = ramps, columns = a.columns or {}, trench = trench }
 end
 
--- Other furniture-sized blocks the zones need, placed from the zone outlines so they follow the
--- layout: { zone, group, name, kind = "box" | "seat", x0..z1, y0, y1 } and a ramp or two.
+-- Furniture-sized blocks the zones need, placed from the zone outlines so they follow the layout:
+-- boxes { group, name, x0..z1, y0, y1 }, ramps and stools.
 function VenueBlockout.extras(layout: any): any
 	local polys = VenueBlockout.zonePolygons(layout)
 	local boxes, ramps, stools = {}, {}, {}
@@ -1070,12 +1362,12 @@ function VenueBlockout.extras(layout: any): any
 		end
 	end
 	if food then
-		-- The snack counter against the food court's west wall with its six stools.
+		-- The snack counter against the food court's east wall (south of Door A) with its six stools.
 		local bb = VenueBlockout.bbox(food)
-		local cz = bb.z0 + 45
-		table.insert(boxes, { group = "FoodCourt", name = "SnackCounter", x0 = bb.x0 + 6, x1 = bb.x0 + 10, z0 = cz - 15, z1 = cz + 15, y0 = 0, y1 = 4 })
+		local cz = bb.z0 + 52
+		table.insert(boxes, { group = "FoodCourt", name = "SnackCounter", x0 = bb.x1 - 10, x1 = bb.x1 - 6, z0 = cz - 15, z1 = cz + 15, y0 = 0, y1 = 4 })
 		for i = 1, 6 do
-			table.insert(stools, { group = "FoodCourt", name = "SnackStool" .. i, x = bb.x0 + 13, z = cz + (i - 3.5) * 4.5 })
+			table.insert(stools, { group = "FoodCourt", name = "SnackStool" .. i, x = bb.x1 - 13, z = cz + (i - 3.5) * 4.5 })
 		end
 	end
 	return { boxes = boxes, ramps = ramps, stools = stools }

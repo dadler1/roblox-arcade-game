@@ -9,17 +9,18 @@
 -- is called MogArena_Staged, so nothing the live game finds by tag or name sees a duplicate.
 -- `VenueV2.cutover` moves it to its final place and switches all of that on.
 --
--- Nothing here assumes rectangles: floors are polygons (one Part for a rectangle, wedge
--- triangles otherwise), walls are polylines with doors cut where the layout's gates cross
--- them, and every zone, station and hook name comes from the layout. The mog arena bowl is
--- the exception: it is built from layout.arena and layout.hooks and needs the fields
--- VenueLayout gives them.
+-- Nothing here assumes rectangles (layout v2 is an octagonal loop, a rotunda and chamfered rooms):
+-- floors and ceilings are polygons (one Part for a rectangle, wedge triangles otherwise), walls are
+-- polylines with doors cut where the layout's gates cross them, aisles are rotated strips, and every
+-- zone, station and hook name comes from the layout. The rotunda is built from layout.arena (its
+-- polygons and tier sectors) and layout.hooks.
 --
 -- Tree (under the root folder):
---   Shell/      Ground, Wall_*, Ceiling_* (transparent, no collision), the dome skirt
+--   Shell/      Ground, Wall_*, Ceiling_* (transparent, no collision), the doors' risers
 --   Zones/      BO_<Zone> models: a Floor part and the zone's tinted landmark boxes
+--   Columns/    the raceway colonnade, pilasters and the dome's columns
 --   Aisles/     lightly marked floor strips for the loop and aisles
---   Lobby/      Spawn, gate frames
+--   Lobby/      Spawn
 --   Arcade/     <Zone>/<station> and <Zone>/Reserved_*, and MogArena (MogArena_Staged while staged)
 --   BoardCafe/  the nine board tables and party booths
 --   FoodCourt/  the snack counter with six SnackStool seats;  ShowLounge/ the stage and ramp
@@ -131,7 +132,7 @@ local function newModel(name: string, parent: Instance?): Model
 end
 
 -- A flat triangle, `thickness` deep along its normal, from two WedgeParts (the same construction as the
--- live prize wheel's, but solid so it can be walked on).
+-- live prize wheel's, but solid so it can be walked on). The three points may be at different heights.
 local function slabTriangle(parent: Instance, name: string, a: Vector3, b: Vector3, c: Vector3, thickness: number, color: Color3, extra: { [string]: any }?)
 	local ab, ac, bc = b - a, c - a, c - b
 	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
@@ -209,9 +210,36 @@ local function rangeBox(ctx: Ctx, parent: Instance, name: string, r: any, y0: nu
 	)
 end
 
--- Fills a polygon (minus holes) with a floor or ceiling slab whose top is at `top`. A rectangle
--- (with rectangular holes) is made of Parts; anything else of wedge triangles. The first piece is
--- named `name`; the rest `name .. "Piece"`. Returns the parts.
+-- Fills triangles with a slab whose centre plane is at `y` (a number, or a function of x and z for a
+-- sloping slab). The first piece is named `name`; the rest `name .. "Piece"`. Returns the parts.
+local function fillTriangles(
+	ctx: Ctx,
+	parent: Instance,
+	name: string,
+	tris: { any },
+	y: any,
+	thickness: number,
+	color: Color3,
+	extra: { [string]: any }?
+): { any }
+	local parts = {}
+	for _, t in tris do
+		local pts = {}
+		for i = 1, 3 do
+			local yy = if type(y) == "function" then y(t[i][1], t[i][2]) else y
+			pts[i] = Vector3.new(t[i][1] + ctx.off, yy, t[i][2])
+		end
+		for _, w in slabTriangle(parent, name .. "Piece", pts[1], pts[2], pts[3], thickness, color, extra) do
+			table.insert(parts, w)
+		end
+	end
+	return parts
+end
+
+-- Fills a polygon (minus holes, minus rectangular `cuts`) with a floor or ceiling slab whose top is
+-- at `top` (or whose top follows `topAt(x, z)`). A plain rectangle is one Part; anything else is
+-- made of wedge triangles plus an invisible marker called `name` (for anything that looks the floor
+-- up by name, like DevCommands teleport). Returns the parts.
 local function fillPolygon(
 	ctx: Ctx,
 	parent: Instance,
@@ -221,16 +249,15 @@ local function fillPolygon(
 	top: number,
 	thickness: number,
 	color: Color3,
-	extra: { [string]: any }?
+	extra: { [string]: any }?,
+	cuts: { any }?,
+	topAt: any?
 ): { any }
-	local parts = {}
-	local function nameFor(): string
-		return if #parts == 0 then name else name .. "Piece"
-	end
-	local outerRect = VenueBlockout.asRect(poly)
-	local holeRects = {}
-	local allRects = outerRect ~= nil
 	local holeList: { any } = holes or {}
+	local cutList: { any } = cuts or {}
+	local outerRect = VenueBlockout.asRect(poly)
+	local allRects = outerRect ~= nil and #cutList == 0 and topAt == nil
+	local holeRects = {}
 	for _, h in holeList do
 		local hr = VenueBlockout.asRect(h)
 		if hr then
@@ -239,21 +266,23 @@ local function fillPolygon(
 			allRects = false
 		end
 	end
+	local parts = {}
 	if allRects then
 		for _, r in VenueBlockout.rectMinus(outerRect, holeRects) do
-			table.insert(parts, rangeBox(ctx, parent, nameFor(), r, top - thickness, top, color, extra))
+			table.insert(parts, rangeBox(ctx, parent, if #parts == 0 then name else name .. "Piece", r, top - thickness, top, color, extra))
 		end
 		return parts
 	end
-	local triangles = VenueBlockout.triangulate(poly, holes)
-	local y = top - thickness / 2
-	for _, t in triangles do
-		local a, b, c = Vector3.new(t[1][1] + ctx.off, y, t[1][2]), Vector3.new(t[2][1] + ctx.off, y, t[2][2]), Vector3.new(t[3][1] + ctx.off, y, t[3][2])
-		for _, w in slabTriangle(parent, name .. "Piece", a, b, c, thickness, color, extra) do
-			table.insert(parts, w)
-		end
+	local triangles = VenueBlockout.triangulate(poly, holeList)
+	if #cutList > 0 then
+		triangles = VenueBlockout.carve(triangles, cutList)
 	end
-	-- A marker called `name` for anything that looks the floor up by name (DevCommands teleport).
+	local y = if topAt
+		then function(x: number, z: number): number
+			return topAt(x, z) - thickness / 2
+		end
+		else top - thickness / 2
+	parts = fillTriangles(ctx, parent, name, triangles, y, thickness, color, extra)
 	local mx, mz = innerPoint(poly)
 	local marker = Venue.deco(parent, name, Vector3.new(1, 0.2, 1), CFrame.new(mx + ctx.off, top - 0.1, mz), color)
 	marker.Transparency = 1
@@ -263,7 +292,12 @@ end
 
 -- Walls ----------------------------------------------------------------------------------
 
-local function buildWalls(ctx: Ctx, shell: Instance)
+local function accentOf(zone: string): Color3
+	local a = VenueBlockout.Accents[zone] or { 150, 150, 150 }
+	return Color3.fromRGB(a[1], a[2], a[3])
+end
+
+local function buildWalls(ctx: Ctx, shell: Instance, models: { [string]: Model }): { any }
 	local layout = ctx.layout
 	local walls = VenueBlockout.walls(layout)
 	local cuts = VenueBlockout.openings(layout, walls)
@@ -275,14 +309,18 @@ local function buildWalls(ctx: Ctx, shell: Instance)
 	end
 	local count = 0
 	for _, w in walls do
-		local t = VenueBlockout.wallThickness(w)
+		local t = w.thickness
+		local parent = shell
+		if w.kind == "skirt" and models.MogArena then
+			parent = models.MogArena -- the dome's LED ring belongs to the arena's landmarks
+		end
 		for si = 1, #w.points - 1 do
 			local p, q = w.points[si], w.points[si + 1]
 			local dx, dz = q[1] - p[1], q[2] - p[2]
 			local len = math.sqrt(dx * dx + dz * dz)
 			local ux, uz = dx / len, dz / len
 			local yaw = math.atan2(dx, dz)
-			for _, piece in VenueBlockout.segmentPieces(len, w.y0, w.h, (byWall[w.name] and byWall[w.name][si]) or {}) do
+			for _, piece in VenueBlockout.segmentPieces(len, w.y0, w.top, (byWall[w.name] and byWall[w.name][si]) or {}) do
 				local from, to = piece.from, piece.to
 				if from <= 0 then
 					from -= t / 2 -- square the corners
@@ -291,19 +329,31 @@ local function buildWalls(ctx: Ctx, shell: Instance)
 					to += t / 2
 				end
 				local mid = (from + to) / 2
-				count += 1
-				local part = Venue.box(
-					shell,
-					("Wall_%s_%d"):format(w.name, count),
-					Vector3.new(t, piece.y1 - piece.y0, to - from),
-					CFrame.new(p[1] + ux * mid + ctx.off, (piece.y0 + piece.y1) / 2, p[2] + uz * mid) * CFrame.Angles(0, yaw, 0),
-					if w.kind == "low" then PLANTER else WALL,
-					SMOOTH
-				)
-				if w.kind == "glass" then
-					part.Color, part.Transparency = GLASS, 0.6
-				elseif w.kind == "skirt" then
-					part.Transparency, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = 0.85, false, false, false, false
+				-- A glass wall stands on a 1-high kick plate.
+				local kick = if w.kind == "glass" and w.h >= 6 and piece.y0 <= w.y0 + 1e-6 then 1 else 0
+				local function add(y0: number, y1: number, glass: boolean)
+					count += 1
+					local part = Venue.box(
+						parent,
+						("Wall_%s_%d"):format(w.name, count),
+						Vector3.new(t, y1 - y0, to - from),
+						CFrame.new(p[1] + ux * mid + ctx.off, (y0 + y1) / 2, p[2] + uz * mid) * CFrame.Angles(0, yaw, 0),
+						if w.kind == "low" then PLANTER else WALL,
+						SMOOTH
+					)
+					if glass then
+						part.Color, part.Transparency = GLASS, 0.6
+					end
+					return part
+				end
+				if kick > 0 then
+					add(piece.y0, piece.y0 + kick, false)
+				end
+				local part = add(piece.y0 + kick, piece.y1, w.kind == "glass")
+				if w.kind == "skirt" then
+					part.Color = accentOf("MogArena")
+					part.Transparency, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = 0.5, false, false, false, false
+					part:SetAttribute("Landmark", "DomeRing")
 				end
 			end
 		end
@@ -314,70 +364,70 @@ end
 local function buildCeilings(ctx: Ctx, shell: Instance)
 	local extra = { Transparency = 0.85, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 	for _, c in VenueBlockout.ceilings(ctx.layout) do
-		fillPolygon(ctx, shell, "Ceiling_" .. c.name, c.poly, c.holes, c.y + FLOOR_THICKNESS, FLOOR_THICKNESS, grey(150), extra)
+		local topAt
+		if c.slope then
+			local s = c.slope
+			topAt = function(_x: number, z: number): number
+				return FLOOR_THICKNESS + s.y0 + (s.y1 - s.y0) * math.clamp((z - s.z0) / (s.z1 - s.z0), 0, 1)
+			end
+		end
+		fillPolygon(ctx, shell, "Ceiling_" .. c.name, c.poly, c.holes, c.y + FLOOR_THICKNESS, FLOOR_THICKNESS, grey(150), extra, nil, topAt)
 	end
 end
 
 -- Zones: a model with a Floor and its landmarks -----------------------------------------------
 
-local function accentOf(zone: string): Color3
-	local a = VenueBlockout.Accents[zone] or { 150, 150, 150 }
-	return Color3.fromRGB(a[1], a[2], a[3])
+-- Every floor in the venue is cut where the walk-on tunnel's trench runs.
+local function trenchCuts(ctx: Ctx, poly: { any }): { any }
+	local trench = VenueBlockout.trench(ctx.layout)
+	if trench and VenueBlockout.rectTouches(poly, trench.cut) then
+		return { trench.cut }
+	end
+	return {}
 end
 
-local function buildZones(ctx: Ctx, parent: Instance, arenaPit: any?)
+local function buildZones(ctx: Ctx, parent: Instance): { [string]: Model }
 	local layout = ctx.layout
 	local polys = VenueBlockout.zonePolygons(layout)
 	local nested = VenueBlockout.nestedZones(layout)
 	local cutouts = VenueBlockout.cutouts(layout)
-	local landmarks = VenueBlockout.landmarks(layout)
+	local bowl = VenueBlockout.bowlHole(layout)
 	local models = {}
 	for _, name in VenueBlockout.zoneNames(layout) do
 		local model = newModel(VenueBlockout.zoneModelName(name), parent)
 		model:SetAttribute("Zone", name)
 		models[name] = model
-		if name == "MogArena" and arenaPit then
-			arenaPit.Name = "Floor" -- the pit floor is the arena's floor (built with the bowl)
-			arenaPit.Parent = model
-		else
+		if name ~= "MogArena" or not bowl then -- the rotunda's floor is the pit (built with the bowl)
 			local holes = {}
 			for _, hole in cutouts[name] or {} do
-				if polys[hole] then
-					table.insert(holes, polys[hole])
+				if hole == "MogArena" and bowl then
+					table.insert(holes, bowl) -- only the bowl is cut out; the other children sit above the slab
 				end
 			end
-			local top = if nested[name] then NESTED_LIFT else 0
-			local thickness = if nested[name] then NESTED_LIFT else FLOOR_THICKNESS
-			local shade = if nested[name] then 118 else (if name == "Arcade" then 82 else 112)
-			for _, part in fillPolygon(ctx, model, "Floor", polys[name], holes, top, thickness, grey(shade)) do
-				part.Parent = model
-			end
+			local lift = VenueLayout.floorY(layout, name)
+			local top = if lift > 0 then lift elseif nested[name] then NESTED_LIFT else 0
+			local thickness = if lift > 0 then lift + 0.05 elseif nested[name] then NESTED_LIFT else FLOOR_THICKNESS
+			local shade = if lift > 0 then 128 elseif nested[name] then 118 elseif name == "Arcade" then 82 else 112
+			fillPolygon(ctx, model, "Floor", polys[name], holes, top, thickness, grey(shade), nil, trenchCuts(ctx, polys[name]))
 		end
 	end
-	for _, lm in landmarks do
+	for _, lm in VenueBlockout.landmarks(layout) do
 		local model = models[lm.zone]
 		if model then
 			local color = accentOf(lm.zone)
+			local base = VenueLayout.floorY(layout, lm.zone) + lm.y0
 			local part
 			if lm.shape == "cylinder" then
-				part = Venue.cylinder(
-					model,
-					"Landmark_" .. lm.name,
-					lm.h,
-					lm.w,
-					CFrame.new(lm.x + ctx.off, lm.y0 + lm.h / 2, lm.z),
-					color,
-					SMOOTH,
-					not lm.overhead
-				)
-			else
 				part =
-					Venue.box(model, "Landmark_" .. lm.name, Vector3.new(lm.w, lm.h, lm.d), CFrame.new(lm.x + ctx.off, lm.y0 + lm.h / 2, lm.z), color, SMOOTH)
+					Venue.cylinder(model, "Landmark_" .. lm.name, lm.h, lm.w, CFrame.new(lm.x + ctx.off, base + lm.h / 2, lm.z), color, SMOOTH, not lm.overhead)
+			else
+				part = Venue.box(model, "Landmark_" .. lm.name, Vector3.new(lm.w, lm.h, lm.d), CFrame.new(lm.x + ctx.off, base + lm.h / 2, lm.z), color, SMOOTH)
 				part.CanCollide = not lm.overhead
 			end
 			part:SetAttribute("Landmark", lm.name)
 		end
 	end
+	return models
 end
 
 local function buildAisles(ctx: Ctx, parent: Instance)
@@ -395,21 +445,35 @@ local function buildAisles(ctx: Ctx, parent: Instance)
 	end
 end
 
--- The doors of the lobby's storefronts get a frame: two posts and a tinted header.
-local FRAMED = { BoardCafe = true, FoodCourt = true, PrizeHall = true }
+-- Steps at the doors between floors of different heights (the Prize Hall's +1.2).
+local function buildRisers(ctx: Ctx, parent: Instance, cuts: { any })
+	for _, r in VenueBlockout.risers(ctx.layout, cuts) do
+		Venue.box(
+			parent,
+			r.name,
+			Vector3.new(r.w, r.top, r.d),
+			CFrame.new(r.x + ctx.off, r.top / 2, r.z) * CFrame.Angles(0, math.rad(r.yaw), 0),
+			grey(122),
+			SMOOTH
+		)
+	end
+end
 
-local function buildGateFrames(ctx: Ctx, parent: Instance, cuts: { any })
-	local seen = {}
-	for _, c in cuts do
-		if FRAMED[c.gate] and not seen[c.gate] then
-			seen[c.gate] = true
-			local yaw = math.rad(c.yaw)
-			local cf = CFrame.new(c.x + ctx.off, 0, c.z) * CFrame.Angles(0, yaw, 0)
-			local color = accentOf(c.gate)
-			for i, side in { -1, 1 } do
-				Venue.box(parent, ("GatePost_%s_%d"):format(c.gate, i), Vector3.new(2, 16, 2), cf * CFrame.new(side * (c.width / 2 + 1), 8, 0), color, SMOOTH)
-			end
-			Venue.box(parent, "GateHeader_" .. c.gate, Vector3.new(c.width + 6, 4, 2.5), cf * CFrame.new(0, 18, 0), color, SMOOTH)
+-- Columns: the layout's (raceway, pilasters) and the dome's.
+local function buildColumns(ctx: Ctx, parent: Instance)
+	local list = {}
+	for _, c in ctx.layout.columns or {} do
+		table.insert(list, c)
+	end
+	for _, c in ctx.layout.arena and ctx.layout.arena.columns or {} do
+		table.insert(list, c)
+	end
+	for _, c in list do
+		local y0 = VenueBlockout.floorAt(ctx.layout, c.x, c.z)
+		if c.shape == "round" then
+			Venue.cylinder(parent, c.name, c.h, c.size, CFrame.new(c.x + ctx.off, y0 + c.h / 2, c.z), grey(140), SMOOTH, true)
+		else
+			Venue.box(parent, c.name, Vector3.new(c.size, c.h, c.size), CFrame.new(c.x + ctx.off, y0 + c.h / 2, c.z), grey(140), SMOOTH)
 		end
 	end
 end
@@ -457,11 +521,27 @@ local function buildExtras(ctx: Ctx, root: Folder)
 		seat.Name = s.name
 		seat.Anchored = true
 		seat.Size = Vector3.new(1.8, 0.4, 1.8)
-		seat.CFrame = CFrame.new(s.x + ctx.off, 3.2, s.z) * CFrame.Angles(0, math.rad(-90), 0)
+		seat.CFrame = CFrame.new(s.x + ctx.off, 3.2, s.z) * CFrame.Angles(0, math.rad(90), 0)
 		seat.Color = SEAT_GREY
 		seat.Material = SMOOTH
 		seat:SetAttribute("SnackStool", true)
 		seat.Parent = g
+	end
+end
+
+-- The walk-on tunnel as a physical trench: a ramp down from Backstage to the dip under the north loop and
+-- a ramp up to the stage deck, between two walls, with a roof where the loop passes over it.
+local function buildTrench(ctx: Ctx, parent: Instance, trench: any)
+	local pts = trench.points
+	local w = trench.half * 2
+	buildRamp(ctx, parent, { name = "TrenchDown", from = pts[1], to = pts[2], width = w, thickness = 0.5, kind = "floor" })
+	buildRamp(ctx, parent, { name = "TrenchUp", from = pts[2], to = pts[3], width = w, thickness = 0.5, kind = "floor" })
+	local depth = math.min(pts[1].y, pts[2].y, pts[3].y) - 0.5
+	for i, x in { trench.cx - trench.half, trench.cx + trench.half } do
+		rangeBox(ctx, parent, "TrenchWall" .. i, VenueBlockout.rect(x - 0.2, x + 0.2, trench.cut.z0, trench.cut.z1), depth, 0, grey(105))
+	end
+	if trench.roof then
+		rangeBox(ctx, parent, "TrenchRoof", trench.roof, -0.5, 0, grey(112)) -- the north loop passes over the dip
 	end
 end
 
@@ -481,8 +561,9 @@ local function persistent(model: Model)
 end
 
 local TIER_SHADES = { 122, 108 }
+local KIND_SHADE = { floor = 105, stage = 90, deck = 105, post = 80 }
 
-local function buildArena(ctx: Ctx, arcade: Instance): (Model, Part)
+local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench: any?): Model
 	local layout = ctx.layout
 	local off = ctx.off
 	local hooks = layout.hooks
@@ -496,29 +577,26 @@ local function buildArena(ctx: Ctx, arcade: Instance): (Model, Part)
 		return groups[name]
 	end
 	local data = VenueBlockout.arena(layout)
-	local pit
-	local tierIndex = 0
+	local a = layout.arena
+	for _, pr in data.prisms do
+		local parent = group(pr.group, "Mog" .. pr.group)
+		local color = if pr.kind == "tier" then grey(TIER_SHADES[pr.tier % 2 + 1]) else grey(KIND_SHADE[pr.kind] or 105)
+		if pr.name == "PitFloor" and zoneModel then
+			fillPolygon(ctx, zoneModel, "Floor", pr.poly, nil, pr.y1, pr.y1 - pr.y0, color) -- BO_MogArena.Floor
+		elseif pr.tris then
+			fillTriangles(ctx, parent, pr.name, pr.tris, (pr.y0 + pr.y1) / 2, pr.y1 - pr.y0, color)
+		else
+			fillPolygon(ctx, parent, pr.name, pr.poly, nil, pr.y1, pr.y1 - pr.y0, color, nil, pr.cuts)
+		end
+	end
 	for _, b in data.boxes do
-		local parent = group(b.group, "Mog" .. b.group)
-		local color = if b.kind == "tier"
-			then grey(TIER_SHADES[tierIndex % 2 + 1])
-			elseif b.kind == "stage" then grey(90)
-			elseif b.kind == "glass" then GLASS
-			elseif b.kind == "post" then grey(80)
-			else grey(105)
-		if b.kind == "tier" then
-			tierIndex += 1
-		end
-		local part = rangeBox(ctx, parent, b.name, b, b.y0, b.y1, color)
-		if b.kind == "glass" then
-			part.Transparency = 0.6
-		end
-		if b.name == "PitFloor" then
-			pit = part
-		end
+		rangeBox(ctx, group(b.group, "Mog" .. b.group), b.name, b, b.y0, b.y1, grey(KIND_SHADE[b.kind] or 105))
 	end
 	for _, r in data.ramps do
 		buildRamp(ctx, group(r.group, "Mog" .. r.group), r)
+	end
+	if trench then
+		buildTrench(ctx, group("TunnelTrench", "MogTunnelTrench"), trench)
 	end
 
 	-- Stage marks: Stage children with a Contestant attribute (TournamentService reads them).
@@ -601,13 +679,15 @@ local function buildArena(ctx: Ctx, arcade: Instance): (Model, Part)
 		CollectionService:AddTag(pad, Config.Venue.ChallengePadTag)
 	end
 
-	-- Crowd spots for the NPC regulars, camera spots for the cutscene.
+	-- Crowd spots for the NPC regulars (they face the focus), camera spots for the cutscene.
 	local crowd = group("Crowd", "CrowdSpots")
 	for _, c in hooks.crowdSpots do
-		local target = if c.side == "South"
-			then Vector3.new(c.x + off, c.y + 0.1, layout.arena.focus.z)
-			else Vector3.new(layout.arena.focus.x + off, c.y + 0.1, c.z)
-		local spot = ghost(crowd, c.name, CFrame.lookAt(Vector3.new(c.x + off, c.y + 0.1, c.z), target), Vector3.new(1, 0.2, 1))
+		local spot = ghost(
+			crowd,
+			c.name,
+			CFrame.lookAt(Vector3.new(c.x + off, c.y + 0.1, c.z), Vector3.new(a.focus.x + off, c.y + 0.1, a.focus.z)),
+			Vector3.new(1, 0.2, 1)
+		)
 		spot:SetAttribute("Side", c.side)
 		spot:SetAttribute("Tier", c.tier)
 	end
@@ -622,7 +702,7 @@ local function buildArena(ctx: Ctx, arcade: Instance): (Model, Part)
 		end
 	end
 
-	-- Backstage: the walk-on tunnel (markers only for now) and where the next contestants wait.
+	-- Backstage: the walk-on tunnel (the trench above is its floor) and where the next contestants wait.
 	local backstage = newModel("Backstage", arena)
 	backstage:SetAttribute("Role", "MogBackstage")
 	local tunnel = newModel("Tunnel", backstage)
@@ -638,7 +718,7 @@ local function buildArena(ctx: Ctx, arcade: Instance): (Model, Part)
 	for _, name in { "Podium", "ChallengePad", "Screen", "CameraSpots" } do
 		persistent(groups[name])
 	end
-	return arena, pit
+	return arena
 end
 
 -- Reserved slots and the spawn --------------------------------------------------------------------
@@ -720,35 +800,23 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	end
 
 	local shell = newFolder("Shell", root)
-	local polys = VenueBlockout.zonePolygons(layout)
-	local bounds = layout.bounds
-	if not bounds then
-		local all = {}
-		for _, poly in polys do
-			for _, p in poly do
-				table.insert(all, p)
-			end
-		end
-		bounds = VenueBlockout.bbox(all)
-	end
+	local trench = VenueBlockout.trench(layout)
 	-- Ground under everything, so gaps between zones can be walked; the arena bowl is cut out of it.
-	local arenaCut = {}
-	if polys.MogArena then
-		table.insert(arenaCut, polys.MogArena)
-	end
-	fillPolygon(ctx, shell, "Ground", VenueBlockout.polygon(bounds), arenaCut, -0.05, 1, GROUND)
+	local outline = VenueBlockout.polygon(layout.shell or layout.bounds)
+	local bowl = VenueBlockout.bowlHole(layout)
+	fillPolygon(ctx, shell, "Ground", outline, if bowl then { bowl } else {}, -0.05, 1, GROUND, nil, trenchCuts(ctx, outline))
 
-	local cuts = buildWalls(ctx, shell)
+	local zones = newFolder("Zones", root)
+	local models = buildZones(ctx, zones)
+	local cuts = buildWalls(ctx, shell, models)
 	buildCeilings(ctx, shell)
+	buildRisers(ctx, shell, cuts)
+	buildColumns(ctx, newFolder("Columns", root))
 
 	local arcade = folderAt(root, VenueBlockout.ARCADE)
-	local _, pit = buildArena(ctx, arcade)
-	local zones = newFolder("Zones", root)
-	buildZones(ctx, zones, pit)
+	buildArena(ctx, arcade, models.MogArena, trench)
 	buildAisles(ctx, newFolder("Aisles", root))
-	local lobby = newFolder("Lobby", root)
-	buildGateFrames(ctx, lobby, cuts)
-	buildSpawn(ctx, lobby)
+	buildSpawn(ctx, newFolder("Lobby", root))
 	buildSlots(ctx, root)
 	buildExtras(ctx, root)
 
