@@ -97,3 +97,5 @@ Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked 
 ## Working together
 
 Other agents and sessions edit this repo at the same time. Use one owner id (your agent name) everywhere: claim the files you will edit with `python scripts/agent-claims.py claim <owner> <paths> --purpose "..."`, commit with `python scripts/commit-lock.py run <owner> -- -m "..." -- <your paths>`, release your claims afterwards, and never amend, stash, reset, push or stage a file you did not claim. Message peers by agent id with SendMessage: short, first line self-contained, a hand-off names the files released and the next step. The full protocol is `docs/agent-coordination.md`.
+
+**Design review lens:** after any visual change (UI, signs, world art, menus, wheels, results) run `docs/design-review-lens.md` against it, and invoke the `frontend-design` skill when it is available in your session (it overrides that page). Name the findings in your report. Daniel asked for this on 2026-11-02.

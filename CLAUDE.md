@@ -140,7 +140,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 
 **Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
 
-**Quality lessons:** `docs/quality-lessons.md` is what Daniel has asked to be fixed so it does not recur. Every agent reads it, and every brief to a new agent names the lessons that apply. When Daniel flags something, add a row there in the same session as the fix.
+**Quality lessons:** `docs/quality-lessons.md` is what Daniel has asked to be fixed so it does not recur. Every agent reads it, and every brief to a new agent names the lessons that apply. When Daniel flags something, add a row there in the same session as the fix. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone in `docs/venue-aesthetic-map.md` (data in `src/shared/ZoneAesthetics.luau`). Every visual change is also reviewed with `docs/design-review-lens.md` and the `frontend-design` skill when it is available.
 
 **Model and effort.** Each agent file sets a default `model` and `effort` in its frontmatter. Override it per card when the Agent call is made:
 - **Opus, high** for `code-reviewer` on cards whose pack says `Risk: high` (save data, receipts, Robux purchases, remotes, payout paths: `DataService`, `ShopService`, `ProcessReceipt`, `ProfileSchema`). On those cards also run `roblox-dev:roblox-reviewer` as a read-only second opinion.

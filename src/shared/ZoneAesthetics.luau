@@ -1,0 +1,236 @@
+--!nonstrict
+-- Which part of the venue gets which look (docs/venue-aesthetic-map.md is the authority; read it first). Pure data
+-- plus tiny lookups, no instances, so Lune can test it and a builder, a sign dresser or a zone-grade script can ask
+-- "what does this zone look like?" instead of choosing for itself.
+--
+--   Subs    the 15 sub-aesthetics: name, family, sign theme ("neon" or "cream": the names SignStyle uses), identity
+--           colour (`accent`), palette token names (identity colour first), warmth hint, and a short mood
+--   Zones   every zone of VenueLayout.get("redesign").zones -> { sub, grade }; `grade` is the VenueLayout grade name
+--           (the EntrancePlaza has no grade entry of its own and stays "dark" like the Arcade)
+--   Tokens  the palette token names a sub may use: the VenueStyle keys, the redesign's tokens (docs/arcade-redesign.md
+--           section 2) and the Prize Hall's warm tokens (PrizeHallDress, SignStyle.Accents). Names only, no colours
+--
+-- A builder asks ZoneAesthetics.signThemeFor(zoneName) for the plate theme: "cream" in the Prize Hall only, "neon"
+-- everywhere else. Keep this file, the tables in the doc and tests/specs/zoneaesthetics.spec.luau in step.
+
+local ZoneAesthetics = {}
+
+-- The sign themes that exist (SignStyle.colors takes "neon" or "cream").
+ZoneAesthetics.SignThemes = { "neon", "cream" }
+
+ZoneAesthetics.Tokens = {
+	VenueStyle = { "Carpet", "Wall", "Body", "Trim", "Magenta", "Cyan", "Purple", "Orange", "Lime", "Sun", "Gold" },
+	Redesign = { "Terrazzo", "MallTeal", "WarmWood", "DinerRed", "Ink" },
+	PrizeHall = { "Cream", "Peach", "Coral", "HoneyWood", "Teal", "Pink" },
+	Common = { "White" },
+}
+
+ZoneAesthetics.Subs = {
+	arcadeNeon = {
+		name = "Arcade Neon",
+		family = "night",
+		mood = "electric, busy, night-time energy",
+		signTheme = "neon",
+		accent = "Magenta",
+		palette = { "Magenta", "Cyan", "Purple", "Carpet", "Wall", "Body", "Trim", "Ink" },
+		warmth = "cool",
+	},
+	retroCrt = {
+		name = "Retro CRT Corner",
+		family = "night",
+		mood = "cosy, low, nostalgic",
+		signTheme = "neon",
+		accent = "Sun",
+		palette = { "Sun", "Orange", "Wall", "Carpet", "WarmWood" },
+		warmth = "warm",
+	},
+	videoAlley = {
+		name = "Video Alley",
+		family = "night",
+		mood = "dark, cyber, black-light",
+		signTheme = "neon",
+		accent = "Cyan",
+		palette = { "Cyan", "Purple", "Lime", "Ink", "Carpet" },
+		warmth = "cool",
+	},
+	partyBay = {
+		name = "Party Room",
+		family = "night",
+		mood = "open, glowing, festive",
+		signTheme = "neon",
+		accent = "Orange",
+		palette = { "Orange", "Sun", "Magenta", "Wall" },
+		warmth = "warm",
+	},
+	photoPop = {
+		name = "Photo corner",
+		family = "night",
+		mood = "pop, selfie-ready, playful",
+		signTheme = "neon",
+		accent = "Magenta",
+		palette = { "Magenta", "Pink", "Purple", "White" },
+		warmth = "neutral",
+	},
+	raceway = {
+		name = "Raceway",
+		family = "night",
+		mood = "fast, sharp, competitive",
+		signTheme = "neon",
+		accent = "Cyan",
+		palette = { "Cyan", "Ink", "White", "Magenta" },
+		warmth = "cool",
+	},
+	sportsCourt = {
+		name = "Sports Court",
+		family = "night",
+		mood = "clean, bright, athletic",
+		signTheme = "neon",
+		accent = "Cyan",
+		palette = { "Cyan", "White", "Sun", "Wall" },
+		warmth = "cool",
+	},
+	prizeHall = {
+		name = "Prize Hall",
+		family = "daylight",
+		mood = "warm, rewarding, a destination",
+		signTheme = "cream",
+		accent = "Coral",
+		palette = { "Coral", "Cream", "Peach", "HoneyWood", "Teal", "Pink" },
+		warmth = "warm",
+	},
+	boardCafe = {
+		name = "Board Cafe",
+		family = "daylight",
+		mood = "cosy, unhurried, lamp-lit",
+		signTheme = "neon",
+		accent = "Sun",
+		palette = { "WarmWood", "Sun", "Terrazzo", "Wall" },
+		warmth = "warm",
+	},
+	diner = {
+		name = "Food Court and Snack Bar",
+		family = "daylight",
+		mood = "retro diner, sweet, bright",
+		signTheme = "neon",
+		accent = "DinerRed",
+		palette = { "DinerRed", "MallTeal", "Terrazzo", "White", "Sun" },
+		warmth = "warm",
+	},
+	showJam = {
+		name = "Show Lounge and Jam Rooms",
+		family = "night",
+		mood = "glam, musical, spotlit",
+		signTheme = "neon",
+		accent = "Purple",
+		palette = { "Purple", "Magenta", "Cyan", "Trim", "Ink" },
+		warmth = "cool",
+	},
+	skyClimb = {
+		name = "Sky Climb",
+		family = "night",
+		mood = "high, cool, night sky",
+		signTheme = "neon",
+		accent = "Lime",
+		palette = { "Lime", "Teal", "Wall", "Ink", "White" },
+		warmth = "cool",
+	},
+	backHall = {
+		name = "Back Hall",
+		family = "night",
+		mood = "utility, dim, plain",
+		signTheme = "neon",
+		accent = "Trim",
+		palette = { "Wall", "Trim", "Ink" },
+		warmth = "neutral",
+	},
+	lobby = {
+		name = "Lobby promenade",
+		family = "daylight",
+		mood = "welcoming, first impression, mall at dusk",
+		signTheme = "neon",
+		accent = "MallTeal",
+		palette = { "MallTeal", "Terrazzo", "Magenta", "Wall" },
+		warmth = "neutral",
+	},
+	mogStage = {
+		name = "Mog Arena and Backstage",
+		family = "night",
+		mood = "film set, spectacle, spotlit",
+		signTheme = "neon",
+		accent = "Magenta",
+		palette = { "Magenta", "Cyan", "Purple", "Ink", "Trim" },
+		warmth = "cool",
+	},
+}
+
+-- Every zone of the redesign layout. `grade` is the zone-grade name in VenueLayout (docs/venue-layout-v2.md section 10).
+ZoneAesthetics.Zones = {
+	Lobby = { sub = "lobby", grade = "neutral" },
+	Arcade = { sub = "arcadeNeon", grade = "dark" },
+	EntranceTunnel = { sub = "arcadeNeon", grade = "magenta" },
+	EntrancePlaza = { sub = "arcadeNeon", grade = "dark" },
+	Raceway = { sub = "raceway", grade = "racingBlue" },
+	PhotoRest = { sub = "photoPop", grade = "softPink" },
+	PrizeHall = { sub = "prizeHall", grade = "warm" },
+	SportsCourt = { sub = "sportsCourt", grade = "cyan" },
+	RetroCorner = { sub = "retroCrt", grade = "sunYellow" },
+	Backstage = { sub = "mogStage", grade = "dim" },
+	PartyRoom = { sub = "partyBay", grade = "orange" },
+	VideoAlley = { sub = "videoAlley", grade = "blackLight" },
+	MogArena = { sub = "mogStage", grade = "keySpots" },
+	BoardCafe = { sub = "boardCafe", grade = "warm" },
+	FoodCourt = { sub = "diner", grade = "warm" },
+	ShowLounge = { sub = "showJam", grade = "dimPurple" },
+	JamRooms = { sub = "showJam", grade = "pinkCyan" },
+	BackHall = { sub = "backHall", grade = "none" },
+	SkyClimb = { sub = "skyClimb", grade = "coolGreen" },
+}
+
+-- The sub-aesthetic id of a zone, or nil for a name the map does not know.
+function ZoneAesthetics.subFor(zone: string?): string?
+	local z = ZoneAesthetics.Zones[zone or ""]
+	return z and z.sub
+end
+
+-- The sub-aesthetic's data (see Subs), or nil.
+function ZoneAesthetics.infoFor(zone: string?)
+	local sub = ZoneAesthetics.subFor(zone)
+	return sub and ZoneAesthetics.Subs[sub]
+end
+
+-- The sign-plate theme for a zone: "cream" in the Prize Hall, "neon" everywhere else (also for a name the map does not
+-- know: the arcade side is the default, as in SignStyle.themeFor).
+function ZoneAesthetics.signThemeFor(zone: string?): string
+	local info = ZoneAesthetics.infoFor(zone)
+	return info and info.signTheme or "neon"
+end
+
+-- The zone-grade name (the VenueLayout grade) hinted for a zone, or nil.
+function ZoneAesthetics.gradeFor(zone: string?): string?
+	local z = ZoneAesthetics.Zones[zone or ""]
+	return z and z.grade
+end
+
+-- The palette token names of a zone (identity colour first), or an empty list.
+function ZoneAesthetics.paletteFor(zone: string?): { string }
+	local info = ZoneAesthetics.infoFor(zone)
+	return info and info.palette or {}
+end
+
+-- The identity colour token name of a zone (its gate frame, floor strip and sign accent), or nil.
+function ZoneAesthetics.accentFor(zone: string?): string?
+	local info = ZoneAesthetics.infoFor(zone)
+	return info and info.accent
+end
+
+-- Every zone name in the map, sorted.
+function ZoneAesthetics.zoneNames(): { string }
+	local names = {}
+	for name in ZoneAesthetics.Zones do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return names
+end
+
+return ZoneAesthetics
