@@ -12,9 +12,11 @@
 --
 -- fuzzRemotes options (all optional):
 --   players    list of player names or instances to fire as (default: everyone in the game)
---   valid      { [remoteName] = { args... } } a valid call per remote, used to build near-miss lists
---   phases     { { name, prepare = function(w) end }, ... } world states to repeat the run in
---              ("wrong-state calls": before the profile loaded, while seated, in a match ...)
+--   valid      { [remoteName] = { args... } or function(w, player) -> { args... } } a valid call per
+--              remote, used to build near-miss lists (a function gets the current world and player)
+--   phases     { { name, prepare = function(w) end, players = {...}, step = seconds }, ... } world
+--              states to repeat the run in ("wrong-state calls": before the profile loaded, while
+--              seated, in a match ...). A phase may name its own players and step.
 --   snapshot   function(w) -> table, taken before and after every call
 --   invariant  function(before, after, call) -> message or nil; a message is a violation.
 --              Default: any change at all to the snapshot is a violation
@@ -328,21 +330,30 @@ function Fuzz.fuzzRemotes(w, remotes, options)
 		end
 		table.insert(report.phases, phase.name)
 		local who = {}
-		for _, p in opts.players or w.players:all() do
+		for _, p in phase.players or opts.players or w.players:all() do
 			table.insert(who, w:player(p))
+		end
+		local phaseOpts = opts
+		if phase.step then
+			phaseOpts = table.clone(opts)
+			phaseOpts.step = phase.step
 		end
 		for _, name in remotes do
 			if not (opts.skip and opts.skip[name]) then
 				if not table.find(report.remotes, name) then
 					table.insert(report.remotes, name)
 				end
-				local valid = opts.valid and opts.valid[name]
-				if valid and not valid.n then
-					valid = table.pack(table.unpack(valid))
-				end
+				local template = opts.valid and opts.valid[name]
 				for _, player in who do
+					local valid = template
+					if type(valid) == "function" then
+						valid = valid(w, player)
+					end
+					if valid and not valid.n then
+						valid = table.pack(table.unpack(valid))
+					end
 					local lists = Fuzz.argLists(w, w.rng, valid, opts)
-					fireLists(w, report, player, name, lists, opts, phase.name)
+					fireLists(w, report, player, name, lists, phaseOpts, phase.name)
 				end
 			end
 		end

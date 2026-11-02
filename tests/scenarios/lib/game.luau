@@ -86,6 +86,12 @@ function Game.join(w, name: string, options)
 	if settle > 0 then
 		w:advance(settle)
 	end
+	-- The client reports its Roblox block list as soon as it loads; until it does, the mog treats the
+	-- player as blocked (fails closed), so a test client sends an empty list unless told otherwise.
+	if w.svc and w.svc.MogService and opts.blocked ~= false then
+		w:fire(player, "MogBlocked", opts.blocked or {})
+		w:advance(0.25)
+	end
 	return player
 end
 
@@ -127,6 +133,132 @@ function Game.sit(w, playerOrName, station, index: number?)
 	local fired = prompt:_trigger(player)
 	w:advance(0)
 	return fired
+end
+
+-- The player's latest MatchStart payload (matchId, gameType, you, names ...), or nil.
+function Game.lastMatch(w, playerOrName)
+	local event = w:lastEvent(playerOrName, "MatchStart")
+	return event and event.args[1]
+end
+
+-- The player's latest MatchResult payload, or nil.
+function Game.lastResult(w, playerOrName)
+	local event = w:lastEvent(playerOrName, "MatchResult")
+	return event and event.args[1]
+end
+
+-- A client sends a move for its current match.
+function Game.move(w, playerOrName, payload)
+	local match = Game.lastMatch(w, playerOrName)
+	assert(match, "no MatchStart was sent to " .. tostring(playerOrName))
+	return w:fire(playerOrName, "MatchInput", match.matchId, payload)
+end
+
+-- Seats two players at a two-seat station (first at Seat1) and returns the station. The match
+-- has started when this returns.
+function Game.seatPair(w, station, first, second)
+	Game.sit(w, first, station, 1)
+	Game.sit(w, second, station, 2)
+	return station
+end
+
+-- Plays a Four in a Row match to a win for `winner` (a player name; `first` moves first). The
+-- loser's moves are chosen not to win. Leaves the match finished and paid.
+function Game.fourInRowWin(w, first: string, second: string, winner: string)
+	if winner == first then
+		for i = 1, 4 do
+			Game.move(w, first, { col = 1 })
+			if i < 4 then
+				Game.move(w, second, { col = 2 })
+			end
+		end
+	else
+		local others = { 2, 3, 4, 7 }
+		for i = 1, 4 do
+			Game.move(w, first, { col = others[i] })
+			Game.move(w, second, { col = 1 })
+		end
+	end
+	w:advance(0)
+end
+
+-- The arcade ----------------------------------------------------------------------------------------
+
+-- Builds the part of the world the mog services look for: Workspace.Venue.Arcade.MogArena with the
+-- podium prompt anchor, the stage with its two contestant marks, the challenge pad with its two
+-- marks and the big screen's labels. No aisles, cabinets or walls: RegularService builds its aisle
+-- graph from the layout data, and a test can add obstacles with w:gridWorld().
+function Game.arena(w)
+	local I = w.instances
+	local function make(className: string, name: string, parent, props)
+		local inst = I.new(className)
+		inst.Name = name
+		for k, v in props or {} do
+			inst[k] = v
+		end
+		inst.Parent = parent
+		return inst
+	end
+	local venue = make("Folder", "Venue", w.workspace)
+	local arcade = make("Folder", "Arcade", venue)
+	local arena = make("Model", "MogArena", arcade)
+	local podium = make("Model", "Podium", arena)
+	make("Part", "PromptAnchor", podium, { Position = roblox.Vector3.new(0, 4, -30) })
+	local stage = make("Folder", "Stage", arena)
+	for n = 1, 2 do
+		local mark = make("Part", "Mark" .. n, stage, { Position = roblox.Vector3.new((n == 1 and -6 or 6), 10, 0) })
+		mark:SetAttribute("Contestant", n)
+	end
+	local pad = make("Folder", "ChallengePad", arena)
+	for n = 1, 2 do
+		local mark = make("Part", "PadMark" .. n, pad, { Position = roblox.Vector3.new((n == 1 and -12 or 12), 1, 20) })
+		mark:SetAttribute("Contestant", n)
+	end
+	local screen = make("Model", "Screen", arena)
+	local display = make("Part", "Display", screen)
+	local gui = make("ScreenGui", "ScreenGui", display)
+	local labels = {}
+	for _, name in { "Title", "TimerHeader", "Timer", "Bracket1", "Bracket2", "Bracket3" } do
+		labels[name] = make("TextLabel", name, gui, { Text = "" })
+	end
+	return { venue = venue, arcade = arcade, arena = arena, labels = labels, stage = stage, pad = pad }
+end
+
+-- The mog ----------------------------------------------------------------------------------------------
+
+-- Makes a player's client answer every pick window: when a `read` message arrives, the client
+-- sends MogPick for it after `delay` seconds. chooser(read) returns the move id and whether to
+-- spend the signature (default: Aura, no signature).
+function Game.autoPick(w, playerOrName, chooser, delay: number?)
+	local player = w:player(playerOrName)
+	w.net:onClient(player, "MogState", function(message)
+		if message.kind == "read" then
+			w.scheduler:delay(delay or 0.3, function()
+				if player.Parent then
+					local move, signature = "Aura", false
+					if chooser then
+						move, signature = chooser(message.read)
+					end
+					w:fire(player, "MogPick", move, signature == true, message.read)
+				end
+			end)
+		end
+	end)
+end
+
+-- The kinds of MogState message a player has been sent, in order.
+function Game.mogKinds(w, playerOrName): { string }
+	local out = {}
+	for _, event in w:events(playerOrName, "MogState") do
+		table.insert(out, event.args[1].kind)
+	end
+	return out
+end
+
+-- The tournament state a player was last sent (TournamentState), or nil.
+function Game.tournament(w, playerOrName)
+	local event = w:lastEvent(playerOrName, "TournamentState")
+	return event and event.args[1]
 end
 
 -- Whether the player's humanoid is seated.

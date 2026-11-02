@@ -616,7 +616,15 @@ function Instances.new(scheduler)
 	define("Model", {
 		methods = {
 			GetPivot = function(self)
-				return states[self].props.__pivot or roblox.CFrame.new()
+				local st = states[self]
+				if st.props.__pivot then
+					return st.props.__pivot
+				end
+				local root = findChild(st, "HumanoidRootPart", false)
+				if root and root.CFrame then
+					return root.CFrame
+				end
+				return roblox.CFrame.new()
 			end,
 			PivotTo = function(self, cf)
 				local st = states[self]

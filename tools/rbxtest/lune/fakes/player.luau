@@ -16,13 +16,16 @@
 --  * Characters appear instantly (no avatar loading, no spawn point), at (0, 5, 0).
 --  * No appearance, animations, health regeneration, falling damage or collisions.
 --  * Seating is only what the stations need: Seat:Sit sets Occupant / SeatPart / a SeatWeld, and
---    Humanoid.Sit = false clears them. Jumping out of a seat is `humanoid.Sit = false`.
+--    Humanoid.Sit = false clears them on the next scheduler step (as the engine does on the next
+--    physics step), so a test must advance(0) before looking. Jumping out is `humanoid.Sit = false`.
 --  * Kick removes the player straight away, as PlayerRemoving then Parent = nil.
 --  * Player.Character is set at LoadCharacter; the engine also fires CharacterAppearanceLoaded.
---  * IsFriendsWith answers from the `friends` list given at join (default: nobody).
+--  * IsFriendsWith and IsFriendsWithAsync answer from the `friends` list given at join (default:
+--    nobody); neither yields.
 --  * Respawn after death takes `respawnSeconds` of virtual time (default 5).
 
 local roblox = require("@lune/roblox")
+local Signal = require("./signal")
 
 local FakePlayers = {}
 FakePlayers.__index = FakePlayers
@@ -32,18 +35,27 @@ local function defineClasses(instances, scheduler, players)
 	local Enum = roblox.Enum
 
 	instances.define("Humanoid", {
-		defaults = { Health = 100, MaxHealth = 100, Sit = false, Jump = false, WalkSpeed = 16, JumpPower = 50 },
+		signals = { "Died", "Seated", "StateChanged", "MoveToFinished" },
+		defaults = { Health = 100, MaxHealth = 100, Sit = false, Jump = false, WalkSpeed = 16, JumpPower = 50, HipHeight = 2 },
 		setters = {
 			Sit = function(self, st, value)
 				if value == false and st.props.SeatPart then
+					-- Like the engine, the seat is released on the next step, not at once, so code
+					-- that reads SeatPart right after setting Sit = false still sees the seat.
 					local seat = st.props.SeatPart
 					st.props.Sit = false
-					st.props.SeatPart = nil
-					local weld = seat:FindFirstChild("SeatWeld")
-					if weld then
-						weld:Destroy()
-					end
-					seat.Occupant = nil
+					scheduler:defer(function()
+						if st.props.SeatPart == seat then
+							st.props.SeatPart = nil
+							local weld = seat:FindFirstChild("SeatWeld")
+							if weld then
+								weld:Destroy()
+							end
+							if seat.Occupant == self then
+								seat.Occupant = nil
+							end
+						end
+					end)
 					return true
 				end
 				return false
@@ -52,6 +64,7 @@ local function defineClasses(instances, scheduler, players)
 				st.props.Health = value
 				if value <= 0 and not st.props.__died then
 					st.props.__died = true
+					instances.signalOf(self, "Died"):Fire()
 					local player = players:fromCharacter(self.Parent)
 					if player then
 						players:_scheduleRespawn(player)
@@ -70,8 +83,53 @@ local function defineClasses(instances, scheduler, players)
 			TakeDamage = function(self, amount)
 				self.Health = self.Health - amount
 			end,
+			-- Walking is not simulated: the target is only recorded (humanoid.MoveToTarget).
+			Move = function(self, direction)
+				self.MoveDirection = direction
+			end,
+			MoveTo = function(self, point)
+				self.MoveToTarget = point
+			end,
+			ChangeState = function(self, state)
+				self.ForcedState = state
+			end,
+			SetStateEnabled = function() end,
+			UnequipTools = function() end,
+			EquipTool = function() end,
+			AddAccessory = function(self, accessory)
+				accessory.Parent = self.Parent
+			end,
 		},
 	})
+
+	instances.define("Animator", {
+		methods = {
+			LoadAnimation = function(self, animation)
+				local track = { IsPlaying = false, Looped = false, Length = 1, Speed = 1, Animation = animation, Priority = nil }
+				track.Stopped = Signal.new(scheduler, "Stopped")
+				track.Ended = track.Stopped
+				track.KeyframeReached = Signal.new(scheduler, "KeyframeReached")
+				function track:Play()
+					self.IsPlaying = true
+				end
+				function track:Stop()
+					self.IsPlaying = false
+					self.Stopped:Fire()
+				end
+				function track:AdjustSpeed(speed)
+					self.Speed = speed
+				end
+				function track:GetMarkerReachedSignal()
+					return Signal.new(scheduler, "marker")
+				end
+				function track:Destroy()
+					self.IsPlaying = false
+				end
+				return track
+			end,
+		},
+	})
+	instances.define("HumanoidDescription")
 
 	instances.define("Seat", {
 		defaults = { Occupant = nil, Disabled = false },
@@ -104,10 +162,13 @@ local function defineClasses(instances, scheduler, players)
 				local friends = players._friends[self.UserId]
 				return friends ~= nil and friends[userId] == true
 			end,
+			IsFriendsWithAsync = function(self, userId)
+				local friends = players._friends[self.UserId]
+				return friends ~= nil and friends[userId] == true
+			end,
 			GetNetworkPing = function()
 				return 0.05
 			end,
-			IsA = nil,
 		},
 	})
 
@@ -134,6 +195,13 @@ local function defineClasses(instances, scheduler, players)
 			end,
 			GetPlayerFromCharacter = function(self, character)
 				return players:fromCharacter(character)
+			end,
+			-- A rig for NPCs (not parented): Model with Head, HumanoidRootPart and a Humanoid with an Animator.
+			CreateHumanoidModelFromDescription = function(self, description, rigType)
+				local model = players:_buildRig("Rig")
+				local animator = instances.new("Animator")
+				animator.Parent = model:FindFirstChildOfClass("Humanoid")
+				return model
 			end,
 		},
 	})
@@ -174,6 +242,24 @@ function FakePlayers:all()
 	return self.service:GetPlayers()
 end
 
+-- A model shaped like an avatar: Head, HumanoidRootPart at (0, 5, 0) and a Humanoid.
+function FakePlayers:_buildRig(name: string)
+	local instances = self._instances
+	local character = instances.new("Model")
+	character.Name = name
+	local root = instances.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Position = roblox.Vector3.new(0, 5, 0)
+	root.CFrame = roblox.CFrame.new(0, 5, 0)
+	root.Parent = character
+	local head = instances.new("Part")
+	head.Name = "Head"
+	head.Parent = character
+	local humanoid = instances.new("Humanoid")
+	humanoid.Parent = character
+	return character
+end
+
 function FakePlayers:_spawnCharacter(player)
 	local instances = self._instances
 	if player.Character then
@@ -185,18 +271,7 @@ function FakePlayers:_spawnCharacter(player)
 	if player.Parent == nil then
 		return
 	end
-	local character = instances.new("Model")
-	character.Name = player.Name
-	local root = instances.new("Part")
-	root.Name = "HumanoidRootPart"
-	root.Position = roblox.Vector3.new(0, 5, 0)
-	root.CFrame = roblox.CFrame.new(0, 5, 0)
-	root.Parent = character
-	local head = instances.new("Part")
-	head.Name = "Head"
-	head.Parent = character
-	local humanoid = instances.new("Humanoid")
-	humanoid.Parent = character
+	local character = self:_buildRig(player.Name)
 	character.Parent = instances.workspace
 	self._characterOwner[character] = player
 	player.Character = character

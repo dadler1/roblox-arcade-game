@@ -14,8 +14,9 @@
 --    many more fields.
 --  * A recorder accepts any method with any arguments and returns nil; the real service may
 --    validate arguments, throttle or yield.
---  * Workspace has no physics: Raycast returns what `workspace.raycastHandler` returns (nil by
---    default), and the world is whatever the test builds under it.
+--  * Workspace has no physics: Raycast, Blockcast and GetPartBoundsInBox answer from
+--    `instances.queries` (a GridWorld, see gridworld.luau) or find nothing, and the world is
+--    whatever the test builds under it.
 
 local serde = require("@lune/serde")
 
@@ -76,12 +77,19 @@ function Services.workspace(instances, scheduler)
 			GetServerTimeNow = function()
 				return scheduler:unixNow()
 			end,
+			-- Spatial queries answer from `instances.queries` (see gridworld.luau); with none
+			-- attached the world is empty: no hits, no parts.
 			Raycast = function(self, origin, direction, params)
-				local handler = rawget(instances, "raycastHandler")
-				if handler then
-					return handler(origin, direction, params)
-				end
-				return nil
+				local q = instances.queries
+				return q and q:raycast(origin, direction, params) or nil
+			end,
+			Blockcast = function(self, cf, size, direction, params)
+				local q = instances.queries
+				return q and q:blockcast(cf, size, direction, params) or nil
+			end,
+			GetPartBoundsInBox = function(self, cf, size, params)
+				local q = instances.queries
+				return if q then q:partsInBox(cf, size, params) else {}
 			end,
 		},
 	})

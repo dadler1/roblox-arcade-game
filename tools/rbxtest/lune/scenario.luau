@@ -32,6 +32,7 @@
 --   w:invoke(player, remote, ...) a client invokes a RemoteFunction; returns its results, raises on failure
 --   w:tryInvoke(...)              like invoke but returns ok, results...
 --   w:advance(seconds)            move the virtual clock, running everything due
+--   w:gridWorld()                 box obstacles for workspace Raycast / Blockcast queries
 --   w:call(fn, ...)               run fn in a scheduler thread (it may yield); returns its results
 --   w:events(player?, remote?)    everything the server fired (see FakeNet:events)
 --   w:lastEvent(player?, remote?) / w:clearEvents()
@@ -56,6 +57,8 @@ local FakeCollection = require("./fakes/collection")
 local FakeRunService = require("./fakes/runservice")
 local Services = require("./fakes/services")
 local Asserts = require("./asserts")
+local GridWorld = require("./gridworld")
+local roblox = require("@lune/roblox")
 
 local World = {}
 World.__index = World
@@ -167,6 +170,16 @@ function Scenario.new(t, options)
 			return t.Random.new(s or rng:NextInteger(1, 2147483646))
 		end,
 	}
+	-- Parameter objects for spatial queries: plain tables the fake workspace reads.
+	local function paramsFactory()
+		return {
+			new = function()
+				return { FilterType = roblox.Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, IgnoreWater = false }
+			end,
+		}
+	end
+	env.RaycastParams = paramsFactory()
+	env.OverlapParams = paramsFactory()
 	env.typeof = function(value)
 		if instances.isInstance(value) then
 			return "Instance"
@@ -194,6 +207,15 @@ end
 
 function World:require(path: string)
 	return self.t.load(path)
+end
+
+-- Attaches (once) and returns the box world that answers workspace Raycast / Blockcast /
+-- GetPartBoundsInBox (see gridworld.luau).
+function World:gridWorld()
+	if not self._grid then
+		self._grid = GridWorld.new(self.instances)
+	end
+	return self._grid
 end
 
 function World:advance(seconds: number)
