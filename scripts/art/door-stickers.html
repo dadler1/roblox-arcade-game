@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Door sticker renderer</title>
+<!-- Renders the HUD door stickers (art from docs/ui/hud-doors.html) to PNG data URLs.
+     Open it in a browser and call render(id, px, mode) with mode "color" or "white".
+     scripts/art/README note: the PNGs go to art/icons/. -->
+<body style="background:#444;margin:0">
+<script>
+const $=s=>null;
+const O='#14101E',CR='#F5F0E6';
+const HUE={spin:'#FF46C8',style:'#4DB8FF',emotes:'#FF7A59',gift:'#9A7BFF',goals:'#5AC878',mog:'#3CE6FF',help:'#F5F0E6',plus:'#F5F0E6'};
+const ORDER=['spin','style','emotes','gift','goals','mog','help'];
+const WORD={spin:'Spin!',style:'Style',emotes:'Emotes',goals:'Goals',mog:'Mog'};
+const LABEL={spin:'Prize wheels',style:'Style',emotes:'Emotes',gift:'Daily gift',goals:'Daily goals',mog:'Mog arena',help:'How to play',plus:'Get tickets'};
+const DEV=[
+  {id:'PL',name:'Phone landscape 750x381 (safe 750x323)',W:750,H:381,kind:'phone'},
+  {id:'PP',name:'Phone portrait 401x778 (safe 401x720)',W:401,H:778,kind:'phone'},
+  {id:'T',name:'Tablet 1375x1032 (safe 1375x974)',W:1375,H:1032,kind:'tablet'},
+];
+const SZ={
+  phone:{w:56,h:64,ab:44,s:44,wy:46,wh:18,fs:16,pw:68,ph:78,pab:56,ps:54,r:23,dw:4,dl:8,pwy:56,pwh:22,pfs:20,bd:22,gap:8,top:8},
+  tablet:{w:80,h:92,ab:64,s:62,wy:68,wh:24,fs:20,pw:96,ph:112,pab:84,ps:78,r:34,dw:5,dl:12,pwy:88,pwh:24,pfs:20,bd:26,gap:12,top:12},
+};
+
+/* ---------------- colour helpers and gradients ---------------- */
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function gradDefs(){let g='';for(const [k,c] of Object.entries(HUE)){g+=`<linearGradient id="g-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c,'#ffffff',.5)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${mix(c,'#000000',.28)}"/></linearGradient>`}return g}
+
+/* ---------------- door art: sticker silhouettes (SIL), sticker art (ART), neon lines (NEON) ---------------- */
+const SHIRT='M17 11L9 15L4 23L10 28L14 24L14 41L34 41L34 24L38 28L44 23L39 15L31 11C29 15.5 19 15.5 17 11Z';
+const DANCE='M26 15L23 28M25 18L33 12L37 5M25 18L16 15L11 9M23 28L30 34L28 43M23 28L18 36L12 39';
+const CROWN='M7 38L5 14L16 23L24 8L32 23L43 14L41 38Z';
+const PLUS='M19 7h10v12h12v10H29v12H19V29H7V19h12z';
+function wedges(cx,cy,r){let s='';for(let i=0;i<8;i++){const a0=(-90+i*45-22.5)*Math.PI/180,a1=a0+Math.PI/4;const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);s+=`<path d="M${cx} ${cy}L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${i%2?CR:'url(#g-spin)'}"/>`}return s}
+function pegs(cx,cy,r){let s='';for(let i=0;i<8;i++){const a=(-90+i*45-22.5)*Math.PI/180;s+=`<circle cx="${(cx+r*Math.cos(a)).toFixed(2)}" cy="${(cy+r*Math.sin(a)).toFixed(2)}" r="1.7" fill="${CR}" stroke="${O}" stroke-width="1.2"/>`}return s}
+const SIL={
+  spin:'<circle cx="24" cy="21" r="15"/><path d="M24 21L13 44M24 21L35 44" fill="none" stroke-width="8"/><rect x="8" y="42" width="32" height="6" rx="3"/><path d="M19.5 1.5h9L24 10z"/>',
+  style:`<path d="${SHIRT}"/>`,
+  emotes:`<path d="${DANCE}" fill="none" stroke-width="12"/><circle cx="27" cy="9" r="5"/><path d="M8 27v-9l7-2v9" fill="none" stroke-width="7"/><circle cx="6.5" cy="27" r="2.6"/><circle cx="13.5" cy="25" r="2.6"/>`,
+  gift:'<rect x="9" y="22" width="30" height="20" rx="3"/><rect x="6" y="14" width="36" height="9" rx="3"/><path d="M24 14C18 3 9 9 17 14ZM24 14C30 3 39 9 31 14Z"/>',
+  goals:'<rect x="10" y="8" width="28" height="36" rx="4"/><rect x="17" y="4" width="14" height="8" rx="3"/>',
+  mog:`<path d="${CROWN}"/><circle cx="5" cy="13" r="3"/><circle cx="24" cy="7" r="3"/><circle cx="43" cy="13" r="3"/>`,
+  help:'<circle cx="24" cy="24" r="17"/>',
+  plus:`<path d="${PLUS}"/>`,
+};
+function ART(id,o={}){
+  switch(id){
+  case 'spin':return `<path d="M24 21L13 44M24 21L35 44" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M24 21L13 44M24 21L35 44" fill="none" stroke="#D63AAE" stroke-width="3.6" stroke-linecap="round"/><rect x="8" y="42" width="32" height="6" rx="3" fill="#D63AAE" stroke="${O}" stroke-width="2"/><circle cx="24" cy="21" r="15" fill="url(#g-spin)"/>${wedges(24,21,15)}<circle cx="24" cy="21" r="15" fill="none" stroke="${O}" stroke-width="2.4"/>${pegs(24,21,15)}<circle cx="24" cy="21" r="4.2" fill="${CR}" stroke="${O}" stroke-width="2"/><path d="M19.5 1.5h9L24 10z" fill="#E23B3B" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M13 15a12 12 0 0 1 7-6" stroke="#fff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>`;
+  case 'style':return `<path d="${SHIRT}" fill="url(#g-style)"/><path d="M17 11C19 15.5 29 15.5 31 11" fill="none" stroke="${O}" stroke-width="2"/><path d="M14 24v-5M34 24v-5" stroke="${O}" stroke-width="1.6" opacity=".45"/><path d="M24 12.5V8.6a3 3 0 1 0-3-3" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><path d="M12 18.5l4-2.5" stroke="#fff" stroke-width="2.4" opacity=".55" stroke-linecap="round"/>`;
+  case 'emotes':return `<path d="${DANCE}" fill="none" stroke="url(#g-emotes)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="9" r="5" fill="url(#g-emotes)"/><path d="M8 27v-9l7-2v9" fill="none" stroke="${CR}" stroke-width="2"/><circle cx="6.5" cy="27" r="2.6" fill="${CR}"/><circle cx="13.5" cy="25" r="2.6" fill="${CR}"/><circle cx="25.5" cy="7.5" r="1.6" fill="#fff" opacity=".6"/>`;
+  case 'gift':return `<rect x="9" y="22" width="30" height="20" rx="3" fill="url(#g-gift)"/><rect x="6" y="14" width="36" height="9" rx="3" fill="url(#g-gift)"/><rect x="6" y="14" width="36" height="9" rx="3" fill="#fff" opacity=".18"/><path d="M6 23h36" stroke="${O}" stroke-width="2"/><rect x="21" y="14" width="6" height="28" fill="${CR}" stroke="${O}" stroke-width="1.4"/><path d="M24 14C18 3 9 9 17 14ZM24 14C30 3 39 9 31 14Z" fill="${CR}" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M11 27v8" stroke="#fff" stroke-width="2.2" opacity=".5" stroke-linecap="round"/>`;
+  case 'goals':{const done=o.goals||0;let r='';for(let i=0;i<3;i++){const y=17+i*8;r+=`<rect x="16.5" y="${y}" width="5" height="5" rx="1" fill="#fff" stroke="${O}" stroke-width="1.4"/><path d="M24.5 ${y+2.5}h7" stroke="#AAA5B9" stroke-width="2" stroke-linecap="round"/>`;if(i<done)r+=`<path d="M16.2 ${y+1.8}l2.4 2.8 4.8-6" fill="none" stroke="#1E7A3C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`}
+    return `<rect x="10" y="8" width="28" height="36" rx="4" fill="url(#g-goals)"/><rect x="14" y="13" width="20" height="27" rx="2" fill="${CR}"/>${r}<rect x="17" y="4" width="14" height="8" rx="3" fill="#AAA5B9" stroke="${O}" stroke-width="2"/><path d="M12.5 12v8" stroke="#fff" stroke-width="2" opacity=".5" stroke-linecap="round"/>`}
+  case 'mog':return `<path d="${CROWN}" fill="url(#g-mog)"/><path d="M7.4 33h33.2l-.4 5H7.8z" fill="#1FA6C4"/><circle cx="5" cy="13" r="3" fill="${CR}" stroke="${O}" stroke-width="1.8"/><circle cx="24" cy="7" r="3" fill="${CR}" stroke="${O}" stroke-width="1.8"/><circle cx="43" cy="13" r="3" fill="${CR}" stroke="${O}" stroke-width="1.8"/><path d="M26.5 15L18.5 27h6l-2.5 8.5 9-13h-6l3-7.5z" fill="${CR}" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  case 'help':return `<circle cx="24" cy="24" r="17" fill="url(#g-help)"/><circle cx="24" cy="24" r="13" fill="none" stroke="#AAA5B9" stroke-width="2"/><text x="24" y="32.5" text-anchor="middle" font-family="Fredoka One,Fredoka,Baloo 2,Nunito,Arial Rounded MT Bold,sans-serif" font-weight="700" font-size="24" fill="${O}">?</text><path d="M13 17a12 12 0 0 1 6-5" stroke="#fff" stroke-width="2.2" fill="none" opacity=".8" stroke-linecap="round"/>`;
+  case 'plus':return `<path d="${PLUS}" fill="url(#g-plus)"/><path d="M21 10v7" stroke="#fff" stroke-width="2" opacity=".8" stroke-linecap="round"/>`;
+  }
+}
+function svgFor(id,mode){
+  const defs='<defs>'+gradDefs()+'</defs>';
+  let body;
+  if(mode==='white'){
+    body=`<g fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${SIL[id]}</g>`;
+  }else{
+    body=`<g transform="translate(0 2.5)" fill="${O}" stroke="${O}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".5">${SIL[id]}</g><g fill="${O}" stroke="${O}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${SIL[id]}</g>${ART(id,{})}`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 54 54" width="512" height="512">${defs}${body}</svg>`;
+}
+function render(id,px,mode){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,px,px);res(c.toDataURL('image/png'))};
+    img.onerror=rej;
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgFor(id,mode));
+  });
+}
+window.ids=['spin','style','emotes','gift','goals','mog','help','plus'];
+// preview strip
+(async()=>{for(const id of ids){for(const m of ['color','white']){const i=new Image();i.src=await render(id,128,m);i.style.margin='6px';document.body.appendChild(i)}}document.title='ready'})();
+</script>

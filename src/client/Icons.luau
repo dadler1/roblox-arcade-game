@@ -33,4 +33,14 @@ return {
 	customize = { glyph = "👤", id = nil }, -- the HUD dock
 	emote = { glyph = "💃", id = nil },
 	wheel = { glyph = "🎡", id = nil },
+	-- The HUD doors (docs/ui/hud-doors.md): full-colour sticker PNGs from art/icons, and a white
+	-- silhouette of each (`white`) for the disabled and pressed tint. The glyphs are placeholders.
+	door_spin = { glyph = "🎡", id = nil, white = nil },
+	door_style = { glyph = "👕", id = nil, white = nil },
+	door_emotes = { glyph = "💃", id = nil, white = nil },
+	door_gift = { glyph = "🎁", id = nil, white = nil },
+	door_goals = { glyph = "📋", id = nil, white = nil },
+	door_mog = { glyph = "👑", id = nil, white = nil },
+	door_help = { glyph = "❓", id = nil, white = nil },
+	plus = { glyph = "+", id = nil, white = nil },
 }
