@@ -175,6 +175,57 @@
         "Arcade/MogArena/ScreenMirrors/RibbonSouth",
         "Lobby/Spawn"
       ],
+      "walkTargets": [
+        {
+          "name": "door@100,130",
+          "x": 100,
+          "y": 3,
+          "z": 130,
+          "radius": 4
+        },
+        {
+          "name": "door@-40,94",
+          "x": -40,
+          "y": 4.2,
+          "z": 94,
+          "radius": 4
+        },
+        {
+          "name": "door@-40,-58",
+          "x": -40,
+          "y": 3,
+          "z": -58,
+          "radius": 4
+        },
+        {
+          "name": "door@214,130",
+          "x": 214,
+          "y": 3,
+          "z": 130,
+          "radius": 4
+        },
+        {
+          "name": "roomEnd@12,-146",
+          "x": 12,
+          "y": 3,
+          "z": -146,
+          "radius": 4
+        },
+        {
+          "name": "roomEnd@190,-158",
+          "x": 190,
+          "y": 3,
+          "z": -158,
+          "radius": 4
+        },
+        {
+          "name": "roomEnd@214,-104",
+          "x": 214,
+          "y": 3,
+          "z": -104,
+          "radius": 4
+        }
+      ],
       "root": "Venue",
       "tags": {
         "GameStation": {

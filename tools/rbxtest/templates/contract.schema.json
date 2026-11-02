@@ -25,6 +25,21 @@
             "items": { "type": "string" },
             "description": "Names that must exist below the root, '/' separated."
           },
+          "walkTargets": {
+            "type": "array",
+            "description": "Points a player must be able to walk to (doors, alcoves): the reachability audit adds them to its targets. Read by the game's rehearsal, not by the contract diff.",
+            "items": {
+              "type": "object",
+              "required": ["name", "x", "y", "z"],
+              "properties": {
+                "name": { "type": "string" },
+                "x": { "type": "number" },
+                "y": { "type": "number", "description": "Standing height: the floor plus the character's root height." },
+                "z": { "type": "number" },
+                "radius": { "type": "number", "description": "How close counts as reached (default 0: the point itself)." }
+              }
+            }
+          },
           "tags": {
             "type": "object",
             "description": "Per tag: how many tagged instances must be inside the root, and optionally how many have each value of an attribute.",

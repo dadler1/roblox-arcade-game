@@ -146,7 +146,7 @@ One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtes
 |---|---|---|
 | contract | 167 required names, the tag counts, the stations per game type and the layout version | `tests/adapters/contract.json`, kept equal to `VenueLayout` by `adapters.spec` |
 | budgets | parts, lights and GUIs for the Arcade (arena left out), the arena (crowd left out), the crowd and the venue; a baseline per budget catches growth | `budgets.json` (the numbers of `docs/arcade-redesign.md` section 5) |
-| reachability | `PathfindingService` from the spawn to every seat, the wheel, the pad and the podium (90 targets). A prop cannot be walked into, so a target counts when a ring of points within its use distance can be | `nav.luau` |
+| reachability | `PathfindingService` from the spawn to every seat, the wheel, the pad, the podium, and the layout's doors and alcove ends (97 targets: 90 plus 4 doors and 3 alcove ends from `contract.json` `walkTargets`). A prop cannot be walked into, so a target counts when a ring of points within its use distance can be | `nav.luau` |
 | console | any error or warning not on the allowlist fails; every entry needs a reason; some are allowed before the cutover only | `console-allowlist.json` |
 | assets | `ContentProvider:PreloadAsync` over every asset id in the venue (on the client) | `assets.luau` |
 | perf | frame times, instances and memory at three views (a Studio playtest is not a phone: the limit is generous) | `perf.luau` |
@@ -218,13 +218,13 @@ TODO (Phases 1 to 5). Placeholder checklist; each item is filled in when its pha
 
 ## Mutation sanity
 
-Each layer's checks are trusted only after a deliberately injected bug makes them fail. For L2 this is a runnable list: `lune run tests/mutation/run` (about 15 s) applies 17 one-line bugs to a throwaway copy of the repo, one at a time, runs the scenario file that should notice and requires the named scenario to fail. `tests/mutation/README.md` explains the runner and records the last run; `tests/specs/mutation.spec.luau` keeps the list in step with the code (every changed line must still exist exactly once). Run it after changing a scenario, a fake or the code a mutation touches, and add a mutation whenever a scenario is written for a bug class that has none.
+Each layer's checks are trusted only after a deliberately injected bug makes them fail. For L2 this is a runnable list: `lune run tests/mutation/run` (about 15 s) applies 18 one-line bugs to a throwaway copy of the repo, one at a time, runs the scenario file that should notice and requires the named scenario to fail. `tests/mutation/README.md` explains the runner and records the last run; `tests/specs/mutation.spec.luau` keeps the list in step with the code (every changed line must still exist exactly once). Run it after changing a scenario, a fake or the code a mutation touches, and add a mutation whenever a scenario is written for a bug class that has none.
 
 | Layer | Injected bug | Expected failing check | Verified |
 |---|---|---|---|
 | L1 | a `forSeeds` body that fails on one seed | `tests/specs/testkit.spec.luau` (failing-seed report) | yes, Phase 0 |
 | L2 | drop receipt idempotency | `shop.scenario`: "a duplicate delivery of a granted purchase grants nothing more" | yes, Phase 1 |
-| L2 | grant tickets twice; confirm a receipt without a save | `shop.scenario` | yes, Phase 1 |
+| L2 | grant tickets twice; confirm a receipt without a save; confirm a purchase though `DataService.addTickets` refused the tickets (`grant-ignores-refusal`) | `shop.scenario` | yes, Phase 1 |
 | L2 | skip the daily cap | `tickets.scenario`: "versus tickets stop at the daily cap ..." | yes, Phase 1 |
 | L2 | let a player sit in a taken seat of a running match; make a turn timer fire early | `stations.scenario` | yes, Phase 1 |
 | L2 | let a tournament skip the final; let Duels-off players sign up | `tournament.scenario` | yes, Phase 1 |

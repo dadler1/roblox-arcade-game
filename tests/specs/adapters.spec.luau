@@ -66,6 +66,63 @@ return function(t)
 		for _, slot in layout.stations do
 			t.check("station listed: " .. slot.name, seen[VenueBlockout.slotFolder(slot) .. "/" .. slot.name])
 		end
+
+		-- The doors and alcove ends the reachability audit walks to: the layout's `doors` then `roomEnds`,
+		-- named by their position, standing height = the floor of the room they are in + the root height.
+		local ROOT_HEIGHT = 3
+		local walkTargets = entry.walkTargets or {}
+		t.equal("one walk target per door and alcove end", #walkTargets, #layout.doors + #layout.roomEnds)
+		local function floorAt(x, z)
+			local floor = 0
+			for zone, shape in layout.zones do
+				if zone ~= "Arcade" and VenueLayout.insideShape(shape, x, z) then
+					floor = math.max(floor, VenueLayout.floorY(layout, zone))
+				end
+			end
+			return floor
+		end
+		local function expectTarget(index, kind, point)
+			local w = walkTargets[index]
+			t.check(("%s %d is listed"):format(kind, index), w ~= nil)
+			if not w then
+				return
+			end
+			t.equal(kind .. " name", w.name, ("%s@%s,%s"):format(kind, point[1], point[2]))
+			t.equal(w.name .. " x", w.x, point[1])
+			t.equal(w.name .. " z", w.z, point[2])
+			t.equal(w.name .. " standing height", w.y, floorAt(point[1], point[2]) + ROOT_HEIGHT)
+			t.check(w.name .. " has a reach radius under the narrowest doorway", type(w.radius) == "number" and w.radius > 0 and w.radius <= 6)
+		end
+		for i, door in layout.doors do
+			expectTarget(i, "door", door)
+		end
+		for i, spot in layout.roomEnds do
+			expectTarget(#layout.doors + i, "roomEnd", spot)
+		end
+
+		-- A door sits in a wall on purpose (the gate cuts the opening); an alcove end must not touch a wall.
+		-- A target inside a wall would fail the audit for the wrong reason, or pass it through a ring point.
+		local function wallDistance(point)
+			local best = math.huge
+			for _, wall in layout.walls do
+				for i = 1, #wall.points - 1 do
+					best = math.min(best, VenueLayout.distanceToBoundary({ wall.points[i], wall.points[i + 1] }, point[1], point[2]))
+				end
+			end
+			return best
+		end
+		for _, door in layout.doors do
+			local gate
+			for name, g in layout.gates do
+				if math.abs(g.x - door[1]) < 1 and math.abs(g.z - door[2]) < 1 then
+					gate = name
+				end
+			end
+			t.check(("door %d,%d is the centre of a gate"):format(door[1], door[2]), gate ~= nil)
+		end
+		for _, spot in layout.roomEnds do
+			t.check(("alcove end %d,%d is at least 6 studs from every wall"):format(spot[1], spot[2]), wallDistance(spot) >= 6)
+		end
 	end)
 
 	-- budgets.json -------------------------------------------------------------------------------------------------------

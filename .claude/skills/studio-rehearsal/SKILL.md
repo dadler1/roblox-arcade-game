@@ -36,7 +36,7 @@ The phase `refresh` (Server datamodel) installs the kit from the receiver again,
 | 1 | `prepare` | Edit | compares every Studio script with the repo (`/sync`; a difference stops the run), snapshots the place (live Venue, staged VenueV2, folders), then sets `Config.Venue.Layout` to `"redesign"` in the Studio copy of Config |
 | 2 | start play | | `start_stop_play` with `is_start` true |
 | 3 | `boot` | Server | waits for DevCommands and the player, audits the pre-cutover world, prints the cutover marker, runs `("cutover")` with `retireOld`, waits for the stations to register, respawns at the new spawn, rebinds the tournament (`("tournament","rebind")`), restarts the regulars (`("regulars","restart")`) |
-| 4 | `world` | Server | `("audit")` (stations by type, seats, wheel, pad, regulars), the contract diff, budgets, reachability from the spawn to every seat, the wheel, the pad and the podium; a fresh profile and the server's view of the first-session hint |
+| 4 | `world` | Server | `("audit")` (stations by type, seats, wheel, pad, regulars), the contract diff, budgets, reachability from the spawn to every seat, the wheel, the pad, the podium and the layout's doors and alcove ends; a fresh profile and the server's view of the first-session hint |
 | 5 | `client_world` | Client | the first-session hint beacon, the wheel by tag, assets, the zone grade (Prize Hall against the loop), the wheel spun as Basic, Epic and SuperEpic, performance at three views |
 | 6 | `stations` | Server | sits at one station of each of the 10 game types and starts the solo ones |
 | 7 | `mog_start` | Server | `("mog","win")` against the practice bot |

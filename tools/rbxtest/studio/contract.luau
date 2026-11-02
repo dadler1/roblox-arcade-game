@@ -10,7 +10,7 @@
 -- Contract shape (see templates/contract.schema.json):
 --   { "format": "rbxtest-contract-1",
 --     "versionAttribute": "LayoutVersion",
---     "layouts": { "2": { "name": "...", "root": "Venue",
+--     "layouts": { "2": { "name": "...", "root": "Venue",   (optional "walkTargets" are for the game's reachability audit, not read here)
 --         "attributes": { "LayoutVersion": 2 },
 --         "paths": [ "Zones/Lobby", ... ],              relative to the root, "/" separated
 --         "tags": { "StationTag": { "count": 59, "groupBy": "GameType", "groups": { "TypeA": 9, ... } } } } } }
