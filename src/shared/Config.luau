@@ -737,6 +737,16 @@ Config.Quests = {
 		{ pool = "together", reward = 4 },
 	},
 	DailyCeiling = 10, -- checked equal to the Slots rewards by the quests spec
+	-- The lobby board (QuestBoardBuild builds it, client/Quests draws each player's goals on it)
+	Board = {
+		Tag = "QuestBoard",
+		Position = Vector3.new(47.5, 0, 104), -- the lobby's north wall, between the two planters (x 35 and 60); docs/venue-plan.md said 40
+		Size = Vector3.new(8, 6, 0.4), -- studs: a 800 x 600 px face at 100 px per stud
+		FaceY = 5.5, -- height of the face's centre
+		PromptDistance = 12,
+		MaxDistance = 80, -- studs the board's text stays drawn
+	},
+	ShowMeSeconds = 25, -- how long the Show me beam stays
 	-- The client (src/client/Quests.luau; docs/ui/x2-quest-board.md)
 	PanelMax = Vector2.new(640, 600), -- the goals panel's largest size
 	CompactBelow = 360, -- a panel shorter than this uses two columns (a phone in landscape)

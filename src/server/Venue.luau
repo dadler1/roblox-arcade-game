@@ -23,6 +23,7 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
+local QuestBoardBuild = require(script.Parent.QuestBoardBuild)
 
 local Venue = {}
 
@@ -1763,6 +1764,10 @@ function Venue.ensure()
 	local venue = workspace:FindFirstChild("Venue")
 	if not venue then
 		Venue.build()
+		local built = workspace:FindFirstChild("Venue")
+		if built then
+			QuestBoardBuild.ensure(built) -- the quest board (X2)
+		end
 		return
 	end
 	Venue.tagLandmarks(venue)
@@ -1772,6 +1777,7 @@ function Venue.ensure()
 	local lobby = venue:FindFirstChild("Lobby")
 	if lobby then
 		Venue.replacePrizeWheel(lobby)
+		QuestBoardBuild.ensure(venue) -- the quest board (X2): added to a saved venue that lacks it
 	end
 	local arcade = venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing")
 	if arcade and not arcade:FindFirstChild("SnackDrop_1") then

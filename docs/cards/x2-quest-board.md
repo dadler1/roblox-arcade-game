@@ -10,7 +10,7 @@ Added by the main session after the run: this pack was written before the status
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-11-01, with the economy re-run done |
-| Built | [x] X2a (rules, service, payouts, hooks, dev commands) and X2b-1 (Goals button, panel, toasts) 2026-11-01; not built: the lobby QuestBoard, the Show me beam, confetti, shared kit parts |
+| Built | [x] X2a (rules, service, payouts, hooks, dev commands), X2b-1 (Goals button, panel, toasts) and X2b-2 (lobby QuestBoard with prompt, Show me beam, confetti) 2026-11-01. Left out on purpose: the shared UI kit parts (UI.pips, progressBar, questRow, countUp stay local helpers in Quests.luau) and FirstHint.pointAt (the beam is its own Pointer.luau so FirstHint is untouched). The board is a part-built placeholder at x 47.5 between the lobby planters; the venue redesign (VR6) replaces it |
 | Code review (docs/reviews/x2a-code.md) | [x] X2a: Opus review, 1 Blocker and 1 Major fixed |
 | Fixes re-reviewed | [x] X2a: pass 1 of 2 ready (docs/reviews/x2a-code-2.md); its one Minor (clock skew) fixed |
 | UI checked | [x] X2b-1: offline review done (docs/reviews/x2b-ui.md, 1 Blocker and 5 Major fixed). Studio 2026-11-01: HUD row at 750 wide matches the brief; the panel was measured at the three device sizes by re-parenting it into fake screens (the device simulator blocks the click tool): no button under 44 px, no text under 16 px, nothing outside the panel on phone landscape (640x284, compact), phone portrait (368x600) and tablet (640x600); goal done, All done today, unlock and swap flows ran end to end |

@@ -6,12 +6,14 @@
 -- server (QuestState); the client only asks to see its goals and to swap one.
 -- No timers, no streaks, nothing that expires: unfinished goals just wait.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Pointer = require(script.Parent.Pointer)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -417,6 +419,22 @@ local function showAllDone()
 			end,
 		})
 		Sfx.play("LevelUp", 0.7)
+		-- Confetti in the four neons, for about a second, inside the card only (not with reduced motion).
+		if not UI.reducedMotion() then
+			frame.ClipsDescendants = true
+			local neon = { UI.Colors.Pink, UI.Colors.Cyan, UI.Colors.Green, UI.Colors.Orange }
+			for i = 1, 16 do
+				local bit = UI.make("Frame", {
+					Size = UDim2.fromOffset(8, 8),
+					Position = UDim2.new(math.random(), 0, 0, -12),
+					BackgroundColor3 = neon[i % 4 + 1],
+					BorderSizePixel = 0,
+					ZIndex = 6,
+					Parent = frame,
+				})
+				tween(bit, 0.8 + math.random() * 0.4, { Position = UDim2.new(bit.Position.X.Scale, 0, 1, 12), BackgroundTransparency = 1 })
+			end
+		end
 		return Q.AllDoneSeconds
 	end)
 end
@@ -444,6 +462,7 @@ end
 -- The panel ------------------------------------------------------------------------------------
 
 local renderPanel: () -> ()
+local openPanel: () -> ()
 
 local function closePanel()
 	panelOpen = false
@@ -453,6 +472,105 @@ local function closePanel()
 		panel:Destroy()
 		panel = nil
 		panelBody = nil
+	end
+end
+
+-- Show me ----------------------------------------------------------------------------------------
+
+local function nearestSeat(accept: (string) -> boolean): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return nil
+	end
+	local best, bestDistance = nil, math.huge
+	for _, model in CollectionService:GetTagged("GameStation") do
+		local gameType = model:GetAttribute("GameType")
+		local seat = model:FindFirstChild("Seat1")
+		if type(gameType) == "string" and accept(gameType) and seat and seat:IsA("BasePart") then
+			local prompt = seat:FindFirstChild("SitPrompt")
+			local distance = (seat.Position - root.Position).Magnitude
+			if prompt and prompt.Enabled and distance < bestDistance then
+				best, bestDistance = seat, distance
+			end
+		end
+	end
+	return best
+end
+
+-- The nearest free regular's body, else the arena's challenge pad.
+local function mogTarget(): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local folder = workspace:FindFirstChild("Regulars")
+	local best, bestDistance = nil, math.huge
+	if root and root:IsA("BasePart") and folder then
+		for _, model in folder:GetChildren() do
+			local body = model:FindFirstChild("HumanoidRootPart")
+			local prompt = body and body:FindFirstChild("MogPrompt")
+			if body and body:IsA("BasePart") and prompt and prompt.Enabled then
+				local distance = (body.Position - root.Position).Magnitude
+				if distance < bestDistance then
+					best, bestDistance = body, distance
+				end
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	local pad = CollectionService:GetTagged(Config.Venue.ChallengePadTag)[1]
+	local ring = pad and pad:FindFirstChild("RingInner")
+	return if ring and ring:IsA("BasePart") then ring else nil
+end
+
+local function inList(list: { string }, value: string): boolean
+	return table.find(list, value) ~= nil
+end
+
+-- Where a goal is played: the nearest free cabinet or table for it, or a regular for a mog.
+local function showMeTarget(goal: any): BasePart?
+	if goal.kind == "mog" then
+		return mogTarget()
+	elseif goal.kind == "scoreTotal" then
+		return nearestSeat(function(gameType)
+			return gameType == goal.game
+		end)
+	elseif goal.kind == "boardGame" then
+		return nearestSeat(function(gameType)
+			return inList(Q.BoardGames, gameType)
+		end)
+	elseif goal.kind == "withPlayer" then
+		return nearestSeat(function(gameType)
+			return inList(Q.BoardGames, gameType) or gameType == "SpellVolley" or gameType == "BrickBuddies"
+		end)
+	elseif goal.kind == "levelTogether" then
+		return nearestSeat(function(gameType)
+			return gameType == "BrickBuddies"
+		end)
+	end
+	return nearestSeat(function(gameType)
+		return inList(Q.Arcade, gameType)
+	end)
+end
+
+-- The row's Show me button: closes the panel and points at where to play.
+local function showMe(slot: any)
+	local goal
+	for _, entry in Q.Pool do
+		if entry.id == slot.id then
+			goal = entry
+		end
+	end
+	closePanel()
+	local target = if goal then showMeTarget(goal) else nil
+	local result = if target then Pointer.show(target, Q.ShowMeSeconds) else nil
+	if result == "ok" then
+		Sfx.play("Point", 0.5)
+	elseif result == "here" then
+		showNote("You're right here!", "flag")
+	else
+		showNote("Nothing free to show right now", "help")
 	end
 end
 
@@ -470,12 +588,14 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	tile.Position = UDim2.fromScale(0, 0.5)
 
 	local swapAvailable = swapMode and not slot.done
-	local actionWidth = if swapAvailable then 72 else 0
+	local showAvailable = not swapMode and not slot.done
+	local hasAction = swapAvailable or showAvailable
+	local actionWidth = if swapAvailable then 72 elseif showAvailable then 44 else 0
 	local rewardWidth = 56
 	local textLeft = tileSize + 8
 	local textBlock = UI.make("Frame", {
 		Position = UDim2.fromOffset(textLeft, 0),
-		Size = UDim2.new(1, -(textLeft + rewardWidth + 8 + actionWidth + (if swapAvailable then 8 else 0)), 1, 0),
+		Size = UDim2.new(1, -(textLeft + rewardWidth + 8 + actionWidth + (if hasAction then 8 else 0)), 1, 0),
 		BackgroundTransparency = 1,
 		Parent = row,
 	})
@@ -521,7 +641,7 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	end
 	UI.label({
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -(actionWidth + (if swapAvailable then 8 else 0)), 0.5, 0),
+		Position = UDim2.new(1, -(actionWidth + (if hasAction then 8 else 0)), 0.5, 0),
 		Size = UDim2.fromOffset(rewardWidth, 30),
 		Text = if slot.done then ("+%d ✓"):format(slot.reward) else ("🎟 %d"):format(slot.reward),
 		TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Accent,
@@ -530,6 +650,20 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	})
 	if swapMode and slot.done then
 		row.BackgroundTransparency = 0.5
+	end
+	if showAvailable then
+		UI.chunkyButton(row, {
+			role = "secondary",
+			text = "▶",
+			anchorPoint = Vector2.new(1, 0.5),
+			position = UDim2.fromScale(1, 0.5),
+			size = UDim2.fromOffset(44, 44),
+			maxTextSize = 20,
+			onClick = function()
+				showMe(slot)
+			end,
+		}).Name =
+			"ShowMe"
 	end
 	if swapAvailable then
 		local button = UI.chunkyButton(row, {
@@ -657,6 +791,193 @@ local function swapFooter(parent: Instance, compact: boolean)
 	caption.Name = "Caption"
 end
 
+-- The lobby board -----------------------------------------------------------------------------------
+
+local boards: { [Instance]: SurfaceGui } = {}
+local pendingBoards: { [Instance]: boolean } = {} -- boards waiting for their face to arrive
+
+-- Draws this player's goals on one board: 800 x 600 px, read from where players stand.
+local function drawBoard(gui: SurfaceGui)
+	for _, child in gui:GetChildren() do
+		child:Destroy()
+	end
+	local back = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Panel, BorderSizePixel = 0, Parent = gui })
+	UI.label({
+		Position = UDim2.fromOffset(20, 20),
+		Size = UDim2.fromOffset(440, 72),
+		Text = "⭐ YOUR GOALS",
+		TextColor3 = UI.Colors.Accent,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 60,
+		Parent = back,
+	})
+	local unlocked = view ~= nil and view.unlocked == true
+	if view and view.allDone then
+		UI.label({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromOffset(780, 28),
+			Size = UDim2.fromOffset(300, 56),
+			Text = "All done today! ✓",
+			TextColor3 = UI.Colors.Good,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			MaxTextSize = 40,
+			Parent = back,
+		})
+	end
+	for i = 1, #Q.Slots do
+		local y = 104 + (i - 1) * 124
+		local slot = if unlocked then view.slots[i] else nil
+		local row = UI.make("Frame", {
+			Position = UDim2.fromOffset(20, y),
+			Size = UDim2.fromOffset(760, 112),
+			BackgroundColor3 = UI.Colors.PanelLight,
+			BackgroundTransparency = if slot then 0 else 0.6,
+			BorderSizePixel = 0,
+			Parent = back,
+		}, { UI.corner(12) })
+		if slot then
+			if slot.done then
+				UI.stroke(UI.Colors.Good, 4).Parent = row
+			end
+			local tile = UI.make(
+				"Frame",
+				{ Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = UI.Colors.Panel, Parent = row },
+				{ UI.corner(12) }
+			)
+			local icon = UI.icon(slot.icon, 60)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Parent = tile
+			UI.label({
+				Position = UDim2.fromOffset(116, 8),
+				Size = UDim2.fromOffset(470, 50),
+				Text = slot.text,
+				TextColor3 = if slot.done then UI.Colors.Muted else UI.Colors.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 44,
+				Parent = row,
+			})
+			local track = UI.make(
+				"Frame",
+				{ Position = UDim2.fromOffset(116, 72), Size = UDim2.fromOffset(330, 20), BackgroundColor3 = UI.Colors.Panel, Parent = row },
+				{ UI.corner(999) }
+			)
+			UI.make("Frame", {
+				Size = UDim2.fromScale(math.clamp(slot.progress / slot.target, 0, 1), 1),
+				BackgroundColor3 = if slot.done then UI.Colors.Good else UI.Colors.Accent,
+				Parent = track,
+			}, { UI.corner(999) })
+			UI.label({
+				Position = UDim2.fromOffset(460, 60),
+				Size = UDim2.fromOffset(150, 44),
+				Text = if slot.done then "Done!" else ("%d / %d"):format(slot.progress, slot.target),
+				TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 40,
+				Parent = row,
+			})
+			UI.label({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -16, 0.5, 0),
+				Size = UDim2.fromOffset(150, 64),
+				Text = if slot.done then ("+%d ✓"):format(slot.reward) else ("🎟 %d"):format(slot.reward),
+				TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Accent,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				MaxTextSize = 48,
+				Parent = row,
+			})
+		end
+	end
+	if not unlocked then
+		UI.label({
+			Position = UDim2.fromOffset(40, 220),
+			Size = UDim2.fromOffset(720, 150),
+			Text = if view then "🔒 Play 1 game to unlock" else "Loading goals…",
+			TextColor3 = UI.Colors.Text,
+			MaxTextSize = 56,
+			ZIndex = 3,
+			Parent = back,
+		})
+	else
+		UI.label({
+			Position = UDim2.fromOffset(20, 496),
+			Size = UDim2.fromOffset(240, 60),
+			Text = "Goal days",
+			TextColor3 = UI.Colors.Muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 40,
+			Parent = back,
+		})
+		local pips = makePips(back, view.weekly.target, 48, 12)
+		pips.frame.Position = UDim2.fromOffset(270, 502)
+		pips.set(if view.weekly.paidThisWeek then view.weekly.target else view.weekly.days)
+		UI.label({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromOffset(780, 492),
+			Size = UDim2.fromOffset(190, 64),
+			Text = if view.weekly.paidThisWeek then ("+%d ✓"):format(view.weekly.reward) else ("🎟 %d"):format(view.weekly.reward),
+			TextColor3 = if view.weekly.paidThisWeek then UI.Colors.Good else UI.Colors.Accent,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			MaxTextSize = 48,
+			Parent = back,
+		})
+	end
+end
+
+local function refreshBoards()
+	for _, gui in boards do
+		drawBoard(gui)
+	end
+end
+
+local function addBoard(model: Instance)
+	if boards[model] or pendingBoards[model] then
+		return
+	end
+	-- The model's tag can arrive before its parts do: wait for the face.
+	pendingBoards[model] = true
+	local face = model:WaitForChild("Face", 15)
+	pendingBoards[model] = nil
+	if not (face and face:IsA("BasePart")) or boards[model] or not model:IsDescendantOf(workspace) then
+		return -- gone while we waited, or already drawn
+	end
+	local gui = UI.make("SurfaceGui", {
+		Name = "Board_Quests",
+		Adornee = face,
+		Face = Enum.NormalId.Back,
+		SizingMode = Enum.SurfaceGuiSizingMode.FixedSize,
+		CanvasSize = Vector2.new(800, 600),
+		LightInfluence = 0,
+		MaxDistance = Q.Board.MaxDistance,
+		ResetOnSpawn = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	boards[model] = gui
+	drawBoard(gui)
+	task.spawn(function()
+		local prompt = face:WaitForChild("QuestPrompt", 10)
+		if prompt and prompt:IsA("ProximityPrompt") then
+			prompt.Triggered:Connect(function()
+				openPanel()
+			end)
+		end
+	end)
+end
+
+local function watchBoards()
+	for _, model in CollectionService:GetTagged(Q.Board.Tag) do
+		addBoard(model)
+	end
+	CollectionService:GetInstanceAddedSignal(Q.Board.Tag):Connect(addBoard)
+	CollectionService:GetInstanceRemovedSignal(Q.Board.Tag):Connect(function(model)
+		local gui = boards[model]
+		boards[model] = nil
+		if gui then
+			gui:Destroy()
+		end
+	end)
+end
+
 local function lockedBody(body: Frame)
 	UI.label({ Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0, 0.3), Text = "Play 1 game to unlock goals", MaxTextSize = 26, Parent = body })
 end
@@ -739,7 +1060,7 @@ renderPanel = function()
 	end
 end
 
-local function openPanel()
+openPanel = function()
 	if panelOpen then
 		return
 	end
@@ -798,6 +1119,7 @@ local function onState(msg: any)
 	local wasUnlocked = view ~= nil and view.unlocked
 	view = msg.view
 	refreshButton()
+	refreshBoards()
 
 	-- Swap results first, so the panel redraws once.
 	if msg.swap then
@@ -912,6 +1234,7 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	}, { UI.corner(999) })
 
 	Net.event("QuestState").OnClientEvent:Connect(onState)
+	watchBoards()
 	-- Ask once the profile has had time to load; the server also waits for it.
 	task.delay(3, function()
 		Net.event("QuestRequest"):FireServer()
