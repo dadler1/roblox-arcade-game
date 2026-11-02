@@ -43,26 +43,26 @@ Roughly 10 items take 25 to 30 minutes of generation and checking. All 78 is abo
 ### Hats (33)
 | Rarity | Items (id, idea) |
 | --- | --- |
-| Common (14) | ChefToque (tall white chef's hat), PropellerCap (cap with a spinning propeller), BucketHat, PaperBoatHat (folded paper boat), PizzaSliceHat, BurgerBunHat (a sesame bun), SnowBeanie (Snow Day pom-pom beanie), SunVisor, NewsboyCap, GoggleCap (cap with pushed-up goggles), PartyConeHat, PancakeStackHat (pancakes with syrup), MarshmallowBeanie, PixelHeadband (pixel-art band) |
-| Rare (10) | PainterBeret, RacingHelmet (no logos), AstroBubbleHelmet (clear dome), CaptainHat (sailor's captain hat), CozyKnightHelm (rounded, friendly, no weapon), BuilderHardHat, CatEarHeadset (headphones with cat ears), DinoHood (green hood with plates), IceCreamConeHat, AviatorCap |
+| Common (14) | ChefToque (tall white chef's hat), PropellerCap (cap with a spinning propeller), BucketHat, PaperBoatHat (folded paper boat), PizzaSliceHat, BunnyEarHeadband (soft bunny ears), SnowBeanie (Snow Day pom-pom beanie), SunVisor, ButterflyHairClip (a pastel butterfly clip), GoggleCap (cap with pushed-up goggles), PartyConeHat, PancakeStackHat (pancakes with syrup), BearEarHeadband (soft bear ears), PixelHeadband (pixel-art band) |
+| Rare (10) | PainterBeret, RacingHelmet (no logos), AstroBubbleHelmet (clear dome), CaptainHat (sailor's captain hat), SoftHalo (a glowing halo ring), BuilderHardHat, CatEarHeadset (headphones with cat ears), DinoHood (green hood with plates), IceCreamConeHat, DaisyCrown (a flower crown) |
 | Epic (6) | RocketHelmet (a rocket on the head), JesterHat (arcade jester, purple), PixelCrown (a crown of pixel blocks), StormCloudHat (a cloud with sparkles), PlanetRingHat (a small planet with a ring), AuroraHood (a hood with a soft aurora pattern) |
-| Legendary (3) | TicketCrown (a crown of gold prize tickets; no slots or jackpots), GalaxyTopHat (a top hat full of stars), SunburstCrown (a gold sun crown) |
+| Legendary (3) | TicketCrown (a crown of gold prize tickets; no slots or jackpots), GalaxyTopHat (a top hat full of stars), MiniCabinetHat (a tiny gold arcade cabinet on the head) |
 
 ### Back items (24)
 | Rarity | Items |
 | --- | --- |
-| Common (11) | PixelBackpack, SkateDeck (a skateboard on the back), MiniSurfboard, PizzaBoxPack, PicnicBasket, Boombox (a retro radio, no brands), RoundBookbag, UmbrellaBack (closed umbrella), GiantCoffeeCup, GiantPretzel, TokenSack (a sack of arcade tokens) |
-| Rare (8) | RocketPack (a rocket booster), ButterflyWings, CozyTurtleShell, RetroCassette (a giant cassette), BeeWings, StarryCape, MiniPlanet (a small planet with a ring), PinballPack (a pinball table) |
-| Epic (4) | CrystalWings, MechWings (cyan and purple), CloudWings, ClockworkPack (gears and a key) |
+| Common (11) | PixelBackpack, SkateDeck (a skateboard on the back), PlushBackpack (a soft plush bag), PoolFloatRing (an inflatable ring), PicnicBasket, Boombox (a retro radio, no brands), RoundBookbag, BlanketCape (a cosy blanket cape), GiantCoffeeCup, GiantPretzel, TokenSack (a sack of arcade tokens) |
+| Rare (8) | RocketPack (a rocket booster), ButterflyWings, CozyTurtleShell, RetroCassette (a giant cassette), BalloonBunch (a bunch of balloons), StarryCape, RetroCameraPack (a chunky retro camera, no brand), PinballPack (a pinball table) |
+| Epic (4) | CrystalWings, PanelWings (cyan and purple, rounded panels, no blades), JellyfishFloat (a floating jellyfish dome), ClockworkPack (gears and a key) |
 | Legendary (1) | GoldenCape (a gold hero cape with a star clasp, not a champion item) |
 
 ### Pets (21)
 | Rarity | Items |
 | --- | --- |
-| Common (7) | RubberDucky, HamsterBall, BobaFrog, MiniPenguin, EggChick (a chick in a cracked egg), SnackPanda, TabbyCat |
+| Common (7) | BathDuck, HamsterBall, BobaFrog, MiniPenguin, EggChick (a chick in a cracked egg), SnackPanda, TabbyCat |
 | Rare (7) | GentleRhino, OrcaPal, TigerCub, SpaceCorgi (a corgi in a bubble helmet), Axolotl, StegoBuddy (a plant-eating dinosaur), Capybara |
-| Epic (5) | CraneBot (a claw-machine crane robot), LavaLampSlime, DiscoOwl (a disco-ball owl), CometFox, GlitchCat (a pixel cat) |
-| Legendary (2) | EmberPhoenix (the phoenix chick held back from batch 2), CosmicStag (a gentle star-antlered stag) |
+| Epic (5) | CraneBot (a claw-machine crane robot), LavaLampSlime, DiscoOwl (a disco-ball owl), LanternKoi (a koi carrying a lantern), PixelOtter (a pixel-art otter) |
+| Legendary (2) | GoldenElephant (a gentle gold elephant), CosmicStag (a gentle star-antlered stag) |
 
 ### Animations and emotes (25, made by Daniel; Claude writes the briefs)
 Emotes 17 (Common 6, Rare 4, Epic 4, Legendary 3) and animations 8 (Common 2, Rare 2, Epic 2, Legendary 2). They skin the mog move slots (`Aura`, `Disrespect`, `Goofy`) and the idle, walk and sit slots. Briefs come after the meshes.
@@ -109,3 +109,19 @@ About 20 to 30 of the 150 items would carry one, mostly Rare and above, spread o
 4. **Icons.** 150 items need 150 icons (512 x 512, three-quarter view, rarity glow) for the wheel reveal and Customize tiles. A Studio capture script can make them in bulk; they are uploaded under Daniel's account, like the meshes.
 5. **Customize screen.** 150 tiles need scrolling, filters by kind and a count. The `ui-designer` and `ui-reviewer` should see it before launch.
 6. **Trend and policy.** The `market-researcher` run (2026-11-01) said one mythic creature per pool, four rarity tiers, no merge, no mutation, no trading, no "limited" labels and season-first supply. This plan keeps all of that. The researcher should check this plan's theme mix before the first wave.
+
+## Audience research (added 2026-11-01 by market-researcher; the item tables above are unchanged)
+Full evidence, ratings and caveats are in `docs/trends.md` ("Trends" rows dated 2026-11-01 and the "Cosmetics and pets" block). Short version:
+
+- **How strong the evidence is.** No source I could reach measures what 9 to 15 year olds wear, collect or share, by age band. Roblox's own survey covers US Gen Z aged 13 to 28 (H as a Roblox publication, company-commissioned). Item-level data (favourites lists, vendor blogs) is L. Treat every rank below as a hypothesis to read against equip rates, which is why the first build should log `equip` events by item id and kind (no age or gender).
+- **Demand ranking (confidence in brackets):** 1 emotes and dances (medium for 13+, none for under 13); 2 headwear such as ears, headbands, crowns and beanies (low-medium); 3 soft or cute-core items such as plush backpacks and bows (low); 4 pets as a collection (low-medium); 5 wings and capes (low); 6 sparkle or retro-Y2K style (low); 7 winter headwear (low, fits Season 1); 8 arcade, pixel, cafe and snack items (pillar fit, no demand data); 9 aura and trail effects (low); 10 techy, sporty, robot and space (test only).
+- **Swaps proposed (15, same rarity each).** Hats: BurgerBunHat to BunnyEarHeadband, MarshmallowBeanie to BearEarHeadband, NewsboyCap to ButterflyHairClip, AviatorCap to DaisyCrown, CozyKnightHelm to SoftHalo, SunburstCrown to MiniCabinetHat. Back items: MiniSurfboard to PlushBackpack, UmbrellaBack to BlanketCape, PizzaBoxPack to PoolFloatRing, BeeWings to BalloonBunch, MiniPlanet to RetroCameraPack, CloudWings to JellyfishFloat. Pets: GlitchCat to PixelOtter, CometFox to LanternKoi, EmberPhoenix to GoldenElephant. Reasons are near-duplicate silhouettes, a Mild or echo risk, or one theme leaning too hard; they are not demand findings. Daniel decides; nothing above is changed until he does.
+- **Build first (Tier A).** Hats: CatEarHeadset, BunnyEarHeadband, BearEarHeadband, ButterflyHairClip, PixelCrown, TicketCrown, DaisyCrown, SoftHalo, BucketHat, SnowBeanie (for Season 1). Back: PlushBackpack, PixelBackpack, ButterflyWings, CrystalWings, StarryCape, GoldenCape, BlanketCape, RocketPack. Pets: TabbyCat, MiniPenguin, Axolotl, Capybara, SnackPanda, BobaFrog, TigerCub, OrcaPal, DiscoOwl, LanternKoi, CosmicStag. Tier B and C lists are in `docs/trends.md`.
+- **Particles.** Go as a test, not a promise of appeal: no data shows effects raise equip rate. Worst case 24 players with three Legendary effects is about 1,440 live particles (my arithmetic), so add distance culling and an Effects setting. Icons for effect items must be 3D captures, because particles do not render in ViewportFrames (L).
+- **Perks.** Common where cosmetics are progression; no data on how 9 to 15s or parents feel about a small perk. Start with perks that do not touch tickets (hub movement, social), hold ticket perks until the economy worst case passes, and never touch wheel odds (a probability modifier under the paid-random page, H). A wheel item is still a paid random item because tickets can be bought with Robux, so the restricted-user path needs a free route to the perk items.
+
+## Decisions log
+- 2026-11-01, market-researcher audience run: 15 swaps accepted (shown above) to remove duplicate silhouettes, Mild or echo risks and over-weighted themes. Renames: RubberDucky became BathDuck, MechWings became PanelWings. Conditions on kept items (no numbers or team colours, no armour or blades, no money-bag look, no jackpot text, etc.) are in `docs/trends.md`.
+- Build order: Tier A first (the researcher's list of hats, back items and pets with the best odds of being liked), then the rest. A wave is at most 3 of 10 on one theme.
+- Perks: start with hub movement and social perks, which do not touch tickets. The daily-gift ticket and snack-discount perks wait until the economy worst case passes `economy-analyst`. Perks never touch wheel odds, luck or pity. Restricted accounts must have a free route to perk items.
+- Particles: a test, not a proven lever. Open follow-ups: distance culling and an Effects setting for the many-emitters case; icons are captured in 3D because particles do not render in ViewportFrames; log equip events by id and kind (no age or gender) from the first build so effects and perks can be judged by equip rate.
