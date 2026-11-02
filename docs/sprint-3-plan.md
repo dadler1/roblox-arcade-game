@@ -143,7 +143,7 @@ Label: Tech/Data · Size: S · Sprint: 3 · Depends on: none
 - **Untracked occupants are ejected:** if a station seat's `Occupant` becomes a humanoid that isn't `station.occupants[i]`, the server unseats it (the existing `unseat` path). This covers touch seating, other scripts and an unregistered race.
 - **Keep `Disabled = false`.** A disabled Seat may also refuse `Seat:Sit()`, which the prompt relies on; the builder checks this once in Studio and records it in the commit message.
 - Studio only: `sit()` takes a `source` ("prompt", "playAgain", "dev") and prints it, so the next unexpected seat can be traced.
-- New `scripts/studio/audit-seats.luau` lists every `GameStation` seat with `Disabled`, `CanTouch`, registered (yes/no) and whether it has a prompt.
+- New `scripts/studio/audit-seats.luau` lists every `GameStation` seat with `Disabled`, `CanTouch`, registered (yes/no) and whether it has a prompt. (Removed later: the Studio rehearsal's `stations` audit does this and reads `Config.SeatsRequired`; the script hard-coded Mountain Racers as 2 seats.)
 
 **Acceptance criteria**
 - [ ] The audit lists every station seat with `CanTouch = false` and a `SitPrompt`; any seat on an unregistered station is flagged.
@@ -154,7 +154,7 @@ Label: Tech/Data · Size: S · Sprint: 3 · Depends on: none
 
 **Config.** `Config.PlayAgain = { Seconds = 20, MaxDistance = 12 }`.
 
-**How to test.** Lune `seatrules.spec.luau`: allowed (fresh and near), expired, too far, cleared after another sit. Studio: run `audit-seats.luau`; play a RunEscape_3 round, then sit at MountainRacers_1 and fire `PlayAgain` from the client with `execute_luau`; drop a character onto a seat with `PivotTo`; walk test.
+**How to test.** Lune `seatrules.spec.luau`: allowed (fresh and near), expired, too far, cleared after another sit. Studio: run the rehearsal's `stations` audit (the old `audit-seats.luau` is gone); play a RunEscape_3 round, then sit at MountainRacers_1 and fire `PlayAgain` from the client with `execute_luau`; drop a character onto a seat with `PivotTo`; walk test.
 
 *Original request:* "the playtester ended up seated at `RunEscape_3` after seating at `MountainRacers_1` without being told to." (review-2026-10-31-sprint2 S3)
 
