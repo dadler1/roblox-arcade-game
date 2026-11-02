@@ -15,3 +15,7 @@ sourcemap.json
 # Local tooling downloads and generated files
 .tooling/
 roblox.yml
+
+# Studio run reports (rbxtest): the folder is kept, its contents are not
+reports/*
+!reports/.gitkeep

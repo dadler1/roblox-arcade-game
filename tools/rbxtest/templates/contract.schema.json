@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "rbxtest contract",
+  "description": "What a world must contain, per layout version. Compared with a Studio world by studio/contract.luau; written by the game as tests/adapters/contract.json and kept equal to the game's own layout data by a spec.",
+  "type": "object",
+  "required": ["format", "layouts"],
+  "properties": {
+    "format": { "const": "rbxtest-contract-1" },
+    "versionAttribute": {
+      "type": "string",
+      "description": "The attribute on the root that holds the layout version (default LayoutVersion). Its value picks the entry of `layouts`."
+    },
+    "layouts": {
+      "type": "object",
+      "description": "Keyed by the version number as text.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["root"],
+        "properties": {
+          "name": { "type": "string" },
+          "root": { "type": "string", "description": "The name of the root, a child of the container (the workspace)." },
+          "attributes": { "type": "object", "description": "Attributes the root must have, with their values." },
+          "paths": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Names that must exist below the root, '/' separated."
+          },
+          "tags": {
+            "type": "object",
+            "description": "Per tag: how many tagged instances must be inside the root, and optionally how many have each value of an attribute.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "count": { "type": "integer", "minimum": 0 },
+                "groupBy": { "type": "string", "description": "An attribute name." },
+                "groups": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
