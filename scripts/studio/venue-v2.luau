@@ -3,8 +3,8 @@
 -- Set MODE first:
 --   "build"     builds Workspace.VenueV2 at +Config.Venue.StagedOffsetX on X (replacing an old one) and
 --               returns part, light and station counts and a per-zone summary. The DRESS_ARENA,
---               DRESS_STATIONS and DRESS_ARCADE flags below switch Config.Venue.DressArena, DressStations
---               and DressArcade on for this build only (all three default to false in Config)
+--               DRESS_STATIONS, DRESS_ARCADE and DRESS_PRIZEHALL flags below switch Config.Venue.DressArena,
+--               DressStations, DressArcade and DressPrizeHall on for this build only (all default to false in Config)
 --   "check"     re-reads the existing VenueV2: counts, missing names, tags (none while staged) and the
 --               sightline and camera raycasts
 --   "clear"     deletes Workspace.VenueV2
@@ -21,6 +21,7 @@ local ZONE = "Lobby"
 local DRESS_ARENA = true -- build: dress the Mog Arena as a film set (ArenaDress; needs the VR3 templates in ServerStorage.ArcadeKit)
 local DRESS_STATIONS = true -- build: cabinet shells, racers, hoop machines and air hockey tables from ServerStorage.ArcadeKit (VenueKit; VR2 and VR4)
 local DRESS_ARCADE = true -- build: the Arcade floor (ArcadeDress: facade, section blades, joystick, Memphis, LEDs, gold path, benches, bins; VR4 templates)
+local DRESS_PRIZEHALL = true -- build: the Prize Hall, photo corner and ticket mascot (PrizeHallDress: wheel dais, counter, shelves, muncher, claw-slot benches, booths; VR5 templates)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -57,8 +58,10 @@ local function loadModules()
 		server.VenueKit,
 		server.ArenaDress,
 		server.ArcadeDress,
+		server.PrizeHallDress,
 		ReplicatedStorage.Shared.ArcadeDressPlan,
 		ReplicatedStorage.Shared.ArcadeSignPlan,
+		ReplicatedStorage.Shared.PrizeHallPlan,
 		ReplicatedStorage.Shared.VenueBlockout,
 		ReplicatedStorage.Shared.ArenaKitPlan,
 		ReplicatedStorage.Shared.CrowdPlan,
@@ -181,12 +184,13 @@ elseif MODE == "build" then
 		existing:Destroy()
 	end
 	local started = os.clock()
-	local was = { arena = Config.Venue.DressArena, stations = Config.Venue.DressStations, arcade = Config.Venue.DressArcade }
+	local was = { arena = Config.Venue.DressArena, stations = Config.Venue.DressStations, arcade = Config.Venue.DressArcade, hall = Config.Venue.DressPrizeHall }
 	Config.Venue.DressArena = DRESS_ARENA
 	Config.Venue.DressStations = DRESS_STATIONS
 	Config.Venue.DressArcade = DRESS_ARCADE
+	Config.Venue.DressPrizeHall = DRESS_PRIZEHALL
 	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
-	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade = was.arena, was.stations, was.arcade
+	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade, Config.Venue.DressPrizeHall = was.arena, was.stations, was.arcade, was.hall
 	if not ok then
 		temp:Destroy()
 		return "build failed: " .. tostring(root)

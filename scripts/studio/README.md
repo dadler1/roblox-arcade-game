@@ -11,6 +11,7 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
 | `venue-backup.luau` | Run in the Edit datamodel; exports `Workspace.Venue` as JSON to `backups/`, restores it, fingerprints it |
 | `backup-receiver.py` | Localhost server that files those exports (start it first) |
+| `prizehall-check.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (VR5): part, light and SurfaceGui counts, the wheel's names and prompt, the claw slots (and a claw / soon text search), colliders and every mesh's measured size |
 | `studio-lock.py` | The Studio lock: `status`, `acquire <owner> <purpose>`, `release <owner>`. Only one session or agent uses Studio at a time; take the lock first. State is `.studio.lock` in the repo root (git-ignored); a lock older than 2 hours counts as free |
 
 ## Automatic venue backup (no clicks)

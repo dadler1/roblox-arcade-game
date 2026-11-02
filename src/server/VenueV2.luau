@@ -38,6 +38,7 @@ local Venue = require(script.Parent.Venue)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.Parent.ArenaDress)
 local ArcadeDress = require(script.Parent:FindFirstChild("ArcadeDress") or script.Parent.ArcadeDress)
+local PrizeHallDress = require(script.Parent:FindFirstChild("PrizeHallDress") or script.Parent.PrizeHallDress)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 
 local VenueV2 = {}
@@ -898,10 +899,17 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 		-- The Arcade floor (VR4): facade arch, section blades, joystick, Memphis shapes, loop LEDs, gold path, benches and bins.
 		ArcadeDress.dress(root, ctx)
 	end
+	if Config.Venue.DressPrizeHall then
+		-- The Prize Hall, photo corner and ticket mascot (VR5): wheel dais, counter, shelves, muncher, claw-slot benches, booths.
+		PrizeHallDress.dress(root, ctx)
+	end
 
 	root.Parent = parent
 	if Config.Venue.DressStations then
 		VenueKit.finishMarquees(root) -- the cabinets' name panels need rays, which only hit what is in the world
+	end
+	if Config.Venue.DressPrizeHall then
+		PrizeHallDress.finish(root) -- the signs on the generated counter and booths need rays too
 	end
 	return root
 end
