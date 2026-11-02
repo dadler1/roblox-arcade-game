@@ -28,11 +28,9 @@ return {
 		id = "grant-twice",
 		bug = "a ticket pack pays its tickets twice",
 		file = "src/server/ShopService.luau",
-		find = [[	DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
-	return true]],
+		find = [[	return DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))]],
 		replace = [[	DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
-	DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
-	return true]],
+	return DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))]],
 		runs = "shop.scenario",
 		caughtBy = "a purchase is granted once and saved with its receipt",
 	},
@@ -49,6 +47,16 @@ return {
 	end]],
 		runs = "shop.scenario",
 		caughtBy = "a failed save is not confirmed, and the retry grants once",
+	},
+	{
+		id = "grant-ignores-refusal",
+		bug = "a purchase is confirmed even when DataService.addTickets refused the tickets (the player is charged and gets nothing)",
+		file = "src/server/ShopService.luau",
+		find = [[	return DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))]],
+		replace = [[	DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
+	return true]],
+		runs = "shop.scenario",
+		caughtBy = "a ticket change DataService refuses is never confirmed as a purchase",
 	},
 	{
 		id = "skip-daily-cap",
@@ -158,7 +166,7 @@ return {
 		file = "src/server/DataService.luau",
 		find = [[	if not TicketWallet.isAmount(amount) then
 		warn("[DataService] refused a ticket change that is not a finite number:", tostring(amount))
-		return
+		return false
 	end]],
 		replace = "",
 		runs = "tickets.scenario",

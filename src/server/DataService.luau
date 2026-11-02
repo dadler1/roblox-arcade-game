@@ -316,16 +316,18 @@ function DataService.save(player: Player): boolean
 end
 
 -- Every ticket change goes through here, with a reason from AnalyticsEvents
--- (play, purchase, refund, wheel, snack or Dev). Never yields.
-function DataService.addTickets(player: Player, amount: number, reason: any)
+-- (play, purchase, refund, wheel, snack or Dev). Never yields. Returns true only when it
+-- applied the change; a player without a session or an amount that is not a finite number
+-- changes nothing and returns false (callers that don't care can ignore the result).
+function DataService.addTickets(player: Player, amount: number, reason: any): boolean
 	local s = sessions[player]
 	if not s then
-		return
+		return false
 	end
 	-- NaN or infinity would poison the balance, and the data store refuses to save it.
 	if not TicketWallet.isAmount(amount) then
 		warn("[DataService] refused a ticket change that is not a finite number:", tostring(amount))
-		return
+		return false
 	end
 	local p = s.profile
 	local before = p.tickets
@@ -335,6 +337,7 @@ function DataService.addTickets(player: Player, amount: number, reason: any)
 	if onTickets then
 		task.spawn(onTickets :: TicketObserver, player, p.tickets - before, p.tickets, reason)
 	end
+	return true
 end
 
 type ClaimInfo = { waited: number, stale: boolean, migrated: boolean }

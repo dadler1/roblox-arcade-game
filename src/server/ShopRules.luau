@@ -70,7 +70,9 @@ function ShopRules.grantFor(key: any, product: any): Grant?
 		return nil
 	end
 	local tickets = product.tickets
-	if type(tickets) ~= "number" or tickets <= 0 then
+	-- Finite and above zero: a NaN, infinite, zero or negative amount grants nothing, so the
+	-- receipt is not confirmed for a purchase that paid out nothing.
+	if type(tickets) ~= "number" or not (tickets > 0 and tickets < math.huge) then
 		return nil
 	end
 	return { tickets = tickets }

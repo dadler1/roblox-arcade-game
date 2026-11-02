@@ -143,6 +143,81 @@ return function(t)
 		w:expect("each was warned about", #w:warnings("Unknown product") == 4)
 	end)
 
+	-- A pack whose ticket amount is not a finite number above zero must never be confirmed: the
+	-- player would be charged Robux and get nothing. The receipt stays unrecorded and pending, and a
+	-- later valid delivery of the same id grants exactly once.
+	scenario(t, "a pack with a bad ticket amount is refused, and a valid redelivery grants once", { isStudio = true }, function(w)
+		local small = boot(w)
+		local ann = Game.join(w, "Ann")
+		local good = small.tickets
+		local cases = {
+			{ "NaN", 0 / 0 },
+			{ "+inf", math.huge },
+			{ "-inf", -math.huge },
+			{ "a string", "100" },
+			{ "negative", -5 },
+			{ "zero", 0 },
+		}
+		local granted = 0
+		for _, case in cases do
+			local label, bad = case[1], case[2]
+			local id = "bad-" .. label
+			small.tickets = bad
+			local decision = w:deliverReceipt(ann, small.id, id)
+			w:expect(label .. ": the receipt is NotProcessedYet", not w.market.isGranted(decision))
+			w:expect(label .. ": it stays pending", w.market.pending[id] ~= nil)
+			w:expect(label .. ": the receipt id is not recorded in memory", table.find(Game.profile(w, ann).receipts, id) == nil)
+			w:expect(label .. ": nor in the save", table.find(Game.stored(w, ann).receipts, id) == nil)
+			w:expectEqual(label .. ": nothing was granted", Game.tickets(w, ann), 20 + good * granted)
+			w:expectEqual(label .. ": no bought tickets", Game.profile(w, ann).paidTickets, good * granted)
+
+			-- The pack is fixed; the engine delivers the same receipt again.
+			small.tickets = good
+			local retried = w:marketCall("redeliver", id)
+			w:expect(label .. ": the redelivery is confirmed", w.market.isGranted(retried[id]))
+			granted += 1
+			w:expectEqual(label .. ": it granted exactly once", Game.tickets(w, ann), 20 + good * granted)
+			w:expect(label .. ": and the receipt id is recorded", table.find(Game.stored(w, ann).receipts, id) ~= nil)
+			local again = w:marketCall("redeliver", id)
+			w:expect(label .. ": a further delivery is a no-op", again[id] == nil or w.market.isGranted(again[id]))
+			w:expectEqual(label .. ": still granted once", Game.tickets(w, ann), 20 + good * granted)
+		end
+		w:expect("every refusal was warned about", #w:warnings("Grant failed") == #cases)
+		w:expect("no handler errors", #w.scheduler.errors == 0)
+	end)
+
+	-- The second line of defence: even when ShopRules lets a bad amount through, DataService
+	-- refuses it, and the grant must report that, so the receipt is not confirmed.
+	scenario(t, "a ticket change DataService refuses is never confirmed as a purchase", { isStudio = true }, function(w)
+		local small = boot(w)
+		local ann = Game.join(w, "Ann")
+		local ShopRules = w:require("src/server/ShopRules.luau")
+		local realGrantFor = ShopRules.grantFor
+		for _, case in { { "NaN", 0 / 0 }, { "+inf", math.huge }, { "-inf", -math.huge } } do
+			local label = case[1]
+			local id = "refused-" .. label
+			ShopRules.grantFor = function()
+				return { tickets = case[2] }
+			end
+			local decision = w:deliverReceipt(ann, small.id, id)
+			w:expect(label .. ": the receipt is NotProcessedYet", not w.market.isGranted(decision))
+			w:expect(label .. ": it stays pending", w.market.pending[id] ~= nil)
+			w:expect(label .. ": the receipt id is not recorded", table.find(Game.profile(w, ann).receipts, id) == nil)
+			w:expectEqual(label .. ": the balance is unchanged", Game.tickets(w, ann), 20)
+			w:expectEqual(label .. ": no bought tickets", Game.profile(w, ann).paidTickets, 0)
+			w:expect(label .. ": the refusal was logged", #w:warnings("refused a ticket change") >= 1)
+
+			ShopRules.grantFor = realGrantFor
+			local retried = w:marketCall("redeliver", id)
+			w:expect(label .. ": the redelivery is confirmed", w.market.isGranted(retried[id]))
+			w:expectEqual(label .. ": it granted the pack once", Game.tickets(w, ann), 20 + small.tickets)
+			-- Back to a new player's balance for the next case.
+			Game.data(w).addTickets(ann, -small.tickets, nil)
+			w:expectEqual(label .. ": reset for the next case", Game.tickets(w, ann), 20)
+		end
+		w:expect("no handler errors", #w.scheduler.errors == 0)
+	end)
+
 	scenario(t, "purchases delivered out of order, with a duplicate, grant exactly their sum", { isStudio = true }, function(w)
 		local small, medium = boot(w)
 		local ann = Game.join(w, "Ann")

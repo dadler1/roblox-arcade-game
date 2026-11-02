@@ -112,8 +112,10 @@ local function grantProduct(player: Player, key: string, product: any): boolean
 	if not grant then
 		return false
 	end
-	DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
-	return true
+	-- Every part of the grant must apply: a refused addTickets (no session, a non-finite amount)
+	-- fails the grant, so ProcessReceipt answers NotProcessedYet and nothing is recorded.
+	-- Products grant tickets only today; a product with more parts must AND their results here.
+	return DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
 end
 
 local NotProcessedYet = Enum.ProductPurchaseDecision.NotProcessedYet

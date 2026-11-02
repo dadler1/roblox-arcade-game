@@ -44,6 +44,23 @@ return function(t)
 	t.equal("Small grants its tickets", ShopRules.grantFor("Small", products.Small).tickets, 100)
 	t.equal("Medium grants its tickets", ShopRules.grantFor("Medium", products.Medium).tickets, 300)
 	t.equal("unknown key grants nothing", ShopRules.grantFor("Huge", nil), nil)
+	-- An amount that is not a finite number above zero grants nothing (the receipt must not be
+	-- confirmed for a purchase that pays out nothing).
+	for label, bad in
+		{
+			["NaN"] = 0 / 0,
+			["+inf"] = math.huge,
+			["-inf"] = -math.huge,
+			["a string"] = "100",
+			["negative"] = -5,
+			["zero"] = 0,
+			["a table"] = {},
+			["a boolean"] = true,
+		}
+	do
+		t.equal(label .. " tickets grant nothing", ShopRules.grantFor("Bad", { id = 4444, name = "Bad", tickets = bad }), nil)
+	end
+	t.equal("a fractional amount above zero still grants", ShopRules.grantFor("Half", { id = 5555, name = "Half", tickets = 0.5 }).tickets, 0.5)
 	do
 		local p = ProfileSchema.new()
 		local function grant(profile)

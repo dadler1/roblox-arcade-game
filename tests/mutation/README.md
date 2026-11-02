@@ -20,13 +20,14 @@ lune run tests/mutation/run shop         # only mutations whose id contains "sho
 2. Add an entry to `mutations.luau` with the smallest change that introduces it. Use long strings (`[[ ... ]]`) for several lines and keep the tabs.
 3. `lune run tests/mutation/run <id>`; the status must read `caught` and the first failing check should be the one you expect. A mutation that `SURVIVED` shows a scenario that does not test what it claims: fix the scenario, not the list.
 
-## Last run (17 mutations, all caught)
+## Last run (18 mutations, all caught)
 
 | Mutation | Bug injected | Caught by (first failing check) |
 |---|---|---|
 | `receipt-idempotency` | a purchase id is granted every time it is delivered | shop: "the balance is unchanged after duplicates (got 420, expected 120)" |
 | `grant-twice` | a ticket pack pays twice | shop: "the pack's tickets arrive (got 220, expected 120)" |
 | `confirm-without-save` | a receipt is confirmed though its save failed | shop: "the receipt is NotProcessedYet" |
+| `grant-ignores-refusal` | a purchase is confirmed though DataService.addTickets refused the tickets | shop: "NaN: the receipt is NotProcessedYet" |
 | `skip-daily-cap` | the daily ticket cap never limits a payout | tickets: "opponent 7: pays what the cap leaves (got 9, expected 6)" |
 | `full-station` | a player can sit in a taken seat of a running match | stations: "the dev seat command also refuses" |
 | `timer-early` | a board-game turn timer fires ten times too early | stations: "the match goes on" |
