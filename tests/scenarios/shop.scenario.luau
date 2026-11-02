@@ -179,7 +179,7 @@ return function(t)
 			w:expectEqual(label .. ": it granted exactly once", Game.tickets(w, ann), 20 + good * granted)
 			w:expect(label .. ": and the receipt id is recorded", table.find(Game.stored(w, ann).receipts, id) ~= nil)
 			local again = w:marketCall("redeliver", id)
-			w:expect(label .. ": a further delivery is a no-op", again[id] == nil or w.market.isGranted(again[id]))
+			w:expect(label .. ": nothing is pending any more, so a further delivery has nothing to deliver", again[id] == nil)
 			w:expectEqual(label .. ": still granted once", Game.tickets(w, ann), 20 + good * granted)
 		end
 		w:expect("every refusal was warned about", #w:warnings("Grant failed") == #cases)
@@ -196,16 +196,18 @@ return function(t)
 		for _, case in { { "NaN", 0 / 0 }, { "+inf", math.huge }, { "-inf", -math.huge } } do
 			local label = case[1]
 			local id = "refused-" .. label
+			local warnedBefore = #w:warnings("refused a ticket change")
 			ShopRules.grantFor = function()
 				return { tickets = case[2] }
 			end
 			local decision = w:deliverReceipt(ann, small.id, id)
 			w:expect(label .. ": the receipt is NotProcessedYet", not w.market.isGranted(decision))
 			w:expect(label .. ": it stays pending", w.market.pending[id] ~= nil)
-			w:expect(label .. ": the receipt id is not recorded", table.find(Game.profile(w, ann).receipts, id) == nil)
+			w:expect(label .. ": the receipt id is not recorded in memory", table.find(Game.profile(w, ann).receipts, id) == nil)
+			w:expect(label .. ": nor in the save", table.find(Game.stored(w, ann).receipts, id) == nil)
 			w:expectEqual(label .. ": the balance is unchanged", Game.tickets(w, ann), 20)
 			w:expectEqual(label .. ": no bought tickets", Game.profile(w, ann).paidTickets, 0)
-			w:expect(label .. ": the refusal was logged", #w:warnings("refused a ticket change") >= 1)
+			w:expectEqual(label .. ": the refusal was logged once", #w:warnings("refused a ticket change") - warnedBefore, 1)
 
 			ShopRules.grantFor = realGrantFor
 			local retried = w:marketCall("redeliver", id)

@@ -114,7 +114,10 @@ local function grantProduct(player: Player, key: string, product: any): boolean
 	end
 	-- Every part of the grant must apply: a refused addTickets (no session, a non-finite amount)
 	-- fails the grant, so ProcessReceipt answers NotProcessedYet and nothing is recorded.
-	-- Products grant tickets only today; a product with more parts must AND their results here.
+	-- Products grant tickets only today. A product with more parts must validate every part with a
+	-- pure check before applying any, or roll back the applied parts when a later one fails, so a
+	-- refused grant changes nothing (ANDing the results is not enough: parts already applied would
+	-- stay and be granted again on redelivery).
 	return DataService.addTickets(player, grant.tickets, AnalyticsEvents.purchase(key))
 end
 
