@@ -737,6 +737,15 @@ Config.Quests = {
 		{ pool = "together", reward = 4 },
 	},
 	DailyCeiling = 10, -- checked equal to the Slots rewards by the quests spec
+	-- The client (src/client/Quests.luau; docs/ui/x2-quest-board.md)
+	PanelMax = Vector2.new(640, 600), -- the goals panel's largest size
+	CompactBelow = 360, -- a panel shorter than this uses two columns (a phone in landscape)
+	LoadTimeoutSeconds = 5, -- the panel says "Couldn't load goals" after this long without data
+	ProgressToastSeconds = 2,
+	DoneToastSeconds = 3,
+	WeeklyToastSeconds = 4,
+	AllDoneSeconds = 6,
+	MaxProgressToasts = 2, -- per update: one per goal that moved, the rest are in the panel
 	RequestGapSeconds = 0.5, -- a player may ask for their goals this often
 	SwapGapSeconds = 1, -- and try a swap this often (the rule itself is one free swap per UTC day)
 	Weekly = { id = "days", target = 3, reward = 30 }, -- distinct UTC days with a daily goal finished

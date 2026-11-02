@@ -18,6 +18,7 @@ local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
 local Mog = require(script.Parent.Mog)
+local Quests = require(script.Parent.Quests)
 local Tournament = require(script.Parent.Tournament)
 local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
@@ -127,7 +128,7 @@ end
 local ticketButton = UI.button({
 	Name = "TicketButton",
 	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.fromOffset(176, 48),
+	Size = UDim2.fromOffset(168, 48),
 	Text = "",
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	Parent = hud,
@@ -185,8 +186,8 @@ local mogButton = UI.chunkyButton(hud, {
 	role = "secondary",
 	text = "Mog",
 	icon = "mog",
-	position = UDim2.fromOffset(204, 12),
-	size = UDim2.fromOffset(104, 48),
+	position = UDim2.fromOffset(244, 12), -- after the ticket counter (12-180) and the Goals button (188-236)
+	size = UDim2.fromOffset(96, 48),
 	maxTextSize = 24,
 	onClick = Mog.openMenu,
 })
@@ -198,6 +199,7 @@ local function setHudVisible(visible: boolean)
 	for _, b in hudButtons do
 		b.Visible = visible
 	end
+	Quests.setHudVisible(visible) -- the Goals button also waits for its board to unlock
 end
 
 -- The ticket count pops when it changes, and the Spin! button pulses briefly
@@ -384,6 +386,15 @@ Net.unreliable("ArcadeFrame").OnClientEvent:Connect(function(matchId, frame)
 end)
 
 local resultsPanel: Frame? = nil
+-- The quest board: the Goals button, panel and toasts. Toasts wait while a game, a seat panel or a results card is up.
+Quests.start(hud, function()
+	local mogHud = playerGui:FindFirstChild("MogHud")
+	return player:GetAttribute("InGame") == true
+		or waitingPanel ~= nil
+		or (resultsPanel ~= nil and resultsPanel.Parent ~= nil)
+		or Tournament.cardOpen()
+		or (mogHud ~= nil and mogHud.Enabled == true)
+end, toastGui)
 Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	clearWaiting()
 	-- Let the final board stay visible for a moment under the results.

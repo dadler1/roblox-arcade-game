@@ -88,7 +88,7 @@ local function wanted(): boolean
 		return false
 	end
 	local toasts = playerGui:FindFirstChild("Toasts")
-	return not (toasts and toasts:FindFirstChild("Toast"))
+	return not (toasts and (toasts:FindFirstChild("Toast") or toasts:FindFirstChild("QuestToast")))
 end
 
 local function buildLine()

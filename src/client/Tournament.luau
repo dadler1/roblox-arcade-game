@@ -214,6 +214,11 @@ local function onState(msg: any)
 	render()
 end
 
+-- True while the full sign-up card is up (not the slim pill): reward toasts wait for it.
+function Tournament.cardOpen(): boolean
+	return banner ~= nil and expanded and state ~= nil and state.phase == "signup" and not state.joined
+end
+
 function Tournament.start()
 	if gui then
 		return

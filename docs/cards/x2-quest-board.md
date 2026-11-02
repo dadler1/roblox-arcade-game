@@ -10,10 +10,10 @@ Added by the main session after the run: this pack was written before the status
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-11-01, with the economy re-run done |
-| Built | [x] X2a (rules, service, payouts, hooks, dev commands) 2026-11-01; X2b (panel, HUD button, toasts, board) not built |
+| Built | [x] X2a (rules, service, payouts, hooks, dev commands) and X2b-1 (Goals button, panel, toasts) 2026-11-01; not built: the lobby QuestBoard, the Show me beam, confetti, shared kit parts |
 | Code review (docs/reviews/x2a-code.md) | [x] X2a: Opus review, 1 Blocker and 1 Major fixed |
 | Fixes re-reviewed | [x] X2a: pass 1 of 2 ready (docs/reviews/x2a-code-2.md); its one Minor (clock skew) fixed |
-| UI checked | [ ] |
+| UI checked | [ ] X2b-1: offline review done (docs/reviews/x2b-ui.md, 1 Blocker and 5 Major fixed); device measurements in Studio still to do |
 | Economy checked after build | [ ] |
 | Playtested | [ ] |
 
