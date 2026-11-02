@@ -305,3 +305,205 @@ Waves of new candidates for `docs/cosmetics-plan-150.md`. Same method and rules 
 - **Screenshot:** A purple, teal and magenta three-point hat with gold bells and a zigzag band. Some face-like patterns appear on the front; check before launch.
 - **Catalog entry:** `add({ id = "JesterHat", name = "Jester Hat", kind = "Hat", rarity = "Epic", model = "JesterHat" })`
 
+## Wave 4 (hats, Tier B continued)
+
+| id | Name | Kind | Rarity | Tris | Size (studs) | Effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| `SunVisor` | Sun Visor | Hat | Common | 800 | 1.56 x 0.89 x 2.00 | none |
+| `GoggleCap` | Goggle Cap | Hat | Common | 800 | 1.64 x 1.24 x 1.90 | none |
+| `PartyConeHat` | Party Cone Hat | Hat | Common | 794 | 1.47 x 1.82 x 1.50 | none |
+| `PancakeStackHat` | Pancake Stack Hat | Hat | Common | 800 | 1.80 x 1.21 x 1.80 | none |
+| `PixelHeadband` | Pixel Headband | Hat | Common | 798 | 1.02 x 0.90 x 0.22 | none |
+| `CaptainHat` | Captain Hat | Hat | Rare | 1,492 | 1.90 x 1.20 x 1.93 | pale blue sea-spray flecks falling (3/s) |
+| `BuilderHardHat` | Builder Hard Hat | Hat | Rare | 1,498 | 1.81 x 1.30 x 1.82 | yellow-orange sparks dropping (3/s) |
+| `DinoHood` | Dino Hood | Hat | Rare | 1,500 | 1.28 x 1.80 x 1.60 | green and orange leaf bits falling (3/s) |
+| `IceCreamConeHat` | Ice Cream Cone Hat | Hat | Rare | 1,500 | 1.49 x 2.05 x 1.50 | pink and mint sprinkle drops falling (3/s) |
+| `RacingHelmet` | Racing Helmet | Hat | Rare | 1,500 | 1.79 x 1.65 x 2.00 | cyan speed flecks streaming back (3/s) |
+| `StormCloudHat` | Storm Cloud Hat | Hat | Epic | 2,488 | 1.70 x 1.50 x 1.70 | blue raindrops falling fast (5/s) |
+| `PlanetRingHat` | Planet Ring Hat | Hat | Epic | 2,498 | 1.94 x 1.70 x 1.96 | gold-to-violet orbiting sparkles (5/s) |
+
+### SunVisor (Hat, Common, 800 tris)
+- **Prompt:** A bright coral sun visor worn on the head with a wide curved brim, a white band, a thin yellow stripe and a small blue star on the front, open top, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://113127399835786`, texture `rbxassetid://70869416459102`, published `106789231843107`.
+- **Effect:** none
+- **Screenshot:** A coral visor with a white band and a blue star.
+- **Catalog entry:** `add({ id = "SunVisor", name = "Sun Visor", kind = "Hat", rarity = "Common", model = "SunVisor" })`
+
+### GoggleCap (Hat, Common, 800 tris)
+- **Prompt:** A teal baseball cap with chunky round yellow-rimmed goggles pushed up onto the front, a white stripe and an orange goggle strap, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://113131830056741`, texture `rbxassetid://119279943162125`, published `87480208859776`.
+- **Effect:** none
+- **Screenshot:** A teal cap with round goggles and an orange strap.
+- **Catalog entry:** `add({ id = "GoggleCap", name = "Goggle Cap", kind = "Hat", rarity = "Common", model = "GoggleCap" })`
+
+### PartyConeHat (Hat, Common, 794 tris)
+- **Prompt:** A pointed party cone hat in bright pink with yellow and cyan polka dots and zigzag stripes, a fluffy yellow pom on top and a stretchy loop strap, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://74998439263575`, texture `rbxassetid://108164999120675`, published `106737870162249`.
+- **Effect:** none
+- **Screenshot:** A pink and lilac zigzag party cone with a pom.
+- **Catalog entry:** `add({ id = "PartyConeHat", name = "Party Cone Hat", kind = "Hat", rarity = "Common", model = "PartyConeHat" })`
+
+### PancakeStackHat (Hat, Common, 800 tris)
+- **Prompt:** A tall stack of three fluffy golden pancakes worn on the head with a square pat of butter on top and glossy maple syrup dripping down the sides, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://122441010701983`, texture `rbxassetid://70535682638589`, published `119945348950050`.
+- **Effect:** none
+- **Screenshot:** Three pink-gold pancakes with a butter pat.
+- **Catalog entry:** `add({ id = "PancakeStackHat", name = "Pancake Stack Hat", kind = "Hat", rarity = "Common", model = "PancakeStackHat" })`
+
+### PixelHeadband (Hat, Common, 798 tris)
+- **Prompt:** A chunky pixel-art headband in teal with a big magenta and yellow pixel heart on the front and square stepped pixel-block ends, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://79337269849343`, texture `rbxassetid://121154830730056`, published `103463870872554`.
+- **Effect:** none
+- **Screenshot:** A pixel-art light-blue band with a pink heart. Small and thin as modelled (the wear scale enlarges it).
+- **Catalog entry:** `add({ id = "PixelHeadband", name = "Pixel Headband", kind = "Hat", rarity = "Common", model = "PixelHeadband" })`
+
+### CaptainHat (Hat, Rare, 1,492 tris)
+- **Prompt:** A friendly sailor captain's hat in navy and white with gold braid, a glossy black brim and a gold star badge on the front, no skull and no bones and no anchor, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://134647862516839`, texture `rbxassetid://72188050497472`, published `104863798074489`.
+- **Effect:** pale blue sea-spray flecks falling (3/s)
+- **Screenshot:** A white-topped navy captain's hat with a gold star badge. No skull or anchor.
+- **Catalog entry:** `add({ id = "CaptainHat", name = "Captain Hat", kind = "Hat", rarity = "Rare", model = "CaptainHat" })`
+
+### BuilderHardHat (Hat, Rare, 1,498 tris)
+- **Prompt:** A glossy yellow hard hat with a wide brim, a rounded ridge on top, a small blue star sticker and a little round flashlight on the front, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://73431044428587`, texture `rbxassetid://107488221878015`, published `99397128068615`.
+- **Effect:** yellow-orange sparks dropping (3/s)
+- **Screenshot:** A cream-yellow hard hat with a blue star and a round lamp. The colour is paler than asked.
+- **Catalog entry:** `add({ id = "BuilderHardHat", name = "Builder Hard Hat", kind = "Hat", rarity = "Rare", model = "BuilderHardHat" })`
+
+### DinoHood (Hat, Rare, 1,500 tris)
+- **Prompt:** A cosy green dinosaur hood worn on the head with two big soft round eyes on top, a row of rounded orange back plates down the middle, a little smiling closed mouth over the forehead and soft ear flaps, open flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://118251260237050`, texture `rbxassetid://111070979031200`, published `108581413951667`.
+- **Effect:** green and orange leaf bits falling (3/s)
+- **Screenshot:** A friendly green dino figure with orange back plates and big eyes sitting on the head. It is a figure more than a hood.
+- **Catalog entry:** `add({ id = "DinoHood", name = "Dino Hood", kind = "Hat", rarity = "Rare", model = "DinoHood" })`
+
+### IceCreamConeHat (Hat, Rare, 1,500 tris)
+- **Prompt:** An ice-cream cone hat: a golden waffle cone pointing up on the head with a big swirl of pink and mint ice cream on top, rainbow sprinkles and a red cherry, flat underside like a hat. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://123343206785067`, texture `rbxassetid://91765006439984`, published `93656975553530`.
+- **Effect:** pink and mint sprinkle drops falling (3/s)
+- **Screenshot:** A waffle cone with pink and mint ice cream, sprinkles and a cherry.
+- **Catalog entry:** `add({ id = "IceCreamConeHat", name = "Ice Cream Cone Hat", kind = "Hat", rarity = "Rare", model = "IceCreamConeHat" })`
+
+### RacingHelmet (Hat, Rare, 1,500 tris)
+- **Prompt:** A bold racing helmet in glossy blue and white with a wide orange visor, a sleek stripe along the top and a rounded chin guard, no numbers, no logos and no text, open flat underside to sit over a head. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://92620282991327`, texture `rbxassetid://93192837800002`, published `135336075281195`.
+- **Effect:** cyan speed flecks streaming back (3/s)
+- **Screenshot:** A blue and white helmet with an orange visor. No numbers or logos.
+- **Catalog entry:** `add({ id = "RacingHelmet", name = "Racing Helmet", kind = "Hat", rarity = "Rare", model = "RacingHelmet" })`
+
+### StormCloudHat (Hat, Epic, 2,488 tris)
+- **Prompt:** A fluffy grey-white storm cloud worn as a hat with a small bright rainbow arc across the front, a few chunky blue raindrops hanging from the bottom edge, a soft sleepy smile with closed eyes, a flat underside like a hat. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://80334137171023`, texture `rbxassetid://95422657630390`, published `79581887742122`.
+- **Effect:** blue raindrops falling fast (5/s)
+- **Screenshot:** A soft grey cloud with a rainbow arc and raindrops.
+- **Catalog entry:** `add({ id = "StormCloudHat", name = "Storm Cloud Hat", kind = "Hat", rarity = "Epic", model = "StormCloudHat" })`
+
+### PlanetRingHat (Hat, Epic, 2,498 tris)
+- **Prompt:** A little round violet planet with a thick tilted golden ring around it, small craters, a pair of tiny orbiting moons and a sparkly star, resting on a soft cloud base worn on the head, flat underside like a hat. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://81494384692073`, texture `rbxassetid://72648854205583`, published `70970909241179`.
+- **Effect:** gold-to-violet orbiting sparkles (5/s)
+- **Screenshot:** A violet planet with a gold ring on a cloud base.
+- **Catalog entry:** `add({ id = "PlanetRingHat", name = "Planet Ring Hat", kind = "Hat", rarity = "Epic", model = "PlanetRingHat" })`
+
+## Wave 5 (back items, Tier B, and three top-rarity hats)
+
+| id | Name | Kind | Rarity | Tris | Size (studs) | Effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| `SkateDeck` | Skate Deck | Back | Common | 800 | 0.57 x 0.87 x 0.50 | none |
+| `PicnicBasket` | Picnic Basket | Back | Common | 800 | 1.15 x 1.02 x 0.90 | none |
+| `Boombox` | Boombox | Back | Common | 800 | 1.10 x 1.04 x 0.70 | none |
+| `RoundBookbag` | Round Bookbag | Back | Common | 800 | 0.99 x 1.14 x 0.90 | none |
+| `PoolFloatRing` | Pool Float Ring | Back | Common | 798 | 0.60 x 0.17 x 0.60 | none |
+| `GiantCoffeeCup` | Giant Coffee Cup | Back | Common | 800 | 1.30 x 1.31 x 0.84 | none |
+| `GiantPretzel` | Giant Pretzel | Back | Common | 800 | 0.85 x 0.90 x 0.70 | none |
+| `TokenSack` | Token Sack | Back | Common | 800 | 0.87 x 0.92 x 0.90 | none |
+| `RocketPack` | Rocket Pack | Back | Rare | 1,500 | 1.34 x 1.83 x 0.80 | orange-to-white exhaust puffs trailing down (3/s) |
+| `AuroraHood` | Aurora Hood | Hat | Epic | 2,500 | 1.80 x 1.61 x 1.66 | green-to-violet aurora ribbons rising (5/s) |
+| `GalaxyTopHat` | Galaxy Top Hat | Hat | Legendary | 3,816 | 1.90 x 1.48 x 1.89 | violet-to-white star shimmer all around (10/s) |
+| `MiniCabinetHat` | Mini Cabinet Hat | Hat | Legendary | 3,150 | 1.50 x 1.84 x 1.50 | gold-and-cyan pixel sparkle (10/s) |
+
+### SkateDeck (Back, Common, 800 tris)
+- **Prompt:** A skateboard deck carried on the back with its griptape side against the body: a glossy mint-green board with a bold sunburst graphic in orange and pink, chunky yellow wheels and silver trucks, two soft carry straps, no text and no logos, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://83957250898781`, texture `rbxassetid://135933681993434`, published `121878949604287`.
+- **Effect:** none
+- **Screenshot:** A small teal board shape on straps; it does not read clearly as a skateboard. A candidate for a re-roll.
+- **Catalog entry:** `add({ id = "SkateDeck", name = "Skate Deck", kind = "Back", rarity = "Common", model = "SkateDeck" })`
+
+### PicnicBasket (Back, Common, 800 tris)
+- **Prompt:** A cosy wicker picnic basket carried on the back, woven golden-brown with a red and white checked cloth peeking out of the top, a wooden handle arch, a small baguette and a green apple sticking out, two soft shoulder straps, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://132104074131201`, texture `rbxassetid://119290790568766`, published `104191246607011`.
+- **Effect:** none
+- **Screenshot:** A woven basket with a checked cloth, an apple and a baguette.
+- **Catalog entry:** `add({ id = "PicnicBasket", name = "Picnic Basket", kind = "Back", rarity = "Common", model = "PicnicBasket" })`
+
+### Boombox (Back, Common, 800 tris)
+- **Prompt:** A chunky retro boombox radio carried on the back: a rounded cobalt-blue body with a big silver speaker circle on each side, a small cassette window, chunky orange knobs, a bright yellow carry handle across the top and soft straps, no brand names and no text, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://119266027876473`, texture `rbxassetid://114122148478213`, published `119871477934344`.
+- **Effect:** none
+- **Screenshot:** A blue boombox with a silver speaker and a tan handle.
+- **Catalog entry:** `add({ id = "Boombox", name = "Boombox", kind = "Back", rarity = "Common", model = "Boombox" })`
+
+### RoundBookbag (Back, Common, 800 tris)
+- **Prompt:** A soft round school bookbag in plum purple with a big rounded flap, a cream star button, a tiny yellow keychain and chunky padded shoulder straps, smooth round shape, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://78835840861177`, texture `rbxassetid://107830022148396`, published `109759123903588`.
+- **Effect:** none
+- **Screenshot:** A purple round bookbag with a star button and a keychain.
+- **Catalog entry:** `add({ id = "RoundBookbag", name = "Round Bookbag", kind = "Back", rarity = "Common", model = "RoundBookbag" })`
+
+### PoolFloatRing (Back, Common, 798 tris)
+- **Prompt:** An inflatable pool float ring carried on the back like a big donut-shaped tube in glossy sunny yellow with a bright pink and white stripe pattern, a small shiny valve, rounded puffy shape with soft creases, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://136138078228609`, texture `rbxassetid://125147372744196`, published `116346169175625`.
+- **Effect:** none
+- **Screenshot:** A tiny flat pink ring lying down. Far too small and flat; a candidate for a re-roll.
+- **Catalog entry:** `add({ id = "PoolFloatRing", name = "Pool Float Ring", kind = "Back", rarity = "Common", model = "PoolFloatRing" })`
+
+### GiantCoffeeCup (Back, Common, 800 tris)
+- **Prompt:** A giant cosy coffee cup carried on the back like a backpack: a big cream ceramic mug with a chunky handle, a swirl of latte art in the foam on top, a little white steam curl, a cardboard sleeve in warm orange, two soft padded straps, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://119693407664700`, texture `rbxassetid://104245929553026`, published `76981682911670`.
+- **Effect:** none
+- **Screenshot:** A cream mug with a coral sleeve, a latte swirl and a teal strap.
+- **Catalog entry:** `add({ id = "GiantCoffeeCup", name = "Giant Coffee Cup", kind = "Back", rarity = "Common", model = "GiantCoffeeCup" })`
+
+### GiantPretzel (Back, Common, 800 tris)
+- **Prompt:** A giant soft pretzel carried on the back like a big knot-shaped backpack: golden-brown glossy twisted dough with coarse white salt crystals, a little mustard-yellow dip cup attached, two soft straps, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://128927860711715`, texture `rbxassetid://134842379125268`, published `81961422923426`.
+- **Effect:** none
+- **Screenshot:** A brown pretzel-shaped pack on straps. Small.
+- **Catalog entry:** `add({ id = "GiantPretzel", name = "Giant Pretzel", kind = "Back", rarity = "Common", model = "GiantPretzel" })`
+
+### TokenSack (Back, Common, 800 tris)
+- **Prompt:** A chubby drawstring sack of arcade tokens carried on the back: a soft purple cloth sack tied with a gold cord at the top, a few shiny gold star-stamped tokens spilling out of the mouth, a round yellow patch on the front, two straps, no dollar signs and no money symbols, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://134806594814727`, texture `rbxassetid://105957685985620`, published `131906647005943`.
+- **Effect:** none
+- **Screenshot:** A purple drawstring sack with a yellow patch and gold tokens. No money symbols.
+- **Catalog entry:** `add({ id = "TokenSack", name = "Token Sack", kind = "Back", rarity = "Common", model = "TokenSack" })`
+
+### RocketPack (Back, Rare, 1,500 tris)
+- **Prompt:** A chunky twin rocket booster pack carried on the back: two rounded white and red toy rockets side by side with blue nose cones, little round portholes, small flame-free silver nozzles at the bottom and a thick strap harness joining them, friendly toy look, flat plain back side. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://114379392270607`, texture `rbxassetid://70496651864993`, published `72255317632690`.
+- **Effect:** orange-to-white exhaust puffs trailing down (3/s)
+- **Screenshot:** Two striped toy rockets with blue noses and portholes. Bold and clear.
+- **Catalog entry:** `add({ id = "RocketPack", name = "Rocket Pack", kind = "Back", rarity = "Rare", model = "RocketPack" })`
+
+### AuroraHood (Hat, Epic, 2,500 tris)
+- **Prompt:** A cosy deep-navy knitted winter hat worn on the head with soft wavy ribbons of glowing green, teal and violet across it like northern lights, two small rounded ear flaps with tiny white stars, a silver trim edge and a fluffy pom, flat underside like a hat. Epic look, purple accents. (The first prompt, which said 'hood' and 'aurora pattern', was rejected by moderation and reworded.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://71403972656212`, texture `rbxassetid://131650754050675`, published `114375866188852`.
+- **Effect:** green-to-violet aurora ribbons rising (5/s)
+- **Screenshot:** A navy knit hat with ribbon waves and ear flaps.
+- **Catalog entry:** `add({ id = "AuroraHood", name = "Aurora Hood", kind = "Hat", rarity = "Epic", model = "AuroraHood" })`
+
+### GalaxyTopHat (Hat, Legendary, 3,816 tris)
+- **Prompt:** A grand top hat worn on the head whose crown is a swirling galaxy of deep violet, blue and magenta with sparkling white stars, a shiny gold band with a crescent moon buckle, a glossy dark-blue brim edged in gold, flat underside. Showpiece look with gold accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://115430891958527`, texture `rbxassetid://140694667816014`, published `125311355655200`.
+- **Effect:** violet-to-white star shimmer all around (10/s)
+- **Screenshot:** A violet galaxy top hat with a gold band.
+- **Catalog entry:** `add({ id = "GalaxyTopHat", name = "Galaxy Top Hat", kind = "Hat", rarity = "Legendary", model = "GalaxyTopHat" })`
+
+### MiniCabinetHat (Hat, Legendary, 3,150 tris)
+- **Prompt:** A tiny shiny gold arcade cabinet worn on the head as a hat: a chunky miniature cabinet with a glowing cyan screen showing a smiling pixel face, a red joystick, round colourful buttons, a curved marquee top with a star, sitting on a soft ring base, flat underside. Showpiece look with gold accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://110035478813632`, texture `rbxassetid://113019318038693`, published `102016876027180`.
+- **Effect:** gold-and-cyan pixel sparkle (10/s)
+- **Screenshot:** A gold mini arcade cabinet on a ring base. The venue's own icon as a hat.
+- **Catalog entry:** `add({ id = "MiniCabinetHat", name = "Mini Cabinet Hat", kind = "Hat", rarity = "Legendary", model = "MiniCabinetHat" })`
+
