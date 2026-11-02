@@ -31,8 +31,8 @@ local EXPECT = {
 	soloTypes = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true },
 	hallBrightnessMin = 1.8, -- the Prize Hall: bright
 	loopBrightnessMax = 1.5, -- the arcade loop: the dark look (Config.ArcadeLook.Brightness = 1.3)
-	beatToleranceMs = 100, -- a cutscene beat starts this close to its plan (the spread between clients must stay under 200 ms)
-	beatSteadyMs = 25, -- beats that start from the clock rather than a server message land within this (the manual rehearsal saw 1 to 5 ms)
+	beatToleranceMs = 25, -- every cutscene beat starts this close to its plan (the spread between clients must stay under 200 ms; the reveal lead gives the first beat of a read the same headroom as the others)
+	beatSteadyMs = 25, -- the beats counted as late in the report line
 	beatsMin = 5,
 	registerSeconds = 40,
 	tournamentSeconds = 120, -- one tournament_wait call

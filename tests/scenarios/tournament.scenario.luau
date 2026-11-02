@@ -40,6 +40,16 @@ return function(t)
 		return state and state.phase
 	end
 
+	-- Waits for the results phase, then a moment more: the service reacts to the bracket's events on its own
+	-- half-second tick, so the champion announcement and the Flex awards land just after the phase flips.
+	local function untilResults(w, player, maxSeconds: number): boolean
+		local reached = until_(w, function()
+			return phaseOf(w, player) == "results"
+		end, maxSeconds)
+		w:advance(1)
+		return reached
+	end
+
 	-- Opens sign-up (the first one is due FirstSignupDelay after the server starts).
 	local function openSignup(w, Config, player)
 		return until_(w, function()
@@ -98,12 +108,7 @@ return function(t)
 		w:expect("Ann is in a semi-final", string.find(line, "Ann", 1, true) ~= nil)
 		w:expect("three regulars are held for the bracket", #svc.RegularService.available() == 3)
 
-		w:expect(
-			"the results come",
-			until_(w, function()
-				return phaseOf(w, ann) == "results"
-			end, 400)
-		)
+		w:expect("the results come", untilResults(w, ann, 400))
 		local results = Game.tournament(w, ann)
 		w:expect("a champion is named", results.champion ~= nil)
 		w:expect("after a final that was actually played", string.find(svc.TournamentService.dev("state"), "Final[done", 1, true) ~= nil)
@@ -169,12 +174,7 @@ return function(t)
 			w:expect(name .. " has a seat", string.find(line, name, 1, true) ~= nil)
 		end
 		w:expectEqual("one regular was called up to fill the fourth seat", 6 - #svc.RegularService.available(), 1)
-		w:expect(
-			"it finishes",
-			until_(w, function()
-				return phaseOf(w, players[1]) == "results"
-			end, 600)
-		)
+		w:expect("it finishes", untilResults(w, players[1], 600))
 		local totalFlex = 0
 		for i, p in players do
 			local state = Game.tournament(w, p)
@@ -213,12 +213,7 @@ return function(t)
 			"her mog is over",
 			svc.MogService.matchOf(ann) == nil or svc.MogService.matchOf(ann).finished == true or svc.MogService.matchOf(ann).ended == true
 		)
-		w:expect(
-			"the bracket carries on to a champion",
-			until_(w, function()
-				return phaseOf(w, ann) == "results"
-			end, 400)
-		)
+		w:expect("the bracket carries on to a champion", untilResults(w, ann, 400))
 		w:expectEqual("she earned no Flex", Game.profile(w, ann).flex, 0)
 		w:expect("and has no reward line", Game.tournament(w, ann).reward == nil)
 		w:expect("no error escaped", #w.scheduler.errors == 0)
@@ -241,12 +236,7 @@ return function(t)
 		)
 		w:advance(2)
 		w:leave("Ann")
-		w:expect(
-			"the bracket still finishes",
-			until_(w, function()
-				return phaseOf(w, bea) == "results"
-			end, 600)
-		)
+		w:expect("the bracket still finishes", untilResults(w, bea, 600))
 		w:expect("with no error", #w.scheduler.errors == 0)
 		w:expectEqual("Ann earned nothing", w.datastore:peek("PlayerData_studio", "u_1").flex, 0)
 		local beaReward = Game.tournament(w, bea).reward
@@ -397,12 +387,7 @@ return function(t)
 		profile.flex = 100
 		openSignup(w, Config, ann)
 		w:fire(ann, "TournamentJoin", true)
-		w:expect(
-			"it finishes",
-			until_(w, function()
-				return phaseOf(w, ann) == "results"
-			end, 700)
-		)
+		w:expect("it finishes", untilResults(w, ann, 700))
 		local reward = Game.tournament(w, ann).reward
 		w:expect("Ann placed", reward ~= nil)
 		w:expectEqual("only what the cap leaves was paid", reward.flex, 4)

@@ -110,12 +110,15 @@ end
 
 -- Everything after a read resolves at `resolveAt`. `reason` is the read's
 -- reason ("cycle" | "signature" | "flourish" | "forfeit" | "wash"). Returns:
---   suspenseAt (= resolveAt), showAt (moves play), keyAt (key pose, the punch-in),
+--   suspenseAt (= resolveAt + RevealLeadSeconds: the server cannot send the plan before the read resolves, so
+--   the first beat is planned a little after, which lets it start on time on every client), showAt (moves play),
+--   keyAt (key pose, the punch-in),
 --   clashAt (nil when there is no clash beat), reactionAt, reactionEndsAt, and
 --   nextOpensAt (the next read opens, or nil if `matchOver`).
 function MogTimeline.afterResolve(resolveAt: number, reason: string, matchOver: boolean?)
 	local c = cs()
-	local showAt = resolveAt + c.SuspenseSeconds
+	local suspenseAt = resolveAt + c.RevealLeadSeconds
+	local showAt = suspenseAt + c.SuspenseSeconds
 	local revealEnds = showAt + c.RevealBeatSeconds
 	local clashAt = nil
 	local reactionAt = revealEnds
@@ -125,7 +128,7 @@ function MogTimeline.afterResolve(resolveAt: number, reason: string, matchOver: 
 	end
 	local reactionEnds = reactionAt + c.ReactionSeconds
 	return {
-		suspenseAt = resolveAt,
+		suspenseAt = suspenseAt,
 		showAt = showAt,
 		keyAt = showAt + Config.Mog.KeyPoseSeconds,
 		clashAt = clashAt,

@@ -108,7 +108,9 @@ return function(t)
 
 	-- What follows a read -----------------------------------------------------------------------------------
 	local cycle = MogTimeline.afterResolve(200, "cycle", false)
-	t.check("the reveal shows after the suspense beat", near(cycle.showAt, 200 + cs.SuspenseSeconds))
+	t.check("the suspense beat is planned a reveal lead after the read resolves", near(cycle.suspenseAt, 200 + cs.RevealLeadSeconds))
+	t.check("the reveal shows after the suspense beat", near(cycle.showAt, 200 + cs.RevealLeadSeconds + cs.SuspenseSeconds))
+	t.check("the lead covers a 30 ms poll and a slow link but costs well under half a second", cs.RevealLeadSeconds >= 0.1 and cs.RevealLeadSeconds <= 0.25)
 	t.check("the key pose lands 0.45 s after the moves start", near(cycle.keyAt, cycle.showAt + Config.Mog.KeyPoseSeconds))
 	t.check("a cycle read has no clash beat", cycle.clashAt == nil and near(cycle.reactionAt, cycle.showAt + cs.RevealBeatSeconds))
 	t.check("the reaction lasts a second", near(cycle.reactionEndsAt, cycle.reactionAt + cs.ReactionSeconds))

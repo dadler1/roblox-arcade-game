@@ -33,7 +33,7 @@ Status: **approved by Daniel, 2026-11-01.** Answers: both players are **placed o
 
 **Rematch is a vote.** A rematch needs both players to choose it on their end pedestals; that is the second player's accept. Once both do, a new mog starts with the short intro and no warp. A regular always votes yes. If either player picks Done, or 8 s pass, both exit.
 
-**Lengths.** A read takes about 6 s (pick 2-4, suspense 0.6, reveal 1.5, reaction 1.0, reset 0.6).
+**Lengths.** A read takes about 6 s (pick 2-4, reveal lead 0.15, suspense 0.6, reveal 1.5, reaction 1.0, reset 0.6).
 - **Casual target:** about 30 s with 2-3 reads (warp 1.2 + intro 4.0 + reads 12-19 + cannon 1.8 + winner 2.5), plus the end pedestals.
 - **Ceiling:** 50 s (5 reads with washes).
 - **Short intro:** after a player's first mog in a session, beats 2-4 shrink to one 1.5 s two-shot.
@@ -125,7 +125,7 @@ When the watchdog fires, the client also sends `MogLeave`.
 **Server drives timing.** `MogService` keeps the authority; `MogTimeline` replaces the loose `task.wait` calls. Every message carries **server times** from `workspace:GetServerTimeNow()`, and each client schedules its beat against its own `GetServerTimeNow()`, so both contestants and spectators start each beat within network jitter rather than a full ping late.
 - `start` adds `layout` (`pad` | `stage` | `inPlace`), `marks` (two CFrames), `seat` (1 or 2), `intro` (`full` | `short` | `stage`), `introEndsAt` and `opponentKind` (`player` | `regular`).
 - `read` adds `opensAt` and `closesAt`.
-- `reveal` adds `showAt` (resolve time + `SuspenseSeconds`), `reason` (`cycle` | `signature` | `flourish` | `wash`), `nextAt` and both move ids. This is unchanged in substance: the server still sends both picks together and only after both are committed. The server starts both move animations at `showAt` (as today, so spectators see them through replication), speed-normalised as in section 4.
+- `reveal` adds `showAt` (resolve time + `RevealLeadSeconds` + `SuspenseSeconds`; the suspense beat is planned at resolve time + `RevealLeadSeconds`, because the server cannot send the plan before the read resolves and a beat planned in the past can only start late), `reason` (`cycle` | `signature` | `flourish` | `wash`), `nextAt` and both move ids. This is unchanged in substance: the server still sends both picks together and only after both are committed. The server starts both move animations at `showAt` (as today, so spectators see them through replication), speed-normalised as in section 4.
 - `over` adds `cannonAt` and `endsAt`; for a casual mog, `rematch = { open = true, until }`.
 - **New client to server:** `MogSkip()` (a vote; accepted only during the intro or winner beat; throttled) and `MogRematchVote(bool)` (replaces the rematch challenge; throttled; both yes starts a new match through `startMatch`).
 - **New broadcast:** `MogShow`, sent to clients within `SpectatorRange` (120 studs) of the pair. It carries public facts only: the match id, layout, marks, names, read, wins, ready flags and, after `showAt`, the two moves. A pick never appears before the reveal. Contestants ignore it.

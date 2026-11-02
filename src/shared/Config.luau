@@ -963,6 +963,7 @@ Config.MogCutscene = {
 	PickSetupSeconds = 0.4, -- before the first read: the camera settles and the pedestals rise
 	EarlyCloseSeconds = 0.4, -- a read closes this long after the second pick
 	SuspenseSeconds = 0.6,
+	RevealLeadSeconds = 0.15, -- the reveal message goes out when a read resolves; the suspense beat is planned this long after, so every client has the plan before the beat is due (a beat planned in the past can only start late)
 	RevealBeatSeconds = 1.5, -- the moves play (Config.Mog.MoveSeconds), then the reaction
 	ClashSeconds = 1.2, -- an extra beat when both played the same move (a signature or flourish decides)
 	ReactionSeconds = 1,
@@ -973,7 +974,7 @@ Config.MogCutscene = {
 	ForfeitEndSeconds = 2.5, -- the one who stayed after a leave
 	RematchSeconds = 8, -- the end pedestals stay up this long; both say yes or both go back
 	SkipBlendSeconds = 0.3, -- a skip jumps to this long before the next beat
-	CeilingSeconds = 52, -- the longest a mog can run, intro to winner moment, over every run of up to five reads (mogtimeline.spec plays them all; the design doc's 50 s missed two washes between three clashes)
+	CeilingSeconds = 53, -- the longest a mog can run, intro to winner moment, over every run of up to five reads (mogtimeline.spec plays them all; the design doc's 50 s missed two washes between three clashes, and the reveal lead adds 0.15 s a read)
 	-- The warp onto the challenge pad (MogService).
 	WarpEnabled = true, -- false: casual mogs are played where the players stand (the in-place layout)
 	WarpBehindStuds = 3, -- both are placed this far behind their marks; the client walks them on

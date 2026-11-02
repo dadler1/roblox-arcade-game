@@ -1040,7 +1040,9 @@ local function runLoop(m: any)
 			elseif t > rules:closesAt() then
 				break
 			end
-			task.wait(0.03)
+			-- Poll for a pick that closes the read early, but never sleep past the deadline: the reveal goes out as the
+			-- read resolves, so a fixed 30 ms nap here would delay it by up to 30 ms on top of the network.
+			task.wait(math.clamp((m.closeAt or rules:closesAt()) - t, 0.005, 0.03))
 		end
 		if m.ended then
 			return
