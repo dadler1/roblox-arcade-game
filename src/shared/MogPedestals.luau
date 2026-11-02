@@ -247,6 +247,25 @@ function MogPedestals.plan(cam: Camera, floorY: number, xs: { number }, refs: { 
 		local base = mid + Vector3.new(0, centerY - tall / 2, 0)
 		starSize = MogPedestals.hitboxSize(cam, base, tall)
 		starCenter = base + Vector3.new(0, starSize.Y / 2, 0)
+		-- `byStack` converts pixels to studs at the plinth's depth and treats up as a full-size vertical. That is
+		-- right for a camera level with the row, but a phone held upright looks down steeply: a stud of height is
+		-- foreshortened to roughly cos(pitch) of its length, so the star's sign lands about 30 px short of its clear
+		-- space and covers the label stack. So measure where the star's centre really lands and lift it by the
+		-- missing pixels until the sign's bottom edge (half its height below the centre) clears the stack's top.
+		local plinthPx = MogPedestals.project(cam, mid + Vector3.new(0, cfg.PlinthHeight, 0))
+		local wantAbove = cfg.StackPixels + cfg.StarGapPixels + cfg.StarBillboard[2] / 2
+		if plinthPx then
+			for _ = 1, 8 do
+				local starPx = MogPedestals.project(cam, starCenter)
+				local missing = if starPx then starPx.Y - (plinthPx.Y - wantAbove) else 0
+				if missing <= 0.5 then
+					break
+				end
+				base += Vector3.new(0, missing * studs, 0)
+				starSize = MogPedestals.hitboxSize(cam, base, tall)
+				starCenter = base + Vector3.new(0, starSize.Y / 2, 0)
+			end
+		end
 		starTurn = MogPedestals.facing(cam, base)
 		-- The numerals sit beside the star, on the side away from the top-right pills, clear of the lanterns.
 		local beside = (cfg.StarBillboard[1] / 2 + cfg.NumeralGapPixels + cfg.NumeralPixels / 2) * studs

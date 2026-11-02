@@ -52,7 +52,7 @@ return function(t)
 	t.check("field of view is vertical", math.abs(MogPedestals.pixelsPerStud(cam, 10) - 400 / (20 * math.tan(math.rad(30)))) < 1e-6)
 
 	-- The stage on the real pick shot -----------------------------------------------------------------
-	local worst = { hit = math.huge, gap = math.huge, star = math.huge, starClear = math.huge, edge = math.huge, numeralGap = math.huge }
+	local worst = { hit = math.huge, gap = math.huge, star = math.huge, starClear = math.huge, starTop = math.huge, edge = math.huge, numeralGap = math.huge }
 	for layoutName, marks in layouts do
 		for seat = 1, 2 do
 			local ctx = MogShots.context(marks, { seat = seat })
@@ -113,16 +113,14 @@ return function(t)
 						end
 					end
 					-- The star above the middle pedestal.
-					-- Latent test bug found by the type check of tests/: the checks below read `starPx`, but the two
-					-- `local starPx` further down are scoped to their own blocks, so it was always nil and the sign-clearance
-					-- checks were silently skipped. Making it real fails the portrait star/label-stack check by ~25 px
-					-- (a layout question, not a test one), so the skip is kept, explicitly, until that card is decided.
-					local starPx = nil
+					-- One `starPx` for the whole pose. It used to be declared again inside two inner blocks, so the sign checks below read a
+					-- nil one and never ran.
 					local star = MogPedestals.screenRect(camera, plan.star.center, plan.star.size, plan.star.rotation)
+					local starPx = MogPedestals.project(camera, plan.star.center)
+					assert(starPx ~= nil, label .. ": the star's centre has no pixel")
 					t.check(label .. ": the star covers 88 px each way", star ~= nil and star.width >= MIN and star.height >= MIN)
 					if star then
 						worst.star = math.min(worst.star, star.width, star.height)
-						local starPx = MogPedestals.project(camera, plan.star.center)
 						t.check(label .. ": the star is on screen", inside(starPx, vp, 0.02))
 						t.check(label .. ": the star sits above the middle pedestal", rects[2] ~= nil and star.y0 < rects[2].y0)
 						local ro, rd = MogPedestals.ray(camera, starPx.X / vp.X, starPx.Y / vp.Y)
@@ -147,7 +145,6 @@ return function(t)
 						end
 					end
 					if star then
-						local starPx = MogPedestals.project(camera, plan.star.center)
 						local ro, rd = MogPedestals.ray(camera, starPx.X / vp.X, starPx.Y / vp.Y)
 						local what = MogPedestals.pickHit(ro, rd, plan)
 						t.check(label .. ": a tap in the middle of the star is the star's", what == "star")
@@ -166,6 +163,14 @@ return function(t)
 							starBottom <= stackTop.y0 - 4
 						)
 						worst.starClear = math.min(worst.starClear, stackTop.y0 - starBottom)
+						-- ...and lifting it must not push the sign up into Roblox's top bar. Phone landscape is left out: its 381 px
+						-- leave no room for the 132 px stack plus the 96 px sign under the bar, and it already sat there before this
+						-- check existed (a separate layout question for the landscape close-up).
+						if device.name ~= "phone landscape" then
+							local starTop = sy - cfg.StarBillboard[2] / 2
+							t.check(label .. (": the star's sign (top %.0f) stays under the top bar (%d)"):format(starTop, cfg.SafeTop), starTop >= cfg.SafeTop)
+							worst.starTop = math.min(worst.starTop, starTop)
+						end
 					end
 					for i, base in plan.layout.positions do
 						local stack = MogPedestals.signRect(camera, base + Vector3.new(0, cfg.PlinthHeight, 0), 130, cfg.StackPixels)
@@ -211,6 +216,7 @@ return function(t)
 	end
 	t.check(("the smallest hitbox anywhere covers %.0f px (needs %d)"):format(worst.hit, MIN), worst.hit >= MIN)
 	t.check(("the smallest star covers %.0f px"):format(worst.star), worst.star >= MIN)
+	t.check(("the star's sign always clears the label stack (tightest %.0f px, needs 4)"):format(worst.starClear), worst.starClear >= 4)
 
 	-- The end pedestals: Rematch and Done on the wide end shot ---------------------------------------------
 	for layoutName, marks in layouts do
