@@ -1,0 +1,174 @@
+{
+ "seconds": 10.6,
+ "phase": "world",
+ "datamodel": "Server",
+ "summary": {
+  "ok": true,
+  "total": 10,
+  "failedIds": [],
+  "passed": 10,
+  "failed": 0
+ },
+ "run": "2026-11-02-221307",
+ "startedAt": 1793657600,
+ "format": "rbxtest-phase-1",
+ "finishedAt": 1793657611,
+ "results": [
+  {
+   "id": "stations_by_type",
+   "numbers": {
+    "stations": 59
+   },
+   "ok": true,
+   "detail": "59 stations (contract 59)"
+  },
+  {
+   "id": "seats_registered",
+   "numbers": {
+    "seats": 87,
+    "flagged": 0
+   },
+   "ok": true,
+   "detail": "87 seats, 87 registered, 0 flagged"
+  },
+  {
+   "id": "wheel",
+   "numbers": {
+    "tagged": 1
+   },
+   "ok": true,
+   "detail": "wheel Workspace.Venue.Arcade.PrizeHall.PrizeCorner, prompt 'Open / Prize Wheels'"
+  },
+  {
+   "id": "pad",
+   "numbers": {
+    "tagged": 1
+   },
+   "ok": true,
+   "detail": "pad Workspace.Venue.Arcade.MogArena.ChallengePad, ring true"
+  },
+  {
+   "id": "regulars",
+   "numbers": {
+    "regulars": 6
+   },
+   "ok": true,
+   "detail": "6 regulars, 6 rigs"
+  },
+  {
+   "id": "audit_problems",
+   "numbers": {
+    "problems": 0
+   },
+   "ok": true,
+   "detail": "the game's audit lists no problems"
+  },
+  {
+   "ok": true,
+   "numbers": {
+    "pathsMissing": 0,
+    "tagsChecked": 3,
+    "tagMismatches": 0,
+    "pathsRequired": 167
+   },
+   "id": "contract",
+   "findings": [],
+   "detail": "the world matches the contract"
+  },
+  {
+   "ok": true,
+   "numbers": {
+    "venue_parts": 3223,
+    "venue_guis": 76,
+    "arcade_parts": 1757,
+    "arcade_lights": 14,
+    "arena_parts": 452,
+    "arena_lights": 12,
+    "crowd_parts": 159
+   },
+   "id": "budgets",
+   "rows": [
+    {
+     "ok": true,
+     "value": 1757,
+     "id": "arcade_parts",
+     "max": 1900,
+     "metric": "parts",
+     "detail": "arcade_parts parts = 1757 (max 1900)"
+    },
+    {
+     "ok": true,
+     "value": 14,
+     "id": "arcade_lights",
+     "max": 18,
+     "metric": "lights",
+     "detail": "arcade_lights lights = 14 (max 18)"
+    },
+    {
+     "ok": true,
+     "value": 76,
+     "id": "venue_guis",
+     "max": 90,
+     "metric": "guis",
+     "detail": "venue_guis guis = 76 (max 90)"
+    },
+    {
+     "ok": true,
+     "value": 3223,
+     "id": "venue_parts",
+     "max": 5000,
+     "metric": "parts",
+     "detail": "venue_parts parts = 3223 (max 5000)"
+    },
+    {
+     "ok": true,
+     "value": 452,
+     "id": "arena_parts",
+     "max": 500,
+     "metric": "parts",
+     "detail": "arena_parts parts = 452 (max 500)"
+    },
+    {
+     "ok": true,
+     "value": 12,
+     "id": "arena_lights",
+     "max": 12,
+     "metric": "lights",
+     "detail": "arena_lights lights = 12 (max 12)"
+    },
+    {
+     "ok": true,
+     "value": 159,
+     "id": "crowd_parts",
+     "max": 160,
+     "metric": "parts",
+     "detail": "crowd_parts parts = 159 (max 160)"
+    }
+   ],
+   "detail": "7 budgets within limits"
+  },
+  {
+   "ok": true,
+   "numbers": {
+    "seconds": 9,
+    "unreachable": 0,
+    "pathCalls": 90,
+    "reachable": 90,
+    "shortestPath": 104.6,
+    "targets": 90,
+    "longestPath": 374.4
+   },
+   "id": "reachability",
+   "detail": "all 90 targets reachable",
+   "unreachable": []
+  },
+  {
+   "id": "hint_server",
+   "numbers": {
+    "candidates": 59
+   },
+   "ok": true,
+   "detail": "stage cabinet, nearest free cabinet Snake_3 (Snake) of 59"
+  }
+ ]
+}

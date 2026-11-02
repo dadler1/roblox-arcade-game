@@ -191,6 +191,10 @@ end
 
 local function setTarget(seat: BasePart?)
 	targetSeat = seat
+	if RunService:IsStudio() then
+		-- Studio-only beacon for the rehearsal (read in the Client datamodel): what the hint points at now.
+		player:SetAttribute("FirstHintTarget", if seat and seat.Parent then seat.Parent.Name else "")
+	end
 	if pointerEnd and not pcall(function()
 		pointerEnd.Parent = seat
 	end) then

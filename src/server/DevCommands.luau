@@ -26,6 +26,11 @@
 --   dev:Invoke("uikit")                   -- opens the arcade kit gallery (client/UIKitGallery)
 --   dev:Invoke("gift", "claim")          -- the daily gift: "state", "ready" (a counted match), "claim", "day" (+1 UTC day), "step" (n), "reset"
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
+--   dev:Invoke("tournament", "auto")      -- ...and plays your own matches to the champion with server-made picks ("result", "rebind")
+--   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
+--   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
+--   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
+--   dev:Invoke("cutover")                 -- VenueV2.cutover(Workspace.VenueV2, { retireOld = true }) on the playtest copy (the rehearsal)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -42,6 +47,8 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
+local FirstSteps = require(game.ReplicatedStorage.Shared.FirstSteps)
+local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local MogService = require(script.Parent.MogService)
 local MogShots = require(game.ReplicatedStorage.Shared.MogShots)
 local Net = require(game.ReplicatedStorage.Shared.Net)
@@ -163,14 +170,165 @@ function commands.regular(which: any, ...)
 	return RegularService.devStart(player, which)
 end
 
-function commands.regulars()
+-- ("regulars"): where each regular is. ("regulars", "restart"): builds the aisle graph and the rigs again
+-- against the world as it is now (after a cutover in a playtest).
+function commands.regulars(action: any?)
+	if action == "restart" then
+		return RegularService.devRestart()
+	end
 	return RegularService.describe()
 end
 
 -- ("tournament", "go"): opens sign-up, joins you and closes it, so the bracket starts.
 -- Also "open", "join", "close" and "state" (the default).
+-- "auto" plays the bracket to a champion; "rebind" finds the arena again after a cutover; "result" is a JSON summary.
 function commands.tournament(action: string?, ...)
 	return TournamentService.dev(action or "state", pickPlayer(...))
+end
+
+-- ("cutover"): the VR9 cutover on the playtest copy (Workspace.VenueV2 becomes Workspace.Venue and the old
+-- venue is retired). Playtest changes vanish when it stops. It runs inside the game's own scripts, so the
+-- plugin context never requires a server module.
+function commands.cutover()
+	local staged = workspace:FindFirstChild(Config.Venue.StagedFolder)
+	if not staged then
+		return "no Workspace." .. Config.Venue.StagedFolder
+	end
+	local VenueV2 = require(script.Parent.VenueV2)
+	return VenueV2.cutover(staged, { retireOld = true })
+end
+
+-- ("audit"): how the services see the world, as one JSON string (the rehearsal's input).
+function commands.audit()
+	local problems = {}
+	local function problem(text: string)
+		table.insert(problems, text)
+	end
+	local venue = workspace:FindFirstChild("Venue")
+	local expected = VenueLayout.get(Config.Venue.Layout).version
+	local stored = venue and venue:GetAttribute("LayoutVersion")
+	if not venue then
+		problem("no Workspace.Venue")
+	elseif VenueLayout.versionStatus(stored, expected) ~= "ok" then
+		problem(("venue layout %s but the build expects %d"):format(tostring(stored or 1), expected))
+	end
+
+	-- Stations by game type, and whether StationService took each seat (CanTouch off, a SitPrompt).
+	local byType, seatsByType = {}, {}
+	local seatsTotal, seatsOk, flagged = 0, 0, {}
+	local stations = CollectionService:GetTagged(Config.Venue.StationTag)
+	table.sort(stations, function(a, b)
+		return a.Name < b.Name
+	end)
+	for _, model in stations do
+		local gameType = model:GetAttribute("GameType")
+		local need = if type(gameType) == "string" then Config.SeatsRequired[gameType] else nil
+		if not need then
+			table.insert(flagged, model.Name .. ": unknown GameType " .. tostring(gameType))
+		else
+			byType[gameType] = (byType[gameType] or 0) + 1
+			for i = 1, need do
+				local seat = model:FindFirstChild("Seat" .. i)
+				seatsTotal += 1
+				seatsByType[gameType] = (seatsByType[gameType] or 0) + 1
+				if not seat or not seat:IsA("Seat") then
+					table.insert(flagged, model.Name .. ".Seat" .. i .. ": missing")
+				elseif seat.CanTouch or not seat:FindFirstChild("SitPrompt") then
+					table.insert(flagged, model.Name .. ".Seat" .. i .. ": not registered (CanTouch " .. tostring(seat.CanTouch) .. ")")
+				else
+					seatsOk += 1
+				end
+			end
+		end
+	end
+	for _, line in flagged do
+		problem(line)
+	end
+
+	-- The wheel (found by its tag) and the challenge pad.
+	local wheel = CollectionService:GetTagged(Config.Venue.WheelTag)[1]
+	local wheelInfo = { found = wheel ~= nil }
+	if wheel then
+		wheelInfo.path = wheel:GetFullName()
+		local prompt = wheel:FindFirstChildWhichIsA("ProximityPrompt", true)
+		wheelInfo.prompt = if prompt then ("%s / %s"):format(prompt.ActionText, prompt.ObjectText) else nil
+		if not prompt then
+			problem("the wheel has no prompt")
+		end
+	else
+		problem("no " .. Config.Venue.WheelTag .. " tag")
+	end
+	local pad = CollectionService:GetTagged(Config.Venue.ChallengePadTag)[1]
+	local padInfo = { found = pad ~= nil }
+	if pad then
+		padInfo.path = pad:GetFullName()
+		padInfo.ring = pad:FindFirstChild("RingInner") ~= nil
+		if not padInfo.ring then
+			problem("the challenge pad has no RingInner")
+		end
+	else
+		problem("no " .. Config.Venue.ChallengePadTag .. " tag")
+	end
+
+	local regulars = RegularService.count()
+	if regulars == 0 then
+		problem("no regulars")
+	end
+	local folder = workspace:FindFirstChild("Regulars")
+	return HttpService:JSONEncode({
+		layout = { configured = Config.Venue.Layout, expectedVersion = expected, venueVersion = stored, venue = venue ~= nil },
+		stations = { total = #stations, byType = byType, seatsByType = seatsByType, seats = seatsTotal, seatsRegistered = seatsOk, flagged = #flagged },
+		tags = {
+			[Config.Venue.StationTag] = #stations,
+			[Config.Venue.WheelTag] = #CollectionService:GetTagged(Config.Venue.WheelTag),
+			[Config.Venue.ChallengePadTag] = #CollectionService:GetTagged(Config.Venue.ChallengePadTag),
+		},
+		wheel = wheelInfo,
+		pad = padInfo,
+		regulars = { count = regulars, rigs = if folder then #folder:GetChildren() else 0 },
+		tournament = TournamentService.dev("state", nil),
+		problems = problems,
+		ok = #problems == 0,
+	})
+end
+
+-- ("hint"): the first-session hint as the server would aim it: the player's stage and the nearest free
+-- solo cabinet by FirstSteps.pickTarget from where the player stands. What the client actually targets is the
+-- FirstHintTarget attribute on the LocalPlayer (set in Studio only; read it in the Client datamodel, because
+-- an attribute set on a client does not reach the server).
+function commands.hint(...)
+	local player = pickPlayer(...)
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not player or not root then
+		return HttpService:JSONEncode({ error = "no player or character" })
+	end
+	local profile = DataService.get(player)
+	local onboarding = profile and profile.onboarding
+	local stage = if profile
+		then FirstSteps.stage({
+			seen = if type(onboarding) == "table" and type(onboarding.seen) == "table" then onboarding.seen else nil,
+			inventory = profile.inventory,
+			offeredThisSession = false,
+		})
+		else nil
+	local candidates = {}
+	for _, model in CollectionService:GetTagged(Config.Venue.StationTag) do
+		local gameType = model:GetAttribute("GameType")
+		local seat = model:FindFirstChild("Seat1")
+		if type(gameType) == "string" and seat and seat:IsA("BasePart") then
+			local prompt = seat:FindFirstChild("SitPrompt")
+			local p = seat.Position
+			table.insert(candidates, { name = model.Name, gameType = gameType, x = p.X, y = p.Y, z = p.Z, free = prompt ~= nil and prompt.Enabled })
+		end
+	end
+	local at = root.Position
+	local target = FirstSteps.pickTarget(candidates, { x = at.X, y = at.Y, z = at.Z })
+	return HttpService:JSONEncode({
+		stage = stage,
+		target = target and target.name,
+		gameType = target and target.gameType,
+		candidates = #candidates,
+	})
 end
 
 -- ("uikit"): opens the arcade kit gallery on your client (every part, every state; client/UIKitGallery).

@@ -13,6 +13,7 @@
 --    are the same neutral presets (MogMoves.Callouts); there is no free text.
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
@@ -37,6 +38,7 @@ local npcs: { any } = {}
 local byId: { [number]: any } = {}
 local graph: any = nil
 local spots: { any } = {}
+local generation = 0 -- bumped by devRestart (Studio): the loop of an earlier start stops when it sees a newer number
 
 local function notice(player: Player, text: string)
 	Net.event("Notice"):FireClient(player, text)
@@ -595,6 +597,29 @@ function RegularService.count(): number
 	return #npcs
 end
 
+-- Studio only (DevCommands "regulars restart"): the same start again against the world as it is now,
+-- for a rehearsal that swaps the venue after the services started. The old loop stops at its next tick,
+-- the rigs and the folder go, and the graph and the spots are built afresh. A live server does nothing.
+function RegularService.devRestart(): string
+	if not RunService:IsStudio() then
+		return "Studio only"
+	end
+	generation += 1
+	for _, npc in npcs do
+		npc.model:Destroy()
+	end
+	table.clear(npcs)
+	table.clear(byId)
+	table.clear(spots)
+	graph = nil
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+	RegularService.start()
+	return "restarted"
+end
+
 function RegularService.start()
 	local venue = workspace:FindFirstChild("Venue")
 	local arcade = venue and (venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing"))
@@ -608,6 +633,7 @@ function RegularService.start()
 	folder = regulars
 	MogService.setRegularHandler(RegularService.challenge)
 
+	local mine = generation
 	task.spawn(function()
 		buildGraph(arcade)
 		if #graph.nodes < 2 then
@@ -625,6 +651,12 @@ function RegularService.start()
 		for n, def in Regulars.List do
 			local node = starts[(n - 1) % #starts + 1]
 			local npc = buildNpc(def, nodePoint(node))
+			if generation ~= mine then
+				if npc then
+					npc.model:Destroy()
+				end
+				return
+			end
 			if npc then
 				npc.wanderer = RegularRules.newWanderer(node, os.clock())
 				npc.wanderer.untilAt = os.clock() + rng:NextNumber() * Config.Regulars.IdleMax
@@ -635,8 +667,11 @@ function RegularService.start()
 				end
 			end
 		end
-		while true do
+		while generation == mine do
 			task.wait(Config.Regulars.TickSeconds)
+			if generation ~= mine then
+				return
+			end
 			local ok, err = pcall(tick, os.clock())
 			if not ok then
 				warn("[RegularService] tick failed:", err)

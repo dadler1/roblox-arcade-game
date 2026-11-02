@@ -1,0 +1,35 @@
+[
+  {
+    "pattern": "203785492",
+    "plain": true,
+    "kinds": ["Error", "Warning"],
+    "reason": "The Rojo Studio plugin requests its bundled notification sound as an image (asset type mismatch). Nothing in the place refers to it (scripts/studio/README.md, known console noise)."
+  },
+  {
+    "pattern": "81504106",
+    "plain": true,
+    "kinds": ["Error", "Warning"],
+    "reason": "A ContentId that is not found, seen in the 2026-11-02 rehearsal and unrelated to the venue; the source has not been identified (docs/testing.md, L3 known noise)."
+  },
+  {
+    "pattern": "the saved venue is layout 1 but this build expects layout 2",
+    "plain": true,
+    "kinds": ["Warning"],
+    "phases": ["boot"],
+    "reason": "The rehearsal starts the playtest with the redesign layout configured and the old venue still in place; the cutover that follows is the fix. Allowed before the cutover only."
+  },
+  {
+    "pattern": "aisle corners are cut off and were dropped",
+    "plain": true,
+    "kinds": ["Warning"],
+    "phases": ["boot"],
+    "reason": "RegularService builds its aisle graph at start, against the old venue. The rehearsal restarts it after the cutover; a warning after that point is a real failure. Allowed before the cutover only."
+  },
+  {
+    "pattern": "ContextActionService could not find the function passed in",
+    "plain": true,
+    "kinds": ["Warning"],
+    "phases": ["run"],
+    "reason": "KNOWN GAME DEFECT found by the first rehearsal (2026-11-02): every mog start prints this warning twice on the client (the source is not pinned down; MogStage binds and unbinds a context action around the cutscene). Harmless in play. Remove this rule when it is fixed; until then it is allowed after the cutover only, so a new kind of warning still fails."
+  }
+]

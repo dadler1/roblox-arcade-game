@@ -1,0 +1,917 @@
+--!nonstrict
+-- This game's L3 rehearsal: the sequence the kit's rehearsal_core runs, one phase per execute_luau call
+-- (see .claude/skills/studio-rehearsal/SKILL.md for the order and the exact lines). It replaces the
+-- hand-driven cutover rehearsal of 2026-11-02 (vr-rehearsal-report.md).
+--
+-- Order:  prepare (Edit) -> start play -> boot, world (Server) -> client_world (Client) -> stations
+--         (Server) -> mog_start (Server), mog_beats (Client) -> tournament_start, tournament_wait
+--         (Server) -> server_console (Server), client_console (Client) -> stop play -> restore, finish (Edit)
+--
+-- Loaded by the bootstrap with loadstring and served by tools/rbxtest/python/report-receiver.py, so it is
+-- one self-contained file. It never requires a game module: it talks to the running game through the
+-- DevCommands BindableFunction (server) and through plain instance reads (client), because requiring
+-- Shared.Net from the plugin context re-creates the Remotes and hangs every later remote call.
+--
+-- What is simulated, and what is not:
+--  * The cutover runs on the playtest copy only (VenueV2.cutover through DevCommands "cutover"), after
+--    the Edit step set Config.Venue.Layout to "redesign" in the Studio copy of Config. Nothing is saved.
+--  * The tournament is real except that the player's own picks are made by the server through
+--    MogService.devPick (the handler a client's pick reaches); regulars play their own picks.
+--  * Nobody clicks: the wheel is spun through the same remote the client uses, seats through StationService.
+
+local Adapter = { phases = {} }
+local P = Adapter.phases
+
+-- Expectations that are not in contract.json -------------------------------------------------------------
+local EXPECT = {
+	regulars = 6, -- Shared.Regulars.List
+	wheelPrompt = "Open / Prize Wheels",
+	firstHintType = "Snake", -- the nearest free solo cabinet from the spawn
+	wheelIds = { "Basic", "Epic", "SuperEpic" },
+	soloTypes = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true },
+	hallBrightnessMin = 1.8, -- the Prize Hall: bright
+	loopBrightnessMax = 1.5, -- the arcade loop: the dark look (Config.ArcadeLook.Brightness = 1.3)
+	beatToleranceMs = 100, -- a cutscene beat starts this close to its plan (the spread between clients must stay under 200 ms)
+	beatSteadyMs = 25, -- beats that start from the clock rather than a server message land within this (the manual rehearsal saw 1 to 5 ms)
+	beatsMin = 5,
+	registerSeconds = 40,
+	tournamentSeconds = 120, -- one tournament_wait call
+	perfSeconds = 3,
+}
+
+local function service(name: string): any
+	return game:GetService(name)
+end
+
+local function decode(ctx, text: any): any
+	local ok, value = pcall(ctx.json.decode, tostring(text))
+	return if ok then value else nil
+end
+
+-- The hook the game's own scripts offer (a BindableFunction): the only way into server modules.
+local function devHook(ctx): any
+	local hook = service("ServerStorage"):FindFirstChild("DevCommands")
+	assert(hook, "no ServerStorage.DevCommands: is this a playtest of the game, and is the Server datamodel selected?")
+	return function(...)
+		return hook:Invoke(...)
+	end
+end
+
+-- Console capture: the log so far, then every new line, kept in rt.state across phases.
+local function console(ctx): any
+	local state = ctx.state
+	if not state.console then
+		local Console = ctx.use("console")
+		local logService = service("LogService")
+		local entries = Console.snapshot(logService)
+		state.console = { entries = entries, connection = Console.attach(logService, entries) }
+	end
+	return state.console
+end
+
+local function firstPlayer(): Player?
+	return service("Players"):GetPlayers()[1]
+end
+
+local function rootOf(player: Player?): BasePart?
+	local character = player and player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- Edit ----------------------------------------------------------------------------------------------------------
+
+local function scriptHashes(): { [string]: string }
+	local out = {}
+	local function hash(src: string): string
+		src = src:gsub("\r\n", "\n")
+		local h = 0
+		for i = 1, #src do
+			h = (h * 31 + string.byte(src, i)) % 2147483629
+		end
+		return h .. ":" .. #src
+	end
+	local function walk(inst: Instance, path: string)
+		for _, child in inst:GetChildren() do
+			if child:IsA("LuaSourceContainer") then
+				out[path .. "/" .. child.Name] = hash(child.Source)
+			end
+			if #child:GetChildren() > 0 then
+				walk(child, path .. "/" .. child.Name)
+			end
+		end
+	end
+	walk(game.ReplicatedStorage.Shared, "shared")
+	walk(game.ServerScriptService.Server, "server")
+	walk(game.StarterPlayer.StarterPlayerScripts.Client, "client")
+	return out
+end
+
+local function fingerprint(root: Instance?): string
+	if not root then
+		return "absent"
+	end
+	local names = {}
+	for _, d in root:GetDescendants() do
+		table.insert(names, d:GetFullName() .. ":" .. d.ClassName)
+	end
+	table.sort(names)
+	local h = 0
+	for _, line in names do
+		for i = 1, #line do
+			h = (h * 31 + string.byte(line, i)) % 2147483629
+		end
+	end
+	return ("%d:%d"):format(#names, h)
+end
+
+local function childNames(inst: Instance): string
+	local names = {}
+	for _, c in inst:GetChildren() do
+		table.insert(names, c.Name)
+	end
+	table.sort(names)
+	return table.concat(names, ",")
+end
+
+-- Everything the Edit place must look like again at the end.
+local function editSnapshot(): any
+	local config = game.ReplicatedStorage.Shared.Config
+	return {
+		workspace = childNames(workspace),
+		serverStorage = childNames(service("ServerStorage")),
+		replicated = childNames(game.ReplicatedStorage),
+		venue = fingerprint(workspace:FindFirstChild("Venue")),
+		staged = fingerprint(workspace:FindFirstChild("VenueV2")),
+		retired = fingerprint(service("ServerStorage"):FindFirstChild("Venue_Retired")),
+		layout = config.Source:match('Layout = "(%w+)"'),
+	}
+end
+
+local LAYOUT_LINE_CURRENT = '\tLayout = "current",'
+local LAYOUT_LINE_REDESIGN = '\tLayout = "redesign",'
+
+P.prepare = {
+	datamodel = "Edit",
+	run = function(ctx)
+		local state = ctx.state
+		if service("RunService"):IsRunning() then
+			ctx.check("prepare/not_playing", false, "Studio is playing: stop the playtest first")
+			return
+		end
+
+		-- 0. A kit left behind by an abandoned run goes first, so the baseline below is the place itself.
+		local hadKit = ctx.rt.removeKit()
+
+		-- 1. Studio holds the code in the repo (a playtest copies the Edit scripts when it starts).
+		local want = ctx.json.decode(ctx.get("/sync"))
+		local have = scriptHashes()
+		local differ = {}
+		for name, h in want do
+			if have[name] ~= h then
+				table.insert(differ, name)
+			end
+		end
+		for name in have do
+			if want[name] == nil then
+				table.insert(differ, name .. " (only in Studio)")
+			end
+		end
+		table.sort(differ)
+		ctx.check(
+			"sync",
+			#differ == 0,
+			if #differ == 0 then "Studio scripts equal the repo" else ("%d differ: %s"):format(#differ, table.concat(differ, ", ", 1, math.min(#differ, 6))),
+			{ scripts = 0 + (function()
+				local n = 0
+				for _ in have do
+					n += 1
+				end
+				return n
+			end)(), differ = #differ }
+		)
+
+		-- 2. The place as it is now, to prove it is the same at the end.
+		local config = game.ReplicatedStorage.Shared.Config
+		local snap = editSnapshot()
+		state.baseline = snap
+		local venue, staged = workspace:FindFirstChild("Venue"), workspace:FindFirstChild("VenueV2")
+		ctx.check(
+			"edit_baseline",
+			venue ~= nil and staged ~= nil and snap.layout == "current",
+			("live Venue %s, staged VenueV2 %s, Config layout %s"):format(snap.venue, snap.staged, tostring(snap.layout)),
+			{ liveDescendants = #(venue and venue:GetDescendants() or {}), stagedDescendants = #(staged and staged:GetDescendants() or {}) }
+		)
+		local leftovers = {}
+		for _, where in
+			{
+				{ service("ServerStorage"), { "VenueV2Temp", "KitTemp", "Venue_Retired", "RegularService2" } },
+				{ workspace, { "VenueV2Temp", "KitTemp", "Regulars" } },
+			}
+		do
+			for _, name in where[2] do
+				if where[1]:FindFirstChild(name) then
+					table.insert(leftovers, where[1].Name .. "." .. name)
+				end
+			end
+		end
+		ctx.check(
+			"edit_no_leftovers",
+			#leftovers == 0,
+			if #leftovers == 0 then "no temp instances" else "found " .. table.concat(leftovers, ", "),
+			{ leftovers = #leftovers }
+		)
+
+		-- 3. Config's layout to "redesign" in the Studio copy (restored by the restore phase).
+		local source = config.Source
+		local first = string.find(source, LAYOUT_LINE_CURRENT, 1, true)
+		local second = first and string.find(source, LAYOUT_LINE_CURRENT, first + 1, true)
+		if not first or second then
+			ctx.check("config_patched", false, "expected exactly one '" .. LAYOUT_LINE_CURRENT .. "' in Config (already patched?)")
+			return
+		end
+		config.Source = string.sub(source, 1, first - 1) .. LAYOUT_LINE_REDESIGN .. string.sub(source, first + #LAYOUT_LINE_CURRENT)
+		ctx.check("config_patched", config.Source:find(LAYOUT_LINE_REDESIGN, 1, true) ~= nil, "Studio Config.Venue.Layout is redesign until restore")
+
+		-- 4. The kit goes into ReplicatedStorage.RbxtestKit: loadstring is off in a playtest, ModuleScripts are not.
+		local installed = ctx.rt.installKit()
+		ctx.check(
+			"kit_installed",
+			installed >= 12,
+			("%d kit modules and files installed in ReplicatedStorage.RbxtestKit (removed again by restore)%s"):format(
+				installed,
+				if hadKit then "; an earlier run's kit was replaced" else ""
+			),
+			{ installed = installed }
+		)
+		ctx.note("RUN " .. ctx.run)
+	end,
+}
+
+P.restore = {
+	datamodel = "Edit",
+	run = function(ctx)
+		local state = ctx.state
+		if service("RunService"):IsRunning() then
+			ctx.check("restore/not_playing", false, "Studio is still playing: stop the playtest first")
+			return
+		end
+		ctx.rt.removeKit()
+		local config = game.ReplicatedStorage.Shared.Config
+		local source = config.Source
+		-- Put the one line back. The whole text is not restored from a copy: Rojo may have synced a newer Config
+		-- while the playtest ran, and an old copy would undo it.
+		local at = string.find(source, LAYOUT_LINE_REDESIGN, 1, true)
+		if at then
+			config.Source = string.sub(source, 1, at - 1) .. LAYOUT_LINE_CURRENT .. string.sub(source, at + #LAYOUT_LINE_REDESIGN)
+		end
+		local snap = editSnapshot()
+		local base = state.baseline
+		ctx.check(
+			"config_restored",
+			snap.layout == "current" and config.Source:find(LAYOUT_LINE_CURRENT, 1, true) ~= nil,
+			"Config.Venue.Layout is " .. tostring(snap.layout)
+		)
+		local differs = {}
+		if base then
+			for key, value in base do
+				if snap[key] ~= value then
+					table.insert(differs, key)
+				end
+			end
+		end
+		ctx.check(
+			"edit_place_unchanged",
+			base ~= nil and #differs == 0,
+			if not base
+				then "no baseline (prepare ran in another Studio session)"
+				elseif #differs == 0 then ("live Venue %s, staged VenueV2 %s, workspace and storage unchanged"):format(snap.venue, snap.staged)
+				else "changed: " .. table.concat(differs, ", "),
+			{ differs = #differs }
+		)
+		-- And the scripts are the repo's again (Config included).
+		local want = ctx.json.decode(ctx.get("/sync"))
+		local have = scriptHashes()
+		local differ = {}
+		for name, h in want do
+			if have[name] ~= h then
+				table.insert(differ, name)
+			end
+		end
+		table.sort(differ)
+		ctx.check("sync_after", #differ == 0, if #differ == 0 then "Studio scripts equal the repo" else table.concat(differ, ", "), { differ = #differ })
+	end,
+}
+
+P.finish = {
+	datamodel = "Edit",
+	report = false,
+	run = function(ctx)
+		-- The receiver merges every part of the run into reports/<date>/<run>/report.json and answers with the table.
+		local table_ = ctx.get("/report/summary?run=" .. ctx.run)
+		local lines = {}
+		for line in string.gmatch(table_, "[^\n]+") do
+			if line:find("^PASS") or line:find("^FAIL") or line:find("| FAIL |", 1, true) then
+				table.insert(lines, line)
+			end
+		end
+		ctx.note(table.concat(lines, "\n"))
+	end,
+}
+
+-- Server ----------------------------------------------------------------------------------------------------------
+
+P.boot = {
+	datamodel = "Server",
+	run = function(ctx)
+		local Players = service("Players")
+		console(ctx)
+		ctx.rt.openRelay() -- clients file their parts through it
+		local hooked = ctx.waitFor(function()
+			return service("ServerStorage"):FindFirstChild("DevCommands") ~= nil
+		end, 40)
+		ctx.check("boot_hook", hooked, if hooked then "DevCommands is up" else "no ServerStorage.DevCommands after 40 s")
+		if not hooked then
+			return
+		end
+		local dev = devHook(ctx)
+		local ready = ctx.waitFor(function()
+			local p = firstPlayer()
+			return p ~= nil and rootOf(p) ~= nil and p:GetAttribute("Tickets") ~= nil
+		end, 40)
+		ctx.check("boot_player", ready, if ready then "player, character and profile are ready" else "no player with a loaded profile after 40 s")
+		if not ready then
+			return
+		end
+
+		-- Before the cutover: the redesign is configured, the old venue is still the world.
+		local pre = decode(ctx, dev("audit"))
+		ctx.check(
+			"boot_precutover",
+			pre ~= nil and pre.layout.configured == "redesign" and pre.layout.venueVersion ~= 2,
+			pre
+					and ("configured layout %s, venue layout %s, %d stations, %d regulars"):format(
+						tostring(pre.layout.configured),
+						tostring(pre.layout.venueVersion),
+						pre.stations.total,
+						pre.regulars.count
+					)
+				or "no audit",
+			{ stations = pre and pre.stations.total or 0, regulars = pre and pre.regulars.count or 0 }
+		)
+
+		-- The cutover (playtest copy only).
+		print("[rbxtest] marker cutover")
+		local began = os.clock()
+		local message = tostring(dev("cutover"))
+		local moved = tonumber(message:match("(%d+) parts moved")) or 0
+		ctx.check(
+			"cutover",
+			message:find("^cutover:") ~= nil and moved > 1000,
+			message,
+			{ partsMoved = moved, seconds = math.floor((os.clock() - began) * 10 + 0.5) / 10 }
+		)
+
+		-- The services pick the new stations up from the tags.
+		local registered = ctx.waitFor(function()
+			local a = decode(ctx, dev("audit"))
+			return a ~= nil and a.stations.total >= 59 and a.stations.seatsRegistered == a.stations.seats
+		end, EXPECT.registerSeconds, 1)
+		local a = decode(ctx, dev("audit"))
+		ctx.check(
+			"stations_register",
+			registered,
+			a and ("%d stations, %d of %d seats registered after the cutover"):format(a.stations.total, a.stations.seatsRegistered, a.stations.seats)
+				or "no audit",
+			{ stations = a and a.stations.total or 0, seats = a and a.stations.seats or 0, seatsRegistered = a and a.stations.seatsRegistered or 0 }
+		)
+
+		-- A fresh character spawns at the new spawn (the old one went with the old venue).
+		local player = firstPlayer()
+		if player then
+			player:LoadCharacter()
+			ctx.waitFor(function()
+				return rootOf(player) ~= nil and player:GetAttribute("Tickets") ~= nil
+			end, 20, 0.5)
+			task.wait(1)
+		end
+		local spawn = workspace.Venue:FindFirstChild("Lobby") and workspace.Venue.Lobby:FindFirstChild("Spawn")
+		local root = rootOf(player)
+		local distance = if root and spawn
+			then (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(spawn.Position.X, 0, spawn.Position.Z)).Magnitude
+			else -1
+		ctx.check(
+			"respawn_at_spawn",
+			distance >= 0 and distance < 30 and root.Position.Y > 0,
+			("spawned %.1f studs from Lobby/Spawn at y %.1f"):format(distance, root and root.Position.Y or -1),
+			{ distance = distance }
+		)
+
+		-- The services that cache the world get it again.
+		ctx.check("tournament_rebind", dev("tournament", "rebind") == "rebound", "TournamentService found the new arena")
+		local restart = dev("regulars", "restart")
+		local built = ctx.waitFor(function()
+			local b = decode(ctx, dev("audit"))
+			return b ~= nil and b.regulars.count >= EXPECT.regulars
+		end, 40, 1)
+		local b = decode(ctx, dev("audit"))
+		ctx.check(
+			"regulars_restart",
+			restart == "restarted" and built,
+			("restart %s, %d regulars (expected %d)"):format(tostring(restart), b and b.regulars.count or 0, EXPECT.regulars),
+			{ regulars = b and b.regulars.count or 0 }
+		)
+		print("[rbxtest] marker regulars")
+	end,
+}
+
+P.world = {
+	datamodel = "Server",
+	run = function(ctx)
+		local CollectionService = service("CollectionService")
+		local dev = devHook(ctx)
+		local contractJson = ctx.adapterJson("contract.json")
+		local layoutKey = "2"
+		local expect = contractJson.layouts[layoutKey].tags.GameStation
+
+		-- The game's own audit: how the services see the world.
+		local a = decode(ctx, dev("audit"))
+		if not a then
+			ctx.check("audit", false, "DevCommands audit returned no JSON")
+			return
+		end
+		local typeMismatch = {}
+		for gameType, count in expect.groups do
+			if (a.stations.byType[gameType] or 0) ~= count then
+				table.insert(typeMismatch, ("%s %d/%d"):format(gameType, a.stations.byType[gameType] or 0, count))
+			end
+		end
+		ctx.check(
+			"stations_by_type",
+			a.stations.total == expect.count and #typeMismatch == 0,
+			("%d stations (contract %d)%s"):format(
+				a.stations.total,
+				expect.count,
+				if #typeMismatch > 0 then "; differ: " .. table.concat(typeMismatch, ", ") else ""
+			),
+			{ stations = a.stations.total }
+		)
+		ctx.check(
+			"seats_registered",
+			a.stations.flagged == 0 and a.stations.seatsRegistered == a.stations.seats,
+			("%d seats, %d registered, %d flagged"):format(a.stations.seats, a.stations.seatsRegistered, a.stations.flagged),
+			{ seats = a.stations.seats, flagged = a.stations.flagged }
+		)
+		ctx.check(
+			"wheel",
+			a.wheel.found and a.wheel.prompt == EXPECT.wheelPrompt and a.tags.VenueWheel == 1,
+			("wheel %s, prompt '%s'"):format(tostring(a.wheel.path), tostring(a.wheel.prompt)),
+			{ tagged = a.tags.VenueWheel }
+		)
+		ctx.check(
+			"pad",
+			a.pad.found and a.pad.ring and a.tags.MogChallengePad == 1,
+			("pad %s, ring %s"):format(tostring(a.pad.path), tostring(a.pad.ring)),
+			{ tagged = a.tags.MogChallengePad }
+		)
+		ctx.check(
+			"regulars",
+			a.regulars.count == EXPECT.regulars and a.regulars.rigs == EXPECT.regulars,
+			("%d regulars, %d rigs"):format(a.regulars.count, a.regulars.rigs),
+			{ regulars = a.regulars.count }
+		)
+		ctx.check("audit_problems", a.ok, if a.ok then "the game's audit lists no problems" else table.concat(a.problems, "; "), { problems = #a.problems })
+
+		-- The contract: names, tags and counts the layout promises.
+		local Contract = ctx.use("contract")
+		ctx.add(Contract.audit("contract", contractJson, {
+			container = workspace,
+			getTagged = function(tag)
+				return CollectionService:GetTagged(tag)
+			end,
+		}))
+
+		-- Budgets.
+		local Budgets = ctx.use("budgets")
+		local venue = workspace:FindFirstChild("Venue")
+		if venue then
+			ctx.add(Budgets.audit("budgets", venue, ctx.adapterJson("budgets.json")))
+		else
+			ctx.check("budgets", false, "no Workspace.Venue")
+		end
+
+		-- Reachability from the spawn to every seat, the wheel, the pad and the stage podium.
+		local Nav = ctx.use("nav")
+		local spawn = venue and venue.Lobby and venue.Lobby:FindFirstChild("Spawn")
+		if spawn then
+			local targets = {}
+			for _, model in CollectionService:GetTagged("GameStation") do
+				for _, seat in model:GetChildren() do
+					if seat:IsA("Seat") then
+						table.insert(targets, { name = model.Name .. "." .. seat.Name, pos = seat.Position, radius = 8 })
+					end
+				end
+			end
+			table.sort(targets, function(x, y)
+				return x.name < y.name
+			end)
+			local wheel = CollectionService:GetTagged("VenueWheel")[1]
+			if wheel then
+				table.insert(targets, { name = "wheel", pos = wheel:GetPivot().Position, radius = 8 })
+			end
+			local pad = CollectionService:GetTagged("MogChallengePad")[1]
+			local ring = pad and pad:FindFirstChild("RingInner")
+			if ring then
+				table.insert(targets, { name = "pad", pos = ring.Position, radius = ring.Size.X / 2 + 2 })
+			end
+			local podium = venue.Arcade.MogArena:FindFirstChild("Podium")
+			local anchor = podium and podium:FindFirstChild("PromptAnchor")
+			if anchor then
+				table.insert(targets, { name = "podium", pos = anchor.Position, radius = 8 })
+			end
+			local start = spawn.Position + Vector3.new(0, 3, 0)
+			ctx.add(
+				Nav.audit(
+					"reachability",
+					start,
+					targets,
+					{ agent = { AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, AgentCanClimb = false }, ringPoints = 8 },
+					{
+						pathfinding = service("PathfindingService"),
+						vector = Vector3.new,
+					}
+				)
+			)
+		else
+			ctx.check("reachability", false, "no Lobby/Spawn")
+		end
+
+		-- The server's view of the first-session hint (a fresh profile, standing at the spawn).
+		local dev2 = dev
+		dev2("resetProfile")
+		task.wait(1)
+		dev2("tickets", 2000)
+		local hint = decode(ctx, dev2("hint"))
+		ctx.check(
+			"hint_server",
+			hint ~= nil and hint.stage == "cabinet" and hint.gameType == EXPECT.firstHintType,
+			hint
+					and ("stage %s, nearest free cabinet %s (%s) of %d"):format(
+						tostring(hint.stage),
+						tostring(hint.target),
+						tostring(hint.gameType),
+						hint.candidates or 0
+					)
+				or "no hint",
+			{ candidates = hint and hint.candidates or 0 }
+		)
+	end,
+}
+
+P.stations = {
+	datamodel = "Server",
+	run = function(ctx)
+		local CollectionService = service("CollectionService")
+		local dev = devHook(ctx)
+		local player = firstPlayer()
+		local firstOfType = {}
+		local models = CollectionService:GetTagged("GameStation")
+		table.sort(models, function(x, y)
+			return x.Name < y.Name
+		end)
+		for _, model in models do
+			local gameType = model:GetAttribute("GameType")
+			if gameType and not firstOfType[gameType] then
+				firstOfType[gameType] = model
+			end
+		end
+		local types = {}
+		for gameType in firstOfType do
+			table.insert(types, gameType)
+		end
+		table.sort(types)
+		-- A server-side stand-up does not free a character whose physics a client owns (its seat weld stays),
+		-- so each station starts from a fresh character, as a player who walked up would.
+		local function freshCharacter()
+			dev("stand")
+			player:LoadCharacter()
+			ctx.waitFor(function()
+				local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+				return h ~= nil and h.SeatPart == nil and rootOf(player) ~= nil and player:GetAttribute("InGame") ~= true
+			end, 8, 0.1)
+			task.wait(0.5)
+		end
+		for _, gameType in types do
+			local model = firstOfType[gameType]
+			freshCharacter()
+			local answer = tostring(dev("seat", model.Name))
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			local seated = ctx.waitFor(function()
+				return humanoid ~= nil and humanoid.SeatPart ~= nil and humanoid.SeatPart.Parent == model
+			end, 4, 0.25)
+			local solo = EXPECT.soloTypes[gameType] == true
+			local playing = true
+			if solo then
+				playing = ctx.waitFor(function()
+					return player:GetAttribute("InGame") == true
+				end, 6, 0.25)
+			end
+			local ok = seated and playing
+			ctx.check(
+				"station_" .. gameType,
+				ok,
+				("%s: seat answer '%s', seated %s%s"):format(
+					model.Name,
+					answer,
+					tostring(seated),
+					if solo then ", in game " .. tostring(playing) else " (needs a second seat to start)"
+				),
+				{ seated = if seated then 1 else 0, started = if solo and playing then 1 else 0 }
+			)
+		end
+		freshCharacter()
+	end,
+}
+
+P.mog_start = {
+	datamodel = "Server",
+	run = function(ctx)
+		local dev = devHook(ctx)
+		dev("stand")
+		task.wait(0.5)
+		print("[rbxtest] marker mog")
+		local answer = tostring(dev("mog", "win"))
+		ctx.check("mog_start", answer == "started", "casual mog against the practice bot: " .. answer)
+	end,
+}
+
+P.tournament_start = {
+	datamodel = "Server",
+	run = function(ctx)
+		local dev = devHook(ctx)
+		dev("stand")
+		local answer = tostring(dev("tournament", "auto"))
+		ctx.state.tournamentStarted = os.clock()
+		ctx.check("tournament_start", answer == "auto", "sign-up opened, joined and closed: " .. answer)
+	end,
+}
+
+P.tournament_wait = {
+	datamodel = "Server",
+	run = function(ctx)
+		local dev = devHook(ctx)
+		local last
+		local done = ctx.waitFor(function()
+			last = decode(ctx, dev("tournament", "result"))
+			return last ~= nil and (last.phase == "results" or last.champion ~= nil)
+		end, EXPECT.tournamentSeconds, 2)
+		local matches = last and last.matches or {}
+		local played, total = 0, #matches
+		for _, m in matches do
+			if m.state == "done" or m.winner ~= nil then
+				played += 1
+			end
+		end
+		ctx.check("tournament_bracket", total >= 3, ("%d matches in the bracket, %d decided"):format(total, played), { matches = total, decided = played })
+		ctx.check(
+			"tournament_champion",
+			done and last ~= nil and last.champion ~= nil,
+			if done and last
+				then ("champion %s after %.0f s"):format(tostring(last.champion), os.clock() - (ctx.state.tournamentStarted or os.clock()))
+				else ("no champion yet (phase %s): call tournament_wait again"):format(last and last.phase or "?"),
+			{ seconds = math.floor(os.clock() - (ctx.state.tournamentStarted or os.clock())) }
+		)
+		local player = firstPlayer()
+		local reward = last and player and last.rewards and last.rewards[tostring(player.UserId)]
+		if done then
+			ctx.check(
+				"tournament_flex",
+				true,
+				reward and ("placed %s, +%s Flex"):format(tostring(reward.place), tostring(reward.flex)) or "the player did not place (a regular won)"
+			)
+		end
+	end,
+}
+
+P.server_console = {
+	datamodel = "Server",
+	run = function(ctx)
+		local Console = ctx.use("console")
+		local entries = console(ctx).entries
+		Console.markPhases(entries, "[rbxtest] marker cutover", { "boot", "run" })
+		ctx.add(Console.audit("console_server", entries, ctx.adapterJson("console-allowlist.json")))
+		-- Regulars: no aisle corner may be cut off in the new world (the boot warning is the old venue's).
+		local cutOff = 0
+		for _, e in entries do
+			if e.phase == "run" and e.message:find("aisle corners are cut off", 1, true) then
+				cutOff += 1
+			end
+		end
+		ctx.check(
+			"regulars_no_cutoff",
+			cutOff == 0,
+			if cutOff == 0 then "no cut-off warning after the restart" else cutOff .. " cut-off warnings after the restart",
+			{ warnings = cutOff }
+		)
+		local connection = ctx.state.console.connection
+		if connection then
+			connection:Disconnect()
+		end
+		ctx.state.console = nil
+	end,
+}
+
+-- Client ----------------------------------------------------------------------------------------------------------
+
+P.client_world = {
+	datamodel = "Client",
+	run = function(ctx)
+		local Players = service("Players")
+		local CollectionService = service("CollectionService")
+		local player = Players.LocalPlayer
+		console(ctx)
+		print("[rbxtest] marker cutover")
+
+		-- The first-session hint points at the nearest free solo cabinet (a beacon the client sets in Studio).
+		local got = ctx.waitFor(function()
+			local target = player:GetAttribute("FirstHintTarget")
+			return type(target) == "string" and target ~= ""
+		end, 15, 0.5)
+		local target = player:GetAttribute("FirstHintTarget")
+		local gameType
+		for _, model in CollectionService:GetTagged("GameStation") do
+			if model.Name == target then
+				gameType = model:GetAttribute("GameType")
+			end
+		end
+		ctx.check("hint_client", got and gameType == EXPECT.firstHintType, ("FirstHint targets '%s' (%s)"):format(tostring(target), tostring(gameType)))
+
+		-- The client finds the wheel by tag.
+		local wheel = CollectionService:GetTagged("VenueWheel")[1]
+		local prompt = wheel and wheel:FindFirstChildWhichIsA("ProximityPrompt", true)
+		ctx.check(
+			"wheel_client",
+			prompt ~= nil and (prompt.ActionText .. " / " .. prompt.ObjectText) == EXPECT.wheelPrompt,
+			wheel and ("found at %s"):format(tostring(wheel:GetPivot().Position)) or "no VenueWheel tag on the client"
+		)
+
+		-- Assets: everything the venue refers to loads.
+		local Assets = ctx.use("assets")
+		local venue = workspace:FindFirstChild("Venue")
+		if venue then
+			local collected = Assets.collect(venue)
+			local loaded = Assets.preload(collected.holders, { contentProvider = service("ContentProvider") }, 200, os.clock)
+			ctx.add(Assets.audit("assets", collected, loaded))
+		end
+
+		-- The zone grade: bright in the Prize Hall, the dark look in the loop.
+		local Lighting = service("Lighting")
+		local function floorOf(zone: string): BasePart?
+			local z = venue and venue.Zones and venue.Zones:FindFirstChild("BO_" .. zone)
+			return z and z:FindFirstChild("Floor")
+		end
+		local startRoot = rootOf(player)
+		local spawnAt = startRoot and startRoot.CFrame
+		local function standAt(part: BasePart?)
+			local root = rootOf(player)
+			if root and part then
+				root.CFrame = CFrame.new(part.Position + Vector3.new(0, 5, 0))
+				root.AssemblyLinearVelocity = Vector3.zero
+			end
+		end
+		standAt(floorOf("PrizeHall"))
+		task.wait(3)
+		local hall = { brightness = Lighting.Brightness, ambient = Lighting.Ambient }
+		standAt(floorOf("VideoAlley"))
+		task.wait(3)
+		local loop = { brightness = Lighting.Brightness, ambient = Lighting.Ambient }
+		ctx.check(
+			"zone_grade",
+			hall.brightness >= EXPECT.hallBrightnessMin and loop.brightness <= EXPECT.loopBrightnessMax,
+			("Prize Hall brightness %.2f (warm ambient %s), arcade loop %.2f (ambient %s)"):format(
+				hall.brightness,
+				tostring(hall.ambient),
+				loop.brightness,
+				tostring(loop.ambient)
+			),
+			{ hallBrightness = hall.brightness, loopBrightness = loop.brightness }
+		)
+		local backRoot = rootOf(player)
+		if spawnAt and backRoot then
+			backRoot.CFrame = spawnAt
+		end
+
+		-- The wheel, spun through the remote the client uses.
+		local remote = game.ReplicatedStorage:FindFirstChild("Remotes") and game.ReplicatedStorage.Remotes:FindFirstChild("SpinWheel")
+		for i, id in EXPECT.wheelIds do
+			if not remote then
+				ctx.check("wheel_" .. id, false, "no Remotes.SpinWheel")
+			else
+				if i > 1 then
+					task.wait(3.3) -- the server's short cooldown after a spin
+				end
+				local ok, success, message = pcall(function()
+					return remote:InvokeServer(id)
+				end)
+				ctx.check(
+					"wheel_" .. id,
+					ok and success == true,
+					ok and ("spin returned %s %s"):format(tostring(success), tostring(message or "")) or tostring(success)
+				)
+			end
+		end
+
+		-- Performance at the worst views, a few seconds each.
+		local Perf = ctx.use("perf")
+		local camera = workspace.CurrentCamera
+		local spots = {}
+		local spawnPart = venue and venue.Lobby and venue.Lobby:FindFirstChild("Spawn")
+		if spawnPart then
+			table.insert(spots, { name = "spawn", from = spawnPart.Position + Vector3.new(0, 6, 0), to = spawnPart.Position + Vector3.new(0, 6, -60) })
+		end
+		local plaza = floorOf("EntrancePlaza")
+		if plaza then
+			table.insert(spots, { name = "plaza", from = plaza.Position + Vector3.new(0, 6, 20), to = plaza.Position + Vector3.new(0, 6, -40) })
+		end
+		local wide = venue and venue.Arcade.MogArena.CameraSpots:FindFirstChild("CameraSpot_Wide")
+		local stage = venue and venue.Arcade.MogArena:FindFirstChild("Stage")
+		if wide and stage then
+			table.insert(spots, { name = "arena_wide", from = wide.Position, to = stage:GetPivot().Position })
+		end
+		local rows = Perf.sample(spots, { seconds = EXPECT.perfSeconds, settle = 1 }, {
+			camera = camera,
+			heartbeat = service("RunService").Heartbeat,
+			stats = service("Stats"),
+			wait = task.wait,
+			cframe = CFrame.lookAt,
+			scriptable = Enum.CameraType.Scriptable,
+		})
+		camera.CameraType = Enum.CameraType.Custom
+		ctx.add(Perf.audit("perf", rows, { maxP95Ms = 50 }))
+	end,
+}
+
+P.mog_beats = {
+	datamodel = "Client",
+	run = function(ctx)
+		local Console = ctx.use("console")
+		local logService = service("LogService")
+		local pattern = "%[MogCutscene%] (%S+) at ([%d%.]+) %(planned ([%d%.]+), ([%+%-]?%d+) ms%)"
+		local beats
+		local function read()
+			local entries = Console.snapshot(logService)
+			local start = 1
+			for i, e in entries do
+				if e.message:find("[rbxtest] marker mog", 1, true) then
+					start = i
+				end
+			end
+			beats = Console.extract(table.move(entries, start, #entries, 1, {}), pattern)
+			return #beats > 0 and (beats[#beats][1] == "end" or beats[#beats][1] == "exit")
+		end
+		local finished = ctx.waitFor(read, 90, 1)
+		read()
+		local worst, steadyWorst, late, names = 0, 0, {}, {}
+		for _, b in beats do
+			local ms = math.abs(tonumber(b[4]) or 0)
+			worst = math.max(worst, ms)
+			if ms > EXPECT.beatSteadyMs then
+				table.insert(late, ("%s %+d"):format(b[1], tonumber(b[4]) or 0))
+			else
+				steadyWorst = math.max(steadyWorst, ms)
+			end
+			table.insert(names, b[1])
+		end
+		ctx.check(
+			"mog_beats",
+			finished and #beats >= EXPECT.beatsMin and worst <= EXPECT.beatToleranceMs,
+			("%d beats (%s), worst offset %d ms, %d over %d ms%s"):format(
+				#beats,
+				table.concat(names, " "),
+				worst,
+				#late,
+				EXPECT.beatSteadyMs,
+				if #late > 0 then ": " .. table.concat(late, ", ") else ""
+			),
+			{ beats = #beats, worstMs = worst, steadyWorstMs = steadyWorst, overSteady = #late }
+		)
+	end,
+}
+
+P.client_console = {
+	datamodel = "Client",
+	run = function(ctx)
+		local Console = ctx.use("console")
+		local entries = console(ctx).entries
+		Console.markPhases(entries, "[rbxtest] marker cutover", { "boot", "run" })
+		ctx.add(Console.audit("console_client", entries, ctx.adapterJson("console-allowlist.json")))
+		local connection = ctx.state.console.connection
+		if connection then
+			connection:Disconnect()
+		end
+		ctx.state.console = nil
+	end,
+}
+
+Adapter.expect = EXPECT -- read by tests/specs/adapters.spec.luau, which keeps these numbers in step with the game's data
+
+return Adapter

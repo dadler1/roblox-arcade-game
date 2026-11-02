@@ -1,0 +1,199 @@
+-- The L3 adapter files (tests/adapters): the contract, the budgets, the console allowlist and the rehearsal's
+-- expectations must stay in step with the game's own data, or a rehearsal would pass against a stale
+-- promise. Nothing here needs Studio.
+
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+
+local Audit = require("../../tools/rbxtest/studio/audit")
+local Console = require("../../tools/rbxtest/studio/console")
+local Rehearsal = require("../adapters/rehearsal")
+
+local ADAPTERS = "tests/adapters"
+
+local function readJson(name: string): any
+	return serde.decode("json", fs.readFile(ADAPTERS .. "/" .. name))
+end
+
+return function(t)
+	t.tag("meta", "L3")
+	local VenueLayout = t.load("src/shared/VenueLayout.luau")
+	local VenueBlockout = t.load("src/shared/VenueBlockout.luau")
+	local Config = t.load("src/shared/Config.luau")
+	local Regulars = t.load("src/shared/Regulars.luau")
+
+	-- contract.json against VenueLayout ---------------------------------------------------------------------------
+	t.test("contract.json matches the redesign layout", function()
+		local contract = readJson("contract.json")
+		local layout = VenueLayout.get("redesign")
+		local entry = contract.layouts[tostring(layout.version)]
+		t.check("the contract has an entry for the layout's version", entry ~= nil)
+		if not entry then
+			return
+		end
+		t.equal("the root", entry.root, "Venue")
+		t.equal("the version attribute", entry.attributes.LayoutVersion, layout.version)
+		t.equal("the version attribute name is the one the game writes", contract.versionAttribute, "LayoutVersion")
+
+		local groups = {}
+		for _, slot in layout.stations do
+			groups[slot.gameType] = (groups[slot.gameType] or 0) + 1
+		end
+		local tag = entry.tags[Config.Venue.StationTag]
+		t.check("the station tag is listed", tag ~= nil)
+		t.equal("the station count is the layout's", tag.count, #layout.stations)
+		t.equal("grouped by game type", tag.groupBy, "GameType")
+		t.deepEqual("stations per game type are the layout's", tag.groups, groups)
+		for gameType in tag.groups do
+			t.check(gameType .. " is a game with a seat count", Config.SeatsRequired[gameType] ~= nil)
+		end
+		t.equal("one wheel", entry.tags[Config.Venue.WheelTag].count, 1)
+		t.equal("one challenge pad", entry.tags[Config.Venue.ChallengePadTag].count, 1)
+
+		-- Every required name, once, in the layout's own order (zones, stations, reserved slots, arena hooks, spawn).
+		local required = VenueBlockout.requiredPaths(layout, false)
+		t.deepEqual("the paths are the blockout's required names", entry.paths, required)
+		local seen = {}
+		for _, path in entry.paths do
+			t.check("path listed once: " .. path, not seen[path])
+			seen[path] = true
+		end
+		t.check("the spawn is a required name", seen["Lobby/Spawn"])
+		t.check(
+			"the arena hooks are required names",
+			seen["Arcade/MogArena/Stage"] and seen["Arcade/MogArena/ChallengePad"] and seen["Arcade/MogArena/CameraSpots"]
+		)
+		for _, slot in layout.stations do
+			t.check("station listed: " .. slot.name, seen[VenueBlockout.slotFolder(slot) .. "/" .. slot.name])
+		end
+	end)
+
+	-- budgets.json -------------------------------------------------------------------------------------------------------
+	t.test("budgets.json carries the redesign's budgets", function()
+		local budgets = readJson("budgets.json")
+		t.equal("format", budgets.format, "rbxtest-budgets-1")
+		local byId = {}
+		for _, b in budgets.budgets do
+			t.check("budget id is unique: " .. b.id, byId[b.id] == nil)
+			byId[b.id] = b
+			t.check(b.id .. " has a known metric", b.metric == "parts" or b.metric == "lights" or b.metric == "guis" or b.metric == "triangles")
+			t.check(b.id .. " has a limit", type(b.max) == "number" and b.max > 0)
+			t.check(b.id .. " has a path", type(b.path) == "string")
+		end
+		-- The numbers of docs/arcade-redesign.md section 5.
+		t.equal("Arcade parts without the arena", byId.arcade_parts.max, 1900)
+		t.deepEqual("...the arena is excluded", byId.arcade_parts.exclude, { "Arcade/MogArena" })
+		t.equal("Arcade lights", byId.arcade_lights.max, 18)
+		t.equal("SurfaceGuis venue-wide", byId.venue_guis.max, 90)
+		t.equal("venue parts", byId.venue_parts.max, 5000)
+		t.equal("arena parts", byId.arena_parts.max, 500)
+		t.equal("arena lights", byId.arena_lights.max, 12)
+		t.equal("the crowd is its own budget, as in Config", byId.crowd_parts.max, Config.ArenaCrowd.Budget)
+		t.deepEqual("the arena budget leaves the crowd out", byId.arena_parts.exclude, { "Arcade/MogArena/Fans" })
+		t.check("the tolerance is a fraction", budgets.tolerance >= 0 and budgets.tolerance < 1)
+		t.check("so is the baseline tolerance", budgets.baselineTolerance >= 0 and budgets.baselineTolerance < 1)
+		for _, b in budgets.budgets do
+			t.check(b.id .. " has a baseline within its limit", b.baseline ~= nil and b.baseline <= b.max)
+		end
+	end)
+
+	-- console-allowlist.json -------------------------------------------------------------------------------------------------
+	t.test("the console allowlist documents every entry", function()
+		local allow = readJson("console-allowlist.json")
+		t.deepEqual("no rule is without a pattern or a reason", Console.validate(allow), {})
+		local byPattern = {}
+		for _, rule in allow do
+			byPattern[rule.pattern] = rule
+		end
+		t.check("the Rojo plugin's asset noise is listed", byPattern["203785492"] ~= nil)
+		t.check("the missing asset is listed", byPattern["81504106"] ~= nil)
+		local layoutWarning = byPattern["the saved venue is layout 1 but this build expects layout 2"]
+		local cutOff = byPattern["aisle corners are cut off and were dropped"]
+		t.check(
+			"the layout warning is allowed before the cutover only",
+			layoutWarning ~= nil and table.find(layoutWarning.phases, "boot") ~= nil and #layoutWarning.phases == 1
+		)
+		t.check("the cut-off warning is allowed before the cutover only", cutOff ~= nil and table.find(cutOff.phases, "boot") ~= nil and #cutOff.phases == 1)
+		-- The warning texts are the game's own: a reworded warning would silently stop being matched.
+		local venue = fs.readFile("src/server/Venue.luau")
+		t.check("Venue still warns with the allowlisted words", venue:find("is layout %s but this build expects layout", 1, true) ~= nil)
+		local regular = fs.readFile("src/server/RegularService.luau")
+		t.check("RegularService still warns with the allowlisted words", regular:find("aisle corners are cut off and were dropped", 1, true) ~= nil)
+	end)
+
+	-- rehearsal.luau -------------------------------------------------------------------------------------------------------------
+	t.test("the rehearsal's phases and expectations", function()
+		local datamodels = { Edit = true, Server = true, Client = true }
+		local count = 0
+		for id, phase in Rehearsal.phases do
+			count += 1
+			t.check(id .. " runs in a known datamodel", datamodels[phase.datamodel] == true)
+			t.check(id .. " has a function", type(phase.run) == "function")
+		end
+		t.check("the rehearsal has its phases", count >= 13)
+
+		local expect = Rehearsal.expect
+		t.equal("the number of regulars is the data's", expect.regulars, #Regulars.List)
+		local wheelIds = {}
+		for _, wheel in Config.Wheels do
+			table.insert(wheelIds, wheel.id)
+		end
+		t.deepEqual("the wheels spun are the configured wheels", expect.wheelIds, wheelIds)
+		local solo = {}
+		for gameType, seats in Config.SeatsRequired do
+			if seats == 1 then
+				solo[gameType] = true
+			end
+		end
+		t.deepEqual("the solo game types are the configured one-seat games", expect.soloTypes, solo)
+		t.check("the first hint is a game the first steps guide to", table.find(Config.FirstSteps.Games, expect.firstHintType) ~= nil)
+		t.check("the Prize Hall must be brighter than the arcade look", expect.hallBrightnessMin > Config.ArcadeLook.Brightness)
+		t.check("the arcade look is inside the loop limit", Config.ArcadeLook.Brightness <= expect.loopBrightnessMax)
+		t.equal("the wheel prompt text is the venue's", expect.wheelPrompt, "Open / Prize Wheels")
+	end)
+
+	-- A phase document as a real run posted it ----------------------------------------------------------------------
+	t.test("fixtures/world-phase.json is a real phase document and still adds up", function()
+		local doc = readJson("fixtures/world-phase.json")
+		t.equal("format", doc.format, "rbxtest-phase-1")
+		t.deepEqual("meta", { doc.phase, doc.datamodel }, { "world", "Server" })
+		local summary = Audit.summarize(doc.results)
+		t.deepEqual(
+			"the summary is the rows'",
+			{ summary.total, summary.passed, summary.failed },
+			{ doc.summary.total, doc.summary.passed, doc.summary.failed }
+		)
+		for _, row in doc.results do
+			t.check(
+				row.id .. " has the row fields",
+				type(row.id) == "string" and type(row.ok) == "boolean" and type(row.detail) == "string" and type(row.numbers) == "table"
+			)
+		end
+		local expectedPhase = Rehearsal.phases[doc.phase]
+		t.check("its phase exists in the rehearsal", expectedPhase ~= nil and expectedPhase.datamodel == doc.datamodel)
+	end)
+
+	-- The skills name every phase ---------------------------------------------------------------------------------------------------
+	t.test("the agent skill names every phase and the receiver line", function()
+		local skill = fs.readFile(".claude/skills/studio-rehearsal/SKILL.md")
+		for id in Rehearsal.phases do
+			t.check("the project skill mentions the phase " .. id, skill:find(id, 1, true) ~= nil)
+		end
+		t.check("the project skill takes the Studio lock", skill:find("studio-lock.py acquire", 1, true) ~= nil)
+		t.check("the project skill restores the Config", skill:find("restore", 1, true) ~= nil and skill:find("Layout", 1, true) ~= nil)
+		t.check("the project skill starts the receiver", skill:find("report-receiver.py", 1, true) ~= nil)
+		t.check("the kit skill exists", fs.isFile("tools/rbxtest/skills/studio-rehearsal/SKILL.md"))
+		local kitSkill = fs.readFile("tools/rbxtest/skills/studio-rehearsal/SKILL.md")
+		t.check("the kit skill names the hazards", kitSkill:find("never require", 1, true) ~= nil and kitSkill:find("Studio user at a time", 1, true) ~= nil)
+		local frontmatter = skill:match("^%-%-%-\r?\n(.-)\r?\n%-%-%-") or ""
+		t.check("the project skill has a name", frontmatter:find("name: studio%-rehearsal") ~= nil)
+		t.check("the project skill has a description", frontmatter:find("description:", 1, true) ~= nil)
+	end)
+
+	-- The reports folder ---------------------------------------------------------------------------------------------------------------
+	t.test("reports/ is kept and its contents are ignored", function()
+		t.check("reports/.gitkeep exists", fs.isFile("reports/.gitkeep"))
+		local ignore = fs.readFile(".gitignore")
+		t.check("run reports are git-ignored", ignore:find("reports/*", 1, true) ~= nil and ignore:find("!reports/.gitkeep", 1, true) ~= nil)
+	end)
+end

@@ -1604,6 +1604,22 @@ function MogService.startPractice(player: Player, mode: string?)
 	end, 0.4, 1.6)
 end
 
+-- Studio only (TournamentService auto mode): makes one pick for the player in the read that is open, through
+-- onPick, the handler a client's pick reaches (same throttle, same read check). A random move, no signature.
+-- Returns whether a pick was made.
+function MogService.devPick(player: Player): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	local m = matchOf[player]
+	if not m or m.ended or m.rules.phase ~= "picking" or m.rules.picks[player.UserId] then
+		return false
+	end
+	local before = m.rules.picks[player.UserId]
+	onPick(player, MogMoves.Order[Random.new():NextInteger(1, #MogMoves.Order)], false, m.rules.readsPlayed + 1)
+	return before == nil and m.rules.picks[player.UserId] ~= nil
+end
+
 -- A mog against an NPC regular (docs/arcade-plan.md section 3c). The player
 -- asked for it (one tap on the regular), which is the opt-in; the regular
 -- always accepts. Returns true, or false and a reason for the player.

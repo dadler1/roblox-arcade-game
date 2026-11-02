@@ -17,7 +17,9 @@
 --  * Rewards are fixed Flex points by placing, capped per day. Never tickets,
 --    never random, nothing staked.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -404,8 +406,27 @@ end
 
 -- Start ------------------------------------------------------------------------------------------------------------
 
--- Studio only (DevCommands): "open", "join", "close", "go" (open, join and close) or "state".
+-- Auto mode (Studio only): the player's own matches are played by the server making their picks through
+-- MogService.devPick, the same handler a client's pick reaches. Everything else is real: the sign-up, the
+-- bracket, the regulars' picks, the cutscenes, the results and the Flex awards.
+local autoRun = 0
+
+local function autoDrive(player: Player, run: number)
+	local started = os.clock()
+	while autoRun == run and rules.phase ~= "idle" and rules.phase ~= "results" and os.clock() - started < 900 do
+		task.wait(0.25)
+		if player.Parent and rules.phase == "bracket" then
+			MogService.devPick(player)
+		end
+	end
+end
+
+-- Studio only (DevCommands): "open", "join", "close", "go" (open, join and close), "auto" (go, then play the
+-- player's matches to the end), "result" (a JSON summary), "rebind" or "state".
 function TournamentService.dev(action: string, player: Player?): string
+	if action == "rebind" then
+		return TournamentService.devRebind()
+	end
 	if not rules then
 		return "no tournament (no arena)"
 	end
@@ -419,13 +440,29 @@ function TournamentService.dev(action: string, player: Player?): string
 	elseif action == "close" then
 		rules:forceClose(now())
 		return "closing"
-	elseif action == "go" then
+	elseif action == "go" or action == "auto" then
 		rules:forceOpen(now())
 		if player then
 			join(player)
 		end
 		rules:forceClose(now())
+		if action == "auto" and player then
+			autoRun += 1
+			task.spawn(autoDrive, player, autoRun)
+			return "auto"
+		end
 		return "going"
+	elseif action == "result" then
+		local view = rules:view(now())
+		local matches = {}
+		for _, m in view.matches do
+			table.insert(matches, { name = m.name, state = m.state, a = m.a, b = m.b, winner = m.winner })
+		end
+		local rewardsOut = {}
+		for userId, reward in rewards do
+			rewardsOut[tostring(userId)] = reward
+		end
+		return HttpService:JSONEncode({ phase = view.phase, champion = view.champion, count = view.count, matches = matches, rewards = rewardsOut })
 	end
 	local view = rules:view(now())
 	local parts = { view.phase, ("%d/%d"):format(view.count, view.spots) }
@@ -439,7 +476,9 @@ function TournamentService.isEntrant(player: Player): boolean
 	return rules ~= nil and rules:isEntrant(player.UserId)
 end
 
-function TournamentService.start()
+-- Finds the arena in the current venue: the contestant marks, the big screen's labels and the sign-up
+-- prompt (rebuilt, keeping its enabled state). False, with a warning, when there is no arena.
+local function bindWorld(): boolean
 	local venue = workspace:FindFirstChild("Venue")
 	local arcade = venue and (venue:FindFirstChild("Arcade") or venue:FindFirstChild("ArcadeWing"))
 	local arena = arcade and arcade:FindFirstChild("MogArena")
@@ -447,18 +486,22 @@ function TournamentService.start()
 	local stage = arena and arena:FindFirstChild("Stage")
 	if not arena or not anchor or not stage then
 		warn("[TournamentService] no Mog Arena in the venue, so no tournaments")
-		return
+		return false
 	end
+	local found: { Vector3 } = {}
 	for _, child in stage:GetChildren() do
 		local n = child:GetAttribute("Contestant")
 		if n and child:IsA("BasePart") then
-			marks[n] = child.Position
+			found[n] = child.Position
 		end
 	end
-	if not marks[1] or not marks[2] then
+	if not found[1] or not found[2] then
 		warn("[TournamentService] the stage has no contestant marks, so no tournaments")
-		return
+		return false
 	end
+	marks = found
+	table.clear(labels)
+	table.clear(shown)
 	local display = arena:FindFirstChild("Screen") and arena.Screen:FindFirstChild("Display")
 	local gui = display and display:FindFirstChild("ScreenGui")
 	if gui then
@@ -470,9 +513,10 @@ function TournamentService.start()
 		end
 	end
 
-	rules = TournamentRules.new(os.time())
-	rules:schedule(now(), cfg.FirstSignupDelay)
-
+	local wasEnabled = prompt ~= nil and prompt.Enabled
+	if prompt then
+		prompt:Destroy()
+	end
 	local p = Instance.new("ProximityPrompt")
 	p.Name = "TournamentPrompt"
 	p.ActionText = "Sign up"
@@ -480,7 +524,7 @@ function TournamentService.start()
 	p.HoldDuration = 0
 	p.MaxActivationDistance = cfg.PromptDistance
 	p.RequiresLineOfSight = false
-	p.Enabled = false
+	p.Enabled = wasEnabled
 	p.Parent = anchor
 	prompt = p
 	p.Triggered:Connect(function(player)
@@ -490,6 +534,28 @@ function TournamentService.start()
 			onJoin(player, true)
 		end
 	end)
+	return true
+end
+
+-- Studio only (DevCommands "tournament rebind"): finds the arena again, for a rehearsal that swaps the
+-- venue after the service started (the marks, the screen and the prompt belong to the arena it found).
+function TournamentService.devRebind(): string
+	if not RunService:IsStudio() then
+		return "Studio only"
+	end
+	if not rules then
+		return "no tournament (no arena at start)"
+	end
+	return if bindWorld() then "rebound" else "no arena"
+end
+
+function TournamentService.start()
+	if not bindWorld() then
+		return
+	end
+
+	rules = TournamentRules.new(os.time())
+	rules:schedule(now(), cfg.FirstSignupDelay)
 
 	MogService.setBusyCheck(TournamentService.isEntrant)
 	Net.event("TournamentJoin").OnServerEvent:Connect(onJoin)
