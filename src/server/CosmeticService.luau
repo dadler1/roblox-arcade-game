@@ -58,49 +58,68 @@ local function applyPet(player: Player, character: Model, item: Catalog.Item?)
 	if not item or not root then
 		return
 	end
-	local start = root.CFrame * CFrame.new(3, 1, 2)
+	local home = Config.PetMotion.Home
 	-- A real model follows by its PrimaryPart; the primitive is one part.
 	local pet: Instance
 	local body: BasePart
 	local model = CosmeticAssets.clone(item) :: Model?
 	if model then
 		body = model.PrimaryPart :: BasePart
-		model:PivotTo(start)
 		pet = model
 	else
 		local part = makePart(item, Vector3.new(1.6, 1.6, 1.6))
-		part.CFrame = start
 		body = part
 		pet = part
 	end
 	pet.Name = player.Name .. "_Pet"
+	-- A model can float higher (PetHover, studs) and pick how it moves
+	-- (PetStyle, see Config.PetMotion). The client's PetAnimator moves the
+	-- anchor around this home position.
+	local hover = tonumber(pet:GetAttribute("PetHover")) or 0
+	if hover ~= hover then
+		hover = 0
+	end
+	home += Vector3.new(0, math.clamp(hover, 0, Config.PetMotion.MaxHover), 0)
+	if model then
+		model:PivotTo(root.CFrame * CFrame.new(home))
+	else
+		body.CFrame = root.CFrame * CFrame.new(home)
+	end
 
 	local petAttach = Instance.new("Attachment")
+	petAttach.Name = "PetAttach"
 	petAttach.Parent = body
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "PetAnchor"
-	anchor.Position = Vector3.new(3, 1, 2)
+	anchor.Position = home
+	anchor:SetAttribute("Home", home)
+	anchor:SetAttribute("PetStyle", pet:GetAttribute("PetStyle"))
+	anchor:SetAttribute("PetTricks", pet:GetAttribute("PetTricks"))
 	anchor.Parent = root
 
 	local align = Instance.new("AlignPosition")
 	align.Attachment0 = petAttach
 	align.Attachment1 = anchor
-	align.Responsiveness = 18
+	align.Responsiveness = Config.PetMotion.PositionResponsiveness
 	align.MaxForce = 1e5
 	align.Parent = body
 	local orient = Instance.new("AlignOrientation")
 	orient.Attachment0 = petAttach
 	orient.Attachment1 = anchor
-	orient.Responsiveness = 12
+	orient.Responsiveness = Config.PetMotion.OrientationResponsiveness
 	orient.Parent = body
 
 	pet.Destroying:Connect(function()
 		anchor:Destroy()
 	end)
 	pet.Parent = petsFolder
-	pcall(function()
+	local owned, ownerError = pcall(function()
 		body:SetNetworkOwner(player)
 	end)
+	if not owned then
+		-- Without it the pet is simulated by the server and never animates.
+		warn(("[CosmeticService] could not give %s their pet: %s"):format(player.Name, tostring(ownerError)))
+	end
 	pets[player] = pet
 end
 

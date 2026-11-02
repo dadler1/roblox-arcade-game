@@ -451,6 +451,91 @@ Config.Wear = {
 	RefitDelay = 0.15, -- seconds to wait after a scale change before re-fitting
 }
 
+-- How a following pet moves (PetMotion). A pet model can pick a style with the
+-- attribute PetStyle and float higher with PetHover (studs). Angles in radians,
+-- speeds in studs per second, relative to the player's facing.
+Config.PetMotion = {
+	DefaultStyle = "Float",
+	Home = Vector3.new(3, 1, 2), -- where the pet hovers, relative to the player's root part
+	MaxHover = 3, -- the most a model's PetHover attribute can lift it (studs)
+	PositionResponsiveness = 18, -- how tightly the pet's physics follows the anchor
+	OrientationResponsiveness = 45, -- high enough that quick wiggles and nods show
+	MaxStep = 0.1, -- longest frame the motion integrates in one go (seconds)
+	LeanResponse = 7, -- how fast the pet's lean and trail catch up (per second)
+	Hop = { Stiffness = 140, Damping = 9 }, -- the springy bounce after the player jumps
+	IdleSpeed = 2, -- under this many studs per second the player counts as idle
+	TrickEvery = { min = 3, max = 6 }, -- seconds between idle tricks
+	-- Cute idle tricks a pet plays now and then while its player stands still.
+	-- Each style lists the tricks it uses; a pet model can pick its own with the
+	-- attribute PetTricks (names separated by commas).
+	Tricks = {
+		Wiggle = { dur = 1.3, roll = 0.4, hz = 3.5 }, -- a happy shake
+		Twirl = { dur = 1.1, hop = 0.35 }, -- one full spin with a little lift
+		Hop = { dur = 1.2, height = 0.55, hops = 2 }, -- two quick hops
+		Nod = { dur = 1.4, pitch = 0.3, nods = 2 }, -- a "yes" nod
+		Nuzzle = { dur = 2.2, toward = 1.3, bob = 0.12 }, -- floats over to its player and back
+	},
+	Styles = {
+		-- A slow bob and sway, leaning into the player's movement.
+		Float = {
+			bobAmp = 0.22,
+			bobHz = 0.55,
+			swayRoll = 0.07,
+			swayRollHz = 0.4,
+			swayYaw = 0.12,
+			swayYawHz = 0.3,
+			driftRadius = 0,
+			driftHz = 0,
+			leanPerSpeed = 0.012,
+			leanMax = 0.25,
+			rollPerSpeed = 0.01,
+			rollMax = 0.2,
+			trailPerSpeed = 0.03,
+			trailMax = 0.7,
+			tricks = { "Wiggle", "Nod" },
+			hopImpulse = 3,
+		},
+		-- A hoppy pet: quicker, bigger bobs and a bigger hop.
+		Bounce = {
+			bobAmp = 0.38,
+			bobHz = 1.15,
+			swayRoll = 0.1,
+			swayRollHz = 1.1,
+			swayYaw = 0.08,
+			swayYawHz = 0.6,
+			driftRadius = 0,
+			driftHz = 0,
+			leanPerSpeed = 0.014,
+			leanMax = 0.3,
+			rollPerSpeed = 0.012,
+			rollMax = 0.25,
+			trailPerSpeed = 0.02,
+			trailMax = 0.5,
+			tricks = { "Hop", "Twirl" },
+			hopImpulse = 6,
+		},
+		-- A lazy drift in a small circle, like a jellyfish or a cloud.
+		Glide = {
+			bobAmp = 0.3,
+			bobHz = 0.35,
+			swayRoll = 0.05,
+			swayRollHz = 0.25,
+			swayYaw = 0.2,
+			swayYawHz = 0.2,
+			driftRadius = 0.4,
+			driftHz = 0.18,
+			leanPerSpeed = 0.01,
+			leanMax = 0.2,
+			rollPerSpeed = 0.008,
+			rollMax = 0.15,
+			trailPerSpeed = 0.04,
+			trailMax = 0.9,
+			tricks = { "Nuzzle", "Twirl" },
+			hopImpulse = 2,
+		},
+	},
+}
+
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }
 
 Config.RarityColors = {
