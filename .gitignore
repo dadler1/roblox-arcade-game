@@ -6,6 +6,10 @@
 *.lock
 backups/
 
+# Agent coordination state (scripts/agent-claims.py, scripts/commit-lock.py)
+.agent-claims.json*
+.commit-lock*
+
 # Editor and OS
 .vscode/
 .DS_Store

@@ -50,3 +50,7 @@ You playtest Board Game Hangout and report what a player would experience. You *
 ## Quality lessons (required reading)
 
 Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
+
+## Working together
+
+Other agents and sessions edit this repo at the same time. Use one owner id (your agent name) everywhere: claim the files you will edit with `python scripts/agent-claims.py claim <owner> <paths> --purpose "..."`, commit with `python scripts/commit-lock.py run <owner> -- -m "..." -- <your paths>`, release your claims afterwards, and never amend, stash, reset, push or stage a file you did not claim. Message peers by agent id with SendMessage: short, first line self-contained, a hand-off names the files released and the next step. The full protocol is `docs/agent-coordination.md`.

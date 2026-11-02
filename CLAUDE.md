@@ -91,6 +91,13 @@ Test at the cheapest layer that can see the bug. `docs/testing.md` explains each
 - **Trello:** keep a card-id table in the session notes folder at sprint start. Never call `trelloReadCard` `list_by_board` for a whole board (it returned 212k characters); use `list_by_list` with a small `limit`. Each `move` echoes the card description, so keep descriptions short and put detail in comments.
 - **Subagents:** reviewers write long output to a file and return a table. If an agent has no write tool it returns the report inline. Give Opus only to cards that touch `DataService`, `ShopService` or `ProcessReceipt`.
 
+**Working together** (several agents and sessions share this one working tree; the full protocol is `docs/agent-coordination.md`):
+- **Name yourself.** Pick an owner id (`main`, `sign-agent`) and use it everywhere below.
+- **Claim before you edit.** `python scripts/agent-claims.py claim <owner> <paths or globs> --purpose "..."`; `check <owner> <paths>` before you stage; `release <owner>` right after you commit. Exit 1 prints the holder: wait or message them, never edit their file.
+- **Commit with the lock.** Hold `.commit-lock` only around check + commit: `python scripts/commit-lock.py run <owner> -- -m "..." -- <your paths>` (or `acquire`, `git commit`, `release`). Name your files after the second `--` so other agents' staged files stay out of your commit.
+- **Stage only what you claimed**, by path. Never `git commit --amend`, `git stash`, `git reset`, `git checkout -- <file>`, `git rebase` or `git push`. Fix a bad commit with a new one.
+- **A red check from another agent's claimed file is theirs to fix.** The hook names the holder; wait a minute and retry.
+
 ## Skills
 
 Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each came from). Roblox's own `rbx-*` skills load through the Studio MCP `skill` tool. Use the skill that fits the task:
