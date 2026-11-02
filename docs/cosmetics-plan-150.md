@@ -2,6 +2,22 @@
 
 Daniel's goal (2026-11-01): 150 different cosmetics at launch. Today there are 47 (15 in the catalog, 32 candidates in `ServerStorage.CosmeticCandidates`, see `docs/cosmetics-batch-1.md`). This plan gets to 150 in waves of about 10, in the same rhythm as batches 1 to 3. It replaces the 40-item launch pool in `docs/design.md` once Daniel approves it.
 
+## Status (2026-11-02): 150 reached
+
+The count is **150 items: 15 in the catalog and 135 candidates** in `ServerStorage.CosmeticCandidates` (every one passes `CosmeticAssets.problems`). The 25 animations and emotes Daniel was going to make were replaced by 25 more meshes, so the final split differs from the targets below. The emote and animation briefs in `docs/cosmetics-batch-1.md` stay as optional extras.
+
+| Kind | Catalog | Candidates | Total |
+| --- | --- | --- | --- |
+| Pet | 4 | 54 | 58 |
+| Hat | 3 | 46 | 49 |
+| Back item | 3 | 35 | 38 |
+| Animation | 2 | 0 | 2 |
+| Emote | 3 | 0 | 3 |
+| **Total** | **15** | **135** | **150** |
+
+Rarity: 60 Common, 45 Rare, 30 Epic, 15 Legendary (exactly the proposed split). 77 candidates carry a particle effect (every Rare, Epic and Legendary mesh item). Wave tables are in `docs/cosmetics-waves.md`. ArcadeColossus became ArcadeMascot (moderation), and four weak items were re-rolled on 2026-11-02 (SkateDeck, PoolFloatRing, SoftHalo, GoldenCape). Still open: CraneBot has no claw, and a few back items are small as modelled (the wear scale enlarges them).
+
+The sections below are the original plan, kept for the reasoning.
 ## Targets
 
 | Kind | Have | Target | To make | Made by |

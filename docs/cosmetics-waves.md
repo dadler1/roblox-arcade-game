@@ -861,3 +861,15 @@ Waves of new candidates for `docs/cosmetics-plan-150.md`. Same method and rules 
 - **Screenshot:** A purple arcade cabinet with a smiling screen, waving hands and a hover ring. The venue's own mascot.
 - **Catalog entry:** `add({ id = "ArcadeMascot", name = "Arcade Mascot", kind = "Pet", rarity = "Legendary", model = "ArcadeMascot" })`
 
+## Re-rolls of 2026-11-02
+
+Four weak items were generated again with `generate_mesh` and replaced in `CosmeticCandidates` (the old versions are kept in `ServerStorage.ArtDrafts.CosmeticBatch1Raw.Replaced`). The ids and rarities stay the same.
+
+| Id | Published asset id | Mesh / texture | Tris | Result |
+| --- | --- | --- | --- | --- |
+| SkateDeck | 129309383826712 | 111830245538127 / 93197691438934 | 792 | A mint board with a sunburst and yellow wheels; clearly a skateboard now. Small (0.24 x 0.19 x 0.60), enlarged by the wear scale |
+| PoolFloatRing | 71482060226112 | 129694739278364 / 125066072608474 | 800 | A pink and cream striped donut tube; reads as a float ring. Still small (0.60 x 0.19 x 0.60) |
+| SoftHalo | 131536803034568 | 72798157974239 / 101870711971145 | 1500 | A thick cream band with gold star gems and two floating cream-gold rings; much bigger and clearer. The rings are paler than asked |
+| GoldenCape | 86228314102961 replaced by 83809569088882 | 97425108131748 / 123954603162260 | 3972 | A gold cape with a white fur collar and a red lining; gold, not peach. Folded shape is small (0.56 x 0.42 x 0.80) |
+
+The first three keep their particle emitter (copied from the old version). Not re-rolled: CraneBot (no claw), the optional teeth on HoverRex and ShadesShark.
