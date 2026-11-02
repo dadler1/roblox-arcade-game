@@ -183,6 +183,8 @@ return function(t)
 		for kind in byKind do
 			t.check(kind .. " has a Common once any item carries it", commons[kind] == true)
 		end
-		t.check("walk is on three live items", byKind.walk == 3)
+		t.equal("walk is on six items", byKind.walk, 6)
+		t.equal("friendFinder is on three items", byKind.friendFinder, 3)
+		t.equal("fastReveal is on three items", byKind.fastReveal, 3)
 	end
 end

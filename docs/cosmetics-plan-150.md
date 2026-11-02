@@ -18,6 +18,18 @@ The count is **150 items: 15 in the catalog and 135 candidates** in `ServerStora
 Rarity: 60 Common, 45 Rare, 30 Epic, 15 Legendary (exactly the proposed split). 77 candidates carry a particle effect (every Rare, Epic and Legendary mesh item). Wave tables are in `docs/cosmetics-waves.md`. ArcadeColossus became ArcadeMascot (moderation), and four weak items were re-rolled on 2026-11-02 (SkateDeck, PoolFloatRing, SoftHalo, GoldenCape). Still open: CraneBot has no claw, and a few back items are small as modelled (the wear scale enlarges them).
 
 The sections below are the original plan, kept for the reasoning.
+## Registered (2026-11-02)
+
+Daniel approved registering them. All 135 candidates are now entries in `src/shared/Catalog.luau` (wave 2 block, id, name, kind, rarity, model; two names shortened to fit 18 characters: Butterfly Clip, Astro Helmet) and their models are copied into `ReplicatedStorage.Assets.Cosmetics` in the place (the candidates also stay in `ServerStorage.CosmeticCandidates`). The ticket wheels now draw from 150 items: 60 Common, 45 Rare, 30 Epic, 15 Legendary, and `tests/lib/economy.luau` uses the same counts (a casual player reaches half the catalog in about 101 days with quests and the gift, 155 without). Nine candidates carry a perk of a switched-on kind: SprintPup, PulseWolf, VoltEagle (walk), KitFox, LanternPack, PlanetRingHat (friendFinder), PropellerCap, RocketPack, SparkFox (fastReveal). Checked in a Studio playtest: every Catalog model exists with the right class and `CosmeticAssets.problems` is empty for all 145 model items; hats, back items and a pet equip and show; a perk follows the worn item; 11 wheel spins ran.
+
+Not done, and why it matters before this goes live:
+- **Place file.** The models live in the place, not in git. Nothing is saved or published: Daniel must save the place.
+- **Generated-mesh ownership.** The meshes belong to Daniel's user, the place to the group; whether other players' clients load them live is unverified (private-publish test still to run). Without it the tiles and worn items could be invisible live.
+- **Icons.** No item has an icon yet, so tiles and reveals show the kind name. A capture-and-upload pass for 135 icons is needed.
+- **Load time.** All 145 models sit in ReplicatedStorage and download to every client; move them to a streamed or ServerStorage path before launch.
+- **Customize.** 150 items need filters and counts by kind and rarity.
+- **Items that were not registered as perks:** every kind that waits for card B or an unbuilt feature (arcadeBonus, questSwap, outfitSlot, photoPlus, giftShield, djRequest, emoteSlot) stays untagged.
+
 ## Targets
 
 | Kind | Have | Target | To make | Made by |

@@ -54,11 +54,11 @@ Economy.ASSUMPTIONS = {
 -- Config.DailyGift.Rewards (5 on stamps 1 to 6, 15 on stamp 7); a
 -- claim needs one counted match that day and a missed day never resets it, so a
 -- player who plays every day claims every day.
--- The catalog is the design number (40 items, 16/12/8/4); Catalog.luau holds
--- placeholders until the launch set exists.
+-- The catalog is the launch set: 150 items, 60/45/30/15 (docs/cosmetics-plan-150.md). Catalog.luau holds the
+-- same count by rarity once the 135 wave-2 items are registered.
 Economy.QUEST_ASSUMPTIONS = {
 	questMinutes = 8,
-	catalog = { Common = 16, Rare = 12, Epic = 8, Legendary = 4 },
+	catalog = { Common = 60, Rare = 45, Epic = 30, Legendary = 15 },
 }
 
 -- What the nth daily gift claim (1, 2, ...) pays: the calendar's step for that claim,
