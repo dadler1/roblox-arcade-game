@@ -653,9 +653,16 @@ P.tournament_start = {
 	run = function(ctx)
 		local dev = devHook(ctx)
 		dev("stand")
-		local answer = tostring(dev("tournament", "auto"))
+		-- The casual mog just before keeps the player busy through its 8 s rematch window, and a busy player cannot join
+		-- (the sign-up then closes empty and the tournament goes back to idle), so ask again until the bracket stands.
+		local answer, state = "", ""
+		local started = ctx.waitFor(function()
+			answer = tostring(dev("tournament", "auto"))
+			state = tostring(dev("tournament", "state"))
+			return state:find("^bracket") ~= nil
+		end, 25, 2)
 		ctx.state.tournamentStarted = os.clock()
-		ctx.check("tournament_start", answer == "auto", "sign-up opened, joined and closed: " .. answer)
+		ctx.check("tournament_start", started and answer == "auto", "sign-up opened, joined and closed: " .. answer .. "; " .. state:sub(1, 40))
 	end,
 }
 

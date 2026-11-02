@@ -174,9 +174,8 @@ One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtes
 
 - `ContentId 203785492` (asset type mismatch, from the Rojo plugin) and `81504106` (not found): allowlisted.
 - Before the cutover the build warns that the saved venue is layout 1, and `RegularService` finds its aisle corners cut off (the old venue is still the world): allowlisted before the cutover only.
-- **Known defect, allowlisted with a reason:** every mog start prints `ContextActionService could not find the function passed in` twice on the client.
 - Not done in Phase 2: the L3 fidelity checks for the L2 fakes (receipt delivery order, DataStore throttling and yields). `Sit` timing is exercised by the `stations` phase.
-- The `suspense` beat of a mog starts 55 to 70 ms after its plan (the other beats within 18 ms), so the audit allows 100 ms per beat and reports how many exceed 25 ms. The manual rehearsal saw 1 to 5 ms because nobody picked.
+- Every beat of the casual mog must start within 25 ms of its plan. The `suspense` beat used to be 55 to 70 ms late (the server sent the plan at the moment the beat was due); `Config.MogCutscene.RevealLeadSeconds` now plans it 0.15 s after the read resolves. The client's server-clock estimate wanders by about 20 ms inside a run, so the worst beat is typically 15 to 22 ms.
 
 ## Testability rules for game code
 

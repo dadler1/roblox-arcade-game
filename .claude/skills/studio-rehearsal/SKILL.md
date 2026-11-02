@@ -40,8 +40,8 @@ The phase `refresh` (Server datamodel) installs the kit from the receiver again,
 | 5 | `client_world` | Client | the first-session hint beacon, the wheel by tag, assets, the zone grade (Prize Hall against the loop), the wheel spun as Basic, Epic and SuperEpic, performance at three views |
 | 6 | `stations` | Server | sits at one station of each of the 10 game types and starts the solo ones |
 | 7 | `mog_start` | Server | `("mog","win")` against the practice bot |
-| 8 | `mog_beats` | Client | waits for the end of the cutscene and checks every beat started within 100 ms of its plan (the `suspense` beat is 55 to 70 ms late by design of the message path; the others land within 18 ms) |
-| 9 | `tournament_start` | Server | `("tournament","auto")`: sign-up, bracket |
+| 8 | `mog_beats` | Client | waits for the end of the cutscene and checks every beat started within 25 ms of its plan (typically 15 to 22 ms at worst: the client's server-clock estimate wanders by about 20 ms) |
+| 9 | `tournament_start` | Server | `("tournament","auto")`: sign-up, bracket (asks again until the bracket stands: the player is busy through the casual mog's 8 s rematch window and cannot join) |
 | 10 | `tournament_wait` | Server | waits up to 120 s for the champion (a tournament takes 30 to 50 s); if it says "call tournament_wait again", do. Make this its own call, not one call with `tournament_start`: that once timed out |
 | 11 | `server_console`, `client_console` | Server, Client | the console budget against `tests/adapters/console-allowlist.json` |
 | 12 | stop play | | `start_stop_play` with `is_start` false |
