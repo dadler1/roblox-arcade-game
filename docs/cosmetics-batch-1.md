@@ -1,6 +1,6 @@
 # Cosmetics batch 1 and 2 (candidates, not in the catalog)
 
-Made on 2026-11-01 with Studio `generate_mesh` for the cosmetics pool. **Batch 1:** 10 items (5 Common, 3 Rare, 2 Epic) over pets, hats and back items; three of them were re-rolled the same day. **Batch 2** (further down): 12 cute floating pets with procedural idle animation. 22 candidates in all. They are **not** in `src/shared/Catalog.luau` and **not** in `ReplicatedStorage.Assets.Cosmetics`. They live in `ServerStorage.CosmeticCandidates` (22 items) in the "The Mog Arcade" place until the private-publish test shows generated meshes load for other players (see "Why they are held back"). The raw generations are in `ServerStorage.ArtDrafts.CosmeticBatch1Raw`.
+Made on 2026-11-01 with Studio `generate_mesh` for the cosmetics pool. **Batch 1:** 10 items (5 Common, 3 Rare, 2 Epic) over pets, hats and back items; three of them were re-rolled the same day. **Batch 2** (further down): 12 cute floating pets with procedural idle animation. **Batch 3:** 10 bolder, sportier and techier pets, added because batch 2 leaned cutesy. 32 candidates in all. They are **not** in `src/shared/Catalog.luau` and **not** in `ReplicatedStorage.Assets.Cosmetics`. They live in `ServerStorage.CosmeticCandidates` (32 items) in the "The Mog Arcade" place until the private-publish test shows generated meshes load for other players (see "Why they are held back"). The raw generations are in `ServerStorage.ArtDrafts.CosmeticBatch1Raw`.
 
 **The place must be saved by Daniel to keep the candidates.** They only exist in the open Studio session. Claude cannot save or publish the place. The mesh and texture ids below survive anyway: every candidate can be rebuilt from them (see "Rebuilding from ids").
 
@@ -224,9 +224,110 @@ The pets are single static meshes, so they are animated by code and not by keyfr
 - **Checked in a playtest** with a candidate pet in the pet slot (Cloud Puff, then Prize Bear), read from the server: the idle bob and drift match the config (a y range of 0.54 for the Glide bob of 0.3, and an x and z drift of 0.4); a nod reached 0.23 rad of the 0.3 commanded, after raising the pet's orientation responsiveness from 12 to 45 (before that, tricks were damped to about a third); the Prize Bear's nuzzle moved it from x = 3.0 to 1.74 (toward the player) every 5 to 10 seconds; running at 16 studs/s leaned the pet 0.195 rad nose-down; and a jump kicked a hop. A screenshot showed the Cloud Puff floating at shoulder height beside the avatar. **Not verified:** how it looks to a second player over a real network, and on phones.
 - **Reduced motion:** there is no setting for it yet. The motion is small (a bob under 0.4 studs, tricks under 2.5 seconds). If the Select review wants one, `Config.PetMotion.TrickEvery` and the style amplitudes are the knobs.
 
+## Batch 3: bolder pets
+
+Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and the game needs pets that boys will want too. These 10 pets are bolder, sportier and techier: saturated colours instead of pastel, confident looks, hover boards, visors, armour plates and gold. They sit beside the cute ones and do not replace them. 4 Common, 3 Rare, 2 Epic and 1 Legendary. Same generation method as batch 2 (`generate_mesh`, `segmentation = none`, prompts with colours in them, 3 at a time) and the same pet motion system, with two new bolder idle tricks. Prompts ended with the same style boilerplate as batch 1, but with "Bold saturated colours, cool confident expression" in place of the kawaii and pastel wording. In player-facing text these are never called "boys' pets": the brief was "bold, cool, sporty" for the artists only.
+
+| id | Name | Rarity | Tris | Size (studs) | Motion style, hover | Idle tricks |
+| --- | --- | --- | --- | --- | --- | --- |
+| `SprintPup` | Sprint Pup | Common | 800 | 1.36 x 1.70 x 1.38 | Bounce, hover 0.3 | Flip, Hop |
+| `HoverRex` | Hover Rex | Common | 800 | 1.50 x 1.75 x 1.83 | Bounce, hover 0.3 | Hop, Flip |
+| `RivetBot` | Rivet Bot | Common | 800 | 1.39 x 1.90 x 1.39 | Float, hover 0.5 | Nod, Orbit |
+| `HoverRacer` | Hover Racer | Common | 800 | 1.44 x 1.10 x 1.94 | Float, hover 0.5 | Orbit, Wiggle |
+| `ShadesShark` | Shades Shark | Rare | 1,500 | 1.34 x 1.70 x 1.60 | Glide, hover 0.5 | Nod, Orbit |
+| `PulseWolf` | Pulse Wolf | Rare | 1,500 | 1.40 x 2.00 x 1.86 | Bounce, hover 0.3 | Hop, Nod |
+| `GamerGorilla` | Gamer Gorilla | Rare | 1,498 | 1.64 x 2.00 x 1.32 | Bounce, hover 0.4 | Wiggle, Hop |
+| `MechRaptor` | Mech Raptor | Epic | 2,500 | 1.21 x 2.10 x 2.50 | Float, hover 0.5 | Flip, Orbit |
+| `VoltEagle` | Volt Eagle | Epic | 2,490 | 2.11 x 1.60 x 1.33 | Glide, hover 0.8 | Orbit, Twirl |
+| `TrophyTitan` | Trophy Titan | Legendary | 3,750 | 1.82 x 2.24 x 1.70 | Float, hover 0.6 | Nod, Twirl |
+
+### SprintPup (Pet, Common, 800 tris)
+- **Prompt:** A cool sporty bulldog pup pet riding a small hovering skateboard: a chunky tan and white bulldog with a confident grin, a red racing headband, a small silver spiked-stud collar, big round dark eyes, floppy ears, standing on a short black skateboard deck with glowing cyan underside lights. Bold saturated colours, cool confident expression. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://122454063355207`, texture `rbxassetid://125540478614337`, published `121807824981394`.
+- **Screenshot:** A tan-and-white bulldog in a red headband and studded collar, riding a black hover board with cyan lights. Reads as sporty and tough but friendly. The board is slightly wide and black.
+- **Catalog entry:**
+  `add({ id = "SprintPup", name = "Sprint Pup", kind = "Pet", rarity = "Common", model = "SprintPup" })`
+
+### HoverRex (Pet, Common, 800 tris)
+- **Prompt:** A cool baby T-rex pet riding a small hovering hoverboard: a chunky bright green dinosaur with orange stripes down its back, a big confident toothy grin with rounded friendly teeth, big round yellow eyes, tiny arms, a thick tail, standing on a flat orange hoverboard with glowing cyan edges. Bold saturated colours, cool confident expression. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://76693803019512`, texture `rbxassetid://138517687007105`, published `103259909268943`.
+- **Screenshot:** Planned as Pocket Rex; renamed on the researcher's advice ("Pocket" echoes a monster-catching franchise). A bright green baby T-rex with a wide grin on an orange hoverboard. The grin shows rounded teeth; the researcher preferred no teeth, so re-roll it if that matters.
+- **Catalog entry:**
+  `add({ id = "HoverRex", name = "Hover Rex", kind = "Pet", rarity = "Common", model = "HoverRex" })`
+
+### RivetBot (Pet, Common, 800 tris)
+- **Prompt:** A chunky boxy little robot pet hovering in the air: a rounded cobalt-blue metal body with white panels, a wide glowing orange visor with two round eyes, a small antenna with a yellow ball on top, thick stubby arms with round hands, a round hover pad glowing cyan underneath, and a bold number-free yellow stripe across the chest. Cool friendly look, bold saturated colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://137172156486438`, texture `rbxassetid://140024761790514`, published `85245671081485`.
+- **Screenshot:** A cobalt-blue boxy robot with an orange visor, an antenna and a blue hover pad. Friendly and bold; the first of three robots in the set.
+- **Catalog entry:**
+  `add({ id = "RivetBot", name = "Rivet Bot", kind = "Pet", rarity = "Common", model = "RivetBot" })`
+
+### HoverRacer (Pet, Common, 800 tris)
+- **Prompt:** A cool little hover car pet floating in the air: a chunky rounded racing coupe in glossy bright red with two white racing stripes, a dark tinted bubble windshield, four fat black hover discs with glowing cyan rims instead of wheels, a small rear spoiler, and yellow headlights. No people, no logos, no letters or numbers. Bold saturated colours, cool look. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://91426575328837`, texture `rbxassetid://117153716136680`, published `88685372279604`.
+- **Screenshot:** A glossy red toy race car with white stripes, a spoiler and cyan-rimmed hover wheels; no logos or people. It has no face. The researcher noted there is no evidence yet that vehicle pets sell, so treat it as a test: if it is equipped less than the others, add no more vehicles.
+- **Catalog entry:**
+  `add({ id = "HoverRacer", name = "Hover Racer", kind = "Pet", rarity = "Common", model = "HoverRacer" })`
+
+### ShadesShark (Pet, Rare, 1,500 tris)
+- **Prompt:** A cool little shark pet floating in the air: a chunky steel-blue shark with a white belly, a big confident grin with rounded friendly teeth, black sunglasses with orange lenses, a tall rounded dorsal fin, a thick gold chain necklace, small side fins and a strong tail fin. Bold saturated colours, cool confident look. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://94339885790312`, texture `rbxassetid://108199360394859`, published `127498091120628`.
+- **Screenshot:** A steel-blue shark with orange-lens sunglasses, a gold chain and a tall dorsal fin, grinning. The sunglasses are the clear hero feature. Clear silhouette.
+- **Catalog entry:**
+  `add({ id = "ShadesShark", name = "Shades Shark", kind = "Pet", rarity = "Rare", model = "ShadesShark" })`
+
+### PulseWolf (Pet, Rare, 1,500 tris)
+- **Prompt:** A sleek wolf pup pet standing on a small glowing hover disc: dark charcoal-blue fur with bright glowing cyan neon stripes along its back and tail, pointed ears, glowing cyan eyes, a confident smirk, a fluffy chest, chunky paws, and a round cyan glowing hover disc under its feet. Cool, bold look, friendly not scary. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://108749243999678`, texture `rbxassetid://100867850973063`, published `93244259297442`.
+- **Screenshot:** Planned as Neon Wolf; renamed because "Neon" is a named variant tier in the biggest pet game and clashes with our no-variants rule. A dark blue wolf pup with cyan eyes and a cyan hover disc. Rather monochrome blue; the stripes are faint. No fangs.
+- **Catalog entry:**
+  `add({ id = "PulseWolf", name = "Pulse Wolf", kind = "Pet", rarity = "Rare", model = "PulseWolf" })`
+
+### GamerGorilla (Pet, Rare, 1,498 tris)
+- **Prompt:** A cool chunky gorilla pet floating on a small glowing hover disc: a big rounded dark grey-blue gorilla with a lighter face, a confident grin, a red and black gaming headset with a boom microphone, thick arms holding a chunky arcade game controller with colourful buttons, and a wide barrel chest. Friendly not scary, bold saturated colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://123916021451420`, texture `rbxassetid://98988263956033`, published `94096426736084`.
+- **Screenshot:** A broad dark-blue gorilla in a red headset, holding a game controller, on a hover disc. Gentle-tough and arcade-themed. Generic controller, no console shape.
+- **Catalog entry:**
+  `add({ id = "GamerGorilla", name = "Gamer Gorilla", kind = "Pet", rarity = "Rare", model = "GamerGorilla" })`
+
+### MechRaptor (Pet, Epic, 2,500 tris)
+- **Prompt:** A cool robot raptor dinosaur pet hovering in the air: a sleek chunky raptor made of glossy deep purple metal armour plates with bright cyan glowing joints and eyes, a long curved tail with a cyan tip, small clawed hands, big strong legs tucked up, a confident toothy grin with rounded teeth, and a glowing cyan hover ring under its feet. Friendly not scary, purple accents, bold saturated colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://135555972081822`, texture `rbxassetid://132561404683463`, published `77745853974847`.
+- **Screenshot:** A purple robot raptor with big glowing cyan eyes, a wide smile, a curved tail and tucked legs. A different silhouette from Hover Rex (upright and airborne, no board) with the purple accents an Epic needs. It is the second dinosaur and third robot in the set, so keep theme counts in mind (see the research note).
+- **Catalog entry:**
+  `add({ id = "MechRaptor", name = "Mech Raptor", kind = "Pet", rarity = "Epic", model = "MechRaptor" })`
+
+### VoltEagle (Pet, Epic, 2,490 tris)
+- **Prompt:** A sporty young eagle pet soaring with wings spread wide: royal purple and deep blue feathers, a white head with a bold yellow beak, fierce-friendly bright eyes with a confident look, bright yellow lightning bolt markings on its wings and chest, strong yellow talons tucked up, and a fanned tail with a yellow bolt tip. Bold saturated colours, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://83727448809530`, texture `rbxassetid://123537338821128`, published `102699678820124`.
+- **Screenshot:** Planned as Thunder Eagle; renamed because "Thunder" is a real sports team name. A royal-blue eagle with a white head, a yellow beak, gold wing markings and spread wings. The widest silhouette in the set; the talons are tucked.
+- **Catalog entry:**
+  `add({ id = "VoltEagle", name = "Volt Eagle", kind = "Pet", rarity = "Epic", model = "VoltEagle" })`
+
+### TrophyTitan (Pet, Legendary, 3,750 tris)
+- **Prompt:** A golden trophy-shaped robot guardian pet hovering in the air: a chunky shiny gold trophy cup as its body with two big curved cup handles as arms ending in round fists, a glowing electric-blue core in its chest, a small visor face with two bright blue eyes under a golden crest, a star on its forehead, a sturdy gold base like boots with a glowing blue hover ring, and small blue energy details. Showpiece look, gold and blue, confident champion pose, friendly not scary, no letters or numbers. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://128573748677535`, texture `rbxassetid://126783250519266`, published `107878002259294`.
+- **Screenshot:** A gold trophy-cup robot with a blue visor and a blue hover ring, handles as arms with round fists. A showpiece with gold accents and a silhouette unlike the Arcade Dragon or Prize Bear. Not called "Champion" and not tied to the tournament trophy art, so that a pet won by luck never reads as proof of skill.
+- **Catalog entry:**
+  `add({ id = "TrophyTitan", name = "Trophy Titan", kind = "Pet", rarity = "Legendary", model = "TrophyTitan" })`
+
+### Trend check for the bolder pets (market-researcher run, 2026-11-01)
+The `market-researcher` agent did a second focused run and extended `docs/trends.md` (three trend rows, a bold-pets block with a keep / swap / drop table, more agent guidance, open questions 8 to 10). **The evidence is weak:** the only measured source is a Roy Morgan survey of Australian Roblox players aged 6 to 13 (M) that is about game genres and not pets (boys favour action, fighting and shooter genres far more than girls; girls favour fashion, music and party), plus two developer posts (M, summary) showing big pet games shipping non-cute animals beside cute ones (a dinosaur, an eagle, tigers). It found nothing on robot, mech, vehicle, sports or gaming pets, so those are tests, not trends. All 10 were kept, with these changes, all applied:
+- **Renames:** Pocket Rex to Hover Rex ("Pocket" echoes a monster-catching franchise), Neon Wolf to Pulse Wolf ("Neon" is a variant tier in the largest pet game), Thunder Eagle to Volt Eagle ("Thunder" is a sports team name).
+- **Conditions:** Mech Raptor must look different from Hover Rex (it does: upright, airborne, no board); Trophy Titan must not be called "Champion" or tied to the tournament trophy art; no cannons or armed poses (none).
+- **Teeth:** it prefers closed mouths and no teeth on the dinosaurs and sharks; Hover Rex, the Mech Raptor and the Shades Shark show a rounded-teeth grin. Re-roll them if that matters for the Mild label.
+- **Theme counts, one limit exceeded:** keep no more than 3 of 10 on one theme. This batch has 3 robots (Rivet Bot, Mech Raptor, Trophy Titan) and 2 dinosaurs (Hover Rex, Mech Raptor), which is inside the limit. But **7 of the 10 stand on or over a hover board, disc, pad or ring** (Sprint Pup, Hover Rex, Rivet Bot, Pulse Wolf, Gamer Gorilla, Mech Raptor, Trophy Titan), because the prompts used a hover base to explain why they float. That is over the researcher's limit of 3 for one theme. Pulse Wolf, Gamer Gorilla and Mech Raptor are the easiest to re-roll without a base if Daniel wants it fixed. The next batch should use other themes: arcade-native creatures (joystick, pixel, claw machine), gentle-tough animals (rhino, bear, tiger, orca, plant-eating dinosaurs), sports gear with no team colours, and space and rocket pets.
+- **Avoid:** werewolves, demons, skulls, spikes, visible fangs or claws, angry brows, glowing red eyes, military armour, cannons, "dark", "shadow" or "boss" names, "alpha" or "sigma" slang, real team names, logos or colours, real car or console shapes, flags, and any gendered wording or pink and blue tile coding.
+- **Measuring taste without logging gender or age:** compare equip share by pet and by style group (cute vs bold) across all players over the first 4 weeks, and read the Hover Racer as the vehicle test.
+- **Economy flag:** the pool would reach 47 items with 29 pets, and 3 of the 4 Legendaries would be pets, so a Legendary roll would land on a pet 3 times in 4. `economy-analyst` has to re-run before any of this ships, or the Legendary pets move to the day-35 drop.
+
+### Two new idle tricks
+The bolder pets use two new tricks next to the existing five (all in `Config.PetMotion.Tricks`, `PetMotion.luau` and the spec): **Flip** (a forward flip with a little lift) and **Orbit** (a quick lap around its spot, radius 0.9 studs). Checked in a playtest with the Hover Rex set to only Flip and Orbit: 14 trick moves in 40 seconds; the pitch went past 1.5 rad on every flip (the Euler pitch saturates at 1.57) and an orbit swung the pet 1.6 studs sideways and 0.7 back.
+
+
 ## Check before they go live
-- **Economy:** the pool would grow from 15 items to 37 (batch 1 and 2 together), and 19 of the 37 would be pets (4 in the catalog now, 3 pets in batch 1 and 12 in batch 2). The wheels pick a rarity first and then an item uniformly within it, so more items change variety and not the odds. Against the planned mix of 16 / 12 / 8 / 4, the pool would be Common 16 (6 now + 5 + 5), Rare 11 (4 + 3 + 4), Epic 7 (3 + 2 + 2) and Legendary 3 (2 + 1). That is inside the plan, but pets would be about half the pool. Run `economy-analyst` before registering, and decide with Daniel whether to launch with all of them or hold some for later drops. Open question 6 in `docs/trends.md` asks the same.
-- **Generated-mesh ownership** (see "Why they are held back") applies to all 22 candidates.
+- **Economy:** with all three batches the pool would grow from 15 items to 47, and 29 of the 47 would be pets (4 in the catalog now, 3 in batch 1, 12 in batch 2, 10 in batch 3). The wheels pick a rarity first and then an item uniformly within it, so more items change variety and not the odds. Against the planned 40 (16 / 12 / 8 / 4) the pool would be Common 20 (6 now + 5 + 5 + 4), Rare 14 (4 + 3 + 4 + 3), Epic 9 (3 + 2 + 2 + 2) and Legendary 4 (2 + 1 + 1), over the plan in every tier except Legendary. Pets would be about 60 percent of the pool, and 3 of the 4 Legendaries would be pets (a Legendary roll lands on a pet 3 times in 4). Run `economy-analyst` before registering, and decide with Daniel whether to launch with all of them or hold some back for later drops (for example the Legendary pets for the day-35 drop). Open question 6 in `docs/trends.md` asks the same.
+- **Generated-mesh ownership** (see "Why they are held back") applies to all 32 candidates.
 - **Icons:** none are made yet.
 
 ## Build notes
@@ -268,6 +369,16 @@ If the place is lost: insert a `MeshPart`, set `MeshId` and `TextureID` from the
 | CabinetBot | 86431571715607 | 72994429613969 | 85582266031033 |
 | StarBunny | 126072636297792 | 72822872123382 | 99252407832069 |
 | PrizeBear | 137470951596055 | 80556815216860 | 121658295468211 |
+| SprintPup | 122454063355207 | 125540478614337 | 121807824981394 |
+| HoverRex | 76693803019512 | 138517687007105 | 103259909268943 |
+| RivetBot | 137172156486438 | 140024761790514 | 85245671081485 |
+| HoverRacer | 91426575328837 | 117153716136680 | 88685372279604 |
+| ShadesShark | 94339885790312 | 108199360394859 | 127498091120628 |
+| PulseWolf | 108749243999678 | 100867850973063 | 93244259297442 |
+| GamerGorilla | 123916021451420 | 98988263956033 | 94096426736084 |
+| MechRaptor | 135555972081822 | 132561404683463 | 77745853974847 |
+| VoltEagle | 83727448809530 | 123537338821128 | 102699678820124 |
+| TrophyTitan | 128573748677535 | 126783250519266 | 107878002259294 |
 
 ## Mog emote ideas (briefs only)
 Text briefs, not animations: the animations must be made by Daniel and published to the group (Aether Sim Studio) so every player sees them. Each emote is a fixed-length clip (every player's clip is the same length), never mocking the other contestant, and skins one move slot (`MogMoves` families: `Aura` = Aura Farm, `Disrespect`, `Goofy`; an emote can also be the signature, which takes any family). Nothing here changes who wins.
