@@ -14,7 +14,7 @@
 -- animation be equipped as that mog move's skin. It never changes who wins.
 --
 -- `model` names a Model (pets) or Accessory (hats, back items) under
--- ReplicatedStorage.Assets.Cosmetics; see CosmeticAssets for the contract.
+-- ServerStorage.Assets.Cosmetics; see CosmeticAssets for the contract.
 -- Without one, the item is built from color and shape. `icon` is an
 -- rbxassetid for the wheel reveal, Customize and prize tiles.
 --
@@ -50,7 +50,7 @@ local function add(item: Item)
 end
 
 -- WAVE 1 (A4b, A4c): 3D models made with Studio generate_mesh, under
--- ReplicatedStorage.Assets.Cosmetics.<id>, and animations owned by the group
+-- ServerStorage.Assets.Cosmetics.<id>, and animations owned by the group
 -- that owns the place (Aether Sim Studio), so every player sees them.
 
 -- Pets
@@ -86,8 +86,8 @@ add({
 add({ id = "PaddleWings", name = "Paddle Wings", kind = "Back", rarity = "Epic", model = "PaddleWings", icon = "rbxassetid://106206401977348", perk = "walk" })
 
 -- WAVE 2 (the 150 plan, docs/cosmetics-plan-150.md and docs/cosmetics-waves.md): 135 more 3D items made with
--- Studio generate_mesh, under ReplicatedStorage.Assets.Cosmetics.<id> like wave 1. No icons yet (the tiles show the
--- kind until each icon is captured). `perk` is set only for kinds that are switched on in Config.Perks.
+-- Studio generate_mesh, under ServerStorage.Assets.Cosmetics.<id> like wave 1. Every item has an icon
+-- (scripts/studio/cosmetic-icons.py). `perk` is set only for kinds that are switched on in Config.Perks.
 
 -- Pets
 add({ id = "BalloonBuddy", name = "Balloon Buddy", kind = "Pet", rarity = "Common", model = "BalloonBuddy", icon = "rbxassetid://113512853097765" })

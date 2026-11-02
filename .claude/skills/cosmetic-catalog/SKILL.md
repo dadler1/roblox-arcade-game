@@ -48,11 +48,11 @@ Rarity has to show at a glance, from across the room.
    - **Emotes and animations:** made in Studio's Animation Editor, or bought from Creator Store animators with permission. Publish them under the experience owner.
 3. **Import the art.**
    - Import with the 3D Importer.
-   - Put each item's model in `ReplicatedStorage.Assets.Cosmetics.<id>`, a folder Rojo doesn't touch, so collaborators get it through Team Create.
+   - Put each item's model in `ServerStorage.Assets.Cosmetics.<id>`, a folder Rojo doesn't touch, so collaborators get it through Team Create.
    - Set `CollisionFidelity = Box`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false` and `Massless = true`.
    - **Hats and back items:** a single `Handle` part with the right attachment (`HatAttachment` or `BodyBackAttachment`) placed so the item sits correctly.
 4. **Extend the schema (one-time code change).**
-   - Add an optional `model: string?` field to `Catalog.Item`, holding the name under `ReplicatedStorage.Assets.Cosmetics`.
+   - Add an optional `model: string?` field to `Catalog.Item`, holding the name under `ServerStorage.Assets.Cosmetics`.
    - Make `CosmeticService.makePart` and `applyAccessory` clone the model when it's set, and fall back to primitives otherwise.
    - Add a Lune spec that checks every non-test item has a valid kind, rarity, slot and a non-empty `model`. The Studio side is checked in a playtest.
 5. **Add the entries** in `Catalog.luau`, outside the `TEST ITEMS` block, grouped by kind.

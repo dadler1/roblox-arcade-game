@@ -1,6 +1,7 @@
 --!nonstrict
 -- Finds the 3D model for a catalog item under
--- ReplicatedStorage.Assets.Cosmetics and checks it against the asset
+-- ServerStorage.Assets.Cosmetics (the server is the only side that clones them, so clients never download the
+-- models; an older place with the folder under ReplicatedStorage still works) and checks it against the asset
 -- contract:
 --   Pet        a Model with a PrimaryPart (the part the pet follows with)
 --   Hat, Back  an Accessory with one Handle and a HatAttachment or
@@ -12,6 +13,7 @@
 -- equipping.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CosmeticFx = require(ReplicatedStorage.Shared.CosmeticFx)
@@ -23,8 +25,14 @@ local warned: { [string]: boolean } = {}
 local ATTACHMENT = { Hat = "HatAttachment", Back = "BodyBackAttachment" }
 
 local function folder(): Instance?
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	return assets and assets:FindFirstChild("Cosmetics")
+	for _, root in { ServerStorage, ReplicatedStorage } do
+		local assets = root:FindFirstChild("Assets")
+		local found = assets and assets:FindFirstChild("Cosmetics")
+		if found then
+			return found
+		end
+	end
+	return nil
 end
 
 -- What's wrong with `asset` for `item`, as short messages (empty when
