@@ -56,7 +56,25 @@ MogMoves.Callouts = {
 	MatchWon = "%s wins the mog",
 	MatchDrawn = "The mog is a draw",
 	Consolation = "Good game! Rematch?",
+	NoMove = "No move", -- a pick that never came
+	Hint = "beats %s", -- under a pedestal in a player's first mogs; `%s` is a move name
+	RematchWaiting = "Waiting for %s", -- you voted for a rematch; `%s` is their display name
+	RematchYes = "Rematch!", -- the other player voted for one
 }
+
+-- The animations the scripted mog plays on a player's own character (docs/mog-cutscene.md section 4).
+-- Empty until the drafts are published (card MC5): the client plays one only when its id is filled in.
+MogMoves.StageAnimations = {
+	ReadyIdle = "",
+	IntroPose = "",
+	IntroWave = "",
+	LockedIn = "", -- the same nod for every move, so it never shows which one was picked
+	ClashBounce = "",
+	ReadWin = "",
+	ReadShrug = "",
+	Victory = "",
+	Consolation = "",
+} :: { [string]: string }
 
 function MogMoves.isMove(id: any): boolean
 	return type(id) == "string" and MogMoves.Moves[id] ~= nil

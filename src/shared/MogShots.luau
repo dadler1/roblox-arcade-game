@@ -220,7 +220,7 @@ local casual: { Shot } = {
 		fov = { 70, 70 },
 		seconds = 4,
 		ease = { "Linear", "In" },
-		calm = "pickSetup",
+		calm = "auto", -- Calm keeps the upright framing too, so the three pedestals still fit across the width
 		variant = "portrait",
 		replaces = "pick",
 	},
@@ -385,6 +385,21 @@ local function find(list: { Shot }, id: string): Shot
 	error("no shot " .. id)
 end
 
+-- Portrait: on a phone held upright the frame is narrow (horizontal field of view about 40 degrees), so the
+-- two-shots of avatars 5.2 studs apart pull back and widen or they would cut an avatar off. Each one stands in
+-- for the landscape shot with the same beat and length; Calm gets the still end pose (never a punch-in).
+local function uprightVariant(id: string, base: string, changes: { [string]: any })
+	local shot = with(find(casual, base), changes)
+	shot.id, shot.variant, shot.replaces = id, "portrait", base
+	table.insert(casual, shot)
+end
+uprightVariant("suspensePortrait", "suspense", { from = P("pair", 0, 3.5, 15), to = P("pair", 0, 3.5, 13.5), fov = { 66, 66 }, calm = "auto" })
+uprightVariant("revealPortrait", "reveal", { from = P("pair", 0, 3.5, 14), fov = { 66, 66 }, calm = "revealPortrait" })
+uprightVariant("revealPunchPortrait", "revealPunch", { from = P("pair", 0, 3.5, 14), fov = { 66, 60 }, calm = "revealPortrait" })
+uprightVariant("revealHoldPortrait", "revealHold", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
+uprightVariant("clashPortrait", "clash", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
+uprightVariant("reactionWashPortrait", "reactionWash", { from = P("pair", 0, 2, 13), fov = { 62, 62 }, calm = "reactionWashPortrait" })
+
 -- The short intro (after a player's first mog this session): one two-shot in place of beats 2 to 4.
 local introShort: Shot = {
 	id = "introShort",
@@ -418,6 +433,10 @@ local function single(shot: Shot)
 end
 for _, shot in casual do
 	local beat = shot.beat
+	local upright = shot.variant == "portrait" and shot.id ~= "pickPortrait"
+	if upright then
+		continue -- one avatar per frame already fits an upright phone
+	end
 	if beat == "warp" then
 		-- Nobody is moved, so there is nothing to fade; the short intro is a close-up on the challenger.
 		single(with(find(casual, "introSeat1"), { id = "introShort", beat = "introShort", seconds = 1.5, variant = "singles" }))
@@ -618,7 +637,28 @@ stageShot({
 	calm = "versus",
 	cut = true,
 })
-for _, id in { "pickSetup", "pick", "pickPortrait", "suspense", "reveal", "revealPunch", "revealHold", "clash", "reaction", "reactionWash", "reset", "cannon" } do
+for _, id in
+	{
+		"pickSetup",
+		"pick",
+		"pickPortrait",
+		"suspense",
+		"suspensePortrait",
+		"reveal",
+		"revealPunch",
+		"revealHold",
+		"revealPortrait",
+		"revealPunchPortrait",
+		"revealHoldPortrait",
+		"clash",
+		"clashPortrait",
+		"reaction",
+		"reactionWash",
+		"reactionWashPortrait",
+		"reset",
+		"cannon",
+	}
+do
 	stageShot(find(casual, id))
 end
 stageShot(with(find(casual, "winnerMoment"), { seconds = 4 }))

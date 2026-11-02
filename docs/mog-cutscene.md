@@ -209,6 +209,7 @@ Each card is one commit, built in this order. Run `ui-reviewer` on MC3 and MC4, 
   - [ ] The star spends once per match.
   - [ ] Leave works in one press from every beat.
 - **Test:** `measure-ui.luau`, plus `WorldToViewportPoint` sizes for the 3D props; gamepad emulation; a two-client check that no pick shows early.
+- **Built (2026-11-01):** `MogPedestals` (pure layout, hitbox, ring, input, pick state) and `MogStage` (the client-only parts), measured in Lune on all three devices; wired into the game by MC4. Studio checks still to run.
 
 **MC4. Script the casual pad mog** (Social)
 - **What:** beats 0-14, the short intro, the singles fallback, the end pedestals and the rematch vote, the "beats X" hints for a player's first 3 mogs.

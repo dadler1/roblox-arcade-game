@@ -23,5 +23,8 @@ return {
 	flame = { glyph = "🔥", id = nil },
 	crown = { glyph = "♛", id = nil },
 	mog = { glyph = "✨", id = nil },
+	aura = { glyph = "💫", id = nil }, -- the pick pedestals (docs/mog-cutscene.md section 2): a halo,
+	zap = { glyph = "⚡", id = nil }, -- a lightning zap,
+	spring = { glyph = "🌀", id = nil }, -- and a spring squiggle
 	spinner = { glyph = "⏳", id = nil },
 }

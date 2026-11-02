@@ -570,6 +570,49 @@ Config.MogCutscene = {
 	PracticeBotDistance = 6, -- studs in front of the player where the practice bot's mark goes
 }
 
+-- The pick stage (MogStage, MogPedestals): three glowing pedestals in the world, built on the picker's client
+-- only. Their places come from screen fractions projected onto the floor at the shot's end pose, so the layout
+-- follows the framing; tests/specs/mogstage.spec.luau measures it on phone landscape, phone portrait and tablet.
+Config.MogStage = {
+	PedestalScreenX = { 0.22, 0.5, 0.78 }, -- where the three pedestals sit across the screen (fraction of the width)
+	EndScreenX = { 0.36, 0.64 }, -- the two end pedestals (Rematch, Done)
+	PedestalScreenXPortrait = { 0.17, 0.5, 0.83 }, -- a phone held upright is narrow: the row spreads wider so 88 px hitboxes stay apart
+	EndScreenXPortrait = { 0.3, 0.7 },
+	ScreenY = 0.72, -- how far down the screen the row is aimed (fraction of the height)
+	MaxScreenY = 0.9, -- the row never sits lower than this
+	ScreenYStep = 0.01,
+	ReachFraction = 0.85, -- the row stays this fraction of the way (by depth) to the opponent, so it is in front of them
+	FallbackSpacing = 3.4, -- studs between pedestals when the camera has no floor in view
+	FallbackDepth = 9, -- studs ahead of the camera for that row
+	MinHitPixels = 88, -- every hitbox covers at least this many pixels each way
+	HitboxMargin = 1.08, -- and is built a little larger than that
+	HitboxHeight = 3.2, -- studs
+	PlinthHeight = 0.9, -- the visible plinth
+	PlinthRatio = 0.72, -- its width against the hitbox
+	PlinthMin = 1.6,
+	PlinthMax = 3.2,
+	StarGap = 0.4, -- studs between the middle hitbox and the star's hitbox above it
+	NumeralLift = 1.6, -- studs between the star hitbox and the 3-2-1 numerals above it
+	NumeralFromSeconds = 3, -- the numerals show for the last seconds of the window
+	RingSegments = 12, -- one goes out per third of a second over the 4 s window
+	TickVolume = 0.35, -- the per-second tick of the numerals
+	HintMogs = 3, -- the "beats <move>" hint shows under the pedestals in a player's first mogs of a session
+	RingRadiusZ = 1.8, -- studs, the ring's depth either side of the row
+	RingMargin = 1.6, -- studs the ring runs past the outer pedestals
+	RingThickness = 0.3,
+	RiseSeconds = 0.3,
+	SinkSeconds = 0.3,
+	RiseDepth = 1.6, -- studs below the floor a pedestal rises from
+	HoverScale = 1.08,
+	StickThreshold = 0.6, -- a gamepad stick past this steps the focus ring
+	GamepadStartIndex = 2, -- the focus ring starts on the middle pedestal
+	PickFlashSeconds = 0.25,
+	LanternHeight = 6.6, -- studs above the floor mark: the lantern and pips over a head
+	CalloutHeight = 8.2, -- the callout signs sit above them
+	PlaqueHeight = 3.6, -- the name plaque sits low in the close-up
+	PairSignHeight = 9.4, -- signs that belong to both avatars hang over the pair
+}
+
 -- NPC regulars (RegularService, RegularRules, Regulars): named arcade
 -- characters that wander the aisles, play cabinets, always accept a mog and
 -- have a learnable habit. They are server-built rigs, not Players, so they
