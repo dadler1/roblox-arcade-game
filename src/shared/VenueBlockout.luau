@@ -592,8 +592,8 @@ end
 VenueBlockout.wallThickness = wallThickness
 
 -- A point on the closest edge of a polyline to (x, z), and the distance to it.
-local function nearestOnPolyline(points: { any }, x: number, z: number): (number, number, number)
-	local bx, bz, best = points[1][1], points[1][2], math.huge
+local function nearestOnPolyline(points: { any }, x: number, z: number): (number, number, number, number)
+	local bx, bz, best, bi = points[1][1], points[1][2], math.huge, 1
 	for i = 1, #points - 1 do
 		local p, q = points[i], points[i + 1]
 		local dx, dz = q[1] - p[1], q[2] - p[2]
@@ -602,10 +602,10 @@ local function nearestOnPolyline(points: { any }, x: number, z: number): (number
 		local px, pz = p[1] + dx * t, p[2] + dz * t
 		local d = math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
 		if d < best then
-			bx, bz, best = px, pz, d
+			bx, bz, best, bi = px, pz, d, i
 		end
 	end
-	return bx, bz, best
+	return bx, bz, best, bi
 end
 
 local function closed(poly: { any }): { any }
@@ -689,6 +689,9 @@ function VenueBlockout.gates(layout: any): { any }
 	return out
 end
 
+VenueBlockout.CameraGap = 8 -- how wide the balcony rail opens at a balcony camera spot
+VenueBlockout.CameraGapRail = 1 -- and how high the rail that closes the gap is
+
 -- Rails and walls the arena's data implies: the rim rail (open at the mouth, the stage and the stage
 -- door), the mouth's side walls, the balcony rail (open where the ramps land) and the dome's LED ring.
 -- Same shape as layout.walls.
@@ -719,12 +722,34 @@ function VenueBlockout.arenaWalls(layout: any): { any }
 	end
 	if a.balcony then
 		local rail = { name = "BalconyRail", points = closed(a.balcony), h = H.BalconyRail, y0 = a.balconyY, kind = "glass", thickness = 0.4, openings = {} }
+		-- An opening's `top` is the height it is open to, so it has to reach the rail's top to leave no lintel.
+		local openTop = a.balconyY + H.BalconyRail + 1
 		for _, path in { a.balconyRampPaths.West, a.balconyRampPaths.East } do
 			local last = path[#path]
 			local x, z = nearestOnPolyline(rail.points, last.x, last.z)
-			table.insert(rail.openings, { x = x, z = z, width = a.balconyRampPaths.width + 4 })
+			table.insert(rail.openings, { x = x, z = z, width = a.balconyRampPaths.width + 4, top = openTop })
 		end
 		table.insert(out, rail)
+		-- A camera spot flagged `balcony` stands on the deck behind the rail: the rail opens where the spot
+		-- is (so the cutscene's camera ray to the stage marks is clear) and a knee-high rail closes the gap.
+		for _, spot in layout.hooks and layout.hooks.cameraSpots or {} do
+			if spot.balcony then
+				local x, z, _, edge = nearestOnPolyline(rail.points, spot.from.x, spot.from.z)
+				local p, q = rail.points[edge], rail.points[edge + 1]
+				local dx, dz = q[1] - p[1], q[2] - p[2]
+				local len = math.sqrt(dx * dx + dz * dz)
+				local half = VenueBlockout.CameraGap / 2
+				table.insert(rail.openings, { x = x, z = z, width = VenueBlockout.CameraGap, top = openTop })
+				table.insert(out, {
+					name = "BalconyRailGap_" .. spot.name,
+					points = { { x - dx / len * half, z - dz / len * half }, { x + dx / len * half, z + dz / len * half } },
+					h = VenueBlockout.CameraGapRail,
+					y0 = a.balconyY,
+					kind = "glass",
+					thickness = 0.4,
+				})
+			end
+		end
 		-- The dome's LED ring: the rim octagon scaled in to the ring's apothem, from y0 to y1.
 		local f = a.dome.ringApothem / apothem(a.rimPoly, a.focus.x, a.focus.z)
 		table.insert(out, {
@@ -1216,6 +1241,8 @@ local function sectorFrame(sector: { any }, pit: { any }, focus: any): (number?,
 	end
 	return nil, nil, nil
 end
+
+VenueBlockout.sectorFrame = sectorFrame
 
 -- What the arena's floor is at (x, z): { y, kind } for the stage, the thrust, a tier (by sector), the pit,
 -- or nil outside the bowl's solids. This is the same data the blocks are built from.

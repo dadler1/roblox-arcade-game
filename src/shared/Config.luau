@@ -17,6 +17,7 @@ Config.Venue = {
 	StagedFolder = "VenueV2", -- Workspace.VenueV2
 	StagedOffsetX = 1000, -- studs on X from its final place, clear of the live venue
 	DressStations = false, -- VenueV2 dresses its stations with the ArcadeKit shells (VenueKit); off until the kit is ready
+	DressArena = false, -- VenueV2 dresses the Mog Arena as a film set (ArenaDress, from the ArcadeKit meshes); off until the kit is ready
 	-- Heights of the blockout's doors and rails (docs/venue-layout-v2.md; walls and ceilings carry their own).
 	Heights = {
 		Door = 14, -- an inner door's opening, when the gate gives no top

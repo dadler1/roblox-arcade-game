@@ -16,6 +16,7 @@
 
 local MODE = "build"
 local ZONE = "Lobby"
+local DRESS_ARENA = true -- build: dress the Mog Arena as a film set (ArenaDress; needs the VR3 templates in ServerStorage.ArcadeKit)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -44,10 +45,21 @@ local function loadModules()
 	temp.Name = "VenueV2Temp"
 	temp.Parent = ServerStorage
 	local server = ServerScriptService.Server
-	for _, source in { server.VenueV2, server.Venue, server.ArcadeUpgrade, server.QuestBoardBuild, server.VenueKit, ReplicatedStorage.Shared.VenueBlockout } do
+	for _, source in {
+		server.VenueV2,
+		server.Venue,
+		server.ArcadeUpgrade,
+		server.QuestBoardBuild,
+		server.VenueKit,
+		server.ArenaDress,
+		ReplicatedStorage.Shared.VenueBlockout,
+		ReplicatedStorage.Shared.ArenaKitPlan,
+		ReplicatedStorage.Shared.VenueLayout,
+	} do
 		source:Clone().Parent = temp
 	end
-	return require(temp.VenueV2), temp
+	-- The fresh layout goes to the build as an override (the plugin's cached VenueLayout may be stale).
+	return require(temp.VenueV2), temp, require(temp.VenueLayout).get("redesign")
 end
 
 local function describe(V2, root)
@@ -57,6 +69,15 @@ local function describe(V2, root)
 		table.insert(zoneNames, name)
 	end
 	table.sort(zoneNames)
+	local arena = root:FindFirstChild("Arcade") and root.Arcade:FindFirstChild("MogArena_Staged")
+	local arenaParts, arenaLights = 0, 0
+	for _, d in if arena then arena:GetDescendants() else {} do
+		if d:IsA("BasePart") then
+			arenaParts += 1
+		elseif d:IsA("Light") then
+			arenaLights += 1
+		end
+	end
 	local out = {
 		("%s: %d parts, %d lights, %d SurfaceGui/BillboardGui, %d stations (%d tagged), %d reserved slots"):format(
 			root.Name,
@@ -79,6 +100,7 @@ local function describe(V2, root)
 	for _, name in zoneNames do
 		table.insert(out, ("  %-14s %d parts"):format(name, s.zones[name]))
 	end
+	table.insert(out, ("arena (MogArena_Staged): %d parts, %d lights, Dress model: %s"):format(arenaParts, arenaLights, tostring(arena and arena:FindFirstChild("Dress") ~= nil)))
 	local missing = V2.missing(root, layout)
 	table.insert(out, if #missing == 0 then "names: every required name is there" else "MISSING: " .. table.concat(missing, ", "))
 	return out
@@ -112,13 +134,20 @@ elseif MODE == "teleport" then
 	player.Character:PivotTo(CFrame.new(floor.Position + Vector3.new(0, 5, 0)))
 	return "teleported to BO_" .. ZONE
 elseif MODE == "build" then
-	local V2, temp = loadModules()
+	local V2, temp, freshLayout = loadModules()
 	local existing = workspace:FindFirstChild(FOLDER)
 	if existing then
 		existing:Destroy()
 	end
 	local started = os.clock()
-	local root = V2.build(workspace, Config.Venue.StagedOffsetX, true)
+	local wasDressing = Config.Venue.DressArena
+	Config.Venue.DressArena = DRESS_ARENA
+	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
+	Config.Venue.DressArena = wasDressing
+	if not ok then
+		temp:Destroy()
+		return "build failed: " .. tostring(root)
+	end
 	temp:Destroy()
 	local out = describe(V2, root)
 	table.insert(out, 1, ("built in %.1f s"):format(os.clock() - started))

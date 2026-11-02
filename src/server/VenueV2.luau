@@ -36,6 +36,7 @@ local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local Venue = require(script.Parent.Venue)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
+local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.Parent.ArenaDress)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 
 local VenueV2 = {}
@@ -225,7 +226,7 @@ local function innerPoint(poly: { any }, holes: { any }?, cuts: { any }?, accept
 	return bx, bz
 end
 
-type Ctx = { off: number, layout: any, staged: boolean, markerZone: string? }
+type Ctx = { off: number, layout: any, staged: boolean, markerZone: string?, shell: Instance? }
 
 -- A box from an x0..x1, y0..y1, z0..z1 range (layout coordinates).
 local function rangeBox(ctx: Ctx, parent: Instance, name: string, r: any, y0: number, y1: number, color: Color3, extra: { [string]: any }?): Part
@@ -781,6 +782,10 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 	for _, name in { "Podium", "ChallengePad", "Screen", "CameraSpots" } do
 		persistent(groups[name])
 	end
+	if Config.Venue.DressArena then
+		-- The film set (VR3): stage fascia, screen frame, scoreboard cage, trusses and lights, backdrop.
+		ArenaDress.dress(arena, ctx.shell, ctx)
+	end
 	return arena
 end
 
@@ -863,6 +868,7 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	end
 
 	local shell = newFolder("Shell", root)
+	ctx.shell = shell
 	local trench = VenueBlockout.trench(layout)
 	-- Ground under everything, so gaps between zones can be walked; the arena bowl is cut out of it.
 	local outline = VenueBlockout.polygon(layout.shell or layout.bounds)
