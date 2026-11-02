@@ -446,6 +446,38 @@ function VenueBlockout.carve(tris: { any }, rects: { any }): { any }
 	return current
 end
 
+-- Is the polygon convex (every turn the same way)?
+function VenueBlockout.isConvex(poly: { any }): boolean
+	local sign = 0
+	for i = 1, #poly do
+		local turn = cross(poly[i], poly[i % #poly + 1], poly[(i + 1) % #poly + 1])
+		if math.abs(turn) > 1e-9 then
+			if sign ~= 0 and (turn > 0) ~= (sign > 0) then
+				return false
+			end
+			sign = if turn > 0 then 1 else -1
+		end
+	end
+	return true
+end
+
+-- A convex polygon clipped to another convex polygon.
+function VenueBlockout.clipConvex(subject: { any }, clip: { any }): { any }
+	local winding = if VenueBlockout.area(clip) > 0 then 1 else -1
+	local out = subject
+	for i = 1, #clip do
+		if #out < 3 then
+			return {}
+		end
+		local p, q = clip[i], clip[i % #clip + 1]
+		-- Keep the side the polygon's inside is on: cross(p, q, point) has the polygon's winding sign.
+		local a, b = q[2] - p[2], -(q[1] - p[1])
+		local c = a * p[1] + b * p[2]
+		out = VenueBlockout.clipHalfPlane(out, a * winding, b * winding, c * winding)
+	end
+	return out
+end
+
 function VenueBlockout.trianglesArea(tris: { any }): number
 	local sum = 0
 	for _, t in tris do

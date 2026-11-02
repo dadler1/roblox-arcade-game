@@ -168,21 +168,33 @@ local function slabTriangle(parent: Instance, name: string, a: Vector3, b: Vecto
 	return made
 end
 
--- The point of a polygon farthest from its edges (a good place for a marker), searched on a grid.
-local function innerPoint(poly: { any }): (number, number)
+-- The point of a polygon farthest from its edges (a good place for a marker), searched on a grid. Points
+-- inside `holes` (polygons) or `cuts` (rects) do not count, so the marker never sits over a pit or a trench.
+local function innerPoint(poly: { any }, holes: { any }?, cuts: { any }?, accept: any?): (number, number)
 	local bb = VenueBlockout.bbox(poly)
+	local holeList: { any } = holes or {}
+	local cutList: { any } = cuts or {}
 	local best, bx, bz = -1, (bb.x0 + bb.x1) / 2, (bb.z0 + bb.z1) / 2
 	local x = bb.x0
 	while x <= bb.x1 do
 		local z = bb.z0
 		while z <= bb.z1 do
-			if VenueBlockout.contains(poly, x, z) then
+			local free = VenueBlockout.contains(poly, x, z) and (accept == nil or accept(x, z))
+			for _, h in holeList do
+				free = free and not VenueBlockout.contains(h, x, z)
+			end
+			for _, c in cutList do
+				free = free and not (x > c.x0 - 1 and x < c.x1 + 1 and z > c.z0 - 1 and z < c.z1 + 1)
+			end
+			if free then
 				local nearest = math.huge
-				for i = 1, #poly do
-					local p, q = poly[i], poly[i % #poly + 1]
-					local dx, dz = q[1] - p[1], q[2] - p[2]
-					local t = math.clamp(((x - p[1]) * dx + (z - p[2]) * dz) / math.max(dx * dx + dz * dz, 1e-9), 0, 1)
-					nearest = math.min(nearest, math.sqrt((x - p[1] - dx * t) ^ 2 + (z - p[2] - dz * t) ^ 2))
+				for _, ring in { poly, table.unpack(holeList) } do
+					for i = 1, #ring do
+						local p, q = ring[i], ring[i % #ring + 1]
+						local dx, dz = q[1] - p[1], q[2] - p[2]
+						local t = math.clamp(((x - p[1]) * dx + (z - p[2]) * dz) / math.max(dx * dx + dz * dz, 1e-9), 0, 1)
+						nearest = math.min(nearest, math.sqrt((x - p[1] - dx * t) ^ 2 + (z - p[2] - dz * t) ^ 2))
+					end
 				end
 				if nearest > best then
 					best, bx, bz = nearest, x, z
@@ -195,7 +207,7 @@ local function innerPoint(poly: { any }): (number, number)
 	return bx, bz
 end
 
-type Ctx = { off: number, layout: any, staged: boolean }
+type Ctx = { off: number, layout: any, staged: boolean, markerZone: string? }
 
 -- A box from an x0..x1, y0..y1, z0..z1 range (layout coordinates).
 local function rangeBox(ctx: Ctx, parent: Instance, name: string, r: any, y0: number, y1: number, color: Color3, extra: { [string]: any }?): Part
@@ -229,7 +241,10 @@ local function fillTriangles(
 			local yy = if type(y) == "function" then y(t[i][1], t[i][2]) else y
 			pts[i] = Vector3.new(t[i][1] + ctx.off, yy, t[i][2])
 		end
+		-- "Tri" records the flat triangle (world x, z) the pair of wedges covers, for the raycast specs.
+		local tri = ("%.4f,%.4f,%.4f,%.4f,%.4f,%.4f"):format(pts[1].X, pts[1].Z, pts[2].X, pts[2].Z, pts[3].X, pts[3].Z)
 		for _, w in slabTriangle(parent, name .. "Piece", pts[1], pts[2], pts[3], thickness, color, extra) do
+			w:SetAttribute("Tri", tri)
 			table.insert(parts, w)
 		end
 	end
@@ -283,7 +298,17 @@ local function fillPolygon(
 		end
 		else top - thickness / 2
 	parts = fillTriangles(ctx, parent, name, triangles, y, thickness, color, extra)
-	local mx, mz = innerPoint(poly)
+	local zoneName = ctx.markerZone
+	local mx, mz = innerPoint(
+		poly,
+		holeList,
+		cutList,
+		if zoneName
+			then function(x: number, z: number): boolean
+				return VenueBlockout.zoneAt(ctx.layout, x, z) == zoneName -- the marker stands on this zone's own floor
+			end
+			else nil
+	)
 	local marker = Venue.deco(parent, name, Vector3.new(1, 0.2, 1), CFrame.new(mx + ctx.off, top - 0.1, mz), color)
 	marker.Transparency = 1
 	table.insert(parts, 1, marker)
@@ -408,7 +433,9 @@ local function buildZones(ctx: Ctx, parent: Instance): { [string]: Model }
 			local top = if lift > 0 then lift elseif nested[name] then NESTED_LIFT else 0
 			local thickness = if lift > 0 then lift + 0.05 elseif nested[name] then NESTED_LIFT else FLOOR_THICKNESS
 			local shade = if lift > 0 then 128 elseif nested[name] then 118 elseif name == "Arcade" then 82 else 112
+			ctx.markerZone = name
 			fillPolygon(ctx, model, "Floor", polys[name], holes, top, thickness, grey(shade), nil, trenchCuts(ctx, polys[name]))
+			ctx.markerZone = nil
 		end
 	end
 	for _, lm in VenueBlockout.landmarks(layout) do
@@ -431,7 +458,10 @@ local function buildZones(ctx: Ctx, parent: Instance): { [string]: Model }
 end
 
 local function buildAisles(ctx: Ctx, parent: Instance)
-	for _, s in VenueBlockout.aisleStrips(ctx.layout) do
+	local layout = ctx.layout
+	local polys = VenueBlockout.zonePolygons(layout)
+	local flat = { CanCollide = false, CanQuery = false, CanTouch = false }
+	for _, s in VenueBlockout.aisleStrips(layout) do
 		local part = Venue.box(
 			parent,
 			"Aisle_" .. s.name,
@@ -439,9 +469,24 @@ local function buildAisles(ctx: Ctx, parent: Instance)
 			CFrame.new(s.cx + ctx.off, 0.15, s.cz) * CFrame.Angles(0, math.rad(s.yaw), 0),
 			AISLE,
 			SMOOTH,
-			{ CanCollide = false, CanQuery = false, CanTouch = false }
+			flat
 		)
 		part:SetAttribute("Aisle", s.aisle)
+		-- Where the strip crosses a raised floor (the Prize Hall) it is drawn again on that floor.
+		local footprint = VenueBlockout.rectPoly(s.cx, s.cz, s.width, s.len, s.yaw)
+		for zone, poly in polys do
+			local lift = VenueLayout.floorY(layout, zone)
+			if lift > 0 then
+				for _, tri in VenueBlockout.triangulate(poly) do -- a zone may be concave: clip to each of its triangles
+					local clipped = VenueBlockout.clipConvex(footprint, tri)
+					if #clipped >= 3 and math.abs(VenueBlockout.area(clipped)) > 0.5 then
+						for _, w in fillTriangles(ctx, parent, "AisleRaised_" .. s.name, VenueBlockout.fan(clipped), lift + 0.1, 0.1, AISLE, flat) do
+							w:SetAttribute("Aisle", s.aisle)
+						end
+					end
+				end
+			end
+		end
 	end
 end
 

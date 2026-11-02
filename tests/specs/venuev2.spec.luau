@@ -68,6 +68,15 @@ return function(t)
 	local clipped = B.clipTriangles(B.triangulate(square), -1, 0, -6) -- x >= 6
 	t.check("clipping triangles keeps 4 x 10", math.abs(trianglesArea(clipped) - 40) < 1e-6)
 
+	local quad = B.clipConvex(B.rectPoly(0, 0, 10, 10, 0), { { 0, 0 }, { 10, 0 }, { 10, 10 }, { 0, 10 } })
+	t.check("a square clipped to a square overlapping its corner keeps 25", math.abs(math.abs(B.area(quad)) - 25) < 1e-6)
+	local reversedSquare = { { 0, 10 }, { 10, 10 }, { 10, 0 }, { 0, 0 } }
+	t.check(
+		"and the same for a clip polygon wound the other way",
+		math.abs(math.abs(B.area(B.clipConvex(B.rectPoly(0, 0, 10, 10, 0), reversedSquare))) - 25) < 1e-6
+	)
+	t.check("convex and concave shapes are told apart", B.isConvex(square) and not B.isConvex(lShape))
+
 	-- Walls and doors ------------------------------------------------------------------------
 	local solid = B.segmentPieces(100, 0, 20, { { from = 40, to = 50, top = 14 } })
 	local solidLength, lintel = 0, 0
@@ -488,4 +497,136 @@ return function(t)
 		end
 	end
 	t.equal("no ground or floor slab rises above the Prize Hall's 1.2", floorsOnAisles, 0)
+
+	-- Raycasts straight down through the built venue: the first collidable thing under a point is the
+	-- floor that belongs there. (Wedge floors carry the triangle they cover in a "Tri" attribute.)
+	local casters = {}
+	for _, d in finished:GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide then
+			table.insert(casters, d)
+		end
+	end
+	local function castDown(x: number, z: number, startY: number): (number?, string?)
+		local best, bestName
+		for _, d in casters do
+			local top
+			if d:IsA("WedgePart") then
+				local tri = d:GetAttribute("Tri")
+				if tri then
+					local v = {}
+					for n in string.gmatch(tri, "[^,]+") do
+						table.insert(v, tonumber(n))
+					end
+					if B.contains({ { v[1], v[2] }, { v[3], v[4] }, { v[5], v[6] } }, x, z) then
+						top = d.CFrame.Position.Y + d.Size.X / 2
+					end
+				end
+			else
+				local o = d.CFrame:PointToObjectSpace(roblox.Vector3.new(x, startY, z))
+				local dir = d.CFrame:VectorToObjectSpace(roblox.Vector3.new(0, -1, 0))
+				local tmin, tmax = -math.huge, math.huge
+				local half = d.Size / 2
+				for _, axis in { { o.X, dir.X, half.X }, { o.Y, dir.Y, half.Y }, { o.Z, dir.Z, half.Z } } do
+					if math.abs(axis[2]) < 1e-9 then
+						if math.abs(axis[1]) > axis[3] then
+							tmax = -1
+						end
+					else
+						local t1, t2 = (-axis[3] - axis[1]) / axis[2], (axis[3] - axis[1]) / axis[2]
+						tmin, tmax = math.max(tmin, math.min(t1, t2)), math.min(tmax, math.max(t1, t2))
+					end
+				end
+				if tmax >= math.max(tmin, 0) then
+					top = startY - math.max(tmin, 0)
+				end
+			end
+			if top and top <= startY + 1e-6 and (best == nil or top > best) then
+				best, bestName = top, d:GetFullName()
+			end
+		end
+		return best, bestName
+	end
+	local function expectFloor(label: string, x: number, z: number, expected: number, startY: number?)
+		local top, name = castDown(x, z, startY or 12)
+		t.check(
+			("%s: the first hit is %.2f, wanted %.2f (%s)"):format(label, top or -999, expected, tostring(name)),
+			top ~= nil and math.abs(top - expected) <= 0.11
+		)
+	end
+	local focus = a.focus
+	expectFloor("the middle of the pit", focus.x, focus.z, a.pitY)
+	expectFloor("the pad (its ring is decoration)", layout.hooks.challengePad.center.x + 7, layout.hooks.challengePad.center.z, a.pitY)
+	expectFloor("the stage deck", 80, -95, a.stageY)
+	expectFloor("the thrust", 100, -78, a.stageY)
+	expectFloor("the mouth ramp", (a.mouth.x0 + a.mouth.x1) / 2, a.mouth.z - 12, a.rimY + (a.pitY - a.rimY) * 0.5)
+	expectFloor("the apron outside the mouth", (a.mouth.x0 + a.mouth.x1) / 2, a.mouth.z + 6, 0)
+	for _, spot in layout.hooks.crowdSpots do
+		expectFloor(spot.name, spot.x, spot.z, spot.y)
+	end
+	-- The tunnel's trench: its floor along the centre line, and the loop's roof over the dip.
+	local tr = arena.trench
+	local function trenchY(z: number): number
+		for i = 1, #tr.points - 1 do
+			local p, q = tr.points[i], tr.points[i + 1]
+			if z >= p.z - 1e-6 and z <= q.z + 1e-6 then
+				return p.y + (q.y - p.y) * (z - p.z) / (q.z - p.z)
+			end
+		end
+		return 0
+	end
+	for _, z in { -152, -146, -112, -108 } do
+		expectFloor("the trench at z " .. z, tr.cx, z, trenchY(z), 10)
+	end
+	expectFloor("the loop over the dip", tr.cx, (tr.roof.z0 + tr.roof.z1) / 2, 0, 10)
+	expectFloor("the Backstage floor beside the trench", tr.cx + 20, -170, B.floorAt(layout, tr.cx + 20, -170) + 0.1, 10)
+	-- The middle of every zone: clear of landmarks, columns, extras and stations.
+	local blockers = B.floorObstacles(layout)
+	for _, lm in B.landmarks(layout) do
+		if not lm.overhead then
+			table.insert(blockers, B.rectPoly(lm.x, lm.z, lm.w + 2, lm.d + 2, 0))
+		end
+	end
+	for _, c in layout.columns do
+		table.insert(blockers, B.rectPoly(c.x, c.z, c.size + 2, c.size + 2, 0))
+	end
+	for _, box in B.extras(layout).boxes do
+		table.insert(blockers, { { box.x0 - 1, box.z0 - 1 }, { box.x1 + 1, box.z0 - 1 }, { box.x1 + 1, box.z1 + 1 }, { box.x0 - 1, box.z1 + 1 } })
+	end
+	for _, name in B.zoneNames(layout) do
+		local px, pz
+		if name == "Arcade" then
+			px, pz = layout.aisles[1].points[1][1], layout.aisles[1].points[1][2] -- the loop's corner: the Arcade's own floor
+		else
+			local c = B.centroid(polys[name])
+			px, pz = B.clearSpot(polys[name], 2, 2, c[1], c[2], blockers)
+		end
+		t.equal("the sample point for " .. name .. " is in it", B.zoneAt(layout, px, pz), name)
+		local expected = if name == "MogArena"
+			then a.pitY
+			elseif name == "Arcade" then 0
+			else VenueLayout.floorY(layout, name) + (if B.nestedZones(layout)[name] and VenueLayout.floorY(layout, name) == 0 then 0.1 else 0)
+		expectFloor("the middle of " .. name, px, pz, expected)
+	end
+	-- The Prize Hall's gold path is drawn on its raised floor.
+	local raised = 0
+	for _, d in finished.Aisles:GetChildren() do
+		if string.sub(d.Name, 1, 11) == "AisleRaised" then
+			raised += 1
+		end
+	end
+	t.check("the aisle strips cross the raised Prize Hall floor and are drawn on it", raised >= 1)
+	local raisedTop = castDown(0, 94, 12)
+	t.check("the Prize Hall's floor is under the path at (0, 94)", raisedTop ~= nil and math.abs(raisedTop - 1.2) < 0.11)
+	local stripY
+	for _, d in finished.Aisles:GetChildren() do
+		if string.sub(d.Name, 1, 24) == "AisleRaised_PrizeWalk_1P" and d:IsA("WedgePart") then
+			stripY = d.CFrame.Position.Y
+		end
+	end
+	t.check("and the raised strip sits just above it (y 1.3 to 1.4)", stripY ~= nil and stripY > 1.25 and stripY < 1.45)
+	-- BO_<Zone>.Floor is a marker on the zone's own floor (what DevCommands teleports to), never over a pit.
+	for _, name in B.zoneNames(layout) do
+		local p = finished.Zones[B.zoneModelName(name)].Floor.CFrame.Position
+		t.equal("the Floor marker of " .. name .. " stands in " .. name, B.zoneAt(layout, p.X, p.Z), name)
+	end
 end
