@@ -155,6 +155,7 @@ Config.Hud = {
 	Gap = 8,
 	TouchBottomReserve = 190, -- px: kept free at the bottom of a touch screen (the thumb zone)
 	MouseBottom = 12,
+	ResultsShiftCompact = 16, -- px: the results card sits this far right of centre on a short screen (C1)
 	SpinBulbs = 10, -- dashes in the Spin! ring: one per 5 earned tickets toward the Basic Wheel
 }
 

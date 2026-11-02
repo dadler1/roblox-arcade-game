@@ -4,16 +4,15 @@
 
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
-local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
-local BestScores = require(Shared.BestScores)
 local ArcadeKit = require(Shared.ArcadeKit)
 local ArcadeLook = require(script.Parent.ArcadeLook)
 local Boards = require(script.Parent.Boards)
 local Doors = require(script.Parent.Doors)
+local Results = require(script.Parent.Results)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Menus = require(script.Parent.Menus)
@@ -106,6 +105,11 @@ plusAction.Activated:Connect(function()
 end)
 
 local hudShown = true
+local resultsPanel: Frame? = nil -- the results card, while it is up
+local lastGameType: string? = nil -- the game the last match was, for the results card's colour
+local resultsOpen = false -- a results card is up: the doors wait, the ticket counter stays for the tickets to land in
+local heldCount: number? = nil -- the counter's value while a payout is still flying in
+local lastGain = { delta = 0, at = -math.huge } -- the last time the counter went up, and by how much
 Doors.start(hud)
 Doors.add("spin", { name = "SpinButton", icon = "door_spin", onClick = Menus.openWheels })
 Doors.add("style", { name = "CustomizeButton", icon = "door_style", onClick = Menus.openCustomize })
@@ -115,10 +119,10 @@ Doors.add("help", { name = "HowtoPlayButton", icon = "door_help", onClick = Menu
 
 local function setHudVisible(visible: boolean)
 	hudShown = visible
-	ticketButton.Visible = visible
-	plusAction.Visible = visible and shopOffered()
-	Doors.setVisible(visible)
-	Quests.setHudVisible(visible) -- Quests and the gift close their panels when the HUD hides
+	ticketButton.Visible = visible or resultsOpen
+	plusAction.Visible = visible and not resultsOpen and shopOffered()
+	Doors.setVisible(visible and not resultsOpen)
+	Quests.setHudVisible(visible and not resultsOpen) -- Quests and the gift close their panels when the HUD hides
 end
 
 -- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
@@ -145,9 +149,12 @@ local function refreshPlus()
 end
 State.changed:Connect(function()
 	local tickets = State.profile.tickets
-	ticketStub.set(tickets)
+	ticketStub.set(heldCount or tickets)
 	boostBadge.Visible = State.profile.boostUntil > os.time()
-	if lastTickets and tickets ~= lastTickets then
+	if lastTickets and tickets > lastTickets then
+		lastGain = { delta = tickets - lastTickets, at = os.clock() }
+	end
+	if lastTickets and tickets ~= lastTickets and not heldCount then
 		ticketStub.pop()
 	end
 	refreshSpin(lastTickets ~= nil)
@@ -272,6 +279,15 @@ local function closeGame()
 end
 
 Net.event("MatchStart").OnClientEvent:Connect(function(start)
+	lastGameType = start.gameType
+	if resultsPanel then -- a new match: the old card goes with its payout settled
+		local old = resultsPanel
+		old:Destroy()
+		resultsPanel = nil
+		resultsOpen = false
+		heldCount = nil
+		ticketStub.set(State.profile.tickets)
+	end
 	closeGame()
 	clearWaiting()
 	Menus.close()
@@ -306,7 +322,6 @@ Net.unreliable("ArcadeFrame").OnClientEvent:Connect(function(matchId, frame)
 	end
 end)
 
-local resultsPanel: Frame? = nil
 -- The quest board: the Goals button, panel and toasts. Toasts wait while a game, a seat panel or a results card is up.
 Quests.start(hud, function()
 	local mogHud = playerGui:FindFirstChild("MogHud")
@@ -317,6 +332,17 @@ Quests.start(hud, function()
 		or (mogHud ~= nil and mogHud.Enabled == true)
 end, toastGui)
 require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
+-- The ticket counter shows the payout when the tickets land, not before: while a payout is on its
+-- way the counter holds its old value and each landing stub adds its share.
+local resultsToken = 0 -- which results card is current; a stale card's timers and landings are ignored
+local function closeResults(closing: Frame?)
+	if closing and closing ~= resultsPanel then
+		return -- an older card closing (its timer ran out after a newer one opened)
+	end
+	resultsOpen = false
+	resultsPanel = nil
+	setHudVisible(current == nil)
+end
 Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	clearWaiting()
 	-- Let the final board stay visible for a moment under the results.
@@ -326,168 +352,42 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 			closeGame()
 		end
 	end)
+	resultsToken += 1
+	local myToken = resultsToken
 	if resultsPanel then
 		resultsPanel:Destroy()
+		resultsPanel = nil
 	end
-	-- A good result glows green, a loss stays gold; the panel springs in and
-	-- the ticket count rolls up.
-	local won = msg.tickets > 0
-	local tone = if won then UI.Colors.Good else UI.Colors.Accent
-	local panel = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.92, 0.9),
-		BackgroundColor3 = UI.Colors.White,
-		Parent = seatGui,
-	}, {
-		UI.corner(18),
-		UI.stroke(tone, 3),
-		UI.padding(16),
-		UI.make("UIAspectRatioConstraint", { AspectRatio = 400 / 290 }),
-		UI.make("UISizeConstraint", { MaxSize = Vector2.new(400, 290) }),
-	})
-	UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = panel })
-	local pop = UI.make("UIScale", { Scale = if UI.reducedMotion() then 1 else 0.6, Parent = panel })
-	if not UI.reducedMotion() then
-		TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	end
-	resultsPanel = panel
-	UI.label({ Size = UDim2.fromScale(1, 0.12), Text = msg.game, TextColor3 = UI.Colors.Muted, MaxTextSize = 18, Parent = panel })
-	UI.label({
-		Position = UDim2.fromScale(0, 0.12),
-		Size = UDim2.fromScale(1, 0.2),
-		Text = msg.title,
-		TextColor3 = UI.Colors.Accent,
-		MaxTextSize = 36,
-		Parent = panel,
-	})
-	UI.label({ Position = UDim2.fromScale(0, 0.32), Size = UDim2.fromScale(1, 0.12), Text = msg.detail, Font = UI.BodyFont, MaxTextSize = 18, Parent = panel })
-	-- The payout: a big number beside the ticket icon.
-	local gain = UI.make("Frame", { Position = UDim2.fromScale(0, 0.45), Size = UDim2.fromScale(1, 0.2), BackgroundTransparency = 1, Parent = panel }, {
-		UI.make("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 8),
-		}),
-	})
-	UI.icon("ticket", 44).Parent = gain
-	local gainLabel = UI.label({
-		Size = UDim2.new(0, 150, 1, 0),
-		Text = "+0",
-		TextColor3 = if won then UI.Colors.Good else UI.Colors.Muted,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 48,
-		Parent = gain,
-	})
-	task.spawn(function()
-		-- The count rolls up, or just shows the total with reduced motion.
-		local steps = if UI.reducedMotion() then 1 else math.min(msg.tickets, 20)
-		for k = 1, steps do
-			if steps > 1 then
-				task.wait(0.04)
-			end
-			if not gainLabel.Parent then
+	-- What the counter showed before this payout: if the profile already carries it, take it off again.
+	local shown = ticketStub.value
+	local before = if lastGain.delta == msg.tickets and os.clock() - lastGain.at < 1.5 then shown - msg.tickets else shown
+	before = math.max(0, before)
+	heldCount = if msg.tickets > 0 then before else nil
+	ticketStub.set(before)
+	ticketButton.Visible = true -- the counter stays up under the card so the tickets have somewhere to land
+	local total = before + msg.tickets
+	resultsPanel = Results.show({
+		parent = seatGui,
+		msg = msg,
+		gameType = lastGameType,
+		stub = ticketStub,
+		before = before,
+		paid = State.profile and State.profile.paidTickets or 0,
+		onLand = function(i, n)
+			if myToken ~= resultsToken then
 				return
 			end
-			gainLabel.Text = ("+%d"):format(math.floor(msg.tickets * k / steps))
-		end
-		gainLabel.Text = ("+%d"):format(msg.tickets)
-		if won then
-			Sfx.play("Point", 0.6, 1.2)
-		end
-	end)
-	-- Confetti for a win, falling from the top of the panel (not with reduced motion)
-	if won and not UI.reducedMotion() then
-		local colours = { UI.Colors.Accent, UI.Colors.Good, UI.Colors.Pink, UI.Colors.Cyan }
-		for k = 1, 18 do
-			local bit = UI.make("Frame", {
-				Position = UDim2.fromScale((k - 0.5) / 18, -0.05),
-				Size = UDim2.fromOffset(8, 12),
-				Rotation = (k * 47) % 90,
-				BackgroundColor3 = colours[k % #colours + 1],
-				ZIndex = 3,
-				Parent = panel,
-			})
-			TweenService:Create(bit, TweenInfo.new(0.9 + (k % 5) * 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Position = UDim2.fromScale((k - 0.5) / 18 + ((k % 3) - 1) * 0.05, 1.05),
-				Rotation = bit.Rotation + 180,
-				BackgroundTransparency = 1,
-			}):Play()
-			task.delay(1.6, function()
-				bit:Destroy()
-			end)
-		end
-	end
-	-- Point the way to the wheels once there are enough tickets for a spin
-	if not msg.note and State.profile and State.profile.tickets + msg.tickets >= Config.Wheels[1].cost then
-		msg.note = "You can spin a prize wheel! Tap Spin!"
-	end
-	-- A new personal best leads the line (no wording at all for a missed one).
-	local bestLine = BestScores.bestLine(msg.best)
-	if bestLine then
-		local gold = ('<font color="#%s">%s</font>'):format(UI.Colors.Accent:ToHex(), bestLine)
-		msg.note = if msg.note then gold .. "\n" .. msg.note else gold
-	end
-	if msg.note then
-		local noteLabel = UI.label({
-			Position = UDim2.fromScale(0, 0.64),
-			Size = UDim2.fromScale(1, 0.16),
-			Text = msg.note,
-			TextColor3 = UI.Colors.Muted,
-			RichText = bestLine ~= nil,
-			Font = UI.BodyFont,
-			TextWrapped = true,
-			MinTextSize = 16,
-			MaxTextSize = 16,
-			Parent = panel,
-		})
-		if bestLine and not UI.reducedMotion() then
-			-- The reward pop for a new best.
-			local notePop = UI.make("UIScale", { Scale = 0.8, Parent = noteLabel })
-			TweenService:Create(notePop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		end
-	end
-	if msg.replay then
-		-- Single-player games: sit straight back down at the same cabinet.
-		UI.chunkyButton(panel, {
-			role = "primary",
-			text = "Play again",
-			anchorPoint = Vector2.new(0, 1),
-			position = UDim2.fromScale(0.04, 1),
-			size = UDim2.fromScale(0.5, 0.18),
-			onClick = function()
-				panel:Destroy()
-				Net.event("PlayAgain"):FireServer()
-			end,
-		})
-		UI.chunkyButton(panel, {
-			role = "quiet",
-			text = "Leave",
-			anchorPoint = Vector2.new(1, 1),
-			position = UDim2.fromScale(0.96, 1),
-			size = UDim2.fromScale(0.38, 0.18),
-			onClick = function()
-				panel:Destroy()
-			end,
-		})
-	else
-		UI.chunkyButton(panel, {
-			role = "primary",
-			text = "OK",
-			anchorPoint = Vector2.new(0.5, 1),
-			position = UDim2.fromScale(0.5, 1),
-			size = UDim2.fromScale(0.4, 0.18),
-			onClick = function()
-				panel:Destroy()
-			end,
-		})
-	end
-	task.delay(8, function()
-		if panel.Parent then
-			panel:Destroy()
-		end
-	end)
+			if i >= n then
+				heldCount = nil
+				ticketStub.set(if State.profile then State.profile.tickets else total)
+			else
+				ticketStub.set(math.floor(before + msg.tickets * i / n))
+			end
+		end,
+		onClose = closeResults,
+	})
+	resultsOpen = true
+	setHudVisible(false) -- the doors wait until the card is gone
 end)
 
 -- No jumping out of a seat by accident during a game; the Leave and Forfeit

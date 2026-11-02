@@ -650,8 +650,8 @@ return function(UI)
 	-- Earned tickets fly from `fromGui` into `toStub` (a ticketStub or its frame):
 	-- one stub per TicketsPerStub tickets, at most FlyMax, each destroyed on landing.
 	-- Returns how many flew; with reduced motion none do and the caller shows the new
-	-- value at once. The caller sets the counter itself.
-	function Arcade.flyTickets(fromGui: GuiObject, toStub: any, amount: number): number
+	-- value at once. The caller sets the counter itself, or does it per landing through `onLand(i, n)`.
+	function Arcade.flyTickets(fromGui: GuiObject, toStub: any, amount: number, onLand: ((number, number) -> ())?): number
 		if UI.reducedMotion() then
 			return 0
 		end
@@ -683,6 +683,9 @@ return function(UI)
 					stub:Destroy()
 					if type(toStub.pop) == "function" then
 						toStub.pop()
+					end
+					if onLand then
+						onLand(i, n)
 					end
 				end)
 				tween:Play()
