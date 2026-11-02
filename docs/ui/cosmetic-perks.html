@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cosmetic perks: UI mockup (docs/ui/cosmetic-perks.md)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  /* hangout-ui-style tokens (UI.luau) */
+  --panel:#1C1A26; --panelLight:#2C283A; --text:#F5F0E6; --muted:#AAA5B9;
+  --accent:#FFC440; --accentDeep:#D99A1E; --good:#5AC878; --onGood:#0A2814; --bad:#E65050;
+  --ink:#0C0A16; --outline:#14101E; --onAccent:#281E0A; --white:#fff;
+  --pink:#FF46C8; --cyan:#3CE6FF; --green:#50FF8C; --orange:#FF8C32; --badge:#C8323C;
+  --sky:#4DB8FF; --violet:#9A7BFF; --coral:#FF7A59;
+  /* Config.RarityColors */
+  --common:#AAB2BD; --rare:#409CFF; --epic:#B05CFF; --legendary:#FFB830;
+  --font:"Fredoka One","Fredoka","Baloo 2","Varela Round","Arial Rounded MT Bold","Nunito",system-ui,sans-serif;
+  --body:"Gotham","Gotham Rounded","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#07060d;color:var(--text);font-family:var(--body)}
+header{position:sticky;top:0;z-index:50;background:linear-gradient(#141020,#0c0a16);border-bottom:2px solid var(--outline);padding:10px 16px}
+h1{font:22px var(--font);margin:0 0 6px;letter-spacing:.3px}
+h1 small{font:13px var(--body);color:var(--muted);margin-left:8px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.bar b{font:13px var(--font);color:var(--muted);margin-right:4px;min-width:62px}
+.chip{font:14px var(--font);background:var(--panelLight);color:var(--text);border:2px solid var(--outline);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--onAccent)}
+.chip.quiet{background:transparent;color:var(--muted);border-color:#3a3550}
+label.tg{font:13px var(--body);color:var(--muted);display:flex;gap:6px;align-items:center;margin-left:10px}
+.note{max-width:1500px;margin:10px 16px 0;padding:10px 14px;border-left:3px solid var(--accent);background:#120f1d;border-radius:8px;font-size:14px;line-height:1.45;color:#d9d3e6}
+.stage{display:flex;gap:28px;align-items:flex-start;padding:16px;overflow-x:auto}
+.cap{font:14px var(--font);color:var(--muted);margin:0 0 6px}
+.wrap{position:relative;flex:none}
+.dev{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;border-radius:18px;border:3px solid #2a2440;background:var(--ink);box-shadow:0 10px 40px #000a}
+.topbar{position:absolute;left:0;right:0;top:0;height:58px;background:linear-gradient(#000c,#0006);z-index:40;display:flex;align-items:center;padding-left:14px;gap:8px}
+.topbar i{width:30px;height:30px;border-radius:8px;background:#ffffff22;display:block}
+.wc{position:absolute;right:8px;bottom:8px;z-index:60;font:12px var(--body);background:#000c;border:1px solid #ffffff33;border-radius:8px;padding:4px 8px;color:#fff}
+.wc.over{border-color:var(--bad);color:#ffb3b3}
+/* the venue behind the UI */
+.scene{position:absolute;inset:0;background:
+  radial-gradient(ellipse 40% 30% at 18% 30%,#ff46c833,transparent 70%),
+  radial-gradient(ellipse 35% 28% at 82% 26%,#3ce6ff2a,transparent 70%),
+  radial-gradient(ellipse 60% 25% at 50% 100%,#ffc44022,transparent 70%),
+  linear-gradient(#17112a 0%,#0f0b1d 55%,#1d1530 56%,#120d22 100%)}
+.scene .cab{position:absolute;bottom:28%;width:7%;height:30%;border-radius:10px 10px 4px 4px;background:linear-gradient(#2a2244,#140f24);border:2px solid #000;box-shadow:0 0 18px var(--g,#3ce6ff55),inset 0 0 0 2px var(--g,#3ce6ff)}
+.scene .cab::before{content:"";position:absolute;left:12%;right:12%;top:12%;height:36%;border-radius:6px;background:linear-gradient(135deg,var(--g,#3ce6ff),#0c0a16);opacity:.55}
+.dim{position:absolute;inset:0;background:#0c0a16b0;z-index:1}
+/* kit: cabinet panel */
+.panel{position:absolute;z-index:10;border-radius:16px;background:linear-gradient(var(--ink),var(--panel) 40%);border:3px solid var(--outline);box-shadow:inset 0 0 0 2px var(--trim,var(--muted)),0 0 14px -2px var(--trimGlow,transparent),0 14px 30px #0009;padding:12px}
+.panel.sheet{border-radius:16px 16px 0 0}
+.plate{position:relative;height:48px;border-radius:12px;background:linear-gradient(#3a3450,var(--panelLight));border:2px solid var(--outline);display:flex;align-items:center;gap:8px;padding:0 4px 0 10px}
+.bulbsrow{position:absolute;left:14px;right:14px;top:-5px;display:flex;justify-content:space-between}
+.bulb{width:6px;height:6px;border-radius:50%;background:#fff7d6;box-shadow:0 0 6px #ffe7a0}
+.ptitle{font:24px var(--font);white-space:nowrap}
+.chipc{display:flex;align-items:center;gap:4px;font:16px var(--font);background:var(--ink);border:2px solid var(--outline);border-radius:999px;padding:3px 9px 3px 6px;color:var(--text)}
+.rbtn{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#4a4462,var(--panelLight));border:2px solid var(--outline);box-shadow:inset 0 0 0 2px #ffffff18;color:var(--text);cursor:pointer}
+.rbtn svg{width:22px;height:22px}
+.rbtn.on{background:radial-gradient(circle at 50% 30%,#5b5478,#3a3450);box-shadow:inset 0 0 0 2px var(--text)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:16px;font:20px var(--font);border:2px solid var(--outline);cursor:pointer;user-select:none;position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff40,transparent 55%);pointer-events:none}
+.btn.primary{background:var(--accent);color:var(--onAccent);box-shadow:inset 0 0 0 2px #ffe39a}
+.btn.secondary{background:var(--panelLight);color:var(--text);box-shadow:inset 0 0 0 2px #ffffff22}
+.btn.quiet{background:transparent;color:var(--muted);border-color:transparent}
+.btn.quiet::after{display:none}
+.btn.disabled{opacity:.5;cursor:default}
+.btn svg{width:20px;height:20px}
+/* capsule (restyled UI.itemTile) */
+.cap1{position:relative;border-radius:8px;background:var(--panelLight);border:2px solid var(--r);height:136px;flex:none;cursor:pointer}
+.cap1 .glow{position:absolute;left:50%;top:6px;width:68px;height:68px;margin-left:-34px;border-radius:50%;background:radial-gradient(circle,var(--r) 0%,transparent 70%);opacity:.55}
+.cap1 .art{position:absolute;left:50%;top:4px;width:72px;height:72px;margin-left:-36px}
+.cap1 .nm{position:absolute;left:4px;right:4px;top:80px;height:34px;font-family:var(--body);font-weight:600;font-size:16px;line-height:17px;text-align:center;overflow:hidden}
+.cap1 .rb{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:center;gap:4px}
+.cap1 .rb i{width:6px;height:6px;border-radius:50%;background:var(--r);box-shadow:0 0 4px var(--r)}
+.cap1.worn{border-color:var(--good);box-shadow:0 0 0 2px var(--good) inset}
+.cbadge{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--onAccent);border:2px solid var(--outline);z-index:3}
+.cbadge svg{width:14px;height:14px}
+.cbadge.spin{background:var(--panelLight);color:var(--text)}
+.cbadge.spin svg{animation:spin 0.9s linear infinite}
+.cap1 .tokpos{position:absolute;left:2px;top:50px;z-index:2}
+/* the perk token */
+.tok{--s:28px;position:relative;display:inline-grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;flex:none;vertical-align:middle;
+  background:radial-gradient(circle at 50% 22%,#ffffff26,transparent 55%),var(--ink);
+  border:2px solid var(--text);box-shadow:0 0 0 1px var(--outline),0 2px 0 var(--outline);color:var(--text)}
+.tok>svg{width:64%;height:64%}
+.tok.off{opacity:.55;border-color:var(--muted);color:var(--muted)}
+.tok.done{border-color:var(--good)}
+.tok .bdg{position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:var(--ink);border:1.5px solid var(--outline);color:var(--text)}
+.tok.done .bdg{background:var(--good);color:var(--onGood)}
+.tok .bdg svg{width:9px;height:9px}
+/* pips (bulbs) */
+.pips{display:flex;gap:3px;justify-content:center}
+.pips i{width:var(--p,5px);height:var(--p,5px);border-radius:50%;background:#2a2540;box-shadow:inset 0 0 0 1px #5a5470}
+.pips i.lit{background:var(--accent);box-shadow:0 0 5px var(--accent)}
+.pips.done i{background:var(--good);box-shadow:0 0 5px var(--good)}
+/* rack */
+.rack{display:flex;gap:4px;align-items:flex-start}
+.sock{display:flex;flex-direction:column;align-items:center;gap:2px}
+.rackline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;row-gap:4px}
+.rackline .pair{display:flex;align-items:center;gap:6px;font:16px var(--font)}
+.rackline.t .pair{font-size:20px}
+.offline{font:16px var(--font);color:var(--muted)}
+/* hold label */
+.hold{position:absolute;z-index:30;white-space:nowrap;font:16px var(--font);background:#0c0a16e6;border:2px solid var(--outline);box-shadow:0 0 0 1px #ffffff22;border-radius:999px;padding:4px 12px;color:var(--text)}
+/* toast */
+.toast{position:absolute;z-index:35;height:48px;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;border-radius:14px;background:linear-gradient(#2c283af2,#1c1a26f2);border:2px solid var(--outline);box-shadow:inset 0 0 0 1px #ffffff1a,0 8px 18px #0008;font:20px var(--font)}
+.toast.ph{font-size:16px}
+/* stubs */
+.stub{position:relative;display:flex;align-items:center;gap:10px;border-radius:10px;background:linear-gradient(var(--accent),var(--accentDeep));color:var(--onAccent);border:2px solid var(--outline);box-shadow:inset 0 0 0 2px #ffe7a0}
+.stub::before,.stub::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:var(--panel);top:50%;margin-top:-7px;border:2px solid var(--outline)}
+.stub::before{left:-9px}.stub::after{right:-9px}
+.stub .perf{position:absolute;top:6px;bottom:6px;border-left:2px dashed #8a6414}
+.hudstub{position:absolute;left:12px;top:70px;width:168px;height:48px;padding-left:10px;font:28px var(--font);z-index:20}
+.hudstub svg{width:28px;height:28px}
+.bigstub{width:200px;height:72px;padding-left:14px;font:48px var(--font);flex:none}
+.bigstub svg{width:40px;height:40px}
+/* +1 tag */
+.ptag{position:relative;width:72px;height:48px;margin-left:-16px;transform:rotate(-4deg);border-radius:8px;background:var(--panelLight);border:2px solid var(--outline);box-shadow:inset 0 0 0 1px #f5f0e655,0 4px 8px #0008;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding-left:6px;flex:none}
+.ptag::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;border-left:2px dotted #f5f0e677}
+.ptag .row{display:flex;align-items:center;gap:4px;font:26px/1 var(--font);color:var(--good)}
+.ptag.t{width:80px;height:52px}
+/* meter */
+.meter{position:relative;width:56px;height:56px;flex:none}
+/* results card */
+.rcard{position:absolute;z-index:10;width:400px;height:290px;border-radius:18px;padding:16px;background:linear-gradient(var(--panelLight),var(--panel));border:3px solid var(--outline);box-shadow:inset 0 0 0 2px var(--trim),0 0 18px -2px var(--trim),0 14px 30px #000a}
+.rcard .g{font:16px var(--font);color:var(--muted);text-align:center}
+.rcard .tt{font:26px var(--font);color:var(--accent);text-align:center;margin-top:2px}
+.rcard .dt{font:16px var(--font);text-align:center;margin-top:2px}
+.hero{display:flex;align-items:center;justify-content:center;gap:0;margin-top:14px;height:80px}
+.hero .meter{margin-left:8px}
+.rbtns{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between}
+/* reveal */
+.rcd{position:absolute;border-radius:12px;background:var(--panelLight);border:2px solid var(--r);box-shadow:0 0 18px -4px var(--r);padding:12px}
+.rib{display:inline-block;font:16px var(--font);color:var(--ink);background:var(--r);border-radius:6px;padding:1px 10px;letter-spacing:.5px}
+.rname{font:26px var(--font);margin-top:4px;line-height:30px}
+.pline{display:inline-flex;align-items:center;gap:6px;margin-top:6px;height:32px;padding:0 12px 0 2px;border-radius:999px;background:var(--panel);border:2px solid var(--outline);font:16px var(--font)}
+.pline.t{font-size:20px;height:36px}
+.newrow{display:flex;gap:8px;align-items:center;margin-top:6px;font:16px var(--font)}
+.newtag{background:var(--good);color:var(--onGood);border-radius:6px;padding:1px 8px}
+.duptag{background:var(--ink);color:var(--text);border:2px solid var(--outline);border-radius:6px;padding:0 8px}
+.rays{position:absolute;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--r) 0 6deg,transparent 6deg 45deg);opacity:0;filter:blur(1px);z-index:0;-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%)}
+/* prizes */
+.ribbon{display:flex;align-items:center;justify-content:space-between;height:28px;border-radius:8px;padding:0 10px;background:linear-gradient(90deg,var(--r) 0 6px,#ffffff10 6px);font:20px var(--font);color:var(--r)}
+.legend{display:flex;align-items:center;gap:6px;font:16px var(--font);color:var(--text)}
+.legend .st{display:flex;padding-left:6px}
+.legend .st .tok{margin-left:-6px}
+.each{font:16px var(--body);color:var(--muted);margin:4px 2px 6px}
+.grid{display:grid;gap:8px}
+/* snack */
+.scard{position:relative;border-radius:12px;background:linear-gradient(#2a1c14,#1c1410);border:2px solid var(--outline);box-shadow:inset 0 0 0 2px #ff8c3255;padding:8px;height:100px}
+.scard .top{display:flex;align-items:center;gap:8px;height:44px}
+.scard .nm{font:16px var(--font)}
+.scard .bp{display:flex;align-items:center;gap:3px;margin-top:2px}
+.scard .bp i{width:7px;height:7px;border-radius:50%;background:var(--text);box-shadow:0 0 4px #fff8}
+.scard .bp i.bonus{background:var(--orange);box-shadow:0 0 6px var(--orange)}
+.scard .bp .gap{width:4px}
+/* lobby HUD */
+.door{position:absolute;z-index:20;display:flex;flex-direction:column;align-items:center}
+.door .st{border-radius:50%;border:3px solid var(--outline);box-shadow:0 2px 0 var(--outline)}
+.door span{font:16px var(--font);color:var(--text);text-shadow:0 0 2px var(--outline),0 0 2px var(--outline),0 2px 0 var(--outline);margin-top:2px}
+.ctl{position:absolute;z-index:20;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;display:grid;place-items:center;font:14px var(--body);color:#fff}
+.avatar{position:absolute;z-index:5}
+.burst{position:absolute;z-index:6}
+.puff{position:absolute;z-index:4;width:22px;height:8px;border-radius:50%;border:2px solid #f5f0e6aa}
+/* motion */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes popIn{0%{transform:scale(.6);opacity:0}70%{opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes tokPop{0%{transform:scale(1.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes sockPop{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes feed{0%{transform:translateY(-12px) rotate(0);opacity:0}100%{transform:translateY(0) rotate(-4deg);opacity:1}}
+@keyframes litUp{from{background:#2a2540;box-shadow:none}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-24px);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-2px)}40%{transform:translateX(2px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+@keyframes raysOut{0%{opacity:0;transform:scale(.6)}30%{opacity:.55}100%{opacity:0;transform:scale(1.15)}}
+@keyframes puff{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes press{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
+.a-pop{animation:popIn .25s cubic-bezier(.34,1.56,.64,1) both}
+.a-tok{animation:tokPop .2s cubic-bezier(.34,1.56,.64,1) both}
+.a-sock{animation:sockPop .2s cubic-bezier(.34,1.56,.64,1) both}
+.a-bump{animation:bump .15s ease-out both}
+.a-fade{animation:fadeIn .15s ease-out both}
+.a-toast{animation:toastIn .15s ease-out both}
+.a-feed{animation:feed .25s cubic-bezier(.34,1.56,.64,1) both}
+.a-lit{animation:litUp .06s linear both}
+.a-rise{animation:rise 1.2s ease-out both}
+.a-shake{animation:shake .24s linear 3}
+.a-rays{animation:raysOut .9s ease-out both}
+.a-puff{animation:puff .4s ease-out both}
+.pressing{animation:press .2s ease-out}
+.fly{position:absolute;z-index:70;pointer-events:none;transition:transform .35s cubic-bezier(.45,0,.55,1)}
+/* reduced motion: no animation, final states shown (the base styles are the final states) */
+body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition:none!important}
+body.rm .a-rise{opacity:1;transform:translateY(-12px)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.legendbox{display:flex;gap:18px;flex-wrap:wrap;margin:8px 16px 24px;font-size:13px;color:var(--muted)}
+.legendbox span{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cosmetic perks <small>UI mockup for docs/ui/cosmetic-perks.md · a reference for look and feel; the real UI is built in code with UI.make</small></h1>
+  <div class="bar" id="surfaces"><b>Surface</b></div>
+  <div class="bar" id="states"><b>State</b></div>
+  <div class="bar"><b>View</b>
+    <button class="chip quiet" id="replay">Replay motion</button>
+    <label class="tg"><input type="checkbox" id="rm"> Reduced motion</label>
+    <label class="tg">Scale <select id="scale"><option value="1">100% (exact px)</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+  </div>
+</header>
+<div class="note" id="note"></div>
+<div class="stage" id="stage"></div>
+<div class="legendbox">
+  <span>Tokens:</span>
+  <span id="lg1"></span><span id="lg2"></span><span id="lg3"></span><span id="lg4"></span><span id="lg5"></span>
+  <span>· Corner badge: words visible at once (item and player names and numbers exempt), against the brief's limits.</span>
+</div>
+<script>
+"use strict";
+/* ---------- icons (own drawings in the style of the MIT sets named in the brief) ---------- */
+const SV = (inner, sw=2.2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const IC = {
+  walk: SV('<path d="M6.6 15.6c-1.7 0-2.8-1.7-2.8-4.3S4.9 5.4 6.7 5.4s2.7 2.9 2.7 5.7-1 4.5-2.8 4.5z"/><path d="M5.3 18.8h2.9"/><path d="M17.3 12.4c-1.7 0-2.8-1.7-2.8-4.3s1.1-5.9 2.9-5.9 2.7 2.9 2.7 5.7-1 4.5-2.8 4.5z"/><path d="M16 15.6h2.9"/>'),
+  snackBites: SV('<path d="M12 3a9 9 0 1 0 9 9 2.6 2.6 0 0 1-2.7-2.6 2.6 2.6 0 0 1-2.6-2.7A2.6 2.6 0 0 1 13 4.1 2.6 2.6 0 0 1 12 3z"/><circle cx="8.6" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="11.2" cy="15.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="13.6" r="1.1" fill="currentColor" stroke="none"/>'),
+  arcadeBonus: SV('<path d="M3 7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6V10a2 2 0 0 0 0 4v2.4a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 16.4V14a2 2 0 0 0 0-4z"/><path d="M12 9.4v5.2M9.4 12h5.2"/>'),
+  pause: SV('<path d="M9 6v12M15 6v12"/>',3.4),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',3.4),
+  close: SV('<path d="M6 6l12 12M18 6L6 18"/>',3),
+  back: SV('<path d="M15 5l-7 7 7 7"/>',3),
+  hanger: SV('<path d="M12 8a2 2 0 1 1 2-2"/><path d="M12 8v1.5L21 16v1.5H3V16l9-6.5"/>'),
+  paw: SV('<circle cx="7" cy="9" r="1.7"/><circle cx="12" cy="6.4" r="1.7"/><circle cx="17" cy="9" r="1.7"/><path d="M8 17c0-3 1.8-5.2 4-5.2s4 2.2 4 5.2c0 1.5-1.6 2-4 2s-4-.5-4-2z"/>'),
+  hat: SV('<path d="M4 17.5h16M6 17.5c0-6 2.5-9 6-9s6 3 6 9"/><circle cx="12" cy="6.4" r="1.6"/>'),
+  pack: SV('<rect x="6" y="7" width="12" height="13" rx="3"/><path d="M9 7V5.6a3 3 0 0 1 6 0V7M9 13h6"/>'),
+  run: SV('<circle cx="14.5" cy="4.6" r="1.8"/><path d="M7 20l3.4-4.6 3 2 1.2-5.2 3.2 3M10.4 10.2l3.6-1.6 2.2 3"/>'),
+  dance: SV('<circle cx="12" cy="4.6" r="1.8"/><path d="M5.5 8.5l6.5 2 6.5-3.5M12 10.5v5l-3.2 4.5M12 15.5l4 4"/>'),
+  play: SV('<path d="M7 5l12 7-12 7z" fill="currentColor"/>'),
+};
+const TICKET = `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6V10a2 2 0 0 0 0 4v2.4a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 16.4V14a2 2 0 0 0 0-4z"/><path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#FFE7A0"/></svg>`;
+
+/* ---------- data (UI.PerkCopy) ---------- */
+const COPY = {
+  walk:{short:'Walk faster', toast:'Walk faster in the lobby'},
+  snackBites:{short:'+2 bites', toast:'+2 bites on every snack'},
+  arcadeBonus:{short:'+1 solo ticket', toast:'+1 ticket per solo run'},
+  off:{tournament:'Off in tournaments', mog:'Off in mogs', other:'Off right now'},
+  legend:'Perks',
+};
+const RAR = {Common:'var(--common)',Rare:'var(--rare)',Epic:'var(--epic)',Legendary:'var(--legendary)'};
+const RN = {Common:1,Rare:2,Epic:3,Legendary:4};
+const ITEMS = {
+  DicePup:{name:'Dice Pup',rar:'Common',kind:'Pet',perk:'arcadeBonus',col:'#F5F0E6',acc:'#14101E'},
+  MossTurtle:{name:'Moss Turtle',rar:'Common',kind:'Pet',perk:null,col:'#6FBF73',acc:'#2E6B3A'},
+  GumballSnail:{name:'Gumball Snail',rar:'Rare',kind:'Pet',perk:'snackBites',col:'#FF7AB0',acc:'#4DB8FF'},
+  ArcadeDragon:{name:'Arcade Dragon',rar:'Legendary',kind:'Pet',perk:'snackBites',col:'#5AC878',acc:'#FFC440'},
+  TrophyTitan:{name:'Trophy Titan',rar:'Legendary',kind:'Pet',perk:null,col:'#FFC440',acc:'#D99A1E'},
+  EspressoBeanie:{name:'Espresso Beanie',rar:'Common',kind:'Hat',perk:'walk',col:'#8A5A3C',acc:'#F5F0E6'},
+  PixelCap:{name:'Pixel Cap',rar:'Common',kind:'Hat',perk:null,col:'#3CE6FF',acc:'#14101E'},
+  CheckersCrown:{name:'Checkers Crown',rar:'Epic',kind:'Hat',perk:null,col:'#E13737',acc:'#14101E'},
+  PopcornPack:{name:'Popcorn Pack',rar:'Common',kind:'Back',perk:'snackBites',col:'#E65050',acc:'#FFF3C4'},
+  JoystickJetpack:{name:'Joystick Jetpack',rar:'Rare',kind:'Back',perk:'walk',col:'#3278EB',acc:'#E13737'},
+  PaddleWings:{name:'Paddle Wings',rar:'Epic',kind:'Back',perk:'walk',col:'#B05CFF',acc:'#F5F0E6'},
+  StarScarf:{name:'Star Scarf',rar:'Rare',kind:'Back',perk:null,col:'#FF8C32',acc:'#FFF3C4'},
+};
+const DEVS = [
+  {id:'PL',w:750,h:381,label:'Phone landscape 750x381 (323 usable) · binding'},
+  {id:'PP',w:401,h:778,label:'Phone portrait 401x778'},
+  {id:'T',w:1375,h:1032,label:'Tablet 1375x1032'},
+];
+const TOP = 58; // the Roblox top bar: safe y = 0 starts here
+
+/* ---------- small builders (mirror the kit parts) ---------- */
+// UI.perkToken(kind, size): states on | off (pause badge) | done (check badge)
+function tok(kind,size,st='on',cls='',delay=null){
+  const b = st==='off' ? `<span class="bdg">${IC.pause}</span>` : st==='done' ? `<span class="bdg">${IC.check}</span>` : '';
+  const d = delay!=null ? `;animation-delay:${delay}s` : '';
+  return `<span class="tok ${st} ${cls}" style="--s:${size}px${d}" data-kind="${kind}">${IC[kind]}${b}</span>`;
+}
+function pips(n,lit,size=5,done=false,litCls=''){
+  let s='';for(let i=0;i<n;i++){s+=`<i class="${i<lit?'lit':''} ${i===lit-1?litCls:''}"></i>`}
+  return `<span class="pips ${done?'done':''}" style="--p:${size}px">${s}</span>`;
+}
+function itemArt(id,size){
+  const it=ITEMS[id], c=it.col, a=it.acc, o='#14101E';
+  let g='';
+  if(it.kind==='Pet'){
+    const shell = id==='GumballSnail' ? `<circle cx="58" cy="52" r="20" fill="${a}" stroke="${o}" stroke-width="3"/><path d="M58 40a12 12 0 1 1-10 18" fill="none" stroke="#fff8" stroke-width="3"/>` : '';
+    const turtle = id==='MossTurtle' ? `<ellipse cx="54" cy="58" rx="24" ry="16" fill="${a}" stroke="${o}" stroke-width="3"/>` : '';
+    const horns = id==='ArcadeDragon' ? `<path d="M36 26l-4-12 10 8M64 26l4-12-10 8" fill="${a}" stroke="${o}" stroke-width="3"/>` : '';
+    const ears = (id==='DicePup'||id==='TrophyTitan') ? `<ellipse cx="32" cy="34" rx="7" ry="11" fill="${id==='DicePup'?'#14101E':a}" stroke="${o}" stroke-width="3"/><ellipse cx="68" cy="34" rx="7" ry="11" fill="${id==='DicePup'?'#14101E':a}" stroke="${o}" stroke-width="3"/>` : '';
+    const dots = id==='DicePup' ? `<circle cx="40" cy="68" r="3" fill="${o}"/><circle cx="50" cy="74" r="3" fill="${o}"/><circle cx="60" cy="68" r="3" fill="${o}"/>` : '';
+    g = `${turtle}<ellipse cx="50" cy="70" rx="24" ry="16" fill="${c}" stroke="${o}" stroke-width="3"/>${shell}${horns}${ears}<circle cx="46" cy="42" r="18" fill="${c}" stroke="${o}" stroke-width="3"/><circle cx="40" cy="40" r="3.4" fill="${o}"/><circle cx="52" cy="40" r="3.4" fill="${o}"/><circle cx="41" cy="39" r="1.2" fill="#fff"/><circle cx="53" cy="39" r="1.2" fill="#fff"/><path d="M42 49q4 3 8 0" fill="none" stroke="${o}" stroke-width="2.4" stroke-linecap="round"/>${dots}`;
+    if(id==='TrophyTitan') g += `<path d="M38 22h16v6a8 8 0 0 1-16 0z" fill="#FFE7A0" stroke="${o}" stroke-width="2.5"/>`;
+  } else if(it.kind==='Hat'){
+    if(id==='CheckersCrown') g=`<path d="M20 70V38l15 14 15-22 15 22 15-14v32z" fill="${c}" stroke="${o}" stroke-width="3"/><rect x="24" y="58" width="10" height="8" fill="${o}"/><rect x="44" y="58" width="10" height="8" fill="${o}"/><rect x="64" y="58" width="10" height="8" fill="${o}"/>`;
+    else if(id==='PixelCap') g=`<path d="M24 62q0-32 28-32t26 32z" fill="${c}" stroke="${o}" stroke-width="3"/><path d="M50 62h34q4 0 2 5H50z" fill="${c}" stroke="${o}" stroke-width="3"/><rect x="40" y="40" width="6" height="6" fill="${o}"/><rect x="52" y="40" width="6" height="6" fill="${o}"/>`;
+    else g=`<path d="M22 66q0-38 28-38t28 38z" fill="${c}" stroke="${o}" stroke-width="3"/><rect x="18" y="60" width="64" height="14" rx="6" fill="${a}" stroke="${o}" stroke-width="3"/><circle cx="50" cy="24" r="8" fill="${a}" stroke="${o}" stroke-width="3"/><path d="M34 46q16-6 32 0" fill="none" stroke="#fff5" stroke-width="3"/>`;
+  } else {
+    const top = id==='PopcornPack' ? `<circle cx="36" cy="26" r="8" fill="${a}" stroke="${o}" stroke-width="2.5"/><circle cx="50" cy="20" r="9" fill="${a}" stroke="${o}" stroke-width="2.5"/><circle cx="64" cy="26" r="8" fill="${a}" stroke="${o}" stroke-width="2.5"/>`
+      : id==='JoystickJetpack' ? `<path d="M50 30V14" stroke="${o}" stroke-width="5"/><circle cx="50" cy="13" r="7" fill="${a}" stroke="${o}" stroke-width="3"/><path d="M34 84l-4 10h12zM66 84l4 10H58z" fill="#FFC440" stroke="${o}" stroke-width="2"/>`
+      : id==='PaddleWings' ? `<ellipse cx="18" cy="50" rx="14" ry="22" fill="${a}" stroke="${o}" stroke-width="3"/><ellipse cx="82" cy="50" rx="14" ry="22" fill="${a}" stroke="${o}" stroke-width="3"/>` : '';
+    const stripes = id==='PopcornPack' ? `<path d="M40 32v50M50 32v50M60 32v50" stroke="#fff" stroke-width="5"/>` : '';
+    g = `${top}<rect x="28" y="30" width="44" height="54" rx="12" fill="${c}" stroke="${o}" stroke-width="3"/>${stripes}<rect x="36" y="58" width="28" height="18" rx="5" fill="#0006" stroke="${o}" stroke-width="2"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}">${g}</svg>`;
+}
+// The prize capsule (HUD5/HUD6a UI.itemTile) with the perk token at the art's bottom-left.
+function capsule(id,w,opts={}){
+  const it=ITEMS[id], r=RAR[it.rar];
+  let bulbs='';for(let i=0;i<RN[it.rar];i++)bulbs+='<i></i>';
+  const tsz = opts.tsz||28;
+  const t = it.perk ? `<span class="tokpos">${tok(it.perk,tsz,'on')}</span>` : '';
+  const badge = opts.worn ? `<span class="cbadge">${IC.check}</span>`
+    : opts.loading ? `<span class="cbadge spin">${SV('<path d="M12 3a9 9 0 1 1-9 9"/>',3)}</span>`
+    : opts.owned ? `<span class="cbadge" style="background:var(--good);color:var(--onGood)">${IC.check}</span>` : '';
+  return `<div class="cap1 press ${opts.worn?'worn':''} ${opts.cls||''}" data-id="${id}" style="--r:${r};width:${w}px"><div class="glow"></div><div class="art">${itemArt(id,72)}</div>${t}<div class="nm ex">${it.name}</div><div class="rb">${bulbs}</div>${badge}</div>`;
+}
+function bulbsRow(n){let s='';for(let i=0;i<n;i++)s+='<i class="bulb"></i>';return `<div class="bulbsrow">${s}</div>`}
+function stubHud(v){return `<div class="stub hudstub" id="hudstub">${TICKET}<span class="num" style="flex:1">${v}</span><span class="perf" style="left:128px"></span></div>`}
+function meter(lit,size=56){
+  let s='';const R=size/2-4;
+  for(let i=0;i<10;i++){const a=(18+i*36)*Math.PI/180;const x=size/2+R*Math.sin(a)-3,y=size/2-R*Math.cos(a)-3;s+=`<i style="position:absolute;left:${x}px;top:${y}px;width:6px;height:6px;border-radius:50%;background:${i<lit?'var(--pink)':'#2a2540'};box-shadow:${i<lit?'0 0 5px var(--pink)':'inset 0 0 0 1px #5a5470'}"></i>`}
+  return `<div class="meter">${s}<svg viewBox="0 0 40 40" style="position:absolute;left:${size/2-15}px;top:${size/2-15}px;width:30px;height:30px"><circle cx="20" cy="20" r="17" fill="#F5F0E6" stroke="#14101E" stroke-width="3"/><path d="M20 20L20 3A17 17 0 0 1 37 20zM20 20L20 37A17 17 0 0 1 3 20z" fill="#FF46C8"/><circle cx="20" cy="20" r="4" fill="#14101E"/></svg></div>`;
+}
+function wheel(size,rim='var(--pink)'){
+  let w='';for(let i=0;i<8;i++){const a0=i*45,a1=a0+45;const p=(a)=>[50+46*Math.sin(a*Math.PI/180),50-46*Math.cos(a*Math.PI/180)];const[x0,y0]=p(a0),[x1,y1]=p(a1);w+=`<path d="M50 50L${x0} ${y0}A46 46 0 0 1 ${x1} ${y1}z" fill="${i%2?'#2C283A':'#F5F0E6'}" stroke="#14101E" stroke-width="1"/>`}
+  let b='';for(let i=0;i<12;i++){const a=i*30*Math.PI/180;b+=`<circle cx="${50+48*Math.sin(a)}" cy="${50-48*Math.cos(a)}" r="1.8" fill="#FFF7D6"/>`}
+  return `<svg viewBox="-4 -10 108 114" width="${size}" height="${size}"><circle cx="50" cy="50" r="50" fill="${rim}" stroke="#14101E" stroke-width="3"/>${w}${b}<circle cx="50" cy="50" r="9" fill="#2C283A" stroke="#F5F0E6" stroke-width="2"/><path d="M50 4l-7-12h14z" fill="#F5F0E6" stroke="#14101E" stroke-width="2"/></svg>`;
+}
+function inner(svg){return svg.replace(/<\/?svg[^>]*>/g,'')}
+function avatar(cx,base,sc,worn){
+  const w=60*sc,h=120*sc;
+  const hat = worn.hat ? `<g transform="translate(14 -14) scale(.32)">${inner(itemArt(worn.hat,100))}</g>` : '';
+  const back = worn.back ? `<g transform="translate(-10 34) scale(.36)">${inner(itemArt(worn.back,100))}</g>` : '';
+  const pet = worn.pet ? `<g transform="translate(58 86) scale(.36)">${inner(itemArt(worn.pet,100))}</g>` : '';
+  return `<svg class="avatar" style="left:${cx-w/2}px;top:${base-h}px" width="${w*1.9}" height="${h*1.05}" viewBox="-6 -16 114 136">
+    <ellipse cx="30" cy="118" rx="34" ry="5" fill="#0008"/>${back}
+    <rect x="10" y="38" width="40" height="40" rx="6" fill="#4DB8FF" stroke="#14101E" stroke-width="3"/>
+    <rect x="-4" y="40" width="13" height="34" rx="5" fill="#F2C29B" stroke="#14101E" stroke-width="3"/><rect x="51" y="40" width="13" height="34" rx="5" fill="#F2C29B" stroke="#14101E" stroke-width="3"/>
+    <rect x="12" y="78" width="17" height="38" rx="5" fill="#2C283A" stroke="#14101E" stroke-width="3"/><rect x="31" y="78" width="17" height="38" rx="5" fill="#2C283A" stroke="#14101E" stroke-width="3"/>
+    <rect x="14" y="8" width="32" height="30" rx="9" fill="#F2C29B" stroke="#14101E" stroke-width="3"/><circle cx="24" cy="22" r="2.6" fill="#14101E"/><circle cx="36" cy="22" r="2.6" fill="#14101E"/><path d="M24 30q6 4 12 0" fill="none" stroke="#14101E" stroke-width="2.4" stroke-linecap="round"/>
+    ${hat}${pet}</svg>`;
+}
+function scene(){
+  let c='';const cols=['#3CE6FF','#FF46C8','#50FF8C','#FF8C32','#FFC440'];for(let i=0;i<5;i++)c+=`<i class="cab" style="left:${6+i*19}%;--g:${cols[i]}"></i>`;
+  return `<div class="scene">${c}</div>`;
+}
+// The equip toast (hud-doors toast rect), once per kind per session.
+function toastHTML(dev,kind,delay=0){
+  const r = dev.id==='PL'?{x:12,w:266,y:72}: dev.id==='PP'?{x:12,w:377,y:166}:{x:12,w:520,y:72};
+  const extra = kind==='arcadeBonus' ? pips(3,0,7) : '';
+  return `<div class="toast a-toast ${dev.id==='PL'?'ph':''} toastw" style="left:${r.x}px;top:${TOP+r.y}px;width:${r.w}px;animation-delay:${delay}s">${tok(kind,36,'on','a-tok',delay+0.05)}<span>${COPY[kind].toast}</span>${extra}</div>`;
+}
+
+/* ---------- surfaces ---------- */
+const S = {};
+
+S.customize = {
+  label:'Customize (tile + rack + toast)',
+  states:['default','empty','loading','error','locked','success','hold'],
+  stateLabel:{locked:'locked (perks off: tournament)',success:'success (equip + first-time toast)',hold:'hold (press-and-hold label)'},
+  note:{
+    default:'Perk items carry the token at the art\'s bottom-left; items without a perk carry nothing. The rack shows only the kinds your outfit gives: in the title plate on PL (tokens only), in a strip with short lines on PP and T. The ticket token has today\'s pips (1 of 3). Worn = gold check + Good outline (HUD6a). Hero: you, in the mirror shot.',
+    empty:'No perk item owned or worn: no tokens, and the rack takes no room. No empty sockets, so nothing invites "collect all three".',
+    loading:'Equip sent: HUD6a spinner badge on the tile. The token has not flown yet.',
+    error:'Equip timed out (3 s): the tile shakes ±2 px x3 with Denied. The rack is unchanged.',
+    locked:'Signed up for a tournament (PerkContext = tournament): rack tokens dim with a pause badge. PP/T: one line "Off in tournaments". PL: the same words in the hold label. Tile tokens stay, because they describe the item. No sound: not a nag.',
+    success:'Tap Dice Pup: the check badge pops, its token flies to a new rack socket (0.35 s), a token rises off your pet (local only), and the first time this session the toast says what it does, with 3 pips for "up to 3 a day".',
+    hold:'Hold a token or tile for 0.45 s: the hold label shows the short line. Releasing does not equip.',
+  },
+  render(dev,st){
+    const g = dev.id==='PL'?{x:338,y:78,w:400,h:284,cx:150,base:345,sc:1.25}: dev.id==='PP'?{x:0,y:358,w:401,h:420,cx:150,base:340,sc:1.5}:{x:791,y:225,w:560,h:640,cx:380,base:860,sc:3.2};
+    const tsz=dev.id==='T'?36:32;
+    let worn = {pet:'DicePup',hat:'EspressoBeanie',back:'PopcornPack'};
+    if(st==='empty') worn={pet:'MossTurtle',hat:'PixelCap',back:null};
+    if(st==='success') worn={pet:null,hat:'EspressoBeanie',back:'PopcornPack'};
+    const kinds=[];['hat','back','pet'].forEach(s=>{const id=worn[s];if(id&&ITEMS[id].perk&&!kinds.includes(ITEMS[id].perk))kinds.push(ITEMS[id].perk)});
+    const order=['walk','snackBites','arcadeBonus'];kinds.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    const off = st==='locked';
+    const sockets = kinds.map(k=>`<span class="sock">${tok(k,tsz,off?'off':'on')}${k==='arcadeBonus'?pips(3,1,5):''}</span>`).join('');
+    const ghostSock = st==='success' ? `<span class="sock" id="newsock" style="visibility:hidden">${tok('arcadeBonus',tsz,'on')}${pips(3,0,5)}</span>` : '';
+    const rackPL = dev.id==='PL' && (kinds.length||st==='success') ? `<div class="rack" id="rack">${sockets}${ghostSock}</div>` : '';
+    const chip = `<span class="chipc">${IC.hanger.replace('<svg','<svg width="16" height="16"')}13/40</span>`;
+    const plate = `<div class="plate">${bulbsRow(12)}<span style="width:26px;height:26px;color:var(--text)">${IC.hanger}</span><span class="ptitle">Customize</span>${rackPL}<span style="flex:1"></span>${chip}<span class="rbtn press">${IC.close}</span></div>`;
+    let strip='';
+    if(dev.id!=='PL' && kinds.length){
+      const body = off
+        ? `${kinds.map(k=>`<span class="sock">${tok(k,tsz,'off')}</span>`).join('')}<span class="offline">${COPY.off.tournament}</span>`
+        : kinds.map(k=>`<span class="pair">${tok(k,tsz,'on')}<span>${COPY[k].short}</span>${k==='arcadeBonus'?pips(3,1,5):''}</span>`).join('')
+          + (st==='success'?`<span class="pair" id="newsock" style="visibility:hidden">${tok('arcadeBonus',tsz,'on')}<span>${COPY.arcadeBonus.short}</span>${pips(3,0,5)}</span>`:'');
+      strip = `<div class="rackline ${dev.id==='T'?'t':''}" id="rack" style="margin:8px 2px 0;min-height:${dev.id==='T'?44:40}px">${body}</div>`;
+    }
+    const tabs = `<div style="display:flex;gap:10px;margin-top:8px">${['paw','hat','pack','run','dance'].map((t,i)=>`<span class="rbtn press ${i===0?'on':''}">${IC[t]}</span>`).join('')}</div>`;
+    const cols=4, inw=g.w-24, cw=Math.floor((inw-8*(cols-1))/cols);
+    const ids = st==='empty' ? ['MossTurtle','TrophyTitan'] : ['DicePup','GumballSnail','ArcadeDragon','TrophyTitan','MossTurtle'];
+    const tiles = ids.map(id=>capsule(id,cw,{
+      worn: worn.pet===id,
+      loading: st==='loading' && id==='GumballSnail',
+      cls: st==='error'&&id==='GumballSnail' ? 'a-shake' : '',
+      tsz: dev.id==='T'?32:28,
+    })).join('');
+    const grid = `<div class="grid" style="grid-template-columns:repeat(${cols},${cw}px);margin-top:10px">${tiles}</div>`;
+    let hold='';
+    if(st==='hold'){
+      hold = dev.id==='PL'
+        ? `<div class="hold a-fade" style="left:${g.x+160}px;top:${g.y+62}px">${COPY.walk.short}</div>`
+        : `<div class="hold a-fade" style="left:${g.x+12+cw-10}px;top:${g.y+(dev.id==='T'?262:250)}px">${COPY.snackBites.short}</div>`;
+    }
+    if(off && dev.id==='PL') hold = `<div class="hold" style="left:${g.x+140}px;top:${g.y+62}px">${COPY.off.tournament}</div>`;
+    const burst = st==='success' ? `<div class="burst a-rise" style="left:${g.cx+(dev.id==='T'?150:dev.id==='PP'?60:50)}px;top:${g.base-(dev.id==='T'?110:dev.id==='PP'?60:52)}px;animation-delay:.35s">${tok('arcadeBonus',36,'on')}</div>` : '';
+    const toast = st==='success' ? toastHTML(dev,'arcadeBonus',0.45) : '';
+    return `${scene()}${avatar(g.cx,g.base,g.sc,worn)}${burst}
+      <div class="panel ${dev.id==='PP'?'sheet':''} a-pop" style="--trim:var(--muted);left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px">${plate}${strip}${tabs}${grid}</div>${hold}${toast}`;
+  },
+  after(frame,dev,st){
+    if(st!=='success')return;
+    const from=frame.querySelector('.cap1[data-id="DicePup"] .tok');const to=frame.querySelector('#newsock');
+    if(!from||!to)return;
+    flyTo(frame,from,to,tok('arcadeBonus',dev.id==='T'?36:32,'on'),0.1,()=>{to.style.visibility='visible';to.querySelector('.tok').classList.add('a-sock');Object.assign(frame.querySelector('.cap1[data-id="DicePup"]'),{});frame.querySelector('.cap1[data-id="DicePup"]').classList.add('worn')});
+  }
+};
+
+S.reveal = {
+  label:'Wheel reveal',
+  states:['success','duplicate','default'],
+  stateLabel:{success:'success (new perk item)',duplicate:'duplicate perk item',default:'default (prize without a perk)'},
+  note:{
+    success:'Rays and the card pop first, so rarity and silhouette read first. Then 0.1 s later the token stamps in and the perk line fades in, with BrickPop pitch 1.3. No "new perk" wording; the HUD5 New! tag is the reveal\'s own (Q6).',
+    duplicate:'Duplicate: the line still shows, because it says what the item does. Refund stub as HUD5.',
+    default:'A prize with no perk (Checkers Crown has none on purpose): no line, and the card closes up.',
+  },
+  render(dev,st){
+    const id = st==='success'?'JoystickJetpack': st==='duplicate'?'DicePup':'CheckersCrown';
+    const it=ITEMS[id], r=RAR[it.rar];
+    const P = dev.id==='PL'?{x:95,y:78,w:560,h:284}: dev.id==='PP'?{x:16,y:101,w:369,h:634}:{x:407,y:225,w:560,h:640};
+    const T = dev.id==='T';
+    const tagRow = st==='duplicate'
+      ? `<span class="duptag">Duplicate</span><span class="stub" style="height:28px;padding:0 8px 0 6px;font:18px var(--font);gap:4px"><span style="width:18px;height:18px;display:block">${TICKET}</span>+5</span>`
+      : `<span class="newtag">New!</span><span class="chipc">${IC.hanger.replace('<svg','<svg width="16" height="16"')}14/40</span>`;
+    const pl = it.perk ? `<div class="pline ${T?'t':''} a-fade" style="animation-delay:.38s">${tok(it.perk,T?32:28,'on','a-tok',0.35)}<span>${COPY[it.perk].toast}</span></div>` : '';
+    const nameStyle = T ? ' style="font-size:34px;line-height:38px"' : '';
+    const textCol = `<span class="rib" style="--r:${r}">${it.rar.toUpperCase()}</span><div class="rname ex"${nameStyle}>${it.name}</div>${pl}<div class="newrow"${dev.id==='PP'?' style="justify-content:center"':''}>${tagRow}</div>`;
+    const plate = `<div class="plate">${bulbsRow(12)}<span style="width:26px;height:26px">${wheel(26)}</span><span class="ptitle">Prize Wheels</span><span style="flex:1"></span><span class="rbtn press">${IC.close}</span></div>`;
+    const glowArt = (s)=>`<div style="flex:none;width:${s}px;height:${s}px;border-radius:12px;background:radial-gradient(circle,${r} 0%,transparent 70%)${dev.id==='PP'?';margin:0 auto':''}">${itemArt(id,s)}</div>`;
+    let body='';
+    if(dev.id==='PL'){
+      const bx=P.x+12, by=P.y+12+56;
+      body = `<div style="position:absolute;left:${bx}px;top:${by}px">${wheel(196)}</div>
+        <div class="rays a-rays" style="--r:${r};left:${bx+182}px;top:${by-70}px;width:380px;height:300px"></div>
+        <div class="rcd a-pop" style="--r:${r};left:${bx+212}px;top:${by}px;width:324px;height:150px;display:flex;gap:10px">${glowArt(72)}<div style="min-width:0">${textCol}</div></div>
+        <div style="position:absolute;left:${bx+212}px;top:${by+158}px;width:324px;display:flex;gap:8px">
+          <div class="btn primary press" style="flex:1">Wear</div><div class="btn secondary press" style="flex:1">${IC.back}Wheels</div></div>`;
+    } else if(dev.id==='PP'){
+      const by=P.y+12+56, ws=280, wx=P.x+(P.w-ws)/2, cy=by+ws-56;
+      body = `<div style="position:absolute;left:${wx}px;top:${by}px">${wheel(ws)}</div>
+        <div class="rays a-rays" style="--r:${r};left:${P.x-10}px;top:${cy-90}px;width:${P.w+20}px;height:360px"></div>
+        <div class="rcd a-pop" style="--r:${r};left:${P.x+12}px;top:${cy}px;width:${P.w-24}px;text-align:center">${glowArt(72)}${textCol}</div>
+        <div style="position:absolute;left:${P.x+12}px;top:${P.y+P.h-12-96}px;width:${P.w-24}px;display:flex;flex-direction:column;gap:8px">
+          <div class="btn primary press">Wear</div><div class="btn secondary press">${IC.back}Wheels</div></div>`;
+    } else {
+      const by=P.y+12+56, ws=330, wx=P.x+(P.w-ws)/2, cy=by+ws-40;
+      body = `<div style="position:absolute;left:${wx}px;top:${by}px">${wheel(ws)}</div>
+        <div class="rays a-rays" style="--r:${r};left:${P.x}px;top:${cy-140}px;width:${P.w}px;height:420px"></div>
+        <div class="rcd a-pop" style="--r:${r};left:${P.x+24}px;top:${cy}px;width:${P.w-48}px;height:168px;display:flex;gap:14px;align-items:center">${glowArt(104)}<div>${textCol}</div></div>
+        <div style="position:absolute;left:${P.x+24}px;top:${P.y+P.h-12-44}px;width:${P.w-48}px;display:flex;gap:10px">
+          <div class="btn primary press" style="flex:1.4;font-size:26px">Wear</div><div class="btn secondary press" style="flex:1;font-size:26px">${IC.back}Wheels</div></div>`;
+    }
+    return `${scene()}<div class="dim"></div><div class="panel" style="--trim:var(--pink);--trimGlow:var(--pink);left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px">${plate}</div><div style="position:absolute;inset:0;z-index:11">${body}</div>`;
+  }
+};
+
+S.prizes = {
+  label:'Prizes & odds',
+  states:['default','locked','empty'],
+  stateLabel:{locked:'locked (not enough tickets)',empty:'empty (a rarity with 0 prizes, no perk item in view)'},
+  note:{
+    default:'Every perk item\'s capsule carries the token. A legend (3 tokens + "Perks") sits once at the end of the first ribbon. No perk text in the odds strings or the policy fine print (below the fold on phones): perks don\'t change odds.',
+    locked:'Spin disabled as HUD5 ("Need 12 more"). Perk marks unchanged.',
+    empty:'A rarity with no prizes yet shows "Coming soon". With no perk item in the pool the legend is hidden.',
+  },
+  render(dev,st){
+    const P = dev.id==='PL'?{x:95,y:78,w:560,h:284}: dev.id==='PP'?{x:16,y:101,w:369,h:634}:{x:407,y:225,w:560,h:640};
+    const cols = dev.id==='PL'?5: dev.id==='PP'?3:4;
+    const inw=P.w-24, cw=Math.floor((inw-8*(cols-1))/cols);
+    const tsz = dev.id==='T'?32:28;
+    const plate = `<div class="plate">${bulbsRow(12)}<span class="rbtn press">${IC.back}</span><span style="width:26px;height:26px">${wheel(26,'#AAA5B9')}</span><span class="ptitle ex">Basic Wheel</span><span style="flex:1"></span></div>`;
+    const legend = `<span class="legend"><span class="st">${tok('walk',20)}${tok('snackBites',20)}${tok('arcadeBonus',20)}</span>${COPY.legend}</span>`;
+    let list='';
+    if(st==='empty'){
+      list += `<div class="ribbon" style="--r:var(--legendary)"><span>Legendary 0%</span></div><div class="each">Coming soon</div>`;
+      list += `<div class="ribbon" style="--r:var(--common);margin-top:8px"><span>Common 70%</span></div><div class="each">Each prize: 35%</div><div class="grid" style="grid-template-columns:repeat(${cols},${cw}px)">${['MossTurtle','PixelCap'].map(id=>capsule(id,cw,{tsz})).join('')}</div>`;
+    } else {
+      const commons=['DicePup','EspressoBeanie','PopcornPack','MossTurtle','PixelCap'];
+      list += `<div class="ribbon" style="--r:var(--common)"><span>Common 70%</span>${legend}</div><div class="each">Each prize: 14%</div><div class="grid" style="grid-template-columns:repeat(${cols},${cw}px)">${commons.map(id=>capsule(id,cw,{tsz,owned:id==='DicePup'})).join('')}</div>`;
+      list += `<div class="ribbon" style="--r:var(--rare);margin-top:10px"><span>Rare 25%</span></div><div class="each">Each prize: 6.3%</div><div class="grid" style="grid-template-columns:repeat(${cols},${cw}px)">${['GumballSnail','JoystickJetpack','StarScarf','PixelCap'].slice(0,cols).map(id=>capsule(id,cw,{tsz})).join('')}</div>`;
+    }
+    const listH = P.h-24-48-8-44-8;
+    const spin = st==='locked'
+      ? `<div class="btn primary disabled">Need 12 more <span style="width:20px;height:20px;display:block">${TICKET}</span></div>`
+      : `<div class="btn primary press">Spin · 50 <span style="width:20px;height:20px;display:block">${TICKET}</span></div>`;
+    return `${scene()}<div class="dim"></div><div class="panel a-pop" style="--trim:var(--pink);--trimGlow:var(--pink);left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px">${plate}
+      <div style="height:${listH}px;overflow:hidden;margin-top:8px;position:relative">${list}<div style="position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(transparent,var(--panel))"></div></div>
+      <div style="margin-top:8px">${spin}</div></div>`;
+  }
+};
+
+S.results = {
+  label:'Solo results +1 (card B)',
+  states:['success','done','empty'],
+  stateLabel:{success:'success (+1, first of 3 today)',done:'done for today (3rd of 3)',empty:'empty (no bonus: 0 run, capped, used up, or vs people)'},
+  note:{
+    success:'Anticipation: the card pops, the big stub counts up +6, and the main stubs fly (0-0.9 s). Payoff at 1.0 s: the tag feeds out from under the stub, the token pops, +1 in Good, Point pitch 1.4, pip 1 lights, and one small stub flies to the HUD counter. Next goal: the pips and the spin meter.',
+    done:'Third bonus today: all 3 pips turn Good and a check pops on the token (Collect). A clear stop: later runs show no tag.',
+    empty:'No tag and no words about perks. The same for a 0 run, a capped run, a used-up day and every game against people: silence, not "no bonus".',
+  },
+  render(dev,st){
+    const T=dev.id==='T';
+    const C = dev.id==='PL'?{x:191,y:74,w:400,h:290}: dev.id==='PP'?{x:16,y:284,w:369,h:267}:{x:487,y:400,w:400,h:290};
+    const showTag = st!=='empty', done = st==='done', n = done?3:1;
+    const tag = showTag ? `<div class="ptag ${T?'t':''} a-feed" id="ptag" style="animation-delay:1s"><div class="row">${tok('arcadeBonus',24,done?'done':'on','a-tok',1.05)}<span>+1</span></div>${pips(3,n,6,done,'a-lit')}</div>` : '';
+    const base = st==='empty'?4:6;
+    const hero = `<div class="hero"><div class="stub bigstub" id="bigstub"${dev.id==='PP'?' style="width:196px"':''}>${TICKET}<span class="num" data-to="${base}">+${base}</span></div>${tag}${meter(showTag?8:7)}</div>`;
+    const btns = `<div class="rbtns"><div class="btn primary press" style="width:${Math.round(C.w*0.5)}px;font-size:26px">${IC.play}Play again</div><div class="btn quiet press" style="width:${Math.round(C.w*0.36)}px;font-size:26px">Leave</div></div>`;
+    const card = `<div class="rcard a-pop" style="--trim:var(--green);left:${C.x}px;top:${C.y}px;width:${C.w}px;height:${C.h}px">${bulbsRow(10)}<div class="g ex">Snake</div><div class="tt">Great run!</div><div class="dt">9 fruit</div>${hero}${btns}</div>`;
+    const game = `<div style="position:absolute;inset:${TOP+20}px 10% 20px 10%;border-radius:16px;border:3px solid var(--green);box-shadow:0 0 20px var(--green);background:repeating-linear-gradient(0deg,#0c0a16 0 23px,#15122a 23px 24px),repeating-linear-gradient(90deg,#0c0a16 0 23px,#15122a 23px 24px);opacity:.6"></div>`;
+    return `<div class="scene"></div>${game}<div class="dim"></div>${stubHud(state.hud)}${card}`;
+  },
+  after(frame,dev,st){
+    const base = st==='empty'?4:6;
+    const big=frame.querySelector('#bigstub .num');
+    if(big) countUp(big,base,0.5,0.35,'+');
+    const hud=frame.querySelector('#hudstub .num');
+    if(!hud) return;
+    const total = state.hud+base+(st==='empty'?0:1);
+    if(rmOn()){hud.textContent=total;return}
+    setTimeout(()=>countUp(hud,state.hud+base,0.4,0,'',state.hud),900);
+    if(st==='empty')return;
+    const tag=frame.querySelector('#ptag');
+    setTimeout(()=>flyTo(frame,tag,hud,`<span class="stub" style="width:30px;height:20px;border-radius:5px;display:block"></span>`,0,()=>{
+      hud.textContent=total; const s=frame.querySelector('#hudstub'); s.classList.remove('a-bump'); void s.offsetWidth; s.classList.add('a-bump');
+    },0.5),1250);
+  }
+};
+
+S.snack = {
+  label:'Snack Bar card',
+  states:['default','locked','empty'],
+  stateLabel:{default:'default (snack perk on)',locked:'locked (perk off: tournament)',empty:'empty (no snack perk)'},
+  note:{
+    default:'Base bite pips in cream, a gap, then 2 bonus pips in the Snack Bar\'s Orange, then the snack token. The price is unchanged. No words added.',
+    locked:'PerkContext = tournament: the bonus pips are hidden and the token is off with a pause badge. Hold it for "Off in tournaments".',
+    empty:'No snack perk worn: base pips only (HUD6b as approved).',
+  },
+  render(dev,st){
+    const P = dev.id==='PL'?{x:95,y:78,w:560,h:284}: dev.id==='PP'?{x:16,y:101,w:369,h:634}:{x:407,y:225,w:560,h:640};
+    const cols = dev.id==='PP'?2:3;
+    const inw=P.w-24, cw=Math.floor((inw-8*(cols-1))/cols);
+    const snacks=[{n:'Popcorn',u:4,p:5,c:'#FFF3C4'},{n:'Fizz Soda',u:3,p:3,c:'#4DB8FF'},{n:'Pretzel',u:5,p:6,c:'#D99A1E'},{n:'Nacho Tray',u:4,p:5,c:'#FFC440'},{n:'Slushie',u:3,p:4,c:'#FF46C8'},{n:'Cookie',u:2,p:2,c:'#8A5A3C'}];
+    const cards = snacks.slice(0, dev.id==='PL'?3:6).map(s=>{
+      let bp='';for(let k=0;k<s.u;k++)bp+='<i></i>';
+      let extra='';
+      if(st==='default'){extra=`<span class="gap"></span>`;for(let k=0;k<2;k++)extra+=`<i class="bonus a-lit" style="animation-delay:${0.3+k*0.06}s"></i>`;extra+=`<span style="margin-left:4px">${tok('snackBites',20,'on','a-tok',0.45)}</span>`}
+      if(st==='locked'){extra=`<span style="margin-left:6px">${tok('snackBites',20,'off')}</span>`}
+      const art=`<svg viewBox="0 0 40 40" width="44" height="44"><path d="M10 14h20l-3 22H13z" fill="${s.c}" stroke="#14101E" stroke-width="2.5"/><circle cx="14" cy="12" r="5" fill="#FFF3C4" stroke="#14101E" stroke-width="2"/><circle cx="21" cy="9" r="5.5" fill="#FFF3C4" stroke="#14101E" stroke-width="2"/><circle cx="27" cy="12" r="5" fill="#FFF3C4" stroke="#14101E" stroke-width="2"/></svg>`;
+      return `<div class="scard" style="width:${cw}px"><div class="top">${art}<div><div class="nm ex">${s.n}</div><div class="bp">${bp}${extra}</div></div></div><div class="btn secondary press" style="height:40px;font-size:20px"><span style="width:20px;height:20px;display:block;color:var(--accent)">${TICKET}</span>${s.p}</div></div>`;
+    }).join('');
+    const plate = `<div class="plate">${bulbsRow(12)}<span class="ptitle">Snack Bar</span><span style="flex:1"></span><span class="rbtn press">${IC.close}</span></div>`;
+    const hold = st==='locked' ? `<div class="hold" style="left:${P.x+90}px;top:${P.y+150}px">${COPY.off.tournament}</div>` : '';
+    return `${scene()}<div class="dim"></div><div class="panel a-pop" style="--trim:var(--orange);--trimGlow:var(--orange);left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px">${plate}<div class="grid" style="grid-template-columns:repeat(${cols},${cw}px);margin-top:10px">${cards}</div></div>${hold}`;
+  }
+};
+
+S.lobby = {
+  label:'Lobby (avatar + Sprint badge)',
+  states:['default','locked','success'],
+  stateLabel:{default:'default (walk perk on)',locked:'locked (walk off: signed up / mog)',success:'success (equip burst + first-time toast + speed puff)'},
+  note:{
+    default:'Touch: an 18 px walk token sits on Roblox\'s Sprint button while walk is active. 0 words. The HUD census stays at 6 (5 door words + Roblox\'s Sprint).',
+    locked:'Walk off (seated, in a game, in a mog or signed up for a tournament): the badge just isn\'t there. Nothing explains or nags.',
+    success:'Equipping Espresso Beanie: the walk token rises off your hat and fades (local only; others see nothing). First time this session: the toast. Optional (Q5): dust rings at your feet when you start sprinting.',
+  },
+  render(dev,st){
+    const T=dev.id==='T';
+    const doors = [['Spin!','var(--pink)'],['Style','var(--sky)'],['Emotes','var(--coral)'],[null,'var(--violet)'],['Goals','var(--good)'],['Mog','var(--cyan)'],[null,'var(--text)']];
+    const dw=T?80:56, gap=T?12:8, art=T?56:40;
+    let html='';
+    if(dev.id==='PP'){
+      const rows=[[doors[0],doors[1]],doors.slice(2)];
+      rows.forEach((row,ri)=>{let x=389;row.forEach(d=>{x-=dw;html+=doorHTML(d,x,TOP+8+ri*86,dw,art);x-=gap});});
+    } else {
+      let x=dev.w-12;doors.forEach(d=>{x-=dw;html+=doorHTML(d,x,TOP+(T?12:8),dw,art);x-=gap});
+    }
+    const sx = dev.w-(T?150:110), sy=dev.h-(T?260:150);
+    const badge = st==='locked'?'':`<span style="position:absolute;right:-6px;top:-6px" class="${st==='success'?'a-fade':''}">${tok('walk',18,'on')}</span>`;
+    const sprint = `<div class="ctl" style="left:${sx}px;top:${sy}px;width:60px;height:60px">Sprint${badge}</div>`;
+    const jump = `<div class="ctl" style="left:${dev.w-(T?170:130)}px;top:${dev.h-(T?190:84)}px;width:${T?100:76}px;height:${T?100:76}px">${SV('<path d="M12 19V5M6 11l6-6 6 6"/>',2.6).replace('<svg','<svg width="34" height="34"')}</div>`;
+    const stick = `<div class="ctl" style="left:${T?60:30}px;top:${dev.h-(T?220:130)}px;width:${T?140:100}px;height:${T?140:100}px;background:#ffffff14"></div>`;
+    const cx = dev.w/2-30, base = dev.h-(T?240:60), sc = T?2.4:(dev.id==='PP'?1.6:1.2);
+    const worn={pet:'DicePup',hat:'EspressoBeanie',back:null};
+    const burst = st==='success'?`<div class="burst a-rise" style="left:${cx+(T?20:4)}px;top:${base-(T?330:dev.id==='PP'?225:170)}px">${tok('walk',36,'on')}</div>`:'';
+    const puffs = st==='success'?[0,1,2].map(i=>`<span class="puff a-puff" style="left:${cx-10+i*14*sc/1.2}px;top:${base-4}px;animation-delay:${0.8+i*0.06}s"></span>`).join(''):'';
+    const toast = st==='success'?toastHTML(dev,'walk'):'';
+    return `${scene()}${avatar(cx,base,sc,worn)}${burst}${puffs}${stubHud(245)}${html}${stick}${jump}${sprint}${toast}`;
+  }
+};
+function doorHTML(d,x,y,w,art){
+  const [word,col]=d;
+  return `<div class="door" style="left:${x}px;top:${y}px;width:${w}px"><span class="st" style="width:${art}px;height:${art}px;background:radial-gradient(circle at 40% 30%,#ffffff66,${col} 45%)"></span>${word?`<span>${word}</span>`:''}</div>`;
+}
+
+/* ---------- motion helpers ---------- */
+function rmOn(){return document.body.classList.contains('rm')||matchMedia('(prefers-reduced-motion: reduce)').matches}
+function countUp(el,to,dur,delay,prefix='',from=0){
+  if(rmOn()){el.textContent=prefix+to;return}
+  el.textContent=prefix+from;
+  setTimeout(()=>{const t0=performance.now();const step=(t)=>{const k=Math.min(1,(t-t0)/(dur*1000));el.textContent=prefix+Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},delay*1000);
+}
+function relPos(frame,el){const f=frame.getBoundingClientRect(),r=el.getBoundingClientRect(),s=state.scale;return{x:(r.left-f.left)/s,y:(r.top-f.top)/s}}
+function flyTo(frame,fromEl,toEl,html,delay,done,dur=0.35){
+  if(rmOn()){done&&done();return}
+  setTimeout(()=>{
+    if(!frame.isConnected)return;
+    const a=relPos(frame,fromEl),b=relPos(frame,toEl);
+    const g=document.createElement('div');g.className='fly';g.innerHTML=html;g.style.left=a.x+'px';g.style.top=a.y+'px';g.style.transitionDuration=dur+'s';
+    frame.appendChild(g);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transform=`translate(${b.x-a.x}px,${b.y-a.y}px)`}));
+    setTimeout(()=>{g.remove();done&&done()},dur*1000+20);
+  },delay*1000);
+}
+
+/* ---------- word census (names and numbers exempt; toast counted on its own) ---------- */
+const LIMITS={customize:20,reveal:20,prizes:20,results:20,snack:20,lobby:6};
+function countWords(root,toastOnly){
+  let n=0;
+  const visit=(node)=>{
+    if(node.nodeType===3){
+      const p=node.parentElement; if(!p) return;
+      const inToast=!!p.closest('.toastw');
+      if(p.closest('.ex,.topbar,.wc')||inToast!==toastOnly) return;
+      node.textContent.split(/\s+/).forEach(w=>{if(/[A-Za-z]/.test(w))n++});
+    } else node.childNodes.forEach(visit);
+  };
+  visit(root);return n;
+}
+
+/* ---------- app ---------- */
+const state={surface:'customize',st:'default',scale:1,hud:245};
+function build(){
+  const sb=document.getElementById('surfaces');sb.querySelectorAll('.chip').forEach(c=>c.remove());
+  Object.keys(S).forEach(k=>{const b=document.createElement('button');b.className='chip'+(k===state.surface?' on':'');b.textContent=S[k].label;b.onclick=()=>{state.surface=k;state.st=S[k].states[0];build()};sb.appendChild(b)});
+  const stb=document.getElementById('states');stb.querySelectorAll('.chip').forEach(c=>c.remove());
+  S[state.surface].states.forEach(s=>{const b=document.createElement('button');b.className='chip'+(s===state.st?' on':'');b.textContent=(S[state.surface].stateLabel||{})[s]||s;b.onclick=()=>{state.st=s;build()};stb.appendChild(b)});
+  render();
+}
+function render(){
+  const stage=document.getElementById('stage');stage.innerHTML='';
+  const surf=S[state.surface];
+  document.getElementById('note').innerHTML=`<b>${surf.label} · ${state.st}:</b> ${surf.note[state.st]||''}`;
+  DEVS.forEach(dev=>{
+    const col=document.createElement('div');
+    const sc=state.scale;
+    col.innerHTML=`<p class="cap">${dev.label}${sc!==1?` · shown at ${sc*100}%`:''}</p>`;
+    const wrap=document.createElement('div');wrap.className='wrap';wrap.style.width=dev.w*sc+'px';wrap.style.height=dev.h*sc+'px';
+    const frame=document.createElement('div');frame.className='dev';frame.style.width=dev.w+'px';frame.style.height=dev.h+'px';frame.style.transform=`scale(${sc})`;
+    frame.innerHTML=`<div class="topbar"><i></i><i></i></div>`+surf.render(dev,state.st);
+    wrap.appendChild(frame);col.appendChild(wrap);stage.appendChild(col);
+    const words=countWords(frame,false), tw=countWords(frame,true), lim=LIMITS[state.surface];
+    const wc=document.createElement('div');wc.className='wc'+(words>lim||tw>6?' over':'');
+    wc.textContent=`words ${words} / ${lim}`+(tw?` · toast ${tw} / 6`:'');
+    frame.appendChild(wc);
+    frame.querySelectorAll('.press').forEach(p=>p.addEventListener('pointerdown',()=>{p.classList.remove('pressing');void p.offsetWidth;p.classList.add('pressing')}));
+    if(surf.after) surf.after(frame,dev,state.st);
+  });
+}
+document.getElementById('replay').onclick=render;
+document.getElementById('rm').onchange=(e)=>{document.body.classList.toggle('rm',e.target.checked);render()};
+document.getElementById('scale').onchange=(e)=>{state.scale=parseFloat(e.target.value);render()};
+document.getElementById('lg1').innerHTML=tok('walk',24)+' walk';
+document.getElementById('lg2').innerHTML=tok('snackBites',24)+' snack';
+document.getElementById('lg3').innerHTML=tok('arcadeBonus',24)+' ticket';
+document.getElementById('lg4').innerHTML=tok('walk',24,'off')+' off (pause badge)';
+document.getElementById('lg5').innerHTML=tok('arcadeBonus',24,'done')+' done today';
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){document.getElementById('rm').checked=true;document.body.classList.add('rm')}
+build();
+</script>
+</body>
+</html>
