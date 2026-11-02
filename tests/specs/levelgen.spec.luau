@@ -23,7 +23,9 @@ return function(t)
 	t.equal("the same seed builds the same level", Gen.checksum(a), Gen.checksum(b))
 	t.check("a different seed builds a different level", Gen.checksum(Gen.generate(12346)) ~= Gen.checksum(a))
 
-	local SEEDS = 500
+	-- 200 seeds per generator loop (was 500: the loops took 20-30 s of the suite budget; every
+	-- assertion is kept, and the 0.9/0.99 distinct-level ratios scale with the count).
+	local SEEDS = 200
 	local unreachable, badLength, badTokens, fallbacks, rampBroken = 0, 0, 0, 0, 0
 	local minPoints, maxPoints, minDoor, maxDoor = math.huge, 0, math.huge, 0
 	local checksums = {}

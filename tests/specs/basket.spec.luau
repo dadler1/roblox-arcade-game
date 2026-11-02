@@ -14,13 +14,17 @@ return function(t)
 	t.equal("then drains back to empty", Sim.meter(C.MeterRiseSeconds * 2), 0)
 	t.equal("halfway up is half power", Sim.meter(C.MeterRiseSeconds / 2), 0.5)
 
-	-- Finds a shot that scores from `spot` at time `time`, or nil.
+	-- Finds a shot that scores from `spot` at time `time`, or nil. A coarse pass (every 4th power
+	-- step) finds a shot cheaply; only when it finds none does the full 1% grid run, so "nil"
+	-- still means no shot on the whole grid scores.
 	local function solve(spot, time)
-		for angle = C.MinAngle, C.MaxAngle do
-			for p = 0, 100 do
-				local shot = Sim.fly(time, spot.x, spot.y, angle, p / 100, Sim.windAt(spot, time))
-				if shot.made then
-					return angle, p / 100
+		for _, step in { 4, 1 } do
+			for angle = C.MinAngle, C.MaxAngle do
+				for p = 0, 100, step do
+					local shot = Sim.fly(time, spot.x, spot.y, angle, p / 100, Sim.windAt(spot, time))
+					if shot.made then
+						return angle, p / 100
+					end
 				end
 			end
 		end
