@@ -499,7 +499,8 @@ P.world = {
 			ctx.check("budgets", false, "no Workspace.Venue")
 		end
 
-		-- Reachability from the spawn to every seat, the wheel, the pad and the stage podium.
+		-- Reachability from the spawn to every seat, the wheel, the pad, the stage podium, and the
+		-- layout's doors and alcove ends (the contract's walkTargets, kept equal to VenueLayout by adapters.spec).
 		local Nav = ctx.use("nav")
 		local spawn = venue and venue.Lobby and venue.Lobby:FindFirstChild("Spawn")
 		if spawn then
@@ -527,6 +528,9 @@ P.world = {
 			local anchor = podium and podium:FindFirstChild("PromptAnchor")
 			if anchor then
 				table.insert(targets, { name = "podium", pos = anchor.Position, radius = 8 })
+			end
+			for _, w in contractJson.layouts[layoutKey].walkTargets or {} do
+				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
 			local start = spawn.Position + Vector3.new(0, 3, 0)
 			ctx.add(
