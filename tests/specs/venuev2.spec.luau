@@ -12,7 +12,9 @@ return function(t)
 	local Config = t.load("src/shared/Config.luau")
 	local VenueV2 = t.load("src/server/VenueV2.luau")
 
-	local layout = VenueLayout.get("redesign")
+	-- TODO(VR1 polygon pass): VenueBlockout/VenueV2 still build the first rectangular redesign. Switch this
+	-- back to "redesign" (and delete "redesignRects" from VenueLayout) when they are adapted to layout v2.
+	local layout = VenueLayout.get("redesignRects")
 	local B = VenueBlockout
 
 	local function polygonArea(triangles: { any }): number
@@ -214,13 +216,13 @@ return function(t)
 	-- The build ---------------------------------------------------------------------------------------
 	local OFFSET = Config.Venue.StagedOffsetX
 	local world = roblox.Instance.new("Folder")
-	local root = VenueV2.build(world, OFFSET, true)
+	local root = VenueV2.build(world, OFFSET, true, layout)
 	t.equal("the staged venue is called VenueV2", root.Name, Config.Venue.StagedFolder)
 	t.check("and marked staged", root:GetAttribute("Staged") == true and root:GetAttribute("OffsetX") == OFFSET)
 	t.equal("it has no LayoutVersion yet", root:GetAttribute("LayoutVersion"), nil)
-	t.equal("nothing the plan names is missing", table.concat(VenueV2.missing(root), ", "), "")
+	t.equal("nothing the plan names is missing", table.concat(VenueV2.missing(root, layout), ", "), "")
 
-	local summary = VenueV2.summary(root)
+	local summary = VenueV2.summary(root, layout)
 	t.equal("29 stations are built", summary.stations, 29)
 	t.equal("none carries the GameStation tag", summary.tagged, 0)
 	t.equal("there are no lights", summary.lights, 0)
@@ -304,7 +306,7 @@ return function(t)
 	t.equal("it is no longer staged", root:GetAttribute("Staged"), nil)
 	t.equal("and has LayoutVersion 2", root:GetAttribute("LayoutVersion"), layout.version)
 	t.check("the arena has its real name", findPath(root, "Arcade/MogArena/Podium/PromptAnchor") ~= nil and findPath(root, "Arcade/MogArena_Staged") == nil)
-	t.equal("nothing is missing after the cutover either", table.concat(VenueV2.missing(root), ", "), "")
+	t.equal("nothing is missing after the cutover either", table.concat(VenueV2.missing(root, layout), ", "), "")
 	t.check("the spawn is on and at the layout's spawn", spawn.Enabled == true and math.abs(spawn.CFrame.Position.X - layout.spawn.x) < 1e-6)
 	t.check("a camera spot's Look moved with it", math.abs(wide:GetAttribute("Look").X - (lookBefore.X - OFFSET)) < 1e-6)
 	local tagged = 0
@@ -330,10 +332,10 @@ return function(t)
 	)
 
 	-- A finished (unstaged) build ----------------------------------------------------------------------------
-	local finished = VenueV2.build(roblox.Instance.new("Folder"), 0, false)
+	local finished = VenueV2.build(roblox.Instance.new("Folder"), 0, false, layout)
 	t.equal("an unstaged build is called Venue", finished.Name, "Venue")
 	t.equal("it has LayoutVersion 2 from the start", finished:GetAttribute("LayoutVersion"), layout.version)
-	t.equal("and its stations are tagged by the builder", VenueV2.summary(finished).tagged, 29)
+	t.equal("and its stations are tagged by the builder", VenueV2.summary(finished, layout).tagged, 29)
 	t.check(
 		"its arena has the real name",
 		findPath(finished, "Arcade/MogArena/ChallengePad") ~= nil and hasTag(findPath(finished, "Arcade/MogArena/ChallengePad"), Config.Venue.ChallengePadTag)

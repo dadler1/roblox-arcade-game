@@ -1,6 +1,6 @@
--- The venue layout as data (VR0): the redesign's zones, loop and aisles, station
--- and reserved slots, arena hooks, grades and walk times hold together, and
--- TODAY's live venue still reads exactly the values it always did.
+-- The venue layout as data (VR0, layout v2): the redesign's polygon zones, octagonal loop and
+-- aisles, station and reserved slots, walls, arena rotunda, hooks, grades and walk times hold
+-- together, and TODAY's live venue still reads exactly the values it always did.
 
 return function(t)
 	local VenueLayout = t.load("src/shared/VenueLayout.luau")
@@ -11,6 +11,13 @@ return function(t)
 	local current = VenueLayout.get("current")
 	local layout = VenueLayout.get("redesign")
 	local LINK = Config.Regulars.LinkDistance
+
+	local function strictlyInside(poly: { any }, x: number, z: number): boolean
+		return VenueLayout.inPolygon(poly, x, z) and VenueLayout.distanceToBoundary(poly, x, z) > 0.01
+	end
+	local function dist(a: any, b: any): number
+		return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2)
+	end
 
 	-- The live venue is unchanged -------------------------------------------------------
 	t.equal("the live venue still uses the current layout", Config.Venue.Layout, "current")
@@ -62,85 +69,233 @@ return function(t)
 	-- Geometry helpers ------------------------------------------------------------------
 	local probe = { footprints = { X = { w = 4, back = 1, front = 3 } } }
 	local slot = { gameType = "X", cf = { x = 0, y = 0, z = 0, yaw = 0 } }
-	t.check("a slot overlaps a rectangle across it", VenueLayout.slotOverlapsRect(probe, slot, { x0 = -1, x1 = 1, z0 = 2, z1 = 5 }))
-	t.check("a slot only touching a rectangle does not overlap it", not VenueLayout.slotOverlapsRect(probe, slot, { x0 = 2, x1 = 5, z0 = -1, z1 = 1 }))
-	t.check("a slot clear of a rectangle does not overlap it", not VenueLayout.slotOverlapsRect(probe, slot, { x0 = 3, x1 = 6, z0 = -1, z1 = 1 }))
+	t.check("a slot overlaps a rectangle across it", VenueLayout.slotOverlapsPolygon(probe, slot, { x0 = -1, x1 = 1, z0 = 2, z1 = 5 }))
+	t.check("a slot only touching a rectangle does not overlap it", not VenueLayout.slotOverlapsPolygon(probe, slot, { x0 = 2, x1 = 5, z0 = -1, z1 = 1 }))
+	t.check("a slot clear of a rectangle does not overlap it", not VenueLayout.slotOverlapsPolygon(probe, slot, { x0 = 3, x1 = 6, z0 = -1, z1 = 1 }))
 	local east = { gameType = "X", cf = { x = 0, y = 0, z = 0, yaw = 90 } }
-	t.check("yaw 90 reaches east in front", VenueLayout.slotOverlapsRect(probe, east, { x0 = 2, x1 = 4, z0 = -1, z1 = 1 }))
-	t.check("yaw 90 no longer reaches south", not VenueLayout.slotOverlapsRect(probe, east, { x0 = -1, x1 = 1, z0 = 2, z1 = 5 }))
+	t.check("yaw 90 reaches east in front", VenueLayout.slotOverlapsPolygon(probe, east, { x0 = 2, x1 = 4, z0 = -1, z1 = 1 }))
+	t.check("yaw 90 no longer reaches south", not VenueLayout.slotOverlapsPolygon(probe, east, { x0 = -1, x1 = 1, z0 = 2, z1 = 5 }))
+	local diagonal = { { 2, 0 }, { 6, 4 }, { 4, 6 }, { 0, 2 } } -- a slanted bar the slot's box corner does not reach
+	t.check(
+		"a rotated polygon is tested exactly, not by its box",
+		not VenueLayout.slotOverlapsPolygon(
+			probe,
+			{ gameType = "X", cf = { x = 0, y = 0, z = 0, yaw = 0 } },
+			{ { 3.5, 2 }, { 6, 4.5 }, { 4.5, 6 }, { 2, 3.5 } }
+		)
+	)
+	t.check("a rotated polygon that reaches in does overlap", VenueLayout.slotOverlapsPolygon(probe, slot, diagonal))
 	local seat = VenueLayout.seatPoint({ footprints = { X = { w = 1, back = 1, front = 3, seat = 2 } } }, east)
 	t.check("a seat sits in front along the facing", math.abs(seat[1] - 2) < 1e-6 and math.abs(seat[2]) < 1e-6)
 	local made = VenueLayout.toCFrame({ x = 1, y = 2, z = 3, yaw = 0 })
 	t.check("CFrame data becomes a CFrame at the same spot", made.X == 1 and made.Y == 2 and made.Z == 3)
 
+	local ell = { { 0, 0 }, { 10, 0 }, { 10, 4 }, { 4, 4 }, { 4, 10 }, { 0, 10 } } -- an L
+	t.check("a point in the L's long arm is inside", VenueLayout.inPolygon(ell, 8, 2))
+	t.check("a point in the L's notch is outside", not VenueLayout.inPolygon(ell, 8, 8))
+	t.check("a point on an edge counts as inside", VenueLayout.inPolygon(ell, 10, 2) and VenueLayout.inPolygon(ell, 4, 7))
+	t.check("a corner counts as inside", VenueLayout.inPolygon(ell, 4, 4))
+	t.check("a point past the box is outside", not VenueLayout.inPolygon(ell, -1, 5))
+	t.equal("the L's area", VenueLayout.polygonArea(ell), 64)
+	t.equal("a clockwise polygon has negative area", VenueLayout.polygonArea({ { 0, 0 }, { 0, 4 }, { 4, 4 }, { 4, 0 } }), -16)
+	t.check("the L is simple", VenueLayout.isSimple(ell))
+	t.check("a bow-tie is not simple", not VenueLayout.isSimple({ { 0, 0 }, { 4, 4 }, { 4, 0 }, { 0, 4 } }))
+	t.check("a polygon with a repeated corner is not simple", not VenueLayout.isSimple({ { 0, 0 }, { 4, 0 }, { 4, 0 }, { 4, 4 } }))
+	local box = VenueLayout.polygonBox(ell)
+	t.check("the L's box", box.x0 == 0 and box.x1 == 10 and box.z0 == 0 and box.z1 == 10)
+	t.check("an inset keeps a point away from the edge", VenueLayout.insideShape(ell, 8, 2, 1.5) and not VenueLayout.insideShape(ell, 8, 0.5, 1.5))
+	t.check("insideShape also takes a rect", VenueLayout.insideShape({ x0 = 0, x1 = 4, z0 = 0, z1 = 4 }, 2, 2, 1))
+
+	-- Aisle nodes at any angle ------------------------------------------------------------
+	local slanted = { aisles = { { name = "Slant", width = 10, points = { { 0, 0 }, { 100, 100 } } } } }
+	local sn, sl = VenueLayout.aisleNodes(slanted, 52)
+	t.check("a 141-stud slanted leg is cut to pieces of 52 or less", #sl == 3 and #sn == 4)
+	for _, leg in sl do
+		t.check("each slanted piece is 52 or less", dist(sn[leg[1]], sn[leg[2]]) <= 52)
+	end
+	local bend =
+		{ aisles = { { name = "Bend", width = 10, points = { { 0, 0 }, { 40, 0 }, { 40 + 30 * math.cos(math.rad(30)), 30 * math.sin(math.rad(30)) } } } } }
+	t.check("a 30 degree turn is refused", not pcall(VenueLayout.aisleNodes, bend, 52))
+	local crossing = {
+		aisles = {
+			{ name = "A", width = 10, points = { { 0, 0 }, { 100, 100 } } },
+			{ name = "B", width = 10, points = { { 100, 0 }, { 50, 50 } } }, -- ends on A's middle
+		},
+	}
+	local cn = VenueLayout.aisleNodes(crossing, 200)
+	local hasMiddle = false
+	for _, n in cn do
+		hasMiddle = hasMiddle or (n[1] == 50 and n[2] == 50)
+	end
+	t.check("a junction in the middle of a diagonal leg becomes a node", hasMiddle and #cn == 4)
+
 	-- Zones -----------------------------------------------------------------------------
-	t.equal("the venue is 480 wide", layout.bounds.x1 - layout.bounds.x0, 480)
-	t.equal("the venue is 390 deep", layout.bounds.z1 - layout.bounds.z0, 390)
+	t.equal("the venue box is 480 wide", layout.bounds.x1 - layout.bounds.x0, 480)
+	t.equal("the venue box is 390 deep", layout.bounds.z1 - layout.bounds.z0, 390)
+	t.check("the shell is a simple polygon", VenueLayout.isSimple(layout.shell))
 	local arcade = layout.zones.Arcade
-	t.equal("the Arcade is 280 wide", arcade.x1 - arcade.x0, 280)
-	t.equal("the Arcade is 330 deep", arcade.z1 - arcade.z0, 330)
-	local zoneCount = 0
+	local arcadeBox = VenueLayout.polygonBox(arcade)
+	t.equal("the Arcade box is 280 wide", arcadeBox.x1 - arcadeBox.x0, 280)
+	t.equal("the Arcade box is 330 deep", arcadeBox.z1 - arcadeBox.z0, 330)
+	local zoneNames = {}
 	for name, zone in layout.zones do
-		zoneCount += 1
-		t.check(name .. " is a real rectangle", zone.x1 > zone.x0 and zone.z1 > zone.z0)
-		t.check(
-			name .. " is inside the venue",
-			zone.x0 >= layout.bounds.x0 and zone.x1 <= layout.bounds.x1 and zone.z0 >= layout.bounds.z0 and zone.z1 <= layout.bounds.z1
-		)
+		table.insert(zoneNames, name)
+		t.check(name .. " has at least 3 points", #zone >= 3)
+		t.check(name .. " is a simple polygon", VenueLayout.isSimple(zone))
+		t.check(name .. " has a positive area", math.abs(VenueLayout.polygonArea(zone)) > 100)
+		for i, p in zone do
+			t.check(("%s corner %d is inside the shell"):format(name, i), VenueLayout.inPolygon(layout.shell, p[1], p[2]))
+		end
 	end
-	t.equal("every zone of plan 1b is listed", zoneCount, 17)
-	for _, name in { "EntrancePlaza", "PrizeHall", "PhotoRest", "SportsCourt", "VideoAlley", "RetroCorner", "PartyRoom", "Backstage", "MogArena" } do
-		local z = layout.zones[name]
-		t.check(name .. " is inside the Arcade", z.x0 >= arcade.x0 and z.x1 <= arcade.x1 and z.z0 >= arcade.z0 and z.z1 <= arcade.z1)
+	table.sort(zoneNames)
+	t.equal("every zone of layout v2 is listed", #zoneNames, 19)
+	t.check("the tunnel and the Raceway are new zones", layout.zones.EntranceTunnel ~= nil and layout.zones.Raceway ~= nil)
+	local isChild = {}
+	for _, name in layout.arcadeChildren do
+		isChild[name] = true
+		for i, p in layout.zones[name] do
+			t.check(("%s corner %d is inside the Arcade"):format(name, i), VenueLayout.inPolygon(arcade, p[1], p[2]))
+		end
 	end
-	t.check("the spawn is in the lobby facing -z", VenueLayout.inRect(layout.zones.Lobby, layout.spawn.x, layout.spawn.z) and layout.spawn.yaw == 0)
-	t.check("the arcade bounds and the Config bounds come from the same rectangle", layout.arcadeBounds == layout.zones.Arcade)
+	t.equal("eleven zones sit inside the Arcade", #layout.arcadeChildren, 11)
+	for _, name in
+		{
+			"EntranceTunnel",
+			"EntrancePlaza",
+			"Raceway",
+			"PhotoRest",
+			"PrizeHall",
+			"SportsCourt",
+			"VideoAlley",
+			"RetroCorner",
+			"PartyRoom",
+			"Backstage",
+			"MogArena",
+		}
+	do
+		t.check(name .. " is an Arcade child", isChild[name] == true)
+	end
+	t.check("the cutouts list the Arcade's children", layout.cutouts.Arcade == layout.arcadeChildren)
+	-- No two zones overlap (a 2-stud grid), except the Arcade and the zones inside it.
+	local overlaps = {}
+	for x = layout.bounds.x0 + 1, layout.bounds.x1, 2 do
+		for z = layout.bounds.z0 + 1, layout.bounds.z1, 2 do
+			local inZones = {}
+			for _, name in zoneNames do
+				if strictlyInside(layout.zones[name], x, z) then
+					table.insert(inZones, name)
+				end
+			end
+			for i = 1, #inZones do
+				for j = i + 1, #inZones do
+					local a, c = inZones[i], inZones[j]
+					local allowed = (a == "Arcade" and isChild[c]) or (c == "Arcade" and isChild[a])
+					if not allowed then
+						overlaps[a .. " + " .. c] = ("(%g, %g)"):format(x, z)
+					end
+				end
+			end
+		end
+	end
+	for pair, where in overlaps do
+		t.check(("zones %s overlap at %s"):format(pair, where), false)
+	end
+	t.check("no two zones overlap", next(overlaps) == nil)
+	t.check("the spawn is in the lobby facing -z", VenueLayout.inPolygon(layout.zones.Lobby, layout.spawn.x, layout.spawn.z) and layout.spawn.yaw == 0)
+	t.check(
+		"the dark-look bounds are the Arcade polygon's box",
+		layout.arcadeBounds.x0 == arcadeBox.x0
+			and layout.arcadeBounds.x1 == arcadeBox.x1
+			and layout.arcadeBounds.z0 == arcadeBox.z0
+			and layout.arcadeBounds.z1 == arcadeBox.z1
+	)
+	t.check("the bright room cut out of it is the Prize Hall polygon", layout.arcadeExclude[1] == layout.zones.PrizeHall and #layout.arcadeExclude == 1)
+	t.equal("the Prize Hall floor is raised 1.2", VenueLayout.floorY(layout, "PrizeHall"), 1.2)
+	t.equal("other floors are at 0", VenueLayout.floorY(layout, "Lobby"), 0)
+	t.equal(
+		"every zone has a ceiling",
+		(function()
+			local n = 0
+			for _, name in zoneNames do
+				n += if layout.ceilingY[name] then 1 else 0
+			end
+			return n
+		end)(),
+		19
+	)
+	t.equal("the Retro Corner is low", layout.ceilingY.RetroCorner, 14)
+	t.equal("the plaza is an atrium", layout.ceilingY.EntrancePlaza, 40)
+	t.equal("the rotunda is a dome", layout.ceilingY.MogArena, 72)
+	local ceilingZones = {}
+	for _, c in layout.ceilings do
+		ceilingZones[c.zone] = c
+		t.check(c.name .. " ceiling names a zone", layout.zones[c.zone] ~= nil and c.y == layout.ceilingY[c.zone])
+	end
+	t.check("the tunnel ceiling slopes from 18 to 16", ceilingZones.EntranceTunnel.slope.y0 == 18 and ceilingZones.EntranceTunnel.slope.y1 == 16)
 
 	-- The loop and the aisles -------------------------------------------------------------
+	local function turn(a: any, c: any, d: any): number -- the signed turn at c, in degrees
+		local u1x, u1z, u2x, u2z = c[1] - a[1], c[2] - a[2], d[1] - c[1], d[2] - c[2]
+		return math.deg(math.atan2(u1x * u2z - u1z * u2x, u1x * u2x + u1z * u2z))
+	end
 	local loop
 	for _, aisle in layout.aisles do
 		if aisle.name == "Loop" then
 			loop = aisle
 		end
-		t.check(aisle.name .. " has a width of 10, 16 or 30", aisle.width == 10 or aisle.width == 16 or aisle.width == 30)
-	end
-	t.check("the main loop is 16 wide", loop ~= nil and loop.width == 16)
-	local centre = { x = {}, z = {} }
-	for _, p in loop.points do
-		centre.x[p[1]] = true
-		centre.z[p[2]] = true
-	end
-	t.check("the loop runs on x 18 and 182 and z 25 and -130", centre.x[18] and centre.x[182] and centre.z[25] and centre.z[-130])
-
-	local rects = VenueLayout.aisleRects(layout)
-	t.check("the aisles make rectangles", #rects >= 12)
-	for _, r in rects do
 		t.check(
-			r.aisle .. " stays inside the venue",
-			r.x0 >= layout.bounds.x0 and r.x1 <= layout.bounds.x1 and r.z0 >= layout.bounds.z0 and r.z1 <= layout.bounds.z1
+			aisle.name .. " is at least 10 wide, and 10, 12, 16 or 20",
+			aisle.width >= 10 and (aisle.width == 10 or aisle.width == 12 or aisle.width == 16 or aisle.width == 20)
 		)
+		local pts = aisle.points
+		local count = if aisle.closed then #pts else #pts - 2
+		for i = 1, count do
+			local ang = turn(pts[i], pts[i % #pts + 1], pts[(i + 1) % #pts + 1])
+			t.check(("%s turn %d is a multiple of 45 degrees (%.2f)"):format(aisle.name, i, ang), math.abs(ang / 45 - math.floor(ang / 45 + 0.5)) < 0.001)
+		end
+	end
+	t.check("the main loop is 16 wide and closed with 8 points", loop ~= nil and loop.width == 16 and loop.closed == true and #loop.points == 8)
+	for i = 1, 8 do
+		local ang = math.abs(turn(loop.points[i], loop.points[i % 8 + 1], loop.points[(i + 1) % 8 + 1]))
+		t.check("the loop turns 45 degrees at corner " .. i, math.abs(ang - 45) < 0.001)
+	end
+	local lx, lz = {}, {}
+	for _, p in loop.points do
+		lx[p[1]] = true
+		lz[p[2]] = true
+	end
+	t.check("the loop's flats are on x 24 and 176 and z 18 and -134", lx[24] and lx[176] and lz[18] and lz[-134])
+	local cx, cz = 0, 0
+	for _, p in loop.points do
+		cx, cz = cx + p[1] / 8, cz + p[2] / 8
+	end
+	t.check("the loop is centred on (100, -58)", math.abs(cx - 100) < 1e-6 and math.abs(cz + 58) < 1e-6)
+
+	local polys = VenueLayout.aislePolygons(layout)
+	t.check("the aisles make polygons", #polys >= 20)
+	for _, poly in polys do
+		t.check(poly.name .. " is a convex rectangle", #poly.corners == 4 and VenueLayout.isSimple(poly.corners))
+		for i, p in poly.corners do
+			t.check(("%s corner %d is inside the shell"):format(poly.name, i), VenueLayout.inPolygon(layout.shell, p[1], p[2]))
+		end
 	end
 
 	local nodes, legs = VenueLayout.aisleNodes(layout, LINK)
-	t.check("there are aisle nodes", #nodes > 30)
-	t.equal("Config.Regulars.Aisles is the same list for the active layout", #Config.Regulars.Aisles, #VenueLayout.aisleNodes(current, LINK))
-	for _, leg in legs do
-		local a, bNode = nodes[leg[1]], nodes[leg[2]]
-		local d = math.sqrt((a[1] - bNode[1]) ^ 2 + (a[2] - bNode[2]) ^ 2)
-		t.check(("the leg %d-%d is %d studs or less"):format(leg[1], leg[2], LINK), d <= LINK)
-	end
+	t.check("a few dozen aisle nodes (37 once the legs are cut)", #nodes >= 30 and #nodes <= 100)
+	t.equal("Config.Regulars.Aisles is the live layout's list", #Config.Regulars.Aisles, #VenueLayout.aisleNodes(current, LINK))
 	local longest = 0
 	for _, leg in legs do
-		local a, bNode = nodes[leg[1]], nodes[leg[2]]
-		longest = math.max(longest, math.sqrt((a[1] - bNode[1]) ^ 2 + (a[2] - bNode[2]) ^ 2))
+		local d = dist(nodes[leg[1]], nodes[leg[2]])
+		longest = math.max(longest, d)
+		t.check(("the leg %d-%d is %d studs or less"):format(leg[1], leg[2], LINK), d <= LINK)
 	end
-	t.check("a long leg was cut into pieces (the loop's sides are 164 and 155)", longest <= LINK and longest > 30)
+	t.check("long legs were cut into pieces (the loop's sides are 64 and 62)", longest <= LINK and longest > 30)
 	local tight = VenueLayout.aisleNodes(layout, 20)
 	t.check("a smaller link distance makes more nodes", #tight > #nodes)
 
 	local function walkable(x: number, z: number): boolean
-		for _, r in rects do
-			if VenueLayout.inRect(r, x, z) then
+		for _, poly in polys do
+			if VenueLayout.inPolygon(poly.corners, x, z) then
 				return true
 			end
 		end
@@ -152,7 +307,7 @@ return function(t)
 	-- A straight leg is clear when it stays on the aisles all the way (the real game raycasts).
 	local graph = RegularRules.buildGraph(nodes, LINK, function(i, j)
 		local a, c = nodes[i], nodes[j]
-		local steps = math.max(1, math.ceil(math.sqrt((a[1] - c[1]) ^ 2 + (a[2] - c[2]) ^ 2) / 2))
+		local steps = math.max(1, math.ceil(dist(a, c) / 2))
 		for s = 0, steps do
 			if not walkable(a[1] + (c[1] - a[1]) * s / steps, a[2] + (c[2] - a[2]) * s / steps) then
 				return false
@@ -169,9 +324,28 @@ return function(t)
 	for _, leg in legs do
 		t.check(("the leg %d-%d is a link in the graph"):format(leg[1], leg[2]), table.find(graph.links[leg[1]], leg[2]) ~= nil)
 	end
-	local isDoor = {}
+	local function nodeIndex(p: any): number?
+		for i, n in nodes do
+			if math.abs(n[1] - p[1]) < 0.01 and math.abs(n[2] - p[2]) < 0.01 then
+				return i
+			end
+		end
+		return nil
+	end
+	local isOpen = {}
 	for _, door in layout.doors do
-		isDoor[door[1] .. "," .. door[2]] = true
+		isOpen[nodeIndex(door) or 0] = true
+		t.check(("the door at %g, %g is an aisle node"):format(door[1], door[2]), nodeIndex(door) ~= nil)
+	end
+	local roomZone = { RetroCorner = true, PartyRoom = true, VideoAlley = true }
+	for _, p in layout.roomEnds do
+		isOpen[nodeIndex(p) or 0] = true
+		t.check(("the room end at %g, %g is an aisle node"):format(p[1], p[2]), nodeIndex(p) ~= nil)
+		local inRoom = false
+		for name in roomZone do
+			inRoom = inRoom or VenueLayout.inPolygon(layout.zones[name], p[1], p[2])
+		end
+		t.check(("the room end at %g, %g is inside the Retro Corner, the Party Room or the Video Alley"):format(p[1], p[2]), inRoom)
 	end
 	for i, node in nodes do
 		local degree = 0
@@ -180,14 +354,28 @@ return function(t)
 				degree += 1
 			end
 		end
-		t.check(("node %d (%g, %g) is no dead end"):format(i, node[1], node[2]), degree >= 2 or isDoor[node[1] .. "," .. node[2]] == true)
+		t.check(("node %d (%g, %g) is no dead end"):format(i, node[1], node[2]), degree >= 2 or isOpen[i] == true)
 	end
-	for _, door in layout.doors do
-		local found = false
-		for _, node in nodes do
-			found = found or (node[1] == door[1] and node[2] == door[2])
+	-- Every aisle starts and ends on a doorway, a room end, or exactly on another aisle's leg.
+	for _, aisle in layout.aisles do
+		if not aisle.closed then
+			for _, p in { aisle.points[1], aisle.points[#aisle.points] } do
+				local ok = isOpen[nodeIndex(p) or 0] == true
+				for _, other in layout.aisles do
+					if other ~= aisle then
+						local n = #other.points
+						for i = 1, if other.closed then n else n - 1 do
+							local a, c = other.points[i], other.points[i % n + 1]
+							local len = dist(a, c)
+							local off = math.abs((p[1] - a[1]) * (c[2] - a[2]) - (p[2] - a[2]) * (c[1] - a[1])) / len
+							local along = ((p[1] - a[1]) * (c[1] - a[1]) + (p[2] - a[2]) * (c[2] - a[2])) / len
+							ok = ok or (off < 1e-6 and along > -1e-6 and along < len + 1e-6)
+						end
+					end
+				end
+				t.check(("%s ends at %g, %g on a door, a room end or another aisle"):format(aisle.name, p[1], p[2]), ok)
+			end
 		end
-		t.check(("the door at %g, %g is an aisle node"):format(door[1], door[2]), found)
 	end
 
 	-- Stations and reserved slots ---------------------------------------------------------
@@ -237,19 +425,23 @@ return function(t)
 		t.check(s.name .. " has a unique name", not names[s.name])
 		names[s.name] = true
 		t.check(s.name .. " is named for its game", s.name:find(s.gameType, 1, true) ~= nil)
-		t.check(s.name .. " has a CFrame as data", type(s.cf.x) == "number" and type(s.cf.z) == "number" and type(s.cf.yaw) == "number" and s.cf.y == 0)
+		t.check(
+			s.name .. " has a CFrame as data",
+			type(s.cf.x) == "number" and type(s.cf.z) == "number" and type(s.cf.yaw) == "number" and s.cf.yaw >= -180 and s.cf.yaw <= 180
+		)
+		t.equal(s.name .. " stands on its zone's floor", s.cf.y, VenueLayout.floorY(layout, s.zone))
 		local zone = layout.zones[s.zone]
 		t.check(s.name .. " names a real zone", zone ~= nil)
 		t.check(s.name .. " fits inside " .. tostring(s.zone), zone ~= nil and VenueLayout.slotInside(layout, s, zone))
 	end
 	for _, s in all do
-		for _, r in rects do
-			if VenueLayout.slotOverlapsRect(layout, s, r) then
-				t.check(("%s overlaps the %s aisle (%g..%g, %g..%g)"):format(s.name, r.aisle, r.x0, r.x1, r.z0, r.z1), false)
+		for _, poly in polys do
+			if VenueLayout.slotOverlapsPolygon(layout, s, poly.corners) then
+				t.check(("%s overlaps the %s aisle"):format(s.name, poly.name), false)
 			end
 		end
 	end
-	t.check("no slot overlaps a loop or aisle rectangle", true)
+	t.check("no slot overlaps a loop or aisle polygon", true)
 	for i = 1, #all do
 		for j = i + 1, #all do
 			if VenueLayout.slotsOverlap(layout, all[i], all[j]) then
@@ -258,6 +450,28 @@ return function(t)
 		end
 	end
 	t.check("no two slots overlap", true)
+
+	-- No slot crosses a solid or glass wall (a wall is its centre line; low rails are walked past).
+	for _, s in all do
+		local corners = VenueLayout.slotCorners(layout, s)
+		for _, wall in layout.walls do
+			if wall.kind ~= "low" then
+				for i = 1, #wall.points - 1 do
+					local p, q = wall.points[i], wall.points[i + 1]
+					local len = dist(p, q)
+					local steps = math.ceil(len / 0.25)
+					for k = 0, steps do
+						local x, z = p[1] + (q[1] - p[1]) * k / steps, p[2] + (q[2] - p[2]) * k / steps
+						if strictlyInside(corners, x, z) then
+							t.check(("%s is crossed by the wall %s at %.1f, %.1f"):format(s.name, wall.name, x, z), false)
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	t.check("no slot is crossed by a wall", true)
 
 	-- The reserved slots: 20 for Wave 1 and 1b, 2 more racers and 6 claws.
 	local waves = { ["1"] = 0, ["1b"] = 0, racer = 0, claw = 0 }
@@ -269,25 +483,65 @@ return function(t)
 	t.equal("8 Wave 1b slots", waves["1b"], 8)
 	t.equal("2 reserved racing rigs", waves.racer, 2)
 	t.equal("6 claw slots", waves.claw, 6)
+	local wheels = layout.landmarks.PrizeWheels
 	for _, s in layout.reserved do
 		if s.wave == "claw" then
 			t.equal(s.name .. " is in the Prize Hall", s.zone, "PrizeHall")
 			local fp = layout.footprints.Claw
 			t.check(s.name .. " is an 8 x 8 slot", fp.w == 8 and fp.back + fp.front == 8)
-			t.check(s.name .. " sits on the north wall", s.cf.z - fp.back == layout.zones.PrizeHall.z0)
+			t.check(s.name .. " is 24 from the wheels", math.abs(dist({ s.cf.x, s.cf.z }, { wheels.x, wheels.z }) - 24) < 0.01)
+			local aim = math.deg(math.atan2(wheels.x - s.cf.x, wheels.z - s.cf.z))
+			t.check(s.name .. " faces the wheels", math.abs((s.cf.yaw - aim + 180) % 360 - 180) < 0.5)
+			t.equal(s.name .. " is on the raised floor", s.cf.y, 1.2)
 		end
 	end
 
-	-- Walk times ------------------------------------------------------------------------
-	local function around(points): number
-		return VenueLayout.pathLength(points)
+	-- A few resolved coordinates, as the layout document lists them.
+	local byName = {}
+	for _, s in all do
+		byName[s.name] = s
 	end
+	local function at(name: string, x: number, z: number, yaw: number)
+		local s = byName[name]
+		t.check(
+			("%s is at %g, %g facing %g"):format(name, x, z, yaw),
+			s ~= nil and math.abs(s.cf.x - x) < 0.002 and math.abs(s.cf.z - z) < 0.002 and math.abs(s.cf.yaw - yaw) < 0.002
+		)
+	end
+	at("Snake_1", 70.341, 62.613, 15)
+	at("Snake_3", 57.613, 75.341, 75)
+	at("MountainRacers_1", 175.149, 91.724, -100)
+	at("MountainRacers_2", 175.149, 72.276, -80)
+	at("Reserved_MountainRacers_3", 168.497, 110, -120)
+	at("Reserved_MountainRacers_4", 168.497, 54, -60)
+	at("SnackDrop_1", 2.266, -183.901, -5)
+	at("Reserved_TowerStack_3", -25.901, -155.734, 95)
+	at("BrickBuddies_3", 224.191, -162.261, -70)
+	at("Reserved_ShuffleSlide_3", 186, -186, 0)
+	at("RunEscape_1", 227.91, -66.282, -75)
+	at("Reserved_MoleMallet_1", 199, -90, 45)
+	at("Reserved_TargetGallery_3", 199, -24, 135)
+	at("BasketToss_3", -31, -73, 60)
+	at("SpellVolley_2", -6, -89, 45)
+	at("Reserved_BottleSplash_2", -36, -34, 120)
+	at("Reserved_RampRoll_1", 29.27, 26.73, 135)
+	at("Reserved_RampRoll_6", 4.52, 1.98, 135)
+	at("Reserved_Claw_1", 24.785, 62, -60)
+	at("Reserved_Claw_6", -16.785, 62, 60)
+
+	-- Walk times ------------------------------------------------------------------------
+	local spawnPoint = { layout.spawn.x, layout.spawn.z }
+	local measured = {}
 	for _, target in layout.walk.targets do
-		local path = { { layout.spawn.x, layout.spawn.z } }
-		for _, gate in target.via do
-			local g = layout.gates[gate]
-			t.check(target.name .. " goes through a real gate " .. gate, g ~= nil)
-			table.insert(path, { g.x, g.z })
+		local path = { spawnPoint }
+		for _, via in target.via do
+			if type(via) == "string" then
+				local g = layout.gates[via]
+				t.check(target.name .. " goes through a real gate " .. via, g ~= nil)
+				table.insert(path, { g.x, g.z })
+			else
+				table.insert(path, via)
+			end
 		end
 		local length
 		if target.gameType then
@@ -296,14 +550,15 @@ return function(t)
 				if s.gameType == target.gameType then
 					local p = table.clone(path)
 					table.insert(p, VenueLayout.seatPoint(layout, s))
-					length = math.min(length, around(p))
+					length = math.min(length, VenueLayout.pathLength(p))
 				end
 			end
 		else
 			table.insert(path, target.at)
-			length = around(path)
+			length = VenueLayout.pathLength(path)
 		end
 		local seconds = length / Config.Movement.WalkSpeed
+		measured[target.name] = seconds
 		t.check(
 			("walk to %s is about %d s at walk speed (got %.1f)"):format(target.name, target.seconds, seconds),
 			math.abs(seconds - target.seconds) <= layout.walk.tolerance
@@ -315,59 +570,179 @@ return function(t)
 				math.abs(sprint - target.sprintSeconds) <= layout.walk.tolerance
 			)
 		end
-		t.check(target.name .. " is within 28 s", seconds <= 28)
+		t.check(("%s is within 28 s (got %.1f)"):format(target.name, seconds), seconds <= 28)
+		if target.main then
+			t.check(("main zone %s is within 20 s (got %.1f)"):format(target.name, seconds), seconds <= 20)
+		end
 	end
-	t.check(
-		"the first solo cabinet is within 15 s",
-		(function()
-			for _, target in layout.walk.targets do
-				if target.name == "Snake" then
-					return target.seconds <= 15
+	t.equal("eleven walk targets", #layout.walk.targets, 11)
+	t.check("the first solo cabinet is within 15 s", measured.Snake <= 15)
+	t.check("the racers are further than the plaza's cabinet (they moved off the axis)", measured.Raceway > 4)
+
+	-- Walls, gates and columns ------------------------------------------------------------
+	local kinds = { solid = true, glass = true, low = true }
+	local seenWall = {}
+	for _, wall in layout.walls do
+		t.check(wall.name .. " has a unique name", not seenWall[wall.name])
+		seenWall[wall.name] = true
+		t.check(wall.name .. " has at least two points, a height and a kind", #wall.points >= 2 and wall.h > 0 and kinds[wall.kind] == true)
+		for i, p in wall.points do
+			t.check(("%s point %d is inside the shell"):format(wall.name, i), VenueLayout.inPolygon(layout.shell, p[1], p[2]))
+		end
+	end
+	for name, g in layout.gates do
+		local found = false
+		for _, wall in layout.walls do
+			for i = 1, #wall.points - 1 do
+				local p, q = wall.points[i], wall.points[i + 1]
+				local len = dist(p, q)
+				local off = math.abs((g.x - p[1]) * (q[2] - p[2]) - (g.z - p[2]) * (q[1] - p[1])) / len
+				local along = ((g.x - p[1]) * (q[1] - p[1]) + (g.z - p[2]) * (q[2] - p[2])) / len
+				if off <= 1.6 and along - g.width / 2 >= -1e-6 and along + g.width / 2 <= len + 1e-6 then
+					found = true
 				end
 			end
-			return false
-		end)()
+		end
+		t.check(("the gate %s is %d wide on a wall that fits it"):format(name, g.width), found)
+	end
+	t.check(
+		"the tunnel lip is 72 wide and the pinch 30",
+		layout.gates.Arcade.width == 72 and layout.zones.EntranceTunnel[3][1] - layout.zones.EntranceTunnel[4][1] == 30
 	)
+	t.check(
+		"the gold door is 18 wide on the 45 degree storefront",
+		layout.gates.PrizeEast.width == 18 and layout.gates.PrizeEast.x - layout.gates.PrizeEast.z == -24
+	)
+	-- An aisle crosses a wall only through a gate or an opening.
+	local function opening(wall: any, x: number, z: number): boolean
+		for _, g in layout.gates do
+			if math.abs(x - g.x) <= g.width / 2 + 0.6 and math.abs(z - g.z) <= g.width / 2 + 0.6 then
+				return true
+			end
+		end
+		for _, o in wall.openings or {} do
+			if math.abs(x - o.x) <= o.width / 2 + 0.6 and math.abs(z - o.z) <= o.width / 2 + 0.6 then
+				return true
+			end
+		end
+		return false
+	end
+	for _, wall in layout.walls do
+		if wall.kind ~= "low" or wall.openings then
+			for i = 1, #wall.points - 1 do
+				local p, q = wall.points[i], wall.points[i + 1]
+				local steps = math.ceil(dist(p, q) / 0.5)
+				for k = 0, steps do
+					local x, z = p[1] + (q[1] - p[1]) * k / steps, p[2] + (q[2] - p[2]) * k / steps
+					for _, poly in polys do
+						if strictlyInside(poly.corners, x, z) and not opening(wall, x, z) then
+							t.check(("%s crosses the %s aisle at %.1f, %.1f with no gate"):format(wall.name, poly.name, x, z), false)
+						end
+					end
+				end
+			end
+		end
+	end
+	t.check("no wall blocks an aisle", true)
+	for _, c in layout.columns do
+		local half = c.size / 2
+		local square = { { c.x - half, c.z - half }, { c.x + half, c.z - half }, { c.x + half, c.z + half }, { c.x - half, c.z + half } }
+		for _, poly in polys do
+			t.check(c.name .. " stands clear of the " .. poly.name .. " aisle", not VenueLayout.convexOverlap(square, poly.corners))
+		end
+		for _, s in all do
+			t.check(c.name .. " stands clear of " .. s.name, not VenueLayout.convexOverlap(square, VenueLayout.slotCorners(layout, s)))
+		end
+	end
+	t.equal("four colonnade columns, two gold pilasters and two tunnel pilasters", #layout.columns, 8)
 
 	-- Arena hooks -------------------------------------------------------------------------
 	local arena, hooks = layout.arena, layout.hooks
-	local function onRect(r, p)
-		return VenueLayout.inRect(r, p.x, p.z)
+	local function onPoly(poly, p)
+		return VenueLayout.inPolygon(poly, p.x, p.z)
 	end
+	t.check("the focus is the rotunda's centre", arena.focus.x == 100 and arena.focus.z == -58)
 	t.check(
-		"the podium anchor is at the mouth on the south loop, facing the plaza",
-		hooks.podium.promptAnchor.x == 100 and hooks.podium.promptAnchor.z == 12 and hooks.podium.yaw == 0
+		"the podium anchor is at the mouth's east jamb, facing the plaza",
+		hooks.podium.promptAnchor.x == 118 and hooks.podium.promptAnchor.y == 3.2 and hooks.podium.promptAnchor.z == 6 and hooks.podium.yaw == 0
 	)
+	local podiumBox = { { 116, 4 }, { 120, 4 }, { 120, 8 }, { 116, 8 } }
+	for _, poly in polys do
+		t.check("the podium stands clear of the " .. poly.name .. " aisle", not VenueLayout.convexOverlap(podiumBox, poly.corners))
+	end
+	t.check("the podium stays out of the mouth", hooks.podium.promptAnchor.x - 2 > arena.mouth.x1)
 	t.equal("two contestant marks on the stage", #hooks.stageMarks, 2)
 	for i, mark in hooks.stageMarks do
-		t.check(("stage mark %d is on the thrust"):format(i), onRect(arena.thrust, mark) and mark.y == arena.stageY)
-		t.check(("stage mark %d has room to stand"):format(i), mark.z - arena.thrust.z0 >= 0 and arena.thrust.z1 - mark.z >= 0)
+		t.check(("stage mark %d is on the thrust"):format(i), VenueLayout.inRect(arena.thrust, mark.x, mark.z) and mark.y == arena.stageY)
 	end
-	t.check("the thrust reaches off the deck into the pit", arena.thrust.z0 == arena.stageDeck.z1 and arena.thrust.z1 <= arena.pit.z1)
+	local deckFront = -math.huge
+	for _, p in arena.stageDeckPoly do
+		deckFront = math.max(deckFront, p[2])
+	end
+	local pitBack = -math.huge
+	for _, p in arena.pitPoly do
+		pitBack = math.max(pitBack, p[2])
+	end
+	t.check("the thrust starts at the deck's front edge and ends inside the pit", arena.thrust.z0 == deckFront and arena.thrust.z1 <= pitBack)
+	t.check(
+		"the thrust is inside the pit's width",
+		VenueLayout.inPolygon(arena.pitPoly, arena.thrust.x0, arena.thrust.z0 + 0.5) and VenueLayout.inPolygon(arena.pitPoly, arena.thrust.x1, arena.thrust.z1)
+	)
 	t.check(
 		"the main screen is 44 x 24 and faces the plaza",
 		hooks.screen.width == 44 and hooks.screen.height == 24 and hooks.screen.yaw == 0 and hooks.screen.center.y == 34
 	)
-	local mirrorNames = {}
+	local mirrors = {}
 	for _, m in hooks.screenMirrors do
-		mirrorNames[m.name] = m
+		mirrors[m.name] = m
 	end
 	t.check(
-		"the scoreboard is a 4-face 24 x 14 mirror at y 46..60",
-		mirrorNames.Scoreboard ~= nil and mirrorNames.Scoreboard.faces == 4 and mirrorNames.Scoreboard.width == 24 and mirrorNames.Scoreboard.center.y - 7 == 46
+		"the scoreboard is a 4-face 24 x 14 mirror at (100, 53, -58)",
+		mirrors.Scoreboard ~= nil
+			and mirrors.Scoreboard.faces == 4
+			and mirrors.Scoreboard.width == 24
+			and mirrors.Scoreboard.center.x == 100
+			and mirrors.Scoreboard.center.y == 53
+			and mirrors.Scoreboard.center.z == -58
 	)
-	t.check("there are ribbon mirrors on the balcony", mirrorNames.RibbonWest ~= nil and mirrorNames.RibbonEast ~= nil and mirrorNames.RibbonSouth ~= nil)
+	t.check(
+		"the ribbons hang on the balcony's inner faces, 40 wide",
+		mirrors.RibbonWest.center.x == 52 and mirrors.RibbonEast.center.x == 148 and mirrors.RibbonSouth.center.z == -10 and mirrors.RibbonSouth.width == 40
+	)
 	local pad = hooks.challengePad
-	t.check("the challenge pad is in the pit with a 14-wide ring", pad.ringDiameter == 14 and onRect(arena.pit, pad.center) and pad.center.y == arena.pitY)
+	t.check("the challenge pad is in the pit with a 14-wide ring", pad.ringDiameter == 14 and onPoly(arena.pitPoly, pad.center) and pad.center.y == arena.pitY)
 	t.equal("the pad has two contestant marks", #pad.marks, 2)
 	for i, mark in pad.marks do
 		t.check(("pad mark %d is inside the ring"):format(i), math.sqrt((mark.x - pad.center.x) ^ 2 + (mark.z - pad.center.z) ^ 2) < pad.ringDiameter / 2)
 	end
+	t.check("the pad is clear of the thrust", pad.center.z - pad.ringDiameter / 2 - arena.thrust.z1 >= 12)
 	t.check("the pad sits on the route through the mouth", pad.center.x >= arena.mouth.x0 and pad.center.x <= arena.mouth.x1)
+	t.check("the mouth is x 86 to 114", arena.mouth.x0 == 86 and arena.mouth.x1 == 114)
+
+	t.check(
+		"the rim, the pit and the deck are simple polygons",
+		VenueLayout.isSimple(arena.rimPoly) and VenueLayout.isSimple(arena.pitPoly) and VenueLayout.isSimple(arena.stageDeckPoly)
+	)
+	t.check(
+		"the rim is an octagon with apothem 56 round the focus",
+		#arena.rimPoly == 8 and arena.rim.x0 == 44 and arena.rim.x1 == 156 and arena.rim.z0 == -114 and arena.rim.z1 == -2
+	)
+	t.check("the pit is an octagon with apothem 32", #arena.pitPoly == 8 and arena.pit.x1 - arena.pit.x0 == 64 and arena.pit.z1 - arena.pit.z0 == 64)
+	for i, p in arena.rimPoly do
+		t.check(("rim corner %d is inside the MogArena polygon"):format(i), VenueLayout.inPolygon(layout.zones.MogArena, p[1], p[2]))
+	end
+	for i, p in arena.pitPoly do
+		t.check(("pit corner %d is inside the rim"):format(i), VenueLayout.inPolygon(arena.rimPoly, p[1], p[2]))
+	end
+	-- Rim apothem 56 plus 12 (ramps and rail) clears the loop's inner edge at apothem 68.
+	local loopApothem = loop.points[1][2] - -58 -- the south flat's distance from the focus
+	t.check("the rim plus 12 clears the loop's inner edge", 56 + 12 <= loopApothem - loop.width / 2)
+	t.check("the compat rects are the polygons' boxes", arena.rim.x0 == VenueLayout.polygonBox(arena.rimPoly).x0 and arena.stageDeck.z1 == deckFront)
 
 	t.equal("36 crowd spots", #hooks.crowdSpots, 36)
 	local bySide = { West = 0, East = 0, South = 0 }
 	local seenSpot = {}
+	local mouthRamp = { x0 = arena.mouth.x0, x1 = arena.mouth.x1, z0 = arena.mouth.z - arena.mouth.rampRun, z1 = arena.mouth.z }
 	for n, spot in hooks.crowdSpots do
 		t.equal("crowd spot " .. n .. " is numbered", spot.name, ("CrowdSpot_%02d"):format(n))
 		t.check(spot.name .. " has a side", bySide[spot.side] ~= nil)
@@ -375,12 +750,21 @@ return function(t)
 		t.check(spot.name .. " has tier 1 to 3", spot.tier >= 1 and spot.tier <= 3)
 		local rise = arena.tierRise * (arena.tierCount - spot.tier)
 		t.check(spot.name .. " stands at its tier's height", math.abs(spot.y - (arena.rimY - rise)) < 0.01)
-		t.check(spot.name .. " is on the stands", onRect(arena.rim, spot) and not onRect(arena.pit, spot))
+		t.check(spot.name .. " is inside the rim", VenueLayout.inPolygon(arena.rimPoly, spot.x, spot.z))
+		t.check(spot.name .. " is outside the pit", not VenueLayout.inPolygon(arena.pitPoly, spot.x, spot.z))
+		t.check(spot.name .. " is outside the mouth ramp", not VenueLayout.inRect(mouthRamp, spot.x, spot.z))
 		local key = spot.x .. "," .. spot.z
 		t.check(spot.name .. " is not a duplicate", not seenSpot[key])
 		seenSpot[key] = true
 	end
 	t.check("12 spots on each side", bySide.West == 12 and bySide.East == 12 and bySide.South == 12)
+	t.check(
+		"the first spots are where the layout document puts them",
+		hooks.crowdSpots[1].x == 64
+			and hooks.crowdSpots[1].z == -70
+			and math.abs(hooks.crowdSpots[25].x - 69.172) < 0.001
+			and math.abs(hooks.crowdSpots[25].z + 37.172) < 0.001
+	)
 
 	local cameras = {}
 	for _, c in hooks.cameraSpots do
@@ -390,43 +774,146 @@ return function(t)
 	for _, name in { "Wide", "StageFront", "PadSide", "Reverse", "Crane", "BalconyWest", "BalconyEast", "AisleSouth", "Shoulder1", "Shoulder2", "Overhead" } do
 		t.check("CameraSpot_" .. name .. " exists", cameras[name] ~= nil)
 	end
-	t.check("Wide is the balcony bridge centre at y 22", cameras.Wide.from.y == 22 and onRect(arena.bridge, cameras.Wide.from))
-	t.check("Crane is over the pit at y 30", cameras.Crane.from.y == 30 and onRect(arena.pit, cameras.Crane.from))
+	t.check(
+		"Wide is the bridge centre at (100, 22, -6)",
+		cameras.Wide.from.x == 100
+			and cameras.Wide.from.y == 22
+			and cameras.Wide.from.z == -6
+			and VenueLayout.inRect(arena.bridge, cameras.Wide.from.x, cameras.Wide.from.z)
+	)
+	t.check("Crane is over the pit at y 30", cameras.Crane.from.y == 30 and onPoly(arena.pitPoly, cameras.Crane.from))
+	t.check(
+		"the balcony cameras sit on the inner faces",
+		cameras.BalconyWest.from.x == 48 and cameras.BalconyEast.from.x == 152 and cameras.BalconyWest.look.z == -74
+	)
 	t.equal(
 		"the original four camera names are kept, not proposed",
 		(cameras.Wide.proposed or cameras.StageFront.proposed or cameras.PadSide.proposed or cameras.Reverse.proposed) and 1 or 0,
 		0
 	)
 	t.equal("the walk-on tunnel has a start, a dip under the loop and an exit", #hooks.tunnel, 3)
-	t.check("the tunnel ends on the stage deck", onRect(arena.stageDeck, hooks.tunnel[3]))
+	t.check("the tunnel starts in Backstage and dips to -3 under the north loop", onPoly(layout.zones.Backstage, hooks.tunnel[1]) and hooks.tunnel[2].y == -3)
+	t.check("the tunnel ends on the stage deck", onPoly(arena.stageDeckPoly, hooks.tunnel[3]))
 	t.equal("two next-up marks", #hooks.nextUpMarks, 2)
 	for i, mark in hooks.nextUpMarks do
-		t.check(("next-up mark %d is on the stage deck"):format(i), onRect(arena.stageDeck, mark))
+		t.check(("next-up mark %d is on the stage deck"):format(i), onPoly(arena.stageDeckPoly, mark))
 	end
+	t.equal("eight dome columns", #arena.columns, 8)
+	for _, c in arena.columns do
+		t.check(c.name .. " is inside the MogArena polygon", VenueLayout.inPolygon(layout.zones.MogArena, c.x, c.z))
+		for i, mark in hooks.stageMarks do
+			t.check(("%s is more than 8 from stage mark %d"):format(c.name, i), dist({ c.x, c.z }, { mark.x, mark.z }) > arena.markClearRadius)
+		end
+		for i, mark in pad.marks do
+			t.check(("%s is more than 8 from pad mark %d"):format(c.name, i), dist({ c.x, c.z }, { mark.x, mark.z }) > arena.markClearRadius)
+		end
+	end
+	t.check("the dome ring is at apothem 54, y 56 to 72", arena.dome.ringApothem == 54 and arena.dome.y0 == 56 and arena.dome.y1 == 72)
+	-- The balcony and its ramps.
+	t.check("the balcony horseshoe is a simple polygon of 12 points", #arena.balcony == 12 and VenueLayout.isSimple(arena.balcony))
+	t.check("the balcony is 16 up and open over the stage side", arena.balconyY == 16 and not VenueLayout.inPolygon(arena.balcony, 100, -100))
+	t.check("the bridge is the balcony's south side", arena.bridge.z0 == -10 and arena.bridge.z1 == -1 and VenueLayout.inPolygon(arena.balcony, 100, -5))
+	for side, path in { West = arena.balconyRampPaths.West, East = arena.balconyRampPaths.East } do
+		t.equal(side .. " ramp starts at the floor", path[1].y, 0)
+		t.equal(side .. " ramp ends at the balcony deck", path[#path].y, arena.balconyY)
+		for i = 2, #path do
+			local run = math.sqrt((path[i].x - path[i - 1].x) ^ 2 + (path[i].z - path[i - 1].z) ^ 2)
+			t.check(("%s ramp leg %d is no steeper than 1:4"):format(side, i - 1), (path[i].y - path[i - 1].y) / run <= 0.251) -- the layout document rounds the ramp points to hundredths
+		end
+	end
+	t.equal("two compat ramp rects", #arena.balconyRamps, 2)
+	local sectorCount = 0
+	for name, sector in arena.tierSectors do
+		sectorCount += 1
+		t.check("tier sector " .. name .. " is a simple polygon inside the rim", VenueLayout.isSimple(sector))
+		for i, p in sector do
+			t.check(("tier sector %s corner %d is inside the rim"):format(name, i), VenueLayout.inPolygon(arena.rimPoly, p[1], p[2]))
+		end
+		for x = 44, 156, 2 do
+			for z = -114, -2, 2 do
+				if strictlyInside(sector, x, z) and strictlyInside(arena.pitPoly, x, z) then
+					t.check(("tier sector %s overlaps the pit at %g, %g"):format(name, x, z), false)
+				end
+			end
+		end
+	end
+	t.equal("six tier sectors", sectorCount, 6)
+
+	-- Landmarks and focal points ------------------------------------------------------------
 	t.check(
-		"the arena is inside the MogArena zone",
-		arena.rim.x0 >= layout.zones.MogArena.x0 and arena.rim.x1 <= layout.zones.MogArena.x1 and arena.rim.z0 >= layout.zones.MogArena.z0
+		"the joystick and mascot are in the plaza",
+		VenueLayout.inPolygon(layout.zones.EntrancePlaza, layout.landmarks.Joystick.x, layout.landmarks.Joystick.z)
+			and VenueLayout.inPolygon(layout.zones.EntrancePlaza, layout.landmarks.TicketMascot.x, layout.landmarks.TicketMascot.z)
 	)
-	t.check("the arena clears the loop", arena.rim.x0 > 26 and arena.rim.x1 < 174 and arena.rim.z0 > -122 and arena.rim.z1 < 17)
+	t.check("the wheels are in the Prize Hall", VenueLayout.inPolygon(layout.zones.PrizeHall, wheels.x, wheels.z))
+	for _, key in { "RetroSign", "PartyGlass", "ChampionsWall", "ArenaScreen" } do
+		t.check("the focal point " .. key .. " exists", layout.focalPoints[key] ~= nil)
+	end
+	for _, key in { "Joystick", "TicketMascot", "PrizeWheels", "CRTCluster", "RacewayGantry", "DomeRing", "SkyTower" } do
+		t.check("the landmark " .. key .. " exists", layout.landmarks[key] ~= nil)
+	end
+	for _, key in { "Joystick", "TicketMascot" } do
+		local l = layout.landmarks[key]
+		for _, poly in polys do
+			t.check(key .. " stands clear of the " .. poly.name .. " aisle", not VenueLayout.insideShape(poly.corners, l.x, l.z))
+		end
+	end
 
 	-- Zone grades -----------------------------------------------------------------------
-	t.equal("the plaza is graded dark", VenueLayout.gradeAt(layout, 100, 100), "dark")
+	t.equal("the plaza is graded dark", VenueLayout.gradeAt(layout, 100, 60), "dark")
+	t.equal("the tunnel is graded magenta", VenueLayout.gradeAt(layout, 100, 120), "magenta")
+	t.equal("the Raceway is graded racing blue", VenueLayout.gradeAt(layout, 150, 100), "racingBlue")
 	t.equal("the Prize Hall is graded warm", VenueLayout.gradeAt(layout, 0, 90), "warm")
 	t.equal("the café is graded warm", VenueLayout.gradeAt(layout, -185, 80), "warm")
 	t.equal("the lobby is graded neutral", VenueLayout.gradeAt(layout, 0, 160), "neutral")
 	t.equal("the arena is graded for its key spots", VenueLayout.gradeAt(layout, 100, -50), "keySpots")
-	t.equal("a point on no zone is neutral", VenueLayout.gradeAt(layout, -240, 20), "neutral")
+	t.equal("the Video Alley is graded black light", VenueLayout.gradeAt(layout, 225, -20), "blackLight")
+	t.equal("a point outside the shell's cut corner is neutral", VenueLayout.gradeAt(layout, -238, -198), "neutral")
 
-	-- The dark look with the redesign's rectangles ----------------------------------------
+	-- The dark look with the redesign's polygons --------------------------------------------
 	local savedBounds, savedExclude = Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude
 	Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude = layout.arcadeBounds, layout.arcadeExclude
-	t.check("the plaza is dark", ArcadeLook.inside(false, 100, 100))
-	t.check("the Prize Hall is bright", not ArcadeLook.inside(false, 0, 90))
-	t.check(
-		"walking from the plaza into the Prize Hall stays dark until a step inside",
-		ArcadeLook.inside(true, 39, 90) and not ArcadeLook.inside(true, 40 - Config.ArcadeLook.Margin - 1, 90)
-	)
+	t.check("the plaza is dark", ArcadeLook.inside(false, 100, 60))
+	t.check("the tunnel is dark (the Prize Hall's box would have caught it)", ArcadeLook.inside(false, 100, 120))
+	t.check("the plaza beside the storefront is dark", ArcadeLook.inside(false, 80, 90) and not ArcadeLook.inside(false, 60, 100))
+	t.check("the Prize Hall is bright", not ArcadeLook.inside(false, 0, 70) and not ArcadeLook.inside(true, 0, 70))
+	t.check("outside the gold door is dark", ArcadeLook.inside(false, 76, 94))
+	t.check("a step inside the gold door goes bright", not ArcadeLook.inside(true, 64, 94))
+	t.check("just inside the gold door stays dark while coming from the plaza", ArcadeLook.inside(true, 68, 94))
 	t.check("the lobby is outside", not ArcadeLook.inside(false, 100, 160))
 	t.check("the Show Lounge is outside", not ArcadeLook.inside(false, -100, -40))
 	Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude = savedBounds, savedExclude
+
+	-- Sightlines (section 12) -----------------------------------------------------------
+	local sl2 = layout.sightline
+	local screen = hooks.screen.center
+	local slope = (screen.y - sl2.eye) / (layout.spawn.z - screen.z)
+	local function eyeAt(z: number): number
+		return sl2.eye + (layout.spawn.z - z) * slope
+	end
+	t.check("the spawn-to-screen line clears the tunnel lip", eyeAt(sl2.lipZ) < sl2.lipY)
+	t.check("the line clears the pinch", eyeAt(sl2.pinchZ) < sl2.pinchY)
+	t.check("the line clears the south loop's soffit", eyeAt(sl2.soffitZ0) < sl2.soffitY and eyeAt(sl2.soffitZ1) < sl2.soffitY)
+	t.check("the line clears the bridge rail", eyeAt(sl2.bridgeZ0) > sl2.railTop and eyeAt(sl2.bridgeZ1) > sl2.railTop)
+	local topSlope = (46 - sl2.eye) / (layout.spawn.z - screen.z)
+	t.check("the screen's top edge clears the pinch too", sl2.eye + (layout.spawn.z - sl2.pinchZ) * topSlope < sl2.pinchY)
+	local joy = layout.landmarks.Joystick
+	local joyAt = layout.spawn.x + (joy.x - layout.spawn.x) * (layout.spawn.z - sl2.pinchZ) / (layout.spawn.z - joy.z)
+	t.check("the joystick peeks through the pinch's right side", joyAt > 100 and joyAt < layout.zones.EntranceTunnel[3][1] - 0.0 and joyAt <= 115)
+	-- From the tunnel mouth to the racers, the line passes the colonnade at least 9.5 from a column.
+	for _, name in { "MountainRacers_1", "MountainRacers_2" } do
+		local s = byName[name]
+		local from, to = { 100, 109 }, { s.cf.x, s.cf.z }
+		local d = { to[1] - from[1], to[2] - from[2] }
+		-- the colonnade line u = x + z = 236
+		local tt = (236 - (from[1] + from[2])) / (d[1] + d[2])
+		local hit = { from[1] + d[1] * tt, from[2] + d[2] * tt }
+		local nearest = math.huge
+		for _, c in layout.columns do
+			if c.name:sub(1, 7) == "Raceway" then
+				nearest = math.min(nearest, dist(hit, { c.x, c.z }))
+			end
+		end
+		t.check(("the line to %s passes the colonnade %.1f from a column"):format(name, nearest), nearest >= 9.5)
+	end
 end
