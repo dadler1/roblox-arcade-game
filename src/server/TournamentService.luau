@@ -303,8 +303,8 @@ local function playMatch(index: number)
 		end
 	end
 	local lift = Vector3.new(0, Config.MogCutscene.MarkTopOffset, 0)
-	local handle = MogService.startTournament(specs[1], specs[2], function(winnerId)
-		rules:report(index, winnerId, now())
+	local handle = MogService.startTournament(specs[1], specs[2], function(winnerId, _drawn, leaverId)
+		rules:report(index, winnerId, now(), leaverId)
 		pushAll()
 	end, { marks[1] + lift, marks[2] + lift })
 	if not handle then

@@ -223,3 +223,5 @@ What's wrong with the build today, measured from the code:
 - [ ] The chip has ≤ 30 instances and the card ≤ 50; no instance growth after 5 card ↔ chip cycles and 3 full tournaments.
 
 **Mockup** — docs/ui/tournament-banner.html
+
+**Decisions (Daniel, 2026-11-01):** (1) Leave takes two taps once the bracket has started (a red "Leave?" for 3 s); sign-up and the mog's own Leave pill stay one tap. (2) Yes: add `me` and `reward.today` to `TournamentState` and drop the server's two success toasts. (3) Yes: a silent 5 s "<name> is champion!" chip for players who did not enter. (4) The Flex icon is the lightning bolt (`zap`). (5) The dismiss label is "Not now" everywhere. **Also decided:** Flex is paid only to players who finish their matches; a player who walks out of a played match or lets it time out gets none (built, `TournamentRules` `quit`).

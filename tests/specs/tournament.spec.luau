@@ -241,6 +241,86 @@ return function(t)
 	t.check("results end into idle", find(events, "idle") ~= nil or r.phase == "idle")
 	t.check("the next sign-up is scheduled", r.nextAt ~= nil)
 
+	-- Flex is paid only to players who finish their matches (Daniel, 2026-11-01). ---------------
+	do
+		local function playToFinal(seed, onMatch)
+			local x = open(seed)
+			x:tick(10)
+			x:join(P1, 11)
+			x:tick(10 + cfg.SignupSeconds)
+			local time = 10 + cfg.SignupSeconds
+			for _ = 1, 600 do
+				time += 1
+				for _, e in x:tick(time) do
+					if e.kind == "playMatch" then
+						onMatch(x, e.data.index, time)
+					end
+				end
+				if x.phase == "results" then
+					break
+				end
+			end
+			return x
+		end
+		local function winnerOf(x, index, prefer)
+			local m = x.matches[index]
+			return if m.a.id == prefer then m.a.id elseif m.b.id == prefer then m.b.id else m.a.id
+		end
+
+		-- The player walks out of their match: the opponent takes it, and Flex is not paid.
+		local quitter = playToFinal(4, function(x, index, time)
+			local m = x.matches[index]
+			local other = if m.a.id == P1.id then m.b.id else m.a.id
+			x:report(index, other, time + 1, P1.id)
+		end)
+		t.equal("the quitter's match goes to the opponent", quitter.matches[1].winner ~= nil, true)
+		t.equal("a player who walked out earns no Flex", #quitter:placings(), 0)
+		t.equal("...and is told they left", quitter:statusFor(P1.id), "You left your match. Watch the rest from the stands.")
+
+		-- The player stays and loses: they are still paid for the semi-final.
+		local loser = playToFinal(4, function(x, index, time)
+			local m = x.matches[index]
+			local other = if m.a.id == P1.id then m.b.id else m.a.id
+			x:report(index, other, time + 1) -- a played loss, nobody quit
+		end)
+		t.equal("a player who finished a match and lost is paid for the semi", #loser:placings(), 1)
+		t.equal("...the semi-final Flex", loser:placings()[1].flex, cfg.Flex.semi)
+
+		-- The opponent walks out of the player's match: the player advances and is paid.
+		local stayer = playToFinal(4, function(x, index, time)
+			local m = x.matches[index]
+			local other = if m.a.id == P1.id then m.b.id else m.a.id
+			if other < 0 then
+				x:report(index, P1.id, time + 1, other) -- a regular can't quit: ignored for pay
+			else
+				x:report(index, winnerOf(x, index, P1.id), time + 1)
+			end
+		end)
+		t.check("a player whose regular opponent was reported leaving is still paid", #stayer:placings() == 1)
+
+		-- A match nobody finishes in time: the players are not paid, the bracket moves on.
+		local slow = open(4)
+		slow:tick(10)
+		slow:join(P1, 11)
+		slow:tick(10 + cfg.SignupSeconds)
+		local time = 10 + cfg.SignupSeconds
+		local called = nil
+		for _ = 1, 400 do
+			time += 1
+			for _, e in slow:tick(time) do
+				if e.kind == "playMatch" and not called then
+					called = { index = e.data.index, at = time }
+				end
+			end
+			if called and time > called.at + cfg.MatchTimeoutSeconds + 5 then
+				break
+			end
+		end
+		t.check("a match nobody reports is called", called ~= nil)
+		t.equal("...and settled by timeout", slow.matches[called.index].how, "timeout")
+		t.equal("the player who let it run out is not paid", slow.byId[P1.id].quit, true)
+	end
+
 	-- A finalist and a semi-finalist earn less, in that order. ---------------------------------
 	t.check("Flex falls with the placing", cfg.Flex.champion > cfg.Flex.finalist and cfg.Flex.finalist > cfg.Flex.semi and cfg.Flex.semi > 0)
 	t.equal("no Flex for no placing", TournamentRules.flexFor(nil), 0)
