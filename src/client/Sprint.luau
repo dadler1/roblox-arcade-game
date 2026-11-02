@@ -14,6 +14,9 @@ local ACTION = "Sprint"
 local Sprint = {}
 
 local held = false -- Shift held, or the touch toggle on
+-- Whether the action is bound right now. ContextActionService warns ("could not find the function passed in") when
+-- GetButton, SetTitle or SetPosition name an action that is not bound, so every such call checks this first.
+local bound = false
 
 local function humanoid(): Humanoid?
 	local character = player.Character
@@ -33,7 +36,7 @@ local function apply()
 	local perk = player:GetAttribute("PerkWalk")
 	local multiplier = if type(perk) == "number" and perk >= 1 then perk else 1
 	h.WalkSpeed = (if held and allowed then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed) * multiplier
-	local button = ContextActionService:GetButton(ACTION)
+	local button = if bound then ContextActionService:GetButton(ACTION) else nil
 	if button then
 		button.ImageColor3 = if held then Color3.fromRGB(255, 210, 90) else Color3.new(1, 1, 1)
 	end
@@ -45,12 +48,15 @@ local function place()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local jump, frame, button
 	for _ = 1, 40 do
+		if not bound then
+			return -- unbound while waiting (a mog took the action away): nothing to place
+		end
 		local touch = playerGui:FindFirstChild("TouchGui")
 		local controls = touch and touch:FindFirstChild("TouchControlFrame")
 		local context = playerGui:FindFirstChild("ContextActionGui")
 		jump = controls and controls:FindFirstChild("JumpButton")
 		frame = context and context:FindFirstChild("ContextButtonFrame")
-		button = ContextActionService:GetButton(ACTION)
+		button = if bound then ContextActionService:GetButton(ACTION) else nil
 		if jump and frame and button and button.AbsoluteSize.X > 0 then
 			break
 		end
@@ -62,7 +68,9 @@ local function place()
 	local offset = jump.AbsolutePosition - frame.AbsolutePosition
 	local x = offset.X + (jump.AbsoluteSize.X - button.AbsoluteSize.X) / 2
 	local y = offset.Y - button.AbsoluteSize.Y - Config.Movement.SprintButtonGap
-	ContextActionService:SetPosition(ACTION, UDim2.fromOffset(x, y))
+	if bound then
+		ContextActionService:SetPosition(ACTION, UDim2.fromOffset(x, y))
+	end
 end
 
 -- One placement at a time, a frame after the trigger so the touch controls
@@ -81,6 +89,7 @@ end
 
 -- Binds the action (and, on touch, puts its button above the jump button).
 local function bind()
+	bound = true
 	ContextActionService:BindAction(ACTION, function(_, state, input)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			-- The touch button toggles instead of needing to be held.
@@ -108,9 +117,16 @@ end
 function Sprint.setSuspended(suspended: boolean)
 	if suspended then
 		held = false
-		ContextActionService:UnbindAction(ACTION)
+		if placing then
+			task.cancel(placing)
+			placing = nil
+		end
+		if bound then
+			bound = false
+			ContextActionService:UnbindAction(ACTION)
+		end
 		apply()
-	else
+	elseif not bound then
 		bind()
 	end
 end

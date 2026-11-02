@@ -24,12 +24,5 @@
     "kinds": ["Warning"],
     "phases": ["boot"],
     "reason": "RegularService builds its aisle graph at start, against the old venue. The rehearsal restarts it after the cutover; a warning after that point is a real failure. Allowed before the cutover only."
-  },
-  {
-    "pattern": "ContextActionService could not find the function passed in",
-    "plain": true,
-    "kinds": ["Warning"],
-    "phases": ["run"],
-    "reason": "KNOWN GAME DEFECT found by the first rehearsal (2026-11-02): every mog start prints this warning twice on the client (the source is not pinned down; MogStage binds and unbinds a context action around the cutscene). Harmless in play. Remove this rule when it is fixed; until then it is allowed after the cutover only, so a new kind of warning still fails."
   }
 ]
