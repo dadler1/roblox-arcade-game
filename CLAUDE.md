@@ -22,9 +22,9 @@ Test at the cheapest layer that can see the bug. `docs/testing.md` explains each
 
 | Layer | Runs in | Today |
 | --- | --- | --- |
-| L0 static | `scripts/check.sh` | yes (also types `tests/`) |
+| L0 static | `scripts/check.sh` | yes (also types `tests/` and `tools/`) |
 | L1 unit / data | Lune | yes |
-| L2 server integration | Lune + fakes | not yet |
+| L2 server integration | Lune + fakes | yes (`tests/scenarios/`, `lune run tests/run --layer L2`) |
 | L3 world and boot audit | Studio, one scripted run | manual snippets in `scripts/studio/` |
 | L4 player simulation, devices | Studio | partly (`measure-ui.luau`) |
 | L5 multi-client | Studio Test tab | not yet |

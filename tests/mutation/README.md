@@ -1,0 +1,41 @@
+# Mutation sanity for the L2 scenarios
+
+A scenario is only trusted after a deliberately injected bug makes it fail. This folder holds the injected bugs and a runner that checks, for each one, that the scenario meant to catch it really does.
+
+```bash
+export PATH="$HOME/.rokit/bin:$PATH"
+lune run tests/mutation/run              # every mutation, about 15 seconds
+lune run tests/mutation/run shop         # only mutations whose id contains "shop"
+```
+
+## How it works
+
+- `mutations.luau` is the list: an id, the bug in words, the file, the exact text to find (it must occur once), the text to put in its place, the scenario file to run and the name of the scenario that must fail.
+- `run.luau` copies `src/`, `tests/` and `tools/` to a folder in the system temp directory and works only there. The working tree, and any Rojo sync of it, is never touched; the copy is deleted at the end. For each mutation it runs the scenario file unmutated first (it must pass), applies the one change, runs the file again, requires a failure that names the expected scenario, and puts the original text back before the next mutation. It exits 1 if a mutation survives, is caught by the wrong scenario or could not be applied.
+- `tests/specs/mutation.spec.luau` runs with every `scripts/check.sh`: it checks that each `find` text still occurs exactly once in its file and that the scenario named in `caughtBy` still exists. A refactor that moves a mutated line fails that spec, not the slow runner.
+
+## Adding a mutation
+
+1. Pick a bug class the new scenario is meant to catch (a check removed, a value doubled, a guard inverted, a timer shortened).
+2. Add an entry to `mutations.luau` with the smallest change that introduces it. Use long strings (`[[ ... ]]`) for several lines and keep the tabs.
+3. `lune run tests/mutation/run <id>`; the status must read `caught` and the first failing check should be the one you expect. A mutation that `SURVIVED` shows a scenario that does not test what it claims: fix the scenario, not the list.
+
+## Last run (Phase 1, all caught)
+
+| Mutation | Bug injected | Caught by (first failing check) |
+|---|---|---|
+| `receipt-idempotency` | a purchase id is granted every time it is delivered | shop: "the balance is unchanged after duplicates (got 420, expected 120)" |
+| `grant-twice` | a ticket pack pays twice | shop: "the pack's tickets arrive (got 220, expected 120)" |
+| `confirm-without-save` | a receipt is confirmed though its save failed | shop: "the receipt is NotProcessedYet" |
+| `skip-daily-cap` | the daily ticket cap never limits a payout | tickets: "opponent 7: pays what the cap leaves (got 9, expected 6)" |
+| `full-station` | a player can sit in a taken seat of a running match | stations: "the dev seat command also refuses" |
+| `timer-early` | a board-game turn timer fires ten times too early | stations: "the match goes on" |
+| `tournament-skips-final` | the second semi-final is treated as the final | tournament: "it was announced" |
+| `duels-off-at-signup` | a Duels-off player can sign up for the tournament | tournament: "Duels off cannot sign up" |
+| `remote-type-check` | MogChallenge no longer checks its argument is a number | fuzz: "no error escaped a handler: MogChallenge [idle / no arguments]" |
+| `pick-any-read` | a pick is accepted for any read number | mog: "a pick for the wrong read is rejected" |
+| `session-lock` | another server's fresh lock is ignored | data: "still waiting, not kicked yet" |
+| `final-save-keeps-lock` | the final save keeps the session lock | data: "the lock was released" |
+| `aisle-walls-ignored` | an aisle leg ignores walls | regulars: "one warning names the dropped corners (got 0, expected 1)" |
+
+The same list is summarised in the mutation table of `docs/testing.md`. The runner never leaves a mutation applied in the working tree, and no mutation is ever committed.

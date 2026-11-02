@@ -396,7 +396,7 @@ return function(t)
 		w:fire(ann, "MogPick", "Aura", false, 1) -- before the first read opens
 		w:advance(0.3)
 		local early = message(w, ann, "pickRejected")
-		w:expect("a pick before the read opens is rejected", early ~= nil and early.reason == "NoRead" or early ~= nil)
+		w:expect("a pick before the read opens is rejected", early ~= nil)
 		w:expect("(the intro is still playing)", message(w, ann, "read") == nil)
 		w:expect(
 			"the first read opens",

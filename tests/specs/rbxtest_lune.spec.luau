@@ -12,6 +12,7 @@ local FakeCollection = require("../../tools/rbxtest/lune/fakes/collection")
 local FakePlayers = require("../../tools/rbxtest/lune/fakes/player")
 local FakeRunService = require("../../tools/rbxtest/lune/fakes/runservice")
 local Fuzz = require("../../tools/rbxtest/lune/fuzz")
+local GridWorld = require("../../tools/rbxtest/lune/gridworld")
 local Asserts = require("../../tools/rbxtest/lune/asserts")
 local roblox = require("@lune/roblox")
 
@@ -597,6 +598,39 @@ return function(t)
 		end
 		t.check("with missing and extra arguments", hasShort and hasExtra)
 		t.equal("unsendable values are a function and a cycle", #Fuzz.unsendable(), 2)
+	end)
+
+	t.test("gridworld: rays and swept boxes hit axis-aligned obstacles", function()
+		local s = Scheduler.new()
+		local I = Instances.new(s)
+		local world = GridWorld.new(I)
+		local wall = world:addBox(10, -5, 12, 5, { name = "Wall", height = 8 })
+		local hit = world:raycast(roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(30, 0, 0), nil)
+		t.check("a ray along x hits the wall", hit ~= nil and hit.Instance == wall)
+		t.near("at the wall's near face", hit.Distance, 10, 1e-6)
+		t.equal("a ray that stops short misses", world:raycast(roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(9, 0, 0), nil), nil)
+		t.equal("a ray above the wall misses", world:raycast(roblox.Vector3.new(0, 9, 0), roblox.Vector3.new(30, 0, 0), nil), nil)
+		t.equal("a ray beside the wall misses", world:raycast(roblox.Vector3.new(0, 3, 8), roblox.Vector3.new(30, 0, 0), nil), nil)
+		-- A body-sized sweep touches earlier than a ray, and catches a wall a ray would pass.
+		local cast = world:blockcast(roblox.CFrame.new(0, 3, 0), roblox.Vector3.new(2, 4, 2), roblox.Vector3.new(30, 0, 0), nil)
+		t.near("the sweep hits half its width sooner", cast.Distance, 9, 1e-6)
+		t.check(
+			"a sweep beside the wall clips its edge",
+			world:blockcast(roblox.CFrame.new(0, 3, 5.5), roblox.Vector3.new(2, 4, 2), roblox.Vector3.new(30, 0, 0), nil) ~= nil
+		)
+		-- Filters.
+		local exclude = { FilterType = roblox.Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = { wall } }
+		t.equal("an excluded part is not hit", world:raycast(roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(30, 0, 0), exclude), nil)
+		local include = { FilterType = roblox.Enum.RaycastFilterType.Include, FilterDescendantsInstances = {} }
+		t.equal("an include list that omits the wall misses it", world:raycast(roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(30, 0, 0), include), nil)
+		t.equal("parts in a box", #world:partsInBox(roblox.CFrame.new(11, 3, 0), roblox.Vector3.new(2, 2, 2), nil), 1)
+		t.equal("and none elsewhere", #world:partsInBox(roblox.CFrame.new(-11, 3, 0), roblox.Vector3.new(2, 2, 2), nil), 0)
+		wall:Destroy()
+		t.equal("a destroyed obstacle is gone", world:raycast(roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(30, 0, 0), nil), nil)
+		-- The workspace answers from the attached world.
+		local workspace = require("../../tools/rbxtest/lune/fakes/services").workspace(I, s)
+		local box = world:addBox(2, -1, 3, 1, { name = "Crate" })
+		t.equal("Workspace:Raycast uses the grid world", workspace:Raycast(roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(5, 0, 0), nil).Instance, box)
 	end)
 
 	t.test("asserts: pattern matching, snapshots and diffs", function()
