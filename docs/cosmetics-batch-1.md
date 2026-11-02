@@ -235,9 +235,9 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 | `RivetBot` | Rivet Bot | Common | 800 | 1.39 x 1.90 x 1.39 | Float, hover 0.5 | Nod, Orbit |
 | `HoverRacer` | Hover Racer | Common | 800 | 1.44 x 1.10 x 1.94 | Float, hover 0.5 | Orbit, Wiggle |
 | `ShadesShark` | Shades Shark | Rare | 1,500 | 1.34 x 1.70 x 1.60 | Glide, hover 0.5 | Nod, Orbit |
-| `PulseWolf` | Pulse Wolf | Rare | 1,500 | 1.40 x 2.00 x 1.86 | Bounce, hover 0.3 | Hop, Nod |
-| `GamerGorilla` | Gamer Gorilla | Rare | 1,498 | 1.64 x 2.00 x 1.32 | Bounce, hover 0.4 | Wiggle, Hop |
-| `MechRaptor` | Mech Raptor | Epic | 2,500 | 1.21 x 2.10 x 2.50 | Float, hover 0.5 | Flip, Orbit |
+| `PulseWolf` | Pulse Wolf | Rare | 1,498 | 1.29 x 1.70 x 1.93 | Bounce, hover 0.5 | Hop, Nod |
+| `GamerGorilla` | Gamer Gorilla | Rare | 1,500 | 1.54 x 1.77 x 1.60 | Float, hover 0.5 | Wiggle, Hop |
+| `MechRaptor` | Mech Raptor | Epic | 2,492 | 1.08 x 1.80 x 2.50 | Float, hover 0.5 | Flip, Orbit |
 | `VoltEagle` | Volt Eagle | Epic | 2,490 | 2.11 x 1.60 x 1.33 | Glide, hover 0.8 | Orbit, Twirl |
 | `TrophyTitan` | Trophy Titan | Legendary | 3,750 | 1.82 x 2.24 x 1.70 | Float, hover 0.6 | Nod, Twirl |
 
@@ -276,24 +276,24 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 - **Catalog entry:**
   `add({ id = "ShadesShark", name = "Shades Shark", kind = "Pet", rarity = "Rare", model = "ShadesShark" })`
 
-### PulseWolf (Pet, Rare, 1,500 tris)
-- **Prompt:** A sleek wolf pup pet standing on a small glowing hover disc: dark charcoal-blue fur with bright glowing cyan neon stripes along its back and tail, pointed ears, glowing cyan eyes, a confident smirk, a fluffy chest, chunky paws, and a round cyan glowing hover disc under its feet. Cool, bold look, friendly not scary. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://108749243999678`, texture `rbxassetid://100867850973063`, published `93244259297442`.
-- **Screenshot:** Planned as Neon Wolf; renamed because "Neon" is a named variant tier in the biggest pet game and clashes with our no-variants rule. A dark blue wolf pup with cyan eyes and a cyan hover disc. Rather monochrome blue; the stripes are faint. No fangs.
+### PulseWolf (Pet, Rare, 1,498 tris), re-rolled without a hover base
+- **Prompt:** A sleek young wolf pup pet bounding through the air in a leaping pose with its paws tucked, no base, nothing under it: dark charcoal-blue fur with bright glowing cyan stripes along its back and tail, pointed ears, bright cyan eyes, a confident closed-mouth smirk with no teeth or fangs, a fluffy chest, and a long fluffy tail streaming behind. Cool, bold look, friendly not scary. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://124904735689450`, texture `rbxassetid://79175139611388`, published `78904957398724`. (First version in `ArtDrafts.CosmeticBatch1Raw.Replaced`: mesh `108749243999678`.) Planned as Neon Wolf; renamed because "Neon" is a variant tier in the biggest pet game.
+- **Screenshot:** a blue wolf pup trotting with pointed ears, cyan eyes and pale blue fur tufts, a closed smile and no fangs, with no base. Lighter and a little cuter than the first version; the cyan stripes are faint.
 - **Catalog entry:**
   `add({ id = "PulseWolf", name = "Pulse Wolf", kind = "Pet", rarity = "Rare", model = "PulseWolf" })`
 
-### GamerGorilla (Pet, Rare, 1,498 tris)
-- **Prompt:** A cool chunky gorilla pet floating on a small glowing hover disc: a big rounded dark grey-blue gorilla with a lighter face, a confident grin, a red and black gaming headset with a boom microphone, thick arms holding a chunky arcade game controller with colourful buttons, and a wide barrel chest. Friendly not scary, bold saturated colours. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://123916021451420`, texture `rbxassetid://98988263956033`, published `94096426736084`.
-- **Screenshot:** A broad dark-blue gorilla in a red headset, holding a game controller, on a hover disc. Gentle-tough and arcade-themed. Generic controller, no console shape.
+### GamerGorilla (Pet, Rare, 1,500 tris), re-rolled without a hover base
+- **Prompt:** A cool chunky gorilla pet floating in mid-air sitting cross-legged, no base, nothing under it: a big rounded dark grey-blue gorilla with a lighter face, a confident closed-mouth grin, a red and black gaming headset with a boom microphone, thick arms holding a chunky arcade game controller with colourful buttons, and a wide barrel chest. Friendly not scary, bold saturated colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://111436874435046`, texture `rbxassetid://106768726081886`, published `125466872809277`. (First version: mesh `123916021451420`.)
+- **Screenshot:** a squatting grey-blue gorilla with a blue face, a red headset and a game controller in both hands, no base. Clear and gentle-tough, with the controller as the hero feature.
 - **Catalog entry:**
   `add({ id = "GamerGorilla", name = "Gamer Gorilla", kind = "Pet", rarity = "Rare", model = "GamerGorilla" })`
 
-### MechRaptor (Pet, Epic, 2,500 tris)
-- **Prompt:** A cool robot raptor dinosaur pet hovering in the air: a sleek chunky raptor made of glossy deep purple metal armour plates with bright cyan glowing joints and eyes, a long curved tail with a cyan tip, small clawed hands, big strong legs tucked up, a confident toothy grin with rounded teeth, and a glowing cyan hover ring under its feet. Friendly not scary, purple accents, bold saturated colours. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://135555972081822`, texture `rbxassetid://132561404683463`, published `77745853974847`.
-- **Screenshot:** A purple robot raptor with big glowing cyan eyes, a wide smile, a curved tail and tucked legs. A different silhouette from Hover Rex (upright and airborne, no board) with the purple accents an Epic needs. It is the second dinosaur and third robot in the set, so keep theme counts in mind (see the research note).
+### MechRaptor (Pet, Epic, 2,492 tris), re-rolled without a hover base
+- **Prompt:** A cool robot raptor dinosaur pet flying through the air with two small rocket thrusters on its back, no base, nothing under it: a sleek chunky raptor made of glossy deep purple metal plating with bright cyan glowing joints and big round cyan eyes, a long curved tail with a cyan tip, small hands, strong legs tucked up, and a confident closed-mouth smile with no teeth. Friendly not scary, purple accents, bold saturated colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://132473177712744`, texture `rbxassetid://93747264237173`, published `125253498519604`. (First version: mesh `135555972081822`.)
+- **Screenshot:** a purple robot raptor walking on four-toed legs with a white chest plate, cyan eyes and a cyan-tipped spike on its tail, with a closed smile and no teeth, and no base. Upright and distinct from Hover Rex.
 - **Catalog entry:**
   `add({ id = "MechRaptor", name = "Mech Raptor", kind = "Pet", rarity = "Epic", model = "MechRaptor" })`
 
@@ -315,8 +315,8 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 The `market-researcher` agent did a second focused run and extended `docs/trends.md` (three trend rows, a bold-pets block with a keep / swap / drop table, more agent guidance, open questions 8 to 10). **The evidence is weak:** the only measured source is a Roy Morgan survey of Australian Roblox players aged 6 to 13 (M) that is about game genres and not pets (boys favour action, fighting and shooter genres far more than girls; girls favour fashion, music and party), plus two developer posts (M, summary) showing big pet games shipping non-cute animals beside cute ones (a dinosaur, an eagle, tigers). It found nothing on robot, mech, vehicle, sports or gaming pets, so those are tests, not trends. All 10 were kept, with these changes, all applied:
 - **Renames:** Pocket Rex to Hover Rex ("Pocket" echoes a monster-catching franchise), Neon Wolf to Pulse Wolf ("Neon" is a variant tier in the largest pet game), Thunder Eagle to Volt Eagle ("Thunder" is a sports team name).
 - **Conditions:** Mech Raptor must look different from Hover Rex (it does: upright, airborne, no board); Trophy Titan must not be called "Champion" or tied to the tournament trophy art; no cannons or armed poses (none).
-- **Teeth:** it prefers closed mouths and no teeth on the dinosaurs and sharks; Hover Rex, the Mech Raptor and the Shades Shark show a rounded-teeth grin. Re-roll them if that matters for the Mild label.
-- **Theme counts, one limit exceeded:** keep no more than 3 of 10 on one theme. This batch has 3 robots (Rivet Bot, Mech Raptor, Trophy Titan) and 2 dinosaurs (Hover Rex, Mech Raptor), which is inside the limit. But **7 of the 10 stand on or over a hover board, disc, pad or ring** (Sprint Pup, Hover Rex, Rivet Bot, Pulse Wolf, Gamer Gorilla, Mech Raptor, Trophy Titan), because the prompts used a hover base to explain why they float. That is over the researcher's limit of 3 for one theme. Pulse Wolf, Gamer Gorilla and Mech Raptor are the easiest to re-roll without a base if Daniel wants it fixed. The next batch should use other themes: arcade-native creatures (joystick, pixel, claw machine), gentle-tough animals (rhino, bear, tiger, orca, plant-eating dinosaurs), sports gear with no team colours, and space and rocket pets.
+- **Teeth:** it prefers closed mouths and no teeth. After the re-roll the Mech Raptor, Pulse Wolf and Gamer Gorilla have closed mouths. Hover Rex and Shades Shark still show a rounded-teeth grin; re-roll them if that matters for the Mild label.
+- **Theme counts:** keep no more than 3 of 10 on one theme. This batch has 3 robots (Rivet Bot, Mech Raptor, Trophy Titan) and 2 dinosaurs (Hover Rex, Mech Raptor). The first version put 7 of the 10 on a hover board, disc, pad or ring (over the researcher's limit of 3). Pulse Wolf, Gamer Gorilla and Mech Raptor were re-rolled without a base at Daniel's request, so now **4 of 10 have one** (Sprint Pup, Hover Rex, Rivet Bot, Trophy Titan), one over the limit; the other six float through their pose and the pet motion. The next batch should use other themes: arcade-native creatures (joystick, pixel, claw machine), gentle-tough animals (rhino, bear, tiger, orca, plant-eating dinosaurs), sports gear with no team colours, and space and rocket pets.
 - **Avoid:** werewolves, demons, skulls, spikes, visible fangs or claws, angry brows, glowing red eyes, military armour, cannons, "dark", "shadow" or "boss" names, "alpha" or "sigma" slang, real team names, logos or colours, real car or console shapes, flags, and any gendered wording or pink and blue tile coding.
 - **Measuring taste without logging gender or age:** compare equip share by pet and by style group (cute vs bold) across all players over the first 4 weeks, and read the Hover Racer as the vehicle test.
 - **Economy flag:** the pool would reach 47 items with 29 pets, and 3 of the 4 Legendaries would be pets, so a Legendary roll would land on a pet 3 times in 4. `economy-analyst` has to re-run before any of this ships, or the Legendary pets move to the day-35 drop.
@@ -374,9 +374,9 @@ If the place is lost: insert a `MeshPart`, set `MeshId` and `TextureID` from the
 | RivetBot | 137172156486438 | 140024761790514 | 85245671081485 |
 | HoverRacer | 91426575328837 | 117153716136680 | 88685372279604 |
 | ShadesShark | 94339885790312 | 108199360394859 | 127498091120628 |
-| PulseWolf | 108749243999678 | 100867850973063 | 93244259297442 |
-| GamerGorilla | 123916021451420 | 98988263956033 | 94096426736084 |
-| MechRaptor | 135555972081822 | 132561404683463 | 77745853974847 |
+| PulseWolf | 124904735689450 | 79175139611388 | 78904957398724 |
+| GamerGorilla | 111436874435046 | 106768726081886 | 125466872809277 |
+| MechRaptor | 132473177712744 | 93747264237173 | 125253498519604 |
 | VoltEagle | 83727448809530 | 123537338821128 | 102699678820124 |
 | TrophyTitan | 128573748677535 | 126783250519266 | 107878002259294 |
 
