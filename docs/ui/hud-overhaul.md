@@ -49,7 +49,7 @@ Devices, all in safe-area coordinates: **PL** phone landscape 750x381 (750x323 s
 | Ticket counter `TicketButton` | 12,12 168x48 | same | same | Ticket stub: ticket icon 28 (OnAccent) at x 8, number FredokaOne 28 at x 42-128, perforation at x 128 (x 144 without the tear-off), "+" tear-off end x 132-168 (only when `shopOffered()`), notches at the perforation, top and bottom. 0 words |
 | Gain tag | x 120-176, y 46-68 | same | same | A small ticket tag hanging off the stub: Panel, 2 px Outline stroke, Good "+6" FredokaOne 18 |
 | Goals `GoalsButton` | 188,12 48 round | same | same | Arcade button, star icon 20 (cream) at the top, 3 bulbs (7 px, 3 gap) along the bottom; lit bulbs are Good (approved pips). 0 words |
-| Mog `MogButton` | **244,12 48 round** (was 96x48 with "Mog") | same | same | Arcade button, Cyan arena ring, `mog` icon 24. 0 words. The row now ends at x 292, 68 px clear of the chip at 360 |
+| Mog `MogButton` | **300,12 48 round** (was 96x48 with "Mog"; x 244 is the daily gift) | same | same | Arcade button, Cyan arena ring, `mog` icon 24. 0 words. The row now ends at x 348, 12 px clear of the chip at 360 |
 | Tournament chip | x 360-738 y 12-64 | x 12-389 y 128-180 | x 985-1363 | Approved geometry (HUD4); restyled below |
 | Sprint (CAS) | above jump | same | same | `SetImage(Icons.sprint)` with an empty title (needs ICON1; until then the word stays and the PL/PP census is 1, see D7) |
 
@@ -330,7 +330,7 @@ Every surface after this pass uses at most 3 text sizes.
 
 *HUD3a (HUD row and dock skin):*
 - [ ] Text census: PL 0 and PP 0 (1 until ICON1), T ≤ 4.
-- [ ] `TicketButton` 168x48 at (12,12) built from `ticketStub`, OnAccent number ≥ 26 px; `GoalsButton` 48 at (188,12); `MogButton` **48x48 at (244,12)**; no word on Goals or Mog.
+- [ ] `TicketButton` 168x48 at (12,12) built from `ticketStub`, OnAccent number ≥ 26 px; `GoalsButton` 48 at (188,12); `MogButton` **48x48 at (300,12)** (the daily gift entry already holds x 244-292); no word on Goals or Mog.
 - [ ] Dock positions and sizes exactly as HUD1; each cell is an `arcadeButton`; Spin! has a Pink ring and 10 `SpinBulb` descendants (inside a `SpinBulbs` frame), each inside the cap edge and ≥ 4 px from the icon.
 - [ ] `("tickets", 30)` on a fresh profile lights 6 bulbs; `("tickets", 20)` more lights 10, turns them Good and plays one 0.6 s chase; a restricted profile with only bought tickets shows 0.
 - [ ] T: captions `Spin!`, `Customize`, `Emotes`, `Help` at ≥ 16 px with none clipped; Spin! shows `N/50`.

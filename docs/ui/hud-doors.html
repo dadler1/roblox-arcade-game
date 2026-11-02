@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD doors: prize-counter stickers vs neon signs (mockup)</title>
+<style>
+:root{
+  --panel:#1C1A26; --panel-light:#2C283A; --text:#F5F0E6; --muted:#AAA5B9;
+  --accent:#FFC440; --accent-deep:#D99A1E; --good:#5AC878; --bad:#E65050; --red:#E13737; --blue:#3278EB;
+  --ink:#0C0A16; --outline:#14101E; --on-accent:#281E0A; --on-good:#0A2814; --white:#FFFFFF;
+  --pink:#FF46C8; --cyan:#3CE6FF; --green:#50FF8C; --orange:#FF8C32;
+  /* new tokens proposed by docs/ui/hud-doors.md */
+  --badge:#C8323C; --violet:#9A7BFF; --sky:#4DB8FF; --coral:#FF7A59;
+  --font:"Fredoka One","Fredoka","Baloo 2","Nunito","Varela Round","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Gotham","Nunito","Segoe UI",system-ui,sans-serif;
+  --pop:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#07060d;color:var(--text);font-family:var(--body);font-size:15px}
+header{position:sticky;top:0;z-index:300;background:#07060df4;border-bottom:1px solid #2a2638;padding:12px 18px}
+h1{font-family:var(--font);font-weight:400;color:var(--accent);margin:0 0 4px;font-size:22px}
+.note{color:var(--muted);margin:2px 0 8px;max-width:1300px;line-height:1.35}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.bar button{font-family:var(--font);font-size:14px;background:#1C1A26;color:var(--text);border:2px solid #2a2638;border-radius:999px;padding:5px 12px;cursor:pointer}
+.bar button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.bar label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-right:10px}
+.bar .lbl{font-family:var(--font);color:var(--muted);margin-right:4px}
+#stage{padding:14px 18px 8px}
+.dirblock{margin:0 0 26px}
+.dirhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+.dirhead h2{font-family:var(--font);font-weight:400;font-size:20px;margin:0}
+.rec{font-family:var(--font);font-size:13px;background:var(--good);color:var(--on-good);border-radius:999px;padding:3px 10px}
+.alt{font-family:var(--font);font-size:13px;background:#2C283A;color:var(--muted);border-radius:999px;padding:3px 10px}
+.scores{font:12px system-ui;color:#c9c4d8;background:#14121d;border:1px solid #2a2638;border-radius:8px;padding:4px 10px}
+.frames{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.fw{flex:none}
+.fl{font-family:var(--font);color:var(--muted);font-size:14px;height:24px}
+.scaler{transform-origin:0 0}
+.device{position:relative;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 3px #2a2638,0 12px 40px #000c}
+.inset{position:absolute;left:0;right:0;top:0;height:58px;z-index:2;background:repeating-linear-gradient(45deg,#121019 0 8px,#18151f 8px 16px);color:#5d586c;font:12px system-ui;display:flex;align-items:center;justify-content:center}
+.safe{position:absolute;left:0;right:0;top:58px;bottom:0;overflow:hidden;font-family:var(--font);color:var(--text)}
+.wc{position:absolute;right:8px;bottom:8px;z-index:250;background:#000d;border:1px solid #555;border-radius:8px;padding:3px 9px;font:12px system-ui;color:#ddd}
+.wc b{color:var(--good)} .wc b.over{color:var(--bad)}
+.legend{padding:0 18px 50px;max-width:1300px;color:var(--muted);line-height:1.45}
+.legend h2{font-family:var(--font);font-weight:400;color:var(--text);font-size:18px;margin:18px 0 6px}
+.legend b{color:var(--text)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- world (the 3D view, faked) ---------- */
+.world{position:absolute;inset:0;background:radial-gradient(ellipse at 55% 25%,#2b1748 0%,#150d28 55%,#0a0714 100%);overflow:hidden}
+.world .nl{position:absolute;left:0;right:0;height:3px;border-radius:2px}
+.world .floor{position:absolute;left:-40%;right:-40%;bottom:-20%;background:conic-gradient(#2b2440 25%,#17132a 0 50%,#2b2440 0 75%,#17132a 0) 0 0/90px 90px;transform:perspective(420px) rotateX(58deg);transform-origin:50% 0;opacity:.95}
+.wcab{position:absolute;border-radius:6px 6px 2px 2px;background:linear-gradient(#2a2340,#15111f);box-shadow:0 0 0 2px var(--g),0 0 16px var(--g)}
+.wcab i{position:absolute;left:12%;right:12%;top:12%;height:38%;background:var(--g);opacity:.5;border-radius:3px;box-shadow:0 0 10px var(--g)}
+.wwheel{position:absolute;filter:drop-shadow(0 0 16px #FF46C899)}
+.avatar{position:absolute}
+.avatar i{position:absolute;display:block}
+.avatar .head{left:26%;width:48%;top:0;height:22%;border-radius:22%;background:linear-gradient(#e2bf98,#c49a72)}
+.avatar .head::after{content:"";position:absolute;left:-6%;right:-6%;top:-12%;height:45%;border-radius:40% 40% 20% 20%;background:#3a2618}
+.avatar .torso{left:16%;width:68%;top:23%;height:37%;border-radius:10%;background:linear-gradient(#3a4a9a,#22285a)}
+.avatar .arm{top:24%;width:16%;height:34%;border-radius:30%;background:#2a3370}
+.avatar .arm.l{left:0}.avatar .arm.r{right:0}
+.avatar .leg{top:60%;width:32%;height:40%;border-radius:12%;background:linear-gradient(#20202b,#12121a)}
+.avatar .leg.l{left:17%}.avatar .leg.r{right:17%}
+.ghost{position:absolute;border-radius:50%;border:2px solid #ffffff30;background:#ffffff10;display:flex;align-items:center;justify-content:center;color:#ffffffb0;z-index:9;font-size:13px}
+.gamepanel{position:absolute;z-index:20;border-radius:16px;border:3px solid var(--outline);background:linear-gradient(#221e30,#0C0A16);box-shadow:0 0 0 2px var(--cyan),0 0 22px #3CE6FF77;display:flex;align-items:center;justify-content:center;color:#3CE6FF66}
+
+/* ---------- ticket stub (readout) ---------- */
+.stub{position:absolute;display:flex;align-items:center;border-radius:12px;border:3px solid var(--outline);color:var(--on-accent);
+  background:linear-gradient(180deg,#FFE7A3 0%,var(--accent) 40%,var(--accent-deep) 100%);box-shadow:inset 0 0 0 2px #ffffff70,0 3px 0 #06050b;z-index:30;cursor:default}
+.stub .sic{display:flex;margin-left:8px}
+.stub .n{margin-left:6px;line-height:1;font-size:28px}
+.stub .perf{position:absolute;top:5px;bottom:5px;border-left:3px dotted #281E0A66}
+.stub .notch{position:absolute;width:12px;height:12px;border-radius:50%;background:#0C0A16;border:2px solid var(--outline)}
+.stub .notch.t{top:-8px}.stub .notch.b{bottom:-8px}
+
+/* ---------- the door (shared by both directions) ---------- */
+.door{position:absolute;z-index:30;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.door .art{position:absolute;left:50%;top:0;transform:translateX(-50%);transform-origin:50% 60%;transition:transform .16s var(--pop);display:flex;align-items:center;justify-content:center}
+.door .art .stk,.door .art .neon{display:block;flex:none}
+.door .word{position:absolute;left:-6px;right:-6px;text-align:center;line-height:1;white-space:nowrap;pointer-events:none}
+.dirA .word{color:var(--text);text-shadow:2px 0 0 #14101E,-2px 0 0 #14101E,0 2px 0 #14101E,0 -2px 0 #14101E,1.5px 1.5px 0 #14101E,-1.5px 1.5px 0 #14101E,1.5px -1.5px 0 #14101E,-1.5px -1.5px 0 #14101E,0 3.5px 0 #14101E}
+.dirB .word{color:#fff;text-shadow:0 0 2px var(--h),0 0 6px var(--h),0 0 12px var(--h),0 1px 0 #14101E}
+.dirB .neon{filter:drop-shadow(0 0 2px var(--h)) drop-shadow(0 0 6px var(--h))}
+@media (hover:hover){.door:hover .art{transform:translateX(-50%) scale(1.08) rotate(-6deg)}}
+.door.hovered .art{transform:translateX(-50%) scale(1.08) rotate(-6deg)}
+.door:active .art,.door.pressed .art{transform:translate(-50%,2px) scale(.88)!important;transition-duration:.06s}
+.door.teach .art{animation:grow 3s ease .4s both}
+@keyframes grow{0%,100%{transform:translateX(-50%) scale(1)}12%,85%{transform:translateX(-50%) scale(1.15)}}
+.door.disabled{cursor:not-allowed}
+.door.disabled .stk,.door.disabled .neon{opacity:.45;filter:grayscale(.55)}
+.door.disabled .word{color:var(--muted)}
+.door.nudge{animation:nudge .16s linear}
+@keyframes nudge{25%{margin-left:-2px}50%{margin-left:2px}75%{margin-left:-2px}}
+.door.hop .art{animation:hop .3s ease-in-out 3}
+@keyframes hop{0%,100%{margin-top:0}45%{margin-top:-6px}}
+.doors.drop .door{animation:drop .18s var(--pop) both;animation-delay:calc(var(--k) * 40ms)}
+@keyframes drop{from{opacity:0;translate:0 -16px}to{opacity:1;translate:0 0}}
+.doors.out{animation:out .12s ease-in .5s forwards}
+@keyframes out{to{opacity:0;transform:translateY(-12px)}}
+.sz{display:none;position:absolute;left:0;bottom:-13px;font:9px system-ui;color:#9de;white-space:nowrap}
+body.hits .door{outline:1px dashed #9ddfffaa;outline-offset:0}
+body.hits .sz{display:block}
+
+/* Spin! ring of dashes (rim lights) */
+.ring{position:absolute;inset:0;pointer-events:none}
+.dash{position:absolute;display:block;border-radius:2px;background:#0C0A16;box-shadow:0 0 0 1px #AAA5B9aa}
+.dash.lit{background:var(--pink);box-shadow:0 0 0 1px #14101E,0 0 6px var(--pink)}
+.ring.ready .dash{background:var(--good);box-shadow:0 0 0 1px #14101E,0 0 6px var(--good)}
+.ring.fill .dash.new{animation:dlit .22s both;animation-delay:calc(var(--j) * 60ms + 300ms)}
+@keyframes dlit{from{background:#0C0A16;box-shadow:0 0 0 1px #AAA5B9aa}}
+.ring.chase .dash{animation:dchase .26s ease-in-out both;animation-delay:calc(var(--i) * 60ms + 450ms)}
+@keyframes dchase{50%{background:#fff;box-shadow:0 0 0 1px #14101E,0 0 10px #fff}}
+.stk.tick{animation:tick .35s var(--pop) 1.05s both}
+@keyframes tick{0%{transform:rotate(0)}45%{transform:rotate(30deg)}100%{transform:rotate(0)}}
+.ctag{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);font-size:16px;line-height:1;padding:2px 7px 3px;border-radius:999px;background:var(--ink);border:2px solid var(--outline);color:var(--text);white-space:nowrap}
+
+/* badges */
+.badge{position:absolute;right:-6px;top:-4px;border-radius:50%;background:var(--badge);border:2px solid var(--outline);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;z-index:3}
+.badge.good{background:var(--good);color:var(--on-good)}
+.badge.ink{background:var(--ink);color:#fff}
+.badge.pop{animation:bpop .25s var(--pop) both;animation-delay:var(--bd,0s)}
+@keyframes bpop{from{transform:scale(0)}}
+.spinr{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* hold / hover / focus label */
+.hlabel{position:absolute;left:50%;transform:translateX(-50%);z-index:60;white-space:nowrap;font-size:16px;line-height:1;color:var(--text);background:#0C0A16e6;border:2px solid var(--outline);border-radius:999px;padding:5px 10px 6px;box-shadow:0 4px 12px #000a;animation:fadein .1s both;pointer-events:none}
+@keyframes fadein{from{opacity:0}}
+
+/* B: the marquee rail */
+.rail{position:absolute;z-index:29;height:5px;border-radius:3px;background:linear-gradient(#e8e4f0,#8c87a0 60%,#4a465a);box-shadow:0 1px 0 #14101E,0 0 0 1px #14101E}
+.rail i{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;background:var(--text);box-shadow:0 0 0 1px #14101E,0 0 6px #fff8;margin-left:-4px}
+
+/* toasts, chip, Tix, arrow */
+.toast{position:absolute;z-index:40;height:48px;border-radius:999px;background:linear-gradient(#2C283A,#1C1A26);border:3px solid var(--outline);box-shadow:inset 0 1px 0 #ffffff25,0 6px 16px #000a;display:flex;align-items:center;gap:8px;padding:0 14px 0 8px;font-size:18px;white-space:nowrap;animation:tin .2s var(--pop) both}
+@keyframes tin{from{opacity:0;translate:0 -10px}}
+.tchip{position:absolute;z-index:40;height:52px;border-radius:16px;border:3px solid var(--outline);background:linear-gradient(180deg,#221e30,#0C0A16);box-shadow:0 0 0 2px var(--cyan),0 0 16px #3CE6FF77;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;font-size:16px}
+.tchip .seat{width:22px;height:22px;border-radius:50%;border:2px dashed #AAA5B9aa;flex:none}
+.tchip .seat.p{border:2px solid var(--muted);background:#2C283A}
+.tchip .join{margin-left:auto;height:40px;border-radius:14px;border:3px solid var(--outline);background:linear-gradient(#FFE7A3,var(--accent) 45%,var(--accent-deep));color:var(--on-accent);display:flex;align-items:center;padding:0 14px;font-size:20px}
+.tix{position:absolute;width:var(--s);height:calc(var(--s) * 1.12);z-index:45}
+.tix i{position:absolute;display:block}
+.tix .bd{inset:0;border-radius:calc(var(--s) * .22);background:linear-gradient(180deg,#FFE7A3,var(--accent) 45%,var(--accent-deep));border:3px solid var(--outline);box-shadow:inset 0 0 0 2px #ffffff70}
+.tix .nl,.tix .nr{top:50%;width:calc(var(--s) * .24);height:calc(var(--s) * .24);margin-top:calc(var(--s) * -.12);border-radius:50%;background:#0C0A16;border:3px solid var(--outline)}
+.tix .nl{left:calc(var(--s) * -.12)}.tix .nr{right:calc(var(--s) * -.12)}
+.tix .ey{top:36%;width:13%;height:15%;border-radius:50%;background:var(--on-accent)}
+.tix .ey.l{left:30%}.tix .ey.r{right:30%}
+.tix .mo{left:36%;right:36%;top:58%;height:14%;border-bottom:3px solid var(--on-accent);border-radius:0 0 50% 50%}
+.tix.inline{position:relative;flex:none}
+.arrow{position:absolute;z-index:45;animation:bob .5s ease-in-out 3}
+@keyframes bob{50%{translate:0 -6px}}
+
+/* states strip */
+.strip{display:flex;flex-wrap:wrap;gap:10px;background:radial-gradient(ellipse at 50% 0,#2b1748,#0a0714 75%);border-radius:14px;padding:14px;box-shadow:0 0 0 3px #2a2638;max-width:1375px}
+.cell{width:118px;height:156px;position:relative;display:flex;flex-direction:column;align-items:center}
+.cell .holder{position:relative;width:118px;height:124px}
+.cell .holder>.door{position:absolute;left:50%;top:10px;transform-origin:50% 0;transform:translateX(-50%) scale(1.45)}
+.cell .cap{font:11px system-ui;color:#a9a3bd;text-align:center;line-height:1.2}
+
+@media (prefers-reduced-motion: reduce){ .safe *,.strip *{animation:none !important;transition:none !important} }
+body.rm .safe *,body.rm .strip *{animation:none !important;transition:none !important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="grads"></defs></svg>
+<header>
+  <h1>HUD doors: what replaces the discs and plates</h1>
+  <p class="note">Look-and-feel reference for <code>docs/ui/hud-doors.md</code>; the real UI is built with <code>UI.make</code>. Frames are drawn at exact size (phone landscape 750x381 with 323 usable, phone portrait 401x778, tablet 1375x1032), with the Roblox top bar hatched. Two directions share the same slots, words and states: <b>A, prize-counter stickers (recommended)</b>, and <b>B, neon signs on a marquee rail</b>. The corner badge counts HUD words (numbers, "!" and "?" excluded) against the new limit of 6; transient hold labels are counted separately (limit 3). Tap a door to see it squash (turn on Sound for the click). Hold one for half a second: its name appears and the tap is cancelled. Mouse hover tilts it and shows its name. Icons are drawn as SVG to show the intended sticker art (ICON1), not emoji.</p>
+  <div class="bar"><span class="lbl">Direction</span><span id="dirs"></span></div>
+  <div class="bar"><span class="lbl">State</span><span id="states"></span></div>
+  <div class="bar">
+    <label><input type="checkbox" id="plus" checked> Shop offered (shows "+")</label>
+    <label><input type="checkbox" id="hits"> Show hit boxes and sizes</label>
+    <label><input type="checkbox" id="rmc"> Reduced motion</label>
+    <label><input type="checkbox" id="snd"> Sound</label>
+    <label><input type="checkbox" id="fit" checked> Fit to window</label>
+    <button id="replay">Replay animation</button>
+  </div>
+</header>
+<main id="stage"></main>
+<section class="legend">
+  <h2>Recommendation: A, prize-counter stickers</h2>
+  <p><b>Why A.</b> Each door is the thing itself (a prize wheel, a T-shirt, a dancing figure, a gift box, a clipboard, a crown, a "?" coin): a filled, glossy sticker with a thick dark edge and a foot shadow, and one outlined word under it. There is nothing behind it, so no slabs, plates or discs. The stickers belong to the arcade's prize counter, the same family as the gold ticket stub, and they read over any part of the 3D scene and in a screen recording. <b>B</b> is the most "arcade at night", but it puts neon on every door, which breaks the rule that neon means a game or a place. Its thin lines lose to bright backgrounds and video compression, and its rail is a plate in disguise. Keep B's material for the world: the wheel's rim, the arena sign, the quest board's marquee.</p>
+  <p><b>Words.</b> Five doors wear a word on every device: <b>Spin!, Style, Emotes, Goals, Mog</b>. The gift box and the "?" coin are near-universal, so they are icon-only. Help shows its word in the first two sessions, and every door shows its name on hover, gamepad focus and press-and-hold. With Roblox's own "Sprint" button that makes 6 words, the new limit.</p>
+  <p><b>Primary.</b> Spin! is the biggest door, in the corner, with the only live meter (10 rim-light dashes). It turns Good with a tick badge when a spin is ready, celebrates once and then stays still: a spin is a paid random item, so it gets no repeating nudge. Gift and Goals may hop 3 times, and again on a return to the lobby, at most once every 2 minutes.</p>
+  <p><b>Still open.</b> ICON1 must deliver full-colour sticker art (Q4). Without it this is a prototype again. The other questions for Daniel are in the brief.</p>
+</section>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+function rm(){return RMQ.matches||$('#rmc').checked}
+const O='#14101E',CR='#F5F0E6';
+const HUE={spin:'#FF46C8',style:'#4DB8FF',emotes:'#FF7A59',gift:'#9A7BFF',goals:'#5AC878',mog:'#3CE6FF',help:'#F5F0E6',plus:'#F5F0E6'};
+const ORDER=['spin','style','emotes','gift','goals','mog','help'];
+const WORD={spin:'Spin!',style:'Style',emotes:'Emotes',goals:'Goals',mog:'Mog'};
+const LABEL={spin:'Prize wheels',style:'Style',emotes:'Emotes',gift:'Daily gift',goals:'Daily goals',mog:'Mog arena',help:'How to play',plus:'Get tickets'};
+const DEV=[
+  {id:'PL',name:'Phone landscape 750x381 (safe 750x323)',W:750,H:381,kind:'phone'},
+  {id:'PP',name:'Phone portrait 401x778 (safe 401x720)',W:401,H:778,kind:'phone'},
+  {id:'T',name:'Tablet 1375x1032 (safe 1375x974)',W:1375,H:1032,kind:'tablet'},
+];
+const SZ={
+  phone:{w:56,h:64,ab:44,s:44,wy:46,wh:18,fs:16,pw:68,ph:78,pab:56,ps:54,r:23,dw:4,dl:8,pwy:56,pwh:22,pfs:20,bd:22,gap:8,top:8},
+  tablet:{w:80,h:92,ab:64,s:62,wy:68,wh:24,fs:20,pw:96,ph:112,pab:84,ps:78,r:34,dw:5,dl:12,pwy:88,pwh:24,pfs:20,bd:26,gap:12,top:12},
+};
+
+/* ---------------- colour helpers and gradients ---------------- */
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+(function(){let g='';for(const [k,c] of Object.entries(HUE)){g+=`<linearGradient id="g-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(c,'#ffffff',.5)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${mix(c,'#000000',.28)}"/></linearGradient>`}$('#grads').innerHTML=g})();
+
+/* ---------------- door art: sticker silhouettes (SIL), sticker art (ART), neon lines (NEON) ---------------- */
+const SHIRT='M17 11L9 15L4 23L10 28L14 24L14 41L34 41L34 24L38 28L44 23L39 15L31 11C29 15.5 19 15.5 17 11Z';
+const DANCE='M26 15L23 28M25 18L33 12L37 5M25 18L16 15L11 9M23 28L30 34L28 43M23 28L18 36L12 39';
+const CROWN='M7 38L5 14L16 23L24 8L32 23L43 14L41 38Z';
+const PLUS='M19 7h10v12h12v10H29v12H19V29H7V19h12z';
+function wedges(cx,cy,r){let s='';for(let i=0;i<8;i++){const a0=(-90+i*45-22.5)*Math.PI/180,a1=a0+Math.PI/4;const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);s+=`<path d="M${cx} ${cy}L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${i%2?CR:'url(#g-spin)'}"/>`}return s}
+const SIL={
+  spin:'<circle cx="24" cy="26" r="15"/><path d="M19.5 5.5h9L24 13z"/>',
+  style:`<path d="${SHIRT}"/>`,
+  emotes:`<path d="${DANCE}" fill="none" stroke-width="12"/><circle cx="27" cy="9" r="5"/><path d="M8 27v-9l7-2v9" fill="none" stroke-width="7"/><circle cx="6.5" cy="27" r="2.6"/><circle cx="13.5" cy="25" r="2.6"/>`,
+  gift:'<rect x="9" y="22" width="30" height="20" rx="3"/><rect x="6" y="14" width="36" height="9" rx="3"/><path d="M24 14C18 3 9 9 17 14ZM24 14C30 3 39 9 31 14Z"/>',
+  goals:'<rect x="10" y="8" width="28" height="36" rx="4"/><rect x="17" y="4" width="14" height="8" rx="3"/>',
+  mog:`<path d="${CROWN}"/><circle cx="5" cy="13" r="3"/><circle cx="24" cy="7" r="3"/><circle cx="43" cy="13" r="3"/>`,
+  help:'<circle cx="24" cy="24" r="17"/>',
+  plus:`<path d="${PLUS}"/>`,
+};
+function ART(id,o={}){
+  switch(id){
+  case 'spin':return `<circle cx="24" cy="26" r="15" fill="url(#g-spin)"/>${wedges(24,26,15)}<circle cx="24" cy="26" r="15" fill="none" stroke="${O}" stroke-width="2"/><circle cx="24" cy="26" r="4" fill="${CR}" stroke="${O}" stroke-width="2"/><path d="M19.5 5.5h9L24 13z" fill="${CR}" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M13 20a12 12 0 0 1 7-6" stroke="#fff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>`;
+  case 'style':return `<path d="${SHIRT}" fill="url(#g-style)"/><path d="M17 11C19 15.5 29 15.5 31 11" fill="none" stroke="${O}" stroke-width="2"/><path d="M14 24v-5M34 24v-5" stroke="${O}" stroke-width="1.6" opacity=".45"/><path d="M24 12.5V8.6a3 3 0 1 0-3-3" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><path d="M12 18.5l4-2.5" stroke="#fff" stroke-width="2.4" opacity=".55" stroke-linecap="round"/>`;
+  case 'emotes':return `<path d="${DANCE}" fill="none" stroke="url(#g-emotes)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="9" r="5" fill="url(#g-emotes)"/><path d="M8 27v-9l7-2v9" fill="none" stroke="${CR}" stroke-width="2"/><circle cx="6.5" cy="27" r="2.6" fill="${CR}"/><circle cx="13.5" cy="25" r="2.6" fill="${CR}"/><circle cx="25.5" cy="7.5" r="1.6" fill="#fff" opacity=".6"/>`;
+  case 'gift':return `<rect x="9" y="22" width="30" height="20" rx="3" fill="url(#g-gift)"/><rect x="6" y="14" width="36" height="9" rx="3" fill="url(#g-gift)"/><rect x="6" y="14" width="36" height="9" rx="3" fill="#fff" opacity=".18"/><path d="M6 23h36" stroke="${O}" stroke-width="2"/><rect x="21" y="14" width="6" height="28" fill="${CR}" stroke="${O}" stroke-width="1.4"/><path d="M24 14C18 3 9 9 17 14ZM24 14C30 3 39 9 31 14Z" fill="${CR}" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M11 27v8" stroke="#fff" stroke-width="2.2" opacity=".5" stroke-linecap="round"/>`;
+  case 'goals':{const done=o.goals||0;let r='';for(let i=0;i<3;i++){const y=17+i*8;r+=`<rect x="16.5" y="${y}" width="5" height="5" rx="1" fill="#fff" stroke="${O}" stroke-width="1.4"/><path d="M24.5 ${y+2.5}h7" stroke="#AAA5B9" stroke-width="2" stroke-linecap="round"/>`;if(i<done)r+=`<path d="M16.2 ${y+1.8}l2.4 2.8 4.8-6" fill="none" stroke="#1E7A3C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`}
+    return `<rect x="10" y="8" width="28" height="36" rx="4" fill="url(#g-goals)"/><rect x="14" y="13" width="20" height="27" rx="2" fill="${CR}"/>${r}<rect x="17" y="4" width="14" height="8" rx="3" fill="#AAA5B9" stroke="${O}" stroke-width="2"/><path d="M12.5 12v8" stroke="#fff" stroke-width="2" opacity=".5" stroke-linecap="round"/>`}
+  case 'mog':return `<path d="${CROWN}" fill="url(#g-mog)"/><path d="M7.4 33h33.2l-.4 5H7.8z" fill="#1FA6C4"/><circle cx="5" cy="13" r="3" fill="${CR}" stroke="${O}" stroke-width="1.8"/><circle cx="24" cy="7" r="3" fill="${CR}" stroke="${O}" stroke-width="1.8"/><circle cx="43" cy="13" r="3" fill="${CR}" stroke="${O}" stroke-width="1.8"/><path d="M26.5 15L18.5 27h6l-2.5 8.5 9-13h-6l3-7.5z" fill="${CR}" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  case 'help':return `<circle cx="24" cy="24" r="17" fill="url(#g-help)"/><circle cx="24" cy="24" r="13" fill="none" stroke="#AAA5B9" stroke-width="2"/><text x="24" y="32.5" text-anchor="middle" font-family="Fredoka One,Fredoka,Baloo 2,Nunito,Arial Rounded MT Bold,sans-serif" font-weight="700" font-size="24" fill="${O}">?</text><path d="M13 17a12 12 0 0 1 6-5" stroke="#fff" stroke-width="2.2" fill="none" opacity=".8" stroke-linecap="round"/>`;
+  case 'plus':return `<path d="${PLUS}" fill="url(#g-plus)"/><path d="M21 10v7" stroke="#fff" stroke-width="2" opacity=".8" stroke-linecap="round"/>`;
+  }
+}
+const NEON={
+  spin:'<circle cx="24" cy="26" r="15"/><path d="M24 11v30M9 26h30M13.4 15.4l21.2 21.2M34.6 15.4 13.4 36.6"/><circle cx="24" cy="26" r="3.5"/><path d="M19.5 4.5h9L24 12z"/>',
+  style:`<path d="${SHIRT}"/><path d="M24 11V8.6a3 3 0 1 0-3-3"/>`,
+  emotes:`<path d="${DANCE}"/><circle cx="27" cy="9" r="4.5"/><path d="M8 27v-9l7-2v9"/><circle cx="6.5" cy="27" r="2"/><circle cx="13.5" cy="25" r="2"/>`,
+  gift:'<rect x="9" y="22" width="30" height="20" rx="3"/><rect x="6" y="14" width="36" height="8" rx="3"/><path d="M24 14v28M24 14C18 3 9 9 17 14M24 14C30 3 39 9 31 14"/>',
+  goals:'<rect x="10" y="8" width="28" height="36" rx="4"/><rect x="17" y="4" width="14" height="7" rx="3"/><rect x="16.5" y="17" width="5" height="5" rx="1"/><rect x="16.5" y="25" width="5" height="5" rx="1"/><rect x="16.5" y="33" width="5" height="5" rx="1"/><path d="M25 19.5h7M25 27.5h7M25 35.5h7"/>',
+  mog:`<path d="${CROWN}"/><path d="M26.5 15L18.5 27h6l-2.5 8.5 9-13h-6l3-7.5z"/>`,
+  help:'<circle cx="24" cy="24" r="16"/><path d="M19.5 19.5a4.6 4.6 0 1 1 6.4 4.2c-1.1.5-1.9 1.6-1.9 2.8v1.5"/><circle cx="24" cy="32.5" r=".9"/>',
+  plus:`<path d="${PLUS}"/>`,
+};
+function sticker(id,s,o={}){
+  return `<svg class="stk ${o.tick?'tick':''}" viewBox="-3 -3 54 54" width="${s}" height="${s}" aria-hidden="true"><g transform="translate(0 2.5)" fill="${O}" stroke="${O}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".5">${SIL[id]}</g><g fill="${O}" stroke="${O}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${SIL[id]}</g>${ART(id,o)}</svg>`;
+}
+function neon(id,s,o={}){
+  let ticks='';if(id==='goals'){for(let i=0;i<(o.goals||0);i++){const y=17+i*8;ticks+=`<path d="M16.2 ${y+1.8}l2.4 2.8 4.8-6" stroke="#5AC878"/>`}}
+  return `<svg class="neon ${o.tick?'stk tick':''}" style="--h:${HUE[id]}" viewBox="-3 -3 54 54" width="${s}" height="${s}" aria-hidden="true"><g fill="none" stroke="${HUE[id]}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${NEON[id]}${ticks}</g><g fill="none" stroke="#fff" stroke-width="1" opacity=".85" stroke-linecap="round" stroke-linejoin="round">${NEON[id]}</g></svg>`;
+}
+const ICON={
+  ticket:'<path d="M3 7.5a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2V10a2 2 0 0 0 0 4v2.5a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v11" stroke-dasharray="2 2.4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  spinner:'<path d="M12 3a9 9 0 1 1-9 9"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9.5 17h5v4"/>',
+  up:'<path d="M12 20V5M5 12l7-7 7 7"/>',
+};
+function ic(n,s,col,cls=''){return `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;${col?`color:${col}`:''}">${ICON[n]}</svg>`}
+
+/* ---------------- layout: HudLayout.doors ---------------- */
+function slots(dev,vis){
+  const z=SZ[dev.kind];const ord=ORDER.filter(v=>vis.has(v));const out={};
+  const place=(ids,right,top)=>{let x=right;ids.forEach(id=>{const p=id==='spin';const w=p?z.pw:z.w,h=p?z.ph:z.h;x-=w;out[id]={x,y:top,w,h};x-=z.gap})};
+  if(dev.id==='PP'){place(ord.slice(0,2),389,z.top);place(ord.slice(2),389,94)}
+  else place(ord,dev.id==='T'?1363:738,z.top);
+  let bottom=0;for(const k in out)bottom=Math.max(bottom,out[k].y+out[k].h);
+  return {s:out,chipTop:bottom+8};
+}
+
+/* ---------------- one door ---------------- */
+function door(id,kind,dir,o={}){
+  const z=SZ[kind];const p=id==='spin';
+  const w=p?z.pw:z.w,h=p?z.ph:z.h,ab=p?z.pab:z.ab,s=p?z.ps:z.s;
+  const pos=o.x==null?'':`left:${o.x}px;top:${o.y}px;`;
+  const cls=['door','dir'+dir,'id-'+id,o.pressed?'pressed':'',o.hovered?'hovered':'',o.disabled?'disabled':'',o.hop&&!rm()?'hop':'',o.teach?'teach':''].join(' ');
+  let ring='';
+  if(p){const c=ab/2;let d='';const lit=o.lit||0;
+    for(let i=0;i<10;i++){const a=(-72+i*36)*Math.PI/180;const x=c+z.r*Math.cos(a),y=c+z.r*Math.sin(a);const isNew=o.fillFrom!=null&&i>=o.fillFrom&&i<lit;
+      d+=`<i class="dash ${i<lit?'lit':''} ${isNew?'new':''}" style="left:${(x-z.dw/2).toFixed(1)}px;top:${(y-z.dl/2).toFixed(1)}px;width:${z.dw}px;height:${z.dl}px;transform:rotate(${-72+i*36+90}deg);--i:${i};--j:${isNew?i-o.fillFrom:0}"></i>`}
+    ring=`<div class="ring ${o.ready?'ready':''} ${o.celebrate?'chase':''} ${o.fillFrom!=null?'fill':''}">${d}</div>`}
+  const art=dir==='A'?sticker(id,s,{goals:o.goals,tick:o.celebrate}):neon(id,s,{goals:o.goals,tick:o.celebrate});
+  let badge='';
+  if(o.badge){const bs=z.bd;const st=`width:${bs}px;height:${bs}px;${p?'right:2px;top:2px;':''}--bd:${o.celebrate?'1.1s':'0s'}`;
+    if(o.badge==='tick')badge=`<span class="badge good pop" style="${st}">${ic('check',bs*.62)}</span>`;
+    else if(o.badge==='lock')badge=`<span class="badge ink" style="${st}">${ic('lock',bs*.6,'#fff')}</span>`;
+    else if(o.badge==='spin')badge=`<span class="badge ink" style="${st}">${ic('spinner',bs*.62,'#fff','spinr')}</span>`;
+    else badge=`<span class="badge pop num" style="${st}">${o.badge}</span>`}
+  const tag=p&&kind==='tablet'?`<span class="ctag num">${Math.min(o.lit||0,10)*5}/50</span>`:'';
+  const showWord=WORD[id]||(id==='help'&&o.teachHelp);
+  const word=showWord?`<div class="word w" style="top:${p?z.pwy:z.wy}px;height:${p?z.pwh:z.wh}px;font-size:${p?z.pfs:z.fs}px;--h:${HUE[id]}">${WORD[id]||'Help'}</div>`:'';
+  const label=o.label?`<div class="hlabel wt" style="top:${h+6}px">${LABEL[id]}</div>`:'';
+  return `<div class="${cls}" data-id="${id}" data-label="${LABEL[id]}" style="${pos}width:${w}px;height:${h}px;--k:${o.k||0};--h:${HUE[id]}" role="button" aria-label="${LABEL[id]}"><div class="art" style="width:${ab}px;height:${ab}px">${ring}${art}${badge}${tag}</div>${word}${label}<span class="sz">${w}x${h}${o.x!=null?` @${o.x},${o.y}`:''}</span></div>`;
+}
+
+/* ---------------- world, stub, plus, extras ---------------- */
+function world(dev){
+  const sw=dev.W,sh=dev.H-58;let h='<div class="world">';
+  h+=`<div class="nl" style="top:${sh*.07}px;background:${HUE.spin};box-shadow:0 0 14px ${HUE.spin}"></div><div class="nl" style="top:${sh*.46}px;background:${HUE.mog};box-shadow:0 0 12px ${HUE.mog};opacity:.6"></div>`;
+  h+=`<div class="floor" style="top:${sh*.52}px"></div>`;
+  const n=Math.max(3,Math.floor(sw/150));const cols=['#50FF8C','#3CE6FF','#FF46C8','#FF8C32','#3CE6FF'];
+  for(let i=0;i<n;i++){const cw=Math.min(56,sw/n*.42),ch=cw*1.7;const x=(i+.5)*sw/n-cw/2;if(dev.id!=='PP'&&i===0)continue;h+=`<div class="wcab" style="left:${x}px;top:${sh*.52-ch}px;width:${cw}px;height:${ch}px;--g:${cols[i%5]}"><i></i></div>`}
+  const ws=dev.id==='PP'?150:Math.min(sh*.62,300);const wx=dev.id==='PP'?-40:-ws*.18;const wy=dev.id==='PP'?sh*.36:sh*.22;
+  h+=`<div class="wwheel" style="left:${wx}px;top:${wy}px">${sticker('spin',ws)}</div>`;
+  const ah=Math.min(sh*.34,230),aw=ah*.42;h+=`<div class="avatar" style="left:${sw/2-aw/2}px;top:${sh*.97-ah}px;width:${aw}px;height:${ah}px"><i class="arm l"></i><i class="arm r"></i><i class="leg l"></i><i class="leg r"></i><i class="torso"></i><i class="head"></i></div>`;
+  return h+'</div>';
+}
+function controls(dev){
+  const sw=dev.W,sh=dev.H-58;const big=dev.id==='T';const st=big?110:72,jp=big?96:64,sp=big?60:48;
+  return `<div class="ghost" style="left:${big?60:22}px;top:${sh-st-(big?60:20)}px;width:${st}px;height:${st}px"><div style="width:40%;height:40%;border-radius:50%;background:#ffffff40"></div></div>
+  <div class="ghost" style="left:${sw-jp-(big?60:22)}px;top:${sh-jp-(big?60:22)}px;width:${jp}px;height:${jp}px">${ic('up',big?34:24)}</div>
+  <div class="ghost" style="left:${sw-jp/2-sp/2-(big?60:22)}px;top:${sh-jp-sp-(big?72:30)}px;width:${sp}px;height:${sp}px;font-family:system-ui" title="Roblox's own Sprint button (CAS); keeps its word until ICON1's sprint icon"><span class="w">Sprint</span></div>`;
+}
+function stub(n){
+  return `<div class="stub" style="left:12px;top:12px;width:168px;height:48px" title="Ticket stub: a readout, not a button"><span class="sic">${ic('ticket',28)}</span><span class="n num">${n}</span><i class="perf" style="left:144px"></i><i class="notch t" style="left:139px"></i><i class="notch b" style="left:139px"></i></div>`;
+}
+function plusBtn(dir,pos){
+  const art=dir==='A'?sticker('plus',36):neon('plus',34);
+  return `<div class="door ${'dir'+dir} id-plus" data-id="plus" data-label="${LABEL.plus}" style="${pos||'left:188px;top:12px;'}width:44px;height:48px;--k:0;--h:${HUE.plus}" role="button" aria-label="Get tickets"><div class="art" style="width:44px;height:48px">${art}</div><span class="sz">44x48${pos?'':' @188,12'}</span></div>`;
+}
+function tix(s,style,inline){return `<div class="tix ${inline?'inline':''}" style="--s:${s}px;${style||''}"><i class="bd"></i><i class="nl"></i><i class="nr"></i><i class="ey l"></i><i class="ey r"></i><i class="mo"></i></div>`}
+function toastRect(dev,chipTop,chip){
+  if(dev.id==='PL')return {x:12,y:72,w:266};
+  if(dev.id==='PP')return {x:12,y:chip?chipTop+60:chipTop,w:377};
+  return {x:12,y:72,w:520};
+}
+
+/* ---------------- states ---------------- */
+const ALL=new Set(ORDER);
+const STATES={
+  rest:{name:'Rest',lit:7,fillFrom:4,goals:1,tickets:135},
+  badges:{name:'Badges and ready',lit:10,ready:true,celebrate:true,goals:2,tickets:212,badges:{spin:'tick',style:'2',emotes:'1',gift:'!'},hop:['gift']},
+  newp:{name:'New player',vis:['spin','style','emotes','mog','help'],lit:0,goals:0,tickets:0,teachHelp:true,drop:true},
+  teach:{name:'First spin ready (teach)',vis:['spin','style','emotes','goals','mog','help'],lit:10,ready:true,celebrate:true,goals:1,tickets:52,teach:true,badges:{spin:'tick'}},
+  touch:{name:'Press, hold, hover',lit:7,goals:1,tickets:135,pressed:'style',hold:'help',hover:'emotes'},
+  disabled:{name:'Disabled, locked, loading',lit:3,goals:0,tickets:15,disabled:['emotes'],badges:{mog:'lock',goals:'spin'}},
+  crowd:{name:'Tournament chip and toast',lit:7,goals:1,tickets:135,chip:true,toast:true,badges:{gift:'!'}},
+  ingame:{name:'Hidden in a game',lit:7,goals:1,tickets:135,hidden:true},
+};
+let STATE='rest',DIR='A';
+
+function hud(dev,dir,st){
+  const vis=st.vis?new Set(st.vis):ALL;const {s,chipTop}=slots(dev,vis);
+  let h='';let k=0;
+  for(const id of ORDER){if(!s[id])continue;const sl=s[id];
+    h+=door(id,dev.kind,dir,{x:sl.x,y:sl.y,k:k++,lit:st.lit,fillFrom:st.fillFrom,ready:st.ready,celebrate:st.celebrate&&id==='spin',goals:st.goals,badge:st.badges&&st.badges[id],
+      hop:st.hop&&st.hop.includes(id),pressed:st.pressed===id,hovered:st.hover===id&&dev.id==='T',disabled:st.disabled&&st.disabled.includes(id),teachHelp:st.teachHelp,
+      teach:st.teach&&id==='spin',label:(st.hold===id&&dev.kind==='phone')||(st.hover===id&&dev.id==='T')})}
+  if(dir==='B'){const rows={};for(const id in s){(rows[s[id].y]=rows[s[id].y]||[]).push(s[id])}
+    for(const y in rows){const r=rows[y].sort((a,b)=>a.x-b.x);const x0=r[0].x-6,x1=r[r.length-1].x+r[r.length-1].w+6;let b='';for(let i=0;i<r.length-1;i++){const gx=(r[i].x+r[i].w+r[i+1].x)/2-x0;b+=`<i style="left:${gx}px"></i>`}
+      h+=`<div class="rail" style="left:${x0}px;top:${+y-5}px;width:${x1-x0}px">${b}</div>`}}
+  let top=stub(st.tickets??135);
+  if($('#plus').checked&&!st.teachHelp)top+=plusBtn(dir);
+  let extra='';
+  if(st.chip){const cx=dev.id==='PP'?12:dev.id==='T'?985:360;extra+=`<div class="tchip" style="left:${cx}px;top:${chipTop}px;width:${dev.id==='PP'?377:378}px">${ic('trophy',30,'#3CE6FF')}<span style="font-size:18px">MOG TOURNAMENT</span><span class="seat p"></span><span class="seat"></span><span class="seat"></span><span class="join">Join</span></div>`}
+  if(st.toast){const t=toastRect(dev,chipTop,st.chip);extra+=`<div class="toast" style="left:${t.x}px;top:${t.y}px;width:${t.w}px">${sticker('gift',34)}<span>Gift ready! Tap to open</span></div>`}
+  if(st.teach){const sp=s.spin;const t=toastRect(dev,chipTop,false);
+    if(dev.id==='PP'){extra+=`<div class="toast" style="left:${t.x}px;top:${t.y}px;width:${t.w}px">${tix(30,'',true)}<span>Prize spin ready!</span></div>`}
+    else{extra+=`<div class="toast" style="left:${t.x}px;top:${t.y}px;width:${dev.id==='PL'?266:300}px">${sticker('spin',34)}<span>Prize spin ready!</span></div>`;
+      const ax=sp.x+sp.w/2-14,ay=sp.y+sp.h+8;extra+=`<div class="arrow" style="left:${ax}px;top:${ay}px;color:#fff;filter:drop-shadow(0 2px 0 #14101E)">${ic('up',28)}</div>`+tix(30,`left:${ax-40}px;top:${ay+4}px`)}}
+  const doorsCls=`doors ${st.drop&&!rm()?'drop':''} ${st.hidden&&!rm()?'out':''}`;
+  const hiddenNow=st.hidden&&rm();
+  let game='';
+  if(st.hidden){const sw=dev.W,sh=dev.H-58;const w=Math.min(sw*.9,620),hh=Math.min(sh*.88,560);game=`<div class="gamepanel" style="left:${(sw-w)/2}px;top:${(sh-hh)/2}px;width:${w}px;height:${hh}px">${ic('trophy',48)}</div>`}
+  return `${world(dev)}${st.hidden?'':controls(dev)}${game}<div class="${doorsCls}" ${st.hidden?'data-hidden="1"':''} style="position:absolute;inset:0;z-index:30;${hiddenNow?'display:none':''}">${top}${h}</div>${extra}`;
+}
+
+/* ---------------- frames ---------------- */
+function scale(){if(!$('#fit').checked)return 1;return Math.min(1,(innerWidth-80)/1375)}
+function frame(dev,dir,st){
+  const s=scale();
+  return `<div class="fw"><div class="fl">${dev.name} · ${dir==='A'?'A stickers':'B neon'}</div><div style="width:${dev.W*s}px;height:${dev.H*s}px"><div class="scaler" style="transform:scale(${s})"><div class="device" style="width:${dev.W}px;height:${dev.H}px"><div class="inset">Roblox top bar (58 px inset)</div><div class="safe">${hud(dev,dir,st)}</div><div class="wc"></div></div></div></div></div>`;
+}
+const SCORE={A:'Clarity 5 · Feedback 5 · Reward 4 · Visual 4 (2 with emoji placeholders) · Motivation 5 · Mobile 4 · Polish 4 · Immersion 4 · Text load 4',
+             B:'Clarity 3 · Feedback 5 · Reward 3 · Visual 3 · Motivation 5 · Mobile 4 · Polish 3 · Immersion 4 · Text load 4'};
+function stateStrip(dir){
+  const cells=[['default','style',{}],['pressed (0.88, +2 px)','style',{pressed:1}],['hover / gamepad focus','style',{hovered:1,label:1}],['hold 0.45 s (touch)','help',{label:1}],['count badge','style',{badge:'2'}],['"!" badge, 3 hops','gift',{badge:'!',hop:1}],
+    ['Spin! filling 7/10','spin',{lit:7}],['Spin! ready (steady)','spin',{lit:10,ready:1,badge:'tick'}],['gift claimed today','gift',{badge:'tick'}],['locked (Duels off)','mog',{badge:'lock'}],['disabled','emotes',{disabled:1}],['loading','goals',{badge:'spin',goals:1}],['Help, first sessions','help',{teachHelp:1}],['"+" (shop only)','plus',{}]];
+  return `<div class="strip">${cells.map(([cap,id,o])=>`<div class="cell"><div class="holder">${id==='plus'?plusBtn(dir,'position:absolute;'):door(id,'phone',dir,o)}</div><div class="cap">${cap}</div></div>`).join('')}</div>`;
+}
+function render(){
+  document.body.classList.toggle('rm',$('#rmc').checked);
+  document.body.classList.toggle('hits',$('#hits').checked);
+  const st=STATES[STATE];const dirs=DIR==='both'?['A','B']:[DIR];
+  let h='';
+  for(const d of dirs){
+    h+=`<div class="dirblock"><div class="dirhead"><h2>${d==='A'?'A. Prize-counter stickers':'B. Neon signs on a marquee rail'}</h2>${d==='A'?'<span class="rec">Recommended</span>':'<span class="alt">Alternative</span>'}<span class="scores">${SCORE[d]}</span></div>`;
+    h+=`<div class="frames">${DEV.map(dev=>frame(dev,d,st)).join('')}</div>`;
+    h+=`<div class="dirhead" style="margin-top:16px"><h2 style="font-size:16px;color:var(--muted)">Door states (phone size, drawn at 1.45x)</h2></div>${stateStrip(d)}</div>`;
+  }
+  $('#stage').innerHTML=h;
+  document.querySelectorAll('.device').forEach(dv=>{
+    let n=0,t=0;
+    const cnt=el=>el.textContent.trim().split(/\s+/).filter(x=>/[A-Za-z]/.test(x)).length;
+    dv.querySelectorAll('.w').forEach(el=>{if(!el.closest('[data-hidden]'))n+=cnt(el)});
+    dv.querySelectorAll('.wt').forEach(el=>{if(!el.closest('[data-hidden]'))t+=cnt(el)});
+    dv.querySelector('.wc').innerHTML=`HUD words <b class="${n>6?'over':''}">${n}</b>/6`+(t?` · label <b class="${t>3?'over':''}">${t}</b>/3`:'')+(st.toast||st.teach?' · toast counted on its own (max 6)':'');
+  });
+  wire();
+}
+
+/* ---------------- interaction: press, hold, hover, sound ---------------- */
+let AC=null;
+function blip(f,v,dur=.07){if(!$('#snd').checked)return;AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(f,AC.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.6,AC.currentTime+dur);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}
+function showLabel(el){hideLabel(el);const l=document.createElement('div');l.className='hlabel';l.textContent=el.dataset.label;l.style.top=(el.offsetHeight+6)+'px';el.appendChild(l);blip(1100,.05,.05)}
+function hideLabel(el){el.querySelectorAll('.hlabel:not(.wt)').forEach(x=>x.remove())}
+function wire(){
+  document.querySelectorAll('#stage .door').forEach(el=>{
+    let t=null,held=false,ht=null;
+    el.addEventListener('pointerdown',()=>{held=false;if(!el.classList.contains('disabled'))blip(520,.18);t=setTimeout(()=>{held=true;showLabel(el)},450)});
+    const end=()=>{clearTimeout(t);if(held)setTimeout(()=>hideLabel(el),1500)};
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+    el.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;blip(780,.06,.04);ht=setTimeout(()=>showLabel(el),300)});
+    el.addEventListener('pointerleave',()=>{clearTimeout(t);clearTimeout(ht);if(!held)hideLabel(el)});
+    el.addEventListener('click',()=>{if(held){held=false;return}
+      if(el.classList.contains('disabled')){blip(140,.2,.18);if(!rm()){el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge')}}});
+  });
+}
+
+/* ---------------- controls ---------------- */
+$('#dirs').innerHTML=[['A','A: stickers (recommended)'],['B','B: neon signs'],['both','Both, stacked']].map(([k,n])=>`<button data-d="${k}" class="${k===DIR?'on':''}">${n}</button>`).join('');
+$('#states').innerHTML=Object.entries(STATES).map(([k,v])=>`<button data-s="${k}" class="${k===STATE?'on':''}">${v.name}</button>`).join('');
+$('#dirs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;DIR=b.dataset.d;document.querySelectorAll('#dirs button').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('#states').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;STATE=b.dataset.s;document.querySelectorAll('#states button').forEach(x=>x.classList.toggle('on',x===b));render()});
+['plus','hits','rmc','fit'].forEach(id=>$('#'+id).addEventListener('change',render));
+$('#replay').addEventListener('click',render);
+addEventListener('resize',()=>{clearTimeout(window.__r);window.__r=setTimeout(render,120)});
+RMQ.addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
