@@ -28,7 +28,8 @@ return function(t)
 	local minPoints, maxPoints, minDoor, maxDoor = math.huge, 0, math.huge, 0
 	local checksums = {}
 	local distinct = 0
-	for seed = 1, SEEDS do
+	t.forSeeds("run and escape levels", SEEDS, function(seed)
+		local brokenBefore = unreachable + badLength + badTokens + fallbacks
 		local level = Gen.generate((seed * 2654435761) % 2147483647)
 		if level == Default then
 			fallbacks += 1
@@ -55,12 +56,13 @@ return function(t)
 		if level.door / C.RunSpeed > C.RoundSeconds - 15 then
 			badLength += 1
 		end
-	end
+		t.equal(("seed %d builds a valid level"):format(seed), unreachable + badLength + badTokens + fallbacks, brokenBefore)
+	end)
 	t.equal("every level is reachable", unreachable, 0)
 	t.equal("every level has a fair length", badLength, 0)
 	t.equal("every level's tokens are worth a fair amount", badTokens, 0)
 	t.equal("no seed falls back to the hand-made course", fallbacks, 0)
-	t.check(("levels differ across seeds (%d distinct of %d)"):format(distinct, SEEDS), distinct >= SEEDS * 0.9)
+	t.check(("levels differ across seeds (%d distinct of %d)"):format(distinct, SEEDS), t.singleSeed or distinct >= SEEDS * 0.9)
 	print(("    run and escape, %d seeds: tokens %d-%d points, door at %d-%d"):format(SEEDS, minPoints, maxPoints, minDoor, maxDoor))
 
 	-- Difficulty never drops from one chunk to the next (by tier)
@@ -119,7 +121,8 @@ return function(t)
 
 	local rBad, rDefaults, rUnsorted, rEasyBroken = 0, 0, 0, 0
 	local rSums, rDistinct = {}, 0
-	for seed = 1, SEEDS do
+	t.forSeeds("mountain tracks", SEEDS, function(seed)
+		local brokenBefore = rBad + rDefaults + rUnsorted + rEasyBroken
 		local track = RGen.generate((seed * 2654435761) % 2147483647)
 		if track == RDefault then
 			rDefaults += 1
@@ -148,12 +151,13 @@ return function(t)
 			rSums[sum] = true
 			rDistinct += 1
 		end
-	end
+		t.equal(("seed %d builds a valid track"):format(seed), rBad + rDefaults + rUnsorted + rEasyBroken, brokenBefore)
+	end)
 	t.equal("every track is passable and inside the road", rBad, 0)
 	t.equal("no seed falls back to the hand-made track", rDefaults, 0)
 	t.equal("obstacles are sorted by distance", rUnsorted, 0)
 	t.equal("the hard kinds wait until EasyDistance", rEasyBroken, 0)
-	t.check(("tracks differ across seeds (%d distinct of %d)"):format(rDistinct, SEEDS), rDistinct >= SEEDS * 0.99)
+	t.check(("tracks differ across seeds (%d distinct of %d)"):format(rDistinct, SEEDS), t.singleSeed or rDistinct >= SEEDS * 0.99)
 
 	-- A ramp-over-log row is cleared at every speed a ramp can be met at
 	for _, ramp in { 600, 1200, 2100 } do

@@ -291,8 +291,8 @@ return function(t)
 		local worstDay, claims, runs = 0, 0, 0
 		local bad = 0
 		local outcomes = { "win", "loss", "draw", "done", "forfeit", "left", "dnf", "forfeitWin" }
-		for seed = 1, 10000 do
-			local rng = t.Random.new(seed)
+		t.forSeeds("gift fuzz", 10000, function(seed, rng)
+			local badBefore = bad
 			local g = GiftRules.new()
 			local day = DAY + rng:NextInteger(0, 6)
 			local paidOn: { [number]: number } = {}
@@ -362,9 +362,10 @@ return function(t)
 					bad += 1
 				end
 			end
-		end
+			t.equal(("seed %d broke no rule"):format(seed), bad, badBefore)
+		end)
 		t.equal("no fuzz run broke a rule (claim order, one a day, skipped days, the card, 7 claims = 45)", bad, 0)
 		t.check(("no day pays more than %d (worst %d)"):format(G.DayCeiling, worstDay), worstDay <= G.DayCeiling)
-		t.check(("the fuzz ran with claims (%d) and runs (%d)"):format(claims, runs), claims > 20000 and runs >= 400000)
+		t.check(("the fuzz ran with claims (%d) and runs (%d)"):format(claims, runs), t.singleSeed or (claims > 20000 and runs >= 400000))
 	end
 end

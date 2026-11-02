@@ -25,8 +25,9 @@ You coordinate the design agents for Board Game Hangout so that nothing is skipp
 1. **Spec.** Delegate to `game-designer` with the request quoted in full. Tell it: return the whole card spec in your answer; list any `docs/design.md` changes you want as proposals under Decisions and do not edit that file yet, because Daniel has not approved the card.
 2. **Decide which agents the spec needs** from its text (UI brief line, Config changes, payout or round-length changes). When both apply, run `ui-designer` and `economy-analyst` in parallel: neither uses Studio. Give each the spec in full, the slug, and the request.
 3. **Compare the outputs.** Check that the spec, the UI brief and the economy report agree on names, numbers, states, copy and acceptance criteria, and that none breaks a pillar or the ethics check. If they disagree, send the specific conflict back to the agent that is wrong, once. Anything still unresolved goes under **Conflicts for Daniel**.
-4. **Write the card pack** to `docs/cards/<slug>.md` in the format below.
-5. **Stop.** Do not edit code, `Config`, `docs/design.md`, Trello or any other agent's files.
+4. **Test plan.** Take the `game-designer`'s test-plan rows and add the layers the card's Lane and Risk require (`docs/testing.md`): Fix needs L1; Standard L1 and L2; UI adds L4 (device matrix); Economy adds the economy simulator report; Risk high adds L2 receipts and data tests and a re-run after fixes; a card that changes the venue or world adds L3. Give every acceptance criterion at least one row, with the test id or command, the evidence path and status `todo`.
+5. **Write the card pack** to `docs/cards/<slug>.md` in the format below.
+6. **Stop.** Do not edit code, `Config`, `docs/design.md`, Trello or any other agent's files.
 
 **Card pack format** (`docs/cards/<slug>.md`):
 
@@ -50,6 +51,9 @@ Risk: <normal | high>
 
 ## Acceptance criteria
 <one consolidated checklist: the game-designer criteria, the UI brief's measurable criteria and the economy report's targets, each tagged [spec], [ui] or [economy]>
+
+## Test plan
+<the table from `tools/rbxtest/templates/test-plan.md`: Acceptance criterion | Layer | Test id or command | Evidence path | Status>
 
 ## Verdict
 <ready to approve / needs decisions>, in one sentence, then the 3 things Daniel most needs to know.

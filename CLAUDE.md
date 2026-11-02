@@ -16,6 +16,20 @@ rojo serve                # live sync to Studio (run in the background; user cli
 Tools come from `rokit.toml` (`rokit install`). They live in `~/.rokit/bin`;
 add it to PATH in shell commands.
 
+## Testing
+
+Test at the cheapest layer that can see the bug. `docs/testing.md` explains each layer, how to run it, how to add a test and the testability rules; every card pack has a Test plan (`tools/rbxtest/templates/test-plan.md`). `lune run tests/run` takes `--tag`, `--layer`, `--seed N` and a file-name filter; the suite must stay under 90 s.
+
+| Layer | Runs in | Today |
+| --- | --- | --- |
+| L0 static | `scripts/check.sh` | yes (also types `tests/`) |
+| L1 unit / data | Lune | yes |
+| L2 server integration | Lune + fakes | not yet |
+| L3 world and boot audit | Studio, one scripted run | manual snippets in `scripts/studio/` |
+| L4 player simulation, devices | Studio | partly (`measure-ui.luau`) |
+| L5 multi-client | Studio Test tab | not yet |
+| L6 release smoke | `docs/launch-checklist.md` | manual |
+
 ## Layout
 
 | Path | In Studio | Contents |

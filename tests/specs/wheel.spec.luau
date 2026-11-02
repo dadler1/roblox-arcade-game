@@ -169,7 +169,7 @@ return function(t)
 		t.equal(rarity .. " duplicate leaves the inventory unchanged", n, 2)
 	end
 	do
-		local inventory = {}
+		local inventory: { [string]: boolean } = {}
 		local result = WheelRules.resolve(inventory, { id = "New", rarity = "Epic" })
 		t.check("new item isn't a duplicate", not result.duplicate)
 		t.equal("new item refunds nothing", result.refund, 0)

@@ -249,7 +249,7 @@ local function load(path: string): any
 		}, { __index = os }),
 		require = function(target)
 			if type(target) == "table" and target.__path then
-				local p = rawget(target, "__file") or fileFor(dirname(target.__path) or "", string.match(target.__path, "([^/]+)$"))
+				local p = rawget(target, "__file") or fileFor(dirname(target.__path) or "", string.match(target.__path, "([^/]+)$") :: string)
 				assert(p, "No module at " .. target.__path)
 				return load(p)
 			end

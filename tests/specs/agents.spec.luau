@@ -110,6 +110,37 @@ return function(t)
 		end
 	end
 
+	-- The test plan (docs/testing.md, tools/rbxtest/templates/test-plan.md) runs through the card:
+	-- the designer fills the criteria, the pipeline adds the layers its Lane and Risk need, the
+	-- playtester and UI reviewer record results against its rows, the code reviewer checks it.
+	do
+		t.check("docs/testing.md exists", fs.isFile("docs/testing.md"))
+		t.check("the test-plan template exists", fs.isFile("tools/rbxtest/templates/test-plan.md"))
+		t.check("the report template exists", fs.isFile("tools/rbxtest/templates/report.md"))
+		local template = fs.readFile("tools/rbxtest/templates/test-plan.md")
+		for _, column in { "Acceptance criterion", "Layer", "Test id or command", "Evidence path", "Status" } do
+			t.check("the test-plan template has the column " .. column, template:find(column, 1, true) ~= nil)
+		end
+		local expected = {
+			["game-designer.md"] = { "Test plan", "test-plan.md" },
+			["card-pipeline.md"] = { "## Test plan", "test-plan.md", "Lane and Risk", "L1", "L2", "L3", "L4" },
+			["playtester.md"] = { "## Test plan", "L3", "L4" },
+			["code-reviewer.md"] = { "## Test plan", "docs/testing.md" },
+			["ui-reviewer.md"] = { "## Test plan", "L4", "Device matrix" },
+		}
+		for name, needles in expected do
+			local source = fs.readFile(AGENT_DIR .. "/" .. name)
+			for _, needle in needles do
+				t.check(name .. " mentions " .. needle, source:find(needle, 1, true) ~= nil)
+			end
+		end
+		local testing = fs.readFile("docs/testing.md")
+		for _, layer in { "L0", "L1", "L2", "L3", "L4", "L5", "L6" } do
+			t.check("docs/testing.md covers " .. layer, testing:find("| " .. layer .. " ", 1, true) ~= nil)
+		end
+		t.check("CLAUDE.md points at docs/testing.md", fs.readFile("CLAUDE.md"):find("docs/testing.md", 1, true) ~= nil)
+	end
+
 	do
 		t.check("the trends brief exists", fs.isFile(TRENDS))
 		local source = fs.readFile(TRENDS)

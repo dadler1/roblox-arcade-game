@@ -229,10 +229,10 @@ return function(t)
 	local players = { A, B }
 	t.equal("same seed and read, same winner", MogFlow.flourishWinner(5, 1, players), MogFlow.flourishWinner(5, 1, players))
 	local seen = {}
-	for seed = 1, 60 do
+	t.forSeeds("flourish draw", 60, function(seed)
 		seen[MogFlow.flourishWinner(seed, 1, players)] = true
-	end
-	t.check("either player can win the draw", seen[A] and seen[B])
+	end)
+	t.check("either player can win the draw", t.singleSeed or (seen[A] and seen[B]))
 	local reads = {}
 	for read = 1, 30 do
 		reads[MogFlow.flourishWinner(5, read, players)] = true

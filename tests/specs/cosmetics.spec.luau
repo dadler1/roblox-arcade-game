@@ -15,7 +15,7 @@ return function(t)
 	local inventory = { Pup = true, Cap = true, Crown = true, Wave = true, Strut = true }
 
 	do
-		local equipped = {}
+		local equipped: { [string]: string } = {}
 		local result = EquipRules.toggle({}, equipped, items.Cap)
 		t.equal("unowned can't equip", result, "notOwned")
 		t.equal("unowned changes nothing", next(equipped), nil)
@@ -24,7 +24,7 @@ return function(t)
 	end
 
 	do
-		local equipped = {}
+		local equipped: { [string]: string } = {}
 		local result, slot = EquipRules.toggle(inventory, equipped, items.Cap)
 		t.equal("hat equips", result, "equipped")
 		t.equal("hat slot", slot, "Hat")

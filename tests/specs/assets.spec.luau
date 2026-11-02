@@ -62,7 +62,7 @@ return function(t)
 		if weldEars ~= false then
 			table.insert(kids, inst("WeldConstraint", { Part0 = body, Part1 = ear }))
 		end
-		for _, e in extra or {} do
+		for _, e in (extra or {}) :: { any } do
 			table.insert(kids, e)
 		end
 		return inst("Model", { PrimaryPart = body }, kids)

@@ -38,6 +38,7 @@ You review UI for Board Game Hangout. You **report**; you don't fix. The main se
 
 **Part 2. Studio review** (when Studio is connected and free):
 - **Setup:** `list_roblox_studios`, then confirm the place is "Arcade Cafe" and pass its `studio_id` on every call. You are the only Studio user: if a playtest is running that you didn't start, stop and say so. Check the scripts are synced (`scripts/studio/README.md`) before measuring.
+- **Device matrix:** the pack's `## Test plan` rows with layer L4 are your matrix. Cover each on every device below and record pass or fail per row and device in your report, with the evidence path.
 - **Device simulator:** load Roblox's `rbx-device-simulator-lua` skill with the MCP `skill` tool, and follow it to check phone portrait, phone landscape, tablet and desktop.
 - **Get to the screen:**
   1. Start a playtest with `start_stop_play`.

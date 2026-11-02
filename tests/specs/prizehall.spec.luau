@@ -103,7 +103,7 @@ return function(t)
 		t.check(c.name .. " is a layout slot", slot ~= nil)
 		local bench
 		for _, m in plan.meshes do
-			if m.id == "ClawBench_" .. string.match(c.name, "(%d+)$") then
+			if m.id == "ClawBench_" .. (string.match(c.name, "(%d+)$") :: string) then
 				bench = m
 			end
 		end

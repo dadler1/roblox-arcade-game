@@ -40,9 +40,10 @@ if [ "${1:-}" = "--fix" ]; then
 	stylua src tests
 fi
 
-step "Type check (luau-lsp)"
+step "Type check (luau-lsp: src and tests)"
+# tests/.luaurc maps @lune/* to the stubs in tests/typedefs/lune and mutes the style lints for tests.
 rojo sourcemap default.project.json -o sourcemap.json >/dev/null
-if output=$(luau-lsp analyze --definitions=.tooling/globalTypes.d.luau --sourcemap=sourcemap.json src 2>&1); then
+if output=$(luau-lsp analyze --definitions=.tooling/globalTypes.d.luau --sourcemap=sourcemap.json src tests 2>&1); then
 	echo "ok"
 else
 	failed=1

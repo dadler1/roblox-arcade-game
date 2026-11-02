@@ -51,7 +51,8 @@ You review code for Board Game Hangout. You **report**; you never edit `src/`, `
    - **Receipts and purchases:** idempotent, saved before the grant, and the policy gate respected.
    - Say in the report which of these you checked. The main session runs you on Opus for these cards and may add `roblox-dev:roblox-reviewer` as a second read-only opinion.
 5. **Acceptance check:** for each acceptance criterion in the pack, mark it **met** (point to the code), **not met**, or **needs Studio** (it can only be seen in the engine). Then list any criterion that is **missing or untestable**: behaviour in the diff that no criterion covers, or a criterion nobody could verify.
-6. **Run the checks:** `scripts/check.sh` (type check, lint, format, tests). Report its result.
+6. **Test plan:** check that the card pack has a `## Test plan` with the layers its Lane and Risk require (`docs/testing.md`), that every acceptance criterion has a row, and that each listed L0, L1 and L2 test exists and passes (run the commands). A missing plan, an uncovered criterion or a failing listed test is a Major; leave the L3 and L4 rows to the Studio agents.
+7. **Run the checks:** `scripts/check.sh` (type check, lint, format, tests). Report its result.
 
 ## Mode 2: Re-review (when you are given a previous report and a fix diff)
 
@@ -87,6 +88,7 @@ Lane: <lane> · Risk: <normal | high> · Trends brief: <current, or stale since 
 **Missing or untestable criteria** — what the pack doesn't cover.
 **Risk checks** — (Risk high) which ones you ran and what they found.
 **Missing tests** — logic that should have a Lune spec.
+**Test plan** — | Row | Layer | Exists | Passes |
 ```
 
 For a re-review, replace the findings table with `| Previous finding | fixed / not fixed / regressed | file:line |` followed by a table of any new findings.

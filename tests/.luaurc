@@ -1,0 +1,11 @@
+{
+	"aliases": {
+		"lune": "typedefs/lune"
+	},
+	"lint": {
+		"LocalShadow": false,
+		"LocalUnused": false,
+		"FunctionUnused": false,
+		"ImplicitReturn": false
+	}
+}

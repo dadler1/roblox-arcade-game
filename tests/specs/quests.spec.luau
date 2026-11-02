@@ -436,8 +436,7 @@ return function(t)
 		local games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "BrickBuddies", "MountainRacers", "SpellVolley", "Checkers", "Mancala", "FourInRow" }
 		local outcomes = { "win", "loss", "draw", "done", "forfeit", "left", "dnf", "forfeitWin" }
 		local worstDay, worstWeek, runs = 0, 0, 0
-		for seed = 1, 60 do
-			local rng = t.Random.new(seed)
+		t.forSeeds("quest fuzz", 60, function(seed, rng)
 			local q = QuestRules.new()
 			local day = DAY + rng:NextInteger(0, 6)
 			local perDay: { [number]: number } = {}
@@ -500,9 +499,11 @@ return function(t)
 				worstWeek = math.max(worstWeek, earned)
 				t.check(("seed %d week %d pays the weekly goal at most once"):format(seed, week), weeklyPays[week] <= 1)
 			end
-		end
+			-- The worst values only grow, so the first seed to break a ceiling is the one reported.
+			t.check(("seed %d stays under the day and week ceilings"):format(seed), worstDay <= Q.DailyCeiling and worstWeek <= Q.WeeklyCeiling)
+		end)
 		t.check(("no day pays more than %d (worst %d)"):format(Q.DailyCeiling, worstDay), worstDay <= Q.DailyCeiling)
 		t.check(("no week pays more than %d (worst %d)"):format(Q.WeeklyCeiling, worstWeek), worstWeek <= Q.WeeklyCeiling)
-		t.check("the fuzz ran", runs > 20000)
+		t.check("the fuzz ran", t.singleSeed or runs > 20000)
 	end
 end
