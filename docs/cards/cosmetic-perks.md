@@ -29,6 +29,8 @@ Everything below that mentions `snackBites`, "snack" perks or `SnackBitesCap` is
 
 ## Amendment 2 (2026-11-02): 10 perk kinds, 38 items
 
+**Daniel approved this in chat on 2026-11-02** (all 10 kinds, including the three that wait on unbuilt features, and the snack perk cut). The other open decisions in "Daniel to approve" are still open; the card as a whole is not yet approved.
+
 Daniel asked for 10 kinds in total. The three kept kinds (`walk`, `arcadeBonus`, `questSwap`) plus seven new ones. A player wears at most three perk items (pet, hat, back), so at most 3 kinds are active at once and each kind counts once. Every kind stays hub or solo only, never touches a score, a match or a payout, is free to earn, and is the same size at every rarity. The perk table grows from 25 to 38 items (25% of 150) so every kind has 3 to 7 items and a Common.
 
 | # | Kind | Effect (player-facing meaning) | Needs | Risk |
