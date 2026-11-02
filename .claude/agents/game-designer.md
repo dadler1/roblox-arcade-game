@@ -33,7 +33,7 @@ Label: <Rewards | Economy | UI | Art | Social | Onboarding | Tech/Data | Launch>
 **Trend fit** — which entry in `docs/trends.md` this follows, tests or ignores, and why; "none applies" is a valid answer.
 **Decisions** — choices made, with the reason; open questions for Daniel, if any.
 **Acceptance criteria** — checkboxes a tester can verify.
-**UI brief** (if UI changes) — write only what the player needs from the screen (goal, information, actions). Then say "UI brief: run `ui-designer`"; it owns the layout, states, feedback, copy and mockup (`docs/ui/<slug>.md`).
+**UI brief** (if UI changes) — write only what the player needs from the screen (goal, information, actions), never copy and never a list of text lines: how it is shown is the `ui-designer`'s job, under a text budget, and the game is too text-heavy already. Prefer designs where the player learns by seeing and doing. Then say "UI brief: run `ui-designer`"; it owns the layout, states, feedback, copy and mockup (`docs/ui/<slug>.md`).
 **Art requests** (if any) — one line per asset, for the 3D modeler or cosmetic-catalog.
 **Config** — new or changed keys in Config.luau.
 **Metrics** — 2-4 things to measure and what result would change the design.
