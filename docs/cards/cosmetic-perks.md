@@ -7,7 +7,7 @@ Risk: high
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel | [ ] |
+| Approved by Daniel | [x] 2026-11-02 (all recommendations) |
 | Built | [ ] |
 | Code review (docs/reviews/cosmetic-perks-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -146,22 +146,24 @@ Needs decisions: the design is sound, every agent agrees it cannot breach a cap 
 3. **The 150-item pool is the bigger economy story, not the perks.** It slows collecting 3.5 to 5 times (50% of the pool in 101 days for a casual player; 100% in over 2,000), so the chase needs counts by slot and rarity. The pack recommends one card to build in two steps (core, then arcade bonus).
 
 ## Daniel to approve
-- [ ] 1. Reverse the "cosmetic only" rule as worded in "Proposed docs/design.md changes" (recommend yes; it is the core of the request).
-- [ ] 2. Keep a ticket perk at all? A: +1 a run, max 3 a day, inside the caps (recommended, behind `Config.Perks.TicketPerksEnabled`, cut to 2 if casual pace rises more than +5%). B: no ticket perk, economy exactly as today.
-- [ ] 3. Walk at +6% (recommended) or +8%.
-- [ ] 4. Same kind in two slots counts once (recommended).
+**Daniel approved every recommendation in chat on 2026-11-02.** Choices that follow: walk +6%; ticket perk kept (+1 a run, max 3 a day); build as the split, with card A = walk plus the client-only kinds (`friendFinder`, `emoteSlot`, `fastReveal`) plus display, and card B = `arcadeBonus`, `questSwap`, `giftShield` and the save changes; the daily-window wording stays loose (a perk counter on the UTC day). Gates that still apply: `economy-analyst` re-run for `questSwap` and `giftShield` before card B; `roblox-policy-compliance` on the Prizes & odds text before card B; kinds that need an unbuilt feature stay untagged until it exists.
+
+- [x] 1. Reverse the "cosmetic only" rule as worded in "Proposed docs/design.md changes" (recommend yes; it is the core of the request).
+- [x] 2. Keep a ticket perk at all? A: +1 a run, max 3 a day, inside the caps (recommended, behind `Config.Perks.TicketPerksEnabled`, cut to 2 if casual pace rises more than +5%). B: no ticket perk, economy exactly as today.
+- [x] 3. Walk at +6% (recommended) or +8%.
+- [x] 4. Same kind in two slots counts once (recommended).
 - [x] 5. Snack perk: **cut (2026-11-02).** Snacks are a held prop with no effect, so +2 bites has no real value, and the economy "worth 1.25 to 2.4 tickets" figure below is void. Snacks stay cosmetic. See "Amendment" below.
-- [ ] 6. Build as the split: A `cosmetic-perks-core` (UI lane, Risk medium: walk, snack, display, no tickets or save data), then B `cosmetic-perks-arcade-bonus` (Economy, Risk high) (recommended), or as one Risk-high card.
-- [ ] 7. A perk on Legendary pets (Prize Bear, Arcade Dragon) is fine because the value equals a Common's; Trophy Titan stays without one (recommended).
-- [ ] 8. When the prize counter (R4) exists, stock one Common of each perk kind at a fixed ticket price, so an unlucky child has a non-random route (recommended).
-- [ ] 9. Phone tile shows only the perk token; the line sits in the rack and hold label (recommended).
-- [ ] 10. Equip toast once per kind per session, no save data (recommended; once per profile would need a profile flag and push card A to Risk high).
-- [ ] 11. One neutral token look, kinds differ by icon not colour (recommended).
-- [ ] 12. New server-written `PerkContext` player attribute for the on/off display (recommended; code-reviewer to confirm).
-- [ ] 13. Speed puff when sprinting: later (recommended); avatar burst and Sprint badge now.
-- [ ] 14. The existing reveal `New!` tag conflicts with the trends "no new tags" line; handle in a separate copy card (recommended).
-- [ ] 15. The 150-item pool: accept the slower collection with no odds or refund change, and add counts by slot and rarity (economy recommendation; separate decision from this card).
-- [ ] 16. Metric thresholds: use 6% (quest/gift players) and 9% (anyone) instead of the spec's 5% and 8% (economy recommendation).
+- [x] 6. Build as the split: A `cosmetic-perks-core` (UI lane, Risk medium: walk, snack, display, no tickets or save data), then B `cosmetic-perks-arcade-bonus` (Economy, Risk high) (recommended), or as one Risk-high card.
+- [x] 7. A perk on Legendary pets (Prize Bear, Arcade Dragon) is fine because the value equals a Common's; Trophy Titan stays without one (recommended).
+- [x] 8. When the prize counter (R4) exists, stock one Common of each perk kind at a fixed ticket price, so an unlucky child has a non-random route (recommended).
+- [x] 9. Phone tile shows only the perk token; the line sits in the rack and hold label (recommended).
+- [x] 10. Equip toast once per kind per session, no save data (recommended; once per profile would need a profile flag and push card A to Risk high).
+- [x] 11. One neutral token look, kinds differ by icon not colour (recommended).
+- [x] 12. New server-written `PerkContext` player attribute for the on/off display (recommended; code-reviewer to confirm).
+- [x] 13. Speed puff when sprinting: later (recommended); avatar burst and Sprint badge now.
+- [x] 14. The existing reveal `New!` tag conflicts with the trends "no new tags" line; handle in a separate copy card (recommended).
+- [x] 15. The 150-item pool: accept the slower collection with no odds or refund change, and add counts by slot and rarity (economy recommendation; separate decision from this card).
+- [x] 16. Metric thresholds: use 6% (quest/gift players) and 9% (anyone) instead of the spec's 5% and 8% (economy recommendation).
 
 ## Conflicts for Daniel
 Small, settled in the pack by the choice shown; confirm or overrule:
