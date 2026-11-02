@@ -1,6 +1,6 @@
-# Cosmetics batch 1 (candidates, not in the catalog)
+# Cosmetics batch 1 and 2 (candidates, not in the catalog)
 
-Made on 2026-11-01 with Studio `generate_mesh` for the cosmetics pool: 10 items (5 Common, 3 Rare, 2 Epic), spread over pets, hats and back items. They are **not** in `src/shared/Catalog.luau` and **not** in `ReplicatedStorage.Assets.Cosmetics`. They live in `ServerStorage.CosmeticCandidates` in the "The Mog Arcade" place until the private-publish test shows generated meshes load for other players (see "Why they are held back"). The raw generations are in `ServerStorage.ArtDrafts.CosmeticBatch1Raw`.
+Made on 2026-11-01 with Studio `generate_mesh` for the cosmetics pool. **Batch 1:** 10 items (5 Common, 3 Rare, 2 Epic) over pets, hats and back items; three of them were re-rolled the same day. **Batch 2** (further down): 12 cute floating pets with procedural idle animation. 22 candidates in all. They are **not** in `src/shared/Catalog.luau` and **not** in `ReplicatedStorage.Assets.Cosmetics`. They live in `ServerStorage.CosmeticCandidates` (22 items) in the "The Mog Arcade" place until the private-publish test shows generated meshes load for other players (see "Why they are held back"). The raw generations are in `ServerStorage.ArtDrafts.CosmeticBatch1Raw`.
 
 **The place must be saved by Daniel to keep the candidates.** They only exist in the open Studio session. Claude cannot save or publish the place. The mesh and texture ids below survive anyway: every candidate can be rebuilt from them (see "Rebuilding from ids").
 
@@ -10,10 +10,10 @@ Made on 2026-11-01 with Studio `generate_mesh` for the cosmetics pool: 10 items 
 | --- | --- | --- | --- | --- | --- | --- |
 | `TicketMouse` | Ticket Mouse | Pet | Common | 800 | 1.50 x 1.51 x 1.13 | pet, not scaled |
 | `CupcakeHat` | Cupcake Hat | Hat | Common | 798 | 1.14 x 1.50 x 1.13 | x1.20 on a default avatar |
-| `FizzCap` | Fizz Cap | Hat | Common | 800 | 1.23 x 1.10 x 1.74 | x0.96 |
-| `TicketRollPack` | Ticket Roll Pack | Back | Common | 796 | 1.38 x 1.20 x 0.85 | x1.26 |
+| `FizzCap` | Fizz Cap | Hat | Common | 800 | 1.67 x 1.00 x 1.68 | x1.00 |
+| `TicketRollPack` | Ticket Roll Pack | Back | Common | 800 | 0.96 x 1.27 x 1.44 (scaled 1.8x) | x1.21 |
 | `GiantToken` | Giant Token | Back | Common | 798 | 1.69 x 1.66 x 0.50 | x1.03 |
-| `PinballHedgehog` | Pinball Hedgehog | Pet | Rare | 1,500 | 1.66 x 1.80 x 1.90 | pet, not scaled |
+| `PinballHedgehog` | Pinball Hedgehog | Pet | Rare | 1,500 | 1.74 x 1.76 x 1.90 | pet, not scaled |
 | `NeonTopHat` | Neon Top Hat | Hat | Rare | 1,490 | 1.90 x 1.69 x 1.90 | x0.88 |
 | `ClawPack` | Claw Pack | Back | Rare | 1,496 | 0.87 x 1.27 x 1.00 | x1.38 |
 | `Scoopus` | Scoopus | Pet | Epic | 2,500 | 2.20 x 2.17 x 2.19 | pet, not scaled |
@@ -43,17 +43,17 @@ Every prompt ended with the style boilerplate: "Stylised cartoon game asset, han
 - **Catalog entry:**
   `add({ id = "CupcakeHat", name = "Cupcake Hat", kind = "Hat", rarity = "Common", model = "CupcakeHat" })`
 
-### FizzCap (Hat, Common, 800 tris)
-- **Prompt:** A chunky baseball-style cap shaped like an oversized soda bottle cap: a round bright orange dome with a crimped silver ridged rim all the way around, and a short wide cyan brim at the front. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://137739707064348`, texture `rbxassetid://79057080946780`, published `91536445584945`.
-- **Screenshot:** an orange dome cap with a cyan brim, the brim to the front. The crimped bottle-cap rim did not come through, so it reads as a bright two-tone baseball cap. Fine for a Common; the weakest match to its name.
+### FizzCap (Hat, Common, 800 tris), re-rolled 2026-11-01
+- **Prompt:** An oversized soda bottle cap worn as a hat, turned upside down like a shallow bowl: a wide round orange crown with a ruffled silver crimped rim of rounded teeth all the way around, a glossy bright orange top with a white bubble pattern, and a flat underside. Wide and short. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://95894795539825`, texture `rbxassetid://128233670246623`, published `70821397323893`. (First version: mesh `137739707064348`.)
+- **Screenshot:** an orange-red dome with white bubble spots and a frilly silver rim, sitting on the head like a bottle cap. A clear improvement; it now reads as a soda cap (and a little like a mushroom cap).
 - **Catalog entry:**
   `add({ id = "FizzCap", name = "Fizz Cap", kind = "Hat", rarity = "Common", model = "FizzCap" })`
 
-### TicketRollPack (Back, Common, 796 tris)
-- **Prompt:** A giant roll of red-and-white striped arcade tickets worn as a backpack: a fat horizontal cylinder of wound ticket paper in cream and red with a loose zigzag-torn strip hanging from the front, and two thick black shoulder straps on the flat back side. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://109991703829323`, texture `rbxassetid://94788004494864`, published `94522945559839`.
-- **Screenshot:** from behind, a red-and-white striped drum on the shoulders with a black strap loop on top and a torn ticket strip at one side. It came out upright, not horizontal, so it reads more as a striped drum or tote than a ticket roll.
+### TicketRollPack (Back, Common, 800 tris), re-rolled 2026-11-01
+- **Prompt:** A giant roll of arcade tickets lying on its side like a fat wheel, worn as a backpack: a thick short cylinder of wound cream paper with a bold red edge stripe on the round face, a round hole in the middle showing a brown cardboard tube, a torn zigzag strip of red-and-cream tickets trailing from the bottom, and two thick black shoulder straps on the flat back. Wide and short, much wider than tall. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://121024332885377`, texture `rbxassetid://101191944405074`, published `92966233875297`. (First version: mesh `109991703829323`.)
+- **Screenshot:** from behind, a cream ticket roll with a brown tube hole facing outward, a torn ticket strip hanging off it and a blue backpack body with black straps behind it. It reads as a roll now. The model came out small (0.53 x 0.70 x 0.80), so the candidate was scaled up 1.8x (0.96 x 1.27 x 1.44) and its attachment turned 180 degrees so the roll face points out.
 - **Catalog entry:**
   `add({ id = "TicketRollPack", name = "Ticket Roll Pack", kind = "Back", rarity = "Common", model = "TicketRollPack" })`
 
@@ -64,10 +64,10 @@ Every prompt ended with the style boilerplate: "Stylised cartoon game asset, han
 - **Catalog entry:**
   `add({ id = "GiantToken", name = "Giant Token", kind = "Back", rarity = "Common", model = "GiantToken" })`
 
-### PinballHedgehog (Pet, Rare, 1,500 tris)
-- **Prompt:** A chubby hedgehog pet for an arcade, whose spiky back is a glossy chrome-silver pinball dome studded with round red and cyan bumper discs and little yellow stars. Cream-coloured face with a small pink nose, two big shiny black eyes, small round ears, and four stubby orange feet. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://84125295032584`, texture `rbxassetid://77213071973049`, published `83572723386409`.
-- **Screenshot:** a round cream hedgehog with a pink nose, brown spikes at the crown and a speckled, sprinkle-like back. The chrome pinball dome and bumpers did not come through; it reads as a cute hedgehog, not as a pinball. If the name matters, re-roll it or rename it (Sprinkle Hedgehog).
+### PinballHedgehog (Pet, Rare, 1,500 tris), re-rolled 2026-11-01
+- **Prompt:** A round shiny silver pinball with a cute hedgehog face and tiny feet: the whole body is a mirror-silver chrome ball with red and cyan round bumper discs and yellow star stickers, short silver pin-shaped spikes along its back, a small cream face at the front with a pink nose and two big black eyes, two little round ears, and four tiny orange feet underneath. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://129783815367075`, texture `rbxassetid://80968206653555`, published `102104894671906`. (First version, kept in `ServerStorage.ArtDrafts.CosmeticBatch1Raw.Replaced`: mesh `84125295032584`.)
+- **Screenshot:** a round cream hedgehog with a pink nose and a fan of red, teal and white pin-shaped spikes down its back. The spikes now read as pinball bumpers and pins, so it fits the name better than the first version, though the ball is not chrome.
 - **Catalog entry:**
   `add({ id = "PinballHedgehog", name = "Pinball Hedgehog", kind = "Pet", rarity = "Rare", model = "PinballHedgehog" })`
 
@@ -103,6 +103,132 @@ Names are all 18 characters or fewer. Ids are stable PascalCase, unused in the c
 
 Not made yet: `icon` for each item (a 512 x 512 reveal/Customize icon, see the `cosmetic-catalog` skill, step 6). The entries above leave `icon` out; add it when the items go live.
 
+## Batch 2: floating pets with idle animation
+
+12 cute pets that hover beside the player: 5 Common, 4 Rare, 2 Epic and 1 Legendary. Every prompt ended with the same style boilerplate as batch 1 and used `segmentation = none`. They were generated 3 at a time because 5 at once hit "Too Many Requests". Each follows the kawaii plush look the trend check asked for (big sparkly eyes, rosy cheeks, pastel colours). The donut and the UFO were re-rolled once because the first versions did not read.
+
+| id | Name | Rarity | Tris | Size (studs) | Motion style, hover | Idle tricks |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CloudPuff` | Cloud Puff | Common | 796 | 1.90 x 1.35 x 1.03 | Glide, hover 0.6 | Wiggle, Nod |
+| `BalloonBuddy` | Balloon Buddy | Common | 800 | 1.60 x 1.62 x 1.05 | Float, hover 0.8 | Twirl, Hop |
+| `PopcornBee` | Popcorn Bee | Common | 800 | 1.66 x 1.60 x 1.51 | Bounce, hover 0.4 | Hop, Wiggle |
+| `BubblegumJelly` | Bubblegum Jelly | Common | 800 | 1.60 x 1.79 x 1.52 | Glide, hover 0.5 | Nuzzle, Wiggle |
+| `DonutDrone` | Donut Drone | Common | 798 | 2.00 x 0.65 x 1.62 | Bounce, hover 0.4 | Twirl, Hop |
+| `CandyUfo` | Candy UFO | Rare | 1,500 | 1.94 x 1.60 x 1.95 | Float, hover 0.5 | Twirl, Wiggle |
+| `KiteKitty` | Kite Kitty | Rare | 1,476 | 1.80 x 2.03 x 0.58 | Glide, hover 0.8 | Nuzzle, Wiggle |
+| `StarSprite` | Star Sprite | Rare | 1,498 | 1.93 x 1.79 x 1.20 | Bounce, hover 0.6 | Twirl, Nuzzle |
+| `CosmicWhale` | Cosmic Whale | Rare | 1,500 | 1.60 x 1.14 x 1.60 | Glide, hover 0.5 | Nod, Nuzzle |
+| `CabinetBot` | Cabinet Bot | Epic | 2,426 | 1.70 x 1.93 x 1.10 | Float, hover 0.5 | Wiggle, Hop |
+| `StarBunny` | Star Bunny | Epic | 2,498 | 1.35 x 2.21 x 1.60 | Glide, hover 0.6 | Hop, Nuzzle |
+| `PrizeBear` | Prize Bear | Legendary | 3,960 | 1.95 x 1.87 x 2.00 | Float, hover 0.6 | Nod, Nuzzle |
+
+### CloudPuff (Pet, Common, 796 tris)
+- **Prompt:** A cute fluffy white cloud plush pet floating in the air, with a sleepy smiling face, rosy pink cheeks, two tiny stubby cloud arms, and a small light-blue raindrop charm on its side. Kawaii plush toy style, pastel colours, big sparkly eyes. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://121694196972100`, texture `rbxassetid://97293260808640`, published `71066687763608`.
+- **Screenshot:** A soft white cloud with a sleepy smile, pink cheeks and a blue raindrop; floats at shoulder height beside the avatar (tested on a real avatar in a playtest).
+- **Catalog entry:**
+  `add({ id = "CloudPuff", name = "Cloud Puff", kind = "Pet", rarity = "Common", model = "CloudPuff" })`
+
+### BalloonBuddy (Pet, Common, 800 tris)
+- **Prompt:** A cute round glossy red balloon pet floating in the air, with a happy smiling face, rosy pink cheeks, a small knotted tie at the bottom and a tiny yellow bow on top, and two small stubby arms. Kawaii plush toy style, pastel-bright colours, big sparkly eyes. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://77607136512550`, texture `rbxassetid://97361474455167`, published `79391264957591`.
+- **Screenshot:** A glossy red heart-shaped balloon with a face, pink cheeks, little arms and a yellow bow. Very readable and cheerful.
+- **Catalog entry:**
+  `add({ id = "BalloonBuddy", name = "Balloon Buddy", kind = "Pet", rarity = "Common", model = "BalloonBuddy" })`
+
+### PopcornBee (Pet, Common, 800 tris)
+- **Prompt:** A cute chubby bee pet floating in the air, whose round body is a fluffy buttery popcorn kernel with yellow and soft brown stripes, two tiny cream-coloured wings, big round black sparkly eyes, rosy cheeks and a small smile. Kawaii plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://93322461242964`, texture `rbxassetid://133221211157195`, published `95232160898592`.
+- **Screenshot:** A white popcorn puff on top of a yellow-and-red striped bee body with translucent cream wings. Cute and snack-themed.
+- **Catalog entry:**
+  `add({ id = "PopcornBee", name = "Popcorn Bee", kind = "Pet", rarity = "Common", model = "PopcornBee" })`
+
+### BubblegumJelly (Pet, Common, 800 tris)
+- **Prompt:** A cute small jellyfish plush pet floating in the air: a pastel bubblegum-pink dome head with white polka dots, big sparkly eyes, rosy cheeks, a tiny smile, and four short curly pink tentacles hanging below. Kawaii plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://136953518528520`, texture `rbxassetid://101553383640802`, published `98742360389843`.
+- **Screenshot:** A pink polka-dot dome with two big eyes and curling pink tentacles. Clear silhouette; the tentacles are a little spiky up close.
+- **Catalog entry:**
+  `add({ id = "BubblegumJelly", name = "Bubblegum Jelly", kind = "Pet", rarity = "Common", model = "BubblegumJelly" })`
+
+### DonutDrone (Pet, Common, 798 tris)
+- **Prompt:** A cute ring-shaped donut pet floating in the air, clearly a donut with a big round hole through the middle: pink strawberry frosting with rainbow sprinkles on a golden-brown dough ring, a happy smiling face with big sparkly eyes and rosy cheeks on the front, and two tiny mint-green propeller blades on little stubs at the sides. Kawaii plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://97088392657741`, texture `rbxassetid://138894104234399`, published `112320019484865`.
+- **Screenshot:** Re-rolled once (the first version was a pastel bun that did not read as a donut). Now a clear pink-frosted donut ring with sprinkles, a tiny face and two mint propeller blades. Flat and wide.
+- **Catalog entry:**
+  `add({ id = "DonutDrone", name = "Donut Drone", kind = "Pet", rarity = "Common", model = "DonutDrone" })`
+
+### CandyUfo (Pet, Rare, 1,500 tris)
+- **Prompt:** A cute tiny flying saucer pet in pastel silver and pink, with a clear bright light-cyan glass dome on top through which a smiling little lime-green alien blob with two big sparkly black eyes and a tiny antenna is clearly visible, a ring of round painted lights in pink, yellow and cyan around the rim, and a short rounded base. Kawaii toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://77549359937374`, texture `rbxassetid://128534018977593`, published `110946412895751`.
+- **Screenshot:** Re-rolled once; it was named Snack UFO until the re-roll. A pink saucer with a mint dome, a ring of pastel lights and three little legs. The alien inside did not come through, so it is a friendly pastel saucer, hence the name Candy UFO.
+- **Catalog entry:**
+  `add({ id = "CandyUfo", name = "Candy UFO", kind = "Pet", rarity = "Rare", model = "CandyUfo" })`
+
+### KiteKitty (Pet, Rare, 1,476 tris)
+- **Prompt:** A cute cat-faced diamond kite plush pet floating in the air: a lilac and teal diamond-shaped body with a smiling cat face, two pointed ears, big sparkly eyes, rosy pink cheeks, whiskers, and a short ribbon tail with three small pink bows. Kawaii plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://103566858572893`, texture `rbxassetid://129524763289330`, published `77401198869890`.
+- **Screenshot:** A lilac and teal diamond kite with a cat face, whiskers and a pink bow tail. One of the best: unmistakable silhouette.
+- **Catalog entry:**
+  `add({ id = "KiteKitty", name = "Kite Kitty", kind = "Pet", rarity = "Rare", model = "KiteKitty" })`
+
+### StarSprite (Pet, Rare, 1,498 tris)
+- **Prompt:** A cute tiny fairy sprite pet floating in the air: a big round head with two pastel pink hair buns, large sparkly eyes, rosy cheeks, a small round body in a soft star-shaped yellow dress, two pretty pink and cyan butterfly wings, and a tiny golden star wand in one hand. Kawaii chibi plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://106577066729587`, texture `rbxassetid://114849989682094`, published `90349113432820`.
+- **Screenshot:** A chibi fairy with pink hair buns, a yellow dress, pink-and-cyan wings and a star wand. Very cute.
+- **Catalog entry:**
+  `add({ id = "StarSprite", name = "Star Sprite", kind = "Pet", rarity = "Rare", model = "StarSprite" })`
+
+### CosmicWhale (Pet, Rare, 1,500 tris)
+- **Prompt:** A cute baby whale plush pet floating in the air: a round lilac and deep navy body with a starry night pattern of tiny golden stars, a pastel pink belly, big shiny eyes, rosy cheeks, a happy smile, small round fins and a curled tail fluke. Kawaii plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://85448826720480`, texture `rbxassetid://76670385357500`, published `105784259498265`.
+- **Screenshot:** A small plum-and-navy whale with a pink belly and a smile. The smallest of the Rares; the star pattern is faint.
+- **Catalog entry:**
+  `add({ id = "CosmicWhale", name = "Cosmic Whale", kind = "Pet", rarity = "Rare", model = "CosmicWhale" })`
+
+### CabinetBot (Pet, Epic, 2,426 tris)
+- **Prompt:** A cute little arcade cabinet robot pet hovering in the air: a chunky pastel purple mini arcade cabinet body with a round smiling pixel-style face on its glowing cyan screen, big sparkly pixel eyes and pink cheeks, a small red joystick antenna on top, two round yellow button hands, a tiny coin slot, and a small round hover pad underneath. Kawaii plush toy style, pastel colours, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://86431571715607`, texture `rbxassetid://72994429613969`, published `85582266031033`.
+- **Screenshot:** Added after the market-researcher run (it replaces Aurora Jelly). A purple mini arcade cabinet with a smiling cyan screen face, a red joystick antenna, bear-like ears and little hands. Arcade-native, with the purple accents an Epic should have.
+- **Catalog entry:**
+  `add({ id = "CabinetBot", name = "Cabinet Bot", kind = "Pet", rarity = "Epic", model = "CabinetBot" })`
+
+### StarBunny (Pet, Epic, 2,498 tris)
+- **Prompt:** A cute plush moon bunny pet floating in the air: soft lavender fur, long floppy ears shaped like glowing crescent moons with pink insides, a cream belly, big sparkly eyes, rosy cheeks, a happy smile, tiny paws holding a small golden star, and a fluffy cloud-shaped tail. Kawaii plush toy style, pastel colours, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://126072636297792`, texture `rbxassetid://72822872123382`, published `99252407832069`.
+- **Screenshot:** Planned as Moon Bunny; renamed because the ears came out as ordinary long ears. A lavender plush bunny with pink inner ears, a cream belly and a golden star in its paws. A distinct tall silhouette.
+- **Catalog entry:**
+  `add({ id = "StarBunny", name = "Star Bunny", kind = "Pet", rarity = "Epic", model = "StarBunny" })`
+
+### PrizeBear (Pet, Legendary, 3,960 tris)
+- **Prompt:** A cute plush teddy bear prize-mascot pet floating on a small fluffy cream cloud cushion: soft honey-caramel fur, a small shiny golden crown, a golden bow tie, a golden star medal on a red ribbon around its neck, big sparkly eyes, rosy cheeks, a big happy smile, tiny paws holding a large shiny golden prize ticket, and a few little golden stars around it. Showpiece look with gold accents. Kawaii plush toy style, pastel colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://137470951596055`, texture `rbxassetid://80556815216860`, published `121658295468211`.
+- **Screenshot:** Replaces the planned Ember Phoenix (see the trend check). A honey-coloured teddy on a cream cloud with a gold crown, bow tie and star medal, holding a golden ticket. A showpiece with gold accents and a different shape from the Arcade Dragon.
+- **Catalog entry:**
+  `add({ id = "PrizeBear", name = "Prize Bear", kind = "Pet", rarity = "Legendary", model = "PrizeBear" })`
+
+### Trend check (market-researcher run, 2026-11-01)
+Daniel asked that every new pet follows current trends and that the market researcher is involved. `docs/trends.md` had no pet guidance, so the `market-researcher` agent did a focused run and added nine trend rows, a "Cosmetics and pets" block and policy notes (see that file). **The evidence is thin:** almost every pet source is L-rated (fan wikis, trackers, SEO pages) and the Adopt Me wiki page failed to load, so these are hypotheses to check against equip rates, not facts. What it said about this batch:
+- **Kept as planned:** Cloud Puff, Balloon Buddy, Popcorn Bee, Bubblegum Jelly, Donut Drone (with a face), the UFO (friendly, no abduction beam), Kite Kitty (cats are the most repeated cute animal in 2026 pet releases, L), Star Sprite, Cosmic Whale and the bunny.
+- **Swapped:** Aurora Jelly (it repeated Bubblegum Jelly's silhouette, Epic needs a distinct one, and five of the 12 were sky or space) became **Cabinet Bot**, an arcade-native Epic.
+- **Changed:** the Legendary Ember Phoenix chick would have put two winged fire creatures among the four Legendaries, next to the Arcade Dragon. It became **Prize Bear**, a different shape. The phoenix chick is held for a later drop; it would be named "Ember Phoenix" because "Ember Phoenix Chick" is 19 characters.
+- **Themes to favour:** arcade, snack and café first, then cosy animals and dessert-animal hybrids, sky and space sparingly. **Avoid:** meme or franchise characters, real brands, creepy-cute pets, slot or casino imagery, anything that rates players' looks.
+- **Policy (H):** the paid-random-items page was updated 2026-10-30: pity systems and merge mechanics count as probability modifiers and must be shown numerically, and pet eggs are a named example. We have no pity and no merge. Rejected for this game: merge, mutation or ageing variants, trading, "retired pets rise in value" framing, hatching UI.
+
+### Pet motion (idle animation)
+The pets are single static meshes, so they are animated by code and not by keyframes (animation assets would have to be published by Daniel to the group). The system works for every pet, including the four already in the catalog.
+- `src/shared/PetMotion.luau` (pure; 178 Lune checks in `tests/specs/petmotion.spec.luau`) computes the pose. `src/client/PetAnimator.client.luau` feeds it the player's velocity each frame and moves the pet's anchor. The player's client owns the pet's physics, so everyone sees the movement and each client animates only its own pet. Tunables are in `Config.PetMotion`.
+- **Always on:** a bob and sway, a lazy drift for Glide pets, leaning nose-down and trailing behind when the player runs, rolling to the side when they strafe, and a springy hop when they jump.
+- **Idle tricks:** once the player has stood still for 3 to 6 seconds, the pet plays a short cute trick and then waits again. The tricks are Wiggle (a happy shake), Twirl (a full spin with a little lift), Hop (two quick hops), Nod (a "yes" nod) and Nuzzle (it floats over to the player and back). Each pet has two (see the table), so every pet has an idle animation of its own. A trick never starts while the player is moving, and each one ends back at rest.
+- **Styles:** Float (slow bob), Bounce (quicker and hoppier) and Glide (a lazy drift for jellies, clouds and kites).
+- **How a model picks them:** attributes on the Model: `PetStyle`, `PetHover` (extra height in studs) and `PetTricks` (a comma list). They are already set on the candidates. A model without attributes gets the Float style and that style's tricks.
+- **Checked in a playtest** with a candidate pet in the pet slot (Cloud Puff, then Prize Bear), read from the server: the idle bob and drift match the config (a y range of 0.54 for the Glide bob of 0.3, and an x and z drift of 0.4); a nod reached 0.23 rad of the 0.3 commanded, after raising the pet's orientation responsiveness from 12 to 45 (before that, tricks were damped to about a third); the Prize Bear's nuzzle moved it from x = 3.0 to 1.74 (toward the player) every 5 to 10 seconds; running at 16 studs/s leaned the pet 0.195 rad nose-down; and a jump kicked a hop. A screenshot showed the Cloud Puff floating at shoulder height beside the avatar. **Not verified:** how it looks to a second player over a real network, and on phones.
+- **Reduced motion:** there is no setting for it yet. The motion is small (a bob under 0.4 studs, tricks under 2.5 seconds). If the Select review wants one, `Config.PetMotion.TrickEvery` and the style amplitudes are the knobs.
+
+## Check before they go live
+- **Economy:** the pool would grow from 15 items to 37 (batch 1 and 2 together), and 19 of the 37 would be pets (4 in the catalog now, 3 pets in batch 1 and 12 in batch 2). The wheels pick a rarity first and then an item uniformly within it, so more items change variety and not the odds. Against the planned mix of 16 / 12 / 8 / 4, the pool would be Common 16 (6 now + 5 + 5), Rare 11 (4 + 3 + 4), Epic 7 (3 + 2 + 2) and Legendary 3 (2 + 1). That is inside the plan, but pets would be about half the pool. Run `economy-analyst` before registering, and decide with Daniel whether to launch with all of them or hold some for later drops. Open question 6 in `docs/trends.md` asks the same.
+- **Generated-mesh ownership** (see "Why they are held back") applies to all 22 candidates.
+- **Icons:** none are made yet.
+
 ## Build notes
 - **Structure:** Pets are a `Model` with a PrimaryPart `Body` (the MeshPart). Hats and back items are an `Accessory` with one `Handle` MeshPart and a `HatAttachment` or `BodyBackAttachment`. `CollisionFidelity = Box`, `CanCollide`, `CanQuery`, `CanTouch` off, `Massless` on, not anchored. Each candidate carries attributes `Rarity`, `Tris`, `MeshId`, `TextureId`, `PublishedAssetId`.
 - **Facing:** every generated mesh faces -Z at identity orientation (viewed head-on from -Z, faces and brims point at the camera), so pets and hats need no rotation. Back items attach on the handle's -Z face and show their +Z side from behind (as the existing ones do); `GiantToken` and `ClawPack` are built the other way round (straps on +Z), so their `BodyBackAttachment` sits on the +Z face and is turned 180 degrees.
@@ -122,14 +248,26 @@ If the place is lost: insert a `MeshPart`, set `MeshId` and `TextureID` from the
 | --- | --- | --- | --- |
 | TicketMouse | 133641168267866 | 89305145860876 | not returned |
 | CupcakeHat | 127109707637448 | 115933957557430 | 107489767886043 |
-| FizzCap | 137739707064348 | 79057080946780 | 91536445584945 |
-| TicketRollPack | 109991703829323 | 94788004494864 | 94522945559839 |
+| FizzCap | 95894795539825 | 128233670246623 | 70821397323893 |
+| TicketRollPack | 121024332885377 | 101191944405074 | 92966233875297 |
 | GiantToken | 87942061266309 | 120306670754567 | 111510301046537 |
-| PinballHedgehog | 84125295032584 | 77213071973049 | 83572723386409 |
+| PinballHedgehog | 129783815367075 | 80968206653555 | 102104894671906 |
 | NeonTopHat | 111795601342899 | 117079717869580 | 139231722048917 |
 | ClawPack | 93442576749762 | 103764532006338 | 129398280750007 |
 | Scoopus | 127403459141740 | 99901764122203 | 109584457264523 |
 | NeonWizardHat | 110843920847157 | 106256449004924 | 85704806676181 |
+| CloudPuff | 121694196972100 | 97293260808640 | 71066687763608 |
+| BalloonBuddy | 77607136512550 | 97361474455167 | 79391264957591 |
+| PopcornBee | 93322461242964 | 133221211157195 | 95232160898592 |
+| BubblegumJelly | 136953518528520 | 101553383640802 | 98742360389843 |
+| DonutDrone | 97088392657741 | 138894104234399 | 112320019484865 |
+| CandyUfo | 77549359937374 | 128534018977593 | 110946412895751 |
+| KiteKitty | 103566858572893 | 129524763289330 | 77401198869890 |
+| StarSprite | 106577066729587 | 114849989682094 | 90349113432820 |
+| CosmicWhale | 85448826720480 | 76670385357500 | 105784259498265 |
+| CabinetBot | 86431571715607 | 72994429613969 | 85582266031033 |
+| StarBunny | 126072636297792 | 72822872123382 | 99252407832069 |
+| PrizeBear | 137470951596055 | 80556815216860 | 121658295468211 |
 
 ## Mog emote ideas (briefs only)
 Text briefs, not animations: the animations must be made by Daniel and published to the group (Aether Sim Studio) so every player sees them. Each emote is a fixed-length clip (every player's clip is the same length), never mocking the other contestant, and skins one move slot (`MogMoves` families: `Aura` = Aura Farm, `Disrespect`, `Goofy`; an emote can also be the signature, which takes any family). Nothing here changes who wins.
