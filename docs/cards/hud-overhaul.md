@@ -17,6 +17,9 @@ Risk: normal (HUD1, HUD2, HUD3, HUD5, HUD6 are client-only). HUD4 becomes **high
 
 Build order = stage number. Each stage is its own card and its own commit. **Build HUD1 first.** UI files: `docs/ui/hud-overhaul.md` and `docs/ui/hud-overhaul.html`.
 
+## Decisions (Daniel, 2026-11-01, asked in chat)
+Pass 1 (HUD1-HUD6) was rejected as too text-heavy and not immersive; the stricter `ui-designer` bar (Immersion and Text load must reach 4) and the second pass in `docs/ui/hud-overhaul.md` replace it. Approved: **the revised build order** KIT2, HUD3a, HUD3b, HUD4, HUD5, HUD6a, HUD6b, HUD7, with ICON1 and COPY1 alongside; **C1** (results card 16 px right on phone landscape), **C2** (tournament card 160 px tall), **C3** (hide the HUD in menu mode on phones, ticket pill in menu titles, panels block taps); **D1** neon trim is allowed for walkable places as well as game identities (the style guide is updated); **D2** policy fine print is exempt from the 20-word budget; **D3** odds as a coloured bar plus a legend with the same names and exact numbers; **D4** the reveal's main button is "Wear"; **D5** the Spin! meter is a 10-bulb ring that fills with earned tickets only; **D6** the Customize mirror camera; **D7** Claude makes the ~50 white PNG icons and Daniel uploads them to the group (emoji fallbacks stay until then); **D8** adopt Tix, the ticket mascot (never on a purchase); **D9** the tournament copy changes (podium icons, the seat caption once, the Duels-off caption dropped, "Next one soon!"); **D10** the tablet caption for How to Play is "Help". Earlier answers stand: HUD1 approved and built (432e9a1); the Spin! bar counts earned tickets only.
+
 ## Acceptance criteria
 Devices: PL = phone landscape 750x381 (323 usable), PP = phone portrait 401x778, T = tablet 1375x1032. Measure with `scripts/studio/measure-ui.luau`. [spec] from game-designer, [ui] from ui-designer.
 

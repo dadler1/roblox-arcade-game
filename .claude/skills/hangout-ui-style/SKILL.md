@@ -8,7 +8,7 @@ description: Board Game Hangout's UI style guide - palette, fonts, text sizes, c
 All UI is built in code with `UI.make` and the helpers in `src/client/UI.luau`, because Rojo syncs scripts only. This guide covers the look. For layout mechanics use `roblox-ui` and `game-ui-ux`. For motion and juice use `game-feel`.
 
 ## Look
-Use a warm arcade at night: deep navy-purple panels, cream text, and one gold accent for whatever matters most. Shapes are soft and rounded, to match the stylised cartoon 3D models (see the 3D modeler's `projects/board-game-hangout/style.md`). Neon colours are only for a game's identity colour, such as its cabinet glow, never for general chrome.
+Use a warm arcade at night: deep navy-purple panels, cream text, and one gold accent for whatever matters most. Shapes are soft and rounded, to match the stylised cartoon 3D models (see the 3D modeler's `projects/board-game-hangout/style.md`). Neon colours are only for a game's identity colour, such as its cabinet glow, and (decided 2026-11-01, D1) for places a player can walk to: pink for the prize wheel, cyan for the arena, orange for the Snack Bar. Never for general chrome.
 
 ## Text budget and immersion (added 2026-11-01: the UI was too text-heavy and too flat)
 Players are 9-15, on phones, and often cannot chat. Show, don't tell.
