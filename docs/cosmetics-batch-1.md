@@ -236,7 +236,7 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 | `HoverRacer` | Hover Racer | Common | 800 | 1.44 x 1.10 x 1.94 | Float, hover 0.5 | Orbit, Wiggle |
 | `ShadesShark` | Shades Shark | Rare | 1,500 | 1.34 x 1.70 x 1.60 | Glide, hover 0.5 | Nod, Orbit |
 | `PulseWolf` | Pulse Wolf | Rare | 1,498 | 1.29 x 1.70 x 1.93 | Bounce, hover 0.5 | Hop, Nod |
-| `GamerGorilla` | Gamer Gorilla | Rare | 1,500 | 1.54 x 1.77 x 1.60 | Float, hover 0.5 | Wiggle, Hop |
+| `GamerGorilla` | Gamer Gorilla | Rare | 1,500 | 1.32 x 1.90 x 1.40 | Bounce, hover 0.4 | Hop, Wiggle |
 | `MechRaptor` | Mech Raptor | Epic | 2,492 | 1.08 x 1.80 x 2.50 | Float, hover 0.5 | Flip, Orbit |
 | `VoltEagle` | Volt Eagle | Epic | 2,490 | 2.11 x 1.60 x 1.33 | Glide, hover 0.8 | Orbit, Twirl |
 | `TrophyTitan` | Trophy Titan | Legendary | 3,750 | 1.82 x 2.24 x 1.70 | Float, hover 0.6 | Nod, Twirl |
@@ -283,10 +283,11 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 - **Catalog entry:**
   `add({ id = "PulseWolf", name = "Pulse Wolf", kind = "Pet", rarity = "Rare", model = "PulseWolf" })`
 
-### GamerGorilla (Pet, Rare, 1,500 tris), re-rolled without a hover base
-- **Prompt:** A cool chunky gorilla pet floating in mid-air sitting cross-legged, no base, nothing under it: a big rounded dark grey-blue gorilla with a lighter face, a confident closed-mouth grin, a red and black gaming headset with a boom microphone, thick arms holding a chunky arcade game controller with colourful buttons, and a wide barrel chest. Friendly not scary, bold saturated colours. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://111436874435046`, texture `rbxassetid://106768726081886`, published `125466872809277`. (First version: mesh `123916021451420`.)
-- **Screenshot:** a squatting grey-blue gorilla with a blue face, a red headset and a game controller in both hands, no base. Clear and gentle-tough, with the controller as the hero feature.
+### GamerGorilla (Pet, Rare, 1,500 tris), re-rolled twice
+- **Why:** the first re-roll held the controller low with its buttons facing the viewer, so the gorilla could not see it ("doesn't make sense", Daniel). Two options were generated: the gorilla holding the controller up in front of its chest (the generator again turned the buttons outward, so that did not fix it), and the gorilla cheering with the controller raised above its head like a trophy (chosen).
+- **Prompt:** A cool chunky gorilla pet floating in mid-air, cheering with both thick arms raised high above its head and holding a large chunky game controller up in the air like a trophy, the controller's buttons and thumbsticks facing up and forward so they are clearly visible, the gorilla looking proud with a big closed-mouth grin: a big rounded dark grey-blue gorilla with a lighter blue face, a red and black gaming headset with a boom microphone, and a wide barrel chest. Friendly not scary, bold saturated colours. No base, nothing under it. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://122003088976256`, texture `rbxassetid://99101338811049`, published `96686312145195`. (Earlier versions in `ArtDrafts.CosmeticBatch1Raw.Replaced`: `GamerGorilla_v1` mesh `123916021451420`, `GamerGorilla_v2` mesh `111436874435046`; the rejected chest-hold option is in `CosmeticBatch1Raw`, published `87931465954071`.)
+- **Screenshot:** a blue gorilla in a red headset lifting a big dark game controller overhead in both hands like a trophy, with the buttons and sticks facing out. Reads clearly from the front and makes sense as a pose; the gorilla is now a brighter blue than the grey-blue of the first versions.
 - **Catalog entry:**
   `add({ id = "GamerGorilla", name = "Gamer Gorilla", kind = "Pet", rarity = "Rare", model = "GamerGorilla" })`
 
@@ -375,7 +376,7 @@ If the place is lost: insert a `MeshPart`, set `MeshId` and `TextureID` from the
 | HoverRacer | 91426575328837 | 117153716136680 | 88685372279604 |
 | ShadesShark | 94339885790312 | 108199360394859 | 127498091120628 |
 | PulseWolf | 124904735689450 | 79175139611388 | 78904957398724 |
-| GamerGorilla | 111436874435046 | 106768726081886 | 125466872809277 |
+| GamerGorilla | 122003088976256 | 99101338811049 | 96686312145195 |
 | MechRaptor | 132473177712744 | 93747264237173 | 125253498519604 |
 | VoltEagle | 83727448809530 | 123537338821128 | 102699678820124 |
 | TrophyTitan | 128573748677535 | 126783250519266 | 107878002259294 |
