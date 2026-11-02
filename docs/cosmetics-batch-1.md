@@ -236,7 +236,7 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 | `HoverRacer` | Hover Racer | Common | 800 | 1.44 x 1.10 x 1.94 | Float, hover 0.5 | Orbit, Wiggle |
 | `ShadesShark` | Shades Shark | Rare | 1,500 | 1.34 x 1.70 x 1.60 | Glide, hover 0.5 | Nod, Orbit |
 | `PulseWolf` | Pulse Wolf | Rare | 1,498 | 1.29 x 1.70 x 1.93 | Bounce, hover 0.5 | Hop, Nod |
-| `GamerGorilla` | Gamer Gorilla | Rare | 1,500 | 1.32 x 1.90 x 1.40 | Bounce, hover 0.4 | Hop, Wiggle |
+| `GamerGorilla` | Gamer Gorilla | Rare | 1,500 (two parts) | 1.31 x 1.70 x 1.26 | Bounce, hover 0.4 | Hop, Wiggle |
 | `MechRaptor` | Mech Raptor | Epic | 2,492 | 1.08 x 1.80 x 2.50 | Float, hover 0.5 | Flip, Orbit |
 | `VoltEagle` | Volt Eagle | Epic | 2,490 | 2.11 x 1.60 x 1.33 | Glide, hover 0.8 | Orbit, Twirl |
 | `TrophyTitan` | Trophy Titan | Legendary | 3,750 | 1.82 x 2.24 x 1.70 | Float, hover 0.6 | Nod, Twirl |
@@ -283,11 +283,13 @@ Daniel's feedback on batch 2: the pets were very cute but cutesy and girly, and 
 - **Catalog entry:**
   `add({ id = "PulseWolf", name = "Pulse Wolf", kind = "Pet", rarity = "Rare", model = "PulseWolf" })`
 
-### GamerGorilla (Pet, Rare, 1,500 tris), re-rolled twice
-- **Why:** the first re-roll held the controller low with its buttons facing the viewer, so the gorilla could not see it ("doesn't make sense", Daniel). Two options were generated: the gorilla holding the controller up in front of its chest (the generator again turned the buttons outward, so that did not fix it), and the gorilla cheering with the controller raised above its head like a trophy (chosen).
-- **Prompt:** A cool chunky gorilla pet floating in mid-air, cheering with both thick arms raised high above its head and holding a large chunky game controller up in the air like a trophy, the controller's buttons and thumbsticks facing up and forward so they are clearly visible, the gorilla looking proud with a big closed-mouth grin: a big rounded dark grey-blue gorilla with a lighter blue face, a red and black gaming headset with a boom microphone, and a wide barrel chest. Friendly not scary, bold saturated colours. No base, nothing under it. (+ boilerplate)
-- **Assets:** mesh `rbxassetid://122003088976256`, texture `rbxassetid://99101338811049`, published `96686312145195`. (Earlier versions in `ArtDrafts.CosmeticBatch1Raw.Replaced`: `GamerGorilla_v1` mesh `123916021451420`, `GamerGorilla_v2` mesh `111436874435046`; the rejected chest-hold option is in `CosmeticBatch1Raw`, published `87931465954071`.)
-- **Screenshot:** a blue gorilla in a red headset lifting a big dark game controller overhead in both hands like a trophy, with the buttons and sticks facing out. Reads clearly from the front and makes sense as a pose; the gorilla is now a brighter blue than the grey-blue of the first versions.
+### GamerGorilla (Pet, Rare, 1,500 tris), re-rolled four times; two parts
+- **History:** (1) on a hover disc, holding the controller with its buttons facing the viewer; (2) crouched, no base, controller buttons still facing out; (3) cheering with the controller overhead and a chest-hold option with a red controller, neither picked. Daniel liked the crouched one (2) best but asked that it hold the red controller from the chest-hold option, with the controller facing the gorilla "like it's playing a video game", and noticed it had a tail or two things sticking out behind (two blue spikes at the back of its feet) and that the first composition looked like it was handing the controller to someone else (the controller was turned the wrong way round).
+- **What was tried to reuse the exact controller:** `segment_mesh` on the crouched gorilla and on the red-controller gorilla. It cut the controller out as a thin hollow shell with only the outer surface (no back side), so it cannot be turned to face the gorilla. So the exact mesh from that option cannot be used.
+- **Final build:** a new gorilla generated empty-handed with its hands clasped at the belly, a smooth rounded back and no tail (from behind it shows only the tips of two feet; the first versions had blue spikes there), plus a separate controller mesh, a red toy gamepad (150 tris, scaled 1.5x) held in front of the belly. The controller is turned so its bumper edge points away from the gorilla and its buttons face the gorilla's face, tilted up 55 degrees; from the front the viewer sees the back of the controller, as if the gorilla is playing a game. The two parts are welded; the gorilla body is the PrimaryPart.
+- **Prompts:** gorilla: A cool chunky gorilla pet floating in mid-air, sitting hunched forward with its legs folded forward under its belly so the feet are in front and nothing is behind it, both big hands held together at belly height palms up and empty, head tilted down to look at its hands: a big rounded dark grey-blue gorilla with a lighter blue face and chest, a red and black gaming headset with a boom microphone, a confident closed-mouth grin. Perfectly smooth rounded back and bottom, no tail, no bumps or spikes behind. Friendly not scary, bold saturated colours. No base, nothing under it, no objects in its hands. (+ boilerplate). Controller: A chunky video game controller in deep fire-engine crimson red plastic with a glossy finish (a strong dark red like a ripe cherry or a red racing car, definitely not pink and not light), lying flat with its top face pointing straight up: a wide rounded body with two thick grips at the sides, two black round thumbsticks, a black plus-shaped direction pad on the left, four small round buttons on the right in yellow, green, blue and white, two shoulder bumpers on the back edge. No logos, no letters, no numbers, no cable. (+ boilerplate, without "bright")
+- **Assets:** gorilla mesh `rbxassetid://99826519298487`, texture `rbxassetid://74833624660395`, published `88886320285226` (1,350 tris). Controller mesh `rbxassetid://97765196737935`, texture `rbxassetid://138203353273515`, published `90735856700816` (150 tris). Earlier versions in `ArtDrafts.CosmeticBatch1Raw.Replaced` (`GamerGorilla_v1` to `_v3`).
+- **Screenshot:** a dark blue gorilla in a red headset, hunched over, looking down at a red-pink game controller held in front of its belly with the buttons toward its face; from behind a smooth round back. **Colour caveat:** the generator keeps painting the controller a rose red, lighter than the red controller on the rejected option, and a MeshPart's Color does not tint a textured mesh. If it must be a strong red, it needs another generation or a recolour of the texture.
 - **Catalog entry:**
   `add({ id = "GamerGorilla", name = "Gamer Gorilla", kind = "Pet", rarity = "Rare", model = "GamerGorilla" })`
 
@@ -376,7 +378,8 @@ If the place is lost: insert a `MeshPart`, set `MeshId` and `TextureID` from the
 | HoverRacer | 91426575328837 | 117153716136680 | 88685372279604 |
 | ShadesShark | 94339885790312 | 108199360394859 | 127498091120628 |
 | PulseWolf | 124904735689450 | 79175139611388 | 78904957398724 |
-| GamerGorilla | 122003088976256 | 99101338811049 | 96686312145195 |
+| GamerGorilla (body) | 99826519298487 | 74833624660395 | 88886320285226 |
+| GamerGorilla (controller) | 97765196737935 | 138203353273515 | 90735856700816 |
 | MechRaptor | 132473177712744 | 93747264237173 | 125253498519604 |
 | VoltEagle | 83727448809530 | 123537338821128 | 102699678820124 |
 | TrophyTitan | 128573748677535 | 126783250519266 | 107878002259294 |
