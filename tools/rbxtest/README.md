@@ -12,7 +12,7 @@ Forbidden words (case-sensitive): Mog, Arcade, Snake, Tournament, Regular, Hango
 
 ## Layout
 
-Directories are added by phase; `lune/` (Phase 1) and `templates/` exist so far, with `.luaurc` and `typedefs/` for the type checker.
+Directories are added by phase; `lune/` (Phase 1), `studio/`, `python/` and `skills/` (Phase 2) and `templates/` exist so far, with `.luaurc` and `typedefs/` for the type checker.
 
 ```
 tools/rbxtest/
@@ -24,9 +24,18 @@ tools/rbxtest/
     gridworld.luau        box obstacles answering workspace Raycast / Blockcast
     fakes/                signal, instance, net, player, datastore, marketplace,
                           collection, runservice, services
-  studio/     audit, contract, nav, budgets, console, perf,
-              ui_driver, beacons, rehearsal_core                   (Phases 2 to 4)
-  python/     studio-lock.py, report-receiver.py                   (Phase 2)
+  studio/     the L3 kit, run in Studio through execute_luau (Phase 2)
+    bootstrap.luau        the loader: a phase per call, in Edit by loadstring, in a playtest by require
+    rehearsal_core.luau   the phase runner: datamodel check, rows, one JSON part per phase
+    audit.luau            result rows { id, ok, detail, numbers }, JSON-safe shaping, summary
+    contract.luau         a world against a contract file: names, tags, counts by attribute
+    budgets.luau          parts, lights, GUIs and an estimate of triangles per root against a budgets file
+    nav.luau              reachability with PathfindingService, with ring points for targets inside props
+    console.luau          the log against an allowlist with reasons and phases; line extraction
+    assets.luau           asset ids in a tree and ContentProvider:PreloadAsync over them
+    perf.luau             frame times, instances and memory at named camera positions
+    (ui_driver, beacons: Phases 3 and 4)
+  python/     report-receiver.py (Phase 2; studio-lock.py stays in the game's scripts/studio for now)
   templates/  test-plan.md, report.md, contract.schema.json
   skills/     studio-rehearsal/SKILL.md                            (Phase 2)
   typedefs/   analysis-only stubs for the Lune built-ins the kit requires
@@ -56,6 +65,17 @@ Everything here runs under Lune with no engine. A game's runner installs a "worl
 - **Tested by** `tests/specs/rbxtest_lune.spec.luau` (the scheduler, instance tree, signals, remotes, players, data store, marketplace, collection, run service, fuzz and asserts) and kept honest by the mutation list in the game's `tests/mutation/`.
 
 To use the kit in a new game: copy `tools/rbxtest/`, give the game's loader `install`/`uninstall`/`containers`, write a small adapter (service start order, builders for the world objects the services look for) and add scenarios. `docs/testing.md` has the checklist.
+
+## The Studio kit (L3)
+
+A scripted rehearsal runs from a Studio playtest through `execute_luau`, one **phase** per call; each phase posts its result rows to a localhost receiver. The kit is generic, the game supplies an adapter.
+
+- **Receiver.** `python tools/rbxtest/python/report-receiver.py` listens on 127.0.0.1:34891 and serves `/kit/<name>.luau` and `/adapter/<name>` to Studio, `/sync` (hashes of the repo's scripts, to prove Studio holds the same code), `/src/<script>`, files each phase (`POST /report?run=&part=`) under `reports/<date>/<run>/` and merges a run (`/report/summary?run=`). It also holds the venue backup routes the game's older scripts use.
+- **Loading.** In Edit the bootstrap is fetched and compiled with `loadstring`; the first phase (`prepare`, the adapter's) calls `rt.installKit()`, which puts the kit and the adapter into `ReplicatedStorage.RbxtestKit` as ModuleScripts, because `loadstring` is off in a playtest. In a playtest the bootstrap is `require`d from that folder (cloned, so each call is fresh). HTTP works in Edit and on the server only; a client phase files its part through `ReplicatedStorage.RbxtestRelay`, a RemoteEvent that `rt.openRelay()` creates in the first server phase. `rt.removeKit()` takes the kit away again; the adapter's closing phase checks the place is as it started. The phase `refresh` installs the kit again during a playtest, to fix an adapter without restarting.
+- **Phases.** The adapter returns `{ phases = { [id] = { datamodel = "Edit" | "Server" | "Client", run = function(ctx) end, report = false? } } }`. `rehearsal_core.run` checks the datamodel, gives `ctx` (`check`, `add`, `use`, `waitFor`, `adapterJson`, `state`, `note`, `rt`), catches errors as a failed row, posts the part and answers with a few lines. The full list of `rt` members is in the header of `rehearsal_core.luau`.
+- **Audits.** Each module builds rows `{ id, ok, detail, numbers }` and takes the engine through an `env` argument, so the pure parts run under Lune: `tests/specs/rbxtest_studio.spec.luau` covers them on fake trees and fake services, including the injected faults. The contract, budgets and console allowlist are JSON in the game's `tests/adapters/`; `templates/contract.schema.json` describes the contract.
+- **Tested by** `tests/specs/rbxtest_studio.spec.luau` and, for the game's files, `tests/specs/adapters.spec.luau`.
+- **Procedure** for an agent: `skills/studio-rehearsal/SKILL.md`.
 
 ## Templates
 

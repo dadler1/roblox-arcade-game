@@ -1,0 +1,75 @@
+---
+name: studio-rehearsal
+description: Board Game Hangout's scripted Studio rehearsal (rbxtest L3). One run performs the venue cutover on the playtest copy, runs the audits (stations, seats, wheel, contract, budgets, reachability, assets, zone grade, regulars, first hint, a casual mog, a tournament to its champion, the console) and files a pass/fail table. Use before a venue stage, at the VR9 cutover, and for any card that touches the venue, stations, the wheel, the regulars or the mog arena.
+---
+
+# Studio rehearsal (this game)
+
+The generic procedure is `tools/rbxtest/skills/studio-rehearsal/SKILL.md`; this file is the game's exact sequence. The code is `tests/adapters/rehearsal.luau`; it never requires a server module (requiring `Shared.Net` from the plugin context re-creates the Remotes), it talks to the game through `game.ServerStorage.DevCommands`.
+
+Read the `Testing in Studio` section of `CLAUDE.md` first. The run takes about 4 minutes and about 16 `execute_luau` and play calls (the manual rehearsal took about 40). Phase ids are in `code`.
+
+## Before
+
+1. `python scripts/studio/studio-lock.py acquire <owner> "studio rehearsal"` (exit 1: someone is in Studio; wait and retry, never override).
+2. `list_roblox_studios` for the `studio_id` (place "The Mog Arcade"). Check Rojo: `tasklist | grep -i rojo`. If Rojo is down, `scripts/studio/push-scripts.py` pushes changed files (see `scripts/studio/README.md`); Daniel clicks Connect again later.
+3. Start the receiver in the background (Bash `run_in_background`): `python tools/rbxtest/python/report-receiver.py`. Check `curl -s http://127.0.0.1:34891/ping` answers `ok`. It serves the kit and the adapter to Studio and files the reports in `reports/<date>/<run>/` (git-ignored).
+
+## The phases
+
+Every call is `execute_luau`, naming the phase and the run id (`prepare` is called with `"new"` and answers with `RUN <id>`). In the **Edit** datamodel (`prepare`, `restore`, `finish`):
+
+```lua
+return loadstring(game:GetService("HttpService"):GetAsync("http://127.0.0.1:34891/kit/bootstrap.luau", true))()("PHASE", "RUN")
+```
+
+In the **Server** and **Client** datamodels of the playtest (`loadstring` is off there; `prepare` installed the kit as ModuleScripts):
+
+```lua
+return require(game.ReplicatedStorage.RbxtestKit.bootstrap:Clone())("PHASE", "RUN")
+```
+
+The phase `refresh` (Server datamodel) installs the kit from the receiver again, to pick up a fixed adapter without restarting the playtest. A client phase files its part through the server datamodel, so run `boot` first.
+
+| # | Phase | Datamodel | What it does |
+|---|---|---|---|
+| 1 | `prepare` | Edit | compares every Studio script with the repo (`/sync`; a difference stops the run), snapshots the place (live Venue, staged VenueV2, folders), then sets `Config.Venue.Layout` to `"redesign"` in the Studio copy of Config |
+| 2 | start play | | `start_stop_play` with `is_start` true |
+| 3 | `boot` | Server | waits for DevCommands and the player, audits the pre-cutover world, prints the cutover marker, runs `("cutover")` with `retireOld`, waits for the stations to register, respawns at the new spawn, rebinds the tournament (`("tournament","rebind")`), restarts the regulars (`("regulars","restart")`) |
+| 4 | `world` | Server | `("audit")` (stations by type, seats, wheel, pad, regulars), the contract diff, budgets, reachability from the spawn to every seat, the wheel, the pad and the podium; a fresh profile and the server's view of the first-session hint |
+| 5 | `client_world` | Client | the first-session hint beacon, the wheel by tag, assets, the zone grade (Prize Hall against the loop), the wheel spun as Basic, Epic and SuperEpic, performance at three views |
+| 6 | `stations` | Server | sits at one station of each of the 10 game types and starts the solo ones |
+| 7 | `mog_start` | Server | `("mog","win")` against the practice bot |
+| 8 | `mog_beats` | Client | waits for the end of the cutscene and checks every beat started within 100 ms of its plan (the `suspense` beat is 55 to 70 ms late by design of the message path; the others land within 18 ms) |
+| 9 | `tournament_start` | Server | `("tournament","auto")`: sign-up, bracket |
+| 10 | `tournament_wait` | Server | waits up to 120 s for the champion (a tournament takes 30 to 50 s); if it says "call tournament_wait again", do. Make this its own call, not one call with `tournament_start`: that once timed out |
+| 11 | `server_console`, `client_console` | Server, Client | the console budget against `tests/adapters/console-allowlist.json` |
+| 12 | stop play | | `start_stop_play` with `is_start` false |
+| 13 | `restore` | Edit | puts Config back to `"current"` and compares the place with the snapshot |
+| 14 | `finish` | Edit | the receiver merges the run; the answer is the PASS/FAIL line and every failing row |
+
+Notes on a failing run:
+- `prepare` fails on `sync` when Rojo has not synced: fix that first. Do not run the Server phases on stale scripts.
+- A phase that raised shows `FAIL <phase>/error` with the error; the other rows of that phase are still filed.
+- The console audit fails on any error or warning that is not on the allowlist. Add to the allowlist only with a reason (the spec `adapters.spec` insists), never to silence something new.
+- If the run is abandoned half way, still stop play and run `restore`: Config must read `Layout = "current"` again, and `restore` checks the place.
+
+## What is simulated
+
+- The cutover happens in the playtest copy (`VenueV2.cutover` through `("cutover")`); nothing is saved.
+- The tournament is real except that the player's own picks are made by the server through `MogService.devPick`, the handler a client pick reaches. The regulars pick for themselves, the cutscenes, results and Flex awards are the real ones.
+- Seats are taken through `StationService`, the wheel is spun through the same remote as the client; nobody clicks a button.
+
+## After
+
+1. Write `docs/reviews/<slug>-rehearsal.md` from `reports/<date>/<run>/report.json` using `tools/rbxtest/templates/report.md`: the table (id, result, numbers), the failures with what to do, what was simulated, what was not tested, the run time and the number of tool calls.
+2. Stop the receiver (by PID) and `python scripts/studio/studio-lock.py release <owner>`.
+
+## Hazards
+
+- Never `require` server modules from `execute_luau` (the Remotes hazard above); use DevCommands.
+- Edit is unavailable while playing: `prepare` and `restore` bracket the playtest.
+- One Studio user at a time, across sessions and agents.
+- Studio draws nothing when its window is minimised or hidden: perf numbers and screenshots are then useless.
+- A Studio restart gives a new `studio_id` and ends `rojo serve`.
+- Playtests use the test data store (`PlayerData_studio`); the run resets the test profile and grants tickets there, never in the live save.
