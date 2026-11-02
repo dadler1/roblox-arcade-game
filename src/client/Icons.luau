@@ -30,4 +30,7 @@ return {
 	zap = { glyph = "⚡", id = nil }, -- a lightning zap,
 	spring = { glyph = "🌀", id = nil }, -- and a spring squiggle
 	spinner = { glyph = "⏳", id = nil },
+	customize = { glyph = "👤", id = nil }, -- the HUD dock
+	emote = { glyph = "💃", id = nil },
+	wheel = { glyph = "🎡", id = nil },
 }

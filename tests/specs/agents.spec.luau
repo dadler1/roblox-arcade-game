@@ -73,6 +73,23 @@ return function(t)
 		t.check("the card pipeline never delegates to the Studio agents", pipeline:find("Never delegate to `playtester`", 1, true) ~= nil)
 	end
 
+	-- The UI agents hold the line on text load and immersion (Daniel, 2026-11-01: the UI was too
+	-- text-heavy and flat): the designer scores both and budgets words, the reviewer counts words and
+	-- looks at screenshots, the style guide states the limits.
+	do
+		local designer = fs.readFile(AGENT_DIR .. "/ui-designer.md")
+		for _, needle in { "Immersion", "Text load", "Text budget", "must score 4 or more", "Anti-patterns" } do
+			t.check("the ui designer requires " .. needle, designer:find(needle, 1, true) ~= nil)
+		end
+		local uiReviewer = fs.readFile(AGENT_DIR .. "/ui-reviewer.md")
+		for _, needle in { "Text census", "Immersion", "screenshot" } do
+			t.check("the ui reviewer checks " .. needle, uiReviewer:find(needle, 1, true) ~= nil)
+		end
+		local style = fs.readFile(".claude/skills/hangout-ui-style/SKILL.md")
+		t.check("the style guide has a text budget", style:find("Text budget and immersion", 1, true) ~= nil)
+		t.check("game-designer leaves the copy to the ui designer", fs.readFile(AGENT_DIR .. "/game-designer.md"):find("never copy", 1, true) ~= nil)
+	end
+
 	-- The review loop: the code reviewer reads the card pack, rates by shared
 	-- severities, writes its report and can re-review; the card pack carries the
 	-- lane, risk and status; the other reviewers report to docs/reviews.

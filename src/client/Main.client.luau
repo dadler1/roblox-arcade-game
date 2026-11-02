@@ -4,7 +4,6 @@
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 
@@ -16,6 +15,8 @@ local ArcadeLook = require(script.Parent.ArcadeLook)
 local Boards = require(script.Parent.Boards)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
+local HudLayout = require(Shared.HudLayout)
+local Icons = require(script.Parent.Icons)
 local Menus = require(script.Parent.Menus)
 local Mog = require(script.Parent.Mog)
 local Quests = require(script.Parent.Quests)
@@ -56,33 +57,13 @@ end)
 
 local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Parent = playerGui })
 
--- The menu buttons share one column in the bottom-left corner. On touch
--- screens it sits higher, clear of the movement thumbstick.
+-- The menu dock (card HUD1): Spin!, Customize, Emotes and How to Play. Where the
+-- buttons sit depends on the screen (HudLayout): a 2x2 icon grid under the ticket
+-- counter on a phone in landscape, an icon column on a phone held upright, a
+-- captioned column on a tablet. Nothing scales. The holder is a transparent
+-- full-screen frame, so the buttons use the Hud's own pixels.
 local UserInputService = game:GetService("UserInputService")
-local menuColumn = UI.make("Frame", {
-	Name = "MenuColumn",
-	AnchorPoint = Vector2.new(0, 1),
-	Position = if UserInputService.TouchEnabled then UDim2.new(0, 12, 1, -190) else UDim2.new(0, 12, 1, -12),
-	Size = UDim2.fromOffset(64, 4 * 64 + 3 * 8),
-	BackgroundTransparency = 1,
-	Parent = hud,
-})
-UI.make(
-	"UIListLayout",
-	{ Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Parent = menuColumn }
-)
-local columnScale = UI.make("UIScale", { Parent = menuColumn })
-local function fitColumn()
-	-- Shrink on short screens so the column never reaches the ticket counter.
-	local camera = workspace.CurrentCamera
-	local height = if camera then camera.ViewportSize.Y else 800
-	local reserved = if UserInputService.TouchEnabled then 190 + 80 else 12 + 80
-	columnScale.Scale = math.clamp((height - reserved) / menuColumn.Size.Y.Offset, 0.6, 1)
-end
-fitColumn()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitColumn)
-end
+local menuColumn = UI.make("Frame", { Name = "MenuColumn", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = hud })
 
 -- Buttons grow a little under the pointer and dip when pressed.
 local function bouncy(b: GuiButton)
@@ -102,23 +83,6 @@ local function bouncy(b: GuiButton)
 	b.MouseButton1Up:Connect(function()
 		to(1.06)
 	end)
-end
-
-local function hudButton(icon: string, label: string, order: number, onClick: () -> (), accent: Color3?): TextButton
-	local b = UI.button({
-		Name = label:gsub("[^%w]", "") .. "Button",
-		LayoutOrder = order,
-		Size = UDim2.fromOffset(64, 64),
-		Text = "",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = menuColumn,
-	}, onClick)
-	UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Panel), Parent = b })
-	UI.stroke(accent or UI.Colors.Accent, 2).Parent = b
-	UI.label({ Size = UDim2.fromScale(1, 0.68), Text = icon, Parent = b })
-	UI.label({ Position = UDim2.fromScale(0, 0.66), Size = UDim2.fromScale(1, 0.34), Text = label, Font = UI.BodyFont, MaxTextSize = 12, Parent = b })
-	bouncy(b)
-	return b
 end
 
 local function shopOffered(): boolean
@@ -175,10 +139,42 @@ local boostBadge = UI.label({
 })
 UI.corner(8).Parent = boostBadge
 
-hudButton("👤", "Customize", 1, Menus.openCustomize)
-hudButton("💃", "Emotes", 2, Menus.openEmotes)
-hudButton("❓", "How to Play", 3, Menus.openHowToPlay)
-local spinButton = hudButton("🎡", "Spin!", 4, Menus.openWheels, Color3.fromRGB(255, 70, 200))
+local DOCK = {
+	{ id = "Spin", name = "SpinButton", icon = "wheel", caption = "Spin!", open = Menus.openWheels },
+	{ id = "Customize", name = "CustomizeButton", icon = "customize", caption = "Customize", open = Menus.openCustomize },
+	{ id = "Emotes", name = "EmotesButton", icon = "emote", caption = "Emotes", open = Menus.openEmotes },
+	{ id = "HowToPlay", name = "HowtoPlayButton", icon = "help", caption = "How to Play", open = Menus.openHowToPlay },
+}
+local dockButtons: { TextButton } = {}
+for i, item in DOCK do
+	local button = UI.chunkyButton(menuColumn, { role = "secondary", text = "", icon = item.icon, maxTextSize = 28, onClick = item.open })
+	button.Name = item.name
+	button.LayoutOrder = i
+	dockButtons[i] = button
+end
+local spinButton = dockButtons[1]
+-- Spin! keeps its pink identity (never the gold primary).
+local spinStroke = spinButton:FindFirstChildOfClass("UIStroke") :: UIStroke
+spinStroke.Color = UI.Colors.Pink
+
+-- Sizes and places the dock for the current screen. Runs again when the screen changes shape.
+local function layoutDock()
+	local layout = HudLayout.dock(hud.AbsoluteSize, UserInputService.TouchEnabled, #dockButtons)
+	for i, button in dockButtons do
+		local item = DOCK[i]
+		local glyph = Icons[item.icon].glyph
+		button.Size = UDim2.fromOffset(layout.cell.X, layout.cell.Y)
+		button.Position = UDim2.fromOffset(layout.positions[i].X, layout.positions[i].Y)
+		button.Text = if layout.captions then glyph .. " " .. item.caption else glyph
+		local limit = button:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then
+			limit.MaxTextSize = if layout.mode == "narrow" then 34 elseif layout.mode == "wide" then 18 else 28
+		end
+	end
+end
+layoutDock()
+task.defer(layoutDock) -- the safe area is known one frame later
+hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutDock)
 
 -- Mog sits beside the ticket counter, not in the column: the column is already
 -- as tall as a phone in landscape allows.
@@ -205,7 +201,6 @@ end
 -- The ticket count pops when it changes, and the Spin! button pulses briefly
 -- once there are enough tickets for the cheapest wheel.
 local lastTickets: number? = nil
-local spinStroke = spinButton:FindFirstChildOfClass("UIStroke") :: UIStroke
 State.changed:Connect(function()
 	local tickets = State.profile.tickets
 	ticketLabel.Text = "🎟 " .. UI.formatNumber(tickets)
@@ -223,18 +218,23 @@ player:GetAttributeChangedSignal("ShopRestricted"):Connect(function()
 	spinButton:SetAttribute("CanSpin", State.spinnable() >= Config.Wheels[1].cost)
 end)
 -- A short pulse when a spin first becomes affordable, then it stops: no
--- constant pull toward the wheels. Off with reduced motion.
-local pulseUntil = 0
+-- constant pull toward the wheels. One 2.5 s tween; off with reduced motion.
+local spinBase = spinStroke.Thickness
+local spinPulse: Tween? = nil
 spinButton:GetAttributeChangedSignal("CanSpin"):Connect(function()
 	if spinButton:GetAttribute("CanSpin") and not GuiService.ReducedMotionEnabled then
-		pulseUntil = os.clock() + 2.5
-	end
-end)
-RunService.Heartbeat:Connect(function()
-	if os.clock() < pulseUntil then
-		spinStroke.Thickness = 2 + (math.sin(os.clock() * 4) + 1) * 1.2
-	else
-		spinStroke.Thickness = 2
+		if spinPulse then
+			spinPulse:Cancel()
+		end
+		spinStroke.Thickness = spinBase
+		-- 0.625 s up and back, twice: 2.5 s in all
+		local pulse = TweenService:Create(
+			spinStroke,
+			TweenInfo.new(Config.Hud.SpinPulseSeconds / 4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 1, true),
+			{ Thickness = spinBase + Config.Hud.SpinPulseThickness }
+		)
+		spinPulse = pulse
+		pulse:Play()
 	end
 end)
 

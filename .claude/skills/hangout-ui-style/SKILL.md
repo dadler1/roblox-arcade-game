@@ -10,6 +10,14 @@ All UI is built in code with `UI.make` and the helpers in `src/client/UI.luau`, 
 ## Look
 Use a warm arcade at night: deep navy-purple panels, cream text, and one gold accent for whatever matters most. Shapes are soft and rounded, to match the stylised cartoon 3D models (see the 3D modeler's `projects/board-game-hangout/style.md`). Neon colours are only for a game's identity colour, such as its cabinet glow, never for general chrome.
 
+## Text budget and immersion (added 2026-11-01: the UI was too text-heavy and too flat)
+Players are 9-15, on phones, and often cannot chat. Show, don't tell.
+- **Text budget** (words visible at once, not counting item or player names and numbers): the HUD at rest has 0 words on a phone (icons and numbers) and at most 4 on a tablet; a toast or banner at most 6; a button 1 word or an icon; a menu title 3 words or fewer; a whole menu or panel at most 20. No sentence over 8 words in play. At most 3 text sizes per surface. Over budget means cut copy or use a picture, never a smaller font.
+- **Every row has a visual** (icon, art, thumbnail, bar, pips). No column of text-only rows, no paragraphs in panels.
+- **Immersion:** information lives in the world first (boards, cabinet screens, the prize wheel, the arena screens) and in panels second. Panels look like arcade objects (ticket stubs, marquee bulbs, cabinet bezels, neon trim from `UI.GameColors`, the ticket mascot), not flat dark rectangles. Each surface has one hero visual that is art, not text. Rewards burst and buttons answer with motion and sound. Cover-the-words test: can you tell what it is and what to do without reading?
+- **Anti-patterns:** a text label where an icon would do; an emoji as final art; the same grey card for every item; instructions where a demonstration (arrow, beam, pulse) would work; explaining a reward instead of showing it.
+- `ui-designer` scores Immersion and Text load and must reach 4 on both; `ui-reviewer` counts the words on the live GUI and looks at a screenshot of every surface.
+
 ## Tokens (already in `UI.luau`; add new ones there, never inline)
 | Token | Value | Use |
 |---|---|---|

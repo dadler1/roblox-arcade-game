@@ -776,11 +776,11 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 		exitMatch(m, if noResult then "report" else "end")
 	end
 
-	-- A tournament match tells its bracket who took it (nil: a draw or an abort).
+	-- A tournament match tells its bracket who took it (nil: a draw or an abort) and who walked out of it, if anyone.
 	local onDone = m.onDone
 	if onDone then
 		m.onDone = nil
-		task.spawn(onDone, winnerId, drawn)
+		task.spawn(onDone, winnerId, drawn, if leaver then leaver.id else nil)
 	end
 
 	-- The stage direction: the winner cheers; the loser is launched, then gets a friendly wave.
@@ -1077,7 +1077,7 @@ local function run(m: any)
 end
 
 -- `options.tournament` marks a bracket match (no rematch button); `options.onDone`
--- is called once with the winner's id (nil for a draw or an abort); `options.marks` are
+-- is called once with the winner's id (nil for a draw or an abort) and the id of whoever walked out; `options.marks` are
 -- the stage's two floor positions for that bracket match. `options.rematch` with
 -- `options.layout` and `options.marks` continues the same pair without a warp.
 startMatch = function(a: any, b: any, options: any?)
@@ -1634,10 +1634,10 @@ end
 -- A tournament match (TournamentService): both sides are in the bracket, which
 -- they joined or are regulars. Each spec is { player = Player } or { regular =
 -- <Regulars entry>, character = <its rig> }; two regulars are settled by
--- TournamentRules.simulate instead. `onDone(winnerId, drawn)` runs once when the
+-- TournamentRules.simulate instead. `onDone(winnerId, drawn, leaverId)` runs once when the
 -- mog ends. `stageMarks` are the two floor positions they stand on (spec 1, spec 2).
 -- Returns the match handle, or nil and why ("busy" | "npc").
-function MogService.startTournament(specA: any, specB: any, onDone: (number?, boolean?) -> (), stageMarks: { Vector3 }?): (any?, string?)
+function MogService.startTournament(specA: any, specB: any, onDone: (number?, boolean?, number?) -> (), stageMarks: { Vector3 }?): (any?, string?)
 	local function partOf(spec: any): any
 		if spec.player then
 			return partFor(spec.player)

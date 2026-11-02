@@ -14,6 +14,8 @@
 --  * A played match ends with `report`; a draw is settled by a seeded coin, and
 --    a match that runs too long is settled the same way (event "matchAbort").
 --  * A player who leaves mid-bracket gives their next match away as a walkover.
+--  * Flex is paid only to players who finish their matches: one who walks out of a
+--    played match, or lets it run out the clock, earns nothing (`quit`).
 --  * Rewards are fixed Flex points by placing (Config.Tournament.Flex): never
 --    tickets, never random. Nothing here is staked.
 --  * Nothing on the screen names a loser negatively; a finished match reads
@@ -37,6 +39,7 @@ export type Entrant = {
 	npc: boolean?,
 	regular: any?,
 	out: boolean?,
+	quit: boolean?, -- walked out of a played match, or let it time out: no Flex
 	place: string?,
 }
 
@@ -310,8 +313,9 @@ function T:_finish(index: number, winner: Entrant, how: string, now: number)
 end
 
 -- A played match ended. `winnerId` is nil for a draw (a seeded coin decides).
+-- `quitId` is the player who walked out of it, if one did: they earn no Flex.
 -- Ignored unless that match is live. Returns true if it was applied.
-function T:report(index: number, winnerId: number?, now: number): boolean
+function T:report(index: number, winnerId: number?, now: number, quitId: number?): boolean
 	local m = self.matches[index]
 	if self.phase ~= "bracket" or not m or m.state ~= "live" then
 		return false
@@ -319,6 +323,11 @@ function T:report(index: number, winnerId: number?, now: number): boolean
 	local winner = nil
 	if winnerId ~= nil then
 		winner = if m.a.id == winnerId then m.a elseif m.b.id == winnerId then m.b else nil
+	end
+	for _, e in { m.a, m.b } do
+		if quitId ~= nil and e.id == quitId and not e.npc then
+			e.quit = true
+		end
 	end
 	local how = "played"
 	if not winner then
@@ -347,6 +356,12 @@ function T:_runBracket(now: number)
 	for i, m in self.matches do
 		if m.state == "live" and now - m.liveSince > cfg.MatchTimeoutSeconds then
 			self:_emit("matchAbort", { index = i })
+			-- Nobody finished it: neither player is paid for this run.
+			for _, e in { m.a, m.b } do
+				if not e.npc then
+					e.quit = true
+				end
+			end
 			self:_finish(i, self:_coin(i), "timeout", now)
 			return
 		end
@@ -406,11 +421,11 @@ function T:tick(now: number): { any }
 end
 
 -- Who got what, once the tournament is in Results: { { entrant, place, flex } },
--- champion first. Players who left the bracket and regulars earn nothing.
+-- champion first. Players who left the bracket or walked out of a match, and regulars, earn nothing.
 function T:placings(): { any }
 	local out = {}
 	for _, e in self.entrants do
-		if e.place and not e.npc and not e.out then
+		if e.place and not e.npc and not e.out and not e.quit then
 			table.insert(out, { entrant = e, place = e.place, flex = TournamentRules.flexFor(e.place) })
 		end
 	end
@@ -460,6 +475,9 @@ function T:statusFor(id: number): string?
 	end
 	if e.out then
 		return nil
+	end
+	if e.quit then
+		return "You left your match. Watch the rest from the stands."
 	end
 	if self.phase == "results" then
 		if e.place == "champion" then

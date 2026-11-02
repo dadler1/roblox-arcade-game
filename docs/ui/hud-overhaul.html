@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD overhaul (HUD1-HUD6) - mockup</title>
+<style>
+:root{
+  --panel:#1C1A26; --panel-light:#2C283A; --text:#F5F0E6; --muted:#AAA5B9;
+  --accent:#FFC440; --good:#5AC878; --bad:#E65050; --red:#E13737; --blue:#3278EB;
+  --ink:#0C0A16; --outline:#14101E; --on-accent:#281E0A; --white:#FFFFFF;
+  --pink:#FF46C8; --cyan:#3CE6FF; --green:#50FF8C; --orange:#FF8C32; --wood-rim:#C48848;
+  --font:"Fredoka One","Fredoka","Baloo 2","Nunito","Varela Round","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Gotham","Nunito","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#07060d;color:var(--text);font-family:var(--body);font-size:15px}
+header{padding:16px 20px;border-bottom:1px solid #2a2638;position:sticky;top:0;background:#07060dee;z-index:50}
+h1{font-family:var(--font);font-size:24px;margin:0 0 6px;color:var(--accent);font-weight:400}
+h2{font-family:var(--font);font-weight:400;font-size:20px;margin:24px 20px 6px}
+p.note{margin:4px 20px 10px;color:var(--muted);max-width:1100px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.controls button,.controls select,.controls label{font-family:var(--font);font-size:15px;background:var(--panel-light);color:var(--text);border:2px solid #3a3550;border-radius:999px;padding:6px 12px;cursor:pointer}
+.controls button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.controls .lab{color:var(--muted);font-family:var(--font);margin-left:6px}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:8px 20px 20px;align-items:flex-start}
+.dev-wrap{display:flex;flex-direction:column;gap:6px}
+.dev-cap{font-family:var(--font);color:var(--muted);font-size:14px}
+.scaler{position:relative;overflow:hidden;border-radius:18px;box-shadow:0 0 0 2px #2a2638}
+.device{position:absolute;left:0;top:0;transform-origin:0 0;
+  background:radial-gradient(ellipse at 50% 70%,#3a2f55 0%,#1b1530 45%,#0d0a18 100%);overflow:hidden}
+.device .floor{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(#24203a00,#2b2148 40%,#1d1730)}
+.device .cab{position:absolute;bottom:22%;width:70px;height:120px;border-radius:12px;background:#1a1628;box-shadow:0 0 0 3px var(--cyan),0 0 22px #3ce6ff55}
+.device .avatar{position:absolute;bottom:14%;left:50%;width:34px;height:70px;margin-left:-17px;border-radius:14px 14px 8px 8px;background:#e6b88a}
+.topbar{position:absolute;left:0;top:0;right:0;background:#0006;border-bottom:1px dashed #ffffff22}
+.topbar span{position:absolute;left:12px;top:12px;width:34px;height:34px;border-radius:10px;background:#ffffff22}
+.safe{position:absolute;left:0;right:0;bottom:0}
+.zone{position:absolute;pointer-events:none;border:2px dashed #ff467055;background:#ff46700f;display:none;color:#ff8aa0;font:12px var(--body);padding:4px}
+body.zones .zone{display:block}
+.abs{position:absolute}
+/* kit: chunkyButton, pill, panel */
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:16px;font-family:var(--font);
+  color:var(--text);background:var(--panel-light);outline:3px solid var(--outline);cursor:pointer;user-select:none;
+  background-image:linear-gradient(#ffffff1c,#00000026);box-shadow:inset 0 0 0 2px #ffffff40;transition:transform .12s ease-out;line-height:1.05;text-align:center;padding:0 10px}
+.btn:active{transform:scale(.94);transition:transform .08s ease-out}
+.btn.primary{background-color:var(--accent);color:var(--on-accent)}
+.btn.secondary{background-color:var(--panel-light)}
+.btn.quiet{background:transparent;outline:none;box-shadow:none;color:var(--muted)}
+.btn.destructive{background-color:var(--bad);color:#fff}
+.btn.disabled{opacity:.5;pointer-events:none}
+.btn.flow{position:relative}
+.pill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 10px;border-radius:999px;background:var(--panel-light);outline:2px solid var(--outline);font-family:var(--font);font-size:20px}
+.panel{position:absolute;background:var(--panel);border-radius:16px;outline:2px solid #504a64;padding:12px}
+.title{font-family:var(--font);font-size:26px;line-height:44px;height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.muted{color:var(--muted)}
+.f16{font-size:16px}.f18{font-size:18px}.f20{font-size:20px}.f26{font-size:26px}.f34{font-size:34px}.f48{font-size:48px}
+.fr{font-family:var(--font)}
+.toast{position:absolute;background:#1C1A26e6;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;padding:0 10px;text-align:center}
+.qtoast{outline:2px solid var(--accent)}
+/* HUD bits */
+.ticket{border-radius:999px;outline:2px solid var(--accent);background:linear-gradient(var(--panel-light),var(--panel));box-shadow:none;justify-content:flex-start;padding-left:10px;font-size:26px}
+.ticket .plus{position:absolute;right:8px;top:9px;width:30px;height:30px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:22px}
+.gain{position:absolute;width:56px;height:22px;border-radius:999px;background:var(--panel);outline:2px solid var(--outline);color:var(--good);
+  font-family:var(--font);font-size:18px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.spin{outline-color:var(--pink)!important}
+.bar{position:absolute;height:6px;border-radius:999px;background:var(--ink);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .4s ease-out}
+.bar.full i{background:var(--good)}
+.seat{width:32px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.seat.p{background:var(--panel-light);outline:2px solid var(--muted)}
+.seat.me{background:var(--accent);color:var(--on-accent)}
+.seat.free{border:2px dashed var(--muted)}
+.chiprow{display:flex;align-items:center;gap:8px;height:100%}
+.pulse{animation:pulse .83s ease-in-out 3}
+@keyframes pulse{50%{outline-width:4.4px;outline-color:#ff8ce0}}
+.rise{animation:rise .8s ease-out forwards}
+@keyframes rise{0%{opacity:0;transform:translateY(0)}12%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.popin{animation:popin .15s ease-out}
+@keyframes popin{from{transform:scale(.96)}to{transform:scale(1)}}
+.shrink{animation:shrink .15s ease-out;transform-origin:top right}
+@keyframes shrink{from{transform:scaleY(1.6)}to{transform:scaleY(1)}}
+.rm *,.rm *::before,.rm *::after{animation:none!important;transition:none!important}
+.rm .btn:active{transform:none}
+.rm .rise{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .btn:active{transform:none}
+  .rise{opacity:1}
+}
+.grid{display:grid;gap:8px}
+.tile{background:var(--panel-light);border-radius:8px;height:136px;outline:2px solid var(--muted);display:flex;flex-direction:column;align-items:center;padding:4px;font-size:16px;text-align:center;position:relative}
+.tile .art{width:72px;height:72px;border-radius:12px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:34px}
+.tag{position:absolute;bottom:4px;left:4px;right:4px;height:20px;border-radius:8px;background:var(--good);color:#0A2814;font-size:14px;line-height:20px}
+.rowcard{background:var(--panel-light);border-radius:12px;padding:10px;position:relative}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:6px 18px;margin:6px 20px 30px;color:var(--muted);font-size:14px}
+.legend b{color:var(--text);font-family:var(--font);font-weight:400}
+</style>
+</head>
+<body>
+<header>
+  <h1>HUD overhaul: HUD row, menu dock, tournament chip, menus on the kit</h1>
+  <div class="controls" id="stateBar">
+    <span class="lab">HUD state:</span>
+  </div>
+  <div class="controls">
+    <span class="lab">Try it:</span>
+    <button id="bGain">Win a match (+6)</button>
+    <button id="bQuest">Quest goal (+3)</button>
+    <button id="bSpend">Buy a snack (-5)</button>
+    <button id="bToast">Server notice (plain toast)</button>
+    <span class="lab">Zoom:</span>
+    <select id="zoom"><option value=".45">45%</option><option value=".6" selected>60%</option><option value=".8">80%</option><option value="1">100% (exact px)</option></select>
+    <label><input type="checkbox" id="rm"> Reduced motion</label>
+    <label><input type="checkbox" id="zonesT"> Show thumb zones and toast lane</label>
+  </div>
+</header>
+
+<p class="note">Sizes are exact device pixels at 100% zoom. The dashed band at the top is the Roblox top-bar inset (58 px); everything below it is the safe area the HUD uses. Phone landscape 750x381 (323 safe) is the binding layout. Buttons press-pop to 0.94. With reduced motion on (the checkbox or the OS setting) nothing moves and final values show at once. Tip: pick "Tournament card", then press "Server notice" to see the card yield to the toast.</p>
+<div class="row" id="devices"></div>
+
+<h2>Menus on the kit (HUD5, HUD6): phone landscape and phone portrait</h2>
+<div class="controls" id="menuBar" style="margin:0 20px"></div>
+<p class="note" id="menuNote"></p>
+<div class="row" id="menus"></div>
+
+<div class="legend">
+  <div><b>Dock (HUD1).</b> PL 2x2 46 px at x 12-112, y 72-172. PP column 56 px, bottom 190 above the safe bottom. Tablet 148x52 with captions. Spin! has a pink stroke and is never gold.</div>
+  <div><b>Ticket counter (HUD3).</b> Gains count up over 0.4 s and throw a "+N" pill (x 120-176, y 46-68). Spends change quietly. The spin bar counts earned tickets toward the Basic Wheel (50).</div>
+  <div><b>Tournament (HUD4).</b> Chip 378x52 at x 360-738 (PL). Card 160 tall (bottom y 172). When a toast needs the space, the card steps down to the chip; in portrait, tall quest toasts hide the chip until they leave.</div>
+  <div><b>Visibility (HUD2).</b> An open menu on a phone hides the HUD (the panel covers it). Results keep only the counter; on PL the results card moves 16 px right to clear it. The cutscene keeps only Skip, Report, Leave and toasts.</div>
+</div>
+
+<script>
+const DEV = {
+  pl:{name:"Phone landscape 750x381 (323 safe)", w:750, h:381, inset:58, lay:"compact"},
+  pp:{name:"Phone portrait 401x778 (720 safe assumed)", w:401, h:778, inset:58, lay:"narrow"},
+  t: {name:"Tablet 1375x1032 (974 safe)", w:1375, h:1032, inset:58, lay:"wide"}
+};
+const STATES = [
+  ["roam","Roam"],["card","Tournament card (sign-up)"],["chip","Chip (joined)"],["yield","Toast arrives: card yields"],
+  ["menu","Menu open"],["results","Results card"],["cutscene","Mog cutscene"],["game","In a game"]
+];
+let hudState = "roam", tickets = 38, shownFrac = 38/50;
+const rmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = () => rmQuery.matches || document.getElementById("rm").checked;
+
+function box(x,y,w,h,cls,html,style){return `<div class="${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${style||""}">${html||""}</div>`}
+function btn(x,y,w,h,role,html,extra,style){return box(x,y,w,h,"btn "+role+" "+(extra||""),html,style)}
+
+/* HUD1 dock + HUD3 spin bar */
+function dock(d,safeH){
+  const items=[["🎡","Spin!",true],["👕","Customize",false],["💃","Emotes",false],["❓","How to Play",false]];
+  const full = Math.min(tickets,50)/50;
+  let out="";
+  items.forEach((it,i)=>{
+    let x,y,w,h,icon,cap=false;
+    if(d.lay==="compact"){const p=[[12,72],[66,72],[12,126],[66,126]][i];x=p[0];y=p[1];w=h=46;icon=26}
+    else if(d.lay==="narrow"){x=12;w=h=56;y=safeH-190-248+i*64;icon=30}
+    else{x=12;w=148;h=52;y=safeH-190-232+i*60;icon=24;cap=true}
+    let inner;
+    if(cap && it[2]){
+      inner = `<span class="abs" style="left:10px;top:4px;font-size:22px">${it[0]}</span><span class="abs" style="left:42px;top:7px;font-size:18px">${it[1]}</span>`
+        + `<div class="bar ${full>=1?"full":""}" style="left:10px;top:${h-14}px;width:70px"><i data-bar style="width:${shownFrac*100}%"></i></div>`
+        + `<span data-barlab class="fr f16 abs" style="left:86px;top:${h-22}px;color:${full>=1?"var(--text)":"var(--muted)"}">${Math.min(tickets,50)} / 50</span>`;
+    } else if(cap){
+      inner = `<span style="font-size:${icon}px">${it[0]}</span><span style="font-size:18px;flex:1;text-align:left">${it[1]}</span>`;
+    } else {
+      inner = `<span style="font-size:${icon}px;margin-top:${it[2]?-8:0}px">${it[0]}</span>`;
+      if(it[2]){
+        const bw = d.lay==="compact"?34:40, ins = d.lay==="compact"?6:8;
+        inner += `<div class="bar ${full>=1?"full":""}" style="left:${ins}px;top:${h-ins-6}px;width:${bw}px"><i data-bar style="width:${shownFrac*100}%"></i></div>`;
+      }
+    }
+    out += btn(x,y,w,h,"secondary",inner,(it[2]?"spin":""),cap?"justify-content:flex-start;padding:0 10px":"padding:0");
+  });
+  return out;
+}
+function ticketBtn(){return btn(12,12,168,48,"","🎟 <span data-tix>"+tickets+"</span><span class='plus'>+</span>","ticket")}
+function hudRow(){
+  const on='<i style="width:8px;height:8px;border-radius:9px;background:var(--good);display:block"></i>';
+  const off='<i style="width:8px;height:8px;border-radius:9px;outline:2px solid var(--muted);display:block"></i>';
+  return ticketBtn()
+    + btn(188,12,48,48,"secondary",`<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:22px">📋</span><span style="display:flex;gap:4px">${on}${off}${off}</span></div>`,"","padding:0")
+    + btn(244,12,96,48,"secondary","✨ Mog","","font-size:22px");
+}
+
+/* HUD4 tournament */
+function tourRect(k,safeW){
+  if(k==="pp") return {chip:[12,128,377,52], card:[88,128,301,214]};
+  const x = safeW-12-378; return {chip:[x,12,378,52], card:[x,12,378,160]};
+}
+function chipHTML(k,safeW,joined){
+  const r=tourRect(k,safeW).chip;
+  const t='style="width:24px;height:24px"';
+  const seats = `<span style="display:flex;gap:4px">${joined?`<span class="seat me" ${t}>⭐</span>`:''}<span class="seat p" ${t}>👤</span><span class="seat free" ${t}></span>${joined?'':`<span class="seat free" ${t}></span>`}<span class="seat free" ${t}></span></span>`;
+  const action = joined? `<span class="btn quiet flow" style="width:80px;height:44px;font-size:20px">Leave</span>` : `<span class="btn primary flow" style="width:96px;height:44px;font-size:22px">Join</span>`;
+  return box(r[0],r[1],r[2],r[3],"panel shrink",`<div class="chiprow"><span style="font-size:24px">🏆</span>${seats}<span class="pill" style="height:32px;font-size:18px">⏱ 1:42</span><span style="flex:1"></span>${action}</div>`,"padding:4px 8px;outline:2px solid var(--accent)");
+}
+function cardHTML(k,safeW){
+  const r=tourRect(k,safeW).card, narrow = k==="pp";
+  const seats = `<span class="seat p">👤</span><span class="seat p">👤</span><span class="seat free"></span><span class="seat free"></span>`;
+  let html = `<div class="fr" style="height:28px;display:flex;align-items:center;gap:8px;color:var(--accent);font-size:${narrow?22:24}px">🏆 MOG TOURNAMENT</div>
+   <div style="height:32px;margin-top:8px;display:flex;align-items:center;gap:8px">${seats}<span class="muted f16" style="line-height:1.1">Free seats get a regular</span></div>
+   <div class="fr f16" style="height:20px;margin-top:4px">Win <span style="color:var(--accent)">⚡</span>25 · Final <span style="color:var(--accent)">⚡</span>15 · Play <span style="color:var(--accent)">⚡</span>10</div>`;
+  if(!narrow){
+    html += `<div style="height:44px;margin-top:8px;display:flex;gap:8px;align-items:center"><span class="pill">⏱ 1:42</span><span class="btn primary flow" style="flex:1;height:44px;font-size:22px">Join</span><span class="btn quiet flow" style="width:100px;height:44px;font-size:20px">Not now</span></div>`;
+  } else {
+    html += `<div style="height:44px;margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="pill">⏱ 1:42</span><span class="btn quiet flow" style="width:84px;height:44px;font-size:20px">Later</span></div>
+      <span class="btn primary flow" style="width:100%;height:44px;font-size:22px;margin-top:8px">Join</span>`;
+  }
+  return box(r[0],r[1],r[2],r[3],"panel popin",html,"padding:8px;outline:2px solid var(--accent)");
+}
+
+/* toasts, results, cutscene */
+function toastHTML(safeW,text,quest){
+  const w = quest? Math.min(safeW*.8,440) : Math.min(safeW*.8,520);
+  const h = quest? 64 : (text.length>60?56:40);
+  return box((safeW-w)/2,70,w,h,"toast"+(quest?" qtoast":""),quest?`<span style="font-size:30px">🐍</span><span style="flex:1;text-align:left;margin-left:8px"><span class="fr f20">Goal done!</span><br><span class="muted f16">Snake: 10 fruit</span></span><span class="fr f34" style="color:var(--accent)">+3</span>`:text);
+}
+function resultsHTML(k,safeW,safeH){
+  let w=400,h=290,x=(safeW-w)/2,y=(safeH-h)/2;
+  if(k==="pp"){w=369;h=Math.round(369*290/400);x=(safeW-w)/2;y=(safeH-h)/2}
+  if(k==="pl"){x+=16}
+  const bh=Math.max(44,Math.round(h*.18));
+  return box(x,y,w,h,"panel popin",`
+    <div class="muted f18 fr" style="text-align:center">Snake</div>
+    <div class="fr f34" style="text-align:center;color:var(--accent)">Nice run!</div>
+    <div class="f16" style="text-align:center">You scored 14</div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:8px 0"><span style="font-size:40px">🎟</span><span class="fr f48" style="color:var(--good)">+6</span></div>
+    <div class="muted f16" style="text-align:center">You can spin a prize wheel! Tap Spin!</div>
+    <span class="btn primary" style="left:${Math.round(w*.04)}px;bottom:16px;width:${Math.round(w*.5)}px;height:${bh}px;font-size:24px">Play again</span>
+    <span class="btn quiet" style="right:${Math.round(w*.04)}px;bottom:16px;width:${Math.round(w*.38)}px;height:${bh}px;font-size:22px">Leave</span>`,
+    "outline:3px solid var(--good);padding:16px;background:linear-gradient(var(--panel-light),var(--panel))");
+}
+function mogHud(safeW){
+  const x = safeW-8-332;
+  return btn(x,8,96,44,"secondary","Skip","","font-size:20px")+btn(x+104,8,124,44,"secondary","🏁 Report","","font-size:20px")+btn(x+236,8,96,44,"secondary","Leave","","font-size:20px");
+}
+function zones(safeW,safeH){
+  let z = box(0,safeH-150,safeW*.4,150,"zone","thumbstick zone (bottom 150 px)")+box(safeW*.7,safeH-150,safeW*.3,150,"zone","jump zone");
+  const w=Math.min(safeW*.8,520); z+=box((safeW-w)/2,70,w,56,"zone","toast lane y 70-126","border-color:#3ce6ff66;background:#3ce6ff0d;color:#9feaff");
+  return z;
+}
+function scene(){
+  return `<div class="floor"></div><div class="cab" style="left:22%"></div><div class="cab" style="left:62%;box-shadow:0 0 0 3px var(--pink),0 0 22px #ff46c855"></div><div class="avatar"></div>`;
+}
+function frame(k,content,id){
+  const d=DEV[k], z=zoom();
+  return `<div class="dev-wrap"><div class="dev-cap">${d.name}</div>
+    <div class="scaler" style="width:${d.w*z}px;height:${d.h*z}px">
+     <div class="device" style="width:${d.w}px;height:${d.h}px;transform:scale(${z})">${scene()}
+      <div class="topbar" style="height:${d.inset}px"><span></span></div>
+      <div class="safe" ${id?`id="${id}"`:""} style="top:${d.inset}px">${content}</div>
+     </div></div></div>`;
+}
+function renderDevice(k){
+  const d=DEV[k], safeW=d.w, safeH=d.h-d.inset, st=hudState;
+  let s="";
+  const showHud = ["roam","card","chip","yield"].includes(st) || (st==="menu" && k==="t");
+  if(st==="results") s+=ticketBtn();
+  if(showHud) s+=hudRow()+dock(d,safeH);
+  if(st==="card") s+=cardHTML(k,safeW);
+  if(st==="chip") s+=chipHTML(k,safeW,true);
+  if(st==="yield"){
+    if(k==="pp"){ s+=toastHTML(safeW,"",true); s+=`<div class="abs muted f16" style="left:12px;top:150px;width:377px;text-align:center">(chip hidden while the tall quest toast is up)</div>`; }
+    else { s+=chipHTML(k,safeW,false); s+=toastHTML(safeW,"This tournament is full."); }
+  }
+  if(st==="menu") s+= k==="t" ? menuPanel("wheels","t",safeW,safeH) : menuPanel("customizeEmpty",k,safeW,safeH);
+  if(st==="results") s+=resultsHTML(k,safeW,safeH);
+  if(st==="cutscene"){ s+=mogHud(safeW); s+=toastHTML(safeW,"Report sent. Thanks for keeping it friendly."); }
+  if(st==="game"){
+    const gw=Math.min(safeW*.92,900), gh=Math.min(safeH*.92,700);
+    s+=box((safeW-gw)/2,(safeH-gh)/2,gw,gh,"panel",`<div class="pill" style="position:absolute;left:12px;top:10px">⭐ 14</div><div class="btn quiet" style="right:8px;top:6px;width:100px;height:44px;font-size:20px">Forfeit</div><div class="muted fr f20" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">game screen (HUD hidden)</div>`,"background:var(--ink);outline:4px solid var(--green)");
+  }
+  s+=zones(safeW,safeH);
+  return frame(k,s,"safe-"+k);
+}
+function zoom(){return parseFloat(document.getElementById("zoom").value)}
+
+/* HUD5 / HUD6 menus */
+const MENU_LIST=[["wheels","Prize Wheels"],["prizes","Prizes & odds"],["reveal","Reveal"],["shop","Shop"],["shopLoading","Shop loading"],["customizeEmpty","Customize (empty)"],["customize","Customize"],["emotesSeated","Emotes (seated)"],["emotesEmpty","Emotes (empty)"],["snack","Snack Bar"],["howto","How to Play"],["guide","Guide"]];
+const CAPS={wheels:[560,640],prizes:[560,640],reveal:[560,640],shop:[520,600],shopLoading:[520,600],customizeEmpty:[620,640],customize:[620,640],emotesSeated:[420,520],emotesEmpty:[420,520],snack:[560,600],howto:[520,560],guide:[520,620]};
+let menuScreen="wheels";
+const ODDS={"Basic Wheel":"Common 70% · Rare 25% · Epic 4.5% · Legendary 0.5%","Epic Wheel":"Common 40% · Rare 40% · Epic 17% · Legendary 3%","Super Epic Wheel":"Common 10% · Rare 40% · Epic 38% · Legendary 12%"};
+function titleRow(t,pw,opts){
+  opts=opts||{};
+  const left = opts.back? `<span class="btn quiet" style="left:12px;top:12px;width:96px;height:44px;font-size:20px">◀ Back</span>`:"";
+  const tl = opts.back?104:0;
+  const pill = opts.tix? `<span class="pill" style="position:absolute;right:64px;top:16px">🎟 ${tickets}</span>`:"";
+  const tw = pw-24-tl-52-(opts.tix?100:0);
+  const wrap = opts.wrap? "white-space:normal;line-height:20px;font-size:18px;display:flex;align-items:center":"";
+  return left+`<div class="title abs" style="left:${12+tl}px;top:12px;width:${tw}px;${wrap}">${t}</div>`+pill+
+    `<span class="btn quiet" style="right:12px;top:12px;width:44px;height:44px;font-size:24px;padding:0">✕</span>`;
+}
+function menuPanel(name,k,safeW,safeH){
+  const cap=CAPS[name];
+  const pw=Math.min(safeW*.92,cap[0]), ph=Math.min(safeH*.88,cap[1]);
+  const x=(safeW-pw)/2, y=(safeH-ph)/2, bw=pw-24, bh=ph-24-52, narrow = k==="pp";
+  let title="",opts={},body="";
+  const tile=(e,n,c,tag)=>`<div class="tile" style="outline-color:${c}"><div class="art" style="background:${c}44">${e}</div><span>${n}</span>${tag?`<span class="tag">${tag}</span>`:""}</div>`;
+  const emptyState=(icon,line)=>`<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center"><span style="font-size:44px">${icon}</span><span class="f20 muted" style="max-width:360px">${line}</span><span class="btn secondary flow" style="width:180px;height:44px;font-size:22px">🎡 See prizes</span></div>`;
+  switch(name){
+    case "wheels": title="Prize Wheels"; opts.tix=true;
+      body = Object.keys(ODDS).map((n,i)=>{
+        const cost=[50,100,250][i];
+        if(!narrow) return `<div class="rowcard" style="height:116px;margin-bottom:8px">
+          <div style="width:62%"><div class="fr f26" style="height:28px">${n}</div><div class="muted f16" style="line-height:20px;height:40px;overflow:hidden">${ODDS[n]}</div></div>
+          <span class="btn primary" style="right:10px;top:10px;width:36%;height:44px;font-size:22px">Spin · ${cost} 🎟</span>
+          <span class="btn secondary" style="right:10px;top:62px;width:36%;height:44px;font-size:20px">Prizes &amp; odds</span></div>`;
+        return `<div class="rowcard" style="height:148px;margin-bottom:8px"><div class="fr f26" style="height:28px">${n}</div><div class="muted f16" style="line-height:20px;height:40px;margin-top:4px">${ODDS[n]}</div>
+          <div style="display:flex;gap:8px;margin-top:12px"><span class="btn secondary flow" style="flex:1;height:44px;font-size:18px">Prizes &amp; odds</span><span class="btn primary flow" style="flex:1;height:44px;font-size:20px">Spin · ${cost} 🎟</span></div></div>`;
+      }).join(""); break;
+    case "prizes": title="Super Epic Wheel: prizes &amp; odds"; opts.back=true; opts.wrap=narrow; {
+      const cols = narrow?3:5;
+      body = `<div style="height:${bh-52}px;overflow:hidden">
+        <div class="fr f20" style="color:#F0B428">Legendary · 12% · 3 prizes</div><div class="muted f16">Each prize: 4%</div>
+        <div class="grid" style="grid-template-columns:repeat(${cols},1fr);margin-top:6px">${tile("🐉","Ember Dragon","#F0B428")+tile("👑","Star Crown","#F0B428","Owned ✓")+tile("🪽","Gold Wings","#F0B428")}</div>
+        <div class="muted f16" style="margin-top:8px">Odds are rounded, so the odds shown may not add up to exactly 100%.</div></div>
+        <span class="btn primary disabled" style="left:0;right:0;bottom:0;height:44px;font-size:22px">Need 12 more 🎟</span>`; } break;
+    case "reveal": title="Prize Wheels";
+      body = `<div class="rowcard" style="width:90%;margin:0 auto;text-align:center;outline:2px solid #A050F0"><div style="font-size:${narrow?60:34}px">🎩</div><div class="fr f20" style="color:#A050F0">EPIC</div><div class="fr ${narrow?"f34":"f26"}">Neon Top Hat</div><div class="muted f16">New! Find it in Customize.</div></div>
+        <div style="display:flex;flex-direction:${narrow?"column":"row-reverse"};gap:8px;width:90%;margin:10px auto 0"><span class="btn primary flow" style="flex:${narrow?"none":"0.6"};height:44px;font-size:22px">Back to wheels</span><span class="btn quiet flow" style="flex:${narrow?"none":"0.4"};height:44px;font-size:22px">Done</span></div>`; break;
+    case "shop": case "shopLoading": title="Shop";
+      body = name==="shopLoading"? `<div class="fr f20 muted" style="text-align:center;margin-top:40px">⏳ Loading…</div>` :
+        [["Ticket Pack (Small)","+100 tickets","R$ 50"],["Ticket Pack (Medium)","+300 tickets","R$ 150"]].map(p=>`<div class="rowcard" style="height:64px;padding:8px;margin-bottom:8px;border-radius:8px"><div class="fr ${narrow?"f20":"f26"}">${p[0]}</div><div class="muted f16">${p[1]}</div><span class="btn secondary" style="right:8px;top:8px;width:32%;height:48px;font-size:20px">${p[2]}</span></div>`).join("");
+      body += `<div class="muted f16" style="position:absolute;left:0;right:0;bottom:0;line-height:19px">Tickets are spent on prize wheels with random prizes. Each wheel lists its prizes and odds. Everything in the game can be earned by playing.</div>`; break;
+    case "customizeEmpty": title="Customize"; body=emptyState("👕","Nothing yet. Play games to win tickets, then spin a prize wheel."); break;
+    case "customize": title="Customize";
+      body=`<div class="fr f20">Hats</div><div class="grid" style="grid-template-columns:repeat(${narrow?3:5},1fr);margin-top:6px">${tile("🎩","Neon Top Hat","#A050F0","Equipped ✓")+tile("🧢","Arcade Cap","#B4B4BE")+tile("🎀","Big Bow","#3C8CF0")}</div>`; break;
+    case "emotesSeated": title="Emotes";
+      body=`<div style="height:44px;border-radius:8px;background:var(--panel-light);display:flex;align-items:center;gap:8px;padding:0 12px" class="fr f18">🪑 Stand up to dance</div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">${["Happy Hop","Robot Wave","Victory Spin","Shy Wave"].map((n,i)=>`<span class="btn secondary flow disabled" style="height:${narrow?56:52}px;font-size:20px;outline-color:${["#B4B4BE","#3C8CF0","#A050F0","#B4B4BE"][i]}">${n}</span>`).join("")}</div>`; break;
+    case "emotesEmpty": title="Emotes"; body=emptyState("💃","No emotes yet. Play games to win tickets, then spin a prize wheel."); break;
+    case "snack": title="Snack Bar"; opts.tix=true;
+      body=`<div class="muted f16" style="line-height:19px;margin-bottom:6px">Pay with tickets. Click or tap a snack in your hands to eat it.</div>`+
+        [["🍿","Popcorn","Snack · 5 uses",5],["🥤","Fizzy Pop","Drink · 3 uses",8],["🍕","Pizza Slice","Snack · 4 uses",60]].map(s=>{const ok=tickets>=s[3];return `<div class="rowcard" style="height:64px;padding:8px;margin-bottom:8px;display:flex;align-items:center;gap:10px"><span style="font-size:34px;width:40px;text-align:center">${s[0]}</span><div style="flex:1;min-width:0"><div class="fr f20">${s[1]}</div><div class="muted f16">${ok?s[2]:"🎟 Need "+(s[3]-tickets)+" more tickets"}</div></div><span class="btn secondary flow ${ok?"":"disabled"}" style="width:32%;height:48px;font-size:20px">Buy · ${s[3]} 🎟</span></div>`}).join(""); break;
+    case "howto": title="How to Play"; {
+      const games=[["Checkers","Café · 2 players","var(--wood-rim)"],["Snake","Arcade · 1 player","var(--green)"],["Bagel Tennis","Arcade air hockey tables · sit at both ends · 2 players","var(--cyan)"],["Run and Escape","Arcade · 1 player","var(--pink)"],["Basket Toss","Arcade hoop machines · 1 player","var(--orange)"],["Brick Buddies","Arcade · 2 players, team up","var(--accent)"]];
+      body=`<div class="grid" style="grid-template-columns:${narrow?"1fr":"1fr 1fr"}">${games.map(g=>`<span class="btn secondary flow" style="min-height:${narrow?64:70}px;padding:6px 10px;flex-direction:column;gap:2px;outline-color:${g[2]}"><span class="f20">${g[0]}</span><span class="f16 muted" style="font-family:var(--body)">${g[1]}</span></span>`).join("")}</div>`; } break;
+    case "guide": title="Snake";
+      body=`<div class="f16 muted">Arcade · 1 player</div><div class="f16" style="margin-top:6px"><b>Goal</b>  Eat fruit and grow without hitting yourself.</div><div class="fr f20" style="color:var(--accent);margin-top:6px">How to play</div><div class="f16">•  Swipe or use the arrows to turn.</div>
+        <span class="btn quiet" style="left:0;bottom:0;width:120px;height:44px;font-size:20px">◀ Back</span>`; break;
+  }
+  return box(x,y,pw,ph,"panel popin",titleRow(title,pw,opts)+`<div class="abs" style="left:12px;top:64px;width:${bw}px;height:${bh}px;overflow:hidden">${body}</div>`);
+}
+const NOTES={wheels:"Odds text unchanged, now 16 px on 2 lines (it scaled to about 15 px on PL and 7 px on PP). Spin is primary, beside its odds; Prizes & odds is secondary. The ticket pill sits in the title row because the HUD hides while a menu is open on a phone.",
+  prizes:"Back is a 96x44 quiet chunky button (was 80x36). Spin stays pinned (shown in its disabled 'Need 12 more' state). On phones the rounding note and refunds sit at the end of the list at 16 px. The PP title wraps to 2 lines with a 16 px floor.",
+  reveal:"Unchanged layout (already kit): no spin-again, no shop link.",
+  shop:"Both packs secondary, Buy 48 tall, no gold anywhere. Footer copy byte-identical at 16 px; its height grows to fit (4 lines on PP).",
+  shopLoading:"Loading state.",
+  customizeEmpty:"Empty state: one line and one secondary See prizes button, which opens the odds-first wheel list (never the shop).",
+  customize:"Tile press uses the kit pop; the Equipped pill pops in on the profile push; a spinner shows while waiting, then Denied and a shake after 3 s.",
+  emotesSeated:"Seated: a strip with words and every emote disabled (today only a toast says it).",
+  emotesEmpty:"Same empty-state pattern as Customize.",
+  snack:"Buy is secondary and 48 tall (it measured 38: 0.8 of the row). Can't afford: disabled, and the note is Muted with the ticket icon (it was red).",
+  howto:"Each game's rim is its identity colour (WoodRim for board games). One column on PP, so the long 'where' lines wrap.",
+  guide:"Text 16 px minimum; Back 44 tall."};
+function renderMenus(){
+  document.getElementById("menus").innerHTML=["pl","pp"].map(k=>{const d=DEV[k];return frame(k,menuPanel(menuScreen,k,d.w,d.h-d.inset))}).join("");
+  document.getElementById("menuNote").textContent=NOTES[menuScreen];
+}
+function renderAll(){
+  document.getElementById("devices").innerHTML=["pl","pp","t"].map(renderDevice).join("");
+  renderMenus();
+}
+
+/* controls */
+const sb=document.getElementById("stateBar");
+function setState(id){hudState=id;sb.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.s===id));renderAll()}
+STATES.forEach(([id,label])=>{const b=document.createElement("button");b.textContent=label;b.dataset.s=id;if(id===hudState)b.classList.add("on");b.onclick=()=>setState(id);sb.appendChild(b)});
+const mb=document.getElementById("menuBar");
+MENU_LIST.forEach(([id,label])=>{const b=document.createElement("button");b.textContent=label;b.dataset.m=id;if(id===menuScreen)b.classList.add("on");
+  b.onclick=()=>{menuScreen=id;mb.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.m===id));renderMenus()};mb.appendChild(b)});
+document.getElementById("zoom").onchange=renderAll;
+document.getElementById("rm").onchange=e=>document.body.classList.toggle("rm",e.target.checked);
+document.getElementById("zonesT").onchange=e=>document.body.classList.toggle("zones",e.target.checked);
+
+/* HUD3 feedback demos: count-up, +N pill, spin bar, single pulse */
+function countTo(from,to){
+  const els=document.querySelectorAll("[data-tix]");
+  if(reduced()){els.forEach(e=>e.textContent=to);return}
+  const t0=performance.now(),dur=400;
+  function step(t){const p=Math.min(1,(t-t0)/dur),e=1-(1-p)*(1-p);const v=Math.round(from+(to-from)*e);els.forEach(x=>x.textContent=v);if(p<1)requestAnimationFrame(step)}
+  requestAnimationFrame(step);
+}
+function gainPill(n){
+  ["pl","pp","t"].forEach(k=>{const safe=document.getElementById("safe-"+k);if(!safe||!safe.querySelector("[data-tix]"))return;
+    const p=document.createElement("div");p.className="gain"+(reduced()?"":" rise");p.style.left="120px";p.style.top="46px";p.textContent="+"+n;safe.appendChild(p);
+    setTimeout(()=>p.remove(),800)});
+}
+function setBar(){
+  const frac=Math.min(tickets,50)/50, was=shownFrac;
+  document.querySelectorAll("[data-bar]").forEach(b=>{b.style.width=(frac*100)+"%";b.parentElement.classList.toggle("full",frac>=1)});
+  document.querySelectorAll("[data-barlab]").forEach(l=>{l.textContent=Math.min(tickets,50)+" / 50";l.style.color=frac>=1?"var(--text)":"var(--muted)"});
+  shownFrac=frac;
+  if(frac>=1&&was<1&&!reduced()) document.querySelectorAll(".spin").forEach(s=>{s.classList.remove("pulse");void s.offsetWidth;s.classList.add("pulse")});
+}
+document.getElementById("bGain").onclick=()=>{const f=tickets;tickets+=6;countTo(f,tickets);gainPill(6);setBar()};
+document.getElementById("bQuest").onclick=()=>{const f=tickets;tickets+=3;countTo(f,tickets);gainPill(3);setBar()};
+document.getElementById("bSpend").onclick=()=>{tickets=Math.max(0,tickets-5);document.querySelectorAll("[data-tix]").forEach(e=>e.textContent=tickets);setBar()};
+document.getElementById("bToast").onclick=()=>{
+  if(hudState==="card"){ setState("yield"); return; }
+  ["pl","pp","t"].forEach(k=>{const safe=document.getElementById("safe-"+k);if(!safe)return;const old=safe.querySelector(".toast");if(old)old.remove();
+    safe.insertAdjacentHTML("beforeend",toastHTML(DEV[k].w,"Finish what you're doing first."));const t=safe.querySelector(".toast");setTimeout(()=>t&&t.remove(),3000)});
+};
+renderAll();
+</script>
+</body>
+</html>
