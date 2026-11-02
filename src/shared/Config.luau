@@ -568,6 +568,16 @@ Config.MogCutscene = {
 	StreamTimeoutSeconds = 1, -- most the server waits for the pad to stream in before it moves a player
 	ReturnPendingSeconds = 15, -- a player who died or respawned is put back at their old spot if they spawn within this
 	PracticeBotDistance = 6, -- studs in front of the player where the practice bot's mark goes
+	-- The client's scripted mog (MogCutscene, MogStage).
+	LegacyPanelForStage = true, -- tournament matches keep the old pick panel until card MC6 gives them the cutscene; casual mogs never use it
+	HideGuis = { "Hud", "Tournament", "FirstHint", "Seat", "Menus" }, -- screens that step aside for a contestant during a mog (toasts stay: report receipts)
+	ExitFadeSeconds = 0.25, -- the dissolve when Done or Leave takes a player back to where they accepted (Full mode only)
+	WalkOnDelaySeconds = 0.1, -- after the warp, the client walks its own avatar onto its mark
+	NameMax = 14, -- characters of a display name shown on a sign
+	SignPopSeconds = 0.25, -- a sign or pip pops in (Full mode only)
+	SignSeconds = 1.4, -- how long a callout sign stays before it fades
+	SignFadeSeconds = 0.25,
+	PlaqueSeconds = 1.4, -- the name plaque during an intro close-up
 }
 
 -- The pick stage (MogStage, MogPedestals): three glowing pedestals in the world, built on the picker's client

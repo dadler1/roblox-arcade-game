@@ -219,6 +219,7 @@ Each card is one commit, built in this order. Run `ui-reviewer` on MC3 and MC4, 
   - [ ] Done returns the player to their previous spot.
   - [ ] Pad busy gives the singles layout.
 - **Test:** practice bot `win`, `lose` and `random`; a stopwatch log per beat; screenshots of beats 3, 8 and 12.
+- **Built (2026-11-01):** `MogScript` (the plan for each server message), `MogCutscene`, `MogSigns`, the old pick panel kept only for tournament matches (`LegacyPanelForStage`), portrait two-shot variants. Studio checks still to run.
 
 **MC5. Draft the 14 mog animations** (Art)
 - **What:** the pose data and the build script; the drafts for Daniel to publish; the ids in `MogMoves`; the `AdjustSpeed` normalisation.

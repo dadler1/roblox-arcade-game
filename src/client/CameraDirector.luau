@@ -30,6 +30,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local MogScript = require(Shared.MogScript)
 local MogShots = require(Shared.MogShots)
 
 local CameraDirector = {}
@@ -57,18 +58,23 @@ local function validMode(mode: any): boolean
 	return mode == "Full" or mode == "Calm" or mode == "Off"
 end
 
--- The mode in force: the player's choice, else Calm when Reduced Motion is on, else the default.
-function CameraDirector.getMode(): string
-	if chosenMode then
-		return chosenMode
-	end
+-- True when Roblox's Reduced Motion setting is on.
+function CameraDirector.reducedMotion(): boolean
 	local ok, reduced = pcall(function()
 		return GuiService.ReducedMotionEnabled
 	end)
-	if ok and reduced then
-		return "Calm"
-	end
-	return cfg.DefaultMode
+	return ok and reduced == true
+end
+
+-- The mode in force: the player's choice, else Calm when Reduced Motion is on, else the default
+-- (MogScript.resolveMode, which the spec covers).
+function CameraDirector.getMode(): string
+	return MogScript.resolveMode(chosenMode, CameraDirector.reducedMotion(), cfg.DefaultMode)
+end
+
+-- The player's own choice ("Full", "Calm" or "Off"), or nil while it follows Reduced Motion.
+function CameraDirector.getChosenMode(): string?
+	return chosenMode
 end
 
 -- `mode` is "Full", "Calm" or "Off"; nil goes back to the automatic choice.
@@ -280,6 +286,13 @@ local function begin(): any
 		end)
 	end
 	return s
+end
+
+-- Starts a session now (locking the controls) without queueing a shot. Idempotent.
+function CameraDirector.open()
+	if not session then
+		begin()
+	end
 end
 
 -- Queues the shots for a beat. `beatOrShot` is a beat name (all its shots, in

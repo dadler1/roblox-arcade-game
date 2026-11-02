@@ -1,8 +1,14 @@
 --!nonstrict
 -- The player's side of a mog (docs/arcade-plan.md section 3d): the Mog menu
--- (Duels on/off, challenge a friend, the emote for each move), the incoming
--- and outgoing challenge cards, the pick panel, the reveal, the end card with
--- the rematch button, a report button and a way out at any time.
+-- (Duels on/off, challenge a friend, the emote for each move, the camera), the
+-- incoming and outgoing challenge cards and the report sheet. These are the
+-- consent and safety screens, so they stay plain UI.
+--
+-- The mog itself is a directed cutscene (docs/mog-cutscene.md): MogCutscene plays
+-- it in the world, with the Leave pill and Report flag as its only screen UI. The
+-- old pick panel and end card below are kept ONLY for tournament matches, behind
+-- Config.MogCutscene.LegacyPanelForStage, until card MC6 gives the bracket the cutscene;
+-- a casual mog never shows them.
 --
 -- Everything shown comes from the server: move names from MogMoves, lines from
 -- MogMoves.Callouts. There is no text entry and no tally of wins or losses.
@@ -18,6 +24,7 @@ local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
 local CameraDirector = require(script.Parent.CameraDirector)
+local MogCutscene = require(script.Parent.MogCutscene)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -49,9 +56,25 @@ local gui: ScreenGui
 local toast: ((string, number?) -> ())? = nil
 
 local card: Frame? = nil -- the challenge card or the end card
-local panel: Frame? = nil -- the pick panel during a mog
+local panel: Frame? = nil -- the legacy pick panel during a tournament match
 local menu: Frame? = nil -- the Mog menu
 local match: any = nil -- the mog in progress
+
+-- The messages the cutscene plays once a casual mog has started.
+local CUTSCENE_KINDS = {
+	read = true,
+	picked = true,
+	opponentPicked = true,
+	pickRejected = true,
+	closing = true,
+	reveal = true,
+	over = true,
+	closed = true,
+	exit = true,
+	skipped = true,
+	opponentSkip = true,
+	opponentRematch = true,
+}
 
 local SLOT_LABELS = { Aura = "Aura Farm", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }
 
@@ -149,9 +172,24 @@ end
 -- Challenges ------------------------------------------------------------------
 
 local function showIncoming(msg: any)
-	local frame = makeCard(msg.name .. " wants to mog", "", 136)
+	local warp = Config.MogCutscene.WarpEnabled
+	local frame = makeCard(msg.name .. " wants to mog", "", if warp then 164 else 136)
 	local line = frame:FindFirstChild("Line") :: TextLabel
 	countdown(line, msg.seconds, "Answer in %ds")
+	if warp then
+		-- Accepting is consent to be moved to the challenge pad (and back afterwards), so the card says so.
+		UI.label({
+			Name = "Note",
+			Position = UDim2.fromOffset(0, 60),
+			Size = UDim2.new(1, 0, 0, 24),
+			Text = "You'll meet at the Mog pad.",
+			Font = UI.BodyFont,
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 18,
+			MinTextSize = 16,
+			Parent = frame,
+		})
+	end
 	buttonRow(frame, {
 		{
 			role = "primary",
@@ -187,7 +225,7 @@ local function showOutgoing(msg: any)
 	})
 end
 
--- The pick panel -----------------------------------------------------------------
+-- The legacy pick panel (tournament matches only, until card MC6) -------------------------
 
 local function scoreText(): string
 	return ("Read %d   You %d - %d %s"):format(match.read, match.mine, match.theirs, match.oppName)
@@ -406,7 +444,7 @@ local function onReveal(msg: any)
 	Sfx.play(if msg.winner == match.you then "Point" else "Collect", 0.5, 1)
 end
 
--- The end card --------------------------------------------------------------------
+-- The legacy end card (tournament matches only) ------------------------------------------
 
 local function showOver(msg: any)
 	local opponent = msg.opponent
@@ -576,8 +614,45 @@ buildMenu = function()
 		Parent = list,
 	})
 
+	-- The camera for the cutscene: Auto follows Reduced Motion; this lasts for the session.
+	section(list, "Mog camera", 4)
+	local chosenMode = CameraDirector.getChosenMode()
+	local cameraRow = row(list, 5)
+	UI.chunkyButton(cameraRow, {
+		role = "secondary",
+		text = if chosenMode then chosenMode else ("Auto (" .. CameraDirector.getMode() .. ")"),
+		size = UDim2.fromScale(1, 1),
+		onClick = function()
+			CameraDirector.setMode(if chosenMode == nil then "Full" elseif chosenMode == "Full" then "Calm" elseif chosenMode == "Calm" then "Off" else nil)
+			buildMenu()
+		end,
+	})
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 56),
+		Text = "Full moves the camera. Calm cuts between still shots. Off keeps your own camera. Resets when you rejoin.",
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 16,
+		MinTextSize = 16,
+		LayoutOrder = 6,
+		Parent = list,
+	})
+
 	-- Challenge: one tap; the other player has to accept.
-	section(list, "Challenge a friend", 3)
+	section(list, "Challenge a friend", 7)
+	if Config.MogCutscene.WarpEnabled then
+		UI.label({
+			Size = UDim2.new(1, 0, 0, 24),
+			Text = "You both meet at the Mog pad.",
+			Font = UI.BodyFont,
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 16,
+			MinTextSize = 16,
+			LayoutOrder = 8,
+			Parent = list,
+		})
+	end
 	local others = 0
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
@@ -709,22 +784,38 @@ function Mog.start(toastFn: (string, number?) -> ())
 			-- Studio's dev command: play a camera shot, beat or whole set over the pad.
 			CameraDirector.playDev(msg)
 		elseif kind == "incoming" then
-			if not match then
+			if not match and not MogCutscene.isActive() then
 				showIncoming(msg)
 			end
 		elseif kind == "outgoing" then
 			showOutgoing(msg)
 		elseif kind == "challengeEnded" then
-			if not match then
+			if not match and not MogCutscene.isActive() then
 				clearCard()
 			end
 			if msg.message and toast then
 				toast(msg.message, 3)
 			end
 		elseif kind == "start" then
-			CameraDirector.stop("start") -- a dev shot never runs into a real mog
+			if not MogCutscene.isActive() then
+				CameraDirector.stop("start") -- a dev shot never runs into a real mog
+			end
 			Mog.closeMenu()
-			showPanel(msg)
+			clearCard()
+			if msg.tournament and Config.MogCutscene.LegacyPanelForStage then
+				showPanel(msg)
+			else
+				clearPanel()
+				MogCutscene.start(msg, { toast = toast, openReport = Mog.openReport })
+			end
+		elseif not match and MogCutscene.isActive() and CUTSCENE_KINDS[kind] then
+			-- A casual mog: the cutscene plays it (read, picks, reveal, over, skip, rematch, exit, closed).
+			if kind == "read" then
+				logBeat("read", msg.read, msg.opensAt)
+			elseif kind == "reveal" then
+				logBeat("reveal", msg.read, msg.showAt)
+			end
+			MogCutscene.handle(msg)
 		elseif kind == "read" then
 			logBeat("read", msg.read, msg.opensAt)
 			onRead(msg)
@@ -754,9 +845,15 @@ function Mog.start(toastFn: (string, number?) -> ())
 			logBeat("reveal", msg.read, msg.showAt)
 			onReveal(msg)
 		elseif kind == "over" then
-			showOver(msg)
+			if msg.tournament then
+				showOver(msg) -- the legacy end card; a casual mog's end is the cutscene's
+			end
 		elseif kind == "closed" then
-			CameraDirector.stop("closed")
+			if MogCutscene.isActive() then
+				MogCutscene.handle(msg)
+			else
+				CameraDirector.stop("closed")
+			end
 			clearPanel()
 		elseif kind == "fx" then
 			local camera = workspace.CurrentCamera
