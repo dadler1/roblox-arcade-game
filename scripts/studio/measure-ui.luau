@@ -4,6 +4,7 @@
 -- wait for the round to start). Set the device simulator BEFORE starting play.
 -- Reports: buttons under 44 px, text under 16 px, elements off-screen, buttons
 -- closer than 8 px, and the pill row's width. Returns one string.
+-- For overlaps, clipping, text fit and the style checks use overlap-audit.luau.
 local UIS = game:GetService("UserInputService")
 local pg = game.Players.LocalPlayer.PlayerGui
 local vp = workspace.CurrentCamera.ViewportSize

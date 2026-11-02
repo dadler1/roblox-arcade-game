@@ -9,11 +9,12 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `push-scripts.py` | Pushes changed files into Studio when Rojo is down |
 | `venue-fingerprint.luau` | Run in the Edit datamodel; read-only count and hash of `Workspace.Venue` for backup checks |
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
+| `overlap-audit.luau` | Run in the Client datamodel during a playtest with a screen open: overlaps, clipped and off-screen elements, text overflow and the style checks (tap size, contrast, default look, fonts, palette, unlabelled buttons) for one screen state. Install snippet in its header |
 | `venue-backup.luau` | Run in the Edit datamodel; exports `Workspace.Venue` as JSON to `backups/`, restores it, fingerprints it |
 | `backup-receiver.py` | Localhost server that files those exports (start it first) |
 | `prizehall-check.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (VR5): part, light and SurfaceGui counts, the wheel's names and prompt, the claw slots (and a claw / soon text search), colliders and every mesh's measured size |
-| `studio-lock.py` | The Studio lock: `status`, `acquire <owner> <purpose>`, `release <owner>`. Only one session or agent uses Studio at a time; take the lock first. State is `.studio.lock` in the repo root (git-ignored); a lock older than 2 hours counts as free |
 | `sign-areas.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (signs follow-up): flood-fills each generated mesh's own blank sign area from its sign plate's centre and prints its size as fractions of the shell (what `SignStyle.Areas` holds). Re-run when a template is re-rolled |
+| `studio-lock.py` | The Studio lock: `status`, `acquire <owner> <purpose>`, `release <owner>`. Only one session or agent uses Studio at a time; take the lock first. State is `.studio.lock` in the repo root (git-ignored); a lock older than 2 hours counts as free |
 
 ## Automatic venue backup (no clicks)
 Claude can back up and restore the venue without Daniel saving anything. Studio can't write files, so a script in Studio sends the venue as JSON to a tiny localhost server that files it in `backups/` (git-ignored, newest 10 kept). One-time setup: Studio must be connected as an MCP server and `HttpService.HttpEnabled` on (it is in this place).
@@ -49,7 +50,7 @@ Restore test: open a copy of the `.rbxl` (or **Insert from File...** the `.rbxm`
    - Tablet: "iPad Pro M5 (13in)", viewport 1375x1032.
 2. Start the playtest (setters fail while playing).
 3. Server datamodel: `game.ServerStorage.DevCommands:Invoke("seat", "RunEscape_1")` (or open a menu from the Client datamodel), wait for the screen.
-4. Client datamodel: run `measure-ui.luau`. Take at most one screenshot per device class.
+4. Client datamodel: run `measure-ui.luau` and `overlap-audit.luau` (once per playtest, install its kit from the Server datamodel with the snippet in its header; the report receiver `python tools/rbxtest/python/report-receiver.py` must run). Do it for every state of every screen. Take at most one screenshot per device class.
 5. Stop the playtest, then `StopSimulationAsync()` and reset the orientation to `LandscapeLeft`.
 
 ## Known console noise
