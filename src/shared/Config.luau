@@ -120,6 +120,24 @@ Config.UIKit = {
 	PillHeight = 36, -- px
 }
 
+-- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
+-- and How to Play. A short screen gets a 2x2 icon grid under the ticket counter, a
+-- narrow one an icon column, a wide one a captioned column. Nothing is scaled.
+Config.Hud = {
+	DockOrder = { "Spin", "Customize", "Emotes", "HowToPlay" },
+	NarrowWidth = 600, -- px: narrower than this (and not short) is a phone held upright
+	CompactCell = 46, -- px: a compact grid cell
+	CompactTop = 72, -- px: below the ticket counter (12-60)
+	CompactLeft = 12,
+	NarrowCell = 56, -- px: a narrow column cell
+	WideSize = Vector2.new(148, 52), -- px: a wide column button
+	Gap = 8,
+	TouchBottomReserve = 190, -- px: kept free at the bottom of a touch screen (the thumb zone)
+	MouseBottom = 12,
+	SpinPulseSeconds = 2.5, -- the Spin! outline pulses this long once a spin becomes affordable
+	SpinPulseThickness = 3, -- px added to the outline at the peak
+}
+
 -- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.
 Config.Analytics = {
 	Enabled = true,
