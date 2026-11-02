@@ -19,7 +19,10 @@ return function(t)
 
 	local layout = VenueLayout.get("redesign")
 	local B = VenueBlockout
+	-- `plan` has every sign (the data checks run on all seven, so a disabled one is still validated); `live` is what the
+	-- dresser builds with Config.ArcadeSigns.Disabled (the Sports Court basketball sign is off for now).
 	local plan = Plan.build(layout, Upgrade.ledDashes)
+	local live = Plan.build(layout, Upgrade.ledDashes, Config.ArcadeSigns.Disabled)
 
 	t.equal("the Arcade floor's dressing is off until the kit is ready", Config.Venue.DressArcade, false)
 	t.equal("so are the station shells", Config.Venue.DressStations, false)
@@ -28,7 +31,36 @@ return function(t)
 	t.equal("two room signs: the Raceway and the Sports Court", #layout.roomSigns, 2)
 	local entries = Plan.bladeEntries(layout)
 	t.equal("a blade for every section and room sign", #entries, #layout.sections + #layout.roomSigns)
-	t.equal("seven blades", #plan.blades, 7)
+	t.equal("seven signs are planned with none disabled", #plan.blades, 7)
+	t.equal("the Sports Court sign is the one switched off", Config.ArcadeSigns.Disabled.SportsCourt, true)
+	t.equal("so six are built", #live.blades, 6)
+	t.equal("and the Sports Court is held back as data", #live.heldBlades, 1)
+	t.equal("the held sign is the Sports Court", live.heldBlades[1].name, "Sports Court")
+	local liveParts = {}
+	for _, p in live.parts do
+		liveParts[p.name] = true
+	end
+	local leaked = 0
+	for _, p in live.parts do
+		if string.sub(p.name, 1, 17) == "Blade_SportsCourt" then
+			leaked += 1
+		end
+	end
+	t.equal("no part of the disabled sign is built", leaked, 0)
+	local sixSame = 0
+	for _, p in plan.parts do
+		if string.sub(p.name, 1, 17) ~= "Blade_SportsCourt" and not liveParts[p.name] then
+			sixSame += 1
+		end
+	end
+	t.equal("every other part of the plan is still there", sixSame, 0)
+	t.equal("Memphis shapes hang where they did with the sign", #live.memphis, #plan.memphis)
+	for i, m in plan.memphis do
+		t.check("Memphis shape " .. i .. " has not moved", live.memphis[i].x == m.x and live.memphis[i].z == m.z)
+	end
+	t.equal("the disabled sign's lights are not built (8 of 9)", Plan.lightCount(live), Plan.lightCount(plan) - 1)
+	local back = Plan.build(layout, Upgrade.ledDashes, { SportsCourt = false })
+	t.equal("a false entry brings it back", #back.blades, 7)
 	local names = {}
 	for _, e in entries do
 		t.check(e.name .. " has a unique name", not names[e.name])
@@ -476,15 +508,15 @@ return function(t)
 		return nil
 	end)
 	local madeOfParts = 0
-	for _, p in plan.parts do
+	for _, p in live.parts do
 		madeOfParts += if p.tri then 2 else 1 -- a triangle is two wedges
 	end
 	t.equal("without the kit the part-made pieces still build", bare.parts, madeOfParts)
 	t.equal("and the three meshes are named as missing", #bare.missing, 3)
 	local result = Dress.dress(root, ctx, lookup)
 	t.equal("no template is missing", #result.missing, 0)
-	t.equal("the dresser builds exactly the planned parts", result.parts, Plan.partCount(plan))
-	t.equal("and exactly the planned lights", result.lights, Plan.lightCount(plan))
+	t.equal("the dresser builds exactly the planned parts", result.parts, Plan.partCount(live))
+	t.equal("and exactly the planned lights", result.lights, Plan.lightCount(live))
 	local dressModel = root.Arcade:FindFirstChild("ArcadeDress")
 	t.check("the dressing is one Model called ArcadeDress in the Arcade folder", dressModel ~= nil and dressModel.ClassName == "Model")
 	local count = 0
@@ -501,7 +533,7 @@ return function(t)
 			lights += 1
 		end
 	end
-	t.equal("nine lights in the Arcade outside the arena", lights, 9)
+	t.equal("eight lights in the Arcade outside the arena", lights, 8)
 	t.equal("every hook of the layout is still there", table.concat(VenueV2.missing(root), ", "), "")
 	local solid, moving = 0, 0
 	for _, d in dressModel:GetDescendants() do
@@ -525,7 +557,7 @@ return function(t)
 			end
 		end
 	end
-	t.equal("fourteen sign labels and one facade label (each has a shadow label under it)", labels, #plan.blades * 2 + 1)
+	t.equal("fourteen sign labels and one facade label (each has a shadow label under it)", labels, #live.blades * 2 + 1)
 	-- The bulbs: every one has its index, each sign is a tagged Model (a CutoverTag while staged), and the pattern has room to chase
 	local bulbParts, models = 0, 0
 	for _, m in dressModel:GetChildren() do
@@ -542,9 +574,9 @@ return function(t)
 			bulbParts += n
 		end
 	end
-	t.equal("seven sign models", models, 7)
+	t.equal("six sign models", models, 6)
 	local planned = 0
-	for _, b in plan.blades do
+	for _, b in live.blades do
 		planned += b.bulbs
 	end
 	t.equal("every planned bulb is built with its index", bulbParts, planned)

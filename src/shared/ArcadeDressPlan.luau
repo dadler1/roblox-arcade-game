@@ -352,8 +352,10 @@ local function addMemphis(plan: any, layout: any)
 			for _, p in placed do
 				ok = ok and (p.x - x) ^ 2 + (p.z - z) ^ 2 >= cfg.spacing ^ 2
 			end
-			for _, b in plan.blades do
-				ok = ok and (b.zone ~= room.zone or ArcadeDressPlan.distanceToSign(b, x, z) >= cfg.fromBlade)
+			for _, list in { plan.blades, plan.heldBlades } do
+				for _, b in list do
+					ok = ok and (b.zone ~= room.zone or ArcadeDressPlan.distanceToSign(b, x, z) >= cfg.fromBlade)
+				end
 			end
 			for _, c in columns do
 				ok = ok and (c.x - x) ^ 2 + (c.z - z) ^ 2 >= (cfg.fromColumn + c.size / 2) ^ 2
@@ -567,10 +569,24 @@ end
 -- The plan ----------------------------------------------------------------------------------------------------------
 
 -- `ledDashes` is ArcadeUpgrade.ledDashes (server module; passed in so this stays pure and shared).
-function ArcadeDressPlan.build(layout: any, ledDashes: any?): any
-	local plan = { parts = {}, meshes = {}, texts = {}, lights = {}, blades = {}, memphis = {}, unplaced = {} }
+-- The key of a sign in Config.ArcadeSigns.Disabled: its name without spaces ("Sports Court" -> "SportsCourt").
+function ArcadeDressPlan.signKey(name: string): string
+	return (string.gsub(name, "[^%w]", ""))
+end
+
+-- `disabled` is Config.ArcadeSigns.Disabled: signs whose key is true there are not built (their data, layout entry and
+-- sign code stay, so switching one back on is a one-line change). A disabled sign is still planned on a scratch plan, so the
+-- Memphis shapes hang exactly where they did with it and bringing it back moves nothing.
+function ArcadeDressPlan.build(layout: any, ledDashes: any?, disabled: any?): any
+	local plan = { parts = {}, meshes = {}, texts = {}, lights = {}, blades = {}, heldBlades = {}, memphis = {}, unplaced = {} }
 	for _, e in ArcadeDressPlan.bladeEntries(layout) do
-		ArcadeSignPlan.add(plan, layout, e, ArcadeDressPlan.accentStyle)
+		if disabled and disabled[ArcadeDressPlan.signKey(e.name)] then
+			local scratch = { parts = {}, meshes = {}, texts = {}, lights = {}, blades = {} }
+			ArcadeSignPlan.add(scratch, layout, e, ArcadeDressPlan.accentStyle)
+			table.insert(plan.heldBlades, scratch.blades[1])
+		else
+			ArcadeSignPlan.add(plan, layout, e, ArcadeDressPlan.accentStyle)
+		end
 	end
 	addFacade(plan)
 	addLeds(plan, layout, ledDashes)

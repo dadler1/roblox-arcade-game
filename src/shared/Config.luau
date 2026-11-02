@@ -64,6 +64,7 @@ Config.ArcadeSigns = {
 	Range = 80, -- studs from the camera: farther signs show their bulbs steady
 	MinQuality = 4, -- nothing animates at graphics quality level 3 or below (0 is Automatic)
 	Dim = 0.25, -- an unlit bulb's brightness as a fraction of a lit one
+	Disabled = { SportsCourt = true }, -- signs not built, by name without spaces; delete the entry (or set it false) to bring one back
 }
 
 Config.MaxPlayers = 24

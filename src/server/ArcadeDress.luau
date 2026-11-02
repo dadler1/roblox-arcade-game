@@ -207,7 +207,7 @@ end
 function ArcadeDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?)?): any
 	local find = lookup or VenueKit.template
 	local off = ctx.off
-	local plan = ArcadeDressPlan.build(ctx.layout, ArcadeUpgrade.ledDashes)
+	local plan = ArcadeDressPlan.build(ctx.layout, ArcadeUpgrade.ledDashes, Config.ArcadeSigns.Disabled)
 	local arcade = root:FindFirstChild("Arcade") or root
 	local old = arcade:FindFirstChild("ArcadeDress")
 	if old then
