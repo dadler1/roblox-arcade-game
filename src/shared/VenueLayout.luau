@@ -9,7 +9,7 @@
 --   "current"   TODAY's live venue (400 x 320). Only what the code reads from it:
 --               the regulars' aisle corners and the Arcade's dark-look bounds.
 --               This is what Config.Venue.Layout selects until the VR9 cutover.
---   "redesign"  the 480 x 390 venue with the non-rectangular 280 x 330 Arcade (layout v2).
+--   "redesign"  the 480 x 390 venue with the non-rectangular 272 x 306 Arcade (layout v2, packed).
 --
 -- Conventions: north is -z. A point is { x, z }. A polygon is a list of points, closed
 -- implicitly; zones are polygons (a rect { x0, x1, z0, z1 } is still accepted wherever a
@@ -497,20 +497,33 @@ end
 
 local function buildRedesign()
 	-- Zones (polygons) -----------------------------------------------------------------------
-	local shell = { { -210, -200 }, { 210, -200 }, { 240, -170 }, { 240, 170 }, { 220, 190 }, { -220, 190 }, { -240, 170 }, { -240, -170 } }
+	local shell = {
+		{ -210, -200 },
+		{ -40, -200 },
+		{ -40, -176 },
+		{ 206, -176 },
+		{ 232, -150 },
+		{ 232, 130 },
+		{ 240, 130 },
+		{ 240, 170 },
+		{ 220, 190 },
+		{ -220, 190 },
+		{ -240, 170 },
+		{ -240, -170 },
+	}
 	local zones = {
 		Lobby = { { -240, 130 }, { 240, 130 }, { 240, 170 }, { 220, 190 }, { -220, 190 }, { -240, 170 } },
-		Arcade = { { -40, -200 }, { 210, -200 }, { 240, -170 }, { 240, 130 }, { -40, 130 } },
+		Arcade = { { -40, -176 }, { 206, -176 }, { 232, -150 }, { 232, 130 }, { -40, 130 } },
 		EntranceTunnel = { { 64, 130 }, { 136, 130 }, { 115, 109 }, { 85, 109 } },
 		EntrancePlaza = { { 85, 109 }, { 115, 109 }, { 152, 72 }, { 152, 26 }, { 48, 26 }, { 48, 72 } },
 		Raceway = { { 136, 130 }, { 190, 130 }, { 190, 54 }, { 206, 38 }, { 152, 38 }, { 152, 72 }, { 115, 109 } },
-		PhotoRest = { { 190, 130 }, { 240, 130 }, { 240, 38 }, { 206, 38 }, { 190, 54 } },
+		PhotoRest = { { 190, 130 }, { 232, 130 }, { 232, 38 }, { 206, 38 }, { 190, 54 } },
 		PrizeHall = { { -40, 130 }, { 64, 130 }, { 85, 109 }, { 48, 72 }, { 48, 44 }, { -40, 44 } },
 		SportsCourt = { { -40, 44 }, { 48, 44 }, { 48, 18 }, { 10, -20 }, { 10, -96 }, { -12, -118 }, { -40, -118 } },
-		RetroCorner = { { -40, -200 }, { 44, -200 }, { 44, -150 }, { 0, -106 }, { -12, -118 }, { -40, -118 } },
-		Backstage = { { 44, -200 }, { 156, -200 }, { 156, -160 }, { 146, -150 }, { 54, -150 }, { 44, -160 } },
-		PartyRoom = { { 156, -200 }, { 210, -200 }, { 240, -170 }, { 240, -150 }, { 214, -124 }, { 172, -124 }, { 156, -140 } },
-		VideoAlley = { { 192, -104 }, { 200, -112 }, { 240, -112 }, { 240, 30 }, { 232, 38 }, { 200, 38 }, { 192, 30 } },
+		RetroCorner = { { -40, -176 }, { 44, -176 }, { 44, -150 }, { 0, -106 }, { -12, -118 }, { -40, -118 } },
+		Backstage = { { 44, -176 }, { 156, -176 }, { 156, -160 }, { 146, -150 }, { 54, -150 }, { 44, -160 } },
+		PartyRoom = { { 156, -176 }, { 206, -176 }, { 232, -150 }, { 232, -142 }, { 214, -124 }, { 172, -124 }, { 156, -140 } },
+		VideoAlley = { { 192, -104 }, { 200, -112 }, { 232, -112 }, { 232, 30 }, { 224, 38 }, { 200, 38 }, { 192, 30 } },
 		MogArena = { { 72, -125 }, { 128, -125 }, { 167, -86 }, { 167, -30 }, { 128, 9 }, { 72, 9 }, { 33, -30 }, { 33, -86 } },
 		BoardCafe = { { -240, 34 }, { -156, 34 }, { -130, 60 }, { -130, 130 }, { -240, 130 } },
 		FoodCourt = { { -130, 130 }, { -40, 130 }, { -40, 30 }, { -64, 6 }, { -128, 6 }, { -156, 34 }, { -130, 60 } },
@@ -662,18 +675,26 @@ local function buildRedesign()
 		end
 		station(rug[1], "BoardCafe", placed)
 	end
-	station("Snake", "EntrancePlaza", arcSlots({ 75, 80 }, 18, { 15, 45, 75 }))
-	station("MountainRacers", "Raceway", arcSlots({ 120, 82 }, 56, { -100, -80 }))
-	hold("MountainRacers", "Raceway", "racer", arcSlots({ 120, 82 }, 56, { -120, -60 }), 3)
-	station("SnackDrop", "RetroCorner", arcSlots({ 0, -158 }, 26, { -5, 15, 35 }))
-	hold("TowerStack", "RetroCorner", "1b", arcSlots({ 0, -158 }, 26, { 55, 75, 95 }))
-	station("BrickBuddies", "PartyRoom", arcSlots({ 196, -152 }, 30, { -20, -45, -70 }))
-	hold("ShuffleSlide", "PartyRoom", "1b", rowSlots({ 166, -166 }, { 10, -10 }, 3, 0))
+	-- Banks (the density pass): about 9 studs centre to centre for 5-wide cabinets (the BrickBuddies
+	-- cabinet is 7 wide: 10; the racing rigs are 16 wide: 18), with the reserved slots in the same
+	-- bank as the playable ones. An arc's angle step is 2 * asin(pitch / 2 / r); a row's step across
+	-- the cabinets' width is the pitch divided by the cosine of the tilt.
+	station("Snake", "EntrancePlaza", arcSlots({ 75, 80 }, 18, { 15, 45, 75 })) -- pitch 9.3
+	-- Racers: r 60 so the 16-wide rigs fan without their front corners meeting (step 17.6 degrees: 18.4).
+	station("MountainRacers", "Raceway", arcSlots({ 113, 82 }, 60, { -98.8, -81.2 }))
+	hold("MountainRacers", "Raceway", "racer", arcSlots({ 113, 82 }, 60, { -116.4, -63.6 }), 3)
+	-- Retro: one 6-cabinet arc round the CRT cluster, r 24, step 21.6 degrees: 9.0.
+	station("SnackDrop", "RetroCorner", arcSlots({ 0, -146 }, 24, { -5, 16.6, 38.2 }))
+	hold("TowerStack", "RetroCorner", "1b", arcSlots({ 0, -146 }, 24, { 59.8, 81.4, 103 }))
+	-- Party: BrickBuddies r 26, step 22.2 degrees: 10.0. The ShuffleSlide lanes stand along the west wall, facing east.
+	station("BrickBuddies", "PartyRoom", arcSlots({ 194, -144 }, 26, { -22.8, -45, -67.2 }))
+	hold("ShuffleSlide", "PartyRoom", "1b", rowSlots({ 165, -171.5 }, { 0, 9 }, 3, 90))
 	station("RunEscape", "VideoAlley", arcSlots({ 197, -58 }, 32, { -75, -90, -105 }))
 	hold("MoleMallet", "VideoAlley", "1", rowSlots({ 199, -90 }, { 0, 8 }, 3, 45))
 	hold("TargetGallery", "VideoAlley", "1", rowSlots({ 199, -40 }, { 0, 8 }, 3, 135))
-	station("BasketToss", "SportsCourt", rowSlots({ -31, -101 }, { 0, 14 }, 3, 60))
-	station("SpellVolley", "SportsCourt", rowSlots({ -6, -106 }, { 0, 17 }, 3, 45))
+	-- Sports: the sawtooth rows step 10.4 and 12.7 in z, which is 9.0 across the 6-wide lanes at 60 and 45 degrees.
+	station("BasketToss", "SportsCourt", rowSlots({ -31, -98 }, { 0, 10.4 }, 3, 60))
+	station("SpellVolley", "SportsCourt", rowSlots({ -6, -99 }, { 0, 12.7 }, 3, 45))
 	hold("BottleSplash", "SportsCourt", "1b", rowSlots({ -36, -44 }, { 0, 10 }, 2, 120))
 	hold("RampRoll", "SportsCourt", "1", rowSlots({ 29.27, 26.73 }, { -4.95, -4.95 }, 6, 135))
 	hold("Claw", "PrizeHall", "claw", arcSlots({ 4, 74 }, 24, { -60, -36, -12, 12, 36, 60 }))
@@ -877,18 +898,19 @@ local function buildRedesign()
 		-- The Retro Corner and Backstage.
 		{ name = "RetroFace", points = { { 44, -150 }, { 0, -106 } }, h = 14, kind = "solid" },
 		{ name = "RetroSports", points = { { 0, -106 }, { -12, -118 }, { -40, -118 } }, h = 14, kind = "solid" },
-		{ name = "RetroBackstage", points = { { 44, -200 }, { 44, -150 } }, h = 20, kind = "solid" },
-		{ name = "RetroWest", points = { { -40, -200 }, { -40, -118 } }, h = 14, kind = "solid" },
+		{ name = "RetroBackstage", points = { { 44, -176 }, { 44, -150 } }, h = 20, kind = "solid" },
+		{ name = "RetroWest", points = { { -40, -176 }, { -40, -118 } }, h = 14, kind = "solid" },
+		{ name = "SkyClimbEast", points = { { -40, -200 }, { -40, -176 } }, h = 72, kind = "solid" },
 		{ name = "ChampionsWall", points = { { 44, -160 }, { 54, -150 }, { 146, -150 }, { 156, -160 } }, h = 20, kind = "solid" },
 		-- The Party Room: solid west wall, glass face with an open archway.
-		{ name = "PartyWest", points = { { 156, -200 }, { 156, -140 } }, h = 20, kind = "solid" },
-		{ name = "PartyGlass", points = { { 156, -140 }, { 172, -124 }, { 214, -124 }, { 240, -150 } }, h = 12, kind = "glass" },
+		{ name = "PartyWest", points = { { 156, -176 }, { 156, -140 } }, h = 20, kind = "solid" },
+		{ name = "PartyGlass", points = { { 156, -140 }, { 172, -124 }, { 214, -124 }, { 232, -142 } }, h = 12, kind = "glass" },
 		-- The Video Alley: the light-lock and its baffles.
 		{ name = "VideoWest", points = { { 200, -112 }, { 192, -104 }, { 192, 30 }, { 200, 38 } }, h = 14, kind = "solid" },
 		{ name = "VideoBaffleNorth", points = { { 192, -64 }, { 204, -64 } }, h = 14, kind = "solid" },
 		{ name = "VideoBaffleSouth", points = { { 192, -52 }, { 204, -52 } }, h = 14, kind = "solid" },
-		{ name = "VideoNorth", points = { { 200, -112 }, { 240, -112 } }, h = 14, kind = "solid" },
-		{ name = "VideoSouth", points = { { 200, 38 }, { 232, 38 }, { 240, 30 } }, h = 14, kind = "solid" },
+		{ name = "VideoNorth", points = { { 200, -112 }, { 232, -112 } }, h = 14, kind = "solid" },
+		{ name = "VideoSouth", points = { { 200, 38 }, { 224, 38 }, { 232, 30 } }, h = 14, kind = "solid" },
 		-- The Raceway and Photo and Rest.
 		{ name = "RacewayPhoto", points = { { 190, 130 }, { 190, 54 }, { 206, 38 } }, h = 16, kind = "solid" },
 		-- The west wing (unchanged rooms): a wall holds up the lower of the ceilings it divides.
@@ -910,8 +932,8 @@ local function buildRedesign()
 		-- The outer shell, in runs by the ceiling each holds up.
 		{ name = "ShellNorthWest", points = { { -240, -170 }, { -210, -200 }, { -118, -200 } }, h = 16, kind = "solid" },
 		{ name = "ShellSkyClimb", points = { { -118, -200 }, { -40, -200 } }, h = 72, kind = "solid" },
-		{ name = "ShellNorth", points = { { -40, -200 }, { 210, -200 }, { 240, -170 } }, h = 20, kind = "solid" },
-		{ name = "ShellEast", points = { { 240, -170 }, { 240, 130 } }, h = 20, kind = "solid" },
+		{ name = "ShellNorth", points = { { -40, -176 }, { 206, -176 }, { 232, -150 } }, h = 20, kind = "solid" },
+		{ name = "ShellEast", points = { { 232, -150 }, { 232, 130 } }, h = 20, kind = "solid" },
 		{ name = "ShellLobby", points = { { 240, 130 }, { 240, 170 }, { 220, 190 }, { -220, 190 }, { -240, 170 }, { -240, 130 } }, h = 32, kind = "solid" },
 		{ name = "ShellWest", points = { { -240, 130 }, { -240, -170 } }, h = 36, kind = "solid" },
 	}
@@ -952,7 +974,7 @@ local function buildRedesign()
 				name = "RetroCorner",
 				gameType = "SnackDrop",
 				via = { "Arcade", { 100, 40 }, { 56, 6 }, { 24, -26 }, { 24, -90 }, { 46, -112 }, { 12, -146 } },
-				seconds = 26,
+				seconds = 25, -- 26 before the density pass: the bank moved 12 studs nearer the aisle end
 				sprintSeconds = 16,
 			},
 			{
@@ -1015,7 +1037,7 @@ local function buildRedesign()
 			Joystick = { x = 124, z = 60 },
 			TicketMascot = { x = 118, z = 80 },
 			PrizeWheels = { x = 4, z = 74 },
-			CRTCluster = { x = 0, y = 10, z = -158 },
+			CRTCluster = { x = 0, y = 10, z = -146 },
 			RacewayGantry = { x = 172, y = 17, z = 82 },
 			DomeRing = { x = 100, y = 64, z = -58 },
 			SkyTower = { x = -78, z = -150 },

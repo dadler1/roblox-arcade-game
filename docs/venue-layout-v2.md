@@ -1,6 +1,6 @@
 # Venue layout v2: the non-rectangular arcade (data for coders)
 
-Status: **draft for Daniel, 2026-11-01.** Replaces the rectangles of the `"redesign"` layout in `src/shared/VenueLayout.luau` and the zone table in `docs/arcade-redesign.md` 1b. Nothing here is built. The prose, map and rationale are in `docs/arcade-redesign.md` section 1; this file holds the numbers.
+Status: **draft for Daniel, 2026-11-01; packed (density pass) 2026-11-02, see section 15.** Replaces the rectangles of the `"redesign"` layout in `src/shared/VenueLayout.luau` and the zone table in `docs/arcade-redesign.md` 1b. Nothing here is built. The prose, map and rationale are in `docs/arcade-redesign.md` section 1; this file holds the numbers.
 
 ## 0. Conventions
 
@@ -14,21 +14,21 @@ Status: **draft for Daniel, 2026-11-01.** Replaces the rectangles of the `"redes
 ## 1. Shell and zones
 
 ```lua
-shell = { {-210,-200}, {210,-200}, {240,-170}, {240,170}, {220,190}, {-220,190}, {-240,170}, {-240,-170} },
+shell = { {-210,-200}, {-40,-200}, {-40,-176}, {206,-176}, {232,-150}, {232,130}, {240,130}, {240,170}, {220,190}, {-220,190}, {-240,170}, {-240,-170} }, -- the Arcade's north wall is z -176, its east wall x 232
 bounds = { x0 = -240, x1 = 240, z0 = -200, z1 = 190 }, -- bounding box, unchanged
 zones = {
 	Lobby          = { {-240,130}, {240,130}, {240,170}, {220,190}, {-220,190}, {-240,170} },
-	Arcade         = { {-40,-200}, {210,-200}, {240,-170}, {240,130}, {-40,130} },          -- bbox 280 x 330
+	Arcade         = { {-40,-176}, {206,-176}, {232,-150}, {232,130}, {-40,130} },          -- bbox 272 x 306 (was 280 x 330)
 	EntranceTunnel = { {64,130}, {136,130}, {115,109}, {85,109} },                         -- funnel 72 -> 30
 	EntrancePlaza  = { {85,109}, {115,109}, {152,72}, {152,26}, {48,26}, {48,72} },         -- atrium hexagon
 	Raceway        = { {136,130}, {190,130}, {190,54}, {206,38}, {152,38}, {152,72}, {115,109} },
-	PhotoRest      = { {190,130}, {240,130}, {240,38}, {206,38}, {190,54} },
+	PhotoRest      = { {190,130}, {232,130}, {232,38}, {206,38}, {190,54} },
 	PrizeHall      = { {-40,130}, {64,130}, {85,109}, {48,72}, {48,44}, {-40,44} },        -- floor +1.2
 	SportsCourt    = { {-40,44}, {48,44}, {48,18}, {10,-20}, {10,-96}, {-12,-118}, {-40,-118} },
-	RetroCorner    = { {-40,-200}, {44,-200}, {44,-150}, {0,-106}, {-12,-118}, {-40,-118} },
-	Backstage      = { {44,-200}, {156,-200}, {156,-160}, {146,-150}, {54,-150}, {44,-160} },
-	PartyRoom      = { {156,-200}, {210,-200}, {240,-170}, {240,-150}, {214,-124}, {172,-124}, {156,-140} },
-	VideoAlley     = { {192,-104}, {200,-112}, {240,-112}, {240,30}, {232,38}, {200,38}, {192,30} },
+	RetroCorner    = { {-40,-176}, {44,-176}, {44,-150}, {0,-106}, {-12,-118}, {-40,-118} },
+	Backstage      = { {44,-176}, {156,-176}, {156,-160}, {146,-150}, {54,-150}, {44,-160} },
+	PartyRoom      = { {156,-176}, {206,-176}, {232,-150}, {232,-142}, {214,-124}, {172,-124}, {156,-140} },
+	VideoAlley     = { {192,-104}, {200,-112}, {232,-112}, {232,30}, {224,38}, {200,38}, {192,30} },
 	MogArena       = { {72,-125}, {128,-125}, {167,-86}, {167,-30}, {128,9}, {72,9}, {33,-30}, {33,-86} }, -- apothem 67
 	BoardCafe      = { {-240,34}, {-156,34}, {-130,60}, {-130,130}, {-240,130} },
 	FoodCourt      = { {-130,130}, {-40,130}, {-40,30}, {-64,6}, {-128,6}, {-156,34}, {-130,60} },
@@ -46,13 +46,15 @@ zones = {
 | Entrance tunnel | trapezoid funnel | 1,070 | (none) |
 | Entrance plaza | hexagon | 7,260 | 11,640 |
 | Raceway | non-convex heptagon | 4,870 | (in the plaza) |
-| Photo and Rest | pentagon nook | 4,470 | 6,400 |
+| Photo and Rest | pentagon nook | 3,740 | 6,400 |
 | Prize Hall | hexagon, raised | 8,810 | 6,400 |
 | Sports Court | heptagon | 9,570 | 9,400 |
-| Retro Corner | non-convex hexagon, alcove | 6,520 | 6,200 |
-| Party Room | heptagon bay | 5,470 | 5,580 |
-| Video Alley | chamfered capsule | 7,100 | 9,400 |
+| Retro Corner | non-convex hexagon, alcove | 4,500 | 6,200 |
+| Party Room | heptagon bay | 3,320 | 5,580 |
+| Video Alley | chamfered capsule | 5,900 | 9,400 |
 | Mog Arena rotunda | octagon | 14,900 | 14,160 |
+| Backstage | chamfered strip | 2,810 | (in the arena) |
+| Arcade (whole polygon) | pentagon, chamfered NE | 82,900 | 91,950 before the density pass |
 
 ## 2. Floors, ceilings and level changes
 
@@ -130,12 +132,14 @@ Heights are above the local floor. "Glass" is a transparent part with a 1-high k
 | Sports Court lane ends | (48,18) -> (10,-20) | 1 (lane bumper rail) | open: the lanes face the loop |
 | Retro face | (44,-150) -> (0,-106) | 14 | **Retro arch** (26,-132), 16 (from (20.34,-126.34) to (31.66,-137.66)) |
 | Retro / Sports | (0,-106) -> (-12,-118) -> (-40,-118) | 14 | none |
-| Retro / Backstage | (44,-200) -> (44,-150) | 20 | none |
+| Retro / Backstage | (44,-176) -> (44,-150) | 20 | none |
+| Sky Climb east (outside the Retro Corner) | (-40,-200) -> (-40,-176) | 72 | none; the Retro west wall (-40,-176) -> (-40,-118) is 14 |
+| Arcade north and east shell | (-40,-176) -> (206,-176) -> (232,-150) -> (232,130) | 20 | none; the facade (above) still runs on to x 240 for the lobby's corner |
 | CHAMPIONS wall | (54,-150) -> (146,-150), chamfers to (44,-160) and (156,-160) | 20 | none at grade (the tunnel runs under the loop) |
-| Party Room glass | (156,-140) -> (172,-124) -> (214,-124) -> (240,-150) | glass 12 | **open archway** (164,-132), 14, no door leaf; (156,-200) -> (156,-140) is solid 20 |
+| Party Room glass | (156,-140) -> (172,-124) -> (214,-124) -> (232,-142) | glass 12 | **open archway** (164,-132), 14, no door leaf; (156,-176) -> (156,-140) is solid 20 |
 | Video Alley west | (200,-112) -> (192,-104) -> (192,30) -> (200,38) | 14 | **light-lock** (192,-58), 12 |
 | Light-lock baffles | (192,-64) -> (204,-64); (192,-52) -> (204,-52) | 14 | a 12-wide, 12-long bent-light corridor; the arms are hidden until x 204 |
-| Video Alley north / south | (200,-112) -> (240,-112); (200,38) -> (232,38) | 14 | south door (214,38), 12 |
+| Video Alley north / south | (200,-112) -> (232,-112); (200,38) -> (224,38) -> (232,30) | 14 | south door (214,38), 12 |
 | Raceway / Photo | (190,130) -> (190,54) -> (206,38) | 16 | none |
 | Raceway / plaza | (152,72) -> (115,109) and (152,72) -> (152,38) | none | colonnade (section 5) |
 | Rim rail | the rim octagon (section 7) | glass 3.5 | the mouth x 86..114 on the S flat; the stage edge on the N flat |
@@ -161,17 +165,17 @@ Two generators replace the hand-placed loops. Footprints are unchanged (`VenueLa
 ```lua
 -- name prefix, gameType, zone, generator, (wave for reserved)
 Snake          = arc { c = {75,80},   r = 18, psi = { 15, 45, 75 } },               -- EntrancePlaza; faces the tunnel mouth
-MountainRacers = arc { c = {120,82},  r = 56, psi = { -100, -80 } },                -- Raceway fan, stations 1-2
-Reserved_MountainRacers (3, 4, wave "racer") = arc { c = {120,82}, r = 56, psi = { -120, -60 } },
-SnackDrop      = arc { c = {0,-158},  r = 26, psi = { -5, 15, 35 } },               -- RetroCorner, round the hanging CRT cluster
-Reserved_TowerStack (1b) = arc { c = {0,-158}, r = 26, psi = { 55, 75, 95 } },
-BrickBuddies   = arc { c = {196,-152}, r = 30, psi = { -20, -45, -70 } },            -- PartyRoom
-Reserved_ShuffleSlide (1b) = row { start = {166,-166}, step = {10,-10}, count = 3, yaw = 0 },   -- echelon
+MountainRacers = arc { c = {113,82},  r = 60, psi = { -98.8, -81.2 } },             -- Raceway fan, stations 1-2 (step 17.6: 18.4)
+Reserved_MountainRacers (3, 4, wave "racer") = arc { c = {113,82}, r = 60, psi = { -116.4, -63.6 } },
+SnackDrop      = arc { c = {0,-146},  r = 24, psi = { -5, 16.6, 38.2 } },           -- RetroCorner, round the hanging CRT cluster (r 24, step 21.6: 9.0)
+Reserved_TowerStack (1b) = arc { c = {0,-146}, r = 24, psi = { 59.8, 81.4, 103 } },
+BrickBuddies   = arc { c = {194,-144}, r = 26, psi = { -22.8, -45, -67.2 } },        -- PartyRoom (step 22.2: 10.0)
+Reserved_ShuffleSlide (1b) = row { start = {165,-171.5}, step = {0,9}, count = 3, yaw = 90 },   -- a bank along the west wall, facing east
 RunEscape      = arc { c = {197,-58}, r = 32, psi = { -75, -90, -105 } },            -- VideoAlley, facing the light-lock
 Reserved_MoleMallet (1)    = row { start = {199,-90}, step = {0,8}, count = 3, yaw = 45 },  -- north arm chevron
 Reserved_TargetGallery (1) = row { start = {199,-40}, step = {0,8}, count = 3, yaw = 135 }, -- south arm chevron
-BasketToss     = row { start = {-31,-101}, step = {0,14}, count = 3, yaw = 60 },     -- SportsCourt, sawtooth on the west wall
-SpellVolley    = row { start = {-6,-106},  step = {0,17}, count = 3, yaw = 45 },     -- herringbone
+BasketToss     = row { start = {-31,-98}, step = {0,10.4}, count = 3, yaw = 60 },    -- SportsCourt, sawtooth on the west wall (9.0 across the lanes)
+SpellVolley    = row { start = {-6,-99},   step = {0,12.7}, count = 3, yaw = 45 },   -- herringbone (9.0 across the lanes)
 Reserved_BottleSplash (1b) = row { start = {-36,-44}, step = {0,10}, count = 2, yaw = 120 },
 Reserved_RampRoll (1)      = row { start = {29.27,26.73}, step = {-4.95,-4.95}, count = 6, yaw = 135 }, -- lanes face the SW loop leg
 Reserved_Claw (claw)       = arc { c = {4,74}, r = 24, psi = { -60, -36, -12, 12, 36, 60 }, y = 1.2 }, -- PrizeHall ring round the wheels
@@ -183,17 +187,17 @@ Resolved coordinates (x, z, yaw), rounded to 3 places as `r3` does:
 | Slot | 1 | 2 | 3 |
 |---|---|---|---|
 | Snake | 70.341, 62.613, 15 | 62.272, 67.272, 45 | 57.613, 75.341, 75 |
-| MountainRacers | 175.149, 91.724, -100 | 175.149, 72.276, -80 | |
-| Reserved racers 3, 4 | 168.497, 110, -120 | 168.497, 54, -60 | |
-| SnackDrop | 2.266, -183.901, -5 | -6.729, -183.114, 15 | -14.913, -179.298, 35 |
-| TowerStack | -21.298, -172.913, 55 | -25.114, -164.729, 75 | -25.901, -155.734, 95 |
-| BrickBuddies | 206.261, -180.191, -20 | 217.213, -173.213, -45 | 224.191, -162.261, -70 |
-| ShuffleSlide | 166, -166, 0 | 176, -176, 0 | 186, -186, 0 |
+| MountainRacers | 172.294, 91.179, -98.8 | 172.294, 72.821, -81.2 | |
+| Reserved racers 3, 4 | 166.743, 108.678, -116.4 | 166.743, 55.322, -63.6 | |
+| SnackDrop | 2.092, -169.909, -5 | -6.857, -169, 16.6 | -14.842, -164.861, 38.2 |
+| TowerStack | -20.743, -158.072, 59.8 | -23.73, -149.589, 81.4 | -23.385, -140.601, 103 |
+| BrickBuddies | 204.075, -167.968, -22.8 | 212.385, -162.385, -45 | 217.968, -154.075, -67.2 |
+| ShuffleSlide | 165, -171.5, 90 | 165, -162.5, 90 | 165, -153.5, 90 |
 | RunEscape | 227.910, -66.282, -75 | 229, -58, -90 | 227.910, -49.718, -105 |
 | MoleMallet | 199, -90, 45 | 199, -82, 45 | 199, -74, 45 |
 | TargetGallery | 199, -40, 135 | 199, -32, 135 | 199, -24, 135 |
-| BasketToss | -31, -101, 60 | -31, -87, 60 | -31, -73, 60 |
-| SpellVolley | -6, -106, 45 | -6, -89, 45 | -6, -72, 45 |
+| BasketToss | -31, -98, 60 | -31, -87.6, 60 | -31, -77.2, 60 |
+| SpellVolley | -6, -99, 45 | -6, -86.3, 45 | -6, -73.6, 45 |
 | BottleSplash | -36, -44, 120 | -36, -34, 120 | |
 | RampRoll 1-3 | 29.27, 26.73, 135 | 24.32, 21.78, 135 | 19.37, 16.83, 135 |
 | RampRoll 4-6 | 14.42, 11.88, 135 | 9.47, 6.93, 135 | 4.52, 1.98, 135 |
@@ -202,7 +206,7 @@ Resolved coordinates (x, z, yaw), rounded to 3 places as `r3` does:
 
 Counts: 29 stations; reserved 12 Wave 1 (RampRoll 6, MoleMallet 3, TargetGallery 3), 8 Wave 1b (TowerStack 3, BottleSplash 2, ShuffleSlide 3), 2 racers, 6 claws. All as before.
 
-**Arc spacing checks.** Snake: step 30, needs 28.3 (r 18, f 7, w 5). Racers: step 20, needs 18.7 (r 56, f 7.5, w 16). Retro: step 20, needs 15.0. BrickBuddies: step 25, needs 17.3. RunEscape: step 15, needs 11.4. Claws: step 24, needs 22.6 (r 24, f 4, w 8). **Row checks:** BasketToss is 12.1 apart across its 6-wide lane; SpellVolley 12.0 across 6; BottleSplash 8.7 across 5; RampRoll 7.0 across 6; Video arms 5.66 across 5; ShuffleSlide 4 clear in x.
+**Arc spacing checks.** Snake: step 30, needs 28.3 (r 18, f 7, w 5). Racers: step 17.6, needs 17.4 (r 60, f 7.5, w 16; the pitch is 18.4). Retro: step 21.6, needs 20.4 (r 24, f 7, w 5; the pitch is 9.0). BrickBuddies: step 22.2, needs 20.9 (r 26, f 7, w 7; the pitch is 10.0). RunEscape: step 15, needs 11.4. Claws: step 24, needs 22.6 (r 24, f 4, w 8). **Row checks:** BasketToss is 9.0 apart across its 6-wide lane; SpellVolley 9.0 across 6; BottleSplash 8.7 across 5; RampRoll 7.0 across 6; Video arms 5.66 across 5; ShuffleSlide 9.0 across 6 (3 clear).
 
 ## 7. The arena rotunda
 
@@ -293,7 +297,7 @@ landmarks = {
 	Joystick = { x = 124, z = 60 },       -- peeks through the right side of the pinch from spawn
 	TicketMascot = { x = 118, z = 80 },   -- inside the RaceApron island
 	PrizeWheels = { x = 4, z = 74 },      -- centre of the claw ring
-	CRTCluster = { x = 0, y = 10, z = -158 }, -- hangs y 7..13, no floor footprint (regulars' legs stay clear)
+	CRTCluster = { x = 0, y = 10, z = -146 }, -- hangs y 7..13, no floor footprint (regulars' legs stay clear); the centre of the Retro arc
 	RacewayGantry = { x = 172, y = 17, z = 82 },
 	DomeRing = { x = 100, y = 64, z = -58 },
 	SkyTower = { x = -78, z = -150 },
@@ -336,11 +340,11 @@ walk = { tolerance = 1, targets = {
 	{ name = "ShowLounge",  at = {-96,6},       via = { "FoodCourt" },                 seconds = 19 }, -- 313.8, 19.6 s
 	{ name = "JamRooms",    at = {-170,-90},    via = { "FoodCourt", "ShowLounge" },   seconds = 27, sprintSeconds = 17 }, -- 435.0, 27.2 s / 16.7 s
 	{ name = "PrizeWheels", at = {4,74},        via = { "Arcade", {100,94}, "PrizeEast" }, seconds = 11 }, -- 175.0, 10.9 s
-	{ name = "Raceway",     gameType = "MountainRacers", via = { "Arcade", {115,109} }, seconds = 8 }, -- 131.3, 8.2 s
-	{ name = "SportsCourt", gameType = "BasketToss", via = { "Arcade", {100,40}, {56,6}, {24,-26}, {24,-58} }, seconds = 19 }, -- 311.0, 19.4 s
+	{ name = "Raceway",     gameType = "MountainRacers", via = { "Arcade", {115,109} }, seconds = 8 }, -- 121.0, 7.6 s
+	{ name = "SportsCourt", gameType = "BasketToss", via = { "Arcade", {100,40}, {56,6}, {24,-26}, {24,-58} }, seconds = 19 }, -- 312.1, 19.5 s
 	{ name = "VideoAlley",  gameType = "RunEscape", via = { "Arcade", {115,109}, {150,30}, {176,-26}, {176,-58}, {214,-58} }, seconds = 18 }, -- 293.8, 18.4 s
-	{ name = "RetroCorner", gameType = "SnackDrop", via = { "Arcade", {100,40}, {56,6}, {24,-26}, {24,-90}, {46,-112}, {12,-146} }, seconds = 26, sprintSeconds = 16 }, -- 408.3, 25.5 s / 15.7 s
-	{ name = "PartyRoom",   gameType = "BrickBuddies", via = { "Arcade", {115,109}, {150,30}, {176,-26}, {176,-90}, {149,-117}, "PartyArch" }, seconds = 25, sprintSeconds = 15 }, -- 396.7, 24.8 s / 15.3 s
+	{ name = "RetroCorner", gameType = "SnackDrop", via = { "Arcade", {100,40}, {56,6}, {24,-26}, {24,-90}, {46,-112}, {12,-146} }, seconds = 25, sprintSeconds = 16 }, -- 395.5, 24.7 s / 15.2 s
+	{ name = "PartyRoom",   gameType = "BrickBuddies", via = { "Arcade", {115,109}, {150,30}, {176,-26}, {176,-90}, {149,-117}, "PartyArch" }, seconds = 25, sprintSeconds = 15 }, -- 389.4, 24.3 s / 15.0 s
 } },
 ```
 
@@ -352,11 +356,11 @@ walk = { tolerance = 1, targets = {
 | Show Lounge | 19 s | **19.6 s** | main |
 | Jam Rooms (worst case) | 27 s / 17 s | **27.2 s / 16.7 s** | every zone 28 or less |
 | Prize wheels | (not listed) | 10.9 s | main |
-| Racers | (about 4 s) | 8.2 s | main |
-| Sports Court | (about 20 s) | 19.4 s | main |
+| Racers | (about 4 s) | 7.6 s | main |
+| Sports Court | (about 20 s) | 19.5 s | main |
 | Video Alley | (about 19 s) | 18.4 s | main |
-| Retro Corner | (about 27 s) | 25.5 s / 15.7 s | alcove, 28 or less |
-| Party Room | (about 28 s) | 24.8 s / 15.3 s | alcove, 28 or less |
+| Retro Corner | (about 27 s) | 24.7 s / 15.2 s (the density pass moved the bank 12 studs nearer; the target is now 25) | alcove, 28 or less |
+| Party Room | (about 28 s) | 24.3 s / 15.0 s | alcove, 28 or less |
 
 All four existing targets stay inside the spec's 1 s tolerance with the targets unchanged. The racers are 4 s further away because they moved off the entrance into the Raceway.
 
@@ -381,15 +385,15 @@ Margins are the nearest gap in studs; 0 would be touching, and overlap means a n
 | Cluster | Nearest aisle edge | Gap | Zone wall | Gap |
 |---|---|---|---|---|
 | Snake arc | PrizeWalk z 88 (S3 front z 79.57); axis x 90 (S1 front x 74.57) | 8.4; 15.4 | plaza NW diagonal (S3 back corner) | 1.27 **tight** |
-| Racer fan | RaceApron x 151 (min x 158.0) | 7.0 | Raceway west boundary; x 190 | above 5; 11.5 |
+| Racer fan | RaceApron (Reserved_MountainRacers_4) | 5.5 | the facade z 130 (rig 3) | 13.3 |
 | Ramp Roll lanes | loop SW outer edge v 38.69 (lanes v 28) | 7.6 (standing room facing the loop) | court z 44 (z 41.58) | 2.4 |
 | SpellVolley | DoorB z -63 (table 3 at -64.08) | 1.08 **tight** | court NE chamfer v 106 (table 1 at 104.24) | 1.24 |
 | BasketToss | DoorB z -63 (hoop 3 at -65.15) | 2.15 | west wall x -40 (-39.0) | 1.0 |
 | BottleSplash | DoorB z -53 (-49.67) | 3.33 | west wall (-38.98) | 1.02 |
-| Retro arc | RetroWalk (130 degrees away round the arc) | 7+ | Retro walls | 12 |
-| BrickBuddies | PartyWalk end cap | 14.4 | the chamfer x - z = 410 | 13 |
-| ShuffleSlide | PartyWalk band u 24.93 (u 11) | 9.8 | west wall x 156 (163) | 7 |
-| RunEscape arc | VideoDoor and spine x 219 (fronts 220.5 / 222) | 1.5 | east wall x 240 (back 230.5) | 9.5 |
+| Retro arc | RetroWalk end cap (SnackDrop_1) | 12.6 | north shell z -176 (SnackDrop_1); Retro west wall (TowerStack_2) | 3.9 **tight**; 13.9 |
+| BrickBuddies | PartyWalk end cap (BrickBuddies_1) | 4.2 | the NE chamfer (BrickBuddies_2) | 3.1 |
+| ShuffleSlide | PartyWalk band (ShuffleSlide_3's front corner) | 1.7 **tight** | west wall x 156 (157) | 1.0 |
+| RunEscape arc | VideoDoor and spine x 219 (fronts 220.5 / 222) | 1.5 | east wall x 232 (back 231) | 1.0 |
 | MoleMallet arm | spine x 209 (205.72); light-lock baffle z -64 (-67.28) | 3.28; 3.28 | NW chamfer | 12.7 |
 | TargetGallery arm | baffle z -52 (-46.72) | 5.28 | west wall x 192 (195.82) | 3.82 |
 | Claw ring | PrizeWalk z 88 (67.46) | 20.5 | north wall z 44 (45.78) | 1.78 |
@@ -397,7 +401,7 @@ Margins are the nearest gap in studs; 0 would be touching, and overlap means a n
 | Joystick r 6 / mascot r 4 | RaceApron | 9 / 5.2 | | |
 | Gold-door pilasters | PrizeWalk band | 0.25 **tight** (deliberate: they frame the band) | | |
 
-**Slots against each other:** the smallest gaps are the claws (0.48 at the fronts), the Video arms (0.66) and the Ramp Roll lanes (1.0). All other gaps are larger.
+**Slots against each other:** the smallest gaps are the racing rigs (0.25 at the front corners of the fan), the claws (0.49 at the fronts), the BrickBuddies (0.45 at the fronts), the Video arms (0.66) and the Ramp Roll lanes (1.0). All other gaps are larger.
 
 ## 14. Changes needed in code (for the main session; not done here)
 
@@ -449,3 +453,36 @@ Margins are the nearest gap in studs; 0 would be touching, and overlap means a n
 | 421-431 | ArcadeLook: bright at (0, 70); the step test moves to the gold door: dark at (76, 94), bright at (64, 94) |
 | new | The sightline math of section 12: the spawn-to-screen line clears the lip (18), the pinch (16), the soffit (32) and the rail (18.5) |
 
+## 15. The density pass (2026-11-02): pack and shrink
+
+Daniel's note on the grey blockout: *machines should pack more densely, like a real arcade, without compromising gameplay.* He chose "Pack and shrink". Layout data only; the arena, its hooks, the loop, the aisle widths, the entrance, the west wing, every footprint and every front clearance are as they were. 29 stations and 28 reserved slots keep their names and games.
+
+**Banks.** Every cluster is now about 9 studs centre to centre for 5-wide cabinets (10 for the 7-wide BrickBuddies, 18 for the 16-wide racing rigs), with the same generators:
+
+| Cluster | Before | After | How |
+|---|---|---|---|
+| Snake (plaza) | 9.3 | 9.3 | unchanged |
+| Racers, 4 rigs (Raceway) | 19.4 | 18.4 | r 56 -> 60, step 17.6 degrees, centre (113,82); the fan needs r 60 so the 16-wide rigs do not meet at the front |
+| SnackDrop + TowerStack, 6 (Retro) | 9.0 | 9.0 | r 26 -> 24, centre moved south 12 to (0,-146) |
+| BrickBuddies, 3 (Party) | 13.0 | 10.0 | r 30 -> 26, centre (194,-144) |
+| ShuffleSlide, 3 (Party) | 14.1 | 9.0 | a bank along the west wall facing east, not an echelon |
+| BasketToss, 3 (Sports) | 14.0 | 10.4 in z (9.0 across the lanes) | |
+| SpellVolley, 3 (Sports) | 17.0 | 12.7 in z (9.0 across the lanes) | |
+| BottleSplash, 2 | 10.0 | 10.0 | unchanged |
+| RunEscape 8.35, Mole and Target 8.0, Ramp Roll 7.0, Claw 10.0 | | | already as packed as their footprints allow |
+
+**Shrink.** The Arcade's north wall moved from z -200 to -176 and its east wall from x 240 to 232 (the NE chamfer is now 26 instead of 30). The shell, the Arcade, Retro Corner, Backstage, Party Room, Photo and Rest and the Video Alley follow it; the Sky Climb gets a short east wall for the 24 studs the Arcade no longer covers. The Lobby, the west wing, the Prize Hall, the Sports Court (bounded by the west wing and the loop), the plaza and the Raceway (bounded by the facade and the plaza) are unchanged.
+
+| Measure | Before | After |
+|---|---|---|
+| Arcade polygon | 91,950 | 82,894 (-9.8%) |
+| Arcade floor per slot (48 slots) | 1,916 | 1,727 |
+| Rooms that hold slots, per slot (the nine rooms) | 1,033 | 922 |
+| Retro Corner / Party Room / Video Alley / Photo and Rest / Backstage | 6,520 / 5,468 / 7,104 / 4,472 / 5,500 | 4,504 / 3,324 / 5,904 / 3,736 / 2,812 |
+| Whole shell | 185,900 | 176,844 |
+
+The venue box is still 480 x 390 (the lobby and the west wing set it); the Arcade box is 272 x 306 (was 280 x 330).
+
+**Spec numbers changed on purpose** (`tests/specs/venuelayout.spec.luau`): the Arcade box 272 x 306; the resolved coordinates of MountainRacers_1, _2, Reserved_MountainRacers_3, _4, SnackDrop_1, Reserved_TowerStack_3, BrickBuddies_3, Reserved_ShuffleSlide_3, BasketToss_3 and SpellVolley_2; the Retro Corner walk target 26 -> 25 s (24.7 s measured; the bank is nearer). New checks: bank spacing across the cabinets' width (0.5 to 4.1), the playable pitch limits, no lone reserved slot, and the area ceilings above.
+
+**Not done, on purpose:** the Raceway, the Prize Hall and the Sports Court do not shrink (their walls are the facade, the west wing or the loop); pulling their polygons in would only hand the floor to the Arcade's own floor. The Video Alley's south end (z -10..38) and the Photo nook are still mostly spine and booths; shrinking them needs the spine (x 214) and the Photo door (214,130) to move, which touches the aisles.

@@ -98,6 +98,9 @@ local STATION_GLOW = {
 	MountainRacers = VenueStyle.Cyan,
 }
 
+-- Where each game starts in its look pool, so two games next to each other do not wear the same cabinet.
+local KIT_SHIFT = { Snake = 0, SnackDrop = 1, RunEscape = 2, BrickBuddies = 0, MountainRacers = 0 }
+
 local BOARD_GAMES = { Checkers = true, Mancala = true, FourInRow = true }
 local CABINET_GAMES = { Snake = true, SnackDrop = true, RunEscape = true, BrickBuddies = true }
 
@@ -122,7 +125,7 @@ local function buildStation(parent: Instance, slot: any, cf: CFrame): Model
 	greyOut(model)
 	if Config.Venue.DressStations then
 		-- The generated shells (VR2/VR4); a station without a template stays a grey shell.
-		VenueKit.dress(model, gameType, STATION_GLOW[gameType] or VenueStyle.Cyan)
+		VenueKit.dress(model, gameType, STATION_GLOW[gameType] or VenueStyle.Cyan, tonumber(string.match(model.Name, "(%d+)$")), KIT_SHIFT[gameType])
 	end
 	pcall(function()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- a seat and its prompt arrive together

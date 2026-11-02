@@ -135,8 +135,10 @@ return function(t)
 	t.check("the shell is a simple polygon", VenueLayout.isSimple(layout.shell))
 	local arcade = layout.zones.Arcade
 	local arcadeBox = VenueLayout.polygonBox(arcade)
-	t.equal("the Arcade box is 280 wide", arcadeBox.x1 - arcadeBox.x0, 280)
-	t.equal("the Arcade box is 330 deep", arcadeBox.z1 - arcadeBox.z0, 330)
+	-- The density pass pulled the north wall from z -200 to -176 and the east wall from x 240 to 232.
+	t.equal("the Arcade box is 272 wide", arcadeBox.x1 - arcadeBox.x0, 272)
+	t.equal("the Arcade box is 306 deep", arcadeBox.z1 - arcadeBox.z0, 306)
+	t.check("the Arcade's north wall is at z -176 and its east wall at x 232", arcadeBox.z0 == -176 and arcadeBox.x1 == 232)
 	local zoneNames = {}
 	for name, zone in layout.zones do
 		table.insert(zoneNames, name)
@@ -510,24 +512,110 @@ return function(t)
 	end
 	at("Snake_1", 70.341, 62.613, 15)
 	at("Snake_3", 57.613, 75.341, 75)
-	at("MountainRacers_1", 175.149, 91.724, -100)
-	at("MountainRacers_2", 175.149, 72.276, -80)
-	at("Reserved_MountainRacers_3", 168.497, 110, -120)
-	at("Reserved_MountainRacers_4", 168.497, 54, -60)
-	at("SnackDrop_1", 2.266, -183.901, -5)
-	at("Reserved_TowerStack_3", -25.901, -155.734, 95)
-	at("BrickBuddies_3", 224.191, -162.261, -70)
-	at("Reserved_ShuffleSlide_3", 186, -186, 0)
+	at("MountainRacers_1", 172.294, 91.179, -98.8)
+	at("MountainRacers_2", 172.294, 72.821, -81.2)
+	at("Reserved_MountainRacers_3", 166.743, 108.678, -116.4)
+	at("Reserved_MountainRacers_4", 166.743, 55.322, -63.6)
+	at("SnackDrop_1", 2.092, -169.909, -5)
+	at("Reserved_TowerStack_3", -23.385, -140.601, 103)
+	at("BrickBuddies_3", 217.968, -154.075, -67.2)
+	at("Reserved_ShuffleSlide_3", 165, -153.5, 90)
 	at("RunEscape_1", 227.91, -66.282, -75)
 	at("Reserved_MoleMallet_1", 199, -90, 45)
 	at("Reserved_TargetGallery_3", 199, -24, 135)
-	at("BasketToss_3", -31, -73, 60)
-	at("SpellVolley_2", -6, -89, 45)
+	at("BasketToss_3", -31, -77.2, 60)
+	at("SpellVolley_2", -6, -86.3, 45)
 	at("Reserved_BottleSplash_2", -36, -34, 120)
 	at("Reserved_RampRoll_1", 29.27, 26.73, 135)
 	at("Reserved_RampRoll_6", 4.52, 1.98, 135)
 	at("Reserved_Claw_1", 24.785, 62, -60)
 	at("Reserved_Claw_6", -16.785, 62, 60)
+
+	-- Density (the packing pass): the cabinets stand in banks about 9 studs apart ---------------
+	-- The gap between a cabinet and its nearest neighbour of the same game, measured across the
+	-- cabinets' width (the way a player walks along the bank). A bank is tight but never touching;
+	-- the Board Cafe tables are a different kind of room and are not part of this.
+	local bankGames = {}
+	for _, s in all do
+		if s.zone ~= "BoardCafe" then
+			bankGames[s.gameType] = bankGames[s.gameType] or {}
+			table.insert(bankGames[s.gameType], s)
+		end
+	end
+	local tightest, loosest = math.huge, 0
+	for gameType, list in bankGames do
+		local fp = layout.footprints[gameType]
+		for _, a in list do
+			local best, bestAcross = math.huge, nil
+			for _, c in list do
+				if c ~= a then
+					local d = dist({ a.cf.x, a.cf.z }, { c.cf.x, c.cf.z })
+					if d < best then
+						local yaw = math.rad(a.cf.yaw)
+						best = d
+						bestAcross = math.abs((c.cf.x - a.cf.x) * math.cos(yaw) - (c.cf.z - a.cf.z) * math.sin(yaw)) - fp.w
+					end
+				end
+			end
+			if bestAcross then
+				tightest, loosest = math.min(tightest, bestAcross), math.max(loosest, bestAcross)
+				t.check(
+					("%s stands %.1f studs from its neighbour across the bank (0.5 to 4.1)"):format(a.name, bestAcross),
+					bestAcross >= 0.5 and bestAcross <= 4.1
+				)
+			end
+		end
+	end
+	t.check("no bank is looser than 4.1 studs between cabinets", loosest <= 4.1)
+	t.check("and none is touching", tightest >= 0.5)
+	-- Centre to centre, the playable banks keep to the targets: 9 for the 5-wide cabinets, 10 for the
+	-- 7-wide BrickBuddies, 18 for the 16-wide racing rigs.
+	local function pitchOf(gameType: string): number
+		local least = math.huge
+		for _, a in bankGames[gameType] do
+			for _, c in bankGames[gameType] do
+				if a ~= c then
+					least = math.min(least, dist({ a.cf.x, a.cf.z }, { c.cf.x, c.cf.z }))
+				end
+			end
+		end
+		return least
+	end
+	for gameType, limit in { Snake = 9.5, SnackDrop = 9.1, TowerStack = 9.1, BrickBuddies = 10.1, MountainRacers = 18.5 } do
+		t.check(("%s is at most %.1f from its neighbour (got %.2f)"):format(gameType, limit, pitchOf(gameType)), pitchOf(gameType) <= limit)
+	end
+	-- Every reserved slot stands in a bank: no lone slot, a neighbour within 20 studs.
+	for _, s in layout.reserved do
+		local nearest = math.huge
+		for _, o in all do
+			if o ~= s and o.zone == s.zone then
+				nearest = math.min(nearest, dist({ o.cf.x, o.cf.z }, { s.cf.x, s.cf.z }))
+			end
+		end
+		t.check(("%s stands in a bank (a neighbour %.1f away, 20 at most)"):format(s.name, nearest), nearest <= 20)
+	end
+	-- The floor: the Arcade shell was pulled in at the north (z -176) and east (x 232), the arena, loop
+	-- and west wing untouched. Before the pass: 91,950 studs squared for 48 slots (1,916 each).
+	local arcadeSlots, roomArea, roomSlots = 0, 0, 0
+	local slotsIn = {}
+	for _, s in all do
+		if s.zone ~= "BoardCafe" then
+			arcadeSlots += 1
+			slotsIn[s.zone] = (slotsIn[s.zone] or 0) + 1
+		end
+	end
+	for name, count in slotsIn do
+		roomArea += math.abs(VenueLayout.polygonArea(layout.zones[name]))
+		roomSlots += count
+	end
+	t.equal("48 slots stand in the Arcade", arcadeSlots, 48)
+	local arcadeArea = math.abs(VenueLayout.polygonArea(layout.zones.Arcade))
+	t.check(("the Arcade floor is under 85,000 (got %d)"):format(arcadeArea), arcadeArea < 85000)
+	t.check(("the Arcade floor per slot is under 1,800 (got %d)"):format(arcadeArea / arcadeSlots), arcadeArea / arcadeSlots < 1800)
+	t.check(("the rooms that hold slots come to under 950 per slot (got %d)"):format(roomArea / roomSlots), roomArea / roomSlots < 950)
+	local shellArea = math.abs(VenueLayout.polygonArea(layout.shell))
+	t.check(("the whole shell is under 180,000 (got %d)"):format(shellArea), shellArea < 180000)
+	t.check("the tunnel's start still has 20 studs of Backstage behind it", layout.hooks.tunnel[1].z - layout.zones.Backstage[1][2] >= 20)
 
 	-- Walk times ------------------------------------------------------------------------
 	local spawnPoint = { layout.spawn.x, layout.spawn.z }
