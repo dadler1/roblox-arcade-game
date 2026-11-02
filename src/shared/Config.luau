@@ -945,7 +945,7 @@ Config.Tournament = {
 	-- window as the ticket caps). Flex is a personal meter: no list ranks players by it.
 	Flex = { champion = 25, finalist = 15, semi = 10 },
 	FlexDailyCap = 100,
-	Pitch = "Play arcade games, win style, mog your friends in the arena.",
+	Pitch = "Play, win, mog!", -- the in-game line (decided 2026-11-02, to fit the HUD word budget); the long pitch stays the public one
 }
 
 -- The Arcade's client-side darkness (ArcadeLook): the lighting while a player

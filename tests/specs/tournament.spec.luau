@@ -435,5 +435,5 @@ return function(t)
 	local signupView = open()
 	signupView:tick(10)
 	t.equal("the sign-up screen counts down", TournamentRules.screenLines(signupView:view(70)).timer, "1:00")
-	t.check("the pitch line is in the config", string.find(cfg.Pitch, "mog your friends in the arena", 1, true) ~= nil)
+	t.check("the pitch line is in the config", string.find(cfg.Pitch, "mog", 1, true) ~= nil)
 end

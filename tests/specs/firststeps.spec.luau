@@ -41,7 +41,7 @@ return function(t)
 	t.check("the pitch is gone after its seconds", not FirstSteps.showPitch("cabinet", Config.FirstSteps.PitchSeconds))
 	t.check("the pitch never shows on the arena stage", not FirstSteps.showPitch("arena", 0))
 	t.check("the pitch never shows with no stage", not FirstSteps.showPitch(nil, 0))
-	t.equal("the pitch line is the one sentence", FirstSteps.pitchLine(), "Play arcade games, win style, mog your friends in the arena.")
+	t.equal("the pitch line is the short in-game line", FirstSteps.pitchLine(), "Play, win, mog!")
 	t.check("the pitch fits two lines on the widest hint", #FirstSteps.pitchLine() <= 70)
 
 	-- Cabinets.
