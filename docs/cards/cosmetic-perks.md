@@ -27,6 +27,46 @@ Why this kind: it is real value (dodge a daily goal you don't want), it creates 
 
 Everything below that mentions `snackBites`, "snack" perks or `SnackBitesCap` is superseded: read it as `questSwap`, and apply that when the card is built (spec lines, perk table rows, copy `+1 quest swap`, icon, the Snack Bar pips, the 3-kinds count staying three). The economy report needs a short re-run for the swap (quest share, 'quests plus gift' <= 50%).
 
+## Amendment 2 (2026-11-02): 10 perk kinds, 38 items
+
+Daniel asked for 10 kinds in total. The three kept kinds (`walk`, `arcadeBonus`, `questSwap`) plus seven new ones. A player wears at most three perk items (pet, hat, back), so at most 3 kinds are active at once and each kind counts once. Every kind stays hub or solo only, never touches a score, a match or a payout, is free to earn, and is the same size at every rarity. The perk table grows from 25 to 38 items (25% of 150) so every kind has 3 to 7 items and a Common.
+
+| # | Kind | Effect (player-facing meaning) | Needs | Risk |
+| --- | --- | --- | --- | --- |
+| 1 | `walk` | Walk 6% faster in the hub | `Sprint.luau`, `PerkWalk` (card A) | low |
+| 2 | `arcadeBonus` | +1 ticket per paying solo run, 3 a day, inside the game's cap | `TicketService.payCapped`, save `perkTickets` (card B) | high |
+| 3 | `questSwap` | One extra daily-goal swap a day (2 instead of 1) | `QuestRules.swap`, save count (card B) | medium |
+| 4 | `friendFinder` | Friends in the server show as small pins at the edge of your screen | New client compass; server sends friends' positions only, friends only, hub only | low |
+| 5 | `emoteSlot` | One extra favourite emote on the quick bar | `Menus.luau` emote bar (add a base slot count to Config if there is none) | low |
+| 6 | `outfitSlot` | One extra saved outfit (2 instead of 1) | A saved-outfits feature that does not exist yet; worth building for 150 items; save field `outfits` | medium (save data) |
+| 7 | `fastReveal` | Wheel and results reveals play about 40% faster (2.5 s to 1.5 s), tap to skip stays for everyone | `Config` reveal timings, client only | low |
+| 8 | `photoPlus` | Photo booth: one extra frame and backdrop set | The Photo booth (only in `VenueBlockout` today) | low |
+| 9 | `giftShield` | One missed day per cycle does not reset your daily gift streak | `GiftRules` streak, save field; never pays more than `CycleTotal` | medium (economy re-run) |
+| 10 | `djRequest` | One extra song request a day at the DJ booth | The DJ booth and request queue (a design-doc zone, not built) | low |
+
+Items that depend on an unbuilt feature (`outfitSlot`, `photoPlus`, `djRequest`, and `emoteSlot` if there is no slot bar) are tagged only when that feature exists, and show no perk until then. Kinds 4, 5 and 7 need only client work, so they can join card A.
+
+**The 38 items** (L = live in the catalog, C = candidate, P = plan only; the 21 new ones are all candidates):
+
+| Kind | Common | Rare | Epic | Legendary |
+| --- | --- | --- | --- | --- |
+| `walk` (6) | EspressoBeanie L, SprintPup C | PulseWolf C, JoystickJetpack L | PaddleWings L, VoltEagle C | |
+| `arcadeBonus` (7) | DicePup L, TicketMouse C | GamerGorilla C, NeonTopHat C | CabinetBot C | TicketCrown P, PrizeBear C |
+| `questSwap` (4) | PopcornPack L | GumballSnail L | Scoopus C | ArcadeDragon L |
+| `friendFinder` (3) | KitFox pet | LanternPack back | PlanetRingHat hat | |
+| `emoteSlot` (3) | Boombox back | RoboPup pet | JesterHat hat | |
+| `outfitSlot` (3) | RoundBookbag back | CozyTurtleShell back | PixelOtter pet | |
+| `fastReveal` (3) | PropellerCap hat | RocketPack back | SparkFox pet | |
+| `photoPlus` (3) | SunVisor hat | PainterBeret hat | AuroraCape back | |
+| `giftShield` (3) | SnowBeanie hat | GentleRhino pet | CrystalTurtle pet | |
+| `djRequest` (3) | PartyConeHat hat | GamerVisor hat | | RainbowWings back |
+
+Totals: 12 Common, 12 Rare, 10 Epic, 4 Legendary. Slots: 12 pets, 15 hats, 11 backs (rough; recount when tagging). Dropped from the first 25 to make room: RacingHelmet, RocketHelmet, GoldenCape (walk), TokenSack, PixelCrown, ClawPack (ticket), ChefToque, IceCreamConeHat (swap). Each new item's perk fits its look (a fox finds friends, a turtle shell shields a streak, a boombox gives a bigger emote bar); the item name and look, not a rarity bonus, carry the theme.
+
+**Rules that apply to all 10:** off in every context in `Config.Perks.NeverContexts`; the value is flat per kind in `Config.Perks`; `perk` is a key of `Config.Perks.Kinds` (the spec fails on anything else); no perk item is sold for Robux; wheel odds unchanged; copy has none of the banned words. 10 perk icons are needed (Lucide/Tabler/Phosphor, MIT), 7 more than the three in the art list below. `economy-analyst` must re-run for `questSwap` (quest share) and `giftShield` (never above `CycleTotal`); the other new kinds create no tickets.
+
+Everything below that mentions the 25-item table, `snackBites`, "three kinds" or the old perk counts is superseded by these two amendments and gets updated when the card is built.
+
 ## Acceptance criteria
 
 **Rules and data [spec]**
