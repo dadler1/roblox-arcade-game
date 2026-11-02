@@ -233,7 +233,7 @@ end
 -- `frame` is the shell's frame (+Z is the front) and lo / hi its extents there (VenueKit.extents). The plate goes
 -- where a ray from the front, at the area's centre, meets the mesh: the generated meshes are rounded and slanted
 -- and the generator's part boxes do not follow them, so the plate is laid on the surface the player sees, tilted
--- to its normal. `opts` (the Prize Hall's signs): { font = "warm", name }. Returns the plate, or nil if no
+-- to its normal. `opts` (the Prize Hall's signs): { zone, name }. Returns the plate, or nil if no
 -- ray found a surface (or the template has no measured area).
 function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3, text: string, glow: Color3, opts: any?): Part?
 	local inWorld, found = pcall(shell.IsDescendantOf, shell, workspace) -- (Lune tests have no world: the call fails)
@@ -283,7 +283,8 @@ function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3,
 		accent = glow,
 		areaColor = area.color,
 		round = area.round,
-		font = if opts and opts.font then opts.font else "arcade",
+		zone = if opts and opts.zone then opts.zone else "Arcade", -- (the cabinets are all on the arcade side: neon)
+		font = if opts then opts.font else nil,
 		inset = SignStyle.MeshInset,
 	})
 	return plate

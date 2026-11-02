@@ -21,6 +21,8 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local Venue = require(script.Parent:FindFirstChild("Venue") or script.Parent.Venue)
+local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
+local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
 local PrizeHallPlan = require(script.Parent:FindFirstChild("PrizeHallPlan") or game.ReplicatedStorage.Shared.PrizeHallPlan)
 
 local PrizeHallDress = {}
@@ -36,7 +38,9 @@ local STYLES = {
 	wood = { Color3.fromRGB(150, 98, 62), WOOD },
 	woodLight = { Color3.fromRGB(214, 164, 112), WOOD },
 	plinth = { Color3.fromRGB(255, 208, 164), SMOOTH },
-	signBoard = { Color3.fromRGB(44, 26, 32), SMOOTH },
+	frame = { Color3.fromRGB(232, 124, 102), SMOOTH }, -- the coral frame of a sign board (the sign plate fills it)
+	neonBoard = { Color3.fromRGB(10, 9, 24), SMOOTH }, -- the deep navy board of a neon sign (the arcade side: the photo corner)
+	frameTicket = { Color3.fromRGB(236, 164, 52), SMOOTH },
 	cream = { Color3.fromRGB(255, 242, 224), SMOOTH },
 	coral = { Color3.fromRGB(240, 122, 102), SMOOTH },
 	wainscot = { Color3.fromRGB(252, 216, 184), SMOOTH },
@@ -62,12 +66,6 @@ local STYLES = {
 }
 PrizeHallDress.Styles = STYLES
 
-local TEXT_COLORS = {
-	textCream = Color3.fromRGB(255, 244, 226),
-	textPeach = Color3.fromRGB(255, 184, 128),
-	textPink = Color3.fromRGB(255, 146, 204),
-	textTicket = Color3.fromRGB(255, 200, 70),
-}
 local LIGHT_COLORS = { peach = Color3.fromRGB(255, 192, 142), pink = Color3.fromRGB(255, 150, 200) }
 PrizeHallDress.FloorColors = { PrizeHall = Color3.fromRGB(250, 224, 192), PhotoRest = Color3.fromRGB(250, 212, 224) }
 PrizeHallDress.PlateColor = Color3.fromRGB(240, 150, 120) -- the claw slots' empty platforms
@@ -132,36 +130,35 @@ local function buildPart(spec: any, parent: Instance, off: number): Part
 	return part
 end
 
--- A label on one face of a part. `face` is the part's own face: the side a viewer in front of a plan part (its +Z)
--- sees is "Back".
-local function addText(host: BasePart, spec: any, ppsCap: number?)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "PrizeSign"
-	gui.Face = Enum.NormalId[spec.face]
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = math.min(ppsCap or 40, 700 / math.max(host.Size.X, host.Size.Y, host.Size.Z))
-	gui.LightInfluence = 0
-	gui.Parent = host
-	local label = Instance.new("TextLabel")
-	label.Name = "Text"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = spec.text
-	label.TextScaled = true
-	label.Font = Enum.Font[spec.font or "FredokaOne"]
-	label.TextColor3 = TEXT_COLORS[spec.style]
-	label.Parent = gui
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0.14, 0)
-	pad.PaddingBottom = UDim.new(0.14, 0)
-	pad.PaddingLeft = UDim.new(0.04, 0)
-	pad.PaddingRight = UDim.new(0.04, 0)
-	pad.Parent = label
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = TEXT_COLORS[spec.style]
-	stroke.Thickness = 1
-	stroke.Transparency = 0.6
-	stroke.Parent = label
+-- A sign plate laid on one face of a plan part (a board with a coloured frame): it fills the board inside the frame
+-- (or `spec.size` studs at `spec.at` from its centre), in the look SignStyle.Boards names. `face` is the part's own
+-- face: the side a viewer in front of a plan part (its +Z) sees is "Back". The plate is a child of the board, so the
+-- client's VenueWheel finds the wheel sign's labels under "Sign".
+local function addSign(host: BasePart, spec: any): BasePart
+	local board = SignStyle.Boards[spec.board]
+	assert(board, "PrizeHallDress: unknown sign board " .. tostring(spec.board))
+	local area = spec.size or { host.Size.X - 2 * board.frame, host.Size.Y - 2 * board.frame }
+	local gap = 0.03
+	local at = spec.at or { 0, 0 }
+	local cf
+	if spec.face == "Back" then
+		cf = host.CFrame * CFrame.new(at[1], at[2], host.Size.Z / 2 + gap) * CFrame.Angles(0, math.pi, 0)
+	else
+		cf = host.CFrame * CFrame.new(at[1], at[2], -(host.Size.Z / 2 + gap))
+	end
+	local plate = SignPlate.make({
+		parent = host,
+		name = "SignPlate_" .. spec.face,
+		cf = cf,
+		area = area,
+		text = spec.text,
+		accent = SignStyle.Accents[board.accent],
+		areaColor = board.area,
+		round = board.round,
+		zone = board.zone,
+		inset = 0.02,
+	})
+	return plate
 end
 
 local function addLight(spec: any, host: BasePart): PointLight
@@ -256,7 +253,7 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 	for _, spec in plan.texts do
 		local host = byName[spec.part]
 		if host then
-			addText(host, spec)
+			addSign(host, spec)
 		end
 	end
 
@@ -290,10 +287,8 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 		if s then
 			local lo, hi = VenueKit.extents(s.shell, s.frame)
 			s.shell:SetAttribute("PanelText", p.text)
-			s.shell:SetAttribute("PanelStyle", p.style)
-			s.shell:SetAttribute("PanelV", p.vFrac)
-			s.shell:SetAttribute("PanelW", p.wFrac)
-			s.shell:SetAttribute("PanelH", p.hFrac)
+			s.shell:SetAttribute("PanelAccent", SignStyle.Accents[p.accent])
+			s.shell:SetAttribute("PanelZone", p.zone)
 			s.shell:SetAttribute("PanelFrame", s.frame)
 			s.shell:SetAttribute("PanelLo", lo)
 			s.shell:SetAttribute("PanelHi", hi)
@@ -385,53 +380,21 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 	}
 end
 
--- Puts the signs on the generated meshes (the counter's three, the booths'), found with a ray from the front at the
--- height of the blank panel the generator left there. Needs the venue in the workspace (call it after parenting);
--- returns how many it placed.
+-- Puts the signs on the generated meshes (the counter's three, the booths'): a plate that fills the mesh's own sign
+-- area (SignStyle.Areas for the template, through VenueKit.marquee), found with a ray from the front. Needs the venue
+-- in the workspace (call it after parenting); returns how many it placed.
 function PrizeHallDress.finish(root: Instance): number
 	local placed = 0
 	for _, shell in root:GetDescendants() do
 		if shell:IsA("Model") and shell:GetAttribute("PanelText") ~= nil then
-			local text, style = shell:GetAttribute("PanelText"), shell:GetAttribute("PanelStyle")
-			local vFrac, wFrac, hFrac = shell:GetAttribute("PanelV"), shell:GetAttribute("PanelW"), shell:GetAttribute("PanelH")
+			local text, accent, zone = shell:GetAttribute("PanelText"), shell:GetAttribute("PanelAccent"), shell:GetAttribute("PanelZone")
 			local frame, lo, hi = shell:GetAttribute("PanelFrame"), shell:GetAttribute("PanelLo"), shell:GetAttribute("PanelHi")
-			for _, name in { "PanelText", "PanelStyle", "PanelV", "PanelW", "PanelH", "PanelFrame", "PanelLo", "PanelHi" } do
+			for _, name in { "PanelText", "PanelAccent", "PanelFrame", "PanelLo", "PanelHi", "PanelZone" } do
 				shell:SetAttribute(name, nil)
 			end
 			local inWorld, found = pcall(shell.IsDescendantOf, shell, workspace)
-			if inWorld and found then
-				local size = hi - lo
-				local origin = frame * Vector3.new((lo.X + hi.X) / 2, lo.Y + size.Y * vFrac, hi.Z + 3)
-				for _, d in shell:GetDescendants() do
-					if d:IsA("BasePart") then
-						d.CanQuery = true
-					end
-				end
-				local ok, hit = pcall(function()
-					local params = RaycastParams.new()
-					params.FilterType = Enum.RaycastFilterType.Include
-					params.FilterDescendantsInstances = { shell }
-					return workspace:Raycast(origin, -frame.ZVector * (size.Z + 6), params)
-				end)
-				for _, d in shell:GetDescendants() do
-					if d:IsA("BasePart") then
-						d.CanQuery = false
-					end
-				end
-				if ok and hit then
-					local front = frame.ZVector
-					local normal = if hit.Normal:Dot(front) > 0.5 then hit.Normal else front
-					local panel = Instance.new("Part")
-					panel.Name = "SignPanel"
-					panel.Color = STYLES.plate[1]
-					panel.Material = SMOOTH
-					inert(panel)
-					panel.Size = Vector3.new(size.X * wFrac, size.Y * hFrac, 0.05)
-					panel.CFrame = CFrame.lookAt(hit.Position + normal * 0.03, hit.Position + normal * 2)
-					panel.Parent = shell
-					addText(panel, { face = "Front", text = text, style = style, font = "FredokaOne" }, 40)
-					placed += 1
-				end
+			if inWorld and found and VenueKit.marquee(shell, frame, lo, hi, text, accent, { zone = zone, name = "SignPanel" }) then
+				placed += 1
 			end
 		end
 	end

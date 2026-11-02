@@ -3,6 +3,11 @@
 -- ticket muncher, the wheel's sign and odds plinth, the banners). Pure maths and colour choice: no instances, so Lune
 -- can test it; src/server/SignPlate builds the plate from these numbers.
 --
+-- THEMES (docs/quality-lessons.md): the plate's style follows the theme of the zone the sign stands in. The Prize Hall
+-- is "cream" (a warm cream plate with deep letters); everything else, the whole arcade side of the venue including
+-- the photo corner, is "neon" (a deep navy plate, the identity colour as a glowing bezel and as the lettering with a
+-- glow stroke and a soft dark shadow). Either way the plate fills the mesh's measured sign area.
+--
 -- The old signs were a flat black panel laid on a mesh whose own sign area is a cream or white lit panel inside a
 -- coloured frame, so the panel sat inside that area with a different size, shape and colour. The rules now:
 --   * a plate FILLS the mesh's own sign area (measured from the mesh), less a small inset, so none of the mesh's own
@@ -18,6 +23,14 @@ local SignStyle = {}
 
 -- Fonts (the same as the approved section blades and the Prize Hall's own type).
 SignStyle.Fonts = { arcade = "Arcade", warm = "FredokaOne" }
+-- Which zones are cream; every other zone (Arcade, PhotoRest, EntrancePlaza, ...) is neon.
+SignStyle.Themes = { PrizeHall = "cream" }
+SignStyle.NeonBase = Color3.fromRGB(10, 9, 24) -- the deep navy of a neon plate
+
+function SignStyle.themeFor(zone: string?): string
+	return SignStyle.Themes[zone or ""] or "neon"
+end
+
 SignStyle.Advance = { Arcade = 0.55, FredokaOne = 0.5 } -- a character's width as a fraction of the line height (measured in Studio for the Arcade font)
 
 SignStyle.Inset = 0.04 -- of the area's shorter side: how far the plate stops short of the area's edge on each side
@@ -57,18 +70,24 @@ SignStyle.Accents = {
 	ticket = Color3.fromRGB(255, 190, 60),
 	peach = Color3.fromRGB(255, 172, 112),
 	teal = Color3.fromRGB(70, 200, 190),
+	magenta = Color3.fromRGB(255, 60, 200), -- the photo corner's hot pink (VenueStyle.Magenta)
 }
 
 -- The Prize Hall's own sign boards (parts the venue builds, with a coloured frame round the plate): the plate colour,
 -- the accent and the frame colour of the board part, the width of that frame in studs (the plate fills the board
 -- inside it), and the corner radius. A board looks like the mesh signs: the same cream plate, the same bezel.
 SignStyle.Boards = {
-	hall = { area = Color3.fromRGB(252, 240, 224), accent = "coral", frame = 0.32, round = 0.3, font = "warm" },
-	photo = { area = Color3.fromRGB(255, 226, 238), accent = "pink", frame = 0.3, round = 0.3, font = "warm" },
-	ticket = { area = Color3.fromRGB(255, 240, 196), accent = "ticket", frame = 0.2, round = 0.3, font = "warm" },
-	wheel = { area = Color3.fromRGB(252, 240, 224), accent = "peach", frame = 0.3, round = 0.3, font = "warm" },
-	odds = { area = Color3.fromRGB(252, 240, 224), accent = "peach", frame = 0.12, round = 0.3, font = "warm" },
+	hall = { zone = "PrizeHall", area = Color3.fromRGB(252, 240, 224), accent = "coral", frame = 0.32, round = 0.3 },
+	ticket = { zone = "PrizeHall", area = Color3.fromRGB(255, 240, 196), accent = "ticket", frame = 0.2, round = 0.3 },
+	wheel = { zone = "PrizeHall", area = Color3.fromRGB(252, 240, 224), accent = "peach", frame = 0.3, round = 0.3 },
+	odds = { zone = "PrizeHall", area = Color3.fromRGB(252, 240, 224), accent = "peach", frame = 0.12, round = 0.3 },
+	photo = { zone = "PhotoRest", area = Color3.fromRGB(10, 9, 24), accent = "magenta", frame = 0.14, round = 0.3 }, -- the photo corner is the arcade side: neon
 }
+
+-- The font of a theme: the arcade's pixel font for neon (as on the section blades), the Prize Hall's rounded one for cream.
+function SignStyle.fontFor(theme: string): string
+	return if theme == "cream" then SignStyle.Fonts.warm else SignStyle.Fonts.arcade
+end
 
 -- The plate's size in studs for a template's area on a shell `shellW` x `shellH` studs (before the inset).
 function SignStyle.areaSize(template: string, shellW: number, shellH: number): (number?, number?)
@@ -123,17 +142,39 @@ function SignStyle.toneOf(area: Color3): string
 	return if SignStyle.luminance(area) >= 0.3 then "light" else "dark"
 end
 
--- The colours of a plate for an accent colour on a mesh whose sign area has colour `area`. The plate IS the area's
--- colour, lifted a little towards the accent (so the sign looks like the mesh's own panel lit up with a name, not a
--- different panel pasted on it); the letters are the accent made deep (on a light plate) or pale (on a dark one);
--- the bezel is the accent, darkened or lightened until it shows against the plate.
--- Returns { tone, plate, plateTop, letter, bezel, shade } (plateTop is the lit top of the gradient, shade the
--- letters' outline). The letters are pushed until they reach MinContrast against both ends of the gradient.
-function SignStyle.colors(accent: Color3, area: Color3?): any
+-- The colours of a plate for an accent colour. `theme` is "cream" (the Prize Hall) or "neon" (everywhere else).
+--   cream: the plate IS the mesh's sign-area colour `area`, lifted a little towards the accent; the letters are the
+--          accent made deep; the bezel is the accent, darkened until it shows against the plate.
+--   neon:  a deep navy plate tinted a little with the accent (the mesh's own panel colour is hidden by it), the
+--          letters in the accent (made paler until they pass contrast), the bezel the accent at full brightness.
+-- Returns { theme, tone, plate, plateTop, letter, bezel, shade, glow } (plateTop is the lit top of the gradient, shade
+-- the shadow under the letters, glow the colour of the stroke round them: the accent for neon). The letters are
+-- pushed until they reach MinContrast against both ends of the gradient.
+function SignStyle.colors(accent: Color3, area: Color3?, theme: string?): any
+	local h, s = hsv(accent)
+	if (theme or "cream") == "neon" then
+		local plate = SignStyle.NeonBase:Lerp(accent, 0.07)
+		local plateTop = SignStyle.NeonBase:Lerp(accent, 0.18)
+		local letter = accent
+		local mix = 0
+		while SignStyle.contrast(letter, plateTop) < SignStyle.MinContrast and mix < 1 do
+			mix += 0.1
+			letter = accent:Lerp(Color3.new(1, 1, 1), mix)
+		end
+		return {
+			theme = "neon",
+			tone = "dark",
+			plate = plate,
+			plateTop = plateTop,
+			letter = letter,
+			bezel = accent,
+			shade = Color3.new(0, 0, 0),
+			glow = accent,
+		}
+	end
 	local base = area or Color3.new(1, 1, 1)
 	local tone = SignStyle.toneOf(base)
-	local h, s = hsv(accent)
-	local plate = base:Lerp(accent, if tone == "light" then 0.1 else 0.1)
+	local plate = base:Lerp(accent, 0.1)
 	local plateTop = plate:Lerp(Color3.new(1, 1, 1), if tone == "light" then 0.45 else 0.14)
 	local letter, shade
 	if tone == "light" then
@@ -164,7 +205,7 @@ function SignStyle.colors(accent: Color3, area: Color3?): any
 	if SignStyle.contrast(bezel, plate) < SignStyle.MinBezelContrast then
 		bezel = Color3.new(1, 1, 1)
 	end
-	return { tone = tone, plate = plate, plateTop = plateTop, letter = letter, bezel = bezel, shade = shade }
+	return { theme = "cream", tone = tone, plate = plate, plateTop = plateTop, letter = letter, bezel = bezel, shade = shade, glow = bezel }
 end
 
 -- Geometry ----------------------------------------------------------------------------------------------------------

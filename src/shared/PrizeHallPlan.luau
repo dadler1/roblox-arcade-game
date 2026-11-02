@@ -13,9 +13,11 @@
 --   cyl   an upright cylinder: diameter sx, height sy
 --   cylx  a cylinder lying along the part's x: length sx, diameter sy
 --   cylz  a cylinder along the part's z (a disc facing front): length sz, diameter sx
--- A "mesh" is a stamp of an ArcadeKit template scaled to `height`. A "panel" is a thin sign laid on a generated
--- mesh where it was found with a ray (the dresser does that once the venue is in the world). A "text" is a
--- SurfaceGui label on a plan part.
+-- A "mesh" is a stamp of an ArcadeKit template scaled to `height`. A "panel" is a sign plate laid on a generated
+-- mesh's own sign area (Shared/SignStyle.Areas) where a ray finds the surface (the dresser does that once the venue
+-- is in the world). A "text" is a sign plate laid on a plan part (a board with a coloured frame): `board` names its
+-- look in SignStyle.Boards, the plate fills the board inside its frame (or `size` studs at `at` = { across, up } from
+-- the board's centre), on the part's `face`.
 --
 -- What it plans:
 --   wheel     the dais, back plate and posts round the wheel (the wheel itself is Venue.buildPrizeWheel's), its sign
@@ -35,7 +37,7 @@ local ArcadeDressPlan = require(script.Parent:FindFirstChild("ArcadeDressPlan") 
 
 local PrizeHallPlan = {}
 
-PrizeHallPlan.PartBudget = 330 -- this plan's parts (the wheel's own 22 included): the Arcade had 1,541 of 1,900
+PrizeHallPlan.PartBudget = 345 -- this plan's parts (the wheel's own 22 included): the Arcade had 1,541 of 1,900
 PrizeHallPlan.LightBudget = 8 -- the Arcade had 8 of 18
 PrizeHallPlan.GuiBudget = 24 -- SurfaceGuis: the venue had 62 of 90
 
@@ -129,10 +131,10 @@ local function addWheel(plan: any, layout: any, fy: number)
 	-- the winner's name after a Legendary win, so it keeps that name and sits in the PrizeCorner model.
 	local plinthW = 6.2
 	put(plan, "Wheel_Plinth", "Wheel", "plinth", o, daisTop + 0.7, 0, plinthW, 14.4, 1.4, 1.0)
-	put(plan, "Sign", "Wheel", "signBoard", o, daisTop + 1.4 + 1.0, 0, plinthW, 13, 2.0, 0.4, { parent = "corner" })
-	table.insert(plan.texts, { part = "Sign", face = "Back", text = "PRIZE WHEELS", style = "textCream", font = "FredokaOne" })
-	table.insert(plan.texts, { part = "Sign", face = "Front", text = "PRIZE WHEELS", style = "textCream", font = "FredokaOne" })
-	table.insert(plan.texts, { part = "Wheel_Plinth", face = "Back", text = "ODDS SHOWN BEFORE EVERY SPIN", style = "textPeach", font = "FredokaOne" })
+	put(plan, "Sign", "Wheel", "frame", o, daisTop + 1.4 + 1.0, 0, plinthW, 13, 2.0, 0.4, { parent = "corner" })
+	table.insert(plan.texts, { part = "Sign", face = "Back", text = "PRIZE WHEELS", board = "wheel" })
+	table.insert(plan.texts, { part = "Sign", face = "Front", text = "PRIZE WHEELS", board = "wheel" })
+	table.insert(plan.texts, { part = "Wheel_Plinth", face = "Back", text = "ODDS SHOWN BEFORE EVERY SPIN", board = "odds" })
 	footprint(plan, "WheelDais", "dais", "PrizeHall", lm.x, lm.z, 20, 20, 0)
 	footprint(plan, "WheelPosts", "solid", "PrizeHall", lm.x, lm.z - 1.1, 22.2, 1.6, 0)
 end
@@ -177,7 +179,7 @@ local function addCounter(plan: any, fy: number)
 		local yaw = 90 + phi
 		local id = "PrizeCounter_" .. i
 		table.insert(plan.meshes, { id = id, template = c.template, group = "Counter", x = x, y = fy, z = z, yaw = yaw, height = c.height, zone = "PrizeHall" })
-		table.insert(plan.panels, { host = id, text = "PRIZES", vFrac = 0.92, wFrac = 0.4, hFrac = 0.12, style = "textPeach" })
+		table.insert(plan.panels, { host = id, text = "PRIZES", accent = "coral", zone = "PrizeHall" })
 		local o = at(x, z, yaw)
 		put(plan, id .. "_Collider", "Counter", "hidden", o, fy + 1.8, 0, 0, c.width, 3.6, c.depth, { collide = true })
 		footprint(plan, id, "solid", "PrizeHall", x, z, c.width, c.depth, yaw)
@@ -277,8 +279,8 @@ local function addHall(plan: any, layout: any, fy: number)
 	put(plan, "North_Trim", "Hall", "neonPeach", at(4, 45.25, 0), fy + 7.0, 0, 0, 86, 0.25, 0.25)
 	-- the PRIZE HALL banner on the wall, left of the wheel from the lobby door
 	local bx, by = -27, fy + 14
-	put(plan, "Banner_Board", "Hall", "plate", at(bx, 45.35, 0), by, 0, 0, 24, 4.2, 0.3)
-	table.insert(plan.texts, { part = "Banner_Board", face = "Back", text = "PRIZE HALL", style = "textCream", font = "FredokaOne" })
+	put(plan, "Banner_Board", "Hall", "frame", at(bx, 45.35, 0), by, 0, 0, 24, 4.2, 0.3)
+	table.insert(plan.texts, { part = "Banner_Board", face = "Back", text = "PRIZE HALL", board = "hall" })
 	put(plan, "Banner_FrameTop", "Hall", "neonPeach", at(bx, 45.55, 0), by + 2.2, 0, 0, 24.6, 0.3, 0.3)
 	put(plan, "Banner_FrameBottom", "Hall", "neonPeach", at(bx, 45.55, 0), by - 2.2, 0, 0, 24.6, 0.3, 0.3)
 	for side, u in { -12.15, 12.15 } do
@@ -305,8 +307,8 @@ local function addMuncher(plan: any, fy: number)
 	put(plan, "Muncher_Collider", "Muncher", "hidden", o, fy + 3, 0, 0, m.width - 0.3, 6, m.depth - 0.3, { collide = true })
 	-- the tally board on the wall behind it: the "counting" of a ticket-counting machine, in the ticket colour
 	local board = at(-38.8, m.z, 90)
-	put(plan, "Muncher_Board", "Muncher", "plate", board, fy + 11.4, 0, 0, 6.6, 1.8, 0.2)
-	table.insert(plan.texts, { part = "Muncher_Board", face = "Back", text = "TICKETS", style = "textTicket", font = "Arcade" })
+	put(plan, "Muncher_Board", "Muncher", "frameTicket", board, fy + 11.4, 0, 0, 6.6, 1.8, 0.2)
+	table.insert(plan.texts, { part = "Muncher_Board", face = "Back", text = "TICKETS", board = "ticket" })
 	put(plan, "Muncher_BoardGlow", "Muncher", "neonPeach", at(-38.7, m.z, 90), fy + 10.4, 0, 0, 6.8, 0.15, 0.15)
 	footprint(plan, "Muncher", "solid", "PrizeHall", m.x, m.z, m.width, m.depth, m.yaw)
 end
@@ -341,15 +343,15 @@ local function addPhoto(plan: any, layout: any, taken: { any }, obstacles: { any
 			maxWidth = b.maxWidth,
 			zone = "PhotoRest",
 		})
-		table.insert(plan.panels, { host = id, text = "PHOTOS", vFrac = 0.885, wFrac = 0.66, hFrac = 0.12, style = "textPink" })
+		table.insert(plan.panels, { host = id, text = "PHOTOS", accent = "magenta", zone = "PhotoRest" })
 		footprint(plan, id, "solid", "PhotoRest", lm.x, lm.z, b.width, b.depth, yaw)
 	end
 	-- a hanging PHOTOS sign over the doorway, readable from the lobby and from the booths (both faces)
 	local ceiling = layout.ceilingY.PhotoRest
 	local so = at(214, 124, 0)
-	put(plan, "Photo_Sign", "Photo", "plate", so, 12.3, 0, 0, 18, 3.2, 0.4)
-	table.insert(plan.texts, { part = "Photo_Sign", face = "Back", text = "PHOTOS", style = "textPink", font = "FredokaOne" })
-	table.insert(plan.texts, { part = "Photo_Sign", face = "Front", text = "PHOTOS", style = "textPink", font = "FredokaOne" })
+	put(plan, "Photo_Sign", "Photo", "neonBoard", so, 12.3, 0, 0, 18, 3.2, 0.4)
+	table.insert(plan.texts, { part = "Photo_Sign", face = "Back", text = "PHOTOS", board = "photo" })
+	table.insert(plan.texts, { part = "Photo_Sign", face = "Front", text = "PHOTOS", board = "photo" })
 	put(plan, "Photo_SignTop", "Photo", "neonPink", so, 12.3 + 1.7, 0, 0, 18.5, 0.25, 0.5)
 	put(plan, "Photo_SignBottom", "Photo", "neonPink", so, 12.3 - 1.7, 0, 0, 18.5, 0.25, 0.5)
 	for side, u in { -7, 7 } do
@@ -363,7 +365,8 @@ local function addPhoto(plan: any, layout: any, taken: { any }, obstacles: { any
 	local o = at(d.x, d.z, 270) -- its front looks west, into the room
 	local cy = d.bottom + d.height / 2
 	put(plan, "Backdrop_Panel", "Photo", "photoPink", o, cy, 0, 0, d.width, d.height, 0.25)
-	table.insert(plan.texts, { part = "Backdrop_Panel", face = "Back", text = "SMILE!", style = "textCream", font = "FredokaOne" })
+	-- (the backdrop is a wall, not a sign: only a plate with the word on it, near its top)
+	table.insert(plan.texts, { part = "Backdrop_Panel", face = "Back", text = "SMILE!", board = "photo", size = { 10, 3.1 }, at = { 0, 1.5 } })
 	put(plan, "Backdrop_FrameTop", "Photo", "neonTeal", o, d.bottom + d.height, 0, 0.15, d.width + 0.5, 0.3, 0.3)
 	put(plan, "Backdrop_FrameBottom", "Photo", "neonTeal", o, d.bottom, 0, 0.15, d.width + 0.5, 0.3, 0.3)
 	for side, u in { -d.width / 2 - 0.1, d.width / 2 + 0.1 } do
@@ -486,7 +489,7 @@ function PrizeHallPlan.build(layout: any): any
 end
 
 function PrizeHallPlan.partCount(plan: any): number
-	local n = PrizeHallPlan.WheelParts + #plan.parts
+	local n = PrizeHallPlan.WheelParts + #plan.parts + #plan.texts -- (a plate part for each text)
 	for _, m in plan.meshes do
 		n += PrizeHallPlan.MeshParts[m.template] or 1
 	end

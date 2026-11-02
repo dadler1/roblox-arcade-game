@@ -1,8 +1,8 @@
 --!nonstrict
 -- Builds a world sign plate (Shared/SignStyle) that fills the sign area of a generated mesh, or a sign board of the
 -- venue's own: ONE thin invisible Part laid on the surface, whose SurfaceGui draws everything: a rounded bezel in the
--- accent colour, a rounded plate inside it (a soft top-light gradient, so it looks lit) and the name in the section's
--- font. The part is invisible so the gui's rounded corners show the mesh's own panel behind them instead of a square
+-- accent colour, a rounded plate inside it (a soft top-light gradient, so it looks lit) and the name in the theme's
+-- font: a cream plate in the Prize Hall, a neon plate (deep navy, glowing identity-colour bezel and lettering) elsewhere. The part is invisible so the gui's rounded corners show the mesh's own panel behind them instead of a square
 -- of another colour. One SurfaceGui per plate (the venue's budget counts those), no extra parts.
 
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
@@ -26,7 +26,7 @@ local function addFace(part: BasePart, face: Enum.NormalId, shown: string, line:
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = SignStyle.pixelsPerStud(w, h, ppsCap)
 	gui.LightInfluence = 0
-	gui.Brightness = 1.15
+	gui.Brightness = if look.theme == "neon" then 1.4 else 1.15
 	gui.ZOffset = 0
 	gui.Parent = part
 	gui:SetAttribute("Line", line)
@@ -54,36 +54,61 @@ local function addFace(part: BasePart, face: Enum.NormalId, shown: string, line:
 	gradient.Color = ColorSequence.new(look.plateTop, look.plate)
 	gradient.Parent = inner
 
-	local text = Instance.new("TextLabel")
-	text.Name = "Text"
-	text.BackgroundTransparency = 1
-	text.AnchorPoint = Vector2.new(0.5, 0.5)
-	text.Position = UDim2.fromScale(0.5, 0.5)
-	text.Size = UDim2.fromScale(1 - 0.12 / 1, SignStyle.TextFill)
-	text.Text = shown
-	text.TextScaled = true
-	text.TextWrapped = true
-	text.Font = Enum.Font[fontName]
-	text.TextColor3 = look.letter
-	text.TextYAlignment = Enum.TextYAlignment.Center
-	text.Parent = inner
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = look.shade
-	stroke.Transparency = 0.82
-	stroke.Thickness = 1
-	stroke.Parent = text
+	local function label(name: string, color: Color3, offset: number, zIndex: number): TextLabel
+		local text = Instance.new("TextLabel")
+		text.Name = name
+		text.BackgroundTransparency = 1
+		text.AnchorPoint = Vector2.new(0.5, 0.5)
+		text.Position = UDim2.fromScale(0.5 + offset, 0.5 + offset * 2)
+		text.Size = UDim2.fromScale(1 - 0.12 / 1, SignStyle.TextFill)
+		text.Text = shown
+		text.TextScaled = true
+		text.TextWrapped = true
+		text.Font = Enum.Font[fontName]
+		text.TextColor3 = color
+		text.TextYAlignment = Enum.TextYAlignment.Center
+		text.ZIndex = zIndex
+		text.Parent = inner
+		return text
+	end
+	if look.theme == "neon" then
+		-- tube lettering as on the section blades: a soft dark shadow under the letters, a glow stroke in the accent round them,
+		-- and a thin glow line just inside the bezel
+		local shadow = label("Shadow", Color3.new(0, 0, 0), 0.008, 1)
+		shadow.TextTransparency = 0.25
+		local main = label("Text", look.letter, 0, 2)
+		local glow = Instance.new("UIStroke")
+		glow.Color = look.glow
+		glow.Transparency = 0.55
+		glow.Thickness = 1.5
+		glow.Parent = main
+		local edge = Instance.new("UIStroke")
+		edge.Color = look.glow
+		edge.Transparency = 0.6
+		edge.Thickness = 1
+		edge.Parent = inner
+	else
+		local main = label("Text", look.letter, 0, 2)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = look.shade
+		stroke.Transparency = 0.82
+		stroke.Thickness = 1
+		stroke.Parent = main
+	end
 end
 
 -- Makes the plate. `opts`:
 --   parent, name, cf (the plate's centre; its +Z is the way the sign faces, as for a station), area = { w, h } (the
 --   mesh's sign area in studs), text, accent (Color3), areaColor (the colour of the mesh's own sign area),
---   font ("arcade" or "warm"), faces ({ "Front" } by default; "Back" too for a double-sided board),
+--   zone (the zone the sign stands in: SignStyle.themeFor picks "neon" or "cream"; the default is the arcade, neon),
+--   font (default: the theme's), faces ({ "Front" } by default; "Back" too for a double-sided board),
 --   minLine (studs; shorten the name if it can't be set this tall), thick, inset, ppsCap
 -- Returns the part and { text, line, look, w, h }.
 function SignPlate.make(opts: any): (BasePart, any)
-	local fontName = SignStyle.Fonts[opts.font or "arcade"]
+	local theme = SignStyle.themeFor(opts.zone)
+	local fontName = if opts.font then SignStyle.Fonts[opts.font] else SignStyle.fontFor(theme)
 	local w, h = SignStyle.fit(opts.area[1], opts.area[2], opts.inset)
-	local look = SignStyle.colors(opts.accent, opts.areaColor)
+	local look = SignStyle.colors(opts.accent, opts.areaColor, theme)
 	local textW, textH = SignStyle.textArea(w, h)
 	local shown, line
 	if opts.minLine then
@@ -109,7 +134,8 @@ function SignPlate.make(opts: any): (BasePart, any)
 		addFace(part, (Enum.NormalId :: any)[face], shown, line, look, fontName, opts.ppsCap, opts.round or SignStyle.CornerFrac)
 	end
 	part.Parent = opts.parent
-	return part, { text = shown, line = line, look = look, w = w, h = h }
+	part:SetAttribute("Theme", theme)
+	return part, { text = shown, line = line, look = look, w = w, h = h, theme = theme }
 end
 
 return SignPlate

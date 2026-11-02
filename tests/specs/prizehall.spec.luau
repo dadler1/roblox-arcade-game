@@ -42,12 +42,12 @@ return function(t)
 	local stations = #layout.stations
 	t.check(("the plan has %d parts (budget %d)"):format(mine, Plan.PartBudget), mine <= Plan.PartBudget)
 	t.check(
-		("the blockout (%d), the Arcade's dressing (%d), 8 parts a station shell and this plan (%d) fit 1,900"):format(
+		("the blockout (%d), the Arcade's dressing (%d), 7 parts a station shell (6 mesh parts and its sign plate; the Studio count is below it) and this plan (%d) fit 1,900"):format(
 			blockout,
 			ArcadeDressPlan.partCount(arcadePlan),
 			mine
 		),
-		blockout + ArcadeDressPlan.partCount(arcadePlan) + stations * 8 + mine <= ArcadeDressPlan.PartBudget
+		blockout + ArcadeDressPlan.partCount(arcadePlan) + stations * 7 + mine <= ArcadeDressPlan.PartBudget
 	)
 	t.check(("the plan has %d lights (budget %d)"):format(Plan.lightCount(plan), Plan.LightBudget), Plan.lightCount(plan) <= Plan.LightBudget)
 	t.check("the Arcade's 8 lights plus these stay at 18 or fewer", 8 + Plan.lightCount(plan) <= ArcadeDressPlan.LightBudget)
@@ -407,6 +407,87 @@ return function(t)
 			not (string.find(string.lower(d.Name), "claw", 1, true) and not string.find(d.Name, "ClawBench", 1, true))
 		)
 	end
+
+	-- Signs (docs/quality-lessons.md): every text and panel names a real look; plates are children of their boards, so the client's
+	-- VenueWheel finds the wheel sign's labels; nothing is a flat black rectangle
+	local SignStyle = t.load("src/shared/SignStyle.luau")
+	for _, tx in plan.texts do
+		t.check(("the text %q names a board look the style knows"):format(tx.text), SignStyle.Boards[tx.board] ~= nil)
+	end
+	for _, p in plan.panels do
+		t.check(("the panel %q names an accent the style knows"):format(p.text), SignStyle.Accents[p.accent] ~= nil)
+	end
+	-- The theme follows the zone the sign stands in: the Prize Hall's signs are cream and stand inside the PrizeHall polygon (or
+	-- on its wall), everything else, the photo corner included, is neon and stands outside it
+	local partAt = {}
+	for _, p in plan.parts do
+		partAt[p.name] = p
+	end
+	local meshAt = {}
+	for _, m in plan.meshes do
+		meshAt[m.id] = m
+	end
+	local function inZone(zone: string, x: number, z: number): boolean
+		return B.contains(polys[zone], x, z) or VenueLayout.distanceToBoundary(polys[zone], x, z) <= 1.5
+	end
+	local families = { cream = 0, neon = 0 }
+	for _, tx in plan.texts do
+		local board = SignStyle.Boards[tx.board]
+		local host = partAt[tx.part]
+		local theme = SignStyle.themeFor(board.zone)
+		families[theme] += 1
+		t.check(("the text %q stands in its zone %s"):format(tx.text, board.zone), inZone(board.zone, host.x, host.z))
+		t.equal(
+			("the text %q (%s) gets %s"):format(tx.text, board.zone, if board.zone == "PrizeHall" then "cream" else "neon"),
+			theme,
+			if board.zone == "PrizeHall" then "cream" else "neon"
+		)
+		if theme == "cream" then
+			t.equal(("the cream text %q is in the Prize Hall"):format(tx.text), board.zone, "PrizeHall")
+			t.check(
+				("the cream text %q is not inside the photo corner or the plaza"):format(tx.text),
+				not B.contains(polys.PhotoRest, host.x, host.z) and not B.contains(polys.EntrancePlaza, host.x, host.z)
+			)
+		end
+	end
+	for _, p in plan.panels do
+		local m = meshAt[p.host]
+		local theme = SignStyle.themeFor(p.zone)
+		families[theme] += 1
+		t.check(("the panel %q (%s) stands in its zone"):format(p.text, p.host), inZone(p.zone, m.x, m.z))
+		t.equal(("the panel %q is cream only in the Prize Hall"):format(p.text), theme == "cream", p.zone == "PrizeHall")
+	end
+	t.check("the plan has both cream (the counter, banner, board, wheel) and neon (the photo corner) signs", families.cream >= 6 and families.neon >= 4)
+	t.equal("the counter's PRIZES panels are cream", SignStyle.themeFor(plan.panels[1].zone), "cream")
+	t.equal("the photo booths' PHOTOS panels are neon", SignStyle.themeFor(plan.panels[4].zone), "neon")
+	for _, tx in plan.texts do
+		if tx.text == "PHOTOS" or tx.text == "SMILE!" then
+			t.equal(("%q (photo corner) is neon"):format(tx.text), SignStyle.themeFor(SignStyle.Boards[tx.board].zone), "neon")
+		end
+	end
+
+	local wheelSign = result.corner:FindFirstChild("Sign")
+	local signLabels = 0
+	for _, d in if wheelSign then wheelSign:GetDescendants() else {} do
+		if d:IsA("TextLabel") then
+			signLabels += 1
+		end
+	end
+	t.equal("the wheel's Sign keeps a TextLabel on both faces under it (VenueWheel writes a Legendary winner there)", signLabels, 2)
+	local plates = 0
+	for _, d in dressModel:GetDescendants() do
+		if d:IsA("Part") and string.sub(d.Name, 1, 10) == "SignPlate_" then
+			plates += 1
+			t.check(d.Name .. " is an invisible, inert plate laid on its board", d.Transparency == 1 and d.Anchored and not d.CanCollide and not d.CanQuery)
+		end
+	end
+	t.equal("one plate part for every text in the plan", plates, #plan.texts - 2) -- (the two wheel-sign plates live in the PrizeCorner model)
+	for _, d in dressModel:GetDescendants() do
+		if d:IsA("Part") and d.Name == "Banner_Board" then
+			t.check("the banner board is a coloured frame, not black", d.Color.R > 0.5)
+		end
+	end
+
 	-- the panels wait for the venue to be in the world
 	local waiting = 0
 	for _, d in dressModel:GetDescendants() do

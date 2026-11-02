@@ -12,6 +12,7 @@ return function(t)
 	local SignPlate = t.load("src/server/SignPlate.luau")
 	local VenueKit = t.load("src/server/VenueKit.luau")
 	local Config = t.load("src/shared/Config.luau")
+	local layout = t.load("src/shared/VenueLayout.luau").get("redesign")
 	local C3 = roblox.Color3
 
 	-- Fit -----------------------------------------------------------------------------------------------------------------
@@ -51,7 +52,7 @@ return function(t)
 	}
 	for aname, accent in accents do
 		for areaName, area in areas do
-			local look = SignStyle.colors(accent, area)
+			local look = SignStyle.colors(accent, area, "cream")
 			local label = ("%s on %s"):format(aname, areaName)
 			t.equal(label .. ": the tone follows the area", look.tone, SignStyle.toneOf(area))
 			t.check(
@@ -73,7 +74,7 @@ return function(t)
 	end
 	t.check(
 		"different accents give different plates on the same area",
-		SignStyle.colors(VenueStyle.Lime, areas.cream).plate ~= SignStyle.colors(VenueStyle.Magenta, areas.cream).plate
+		SignStyle.colors(VenueStyle.Lime, areas.cream, "cream").plate ~= SignStyle.colors(VenueStyle.Magenta, areas.cream, "cream").plate
 	)
 
 	-- The measured sign areas ----------------------------------------------------------------------------------------
@@ -173,12 +174,105 @@ return function(t)
 	t.check("every accent a Prize Hall plan names exists", SignStyle.Accents.coral ~= nil and SignStyle.Accents.pink ~= nil)
 	for name, board in SignStyle.Boards do
 		t.check(
-			"the board " .. name .. " has an accent, an area colour and a font",
-			SignStyle.Accents[board.accent] ~= nil and board.area ~= nil and SignStyle.Fonts[board.font] ~= nil
+			"the board " .. name .. " has a zone, an accent and an area colour",
+			SignStyle.Accents[board.accent] ~= nil and board.area ~= nil and type(board.zone) == "string"
 		)
-		local look = SignStyle.colors(SignStyle.Accents[board.accent], board.area)
+		local theme = SignStyle.themeFor(board.zone)
+		local look = SignStyle.colors(SignStyle.Accents[board.accent], board.area, theme)
 		t.check("the board " .. name .. "'s letters read on its plate", SignStyle.contrast(look.letter, look.plate) >= SignStyle.MinContrast)
+		t.check(
+			"the board " .. name .. " has a font for its theme",
+			SignStyle.Fonts[SignStyle.fontFor(theme):lower() == "arcade" and "arcade" or "warm"] ~= nil
+		)
 	end
+
+	-- Themes: the sign style follows the zone (docs/quality-lessons.md) -------------------------------------------------------
+	t.equal("the Prize Hall is cream", SignStyle.themeFor("PrizeHall"), "cream")
+	local creamZones = 0
+	for zone in layout.zones do
+		local theme = SignStyle.themeFor(zone)
+		t.check(zone .. " is a known theme", theme == "cream" or theme == "neon")
+		if theme == "cream" then
+			creamZones += 1
+			t.equal("only the Prize Hall is cream", zone, "PrizeHall")
+		end
+	end
+	t.equal("exactly one zone is cream", creamZones, 1)
+	t.equal("the photo corner is neon", SignStyle.themeFor("PhotoRest"), "neon")
+	t.equal("a sign with no zone is neon (the arcade)", SignStyle.themeFor(nil), "neon")
+	t.equal("the arcade font for neon", SignStyle.fontFor("neon"), "Arcade")
+	t.equal("the rounded font for cream", SignStyle.fontFor("cream"), "FredokaOne")
+	for _, s in layout.stations do
+		t.check(s.name .. " (" .. s.zone .. ") is in a neon zone: its marquee is neon", SignStyle.themeFor(s.zone) == "neon")
+	end
+	-- every neon colour set: a deep plate, the accent as bezel and glow, letters that pass contrast
+	for aname, accent in accents do
+		local look = SignStyle.colors(accent, nil, "neon")
+		t.equal(aname .. ": neon theme", look.theme, "neon")
+		t.check(
+			aname .. ": the neon plate is deep (luminance under 0.05)",
+			SignStyle.luminance(look.plate) < 0.05 and SignStyle.luminance(look.plateTop) < 0.12
+		)
+		t.check(
+			aname .. ": the neon plate is deep navy tinted by the accent, not flat black",
+			look.plate.B > 0.07 and math.max(look.plate.R, look.plate.G, look.plate.B) < 0.25
+		)
+		t.equal(aname .. ": the bezel is the identity colour", look.bezel, accent)
+		t.equal(aname .. ": the glow is the identity colour", look.glow, accent)
+		t.check(aname .. ": neon letters pass contrast on the lit top of the plate", SignStyle.contrast(look.letter, look.plateTop) >= SignStyle.MinContrast)
+	end
+	-- every sign family and the theme it gets
+	local function plateIn(zone: string?, accent: any, areaColor: any): any
+		local p = SignPlate.make({
+			parent = roblox.Instance.new("Folder"),
+			cf = roblox.CFrame.new(),
+			area = { 3, 1 },
+			text = "X",
+			accent = accent,
+			areaColor = areaColor,
+			zone = zone,
+		})
+		return p
+	end
+	for gameType, glow in
+		{
+			Snake = VenueStyle.Lime,
+			SnackDrop = VenueStyle.Sun,
+			RunEscape = VenueStyle.Purple,
+			BrickBuddies = VenueStyle.Orange,
+			MountainRacers = VenueStyle.Cyan,
+			BasketToss = VenueStyle.Orange,
+		}
+	do
+		for _, look in
+			{
+				"CabinetUpright",
+				"CabinetUpright_pastel",
+				"CabinetB",
+				"Fighter",
+				"CabinetWide",
+				"CabinetWide_pastel",
+				"RacingRig",
+				"RacingRig_pastel",
+				"HoopMachine",
+			}
+		do
+			local p = plateIn("Arcade", glow, SignStyle.Areas[look].color)
+			t.equal(("%s on %s: a cabinet marquee is neon"):format(gameType, look), p:GetAttribute("Theme"), "neon")
+		end
+	end
+	t.equal("a photo-corner sign is neon", plateIn("PhotoRest", SignStyle.Accents.magenta, nil):GetAttribute("Theme"), "neon")
+	t.equal("a Prize Hall sign is cream", plateIn("PrizeHall", SignStyle.Accents.coral, SignStyle.Areas.PrizeCounter.color):GetAttribute("Theme"), "cream")
+	t.equal("a plate asked for with no zone is neon", plateIn(nil, VenueStyle.Lime, nil):GetAttribute("Theme"), "neon")
+	-- neon plates carry the glow stroke and the shadow
+	local neonPlate = plateIn("Arcade", VenueStyle.Lime, nil)
+	local neonGui = neonPlate:FindFirstChildWhichIsA("SurfaceGui")
+	t.check(
+		"a neon plate has a shadow label under its letters and a glow stroke round them",
+		neonGui:FindFirstChild("Shadow", true) ~= nil and neonGui:FindFirstChild("Text", true):FindFirstChildWhichIsA("UIStroke") ~= nil
+	)
+	local creamGui = plateIn("PrizeHall", SignStyle.Accents.coral, SignStyle.Areas.PrizeCounter.color):FindFirstChildWhichIsA("SurfaceGui")
+	t.check("a cream plate has no shadow label", creamGui:FindFirstChild("Shadow", true) == nil)
 
 	-- The built plate -----------------------------------------------------------------------------------------------------
 	local parent = roblox.Instance.new("Folder")
