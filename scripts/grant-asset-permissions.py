@@ -10,11 +10,11 @@ https://create.roblox.com/dashboard/credentials, with the key's owner being the 
 
     set ROBLOX_API_KEY=...            (PowerShell: $env:ROBLOX_API_KEY = "...")
     python scripts/grant-asset-permissions.py             # dry run: lists what it would send
-    python scripts/grant-asset-permissions.py --apply     # sends it, 100 ids per request
+    python scripts/grant-asset-permissions.py --apply     # sends it, 50 ids per request
 
 The key is read from the environment and never written anywhere. The subject type and action names
-("Universe", "Use") are the ones Roblox documents for this endpoint, but they were not confirmed against the
-reference page, so the first --apply run prints the raw response: read it before trusting a green result.
+("Universe", "Use") were accepted by the API on the first real run (2026-11-02). Running it again is safe: it
+only re-grants. Read each batch's response: a green result is HTTP 200 with an empty "errors" list.
 Ids come from scripts/cosmetic-asset-ids.json (every Catalog model's mesh, texture and published model id).
 Re-export that file from Studio when items are added.
 """
@@ -28,7 +28,7 @@ import urllib.request
 
 UNIVERSE_ID = "10352178433"  # game.GameId of "The Mog Arcade" (place 138310403112781)
 URL = "https://apis.roblox.com/asset-permissions-api/v1/assets/permissions"
-BATCH = 100
+BATCH = 50  # the API refuses more than 50 assets in one request
 
 
 def asset_ids():
