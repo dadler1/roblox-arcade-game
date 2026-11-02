@@ -264,6 +264,7 @@ local function load(path: string): any
 		CFrame = roblox.CFrame,
 		UDim = roblox.UDim,
 		UDim2 = roblox.UDim2,
+		ColorSequence = roblox.ColorSequence,
 		Enum = roblox.Enum,
 		Instance = roblox.Instance,
 		os = setmetatable({

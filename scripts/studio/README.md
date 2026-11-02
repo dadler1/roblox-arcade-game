@@ -13,6 +13,7 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `backup-receiver.py` | Localhost server that files those exports (start it first) |
 | `prizehall-check.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (VR5): part, light and SurfaceGui counts, the wheel's names and prompt, the claw slots (and a claw / soon text search), colliders and every mesh's measured size |
 | `studio-lock.py` | The Studio lock: `status`, `acquire <owner> <purpose>`, `release <owner>`. Only one session or agent uses Studio at a time; take the lock first. State is `.studio.lock` in the repo root (git-ignored); a lock older than 2 hours counts as free |
+| `sign-areas.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (signs follow-up): flood-fills each generated mesh's own blank sign area from its sign plate's centre and prints its size as fractions of the shell (what `SignStyle.Areas` holds). Re-run when a template is re-rolled |
 
 ## Automatic venue backup (no clicks)
 Claude can back up and restore the venue without Daniel saving anything. Studio can't write files, so a script in Studio sends the venue as JSON to a tiny localhost server that files it in `backups/` (git-ignored, newest 10 kept). One-time setup: Studio must be connected as an MCP server and `HttpService.HttpEnabled` on (it is in this place).

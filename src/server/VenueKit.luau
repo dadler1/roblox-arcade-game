@@ -15,6 +15,8 @@
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
+local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
 
 local VenueKit = {}
 
@@ -116,13 +118,31 @@ local SCREEN_DEPTH = {
 	RacingRig_pastel = 0.66,
 }
 
-local function partNamed(model: Instance, word: string): BasePart?
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and string.find(string.lower(d.Name), word, 1, true) then
-			return d
+-- The shell a cabinet's name is fitted to (the narrowest of the pools: the wide cabinet, 4.2 x 9), so a game's name
+-- never depends on which look a particular machine wears.
+local REFERENCE_SHELL = Vector3.new(4.2, 9, 0)
+
+-- What a cabinet's marquee says: the game's name, upper case, or its short form when the full name cannot be set big
+-- enough on the smallest marquee among every look the game's machines can wear (SignStyle.sharedName), so every
+-- machine of a game says the same thing, whichever cabinet it is.
+function VenueKit.marqueeName(gameType: string, shellSize: Vector3?): string
+	local full = string.upper(Config.GameNames[gameType] or gameType)
+	local looks = {}
+	if RACERS[gameType] then
+		looks = RACER_LOOKS
+	elseif gameType == "BasketToss" then
+		looks = { "HoopMachine" }
+	else
+		looks = {}
+		for _, name in UPRIGHT_LOOKS do
+			table.insert(looks, name)
+		end
+		for _, name in WIDE_LOOKS do
+			table.insert(looks, name)
 		end
 	end
-	return nil
+	local size = shellSize or REFERENCE_SHELL
+	return (SignStyle.sharedName(full, looks, size.X, size.Y, SignStyle.Fonts.arcade))
 end
 
 -- A copy of the template, uniformly scaled to `height`, anchored and inert, standing on the floor with its
@@ -178,24 +198,6 @@ function VenueKit.place(
 	return shell
 end
 
-local function screenText(target: BasePart, face: Enum.NormalId, text: string, color: Color3, background: Color3)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "KitSign"
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = math.min(40, 600 / math.max(target.Size.X, target.Size.Y))
-	gui.LightInfluence = 0
-	gui.Parent = target
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = background
-	label.Text = text
-	label.TextScaled = true
-	label.Font = Enum.Font.Arcade
-	label.TextColor3 = color
-	label.Parent = gui
-end
-
 -- The extents of a shell in `frame`'s space (the frame's +Z is the front), as lo and hi corners.
 function VenueKit.extents(shell: Instance, frame: CFrame): (Vector3, Vector3)
 	local lo = Vector3.new(math.huge, math.huge, math.huge)
@@ -217,39 +219,27 @@ function VenueKit.extents(shell: Instance, frame: CFrame): (Vector3, Vector3)
 	return lo, hi
 end
 
-local MARQUEE_MIN_HEIGHT = 0.11 -- of the shell's height
-local ADVANCE = 0.55 -- the Arcade font's character width as a fraction of its line height (measured in Studio)
-
 -- How a name is set on a marquee `w` x `h` studs: one line, or two lines when splitting at a space gives bigger
--- letters. Returns the text to show (with a newline for two lines) and the height of one line in studs.
+-- letters (SignStyle.fitText, in the Arcade font). Returns the text to show (a newline between two lines) and the
+-- height of one line in studs.
 function VenueKit.fitText(text: string, w: number, h: number): (string, number)
-	local best = math.min(h, w / (math.max(#text, 1) * ADVANCE))
-	local shown, longest = text, #text
-	for i = 1, #text do
-		if string.sub(text, i, i) == " " then
-			local a, b = string.sub(text, 1, i - 1), string.sub(text, i + 1)
-			local width = math.max(#a, #b, 1)
-			local line = math.min(h / 2, w / (width * ADVANCE))
-			-- bigger letters win; at equal size the more even split (the shorter longest line) does
-			if line > best * 1.05 or (shown ~= text and math.abs(line - best) < 1e-9 and width < longest) then
-				best, shown, longest = line, a .. "\n" .. b, width
-			end
-		end
-	end
-	return shown, best
+	return SignStyle.fitText(text, w, h, "Arcade")
 end
 
--- Puts `text` on the marquee of `shell`: a thin dark panel laid on the surface the player sees, with the
--- name in the arcade font. `frame` is the shell's frame (+Z is the front) and lo / hi its extents there
--- (VenueKit.extents). The name goes on the part of the marquee band that is nearest the front: the
--- generator's own part names are not reliable ("screen bezel" is often a strip in front of "marquee"),
--- so look at where the parts are. The band is the top fifth of the shell, and a part must span most of
--- its width. Returns the panel, or nil if no ray found a surface.
-function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3, text: string, glow: Color3): Part?
+-- Puts `text` on the marquee of `shell`: a sign plate (SignPlate) that fills the mesh's own blank sign area, so the
+-- shell's frame is the sign's frame and nothing pasted shows. The area is the template's entry in SignStyle.Areas
+-- (measured with scripts/studio/sign-areas.luau); its colour comes from the area and `glow` (the game's identity
+-- colour), and a name too long for the area is set on two lines or swapped for a short one (SignStyle.shorten).
+-- `frame` is the shell's frame (+Z is the front) and lo / hi its extents there (VenueKit.extents). The plate goes
+-- where a ray from the front, at the area's centre, meets the mesh: the generated meshes are rounded and slanted
+-- and the generator's part boxes do not follow them, so the plate is laid on the surface the player sees, tilted
+-- to its normal. `opts` (the Prize Hall's signs): { font = "warm", name }. Returns the plate, or nil if no
+-- ray found a surface (or the template has no measured area).
+function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3, text: string, glow: Color3, opts: any?): Part?
 	local inWorld, found = pcall(shell.IsDescendantOf, shell, workspace) -- (Lune tests have no world: the call fails)
 	if not (inWorld and found) then
 		-- A venue is built before it is parented into the world, and rays only hit the world: note what is
-		-- needed and let VenueKit.finishMarquees (called once the venue is in the workspace) place the panel.
+		-- needed and let VenueKit.finishMarquees (called once the venue is in the workspace) place the plate.
 		shell:SetAttribute("MarqueeText", text)
 		shell:SetAttribute("MarqueeGlow", glow)
 		shell:SetAttribute("MarqueeFrame", frame)
@@ -258,32 +248,17 @@ function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3,
 		return nil
 	end
 	local size = hi - lo
-	local sign, nearest = nil, -math.huge
-	for _, d in shell:GetDescendants() do
-		if d:IsA("BasePart") then
-			local c = frame:PointToObjectSpace(d.CFrame.Position)
-			local top = c.Y > lo.Y + size.Y * 0.8
-			local wide = math.max(d.Size.X, d.Size.Z) > size.X * 0.7
-			if top and wide and c.Z > nearest then
-				sign, nearest = d, c.Z
-			end
-		end
-	end
-	sign = sign or partNamed(shell, "marquee")
-	if not sign then
+	local area = SignStyle.Areas[shell:GetAttribute("Look") or shell:GetAttribute("Template") or ""]
+	if not area then
 		return nil
 	end
-	-- The generated meshes are rounded and slanted, and the generator's part boxes do not follow them,
-	-- so a SurfaceGui on a part face is often buried in the mesh. The name goes on a thin panel laid on
-	-- the surface the player actually sees: found with a ray from the front at the marquee's height.
-	local signAt = frame:PointToObjectSpace(sign.CFrame.Position)
-	local origin = frame * Vector3.new(signAt.X, signAt.Y, hi.Z + 3)
+	local origin = frame * Vector3.new((lo.X + hi.X) / 2 + area.cx * size.X, lo.Y + area.cy * size.Y, hi.Z + 3)
 	for _, d in shell:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanQuery = true
 		end
 	end
-	local ok, hit = pcall(function() -- (no raycasting outside Studio: Lune tests get no panel)
+	local ok, hit = pcall(function() -- (no raycasting outside Studio: Lune tests get no plate)
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = { shell }
@@ -299,24 +274,19 @@ function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3,
 	end
 	local front = frame.ZVector
 	local normal = if hit.Normal:Dot(front) > 0.5 then hit.Normal else front
-	local panel = Instance.new("Part")
-	panel.Name = "MarqueePanel"
-	panel.Anchored = true
-	panel.CanCollide = false
-	panel.CanQuery = false
-	panel.CanTouch = false
-	panel.Massless = true
-	panel.Material = Enum.Material.SmoothPlastic
-	panel.Color = Color3.fromRGB(14, 12, 24)
-	-- (a generated "marquee" part can be a thin strip: the panel is never less than a ninth of the shell tall)
-	panel.Size =
-		Vector3.new(math.min(sign.Size.X, size.X * 0.92) * 0.92, math.max(math.min(sign.Size.Y, size.Y * 0.24) * 0.9, size.Y * MARQUEE_MIN_HEIGHT), 0.05)
-	panel.CFrame = CFrame.lookAt(hit.Position + normal * 0.03, hit.Position + normal * 2)
-	panel.Parent = shell
-	local shown, line = VenueKit.fitText(text, panel.Size.X, panel.Size.Y)
-	panel:SetAttribute("LineHeight", line) -- studs: what the marquee's letters are (their capitals are about 0.7 of it)
-	screenText(panel, Enum.NormalId.Front, shown, glow, Color3.fromRGB(14, 12, 24))
-	return panel
+	local plate = SignPlate.make({
+		parent = shell,
+		name = if opts and opts.name then opts.name else "MarqueePanel",
+		cf = CFrame.lookAt(hit.Position + normal * 0.03, hit.Position + normal * 2),
+		area = { area.w * size.X, area.h * size.Y },
+		text = text,
+		accent = glow,
+		areaColor = area.color,
+		round = area.round,
+		font = if opts and opts.font then opts.font else "arcade",
+		inset = SignStyle.MeshInset,
+	})
+	return plate
 end
 
 -- Places the marquee panels that were deferred while their venue was not yet in the workspace (see
@@ -399,7 +369,7 @@ function VenueKit.skin(station: Model, gameType: string, glow: Color3, lookup: (
 	if gameType == "BasketToss" then
 		local frame = CFrame.new(floorPoint) * facing.Rotation -- +Z toward the shooter, like a Body's frame
 		local lo, hi = VenueKit.extents(shell, frame)
-		VenueKit.marquee(shell, frame, lo, hi, string.upper(Config.GameNames[gameType] or gameType), glow)
+		VenueKit.marquee(shell, frame, lo, hi, VenueKit.marqueeName(gameType, hi - lo), glow)
 	end
 	return shell
 end
@@ -465,7 +435,7 @@ function VenueKit.dress(station: Model, gameType: string, glow: Color3, index: n
 	end
 	for _, pod in made do
 		local plo, phi = VenueKit.extents(pod, body.CFrame)
-		VenueKit.marquee(pod, body.CFrame, plo, phi, string.upper(Config.GameNames[gameType] or gameType), glow)
+		VenueKit.marquee(pod, body.CFrame, plo, phi, VenueKit.marqueeName(gameType), glow)
 	end
 	return shell
 end
