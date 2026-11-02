@@ -42,6 +42,9 @@ Net.Events = {
 	"QuestRequest", -- client -> server: send my goals (no payload)
 	"QuestSwap", -- client -> server: swap the goal in this slot (slot number)
 	"QuestState", -- server -> client: my goals, and what just changed (progress, done, new goal, tickets)
+	"GiftRequest", -- client -> server: send my daily gift (no payload)
+	"GiftClaim", -- client -> server: claim today's gift (no payload; the server decides the amount)
+	"GiftState", -- server -> client: my gift calendar, and whether it just became ready or was just claimed
 }
 
 -- Unreliable events for high-rate arcade snapshots

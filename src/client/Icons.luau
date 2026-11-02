@@ -8,6 +8,9 @@
 
 return {
 	ticket = { glyph = "🎟", id = nil },
+	gift = { glyph = "🎁", id = nil },
+	check = { glyph = "✓", id = nil },
+	stamp = { glyph = "✓", id = nil }, -- the daily gift's ink mark (art: Lucide "stamp", MIT, when uploaded)
 	heart = { glyph = "❤", id = nil },
 	star = { glyph = "⭐", id = nil },
 	timer = { glyph = "⏱", id = nil },

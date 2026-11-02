@@ -147,10 +147,47 @@ return function(t)
 
 	-- Quests and the gift stay inside their own ceilings, whatever the play (X2).
 	local questCeilingWeek = 7 * Config.Quests.DailyCeiling + Config.Quests.Weekly.reward
-	local giftMax = Economy.QUEST_ASSUMPTIONS.gift.lastStep
+	local G = Config.DailyGift
+	local giftMax = G.DayCeiling
+	-- The gift card (B1b): the simulator pays it from Config.DailyGift, the same amounts GiftRules pays, and the
+	-- totals the card promises hold.
+	do
+		local GiftRules = t.load("src/shared/GiftRules.luau")
+		local sum, biggest = 0, 0
+		for step, reward in G.Rewards do
+			t.check(("stamp %d pays a whole, positive number"):format(step), reward > 0 and reward % 1 == 0)
+			sum += reward
+			biggest = math.max(biggest, reward)
+		end
+		t.equal("one reward per stamp", #G.Rewards, G.Steps)
+		t.equal("the card pays CycleTotal", sum, G.CycleTotal)
+		t.equal("CycleTotal is 45", G.CycleTotal, 45)
+		t.equal("the biggest stamp is the day ceiling", biggest, G.DayCeiling)
+		for claim = 1, 3 * G.Steps do
+			t.equal(
+				("the simulator's gift claim %d matches GiftRules"):format(claim),
+				Economy.giftReward(Config, claim),
+				GiftRules.rewardFor((claim - 1) % G.Steps + 1)
+			)
+		end
+		-- Any 7 claims in a row pay exactly one card, wherever they start.
+		for start = 1, G.Steps do
+			local window = 0
+			for claim = start, start + G.Steps - 1 do
+				window += Economy.giftReward(Config, claim)
+			end
+			t.equal(("7 gift claims from claim %d pay the card"):format(start), window, G.CycleTotal)
+		end
+		-- The worst cases per account, with quests, the gift and the weekly goal (economy report 2026-11-01).
+		local base = capTotal + versusCap + Config.Quests.DailyCeiling
+		t.equal("a normal day tops out at 165", base + G.Rewards[1], 165)
+		t.equal("a stamp-7 day tops out at 175", base + G.DayCeiling, 175)
+		t.equal("a stamp-7 day with the weekly goal tops out at 205", base + G.DayCeiling + Config.Quests.Weekly.reward, 205)
+		t.equal("a week tops out at 1,195", 7 * base + G.CycleTotal + Config.Quests.WeeklyCeiling, 1195)
+	end
 	for _, key in { "casualQuests", "newPlayerQuests", "newPlayerSlowQuests", "arcadeGrinderQuests" } do
 		local r = results[key]
-		local week = 0
+		local week, giftWeek = 0, 0
 		for d = 1, DAYS do
 			t.check(
 				("%s day %d quests stay within the daily ceiling and the weekly goal"):format(key, d),
@@ -162,8 +199,12 @@ return function(t)
 					<= capTotal + versusCap + Config.Quests.DailyCeiling + Config.Quests.Weekly.reward + giftMax + 1e-6
 			)
 			week += r.perDayQuests[d]
+			t.check(("%s day %d pays the gift at most the day ceiling"):format(key, d), r.perDayGift[d] <= G.DayCeiling)
+			giftWeek += r.perDayGift[d]
 		end
 		t.check(key .. " quests pay at most the weekly ceiling in a week", week <= questCeilingWeek)
+		t.check(key .. " the gift pays at most one card in 7 days", giftWeek <= G.CycleTotal)
+		t.check(key .. " quests plus the gift are at most half of income", r.questShare + r.giftTotal / math.max(r.total - r.grant, 1) <= 0.5)
 	end
 	t.equal("quests pay nothing for a profile without them", results.casual.perDayQuests[1], 0)
 	t.check("a profile without quests has no quest share", results.casual.questShare == 0)

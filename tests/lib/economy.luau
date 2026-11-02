@@ -3,9 +3,9 @@
 -- and boost from Config and PayoutRules, and reports how fast they earn
 -- tickets and reach each wheel.
 --
--- Quest board income (card X2) and the daily gift (B1b, not built: provisional
--- numbers) are modelled for profiles that set `quests` and `gift`; the quest
--- numbers come from Config.Quests. Economy.catalogPace turns daily income into
+-- Quest board income (card X2) and the daily gift (card B1b) are modelled for
+-- profiles that set `quests` and `gift`; the numbers come from Config.Quests and
+-- Config.DailyGift. Economy.catalogPace turns daily income into
 -- the day each share of the cosmetic catalog is reached.
 --
 -- Payout rules come from the game code. How long a match takes and how
@@ -50,16 +50,24 @@ Economy.ASSUMPTIONS = {
 }
 
 -- Quests and the gift. A player who plays at least questMinutes in a day has
--- finished all three goals (the card's 5-8 minute visit). The gift is the
--- provisional B1b calendar: step tickets for steps 1-6, lastStep on step 7; a
--- claim needs one play that day and a missed day never resets it.
+-- finished all three goals (the card's 5-8 minute visit). The gift is
+-- Config.DailyGift.Rewards (5 on stamps 1 to 6, 15 on stamp 7); a
+-- claim needs one counted match that day and a missed day never resets it, so a
+-- player who plays every day claims every day.
 -- The catalog is the design number (40 items, 16/12/8/4); Catalog.luau holds
 -- placeholders until the launch set exists.
 Economy.QUEST_ASSUMPTIONS = {
 	questMinutes = 8,
-	gift = { step = 5, lastStep = 15, steps = 7 },
 	catalog = { Common = 16, Rare = 12, Epic = 8, Legendary = 4 },
 }
+
+-- What the nth daily gift claim (1, 2, ...) pays: the calendar's step for that claim,
+-- from Config.DailyGift. A missed day never resets the calendar, so claims are numbered
+-- in order whatever days they fall on.
+function Economy.giftReward(Config: any, claim: number): number
+	local rewards = Config.DailyGift.Rewards
+	return rewards[(claim - 1) % #rewards + 1]
+end
 
 -- Fair-first targets from docs/design.md (Economy rules).
 Economy.TARGETS = {
@@ -327,8 +335,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 			if profile.gift and not giftDone then
 				giftDone = true
 				giftClaims += 1
-				local step = (giftClaims - 1) % QA.gift.steps + 1
-				local gift = if step == QA.gift.steps then QA.gift.lastStep else QA.gift.step
+				local gift = Economy.giftReward(Config, giftClaims)
 				extra += gift
 				dayGift += gift
 			end
@@ -393,8 +400,7 @@ function Economy.catalogPace(Config: any, opts: any)
 		end
 		if opts.gift then
 			claims += 1
-			local step = (claims - 1) % QA.gift.steps + 1
-			balance += if step == QA.gift.steps then QA.gift.lastStep else QA.gift.step
+			balance += Economy.giftReward(Config, claims)
 		end
 		while true do
 			local best, bestValue

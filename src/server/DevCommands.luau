@@ -23,6 +23,7 @@
 --   dev:Invoke("regular", "PixelPete")   -- brings an NPC regular (name, key or 1-6) to you and starts a mog
 --   dev:Invoke("regulars")                -- where each regular is and what it is doing
 --   dev:Invoke("quest", "match", "Snake", "done") -- the quest board: "state", "unlock", "reset", "day" (+1 UTC day), "match", "mog"
+--   dev:Invoke("gift", "claim")          -- the daily gift: "state", "ready" (a counted match), "claim", "day" (+1 UTC day), "step" (n), "reset"
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
@@ -47,6 +48,7 @@ local RegularService = require(script.Parent.RegularService)
 local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
 local QuestService = require(script.Parent.QuestService)
+local GiftService = require(script.Parent.GiftService)
 local TournamentService = require(script.Parent.TournamentService)
 local WheelService = require(script.Parent.WheelService)
 
@@ -174,6 +176,17 @@ end
 -- "match" (game, outcome) and "mog".
 function commands.quest(action: string?, a: any?, b: any?, ...)
 	return QuestService.dev(action or "state", pickPlayer(a, b, ...), if typeof(a) == "Instance" then nil else a, if typeof(b) == "Instance" then nil else b)
+end
+
+-- ("gift", "state"): the daily gift. Also "ready" (a counted match), "claim", "day" (shift the UTC day, shared with
+-- the quest board), "step" (set the last stamp) and "reset".
+function commands.gift(action: string?, a: any?, ...)
+	local player = pickPlayer(a, ...)
+	local result = GiftService.dev(action or "state", player, if typeof(a) == "Instance" then nil else a)
+	if action == "day" then
+		QuestService.dev("refresh", player) -- the shared day moved: the goals refill too
+	end
+	return result
 end
 
 function commands.seat(stationName: string, seatIndex: number?, ...)

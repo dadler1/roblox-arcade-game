@@ -21,6 +21,7 @@ local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
 local Regulars = require(Shared.Regulars)
+local Quests = require(script.Parent.Quests)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
@@ -88,7 +89,16 @@ local function wanted(): boolean
 		return false
 	end
 	local toasts = playerGui:FindFirstChild("Toasts")
-	return not (toasts and (toasts:FindFirstChild("Toast") or toasts:FindFirstChild("QuestToast")))
+	if toasts and (toasts:FindFirstChild("Toast") or toasts:FindFirstChild("QuestToast")) then
+		return false
+	end
+	-- The goals or gift panel is open.
+	local quests = playerGui:FindFirstChild("Quests")
+	if quests and quests:FindFirstChildWhichIsA("Frame") then
+		return false
+	end
+	-- A quest or gift card still waiting in the queue (the gap between two cards has no toast on screen).
+	return not Quests.pending()
 end
 
 local function buildLine()

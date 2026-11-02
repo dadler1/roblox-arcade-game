@@ -36,6 +36,7 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	OnboardingTime = true,
 	DataSession = true,
 	QuestDone = true, -- a quest goal finished (X2)
+	DailyGift = true, -- the daily gift made ready or claimed (B1b)
 }
 
 local GAME_TYPES = {}
@@ -52,6 +53,10 @@ for _, goal in Config.Quests.Pool do
 	end
 end
 table.sort(QUEST_KINDS)
+local GIFT_STEPS = {}
+for step = 1, Config.DailyGift.Steps do
+	table.insert(GIFT_STEPS, tostring(step))
+end
 local WHEELS = { "Seasonal" }
 for _, wheel in Config.Wheels do
 	table.insert(WHEELS, wheel.id)
@@ -70,6 +75,7 @@ AnalyticsEvents.FIELDS = {
 	OnboardingTime = { AnalyticsEvents.STEPS },
 	DataSession = { { "acquired", "tookOver", "kicked", "tempProfile", "lostLock" }, { "fromV1", "current" } },
 	QuestDone = { { "daily", "weekly" }, QUEST_KINDS, BUCKETS },
+	DailyGift = { { "ready", "claimed" }, GIFT_STEPS, BUCKETS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").
@@ -107,6 +113,11 @@ function AnalyticsEvents.quest(kind: string): Reason
 	return { type = "Gameplay", sku = "Quest_" .. kind }
 end
 
+-- The daily gift (B1b): "Daily". Earned tickets, like play payouts and quests.
+function AnalyticsEvents.gift(kind: string): Reason
+	return { type = "Gameplay", sku = "Gift_" .. kind }
+end
+
 -- Every SKU the game can log, for the limits check.
 function AnalyticsEvents.allSkus(): { string }
 	local out: { string } = {}
@@ -119,6 +130,7 @@ function AnalyticsEvents.allSkus(): { string }
 	add(AnalyticsEvents.play("MountainRacersPractice"))
 	add(AnalyticsEvents.quest("Daily"))
 	add(AnalyticsEvents.quest("Weekly"))
+	add(AnalyticsEvents.gift("Daily"))
 	for key in Config.Products do
 		add(AnalyticsEvents.purchase(key))
 	end

@@ -160,6 +160,29 @@ return function(t)
 		t.equal("a reset locks the board again", reset.quests.unlocked, false)
 	end
 
+	-- Daily gift (B1b): an old save starts a new calendar; saved state survives; junk is cleaned.
+	do
+		local old = ProfileSchema.reconcile(v1Save())
+		t.equal("an old save starts the calendar", old.gift.step, 0)
+		t.equal("and has not claimed", old.gift.claimedDay, 0)
+		t.equal("a new profile starts the calendar", ProfileSchema.new().gift.step, 0)
+		t.equal("the gift needs no schema bump", ProfileSchema.VERSION, 2)
+		t.equal("a v2 save without a gift reconciles to step 0", ProfileSchema.reconcile({ schemaVersion = 2, tickets = 40 }).gift.step, 0)
+		local kept = ProfileSchema.reconcile({ gift = { step = 4, claimedDay = 19990, playedDay = 19991 } })
+		t.equal("a saved step survives", kept.gift.step, 4)
+		t.equal("and the claimed day", kept.gift.claimedDay, 19990)
+		t.equal("and the played day", kept.gift.playedDay, 19991)
+		t.equal("a junk gift field falls back", ProfileSchema.reconcile({ gift = "x" }).gift.step, 0)
+		t.equal("a junk step is cleaned", ProfileSchema.reconcile({ gift = { step = "x", claimedDay = -4 } }).gift.claimedDay, 0)
+		t.equal("a step past the calendar is the last one", ProfileSchema.reconcile({ gift = { step = 40 } }).gift.step, 7)
+		local round = ProfileSchema.reconcile(ProfileSchema.serialize(kept, nil))
+		t.equal("the gift survives a save", round.gift.step, 4)
+		local reset: any = ProfileSchema.newPlayer(20)
+		reset.gift.step = 5
+		ProfileSchema.resetInPlace(reset, 20)
+		t.equal("a reset starts the calendar again", reset.gift.step, 0)
+	end
+
 	-- Analytics fields (A5): kept when valid, defaulted when the wrong type.
 	do
 		local stored = v1Save() :: any

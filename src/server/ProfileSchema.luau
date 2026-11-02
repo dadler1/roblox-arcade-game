@@ -9,6 +9,7 @@
 -- does need one: bump VERSION and add a step to migrate().
 
 local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
+local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
 
@@ -38,6 +39,7 @@ export type Profile = {
 	flex: number, -- Flex points from mog tournaments: personal, earned by play, never bought
 	flexToday: { t: number, earned: number }, -- Flex taken in the current daily window (the cap)
 	quests: any, -- the quest board's state (QuestRules): unlock, goals, swap day, weekly count, paid today
+	gift: any, -- the daily gift's state (GiftRules): last claimed step, claimed day, day of the last counted match
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -65,6 +67,7 @@ function ProfileSchema.new(): Profile
 		flex = 0,
 		flexToday = { t = 0, earned = 0 },
 		quests = QuestRules.new(),
+		gift = GiftRules.new(),
 	}
 end
 
@@ -118,6 +121,7 @@ function ProfileSchema.reconcile(data: any): Profile
 	end
 	p.flex = math.floor(p.flex)
 	p.quests = QuestRules.sanitize(p.quests)
+	p.gift = GiftRules.sanitize(p.gift)
 	return p
 end
 

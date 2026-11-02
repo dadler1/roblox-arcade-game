@@ -17,14 +17,15 @@ local QuestRules = require(Shared.QuestRules)
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
+local DayClock = require(script.Parent.DayClock)
+local GiftService = require(script.Parent.GiftService)
 
 local QuestService = {}
 
 local lastCall: { [Player]: { [string]: number } } = {}
-local dayOffset = 0 -- dev only: shifts the UTC day so a playtest can cross midnight
 
 local function today(): number
-	return QuestRules.dayOf(os.time() + dayOffset * 86400)
+	return DayClock.today()
 end
 
 local function allow(player: Player, what: string, gap: number): boolean
@@ -126,8 +127,6 @@ function QuestService.onMatch(player: Player, info: any)
 	if not p then
 		return
 	end
-	local c = rulesContext(p)
-	local day = today()
 	local ev = {
 		kind = "match",
 		game = info.game,
@@ -140,13 +139,22 @@ function QuestService.onMatch(player: Player, info: any)
 	if not QuestRules.counts(ev) then
 		return -- a forfeit, a leave or an instant match neither counts nor unlocks the board
 	end
-	if not q.unlocked then
-		local changes = QuestRules.unlock(q, day, { firstGame = info.game, duelsOff = c.duelsOff, pick = c.pick })
-		apply(player, q, changes, {})
-		return
+	-- The goals first, then the daily gift (B1b), which counts the same finished matches by the same
+	-- rule. A failure in the goals must never cost the gift, so they run in a pcall.
+	local ok, err = pcall(function()
+		local c = rulesContext(p)
+		local day = today()
+		if not q.unlocked then
+			apply(player, q, QuestRules.unlock(q, day, { firstGame = info.game, duelsOff = c.duelsOff, pick = c.pick }), {})
+			return
+		end
+		local changes, payments = QuestRules.record(q, ev, day, c)
+		apply(player, q, changes, payments)
+	end)
+	if not ok then
+		warn("[QuestService] match failed:", err)
 	end
-	local changes, payments = QuestRules.record(q, ev, day, c)
-	apply(player, q, changes, payments)
+	GiftService.onCountedMatch(player, ev)
 end
 
 -- A finished mog (casual or tournament, any opponent, not a forfeit or a leaver).
@@ -229,7 +237,11 @@ function QuestService.dev(action: string, player: Player?, a: any?, b: any?): st
 	elseif action == "unlock" then
 		apply(player, q, QuestRules.unlock(q, today(), { firstGame = a or "Snake", duelsOff = c.duelsOff, pick = c.pick }), {})
 	elseif action == "day" then
-		dayOffset += tonumber(a) or 1
+		DayClock.shift(tonumber(a) or 1)
+		local changes, payments = QuestRules.refresh(q, today(), c)
+		apply(player, q, changes, payments)
+		GiftService.sync(player) -- the gift runs on the same day
+	elseif action == "refresh" then
 		local changes, payments = QuestRules.refresh(q, today(), c)
 		apply(player, q, changes, payments)
 	elseif action == "match" then
@@ -244,7 +256,7 @@ function QuestService.dev(action: string, player: Player?, a: any?, b: any?): st
 	end
 	return ("unlocked=%s day+%d [%s] weekly %d/%d%s swapUsed=%s"):format(
 		tostring(view.unlocked),
-		dayOffset,
+		DayClock.offset(),
 		table.concat(parts, ", "),
 		view.weekly.days,
 		view.weekly.target,

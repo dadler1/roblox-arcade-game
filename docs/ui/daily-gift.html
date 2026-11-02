@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Daily gift (7 stamps)</title>
+<style>
+:root {
+	/* hangout-ui-style tokens (UI.Colors) */
+	--panel: #1C1A26;
+	--panel-light: #2C283A;
+	--text: #F5F0E6;
+	--muted: #AAA5B9;
+	--accent: #FFC440;
+	--good: #5AC878;
+	--on-good: #0A2814;
+	--bad: #E65050;
+	--ink: #0C0A16;
+	--outline: #14101E;
+	--on-accent: #281E0A;
+	--white: #FFFFFF;
+	--pink: #FF46C8;
+	--cyan: #3CE6FF;
+	--green: #50FF8C;
+	--orange: #FF8C32;
+	--stroke-default: #504A64;
+	/* Config.UIKit */
+	--radius-btn: 16px;
+	--min-tap: 44px;
+	--font-head: "Fredoka One", "Fredoka", "Baloo 2", "Nunito", "Varela Round", "Arial Rounded MT Bold", ui-rounded, "Segoe UI", system-ui, sans-serif;
+	--font-body: "Gotham Rounded", "Nunito", "Varela Round", ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #08060f; color: var(--text); font-family: var(--font-body); }
+header.top { position: sticky; top: 0; z-index: 50; background: #100d1c; border-bottom: 1px solid #2a2540; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+header.top h1 { font: 22px var(--font-head); margin: 0 12px 0 0; color: var(--accent); }
+.switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.switch button { font: 14px var(--font-head); color: var(--text); background: var(--panel-light); border: 2px solid var(--outline); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.switch button.on { background: var(--accent); color: var(--on-accent); }
+.controls { display: flex; gap: 14px; align-items: center; font-size: 14px; color: var(--muted); }
+.desc { padding: 10px 16px; font-size: 15px; color: var(--muted); max-width: 1200px; line-height: 1.4; }
+.desc b { color: var(--text); }
+.devices { display: flex; gap: 32px; align-items: flex-start; padding: 16px; width: max-content; transform-origin: 0 0; }
+.device h2, .section h2 { font: 16px var(--font-head); color: var(--muted); margin: 0 0 6px; }
+.device h2 span { color: var(--text); }
+
+/* Device screen at its exact size */
+.screen { position: relative; overflow: hidden; border-radius: 18px; border: 3px solid #333;
+	background: radial-gradient(60% 40% at 20% 30%, rgba(255,70,200,.18), transparent 70%), radial-gradient(50% 40% at 80% 25%, rgba(60,230,255,.14), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(255,196,64,.10), transparent 70%), linear-gradient(#1b1430 0%, #120e22 55%, #0d0a18 100%); }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 40px, transparent 40px 80px), linear-gradient(transparent, rgba(0,0,0,.35)); }
+.cab { position: absolute; bottom: 30%; width: 46px; height: 90px; border-radius: 10px 10px 4px 4px; background: #241d3a; box-shadow: 0 0 18px var(--glow); border-top: 4px solid var(--glow); opacity: .75; }
+.inset { position: absolute; left: 0; right: 0; top: 0; background: rgba(0,0,0,.55); border-bottom: 1px dashed #555; font-size: 12px; color: #777; display: flex; align-items: center; padding-left: 12px; }
+.safe { position: absolute; left: 0; right: 0; bottom: 0; }
+.dim-bg { position: absolute; inset: 0; background: rgba(8,6,15,.45); z-index: 9; }
+.hudzone { position: absolute; left: 12px; top: 12px; height: 48px; border: 2px dashed rgba(255,255,255,.14); border-radius: 14px; color: rgba(255,255,255,.3); font-size: 11px; display: flex; align-items: center; padding-left: 8px; z-index: 3; }
+.zone { position: absolute; border: 2px dashed rgba(255,255,255,.18); border-radius: 50%; color: rgba(255,255,255,.3); font-size: 11px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+
+/* Buttons (UI.chunkyButton) */
+.cbtn { position: relative; height: var(--bh, 44px); min-width: var(--min-tap); border-radius: var(--radius-btn); border: 0; cursor: pointer; font: var(--bf, 20px) var(--font-head); padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; transition: transform .12s cubic-bezier(.25,.46,.45,.94); white-space: nowrap; }
+.cbtn:active { transform: scale(.94); transition-duration: .08s; }
+.cbtn.primary { background: var(--accent) linear-gradient(rgba(255,255,255,.22), rgba(0,0,0,.12)); color: var(--on-accent); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.3); }
+.cbtn.secondary { background: var(--panel-light) linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.12)); color: var(--text); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.18); }
+.cbtn.quiet { background: transparent; color: var(--muted); }
+.cbtn[disabled] { opacity: .5; cursor: default; transform: none; }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Entry (48x48 chunky secondary with badges) */
+.entry { position: absolute; left: 0; top: 0; width: 48px; height: 48px; border-radius: 16px; border: 0; cursor: pointer; color: var(--text); font-size: 24px; display: flex; align-items: center; justify-content: center; z-index: 5;
+	background: var(--panel-light) linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.12)); box-shadow: 0 0 0 3px var(--outline), inset 0 0 0 2px rgba(255,255,255,.18); transition: transform .12s; }
+.entry:active { transform: scale(.94); transition-duration: .08s; }
+.entry .dot { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--outline); }
+.entry .chk { position: absolute; bottom: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--good); color: var(--on-good); box-shadow: 0 0 0 2px var(--outline); font: 12px/18px var(--font-head); text-align: center; }
+.entry.bounce { animation: bounce .3s cubic-bezier(.34,1.56,.64,1); }
+@keyframes bounce { 0% { transform: scale(1); } 45% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+/* Panel (UI.panel) */
+.panel { position: absolute; left: 50%; background: var(--panel); border-radius: 16px; box-shadow: 0 0 0 2px var(--stroke-default), 0 10px 30px rgba(0,0,0,.5); padding: 12px; z-index: 10; display: flex; flex-direction: column; overflow: hidden; transform: translate(-50%, -50%); }
+.panel.open { animation: popen .15s cubic-bezier(.25,.46,.45,.94); }
+@keyframes popen { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.titlerow { height: 36px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex: none; }
+.title { font: 30px/36px var(--font-head); flex: 1; white-space: nowrap; color: var(--accent); }
+.titlerow .cbtn { margin-top: -4px; margin-right: -4px; font-size: 24px; }
+
+/* Strip and stamps */
+.strip { display: flex; gap: 8px; align-items: flex-end; justify-content: center; flex: none; }
+.strip.grid { display: grid; grid-template-columns: repeat(4, 80px); gap: 8px; justify-content: center; }
+.strip.grid .stamp.big { grid-column: span 2; }
+.stamp { position: relative; border-radius: 12px; background: var(--panel-light); padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: none; }
+.stamp .n { font: var(--nf, 16px)/1 var(--font-head); color: var(--muted); }
+.stamp .ic { font-size: var(--icf, 26px); line-height: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: var(--mk, 36px); }
+.stamp .rw { font: var(--rf, 20px)/1 var(--font-head); color: var(--text); }
+.stamp.big .rw { color: var(--accent); }
+.stamp.big { box-shadow: inset 0 0 0 2px var(--muted); }
+.stamp.next { box-shadow: inset 0 0 0 2px var(--muted); }
+.stamp.next .n { color: var(--text); }
+.stamp.next.ready { box-shadow: inset 0 0 0 3px var(--accent); }
+.stamp.next.ready .rw { color: var(--accent); }
+.stamp.done { background: var(--good); box-shadow: none; }
+.stamp.done .n, .stamp.done .rw { color: var(--on-good); }
+.stamp.skel { background: rgba(44,40,58,.5); box-shadow: none; }
+.mark { width: var(--mk, 36px); height: var(--mk, 36px); border-radius: 50%; box-shadow: inset 0 0 0 3px var(--on-good); color: var(--on-good); font: calc(var(--mk, 36px) * .55)/var(--mk, 36px) var(--font-head); text-align: center; transform: rotate(-8deg); display: inline-block; }
+.mark.slam { animation: slam .3s both; }
+@keyframes slam { 0% { transform: rotate(-8deg) scale(1.6); opacity: .5; } 40% { transform: rotate(-8deg) scale(1.6); opacity: .5; animation-timing-function: cubic-bezier(.55,.085,.68,.53); } 100% { transform: rotate(-8deg) scale(1); opacity: 1; } }
+.stamp.squash { animation: squash .14s .28s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes squash { from { transform: scale(.94); } to { transform: scale(1); } }
+.rise { position: absolute; left: 50%; top: 0; transform: translateX(-50%); font: 22px var(--font-head); color: var(--accent); white-space: nowrap; pointer-events: none; animation: rise .4s .3s ease-out both; text-shadow: 0 2px 0 var(--outline); z-index: 4; }
+@keyframes rise { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -16px; } }
+
+/* Footer and caption */
+.footer { height: var(--fh, 56px); display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; flex: none; }
+.status { font: 26px/30px var(--font-head); white-space: nowrap; }
+.status.small { font-size: 20px; line-height: 20px; }
+.status.muted { color: var(--muted); }
+.status.good { color: var(--good); }
+.status.accent { color: var(--accent); }
+.caption { margin-top: 8px; text-align: center; font: 16px/20px var(--font-body); color: var(--muted); flex: none; }
+.caption .x { color: var(--bad); font-family: var(--font-head); }
+.caption.err { color: var(--text); }
+.xfade { animation: xf .15s ease-out both; }
+@keyframes xf { from { opacity: 0; } to { opacity: 1; } }
+.shake { animation: shake .24s; }
+@keyframes shake { 0%, 100% { translate: 0; } 17% { translate: -2px; } 33% { translate: 2px; } 50% { translate: -2px; } 67% { translate: 2px; } 83% { translate: -2px; } }
+.pophead { animation: pophead .25s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes pophead { from { transform: scale(1.3); } to { transform: scale(1); } }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 16px; z-index: 6; }
+.confetti b { position: absolute; top: -10px; width: 7px; height: 11px; border-radius: 2px; animation: fall 1s ease-in forwards; }
+@keyframes fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(330px) rotate(300deg); opacity: 0; } }
+
+/* Toast cards (Quests card()) */
+.qtoast { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 2px var(--stroke-default), 0 6px 18px rgba(0,0,0,.45); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; }
+.qtoast.reward { box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0,0,0,.45); }
+.qtoast.in { animation: tin .15s cubic-bezier(.25,.46,.45,.94); }
+@keyframes tin { from { opacity: 0; transform: translateX(-50%) scale(.94); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+.tile { width: var(--ts, 44px); height: var(--ts, 44px); border-radius: 8px; background: var(--panel-light); display: flex; align-items: center; justify-content: center; font-size: calc(var(--ts, 44px) * .6); flex: none; line-height: 1; }
+.qtoast .h { font: 20px/22px var(--font-head); }
+.qtoast .s { font: 16px/18px var(--font-body); color: var(--muted); }
+.qtoast .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qtoast .num { font: var(--numf, 34px)/1 var(--font-head); color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.qtoast .right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.pips { display: inline-flex; gap: 4px; align-items: center; }
+.pip { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); }
+.pip.big { width: 16px; height: 16px; }
+.pip.on { background: var(--good); box-shadow: 0 0 0 2px var(--outline); }
+
+/* Entry states section */
+.section { padding: 0 16px 16px; }
+.entries { display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap; }
+.entries .cell { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); width: 120px; text-align: center; }
+.entries .slot { position: relative; width: 48px; height: 48px; }
+.entries .slot.hidden { border: 2px dashed #444; border-radius: 16px; }
+.timeline { font-size: 14px; color: var(--muted); line-height: 1.6; max-width: 1200px; }
+.timeline b, .timeline code { color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation: none !important; transition: none !important; }
+	.confetti, .rise { display: none; }
+}
+body.rm *, body.rm *::before, body.rm *::after { animation: none !important; transition: none !important; }
+body.rm .confetti, body.rm .rise { display: none; }
+.legend { padding: 0 16px 24px; color: var(--muted); font-size: 14px; max-width: 1200px; line-height: 1.5; }
+.legend code { color: var(--text); }
+</style>
+</head>
+<body>
+<header class="top">
+	<h1>Daily gift</h1>
+	<div class="switch" id="switch"></div>
+	<div class="controls">
+		<label>Zoom <select id="zoom"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5" selected>50%</option><option value="0.35">35%</option></select></label>
+		<label><input type="checkbox" id="rm"> Reduced motion</label>
+		<label><input type="checkbox" id="showme"> Show me (proposed)</label>
+		<button class="cbtn secondary" id="replay" style="--bh:32px;--bf:15px">Replay</button>
+	</div>
+</header>
+<div class="desc" id="desc"></div>
+<div style="overflow:auto"><div class="devices" id="devices"></div></div>
+
+<div class="section">
+	<h2>Entry button, 48x48 (self-contained; Gift.placeEntry puts it where Config.DailyGift.Entry says; the HUD row belongs to the HUD session)</h2>
+	<div class="entries" id="entries"></div>
+</div>
+<div class="section">
+	<h2>First match: toast order</h2>
+	<div class="timeline">
+		<b>0 s</b> results panel closes, the queue frees · <b>0-2 s</b> "Goals unlocked!" (Quests showNote, Collect; the Goals button pops) · <b>2.35 s</b> "Gift ready!" (Point 0.4; the gift entry appears and bounces once) · <b>5.5 s</b> the queue is empty, so the ONB1 arena hint may show (FirstHint also waits on <code>Quests.pending()</code>, so it can't flash in the gap between the two cards).
+		Pick the "First match" state above to watch it.
+	</div>
+</div>
+<div class="legend">
+	A look-and-feel reference, not the source: the real UI is built with <code>UI.panel</code>, <code>UI.chunkyButton</code>, <code>UI.icon</code> and the Quests toast kit (<code>card</code>, <code>iconTile</code>, <code>makePips</code>, <code>enqueue</code>).
+	Frames are at exact device sizes; the dark band is the Roblox top bar inset. The dashed HUD box only marks where the HUD lives; the gift entry is drawn at Config.DailyGift.Entry (244, 12), which today is the Mog button's spot (flagged in the brief).
+	Buttons work: the entry, the "Gift ready!" card, Claim, Close, Try again. In Ready states, tap Claim to see the stamp lift, slam and the +5 rise; then Close to see the claimed card. Emoji stand in for the <code>Icons.luau</code> glyphs. No timer appears anywhere, by design.
+</div>
+
+<script>
+(function () {
+	"use strict";
+	var STEPS = 7;
+	var REWARDS = [5, 5, 5, 5, 5, 5, 15];
+	var DEVICES = [
+		{ id: "land", name: "Phone landscape", w: 750, h: 381, inset: 58 },
+		{ id: "port", name: "Phone portrait", w: 401, h: 778, inset: 58 },
+		{ id: "tab", name: "Tablet", w: 1375, h: 1032, inset: 58 },
+	];
+	// Geometry per device (brief, Layout table). PanelMax proposed 640x380.
+	var GEO = {
+		land: { pw: 640, ph: 284, tile: [76, 84], big: [106, 100], grid: false, fh: 56, claimW: 260, bf: 26, narrow: false },
+		port: { pw: 369, ph: null, tile: [80, 80], big: [168, 80], grid: true, fh: 56, claimW: 345, bf: 26, narrow: true },
+		tab: { pw: 640, ph: null, tile: [76, 96], big: [106, 116], grid: false, fh: 60, claimW: 300, bf: 30, narrow: false },
+	};
+	var STATES = [
+		["first", "First match", "<b>First match.</b> After the results panel: \"Goals unlocked!\" (2 s), then \"Gift ready!\" with +5 (3 s). The gift entry appears and bounces once when its card plays. Tap the card to open the panel."],
+		["readyFirst", "Ready (first time)", "<b>Ready, first time.</b> Stamp 1 has the gold ring that matches the gold Claim button. The first-time line shows until the first claim. Tap Claim."],
+		["ready", "Ready", "<b>Ready.</b> 3 stamped, stamp 4 ringed in gold, \"4 more to 🎁 +15\". Tap Claim: the ink mark lifts, slams (Collect), the tile turns green and +5 rises. Then Close for the claimed card."],
+		["ready7", "Ready: big stamp", "<b>Ready, big stamp.</b> Stamp 7 carries the ring; Claim says +15. Tap Claim for Collect + LevelUp, confetti inside the panel and \"Full card!\"."],
+		["claiming", "Claiming", "<b>Loading.</b> Claim shows the spinner in the same frame; Close stays active. If no answer comes in 5 s the button comes back."],
+		["refused", "Claim failed", "<b>Error on claim.</b> The server couldn't save: Claim shakes, Denied plays, and the caption says so in Text (the ✕ is the only Bad colour)."],
+		["stamped", "Stamped today", "<b>Done for today.</b> \"✓ Stamped today.\" and \"Next stamp tomorrow.\" with the next goal. No button but Close. The entry shows a green check."],
+		["full", "Full card", "<b>Step 7 claimed.</b> All seven green; \"Full card!\" and \"New card tomorrow.\" Confetti only plays at the moment of the claim (press Replay)."],
+		["wrap", "New card", "<b>Wrap.</b> The day after a full card: the strip is empty again, stamp 1 ready, \"New card! 7 more to 🎁 +15\". The finished card is not shown or counted."],
+		["notready", "Not ready", "<b>Not ready.</b> No game finished today. A status line, not a dead button. Optional ▶ Show me points at the nearest free cabinet (toggle above)."],
+		["saving", "Saving paused", "<b>Saving paused.</b> Temporary profile or lost lock: no Claim, so a stamp can never vanish on rejoin. \"Your stamps are safe.\" The entry shows no dot. In portrait the button takes the footer and the status moves to the caption line."],
+		["loading", "Loading", "<b>Loading.</b> Static skeleton stamps (stamp 7 still bigger), no shimmer."],
+		["error", "Error", "<b>Error.</b> No gift data after 5 s: \"Couldn't load your gift\" and a secondary Try again. In portrait the button takes the footer and the status moves to the caption line."],
+		["cardReady", "Card: Gift ready", "<b>\"Gift ready!\" card.</b> 60 px, in the shared queue; tapping it opens the panel. Never dropped, even after a long game."],
+		["cardClaimed", "Card: claimed", "<b>Claimed card.</b> Plays when the panel closes after a claim: +0 counts to +5 (Point), 7 pips, \"3 more to 🎁 +15\". 4 s, tap to close."],
+		["cardFull", "Card: full card", "<b>Claimed card, stamp 7.</b> 96 px, +15 at 48 px, \"New card tomorrow\". No confetti here: it already played in the panel."],
+		["ingame", "In a game (hidden)", "<b>Hidden.</b> During a game, a seat panel or a results panel the entry hides with the HUD, the panel closes and gift cards wait in the queue."],
+	];
+
+	function model(s) {
+		var m = { panel: true, view: "ok", filled: 0, next: 1, ready: false, claimedToday: false, saving: false, footer: "ready", entry: "notready", card: null, toast: null, firstToasts: false, wrap: false, ingame: false };
+		switch (s) {
+			case "first": m.panel = false; m.firstToasts = true; m.ready = true; m.entry = "hidden"; break;
+			case "readyFirst": m.ready = true; m.entry = "ready"; break;
+			case "ready": m.filled = 3; m.next = 4; m.ready = true; m.entry = "ready"; break;
+			case "ready7": m.filled = 6; m.next = 7; m.ready = true; m.entry = "ready"; break;
+			case "claiming": m.filled = 3; m.next = 4; m.ready = true; m.footer = "claiming"; m.entry = "ready"; break;
+			case "refused": m.filled = 3; m.next = 4; m.ready = true; m.footer = "refused"; m.entry = "ready"; break;
+			case "stamped": m.filled = 4; m.next = 5; m.claimedToday = true; m.footer = "stamped"; m.entry = "stamped"; break;
+			case "full": m.filled = 7; m.next = null; m.claimedToday = true; m.footer = "full"; m.entry = "stamped"; break;
+			case "wrap": m.filled = 0; m.next = 1; m.ready = true; m.wrap = true; m.entry = "ready"; break;
+			case "notready": m.filled = 3; m.next = 4; m.footer = "notready"; m.entry = "notready"; break;
+			case "saving": m.filled = 3; m.next = 4; m.saving = true; m.footer = "saving"; m.entry = "notready"; break;
+			case "loading": m.view = "loading"; m.footer = "loading"; m.entry = "notready"; break;
+			case "error": m.view = "error"; m.footer = "error"; m.entry = "notready"; break;
+			case "cardReady": m.panel = false; m.card = "ready"; m.filled = 3; m.next = 4; m.ready = true; m.entry = "ready"; break;
+			case "cardClaimed": m.panel = false; m.card = "claimed"; m.filled = 4; m.next = 5; m.claimedToday = true; m.entry = "stamped"; break;
+			case "cardFull": m.panel = false; m.card = "full"; m.filled = 7; m.next = null; m.claimedToday = true; m.entry = "stamped"; break;
+			case "ingame": m.panel = false; m.entry = "hidden"; m.ingame = true; break;
+		}
+		return m;
+	}
+
+	var state = "ready";
+	var m = model(state);
+	var anim;
+	var timers = [];
+	function resetAnim() { anim = { slamStep: null, confetti: false, open: false, bounce: false, shake: false, pophead: false }; }
+	resetAnim();
+	function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+	function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+	function rm() { return document.body.classList.contains("rm") || window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+	function btn(role, html, act, style, disabled, extraClass) {
+		return '<button class="cbtn ' + role + (extraClass ? " " + extraClass : "") + '" data-act="' + (act || "") + '"' + (disabled ? " disabled" : "") + (style ? ' style="' + style + '"' : "") + ">" + html + "</button>";
+	}
+
+	function stampHTML(step, g) {
+		var big = step === STEPS;
+		var size = big ? g.big : g.tile;
+		var cls = "stamp" + (big ? " big" : "");
+		var vars = (g.grid ? "" : "width:" + size[0] + "px;") + "height:" + size[1] + "px;";
+		vars += big ? "--nf:20px;--rf:26px;--icf:38px;--mk:52px;" : "--nf:16px;--rf:20px;--icf:26px;--mk:36px;";
+		if (m.view !== "ok") return '<div class="' + cls + ' skel" style="' + vars + '"></div>';
+		var stamped = step <= m.filled;
+		var isNext = !m.claimedToday && m.next === step;
+		var landing = stamped && anim.slamStep === step;
+		if (stamped) cls += " done";
+		else if (isNext) cls += " next" + (m.ready && !m.saving && m.footer !== "notready" ? " ready" : "");
+		else if (m.claimedToday && m.next === step) cls += " next";
+		if (landing) cls += " squash";
+		var centre = stamped ? '<span class="mark' + (landing ? " slam" : "") + '">✓</span>' : (big ? "🎁" : "🎟");
+		var rise = landing ? '<span class="rise">+' + REWARDS[step - 1] + " 🎟</span>" : "";
+		return '<div class="' + cls + '" style="' + vars + '">' + rise + '<span class="n">' + step + '</span><span class="ic">' + centre + '</span><span class="rw">+' + REWARDS[step - 1] + "</span></div>";
+	}
+
+	function moreLine() {
+		var left = STEPS - m.filled;
+		if (left <= 0) return "";
+		return left + " more to 🎁 +" + REWARDS[STEPS - 1];
+	}
+
+	function footerHTML(g) {
+		var f = m.footer, bh = "--bh:" + g.fh + "px;--bf:" + g.bf + "px;width:" + g.claimW + "px";
+		var reward = m.next ? REWARDS[m.next - 1] : 0;
+		var showMe = document.getElementById("showme").checked;
+		var foot = "", cap = "", capCls = "caption";
+		if (f === "ready" || f === "claiming" || f === "refused") {
+			if (f === "claiming") foot = btn("primary", '<span class="spin">⏳</span> …', "", bh, true);
+			else foot = btn("primary", "🎟 Claim +" + reward, "claim", bh, false, anim.shake ? "shake" : "");
+			if (f === "refused") { capCls += " err"; cap = '<span class="x">✕</span> Couldn\'t save. Try again.'; }
+			else if (m.wrap) cap = "New card! " + moreLine();
+			else if (m.filled === 0) cap = g.narrow ? "Stamps never go away.<br>Come back any day." : "Stamps never go away. Come back any day.";
+			else if (m.next === STEPS) cap = "Today: the big stamp!";
+			else cap = moreLine();
+		} else if (f === "stamped") {
+			foot = '<span class="status good' + (anim.slamStep ? " xfade" : "") + '">✓ Stamped today.</span>';
+			cap = "Next stamp tomorrow." + (g.narrow ? "<br>" : " ") + moreLine();
+		} else if (f === "full") {
+			foot = '<span class="status accent' + (anim.pophead ? " pophead" : "") + '">Full card!</span>';
+			cap = "New card tomorrow.";
+		} else if (f === "notready") {
+			foot = '<span class="status">Finish 1 game</span>' + (showMe ? btn("secondary", "▶ Show me", "showme", "width:120px") : "");
+			cap = "to open today's gift.";
+		} else if (f === "saving" || f === "error") {
+			var status = f === "saving" ? "Saving is paused" : "Couldn't load your gift";
+			var sub = f === "saving" ? "Your stamps are safe." : "";
+			if (g.narrow) {
+				// Portrait: the button takes the footer, the status moves to the caption line.
+				foot = btn("secondary", "Try again", "retry", "width:160px");
+				cap = '<span class="status small muted">' + status + "</span>" + (sub ? "<br>" + sub : "");
+			} else {
+				foot = '<span class="status muted">' + status + "</span>" + btn("secondary", "Try again", "retry", "width:" + (f === "saving" ? 140 : 160) + "px");
+				cap = sub;
+			}
+		} else if (f === "loading") {
+			foot = '<span class="status muted">⏳ Loading your gift…</span>';
+		}
+		return '<div class="footer" style="--fh:' + g.fh + 'px">' + foot + "</div>" + '<div class="' + capCls + '" style="min-height:' + (g.narrow ? 40 : 20) + 'px">' + cap + "</div>";
+	}
+
+	function panelHTML(dev) {
+		var g = GEO[dev.id];
+		var strip = "";
+		for (var i = 1; i <= STEPS; i++) strip += stampHTML(i, g);
+		var style = "width:" + g.pw + "px;" + (g.ph ? "height:" + g.ph + "px;" : "") + "top:" + ((dev.h - dev.inset) / 2) + "px";
+		var confetti = "";
+		if (anim.confetti && !rm()) {
+			var neon = ["--pink", "--cyan", "--green", "--orange"];
+			confetti = '<div class="confetti">';
+			for (var k = 0; k < 16; k++) confetti += '<b style="left:' + (4 + Math.random() * 92).toFixed(1) + "%;background:var(" + neon[k % 4] + ");animation-delay:" + (0.3 + Math.random() * 0.25).toFixed(2) + 's"></b>';
+			confetti += "</div>";
+		}
+		return '<div class="panel' + (anim.open ? " open" : "") + '" style="' + style + '">' + confetti +
+			'<div class="titlerow"><span class="title">Daily gift</span>' + btn("quiet", "✕", "close", "width:44px") + "</div>" +
+			'<div class="strip' + (g.grid ? " grid" : "") + '">' + strip + "</div>" + footerHTML(g) + "</div>";
+	}
+
+	function pipsHTML(filled) {
+		var h = '<span class="pips">';
+		for (var i = 1; i <= STEPS; i++) h += '<span class="pip' + (i === STEPS ? " big" : "") + (i <= filled ? " on" : "") + '"></span>';
+		return h + "</span>";
+	}
+
+	function cardHTML(kind, dev) {
+		var w = Math.min(dev.w * 0.8, 440);
+		var reward = m.next ? REWARDS[m.next - 1] : 0;
+		if (kind === "goals") {
+			return '<div class="qtoast in" style="width:' + w + 'px;height:52px"><span class="tile" style="--ts:36px">⭐</span><span class="h">Goals unlocked!</span></div>';
+		}
+		if (kind === "ready") {
+			return '<div class="qtoast in" data-act="open" style="width:' + w + 'px;height:60px"><span class="tile">🎁</span><span class="grow"><span class="h">Gift ready!</span><span class="s">Tap to open</span></span><span class="num" style="--numf:26px">🎟 +' + reward + "</span></div>";
+		}
+		if (kind === "claimed") {
+			var step = m.filled;
+			return '<div class="qtoast reward in" data-act="dismiss" style="width:' + w + 'px;height:72px"><span class="grow">' + pipsHTML(step) + '<span class="h">Stamp ' + step + '!</span></span><span class="right"><span class="num" data-count="' + REWARDS[step - 1] + '">🎟 +0</span><span class="s">' + moreLine() + "</span></span></div>";
+		}
+		if (kind === "full") {
+			return '<div class="qtoast reward in" data-act="dismiss" style="width:' + w + 'px;height:96px"><span class="grow">' + pipsHTML(7) + '<span class="h" style="font-size:26px;line-height:30px;color:var(--accent)">Full card!</span><span class="s">New card tomorrow</span></span><span class="num" style="--numf:48px" data-count="15">🎟 +0</span></div>';
+		}
+		return "";
+	}
+
+	function entryHTML(kind, extraClass) {
+		if (kind === "hidden") return "";
+		var badge = kind === "ready" ? '<span class="dot"></span>' : kind === "stamped" ? '<span class="chk">✓</span>' : "";
+		return '<button class="entry' + (extraClass ? " " + extraClass : "") + '" data-act="entry" aria-label="Daily gift">🎁' + badge + "</button>";
+	}
+
+	function render() {
+		var html = "";
+		DEVICES.forEach(function (dev) {
+			var land = dev.id === "land";
+			var screen = '<div class="screen" style="width:' + dev.w + "px;height:" + dev.h + 'px">';
+			screen += '<div class="floor"></div>';
+			[0.12, 0.3, 0.62, 0.82].forEach(function (x, i) { screen += '<div class="cab" style="left:' + x * 100 + "%;--glow:var(" + ["--pink", "--cyan", "--green", "--orange"][i] + ')"></div>'; });
+			screen += '<div class="inset" style="height:' + dev.inset + 'px">Roblox top bar (CoreUISafeInsets)</div>';
+			screen += '<div class="safe" style="top:' + dev.inset + 'px">';
+			if (!m.ingame) screen += '<div class="hudzone" style="width:' + Math.min(dev.w - 24, 340) + 'px">HUD row (HUD session)</div>';
+			if (m.entry !== "hidden") {
+				screen += '<div style="position:absolute;left:244px;top:12px;width:48px;height:48px;z-index:5">' + entryHTML(m.entry, anim.bounce ? "bounce" : "") + "</div>";
+			}
+			if (!m.ingame && dev.id !== "tab") {
+				var zs = land ? 110 : 120;
+				screen += '<div class="zone" style="left:16px;bottom:16px;width:' + zs + "px;height:" + zs + 'px">thumbstick</div>';
+				screen += '<div class="zone" style="right:16px;bottom:16px;width:' + Math.round(zs * 0.7) + "px;height:" + Math.round(zs * 0.7) + 'px">jump</div>';
+			}
+			if (m.panel) screen += '<div class="dim-bg"></div>' + panelHTML(dev);
+			if (m.card) screen += cardHTML(m.card, dev);
+			if (m.toast) screen += cardHTML(m.toast, dev);
+			if (m.ingame) screen += '<div style="position:absolute;inset:40px 60px 60px;border-radius:16px;box-shadow:0 0 0 4px var(--cyan);background:var(--ink);display:flex;align-items:center;justify-content:center;color:var(--muted);font:20px var(--font-head)">game screen (gift cards wait)</div>';
+			screen += "</div></div>";
+			var note = dev.id === "land" ? "panel 640x284, body 214 (196 used)" : dev.id === "port" ? "panel 369 wide, about 356 tall (cap 380)" : "panel 640 wide (cap), about 318 tall";
+			html += '<div class="device"><h2><span>' + dev.name + "</span> " + dev.w + "x" + dev.h + " · " + note + "</h2>" + screen + "</div>";
+		});
+		document.getElementById("devices").innerHTML = html;
+		runCounts();
+	}
+
+	function runCounts() {
+		document.querySelectorAll("[data-count]").forEach(function (el) {
+			var to = +el.getAttribute("data-count");
+			if (rm()) { el.textContent = "🎟 +" + to; return; }
+			var t0 = performance.now();
+			function tick(now) {
+				var k = Math.min(1, (now - t0) / 400);
+				el.textContent = "🎟 +" + Math.round(to * k);
+				if (k < 1 && el.isConnected) requestAnimationFrame(tick);
+			}
+			requestAnimationFrame(tick);
+		});
+	}
+
+	function setState(s, opts) {
+		clearTimers();
+		state = s;
+		m = model(s);
+		resetAnim();
+		anim.open = !!(opts && opts.open);
+		document.querySelectorAll("#switch button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-s") === s); });
+		var d = STATES.filter(function (x) { return x[0] === s; })[0];
+		document.getElementById("desc").innerHTML = d ? d[2] : "";
+		if (s === "refused") anim.shake = true;
+		if (s === "full" && opts && opts.replay) { anim.confetti = true; anim.slamStep = 7; anim.pophead = true; }
+		if (m.firstToasts) playFirst();
+		render();
+		anim.open = false;
+		anim.shake = false;
+	}
+
+	function playFirst() {
+		m.toast = "goals";
+		later(function () { m.toast = null; render(); }, 2150);
+		later(function () { m.toast = "ready"; m.entry = "ready"; anim.bounce = true; render(); anim.bounce = false; }, 2350);
+		later(function () { m.toast = null; render(); }, 5500);
+	}
+
+	function doClaim() {
+		if (m.footer !== "ready" && m.footer !== "refused") return;
+		var step = m.next;
+		anim.shake = false;
+		m.footer = "claiming";
+		render();
+		later(function () {
+			// GiftState { claimed = { step, reward } } arrives
+			m.filled = step;
+			m.claimedToday = true;
+			m.ready = false;
+			m.wrap = false;
+			m.entry = "stamped";
+			m.footer = step === STEPS ? "full" : "stamped";
+			m.next = step === STEPS ? null : step + 1;
+			anim.slamStep = step;
+			anim.confetti = step === STEPS;
+			anim.pophead = step === STEPS;
+			m.claimedThisOpen = true;
+			render();
+			later(function () { anim.slamStep = null; anim.confetti = false; anim.pophead = false; }, 1400);
+		}, 450);
+	}
+
+	document.addEventListener("click", function (e) {
+		var el = e.target.closest("[data-act]");
+		if (!el) return;
+		var act = el.getAttribute("data-act");
+		if (act === "claim") doClaim();
+		else if (act === "close") {
+			var claimed = m.claimedThisOpen;
+			m.panel = false;
+			anim.slamStep = null; anim.confetti = false; anim.pophead = false;
+			if (claimed) {
+				m.card = m.filled === STEPS ? "full" : "claimed";
+				m.claimedThisOpen = false;
+				later(function () { m.card = null; render(); }, 4000);
+			}
+			render();
+		} else if (act === "entry" || act === "open") {
+			if (m.ingame) return;
+			if (m.firstToasts) { clearTimers(); m.firstToasts = false; }
+			m.toast = null; m.card = null; m.panel = true; anim.open = true;
+			render(); anim.open = false;
+		} else if (act === "dismiss") { m.card = null; render(); }
+		else if (act === "retry") {
+			el.innerHTML = '<span class="spin">⏳</span> …'; el.disabled = true;
+			later(function () { setState("ready"); }, 700);
+		} else if (act === "showme") {
+			m.panel = false; render();
+		} else if (act === "bounceDemo") {
+			var b = document.querySelector("#e-ready .entry");
+			if (b) { b.classList.remove("bounce"); void b.offsetWidth; b.classList.add("bounce"); }
+		}
+	});
+
+	// Entry states section
+	function renderEntries() {
+		var cells = [
+			["hidden", "Hidden: before the first counted match, and during games"],
+			["notready", "Not ready: no game finished today"],
+			["ready", "Ready: gold dot (top right); bounces once"],
+			["stamped", "Stamped today: green check (bottom right)"],
+		];
+		var h = "";
+		cells.forEach(function (c) {
+			h += '<div class="cell"><div class="slot' + (c[0] === "hidden" ? " hidden" : "") + '" id="e-' + c[0] + '">' + entryHTML(c[0], "").replace('data-act="entry"', 'data-act="none"') + "</div>" + c[1] + "</div>";
+		});
+		h += '<div class="cell">' + btn("secondary", "Bounce", "bounceDemo", "--bh:36px;--bf:15px") + "Replay the one bounce (0.3 s, 1.15x)</div>";
+		document.getElementById("entries").innerHTML = h;
+	}
+
+	// Switcher and controls
+	var sw = document.getElementById("switch");
+	sw.innerHTML = STATES.map(function (s) { return '<button data-s="' + s[0] + '">' + s[1] + "</button>"; }).join("");
+	sw.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setState(b.getAttribute("data-s"), { open: true }); });
+	document.getElementById("rm").addEventListener("change", function (e) { document.body.classList.toggle("rm", e.target.checked); render(); });
+	document.getElementById("showme").addEventListener("change", render);
+	document.getElementById("replay").addEventListener("click", function () { setState(state, { open: true, replay: true }); });
+	function applyZoom() { var z = +document.getElementById("zoom").value; var d = document.getElementById("devices"); d.style.transform = "scale(" + z + ")"; d.parentElement.style.height = (d.offsetHeight * z + 20) + "px"; }
+	document.getElementById("zoom").addEventListener("change", applyZoom);
+
+	renderEntries();
+	setState("ready");
+	applyZoom();
+})();
+</script>
+</body>
+</html>

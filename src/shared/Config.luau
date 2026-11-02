@@ -786,6 +786,45 @@ Config.Quests = {
 	},
 }
 
+-- The daily gift (GiftRules, GiftService; card B1b, docs/cards/daily-gift.md): a
+-- 7-stamp card. One counted finished match (the quest board's rule; mogs do not
+-- count) makes the day's gift ready; one claim a day stamps the next stamp and
+-- pays it. A missed day never resets the card and nothing expires. Gift tickets
+-- sit outside every other cap; a day pays at most DayCeiling and 7 claims at most
+-- CycleTotal (both checked by the gift spec).
+Config.DailyGift = {
+	Steps = 7,
+	Rewards = { 5, 5, 5, 5, 5, 5, 15 }, -- per stamp; #Rewards is checked equal to Steps
+	CycleTotal = 45, -- checked equal to the sum of Rewards: the most 7 claims can pay
+	DayCeiling = 15, -- checked equal to the largest reward: one claim a day
+	RequestGapSeconds = 0.5, -- a player may ask for their gift this often
+	ClaimGapSeconds = 1, -- and try a claim this often (the rule itself is one claim per UTC day)
+	-- The client (src/client/Gift.luau; docs/ui/daily-gift.md)
+	Entry = { -- anchor data only; Gift.placeEntry reads it, so the HUD redesign can move the button
+		Position = UDim2.fromOffset(244, 12),
+		Size = UDim2.fromOffset(48, 48),
+		AnchorPoint = Vector2.new(0, 0),
+	},
+	PanelMax = Vector2.new(640, 380),
+	NarrowBelow = 480, -- a panel body narrower than this (a phone in portrait) draws two rows of stamps
+	TileHeights = { compact = 84, roomy = 96, narrow = 80 }, -- px, stamps 1 to 6 (compact: a screen shorter than UIKit.CompactHeight); the big stamp is taller
+	BigStamp = { Width = 1.39, Height = 1.19 }, -- the last stamp, as a multiple of the others
+	LoadTimeoutSeconds = 5, -- the panel says "Couldn't load your gift" after this long without data
+	ReadyToastSeconds = 3,
+	ClaimedToastSeconds = 4,
+	Motion = {
+		LiftScale = 1.6, -- the ink mark starts this big...
+		LiftSeconds = 0.12, -- ...and is lifted this long...
+		SlamSeconds = 0.18, -- ...then slams down in this long
+		RiseSeconds = 0.4,
+		RisePixels = 16,
+		BounceScale = 1.15,
+		BounceSeconds = 0.3,
+		ConfettiBits = 16,
+		ConfettiSeconds = 1,
+	},
+}
+
 -- Developer products on the Creator Dashboard (owned by the group that owns
 -- the place). One flat rate of 0.5 R$ per ticket, and each pack is a whole
 -- number of Basic spins. `robux` is the price set on the dashboard: the

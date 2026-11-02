@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Gift = require(script.Parent.Gift)
 local Pointer = require(script.Parent.Pointer)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -1064,6 +1065,7 @@ openPanel = function()
 	if panelOpen then
 		return
 	end
+	Gift.closePanel() -- one panel at a time
 	panelOpen = true
 	swapMode = false
 	swapping = nil
@@ -1233,6 +1235,18 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 		Parent = goalsButton,
 	}, { UI.corner(999) })
 
+	-- The daily gift (B1b) shares the panel gui and the toast queue; its button is placed by Gift.placeEntry.
+	Gift.start(hud, panelGui, {
+		enqueue = enqueue,
+		card = card,
+		closeOnTap = closeOnTap,
+		iconTile = iconTile,
+		makePips = makePips,
+		tween = tween,
+		removeToast = removeToast,
+		closeOtherPanels = closePanel,
+	})
+
 	Net.event("QuestState").OnClientEvent:Connect(onState)
 	watchBoards()
 	-- Ask once the profile has had time to load; the server also waits for it.
@@ -1241,9 +1255,16 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	end)
 end
 
+-- True while a quest or gift card is up or waiting in the queue. FirstHint waits on this, so its line
+-- doesn't flash in the 0.05 s gap between two queued cards.
+function Quests.pending(): boolean
+	return playing or #queue > 0 or currentToast ~= nil
+end
+
 -- The HUD hides during a game; the Goals button also stays hidden until the board is unlocked.
 function Quests.setHudVisible(visible: boolean)
 	hudVisible = visible
+	Gift.setHudVisible(visible)
 	refreshButton()
 	if not visible then
 		closePanel()
