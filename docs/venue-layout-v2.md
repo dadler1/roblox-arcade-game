@@ -1,0 +1,451 @@
+# Venue layout v2: the non-rectangular arcade (data for coders)
+
+Status: **draft for Daniel, 2026-11-01.** Replaces the rectangles of the `"redesign"` layout in `src/shared/VenueLayout.luau` and the zone table in `docs/arcade-redesign.md` 1b. Nothing here is built. The prose, map and rationale are in `docs/arcade-redesign.md` section 1; this file holds the numbers.
+
+## 0. Conventions
+
+- North is -z, floor y 0, walk 16 and sprint 26 studs/s, `Config.Regulars.LinkDistance` 52.
+- A point is `{ x, z }`. A **polygon** is a list of points in order, closed implicitly. Polygons may be non-convex; containment is boundary-inclusive (EPS 1e-6).
+- A station `cf` is `{ x, y, z, yaw }` exactly as today: the front (+Z, screen and player side) points along `(sin yaw, cos yaw)`.
+- An **aisle** is a polyline with a width. Each leg becomes an oriented rectangle: half the width either side, and a square cap of half the width past each end (the same rule as today's `aisleRects`, now at any angle). Every turn is a multiple of 45 degrees.
+- Shorthand used below: `u = x + z` and `v = x - z`. A 45-degree line is `u = const` or `v = const`.
+- The arena centre (the focus) is **(100, -58)**. Octagons are "regular-ish": integer flats, 45-degree chamfers.
+
+## 1. Shell and zones
+
+```lua
+shell = { {-210,-200}, {210,-200}, {240,-170}, {240,170}, {220,190}, {-220,190}, {-240,170}, {-240,-170} },
+bounds = { x0 = -240, x1 = 240, z0 = -200, z1 = 190 }, -- bounding box, unchanged
+zones = {
+	Lobby          = { {-240,130}, {240,130}, {240,170}, {220,190}, {-220,190}, {-240,170} },
+	Arcade         = { {-40,-200}, {210,-200}, {240,-170}, {240,130}, {-40,130} },          -- bbox 280 x 330
+	EntranceTunnel = { {64,130}, {136,130}, {115,109}, {85,109} },                         -- funnel 72 -> 30
+	EntrancePlaza  = { {85,109}, {115,109}, {152,72}, {152,26}, {48,26}, {48,72} },         -- atrium hexagon
+	Raceway        = { {136,130}, {190,130}, {190,54}, {206,38}, {152,38}, {152,72}, {115,109} },
+	PhotoRest      = { {190,130}, {240,130}, {240,38}, {206,38}, {190,54} },
+	PrizeHall      = { {-40,130}, {64,130}, {85,109}, {48,72}, {48,44}, {-40,44} },        -- floor +1.2
+	SportsCourt    = { {-40,44}, {48,44}, {48,18}, {10,-20}, {10,-96}, {-12,-118}, {-40,-118} },
+	RetroCorner    = { {-40,-200}, {44,-200}, {44,-150}, {0,-106}, {-12,-118}, {-40,-118} },
+	Backstage      = { {44,-200}, {156,-200}, {156,-160}, {146,-150}, {54,-150}, {44,-160} },
+	PartyRoom      = { {156,-200}, {210,-200}, {240,-170}, {240,-150}, {214,-124}, {172,-124}, {156,-140} },
+	VideoAlley     = { {192,-104}, {200,-112}, {240,-112}, {240,30}, {232,38}, {200,38}, {192,30} },
+	MogArena       = { {72,-125}, {128,-125}, {167,-86}, {167,-30}, {128,9}, {72,9}, {33,-30}, {33,-86} }, -- apothem 67
+	BoardCafe      = { {-240,34}, {-156,34}, {-130,60}, {-130,130}, {-240,130} },
+	FoodCourt      = { {-130,130}, {-40,130}, {-40,30}, {-64,6}, {-128,6}, {-156,34}, {-130,60} },
+	ShowLounge     = { {-240,-90}, {-40,-90}, {-40,30}, {-64,6}, {-128,6}, {-156,34}, {-240,34} },
+	JamRooms       = { {-210,-200}, {-150,-200}, {-150,-90}, {-240,-90}, {-240,-170} },
+	BackHall       = { {-150,-200}, {-118,-200}, {-118,-120}, {-150,-120} },              -- a storeroom stays a box
+	SkyClimb       = { {-118,-200}, {-40,-200}, {-40,-90}, {-150,-90}, {-150,-120}, {-118,-120} }, -- L
+},
+```
+
+19 zones (was 17): `EntranceTunnel` and `Raceway` are new. The floor between zones (the loop, the gap round the rotunda, the wedge between the Sports Court and the loop) belongs to `Arcade` only.
+
+| Zone | Shape | Area (approx) | Old area |
+|---|---|---|---|
+| Entrance tunnel | trapezoid funnel | 1,070 | (none) |
+| Entrance plaza | hexagon | 7,260 | 11,640 |
+| Raceway | non-convex heptagon | 4,870 | (in the plaza) |
+| Photo and Rest | pentagon nook | 4,470 | 6,400 |
+| Prize Hall | hexagon, raised | 8,810 | 6,400 |
+| Sports Court | heptagon | 9,570 | 9,400 |
+| Retro Corner | non-convex hexagon, alcove | 6,520 | 6,200 |
+| Party Room | heptagon bay | 5,470 | 5,580 |
+| Video Alley | chamfered capsule | 7,100 | 9,400 |
+| Mog Arena rotunda | octagon | 14,900 | 14,160 |
+
+## 2. Floors, ceilings and level changes
+
+| Zone or part | Floor y | Ceiling | Note |
+|---|---|---|---|
+| Lobby | 0 | 32, skylights | canopy prow over the tunnel lip, y 18..30, segments (56,130) (68,137) (84,140) (116,140) (132,137) (144,130) |
+| Entrance tunnel | 0 | **18 at z 130, sloping to 16 at z 109** | the pinch |
+| Entrance plaza | 0 | **40** | the atrium reveal |
+| Raceway | 0 | 24 | start gantry over the fan, y 14..20 |
+| Photo and Rest | 0 | 16 | |
+| Prize Hall | **+1.2** | 22 | 2 risers of 0.6 at every door, full door width |
+| Loop ring | 0 | 30 (32 over the south flat) | a soffit between the zones and the dome |
+| Rotunda | rim 0, pit -4, tiers -2.67 / -1.33 / 0, stage +2 | **dome 72**, LED ring 56..72 | |
+| Balcony and bridge | deck top 16 | (under the dome) | rail top 18.5 |
+| Sports Court | 0 | 36 | |
+| Retro Corner | 0 | **14** | low and cosy; the CRT cluster hangs at y 7..13 |
+| Video Alley | 0 | **14**, black | |
+| Party Room | 0 | 20, glowing panel ceiling | |
+| Backstage | 0 | 20 | tunnel floor dips to -3 under the north loop |
+| Board Café / Food Court | 0 | 36 / 30 | |
+| Show Lounge | 0; dance floor -1.2; couch terrace +4 | 34, light battens | |
+| Jam Rooms / Back Hall / Sky Climb | 0 | 16 / 12 / 72 | |
+
+Regulars stay on floors of 1.2 or lower: `RegularService.legClear` blockcasts y 1.5..5.5, so the Prize Hall's +1.2 does not block a leg. No aisle node is in the pit, on the stage, on a ramp or on the balcony.
+
+## 3. Aisles
+
+```lua
+aisles = {
+	{ name = "Loop", width = 16, closed = true, -- octagon, apothem 76 round the focus
+	  points = { {68,18}, {132,18}, {176,-26}, {176,-90}, {132,-134}, {68,-134}, {24,-90}, {24,-26} } },
+	{ name = "EntranceAxis", width = 20, points = { {100,130}, {100,94}, {100,40}, {100,18} } },
+	{ name = "PrizeWalk",    width = 12, points = { {100,94}, {-40,94} } },             -- the gold path; crosses the gold door (70,94)
+	{ name = "RaceApron",    width = 10, points = { {100,40}, {146,40}, {146,72}, {124,94}, {100,94} } },
+	{ name = "DoorB",        width = 10, points = { {24,-58}, {-40,-58} } },
+	{ name = "RetroWalk",    width = 10, points = { {46,-112}, {12,-146} } },          -- spoke, through the arch (26,-132)
+	{ name = "PartyWalk",    width = 10, points = { {149,-117}, {190,-158} } },        -- spoke, through the arch (164,-132)
+	{ name = "VideoDoor",    width = 10, points = { {176,-58}, {214,-58} } },          -- through the light-lock
+	{ name = "VideoSpine",   width = 10, points = { {214,-104}, {214,-58}, {214,130} } },
+},
+doors    = { {100,130}, {-40,94}, {-40,-58}, {214,130} }, -- aisle ends at a doorway
+roomEnds = { {12,-146}, {190,-158}, {214,-104} },         -- aisle ends inside an alcove (new, see 14)
+```
+
+| Aisle | Width | Legs (length) | Junctions (exactly on the other line) |
+|---|---|---|---|
+| Loop | 16 | 4 flats of 64, 4 diagonals of 62.2 | (100,18) S flat; (24,-58) W flat; (46,-112) NW leg, u = -66; (149,-117) NE leg, v = 266; (176,-58) E flat |
+| EntranceAxis | 20 | 36, 54, 22 | (100,94) and (100,40) are waypoints of RaceApron and PrizeWalk |
+| PrizeWalk | 12 | 140 | |
+| RaceApron | 10 | 46, 32, 31.1, 24 | both ends on the axis |
+| DoorB | 10 | 64 | |
+| RetroWalk | 10 | 48.1 | |
+| PartyWalk | 10 | 58.0 | |
+| VideoDoor | 10 | 38 | (214,-58) is a VideoSpine waypoint |
+| VideoSpine | 10 | 46, 188 | |
+
+- Every width is 10 or more, and the loop is 16. Every leg longer than 52 (the axis's 54, PrizeWalk 140, DoorB 64, the loop flats 64 and diagonals 62.2, PartyWalk 58, VideoSpine 188) is cut by `aisleNodes` into pieces of 51.9 or less. No leg needs a manual node.
+- **Loop band edges** (used in the checks): the outer edge of the W flat is x 16 and of the E flat x 184; the S flat is z 10..26 and the N flat z -142..-126. On the diagonals the outer edge is SW v = 38.69, SE u = 161.31, NW u = -77.31 and NE v = 277.31; the inner edges sit 11.31 the other way. The square caps poke at most 3.4 past a mitred corner (worst case, to x 12.68 at z -26 and -90, x 187.31 at z -26 and -90, and z 29.31 at x 68 and 132, z -145.31 at x 68 and 132).
+- **Dead ends:** the open hall has none. The three spokes into alcoves end inside the room at a lit focal point, on purpose (an alcove is a room, as in a real arcade). They are listed as `roomEnds`.
+
+## 4. Walls and openings
+
+Heights are above the local floor. "Glass" is a transparent part with a 1-high kick plate; it counts in the transparent budget (arcade-redesign 5).
+
+| Wall | From -> to | Height | Openings (centre, width along the wall) |
+|---|---|---|---|
+| Arcade facade | (-40,130) -> (240,130) | 48 | Prize Hall lobby door (12,130) 40; tunnel lip (100,130) 72 (lintel 18); Photo door (214,130) 24 |
+| Tunnel west / east | (64,130) -> (85,109); (136,130) -> (115,109) | 18 | none; magenta tube ribbons on both faces |
+| Prize Hall storefront | (85,109) -> (48,72) | glass 12, bulkhead to 22 | **gold door** (70,94), 18 (from (63.64,87.64) to (76.36,100.36)) |
+| Prize Hall / plaza | (48,72) -> (48,44) | 22 | none (the back of the Snake arc) |
+| Prize Hall north | (48,44) -> (-40,44) | 22 | none |
+| Prize Hall west (= Food Court east) | (-40,44) -> (-40,130) | 22 | Door A (-40,94), 14 |
+| Sports Court west (= Show Lounge east) | (-40,-118) -> (-40,44) | 30 | Door B (-40,-58), 12 |
+| Sports Court east edge | (10,-96) -> (10,-20) | 4 (planter benches) | (10,-58), 12, for DoorB |
+| Sports Court lane ends | (48,18) -> (10,-20) | 1 (lane bumper rail) | open: the lanes face the loop |
+| Retro face | (44,-150) -> (0,-106) | 14 | **Retro arch** (26,-132), 16 (from (20.34,-126.34) to (31.66,-137.66)) |
+| Retro / Sports | (0,-106) -> (-12,-118) -> (-40,-118) | 14 | none |
+| Retro / Backstage | (44,-200) -> (44,-150) | 20 | none |
+| CHAMPIONS wall | (54,-150) -> (146,-150), chamfers to (44,-160) and (156,-160) | 20 | none at grade (the tunnel runs under the loop) |
+| Party Room glass | (156,-140) -> (172,-124) -> (214,-124) -> (240,-150) | glass 12 | **open archway** (164,-132), 14, no door leaf; (156,-200) -> (156,-140) is solid 20 |
+| Video Alley west | (200,-112) -> (192,-104) -> (192,30) -> (200,38) | 14 | **light-lock** (192,-58), 12 |
+| Light-lock baffles | (192,-64) -> (204,-64); (192,-52) -> (204,-52) | 14 | a 12-wide, 12-long bent-light corridor; the arms are hidden until x 204 |
+| Video Alley north / south | (200,-112) -> (240,-112); (200,38) -> (232,38) | 14 | south door (214,38), 12 |
+| Raceway / Photo | (190,130) -> (190,54) -> (206,38) | 16 | none |
+| Raceway / plaza | (152,72) -> (115,109) and (152,72) -> (152,38) | none | colonnade (section 5) |
+| Rim rail | the rim octagon (section 7) | glass 3.5 | the mouth x 86..114 on the S flat; the stage edge on the N flat |
+| Balcony rail | the horseshoe's inner and outer edges | 2.5 (top 18.5) | ramp landings |
+| Mouth side walls | x 86 and x 114, z -26 -> -2 | 3.5 | none |
+
+## 5. Columns
+
+| Set | Centres | Size | Height | Why |
+|---|---|---|---|---|
+| Dome columns (8) | (76.86,-112) (123.14,-112) (154,-81.14) (154,-34.86) (123.14,-4) (76.86,-4) (46,-34.86) (46,-81.14) | 3 x 3 | 72 | at apothem 54 on the rim vertices; hold the dome ring; the S pair also carries the bridge. All are more than 8 from both marks |
+| Raceway colonnade (4) | (128,108) (144,92) on u = 236; (155,60) (155,44) | 2.5 round | 24 | a room within a room without a wall; the sightlines in 12 pass between them |
+| Gold door pilasters (2) | (62.5,86.5) (77.5,101.5) | 2.5 | 22 | frame the Prize Hall door; outside the PrizeWalk band |
+| Tunnel pilasters (2) | (85,109) (115,109) | 3 | 16 | the pinch |
+
+## 6. Stations and reserved slots
+
+Two generators replace the hand-placed loops. Footprints are unchanged (`VenueLayout.footprints`).
+
+- **arc** `{ c = {x,z}, r, psi = {...} }`: each slot sits at `c - r * (sin psi, cos psi)` with `yaw = psi`, so every front faces the centre `c`. Two neighbours of width `w` with front reach `f` are clear when the angle step is at least `2 * atan((w/2) / (r - f))`. Each arc below is checked against that rule.
+- **row** `{ start = {x,z}, step = {dx,dz}, count, yaw }`: slot n sits at `start + (n-1) * step`.
+
+```lua
+-- name prefix, gameType, zone, generator, (wave for reserved)
+Snake          = arc { c = {75,80},   r = 18, psi = { 15, 45, 75 } },               -- EntrancePlaza; faces the tunnel mouth
+MountainRacers = arc { c = {120,82},  r = 56, psi = { -100, -80 } },                -- Raceway fan, stations 1-2
+Reserved_MountainRacers (3, 4, wave "racer") = arc { c = {120,82}, r = 56, psi = { -120, -60 } },
+SnackDrop      = arc { c = {0,-158},  r = 26, psi = { -5, 15, 35 } },               -- RetroCorner, round the hanging CRT cluster
+Reserved_TowerStack (1b) = arc { c = {0,-158}, r = 26, psi = { 55, 75, 95 } },
+BrickBuddies   = arc { c = {196,-152}, r = 30, psi = { -20, -45, -70 } },            -- PartyRoom
+Reserved_ShuffleSlide (1b) = row { start = {166,-166}, step = {10,-10}, count = 3, yaw = 0 },   -- echelon
+RunEscape      = arc { c = {197,-58}, r = 32, psi = { -75, -90, -105 } },            -- VideoAlley, facing the light-lock
+Reserved_MoleMallet (1)    = row { start = {199,-90}, step = {0,8}, count = 3, yaw = 45 },  -- north arm chevron
+Reserved_TargetGallery (1) = row { start = {199,-40}, step = {0,8}, count = 3, yaw = 135 }, -- south arm chevron
+BasketToss     = row { start = {-31,-101}, step = {0,14}, count = 3, yaw = 60 },     -- SportsCourt, sawtooth on the west wall
+SpellVolley    = row { start = {-6,-106},  step = {0,17}, count = 3, yaw = 45 },     -- herringbone
+Reserved_BottleSplash (1b) = row { start = {-36,-44}, step = {0,10}, count = 2, yaw = 120 },
+Reserved_RampRoll (1)      = row { start = {29.27,26.73}, step = {-4.95,-4.95}, count = 6, yaw = 135 }, -- lanes face the SW loop leg
+Reserved_Claw (claw)       = arc { c = {4,74}, r = 24, psi = { -60, -36, -12, 12, 36, 60 }, y = 1.2 }, -- PrizeHall ring round the wheels
+-- Checkers, Mancala, FourInRow: unchanged (three rugs of three in the Board Café, today's code)
+```
+
+Resolved coordinates (x, z, yaw), rounded to 3 places as `r3` does:
+
+| Slot | 1 | 2 | 3 |
+|---|---|---|---|
+| Snake | 70.341, 62.613, 15 | 62.272, 67.272, 45 | 57.613, 75.341, 75 |
+| MountainRacers | 175.149, 91.724, -100 | 175.149, 72.276, -80 | |
+| Reserved racers 3, 4 | 168.497, 110, -120 | 168.497, 54, -60 | |
+| SnackDrop | 2.266, -183.901, -5 | -6.729, -183.114, 15 | -14.913, -179.298, 35 |
+| TowerStack | -21.298, -172.913, 55 | -25.114, -164.729, 75 | -25.901, -155.734, 95 |
+| BrickBuddies | 206.261, -180.191, -20 | 217.213, -173.213, -45 | 224.191, -162.261, -70 |
+| ShuffleSlide | 166, -166, 0 | 176, -176, 0 | 186, -186, 0 |
+| RunEscape | 227.910, -66.282, -75 | 229, -58, -90 | 227.910, -49.718, -105 |
+| MoleMallet | 199, -90, 45 | 199, -82, 45 | 199, -74, 45 |
+| TargetGallery | 199, -40, 135 | 199, -32, 135 | 199, -24, 135 |
+| BasketToss | -31, -101, 60 | -31, -87, 60 | -31, -73, 60 |
+| SpellVolley | -6, -106, 45 | -6, -89, 45 | -6, -72, 45 |
+| BottleSplash | -36, -44, 120 | -36, -34, 120 | |
+| RampRoll 1-3 | 29.27, 26.73, 135 | 24.32, 21.78, 135 | 19.37, 16.83, 135 |
+| RampRoll 4-6 | 14.42, 11.88, 135 | 9.47, 6.93, 135 | 4.52, 1.98, 135 |
+| Claw 1-3 (y 1.2) | 24.785, 62, -60 | 18.107, 54.584, -36 | 8.990, 50.524, -12 |
+| Claw 4-6 (y 1.2) | -0.990, 50.524, 12 | -10.107, 54.584, 36 | -16.785, 62, 60 |
+
+Counts: 29 stations; reserved 12 Wave 1 (RampRoll 6, MoleMallet 3, TargetGallery 3), 8 Wave 1b (TowerStack 3, BottleSplash 2, ShuffleSlide 3), 2 racers, 6 claws. All as before.
+
+**Arc spacing checks.** Snake: step 30, needs 28.3 (r 18, f 7, w 5). Racers: step 20, needs 18.7 (r 56, f 7.5, w 16). Retro: step 20, needs 15.0. BrickBuddies: step 25, needs 17.3. RunEscape: step 15, needs 11.4. Claws: step 24, needs 22.6 (r 24, f 4, w 8). **Row checks:** BasketToss is 12.1 apart across its 6-wide lane; SpellVolley 12.0 across 6; BottleSplash 8.7 across 5; RampRoll 7.0 across 6; Video arms 5.66 across 5; ShuffleSlide 4 clear in x.
+
+## 7. The arena rotunda
+
+```lua
+arena = {
+	focus = { x = 100, y = -4, z = -58 },
+	rim = { {76,-114}, {124,-114}, {156,-82}, {156,-34}, {124,-2}, {76,-2}, {44,-34}, {44,-82} }, -- apothem 56, y 0
+	pit = { {86,-90}, {114,-90}, {132,-72}, {132,-44}, {114,-26}, {86,-26}, {68,-44}, {68,-72} },  -- apothem 32, y -4
+	pitY = -4, rimY = 0, tierCount = 3, tierRise = 4 / 3, tierDepth = 8,
+	stageDeck = { {76,-114}, {124,-114}, {140,-98}, {140,-90}, {60,-90}, {60,-98} }, stageY = 2,
+	thrust = { x0 = 90, x1 = 110, z0 = -90, z1 = -66 },
+	mouth = { x0 = 86, x1 = 114, z = -2, rampRun = 24 },        -- 1:6 from y 0 down to the pit's S flat
+	balconyY = 16, -- deck top; rail top 18.5; open over the NW, N and NE sides (stage and screen)
+	balcony = { {43,-81.61}, {43,-34.39}, {76.39,-1}, {123.61,-1}, {157,-34.39}, {157,-81.61},
+	            {148,-77.88}, {148,-38.12}, {119.88,-10}, {80.12,-10}, {52,-38.12}, {52,-77.88} }, -- apothem 48..57
+	bridge = { x0 = 76, x1 = 124, z0 = -10, z1 = -1 },          -- the balcony's S side, over the mouth
+	balconyRamps = { -- 10 wide on apothem 62, 1:4, open underneath with glass sides
+		West = { { 38, 0, -82 }, { 38, 12.62, -31.51 }, { 47.55, 16, -21.96 } },
+		East = { { 162, 0, -82 }, { 162, 12.62, -31.51 }, { 152.45, 16, -21.96 } },
+	},
+	tierSectors = {
+		West      = { {44,-82}, {68,-72}, {68,-44}, {44,-34} },
+		East      = { {156,-82}, {132,-72}, {132,-44}, {156,-34} },
+		SouthWest = { {44,-34}, {68,-44}, {86,-26}, {86,-2}, {76,-2} },
+		SouthEast = { {156,-34}, {132,-44}, {114,-26}, {114,-2}, {124,-2} },
+		WingWest  = { {44,-82}, {60,-98}, {60,-90}, {86,-90}, {68,-72} }, -- wing stairs up to the deck
+		WingEast  = { {156,-82}, {140,-98}, {140,-90}, {114,-90}, {132,-72} },
+	},
+	markClearRadius = 8,
+	dome = { y0 = 56, y1 = 72, ringApothem = 54 },
+	columns = "section 5, dome columns",
+}
+```
+
+- **Pit** 64 x 64 (was 72 x 62), an octagon. The thrust reaches from the deck's front edge (z -90) to z -66; the pad ring (z -53..-39) is 13 clear of it.
+- **Tiers** run 8 deep on all sides except the stage (north) and the mouth. The west, east and diagonal tiers sit at y -2.67, -1.33 and 0.
+- **Rotunda vs loop:** the rim is at apothem 56, the ramps at 57..67 and the loop's inner edge at 68.
+
+**Crowd spots** (36, `CrowdSpot_01..36`, numbered in this order):
+- West: tier t at x = 68 - (t - 0.5) * 8 (64, 56, 48) for z -70, -62, -54, -46. East: x mirrored (200 - x).
+- South (on the SW and SE diagonals): tier t on the line v = 112 - (t - 0.5) * 8 * sqrt 2, at u = 32 and 52. SE is mirrored.
+
+| Tier | SW spots | SE spots | y |
+|---|---|---|---|
+| 1 | (69.172,-37.172) (79.172,-27.172) | (130.828,-37.172) (120.828,-27.172) | -2.667 |
+| 2 | (63.515,-31.515) (73.515,-21.515) | (136.485,-31.515) (126.485,-21.515) | -1.333 |
+| 3 | (57.858,-25.858) (67.858,-15.858) | (142.142,-25.858) (132.142,-15.858) | 0 |
+
+Every spot is inside the rim, outside the pit and outside the mouth (the nearest is 6.8 from the mouth wall).
+
+## 8. Hooks
+
+| Hook | v1 redesign | **v2** |
+|---|---|---|
+| `Podium.PromptAnchor` | (100, 3.2, 12) | **(118, 3.2, 6)**, yaw 0: the mouth's east jamb, on the apron between the rim and the loop, off the spawn axis so it blocks neither the mouth nor the AisleSouth shot |
+| Stage marks | (93,2,-74) (107,2,-74) | unchanged |
+| `Screen.Display` | (100,34,-114) 44 x 24 yaw 0 | unchanged |
+| Scoreboard mirror | (100,53,-55) | **(100,53,-58)**, 24 x 14, 4 faces |
+| Ribbons | W (44,14,-55), E (156,14,-55), S (100,14,-1), 60 wide | **W (52,14,-58), E (148,14,-58), S (100,14,-10), 40 wide** (the balcony's inner faces) |
+| `ChallengePad` | (100,-4,-46), ring 14, marks (97 / 103, -4, -46) | unchanged |
+| Tunnel | (100,0,-150) (100,-3,-130) (100,2,-104) | **(100,0,-156)** (100,-3,-134) (100,2,-104) |
+| NextUpMarks | (93,2,-100) (107,2,-100) | unchanged (on the deck) |
+| Wide | (100,22,-1) | **(100,22,-6)**, the bridge centre |
+| StageFront, PadSide, Reverse, Crane, Shoulder1/2, Overhead | | unchanged |
+| BalconyWest / East | (44,20,-60) / (156,20,-60) | **(48,20,-58) / (152,20,-58)**, look (100,2,-74) |
+| AisleSouth | (100,5,28) | unchanged; it now looks under the bridge and through the mouth with nothing in the way |
+
+## 9. Gates, landmarks and focal points
+
+```lua
+gates = {
+	Arcade     = { x = 100, z = 130, width = 72 },   -- tunnel lip; the pinch at z 109 is 30
+	PrizeHall  = { x = 12,  z = 130, width = 40 },
+	PrizeEast  = { x = 70,  z = 94,  width = 18 },   -- gold door, on the 45-degree storefront
+	DoorA      = { x = -40, z = 94,  width = 14 },
+	DoorB      = { x = -40, z = -58, width = 12 },
+	FoodCourt  = { x = -85, z = 130, width = 40 },
+	BoardCafe  = { x = -185, z = 130, width = 40 },
+	Photo      = { x = 214, z = 130, width = 24 },
+	ShowLounge = { x = -96, z = 6,   width = 24 },   -- moved from (-85,10): the food court's north edge is now z 6
+	JamRooms   = { x = -170, z = -90, width = 12 },
+	RetroArch  = { x = 26,  z = -132, width = 16 },
+	PartyArch  = { x = 164, z = -132, width = 14 },
+	VideoLock  = { x = 192, z = -58, width = 12 },
+	VideoSouth = { x = 214, z = 38,  width = 12 },
+},
+landmarks = {
+	Joystick = { x = 124, z = 60 },       -- peeks through the right side of the pinch from spawn
+	TicketMascot = { x = 118, z = 80 },   -- inside the RaceApron island
+	PrizeWheels = { x = 4, z = 74 },      -- centre of the claw ring
+	CRTCluster = { x = 0, y = 10, z = -158 }, -- hangs y 7..13, no floor footprint (regulars' legs stay clear)
+	RacewayGantry = { x = 172, y = 17, z = 82 },
+	DomeRing = { x = 100, y = 64, z = -58 },
+	SkyTower = { x = -78, z = -150 },
+},
+```
+
+**What closes each view** (a lit feature at the end of every straight run, on the outside of each 45-degree turn):
+
+| Run | Looking | Closed by |
+|---|---|---|
+| Entrance axis | north | the stage, the main screen, the dome ring |
+| Loop S flat, westbound | west | the Ramp Roll lane marquees (the bank faces the SW leg) |
+| Loop SW leg, NW-bound | NW | the Sports Court hoop sawtooth and the Door B portal |
+| Loop W flat, northbound | north | the **Retro arch** sign at (26,-132) |
+| Loop NW leg, NE-bound | NE | the CHAMPIONS wall |
+| Loop N flat, eastbound | east | the Party Room's glowing glass face |
+| Loop NE leg, SE-bound | SE | the Video Alley neon over the light-lock |
+| Loop E flat, southbound | south | the Raceway start gantry |
+| Loop SE leg, SW-bound | SW | the plaza, the tunnel's inner marquee (the way out) and the gold door |
+| RetroWalk | NW | the CRT cluster |
+| PartyWalk | NE | BrickBuddies_2 and the glowing back wall |
+| VideoDoor | east | RunEscape_2, head-on |
+| PrizeWalk | west | the gold door, then the wheels and the prize counter |
+| RaceApron | east | the four rigs |
+| DoorB | west | the Show Lounge proscenium |
+
+## 10. Zone grades
+
+The grade list is the zone polygons in this order (the last match wins): Lobby `neutral`, BoardCafe `warm`, FoodCourt `warm`, ShowLounge `dimPurple`, JamRooms `pinkCyan`, BackHall `none`, SkyClimb `coolGreen`, Arcade `dark`, EntranceTunnel `magenta`, Raceway `racingBlue`, PrizeHall `warm`, PhotoRest `softPink`, SportsCourt `cyan`, VideoAlley `blackLight`, RetroCorner `sunYellow`, PartyRoom `orange`, Backstage `dim`, MogArena `keySpots`. The plaza has no entry, so it stays `dark`. The dark look's exclusion is the PrizeHall **polygon**.
+
+## 11. Walk times (walk 16, sprint 26)
+
+Paths are straight lines through the listed points. Every segment was checked to stay on the floor: no wall, footprint or column is in the way.
+
+```lua
+walk = { tolerance = 1, targets = {
+	{ name = "Snake",       gameType = "Snake", via = { "Arcade" },                    seconds = 6 },  -- 105.1 studs, 6.6 s
+	{ name = "ArenaMouth",  at = {100,6},       via = { "Arcade" },                    seconds = 10 }, -- 164.0, 10.3 s
+	{ name = "BoardCafe",   at = {-185,130},    via = {},                              seconds = 18 }, -- 287.8, 18.0 s
+	{ name = "ShowLounge",  at = {-96,6},       via = { "FoodCourt" },                 seconds = 19 }, -- 313.8, 19.6 s
+	{ name = "JamRooms",    at = {-170,-90},    via = { "FoodCourt", "ShowLounge" },   seconds = 27, sprintSeconds = 17 }, -- 435.0, 27.2 s / 16.7 s
+	{ name = "PrizeWheels", at = {4,74},        via = { "Arcade", {100,94}, "PrizeEast" }, seconds = 11 }, -- 175.0, 10.9 s
+	{ name = "Raceway",     gameType = "MountainRacers", via = { "Arcade", {115,109} }, seconds = 8 }, -- 131.3, 8.2 s
+	{ name = "SportsCourt", gameType = "BasketToss", via = { "Arcade", {100,40}, {56,6}, {24,-26}, {24,-58} }, seconds = 19 }, -- 311.0, 19.4 s
+	{ name = "VideoAlley",  gameType = "RunEscape", via = { "Arcade", {115,109}, {150,30}, {176,-26}, {176,-58}, {214,-58} }, seconds = 18 }, -- 293.8, 18.4 s
+	{ name = "RetroCorner", gameType = "SnackDrop", via = { "Arcade", {100,40}, {56,6}, {24,-26}, {24,-90}, {46,-112}, {12,-146} }, seconds = 26, sprintSeconds = 16 }, -- 408.3, 25.5 s / 15.7 s
+	{ name = "PartyRoom",   gameType = "BrickBuddies", via = { "Arcade", {115,109}, {150,30}, {176,-26}, {176,-90}, {149,-117}, "PartyArch" }, seconds = 25, sprintSeconds = 15 }, -- 396.7, 24.8 s / 15.3 s
+} },
+```
+
+| Destination | v1 redesign | **v2** | Rule |
+|---|---|---|---|
+| Snake (first solo cabinet) | 6 s | **6.6 s** | 15 s or less (ONB1) |
+| Arena mouth | 10 s | **10.3 s** | main zone, 20 or less |
+| Board Café | 18 s | **18.0 s** | main |
+| Show Lounge | 19 s | **19.6 s** | main |
+| Jam Rooms (worst case) | 27 s / 17 s | **27.2 s / 16.7 s** | every zone 28 or less |
+| Prize wheels | (not listed) | 10.9 s | main |
+| Racers | (about 4 s) | 8.2 s | main |
+| Sports Court | (about 20 s) | 19.4 s | main |
+| Video Alley | (about 19 s) | 18.4 s | main |
+| Retro Corner | (about 27 s) | 25.5 s / 15.7 s | alcove, 28 or less |
+| Party Room | (about 28 s) | 24.8 s / 15.3 s | alcove, 28 or less |
+
+All four existing targets stay inside the spec's 1 s tolerance with the targets unchanged. The racers are 4 s further away because they moved off the entrance into the Raceway.
+
+## 12. Sightlines (eye height 5)
+
+| From | Line | Check |
+|---|---|---|
+| Spawn (100,5,170) to the main-screen centre (100,34,-114) | slope 0.102 | y 9.1 at the tunnel lip (lintel 18); 11.2 at the pinch (16); 20.5 over the S loop (soffit 32); 22.5 at the bridge's outer edge and 23.4 at its inner edge (rail 18.5). **Clear** |
+| Spawn to the screen top (y 46) | | 13.8 at the pinch (16), so the whole top edge shows |
+| Spawn to the screen bottom (y 22) | | the bridge rail hides it below y 27.4, so **77% of the screen** shows from spawn, framed by the pinch like a keyhole |
+| Spawn to the scoreboard (y 46..60) | | the pinch lintel cuts it at y 56.2, so 73% shows; it shows in full from the tunnel mouth |
+| Spawn to the joystick (124,60) | 12.3 degrees right | crosses the pinch at x 113.3, inside the 85..115 opening: it **peeks** past the right pilaster |
+| Tunnel mouth (100,109) | | Snake arc 41 degrees left; gold door 63 degrees left; joystick 26 degrees right; stage straight ahead; the racers appear 65-77 degrees right as you step out (the reveal) |
+| Tunnel mouth to MountainRacers_1 / _2 | | crosses the colonnade (u = 236) at (135.1,100.9) and (152.8,83.2), at least 10.0 from any column. **Clear** |
+| Any loop leg | | the rim rail is 3.5 and the ramps are glass over open undersides, so the bowl and its ribbons show from every leg |
+| Door A, eastbound | | the PrizeWalk through the hall: the counter, the wheels 20 off the line, then the gold door frames the plaza |
+
+## 13. Hand checks: footprints vs aisles, walls and each other
+
+Margins are the nearest gap in studs; 0 would be touching, and overlap means a negative gap. Every check passes. The tightest are marked **tight**.
+
+| Cluster | Nearest aisle edge | Gap | Zone wall | Gap |
+|---|---|---|---|---|
+| Snake arc | PrizeWalk z 88 (S3 front z 79.57); axis x 90 (S1 front x 74.57) | 8.4; 15.4 | plaza NW diagonal (S3 back corner) | 1.27 **tight** |
+| Racer fan | RaceApron x 151 (min x 158.0) | 7.0 | Raceway west boundary; x 190 | above 5; 11.5 |
+| Ramp Roll lanes | loop SW outer edge v 38.69 (lanes v 28) | 7.6 (standing room facing the loop) | court z 44 (z 41.58) | 2.4 |
+| SpellVolley | DoorB z -63 (table 3 at -64.08) | 1.08 **tight** | court NE chamfer v 106 (table 1 at 104.24) | 1.24 |
+| BasketToss | DoorB z -63 (hoop 3 at -65.15) | 2.15 | west wall x -40 (-39.0) | 1.0 |
+| BottleSplash | DoorB z -53 (-49.67) | 3.33 | west wall (-38.98) | 1.02 |
+| Retro arc | RetroWalk (130 degrees away round the arc) | 7+ | Retro walls | 12 |
+| BrickBuddies | PartyWalk end cap | 14.4 | the chamfer x - z = 410 | 13 |
+| ShuffleSlide | PartyWalk band u 24.93 (u 11) | 9.8 | west wall x 156 (163) | 7 |
+| RunEscape arc | VideoDoor and spine x 219 (fronts 220.5 / 222) | 1.5 | east wall x 240 (back 230.5) | 9.5 |
+| MoleMallet arm | spine x 209 (205.72); light-lock baffle z -64 (-67.28) | 3.28; 3.28 | NW chamfer | 12.7 |
+| TargetGallery arm | baffle z -52 (-46.72) | 5.28 | west wall x 192 (195.82) | 3.82 |
+| Claw ring | PrizeWalk z 88 (67.46) | 20.5 | north wall z 44 (45.78) | 1.78 |
+| Podium (4 x 4 at (118,6)) | axis x 110; loop z 10 | 6; 2 | rim | 4 |
+| Joystick r 6 / mascot r 4 | RaceApron | 9 / 5.2 | | |
+| Gold-door pilasters | PrizeWalk band | 0.25 **tight** (deliberate: they frame the band) | | |
+
+**Slots against each other:** the smallest gaps are the claws (0.48 at the fronts), the Video arms (0.66) and the Ramp Roll lanes (1.0). All other gaps are larger.
+
+## 14. Changes needed in code (for the main session; not done here)
+
+**`src/shared/VenueLayout.luau`**
+1. Add polygon helpers: `inPolygon(poly, x, z)` (ray cast, boundary-inclusive), `polygonBox`, `polygonArea` and `isSimple`. Keep `inRect` for `"current"`.
+2. Zones become polygons. Add `floorY` per zone (default 0; PrizeHall 1.2) and the `shell` polygon. `bounds` stays as the box.
+3. `slotInside(layout, slot, poly)` uses `inPolygon` on the 4 corners. Rename `slotOverlapsRect` to `slotOverlapsPolygon`; the convex SAT already handles rotated rectangles.
+4. Replace `aisleRects` with `aislePolygons`: each leg as an oriented rectangle with square caps, returned as `{ name, aisle, corners }`.
+5. `aisleNodes`:
+   - drop the `"aisle legs must run along x or z"` assert;
+   - the junction test becomes "the point lies on the segment" (cross product within 1e-6 times the length, and the dot product strictly inside);
+   - add an assert that every turn is a multiple of 45 degrees.
+   Leg cutting is unchanged.
+6. Add a `roomEnds` list beside `doors`.
+7. Add the `arc` and `row` generators (section 6) in `buildRedesign`. They replace the hand loops; the café rugs stay as they are.
+8. Arena, hooks, gates, landmarks, focal points and grades as in sections 7-10. `gradeAt` uses `inPolygon`. `arenaFocus` moves to z -58.
+9. Make `arcadeBounds` the Arcade polygon's box (Config keeps a rectangle). `arcadeExclude` becomes `{ zones.PrizeHall }` as a polygon, see the next item.
+10. `walk.targets[].via` takes gate names or `{ x, z }` points.
+
+**`src/shared/ArcadeLook.luau`:** accept polygon `Exclude` entries, with `Margin` applied as an inset along the edge normal. Today the code is rectangle-only. Without this the Prize Hall's box (x -40..85) would turn the tunnel and the plaza's NW corner bright.
+
+**`RegularService` / `RegularRules`:** no change. All nodes are on floors of 1.2 or lower, and the blockcast spans y 1.5..5.5. The longer graph (about 70 nodes) is still pairwise in `buildGraph`, about 2,400 pair checks once at start.
+
+**`Venue` builder (VR1):** build floors from the convex pieces of each polygon (a Part plus a WedgePart pair per 45-degree chamfer), and walls as one rotated Part per segment with gaps at the openings. This adds about 150 parts, inside the 300-part shell budget.
+
+**`tests/specs/venuelayout.spec.luau`**
+
+| Lines (today) | Change |
+|---|---|
+| 77-97 | Zones are polygons: at least 3 points, simple, positive area, every vertex inside `shell`. The zone count is 19. The inside-the-Arcade list gains `EntranceTunnel` and `Raceway` (all vertices in the Arcade polygon). The Arcade's box is 280 x 330. The spawn is in the Lobby polygon. `arcadeBounds` equals the Arcade box |
+| new | No two zone polygons overlap (2-stud grid sample), except the Arcade parent and its children |
+| 99-113 | Widths are at least 10 and from {10, 12, 16, 20}; the loop is 16. The loop is an 8-point octagon with every turn 45 degrees, flats on x 24 and 176 and z 18 and -134, centred on (100, -58). New: every turn of every aisle is a multiple of 45 degrees, and every junction lies exactly on the other line |
+| 115-122 | `aislePolygons` corners are inside `shell` |
+| 137 | The message reads "the loop's sides are 64 and 62"; the longest leg is still in (30, 52] |
+| 141-148 | `walkable` uses `inPolygon` over the aisle polygons |
+| 172-191 | A degree-1 node is fine if it is a door or a `roomEnd`. Each `roomEnd` is inside RetroCorner, PartyRoom or VideoAlley |
+| 240 | `s.cf.y == floorY(zone)` instead of 0 |
+| 243-251 | Containment is polygon-based; the overlap is against aisle polygons |
+| 272-279 | Claws: in the PrizeHall, 8 x 8, 24 (within 0.01) from `landmarks.PrizeWheels`, facing it (within 0.5 degrees), y 1.2. The "north wall" check goes |
+| 285-319 | `via` points; the targets of section 11; the "every zone within 28 s" and "main zones within 20 s" checks (main: Snake, ArenaMouth, BoardCafe, ShowLounge, PrizeWheels, Raceway, SportsCourt, VideoAlley) |
+| 337-340 | The podium is at (118, 3.2, 6), yaw 0 |
+| 346 | The thrust starts at the deck's front (the deck polygon's max z, -90) and ends inside the pit (z1 at most the pit's max z) |
+| 361, 366 | The pad is inside the pit polygon; the mouth is x 86..114 |
+| 378 | Every crowd spot is inside the rim polygon, outside the pit polygon and outside the mouth ramp |
+| 393-394 | Wide is at (100, 22, -6) on the bridge; Crane is over the pit polygon |
+| 401-405 | The tunnel's end and the next-up marks are inside the stage-deck polygon |
+| 406-410 | The rim is inside the MogArena polygon. "Clears the loop": rim apothem 56 + 12 is at most the loop's inner apothem 68 |
+| 418 | The "no zone" point becomes (-238, -198), outside the shell's cut corner (today's (-240, 20) now lies on the Show Lounge's edge) |
+| 421-431 | ArcadeLook: bright at (0, 70); the step test moves to the gold door: dark at (76, 94), bright at (64, 94) |
+| new | The sightline math of section 12: the spawn-to-screen line clears the lip (18), the pinch (16), the soffit (32) and the rail (18.5) |
+

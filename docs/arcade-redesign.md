@@ -23,77 +23,122 @@ Coordinates use the same rules as before: north is -z, floor y 0, walk 16 and sp
 
 ## 1. Master plan
 
-### 1a. Map (north up; not to scale, the table in 1b is authoritative)
+> **Revised 2026-11-01 (layout v2, game-designer), after Daniel: "make sure that the layout resembles a real arcade and isn't just a giant square."**
+>
+> **What changed:**
+> - 1a-1e are rewritten. The axis-aligned rectangles are gone:
+>   - the main loop is an octagon round an octagonal arena rotunda;
+>   - zones are hexagons, wedges, L-shapes and bays;
+>   - the clusters are arcs, chevrons, herringbones and a racing fan.
+> - New spaces: a low entrance tunnel that opens into an atrium, a Raceway and a dark Video Alley behind a light-lock.
+> - Level changes: the Prize Hall is raised and the balcony is reached by ramps.
+>
+> **What did not change:** the 480 x 390 limit, the 280 x 330 Arcade box, all 29 station names, every reserved slot, the Prize Hall by the entrance, the bowl as a film set, and the stage marks, screen and pad.
+>
+> **Where the numbers live:** `docs/venue-layout-v2.md` is authoritative for coordinates (zones as polygons, aisles, walls, columns, cabinet rows and arcs, the rotunda, hooks, walk times and the hand checks). It also lists the changes needed in `VenueLayout.luau` and its spec.
+>
+> The old rectangle plan below the line is replaced, not kept.
+
+### 1a. Map (north up; roughly 5 studs per column and 10 per row; `docs/venue-layout-v2.md` is authoritative)
 
 ```
-z-200 +-----------+-----+---------++-----------+---------------------+---------------+
-      | JAM ROOMS |BACK | SKY     || RETRO     |  BACKSTAGE          |  PARTY ROOM   |
-      | [J1] [J2] |HALL | CLIMB   || CORNER    |  green room, tunnel |  BrickBuddies |
-      |  (G) sign |(sec)| atrium  || SnackDrop |  CHAMPIONS wall     |  x3, glass,   |
-      |           |     | (*)tower|| x3 + slots|  (faces the loop)   |  2 doors      |
-z -90 +--doors----+-----+---------++====#==========north loop==========#==============+ z-130
-      | SHOW LOUNGE                || S | .------- ARENA BOWL -------. | V  VIDEO      |
-      |  (P) stage+runway (west)   || P | | STAGE 60x26 +2, thrust   | | I  ALLEY      |
-      |  DJ booth on the stage     || O | | marks (A)(B)   screen    | | D  RunEscape  |
-      |  sunken dance floor        || R | | tiers W   pit y-4  tiers E| | E  x3, Wave 1 |
-      |  couch terrace +4  door B=>|| T | |      (O) challenge pad   | | O  slots x6   |
-z  10 +---------+------------------+| S | '-tiers S-[mouth]-tiers S-' |               |
-      | BOARD   | FOOD COURT       ||   |   balcony y16 (horseshoe)   |               |
-      | CAFE    | (C) cone, counter|| x | ===== south loop ====[podium]=============== z 25
-z  30 | 9 tables| 6 snack stools   |+---+--------------------------------+------------+
-      | 4 party | seating          ||PRIZE HALL| ENTRANCE PLAZA          | PHOTO &    |
-      | booths  | door A =========>||wheels    | Snake arc |axis| Racers | REST       |
-      |   (D)   |                  ||counter   |  (M)kiosk |    |  (J)   | booths     |
-z 130 +--gate---+------gate--------++claws---door======GRAND ENTRANCE=====+------------+
-      |              LOBBY PROMENADE (terrazzo, palms, skylights)      S spawn         |
-z 190 +----------------------------------------------------------------------------------+
-     x-240    x-130             x-40     x40       x70    x100   x130   x160  x190  x240
+       x-240        -150 -118     -40      0     44        100       156  176 192  214    240
+z-200    /-----------+----+---------+--------------+-------------------+----------------\
+        / JAM ROOMS  |BACK| SKY     | RETRO CORNER |    BACKSTAGE      |   PARTY BAY      \
+       |  [J1]  [J2] |HALL| CLIMB   |  low, 14 high|  green room       |  glass, open      \
+       |     (G)     |    | (L) (*) |  6 cabinets  |  tunnel v (under  |  arch, no door    |
+z-150  |             |    | tower   |  arc round   +--CHAMPIONS wall---+  BB arc + shuffle |
+       |             +----+         |  the (CRT)    \  ====N loop====  /  echelon     ___/|
+z-118  |                  |         +------.  \arch\/                \/ /arch/______/    |
+z -90  +--gate------------+---------+SPORTS '.  \ NW  .--screen--.  NE \ |VIDEO ALLEY    |
+       | SHOW LOUNGE                | hoops //  \  / /  STAGE    \ \  /  |(dark, 14 high)|
+       |  (P) stage + runway, west  | ////     W| | (  thrust    ) |E    | N arm  ///    |
+       |  sunken dance floor   B <==|====== ===|=|=( ( PIT (O) ) )=|=====|=lock> RunEsc )|
+       |  couch terrace +4          | air      | |  (tiers  tiers) |     | S arm  \\\    |
+       |                            | hockey   SW \  '--mouth--'  / SE   |    spine |    |
+z   6  +-------+--gate--+----------.+ //       \  \_[bridge]_/  /      +---door---+----|
+       | BOARD  /|  FOOD COURT     | lanes ////  \==S loop=(pod)=/   RACEWAY: fan | PHOTO|
+z  44  | CAFE  / |  (C) curved     +----------+   PLAZA (atrium 40) o of 4 rigs  | &REST|
+       | (D)     |  counter,       | PRIZE HALL |  Snake   |axis| (j) o  facing   | nook |
+       | 3 rugs  |  6 stools       | +1.2, claw |   arc    |    | (m)    the      |      |
+z  94  | of 3    |  door A <=======|= ring (W) ==gold door=+====+ apron  plaza   |      |
+z 130  +--gate---+--gate-----------+---door----+--\ TUNNEL /--------------------+-door-+
+       |                  LOBBY PROMENADE (terrazzo, palms, skylights)   S spawn          |
+z 190   \--------------------------------------------------------------------------------/
 ```
-Landmarks: (*) Sky tower beacon, (P) proscenium, (G) guitar sign, (D) dice, (C) cone, (J) giant joystick, (M) ticket mascot, plus the arena's centre-hung scoreboard and dome ring (the venue's skyline).
+Key: `o` colonnade columns, (j) giant joystick, (m) ticket mascot, (W) prize wheels, (pod) podium, (O) challenge pad, (CRT) hanging CRT cluster, (*) Sky beacon, (P) proscenium, (G) guitar sign, (D) dice, (C) cone. The venue's NW and NE corners and its lobby corners are cut at 45 degrees.
 
-### 1b. Zones
+### 1b. Zones (v2: polygons; exact points in `docs/venue-layout-v2.md` section 1)
 
-| Zone | Rect x / z | Size | What it holds | Light |
+| Zone | Shape and place | What it holds (v2) | Ceiling | Light |
 |---|---|---|---|---|
-| Lobby promenade | -240..240 / 130..190 | 480x60 | spawn (100, 3, 170) facing -z; directory; quest board (X2); storefront gates for the café, food court, Prize Hall and the Arcade's 60-wide grand entrance (x 70..130); 4-high planters between the gates | 4000K bright plus skylights |
-| **Arcade** (main building) | -40..240 / -200..130 | 280x330 | everything below, ceiling 56, dark tint | dark plus neon |
-| Entrance Plaza | 40..160 / 33..130 | 120x97 | attractors facing the doors: the Snake arc (3, west of the axis), Mountain Racers 2 rigs plus 2 reserved (east), giant joystick (145, 70), ticket mascot kiosk (55, 70), Top Scores wall over the doors | magenta fill |
-| Prize Hall (redemption) | -40..40 / 50..130 | 80x80 | the Prize Wheels (moved from the lobby), prize counter (R4) on the west wall, **claw zone: 6 reserved slots of 8x8 on the north wall** (CLAW1), its own door to the lobby (x -20..20) and door A to the food court; bright and warm, outside the dark tint | gold, warm |
-| Photo and Rest | 160..240 / 50..130 | 80x80 | 2 photo booths (R2), benches, original vending props, a Top Scores screen | soft pink |
-| Sports Court | -40..10 / -138..50 | 50x188 | Basket Toss x3 against the west wall, Bagel Tennis air hockey x3, 6 Ramp Roll lane slots (X3); door B from the Show Lounge | cyan |
-| Video Alley | 190..240 / -138..50 | 50x188 | upright rows: RunEscape x3, 6 Wave 1 slots (Mole Mallet, Target Gallery) | purple |
-| Retro Corner | -40..60 / -200..-138 | 100x62 | Snack Drop x3, Tower Stack slots, wood-grain cabinets, dimmest corner | sun yellow |
-| Party Room | 150..240 / -200..-138 | 90x62 | glass-walled room for 2-player co-op: Brick Buddies x3, Shuffle Slide slot, a party table (R7) | orange |
-| Backstage | 60..150 / -200..-138 | 90x62 | contestant tunnel to the stage, green room, CHAMPIONS wall on the loop side (names of past champions only, never tallies) | dim |
-| **Mog Arena** (centrepiece) | 40..160 / -112..6 | 120x118 | see 1d, dome ceiling 72 | key spots |
-| Board Café | -240..-130 / 30..130 | 110x100 | 9 board tables (3 rugs of 3), 4 party booths, stacked dice (D) | 2700K warm |
-| Food Court (snack bar) | -130..-40 / 10..130 | 90x120 | counter with the 6 `SnackStool` seats, cone (C), seating; the bridge from the lobby and café into the Prize Hall | 3000K |
-| Show Lounge (merges Lounge, Stage, DJ) | -240..-40 / -90..10 | 200x100 | stage and runway on the west wall (Show Time, R1); the DJ plays from the stage between shows; sunken dance floor; couch terrace at +4 | dim purple |
-| Jam Rooms | -240..-150 / -200..-90 | 90x110 | 2 rooms of 40x40 (R8) | pink and cyan |
-| Back Hall | -150..-115 / -200..-120 | 35x80 | secret storeroom (R4) | none |
-| Sky Climb | -115..-40 / -200..-90 | 75x110 | today's 17-step spiral and perch around a tower at (-78, -150), atrium ceiling 72, beacon at y 62..66 | cool green |
+| Lobby promenade | strip z 130..190, cut corners | spawn (100, 3, 170) facing -z; storefront gates for the café, food court, Prize Hall, Photo and the 72-wide tunnel lip under a curved canopy prow | 32, skylights | 4000K |
+| Entrance tunnel (new) | funnel, 72 wide at the lobby to 30 at z 109 | the pinch: magenta tube ribbons, Top Scores over the lip | **18 to 16** | magenta |
+| Entrance plaza | hexagon x 48..152, z 26..109 | the Snake arc (west, facing the tunnel mouth); the RaceApron loop round an island with the giant joystick (124, 60) and the ticket mascot (118, 80); the gold crossroads at (100, 94) | **40, atrium** | magenta fill |
+| Raceway (new) | bay east of the plaza behind a 4-column colonnade | Mountain Racers 2 rigs plus 2 reserved, in a fan facing the plaza; a start gantry | 24 | racing blue |
+| Photo and Rest | pentagon nook in the SE corner | photo booths (R2), benches, vending props; the Video Alley spine passes through to its lobby door | 16 | soft pink |
+| Prize Hall | hexagon beside the tunnel, **floor +1.2** | the wheels at (4, 74) inside a **ring of 6 claw slots** (CLAW1); a curved prize counter (R4) on the west wall; a gold door on the 45-degree glass storefront; a lobby door and door A | 22 | gold, warm |
+| Sports Court | heptagon on the west side | Basket Toss x3 in a sawtooth on the west wall; air hockey x3 in a herringbone; 6 Ramp Roll lanes at 45 degrees facing the loop's SW leg; 2 Bottle Splash slots; door B | 36 | cyan |
+| Retro Corner | alcove wedge in the NW behind a partial wall with an arch | Snack Drop x3 and Tower Stack x3 in one arc round a hanging CRT cluster | **14** | sun yellow |
+| Backstage | chamfered box on the north | tunnel under the north loop to the stage, green room, CHAMPIONS wall facing the loop | 20 | dim |
+| Party Room | heptagon glass bay in the NE corner | Brick Buddies x3 in an arc, 3 Shuffle Slide slots in an echelon; an **open archway, no door** | 20, glowing | orange |
+| Video Alley | dark capsule room on the east, light-lock entrance | RunEscape x3 in an arc facing the light-lock; Mole Mallet (north arm) and Target Gallery (south arm) in chevrons; a spine aisle | **14, black** | black light |
+| **Mog Arena** | octagonal rotunda round (100, -58) | see 1d | **dome 72** | key spots |
+| Board Café | pentagon (dice corner cut at 45 degrees) | 9 board tables (3 rugs of 3, unchanged), 4 party booths, dice (D) | 36 | 2700K |
+| Food Court | heptagon with a 45-degree notch | a curved counter with the 6 `SnackStool` seats, cone (C); door A to the Prize Hall | 30 | 3000K |
+| Show Lounge | non-convex, wraps the food court's notch | stage and runway on the west wall, DJ, sunken dance floor (-1.2), couch terrace (+4); door B | 34 | dim purple |
+| Jam Rooms | pentagon on the venue's cut NW corner | 2 rooms of 40 x 40 (R8) | 16 | pink and cyan |
+| Back Hall | box (a storeroom stays a box) | secret storeroom (R4) | 12 | none |
+| Sky Climb | L-shape | the spiral and perch round the tower at (-78, -150), beacon y 62..66 | 72 | cool green |
+
+**The Arcade** is the polygon (-40,-200) (210,-200) (240,-170) (240,130) (-40,130): its box is still 280 x 330, with the NE corner cut. The floor between zones (the loop, the gap round the rotunda) is Arcade floor with the dark tint.
 
 **Cut or merged:** the separate Balcony zone (the arena balcony takes its role); the DJ arch as its own landmark (it joins the Show Lounge stage); the lobby prize walls with about 90 plush balls (the Prize Hall shelves replace them); the 48-lamp ceiling grid with 48 PointLights (zone fills replace it); the arena's 36 silhouette parts (a textured backdrop replaces them). All 29 stations stay.
 
 ### 1c. How the Arcade is zoned like a real arcade
 
-- **Attractors at the door.** Racers and the Snake arc are the loudest, most familiar machines, and they face the entrance. The nearest solo cabinet (Snake) is about 6 s from spawn, which keeps ONB1's "a seat within 15 s".
-- **Main loop:** a 16-wide ring around the arena. Its centrelines are x 18, x 182, z 25 and z -130.
-  - Genre clusters sit outside the ring, as wall rows and islands.
-  - Secondary aisles are 10 wide and none is a dead end. The middle of the plaza is a 30-wide cross aisle.
-- **Something at every aisle end** (no aisle ends on a blank wall):
+*(v2, 2026-11-01.)* These are principles borrowed from real arcades, not copies of any one venue. The sources are listed at the end of this section.
 
-  | Aisle | What closes it |
-  |---|---|
-  | West leg | the Retro Corner sign |
-  | East leg | the Party Room glass |
-  | North leg | the CHAMPIONS wall |
-  | Entrance axis | the arena stage and its main screen |
+- **The guest walks a loop, so build a racetrack, not a grid.**
+  - Retail and arcade planners put the main path as a loop, with the draws placed along it. Here the loop is an **octagon** (16 wide, flats x 24 / 176 and z 18 / -134) round an **octagonal rotunda**, so each leg turns 45 degrees and no leg shows the whole floor.
+  - Spokes at 45 degrees lead off the loop into alcoves. The leg ends are listed in `docs/venue-layout-v2.md` section 9.
+- **A pinch, then a reveal.**
+  - The entrance is a short, low tunnel: a funnel from 72 to 30 wide, with the ceiling dropping from 18 to 16. It opens into a **40-high atrium plaza**, and past that the **72-high dome**.
+  - The tunnel is straight on purpose. From spawn it frames the arena screen like a keyhole, with the joystick peeking past one side.
+  - The side wings (Snake on the left, the Raceway on the right) only appear as you step out. A winding tunnel would have hidden the attractor that spawn has to show (onboarding: face the first goal).
+- **Attractors at the door, the cleanest machines first.** The Snake arc sits 6.6 s from spawn and faces the tunnel mouth. The racers stand in a lit fan behind a colonnade, the brightest corner of the plaza.
+- **Rooms within rooms.** No bank of machines is a plain wall row; the clusters are:
+  - a chevron of hoops and herringbone air hockey;
+  - lanes at 45 degrees facing the loop (a real skee-ball bank faces the main aisle);
+  - curved arcs facing a focal point (Snake, the Retro CRT, Brick Buddies, RunEscape, the claw ring);
+  - echelons (shuffle tables);
+  - two chevron arms in the dark room.
 
-- **Redemption is close but separate.** The Prize Hall sits beside the entrance, so it is seen on the way in and passed on the way out. It is never between a player and the first cabinet.
-  - A gold floor inlay runs from the plaza to the Prize Hall. Gold is used only for tickets.
-- **The party room is a closed room** with its own door, so co-op games feel like a booking.
-- **The retro corner** is darker, with wood-grain cabinets and CRT glow.
+  Partial walls (the Retro arch, the light-lock baffles), a colonnade and the dome columns divide the floor without closing it.
+- **Different rooms feel different (zoning by activity):**
+  - the bright, raised Prize Hall;
+  - the low, cosy Retro alcove (14 high);
+  - the black Video Alley behind a light-lock (its "VR-style dark room");
+  - the glowing glass Party bay;
+  - the tall Sports Court (36);
+  - the dome.
+  
+  Japanese game centres use whole floors for one kind of game. Here the "floors" are alcoves with their own ceiling and light.
+- **Level changes:**
+  - the sunken pit (-4) and the stage (+2);
+  - the balcony horseshoe at 16, reached by two ramps (one 45-degree bend each, open underneath with glass sides so they don't block the bowl), plus the **bridge** over the mouth that players walk under;
+  - the Prize Hall is up two steps (+1.2).
+- **Redemption is close but separate, and seen on the way out.** Operators disagree on whether the counter goes at the back or by the exit. We follow "on the exit route, visible from the play floor":
+  - the Prize Hall is beside the tunnel, behind a 45-degree glass storefront with a gold door;
+  - the claws ring the wheels, so every random prize stands next to the odds signs;
+  - it is never between a new player and Snake.
+- **Something at every aisle end.** Every straight run ends on a lit feature, never a blank wall: the stage, the Retro arch, the CHAMPIONS wall, the Party glass, the Video neon, the Raceway gantry and the lane marquees.
+- **A playground, not a maze.** Casino "maze" design (low ceilings, short sightlines, hidden exits) is built to disorient. We take the opposite "playground" model, because the audience is young:
+  - tall landmarks seen from everywhere (the dome ring, the scoreboard, the joystick);
+  - every alcove's way out is visible from inside it;
+  - wayfinding blades at every loop corner.
+- **The party room is an open bay** with an archway and no door, so it never reads as a bookable private space (`docs/trends.md`: private spaces push the game toward the 16+ hangout label).
+- **The retro corner** is the dimmest and lowest room, with wood-grain cabinets round a hanging CRT cluster.
 - **The claw zone** has 6 slots in the Prize Hall and nowhere else, so random prizes stay next to the wheels and their odds signs, away from the skill games.
   - Until CLAW1 is approved, the slots hold benches and plants. There are no fake or non-playable claws.
 - **Reserved slots.** The 20 Wave 1 and Wave 1b game slots are listed in the layout data (section 4, stage VR0). They are left empty or hold seating, never dummy cabinets.
@@ -102,11 +147,11 @@ Landmarks: (*) Sky tower beacon, (P) proscenium, (G) guitar sign, (D) dice, (C) 
 
 | Part | Spec |
 |---|---|
-| Bowl | rim x 40..160, z -112..-8; pit floor y -4 (x 64..136, z -86..-24); 3 seating tiers per side rising 1.33 each to y 0 at the rim; a 3.5-high glass rail on the rim. From an aisle at eye height (y 5), the stage and the contestants show above the rail, so **the arena reads from every aisle** with no wall in the way |
-| Mouth | the south side opens at x 84..116, with a 1:6 ramp from y 0 down to the pit; the south tiers sit on either side of it |
-| Stage | deck x 70..130, z -112..-86, top y +2 (6 above the pit); a **thrust** x 90..110, z -86..-66 into the pit. Contestant marks go on the thrust at (93, 2, -74) and (107, 2, -74). Keep **8 studs clear around the marks** with no posts, and no truss legs inside the deck footprint |
-| Screens | main screen 44x24 (centre y 34, z -114) facing +z; a 4-face centre-hung scoreboard (24x14, y 46..60) over (100, -55), readable from every side; LED ribbons on the balcony fronts, facing in and out ("NEXT MOG 3:12") |
-| Balcony | a horseshoe at y 16 over the outer tiers, with a south bridge across the mouth (x 40..160, z -8..6, underside 16, so players walk under it); two 1:4 ramps along the bowl's outside walls (x 28..38 and 162..172), rising south to the bridge |
+| Bowl *(v2)* | an **octagonal rotunda** centred (100, -58). The rim is an octagon of apothem 56 (flats x 44..156, z -114..-2) and the pit an octagon of apothem 32 (64 x 64, y -4). 3 tiers of 8 rise 1.33 each on every side except the stage and the mouth, with a 3.5-high glass rail on the rim. 8 dome columns stand on the rim vertices, and the dome rises to 72 with an LED ring. From any loop leg at eye height (y 5) the stage shows above the rail, so **the arena reads from every aisle** |
+| Mouth *(v2)* | x 86..114 on the S flat, a 1:6 ramp of 24 down to the pit |
+| Stage *(v2)* | a hexagonal deck under the screen (`docs/venue-layout-v2.md` 7), top y +2, with wing stairs up from the NW and NE tiers. The **thrust** is x 90..110, z -90..-66; the marks are unchanged at (93, 2, -74) and (107, 2, -74), with 8 studs clear round them |
+| Screens | the main screen is unchanged (44 x 24, centre y 34, z -114, facing +z). The scoreboard is centred over (100, -58). Ribbons are 40 wide on the balcony's inner faces |
+| Balcony *(v2)* | an octagonal **horseshoe** (apothem 48..57, deck top 16, rail top 18.5) over the W, SW, S, SE and E sides, open toward the stage. Its S side is the **bridge** over the mouth (x 76..124, z -10..-1), which players walk under. Two 1:4 ramps on apothem 62 rise from the loop's W and E flats at z -82 and bend 45 degrees onto the diagonals, landing at y 16. They are open underneath with glass sides |
 | Crowd | about 150 players can stand; 36 `CrowdSpot_NN` for the NPC regulars (West, East and South sides, `Tier` 1-3); the crowd backdrop texture goes behind the top tiers |
 | Lighting | per mark a key, fill and back light (6 SpotLights), 2 screen SurfaceLights and 4 bowl fills, all without shadows; a "show mode" that dims the bowl fills during a cutscene, run client-side and cued by the mog events |
 
@@ -114,12 +159,12 @@ Landmarks: (*) Sky tower beacon, (P) proscenium, (G) guitar sign, (D) dice, (C) 
 
 | Hook | Today | New place |
 |---|---|---|
-| `Podium.PromptAnchor` | (132, 3.2, -4.6) | (100, 3.2, 12), at the mouth on the south loop, facing the plaza |
+| `Podium.PromptAnchor` | (132, 3.2, -4.6) | *(v2)* (118, 3.2, 6): at the mouth's east jamb, on the apron between the rim and the S loop, facing the plaza. It moved off x 100 so it blocks neither the mouth nor the AisleSouth shot |
 | `Stage` children with `Contestant` 1 and 2 | (125, 3, -35) and (139, 3, -35) | the thrust marks above |
 | `Screen.Display.ScreenGui` with its labels | (132, 16, -43) | the main screen; the scoreboard and ribbons copy its labels on the client (a new `ScreenMirror` part, so TournamentService is unchanged) |
 | `ChallengePad` with its `Contestant` marks | (140, 0.4, -20) | the pit floor at (100, -4, -46), with a 14-wide ring, on FirstHint's route through the mouth |
 | `Crowd.CrowdSpot_NN` | 10 spots | 36 spots, same attributes |
-| `CameraSpots.CameraSpot_*` with `Look` | Wide, StageFront, PadSide, Reverse | the same 4 names, moved (Wide becomes the balcony bridge centre at y 22), plus proposed Crane (over the pit, y 30), BalconyWest, BalconyEast, AisleSouth, Shoulder1, Shoulder2 and Overhead. **`docs/mog-cutscene.md` owns the final list** |
+| `CameraSpots.CameraSpot_*` with `Look` | Wide, StageFront, PadSide, Reverse | the same 4 names, moved (Wide becomes the balcony bridge centre at (100, 22, -6) in v2; the other v2 moves are in `docs/venue-layout-v2.md` 8), plus proposed Crane (over the pit, y 30), BalconyWest, BalconyEast, AisleSouth, Shoulder1, Shoulder2 and Overhead. **`docs/mog-cutscene.md` owns the final list** |
 | New | none | `Backstage.Tunnel` and `NextUpMarks` (the walk-on for a cutscene) |
 
 ### 1e. Sightlines
@@ -128,24 +173,42 @@ The default view from spawn covers about ±50°. Bearings are measured from stra
 
 | From | What is seen | Check |
 |---|---|---|
-| Spawn (100, 3, 170), facing -z | the grand-entrance marquee (y 30..40); through the doors, the plaza attractors, then the arena's main screen | The line to the screen centre is 9 high at the doors (the opening is 24 high) and 22.5 high at the balcony bridge (rail top 19.5). It clears both |
-| Spawn | joystick, 24° right | The x 85..115 axis stays under 12 high from z 130 to -8 (the sightline corridor) |
+| Spawn (100, 3, 170), facing -z *(v2)* | the canopy prow and marquee; through the tunnel, the main screen framed by the pinch like a keyhole | The line to the screen centre is 9.1 high at the lip (lintel 18), 11.2 at the pinch (16), 20.5 over the S loop (soffit 32) and 22.5 at the bridge (rail 18.5). It clears all four. 77% of the screen and 73% of the scoreboard show from spawn |
+| Spawn | the joystick, 12° right, peeking past the pinch's right pilaster | it crosses z 109 at x 113.3, inside the 85..115 opening |
 | Spawn, turning left | the lobby storefront gates, the cone (C) and the café gate | The planters are 4 high |
-| Grand entrance | stage head-on, scoreboard, Snake arc (left), racers (right), Prize Hall door (far left) | |
-| Each loop leg | a lit cluster on the outer side, the bowl rail and ribbon on the inner side, an attractor at the end (1c) | |
-| Food Court door A | the Prize Hall wheels, then the plaza | |
+| Tunnel mouth (the reveal) | stage and dome ahead; Snake arc 41° left; gold door 63° left; joystick 26° right; the racers 65-77° right as you step out | the lines to the rigs pass at least 10 from every colonnade column |
+| Each loop leg | a lit cluster on the outer side; the bowl rail, the ribbons and the glass ramps on the inner side; a lit feature ahead at the 45° turn (1c) | |
+| Food Court door A | along the gold PrizeWalk: the counter, the wheels, then the gold door framing the plaza | |
 
 The Sky beacon can no longer be seen from spawn, because the Arcade facade blocks it. It shows from the west half of the lobby and from inside the West wing. This is an accepted trade, because spawn faces the main building. **Walk times from spawn:**
 
-| Destination | Walk |
+| Destination | Walk (v2, computed in `docs/venue-layout-v2.md` 11) |
 |---|---|
-| Snake | about 6 s |
-| Arena mouth | about 10 s |
-| Board Café | about 18 s |
-| Show Lounge | about 19 s |
-| Jam Rooms (worst case) | about 27 s, or 17 s sprinting |
+| Snake | 6.6 s |
+| Racers (Raceway) | 8.2 s |
+| Arena mouth | 10.3 s |
+| Prize wheels | 10.9 s |
+| Board Café | 18.0 s |
+| Video Alley | 18.4 s |
+| Sports Court | 19.4 s |
+| Show Lounge | 19.6 s |
+| Party Room (alcove) | 24.8 s, or 15.3 s sprinting |
+| Retro Corner (alcove) | 25.5 s, or 15.7 s sprinting |
+| Jam Rooms (worst case) | 27.2 s, or 16.7 s sprinting |
 
-The rule is that main zones are 20 s or less and every zone is 28 s or less.
+The rule is that main zones are 20 s or less and every zone is 28 s or less. The four original targets (6, 10, 18 and 27 s) still hold within 1 s.
+
+**Sources for 1c (principles only, no brands copied):**
+- [Pinnacle, amusement game floor strategies](https://grouppinnacle.com/amusement-game-floor-strategies/): place draws on the paths guests already walk; the first view sets the tone; avoid dead zones; light contrast steers traffic.
+- [Unis, redemption counter setup guide](https://shop.unistechnology.com/blogs/news/redemption-counter-setup-guide-how-to-design-stock-and-optimize-your-fec-s-most-profitable-square-footage): put the counter on the exit route.
+- [Betson, well-merchandised redemption](https://www.betson.com/?p=50084): make the prize wall visible from the game rows.
+- [IAAPA education session](https://iaapa.org/news-funworld/expo-2025-edusession-effective-arcade-operation): guests move in loops.
+- [Auburn, racetrack aisle networks](https://etd.auburn.edu/handle/10415/1479): retail racetrack aisles.
+- [japan.travel, game centers](https://www.japan.travel/en/guide/game-centers/) and [Namco Akihabara](https://www.kanpai-japan.com/tokyo/namco-akihabara): one game type per floor.
+- [Gizmodo on casino design](https://gizmodo.com/how-casinos-use-design-psychology-to-get-you-to-gamble-1667182023) and [e-architect](https://e-architect.com/articles/the-changing-face-of-casino-design): maze versus playground design; we use the playground model.
+- Round1 listings ([Chandler](https://www.chandleraz.gov/news-center/round1-bowling-arcade-coming-chandler-fashion-center), [Lincoln](https://classcub.com/provider/round1-bowling-arcade-lincoln-ne)): the mall-anchor mix of a prize room, VR and party rooms.
+
+Most of these are industry or vendor pages, so treat them as practice, not evidence.
 
 ## 2. Look bible v2
 
