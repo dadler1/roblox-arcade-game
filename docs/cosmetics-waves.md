@@ -507,3 +507,152 @@ Waves of new candidates for `docs/cosmetics-plan-150.md`. Same method and rules 
 - **Screenshot:** A gold mini arcade cabinet on a ring base. The venue's own icon as a hat.
 - **Catalog entry:** `add({ id = "MiniCabinetHat", name = "Mini Cabinet Hat", kind = "Hat", rarity = "Legendary", model = "MiniCabinetHat" })`
 
+## Waves 6 and 7 (the last back items and pets of the mesh plan)
+
+| id | Name | Kind | Rarity | Tris | Size (studs) | Effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CozyTurtleShell` | Cozy Turtle Shell | Back | Rare | 1,500 | 0.92 x 1.13 x 0.90 | mint-to-cream sparkles drifting (3/s) |
+| `RetroCassette` | Retro Cassette | Back | Rare | 1,482 | 1.19 x 1.20 x 0.45 | pink-to-blue music-note sparkles rising (3/s) |
+| `BalloonBunch` | Balloon Bunch | Back | Rare | 1,500 | 0.90 x 1.23 x 0.90 | red-to-yellow confetti falling (3/s) |
+| `LanternPack` | Lantern Pack | Back | Rare | 1,406 | 0.83 x 1.90 x 0.71 | orange embers rising (3/s) |
+| `PinballPack` | Pinball Pack | Back | Rare | 1,480 | 0.57 x 0.84 x 0.50 | yellow-to-cyan quick sparks in every direction (3/s) |
+| `PanelWings` | Panel Wings | Back | Epic | 2,494 | 1.87 x 1.35 x 0.70 | cyan-to-violet light streaks trailing back (5/s) |
+| `JellyfishFloat` | Jellyfish Float | Back | Epic | 2,492 | 0.68 x 0.97 x 0.90 | lilac-to-mint glow bubbles rising (5/s) |
+| `ClockworkPack` | Clockwork Pack | Back | Epic | 2,486 | 1.03 x 0.95 x 0.80 | gold-to-violet cog sparkles all around (5/s) |
+| `BathDuck` | Bath Duck | Pet | Common | 800 | 1.16 x 1.60 x 1.65 | none |
+| `HamsterBall` | Hamster Ball | Pet | Common | 798 | 1.70 x 1.62 x 1.64 | none |
+| `EggChick` | Egg Chick | Pet | Common | 800 | 1.36 x 1.50 x 1.34 | none |
+| `GentleRhino` | Gentle Rhino | Pet | Rare | 1,500 | 1.02 x 1.60 x 1.71 | cream dust puffs drifting up (3/s) |
+| `SpaceCorgi` | Space Corgi | Pet | Rare | 1,500 | 1.32 x 1.80 x 1.41 | white-to-blue stardust around it (3/s) |
+| `StegoBuddy` | Stego Buddy | Pet | Rare | 1,500 | 1.40 x 1.46 x 2.04 | green and orange leaf bits falling (3/s) |
+| `CraneBot` | Crane Bot | Pet | Epic | 2,500 | 1.80 x 1.92 x 1.30 | cyan-to-violet pixel sparks rising (5/s) |
+| `LavaLampSlime` | Lava Lamp Slime | Pet | Epic | 2,480 | 1.40 x 1.57 x 1.05 | coral-to-amber bubbles rising slowly (5/s) |
+| `PixelOtter` | Pixel Otter | Pet | Epic | 2,266 | 1.03 x 1.70 x 1.56 | pink-to-teal pixel flecks rising (5/s) |
+| `GoldenElephant` | Golden Elephant | Pet | Legendary | 3,992 | 1.80 x 1.67 x 1.93 | gold dust drifting off in all directions (10/s) |
+
+### CozyTurtleShell (Back, Rare, 1,500 tris)
+- **Prompt:** A cosy rounded turtle shell carried on the back: a smooth plain dome in warm honey-brown with soft cream hexagon patches and a mint-green rim, no spikes, two soft padded straps. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://130277723163817`, texture `rbxassetid://114482896319289`, published `86489900065976`.
+- **Effect:** mint-to-cream sparkles drifting (3/s)
+- **Screenshot:** A honey-brown dome shell with cream hexagons and a mint rim.
+- **Catalog entry:** `add({ id = "CozyTurtleShell", name = "Cozy Turtle Shell", kind = "Back", rarity = "Rare", model = "CozyTurtleShell" })`
+
+### RetroCassette (Back, Rare, 1,482 tris)
+- **Prompt:** A giant retro audio cassette tape carried on the back like a backpack: a glossy clear-and-white shell with a big blue and pink label panel (no text), two round white spool windows with little teeth, a thin rainbow stripe, two soft straps. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://72711681109961`, texture `rbxassetid://124932219937999`, published `85384935625719`.
+- **Effect:** pink-to-blue music-note sparkles rising (3/s)
+- **Screenshot:** A cassette tape with a blue and pink label.
+- **Catalog entry:** `add({ id = "RetroCassette", name = "Retro Cassette", kind = "Back", rarity = "Rare", model = "RetroCassette" })`
+
+### BalloonBunch (Back, Rare, 1,500 tris)
+- **Prompt:** A big bunch of glossy balloons attached to the back by a short ribbon: five round balloons in red, yellow, teal, pink and purple with shiny highlights and tied knots, bound by thick short ribbons to a small padded harness, friendly party look. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://107969634427071`, texture `rbxassetid://80537738020204`, published `90154880278011`.
+- **Effect:** red-to-yellow confetti falling (3/s)
+- **Screenshot:** A bunch of five bright balloons on short ribbons.
+- **Catalog entry:** `add({ id = "BalloonBunch", name = "Balloon Bunch", kind = "Back", rarity = "Rare", model = "BalloonBunch" })`
+
+### LanternPack (Back, Rare, 1,406 tris)
+- **Prompt:** A big round paper lantern carried on the back on a short wooden pole: a glowing warm orange and red lantern with gold ribbed rings, a swirl pattern in cream, soft pom tassels hanging from the bottom, two soft straps. (Replaced the planned RetroCameraPack: two prompts for a camera pack were rejected by moderation.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://110451398016787`, texture `rbxassetid://106363426924643`, published `83614540270754`.
+- **Effect:** orange embers rising (3/s)
+- **Screenshot:** An orange paper lantern on a pole with tassels.
+- **Catalog entry:** `add({ id = "LanternPack", name = "Lantern Pack", kind = "Back", rarity = "Rare", model = "LanternPack" })`
+
+### PinballPack (Back, Rare, 1,480 tris)
+- **Prompt:** A mini pinball table carried on the back like a slanted board: a glossy purple playfield with round cyan, pink and yellow bumpers, two chunky orange flippers, a silver ball, a curved ramp and a star target, a wooden rim, two soft straps, no text and no numbers. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://73791450895705`, texture `rbxassetid://137037512984207`, published `111967584766154`.
+- **Effect:** yellow-to-cyan quick sparks in every direction (3/s)
+- **Screenshot:** A purple pinball playfield with bumpers and flippers. Small as modelled.
+- **Catalog entry:** `add({ id = "PinballPack", name = "Pinball Pack", kind = "Back", rarity = "Rare", model = "PinballPack" })`
+
+### PanelWings (Back, Epic, 2,494 tris)
+- **Prompt:** A pair of sleek mechanical wings carried on the back, spread wide: rounded smooth cyan and violet metal panels in layered feather shapes with glowing cyan edge lines, no blades and no spikes, joined at the centre by a chunky purple harness with a glowing cyan core. Epic look, purple accents. (Renamed from MechWings on the researcher's advice.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://81358443787597`, texture `rbxassetid://132882107357470`, published `120296034856370`.
+- **Effect:** cyan-to-violet light streaks trailing back (5/s)
+- **Screenshot:** Layered cyan and violet panel wings with a glowing core.
+- **Catalog entry:** `add({ id = "PanelWings", name = "Panel Wings", kind = "Back", rarity = "Epic", model = "PanelWings" })`
+
+### JellyfishFloat (Back, Epic, 2,492 tris)
+- **Prompt:** A floating jellyfish dome carried on the back like a glowing umbrella pack: a big translucent-looking pastel violet and teal dome with glowing white spots, long soft ribbon tentacles in lilac and mint trailing down, a small harness at the top, friendly look. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://105200606422956`, texture `rbxassetid://74864720233983`, published `97995865693452`.
+- **Effect:** lilac-to-mint glow bubbles rising (5/s)
+- **Screenshot:** A violet and teal jellyfish dome with ribbon tentacles. Small as modelled.
+- **Catalog entry:** `add({ id = "JellyfishFloat", name = "Jellyfish Float", kind = "Back", rarity = "Epic", model = "JellyfishFloat" })`
+
+### ClockworkPack (Back, Epic, 2,486 tris)
+- **Prompt:** A chunky clockwork pack carried on the back: a round brass-gold clock face with soft cream numerals-free dial marks and two big hands, three interlocking purple and gold gears on the side, a large winding key with a heart-shaped handle on top, two soft straps. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://117025789972896`, texture `rbxassetid://91391495110946`, published `70546289239902`.
+- **Effect:** gold-to-violet cog sparkles all around (5/s)
+- **Screenshot:** A gold clock face with purple gears and a heart-shaped key.
+- **Catalog entry:** `add({ id = "ClockworkPack", name = "Clockwork Pack", kind = "Back", rarity = "Epic", model = "ClockworkPack" })`
+
+### BathDuck (Pet, Common, 800 tris)
+- **Prompt:** A cute classic yellow bath duck pet floating in the air, round glossy lemon-yellow body, a small orange beak, big shiny black eyes, rosy cheeks, a tiny curled tail tuft and little wing stubs, a small blue bubble-bath bow at its neck. Kawaii plush toy style. (Renamed from RubberDucky on the researcher's advice.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://115774669044024`, texture `rbxassetid://85141171828557`, published `131688840163324`.
+- **Effect:** none
+- **Screenshot:** A yellow duck with a blue bow.
+- **Catalog entry:** `add({ id = "BathDuck", name = "Bath Duck", kind = "Pet", rarity = "Common", model = "BathDuck" })`
+
+### HamsterBall (Pet, Common, 798 tris)
+- **Prompt:** A cute chubby hamster pet floating in the air inside a clear round plastic hamster ball with a red snap-ring, golden-orange and cream fur, big shiny eyes, rosy cheeks, puffed cheeks full of seeds, tiny paws pressed on the inside of the ball. Kawaii plush toy style. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://114298827532473`, texture `rbxassetid://94042590675719`, published `101877809879914`.
+- **Effect:** none
+- **Screenshot:** A hamster inside a clear ball with a red ring.
+- **Catalog entry:** `add({ id = "HamsterBall", name = "Hamster Ball", kind = "Pet", rarity = "Common", model = "HamsterBall" })`
+
+### EggChick (Pet, Common, 800 tris)
+- **Prompt:** A cute fluffy yellow baby chick pet floating in the air sitting in the bottom half of a cracked white eggshell worn like a little boat, an orange beak, tiny wing stubs, big shiny eyes, rosy cheeks, one little feather tuft on its head. Kawaii plush toy style. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://100566803425009`, texture `rbxassetid://74163995265904`, published `123802902534977`.
+- **Effect:** none
+- **Screenshot:** A yellow chick in half an eggshell.
+- **Catalog entry:** `add({ id = "EggChick", name = "Egg Chick", kind = "Pet", rarity = "Common", model = "EggChick" })`
+
+### GentleRhino (Pet, Rare, 1,500 tris)
+- **Prompt:** A gentle baby rhino pet floating in the air, soft blue-grey skin with a lighter belly, one chunky rounded horn on its nose, small round ears, big kind eyes, a closed-mouth smile, stubby legs tucked up and a tiny tail, a cosy orange scarf. Bold but friendly colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://109021178571102`, texture `rbxassetid://74100592088888`, published `102025850182894`.
+- **Effect:** cream dust puffs drifting up (3/s)
+- **Screenshot:** A blue-grey baby rhino with an orange scarf and a closed smile.
+- **Catalog entry:** `add({ id = "GentleRhino", name = "Gentle Rhino", kind = "Pet", rarity = "Rare", model = "GentleRhino" })`
+
+### SpaceCorgi (Pet, Rare, 1,500 tris)
+- **Prompt:** A cute corgi pet floating in the air wearing a clear round bubble space helmet with a white collar ring and a tiny antenna, orange and white fur, big pointy ears, a happy open smile, a short fluffy bottom, little paws, a small silver star badge on its chest. Kawaii plush toy style. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://137696011770724`, texture `rbxassetid://87128244565465`, published `105420106840565`.
+- **Effect:** white-to-blue stardust around it (3/s)
+- **Screenshot:** An orange and white corgi in a bubble helmet with a star badge.
+- **Catalog entry:** `add({ id = "SpaceCorgi", name = "Space Corgi", kind = "Pet", rarity = "Rare", model = "SpaceCorgi" })`
+
+### StegoBuddy (Pet, Rare, 1,500 tris)
+- **Prompt:** A friendly plant-eating stegosaurus pet floating in the air, soft teal-green body with a lighter cream belly, a row of big rounded orange and yellow back plates, a closed-mouth smile, big kind eyes, chunky legs tucked up and a thick tail with two soft rounded spike nubs, wearing a tiny leaf collar. Bold colours. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://114883060361360`, texture `rbxassetid://93296296398792`, published `103872224817528`.
+- **Effect:** green and orange leaf bits falling (3/s)
+- **Screenshot:** A green stegosaurus with orange plates and a leaf collar.
+- **Catalog entry:** `add({ id = "StegoBuddy", name = "Stego Buddy", kind = "Pet", rarity = "Rare", model = "StegoBuddy" })`
+
+### CraneBot (Pet, Epic, 2,500 tris)
+- **Prompt:** A cute claw-machine crane robot pet floating in the air: a round lilac and teal body with a big smiling pixel face on a cyan screen, a short rail on its back with a chunky three-finger silver claw hanging from a pole on one side held open and gentle, two stubby arms, antenna with a yellow ball, no prize and no teeth. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://140032893222461`, texture `rbxassetid://72206212597755`, published `73968616625192`.
+- **Effect:** cyan-to-violet pixel sparks rising (5/s)
+- **Screenshot:** A blue egg-shaped robot with a screen face and an antenna ball. The claw did not come through, so it reads as a friendly little robot.
+- **Catalog entry:** `add({ id = "CraneBot", name = "Crane Bot", kind = "Pet", rarity = "Epic", model = "CraneBot" })`
+
+### LavaLampSlime (Pet, Epic, 2,480 tris)
+- **Prompt:** A cute lava-lamp slime pet floating in the air: a glossy tall tear-drop body of translucent-looking pink and orange wax with rising bubble blobs inside, a smiling face with big shiny eyes and rosy cheeks, a round silver lamp cap on top and a small round gold base like a lamp foot at the bottom, two tiny arms. Epic look, purple accents. (+ boilerplate)
+- **Assets:** mesh `rbxassetid://119518251881413`, texture `rbxassetid://127166280907172`, published `71070090169194`.
+- **Effect:** coral-to-amber bubbles rising slowly (5/s)
+- **Screenshot:** A pink blob with a purple cap and a sweet face. It reads as a slime; the lamp details are faint.
+- **Catalog entry:** `add({ id = "LavaLampSlime", name = "Lava Lamp Slime", kind = "Pet", rarity = "Epic", model = "LavaLampSlime" })`
+
+### PixelOtter (Pet, Epic, 2,266 tris)
+- **Prompt:** A cute pixel-art style otter pet floating in the air, built from soft chunky cube-like blocks in warm brown and cream with a big blocky smile, square shiny eyes, a tiny pink pixel heart on its chest, a long blocky tail, holding a small teal pixel gem. Epic look, purple accents. (Replaced the planned GlitchCat, a pixel cat that echoed a famous meme cat.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://84924487441374`, texture `rbxassetid://103245504488241`, published `134536875714527`.
+- **Effect:** pink-to-teal pixel flecks rising (5/s)
+- **Screenshot:** A blocky voxel-style brown otter with a purple accent.
+- **Catalog entry:** `add({ id = "PixelOtter", name = "Pixel Otter", kind = "Pet", rarity = "Epic", model = "PixelOtter" })`
+
+### GoldenElephant (Pet, Legendary, 3,992 tris)
+- **Prompt:** A gentle golden elephant pet floating in the air: a shiny soft gold body with warm amber shading, big floppy ears with violet inner patterns, a long curled trunk holding a small glowing star, big kind eyes, a closed-mouth smile, a jewelled violet and teal headband with a gem, chunky legs tucked up, a small tassel tail. Showpiece look with gold accents. (Replaced the planned EmberPhoenix.) (+ boilerplate)
+- **Assets:** mesh `rbxassetid://116226797163172`, texture `rbxassetid://97824591088117`, published `123581457139014`.
+- **Effect:** gold dust drifting off in all directions (10/s)
+- **Screenshot:** A gold elephant with violet ears, a gem headband and a star on its trunk.
+- **Catalog entry:** `add({ id = "GoldenElephant", name = "Golden Elephant", kind = "Pet", rarity = "Legendary", model = "GoldenElephant" })`
+
