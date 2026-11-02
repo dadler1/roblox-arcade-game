@@ -133,6 +133,11 @@ local function onSeat(seat: string, ref: Ref): Ref
 	return { anchor = seat, offset = ref.offset }
 end
 
+-- The two-shots from suspense to the clash look a little above the chest so the heads sit low enough on
+-- the screen for the signs that hang over them (a lantern, pips and two callouts, about 140 px) to fit
+-- under the top bar on a phone held sideways (UI review of MC3/MC4).
+local REVEAL_LOOK = P("pair", 0, 1.8, 0)
+
 -- Over-the-shoulder: 5 behind me, 2.5 to my right (the audience side), 3 up.
 local PICK_FROM = P("me", -5, 3, 2.5)
 local PICK_TO = P("me", -5.5, 3, 2.5)
@@ -230,7 +235,7 @@ local casual: { Shot } = {
 		beat = "suspense",
 		from = P("pair", 0, 3.5, 11),
 		to = P("pair", 0, 3.5, 9.5),
-		look = P("pair", 0, 0, 0),
+		look = REVEAL_LOOK,
 		fov = { 50, 50 },
 		seconds = 0.6,
 		ease = { "Quad", "In" },
@@ -242,7 +247,7 @@ local casual: { Shot } = {
 		id = "reveal",
 		beat = "reveal",
 		from = P("pair", 0, 3.5, 9.5),
-		look = P("pair", 0, 0, 0),
+		look = REVEAL_LOOK,
 		fov = { 50, 50 },
 		seconds = 0.45,
 		ease = { "Linear", "In" },
@@ -252,7 +257,7 @@ local casual: { Shot } = {
 		id = "revealPunch",
 		beat = "reveal",
 		from = P("pair", 0, 3.5, 9.5),
-		look = P("pair", 0, 0, 0),
+		look = REVEAL_LOOK,
 		fov = { 50, 42 },
 		seconds = 0.15,
 		ease = { "Back", "Out" },
@@ -262,7 +267,7 @@ local casual: { Shot } = {
 		id = "revealHold",
 		beat = "reveal",
 		from = P("pair", 0, 3.5, 9.5),
-		look = P("pair", 0, 0, 0),
+		look = REVEAL_LOOK,
 		fov = { 42, 42 },
 		seconds = 0.9,
 		ease = { "Linear", "In" },
@@ -273,7 +278,7 @@ local casual: { Shot } = {
 		id = "clash",
 		beat = "clash",
 		from = P("pair", 0, 3.5, 9.5),
-		look = P("pair", 0, 0, 0),
+		look = REVEAL_LOOK,
 		fov = { 42, 42 },
 		seconds = 1.2,
 		ease = { "Linear", "In" },

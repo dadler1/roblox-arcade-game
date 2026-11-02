@@ -173,7 +173,8 @@ end
 -- Hitboxes ------------------------------------------------------------------------------------
 
 -- The size of an invisible box standing on `base` that covers at least `minPixels` (default
--- Config.MogStage.MinHitPixels, with its margin) each way on screen. Width and depth are equal.
+-- Config.MogStage.MinHitPixels, with its margin) each way on screen. Width and depth are equal. If the height
+-- given is too short to cover that many pixels it grows too.
 function MogPedestals.hitboxSize(cam: Camera, base: Vector3, height: number?, minPixels: number?): Vector3
 	local cfg = stage()
 	local h = height or cfg.HitboxHeight
@@ -184,13 +185,21 @@ function MogPedestals.hitboxSize(cam: Camera, base: Vector3, height: number?, mi
 		return Vector3.new(3, h, 3)
 	end
 	local turn = MogPedestals.facing(cam, base)
-	local w = want / MogPedestals.pixelsPerStud(cam, depth)
-	for _ = 1, 12 do
+	-- Start narrow and widen until the box covers enough pixels: perspective makes a box look wider than
+	-- its width, and a hitbox no bigger than it needs to be keeps its neighbours apart.
+	local w = want / MogPedestals.pixelsPerStud(cam, depth) * 0.6
+	for _ = 1, 60 do
 		local rect = MogPedestals.screenRect(cam, middle, Vector3.new(w, h, w), turn)
 		if rect and rect.width >= want and rect.height >= want then
 			break
 		end
-		w *= 1.08
+		if not rect or rect.width < want then
+			w *= 1.03
+		end
+		if rect and rect.height < want then
+			h *= 1.08
+			middle = base + Vector3.new(0, h / 2, 0)
+		end
 	end
 	return Vector3.new(w, h, w)
 end
@@ -213,7 +222,7 @@ export type Stage = {
 	ring: { { position: Vector3, tangent: Vector3 } },
 }
 
-function MogPedestals.plan(cam: Camera, floorY: number, xs: { number }, refs: { target: Vector3? }?, withStar: boolean?): Stage
+function MogPedestals.plan(cam: Camera, floorY: number, xs: { number }, refs: { target: Vector3?, heads: { Vector3 }? }?, withStar: boolean?): Stage
 	local cfg = stage()
 	local layout = MogPedestals.layout(cam, floorY, xs, refs)
 	local sizes, centers, rotations = {}, {}, {}
@@ -223,12 +232,46 @@ function MogPedestals.plan(cam: Camera, floorY: number, xs: { number }, refs: { 
 		rotations[i] = MogPedestals.facing(cam, base)
 	end
 	local middle = math.ceil(#xs / 2)
-	local top = layout.positions[middle] + Vector3.new(0, sizes[middle].Y + cfg.StarGap, 0)
-	local starSize = MogPedestals.hitboxSize(cam, top, 3.0)
-	local starCenter = top + Vector3.new(0, starSize.Y / 2, 0)
-	local numerals = top + Vector3.new(0, starSize.Y + cfg.NumeralLift, 0)
-	if not withStar then
-		numerals = layout.positions[middle] + Vector3.new(0, sizes[middle].Y + cfg.NumeralLift, 0)
+	local mid = layout.positions[middle]
+	local starSize, starCenter, numerals = Vector3.zero, mid, mid + Vector3.new(0, sizes[middle].Y + cfg.NumeralLift, 0)
+	local starTurn = rotations[middle]
+	if withStar then
+		-- The star floats above the middle pedestal: clear of its hitbox in the world (so a tap on the icon is
+		-- never the star's) and clear of its label stack in pixels (so the "Signature" label never covers the icon).
+		local _, depth = MogPedestals.project(cam, mid + Vector3.new(0, cfg.PlinthHeight, 0))
+		local studs = 1 / MogPedestals.pixelsPerStud(cam, math.max(depth, 0.5))
+		local tall = cfg.MinHitPixels * cfg.HitboxMargin * studs * 1.2
+		local byBox = sizes[middle].Y + cfg.StarHitGap + tall / 2
+		local byStack = cfg.PlinthHeight + (cfg.StackPixels + cfg.StarGapPixels + cfg.StarBillboard[2] / 2) * studs
+		local centerY = math.max(byBox, byStack)
+		local base = mid + Vector3.new(0, centerY - tall / 2, 0)
+		starSize = MogPedestals.hitboxSize(cam, base, tall)
+		starCenter = base + Vector3.new(0, starSize.Y / 2, 0)
+		starTurn = MogPedestals.facing(cam, base)
+		-- The numerals sit beside the star, on the side away from the top-right pills, clear of the lanterns.
+		local beside = (cfg.StarBillboard[1] / 2 + cfg.NumeralGapPixels + cfg.NumeralPixels / 2) * studs
+		-- Left of the star by default; the right if a lantern row (refs.heads, the heads' tops) is in the way there.
+		local half = cfg.NumeralPixels / 2
+		local heads: { Vector3 } = if refs and refs.heads then refs.heads else {}
+		local function clear(side: number): boolean
+			local px = MogPedestals.project(cam, starCenter + layout.right * (beside * side))
+			if not px then
+				return false
+			end
+			local box = { x0 = px.X - half, y0 = px.Y - half, x1 = px.X + half, y1 = px.Y + half }
+			if box.x0 < 0 or box.x1 > cam.viewport.X then
+				return false
+			end
+			for _, head in heads do
+				local row = MogPedestals.signRect(cam, head, 110, 36)
+				if row and box.x0 < row.x1 and row.x0 < box.x1 and box.y0 < row.y1 and row.y0 < box.y1 then
+					return false
+				end
+			end
+			return true
+		end
+		local side = if clear(-1) then -1 elseif clear(1) then 1 else -1
+		numerals = starCenter + layout.right * (beside * side)
 	end
 	local first, last = layout.positions[1], layout.positions[#layout.positions]
 	local span = (last - first)
@@ -250,10 +293,75 @@ function MogPedestals.plan(cam: Camera, floorY: number, xs: { number }, refs: { 
 		hitboxes = sizes,
 		centers = centers,
 		rotations = rotations,
-		star = { center = starCenter, size = starSize, rotation = MogPedestals.facing(cam, top) },
+		star = { center = starCenter, size = starSize, rotation = starTurn },
 		numerals = numerals,
 		ring = MogPedestals.ringSegments(center, axis, rx, cfg.RingRadiusZ, cfg.RingSegments),
 	}
+end
+
+-- Signs --------------------------------------------------------------------------------------------------
+
+-- The pixel rectangle of a sign of `w` x `h` px whose bottom edge is centred on a world point (BillboardGui
+-- with SizeOffset (0, 0.5)): { x0, y0, x1, y1 }, and the point's depth. Nil if the point is behind the camera.
+function MogPedestals.signRect(cam: Camera, point: Vector3, w: number, h: number): ({ [string]: number }?, number)
+	local px, depth = MogPedestals.project(cam, point)
+	if not px then
+		return nil, depth
+	end
+	return { x0 = px.X - w / 2, y0 = px.Y - h, x1 = px.X + w / 2, y1 = px.Y }, depth
+end
+
+-- The safe area for signs on a viewport: clear of the top bar and the screen edges.
+function MogPedestals.safeRect(viewport: Vector2, reservedTop: number?): { [string]: number }
+	local cfg = stage()
+	return { x0 = cfg.SafeSide, y0 = cfg.SafeTop + (reservedTop or 0), x1 = viewport.X - cfg.SafeSide, y1 = viewport.Y }
+end
+
+-- How far to move a sign's anchor, in the camera's right and up directions, so that its rectangle sits inside
+-- `safe`. With `pinTop` the rectangle's top edge is put exactly there instead of just kept inside. Returns the
+-- world shift and the rectangle after it. The shift keeps the anchor at the same depth, so it moves the sign by
+-- exactly that many pixels.
+function MogPedestals.fitShift(cam: Camera, point: Vector3, w: number, h: number, safe: { [string]: number }, pinTop: number?): (Vector3, { [string]: number }?)
+	local rect, depth = MogPedestals.signRect(cam, point, w, h)
+	if not rect then
+		return Vector3.zero, nil
+	end
+	local dx, dy = 0, 0
+	if rect.x0 < safe.x0 then
+		dx = safe.x0 - rect.x0
+	elseif rect.x1 > safe.x1 then
+		dx = safe.x1 - rect.x1
+	end
+	if pinTop then
+		dy = pinTop - rect.y0
+	elseif rect.y0 < safe.y0 then
+		dy = safe.y0 - rect.y0
+	elseif rect.y1 > safe.y1 then
+		dy = safe.y1 - rect.y1
+	end
+	local studs = 1 / MogPedestals.pixelsPerStud(cam, depth)
+	local shift = cam.cframe.RightVector * (dx * studs) + cam.cframe.UpVector * (-dy * studs)
+	return shift, { x0 = rect.x0 + dx, y0 = rect.y0 + dy, x1 = rect.x1 + dx, y1 = rect.y1 + dy }
+end
+
+-- What a tap or click hits: a pedestal if its hitbox is in the way, else the star. The pedestals come first,
+-- so the star's box can never take a tap meant for a pedestal's icon. Returns "pedestal", i | "star", 0 | nil.
+function MogPedestals.pickHit(origin: Vector3, dir: Vector3, plan: any): (string?, number?)
+	local boxes = {}
+	for i = 1, #plan.centers do
+		boxes[i] = { center = plan.centers[i], size = plan.hitboxes[i], rotation = plan.rotations[i] }
+	end
+	local pedestal = MogPedestals.hitTest(origin, dir, boxes)
+	if pedestal then
+		return "pedestal", pedestal
+	end
+	if plan.star and plan.star.size.Magnitude > 0 then
+		local star = { { center = plan.star.center, size = plan.star.size, rotation = plan.star.rotation } }
+		if MogPedestals.hitTest(origin, dir, star) then
+			return "star", 0
+		end
+	end
+	return nil, nil
 end
 
 -- The ring --------------------------------------------------------------------------------------------

@@ -453,6 +453,89 @@ return function(t)
 	local shortShot = MogShots.get("casualShort", "introShort")
 	t.check("the short intro is a two-shot too", shortShot ~= nil)
 
+	-- The signs stay on screen ----------------------------------------------------------------------------------------------
+	-- A block over each head is a lantern row (110 x 36 px) with up to two callouts above it (a sign is 40 px high
+	-- and at most 172 px wide for the longest seat callout, "Super effective!"). It rests on the head's top. Every
+	-- frame MogSigns nudges it inside x 8..width-8 and y 66..height (under the top bar); the pair sign is pinned
+	-- at y 66. The reveal shots are framed so the blocks fit without being nudged on a wide screen.
+	local cfgStage = Config.MogStage
+	local signBeats = {
+		{ beat = "pick", w = 110, h = 36, natural = false },
+		{ beat = "suspense", w = 110, h = 36, natural = false },
+		{ beat = "reveal", w = 172, h = 124, natural = true },
+		{ beat = "revealPunch", w = 172, h = 124, natural = true },
+		{ beat = "revealHold", w = 172, h = 124, natural = true },
+		{ beat = "clash", w = 172, h = 124, natural = true },
+		{ beat = "reactionWash", w = 172, h = 124, natural = false },
+	}
+	local function within(r, safe)
+		return r ~= nil and r.x0 >= safe.x0 - 0.5 and r.x1 <= safe.x1 + 0.5 and r.y0 >= safe.y0 - 0.5 and r.y1 <= safe.y1 + 0.5
+	end
+	local signStats = {}
+	for _, device in devices do
+		signStats[device.name] = { naturalTop = math.huge, fittedTop = math.huge, edge = math.huge }
+	end
+	for seat = 1, 2 do
+		local ctx = MogShots.context(marks, { seat = seat })
+		local floorY = marks[1].Y
+		for _, device in devices do
+			local vp = device.viewport
+			local portrait = vp.Y > vp.X
+			local safe = MogPedestals.safeRect(vp)
+			for _, entry in signBeats do
+				for _, shot in MogShots.shotsFor("casual", entry.beat, { portrait = portrait }) do
+					for _, at in { 0, shot.seconds } do
+						local pose = MogShots.pose(shot, at, ctx)
+						local camera = { cframe = CFrame.lookAt(pose.position, pose.look), fov = pose.fov, viewport = vp }
+						local fitted = {}
+						for who = 1, 2 do
+							local point = Vector3.new(ctx.chest[who].X, floorY + cfgStage.HeadTop, ctx.chest[who].Z)
+							local label = ("%s/%s seat %d %s t=%.2f block %d"):format(entry.beat, shot.id, seat, device.name, at, who)
+							local natural = MogPedestals.signRect(camera, point, entry.w, entry.h)
+							local _, after = MogPedestals.fitShift(camera, point, entry.w, entry.h, safe)
+							fitted[who] = after
+							t.check(label .. ": fits inside the safe area once nudged", within(after, safe))
+							if natural and entry.natural and not portrait then
+								t.check(label .. (" needs no nudge (top %.0f, needs %d)"):format(natural.y0, safe.y0), within(natural, safe))
+								signStats[device.name].naturalTop = math.min(signStats[device.name].naturalTop, natural.y0)
+							end
+							if after then
+								signStats[device.name].fittedTop = math.min(signStats[device.name].fittedTop, after.y0)
+								signStats[device.name].edge = math.min(signStats[device.name].edge, after.x0, vp.X - after.x1)
+							end
+						end
+						local a, b = fitted[1], fitted[2]
+						if a and b then
+							t.check(
+								("%s/%s seat %d %s t=%.2f: the two blocks don't overlap"):format(entry.beat, shot.id, seat, device.name, at),
+								a.x1 <= b.x0 or b.x1 <= a.x0 or a.y1 <= b.y0 or b.y1 <= a.y0
+							)
+						end
+						-- The pair sign pinned under the top bar, and the blocks making room for it.
+						local centre = (ctx.chest[1] + ctx.chest[2]) / 2
+						local pairPoint = Vector3.new(centre.X, floorY + cfgStage.PairSignHeight, centre.Z)
+						local _, pinned = MogPedestals.fitShift(camera, pairPoint, 340, 44, safe, safe.y0)
+						t.check(
+							("%s/%s seat %d %s t=%.2f: the pair sign is pinned under the top bar and inside the sides"):format(
+								entry.beat,
+								shot.id,
+								seat,
+								device.name,
+								at
+							),
+							pinned ~= nil and math.abs(pinned.y0 - safe.y0) < 0.5 and pinned.x0 >= safe.x0 - 0.5 and pinned.x1 <= safe.x1 + 0.5
+						)
+					end
+				end
+			end
+		end
+	end
+	for name, stats in signStats do
+		t.check(
+			("%s: the reveal blocks rest %.0f px at the highest from the top (safe top %d)"):format(name, stats.naturalTop, cfgStage.SafeTop),
+			stats.naturalTop == math.huge or stats.naturalTop >= cfgStage.SafeTop - 0.5
+		)
+	end
 	-- A pick leaves the client in one place only -----------------------------------------------------------------------------
 	local function count(source: string, needle: string): number
 		local n, from = 0, 1
@@ -476,6 +559,14 @@ return function(t)
 	t.equal("a pick leaves the client in exactly one place", count(cutscene, 'Net.event("MogPick")'), 1)
 	t.equal("...and a rematch vote in exactly one", count(cutscene, 'Net.event("MogRematchVote")'), 1)
 	t.check("Leave tells the server", count(cutscene, 'Net.event("MogLeave"):FireServer()') >= 1)
+	t.check(
+		"a locked-in lantern changes shape and shows a star, not only colour",
+		count(signsSource, "mark.Visible = locked") == 1 and count(signsSource, "CornerRadius = if locked") == 1
+	)
+	t.check(
+		"the Sprint button is suspended for the cutscene and given back",
+		count(cutscene, "Sprint.setSuspended(true)") == 1 and count(cutscene, "Sprint.setSuspended, false") == 1
+	)
 	t.check("the cutscene types no text: it has no TextBox", count(cutscene, "TextBox") == 0 and count(signsSource, "TextBox") == 0)
 
 	-- A whole mog's length ---------------------------------------------------------------------------------------------------------------------------------

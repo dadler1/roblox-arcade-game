@@ -76,7 +76,8 @@ local function schedulePlace()
 	end)
 end
 
-function Sprint.start()
+-- Binds the action (and, on touch, puts its button above the jump button).
+local function bind()
 	ContextActionService:BindAction(ACTION, function(_, state, input)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			-- The touch button toggles instead of needing to be held.
@@ -94,10 +95,28 @@ function Sprint.start()
 		return Enum.ContextActionResult.Pass
 	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonL3)
 	ContextActionService:SetTitle(ACTION, "Sprint")
+	if UserInputService.TouchEnabled then
+		schedulePlace()
+	end
+end
+
+-- Takes the Sprint action (and its touch button) away while a mog's cutscene has the controls locked, and
+-- gives it back afterwards.
+function Sprint.setSuspended(suspended: boolean)
+	if suspended then
+		held = false
+		ContextActionService:UnbindAction(ACTION)
+		apply()
+	else
+		bind()
+	end
+end
+
+function Sprint.start()
+	bind()
 	-- The touch button sits right above the jump button, wherever the touch
 	-- controls end up on this screen (portrait, landscape, tablet).
 	if UserInputService.TouchEnabled then
-		schedulePlace()
 		local camera = workspace.CurrentCamera
 		if camera then
 			camera:GetPropertyChangedSignal("ViewportSize"):Connect(schedulePlace)

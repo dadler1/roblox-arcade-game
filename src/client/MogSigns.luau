@@ -3,19 +3,27 @@
 -- used to be text on a panel is now a sign in the world over the avatars, built from
 -- BillboardGuis (pixel-sized, so the text is never under 16 px on a phone).
 --
---   status    a lantern (thinking, locked in, spinning) and the score pips over each head
---   callouts  the move signs, "Super effective!", "<name> takes the read", "Good game! Rematch?"
---   plaques   the name plaque of an intro close-up
+--   one block over each head: the callouts (the move names, "Super effective!", "<name> takes the
+--     read") above a status row (a lantern - thinking, locked in, spinning - and the score pips)
+--   one pair sign over the middle: "Clash!", "<name> wins the mog", "Good game! Rematch?"
+--   plaques: the name plaque of an intro close-up
 --
 -- Every string comes from the caller, which takes it from MogScript (the presets in
 -- MogMoves.Callouts, move names and display names). Signs hang on invisible anchor parts
 -- at the floor marks, so they work the same for a player, an NPC regular and the Studio
 -- practice bot (which has no body at all).
+--
+-- Billboards stay one pixel size whatever the distance, so every frame the blocks are nudged (in the
+-- camera's right and up directions, MogPedestals.fitShift) to sit inside the safe area: under the top
+-- bar and 8 px from the sides. The pair sign is pinned just under the top bar, and the blocks make room
+-- for it while it shows.
 
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local MogPedestals = require(Shared.MogPedestals)
 local UI = require(script.Parent.UI)
 
 local MogSigns = {}
@@ -31,6 +39,10 @@ local LANTERN = {
 	locked = UI.Colors.Accent,
 	off = Color3.fromRGB(70, 66, 88),
 }
+local STATUS_ORDER = 1000000 -- the status row is the last (lowest) item of a block
+local BLOCK = Vector2.new(320, 220) -- the billboard of a block; signs and the row are centred in it
+local PAIR = Vector2.new(360, 60)
+local anchorCount = 0
 
 local function anchorPart(folder: Instance, name: string, position: Vector3): Part
 	local p = Instance.new("Part")
@@ -47,11 +59,11 @@ local function anchorPart(folder: Instance, name: string, position: Vector3): Pa
 	return p
 end
 
-local function billboard(anchor: BasePart, name: string, size: UDim2, height: number): BillboardGui
+local function billboard(anchor: BasePart, name: string, size: Vector2, height: number): BillboardGui
 	return UI.make("BillboardGui", {
 		Name = name,
 		Adornee = anchor,
-		Size = size,
+		Size = UDim2.fromOffset(size.X, size.Y),
 		SizeOffset = Vector2.new(0, 0.5), -- the bottom edge sits at the anchor, so a stack grows upward
 		StudsOffsetWorldSpace = Vector3.new(0, height, 0),
 		AlwaysOnTop = true,
@@ -59,6 +71,17 @@ local function billboard(anchor: BasePart, name: string, size: UDim2, height: nu
 		MaxDistance = 140,
 		Active = false,
 		Parent = anchor,
+	})
+end
+
+local function bottomList(parent: Instance): UIListLayout
+	return UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Vertical,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = parent,
 	})
 end
 
@@ -76,11 +99,18 @@ function MogSigns.new(opts: any)
 		[2] = anchorPart(self.folder, "Anchor2", b),
 		pair = anchorPart(self.folder, "PairAnchor", (a + b) / 2),
 	}
+	self.blocks = {} :: { [any]: any } -- seat 1, seat 2 and "pair": { gui, holder, layout, order }
 	self.status = {} :: { [number]: any }
-	self.stacks = {} :: { [any]: { gui: BillboardGui, holder: Frame } }
 	self.plaques = {} :: { Instance }
 	self.heights = stage
 	self.dead = false
+	anchorCount += 1
+	self.bind = "MogSigns" .. anchorCount
+	RunService:BindToRenderStep(self.bind, Enum.RenderPriority.Camera.Value + 2, function()
+		if not self.dead then
+			self:update()
+		end
+	end)
 	return self
 end
 
@@ -92,13 +122,36 @@ local function pop(self: any, scale: UIScale)
 	end
 end
 
--- The lantern and the pips over each head --------------------------------------------------------------
+-- Blocks ---------------------------------------------------------------------------------------------------
+
+-- The block over a seat (1 or 2), or the pair sign ("pair"): created when first needed.
+function MogSigns:_block(where: any)
+	local existing = self.blocks[where]
+	if existing then
+		return existing
+	end
+	local gui = if where == "pair"
+		then billboard(self.anchors.pair, "Pair", PAIR, self.heights.PairSignHeight)
+		else billboard(self.anchors[where], "Block", BLOCK, self.heights.HeadTop)
+	local holder = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
+	local layout = bottomList(holder)
+	local block = { gui = gui, holder = holder, layout = layout, order = 0, base = gui.StudsOffsetWorldSpace }
+	self.blocks[where] = block
+	return block
+end
+
+-- The lantern and the pips over each head ----------------------------------------------------------------------
 
 function MogSigns:showStatus()
 	for seat = 1, 2 do
 		if not self.status[seat] then
-			local gui = billboard(self.anchors[seat], "Status", UDim2.fromOffset(150, 40), self.heights.LanternHeight)
-			local row = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
+			local block = self:_block(seat)
+			local row = UI.make("Frame", {
+				LayoutOrder = STATUS_ORDER,
+				Size = UDim2.fromOffset(110, 36),
+				BackgroundTransparency = 1,
+				Parent = block.holder,
+			})
 			UI.make("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -113,12 +166,18 @@ function MogSigns:showStatus()
 				Size = UDim2.fromOffset(28, 28),
 				BackgroundColor3 = LANTERN.off,
 				Parent = row,
-			}, { UI.corner(999), UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
+			}, { UI.make("UICorner", { CornerRadius = UDim.new(1, 0) }), UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
 			local gradient = UI.make("UIGradient", {
 				Rotation = 0,
 				Color = ColorSequence.new(UI.Colors.White, Color3.fromRGB(190, 190, 190)),
 				Parent = lantern,
 			})
+			-- Locked in is shown by shape and a star as well as colour: a square lantern with a star in it.
+			local mark = UI.icon(self.heights.LockedGlyph, 16)
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Position = UDim2.fromScale(0.5, 0.5)
+			mark.Visible = false
+			mark.Parent = lantern
 			local pips = {}
 			for i = 1, self.readsToWin do
 				local pip = UI.make("Frame", {
@@ -130,31 +189,35 @@ function MogSigns:showStatus()
 				}, { UI.corner(999), UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
 				pips[i] = pip
 			end
-			self.status[seat] = { gui = gui, lantern = lantern, gradient = gradient, pips = pips, wins = 0, state = "off", spinning = false }
+			self.status[seat] = { row = row, lantern = lantern, gradient = gradient, mark = mark, pips = pips, wins = 0, state = "off" }
 			pop(self, scale)
 		end
-		self.status[seat].gui.Enabled = true
+		self.status[seat].row.Visible = true
 	end
 end
 
 function MogSigns:hideStatus()
 	for _, s in self.status do
-		s.gui.Enabled = false
+		s.row.Visible = false
 	end
 end
 
--- "thinking" | "locked" | "off". Thinking pulses (unless the stage doesn't animate).
+-- "thinking" | "locked" | "off". Locked is a gold square with a star in it, so it reads without colour.
 function MogSigns:setLantern(seat: number, state: string)
 	local s = self.status[seat]
 	if not s then
 		return
 	end
 	s.state = state
-	s.spinning = false
 	s.gradient.Rotation = 0
-	local color = LANTERN[state] or LANTERN.off
-	s.lantern.BackgroundColor3 = color
-	if state == "locked" and self.tweens then
+	s.lantern.BackgroundColor3 = LANTERN[state] or LANTERN.off
+	local locked = state == "locked"
+	s.mark.Visible = locked
+	local corner = s.lantern:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = if locked then UDim.new(0, 6) else UDim.new(1, 0)
+	end
+	if locked and self.tweens then
 		local scale = s.lantern:FindFirstChild("Pulse") or UI.make("UIScale", { Name = "Pulse", Parent = s.lantern })
 		scale.Scale = 1.4
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -165,6 +228,7 @@ end
 function MogSigns:spin(seconds: number)
 	for _, s in self.status do
 		s.lantern.BackgroundColor3 = LANTERN.thinking
+		s.mark.Visible = false
 		if self.tweens then
 			s.gradient.Rotation = 0
 			TweenService:Create(s.gradient, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Rotation = 720 }):Play()
@@ -193,43 +257,21 @@ end
 
 -- Callout signs ----------------------------------------------------------------------------------------------
 
--- The stack of signs over a seat (1 or 2) or over the pair.
-function MogSigns:_stack(where: any)
-	local existing = self.stacks[where]
-	if existing then
-		return existing
-	end
-	local height = if where == "pair" then self.heights.PairSignHeight else self.heights.CalloutHeight
-	local gui = billboard(self.anchors[where], "Callouts", UDim2.fromOffset(360, 200), height)
-	local holder = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
-	UI.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Vertical,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		Padding = UDim.new(0, 4),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = holder,
-	})
-	local stack = { gui = gui, holder = holder, order = 0 }
-	self.stacks[where] = stack
-	return stack
-end
-
 -- One sign over `where` (1, 2 or "pair"). `kind` tags it so a later call can clear a kind of sign:
 -- "move" (the move names), "line" (everything else). `tone` is "info", "good" or "star".
 function MogSigns:say(where: any, text: string, tone: string?, kind: string?, seconds: number?)
 	if self.dead then
 		return nil
 	end
-	local stack = self:_stack(where)
-	stack.order += 1
+	local block = self:_block(where)
+	block.order += 1
 	local look = TONES[tone or "info"]
 	local group = UI.make("CanvasGroup", {
-		LayoutOrder = stack.order,
+		LayoutOrder = block.order,
 		Size = UDim2.fromOffset(0, 40),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = look.fill,
-		Parent = stack.holder,
+		Parent = block.holder,
 	}, { UI.corner(12), UI.make("UIStroke", { Color = look.stroke, Thickness = 2 }) })
 	group:SetAttribute("SignKind", kind or "line")
 	UI.make("TextLabel", {
@@ -238,7 +280,7 @@ function MogSigns:say(where: any, text: string, tone: string?, kind: string?, se
 		BackgroundTransparency = 1,
 		Font = UI.Font,
 		Text = text,
-		TextSize = 22,
+		TextSize = 20,
 		TextColor3 = look.text,
 		Parent = group,
 	}, { UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }) })
@@ -267,29 +309,78 @@ function MogSigns:_fadeOut(group: Instance)
 	end
 end
 
--- Clears the signs of one kind ("move" or "line") or, with nil, all of them.
+-- Clears the signs of one kind ("move" or "line") or, with nil, all of them. The status rows stay.
 function MogSigns:clear(kind: string?)
-	for _, stack in self.stacks do
-		for _, child in stack.holder:GetChildren() do
-			if child:IsA("GuiObject") and (kind == nil or child:GetAttribute("SignKind") == kind) then
+	for _, block in self.blocks do
+		for _, child in block.holder:GetChildren() do
+			if child:IsA("CanvasGroup") and (kind == nil or child:GetAttribute("SignKind") == kind) then
 				self:_fadeOut(child)
 			end
 		end
 	end
 end
 
+-- Keeping the signs on screen ------------------------------------------------------------------------------------
+
+-- The size of what a block shows now: the widest item and the stacked height, or nil if it shows nothing.
+local function contentSize(block: any): Vector2?
+	local items = 0
+	local width = 0
+	for _, child in block.holder:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			items += 1
+			width = math.max(width, child.AbsoluteSize.X)
+		end
+	end
+	if items == 0 then
+		return nil
+	end
+	local height = block.layout.AbsoluteContentSize.Y
+	return Vector2.new(math.max(width, 60), math.max(height, 36))
+end
+
+-- Every frame: each block is moved, in the camera's right and up directions, to sit inside the safe area; the
+-- pair sign is pinned under the top bar and the blocks make room for it.
+function MogSigns:update()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local cam = { cframe = camera.CFrame, fov = camera.FieldOfView, viewport = camera.ViewportSize }
+	local stage = self.heights
+	local pairBlock = self.blocks.pair
+	local pairSize = if pairBlock then contentSize(pairBlock) else nil
+	if pairBlock and pairSize then
+		local point = self.anchors.pair.Position + pairBlock.base
+		local shift = MogPedestals.fitShift(cam, point, pairSize.X, pairSize.Y, MogPedestals.safeRect(cam.viewport), stage.SafeTop)
+		pairBlock.gui.StudsOffsetWorldSpace = pairBlock.base + shift
+	end
+	local safe = MogPedestals.safeRect(cam.viewport, if pairSize then stage.PairBand else 0)
+	for seat = 1, 2 do
+		local block = self.blocks[seat]
+		local size = if block then contentSize(block) else nil
+		if block and size then
+			local point = self.anchors[seat].Position + block.base
+			local shift = MogPedestals.fitShift(cam, point, size.X, size.Y, safe)
+			block.gui.StudsOffsetWorldSpace = block.base + shift
+		end
+	end
+end
+
+-- Plaques --------------------------------------------------------------------------------------------------------
+
 -- The name plaque of an intro close-up.
 function MogSigns:plaque(seat: number, name: string, seconds: number)
 	if self.dead then
 		return
 	end
-	local gui = billboard(self.anchors[seat], "Plaque", UDim2.fromOffset(240, 52), self.heights.PlaqueHeight)
+	local gui = billboard(self.anchors[seat], "Plaque", Vector2.new(240, 52), self.heights.PlaqueHeight)
 	local group = UI.make("CanvasGroup", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
 	}, { UI.corner(14), UI.make("UIStroke", { Color = UI.Colors.Accent, Thickness = 3 }) })
-	UI.label({ Size = UDim2.fromScale(1, 1), Text = name, TextColor3 = UI.Colors.Accent, MaxTextSize = 28, MinTextSize = 16, Parent = group })
+	UI.label({ Size = UDim2.fromScale(1, 1), Text = name, TextColor3 = UI.Colors.Accent, MaxTextSize = 26, MinTextSize = 16, Parent = group })
 	pop(self, UI.make("UIScale", { Parent = group }))
 	table.insert(self.plaques, gui)
 	task.delay(seconds, function()
@@ -310,8 +401,11 @@ end
 
 function MogSigns:destroy()
 	self.dead = true
+	pcall(function()
+		RunService:UnbindFromRenderStep(self.bind)
+	end)
 	self:clearPlaques()
-	self.status, self.stacks = {}, {}
+	self.status, self.blocks = {}, {}
 	if self.folder.Parent then
 		self.folder:Destroy()
 	end

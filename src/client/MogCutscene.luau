@@ -37,6 +37,7 @@ local CameraDirector = require(script.Parent.CameraDirector)
 local MogSigns = require(script.Parent.MogSigns)
 local MogStage = require(script.Parent.MogStage)
 local Sfx = require(script.Parent.Sfx)
+local Sprint = require(script.Parent.Sprint)
 local UI = require(script.Parent.UI)
 
 local MogCutscene = {}
@@ -176,7 +177,11 @@ local function riseStage(r: any, kind: string)
 	local ctx = shotContext(r)
 	local floorY = positionOf(r.marks[r.seat]).Y
 	if kind == "pick" then
-		r.stage:rise("pick", stageCamera(r, "pick"), floorY, ctx.chest[3 - r.seat], { hints = r.hints, starAvailable = r.pick.available })
+		local heads = {}
+		for who = 1, 2 do
+			heads[who] = Vector3.new(ctx.chest[who].X, floorY + Config.MogStage.HeadTop, ctx.chest[who].Z)
+		end
+		r.stage:rise("pick", stageCamera(r, "pick"), floorY, ctx.chest[3 - r.seat], { hints = r.hints, starAvailable = r.pick.available, heads = heads })
 	else
 		r.stage:rise("end", stageCamera(r, "end"), floorY, ctx.pair.Position, {})
 	end
@@ -552,6 +557,7 @@ function MogCutscene.start(msg: any, deps: { toast: ((string, number?) -> ())?, 
 	run = r
 	r.oppId = msg.opponent.id
 	hideGuis(r)
+	Sprint.setSuspended(true) -- movement is locked, so the Sprint button would only be clutter
 	buildHud(r, msg.canReport == true, deps.openReport)
 	initMatch(r, msg)
 end
@@ -660,6 +666,7 @@ function MogCutscene.finish(reason: string)
 	run = nil
 	r.alive = false
 	pcall(resetMatch, r)
+	pcall(Sprint.setSuspended, false)
 	if r.hud then
 		pcall(function()
 			r.hud.gui:Destroy()

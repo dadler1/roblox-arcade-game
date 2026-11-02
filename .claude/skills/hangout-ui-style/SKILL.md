@@ -30,6 +30,7 @@ Game screens in `Games/` may use their own art colours. Keep them together in a 
 
 ## Scales (pick from these; the code currently uses 11 radii and about 10 text sizes)
 - **Text (`MaxTextSize`):** `16` for captions, `20` for body, `26` for buttons, `34` for headings and `48` for big numbers and results. Never go below 16 on phones.
+- **World signs (BillboardGui, e.g. the mog cutscene):** pixel-sized, so they stay legible at any distance. Names and callouts use `20`, plaques `26`. The one exception to the scale is the diegetic 3-2-1 countdown of the mog pick, at most `64` px, placed beside the star so it never covers a lantern or a pill.
 - **Corner radius (`UI.corner`):**
   - `999` for pills: chips, badges, round buttons
   - `8` for small items: rows, cells

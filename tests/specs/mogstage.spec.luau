@@ -52,12 +52,16 @@ return function(t)
 	t.check("field of view is vertical", math.abs(MogPedestals.pixelsPerStud(cam, 10) - 400 / (20 * math.tan(math.rad(30)))) < 1e-6)
 
 	-- The stage on the real pick shot -----------------------------------------------------------------
-	local worst = { hit = math.huge, gap = math.huge, star = math.huge }
+	local worst = { hit = math.huge, gap = math.huge, star = math.huge, starClear = math.huge, edge = math.huge, numeralGap = math.huge }
 	for layoutName, marks in layouts do
 		for seat = 1, 2 do
 			local ctx = MogShots.context(marks, { seat = seat })
 			local floorY = marks[1].Y
 			local opponent = ctx.chest[3 - seat]
+			local heads = {}
+			for who = 1, 2 do
+				heads[who] = Vector3.new(ctx.chest[who].X, floorY + cfg.HeadTop, ctx.chest[who].Z)
+			end
 			for _, device in devices do
 				local portrait = device.viewport.Y > device.viewport.X
 				local vp = device.viewport
@@ -73,7 +77,7 @@ return function(t)
 				for _, pose in poses do
 					local label = ("%s seat %d %s %s"):format(layoutName, seat, device.name, pose.label)
 					local camera = { cframe = CFrame.lookAt(pose.position, pose.look), fov = pose.fov, viewport = vp }
-					local plan = MogPedestals.plan(camera, floorY, MogPedestals.columns("pick", vp), { target = opponent }, true)
+					local plan = MogPedestals.plan(camera, floorY, MogPedestals.columns("pick", vp), { target = opponent, heads = heads }, true)
 					t.check(label .. ": the floor is in view", not plan.layout.fallback)
 					local rects, boxes = {}, {}
 					local previousX = -math.huge
@@ -122,6 +126,73 @@ return function(t)
 					end
 					local numeralPx = MogPedestals.project(camera, plan.numerals)
 					t.check(label .. ": the numerals are on screen", inside(numeralPx, vp, 0.01))
+
+					-- Tap order: a tap on a pedestal's icon is the pedestal's, never the star's.
+					for i, base in plan.layout.positions do
+						local plinthTop = MogPedestals.project(camera, base + Vector3.new(0, cfg.PlinthHeight, 0))
+						if plinthTop then
+							for lift = 6, 54, 6 do -- up the 56 px icon
+								local ro, rd = MogPedestals.ray(camera, plinthTop.X / vp.X, (plinthTop.Y - lift) / vp.Y)
+								local what, index = MogPedestals.pickHit(ro, rd, plan)
+								t.check(
+									label .. (": a tap %d px up pedestal %d's icon is the pedestal's"):format(lift, i),
+									what == "pedestal" and index == i or what == nil
+								)
+							end
+						end
+					end
+					if star then
+						local starPx = MogPedestals.project(camera, plan.star.center)
+						local ro, rd = MogPedestals.ray(camera, starPx.X / vp.X, starPx.Y / vp.Y)
+						local what = MogPedestals.pickHit(ro, rd, plan)
+						t.check(label .. ": a tap in the middle of the star is the star's", what == "star")
+					end
+
+					-- Clear space: the star's sign clears the middle label stack, the numerals clear the star's sign, the
+					-- opponent's lantern row and the top-right pills; every label stack is fully on screen.
+					local mid = plan.layout.positions[2]
+					local stackTop = MogPedestals.signRect(camera, mid + Vector3.new(0, cfg.PlinthHeight, 0), 130, cfg.StackPixels)
+					local starSign = MogPedestals.signRect(camera, plan.star.center + Vector3.new(0, 0, 0), cfg.StarBillboard[1], cfg.StarBillboard[2])
+					if stackTop and starSign then
+						local sy = starPx and starPx.Y or 0
+						local starBottom = sy + cfg.StarBillboard[2] / 2
+						t.check(
+							label .. (": the star's sign (bottom %.0f) clears the label stack (top %.0f)"):format(starBottom, stackTop.y0),
+							starBottom <= stackTop.y0 - 4
+						)
+						worst.starClear = math.min(worst.starClear, stackTop.y0 - starBottom)
+					end
+					for i, base in plan.layout.positions do
+						local stack = MogPedestals.signRect(camera, base + Vector3.new(0, cfg.PlinthHeight, 0), 130, cfg.StackPixels)
+						t.check(label .. (": label stack %d is fully on screen"):format(i), stack ~= nil and stack.x0 >= 0 and stack.x1 <= vp.X)
+						if stack then
+							worst.edge = math.min(worst.edge, stack.x0, vp.X - stack.x1)
+						end
+					end
+					if numeralPx then
+						local half = cfg.NumeralPixels / 2
+						local num = { x0 = numeralPx.X - half, y0 = numeralPx.Y - half, x1 = numeralPx.X + half, y1 = numeralPx.Y + half }
+						local function overlaps(a, b)
+							return a.x0 < b.x1 and b.x0 < a.x1 and a.y0 < b.y1 and b.y0 < a.y1
+						end
+						if starPx then
+							local sw, sh = cfg.StarBillboard[1], cfg.StarBillboard[2]
+							t.check(
+								label .. ": the numerals clear the star's sign",
+								not overlaps(num, { x0 = starPx.X - sw / 2, y0 = starPx.Y - sh / 2, x1 = starPx.X + sw / 2, y1 = starPx.Y + sh / 2 })
+							)
+						end
+						-- The opponent's lantern row: 110 x 36 px resting on their head.
+						local lantern = MogPedestals.signRect(camera, Vector3.new(opponent.X, floorY + cfg.HeadTop, opponent.Z), 110, 36)
+						t.check(label .. ": the numerals clear the opponent's lantern and pips", lantern == nil or not overlaps(num, lantern))
+						local mine = MogPedestals.signRect(camera, Vector3.new(ctx.chest[seat].X, floorY + cfg.HeadTop, ctx.chest[seat].Z), 110, 36)
+						t.check(label .. ": the numerals clear my own lantern and pips", mine == nil or not overlaps(num, mine))
+						-- The pills during a pick: Report and Leave (Skip shows only in the intro and the winner moment), right-aligned
+						-- 8 px under the top bar (66 to 110).
+						local pills = { x0 = vp.X - 8 - (96 + 124 + 8), y0 = 66, x1 = vp.X - 8, y1 = 110 }
+						t.check(label .. ": the numerals clear the top-right pills", not overlaps(num, pills))
+						worst.numeralGap = math.min(worst.numeralGap, num.y0 - 110, vp.X - num.x1)
+					end
 					local onScreen = 0
 					for _, seg in plan.ring do
 						if inside(MogPedestals.project(camera, seg.position), vp, 0) then

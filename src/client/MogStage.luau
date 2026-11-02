@@ -128,14 +128,8 @@ end
 
 -- Input ---------------------------------------------------------------------------------------------
 
-function MogStage:_hitIndex(origin: Vector3, direction: Vector3): number?
-	local hits = {}
-	for _, item in self.items do
-		table.insert(hits, item.hit)
-	end
-	if self.starItem then
-		table.insert(hits, self.starItem.hit)
-	end
+-- Raycasts against a list of hitboxes only; returns the index of the one hit, or nil.
+local function castAt(origin: Vector3, direction: Vector3, hits: { Instance }): number?
 	if #hits == 0 then
 		return nil
 	end
@@ -146,8 +140,25 @@ function MogStage:_hitIndex(origin: Vector3, direction: Vector3): number?
 	if not result then
 		return nil
 	end
-	local index = result.Instance:GetAttribute("MogIndex")
-	return index
+	return result.Instance:GetAttribute("MogIndex")
+end
+
+-- What a ray hits: a pedestal's index (1, 2, 3), or 0 for the star, or nil. The pedestals are cast first and the
+-- star only if none is hit, so the star's box can never take a tap meant for a pedestal's icon
+-- (MogPedestals.pickHit is the same rule, which the spec measures).
+function MogStage:_hitIndex(origin: Vector3, direction: Vector3): number?
+	local pedestals = {}
+	for _, item in self.items do
+		table.insert(pedestals, item.hit)
+	end
+	local index = castAt(origin, direction, pedestals)
+	if index ~= nil then
+		return index
+	end
+	if self.starItem then
+		return castAt(origin, direction, { self.starItem.hit })
+	end
+	return nil
 end
 
 function MogStage:_act(action: any)
@@ -325,7 +336,7 @@ local function buildStack(adornee: BasePart, name: string, iconName: string, hin
 	local icon = UI.icon(iconName, 56)
 	icon.LayoutOrder = 2
 	icon.Parent = holder
-	outlined(UI.label({ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 24), Text = name, MaxTextSize = 22, MinTextSize = 16, Parent = holder }))
+	outlined(UI.label({ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 24), Text = name, MaxTextSize = 20, MinTextSize = 16, Parent = holder }))
 	if hint then
 		local h = outlined(UI.label({
 			Name = "Hint",
@@ -351,7 +362,7 @@ function MogStage:rise(kind: string, camera: any, floorY: number, target: Vector
 	self:_tearDown()
 	local stage = cfg()
 	local columns = MogPedestals.columns(kind, camera.viewport)
-	local plan = MogPedestals.plan(camera, floorY, columns, { target = target }, kind == "pick")
+	local plan = MogPedestals.plan(camera, floorY, columns, { target = target, heads = options.heads }, kind == "pick")
 	self.kind, self.plan, self.up = kind, plan, true
 	self.focus = if kind == "pick" then stage.GamepadStartIndex else 1
 	local ids = if kind == "pick" then MogMoves.Order else { "Rematch", "Done" }
@@ -400,7 +411,7 @@ function MogStage:rise(kind: string, camera: any, floorY: number, target: Vector
 		local gui = UI.make("BillboardGui", {
 			Name = "Star",
 			Adornee = hit,
-			Size = UDim2.fromOffset(120, 96),
+			Size = UDim2.fromOffset(stage.StarBillboard[1], stage.StarBillboard[2]),
 			AlwaysOnTop = true,
 			LightInfluence = 0,
 			MaxDistance = 120,
@@ -424,7 +435,7 @@ function MogStage:rise(kind: string, camera: any, floorY: number, target: Vector
 		local numeralGui = UI.make("BillboardGui", {
 			Name = "Numerals",
 			Adornee = newPart({ Name = "NumeralAnchor", Size = Vector3.one * 0.2, CFrame = CFrame.new(plan.numerals), Transparency = 1, Parent = self.folder }),
-			Size = UDim2.fromOffset(120, 96),
+			Size = UDim2.fromOffset(stage.NumeralPixels, stage.NumeralPixels),
 			AlwaysOnTop = true,
 			LightInfluence = 0,
 			MaxDistance = 120,
@@ -432,8 +443,9 @@ function MogStage:rise(kind: string, camera: any, floorY: number, target: Vector
 			Enabled = false,
 		})
 		numeralGui.Parent = numeralGui.Adornee
+		-- The one text above the style scale (16/20/26/34/48): a diegetic countdown, 64 px at most so it never hides a lantern.
 		local text = outlined(
-			UI.label({ Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = UI.Colors.Accent, MaxTextSize = 88, MinTextSize = 48, Parent = numeralGui })
+			UI.label({ Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = UI.Colors.Accent, MaxTextSize = 64, MinTextSize = 48, Parent = numeralGui })
 		)
 		self.numeral = { gui = numeralGui, label = text, scale = UI.make("UIScale", { Parent = text }) }
 	end
@@ -663,7 +675,7 @@ function MogStage:_update()
 			p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		end
 	end
-	-- The numerals: 3, 2, 1 over the middle pedestal, a tick for each.
+	-- The numerals: 3, 2, 1 beside the star, a tick for each.
 	local numeral = self.numeral
 	if numeral and window and self.enabled then
 		local n = MogPedestals.numeral(now, window.closesAt)
