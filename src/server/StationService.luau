@@ -16,6 +16,7 @@ local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
+local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
 local SeatRules = require(script.Parent.SeatRules)
 
@@ -356,6 +357,12 @@ local function endMatch(station: Station, result: any)
 	local outcomes, scores = payout(station, result, players)
 	local key = analyticsKey(station.gameType, #roster)
 	local seconds = math.floor(os.clock() - (station.startedAt or os.clock()))
+	local humans = 0 -- players still here at the end: a "together" quest needs another one
+	for i in roster do
+		if players[i] then
+			humans += 1
+		end
+	end
 	for i, p in roster do
 		if players[i] then
 			local bucket = Analytics.bucket(p)
@@ -364,6 +371,15 @@ local function endMatch(station: Station, result: any)
 				Analytics.custom(p, "MatchScore", scores[i], key, nil, bucket)
 			end
 			Analytics.step(p, "FirstMatchFinished")
+			-- The quest board (X2): server results only; a failure here never touches the match.
+			task.spawn(QuestService.onMatch, p, {
+				game = station.gameType,
+				outcome = outcomes[i] or "done",
+				score = scores[i],
+				humans = humans,
+				levels = if station.gameType == "BrickBuddies" then scores[i] else nil,
+				seconds = seconds,
+			})
 		elseif p.Parent then
 			Analytics.custom(p, "MatchFinished", seconds, key, "left", Analytics.bucket(p))
 		end

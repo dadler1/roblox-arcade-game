@@ -39,6 +39,9 @@ Net.Events = {
 	"MogState", -- server -> client: challenge, read, reveal and end messages
 	"TournamentJoin", -- client -> server: join (true) or leave (false) the mog tournament
 	"TournamentState", -- server -> client: the tournament's phase, timer and this player's place in it
+	"QuestRequest", -- client -> server: send my goals (no payload)
+	"QuestSwap", -- client -> server: swap the goal in this slot (slot number)
+	"QuestState", -- server -> client: my goals, and what just changed (progress, done, new goal, tickets)
 }
 
 -- Unreliable events for high-rate arcade snapshots

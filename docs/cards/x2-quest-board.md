@@ -10,9 +10,9 @@ Added by the main session after the run: this pack was written before the status
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-11-01, with the economy re-run done |
-| Built | [ ] |
-| Code review (docs/reviews/x2-quest-board-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
+| Built | [x] X2a (rules, service, payouts, hooks, dev commands) 2026-11-01; X2b (panel, HUD button, toasts, board) not built |
+| Code review (docs/reviews/x2a-code.md) | [x] X2a: Opus review, 1 Blocker and 1 Major fixed |
+| Fixes re-reviewed | [x] X2a: pass 1 of 2 ready (docs/reviews/x2a-code-2.md); its one Minor (clock skew) fixed |
 | UI checked | [ ] |
 | Economy checked after build | [ ] |
 | Playtested | [ ] |
@@ -22,6 +22,8 @@ Needs decisions: the design, UI brief and economy check agree on the core (3+3+4
 1. Quests lift a casual player from 38.5 to 52.8 tickets a day (59.2 with the daily gift): a Basic spin every 0.84 days instead of 1.3, and progression about 54% faster than the catalog was sized on. Re-run the 90-day catalog sim before approving.
 2. `forfeitWin` must come out of `CountOutcomes` (an alt pair can finish Together goals in seconds), and Decision 7's "at most 4 tickets a day" claim for alt pairs is wrong (the ceiling is 10 a day + 30 a week per account).
 3. ~~The Together slot and the starter mog goal depend on NPC regulars (NPC1), which is not built.~~ **Corrected by the main session:** NPC regulars are built (NPC1, commit 5c1e0dd; TN1 uses them and ONB1 leads a new player to a tutorial regular), so a solo player can finish `finishMog`. The agents trusted `docs/arcade-plan.md`, which still lists NPC1 as to do.
+
+**Build notes (X2a, 2026-11-01):** `MinMatchSeconds` (15) applies to every counted match outcome, not only solo "done" plays, and a match under it does not unlock the board either (review finding: two accounts could clear Together goals with instant matches). Mogs have no minimum; the ceilings (10 a day, 30 a week per account) cap what an alt can gain. A refresh with Duels off replaces any unfinished mog goal. X2b should show its unlock toast on the `QuestState` change `{ kind = "unlocked" }` and the weekly moment on `{ kind = "weeklyDone" }`.
 
 ## Daniel to approve
 **Economy re-run done (docs/reviews/x2-quest-board-economy.md, 2026-11-01): Daniel keeps the weekly at 30.** The weekly-20 fallback fired but moves heavy players by at most one day; the real lever is the planned 10-item catalog drop, which Daniel approved moving from about day 45 to about day 35 (2026-11-01, applied in `docs/design.md`).

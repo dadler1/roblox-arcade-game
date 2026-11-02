@@ -10,6 +10,7 @@
 
 local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
+local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
 
 local ProfileSchema = {}
 
@@ -36,6 +37,7 @@ export type Profile = {
 	mogSlots: { [string]: string }, -- emote id per mog move slot (MogMoves.Slots)
 	flex: number, -- Flex points from mog tournaments: personal, earned by play, never bought
 	flexToday: { t: number, earned: number }, -- Flex taken in the current daily window (the cap)
+	quests: any, -- the quest board's state (QuestRules): unlock, goals, swap day, weekly count, paid today
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -62,6 +64,7 @@ function ProfileSchema.new(): Profile
 		mogSlots = {},
 		flex = 0,
 		flexToday = { t = 0, earned = 0 },
+		quests = QuestRules.new(),
 	}
 end
 
@@ -114,6 +117,7 @@ function ProfileSchema.reconcile(data: any): Profile
 		p.flex = 0
 	end
 	p.flex = math.floor(p.flex)
+	p.quests = QuestRules.sanitize(p.quests)
 	return p
 end
 

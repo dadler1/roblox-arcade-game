@@ -35,6 +35,7 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	CosmeticEquipped = true,
 	OnboardingTime = true,
 	DataSession = true,
+	QuestDone = true, -- a quest goal finished (X2)
 }
 
 local GAME_TYPES = {}
@@ -44,6 +45,13 @@ end
 table.insert(GAME_TYPES, "MountainRacersPractice")
 table.sort(GAME_TYPES)
 local BUCKETS = { "under20m", "under1h", "under5h", "5hPlus" }
+local QUEST_KINDS = { "weekly" }
+for _, goal in Config.Quests.Pool do
+	if not table.find(QUEST_KINDS, goal.kind) then
+		table.insert(QUEST_KINDS, goal.kind)
+	end
+end
+table.sort(QUEST_KINDS)
 local WHEELS = { "Seasonal" }
 for _, wheel in Config.Wheels do
 	table.insert(WHEELS, wheel.id)
@@ -61,6 +69,7 @@ AnalyticsEvents.FIELDS = {
 	CosmeticEquipped = { { "Pet", "Hat", "Back", "Animation", "Emote" }, Config.Rarities, BUCKETS },
 	OnboardingTime = { AnalyticsEvents.STEPS },
 	DataSession = { { "acquired", "tookOver", "kicked", "tempProfile", "lostLock" }, { "fromV1", "current" } },
+	QuestDone = { { "daily", "weekly" }, QUEST_KINDS, BUCKETS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").
@@ -93,6 +102,11 @@ function AnalyticsEvents.snack(snackId: string): Reason
 	return { type = "Shop", sku = "Snack_" .. snackId }
 end
 
+-- Quest tickets (X2): "Daily" or "Weekly". Earned tickets, like play payouts.
+function AnalyticsEvents.quest(kind: string): Reason
+	return { type = "Gameplay", sku = "Quest_" .. kind }
+end
+
 -- Every SKU the game can log, for the limits check.
 function AnalyticsEvents.allSkus(): { string }
 	local out: { string } = {}
@@ -103,6 +117,8 @@ function AnalyticsEvents.allSkus(): { string }
 		add(AnalyticsEvents.play(gameType))
 	end
 	add(AnalyticsEvents.play("MountainRacersPractice"))
+	add(AnalyticsEvents.quest("Daily"))
+	add(AnalyticsEvents.quest("Weekly"))
 	for key in Config.Products do
 		add(AnalyticsEvents.purchase(key))
 	end

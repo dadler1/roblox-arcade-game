@@ -138,6 +138,28 @@ return function(t)
 		t.equal("the daily Flex window is kept", ProfileSchema.reconcile({ flexToday = { t = 5, earned = 30 } }).flexToday.earned, 30)
 	end
 
+	-- Quest board (X2): an old save has a locked board; saved goals survive; junk is cleaned.
+	do
+		local old = ProfileSchema.reconcile(v1Save())
+		t.equal("an old save has a locked quest board", old.quests.unlocked, false)
+		t.equal("a new profile has a locked quest board", ProfileSchema.new().quests.unlocked, false)
+		local saved = { quests = { unlocked = true, slots = { { id = "playTwoGames", progress = 1, doneDay = 0, games = { Snake = true } } }, swapDay = 5 } }
+		local kept = ProfileSchema.reconcile(saved)
+		t.equal("a saved goal survives", kept.quests.slots[1].id, "playTwoGames")
+		t.equal("with its progress", kept.quests.slots[1].progress, 1)
+		t.equal("and the swap day", kept.quests.swapDay, 5)
+		t.equal("a junk quest field falls back", ProfileSchema.reconcile({ quests = "x" }).quests.unlocked, false)
+		local fixed = ProfileSchema.reconcile({ quests = { unlocked = true, slots = { { id = "nope" } } } }).quests
+		t.check("an unknown goal is replaced on load", fixed.slots[1] ~= nil and fixed.slots[1].id ~= "nope")
+		t.equal("a saved board never has holes", #fixed.slots, 3)
+		local round = ProfileSchema.reconcile(ProfileSchema.serialize(kept, nil))
+		t.equal("quests survive a save", round.quests.slots[1].id, "playTwoGames")
+		local reset: any = ProfileSchema.newPlayer(20)
+		reset.quests.unlocked = true
+		ProfileSchema.resetInPlace(reset, 20)
+		t.equal("a reset locks the board again", reset.quests.unlocked, false)
+	end
+
 	-- Analytics fields (A5): kept when valid, defaulted when the wrong type.
 	do
 		local stored = v1Save() :: any

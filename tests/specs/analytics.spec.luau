@@ -30,6 +30,17 @@ return function(t)
 		t.equal("refund type", AnalyticsEvents.economy(15, 65, AnalyticsEvents.refund("Rare")).transactionType, "Refund")
 		t.equal("refund sku", AnalyticsEvents.economy(15, 65, AnalyticsEvents.refund("Rare")).sku, "Refund_Rare")
 		t.equal("pack type", AnalyticsEvents.economy(100, 137, AnalyticsEvents.purchase("TicketsSmall")).transactionType, "IAP")
+		-- Quest tickets (X2) are earned Gameplay tickets with their own SKUs.
+		t.equal("daily quest sku", AnalyticsEvents.economy(3, 53, AnalyticsEvents.quest("Daily")).sku, "Quest_Daily")
+		t.equal("weekly quest sku", AnalyticsEvents.economy(30, 83, AnalyticsEvents.quest("Weekly")).sku, "Quest_Weekly")
+		t.equal("quests are gameplay", AnalyticsEvents.economy(3, 53, AnalyticsEvents.quest("Daily")).transactionType, "Gameplay")
+		t.check(
+			"quest skus are in the plan",
+			table.find(AnalyticsEvents.allSkus(), "Quest_Daily") ~= nil and table.find(AnalyticsEvents.allSkus(), "Quest_Weekly") ~= nil
+		)
+		t.check("QuestDone is logged with a kind and a bucket", pcall(AnalyticsEvents.custom, "QuestDone", 3, "daily", "scoreTotal", "under20m"))
+		t.check("QuestDone takes the weekly kind", pcall(AnalyticsEvents.custom, "QuestDone", 30, "weekly", "weekly", "5hPlus"))
+		t.check("QuestDone refuses a name or an unlisted kind", not pcall(AnalyticsEvents.custom, "QuestDone", 3, "daily", "Pixel Pete", "under20m"))
 		t.equal("dev grant logs nothing", AnalyticsEvents.economy(500, 537, AnalyticsEvents.Dev), nil)
 		t.equal("no change logs nothing", AnalyticsEvents.economy(0, 10, AnalyticsEvents.play("Snake")), nil)
 		t.check("missing reason errors", not pcall(AnalyticsEvents.economy, 5, 5, nil))

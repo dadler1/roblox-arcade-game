@@ -17,6 +17,7 @@ local BoardService = require(script.Parent.BoardService)
 local MogService = require(script.Parent.MogService)
 local RegularService = require(script.Parent.RegularService)
 local TournamentService = require(script.Parent.TournamentService)
+local QuestService = require(script.Parent.QuestService)
 local DevCommands = require(script.Parent.DevCommands)
 
 Players.CharacterAutoLoads = true
@@ -33,6 +34,7 @@ BoardService.start()
 MogService.start()
 RegularService.start()
 TournamentService.start()
+QuestService.start()
 
 -- Studio-only playtest shortcuts (see DevCommands.luau)
 DevCommands.start()

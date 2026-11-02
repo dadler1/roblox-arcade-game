@@ -716,6 +716,49 @@ Config.Shop = {
 	PromptTimeoutSeconds = 30, -- buy buttons re-enable if the purchase prompt never closes
 }
 
+-- The quest board (QuestRules, QuestService; card X2, docs/cards/x2-quest-board.md):
+-- three daily goals and one weekly goal, paid automatically by the server as a
+-- finished match or mog advances them. Quest tickets sit outside every other
+-- cap; their own ceilings are DailyCeiling and WeeklyCeiling. Nothing expires:
+-- an unfinished goal waits, and a finished slot gets a new goal after the next
+-- UTC midnight. Goals unlock with the first counted match (QuestRules.counts).
+Config.Quests = {
+	Slots = { -- one goal per slot, drawn from its pool; the rewards add up to DailyCeiling
+		{ pool = "play", reward = 3 },
+		{ pool = "score", reward = 3 },
+		{ pool = "together", reward = 4 },
+	},
+	DailyCeiling = 10, -- checked equal to the Slots rewards by the quests spec
+	RequestGapSeconds = 0.5, -- a player may ask for their goals this often
+	SwapGapSeconds = 1, -- and try a swap this often (the rule itself is one free swap per UTC day)
+	Weekly = { id = "days", target = 3, reward = 30 }, -- distinct UTC days with a daily goal finished
+	WeeklyCeiling = 30,
+	-- A match counts when its outcome is one of these. Forfeits, leaves and dnf never do,
+	-- and a forfeit win (the opponent walked away) does not either.
+	CountOutcomes = { "win", "loss", "draw", "done" },
+	MinMatchSeconds = 15, -- a match shorter than this does not count, and does not unlock the board
+	GoalSeenGames = 24, -- most game names kept for a distinct-games goal
+	Starter = { "playTwoGames", "scoreSnake", "finishMog" }, -- the first set, one per slot
+	StarterHeadStart = { playTwoGames = 1 }, -- progress a starter goal begins with
+	StarterNoDuels = "playWithPlayer", -- replaces finishMog for a player with Duels off
+	Arcade = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "BrickBuddies", "MountainRacers", "SpellVolley" },
+	BoardGames = { "Checkers", "Mancala", "FourInRow" },
+	-- id, slot pool, kind, target, game (score goals), line shown to players (at most 4 words,
+	-- a game name counts as one), icon (src/client/Icons), needsDuels (never dealt with Duels off)
+	Pool = {
+		{ id = "playTwoGames", pool = "play", kind = "distinctGames", target = 2, text = "Play 2 different games", icon = "play" },
+		{ id = "playArcade", pool = "play", kind = "arcadePlays", target = 2, text = "Play 2 arcade games", icon = "flame" },
+		{ id = "scoreSnake", pool = "score", kind = "scoreTotal", game = "Snake", target = 10, text = "Snake: 10 fruit", icon = "star" },
+		{ id = "scoreSnackDrop", pool = "score", kind = "scoreTotal", game = "SnackDrop", target = 300, text = "Snack Drop: 300 points", icon = "star" },
+		{ id = "scoreBasketToss", pool = "score", kind = "scoreTotal", game = "BasketToss", target = 15, text = "Basket Toss: 15 points", icon = "star" },
+		{ id = "scoreRunEscape", pool = "score", kind = "scoreTotal", game = "RunEscape", target = 30, text = "Run and Escape: 30 points", icon = "star" },
+		{ id = "finishMog", pool = "together", kind = "mog", target = 1, text = "Finish 1 mog", tag = "Regulars count", icon = "trophy", needsDuels = true },
+		{ id = "playWithPlayer", pool = "together", kind = "withPlayer", target = 1, text = "Play 1 game together", icon = "heart" },
+		{ id = "playBoardGame", pool = "together", kind = "boardGame", target = 1, text = "Play 1 board game", icon = "flag" },
+		{ id = "brickBuddiesLevel", pool = "together", kind = "levelTogether", target = 1, text = "Brick Buddies: 1 level", icon = "heart" },
+	},
+}
+
 -- Developer products on the Creator Dashboard (owned by the group that owns
 -- the place). One flat rate of 0.5 R$ per ticket, and each pack is a whole
 -- number of Basic spins. `robux` is the price set on the dashboard: the

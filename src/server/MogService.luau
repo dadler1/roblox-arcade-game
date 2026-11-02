@@ -38,6 +38,7 @@ local MogTimeline = require(Shared.MogTimeline)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local QuestService = require(script.Parent.QuestService)
 local MogFlow = require(script.Parent.MogFlow)
 local MogPlacement = require(script.Parent.MogPlacement)
 local MogRules = require(script.Parent.MogRules)
@@ -746,6 +747,8 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 			if part.player and not forfeit then
 				-- The onboarding funnel; also ends the first-steps hint. Never lets analytics break the cleanup below.
 				task.spawn(Analytics.step, part.player, "FirstMogFinished")
+				-- The quest board (X2): a finished mog counts, against a regular too; two real players count as a game together.
+				task.spawn(QuestService.onMog, part.player, if other.player ~= nil then 2 else 1)
 			end
 		else
 			send(part, { kind = "closed" })
@@ -1411,6 +1414,7 @@ local function onSetting(player: Player, off: any)
 	end
 	p.duelsOff = off
 	if off then
+		task.spawn(QuestService.onDuelsOff, player) -- a mog goal swaps itself (X2)
 		-- A challenge waiting for this player is withdrawn quietly.
 		local from = flow:incomingFrom(player.UserId)
 		if from then
