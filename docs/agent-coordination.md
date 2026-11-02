@@ -45,7 +45,7 @@ python scripts/commit-lock.py selftest
 - Hold the lock only around "check + commit". Never keep it while you edit, review or wait for something else.
 - `acquire --wait 600` polls every 5 seconds. Exit 1 means someone else still holds it.
 - `run` is the safe way to commit. It takes the lock (waiting up to 15 minutes), refuses if a file you are about to commit is claimed by another agent, runs `bash scripts/check.sh --summary`, runs `git commit` with your arguments, and releases the lock whatever happens. A commit made this way does not pass through the Claude Code commit hook, so `run` does the check itself.
-- Put the files to commit after a second `--`. Then git commits exactly those paths and leaves everything else in the index alone: `python scripts/commit-lock.py run sign-agent -- -m "Subject" -m "Co-Authored-By: ..." -- src/shared/SignStyle.luau tests/specs/signstyle.spec.luau`. New files need `git add <path>` first.
+- Put the files to commit after a second `--`. Then git commits exactly those paths and leaves everything else in the index alone: `python scripts/commit-lock.py run sign-agent -- -m "Subject" -m "Co-Authored-By: ..." -- src/shared/SignStyle.luau tests/specs/signstyle.spec.luau`. New files in the list are added with `git add -N` (intent-to-add: the name only) inside the lock, which another agent's plain `git commit` does not sweep in.
 - You can also run `git commit` directly. The hook then still runs the check, and prints notices (below).
 
 ### The commit hook
@@ -71,7 +71,7 @@ A red check caused only by someone else's claimed files is not yours to fix. Wai
 
 1. **Start.** Choose your owner id. Read `python scripts/agent-claims.py status` and `git status`. Claim every file you will edit, including shared ones such as `CLAUDE.md`, `docs/testing.md`, `Config.luau`, `Catalog.luau`, spec files and `.claude/agents/*.md`. A claim on a shared file that is already held means: message the holder, or append in a way that cannot clash (below).
 2. **Edit** only files you hold. Re-read a file just before you edit it, because another agent may have changed it.
-3. **Commit.** `check` your paths, `git add` them by path (never `git add -A` or `git add .`), then commit through `commit-lock.py run`, or `acquire`, `git commit`, `release`. Commit messages end with the `Co-Authored-By:` line from CLAUDE.md.
+3. **Commit.** `check` your paths, then commit through `commit-lock.py run ... -- <your paths>`. Do not `git add` ahead of time: whatever is staged goes into whichever agent commits next (a new file staged early was swept into another agent's commit this way). If you must stage, use `git add -N <new file>` or `git add <path>` and commit within seconds; never `git add -A` or `git add .`. Without `run`: `acquire`, `git commit -m ... -- <your paths>`, `release`. Commit messages end with the `Co-Authored-By:` line from CLAUDE.md.
 4. **Release.** `python scripts/agent-claims.py release <owner>` right after the commit.
 5. **Never** `git commit --amend`, `git stash`, `git reset`, `git checkout -- <file>`, `git rebase` or `git push`. Each can destroy or rewrite another session's work. To fix your own last commit, make a new commit.
 6. **Never stage a file you have not claimed.** If `git status` shows files you did not touch, they are someone else's: leave them unstaged.

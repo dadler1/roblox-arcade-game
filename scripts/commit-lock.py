@@ -17,7 +17,8 @@ refuses if a file you are about to commit is claimed by another agent
 commit made through this script does not pass the Claude Code commit hook),
 runs `git commit <args>`, and releases the lock in a finally block.
 Give the files to commit after a second `--` so other agents' staged files
-stay out of your commit:
+stay out of your commit (new files are added with `git add -N`, intent-to-add,
+which another agent's commit does not sweep in the way a normal `git add` does):
 
     python scripts/commit-lock.py run my-agent -- -m "Subject" -- path/a path/b
 
@@ -216,6 +217,12 @@ def run_commit(owner, args, wait, force_claims=False):
             except Exception:
                 pass
             return 1
+        # A new file must be known to git before `git commit -- <path>` accepts it. Intent-to-add
+        # (`git add -N`) records the name only, so another agent's plain `git commit` does not
+        # sweep the file in, which a normal `git add` would let happen.
+        for p in paths:
+            if (ROOT / p).is_file() and git("ls-files", "--error-unmatch", "--", p).returncode != 0:
+                git("add", "-N", "--", p)
         committed = subprocess.run(["git", "commit", *git_args, *(["--", *paths] if paths else [])], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
         print(committed.stdout + committed.stderr, end="")
         return committed.returncode

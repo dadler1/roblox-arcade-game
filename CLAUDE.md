@@ -95,7 +95,7 @@ Test at the cheapest layer that can see the bug. `docs/testing.md` explains each
 - **Name yourself.** Pick an owner id (`main`, `sign-agent`) and use it everywhere below.
 - **Claim before you edit.** `python scripts/agent-claims.py claim <owner> <paths or globs> --purpose "..."`; `check <owner> <paths>` before you stage; `release <owner>` right after you commit. Exit 1 prints the holder: wait or message them, never edit their file.
 - **Commit with the lock.** Hold `.commit-lock` only around check + commit: `python scripts/commit-lock.py run <owner> -- -m "..." -- <your paths>` (or `acquire`, `git commit`, `release`). Name your files after the second `--` so other agents' staged files stay out of your commit.
-- **Stage only what you claimed**, by path. Never `git commit --amend`, `git stash`, `git reset`, `git checkout -- <file>`, `git rebase` or `git push`. Fix a bad commit with a new one.
+- **Stage only what you claimed**, by path, and not ahead of time: whatever is staged goes into the next commit anyone makes (it already swept a new file into another agent's commit). `run` adds new files with `git add -N`. Never `git commit --amend`, `git stash`, `git reset`, `git checkout -- <file>`, `git rebase` or `git push`. Fix a bad commit with a new one.
 - **A red check from another agent's claimed file is theirs to fix.** The hook names the holder; wait a minute and retry.
 
 ## Skills
