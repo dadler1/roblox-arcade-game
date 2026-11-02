@@ -15,6 +15,18 @@ Risk: high
 | Economy checked after build, if Economy lane | [ ] |
 | Playtested, if player-facing | [ ] |
 
+## Amendment (2026-11-02): the snack perk is replaced by an extra quest swap
+
+Snacks have no gameplay effect (`Snacks.luau`: "just for fun"), so `snackBites` (+2 uses) gave nothing of value. It is cut and snacks stay cosmetic. The 6 `snackBites` items (PopcornPack, ChefToque, GumballSnail, IceCreamConeHat, Scoopus, ArcadeDragon) get a new kind instead:
+
+| Kind | Effect | Value | Where | Context |
+| --- | --- | --- | --- | --- |
+| `questSwap` | One extra swap of an unfinished daily goal per UTC day (2 instead of 1) | +1 swap, never more, same at every rarity | `QuestRules.swap` (`swapDay` becomes a per-day count), card B | hub (quest board), never in a game |
+
+Why this kind: it is real value (dodge a daily goal you don't want), it creates no tickets and changes no payout (the replacement goal pays the same as any goal), it touches no score or match, and the free swap already exists. It is the "extra quest swap" that D8 listed as fine later; it needs a small save change (`swapDay` plus a count), so it goes in card B (Risk high) with `perkTickets`, not in the core card. The core card (A) is then walk plus display only.
+
+Everything below that mentions `snackBites`, "snack" perks or `SnackBitesCap` is superseded: read it as `questSwap`, and apply that when the card is built (spec lines, perk table rows, copy `+1 quest swap`, icon, the Snack Bar pips, the 3-kinds count staying three). The economy report needs a short re-run for the swap (quest share, 'quests plus gift' <= 50%).
+
 ## Acceptance criteria
 
 **Rules and data [spec]**
@@ -96,7 +108,7 @@ Needs decisions: the design is sound, every agent agrees it cannot breach a cap 
 - [ ] 2. Keep a ticket perk at all? A: +1 a run, max 3 a day, inside the caps (recommended, behind `Config.Perks.TicketPerksEnabled`, cut to 2 if casual pace rises more than +5%). B: no ticket perk, economy exactly as today.
 - [ ] 3. Walk at +6% (recommended) or +8%.
 - [ ] 4. Same kind in two slots counts once (recommended).
-- [ ] 5. Snack perk: keep +2 bites (recommended; economy says it is worth about 1.25 to 2.4 tickets per snack, creates no tickets) or cut to +1.
+- [x] 5. Snack perk: **cut (2026-11-02).** Snacks are a held prop with no effect, so +2 bites has no real value, and the economy "worth 1.25 to 2.4 tickets" figure below is void. Snacks stay cosmetic. See "Amendment" below.
 - [ ] 6. Build as the split: A `cosmetic-perks-core` (UI lane, Risk medium: walk, snack, display, no tickets or save data), then B `cosmetic-perks-arcade-bonus` (Economy, Risk high) (recommended), or as one Risk-high card.
 - [ ] 7. A perk on Legendary pets (Prize Bear, Arcade Dragon) is fine because the value equals a Common's; Trophy Titan stays without one (recommended).
 - [ ] 8. When the prize counter (R4) exists, stock one Common of each perk kind at a fixed ticket price, so an unlucky child has a non-random route (recommended).
