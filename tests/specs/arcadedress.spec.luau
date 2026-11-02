@@ -11,6 +11,7 @@ return function(t)
 	local VenueBlockout = t.load("src/shared/VenueBlockout.luau")
 	local Config = t.load("src/shared/Config.luau")
 	local Plan = t.load("src/shared/ArcadeDressPlan.luau")
+	local SignPlan = t.load("src/shared/ArcadeSignPlan.luau")
 	local Upgrade = t.load("src/server/ArcadeUpgrade.luau")
 	local Dress = t.load("src/server/ArcadeDress.luau")
 	local VenueKit = t.load("src/server/VenueKit.luau")
@@ -41,9 +42,18 @@ return function(t)
 		)
 		t.check(e.name .. " hangs inside its room", VenueLayout.inPolygon(layout.zones[e.zone], s.x, s.z))
 		local ceiling = layout.ceilingY[e.zone]
-		local h = Plan.bladeHeight(s.width)
-		t.check(e.name .. " hangs under the ceiling with a chain at least 1 long", s.y + h / 2 + 1 <= ceiling)
-		t.check(e.name .. " hangs above head height (bottom 8 or more)", s.y - h / 2 >= 8)
+		local b
+		for _, candidate in plan.blades do
+			if candidate.name == e.name then
+				b = candidate
+			end
+		end
+		t.check(e.name .. " has a planned sign", b ~= nil)
+		if b then
+			t.check(e.name .. " hangs under the ceiling with a chain at least 1 long", s.y + b.bodyHeight / 2 + 1 <= ceiling + 1e-6)
+			t.check(e.name .. " hangs above head height (lowest edge 8 or more)", s.y + b.lowest - 0.3 >= 8)
+			t.check(e.name .. " has a shape of its own", b.shape ~= nil)
+		end
 		t.check(e.name .. " is a zone sign of 12 characters or fewer", #e.name <= 12)
 		-- the whole blade is inside the room (its two ends)
 		local ux, uz = math.cos(math.rad(s.yaw)), -math.sin(math.rad(s.yaw))
@@ -61,14 +71,41 @@ return function(t)
 	t.check("the Raceway is not in layout.sections", not sectionNames["Raceway"])
 	t.check("the Sports Court is not in layout.sections", not sectionNames["Sports Court"])
 
-	-- Readability: the letters of each blade, in pixels at 30 studs on a phone in landscape (750 x 381) ----
+	-- Every sign is its own shape and its own icon
+	local shapes, icons = {}, {}
+	for _, b in plan.blades do
+		shapes[b.shape] = (shapes[b.shape] or 0) + 1
+	end
+	for shape, n in shapes do
+		t.equal("the shape " .. shape .. " is used by one sign only", n, 1)
+	end
+	t.equal("seven different shapes", #SignPlan.Shapes, 7)
+	for _, shape in SignPlan.Shapes do
+		t.check("the shape " .. shape .. " is used", shapes[shape] == 1)
+	end
+	for _, p in plan.parts do
+		local icon = string.match(p.name, "^(Blade_%w+)_Icon") or string.match(p.name, "^(Blade_%w+)_Flag") or string.match(p.name, "^(Blade_%w+)_Ball")
+		if icon then
+			icons[icon] = (icons[icon] or 0) + 1
+		end
+	end
+	for _, b in plan.blades do
+		t.check(
+			b.name .. " has an icon of its own (" .. tostring(icons[b.id]) .. " parts)",
+			(icons[b.id] or 0) >= 5 or b.shape == "ball" or b.shape == "checker"
+		)
+	end
+
+	-- Readability: the letters of each sign, in pixels at 30 studs on a phone in landscape (750 x 381) ----
 	local worst = math.huge
 	for _, b in plan.blades do
 		local px = Plan.pixels(b.letter * Plan.CapRatio, 30) -- capitals, not the line
 		worst = math.min(worst, px)
-		t.check(("the blade %s reads at 30 studs on a phone in landscape (capitals %.1f px tall, 8 or more wanted)"):format(b.name, px), px >= 8)
+		t.check(("the sign %s reads at 30 studs on a phone in landscape (capitals %.1f px tall, 11.7 or more wanted)"):format(b.name, px), px >= 11.7)
+		t.check(b.name .. " has bulbs round it (at least 12)", b.bulbs >= 12)
+		t.check(b.name .. " hangs by two or four chains", b.chains == 2 or b.chains == 4)
 	end
-	t.check(("the smallest blade capital is at least 10 px at 30 studs (%.1f)"):format(worst), worst >= 10)
+	t.check(("the smallest sign capital is at least 11.7 px at 30 studs (%.1f)"):format(worst), worst >= 11.7)
 	t.check("pixels() is monotone: farther is smaller", Plan.pixels(2, 60) < Plan.pixels(2, 30))
 	t.check("pixels() scales with the screen height", math.abs(Plan.pixels(2, 30, 762) - 2 * Plan.pixels(2, 30, 381)) < 1e-6)
 	local texts = {}
@@ -77,7 +114,7 @@ return function(t)
 		t.check(tx.text .. " is short (12 characters or fewer, or the facade's name)", #tx.text <= 12)
 	end
 	for _, b in plan.blades do
-		t.equal(b.name .. " has two labels (both faces)", texts[b.id .. "_Panel"], 2)
+		t.equal(b.name .. " has two labels (both faces)", texts[b.id .. "_Plate"], 2)
 	end
 
 	-- Budgets -----------------------------------------------------------------------------------------------
@@ -135,10 +172,14 @@ return function(t)
 		parts[p.name] = p
 	end
 	for _, b in plan.blades do
-		for k = 1, 2 do
+		for k = 1, b.chains do
 			local c = parts[b.id .. "_Chain" .. k]
 			t.check(b.name .. " chain " .. k .. " reaches the ceiling", c ~= nil and math.abs(c.y + c.sy / 2 - b.ceiling) < 1e-6)
-			t.check(b.name .. " chain " .. k .. " ends on the blade", c ~= nil and math.abs(c.y - c.sy / 2 - (b.y + b.height / 2)) < 1e-6)
+			t.check(
+				b.name .. " chain " .. k .. " ends on the sign (its base is at or under the body's top)",
+				c ~= nil and math.abs(c.y - c.sy / 2 - (b.y + c.base)) < 1e-6 and c.base <= b.bodyHeight / 2 + 1e-6
+			)
+			t.check(b.name .. " chain " .. k .. " is at least 1 long", c ~= nil and c.sy >= 1 - 1e-6)
 		end
 	end
 
@@ -161,8 +202,7 @@ return function(t)
 	end
 	-- A blade hangs clear of every landmark box of the blockout (the Raceway's start gantry, the party sign, ...)
 	for _, b in plan.blades do
-		local panel = parts[b.id .. "_Panel"]
-		local lo3, hi3 = boxAabbOf(panel)
+		local lo3, hi3 = boxAabbOf({ x = b.x, y = b.y, z = b.z, sx = b.width, sy = b.height, sz = 1.2, yaw = b.yaw, roll = 0 })
 		for _, lm in B.landmarks(layout) do
 			local floor = B.floorOf(layout, lm.zone)
 			local half = lm.w / 2
@@ -435,7 +475,11 @@ return function(t)
 	local bare = Dress.dress(root, ctx, function()
 		return nil
 	end)
-	t.equal("without the kit the part-made pieces still build", bare.parts, #plan.parts)
+	local madeOfParts = 0
+	for _, p in plan.parts do
+		madeOfParts += if p.tri then 2 else 1 -- a triangle is two wedges
+	end
+	t.equal("without the kit the part-made pieces still build", bare.parts, madeOfParts)
 	t.equal("and the three meshes are named as missing", #bare.missing, 3)
 	local result = Dress.dress(root, ctx, lookup)
 	t.equal("no template is missing", #result.missing, 0)
@@ -475,11 +519,35 @@ return function(t)
 	local labels = 0
 	for _, d in dressModel:GetDescendants() do
 		if d:IsA("TextLabel") then
-			labels += 1
 			t.check("every label's text is upper case", d.Text == string.upper(d.Text))
+			if d.Name == "Text" then
+				labels += 1
+			end
 		end
 	end
-	t.equal("fourteen blade labels and one facade label", labels, #plan.blades * 2 + 1)
+	t.equal("fourteen sign labels and one facade label (each has a shadow label under it)", labels, #plan.blades * 2 + 1)
+	-- The bulbs: every one has its index, each sign is a tagged Model (a CutoverTag while staged), and the pattern has room to chase
+	local bulbParts, models = 0, 0
+	for _, m in dressModel:GetChildren() do
+		if string.sub(m.Name, 1, 6) == "Blade_" then
+			models += 1
+			t.equal(m.Name .. " waits for its tag until the cutover", m:GetAttribute("CutoverTag"), Config.ArcadeSigns.Tag)
+			local n = 0
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("BulbIdx") then
+					n += 1
+				end
+			end
+			t.check(m.Name .. " has at least 12 bulbs with an index", n >= 12)
+			bulbParts += n
+		end
+	end
+	t.equal("seven sign models", models, 7)
+	local planned = 0
+	for _, b in plan.blades do
+		planned += b.bulbs
+	end
+	t.equal("every planned bulb is built with its index", bulbParts, planned)
 	local band = root.Zones.BO_Arcade:FindFirstChild("Landmark_FacadeMarquee")
 	t.check("the facade's blockout band is dark", band ~= nil and band.Color.R < 0.2)
 	local stickBox = root.Zones.BO_EntrancePlaza:FindFirstChild("Landmark_Joystick")

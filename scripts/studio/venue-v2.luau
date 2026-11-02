@@ -58,6 +58,7 @@ local function loadModules()
 		server.ArenaDress,
 		server.ArcadeDress,
 		ReplicatedStorage.Shared.ArcadeDressPlan,
+		ReplicatedStorage.Shared.ArcadeSignPlan,
 		ReplicatedStorage.Shared.VenueBlockout,
 		ReplicatedStorage.Shared.ArenaKitPlan,
 		ReplicatedStorage.Shared.CrowdPlan,

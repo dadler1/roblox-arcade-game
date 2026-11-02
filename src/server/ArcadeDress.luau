@@ -12,10 +12,14 @@
 -- is all decor: nothing collides and nothing is raycast, except the joystick's two invisible colliders
 -- (the blockout's joystick landmark keeps its own collider; its box goes invisible).
 
+local CollectionService = game:GetService("CollectionService")
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local ArcadeUpgrade = require(script.Parent:FindFirstChild("ArcadeUpgrade") or script.Parent.ArcadeUpgrade)
 local ArcadeDressPlan = require(script.Parent:FindFirstChild("ArcadeDressPlan") or game.ReplicatedStorage.Shared.ArcadeDressPlan)
+local ArcadeSignPlan = require(script.Parent:FindFirstChild("ArcadeSignPlan") or game.ReplicatedStorage.Shared.ArcadeSignPlan)
 
 local ArcadeDress = {}
 
@@ -29,6 +33,7 @@ local ACCENTS = {
 	orange = VenueStyle.Orange,
 	cyan = VenueStyle.Cyan,
 	magenta = VenueStyle.Magenta,
+	red = Color3.fromRGB(255, 64, 72), -- the Sports Court (red and white)
 }
 ArcadeDress.Accents = ACCENTS
 
@@ -37,6 +42,8 @@ local STYLES = {
 	chain = { Color3.fromRGB(70, 70, 90), METAL },
 	gold = { VenueStyle.Gold, NEON },
 	hidden = { Color3.new(), SMOOTH },
+	plate = { Color3.fromRGB(7, 5, 18), SMOOTH }, -- the dark text plate of a sign
+	neonWhite = { Color3.fromRGB(255, 244, 226), NEON },
 }
 for name, color in ACCENTS do
 	STYLES["neon" .. string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2)] = { color, NEON }
@@ -68,7 +75,11 @@ local function buildPart(spec: any, parent: Instance, off: number): Part
 	part.Color = style[1]
 	part.Material = style[2]
 	local pos = Vector3.new(spec.x + off, spec.y, spec.z)
-	if spec.round then
+	if spec.round == "z" then
+		part.Shape = Enum.PartType.Cylinder -- a disc facing along the part's own depth: the axis (X) turned to Z
+		part.Size = Vector3.new(spec.sz, spec.sy, spec.sx)
+		part.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(spec.yaw) + math.rad(90), 0)
+	elseif spec.round then
 		part.Shape = Enum.PartType.Cylinder -- the axis of a cylinder is its X: turn it upright
 		part.Size = Vector3.new(spec.sy, spec.sx, spec.sz)
 		part.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(spec.yaw), math.rad(90))
@@ -83,11 +94,52 @@ local function buildPart(spec: any, parent: Instance, off: number): Part
 	if spec.collide then
 		part.CanCollide = true
 	end
+	if spec.bulb then
+		part:SetAttribute("BulbIdx", spec.bulb) -- the client's chaser lights every third bulb and steps along
+	end
 	part.Parent = parent
 	return part
 end
 
--- A label on one face of a part, in the arcade font on dark glass.
+-- A flat triangle `thick` deep along its normal from two WedgeParts (the construction VenueV2 uses for floors), its
+-- corners in world coordinates (x before the staged offset). Returns the two parts.
+local function buildTriangle(spec: any, parent: Instance, off: number): { Part }
+	local function point(p: any): Vector3
+		return Vector3.new(p[1] + off, p[2], p[3])
+	end
+	local a, b, c = point(spec.a), point(spec.b), point(spec.c)
+	local ab, ac, bc = b - a, c - a, c - b
+	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+	if abd > acd and abd > bcd then
+		c, a = a, c
+	elseif acd > bcd and acd > abd then
+		a, b = b, a
+	end
+	ab, ac, bc = b - a, c - a, c - b
+	local right = ac:Cross(ab).Unit
+	local up = bc:Cross(right).Unit
+	local back = bc.Unit
+	local height = math.abs(ab:Dot(up))
+	local style = STYLES[spec.style]
+	local made = {}
+	local function wedge(size: Vector3, cf: CFrame)
+		local w = Instance.new("WedgePart")
+		w.Name = spec.name
+		w.Color = style[1]
+		w.Material = style[2]
+		w.Size = size
+		w.CFrame = cf
+		inert(w)
+		w.Parent = parent
+		table.insert(made, w)
+	end
+	wedge(Vector3.new(spec.thick, height, math.abs(ab:Dot(back))), CFrame.fromMatrix((a + b) / 2, right, up, back))
+	wedge(Vector3.new(spec.thick, height, math.abs(ac:Dot(back))), CFrame.fromMatrix((a + c) / 2, -right, up, -back))
+	return made
+end
+
+-- A label on one face of a part, in the arcade font on dark glass: a dark shadow offset under the letters and a
+-- glow stroke in the sign's colour round them, so the name reads as neon tube lettering.
 local function addText(host: BasePart, spec: any)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "ArcadeSign"
@@ -96,24 +148,37 @@ local function addText(host: BasePart, spec: any)
 	gui.PixelsPerStud = math.min(40, 700 / math.max(host.Size.X, host.Size.Y))
 	gui.LightInfluence = 0
 	gui.Parent = host
-	local label = Instance.new("TextLabel")
-	label.Name = "Text"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = STYLES.panel[1]
-	label.BackgroundTransparency = 0
-	label.Text = spec.text
-	label.TextScaled = true
-	label.Font = Enum.Font.Arcade
-	label.TextColor3 = ACCENTS[spec.accent]
-	label.Parent = gui
-	-- The letters fill this much of the panel's height (Shared/ArcadeDressPlan.BladeTextFill).
-	local pad = Instance.new("UIPadding")
-	local margin = (1 - ArcadeDressPlan.BladeTextFill) / 2
-	pad.PaddingTop = UDim.new(margin, 0)
-	pad.PaddingBottom = UDim.new(margin, 0)
-	pad.PaddingLeft = UDim.new(0.04, 0)
-	pad.PaddingRight = UDim.new(0.04, 0)
-	pad.Parent = label
+	-- The letters fill this much of the plate's height (Shared/ArcadeSignPlan.TextFill; the facade says its own).
+	local margin = (1 - (spec.fill or ArcadeSignPlan.TextFill)) / 2
+	local function label(name: string, color: Color3, offset: number, zIndex: number): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.Position = UDim2.fromScale(offset, offset * 2)
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundColor3 = STYLES.plate[1]
+		l.BackgroundTransparency = if zIndex == 1 then 0 else 1
+		l.Text = spec.text
+		l.TextScaled = true
+		l.Font = Enum.Font.Arcade
+		l.TextColor3 = color
+		l.ZIndex = zIndex
+		l.Parent = gui
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop = UDim.new(margin, 0)
+		pad.PaddingBottom = UDim.new(margin, 0)
+		pad.PaddingLeft = UDim.new(0.04, 0)
+		pad.PaddingRight = UDim.new(0.04, 0)
+		pad.Parent = l
+		return l
+	end
+	local shadow = label("Shadow", Color3.new(0, 0, 0), 0.008, 1)
+	shadow.TextTransparency = 0.25
+	local main = label("Text", ACCENTS[spec.accent], 0, 2)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = ACCENTS[spec.accent]
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.55
+	stroke.Parent = main
 end
 
 local function addLight(spec: any, host: BasePart): PointLight
@@ -164,7 +229,23 @@ function ArcadeDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?
 
 	local byName = {}
 	for _, spec in plan.parts do
-		byName[spec.name] = buildPart(spec, group(spec.group), off)
+		if spec.tri then
+			byName[spec.name] = buildTriangle(spec, group(spec.group), off)[1]
+		else
+			byName[spec.name] = buildPart(spec, group(spec.group), off)
+		end
+	end
+	-- Every sign is a Model of its own (Blade_<name>) tagged for the client, which chases the bulbs of those in range
+	-- (client/ArcadeSigns). While the venue is staged the tag waits in a CutoverTag attribute, like the arena's crowd.
+	for name, m in groups do
+		if string.sub(name, 1, 6) == "Blade_" then
+			m:SetAttribute("ArcadeSign", true)
+			if ctx.staged then
+				m:SetAttribute("CutoverTag", Config.ArcadeSigns.Tag)
+			else
+				CollectionService:AddTag(m, Config.ArcadeSigns.Tag)
+			end
+		end
 	end
 	for _, spec in plan.texts do
 		local host = byName[spec.part]

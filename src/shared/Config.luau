@@ -54,6 +54,18 @@ Config.ArenaCrowd = {
 	WaveSeconds = 0.9, -- a cheer takes this long to travel from the stage to the far side
 }
 
+-- The Arcade's hanging signs (VR4 follow-up): a marquee bulb border that chases on the client only
+-- (client/ArcadeSigns, Shared/SignMotion). Static bulbs are built into the staged venue by server/ArcadeDress.
+Config.ArcadeSigns = {
+	Tag = "ArcadeSign", -- on each sign's Model (a CutoverTag while the venue is staged)
+	UpdateHz = 10, -- one shared update loop, never faster than 10 per second
+	ChaseHz = 5, -- steps of the chaser per second (kept between 4 and 10)
+	Period = 3, -- every third bulb is lit
+	Range = 80, -- studs from the camera: farther signs show their bulbs steady
+	MinQuality = 4, -- nothing animates at graphics quality level 3 or below (0 is Automatic)
+	Dim = 0.25, -- an unlit bulb's brightness as a fraction of a lit one
+}
+
 Config.MaxPlayers = 24
 Config.CopiesPerGame = 3
 

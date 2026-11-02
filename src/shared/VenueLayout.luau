@@ -739,12 +739,12 @@ local function buildRedesign()
 	bank(drop, "wall", rowSlots({ -36, -120.3 }, { 9, 0 }, 3, 180))
 	-- Escape Alley: the Video Alley. Wall banks on the east wall and on the west wall's south half,
 	-- facing each other across the spine aisle.
-	local escape = section("Escape Alley", "RunEscape", "VideoAlley", { x = 214, y = 11, z = 4, width = 18, yaw = 0 }, "purple")
+	local escape = section("Escape Alley", "RunEscape", "VideoAlley", { x = 214, y = 11, z = 4, width = 30, yaw = 0 }, "purple")
 	bank(escape, "wall", rowSlots({ 228.3, -107.5 }, { 0, 9 }, 3, -90))
 	bank(escape, "wall", rowSlots({ 228.3, -39.5 }, { 0, 9 }, 5, -90))
 	bank(escape, "wall", rowSlots({ 194.5, -12.5 }, { 0, 9 }, 2, 90))
 	-- Buddy Lounge: the Party Room's south glass. Buddy Nook: Photo and Rest's east wall.
-	local lounge = section("Buddy Lounge", "BrickBuddies", "PartyRoom", { x = 195, y = 14, z = -126, width = 24, yaw = 180 }, "orange")
+	local lounge = section("Buddy Lounge", "BrickBuddies", "PartyRoom", { x = 195, y = 14, z = -126, width = 30, yaw = 180 }, "orange")
 	bank(lounge, "wall", rowSlots({ 180, -126.2 }, { 10, 0 }, 4, 180))
 	local nook = section("Buddy Nook", "BrickBuddies", "PhotoRest", { x = 231, y = 11, z = 65, width = 24, yaw = -90 }, "orange")
 	bank(nook, "wall", rowSlots({ 229.5, 50 }, { 0, 10 }, 3, -90))
@@ -759,7 +759,7 @@ local function buildRedesign()
 			name = "Raceway",
 			gameType = "MountainRacers",
 			zone = "Raceway",
-			sign = { x = 149, y = 15, z = 96, width = 20, yaw = -90 },
+			sign = { x = 149, y = 15, z = 96, width = 24, yaw = -90 },
 			accent = "cyan",
 			banks = {},
 		},
@@ -768,8 +768,8 @@ local function buildRedesign()
 			name = "Sports Court",
 			gameType = "BasketToss",
 			zone = "SportsCourt",
-			sign = { x = 16, y = 18, z = 6, width = 24, yaw = 90 },
-			accent = "magenta",
+			sign = { x = 16, y = 18, z = 6, width = 30, yaw = 90 },
+			accent = "red",
 			banks = {},
 		},
 	}

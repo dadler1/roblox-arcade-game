@@ -514,10 +514,10 @@ Every entry of `layout.sections` has a sign hook (section 16); VR4 hangs one dou
 | --- | --- | --- | --- |
 | Snake Square | Entrance Plaza (40) | 66, 20, 40.5, 28, 0 | lime |
 | Drop Corner | Retro Corner (14) | 0, 11, -174.5, 24, 0 | sun |
-| Escape Alley | Video Alley (14) | 214, 11, 4, 18, 0 | purple |
-| Buddy Lounge | Party Room (20) | 195, 14, -126, 24, 180 | orange |
+| Escape Alley | Video Alley (14) | 214, 11, 4, 30, 0 | purple |
+| Buddy Lounge | Party Room (20) | 195, 14, -126, 30, 180 | orange |
 | Buddy Nook | Photo and Rest (16) | 231, 11, 65, 24, -90 | orange |
-| Raceway (`roomSigns`) | Raceway (24) | 149, 15, 96, 20, -90 | cyan |
-| Sports Court (`roomSigns`) | Sports Court (36) | 16, 18, 6, 24, 90 | magenta |
+| Raceway (`roomSigns`) | Raceway (24) | 149, 15, 96, 24, -90 | cyan |
+| Sports Court (`roomSigns`) | Sports Court (36) | 16, 18, 6, 30, 90 | red |
 
-The Raceway blade hangs over the approach to the rigs, facing the plaza (west), 6 clear of the start gantry's end (x 155) and 5 from the colonnade column at (144, 92); the Sports Court blade hangs at the mouth of the court beside the loop's SW leg, facing the loop. A blade is `0.15 x width` tall (3.2 to 4.4) and 0.5 thick, its chains reach the ceiling, its bottom is 8 or more above the floor. Spec (`tests/specs/arcadedress.spec.luau`): one blade per entry, a unique name of 12 characters or fewer, an accent from the palette, the hook and both ends of the blade inside the room, a chain of at least 1 under the ceiling.
+The Raceway blade hangs over the approach to the rigs, facing the plaza (west), 6 clear of the start gantry's end (x 155) and 5 from the colonnade column at (144, 92); the Sports Court blade hangs at the mouth of the court beside the loop's SW leg, facing the loop. **VR4 follow-up (Daniel: "text on a rectangle, not a sign at an arcade"):** each sign is now a themed arcade sign (`src/shared/ArcadeSignPlan.luau`): its own shape (Snake Square a pill, Drop Corner a clipped-corner ticket with a perforation, Escape Alley an arrow with caution chevrons, Buddy Lounge a stepped theatre arch, Buddy Nook a scalloped awning, Raceway a checker-edged board, Sports Court a ball and a hoop), a marquee bulb border, a dark text plate with glow-stroked neon lettering and a drop shadow, a colour edge light under it, and a pixel icon (a snake and its apple, falling candy blocks, a runner, two figures holding hands, two hearts, a checkered flag with a speed dial, a ball with a hoop). The widths of Escape Alley (18), Buddy Lounge (24), the Raceway (20) and the Sports Court (24) grew to 30, 30, 24 and 30 so the bigger icons leave the name its room; positions and heights are unchanged. A sign is at most 4.6 tall (3.6 under the 14-high ceilings, 5.2 for the awning), its chains (2 or 4) reach the ceiling, its lowest edge is 8 or more above the floor. Spec (`tests/specs/arcadedress.spec.luau`): one blade per entry, a unique name of 12 characters or fewer, an accent from the palette, the hook and both ends of the blade inside the room, a chain of at least 1 under the ceiling.

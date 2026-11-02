@@ -22,6 +22,7 @@
 
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local VenueLayout = require(script.Parent:FindFirstChild("VenueLayout") or game.ReplicatedStorage.Shared.VenueLayout)
+local ArcadeSignPlan = require(script.Parent:FindFirstChild("ArcadeSignPlan") or game.ReplicatedStorage.Shared.ArcadeSignPlan)
 
 local ArcadeDressPlan = {}
 
@@ -31,15 +32,9 @@ ArcadeDressPlan.LightBudget = 18
 -- How many BaseParts a stamp of each template makes (the generator splits a model into named parts).
 ArcadeDressPlan.MeshParts = { Bench = 3, Bin = 3, GiantJoystick2 = 6 }
 
-ArcadeDressPlan.Accents = { lime = true, sun = true, purple = true, orange = true, cyan = true, magenta = true }
+ArcadeDressPlan.Accents = { lime = true, sun = true, purple = true, orange = true, cyan = true, magenta = true, red = true }
 
--- Blades ------------------------------------------------------------------------------------------------
-local BLADE_HEIGHT_PER_WIDTH = 0.15
-local BLADE_MIN_HEIGHT, BLADE_MAX_HEIGHT = 3.2, 4.4
-ArcadeDressPlan.BladeParts = 7 -- panel, four frame bars, two chains
-ArcadeDressPlan.BladeTextFill = 0.62 -- the label's letters are this much of the panel's height at most
--- The Arcade font's mean advance, as a fraction of its em, for working out how big a word can be in a width.
-ArcadeDressPlan.FontAdvance = 0.6
+-- Signs (Shared/ArcadeSignPlan): the hanging signs ---------------------------------------------------------
 -- A capital's height as a fraction of its line (what a TextScaled label's size is): about two thirds in the Arcade font
 -- (read off screenshots). "Readable" below means the capitals, not the line.
 ArcadeDressPlan.CapRatio = 0.65
@@ -54,18 +49,6 @@ end
 function ArcadeDressPlan.pixels(studs: number, distance: number, viewport: number?, fov: number?): number
 	local height = viewport or 381 -- phone landscape, 750 x 381
 	return studs / (2 * distance * math.tan(math.rad((fov or 70) / 2))) * height
-end
-
-function ArcadeDressPlan.bladeHeight(width: number): number
-	return math.clamp(width * BLADE_HEIGHT_PER_WIDTH, BLADE_MIN_HEIGHT, BLADE_MAX_HEIGHT)
-end
-
--- The tallest the letters of `text` can be on a blade `width` wide: by the panel's height, or by the
--- width the word needs.
-function ArcadeDressPlan.bladeLetterHeight(text: string, width: number): number
-	local byHeight = ArcadeDressPlan.bladeHeight(width) * ArcadeDressPlan.BladeTextFill
-	local byWidth = width * 0.92 / (math.max(#text, 1) * ArcadeDressPlan.FontAdvance)
-	return math.min(byHeight, byWidth)
 end
 
 -- Helpers -------------------------------------------------------------------------------------------------
@@ -123,11 +106,6 @@ local function box(
 	return part
 end
 
--- A plain id from a name: no spaces.
-local function slug(name: string): string
-	return (string.gsub(name, "[^%w]", ""))
-end
-
 -- Blades ------------------------------------------------------------------------------------------------
 
 -- The entries that get a blade: the sections, then the room signs (the Raceway and the Sports Court have no
@@ -143,52 +121,11 @@ function ArcadeDressPlan.bladeEntries(layout: any): { any }
 	return out
 end
 
-local function addBlade(plan: any, layout: any, e: any)
-	local s = e.sign
-	local ceiling = layout.ceilingY[e.zone]
-	local h = ArcadeDressPlan.bladeHeight(s.width)
-	local id = "Blade_" .. slug(e.name)
-	local ux, uz = math.cos(math.rad(s.yaw)), -math.sin(math.rad(s.yaw)) -- the panel's own x axis
-	local accent = e.accent
-	local style = ArcadeDressPlan.accentStyle(accent)
-	local function at(along: number, y: number): (number, number, number)
-		return s.x + ux * along, y, s.z + uz * along
-	end
-	local x, y, z = at(0, s.y)
-	box(plan, id .. "_Panel", "Blades", "panel", x, y, z, s.width, h, 0.5, s.yaw)
-	x, y, z = at(0, s.y + h / 2 - 0.12)
-	box(plan, id .. "_FrameTop", "Blades", style, x, y, z, s.width, 0.24, 0.66, s.yaw)
-	x, y, z = at(0, s.y - h / 2 + 0.12)
-	box(plan, id .. "_FrameBottom", "Blades", style, x, y, z, s.width, 0.24, 0.66, s.yaw)
-	for k, side in { -1, 1 } do
-		x, y, z = at(side * (s.width / 2 - 0.12), s.y)
-		box(plan, id .. "_FrameSide" .. k, "Blades", style, x, y, z, 0.24, h, 0.66, s.yaw)
-	end
-	local chain = ceiling - (s.y + h / 2)
-	for k, side in { -1, 1 } do
-		x, y, z = at(side * (s.width / 2 - 2), s.y + h / 2 + chain / 2)
-		box(plan, id .. "_Chain" .. k, "Blades", "chain", x, y, z, 0.2, chain, 0.2, s.yaw)
-	end
-	local text = string.upper(e.name)
-	for _, face in { "Front", "Back" } do
-		table.insert(plan.texts, { part = id .. "_Panel", face = face, text = text, accent = accent, font = "Arcade" })
-	end
-	table.insert(plan.lights, { id = id .. "_Fill", host = id .. "_FrameBottom", role = "Fill", color = accent, brightness = 1.1, range = 26 })
-	table.insert(plan.blades, {
-		id = id,
-		name = e.name,
-		text = text,
-		zone = e.zone,
-		accent = accent,
-		x = s.x,
-		y = s.y,
-		z = s.z,
-		width = s.width,
-		height = h,
-		yaw = s.yaw,
-		ceiling = ceiling,
-		letter = ArcadeDressPlan.bladeLetterHeight(text, s.width),
-	})
+-- The distance from (x, z) to the centre line of a sign (the segment along its width).
+function ArcadeDressPlan.distanceToSign(b: any, x: number, z: number): number
+	local ux, uz = math.cos(math.rad(b.yaw)), -math.sin(math.rad(b.yaw))
+	local f = math.clamp((x - b.x) * ux + (z - b.z) * uz, -b.width / 2, b.width / 2)
+	return math.sqrt((x - (b.x + ux * f)) ^ 2 + (z - (b.z + uz * f)) ^ 2)
 end
 
 -- The facade -----------------------------------------------------------------------------------------------
@@ -231,7 +168,7 @@ local function addFacade(plan: any)
 	end
 	-- The sign band: the blockout's FacadeMarquee box (recoloured by the dresser) carries a dark panel with the name.
 	box(plan, "Facade_Board", "Facade", "panel", f.x, f.bandY, f.bandZ + 0.1, f.bandWidth - 4, f.bandHeight - 1.6, 0.14)
-	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "MOG ARCADE", accent = "magenta", font = "Arcade" })
+	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "MOG ARCADE", accent = "magenta", font = "Arcade", fill = 0.62 })
 	local half = f.bandWidth / 2
 	box(plan, "Facade_FrameTop", "Facade", "neonCyan", f.x, f.bandY + f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
 	box(plan, "Facade_FrameBottom", "Facade", "neonCyan", f.x, f.bandY - f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
@@ -365,7 +302,7 @@ ArcadeDressPlan.Memphis = {
 	},
 	inset = 6, -- from a room's wall
 	spacing = 11, -- between two shapes
-	fromBlade = 7, -- from a blade (only the shapes in the blade's own room matter)
+	fromBlade = 4, -- from a sign's centre line, along its whole width (only the shapes in the sign's own room matter)
 	fromColumn = 4,
 	lowestBottom = 9.5, -- a shape's underside is at least this high (head height 5, a jump 7.5)
 	tube = 0.28,
@@ -416,7 +353,7 @@ local function addMemphis(plan: any, layout: any)
 				ok = ok and (p.x - x) ^ 2 + (p.z - z) ^ 2 >= cfg.spacing ^ 2
 			end
 			for _, b in plan.blades do
-				ok = ok and (b.zone ~= room.zone or (b.x - x) ^ 2 + (b.z - z) ^ 2 >= cfg.fromBlade ^ 2)
+				ok = ok and (b.zone ~= room.zone or ArcadeDressPlan.distanceToSign(b, x, z) >= cfg.fromBlade)
 			end
 			for _, c in columns do
 				ok = ok and (c.x - x) ^ 2 + (c.z - z) ^ 2 >= (cfg.fromColumn + c.size / 2) ^ 2
@@ -633,7 +570,7 @@ end
 function ArcadeDressPlan.build(layout: any, ledDashes: any?): any
 	local plan = { parts = {}, meshes = {}, texts = {}, lights = {}, blades = {}, memphis = {}, unplaced = {} }
 	for _, e in ArcadeDressPlan.bladeEntries(layout) do
-		addBlade(plan, layout, e)
+		ArcadeSignPlan.add(plan, layout, e, ArcadeDressPlan.accentStyle)
 	end
 	addFacade(plan)
 	addLeds(plan, layout, ledDashes)
@@ -644,7 +581,10 @@ function ArcadeDressPlan.build(layout: any, ledDashes: any?): any
 end
 
 function ArcadeDressPlan.partCount(plan: any): number
-	local n = #plan.parts
+	local n = 0
+	for _, p in plan.parts do
+		n += if p.tri then 2 else 1
+	end
 	for _, m in plan.meshes do
 		n += ArcadeDressPlan.MeshParts[m.template] or 1
 	end
