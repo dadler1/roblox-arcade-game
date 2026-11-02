@@ -35,6 +35,8 @@ local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 -- temp folder; the real one lives in ReplicatedStorage.Shared).
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local Venue = require(script.Parent.Venue)
+local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
+local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 
 local VenueV2 = {}
 
@@ -87,6 +89,15 @@ local function greyOut(model: Model)
 	end
 end
 
+-- The marquee colour of each cabinet game (the identity colours of docs/arcade-redesign.md section 2).
+local STATION_GLOW = {
+	Snake = VenueStyle.Lime,
+	BrickBuddies = VenueStyle.Orange,
+	SnackDrop = VenueStyle.Sun,
+	RunEscape = VenueStyle.Purple,
+	MountainRacers = VenueStyle.Cyan,
+}
+
 local BOARD_GAMES = { Checkers = true, Mancala = true, FourInRow = true }
 local CABINET_GAMES = { Snake = true, SnackDrop = true, RunEscape = true, BrickBuddies = true }
 
@@ -109,6 +120,10 @@ local function buildStation(parent: Instance, slot: any, cf: CFrame): Model
 	local model = parent:FindFirstChild(slot.name)
 	assert(model and model:IsA("Model"), "the station builder made no model called " .. slot.name)
 	greyOut(model)
+	if Config.Venue.DressStations then
+		-- The generated shells (VR2/VR4); a station without a template stays a grey shell.
+		VenueKit.dress(model, gameType, STATION_GLOW[gameType] or VenueStyle.Cyan)
+	end
 	pcall(function()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- a seat and its prompt arrive together
 	end)

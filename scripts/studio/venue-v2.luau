@@ -44,7 +44,7 @@ local function loadModules()
 	temp.Name = "VenueV2Temp"
 	temp.Parent = ServerStorage
 	local server = ServerScriptService.Server
-	for _, source in { server.VenueV2, server.Venue, server.ArcadeUpgrade, ReplicatedStorage.Shared.VenueBlockout } do
+	for _, source in { server.VenueV2, server.Venue, server.ArcadeUpgrade, server.VenueKit, ReplicatedStorage.Shared.VenueBlockout } do
 		source:Clone().Parent = temp
 	end
 	return require(temp.VenueV2), temp

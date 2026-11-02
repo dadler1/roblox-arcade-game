@@ -16,6 +16,7 @@ Config.Venue = {
 	-- The redesign's grey blockout (VenueV2): built beside the live venue until the VR9 cutover.
 	StagedFolder = "VenueV2", -- Workspace.VenueV2
 	StagedOffsetX = 1000, -- studs on X from its final place, clear of the live venue
+	DressStations = false, -- VenueV2 dresses its stations with the ArcadeKit shells (VenueKit); off until the kit is ready
 	-- Heights of the blockout's doors and rails (docs/venue-layout-v2.md; walls and ceilings carry their own).
 	Heights = {
 		Door = 14, -- an inner door's opening, when the gate gives no top
