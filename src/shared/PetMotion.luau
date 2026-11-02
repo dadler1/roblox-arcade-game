@@ -2,7 +2,8 @@
 -- The motion of a following pet: a bob, a sway, a lean and trail into the
 -- player's movement, a lazy drift for some styles, a springy hop when the
 -- player jumps, and a cute idle trick now and then while the player stands
--- still (a wiggle, a twirl, two hops, a nod, a nuzzle toward the player). Pure,
+-- still (a wiggle, a twirl, two hops, a nod, a nuzzle toward the player, and for
+-- the bolder pets a flip or a lap around its spot). Pure,
 -- so Lune can test it; the client's PetAnimator feeds it the player's velocity
 -- each frame and writes the result to the pet's anchor.
 --
@@ -81,6 +82,10 @@ local function trickPose(name: string, u: number, t: number): (number, number, n
 		return 0, spec.height * math.abs(math.sin(math.pi * spec.hops * u)), 0, 0, 0, 0
 	elseif name == "Nod" then
 		return 0, 0, 0, -spec.pitch * math.sin(TAU * spec.nods * u) * env, 0, 0
+	elseif name == "Flip" then
+		return 0, spec.hop * env, 0, -TAU * (u * u * (3 - 2 * u)), 0, 0
+	elseif name == "Orbit" then
+		return spec.radius * (math.cos(TAU * u) - 1), 0, spec.radius * math.sin(TAU * u), 0, 0, 0
 	elseif name == "Nuzzle" then
 		return -spec.toward * env, spec.bob * math.sin(TAU * 4 * u) * env, -spec.toward * 0.6 * env, 0, 0, 0
 	end

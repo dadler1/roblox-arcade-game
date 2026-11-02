@@ -174,13 +174,14 @@ return function(t)
 		for trick, spec in C.Tricks do
 			local state = PetMotion.newState(9)
 			local input = { forward = 0, side = 0, tricks = { trick } }
-			local maxOffset, maxYaw, playedFor = 0, 0, 0
+			local maxOffset, maxYaw, maxPitch, playedFor = 0, 0, 0, 0
 			for _ = 1, 60 * 40 do
 				local pose = PetMotion.step(state, "Float", 1 / 60, input)
 				if state.trick == trick then
 					playedFor += 1 / 60
 					maxOffset = math.max(maxOffset, math.abs(pose.x - state.trailX), math.abs(pose.y), math.abs(pose.z))
 					maxYaw = math.max(maxYaw, math.abs(pose.yaw))
+					maxPitch = math.max(maxPitch, math.abs(pose.pitch))
 				end
 			end
 			t.check(trick .. " plays", playedFor > 0)
@@ -188,6 +189,12 @@ return function(t)
 			t.check(trick .. " stays small", maxOffset < 2)
 			if trick == "Twirl" then
 				t.check("Twirl turns all the way round", maxYaw > math.pi * 1.8)
+			end
+			if trick == "Flip" then
+				t.check("Flip rotates all the way over", maxPitch > math.pi * 1.8)
+			end
+			if trick == "Orbit" then
+				t.check("Orbit goes out and comes back", maxOffset > spec.radius * 1.5)
 			end
 		end
 

@@ -474,6 +474,8 @@ Config.PetMotion = {
 		Hop = { dur = 1.2, height = 0.55, hops = 2 }, -- two quick hops
 		Nod = { dur = 1.4, pitch = 0.3, nods = 2 }, -- a "yes" nod
 		Nuzzle = { dur = 2.2, toward = 1.3, bob = 0.12 }, -- floats over to its player and back
+		Flip = { dur = 1.0, hop = 0.5 }, -- a forward flip, for the bolder pets
+		Orbit = { dur = 1.8, radius = 0.9 }, -- a quick lap around its spot, for the bolder pets
 	},
 	Styles = {
 		-- A slow bob and sway, leaning into the player's movement.

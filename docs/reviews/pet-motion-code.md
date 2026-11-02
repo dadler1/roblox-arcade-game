@@ -31,3 +31,16 @@ Checked and fine (no finding):
 - Twirl yaw is continuous within a frame step below π, and the pose after the trick ends equals the baseline pose.
 - A NaN `dt` and a NaN `seed` give finite poses.
 - `Config` rule for `PetHover` clamp, once added.
+
+## Pass 2: Flip and Orbit (uncommitted change; pass 2 of 2)
+`scripts/check.sh`: 13247 checks, 0 failed. Trends brief current (review again by 2026-12-31). No Blocker or Major. Verdict: ready.
+
+| Severity | file:line | Finding |
+| --- | --- | --- |
+| Minor | PetMotion.luau:85-88 (Orbit) | Orbit speed is a constant r*2*pi/dur = 0.9*6.283/1.8 = 3.14 studs/s, but at u=0 and u=1 the velocity steps between 0 and 3.14 (z direction). Position is continuous (cos-1 and sin are 0 at both ends), so there is no snap, only an abrupt start and stop of motion. Acceptable and small. An envelope on the angle (smoothstep of u) would remove it. |
+| Minor | PetMotion.luau:85 (Flip) | Peak angular speed is 1.5*2*pi/1.0 = 9.42 rad/s at u=0.5 (smoothstep slope 1.5). The pose is exactly 0 at u=0 and -2*pi at u=1 (same orientation as rest), with zero angular velocity at both ends, so it starts and ends at rest. Per-frame rotation is 0.157 rad at 60 fps and stays under pi until the frame rate drops below about 3 fps, so the constraint picking the wrong direction needs a near-frozen client. PetAnimator.client.luau:64 writes `anchor.CFrame` directly with `CFrame.Angles(pose.pitch, ...)`. I found no AlignOrientation in src/client, so the 45 responsiveness lives elsewhere (not in the diff). If a follower constraint tracks the anchor, its lag (about 1/45 s) is small against the 9.4 rad/s rate, and it can only go the wrong way if a single frame step passes pi. |
+| Info | Studio note | "Pitch over 1.5 rad" is the Euler readout saturating at pi/2 (GetEulerAnglesXYZ). The real rotation is 2*pi, and the spec reads `pose.pitch`, not Euler angles. |
+
+Bounds: Flip lifts at most 0.5 studs (hop*sin). Orbit stays within a circle of radius 0.9 centred 0.9 studs from the spot, so up to 1.8 studs from the home point (dx in [-1.8, 0], dz in [-0.9, 0.9]); the measured dx 1.61 and dz 0.73 are samples below those maxima. Orbit moves the pet through the player's side space but pets don't collide, so this is only visual.
+
+Spec coverage: Flip is checked for maxPitch > 1.8*pi (a real check, since it only passes with a full rotation). Orbit is checked for maxOffset > 1.5*radius = 1.35 (met, max 1.8). The existing generic checks cover "finishes at rest" and the per-trick offset bound. Not covered (optional): Flip pitch step per frame below pi, Orbit speed bound, and exact pose equality at u=0 and u=1.
