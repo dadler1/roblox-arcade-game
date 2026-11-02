@@ -711,8 +711,8 @@ local function buildRedesign()
 	-- `sign` is the hook for the wayfinding blade (VR4): where it hangs and how wide it is, with the
 	-- yaw the sign faces (the same convention as a station's).
 	local sections = {}
-	local function section(name: string, gameType: string, zone: string, sign: any): any
-		local entry = { name = name, gameType = gameType, zone = zone, sign = sign, banks = {} }
+	local function section(name: string, gameType: string, zone: string, sign: any, accent: string): any
+		local entry = { name = name, gameType = gameType, zone = zone, sign = sign, accent = accent, banks = {} }
 		table.insert(sections, entry)
 		return entry
 	end
@@ -728,26 +728,51 @@ local function buildRedesign()
 
 	-- Snake Square: the plaza's west flank. One wall bank on the Prize Hall's wall and an island of
 	-- two back-to-back rows, both facing the plaza's open floor. The original pod stays on the axis.
-	local snake = section("Snake Square", "Snake", "EntrancePlaza", { x = 66, y = 20, z = 40.5, width = 28, yaw = 0 })
+	local snake = section("Snake Square", "Snake", "EntrancePlaza", { x = 66, y = 20, z = 40.5, width = 28, yaw = 0 }, "lime")
 	bank(snake, "wall", rowSlots({ 50, 48.5 }, { 0, 9 }, 3, 90))
 	bank(snake, "island", rowSlots({ 62, 36.5 }, { 9, 0 }, 2, 180))
 	bank(snake, "island", rowSlots({ 62, 40.5 }, { 9, 0 }, 2, 0))
 	-- Drop Corner: the Retro Corner. The ring round the hanging CRT cluster goes on clockwise, and a
 	-- wall bank stands on the corner's south wall, facing the cluster.
-	local drop = section("Drop Corner", "SnackDrop", "RetroCorner", { x = 0, y = 11, z = -174.5, width = 24, yaw = 0 })
+	local drop = section("Drop Corner", "SnackDrop", "RetroCorner", { x = 0, y = 11, z = -174.5, width = 24, yaw = 0 }, "sun")
 	bank(drop, "ring", arcSlots({ 0, -146 }, 24, { -26.6, -48.2, -69.8 }))
 	bank(drop, "wall", rowSlots({ -36, -120.3 }, { 9, 0 }, 3, 180))
 	-- Escape Alley: the Video Alley. Wall banks on the east wall and on the west wall's south half,
 	-- facing each other across the spine aisle.
-	local escape = section("Escape Alley", "RunEscape", "VideoAlley", { x = 214, y = 11, z = 4, width = 18, yaw = 0 })
+	local escape = section("Escape Alley", "RunEscape", "VideoAlley", { x = 214, y = 11, z = 4, width = 18, yaw = 0 }, "purple")
 	bank(escape, "wall", rowSlots({ 228.3, -107.5 }, { 0, 9 }, 3, -90))
 	bank(escape, "wall", rowSlots({ 228.3, -39.5 }, { 0, 9 }, 5, -90))
 	bank(escape, "wall", rowSlots({ 194.5, -12.5 }, { 0, 9 }, 2, 90))
 	-- Buddy Lounge: the Party Room's south glass. Buddy Nook: Photo and Rest's east wall.
-	local lounge = section("Buddy Lounge", "BrickBuddies", "PartyRoom", { x = 195, y = 14, z = -126, width = 24, yaw = 180 })
+	local lounge = section("Buddy Lounge", "BrickBuddies", "PartyRoom", { x = 195, y = 14, z = -126, width = 24, yaw = 180 }, "orange")
 	bank(lounge, "wall", rowSlots({ 180, -126.2 }, { 10, 0 }, 4, 180))
-	local nook = section("Buddy Nook", "BrickBuddies", "PhotoRest", { x = 231, y = 11, z = 65, width = 24, yaw = -90 })
+	local nook = section("Buddy Nook", "BrickBuddies", "PhotoRest", { x = 231, y = 11, z = 65, width = 24, yaw = -90 }, "orange")
 	bank(nook, "wall", rowSlots({ 229.5, 50 }, { 0, 10 }, 3, -90))
+
+	-- Room signs (VR4): the Raceway and the Sports Court have no section (a section is a themed area of
+	-- one cabinet game, made of added copies), but their rooms get the same wayfinding blade: the same
+	-- entry shape as a section (`sign` is where it hangs, its width and the yaw it faces; `accent` its
+	-- colour), with no banks.
+	local roomSigns = {
+		-- The Raceway: over the approach to the rigs (the start gantry at x 155 to 189 is behind it), facing the plaza (west), 15 up under the 24-high ceiling.
+		{
+			name = "Raceway",
+			gameType = "MountainRacers",
+			zone = "Raceway",
+			sign = { x = 149, y = 15, z = 96, width = 20, yaw = -90 },
+			accent = "cyan",
+			banks = {},
+		},
+		-- The Sports Court: at the mouth of the court beside the loop's SW leg, facing the loop (east), under the 36-high ceiling.
+		{
+			name = "Sports Court",
+			gameType = "BasketToss",
+			zone = "SportsCourt",
+			sign = { x = 16, y = 18, z = 6, width = 24, yaw = 90 },
+			accent = "magenta",
+			banks = {},
+		},
+	}
 
 	-- The arena rotunda (section 7) ------------------------------------------------------------
 	local rimPoly = { { 76, -114 }, { 124, -114 }, { 156, -82 }, { 156, -34 }, { 124, -2 }, { 76, -2 }, { 44, -34 }, { 44, -82 } }
@@ -1058,6 +1083,7 @@ local function buildRedesign()
 		stations = stations,
 		reserved = reserved,
 		sections = sections,
+		roomSigns = roomSigns,
 		arena = arena,
 		hooks = hooks,
 		grades = grades,

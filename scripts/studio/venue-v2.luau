@@ -2,7 +2,9 @@
 -- Paste into execute_luau (Edit datamodel; `teleport` runs in the Server datamodel of a playtest).
 -- Set MODE first:
 --   "build"     builds Workspace.VenueV2 at +Config.Venue.StagedOffsetX on X (replacing an old one) and
---               returns part, light and station counts and a per-zone summary
+--               returns part, light and station counts and a per-zone summary. The DRESS_ARENA,
+--               DRESS_STATIONS and DRESS_ARCADE flags below switch Config.Venue.DressArena, DressStations
+--               and DressArcade on for this build only (all three default to false in Config)
 --   "check"     re-reads the existing VenueV2: counts, missing names, tags (none while staged) and the
 --               sightline and camera raycasts
 --   "clear"     deletes Workspace.VenueV2
@@ -17,6 +19,8 @@
 local MODE = "build"
 local ZONE = "Lobby"
 local DRESS_ARENA = true -- build: dress the Mog Arena as a film set (ArenaDress; needs the VR3 templates in ServerStorage.ArcadeKit)
+local DRESS_STATIONS = true -- build: cabinet shells, racers, hoop machines and air hockey tables from ServerStorage.ArcadeKit (VenueKit; VR2 and VR4)
+local DRESS_ARCADE = true -- build: the Arcade floor (ArcadeDress: facade, section blades, joystick, Memphis, LEDs, gold path, benches, bins; VR4 templates)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -52,6 +56,8 @@ local function loadModules()
 		server.QuestBoardBuild,
 		server.VenueKit,
 		server.ArenaDress,
+		server.ArcadeDress,
+		ReplicatedStorage.Shared.ArcadeDressPlan,
 		ReplicatedStorage.Shared.VenueBlockout,
 		ReplicatedStorage.Shared.ArenaKitPlan,
 		ReplicatedStorage.Shared.CrowdPlan,
@@ -118,6 +124,23 @@ local function describe(V2, root)
 		end
 	end
 	table.insert(out, ("arena (MogArena_Staged): %d parts incl. %d fans (%d without the crowd), %d lights, Dress model: %s"):format(arenaParts, fanCount, arenaParts - fanCount, arenaLights, tostring(arena and arena:FindFirstChild("Dress") ~= nil)))
+	-- The Arcade without the arena (budget: 1,900 parts, 18 lights), the cabinet shells and the dressing (VR4).
+	local aParts, aLights, shells, dressParts = 0, 0, 0, 0
+	for _, d in if root:FindFirstChild("Arcade") then root.Arcade:GetDescendants() else {} do
+		if not (arena and d:IsDescendantOf(arena)) then
+			if d:IsA("BasePart") then
+				aParts += 1
+				if d:FindFirstAncestor("ArcadeDress") then
+					dressParts += 1
+				end
+			elseif d:IsA("Light") then
+				aLights += 1
+			elseif d:IsA("Model") and d.Name == "Shell" and d:GetAttribute("Look") then
+				shells += 1
+			end
+		end
+	end
+	table.insert(out, ("Arcade without the arena: %d parts (%d of them ArcadeDress), %d lights; %d station shells with a Look"):format(aParts, dressParts, aLights, shells))
 	local missing = V2.missing(root, layout)
 	table.insert(out, if #missing == 0 then "names: every required name is there" else "MISSING: " .. table.concat(missing, ", "))
 	return out
@@ -157,10 +180,12 @@ elseif MODE == "build" then
 		existing:Destroy()
 	end
 	local started = os.clock()
-	local wasDressing = Config.Venue.DressArena
+	local was = { arena = Config.Venue.DressArena, stations = Config.Venue.DressStations, arcade = Config.Venue.DressArcade }
 	Config.Venue.DressArena = DRESS_ARENA
+	Config.Venue.DressStations = DRESS_STATIONS
+	Config.Venue.DressArcade = DRESS_ARCADE
 	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
-	Config.Venue.DressArena = wasDressing
+	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade = was.arena, was.stations, was.arcade
 	if not ok then
 		temp:Destroy()
 		return "build failed: " .. tostring(root)

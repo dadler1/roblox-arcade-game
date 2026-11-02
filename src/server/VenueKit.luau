@@ -22,6 +22,8 @@ local VenueKit = {}
 local RACERS = { MountainRacers = true }
 local WIDE_FROM = 6.5 -- a Body this wide (two-seat cabinets) takes the wide shell
 local MAX_OVERHANG = 0.5 -- a shell may be this much wider than its Body (VR2 acceptance)
+local POD_FROM = 12 -- a racing Body this wide (the 4-seat rig) takes two rigs side by side
+local POD_WIDTH = 8 -- one rig per this much Body width
 
 function VenueKit.folder(): Instance?
 	return ServerStorage:FindFirstChild("ArcadeKit")
@@ -88,7 +90,7 @@ VenueKit.bounds = bounds
 local function scaleAbout(model: Instance, centre: Vector3, factor: number)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			local offset = d.Position - centre
+			local offset = d.CFrame.Position - centre
 			local rotation = d.CFrame.Rotation
 			d.Size = d.Size * factor
 			d.CFrame = CFrame.new(centre + offset * factor) * rotation
@@ -125,8 +127,17 @@ end
 
 -- A copy of the template, uniformly scaled to `height`, anchored and inert, standing on the floor with its
 -- bottom centre at `floorPoint` and its front facing the +Z of `facing` (a CFrame's rotation).
-function VenueKit.place(templateName: string, parent: Instance, floorPoint: Vector3, facing: CFrame, height: number, maxWidth: number?): Model?
-	local template = VenueKit.template(templateName)
+function VenueKit.place(
+	templateName: string,
+	parent: Instance,
+	floorPoint: Vector3,
+	facing: CFrame,
+	height: number,
+	maxWidth: number?,
+	lookup: ((string) -> Model?)?
+): Model?
+	local find = lookup or VenueKit.template
+	local template = find(templateName)
 	if not template then
 		return nil
 	end
@@ -154,7 +165,7 @@ function VenueKit.place(templateName: string, parent: Instance, floorPoint: Vect
 	local turn = facing.Rotation * CFrame.Angles(0, math.pi, 0)
 	for _, d in shell:GetDescendants() do
 		if d:IsA("BasePart") then
-			local rel = d.Position - centre
+			local rel = d.CFrame.Position - centre
 			d.CFrame = CFrame.new(floorPoint) * turn * CFrame.new(rel) * d.CFrame.Rotation
 			d.Anchored = true
 			d.CanCollide = false
@@ -185,40 +196,8 @@ local function screenText(target: BasePart, face: Enum.NormalId, text: string, c
 	label.Parent = gui
 end
 
--- Dresses one station model (the one Venue.cabinet / Venue.racingRig built) with its shell. `glow` is the
--- game's identity colour for the marquee. Returns the shell, or nil if there is no template or no Body.
-function VenueKit.dress(station: Model, gameType: string, glow: Color3, index: number?, shift: number?): Model?
-	local body = station:FindFirstChild("Body")
-	if not body or not body:IsA("BasePart") then
-		return nil
-	end
-	local name = VenueKit.variantFor(gameType, body.Size.X, index or 1, shift)
-	if not name or not VenueKit.template(name) then
-		name = VenueKit.templateFor(gameType, body.Size.X)
-	end
-	if not name or not VenueKit.template(name) then
-		return nil
-	end
-	local floorPoint = body.Position - Vector3.new(0, body.Size.Y / 2, 0)
-	-- A station built by Venue.cabinet may already wear the AO1 shell: ours replaces it, never doubles it.
-	for _, child in station:GetChildren() do
-		if child.Name == "Shell" then
-			child:Destroy()
-		end
-	end
-	local shell = VenueKit.place(name, station, floorPoint, body.CFrame.Rotation, body.Size.Y, body.Size.X + MAX_OVERHANG)
-	if not shell then
-		return nil
-	end
-	shell:SetAttribute("Look", name)
-	-- The old look goes; Body stays (collidable, invisible), and so do the seats and the Screen part.
-	body.Transparency = 1
-	for _, d in station:GetChildren() do
-		if d:IsA("BasePart") and (d.Name == "Marquee" or d.Name == "Panel" or d.Name == "Glow") then
-			d:Destroy()
-		end
-	end
-	-- The extents of the shell in the Body's frame (+Z is the front).
+-- The extents of a shell in `frame`'s space (the frame's +Z is the front), as lo and hi corners.
+function VenueKit.extents(shell: Instance, frame: CFrame): (Vector3, Vector3)
 	local lo = Vector3.new(math.huge, math.huge, math.huge)
 	local hi = -lo
 	for _, d in shell:GetDescendants() do
@@ -227,7 +206,7 @@ function VenueKit.dress(station: Model, gameType: string, glow: Color3, index: n
 			for _, sx in { -1, 1 } do
 				for _, sy in { -1, 1 } do
 					for _, sz in { -1, 1 } do
-						local p = body.CFrame:PointToObjectSpace(d.CFrame:PointToWorldSpace(Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)))
+						local p = frame:PointToObjectSpace(d.CFrame:PointToWorldSpace(Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)))
 						lo = Vector3.new(math.min(lo.X, p.X), math.min(lo.Y, p.Y), math.min(lo.Z, p.Z))
 						hi = Vector3.new(math.max(hi.X, p.X), math.max(hi.Y, p.Y), math.max(hi.Z, p.Z))
 					end
@@ -235,20 +214,54 @@ function VenueKit.dress(station: Model, gameType: string, glow: Color3, index: n
 			end
 		end
 	end
-	local size = hi - lo
-	local screen = station:FindFirstChild("Screen")
-	if screen and screen:IsA("BasePart") then
-		local depth = SCREEN_DEPTH[name] or 0.5
-		screen.Size = Vector3.new(size.X * SCREEN_WIDE, size.Y * SCREEN_TALL, 0.1)
-		screen.CFrame = body.CFrame * CFrame.new((lo.X + hi.X) / 2, lo.Y + size.Y * SCREEN_HEIGHT, hi.Z - size.Z * depth + 0.08)
+	return lo, hi
+end
+
+local MARQUEE_MIN_HEIGHT = 0.11 -- of the shell's height
+local ADVANCE = 0.55 -- the Arcade font's character width as a fraction of its line height (measured in Studio)
+
+-- How a name is set on a marquee `w` x `h` studs: one line, or two lines when splitting at a space gives bigger
+-- letters. Returns the text to show (with a newline for two lines) and the height of one line in studs.
+function VenueKit.fitText(text: string, w: number, h: number): (string, number)
+	local best = math.min(h, w / (math.max(#text, 1) * ADVANCE))
+	local shown, longest = text, #text
+	for i = 1, #text do
+		if string.sub(text, i, i) == " " then
+			local a, b = string.sub(text, 1, i - 1), string.sub(text, i + 1)
+			local width = math.max(#a, #b, 1)
+			local line = math.min(h / 2, w / (width * ADVANCE))
+			-- bigger letters win; at equal size the more even split (the shorter longest line) does
+			if line > best * 1.05 or (shown ~= text and math.abs(line - best) < 1e-9 and width < longest) then
+				best, shown, longest = line, a .. "\n" .. b, width
+			end
+		end
 	end
-	-- The name goes on the part of the marquee band that is nearest the front: the generator's own part
-	-- names are not reliable ("screen bezel" is often a strip in front of "marquee"), so look at where
-	-- the parts are. The band is the top fifth of the shell, and a part must span most of its width.
+	return shown, best
+end
+
+-- Puts `text` on the marquee of `shell`: a thin dark panel laid on the surface the player sees, with the
+-- name in the arcade font. `frame` is the shell's frame (+Z is the front) and lo / hi its extents there
+-- (VenueKit.extents). The name goes on the part of the marquee band that is nearest the front: the
+-- generator's own part names are not reliable ("screen bezel" is often a strip in front of "marquee"),
+-- so look at where the parts are. The band is the top fifth of the shell, and a part must span most of
+-- its width. Returns the panel, or nil if no ray found a surface.
+function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3, text: string, glow: Color3): Part?
+	local inWorld, found = pcall(shell.IsDescendantOf, shell, workspace) -- (Lune tests have no world: the call fails)
+	if not (inWorld and found) then
+		-- A venue is built before it is parented into the world, and rays only hit the world: note what is
+		-- needed and let VenueKit.finishMarquees (called once the venue is in the workspace) place the panel.
+		shell:SetAttribute("MarqueeText", text)
+		shell:SetAttribute("MarqueeGlow", glow)
+		shell:SetAttribute("MarqueeFrame", frame)
+		shell:SetAttribute("MarqueeLo", lo)
+		shell:SetAttribute("MarqueeHi", hi)
+		return nil
+	end
+	local size = hi - lo
 	local sign, nearest = nil, -math.huge
 	for _, d in shell:GetDescendants() do
 		if d:IsA("BasePart") then
-			local c = body.CFrame:PointToObjectSpace(d.Position)
+			local c = frame:PointToObjectSpace(d.CFrame.Position)
 			local top = c.Y > lo.Y + size.Y * 0.8
 			local wide = math.max(d.Size.X, d.Size.Z) > size.X * 0.7
 			if top and wide and c.Z > nearest then
@@ -257,43 +270,202 @@ function VenueKit.dress(station: Model, gameType: string, glow: Color3, index: n
 		end
 	end
 	sign = sign or partNamed(shell, "marquee")
-	if sign then
-		-- The generated meshes are rounded and slanted, and the generator's part boxes do not follow them,
-		-- so a SurfaceGui on a part face is often buried in the mesh. The name goes on a thin panel laid on
-		-- the surface the player actually sees: found with a ray from the front at the marquee's height.
-		local signAt = body.CFrame:PointToObjectSpace(sign.Position)
-		local origin = body.CFrame * Vector3.new(signAt.X, signAt.Y, hi.Z + 3)
+	if not sign then
+		return nil
+	end
+	-- The generated meshes are rounded and slanted, and the generator's part boxes do not follow them,
+	-- so a SurfaceGui on a part face is often buried in the mesh. The name goes on a thin panel laid on
+	-- the surface the player actually sees: found with a ray from the front at the marquee's height.
+	local signAt = frame:PointToObjectSpace(sign.CFrame.Position)
+	local origin = frame * Vector3.new(signAt.X, signAt.Y, hi.Z + 3)
+	for _, d in shell:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanQuery = true
+		end
+	end
+	local ok, hit = pcall(function() -- (no raycasting outside Studio: Lune tests get no panel)
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = { shell }
-		for _, d in shell:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.CanQuery = true
+		return workspace:Raycast(origin, -frame.ZVector * (size.Z + 6), params)
+	end)
+	for _, d in shell:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanQuery = false
+		end
+	end
+	if not ok or not hit then
+		return nil
+	end
+	local front = frame.ZVector
+	local normal = if hit.Normal:Dot(front) > 0.5 then hit.Normal else front
+	local panel = Instance.new("Part")
+	panel.Name = "MarqueePanel"
+	panel.Anchored = true
+	panel.CanCollide = false
+	panel.CanQuery = false
+	panel.CanTouch = false
+	panel.Massless = true
+	panel.Material = Enum.Material.SmoothPlastic
+	panel.Color = Color3.fromRGB(14, 12, 24)
+	-- (a generated "marquee" part can be a thin strip: the panel is never less than a ninth of the shell tall)
+	panel.Size =
+		Vector3.new(math.min(sign.Size.X, size.X * 0.92) * 0.92, math.max(math.min(sign.Size.Y, size.Y * 0.24) * 0.9, size.Y * MARQUEE_MIN_HEIGHT), 0.05)
+	panel.CFrame = CFrame.lookAt(hit.Position + normal * 0.03, hit.Position + normal * 2)
+	panel.Parent = shell
+	local shown, line = VenueKit.fitText(text, panel.Size.X, panel.Size.Y)
+	panel:SetAttribute("LineHeight", line) -- studs: what the marquee's letters are (their capitals are about 0.7 of it)
+	screenText(panel, Enum.NormalId.Front, shown, glow, Color3.fromRGB(14, 12, 24))
+	return panel
+end
+
+-- Places the marquee panels that were deferred while their venue was not yet in the workspace (see
+-- VenueKit.marquee). Returns how many panels were placed.
+function VenueKit.finishMarquees(root: Instance): number
+	local placed = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("Model") and string.sub(d.Name, 1, 5) == "Shell" and d:GetAttribute("MarqueeText") ~= nil then
+			local text, glow, frame, lo, hi =
+				d:GetAttribute("MarqueeText"),
+				d:GetAttribute("MarqueeGlow"),
+				d:GetAttribute("MarqueeFrame"),
+				d:GetAttribute("MarqueeLo"),
+				d:GetAttribute("MarqueeHi")
+			for _, name in { "MarqueeText", "MarqueeGlow", "MarqueeFrame", "MarqueeLo", "MarqueeHi" } do
+				d:SetAttribute(name, nil)
+			end
+			if VenueKit.marquee(d, frame, lo, hi, text, glow) then
+				placed += 1
 			end
 		end
-		local hit = workspace:Raycast(origin, -body.CFrame.ZVector * (size.Z + 6), params)
-		for _, d in shell:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.CanQuery = false
+	end
+	return placed
+end
+
+-- Skins the two stations that have no Body (Basket Toss and Bagel Tennis): the mesh is a visual shell over
+-- the builder's own parts, which keep their sizes, positions and collisions (they go invisible, or dark for
+-- the shooting mat). Returns the shell, or nil if the template or the station's parts are missing.
+-- Basket Toss: the HoopMachine stands where the hoop is, inside the station's footprint (7.5 behind the
+-- origin). Bagel Tennis: the AirHockey table covers the table's top.
+local HOOP = { template = "HoopMachine", height = 12, setBack = 3.3 } -- the live machine is 12.6 tall; its footprint reaches 7.5 behind the origin
+local TABLE = { template = "AirHockey", height = 6 }
+local HIDDEN_HOOP = { Backboard = true, Hoop = true, HoopPost = true, Marquee = true, HoopFloor = true }
+local HIDDEN_TABLE = { TableBase = true, TableTop = true }
+
+function VenueKit.skin(station: Model, gameType: string, glow: Color3, lookup: ((string) -> Model?)?): Model?
+	local find = lookup or VenueKit.template
+	local floorPoint, facing, spec
+	if gameType == "BasketToss" then
+		spec = HOOP
+		local cage = station:FindFirstChild("HoopCage")
+		if not cage or not cage:IsA("BasePart") then
+			return nil
+		end
+		local origin = cage.CFrame * CFrame.new(0, -cage.Size.Y / 2, 0) -- the station's origin, on the floor
+		facing = origin.Rotation
+		floorPoint = (origin * CFrame.new(0, 0, -spec.setBack)).Position
+	elseif gameType == "SpellVolley" then
+		spec = TABLE
+		local base = station:FindFirstChild("TableBase")
+		if not base or not base:IsA("BasePart") then
+			return nil
+		end
+		facing = base.CFrame.Rotation
+		floorPoint = base.CFrame.Position - Vector3.new(0, base.Size.Y / 2, 0)
+	else
+		return nil
+	end
+	if not find(spec.template) then
+		return nil
+	end
+	for _, child in station:GetChildren() do
+		if child.Name == "Shell" then
+			child:Destroy()
+		end
+	end
+	local shell = VenueKit.place(spec.template, station, floorPoint, facing, spec.height, nil, find)
+	if not shell then
+		return nil
+	end
+	shell:SetAttribute("Look", spec.template)
+	local hidden = if gameType == "BasketToss" then HIDDEN_HOOP else HIDDEN_TABLE
+	for _, d in station:GetChildren() do
+		if d:IsA("BasePart") and hidden[d.Name] then
+			d.Transparency = 1 -- the part stays (same size, same place, same collision); only its look goes
+		elseif d:IsA("BasePart") and d.Name == "HoopCage" then
+			d.Color = Color3.fromRGB(22, 18, 40) -- the shooting mat
+		end
+	end
+	if gameType == "BasketToss" then
+		local frame = CFrame.new(floorPoint) * facing.Rotation -- +Z toward the shooter, like a Body's frame
+		local lo, hi = VenueKit.extents(shell, frame)
+		VenueKit.marquee(shell, frame, lo, hi, string.upper(Config.GameNames[gameType] or gameType), glow)
+	end
+	return shell
+end
+
+-- Dresses one station model (the one Venue.cabinet / Venue.racingRig built) with its shell. `glow` is the
+-- game's identity colour for the marquee. Returns the shell, or nil if there is no template or no Body.
+function VenueKit.dress(station: Model, gameType: string, glow: Color3, index: number?, shift: number?, lookup: ((string) -> Model?)?): Model?
+	local find = lookup or VenueKit.template
+	local body = station:FindFirstChild("Body")
+	if not body or not body:IsA("BasePart") then
+		return nil
+	end
+	local name = VenueKit.variantFor(gameType, body.Size.X, index or 1, shift)
+	if not name or not find(name) then
+		name = VenueKit.templateFor(gameType, body.Size.X)
+	end
+	if not name or not find(name) then
+		return nil
+	end
+	local floorPoint = body.CFrame.Position - Vector3.new(0, body.Size.Y / 2, 0)
+	-- A station built by Venue.cabinet may already wear the AO1 shell: ours replaces it, never doubles it.
+	for _, child in station:GetChildren() do
+		if string.sub(child.Name, 1, 5) == "Shell" then
+			child:Destroy()
+		end
+	end
+	-- A 16-wide racing station seats four: two rigs of two seats each stand side by side, so it is not one small
+	-- rig in front of a row of four stools. Every other station wears one shell.
+	local pods = if RACERS[gameType] and body.Size.X >= POD_FROM then math.floor(body.Size.X / POD_WIDTH) else 1
+	local shell, first
+	local made = {}
+	for k = 1, pods do
+		local along = (k - (pods + 1) / 2) * (body.Size.X / pods)
+		local at = floorPoint + body.CFrame.RightVector * along
+		local width = if pods > 1 then body.Size.X / pods - MAX_OVERHANG else body.Size.X + MAX_OVERHANG
+		local pod = VenueKit.place(name, station, at, body.CFrame.Rotation, body.Size.Y, width, find)
+		if not pod then
+			for _, m in made do
+				m:Destroy()
 			end
+			return nil
 		end
-		if hit then
-			local front = body.CFrame.ZVector
-			local normal = if hit.Normal:Dot(front) > 0.5 then hit.Normal else front
-			local panel = Instance.new("Part")
-			panel.Name = "MarqueePanel"
-			panel.Anchored = true
-			panel.CanCollide = false
-			panel.CanQuery = false
-			panel.CanTouch = false
-			panel.Massless = true
-			panel.Material = Enum.Material.SmoothPlastic
-			panel.Color = Color3.fromRGB(14, 12, 24)
-			panel.Size = Vector3.new(math.min(sign.Size.X, size.X * 0.9) * 0.85, math.min(sign.Size.Y, size.Y * 0.22) * 0.8, 0.05)
-			panel.CFrame = CFrame.lookAt(hit.Position + normal * 0.03, hit.Position + normal * 2)
-			panel.Parent = shell
-			screenText(panel, Enum.NormalId.Front, string.upper(Config.GameNames[gameType] or gameType), glow, Color3.fromRGB(14, 12, 24))
+		pod.Name = if k == 1 then "Shell" else "Shell" .. k
+		pod:SetAttribute("Look", name)
+		table.insert(made, pod)
+		first = first or pod
+		shell = shell or pod
+	end
+	-- The old look goes; Body stays (collidable, invisible), and so do the seats and the Screen part.
+	body.Transparency = 1
+	for _, d in station:GetChildren() do
+		if d:IsA("BasePart") and (d.Name == "Marquee" or d.Name == "Panel" or d.Name == "Dash" or d.Name == "Glow") then
+			d:Destroy()
 		end
+	end
+	local lo, hi = VenueKit.extents(first, body.CFrame) -- the Screen part follows the first rig's glass
+	local size = hi - lo
+	local screen = station:FindFirstChild("Screen")
+	if screen and screen:IsA("BasePart") then
+		local depth = SCREEN_DEPTH[name] or 0.5
+		screen.Size = Vector3.new(size.X * SCREEN_WIDE, size.Y * SCREEN_TALL, 0.1)
+		screen.CFrame = body.CFrame * CFrame.new((lo.X + hi.X) / 2, lo.Y + size.Y * SCREEN_HEIGHT, hi.Z - size.Z * depth + 0.08)
+	end
+	for _, pod in made do
+		local plo, phi = VenueKit.extents(pod, body.CFrame)
+		VenueKit.marquee(pod, body.CFrame, plo, phi, string.upper(Config.GameNames[gameType] or gameType), glow)
 	end
 	return shell
 end

@@ -238,6 +238,7 @@ local function load(path: string): any
 		Vector3 = roblox.Vector3,
 		Color3 = roblox.Color3,
 		CFrame = roblox.CFrame,
+		UDim = roblox.UDim,
 		UDim2 = roblox.UDim2,
 		Enum = roblox.Enum,
 		Instance = roblox.Instance,

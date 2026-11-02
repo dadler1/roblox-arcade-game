@@ -24,8 +24,9 @@ end
 -- Floor LED dashes around a closed loop of { x, z } corners: a dash of `length`
 -- studs every `pitch` studs, never running past a corner. The leftover distance
 -- carries round each corner, so the spacing stays even. Returns
--- { { x, z, alongX } } (the dash's centre and whether it runs along x).
-function ArcadeUpgrade.ledDashes(loop: { { number } }, pitch: number, length: number): { { x: number, z: number, alongX: boolean } }
+-- { { x, z, alongX, yaw } } (the dash's centre, whether it runs along x, and the heading of the leg
+-- it is on in degrees, 0 = along +z, so a dash on a 45-degree leg can be turned to match).
+function ArcadeUpgrade.ledDashes(loop: { { number } }, pitch: number, length: number): { { x: number, z: number, alongX: boolean, yaw: number } }
 	local out = {}
 	local travelled = 0
 	for i, from in loop do
@@ -36,7 +37,7 @@ function ArcadeUpgrade.ledDashes(loop: { { number } }, pitch: number, length: nu
 		while travelled < segment do
 			if travelled + length <= segment then
 				local centre = travelled + length / 2
-				table.insert(out, { x = from[1] + ux * centre, z = from[2] + uz * centre, alongX = math.abs(ux) > 0.5 })
+				table.insert(out, { x = from[1] + ux * centre, z = from[2] + uz * centre, alongX = math.abs(ux) > 0.5, yaw = math.deg(math.atan2(ux, uz)) })
 			end
 			travelled += pitch
 		end

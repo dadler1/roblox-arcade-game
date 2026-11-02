@@ -37,6 +37,7 @@ local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or g
 local Venue = require(script.Parent.Venue)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.Parent.ArenaDress)
+local ArcadeDress = require(script.Parent:FindFirstChild("ArcadeDress") or script.Parent.ArcadeDress)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 
 local VenueV2 = {}
@@ -97,6 +98,8 @@ local STATION_GLOW = {
 	SnackDrop = VenueStyle.Sun,
 	RunEscape = VenueStyle.Purple,
 	MountainRacers = VenueStyle.Cyan,
+	BasketToss = VenueStyle.Orange,
+	SpellVolley = VenueStyle.Cyan,
 }
 
 -- Where each game starts in its look pool, so two games next to each other do not wear the same cabinet.
@@ -126,7 +129,10 @@ local function buildStation(parent: Instance, slot: any, cf: CFrame): Model
 	greyOut(model)
 	if Config.Venue.DressStations then
 		-- The generated shells (VR2/VR4); a station without a template stays a grey shell.
-		VenueKit.dress(model, gameType, STATION_GLOW[gameType] or VenueStyle.Cyan, tonumber(string.match(model.Name, "(%d+)$")), KIT_SHIFT[gameType])
+		local glow = STATION_GLOW[gameType] or VenueStyle.Cyan
+		VenueKit.dress(model, gameType, glow, tonumber(string.match(model.Name, "(%d+)$")), KIT_SHIFT[gameType])
+		-- Basket Toss and Bagel Tennis have no Body: their meshes are visual skins over the builders' own parts.
+		VenueKit.skin(model, gameType, glow)
 	end
 	pcall(function()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- a seat and its prompt arrive together
@@ -888,8 +894,15 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	buildSpawn(ctx, newFolder("Lobby", root))
 	buildSlots(ctx, root)
 	buildExtras(ctx, root)
+	if Config.Venue.DressArcade then
+		-- The Arcade floor (VR4): facade arch, section blades, joystick, Memphis shapes, loop LEDs, gold path, benches and bins.
+		ArcadeDress.dress(root, ctx)
+	end
 
 	root.Parent = parent
+	if Config.Venue.DressStations then
+		VenueKit.finishMarquees(root) -- the cabinets' name panels need rays, which only hit what is in the world
+	end
 	return root
 end
 
