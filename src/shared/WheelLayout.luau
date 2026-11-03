@@ -1,0 +1,258 @@
+--!nonstrict
+-- The prize wheel menu's layout, as numbers (card wheel-engaging). Pure: it returns named rectangles in
+-- screen pixels for one view of one device, so Menus/WheelMenu size their frames from it and a Lune spec
+-- (tests/specs/wheellayout.spec.luau) can run the overlap audit on the same rectangles.
+-- The numbers are the card's layout map (docs/ui/wheel-engaging.md): every region tiles its parent with a gap
+-- of 8 or more, and the only overlaps are the declared layers (`intended`).
+--
+-- `safe` is the screen less the top bar: phone landscape 750x323, phone portrait 401x720, tablet 1375x974.
+-- Views: "list" (three wheel cabinets), "spin" (the wheel turning, with the featured strip) and "reveal" (the
+-- prize card beside or under the wheel, and the way out).
+
+local WheelLayout = {}
+
+local RARITIES = { "Common", "Rare", "Epic", "Legendary" }
+
+-- Per device class sizes (px). short = phone landscape, narrow = phone portrait, wide = tablet and desktop.
+WheelLayout.Sizes = {
+	short = { pie = 68, disc = 40, chipW = 44, pct = 16, spinH = 44, odds = 84, wheel = 204, stripDisc = 48, stripW = 56, art = 92, name = 20, gap = 8 },
+	narrow = { pie = 92, disc = 42, chipW = 50, pct = 16, spinH = 44, odds = 90, wheel = 290, stripDisc = 52, stripW = 60, art = 96, name = 20, gap = 8 },
+	wide = { pie = 240, disc = 58, chipW = 60, pct = 20, spinH = 52, odds = 96, wheel = 440, stripDisc = 72, stripW = 80, art = 150, name = 26, gap = 8 },
+}
+
+WheelLayout.Panel = { maxW = 960, maxH = 640, fracW = 0.92, fracH = 0.88 }
+WheelLayout.Pad = 12 -- panel padding
+WheelLayout.PlateH = 48 -- the title plate
+WheelLayout.Gap = 8 -- between regions
+WheelLayout.Tap = 44 -- the smallest tap target
+WheelLayout.CloseSize = 44
+WheelLayout.StubSize = { w = 112, h = 36 } -- the plate's ticket stub (title size)
+WheelLayout.MiniStub = { w = 88, h = 30 } -- a cabinet's cost stub
+WheelLayout.PipsSize = { w = 23, h = 6 } -- the rarity pips badge on a chip's corner
+
+function WheelLayout.mode(safe: { w: number, h: number }): string
+	if safe.h < 500 - 58 then
+		return "short" -- the viewport is under 500 tall (UIKit.CompactHeight): 381 less the top bar is 323
+	elseif safe.w < 600 then
+		return "narrow"
+	end
+	return "wide"
+end
+
+type Rect = { name: string, parent: string?, x: number, y: number, w: number, h: number, kind: string?, intended: string? }
+
+local function add(list: { Rect }, name: string, parent: string?, x: number, y: number, w: number, h: number, kind: string?, intended: string?)
+	table.insert(list, { name = name, parent = parent, x = x, y = y, w = w, h = h, kind = kind, intended = intended })
+	return list[#list]
+end
+
+-- The panel and its three standing regions.
+function WheelLayout.frame(safe: { w: number, h: number })
+	local P = WheelLayout.Panel
+	local w = math.min(safe.w * P.fracW, P.maxW)
+	local h = math.min(safe.h * P.fracH, P.maxH)
+	local panel = { x = (safe.w - w) / 2, y = (safe.h - h) / 2, w = w, h = h }
+	local pad = WheelLayout.Pad
+	local plate = { x = panel.x + pad, y = panel.y + pad, w = w - 2 * pad, h = WheelLayout.PlateH }
+	local body = {
+		x = plate.x,
+		y = plate.y + plate.h + WheelLayout.Gap,
+		w = plate.w,
+		h = h - 2 * pad - plate.h - WheelLayout.Gap,
+	}
+	return panel, plate, body
+end
+
+-- `opts`: tickets (a stub on the plate; default true: the plate drops it on a phone held upright while the wheel
+-- turns so the wheel's name fits), perk (the reveal card shows a perk line), short names are the spec's concern.
+function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts: any?)
+	opts = opts or {}
+	local mode = WheelLayout.mode(safe)
+	local S = WheelLayout.Sizes[mode]
+	local gap = WheelLayout.Gap
+	local panel, plate, body = WheelLayout.frame(safe)
+	local rects: { Rect } = {}
+	add(rects, "Panel", nil, panel.x, panel.y, panel.w, panel.h, "bg")
+	local plateRect = add(rects, "Plate", "Panel", plate.x, plate.y, plate.w, plate.h, "bg")
+	add(rects, "Marquee", "Plate", plate.x, plate.y, plate.w, plate.h, "image", "marquee bulbs on the plate edge")
+	local close = WheelLayout.CloseSize
+	add(rects, "Close", "Plate", plate.x + plate.w - close, plate.y + (plate.h - close) / 2, close, close, "button")
+	local right = plate.x + plate.w - close - gap
+	local showStub = opts.tickets ~= false and not (mode == "narrow" and view ~= "list")
+	if showStub then
+		local st = WheelLayout.StubSize
+		add(rects, "Stub", "Plate", right - st.w, plate.y + (plate.h - st.h) / 2, st.w, st.h, "bg")
+		right -= st.w + gap
+	end
+	add(rects, "Title", "Plate", plate.x + gap, plate.y + 6, right - plate.x - 2 * gap, plate.h - 12, "text")
+	add(rects, "Body", "Panel", body.x, body.y, body.w, body.h, nil)
+	rects[#rects].kind = nil
+
+	if view == "list" then
+		WheelLayout._list(rects, body, mode, S)
+	else
+		WheelLayout._spin(rects, body, mode, S, view == "reveal", opts)
+	end
+	return { mode = mode, sizes = S, panel = panel, plate = plateRect, body = body, rects = rects }
+end
+
+-- Three cabinets: side by side on a phone held sideways and on a tablet, stacked on a phone held upright.
+function WheelLayout._list(rects, body, mode, S)
+	local gap = WheelLayout.Gap
+	local pad = 8
+	local cabW, cabH, step
+	local stacked = mode == "narrow"
+	if stacked then
+		cabW, cabH = body.w, 2 * pad + WheelLayout.MiniStub.h + S.gap + (S.disc + 4 + S.pct) + S.gap + S.spinH
+		step = cabH + gap
+	else
+		cabW = (body.w - 2 * gap) / 3
+		cabH = if mode == "short" then body.h else math.min(body.h, S.pie + 8 + 32 + 8 + (S.disc + 4 + S.pct) + 8 + S.spinH + 2 * pad)
+		step = cabW + gap
+	end
+	local top = body.y + (if stacked then (body.h - (3 * cabH + 2 * gap)) / 2 else (body.h - cabH) / 2)
+	for i = 1, 3 do
+		local cx = if stacked then body.x else body.x + (i - 1) * step
+		local cy = if stacked then top + (i - 1) * step else top
+		local cab = "Cab" .. i
+		add(rects, cab, "Body", cx, cy, cabW, cabH, "bg")
+		local ix, iy, iw = cx + pad, cy + pad, cabW - 2 * pad
+		local row1H
+		if mode == "short" then
+			-- pie left, name over cost stub to its right; chips; buttons
+			add(rects, "Pie" .. i, cab, ix, iy, S.pie, S.pie, "image")
+			local mx = ix + S.pie + gap
+			add(rects, "Name" .. i, cab, mx, iy, ix + iw - mx, 22, "text")
+			local ms = WheelLayout.MiniStub
+			add(rects, "Stub" .. i, cab, mx, iy + 22 + 4, ms.w, ms.h, "bg")
+			row1H = S.pie
+		elseif mode == "narrow" then
+			add(rects, "Pie" .. i, cab, ix, iy, S.pie, S.pie, "image")
+			local mx = ix + S.pie + gap
+			local ms = WheelLayout.MiniStub
+			add(rects, "Stub" .. i, cab, ix + iw - ms.w, iy, ms.w, ms.h, "bg")
+			add(rects, "Name" .. i, cab, mx, iy, ix + iw - ms.w - gap - mx, ms.h, "text")
+			row1H = S.pie
+		else
+			add(rects, "Pie" .. i, cab, ix + (iw - S.pie) / 2, iy, S.pie, S.pie, "image")
+			local ms = WheelLayout.MiniStub
+			add(rects, "Stub" .. i, cab, ix + iw - ms.w, iy + S.pie + gap, ms.w, ms.h, "bg")
+			add(rects, "Name" .. i, cab, ix, iy + S.pie + gap, iw - ms.w - gap, 32, "text")
+			row1H = S.pie + gap + 32
+		end
+		-- the chip row
+		local chipH = S.disc + 4 + S.pct
+		local chipX, chipY, rowW
+		if mode == "narrow" then
+			chipX = ix + S.pie + gap
+			rowW = iw - S.pie - gap
+			chipY = iy + WheelLayout.MiniStub.h + 6
+		else
+			chipX, rowW = ix, iw
+			chipY = iy + row1H + S.gap
+		end
+		local spaceW = (rowW - 4 * S.chipW) / 3
+		for k, rarity in RARITIES do
+			local cx2 = chipX + (k - 1) * (S.chipW + spaceW)
+			local chip = "Chip" .. i .. rarity
+			add(rects, chip, cab, cx2, chipY, S.chipW, chipH, "button")
+			add(rects, chip .. "Disc", chip, cx2 + (S.chipW - S.disc) / 2, chipY, S.disc, S.disc, "image")
+			add(
+				rects,
+				chip .. "Pips",
+				chip,
+				cx2 + (S.chipW - WheelLayout.PipsSize.w) / 2,
+				chipY + S.disc - WheelLayout.PipsSize.h / 2,
+				WheelLayout.PipsSize.w,
+				WheelLayout.PipsSize.h,
+				"image",
+				"rarity pips badge on the chip corner"
+			)
+			add(rects, chip .. "Pct", chip, cx2, chipY + S.disc + 4, S.chipW, S.pct, "text")
+		end
+		-- the button row
+		local by = cy + cabH - pad - S.spinH
+		add(rects, "Spin" .. i, cab, ix, by, iw - S.odds - gap, S.spinH, "button")
+		add(rects, "Odds" .. i, cab, ix + iw - S.odds, by, S.odds, S.spinH, "button")
+	end
+end
+
+-- The wheel and, beside or under it, the featured strip (spin) or the prize card with the way out (reveal).
+function WheelLayout._spin(rects, body, mode, S, reveal, opts)
+	local gap = WheelLayout.Gap
+	local wheel = math.min(S.wheel, body.h, body.w)
+	local wx, wy, side
+	if mode == "narrow" then
+		wx, wy = body.x + (body.w - wheel) / 2, body.y
+		side = { x = body.x, y = body.y + wheel + gap, w = body.w, h = body.h - wheel - gap }
+	else
+		wx, wy = body.x, body.y + (body.h - wheel) / 2
+		side = { x = body.x + wheel + gap, y = body.y, w = body.w - wheel - gap, h = body.h }
+	end
+	add(rects, "Wheel", "Body", wx, wy, wheel, wheel, "image")
+	add(rects, "Pointer", "Wheel", wx + wheel / 2 - 10, wy, 20, 26, "image", "wheel art: the pointer on the rim")
+	add(rects, "Hub", "Wheel", wx + wheel * 0.4, wy + wheel * 0.4, wheel * 0.2, wheel * 0.2, "image", "wheel art: the hub")
+	add(rects, "SideColumn", "Body", side.x, side.y, side.w, side.h, nil)
+	if not reveal then
+		local chipH = S.stripDisc + 4 + S.pct
+		local rowW = 4 * S.stripW + 3 * gap
+		local sx = side.x + (side.w - rowW) / 2
+		local sy = side.y + (side.h - chipH) / 2
+		for k, rarity in RARITIES do
+			local cx = sx + (k - 1) * (S.stripW + gap)
+			local chip = "Strip" .. rarity
+			add(rects, chip, "SideColumn", cx, sy, S.stripW, chipH, "button")
+			add(rects, chip .. "Disc", chip, cx + (S.stripW - S.stripDisc) / 2, sy, S.stripDisc, S.stripDisc, "image")
+			add(
+				rects,
+				chip .. "Pips",
+				chip,
+				cx + (S.stripW - WheelLayout.PipsSize.w) / 2,
+				sy + S.stripDisc - WheelLayout.PipsSize.h / 2,
+				WheelLayout.PipsSize.w,
+				WheelLayout.PipsSize.h,
+				"image",
+				"rarity pips badge on the chip corner"
+			)
+			add(rects, chip .. "Pct", chip, cx, sy + S.stripDisc + 4, S.stripW, S.pct, "text")
+		end
+		return
+	end
+	-- Reveal: the card at the top of the column, the way out at the bottom.
+	local tap = if mode == "wide" then S.spinH else WheelLayout.Tap
+	local stacked = mode == "narrow"
+	local buttonsH = if stacked then 2 * tap + gap else tap
+	local cardPad = 8
+	local lineH = if mode == "wide" then 34 else 24
+	local nameH = if mode == "wide" then 40 else 32
+	local rarH = 22
+	local perkH = if opts.perk then 4 + 24 else 0
+	local textH = rarH + 4 + nameH + 4 + lineH + perkH
+	local cardH = math.max(S.art, textH) + 2 * cardPad
+	local card = add(rects, "Card", "SideColumn", side.x, side.y, side.w, cardH, "bg")
+	local ax, ay = card.x + cardPad, card.y + cardPad
+	add(rects, "Art", "Card", ax, ay, S.art, S.art, "image")
+	local tx = ax + S.art + gap
+	local tw = card.x + card.w - cardPad - tx
+	add(rects, "Rarity", "Card", tx, ay, tw, rarH, "text")
+	add(rects, "ItemName", "Card", tx, ay + rarH + 4, tw, nameH, "text")
+	add(rects, "Shelf", "Card", tx, ay + rarH + 4 + nameH + 4, tw, lineH, "text")
+	local bottom = side.y + side.h
+	local by = bottom - buttonsH
+	if stacked then
+		add(rects, "Wheels", "SideColumn", side.x, by, side.w, tap, "button")
+		add(rects, "Done", "SideColumn", side.x, by + tap + gap, side.w, tap, "button")
+	else
+		local usable = side.w - gap
+		add(rects, "Done", "SideColumn", side.x, by, usable * 0.4, tap, "button")
+		add(rects, "Wheels", "SideColumn", side.x + usable * 0.4 + gap, by, usable * 0.6, tap, "button")
+	end
+	-- The burst and rays cover the body for a moment (declared, transient, only in this view).
+	add(rects, "FxLayer", "Body", body.x, body.y, body.w, body.h, "image", "reveal burst over the wheel and card")
+	if opts.perk then
+		-- a perk line under the shelf row, still inside the card's text column
+		add(rects, "Perk", "Card", tx, ay + rarH + 4 + nameH + 4 + lineH + 4, tw, 24, "text")
+	end
+end
+
+return WheelLayout

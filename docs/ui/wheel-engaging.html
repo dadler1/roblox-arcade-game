@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>wheel-engaging: prize wheels mockup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  /* hangout-ui-style tokens (UI.Colors) */
+  --panel:#1C1A26; --panel-light:#2C283A; --text:#F5F0E6; --muted:#AAA5B9;
+  --accent:#FFC440; --accent-deep:#D99A1E; --good:#5AC878; --bad:#E65050;
+  --ink:#0C0A16; --outline:#14101E; --on-accent:#281E0A; --white:#fff;
+  --pink:#FF46C8; --cyan:#3CE6FF; --coral:#FF7A59; --badge:#C8323C;
+  /* Config.RarityColors */
+  --Common:#AAB2BD; --Rare:#409CFF; --Epic:#B05CFF; --Legendary:#FFB830;
+  /* proposed UI.RarityFill: rarity colour lerped 35% toward Ink (the pie's arcs) */
+  --f-Common:#767C88; --f-Rare:#2E6AB0; --f-Epic:#7A41B4; --f-Legendary:#B4842A;
+  /* floor wheel palette (world art, Prize Hall) */
+  --cream:#F6EBD9; --peach:#FFCFAE; --teal:#2FB8A8; --chromecream:#E6DCCD;
+  --font: "Fredoka One","Fredoka","Baloo 2","Nunito","Arial Rounded MT Bold","Varela Round",ui-rounded,system-ui,sans-serif;
+  --body: "Gotham","Montserrat","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#07060d;color:var(--text);font-family:var(--font)}
+header{position:sticky;top:0;z-index:50;background:#0d0b17ee;border-bottom:1px solid #2a2540;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+header h1{font-size:18px;margin:0 12px 0 0;color:var(--accent)}
+.grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.grp b{font-size:12px;color:var(--muted);margin-right:4px;font-family:var(--body)}
+.grp button{font:13px var(--body);background:var(--panel-light);color:var(--text);border:1px solid #47405e;border-radius:999px;padding:5px 10px;cursor:pointer}
+.grp button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.notes{font:13px/1.5 var(--body);color:var(--muted);max-width:1300px;padding:8px 16px}
+.notes b{color:var(--text)}
+.devices{display:flex;flex-wrap:wrap;gap:28px;padding:16px;align-items:flex-start}
+.devwrap{display:flex;flex-direction:column;gap:6px}
+.devlabel{font:13px var(--body);color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wc{font:bold 12px var(--body);padding:2px 8px;border-radius:999px;background:#1f3b29;color:#9ff0b8}
+.wc.over{background:#4a1d22;color:#ffb3b3}
+/* outline, not border: the frame's inside is exactly the device size */
+.device{position:relative;overflow:hidden;border-radius:18px;outline:3px solid #333;background:#000}
+.topbar{position:absolute;left:0;right:0;top:0;height:58px;background:repeating-linear-gradient(135deg,#ffffff08 0 8px,#0000 8px 16px);border-bottom:1px dashed #ffffff22;font:11px var(--body);color:#ffffff55;padding:6px 10px}
+.screen{position:absolute;left:0;right:0;bottom:0;top:58px;overflow:hidden;
+  background:
+   radial-gradient(60% 50% at 20% 30%,#ff46c822,transparent 70%),
+   radial-gradient(50% 40% at 85% 70%,#3ce6ff1c,transparent 70%),
+   linear-gradient(#141026,#0a0814)}
+.screen::after{content:"";position:absolute;inset:0;background:#0007;pointer-events:none}
+/* ---------- cabinet panel (UI.cabinetPanel, pink trim = the wheel's place colour) ---------- */
+/* strokes are box-shadows (like UIStroke they take no layout space), so the padding maths matches UIPadding 12 */
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;border-radius:16px;
+  background:linear-gradient(180deg,var(--ink),var(--panel));box-shadow:0 0 0 3px var(--outline);padding:12px}
+.panel::before{content:"";position:absolute;inset:3px;border-radius:13px;border:2px solid var(--pink);
+  box-shadow:0 0 10px #ff46c8aa,inset 0 0 10px #ff46c855;pointer-events:none}
+.plate{position:relative;height:48px;background:var(--panel-light);box-shadow:inset 0 0 0 2px var(--outline);border-radius:12px;display:flex;align-items:center;padding:0 4px 0 12px;gap:8px}
+.marquee{position:absolute;left:12px;right:56px;top:3px;height:6px;display:flex;justify-content:space-between;pointer-events:none}
+.marquee i{width:6px;height:6px;border-radius:50%;background:var(--text);box-shadow:0 0 5px #fff8}
+.marquee.chase i{animation:chase .6s linear 1 both}
+@keyframes chase{0%,100%{background:var(--text)}40%{background:#fff;box-shadow:0 0 9px #fff}}
+.title{line-height:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:6px}
+.title.msg{font-size:20px;line-height:22px;white-space:normal;display:flex;align-items:center;gap:6px;max-height:44px;padding-top:4px}
+.title.msg .mt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.title.msg .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none;box-shadow:inset 0 0 0 2px var(--outline)}
+.title.msg.in{animation:fadein .15s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.tpie{flex:none;width:26px;height:26px}
+.round{width:44px;height:44px;border-radius:50%;border:3px solid var(--outline);background:linear-gradient(#2C283A,#1C1A26);color:var(--muted);display:grid;place-items:center;font-size:20px;flex:none;position:relative;cursor:pointer}
+.round::after{content:"";position:absolute;inset:3px;border-radius:50%;border:2px solid #ffffff22}
+.round.dis{opacity:.45}
+.body{position:absolute;left:12px;right:12px;bottom:12px;top:68px}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:5}
+/* ---------- ticket stub (UI.ticketStub) ---------- */
+.stub{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(var(--accent),var(--accent-deep));color:var(--on-accent);box-shadow:inset 0 0 0 3px var(--outline);border-radius:7px;font-family:var(--font);padding:0 16px 0 7px;white-space:nowrap;flex:none}
+.stub::before,.stub::after{content:"";position:absolute;right:-5px;width:10px;height:10px;border-radius:50%;background:var(--outline)}
+.stub::before{top:-5px}.stub::after{bottom:-5px}
+.stub.title{height:36px;font-size:20px}
+.stub.mini{height:30px;font-size:16px;padding-right:12px}
+.stub svg{flex:none}
+.stub .earnedbadge{width:22px;height:22px;border-radius:50%;background:var(--good);box-shadow:inset 0 0 0 2px var(--outline);display:grid;place-items:center;flex:none}
+.stub.pop{animation:swell .18s ease-out}
+@keyframes swell{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+/* ---------- wheels list: three wheel cabinets ---------- */
+.cols{display:flex;gap:8px;height:100%}
+.tab .cols{gap:16px}
+.cols.col{flex-direction:column;justify-content:center}
+.cab{position:relative;flex:1;border-radius:12px;background:linear-gradient(180deg,#2C283A,#1C1A26);box-shadow:inset 0 0 0 2px var(--outline);padding:8px;display:grid;gap:8px;min-width:0}
+.cab::before{content:"";position:absolute;inset:2px;border-radius:9px;pointer-events:none}
+.cab.basic::before{border:2px solid #AAA5B966}
+.cab.epic::before{border:2px solid #ff46c899;box-shadow:inset 0 0 8px #ff46c844}
+.cab.super::before{border:2px solid #ff46c8cc;box-shadow:inset 0 0 0 4px #ffc44055,inset 0 0 12px #ff46c855}
+.dim{opacity:.45}
+.land .cab{grid-template-columns:68px minmax(0,1fr);grid-template-rows:68px 60px 44px;grid-template-areas:"pie meta" "chips chips" "btns btns"}
+.port .cab{flex:none;height:168px;grid-template-columns:92px minmax(0,1fr);grid-template-rows:30px 62px 44px;column-gap:12px;row-gap:8px;grid-template-areas:"pie meta" "pie chips" "btns btns"}
+.tab .cab{grid-template-columns:minmax(0,1fr);grid-template-rows:200px 44px 84px 52px;grid-template-areas:"pie" "meta" "chips" "btns";padding:16px;gap:12px;align-content:center}
+.cab .pieA{grid-area:pie;display:grid;place-items:center}
+.cab .meta{grid-area:meta;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;min-width:0}
+.port .cab .meta,.tab .cab .meta{flex-direction:row;align-items:center;justify-content:space-between}
+.wname{font-size:20px;line-height:24px;white-space:nowrap;overflow:hidden;min-width:0;max-width:100%}
+.port .wname{flex:1}
+.tab .wname{font-size:26px;line-height:30px;flex:1}
+.cab .chips{grid-area:chips;display:flex;justify-content:center;gap:8px;min-width:0}
+.cab .btns{grid-area:btns;display:flex;gap:8px;min-width:0}
+/* ---------- odds pie (proposed UI.oddsPie): everything stays inside its square box ---------- */
+.pie{position:relative;border-radius:50%;flex:none}
+.pie .bez{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a3450,#14101e 70%);box-shadow:inset 0 0 0 2px var(--outline)}
+.pie .face{position:absolute;inset:9%;border-radius:50%}
+.pie .face::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ffffff40,transparent 55%),radial-gradient(circle,transparent 60%,#0006 100%)}
+.pie .rim{position:absolute;inset:6%;border-radius:50%;border:3px solid var(--muted);pointer-events:none}
+.pie.epic .rim{border-color:var(--pink);box-shadow:0 0 6px #ff46c8aa}
+.pie.super .rim{border-color:var(--pink);box-shadow:0 0 6px #ff46c8aa,inset 0 0 0 2px var(--accent)}
+.pie .hub{position:absolute;inset:39%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3c4,var(--accent) 45%,var(--accent-deep));border:2px solid var(--outline);z-index:3}
+.pie .ptr{position:absolute;left:50%;top:0;width:16%;height:20%;transform:translateX(-50%);transform-origin:50% 15%;z-index:4;transition:transform .06s ease-out}
+.pie .ptr svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 #0008)}
+.pie .lit{position:absolute;inset:9%;border-radius:50%;opacity:0;transition:opacity .2s}
+.pie .lit.on{opacity:1}
+.peg{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff6e0;border:1.5px solid var(--outline)}
+.fchip{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+/* ---------- prize chip (proposed UI.prizeChip): neutral disc, rarity ring, pips inside the chip box ---------- */
+.chip{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;border-radius:10px}
+.chip .disc{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2C283A,#0C0A16);display:grid;place-items:center;flex:none}
+.chip .disc::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--rc);box-shadow:0 0 6px color-mix(in srgb,var(--rc) 60%,transparent)}
+.chip .disc svg{position:relative}
+.chip .pips{position:absolute;right:0;top:0;display:flex;flex-direction:column;gap:1px;z-index:2}
+.pip{display:block;width:7px;height:7px;transform:rotate(45deg);background:var(--rc);border:1.5px solid var(--outline)}
+.chip .pct{font-size:16px;line-height:16px;color:var(--text);width:100%;text-align:center;white-space:nowrap;overflow:hidden}
+.tab .chip .pct{font-size:20px;line-height:20px}
+.chip.soon .disc svg{opacity:.35}
+.chip:active{transform:scale(.94)}
+/* ---------- buttons (UI.chunkyButton) ---------- */
+.btn{position:relative;height:100%;border-radius:16px;box-shadow:inset 0 0 0 3px var(--outline);font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;user-select:none;color:var(--text);background:linear-gradient(#3a3550,#2C283A);font-size:20px;white-space:nowrap;overflow:hidden;padding:0 8px;transition:transform .08s ease-out;min-width:0}
+.btn::after{content:"";position:absolute;inset:3px;border-radius:13px;border:2px solid #ffffff20;pointer-events:none}
+.btn.primary{background:linear-gradient(#ffe08a,var(--accent) 45%,var(--accent-deep));color:var(--on-accent)}
+.btn.quiet{background:transparent;box-shadow:none;color:var(--muted)}
+.btn.quiet::after{display:none}
+.btn:active{transform:scale(.94)}
+.btn.spin{flex:1}
+.btn.odds{flex:none;width:88px}
+.tab .btn.odds{width:100px}
+.btn.dis{opacity:.5;pointer-events:none}
+.spinring{width:18px;height:18px;border-radius:50%;border:3px solid var(--on-accent);border-right-color:transparent;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* the goal bar that sits in a Spin slot you can't afford yet */
+.bar{flex:1;position:relative;border-radius:16px;box-shadow:inset 0 0 0 3px var(--outline);background:var(--ink);overflow:hidden;display:flex;align-items:center;justify-content:center;gap:4px;font-size:16px;cursor:pointer;min-width:0;padding:0 3px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#d99a1e66,#ffc44099);border-right:2px solid var(--accent)}
+.bar span{position:relative;z-index:1;white-space:nowrap}
+.tab .bar{font-size:20px}
+.bar.nudge{animation:nudge .15s ease-out}
+@keyframes nudge{50%{transform:scale(1.04)}}
+/* Coming soon takes the Spin slot itself; Odds stays live beside it */
+.soonslot{flex:1;min-width:0;border-radius:16px;border:2px dashed var(--muted);display:grid;place-items:center;text-align:center;font-size:20px;line-height:20px;color:var(--text);background:#0C0A16cc;padding:0 6px;overflow:hidden}
+.land .soonslot{font-size:16px;line-height:18px}
+/* ---------- spin screen: wheel and side column never share space ---------- */
+.spinwrap{display:flex;height:100%;gap:16px;align-items:center}
+.port .spinwrap{flex-direction:column;gap:12px}
+.tab .spinwrap{gap:24px}
+.wl{flex:none;position:relative}
+.side{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0;height:100%;position:relative}
+.port .side{width:100%;min-height:0}
+.tab .side{gap:12px;align-items:center}
+.tab .side>*{width:100%;max-width:440px}
+.strip{display:flex;gap:8px;justify-content:center}
+.card{position:relative;border-radius:14px;background:linear-gradient(180deg,#2C283A,#1C1A26);box-shadow:inset 0 0 0 3px var(--outline);display:flex;gap:12px;align-items:center;padding:12px}
+.card::before{content:"";position:absolute;inset:3px;border-radius:11px;border:2px solid var(--rc);box-shadow:0 0 10px color-mix(in srgb,var(--rc) 55%,transparent);pointer-events:none}
+.tab .card{flex-direction:column;text-align:center;padding:16px}
+.card .art{position:relative;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2C283A,#0C0A16);display:grid;place-items:center;z-index:1}
+.card .art::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--rc)}
+.card .txt{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;z-index:1}
+.tab .card .txt{width:100%}
+.rar{font-size:20px;line-height:24px;color:var(--rc);display:flex;gap:6px;align-items:center;letter-spacing:.04em}
+.tab .rar{justify-content:center}
+.iname{font-size:26px;line-height:28px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:56px}
+.tab .iname{font-size:34px;line-height:38px;max-height:76px}
+.shelf{font-size:16px;line-height:20px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tab .shelf{justify-content:center;font-size:20px;line-height:24px}
+.shelf .sb{width:70px;height:8px;border-radius:4px;background:var(--ink);border:1px solid #47405e;overflow:hidden;flex:none}
+.shelf .sb i{display:block;height:100%;background:var(--good)}
+.rbtns{display:flex;gap:8px;height:44px;flex:none}
+.tab .rbtns{height:52px}
+.port .rbtns{flex-direction:column-reverse;height:96px}
+.port .rbtns .btn{flex:none!important;height:44px}
+/* reveal: the card fades and settles without overshoot; the art inside it does the reward pop */
+.card.in{animation:cardin .15s ease-out both}
+@keyframes cardin{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.art.pop{animation:pop .25s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.burst{position:absolute;width:0;height:0;z-index:5;pointer-events:none}
+.burst i{position:absolute;width:8px;height:8px;margin:-4px;border-radius:2px;background:var(--rc);animation:fly .7s ease-out forwards}
+.burst i.s{background:var(--text);border-radius:50%}
+@keyframes fly{from{transform:translate(0,0) rotate(0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--rt)) scale(.4);opacity:0}}
+.rays{position:absolute;z-index:0;pointer-events:none;border-radius:50%;
+  background:repeating-conic-gradient(var(--rc) 0 6deg,transparent 6deg 22.5deg);
+  -webkit-mask:radial-gradient(circle,#000 10%,transparent 68%);mask:radial-gradient(circle,#000 10%,transparent 68%);opacity:.5;animation:rays 1.2s ease-out forwards}
+@keyframes rays{to{transform:rotate(30deg);opacity:0}}
+/* ---------- prizes & odds ---------- */
+.pwrap{display:flex;flex-direction:column;gap:8px;height:100%}
+.plist{flex:1;min-height:0;overflow:auto;padding-right:6px}
+.pfoot{flex:none;display:flex;flex-direction:column;gap:8px}
+.rhead{display:flex;align-items:center;gap:8px;font-size:20px;margin:6px 0 2px;color:var(--rc)}
+.rhead .n{color:var(--muted);font:16px var(--body)}
+.each{font:16px var(--body);color:var(--muted);margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,96px);gap:8px}
+.tile{width:96px;height:118px;border-radius:8px;background:var(--panel-light);border:2px solid var(--rc);display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;font:16px/18px var(--body);text-align:center;position:relative}
+.tile .tn{width:88px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:36px}
+.tile .own{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--good);color:#0a2814;display:grid;place-items:center;font-size:13px}
+.legal{font:16px/20px var(--body);color:var(--muted);margin-top:6px}
+.tab .legal{font-size:20px;line-height:24px;margin-top:0}
+.pfoot .legal{margin-top:0}
+/* ---------- layout map overlay (not part of the design: a view of the regions) ---------- */
+.map{position:absolute;inset:0;z-index:40;pointer-events:none;display:none}
+body.showmap .map{display:block}
+.map .bx{position:absolute;border:1px dashed #3ce6ffcc;background:#3ce6ff0d}
+.map .bx.layer{border:1px solid #ff46c8cc;background:repeating-linear-gradient(45deg,#ff46c822 0 4px,transparent 4px 8px)}
+.map .bx.bad{border:2px solid #ff3030;background:#ff303040}
+.map .bx span{position:absolute;left:1px;top:0;font:9px/11px var(--body);color:#bff6ff;background:#000a;padding:0 2px;white-space:nowrap}
+.map .bx.layer span{color:#ffc4ef;top:auto;bottom:0}
+.map .ov{position:absolute;background:#ff3030aa;outline:2px solid #ff3030}
+/* ---------- world section ---------- */
+.world{padding:8px 16px 40px;display:flex;flex-wrap:wrap;gap:24px}
+.wcard{background:#110e1d;border:1px solid #2a2540;border-radius:14px;padding:14px}
+.wcard h3{margin:0 0 8px;font-size:18px;color:var(--accent)}
+.wcard p{font:13px/1.5 var(--body);color:var(--muted);max-width:620px;margin:6px 0}
+.ped-turn{animation:turn 18s linear infinite;transform-origin:50% 50%;transform-box:fill-box}
+@keyframes turn{to{transform:rotate(360deg)}}
+/* reduced motion: every animation off, final values shown */
+body.rm *, body.rm *::before, body.rm *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Prize wheels: wheel-engaging</h1>
+  <div class="grp" id="states"><b>State</b></div>
+  <div class="grp" id="spinctl"><b>Spin demo</b></div>
+  <div class="grp"><b>Options</b>
+    <button id="mapBtn">Layout map</button>
+    <button id="rmBtn">Reduced motion</button>
+    <button id="sndBtn">Sound</button>
+    <button id="zoomBtn">Zoom 50%</button>
+  </div>
+</header>
+<div class="notes">Frames are drawn at the exact device sizes (phone landscape 750x381 with the 58 px Roblox top bar, so 323 px usable; phone portrait 401x778, 720 usable; tablet 1375x1032, 974 usable). The badges above each frame count the words a player sees (item names and numbers excluded), and check the layout live: <b>overlaps</b> between named regions that are not declared layers, <b>gaps</b> under 8 px between neighbouring regions, and text that <b>overflows</b> its box. <b>Layout map</b> outlines every region (cyan, with its size in px), hatches the declared intended layers (pink: wheel art, pips, bar fill, marquee, FxLayer) and fills any unintended overlap red. Browser fonts stand in for FredokaOne and Gotham, so treat a borderline text fit here as a prompt; the Studio audit's TextBounds is the real check. Pet art is placeholder SVG standing in for each item's real <code>icon</code> PNG from <code>Catalog</code> (145 of 150 items have one). Tap a Spin slot you can't afford to see the nudge; any button shows the press pop. "Spin demo" picks the wheel and the server's rolled rarity, then plays wind-up, peg ticks, the calculated landing and the reveal.</div>
+<div class="devices" id="devices"></div>
+<div class="world" id="world"></div>
+
+<script>
+const R = ['Common','Rare','Epic','Legendary'];
+const PIPS = {Common:1,Rare:2,Epic:3,Legendary:4};
+const WHEELS = [
+  {id:'Basic',name:'Basic',full:'Basic Wheel',cost:50,tier:'basic',odds:{Common:70,Rare:25,Epic:4.5,Legendary:0.5}},
+  {id:'Epic',name:'Epic',full:'Epic Wheel',cost:100,tier:'epic',odds:{Common:40,Rare:40,Epic:17,Legendary:3}},
+  {id:'SuperEpic',name:'Super Epic',full:'Super Epic Wheel',cost:250,tier:'super',odds:{Common:10,Rare:40,Epic:38,Legendary:12}},
+];
+// The featured set: the same four items as the Prize Hall pedestals (the server swaps them every 600 s).
+const FEAT = {Common:{name:'Dice Pup',art:'pup'},Rare:{name:'Gumball Snail',art:'snail'},Epic:{name:'Claw Crab',art:'crab'},Legendary:{name:'Arcade Dragon',art:'dragon'}};
+// Sizes from the layout map (proposed Config.UIKit.Wheels: Short / Narrow / Wide)
+const DEV = {
+  land:{label:'Phone landscape 750x381 (323 usable)',w:750,h:381,pw:690,ph:284,pie:68,chip:40,cw:44,wheel:204,strip:48,scw:56,art:92,stub:true},
+  port:{label:'Phone portrait 401x778 (720 usable)',w:401,h:778,pw:369,ph:634,pie:92,chip:42,cw:50,wheel:290,strip:52,scw:60,art:96,stub:false},
+  tab:{label:'Tablet 1375x1032 (974 usable)',w:1375,h:1032,pw:960,ph:640,pie:200,chip:58,cw:60,wheel:440,strip:72,scw:80,art:150,stub:true},
+};
+const S = {state:'list', wheel:0, result:'Rare', rm:false, snd:false, map:false};
+
+/* ---------- numbers: UI.formatNumber up to 99,999, then the proposed UI.formatShort ---------- */
+function fmt(n){
+  if(n>=1e6)return (Math.floor(n/1e5)/10).toString().replace(/\.0$/,'')+'M';
+  if(n>=1e5)return Math.floor(n/1e3)+'K';
+  return n.toLocaleString('en-US');
+}
+
+/* ---------- art (stand-ins for Catalog icons) ---------- */
+const O='#14101E';
+function art(k,s){
+  const a={
+  pup:`<rect x="9" y="12" width="22" height="20" rx="6" fill="#F5F0E6" stroke="${O}" stroke-width="2"/><path d="M10 16 L5 7 L15 12Z" fill="#FFCFAE" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M30 16 L35 7 L25 12Z" fill="#FFCFAE" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="20" r="2.2" fill="${O}"/><circle cx="24" cy="20" r="2.2" fill="${O}"/><ellipse cx="20" cy="25" rx="2" ry="1.5" fill="${O}"/><circle cx="13" cy="29" r="1.4" fill="#E65050"/><circle cx="27.5" cy="15.5" r="1.4" fill="#E65050"/>`,
+  snail:`<path d="M3 33 Q5 26 12 26 L30 28 Q35 30 35 33Z" fill="#9FE3C8" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><circle cx="23" cy="18" r="10" fill="#FF8AD8" stroke="${O}" stroke-width="2"/><circle cx="20" cy="15" r="2.6" fill="#5AC878"/><circle cx="26.5" cy="14" r="2.4" fill="#FFC440"/><circle cx="26" cy="21.5" r="2.6" fill="#409CFF"/><circle cx="19.5" cy="21.5" r="2.2" fill="#F5F0E6"/><line x1="8" y1="26" x2="6" y2="19" stroke="${O}" stroke-width="2"/><circle cx="6" cy="18" r="2.2" fill="${O}"/>`,
+  crab:`<path d="M9 19 L4 10 M9 19 L9 8 M9 19 L14 10 M31 19 L26 10 M31 19 L31 8 M31 19 L36 10" stroke="#C9C4D6" stroke-width="2.6" stroke-linecap="round"/><path d="M11 30 l-4 4 M15 32 l-2 4 M29 30 l4 4 M25 32 l2 4" stroke="${O}" stroke-width="2" stroke-linecap="round"/><ellipse cx="20" cy="25" rx="12" ry="8.5" fill="#FF7A59" stroke="${O}" stroke-width="2"/><circle cx="16" cy="22" r="2.6" fill="#F5F0E6" stroke="${O}" stroke-width="1.5"/><circle cx="24" cy="22" r="2.6" fill="#F5F0E6" stroke="${O}" stroke-width="1.5"/><circle cx="16.5" cy="22.5" r="1.1" fill="${O}"/><circle cx="24.5" cy="22.5" r="1.1" fill="${O}"/><path d="M17 28 Q20 30 23 28" stroke="${O}" stroke-width="1.6" fill="none"/>`,
+  dragon:`<path d="M4 20 Q2 11 10 13 L12 19Z M36 20 Q38 11 30 13 L28 19Z" fill="#B05CFF" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 26 Q8 12 20 12 Q32 12 32 24 Q32 33 20 33 Q8 33 8 26Z" fill="#3CC8A0" stroke="${O}" stroke-width="2"/><path d="M13 14 L10 5 L18 11Z M27 14 L30 5 L22 11Z" fill="#FFC440" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="15.5" cy="21" r="2.6" fill="#F5F0E6" stroke="${O}" stroke-width="1.4"/><circle cx="24.5" cy="21" r="2.6" fill="#F5F0E6" stroke="${O}" stroke-width="1.4"/><circle cx="16" cy="21.5" r="1.2" fill="${O}"/><circle cx="25" cy="21.5" r="1.2" fill="${O}"/><ellipse cx="20" cy="28" rx="5" ry="2.6" fill="#7FE0C2" stroke="${O}" stroke-width="1.4"/>`,
+  hat:`<path d="M8 27 Q20 33 32 27 L29 25 Q20 29 11 25Z" fill="#FF8AD8" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M12 25 Q11 12 20 10 Q29 12 28 25 Q20 28 12 25Z" fill="#F5F0E6" stroke="${O}" stroke-width="2"/><path d="M10 9 Q13 3 16 11Z M30 9 Q27 3 24 11Z" fill="#FFCFAE" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>`,
+  paw:`<circle cx="20" cy="25" r="7" fill="#F5F0E6"/><circle cx="11" cy="17" r="3.4" fill="#F5F0E6"/><circle cx="17" cy="11.5" r="3.4" fill="#F5F0E6"/><circle cx="23" cy="11.5" r="3.4" fill="#F5F0E6"/><circle cx="29" cy="17" r="3.4" fill="#F5F0E6"/>`,
+  q:`<circle cx="20" cy="20" r="13" fill="none" stroke="#AAA5B9" stroke-width="3" stroke-dasharray="5 4"/>`,
+  gift:`<rect x="8" y="16" width="24" height="17" rx="3" fill="#FFC440" stroke="${O}" stroke-width="2"/><rect x="6" y="11" width="28" height="7" rx="2" fill="#FFE08A" stroke="${O}" stroke-width="2"/><rect x="18" y="11" width="4" height="22" fill="#FF46C8"/>`,
+  ctrl:`<path d="M6 16 q0 -6 6 -6 h16 q6 0 6 6 l2 9 q1 6 -4 6 q-3 0 -5 -4 h-14 q-2 4 -5 4 q-5 0 -4 -6z" fill="#F5F0E6"/>`,
+  };
+  return `<svg width="${s}" height="${s}" viewBox="0 0 40 40">${a[k]||a.paw}</svg>`;
+}
+const ticket=(s,c='currentColor')=>`<svg width="${s}" height="${Math.round(s*0.7)}" viewBox="0 0 24 17"><path d="M2 2h20v4.5a2 2 0 0 0 0 4V15H2v-4.5a2 2 0 0 0 0-4z" fill="${c}" stroke="#14101E" stroke-width="1.4"/><path d="M8 3v11" stroke="#14101E" stroke-width="1.2" stroke-dasharray="1.5 1.5"/></svg>`;
+const listIc=s=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><g fill="#F5F0E6"><circle cx="3.5" cy="5" r="2"/><circle cx="3.5" cy="10" r="2"/><circle cx="3.5" cy="15" r="2"/><rect x="7.5" y="3.6" width="11" height="2.8" rx="1.4"/><rect x="7.5" y="8.6" width="11" height="2.8" rx="1.4"/><rect x="7.5" y="13.6" width="11" height="2.8" rx="1.4"/></g></svg>`;
+const backIc=s=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M12.5 3.5 L6 10 L12.5 16.5" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ptrSvg=`<svg viewBox="0 0 20 26"><path d="M10 25 L2 8 A8 8 0 1 1 18 8 Z" fill="#F5F0E6" stroke="#14101E" stroke-width="2.4" stroke-linejoin="round"/><circle cx="10" cy="8" r="3" fill="#FF46C8" stroke="#14101E" stroke-width="1.5"/></svg>`;
+const pips=r=>`<span class="pips" data-layer="pips badge on the chip corner">${'<i class="pip"></i>'.repeat(PIPS[r])}</span>`;
+const pipsInline=r=>`<span style="display:inline-flex;gap:3px">${'<i class="pip" style="width:8px;height:8px"></i>'.repeat(PIPS[r])}</span>`;
+
+/* ---------- geometry (mirrors the proposed WheelArt.arcs / WheelArt.pickLanding) ---------- */
+// Face angles clockwise from the top. Arcs are laid Legendary, Epic, Rare, Common clockwise, so a
+// wheel turning clockwise carries Common, Rare, Epic, Legendary under the pointer in that order.
+function arcs(odds){let a=0;const o={};for(const r of ['Legendary','Epic','Rare','Common']){const s=odds[r]*3.6;o[r]={from:a,to:a+s,mid:a+s/2,size:s};a+=s;}return o;}
+function conic(odds){const A=arcs(odds);return `conic-gradient(${['Legendary','Epic','Rare','Common'].map(r=>`var(--f-${r}) ${A[r].from}deg ${A[r].to}deg`).join(',')})`;}
+function pickLanding(odds,rarity){
+  const A=arcs(odds), a=A[rarity];
+  const EDGE=4, NEAR=30;
+  // The arc just below (anticlockwise on the face) is the next higher rarity, except below Legendary (that is Common).
+  let lo=a.from+(rarity==='Legendary'?Math.min(0.5,a.size/2):EDGE);
+  // Only Common is entered from a higher arc (the wrap from Legendary): its last 30 degrees stay inside Common.
+  let hi=a.to-(rarity==='Common'?NEAR:0.5);
+  hi=Math.min(hi,360-NEAR);
+  if(lo>hi){lo=hi=a.mid;}
+  return lo+Math.random()*(hi-lo);
+}
+
+/* ---------- parts (data-region = a LayoutRegion; data-layer = an IntendedOverlap reason) ---------- */
+function pie(w,size,opts={}){
+  const A=arcs(w.odds); const rot=opts.rot ?? -A.Common.mid;
+  let pegs='';
+  if(opts.pegs){for(let i=0;i<24;i++){pegs+=`<i class="peg" style="transform:rotate(${i*15}deg) translateY(-${size*0.395}px)"></i>`;}}
+  return `<div class="pie ${w.tier} ${opts.cls||''}" style="width:${size}px;height:${size}px" ${opts.id?`id="${opts.id}"`:''}>
+    <div class="bez"></div>
+    <div class="face" style="background:${conic(w.odds)};transform:rotate(${rot}deg)">${pegs}</div>
+    <div class="lit" style="transform:rotate(${rot}deg)"></div>
+    <div class="rim"></div>
+    ${opts.chips?'<div class="chiplayer"></div>':''}
+    <div class="hub"></div>
+    <div class="ptr">${ptrSvg}</div>
+  </div>`;
+}
+function chip(r,pct,dsz,cw,o={}){
+  const f=FEAT[r]; const k=o.soon?'q':(o.glyph?'paw':f.art);
+  return `<div class="chip press ${o.soon?'soon':''}" ${o.region===false?'':'data-region="Chip"'} style="--rc:var(--${r});width:${cw}px" title="${f.name}">
+    ${pips(r)}<div class="disc" style="width:${dsz}px;height:${dsz}px">${art(k,Math.round(dsz*0.78))}</div>
+    ${pct==null?'':`<div class="pct" data-fit>${pct}%</div>`}
+  </div>`;
+}
+function stub(v,size='mini',prefix='',badge=false,region='MiniStub'){
+  const s={title:20,mini:16}[size];
+  // restricted: the green controller replaces the ticket glyph, so the stub keeps its width
+  const glyph=badge?`<span class="earnedbadge">${art('ctrl',16)}</span>`:ticket(s,'#281E0A');
+  return `<span class="stub ${size}" data-region="${region}">${glyph}<span class="nw">${prefix}${v}</span></span>`;
+}
+const BULBS=Array.from({length:12},(_, i)=>`<i style="animation-delay:${i*0.05}s"></i>`).join('');
+function plate(title,o={}){
+  const msg=o.msg, narrow=o.dev==='port';
+  const hideStub=msg&&narrow;
+  const titleHtml=msg
+    ?`<div class="title msg ${S.rm?'':'in'}" data-region="Title"><span class="ic" style="background:${msg.good?'var(--good)':'var(--badge)'}">${msg.good?art('ctrl',20):'!'}</span><span class="mt" data-fit>${msg.text}</span></div>`
+    :`<div class="title" data-region="Title" data-fit style="font-size:${o.small?20:26}px">${title}</div>`;
+  return `<div class="plate" data-region="Plate"><div class="marquee ${o.chase?'chase':''}" data-region="Marquee" data-layer="marquee bulbs on the plate edge">${BULBS}</div>
+   ${o.back?`<div class="round press" data-region="Back" style="color:var(--text)">${backIc(18)}</div>`:''}
+   ${o.pie&&!narrow?`<div class="tpie" data-region="TitleIcon">${o.pie}</div>`:''}
+   ${titleHtml}
+   ${o.tickets!=null&&!hideStub?stub(o.tickets,'title','',o.badge,'Stub'):''}
+   <div class="round press ${o.closeDis?'dis':''}" data-region="Close">X</div></div>`;
+}
+function panel(d,inner,title,o={}){
+  const D=DEV[d];
+  return `<div class="panel" data-region="Panel" style="width:${D.pw}px;height:${D.ph}px">${plate(title,{...o,dev:d})}
+    <div class="body" data-region="Body">${inner}${o.fx?'<div class="fx" data-region="FxLayer" data-layer="reveal burst over the wheel and card"></div>':''}</div></div>`;
+}
+
+/* ---------- wheels list ---------- */
+function listCols(d,v){
+  const D=DEV[d];
+  return `<div class="cols ${d==='port'?'col':''}">`+WHEELS.map((w,i)=>{
+    const can=v.spinnable>=w.cost;
+    let slot;
+    if(v.soon){slot=`<div class="soonslot" data-region="SpinSlot" data-fit>Coming soon</div>`;}
+    else if(v.loading===i){slot=`<div class="btn primary spin" data-region="SpinSlot"><span class="spinring"></span></div>`;}
+    else if(can){slot=`<div class="btn primary spin press ${v.loading!=null?'dis':''} ${v.goal===i?'goalpop':''}" data-region="SpinSlot" data-fit>Spin</div>`;}
+    else{const p=Math.max(4,Math.round(100*v.spinnable/w.cost));slot=`<div class="bar press nudgeable" data-region="SpinSlot" data-fit><div class="fill" data-layer="goal bar fill under its label" style="width:${p}%"></div><span>${ticket(16,'#FFC440')}</span><span><span class="nw">${w.cost-v.spinnable}</span> more</span></div>`;}
+    const chips=R.map(r=>chip(r,w.odds[r],D.chip,D.cw,{soon:v.soon&&r==='Legendary',glyph:v.glyph})).join('');
+    return `<div class="cab ${w.tier}" data-region="Cabinet">
+      <div class="pieA ${v.soon?'dim':''}" data-region="Pie">${pie(w,D.pie)}</div>
+      <div class="meta ${v.soon?'dim':''}" data-region="Meta"><div class="wname" data-region="Name" data-fit>${w.name}</div>${stub(w.cost)}</div>
+      <div class="chips ${v.soon?'dim':''}" data-region="ChipRow">${chips}</div>
+      <div class="btns" data-region="ButtonRow">${slot}<div class="btn odds press" data-region="Odds" data-fit>${listIc(16)}Odds</div></div>
+    </div>`;}).join('')+`</div>`;
+}
+const LISTS={
+  list:{tickets:72,spinnable:72},
+  rich:{tickets:400,spinnable:400},
+  broke:{tickets:20,spinnable:20},
+  goal:{tickets:104,spinnable:104,goal:1},
+  loading:{tickets:72,spinnable:72,loading:0},
+  error:{tickets:72,spinnable:72,msg:{text:"Couldn't spin. Try again."}},
+  restricted:{tickets:30,spinnable:30,badge:true,msg:{text:'Spins use earned tickets',good:true}},
+  soon:{tickets:120,spinnable:120,soon:true},
+  icons:{tickets:72,spinnable:72,glyph:true},
+  bignum:{tickets:99999,spinnable:99999},
+  huge:{tickets:1234567,spinnable:1234567},
+};
+
+/* ---------- spin + reveal ---------- */
+function spinScreen(d){
+  const D=DEV[d], w=WHEELS[S.wheel];
+  const strip=R.filter(r=>w.odds[r]>0).map(r=>chip(r,w.odds[r],D.strip,D.scw)).join('');
+  return panel(d,`<div class="spinwrap">
+     <div class="wl" data-region="WheelLayer" style="width:${D.wheel}px;height:${D.wheel}px">${pie(w,D.wheel,{pegs:true,chips:true,id:'bw-'+d})}</div>
+     <div class="side" data-region="SideColumn" id="side-${d}"><div class="strip" data-region="Strip">${strip}</div></div>
+   </div>`, w.full,{tickets:D.stub?fmt(22):null,closeDis:true,fx:true});
+}
+function revealCard(d,o){
+  const r=o.rarity, D=DEV[d];
+  const f=o.long?{name:'Bunny Ear Headband',art:'hat'}:FEAT[r];
+  const asz=D.art;
+  const line=o.err?`<div class="shelf" data-region="Shelf">Saved to Customize</div>`:
+    o.dup?`<div class="shelf" data-region="Shelf">Duplicate ${stub(o.refund,'mini','+')}</div>`:
+    `<div class="shelf" data-region="Shelf">${art(o.long?'hat':'paw',18)}<span>${o.long?'Hats':'Pets'} <span class="nw">${o.have}/58</span></span><span class="sb"><i style="width:${Math.round(100*o.have/58)}%"></i></span></div>`;
+  return `<div class="card ${S.rm?'':'in'}" data-region="Card" style="--rc:var(--${o.err?'Common':r})">
+      <div class="art ${S.rm?'':'pop'}" data-region="Art" style="width:${asz}px;height:${asz}px">${art(o.err?'gift':f.art,Math.round(asz*0.8))}</div>
+      <div class="txt" data-region="CardText">
+        ${o.err?'':`<div class="rar">${pipsInline(r)} ${r.toUpperCase()}</div>`}
+        ${o.err?'':`<div class="iname nw" data-fit>${f.name}</div>`}
+        ${line}
+      </div></div>
+    <div class="rbtns" data-region="ResultButtons"><div class="btn quiet press" data-region="Done" style="flex:.4">Done</div><div class="btn primary press" data-region="Wheels" style="flex:.6">${backIc(18)}Wheels</div></div>`;
+}
+
+/* ---------- prizes & odds (the policy screen: content unchanged, title shortened) ---------- */
+function prizes(d){
+  const w=WHEELS[0], counts={Common:60,Rare:45,Epic:30,Legendary:15};
+  const each={Common:'1.1667',Rare:'0.5556',Epic:'0.15',Legendary:'0.03333'};
+  // placeholder names; the long ones are the longest names in Catalog (18 characters)
+  const names={Common:['Dice Pup','Bunny Ear Headband','Boba Frog','Kit Fox'],Rare:['Gumball Snail','Ice Cream Cone Hat','Capybara'],Epic:['Claw Crab','Disco Owl','Crane Bot'],Legendary:['Arcade Dragon','Prize Bear']};
+  const arts={Common:'pup',Rare:'snail',Epic:'crab',Legendary:'dragon'};
+  const notes=`<div class="legal">Odds are rounded, so the odds shown may not add up to exactly 100%.</div><div class="legal">Duplicates refund tickets: Common <span class="nw">5</span> · Rare <span class="nw">15</span> · Epic <span class="nw">40</span> · Legendary <span class="nw">100</span></div>`;
+  const sections=R.map(r=>`<div style="--rc:var(--${r})"><div class="rhead">${pipsInline(r)} ${r} <span class="nw">${w.odds[r]}%</span> <span class="n"><span class="nw">${counts[r]}</span> prizes</span></div>
+    <div class="each">Each prize: <span class="nw">${each[r]}%</span></div>
+    <div class="tiles">${names[r].map((n,i)=>`<div class="tile">${i===0?'<span class="own" data-layer="owned badge on the tile corner">&#10003;</span>':''}${art(/Hat|Headband/.test(n)?'hat':arts[r],60)}<span class="tn nw" data-fit>${n}</span></div>`).join('')}</div></div>`).join('');
+  const short=d==='land';
+  const inner=`<div class="pwrap"><div class="plist" data-region="List">${sections}${short?notes:''}</div>
+    <div class="pfoot" data-region="Footer">${short?'':`<div data-region="Notes">${notes}</div>`}<div class="btn primary press" data-region="PrizeSpin" style="height:${d==='tab'?52:44}px;flex:none">Spin ${stub(50,'mini')}</div></div></div>`;
+  return panel(d,inner,w.full,{back:true,pie:pie(w,26,{cls:'tpie'}),small:d==='port'});
+}
+
+/* ---------- render ---------- */
+const STATES=[['list','A1 Idle'],['rich','A2 All affordable'],['broke','A3 Can\'t afford'],['goal','A4 Goal reached'],['loading','A5 Loading'],['error','A6 Error'],['restricted','A7 Earned-only'],['soon','A8 Coming soon'],['icons','A9 Icon fallback'],['bignum','A10 99,999'],['huge','A10 1.2M'],['spin','A11 Spin'],['revealNew','A13 Reveal: new'],['revealDup','A14 Duplicate'],['revealLeg','A15 Legendary'],['revealLong','A16 Long name'],['revealErr','A17 Reveal error'],['prizes','A19 Prizes & odds']];
+function renderFrame(d){
+  const st=S.state; let html='';
+  if(LISTS[st]){const v=LISTS[st];html=panel(d,listCols(d,v),'Prize Wheels',{tickets:fmt(v.tickets),chase:true,badge:v.badge,msg:v.msg,small:d==='port'});}
+  else if(st==='prizes'){html=prizes(d);}
+  else{html=spinScreen(d);}
+  return html;
+}
+function countWords(el){
+  let n=0;const walk=node=>{if(node.nodeType===3){(node.textContent.match(/\S+/g)||[]).forEach(t=>{if(/[A-Za-z]/.test(t))n++;});return;}
+    if(node.nodeType!==1)return; if(node.classList.contains('nw')||node.tagName==='STYLE')return;
+    for(const c of node.childNodes)walk(c);};
+  walk(el);return n;
+}
+function render(){
+  const box=document.getElementById('devices');box.innerHTML='';
+  for(const d of ['land','port','tab']){
+    const D=DEV[d];
+    const wrap=document.createElement('div');wrap.className='devwrap';
+    wrap.innerHTML=`<div class="devlabel">${D.label} <span class="wc" id="wc-${d}"></span><span class="wc" id="ov-${d}">checking…</span></div>
+      <div class="device ${d}" id="dev-${d}" style="width:${D.w}px;height:${D.h}px"><div class="topbar">Roblox top bar (58 px inset)</div><div class="screen" id="scr-${d}">${renderFrame(d)}</div><div class="map" id="map-${d}"></div></div>`;
+    box.appendChild(wrap);
+  }
+  wire();
+  if(S.state==='spin'||S.state.startsWith('reveal'))runSpin();
+  updateCounts();
+  if(S.state==='goal'&&!S.rm)goalMoment();
+  scheduleMap(S.rm?50:1400);
+}
+function updateCounts(){
+  for(const d of ['land','port','tab']){const n=countWords(document.getElementById('scr-'+d));const el=document.getElementById('wc-'+d);
+    const policy=S.state==='prizes';el.textContent=`${n} words / limit 20${policy?' (policy screen: justified exception)':''}`;el.className='wc'+(n>20&&!policy?' over':'');}
+}
+function wire(){
+  document.querySelectorAll('.nudgeable').forEach(b=>b.addEventListener('click',()=>{b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');beep('deny');}));
+  document.querySelectorAll('.press').forEach(b=>b.addEventListener('pointerdown',()=>beep('pop')));
+}
+
+/* ---------- live layout check: the mockup's version of the overlap audit ---------- */
+// Regions = [data-region]. An overlap between two regions that are not ancestor and descendant fails,
+// unless one of them is (or sits inside) a [data-layer] whose scope (its nearest region ancestor)
+// also contains the other one: the scoped IntendedOverlap this brief asks the audit to adopt.
+let mapTimer=null;
+function scheduleMap(ms){clearTimeout(mapTimer);mapTimer=setTimeout(()=>{for(const d of ['land','port','tab'])checkLayout(d);},ms);}
+function scopeOf(el){const layer=el.closest('[data-layer]');if(!layer)return null;return layer.parentElement?layer.parentElement.closest('[data-region]'):null;}
+function checkLayout(d){
+  const dev=document.getElementById('dev-'+d), map=document.getElementById('map-'+d), badge=document.getElementById('ov-'+d);
+  if(!dev||!map)return;
+  const base=dev.getBoundingClientRect(), k=base.width/DEV[d].w;
+  const rect=e=>{const r=e.getBoundingClientRect();return {x:(r.left-base.left)/k,y:(r.top-base.top)/k,w:r.width/k,h:r.height/k};};
+  const regs=[...dev.querySelectorAll('.screen [data-region]')].map(e=>({e,r:rect(e),name:e.dataset.region,layer:!!e.closest('[data-layer]')})).filter(o=>o.r.w>0.5&&o.r.h>0.5);
+  const bad=[], gaps=[]; let intended=0;
+  for(let i=0;i<regs.length;i++)for(let j=i+1;j<regs.length;j++){
+    const a=regs[i],b=regs[j];
+    if(a.e.contains(b.e)||b.e.contains(a.e))continue;
+    const x1=Math.max(a.r.x,b.r.x),y1=Math.max(a.r.y,b.r.y),x2=Math.min(a.r.x+a.r.w,b.r.x+b.r.w),y2=Math.min(a.r.y+a.r.h,b.r.y+b.r.h);
+    const iw=x2-x1, ih=y2-y1;
+    if(iw>1&&ih>1){
+      const sa=scopeOf(a.e), sb=scopeOf(b.e);
+      if((sa&&sa.contains(b.e))||(sb&&sb.contains(a.e))){intended++;}
+      else bad.push({a,b,x:x1,y:y1,w:iw,h:ih});
+      continue;
+    }
+    // gap between neighbouring regions with the same parent region (layers and captions excluded)
+    if(a.layer||b.layer)continue;
+    const pa=a.e.parentElement.closest('[data-region]'), pb=b.e.parentElement.closest('[data-region]');
+    if(pa!==pb)continue;
+    let g=null;
+    if(Math.min(a.r.y+a.r.h,b.r.y+b.r.h)-Math.max(a.r.y,b.r.y)>1) g=Math.max(b.r.x-(a.r.x+a.r.w),a.r.x-(b.r.x+b.r.w));
+    else if(Math.min(a.r.x+a.r.w,b.r.x+b.r.w)-Math.max(a.r.x,b.r.x)>1) g=Math.max(b.r.y-(a.r.y+a.r.h),a.r.y-(b.r.y+b.r.h));
+    if(g!=null&&g>=0&&g<7.5)gaps.push({a,b,g});
+  }
+  const over=[...dev.querySelectorAll('.screen [data-fit]')].filter(e=>e.getClientRects().length&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1));
+  const scr=dev.querySelector('.screen').getBoundingClientRect(), panel=dev.querySelector('.panel');
+  let off=0; if(panel){const p=panel.getBoundingClientRect(); if(p.left<scr.left-0.5||p.top<scr.top-0.5||p.right>scr.right+0.5||p.bottom>scr.bottom+0.5)off=1;}
+  const fail=bad.length+gaps.length+over.length+off;
+  badge.textContent=`${bad.length} overlaps · ${gaps.length} gaps <8 · ${over.length} overflow${off?' · OFF-SCREEN':''} · ${intended} intended`;
+  badge.className='wc'+(fail?' over':'');
+  badge.title=[...bad.map(o=>`overlap: ${o.a.name} x ${o.b.name}`),...gaps.map(o=>`gap ${o.g.toFixed(1)}px: ${o.a.name} / ${o.b.name}`),...over.map(e=>`overflow: ${(e.closest('[data-region]')||{}).dataset?.region||e.className}`)].join('\n')||'clean';
+  // draw the map
+  let html='';
+  for(const o of regs){if(o.r.w<6||o.r.h<6)continue;
+    const lab=(o.r.w>=36&&o.r.h>=14)?`<span>${o.name} ${Math.round(o.r.w)}x${Math.round(o.r.h)}</span>`:'';
+    html+=`<div class="bx ${o.layer?'layer':''}" style="left:${o.r.x}px;top:${o.r.y}px;width:${o.r.w}px;height:${o.r.h}px">${lab}</div>`;}
+  for(const o of bad)html+=`<div class="ov" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px"></div>`;
+  map.innerHTML=html;
+}
+
+/* ---------- spin animation (the same timeline in every frame) ---------- */
+let raf=null;
+function placeChips(d,w,rot){
+  const el=document.getElementById('bw-'+d); if(!el)return; const layer=el.querySelector('.chiplayer'); if(!layer)return;
+  const size=DEV[d].wheel, A=arcs(w.odds);
+  if(!layer.dataset.built){layer.innerHTML=R.filter(r=>A[r].size>=24).map(r=>`<div class="fchip" data-r="${r}">${chip(r,null,Math.round(size*0.17),Math.round(size*0.17),{region:false})}</div>`).join('');layer.dataset.built=1;}
+  layer.querySelectorAll('.fchip').forEach(c=>{const a=(A[c.dataset.r].mid+rot)*Math.PI/180, rr=size*0.27;
+    c.style.left=(size/2+rr*Math.sin(a))+'px'; c.style.top=(size/2-rr*Math.cos(a))+'px';});
+}
+function setRot(w,rot){
+  for(const d of ['land','port','tab']){const el=document.getElementById('bw-'+d); if(!el)continue;
+    el.querySelector('.face').style.transform=`rotate(${rot}deg)`; el.querySelector('.lit').style.transform=`rotate(${rot}deg)`; placeChips(d,w,rot);}
+}
+function kick(){if(S.rm)return;document.querySelectorAll('.pie .ptr').forEach(p=>{p.style.transform='translateX(-50%) rotate(-14deg)';setTimeout(()=>p.style.transform='translateX(-50%)',45);});}
+function runSpin(){
+  cancelAnimationFrame(raf);
+  const w=WHEELS[S.wheel], A=arcs(w.odds);
+  const rarity = S.state==='revealLeg'?'Legendary':S.result;
+  const theta=pickLanding(w.odds,rarity);
+  const rest=-A.Common.mid; let fin=-theta; while(fin<rest+360*4.5)fin+=360;
+  const wind=8, T0=150, T1=3200;
+  setRot(w,rest);
+  const reveal=()=>showReveal(w,rarity);
+  if(S.rm||S.state.startsWith('reveal')){setRot(w,fin);reveal();return;}
+  const t0=performance.now(); let lastPeg=Math.floor(rest/15), lastTick=0;
+  const step=now=>{
+    const t=now-t0; let r;
+    if(t<T0){const u=t/T0;r=rest-wind*(1-(1-u)*(1-u));}
+    else{const u=Math.min(1,(t-T0)/T1);r=(rest-wind)+(fin-(rest-wind))*(1-Math.pow(1-u,4));}
+    setRot(w,r);
+    const peg=Math.floor(r/15); if(peg!==lastPeg&&t>=T0&&now-lastTick>=50){lastTick=now;kick();beep('tick');} lastPeg=peg;
+    if(t<T0+T1)raf=requestAnimationFrame(step); else{setTimeout(reveal,150);}
+  };
+  raf=requestAnimationFrame(step);
+}
+// The burst flies on an ellipse that fits the FxLayer (Body), and the rays are capped the same way.
+function burst(d,rarity){
+  const scr=document.getElementById('scr-'+d); if(!scr||S.rm)return;
+  const fx=scr.querySelector('.fx'), artEl=scr.querySelector('.card .art'); if(!fx||!artEl)return;
+  const k=document.getElementById('dev-'+d).getBoundingClientRect().width/DEV[d].w;
+  const fr=fx.getBoundingClientRect(), ar=artEl.getBoundingClientRect();
+  const cx=(ar.left+ar.width/2-fr.left)/k, cy=(ar.top+ar.height/2-fr.top)/k, W=fr.width/k, H=fr.height/k;
+  const rx=Math.max(0,Math.min(cx,W-cx)-16), ry=Math.max(0,Math.min(cy,H-cy)-16);
+  const n={Common:8,Rare:16,Epic:28,Legendary:40}[rarity]; let s='';
+  for(let i=0;i<n;i++){const ang=Math.random()*Math.PI*2, u=0.5+Math.random()*0.5;
+    s+=`<i class="${i%3===0?'s':''}" style="--dx:${Math.cos(ang)*rx*u}px;--dy:${Math.sin(ang)*ry*u}px;--rt:${Math.random()*360}deg;animation-delay:${Math.random()*0.08}s"></i>`;}
+  let rays='';
+  if(rarity==='Epic'||rarity==='Legendary'){const dia=2*Math.min(cx,W-cx,cy,H-cy);rays=`<div class="rays" style="left:${cx-dia/2}px;top:${cy-dia/2}px;width:${dia}px;height:${dia}px;--rc:var(--${rarity})"></div>`;}
+  fx.innerHTML=rays+`<div class="burst" style="left:${cx}px;top:${cy}px;--rc:var(--${rarity})">${s}</div>`;
+}
+function showReveal(w,rarity){
+  const A=arcs(w.odds), a=A[rarity];
+  const o={rarity, dup:S.state==='revealDup', refund:{Common:5,Rare:15,Epic:40,Legendary:100}[rarity], have:13, err:S.state==='revealErr', long:S.state==='revealLong'};
+  for(const d of ['land','port','tab']){
+    const el=document.getElementById('bw-'+d); if(el){const lit=el.querySelector('.lit');
+      lit.style.background=`conic-gradient(transparent 0 ${a.from}deg, #ffffff55 ${a.from}deg ${a.to}deg, transparent ${a.to}deg)`;lit.classList.add('on');}
+    const side=document.getElementById('side-'+d); if(!side)continue;
+    side.innerHTML=revealCard(d,o);
+    if(!o.err)requestAnimationFrame(()=>burst(d,rarity));
+  }
+  wire();
+  beep('reveal');
+  updateCounts();
+  scheduleMap(S.rm?50:1400);
+}
+function goalMoment(){ // tickets land, the Epic bar fills and becomes Spin: one pop (1.12, fits the 8 px gap), one coin sound
+  document.querySelectorAll('.goalpop').forEach(b=>{b.animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:250,easing:'cubic-bezier(.34,1.56,.64,1)'});});
+  document.querySelectorAll('.plate .stub').forEach(s=>{const v=s.querySelector('span:last-child');const t0=performance.now();
+    const f=n=>{const u=Math.min(1,(n-t0)/400);v.textContent=Math.round(92+(104-92)*u);if(u<1)requestAnimationFrame(f);else{s.classList.add('pop');}};requestAnimationFrame(f);});
+  beep('coin');
+}
+
+/* ---------- sound (stand-ins for Sfx: WheelTick, PrizeReveal, BrickPop, Denied, Collect) ---------- */
+let ac=null;
+function beep(kind){
+  if(!S.snd)return; ac=ac||new (window.AudioContext||window.webkitAudioContext)(); const t=ac.currentTime;
+  const tone=(f,dur,type='sine',vol=0.08,at=0)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t+at);g.gain.exponentialRampToValueAtTime(0.0001,t+at+dur);o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+dur);};
+  if(kind==='tick')tone(2400,0.03,'square',0.025);
+  if(kind==='pop')tone(660,0.06,'triangle',0.05);
+  if(kind==='deny')tone(180,0.12,'sawtooth',0.03);
+  if(kind==='coin'){tone(988,0.08,'square',0.04);tone(1319,0.18,'square',0.04,0.08);}
+  if(kind==='reveal'){tone(784,0.25);tone(988,0.25,'sine',0.08,0.1);tone(1319,0.6,'sine',0.08,0.2);}
+}
+
+/* ---------- controls ---------- */
+const sg=document.getElementById('states');
+STATES.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{S.state=k;mark();render();};sg.appendChild(b);});
+const sc=document.getElementById('spinctl');
+WHEELS.forEach((w,i)=>{const b=document.createElement('button');b.textContent=w.name;b.dataset.w=i;b.onclick=()=>{S.wheel=i;mark();if(S.state==='spin'||S.state.startsWith('reveal'))render();};sc.appendChild(b);});
+R.forEach(r=>{const b=document.createElement('button');b.textContent=r;b.dataset.r=r;b.onclick=()=>{S.result=r;mark();};sc.appendChild(b);});
+const go=document.createElement('button');go.textContent='Spin!';go.onclick=()=>{S.state='spin';mark();render();};sc.appendChild(go);
+function mark(){sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.state));
+  sc.querySelectorAll('button[data-w]').forEach(b=>b.classList.toggle('on',+b.dataset.w===S.wheel));
+  sc.querySelectorAll('button[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===S.result));}
+document.getElementById('mapBtn').onclick=e=>{S.map=!S.map;document.body.classList.toggle('showmap',S.map);e.target.classList.toggle('on',S.map);scheduleMap(0);};
+document.getElementById('rmBtn').onclick=e=>{S.rm=!S.rm;document.body.classList.toggle('rm',S.rm);e.target.classList.toggle('on',S.rm);render();};
+document.getElementById('sndBtn').onclick=e=>{S.snd=!S.snd;e.target.classList.toggle('on',S.snd);};
+document.getElementById('zoomBtn').onclick=e=>{const z=e.target.classList.toggle('on');document.getElementById('devices').style.zoom=z?0.5:1;scheduleMap(50);};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){S.rm=true;document.body.classList.add('rm');document.getElementById('rmBtn').classList.add('on');}
+
+/* ---------- world: the floor wheel decal and the pedestal showcase ---------- */
+function decal(){
+  const cx=180,cy=180,r=160; let wedges='',orn='',pegs='';
+  const ornaments=['tix','star','ticket','dice','controller','star','ticket','dice'];
+  for(let i=0;i<8;i++){const a0=(i*45-22.5)*Math.PI/180,a1=(i*45+22.5)*Math.PI/180;
+    const p=(a)=>`${cx+r*Math.sin(a)},${cy-r*Math.cos(a)}`;
+    wedges+=`<path d="M${cx},${cy} L${p(a0)} A${r},${r} 0 0 1 ${p(a1)} Z" fill="${i%2?'var(--peach)':'var(--cream)'}" stroke="#E8B48F" stroke-width="2"/>`;
+    const am=i*45*Math.PI/180, ox=cx+r*0.62*Math.sin(am), oy=cy-r*0.62*Math.cos(am);
+    orn+=`<g transform="translate(${ox},${oy}) rotate(${i*45})">${ornament(ornaments[i])}</g>`;}
+  for(let i=0;i<24;i++){const a=i*15*Math.PI/180;pegs+=`<circle cx="${cx+(r-12)*Math.sin(a)}" cy="${cy-(r-12)*Math.cos(a)}" r="4" fill="var(--teal)" stroke="#14101E" stroke-width="1.2"/>`;}
+  return `<svg width="400" height="400" viewBox="-20 -20 400 400">
+    <circle cx="180" cy="180" r="188" fill="#2a2238" stroke="#14101E" stroke-width="4"/>
+    <circle cx="180" cy="180" r="172" fill="none" stroke="var(--chromecream)" stroke-width="16"/>
+    ${wedges}${orn}${pegs}
+    <circle cx="180" cy="180" r="34" fill="var(--teal)" stroke="#14101E" stroke-width="3"/><path d="M180 160 l6 13 14 1 -11 9 4 14 -13 -8 -13 8 4 -14 -11 -9 14 -1z" fill="var(--cream)"/>
+    <path d="M180 -14 l-13 -6 v-8 h26 v8z M180 14 L167 -6 h26z" fill="var(--teal)" stroke="#14101E" stroke-width="3" stroke-linejoin="round"/></svg>`;
+}
+function ornament(k){
+  const s='stroke="#14101E" stroke-width="2.5" stroke-linejoin="round"';
+  return {
+    star:`<path d="M0 -22 l6 13 14 1 -11 9 4 14 -13 -8 -13 8 4 -14 -11 -9 14 -1z" fill="var(--coral)" ${s}/>`,
+    ticket:`<path d="M-20 -12 h40 v7 a5 5 0 0 0 0 10 v7 h-40 v-7 a5 5 0 0 0 0 -10z" fill="var(--teal)" ${s}/><path d="M-8 -11 v22" stroke="#14101E" stroke-width="2" stroke-dasharray="3 3"/>`,
+    tix:`<rect x="-15" y="-21" width="30" height="42" rx="6" fill="var(--coral)" ${s}/><circle cx="-6" cy="-5" r="3" fill="#14101E"/><circle cx="6" cy="-5" r="3" fill="#14101E"/><path d="M-7 6 q7 7 14 0" stroke="#14101E" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+    dice:`<rect x="-17" y="-17" width="34" height="34" rx="7" fill="var(--teal)" ${s}/><circle cx="-8" cy="-8" r="3.2" fill="var(--cream)"/><circle cx="0" cy="0" r="3.2" fill="var(--cream)"/><circle cx="8" cy="8" r="3.2" fill="var(--cream)"/>`,
+    controller:`<path d="M-22 -6 q0 -10 10 -10 h24 q10 0 10 10 l3 14 q2 9 -6 9 q-5 0 -8 -6 h-22 q-3 6 -8 6 q-8 0 -6 -9z" fill="var(--coral)" ${s}/><path d="M-12 -5 v8 M-16 -1 h8" stroke="#14101E" stroke-width="2.5" stroke-linecap="round"/><circle cx="10" cy="-4" r="2.6" fill="#14101E"/><circle cx="15" cy="1" r="2.6" fill="#14101E"/>`,
+  }[k];
+}
+function pedestals(){
+  const items=[['Common','pup'],['Rare','snail'],['Epic','crab'],['Legendary','dragon']]; let g='';
+  items.forEach(([r,a],i)=>{const x=40+i*150, n=PIPS[r];
+    const pipMarks=Array.from({length:n},(_,k)=>{const px=55-(n-1)*8+k*16;return `<rect x="${px-5}" y="200" width="10" height="10" transform="rotate(45 ${px} 205)" fill="var(--${r})" stroke="#14101E" stroke-width="1.5"/>`;}).join('');
+    g+=`<g transform="translate(${x},0)">
+      <ellipse cx="55" cy="236" rx="56" ry="10" fill="#0006"/>
+      <path d="M8 120 v104 a47 12 0 0 0 94 0 v-104z" fill="var(--cream)" stroke="#14101E" stroke-width="3"/>
+      <path d="M8 168 a47 12 0 0 0 94 0 v18 a47 12 0 0 1 -94 0z" fill="var(--coral)" stroke="#14101E" stroke-width="2"/>
+      ${pipMarks}
+      <ellipse cx="55" cy="120" rx="47" ry="12" fill="#2C283A" stroke="#14101E" stroke-width="3"/>
+      <ellipse cx="55" cy="120" rx="44" ry="10" fill="none" stroke="var(--${r})" stroke-width="5" style="filter:drop-shadow(0 0 6px var(--${r}))"/>
+      <g transform="translate(15,30)"><g class="ped-turn">${art(a,80)}</g></g>
+    </g>`;});
+  return `<svg width="660" height="260" viewBox="0 0 660 260">${g}</svg>`;
+}
+document.getElementById('world').innerHTML=`
+ <div class="wcard"><h3>Floor wheel face: one decal (world art, decorative)</h3>${decal()}
+  <p>Eight equal wedges in cream and peach, one ornament each (Tix, star, ticket stub, dice, controller), a printed ring of 24 teal pegs and a teal hub with a cream star. No letters, no rarity colours, no item art, no red with gold. The rim rests cream-chrome, so the gold flash after a Legendary win still means something; the pointer turns teal. The dark ring is the existing Outline part showing as an inset bezel.</p></div>
+ <div class="wcard"><h3>Prize showcase: four equal pedestals beside the wheel</h3>${pedestals()}
+  <p>Common to Legendary from left to right as you walk up (the same order as the menu strip and the pie). Each pedestal: a cream drum with a coral band, a Neon ring in its rarity colour, a pip decal (1 to 4 diamonds) so colour is never the only signal, and a real ticket-pool prize turning slowly (only within 60 studs; it stands still under reduced motion). The server swaps the four every 600 s and shows no timer. The menu's featured chips show these same four items.</p></div>
+ <div class="wcard"><h3>Layout map: how to read it</h3>
+  <p>Turn on <b style="color:var(--text)">Layout map</b> and step through the states. Every cyan box is a named region (a <code>LayoutRegion</code> in the build) placed by a list, flex or grid layout; its label shows its size in px. Pink hatched boxes are the declared intended layers (<code>IntendedOverlap</code>), which may overlap only inside their own region. Red is an overlap the design did not declare. The badge over each frame should read 0 overlaps, 0 gaps under 8 and 0 overflow in every state; hover it for the list. The same checks run in <code>tests/specs/wheellayout.spec.luau</code> (computed rects) and <code>scripts/studio/overlap-audit.luau</code> (the live GUI).</p></div>`;
+mark(); render();
+window.addEventListener('resize',()=>scheduleMap(100));
+</script>
+</body>
+</html>
