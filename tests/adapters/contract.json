@@ -226,6 +226,29 @@
           "radius": 4
         }
       ],
+      "extraWalkTargets": [
+        {
+          "name": "djStage@-222,-28",
+          "x": -222,
+          "y": 7,
+          "z": -28,
+          "radius": 4
+        },
+        {
+          "name": "skyPerch@-70,-150",
+          "x": -70,
+          "y": 53,
+          "z": -150,
+          "radius": 3
+        },
+        {
+          "name": "backHall@-132,-150",
+          "x": -132,
+          "y": 3,
+          "z": -150,
+          "radius": 4
+        }
+      ],
       "root": "Venue",
       "tags": {
         "GameStation": {

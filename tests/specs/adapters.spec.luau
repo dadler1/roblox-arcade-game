@@ -100,6 +100,25 @@ return function(t)
 			expectTarget(#layout.doors + i, "roomEnd", spot)
 		end
 
+		-- VR7: the extra targets (the DJ stage, the Sky Climb's perch, the Back Hall) stand where the plan says, on the floor they name
+		local extra = entry.extraWalkTargets or {}
+		t.equal("three extra walk targets", #extra, 3)
+		local expected = {
+			{ "djStage@-222,-28", -222, -28, 4 + ROOT_HEIGHT, "ShowLounge" },
+			{ "skyPerch@-70,-150", -70, -150, 50 + ROOT_HEIGHT, "SkyClimb" },
+			{ "backHall@-132,-150", -132, -150, ROOT_HEIGHT, "BackHall" },
+		}
+		for i, e in expected do
+			local w = extra[i]
+			t.check(e[1] .. " is listed", w ~= nil)
+			if w then
+				t.equal(e[1] .. " name", w.name, e[1])
+				t.check(e[1] .. " is where the plan puts it", w.x == e[2] and w.z == e[3] and w.y == e[4])
+				t.check(e[1] .. " is inside " .. e[5], VenueLayout.insideShape(layout.zones[e[5]], w.x, w.z))
+				t.check(e[1] .. " has a reach radius", type(w.radius) == "number" and w.radius > 0 and w.radius <= 6)
+			end
+		end
+
 		-- A door sits in a wall on purpose (the gate cuts the opening); an alcove end must not touch a wall.
 		-- A target inside a wall would fail the audit for the wrong reason, or pass it through a ring point.
 		local function wallDistance(point)
@@ -159,7 +178,15 @@ return function(t)
 		end
 		t.equal("the spawn view meets the cap", byId.streamed_spawn_r160.max, 250000)
 		t.equal("the plaza view meets the cap", byId.streamed_plaza_r96.max, 250000)
-		t.check("the placed total stays under a ratchet", byId.venue_triangles.max <= 1000000)
+		t.check("the placed total stays under a ratchet (1,050,000 since VR7: 15 batch 3 templates added about 104,000)", byId.venue_triangles.max <= 1050000)
+		for _, id in { "streamed_showlounge_r160", "streamed_jamroom_r160", "streamed_skyfloor_r160", "streamed_backhall_r160" } do
+			local b = byId[id]
+			t.check(
+				id .. " is a view row that meets the cap",
+				b ~= nil and #b.around == 3 and b.radius == 160 and b.metric == "meshTriangles" and b.max == 250000
+			)
+			t.check(id .. " is inside its baseline", b ~= nil and b.baseline <= b.max)
+		end
 		t.check("the tolerance is a fraction", budgets.tolerance >= 0 and budgets.tolerance < 1)
 		t.check("so is the baseline tolerance", budgets.baselineTolerance >= 0 and budgets.baselineTolerance < 1)
 		for _, b in budgets.budgets do

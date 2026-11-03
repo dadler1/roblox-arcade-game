@@ -24,6 +24,7 @@ local DRESS_ARCADE = true -- build: the Arcade floor (ArcadeDress: facade, secti
 local DRESS_LOBBY = true -- build: the lobby promenade, the food court and the board cafe (LobbyDress: terrazzo, palms, storefront gates, diner counter, cone, cafe rugs, dice; VR6 templates)
 local DRESS_SEATS = true -- build: generated stools on the cabinet and snack-bar seats and the lobby's mall bench (FurnitureDress; needs the ArcadeStool, DinerStool and BenchB templates in ServerStorage.ArcadeKit; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_DINER = true -- build: the diner counter modules, soft-serve machine, table sets and booth tables, and the cafe's palette-true party booths and table sets (FurnitureDress; needs the CounterModule, SoftServeMachine, DinerTableSet, DinerBoothTable, PartyBoothB and CafeTableSetB templates; batch 1 of docs/mesh-replacement-plan.md)
+local DRESS_WESTWING = true -- build: the Show Lounge, Jam Rooms, Sky Climb atrium and Back Hall, and the last blockout landmarks (WestWingDress; needs the batch 3 templates in ServerStorage.ArcadeKit: DJBooth, SpeakerStack, Amp, Keytar, DrumKit, LoungeCouch, LoungePouf, CRTCluster, BalloonCluster, CrateStack, ShelvingUnit, BallRack, CloudPuff, WaterFountain; VR7)
 local DRESS_SURFACES = true -- build: real materials on floors, walls and columns, and the tunnel pylon (SurfaceDress; needs the MaterialVariants in MaterialService; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_PRIZEHALL = true -- build: the Prize Hall, photo corner and ticket mascot (PrizeHallDress: wheel dais, counter, shelves, muncher, claw-slot benches, booths; VR5 templates)
 
@@ -65,6 +66,7 @@ local function loadModules()
 			server.ArcadeDress,
 			server.PrizeHallDress,
 			server.LobbyDress,
+			server.WestWingDress,
 			server.SurfaceDress,
 			server.FurnitureDress,
 			server.SignPlate,
@@ -72,6 +74,8 @@ local function loadModules()
 			ReplicatedStorage.Shared.ArcadeSignPlan,
 			ReplicatedStorage.Shared.PrizeHallPlan,
 			ReplicatedStorage.Shared.LobbyPlan,
+			ReplicatedStorage.Shared.WestWingPlan,
+			ReplicatedStorage.Shared.SkyClimbPlan,
 			ReplicatedStorage.Shared.SurfacePlan,
 			ReplicatedStorage.Shared.FurniturePlan,
 			ReplicatedStorage.Shared.VenuePalette,
@@ -218,6 +222,7 @@ elseif MODE == "build" then
 		arcade = Config.Venue.DressArcade,
 		hall = Config.Venue.DressPrizeHall,
 		lobby = Config.Venue.DressLobby,
+		westwing = Config.Venue.DressWestWing,
 		surfaces = Config.Venue.SurfaceMaterials,
 		seats = Config.Venue.SkinSeats,
 		diner = Config.Venue.DinerCounter,
@@ -227,12 +232,14 @@ elseif MODE == "build" then
 	Config.Venue.DressArcade = DRESS_ARCADE
 	Config.Venue.DressPrizeHall = DRESS_PRIZEHALL
 	Config.Venue.DressLobby = DRESS_LOBBY
+	Config.Venue.DressWestWing = DRESS_WESTWING
 	Config.Venue.SurfaceMaterials = DRESS_SURFACES
 	Config.Venue.SkinSeats = DRESS_SEATS
 	Config.Venue.DinerCounter = DRESS_DINER
 	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
 	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade, Config.Venue.DressPrizeHall = was.arena, was.stations, was.arcade, was.hall
 	Config.Venue.DressLobby = was.lobby
+	Config.Venue.DressWestWing = was.westwing
 	Config.Venue.SurfaceMaterials = was.surfaces
 	Config.Venue.SkinSeats = was.seats
 	Config.Venue.DinerCounter = was.diner

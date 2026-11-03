@@ -94,7 +94,7 @@ end
 -- Individual parts outside the floor / wall / column families that wear a variant: [parent name][part name] = { variant, tint }.
 SurfacePlan.Named = {
 	Stage = { DeckPiece = { "StageGloss", "Pearl" }, Thrust = { "StageGloss", "Pearl" } }, -- the arena stage
-	ShowLounge = { StageDeck = { "StageGloss", "Pearl" } },
+	ShowLounge = { StageDeck = { "StageGloss", "Pearl" }, StageRamp = { "BlackRubber", "Chain" } }, -- (VR7: the ramp up to the stage was the blockout's plain slab)
 	Bowl = { MouthRamp = { "BlackRubber", "Chain" } },
 	TunnelTrench = { TrenchDown = { "BlackRubber", "Chain" }, TrenchUp = { "BlackRubber", "Chain" } },
 }

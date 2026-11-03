@@ -40,6 +40,7 @@ local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.
 local ArcadeDress = require(script.Parent:FindFirstChild("ArcadeDress") or script.Parent.ArcadeDress)
 local PrizeHallDress = require(script.Parent:FindFirstChild("PrizeHallDress") or script.Parent.PrizeHallDress)
 local LobbyDress = require(script.Parent:FindFirstChild("LobbyDress") or script.Parent.LobbyDress)
+local WestWingDress = require(script.Parent:FindFirstChild("WestWingDress") or script.Parent.WestWingDress)
 local SurfaceDress = require(script.Parent:FindFirstChild("SurfaceDress") or script.Parent.SurfaceDress)
 local FurnitureDress = require(script.Parent:FindFirstChild("FurnitureDress") or script.Parent.FurnitureDress)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
@@ -905,6 +906,10 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	if Config.Venue.DressLobby then
 		-- The lobby promenade, the food court and the board cafe (VR6): terrazzo, palms, storefront gates, the diner counter and cone, the cafe rugs and dice.
 		LobbyDress.dress(root, ctx)
+	end
+	if Config.Venue.DressWestWing then
+		-- The Show Lounge, Jam Rooms, Sky Climb atrium and Back Hall, and the last blockout landmarks (VR7).
+		WestWingDress.dress(root, ctx)
 	end
 	if Config.Venue.SkinSeats or Config.Venue.DinerCounter then
 		-- Generated stools on the cabinets' and the snack bar's seats and the lobby's mall bench (batch 1 of the mesh and material plan); the seats keep their names, tags and prompts.

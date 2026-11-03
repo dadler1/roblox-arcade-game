@@ -153,10 +153,15 @@ local views = {
 	spawn = Vector3.new(100 + off, 5, 170),
 	arenaMouth = Vector3.new(100 + off, 5, -2),
 	plaza = Vector3.new(100 + off, 5, 50),
+	-- the west wing's rooms (VR7): the Show Lounge's dance floor, a Jam Room, the Sky Climb atrium's floor and the Back Hall
+	showLounge = Vector3.new(-166 + off, 5, -28),
+	jamRoom = Vector3.new(-214 + off, 5, -143),
+	skyFloor = Vector3.new(-78 + off, 3, -125),
+	backHall = Vector3.new(-134 + off, 5, -160),
 }
 -- The venue is about 480 x 370 studs, so every MeshPart is inside 384 studs of any viewpoint (a default StreamingTargetRadius
 -- of 1024 streams all of it in); the smaller radii say what a device with a short streaming radius keeps.
-local order = { "spawn", "arenaMouth", "plaza" }
+local order = { "spawn", "arenaMouth", "plaza", "showLounge", "jamRoom", "skyFloor", "backHall" }
 for _, name in order do
 	local at = views[name]
 	local cells = {}
@@ -251,7 +256,7 @@ table.insert(out, "MaterialVariant use: " .. (if #vs == 0 then "none" else table
 
 local landmarks, boxSeats = {}, 0
 for _, d in root:GetDescendants() do
-	if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Landmark_" and d.Transparency < 0.9 and not d:IsA("MeshPart") then
+	if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Landmark_" and d.Transparency < 0.9 and not d:IsA("MeshPart") and d:GetAttribute("DressedBy") == nil then
 		table.insert(landmarks, d.Name)
 	elseif d:IsA("Seat") and d.Transparency < 0.9 and not d:IsA("MeshPart") then
 		boxSeats += 1

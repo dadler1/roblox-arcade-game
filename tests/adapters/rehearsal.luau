@@ -542,6 +542,10 @@ P.world = {
 			for _, w in contractJson.layouts[layoutKey].walkTargets or {} do
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
+			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage, the Sky Climb's perch, the Back Hall.
+			for _, w in contractJson.layouts[layoutKey].extraWalkTargets or {} do
+				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
+			end
 			local start = spawn.Position + Vector3.new(0, 3, 0)
 			ctx.add(
 				Nav.audit(

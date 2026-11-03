@@ -1004,7 +1004,14 @@ local function buildRedesign()
 		{ name = "LoungeSouthOfJam", points = { { -240, -90 }, { -150, -90 } }, h = 16, kind = "solid" },
 		{ name = "LoungeSkyWall", points = { { -150, -90 }, { -40, -90 } }, h = 34, kind = "solid", openings = { { x = -95, z = -90, width = 16 } } },
 		{ name = "JamBackWall", points = { { -150, -200 }, { -150, -90 } }, h = 16, kind = "solid" },
-		{ name = "BackHallWalls", points = { { -118, -200 }, { -118, -120 }, { -150, -120 } }, h = 12, kind = "solid" },
+		-- (VR7: the storeroom had no door at all; a 8-wide, 9-high opening on its east wall, from the Sky Climb atrium)
+		{
+			name = "BackHallWalls",
+			points = { { -118, -200 }, { -118, -120 }, { -150, -120 } },
+			h = 12,
+			kind = "solid",
+			openings = { { x = -118, z = -150, width = 8, top = 9 } },
+		},
 		-- The outer shell, in runs by the ceiling each holds up.
 		{ name = "ShellNorthWest", points = { { -240, -170 }, { -210, -200 }, { -118, -200 } }, h = 16, kind = "solid" },
 		{ name = "ShellSkyClimb", points = { { -118, -200 }, { -40, -200 } }, h = 72, kind = "solid" },
