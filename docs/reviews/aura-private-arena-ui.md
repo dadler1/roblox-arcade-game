@@ -62,3 +62,23 @@ Trends: `docs/trends/ui-reviewer.md` is current (review by 2026-12-31). Its "wor
 **Screens not opened** — all (offline run): challenge card, Mog menu, busy toast, fade (both ways), First hint (both variants), Quests "show me" note, stand-in tag, ring wide shot.
 
 **Checked on** — Part 1 only: diff-equivalent reading of the six changed files (git tooling was unavailable to this agent, so I read the changed regions by line, not `git diff`) and the brief. No devices tested.
+
+## Part 2: measured in Studio (2026-11-03, Daniel: "go ahead")
+
+Three playtests, each: the busy notice fired from the server, then a casual battle against the practice bot, sampled on the client every 30 ms (toast text, size, rectangle, fade frame). The device simulator was iPhone 17 Pro landscape, the same portrait and an iPad Pro M5 (13in). Note: the iPad stayed in portrait (1032x1375), so the tablet landscape 1375x1032 was not measured.
+
+| Check | Phone landscape 750x381 | Phone portrait 401x778 | Tablet 1032x1375 |
+|---|---|---|---|
+| Busy notice text (36 chars, limit 40) | one line, 305x20 in a 520x40 pill, inside the screen | two lines, 252x40 in a 320x40 pill, inside the screen (tight: the text fills the pill) | one line, 305x20 in a 520x40 pill, inside |
+| "Aura battle!" line (12 chars) | 102x20, same pill, inside | 102x20, inside | 102x20, inside |
+| Notice shown after the server fired it | not timed (the sampler started earlier) | within 0.13 s | within 0.13 s |
+| Fade in at the warp to the ring | 0.24 s to full, clear 0.30 s later (0.54 s in all) | 0.24 s to full, clear 0.28 s later (0.52 s) | begins 4.13 s, clear 4.65 s (0.52 s in all; the full frame was not sampled) |
+| Fade on the way home | black at once, clear in 0.3 s | black at once, clear in 0.32 s | black at once, clear in 0.28 s |
+| FirstHint line ("Play, win, aura up!") | 16 px, contrast 15.8, inside | same | same |
+
+Findings:
+1. **Ring wall left a gap to the roof (Major, fixed).** The screenshot in the ring showed a pale sky stripe between the low wall (9 studs) and the roof (24). The wall now runs up to the roof (`Config.AuraRooms.WallRoofOverlap`); the neon rim stays at 9 studs. A second screenshot shows a closed dark room with the magenta rim and no sky. Same 62 parts. Spec: the wall reaches the roof.
+2. **Stand-in shows no name tag at 15 studs (open, needs a decision).** In both screenshots (with the test profile's Aura unset, and with `Aura` 120) the still copy stands where the player was, but no name or aura appears above it. The Humanoid has `DisplayName` and `DisplayDistanceType` Viewer, but nothing drew it, and the client module `AuraTags` that is meant to draw the aura tag does not exist yet (sibling card `aura-battles`). UI-7 ("name tag only") can only be re-checked once `AuraTags` ships. If the stand-in has to show a name sooner, it needs a tag of our own (the pack said none).
+3. **Portrait: the busy notice wraps to two lines in a 40 px pill (Minor, not changed).** Legible (about 17 px) but cramped; the shared toast is the cause. A shorter text ("Aura rings busy. Try again!", 27 chars) would fit one line on every device.
+4. **The warp back fade-in is 0.3 s, not the 0.6 s UI-1 says.** `Config.MogCutscene.ExitFadeSeconds` is 0.3; the pack line is out of date (the measured 0.3 s is the intended value).
+5. Reduced motion (UI-5) was not measured.

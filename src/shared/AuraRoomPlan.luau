@@ -152,9 +152,10 @@ function AuraRoomPlan.build(cfg: any?): { parts: { any }, lights: { any } }
 		})
 	end
 
-	-- Low wall: Wall segments with Trim caps and a thin Magenta strip, round the floor.
+	-- Wall: segments up to the roof (no sky gap), with a Trim cap and a thin Magenta strip at the rim height, round the floor.
 	local segments = c.WallSegments
 	local wallRadius = radius - 2
+	local wallTop = c.RoofHeight - 0.5 + c.WallRoofOverlap -- up to the roof's underside (the roof disc is 1 stud thick) and a little into it
 	local chord = 2 * wallRadius * math.sin(math.pi / segments) + 0.4
 	for n = 1, segments do
 		local angle = (n - 0.5) / segments * TAU
@@ -163,8 +164,8 @@ function AuraRoomPlan.build(cfg: any?): { parts: { any }, lights: { any } }
 		part(parts, {
 			name = "Wall" .. n,
 			shape = "Block",
-			size = Vector3.new(chord, c.WallHeight, 2),
-			pos = pos + Vector3.new(0, c.WallHeight / 2, 0),
+			size = Vector3.new(chord, wallTop, 2),
+			pos = pos + Vector3.new(0, wallTop / 2, 0),
 			yaw = yaw,
 			token = "Wall",
 			material = "SmoothPlastic",

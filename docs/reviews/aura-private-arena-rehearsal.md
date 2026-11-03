@@ -42,3 +42,10 @@ Date: 2026-11-03 · Layer(s): L3 · Commit: b660953 · Duration: 117 s wall cloc
 ## Environment
 
 Studio id c9b09dc0-4cfd-4dc5-a653-4485979b8692, one Studio user, the human playtest of BiggestBoy20001 was stopped first at Daniel's word. Four runs: 112016 (found the collision bug), 112223 (partial, after the first fix), 112310 (collision fixed, preview still on, 27 of 30), 112649 (final, preview off, 30 of 30). Rojo synced the fix between runs. About 30 `execute_luau` and play calls in all, mostly waiting for the Studio lock held by npc-life for about 25 minutes.
+
+## Follow-up stretch (same day, pet, seated start and devices)
+
+- **Pet (AC17): pass.** A Sleepy Sloth was granted and equipped; during a battle the pet was in ring 1 (`petInRing` 1), and after the battle it stood 3.9 studs from the player in the venue (its home offset is about 3).
+- **Seated start: only by the dev command, and it works.** With the player seated at `Checkers_1`, `("mog","win")` started the battle, stood the player up and moved them to ring 1 (layout room); no stand-in was made because the seat sets `InGame` (the rules say a player in a game gets none). Real challenges, regular challenges and the pad refuse a player who is `InGame` (MogService lines 1443, 1484, 1850), so a seated player cannot reach this path in play; only the dev command bypasses it.
+- **Ring look and the stand-in at 15 studs: screenshots taken.** They found the sky gap (fixed, see `docs/reviews/aura-private-arena-ui.md` Part 2) and that the stand-in shows no name tag (open).
+- **Ring wall jump and slow streaming: still not tested.**

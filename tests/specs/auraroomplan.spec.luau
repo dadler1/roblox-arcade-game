@@ -93,5 +93,12 @@ return function(t)
 		end
 	end
 	t.check("the wall is too tall to jump (default jump 7.2) and the roof is well above it", cfg.WallHeight >= 8 and cfg.RoofHeight > cfg.WallHeight + 10)
+	-- No sky between the wall and the roof (the Studio screenshot showed a pale stripe when the wall stopped at the rim).
+	for _, p in plan.parts do
+		if string.sub(p.name, 1, 4) == "Wall" then
+			t.check(p.name .. " reaches the roof's underside", math.abs((p.pos.Y + p.size.Y / 2) - (cfg.RoofHeight - 0.5 + cfg.WallRoofOverlap)) < 0.01)
+			break
+		end
+	end
 	t.check("the plan is the same for every ring (positions are relative)", #Plan.build(cfg).parts == #plan.parts)
 end

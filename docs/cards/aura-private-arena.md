@@ -11,7 +11,7 @@ Risk: high
 | Built | [x] 2026-11-03 (Lune: specs `auraroomplan`, `aurastandin`, `mogplacement`, `firststeps`, `zoneaesthetics`, scenarios `aurarooms` 128 checks and `mog`; Studio rehearsal run 2026-11-03-112649: aura rows and tournament rows pass; found and fixed a stand-in collision bug; see docs/reviews/aura-private-arena-rehearsal.md) |
 | Code review (docs/reviews/aura-private-arena-code.md, Opus + roblox-reviewer) | [x] first pass 2026-11-03: 2 Blocker, 5 Major, 6 Minor, all fixed; roblox-dev:roblox-reviewer audit: 2 High, 6 Medium fixed |
 | Fixes re-reviewed | [ ] second pass running (last allowed) |
-| UI checked, if UI lane (copy and fade only) | [~] Part 1 (offline) done: 3 Major, 3 Minor fixed or decided (docs/reviews/aura-private-arena-ui.md); Part 2 (measuring on three devices) waits for Studio |
+| UI checked, if UI lane (copy and fade only) | [~] Part 2 measured 2026-11-03 on phone landscape, phone portrait and tablet portrait (see Part 2 of the UI review); open: stand-in name tag (UI-7) waits for AuraTags, a two-line busy notice on portrait, reduced motion not measured, tablet landscape not measured. Part 1 (offline) done: 3 Major, 3 Minor fixed or decided (docs/reviews/aura-private-arena-ui.md); Part 2 (measuring on three devices) waits for Studio |
 | Economy checked after build, if Economy lane | n/a |
 | Playtested, if player-facing | [~] scripted rehearsal done 2026-11-03 (3 runs); not yet: a pet worn, a seated start, UI part 2 on three devices, a look at the ring and the stand-in at 15 studs |
 
@@ -62,7 +62,7 @@ Risk: high
 | AC14 ring plan, distances, palette | L1 + L3 | `auraroomplan.spec`, `zoneaesthetics.spec`, `venuepalette.spec`; rehearsal `ring_budget` | reports/2026-11-03/2026-11-03-112649 (rehearsal), docs/reviews/aura-private-arena-rehearsal.md | done (ring_budget pass) |
 | AC15 lands on floor | L3 | rehearsal `mog_start` (extended: in ring, then back on floor) | reports/2026-11-03/2026-11-03-112649 (rehearsal), docs/reviews/aura-private-arena-rehearsal.md | done (mog_return pass) |
 | AC16 hint and quest fallback | L1 + L3 | `firststeps.spec` pickRegular fallback; rehearsal FirstHint row | reports/... | todo |
-| AC17 pet goes and returns | L3 | rehearsal `standin_present` | reports/2026-11-03/2026-11-03-112649 (rehearsal), docs/reviews/aura-private-arena-rehearsal.md | not verified: the test player wore no pet |
+| AC17 pet goes and returns | L3 | rehearsal `standin_present` | reports/2026-11-03/2026-11-03-112649 (rehearsal), docs/reviews/aura-private-arena-rehearsal.md | done (pet in ring, back 3.9 studs from the player; follow-up stretch) |
 | AC18 no ticket change | L1 + L2 | source scan in `aurastandin.spec`; `tickets.scenario` unchanged | check.sh output | todo |
 | NEW main arena empty with no tournament | L3 | rehearsal `arena_empty` (casual battle running, no tournament: nobody within 4 studs of stage/pad marks, no stage/pad match) | reports/2026-11-03/2026-11-03-112649 (rehearsal), docs/reviews/aura-private-arena-rehearsal.md | done (arena_empty pass) |
 | NEW idle double during private battle | L3 | rehearsal `standin_present` | reports/2026-11-03/2026-11-03-112649 (rehearsal), docs/reviews/aura-private-arena-rehearsal.md | done (standin_present pass) |
