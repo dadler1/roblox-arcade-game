@@ -1,0 +1,177 @@
+-- The aura fields of the saved profile (card aura-battles P2, AC4): defaults, an old save loading with them, sanitising of
+-- damaged values, the bests that only rise, the privacy defaults, and a save round trip. No VERSION bump: the fields are
+-- additive. The rest of the schema is covered by profile.spec.
+
+return function(t)
+	local ProfileSchema = t.load("src/server/ProfileSchema.luau")
+	local Config = t.load("src/shared/Config.luau")
+	local A = Config.Aura
+
+	-- The aura fields a build knows, with the default of each.
+	local function expectAuraDefaults(label: string, p)
+		t.equal(label .. ": battle ledger starts at the start aura", p.flex, A.StartAura)
+		t.equal(label .. ": passive ledger starts at 0", p.auraPassive, 0)
+		t.equal(label .. ": best starts at the start aura", p.auraBest, A.StartAura)
+		t.equal(label .. ": best battle starts at the start aura", p.auraBestBattle, A.StartAura)
+		t.equal(label .. ": aura is shown by default", p.auraHidden, false)
+		t.equal(label .. ": off the hall of fame by default", p.auraBoardOptIn, false)
+		t.deepEqual(label .. ": the battle window is empty", p.flexToday, { t = 0, earned = 0 })
+		t.deepEqual(label .. ": the tournament window is empty", p.auraTourneyToday, { t = 0, earned = 0 })
+		t.deepEqual(label .. ": the passive window is empty", p.auraPassiveToday, { t = 0, earned = 0 })
+		t.deepEqual(label .. ": no takes suffered", p.auraLost, { t = 0, n = 0 })
+		t.deepEqual(label .. ": no opponents recorded", p.auraPairs, {})
+	end
+
+	-- Defaults and version --------------------------------------------------------------------------------------------
+	do
+		t.equal("the schema version is unchanged by aura", ProfileSchema.VERSION, 2)
+		t.equal("a new player starts at 10 battle aura", A.StartAura, 10)
+		expectAuraDefaults("a new profile", ProfileSchema.new())
+		expectAuraDefaults("a new player", ProfileSchema.newPlayer(50))
+		expectAuraDefaults("an empty save", ProfileSchema.reconcile({}))
+		expectAuraDefaults("a non-table save", ProfileSchema.reconcile(nil))
+		local p = ProfileSchema.new()
+		p.flex, p.auraPassive, p.auraHidden = 99, 5000, true
+		ProfileSchema.resetInPlace(p, 0)
+		expectAuraDefaults("a profile reset in place", p)
+	end
+
+	-- An older save loads: its flex IS the battle ledger ---------------------------------------------------------------
+	do
+		-- A v2 save written before aura: the Flex fields, none of the new ones.
+		local old = {
+			schemaVersion = 2,
+			tickets = 12,
+			flex = 340,
+			flexToday = { t = 1000, earned = 25 },
+		}
+		local p = ProfileSchema.reconcile(old)
+		t.equal("the saved flex is the battle ledger", p.flex, 340)
+		t.deepEqual("the saved daily window is kept", p.flexToday, { t = 1000, earned = 25 })
+		t.equal("passive starts at 0", p.auraPassive, 0)
+		t.equal("the best battle aura is at least the ledger", p.auraBestBattle, 340)
+		t.equal("the best aura is at least the ledger", p.auraBest, 340)
+		t.equal("hidden defaults to shown", p.auraHidden, false)
+		t.equal("the board defaults to off", p.auraBoardOptIn, false)
+		-- Migration does not touch the new fields either: a v1 save loads through migrate and reconcile.
+		local migrated = ProfileSchema.migrate({ tickets = 3 })
+		t.equal("a v1 save migrates", migrated.schemaVersion, 2)
+		expectAuraDefaults("a migrated v1 save", ProfileSchema.reconcile(migrated))
+		-- Fields a newer build added are still kept as extras, and the aura ones are not extras.
+		local extras = ProfileSchema.extras({ flex = 1, auraPassive = 2, auraBest = 3, futureField = 9 })
+		t.equal("a future field is an extra", extras.futureField, 9)
+		t.equal("a known aura field is not an extra", extras.auraPassive, nil)
+		t.equal("flex is not an extra", extras.flex, nil)
+	end
+
+	-- A save round trips ------------------------------------------------------------------------------------------------
+	do
+		local p = ProfileSchema.new()
+		p.flex, p.auraPassive, p.auraBest, p.auraBestBattle = 220, 12345, 400, 300
+		p.flexToday = { t = 500, earned = 40 }
+		p.auraTourneyToday = { t = 500, earned = 25 }
+		p.auraPassiveToday = { t = 600, earned = 7000 }
+		p.auraLost = { t = 700, n = 2 }
+		p.auraPairs = { ["2"] = { t = 800, n = 3, took = 1 }, ["-4"] = { t = 801, n = 1, took = 0 }, npc = { t = 802, n = 0, took = 2 } }
+		p.auraHidden, p.auraBoardOptIn = false, true
+		local saved = ProfileSchema.serialize(p, nil, nil)
+		t.equal("the save still carries the version", saved.schemaVersion, 2)
+		local back = ProfileSchema.reconcile(saved)
+		t.equal("battle ledger survives", back.flex, 220)
+		t.equal("passive ledger survives", back.auraPassive, 12345)
+		t.equal("best survives", back.auraBest, 400)
+		t.equal("best battle survives", back.auraBestBattle, 300)
+		t.deepEqual(
+			"windows survive",
+			{ back.flexToday, back.auraTourneyToday, back.auraPassiveToday, back.auraLost },
+			{ p.flexToday, p.auraTourneyToday, p.auraPassiveToday, p.auraLost }
+		)
+		t.deepEqual("opponent records survive", back.auraPairs, p.auraPairs)
+		t.equal("the opt-in survives", back.auraBoardOptIn, true)
+	end
+
+	-- Damaged values are sanitised ---------------------------------------------------------------------------------------
+	do
+		local p = ProfileSchema.reconcile({ auraPassive = -5 })
+		t.equal("a negative passive ledger is 0", p.auraPassive, 0)
+		t.equal("a fractional passive ledger is floored", ProfileSchema.reconcile({ auraPassive = 1234.9 }).auraPassive, 1234)
+		t.equal("a NaN passive ledger is 0", ProfileSchema.reconcile({ auraPassive = 0 / 0 }).auraPassive, 0)
+		t.equal("an infinite passive ledger is 0", ProfileSchema.reconcile({ auraPassive = math.huge }).auraPassive, 0)
+		t.equal("a wrong-type passive ledger is 0", ProfileSchema.reconcile({ auraPassive = "lots" }).auraPassive, 0)
+		t.equal("an infinite battle ledger is 0", ProfileSchema.reconcile({ flex = math.huge }).flex, 0)
+		t.equal("a wrong-type hide flag is shown", ProfileSchema.reconcile({ auraHidden = "yes" }).auraHidden, false)
+		t.equal("a wrong-type opt-in is off", ProfileSchema.reconcile({ auraBoardOptIn = 1 }).auraBoardOptIn, false)
+		t.equal("a hidden player is never on the board", ProfileSchema.reconcile({ auraHidden = true, auraBoardOptIn = true }).auraBoardOptIn, false)
+		t.equal("a hidden player stays hidden", ProfileSchema.reconcile({ auraHidden = true }).auraHidden, true)
+		t.deepEqual("a junk passive window is empty", ProfileSchema.reconcile({ auraPassiveToday = "x" }).auraPassiveToday, { t = 0, earned = 0 })
+		t.deepEqual(
+			"a window with NaN earned is emptied",
+			ProfileSchema.reconcile({ auraPassiveToday = { t = 5, earned = 0 / 0 } }).auraPassiveToday,
+			{ t = 5, earned = 0 }
+		)
+		t.deepEqual(
+			"a window with a negative total is emptied",
+			ProfileSchema.reconcile({ flexToday = { t = 5, earned = -9 } }).flexToday,
+			{ t = 5, earned = 0 }
+		)
+		t.deepEqual(
+			"a window with an infinite start is reset",
+			ProfileSchema.reconcile({ auraTourneyToday = { t = math.huge, earned = 4 } }).auraTourneyToday,
+			{ t = 0, earned = 4 }
+		)
+		t.deepEqual("a junk takes-suffered record is empty", ProfileSchema.reconcile({ auraLost = 7 }).auraLost, { t = 0, n = 0 })
+	end
+
+	-- The bests only rise ----------------------------------------------------------------------------------------------
+	do
+		local p = ProfileSchema.reconcile({ flex = 500, auraPassive = 30000, auraBest = 10, auraBestBattle = 10 })
+		t.equal("the best battle is lifted to the ledger", p.auraBestBattle, 500)
+		t.equal("the best aura is lifted to battle plus whole passive", p.auraBest, 530)
+		local q = ProfileSchema.reconcile({ flex = 100, auraPassive = 1000, auraBest = 900, auraBestBattle = 800 })
+		t.equal("a saved higher best battle is kept", q.auraBestBattle, 800)
+		t.equal("a saved higher best aura is kept", q.auraBest, 900)
+		local r = ProfileSchema.reconcile({ auraBestBattle = 700, auraBest = 20 })
+		t.equal("the best aura is never below the best battle", r.auraBest, 700)
+		t.equal("a negative best is dropped", ProfileSchema.reconcile({ auraBest = -3 }).auraBest, A.StartAura)
+	end
+
+	-- Opponent records ---------------------------------------------------------------------------------------------------
+	do
+		local junk = ProfileSchema.reconcile({
+			auraPairs = {
+				["12"] = { t = 100, n = 2.9, took = 1 },
+				["-3"] = { t = 100, n = 1, took = 0 },
+				npc = { t = 100, n = 0, took = 2 },
+				["Pixel Pete"] = { t = 100, n = 1, took = 1 }, -- a name is not a key
+				["5"] = "x",
+				["6"] = { t = "now", n = 1, took = 1 },
+				["7"] = { t = 100, n = -4, took = 1 / 0 },
+				[8] = { t = 100, n = 1, took = 1 }, -- a number key is not a string
+			},
+		})
+		t.deepEqual("good records are kept and cleaned", junk.auraPairs["12"], { t = 100, n = 2, took = 1 })
+		t.check("a negative id and the npc bucket are kept", junk.auraPairs["-3"] ~= nil and junk.auraPairs.npc ~= nil)
+		t.equal("a name key is dropped", junk.auraPairs["Pixel Pete"], nil)
+		t.equal("a non-table record is dropped", junk.auraPairs["5"], nil)
+		t.equal("a record with no start time is dropped", junk.auraPairs["6"], nil)
+		t.deepEqual("bad counts become 0", junk.auraPairs["7"], { t = 100, n = 0, took = 0 })
+		t.equal("a number key is dropped", junk.auraPairs[8], nil)
+		t.deepEqual("a table that is not a table is empty", ProfileSchema.reconcile({ auraPairs = 4 }).auraPairs, {})
+
+		-- Too many records: the newest stay.
+		local many = {}
+		for i = 1, A.MaxPairRecords + 10 do
+			many[tostring(i)] = { t = i, n = 1, took = 0 }
+		end
+		local kept = ProfileSchema.reconcile({ auraPairs = many }).auraPairs
+		local count = 0
+		for _ in kept do
+			count += 1
+		end
+		t.equal("the records are bounded", count, A.MaxPairRecords)
+		t.check(
+			"the newest records stay and the oldest go",
+			kept[tostring(A.MaxPairRecords + 10)] ~= nil and kept["1"] == nil and kept["10"] == nil and kept["11"] ~= nil
+		)
+	end
+end

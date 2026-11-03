@@ -9,6 +9,7 @@
 -- does need one: bump VERSION and add a step to migrate().
 
 local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
+local Config = require(game.ReplicatedStorage.Shared.Config)
 local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
@@ -36,8 +37,19 @@ export type Profile = {
 	playSeconds: number, -- total time played, added up at each save
 	duelsOff: boolean, -- mog challenges are refused (MogService)
 	mogSlots: { [string]: string }, -- emote id per mog move slot (MogMoves.Slots)
-	flex: number, -- Flex points from mog tournaments: personal, earned by play, never bought
-	flexToday: { t: number, earned: number }, -- Flex taken in the current daily window (the cap)
+	-- Aura (card aura-battles). `flex` is the BATTLE ledger: whole aura from battles, takes and tournament placings, the only
+	-- stakeable pool (the saved key keeps its old name). The passive ledger is separate, in whole milli-aura, never taken.
+	flex: number,
+	flexToday: { t: number, earned: number }, -- battle aura granted in the current daily window (the battle cap)
+	auraTourneyToday: { t: number, earned: number }, -- the tournament part of that window (the tournament sub-cap)
+	auraPassive: number, -- passive ledger, milli-aura
+	auraPassiveToday: { t: number, earned: number }, -- milli-aura granted in the current window (the passive cap)
+	auraBest: number, -- best shown aura (battle + passive) ever; only rises; keys the titles
+	auraBestBattle: number, -- best battle ledger ever; only rises; keys the take floor and the hall of fame
+	auraHidden: boolean, -- Hide aura: no number is published for this player
+	auraBoardOptIn: boolean, -- the hall of fame lists this player (off by default; never on while hidden)
+	auraLost: { t: number, n: number }, -- takes suffered in the current window (the per-victim limit)
+	auraPairs: { [string]: { t: number, n: number, took: number } }, -- per opponent id: battles finished and takes made in the window
 	quests: any, -- the quest board's state (QuestRules): unlock, goals, swap day, weekly count, paid today
 	gift: any, -- the daily gift's state (GiftRules): last claimed step, claimed day, day of the last counted match
 }
@@ -64,8 +76,17 @@ function ProfileSchema.new(): Profile
 		playSeconds = 0,
 		duelsOff = false,
 		mogSlots = {},
-		flex = 0,
+		flex = Config.Aura.StartAura,
 		flexToday = { t = 0, earned = 0 },
+		auraTourneyToday = { t = 0, earned = 0 },
+		auraPassive = 0,
+		auraPassiveToday = { t = 0, earned = 0 },
+		auraBest = Config.Aura.StartAura,
+		auraBestBattle = Config.Aura.StartAura,
+		auraHidden = false,
+		auraBoardOptIn = false,
+		auraLost = { t = 0, n = 0 },
+		auraPairs = {},
 		quests = QuestRules.new(),
 		gift = GiftRules.new(),
 	}
@@ -88,6 +109,67 @@ function ProfileSchema.newPlayer(startingTickets: number): Profile
 	local p = ProfileSchema.new()
 	p.tickets = startingTickets
 	return p
+end
+
+local function isFinite(value: any): boolean
+	return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
+
+-- A whole number of at least 0; anything else is `fallback`.
+local function wholeOr(value: any, fallback: number): number
+	if not isFinite(value) or value < 0 then
+		return fallback
+	end
+	return math.floor(value)
+end
+
+-- A daily record { t, <field> }: a damaged one starts empty (grantCapped would start a fresh window from it anyway).
+local function cleanRecord(rec: any, field: string): { [string]: number }
+	if type(rec) ~= "table" then
+		return { t = 0, [field] = 0 }
+	end
+	local t = if isFinite(rec.t) then rec.t else 0
+	return { t = t, [field] = wholeOr(rec[field], 0) }
+end
+
+-- The aura fields: whole non-negative ledgers, clean daily records, booleans, per-opponent records keyed by an opponent's
+-- user id (or "npc" for the regulars) and at most Config.Aura.MaxPairRecords of them (the newest stay). The bests only
+-- rise: never below what the ledgers hold now. A hidden player is not on the board.
+local function sanitizeAura(p: any)
+	p.flexToday = cleanRecord(p.flexToday, "earned")
+	p.auraTourneyToday = cleanRecord(p.auraTourneyToday, "earned")
+	p.auraPassiveToday = cleanRecord(p.auraPassiveToday, "earned")
+	p.auraLost = cleanRecord(p.auraLost, "n")
+	p.auraPassive = wholeOr(p.auraPassive, 0)
+	p.auraHidden = p.auraHidden == true
+	p.auraBoardOptIn = p.auraBoardOptIn == true and not p.auraHidden
+	local cleaned = {}
+	if type(p.auraPairs) == "table" then
+		for key, rec in p.auraPairs do
+			if type(key) == "string" and (key == "npc" or key:match("^%-?%d+$")) and type(rec) == "table" and isFinite(rec.t) then
+				cleaned[key] = { t = rec.t, n = wholeOr(rec.n, 0), took = wholeOr(rec.took, 0) }
+			end
+		end
+	end
+	local keys = {}
+	for key in cleaned do
+		table.insert(keys, key)
+	end
+	if #keys > Config.Aura.MaxPairRecords then
+		table.sort(keys, function(a, b)
+			if cleaned[a].t ~= cleaned[b].t then
+				return cleaned[a].t > cleaned[b].t
+			end
+			return a < b
+		end)
+		for i = Config.Aura.MaxPairRecords + 1, #keys do
+			cleaned[keys[i]] = nil
+		end
+	end
+	p.auraPairs = cleaned
+	local shown = p.flex + math.floor(p.auraPassive / Config.Aura.Passive.StoreScale)
+	p.auraBestBattle = math.max(wholeOr(p.auraBestBattle, 0), p.flex)
+	p.auraBest = math.max(wholeOr(p.auraBest, 0), shown, p.auraBestBattle)
 end
 
 -- A profile with every known field taken from `data` when its type matches,
@@ -120,6 +202,7 @@ function ProfileSchema.reconcile(data: any): Profile
 		p.flex = 0
 	end
 	p.flex = math.floor(p.flex)
+	sanitizeAura(p)
 	p.quests = QuestRules.sanitize(p.quests)
 	p.gift = GiftRules.sanitize(p.gift)
 	return p
