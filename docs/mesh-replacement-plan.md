@@ -1,6 +1,6 @@
 # Mesh and material replacement plan (staged venue, after VR6)
 
-Status: **plan only, nothing built.** Written 2026-11-03 by agent `meshplan` after Daniel's review of the VR6 screenshots: "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others."
+Status: **plan only, nothing built.** Written 2026-11-03 by agent `meshplan`; **batch 1 revised after Daniel's answers** (the nine board tables and chairs, the diner counter and stools, the cafe table sets and booths, the lobby bench, the carpet / terrazzo / floor materials are all batch 1; VR7's needs are batch 3 and built on top of batch 1) after Daniel's review of the VR6 screenshots: "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others."
 
 What this is: an inventory of everything in the staged `Workspace.VenueV2` (inspected in Studio, Edit datamodel, after VR6) that is built from plain Parts but is a recognisable real-world thing or a large visible surface, a prioritised replacement plan, the rules the work follows, per-asset specs with `generate_mesh` / `generate_material` prompt drafts, the build approach, risks, a time estimate and three decisions for Daniel.
 
@@ -47,7 +47,8 @@ That is **10 MaterialVariants** in all (`ArcadeCarpet`, `Terrazzo`, `DinerTile`,
 | F4 | Diner table + 3 stools (4 sets) | FoodCourt | 4 | 11 parts each (top, edge, post, base, sauce, 3 stools with poles): 50 parts total in `Tables` | 9.2 across | C | generated `DinerTableSet` (round teal-top table with chrome rim and 3 stools, like the accepted `CafeTableSet`) | `DinerTableSet` | 44 -> 4 |
 | F5 | Diner booth tables | FoodCourt | 2 (the 4 booth seats are already generated) | 5 parts each: top, edge, post, napkins, sauce | 5.2 x 4.6 | D | `DinerBoothTable` small mesh, or leave (P3) | `DinerBoothTable` | 10 -> 2 |
 | F6 | **Board tables** (Checkers, Mancala, Four in Row: the 9 game tables) | BoardCafe | 9 | 8 parts each: top box 6 x 0.4 x 5, a 1x2.4x1 square leg, two chair backs, two chair bases, 2 `Seat`s | 6 x 5 top, 3.2 tall | **C** (VR6 screenshot: floating bricks) | `BoardTable` (one table: a rectangular top with a rim, a turned pedestal) as a skin under the kept `TableTop` (the boards and pieces still sit on `TableTop`), and `BoardChair` (one chair, reused for 18 seats) as a skin over the kept `Seat1/Seat2` | `BoardTable`, `BoardChair` | 72 -> 27 meshes and 9 hidden tops |
-| F7 | Benches | Lobby 8, Arcade 15, Prize Hall claw slots 6, photo corner 3 | 31 (46,500 tris) | already a generated `Bench` (3 parts), but **blue and pink** (the one off-palette piece: VR6 finding) | 3.6 x 2.4 x 1.7 | **S** (lobby) | re-roll in the palette (Violet / Plum seat, Coral or Magenta trim); the generator cannot retexture, so a new roll | `BenchB` | 0 |
+| F6b | **Cafe table sets and party booths** (already generated and accepted in VR6) | BoardCafe | 4 `CafeTableSet` + 4 `PartyBooth` (+ 4 `DinerBooth` in the diner) | generated meshes (3 to 4 parts each); VR6 flaws: the party booth back has a smeared green bleed and orange smudges, the table base stands clear of the booth, colours were not checked against the unified palette | 7.7 x 4.9 / 7.9 x 6 | C | **batch 1 palette check**: compare each against the palette; keep what passes; re-roll in the palette what does not (booths first: they are on the cafe's west wall in the first view of the cafe); the part-built board tables sit next to them, so they must match the new `BoardTable`/`BoardChair` wood | `CafeTableSet`, `PartyBooth`, `DinerBooth` (re-roll as `*B`) | 0 |
+| F7 | Benches | Lobby 8, Arcade 15, Prize Hall claw slots 6, photo corner 3 | 31 (46,500 tris) | already a generated `Bench` (3 parts), but **blue and pink** (the one off-palette piece: VR6 finding) | 3.6 x 2.4 x 1.7 | **S** (lobby) | **batch 1 (Daniel: the lobby bench is re-done in the unified palette)**: re-roll in the palette (Lilac/Violet seat, Steel and Magenta trim; a Plum variant for the Prize Hall); the generator cannot retexture, so a new roll; the lobby's 8 first, the other 23 swap to the same template in the same pass | `BenchB` | 0 |
 | F8 | Bins | Lobby 3, Arcade 12 | 15 | generated `Bin` (blue) | 2 x 2.5 | C | keep; re-roll only with the benches if the palette check fails | (`Bin`) | 0 |
 | F9 | Prize shelves + stock | PrizeHall | 3 units, 69 parts | wood boxes and shelves, boxes, tins and plush "shapes" as blocks and cylinders (12 per unit) | 8 wide each | C | 4 generated plush toys (a bear, a bunny, a duck, a dino; <= 500 tris each) and 2 gift-box meshes replace the block "plush"; the shelf unit itself can stay parts (P3) or become one `PrizeShelf` mesh | `PlushA..D`, `GiftBox` | 36 -> 36 meshes (look) |
 | F10 | **Prize wheel (the physical one)** | PrizeHall | 1 | 22 parts (disc, rim, pegs, pointer, dais, posts, glow) | 20 across, 22 tall | **S** (the hall's centrepiece, and Daniel's "wheel" feature) | a hero frame: generated rim with bulbs, a pointer and two side posts, the face and its SurfaceGui kept as plain parts so the spin logic and the odds plinth are untouched. Hero candidate for the 3D modeler | `WheelFrame` (hero) | 22 -> 8 |
@@ -85,43 +86,45 @@ The aesthetic map names the prop family for each; none of it exists. These are l
 
 **P1 = batch 1:** the spawn / first-impression path and everything Daniel named. **P2 = batch 2:** common. **P3 = batch 3 (VR7) and detail.**
 
-### Batch 1 (P1): floors, walls, stools, counter, board tables
+### Batch 1 (P1): floors, walls, the diner, the board cafe, the stools and the lobby bench
 
-Goal: after batch 1 the first 90 seconds (spawn, lobby, tunnel, plaza, the Snake stools, the snack bar, the board cafe) contain no grey blockout and no box furniture.
+Goal: after batch 1 the first 90 seconds (spawn, lobby, tunnel, plaza, the Snake stools, the snack bar, the board cafe) contain no grey blockout and no box furniture. **Daniel's answers (2026-11-02) fixed the contents:** the nine board tables and their chairs, the bar/diner counter and stools, the cafe table sets and booths, the lobby bench in the unified palette, and the carpet, terrazzo and other floor materials are all in batch 1.
 
 | Order | Item | What | Source | Gen. rolls (est.) |
 | --- | --- | --- | --- | --- |
 | 1 | S1 | Apply `ArcadeCarpet` to every Arcade-family floor (no generation: code only) | existing | 0 |
-| 2 | S2, S3, S4 | `Terrazzo`, `DinerTile`, `CafePlanks` | `generate_material` | 3 to 6 |
-| 3 | S8, S9, S10 | `WallPanel`, `BrushedMetal` | `generate_material` | 2 to 4 |
-| 4 | F17 | tunnel pylon and pilasters redone (parts + materials) | parts | 0 |
-| 5 | F1 | `ArcadeStool` (x69) | `generate_mesh` | 2 to 3 |
-| 6 | F3 | `DinerStool` (x6, SnackStool skins) | `generate_mesh` | 2 to 3 |
-| 7 | F2 | `CounterModule` (x5) + `SoftServeMachine` | `generate_mesh` | 4 to 8 (the risky one) |
-| 8 | F6 | `BoardTable` (x9) + `BoardChair` (x18) | `generate_mesh` | 4 to 6 |
-| 9 | S5, S6 | `StageGloss`, `BlackRubber` (needed by the arena and by VR7, cheap to do now) | `generate_material` | 2 to 4 |
+| 2 | S2, S3, S4 | `Terrazzo` (lobby), `DinerTile` (food court), `CafePlanks` (cafe) | `generate_material` | 3 to 6 |
+| 3 | S8, S9, S10 | `WallPanel` (all walls, tinted), `BrushedMetal` (columns, pilasters) | `generate_material` | 2 to 4 |
+| 4 | S5, S6 | `StageGloss`, `BlackRubber` (the arena and VR7 need them; cheap now) | `generate_material` | 2 to 4 |
+| 5 | F17 | tunnel pylon and pilasters redone (parts + materials) | parts | 0 |
+| 6 | F7 | **`BenchB` in the unified palette** (lobby 8 first, then the other 23 benches swap to it) | `generate_mesh` | 2 to 3 |
+| 7 | F1 | `ArcadeStool` (x69, three colour looks from three rolls) | `generate_mesh` | 3 to 4 |
+| 8 | F3 | `DinerStool` (x6): visual skins over `SnackStool1..6`, which keep their names, `SnackStool` attribute and the sit prompt | `generate_mesh` | 2 to 3 |
+| 9 | F2 | **bar/diner counter**: `CounterModule` (x5) + `SoftServeMachine` | `generate_mesh` | 4 to 8 (the risky one) |
+| 10 | F6 | **the nine board tables**: `BoardTable` (x9) + `BoardChair` (x18, two seat colours): keep the station names (`Checkers_1..3`, `Mancala_1..3`, `FourInRow_1..3`), `TableTop`, `Seat1`/`Seat2`, tags and sit prompts; the skin is a non-colliding visual over them | `generate_mesh` | 4 to 6 |
+| 11 | F6b | **cafe table sets and party booths**: palette check, re-roll the ones that fail (the party booth's smeared back first), so they match the new board tables | `generate_mesh` | 0 to 6 |
+| 12 | F4, F5 | `DinerTableSet` (x4) and `DinerBoothTable` (x2): the diner's own tables, moved up from batch 2 so the diner is finished in one go | `generate_mesh` | 3 to 5 |
 
-Counts: **6 new mesh templates** (about 15 rolls), **8 new materials** (about 12 rolls), 1 apply-only. Triangles: about +128,000 placed (section 4).
+Counts: **8 new mesh templates** (`BenchB`, `ArcadeStool`, `DinerStool`, `CounterModule`, `SoftServeMachine`, `BoardTable`, `BoardChair`, `DinerTableSet`, plus the cafe re-rolls that fail the palette check), about 30 rolls; **8 new materials** (about 12 rolls); 1 apply-only. Triangles: about +128,000 placed, about -9,000 for the bench swap (section 4).
 
 ### Batch 2 (P2): common furniture and the palette fix
 
 | Item | What | Source |
 | --- | --- | --- |
-| F4 | `DinerTableSet` x4 | `generate_mesh` |
-| F7 | `BenchB` re-roll in the palette (replaces 31 benches) | `generate_mesh` |
 | F9 | `PlushA..D`, `GiftBox` for the prize shelves | `generate_mesh` |
 | F10 | `WheelFrame` hero (try `generate_mesh`; 3D modeler candidate) | `generate_mesh` or 3DM |
 | S7, S11 | `LaneWood`, `StadiumTier` | `generate_material` |
+| F6b | cafe booth and table-set re-rolls not finished in batch 1 | `generate_mesh` |
 | F18 | reserved slot plates become decals | code |
 | F20 | `Stanchion` x6 for the arena mouth | `generate_mesh` |
 | F8 | `Bin` re-roll only if the palette check fails | `generate_mesh` |
 | Triangle cuts | `CabinetB` and `Fighter` re-rolled at 6,000 or less; crowd fan re-rolled at 700 (section 4) | `generate_mesh` |
 
-Counts: about 12 templates (about 28 rolls), 2 materials.
+Counts: about 7 templates (about 18 rolls), 2 materials, plus the triangle re-rolls (cabinets, crowd fan).
 
 ### Batch 3 (P3): VR7 props and detail
 
-Built together with VR7 (the Show Lounge, Jam Rooms, Sky Climb and Back Hall), so VR7 uses materials and props from the start. About 16 templates: `DJBooth` (hero), `SpeakerStack`, `Amp`, `Keytar`, `DrumKit`, `MicStand`, `LoungeCouch`, `LoungePouf`, `CRTCluster` (hero), `Beanbag`, `BalloonCluster`, `PartyTable`, `CrateStack`, `ShelvingUnit`, `BallRack`, `CloudPuff`, plus `WaterFountain` (the plan's prop list). About 35 rolls. Plus parts for the proscenium, the tower, the baffles and the bunting.
+**These are VR7's needs, so VR7 is built right the first time:** the Show Lounge, Jam Rooms, Sky Climb and Back Hall are not built on grey; batch 1's materials are in place first and VR7 adds these props as it goes. Built together with VR7 (the Show Lounge, Jam Rooms, Sky Climb and Back Hall), so VR7 uses materials and props from the start. About 16 templates: `DJBooth` (hero), `SpeakerStack`, `Amp`, `Keytar`, `DrumKit`, `MicStand`, `LoungeCouch`, `LoungePouf`, `CRTCluster` (hero), `Beanbag`, `BalloonCluster`, `PartyTable`, `CrateStack`, `ShelvingUnit`, `BallRack`, `CloudPuff`, plus `WaterFountain` (the plan's prop list). About 35 rolls. Plus parts for the proscenium, the tower, the baffles and the bunting.
 
 ## 3. Per-asset specs and prompt drafts
 
@@ -183,10 +186,10 @@ Batch triangle impact (placed, by `maxTriangles`):
 
 | Batch | Adds | Cuts (re-rolls and swaps) | Net |
 | --- | --- | --- | --- |
-| 1 | ArcadeStool 69 x 900 = 62,100; DinerStool 6 x 1,200 = 7,200; CounterModule 5 x 2,500 + machine 1,500 = 14,000; BoardTable 9 x 1,500 = 13,500; BoardChair 18 x 1,000 = 18,000; **about +115,000** | none | +115,000 |
-| 2 | DinerTableSet 4 x 3,000 = 12,000; plush 36 x 500 = 18,000; WheelFrame 10,000; stanchions 3,600; **about +44,000** | benches 31 at 1,500 -> 1,200: -9,300; **CabinetB x8 at 15,000 -> 6,000: -72,000; Fighter (estimated 8 at 15,000) -> 6,000: -72,000; crowd 159 x 1,800 -> 700: -175,000** | about **-285,000** |
+| 1 | ArcadeStool 69 x 900 = 62,100; DinerStool 6 x 1,200 = 7,200; CounterModule 5 x 2,500 + machine 1,500 = 14,000; BoardTable 9 x 1,500 = 13,500; BoardChair 18 x 1,000 = 18,000; DinerTableSet 4 x 3,000 = 12,000; DinerBoothTable 2 x 800 = 1,600; **about +128,000** | benches 31 at 1,500 -> 1,200: -9,300 (cafe re-rolls are neutral) | about +119,000 |
+| 2 | plush 36 x 500 = 18,000; WheelFrame 10,000; stanchions 3,600; **about +32,000** | **CabinetB x8 at 15,000 -> 6,000: -72,000; Fighter (estimated 8 at 15,000) -> 6,000: -72,000; crowd 159 x 1,800 -> 700: -175,000** | about **-288,000** |
 | 3 (VR7) | about +125,000 (16 templates, see the drafts) | none | +125,000 |
-| After all | | | **about 0.95M + 0.115M - 0.285M + 0.125M = about 0.9M** |
+| After all | | | **about 0.95M + 0.119M - 0.288M + 0.125M = about 0.9M** |
 
 So even with all of it, **the placed total stays near 0.9M**, not 700k. To reach 700k: cap every cabinet shell at 4,000 (the 17 pastel uppers and the `CabinetWide` pair: about -60,000), halve the truss (`Truss` x16 at 4,000 -> 2,000: -32,000), and drop the three `PrizeCounter` modules to 8,000 (-21,000) and accept about 0.78M; or relabel the cap (decision 1 below). What matters on a phone is what is streamed in (StreamingEnabled, min radius 128, target 384), which nobody has measured: add a one-line `scripts/studio/mesh-audit.luau` that sums triangles of MeshParts within 150 studs of the three worst viewpoints (use `AssetService:CreateEditableMeshAsync(MeshId):GetFaces()`, memory note) before arguing about the cap.
 
@@ -250,10 +253,10 @@ Cost is Studio generation (no paid credits so far: `generate_mesh` and `generate
 
 | Batch | Templates / materials | Rolls | Generation | Reviews and re-rolls | Code, specs, staging | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 6 + 8 | about 27 | about 25 min | about 55 min | about 3 to 4 h | **about 5 to 6 hours** (one long session) |
-| 2 | 12 + 2 | about 35 | about 30 min | about 70 min | about 3 h | **about 5 hours** |
+| 1 | 8 + 8 | about 42 | about 35 min | about 80 min | about 4 to 5 h | **about 7 hours** (one long session, or two) |
+| 2 | 7 + 2 | about 22 | about 20 min | about 45 min | about 2 h | **about 3 to 4 hours** |
 | 3 (VR7) | 16 + 0 | about 40 | about 35 min | about 80 min | about 6 h with VR7 itself | **about 8 hours** |
-| **All** | **34 + 10** | about 100 | about 1.5 h | about 3.5 h | about 12 h | **about 17 to 19 hours** |
+| **All** | **31 + 10** | about 100 | about 1.5 h | about 3.5 h | about 12 h | **about 18 to 19 hours** |
 
 Generation is the cheaper half: review, scaling, placement and the rehearsal dominate. Cost in money: **0** unless the 3D modeler is used (Tripo credits, decision 2). Cost in risk: the diner counter is the only item with a real chance of failing after 3 rolls.
 
@@ -279,11 +282,11 @@ Edit-daylight views of the staged venue (X offset +1000), saved by the Studio MC
 | 15 | Video Alley | `1793671614540-ouqf5y` | grey stool slabs, violet pylon box, pale floor |
 | 5 | Lobby bench and planter | `1793671591575-8mw46n` | the accepted planter is good; the bench is off-palette |
 
-## 10. Daniel to decide (three)
+## 10. Daniel to decide (three; the order is already decided: batch 1 first, then VR7)
 
-1. **Triangle cap.** The staged venue is already about 0.95M placed against the 700k target, and the plan with all re-rolls lands near 0.9M (0.78M with every shell at 4,000 and the truss halved). Options: (a) **re-roll the heavy ones (cabinets at 6,000, fans at 700) and measure the streamed-in count; the real cap is 250k at the worst view** (recommended); (b) hold the 700k placed cap strictly (more cuts, a week of re-rolls); (c) raise it. *Recommendation: (a).*
-2. **Paid 3D modeler for heroes.** Tripo credits are not bought (memory note). Up to **4 pieces** are worth it: the diner counter (only if `generate_mesh` fails its 3 rolls), the prize wheel frame, the DJ booth and the CRT cluster; the rest stay `generate_mesh`. *Recommendation: decide after batch 1; the counter is the likely first use.*
-3. **Order: batch 1 before VR7.** Build batch 1 (floors, walls, stools, counter, tables) now, then VR7 on top, rather than VR7 on grey and a retrofit. Also: a re-roll cap of 3 per asset before falling back to parts. *Recommendation: batch 1 first, cap of 3.*
+1. **Asset budget.** About 100 `generate_mesh` / `generate_material` rolls for the whole plan (about 42 for batch 1), free in Studio, but the hours in section 8 are real. Set: (a) **all three batches, with a re-roll cap of 3 per asset and then a fallback to parts** (recommended); (b) batch 1 only and decide on the rest after the first rehearsal; (c) a hard cap on total rolls.
+2. **3D modeler for hero pieces.** Tripo credits are not bought (memory note). Up to **4 pieces** are worth it: the diner counter (only if `generate_mesh` fails its 3 rolls), the prize wheel frame, the DJ booth and the CRT cluster; the rest stay `generate_mesh`. *Recommendation: decide after batch 1; the counter is the likely first use.*
+3. **Triangle cuts.** The staged venue is already about 0.95M placed against the 700k target, and the plan with all re-rolls lands near 0.9M (0.78M with every shell at 4,000 and the truss halved). Options: (a) **re-roll the heavy ones (cabinets at 6,000, fans at 700) and measure the streamed-in count; the real cap is 250k at the worst view** (recommended); (b) hold the 700k placed cap strictly (more cuts, much more re-rolling); (c) raise it. *Recommendation: (a).*
 
 ## 11. Proposed quality lesson (not added: `docs/quality-lessons.md` was claimed by the palette agent while this was written; the main session or the palette agent can add this row)
 
