@@ -167,4 +167,72 @@ return function(t)
 		table.sort(buttons)
 		t.equal(dev.name .. ": the reveal offers Done and Wheels only", table.concat(buttons, ","), "Done,Wheels")
 	end
+
+	-- Balance (Daniel's polish pass, 2026-11-02): the spin screen is one centred group and the reveal block is centred in
+	-- its column, on the spacing scale.
+	local Config = t.load("src/shared/Config.luau")
+	local WheelArt = t.load("src/shared/WheelArt.luau")
+	for _, dev in DEVICES do
+		for _, view in { "spin", "reveal" } do
+			local r = WheelLayout.compute({ w = dev.w, h = dev.h }, view)
+			local by = {}
+			for _, rect in r.rects do
+				by[rect.name] = rect
+			end
+			local body, wheel, side = by.Body, by.Wheel, by.SideColumn
+			if r.mode ~= "narrow" then
+				local left = wheel.x - body.x
+				local right = (body.x + body.w) - (side.x + side.w)
+				t.check(
+					("%s %s: equal margins either side of the wheel and its column (%.1f, %.1f)"):format(dev.name, view, left, right),
+					math.abs(left - right) <= 1
+				)
+				t.equal(dev.name .. " " .. view .. ": the wheel and its column are 16 px apart", side.x - (wheel.x + wheel.w), WheelLayout.Space.wheelGap)
+				t.check(dev.name .. " " .. view .. ": the column is no wider than its content needs", side.w <= r.sizes.sideMax + 1e-6)
+			else
+				t.check(
+					dev.name .. " " .. view .. ": the wheel is centred across",
+					math.abs((wheel.x - body.x) - ((body.x + body.w) - (wheel.x + wheel.w))) <= 1
+				)
+			end
+			if view == "reveal" then
+				local card, buttons = by.Card, (if by.Wheels.y > by.Done.y then by.Done else by.Wheels)
+				local lowest = math.max(by.Wheels.y + by.Wheels.h, by.Done.y + by.Done.h)
+				local topMargin, bottomMargin = card.y - side.y, (side.y + side.h) - lowest
+				t.check(
+					("%s: the card and its buttons are centred in the column (%.1f, %.1f)"):format(dev.name, topMargin, bottomMargin),
+					math.abs(topMargin - bottomMargin) <= 1
+				)
+				t.check(
+					dev.name .. ": 12 px between the card and the buttons",
+					math.abs(buttons.y - (card.y + card.h) - WheelLayout.Space.cardGap) < 1e-6 or r.mode == "narrow"
+				)
+			end
+		end
+	end
+
+	-- The prizes ride one ring near the rim: clear of the pegs, the hub and each other (each wheel, each wedge that carries one).
+	do
+		local ring = WheelLayout.Ring
+		t.check("the prize chips stay inside the pegs", ring.chipRadius + ring.chipSize / 2 < ring.pegRadius - 0.03)
+		t.check("the prize chips stay clear of the hub (0.08)", ring.chipRadius - ring.chipSize / 2 > 0.16)
+		t.check("the ring sits out near the rim (outer edge past 0.4)", ring.chipRadius + ring.chipSize / 2 > 0.4)
+		for _, wheel in Config.Wheels do
+			for _, w in WheelArt.subWedges(WheelArt.arcs(wheel.odds), Config.WheelSpin.WedgeDegrees) do
+				if w.to - w.from >= Config.WheelSpin.ChipMinDegrees then
+					local chord = 2 * ring.chipRadius * math.sin(math.rad((w.to - w.from) / 2))
+					t.check(
+						("%s %s wedge of %.1f degrees: neighbouring prizes do not touch (chord %.3f, chip %.3f)"):format(
+							wheel.id,
+							w.rarity,
+							w.to - w.from,
+							chord,
+							ring.chipSize
+						),
+						chord >= ring.chipSize + 0.01
+					)
+				end
+			end
+		end
+	end
 end

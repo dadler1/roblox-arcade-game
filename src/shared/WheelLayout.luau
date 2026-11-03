@@ -15,10 +15,60 @@ local RARITIES = { "Common", "Rare", "Epic", "Legendary" }
 
 -- Per device class sizes (px). short = phone landscape, narrow = phone portrait, wide = tablet and desktop.
 WheelLayout.Sizes = {
-	short = { pie = 68, disc = 40, chipW = 44, pct = 16, spinH = 44, odds = 84, wheel = 204, stripDisc = 48, stripW = 56, art = 92, name = 20, gap = 8 },
-	narrow = { pie = 92, disc = 42, chipW = 50, pct = 16, spinH = 44, odds = 90, wheel = 290, stripDisc = 52, stripW = 60, art = 96, name = 20, gap = 8 },
-	wide = { pie = 240, disc = 58, chipW = 60, pct = 20, spinH = 52, odds = 96, wheel = 440, stripDisc = 72, stripW = 80, art = 150, name = 26, gap = 8 },
+	short = {
+		pie = 68,
+		disc = 40,
+		chipW = 44,
+		pct = 16,
+		spinH = 44,
+		odds = 84,
+		wheel = 204,
+		stripDisc = 48,
+		stripW = 56,
+		art = 92,
+		name = 20,
+		gap = 8,
+		sideMax = 330,
+	},
+	narrow = {
+		pie = 92,
+		disc = 42,
+		chipW = 50,
+		pct = 16,
+		spinH = 44,
+		odds = 90,
+		wheel = 290,
+		stripDisc = 52,
+		stripW = 60,
+		art = 96,
+		name = 20,
+		gap = 8,
+		sideMax = 345,
+	},
+	wide = {
+		pie = 240,
+		disc = 58,
+		chipW = 60,
+		pct = 20,
+		spinH = 52,
+		odds = 96,
+		wheel = 440,
+		stripDisc = 72,
+		stripW = 80,
+		art = 150,
+		name = 26,
+		gap = 8,
+		sideMax = 440,
+	},
 }
+
+-- The spacing scale of the menu (px): inside a chip 4, between regions 8, inside a card 12, between a card and its buttons 12,
+-- between the wheel and its column 16. Nothing else is used as a margin.
+WheelLayout.Space = { chip = 4, region = 8, card = 12, cardGap = 12, wheelGap = 16 }
+
+-- Where the prizes sit on the spin wheel (fractions of its size): one ring radius for every chip, set outward so the shape reads
+-- as a wheel, with the chips clear of the pegs (0.482) and of each other (an 18 degree wedge at this radius is 0.118 wide).
+WheelLayout.Ring = { chipRadius = 0.375, chipSize = 0.09, pegRadius = 0.482 }
 
 WheelLayout.Panel = { maxW = 960, maxH = 640, fracW = 0.92, fracH = 0.88 }
 WheelLayout.Pad = 12 -- panel padding
@@ -181,17 +231,25 @@ end
 function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 	local gap = WheelLayout.Gap
 	local wheel = math.min(S.wheel, body.h, body.w)
+	-- The wheel and its column are one group, centred in the body with equal margins either side (a phone held upright
+	-- stacks them, centred across). The column is only as wide as its content needs: a card 450 px wide would leave the
+	-- wheel stranded at one edge with a lonely gap.
 	local wx, wy, side
+	local gapWheel = WheelLayout.Space.wheelGap
 	if mode == "narrow" then
+		local sideH = body.h - wheel - gapWheel
 		wx, wy = body.x + (body.w - wheel) / 2, body.y
-		side = { x = body.x, y = body.y + wheel + gap, w = body.w, h = body.h - wheel - gap }
+		side = { x = body.x, y = body.y + wheel + gapWheel, w = body.w, h = sideH }
 	else
-		wx, wy = body.x, body.y + (body.h - wheel) / 2
-		side = { x = body.x + wheel + gap, y = body.y, w = body.w - wheel - gap, h = body.h }
+		local sideW = math.min(S.sideMax, body.w - wheel - gapWheel)
+		local groupW = wheel + gapWheel + sideW
+		local left = body.x + (body.w - groupW) / 2
+		wx, wy = left, body.y + (body.h - wheel) / 2
+		side = { x = left + wheel + gapWheel, y = body.y, w = sideW, h = body.h }
 	end
 	add(rects, "Wheel", "Body", wx, wy, wheel, wheel, "image")
-	add(rects, "Pointer", "Wheel", wx + wheel / 2 - 10, wy, 20, 26, "image", "wheel art: the pointer on the rim")
-	add(rects, "Hub", "Wheel", wx + wheel * 0.4, wy + wheel * 0.4, wheel * 0.2, wheel * 0.2, "image", "wheel art: the hub")
+	add(rects, "Pointer", "Wheel", wx + wheel / 2 - 10, wy, 20, 26, "image", "wheel art: parts of one object")
+	add(rects, "Hub", "Wheel", wx + wheel * 0.4, wy + wheel * 0.4, wheel * 0.2, wheel * 0.2, "image", "wheel art: parts of one object")
 	add(rects, "SideColumn", "Body", side.x, side.y, side.w, side.h, nil)
 	if not reveal then
 		local chipH = S.stripDisc + 4 + S.pct
@@ -212,33 +270,34 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 				WheelLayout.PipsSize.w,
 				WheelLayout.PipsSize.h,
 				"image",
-				"rarity pips badge on the chip corner"
+				"pips badge on the chip corner"
 			)
 			add(rects, chip .. "Pct", chip, cx, sy + S.stripDisc + 4, S.stripW, S.pct, "text")
 		end
 		return
 	end
-	-- Reveal: the card at the top of the column, the way out at the bottom.
+	-- Reveal: the card and the way out are one block, centred in the column, with a 12 px gap between them.
 	local tap = if mode == "wide" then S.spinH else WheelLayout.Tap
 	local stacked = mode == "narrow"
 	local buttonsH = if stacked then 2 * tap + gap else tap
-	local cardPad = 8
+	local cardPad = WheelLayout.Space.card
 	local lineH = if mode == "wide" then 34 else 24
 	local nameH = if mode == "wide" then 40 else 32
 	local rarH = 22
 	local perkH = if opts.perk then 4 + 24 else 0
 	local textH = rarH + 4 + nameH + 4 + lineH + perkH
 	local cardH = math.max(S.art, textH) + 2 * cardPad
-	local card = add(rects, "Card", "SideColumn", side.x, side.y, side.w, cardH, "bg")
+	local blockH = cardH + WheelLayout.Space.cardGap + buttonsH
+	local top = side.y + math.max(0, (side.h - blockH) / 2)
+	local card = add(rects, "Card", "SideColumn", side.x, top, side.w, cardH, "bg")
 	local ax, ay = card.x + cardPad, card.y + cardPad
 	add(rects, "Art", "Card", ax, ay, S.art, S.art, "image")
-	local tx = ax + S.art + gap
+	local tx = ax + S.art + WheelLayout.Space.card
 	local tw = card.x + card.w - cardPad - tx
 	add(rects, "Rarity", "Card", tx, ay, tw, rarH, "text")
 	add(rects, "ItemName", "Card", tx, ay + rarH + 4, tw, nameH, "text")
 	add(rects, "Shelf", "Card", tx, ay + rarH + 4 + nameH + 4, tw, lineH, "text")
-	local bottom = side.y + side.h
-	local by = bottom - buttonsH
+	local by = top + cardH + WheelLayout.Space.cardGap
 	if stacked then
 		add(rects, "Wheels", "SideColumn", side.x, by, side.w, tap, "button")
 		add(rects, "Done", "SideColumn", side.x, by + tap + gap, side.w, tap, "button")
@@ -247,7 +306,7 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 		add(rects, "Done", "SideColumn", side.x, by, usable * 0.4, tap, "button")
 		add(rects, "Wheels", "SideColumn", side.x + usable * 0.4 + gap, by, usable * 0.6, tap, "button")
 	end
-	-- The burst and rays cover the body for a moment (declared, transient, only in this view).
+	-- The burst covers the body for a moment (declared, transient, only in this view).
 	add(rects, "FxLayer", "Body", body.x, body.y, body.w, body.h, "image", "reveal burst over the wheel and card")
 	if opts.perk then
 		-- a perk line under the shelf row, still inside the card's text column

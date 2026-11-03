@@ -68,6 +68,64 @@ local function round(n: number): number
 	return math.floor(n + 0.5)
 end
 
+-- Icons drawn in code ---------------------------------------------------------------------
+-- A back arrow and a list, built from rounded bars in the button's own colour, so a button carries a real icon and not a text
+-- character (some glyphs do not render in the game's fonts). `size` is the icon's square; place it with the returned frame.
+local function drawIcon(parent: Instance, kind: string, size: number, color: Color3): Frame
+	local icon = UI.make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
+	local u = size / 20
+	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?)
+		UI.make("Frame", {
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(cx * u, cy * u),
+			Size = UDim2.fromOffset(w * u, math.max(2, h * u)),
+			Rotation = rotation or 0,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Active = false,
+			Parent = icon,
+		}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	end
+	if kind == "back" then
+		bar("Shaft", 11.5, 10, 14, 3)
+		bar("HeadUp", 6.6, 6.6, 9, 3, -45)
+		bar("HeadDown", 6.6, 13.4, 9, 3, 45)
+	elseif kind == "list" then
+		for i, y in { 4.5, 10, 15.5 } do
+			bar("Dot" .. i, 3, y, 3, 3)
+			bar("Line" .. i, 12.5, y, 11, 3)
+		end
+	end
+	return icon
+end
+
+-- Gives a chunky button a drawn icon beside its label: the two sit together, centred in the button, 8 px apart. The button's
+-- padding keeps the label clear of the icon's side; the icon follows the label's width (TextBounds) as the button resizes.
+local function withIcon(button: TextButton, kind: string, color: Color3, size: number)
+	local pad = button:FindFirstChildOfClass("UIPadding")
+	local padLeft = size + 8 + 8
+	if pad then
+		pad.PaddingLeft = UDim.new(0, padLeft)
+	end
+	local icon = drawIcon(button, kind, size, color)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.ZIndex = button.ZIndex + 1
+	local function place()
+		if not icon.Parent then
+			return
+		end
+		-- the label is centred in what the padding leaves; children are measured from the padded origin as well
+		local right = if pad then pad.PaddingRight.Offset else 0
+		local textCentre = (button.AbsoluteSize.X - padLeft - right) / 2 -- from the padded origin
+		local x = textCentre - button.TextBounds.X / 2 - 8 - size
+		icon.Position = UDim2.new(0, math.max(x, -padLeft + 6), 0.5, 0)
+	end
+	button:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	button:GetPropertyChangedSignal("TextBounds"):Connect(place)
+	task.defer(place)
+end
+
 -- Layout -------------------------------------------------------------------------------
 
 local function layoutOf(host: any, view: string, opts: any?)
@@ -412,7 +470,7 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 			Parent = pegRing,
 		})
 	end
-	local chipSize = round(size * 0.085) -- small enough that neighbouring chips on 18 degree wedges do not touch
+	local chipSize = round(size * WheelLayout.Ring.chipSize) -- one size; neighbours on an 18 degree wedge do not touch (wheellayout.spec)
 	local chips = {}
 	local byRarity = {}
 	for _, rarity in RARITIES do
@@ -474,7 +532,7 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 	raise(pointer, 6)
 	local wheel = { frame = holder, pie = pie, pointer = pointer }
 	local function placeChips(rotation: number)
-		local radius = size * 0.33
+		local radius = size * WheelLayout.Ring.chipRadius -- one ring for every prize, out near the rim
 		for _, c in chips do
 			local a = math.rad(c.arc.center + rotation)
 			c.disc.Position = UDim2.new(0.5, math.sin(a) * radius, 0.5, -math.cos(a) * radius)
@@ -737,12 +795,12 @@ function WheelMenu.openList(host: any)
 		local odds = UI.chunkyButton(buttons, {
 			role = "secondary",
 			text = "Odds",
-			icon = "list",
 			size = UDim2.fromOffset(S.odds, S.spinH),
 			onClick = function()
 				host.openPrizes(wheel)
 			end,
 		})
+		withIcon(odds, "list", UI.Colors.Text, 16)
 		odds.Name = "Odds" .. wheel.id
 		odds.LayoutOrder = 2
 		entry.slot, entry.available = slot, available
@@ -956,7 +1014,7 @@ local function runSpin(host: any, result: any)
 	local wrap = frame(body, "Spin", UDim2.fromScale(1, 1))
 	list(wrap, {
 		fill = if mode == "narrow" then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
-		gap = WheelLayout.Gap,
+		gap = WheelLayout.Space.wheelGap,
 		h = Enum.HorizontalAlignment.Center,
 		v = if mode == "narrow" then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center,
 	})
@@ -970,7 +1028,7 @@ local function runSpin(host: any, result: any)
 	local wheel = spinWheel(wheelHolder, wheelRect.w, arcs, tierKey, featured, item, landing)
 	local side = frame(wrap, "SideColumn", UDim2.fromOffset(sideRect.w, sideRect.h))
 	side.LayoutOrder = 2
-	list(side, { gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
+	list(side, { gap = WheelLayout.Space.cardGap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
 	-- The featured strip, as a legend while it turns.
 	local strip = frame(side, "Strip", UDim2.new(1, 0, 0, S.stripDisc + 4 + S.pct))
 	strip.LayoutOrder = 1
@@ -1051,13 +1109,13 @@ local function runSpin(host: any, result: any)
 		Size = UDim2.new(1, 0, 0, rectNamed(rlayout, "Card").h),
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = side,
-	}, { UI.corner(12), UI.stroke(Config.RarityColors[rarity], 3), UI.padding(8) })
-	list(card, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
+	}, { UI.corner(12), UI.stroke(Config.RarityColors[rarity], 3), UI.padding(WheelLayout.Space.card) })
+	list(card, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Space.card, v = Enum.VerticalAlignment.Center })
 	local artBox = frame(card, "Art", UDim2.fromOffset(R.art, R.art))
 	artBox.LayoutOrder = 1
 	local disc = itemDisc(artBox, item, rarity, R.art, 4)
 	disc.Name = "ArtDisc"
-	local text = frame(card, "Text", UDim2.new(1, -(R.art + WheelLayout.Gap), 1, 0))
+	local text = frame(card, "Text", UDim2.new(1, -(R.art + WheelLayout.Space.card), 1, 0))
 	text.LayoutOrder = 2
 	list(text, { gap = 4, v = Enum.VerticalAlignment.Center })
 	local wordRow = frame(text, "Rarity", UDim2.new(1, 0, 0, 22))
@@ -1154,12 +1212,12 @@ local function runSpin(host: any, result: any)
 	local backButton = UI.chunkyButton(buttons, {
 		role = "primary",
 		text = "Wheels",
-		icon = "back",
 		size = wide(0.6),
 		onClick = function()
 			host.openWheels()
 		end,
 	})
+	withIcon(backButton, "back", UI.Colors.OnAccent, 18)
 	backButton.Name = "BackToWheels"
 	backButton.LayoutOrder = if mode == "narrow" then 1 else 2
 	-- Armed after a moment, so the tap that started the spin cannot dismiss the prize.

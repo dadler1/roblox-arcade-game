@@ -104,7 +104,9 @@ local function candidates(): { [string]: { any } }
 						parts += 1
 					end
 				end
-				table.insert(out[rarity], { id = item.id, kind = item.kind, parts = parts })
+				if parts > 0 then -- a model with no parts would leave an empty pedestal for a whole round
+					table.insert(out[rarity], { id = item.id, kind = item.kind, parts = parts })
+				end
 			end
 		end
 	end
