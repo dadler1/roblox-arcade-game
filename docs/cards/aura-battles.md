@@ -8,6 +8,13 @@ Risk: high (ProfileSchema, DataService, OrderedDataStore, a player-to-player tra
 2. The 10% take still turns a duel into a stake on a public number among children aged 5-15; acceptable only with D3, D5, D6, D13, D15 together. Do not build P2 before the policy re-review.
 3. Passive cap: the proposed 100 lets an AFK macro match an honest daily player (750 vs 725 days to the top) and makes the top 25% too fast; the economy report recommends 60 (D16).
 
+## ERRATA after round 2 and P1 (authoritative: it overrides every older line below)
+- **Caps:** passive 100, battle 100, tournament sub-cap 60: **combined ceiling 200 a day** (not 160; not 60 passive). AC11 and its test row read 100 / 100 / 60 / 200.
+- **Active (AFK) rule dropped (D19: idle earns):** AC10 and its test row, the 'resting' chip state in AC21 and the watch-allowance fields are void. No server activity check in P2.
+- **Ladder:** top is 100,000, not 75,000. Final rungs (P1, `AuraTitles`): 500 Aura Farmer / 1,000 Aura Spark / 2,000 Aura Glow / 3,500 Aura Wave / 6,000 Aura Blazer / 10,000 Aura Star / 23,000 Aura Boss / 38,000 Aura Legend / 60,000 Aura Royal / 100,000 Aura God. Days at cap 100 (median): regular daily 966, heavy daily 548, casual 45 min/week 6,385, casual 15 min/week never. An idle macro account reaches the top in 1,000 days (but has no battle aura: it cannot be taken from, take, or be ranked). AC23 reads 'smallest gap 500 vs a 200-aura day'.
+- **Built:** P0 (a4d0155), P1 (e9369e6: `Config.Aura`, `AuraRules`, `AuraTitles`, specs `aurarules`, `auratitles`). Policy re-review: `docs/review-policy-aura.md` (go with changes; gates G1 to G6 before P2 goes live; P4 is the paid-random disclosure gate; P7 needs PA-4.1 to PA-4.8). Policy requires on the take: stake text on the challenge card before Send and Accept (P3), a banned-word list (bet, wager, stake, gamble, steal), a kill switch `TakePercent = 0`, and the server friend, block, Battles-off, cool-down and rate-limit checks on the take path; `Config.Mog.StudioSkipsFriendsOnly` stays Studio-only.
+- **Decided by Daniel (policy, 2026-11-03):** YES to one neutral aura footnote in the wheel's 'Prizes & odds' popup (AC27 now also allows that popup; still nothing on any buying surface); the hall of fame hides a blocked player on the viewer's own client (per-viewer render).
+
 ## Daniel's answers (2026-11-03, in chat)
 - **D12 ladder A**: 10 rungs 500 / 1,000 / 2,000 / 3,500 / 6,000 / 10,000 / 17,000 / 28,000 / 45,000 / 75,000, top "Aura God".
 - **D13**: server-wide saved top N board (Risk high, DataService OrderedDataStore, Opus). Opt-in and names to be confirmed with Daniel at P7.
