@@ -39,6 +39,7 @@ local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Pare
 local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.Parent.ArenaDress)
 local ArcadeDress = require(script.Parent:FindFirstChild("ArcadeDress") or script.Parent.ArcadeDress)
 local PrizeHallDress = require(script.Parent:FindFirstChild("PrizeHallDress") or script.Parent.PrizeHallDress)
+local LobbyDress = require(script.Parent:FindFirstChild("LobbyDress") or script.Parent.LobbyDress)
 local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
 
 local VenueV2 = {}
@@ -522,7 +523,7 @@ local function buildRisers(ctx: Ctx, parent: Instance, cuts: { any })
 		Venue.box(
 			parent,
 			r.name,
-			Vector3.new(r.w, r.top, r.d),
+			Vector3.new(r.d, r.top, r.w), -- the step is r.d deep across the wall and r.w wide along it (the part's z runs along the wall, as for the wall pieces)
 			CFrame.new(r.x + ctx.off, r.top / 2, r.z) * CFrame.Angles(0, math.rad(r.yaw), 0),
 			grey(122),
 			SMOOTH
@@ -902,6 +903,10 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	if Config.Venue.DressPrizeHall then
 		-- The Prize Hall, photo corner and ticket mascot (VR5): wheel dais, counter, shelves, muncher, claw-slot benches, booths.
 		PrizeHallDress.dress(root, ctx)
+	end
+	if Config.Venue.DressLobby then
+		-- The lobby promenade, the food court and the board cafe (VR6): terrazzo, palms, storefront gates, the diner counter and cone, the cafe rugs and dice.
+		LobbyDress.dress(root, ctx)
 	end
 
 	root.Parent = parent

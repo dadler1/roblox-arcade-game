@@ -20,6 +20,7 @@ Config.Venue = {
 	DressArena = false, -- VenueV2 dresses the Mog Arena as a film set (ArenaDress, from the ArcadeKit meshes); off until the kit is ready
 	DressArcade = false, -- VenueV2 dresses the Arcade floor: facade arch, section blades, joystick, Memphis shapes, loop LEDs, gold path, benches and bins (ArcadeDress); off until the kit is ready
 	DressPrizeHall = false, -- VenueV2 dresses the Prize Hall, the photo corner and the ticket mascot: wheel dais, prize counter and shelves, ticket muncher, claw-slot benches, photo booths (PrizeHallDress); off until the kit is ready
+	DressLobby = false, -- VenueV2 dresses the lobby promenade, the food court and the board cafe: terrazzo, palms, storefront gates, skylights, the diner counter and cone, the cafe's rugs and dice (LobbyDress); off until the kit is ready
 	-- Heights of the blockout's doors and rails (docs/venue-layout-v2.md; walls and ceilings carry their own).
 	Heights = {
 		Door = 14, -- an inner door's opening, when the gate gives no top

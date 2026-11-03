@@ -74,6 +74,8 @@ SignStyle.Accents = {
 	peach = Color3.fromRGB(255, 172, 112),
 	teal = Color3.fromRGB(70, 200, 190),
 	magenta = Color3.fromRGB(255, 60, 200), -- the photo corner's hot pink (VenueStyle.Magenta)
+	amber = Color3.fromRGB(255, 200, 70), -- the Board Cafe's lamp (VenueStyle.Sun): a cafe window sign (VR6)
+	dinerRed = Color3.fromRGB(255, 84, 96), -- the Food Court's neon (Diner Red lifted so the lettering reads on navy) (VR6)
 }
 
 -- The Prize Hall's own sign boards (parts the venue builds, a deep navy board with a thin frame round the plate): the
@@ -84,6 +86,8 @@ SignStyle.Boards = {
 	ticket = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "ticket", frame = 0.12, round = 0.3 },
 	wheel = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.2, round = 0.3 },
 	odds = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.1, round = 0.3 },
+	cafe = { zone = "BoardCafe", area = SignStyle.NeonBase, accent = "amber", frame = 0.14, round = 0.3 }, -- VR6: the cafe's storefront and window signs
+	diner = { zone = "FoodCourt", area = SignStyle.NeonBase, accent = "dinerRed", frame = 0.14, round = 0.3 }, -- VR6: the food court's storefront, blade and snack-bar signs
 	photo = { zone = "PhotoRest", area = Color3.fromRGB(10, 9, 24), accent = "magenta", frame = 0.14, round = 0.3, tint = 0.3, fill = 0.9 }, -- the photo corner is the arcade side: neon; a deeper magenta plate and bigger letters so the sign never reads as a black rectangle
 }
 
