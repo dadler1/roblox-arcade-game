@@ -872,6 +872,9 @@ Config.WheelShowcase = {
 	TurnDegreesPerSecond = 20,
 	MaxModelParts = 6, -- a prize with more parts than this is skipped
 	PreferKind = "Pet",
+	-- Prizes left off the pedestals until their meshes are confirmed to load for players: in Studio the Claw Crab and Gumball Snail
+	-- meshes did not render (2026-11-02), which would leave an empty pedestal.
+	Skip = { ClawCrab = true, GumballSnail = true },
 	ModelHeight = 2.7, -- studs: a prize is scaled to fit this tall and ModelWidth wide
 	ModelWidth = 2.9,
 	TickSeconds = 5, -- how often the server checks whether a swap is due

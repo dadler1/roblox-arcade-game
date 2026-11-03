@@ -94,7 +94,7 @@ local function candidates(): { [string]: { any } }
 	for _, rarity in WheelShowcase.Order do
 		out[rarity] = {}
 		for _, item in pool[rarity] or {} do
-			local model = makeModel(item)
+			local model = if Config.WheelShowcase.Skip[item.id] then nil else makeModel(item)
 			if model then
 				local parts = 0
 				for _, d in model:GetDescendants() do
@@ -157,7 +157,7 @@ local function dress(drum: BasePart, item: any)
 		pip.Color = Config.RarityColors[rarity]
 		pip.Anchored, pip.CanCollide, pip.CanQuery, pip.CanTouch, pip.CastShadow = true, false, false, false, false
 		local dx = (i - (count + 1) / 2) * 0.42
-		pip.CFrame = CFrame.new(drum.Position + Vector3.new(dx, -0.2, drum.Size.Z / 2 + 0.05)) * CFrame.Angles(0, 0, math.rad(45))
+		pip.CFrame = CFrame.new(drum.Position + Vector3.new(dx, drum.Size.X / 2 - 0.55, drum.Size.Z / 2 + 0.05)) -- just under the ring, above the plinth's top edge * CFrame.Angles(0, 0, math.rad(45))
 		pip:SetAttribute("ShowcaseSlot", slot)
 		pip.Parent = home
 	end
