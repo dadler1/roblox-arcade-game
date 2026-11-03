@@ -25,6 +25,7 @@ local Net = require(Shared.Net)
 local WheelArt = require(Shared.WheelArt)
 local WheelLayout = require(Shared.WheelLayout)
 local WheelRules = require(Shared.WheelRules)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local Perks = require(script.Parent.Perks)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
@@ -69,36 +70,9 @@ local function round(n: number): number
 end
 
 -- Icons drawn in code ---------------------------------------------------------------------
--- A back arrow and a list, built from rounded bars in the button's own colour, so a button carries a real icon and not a text
--- character (some glyphs do not render in the game's fonts). `size` is the icon's square; place it with the returned frame.
-local function drawIcon(parent: Instance, kind: string, size: number, color: Color3): Frame
-	local icon = UI.make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
-	local u = size / 20
-	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?)
-		UI.make("Frame", {
-			Name = name,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(cx * u, cy * u),
-			Size = UDim2.fromOffset(w * u, math.max(2, h * u)),
-			Rotation = rotation or 0,
-			BackgroundColor3 = color,
-			BorderSizePixel = 0,
-			Active = false,
-			Parent = icon,
-		}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-	end
-	if kind == "back" then
-		bar("Shaft", 11.5, 10, 14, 3)
-		bar("HeadUp", 6.6, 6.6, 9, 3, -45)
-		bar("HeadDown", 6.6, 13.4, 9, 3, 45)
-	elseif kind == "list" then
-		for i, y in { 4.5, 10, 15.5 } do
-			bar("Dot" .. i, 3, y, 3, 3)
-			bar("Line" .. i, 12.5, y, 11, 3)
-		end
-	end
-	return icon
-end
+-- A back arrow and a list, built from rounded bars in the button's own colour (client/DrawnIcons), so a button carries a real
+-- icon and not a text character (some glyphs do not render in the game's fonts). `size` is the icon's square.
+local drawIcon = DrawnIcons.draw
 
 -- Gives a chunky button a drawn icon beside its label: the two sit together, centred in the button, 8 px apart. The button's
 -- padding keeps the label clear of the icon's side; the icon follows the label's width (TextBounds) as the button resizes.

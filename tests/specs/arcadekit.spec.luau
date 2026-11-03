@@ -62,6 +62,58 @@ return function(t)
 	t.equal("a longer name wins over a shorter one", ArcadeKit.wordCount("Super Epic Wheel", { "Epic", "Super Epic Wheel" }), 0)
 	t.equal("names are matched exactly", ArcadeKit.wordCount("snakes", { "Snake" }), 1)
 
+	-- A number short enough for a small box (K0-f).
+	t.equal("999 stays whole", ArcadeKit.formatShort(999), "999")
+	t.equal("99,999 stays whole", ArcadeKit.formatShort(99999), "99,999")
+	t.equal("123,456 is 123K", ArcadeKit.formatShort(123456), "123K")
+	t.equal("999,999 never rounds up", ArcadeKit.formatShort(999999), "999K")
+	t.equal("1,234,567 is 1.2M", ArcadeKit.formatShort(1234567), "1.2M")
+	t.equal("2,000,000 is 2M", ArcadeKit.formatShort(2000000), "2M")
+
+	-- A ticket stub's value fits its box at 16 px or more and keeps 2 px clear of the perforation, for the worst values of
+	-- each stub (the HUD's, the plate's and the results card's), with and without the shop tear-off end.
+	do
+		local kit = Config.UIKit
+		local function commas(n: number): string
+			local out = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+			return (out:gsub("^,", ""))
+		end
+		local cases = {
+			{ "hud", "", { 0, 2120, 1234567 } },
+			{ "title", "", { 0, 2120, 99999, 1234567 } },
+			{ "mini", "", { 0, 250, 99999 } },
+			{ "big", "+", { 0, 7, 1234, 12345, 123456, 1234567 } },
+		}
+		for _, case in cases do
+			local name, prefix, values = case[1], case[2], case[3]
+			local s = kit.Stubs[name]
+			local pad = math.floor(s.h * 0.17 + 0.5)
+			local numberX = pad + s.icon + 6
+			for _, tearOff in { false, true } do
+				local perfX = math.floor(s.w * (if tearOff then 0.762 else 0.857) + 0.5)
+				local clear = perfX - numberX - 4 - 2
+				for _, n in values do
+					local text = prefix .. commas(n)
+					local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+					if not fits then
+						text = prefix .. ArcadeKit.formatShort(n, 10000)
+						size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+					end
+					t.check(
+						("%s stub (tear-off %s) shows %s at %d px within %d px"):format(name, tostring(tearOff), text, size, clear),
+						fits and size >= kit.MinText
+					)
+				end
+			end
+		end
+		-- With the tear-off end only the very largest values need the short form; the plain stub shows 99,999 whole.
+		local s = kit.Stubs.title
+		local clear = math.floor(s.w * 0.857 + 0.5) - (math.floor(s.h * 0.17 + 0.5) + s.icon + 6) - 4 - 2
+		local _, fits = ArcadeKit.stubFontSize("99,999", clear, s.font, kit.MinText)
+		t.check("the title stub shows 99,999 whole", fits)
+		t.equal("a small box shortens from 10,000", ArcadeKit.formatShort(99999, 10000), "99K")
+	end
+
 	-- Kit code never invents colours: they come from UI.Colors and UI.PlaceColors.
 	for _, path in { "src/client/UIArcade.luau", "src/client/UIKitGallery.luau", "src/shared/ArcadeKit.luau" } do
 		local source = fs.readFile(path)

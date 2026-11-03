@@ -43,6 +43,47 @@ function ArcadeKit.flyCount(gain: number): number
 	return math.clamp(math.ceil(gain / Config.UIKit.TicketsPerStub), 1, Config.UIKit.FlyMax)
 end
 
+-- A number short enough for a small box: whole with commas below `wholeBelow` (default 100,000), then "123K" and "1.2M"
+-- (never rounds up a digit into the next unit: 999,999 stays "999K").
+function ArcadeKit.formatShort(n: number, wholeBelow: number?): string
+	n = math.floor(n)
+	local function commas(v: number): string
+		local out = tostring(v):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		return (out:gsub("^,", ""))
+	end
+	if n < (wholeBelow or 100000) then
+		return commas(n)
+	elseif n < 1000000 then
+		return ("%dK"):format(n // 1000)
+	end
+	local tenths = n // 100000 -- 1,234,567 -> 12 -> "1.2M"
+	if tenths % 10 == 0 then
+		return ("%dM"):format(tenths // 10)
+	end
+	return ("%d.%dM"):format(tenths // 10, tenths % 10)
+end
+
+-- The width of `text` in the kit's number font at `size`, estimated per character (digits and capitals are wider than commas):
+-- measured against TextService for the worst stub values in Studio, kept here so Lune can check the fit.
+local WIDTH = { [","] = 0.3, ["."] = 0.3, ["+"] = 0.62, ["K"] = 0.72, ["M"] = 0.92 }
+function ArcadeKit.textWidth(text: string, size: number): number
+	local em = 0
+	for i = 1, #text do
+		em += WIDTH[string.sub(text, i, i)] or 0.6
+	end
+	return em * size
+end
+
+-- The font size a stub's value is drawn at: the full `font` when `text` fits in `box` px, else the largest size down to
+-- `minFont` that does, with `fits` false when even `minFont` overflows (the caller then shortens the number).
+function ArcadeKit.stubFontSize(text: string, box: number, font: number, minFont: number): (number, boolean)
+	local size = font
+	while size > minFont and ArcadeKit.textWidth(text, size) > box do
+		size -= 1
+	end
+	return size, ArcadeKit.textWidth(text, size) <= box
+end
+
 -- Words a player reads in `text`: split on whitespace, names (game, item and
 -- player names, from `names`) and tokens with no letter don't count.
 function ArcadeKit.wordCount(text: string, names: { string }?): number

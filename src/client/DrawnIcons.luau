@@ -1,0 +1,83 @@
+--!nonstrict
+-- Icons drawn in code from rounded bars and discs in a button's own colour (card games-ui-overhaul, decision D10: drawn in code
+-- now, replaced by uploaded art when it exists). A button carries a real icon and not a text character: some glyphs do not
+-- render in the game's fonts. Every icon is one Frame (`size` px square) built on a 20 unit grid; `DrawnIcons.draw` returns it.
+-- No emoji, no text, nothing that animates by itself.
+
+local UI = require(script.Parent.UI)
+
+local DrawnIcons = {}
+
+-- The kinds `draw` knows (a spec lists them, and the screens use only these names).
+DrawnIcons.Kinds = { "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star" }
+
+-- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing.
+function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Color3): Frame
+	local icon = UI.make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
+	local u = size / 20
+	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?, round: boolean?)
+		UI.make("Frame", {
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(cx * u, cy * u),
+			Size = UDim2.fromOffset(w * u, math.max(2, h * u)),
+			Rotation = rotation or 0,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Active = false,
+			Parent = icon,
+		}, { UI.make("UICorner", { CornerRadius = UDim.new(if round == false then 0 else 0.5, 0) }) })
+	end
+	local function ring(name: string, cx: number, cy: number, diameter: number, thickness: number)
+		UI.make("Frame", {
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(cx * u, cy * u),
+			Size = UDim2.fromOffset(diameter * u, diameter * u),
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = icon,
+		}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.make("UIStroke", { Color = color, Thickness = math.max(2, thickness * u) }) })
+	end
+	if kind == "back" then
+		bar("Shaft", 11.5, 10, 14, 3)
+		bar("HeadUp", 6.6, 6.6, 9, 3, -45)
+		bar("HeadDown", 6.6, 13.4, 9, 3, 45)
+	elseif kind == "list" then
+		for i, y in { 4.5, 10, 15.5 } do
+			bar("Dot" .. i, 3, y, 3, 3)
+			bar("Line" .. i, 12.5, y, 11, 3)
+		end
+	elseif kind == "flag" then
+		-- a pole and a pennant (the leave flag)
+		bar("Pole", 5, 10, 3, 17)
+		bar("Cloth", 12, 6, 11, 7, 0, false)
+	elseif kind == "left" or kind == "right" or kind == "up" or kind == "down" then
+		-- a chevron: two bars meeting at a point, turned to the direction
+		icon.Rotation = ({ right = 0, down = 90, left = 180, up = 270 })[kind]
+		bar("ArmUp", 8, 6.6, 9, 3.4, 45)
+		bar("ArmDown", 8, 13.4, 9, 3.4, -45)
+	elseif kind == "cross" then
+		bar("A", 10, 10, 15, 3, 45)
+		bar("B", 10, 10, 15, 3, -45)
+	elseif kind == "tick" then
+		bar("Short", 6.2, 11.4, 6, 3, 45)
+		bar("Long", 12, 9.6, 11, 3, -50)
+	elseif kind == "timer" then
+		ring("Face", 10, 11, 14, 2)
+		bar("Hand", 10, 8.6, 2.4, 5, 0)
+		bar("Top", 10, 2.4, 6, 2.6)
+	elseif kind == "bolt" then
+		bar("Upper", 11.5, 5.6, 9, 3.2, -62)
+		bar("Lower", 8.5, 14.2, 9, 3.2, -62)
+		bar("Bar", 10, 10, 8, 3, 0)
+	elseif kind == "star" then
+		-- five arms: bars crossing at the centre, turned 36 degrees apart
+		for i = 0, 4 do
+			bar("Arm" .. i, 10, 10, 3, 17, i * 36)
+		end
+	end
+	return icon
+end
+
+return DrawnIcons

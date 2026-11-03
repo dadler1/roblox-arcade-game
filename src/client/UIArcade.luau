@@ -417,11 +417,20 @@ return function(UI)
 		local perforation = frame.Perforation
 		local scale = UI.make("UIScale", { Parent = frame })
 		local api = { frame = frame, value = 0 }
+		local boxWidth = s.w - numberX - 4
 		function api.set(n: number)
 			api.value = n
+			-- The value keeps 2 px clear of the perforation: the full number at the biggest size that fits the box, then
+			-- smaller down to the kit's minimum text, then shortened ("12.3K", "1.2M").
+			local clear = boxWidth - 2
 			local text = (opts.prefix or "") .. UI.formatNumber(n)
+			local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+			if not fits then
+				text = (opts.prefix or "") .. ArcadeKit.formatShort(n, 10000)
+				size = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+			end
 			label.Text = text
-			label.TextSize = if #text >= 7 then math.max(kit.MinText, math.floor(s.font * 0.7)) else s.font
+			label.TextSize = size
 		end
 		-- A quick swell when tickets land (nothing with reduced motion).
 		function api.pop()
@@ -439,10 +448,12 @@ return function(UI)
 			for y, n in notches do
 				n.Position = UDim2.new(0, perfX, y - 1, 0)
 			end
-			label.Size = UDim2.fromOffset(perfX - numberX - 4, s.h)
+			boxWidth = perfX - numberX - 4
+			label.Size = UDim2.fromOffset(boxWidth, s.h)
 			plus.Position = UDim2.fromOffset(perfX, 0)
 			plus.Size = UDim2.fromOffset(s.w - perfX, s.h)
 			plus.Visible = on
+			api.set(api.value) -- the box moved: refit the value
 		end
 		api.setTearOff(opts.tearOff == true)
 		api.set(opts.value or 0)

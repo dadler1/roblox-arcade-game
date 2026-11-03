@@ -270,16 +270,22 @@ local ROLES = {
 	primary = { bg = UI.Colors.Primary, text = UI.Colors.OnPrimary },
 	secondary = { bg = UI.Colors.PanelLight, text = UI.Colors.Text },
 	quiet = { bg = UI.Colors.Panel, text = UI.Colors.Muted, flat = true },
-	destructive = { bg = UI.Colors.Bad, text = UI.Colors.White },
+	destructive = { bg = UI.Colors.Badge, text = UI.Colors.White }, -- Badge, not Bad: white on Bad is 3.7:1, on Badge 5.3:1
 }
 
 -- A cartoon button: a dark outline, a lighter rim inside it, a top-light
 -- gradient and a pop when pressed. opts: role (primary, secondary, quiet,
--- destructive), text, icon, size, position, anchorPoint, onClick.
+-- destructive), text, icon (drawn as an image or glyph label inside the button, left of the text, centred when
+-- there is no text), size, position, anchorPoint, onClick.
 function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 	local role = ROLES[opts.role or "secondary"]
 	local kit = Config.UIKit
-	local glyph = if opts.icon then ((Icons[opts.icon] or Icons.help).glyph or "") .. " " else ""
+	local iconPx = 0
+	if opts.icon then
+		local height = if opts.size and opts.size.Y.Scale == 0 then opts.size.Y.Offset else 52
+		iconPx = math.clamp(math.floor(height * 0.5 + 0.5), 20, 32)
+	end
+	local hasText = opts.text ~= nil and opts.text ~= ""
 	local button = UI.make("TextButton", {
 		AnchorPoint = opts.anchorPoint,
 		Position = opts.position,
@@ -288,18 +294,37 @@ function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 		BackgroundTransparency = if role.flat then 1 else 0,
 		AutoButtonColor = false,
 		Font = UI.Font,
-		Text = glyph .. (opts.text or ""),
+		Text = opts.text or "",
 		TextColor3 = role.text,
 		TextScaled = true,
 		Parent = parent,
 	}, { UI.corner(kit.ButtonRadius) })
 	UI.make("UITextSizeConstraint", { MinTextSize = kit.MinText, MaxTextSize = opts.maxTextSize or 26, Parent = button })
 	UI.make("UISizeConstraint", { MinSize = Vector2.new(kit.MinTap, kit.MinTap), Parent = button })
-	UI.make(
-		"UIPadding",
-		{ PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), Parent = button }
-	)
+	local indent = if opts.icon and hasText then iconPx + 6 else 0
+	UI.make("UIPadding", {
+		PaddingLeft = UDim.new(0, 10 + indent),
+		PaddingRight = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 6),
+		PaddingBottom = UDim.new(0, 6),
+		Parent = button,
+	})
 	button:SetAttribute("Role", opts.role or "secondary")
+	if opts.icon then
+		-- UIPadding offsets its children too: with text the icon sits in the indent to the left of the content box,
+		-- without text it is centred in it.
+		local icon = UI.icon(opts.icon, iconPx)
+		icon.Name = "Icon"
+		icon.AnchorPoint = if hasText then Vector2.new(0, 0.5) else Vector2.new(0.5, 0.5)
+		icon.Position = if hasText then UDim2.new(0, -(iconPx + 6), 0.5, 0) else UDim2.fromScale(0.5, 0.5)
+		if icon:IsA("ImageLabel") then
+			icon.ImageColor3 = role.text
+		else
+			icon.TextColor3 = role.text
+		end
+		icon.Active = false
+		icon.Parent = button
+	end
 	if not role.flat then
 		UI.stroke(UI.Colors.Outline, 3).Parent = button
 		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.White, Palette.Steel), Parent = button })
