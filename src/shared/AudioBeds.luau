@@ -44,6 +44,10 @@ AudioBeds.Beds = {
 	RoomTone = { zones = { "JamRooms" }, gainDb = -34, note = "jam rooms: a muffled room tone (the muffled instruments wait for the music decision)" },
 	TowerWind = { zones = { "SkyClimb" }, gainDb = -30, note = "sky climb: a high, airy wind" },
 	UtilityHum = { zones = { "BackHall" }, gainDb = -34, note = "back hall: a deep air-conditioning hum" },
+	-- Music (APM Music, approved by Daniel 2026-11-03: the two-library rule gained it): a layer on top of its room's ambience bed,
+	-- ducked with it. `muffled` plays it through a low-pass, as heard through a practice-room door.
+	LoungeMusic = { zones = { "ShowLounge" }, gainDb = -30, kind = "music", note = "show lounge: an instrumental groove, a 31 s loop" },
+	JamMusic = { zones = { "JamRooms" }, gainDb = -32, kind = "music", muffled = true, note = "jam rooms: a band heard through the door, muffled, a 31 s loop" },
 }
 
 -- Names in a stable order.
@@ -53,10 +57,25 @@ for id in AudioBeds.Beds do
 end
 table.sort(AudioBeds.order)
 
--- The bed of a zone, or nil.
+-- Is this bed a music layer (not an ambience bed)?
+function AudioBeds.isMusic(id: string): boolean
+	return AudioBeds.Beds[id].kind == "music"
+end
+
+-- The ambience bed of a zone, or nil (every zone has exactly one; a room may also have a music layer, see `musicOf`).
 function AudioBeds.bedOf(zone: string): string?
 	for id, bed in AudioBeds.Beds do
-		if table.find(bed.zones, zone) then
+		if bed.kind ~= "music" and table.find(bed.zones, zone) then
+			return id
+		end
+	end
+	return nil
+end
+
+-- The music layer of a zone, or nil.
+function AudioBeds.musicOf(zone: string): string?
+	for id, bed in AudioBeds.Beds do
+		if bed.kind == "music" and table.find(bed.zones, zone) then
 			return id
 		end
 	end
@@ -135,6 +154,7 @@ function AudioBeds.weights(layout: any, x: number, z: number, cfg: any, low: boo
 	end
 	for _, zone in zonesBySize(layout) do
 		local bed = AudioBeds.bedOf(zone.name)
+		local music = AudioBeds.musicOf(zone.name)
 		if bed then
 			local d = VenueLayout.distanceToBoundary(zone.poly, x, z)
 			local inside = VenueLayout.inPolygon(zone.poly, x, z)
@@ -148,6 +168,9 @@ function AudioBeds.weights(layout: any, x: number, z: number, cfg: any, low: boo
 			end
 			if w > cfg.MinWeight then
 				out[bed] = math.max(out[bed] or 0, w)
+				if music then
+					out[music] = math.max(out[music] or 0, w)
+				end
 			end
 		end
 	end
@@ -163,9 +186,11 @@ function AudioBeds.weights(layout: any, x: number, z: number, cfg: any, low: boo
 	end)
 	local keep = cfg.MaxBeds
 	local result: { [string]: number } = {}
-	local sum = 0
+	local sum = 0 -- a music layer rides on its room's bed and does not count toward the share-out
 	for i = 1, math.min(keep, #list) do
-		sum += list[i].w
+		if not AudioBeds.isMusic(list[i].id) then
+			sum += list[i].w
+		end
 	end
 	for i = 1, math.min(keep, #list) do
 		result[list[i].id] = list[i].w / math.max(1, sum)

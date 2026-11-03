@@ -18,7 +18,7 @@ local IDS = {
 	Denied = 91501650514390, -- Error Buzz (Daily Sounds)
 }
 
--- Ambience beds (VR8; client/AmbientAudio plays them, Shared/AudioBeds says where and how loud). ALL are Pro Sound Effects
+-- Ambience beds and music layers (VR8; client/AmbientAudio plays them, Shared/AudioBeds says where and how loud). ALL are Pro Sound Effects
 -- ("Courtesy of Pro Sound Effects", a licensed library free on the Creator Store, the same source as the effects above); the
 -- Creator Store creator is ProSoundEffects. Never a user upload. Chosen from the library's own descriptions and lengths, then
 -- auditioned only by Daniel (docs/venue-audio.md): the duration is the loop length.
@@ -31,6 +31,10 @@ local BEDS = {
 	RoomTone = 9125446543, -- Command Room Tone Deep Air Conditioning Hum 1 (SFX): resonant room tone, 18.0 s
 	TowerWind = 9119462999, -- Spiraling Wind Data Tunnel Travelling 2 (SFX): swirling air, 31.5 s (not marked as a loop: check the seam)
 	UtilityHum = 9125446564, -- Command Room Tone Deep Air Conditioning Hum 2 (SFX): deep hum, light machine whine, 34.6 s
+	-- Music: APM Music ("Courtesy of APM Music", creator APMOfficial, free on the Creator Store), added to the allowed sources by Daniel
+	-- on 2026-11-03. Instrumentals only, no vocals, 30 second edits that loop; check the seam by ear.
+	LoungeMusic = 9045548141, -- Empty Wallet 30 sec mix 1 (APM Music), Invasion From Mars, cool with a bit of edge, chilling keyboards, 31.0 s
+	JamMusic = 1848276404, -- Gettin It - 30, Alt (APM Music), Spot On, driving classic rock, no lead guitar, 31.0 s
 }
 
 -- Don't replay the same sound faster than this, so bursts don't turn to noise.

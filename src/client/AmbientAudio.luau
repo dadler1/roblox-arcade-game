@@ -79,6 +79,14 @@ local function startBed(id: string): Bed?
 	sound.Looped = true
 	sound.Volume = 0
 	sound.SoundGroup = sg
+	if AudioBeds.Beds[id].muffled then
+		-- heard through a door: the highs and mids cut (one effect on the Sound, the only other instance the manager makes)
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.HighGain = -28
+		eq.MidGain = -10
+		eq.LowGain = 0
+		eq.Parent = sound
+	end
 	sound.Parent = home
 	sound:Play()
 	local bed = { sound = sound, level = 0, silentFor = 0 }
@@ -106,9 +114,32 @@ function AmbientAudio.step(dt: number, position: Vector3, low: boolean, silent: 
 	local releaseDb = math.abs(cfg.SfxDuckDb + cfg.ShowDuckDb) * dt / cfg.DuckReleaseSeconds
 	duckDb = AudioBeds.approach(duckDb, target, releaseDb, attackDb)
 	local duck = AudioBeds.linear(duckDb)
+	-- A bed starts only if there is room: at most MaxBeds + 1 Sounds exist (the beds you hear and one still fading out). If the
+	-- cap is reached the quietest bed that is no longer wanted is dropped to make room; if none can go the new one waits.
+	local function alive(): number
+		local n = 0
+		for _ in beds do
+			n += 1
+		end
+		return n
+	end
 	for id in want do
 		if not beds[id] then
-			startBed(id)
+			while alive() >= cfg.MaxBeds + 1 do
+				local quietest, level = nil, math.huge
+				for other, bed in beds do
+					if not want[other] and bed.level < level then
+						quietest, level = other, bed.level
+					end
+				end
+				if not quietest then
+					break
+				end
+				stopBed(quietest)
+			end
+			if alive() < cfg.MaxBeds + 1 then
+				startBed(id)
+			end
 		end
 	end
 	local count = 0

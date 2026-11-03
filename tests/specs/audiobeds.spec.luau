@@ -31,13 +31,18 @@ return function(t)
 
 	-- every zone has exactly one bed, and the zone map and the layout agree
 	for name in layout.zones do
-		local count = 0
+		local count, music = 0, 0
 		for _, bed in Beds.Beds do
 			if table.find(bed.zones, name) then
-				count += 1
+				if bed.kind == "music" then
+					music += 1
+				else
+					count += 1
+				end
 			end
 		end
-		t.equal("zone " .. name .. " belongs to one bed", count, 1)
+		t.equal("zone " .. name .. " belongs to one ambience bed", count, 1)
+		t.check("zone " .. name .. " has at most one music layer", music <= 1)
 		t.check("zone " .. name .. " is in the aesthetic map", Zones.Zones[name] ~= nil)
 	end
 	for id, bed in Beds.Beds do
@@ -64,6 +69,10 @@ return function(t)
 	t.check("the back hall hums", (only(-135, -160).UtilityHum or 0) >= 0.5)
 	t.check("the jam rooms have their room tone", only(-190, -140).RoomTone ~= nil)
 	t.check("the show lounge has its audience", only(-100, -30).LoungeAudience == 1)
+	t.check("and its music on top at full (APM Music, approved by Daniel 2026-11-03)", only(-100, -30).LoungeMusic == 1)
+	t.check("a jam room has its muffled band", (only(-190, -140).JamMusic or 0) > 0.5 and Beds.Beds.JamMusic.muffled == true)
+	t.equal("the show lounge's zone has a music layer", Beds.musicOf("ShowLounge"), "LoungeMusic")
+	t.equal("the lobby has none", Beds.musicOf("Lobby"), nil)
 	t.check("the food court has its court", only(-90, 80).FoodCourt == 1)
 
 	-- crossfades: never louder at a doorway, never more than the limit, continuous along a walk
@@ -72,8 +81,10 @@ return function(t)
 		for z = -200, 190, 12 do
 			local w = only(x, z)
 			local sum, n = 0, 0
-			for _, v in w do
-				sum += v
+			for id, v in w do
+				if not Beds.isMusic(id) then
+					sum += v
+				end
 				n += 1
 				t.check("a weight is between 0 and 1", v > 0 and v <= 1 + 1e-9)
 			end
@@ -86,7 +97,10 @@ return function(t)
 			t.check("low quality plays one bed at most", lowCount <= cfg.LowQualityBeds)
 		end
 	end
-	t.check("the weights never add up to more than 1 (a doorway is a crossfade, not a louder spot)", worstSum <= 1 + 1e-9)
+	t.check(
+		"the ambience weights never add up to more than 1 (a doorway is a crossfade, not a louder spot; a music layer rides on its room)",
+		worstSum <= 1 + 1e-9
+	)
 	t.check("no spot asks for more beds than the limit", worstCount <= cfg.MaxBeds)
 	t.check("some spot does blend two beds", worstCount >= 2)
 	local prev, worstJump, worstZ = only(100, 190), 0, 0
@@ -134,7 +148,10 @@ return function(t)
 			t.check(id .. "'s id is unique", not seen[assetId])
 			seen[assetId] = true
 			local rest = string.match(block, "\t" .. id .. " = %d+,([^\n]*)") or ""
-			t.check(id .. " names the library asset and its length", string.find(rest, "(SFX)", 1, true) ~= nil and string.find(rest, "%d+%.%d s") ~= nil)
+			t.check(
+				id .. " names the library asset and its length",
+				(string.find(rest, "(SFX)", 1, true) ~= nil or string.find(rest, "(APM Music)", 1, true) ~= nil) and string.find(rest, "%d+%.%d s") ~= nil
+			)
 		end
 		_ = line
 	end
@@ -158,12 +175,17 @@ return function(t)
 		"it ducks under the game's effects and a show",
 		string.find(source, "Sfx.sinceLastPlay()", 1, true) ~= nil and string.find(source, '"MogShow"', 1, true) ~= nil
 	)
-	t.check("it releases a silent bed", string.find(source, "cfg.ReleaseSeconds", 1, true) ~= nil)
+	t.check("it releases a silent bed", string.find(source, "cfg.ReleaseSeconds", 1, true) ~= nil and cfg.ReleaseSeconds <= 2)
+	t.check("it caps the Sounds alive at MaxBeds + 1", string.find(source, "cfg.MaxBeds + 1", 1, true) ~= nil)
 	local made: { [string]: boolean } = {}
 	for class in string.gmatch(source, 'Instance%.new%("(%w+)"%)') do
 		made[class] = true
 	end
-	t.deepEqual("it makes only a Folder, a SoundGroup and Sounds", made, { Folder = true, SoundGroup = true, Sound = true })
+	t.deepEqual(
+		"it makes only a Folder, a SoundGroup, Sounds and one low-pass effect",
+		made,
+		{ Folder = true, SoundGroup = true, Sound = true, EqualizerSoundEffect = true }
+	)
 	t.check("every bed starts silent", string.find(source, "sound.Volume = 0", 1, true) ~= nil)
 	local main = fs.readFile("src/client/Main.client.luau")
 	t.check("Main starts the audio manager", string.find(main, "AmbientAudio).start()", 1, true) ~= nil)

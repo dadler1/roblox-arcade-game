@@ -478,7 +478,7 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 | SurfaceGuis the client makes (attract pool 6, mirror faces 10; only within range) | 16 (the pool and the mirrors) | at most 6 + 2 along the route (all 10 mirror faces at the arena); 98 in all at the arena mouth | 3, 4 | `living`, route |
 | Beams (light shafts) | 24 | 11 built (plaza 4, arena mouth 3, lobby 4); 9 on at most; 2 in the lobby view | 3 | `ShaftPlan`, `ambience_active` |
 | Particle emitters (dust) | 8 (2 ambient, rate 4) | 2 built, 2 on in the plaza | 3 | `ambience_active` |
-| Audio instances | 3 Sounds + 1 SoundGroup | 3 Sounds + 1 SoundGroup at most (2 at the arcade gate), every id loaded | 3 | `audio_beds` |
+| Audio instances | 3 Sounds playing, 4 alive at most, + 1 SoundGroup (+ 1 low-pass effect in the Jam Rooms) | 3 Sounds + 1 SoundGroup in the rehearsal (2 at the arcade gate; a bed fading out makes a 4th for about 4 s), every id loaded; music layers added 2026-11-03 (APM Music, approved by Daniel) | 3 | `audio_beds` |
 | Placed mesh triangles | 700k target, ratchet 1,035,000 | 1,020,686 (over the 700k target, as accepted at VR7) | 1 | `venue_triangles` |
 | Triangles streamed in (cap 250,000) at the 7 views | 250,000 (arena mouth ratchet 300,000) | spawn r160 238,852; plaza r96 239,340; arena mouth r96 **293,394 (accepted over the cap)**; Show Lounge 233,130; Sky Climb floor 246,020; Back Hall 223,512; a Jam Room 75,846 | 2 | `streamed_*` |
 | Instance count, one client | no cap set | 61,400 at every view (61,365 to 61,483) | 4 | route (`Stats.InstanceCount`) |
