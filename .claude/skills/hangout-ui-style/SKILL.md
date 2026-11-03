@@ -19,13 +19,16 @@ Players are 9-15, on phones, and often cannot chat. Show, don't tell.
 - `ui-designer` scores Immersion and Text load and must reach 4 on both; `ui-reviewer` counts the words on the live GUI and looks at a screenshot of every surface.
 
 ## Tokens (already in `UI.luau`; add new ones there, never inline)
+**One palette for the world and the UI (2026-11-02):** every `UI.Colors` entry is a token of `src/shared/VenuePalette.luau`, documented in `docs/venue-palette.md` (section "UI" has the roles, the contrast numbers and the semantic colours). Add a new colour to the palette and that page first; `tests/specs/venuepalette.spec.luau` fails a raw colour in `UI.luau` or a new raw colour in a screen. The values below are the current ones.
 | Token | Value | Use |
 |---|---|---|
-| `UI.Colors.Panel` | `#1C1A26` | panel and modal background |
-| `UI.Colors.PanelLight` | `#2C283A` | cards, rows and secondary buttons inside panels |
-| `UI.Colors.Text` | `#F5F0E6` | main text |
-| `UI.Colors.Muted` | `#AAA5B9` | secondary text, captions and disabled text |
-| `UI.Colors.Accent` | `#FFC440` | the primary action and the ticket highlight. Use **one primary per screen** |
+| `UI.Colors.Panel` | `#1A1430` (palette `Wall`) | panel and modal background |
+| `UI.Colors.PanelLight` | `#2C2446` (`Trim`) | cards, rows and secondary buttons inside panels |
+| `UI.Colors.Border` | `#503E82` (`Violet`) | panel and card strokes (`UI.stroke()` default) |
+| `UI.Colors.Text` | `#F4F0FA` (`Text`) | main text |
+| `UI.Colors.Muted` | `#AAA4C8` (`Mist`) | secondary text, captions and disabled text |
+| `UI.Colors.Primary` / `OnPrimary` | `#FF705C` (`Coral`) / `#0B0914` (`Ink`) | the primary action (button role `primary`). Use **one primary per screen** |
+| `UI.Colors.Accent` | `#FFC440` (`Gold`) | tickets, rewards and the highlight of what matters: gold means tickets, in the world and here |
 | `UI.Colors.Good` / `Bad` | `#5AC878` / `#E65050` | success and failure states, and destructive actions |
 | `UI.Colors.Red` / `Blue` | `#E13737` / `#3278EB` | player sides in two-player games |
 | `UI.Colors.Ink` / `Outline` | `#0C0A16` / `#14101E` | the arcade backdrop of a game screen; dark outlines on kit buttons and pills |
