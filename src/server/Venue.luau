@@ -466,7 +466,7 @@ end
 -- Prize wheel -----------------------------------------------------------------------
 
 local PRIZE = Vector3.new(-45, 0, 125) -- the stage's centre in the lobby
-local WHEEL_VERSION = 2
+local WHEEL_VERSION = 3
 local WHEEL_RADIUS = 8.2 -- the gold disc; the wedges sit just inside it
 local WHEEL_SEGMENTS = Config.WheelArt.Segments -- as in the spin menu
 local WHEEL_LIGHT = Color3.fromRGB(82, 77, 96) -- the spin menu's two tones; they never map to rarity
@@ -516,7 +516,7 @@ function Venue.buildPrizeWheel(corner: Model)
 		"Hub",
 		Vector3.new(0.8, 3.2, 3.2),
 		center * CFrame.new(0, 0, 0.9) * CFrame.Angles(0, math.rad(90), 0),
-		Color3.fromRGB(240, 210, 90),
+		if Config.VenueWheel.FaceDecal then Color3.fromRGB(47, 184, 172) else Color3.fromRGB(240, 210, 90), -- teal with the printed face
 		Enum.Material.Metal
 	)
 	hub.Shape = Enum.PartType.Cylinder
@@ -529,18 +529,27 @@ function Venue.buildPrizeWheel(corner: Model)
 		Color3.fromRGB(40, 30, 60)
 	).Shape =
 		Enum.PartType.Cylinder
-	deco(
+	local rim = deco(
 		wheel,
 		"Rim",
 		Vector3.new(0.5, WHEEL_RADIUS * 2, WHEEL_RADIUS * 2),
 		center * CFrame.new(0, 0, -0.2) * CFrame.Angles(0, math.rad(90), 0),
-		Color3.fromRGB(240, 190, 70),
+		if Config.VenueWheel.FaceDecal then Color3.fromRGB(205, 212, 224) else Color3.fromRGB(240, 190, 70), -- chrome, so the gold Legendary flash reads
 		Enum.Material.Metal
-	).Shape =
-		Enum.PartType.Cylinder
+	)
+	rim.Shape = Enum.PartType.Cylinder
+	if Config.VenueWheel.FaceDecal then
+		-- The printed face: one decal on the cylinder's cap that looks toward the entrance (local -X after the quarter turn).
+		local decal = Instance.new("Decal")
+		decal.Name = "Face"
+		decal.Face = Enum.NormalId.Left
+		decal.Texture = Config.VenueWheel.FaceDecal
+		decal.Parent = rim
+	end
 	local r = WHEEL_RADIUS * 0.92
 	local half = math.rad(180 / WHEEL_SEGMENTS)
-	for i = 1, WHEEL_SEGMENTS do
+	local face = Config.VenueWheel.FaceDecal
+	for i = 1, if face then 0 else WHEEL_SEGMENTS do
 		local mid = (i - 1) * half * 2 -- clockwise from the top
 		local function at(angle: number): Vector3
 			return (center * CFrame.new(math.sin(angle) * r, math.cos(angle) * r, 0.2)).Position
@@ -552,7 +561,7 @@ function Venue.buildPrizeWheel(corner: Model)
 		"Pointer",
 		Vector3.new(1.2, 2, 0.6),
 		CFrame.new(PRIZE + Vector3.new(0, 13 + WHEEL_RADIUS + 0.8, -3.2)) * CFrame.Angles(0, 0, math.rad(45)),
-		Color3.fromRGB(235, 60, 60),
+		if Config.VenueWheel.FaceDecal then Color3.fromRGB(47, 184, 172) else Color3.fromRGB(235, 60, 60), -- teal, never red against a gold flash
 		Enum.Material.SmoothPlastic
 	)
 	local glow = deco(corner, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(PRIZE + Vector3.new(0, 13, 4)), Color3.new())

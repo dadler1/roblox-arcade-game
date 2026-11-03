@@ -32,6 +32,7 @@
 --   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
 --   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
+--   dev:Invoke("redress")                 -- rebuilds the Prize Hall of Workspace.VenueV2 from the current code (then "cutover")
 --   dev:Invoke("cutover")                 -- VenueV2.cutover(Workspace.VenueV2, { retireOld = true }) on the playtest copy (the rehearsal)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
@@ -219,6 +220,22 @@ function commands.cutover()
 	end
 	local VenueV2 = require(script.Parent.VenueV2)
 	return VenueV2.cutover(staged, { retireOld = true })
+end
+
+-- ("redress"): rebuilds the Prize Hall of Workspace.VenueV2 from the current code in this playtest (the saved place's
+-- staged copy was built by older code, and a rebuild from a plugin keeps a cached Config). Then ("cutover") as usual.
+function commands.redress()
+	local staged = workspace:FindFirstChild(Config.Venue.StagedFolder)
+	if not staged then
+		return "no Workspace." .. Config.Venue.StagedFolder
+	end
+	local PrizeHallDress = require(script.Parent.PrizeHallDress)
+	local ctx = { off = staged:GetAttribute("OffsetX") or Config.Venue.StagedOffsetX, layout = VenueLayout.get("redesign"), staged = true }
+	local ok, err = pcall(function()
+		PrizeHallDress.dress(staged, ctx)
+		PrizeHallDress.finish(staged)
+	end)
+	return if ok then "hall redressed" else "redress failed: " .. tostring(err)
 end
 
 -- ("audit"): how the services see the world, as one JSON string (the rehearsal's input).

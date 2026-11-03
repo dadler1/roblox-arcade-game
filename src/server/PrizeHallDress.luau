@@ -135,6 +135,10 @@ local function buildPart(spec: any, parent: Instance, off: number): Part
 	if spec.collide then
 		part.CanCollide = true
 	end
+	if spec.tag then
+		CollectionService:AddTag(part, spec.tag)
+		part:SetAttribute("Slot", spec.slot)
+	end
 	part.Parent = parent
 	return part
 end

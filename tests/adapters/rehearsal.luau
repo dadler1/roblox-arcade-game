@@ -364,6 +364,11 @@ P.boot = {
 			{ stations = pre and pre.stations.total or 0, regulars = pre and pre.regulars.count or 0 }
 		)
 
+		-- The saved place's staged hall may have been built by older code (and a plugin rebuild keeps a cached Config):
+		-- rebuild the hall in this playtest from the current code, so the run tests what the repo says.
+		local redress = tostring(dev("redress"))
+		ctx.check("hall_redressed", redress == "hall redressed", redress)
+
 		-- The cutover (playtest copy only).
 		print("[rbxtest] marker cutover")
 		local began = os.clock()

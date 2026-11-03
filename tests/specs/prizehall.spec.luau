@@ -406,7 +406,23 @@ return function(t)
 			and math.abs(hub.CFrame.Position.Y - plan.wheel.y) < 0.01
 			and math.abs(hub.CFrame.Position.Z - (plan.wheel.z + 0.9)) < 0.01
 	)
-	t.equal("the wheel's WheelVersion attribute is unchanged", corner:GetAttribute("WheelVersion"), 2)
+	t.equal("the wheel's WheelVersion is 3 (the printed face, card wheel-engaging B)", corner:GetAttribute("WheelVersion"), 3)
+	do
+		local wheel = corner:FindFirstChild("Wheel")
+		local wedges = 0
+		for _, d in wheel:GetDescendants() do
+			if d.Name == "Wedge" then
+				wedges += 1
+			end
+		end
+		t.equal("the printed face replaces the 16 wedge parts", wedges, 0)
+		local rim = wheel:FindFirstChild("Rim")
+		local decal = rim and rim:FindFirstChildOfClass("Decal")
+		t.check("the rim carries one face decal", decal ~= nil and decal.Texture == Config.VenueWheel.FaceDecal)
+		t.equal("the wheel model's parts: Hub, Outline, Rim", #wheel:GetChildren(), 3)
+		local pointer = corner:FindFirstChild("Pointer")
+		t.check("the pointer is teal, not red", pointer ~= nil and pointer.Color.G > pointer.Color.R)
+	end
 	for _, d in corner:GetDescendants() do
 		if d:IsA("BasePart") then
 			t.check(d.Name .. " in the wheel's corner is anchored and does not collide", d.Anchored and not d.CanCollide)

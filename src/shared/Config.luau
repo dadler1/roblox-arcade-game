@@ -858,6 +858,23 @@ Config.VenueWheel = {
 	Turns = 2.5,
 	SpinSeconds = 4,
 	CelebrateSeconds = 5, -- gold flash and winner sign after a Legendary win
+	-- The wheel's face: one decal on the rim (card wheel-engaging, card B): eight wedges in glowing coral and teal, neon
+	-- ornaments, a ring of pegs (drawn by scripts/studio/wheel-face.py, uploaded 2026-11-03). Nil keeps the 16 wedge parts.
+	FaceDecal = "rbxassetid://102651426927706",
+}
+
+-- The prize showcase beside the Prize Hall wheel (shared/WheelShowcase, server/WheelShowcaseService): four pedestals,
+-- one real prize per rarity, swapped every RotateSeconds when nobody is near, turning for players within TurnRadius.
+Config.WheelShowcase = {
+	RotateSeconds = 600,
+	QuietRadius = 30, -- studs: a swap waits until nobody is this close to the dais
+	TurnRadius = 60, -- studs: the prizes turn only for a player this near (and never under reduced motion)
+	TurnDegreesPerSecond = 20,
+	MaxModelParts = 6, -- a prize with more parts than this is skipped
+	PreferKind = "Pet",
+	ModelHeight = 2.7, -- studs: a prize is scaled to fit this tall and ModelWidth wide
+	ModelWidth = 2.9,
+	TickSeconds = 5, -- how often the server checks whether a swap is due
 }
 
 -- Wheel odds are percentages per rarity. A wheel can only be spun while every

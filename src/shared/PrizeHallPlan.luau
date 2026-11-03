@@ -36,6 +36,7 @@
 --
 -- Budgets (docs/arcade-redesign.md section 5): this joins the Arcade's 1,900 parts and 18 lights (it was 1,541 and 8).
 
+local Config = require(script.Parent:FindFirstChild("Config") or game.ReplicatedStorage.Shared.Config)
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local VenueLayout = require(script.Parent:FindFirstChild("VenueLayout") or game.ReplicatedStorage.Shared.VenueLayout)
 local ArcadeDressPlan = require(script.Parent:FindFirstChild("ArcadeDressPlan") or game.ReplicatedStorage.Shared.ArcadeDressPlan)
@@ -46,8 +47,12 @@ PrizeHallPlan.PartBudget = 345 -- this plan's parts (the wheel's own 22 included
 PrizeHallPlan.LightBudget = 9 -- the Arcade had 8 of 18; the neon restyle added three spots (wheel, counter, shelves)
 PrizeHallPlan.GuiBudget = 24 -- SurfaceGuis: the venue had 62 of 90
 
--- What Venue.buildPrizeWheel builds (Hub, Outline, Rim, two wedges a segment, Pointer, Glow, WheelPromptPart).
-PrizeHallPlan.WheelParts = 22
+-- What Venue.buildPrizeWheel builds: Hub, Outline, Rim, Pointer, Glow and WheelPromptPart (6), plus two wedges a segment (16)
+-- when the face is not the printed decal (Config.VenueWheel.FaceDecal).
+PrizeHallPlan.WheelParts = if Config.VenueWheel.FaceDecal then 6 else 22
+PrizeHallPlan.ShowcaseSlots = { -3 * 1.7, -1.7, 1.7, 3 * 1.7 } -- x offsets of the four prize pedestals on the dais (Common to Legendary)
+PrizeHallPlan.ShowcaseZ = 4.2 -- in front of the wheel's disc, behind the plinth
+PrizeHallPlan.ShowcaseHeight = 4.0 -- the drum is tall so the prize shows over the plinth and its sign
 PrizeHallPlan.WheelY = 10.6 -- the disc's centre: the Prize Hall's ceiling is 22 and the pointer stands 10 above the centre
 PrizeHallPlan.WheelPromptReach = 9.5 -- the wheel's prompt part stands this far in front of the disc, on the dais edge
 
@@ -145,6 +150,26 @@ local function addWheel(plan: any, layout: any, fy: number)
 	put(plan, "Wheel_PlinthGlow", "Wheel", "neonPeach", o, daisTop + 1.4 + 0.07, 0, plinthW, 14.6, 0.14, 1.2)
 	for side, dy in { -1.07, 1.07 } do
 		put(plan, "Wheel_SignGlow" .. side, "Wheel", "neonPeach", o, daisTop + 1.4 + 1.0 + dy, 0, plinthW, 13.4, 0.14, 0.5)
+	end
+	-- the prize showcase: four slender drums behind the plinth, a neon ring on each (the service recolours it by rarity)
+	-- and a real prize model on top (server/WheelShowcaseService); the drums carry the tag that finds them.
+	for i, u in PrizeHallPlan.ShowcaseSlots do
+		local h = PrizeHallPlan.ShowcaseHeight
+		put(
+			plan,
+			"Showcase_Drum" .. i,
+			"Wheel",
+			"plateWarm",
+			o,
+			daisTop + h / 2,
+			u,
+			PrizeHallPlan.ShowcaseZ,
+			1.6,
+			h,
+			1.6,
+			{ shape = "cyl", tag = "WheelPedestal", slot = i }
+		)
+		put(plan, "Showcase_Ring" .. i, "Wheel", "neonPeach", o, daisTop + h + 0.1, u, PrizeHallPlan.ShowcaseZ, 2.2, 0.2, 2.2, { shape = "cyl", slot = i })
 	end
 	table.insert(plan.lights, { id = "Wheel_Spot", host = "Wheel_Plinth", color = "coral", brightness = 1.3, range = 30 })
 	footprint(plan, "WheelDais", "dais", "PrizeHall", lm.x, lm.z, 20, 20, 0)

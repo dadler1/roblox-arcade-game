@@ -12,6 +12,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local VenueWheelRules = require(Shared.VenueWheelRules)
+local WheelShowcase = require(Shared.WheelShowcase)
 local Menus = require(script.Parent.Menus)
 
 local player = Players.LocalPlayer
@@ -33,7 +34,35 @@ end
 -- The wheel is found by the Config.Venue.WheelTag tag on its PrizeCorner model, not by a path,
 -- so it works wherever the venue puts it and when it streams in and out: each time it arrives
 -- it is set up again, and when it leaves every connection made for it is dropped.
+-- The prizes on the pedestals beside the wheel (built by server/WheelShowcaseService, tagged "WheelShowcaseModel") turn
+-- slowly for a player within Config.WheelShowcase.TurnRadius, and stand still beyond it and under reduced motion. The
+-- turning is local: nothing is sent and the server never moves them.
+local function startShowcase()
+	local cfg = Config.WheelShowcase
+	local yaws: { [Instance]: number } = {}
+	RunService.Heartbeat:Connect(function(dt)
+		if GuiService.ReducedMotionEnabled then
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		for _, model in CollectionService:GetTagged("WheelShowcaseModel") do
+			if model:IsA("Model") and model.Parent then
+				local pivot = model:GetPivot()
+				if (pivot.Position - camera.CFrame.Position).Magnitude <= cfg.TurnRadius then
+					local yaw = WheelShowcase.turn(yaws[model] or 0, dt, cfg.TurnDegreesPerSecond)
+					model:PivotTo(CFrame.new(pivot.Position) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0))
+					yaws[model] = yaw
+				end
+			end
+		end
+	end)
+end
+
 function VenueWheel.start()
+	startShowcase()
 	local setupId = 0 -- bumped whenever a corner arrives or leaves, so a stale setup stops itself
 	local connections: { RBXScriptConnection } = {}
 	local current: Instance? = nil
