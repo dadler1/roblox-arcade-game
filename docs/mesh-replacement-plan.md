@@ -1,6 +1,6 @@
 # Mesh and material replacement plan (staged venue, after VR6)
 
-Status: **plan only, nothing built.** Written 2026-11-03 by agent `meshplan`; **batch 1 revised after Daniel's answers** (the nine board tables and chairs, the diner counter and stools, the cafe table sets and booths, the lobby bench, the carpet / terrazzo / floor materials are all batch 1; VR7's needs are batch 3 and built on top of batch 1) after Daniel's review of the VR6 screenshots: "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others."
+Status: **plan only, nothing built; all three batches approved by Daniel on 2026-11-02 (see section 10, Decisions): generate_mesh in Roblox Studio only (no 3D modeler), 3 rolls per asset then parts, triangle cuts only with the feel checks of section 4.** Written 2026-11-03 by agent `meshplan`; **batch 1 revised after Daniel's answers** (the nine board tables and chairs, the diner counter and stools, the cafe table sets and booths, the lobby bench, the carpet / terrazzo / floor materials are all batch 1; VR7's needs are batch 3 and built on top of batch 1) after Daniel's review of the VR6 screenshots: "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others."
 
 What this is: an inventory of everything in the staged `Workspace.VenueV2` (inspected in Studio, Edit datamodel, after VR6) that is built from plain Parts but is a recognisable real-world thing or a large visible surface, a prioritised replacement plan, the rules the work follows, per-asset specs with `generate_mesh` / `generate_material` prompt drafts, the build approach, risks, a time estimate and three decisions for Daniel.
 
@@ -51,7 +51,7 @@ That is **10 MaterialVariants** in all (`ArcadeCarpet`, `Terrazzo`, `DinerTile`,
 | F7 | Benches | Lobby 8, Arcade 15, Prize Hall claw slots 6, photo corner 3 | 31 (46,500 tris) | already a generated `Bench` (3 parts), but **blue and pink** (the one off-palette piece: VR6 finding) | 3.6 x 2.4 x 1.7 | **S** (lobby) | **batch 1 (Daniel: the lobby bench is re-done in the unified palette)**: re-roll in the palette (Lilac/Violet seat, Steel and Magenta trim; a Plum variant for the Prize Hall); the generator cannot retexture, so a new roll; the lobby's 8 first, the other 23 swap to the same template in the same pass | `BenchB` | 0 |
 | F8 | Bins | Lobby 3, Arcade 12 | 15 | generated `Bin` (blue) | 2 x 2.5 | C | keep; re-roll only with the benches if the palette check fails | (`Bin`) | 0 |
 | F9 | Prize shelves + stock | PrizeHall | 3 units, 69 parts | wood boxes and shelves, boxes, tins and plush "shapes" as blocks and cylinders (12 per unit) | 8 wide each | C | 4 generated plush toys (a bear, a bunny, a duck, a dino; <= 500 tris each) and 2 gift-box meshes replace the block "plush"; the shelf unit itself can stay parts (P3) or become one `PrizeShelf` mesh | `PlushA..D`, `GiftBox` | 36 -> 36 meshes (look) |
-| F10 | **Prize wheel (the physical one)** | PrizeHall | 1 | 22 parts (disc, rim, pegs, pointer, dais, posts, glow) | 20 across, 22 tall | **S** (the hall's centrepiece, and Daniel's "wheel" feature) | a hero frame: generated rim with bulbs, a pointer and two side posts, the face and its SurfaceGui kept as plain parts so the spin logic and the odds plinth are untouched. Hero candidate for the 3D modeler | `WheelFrame` (hero) | 22 -> 8 |
+| F10 | **Prize wheel (the physical one)** | PrizeHall | 1 | 22 parts (disc, rim, pegs, pointer, dais, posts, glow) | 20 across, 22 tall | **S** (the hall's centrepiece, and Daniel's "wheel" feature) | a hero frame: generated rim with bulbs, a pointer and two side posts, the face and its SurfaceGui kept as plain parts so the spin logic and the odds plinth are untouched. A hero (generate_mesh only; parts if 3 rolls fail) | `WheelFrame` (hero) | 22 -> 8 |
 | F11 | Stage deck, proscenium and runway | ShowLounge | 1 stage 30 x 44 x 4, a ramp, a 3 x 30 x 44 purple box | blockout | 30 x 44 | C (Show Lounge is the west wing's anchor) | VR7: parts + `StageGloss`, a generated DJ booth and speaker stacks (section 3, batch 3) | see VR7 list | n/a |
 | F12 | **Cafe shelves** | BoardCafe | 2 units, 48 parts | wood boards and 30 coloured boxes (plain colour) | 14 x 12 | D | keep; swap the boxes for 3 generated box variants if time | `GameBox` x3 | 30 -> 30 meshes (look) |
 | F13 | Dice sculpture | BoardCafe | 1 (3 dice, 28 parts: cubes plus flat disc pips) | cubes | 8.4 tall | D | keep (a die is a cube; the pips are fine); add a `Plastic` bevel only if time | n/a | 0 |
@@ -112,13 +112,13 @@ Counts: **8 new mesh templates** (`BenchB`, `ArcadeStool`, `DinerStool`, `Counte
 | Item | What | Source |
 | --- | --- | --- |
 | F9 | `PlushA..D`, `GiftBox` for the prize shelves | `generate_mesh` |
-| F10 | `WheelFrame` hero (try `generate_mesh`; 3D modeler candidate) | `generate_mesh` or 3DM |
+| F10 | `WheelFrame` hero (3 rolls, then the part-built wheel stays) | `generate_mesh` |
 | S7, S11 | `LaneWood`, `StadiumTier` | `generate_material` |
 | F6b | cafe booth and table-set re-rolls not finished in batch 1 | `generate_mesh` |
 | F18 | reserved slot plates become decals | code |
 | F20 | `Stanchion` x6 for the arena mouth | `generate_mesh` |
 | F8 | `Bin` re-roll only if the palette check fails | `generate_mesh` |
-| Triangle cuts | `CabinetB` and `Fighter` re-rolled at 6,000 or less; crowd fan re-rolled at 700 (section 4) | `generate_mesh` |
+| Triangle cuts (only if the measured streamed-in count is over 250k, and only as the A/B and feel checks of section 4 allow) | cabinet re-rolls first on the unseen detail, the crowd fan toward 700 if the fans still read as people | `generate_mesh` |
 
 Counts: about 7 templates (about 18 rolls), 2 materials, plus the triangle re-rolls (cabinets, crowd fan).
 
@@ -180,18 +180,31 @@ Materials are made neutral and tinted with the part's Color where one variant se
 | **Repeated props: LOW-poly, <= 3,000** (preferably <= 1,200) | stools (900 / 1,200), chairs (1,000), plush (500), stanchion (600), benches (1,200), bins (<= 1,000), amps, poufs | anything placed 10 or more times |
 | Medium: <= 6,000 | table sets, booths, counter modules (2,500), couches, shelves, `CRTCluster` | placed 2 to 9 times |
 | **Heroes: <= 12,000, at most 5 total** | `WheelFrame`, `DJBooth`, `CRTCluster`, `PrizeCounter` (exists, 15,000), `GiantJoystick2` (exists, 12,000) | one of a kind and on a main sightline |
-| Fans | <= 700 | 159 placed |
+| Fans | toward 700 if they still read as people (current 1,800) | 159 placed |
 
 Batch triangle impact (placed, by `maxTriangles`):
 
 | Batch | Adds | Cuts (re-rolls and swaps) | Net |
 | --- | --- | --- | --- |
 | 1 | ArcadeStool 69 x 900 = 62,100; DinerStool 6 x 1,200 = 7,200; CounterModule 5 x 2,500 + machine 1,500 = 14,000; BoardTable 9 x 1,500 = 13,500; BoardChair 18 x 1,000 = 18,000; DinerTableSet 4 x 3,000 = 12,000; DinerBoothTable 2 x 800 = 1,600; **about +128,000** | benches 31 at 1,500 -> 1,200: -9,300 (cafe re-rolls are neutral) | about +119,000 |
-| 2 | plush 36 x 500 = 18,000; WheelFrame 10,000; stanchions 3,600; **about +32,000** | **CabinetB x8 at 15,000 -> 6,000: -72,000; Fighter (estimated 8 at 15,000) -> 6,000: -72,000; crowd 159 x 1,800 -> 700: -175,000** | about **-288,000** |
+| 2 | plush 36 x 500 = 18,000; WheelFrame 10,000; stanchions 3,600; **about +32,000** | **only if needed, after the audit and the A/B checks:** CabinetB x8 15,000 -> 6,000: up to -72,000; Fighter (estimated 8 at 15,000) -> 6,000: up to -72,000; crowd 159 x 1,800 -> 700: up to -175,000 | up to **-288,000** |
 | 3 (VR7) | about +125,000 (16 templates, see the drafts) | none | +125,000 |
-| After all | | | **about 0.95M + 0.119M - 0.288M + 0.125M = about 0.9M** |
+| After all | | | **about 0.95M + 0.119M + 0.032M + 0.125M = 1.23M with no cuts; about 0.94M with every cut in the table** (placed: the audit number at the worst view is what is compared with 250k) |
 
-So even with all of it, **the placed total stays near 0.9M**, not 700k. To reach 700k: cap every cabinet shell at 4,000 (the 17 pastel uppers and the `CabinetWide` pair: about -60,000), halve the truss (`Truss` x16 at 4,000 -> 2,000: -32,000), and drop the three `PrizeCounter` modules to 8,000 (-21,000) and accept about 0.78M; or relabel the cap (decision 1 below). What matters on a phone is what is streamed in (StreamingEnabled, min radius 128, target 384), which nobody has measured: add a one-line `scripts/studio/mesh-audit.luau` that sums triangles of MeshParts within 150 studs of the three worst viewpoints (use `AssetService:CreateEditableMeshAsync(MeshId):GetFaces()`, memory note) before arguing about the cap.
+So even with all of it, **the placed total stays near 0.9M**, not 700k, and the cuts in the Batch 2 column are **conditional**, not planned. Daniel's rule (2026-11-02): *"be very careful that the cabinet details you cut don't impact the feel of the experience"*, and the cap that counts is **250,000 triangles streamed in at the worst view**, not 700k placed. So the order is: measure first, cut only what is needed to reach 250k, cut unseen detail first, and check every cut against the current look.
+
+**Step 1: measure the real streamed-in count.** Write `scripts/studio/mesh-audit.luau` (Edit datamodel) before any cut: it sums the triangles of every MeshPart within the streaming radius (target 384 studs, min 128) of the three worst viewpoints (spawn, the arena mouth, the plaza), using `AssetService:CreateEditableMeshAsync(Content.fromUri(MeshId)):GetFaces()` (the triangle count equals `maxTriangles`, memory note), and prints the number per viewpoint and per template. Record the numbers in the report. If all three viewpoints are at or under 250k, **no cabinet is cut at all**.
+
+**Step 2: cut only what is needed, in this order** (cheapest to the feel first):
+1. **Repeated and distant props first:** the crowd fan (159 x 1,800): re-roll toward 700 tris if the fans still read as people at the arena's viewing distances (5 and 15 studs from the tiers, and the cutscene's camera spots); the truss (16 x 4,000); the 3 `PrizeCounter` modules; the benches (already planned at 1,200).
+2. **Unseen detail on the heavy cabinets:** `CabinetB` (8 x 15,000) and `Fighter` (about 8 x 15,000): ask the generator for the same look with `maxTriangles` 6,000 to 8,000 and a prompt that keeps the details players see and drops the rest (see the protocol below). Cut backs, undersides, the inside of the control deck's underside and the cabinet's far side first; keep everything within the front and 3/4 view.
+3. Only then the 6,000-tri shells (`CabinetUpright`, `_pastel`, `CabinetWide`), and only if still needed. Never cut the marquee, the bezel, the deck or the coin door to save triangles.
+
+**Cabinet re-roll protocol (A/B against the current look).** A re-rolled cabinet replaces the current one only if it passes all of this:
+- **A/B screenshots** of the current shell (A) and the re-roll (B), same camera, same lighting, same station, at **5 studs and 15 studs**, each **from the front and from a three-quarter view** (a 4-image strip per distance pair), placed in one review scene next to each other. Also one at 30 studs for the silhouette.
+- **Feel checklist**, each ticked for B and compared with A: marquee shape, size and glow area (the neon marquee text plate must still fit the measured sign area; `scripts/studio/sign-areas.luau` is re-run); bezel depth (a visible rim round the screen, not a flat decal); control deck (the angled deck, the joystick base and ball, the buttons count and spread, any trackball); coin door (present, recessed, with its slot); side art and silhouette (profile curve, kick-out at the base, top cap); the screen glass still lines up with the `Screen` part within 0.2 and the shell is no wider than its Body by more than 0.5 (the VR2 acceptance).
+- **Reject any re-roll that loses a feature**, or that looks flatter, blobbier or smoother at 5 studs than A. A low-poly cabinet is acceptable only when A and B are not distinguishable at gameplay distance.
+- Record per cabinet look: the roll number (cap 3 rolls, then keep A), the tri counts of A and B, the A/B screenshot ids and the checklist ticks, in the per-asset flaw table. Triangle savings are reported with the measured number from step 1, not the declared one.
 
 **Parts:** the staged venue is 4,049 parts (budget 5,000). The plan saves: lobby grout 23, food court checker 24, diner stools 18, diner tables 44, snack counter about 9, board tables 45 (72 -> 27), tunnel 0, prize wheel 14 (if the hero is used), reserved plates 0 (turned into decals): **about 175 parts saved**, +69 stool skins +36 other skins added: net about **-70 parts**. Zone counts stay under their budgets (lobby 411 of 500; food court 216 of 250; cafe 254 of 300).
 
@@ -209,9 +222,10 @@ So even with all of it, **the placed total stays near 0.9M**, not 700k. To reach
 4. **Fits the zone's sub-aesthetic** (`docs/venue-aesthetic-map.md`): the asset's colours come from the palette tokens listed for the zone; the diner is warm and bright, the arcade dark, the Prize Hall dark with warm neon. No cream plates, Gold only for tickets, Cyan only as a thin glow line.
 5. **A skin never changes gameplay.** Seats keep their names, tags, attributes and prompts (`SnackStool1..6` and the `SnackStool` attribute, `Seat1/Seat2`, `TableTop`); the skin is anchored, non-colliding, non-querying. `contract.json`, the rehearsal's seat registration and the Snack Bar menu opening on sit must still pass.
 6. **Original and clean:** no text or logos on any mesh (words are SurfaceGui), no real brands, no slot-machine or casino shapes; glow is a Neon part or a light, never baked.
-7. **Hero count:** at most 5 heroes over 12,000 tris (section 4). Everything repeated is low-poly.
+7. **Hero count:** at most 5 heroes over 12,000 tris (section 4). Everything repeated is low-poly. **Generation is Roblox Studio's `generate_mesh` / `generate_material` only** (the 3D modeler is not used, Daniel 2026-11-02); 3 rolls per asset, then parts.
 8. **Done means measured:** a screenshot at 5, 15 and 30 studs per family before and after, the triangle count by `Tris` attribute, the part count per zone, the sightline rays still clear (23 of 23), the rehearsal green.
 9. **One roll recorded per asset** in the report: the prompt text, the roll number, the flaws and the verdict (same format as the VR6 per-asset flaw table).
+10. **Triangle cuts must not degrade the feel** (Daniel, 2026-11-02). Measure the streamed-in count first and cut only to reach 250k at the worst view; cut unseen detail (backs, undersides, interiors, distant repeats) before anything the player sees up close; every re-roll that lowers a cabinet's triangles is A/B checked against the current look (screenshots at 5 and 15 studs, front and three-quarter) with the feature checklist of section 4, and is rejected if it loses a feature (marquee, bezel depth, control deck, joystick and buttons, coin door, silhouette).
 
 ## 6. Build approach
 
@@ -235,7 +249,7 @@ So even with all of it, **the placed total stays near 0.9M**, not 700k. To reach
 
 | Risk | What to do |
 | --- | --- |
-| **The generator turns furniture into the wrong thing** (the diner counter came out as a booth seat twice). | Describe by shape, not function: avoid the words counter, diner, booth, seat in the counter prompt; "a long low rectangular cabinet, one piece" with a ratio and an explicit negative list ("no seats, no cushions, no stools, no cutouts"); set `size` to the real bounding box; use `segmentation: explicit` with part names; ask for a short module (6 studs) and tile 5 of them (the generator ignores "long": the truss came out as 16 segments); a plain closed cabinet first and detail as parts. **Fallback after 3 rolls:** keep the part-built counter body, replace only what generates well (stools, machine, napkin dispenser), and use a `Plastic`/Metal material on the edge (the 3D modeler is decision 2). |
+| **The generator turns furniture into the wrong thing** (the diner counter came out as a booth seat twice). | Describe by shape, not function: avoid the words counter, diner, booth, seat in the counter prompt; "a long low rectangular cabinet, one piece" with a ratio and an explicit negative list ("no seats, no cushions, no stools, no cutouts"); set `size` to the real bounding box; use `segmentation: explicit` with part names; ask for a short module (6 studs) and tile 5 of them (the generator ignores "long": the truss came out as 16 segments); a plain closed cabinet first and detail as parts. **Fallback after 3 rolls:** keep the part-built counter body, replace only what generates well (stools, machine, napkin dispenser), and use a `Plastic`/Metal material on the edge. There is no other fallback (no 3D modeler: Daniel, 2026-11-02). |
 | `generate_texture` (retexture) fails ("User is not authorized to access Asset") | Never rely on retexture; put the colours in the prompt and re-roll. This is why `BenchB` is a re-roll, not a recolour. |
 | Rate limits ("Too Many Requests" at 5 async) | 2 to 3 at a time. About 1 to 3 minutes per generation. Spread the batch over a session. |
 | A stool or chair skin does not match its seat (height, position) and a player sinks into it or floats | Scale to the kept Seat; measure with `execute_luau`; the sit check (`("seat", ...)` on a stool, and the Snack Bar menu opening on `SnackStool3`) is part of acceptance. |
@@ -249,7 +263,7 @@ So even with all of it, **the placed total stays near 0.9M**, not 700k. To reach
 
 ## 8. Time and cost
 
-Cost is Studio generation (no paid credits so far: `generate_mesh` and `generate_material` are free to use in Studio) plus Claude session time. Estimates (wall clock; one agent, one Studio user, 3 generations at a time, 1 to 3 minutes per generation, a flaw review of about 2 minutes per roll):
+Cost is Studio generation (no paid tools are used: `generate_mesh` and `generate_material` are free to use in Studio) plus Claude session time. Estimates (wall clock; one agent, one Studio user, 3 generations at a time, 1 to 3 minutes per generation, a flaw review of about 2 minutes per roll):
 
 | Batch | Templates / materials | Rolls | Generation | Reviews and re-rolls | Code, specs, staging | Total |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -258,7 +272,7 @@ Cost is Studio generation (no paid credits so far: `generate_mesh` and `generate
 | 3 (VR7) | 16 + 0 | about 40 | about 35 min | about 80 min | about 6 h with VR7 itself | **about 8 hours** |
 | **All** | **31 + 10** | about 100 | about 1.5 h | about 3.5 h | about 12 h | **about 18 to 19 hours** |
 
-Generation is the cheaper half: review, scaling, placement and the rehearsal dominate. Cost in money: **0** unless the 3D modeler is used (Tripo credits, decision 2). Cost in risk: the diner counter is the only item with a real chance of failing after 3 rolls.
+Generation is the cheaper half: review, scaling, placement and the rehearsal dominate. Cost in money: **0** (Studio generation only; the 3D modeler is not used: Daniel, 2026-11-02). Cost in risk: the diner counter is the only item with a real chance of failing after 3 rolls.
 
 ## 9. Evidence: screenshots taken for this plan
 
@@ -282,14 +296,15 @@ Edit-daylight views of the staged venue (X offset +1000), saved by the Studio MC
 | 15 | Video Alley | `1793671614540-ouqf5y` | grey stool slabs, violet pylon box, pale floor |
 | 5 | Lobby bench and planter | `1793671591575-8mw46n` | the accepted planter is good; the bench is off-palette |
 
-## 10. Daniel to decide (three; the order is already decided: batch 1 first, then VR7)
+## 10. Decisions (Daniel, 2026-11-02)
 
-1. **Asset budget.** About 100 `generate_mesh` / `generate_material` rolls for the whole plan (about 42 for batch 1), free in Studio, but the hours in section 8 are real. Set: (a) **all three batches, with a re-roll cap of 3 per asset and then a fallback to parts** (recommended); (b) batch 1 only and decide on the rest after the first rehearsal; (c) a hard cap on total rolls.
-2. **3D modeler for hero pieces.** Tripo credits are not bought (memory note). Up to **4 pieces** are worth it: the diner counter (only if `generate_mesh` fails its 3 rolls), the prize wheel frame, the DJ booth and the CRT cluster; the rest stay `generate_mesh`. *Recommendation: decide after batch 1; the counter is the likely first use.*
-3. **Triangle cuts.** The staged venue is already about 0.95M placed against the 700k target, and the plan with all re-rolls lands near 0.9M (0.78M with every shell at 4,000 and the truss halved). Options: (a) **re-roll the heavy ones (cabinets at 6,000, fans at 700) and measure the streamed-in count; the real cap is 250k at the worst view** (recommended); (b) hold the 700k placed cap strictly (more cuts, much more re-rolling); (c) raise it. *Recommendation: (a).*
+1. **All three batches approved, with a cap of 3 rolls per asset, then fall back to parts.** (About 100 rolls over the plan; batch 1 about 42.) Order: batch 1 first, then VR7 on top (batch 3).
+2. **No 3D modeler agent at all.** `generate_mesh` / `generate_material` in Roblox Studio only, with the techniques already used (explicit part names, a size box, the style boilerplate, the flaw review, re-rolls). The diner counter's fallback is **parts plus the generated stools and machine**, not a modeler. Every earlier "3D modeler candidate" is removed from this plan.
+3. **Triangle cuts only with care:** "be very careful that the cabinet details you cut don't impact the feel of the experience". So: measure the real streamed-in count at the worst views and treat **250,000** there as the cap, cutting only what is needed to reach it; cut distant, repeated or unseen detail first (the fans toward 700 tris if they still read as people; backs, undersides and interiors of cabinets); A/B every cabinet re-roll against the current look at 5 and 15 studs, front and three-quarter, with the feel checklist (marquee shape and glow, bezel depth, control deck, joystick and buttons, coin door, silhouette); reject any re-roll that loses a feature (section 4).
 
-## 11. Proposed quality lesson (not added: `docs/quality-lessons.md` was claimed by the palette agent while this was written; the main session or the palette agent can add this row)
+## 11. Proposed quality lessons (not added: `docs/quality-lessons.md` is claimed by the palette agent; add both rows when that claim is released)
 
 | Date | Daniel said | Rule | Applies to | Check |
 | --- | --- | --- | --- | --- |
 | 2026-11-03 | "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others" | A recognisable real-world thing (a stool, a table, a counter) is never left as boxes and cylinders, and no large surface is left in the default grey: every floor and wall gets a material from its zone's sub-aesthetic, and a station's seat gets a skin like its cabinet gets a shell. A generated material that exists in the place (`ArcadeCarpet`) must be applied by the staged venue's builder, not only by the old venue's upgrade. A stage is not done while any `Landmark_*` blockout box or box furniture is visible in the zone it dresses. | art builders, `ui-reviewer`, `playtester`, `code-reviewer` on art cards | `scripts/studio/mesh-audit.luau` lists visible grey blockout parts, plain-colour floors and walls and box seats per zone (target: none for a zone marked dressed); `surfaceplan.spec` and `furniture.spec` |
+| 2026-11-02 | "be very careful that the cabinet details you cut don't impact the feel of the experience" | Triangle cuts must not degrade the feel: measure the streamed-in count first and cut only to reach the cap (250k at the worst view); cut unseen detail first (backs, undersides, interiors, distant repeats); A/B every re-rolled cabinet against the current look at gameplay distance (5 and 15 studs, front and three-quarter) with a feature checklist (marquee shape and glow, bezel depth, control deck, joystick and buttons, coin door, silhouette); reject a re-roll that loses a feature. | art builders, `ui-reviewer`, `playtester`, `code-reviewer` on art cards | A/B screenshot strips and the ticked checklist in the per-asset table; `scripts/studio/mesh-audit.luau` streamed-in numbers before and after |
