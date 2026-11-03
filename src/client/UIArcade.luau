@@ -506,6 +506,18 @@ return function(UI)
 			parts.stub =
 				Arcade.ticketStub(plate, { size = "title", value = opts.tickets, name = "TicketStub", position = UDim2.new(1, -rightEdge - 112, 0, 6) })
 			rightEdge += 112 + 8
+			if opts.plus then
+				-- a "+" beside the balance that buys more (opts.plus is its handler): the way to the Robux ticket shop
+				parts.plus = Arcade.arcadeButton(plate, {
+					name = "Plus",
+					icon = "plus",
+					size = kit.MinTap,
+					role = "primary",
+					position = UDim2.new(1, -rightEdge - kit.MinTap, 0, 2),
+					onClick = opts.plus,
+				})
+				rightEdge += kit.MinTap + 8
+			end
 		end
 		if opts.marquee ~= false then
 			parts.bulbs = Arcade.bulbs(plate, {

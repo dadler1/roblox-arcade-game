@@ -72,51 +72,90 @@ function WheelArt.arcs(odds: { [string]: number }): { Arc }
 	return list
 end
 
-local function arcOf(arcs: { Arc }, rarity: string): (Arc?, number)
-	for i, arc in arcs do
-		if arc.rarity == rarity then
-			return arc, i
-		end
+-- The spin wheel's own layout (Daniel, 2026-11-02: "the ticks are all clumped up... I would want them to overlap each
+-- other in a way that is more dynamic so players can feel like they almost got different results"). Like a real prize
+-- wheel, the wedges of one rarity are spread all round the wheel and mixed with the others, instead of sitting in one block
+-- each. Every rarity still covers exactly its share of the circle: it is cut into wedges of about `target` degrees, and the
+-- wedges are dealt round the circle evenly (smooth weighted round robin, below). `index` counts a rarity's own wedges (1, 2, 3...), for the alternate shading
+-- and the choice of prize shown on the wedge.
+export type SpinWedge = { rarity: string, from: number, to: number, center: number, rank: number, index: number }
+
+function WheelArt.layout(odds: { [string]: number }, target: number): { SpinWedge }
+	local arcs = WheelArt.arcs(odds)
+	local counts, size, rank = {}, {}, {}
+	local total = 0
+	for _, arc in arcs do
+		local span = arc.to - arc.from
+		counts[arc.rarity] = math.max(1, math.floor(span / target + 0.5))
+		size[arc.rarity] = span / counts[arc.rarity]
+		rank[arc.rarity] = arc.rank
+		total += counts[arc.rarity]
 	end
-	return nil, 0
+	-- Deal the wedges out one at a time by smooth weighted round robin: each step every rarity gains its wedge count, the
+	-- richest takes the turn and pays back the total. That spreads each rarity evenly through the sequence, so the many
+	-- Common wedges are broken up by the rarer ones instead of sitting in a block; on a tie the rarer wedge goes first.
+	local credit, used = {}, {}
+	for rarity in counts do
+		credit[rarity], used[rarity] = 0, 0
+	end
+	local list: { SpinWedge } = {}
+	local angle = 0
+	for _ = 1, total do
+		local best: string? = nil
+		for rarity, n in counts do
+			credit[rarity] += n
+			if best == nil or credit[rarity] > credit[best] or (credit[rarity] == credit[best] and rank[rarity] > rank[best]) then
+				best = rarity
+			end
+		end
+		credit[best] -= total
+		used[best] += 1
+		table.insert(list, {
+			rarity = best,
+			from = angle,
+			to = angle + size[best],
+			center = angle + size[best] / 2,
+			rank = rank[best],
+			index = used[best],
+		})
+		angle += size[best]
+	end
+	if #list > 0 then
+		list[#list].to = 360 -- no drift from rounding
+		list[#list].center = (list[#list].from + 360) / 2
+	end
+	return list
 end
 
--- Where on the wheel (an angle on the wheel, in degrees) the pointer should stop for a rolled `rarity`.
---   * at least `edge` degrees from any higher arc (and never on an arc edge);
---   * the last `quiet` degrees of travel cross only this rarity or lower ones, so there is no near miss;
---   * `rng` is a Random (NextNumber) so the stop is not always the same spot.
--- When the window is empty (a very thin arc) it returns the arc's middle.
-function WheelArt.pickLanding(arcs: { Arc }, rarity: string, rng: any, quiet: number, edge: number): number
-	local arc, index = arcOf(arcs, rarity)
-	if not arc then
+-- Where the pointer stops for a rolled `rarity` on that layout: a wedge of the rarity, chosen in proportion to its size (so
+-- over many spins the stops fall evenly over the rarity's whole share of the wheel), then a point inside it at least `edge`
+-- degrees from its edges, so it never rests on a divider. A very thin wedge uses the middle half of what it has.
+-- Nothing is arranged about what the pointer passes on the way: neighbours are wherever the layout put them.
+function WheelArt.pickWedgeLanding(wedges: { SpinWedge }, rarity: string, rng: any, edge: number): number
+	local total = 0
+	for _, w in wedges do
+		if w.rarity == rarity then
+			total += w.to - w.from
+		end
+	end
+	if total <= 0 then
 		return 0
 	end
-	local count = #arcs
-	-- The pointer meets arcs in falling wheel angle, so the arc seen just before this one is the next in the list.
-	local before = arcs[(index % count) + 1]
-	local after = arcs[((index - 2) % count) + 1]
-	local lo = arc.from + (if after.rank > arc.rank then edge else 0)
-	local hi = arc.to - (if before.rank > arc.rank then edge else 0)
-	-- Travel before the stop: from `arc.to` upwards through arcs of this rarity or lower, until a higher one.
-	local reach = arc.to - arc.from
-	local walked = 0
-	local seen = index
-	while walked < count do
-		seen = (seen % count) + 1
-		local nextArc = arcs[seen]
-		if nextArc.rank > arc.rank or nextArc == arc then
-			break
+	local roll = rng:NextNumber() * total
+	local chosen = nil
+	for _, w in wedges do
+		if w.rarity == rarity then
+			chosen = chosen or w
+			roll -= w.to - w.from
+			if roll <= 0 then
+				chosen = w
+				break
+			end
 		end
-		reach += nextArc.to - nextArc.from
-		walked += 1
 	end
-	-- The stop `s` needs `quiet` degrees of lower-or-equal arc above it: s + quiet <= arc.from + reach.
-	hi = math.min(hi, arc.from + reach - quiet)
-	if hi <= lo then
-		-- A window that is empty or a single point: the middle of what the rules allow, else of the arc.
-		return if hi < lo then arc.center else lo
-	end
-	return lo + (hi - lo) * rng:NextNumber()
+	local span = chosen.to - chosen.from
+	local margin = math.min(edge, span / 4)
+	return chosen.from + margin + (span - 2 * margin) * rng:NextNumber()
 end
 
 -- The rotation (degrees, always larger than `start` by `turns` full turns plus the rest) that puts the wheel angle
@@ -158,36 +197,6 @@ function WheelArt.ticksBetween(from: number, to: number, pegs: number): number
 	local a = math.floor((from + step / 2) / step)
 	local b = math.floor((to + step / 2) / step)
 	return math.abs(b - a)
-end
-
--- The classic look (Daniel 2026-11-02): every arc is cut into wedges of about `target` degrees, so the wheel reads as
--- a traditional prize wheel while each rarity still covers exactly its share. An arc narrower than 1.5 targets is one
--- wedge. Wedges tile their arc with no gap.
-export type Wedge2 = { rarity: string, from: number, to: number, center: number, index: number }
-
-function WheelArt.subWedges(arcs: { Arc }, target: number): { Wedge2 }
-	local list: { Wedge2 } = {}
-	for _, arc in arcs do
-		local span = arc.to - arc.from
-		local n = math.max(1, math.floor(span / target + 0.5))
-		for k = 1, n do
-			local from = arc.from + span * (k - 1) / n
-			local to = arc.from + span * k / n
-			table.insert(list, { rarity = arc.rarity, from = from, to = to, center = (from + to) / 2, index = k })
-		end
-	end
-	return list
-end
-
--- Which arcs get a prize chip on the wheel face: those wide enough (the strip beside the wheel covers the rest).
-function WheelArt.chipArcs(arcs: { Arc }, minDegrees: number): { Arc }
-	local list: { Arc } = {}
-	for _, arc in arcs do
-		if arc.to - arc.from >= minDegrees then
-			table.insert(list, arc)
-		end
-	end
-	return list
 end
 
 -- How to paint the pie as two still half discs (the right half is screen angle 0 to 180, the left 180 to 360).

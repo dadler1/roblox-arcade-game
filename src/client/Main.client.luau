@@ -62,7 +62,9 @@ local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false
 -- The HUD (docs/ui/hud-doors.md): the ticket readout and the shop "+" at the top left, and a
 -- row of sticker doors (client/Doors) in the top-right corner. Nothing here moves at rest.
 local function shopOffered(): boolean
-	return player:GetAttribute("ShopRestricted") == false and next(State.profile.inventory) ~= nil
+	-- the plus beside the ticket count is there whenever purchases are allowed for this player (not restricted); it used to wait
+	-- until the player owned a prize (Daniel, 2026-11-02: the way to buy more tickets is always there)
+	return player:GetAttribute("ShopRestricted") == false
 end
 
 -- The ticket readout: a gold stub showing the count. It is not a button.

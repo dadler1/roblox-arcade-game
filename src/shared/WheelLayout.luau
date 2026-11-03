@@ -67,8 +67,8 @@ WheelLayout.Sizes = {
 WheelLayout.Space = { chip = 4, region = 8, card = 12, cardGap = 12, wheelGap = 16 }
 
 -- Where the prizes sit on the spin wheel (fractions of its size): one ring radius for every chip, set outward so the shape reads
--- as a wheel, with the chips clear of the pegs (0.482) and of each other (an 18 degree wedge at this radius is 0.118 wide).
-WheelLayout.Ring = { chipRadius = 0.375, chipSize = 0.09, pegRadius = 0.482 }
+-- as a wheel, with the chips clear of the pegs (0.465, on the dark rim band that is 0.07 wide) and of each other (an 18 degree wedge at this radius is 0.118 wide).
+WheelLayout.Ring = { chipRadius = 0.345, chipSize = 0.084, pegRadius = 0.465, rimWidth = 0.07 }
 
 WheelLayout.Panel = { maxW = 960, maxH = 640, fracW = 0.92, fracH = 0.88 }
 WheelLayout.Pad = 12 -- panel padding
@@ -133,6 +133,13 @@ function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts:
 		local st = WheelLayout.StubSize
 		add(rects, "Stub", "Plate", right - st.w, plate.y + (plate.h - st.h) / 2, st.w, st.h, "bg")
 		right -= st.w + gap
+		-- The plus beside the balance: opens the Robux ticket shop (the wheel list only: a spin in progress and a prize reveal
+		-- carry none, so a paid-random win never leads straight to the shop). Hidden for players whose purchases are restricted.
+		if view == "list" and opts.plus ~= false then
+			local size = WheelLayout.Tap
+			add(rects, "Plus", "Plate", right - size, plate.y + (plate.h - size) / 2, size, size, "button")
+			right -= size + gap
+		end
 	end
 	add(rects, "Title", "Plate", plate.x + gap, plate.y + 6, right - plate.x - 2 * gap, plate.h - 12, "text")
 	add(rects, "Body", "Panel", body.x, body.y, body.w, body.h, nil)

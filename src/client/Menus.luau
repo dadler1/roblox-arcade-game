@@ -151,6 +151,12 @@ local wheelHost = {
 	openWheels = function()
 		(Menus :: any).openWheels()
 	end,
+	openShop = function()
+		(Menus :: any).openShop()
+	end,
+	shopAllowed = function()
+		return player:GetAttribute("ShopRestricted") == false
+	end,
 	openPrizes = function(wheel: any, rarity: string?)
 		(Menus :: any).openPrizes(wheel, rarity)
 	end,

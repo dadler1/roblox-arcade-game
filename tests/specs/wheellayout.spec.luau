@@ -15,6 +15,7 @@ local DEVICES = {
 local VIEWS = {
 	{ "list", {} },
 	{ "list", { tickets = false } },
+	{ "list", { plus = false } },
 	{ "spin", {} },
 	{ "reveal", {} },
 	{ "reveal", { perk = true } },
@@ -155,6 +156,30 @@ return function(t)
 		t.check(dev.name .. ": the title stops before the close button", title.x + title.w <= close.x)
 	end
 
+	-- The plus beside the ticket balance (Daniel, 2026-11-02): on the list only, a full tap target between the title and the
+	-- stub, and gone when the player may not buy (plus = false), when the balance is hidden, and on the spin and reveal.
+	for _, dev in DEVICES do
+		local function find(result, name)
+			for _, r in result.rects do
+				if r.name == name then
+					return r
+				end
+			end
+			return nil
+		end
+		local safe = { w = dev.w, h = dev.h }
+		local list = WheelLayout.compute(safe, "list")
+		local plus, stub, title = find(list, "Plus"), find(list, "Stub"), find(list, "Title")
+		t.check(dev.name .. ": the list has a plus", plus ~= nil)
+		t.check(dev.name .. ": the plus is a full tap target", plus.w >= WheelLayout.Tap and plus.h >= WheelLayout.Tap)
+		t.check(dev.name .. ": the plus sits left of the stub and right of the title", plus.x + plus.w <= stub.x and title.x + title.w <= plus.x)
+		t.check(dev.name .. ": the plus is on the plate", plus.y >= list.plate.y and plus.y + plus.h <= list.plate.y + list.plate.h)
+		t.check(dev.name .. ": no plus when purchases are off", find(WheelLayout.compute(safe, "list", { plus = false }), "Plus") == nil)
+		t.check(dev.name .. ": no plus without a balance", find(WheelLayout.compute(safe, "list", { tickets = false }), "Plus") == nil)
+		t.check(dev.name .. ": no plus on the spin", find(WheelLayout.compute(safe, "spin"), "Plus") == nil)
+		t.check(dev.name .. ": no plus on the reveal", find(WheelLayout.compute(safe, "reveal"), "Plus") == nil)
+	end
+
 	-- A reveal's way out is two buttons on any device, and nothing else (no respin, no shop).
 	for _, dev in DEVICES do
 		local reveal = WheelLayout.compute({ w = dev.w, h = dev.h }, "reveal")
@@ -216,9 +241,12 @@ return function(t)
 		local ring = WheelLayout.Ring
 		t.check("the prize chips stay inside the pegs", ring.chipRadius + ring.chipSize / 2 < ring.pegRadius - 0.03)
 		t.check("the prize chips stay clear of the hub (0.08)", ring.chipRadius - ring.chipSize / 2 > 0.16)
-		t.check("the ring sits out near the rim (outer edge past 0.4)", ring.chipRadius + ring.chipSize / 2 > 0.4)
+		t.check(
+			"the ring sits out near the rim (outer edge past 0.38, inside the rim band at 0.43)",
+			ring.chipRadius + ring.chipSize / 2 > 0.38 and ring.chipRadius + ring.chipSize / 2 < 0.5 - ring.rimWidth - 0.02
+		)
 		for _, wheel in Config.Wheels do
-			for _, w in WheelArt.subWedges(WheelArt.arcs(wheel.odds), Config.WheelSpin.WedgeDegrees) do
+			for _, w in WheelArt.layout(wheel.odds, Config.WheelSpin.WedgeDegrees) do
 				if w.to - w.from >= Config.WheelSpin.ChipMinDegrees then
 					local chord = 2 * ring.chipRadius * math.sin(math.rad((w.to - w.from) / 2))
 					t.check(

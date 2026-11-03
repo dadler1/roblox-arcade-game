@@ -295,7 +295,7 @@ Rings, rims and neon trims (the chip ring, the card's rarity trim, the cabinet a
 | Paid random items: every outcome and its odds before the spin | Pass: odds as shape and percentage on every wheel. The full list is one tap away. The result shown matches the server's rarity (landing computed from `Catalog.get(result.itemId).rarity`) |
 | Paid random items: boosts and odds changes | Pass: none exist |
 | Paid random items: `ArePaidRandomItemsRestricted` | Pass: restricted players see spinnable (earned) tickets and an "earned" glyph. Nothing about Robux |
-| No near-miss | Pass: the last 20 degrees only cross the rolled rarity or lower. The stop is at least 4 degrees from a higher arc. Speed only falls. No effects on the slowdown |
+| No near-miss | Changed at Daniel's request (2026-11-02): wedges of every rarity are interleaved round the wheel, so the pointer can stop beside another rarity. Still no effect on the slowdown, speed only falls, and the stop is at least 4 degrees from a wedge edge |
 | No gambling look | Pass: equal-size chips, no jackpot words, no chase bulbs at rest (one lap on open only, an existing kit behaviour), no red with gold (the floor pointer becomes teal) |
 | Social pressure positive | Pass: winners are not named for ordinary spins; Legendary only, as now |
 | Works for a 9-year-old with no Robux | Pass: the goal bars show progress toward a spin earned by play |

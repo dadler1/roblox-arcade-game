@@ -312,7 +312,7 @@ end
 -- opts.rim: rim colour. A static pie is about 30 instances; setRotation repaints the layers in place.
 local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?): any
 	opts = opts or {}
-	local rim = math.max(3, round(size * 0.035))
+	local rim = math.max(3, round(size * (opts.rimWidth or 0.035)))
 	local d = size - 2 * rim
 	local root = UI.make("Frame", { Name = "Pie", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
 	-- The arcs are painted one over another inside two clipping half discs, by design: one art object.
@@ -377,7 +377,20 @@ local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?
 		BackgroundTransparency = 1,
 		ZIndex = 2,
 		Parent = root,
-	}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.stroke(opts.rim or UI.Colors.Muted, rim) })
+	}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.stroke(opts.rimFill or opts.rim or UI.Colors.Muted, rim) })
+	-- A thin neon edge on the outside of a dark rim band: the rim reads as its own object, apart from the wedges inside it, and
+	-- the dark band is what the pegs and the dividers meet.
+	if opts.rimFill then
+		UI.make("Frame", {
+			Name = "RimEdge",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(size - 4, size - 4),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+			Parent = root,
+		}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.stroke(opts.rim or UI.Colors.Muted, 2) })
+	end
 	local pie = { frame = root, ring = ring, size = size, lit = nil :: string? }
 
 	function pie.setRotation(rotation: number)
@@ -392,7 +405,7 @@ local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?
 				if spec then
 					local circle = layer(half, i)
 					circle.Visible = true
-					circle.BackgroundColor3 = fillOf(spec.rarity, pie.lit == spec.rarity, opts.vivid, spec.index)
+					circle.BackgroundColor3 = fillOf(spec.rarity, pie.lit == spec.rarity .. ":" .. tostring(spec.index), opts.vivid, spec.index)
 					circle:FindFirstChildOfClass("UIGradient").Rotation = spec.edge
 				elseif layerFrames[half][i] then
 					layerFrames[half][i].Visible = false
@@ -414,13 +427,17 @@ end
 -- The spin wheel: the odds pie plus a ring of pegs, a featured prize on each wide arc, a hub and a flapper pointer.
 -- `award` is the prize the server gave and `landing` the wheel angle the pointer will stop at: the wedge the pointer stops on
 -- shows that prize, so what the wheel shows under the pointer is what the player wins.
-local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey: string, featured: { [string]: any }, award: any?, landing: number?): any
+local function spinWheel(parent: Instance, size: number, wedges: { any }, tierKey: string, featured: { [string]: any }, award: any?, landing: number?): any
 	local cfg = spin()
 	local holder = UI.make("Frame", { Name = "WheelLayer", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
 	holder:SetAttribute("IntendedOverlap", "wheel art: parts of one object")
 	holder:SetAttribute("IntendedScope", "inside") -- covers the wheel's own parts only: a card laid over it is still found
-	local wedges = WheelArt.subWedges(arcs, cfg.WedgeDegrees)
-	local pie = oddsPie(holder, size, wedges, { rim = if tierKey == "basic" then UI.Colors.Muted else UI.PlaceColors.Wheel, vivid = true })
+	local pie = oddsPie(holder, size, wedges, {
+		rim = if tierKey == "basic" then UI.Colors.Text else UI.PlaceColors.Wheel,
+		rimFill = UI.Colors.Outline,
+		rimWidth = WheelLayout.Ring.rimWidth,
+		vivid = true,
+	})
 	-- Pegs turn with the wheel: a plain frame (never a clipping one) holding 24 cream dots on the rim.
 	local pegRing = UI.make("Frame", {
 		Name = "Pegs",
@@ -431,8 +448,9 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 		ZIndex = 3,
 		Parent = holder,
 	})
-	local pegSize = math.max(4, round(size * 0.022))
-	local pegRadius = size / 2 - math.max(3, round(size * 0.035)) / 2
+	local pegSize = math.max(5, round(size * 0.026))
+	local rimPx = math.max(3, round(size * WheelLayout.Ring.rimWidth))
+	local pegRadius = size / 2 - rimPx / 2 -- the pegs sit in the middle of the dark rim band
 	for i = 0, cfg.Pegs - 1 do
 		local a = math.rad(i * 360 / cfg.Pegs + 180 / cfg.Pegs)
 		UI.make("Frame", {
@@ -449,7 +467,7 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 	-- The classic wheel: every arc is cut into wedges by dark divider lines (they turn with the pegs), and a real prize
 	-- of that wedge's rarity sits on each one, upright, riding the wheel. Each rarity still covers exactly its share.
 	local hubRadius = size * 0.08
-	local rimRadius = size / 2 - math.max(3, round(size * 0.035))
+	local rimRadius = size / 2 - rimPx -- the dividers run from the hub to the rim band
 	for i, w in wedges do
 		local before = wedges[(i - 2) % #wedges + 1]
 		-- a divider is 3 px: beside an arc narrower than 6 degrees it would hide that arc, so it is left out
@@ -603,6 +621,11 @@ local function openPanel(host: any, title: string, opts: any)
 	local panel, body, plate, parts = UI.cabinetPanel(host.gui, "Prize Wheels", Vector2.new(WheelLayout.Panel.maxW, WheelLayout.Panel.maxH), {
 		title = title,
 		tickets = if opts.tickets == false then nil else State.spinnable(),
+		plus = if opts.plus and host.shopAllowed()
+			then function()
+				host.openShop()
+			end
+			else nil,
 		trim = UI.PlaceColors.Wheel,
 		back = opts.back,
 		onClose = function()
@@ -671,9 +694,11 @@ local function goalBar(parent: Instance, need: number, ratio: number, S: any, si
 end
 
 function WheelMenu.openList(host: any)
-	local layout = layoutOf(host, "list")
+	local plus = host.shopAllowed()
+	local layout = layoutOf(host, "list", { plus = plus })
 	local S, mode = layout.sizes, layout.mode
-	local panel, body, _, parts = openPanel(host, "Prize Wheels", {})
+	-- the plus beside the balance leaves a phone held upright little room: the plate says "Wheels" there
+	local panel, body, _, parts = openPanel(host, if plus and mode == "narrow" then "Wheels" else "Prize Wheels", { plus = plus })
 	local cabinets = frame(body, "Cabinets", UDim2.fromScale(1, 1))
 	list(cabinets, {
 		fill = if mode == "narrow" then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
@@ -750,7 +775,7 @@ function WheelMenu.openList(host: any)
 			local top = frame(cab, "Top", UDim2.new(1, 0, 0, S.pie))
 			top.LayoutOrder = 1
 			list(top, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			local pie = oddsPie(top, S.pie, arcs, { rim = TIER_TRIM[tier] })
+			local pie = oddsPie(top, S.pie, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06 })
 			pie.frame.LayoutOrder = 1
 			local meta = frame(top, "Meta", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
 			meta.LayoutOrder = 2
@@ -762,7 +787,7 @@ function WheelMenu.openList(host: any)
 			local top = frame(cab, "Top", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h + S.gap + S.disc + 4 + S.pct))
 			top.LayoutOrder = 1
 			list(top, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			local pie = oddsPie(top, S.pie, arcs, { rim = TIER_TRIM[tier] })
+			local pie = oddsPie(top, S.pie, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06 })
 			pie.frame.LayoutOrder = 1
 			local right = frame(top, "Right", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
 			right.LayoutOrder = 2
@@ -777,7 +802,7 @@ function WheelMenu.openList(host: any)
 			local pieRow = frame(cab, "PieRow", UDim2.new(1, 0, 0, S.pie))
 			pieRow.LayoutOrder = 1
 			list(pieRow, { h = Enum.HorizontalAlignment.Center })
-			oddsPie(pieRow, S.pie, arcs, { rim = TIER_TRIM[tier] })
+			oddsPie(pieRow, S.pie, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06 })
 			local meta = nameAndCost(cab, 32)
 			meta.LayoutOrder = 2
 			list(meta, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
@@ -992,7 +1017,7 @@ local function runSpin(host: any, result: any)
 	end
 	wheelDef = wheelDef or Config.Wheels[1]
 	local item = Catalog.get(result.itemId)
-	local arcs = WheelArt.arcs(wheelDef.odds)
+	local wedges = WheelArt.layout(wheelDef.odds, spin().WedgeDegrees) -- the wedges of each rarity are spread round the wheel, mixed with the others
 	local cfg = spin()
 	local layout = layoutOf(host, "spin")
 	local S, mode = layout.sizes, layout.mode
@@ -1020,12 +1045,12 @@ local function runSpin(host: any, result: any)
 	})
 	local wheelHolder = frame(wrap, "WheelBox", UDim2.fromOffset(wheelRect.w, wheelRect.h))
 	wheelHolder.LayoutOrder = 1
-	-- The computed stop: inside the rolled rarity's arc, never a near miss.
+	-- The computed stop: inside a wedge of the rolled rarity, clear of the wedge's edges.
 	local rarity = if item then item.rarity else "Common"
 	local rng = Random.new()
-	local landing = WheelArt.pickLanding(arcs, rarity, rng, cfg.QuietDegrees, cfg.EdgeDegrees)
+	local landing = WheelArt.pickWedgeLanding(wedges, rarity, rng, cfg.EdgeDegrees)
 	local final = WheelArt.finalRotation(0, landing, Config.WheelArt.Turns)
-	local wheel = spinWheel(wheelHolder, wheelRect.w, arcs, tierKey, featured, item, landing)
+	local wheel = spinWheel(wheelHolder, wheelRect.w, wedges, tierKey, featured, item, landing)
 	local side = frame(wrap, "SideColumn", UDim2.fromOffset(sideRect.w, sideRect.h))
 	side.LayoutOrder = 2
 	list(side, { gap = WheelLayout.Space.cardGap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
@@ -1090,7 +1115,14 @@ local function runSpin(host: any, result: any)
 		host.setBusy(false)
 		return
 	end
-	wheel.light(rarity)
+	-- light only the wedge the pointer stopped on (the whole rarity would light wedges all round the wheel)
+	local landed = wedges[1]
+	for _, w in wedges do
+		if landing >= w.from and landing < w.to then
+			landed = w
+		end
+	end
+	wheel.light(landed.rarity .. ":" .. landed.index)
 	if not UI.reducedMotion() then
 		task.wait(cfg.HoldSeconds)
 	end
