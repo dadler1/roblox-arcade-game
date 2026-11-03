@@ -215,9 +215,14 @@ local function toastWhenFree(text: string, seconds: number?)
 end
 Modal.changed:Connect(function(open)
 	if not open and heldToast then
-		local held = heldToast
-		heldToast = nil
-		toast(held.text, held.seconds)
+		-- a window that replaces another closes and opens in the same frame: look again next frame before showing it
+		task.defer(function()
+			if heldToast and not Modal.isOpen() then
+				local held = heldToast
+				heldToast = nil
+				toast(held.text, held.seconds)
+			end
+		end)
 	end
 end)
 Menus.setToast(toast)

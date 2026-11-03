@@ -48,7 +48,13 @@ function Menus.close()
 end
 
 local function window(title: string, maxSize: Vector2): (Frame, Frame, TextLabel)
-	Menus.close()
+	-- A new window replaces the open one even while a wheel is turning (a door pressed mid-spin must not stack two panels); the
+	-- spin notices its window is gone and stops (WheelMenu), the prize is already in the inventory.
+	if open then
+		open:Destroy()
+		open = nil
+		busySpinning = false
+	end
 	local panel = UI.panel(gui, title, maxSize)
 	open = panel
 	local heading =

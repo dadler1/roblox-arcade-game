@@ -39,7 +39,18 @@ end
 -- turning is local: nothing is sent and the server never moves them.
 local function startShowcase()
 	local cfg = Config.WheelShowcase
-	local yaws: { [Instance]: number } = {}
+	-- per prize: its pose when first seen (the model's own rotation is kept) and its turn so far; weak, so a swapped-out prize is let go
+	local seen: { [Instance]: { base: CFrame, yaw: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local models: { [Instance]: boolean } = {}
+	for _, m in CollectionService:GetTagged("WheelShowcaseModel") do
+		models[m] = true
+	end
+	CollectionService:GetInstanceAddedSignal("WheelShowcaseModel"):Connect(function(m)
+		models[m] = true
+	end)
+	CollectionService:GetInstanceRemovedSignal("WheelShowcaseModel"):Connect(function(m)
+		models[m] = nil
+	end)
 	RunService.Heartbeat:Connect(function(dt)
 		if GuiService.ReducedMotionEnabled then
 			return
@@ -48,13 +59,16 @@ local function startShowcase()
 		if not camera then
 			return
 		end
-		for _, model in CollectionService:GetTagged("WheelShowcaseModel") do
+		for model in models do
 			if model:IsA("Model") and model.Parent then
-				local pivot = model:GetPivot()
-				if (pivot.Position - camera.CFrame.Position).Magnitude <= cfg.TurnRadius then
-					local yaw = WheelShowcase.turn(yaws[model] or 0, dt, cfg.TurnDegreesPerSecond)
-					model:PivotTo(CFrame.new(pivot.Position) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0))
-					yaws[model] = yaw
+				local state = seen[model]
+				if not state then
+					state = { base = model:GetPivot(), yaw = 0 }
+					seen[model] = state
+				end
+				if (state.base.Position - camera.CFrame.Position).Magnitude <= cfg.TurnRadius then
+					state.yaw = WheelShowcase.turn(state.yaw, dt, cfg.TurnDegreesPerSecond)
+					model:PivotTo(state.base * CFrame.Angles(0, math.rad(state.yaw), 0))
 				end
 			end
 		end

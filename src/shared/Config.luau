@@ -859,7 +859,7 @@ Config.VenueWheel = {
 	SpinSeconds = 4,
 	CelebrateSeconds = 5, -- gold flash and winner sign after a Legendary win
 	-- The wheel's face: one decal on the rim (card wheel-engaging, card B): eight wedges in glowing coral and teal, neon
-	-- ornaments, a ring of pegs (drawn by scripts/studio/wheel-face.py, uploaded 2026-11-03). Nil keeps the 16 wedge parts.
+	-- ornaments, a ring of pegs (drawn by scripts/studio/wheel-face.py, uploaded 2026-11-02). Nil keeps the 16 wedge parts.
 	FaceDecal = "rbxassetid://102651426927706",
 }
 

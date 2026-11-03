@@ -93,16 +93,17 @@ local function candidates(): { [string]: { any } }
 	local out = {}
 	for _, rarity in WheelShowcase.Order do
 		out[rarity] = {}
+		local folder = cosmeticsFolder()
 		for _, item in pool[rarity] or {} do
-			local model = if Config.WheelShowcase.Skip[item.id] then nil else makeModel(item)
-			if model then
+			-- counted on the source model, so no clone is made for the 150 items just to count their parts
+			local src = folder and item.model and folder:FindFirstChild(item.model)
+			if src and not Config.WheelShowcase.Skip[item.id] then
 				local parts = 0
-				for _, d in model:GetDescendants() do
+				for _, d in src:GetDescendants() do
 					if d:IsA("BasePart") then
 						parts += 1
 					end
 				end
-				model:Destroy()
 				table.insert(out[rarity], { id = item.id, kind = item.kind, parts = parts })
 			end
 		end
@@ -156,8 +157,13 @@ local function dress(drum: BasePart, item: any)
 		pip.Material = Enum.Material.Neon
 		pip.Color = Config.RarityColors[rarity]
 		pip.Anchored, pip.CanCollide, pip.CanQuery, pip.CanTouch, pip.CastShadow = true, false, false, false, false
-		local dx = (i - (count + 1) / 2) * 0.42
-		pip.CFrame = CFrame.new(drum.Position + Vector3.new(dx, drum.Size.X / 2 - 0.55, drum.Size.Z / 2 + 0.05)) -- just under the ring, above the plinth's top edge * CFrame.Angles(0, 0, math.rad(45))
+		-- on the drum's curved face: each pip sits on the cylinder's surface and turns to face along its normal, so none floats
+		local radius = drum.Size.Z / 2
+		local theta = math.asin(math.clamp((i - (count + 1) / 2) * 0.34 / radius, -0.9, 0.9))
+		local normal = Vector3.new(math.sin(theta), 0, math.cos(theta))
+		-- just under the ring, above the plinth's top edge
+		local surface = drum.Position + Vector3.new(0, drum.Size.X / 2 - 0.3, 0) + normal * radius
+		pip.CFrame = CFrame.new(surface + normal * 0.04) * CFrame.Angles(0, theta, 0) * CFrame.Angles(0, 0, math.rad(45))
 		pip:SetAttribute("ShowcaseSlot", slot)
 		pip.Parent = home
 	end

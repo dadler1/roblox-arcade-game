@@ -105,7 +105,9 @@ local function frame(parent: Instance, name: string, size: UDim2, extra: { [stri
 	for k, v in more do
 		props[k] = v
 	end
-	return UI.make("Frame", props)
+	local made = UI.make("Frame", props)
+	made:SetAttribute("LayoutRegion", name) -- the audit names regions by this (card wheel-engaging, A12)
+	return made
 end
 
 -- Featured prizes ------------------------------------------------------------------------
@@ -194,7 +196,7 @@ local function pips(parent: Instance, rarity: string, center: UDim2, anchor: Vec
 		ZIndex = 3,
 		Parent = parent,
 	})
-	holder:SetAttribute("IntendedOverlap", "rarity pips badge on the chip corner")
+	holder:SetAttribute("IntendedOverlap", "pips badge on the chip corner")
 	list(holder, { fill = Enum.FillDirection.Horizontal, gap = 1, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
 	for i = 1, count do
 		UI.make("Frame", {
@@ -256,7 +258,7 @@ local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?
 	local d = size - 2 * rim
 	local root = UI.make("Frame", { Name = "Pie", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
 	-- The arcs are painted one over another inside two clipping half discs, by design: one art object.
-	root:SetAttribute("IntendedOverlap", "odds pie: arcs painted one over another inside two half discs")
+	root:SetAttribute("IntendedOverlap", "wheel art: parts of one object")
 	root:SetAttribute("IntendedScope", "inside")
 	local disc = UI.make("Frame", {
 		Name = "Disc",
@@ -352,10 +354,12 @@ local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?
 end
 
 -- The spin wheel: the odds pie plus a ring of pegs, a featured prize on each wide arc, a hub and a flapper pointer.
-local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey: string, featured: { [string]: any }): any
+-- `award` is the prize the server gave and `landing` the wheel angle the pointer will stop at: the wedge the pointer stops on
+-- shows that prize, so what the wheel shows under the pointer is what the player wins.
+local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey: string, featured: { [string]: any }, award: any?, landing: number?): any
 	local cfg = spin()
 	local holder = UI.make("Frame", { Name = "WheelLayer", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
-	holder:SetAttribute("IntendedOverlap", "wheel art: the face, pegs, prizes, hub and pointer are one object")
+	holder:SetAttribute("IntendedOverlap", "wheel art: parts of one object")
 	holder:SetAttribute("IntendedScope", "inside") -- covers the wheel's own parts only: a card laid over it is still found
 	local wedges = WheelArt.subWedges(arcs, cfg.WedgeDegrees)
 	local pie = oddsPie(holder, size, wedges, { rim = if tierKey == "basic" then UI.Colors.Muted else UI.PlaceColors.Wheel, vivid = true })
@@ -389,6 +393,11 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 	local hubRadius = size * 0.08
 	local rimRadius = size / 2 - math.max(3, round(size * 0.035))
 	for i, w in wedges do
+		local before = wedges[(i - 2) % #wedges + 1]
+		-- a divider is 3 px: beside an arc narrower than 6 degrees it would hide that arc, so it is left out
+		if w.to - w.from < 6 or before.to - before.from < 6 then
+			continue
+		end
 		local a = math.rad(w.from)
 		local mid = (hubRadius + rimRadius) / 2
 		UI.make("Frame", {
@@ -403,7 +412,7 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 			Parent = pegRing,
 		})
 	end
-	local chipSize = round(size * 0.11)
+	local chipSize = round(size * 0.085) -- small enough that neighbouring chips on 18 degree wedges do not touch
 	local chips = {}
 	local byRarity = {}
 	for _, rarity in RARITIES do
@@ -423,6 +432,9 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 		if w.to - w.from >= cfg.ChipMinDegrees then
 			local items = byRarity[w.rarity]
 			local item = if #items > 0 then items[(w.index - 1) % #items + 1] else nil
+			if award and landing and landing >= w.from and landing < w.to then
+				item = award
+			end
 			local disc = itemDisc(holder, item, w.rarity, chipSize, 2)
 			disc.Name = "FaceChip" .. w.rarity .. w.index
 			disc.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -462,7 +474,7 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 	raise(pointer, 6)
 	local wheel = { frame = holder, pie = pie, pointer = pointer }
 	local function placeChips(rotation: number)
-		local radius = size * 0.31
+		local radius = size * 0.33
 		for _, c in chips do
 			local a = math.rad(c.arc.center + rotation)
 			c.disc.Position = UDim2.new(0.5, math.sin(a) * radius, 0.5, -math.cos(a) * radius)
@@ -492,16 +504,35 @@ end
 -- The plate ------------------------------------------------------------------------------------
 
 -- A short message in the plate where the title is (errors, notices), for a few seconds; nothing is laid over the panel.
+-- The server's refusals are sentences ("Only tickets you earn by playing can be spun here..."); the plate has room for
+-- about 17 characters, so they become a few fixed words.
+local function shortMessage(text: string): string
+	local lower = text:lower()
+	if lower:find("need") or lower:find("only tickets") then
+		return "Need more tickets"
+	elseif lower:find("finish your game") then
+		return "Finish your game"
+	elseif lower:find("already") or lower:find("wait") then
+		return "Wait for the wheel"
+	elseif lower:find("paused") or lower:find("down") then
+		return "Spins are paused"
+	elseif lower:find("soon") then
+		return "Coming soon"
+	end
+	return "Can't spin now"
+end
+
 local function plateMessage(parts: any, text: string, good: boolean?)
 	local title = parts.title
 	if not title then
 		return
 	end
+	text = shortMessage(text)
 	local token = (parts.messageToken or 0) + 1
 	parts.messageToken = token
 	parts.titleText = parts.titleText or title.Text
 	title.Text = text
-	title.TextColor3 = if good then UI.Colors.Good else UI.Colors.Bad
+	title.TextColor3 = if good then UI.Colors.Good else UI.Colors.Bad:Lerp(UI.Colors.White, 0.35) -- Bad itself is 3.8:1 on the plate
 	task.delay(spin().MessageSeconds, function()
 		if parts.messageToken == token and title.Parent then
 			title.Text = parts.titleText
@@ -618,6 +649,7 @@ function WheelMenu.openList(host: any)
 			LayoutOrder = order,
 			Parent = cabinets,
 		}, { UI.corner(12), UI.stroke(TIER_TRIM[tier], 2), UI.padding(8) })
+		cab:SetAttribute("LayoutRegion", "Cabinet")
 		list(cab, { gap = S.gap, h = Enum.HorizontalAlignment.Center })
 		local entry = { wheel = wheel }
 		table.insert(entries, entry)
@@ -751,9 +783,11 @@ function WheelMenu.openList(host: any)
 							return
 						end
 						setLoading(e)
-						local ok, message = Net.func("SpinWheel"):InvokeServer(wheel.id)
-						if not ok then
-							plateMessage(parts, message or "Couldn't spin. Try again.")
+						local called, ok, message = pcall(function()
+							return Net.func("SpinWheel"):InvokeServer(wheel.id)
+						end)
+						if not called or not ok then
+							plateMessage(parts, if called then message or "" else "")
 						end
 						if panel.Parent then
 							setLoading(nil)
@@ -787,10 +821,6 @@ function WheelMenu.openList(host: any)
 	panel.Destroying:Connect(function()
 		conn:Disconnect()
 	end)
-	if State.spinnable() < State.profile.tickets and not host.noticeShown then
-		host.noticeShown = true
-		plateMessage(parts, "Spins use earned tickets", true)
-	end
 end
 
 -- The spin and the reveal --------------------------------------------------------------------
@@ -819,7 +849,7 @@ local function revealBurst(parent: Instance, rarity: string, origin: UDim2)
 			Parent = fx,
 		}, { UI.corner(2) })
 		local a = (i / count) * math.pi * 2 + rng:NextNumber() * 0.4
-		local dist = 70 + rng:NextNumber() * 70
+		local dist = 50 + rng:NextNumber() * 50
 		local tween = TweenService:Create(
 			piece,
 			TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -895,7 +925,7 @@ local function shelfLine(parent: Instance, item: any, result: any, plateStub: an
 end
 
 -- Spins the wheel to the rolled rarity and shows the prize. `result` is the server's WheelResult.
-function WheelMenu.showSpin(host: any, result: any)
+local function runSpin(host: any, result: any)
 	local wheelDef
 	for _, w in Config.Wheels do
 		if w.id == result.wheel then
@@ -932,7 +962,12 @@ function WheelMenu.showSpin(host: any, result: any)
 	})
 	local wheelHolder = frame(wrap, "WheelBox", UDim2.fromOffset(wheelRect.w, wheelRect.h))
 	wheelHolder.LayoutOrder = 1
-	local wheel = spinWheel(wheelHolder, wheelRect.w, arcs, tierKey, featured)
+	-- The computed stop: inside the rolled rarity's arc, never a near miss.
+	local rarity = if item then item.rarity else "Common"
+	local rng = Random.new()
+	local landing = WheelArt.pickLanding(arcs, rarity, rng, cfg.QuietDegrees, cfg.EdgeDegrees)
+	local final = WheelArt.finalRotation(0, landing, Config.WheelArt.Turns)
+	local wheel = spinWheel(wheelHolder, wheelRect.w, arcs, tierKey, featured, item, landing)
 	local side = frame(wrap, "SideColumn", UDim2.fromOffset(sideRect.w, sideRect.h))
 	side.LayoutOrder = 2
 	list(side, { gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
@@ -942,15 +977,15 @@ function WheelMenu.showSpin(host: any, result: any)
 	list(strip, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center })
 	local stripS = { chipW = S.stripW, disc = S.stripDisc, pct = S.pct }
 	local pool = Catalog.pool(nil)
-	for i, rarity in RARITIES do
-		if (wheelDef.odds[rarity] or 0) > 0 then
-			local count = pool[rarity] and #pool[rarity] or 0
-			local chip = prizeChip(strip, if count > 0 then featured[rarity] else nil, rarity, tostring(wheelDef.odds[rarity]) .. "%", stripS, nil)
+	for i, name in RARITIES do
+		if (wheelDef.odds[name] or 0) > 0 then
+			local count = pool[name] and #pool[name] or 0
+			local chip = prizeChip(strip, if count > 0 then featured[name] else nil, name, tostring(wheelDef.odds[name]) .. "%", stripS, nil)
 			chip.LayoutOrder = i
 			chip.Active = false
 		end
 	end
-	local fx = frame(body, "FxLayer", UDim2.fromScale(1, 1), { ZIndex = 20 })
+	local fx = frame(body, "FxLayer", UDim2.fromScale(1, 1), { ZIndex = 20, ClipsDescendants = true }) -- the burst never leaves the body
 	fx:SetAttribute("IntendedOverlap", "reveal burst over the wheel and card")
 	fx.Active = false
 
@@ -958,11 +993,6 @@ function WheelMenu.showSpin(host: any, result: any)
 		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { item.icon }) -- the reveal should not flash its placeholder
 	end
 
-	-- The computed stop: inside the rolled rarity's arc, never a near miss.
-	local rarity = if item then item.rarity else "Common"
-	local rng = Random.new()
-	local landing = WheelArt.pickLanding(arcs, rarity, rng, cfg.QuietDegrees, cfg.EdgeDegrees)
-	local final = WheelArt.finalRotation(0, landing, Config.WheelArt.Turns)
 	if UI.reducedMotion() then
 		wheel.setRotation(final)
 	else
@@ -1076,7 +1106,7 @@ function WheelMenu.showSpin(host: any, result: any)
 			Name = "Saved",
 			LayoutOrder = 1,
 			Size = UDim2.new(1, 0, 0, 32),
-			Text = "Saved to Customize",
+			Text = "Prize saved. Rejoin to see it.",
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 26,
 			MinTextSize = Config.UIKit.MinText,
@@ -1084,14 +1114,14 @@ function WheelMenu.showSpin(host: any, result: any)
 		})
 	end
 	if not UI.reducedMotion() then
-		local pop = UI.make("UIScale", { Scale = 0.6, Parent = card })
-		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		if rarity == "Epic" or rarity == "Legendary" then
-			UI.rays(fx, Config.RarityColors[rarity])
-			raise(fx, 20)
-		end
+		-- the card settles in from a little smaller, with no overshoot onto the wheel (the brief designs that out); the rays of the
+		-- brief are left out: they were wider than the panel and lay over the buttons
+		local pop = UI.make("UIScale", { Scale = 0.92, Parent = card })
+		TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		local centre = wheel.frame.AbsolutePosition - fx.AbsolutePosition + wheel.frame.AbsoluteSize / 2
-		revealBurst(body, rarity, UDim2.fromOffset(centre.X, centre.Y))
+		if item then
+			revealBurst(body, rarity, UDim2.fromOffset(centre.X, centre.Y))
+		end
 	end
 	Sfx.play("Collect", 0.6) -- PrizeReveal when picked
 
@@ -1147,6 +1177,15 @@ function WheelMenu.showSpin(host: any, result: any)
 		UI.setArcadeEnabled(closeButton, true)
 	end
 	host.setBusy(false)
+end
+
+-- Spins and reveals; an error anywhere in it never leaves the wheel busy (the window would refuse to close for good).
+function WheelMenu.showSpin(host: any, result: any)
+	local ok, err = pcall(runSpin, host, result)
+	if not ok then
+		host.setBusy(false)
+		warn("[WheelMenu] " .. tostring(err))
+	end
 end
 
 return WheelMenu
