@@ -25,6 +25,7 @@ UI.Colors = {
 	Primary = Palette.Coral, -- the primary action: the palette's warm neon (it was gold: gold is for tickets and rewards)
 	OnPrimary = Palette.Ink, -- text on a Primary background
 	Frame = Palette.Magenta, -- brand frames and highlights (the palette's primary neon)
+	Purple = Palette.Purple,
 	Good = Palette.Semantic.Good,
 	OnGood = Palette.Semantic.OnGood, -- text on a Good background
 	Bad = Palette.Semantic.Bad,
@@ -50,6 +51,8 @@ UI.Colors = {
 	Coral = Palette.Coral,
 }
 
+-- The secondary action's face: a lit violet, half way from the palette's Purple to its Violet (white text on it is 5.6:1).
+UI.Colors.Secondary = Palette.Purple:Lerp(Palette.Violet, 0.5)
 UI.Colors.Chrome = UI.Colors.Muted -- the trim of "you" menus (Customize, Emotes) and the shop
 
 -- Neon is for game identity and for places you can walk to (decision D1).
@@ -115,6 +118,68 @@ function UI.label(props: { [string]: any }): TextLabel
 	return label
 end
 
+-- The look that makes a button fun to press (Daniel, 2026-11-02: "none of the buttons look fun to press"): the face is the button's
+-- colour, lit from the top, with a darker thick lip along the bottom edge (a hard-edged band in the gradient, clipped by the
+-- button's own corners) and a short gloss highlight under the top edge. Pressed, the lip thins as the button sinks; with a mouse it
+-- brightens under the pointer; a soft pop plays when it is activated. The face colour is whatever BackgroundColor3 is, so callers
+-- that recolour a button (Leave when armed) keep working.
+local function candyBand(pressed: boolean): ColorSequence
+	local mid = UI.Colors.White:Lerp(UI.Colors.Ink, 0.1)
+	local lip = UI.Colors.White:Lerp(UI.Colors.Ink, if pressed then 0.34 else 0.5)
+	local edge = if pressed then 0.92 else 0.74
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, UI.Colors.White),
+		ColorSequenceKeypoint.new(edge - 0.02, mid),
+		ColorSequenceKeypoint.new(edge, lip),
+		ColorSequenceKeypoint.new(1, lip),
+	})
+end
+
+function UI.candy(button: TextButton)
+	local gradient = UI.make("UIGradient", { Rotation = 90, Color = candyBand(false), Parent = button })
+	local pad = button:FindFirstChildOfClass("UIPadding")
+	local padTop = if pad then pad.PaddingTop.Offset else 0
+	local shine = UI.make("Frame", {
+		Name = "Shine",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 3 - padTop), -- UIPadding offsets its children
+		Size = UDim2.new(1, -4, 0, 4),
+		BackgroundColor3 = UI.Colors.White,
+		BackgroundTransparency = 0.78,
+		BorderSizePixel = 0,
+		Active = false,
+		Parent = button,
+	}, { UI.corner(2) })
+	shine:SetAttribute("IntendedOverlap", "gloss highlight along the button's top edge")
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			gradient.Color = candyBand(true)
+		end
+	end)
+	button.InputEnded:Connect(function()
+		gradient.Color = candyBand(false)
+	end)
+	local resting: Color3? = nil
+	button.MouseEnter:Connect(function()
+		if button.Active and button.BackgroundTransparency < 1 then
+			resting = button.BackgroundColor3
+			button.BackgroundColor3 = button.BackgroundColor3:Lerp(UI.Colors.White, 0.14)
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		if resting then
+			button.BackgroundColor3 = resting
+			resting = nil
+		end
+	end)
+	button.Activated:Connect(function()
+		if button.Active then
+			-- required on first press: the module makes sounds, which the Lune loader has no engine for
+			require(script.Parent.Sfx).play("BrickPop", 0.3, 1.2)
+		end
+	end)
+end
+
 function UI.button(props: { [string]: any }, onClick: (() -> ())?): TextButton
 	local base = {
 		BackgroundColor3 = UI.Colors.Primary,
@@ -124,7 +189,7 @@ function UI.button(props: { [string]: any }, onClick: (() -> ())?): TextButton
 		AutoButtonColor = true,
 	}
 	for k, v in props do
-		if k ~= "MaxTextSize" then
+		if k ~= "MaxTextSize" and k ~= "Candy" then
 			base[k] = v
 		end
 	end
@@ -134,6 +199,9 @@ function UI.button(props: { [string]: any }, onClick: (() -> ())?): TextButton
 		"UIPadding",
 		{ PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = button }
 	)
+	if props.Candy ~= false then
+		UI.candy(button)
+	end
 	if onClick then
 		button.Activated:Connect(onClick)
 	end
@@ -268,7 +336,7 @@ end
 
 local ROLES = {
 	primary = { bg = UI.Colors.Primary, text = UI.Colors.OnPrimary },
-	secondary = { bg = UI.Colors.PanelLight, text = UI.Colors.Text },
+	secondary = { bg = UI.Colors.Secondary, text = UI.Colors.White },
 	quiet = { bg = UI.Colors.Panel, text = UI.Colors.Muted, flat = true },
 	destructive = { bg = UI.Colors.Badge, text = UI.Colors.White }, -- Badge, not Bad: white on Bad is 3.7:1, on Badge 5.3:1
 }
@@ -327,7 +395,7 @@ function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 	end
 	if not role.flat then
 		UI.stroke(UI.Colors.Outline, 3).Parent = button
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.White, Palette.Steel), Parent = button })
+		UI.candy(button)
 		-- The inner rim: a second, lighter outline on its own frame.
 		local rim = UI.make("Frame", {
 			Position = UDim2.fromOffset(-6, -2), -- 4 px inside the button, past its padding

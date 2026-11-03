@@ -47,7 +47,7 @@ function Menus.close()
 	end
 end
 
-local function window(title: string, maxSize: Vector2): (Frame, Frame, TextLabel)
+local function window(title: string, maxSize: Vector2, trim: Color3?): (Frame, Frame, TextLabel)
 	-- A new window replaces the open one even while a wheel is turning (a door pressed mid-spin must not stack two panels); the
 	-- spin notices its window is gone and stops (WheelMenu), the prize is already in the inventory.
 	if open then
@@ -57,7 +57,7 @@ local function window(title: string, maxSize: Vector2): (Frame, Frame, TextLabel
 	end
 	local panel, body, _, parts = UI.cabinetPanel(gui, title, maxSize, {
 		title = title,
-		trim = UI.Colors.Chrome,
+		trim = trim or UI.Colors.Chrome,
 		onClose = function()
 			Menus.close()
 		end,
@@ -198,7 +198,7 @@ end
 -- Every prize a wheel can drop, grouped by rarity with each prize's odds,
 -- before any spin. Required for paid random items: no Robux on this screen.
 function Menus.openPrizes(wheel: any, _rarity: string?)
-	local panel, body, title = window(wheel.name, Vector2.new(560, 640))
+	local panel, body, title = window(wheel.name, Vector2.new(560, 640), UI.PlaceColors.Wheel)
 	popIn(panel)
 	-- On short screens (phones in landscape) only the Spin button stays
 	-- pinned; the rounding note and refunds move to the end of the list.
@@ -212,6 +212,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		Name = "Back",
 		Size = UDim2.fromOffset(80, 36),
 		Text = "‹ Back",
+		Candy = false,
 		BackgroundTransparency = 1,
 		TextColor3 = UI.Colors.Muted,
 		MaxTextSize = 20,
@@ -396,7 +397,7 @@ local function ownedOfKind(kind: string): { Catalog.Item }
 end
 
 function Menus.openCustomize()
-	local panel, body = window("Customize", Vector2.new(620, 640))
+	local panel, body = window("Customize", Vector2.new(620, 640), UI.Colors.Pink)
 	-- A row of filter chips above the list (kind, rarity, perks), each with how many you own out of how many exist.
 	-- Tapping the active chip clears it; kind and rarity combine. The row scrolls sideways on a narrow screen.
 	local BAR = Config.UIKit.MinTap + 8
@@ -644,7 +645,7 @@ local function playEmote(item: Catalog.Item)
 end
 
 function Menus.openEmotes()
-	local panel, body = window("Emotes", Vector2.new(420, 520))
+	local panel, body = window("Emotes", Vector2.new(420, 520), UI.Colors.Orange)
 	local items = ownedOfKind("Emote")
 	if #items == 0 then
 		panel.Size = UDim2.new(0.92, 0, 0, 260) -- the panel is as tall as what it holds
@@ -655,13 +656,18 @@ function Menus.openEmotes()
 	end
 	local s = scroller(body, UDim2.new(0.5, -6, 0, 60))
 	for _, item in items do
-		local b = UI.button(
-			{ Text = item.name, BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Font = UI.BodyFont, MaxTextSize = 18, Parent = s },
-			function()
-				playEmote(item)
-				Menus.close()
-			end
-		)
+		local b = UI.button({
+			Text = item.name,
+			Candy = false,
+			BackgroundColor3 = UI.Colors.PanelLight,
+			TextColor3 = UI.Colors.Text,
+			Font = UI.BodyFont,
+			MaxTextSize = 18,
+			Parent = s,
+		}, function()
+			playEmote(item)
+			Menus.close()
+		end)
 		UI.stroke(Config.RarityColors[item.rarity], 3).Parent = b
 	end
 end
@@ -673,7 +679,7 @@ local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
 -- Ticket packs. Both buy buttons use the secondary role, so neither pack is
 -- pushed. The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
-	local panel, body = window("Shop", Vector2.new(520, 600))
+	local panel, body = window("Shop", Vector2.new(520, 600), UI.Colors.Primary)
 	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -76), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	UI.label({
@@ -752,8 +758,8 @@ function Menus.openShop()
 				Position = UDim2.fromScale(0.68, 0),
 				Size = UDim2.fromScale(0.32, 1),
 				Text = label,
-				BackgroundColor3 = UI.Colors.Panel,
-				TextColor3 = UI.Colors.Text,
+				BackgroundColor3 = UI.Colors.Secondary,
+				TextColor3 = UI.Colors.White,
 				BackgroundTransparency = if product.enabled then 0 else 0.5,
 				TextTransparency = if product.enabled then 0 else 0.5,
 				Active = product.enabled,
@@ -817,7 +823,7 @@ function Menus.closeSnackBar()
 end
 
 function Menus.openSnackBar()
-	local panel, body = window("Snack Bar", Vector2.new(560, 600))
+	local panel, body = window("Snack Bar", Vector2.new(560, 600), UI.PlaceColors.Snack)
 	snackPanel = panel
 	UI.label({
 		Size = UDim2.new(1, 0, 0, 22),
@@ -927,7 +933,7 @@ local function textBlock(parent: Instance, order: number, text: string, color: C
 end
 
 local function openGuide(guide: any)
-	local _, body = window(Config.GameNames[guide.gameType], Vector2.new(520, 620))
+	local _, body = window(Config.GameNames[guide.gameType], Vector2.new(520, 620), UI.Colors.Purple)
 	local s = UI.make("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, -48),
 		BackgroundTransparency = 1,
@@ -957,8 +963,8 @@ local function openGuide(guide: any)
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(0.4, 0, 0, 40),
 		Text = "← Back",
-		BackgroundColor3 = UI.Colors.PanelLight,
-		TextColor3 = UI.Colors.Text,
+		BackgroundColor3 = UI.Colors.Secondary,
+		TextColor3 = UI.Colors.White,
 		Parent = body,
 	}, function()
 		Menus.openHowToPlay()
@@ -966,12 +972,13 @@ local function openGuide(guide: any)
 end
 
 function Menus.openHowToPlay()
-	local _, body = window("How to Play", Vector2.new(520, 560))
+	local _, body = window("How to Play", Vector2.new(520, 560), UI.Colors.Purple)
 	local s = scroller(body, UDim2.new(0.5, -8, 0, 84))
 	for order, guide in HowToPlay do
 		local b = UI.button({
 			Name = guide.gameType,
 			LayoutOrder = order,
+			Candy = false,
 			Text = Config.GameNames[guide.gameType] .. "\n" .. guide.where,
 			BackgroundColor3 = UI.Colors.PanelLight,
 			TextColor3 = UI.Colors.Text,
