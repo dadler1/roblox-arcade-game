@@ -150,8 +150,8 @@ return function(t)
 	end
 	t.equal(
 		"the ribbon's line",
-		Mirror.ribbonText({ TimerHeader = "NEXT MOG", Timer = "02:15", Bracket1 = "Semi 1: A v B", Bracket2 = "Semi 2: C v D", Bracket3 = "Final: TBD" }),
-		"NEXT MOG  02:15   |   Semi 1: A v B   |   Semi 2: C v D   |   Final: TBD"
+		Mirror.ribbonText({ TimerHeader = "NEXT BATTLE", Timer = "02:15", Bracket1 = "Semi 1: A v B", Bracket2 = "Semi 2: C v D", Bracket3 = "Final: TBD" }),
+		"NEXT BATTLE  02:15   |   Semi 1: A v B   |   Semi 2: C v D   |   Final: TBD"
 	)
 	t.equal("a missing label is left out", Mirror.ribbonText({ Timer = "00:09" }), "00:09")
 	t.equal("nothing at all is empty", Mirror.ribbonText({}), "")

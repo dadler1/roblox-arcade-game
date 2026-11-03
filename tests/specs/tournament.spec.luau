@@ -431,9 +431,9 @@ return function(t)
 	end
 	local idleLines = TournamentRules.screenLines(open():view(0))
 	t.equal("the idle screen shows a timer", idleLines.timer, "0:10")
-	t.equal("the idle screen reads NEXT MOG", idleLines.timerHeader, "NEXT MOG")
+	t.equal("the idle screen reads NEXT BATTLE", idleLines.timerHeader, "NEXT BATTLE")
 	local signupView = open()
 	signupView:tick(10)
 	t.equal("the sign-up screen counts down", TournamentRules.screenLines(signupView:view(70)).timer, "1:00")
-	t.check("the pitch line is in the config", string.find(cfg.Pitch, "mog", 1, true) ~= nil)
+	t.check("the pitch line is in the config", string.find(cfg.Pitch, "aura", 1, true) ~= nil)
 end

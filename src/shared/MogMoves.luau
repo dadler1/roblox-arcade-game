@@ -20,13 +20,13 @@ export type Move = {
 local MogMoves = {}
 
 -- Stable order for UI buttons. Each move beats the next one in this list's
--- cycle: Aura Farm > Disrespect > Goofy > Aura Farm.
+-- cycle: Flex > Disrespect > Goofy > Flex (the Flex move's id is still "Aura": it is a saved key).
 MogMoves.Order = { "Aura", "Disrespect", "Goofy" }
 
 -- Placeholders: Roblox's stock R15 animations until the three original move
 -- animations exist (A4f). They are the same fixed length for every player.
 MogMoves.Moves = {
-	Aura = { id = "Aura", name = "Aura Farm", beats = "Disrespect", defaultAnimation = "rbxassetid://507770239" },
+	Aura = { id = "Aura", name = "Flex", beats = "Disrespect", defaultAnimation = "rbxassetid://507770239" },
 	Disrespect = { id = "Disrespect", name = "Disrespect", beats = "Goofy", defaultAnimation = "rbxassetid://507770677" },
 	Goofy = { id = "Goofy", name = "Goofy", beats = "Aura", defaultAnimation = "rbxassetid://507771019" },
 } :: { [string]: Move }
@@ -53,8 +53,8 @@ MogMoves.Callouts = {
 	Signature = "Signature move!",
 	ReadWon = "%s takes the read",
 	Wash = "Dead even. No point.",
-	MatchWon = "%s wins the mog",
-	MatchDrawn = "The mog is a draw",
+	MatchWon = "%s wins the aura battle",
+	MatchDrawn = "It's a draw",
 	Consolation = "Good game! Rematch?",
 	NoMove = "No move", -- a pick that never came
 	Hint = "beats %s", -- under a pedestal in a player's first mogs; `%s` is a move name

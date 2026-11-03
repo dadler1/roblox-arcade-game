@@ -69,9 +69,9 @@ local function lineFor(msg: any, card: boolean?): string
 		if msg.joined then
 			return ("You're in · %s · %d/%d"):format(left, msg.count, msg.spots)
 		end
-		return ("Mog Tournament · %s · %d/%d in"):format(left, msg.count, msg.spots)
+		return ("Aura Tournament · %s · %d/%d in"):format(left, msg.count, msg.spots)
 	end
-	local text = msg.status or "The Mog Tournament is on!"
+	local text = msg.status or "The Aura Tournament is on!"
 	local reward = rewardText(msg.reward)
 	if msg.phase == "results" and reward then
 		text = text .. " " .. reward
@@ -104,7 +104,7 @@ local function render()
 	if signup and not msg.joined and expanded then
 		-- The full card: the pitch and a clear way in or out.
 		local card = frame(160)
-		UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 28), Text = "MOG TOURNAMENT", TextColor3 = UI.Colors.Accent, MaxTextSize = 24, Parent = card })
+		UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 28), Text = "AURA TOURNAMENT", TextColor3 = UI.Colors.Accent, MaxTextSize = 24, Parent = card })
 		timerLabel = UI.label({
 			Name = "Line",
 			Position = UDim2.fromOffset(0, 30),

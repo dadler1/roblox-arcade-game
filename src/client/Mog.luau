@@ -76,7 +76,7 @@ local CUTSCENE_KINDS = {
 	opponentRematch = true,
 }
 
-local SLOT_LABELS = { Aura = "Aura Farm", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }
+local SLOT_LABELS = { Aura = "Flex", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }
 
 -- On a wide, short screen (a phone in landscape) the bottom corners belong to
 -- the thumbstick and the jump button, so the bottom panels stay in the middle.
@@ -173,16 +173,16 @@ end
 
 local function showIncoming(msg: any)
 	local warp = Config.MogCutscene.WarpEnabled
-	local frame = makeCard(msg.name .. " wants to mog", "", if warp then 164 else 136)
+	local frame = makeCard(msg.name .. " wants an aura battle", "", if warp then 164 else 136)
 	local line = frame:FindFirstChild("Line") :: TextLabel
 	countdown(line, msg.seconds, "Answer in %ds")
 	if warp then
-		-- Accepting is consent to be moved to the challenge pad (and back afterwards), so the card says so.
+		-- Accepting is consent to be moved to a private aura ring (and back afterwards), so the card says so.
 		UI.label({
 			Name = "Note",
 			Position = UDim2.fromOffset(0, 60),
 			Size = UDim2.new(1, 0, 0, 24),
-			Text = "You'll meet at the Mog pad.",
+			Text = "You'll go to a private ring.",
 			Font = UI.BodyFont,
 			TextColor3 = UI.Colors.Muted,
 			MaxTextSize = 18,
@@ -569,7 +569,7 @@ buildMenu = function()
 	clear(menu)
 	local frame = UI.panel(gui, "MogMenu", Vector2.new(480, 560))
 	menu = frame
-	UI.label({ Size = UDim2.new(1, -54, 0, 36), Text = "Mog", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = frame })
+	UI.label({ Size = UDim2.new(1, -54, 0, 36), Text = "Aura Battles", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = frame })
 	UI.chunkyButton(frame, {
 		role = "secondary",
 		icon = "close",
@@ -598,7 +598,7 @@ buildMenu = function()
 	local toggle = row(list, 1)
 	UI.chunkyButton(toggle, {
 		role = if off then "destructive" else "secondary",
-		text = if off then "Duels are off" else "Duels are on",
+		text = if off then "Aura battles are off" else "Aura battles are on",
 		size = UDim2.fromScale(1, 1),
 		onClick = function()
 			Net.event("MogSetting"):FireServer(not off)
@@ -606,7 +606,7 @@ buildMenu = function()
 	})
 	UI.label({
 		Size = UDim2.new(1, 0, 0, 40),
-		Text = "Turn Duels off and nobody can challenge you.",
+		Text = "Turn aura battles off and nobody can challenge you.",
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		TextColor3 = UI.Colors.Muted,
@@ -616,7 +616,7 @@ buildMenu = function()
 	})
 
 	-- The camera for the cutscene: Auto follows Reduced Motion; this lasts for the session.
-	section(list, "Mog camera", 4)
+	section(list, "Battle camera", 4)
 	local chosenMode = CameraDirector.getChosenMode()
 	local cameraRow = row(list, 5)
 	UI.chunkyButton(cameraRow, {
@@ -645,7 +645,7 @@ buildMenu = function()
 	if Config.MogCutscene.WarpEnabled then
 		UI.label({
 			Size = UDim2.new(1, 0, 0, 24),
-			Text = "You both meet at the Mog pad.",
+			Text = "You both go to a private ring.",
 			Font = UI.BodyFont,
 			TextColor3 = UI.Colors.Muted,
 			MaxTextSize = 16,

@@ -168,7 +168,7 @@ local function addFacade(plan: any)
 	end
 	-- The sign band: the blockout's FacadeMarquee box (recoloured by the dresser) carries a dark panel with the name.
 	box(plan, "Facade_Board", "Facade", "panel", f.x, f.bandY, f.bandZ + 0.1, f.bandWidth - 4, f.bandHeight - 1.6, 0.14)
-	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "MOG ARCADE", accent = "magenta", font = "Arcade", fill = 0.62 })
+	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "AURA ARCADE", accent = "magenta", font = "Arcade", fill = 0.62 })
 	local half = f.bandWidth / 2
 	box(plan, "Facade_FrameTop", "Facade", "neonCoral", f.x, f.bandY + f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
 	box(plan, "Facade_FrameBottom", "Facade", "neonCoral", f.x, f.bandY - f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)

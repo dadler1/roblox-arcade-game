@@ -1435,8 +1435,8 @@ function Venue.mogScreenGui(screen: BasePart)
 		l.Parent = gui
 	end
 	-- Big, separate labels (the canvas is 880 x 400 px): the timer is the loudest thing on it.
-	label("Title", "MOG ARENA", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.2), NEON_PINK)
-	label("TimerHeader", "NEXT MOG", UDim2.fromScale(0.03, 0.26), UDim2.fromScale(0.32, 0.14), NEON_CYAN)
+	label("Title", "AURA ARENA", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.2), NEON_PINK)
+	label("TimerHeader", "NEXT BATTLE", UDim2.fromScale(0.03, 0.26), UDim2.fromScale(0.32, 0.14), NEON_CYAN)
 	label("Timer", "--:--", UDim2.fromScale(0.03, 0.42), UDim2.fromScale(0.32, 0.42), NEON_CYAN)
 	label("BracketHeader", "BRACKET", UDim2.fromScale(0.38, 0.26), UDim2.fromScale(0.28, 0.14), Color3.new(1, 1, 1))
 	for i, text in { "Semi 1: TBD", "Semi 2: TBD", "Final: TBD" } do

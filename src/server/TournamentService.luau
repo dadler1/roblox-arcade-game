@@ -341,7 +341,7 @@ local function handle(event: any)
 		if prompt then
 			prompt.Enabled = true
 		end
-		announce("The Mog Tournament is open! Sign up at the podium in the Mog Arena.")
+		announce("The Aura Tournament is open! Sign up at the podium in the Aura Arena.")
 		pushAll()
 	elseif kind == "joined" or kind == "left" then
 		pushAll()
@@ -351,8 +351,8 @@ local function handle(event: any)
 		end
 		announce(
 			if data.reason == "NoEntrants"
-				then "Nobody signed up this time. The next Mog Tournament is coming up."
-				else "The Mog Tournament is taking a break. Try the next one!"
+				then "Nobody signed up this time. The next Aura Tournament is coming up."
+				else "The Aura Tournament is taking a break. Try the next one!"
 		)
 		pushAll()
 	elseif kind == "bracketStart" then
@@ -366,7 +366,7 @@ local function handle(event: any)
 				RegularService.place(e.id, waitPoint(k), (marks[1] + marks[2]) / 2)
 			end
 		end
-		announce("The bracket is set! Watch the Mog Arena stage.")
+		announce("The bracket is set! Watch the Aura Arena stage.")
 		pushAll()
 	elseif kind == "playMatch" then
 		task.spawn(playMatch, data.index)
@@ -392,9 +392,9 @@ local function handle(event: any)
 			end
 		end
 		if data.champion.out then
-			announce("The Mog Tournament is over. Thanks for playing!")
+			announce("The Aura Tournament is over. Thanks for playing!")
 		else
-			announce(("Congratulations to %s, the Mog Tournament champion!"):format(data.champion.name))
+			announce(("Congratulations to %s, the Aura Tournament champion!"):format(data.champion.name))
 		end
 		pushAll()
 	elseif kind == "idle" then
@@ -520,7 +520,7 @@ local function bindWorld(): boolean
 	local p = Instance.new("ProximityPrompt")
 	p.Name = "TournamentPrompt"
 	p.ActionText = "Sign up"
-	p.ObjectText = "Mog Tournament"
+	p.ObjectText = "Aura Tournament"
 	p.HoldDuration = 0
 	p.MaxActivationDistance = cfg.PromptDistance
 	p.RequiresLineOfSight = false

@@ -55,7 +55,7 @@ function MirrorPlan.layout(kind: string)
 	return if kind == "ribbon" then RIBBON else BOARD
 end
 
--- The ribbon's one line: "NEXT MOG  02:15  |  Semi 1: A v B  |  Semi 2: C v D  |  Final: TBD". `texts` is the big screen's
+-- The ribbon's one line: "NEXT BATTLE  02:15  |  Semi 1: A v B  |  Semi 2: C v D  |  Final: TBD". `texts` is the big screen's
 -- label text by name; a missing label is left out.
 function MirrorPlan.ribbonText(texts: { [string]: string }): string
 	local parts = {}

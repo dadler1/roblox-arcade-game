@@ -443,7 +443,7 @@ return function(t)
 		"the arch's posts clear the lip's 72-wide opening (inside it)",
 		lo > layout.gates.Arcade.x - layout.gates.Arcade.width / 2 and hi < layout.gates.Arcade.x + layout.gates.Arcade.width / 2
 	)
-	t.equal("a sign band reading the venue's name", plan.texts[#plan.texts].text, "MOG ARCADE")
+	t.equal("a sign band reading the venue's name", plan.texts[#plan.texts].text, "AURA ARCADE")
 
 	-- Sightline from spawn to the main screen (section 12) against every plan part and mesh ------------------------------------------
 	local eye = { layout.spawn.x, 5, layout.spawn.z }

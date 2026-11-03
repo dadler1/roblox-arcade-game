@@ -104,9 +104,9 @@ return function(t)
 		onlyPresets("match sign", MogScript.matchSign(if ws then ws else nil, names))
 	end
 	onlyPresets("hint", MogPedestals.hint("Aura"))
-	t.equal("Aura Farm beats Disrespect", MogPedestals.hint("Aura"), "beats Disrespect")
+	t.equal("Flex beats Disrespect", MogPedestals.hint("Aura"), "beats Disrespect")
 	t.equal("Disrespect beats Goofy", MogPedestals.hint("Disrespect"), "beats Goofy")
-	t.equal("Goofy beats Aura Farm", MogPedestals.hint("Goofy"), "beats Aura Farm")
+	t.equal("Goofy beats Flex", MogPedestals.hint("Goofy"), "beats Flex")
 	t.check(
 		"the hint shows for the first mogs only",
 		MogPedestals.hintsOn(0) and MogPedestals.hintsOn(Config.MogStage.HintMogs - 1) and not MogPedestals.hintsOn(Config.MogStage.HintMogs)
@@ -120,7 +120,7 @@ return function(t)
 	t.equal("a forfeit read has no effect line", MogScript.effectSign({ reason = "forfeit", winnerSeat = 1 }), nil)
 	t.equal("nobody wins a wash", MogScript.wonSign({ winnerSeat = nil }, names), nil)
 	t.equal("the winner's name goes in the sign", MogScript.wonSign({ winnerSeat = 2 }, names).text, "Pixel Pete takes the read")
-	t.equal("no negative line names a loser", MogScript.matchSign(1, names), "Ava wins the mog")
+	t.equal("no negative line names a loser", MogScript.matchSign(1, names), "Ava wins the aura battle")
 
 	-- Server messages, built the way MogService builds them -----------------------------------------------------------
 	local marks = { Vector3.new(137.4, 0.7, -20), Vector3.new(142.6, 0.7, -20) }

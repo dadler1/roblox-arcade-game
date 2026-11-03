@@ -517,8 +517,8 @@ end
 -- statements only: a finished match reads "<winner> advances".
 function TournamentRules.screenLines(view: any): { title: string, timerHeader: string, timer: string, bracket: { string } }
 	local lines = {
-		title = "MOG ARENA",
-		timerHeader = "NEXT MOG",
+		title = "AURA ARENA",
+		timerHeader = "NEXT BATTLE",
 		timer = "--:--",
 		bracket = { "Semi 1: TBD", "Semi 2: TBD", "Final: TBD" },
 	}
@@ -527,7 +527,7 @@ function TournamentRules.screenLines(view: any): { title: string, timerHeader: s
 			lines.timer = TournamentRules.clock(view.nextIn)
 		end
 	elseif view.phase == "signup" then
-		lines.title = "MOG TOURNAMENT"
+		lines.title = "AURA TOURNAMENT"
 		lines.timerHeader = "SIGN-UP"
 		lines.timer = TournamentRules.clock(view.signupLeft or 0)
 		lines.bracket = {
