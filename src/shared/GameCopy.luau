@@ -1,0 +1,343 @@
+--!nonstrict
+-- Every player-visible string of the game screens (card games-ui-overhaul, slice GS0), from the UI brief's copy table
+-- (docs/ui/games-ui-overhaul.md). Pure, so a Lune spec (tests/specs/gamecopy.spec.luau) can count the words: sentence
+-- case, at most 8 words a sentence, a button is one word, no emoji, no text arrows. Names and numbers are exempt from the
+-- word count (a token with no letter is not a word). Pictograms are drawn icons; only their captions live here.
+--
+-- Also here: the client-side mapping of the server's Results notes to 5 words or fewer (decision D6a: the server's
+-- strings are not changed; the card shows the short form). The server strings it knows are in src/server/TicketService
+-- (payMatch, payCapped); anything else falls back to its first 5 words.
+
+local GameCopy = {}
+
+GameCopy.shell = {
+	you = "You", -- the tag on your own card; never appended to a name
+	yourTurn = "Your turn",
+	theirTurn = "Their turn",
+	leave = "Leave",
+	sure = "Sure?", -- Leave, armed
+}
+
+GameCopy.countdown = { "3", "2", "1", "Go!" }
+
+GameCopy.waiting = {
+	wait = "Waiting for a player",
+	starts = "Starts in", -- followed by the seconds
+	leave = "Leave",
+}
+
+GameCopy.checkers = {
+	hint = "Tap a piece, then a square",
+	chain = "Jump again or tap Done",
+	done = "Done",
+}
+
+GameCopy.mancala = {
+	hint = "Tap a pit to sow",
+	goAgain = "Go again!",
+	capture = "Capture!",
+}
+
+GameCopy.fourInRow = {
+	hint = "Tap a column to drop",
+}
+
+GameCopy.snake = {
+	pictoTouch = "Swipe",
+	pictoKeys = "Arrows", -- only where the keyboard is the input
+	faster = "Faster!",
+	crashed = "Crashed!",
+	newBest = "New best!",
+}
+
+GameCopy.spellVolley = {
+	introFormat = "First to %d", -- Config.SpellVolley.PointsToWin
+	point = "Point!",
+	theirPoint = "Their point",
+}
+
+GameCopy.brickBuddies = {
+	intro = "Keep the ball up together",
+	levelFormat = "Level %d!",
+}
+
+GameCopy.basketToss = {
+	aim = "Aim",
+	hold = "Hold",
+	shoot = "Shoot",
+	shootFlash = "Shoot!",
+	wind = "Wind!",
+	movingHoop = "Moving hoop!",
+	swish = "Swish!",
+	onFire = "On fire!",
+	two = "+2",
+	three = "+3",
+	timeUp = "Time's up!",
+}
+
+GameCopy.runEscape = {
+	jump = "Jump",
+	blast = "Blast",
+	exit = "Exit", -- the pictogram caption and the door sign
+	run = "Run!",
+	bonk = "Bonk!",
+	oops = "Oops!",
+	squashed = "Squashed!",
+	checkpoint = "Checkpoint!",
+	escapedFormat = "Escaped! +%d",
+	lockedIn = "Locked in!",
+}
+
+GameCopy.mountainRacers = {
+	steer = "Steer",
+	practice = "Practice",
+	crash = "Crash!",
+	boost = "Boost!",
+	finish = "Finish!",
+	placeFormat = "%s / %d", -- "2nd / 4"
+	speedFormat = "%d mph",
+}
+
+GameCopy.snackDrop = {
+	catch = "Catch",
+	dodge = "Dodge",
+	stunned = "Stunned!",
+	ten = "+10",
+	fifty = "+50",
+	streakFormat = "%d in a row!",
+	bonk = "Bonk!",
+	thud = "Thud!",
+	timeUp = "Time's up!",
+}
+
+GameCopy.results = {
+	again = "Again",
+	leave = "Leave",
+	done = "Done",
+}
+
+-- The titles the server sends (StationService.payout), shown as they are. Listed so a spec can check they fit.
+GameCopy.serverTitles = {
+	"You win!",
+	"You lose",
+	"Draw",
+	"You forfeited",
+	"Game over",
+	"Time's up!",
+	"Practice run done!",
+	"Out of time",
+	"1st place!",
+	"2nd place!",
+	"3rd place!",
+	"4th place!",
+	"Didn't finish",
+	"You escaped!",
+	"Locked in!",
+	"Your partner left",
+}
+
+-- Keys whose text is a button (one word), and the ones that are whole sentences (at most 8 words). Everything else is a
+-- caption, a pill or a flash word (at most 3 words).
+GameCopy.ButtonKeys = {
+	["shell.leave"] = true,
+	["shell.sure"] = true,
+	["waiting.leave"] = true,
+	["checkers.done"] = true,
+	["runEscape.jump"] = true,
+	["runEscape.blast"] = true,
+	["results.again"] = true,
+	["results.leave"] = true,
+	["results.done"] = true,
+}
+GameCopy.SentenceKeys = {
+	["waiting.wait"] = true,
+	["checkers.hint"] = true,
+	["checkers.chain"] = true,
+	["mancala.hint"] = true,
+	["fourInRow.hint"] = true,
+	["brickBuddies.intro"] = true,
+}
+
+local ORDINALS = { "1st", "2nd", "3rd", "4th" }
+
+function GameCopy.ordinal(n: number): string
+	return ORDINALS[n] or (tostring(n) .. "th")
+end
+
+function GameCopy.firstTo(points: number): string
+	return GameCopy.spellVolley.introFormat:format(points)
+end
+
+function GameCopy.level(n: number): string
+	return GameCopy.brickBuddies.levelFormat:format(n)
+end
+
+function GameCopy.escaped(tickets: number): string
+	return GameCopy.runEscape.escapedFormat:format(tickets)
+end
+
+function GameCopy.place(place: number, count: number): string
+	return GameCopy.mountainRacers.placeFormat:format(GameCopy.ordinal(place), count)
+end
+
+function GameCopy.speed(mph: number): string
+	return GameCopy.mountainRacers.speedFormat:format(mph)
+end
+
+function GameCopy.streak(n: number): string
+	return GameCopy.snackDrop.streakFormat:format(n)
+end
+
+-- A player's name on a card is the name, nothing appended: "You" is its own tag, never "(you)".
+function GameCopy.cardName(displayName: string): string
+	return displayName
+end
+
+-- The board games' one-line hint, or nil.
+function GameCopy.boardHint(gameType: string): string?
+	local group = ({ Checkers = GameCopy.checkers, Mancala = GameCopy.mancala, FourInRow = GameCopy.fourInRow })[gameType]
+	return group and group.hint or nil
+end
+
+-- The intro card's pictogram captions (up to 3). `device` is "touch" or "keys"; `points` is the Bagel Tennis target.
+function GameCopy.pictos(gameType: string, device: string?, points: number?): { string }
+	local keys = device == "keys"
+	if gameType == "Snake" then
+		return { if keys then GameCopy.snake.pictoKeys else GameCopy.snake.pictoTouch }
+	elseif gameType == "SpellVolley" then
+		return { GameCopy.firstTo(points or 3) }
+	elseif gameType == "BrickBuddies" then
+		return { GameCopy.brickBuddies.intro }
+	elseif gameType == "BasketToss" then
+		return { GameCopy.basketToss.aim, GameCopy.basketToss.hold, GameCopy.basketToss.shoot }
+	elseif gameType == "RunEscape" then
+		return { GameCopy.runEscape.jump, GameCopy.runEscape.blast, GameCopy.runEscape.exit }
+	elseif gameType == "MountainRacers" then
+		return { GameCopy.mountainRacers.steer }
+	elseif gameType == "SnackDrop" then
+		return { GameCopy.snackDrop.catch, GameCopy.snackDrop.dodge }
+	end
+	return {}
+end
+
+-- Words a player reads in `text`: whitespace-separated tokens with a letter in them, after the `names` (game, item and
+-- player names) are taken out. The same rule as ArcadeKit.wordCount.
+function GameCopy.words(text: string, names: { string }?): number
+	local rest = text
+	if names then
+		local sorted = table.clone(names)
+		table.sort(sorted, function(a, b)
+			return #a > #b
+		end)
+		for _, name in sorted do
+			if name ~= "" then
+				local from = 1
+				while true do
+					local s, e = string.find(rest, name, from, true)
+					if not s then
+						break
+					end
+					rest = string.sub(rest, 1, s - 1) .. " " .. string.sub(rest, e + 1)
+					from = s + 1
+				end
+			end
+		end
+	end
+	local count = 0
+	for token in string.gmatch(rest, "%S+") do
+		if string.find(token, "%a") then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Every string on the game screens as { key, text, kind } (kind: button, sentence or label), with the formats filled
+-- by sample values (the worst widths: two digits, "4th"). For the spec.
+function GameCopy.entries(): { { key: string, text: string, kind: string } }
+	local out = {}
+	local function add(key: string, text: string)
+		local kind = if GameCopy.ButtonKeys[key] then "button" elseif GameCopy.SentenceKeys[key] then "sentence" else "label"
+		table.insert(out, { key = key, text = text, kind = kind })
+	end
+	local formats = {
+		["spellVolley.introFormat"] = GameCopy.firstTo(3),
+		["brickBuddies.levelFormat"] = GameCopy.level(10),
+		["runEscape.escapedFormat"] = GameCopy.escaped(40),
+		["mountainRacers.placeFormat"] = GameCopy.place(4, 4),
+		["mountainRacers.speedFormat"] = GameCopy.speed(88),
+		["snackDrop.streakFormat"] = GameCopy.streak(5),
+	}
+	for _, group in
+		{
+			"shell",
+			"waiting",
+			"checkers",
+			"mancala",
+			"fourInRow",
+			"snake",
+			"spellVolley",
+			"brickBuddies",
+			"basketToss",
+			"runEscape",
+			"mountainRacers",
+			"snackDrop",
+			"results",
+		}
+	do
+		for key, text in GameCopy[group] do
+			local path = group .. "." .. key
+			add(path, formats[path] or text)
+		end
+	end
+	for i, digit in GameCopy.countdown do
+		add("countdown." .. i, digit)
+	end
+	for i, title in GameCopy.serverTitles do
+		add("serverTitles." .. i, title)
+	end
+	table.sort(out, function(a, b)
+		return a.key < b.key
+	end)
+	return out
+end
+
+-- Results notes ------------------------------------------------------------------------------------------------------------
+
+local NOTE_WORDS = 5
+
+-- The server's Results notes in 5 words or fewer (decision D6a). Known formats (TicketService.payMatch and payCapped):
+--   "Daily limit reached: 60 tickets a day from matches with other players."  to "Daily limit reached"
+--   "No tickets: you've played this opponent a lot today."                    to "No tickets: same opponent today"
+--   "Reduced to 50%: you've played this opponent a lot today."                to "Reduced to 50%: same opponent today"
+--   "Daily Snake limit reached (20 tickets a day)."                           to "Daily Snake limit reached"
+-- Anything else keeps its first 5 words (with an ellipsis when cut). nil and "" give nil.
+function GameCopy.shortNote(note: string?): string?
+	if type(note) ~= "string" or note == "" then
+		return nil
+	end
+	if note:match("^Daily limit reached: %d+ tickets a day from matches with other players%.$") then
+		return "Daily limit reached"
+	end
+	if note:match("^No tickets: you've played this opponent a lot today%.$") then
+		return "No tickets: same opponent today"
+	end
+	local percent = note:match("^Reduced to (%d+)%%: you've played this opponent a lot today%.$")
+	if percent then
+		return ("Reduced to %s%%: same opponent today"):format(percent)
+	end
+	local game = note:match("^Daily (.+) limit reached %(%d+ tickets a day%)%.$")
+	if game then
+		return ("Daily %s limit reached"):format(game)
+	end
+	local tokens = {}
+	for token in note:gmatch("%S+") do
+		table.insert(tokens, token)
+	end
+	if #tokens <= NOTE_WORDS then
+		return note
+	end
+	return table.concat(tokens, " ", 1, NOTE_WORDS) .. "…"
+end
+
+return GameCopy
