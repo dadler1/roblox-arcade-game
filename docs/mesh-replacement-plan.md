@@ -1,0 +1,292 @@
+# Mesh and material replacement plan (staged venue, after VR6)
+
+Status: **plan only, nothing built.** Written 2026-11-03 by agent `meshplan` after Daniel's review of the VR6 screenshots: "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others."
+
+What this is: an inventory of everything in the staged `Workspace.VenueV2` (inspected in Studio, Edit datamodel, after VR6) that is built from plain Parts but is a recognisable real-world thing or a large visible surface, a prioritised replacement plan, the rules the work follows, per-asset specs with `generate_mesh` / `generate_material` prompt drafts, the build approach, risks, a time estimate and three decisions for Daniel.
+
+Read first (applied): `docs/quality-lessons.md` (rows 9, 10, 11, 12, 17, 24, and the new proposed row at the end of this file), `docs/arcade-redesign.md` sections 3, 5 and 6, `docs/venue-aesthetic-map.md`, `docs/design-review-lens.md`, `docs/agent-coordination.md`, the VR3 to VR6 and signs reports (which assets exist and what was rejected), the memory notes on `generate_mesh` limits.
+
+## 0. The headline findings (what Daniel is seeing)
+
+1. **Every floor in the staged venue is flat grey `SmoothPlastic`.** 232 zone `FloorPiece` wedges (about 218,000 sq studs) and 104 `GroundPiece` wedges (166,000 sq studs) carry a colour and nothing else. The `ArcadeCarpet` MaterialVariant exists in `MaterialService`, but it is applied only by the old venue's `Venue.upgradeArcade`; **no VenueV2 code applies it**. That is why the Arcade, the plaza, the sports court and the raceway read as grey concrete in the screenshots. The lobby is one pale colour with grout lines (the VR6 report already flagged "no terrazzo chips"). Only `MaterialService.ArcadeCarpet` exists; there are no other generated materials (the `AssistantMaterials` folder is empty).
+2. **Every wall is a flat slab.** 126 `Wall_*` parts, about 111,000 sq studs of face, plain colour. The entrance tunnel (the first thing a new player walks into) is two flat pink slabs with a grey 3x10x3 box (`Landmark_TunnelTotem`) in front of them.
+3. **69 cabinet stools are grey 2.4 x 0.8 x 2.4 slabs** (the stations' `Seat` parts: Snake 10, Brick Buddies 20, Run Escape 13, Snack Drop 9, Mountain Racers 8, Spell Volley 6, Basket Toss 3) next to the generated cabinets. At 5 studs they are the single most "unfinished" thing next to a good cabinet. 18 more seats are the board tables' wood boxes.
+4. **The diner is part-built:** the counter (23 parts: boxes and a cylinder footrail), 6 stools (4 cylinders each), 4 round tables (11 parts each: cylinders), 2 booth tables, the back bar, checker floor (24 flat parts), wainscot.
+5. **Whole zones are still grey blockout:** Show Lounge (a stage deck, a ramp and a purple box), Jam Rooms (a magenta box), Sky Climb (a green 10x62x10 box and a green cube), Back Hall (one grey cube), the Retro Corner's CRT cluster (a yellow box), the Party Room sign (an orange box), the Video Alley and Sports totems (boxes), the Champions wall (a box). 14 `Landmark_*` boxes are still opaque blockout.
+6. **Triangle truth.** The `Tris` attributes on stamped models add up to **586,500** (122 models), plus 159 crowd fans at 1,800 = **286,000**, plus the arena's truss and rails, the `Fighter` shells, hoops and air hockey (no `Tris` attribute; estimate 100,000 to 150,000). The staged venue is about **0.95 to 1.0 million placed triangles against the 700k target** (section 4 says what to do about it). The biggest single lines are 8 `CabinetB` (120,000), the fans (286,000) and 17 pastel upright shells (54,000).
+
+## 1. Inventory
+
+Visibility: **S** = in the spawn / first-impression path or on every player's path; **C** = common (seen by most players in the first minutes); **D** = detail or a side zone. Counts are instances in the staged venue today. "Parts now" counts BaseParts. Screenshot ids are in section 9 (folder and prefix there).
+
+### 1a. Surfaces (materials, not meshes)
+
+| # | What | Zone(s) | Count / area | How it is built now | Vis. | Proper replacement | Template / material |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 | Arcade carpet (the Arcade, plaza, tunnel lip, Video Alley, Party Room, Retro Corner, Raceway, Sports Court, photo corner, Prize Hall) | arcadeNeon family | most of the 218k sq studs of zone floors | flat grey SmoothPlastic wedges (Arcade 0.32 grey; others 0.46 grey) | **S** | the existing `ArcadeCarpet` MaterialVariant applied to every Arcade-family `FloorPiece`, tinted per zone with the part Color (Carpet `#120E22` base; Plum for the Prize Hall; deep violet for the photo corner) | `MaterialService.ArcadeCarpet` (exists), apply only |
+| S2 | Lobby floor (terrazzo) | Lobby | 1 wedge (40 x 478), about 19,000 sq studs, plus 47 `Floor` dressing parts (grout lines, compass, runner) | one pale `#E9E2D6`-ish colour, 23 grout line parts | **S** | `Terrazzo` MaterialVariant (Lilac base `#DAD2EE` with Pearl, LilacDeep, Magenta and Coral chips). The grout parts go (23 parts saved); runner, compass, thresholds stay | new `MaterialService.Terrazzo` |
+| S3 | Food court tile floor | FoodCourt | 1 wedge (67 x 74) + 24 checker parts | white plain floor with 24 flat teal squares | C | `DinerTile` MaterialVariant: Pearl and teal checker, small tile; the 24 checker parts go (-24 parts) and the lobby-side wainscot also uses it | new `MaterialService.DinerTile` |
+| S4 | Board Cafe floor | BoardCafe | 1 wedge | `Wood` material, a large natural plank texture | C | `CafePlanks` MaterialVariant in Rosewood tones (the Roblox Wood texture is tiled huge and orange; the palette says plum-leaning brown) | new `MaterialService.CafePlanks` |
+| S5 | Stage floors: Show Lounge deck and ramp, arena stage, thrust, runway | ShowLounge, MogArena | StageDeck 30 x 44, Thrust 50 x 21, stage and wing decks | flat grey / violet SmoothPlastic | C (arena) / D | `StageGloss`: dark glossy stage with a faint reflective grain | new `MaterialService.StageGloss` |
+| S6 | Black rubber: pit, ramps, aprons, ChallengePad | MogArena, Video Alley | pit about 3,000 sq studs | grey SmoothPlastic | C | `BlackRubber`: fine pebbled rubber with a slight sheen | new `MaterialService.BlackRubber` |
+| S7 | Lane wood / court | SportsCourt | 1 wedge (47 x 26) + lane lines | grey SmoothPlastic | D | `LaneWood`: varnished maple boards | new `MaterialService.LaneWood` |
+| S8 | Walls, Arcade side (dark) | Arcade, tunnel, Video Alley, Prize Hall, Back Hall | most of the 126 `Wall_*` parts | flat colour slabs | **S** | one `WallPanel` MaterialVariant (subtle vertical panel seams and a faint plaster grain), tinted per zone by Color (Wall `#1A1430`, Plum, Violet, ...). A dado band is a part strip only where a zone needs it | new `MaterialService.WallPanel` |
+| S9 | Walls, daylight side (lobby, cafe, diner) | Lobby, FoodCourt, BoardCafe | the lobby's 5 shell walls, the cafe and diner walls (the wainscots are parts and stay) | flat colour (Pearl / Blush) | **S** (lobby) | the same `WallPanel` variant with a light tint (Blush, Pearl), so the 10-variant cap holds | `WallPanel` + Color |
+| S10 | Columns, pilasters, truss steel | Arcade, tunnel, Raceway, Dome | 16 columns (`DomeColumn` 8, `RacewayColumn` 4, `TunnelPilaster` 2, `GoldPilaster` 2), 12 dome ring pieces | flat Trim box columns (the tunnel's two are bright pink slabs) | **S** (tunnel) / C | `BrushedMetal` MaterialVariant plus a collar and base from parts or the `Pilaster` template; neon band as a part | new `MaterialService.BrushedMetal` |
+| S11 | Arena tiers and aisles | MogArena | 4 tier sectors (3 tiers each), about 125 `Bowl` parts | grey wedge slabs with cyan LED strips; fans stand on them | C | `StadiumTier`: ribbed concrete with seat rows (or a single `StadiumTier` variant); the tier fronts stay parts | new `MaterialService.StadiumTier` |
+
+That is **10 MaterialVariants** in all (`ArcadeCarpet`, `Terrazzo`, `DinerTile`, `CafePlanks`, `StageGloss`, `BlackRubber`, `LaneWood`, `WallPanel`, `BrushedMetal`, `StadiumTier`), exactly the cap in `docs/arcade-redesign.md` section 5. Do not add an 11th; share through tint.
+
+### 1b. Furniture and props built from plain parts
+
+| # | What | Zone | Count | Built now (parts each) | Size | Vis. | Proper replacement | ArcadeKit template | Parts saved |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F1 | **Arcade stool** (the `Seat` of every cabinet station) | Arcade-wide | 69 (Snake 10, Brick Buddies 20, Run Escape 13, Snack Drop 9, Mountain Racers 8, Spell Volley 6, Basket Toss 3) | 1 grey slab 2.4 x 0.8 x 2.4 on a short post (the Seat) | 2.4 wide, 1.6 tall | **S** (the plaza's 10 Snake stools are in the first view of the Arcade) | generated chunky padded stool (round or rounded-square seat, a short post, a round foot), a visual skin over the kept `Seat` (like the cabinet shells): the Seat stays transparent, same name, size and position | `ArcadeStool` (1 mesh) | 0 (the Seat stays; +69 mesh parts); gets the look |
+| F2 | **Snack bar counter** | FoodCourt | 1 (30 long) | 23 parts: body, stripe, 4 seams, chrome edge, teal top, cylinder footrail, 2 caps, 3 napkin boxes, 6 sauce cylinders, soft-serve machine (3 boxes) | 30 x 4.2 x 4 | **S** (seen from the lobby gate and the hall door; Daniel named it) | counter built from **5 generated modules** (6 studs each) plus the two end caps and the teal top as parts; soft-serve machine and a napkin dispenser as small meshes. The generator failed twice at a whole counter (strategy in section 6) | `CounterModule`, `SoftServeMachine` | 23 -> about 14 |
+| F3 | **Snack stools** (the SnackStool seats keep names, tags and prompt) | FoodCourt | 6 | 4 parts each (base, pole, cushion, rim): 24 cylinders | 1.9 wide, 3.4 tall | **S** (Daniel named it) | generated chrome-and-red-vinyl swivel stool, skin over the invisible kept `SnackStool1..6` | `DinerStool` | 24 -> 6 |
+| F4 | Diner table + 3 stools (4 sets) | FoodCourt | 4 | 11 parts each (top, edge, post, base, sauce, 3 stools with poles): 50 parts total in `Tables` | 9.2 across | C | generated `DinerTableSet` (round teal-top table with chrome rim and 3 stools, like the accepted `CafeTableSet`) | `DinerTableSet` | 44 -> 4 |
+| F5 | Diner booth tables | FoodCourt | 2 (the 4 booth seats are already generated) | 5 parts each: top, edge, post, napkins, sauce | 5.2 x 4.6 | D | `DinerBoothTable` small mesh, or leave (P3) | `DinerBoothTable` | 10 -> 2 |
+| F6 | **Board tables** (Checkers, Mancala, Four in Row: the 9 game tables) | BoardCafe | 9 | 8 parts each: top box 6 x 0.4 x 5, a 1x2.4x1 square leg, two chair backs, two chair bases, 2 `Seat`s | 6 x 5 top, 3.2 tall | **C** (VR6 screenshot: floating bricks) | `BoardTable` (one table: a rectangular top with a rim, a turned pedestal) as a skin under the kept `TableTop` (the boards and pieces still sit on `TableTop`), and `BoardChair` (one chair, reused for 18 seats) as a skin over the kept `Seat1/Seat2` | `BoardTable`, `BoardChair` | 72 -> 27 meshes and 9 hidden tops |
+| F7 | Benches | Lobby 8, Arcade 15, Prize Hall claw slots 6, photo corner 3 | 31 (46,500 tris) | already a generated `Bench` (3 parts), but **blue and pink** (the one off-palette piece: VR6 finding) | 3.6 x 2.4 x 1.7 | **S** (lobby) | re-roll in the palette (Violet / Plum seat, Coral or Magenta trim); the generator cannot retexture, so a new roll | `BenchB` | 0 |
+| F8 | Bins | Lobby 3, Arcade 12 | 15 | generated `Bin` (blue) | 2 x 2.5 | C | keep; re-roll only with the benches if the palette check fails | (`Bin`) | 0 |
+| F9 | Prize shelves + stock | PrizeHall | 3 units, 69 parts | wood boxes and shelves, boxes, tins and plush "shapes" as blocks and cylinders (12 per unit) | 8 wide each | C | 4 generated plush toys (a bear, a bunny, a duck, a dino; <= 500 tris each) and 2 gift-box meshes replace the block "plush"; the shelf unit itself can stay parts (P3) or become one `PrizeShelf` mesh | `PlushA..D`, `GiftBox` | 36 -> 36 meshes (look) |
+| F10 | **Prize wheel (the physical one)** | PrizeHall | 1 | 22 parts (disc, rim, pegs, pointer, dais, posts, glow) | 20 across, 22 tall | **S** (the hall's centrepiece, and Daniel's "wheel" feature) | a hero frame: generated rim with bulbs, a pointer and two side posts, the face and its SurfaceGui kept as plain parts so the spin logic and the odds plinth are untouched. Hero candidate for the 3D modeler | `WheelFrame` (hero) | 22 -> 8 |
+| F11 | Stage deck, proscenium and runway | ShowLounge | 1 stage 30 x 44 x 4, a ramp, a 3 x 30 x 44 purple box | blockout | 30 x 44 | C (Show Lounge is the west wing's anchor) | VR7: parts + `StageGloss`, a generated DJ booth and speaker stacks (section 3, batch 3) | see VR7 list | n/a |
+| F12 | **Cafe shelves** | BoardCafe | 2 units, 48 parts | wood boards and 30 coloured boxes (plain colour) | 14 x 12 | D | keep; swap the boxes for 3 generated box variants if time | `GameBox` x3 | 30 -> 30 meshes (look) |
+| F13 | Dice sculpture | BoardCafe | 1 (3 dice, 28 parts: cubes plus flat disc pips) | cubes | 8.4 tall | D | keep (a die is a cube; the pips are fine); add a `Plastic` bevel only if time | n/a | 0 |
+| F14 | Lobby skylights | Lobby | 6 (48 parts) | frame and glass slabs | 24 x 15 each | C (overhead, always in view at spawn) | keep as parts; they read right at distance | n/a | 0 |
+| F15 | Storefront gates, wayfinding blades, SNACK BAR sign | Lobby, FoodCourt | 3 gates (118 parts), 3 blades (103 parts), signs | parts: lightboxes and neon tubes | big | S | **keep**: signs are objects built correctly (lessons 13 to 15); the gate frames could take `BrushedMetal` instead of flat teal, a P3 | none | 0 |
+| F16 | Facade arch, Memphis shapes, loop LEDs, gold path | Arcade | 73 + 230 + 147 + 12 parts | Neon bars and tubes | 66 wide | S | **keep**: neon is built from Neon parts by rule (glow is never baked) | none | 0 |
+| F17 | Tunnel totem and the tunnel's pilasters | EntranceTunnel | 1 grey box + 2 pink slabs | 3x10x3 grey block, 2 pink wedges/slabs | 3 x 10 | **S** (first 20 seconds) | a neon pylon from parts done properly (a fluted `BrushedMetal` column, a Magenta tube band, a base) plus `WallPanel` on the tunnel walls | none (parts + S8, S10) | 3 -> about 8 (better) |
+| F18 | Reserved slots (Mole Mallet, Target Gallery, Bottle Splash, Ramp Roll, Shuffle Slide, Tower Stack, spare racer rigs) | Arcade-wide | 24 translucent plates (30% see-through, 5 to 36 studs long) | one flat glass-like plate each | big flat rectangles | C (they read as empty glass squares on the floor) | become floor decals: a `Carpet` patch with a thin outline, or removed until their game exists. **Claw slots stay peach platforms with a bench**, no claw prop (aesthetic-map rule 7) | none | 24 plates become decals |
+| F19 | Arena tiers and bleachers | MogArena | 4 sectors x 3 tiers | slab wedges with cyan LED lines; 159 fans stand on them | big | C | `StadiumTier` material (S11); optional `BleacherSeat` strip mesh P3 | (S11) | 0 |
+| F20 | Arena mouth stanchions and ropes | MogArena | 0 built (plan said posts and rope) | none | 6 posts | D | `Stanchion` mesh (post with a rope hook) + a rope as a curved part | `Stanchion` | +6 |
+| F21 | Ceiling props: skylight lights, pendant lamps, hanging Memphis | Lobby, Cafe, Diner | 12 pendants (parts: cable, shade, bulb) | cylinders | 3 to 4.4 across | D | keep; they read as lamps | none | 0 |
+| F22 | CRT cluster | RetroCorner | 1 yellow box 10 x 6 x 10 | blockout | 10 x 6 | C (the corner's landmark) | `CRTCluster` hero: 6 chunky CRT sets hung back to back | `CRTCluster` | 1 -> 1 mesh (+3 cable parts) |
+| F23 | Giant joystick, mascot, muncher, photo booths, vending, prize counter, cabinets, hoops, hockey | various | meshes already | n/a | n/a | n/a | **done** (VR2 to VR5); only re-rolls to cut triangles (section 4) | n/a | n/a |
+
+### 1c. Zones that are not built yet (what VR7 will need so it is built right first time)
+
+The aesthetic map names the prop family for each; none of it exists. These are listed in section 3 as batch 3 and should be *built with the materials of batch 1 already in place*, not on grey.
+
+| Zone | Today | VR7 needs (props) | Surfaces |
+| --- | --- | --- | --- |
+| Show Lounge | StageDeck, StageRamp, a purple 3x30x44 box | proscenium arch (parts, neon), **DJ booth (hero mesh)**, speaker stacks x6, runway edge, couch terrace: **LoungeCouch x6**, **LoungePouf x8**, a disco ball (procedural spheres, a mirror-ball Material or a generated mesh), spot cans (existing `SpotCan`), truss (existing) | StageGloss, WallPanel (Purple tint), carpet on the sunken dance floor |
+| Jam Rooms (2 rooms) | a magenta 10x34x2 box (`GuitarSign`) | **amp x6, speaker x4, keytar x3, drum kit x2, mic stand x2** (small meshes), acoustic wall panels (parts + material), a window (glass part) | WallPanel, carpet |
+| Sky Climb | a green 10x62x10 box, a green cube; the climbing spiral exists elsewhere in code | **tower shell**: tapered tower with ledges (procedural/parts), **beacon star** (Neon parts; a generated star mesh is optional), cloud shapes x6 (`CloudPuff` mesh), perch | BrushedMetal, WallPanel (Teal) |
+| Back Hall | one grey 6x6x6 cube | **crate stacks x6, shelving x4**, a locked-door look (parts) | Concrete-ish WallPanel tint |
+| Retro Corner | grey floor, 9 cabinets, a yellow box | **CRTCluster hero**, beanbags x6, string bulbs (parts) | Carpet tint (Sun accents) |
+| Party Room | an orange sign box, 7 cabinets | **balloon clusters x6**, bunting (parts), open party tables x3 | Carpet tint, glass walls (exist) |
+| Video Alley | a violet 6x26x6 totem | light-lock baffles (parts), floor arrows (parts), haptic-style frames (parts) | BlackRubber |
+| Sports Court | a cyan 4x24x4 totem | **ball racks x3**, a scoreboard (existing `Scoreboard` template, rejected for the arena but fine here), bench rows (`Bench`) | LaneWood |
+| Back-of-arena Backstage and the Champions wall | a grey wall and a 40 x 10 box | control desk (parts), trophy wall: plaque rows (SurfaceGui) | WallPanel |
+
+## 2. Prioritised batches
+
+**P1 = batch 1:** the spawn / first-impression path and everything Daniel named. **P2 = batch 2:** common. **P3 = batch 3 (VR7) and detail.**
+
+### Batch 1 (P1): floors, walls, stools, counter, board tables
+
+Goal: after batch 1 the first 90 seconds (spawn, lobby, tunnel, plaza, the Snake stools, the snack bar, the board cafe) contain no grey blockout and no box furniture.
+
+| Order | Item | What | Source | Gen. rolls (est.) |
+| --- | --- | --- | --- | --- |
+| 1 | S1 | Apply `ArcadeCarpet` to every Arcade-family floor (no generation: code only) | existing | 0 |
+| 2 | S2, S3, S4 | `Terrazzo`, `DinerTile`, `CafePlanks` | `generate_material` | 3 to 6 |
+| 3 | S8, S9, S10 | `WallPanel`, `BrushedMetal` | `generate_material` | 2 to 4 |
+| 4 | F17 | tunnel pylon and pilasters redone (parts + materials) | parts | 0 |
+| 5 | F1 | `ArcadeStool` (x69) | `generate_mesh` | 2 to 3 |
+| 6 | F3 | `DinerStool` (x6, SnackStool skins) | `generate_mesh` | 2 to 3 |
+| 7 | F2 | `CounterModule` (x5) + `SoftServeMachine` | `generate_mesh` | 4 to 8 (the risky one) |
+| 8 | F6 | `BoardTable` (x9) + `BoardChair` (x18) | `generate_mesh` | 4 to 6 |
+| 9 | S5, S6 | `StageGloss`, `BlackRubber` (needed by the arena and by VR7, cheap to do now) | `generate_material` | 2 to 4 |
+
+Counts: **6 new mesh templates** (about 15 rolls), **8 new materials** (about 12 rolls), 1 apply-only. Triangles: about +128,000 placed (section 4).
+
+### Batch 2 (P2): common furniture and the palette fix
+
+| Item | What | Source |
+| --- | --- | --- |
+| F4 | `DinerTableSet` x4 | `generate_mesh` |
+| F7 | `BenchB` re-roll in the palette (replaces 31 benches) | `generate_mesh` |
+| F9 | `PlushA..D`, `GiftBox` for the prize shelves | `generate_mesh` |
+| F10 | `WheelFrame` hero (try `generate_mesh`; 3D modeler candidate) | `generate_mesh` or 3DM |
+| S7, S11 | `LaneWood`, `StadiumTier` | `generate_material` |
+| F18 | reserved slot plates become decals | code |
+| F20 | `Stanchion` x6 for the arena mouth | `generate_mesh` |
+| F8 | `Bin` re-roll only if the palette check fails | `generate_mesh` |
+| Triangle cuts | `CabinetB` and `Fighter` re-rolled at 6,000 or less; crowd fan re-rolled at 700 (section 4) | `generate_mesh` |
+
+Counts: about 12 templates (about 28 rolls), 2 materials.
+
+### Batch 3 (P3): VR7 props and detail
+
+Built together with VR7 (the Show Lounge, Jam Rooms, Sky Climb and Back Hall), so VR7 uses materials and props from the start. About 16 templates: `DJBooth` (hero), `SpeakerStack`, `Amp`, `Keytar`, `DrumKit`, `MicStand`, `LoungeCouch`, `LoungePouf`, `CRTCluster` (hero), `Beanbag`, `BalloonCluster`, `PartyTable`, `CrateStack`, `ShelvingUnit`, `BallRack`, `CloudPuff`, plus `WaterFountain` (the plan's prop list). About 35 rolls. Plus parts for the proscenium, the tower, the baffles and the bunting.
+
+## 3. Per-asset specs and prompt drafts
+
+### 3a. The prompt form (every mesh prompt)
+
+> `<single clear noun phrase>, one piece. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: <the hexes for this asset>. Reference proportions: <W> wide, <H> tall, <D> deep (ratio). Closed on all sides, nothing floating, complete from the front, back, left and right, symmetric left and right. No <list the things it must not become>.`
+
+Tool settings for each: `maxTriangles` as in the table; `size` = the target bounding box in studs; `segmentation: "explicit"` with `partNames` (max 8); run `async: true`, 2 to 3 at a time (rate limit: 5 at once produced "Too Many Requests").
+
+**Palette (colours from the palette):** `docs/venue-palette.md` is being written by the palette agent as this plan is written and does not exist yet. **Before generation, paste the final hexes from that doc into each prompt.** Draft from `src/shared/VenuePalette.luau` (untracked, may change): Ink `#0B0914`, Carpet `#120E22`, Wall `#1A1430`, Body `#191928`, Trim `#2C2446`, Plum `#362242`, Violet `#503E82`, Lilac `#DAD2EE`, LilacDeep `#B4AAD6`, Pearl `#F4F0FA`, Blush `#F0D0CC`, Rosewood `#7C545A`, RosewoodLight `#AA786C`, RosewoodDark `#563844`, CoralDeep `#C8484C`, Steel `#BEC4DE`, Chain `#504A68`, Magenta `#FF3CC8`, Coral `#FF705C`, Peach `#FFAC70`, Pink `#FF78BE`, Lime `#50FF8C`, Sun `#FFD23C`, Purple `#A064FF`, Orange `#FF8C32`, Cyan `#3CE6FF` (thin glow lines only, never a surface), Gold `#FFC440` (tickets only). The prompts below name tokens; swap in the hexes. Sub-aesthetic per asset comes from `docs/venue-aesthetic-map.md`.
+
+### 3b. Mesh specs (batch 1 first)
+
+| Template | Sub-aesthetic | Size (studs) and tris | partNames | Prompt draft (palette tokens named; paste hexes) |
+| --- | --- | --- | --- | --- |
+| `ArcadeStool` (F1, x69) | arcadeNeon | 2.4 x 1.7 x 2.4, <= 900 tris | seat, post, foot | "An arcade stool, one piece: a fat round padded seat cushion on a short thick post and a round flat foot. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: seat Violet, post Body, foot Trim, thin Magenta piping round the seat edge. Seat top is flat and level. Closed from every side, symmetric all round. No backrest, no cushion buttons, no wheels." Two more rolls with Plum and Coral seat colours give a 3-look pool (quality lesson 12). |
+| `DinerStool` (F3, x6) | diner | 1.9 x 3.4 x 1.9, <= 1,200 tris | cushion, rim, pole, foot | "A retro soda-bar swivel stool, one piece: a round red vinyl seat, a chrome rim ring round it, a slim chrome pole and a wide round chrome foot. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: seat CoralDeep, chrome parts Steel. Tall about 1.8 times its width. Closed from every side, symmetric all round. No backrest, no footrest." |
+| `CounterModule` (F2, x5) | diner | 6 x 4 x 3.5 (long side 6), <= 2,500 tris | front panel, top slab, chrome rim, footrail | "A long low rectangular cabinet, one piece, 1.7 times as long as it is tall: a flat teal top slab with a chrome rim round its edge, a vertical red panelled front with one white horizontal stripe and a chrome round bar low along the front, plain closed ends and a plain closed back. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: front CoralDeep, stripe Pearl, top a soft teal, rim Steel. **No seats, no cushions, no stools, no chairs, no benches, no cutouts.**" (Describe it as a cabinet by shape; never use the words diner, booth, seat or counter in the prompt: those words produced a booth twice.) |
+| `SoftServeMachine` (F2) | diner | 2.8 x 3.6 x 2.4, <= 1,500 tris | body, hood, spout | "A small soft-serve dispenser machine, one piece: a chrome box body, a red hood on top, one white nozzle at the front. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: body Steel, hood CoralDeep, nozzle Pearl. Closed from every side." |
+| `BoardTable` (F6, x9) | boardCafe | 6.4 x 3.0 x 5.4, <= 1,500 tris | top, rim, pedestal, foot | "A wooden game table, one piece: a flat rectangular top with a slightly raised rim all round, one thick turned pedestal and a flat square foot. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: top RosewoodLight, rim and pedestal Rosewood, foot RosewoodDark. Closed from every side, symmetric left and right. No chairs, no board, no pieces, no drawers." (The skin stands under the kept `TableTop`; the top surface must be flat at 2.8.) |
+| `BoardChair` (F6, x18) | boardCafe | 2.2 x 3.2 x 2.2, <= 1,000 tris | seat, back, legs | "A small wooden chair, one piece: a square padded seat, four short legs and a low curved backrest. Chunky rounded stylised, flat hand-painted, no text, no logos. Colours from the palette: wood Rosewood, seat Sun or Coral (two rolls, one per side colour). Closed, complete from every side." |
+| `DinerTableSet` (F4) | diner | 9 x 3.4 x 9, <= 3,000 tris | table top, rim, pedestal, stools | "A round retro soda-bar table with three chrome stools around it, one piece (like the cafe table set). Teal top, chrome rim, one chrome pedestal; stools with red vinyl seats. ..." (the accepted `CafeTableSet` prompt, recoloured) |
+| `BenchB` (F7) | arcadeNeon / lobby | 3.6 x 2.4 x 1.7, <= 1,200 tris | seat, back, legs | "A padded bench, one piece: a long rounded seat cushion and low backrest on two chunky dark legs. ... Colours from the palette: cushion Violet (a Plum roll for the Prize Hall), legs Body, thin Magenta piping." |
+| `PlushA..D`, `GiftBox` (F9) | prizeHall | 1.2 to 1.6 each, <= 500 tris | (none: `segmentation: "none"`) | "A cute round teddy bear plush toy, one piece, ..." one animal per roll; palette tints Pink, Peach, Lime, Sun. |
+| `WheelFrame` (F10, hero) | prizeHall | 20 x 22 x 3, <= 10,000 tris | rim, bulbs, pointer, posts | "A game-show prize wheel frame with NO wheel face: a thick round rim ring with a ring of round bulbs, two chunky side posts, a heavy base and a red pointer flapper at the top. ... Colours from the palette: rim Plum, bulbs Peach, posts Body, pointer Coral. The middle of the ring is empty (open)." Face stays plain parts and SurfaceGui. |
+| `Stanchion` (F20) | mogStage | 0.8 x 3.2 x 0.8, <= 600 tris | post, base | "A rope stanchion post, one piece: a round base, a slim chrome pole and a round chrome knob with a hook." |
+
+**Batch 3 (VR7) drafts** (same form, palette tokens): `DJBooth` hero (showJam, 8 x 4.5 x 4, <= 8,000 tris: "a DJ desk with two turntable platters, a mixer panel and a front panel, closed on every side, no text"; Purple and Trim with Magenta edge); `SpeakerStack` (2 x 5 x 2, <= 2,000: a tall black speaker cabinet with two round cones); `Amp` (2 x 2.2 x 1.4, <= 1,500: a guitar amplifier with a front grille and three knobs); `Keytar` (3 x 1 x 1, <= 1,500: a toy keyboard guitar, one piece); `DrumKit` (6 x 4 x 6, <= 3,000: a toy drum kit, chunky); `LoungeCouch` (7 x 2.8 x 3, <= 2,000: a curved velvet couch, Plum with Magenta piping); `LoungePouf` (2 x 1.4 x 2, <= 800); `CRTCluster` hero (10 x 6 x 10, <= 6,000: six chunky old CRT TV sets joined back to back, hung from one bracket, screens empty; Sun and Orange); `Beanbag` (3 x 2 x 3, <= 800); `BalloonCluster` (3 x 6 x 3, <= 1,500: five round balloons tied with strings, Orange, Sun, Magenta); `PartyTable` (6 x 3 x 6, <= 1,500); `CrateStack` (5 x 5 x 5, <= 1,000: three wooden crates, plain, no text); `ShelvingUnit` (6 x 8 x 2, <= 2,000: a metal storage shelf with 3 boards, a few boxes); `BallRack` (4 x 4 x 2, <= 1,500: a ball rack with six round balls, Orange and Sun); `CloudPuff` (8 x 4 x 5, <= 1,500: a soft chunky cloud, Pearl with a Lime underglow part); `WaterFountain` (2.5 x 4 x 2.5, <= 1,500).
+
+### 3c. Material specs (`generate_material`: `baseMaterial`, `materialPattern`, `materialDescription`, `materialId`)
+
+| Variant | baseMaterial | pattern | Description draft (palette in the words; tint with the part Color) |
+| --- | --- | --- | --- |
+| `ArcadeCarpet` | Carpet | exists | keep; apply only |
+| `Terrazzo` | Marble (or Concrete) | Organic | "Polished terrazzo floor, pale lilac base (Lilac) with small chips in Pearl, LilacDeep, Magenta and Coral, flat and glossy, no text, tileable" |
+| `DinerTile` | CeramicTiles | Regular | "Small square retro tiles in a checker of Pearl and soft teal, thin grey grout, glossy, tileable" |
+| `CafePlanks` | WoodPlanks | Regular | "Warm plum-brown wooden floor planks (Rosewood), subtle grain, thin dark seams, matte varnish, tileable" |
+| `StageGloss` | SmoothPlastic | Regular | "Dark glossy stage floor (Ink to Wall), faint reflective grain, very subtle plate seams, tileable" |
+| `BlackRubber` | Rubber | Organic | "Black rubber gym floor with a fine pebble grain, slight sheen, tileable" |
+| `LaneWood` | Wood | Regular | "Varnished light maple basketball-court boards, thin seams, tileable" |
+| `WallPanel` | Plaster | Regular | "Smooth painted wall with very subtle vertical panel seams every 4 units and a faint plaster grain, neutral light grey so a tint colours it, tileable" |
+| `BrushedMetal` | Metal | Regular | "Brushed steel with fine vertical streaks, neutral grey, tileable" |
+| `StadiumTier` | Concrete | Regular | "Ribbed stadium concrete with shallow seat-row grooves, neutral grey, tileable" |
+
+Materials are made neutral and tinted with the part's Color where one variant serves several zones (the part Color multiplies the colour map; **test that on one wedge before applying to all** and set `StudsPerTile` to 8 to 12 per surface so the tile size reads: a 6-stud tile on a 478-stud lobby shows its repeat).
+
+## 4. Triangle and part budget
+
+`docs/arcade-redesign.md` section 5: placed mesh triangles 700k for the venue, 250k streamed in at the worst view, unique 250k. **The staged venue is above 700k already: about 0.95 to 1.0M** (section 0). Studio has no per-view triangle counter; the declared `Tris` attributes are the only number, so the 250k-at-worst-view target is unmeasured. Rules for the new work:
+
+| Class | Cap | Used for |
+| --- | --- | --- |
+| **Repeated props: LOW-poly, <= 3,000** (preferably <= 1,200) | stools (900 / 1,200), chairs (1,000), plush (500), stanchion (600), benches (1,200), bins (<= 1,000), amps, poufs | anything placed 10 or more times |
+| Medium: <= 6,000 | table sets, booths, counter modules (2,500), couches, shelves, `CRTCluster` | placed 2 to 9 times |
+| **Heroes: <= 12,000, at most 5 total** | `WheelFrame`, `DJBooth`, `CRTCluster`, `PrizeCounter` (exists, 15,000), `GiantJoystick2` (exists, 12,000) | one of a kind and on a main sightline |
+| Fans | <= 700 | 159 placed |
+
+Batch triangle impact (placed, by `maxTriangles`):
+
+| Batch | Adds | Cuts (re-rolls and swaps) | Net |
+| --- | --- | --- | --- |
+| 1 | ArcadeStool 69 x 900 = 62,100; DinerStool 6 x 1,200 = 7,200; CounterModule 5 x 2,500 + machine 1,500 = 14,000; BoardTable 9 x 1,500 = 13,500; BoardChair 18 x 1,000 = 18,000; **about +115,000** | none | +115,000 |
+| 2 | DinerTableSet 4 x 3,000 = 12,000; plush 36 x 500 = 18,000; WheelFrame 10,000; stanchions 3,600; **about +44,000** | benches 31 at 1,500 -> 1,200: -9,300; **CabinetB x8 at 15,000 -> 6,000: -72,000; Fighter (estimated 8 at 15,000) -> 6,000: -72,000; crowd 159 x 1,800 -> 700: -175,000** | about **-285,000** |
+| 3 (VR7) | about +125,000 (16 templates, see the drafts) | none | +125,000 |
+| After all | | | **about 0.95M + 0.115M - 0.285M + 0.125M = about 0.9M** |
+
+So even with all of it, **the placed total stays near 0.9M**, not 700k. To reach 700k: cap every cabinet shell at 4,000 (the 17 pastel uppers and the `CabinetWide` pair: about -60,000), halve the truss (`Truss` x16 at 4,000 -> 2,000: -32,000), and drop the three `PrizeCounter` modules to 8,000 (-21,000) and accept about 0.78M; or relabel the cap (decision 1 below). What matters on a phone is what is streamed in (StreamingEnabled, min radius 128, target 384), which nobody has measured: add a one-line `scripts/studio/mesh-audit.luau` that sums triangles of MeshParts within 150 studs of the three worst viewpoints (use `AssetService:CreateEditableMeshAsync(MeshId):GetFaces()`, memory note) before arguing about the cap.
+
+**Parts:** the staged venue is 4,049 parts (budget 5,000). The plan saves: lobby grout 23, food court checker 24, diner stools 18, diner tables 44, snack counter about 9, board tables 45 (72 -> 27), tunnel 0, prize wheel 14 (if the hero is used), reserved plates 0 (turned into decals): **about 175 parts saved**, +69 stool skins +36 other skins added: net about **-70 parts**. Zone counts stay under their budgets (lobby 411 of 500; food court 216 of 250; cafe 254 of 300).
+
+**Instancing and LOD for repeated items (stools x69, chairs x18, benches x31):**
+- one template, one `MeshId`, cloned: the engine shares the mesh and texture memory, so unique-mesh cost is paid once; only placed triangles scale with the count.
+- set `RenderFidelity = Automatic` on every stamp (the engine switches to lower LODs by distance; hero meshes keep `Precise` only when under 10 on screen), `CollisionFidelity = Box`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false`, `Anchored = true`, `CastShadow = false` on all decor skins; the stations' kept parts carry the collision and the prompt.
+- stamps live inside the station or dress Model, so streaming (`Atomic` stations) brings the skin with its seat. Landmark meshes use `LevelOfDetail = StreamingMesh` where the skyline matters (wheel frame, CRT cluster).
+- no second hand-made LOD asset except the crowd fan (700 tris). A flat "card" LOD beyond 60 studs is only worth it if the fans are still the largest line after the re-roll.
+
+## 5. Quality rules (Daniel's; all meshes follow these)
+
+1. **Inspect every generated model before it is used**, from the front, back, left and right, and a three-quarter view (quality lesson 10), with `screen_capture` in a review scene (`Workspace.MeshReview`, deleted after). List its flaws in a table (floating or unattached parts, smeared or peeling textures, holes, missing sides, wrong facing, odd proportions, off-palette colours, text or logos) and **re-roll the bad ones**. Never approve on the first look. At most 3 rolls per asset: then fall back (section 6) and say so in the report.
+2. **Scale to measured bounds.** The generator ignores requested proportions. Measure the template's `GetBoundingBox`, then scale uniformly to the target height or to the footprint of what it skins (stool seat top at the kept `Seat`'s top; table top flat at the `TableTop`'s top).
+3. **Front is -Z.** Check the look vector of every template and store `Front = -Z`, `Tris`, `Stage = MR1`/`MR2`/`MR3`, `Hero` as attributes. The generator leaves results tilted about 34 or 45 degrees: re-orient with `PivotTo(CFrame.new(pos))` before reviewing.
+4. **Fits the zone's sub-aesthetic** (`docs/venue-aesthetic-map.md`): the asset's colours come from the palette tokens listed for the zone; the diner is warm and bright, the arcade dark, the Prize Hall dark with warm neon. No cream plates, Gold only for tickets, Cyan only as a thin glow line.
+5. **A skin never changes gameplay.** Seats keep their names, tags, attributes and prompts (`SnackStool1..6` and the `SnackStool` attribute, `Seat1/Seat2`, `TableTop`); the skin is anchored, non-colliding, non-querying. `contract.json`, the rehearsal's seat registration and the Snack Bar menu opening on sit must still pass.
+6. **Original and clean:** no text or logos on any mesh (words are SurfaceGui), no real brands, no slot-machine or casino shapes; glow is a Neon part or a light, never baked.
+7. **Hero count:** at most 5 heroes over 12,000 tris (section 4). Everything repeated is low-poly.
+8. **Done means measured:** a screenshot at 5, 15 and 30 studs per family before and after, the triangle count by `Tris` attribute, the part count per zone, the sightline rays still clear (23 of 23), the rehearsal green.
+9. **One roll recorded per asset** in the report: the prompt text, the roll number, the flaws and the verdict (same format as the VR6 per-asset flaw table).
+
+## 6. Build approach
+
+**Pattern:** the VR4 to VR6 pattern: a pure plan in `src/shared`, a dresser in `src/server`, a spec in `tests/specs`, templates in `ServerStorage.ArcadeKit` (stored in the place, not git, like the other generated meshes), all behind flags in `Config.Venue` (default false; `scripts/studio/venue-v2.luau` switches them on for the staged copy), and a count/measure script in `scripts/studio/`.
+
+| New file | Job |
+| --- | --- |
+| `src/shared/SurfacePlan.luau` (pure) | maps every zone to a floor variant, a wall variant, `StudsPerTile` and a tint token from `VenuePalette`; the S1 to S11 table as data |
+| `src/server/SurfaceDress.luau` | applies `MaterialVariant` + Material + Color to `FloorPiece`, `GroundPiece` and `Wall_*` parts by zone; if a variant is missing from `MaterialService`, keeps the colour and warns once (generated materials live in the place, not git: `Venue.upgradeArcade` already does the same for `ArcadeCarpet`); idempotent |
+| `src/shared/FurniturePlan.luau` (pure) + `src/server/FurnitureDress.luau` | the F-list: for each seat or table, where the skin stands (offset, yaw, scale from the part's own size), and the new part lists (counter modules, DinerTableSet positions); the skins follow `VenueKit.skin` (scaled, anchored, non-colliding, Screen/Seat kept); a missing template falls back to the part-built version and warns once |
+| `tests/specs/surfaceplan.spec.luau`, `furniture.spec.luau` | every zone in `ZoneAesthetics` has a floor and a wall; at most 10 variants; every kept seat name and attribute is preserved (the 69 + 6 + 18, `SnackStool1..6`); skins are inside their footprint and clear of aisles; part counts under the zone budgets; every colour is a `VenuePalette` token |
+| `scripts/studio/mesh-audit.luau` | Edit datamodel: per template bounds, `Tris`, front vector, flaws prompts; per zone part and triangle counts; the streamed-in triangle sum at three viewpoints |
+
+**Flags:** `Config.Venue.SurfaceMaterials` (batch 1 S-items), `Config.Venue.SkinSeats` (F1, F3, F6), `Config.Venue.DinerCounter` (F2, F4, F5), `Config.Venue.PropsV2` (batch 2 and 3). A flag can be switched off for a single item the same way as `Config.ArcadeSigns.Disabled` (quality lesson, "small removals use a config switch").
+
+**Sequencing and conflicts:** the palette agent holds `LobbyPlan`, `PrizeHallPlan`, `VenueBlockout`, `VenueV2`, `ArcadeDress`, `ArenaDress`, `VenueKit`, `SignStyle`, `Config` and `docs/venue-aesthetic-map.md` right now. **Start batch 1 only after the palette commit lands**, then claim the files; the new `SurfacePlan` / `FurniturePlan` files do not clash. Generation (Studio, templates in `ArcadeKit`) can start earlier, under the Studio lock, with the palette hexes pasted from the doc once it exists.
+
+**Studio steps per batch:** take the Studio lock for a short stretch; make the review scene; generate 2 to 3 assets at a time (`async: true`, `wait_job_finished`), review, re-roll, store in `ArcadeKit` with attributes; then `venue-v2.luau` rebuild with the flag on; run `mesh-audit.luau`, `lobby-check.luau`, the rehearsal (`studio-rehearsal` skill); back up with the venue backup (the venue-backup script does not yet save `MaterialVariant`-tinted `FloorPiece` details beyond MeshId/TextureID names: confirm "MaterialVariant names" are saved, as VR0 added). **Save the place (.rbxl) so the new `ArcadeKit` templates and `MaterialService` variants exist in the file: only Daniel can do this** (generated assets live only in the place).
+
+## 7. Risks
+
+| Risk | What to do |
+| --- | --- |
+| **The generator turns furniture into the wrong thing** (the diner counter came out as a booth seat twice). | Describe by shape, not function: avoid the words counter, diner, booth, seat in the counter prompt; "a long low rectangular cabinet, one piece" with a ratio and an explicit negative list ("no seats, no cushions, no stools, no cutouts"); set `size` to the real bounding box; use `segmentation: explicit` with part names; ask for a short module (6 studs) and tile 5 of them (the generator ignores "long": the truss came out as 16 segments); a plain closed cabinet first and detail as parts. **Fallback after 3 rolls:** keep the part-built counter body, replace only what generates well (stools, machine, napkin dispenser), and use a `Plastic`/Metal material on the edge (the 3D modeler is decision 2). |
+| `generate_texture` (retexture) fails ("User is not authorized to access Asset") | Never rely on retexture; put the colours in the prompt and re-roll. This is why `BenchB` is a re-roll, not a recolour. |
+| Rate limits ("Too Many Requests" at 5 async) | 2 to 3 at a time. About 1 to 3 minutes per generation. Spread the batch over a session. |
+| A stool or chair skin does not match its seat (height, position) and a player sinks into it or floats | Scale to the kept Seat; measure with `execute_luau`; the sit check (`("seat", ...)` on a stool, and the Snack Bar menu opening on `SnackStool3`) is part of acceptance. |
+| MaterialVariant tint/tile problems (a tint multiplies a dark texture to black; the repeat shows) | Generate neutral light materials; set `StudsPerTile` per surface; test on one wedge first; keep a colour fallback. |
+| The 10-variant cap | One `WallPanel` variant for every wall (tinted); do not add an 11th. |
+| Triangle budget | Section 4: cut the cabinets and fans, cap repeated props at 1,200, measure the streamed-in count before and after. |
+| Generated assets belong to Daniel's user, not the group | Verified loading for the group's experience on 2026-11-02 (memory note); same for the new templates. |
+| Palette churn | Prompts are written with token names; hexes pasted at generation time from the final doc; `venuepalette.spec` forbids raw `Color3.fromRGB` in dress files. |
+| Studio is shared | One Studio user at a time: short stretches under the lock, release after each; Edit datamodel only; no playtest until the batch's rehearsal. |
+| A generated mesh is flawed in a way the review misses | The per-asset flaw table in the report; `ui-reviewer` / `code-reviewer` check the table and three screenshots per family. |
+
+## 8. Time and cost
+
+Cost is Studio generation (no paid credits so far: `generate_mesh` and `generate_material` are free to use in Studio) plus Claude session time. Estimates (wall clock; one agent, one Studio user, 3 generations at a time, 1 to 3 minutes per generation, a flaw review of about 2 minutes per roll):
+
+| Batch | Templates / materials | Rolls | Generation | Reviews and re-rolls | Code, specs, staging | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 6 + 8 | about 27 | about 25 min | about 55 min | about 3 to 4 h | **about 5 to 6 hours** (one long session) |
+| 2 | 12 + 2 | about 35 | about 30 min | about 70 min | about 3 h | **about 5 hours** |
+| 3 (VR7) | 16 + 0 | about 40 | about 35 min | about 80 min | about 6 h with VR7 itself | **about 8 hours** |
+| **All** | **34 + 10** | about 100 | about 1.5 h | about 3.5 h | about 12 h | **about 17 to 19 hours** |
+
+Generation is the cheaper half: review, scaling, placement and the rehearsal dominate. Cost in money: **0** unless the 3D modeler is used (Tripo credits, decision 2). Cost in risk: the diner counter is the only item with a real chance of failing after 3 rolls.
+
+## 9. Evidence: screenshots taken for this plan
+
+Edit-daylight views of the staged venue (X offset +1000), saved by the Studio MCP in `C:\Users\danie\.claude\projects\C--Users-danie-dev-roblox-game\e71d39a8-9b01-4c65-aaf7-71919a149f09\tool-results\` as `mcp-Roblox_Studio-blob-<id>.jpg`. Annotations are the offenders visible in each.
+
+| Distance | View | Id | What is wrong |
+| --- | --- | --- | --- |
+| 30 | Spawn looking at the tunnel | `1793671503464-0bgoe3` | flat white lobby floor (S2); tunnel walls are flat pink slabs (S8, F17) |
+| 30 | The plaza from the tunnel exit | `1793671524512-yfkruw` | the whole floor is flat grey (S1); grey columns (S10) |
+| 30 | Tunnel from its lobby end | `1793671567544-javwyk` | pink slab walls, pink pilaster, the grey totem box (F17) |
+| 15 | Snack bar, from 15 studs | `1793671512461-vjy5xe` | box counter (F2), cylinder stools (F3), white floor (S3), grey wall |
+| 15 | Board table | `1793671517747-dvaq57` | tabletop on a brick leg, brick chairs (F6) beside the accepted generated booths |
+| 5 | Snake stools next to the generated cabinets | `1793671612509-a5fmh3` | grey slabs on a post (F1) |
+| 15 | Raceway cabinets | `1793671594108-zqt9pu` | grey seat slabs, grey wall, grey column |
+| 15 | Show Lounge | `1793671575625-n93ykr` | blank stage deck, ramp, one purple box (F11) |
+| 30 | Sky Climb tower | `1793671577725-rbg8mv` | a green box (S8, 1c) |
+| 15 | Jam Rooms | `1793671585658-oz0bl0` | a magenta box, empty grey room (1c) |
+| 30 | Arena tiers | `1793671583598-xiungs` | grey tier slabs, bare stage floor (S5, S6, S11) |
+| 15 | Prize Hall | `1793671619814-vzgdlu` | wheel built from plain discs (F10), pink/blue benches (F7), flat plum floor |
+| 15 | Retro Corner | `1793671622107-u5soj9` | yellow box for the CRT cluster (F22), grey slab seats, white translucent slot plates (F18) |
+| 15 | Video Alley | `1793671614540-ouqf5y` | grey stool slabs, violet pylon box, pale floor |
+| 5 | Lobby bench and planter | `1793671591575-8mw46n` | the accepted planter is good; the bench is off-palette |
+
+## 10. Daniel to decide (three)
+
+1. **Triangle cap.** The staged venue is already about 0.95M placed against the 700k target, and the plan with all re-rolls lands near 0.9M (0.78M with every shell at 4,000 and the truss halved). Options: (a) **re-roll the heavy ones (cabinets at 6,000, fans at 700) and measure the streamed-in count; the real cap is 250k at the worst view** (recommended); (b) hold the 700k placed cap strictly (more cuts, a week of re-rolls); (c) raise it. *Recommendation: (a).*
+2. **Paid 3D modeler for heroes.** Tripo credits are not bought (memory note). Up to **4 pieces** are worth it: the diner counter (only if `generate_mesh` fails its 3 rolls), the prize wheel frame, the DJ booth and the CRT cluster; the rest stay `generate_mesh`. *Recommendation: decide after batch 1; the counter is the likely first use.*
+3. **Order: batch 1 before VR7.** Build batch 1 (floors, walls, stools, counter, tables) now, then VR7 on top, rather than VR7 on grey and a retrofit. Also: a re-roll cap of 3 per asset before falling back to parts. *Recommendation: batch 1 first, cap of 3.*
+
+## 11. Proposed quality lesson (not added: `docs/quality-lessons.md` was claimed by the palette agent while this was written; the main session or the palette agent can add this row)
+
+| Date | Daniel said | Rule | Applies to | Check |
+| --- | --- | --- | --- | --- |
+| 2026-11-03 | "there are a lot of basic objects that need to be replaced with proper meshes like the bar counter, bar stools, some of the chairs and tables, carpet, and many others" | A recognisable real-world thing (a stool, a table, a counter) is never left as boxes and cylinders, and no large surface is left in the default grey: every floor and wall gets a material from its zone's sub-aesthetic, and a station's seat gets a skin like its cabinet gets a shell. A generated material that exists in the place (`ArcadeCarpet`) must be applied by the staged venue's builder, not only by the old venue's upgrade. A stage is not done while any `Landmark_*` blockout box or box furniture is visible in the zone it dresses. | art builders, `ui-reviewer`, `playtester`, `code-reviewer` on art cards | `scripts/studio/mesh-audit.luau` lists visible grey blockout parts, plain-colour floors and walls and box seats per zone (target: none for a zone marked dressed); `surfaceplan.spec` and `furniture.spec` |
