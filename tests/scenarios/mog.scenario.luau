@@ -107,11 +107,11 @@ return function(t)
 		w:expect("they are told whose side they are", a.you == 1 and b.you == 2)
 		w:expectEqual("the opponent is named", a.opponent.name, "Bea")
 		w:expectEqual("best of three", a.readsToWin, Config.Mog.ReadsToWin)
-		w:expectEqual("a casual mog is on the pad", a.layout, "pad")
+		w:expectEqual("a casual mog is in a private ring", a.layout, "room")
 		w:expect("with a schedule in server time", a.startedAt ~= nil and a.introEndsAt > a.startedAt and a.firstReadAt >= a.introEndsAt)
 		w:expectEqual("not a tournament", a.tournament, false)
 		w:expect("a real opponent can be reported", a.canReport == true)
-		w:expect("neither can start another mog now", svc.MogService.matchOf(ann) ~= nil and svc.MogService.padBusy())
+		w:expect("neither can start another mog now", svc.MogService.matchOf(ann) ~= nil and svc.MogService.roomOf(ann) == 1 and not svc.MogService.roomsFull())
 
 		w:expect(
 			"it ends",
@@ -159,14 +159,17 @@ return function(t)
 		w:expect("Ann is back where she stood", (ann.Character.HumanoidRootPart.Position - annHome).Magnitude < 1)
 		w:expect("Bea is back where she stood", (bea.Character.HumanoidRootPart.Position - beaHome).Magnitude < 1)
 		w:expect("neither is in a mog", svc.MogService.matchOf(ann) == nil and svc.MogService.matchOf(bea) == nil)
-		w:expect("the pad is free", not svc.MogService.padBusy())
+		w:expect("the ring is free", svc.MogService.roomOf(ann) == nil and w:require("src/server/AuraRooms.luau").stats().used == 0)
 		w:expectEqual("no stunt double is left", svc.MogService.activeClones(), 0)
 		w:expect("no error escaped", #w.scheduler.errors == 0)
 		w:expectEqual("no tickets were paid for a mog", Game.tickets(w, ann), Config.StartingTickets)
 	end)
 
-	scenario(t, "the spectator view never carries a pick before the reveal", { isStudio = true }, function(w)
-		local svc = boot(w)
+	scenario(t, "a casual battle is private even when rings are off: nobody nearby is sent a MogShow", { isStudio = true }, function(w)
+		local svc, Config = boot(w)
+		-- The rings' kill switch: the battle is played in place, and still nobody watches it (only a tournament is watched; the
+		-- MogShow whitelist that keeps a pick out of a spectator's view is in tests/specs/mogtimeline.spec.luau).
+		Config.AuraRooms.Enabled = false
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bea = Game.join(w, "Bea", { userId = 2 })
 		local cal = Game.join(w, "Cal", { userId = 3 })
@@ -174,48 +177,19 @@ return function(t)
 		Game.autoPick(w, bea, function()
 			return "Disrespect", false
 		end)
-		-- Cal watches from beside the pad.
-		cal.Character.HumanoidRootPart.Position = svc.MogService.padMarks()[1] + roblox.Vector3.new(4, 0, 0)
+		-- Cal stands right beside the pair.
+		cal.Character:PivotTo(roblox.CFrame.new(ann.Character.HumanoidRootPart.Position + roblox.Vector3.new(6, 0, 0)))
 		start(w, ann, bea)
+		w:expectEqual("in place", message(w, ann, "start").layout, "inPlace")
 		until_(w, function()
 			return message(w, ann, "exit") ~= nil
 		end, 120)
-		local shows = w:events(cal, "MogShow")
-		w:expect("the spectator was sent the mog", #shows > 2)
-		local leaks = 0
-		local function hasPickFields(value, depth: number): boolean
-			if type(value) ~= "table" or depth > 5 then
-				return false
-			end
-			for k, v in value do
-				if k == "picks" or k == "signature" or k == "pick" then
-					return true
-				end
-				if hasPickFields(v, depth + 1) then
-					return true
-				end
-			end
-			return false
-		end
-		for _, event in shows do
-			local m = event.args[1]
-			if m.stage ~= "reveal" and (m.moves ~= nil or hasPickFields(m, 0)) then
-				leaks += 1
-			end
-		end
-		w:expectEqual("no read or ready message carries a move", leaks, 0)
-		local reveals = 0
-		for _, event in shows do
-			if event.args[1].stage == "reveal" then
-				reveals += 1
-				w:expect("a reveal shows the moves", event.args[1].moves ~= nil)
-			end
-		end
-		w:expect("the reveals were shown", reveals >= 2)
+		w:expectEqual("the neighbour was sent no MogShow at all", #w:events(cal, "MogShow"), 0)
 		-- The player who was not in the mog got no private messages.
 		for _, event in w:events(cal, "MogState") do
-			w:expect("a spectator only gets sound and visual effects, not mog messages (got " .. event.args[1].kind .. ")", event.args[1].kind == "fx")
+			w:expect("a bystander only gets sound and visual effects, not mog messages (got " .. event.args[1].kind .. ")", event.args[1].kind == "fx")
 		end
+		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
 	scenario(t, "a blocked pair, Duels off and a busy target are refused with the same words", { isStudio = true }, function(w)
@@ -275,7 +249,7 @@ return function(t)
 		w:fire(bea, "MogRespond", 1, false)
 		w:advance(0.5)
 		local ended = message(w, ann, "challengeEnded")
-		w:expect("the challenger is told, kindly", ended ~= nil and ended.message == "No mog this time.")
+		w:expect("the challenger is told, kindly", ended ~= nil and ended.message == "No aura battle this time.")
 		w:expect("no mog started", svc.MogService.matchOf(ann) == nil)
 		w:advance(Config.Mog.ChallengeGapSeconds + 1)
 		local sent = #w:events(bea, "MogState")
@@ -310,7 +284,7 @@ return function(t)
 		w:advance(Config.MogCutscene.RematchSeconds + 20)
 		w:expect("Ann goes home after the winner moment", (ann.Character.HumanoidRootPart.Position - homeA).Magnitude < 1)
 		w:expect("Bea is home", (bea.Character.HumanoidRootPart.Position - homeB).Magnitude < 1)
-		w:expect("the pad is free", not svc.MogService.padBusy())
+		w:expect("the ring is free", w:require("src/server/AuraRooms.luau").stats().used == 0)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 

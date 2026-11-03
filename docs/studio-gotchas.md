@@ -5,7 +5,7 @@ Also see `scripts/studio/README.md` (sync check, device simulator, the four-call
 ## Testing in Studio (Roblox Studio MCP)
 
 - **Run offline checks first.** Run `scripts/check.sh` before anything in Studio; use Studio only for what needs the engine (UI, physics, playtests).
-- **Dev commands:** during a playtest, call `game.ServerStorage.DevCommands:Invoke(...)`, e.g. `("tickets", 500)`, `("seat", "SnackDrop_1")`, `("stand")`, `("teleport", "SnackBar")` or `("state")`.
+- **Dev commands:** during a playtest, call `game.ServerStorage.DevCommands:Invoke(...)`, e.g. `("tickets", 500)`, `("seat", "SnackDrop_1")`, `("stand")`, `("teleport", "SnackBar")` or `("state")`. A casual aura battle (`("mog", "win")`) is played in a private ring thousands of studs east of the venue (`Workspace.AuraRooms`, built on first use) while a stand-in idles in `Workspace.AuraStandIns`; `("aura", "state")` (JSON), `("aura", "where")` and `("aura", "budget")` read it, and the Studio camera will show empty space if you look at the arcade from the ring. If a playtest ever leaves you in a ring, `("stand")` does not help: wait 3 s (the sweep sends you home) or reset your character.
 - **Prefer text checks.** Read properties with `execute_luau` instead of taking screenshots; screenshot only for visual review.
 - **Playtests copy the edit scripts at start.** After syncing changes, stop and restart the playtest.
 - **Plugin-context `require` caches modules.** For a fresh copy, clone the module (or the whole `Shared` folder) into a temp Folder before requiring it.

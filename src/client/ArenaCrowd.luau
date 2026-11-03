@@ -100,8 +100,16 @@ function ArenaCrowd.start()
 	Net.event("MogShow").OnClientEvent:Connect(function(msg)
 		cheer(msg.stage)
 	end)
+	-- The contestant's own messages cheer the crowd only in a tournament match on the stage: a casual aura battle
+	-- is played in a private ring far away, where there is no crowd to hear it.
+	local onStage = false
 	Net.event("MogState").OnClientEvent:Connect(function(msg)
-		cheer(msg.kind)
+		if msg.kind == "start" then
+			onStage = msg.layout == "stage"
+		end
+		if onStage then
+			cheer(msg.kind)
+		end
 	end)
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)

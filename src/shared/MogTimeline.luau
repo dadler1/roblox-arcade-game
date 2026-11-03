@@ -27,18 +27,23 @@ end
 
 -- The intro -------------------------------------------------------------------------------
 
+-- Does this layout move the contestants (a warp beat at the start and a way back at the end)?
+function MogTimeline.warps(layout: string?): boolean
+	return layout == "room" or layout == "pad"
+end
+
 -- Beats of the opening, relative to its start. `kind` is "full" (every beat),
 -- "short" (one two-shot, after a player's first mog this session), "stage"
 -- (the tournament walk-out and reverse opening) or "none". `options.layout` is
--- "pad", "inPlace" or "stage"; only a pad has a warp. `options.warp = false`
--- drops the warp (a rematch: nobody is moved again).
+-- "room", "inPlace" or "stage" ("pad" is the old challenge-pad layout); only a room has a warp
+-- (MogTimeline.warps). `options.warp = false` drops the warp (a rematch: nobody is moved again).
 --
 -- Returns { kind, beats = { { name, at, ends } }, seconds, warpSeconds,
 -- skipFrom, skipUntil } where skipFrom and skipUntil bound the window in which a
 -- Skip vote counts (nil for "none").
 function MogTimeline.intro(kind: string, options: { layout: string?, warp: boolean? }?)
 	local c = cs()
-	local layout = options and options.layout or "pad"
+	local layout = options and options.layout or "room"
 	local beats = {}
 	local at = 0
 	local function add(name: string, seconds: number)
@@ -53,7 +58,7 @@ function MogTimeline.intro(kind: string, options: { layout: string?, warp: boole
 		add("introA", c.CloseUpSeconds)
 		add("introB", c.CloseUpSeconds + c.StageVersusSeconds)
 	elseif kind == "full" or kind == "short" then
-		if layout == "pad" and not (options and options.warp == false) then
+		if MogTimeline.warps(layout) and not (options and options.warp == false) then
 			add("warp", c.WarpSeconds)
 			warpSeconds = c.WarpSeconds
 		end
@@ -73,7 +78,7 @@ function MogTimeline.intro(kind: string, options: { layout: string?, warp: boole
 	return plan
 end
 
--- Which kind of intro a mog gets. `layout` is "pad" | "inPlace" | "stage"; `seenIntro`
+-- Which kind of intro a mog gets. `layout` is "room" | "inPlace" | "stage"; `seenIntro`
 -- is true when every real player in it has already watched the full intro this session.
 -- A tournament match uses the stage opening only once its cutscene exists
 -- (Config.MogCutscene.StageCutscene); until then it starts as it always did.

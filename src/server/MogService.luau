@@ -6,10 +6,11 @@
 --
 -- The mog is a directed cutscene (docs/mog-cutscene.md): MogTimeline decides when
 -- each beat happens, every message carries server times (GetServerTimeNow) so both
--- contestants and nearby spectators cut together, and a casual mog is played on
--- the challenge pad. Accepting moves both players onto the pad (one mog at a time;
--- the in-place layout, where nobody is moved, when it is busy), and every way out
--- (Done, leave, forfeit, death, respawn, disconnect, report) puts them back.
+-- contestants and nearby spectators cut together, and a casual mog is played in a
+-- private aura ring far from the venue (docs/cards/aura-private-arena.md; src/server/AuraRooms): the arena
+-- plays only a tournament. Accepting moves both players to a ring (a stand-in idles where each stood; all
+-- rings busy: the mog is not started; rings switched off: the in-place layout, where nobody is moved), and
+-- every way out (Done, leave, forfeit, death, respawn, disconnect, report, timeout) puts them back.
 --
 -- Policy conditions (docs/review-policy-mog.md) kept here:
 --  * Opt-in every time: a challenge waits for an explicit accept; Duels off;
@@ -41,6 +42,7 @@ local DataService = require(script.Parent.DataService)
 local QuestService = require(script.Parent.QuestService)
 local MogFlow = require(script.Parent.MogFlow)
 local MogPlacement = require(script.Parent.MogPlacement)
+local AuraRooms = require(script.Parent.AuraRooms)
 local MogRules = require(script.Parent.MogRules)
 local RegularRules = require(script.Parent.RegularRules)
 
@@ -57,25 +59,26 @@ local nextMatchId = 0
 local clonesFolder: Folder? = nil
 local regularHandler: ((Player, number) -> ())? = nil
 local busyCheck: ((Player) -> boolean)? = nil -- TournamentService: a signed-up player isn't free for a casual mog
-local padOwner: any = nil -- the casual mog holding the challenge pad (one at a time)
+local roomMatch: { [number]: any } = {} -- ring index -> the battle holding it (a rematch replaces it)
 local seenIntro: { [number]: boolean } = {} -- who has watched the full intro this server session
 local pendingReturn: { [Player]: { cf: CFrame, expires: number } } = {} -- a player who died or reset in a mog, to put back on spawn
-local startMatch: any, runNpc: any -- defined below (a rematch starts a match from inside the end of one)
+local startMatch: any, runNpc: any, timeoutMatch: any -- defined below (a rematch starts a match from inside the end of one)
 local CS = Config.MogCutscene
 
 -- Reports are kept for review; there is no tally per player.
 MogService.reports = {} :: { { reporter: number, reported: number, reason: string, at: number } }
 
 local NOTICE = {
-	Unavailable = "They can't play a mog right now.",
+	Unavailable = "They can't have an aura battle right now.",
 	Busy = "Finish what you're doing first.",
 	TargetBusy = "They're busy right now.",
-	NotFriends = "Mogs are with friends for now.",
+	NotFriends = "Aura battles are with friends for now.",
 	Gap = "One moment before the next challenge.",
 	RateLimit = "That's a lot of challenges. Try again in a bit.",
 	Pending = "You already have a challenge going.",
 	TargetPending = "They already have a challenge waiting.",
 	YouDuelsOff = "Turn Duels on to challenge someone.",
+	RingsFull = "All aura rings busy. Try again soon!",
 }
 
 -- The rules and the loop run on os.clock; messages carry server time, so every client schedules
@@ -463,21 +466,35 @@ local function inPlaceMarks(a: any, b: any): { CFrame }
 	return faceMarks(pa, MogPlacement.separate(pa, pb, 1))
 end
 
--- Decides where a casual mog is played. The pad if it is free and both are in shape to be
--- moved; otherwise right where they stand (the in-place layout, nobody is moved).
--- Returns the layout and the two marks (seat 1, seat 2) as floor CFrames.
-local function chooseLayout(a: any, b: any): (string, { CFrame })
-	local pad = MogService.padMarks()
+-- Rings are on but every one is held by a battle: a casual mog cannot start (nobody is moved).
+local function ringsFull(): boolean
+	return CS.WarpEnabled and AuraRooms.enabled() and AuraRooms.full()
+end
+
+-- Decides where a casual mog is played. A private ring if one is free and both are in shape to be moved;
+-- otherwise right where they stand (the in-place layout, nobody is moved: rings switched off, or a body that
+-- cannot be moved). Never the arena: only a tournament plays there. Returns the layout, the two marks (seat 1,
+-- seat 2) as floor CFrames and the ring's index.
+local function chooseLayout(m: any, a: any, b: any): (string, { CFrame }, number?)
 	local layout = MogPlacement.layout({
 		warp = CS.WarpEnabled,
-		padExists = pad ~= nil,
-		padFree = padOwner == nil,
+		rooms = AuraRooms.enabled(),
+		roomFree = not AuraRooms.full(),
 		ready = { bodyReady(a), bodyReady(b) },
 	})
-	if layout == "pad" and pad then
-		return "pad", faceMarks(pad[1], pad[2])
+	if layout == "room" then
+		local index, marks = AuraRooms.claim(m, function(ringIndex)
+			local current = roomMatch[ringIndex]
+			if current then
+				timeoutMatch(current)
+			end
+		end)
+		if index and marks then
+			roomMatch[index] = m
+			return "room", faceMarks(marks[1], marks[2]), index
+		end
 	end
-	return "inPlace", inPlaceMarks(a, b)
+	return "inPlace", inPlaceMarks(a, b), nil
 end
 
 -- Waits for the pad to stream in around a player before they are moved there.
@@ -507,6 +524,9 @@ end
 -- were. The client walks them onto the mark. Never flings: it is a move to a standing spot
 -- with the velocity cleared, and a seated avatar is stood up first.
 local function placeOnMark(m: any, part: any, i: number)
+	if m.layout == "room" and not part.player then
+		return -- a regular never leaves the arcade: its ring clone is placed by placeRig
+	end
 	local character = characterOf(part)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not character or not root then
@@ -514,14 +534,38 @@ local function placeOnMark(m: any, part: any, i: number)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	part.returnCF = character:GetPivot()
+	if m.layout == "room" and part.player then
+		-- The stand-in is made in this same step, at the spot they leave from (a seated player steps out in front of the seat).
+		part.returnCF = AuraRooms.depart(part.player, character)
+	end
 	local lift = (if humanoid then humanoid.HipHeight else 2) + root.Size.Y / 2
 	local at, facing = MogPlacement.standAt(m.marks[i].Position, m.marks[3 - i].Position, lift, CS.WarpBehindStuds)
-	if humanoid and humanoid.Sit then
+	if m.layout == "room" then
+		AuraRooms.standUp(character) -- out of the seat, weld and all, before a 6,000-stud move
+	elseif humanoid and humanoid.Sit then
 		humanoid.Sit = false
 	end
 	character:PivotTo(CFrame.lookAt(at, facing))
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
+	if m.layout == "room" and part.player then
+		AuraRooms.followPet(part.player, character:GetPivot())
+		notice(part.player, "Aura battle!") -- the one beat line on the way in (nothing on the way back)
+	end
+end
+
+-- A regular does not leave the arcade: its rig keeps idling there (facing the stand-in) and a still clone of it
+-- takes its mark in the ring. Returns false when the clone could not be made.
+local function placeRig(m: any, part: any, i: number): boolean
+	if part.player or not part.regular or not part.character or not m.room then
+		return true
+	end
+	local clone = AuraRooms.cloneRig(m.room, part.character, m.marks[i].Position, m.marks[3 - i].Position)
+	if not clone then
+		return false
+	end
+	part.character = clone
+	return true
 end
 
 -- Takes a contestant back to where they accepted. If their avatar is gone or dead (they died,
@@ -538,7 +582,11 @@ local function warpBack(m: any, part: any, reason: string)
 		character:PivotTo(cf)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
-	elseif plan == "onSpawn" and part.player then
+		if m.layout == "room" and part.player then
+			AuraRooms.followPet(part.player, cf)
+			AuraRooms.arrive(part.player) -- the stand-in goes in the same step the avatar lands
+		end
+	elseif plan == "onSpawn" and part.player and part.player.Parent then
 		pendingReturn[part.player] = { cf = cf, expires = os.clock() + CS.ReturnPendingSeconds }
 	end
 end
@@ -549,6 +597,9 @@ end
 -- read, who has locked in, and the moves only from the moment they play). MogTimeline builds
 -- the payload from a whitelist, so a pick cannot ride along early. Blocked pairs get nothing.
 local function spectate(m: any, stage: string, extra: { [string]: any }?, at: number?)
+	if not m.tournament then
+		return -- only a tournament is watched; a casual battle is private, in a ring or (rings off) in place: no crowd cheer, show dim or mirror
+	end
 	local facts: { [string]: any } = { matchId = m.id, layout = m.layout, marks = m.marks, names = { m.parts[1].name, m.parts[2].name } }
 	if extra then
 		for k, v in extra do
@@ -610,8 +661,10 @@ local function finishMatch(m: any)
 	m.conns = {}
 	if not m.handedOver then
 		flow:finish(m.parts[1].id, m.parts[2].id)
-		if padOwner == m then
-			padOwner = nil
+		if m.room then
+			roomMatch[m.room] = nil
+			AuraRooms.release(m.room)
+			m.room = nil
 		end
 		spectate(m, "closed")
 	end
@@ -627,16 +680,42 @@ local function exitPart(m: any, part: any, reason: string)
 	if part.player and matchOf[part.player] == m then
 		matchOf[part.player] = nil
 	end
-	warpBack(m, part, reason) -- "ingame": they sat down at a cabinet themselves, so they stay there
+	if m.layout == "room" and part.player and part.returnCF and part.player.Parent then
+		AuraRooms.streamHome(part.player, part.returnCF) -- waits (a second at most) for the way home to stream in
+	end
+	-- "ingame": they sat down at a cabinet themselves, so they stay there. A failure here must not strand the ring: the
+	-- match still finishes (the ring is freed) and the AuraRooms sweep brings a player left in a ring home.
+	local returned, why = pcall(warpBack, m, part, reason)
+	if not returned then
+		warn("[MogService] could not send a contestant home:", why)
+	end
 	send(part, { kind = "exit", reason = reason })
-	if m.parts[1].exited and m.parts[2].exited then
+	part.returned = true
+	-- The match is over for good (and its ring freed) only when both are home: a player still waiting for the way
+	-- home to stream in is still in the ring.
+	if m.parts[1].returned and m.parts[2].returned then
 		finishMatch(m)
+	end
+end
+
+-- One contestant leaves while the match goes on (a leaver, or Done in the end window): in a ring the way home waits for
+-- streaming, so it must not hold up the thread that is announcing the result.
+local function exitAside(m: any, part: any, reason: string)
+	if m.layout == "room" then
+		task.spawn(exitPart, m, part, reason)
+	else
+		exitPart(m, part, reason)
 	end
 end
 
 local function exitMatch(m: any, reason: string)
 	for _, part in m.parts do
-		exitPart(m, part, reason)
+		if m.layout == "room" then
+			-- Each player waits for their own way home to stream in: side by side, not one after the other.
+			task.spawn(exitPart, m, part, reason)
+		else
+			exitPart(m, part, reason)
+		end
 	end
 end
 
@@ -651,7 +730,18 @@ local function doRematch(m: any)
 	end
 	m.conns = {}
 	m.finished = true
-	local fresh = startMatch(m.parts[1], m.parts[2], { rematch = true, layout = m.layout, marks = m.marks })
+	local ring = m.room
+	m.room = nil -- the new match owns the ring now
+	local started, fresh = pcall(startMatch, m.parts[1], m.parts[2], { rematch = true, layout = m.layout, marks = m.marks, room = ring })
+	if not started then
+		-- The rematch could not start: nobody stays in the ring. The old match takes the ring back and sends everyone home.
+		warn("[MogService] rematch failed to start:", fresh)
+		m.room = ring
+		m.finished = false
+		m.handedOver = false
+		exitMatch(m, "error")
+		return
+	end
 	fresh.npc = m.npc
 	if m.npc then
 		runNpc(fresh, m.npc.player, m.npc.part, m.npc.chooser, m.npc.delayMin, m.npc.delayMax)
@@ -683,7 +773,7 @@ local function runEnding(m: any)
 	exitMatch(m, "end")
 end
 
-local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?, startClock: number?, noResult: boolean?)
+local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?, startClock: number?, noResult: boolean?, why: string?)
 	if m.concluded then
 		return
 	end
@@ -722,7 +812,7 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 
 	for _, part in m.parts do
 		if noResult then
-			send(part, { kind = "closed", reason = "report" })
+			send(part, { kind = "closed", reason = why or "report" })
 		elseif part ~= leaver then
 			local other = opponentOf(m, part)
 			send(part, {
@@ -770,10 +860,18 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 	-- Whoever left is out at once. A tournament match and a report end everything now; otherwise
 	-- the others stay for the winner moment and the rematch window.
 	if leaver then
-		exitPart(m, leaver, leaver.exitReason or "left")
+		exitAside(m, leaver, leaver.exitReason or "left")
 	end
 	if m.tournament or noResult then
-		exitMatch(m, if noResult then "report" else "end")
+		exitMatch(m, if noResult then (why or "report") else "end")
+	end
+	-- Ring battle: start streaming each player's home in now, so the way back is not a wait.
+	if m.layout == "room" then
+		for _, part in m.parts do
+			if part.player and part.returnCF then
+				AuraRooms.prefetch(part.player, part.returnCF)
+			end
+		end
 	end
 
 	-- A tournament match tells its bracket who took it (nil: a draw or an abort) and who walked out of it, if anyone.
@@ -828,7 +926,7 @@ local function forfeit(m: any, part: any, reason: string?)
 	if m.concluded then
 		-- The result is in and the end is showing: leaving is Done, and the others go home too.
 		m.noRematch = true
-		exitPart(m, part, reason or "left")
+		exitAside(m, part, reason or "left")
 		return
 	end
 	if m.ended then
@@ -848,18 +946,33 @@ local function forfeit(m: any, part: any, reason: string?)
 end
 
 -- A report ends the mog with no result for anyone, no cannon, and nobody "wins" by it.
-local function endNoResult(m: any)
+local function endNoResult(m: any, why: string?)
 	if m.finished then
 		return
 	end
 	m.cancelled = true
 	m.noRematch = true
 	if m.concluded then
-		exitMatch(m, "report")
+		exitMatch(m, why or "report")
 		return
 	end
 	m.ended = true
-	conclude(m, nil, false, true, nil, nil, true)
+	conclude(m, nil, false, true, nil, nil, true, why)
+end
+
+-- A ring battle that outlived Config.AuraRooms.MaxSessionSeconds ends with no result for either player and both go home.
+timeoutMatch = function(m: any)
+	if m.finished then
+		return
+	end
+	m.cancelled = true
+	m.noRematch = true
+	if m.concluded then
+		exitMatch(m, "timeout")
+		return
+	end
+	m.ended = true
+	conclude(m, nil, false, true, nil, nil, true, "timeout")
 end
 
 local function reveal(m: any, result: any, plan: any)
@@ -1000,7 +1113,7 @@ end
 local function runLoop(m: any)
 	local rules = m.rules
 	-- The opening. On the pad the warp happens behind the fade, a moment into the first beat.
-	if m.layout == "pad" and m.intro.warpSeconds > 0 then
+	if MogTimeline.warps(m.layout) and m.intro.warpSeconds > 0 then
 		streamPad(m)
 		sleepUntil(m, "ended", function()
 			return m.startClock + CS.WarpFadeSeconds
@@ -1010,6 +1123,11 @@ local function runLoop(m: any)
 		end
 		for i, part in m.parts do
 			placeOnMark(m, part, i)
+			if not placeRig(m, part, i) then
+				warn("[MogService] could not clone the regular's rig into the ring; ending the mog")
+				endNoResult(m, "error")
+				return
+			end
 		end
 	end
 	-- The intro can be cut short by both players pressing Skip.
@@ -1100,19 +1218,21 @@ startMatch = function(a: any, b: any, options: any?)
 	}
 	for _, part in m.parts do
 		part.exited = false
+		part.returned = false
 	end
 
 	if opt.layout then
-		m.layout, m.marks = opt.layout, opt.marks
+		m.layout, m.marks, m.room = opt.layout, opt.marks, opt.room
+		if m.room then
+			roomMatch[m.room] = m
+			AuraRooms.renew(m.room)
+		end
 	elseif m.tournament and opt.marks then
 		m.layout, m.marks = "stage", faceMarks(opt.marks[1], opt.marks[2])
 	elseif m.tournament then
 		m.layout, m.marks = "stage", inPlaceMarks(a, b)
 	else
-		m.layout, m.marks = chooseLayout(a, b)
-	end
-	if m.layout == "pad" then
-		padOwner = m
+		m.layout, m.marks, m.room = chooseLayout(m, a, b)
 	end
 
 	-- The opening: the full one the first time a player sees it, a short one after.
@@ -1191,7 +1311,7 @@ startMatch = function(a: any, b: any, options: any?)
 			rematch = opt.rematch == true,
 			introBeats = beats,
 			startedAt = stamp(m.startClock),
-			warpAt = if m.layout == "pad" and m.intro.warpSeconds > 0 then stamp(m.startClock + CS.WarpFadeSeconds) else nil,
+			warpAt = if MogTimeline.warps(m.layout) and m.intro.warpSeconds > 0 then stamp(m.startClock + CS.WarpFadeSeconds) else nil,
 			skipFrom = if m.intro.skipFrom then stamp(m.startClock + m.intro.skipFrom) else nil,
 			introEndsAt = stamp(m.introEndsClock),
 			firstReadAt = stamp(opensFirst),
@@ -1257,6 +1377,10 @@ local function onChallenge(player: Player, targetUserId: any)
 	if not player.Parent or not target.Parent then
 		return
 	end
+	if ringsFull() then
+		notice(player, NOTICE.RingsFull) -- before the other player is asked to accept
+		return
+	end
 	local ok, reason = flow:challenge(player.UserId, target.UserId, {
 		blocked = isBlockedPair(player, target),
 		friends = friends,
@@ -1307,13 +1431,19 @@ local function onRespond(player: Player, fromUserId: any, accept: any)
 			return
 		end
 		endChallenge(fromUserId, player.UserId)
+		if ringsFull() then
+			flow:finish(player.UserId, fromUserId)
+			notice(challenger, NOTICE.RingsFull)
+			notice(player, NOTICE.RingsFull)
+			return
+		end
 		startMatch(partFor(challenger), partFor(player))
 	elseif result == "accepted" then
 		flow:finish(player.UserId, fromUserId)
 		endChallenge(fromUserId, player.UserId)
 	elseif result == "declined" then
 		-- The challenger is told nothing about why: no negative feedback.
-		endChallenge(fromUserId, player.UserId, "No mog this time.")
+		endChallenge(fromUserId, player.UserId, "No aura battle this time.")
 	elseif result == "Expired" then
 		endChallenge(fromUserId, player.UserId, "No answer.")
 	elseif result == "Busy" then
@@ -1421,7 +1551,7 @@ local function onSetting(player: Player, off: any)
 		local from = flow:incomingFrom(player.UserId)
 		if from then
 			flow:cancel(from)
-			endChallenge(from, player.UserId, "No mog this time.")
+			endChallenge(from, player.UserId, "No aura battle this time.")
 		end
 	end
 	DataService.push(player)
@@ -1506,6 +1636,7 @@ local function onRemoving(player: Player)
 	matchOf[player] = nil
 	recent[player] = nil
 	pendingReturn[player] = nil
+	AuraRooms.remove(player.UserId)
 end
 
 -- A player who died or reset in a mog is put back at their old spot when they spawn again.
@@ -1517,13 +1648,16 @@ local function watchSpawns(player: Player)
 		end
 		pendingReturn[player] = nil
 		if os.clock() > pending.expires then
+			AuraRooms.arrive(player) -- too late to go back: they spawn at the normal spawn, and the stand-in goes
 			return
 		end
 		local root = character:WaitForChild("HumanoidRootPart", 5)
 		if root and character.Parent and not matchOf[player] then
 			character:PivotTo(pending.cf)
 			root.AssemblyLinearVelocity = Vector3.zero
+			AuraRooms.followPet(player, pending.cf)
 		end
+		AuraRooms.arrive(player)
 	end)
 end
 
@@ -1574,13 +1708,16 @@ runNpc = function(m: any, player: Player, npc: any, chooser: (any, any) -> (stri
 	end)
 end
 
-local function startNpc(player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number): boolean
+local function startNpc(player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number): (boolean, string?)
+	if ringsFull() then
+		return false, NOTICE.RingsFull
+	end
 	if matchOf[player] or not flow:begin(player.UserId, npc.id) then
-		return false
+		return false, nil
 	end
 	local m = startMatch(partFor(player), npc)
 	runNpc(m, player, npc, chooser, delayMin, delayMax)
-	return true
+	return true, nil
 end
 
 -- Studio only: a practice opponent, so a one-client playtest can run a whole
@@ -1635,16 +1772,19 @@ function MogService.startRegular(player: Player, regular: any, character: Model)
 	if flow:isBusy(regular.id) then
 		return false, NOTICE.TargetBusy
 	end
+	if ringsFull() then
+		return false, NOTICE.RingsFull -- before the cooldown is used up
+	end
 	if not flow:allow(player.UserId, "regular", Config.Regulars.ChallengeGapSeconds, os.clock()) then
 		return false, NOTICE.Gap
 	end
 	local rng = Random.new()
 	local npc = { id = regular.id, name = regular.name, character = character, regular = regular }
-	local started = startNpc(player, npc, function(history)
+	local started, why = startNpc(player, npc, function(history)
 		return RegularRules.choose(regular, history, rng)
 	end, Config.Regulars.PickDelayMin, Config.Regulars.PickDelayMax)
 	if not started then
-		return false, NOTICE.Busy
+		return false, why or NOTICE.Busy
 	end
 	return true
 end
@@ -1717,7 +1857,7 @@ function MogService.clearChallenges(player: Player)
 	local from = flow:incomingFrom(player.UserId)
 	if from then
 		flow:cancel(from)
-		endChallenge(from, player.UserId, "No mog this time.")
+		endChallenge(from, player.UserId, "No aura battle this time.")
 	end
 end
 
@@ -1767,9 +1907,15 @@ function MogService.padMarks(): { Vector3 }?
 	return nil
 end
 
--- Is a casual mog holding the challenge pad right now? (One mog at a time on it.)
-function MogService.padBusy(): boolean
-	return padOwner ~= nil
+-- Are all the private aura rings held by battles right now? (A casual mog cannot start then.)
+function MogService.roomsFull(): boolean
+	return ringsFull()
+end
+
+-- The ring battle holding this player, if any (the sweep and the tests ask).
+function MogService.roomOf(player: Player): number?
+	local m = matchOf[player]
+	return if m and m.layout == "room" then m.room else nil
 end
 
 function MogService.matchOf(player: Player): any?
@@ -1792,6 +1938,11 @@ function MogService.start()
 	Net.event("MogSkip").OnServerEvent:Connect(onSkip)
 	Net.event("MogRematchVote").OnServerEvent:Connect(onRematchVote)
 	Players.PlayerRemoving:Connect(onRemoving)
+	AuraRooms.setProbe(function(player)
+		local m = matchOf[player]
+		return m ~= nil and m.layout == "room", pendingReturn[player] ~= nil
+	end)
+	AuraRooms.start()
 	Players.PlayerAdded:Connect(watchSpawns)
 	for _, player in Players:GetPlayers() do
 		watchSpawns(player)

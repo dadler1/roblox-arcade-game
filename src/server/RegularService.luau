@@ -24,6 +24,7 @@ local Regulars = require(Shared.Regulars)
 local VenueLayout = require(Shared.VenueLayout)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local MogService = require(script.Parent.MogService)
+local AuraRooms = require(script.Parent.AuraRooms)
 local RegularRules = require(script.Parent.RegularRules)
 
 local RegularService = {}
@@ -272,7 +273,7 @@ local function buildNpc(def: any, at: Vector3): any?
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "MogPrompt"
-	prompt.ActionText = "Mog"
+	prompt.ActionText = "Aura battle"
 	prompt.ObjectText = def.name
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = Config.Regulars.PromptDistance
@@ -456,7 +457,11 @@ local function tick(now: number)
 				if not npc.wasBusy then
 					standStill(npc)
 				end
-				if npc.opponent and npc.opponent.Character and npc.opponent.Character:FindFirstChild("HumanoidRootPart") then
+				-- The challenger is away in a private aura ring: face their stand-in, where they stood.
+				local standIn = if npc.opponent then AuraRooms.standInPosition(npc.opponent.UserId) else nil
+				if standIn then
+					faceTowards(npc, standIn)
+				elseif npc.opponent and npc.opponent.Character and npc.opponent.Character:FindFirstChild("HumanoidRootPart") then
 					faceTowards(npc, npc.opponent.Character.HumanoidRootPart.Position)
 				end
 			elseif held or (npc.wasBusy and not busy) then

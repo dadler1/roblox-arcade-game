@@ -4,7 +4,8 @@
 -- hand-driven cutover rehearsal of 2026-11-02 (vr-rehearsal-report.md).
 --
 -- Order:  prepare (Edit) -> start play -> boot, world (Server) -> client_world (Client) -> stations
---         (Server) -> mog_start (Server), mog_beats (Client) -> tournament_start, tournament_wait
+--         (Server) -> mog_start, aura_checks (Server), mog_beats (Client), aura_return (Server)
+--         -> tournament_start, tournament_wait
 --         (Server) -> server_console (Server), client_console (Client) -> stop play -> restore, finish (Edit)
 --
 -- Loaded by the bootstrap with loadstring and served by tools/rbxtest/python/report-receiver.py, so it is
@@ -650,15 +651,109 @@ P.stations = {
 	end,
 }
 
+-- A casual aura battle is played in a private ring (docs/cards/aura-private-arena.md): the practice bot, the player moved
+-- to a ring far from the venue, the arena untouched. mog_start starts it and sees the player arrive; aura_checks (the same
+-- battle, still running) reads the arena, the stand-in and the ring budget; aura_return (after mog_beats) sees the player home.
 P.mog_start = {
 	datamodel = "Server",
 	run = function(ctx)
 		local dev = devHook(ctx)
 		dev("stand")
 		task.wait(0.5)
+		ctx.state.auraHome = tostring(dev("aura", "where"))
 		print("[rbxtest] marker mog")
 		local answer = tostring(dev("mog", "win"))
-		ctx.check("mog_start", answer == "started", "casual mog against the practice bot: " .. answer)
+		local state
+		local arrived = ctx.waitFor(function()
+			state = decode(ctx, dev("aura", "state"))
+			return state ~= nil and state.inRing ~= nil
+		end, 12, 0.25)
+		ctx.check(
+			"mog_start",
+			answer == "started" and arrived and state ~= nil and state.layout == "room",
+			("casual aura battle against the practice bot: %s; layout %s, in ring %s"):format(
+				answer,
+				tostring(state and state.layout),
+				tostring(state and state.inRing)
+			)
+		)
+	end,
+}
+
+local function parsePoint(text: string): { number }?
+	local x, y, z = string.match(text or "", "^([%-%d%.e%+]+),([%-%d%.e%+]+),([%-%d%.e%+]+)$")
+	if not x then
+		return nil
+	end
+	return { tonumber(x), tonumber(y), tonumber(z) }
+end
+
+local function distance(a: { number }, b: { number }): number
+	return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
+end
+
+P.aura_checks = {
+	datamodel = "Server",
+	run = function(ctx)
+		local dev = devHook(ctx)
+		local state = decode(ctx, dev("aura", "state"))
+		local tournament = tostring(dev("tournament", "state"))
+		if not state then
+			ctx.check("arena_empty", false, "no aura state from DevCommands")
+			ctx.check("standin_present", false, "no aura state from DevCommands")
+			ctx.check("ring_budget", false, "no aura state from DevCommands")
+			return
+		end
+		-- The main arena shows nobody while a casual battle runs and no tournament is on the stage.
+		ctx.check(
+			"arena_empty",
+			state.arenaOccupants == 0 and state.stageMatch == false and state.layout == "room",
+			("%d people within 12 studs of the stage or pad marks, stage match %s, layout %s, tournament %s"):format(
+				state.arenaOccupants or -1,
+				tostring(state.stageMatch),
+				tostring(state.layout),
+				tournament:sub(1, 24)
+			),
+			{ occupants = state.arenaOccupants }
+		)
+		-- The idle double: a still copy where the player stood, no scripts, nothing about the battle.
+		local home = parsePoint(ctx.state.auraHome)
+		local at = state.standInAt
+		local away = if home and at then distance(home, at) else math.huge
+		ctx.check(
+			"standin_present",
+			state.standIn == true
+				and state.standIns == 1
+				and away < 3
+				and state.standInLoose == 0
+				and state.standInScripts == 0
+				and (state.standInName or "") ~= "",
+			("stand-in %s, %.1f studs from where the player stood, %d loose parts, %d scripts, name tag '%s', pet in ring %s"):format(
+				tostring(state.standIn),
+				away,
+				state.standInLoose or -1,
+				state.standInScripts or -1,
+				tostring(state.standInName),
+				tostring(state.petInRing)
+			),
+			{ awayStuds = math.floor(away * 10) / 10 }
+		)
+		-- The rings' own budget row (docs/arcade-redesign.md section 5).
+		local b = state.budget or {}
+		ctx.check(
+			"ring_budget",
+			(b.rings or 0) >= 1 and b.maxPartsInOne <= 70 and b.lights <= 3 * b.rings and b.guis == 0 and b.insideVenue == 0 and b.farthestFromArena > 2000,
+			("%d ring(s): %d parts (most in one %d of 70), %d lights, %d guis, %d inside the venue, %.0f studs from the arena"):format(
+				b.rings or 0,
+				b.parts or 0,
+				b.maxPartsInOne or 0,
+				b.lights or 0,
+				b.guis or 0,
+				b.insideVenue or 0,
+				b.farthestFromArena or 0
+			),
+			b
+		)
 	end,
 }
 
@@ -1191,6 +1286,34 @@ P.mog_beats = {
 				if #late > 0 then ": " .. table.concat(late, ", ") else ""
 			),
 			{ beats = #beats, worstMs = worst, steadyWorstMs = steadyWorst, overSteady = #late }
+		)
+	end,
+}
+
+P.aura_return = {
+	datamodel = "Server",
+	run = function(ctx)
+		local dev = devHook(ctx)
+		local state
+		local home = ctx.waitFor(function()
+			state = decode(ctx, dev("aura", "state"))
+			return state ~= nil and state.layout == nil and state.inRing == nil and state.held == 0 and state.standIns == 0
+		end, 40, 1)
+		task.wait(2) -- two seconds after the return, the player stands on the floor
+		state = decode(ctx, dev("aura", "state")) or state
+		local before = parsePoint(ctx.state.auraHome)
+		local now = parsePoint(tostring(dev("aura", "where")))
+		local away = if before and now then distance(before, now) else math.huge
+		local dropY = if before and now then math.abs(now[2] - before[2]) else math.huge
+		ctx.check(
+			"mog_return",
+			home and away < 4 and dropY < 1.5 and state ~= nil and state.standIns == 0 and state.held == 0,
+			("back %.1f studs from where they stood (height off by %.1f), %s stand-ins, %s rings held"):format(
+				away,
+				dropY,
+				tostring(state and state.standIns),
+				tostring(state and state.held)
+			)
 		)
 	end,
 }

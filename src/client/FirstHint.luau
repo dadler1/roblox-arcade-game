@@ -51,8 +51,6 @@ local targetSeat: BasePart? = nil
 -- What is in the world right now, kept up to date by tag signals so it stays right when parts of
 -- the venue stream in and out (a one-time scan at start would miss anything that arrives later).
 local stations: { [Instance]: boolean } = {} -- every GameStation model that is loaded
-local padGroup: Instance? = nil -- the arena's ChallengePad (tagged Config.Venue.ChallengePadTag)
-local padPart: BasePart? = nil -- its RingInner, found when needed
 
 local function character(): (Model?, BasePart?)
 	local c = player.Character
@@ -240,17 +238,8 @@ local function cabinetTarget(from): BasePart?
 	return if target then seats[target.name] else nil
 end
 
--- The arena's challenge pad: where the arrow points when no tutorial regular is free.
-local function arenaPad(): BasePart?
-	if padPart and padPart:IsDescendantOf(workspace) then
-		return padPart
-	end
-	local ring = padGroup and padGroup:FindFirstChild("RingInner")
-	padPart = if ring and ring:IsA("BasePart") then ring else nil
-	return padPart
-end
-
--- Keeps `stations` and `padGroup` current from the tag signals.
+-- Keeps `stations` current from the tag signal. (The arena's challenge pad is a prop now: casual aura battles are
+-- played in private rings, so the hint never points at the arena.)
 local function watchWorld()
 	for _, model in CollectionService:GetTagged("GameStation") do
 		stations[model] = true
@@ -261,19 +250,9 @@ local function watchWorld()
 	CollectionService:GetInstanceRemovedSignal("GameStation"):Connect(function(model)
 		stations[model] = nil
 	end)
-	local padTag = Config.Venue.ChallengePadTag
-	padGroup = CollectionService:GetTagged(padTag)[1]
-	CollectionService:GetInstanceAddedSignal(padTag):Connect(function(group)
-		padGroup, padPart = group, nil
-	end)
-	CollectionService:GetInstanceRemovedSignal(padTag):Connect(function(group)
-		if group == padGroup then
-			padGroup, padPart = nil, nil
-		end
-	end)
 end
 
--- The nearest free tutorial regular's body; also writes the line (its habit).
+-- The nearest free tutorial regular's body (else the nearest free regular, else none); also writes the line.
 local function regularTarget(from): BasePart?
 	local candidates, roots = {}, {}
 	local folder = workspace:FindFirstChild("Regulars")
@@ -290,7 +269,7 @@ local function regularTarget(from): BasePart?
 	local pick = FirstSteps.pickRegular(candidates, from)
 	textLabel.Text = FirstSteps.arenaLine(pick)
 	widthLimit.MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52)
-	return if pick then roots[pick.key] else arenaPad()
+	return if pick then roots[pick.key] else nil
 end
 
 local function retarget(stage: string)

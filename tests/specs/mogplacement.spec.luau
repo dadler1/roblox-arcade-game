@@ -1,5 +1,5 @@
 -- Mog placement (MC2): which layout a mog gets, where a contestant is placed on
--- the pad, and what happens to their old spot on every way out.
+-- a private ring, and what happens to their old spot on every way out.
 
 local roblox = require("@lune/roblox")
 
@@ -12,15 +12,15 @@ return function(t)
 
 	-- Layout ---------------------------------------------------------------------------------
 	local function layout(changes)
-		local facts = { warp = true, padExists = true, padFree = true, ready = ready }
+		local facts = { warp = true, rooms = true, roomFree = true, ready = ready }
 		for k, v in changes or {} do
 			facts[k] = v
 		end
 		return MogPlacement.layout(facts)
 	end
-	t.equal("a free pad and two bodies: the pad", layout(), "pad")
-	t.equal("a busy pad: in place", layout({ padBusy = true, padFree = false }), "inPlace")
-	t.equal("no pad in the venue: in place", layout({ padExists = false }), "inPlace")
+	t.equal("a free ring and two bodies: the ring", layout(), "room")
+	t.equal("every ring busy: the mog is not started", layout({ roomFree = false }), "full")
+	t.equal("rings switched off: in place", layout({ rooms = false }), "inPlace")
 	t.equal("warping switched off: in place", layout({ warp = false }), "inPlace")
 	t.equal("one dead or missing avatar: in place", layout({ ready = { true, false } }), "inPlace")
 	t.equal("the other one too", layout({ ready = { false, true } }), "inPlace")
@@ -53,14 +53,16 @@ return function(t)
 	local function plan(layoutName, reason, hasSpot, bodyOk)
 		return MogPlacement.returnPlan(layoutName, reason, hasSpot, bodyOk)
 	end
-	for _, reason in { "left", "end", "report", "error" } do
-		t.equal("a normal exit (" .. reason .. ") goes straight back", plan("pad", reason, true, true), "back")
+	for _, reason in { "left", "end", "report", "error", "timeout" } do
+		t.equal("a normal exit (" .. reason .. ") goes straight back", plan("room", reason, true, true), "back")
 	end
-	t.equal("death waits for the next spawn", plan("pad", "died", true, false), "onSpawn")
-	t.equal("a reset waits for the next spawn", plan("pad", "removing", true, true), "onSpawn")
-	t.equal("a disconnect while the avatar is gone waits too", plan("pad", "left", true, false), "onSpawn")
-	t.equal("sitting at a cabinet is left alone", plan("pad", "ingame", true, true), "stay")
-	t.equal("nothing to go back to", plan("pad", "end", false, true), "stay")
+	t.equal("death waits for the next spawn", plan("room", "died", true, false), "onSpawn")
+	t.equal("a reset waits for the next spawn", plan("room", "removing", true, true), "onSpawn")
+	t.equal("a disconnect while the avatar is gone waits too", plan("room", "left", true, false), "onSpawn")
+	t.equal("nothing sits at a cabinet in a ring: a ring always sends them home", plan("room", "ingame", true, true), "back")
+	t.equal("the old pad layout still leaves a player who sat at a cabinet alone", plan("pad", "ingame", true, true), "stay")
+	t.equal("nothing to go back to", plan("room", "end", false, true), "stay")
+	t.equal("a dead avatar never gets a ring position as its spot", plan("room", "timeout", true, false), "onSpawn")
 	t.equal("in place nobody was moved, so nobody goes back", plan("inPlace", "end", true, true), "stay")
 	t.equal("the stage is the tournament's own", plan("stage", "end", true, true), "stay")
 	-- VR3's marks stand 3 times as far apart (stage 42, pad 18): placement only depends on the line through them.
@@ -75,8 +77,8 @@ return function(t)
 	end
 
 	-- Every way out has an answer.
-	for _, layoutName in { "pad", "inPlace", "stage" } do
-		for _, reason in { "left", "end", "report", "error", "died", "removing", "ingame" } do
+	for _, layoutName in { "room", "pad", "inPlace", "stage" } do
+		for _, reason in { "left", "end", "report", "error", "timeout", "died", "removing", "ingame" } do
 			for _, hasSpot in { true, false } do
 				for _, bodyOk in { true, false } do
 					local answer = plan(layoutName, reason, hasSpot, bodyOk)

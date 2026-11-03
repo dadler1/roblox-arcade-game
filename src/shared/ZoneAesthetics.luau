@@ -157,7 +157,7 @@ ZoneAesthetics.Subs = {
 		warmth = "neutral",
 	},
 	mogStage = {
-		name = "Mog Arena and Backstage",
+		name = "Aura Arena and Backstage",
 		family = "night",
 		mood = "film set, spectacle, spotlit",
 		signTheme = "neon",
@@ -188,6 +188,12 @@ ZoneAesthetics.Zones = {
 	JamRooms = { sub = "showJam", grade = "pinkCyan" },
 	BackHall = { sub = "backHall", grade = "none" },
 	SkyClimb = { sub = "skyClimb", grade = "coolGreen" },
+}
+
+-- Places outside the venue's layout that still wear one of its looks (they have no rectangle in VenueLayout, so
+-- they are not zones): the private aura rings where casual aura battles are played (docs/cards/aura-private-arena.md).
+ZoneAesthetics.OffVenue = {
+	AuraRings = { sub = "mogStage", grade = "keySpots" },
 }
 
 -- The sub-aesthetic id of a zone, or nil for a name the map does not know.

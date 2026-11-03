@@ -41,7 +41,7 @@ return function(t)
 	t.check("the pitch is gone after its seconds", not FirstSteps.showPitch("cabinet", Config.FirstSteps.PitchSeconds))
 	t.check("the pitch never shows on the arena stage", not FirstSteps.showPitch("arena", 0))
 	t.check("the pitch never shows with no stage", not FirstSteps.showPitch(nil, 0))
-	t.equal("the pitch line is the short in-game line", FirstSteps.pitchLine(), "Play, win, mog!")
+	t.equal("the pitch line is the short in-game line", FirstSteps.pitchLine(), "Play, win, aura up!")
 	t.check("the pitch fits two lines on the widest hint", #FirstSteps.pitchLine() <= 70)
 
 	-- Cabinets.
@@ -81,10 +81,24 @@ return function(t)
 	local pete = regular("PixelPete", 30, true)
 	t.equal("the tutorial regular is picked", FirstSteps.pickRegular({ regular("ComboCarl", 1, true), pete }, from), pete)
 	t.equal("a busy tutorial regular is skipped", FirstSteps.pickRegular({ regular("PixelPete", 30, false) }, from), nil)
-	t.equal("a regular outside the tutorial list is skipped", FirstSteps.pickRegular({ regular("ComboCarl", 1, true) }, from), nil)
+	t.equal(
+		"with no tutorial regular free, the nearest free regular of any kind is next",
+		FirstSteps.pickRegular({ regular("ComboCarl", 1, true) }, from).key,
+		"ComboCarl"
+	)
+	t.equal(
+		"a tutorial regular beats a nearer one outside the list",
+		FirstSteps.pickRegular({ regular("ComboCarl", 1, true), regular("PixelPete", 9, true) }, from).key,
+		"PixelPete"
+	)
+	t.equal("a busy regular is never pointed at", FirstSteps.pickRegular({ regular("ComboCarl", 1, false) }, from), nil)
 	t.equal("no regulars gives nil", FirstSteps.pickRegular({}, from), nil)
-	t.equal("the arena line shows the habit", FirstSteps.arenaLine(pete), "Pixel Pete always opens with Disrespect. Tap to mog!")
-	t.check("the arena line without a regular still points at the arena", FirstSteps.arenaLine(nil):find("arena", 1, true) ~= nil)
+	t.equal("the arena line shows the habit", FirstSteps.arenaLine(pete), "Pixel Pete always opens with Disrespect. Tap for an aura battle!")
+	t.equal("with nobody free the line says to find someone, and never names the arena or a mog", FirstSteps.arenaLine(nil), "Find someone to battle")
+	t.check(
+		"no hint line says mog or arena any more",
+		FirstSteps.arenaLine(pete):lower():find("mog", 1, true) == nil and FirstSteps.arenaLine(nil):lower():find("arena", 1, true) == nil
+	)
 	t.check("the arena line stays short enough for two lines", #FirstSteps.arenaLine(pete) <= 70)
 
 	for _, key in Config.FirstSteps.TutorialRegulars do

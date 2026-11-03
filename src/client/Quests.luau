@@ -497,7 +497,7 @@ local function nearestSeat(accept: (string) -> boolean): BasePart?
 	return best
 end
 
--- The nearest free regular's body, else the arena's challenge pad.
+-- The nearest free regular's body, else nothing (casual aura battles are played in private rings: no arena spot).
 local function mogTarget(): BasePart?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -515,12 +515,7 @@ local function mogTarget(): BasePart?
 			end
 		end
 	end
-	if best then
-		return best
-	end
-	local pad = CollectionService:GetTagged(Config.Venue.ChallengePadTag)[1]
-	local ring = pad and pad:FindFirstChild("RingInner")
-	return if ring and ring:IsA("BasePart") then ring else nil
+	return best
 end
 
 local function inList(list: { string }, value: string): boolean
@@ -568,6 +563,8 @@ local function showMe(slot: any)
 		Sfx.play("Point", 0.5)
 	elseif result == "here" then
 		showNote("You're right here!", "flag")
+	elseif goal and goal.kind == "mog" then
+		showNote("Try an aura battle", "help") -- no regular is free to point at
 	else
 		showNote("Nothing free to show right now", "help")
 	end

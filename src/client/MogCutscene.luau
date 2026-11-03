@@ -77,7 +77,7 @@ local function ensureFade(): Frame
 		DisplayOrder = 40,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
-	fadeFrame = UI.make("Frame", {
+	local frame = UI.make("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = UI.Colors.Ink,
 		BackgroundTransparency = 1,
@@ -85,7 +85,9 @@ local function ensureFade(): Frame
 		Active = false,
 		Parent = fadeGui,
 	})
-	return fadeFrame :: Frame
+	frame:SetAttribute("IntendedOverlap", "the screen fade over the whole view, only for the warp to and from an aura ring") -- it covers everything on purpose
+	fadeFrame = frame
+	return frame
 end
 
 -- Dissolves the screen to ink (0) or back (1) over `seconds`; instant when `animate` is false.
@@ -679,11 +681,11 @@ function MogCutscene.finish(reason: string)
 			end
 		end)
 	end
-	-- A tournament-style or in-place mog leaves the camera alone; a pad warp dissolves back to where the
+	-- A tournament-style or in-place mog leaves the camera alone; a ring warp dissolves back to where the
 	-- player accepted. Anything abrupt (death, respawn, the watchdog) hands the camera back on the spot.
 	local comfort = r.comfort or MogScript.comfort("Calm", true)
 	local abrupt = reason == "died" or reason == "removing" or reason == "respawn" or reason == "ingame" or reason == "watchdog" or reason == "error"
-	local dissolve = r.layout == "pad" and not abrupt and comfort.tweens
+	local dissolve = (r.layout == "room" or r.layout == "pad") and not abrupt and comfort.tweens
 	if dissolve then
 		fadeTo(0, 0, false)
 		CameraDirector.stop(reason)

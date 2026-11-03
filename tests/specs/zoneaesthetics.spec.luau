@@ -67,6 +67,14 @@ return function(t)
 		t.check("the map has no unknown zone: " .. name, layout.zones[name] ~= nil)
 	end
 
+	-- The private aura rings wear the arena's look but are not a layout zone (docs/cards/aura-private-arena.md).
+	t.check(
+		"the aura rings are an off-venue look, not a layout zone",
+		Zones.OffVenue.AuraRings ~= nil and layout.zones.AuraRings == nil and Zones.Zones.AuraRings == nil
+	)
+	t.equal("...in the arena's mogStage look", Zones.OffVenue.AuraRings.sub, "mogStage")
+	t.check("...whose sub-aesthetic is defined", Zones.Subs[Zones.OffVenue.AuraRings.sub] ~= nil)
+
 	local used = {}
 	for name, z in Zones.Zones do
 		local sub = Zones.Subs[z.sub]

@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Aura private ring</title>
+<style>
+:root{--panel:#1A1430;--light:#2C2446;--border:#503E82;--text:#F4F0FA;--muted:#AAA4C8;--ink:#0C0A16;--pink:#FF4FB0;--cyan:#3DE0F0;--purple:#3A1F6B;--coral:#FF705C}
+body{margin:0;background:#07050f;color:var(--text);font-family:"Arial Rounded MT Bold","Trebuchet MS",sans-serif;padding:16px}
+h2{font-size:16px;margin:16px 0 8px;color:var(--muted)}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.f{position:relative;overflow:hidden;border:3px solid var(--border);border-radius:16px;background:var(--ink)}
+.l{width:750px;height:381px}.p{width:401px;height:778px}.t{width:1375px;height:600px}
+.wc{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--muted)}
+.toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:60%;min-height:44px;box-sizing:border-box;padding:8px 16px;border-radius:12px;background:var(--panel);border:2px solid var(--border);font-size:20px;display:flex;align-items:center;justify-content:center;text-align:center;-webkit-text-stroke:0;text-shadow:0 2px 0 #14101E,0 0 2px #14101E}
+.toast.pop{animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.ring{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,#1b0f33,var(--ink) 70%)}
+.wall{position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(var(--ink),var(--purple))}
+.floor{position:absolute;left:50%;top:62%;width:56%;aspect-ratio:3/1;transform:translate(-50%,-50%);border:8px solid var(--pink);border-radius:50%;box-shadow:0 0 24px var(--pink),inset 0 0 24px var(--pink);background:#0f0a1d}
+.spot{position:absolute;top:6%;width:26px;height:20px;background:#ccc;border-radius:4px 4px 12px 12px}
+.spot:after{content:"";position:absolute;left:-50px;top:20px;width:126px;height:200px;background:linear-gradient(rgba(255,255,255,.25),transparent);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
+.mark{position:absolute;top:62%;width:34px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan);transform:translateY(-50%)}
+.av{position:absolute;width:30px;height:60px;border-radius:14px 14px 6px 6px;background:var(--coral);top:48%}
+.fade{position:absolute;inset:0;background:var(--ink);opacity:0}
+.fade.go{animation:fade 1.2s ease-in-out infinite}
+@keyframes fade{0%,100%{opacity:0}25%,60%{opacity:1}}
+.arc{position:absolute;inset:0;background:linear-gradient(#2a1e50,#171128 60%,#0c0a16)}
+.tag{position:absolute;left:50%;top:28%;transform:translateX(-50%);padding:2px 8px;border-radius:999px;background:var(--panel);font-size:16px}
+.hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 16px;background:var(--light);border:2px solid var(--border);border-radius:12px;font-size:20px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.toast.pop,.fade.go{animation:none}.fade.go{opacity:1}}
+</style>
+<h2>Phone landscape 750x381: ring wide shot + beat line (warp fade plays below)</h2>
+<div class="row">
+<div class="f l"><div class="ring"><div class="wall"></div><div class="spot" style="left:30%"></div><div class="spot" style="left:66%"></div><div class="floor"></div><div class="mark" style="left:34%"></div><div class="mark" style="right:34%"></div><div class="av" style="left:36%"></div><div class="av" style="right:36%;background:#8f6bff"></div></div><div class="toast pop">Aura battle!</div><span class="wc">words: 2</span></div>
+<div class="f l"><div class="arc"></div><div class="fade go"></div><span class="wc">warp fade 0.3 out / 0.3 in, both ways (loops)</span></div>
+</div>
+<h2>Busy toast, target busy, idle stand-in at 15 studs, hint fallback (phone landscape)</h2>
+<div class="row">
+<div class="f l"><div class="arc"></div><div class="toast pop">All aura rings busy. Try again soon!</div><span class="wc">words: 5</span></div>
+<div class="f l"><div class="arc"></div><div class="toast">They're busy right now.</div><span class="wc">words: 4</span></div>
+<div class="f l"><div class="arc"></div><div class="tag">Mia</div><div class="av" style="left:50%;top:40%;transform:scale(.6);opacity:.95"></div><span class="wc">name tag only</span></div>
+<div class="f l"><div class="arc"></div><div class="hint">Find someone to battle</div><span class="wc">no arrow, words: 4</span></div>
+</div>
+<h2>Portrait 401x778 (toast wraps to two lines, still inside)</h2>
+<div class="row"><div class="f p"><div class="arc"></div><div class="toast pop" style="max-width:60%">All aura rings busy. Try again soon!</div><span class="wc">words: 5</span></div></div>
+<h2>Tablet 1375x1032 (cropped)</h2>
+<div class="row"><div class="f t"><div class="ring"><div class="wall"></div><div class="floor"></div></div><div class="toast pop" style="font-size:20px">Aura battle!</div><span class="wc">words: 2</span></div></div>
+</html>

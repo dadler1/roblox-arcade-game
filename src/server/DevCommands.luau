@@ -46,6 +46,8 @@ local HttpService = game:GetService("HttpService")
 
 local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
+local AuraRooms = require(script.Parent.AuraRooms)
+local AuraRoomPlan = require(game.ReplicatedStorage.Shared.AuraRoomPlan)
 local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
@@ -136,6 +138,123 @@ function commands.mog(mode: string?, ...)
 	end
 	local playerMode = if mode == "win" then "lose" elseif mode == "lose" then "win" else "random"
 	return if MogService.startPractice(player, playerMode) then "started" else "busy"
+end
+
+-- ("aura", "where"): where the player stands now, as "x,y,z" (the rehearsal compares the stand-in with it).
+-- ("aura", "state"): what the rehearsal's aura rows read, as JSON: the player's battle (layout, ring, whether they are
+-- inside a ring), their stand-in (where, how still it is, scripts on it), whether the main arena is empty (nobody within
+-- 12 studs of the stage or pad marks, no stage match), the rings (built, held) and the budget of the rings built.
+-- ("aura", "budget"): the same budget line only.
+function commands.aura(action: string?, ...)
+	local player = pickPlayer(...)
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if action == "where" then
+		return if root then ("%f,%f,%f"):format(root.Position.X, root.Position.Y, root.Position.Z) else "no character"
+	end
+	local cfg = Config.AuraRooms
+	local budget = { rings = 0, parts = 0, lights = 0, guis = 0, maxPartsInOne = 0, farthestFromArena = 0, insideVenue = 0 }
+	local folder = workspace:FindFirstChild(cfg.FolderName)
+	local venue = workspace:FindFirstChild("Venue")
+	local arena = venue and venue:FindFirstChild("MogArena", true)
+	local arenaPosition = arena and arena:GetPivot().Position or Vector3.zero
+	if folder then
+		for _, ring in folder:GetChildren() do
+			budget.rings += 1
+			local parts = 0
+			for _, d in ring:GetDescendants() do
+				if d:IsA("BasePart") then
+					parts += 1
+				elseif d:IsA("Light") then
+					budget.lights += 1
+				elseif d:IsA("SurfaceGui") or d:IsA("BillboardGui") then
+					budget.guis += 1
+				end
+			end
+			budget.parts += parts
+			budget.maxPartsInOne = math.max(budget.maxPartsInOne, parts)
+			budget.farthestFromArena = math.max(budget.farthestFromArena, (ring:GetPivot().Position - arenaPosition).Magnitude)
+			if venue and ring:IsDescendantOf(venue) then
+				budget.insideVenue += 1
+			end
+		end
+	end
+	if action == "budget" then
+		return HttpService:JSONEncode(budget)
+	end
+	-- The main arena: nobody on the stage or the pad, no stage match.
+	local spots: { Vector3 } = {}
+	local stage = arena and arena:FindFirstChild("Stage")
+	for _, child in if stage then stage:GetChildren() else {} do
+		if child:GetAttribute("Contestant") and child:IsA("BasePart") then
+			table.insert(spots, child.Position)
+		end
+	end
+	local padMarks = MogService.padMarks()
+	if padMarks then
+		for _, mark in padMarks do
+			table.insert(spots, mark)
+		end
+	end
+	local occupants, stageMatch = 0, false
+	local bodies: { Instance } = {}
+	for _, p in Players:GetPlayers() do
+		table.insert(bodies, p.Character)
+		local m = MogService.matchOf(p)
+		if m and m.layout ~= "room" and m.layout ~= "inPlace" then
+			stageMatch = true
+		end
+	end
+	local regulars = workspace:FindFirstChild("Regulars")
+	for _, rig in if regulars then regulars:GetChildren() else {} do
+		table.insert(bodies, rig)
+	end
+	for _, body in bodies do
+		local r = body:FindFirstChild("HumanoidRootPart")
+		for _, spot in spots do
+			if r and (r.Position - spot).Magnitude < 12 then
+				occupants += 1
+				break
+			end
+		end
+	end
+	local m = player and MogService.matchOf(player)
+	local standIn = player and AuraRooms.standInOf(player.UserId)
+	local loose, scripts = 0, 0
+	if standIn then
+		for _, d in standIn:GetDescendants() do
+			if d:IsA("BasePart") and (not d.Anchored or d.CanCollide or d.CanQuery or d.CanTouch) then
+				loose += 1
+			elseif d:IsA("LuaSourceContainer") then
+				scripts += 1
+			end
+		end
+	end
+	local standPosition = player and AuraRooms.standInPosition(player.UserId)
+	local pets = workspace:FindFirstChild("Pets")
+	local pet = pets and player and pets:FindFirstChild(player.Name .. "_Pet")
+	local petPosition = pet and pet:GetPivot().Position
+	return HttpService:JSONEncode({
+		layout = m and m.layout or nil,
+		room = m and m.room or nil,
+		inRing = if root then AuraRoomPlan.indexAt(root.Position, cfg) else nil,
+		health = if player
+				and player.Character
+				and player.Character:FindFirstChildOfClass("Humanoid")
+			then player.Character:FindFirstChildOfClass("Humanoid").Health
+			else nil,
+		standIn = standIn ~= nil,
+		standInAt = if standPosition then { standPosition.X, standPosition.Y, standPosition.Z } else nil,
+		standInLoose = loose,
+		standInScripts = scripts,
+		standInName = if standIn then standIn:FindFirstChildOfClass("Humanoid").DisplayName else nil,
+		standIns = AuraRooms.stats().standIns,
+		petInRing = if petPosition then AuraRoomPlan.indexAt(petPosition, cfg) else nil,
+		rootY = root and root.Position.Y or nil,
+		arenaOccupants = occupants,
+		stageMatch = stageMatch,
+		held = AuraRooms.stats().used,
+		budget = budget,
+	})
 end
 
 -- ("shot", "casual", "reveal"): plays a camera shot on your client over the challenge pad's two

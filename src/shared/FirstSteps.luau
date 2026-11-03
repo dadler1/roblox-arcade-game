@@ -82,12 +82,19 @@ function FirstSteps.pickTarget(candidates: { Candidate }, from: { x: number, y: 
 	return best
 end
 
--- The nearest free regular from the tutorial list; ties go to the lower key.
+-- The nearest free regular from the tutorial list; ties go to the lower key. With none of those free, the nearest
+-- free regular of any kind (a casual aura battle is played in a private ring, so there is no arena spot to point at);
+-- with none free, nil.
 function FirstSteps.pickRegular(candidates: { RegularCandidate }, from: { x: number, y: number, z: number }): RegularCandidate?
+	local tutorial = FirstSteps.pickNearest(candidates, from, true)
+	return tutorial or FirstSteps.pickNearest(candidates, from, false)
+end
+
+function FirstSteps.pickNearest(candidates: { RegularCandidate }, from: { x: number, y: number, z: number }, tutorialOnly: boolean): RegularCandidate?
 	local best: RegularCandidate? = nil
 	local bestDistance = math.huge
 	for _, c in candidates do
-		if c.free and table.find(Config.FirstSteps.TutorialRegulars, c.key) then
+		if c.free and (not tutorialOnly or table.find(Config.FirstSteps.TutorialRegulars, c.key)) then
 			local dx, dy, dz = c.x - from.x, c.y - from.y, c.z - from.z
 			local distance = dx * dx + dy * dy + dz * dz
 			if distance < bestDistance or (distance == bestDistance and best and c.key < best.key) then
@@ -110,10 +117,10 @@ end
 -- The one line for the arena stage: the regular's habit as a plain-words tell.
 function FirstSteps.arenaLine(regular: RegularCandidate?): string
 	if not regular then
-		return "Walk to the glowing arena and tap a Regular to mog!"
+		return "Find someone to battle"
 	end
 	local tell = regular.tell
-	return ("%s %s%s Tap to mog!"):format(regular.name, tell:sub(1, 1):lower(), tell:sub(2))
+	return ("%s %s%s Tap for an aura battle!"):format(regular.name, tell:sub(1, 1):lower(), tell:sub(2))
 end
 
 -- The pitch line (the same sentence as the title, icon and tutorial).

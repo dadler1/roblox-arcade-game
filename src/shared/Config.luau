@@ -314,7 +314,7 @@ Config.Doors = {
 	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
 	LeftBound = 240, -- px: a door never starts left of this (the ticket readout and the shop + end at 232)
 	-- The word under a door that always shows one (Gift and Help are icon-only).
-	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", goals = "Goals", mog = "Mog" },
+	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", goals = "Goals", mog = "Arena" },
 	-- The name a door shows on hover, gamepad focus and press-and-hold.
 	Labels = {
 		spin = "Prize wheels",
@@ -322,7 +322,7 @@ Config.Doors = {
 		emotes = "Emotes",
 		gift = "Daily gift",
 		goals = "Daily goals",
-		mog = "Mog arena",
+		mog = "Aura arena",
 		help = "How to play",
 		plus = "Get tickets",
 	},
@@ -798,7 +798,7 @@ Config.Perks = {
 		versus = "Off against players",
 		coop = "Off against players",
 		race = "Off in races",
-		mog = "Off in mogs",
+		mog = "Off in aura battles",
 		tournament = "Off in tournaments",
 		off = "Off",
 	},
@@ -1150,13 +1150,55 @@ Config.MogCutscene = {
 	-- The client's scripted mog (MogCutscene, MogStage).
 	LegacyPanelForStage = true, -- tournament matches keep the old pick panel until card MC6 gives them the cutscene; casual mogs never use it
 	HideGuis = { "Hud", "Tournament", "FirstHint", "Seat", "Menus" }, -- screens that step aside for a contestant during a mog (toasts stay: report receipts)
-	ExitFadeSeconds = 0.25, -- the dissolve when Done or Leave takes a player back to where they accepted (Full mode only)
+	ExitFadeSeconds = 0.3, -- the fade out and in when the way home leaves a private aura ring (Full mode only; Calm and reduced motion cut)
 	WalkOnDelaySeconds = 0.1, -- after the warp, the client walks its own avatar onto its mark
 	NameMax = 14, -- characters of a display name shown on a sign
 	SignPopSeconds = 0.25, -- a sign or pip pops in (Full mode only)
 	SignSeconds = 1.4, -- how long a callout sign stays before it fades
 	SignFadeSeconds = 0.25,
 	PlaqueSeconds = 1.4, -- the name plaque during an intro close-up
+}
+
+-- Private aura rings (docs/cards/aura-private-arena.md, src/shared/AuraRoomPlan, src/server/AuraRooms): a casual aura
+-- battle is played in a small ring far from the venue and the arena stays empty unless a tournament is running.
+-- A stand-in idles where the player stood (Config.AuraStandIn). `Enabled = false` is the kill switch: casual battles
+-- are played in place (nobody is moved, no ring, no stand-in) and the arena is still empty.
+Config.AuraRooms = {
+	Enabled = true,
+	MaxRooms = 6, -- rings, claimed server-side one per battle (a rematch keeps its ring); all busy: the battle is refused with a notice
+	Origin = Vector3.new(6000, 0, 0), -- ring 1's centre; y 0 (FallenPartsDestroyHeight is -500). Far beyond the stream radius, outside Workspace.Venue
+	Spacing = 1000, -- studs between ring centres along X
+	FolderName = "AuraRooms", -- Workspace.AuraRooms holds the rings that have been built (lazily, one per claimed index)
+	FloorDiameter = 96,
+	MarkSpacing = 18, -- the two marks, the arena's pad spacing (VR3, 3x)
+	MarkTopY = 0.17, -- a contestant mark's top above the floor
+	WallSegments = 16,
+	WallHeight = 9, -- too tall to jump (Roblox's default jump is 7.2); the cameras sit inside it
+	RoofHeight = 24,
+	LightBrightness = 2,
+	LightRange = 36,
+	PartCap = 70, -- parts per ring at most (the Aura rings budget row)
+	LightCap = 3, -- lights per ring at most
+	StrandMargin = 12, -- studs beyond the floor's edge that still count as being in a ring
+	BelowFloor = -20, -- a position this far under the floor is not in the ring (it fell: Roblox will remove it)
+	AboveFloor = 80,
+	-- Never trapped.
+	SweepSeconds = 1, -- the sweep looks at every ring this often
+	StrandGraceSeconds = 3, -- a player in a ring with no live battle this long is returned
+	MaxSessionSeconds = 300, -- a battle past this ends with no result and both go home (renewed by a rematch)
+	MaxRingSeconds = 1200, -- ...and no ring is held longer than this in all, rematches or not (a pair cannot sit on a ring)
+	TimeoutRetrySeconds = 5, -- a timeout that did not end the battle is tried again this often
+	ReturnStreamSeconds = 1, -- most the server waits for the return spot to stream in before it moves a player
+}
+
+-- The idle stand-in (src/shared/AuraStandIn, src/server/AuraRooms).
+Config.AuraStandIn = {
+	Enabled = true,
+	MaxActive = 12, -- two per ring at most
+	SeatStepOutStuds = 3, -- a seated player's stand-in (and return spot) is this far in front of the seat
+	FolderName = "AuraStandIns",
+	IdleAnimation = "rbxassetid://507766666", -- R15 idle, used when the avatar's own Animate values cannot be read
+	OrphanGraceSeconds = 3, -- a stand-in nothing holds is removed after this long
 }
 
 -- The pick stage (MogStage, MogPedestals): three glowing pedestals in the world, built on the picker's client
@@ -1282,7 +1324,7 @@ Config.Tournament = {
 	-- window as the ticket caps). Flex is a personal meter: no list ranks players by it.
 	Flex = { champion = 25, finalist = 15, semi = 10 },
 	FlexDailyCap = 100,
-	Pitch = "Play, win, mog!", -- the in-game line (decided 2026-11-02, to fit the HUD word budget); the long pitch stays the public one
+	Pitch = "Play, win, aura up!", -- the in-game line (decided 2026-11-02, to fit the HUD word budget); the long pitch stays the public one
 }
 
 -- The Arcade's client-side darkness (ArcadeLook): the lighting while a player
@@ -1410,7 +1452,16 @@ Config.Quests = {
 		{ id = "scoreSnackDrop", pool = "score", kind = "scoreTotal", game = "SnackDrop", target = 300, text = "Snack Drop: 300 points", icon = "star" },
 		{ id = "scoreBasketToss", pool = "score", kind = "scoreTotal", game = "BasketToss", target = 15, text = "Basket Toss: 15 points", icon = "star" },
 		{ id = "scoreRunEscape", pool = "score", kind = "scoreTotal", game = "RunEscape", target = 30, text = "Run and Escape: 30 points", icon = "star" },
-		{ id = "finishMog", pool = "together", kind = "mog", target = 1, text = "Finish 1 mog", tag = "Regulars count", icon = "trophy", needsDuels = true },
+		{
+			id = "finishMog",
+			pool = "together",
+			kind = "mog",
+			target = 1,
+			text = "Finish 1 aura battle",
+			tag = "Regulars count",
+			icon = "trophy",
+			needsDuels = true,
+		},
 		{ id = "playWithPlayer", pool = "together", kind = "withPlayer", target = 1, text = "Play 1 game together", icon = "heart" },
 		{ id = "playBoardGame", pool = "together", kind = "boardGame", target = 1, text = "Play 1 board game", icon = "flag" },
 		{ id = "brickBuddiesLevel", pool = "together", kind = "levelTogether", target = 1, text = "Brick Buddies: 1 level", icon = "heart" },
