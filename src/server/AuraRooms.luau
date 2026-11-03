@@ -411,6 +411,8 @@ function AuraRooms.depart(player: Player, character: Model): CFrame
 	local aura = AuraStandIn.frozenAura(player:GetAttribute("Aura"))
 	if aura then
 		clone:SetAttribute(AuraStandIn.AuraAttribute, aura)
+		-- the title row over the player's head stays too (frozen with the number, so a rung reached in the battle shows nothing)
+		clone:SetAttribute("AuraRung", player:GetAttribute("AuraRung"))
 	end
 	clone:PivotTo(spot)
 	local pet = stillPetCopy(player)

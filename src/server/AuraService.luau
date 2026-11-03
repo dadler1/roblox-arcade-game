@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 
 local Shared = game.ReplicatedStorage.Shared
 local AuraRules = require(Shared.AuraRules)
+local AuraTitles = require(Shared.AuraTitles)
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
@@ -51,6 +52,18 @@ local function publish(player: Player)
 	if player:GetAttribute("Aura") ~= value then
 		player:SetAttribute("Aura", value)
 	end
+	-- Beside the number, two more public facts for the plate (nil while the number is hidden): the title rung reached (keyed to the
+	-- best aura ever) and whether Battles off is on (a shield: nobody can challenge this player).
+	local p = DataService.get(player)
+	local rung = if value ~= nil and p then AuraTitles.forBest(p.auraBest) else nil
+	local rungIndex = if rung then rung.index else nil
+	if player:GetAttribute("AuraRung") ~= rungIndex then
+		player:SetAttribute("AuraRung", rungIndex)
+	end
+	local shield = if value ~= nil and p and p.duelsOff == true then true else nil
+	if player:GetAttribute("AuraShield") ~= shield then
+		player:SetAttribute("AuraShield", shield)
+	end
 end
 
 function AuraService.publish(player: Player)
@@ -61,6 +74,18 @@ end
 function AuraService.ownTotal(player: Player): number
 	local p = DataService.get(player)
 	return if p then AuraLedger.shown(p) else 0
+end
+
+-- What the owner's own HUD needs besides the number: the best aura ever (the title bar) and whether nothing more can be earned
+-- today (the passive daily maximum, which makes the chip rest).
+function AuraService.ownView(player: Player): { shown: number, best: number, rest: boolean }
+	local p = DataService.get(player)
+	if not p then
+		return { shown = 0, best = 0, rest = false }
+	end
+	local now = os.time()
+	local rest = AuraRules.remaining(p.auraPassiveToday, now, A.Passive.DailyCap * A.Passive.StoreScale) <= 0
+	return { shown = AuraLedger.shown(p), best = p.auraBest, rest = rest }
 end
 
 -- The stake line a challenge shows before it is sent or accepted; nil while the take is switched off.
@@ -113,9 +138,21 @@ local function tick(player: Player)
 		return
 	end
 	local now = os.time()
+	local before = AuraLedger.shown(p)
 	local granted = AuraLedger.passive(p, AuraService.tickFor(p), now)
 	if granted > 0 or player:GetAttribute("Aura") ~= AuraService.shownTo(player) then
 		publish(player)
+	end
+	if granted > 0 then
+		-- The owner's HUD follows quietly: the whole aura this tick added (often 0), the new total and best, and whether the
+		-- passive maximum is now reached. No sound and no toast comes from this message (the chip pulses at most once a minute).
+		local view = AuraService.ownView(player)
+		local maxed = view.rest and capReported[player] ~= p.auraPassiveToday.t
+		Net.event("MogState")
+			:FireClient(
+				player,
+				{ kind = "auraTick", gained = view.shown - before, shown = view.shown, best = view.best, rest = view.rest, maxed = maxed or nil }
+			)
 	end
 	-- Telemetry for the macro check (PA-3.10): the day the cap was reached, and whether any battle was played in it.
 	if p.auraPassiveToday.earned >= A.Passive.DailyCap * A.Passive.StoreScale and capReported[player] ~= p.auraPassiveToday.t then
@@ -190,6 +227,8 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 		and DataService.canSave(b)
 		and not DataService.isLeaving(a)
 		and not DataService.isLeaving(b)
+	local roomA = if pa then AuraLedger.battleRoom(pa, now) else 0
+	local roomB = if pb then AuraLedger.battleRoom(pb, now) else 0
 	local result = AuraLedger.settleBattle(pa, pb, a.UserId, b.UserId, winnerId, canTake and keeps, leaverId, now)
 	if result.taken > 0 then
 		local aWon = winnerId == a.UserId
@@ -201,8 +240,8 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 		remember(winner.UserId, loser.UserId, result.taken, limited)
 		Analytics.custom(winner, "AuraTake", result.taken, if limited then "limited" else "full", "player", Analytics.bucket(winner))
 	end
-	for _, entry in { { a, pa, result.aBase }, { b, pb, result.bBase } } do
-		local player, profile, base = entry[1], entry[2], entry[3]
+	for _, entry in { { a, pa, result.aBase, roomA }, { b, pb, result.bBase, roomB } } do
+		local player, profile, base, roomBefore = entry[1], entry[2], entry[3], entry[4]
 		if profile then
 			local won = winnerId == player.UserId
 			publish(player)
@@ -210,10 +249,13 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 			-- says what they kept, never a loss (policy PA-1.5).
 			tellPlayer(player, {
 				kind = "aura",
+				outcome = if winnerId == nil then "draw" elseif won then "win" else "loss",
 				gained = base,
 				took = if won then result.taken else nil,
 				kept = if winnerId ~= nil and not won and result.taken > 0 then profile.flex else nil,
 				shown = AuraLedger.shown(profile),
+				best = profile.auraBest,
+				maxed = if roomBefore > 0 and AuraLedger.battleRoom(profile, now) <= 0 then true else nil, -- THIS battle reached the daily maximum
 			})
 		end
 	end
@@ -237,13 +279,22 @@ function AuraService.settleRegular(player: Player, regularId: number, outcome: s
 		return
 	end
 	local now = os.time()
+	local roomBefore = AuraLedger.battleRoom(p, now)
 	local result = AuraLedger.settleVsRegular(p, regularId, outcome, if outcome == "win" then poolFor(regularId, now) else nil, now)
 	if result.taken > 0 then
 		remember(player.UserId, regularId, result.taken, false)
 		Analytics.custom(player, "AuraTake", result.taken, "full", "regular", Analytics.bucket(player))
 	end
 	publish(player)
-	tellPlayer(player, { kind = "aura", gained = result.base, took = if result.taken > 0 then result.taken else nil, shown = AuraLedger.shown(p) })
+	tellPlayer(player, {
+		kind = "aura",
+		outcome = outcome,
+		gained = result.base,
+		took = if result.taken > 0 then result.taken else nil,
+		shown = AuraLedger.shown(p),
+		best = p.auraBest,
+		maxed = if roomBefore > 0 and AuraLedger.battleRoom(p, now) <= 0 then true else nil,
+	})
 end
 
 -- A regular's pool now, for the tests and the dev commands (nil before its first battle).

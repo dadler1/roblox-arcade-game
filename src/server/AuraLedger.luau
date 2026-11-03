@@ -45,7 +45,7 @@ function AuraLedger.stakeText(): string?
 	if not takeOn() then
 		return nil
 	end
-	return string.format(A.StakeLine, math.floor(A.TakePercent * 100 + 0.5), A.TakeMax)
+	return AuraRules.stakeLine()
 end
 
 -- Per-opponent records ---------------------------------------------------------------------------------------------

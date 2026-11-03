@@ -20,10 +20,13 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
+local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
+local AuraChip = require(script.Parent.AuraChip)
 local CameraDirector = require(script.Parent.CameraDirector)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local MogCutscene = require(script.Parent.MogCutscene)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
@@ -106,10 +109,13 @@ end
 -- A card sitting at the bottom centre: a heading, a line and a row of buttons.
 local function makeCard(heading: string, line: string, height: number): Frame
 	clearCard()
+	-- A phone held upright has its thumb corners at the bottom (jump, thumbstick): the card sits in the middle there, never over them.
+	local camera = workspace.CurrentCamera
+	local portrait = camera ~= nil and camera.ViewportSize.Y > camera.ViewportSize.X
 	local frame = UI.make("Frame", {
 		Name = "MogCard",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
+		AnchorPoint = if portrait then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
+		Position = if portrait then UDim2.fromScale(0.5, 0.42) else UDim2.new(0.5, 0, 1, -16),
 		Size = UDim2.new(bottomWidth(), 0, 0, height),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
@@ -117,7 +123,7 @@ local function makeCard(heading: string, line: string, height: number): Frame
 	UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 30), Text = heading, TextColor3 = UI.Colors.Text, MaxTextSize = 26, Parent = frame })
 	UI.label({
 		Name = "Line",
-		Position = UDim2.fromOffset(0, 32),
+		Position = UDim2.fromOffset(0, 38),
 		Size = UDim2.new(1, 0, 0, 24),
 		Text = line,
 		Font = UI.BodyFont,
@@ -171,16 +177,37 @@ end
 
 -- Challenges ------------------------------------------------------------------
 
+local STAKE_HEIGHT = 48 -- two lines of 16 px and the 8 px gap above them, under the card's line
+
+-- The one-sentence stake line on a challenge card, quiet and readable (two lines at most).
+local function stakeLine(frame: Frame, text: string, y: number)
+	UI.label({
+		Name = "Stake",
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.new(1, 0, 0, STAKE_HEIGHT - 8),
+		Text = text,
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 16,
+		MinTextSize = 16,
+		Parent = frame,
+	})
+end
+
 local function showIncoming(msg: any)
+	Mog.closeMenu() -- a challenge card never lies over the open menu
 	local warp = Config.MogCutscene.WarpEnabled
-	local frame = makeCard(msg.name .. " wants an aura battle", "", if warp then 164 else 136)
+	-- The stake line (what a win can move, friends only) is on the card before Accept (policy PA-2.1); the server sends it only while a take is on.
+	local stake = if type(msg.stake) == "string" then msg.stake else nil
+	local frame = makeCard(msg.name .. " wants an aura battle", "", (if warp then 168 else 136) + (if stake then STAKE_HEIGHT else 0))
 	local line = frame:FindFirstChild("Line") :: TextLabel
 	countdown(line, msg.seconds, "Answer in %ds")
 	if warp then
 		-- Accepting is consent to be moved to a private aura ring (and back afterwards), so the card says so.
 		UI.label({
 			Name = "Note",
-			Position = UDim2.fromOffset(0, 60),
+			Position = UDim2.fromOffset(0, 70),
 			Size = UDim2.new(1, 0, 0, 24),
 			Text = "You'll go to a private ring.",
 			Font = UI.BodyFont,
@@ -189,6 +216,9 @@ local function showIncoming(msg: any)
 			MinTextSize = 16,
 			Parent = frame,
 		})
+	end
+	if stake then
+		stakeLine(frame, stake, if warp then 102 else 70)
 	end
 	buttonRow(frame, {
 		{
@@ -211,8 +241,13 @@ local function showIncoming(msg: any)
 end
 
 local function showOutgoing(msg: any)
-	local frame = makeCard("Waiting for " .. msg.name, "", 136)
+	Mog.closeMenu()
+	local stake = if type(msg.stake) == "string" then msg.stake else nil
+	local frame = makeCard("Waiting for " .. msg.name, "", 136 + (if stake then STAKE_HEIGHT else 0))
 	countdown(frame:FindFirstChild("Line") :: TextLabel, msg.seconds, "%ds")
+	if stake then
+		stakeLine(frame, stake, 70)
+	end
 	buttonRow(frame, {
 		{
 			role = "quiet",
@@ -450,7 +485,12 @@ end
 local function showOver(msg: any)
 	local opponent = msg.opponent
 	clearPanel()
-	local frame = makeCard(msg.headline, msg.consolation, 144)
+	-- The Rematch below starts a casual challenge, which can move aura between friends: the stake line is on this card too.
+	local stake = if msg.canRematch then AuraRules.stakeLine() else nil
+	local frame = makeCard(msg.headline, msg.consolation, 144 + (if stake then STAKE_HEIGHT else 0))
+	if stake then
+		stakeLine(frame, stake, 70)
+	end
 	local specs = {}
 	-- A rematch is another challenge: it needs the other player to accept again.
 	if msg.canRematch then
@@ -565,6 +605,81 @@ local function row(parent: Instance, order: number): Frame
 	return UI.make("Frame", { Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 end
 
+-- One switch row: a drawn icon in a round well, the label, and a 64 x 36 toggle. The whole row is the hit box (56 high).
+local function settingRow(parent: Instance, order: number, spec: { icon: string, label: string, on: boolean, locked: boolean?, flip: (boolean) -> () })
+	local on = spec.on
+	local color = if spec.locked then UI.Colors.Muted else UI.Colors.Text
+	local item = UI.make("TextButton", {
+		Name = "Setting_" .. spec.icon,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 56),
+		BackgroundColor3 = UI.Colors.PanelLight,
+		Text = "",
+		AutoButtonColor = false,
+		Active = not spec.locked,
+		Parent = parent,
+	}, { UI.corner(12), UI.stroke(UI.Colors.Border, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 12) }) })
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 12),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = item,
+	})
+	local well = UI.make("Frame", { LayoutOrder = 1, Size = UDim2.fromOffset(44, 44), BackgroundColor3 = UI.Colors.Panel, Parent = item }, { UI.corner(999) })
+	local holder = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(28, 28),
+		BackgroundTransparency = 1,
+		Parent = well,
+	})
+	DrawnIcons.draw(holder, spec.icon, 28, if on then UI.Colors.Green else UI.Colors.Muted)
+	local label = UI.label({
+		LayoutOrder = 2,
+		Size = UDim2.new(0, 0, 1, 0),
+		Text = spec.label,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = color,
+		MaxTextSize = 20,
+		Parent = item,
+	})
+	UI.make("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill, Parent = label })
+	local track = UI.make("Frame", {
+		LayoutOrder = 3,
+		Size = UDim2.fromOffset(64, 36),
+		BackgroundColor3 = if on then UI.Colors.Good else UI.Colors.Panel,
+		Parent = item,
+	}, { UI.corner(999), UI.stroke(if on then UI.Colors.Good else UI.Colors.Border, 2) })
+	local knob = UI.make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = if on then UDim2.new(1, -32, 0.5, 0) else UDim2.new(0, 4, 0.5, 0),
+		Size = UDim2.fromOffset(28, 28),
+		BackgroundColor3 = UI.Colors.White,
+		Parent = track,
+	}, { UI.corner(999) })
+	knob:SetAttribute("IntendedOverlap", "toggle knob on track")
+	if spec.locked then
+		track.BackgroundTransparency = 0.5
+	end
+	item.Activated:Connect(function()
+		if spec.locked then
+			return
+		end
+		Sfx.play("BrickPop")
+		local nextOn = not on
+		on = nextOn
+		-- the knob slides at once; the server's profile push redraws the menu with the confirmed state
+		TweenService:Create(
+			knob,
+			TweenInfo.new(if UI.reducedMotion() then 0 else 0.12),
+			{ Position = if nextOn then UDim2.new(1, -32, 0.5, 0) else UDim2.new(0, 4, 0.5, 0) }
+		):Play()
+		track.BackgroundColor3 = if nextOn then UI.Colors.Good else UI.Colors.Panel
+		spec.flip(nextOn)
+	end)
+end
+
 buildMenu = function()
 	clear(menu)
 	local frame = UI.panel(gui, "MogMenu", Vector2.new(480, 560))
@@ -593,27 +708,42 @@ buildMenu = function()
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 
-	-- Duels on or off.
-	local off = State.profile.duelsOff == true
-	local toggle = row(list, 1)
-	UI.chunkyButton(toggle, {
-		role = if off then "destructive" else "secondary",
-		text = if off then "Aura battles are off" else "Aura battles are on",
-		size = UDim2.fromScale(1, 1),
-		onClick = function()
-			Net.event("MogSetting"):FireServer(not off)
-		end,
-	})
-	UI.label({
-		Size = UDim2.new(1, 0, 0, 40),
-		Text = "Turn aura battles off and nobody can challenge you.",
-		Font = UI.BodyFont,
-		TextWrapped = true,
-		TextColor3 = UI.Colors.Muted,
-		MaxTextSize = 16,
-		LayoutOrder = 2,
-		Parent = list,
-	})
+	-- The aura switches: Battles off (nobody can challenge you, so your aura cannot be taken), Hide aura (no number over your head for
+	-- others) and, once the hall of fame is built, On board. Each row is one tap target; the server confirms and pushes the profile.
+	local profile = State.profile
+	local hidden = profile.auraHidden == true
+	local rows = {
+		{
+			icon = "shield",
+			label = "Battles off",
+			on = profile.duelsOff == true,
+			flip = function(on)
+				Net.event("MogSetting"):FireServer({ battlesOff = on }) -- the toast "Your aura is safe" comes with the server's answer (AuraChip)
+			end,
+		},
+		{
+			icon = "eyeOff",
+			label = "Hide aura",
+			on = hidden,
+			flip = function(on)
+				Net.event("MogSetting"):FireServer({ hideAura = on })
+			end,
+		},
+	}
+	if Config.Aura.Board.RowLive then
+		table.insert(rows, {
+			icon = "crown",
+			label = "On board",
+			on = profile.auraBoardOptIn == true,
+			locked = hidden, -- the server refuses an opt-in while Hide aura is on
+			flip = function(on)
+				Net.event("MogSetting"):FireServer({ boardOptIn = on })
+			end,
+		})
+	end
+	for i, spec in rows do
+		settingRow(list, i, spec)
+	end
 
 	-- The camera for the cutscene: Auto follows Reduced Motion; this lasts for the session.
 	section(list, "Battle camera", 4)
@@ -651,6 +781,21 @@ buildMenu = function()
 			MaxTextSize = 16,
 			MinTextSize = 16,
 			LayoutOrder = 8,
+			Parent = list,
+		})
+	end
+	local stakeText = AuraRules.stakeLine()
+	if stakeText then
+		-- before any Challenge button: what a win can move, friends only (policy PA-2.1)
+		UI.label({
+			Size = UDim2.new(1, 0, 0, 44),
+			Text = stakeText,
+			Font = UI.BodyFont,
+			TextWrapped = true,
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 16,
+			MinTextSize = 16,
+			LayoutOrder = 9,
 			Parent = list,
 		})
 	end
@@ -781,7 +926,9 @@ function Mog.start(toastFn: (string, number?) -> ())
 			return
 		end
 		local kind = msg.kind
-		if kind == "devShot" then
+		if kind == "aura" or kind == "auraTick" then
+			AuraChip.onMessage(msg) -- the chip, the +N pulse and the aura toasts (client/AuraChip)
+		elseif kind == "devShot" then
 			-- Studio's dev command: play a camera shot, beat or whole set over the pad.
 			CameraDirector.playDev(msg)
 		elseif kind == "incoming" then

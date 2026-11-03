@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 return function(t)
 	local source = fs.readFile("src/client/DrawnIcons.luau")
 	local kinds = {}
-	for list in string.gmatch(source, "DrawnIcons%.Kinds = {([^}]*)}") do
+	for list in string.gmatch(source, "DrawnIcons%.Kinds =%s*{([^}]*)}") do
 		for kind in string.gmatch(list, '"(%w+)"') do
 			table.insert(kinds, kind)
 		end

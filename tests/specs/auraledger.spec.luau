@@ -10,7 +10,7 @@ return function(t)
 	local A = Config.Aura
 	local DAY = A.WindowSeconds
 	local gate = A.TakeLive
-	t.equal("the take ships gated until the client shows the stake line", gate, false)
+	t.equal("the take ships live now that the challenge card shows the stake line (P3)", gate, true)
 	A.TakeLive = true -- these specs test the take itself; restored at the end
 
 	local function profile(flex: number?, best: number?)

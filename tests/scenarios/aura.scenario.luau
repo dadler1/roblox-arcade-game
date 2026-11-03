@@ -17,15 +17,12 @@ return function(t)
 
 	local SERVICES = { "Analytics", "DataService", "QuestService", "StationService", "BoardService", "AuraService", "MogService", "RegularService" }
 
-	-- The take ships gated (Config.Aura.TakeLive = false until the client shows the stake line); these scenarios switch it on,
-	-- except the one that checks the shipped default.
+	-- The take ships live (P3 shows the stake line on the card); the scenario that checks the closed gate switches it off.
 	local function boot(w, shipped: boolean?)
 		Game.arena(w)
 		local svc = Game.start(w, SERVICES)
 		local Config = Game.config(w)
-		if not shipped then
-			Config.Aura.TakeLive = true
-		end
+		Config.Aura.TakeLive = not shipped
 		return svc, Config
 	end
 
@@ -193,10 +190,10 @@ return function(t)
 		w:expect("ten idle intervals pay nine or ten ticks, none extra", ticks >= 9 and ticks <= 10)
 	end)
 
-	scenario(t, "the take ships off until the client shows the stake line, and the base still pays", { isStudio = false }, function(w)
-		local svc, Config = boot(w, true)
+	scenario(t, "with the gate closed there is no stake line and no take, and the base still pays", { isStudio = false }, function(w)
+		local svc, Config = boot(w, true) -- `true`: leave the gate closed
 		local A = Config.Aura
-		w:expectEqual("the shipped gate is closed", A.TakeLive, false)
+		w:expectEqual("the gate is closed", A.TakeLive, false)
 		local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
 		local bea = Game.join(w, "Bea", { userId = 2, friends = friends(1) })
 		pickers(w, ann, bea)

@@ -1173,7 +1173,8 @@ Config.AuraRooms = {
 	MarkSpacing = 18, -- the two marks, the arena's pad spacing (VR3, 3x)
 	MarkTopY = 0.17, -- a contestant mark's top above the floor
 	WallSegments = 16,
-	WallHeight = 9, -- too tall to jump (Roblox's default jump is 7.2); the cameras sit inside it
+	WallHeight = 9, -- the neon rim round the wall: too tall to jump (Roblox's default jump is 7.2); the cameras sit inside it
+	WallRoofOverlap = 0.25, -- the wall itself runs this far into the roof disc, so no sky shows between them
 	RoofHeight = 24,
 	LightBrightness = 2,
 	LightRange = 36,
@@ -1216,8 +1217,9 @@ Config.Aura = {
 	-- The take: all of these read the loser's BATTLE ledger.
 	TakePercent = 0.10,
 	-- Publish gate G1 (docs/review-policy-aura.md, PA-2.1): a take between players stays off until the challenge card shows the
-	-- stake line before Send and before Accept (phase P3). P3 sets this true in the same commit that ships the card text.
-	TakeLive = false,
+	-- stake line before Send and before Accept. Phase P3 turned it on in the same commit that ships that text (client/Mog: the line
+	-- above the Challenge buttons, on the incoming and the outgoing card).
+	TakeLive = true,
 	TakeMax = 50,
 	StakeLine = "Friends only. The winner takes up to %d%% of the loser's battle aura (max %d).", -- shown before a challenge is sent or accepted (policy PA-2.1); hidden while TakePercent is 0
 	TakeMinLoserAura = 50, -- a loser under this has nothing taken
@@ -1249,8 +1251,101 @@ Config.Aura = {
 		{ min = 10000, name = "Magenta" },
 	},
 	Format = { { at = 1000, suffix = "K" }, { at = 1000000, suffix = "M" }, { at = 1000000000, suffix = "B" } }, -- 999 / 1.2K / 12K / 1.2M
-	Board = { Key = "auraBestBattle", Top = 10, Shown = 5, OptInOnly = true, WriteEverySeconds = 300, ReadEverySeconds = 60 },
+	Board = { Key = "auraBestBattle", Top = 10, Shown = 5, OptInOnly = true, WriteEverySeconds = 300, ReadEverySeconds = 60, RowLive = false }, -- RowLive: the "On board" switch in the Aura menu; off until the hall of fame (P7) exists and Daniel has confirmed the opt-in
 	HintSlots = { "Pet", "Hat", "Back" }, -- the only Customize cards that say "Adds aura"
+	ModelAttribute = "AuraValue", -- a model's own number (a regular NPC, a stand-in frozen at the pre-battle score); beats the Player attribute
+	-- The plate over a head (client/AuraTags, AuraLayout). Pixel sized. M6 (own head and scale) was measured in Studio on 2026-11-03
+	-- at 750x381: head top 156 px, 22.0 px per stud at the default zoom. M1 to M5 (the engine's own name tag) could NOT be measured:
+	-- a playtest draws no engine name tag for cloned characters or for your own, so those numbers are the design's assumptions and the
+	-- plate is built to fail safe (see docs/ui/aura-battles.md, "Measured and not measured").
+	Tag = {
+		Shapes = { full = { w = 168, h = 62 }, plain = { w = 120, h = 40 }, compact = { w = 96, h = 36 } }, -- the plate; "full" has the title row
+		Gap = 4, -- px between the plate and the name tag below it
+		Spacer = 40, -- px: the default name tag's visible height (M2, assumed)
+		Foot = 4, -- px below an NPC's or your own plate (an NPC's NameTag top is the anchor)
+		YBase = 2.0, -- studs above the head top where the engine's name tag anchors (M1, assumed)
+		OwnYBase = 0.6, -- studs above your own head top (the engine draws no tag for yourself)
+		NpcY = 3.55, -- studs above a regular's head centre: the top edge of its NameTag (2.6 + 1.9 / 2, RegularService)
+		HeadStuds = 1.1, -- a default head's height in studs, to scale the offsets with HeadScale and BodyHeightScale
+		MaxDistance = 80, -- no plate beyond this
+		NameTagDistance = 100, -- the engine draws name tags this far (Humanoid.NameDisplayDistance): they block plates up to here
+		NpcDistance = 35, -- a regular's NameTag shows to here
+		TitleRange = 20, -- the title row only within this (and never on your own plate on a short screen)
+		CompactRange = 40, -- beyond this only the compact shape
+		OwnTitleMinViewport = 420, -- px: under this height your own plate drops its title row
+		Pool = 8, -- plates alive at once
+		DeclutterHz = 4,
+		Hysteresis = 0.5, -- seconds a plate that left the screen waits before it comes back
+		FadeSeconds = 0.15,
+		TopMargin = 8, -- px a plate stays inside the top of the screen
+		OffQualityMax = 3, -- graphics quality 1 to 3 shows only your own plate
+		NameCharPx = 8, -- the engine name tag's width per character (M5, assumed; 10 hid too many plates) ...
+		NameMaxPx = 200, -- ... capped here ...
+		NamePadPx = 16, -- ... plus this
+		TitleText = 16,
+		NumberText = 28,
+		NumberTextCompact = 24,
+		NumberRow = 32,
+		FlameSizes = { 20, 22, 24, 26, 28 }, -- by tier 1 to 5: the second cue after colour
+		ShieldSize = 18,
+		ModelFolders = { "AuraStandIns", "Regulars" }, -- where models carrying `AuraValue` live
+	},
+	-- The HUD chip under the ticket readout (client/AuraChip).
+	Chip = {
+		Pos = Vector2.new(12, 72),
+		Height = 44,
+		HeightLarge = 64, -- tablet and desktop (a title caption shows)
+		LargeMin = 600, -- the short side of the viewport from which the screen counts as large
+		MinWidth = 96,
+		MaxWidth = 176,
+		PadX = 12,
+		PadY = 3,
+		RowGap = 4,
+		RowHeight = 30,
+		Flame = 26,
+		Gap = 8,
+		DigitPx = 14, -- a digit of the 26 px number
+		NumberText = 26,
+		Badge = 18,
+		BadgeGap = 4,
+		BarHeight = 4,
+		BarInset = 14,
+		CaptionHeight = 18,
+		CaptionText = 16,
+		RestTransparency = 0.4, -- the flame and the bar at 60% while the passive maximum is reached
+		HiddenDim = 0.5, -- the whole chip while Hide aura is on (or before the profile has loaded)
+		CountSeconds = 0.4, -- the count-up after a win
+	},
+	-- The "+N" pulse in the slot under the chip: silent, whole aura only, once a minute at most.
+	Pulse = {
+		MinSeconds = 60,
+		MinWhole = 1,
+		HoldSeconds = 0.7,
+		FadeIn = 0.15,
+		FadeOut = 0.25,
+		Rise = 8, -- px it drifts up while it shows
+		SlotGap = 8,
+		SlotHeight = 28,
+		PadX = 12,
+		Gap = 6,
+		FlameSize = 18,
+		Text = 16,
+	},
+	-- Aura toasts (4 words or fewer): max 340 wide on a phone so they stay clear of the chip and the doors.
+	Toast = {
+		MaxWidth = 340,
+		Height = 52,
+		PadX = 16,
+		Icon = 28,
+		IconGap = 12,
+		Text = 22,
+		Seconds = 3,
+		PopSeconds = 0.28,
+		Tilt = 0, -- degrees; a tilt put the ribbon 2 px from the tournament banner, so it stays level
+		Shards = 14,
+		ShardSeconds = 0.6,
+		ShardReach = 46,
+	},
 }
 
 -- The pick stage (MogStage, MogPedestals): three glowing pedestals in the world, built on the picker's client

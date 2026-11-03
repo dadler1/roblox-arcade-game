@@ -1611,6 +1611,7 @@ local function onSetting(player: Player, setting: any)
 		return
 	end
 	if not flow:allow(player.UserId, "setting", Config.Mog.SettingGapSeconds, os.clock()) then
+		DataService.push(player) -- the switch the player just tapped snaps back to what the server holds
 		return
 	end
 	local p = DataService.get(player)
@@ -1635,6 +1636,7 @@ local function onSetting(player: Player, setting: any)
 	if board ~= nil then
 		AuraService.setBoardOptIn(player, board)
 	end
+	AuraService.publish(player) -- the shield on the plate follows Battles off
 	DataService.push(player)
 end
 

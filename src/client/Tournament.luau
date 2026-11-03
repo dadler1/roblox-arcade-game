@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 
 local Shared = game.ReplicatedStorage.Shared
+local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Doors = require(script.Parent.Doors)
@@ -103,7 +104,9 @@ local function render()
 	local signup = msg.phase == "signup"
 	if signup and not msg.joined and expanded then
 		-- The full card: the pitch and a clear way in or out.
-		local card = frame(160)
+		-- The policy's second consent text (PA-2.1): a tournament never moves aura. Shown whenever the take between friends is on.
+		local noTake = AuraRules.stakeLine() ~= nil
+		local card = frame(if noTake then 186 else 160)
 		UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 28), Text = "AURA TOURNAMENT", TextColor3 = UI.Colors.Accent, MaxTextSize = 24, Parent = card })
 		timerLabel = UI.label({
 			Name = "Line",
@@ -125,6 +128,19 @@ local function render()
 			MaxTextSize = 16,
 			Parent = card,
 		})
+		if noTake then
+			UI.label({
+				Name = "NoTake",
+				Position = UDim2.fromOffset(0, 96),
+				Size = UDim2.new(1, 0, 0, 22),
+				Text = "No aura is taken in tournaments.",
+				Font = UI.BodyFont,
+				TextColor3 = UI.Colors.Muted,
+				MaxTextSize = 16,
+				MinTextSize = 16,
+				Parent = card,
+			})
+		end
 		UI.chunkyButton(card, {
 			role = "primary",
 			text = "Join",

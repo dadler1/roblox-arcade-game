@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
+local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
@@ -144,6 +145,11 @@ function DataService.push(player: Player)
 		boostUntil = p.boostUntil,
 		bests = p.bests,
 		duelsOff = p.duelsOff,
+		auraHidden = p.auraHidden, -- the aura settings rows (Hide aura, On board)
+		auraBoardOptIn = p.auraBoardOptIn,
+		aura = AuraRules.shownAura(p.flex, p.auraPassive), -- the owner's own number (the public attribute is nil while hidden), best and rest
+		auraBest = p.auraBest,
+		auraRest = AuraRules.remaining(p.auraPassiveToday, os.time(), Config.Aura.Passive.DailyCap * Config.Aura.Passive.StoreScale) <= 0,
 		mogSlots = p.mogSlots,
 		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena" or nil
 	})

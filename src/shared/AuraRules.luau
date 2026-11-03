@@ -199,6 +199,15 @@ function AuraRules.format(n: number): string
 	return string.format("%d%s", value // step.at, step.suffix)
 end
 
+-- The stake line a challenge card shows before it is sent or accepted (policy PA-2.1): what a win can move, in one sentence.
+-- nil while the take is off (the kill switch TakePercent = 0, or TakeLive false). The server and the client read this one function.
+function AuraRules.stakeLine(): string?
+	if not (A.TakePercent > 0 and A.TakeLive == true) then
+		return nil
+	end
+	return string.format(A.StakeLine, math.floor(A.TakePercent * 100 + 0.5), A.TakeMax)
+end
+
 -- The plate tier for a shown number: its index (1 Mist to 5 Magenta, also the flame size) and its name.
 function AuraRules.tierFor(shown: number): (number, string)
 	local value = whole(shown)

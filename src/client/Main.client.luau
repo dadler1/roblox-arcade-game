@@ -10,6 +10,8 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local ArcadeKit = require(Shared.ArcadeKit)
 local ArcadeLook = require(script.Parent.ArcadeLook)
+local AuraChip = require(script.Parent.AuraChip)
+local AuraTags = require(script.Parent.AuraTags)
 local Boards = require(script.Parent.Boards)
 local Doors = require(script.Parent.Doors)
 local Results = require(script.Parent.Results)
@@ -120,6 +122,7 @@ local function setHudVisible(visible: boolean)
 	plusAction.Visible = visible and not resultsOpen and shopOffered()
 	Doors.setVisible(visible and not resultsOpen)
 	Quests.setHudVisible(visible and not resultsOpen) -- Quests and the gift close their panels when the HUD hides
+	AuraChip.setVisible(visible and not resultsOpen)
 end
 
 -- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
@@ -174,6 +177,10 @@ local function toast(text: string, seconds: number?)
 	if existing then
 		existing:Destroy()
 	end
+	local auraToast = toastGui:FindFirstChild("AuraToast") -- they share the spot: the newest one wins
+	if auraToast then
+		auraToast:Destroy()
+	end
 	local t = UI.label({
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -219,6 +226,18 @@ Modal.changed:Connect(function(open)
 	end
 end)
 Menus.setToast(toast)
+-- The aura plate over every head and the HUD chip (docs/ui/aura-battles.md); the chip shows its toasts in the toast spot.
+AuraTags.start()
+AuraChip.start(hud, {
+	toastGui = toastGui,
+	toastTop = Doors.below,
+	dismissToast = function()
+		local generic = toastGui:FindFirstChild("Toast")
+		if generic then
+			generic:Destroy()
+		end
+	end,
+})
 Perks.start(toastWhenFree)
 FriendPins.start()
 Mog.start(toastWhenFree)

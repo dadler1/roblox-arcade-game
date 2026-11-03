@@ -25,7 +25,8 @@ end
 local DrawnIcons = {}
 
 -- The kinds `draw` knows (a spec lists them, and the screens use only these names).
-DrawnIcons.Kinds = { "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star", "ticket" }
+DrawnIcons.Kinds =
+	{ "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star", "ticket", "shield", "eyeOff", "crown", "gauge" }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing.
 function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Color3): Frame
@@ -139,6 +140,34 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 			local dx, dy = b[1] - a[1], b[2] - a[2]
 			bar("Chord" .. i, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, math.sqrt(dx * dx + dy * dy) + 1.5, 2.6, math.deg(math.atan2(dy, dx)))
 		end
+	elseif kind == "shield" then
+		-- a solid heater shield: a square top and a diamond point
+		bar("Top", 10, 8, 12, 9, 0, false)
+		bar("Point", 10, 12.2, 8.6, 8.6, 45, false)
+	elseif kind == "eyeOff" then
+		-- an eye (ring and pupil) crossed by a slash
+		make("Frame", {
+			Name = "Eye",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(10 * u, 10 * u),
+			Size = UDim2.fromOffset(17 * u, 9.5 * u),
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = icon,
+		}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), make("UIStroke", { Color = color, Thickness = math.max(2, 1.9 * u) }) })
+		bar("Pupil", 10, 10, 4.2, 4.2)
+		bar("Slash", 10, 10, 19, 2.6, -45)
+	elseif kind == "crown" then
+		-- three pointed peaks on a band: diamonds (squares turned 45 degrees) sitting on the base
+		bar("Base", 10, 15, 16, 4.2, 0, false)
+		bar("PeakL", 4.6, 9.2, 5.6, 5.6, 45, false)
+		bar("PeakM", 10, 8, 7.6, 7.6, 45, false)
+		bar("PeakR", 15.4, 9.2, 5.6, 5.6, 45, false)
+	elseif kind == "gauge" then
+		-- a dial with a needle (a daily maximum)
+		ring("Dial", 10, 11, 16, 2.2)
+		bar("Needle", 11.6, 9, 2.4, 7, 40)
+		bar("Hub", 10, 11, 3.4, 3.4)
 	end
 	return icon
 end

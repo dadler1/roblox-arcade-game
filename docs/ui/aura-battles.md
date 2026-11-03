@@ -255,8 +255,30 @@ Q1 grounded: pass (neon plate, ticket-stub ribbon, tube signs). Q2 one hero: pas
 ## Quality score
 1 Clarity 4 · 2 Feedback 4 · 3 Reward moments 4 · 4 Visual appeal 4 · 5 Motivation without manipulation 4 · 6 Mobile and access 4 (stack height and the phone-landscape own plate depend on M1-M6) · 7 Polish and cost 4 (pool of 8, 80 instances, 4 Hz declutter, silent ticks) · 8 Immersion 4 · 9 Text load 5 · 10 Fun and delight 4. None under 4. Honest limit: a stacked plate over a default name tag looks less unified than a combined plate would, and the real flame art (DrawnIcons aura1 to aura5) is needed for a 5.
 
-## Needs measuring in Studio (one short pass)
-M1 default name tag anchor: studs above head top (assumed 2.0). M2 default tag box height and visible text height in px (assumed 50 and 24, spacer S = 40). M3 does the default tag lift with tall hats and back items. M4 does it scale with `BodyHeightScale`. M5 default name width per character and the max width for long display names (assumed 10 px per character, 200 cap). M6 own head-top y and px per stud at default zoom on 750x381 (assumed 150 and 21.8). Constants go into `Config.Aura.Tag` and the pure `AuraLayout` module.
+## Measured and not measured in Studio (P3, 2026-11-03, phone landscape 750x381, `Config.Aura.Tag`)
+| # | Question | Result |
+|---|---|---|
+| M6 | Own head-top y and px per stud at the default zoom | **Measured.** Head top 156 px from the top, 22.0 px per stud (assumed 150 and 21.8). The own plate sits 0.6 studs over the head (the engine draws NO name tag for yourself, see M1), so its top is about 156 - 13 - 40 = 103 px: 95 px of room above the 8 px margin. The title row is dropped on a short screen anyway. |
+| M1 | Where the engine's own name tag anchors (studs over the head top) | **Not measurable in a playtest.** Studio draws no engine name tag for a cloned character, for a server-made rig or for your own, in the 750x381 simulator, so there is nothing to read or photograph. Kept the assumption (2.0 studs). The own plate does not depend on it. |
+| M2 | The tag's visible height | **Not measured** (assumed 40 px = `Spacer`). |
+| M3 | Does the tag lift with a tall hat | **Not measured.** Built to fail safe: the plate anchors over the highest accessory handle, so a tall hat can only make the gap looser than 4 px, never make the plate cover the tag. |
+| M4 | Scaled avatars | Measured the geometry: a 1.5x body (BodyHeightScale, HeadScale) has a 1.70 stud head, so offsets scale with `Head.Size.Y / 1.1` (`HeadStuds`). Whether the engine tag scales the same way is part of M1. |
+| M5 | Name width per character | **Not measured** (assumed 10 px, capped at 200). |
+**What this means.** The gap between a plate and another player's engine tag (4 px by construction) could not be checked on screen; everything that depends on M1/M2/M3/M5 reads constants in `Config.Aura.Tag`. One two-client look (a Studio "Test" with 2 players, layer L5, not yet built) closes it: stand at 8, 20, 40 and 80 studs from the other client, read the plate-to-name gap, then change `YBase`, `Spacer`, `NameCharPx` if they differ. Until then the declutter is conservative on purpose (a plate that would touch a name is hidden).
+
+**Other facts found in the P3 pass:** a `Folder` under `PlayerGui` is cleared when the character reloads, so the pool lives in a ScreenGui named `AuraTags` with `ResetOnSpawn = false`; the pool is 11 instances per plate (billboard, plate, corner, stroke, layout, title, row, row layout, flame holder, flame glyph, number), 88 for 8, plus 5 for a plate with a shield; the compact plate is 96 x 36 (it must clear the 8 px top margin when the plain one cannot); in a crowd the declutter makes a second pass that offers every other plate only its narrowest shape and keeps whichever pass shows more plates (7 side by side at 104 px spacing all show).
+
+## What the server sends for the display (no new remote)
+- Player attributes (server only, nil while Hide aura is on): `Aura` (battle + passive), `AuraRung` (the title rung reached, keyed to the best aura ever) and `AuraShield` (Battles off). A model's `AuraValue` and `AuraRung` attributes win for a stand-in or a regular.
+- The owner's `Profile` push now carries `aura`, `auraBest`, `auraRest`, `auraHidden`, `auraBoardOptIn` (the public attribute is nil while hidden, so the chip cannot read it).
+- `MogState` kinds: `aura` (a finished battle: `outcome`, `gained`, `took?`, `kept?`, `shown`, `best`, `maxed?`) and `auraTick` (a passive tick: whole aura `gained`, `shown`, `best`, `rest`, `maxed?`). The tick message plays no sound and shows no toast; the chip pulses at most once a minute.
+- **Resting** now means only "the passive daily maximum is reached" (the errata dropped the idle rule: idle earns). The chip dims its flame and bar to 60% and does nothing else.
+
+## As built (P3)
+- `src/client/AuraTags.luau` (plates, declutter at 4 Hz), `src/client/AuraChip.luau` (chip, drop slot, pulse, aura toasts), `src/shared/AuraLayout.luau` (pure: shapes, declutter, which number, chip width, pulse rule; `tests/specs/auralayout.spec`, `auratags.spec`), drawn icons `shield`, `eyeOff`, `crown`, `gauge`; the flame is the kit's `Icons.flame` glyph through `UI.icon` (the first drawn teardrop read as a water drop at 26 px in the UI review, and a two-tongue and a three-tongue drawing read as a bowling pin and a crown), so the tier is carried by the plate stroke, the number colour and the flame size, not by tinting the flame.
+- The Aura Battles menu has the switch rows Battles off and Hide aura (56 high, 44 icon well, 64 x 36 toggle, whole row is the hit box). **On board is built but hidden** (`Config.Aura.Board.RowLive = false`): a switch that saves an opt-in for a hall of fame that does not exist yet would be a dead control, and Daniel re-confirms the opt-in at P7.
+- The stake line sits above the Challenge buttons in the menu and on the incoming and the outgoing card (`AuraRules.stakeLine`, shown only while `Config.Aura.TakeLive` and `TakePercent > 0`); `TakeLive = true` ships in the same commit.
+- Toasts are their own ribbon (drawn icon + 4 words, max 340 wide, 52 high, the shards burst from the icon): "You took N aura", "You won N aura", "You kept N aura", "It's a draw", "Good battle!", "Daily aura max reached", "You are <title>!". A battle's toasts wait for its cutscene to end.
 
 ## Questions for Daniel
 1. In a crowd, some plates are hidden so none covers another player's name tag (the nearest always show). Accepted?
