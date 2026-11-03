@@ -13,6 +13,7 @@ local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local HowToPlay = require(script.Parent.HowToPlay)
+local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
 local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
@@ -553,9 +554,6 @@ end
 
 -- Customize ---------------------------------------------------------------------
 
-local KIND_ORDER = { "Pet", "Hat", "Back", "Animation", "Emote" }
-local KIND_LABEL = { Pet = "Pets", Hat = "Hats", Back = "Back items", Animation = "Animations", Emote = "Emotes" }
-
 local function ownedOfKind(kind: string): { Catalog.Item }
 	local out = {}
 	for _, item in Catalog.Items do
@@ -574,8 +572,33 @@ end
 
 function Menus.openCustomize()
 	local panel, body = window("Customize", Vector2.new(620, 640))
+	-- A row of filter chips above the list (kind, rarity, perks), each with how many you own out of how many exist.
+	-- Tapping the active chip clears it; kind and rarity combine. The row scrolls sideways on a narrow screen.
+	local BAR = Config.UIKit.MinTap + 8
+	local kindFilter: string? = nil
+	local rarityFilter: string? = nil
+	local perkOnly = false
+	local bar = UI.make("ScrollingFrame", {
+		Name = "FilterBar",
+		Size = UDim2.new(1, 0, 0, BAR),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Top,
+		Parent = bar,
+	})
 	local s = UI.make("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, BAR),
+		Size = UDim2.new(1, 0, 1, -BAR),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
@@ -585,21 +608,79 @@ function Menus.openCustomize()
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
 
-	local function render()
+	local render
+	local function chip(order: number, text: string, active: boolean, accent: Color3, onTap: () -> ())
+		local button = UI.make("TextButton", {
+			Name = "Chip",
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(0, Config.UIKit.MinTap),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = if active then accent else UI.Colors.PanelLight,
+			Text = text,
+			TextSize = Config.UIKit.MinText,
+			TextColor3 = if active then UI.Colors.OnAccent else UI.Colors.Text,
+			Font = UI.BodyFont,
+			Parent = bar,
+		}, {
+			UI.corner(10),
+			UI.stroke(accent, 2),
+			UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+		})
+		button.Activated:Connect(onTap)
+	end
+
+	local function renderBar(counts: any)
+		for _, c in bar:GetChildren() do
+			if c:IsA("TextButton") then
+				c:Destroy()
+			end
+		end
+		local none = kindFilter == nil and rarityFilter == nil and not perkOnly
+		chip(1, "All " .. CustomizeFilter.countText(counts.all):gsub(" of ", "/"), none, UI.Colors.Accent, function()
+			kindFilter, rarityFilter, perkOnly = nil, nil, false
+			render()
+		end)
+		for i, kind in CustomizeFilter.Kinds do
+			local count = counts.kind[kind]
+			if count.total > 0 then
+				chip(1 + i, ("%s %d/%d"):format(CustomizeFilter.ChipLabels[kind], count.owned, count.total), kindFilter == kind, UI.Colors.Accent, function()
+					kindFilter = CustomizeFilter.toggle(kindFilter, kind)
+					render()
+				end)
+			end
+		end
+		for i, rarity in Config.Rarities do
+			local count = counts.rarity[rarity]
+			chip(10 + i, ("%s %d/%d"):format(rarity, count.owned, count.total), rarityFilter == rarity, Config.RarityColors[rarity], function()
+				rarityFilter = CustomizeFilter.toggle(rarityFilter, rarity)
+				render()
+			end)
+		end
+		chip(20, "Perks", perkOnly, UI.Colors.Accent, function()
+			perkOnly = not perkOnly
+			render()
+		end)
+	end
+
+	function render()
 		for _, c in s:GetChildren() do
 			if not c:IsA("UIListLayout") then
 				c:Destroy()
 			end
 		end
+		local counts = CustomizeFilter.counts(Catalog.Items, State.profile.inventory)
+		renderBar(counts)
 		local any = false
 		Perks.rack(s, 0)
-		for order, kind in KIND_ORDER do
-			local items = ownedOfKind(kind)
+		local filter = { rarity = rarityFilter, perkOnly = perkOnly }
+		for _, kind in CustomizeFilter.visibleKinds(kindFilter) do
+			local order = table.find(CustomizeFilter.Kinds, kind) :: number
+			local items = CustomizeFilter.owned(Catalog.Items, State.profile.inventory, kind, filter)
 			if #items > 0 then
 				any = true
 				UI.label({
 					Size = UDim2.new(1, 0, 0, 28),
-					Text = KIND_LABEL[kind],
+					Text = ("%s · %s"):format(CustomizeFilter.KindLabels[kind], CustomizeFilter.countText(counts.kind[kind])),
 					TextXAlignment = Enum.TextXAlignment.Left,
 					LayoutOrder = order * 2,
 					MaxTextSize = 22,
@@ -676,9 +757,10 @@ function Menus.openCustomize()
 			end
 		end
 		if not any then
+			local filtered = kindFilter ~= nil or rarityFilter ~= nil or perkOnly
 			UI.label({
 				Size = UDim2.new(1, 0, 0, 60),
-				Text = "Nothing yet. Spin a prize wheel to win cosmetics!",
+				Text = if filtered then "Nothing matches these filters. Tap All to see everything." else "Nothing yet. Spin a prize wheel to win cosmetics!",
 				TextColor3 = UI.Colors.Muted,
 				Font = UI.BodyFont,
 				TextWrapped = true,
