@@ -44,6 +44,22 @@ return function(t)
 		t.equal("ok", f.ok, true)
 	end)
 
+	t.test("a mark scoped inside covers its own art but not something laid over it", function()
+		local wheel = rect(1, "WheelLayer", 0, 0, 200, 200, { bg = false, intended = "wheel art", scope = "inside" })
+		local disc = rect(2, "Disc", 0, 0, 200, 200, { parent = 1 })
+		local hub = rect(3, "Hub", 80, 80, 40, 40, { parent = 1 })
+		local own = Overlap.find({ wheel, disc, hub }, { screen = { w = 400, h = 400 } })
+		t.equal("the hub on the disc is the art's own", #own.overlaps, 0)
+		t.equal("and is listed as intended", #own.intended, 1)
+		local card = rect(4, "Card", 100, 100, 150, 100)
+		local over = Overlap.find({ wheel, disc, hub, card }, { screen = { w = 400, h = 400 } })
+		t.check("a card laid over the wheel is found", #over.overlaps >= 1)
+		-- Unscoped, the same mark hides it: the older behaviour stays for layers such as badges.
+		wheel.scope = nil
+		local hidden = Overlap.find({ wheel, disc, hub, card }, { screen = { w = 400, h = 400 } })
+		t.equal("an unscoped mark covers everything it touches", #hidden.overlaps, 0)
+	end)
+
 	t.test("parent and child may overlap, a sibling of the parent may not", function()
 		local parent = rect(1, "Panel", 0, 0, 300, 200)
 		local child = rect(2, "Button", 10, 10, 100, 44, { parent = 1 })

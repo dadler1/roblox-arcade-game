@@ -14,6 +14,7 @@
 --   image               draws an image
 --   text, textW, textH  the text and its TextBounds; alignX, alignY are 0, 0.5 or 1
 --   intended            the reason string from the element's IntendedOverlap attribute, or nil
+--   scope               "inside" (the IntendedScope attribute): the mark covers only overlaps inside its own subtree
 --   clips, scroll       ClipsDescendants / is a ScrollingFrame (always clips; its content scrolls)
 --   rotated             this element or an ancestor is rotated (its box is not reliable: skipped)
 -- An element "paints" if it has a background, an image or text. Layout wrappers that paint nothing never
@@ -132,16 +133,28 @@ function Overlap.find(rects, opts)
 		end
 		return false
 	end
-	local function reasonOf(r)
+	-- The nearest element, the rect itself or an ancestor, that carries IntendedOverlap.
+	local function markerOf(r)
 		if r.intended then
-			return r.intended
+			return r
 		end
 		for _, anc in ancestorsOf(r) do
 			if anc.intended then
-				return anc.intended
+				return anc
 			end
 		end
 		return nil
+	end
+	-- A mark covers an overlap with `other` unless it is scoped "inside" (an art object such as a wheel): then it
+	-- covers only overlaps between two elements of its own subtree, so something laid over the art is still found.
+	local function covers(marker, other)
+		if not marker then
+			return false
+		end
+		if marker.scope ~= "inside" then
+			return true
+		end
+		return other == marker or isAncestor(marker, other)
 	end
 
 	local findings = { checked = 0, overlaps = {}, intended = {}, clipped = {}, offscreen = {}, overflow = {} }
@@ -188,7 +201,7 @@ function Overlap.find(rects, opts)
 							end
 						end
 						if shape then
-							table.insert(live, { r = r, shape = shape, reason = reasonOf(r) })
+							table.insert(live, { r = r, shape = shape, marker = markerOf(r) })
 						end
 					end
 				end
@@ -202,7 +215,7 @@ function Overlap.find(rects, opts)
 			local a, b = live[i], live[j]
 			local hit = intersect(a.shape, b.shape)
 			if hit and hit.w > tol and hit.h > tol and area(hit) >= minArea and not isAncestor(a.r, b.r) and not isAncestor(b.r, a.r) then
-				local reason = a.reason or b.reason
+				local reason = if covers(a.marker, b.r) then a.marker.intended elseif covers(b.marker, a.r) then b.marker.intended else nil
 				if reason then
 					table.insert(findings.intended, { a = a.r.name, b = b.r.name, area = area(hit), reason = reason })
 				else
@@ -356,6 +369,7 @@ function Overlap.collect(root, opts)
 					scroll = c:IsA("ScrollingFrame"),
 					rotated = rotated,
 					intended = c:GetAttribute("IntendedOverlap"),
+					scope = c:GetAttribute("IntendedScope"),
 					class = c.ClassName,
 					button = c:IsA("GuiButton"),
 					bgColor = rgb(c.BackgroundColor3),

@@ -134,7 +134,7 @@ Full plan, evidence and card list: `docs/arcade-plan.md`.
 - **Cosmetic only:** nothing gives an advantage in any game.
 - **Status: the catalog is still placeholders.** Every item is `test = true`. Making a real launch set is the top priority (see `docs/review-2026-10-30.md`). The `cosmetic-catalog` skill describes how items are made and added.
 - **Launch set** (decided 2026-10-30; cards A4a–A4j, sized by the economy-analyst's 90-day simulation):
-  - **Ticket pool: 40 items** (16 Common, 12 Rare, 8 Epic, 4 Legendary), shared by all three ticket wheels:
+  - **Ticket pool: 150 items** (60 Common, 45 Rare, 30 Epic, 15 Legendary; updated 2026-11-02 from the original 40-item plan of 16/12/8/4, see `docs/cosmetics-plan-150.md`), shared by all three ticket wheels. The per-kind table below is the original 40-item split:
 
     | Kind | Common | Rare | Epic | Legendary | Total |
     |---|---|---|---|---|---|
@@ -187,8 +187,8 @@ These are developer products (`Config.Products`), owned by the group Aether Sim 
 **Paid random items** (built 2026-10-30, cards A3a and A3b, after the `roblox-policy-compliance` review):
 - Every wheel has a "Prizes & odds" list: every prize, its rarity's odds and each prize's odds, rounded to 4 places below the first non-zero digit, with the note "Odds are rounded, so the odds shown may not add up to exactly 100%."
 - A wheel with an empty rarity can't be spun, so published odds are always the real odds.
-- The spin animation doesn't colour equal slices by rarity.
-- **The reveal never offers a one-tap respin** (decided 2026-10-31, card S2): it shows "Back to wheels" (the list with odds and costs) and "Done", so every spin starts from the odds and cost, and it never links to the shop.
+- **A menu wheel's face shows its own odds** (decided by Daniel 2026-11-02, card `wheel-engaging`, replacing the old rule that the spin never colours equal slices): one arc per rarity sized by its percentage, so equal slices are never coloured by rarity. The spin stops inside the arc of the rarity the server rolled, and its last 30 degrees never cross a higher rarity (no near miss). The floor wheel in the Prize Hall shows no rarity colours; four prize pedestals beside it show one real prize per rarity, the same size, swapped every 10 minutes with no timer shown.
+- **The reveal never offers a one-tap respin** (decided 2026-10-31, card S2): it shows a back icon with "Wheels" (the list with odds and costs; one word, changed 2026-11-02 from "Back to wheels") and "Done", so every spin starts from the odds and cost, and it never links to the shop.
 - **Bought tickets are tracked** (`paidTickets`, `TicketWallet`). Spends use bought tickets first. Where paid random items are restricted (or the policy lookup hasn't answered), wheel spins may only use tickets earned by playing; bought tickets still buy snacks. A duplicate refund from a spin paid with bought tickets counts as bought.
 - Only Legendary wins are announced server-wide.
 
