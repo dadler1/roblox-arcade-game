@@ -128,7 +128,7 @@ local function cleanRecord(rec: any, field: string): { [string]: number }
 	if type(rec) ~= "table" then
 		return { t = 0, [field] = 0 }
 	end
-	local t = if isFinite(rec.t) then rec.t else 0
+	local t = if isFinite(rec.t) then math.min(rec.t, os.time()) else 0 -- a start in the future would never expire
 	return { t = t, [field] = wholeOr(rec[field], 0) }
 end
 
@@ -147,7 +147,7 @@ local function sanitizeAura(p: any)
 	if type(p.auraPairs) == "table" then
 		for key, rec in p.auraPairs do
 			if type(key) == "string" and (key == "npc" or key:match("^%-?%d+$")) and type(rec) == "table" and isFinite(rec.t) then
-				cleaned[key] = { t = rec.t, n = wholeOr(rec.n, 0), took = wholeOr(rec.took, 0) }
+				cleaned[key] = { t = math.min(rec.t, os.time()), n = wholeOr(rec.n, 0), took = wholeOr(rec.took, 0) }
 			end
 		end
 	end
