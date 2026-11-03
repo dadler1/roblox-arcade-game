@@ -18,10 +18,33 @@ local IDS = {
 	Denied = 91501650514390, -- Error Buzz (Daily Sounds)
 }
 
+-- Ambience beds (VR8; client/AmbientAudio plays them, Shared/AudioBeds says where and how loud). ALL are Pro Sound Effects
+-- ("Courtesy of Pro Sound Effects", a licensed library free on the Creator Store, the same source as the effects above); the
+-- Creator Store creator is ProSoundEffects. Never a user upload. Chosen from the library's own descriptions and lengths, then
+-- auditioned only by Daniel (docs/venue-audio.md): the duration is the loop length.
+local BEDS = {
+	MallMurmur = 9112787259, -- Glendale Galleria Mall 1 (SFX): mall, distant, reverberant, families and children walla, loop, 36.0 s
+	ArcadeHum = 9112813693, -- Las Vegas Casino 2 (SFX): air conditioning, voices, very distant machine blips, loop, 24.9 s
+	PrizeChatter = 9112766358, -- Crowd Mumble 2 (SFX): interior chatter, voices, occasional laughter, shuffling, loop, 36.0 s
+	FoodCourt = 9112820127, -- Las Vegas Shopping Mall 1 (SFX): mall court, fountain washing down, crowd walla, loop, 36.0 s
+	LoungeAudience = 9112885788, -- Theater Walla 1 (SFX): large audience, animated conversation before the show, loop, 36.2 s
+	RoomTone = 9125446543, -- Command Room Tone Deep Air Conditioning Hum 1 (SFX): resonant room tone, 18.0 s
+	TowerWind = 9119462999, -- Spiraling Wind Data Tunnel Travelling 2 (SFX): swirling air, 31.5 s (not marked as a loop: check the seam)
+	UtilityHum = 9125446564, -- Command Room Tone Deep Air Conditioning Hum 2 (SFX): deep hum, light machine whine, 34.6 s
+}
+
 -- Don't replay the same sound faster than this, so bursts don't turn to noise.
 local MIN_GAP = 0.05
 
 local Sfx = {}
+
+Sfx.Beds = BEDS
+local lastAny = -math.huge
+
+-- Seconds since any effect last played (client/AmbientAudio ducks the beds under them).
+function Sfx.sinceLastPlay(): number
+	return os.clock() - lastAny
+end
 
 local folder = Instance.new("Folder")
 folder.Name = "Sfx"
@@ -50,6 +73,7 @@ function Sfx.play(name: string, volume: number?, pitch: number?)
 		return
 	end
 	lastPlayed[name] = now
+	lastAny = now
 	local s = template:Clone()
 	s.Volume = volume or 0.6
 	s.PlaybackSpeed = pitch or 1

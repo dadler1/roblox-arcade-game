@@ -120,6 +120,31 @@ Config.LightShafts = {
 	DustTexture = "rbxasset://textures/particles/sparkles_main.dds",
 }
 
+-- Sound beds (Shared/AudioBeds, client/AmbientAudio): one quiet looping ambience per zone family, crossfaded by where the
+-- camera is, ducked under the game's own sounds. Sound ids are in client/Sfx.luau (Sfx.Beds); the loudness of each bed in
+-- decibels is in Shared/AudioBeds. One client audio manager, one loop at 10 Hz or less.
+Config.VenueAudio = {
+	Enabled = true,
+	UpdateHz = 10,
+	MaxBeds = 3, -- sounds playing at once (the budget: at most 3 beds + 1 SoundGroup, nothing else is made)
+	LowQualityBeds = 1, -- at graphics quality 3 or below only the bed of the zone you stand in
+	MinQuality = 4,
+	FadeDistance = 30, -- studs from a zone's edge over which its bed fades in as you approach
+	HandOverDistance = 6, -- studs into a room inside a bigger one (the Prize Hall in the Arcade) over which its bed takes over
+	MinWeight = 0.02, -- a bed fainter than this is not started
+	FadeInSeconds = 2.5, -- a bed rises from silence over this long when you enter its zone (no sudden start)
+	FadeOutSeconds = 3.5,
+	ReleaseSeconds = 8, -- a bed silent this long is stopped and destroyed
+	GroupDb = 0, -- the SoundGroup's own level; the player's Roblox master volume applies on top
+	SfxDuckDb = 6, -- the beds dip this far while the game's sound effects play
+	SfxHoldSeconds = 1.2,
+	ShowDuckDb = 12, -- and this far during a mog show
+	ShowSeconds = 20, -- how long a MogShow message keeps the show duck on
+	DuckAttackSeconds = 0.15,
+	DuckReleaseSeconds = 1.5, -- slow, so the beds never pump
+	OffAttribute = "AmbienceOff", -- set this attribute true on the LocalPlayer to silence the beds (a future settings switch)
+}
+
 -- Scoreboard mirrors: the arena's four-faced scoreboard and three ribbons copy the big screen's labels (Shared/MirrorPlan,
 -- client/ScreenMirrors). Event-driven text; the loop only creates and removes the guis as the camera comes and goes.
 Config.ScreenMirrors = {
