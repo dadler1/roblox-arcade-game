@@ -906,9 +906,9 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 		-- The lobby promenade, the food court and the board cafe (VR6): terrazzo, palms, storefront gates, the diner counter and cone, the cafe rugs and dice.
 		LobbyDress.dress(root, ctx)
 	end
-	if Config.Venue.SkinSeats then
+	if Config.Venue.SkinSeats or Config.Venue.DinerCounter then
 		-- Generated stools on the cabinets' and the snack bar's seats and the lobby's mall bench (batch 1 of the mesh and material plan); the seats keep their names, tags and prompts.
-		FurnitureDress.dress(root, ctx)
+		FurnitureDress.dress(root, ctx, nil, { seats = Config.Venue.SkinSeats, diner = Config.Venue.DinerCounter })
 	end
 	if Config.Venue.SurfaceMaterials then
 		-- Real materials on the floors, walls, columns and stage decks, and the tunnel's pylon (batch 1 of the mesh and material plan); last, because walls keep the colour the dressing gave them.

@@ -23,6 +23,7 @@ local DRESS_STATIONS = true -- build: cabinet shells, racers, hoop machines and 
 local DRESS_ARCADE = true -- build: the Arcade floor (ArcadeDress: facade, section blades, joystick, Memphis, LEDs, gold path, benches, bins; VR4 templates)
 local DRESS_LOBBY = true -- build: the lobby promenade, the food court and the board cafe (LobbyDress: terrazzo, palms, storefront gates, diner counter, cone, cafe rugs, dice; VR6 templates)
 local DRESS_SEATS = true -- build: generated stools on the cabinet and snack-bar seats and the lobby's mall bench (FurnitureDress; needs the ArcadeStool, DinerStool and BenchB templates in ServerStorage.ArcadeKit; batch 1 of docs/mesh-replacement-plan.md)
+local DRESS_DINER = true -- build: the diner counter modules, soft-serve machine, table sets and booth tables, and the cafe's palette-true party booths and table sets (FurnitureDress; needs the CounterModule, SoftServeMachine, DinerTableSet, DinerBoothTable, PartyBoothB and CafeTableSetB templates; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_SURFACES = true -- build: real materials on floors, walls and columns, and the tunnel pylon (SurfaceDress; needs the MaterialVariants in MaterialService; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_PRIZEHALL = true -- build: the Prize Hall, photo corner and ticket mascot (PrizeHallDress: wheel dais, counter, shelves, muncher, claw-slot benches, booths; VR5 templates)
 
@@ -219,6 +220,7 @@ elseif MODE == "build" then
 		lobby = Config.Venue.DressLobby,
 		surfaces = Config.Venue.SurfaceMaterials,
 		seats = Config.Venue.SkinSeats,
+		diner = Config.Venue.DinerCounter,
 	}
 	Config.Venue.DressArena = DRESS_ARENA
 	Config.Venue.DressStations = DRESS_STATIONS
@@ -227,11 +229,13 @@ elseif MODE == "build" then
 	Config.Venue.DressLobby = DRESS_LOBBY
 	Config.Venue.SurfaceMaterials = DRESS_SURFACES
 	Config.Venue.SkinSeats = DRESS_SEATS
+	Config.Venue.DinerCounter = DRESS_DINER
 	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
 	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade, Config.Venue.DressPrizeHall = was.arena, was.stations, was.arcade, was.hall
 	Config.Venue.DressLobby = was.lobby
 	Config.Venue.SurfaceMaterials = was.surfaces
 	Config.Venue.SkinSeats = was.seats
+	Config.Venue.DinerCounter = was.diner
 	if not ok then
 		temp:Destroy()
 		return "build failed: " .. tostring(root)

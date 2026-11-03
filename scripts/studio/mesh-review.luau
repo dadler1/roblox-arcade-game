@@ -10,6 +10,7 @@
 --   store    { name = "StoolA", as = "ArcadeStool", stage = "MR1", tris = nil }   puts a copy into ServerStorage.ArcadeKit with
 --            attributes Tris, Stage, Front = "-Z" (replacing one of that name)
 --   scale    { name = "StoolA", height = 2.0, maxWidth = 2.6 }  scales the review copy uniformly about its bottom centre
+--   seattop  { name = "ChairA", frontOffset = 0.2 }       measures where the cushion top is (fraction of the height) and sets SeatTopFrac
 --   drop     { names = { ... } }                         deletes review models (and the whole Workspace.MeshReview if none left)
 -- The scene sits at (0, 300, -900), far from the venues, and is deleted when done.
 
@@ -156,6 +157,26 @@ elseif mode == "store" then
 	c:PivotTo(CFrame.new(0, size.Y / 2, 0))
 	c.Parent = kit
 	return ("stored ArcadeKit.%s: %d parts, %d tris, %.2f x %.2f x %.2f"):format(args.as, #c:GetChildren(), total, size.X, size.Y, size.Z)
+elseif mode == "seattop" then
+	-- where a chair's cushion top is, as a fraction of its height: a ray down at a point in front of the backrest (front is -Z).
+	-- Stored as the attribute SeatTopFrac on the review model (store copies it); FurnitureDress scales the chair so the cushion meets the Seat.
+	local m = review[args.name]
+	local cf, size = m:GetBoundingBox()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { m }
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			p.CanQuery = true
+		end
+	end
+	local hit = workspace:Raycast(Vector3.new(cf.Position.X, cf.Position.Y + size.Y, cf.Position.Z - size.Z * (args.frontOffset or 0.2)), Vector3.new(0, -size.Y * 2, 0), params)
+	if not hit then
+		return "no hit"
+	end
+	local frac = (hit.Position.Y - (cf.Position.Y - size.Y / 2)) / size.Y
+	m:SetAttribute("SeatTopFrac", frac)
+	return ("seat top at %.3f of the height (%.2f of %.2f)"):format(frac, hit.Position.Y - (cf.Position.Y - size.Y / 2), size.Y)
 elseif mode == "drop" then
 	for _, name in args.names or {} do
 		for _, c in review:GetChildren() do

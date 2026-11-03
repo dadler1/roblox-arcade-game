@@ -11,6 +11,7 @@ return function(t)
 	local Config = t.load("src/shared/Config.luau")
 	local LobbyPlan = t.load("src/shared/LobbyPlan.luau")
 	local Plan = t.load("src/shared/FurniturePlan.luau")
+	local Palette = t.load("src/shared/VenuePalette.luau")
 	local Dress = t.load("src/server/FurnitureDress.luau")
 	local LobbyDress = t.load("src/server/LobbyDress.luau")
 	local VenueKit = t.load("src/server/VenueKit.luau")
@@ -18,6 +19,7 @@ return function(t)
 
 	local layout = VenueLayout.get("redesign")
 	t.equal("the seat skins are off until the meshes are in the place", Config.Venue.SkinSeats, false)
+	t.equal("and so is the diner counter", Config.Venue.DinerCounter, false)
 
 	-- The plan -----------------------------------------------------------------------------------------------------------------
 	local total = 0
@@ -123,13 +125,19 @@ return function(t)
 		return nil
 	end)
 	t.equal("without the kit nothing is skinned", bare.stools + bare.snackStools + bare.benches, 0)
-	t.equal("and the five templates are named as missing", #bare.missing, 5)
+	t.equal("and the twelve templates the plan needs so far are named as missing (the chairs wait for their table)", #bare.missing, 12)
 	for d, was in before do
 		t.check(was[6] .. "/" .. was[1] .. " is untouched without the kit", d.Transparency == 0 or d:GetAttribute("SnackStool") == true)
 	end
 
+	local off = Dress.dress(root, ctx, lookup, { seats = false, diner = false })
+	t.equal(
+		"with both switches off nothing is dressed",
+		off.stools + off.snackStools + off.benches + off.counterModules + off.dinerTables + off.boardTables + off.cafeSwaps,
+		0
+	)
 	local result = Dress.dress(root, ctx, lookup)
-	t.equal("no template is missing", #result.missing, 0)
+	t.equal("only the seven stage 3 and 4 templates are missing", #result.missing, 7)
 	t.equal("69 cabinet stools are skinned", result.stools, Plan.CabinetSeatCount)
 	t.equal("6 snack-bar stools are skinned", result.snackStools, 6)
 	t.equal("8 lobby benches are swapped", result.benches, 8)
@@ -196,6 +204,168 @@ return function(t)
 	end
 	t.equal("eight BenchB stamps", benchModels, 8)
 
+	-- Stages 3 and 4: the diner and the board cafe ---------------------------------------------------------------------------------------
+	local function fakeChair(name: string): any
+		local m = fakeTemplate(name, { "body_geom" }, { 2.2, 3.64, 2.2 })
+		m:SetAttribute("SeatTopFrac", 0.55)
+		return m
+	end
+	kit.CounterModule = fakeTemplate("CounterModule", { "body_geom" }, { 6, 4.2, 3.5 })
+	kit.SoftServeMachine = fakeTemplate("SoftServeMachine", { "body_geom" }, { 2.8, 3.6, 2.4 })
+	kit.DinerTableSet = fakeTemplate("DinerTableSet", { "body_geom" }, { 9, 3.4, 9 })
+	kit.DinerBoothTable = fakeTemplate("DinerBoothTable", { "body_geom" }, { 5.2, 3.05, 4.6 })
+	kit.BoardTable = fakeTemplate("BoardTable", { "body_geom" }, { 3, 2.4, 3 })
+	kit.PartyBoothB = fakeTemplate("PartyBoothB", { "body_geom" }, { 5.9, 6, 4.2 })
+	kit.CafeTableSetB = fakeTemplate("CafeTableSetB", { "body_geom" }, { 4.8, 4.9, 4.4 })
+	kit.BoardChair = fakeChair("BoardChair")
+	kit.BoardChairB = fakeChair("BoardChairB")
+	local tablePlace = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("Model") and table.find(Plan.BoardGames, d:GetAttribute("GameType")) and d:FindFirstChild("TableTop") then
+			local top = d.TableTop
+			tablePlace[d] = { top.Name, top.Size, top.CFrame.Position, top.CanCollide, top.Transparency, d:GetAttribute("GameType") }
+		end
+	end
+	t.equal(
+		"nine board tables in the cafe",
+		(function()
+			local n = 0
+			for _ in tablePlace do
+				n += 1
+			end
+			return n
+		end)(),
+		Plan.BoardTableCount
+	)
+	local foodParts = 0
+	for _, d in root.FoodCourt:GetDescendants() do
+		foodParts += if d:IsA("BasePart") then 1 else 0
+	end
+	local cafeParts = 0
+	for _, d in root.BoardCafe:GetDescendants() do
+		cafeParts += if d:IsA("BasePart") then 1 else 0
+	end
+	local full = Dress.dress(root, ctx, lookup)
+	t.equal("no template is missing now", #full.missing, 0)
+	t.equal("five counter modules", full.counterModules, 5)
+	t.equal("the soft-serve machine", full.machine, 1)
+	t.equal("four diner table sets", full.dinerTables, 4)
+	t.equal("two booth tables", full.boothTables, 2)
+	t.equal("four party booths and four cafe table sets are swapped for the palette-true ones", full.cafeSwaps, 8)
+	local oldStamps, newBooths, newSets = 0, 0, 0
+	for _, d in root.BoardCafe:GetDescendants() do
+		if d:IsA("Model") then
+			local tpl = d:GetAttribute("Template")
+			oldStamps += if tpl == "PartyBooth" or tpl == "CafeTableSet" then 1 else 0
+			newBooths += if tpl == "PartyBoothB" then 1 else 0
+			newSets += if tpl == "CafeTableSetB" then 1 else 0
+		end
+	end
+	t.equal("no old party booth or table set stamp remains", oldStamps, 0)
+	t.equal("four PartyBoothB and four CafeTableSetB stand", newBooths * 10 + newSets, 44)
+	t.equal("nine board tables are skinned", full.boardTables, Plan.BoardTableCount)
+	t.equal("and 18 board chairs", full.boardChairs, Plan.BoardChairCount)
+	-- the part-built counter, machine and table pieces are gone, the kept ones stay
+	local kept = {}
+	for _, d in root.FoodCourt:GetDescendants() do
+		if d:IsA("BasePart") then
+			kept[d.Name] = true
+			t.check(d.Name .. " is not a replaced piece", not Plan.replacedCounterPart(d.Name) and not Plan.replacedTablePart(d.Name))
+		end
+	end
+	t.check(
+		"the end caps, napkins and sauce bottles stay",
+		kept.Counter_CapNorth and kept.Counter_CapSouth and kept.Napkins1 and kept.SauceRed1 and kept.DTable1_Sauce
+	)
+	local foodAfter2 = 0
+	for _, d in root.FoodCourt:GetDescendants() do
+		foodAfter2 += if d:IsA("BasePart") then 1 else 0
+	end
+	t.check(("the food court lost parts: %d -> %d"):format(foodParts, foodAfter2), foodAfter2 < foodParts)
+	-- the counter: five modules end to end along the counter's footprint, the machine at the north end on the counter top
+	local C = LobbyPlan.Counter
+	local zs = {}
+	for _, d in root.FoodCourt.FoodCourtDress.Counter:GetChildren() do
+		if string.sub(d.Name, 1, 13) == "CounterModule" then
+			local lo, hi = VenueKit.bounds(d)
+			table.insert(zs, (lo.Z + hi.Z) / 2)
+			t.check(d.Name .. " fills the counter's depth", math.abs((hi.X - lo.X) - (C.x1 - C.x0)) < 0.01)
+			t.near(d.Name .. " is a module long", hi.Z - lo.Z, (C.z1 - C.z0) / 5, 0.01)
+			t.near(d.Name .. " stands as high as the counter", hi.Y, C.top, 0.01)
+		end
+	end
+	table.sort(zs)
+	t.equal("five module centres", #zs, 5)
+	t.near("the first module starts at the counter's north end", zs[1], C.z0 + 3, 0.01)
+	t.near("the last ends at the south end", zs[5], C.z1 - 3, 0.01)
+	local machine = root.FoodCourt.FoodCourtDress.Counter:FindFirstChild("SoftServeMachine")
+	local mlo, mhi = VenueKit.bounds(machine)
+	t.near("the machine stands on the counter top", mlo.Y, C.top, 0.01)
+	t.check("and at the north end", mhi.Z < C.z0 + 4)
+	-- the board tables: TableTop and every seat unchanged; the skin's top is TableTop's top and it covers TableTop's footprint
+	local boardMoved, topOk, footOk, chairTopOk, chairBad = 0, 0, 0, 0, 0
+	for model, was in tablePlace do
+		local top = model.TableTop
+		if
+			top.Name ~= was[1]
+			or top.Size ~= was[2]
+			or (top.CFrame.Position - was[3]).Magnitude > 1e-6
+			or top.CanCollide ~= was[4]
+			or model:GetAttribute("GameType") ~= was[6]
+		then
+			boardMoved += 1
+		end
+		local skin = model:FindFirstChild("TableSkin")
+		if skin then
+			local lo, hi = VenueKit.bounds(skin)
+			-- the base reaches the underside of the TableTop (its top minus its thickness)
+			topOk += if math.abs(hi.Y - (was[3].Y - was[2].Y / 2)) < 0.01 and math.abs(lo.Y) < 0.01 then 1 else 0
+			local ok = model.TableTop.Transparency == 0
+			local tinted = true
+			for _, p in skin:GetDescendants() do
+				if p:IsA("BasePart") then
+					tinted = tinted and p.Color == Palette[Plan.BoardTableTint]
+					ok = ok and math.max(p.Size.X, p.Size.Z) <= math.min(was[2].X, was[2].Z) and not p.CanCollide and p.Anchored
+					local c = p.CFrame.Position
+					ok = ok and math.abs(c.X - was[3].X) < 0.01 and math.abs(c.Z - was[3].Z) < 0.01
+				end
+			end
+			footOk += if ok and tinted then 1 else 0
+		end
+		for _, seat in model:GetChildren() do
+			if seat:IsA("Seat") then
+				local chair = model:FindFirstChild("SeatSkin_" .. seat.Name)
+				if chair then
+					local lo, hi = VenueKit.bounds(chair)
+					chairTopOk += if math.abs((hi.Y - lo.Y) * 0.55 - (seat.CFrame.Position.Y + seat.Size.Y / 2 - lo.Y)) < 0.02
+							and math.abs(lo.Y) < 0.01
+						then 1
+						else 0
+					chairBad += if seat.Transparency == 1 and seat:GetAttribute("SnackStool") == nil then 0 else 1
+				end
+			end
+		end
+	end
+	t.equal("every TableTop keeps its name, size, place, collision and its table's game", boardMoved, 0)
+	t.equal("every table base reaches the underside of its TableTop, on the floor", topOk, Plan.BoardTableCount)
+	t.equal("stands centred under it inside its footprint, anchored and inert, with the TableTop still visible", footOk, Plan.BoardTableCount)
+	t.equal("every chair's cushion meets its Seat's top, on the floor", chairTopOk, Plan.BoardChairCount)
+	t.equal("and its Seat is invisible", chairBad, 0)
+	t.near(
+		"a chair at the near end of the table faces the table (turned half way round)",
+		math.abs(Plan.boardChair({ name = "Seat1", seatNo = 1, x = 0, z = 4.4, floorY = 0, topY = 2 }, 0, 0).yaw),
+		180,
+		1e-6
+	)
+	t.equal("Seat2 wears the other chair", Plan.boardChair({ name = "Seat2", seatNo = 2, x = 0, z = -4.4, floorY = 0, topY = 2 }, 0, 0).template, "BoardChairB")
+	-- the BoardCafe gained 9 tables and 18 chairs
+	local cafeAfter = 0
+	for _, d in root.BoardCafe:GetDescendants() do
+		cafeAfter += if d:IsA("BasePart") then 1 else 0
+	end
+	t.equal("the cafe gained 27 parts and lost 20 to the one-part swaps (the old table pieces stay as invisible colliders)", cafeAfter - cafeParts, 27 - 12 - 8)
+	t.check("the cafe stays inside its 300", cafeAfter <= 300)
+
 	-- a second dress replaces, never doubles
 	local again = Dress.dress(root, ctx, lookup)
 	t.equal("a second dress skins the same seats", again.stools, 69)
@@ -203,5 +373,5 @@ return function(t)
 	for _, d in root:GetDescendants() do
 		skins += if d:IsA("Model") and string.sub(d.Name, 1, 9) == "SeatSkin_" then 1 else 0
 	end
-	t.equal("and there are still 75 skins", skins, 75)
+	t.equal("and there are still 93 seat skins: the 75 stools and the 18 board chairs", skins, 93)
 end

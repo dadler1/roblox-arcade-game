@@ -24,6 +24,7 @@ Config.Venue = {
 	DressLobby = false, -- VenueV2 dresses the lobby promenade, the food court and the board cafe: terrazzo, palms, storefront gates, skylights, the diner counter and cone, the cafe's rugs and dice (LobbyDress); off until the kit is ready
 	SurfaceMaterials = false, -- VenueV2 gives its floors, walls, columns and stage decks real MaterialVariants and dresses the entrance tunnel's pylon and pilasters (SurfaceDress, from Shared/SurfacePlan); off until the materials are in the place
 	SkinSeats = false, -- VenueV2 puts generated stools, the snack-bar stools and the lobby benches on its seats (FurnitureDress, from Shared/FurniturePlan; the seats keep their names, tags and prompts); later stages add the board tables and chairs; off until the meshes are in the place
+	DinerCounter = false, -- VenueV2 builds the snack counter from generated modules, the soft-serve machine, the diner's table sets and booth tables, and the cafe's palette-true party booths and table sets (FurnitureDress, from Shared/FurniturePlan); off until the meshes are in the place
 	-- Heights of the blockout's doors and rails (docs/venue-layout-v2.md; walls and ceilings carry their own).
 	Heights = {
 		Door = 14, -- an inner door's opening, when the gate gives no top
