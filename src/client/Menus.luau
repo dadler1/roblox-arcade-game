@@ -826,7 +826,7 @@ function Menus.openShop()
 				TextTransparency = if product.enabled then 0 else 0.5,
 				Active = product.enabled,
 				AutoButtonColor = product.enabled,
-				MaxTextSize = 20,
+				MaxTextSize = 28,
 				Parent = row,
 			}, nil)
 			local stroke = UI.stroke(UI.Colors.Muted, 2)

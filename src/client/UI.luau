@@ -135,7 +135,30 @@ local function candyBand(pressed: boolean): ColorSequence
 	})
 end
 
+-- Cartoon type: big rounded letters in white with a thick dark outline, so they read on any face and look embossed. A caller that
+-- sets a dark text colour (OnPrimary on a coral face) gets white: the outline is what carries the contrast.
+function UI.cartoonText(button: TextButton)
+	local tall = button.Size.Y.Scale > 0 or button.Size.Y.Offset >= 40
+	UI.make("UIStroke", {
+		Name = "TextOutline",
+		Color = UI.Colors.Outline,
+		Thickness = if tall then 3 else 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		LineJoinMode = Enum.LineJoinMode.Round,
+		Parent = button,
+	})
+	local function whiten()
+		local c = button.TextColor3
+		if c.R * 0.2126 + c.G * 0.7152 + c.B * 0.0722 < 0.3 then
+			button.TextColor3 = UI.Colors.White
+		end
+	end
+	whiten()
+	button:GetPropertyChangedSignal("TextColor3"):Connect(whiten)
+end
+
 function UI.candy(button: TextButton)
+	UI.cartoonText(button)
 	local gradient = UI.make("UIGradient", { Rotation = 90, Color = candyBand(false), Parent = button })
 	local pad = button:FindFirstChildOfClass("UIPadding")
 	local padTop = if pad then pad.PaddingTop.Offset else 0
@@ -194,7 +217,7 @@ function UI.button(props: { [string]: any }, onClick: (() -> ())?): TextButton
 		end
 	end
 	local button = UI.make("TextButton", base, { UI.corner(10) })
-	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 26, Parent = button })
+	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 32, Parent = button })
 	UI.make(
 		"UIPadding",
 		{ PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = button }
@@ -367,14 +390,14 @@ function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 		TextScaled = true,
 		Parent = parent,
 	}, { UI.corner(kit.ButtonRadius) })
-	UI.make("UITextSizeConstraint", { MinTextSize = kit.MinText, MaxTextSize = opts.maxTextSize or 26, Parent = button })
+	UI.make("UITextSizeConstraint", { MinTextSize = kit.MinText, MaxTextSize = opts.maxTextSize or 32, Parent = button })
 	UI.make("UISizeConstraint", { MinSize = Vector2.new(kit.MinTap, kit.MinTap), Parent = button })
 	local indent = if opts.icon and hasText then iconPx + 6 else 0
 	UI.make("UIPadding", {
 		PaddingLeft = UDim.new(0, 10 + indent),
 		PaddingRight = UDim.new(0, 10),
-		PaddingTop = UDim.new(0, 6),
-		PaddingBottom = UDim.new(0, 6),
+		PaddingTop = UDim.new(0, 3),
+		PaddingBottom = UDim.new(0, 3),
 		Parent = button,
 	})
 	button:SetAttribute("Role", opts.role or "secondary")
@@ -407,6 +430,8 @@ function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 		local rimStroke = UI.stroke(UI.Colors.White, 2)
 		rimStroke.Transparency = 0.7
 		rimStroke.Parent = rim
+	else
+		UI.cartoonText(button) -- a quiet button has no face, but its words are as bold as the rest
 	end
 	local scale = UI.make("UIScale", { Parent = button })
 	local function pop(to: number, seconds: number)
