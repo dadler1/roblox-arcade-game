@@ -2,7 +2,6 @@
 -- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
 -- open at a time.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -18,7 +17,7 @@ local Perks = require(script.Parent.Perks)
 local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
-local WheelArt = require(Shared.WheelArt)
+local WheelMenu = require(script.Parent.WheelMenu)
 local WheelRules = require(Shared.WheelRules)
 
 local player = Players.LocalPlayer
@@ -87,191 +86,6 @@ end
 
 -- Wheels ------------------------------------------------------------------------
 
-local function oddsText(odds: { [string]: number }): string
-	local parts = {}
-	for _, r in Config.Rarities do
-		table.insert(parts, ("%s %s%%"):format(r, tostring(odds[r])))
-	end
-	return table.concat(parts, " · ")
-end
-
--- Animates a wheel of rarity segments landing on `rarity`, then shows the
--- reveal card. The landing is always the middle of the segment: no near-miss
--- effects.
-local function playSpin(body: Frame, result: any)
-	local item = Catalog.get(result.itemId)
-	if not item then
-		return
-	end
-	busySpinning = true
-	-- Start loading the icon now, so the reveal doesn't flash the placeholder.
-	if item.icon then
-		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { item.icon })
-	end
-	for _, c in body:GetChildren() do
-		c:Destroy()
-	end
-	local wheelName = "Prize Wheel"
-	for _, wheel in Config.Wheels do
-		if wheel.id == result.wheel then
-			wheelName = wheel.name
-		end
-	end
-	-- Plain wedges: the wheel doesn't colour them by rarity, because equal
-	-- slices would make rare prizes look far more likely than they are. The
-	-- reveal card shows the rarity. UI.wheelArt draws the disc, the turning
-	-- wedges, the rim, the hub and the pointer.
-	local wheel = UI.wheelArt(body, UDim2.fromScale(0.62, 0.62), nil, { hubText = wheelName })
-	local wheelFrame = wheel.frame
-	wheelFrame.AnchorPoint = Vector2.new(0.5, 0)
-	wheelFrame.Position = UDim2.fromScale(0.5, 0.02)
-	local spinner = wheel.spinner
-	local segments = Config.WheelArt.Segments
-	-- The name only fits in the hub on a wheel this big; on a phone it would
-	-- spill out of it, so it stays hidden there (the window title says it).
-	local function fitHub()
-		wheel.hubLabel.Visible = wheelFrame.AbsoluteSize.X >= Config.WheelArt.HubNameMinWheel
-	end
-	wheelFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHub)
-	fitHub()
-
-	-- Wedge k sits at k * 45 degrees; land it under the pointer. Reduced
-	-- motion shows the stopped wheel with no tween.
-	local k = math.random(0, segments - 1)
-	local final = WheelArt.landing(segments, k + 1, Config.WheelArt.Turns)
-	if GuiService.ReducedMotionEnabled then
-		spinner.Rotation = final
-	else
-		local tween =
-			TweenService:Create(spinner, TweenInfo.new(3.2 * Perks.revealFactor(), Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = final })
-		tween:Play()
-		tween.Completed:Wait()
-	end
-
-	-- The reveal: the prize's icon on its rarity glow, then rarity and name.
-	-- It pops in, or appears at once with reduced motion.
-	-- The card covers the lower part of the wheel once it has stopped. Short
-	-- screens (phones in landscape) get a smaller icon so it fits the window.
-	-- Two buttons sit under the card: side by side, or stacked on a narrow phone.
-	local short = gui.AbsoluteSize.Y < Config.UIKit.CompactHeight
-	local stacked = gui.AbsoluteSize.X < 600 and not short -- a short narrow phone keeps them side by side
-	local tap = Config.UIKit.MinTap
-	local rowHeight = if stacked then tap * 2 + 8 else tap
-	local artSize = if short then 48 else 104
-	-- Row offsets below the icon, and the card's height beyond it.
-	-- An item with a perk gets a line under the note (Perks.revealLine), so its card is that much taller.
-	local perkLine = Perks.revealLine(item, short)
-	local perkExtra = if perkLine and not short then 36 else 0
-	local rarityY, nameY, nameH, noteY, noteH, cardExtra = 4, 28, 40, 72, 36, 132 + perkExtra
-	if short then
-		wheelFrame.Visible = false -- the card and buttons need the room
-		rarityY, nameY, nameH, noteY, noteH, cardExtra = 2, 22, 32, 54, 24, 102 + perkExtra
-		-- A very short screen (a small phone in landscape) shrinks the icon,
-		-- or drops it, so the card never reaches the title row.
-		artSize = math.clamp(body.AbsoluteSize.Y - rowHeight - 8 - cardExtra, 0, artSize)
-		if artSize < 32 then
-			artSize = 0
-		end
-	end
-	local card = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(rowHeight + 8)),
-		Size = UDim2.new(0.9, 0, 0, artSize + cardExtra),
-		BackgroundColor3 = UI.Colors.PanelLight,
-		Parent = body,
-	}, { UI.corner(12), UI.stroke(Config.RarityColors[item.rarity], 2), UI.padding(12) })
-	if artSize > 0 then
-		local art = UI.itemArt(item, Config.RarityColors[item.rarity], artSize)
-		art.AnchorPoint = Vector2.new(0.5, 0)
-		art.Position = UDim2.fromScale(0.5, 0)
-		art.Parent = card
-	end
-	UI.label({
-		Position = UDim2.fromOffset(0, artSize + rarityY),
-		Size = UDim2.new(1, 0, 0, if short then 20 else 22),
-		Text = item.rarity:upper(),
-		TextColor3 = Config.RarityColors[item.rarity],
-		MaxTextSize = 20,
-		Parent = card,
-	})
-	UI.label({
-		Position = UDim2.fromOffset(0, artSize + nameY),
-		Size = UDim2.new(1, 0, 0, nameH),
-		Text = item.name,
-		MaxTextSize = if short then 28 else 34,
-		Parent = card,
-	})
-	UI.label({
-		Position = UDim2.fromOffset(0, artSize + noteY),
-		Size = UDim2.new(1, 0, 0, noteH),
-		Text = if result.duplicate then ("Duplicate: +%d tickets refunded"):format(result.refund) else "New! Find it in Customize.",
-		TextColor3 = UI.Colors.Muted,
-		Font = UI.BodyFont,
-		MaxTextSize = 20,
-		Parent = card,
-	})
-	if perkLine then
-		if short then
-			perkLine.AnchorPoint = Vector2.new(1, 0)
-			perkLine.Position = UDim2.fromScale(1, 0)
-		else
-			perkLine.Position = UDim2.fromOffset(0, artSize + noteY + noteH + 4)
-		end
-		perkLine.Parent = card
-	end
-	if not GuiService.ReducedMotionEnabled then
-		local pop = UI.make("UIScale", { Scale = 0.6, Parent = card })
-		local popTween = TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-		popTween:Play()
-		popTween.Completed:Wait()
-	end
-	if not body:IsDescendantOf(game) then
-		busySpinning = false
-		return
-	end
-
-	-- The way out: back to the wheels list (odds and costs), or close. No
-	-- spin-again here and no shop link: every spin goes through the odds.
-	local row = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(0.9, 0, 0, rowHeight),
-		BackgroundTransparency = 1,
-		Parent = body,
-	}, {
-		UI.make("UIListLayout", {
-			FillDirection = if stacked then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 8),
-		}),
-	})
-	local backButton = UI.chunkyButton(row, {
-		role = "primary",
-		text = "Back to wheels",
-		size = if stacked then UDim2.new(1, 0, 0, tap) else UDim2.new(0.6, -4, 1, 0),
-		onClick = Menus.openWheels,
-	})
-	backButton.Name = "BackToWheels"
-	backButton.LayoutOrder = if stacked then 1 else 2
-	local doneButton = UI.chunkyButton(row, {
-		role = "quiet",
-		text = "Done",
-		size = if stacked then UDim2.new(1, 0, 0, tap) else UDim2.new(0.4, -4, 1, 0),
-		onClick = function()
-			local own = body.Parent -- this reveal's own window, even if another one opened meanwhile
-			if open == own then
-				open = nil
-			end
-			own:Destroy()
-		end,
-	})
-	doneButton.Name = "Done"
-	doneButton.LayoutOrder = if stacked then 2 else 1
-	busySpinning = false
-end
-
 -- 3 item tiles a row on a phone in portrait, 5 in landscape, 4 on bigger
 -- screens, but never so many that a tile drops below 96 px. `maxWidth` is
 -- the panel's size cap.
@@ -309,70 +123,41 @@ local function spin(wheel: any)
 	end
 end
 
+-- What WheelMenu needs from the window system: the Menus gui (its size is the safe area), the one open window, and
+-- whether a wheel is turning (the window cannot be closed then).
+local wheelHost = {
+	gui = gui,
+	register = function(panel: Frame)
+		if open and open ~= panel then
+			open:Destroy()
+		end
+		open = panel
+	end,
+	close = function()
+		Menus.close()
+	end,
+	setBusy = function(busy: boolean)
+		busySpinning = busy
+	end,
+	isBusy = function()
+		return busySpinning
+	end,
+	openWheels = function()
+		(Menus :: any).openWheels()
+	end,
+	openPrizes = function(wheel: any, rarity: string?)
+		(Menus :: any).openPrizes(wheel, rarity)
+	end,
+}
+
 function Menus.openWheels()
-	local panel, body = window("Prize Wheels", Vector2.new(560, 640))
-	popIn(panel)
-	local list = UI.make("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.new(),
-		Parent = body,
-	})
-	UI.make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	local pool = Catalog.pool(nil)
-	for order, wheel in Config.Wheels do
-		local available = WheelRules.available(pool, wheel.odds)
-		local row = UI.make(
-			"Frame",
-			{ Size = UDim2.new(1, -8, 0, 112), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
-			{ UI.corner(12), UI.padding(10) }
-		)
-		UI.label({ Size = UDim2.new(0.62, 0, 0, 28), Text = wheel.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = row })
-		UI.label({
-			Position = UDim2.fromOffset(0, 28),
-			Size = UDim2.new(0.62, 0, 0, 18),
-			Text = oddsText(wheel.odds),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = UI.Colors.Muted,
-			Font = UI.BodyFont,
-			MaxTextSize = 16,
-			Parent = row,
-		})
-		local details = UI.button({
-			Name = "Odds" .. wheel.id,
-			Position = UDim2.new(0, 0, 1, -44),
-			Size = UDim2.new(0.62, 0, 0, 44),
-			Text = "Prizes & odds ›",
-			BackgroundColor3 = UI.Colors.Panel,
-			TextColor3 = UI.Colors.Text,
-			MaxTextSize = 18,
-			Parent = row,
-		}, function()
-			Menus.openPrizes(wheel)
-		end)
-		UI.stroke(UI.Colors.Muted, 2).Parent = details
-		local b = UI.button({
-			Name = "Spin" .. wheel.id,
-			Position = UDim2.fromScale(0.66, 0),
-			Size = UDim2.fromScale(0.34, 1),
-			Text = if available then ("Spin · %d 🎟"):format(wheel.cost) else "Coming soon",
-			Parent = row,
-		}, function()
-			if available then
-				spin(wheel)
-			end
-		end)
-		setEnabled(b, available)
-	end
+	WheelMenu.openList(wheelHost)
 end
 
 -- Every prize a wheel can drop, grouped by rarity with each prize's odds,
 -- before any spin. Required for paid random items: no Robux on this screen.
-function Menus.openPrizes(wheel: any)
-	local panel, body, title = window(wheel.name .. ": prizes & odds", Vector2.new(560, 640))
+function Menus.openPrizes(wheel: any, _rarity: string?)
+	local panel, body, title = window(wheel.name, Vector2.new(560, 640))
 	popIn(panel)
 	-- On short screens (phones in landscape) only the Spin button stays
 	-- pinned; the rounding note and refunds move to the end of the list.
@@ -548,8 +333,7 @@ function Menus.openPrizes(wheel: any)
 end
 
 function Menus.showSpin(result: any)
-	local _, body = window("Prize Wheels", Vector2.new(560, 640))
-	playSpin(body, result)
+	WheelMenu.showSpin(wheelHost, result)
 end
 
 -- Customize ---------------------------------------------------------------------

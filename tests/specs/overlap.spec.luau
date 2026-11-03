@@ -60,6 +60,17 @@ return function(t)
 		t.equal("an unscoped mark covers everything it touches", #hidden.overlaps, 0)
 	end)
 
+	t.test("an art object scoped inside may clip its own parts without a finding", function()
+		local pie = rect(1, "Pie", 0, 0, 100, 100, { bg = false, intended = "odds pie", scope = "inside" })
+		local half = rect(2, "Half", 50, 0, 50, 100, { parent = 1, bg = false, clips = true })
+		local layer = rect(3, "Layer", 0, 0, 100, 100, { parent = 2 })
+		local f = Overlap.find({ pie, half, layer }, { screen = { w = 400, h = 400 } })
+		t.equal("nothing clipped", #f.clipped, 0)
+		pie.intended, pie.scope = nil, nil
+		local g = Overlap.find({ pie, half, layer }, { screen = { w = 400, h = 400 } })
+		t.equal("unmarked, the same cut is reported", #g.clipped, 1)
+	end)
+
 	t.test("parent and child may overlap, a sibling of the parent may not", function()
 		local parent = rect(1, "Panel", 0, 0, 300, 200)
 		local child = rect(2, "Button", 10, 10, 100, 44, { parent = 1 })

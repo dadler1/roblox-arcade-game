@@ -16,6 +16,8 @@
 --   dev:Invoke("restricted", true)          -- pretend paid random items are restricted
 --   dev:Invoke("clearInventory")            -- empty the inventory (saved to the test store)
 --   dev:Invoke("forceRarity", "Legendary")  -- the next wheel spin lands on this rarity
+--   dev:Invoke("menu", "wheels")           -- opens a menu on the client through the real Menus ("wheels", "shop", "customize", "emotes", "help", "snack", "close")
+--   dev:Invoke("wheelresult", "Epic", "ClawCrab", false, 0) -- plays the wheel spin and reveal for a made-up result (wheel, item id, duplicate, refund; nothing is granted)
 --   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
 --   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved to the test store)
 --   dev:Invoke("mog", "lose")             -- a mog against a practice bot ("win", "lose" or "random" for the player)
@@ -81,6 +83,27 @@ local function findStation(name: string): Model?
 end
 
 local commands = {}
+
+-- ("menu", "wheels"): the client opens that menu through its real Menus module (client/Main listens for the attribute).
+function commands.menu(name: string?, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	player:SetAttribute("DevOpenMenu", (name or "close") .. ":" .. os.clock())
+	return "asked for " .. tostring(name)
+end
+
+-- ("wheelresult", "Epic", "ClawCrab", false, 0): the wheel spin and reveal for a made-up result, for layout checks.
+function commands.wheelresult(wheel: string?, itemId: string?, duplicate: boolean?, refund: number?, ...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	local result = { wheel = wheel or "Basic", itemId = itemId or "none", duplicate = duplicate == true, refund = refund or 0 }
+	player:SetAttribute("DevWheelResult", game:GetService("HttpService"):JSONEncode(result) .. "|" .. os.clock())
+	return "sent"
+end
 
 function commands.tickets(amount: number?, ...)
 	local player = pickPlayer(...)

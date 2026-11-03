@@ -829,6 +829,27 @@ Config.WheelArt = {
 	},
 }
 
+-- The prize wheel menu's spin and reveal (client/WheelMenu, shared/WheelArt; card wheel-engaging). The stop is
+-- computed: it sits inside the rolled rarity's arc, at least EdgeDegrees from a higher arc, and the last
+-- QuietDegrees of travel cross only that rarity or lower ones (no near miss). Speed only falls after the wind-up.
+Config.WheelSpin = {
+	WindUpDegrees = 8, -- the wheel turns back this far first...
+	WindUpSeconds = 0.15, -- ...in this long
+	SpinSeconds = 3.2, -- the spin itself (the quicker-reveal perk shortens it)
+	Pegs = 24, -- pegs on the rim; a tick and a flapper kick for each one the pointer passes
+	QuietDegrees = 30,
+	EdgeDegrees = 4,
+	ChipMinDegrees = 24, -- an arc narrower than this carries no prize chip on the wheel (the strip beside it shows it)
+	HoldSeconds = 0.15, -- the stopped wheel holds before the card
+	RevealGuardSeconds = 0.5, -- the reveal's buttons ignore taps this long
+	FlapperDegrees = 14, -- how far the pointer kicks aside
+	FlapperSeconds = 0.045,
+	TickVolume = 0.25,
+	TickPitch = 1.4,
+	Burst = { Common = 8, Rare = 16, Epic = 28, Legendary = 40 }, -- pieces of the reveal burst, by rarity
+	MessageSeconds = 3, -- a notice in the title plate stays this long
+}
+
 -- The prize wheel in the lobby turns when anyone in the server spins (at most
 -- once per MinSeconds); it never shows who spun or what they won.
 Config.VenueWheel = {

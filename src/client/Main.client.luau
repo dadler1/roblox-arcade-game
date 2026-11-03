@@ -15,7 +15,9 @@ local Doors = require(script.Parent.Doors)
 local Results = require(script.Parent.Results)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
+local Gift = require(script.Parent.Gift)
 local Menus = require(script.Parent.Menus)
+local Modal = require(script.Parent.Modal)
 local Perks = require(script.Parent.Perks)
 local FriendPins = require(script.Parent.FriendPins)
 local Mog = require(script.Parent.Mog)
@@ -335,6 +337,29 @@ Quests.start(hud, function()
 		or Tournament.cardOpen()
 		or (mogHud ~= nil and mogHud.Enabled == true)
 end, toastGui)
+-- One panel at a time: opening one closes the others, and while any is open the tournament banner (and on a phone the
+-- ticket counter and the touch controls) step aside instead of lying over it.
+Modal.watch("menus", "Menus", Menus.close)
+Modal.watch("quests", "Quests", Quests.closePanel, function(panel)
+	return panel.Name == "QuestPanel"
+end)
+Modal.watch("gift", "Quests", Gift.closePanel, function(panel)
+	return panel.Name == "GiftPanel"
+end)
+Modal.watch("mog", "Mog", Mog.closeMenu, function(panel)
+	return panel.Name == "MogMenu"
+end)
+Modal.hideWhileOpen(playerGui:WaitForChild("Tournament"))
+Modal.stepAside({
+	counter = ticketButton,
+	doors = Doors,
+	counterVisible = function()
+		return hudShown or resultsOpen
+	end,
+	doorsVisible = function()
+		return hudShown and not resultsOpen
+	end,
+})
 require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
 require(script.Parent.ArenaCrowd).start() -- animates the Mog Arena crowd once the redesigned arena is live (inert until then)
 require(script.Parent.ArcadeSigns).start() -- chases the Arcade signs' bulb borders once the redesigned venue is live (inert until then)
@@ -444,6 +469,35 @@ Net.event("Profile").OnClientEvent:Connect(State.set)
 Net.event("WheelResult").OnClientEvent:Connect(function(result)
 	task.spawn(Menus.showSpin, result)
 end)
+
+-- Studio only: DevCommands ("menu", ...) and ("wheelresult", ...) drive the real menus, so a layout check does not
+-- need a mouse (a second copy of Menus required from a plugin would build a second gui).
+if game:GetService("RunService"):IsStudio() then
+	local HttpService = game:GetService("HttpService")
+	local DEV_MENUS = {
+		wheels = Menus.openWheels,
+		shop = Menus.openShop,
+		customize = Menus.openCustomize,
+		emotes = Menus.openEmotes,
+		help = Menus.openHowToPlay,
+		snack = Menus.openSnackBar,
+		close = Menus.close,
+	}
+	player:GetAttributeChangedSignal("DevOpenMenu"):Connect(function()
+		local name = tostring(player:GetAttribute("DevOpenMenu")):match("^(%w+):")
+		local open = name and DEV_MENUS[name]
+		if open then
+			task.spawn(open)
+		end
+	end)
+	player:GetAttributeChangedSignal("DevWheelResult"):Connect(function()
+		local json = tostring(player:GetAttribute("DevWheelResult")):match("^(.*)|[^|]*$")
+		local ok, result = pcall(HttpService.JSONDecode, HttpService, json)
+		if ok then
+			task.spawn(Menus.showSpin, result)
+		end
+	end)
+end
 
 Net.event("Announce").OnClientEvent:Connect(function(text, rarity, icon)
 	local channels = TextChatService:FindFirstChild("TextChannels")

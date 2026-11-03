@@ -178,7 +178,10 @@ function Overlap.find(rects, opts)
 				-- Scrolled out of view: expected, nothing to report.
 			else
 				local shown = hard and area(hard) / area(own) or 0
-				if shown < 1 - 0.001 and area(own) - area(hard) > minArea then
+				-- An art object marked scope "inside" clips its own parts on purpose (the odds pie's half discs).
+				local marker = markerOf(r)
+				local clippedByDesign = marker ~= nil and marker.scope == "inside"
+				if shown < 1 - 0.001 and area(own) - area(hard) > minArea and not clippedByDesign then
 					table.insert(findings.clipped, { name = r.name, visiblePct = math.floor(shown * 1000 + 0.5) / 10 })
 				end
 				if soft then

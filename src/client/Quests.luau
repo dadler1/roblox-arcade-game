@@ -1217,6 +1217,11 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	end)
 end
 
+-- Closes the goals panel (Modal: one panel at a time).
+function Quests.closePanel()
+	closePanel()
+end
+
 -- True while a quest or gift card is up or waiting in the queue. FirstHint waits on this, so its line
 -- doesn't flash in the 0.05 s gap between two queued cards.
 function Quests.pending(): boolean

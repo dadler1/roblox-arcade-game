@@ -518,6 +518,7 @@ return function(UI)
 				position = UDim2.fromOffset(12, 4),
 			})
 			parts.bulbs.frame.Size = UDim2.new(1, -(24 + kit.MinTap + 4), 0, kit.BulbSize)
+			parts.bulbs.frame:SetAttribute("IntendedOverlap", "marquee bulbs on the plate edge") -- a row of lights along the plate, under the stub and title
 			parts.bulbs.set(kit.MarqueeBulbs)
 		end
 		local leftEdge = 12

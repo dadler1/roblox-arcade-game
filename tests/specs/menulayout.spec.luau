@@ -1,14 +1,9 @@
--- The prize wheel menus on the three project sizes (docs/testing.md, "layout specs"): the layout is
--- resolved from the same UDim2 numbers Menus.luau uses and run through the overlap audit.
+-- The shared menu window and the Prizes & odds screen on the three project sizes (docs/testing.md, "layout
+-- specs"): the layout is resolved from the same UDim2 numbers Menus.luau uses and run through the overlap audit.
+-- The wheel list, the spin and the reveal moved to WheelMenu/WheelLayout (tests/specs/wheellayout.spec.luau).
 --
--- Menus.luau builds these screens inline with offsets, so there is no pure layout function to call: this
--- spec is a MODEL of the code. Two guards keep it honest: the constants it mirrors are searched for in
--- Menus.luau (a change there fails the spec and sends you here), and the findings below are listed as KNOWN so
--- that fixing one makes the spec ask you to delete the line.
---
--- KNOWN (audit docs/reviews/ui-audit-2026-11-02.md): the reveal card is laid over the lower part of the
--- spun wheel without declaring it as an intended layer. When the wheel redesign lands, delete KNOWN and the
--- model should report zero unintended overlaps (or mark the card IntendedOverlap = "reveal card over the wheel").
+-- Menus.luau builds these screens inline with offsets, so this spec is a MODEL of the code. A guard keeps it
+-- honest: the constants it mirrors are searched for in Menus.luau (a change there fails the spec and sends you here).
 
 local fs = require("@lune/fs")
 
@@ -29,25 +24,7 @@ local PINS = {
 	"Size = UDim2.new(1, -54, 0, 36)",
 	"Position = UDim2.new(1, -44, 0, 0)",
 	"Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 1, -46)",
-	"UI.wheelArt(body, UDim2.fromScale(0.62, 0.62)",
-	"wheelFrame.Position = UDim2.fromScale(0.5, 0.02)",
-	"local artSize = if short then 48 else 104",
-	"rarityY, nameY, nameH, noteY, noteH, cardExtra = 4, 28, 40, 72, 36, 132 + perkExtra",
-	"Position = UDim2.new(0.5, 0, 1, -(rowHeight + 8))",
-	"Size = UDim2.new(0.9, 0, 0, artSize + cardExtra)",
-	"local rowHeight = if stacked then tap * 2 + 8 else tap",
 	"local FOOTER = if short then 50 else 104",
-	'window("Prize Wheels", Vector2.new(560, 640))',
-	"Size = UDim2.new(1, -8, 0, 112)",
-	"Size = UDim2.new(0.62, 0, 0, 28)",
-	"Position = UDim2.fromScale(0.66, 0)",
-}
-
--- Which (device, perk line) cases still overlap, and how many pairs. Delete a line when its fix lands.
-local KNOWN = {
-	["phone portrait/perk"] = 2, -- the card and its item art over the wheel's lower edge (5163 px2)
-	["tablet/plain"] = 2, -- the same, 13490 px2 (the card hides about the lower fifth of the wheel)
-	["tablet/perk"] = 2, -- 24257 px2
 }
 
 -- The panel every window opens (UI.panel + Menus.window): rects for the title row and the body.
@@ -77,88 +54,6 @@ local function rectOf(id, name, r, extra)
 		out[k] = v
 	end
 	return out
-end
-
--- The reveal after a spin (Menus.playSpin): wheel, card with its labels, and the way-out buttons.
-local function reveal(dev, perk)
-	local win = window(dev)
-	local body = win.body
-	local short = dev.h < 500
-	local stacked = dev.w < 600 and not short
-	local tap = 44
-	local rowHeight = if stacked then tap * 2 + 8 else tap
-	local artSize = if short then 48 else 104
-	local perkExtra = if perk and not short then 36 else 0
-	local rarityY, nameY, nameH, noteY, noteH, cardExtra = 4, 28, 40, 72, 36, 132 + perkExtra
-	if short then
-		rarityY, nameY, nameH, noteY, noteH, cardExtra = 2, 22, 32, 54, 24, 102 + perkExtra
-		artSize = math.clamp(body.h - rowHeight - 8 - cardExtra, 0, artSize)
-		if artSize < 32 then
-			artSize = 0
-		end
-	end
-	local rects = {
-		rectOf(1, "Panel", win.panel),
-		rectOf(2, "Title", win.title, { bg = false, text = "Prize Wheels", textW = 0, textH = 0 }),
-		rectOf(3, "Close", win.close, { button = true, text = "X" }),
-	}
-	if not short then -- the wheel is hidden on a short screen
-		local frame = Overlap.layout(body, { size = { 0.62, 0, 0.62, 0 }, aspect = 1, pos = { 0.5, 0, 0.02, 0 }, anchor = { 0.5, 0 } })
-		local disc = Overlap.layout(frame, { size = { 0.9, 0, 0.9, 0 }, pos = { 0.5, 0, 0.5, 0 }, anchor = { 0.5, 0.5 } })
-		table.insert(rects, rectOf(4, "Wheel", disc))
-	end
-	local card = Overlap.layout(body, { size = { 0.9, 0, 0, artSize + cardExtra }, pos = { 0.5, 0, 1, -(rowHeight + 8) }, anchor = { 0.5, 1 } })
-	table.insert(rects, rectOf(5, "Card", card))
-	local inner = Overlap.inset(card, 12)
-	local function child(id, name, y, h, extra)
-		table.insert(rects, rectOf(id, name, { x = inner.x, y = inner.y + y, w = inner.w, h = h }, extra or { bg = false, text = "x" }))
-		rects[#rects].parent = 5
-	end
-	if artSize > 0 then
-		table.insert(rects, rectOf(6, "Art", { x = inner.x + (inner.w - artSize) / 2, y = inner.y, w = artSize, h = artSize }))
-		rects[#rects].parent = 5
-	end
-	child(7, "Rarity", artSize + rarityY, if short then 20 else 22)
-	child(8, "Name", artSize + nameY, nameH)
-	child(9, "Note", artSize + noteY, noteH)
-	if perk then
-		if short then
-			table.insert(rects, rectOf(10, "Perk", { x = inner.x + inner.w - 150, y = inner.y, w = 150, h = 24 }))
-		else
-			table.insert(rects, rectOf(10, "Perk", { x = inner.x, y = inner.y + artSize + noteY + noteH + 4, w = inner.w, h = 28 }))
-		end
-		rects[#rects].parent = 5
-	end
-	local row = Overlap.layout(body, { size = { 0.9, 0, 0, rowHeight }, pos = { 0.5, 0, 1, 0 }, anchor = { 0.5, 1 } })
-	if stacked then
-		table.insert(rects, rectOf(11, "BackToWheels", { x = row.x, y = row.y, w = row.w, h = tap }, { button = true, text = "x" }))
-		table.insert(rects, rectOf(12, "Done", { x = row.x, y = row.y + tap + 8, w = row.w, h = tap }, { button = true, text = "x" }))
-	else
-		local usable = row.w - 8
-		table.insert(rects, rectOf(11, "BackToWheels", { x = row.x + usable * 0.4 + 8, y = row.y, w = usable * 0.6, h = row.h }, { button = true, text = "x" }))
-		table.insert(rects, rectOf(12, "Done", { x = row.x, y = row.y, w = usable * 0.4, h = row.h }, { button = true, text = "x" }))
-	end
-	return inPanel(rects)
-end
-
--- The wheels list (Menus.openWheels): one row per wheel, odds label and Prizes button beside the Spin button.
-local function wheelsList(dev)
-	local win = window(dev)
-	local rects = { rectOf(1, "Panel", win.panel) }
-	local rowSize = { size = { 1, -8, 0, 112 } }
-	local row = Overlap.layout(win.body, rowSize)
-	table.insert(rects, rectOf(2, "Row", row))
-	local inner = Overlap.inset(row, 10)
-	local function part(id, name, spec, extra)
-		local r = Overlap.layout(inner, spec)
-		table.insert(rects, rectOf(id, name, r, extra))
-		rects[#rects].parent = 2
-	end
-	part(3, "Name", { size = { 0.62, 0, 0, 28 } }, { bg = false, text = "x" })
-	part(4, "Odds", { size = { 0.62, 0, 0, 18 }, pos = { 0, 0, 0, 28 } }, { bg = false, text = "x" })
-	part(5, "PrizesButton", { size = { 0.62, 0, 0, 44 }, pos = { 0, 0, 1, -44 } }, { button = true, text = "x" })
-	part(6, "SpinButton", { size = { 0.34, 0, 1, 0 }, pos = { 0.66, 0, 0, 0 } }, { button = true, text = "x" })
-	return inPanel(rects)
 end
 
 -- The prizes screen frame (Menus.openPrizes): Back, title, Close; the scroller and the pinned footer.
@@ -194,16 +89,6 @@ return function(t)
 
 	for _, dev in DEVICES do
 		local screen = { w = dev.w, h = dev.h }
-		for _, case in { { "plain", false }, { "perk", true } } do
-			local key = dev.name .. "/" .. case[1]
-			local findings = Overlap.find(reveal(dev, case[2]), { screen = screen })
-			t.equal("reveal " .. key .. ": unintended overlaps (KNOWN count)", #findings.overlaps, KNOWN[key] or 0)
-			t.equal("reveal " .. key .. ": nothing off-screen", #findings.offscreen, 0)
-			t.equal("reveal " .. key .. ": nothing clipped", #findings.clipped, 0)
-		end
-		local list = Overlap.find(wheelsList(dev), { screen = screen })
-		t.equal("wheels list " .. dev.name .. ": no overlap", #list.overlaps, 0)
-		t.equal("wheels list " .. dev.name .. ": nothing off-screen", #list.offscreen, 0)
 		local prizes = Overlap.find(prizesFrame(dev), { screen = screen })
 		t.equal("prizes " .. dev.name .. ": no overlap", #prizes.overlaps, 0)
 		t.equal("prizes " .. dev.name .. ": nothing off-screen", #prizes.offscreen, 0)

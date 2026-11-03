@@ -32,7 +32,7 @@ return function(t)
 
 	-- The odds pie (card wheel-engaging, criteria A1, A3, A4, A5, A6).
 	local Config = t.load("src/shared/Config.luau")
-	local QUIET, EDGE, PEGS = 30, 4, 24
+	local QUIET, EDGE, PEGS = Config.WheelSpin.QuietDegrees, Config.WheelSpin.EdgeDegrees, Config.WheelSpin.Pegs
 	local ORDER = { "Common", "Rare", "Epic", "Legendary" }
 
 	local function arcOfAngle(arcs, angle)
@@ -158,7 +158,7 @@ return function(t)
 		end
 		t.check("the wheel only turns forward and only slows", ok)
 		-- No pause: in any 0.1 s window of the 3.2 s spin the wheel still turns at least half a degree.
-		local window = 0.1 / 3.2
+		local window = 0.1 / Config.WheelSpin.SpinSeconds
 		local still = 0
 		for i = 0, 1000 do
 			local at = i / 1000 * (1 - window)

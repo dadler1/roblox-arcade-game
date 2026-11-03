@@ -42,15 +42,24 @@ return {
 	shield = { glyph = "🛡", id = nil },
 	note = { glyph = "🎵", id = nil },
 	wheel = { glyph = "🎡", id = nil },
-	-- The HUD doors (docs/ui/hud-doors.md): full-colour sticker PNGs from art/icons, and a white
-	-- silhouette of each (`white`) for the disabled and pressed tint. The glyphs are placeholders.
+	-- The prize wheel menu (docs/ui/wheel-engaging.md): a prize's kind when its picture is missing, the Odds
+	-- button and the way back. Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
+	paw = { glyph = "🐾", id = nil }, -- a Pet
+	hat = { glyph = "🎩", id = nil }, -- a Hat
+	wings = { glyph = "🦋", id = nil }, -- a Back item
+	list = { glyph = "📋", id = nil }, -- Odds: the list of prizes and chances
+	back = { glyph = "<", id = nil }, -- a letter: some arrow glyphs do not render
+	-- The HUD doors (docs/ui/hud-doors.md): full-colour sticker PNGs from art/icons, uploaded to the group as
+	-- Decals (2026-11-02). `id` is the Decal's underlying Image id (a Decal id itself does not load in an
+	-- ImageLabel) and `white` is a white silhouette of each for the disabled and pressed tint. The glyphs are the
+	-- fallback.
 	lock = { glyph = "🔒", id = nil, white = nil }, -- a badge on a locked door (art: a white lock, ICON1)
-	door_spin = { glyph = "🎡", id = nil, white = nil },
-	door_style = { glyph = "👕", id = nil, white = nil },
-	door_emotes = { glyph = "💃", id = nil, white = nil },
-	door_gift = { glyph = "🎁", id = nil, white = nil },
-	door_goals = { glyph = "📋", id = nil, white = nil },
-	door_mog = { glyph = "👑", id = nil, white = nil },
-	door_help = { glyph = "❓", id = nil, white = nil },
-	plus = { glyph = "+", id = nil, white = nil },
+	door_spin = { glyph = "🎡", id = "rbxassetid://87406242103197", white = "rbxassetid://83220759133373" },
+	door_style = { glyph = "👕", id = "rbxassetid://104028042211673", white = "rbxassetid://110541604724060" },
+	door_emotes = { glyph = "💃", id = "rbxassetid://77807563940253", white = "rbxassetid://107109266729738" },
+	door_gift = { glyph = "🎁", id = "rbxassetid://92412737016541", white = "rbxassetid://133500927046048" },
+	door_goals = { glyph = "📋", id = "rbxassetid://78795723699252", white = "rbxassetid://87849704394431" },
+	door_mog = { glyph = "👑", id = "rbxassetid://76246324258112", white = "rbxassetid://87982418470114" },
+	door_help = { glyph = "❓", id = "rbxassetid://116726520299186", white = "rbxassetid://133702671030523" },
+	plus = { glyph = "+", id = "rbxassetid://124661041878920", white = "rbxassetid://103329983044876" },
 }
