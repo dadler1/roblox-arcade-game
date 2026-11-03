@@ -54,3 +54,26 @@ Quality lessons applied: shared stage / private aura ring (stand-in facing kept)
 **Missing tests** - Yield wiring scenario; devRestart-builds-once; collision-group tagging scenario (fake PhysicsService calls).
 
 **Test plan** - Rows AC1, AC4-AC7, AC12, AC14-15, AC18-AC23 exist and pass (check.sh green). Rows missing: AC2 (restart), AC11 scenario, AC13 `regulars_facing`, AC17 `regulars_collide`. L3/L4/L6 rows (AC3, 8, 9, 24-27) are for the Studio agents and Daniel.
+
+---
+
+## Re-review (pass 2 of 2, commit 1bc951b)
+**Verdict** - ready. All six findings fixed, no Blocker or Major open. `scripts/check.sh --summary`: 99662 checks, 0 failed, 98 spec files.
+
+| Previous finding | Status | file:line |
+| --- | --- | --- |
+| Major 1: rows `regulars_facing`, `regulars_collide` missing | fixed | rehearsal.luau (rows after `regulars_tiers`); RegularService.luau 988-1000 (`collisionFacts`), 1017-1041 (facing, offFloor) |
+| Major 2: yield and restart-builds-once scenarios missing | fixed | regulars.scenario.luau "a walker never stands at a cabinet that has a player in its seat", "a restart builds the crowd once" |
+| Minor: fixed ROOT_HEIGHT in standUp | fixed | RegularService.luau 626, 700 use `npc.rootHeight`; 1038 audits it |
+| Minor: per-tick seat-name table | fixed | seatedStations 724-735 allocates only `out` |
+| Minor: devRestart leaves info/keepOut stale | fixed | RegularService.luau ~980-982 clears keepOut, nodeOk, resets info |
+| Minor: collision setup silent | fixed | RegularService.luau 104 warns and resets `collisionReady` so the next start retries |
+| AC16 CrowdLod not wired | fixed | Main.client.luau:350 `CrowdLod.start()` |
+
+Checks of the new work: `collide` is read correctly (`CollisionGroupsAreCollidable` pairs: rigs/players off, rigs/rigs off, rigs/Default on, players/players on, players/Default on; AC17 pairs are right). The yield control is meaningful (the free cabinet must be visited, and the occupied one has a fake Humanoid in Seat1, which `seatedStations` reads). The restart scenario would fail on a doubled crowd (count and folder children both 6).
+
+| Severity | file:line | Problem | Fix |
+| --- | --- | --- | --- |
+| Minor (new) | rehearsal.luau `regulars_facing` | Passes vacuously when `facingSeen` is 0 (nobody stopped at a cabinet, watch spot or bench in 20 s); a walker still turning after arrival could also read above 3 degrees. | Require `facingSeen >= 1` in the check; Studio run will show if the 3 degree limit is too tight right after arrival. |
+
+Needs Studio, unchanged: AC3, AC8, AC9, AC24-AC27.

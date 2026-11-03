@@ -596,7 +596,7 @@ P.world = {
 			)
 			ctx.check(
 				"regulars_facing",
-				facingWorst <= 3,
+				facingSeen >= 1 and facingWorst <= 3,
 				("%d walkers sampled at a cabinet, watch spot or bench; the worst faced %.1f degrees off its focus (limit 3)"):format(facingSeen, facingWorst),
 				{ sampled = facingSeen, worst = facingWorst }
 			)

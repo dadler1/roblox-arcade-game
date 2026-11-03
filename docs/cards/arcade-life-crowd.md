@@ -8,10 +8,10 @@ Owner: npc-life · Agents run: game-designer only. `ui-designer` skipped (no scr
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel (decisions a-i pending) | [ ] |
-| Built (3 commits: Part 1, Part 3, Part 2) | [ ] |
-| Code review (docs/reviews/arcade-life-crowd-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
+| Approved by Daniel (decisions a-i: all nine recommendations, in chat, 2026-11-03) | [x] |
+| Built (commits 7a6d9e4 pure logic, 1bc951b service, audit and rehearsal rows; Studio tuning pending) | [~] |
+| Code review (docs/reviews/arcade-life-crowd-code.md): fix first, 0 Blocker, 2 Major, 4 Minor | [x] |
+| Fixes re-reviewed | [x] (pass 2: ready; one Minor, regulars_facing must sample at least one walker, fixed) |
 | UI checked, if UI lane | n/a |
 | Economy checked after build, if Economy lane | n/a |
 | Studio rehearsal (rows below, 10-minute run, screenshots) | [ ] |
@@ -88,16 +88,16 @@ Needs decisions: the design is build-ready, but nine choices (a-i) are Daniel's.
 
 Also: the card changes the world, so the L3 rehearsal rows above double as the world audit; `scripts/check.sh` must stay green and the suite under 90 s. No re-run rule for Risk high (this is medium), but the rehearsal is re-run after review fixes.
 
-## Daniel to approve (pending Daniel, each with the recommendation)
-- [ ] (a) Walker count. A: 6 + 12. **B: 6 + 18 = 24 (recommended)**, `ExtraCount` can drop to 12 if the measured triangles say so. C: 6 + 30 (only if the plaza numbers show headroom).
-- [ ] (b) Extras tappable? **A: pure scenery, no prompt, no tag (recommended)**: players have Roblox names over their heads, NPCs do not, a visible tell. B: a "Wave" prompt (no reward). C: extras wave back to a player's wave (needs an emote event that does not exist; later card).
-- [ ] (c) Cabinets. **A: stand beside and yield; sit only on benches (recommended).** B: really sit in a cabinet `Seat` (StationService change, Risk high, can block a kid). C: no cabinet play, only watching.
-- [ ] (d) Rarities and pets. **Rarities A: extras Common+Rare, Epic on the named 6 only, Legendary never (recommended).** B: extras Common only. C: anything but Legendary. **Pets A: none in v1 (recommended).** B: 3 named regulars get a tiny follower (3 models of 1-3 parts, 800-2,500 tris each, plus a mover; server PivotTo replicates every part, about 30 CFrames/s at 10 Hz).
-- [ ] (e) Clothing source. **A: palette colour-blocking + Catalog items only (recommended for v1).** B: also 3-4 free Roblox-made faces (ids checked, fallback on load failure); fixes the single stock face. C: also Creator Store hair and clothing (search, moderation, load-failure risk; its own card).
-- [ ] (f) Quality 3 or below. A: nothing extra (server caps are the guard). **B: `CrowdLod` hides extras beyond 40 studs and shows at most 6 (recommended).** C: hide every extra. Phones on Automatic count as high, as in every other gate.
-- [ ] (g) Players walk through walkers (collision group "Regulars"). **A: yes (recommended)**: no pushing, no getting stuck in the 30-wide tunnel pinch, no walker physically blocks a seat. B: rigs stay solid as today.
-- [ ] (h) If the plaza (r96) goes over 250k triangles. **A: lower the plaza `ZoneCap` to 3 (recommended).** B: accept a ratchet, as at the arena mouth (for example 265k). C: fewer extras.
-- [ ] (i) Combo Carl's blue shirt (70,130,235) has no body-colour token. **A: Coral (recommended).** B: Steel. C: add a blue token (palette-doc change).
+## Daniel's decisions (all nine approved with the recommendation, in chat, 2026-11-03: "Approve all nine")
+- [x] (a) Walker count. A: 6 + 12. **B: 6 + 18 = 24 (recommended)**, `ExtraCount` can drop to 12 if the measured triangles say so. C: 6 + 30 (only if the plaza numbers show headroom).
+- [x] (b) Extras tappable? **A: pure scenery, no prompt, no tag (recommended)**: players have Roblox names over their heads, NPCs do not, a visible tell. B: a "Wave" prompt (no reward). C: extras wave back to a player's wave (needs an emote event that does not exist; later card).
+- [x] (c) Cabinets. **A: stand beside and yield; sit only on benches (recommended).** B: really sit in a cabinet `Seat` (StationService change, Risk high, can block a kid). C: no cabinet play, only watching.
+- [x] (d) Rarities and pets. **Rarities A: extras Common+Rare, Epic on the named 6 only, Legendary never (recommended).** B: extras Common only. C: anything but Legendary. **Pets A: none in v1 (recommended).** B: 3 named regulars get a tiny follower (3 models of 1-3 parts, 800-2,500 tris each, plus a mover; server PivotTo replicates every part, about 30 CFrames/s at 10 Hz).
+- [x] (e) Clothing source. **A: palette colour-blocking + Catalog items only (recommended for v1).** B: also 3-4 free Roblox-made faces (ids checked, fallback on load failure); fixes the single stock face. C: also Creator Store hair and clothing (search, moderation, load-failure risk; its own card).
+- [x] (f) Quality 3 or below. A: nothing extra (server caps are the guard). **B: `CrowdLod` hides extras beyond 40 studs and shows at most 6 (recommended).** C: hide every extra. Phones on Automatic count as high, as in every other gate.
+- [x] (g) Players walk through walkers (collision group "Regulars"). **A: yes (recommended)**: no pushing, no getting stuck in the 30-wide tunnel pinch, no walker physically blocks a seat. B: rigs stay solid as today.
+- [x] (h) If the plaza (r96) goes over 250k triangles. **A: lower the plaza `ZoneCap` to 3 (recommended).** B: accept a ratchet, as at the arena mouth (for example 265k). C: fewer extras.
+- [x] (i) Combo Carl's blue shirt (70,130,235) has no body-colour token. **A: Coral (recommended).** B: Steel. C: add a blue token (palette-doc change).
 
 ## Conflicts for Daniel
 No unresolved disagreement between agents (only one ran). Differences from the caller's audit and starting proposal, for Daniel to be aware of:
@@ -273,6 +273,16 @@ All pass: no loss-framed pressure (NPCs say nothing); no grinding (no reward); p
 Order, three commits: (1) Part 1: the wait, `pruneToLargest`, `stats()`. (2) Part 3: `NpcLooks`, applied to the named 6, palette migration. (3) Part 2: extras, tiers, behaviours, CrowdLod, collision group. Looks come before extras so extras never ship as clones.
 
 Unconfirmed from code (the build checks them): the rig body's triangle count (decision h), the stock R15 sit animation id, the wheel's facing and spin-prompt position (checked via `regulars_keepout`), and whether the L2 fake supports attribute-changed signals.
+
+## Build notes (npc-life, 2026-11-03): where the build differs from the pack
+- **Names.** The plan module is `src/shared/AisleWalkPlan.luau` (not `CrowdPlan`, which is the arena spectator crowd's plan and is untouched); its spec is `tests/specs/aislewalkplan.spec.luau`. The crowd's tuning lives in `AisleWalkPlan.Tuning` (like the other `*Plan` files), not in `Config.Regulars`; `Config.Regulars.MaxAnimated` and `PlayChance` are now unused legacy keys.
+- **Extras only in the redesigned arcade.** `RegularService` builds the 18 extras only when `Config.Venue.Layout == "redesign"`; the old venue keeps its six until the VR9 cutover.
+- **Over-the-shoulder watching (watch kind b) is not built;** watch trips go to the four watch spots. Walkers at the snack bar stay a follow-up.
+- **"Live tournament" boosts watching** when any named regular is held for a bracket (`npc.held`), so TournamentService needed no change.
+- **Named regulars' heights.** To keep neighbours apart in silhouette, the six named regulars got small height bands (Pete and Rae normal, Jo and Carl 1.05, Tess and Benny 0.94). Names, ids, habits, signatures, hats and backs are unchanged; Jo's tell reads "Loves to Flex." (aura rename).
+- **Crowding zones.** Outside the plaza and the Prize Hall a crowding zone is a 40-stud square (`Tuning.CellSize`), because one "Arcade" zone with a cap of 6 would have capped all cabinet play at 6.
+- **Bench seat height** (`SeatTop`, `SitRootAbove`) are first guesses to tune in Studio.
+- **Review (docs/reviews/arcade-life-crowd-code.md):** the two Majors (no `regulars_facing` / `regulars_collide` rows, no L2 scenario for yielding and the restart) and the four Minors are fixed in 1bc951b.
 
 ## UI brief
 No UI change under the recommended decision (b) A: no screen, HUD, copy or prompt text changes, so `ui-designer` was not run (no `docs/ui/arcade-life-crowd.md`). If Daniel picks (b) B: extras get a `ProximityPrompt` ActionText "Wave", no ObjectText, HoldDuration 0, MaxActivationDistance 8, RequiresLineOfSight false; it hides while a named regular's "Aura" prompt is within 12 studs; a tap makes the extra face the player and play `BigWave` once (5 s per-player cooldown, no reward, no text). `ui-designer` still not needed; `ui-reviewer` checks prompt overlap on a phone. Quality-score line: n/a.
