@@ -924,7 +924,7 @@ local function buildRedesign()
 			{ "EntranceTunnel", "magenta" },
 			{ "Raceway", "racingBlue" },
 			{ "PrizeHall", "darkWarm" },
-			{ "PhotoRest", "softPink" },
+			{ "PhotoRest", "darkPink" },
 			{ "SportsCourt", "cyan" },
 			{ "VideoAlley", "blackLight" },
 			{ "RetroCorner", "sunYellow" },

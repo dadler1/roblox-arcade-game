@@ -68,10 +68,10 @@ ZoneAesthetics.Subs = {
 	photoPop = {
 		name = "Photo corner",
 		family = "night",
-		mood = "pop, selfie-ready, playful",
+		mood = "pop, selfie-ready, hot-pink neon on dark",
 		signTheme = "neon",
 		accent = "Magenta",
-		palette = { "Magenta", "Pink", "Purple", "White" },
+		palette = { "Magenta", "Pink", "Purple", "Carpet", "Wall", "Ink" },
 		warmth = "neutral",
 	},
 	raceway = {
@@ -173,7 +173,7 @@ ZoneAesthetics.Zones = {
 	EntranceTunnel = { sub = "arcadeNeon", grade = "magenta" },
 	EntrancePlaza = { sub = "arcadeNeon", grade = "dark" },
 	Raceway = { sub = "raceway", grade = "racingBlue" },
-	PhotoRest = { sub = "photoPop", grade = "softPink" },
+	PhotoRest = { sub = "photoPop", grade = "darkPink" },
 	PrizeHall = { sub = "prizeHall", grade = "darkWarm" },
 	SportsCourt = { sub = "sportsCourt", grade = "cyan" },
 	RetroCorner = { sub = "retroCrt", grade = "sunYellow" },

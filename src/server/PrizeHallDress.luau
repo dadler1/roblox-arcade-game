@@ -6,7 +6,7 @@
 -- the ticket mascot. The Prize Hall is dressed in the arcade's own neon-at-night look (Daniel, 2026-11-02: it is
 -- dimmed to match the arcade; docs/venue-aesthetic-map.md, sub-aesthetic `prizeHall`): a dark plum floor and walls,
 -- coral, peach and honey neon trim, neon sign plates and spot lights on the counter, shelves and wheel. A soft
--- pink floor goes on the photo corner.
+-- violet floor and hot-pink neon go on the photo corner (also dimmed to match the arcade, Daniel 2026-11-02).
 --
 -- The wheel is Venue.buildPrizeWheel's, unchanged: the same Wheel model, Pointer, Glow and WheelPromptPart (with
 -- its "Open Prize Wheels" prompt), moved into place. The PrizeCorner model that holds them is tagged for the client
@@ -47,7 +47,7 @@ local STYLES = {
 	shelfBack = { Color3.fromRGB(34, 22, 46), SMOOTH }, -- the backing of a shelf unit: dark, so the prizes read
 	wainscot = { Color3.fromRGB(74, 42, 84), SMOOTH }, -- the north wall's lower band
 	plate = { Color3.fromRGB(42, 24, 30), SMOOTH },
-	photoPink = { Color3.fromRGB(226, 112, 164), SMOOTH },
+	backdrop = { Color3.fromRGB(64, 26, 92), SMOOTH }, -- the selfie backdrop: a deep violet panel in a hot-pink neon frame
 	ticket = { Color3.fromRGB(255, 218, 128), SMOOTH },
 	white = { Color3.fromRGB(250, 248, 244), SMOOTH },
 	black = { Color3.fromRGB(22, 18, 26), SMOOTH },
@@ -57,7 +57,7 @@ local STYLES = {
 	neonCoral = { Color3.fromRGB(255, 112, 92), NEON }, -- the hall's identity colour (SignStyle.Accents.coral, lit)
 	neonTicket = { Color3.fromRGB(255, 196, 64), NEON }, -- tickets only: the muncher's tally strip
 	neonPink = { Color3.fromRGB(255, 120, 190), NEON },
-	neonTeal = { Color3.fromRGB(70, 232, 206), NEON },
+	neonMagenta = { Color3.fromRGB(255, 40, 190), NEON }, -- the photo corner's hot pink (VenueStyle.Magenta, a shade deeper so it does not bloom to white)
 	plush1 = { Color3.fromRGB(255, 140, 180), FABRIC },
 	plush2 = { Color3.fromRGB(140, 200, 255), FABRIC },
 	plush3 = { Color3.fromRGB(255, 224, 120), FABRIC },
@@ -76,7 +76,7 @@ local LIGHT_COLORS = {
 	coral = Color3.fromRGB(255, 146, 120), -- the spots on the counter and the wheel: the hall's identity colour
 	honey = Color3.fromRGB(255, 214, 140), -- the spots on the shelves: warm white-gold, so plush and boxes keep their colours
 }
-PrizeHallDress.FloorColors = { PrizeHall = Color3.fromRGB(54, 34, 66), PhotoRest = Color3.fromRGB(250, 212, 224) } -- the hall: dark plum carpet (the Arcade's is #120E22); the photo corner stays soft pink
+PrizeHallDress.FloorColors = { PrizeHall = Color3.fromRGB(54, 34, 66), PhotoRest = Color3.fromRGB(46, 26, 66) } -- the hall: dark plum carpet (the Arcade's is #120E22); the photo corner: dark violet (hot-pink neon on dark, 2026-11-02)
 PrizeHallDress.PlateColor = Color3.fromRGB(78, 38, 60) -- the claw slots' empty platforms: dark plum, a shade lighter than the floor
 PrizeHallDress.WallColor = Color3.fromRGB(52, 36, 68) -- the hall's own walls (the blockout's grey becomes dark warm plum, near the Arcade's #1A1430)
 PrizeHallDress.WarmWalls = { PrizeNorth = true, PrizeWest = true, PrizePlazaWall = true }
@@ -166,6 +166,8 @@ local function addSign(host: BasePart, spec: any): BasePart
 		round = board.round,
 		zone = board.zone,
 		inset = 0.02,
+		tint = board.tint,
+		fill = board.fill,
 	})
 	return plate
 end

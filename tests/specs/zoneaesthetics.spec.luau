@@ -213,7 +213,9 @@ return function(t)
 		-- Daniel's answers of 2026-11-02 are recorded, the lobby question is marked unanswered, and no stale rule remains.
 		t.check(DOC .. " records that the Prize Hall was dimmed to match the arcade", doc:find("dim the prize hall to match the arcade", 1, true) ~= nil)
 		t.check(DOC .. " records that no other room gets cream", doc:find("no other room gets cream", 1, true) ~= nil)
-		t.check(DOC .. " marks the lobby question as unanswered", doc:find("*Still unanswered.*", 1, true) ~= nil)
+		t.check(DOC .. " records the lobby answer (a bright mall at dusk)", doc:find("a bright mall at dusk, neon only on storefront frames", 1, true) ~= nil)
+		t.check(DOC .. " records the photo corner answer (dimmed into the neon family)", doc:find("dim it into the same neon family", 1, true) ~= nil)
+		t.check(DOC .. " has no unanswered question left", doc:find("Still unanswered", 1, true) == nil)
 		for _, stale in { "`cream` only in the Prize Hall", "the only warm cream room", "outside the Prize Hall.", "Cream is a room, not a leak" } do
 			t.check(DOC .. " no longer says " .. stale, doc:find(stale, 1, true) == nil)
 		end

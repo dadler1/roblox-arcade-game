@@ -61,7 +61,7 @@ SignStyle.Areas = {
 	RacingRig = { cx = 0, cy = 0.9, w = 0.88, h = 0.14, color = Color3.fromRGB(160, 58, 52), round = 0.08 },
 	RacingRig_pastel = { cx = 0, cy = 0.878, w = 0.9, h = 0.17, color = Color3.fromRGB(214, 216, 220), round = 0.08 },
 	HoopMachine = { cx = 0, cy = 0.868, w = 0.8, h = 0.105, color = Color3.fromRGB(246, 232, 176), round = 0.3 },
-	PhotoBooth = { cx = 0, cy = 0.864, w = 0.68, h = 0.11, color = Color3.fromRGB(226, 228, 242), round = 0.22 },
+	PhotoBooth = { cx = 0, cy = 0.864, w = 0.68, h = 0.11, color = Color3.fromRGB(226, 228, 242), round = 0.22, tint = 0.3, fill = 0.92 }, -- a small area: deeper plate, bigger letters (8 px capitals at 15 studs were too small)
 	PrizeCounter = { cx = 0, cy = 0.909, w = 0.48, h = 0.128, color = Color3.fromRGB(252, 240, 224), round = 0.5 },
 }
 
@@ -84,7 +84,7 @@ SignStyle.Boards = {
 	ticket = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "ticket", frame = 0.12, round = 0.3 },
 	wheel = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.2, round = 0.3 },
 	odds = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.1, round = 0.3 },
-	photo = { zone = "PhotoRest", area = Color3.fromRGB(10, 9, 24), accent = "magenta", frame = 0.14, round = 0.3 }, -- the photo corner is the arcade side: neon
+	photo = { zone = "PhotoRest", area = Color3.fromRGB(10, 9, 24), accent = "magenta", frame = 0.14, round = 0.3, tint = 0.3, fill = 0.9 }, -- the photo corner is the arcade side: neon; a deeper magenta plate and bigger letters so the sign never reads as a black rectangle
 }
 
 -- The font of a theme: the arcade's pixel font for neon (as on the section blades), the rounded one for the reserved cream.
@@ -153,11 +153,14 @@ end
 -- Returns { theme, tone, plate, plateTop, letter, bezel, shade, glow } (plateTop is the lit top of the gradient, shade
 -- the shadow under the letters, glow the colour of the stroke round them: the accent for neon). The letters are
 -- pushed until they reach MinContrast against both ends of the gradient.
-function SignStyle.colors(accent: Color3, area: Color3?, theme: string?): any
+-- `tint` (neon only, default 0.07) is how much of the accent the deep navy plate takes: a sign that would read as a flat black
+-- rectangle from afar (the photo corner's door sign) asks for more, and its plate shows as deep magenta instead.
+function SignStyle.colors(accent: Color3, area: Color3?, theme: string?, tint: number?): any
 	local h, s = hsv(accent)
 	if (theme or "cream") == "neon" then
-		local plate = SignStyle.NeonBase:Lerp(accent, 0.07)
-		local plateTop = SignStyle.NeonBase:Lerp(accent, 0.18)
+		local t = tint or 0.07
+		local plate = SignStyle.NeonBase:Lerp(accent, t)
+		local plateTop = SignStyle.NeonBase:Lerp(accent, math.max(0.18, t * 1.3))
 		local letter = accent
 		local mix = 0
 		while SignStyle.contrast(letter, plateTop) < SignStyle.MinContrast and mix < 1 do
@@ -220,10 +223,11 @@ function SignStyle.fit(w: number, h: number, inset: number?): (number, number, n
 	return math.max(w - 2 * d, SignStyle.MinPlateSide), math.max(h - 2 * d, SignStyle.MinPlateSide), d
 end
 
--- The bezel's thickness in studs, and the room the letters have inside it: { w, h } of the text area.
-function SignStyle.textArea(plateW: number, plateH: number): (number, number, number)
+-- The room the letters have inside the bezel: { w, h } of the text area, and the bezel's thickness in studs.
+-- `fill` (default SignStyle.TextFill) is the letters' share of the height inside the bezel: a small plate can ask for more.
+function SignStyle.textArea(plateW: number, plateH: number, fill: number?): (number, number, number)
 	local bezel = plateH * SignStyle.BezelFrac
-	return plateW - 2 * bezel - plateH * 0.12, (plateH - 2 * bezel) * SignStyle.TextFill + 0, bezel
+	return plateW - 2 * bezel - plateH * 0.12, (plateH - 2 * bezel) * (fill or SignStyle.TextFill), bezel
 end
 
 local function advance(font: string?): number

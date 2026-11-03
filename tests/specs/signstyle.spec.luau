@@ -223,6 +223,28 @@ return function(t)
 		t.equal(aname .. ": the glow is the identity colour", look.glow, accent)
 		t.check(aname .. ": neon letters pass contrast on the lit top of the plate", SignStyle.contrast(look.letter, look.plateTop) >= SignStyle.MinContrast)
 	end
+	-- a tinted neon plate (the photo corner's door sign and booth plates): deeper than navy, never flat black, letters still pass contrast
+	local magenta = accents.Magenta
+	local plain, tinted = SignStyle.colors(magenta, nil, "neon"), SignStyle.colors(magenta, nil, "neon", 0.3)
+	t.check(
+		"a tinted neon plate is lighter than the plain one (it reads as deep magenta, not black)",
+		SignStyle.luminance(tinted.plate) > SignStyle.luminance(plain.plate)
+	)
+	t.check(
+		"and its letters pass contrast on the plate and its lit top",
+		SignStyle.contrast(tinted.letter, tinted.plate) >= SignStyle.MinContrast and SignStyle.contrast(tinted.letter, tinted.plateTop) >= SignStyle.MinContrast
+	)
+	t.check("the photo board and the booth area ask for it", SignStyle.Boards.photo.tint == 0.3 and SignStyle.Areas.PhotoBooth.tint == 0.3)
+	local aw, ah = SignStyle.areaSize("PhotoBooth", 7.9, 11.3)
+	local pw, ph = SignStyle.fit(aw, ah, SignStyle.MeshInset)
+	local _, plainH = SignStyle.textArea(pw, ph)
+	local _, bigH = SignStyle.textArea(pw, ph, SignStyle.Areas.PhotoBooth.fill)
+	t.check("a booth plate's letters are bigger than the default share allows", bigH > plainH * 1.2)
+	local _, line = SignStyle.fitText("PHOTOS", pw - 2 * ph * SignStyle.BezelFrac - ph * 0.12, bigH, SignStyle.Fonts.arcade)
+	t.check(
+		("PHOTOS on a booth is at least 10 px tall on a phone at 15 studs (capitals %.1f px)"):format(SignStyle.capitalPixels(line, 15)),
+		SignStyle.capitalPixels(line, 15) >= 10
+	)
 	-- every sign family and the theme it gets
 	local function plateIn(zone: string?, accent: any, areaColor: any): any
 		local p = SignPlate.make({

@@ -39,6 +39,40 @@ return function(t)
 	local blockout = countParts(root.Arcade)
 	local arcadePlan = ArcadeDressPlan.build(layout, Upgrade.ledDashes, Config.ArcadeSigns.Disabled)
 	local mine = Plan.partCount(plan)
+	-- The neon restyle of 2026-11-02 added a known set of parts (the Arcade measured 1,765 -> 1,781 in Studio: +16 for the hall, the rest of
+	-- the gap to the old 1,757 baseline came from earlier work). Pin them by name so the delta is checkable.
+	local restyle = {
+		"Wheel_PlinthGlow",
+		"Wheel_SignGlow1",
+		"Wheel_SignGlow2",
+		"PrizeCounter_1_FloorGlow",
+		"PrizeCounter_2_FloorGlow",
+		"PrizeCounter_3_FloorGlow",
+		"Shelf1_Edge1",
+		"Shelf1_Edge2",
+		"Shelf2_Edge1",
+		"Shelf2_Edge2",
+		"Shelf3_Edge1",
+		"Shelf3_Edge2",
+		"Gate_Post1",
+		"Gate_Post2",
+		"Gate_Lintel",
+		"Gate_FloorStrip",
+	}
+	local planNames = {}
+	for _, p in plan.parts do
+		planNames[p.name] = true
+	end
+	local missingRestyle = 0
+	for _, name in restyle do
+		missingRestyle += if planNames[name] then 0 else 1
+	end
+	t.equal("the 16 restyle parts of the hall are in the plan (the +16 measured in Studio)", missingRestyle, 0)
+	t.equal(
+		"and the photo corner's restyle adds the door line and the sign edges",
+		(planNames.Photo_DoorGlow and 1 or 0) + (planNames["Photo_SignEdge1"] and 1 or 0) + (planNames["Photo_SignEdge2"] and 1 or 0),
+		3
+	)
 	local stations = #layout.stations
 	t.check(("the plan has %d parts (budget %d)"):format(mine, Plan.PartBudget), mine <= Plan.PartBudget)
 	t.check(
@@ -541,6 +575,16 @@ return function(t)
 	t.check(
 		"the Prize Hall's floor is dark plum (dimmed to match the arcade)",
 		warm >= 1 and Dress.FloorColors.PrizeHall.R < 0.3 and Dress.FloorColors.PrizeHall.G < 0.2
+	)
+	-- the photo corner is dimmed into the neon family too (Daniel, 2026-11-02): a dark violet floor, a deep violet backdrop, hot-pink neon
+	local pf = Dress.FloorColors.PhotoRest
+	t.check("the photo corner's floor is dark violet, not a pastel pink wash", pf.R < 0.3 and pf.G < 0.2 and pf.B < 0.35)
+	local backdrop = dressModel:FindFirstChild("Backdrop_Panel", true)
+	t.check("the selfie backdrop is a deep violet panel", backdrop ~= nil and backdrop.Color.R < 0.4 and backdrop.Color.G < 0.2)
+	local frameTop = dressModel:FindFirstChild("Backdrop_FrameTop", true)
+	t.check(
+		"in a hot-pink neon frame",
+		frameTop ~= nil and frameTop.Material == roblox.Enum.Material.Neon and frameTop.Color.R > 0.9 and frameTop.Color.B > 0.5
 	)
 	local warmWalls, otherWalls = 0, 0
 	for _, d in root.Shell:GetChildren() do

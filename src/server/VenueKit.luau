@@ -286,6 +286,8 @@ function VenueKit.marquee(shell: Model, frame: CFrame, lo: Vector3, hi: Vector3,
 		zone = if opts and opts.zone then opts.zone else "Arcade", -- (the cabinets are all on the arcade side: neon)
 		font = if opts then opts.font else nil,
 		inset = SignStyle.MeshInset,
+		tint = area.tint,
+		fill = area.fill,
 	})
 	return plate
 end

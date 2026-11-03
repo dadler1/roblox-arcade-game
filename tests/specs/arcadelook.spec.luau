@@ -79,4 +79,20 @@ return function(t)
 	)
 	t.check("the hall's brightness is close to the Arcade's", math.abs(hall.Brightness - Config.ArcadeLook.Brightness) <= 0.2)
 	t.check("no room is bright: nothing is cut out of the look", #Config.ArcadeLook.Exclude == 0)
+
+	-- Leaving a room (the live config has no Rooms, so a hall-shaped room is swapped in for these cases).
+	local savedRooms = Config.ArcadeLook.Rooms
+	local box = { x0 = 0, x1 = 40, z0 = 0, z1 = 40 }
+	Config.ArcadeLook.Rooms = { PrizeHall = { Shape = box, Ambient = hall.Ambient, OutdoorAmbient = hall.OutdoorAmbient, Brightness = hall.Brightness } }
+	t.equal("deep inside the room is the room", ArcadeLook.room(nil, 20, 20), "PrizeHall")
+	t.equal("a player in the room stays in it up to its edge", ArcadeLook.room("PrizeHall", 39.5, 20), "PrizeHall")
+	t.equal("just past the edge the room is left (nil: the plain arcade look)", ArcadeLook.room("PrizeHall", 40.5, 20), nil)
+	t.equal("a player outside needs a clear step in before the room tint starts", ArcadeLook.room(nil, 39.5, 20), nil)
+	-- Walking from the room straight out of the Arcade: `inside` goes false, so the client never asks for a room at all.
+	local b = Config.ArcadeLook.Bounds
+	t.check(
+		"past the Arcade's edge plus its margin `inside` is false whatever room it was in",
+		not ArcadeLook.inside(true, b.x0 - Config.ArcadeLook.Margin - 1, (b.z0 + b.z1) / 2)
+	)
+	Config.ArcadeLook.Rooms = savedRooms
 end

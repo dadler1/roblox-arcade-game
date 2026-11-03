@@ -395,25 +395,31 @@ local function addPhoto(plan: any, layout: any, taken: { any }, obstacles: { any
 	put(plan, "Photo_Sign", "Photo", "neonBoard", so, 12.3, 0, 0, 18, 3.2, 0.4)
 	table.insert(plan.texts, { part = "Photo_Sign", face = "Back", text = "PHOTOS", board = "photo" })
 	table.insert(plan.texts, { part = "Photo_Sign", face = "Front", text = "PHOTOS", board = "photo" })
-	put(plan, "Photo_SignTop", "Photo", "neonPink", so, 12.3 + 1.7, 0, 0, 18.5, 0.25, 0.5)
-	put(plan, "Photo_SignBottom", "Photo", "neonPink", so, 12.3 - 1.7, 0, 0, 18.5, 0.25, 0.5)
+	-- a hot-pink neon frame on all four sides, so the navy board is never a bare black rectangle
+	put(plan, "Photo_SignTop", "Photo", "neonMagenta", so, 12.3 + 1.7, 0, 0, 18.5, 0.25, 0.5)
+	put(plan, "Photo_SignBottom", "Photo", "neonMagenta", so, 12.3 - 1.7, 0, 0, 18.5, 0.25, 0.5)
+	for side, u in { -9.1, 9.1 } do
+		put(plan, "Photo_SignEdge" .. side, "Photo", "neonMagenta", so, 12.3, u, 0, 0.25, 3.4, 0.5)
+	end
 	for side, u in { -7, 7 } do
 		local top = 12.3 + 1.7 + 0.125
 		put(plan, "Photo_SignCable" .. side, "Photo", "chain", so, (top + ceiling) / 2, u, 0, 0.12, ceiling - top, 0.12)
 	end
+	-- a hot-pink floor line across the doorway (docs/venue-aesthetic-map.md section 5, rule 2): the corner reads as a lit room
+	put(plan, "Photo_DoorGlow", "Photo", "neonMagenta", at(214, 127, 0), 0.08, 0, 0, 24, 0.1, 0.3)
 	pendant(plan, "PhotoLamp", 214, 112, layout.ceilingY.PhotoRest, 12.5, "Photo", "neonPink")
 	table.insert(plan.lights, { id = "Photo_Glow", host = "PhotoLamp_Disc", color = "pink", brightness = 1.2, range = 30 })
 	-- the selfie backdrop on the east wall
 	local d = PrizeHallPlan.Backdrop
 	local o = at(d.x, d.z, 270) -- its front looks west, into the room
 	local cy = d.bottom + d.height / 2
-	put(plan, "Backdrop_Panel", "Photo", "photoPink", o, cy, 0, 0, d.width, d.height, 0.25)
+	put(plan, "Backdrop_Panel", "Photo", "backdrop", o, cy, 0, 0, d.width, d.height, 0.25)
 	-- (the backdrop is a wall, not a sign: only a plate with the word on it, near its top)
 	table.insert(plan.texts, { part = "Backdrop_Panel", face = "Back", text = "SMILE!", board = "photo", size = { 10, 3.1 }, at = { 0, 1.5 } })
-	put(plan, "Backdrop_FrameTop", "Photo", "neonTeal", o, d.bottom + d.height, 0, 0.15, d.width + 0.5, 0.3, 0.3)
-	put(plan, "Backdrop_FrameBottom", "Photo", "neonTeal", o, d.bottom, 0, 0.15, d.width + 0.5, 0.3, 0.3)
+	put(plan, "Backdrop_FrameTop", "Photo", "neonMagenta", o, d.bottom + d.height, 0, 0.15, d.width + 0.5, 0.3, 0.3)
+	put(plan, "Backdrop_FrameBottom", "Photo", "neonMagenta", o, d.bottom, 0, 0.15, d.width + 0.5, 0.3, 0.3)
 	for side, u in { -d.width / 2 - 0.1, d.width / 2 + 0.1 } do
-		put(plan, "Backdrop_FrameSide" .. side, "Photo", "neonTeal", o, cy, u, 0.15, 0.3, d.height + 0.3, 0.3)
+		put(plan, "Backdrop_FrameSide" .. side, "Photo", "neonMagenta", o, cy, u, 0.15, 0.3, d.height + 0.3, 0.3)
 	end
 	-- vending machines on the lobby side of the nook
 	local v = PrizeHallPlan.Vending

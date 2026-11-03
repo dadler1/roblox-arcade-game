@@ -19,7 +19,18 @@ end
 -- The gui of one face. `size` is the part's X and Y in studs; `look` the colours (SignStyle.colors); `shown` the text
 -- (with a newline for two lines); `line` the height of a line in studs (decides nothing here, it is kept as an
 -- attribute so the readability checks can read it back).
-local function addFace(part: BasePart, face: Enum.NormalId, shown: string, line: number, look: any, fontName: string, ppsCap: number?, round: number)
+local function addFace(
+	part: BasePart,
+	face: Enum.NormalId,
+	shown: string,
+	line: number,
+	look: any,
+	fontName: string,
+	ppsCap: number?,
+	round: number,
+	fill: number,
+	tinted: boolean?
+)
 	local w, h = part.Size.X, part.Size.Y
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "SignPlate"
@@ -46,7 +57,9 @@ local function addFace(part: BasePart, face: Enum.NormalId, shown: string, line:
 	inner.Name = "Face"
 	inner.Position = UDim2.fromScale(bezelW, bezelH)
 	inner.Size = UDim2.fromScale(1 - 2 * bezelW, 1 - 2 * bezelH)
-	inner.BackgroundColor3 = look.plate
+	-- (a UIGradient multiplies the frame's colour: the usual plate is plate x plateTop, a very deep navy. A tinted plate is drawn by the
+	-- gradient alone, so its deep magenta shows as itself instead of as black.)
+	inner.BackgroundColor3 = if tinted then Color3.new(1, 1, 1) else look.plate
 	inner.BorderSizePixel = 0
 	inner.Parent = outer
 	corner(inner, round * 0.8)
@@ -61,7 +74,7 @@ local function addFace(part: BasePart, face: Enum.NormalId, shown: string, line:
 		text.BackgroundTransparency = 1
 		text.AnchorPoint = Vector2.new(0.5, 0.5)
 		text.Position = UDim2.fromScale(0.5 + offset, 0.5 + offset * 2)
-		text.Size = UDim2.fromScale(1 - 0.12 / 1, SignStyle.TextFill)
+		text.Size = UDim2.fromScale(1 - 0.12 / 1, fill)
 		text.Text = shown
 		text.TextScaled = true
 		text.TextWrapped = true
@@ -80,8 +93,8 @@ local function addFace(part: BasePart, face: Enum.NormalId, shown: string, line:
 		local main = label("Text", look.letter, 0, 2)
 		local glow = Instance.new("UIStroke")
 		glow.Color = look.glow
-		glow.Transparency = 0.55
-		glow.Thickness = 1.5
+		glow.Transparency = if tinted then 0.35 else 0.55 -- a tinted plate (the photo corner) glows harder: neon tube lettering, not text on a dark rectangle
+		glow.Thickness = if tinted then 2.5 else 1.5
 		glow.Parent = main
 		local edge = Instance.new("UIStroke")
 		edge.Color = look.glow
@@ -103,14 +116,16 @@ end
 --   mesh's sign area in studs), text, accent (Color3), areaColor (the colour of the mesh's own sign area),
 --   zone (the zone the sign stands in: SignStyle.themeFor picks the theme, "neon" for every zone; default neon),
 --   font (default: the theme's), faces ({ "Front" } by default; "Back" too for a double-sided board),
---   minLine (studs; shorten the name if it can't be set this tall), thick, inset, ppsCap
+--   minLine (studs; shorten the name if it can't be set this tall), thick, inset, ppsCap,
+--   tint (neon: how much of the accent the plate takes, default 0.07), fill (the letters' share of the plate's height, default SignStyle.TextFill)
 -- Returns the part and { text, line, look, w, h }.
 function SignPlate.make(opts: any): (BasePart, any)
 	local theme = SignStyle.themeFor(opts.zone)
 	local fontName = if opts.font then SignStyle.Fonts[opts.font] else SignStyle.fontFor(theme)
 	local w, h = SignStyle.fit(opts.area[1], opts.area[2], opts.inset)
-	local look = SignStyle.colors(opts.accent, opts.areaColor, theme)
-	local textW, textH = SignStyle.textArea(w, h)
+	local look = SignStyle.colors(opts.accent, opts.areaColor, theme, opts.tint)
+	local fill = opts.fill or SignStyle.TextFill
+	local textW, textH = SignStyle.textArea(w, h, fill)
 	local shown, line
 	if opts.minLine then
 		shown, line = SignStyle.shorten(opts.text, textW, textH, opts.minLine, fontName)
@@ -132,7 +147,7 @@ function SignPlate.make(opts: any): (BasePart, any)
 	part:SetAttribute("LineHeight", line)
 	part:SetAttribute("Text", shown)
 	for _, face in opts.faces or { "Front" } do
-		addFace(part, (Enum.NormalId :: any)[face], shown, line, look, fontName, opts.ppsCap, opts.round or SignStyle.CornerFrac)
+		addFace(part, (Enum.NormalId :: any)[face], shown, line, look, fontName, opts.ppsCap, opts.round or SignStyle.CornerFrac, fill, opts.tint ~= nil)
 	end
 	part.Parent = opts.parent
 	part:SetAttribute("Theme", theme)
