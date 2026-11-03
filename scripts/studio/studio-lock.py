@@ -2,12 +2,15 @@
 
     python scripts/studio/studio-lock.py status
     python scripts/studio/studio-lock.py acquire <owner> <purpose>
+    python scripts/studio/studio-lock.py acquire <owner> --wait 600 <purpose>   # block until free (one call, no polling turns)
     python scripts/studio/studio-lock.py release <owner>
 
 The lock is the file .studio.lock in the repo root (git-ignored by *.lock).
 Every session shares that folder, so it works across sessions. A lock older
 than STALE_MINUTES counts as free, in case its owner crashed.
-Exit codes: 0 ok, 1 held by someone else.
+Hold the lock for one stretch of at most 5 minutes (a check, a screenshot set), then release; never across a long
+task. With --wait the script polls every 5 s inside one call, so a session spends one turn waiting, not dozens.
+Exit codes: 0 ok, 1 held by someone else (after the wait, if one was given).
 """
 
 import json
@@ -46,10 +49,24 @@ def main(argv):
         print("owner required")
         return 2
     if command == "acquire":
+        rest = argv[3:]
+        wait = 0
+        if "--wait" in rest:
+            at = rest.index("--wait")
+            try:
+                wait = int(rest[at + 1])
+            except (IndexError, ValueError):
+                print("--wait needs a number of seconds")
+                return 2
+            rest = rest[:at] + rest[at + 2 :]
+        deadline = time.time() + wait
+        while holder and holder["owner"] != owner and time.time() < deadline:
+            time.sleep(5)
+            holder = read()
         if holder and holder["owner"] != owner:
             print(describe(holder))
             return 1
-        purpose = " ".join(argv[3:]) or "unspecified"
+        purpose = " ".join(rest) or "unspecified"
         LOCK.write_text(json.dumps({"owner": owner, "purpose": purpose, "started": time.time()}), encoding="utf-8")
         print(f"acquired by {owner}")
         return 0

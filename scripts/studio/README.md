@@ -37,6 +37,13 @@ The venue exists only in the saved place, not in git. Saving a file from Studio 
 
 Restore test: open a copy of the `.rbxl` (or **Insert from File...** the `.rbxm` into an empty baseplate), run `venue-fingerprint.luau` again and compare it with step 1. Equal fingerprints mean the backup holds the whole venue. To restore into the live place, insert the `.rbxm`, delete the broken `Workspace.Venue` first, then save; do this on a copy of the place first.
 
+## A UI check in four calls (keep Studio stretches short; each call costs a pass over the whole session context)
+1. `python scripts/studio/studio-lock.py acquire <owner> --wait 600 "<purpose>"` (one blocking call; never a polling loop), then `list_roblox_studios`.
+2. One `execute_luau` (Edit): set the device and orientation (see "Measuring UI on devices"), then `start_stop_play` to start.
+3. One `execute_luau` (Server) that does everything to reach the screen: `DevCommands:Invoke("resetProfile")`, `("tickets", n)`, `("menu", "<name>")`, a `task.wait`; in the same message call `screen_capture` for it, and run an `execute_luau` (Client) that returns the measured centres and rects as one string. Prefer the numbers; take one screenshot per state, not one per tweak.
+4. Stop the playtest, `StopSimulationAsync()`, `studio-lock.py release <owner>`.
+Do all code edits first and restart the playtest once to verify; do not restart per edit. Hold the lock for one stretch of at most 5 minutes.
+
 ## Before you trust a playtest: sync check
 1. `list_roblox_studios` (a restart gives a new `studio_id`).
 2. Is Rojo running? `tasklist | grep -i rojo`. If not: `rojo serve` in the background; the plugin needs a manual Connect click.

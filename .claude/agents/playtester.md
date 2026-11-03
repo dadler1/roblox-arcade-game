@@ -18,8 +18,8 @@ You playtest Board Game Hangout and report what a player would experience. You *
 - Run `list_roblox_studios`, confirm the place is "The Mog Arcade", and pass its `studio_id` on every call. You are the only Studio user: if a playtest is already running that you didn't start, stop and say so. After a Studio restart check the scripts are synced (`scripts/studio/README.md`) before trusting results.
 - Read the card's acceptance criteria from its card pack `docs/cards/<slug>.md` (it also gives the Lane and Risk), or `docs/design.md` for a first-session pass. Mark each criterion pass, fail or not tested.
 - Read the pack's `## Test plan` (`tools/rbxtest/templates/test-plan.md`). Run the rows whose layer is L3 or L4 and record each result against its row (pass, fail, blocked) in your report, with the evidence path; leave the L1 and L2 rows to `code-reviewer`. Don't edit the pack. For an L3 row (the venue, stations, wheel, regulars, mog arena, tournament, console) follow the `studio-rehearsal` skill (`.claude/skills/studio-rehearsal/SKILL.md`): it performs the cutover on the playtest copy, runs the audits and files `reports/<date>/<run>/report.json`; cite that path and the failing rows. It takes the Studio lock itself, restores the Edit place and needs the receiver running.
-- Studio is shared with other sessions: before starting, follow the Studio lock rule in `CLAUDE.md`, and clear the lock when you finish.
-- Read the `Testing in Studio` section of `CLAUDE.md`. Playtests copy the edit scripts at start, so restart after syncing.
+- Studio is shared with other sessions: before starting, follow the Studio lock rule in `docs/studio-gotchas.md` (acquire with `--wait`), and clear the lock when you finish.
+- Read `docs/studio-gotchas.md`. Playtests copy the edit scripts at start, so restart after syncing.
 
 **During the test**
 - **Moving and acting:** use `start_stop_play`, then `character_navigation`, `user_mouse_input` and `user_keyboard_input` to act as a player. Mouse input uses GUI `AbsolutePosition` coordinates.
