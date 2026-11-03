@@ -955,12 +955,78 @@ P.client_world = {
 			else
 				ctx.check("mirrors_active", false, "no ScreenMirrors.Scoreboard in the arena")
 			end
+			-- the ceiling drift and the light shafts in the plaza
+			local plazaFloor = floorOf("EntrancePlaza")
+			local tagged = CollectionService:GetTagged("CeilingDrift")[1]
+			local bar = tagged and tagged:FindFirstChildWhichIsA("BasePart")
+			for _, d in if tagged then tagged:GetChildren() else {} do
+				if d:IsA("BasePart") and string.find(d.Name, "_Bar1", 1, true) and plazaFloor and (d.Position - plazaFloor.Position).Magnitude < 60 then
+					bar = d
+					break
+				end
+			end
+			if plazaFloor and bar then
+				cam.CFrame = CFrame.lookAt(plazaFloor.Position + Vector3.new(0, 8, 30), plazaFloor.Position + Vector3.new(0, 26, 0))
+				task.wait(1.5)
+				local first = bar.CFrame
+				local firstColor = bar.Color
+				task.wait(6)
+				local moved = (bar.Position - first.Position).Magnitude
+				local turned = bar.CFrame ~= first
+				local folderLS = workspace:FindFirstChild("LightShafts")
+				local beamsOn, emittersOn, beamsAll, emittersAll = 0, 0, 0, 0
+				for _, d in if folderLS then folderLS:GetDescendants() else {} do
+					if d:IsA("Beam") then
+						beamsAll += 1
+						beamsOn += if d.Enabled then 1 else 0
+					elseif d:IsA("ParticleEmitter") then
+						emittersAll += 1
+						emittersOn += if d.Enabled then 1 else 0
+					end
+				end
+				ctx.check(
+					"ambience_active",
+					turned
+						and beamsOn >= 1
+						and beamsOn <= Cfg.LightShafts.BeamBudget
+						and beamsAll <= Cfg.LightShafts.BeamBudget
+						and emittersAll <= Cfg.LightShafts.EmitterBudget
+						and emittersOn >= 1,
+					("a Memphis bar moved %.2f studs (colour %s -> %s); %d of %d beams and %d of %d emitters are on in the plaza (budgets %d beams, %d emitters)"):format(
+						moved,
+						tostring(firstColor),
+						tostring(bar.Color),
+						beamsOn,
+						beamsAll,
+						emittersOn,
+						emittersAll,
+						Cfg.LightShafts.BeamBudget,
+						Cfg.LightShafts.EmitterBudget
+					),
+					{ beamsOn = beamsOn, beams = beamsAll, emittersOn = emittersOn, emitters = emittersAll, moved = moved }
+				)
+			else
+				ctx.check("ambience_active", false, "no CeilingDrift tag or no Memphis bar near the plaza on the client")
+			end
 			-- far from everything: nothing is drawn
 			if spawnAt then
 				cam.CFrame = spawnAt + Vector3.new(0, 300, 0)
 				task.wait(2.5)
 				local left = #guisNamed("Attract") + #guisNamed("Mirror")
-				ctx.check("living_range", left == 0, ("%d attract or mirror guis left 300 studs above the spawn (must be 0)"):format(left), { guis = left })
+				local lit = 0
+				for _, d in workspace:FindFirstChild("LightShafts") and workspace.LightShafts:GetDescendants() or {} do
+					if (d:IsA("Beam") or d:IsA("ParticleEmitter")) and d.Enabled then
+						lit += 1
+					end
+				end
+				local restPose = bar and bar.CFrame
+				task.wait(1)
+				ctx.check(
+					"living_range",
+					left == 0 and lit == 0 and (not bar or bar.CFrame == restPose),
+					("%d attract or mirror guis and %d beams or emitters on 300 studs above the spawn (must be 0); the Memphis shape rests"):format(left, lit),
+					{ guis = left, lit = lit }
+				)
 			end
 			cam.CameraType = Enum.CameraType.Custom
 		end

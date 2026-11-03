@@ -91,6 +91,35 @@ Config.ArcadeAttract = {
 	Text = "PRESS START",
 }
 
+-- Ceiling drift: the Arcade's Memphis neon shapes turn slowly on their cables and breathe between two neighbouring palette
+-- colours (Shared/CeilingDrift, client/CeilingDrift). Cheap: a few CFrame writes per step for the shapes in range only.
+Config.CeilingDrift = {
+	Tag = "CeilingDrift", -- on the Memphis Model (a CutoverTag while the venue is staged)
+	UpdateHz = 5, -- one shared loop, never faster than 10 per second; the motion is slow, so 5 steps a second is smooth enough
+	Range = 80, -- studs from the camera: a farther shape rests
+	MinQuality = 4,
+	SwayDegrees = 12, -- how far a shape turns either side of where the builder left it
+	SwaySeconds = 28, -- one full sway
+	ColorSeconds = 24, -- one full colour breath
+	ColorBlend = 0.4, -- how much of the neighbouring colour a shape reaches at the top of the breath
+	ColorSteps = 12, -- the colour is written in this many steps per breath, so a still colour costs nothing
+	Drift = { Magenta = "Purple", Purple = "Magenta", Peach = "Pink", Sun = "Peach", Lime = "Sun" }, -- each Memphis colour drifts toward its neighbour (palette tokens)
+}
+
+-- Light shafts and dust (Shared/ShaftPlan, client/LightShafts): soft translucent beams under the plaza's ceiling, in front
+-- of the arena mouth and under the lobby's skylights, with a few dust motes in two of them. All local to the client, made
+-- when the redesigned layout is live; switched off beyond Range and at graphics quality 3 or below.
+Config.LightShafts = {
+	Enabled = true,
+	UpdateHz = 2, -- the loop only switches shafts on and off as the camera comes and goes
+	Range = 80,
+	MinQuality = 4,
+	BeamBudget = 12, -- the venue's cap is 24 (docs/arcade-redesign.md section 5)
+	EmitterBudget = 2, -- the venue's cap is 8: two ambient dust emitters, rate 5 or less
+	Texture = "rbxasset://textures/particles/smoke_main.dds", -- the engine's own soft puff, stretched along the shaft
+	DustTexture = "rbxasset://textures/particles/sparkles_main.dds",
+}
+
 -- Scoreboard mirrors: the arena's four-faced scoreboard and three ribbons copy the big screen's labels (Shared/MirrorPlan,
 -- client/ScreenMirrors). Event-driven text; the loop only creates and removes the guis as the camera comes and goes.
 Config.ScreenMirrors = {

@@ -250,6 +250,14 @@ function ArcadeDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?
 			end
 		end
 	end
+	-- The Memphis shapes drift on the client (client/CeilingDrift); the tag waits for the cutover like the signs'.
+	if groups.Memphis then
+		if ctx.staged then
+			groups.Memphis:SetAttribute("CutoverTag", Config.CeilingDrift.Tag)
+		else
+			CollectionService:AddTag(groups.Memphis, Config.CeilingDrift.Tag)
+		end
+	end
 	for _, spec in plan.texts do
 		local host = byName[spec.part]
 		if host then
