@@ -33,6 +33,7 @@
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
 --   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
 --   dev:Invoke("redress")                 -- rebuilds the Prize Hall of Workspace.VenueV2 from the current code (then "cutover")
+--   dev:Invoke("preview")                 -- the cutover plus a fresh spawn, the tournament and the regulars pointed at the new world (runs by itself when PreviewRedesign is on)
 --   dev:Invoke("cutover")                 -- VenueV2.cutover(Workspace.VenueV2, { retireOld = true }) on the playtest copy (the rehearsal)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
@@ -220,6 +221,23 @@ function commands.cutover()
 	end
 	local VenueV2 = require(script.Parent.VenueV2)
 	return VenueV2.cutover(staged, { retireOld = true })
+end
+
+-- ("preview"): everything the rehearsal's boot phase does after the cutover, for a person who wants to walk the redesigned
+-- venue in a Studio playtest: the cutover, a fresh character at the new spawn, the tournament and the regulars pointed at the new
+-- world. Runs by itself at the start of a playtest when ReplicatedStorage has PreviewRedesign = true (Config.Venue.Layout is
+-- "redesign" then); nothing is saved.
+function commands.preview()
+	local message = commands.cutover()
+	print("[DevCommands] preview of the redesigned venue: " .. tostring(message))
+	task.wait(3) -- StationService and the boards pick the tags up
+	for _, player in Players:GetPlayers() do
+		player:LoadCharacter() -- the old spawn went with the old venue
+	end
+	task.wait(2)
+	commands.tournament("rebind")
+	commands.regulars("restart")
+	return message
 end
 
 -- ("redress"): rebuilds the Prize Hall of Workspace.VenueV2 from the current code in this playtest (the saved place's
@@ -557,6 +575,20 @@ function DevCommands.start()
 		return fn(...)
 	end
 	hook.Parent = game:GetService("ServerStorage")
+	if game:GetService("ReplicatedStorage"):GetAttribute("PreviewRedesign") == true and Config.Venue.Layout == "redesign" then
+		task.spawn(function()
+			local waited = 0
+			while waited < 60 do -- the first player and their profile
+				local p = Players:GetPlayers()[1]
+				if p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") and p:GetAttribute("Tickets") ~= nil then
+					break
+				end
+				task.wait(0.5)
+				waited += 0.5
+			end
+			commands.preview()
+		end)
+	end
 end
 
 return DevCommands

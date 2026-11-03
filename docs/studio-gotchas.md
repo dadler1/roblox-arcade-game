@@ -23,3 +23,10 @@ Also see `scripts/studio/README.md` (sync check, device simulator, the four-call
 - **Device simulator:** set the device first, then the orientation, both before entering play (setters fail in play). End with `StopSimulationAsync()`.
 - **UI is only done when it has been measured on phone landscape (750x381, 323 usable height), phone portrait (401x778) and a tablet (1375x1032),** with `scripts/studio/measure-ui.luau`.
 
+## Playtesting the redesigned venue before the cutover (VR8)
+
+A normal playtest spawns in the OLD venue until the VR9 cutover. To walk the redesigned one without touching the place:
+1. In Edit mode, set the place attribute `ReplicatedStorage.PreviewRedesign = true` (run `scripts/studio/preview-redesign.luau` with MODE "on", or set the attribute in the Properties panel > Attributes > add a boolean).
+2. Press **Play**. The game reads the layout as `"redesign"` (Studio only), and `server/DevCommands` cuts `Workspace.VenueV2` over in the playtest copy as soon as you have joined (about 6 seconds, the console says `[DevCommands] preview of the redesigned venue: cutover: ...`), then gives you a fresh character at the new spawn and points the tournament and the regulars at the new world. The attract screens, the ceiling drift, the light shafts and the sound beds only run in this mode.
+3. Stop the playtest: everything it did vanishes; the saved place is unchanged. The attribute can stay on (a published game is never in Studio, so it does nothing there), but turn it off (MODE "off", or delete the attribute) before the studio-rehearsal, which does its own cutover.
+Notes: the playtest runs in Studio's day lighting until you stand inside the Arcade (the dark look follows the player); for the night look set `Lighting.ClockTime = 0` in the Client datamodel. Walk to the Lobby spawn first: that is the first impression.

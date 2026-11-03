@@ -34,6 +34,20 @@ Config.Venue = {
 	},
 }
 
+-- Studio-only PREVIEW of the redesigned venue (so it can be playtested before the VR9 cutover): when the place carries the
+-- attribute PreviewRedesign = true on ReplicatedStorage AND this is a Studio session, the layout is "redesign" (server and client
+-- read the same attribute) and server/DevCommands runs the cutover in the playtest copy when the first player is ready. Nothing is
+-- saved: the playtest's changes vanish when it stops. A published game is never in Studio, so the attribute does nothing there.
+-- Turn it on and off with scripts/studio/preview-redesign.luau (docs/studio-gotchas.md).
+do
+	local ok, on = pcall(function()
+		return game:GetService("RunService"):IsStudio() and game:GetService("ReplicatedStorage"):GetAttribute("PreviewRedesign") == true
+	end)
+	if ok and on then
+		Config.Venue.Layout = "redesign"
+	end
+end
+
 -- The Mog Arena's crowd (VR3): static fans built into the staged arena (Shared/CrowdPlan places them,
 -- server/ArenaDress builds them) and animated on the client only (client/ArenaCrowd, Shared/CrowdMotion).
 -- The crowd has its own part budget, counted apart from the arena's 500.
