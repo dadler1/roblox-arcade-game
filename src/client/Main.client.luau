@@ -344,6 +344,8 @@ Modal.stepAside({
 require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
 require(script.Parent.ArenaCrowd).start() -- animates the Mog Arena crowd once the redesigned arena is live (inert until then)
 require(script.Parent.ArcadeSigns).start() -- chases the Arcade signs' bulb borders once the redesigned venue is live (inert until then)
+require(script.Parent.ArcadeAttract).start() -- idle cabinet screens play their game's attract loop once the redesigned venue is live (inert until then)
+require(script.Parent.ScreenMirrors).start() -- the arena scoreboard and ribbons copy the big screen's text once the redesigned arena is live (inert until then)
 -- The ticket counter shows the payout when the tickets land, not before: while a payout is on its
 -- way the counter holds its old value and each landing stub adds its share.
 local resultsToken = 0 -- which results card is current; a stale card's timers and landings are ignored

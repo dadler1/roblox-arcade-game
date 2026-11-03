@@ -373,6 +373,12 @@ function ArenaDress.dress(arena: Model, shell: Instance?, ctx: any, lookup: ((st
 		if mirror:IsA("BasePart") then
 			mirror.Color = SCREEN_GLASS
 			mirror.Material = SMOOTH
+			-- client/ScreenMirrors puts the big screen's text on it (VR8); the tag waits for the cutover like the crowd's
+			if ctx.staged then
+				mirror:SetAttribute("CutoverTag", Config.ScreenMirrors.Tag)
+			else
+				CollectionService:AddTag(mirror, Config.ScreenMirrors.Tag)
+			end
 		end
 	end
 

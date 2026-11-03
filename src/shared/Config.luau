@@ -75,6 +75,31 @@ Config.ArcadeSigns = {
 	Disabled = { SportsCourt = true }, -- signs not built, by name without spaces; delete the entry (or set it false) to bring one back
 }
 
+-- The living venue (VR8). Every loop below is client-only, runs at 10 Hz or less, touches only things within Range studs
+-- of the camera and does nothing at graphics quality level 3 or below (0 is Automatic and counts as high). All of it waits
+-- for the redesigned layout (Config.Venue.Layout == "redesign", set at the VR9 cutover), so the staged copy stays inert.
+
+-- Attract mode: an idle cabinet's screen plays a loop of its game (Shared/AttractPlan, client/ArcadeAttract). A pool of
+-- SurfaceGuis is moved onto the nearest idle screens; nobody pays for 44 guis at once.
+Config.ArcadeAttract = {
+	Enabled = true,
+	UpdateHz = 10, -- one shared loop, never faster than 10 per second
+	Fps = 6, -- scene steps a second (kept between 4 and 10); PRESS START blinks at Fps / 4
+	Range = 60, -- studs from the camera: a farther screen stays dark
+	MinQuality = 4,
+	MaxScreens = 6, -- pooled SurfaceGuis alive at once (the budget for client-made guis is in docs/arcade-redesign.md section 5)
+	Text = "PRESS START",
+}
+
+-- Scoreboard mirrors: the arena's four-faced scoreboard and three ribbons copy the big screen's labels (Shared/MirrorPlan,
+-- client/ScreenMirrors). Event-driven text; the loop only creates and removes the guis as the camera comes and goes.
+Config.ScreenMirrors = {
+	Tag = "ScreenMirror", -- on each mirror part (a CutoverTag while the arena is staged)
+	UpdateHz = 2,
+	Range = 80, -- studs from the camera: a mirror farther than this has no gui
+	MinQuality = 4,
+}
+
 Config.MaxPlayers = 24
 Config.CopiesPerGame = 3
 

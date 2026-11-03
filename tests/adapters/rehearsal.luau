@@ -857,6 +857,114 @@ P.client_world = {
 			end
 		end
 
+		-- The living venue (VR8): attract screens and the scoreboard mirrors are active after the cutover, in range only.
+		do
+			local cam = workspace.CurrentCamera
+			local Cfg = require(game.ReplicatedStorage.Shared.Config)
+			cam.CameraType = Enum.CameraType.Scriptable
+			local function guisNamed(prefix: string): { SurfaceGui }
+				local out = {}
+				if venue then
+					for _, d in venue:GetDescendants() do
+						if d:IsA("SurfaceGui") and string.sub(d.Name, 1, #prefix) == prefix then
+							table.insert(out, d)
+						end
+					end
+				end
+				return out
+			end
+			-- a Snake cabinet's screen
+			local screenPart
+			for _, model in CollectionService:GetTagged("GameStation") do
+				local sc = model:GetAttribute("GameType") == "Snake" and model:FindFirstChild("Screen")
+				if sc and sc:IsA("BasePart") then
+					screenPart = sc
+					break
+				end
+			end
+			if screenPart then
+				cam.CFrame = CFrame.lookAt(screenPart.Position + screenPart.CFrame.ZVector * 9 + Vector3.new(0, 1, 0), screenPart.Position)
+				task.wait(2.5)
+				local attract = guisNamed("Attract")
+				local first = attract[1]
+				local changes, last, perScreen = 0, nil, true
+				local seen = {}
+				for _, g in attract do
+					seen[g.Parent] = (seen[g.Parent] or 0) + 1
+					if seen[g.Parent] > 1 then
+						perScreen = false
+					end
+				end
+				local function signature(): string
+					local parts = {}
+					if first and first.Parent then
+						for _, f in first.Back:GetChildren() do
+							if f:IsA("Frame") and f.Visible then
+								table.insert(parts, tostring(f.Position))
+							end
+						end
+					end
+					return table.concat(parts, ";")
+				end
+				local connection = service("RunService").Heartbeat:Connect(function()
+					local now = signature()
+					if last ~= nil and now ~= last then
+						changes += 1
+					end
+					last = now
+				end)
+				task.wait(3)
+				connection:Disconnect()
+				local rate = changes / 3
+				ctx.check(
+					"attract_active",
+					#attract >= 1 and #attract <= Cfg.ArcadeAttract.MaxScreens and perScreen and rate >= 2 and rate <= 10.5,
+					("%d attract guis (pool %d), one per screen: %s, the scene changes %.1f times a second (limit 10)"):format(
+						#attract,
+						Cfg.ArcadeAttract.MaxScreens,
+						tostring(perScreen),
+						rate
+					),
+					{ guis = #attract, changesPerSecond = rate }
+				)
+			else
+				ctx.check("attract_active", false, "no Snake cabinet with a Screen part on the client")
+			end
+			-- the arena scoreboard and ribbons copy the big screen
+			local mirrorsModel = venue and venue.Arcade.MogArena:FindFirstChild("ScreenMirrors")
+			local board = mirrorsModel and mirrorsModel:FindFirstChild("Scoreboard")
+			if board and board:IsA("BasePart") then
+				cam.CFrame = CFrame.lookAt(board.Position + Vector3.new(0, -20, 50), board.Position)
+				task.wait(2.5)
+				local mirrorGuis = guisNamed("Mirror")
+				local source = venue.Arcade.MogArena.Screen.Display.ScreenGui
+				local timer = source:FindFirstChild("Timer")
+				local matches = 0
+				for _, g in mirrorGuis do
+					local label = g:FindFirstChild("Timer") or g:FindFirstChild("Line")
+					if label and timer and string.find(label.Text, timer.Text, 1, true) then
+						matches += 1
+					end
+				end
+				ctx.check(
+					"mirrors_active",
+					#mirrorGuis >= 4 and #mirrorGuis <= 10 and matches == #mirrorGuis and timer ~= nil,
+					("%d mirror guis (budget 10), %d show the big screen's timer '%s'"):format(#mirrorGuis, matches, timer and timer.Text or "?"),
+					{ guis = #mirrorGuis, matching = matches }
+				)
+			else
+				ctx.check("mirrors_active", false, "no ScreenMirrors.Scoreboard in the arena")
+			end
+			-- far from everything: nothing is drawn
+			if spawnAt then
+				cam.CFrame = spawnAt + Vector3.new(0, 300, 0)
+				task.wait(2.5)
+				local left = #guisNamed("Attract") + #guisNamed("Mirror")
+				ctx.check("living_range", left == 0, ("%d attract or mirror guis left 300 studs above the spawn (must be 0)"):format(left), { guis = left })
+			end
+			cam.CameraType = Enum.CameraType.Custom
+		end
+
 		-- Performance at the worst views, a few seconds each.
 		local Perf = ctx.use("perf")
 		local camera = workspace.CurrentCamera

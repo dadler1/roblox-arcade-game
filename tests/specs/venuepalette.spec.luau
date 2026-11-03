@@ -41,6 +41,8 @@ local TOKEN_ONLY = {
 	"src/server/FurnitureDress.luau",
 	"src/server/QuestBoardBuild.luau",
 	"src/server/SignPlate.luau",
+	"src/shared/AttractPlan.luau",
+	"src/shared/MirrorPlan.luau",
 	"src/client/UI.luau",
 }
 -- NOT listed, on purpose: src/server/Venue.luau is the LIVE venue's builder (about 200 hand-picked colours of the old
