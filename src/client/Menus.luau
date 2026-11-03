@@ -246,9 +246,8 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		Name = "Back",
 		Size = UDim2.fromOffset(80, 36),
 		Text = "‹ Back",
-		Candy = false,
-		BackgroundTransparency = 1,
-		TextColor3 = UI.Colors.Muted,
+		BackgroundColor3 = UI.Colors.Secondary,
+		TextColor3 = UI.Colors.White,
 		MaxTextSize = 20,
 		Parent = panel,
 	}, Menus.openWheels)
@@ -475,10 +474,10 @@ function Menus.openCustomize()
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(0, Config.UIKit.MinTap),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if active then accent else UI.Colors.PanelLight,
+			BackgroundColor3 = if active then accent else UI.Colors.Secondary,
 			Text = text,
 			TextSize = Config.UIKit.MinText,
-			TextColor3 = if active then UI.Colors.OnAccent else UI.Colors.Text,
+			TextColor3 = if active then UI.Colors.OnAccent else UI.Colors.White,
 			Font = UI.BodyFont,
 			Parent = bar,
 		}, {
@@ -486,6 +485,7 @@ function Menus.openCustomize()
 			UI.stroke(accent, 2),
 			UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
 		})
+		UI.candy(button)
 		button.Activated:Connect(onTap)
 	end
 
@@ -692,9 +692,8 @@ function Menus.openEmotes()
 	for _, item in items do
 		local b = UI.button({
 			Text = item.name,
-			Candy = false,
-			BackgroundColor3 = UI.Colors.PanelLight,
-			TextColor3 = UI.Colors.Text,
+			BackgroundColor3 = UI.Colors.Secondary,
+			TextColor3 = UI.Colors.White,
 			Font = UI.BodyFont,
 			MaxTextSize = 18,
 			Parent = s,
@@ -1041,10 +1040,9 @@ function Menus.openHowToPlay()
 		local b = UI.button({
 			Name = guide.gameType,
 			LayoutOrder = order,
-			Candy = false,
 			Text = Config.GameNames[guide.gameType] .. "\n" .. guide.where,
-			BackgroundColor3 = UI.Colors.PanelLight,
-			TextColor3 = UI.Colors.Text,
+			BackgroundColor3 = if UI.GameColors[guide.gameType] then UI.GameColors[guide.gameType]:Lerp(UI.Colors.Ink, 0.55) else UI.Colors.Secondary,
+			TextColor3 = UI.Colors.White,
 			Font = UI.BodyFont,
 			MaxTextSize = 18,
 			Parent = s,
