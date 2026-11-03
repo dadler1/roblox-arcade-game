@@ -133,7 +133,10 @@ return function(t)
 		for _, b in budgets.budgets do
 			t.check("budget id is unique: " .. b.id, byId[b.id] == nil)
 			byId[b.id] = b
-			t.check(b.id .. " has a known metric", b.metric == "parts" or b.metric == "lights" or b.metric == "guis" or b.metric == "triangles")
+			t.check(
+				b.id .. " has a known metric",
+				b.metric == "parts" or b.metric == "lights" or b.metric == "guis" or b.metric == "triangles" or b.metric == "meshTriangles"
+			)
 			t.check(b.id .. " has a limit", type(b.max) == "number" and b.max > 0)
 			t.check(b.id .. " has a path", type(b.path) == "string")
 		end
@@ -147,6 +150,16 @@ return function(t)
 		t.equal("arena lights", byId.arena_lights.max, 12)
 		t.equal("the crowd is its own budget, as in Config", byId.crowd_parts.max, Config.ArenaCrowd.Budget)
 		t.deepEqual("the arena budget leaves the crowd out", byId.arena_parts.exclude, { "Arcade/MogArena/Fans" })
+		-- The triangle rows of the mesh plan (docs/mesh-replacement-plan.md 4a): the streamed-in cap is 250,000, and a row that
+		-- misses its target says so in its limit; a view row has a point and a radius.
+		for _, id in { "streamed_spawn_r96", "streamed_spawn_r160", "streamed_plaza_r96", "streamed_arenamouth_r96" } do
+			local b = byId[id]
+			t.check(id .. " is a view row", b ~= nil and #b.around == 3 and b.radius > 0 and b.metric == "meshTriangles")
+			t.check(id .. " never allows more than 300,000", b ~= nil and b.max <= 300000)
+		end
+		t.equal("the spawn view meets the cap", byId.streamed_spawn_r160.max, 250000)
+		t.equal("the plaza view meets the cap", byId.streamed_plaza_r96.max, 250000)
+		t.check("the placed total stays under a ratchet", byId.venue_triangles.max <= 1000000)
 		t.check("the tolerance is a fraction", budgets.tolerance >= 0 and budgets.tolerance < 1)
 		t.check("so is the baseline tolerance", budgets.baselineTolerance >= 0 and budgets.baselineTolerance < 1)
 		for _, b in budgets.budgets do

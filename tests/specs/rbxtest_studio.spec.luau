@@ -323,6 +323,7 @@ return function(t)
 		local view = Budgets.measure(ws, "Venue", nil, 500, { around = { 0, 0, 0 }, radius = 96 })
 		t.equal("a view counts only what is within its radius", view.triangles, 900 + 500)
 		t.equal("and its parts", view.parts, 2)
+		t.equal("meshTriangles counts only MeshParts", view.meshTriangles, 900 + 500)
 		local rows = Budgets.evaluate(ws, {
 			tolerance = 0,
 			meshTriangles = 500,

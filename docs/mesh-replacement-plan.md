@@ -253,6 +253,32 @@ The cap that counts is 250,000 at the worst view. At r96 the arena mouth is 371k
 
 Flaw review of the new assets (front, back, side, 3/4): fans: a small sharp ear tip on one hair spike in the 3/4 of `CrowdFanA`; the whole texture takes the crowd tint (hair too), as before; no floating parts, no holes, faces point -Z. Truss: symmetric, open ends as asked, no floating parts. The replaced templates stay in `ServerStorage.ArcadeKit` as `CrowdFanA_v1`, `CrowdFanB_v1` and `Truss_v1`, so a roll back is a rename.
 
+**4c. Results, families 2 and 3: the repeated arena decor and the CabinetB shell (meshes2, 2026-11-03).** Screenshot ids are `mcp-Roblox_Studio-blob-<id>.jpg` in the same folder as 4b. After the decor: placed 966,832, arena mouth r96 312,928, plaza r96 251,752. After CabinetB: placed 915,184; r96 spawn 32,442, plaza 238,840, arena mouth 293,394; r160 spawn 236,852, plaza 546,058, arena mouth 621,952.
+
+| Asset | Before | After | Rolls | A/B evidence | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| `Pilaster` (7 on the stage front) | 2,520 | 838 | 1 | `1793679682023-945uns` (new left, old right at 12 studs), in place `1793680170814-50wybc` | accepted: same violet column with a cap and a band; the band is Coral where the old one was a pale inset, no longer a pale panel |
+| `SpotCan` (10 cans, 3 parts each) | 2,480 (3 meshes) | 892 (one mesh) | 2 (the first came out lying on its side with the lens turned sideways and was rejected; a failed download is not counted) | `1793679916601-bw9tkh` (rejected roll), `1793680074657-agonz9` (new left, old right), in place `1793680169589-lwn5hv` | accepted: the same boxy lamp with a round lens, a handle and four corner bolts, now Violet; the SpotLights sit on the one mesh part instead of the lens part |
+| `RailModule` (12 at the arena mouth) | 1,402 | not changed | 1 (438 tris) | `1793679990327-fgthow` | rejected: thin posts, no caps, no base plinth; the mouth rail is walked past at 3 to 5 studs and the chunky posts are its look. Left as is (about 10,000 triangles not taken) |
+| `CabinetB` (8 shells, all banks) | 12,798 | 6,342 | 2 (the 5,656 one lost the side art and the marquee and bezel outlines and was rejected; two further jobs failed to download and are not counted) | strips: `1793679962995-9mzyj9` (front at 15 studs: old left, rejected right), `1793679968760-mh18iw` (3/4), back view `1793679969893-o9r2qp`; accepted roll: `1793682564158-2bt3cy` (3/4 at 6 studs: old, rejected, accepted), `1793682630922-x7zgen` (front at 5 studs), side `1793682696617-d0zo8f`; in place `1793682748650-7gdisu` (front) and `1793682749835-fbtoiv` (15 studs, sign plate fitted) | accepted, see the checklist below |
+
+CabinetB feel checklist (old shell A against the accepted roll B, at 5 and 15 studs, front and 3/4):
+
+| Feature | A (12,798) | B (6,342) |
+| --- | --- | --- |
+| Marquee shape and glow | box with a blue inset border | box with a blue outline: yes; the neon `SignPlate` fills it (the sign area was re-measured with `sign-areas.luau`: A 0.80 x 0.095 at 0.905, B 0.69 x 0.107 at 0.895; `SignStyle.Areas.CabinetB` updated) |
+| Bezel depth | thick, blue glow edge | thick raised bezel with a blue outline: yes |
+| Control deck | angled white deck, joystick, 3 red buttons | angled cream deck, joystick, 3 red buttons: yes |
+| Coin door | recessed blue-framed door | recessed steel-framed door with a window: yes |
+| Silhouette | curved side, kick-out, top cap | curved side, kick-out, top cap: yes, slightly softer and smoother |
+| Side art | one cyan lightning bolt | two cyan shapes (a bolt and an hourglass) instead of one bolt: present, less clean (the one loss) |
+| Screen glass | `Screen` part lined up (SCREEN_DEPTH 0.52) | re-measured with a ray along the middle at 0.62 of the height (the same method gives 0.512 for A and 0.456 for the known 0.46 of `CabinetUpright`): 0.458, set to 0.46; the glass fills the bezel opening in place |
+| Width | at most Body + 0.5 | placed shell 5.11 wide, scaled by `VenueKit.place` as before |
+
+Flaw review of the accepted roll: no floating parts, closed back, no holes, front -Z; colours are palette tokens (Pink, Purple, Pearl, Cyan only as thin outlines and the side art); the side art is the flaw above. The replaced templates stay in `ServerStorage.ArcadeKit` as `Pilaster_v1`, `SpotCan_v1` and `CabinetB_v1`.
+
+**Where the cap stands after 4c.** Spawn (r96 and r160) and the plaza (r96) are under 250,000. The arena mouth at r96 is 293,394, 43,394 over. What is left in that view: the fans 93,550, the truss 31,936, `CabinetUpright_pastel` 19,472, `Fighter` 19,196, the mouth rails 16,824, `CabinetUpright` 16,248, `CabinetB` about 16,000, the giant joystick 11,680, the crowd backdrop 11,184, the cans 8,920, the mascot 7,500. **The next trade** (not done) is to take the 43,000 from the cabinets in that radius: `Fighter` to about 6,000 (saves about 7,000 there, 28,000 placed), a second 450 fan (saves about 20,000 and drops the V-arm variety), `CrowdBackdrop` to 500 (5,000). Those are the next things to give up and each is a visible trade; stopped here for Daniel's decision.
+
 **Parts:** the staged venue is 4,049 parts (budget 5,000). The plan saves: lobby grout 23, food court checker 24, diner stools 18, diner tables 44, snack counter about 9, board tables 45 (72 -> 27), tunnel 0, prize wheel 14 (if the hero is used), reserved plates 0 (turned into decals): **about 175 parts saved**, +69 stool skins +36 other skins added: net about **-70 parts**. Zone counts stay under their budgets (lobby 411 of 500; food court 216 of 250; cafe 254 of 300).
 
 **Instancing and LOD for repeated items (stools x69, chairs x18, benches x31):**

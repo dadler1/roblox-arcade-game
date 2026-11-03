@@ -57,7 +57,7 @@ SignStyle.MinContrast = 4.5 -- letters on plate (WCAG ratio); the bezel is decor
 SignStyle.Areas = {
 	CabinetUpright = { cx = 0, cy = 0.885, w = 0.80, h = 0.12, color = Color3.fromRGB(122, 60, 160), round = 0.12 },
 	CabinetUpright_pastel = { cx = 0, cy = 0.893, w = 0.74, h = 0.125, color = Color3.fromRGB(226, 226, 230), round = 0.12 },
-	CabinetB = { cx = 0, cy = 0.905, w = 0.80, h = 0.095, color = Color3.fromRGB(226, 229, 240), round = 0.3 },
+	CabinetB = { cx = 0, cy = 0.895, w = 0.69, h = 0.107, color = Color3.fromRGB(226, 229, 240), round = 0.3 },
 	Fighter = { cx = 0, cy = 0.881, w = 0.80, h = 0.125, color = Color3.fromRGB(44, 138, 92), round = 0.08 },
 	CabinetWide = { cx = 0, cy = 0.916, w = 0.84, h = 0.09, color = Color3.fromRGB(88, 56, 168), round = 0.12 },
 	CabinetWide_pastel = { cx = 0, cy = 0.899, w = 0.84, h = 0.125, color = Color3.fromRGB(205, 208, 216), round = 0.1 },

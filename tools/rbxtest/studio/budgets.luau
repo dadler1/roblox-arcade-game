@@ -11,7 +11,7 @@
 --     "meshTriangles": 500,                      assumed triangles per MeshPart (the engine does not say)
 --     "budgets": [ { "id": "zone_parts", "path": "Zone", "exclude": [ "Zone/Stage" ],
 --                    "metric": "parts", "max": 1900, "baseline": 1757 } ] }
--- Metrics: parts (BaseParts), lights (Light), guis (SurfaceGui + BillboardGui), triangles (estimate).
+-- Metrics: parts (BaseParts), lights (Light), guis (SurfaceGui + BillboardGui), triangles (estimate, every part), meshTriangles (MeshParts only).
 -- `path` and `exclude` are "/" paths below the container's root ("" is the whole root).
 -- A budget may also carry `around` ({ x, y, z } in the root's own coordinates plus the container's OffsetX attribute, if it has one) and
 -- `radius`: only parts whose position is within `radius` studs of that point count (a streamed-in view, the game's mesh plan,
@@ -86,7 +86,7 @@ function Budgets.measure(
 			table.insert(excluded, node)
 		end
 	end
-	local out = { parts = 0, lights = 0, guis = 0, triangles = 0 }
+	local out = { parts = 0, lights = 0, guis = 0, triangles = 0, meshTriangles = 0 }
 	local ax, ay, az, r2 = 0, 0, 0, 0
 	if view then
 		local offset = if type(container.GetAttribute) == "function" then container:GetAttribute("OffsetX") else nil
@@ -102,6 +102,9 @@ function Budgets.measure(
 			if d:IsA("BasePart") then
 				out.parts += 1
 				out.triangles += Budgets.partTriangles(d, perMesh or 500)
+				if d:IsA("MeshPart") then
+					out.meshTriangles += Budgets.partTriangles(d, perMesh or 500)
+				end
 			elseif d:IsA("Light") then
 				out.lights += 1
 			elseif d:IsA("SurfaceGui") or d:IsA("BillboardGui") then
