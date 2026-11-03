@@ -109,5 +109,7 @@ return function(t)
 	t.check("...it reads the graphics quality", string.find(source, "QualityLevel", 1, true) ~= nil)
 	t.check("...it waits for the redesigned layout", string.find(source, 'Config.Venue.Layout ~= "redesign"', 1, true) ~= nil)
 	t.check("...it runs at 10 Hz or less", T.CrowdLod.UpdateHz <= 10 and string.find(source, "lod.UpdateHz", 1, true) ~= nil)
+	local main = fs.readFile("src/client/Main.client.luau")
+	t.check("...Main.client starts it", string.find(main, "CrowdLod).start()", 1, true) ~= nil)
 	t.check("...and only touches extras", string.find(source, 'GetAttribute("Extra")', 1, true) ~= nil)
 end

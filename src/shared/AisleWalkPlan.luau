@@ -63,6 +63,9 @@ function AisleWalkPlan.keepOut(layout: any): { any }
 	local T = AisleWalkPlan.Tuning
 	local out = {}
 	local arena = layout.arena
+	if not arena then
+		return out -- the hand-placed "current" layout has no arena, gates or landmarks: nothing to keep out of
+	end
 	table.insert(out, { name = "ArenaBowl", kind = "poly", points = arena.rimPoly })
 	local m = arena.mouth
 	table.insert(out, { name = "ArenaMouth", kind = "box", x0 = m.x0 - 2, x1 = m.x1 + 2, z0 = m.z - 2, z1 = m.z + 14 })
@@ -109,7 +112,7 @@ end
 function AisleWalkPlan.zoneOf(layout: any, x: number, z: number): string
 	local best, bestArea = nil, math.huge
 	for name in AisleWalkPlan.Tuning.ZoneCap do
-		local shape = layout.zones[name]
+		local shape = if layout.zones then layout.zones[name] else nil
 		if name ~= "default" and shape and VenueLayout.insideShape(shape, x, z) then
 			local area = VenueLayout.polygonArea(VenueLayout.toPolygon(shape))
 			if area < bestArea then
@@ -134,6 +137,9 @@ end
 function AisleWalkPlan.places(layout: any): { any }
 	local T = AisleWalkPlan.Tuning
 	local out = {}
+	if not layout.arena then
+		return out
+	end
 	local focus = layout.arena.focus
 	local southLoop = layout.aisles[1].points[1][2] -- the loop's south leg (z 18)
 	local n = 0

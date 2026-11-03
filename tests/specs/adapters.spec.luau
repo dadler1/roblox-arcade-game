@@ -233,7 +233,8 @@ return function(t)
 		t.check("the rehearsal has its phases", count >= 13)
 
 		local expect = Rehearsal.expect
-		t.equal("the number of regulars is the data's", expect.regulars, #Regulars.List)
+		t.equal("the number of regulars is the data's: the named ones and the extras", expect.regulars, #Regulars.List + #Regulars.Extras)
+		t.equal("...of which the named ones", expect.regularsNamed, #Regulars.List)
 		local wheelIds = {}
 		for _, wheel in Config.Wheels do
 			table.insert(wheelIds, wheel.id)

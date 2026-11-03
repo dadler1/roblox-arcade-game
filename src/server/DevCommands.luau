@@ -30,6 +30,7 @@
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("tournament", "auto")      -- ...and plays your own matches to the champion with server-made picks ("result", "rebind")
 --   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
+--   dev:Invoke("regulars", "stats")       -- JSON: corners, dropped, spots per game, places, rigs, walking, animated, parts, looks matched
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
 --   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
 --   dev:Invoke("redress")                 -- rebuilds the Prize Hall of Workspace.VenueV2 from the current code (then "cutover")
@@ -320,6 +321,9 @@ function commands.regulars(action: any?)
 	if action == "restart" then
 		return RegularService.devRestart()
 	end
+	if action == "stats" then
+		return HttpService:JSONEncode(RegularService.stats())
+	end
 	return RegularService.describe()
 end
 
@@ -462,7 +466,7 @@ function commands.audit()
 		},
 		wheel = wheelInfo,
 		pad = padInfo,
-		regulars = { count = regulars, rigs = if folder then #folder:GetChildren() else 0 },
+		regulars = { count = regulars, rigs = if folder then #folder:GetChildren() else 0, stats = RegularService.stats() },
 		tournament = TournamentService.dev("state", nil),
 		problems = problems,
 		ok = #problems == 0,

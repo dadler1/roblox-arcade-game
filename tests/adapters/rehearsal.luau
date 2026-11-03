@@ -25,7 +25,13 @@ local P = Adapter.phases
 
 -- Expectations that are not in contract.json -------------------------------------------------------------
 local EXPECT = {
-	regulars = 6, -- Shared.Regulars.List
+	regulars = 24, -- Shared.Regulars.List (6 named) plus Shared.Regulars.Extras (18) in the redesigned venue
+	regularsNamed = 6,
+	regularParts = 480, -- AisleWalkPlan.Tuning.PartBudget: BaseParts in Workspace.Regulars
+	regularWalking = 8, -- AisleWalkPlan.Tuning.MaxWalking
+	regularAnimated = 16, -- AisleWalkPlan.Tuning.MaxAnimated
+	regularSamples = 20, -- one a second
+	regularGames = { "Snake", "RunEscape", "SnackDrop", "BrickBuddies" },
 	wheelPrompt = "Open / Prize Wheels",
 	firstHintType = "Snake", -- the nearest free solo cabinet from the spawn
 	wheelIds = { "Basic", "Epic", "SuperEpic" },
@@ -47,6 +53,16 @@ local EXPECT = {
 
 local function service(name: string): any
 	return game:GetService(name)
+end
+
+-- "a=1 b=2" for a table of counts, in key order.
+local function counts(t: any): string
+	local out = {}
+	for k, v in t do
+		table.insert(out, k .. "=" .. tostring(v))
+	end
+	table.sort(out)
+	return table.concat(out, " ")
 end
 
 local function decode(ctx, text: any): any
@@ -490,6 +506,130 @@ P.world = {
 			("%d regulars, %d rigs"):format(a.regulars.count, a.regulars.rigs),
 			{ regulars = a.regulars.count }
 		)
+		-- The crowd (card arcade-life-crowd): the aisle graph, the budgets, who wears what and what moves.
+		local st = a.regulars.stats
+		if st then
+			local missing = {}
+			for _, game in EXPECT.regularGames do
+				if (st.spots[game] or 0) < 1 then
+					table.insert(missing, game)
+				end
+			end
+			ctx.check(
+				"regulars_stats",
+				not st.waiting and st.corners >= 30 and st.dropped == 0 and #missing == 0,
+				("%d corners, %d dropped, spots %s, places %s%s"):format(
+					st.corners,
+					st.dropped,
+					counts(st.spots),
+					counts(st.places),
+					if #missing > 0 then ", no spot for " .. table.concat(missing, ", ") else ""
+				),
+				{ corners = st.corners, dropped = st.dropped, spots = st.spots, places = st.places }
+			)
+			ctx.check(
+				"regulars_parts",
+				st.parts <= EXPECT.regularParts,
+				("%d BaseParts in Workspace.Regulars (budget %d)"):format(st.parts, EXPECT.regularParts),
+				{ parts = st.parts }
+			)
+			ctx.check(
+				"regulars_prompts",
+				st.rigs.named == EXPECT.regularsNamed
+					and st.rigs.extras == EXPECT.regulars - EXPECT.regularsNamed
+					and st.prompts == EXPECT.regularsNamed
+					and st.tags == EXPECT.regularsNamed
+					and st.atomic == EXPECT.regulars,
+				("%d named and %d extras; %d prompts, %d name tags (named only); %d rigs stream atomically"):format(
+					st.rigs.named,
+					st.rigs.extras,
+					st.prompts,
+					st.tags,
+					st.atomic
+				),
+				{ named = st.rigs.named, extras = st.rigs.extras, prompts = st.prompts, tags = st.tags, atomic = st.atomic }
+			)
+			ctx.check(
+				"regulars_looks",
+				st.looksOk == EXPECT.regulars,
+				("%d of %d rigs wear their look (part colours and height)"):format(st.looksOk, EXPECT.regulars),
+				{ looksOk = st.looksOk }
+			)
+			-- Twenty seconds of the crowd, one sample a second: how many walk, how many animate, who stands still in a keep-out shape.
+			local maxWalking, maxAnimated = 0, 0
+			local stillRun, stuck = {}, {}
+			local facingWorst, facingSeen, maxOffFloor = 0, 0, 0
+			for _ = 1, EXPECT.regularSamples do
+				task.wait(1)
+				local s = decode(ctx, dev("regulars", "stats"))
+				if s then
+					maxWalking = math.max(maxWalking, s.walking)
+					maxAnimated = math.max(maxAnimated, s.animated)
+					facingWorst = math.max(facingWorst, s.facingWorst)
+					facingSeen = math.max(facingSeen, s.facingCount)
+					maxOffFloor = math.max(maxOffFloor, s.offFloor)
+					local now = {}
+					for _, name in s.stillInKeepOut do
+						now[name] = (stillRun[name] or 0) + 1
+						if now[name] >= 4 then
+							stuck[name] = true
+						end
+					end
+					stillRun = now
+				end
+			end
+			local stuckNames = {}
+			for name in stuck do
+				table.insert(stuckNames, name)
+			end
+			ctx.check(
+				"regulars_tiers",
+				maxWalking <= EXPECT.regularWalking and maxAnimated <= EXPECT.regularAnimated,
+				("over %d s at most %d walk (cap %d) and %d animate (cap %d)"):format(
+					EXPECT.regularSamples,
+					maxWalking,
+					EXPECT.regularWalking,
+					maxAnimated,
+					EXPECT.regularAnimated
+				),
+				{ walking = maxWalking, animated = maxAnimated }
+			)
+			ctx.check(
+				"regulars_facing",
+				facingWorst <= 3,
+				("%d walkers sampled at a cabinet, watch spot or bench; the worst faced %.1f degrees off its focus (limit 3)"):format(facingSeen, facingWorst),
+				{ sampled = facingSeen, worst = facingWorst }
+			)
+			local c = st.collide or {}
+			ctx.check(
+				"regulars_collide",
+				c.rigsPlayers == false
+					and c.rigsRigs == false
+					and c.rigsWorld == true
+					and c.playersPlayers == true
+					and c.playersWorld == true
+					and maxOffFloor == 0,
+				("rigs vs players %s, rigs vs rigs %s, rigs vs world %s, players vs players %s, players vs world %s; %d standing rigs off their floor"):format(
+					tostring(c.rigsPlayers),
+					tostring(c.rigsRigs),
+					tostring(c.rigsWorld),
+					tostring(c.playersPlayers),
+					tostring(c.playersWorld),
+					maxOffFloor
+				),
+				{ offFloor = maxOffFloor }
+			)
+			ctx.check(
+				"regulars_keepout",
+				#stuckNames == 0,
+				if #stuckNames == 0
+					then "no walker stood still in a keep-out shape for 4 s"
+					else "standing in a keep-out shape: " .. table.concat(stuckNames, ", "),
+				{ stuck = #stuckNames }
+			)
+		else
+			ctx.check("regulars_stats", false, "the audit has no regulars.stats")
+		end
 		ctx.check("audit_problems", a.ok, if a.ok then "the game's audit lists no problems" else table.concat(a.problems, "; "), { problems = #a.problems })
 
 		-- The contract: names, tags and counts the layout promises.

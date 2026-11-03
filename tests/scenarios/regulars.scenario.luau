@@ -115,4 +115,109 @@ return function(t)
 		w:advance(1)
 		w:expectEqual("non-colliding parts cut nothing off", #w:warnings("cut off"), 0)
 	end)
+
+	-- The crowd waits for the venue it was built for (card arcade-life-crowd): a venue of another layout version gets no graph, no
+	-- rigs and no cut-off warning; when the version matches the crowd is built once.
+	scenario(t, "a venue of another layout waits, and the crowd is built once it matches", { isStudio = true }, function(w)
+		w:gridWorld()
+		Game.arena(w)
+		local venue = w.workspace:FindFirstChild("Venue")
+		local VenueLayout = w:require("src/shared/VenueLayout.luau")
+		local expected = VenueLayout.get(Game.config(w).Venue.Layout).version
+		venue:SetAttribute("LayoutVersion", expected + 5)
+		local svc = Game.start(w, { "Analytics", "DataService", "QuestService", "MogService", "RegularService" })
+		w:advance(4)
+		w:expectEqual("no regulars while the venue is of another layout", svc.RegularService.count(), 0)
+		w:expect("the crowd says it is waiting", svc.RegularService.stats().waiting == true)
+		w:expectEqual("...and no cut-off warning", #w:warnings("cut off"), 0)
+		venue:SetAttribute("LayoutVersion", expected)
+		w:advance(5)
+		w:expectEqual("once the version matches the six regulars are built", svc.RegularService.count(), 6)
+		w:expect("...and it is no longer waiting", svc.RegularService.stats().waiting == false)
+		w:expectEqual("...built once", #w.workspace:FindFirstChild("Regulars"):GetChildren(), 6)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "the old venue keeps six regulars, all named, and the stats say how the crowd stands", { isStudio = true }, function(w)
+		w:gridWorld()
+		local svc = boot(w)
+		w:advance(1)
+		local st = svc.RegularService.stats()
+		w:expectEqual("six named", st.rigs.named, 6)
+		w:expectEqual("no extras before the cutover", st.rigs.extras, 0)
+		w:expect("the corner counts are reported", st.corners > 6 and st.kept == st.corners and st.dropped == 0)
+		w:expectEqual("the six available for a bracket are the named ones", #svc.RegularService.available(), 6)
+		-- An extra's id is never a challenge.
+		local ann = Game.join(w, "Ann")
+		svc.RegularService.challenge(ann, -201)
+		w:expect("an extra's id starts nothing", svc.MogService.matchOf(ann) == nil)
+	end)
+
+	-- A restart builds the crowd once (the rehearsal's cutover does this).
+	scenario(t, "a restart builds the crowd once", { isStudio = true }, function(w)
+		w:gridWorld()
+		local svc = boot(w)
+		w:advance(1)
+		w:expectEqual("six built", svc.RegularService.count(), 6)
+		w:expectEqual("the restart says so", svc.RegularService.devRestart(), "restarted")
+		w:advance(2)
+		w:expectEqual("six again, not twelve", svc.RegularService.count(), 6)
+		w:expectEqual("one folder with six rigs", #w.workspace:FindFirstChild("Regulars"):GetChildren(), 6)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	-- A cabinet with a player in its seat is left alone: nobody stands at it, however long they wander.
+	scenario(t, "a walker never stands at a cabinet that has a player in its seat", { isStudio = true }, function(w)
+		local I = w.instances
+		local V3 = require("@lune/roblox").Vector3
+		local CF = require("@lune/roblox").CFrame
+		local nodes = corners(w)
+		w:gridWorld()
+		Game.arena(w)
+		local arcade = w.workspace.Venue.Arcade
+		local function cabinet(name, x, z, occupied)
+			local model = I.new("Model")
+			model.Name = name
+			model:SetAttribute("GameType", "Snake")
+			local body = I.new("Part")
+			body.Name = "Body"
+			body.Size = V3.new(5, 8, 3)
+			body.CFrame = CF.new(x, 4.5, z)
+			body.Parent = model
+			local screen = I.new("Part")
+			screen.Name = "Screen"
+			screen.Position = V3.new(x, 6, z)
+			screen.Parent = model
+			local seat = I.new("Seat")
+			seat.Name = "Seat1"
+			seat.Position = V3.new(x, 1, z + 40)
+			seat.Parent = model
+			model.Parent = arcade
+			return model, seat
+		end
+		local a = nodes[3]
+		local b = nodes[5]
+		cabinet("Snake_free", a[1], a[2] - 6, false)
+		local _, seat = cabinet("Snake_taken", b[1], b[2] - 6, true)
+		seat.Occupant = I.new("Humanoid")
+		local svc = Game.start(w, { "Analytics", "DataService", "QuestService", "MogService", "RegularService" })
+		local ann = Game.join(w, "Ann")
+		local root = ann.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.Position = V3.new(a[1], 3, a[2] + 20)
+		end
+		w:advance(1)
+		local at = svc.RegularService.stats().spots.Snake or 0
+		w:expect("the world gave the crowd cabinet spots: " .. tostring(at), at >= 2)
+		local sawTaken, sawFree = false, false
+		for _ = 1, 600 do
+			w:advance(1)
+			for _, id in svc.RegularService.stats().spotsInUse do
+				sawTaken = sawTaken or id == "Snake_taken"
+				sawFree = sawFree or id == "Snake_free"
+			end
+		end
+		w:expect("(control) the free cabinet was visited", sawFree)
+		w:expect("no walker was ever sent to the taken cabinet", not sawTaken)
+	end)
 end

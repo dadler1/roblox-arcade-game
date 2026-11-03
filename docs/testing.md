@@ -127,7 +127,7 @@ None were needed in Phase 1: every service already reaches the engine through `g
 
 ### Known gaps (follow-ups)
 
-- `RegularService` runs fully (six regulars from fake rigs, the aisle graph checked against a box world), but walking is not simulated: `Humanoid:MoveTo` only records its target, so wandering paths are not tested.
+- `RegularService` runs fully (six regulars from fake rigs, the aisle graph checked against a box world, a venue of another layout version that makes it wait), but walking is not simulated: `Humanoid:MoveTo` only records its target, so wandering paths are not tested; the trips, tiers, yield and meetings are tested as pure logic in `regulars.spec` and the walkers' outfits in `npclooks.spec`. The 24-walker crowd and its keep-out shapes, budgets and outfits are audited in the rehearsal (`regulars`, `regulars_stats`, `regulars_parts`, `regulars_prompts`, `regulars_looks`, `regulars_tiers`, `regulars_keepout`).
 - The mog's camera, cannon and animations run against fake instances: the scenarios confirm the server schedule and the messages, not what a player sees (that is L3 and L4).
 - `Venue`, the dress modules, `DevCommands` and cosmetic asset loading are not exercised.
 - `TicketService.payCapped` does not validate its score: a NaN score would turn the cap record into NaN, which the data store refuses to save. Scores come from server-side replays, so a client cannot reach it; unscheduled.
@@ -183,7 +183,7 @@ One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtes
 ### Known noise and defects the run reports
 
 - `ContentId 203785492` (asset type mismatch, from the Rojo plugin) and `81504106` (not found): allowlisted.
-- Before the cutover the build warns that the saved venue is layout 1, and `RegularService` finds its aisle corners cut off (the old venue is still the world): allowlisted before the cutover only.
+- Before the cutover the build warns that the saved venue is layout 1. `RegularService` no longer builds against it: it prints one `waiting for the redesign venue` line and builds when the cutover has put a matching venue in place (so there is no cut-off warning before the cutover either; the allowlist entry stays for a real one in the old venue).
 - Not done in Phase 2: the L3 fidelity checks for the L2 fakes (receipt delivery order, DataStore throttling and yields). `Sit` timing is exercised by the `stations` phase.
 - Every beat of the casual mog must start within 25 ms of its plan. The `suspense` beat used to be 55 to 70 ms late (the server sent the plan at the moment the beat was due); `Config.MogCutscene.RevealLeadSeconds` now plans it 0.15 s after the read resolves. The client's server-clock estimate wanders by about 20 ms inside a run, so the worst beat is typically 15 to 22 ms.
 
@@ -247,6 +247,8 @@ Each layer's checks are trusted only after a deliberately injected bug makes the
 | L3 | exceed a part budget (400 parts added to the Arcade) | budget audit (`arcade_parts parts = 2157 (max 1900) OVER BUDGET`) | yes, Phase 2 |
 | L3 | unreachable seat (a wall enclosure around one seat) | reachability audit (`1 of 89 unreachable: Checkers_2.Seat1`) | yes, Phase 2 |
 | L3 | add an unlisted console error and warning | console budget (`2 unlisted`) | yes, Phase 2 |
-| L3 | a cut-off warning after the cutover (allowed only before it) | console budget and `regulars_no_cutoff` | yes, Phase 2 |
+| L3 | a cut-off warning after the cutover | console budget and `regulars_no_cutoff` | yes, Phase 2 |
+| L2 | a venue of another layout makes the crowd wait, with no warning | `regulars.scenario` | yes |
+| L3 | 24 walkers, aisle graph whole, spots for every game, parts, prompts, looks, tiers and keep-out | `regulars`, `regulars_stats`, `regulars_parts`, `regulars_prompts`, `regulars_looks`, `regulars_tiers`, `regulars_keepout` | yes, arcade-life-crowd |
 | L3 | the same faults at the logic level, on fake trees | `tests/specs/rbxtest_studio.spec.luau`, "mutations: every injected fault is caught by its audit" | yes, always in `check.sh` |
 | L5 | delay a cutscene beat past the spread limit | beacon spread check | no |
