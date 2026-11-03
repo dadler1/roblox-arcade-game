@@ -37,7 +37,7 @@ WheelLayout.Sizes = {
 		pct = 16,
 		spinH = 44,
 		odds = 90,
-		wheel = 290,
+		wheel = 280,
 		stripDisc = 52,
 		stripW = 60,
 		art = 96,
@@ -284,7 +284,7 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 	local lineH = if mode == "wide" then 34 else 24
 	local nameH = if mode == "wide" then 40 else 32
 	local rarH = 22
-	local perkH = if opts.perk then 4 + 24 else 0
+	local perkH = if opts.perk then 4 + 28 else 0 -- the perk pill (Perks.revealLine) is 28 tall
 	local textH = rarH + 4 + nameH + 4 + lineH + perkH
 	local cardH = math.max(S.art, textH) + 2 * cardPad
 	local blockH = cardH + WheelLayout.Space.cardGap + buttonsH
@@ -310,7 +310,7 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 	add(rects, "FxLayer", "Body", body.x, body.y, body.w, body.h, "image", "reveal burst over the wheel and card")
 	if opts.perk then
 		-- a perk line under the shelf row, still inside the card's text column
-		add(rects, "Perk", "Card", tx, ay + rarH + 4 + nameH + 4 + lineH + 4, tw, 24, "text")
+		add(rects, "Perk", "Card", tx, ay + rarH + 4 + nameH + 4 + lineH + 4, tw, 28, "text")
 	end
 end
 

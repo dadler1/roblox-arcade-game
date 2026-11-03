@@ -142,6 +142,19 @@ function Perks.markTile(tile: Frame, item: any, size: number?)
 	-- the name below (the worn check badge is at the top right).
 	token.Position = UDim2.new(0.5, -36 + px / 2 - 2, 0, 4 + px / 2 - 2)
 	token.Parent = tile
+	-- What the perk does, as a line you can read without holding the tile: between the name (y 78 to 112) and the pill.
+	UI.label({
+		Name = "PerkCaption",
+		Position = UDim2.fromOffset(4, 112),
+		Size = UDim2.new(1, -8, 0, 20),
+		Text = Config.Perks.Kinds[kind].short,
+		Font = UI.BodyFont,
+		TextColor3 = UI.Colors.Muted,
+		TextScaled = false,
+		TextSize = Config.UIKit.MinText,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = tile,
+	})
 end
 
 -- The rack: one token and its short line per worn perk, in rack order. Nothing (no frame at all) when no built

@@ -189,7 +189,7 @@ end
 -- A prize tile (UI.TILE_HEIGHT tall): a rarity stroke, the item's art
 -- (UI.itemArt), the name on up to 2 lines, and an optional state pill
 -- ("Equipped ✓", "Owned ✓" or "Use in Emotes").
-UI.TILE_HEIGHT = 136
+UI.TILE_HEIGHT = 158 -- 22 more than it was: a perk tile shows its effect as a line under the name (Perks.markTile)
 
 function UI.itemTile(item: any, rarityColor: Color3, pill: string?, pillGood: boolean?): Frame
 	local tile = UI.make("Frame", { BackgroundColor3 = UI.Colors.PanelLight }, { UI.corner(8), UI.stroke(rarityColor, 2) })

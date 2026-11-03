@@ -1101,7 +1101,8 @@ local function runSpin(host: any, result: any)
 
 	-- The reveal replaces the strip: the prize on a neutral disc in a rarity ring, its rarity and name, then one line.
 	strip:Destroy()
-	local rlayout = layoutOf(host, "reveal", { perk = false })
+	local perkLine = if item then Perks.revealLine(item, mode ~= "wide") else nil -- what a pet, hat or back item does (nil when it has no perk)
+	local rlayout = layoutOf(host, "reveal", { perk = perkLine ~= nil })
 	local R = rlayout.sizes
 	local card = UI.make("Frame", {
 		Name = "Card",
@@ -1158,6 +1159,10 @@ local function runSpin(host: any, result: any)
 			Parent = text,
 		})
 		shelfLine(text, item, result, parts.stub)
+		if perkLine then
+			perkLine.LayoutOrder = 4
+			perkLine.Parent = text
+		end
 	else
 		wordRow:Destroy()
 		UI.label({
