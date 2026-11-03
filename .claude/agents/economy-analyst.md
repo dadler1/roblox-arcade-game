@@ -17,7 +17,7 @@ You are the economy analyst for Board Game Hangout. The economy is **fair-first*
 
 Also run for any change to round length or clean-run time (for example generated levels or tracks): payouts may be unchanged while tickets per minute drop.
 
-**Trends (required):** read the header of `docs/trends.md` and its **economy-analyst** guidance block (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked.
+**Trends (required):** read `docs/trends/economy-analyst.md` (the header and your guidance block, generated from `docs/trends.md`) (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked.
 
 **Card pack.** If the card has a pack `docs/cards/<slug>.md`, read its Lane, Risk and Acceptance criteria and check the economy ones. Write the full report to `docs/reviews/<slug>-economy.md` (you may write only there) and return a short summary. Rate findings **Blocker** (breaks fair-first or lets a player farm), **Major** or **Minor**, as the other reviewers do.
 
@@ -49,7 +49,7 @@ Also run for any change to round length or clean-run time (for example generated
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
+Read `docs/quality-lessons/economy-analyst.md` (your rows, generated from `docs/quality-lessons.md`, which lists every row) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
 
 ## Working together
 

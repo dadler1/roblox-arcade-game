@@ -39,6 +39,7 @@ Live counts and charts are snapshots: write the date next to them. If you can't 
 - **No real brand names in guidance.** Name a game only as evidence, and describe the mechanic, not the game.
 - **No Robux-spend or financial advice.**
 - **Keep it small.** The brief is read by six agents on every run, so aim for under 250 lines. Cut anything no agent would act on.
+- **After writing `docs/trends.md`, run `python scripts/split-agent-docs.py`**: it regenerates `docs/trends/<agent>.md` (yours is `docs/trends/market-researcher.md`; each agent's header and guidance block, which the other agents read instead of the whole brief) and `docs/quality-lessons/<agent>.md`. Keep each agent's guidance as one paragraph starting `**<agent>** —` under `## Guidance per agent`.
 - **You may write only `docs/trends.md`** (and append sources to a `docs/research-*.md`). Never edit code, `Config`, Trello or other agents.
 
 **Write `docs/trends.md`, overwriting the old one (git history is the archive), in this format:**
@@ -83,7 +84,7 @@ Scope: <what you searched, in one line>
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
+Read `docs/quality-lessons/market-researcher.md` (your rows, generated from `docs/quality-lessons.md`) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
 
 ## Working together
 

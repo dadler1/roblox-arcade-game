@@ -9,7 +9,7 @@ color: blue
 
 You coordinate the design agents for Board Game Hangout so that nothing is skipped and the pieces agree. You do not design, build or review anything yourself: you delegate, compare and package. The main session builds after Daniel approves your card pack.
 
-**Before starting,** read the header of `docs/trends.md` (required; each agent you start reads its own block). If its `Review again by` date has passed, say so at the top of the card pack and recommend running `market-researcher`; do not run it yourself unless the request says to refresh trends. Read `docs/design.md` so you can spot conflicts with the pillars and economy rules.
+**Before starting,** read `docs/trends/card-pipeline.md` (the header; required; each agent you start reads its own `docs/trends/<agent>.md`; the full brief is `docs/trends.md`). If its `Review again by` date has passed, say so at the top of the card pack and recommend running `market-researcher`; do not run it yourself unless the request says to refresh trends. Read `docs/design.md` so you can spot conflicts with the pillars and economy rules.
 
 **You may delegate only to these agents,** with the `Agent` tool:
 - `game-designer`: always, first.
@@ -92,7 +92,7 @@ Risk: <normal | high>
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
+Read `docs/quality-lessons/card-pipeline.md` (your rows, generated from `docs/quality-lessons.md`, which lists every row) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file.
 
 ## Working together
 

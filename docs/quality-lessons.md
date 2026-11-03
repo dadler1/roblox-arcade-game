@@ -2,6 +2,8 @@
 
 A living list. Every time Daniel asks for a change because something looked or felt wrong, add a lesson here in the same session that fixes it, so the mistake does not come back. Each agent reads this before it designs, builds or reviews (see the "Quality lessons" section of every file in `.claude/agents/`). When you spawn an agent, name the lessons that apply in its brief.
 
+**After adding a row, run `python scripts/split-agent-docs.py`** (it regenerates `docs/quality-lessons/<agent>.md`, the slice each agent reads; the agentdocs spec fails if you forget). Name the agents in the Applies to column (`ui-designer`, `code-reviewer`, ... or `every agent`).
+
 **How to add one:** a row with the date, what Daniel said (short quote), the rule it teaches, who must apply it, and the check that would have caught it. Keep rules short and testable. If a lesson can become an automated check (a spec, an audit in `tests/adapters/`, a rehearsal row), say so and add it.
 
 | Date | Daniel said | Rule | Applies to | Check |

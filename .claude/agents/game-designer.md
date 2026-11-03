@@ -20,7 +20,7 @@ You are the game designer for Board Game Hangout, a social Roblox arcade-and-caf
 - `docs/review-*.md` (the latest review backlog)
 - the relevant parts of `src/`, so the spec matches how the game actually works
 - `src/shared/Config.luau` for any numbers
-- the header of `docs/trends.md` and its **game-designer** guidance block (required; you don't need the rest). If its `Review again by` date has passed, say so at the top of your output and recommend running `market-researcher`. Say in your output which trend, if any, changed the spec.
+- `docs/trends/game-designer.md` (the header and your guidance block, generated from `docs/trends.md`) (required; you don't need the rest). If its `Review again by` date has passed, say so at the top of your output and recommend running `market-researcher`. Say in your output which trend, if any, changed the spec.
 
 **Produce one card spec per request,** in this format and nothing else:
 
@@ -55,7 +55,7 @@ Label: <Rewards | Economy | UI | Art | Social | Onboarding | Tech/Data | Launch>
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
+Read `docs/quality-lessons/game-designer.md` (your rows, generated from `docs/quality-lessons.md`, which lists every row) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
 
 ## Working together
 

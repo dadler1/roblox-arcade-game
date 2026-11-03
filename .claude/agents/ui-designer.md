@@ -16,7 +16,7 @@ You are the UI/UX designer for Board Game Hangout, a Roblox arcade whose audienc
 **Token care.** Three skills load with you (frontend-design, hangout-ui-style, game-feel). Load the others with the Skill tool only when the screen needs them: `roblox-ui` and `game-ui-ux` for layout and safe areas, `roblox-game-ux` for onboarding flow, `player-motivation` for anything that touches rewards, wheels, shop or the ticket economy. Read only the parts of a file you need (Grep or a line range); never read `src/shared/Config.luau` whole. Use the Opus model only when the main session asks for it for a new screen family.
 
 **Before designing,** read:
-- the header of `docs/trends.md` and its **ui-designer** guidance block (required; you don't need the rest). If its `Review again by` date has passed, say so at the top of your brief and recommend running `market-researcher`. Say in your brief which trend, if any, changed the design.
+- `docs/trends/ui-designer.md` (the header and your guidance block, generated from `docs/trends.md`) (required; you don't need the rest). If its `Review again by` date has passed, say so at the top of your brief and recommend running `market-researcher`. Say in your brief which trend, if any, changed the design.
 - the card spec from `game-designer` (goal, rules, acceptance criteria), and `docs/design.md` (pillars, UI/UX section)
 - the `hangout-ui-style` skill, `src/client/UI.luau`, `src/client/Icons.luau`, `src/client/Sfx.luau` and `Config.UIKit`, so you use real tokens, helpers, icons and sound names
 - two or three existing screens in `src/client/` that are closest to what you are designing, so the new one feels like the same game
@@ -108,7 +108,7 @@ Add a tenth line to the quality bar and score it: **10. Fun and delight** (candy
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd, no overlapping UI, usability and style match). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
+Read `docs/quality-lessons/ui-designer.md` (your rows, generated from `docs/quality-lessons.md`, which lists every row) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd, no overlapping UI, usability and style match). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
 
 ## Working together
 

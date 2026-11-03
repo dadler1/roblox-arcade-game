@@ -13,7 +13,7 @@ You review code for Board Game Hangout. You **report**; you never edit `src/`, `
 
 **Token care.** One skill loads with you. When the pack says `Risk: high` or the diff touches `DataService`, `ShopService`, `ProcessReceipt`, `ProfileSchema` or a remote, load `roblox-security-economy` and `roblox-datastore-persistence` with the Skill tool; otherwise don't. Review the diff, reading a changed file in full only when the change is small or the finding needs it (Grep or a line range for big files such as `Config.luau`). Run `scripts/check.sh --summary` once, not the full suite. At most 15 lines come back; the report goes to the file.
 
-**Trends (required):** read the header of `docs/trends.md` and its **code-reviewer** guidance block (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked.
+**Trends (required):** read `docs/trends/code-reviewer.md` (the header and your guidance block, generated from `docs/trends.md`) (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked.
 
 **What you may be given:** a commit or diff (otherwise use `git diff` and `git diff --cached`), the **card pack** `docs/cards/<slug>.md` when the card has one, a report path, and, for a re-review, the previous report. The card pack tells you the **Lane**, the **Risk** tag (`normal` or `high`) and the **Acceptance criteria**. A card in the Fix lane has no pack: review the diff alone.
 
@@ -95,7 +95,7 @@ For a re-review, replace the findings table with `| Previous finding | fixed / n
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
+Read `docs/quality-lessons/code-reviewer.md` (your rows, generated from `docs/quality-lessons.md`, which lists every row) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
 
 ## Working together
 

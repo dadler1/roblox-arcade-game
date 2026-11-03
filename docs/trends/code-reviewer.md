@@ -1,0 +1,11 @@
+# Trends brief (for code-reviewer)
+Last run: 2026-11-01
+Review again by: 2026-12-31
+Scope: Roblox discovery, age-account, chat, ads and monetisation changes (Apr-Oct 2026); social-hangout, arcade/minigame and duel loops; emotes and clips for 13-15s; re-check of the evidence in `docs/arcade-plan.md` and `docs/research-2026-10-31.md`. Added 2026-11-01: a focused run on pet and companion cosmetics (styles, variants, event supply, trading, paid-random rules), a follow-up on bolder, sportier and techier pet styles, and an audience-demand pass on hats, back items, pets, emotes, particle effects and cosmetic perks for the 150-item plan. Pages I only saw as search summaries are marked "(summary)".
+
+Ratings: **H** Roblox filing, Creator Hub or DevForum announcement. **M** credible third party. **L** tracker, blog, fan wiki, community thread, vendor (a hypothesis to test, not a fact).
+
+Generated from `docs/trends.md` by `python scripts/split-agent-docs.py`: do not edit here. The full brief (trends, rejected trends, policy watch, the cosmetics and pets block, sources) is `docs/trends.md`; read a section of it only when your task needs it.
+
+## Your guidance
+**code-reviewer** — Check that duels and tournaments honour block lists, "Duels off" and age-group limits (assume unknown age = restricted). Check no PII or age data is logged in custom events. Check that remote validation also covers any new Captures or share hooks. Check paid-random gating uses `PolicyService` with "unclear" counting as restricted. For pet motion, check it runs on the client only, costs little per pet, skips far or hidden pets, and cleans up on unequip and leave; check no pet property is trusted from the client and no catalog id is renamed or reused. For analytics, log item id, kind and rarity only. Check new ids do not use "Neon", team names or brand words, and that names stay at 18 characters or fewer. For emitters, check one per item, rate at or under the rarity cap, distance culling and an off switch. For perks, check the server computes them, they are removed when a match, mog, duel or tournament starts and restored after, they never change wheel odds, and walk-speed changes pass any speed anti-cheat.

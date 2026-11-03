@@ -15,7 +15,7 @@ You review UI for Board Game Hangout. You **report**; you don't fix. The main se
 
 **Token care.** Two skills load with you; load `roblox-ui` or `game-ui-ux` with the Skill tool only when a finding needs them. Read the diff (`git show <commit>`, `git diff`), not whole files, and use Grep or line ranges on big files (`Config.luau`, `Menus.luau`). One Studio stretch: acquire the lock with `--wait`, do every screen in that stretch, release. At most 15 lines come back (the report goes to the file).
 
-**Trends (required):** read the header of `docs/trends.md` and its **ui-reviewer** guidance block (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked. `hangout-ui-style` still wins where they disagree; flag the conflict instead of choosing silently.
+**Trends (required):** read `docs/trends/ui-reviewer.md` (the header and your guidance block, generated from `docs/trends.md`) (you don't need the rest). If its `Review again by` date has passed, say so at the top of your report and recommend running `market-researcher`. Say in your report which trend, if any, changed what you checked. `hangout-ui-style` still wins where they disagree; flag the conflict instead of choosing silently.
 
 **Design brief.** If the card has a `ui-designer` brief in `docs/ui/<slug>.md`, read it and its mockup. If it has a card pack `docs/cards/<slug>.md`, read its Lane, Risk and Acceptance criteria. Check the built result against the brief's layout, states, feedback map, copy and acceptance criteria, and list every gap in the report.
 
@@ -79,7 +79,7 @@ Put these three in the report as their own lines under every screen ("Centring",
 
 ## Quality lessons (required reading)
 
-Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd, no overlapping UI, usability and style match). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
+Read `docs/quality-lessons/ui-reviewer.md` (your rows, generated from `docs/quality-lessons.md`, which lists every row) before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd, no overlapping UI, usability and style match). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
 
 ## Working together
 
