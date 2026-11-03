@@ -101,8 +101,8 @@ local function newPooled(): Pooled
 	local text = Instance.new("TextLabel")
 	text.Name = "Start"
 	text.BackgroundTransparency = 1
-	text.Position = UDim2.fromScale(0.05, AttractPlan.PlayHeight + 0.01)
-	text.Size = UDim2.fromScale(0.9, 1 - AttractPlan.PlayHeight - 0.02)
+	text.Position = UDim2.fromScale(0.05, AttractPlan.TextTop)
+	text.Size = UDim2.fromScale(0.9, AttractPlan.TextHeight)
 	text.Font = Enum.Font.Arcade
 	text.TextScaled = true
 	text.Text = cfg.Text

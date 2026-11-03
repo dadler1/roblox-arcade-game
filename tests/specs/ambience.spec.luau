@@ -151,6 +151,18 @@ return function(t)
 		end
 	end
 
+	-- the near fade: nothing inside 8 studs of a shaft's axis, full from 22 out to the range, nothing beyond it
+	t.equal("nothing at the lens", Shafts.level(0, scfg), 0)
+	t.equal("nothing inside the near fade start", Shafts.level(scfg.NearFadeStart, scfg), 0)
+	t.equal("full from the near fade end", Shafts.level(scfg.NearFadeEnd, scfg), 1)
+	t.equal("full at the range", Shafts.level(scfg.Range, scfg), 1)
+	t.equal("nothing beyond the range", Shafts.level(scfg.Range + 0.1, scfg), 0)
+	local mid = Shafts.level((scfg.NearFadeStart + scfg.NearFadeEnd) / 2, scfg)
+	t.check("halfway is halfway, in steps", mid > 0 and mid < 1 and mid * scfg.FadeLevels == math.floor(mid * scfg.FadeLevels))
+	t.check("a beam has more than one segment (its fade needs them)", scfg.Segments >= 4)
+	t.near("the axis distance of a point beside a vertical shaft", Shafts.axisDistance(V.new(5, 10, 0), V.new(0, 0, 0), V.new(0, 20, 0)), 5, 1e-9)
+	t.near("and past the end of it", Shafts.axisDistance(V.new(0, 30, 0), V.new(0, 0, 0), V.new(0, 20, 0)), 10, 1e-9)
+
 	-- source scans
 	for _, path in { "src/client/CeilingDrift.luau", "src/client/LightShafts.luau" } do
 		local source = fs.readFile(path)
@@ -167,7 +179,9 @@ return function(t)
 		t.check(path .. " waits for the redesigned layout", string.find(source, 'Config.Venue.Layout ~= "redesign"', 1, true) ~= nil)
 		t.check(
 			path .. " is range limited",
-			string.find(source, "cfg.Range", 1, true) ~= nil or string.find(source, "stepShapes(list, now, cameraPosition, cfg", 1, true) ~= nil
+			string.find(source, "cfg.Range", 1, true) ~= nil
+				or string.find(source, "stepShapes(list, now, cameraPosition, cfg", 1, true) ~= nil
+				or string.find(source, "ShaftPlan.level(", 1, true) ~= nil
 		)
 	end
 	local dress = fs.readFile("src/server/ArcadeDress.luau")

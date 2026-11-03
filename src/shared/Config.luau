@@ -114,9 +114,12 @@ Config.LightShafts = {
 	UpdateHz = 2, -- the loop only switches shafts on and off as the camera comes and goes
 	Range = 80,
 	MinQuality = 4,
+	NearFadeStart = 8, -- studs from a shaft's axis inside which it is not drawn
+	NearFadeEnd = 22, -- and from which it is drawn in full
+	FadeLevels = 4, -- the fade is this many steps
+	Segments = 10, -- along a beam: its fade needs more than one (a beam with one segment ignores the middle of its Transparency)
 	BeamBudget = 12, -- the venue's cap is 24 (docs/arcade-redesign.md section 5)
 	EmitterBudget = 2, -- the venue's cap is 8: two ambient dust emitters, rate 5 or less
-	Texture = "rbxasset://textures/particles/smoke_main.dds", -- the engine's own soft puff, stretched along the shaft
 	DustTexture = "rbxasset://textures/particles/sparkles_main.dds",
 }
 

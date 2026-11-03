@@ -22,7 +22,7 @@ local LightShafts = {}
 
 local cfg = Config.LightShafts
 
-type Item = { enabled: boolean, set: (boolean) -> (), center: Vector3 }
+type Item = { level: number, set: (number) -> (), center: Vector3, distance: (Vector3) -> number }
 
 local items: { Item } = {}
 local started = false
@@ -53,6 +53,20 @@ local function anchor(parent: Instance, name: string, cf: CFrame, size: Vector3)
 	return p
 end
 
+-- The beam's Transparency at a fade level (0 to 1): the shaft's own gradient (bright near the ceiling, fading toward the
+-- floor), thinned by `level`. Flat colour, no texture: the engine's puff texture rendered as nothing in the playtest.
+local function gradient(base: number, level: number): NumberSequence
+	local function t(v: number): number
+		return 1 - (1 - v) * level
+	end
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, t(base + 0.04)),
+		NumberSequenceKeypoint.new(0.25, t(base - 0.1)),
+		NumberSequenceKeypoint.new(0.7, t(base - 0.02)),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+end
+
 local function makeBeam(parent: Instance, spec: any): Item
 	local top = Vector3.new(spec.top.x, spec.top.y, spec.top.z)
 	local bottom = Vector3.new(spec.bottom.x, spec.bottom.y, spec.bottom.z)
@@ -65,25 +79,24 @@ local function makeBeam(parent: Instance, spec: any): Item
 	beam.Attachment0, beam.Attachment1 = at0, at1
 	beam.Width0, beam.Width1 = spec.width0, spec.width1
 	beam.FaceCamera = true
-	beam.Segments = 1
+	beam.Segments = cfg.Segments
 	beam.LightEmission = 1 -- additive: it only ever brightens what is behind it
 	beam.LightInfluence = 0
-	beam.Texture = cfg.Texture
-	beam.TextureMode = Enum.TextureMode.Stretch
 	beam.Color = ColorSequence.new(color(spec.color))
-	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.15, spec.transparency),
-		NumberSequenceKeypoint.new(0.7, spec.transparency + (1 - spec.transparency) * 0.5),
-		NumberSequenceKeypoint.new(1, 1),
-	})
+	beam.Transparency = gradient(spec.transparency, 1)
 	beam.Enabled = false
 	beam.Parent = a0
 	return {
-		enabled = false,
+		level = 0,
 		center = (top + bottom) / 2,
-		set = function(on)
-			beam.Enabled = on
+		distance = function(camera)
+			return ShaftPlan.axisDistance(camera, top, bottom)
+		end,
+		set = function(level)
+			beam.Enabled = level > 0
+			if level > 0 then
+				beam.Transparency = gradient(spec.transparency, level)
+			end
 		end,
 	}
 end
@@ -113,10 +126,16 @@ local function makeDust(parent: Instance, spec: any): Item
 	e.Enabled = false
 	e.Parent = box
 	return {
-		enabled = false,
+		level = 0,
 		center = c,
-		set = function(on)
-			e.Enabled = on
+		distance = function(camera) -- 0 inside the dust box; never inside the near fade (dust belongs at the lens too)
+			local d = camera - c
+			local half = Vector3.new(spec.size.x, spec.size.y, spec.size.z) / 2
+			local out = Vector3.new(math.max(math.abs(d.X) - half.X, 0), math.max(math.abs(d.Y) - half.Y, 0), math.max(math.abs(d.Z) - half.Z, 0))
+			return math.max(cfg.NearFadeEnd, out.Magnitude)
+		end,
+		set = function(level)
+			e.Enabled = level > 0
 		end,
 	}
 end
@@ -138,17 +157,17 @@ local function build()
 	end
 end
 
--- One update for a camera at `cameraPosition`: switches the shafts and dust within Range on, the rest off. Returns how many
--- are on. `enabled` is false when the graphics quality is too low.
+-- One update for a camera at `cameraPosition`: shows each shaft at the level its distance gives (nothing too near or beyond
+-- Range), the dust on within Range. Returns how many are showing. `enabled` is false when the graphics quality is too low.
 function LightShafts.step(cameraPosition: Vector3, enabled: boolean): number
 	local on = 0
 	for _, item in items do
-		local near = enabled and (item.center - cameraPosition).Magnitude <= cfg.Range
-		if near ~= item.enabled then
-			item.enabled = near
-			item.set(near)
+		local level = if enabled then ShaftPlan.level(item.distance(cameraPosition), cfg) else 0
+		if level ~= item.level then
+			item.level = level
+			item.set(level)
 		end
-		if near then
+		if level > 0 then
 			on += 1
 		end
 	end

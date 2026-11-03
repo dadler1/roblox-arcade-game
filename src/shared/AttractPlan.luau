@@ -17,7 +17,12 @@ local AttractPlan = {}
 
 AttractPlan.MaxRects = 16 -- a pooled screen builds this many Frames and never more
 AttractPlan.Background = "Ink"
-AttractPlan.PlayHeight = 0.84 -- the play area is the top of the face; PRESS START sits under it
+-- The cabinet shells hide the bottom quarter of the Screen part's face (measured 2026-11-03 in a playtest: about 74% of the
+-- face is visible straight on), so the scenes are drawn in the top PlayHeight of it and PRESS START sits in the next band.
+AttractPlan.PlayHeight = 0.6
+AttractPlan.TextTop = 0.62
+AttractPlan.TextHeight = 0.1
+local DESIGN_HEIGHT = 0.84 -- the scenes below are laid out on a face of this height and scaled into PlayHeight
 
 -- Steps a second: kept between 4 and 10 (the shared loop runs at 10 Hz at most).
 function AttractPlan.stepsPerSecond(cfg: any): number
@@ -152,9 +157,9 @@ end
 -- Mountain Racers: a road with scrolling dashes, your racer weaving and a rival coming down.
 SCENES.MountainRacers = function(step: number)
 	local out = {}
-	table.insert(out, r(0.25, 0, 0.5, AttractPlan.PlayHeight, "Trim"))
-	table.insert(out, r(0.25, 0, 0.012, AttractPlan.PlayHeight, "Cyan"))
-	table.insert(out, r(0.738, 0, 0.012, AttractPlan.PlayHeight, "Cyan"))
+	table.insert(out, r(0.25, 0, 0.5, DESIGN_HEIGHT, "Trim"))
+	table.insert(out, r(0.25, 0, 0.012, DESIGN_HEIGHT, "Cyan"))
+	table.insert(out, r(0.738, 0, 0.012, DESIGN_HEIGHT, "Cyan"))
 	for i = 0, 3 do
 		table.insert(out, r(0.485, ((step * 0.05 + i * 0.25) % 1) * 0.84 - 0.04, 0.03, 0.1, "Pearl"))
 	end
@@ -176,7 +181,16 @@ end
 -- The scene of `gameType` at `step`: its rects, or an empty list for a game without one.
 function AttractPlan.rects(gameType: string?, step: number): { any }
 	local scene = SCENES[gameType or ""]
-	return if scene then scene(step) else {}
+	if not scene then
+		return {}
+	end
+	local k = AttractPlan.PlayHeight / DESIGN_HEIGHT
+	local out = scene(step)
+	for _, rect in out do
+		rect.y *= k
+		rect.h *= k
+	end
+	return out
 end
 
 -- The colour a game wears on its PRESS START line: its identity colour (VenuePalette.GameColors), Magenta otherwise.

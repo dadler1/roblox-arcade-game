@@ -23,7 +23,7 @@
     { "id": "foodcourt_lights", "path": "FoodCourt", "metric": "lights", "max": 4, "baseline": 4 },
     { "id": "boardcafe_parts", "path": "BoardCafe", "metric": "parts", "max": 300, "baseline": 257 },
     { "id": "boardcafe_lights", "path": "BoardCafe", "metric": "lights", "max": 5, "baseline": 5 },
-    { "id": "showlounge_parts", "path": "ShowLounge", "metric": "parts", "max": 380, "baseline": 148 },
+    { "id": "showlounge_parts", "path": "ShowLounge", "metric": "parts", "max": 380, "baseline": 157 },
     { "id": "showlounge_lights", "path": "ShowLounge", "metric": "lights", "max": 4, "baseline": 4 },
     { "id": "jamrooms_parts", "path": "JamRooms", "metric": "parts", "max": 200, "baseline": 137 },
     { "id": "jamrooms_lights", "path": "JamRooms", "metric": "lights", "max": 2, "baseline": 2 },

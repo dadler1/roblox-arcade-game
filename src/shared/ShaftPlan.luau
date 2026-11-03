@@ -95,6 +95,25 @@ function ShaftPlan.build(layout: any)
 	return { beams = beams, emitters = emitters }
 end
 
+-- The distance from `point` to the segment a-b (Vector3s): how far a camera is from a shaft's axis.
+function ShaftPlan.axisDistance(point: Vector3, a: Vector3, b: Vector3): number
+	local ab = b - a
+	local len2 = ab:Dot(ab)
+	local t = if len2 > 0 then math.clamp((point - a):Dot(ab) / len2, 0, 1) else 0
+	return (point - (a + ab * t)).Magnitude
+end
+
+-- How much of a shaft shows (0 to 1, in cfg.FadeLevels steps) for a camera `distance` studs from its axis: nothing inside
+-- cfg.NearFadeStart (a wall of translucent light right at the lens is the overdraw risk on a phone, and looks like a fault),
+-- full from cfg.NearFadeEnd out to cfg.Range, nothing beyond it. Stepped, so a fade is a few Transparency writes, not a stream.
+function ShaftPlan.level(distance: number, cfg: any): number
+	if distance > cfg.Range then
+		return 0
+	end
+	local t = math.clamp((distance - cfg.NearFadeStart) / (cfg.NearFadeEnd - cfg.NearFadeStart), 0, 1)
+	return math.floor(t * cfg.FadeLevels + 0.5) / cfg.FadeLevels
+end
+
 -- The skylights that exist (LobbyPlan.Skylights) must include every lit one.
 function ShaftPlan.skylightsExist(): boolean
 	for _, x in ShaftPlan.SkylightsLit do
