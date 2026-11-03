@@ -332,6 +332,10 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 			plate.Transparency = 0
 			plate.Material = SMOOTH
 		end
+		local lit = hallFolder:FindFirstChild("Lit_" .. c.name) -- VenueV2's lit inset on a reserved plate: the claw slots keep their plain platform
+		if lit then
+			lit:Destroy()
+		end
 	end
 
 	-- The blockout's boxes that the dressing takes over go invisible (the photo booths and the mascot keep their

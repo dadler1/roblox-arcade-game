@@ -784,6 +784,9 @@ local function addSky(plan: any)
 		end
 	end
 	light(plan, "SkyFoundLight", "FountainRing", "lime", 1.2, 34)
+	-- the door into the Back Hall (-118, -150, 8 wide and 9 high): its one dim stencil word over the lintel, so the atrium's east wall
+	-- says what the doorway is (VR8 polish; tube lettering, no plate, no SurfaceGui)
+	tubeWord(plan, "StoreDoorSign", "STORE", -117.3, 11, -150, 90, 0.5, "stencil", 0.25, 0.2)
 end
 
 -- The Back Hall ------------------------------------------------------------------------------------------------------------------
@@ -978,7 +981,7 @@ local function addLandmarks(plan: any, layout: any, obstacles: any)
 		"Balloons",
 		{ 190, -150 },
 		nil,
-		{ low = true, polyZone = "Arcade" }
+		{ low = true, polyZone = "Arcade", tint = "Magenta" } -- the generator's pastel pink, lilac and peach, pulled onto the palette
 	)
 
 	-- the Backstage's CHAMPIONS wall (40 x 10 x 2 at (100, y 6..16)): a trophy board with plaques

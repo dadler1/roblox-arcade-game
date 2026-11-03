@@ -18,7 +18,7 @@ local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.Rep
 
 local SurfacePlan = {}
 
--- Variant name -> the base material a part carries so the variant shows, and a note. (LaneWood and StadiumTier are batch 2.)
+-- Variant name -> the base material a part carries so the variant shows, and a note. (LaneWood and StadiumTier: batch 2, VR8.)
 SurfacePlan.Variants = {
 	ArcadeCarpet = { base = "Carpet", note = "floors of the Arcade family, tinted per zone (exists since VR0)" },
 	Terrazzo = { base = "Marble", note = "the lobby promenade" },
@@ -28,8 +28,10 @@ SurfacePlan.Variants = {
 	BlackRubber = { base = "Rubber", note = "the arena pit and ramps, the Video Alley" },
 	WallPanel = { base = "Plaster", note = "every solid wall, tinted by its own colour" },
 	BrushedMetal = { base = "Metal", note = "columns, pilasters, the tunnel pylon" },
+	LaneWood = { base = "WoodPlanks", note = "the Sports Court's floor (VR8: generated 2026-11-03)" },
+	StadiumTier = { base = "Concrete", note = "the arena's seating tiers (VR8: generated 2026-11-03)" },
 }
-SurfacePlan.Reserved = { "LaneWood", "StadiumTier" } -- batch 2: kept out of the batch-1 count, but they share the cap
+SurfacePlan.Reserved = {} -- batch 2 arrived: LaneWood and StadiumTier are variants now, and share the cap of ten
 SurfacePlan.MaxVariants = 10
 
 -- The tint of a floor: the zone's own floor token (Palette.Floors) unless listed here. A tint multiplies the variant's
@@ -40,6 +42,7 @@ SurfacePlan.FloorVariant = {
 	BoardCafe = "CafePlanks",
 	VideoAlley = "BlackRubber",
 	MogArena = "BlackRubber",
+	SportsCourt = "LaneWood",
 }
 SurfacePlan.FloorTint = {
 	Lobby = "Pearl",
@@ -47,11 +50,13 @@ SurfacePlan.FloorTint = {
 	BoardCafe = "Rosewood",
 	VideoAlley = "Chain",
 	MogArena = "Trim",
+	SportsCourt = "RosewoodLight", -- maple under the dark look: a warm wood that still reads as a court
 }
 SurfacePlan.GroundVariant, SurfacePlan.GroundTint = "ArcadeCarpet", "Ink"
 SurfacePlan.ColumnVariant, SurfacePlan.ColumnTint = "BrushedMetal", "Chain"
 SurfacePlan.StageVariant, SurfacePlan.StageTint = "StageGloss", "Pearl"
 SurfacePlan.RampVariant, SurfacePlan.RampTint = "BlackRubber", "Chain"
+SurfacePlan.TierVariant, SurfacePlan.TierTint = "StadiumTier", "Violet" -- a mid violet-grey: the bowl's seating tiers
 
 -- A wall keeps the colour its builder gave it, except that the dark Wall token is lifted one step to Trim: plaster draws darker than the
 -- old smooth plastic (no sheen), so Wall navy would read black; one step up keeps the violet-navy look.
@@ -118,6 +123,9 @@ function SurfacePlan.classify(name: string, parentName: string?): { variant: str
 	if string.sub(name, 1, 5) == "Wall_" and not keepsLook(name) then
 		return { variant = "WallPanel", tint = nil, kind = "wall" }
 	end
+	if parentName == "Bowl" and string.match(name, "Tier%d+Piece$") then
+		return { variant = SurfacePlan.TierVariant, tint = SurfacePlan.TierTint, kind = "tier" }
+	end
 	if parentName == "Columns" then
 		return { variant = SurfacePlan.ColumnVariant, tint = SurfacePlan.ColumnTint, kind = "column" }
 	end
@@ -145,6 +153,7 @@ function SurfacePlan.variantsUsed(): { string }
 	add("WallPanel")
 	add(SurfacePlan.GroundVariant)
 	add(SurfacePlan.ColumnVariant)
+	add(SurfacePlan.TierVariant)
 	for _, named in SurfacePlan.Named do
 		for _, hit in named do
 			add(hit[1])

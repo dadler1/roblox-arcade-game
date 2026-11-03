@@ -41,6 +41,9 @@ return function(t)
 		t.check(name .. " names a base material a part can carry", BASES[v.base] == true)
 	end
 	t.check(("%d variants and %d reserved stay at the cap of %d"):format(count, #Plan.Reserved, Plan.MaxVariants), count + #Plan.Reserved <= Plan.MaxVariants)
+	t.check("LaneWood and StadiumTier are declared (VR8)", Plan.Variants.LaneWood ~= nil and Plan.Variants.StadiumTier ~= nil)
+	t.equal("the Sports Court floor is lane wood", Plan.classify("Floor", "BO_SportsCourt").variant, "LaneWood")
+	t.equal("a bowl tier is stadium tier", Plan.classify("WestTier2Piece", "Bowl").variant, "StadiumTier")
 	for _, v in Plan.variantsUsed() do
 		t.check("the plan only asks for the declared variant " .. v, Plan.Variants[v] ~= nil)
 	end

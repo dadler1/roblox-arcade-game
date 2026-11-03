@@ -826,7 +826,20 @@ local function buildSlots(ctx: Ctx, root: Folder)
 			RESERVED,
 			SMOOTH
 		)
-		base.Transparency = 0.3
+		-- VR8: not a translucent glass plate. An opaque dark pad with a smaller lit Violet inset on it, so the slot reads as a
+		-- marked, waiting floor pad (no glass, no decal asset needed).
+		base.Transparency = 0
+		base.Color = Palette.Trim
+		local fpw, fpd = fp.w, fp.back + fp.front
+		local inset = Venue.deco(
+			base.Parent,
+			"Lit_" .. slot.name,
+			Vector3.new(fpw - 1.2, 0.05, fpd - 1.2),
+			base.CFrame * CFrame.new(0, 0.125, 0),
+			RESERVED,
+			Enum.Material.Neon
+		)
+		inset.Transparency = 0.5
 		base:SetAttribute("Reserved", true)
 		base:SetAttribute("GameType", slot.gameType)
 		base:SetAttribute("Wave", slot.wave)
