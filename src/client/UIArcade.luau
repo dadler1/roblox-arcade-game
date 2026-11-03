@@ -351,7 +351,9 @@ return function(UI)
 	-- instead of a Frame), name, position, anchorPoint. 14 instances.
 	-- Returns { frame, set(n), pop(), setTearOff(on) }.
 	function Arcade.ticketStub(parent: Instance?, opts: { [string]: any }): any
-		local s = kit.Stubs[opts.size or "hud"]
+		local base = kit.Stubs[opts.size or "hud"]
+		-- opts.width: a stub wider than its size says (the results card widens the big stub for long values)
+		local s = if opts.width then { w = opts.width, h = base.h, font = base.font, icon = base.icon } else base
 		local pad = math.floor(s.h * 0.17 + 0.5)
 		local numberX = pad + s.icon + 6
 		local frame = UI.make(if opts.button then "TextButton" else "Frame", {

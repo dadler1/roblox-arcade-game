@@ -202,6 +202,7 @@ Config.Hud = {
 	Gap = 8,
 	TouchBottomReserve = 190, -- px: kept free at the bottom of a touch screen (the thumb zone)
 	MouseBottom = 12,
+	ResultsSeconds = 8, -- the results card closes itself after this long
 	ResultsShiftCompact = 16, -- px: the results card sits this far right of centre on a short screen (C1)
 	SpinBulbs = 10, -- dashes in the Spin! ring: one per 5 earned tickets toward the Basic Wheel
 }
@@ -871,6 +872,8 @@ Config.GameShell = {
 	Design = { short = Vector2.new(750, 323), narrow = Vector2.new(401, 720), wide = Vector2.new(1375, 974) },
 	MinScale = 0.5,
 	MaxScale = 1.25,
+	IntroHoldSeconds = 1.2, -- the plate or card with no countdown holds this long
+	FlashSeconds = 0.9, -- a flash word (Point!, Faster!) stays this long
 }
 
 -- The prize wheel in the lobby turns when anyone in the server spins (at most

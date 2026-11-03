@@ -13,6 +13,7 @@ local ArcadeLook = require(script.Parent.ArcadeLook)
 local Boards = require(script.Parent.Boards)
 local Doors = require(script.Parent.Doors)
 local Results = require(script.Parent.Results)
+local WaitingPanel = require(script.Parent.WaitingPanel)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Gift = require(script.Parent.Gift)
@@ -247,41 +248,7 @@ Net.event("StationState").OnClientEvent:Connect(function(data)
 	clearWaiting()
 	if data.state == "waiting" then
 		Menus.close()
-		local panel = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -24),
-			Size = UDim2.fromOffset(340, 110),
-			BackgroundColor3 = UI.Colors.Panel,
-			Parent = seatGui,
-		}, { UI.corner(14), UI.stroke(UI.Colors.Border, 2), UI.padding(10) })
-		UI.label({ Size = UDim2.fromScale(1, 0.32), Text = data.game, TextColor3 = UI.Colors.Text, MaxTextSize = 22, Parent = panel })
-		local waitLabel = UI.label({
-			Position = UDim2.fromScale(0, 0.32),
-			Size = UDim2.fromScale(1, 0.28),
-			Text = "Waiting for more players…",
-			Font = UI.BodyFont,
-			MaxTextSize = 18,
-			Parent = panel,
-		})
-		-- Lobby games start after a join countdown.
-		if data.startsAt then
-			task.spawn(function()
-				while waitLabel.Parent do
-					local left = math.max(0, math.ceil(data.startsAt - workspace:GetServerTimeNow()))
-					waitLabel.Text = ("Starting in %ds · more players can join"):format(left)
-					task.wait(0.2)
-				end
-			end)
-		end
-		UI.button({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromScale(0.5, 1),
-			Size = UDim2.fromScale(0.5, 0.34),
-			Text = "Leave",
-			BackgroundColor3 = UI.Colors.PanelLight,
-			TextColor3 = UI.Colors.Text,
-			Parent = panel,
-		}, leaveSeat)
+		local panel = WaitingPanel.show(seatGui, data, leaveSeat)
 		waitingPanel = panel
 	end
 end)

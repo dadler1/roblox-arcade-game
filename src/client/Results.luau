@@ -1,9 +1,10 @@
 --!nonstrict
--- The results card (card HUD3b, docs/ui/hud-overhaul.md "Results card"): a cabinet panel in the
--- game's identity colour with ten marquee bulbs along its top edge. In order: the game name, the
--- title, the server's detail line, the hero (a big gold ticket stub with "+6" beside a mini Spin!
--- meter), a line for a new best, and the buttons. Earned tickets fly from the stub into the HUD's
--- counter, and the meter lights a dash for every five earned.
+-- The results card (cards HUD3b and games-ui-overhaul GS1; docs/ui/games-ui-overhaul.md "Results"): a cabinet panel in the game's
+-- identity colour with marquee bulbs along its top edge. Every rectangle comes from the pure shared/GameLayout.results, drawn
+-- for three sizes and scaled to fit any screen (GameStage). In order: the game name, the title, the server's detail line, the hero
+-- (a big gold ticket stub with "+6" beside a mini Spin! meter and its count), a line for a new best, a short note, and the buttons:
+-- "Again" and "Leave" when a rematch is offered, otherwise "Done". Earned tickets fly from the stub into the HUD's counter, and the
+-- meter lights a dash for every five earned. There is no plus or shop link here (a gain, not a balance; decision D7).
 
 local TweenService = game:GetService("TweenService")
 
@@ -11,7 +12,10 @@ local Shared = game.ReplicatedStorage.Shared
 local ArcadeKit = require(Shared.ArcadeKit)
 local BestScores = require(Shared.BestScores)
 local Config = require(Shared.Config)
+local GameCopy = require(Shared.GameCopy)
+local GameLayout = require(Shared.GameLayout)
 local Net = require(Shared.Net)
+local GameStage = require(script.Parent.GameStage)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -24,18 +28,39 @@ local function trimFor(gameType: string?): Color3
 	return UI.GameColors[gameType or ""] or C.WoodRim
 end
 
+-- A frame or label placed by a layout rectangle, relative to the card's corner.
+local function placeIn(object: GuiObject, rect: any, card: any)
+	object.Position = UDim2.fromOffset(rect.x - card.x, rect.y - card.y)
+	object.Size = UDim2.fromOffset(rect.w, rect.h)
+end
+
 -- opts: parent (a ScreenGui), msg (the MatchResult message), gameType, stub (the HUD's ticket stub, or
--- nil), before (the counter's value before this payout), onClose. Returns the panel.
+-- nil), before (the counter's value before this payout), paid (tickets that were bought), onLand, onClose. Returns the panel.
 function Results.show(opts: { [string]: any }): Frame
 	local msg = opts.msg
 	local won = msg.tickets > 0
 	local kit = Config.UIKit
-	local panel, _, _, parts = UI.cabinetPanel(opts.parent, "Results", Vector2.new(400, 290), { trim = trimFor(opts.gameType), aspect = 400 / 290 })
-	local content = parts.content
-	-- Phone landscape: 16 px right of centre, clear of the left edge (card C1).
-	if opts.parent.AbsoluteSize.Y < kit.CompactHeight then
-		panel.Position = UDim2.new(0.5, Config.Hud.ResultsShiftCompact, 0.5, 0)
+	local stageParts = GameStage.make(opts.parent)
+	local bestLine = BestScores.bestLine(msg.best)
+	local note = GameCopy.shortNote(msg.note)
+	local layout = GameLayout.results(stageParts.safe, {
+		gain = msg.tickets,
+		noteLines = if note then 1 else 0,
+		best = bestLine ~= nil,
+		replay = msg.replay == true,
+	})
+	local by, card = layout.by, layout.card
+
+	local panel = UI.cabinetPanel(stageParts.stage, "Results", Vector2.new(card.w, card.h), { trim = trimFor(opts.gameType) })
+	for _, child in panel:GetChildren() do
+		if child:IsA("UIAspectRatioConstraint") or child:IsA("UISizeConstraint") or child.Name == "Content" then
+			child:Destroy()
+		end
 	end
+	panel.AnchorPoint = Vector2.zero
+	panel.Position = UDim2.fromOffset(card.x, card.y)
+	panel.Size = UDim2.fromOffset(card.w, card.h)
+	panel.Destroying:Connect(stageParts.destroy) -- the stage goes with the card, however the card is removed
 	local closed = false
 	local settled = false
 	-- The payout is settled once: on the last landing, when the card closes early, or at once.
@@ -62,17 +87,10 @@ function Results.show(opts: { [string]: any }): Frame
 		end
 	end
 
-	-- Ten marquee bulbs along the top edge; one lap when the card opens.
-	local marquee = UI.bulbs(panel, {
-		name = "MarqueeBulb",
-		count = 10,
-		shape = "row",
-		spread = true,
-		stroke = false,
-		size = kit.BulbSize,
-		position = UDim2.fromOffset(24, 6),
-	})
-	marquee.frame.Size = UDim2.new(1, -48, 0, kit.BulbSize)
+	-- Marquee bulbs along the top edge; one lap when the card opens.
+	local marquee = UI.bulbs(panel, { name = "MarqueeBulb", count = 10, shape = "row", spread = true, stroke = false, size = kit.BulbSize })
+	placeIn(marquee.frame, by.ResultsBulbs, card)
+	marquee.frame:SetAttribute("IntendedOverlap", GameLayout.Reasons.bulbs)
 	marquee.set(10)
 	task.defer(marquee.chase)
 
@@ -81,62 +99,40 @@ function Results.show(opts: { [string]: any }): Frame
 		TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 
-	UI.label({
-		Name = "Game",
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.fromOffset(0, 8),
-		Text = msg.game,
-		TextColor3 = C.Muted,
+	local function label(name: string, rect: any, props: { [string]: any })
+		props.Name = name
+		props.Parent = panel
+		local made = UI.label(props)
+		placeIn(made, rect, card)
+		return made
+	end
+	label("Game", by.Game, { Text = msg.game, TextColor3 = C.Muted, Font = UI.BodyFont, MaxTextSize = 16, MinTextSize = Config.UIKit.MinText })
+	label("Title", by.Title, { Text = msg.title, TextColor3 = C.Accent, MaxTextSize = 26, MinTextSize = Config.UIKit.MinText })
+	label("Detail", by.Detail, {
+		Text = msg.detail or "",
 		Font = UI.BodyFont,
+		TextWrapped = true,
+		TextScaled = false,
+		TextSize = 16,
 		MaxTextSize = 16,
-		MinTextSize = 16,
-		Parent = content,
-	})
-	UI.label({
-		Name = "Title",
-		Size = UDim2.new(1, 0, 0, 32),
-		Position = UDim2.fromOffset(0, 26),
-		Text = msg.title,
-		TextColor3 = C.Accent,
-		MaxTextSize = 26,
-		MinTextSize = 16,
-		Parent = content,
-	})
-	UI.label({
-		Name = "Detail",
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 60),
-		Text = msg.detail,
-		Font = UI.BodyFont,
-		MaxTextSize = 16,
-		MinTextSize = 16,
-		Parent = content,
+		MinTextSize = Config.UIKit.MinText,
+		TextYAlignment = Enum.TextYAlignment.Top,
 	})
 
 	-- The hero: the payout as a big ticket stub, and how close the next spin is.
-	local hero = UI.make(
-		"Frame",
-		{ Name = "Hero", Position = UDim2.fromOffset(0, 86), Size = UDim2.new(1, 0, 0, 72), BackgroundTransparency = 1, Active = false, Parent = content }
-	)
-	UI.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 18),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = hero,
-	})
-	local stub = UI.ticketStub(hero, { name = "GainStub", size = "big", value = 0, prefix = "+", muted = not won })
-	stub.frame.LayoutOrder = 1
+	local stub = UI.ticketStub(panel, { name = "GainStub", size = "big", width = layout.stub.w, value = 0, prefix = "+", muted = not won })
+	placeIn(stub.frame, by.Stub, card)
+	stub.frame:SetAttribute("IntendedOverlap", GameLayout.Reasons.stub)
 
-	-- The mini meter: the Spin! sticker in a ring of ten dashes, one per 5 earned tickets.
+	-- The mini meter: the Spin! sticker in a ring of ten dashes, one per 5 earned tickets, with the count toward the Basic Wheel.
 	local before = opts.before or 0
 	local paid = if opts.paid then opts.paid else 0
 	local cost = Config.Wheels[1].cost
 	local litBefore = ArcadeKit.spinLit(before, paid, cost, Config.Hud.SpinBulbs)
 	local litAfter = ArcadeKit.spinLit(before + msg.tickets, paid, cost, Config.Hud.SpinBulbs)
-	local meter =
-		UI.make("Frame", { Name = "Meter", LayoutOrder = 2, Size = UDim2.fromOffset(64, 64), BackgroundTransparency = 1, Active = false, Parent = hero })
+	local meter = UI.make("Frame", { Name = "Meter", BackgroundTransparency = 1, Active = false, Parent = panel })
+	placeIn(meter, by.Meter, card)
+	meter:SetAttribute("IntendedOverlap", GameLayout.Reasons.meter)
 	local wheel = UI.icon("door_spin", 36)
 	wheel.AnchorPoint = Vector2.new(0.5, 0.5)
 	wheel.Position = UDim2.fromScale(0.5, 0.5)
@@ -157,6 +153,14 @@ function Results.show(opts: { [string]: any }): Frame
 		position = UDim2.fromScale(0.5, 0.5),
 	})
 	ring.set(litBefore)
+	local earnedAfter = math.max(0, before + msg.tickets - paid)
+	local count = label("MeterCount", by.MeterCount, {
+		Text = ("%d/%d"):format(math.min(earnedAfter, cost), cost),
+		TextColor3 = C.Muted,
+		MaxTextSize = 20,
+		MinTextSize = Config.UIKit.MinText,
+	})
+	count.TextXAlignment = Enum.TextXAlignment.Left
 
 	-- The count rolls up on the stub, the meter lights a dash at a time, then the tickets fly.
 	task.spawn(function()
@@ -165,7 +169,7 @@ function Results.show(opts: { [string]: any }): Frame
 			if steps > 1 then
 				task.wait(0.03)
 			end
-			if not stub.frame.Parent then
+			if not stub.frame:IsDescendantOf(game) then
 				return
 			end
 			stub.set(math.floor(msg.tickets * k / steps))
@@ -182,7 +186,7 @@ function Results.show(opts: { [string]: any }): Frame
 		end
 		for lit = litBefore + 1, litAfter do
 			task.wait(0.06)
-			if not meter.Parent then
+			if not meter:IsDescendantOf(game) then
 				return
 			end
 			ring.set(lit)
@@ -190,7 +194,7 @@ function Results.show(opts: { [string]: any }): Frame
 	end)
 	if won and opts.stub and not UI.reducedMotion() then
 		task.delay(0.4, function()
-			if closed or not stub.frame.Parent then
+			if closed or not stub.frame:IsDescendantOf(game) then
 				return -- closing the card already settled the payout
 			end
 			local n = UI.flyTickets(stub.frame, opts.stub, msg.tickets, function(i, total)
@@ -208,65 +212,39 @@ function Results.show(opts: { [string]: any }): Frame
 		settle() -- no flight (a loss, or reduced motion): the counter shows the new value in the same frame
 	end
 
-	-- A new personal best leads the note line (no wording at all for a missed one).
-	local note = msg.note
-	local bestLine = BestScores.bestLine(msg.best)
-	if bestLine then
-		local gold = ('<font color="#%s">%s</font>'):format(C.Accent:ToHex(), bestLine)
-		note = if note then gold .. "\n" .. note else gold
-	end
-	if note then
-		local noteLabel = UI.label({
-			Name = "Note",
-			Position = UDim2.fromOffset(0, 160),
-			Size = UDim2.new(1, 0, 0, 32),
-			Text = note,
-			TextColor3 = C.Muted,
-			RichText = bestLine ~= nil,
-			Font = UI.BodyFont,
-			TextWrapped = true,
-			MinTextSize = 16,
-			MaxTextSize = 16,
-			Parent = content,
-		})
-		if bestLine and not UI.reducedMotion() then
-			local notePop = UI.make("UIScale", { Scale = 0.8, Parent = noteLabel })
-			TweenService:Create(notePop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	-- A new personal best leads (no wording at all for a missed one); the note after it is the short form.
+	if bestLine and by.Best then
+		local best = label("Best", by.Best, { Text = bestLine, TextColor3 = C.Accent, MaxTextSize = 16, MinTextSize = Config.UIKit.MinText })
+		if not UI.reducedMotion() then
+			local bestPop = UI.make("UIScale", { Scale = 0.8, Parent = best })
+			TweenService:Create(bestPop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end
+	end
+	if note and by.Note then
+		label(
+			"Note",
+			by.Note,
+			{ Text = note, TextColor3 = C.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 16, MinTextSize = Config.UIKit.MinText }
+		)
 	end
 
 	-- The buttons.
-	if msg.replay then
-		UI.chunkyButton(content, {
-			role = "primary",
-			text = "Play again",
-			anchorPoint = Vector2.new(0, 1),
-			position = UDim2.fromScale(0, 1),
-			size = UDim2.new(0.56, 0, 0, 52),
-			onClick = function()
-				close()
-				Net.event("PlayAgain"):FireServer()
-			end,
-		})
-		UI.chunkyButton(content, {
-			role = "quiet",
-			text = "Leave",
-			anchorPoint = Vector2.new(1, 1),
-			position = UDim2.fromScale(1, 1),
-			size = UDim2.new(0.38, 0, 0, 52),
-			onClick = close,
-		})
-	else
-		UI.chunkyButton(content, {
-			role = "primary",
-			text = "OK",
-			anchorPoint = Vector2.new(0.5, 1),
-			position = UDim2.fromScale(0.5, 1),
-			size = UDim2.new(0.4, 0, 0, 52),
-			onClick = close,
-		})
+	local function button(rect: any, role: string, words: string, onClick: () -> ())
+		local made = UI.chunkyButton(panel, { role = role, text = words, size = UDim2.fromOffset(rect.w, rect.h), onClick = onClick })
+		made.Name = words
+		placeIn(made, rect, card)
+		return made
 	end
-	task.delay(8, close)
+	if msg.replay then
+		button(by.Again, "primary", GameCopy.results.again, function()
+			close()
+			Net.event("PlayAgain"):FireServer()
+		end)
+		button(by.Leave, "quiet", GameCopy.results.leave, close)
+	else
+		button(by.Done, "primary", GameCopy.results.done, close)
+	end
+	task.delay(Config.Hud.ResultsSeconds, close)
 	return panel
 end
 

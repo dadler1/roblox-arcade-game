@@ -10,12 +10,14 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local ArcadeKit = require(game.ReplicatedStorage.Shared.ArcadeKit)
 local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
 local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
 local GameLayout = require(game.ReplicatedStorage.Shared.GameLayout)
 local LeaveConfirm = require(game.ReplicatedStorage.Shared.LeaveConfirm)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local GameFx = require(script.Parent.GameFx)
+local GameStage = require(script.Parent.GameStage)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -85,36 +87,13 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	self.pillRects = {} :: { any }
 	self.lastSecond = nil :: number?
 
-	-- The layout is drawn for three sizes (Config.GameShell.Design); a screen of any other size gets the nearest design's layout
-	-- scaled to fit, centred (a phone's Ink backdrop fills the rest), and rescaled when the screen turns or resizes.
-	local gui = parent :: any
-	local actual = gui.AbsoluteSize
-	local mode = GameLayout.mode({ w = actual.X, h = actual.Y })
-	local design = Config.GameShell.Design[mode]
-	local safe = { w = design.X, h = design.Y }
-	if mode ~= "wide" then
-		self.backdrop = UI.make(
-			"Frame",
-			{ Name = "Backdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Ink, BorderSizePixel = 0, Active = true, Parent = parent }
-		)
-	end
-	local stage = UI.make("Frame", {
-		Name = "Stage",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(design.X, design.Y),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Parent = parent,
-	})
-	local fit = UI.make("UIScale", { Parent = stage })
-	local function refit()
-		local size = gui.AbsoluteSize
-		fit.Scale = math.clamp(math.min(size.X / design.X, size.Y / design.Y), Config.GameShell.MinScale, Config.GameShell.MaxScale)
-	end
-	refit()
-	self.sizeConn = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	-- The layout is drawn for three sizes (GameStage): any other screen gets the nearest design scaled to fit.
+	local stageParts = GameStage.make(parent :: any, { backdrop = true })
+	local stage = stageParts.stage
+	local safe = stageParts.safe
+	self.stageParts = stageParts
 	self.stage = stage
+	self.safe = safe
 	local layout = GameLayout.compute(safe, start.gameType, "play", { you = start.you, players = #start.names })
 	self.layout = layout
 	local by = layout.by
@@ -483,6 +462,154 @@ function GameShell:setFooter(hint: string)
 	end
 end
 
+-- The pictogram of each intro caption (drawn icons; the pictorial art comes with the uploaded PNGs, decision D10).
+local PICTO_KINDS = {
+	Snake = { "right" },
+	SpellVolley = { "star" },
+	BrickBuddies = { "up" },
+	BasketToss = { "left", "timer", "up" },
+	RunEscape = { "up", "bolt", "flag" },
+	MountainRacers = { "left" },
+	SnackDrop = { "down", "cross" },
+}
+
+-- The shared intro (GS0-g): the cabinet's marquee card (a brass plate on a board table) over the play area with the game's
+-- name, up to three pictograms with their captions, bulbs that chase once, and "3, 2, 1, Go!" in the game's colour; then
+-- `onDone`. opts: points (Bagel Tennis target), device ("touch" or "keys"), digits (false: no countdown, the card holds
+-- for IntroHoldSeconds). With reduced motion the bulbs do not chase and the digits change without a pop.
+function GameShell:intro(options: { points: number?, device: string?, digits: boolean? }?, onDone: (() -> ())?)
+	local opts: any = options or {}
+	local start = self.start
+	local captions = GameCopy.pictos(start.gameType, opts.device or "touch", opts.points)
+	local layout = GameLayout.compute(self.safe, start.gameType, "intro", { you = start.you, players = #start.names, pictos = math.max(#captions, 1) })
+	local by = layout.by
+	local origin = self.layout.panel or { x = 0, y = 0, w = self.safe.w, h = self.safe.h }
+	local identity = UI.GameColors[start.gameType] or UI.Colors.WoodRim
+	local cfg = Config.GameShell
+	local root = by.Intro or by.Plate
+	local layer = makeFrame(self.panel, "Intro", root, origin, { BackgroundTransparency = 0, BackgroundColor3 = UI.Colors.Panel, ZIndex = 30, Active = false })
+	UI.corner(14).Parent = layer
+	UI.stroke(identity, 3).Parent = layer
+	layer:SetAttribute("IntendedOverlap", GameLayout.Reasons.intro)
+	local function nameLabel(rect: any, textSize: number)
+		local label = text(layer, "IntroName", rect, root, {
+			Text = start.gameName,
+			TextColor3 = UI.Colors.Text,
+			MaxTextSize = textSize,
+			MinTextSize = Config.UIKit.MinText,
+			ZIndex = 31,
+		})
+		label.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	local done = false
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		if layer:IsDescendantOf(game) then
+			layer:Destroy()
+		end
+		if onDone then
+			onDone()
+		end
+	end
+	if by.Plate then
+		-- a board: the brass plate with the game's name, held a moment
+		nameLabel(by.PlateName, 26)
+		task.delay(cfg.IntroHoldSeconds, finish)
+		return layer
+	end
+	local bulbs = UI.bulbs(layer, { count = 9, spread = true, litColor = identity, position = UDim2.new(0, 0, 0, 0) })
+	placeIn(bulbs.frame, by.IntroBulbs, root)
+	bulbs.set(9)
+	if not UI.reducedMotion() then
+		bulbs.chase()
+	end
+	nameLabel(by.IntroName, 34)
+	local kinds = PICTO_KINDS[start.gameType] or {}
+	for index, caption in captions do
+		local icon = by["Picto" .. index .. "Icon"]
+		local captionRect = by["Picto" .. index .. "Caption"]
+		if icon and kinds[index] then
+			local drawn = DrawnIcons.draw(layer, kinds[index], icon.w, identity)
+			placeIn(drawn, icon, root)
+			drawn.ZIndex = 31
+			for _, d in drawn:GetDescendants() do
+				if d:IsA("GuiObject") then
+					d.ZIndex = 31
+				end
+			end
+		end
+		if captionRect then
+			local label = text(layer, "Caption" .. index, captionRect, root, {
+				Text = caption,
+				TextColor3 = UI.Colors.Muted,
+				Font = UI.BodyFont,
+				MaxTextSize = 16,
+				MinTextSize = Config.UIKit.MinText,
+				ZIndex = 31,
+			})
+			label.TextXAlignment = Enum.TextXAlignment.Center
+		end
+	end
+	local digit =
+		text(layer, "IntroDigit", by.IntroDigit, root, { Text = "", TextColor3 = identity, MaxTextSize = 48, MinTextSize = Config.UIKit.MinText, ZIndex = 31 })
+	digit.TextXAlignment = Enum.TextXAlignment.Center
+	local scale = UI.make("UIScale", { Parent = digit })
+	if opts.digits == false then
+		task.delay(cfg.IntroHoldSeconds, finish)
+		return layer
+	end
+	task.spawn(function()
+		for n, word in GameCopy.countdown do
+			if not layer:IsDescendantOf(game) then
+				return
+			end
+			digit.Text = word
+			Sfx.play(if n == #GameCopy.countdown then "PaddleHit" else "WallBounce")
+			if not UI.reducedMotion() then
+				scale.Scale = Config.UIKit.CountdownPop
+				GameFx.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+			end
+			task.wait(if n == #GameCopy.countdown then Config.UIKit.CountdownGoSeconds else Config.UIKit.CountdownSeconds)
+		end
+		finish()
+	end)
+	return layer
+end
+
+-- A word over the play area (the flash layer: "Point!", "Faster!", "Crashed!"): one size, shown for `seconds` (default
+-- Config.GameShell.FlashSeconds), then gone. A new flash replaces the last. Static under reduced motion.
+function GameShell:flash(word: string, color: Color3?, seconds: number?)
+	if self.flashLabel then
+		self.flashLabel:Destroy()
+	end
+	local width = math.clamp(ArcadeKit.textWidth(word, 34) + 32, GameLayout.C.Flash.w / 2, self.layout.play.w - 16)
+	local layout = GameLayout.compute(self.safe, self.start.gameType, "flash", { you = self.start.you, players = #self.start.names, flashW = width })
+	local rect = layout.by.Flash
+	local origin = self.layout.panel or { x = 0, y = 0, w = self.safe.w, h = self.safe.h }
+	local label = text(self.panel, "Flash", rect, origin, {
+		Text = word,
+		TextColor3 = color or UI.Colors.Text,
+		MaxTextSize = 34,
+		MinTextSize = Config.UIKit.MinText,
+		ZIndex = 25,
+	})
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label:SetAttribute("IntendedOverlap", GameLayout.Reasons.flash)
+	UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3, Parent = label })
+	self.flashLabel = label
+	task.delay(seconds or Config.GameShell.FlashSeconds, function()
+		if self.flashLabel == label then
+			self.flashLabel = nil
+		end
+		if label:IsDescendantOf(game) then
+			label:Destroy()
+		end
+	end)
+end
+
 function GameShell:tick()
 	if not (self.turn and self.deadline) then
 		return
@@ -526,12 +653,8 @@ end
 
 function GameShell:destroy()
 	self.conn:Disconnect()
-	self.sizeConn:Disconnect()
 	self.panel:Destroy()
-	self.stage:Destroy()
-	if self.backdrop then
-		self.backdrop:Destroy()
-	end
+	self.stageParts.destroy()
 end
 
 return GameShell
