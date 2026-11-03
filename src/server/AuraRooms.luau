@@ -403,6 +403,9 @@ function AuraRooms.depart(player: Player, character: Model): CFrame
 		cloneHumanoid.DisplayName = player.DisplayName -- the name tag, and nothing else about the battle
 		cloneHumanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 		cloneHumanoid.Sit = false
+		-- Without this the Humanoid's state machine turns CanCollide back on for the limbs, and a player could bump into the
+		-- stand-in (found by the Studio rehearsal, row standin_present). The Animator still plays the idle animation.
+		cloneHumanoid.EvaluateStateMachine = false
 	end
 	clone.Name = "StandIn" .. player.UserId
 	local aura = AuraStandIn.frozenAura(player:GetAttribute("Aura"))
@@ -413,6 +416,15 @@ function AuraRooms.depart(player: Player, character: Model): CFrame
 	local pet = stillPetCopy(player)
 	local parent = folder(scfg.FolderName)
 	clone.Parent = parent
+	-- The Humanoid turns the torso's collision on once more as the clone enters the world: put it off again, now that the
+	-- state machine is off it stays off.
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") then
+			for prop, value in AuraStandIn.PartProps do
+				d[prop] = value
+			end
+		end
+	end
 	if pet then
 		pet.Parent = parent
 	end
