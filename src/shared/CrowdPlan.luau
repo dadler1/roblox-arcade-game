@@ -5,7 +5,7 @@
 --
 -- Fans stand in rows on the bowl's tiers (one row down the middle of each tier of the west, east and two
 -- south sectors, the next row staggered half a step) and in one row along the balcony's inner rail. They
--- face the middle of the stage with a few degrees of jitter. The row step starts at cfg.MinSpacing and
+-- face the middle between the stage marks (CrowdPlan.focusPoint) exactly, plus cfg.YawJitter degrees of jitter (none by default). The row step starts at cfg.MinSpacing and
 -- widens until the crowd fits cfg.Budget. The 36 CrowdSpot_NN hooks stay where the NPC regulars stand: a
 -- fan never stands within SPOT_CLEAR of one. Nothing stands near a balcony camera spot or a ramp landing.
 --
@@ -51,14 +51,24 @@ local function extent(sector: { any }, nx: number, nz: number, c: number, depth:
 	return lo, hi
 end
 
+-- The point every fan faces: the middle between the two stage marks, which is where the contestants stand and where the
+-- cutscene cameras look (MogShots.context builds its `pair` frame there). Not the rotunda's centre
+-- (layout.arena.focus, 19 studs south of it: up to 38 degrees off for a fan on a side tier).
+function CrowdPlan.focusPoint(layout: any): (number, number)
+	local marks = layout.hooks.stageMarks
+	return (marks[1].x + marks[2].x) / 2, (marks[1].z + marks[2].z) / 2
+end
+
+-- The yaw (degrees, for CFrame.Angles(0, yaw, 0) on a model whose front is -Z) that turns a fan at (x, z) toward (tx, tz).
 local function facingYaw(x: number, z: number, tx: number, tz: number, jitter: number): number
 	return math.deg(math.atan2(-(tx - x), -(tz - z))) + jitter
 end
+CrowdPlan.facingYaw = facingYaw
 
 -- The fans of the tiers at row step `step`.
 local function tierMembers(layout: any, step: number, add: (any) -> ())
 	local a = layout.arena
-	local stageZ = (a.thrust.z0 + a.thrust.z1) / 2
+	local focusX, focusZ = CrowdPlan.focusPoint(layout)
 	for _, name in { "West", "East", "SouthWest", "SouthEast" } do
 		local sector = a.tierSectors[name]
 		local nx, nz, c = VenueBlockout.sectorFrame(sector, a.pitPoly, a.focus)
@@ -76,7 +86,7 @@ local function tierMembers(layout: any, step: number, add: (any) -> ())
 						local along = from + shift + slack / 2 + k * step
 						local x, z = nx * (c + depth) + ux * along, nz * (c + depth) + uz * along
 						if VenueBlockout.contains(sector, x, z) then
-							add({ x = x, y = a.pitY + tier * a.tierRise, z = z, side = name, tier = tier, tx = a.focus.x, tz = stageZ })
+							add({ x = x, y = a.pitY + tier * a.tierRise, z = z, side = name, tier = tier, tx = focusX, tz = focusZ })
 						end
 					end
 				end
@@ -100,7 +110,7 @@ local function balconyMembers(layout: any, cfg: any, add: (any) -> ())
 		total += math.sqrt((inner[i + 1][1] - inner[i][1]) ^ 2 + (inner[i + 1][2] - inner[i][2]) ^ 2)
 	end
 	local step = math.max(cfg.BalconyMinStep, total / cfg.BalconyMax)
-	local stageZ = (a.thrust.z0 + a.thrust.z1) / 2
+	local focusX, focusZ = CrowdPlan.focusPoint(layout)
 	local avoid = {}
 	for _, spot in layout.hooks.cameraSpots do
 		if spot.from.y > a.balconyY then
@@ -129,7 +139,7 @@ local function balconyMembers(layout: any, cfg: any, add: (any) -> ())
 				clear = clear and (x - v[1]) ^ 2 + (z - v[2]) ^ 2 >= v[3] ^ 2
 			end
 			if clear then
-				add({ x = x, y = a.balconyY, z = z, side = "Balcony", tier = 0, tx = a.focus.x, tz = stageZ })
+				add({ x = x, y = a.balconyY, z = z, side = "Balcony", tier = 0, tx = focusX, tz = focusZ })
 			end
 			at += step
 		end
@@ -139,18 +149,17 @@ end
 
 -- The crowd for a layout: { members, step (the row step used), tiers, balcony }.
 function CrowdPlan.build(layout: any, cfg: any): any
-	local a = layout.arena
-	local stageZ = (a.thrust.z0 + a.thrust.z1) / 2
+	local focusX, focusZ = CrowdPlan.focusPoint(layout)
 	local function finish(list: { any }): { any }
 		local out = {}
 		local near, far = math.huge, 0
 		for _, m in list do
-			local dist = math.sqrt((m.x - a.focus.x) ^ 2 + (m.z - stageZ) ^ 2)
+			local dist = math.sqrt((m.x - focusX) ^ 2 + (m.z - focusZ) ^ 2)
 			near, far = math.min(near, dist), math.max(far, dist)
 		end
 		for i, m in list do
-			local dist = math.sqrt((m.x - a.focus.x) ^ 2 + (m.z - stageZ) ^ 2)
-			local jitter = (noise(i, 1) - 0.5) * 16 -- +-8 degrees
+			local dist = math.sqrt((m.x - focusX) ^ 2 + (m.z - focusZ) ^ 2)
+			local jitter = (noise(i, 1) - 0.5) * (cfg.YawJitter or 0) * 2 -- cfg.YawJitter degrees either way (0: everyone faces the focus point)
 			table.insert(out, {
 				id = ("Fan_%03d"):format(i),
 				x = m.x,

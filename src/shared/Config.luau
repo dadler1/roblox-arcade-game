@@ -41,6 +41,7 @@ Config.ArenaCrowd = {
 	Tag = "ArenaCrowd", -- on the Model that holds the fans (a CutoverTag while the arena is staged)
 	Templates = { "CrowdFanA", "CrowdFanB" }, -- ArcadeKit meshes, one MeshPart each
 	Height = 3.9, -- studs a fan stands with its arms up (before its own 0.92 to 1.08 scale)
+	YawJitter = 0, -- degrees either way a fan may turn off the focus point (0: every fan faces the middle of the stage; Daniel, 2026-11-02, fans must not look off-centre)
 	MinSpacing = 2.4, -- studs between fans in a row; the plan widens it until the crowd fits the budget
 	BalconyMax = 36, -- fans on the balcony, in one row along its inner rail
 	BalconyMinStep = 5.5,

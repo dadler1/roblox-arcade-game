@@ -86,20 +86,23 @@ return function(t)
 	t.check(("no fan stands on an NPC crowd spot (nearest %.2f)"):format(nearestSpot), nearestSpot >= 1.7 - 1e-9)
 	t.equal("the 36 NPC crowd spots are untouched", #layout.hooks.crowdSpots, 36)
 
-	-- They face the middle of the stage, give or take the jitter.
-	local stageZ = (a.thrust.z0 + a.thrust.z1) / 2
-	local worst = 0
+	-- Every fan faces the middle of the stage: the point between the two stage marks, where the contestants stand and the
+	-- cutscene cameras look (MogShots.context). Checked from the yaw as a facing vector (a CFrame turned by `yaw` about Y looks
+	-- along (-sin, -cos) when the mesh's front is -Z), so it does not share CrowdPlan's own maths. Daniel, 2026-11-02: no fan may
+	-- look off-centre; the limit is 3 degrees, and the default jitter is 0.
+	local marks = layout.hooks.stageMarks
+	local focusX, focusZ = (marks[1].x + marks[2].x) / 2, (marks[1].z + marks[2].z) / 2
+	local worst, sum = 0, 0
 	for _, m in members do
-		local want = math.deg(math.atan2(-(a.focus.x - m.x), -(stageZ - m.z)))
-		local diff = math.abs((m.yaw - want + 180) % 360 - 180)
-		worst = math.max(worst, diff)
+		local fx, fz = -math.sin(math.rad(m.yaw)), -math.cos(math.rad(m.yaw))
+		local dx, dz = focusX - m.x, focusZ - m.z
+		local len = math.sqrt(dx * dx + dz * dz)
+		local err = math.deg(math.acos(math.clamp((fx * dx + fz * dz) / len, -1, 1)))
+		worst = math.max(worst, err)
+		sum += err
 	end
-	t.check(("every fan faces the stage within 8 degrees (worst %.1f)"):format(worst), worst <= 8.0001)
-	local varied = {}
-	for _, m in members do
-		varied[math.floor(m.yaw)] = true
-	end
-	t.check("the jitter makes the rows uneven", next(varied) ~= nil and #members > 50)
+	t.check(("every fan faces the stage centre within 3 degrees (worst %.2f, mean %.2f)"):format(worst, sum / #members), worst <= 3)
+	t.check("the configured jitter fits that limit", (cfg.YawJitter or 0) <= 2)
 
 	-- Nothing stands near a balcony camera spot or where a ramp lands.
 	for _, m in members do
