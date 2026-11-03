@@ -204,8 +204,24 @@ return function(t)
 		end
 		t.deepEqual("the solo game types are the configured one-seat games", expect.soloTypes, solo)
 		t.check("the first hint is a game the first steps guide to", table.find(Config.FirstSteps.Games, expect.firstHintType) ~= nil)
-		t.check("the Prize Hall must be brighter than the arcade look", expect.hallBrightnessMin > Config.ArcadeLook.Brightness)
+		local hallTint = Config.ArcadeLook.RoomTints.PrizeHall
 		t.check("the arcade look is inside the loop limit", Config.ArcadeLook.Brightness <= expect.loopBrightnessMax)
+		t.check("the Prize Hall is dark too: inside the same limit", hallTint.Brightness <= expect.loopBrightnessMax)
+		t.check(
+			"the Prize Hall's brightness matches the arcade's within the rehearsal's tolerance",
+			math.abs(hallTint.Brightness - Config.ArcadeLook.Brightness) <= expect.hallBrightnessTolerance
+		)
+		local function redMinusBlue(c)
+			return c.R - c.B
+		end
+		t.check(
+			"the Prize Hall's tint is warmer than the arcade's by what the rehearsal expects",
+			redMinusBlue(hallTint.Ambient) - redMinusBlue(Config.ArcadeLook.Ambient) >= expect.hallWarmerBy
+		)
+		t.check(
+			"the Prize Hall's ambient is dark",
+			0.2126 * hallTint.Ambient.R + 0.7152 * hallTint.Ambient.G + 0.0722 * hallTint.Ambient.B <= expect.hallAmbientMaxLuminance
+		)
 		t.equal("the wheel prompt text is the venue's", expect.wheelPrompt, "Open / Prize Wheels")
 	end)
 

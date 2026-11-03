@@ -14,7 +14,7 @@ Applies to: every change to UI screens, HUD, signs, world text, art direction, m
 6. **Copy speaks to the player.** Active voice, short, kid-friendly, errors and empty states that guide ("Not enough tickets: win 20 more at Snake"), not blame.
 7. **Process: tokens first, then critique.** Before building, write a compact token set (colour, type, spacing, principles) and check it against the brief for generic defaults; after building, critique the result against that set and fix, instead of shipping the first version.
 8. **Quality floor.** Works at all three sizes, visible focus/selection, accessible contrast, harmonious colour, no overlap (see the no-overlap protocol).
-9. **Generic defaults to avoid** (the skill lists these AI-design clichés): the same cream-and-terracotta palette on everything, identical card grids, eyebrow labels on every heading, gradient hero numbers, decorative icons without meaning. **Check on our own work:** cream with coral is the Prize Hall's sub-aesthetic by decision (Daniel liked it there; `docs/venue-aesthetic-map.md` makes the Prize Hall the only cream zone) and must stay there only; if it appears anywhere else, treat it as this cliché.
+9. **Generic defaults to avoid** (the skill lists these AI-design clichés): the same cream-and-terracotta palette on everything, identical card grids, eyebrow labels on every heading, gradient hero numbers, decorative icons without meaning. **Check on our own work:** cream with coral is no zone's look any more (Daniel, 2026-11-02: the Prize Hall is dimmed and restyled to match the arcade, and no room gets cream; `docs/venue-aesthetic-map.md`); if a cream or cream-and-coral plate or palette appears anywhere, treat it as this cliché.
 
 ## How to report
 

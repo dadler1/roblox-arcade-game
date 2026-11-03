@@ -1122,9 +1122,31 @@ Config.Tournament = {
 -- The Arcade's client-side darkness (ArcadeLook): the lighting while a player
 -- stands inside Bounds, faded over FadeSeconds. Outside, the lighting is
 -- whatever the venue set. Margin keeps the edge from flickering.
+--
+-- Exclude lists rooms inside Bounds that keep the venue's own (bright) lighting: none today. Rooms are rooms inside
+-- Bounds that wear the dark look with their own tint (Daniel 2026-11-02: the Prize Hall joins the neon arcade, dark,
+-- a touch warmer: coral and honey neon instead of the Arcade's violet). Each is { Shape, Ambient, OutdoorAmbient,
+-- Brightness }; the shape comes from the layout (`arcadeRooms`), the tint from the table below. Same fade, same margin.
+local arcadeLayout = VenueLayout.get(Config.Venue.Layout)
+local roomTints = {
+	PrizeHall = {
+		Ambient = Color3.fromRGB(88, 58, 82), -- warmer than the Arcade's (62, 52, 92): red over blue, a little more light
+		OutdoorAmbient = Color3.fromRGB(88, 58, 82),
+		Brightness = 1.4, -- the Arcade is 1.3: the prizes need to read, the room stays clearly dark
+	},
+}
+local arcadeRooms = {}
+for name, shape in arcadeLayout.arcadeRooms or {} do
+	local tint = roomTints[name]
+	if tint then
+		arcadeRooms[name] = { Shape = shape, Ambient = tint.Ambient, OutdoorAmbient = tint.OutdoorAmbient, Brightness = tint.Brightness }
+	end
+end
 Config.ArcadeLook = {
-	Bounds = VenueLayout.get(Config.Venue.Layout).arcadeBounds,
-	Exclude = VenueLayout.get(Config.Venue.Layout).arcadeExclude, -- bright rooms inside Bounds (the Prize Hall)
+	Bounds = arcadeLayout.arcadeBounds,
+	Exclude = arcadeLayout.arcadeExclude, -- bright rooms inside Bounds (none since the Prize Hall went neon)
+	Rooms = arcadeRooms, -- dark rooms with their own tint (the Prize Hall)
+	RoomTints = roomTints, -- the tints by room name (a spec builds Rooms from another layout with them)
 	Margin = 3,
 	CheckSeconds = 0.25,
 	FadeSeconds = 1,

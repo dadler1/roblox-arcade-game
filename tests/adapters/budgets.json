@@ -1,14 +1,14 @@
 {
   "format": "rbxtest-budgets-1",
-  "note": "Paths are below Workspace.Venue after the cutover. Numbers come from docs/arcade-redesign.md section 5; baseline is the last accepted measurement, taken in the rehearsal of 2026-11-02 on the staged venue (growth past it by more than baselineTolerance fails; raise it when a stage adds parts on purpose).",
+  "note": "Paths are below Workspace.Venue after the cutover. Numbers come from docs/arcade-redesign.md section 5; baseline is the last accepted measurement, taken in the rehearsal of 2026-11-02 on the staged venue (raised after the Prize Hall neon restyle: +24 parts, +3 spot lights) (growth past it by more than baselineTolerance fails; raise it when a stage adds parts on purpose).",
   "tolerance": 0,
   "baselineTolerance": 0.05,
   "meshTriangles": 500,
   "budgets": [
-    { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "parts", "max": 1900, "baseline": 1757 },
-    { "id": "arcade_lights", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "lights", "max": 18, "baseline": 14 },
+    { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "parts", "max": 1900, "baseline": 1781 },
+    { "id": "arcade_lights", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "lights", "max": 18, "baseline": 17 },
     { "id": "venue_guis", "path": "", "metric": "guis", "max": 90, "baseline": 76 },
-    { "id": "venue_parts", "path": "", "metric": "parts", "max": 5000, "baseline": 3223 },
+    { "id": "venue_parts", "path": "", "metric": "parts", "max": 5000, "baseline": 3247 },
     { "id": "arena_parts", "path": "Arcade/MogArena", "exclude": ["Arcade/MogArena/Fans"], "metric": "parts", "max": 500, "baseline": 452 },
     { "id": "arena_lights", "path": "Arcade/MogArena", "exclude": ["Arcade/MogArena/Fans"], "metric": "lights", "max": 12, "baseline": 12 },
     { "id": "crowd_parts", "path": "Arcade/MogArena/Fans", "metric": "parts", "max": 160, "baseline": 159 }

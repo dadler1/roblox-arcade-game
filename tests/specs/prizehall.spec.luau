@@ -364,7 +364,7 @@ return function(t)
 			labels += 1
 		end
 	end
-	t.equal("with a label on each face", labels, 2)
+	t.equal("with a Text label and a Shadow label on each face (a neon plate; VenueWheel writes the winner into every label)", labels, 4)
 	local hub = corner.Wheel.Hub
 	t.check(
 		"the wheel's disc is at the plan's place and height",
@@ -417,8 +417,8 @@ return function(t)
 	for _, p in plan.panels do
 		t.check(("the panel %q names an accent the style knows"):format(p.text), SignStyle.Accents[p.accent] ~= nil)
 	end
-	-- The theme follows the zone the sign stands in: the Prize Hall's signs are cream and stand inside the PrizeHall polygon (or
-	-- on its wall), everything else, the photo corner included, is neon and stands outside it
+	-- The theme follows the zone the sign stands in. Since Daniel's decision of 2026-11-02 no zone is cream: every sign in the
+	-- Prize Hall is neon like the arcade's (the cream theme is reserved), and the photo corner's are neon too
 	local partAt = {}
 	for _, p in plan.parts do
 		partAt[p.name] = p
@@ -437,29 +437,31 @@ return function(t)
 		local theme = SignStyle.themeFor(board.zone)
 		families[theme] += 1
 		t.check(("the text %q stands in its zone %s"):format(tx.text, board.zone), inZone(board.zone, host.x, host.z))
-		t.equal(
-			("the text %q (%s) gets %s"):format(tx.text, board.zone, if board.zone == "PrizeHall" then "cream" else "neon"),
-			theme,
-			if board.zone == "PrizeHall" then "cream" else "neon"
-		)
-		if theme == "cream" then
-			t.equal(("the cream text %q is in the Prize Hall"):format(tx.text), board.zone, "PrizeHall")
-			t.check(
-				("the cream text %q is not inside the photo corner or the plaza"):format(tx.text),
-				not B.contains(polys.PhotoRest, host.x, host.z) and not B.contains(polys.EntrancePlaza, host.x, host.z)
-			)
-		end
+		t.equal(("the text %q (%s) is neon"):format(tx.text, board.zone), theme, "neon")
+		t.equal(("the text %q's plate is the neon navy"):format(tx.text), board.area, SignStyle.NeonBase)
 	end
 	for _, p in plan.panels do
 		local m = meshAt[p.host]
 		local theme = SignStyle.themeFor(p.zone)
 		families[theme] += 1
 		t.check(("the panel %q (%s) stands in its zone"):format(p.text, p.host), inZone(p.zone, m.x, m.z))
-		t.equal(("the panel %q is cream only in the Prize Hall"):format(p.text), theme == "cream", p.zone == "PrizeHall")
+		t.equal(("the panel %q (%s) is neon: no zone is cream"):format(p.text, p.zone), theme, "neon")
 	end
-	t.check("the plan has both cream (the counter, banner, board, wheel) and neon (the photo corner) signs", families.cream >= 6 and families.neon >= 4)
-	t.equal("the counter's PRIZES panels are cream", SignStyle.themeFor(plan.panels[1].zone), "cream")
+	t.check("every sign in the plan is neon (the counter, banner, board, wheel, odds and the photo corner)", families.cream == 0 and families.neon >= 10)
+	t.equal("the counter's PRIZES panels are neon", SignStyle.themeFor(plan.panels[1].zone), "neon")
 	t.equal("the photo booths' PHOTOS panels are neon", SignStyle.themeFor(plan.panels[4].zone), "neon")
+	local hallSigns = 0
+	for _, tx in plan.texts do
+		if SignStyle.Boards[tx.board].zone == "PrizeHall" then
+			hallSigns += 1
+		end
+	end
+	for _, p in plan.panels do
+		if p.zone == "PrizeHall" then
+			hallSigns += 1
+		end
+	end
+	t.check("the Prize Hall has its signs (PRIZES x3, PRIZE HALL, TICKETS, PRIZE WHEELS x2, odds), all neon", hallSigns >= 8)
 	for _, tx in plan.texts do
 		if tx.text == "PHOTOS" or tx.text == "SMILE!" then
 			t.equal(("%q (photo corner) is neon"):format(tx.text), SignStyle.themeFor(SignStyle.Boards[tx.board].zone), "neon")
@@ -473,7 +475,11 @@ return function(t)
 			signLabels += 1
 		end
 	end
-	t.equal("the wheel's Sign keeps a TextLabel on both faces under it (VenueWheel writes a Legendary winner there)", signLabels, 2)
+	t.equal(
+		"the wheel's Sign keeps its TextLabels on both faces under it, shadow and text (VenueWheel writes a Legendary winner into all of them)",
+		signLabels,
+		4
+	)
 	local plates = 0
 	for _, d in dressModel:GetDescendants() do
 		if d:IsA("Part") and string.sub(d.Name, 1, 10) == "SignPlate_" then
@@ -484,7 +490,18 @@ return function(t)
 	t.equal("one plate part for every text in the plan", plates, #plan.texts - 2) -- (the two wheel-sign plates live in the PrizeCorner model)
 	for _, d in dressModel:GetDescendants() do
 		if d:IsA("Part") and d.Name == "Banner_Board" then
-			t.check("the banner board is a coloured frame, not black", d.Color.R > 0.5)
+			-- the board is the deep navy of a neon plate and the plate FILLS it (the old rule was a coral frame round a cream plate)
+			t.equal("the banner board is the neon navy", d.Color, SignStyle.NeonBase)
+			local plate = d:FindFirstChild("SignPlate_Back")
+			t.check(
+				"and its plate fills it (at least 90 percent of its width and 80 percent of its height)",
+				plate ~= nil and plate.Size.X >= d.Size.X * 0.9 and plate.Size.Y >= d.Size.Y * 0.8
+			)
+			local frameTop = dressModel:FindFirstChild("Banner_FrameTop", true)
+			t.check(
+				"and is framed by a coral neon tube, so it is not a bare dark rectangle",
+				frameTop ~= nil and frameTop.Material == roblox.Enum.Material.Neon and frameTop.Color.R > 0.9
+			)
 		end
 	end
 
@@ -505,7 +522,7 @@ return function(t)
 			"Reserved_Claw_" .. i .. " is still there with its attributes",
 			plate ~= nil and plate:GetAttribute("Reserved") == true and plate:GetAttribute("GameType") == "Claw"
 		)
-		t.check("and is a plain warm platform", plate ~= nil and plate.Transparency == 0 and plate.Color.R > 0.9)
+		t.check("and is a plain dark platform (the hall is dim like the arcade)", plate ~= nil and plate.Transparency == 0 and plate.Color.R < 0.5)
 	end
 	local wheelBox = root.Zones.BO_PrizeHall:FindFirstChild("Landmark_PrizeWheels")
 	t.check("the blockout's wheel box goes invisible and stops colliding", wheelBox ~= nil and wheelBox.Transparency == 1 and not wheelBox.CanCollide)
@@ -521,7 +538,10 @@ return function(t)
 			warm += 1
 		end
 	end
-	t.check("the Prize Hall's floor is warm", warm >= 1)
+	t.check(
+		"the Prize Hall's floor is dark plum (dimmed to match the arcade)",
+		warm >= 1 and Dress.FloorColors.PrizeHall.R < 0.3 and Dress.FloorColors.PrizeHall.G < 0.2
+	)
 	local warmWalls, otherWalls = 0, 0
 	for _, d in root.Shell:GetChildren() do
 		local wall = string.match(d.Name, "^Wall_(%a+)_%d+$")
@@ -530,6 +550,6 @@ return function(t)
 			otherWalls += if d.Color ~= Dress.WallColor then 1 else 0
 		end
 	end
-	t.check("the hall's own walls (north, west, plaza side) are warm", warmWalls >= 3 and otherWalls == 0)
+	t.check("the hall's own walls (north, west, plaza side) are dark plum", warmWalls >= 3 and otherWalls == 0 and Dress.WallColor.R < 0.3)
 	t.equal("every hook of the layout is still there", table.concat(VenueV2.missing(root), ", "), "")
 end

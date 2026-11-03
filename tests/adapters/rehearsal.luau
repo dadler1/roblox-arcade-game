@@ -29,8 +29,13 @@ local EXPECT = {
 	firstHintType = "Snake", -- the nearest free solo cabinet from the spawn
 	wheelIds = { "Basic", "Epic", "SuperEpic" },
 	soloTypes = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true },
-	hallBrightnessMin = 1.8, -- the Prize Hall: bright
-	loopBrightnessMax = 1.5, -- the arcade loop: the dark look (Config.ArcadeLook.Brightness = 1.3)
+	-- The zone grade (Daniel, 2026-11-02: the Prize Hall is dimmed to match the arcade). Before it, the hall was bright
+	-- (brightness 2.0, ambient 130/120/130, the venue's own) against the loop's 1.3 and (62, 52, 92). Now both are the
+	-- dark look; the hall is the same brightness within a tolerance and a touch warmer (more red against blue).
+	loopBrightnessMax = 1.5, -- the arcade loop and the Prize Hall: the dark look (Config.ArcadeLook.Brightness = 1.3, the hall's 1.4)
+	hallBrightnessTolerance = 0.2, -- the hall's brightness is within this of the loop's
+	hallWarmerBy = 0.08, -- (red - blue) of the hall's ambient exceeds the loop's by at least this (0 to 1 scale; configured 0.14)
+	hallAmbientMaxLuminance = 0.3, -- and the hall's ambient is dark (the venue's own is about 0.5)
 	beatToleranceMs = 25, -- every cutscene beat starts this close to its plan (the spread between clients must stay under 200 ms; the reveal lead gives the first beat of a read the same headroom as the others)
 	beatSteadyMs = 25, -- the beats counted as late in the report line
 	beatsMin = 5,
@@ -774,7 +779,7 @@ P.client_world = {
 			ctx.add(Assets.audit("assets", collected, loaded))
 		end
 
-		-- The zone grade: bright in the Prize Hall, the dark look in the loop.
+		-- The zone grade: the Prize Hall wears the dark look with a warmer tint, like the loop.
 		local Lighting = service("Lighting")
 		local function floorOf(zone: string): BasePart?
 			local z = venue and venue.Zones and venue.Zones:FindFirstChild("BO_" .. zone)
@@ -795,16 +800,28 @@ P.client_world = {
 		standAt(floorOf("VideoAlley"))
 		task.wait(3)
 		local loop = { brightness = Lighting.Brightness, ambient = Lighting.Ambient }
+		local function warmth(c: Color3): number
+			return c.R - c.B
+		end
+		local function luminance(c: Color3): number
+			return 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B
+		end
+		local warmerBy = warmth(hall.ambient) - warmth(loop.ambient)
 		ctx.check(
 			"zone_grade",
-			hall.brightness >= EXPECT.hallBrightnessMin and loop.brightness <= EXPECT.loopBrightnessMax,
-			("Prize Hall brightness %.2f (warm ambient %s), arcade loop %.2f (ambient %s)"):format(
+			math.abs(hall.brightness - loop.brightness) <= EXPECT.hallBrightnessTolerance
+				and hall.brightness <= EXPECT.loopBrightnessMax
+				and loop.brightness <= EXPECT.loopBrightnessMax
+				and warmerBy >= EXPECT.hallWarmerBy
+				and luminance(hall.ambient) <= EXPECT.hallAmbientMaxLuminance,
+			("Prize Hall brightness %.2f (ambient %s, %.2f warmer than the loop), arcade loop %.2f (ambient %s): both dark"):format(
 				hall.brightness,
 				tostring(hall.ambient),
+				warmerBy,
 				loop.brightness,
 				tostring(loop.ambient)
 			),
-			{ hallBrightness = hall.brightness, loopBrightness = loop.brightness }
+			{ hallBrightness = hall.brightness, loopBrightness = loop.brightness, hallWarmerBy = warmerBy, hallAmbientLuminance = luminance(hall.ambient) }
 		)
 		local backRoot = rootOf(player)
 		if spawnAt and backRoot then

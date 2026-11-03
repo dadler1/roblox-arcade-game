@@ -1,7 +1,8 @@
 --!nonstrict
 -- The venue's zone aesthetic map (docs/venue-aesthetic-map.md, src/shared/ZoneAesthetics.luau): every zone of the
--- redesign layout has exactly one sub-aesthetic, no unknown zones, every sign theme is one SignStyle knows, the Prize
--- Hall is the only cream zone, the grade hints agree with the layout, the palette tokens exist, and the doc's tables
+-- redesign layout has exactly one sub-aesthetic, no unknown zones, every sign theme is one SignStyle knows, no zone is
+-- cream (the cream theme is reserved; the Prize Hall is neon since Daniel's decision of 2026-11-02), the grade hints
+-- agree with the layout, the palette tokens exist, and the doc's tables
 -- agree with the data. Also checks that the agents and CLAUDE.md point at the map and at the design review lens.
 
 local fs = require("@lune/fs")
@@ -53,7 +54,7 @@ return function(t)
 	for _, theme in Zones.SignThemes do
 		known[theme] = true
 	end
-	t.check("the known sign themes are neon and cream (SignStyle's names)", known.neon and known.cream and #Zones.SignThemes == 2)
+	t.check("the known sign themes are neon and the reserved cream (SignStyle's names)", known.neon and known.cream and #Zones.SignThemes == 2)
 
 	-- Zones ----------------------------------------------------------------------------------------------------------------
 	local layoutZones = 0
@@ -80,9 +81,9 @@ return function(t)
 		t.check("sub-aesthetic " .. id .. " is used by at least one zone", used[id] == true)
 	end
 
-	-- The Prize Hall is the only cream zone.
+	-- No zone is cream: the cream theme is reserved (docs/venue-aesthetic-map.md section 8, Daniel 2026-11-02).
 	for name in Zones.Zones do
-		t.equal(name .. " sign theme", Zones.signThemeFor(name), if name == "PrizeHall" then "cream" else "neon")
+		t.equal(name .. " sign theme is neon (no zone is cream)", Zones.signThemeFor(name), "neon")
 	end
 	local creamSubs = 0
 	for _, sub in Zones.Subs do
@@ -90,7 +91,12 @@ return function(t)
 			creamSubs += 1
 		end
 	end
-	t.equal("exactly one sub-aesthetic is cream", creamSubs, 1)
+	t.equal("no sub-aesthetic is cream; the cream theme is reserved", creamSubs, 0)
+	t.check("the reserved themes list names cream", table.find(Zones.ReservedThemes, "cream") ~= nil)
+	t.equal("the Prize Hall is neon like the arcade", Zones.signThemeFor("PrizeHall"), "neon")
+	t.equal("the Prize Hall is in the night family (dimmed to match the arcade)", Zones.infoFor("PrizeHall").family, "night")
+	t.equal("the Prize Hall's grade is the dark-warm one", Zones.gradeFor("PrizeHall"), "darkWarm")
+	t.check("the Prize Hall's identity is a warm neon (coral)", Zones.accentFor("PrizeHall") == "Coral" and Zones.infoFor("PrizeHall").warmth == "warm")
 	t.equal("an unknown zone gets the arcade default, neon", Zones.signThemeFor("NoSuchZone"), "neon")
 
 	-- SignStyle agrees (read only): its zone themes are the same names.
@@ -203,6 +209,13 @@ return function(t)
 
 		for _, word in { "ZoneAesthetics.luau", "## 5. Thresholds", "## 6. Do and don't", "## 7. Review checklist", "## 8. Open questions" } do
 			t.check(DOC .. " has " .. word, doc:find(word, 1, true) ~= nil)
+		end
+		-- Daniel's answers of 2026-11-02 are recorded, the lobby question is marked unanswered, and no stale rule remains.
+		t.check(DOC .. " records that the Prize Hall was dimmed to match the arcade", doc:find("dim the prize hall to match the arcade", 1, true) ~= nil)
+		t.check(DOC .. " records that no other room gets cream", doc:find("no other room gets cream", 1, true) ~= nil)
+		t.check(DOC .. " marks the lobby question as unanswered", doc:find("*Still unanswered.*", 1, true) ~= nil)
+		for _, stale in { "`cream` only in the Prize Hall", "the only warm cream room", "outside the Prize Hall.", "Cream is a room, not a leak" } do
+			t.check(DOC .. " no longer says " .. stale, doc:find(stale, 1, true) == nil)
 		end
 	end
 

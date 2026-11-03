@@ -3,25 +3,28 @@
 -- plus tiny lookups, no instances, so Lune can test it and a builder, a sign dresser or a zone-grade script can ask
 -- "what does this zone look like?" instead of choosing for itself.
 --
---   Subs    the 15 sub-aesthetics: name, family, sign theme ("neon" or "cream": the names SignStyle uses), identity
+--   Subs    the 15 sub-aesthetics: name, family, sign theme ("neon", or the reserved "cream": SignStyle's names), identity
 --           colour (`accent`), palette token names (identity colour first), warmth hint, and a short mood
 --   Zones   every zone of VenueLayout.get("redesign").zones -> { sub, grade }; `grade` is the VenueLayout grade name
 --           (the EntrancePlaza has no grade entry of its own and stays "dark" like the Arcade)
 --   Tokens  the palette token names a sub may use: the VenueStyle keys, the redesign's tokens (docs/arcade-redesign.md
 --           section 2) and the Prize Hall's warm tokens (PrizeHallDress, SignStyle.Accents). Names only, no colours
 --
--- A builder asks ZoneAesthetics.signThemeFor(zoneName) for the plate theme: "cream" in the Prize Hall only, "neon"
--- everywhere else. Keep this file, the tables in the doc and tests/specs/zoneaesthetics.spec.luau in step.
+-- A builder asks ZoneAesthetics.signThemeFor(zoneName) for the plate theme: "neon" in every zone. The "cream" theme
+-- is RESERVED: SignStyle keeps the code, no zone uses it (Daniel, 2026-11-02: the Prize Hall is dimmed to match the
+-- arcade and no other room gets cream). Keep this file, the tables in the doc and tests/specs/zoneaesthetics.spec.luau
+-- in step.
 
 local ZoneAesthetics = {}
 
--- The sign themes that exist (SignStyle.colors takes "neon" or "cream").
+-- The sign themes that exist (SignStyle.colors takes "neon" or "cream"). "cream" is reserved: no sub-aesthetic uses it.
 ZoneAesthetics.SignThemes = { "neon", "cream" }
+ZoneAesthetics.ReservedThemes = { "cream" }
 
 ZoneAesthetics.Tokens = {
 	VenueStyle = { "Carpet", "Wall", "Body", "Trim", "Magenta", "Cyan", "Purple", "Orange", "Lime", "Sun", "Gold" },
 	Redesign = { "Terrazzo", "MallTeal", "WarmWood", "DinerRed", "Ink" },
-	PrizeHall = { "Cream", "Peach", "Coral", "HoneyWood", "Teal", "Pink" },
+	PrizeHall = { "Cream", "Peach", "Coral", "HoneyWood", "Teal", "Pink" }, -- (Cream and HoneyWood: the generated counter's and shelves' own colours; no plate is cream)
 	Common = { "White" },
 }
 
@@ -91,11 +94,11 @@ ZoneAesthetics.Subs = {
 	},
 	prizeHall = {
 		name = "Prize Hall",
-		family = "daylight",
-		mood = "warm, rewarding, a destination",
-		signTheme = "cream",
+		family = "night",
+		mood = "warm neon, rewarding, spotlit prizes, a destination",
+		signTheme = "neon",
 		accent = "Coral",
-		palette = { "Coral", "Cream", "Peach", "HoneyWood", "Teal", "Pink" },
+		palette = { "Coral", "Peach", "Pink", "Teal", "Carpet", "Wall", "Trim", "Ink", "HoneyWood" },
 		warmth = "warm",
 	},
 	boardCafe = {
@@ -171,7 +174,7 @@ ZoneAesthetics.Zones = {
 	EntrancePlaza = { sub = "arcadeNeon", grade = "dark" },
 	Raceway = { sub = "raceway", grade = "racingBlue" },
 	PhotoRest = { sub = "photoPop", grade = "softPink" },
-	PrizeHall = { sub = "prizeHall", grade = "warm" },
+	PrizeHall = { sub = "prizeHall", grade = "darkWarm" },
 	SportsCourt = { sub = "sportsCourt", grade = "cyan" },
 	RetroCorner = { sub = "retroCrt", grade = "sunYellow" },
 	Backstage = { sub = "mogStage", grade = "dim" },
@@ -198,8 +201,8 @@ function ZoneAesthetics.infoFor(zone: string?)
 	return sub and ZoneAesthetics.Subs[sub]
 end
 
--- The sign-plate theme for a zone: "cream" in the Prize Hall, "neon" everywhere else (also for a name the map does not
--- know: the arcade side is the default, as in SignStyle.themeFor).
+-- The sign-plate theme for a zone: "neon" everywhere (also for a name the map does not know: the arcade side is the
+-- default, as in SignStyle.themeFor).
 function ZoneAesthetics.signThemeFor(zone: string?): string
 	local info = ZoneAesthetics.infoFor(zone)
 	return info and info.signTheme or "neon"

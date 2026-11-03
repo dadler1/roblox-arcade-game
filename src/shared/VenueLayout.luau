@@ -473,6 +473,7 @@ layouts.current = {
 	},
 	arcadeBounds = rect(60, 200, -160, 100),
 	arcadeExclude = {},
+	arcadeRooms = {},
 }
 
 -- The generators for slots (docs/venue-layout-v2.md section 6). Each returns { x, z, yaw } entries.
@@ -922,7 +923,7 @@ local function buildRedesign()
 			{ "Arcade", "dark" },
 			{ "EntranceTunnel", "magenta" },
 			{ "Raceway", "racingBlue" },
-			{ "PrizeHall", "warm" },
+			{ "PrizeHall", "darkWarm" },
 			{ "PhotoRest", "softPink" },
 			{ "SportsCourt", "cyan" },
 			{ "VideoAlley", "blackLight" },
@@ -1119,10 +1120,12 @@ local function buildRedesign()
 			DomeRing = { x = 100, y = 64, z = -58 },
 			SkyTower = { x = -78, z = -150 },
 		},
-		-- The Arcade polygon's box, for the dark look (Config keeps a rectangle), and the bright room
-		-- cut out of it: the Prize Hall POLYGON, not its box.
+		-- The Arcade polygon's box, for the dark look (Config keeps a rectangle). No room is cut out of it any
+		-- more (the Prize Hall was, while it was the one bright room; Daniel 2026-11-02: it joins the neon
+		-- arcade). The Prize Hall POLYGON is a tinted room instead: dark like the Arcade, a touch warmer.
 		arcadeBounds = VenueLayout.polygonBox(zones.Arcade),
-		arcadeExclude = { zones.PrizeHall },
+		arcadeExclude = {},
+		arcadeRooms = { PrizeHall = zones.PrizeHall },
 	}
 end
 

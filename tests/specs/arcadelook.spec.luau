@@ -69,4 +69,14 @@ return function(t)
 	-- The venue's default ambient (130, 120, 130) has a luminance of about 0.5.
 	t.check("the tint is darker than the venue's default ambient", luminance(Config.ArcadeLook.Ambient) < 0.45)
 	t.check("the tint fades over a positive time", Config.ArcadeLook.FadeSeconds > 0 and Config.ArcadeLook.CheckSeconds > 0)
+
+	-- The Prize Hall's room tint (Daniel, 2026-11-02): dark like the Arcade, a touch warmer.
+	local hall = Config.ArcadeLook.RoomTints.PrizeHall
+	t.check("the hall's tint is darker than the venue's default ambient too", luminance(hall.Ambient) < 0.45)
+	t.check(
+		"the hall's tint is warmer than the Arcade's (more red against blue)",
+		hall.Ambient.R - hall.Ambient.B > Config.ArcadeLook.Ambient.R - Config.ArcadeLook.Ambient.B
+	)
+	t.check("the hall's brightness is close to the Arcade's", math.abs(hall.Brightness - Config.ArcadeLook.Brightness) <= 0.2)
+	t.check("no room is bright: nothing is cut out of the look", #Config.ArcadeLook.Exclude == 0)
 end

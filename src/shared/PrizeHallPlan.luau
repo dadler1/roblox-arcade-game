@@ -29,6 +29,11 @@
 --   photo     two photo booths, a selfie backdrop, benches and vending machines in the photo corner
 --   mascot    the ticket mascot on its round kiosk, in the plaza island
 --
+-- The look (Daniel, 2026-11-02: the Prize Hall is dimmed to match the arcade; docs/venue-aesthetic-map.md, `prizeHall`):
+-- dark plum surfaces, coral, peach and honey neon trim on the wall, the shelves, the wheel's dais and the signs, neon
+-- sign plates, and three spot lights (wheel, counter, shelves) so the prizes read in a dark room. The generated
+-- counter keeps its own colours and gets lit edges instead of a recolour.
+--
 -- Budgets (docs/arcade-redesign.md section 5): this joins the Arcade's 1,900 parts and 18 lights (it was 1,541 and 8).
 
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
@@ -38,7 +43,7 @@ local ArcadeDressPlan = require(script.Parent:FindFirstChild("ArcadeDressPlan") 
 local PrizeHallPlan = {}
 
 PrizeHallPlan.PartBudget = 345 -- this plan's parts (the wheel's own 22 included): the Arcade had 1,541 of 1,900
-PrizeHallPlan.LightBudget = 8 -- the Arcade had 8 of 18
+PrizeHallPlan.LightBudget = 9 -- the Arcade had 8 of 18; the neon restyle added three spots (wheel, counter, shelves)
 PrizeHallPlan.GuiBudget = 24 -- SurfaceGuis: the venue had 62 of 90
 
 -- What Venue.buildPrizeWheel builds (Hub, Outline, Rim, two wedges a segment, Pointer, Glow, WheelPromptPart).
@@ -117,14 +122,14 @@ local function addWheel(plan: any, layout: any, fy: number)
 	local daisTop = fy + 0.66
 	plan.wheel = { x = lm.x, z = lm.z, y = wy, floorY = fy, promptY = fy + 2, promptZ = lm.z + PrizeHallPlan.WheelPromptReach, radius = 10 }
 	put(plan, "Wheel_Rug", "Wheel", "rug", o, fy + 0.03, 0, 0, 34, 0.06, 34, { shape = "cyl" })
-	put(plan, "Wheel_GlowRing", "Wheel", "neonPeach", o, fy + 0.12, 0, 0, 21, 0.12, 21, { shape = "cyl" })
+	put(plan, "Wheel_GlowRing", "Wheel", "neonCoral", o, fy + 0.12, 0, 0, 21, 0.12, 21, { shape = "cyl" })
 	put(plan, "Wheel_Dais", "Wheel", "dais", o, fy + 0.36, 0, 0, 20, 0.6, 20, { shape = "cyl" })
 	-- the backing the wheel stands against (the claw ring sees its back), a neon ring behind it and two posts
 	put(plan, "Wheel_BackPlate", "Wheel", "plateWarm", o, wy, 0, -1.1, 19.6, 19.6, 0.5, { shape = "cylz" })
-	put(plan, "Wheel_BackRing", "Wheel", "neonPeach", o, wy, 0, -1.5, 20.6, 20.6, 0.3, { shape = "cylz" })
+	put(plan, "Wheel_BackRing", "Wheel", "neonCoral", o, wy, 0, -1.5, 20.6, 20.6, 0.3, { shape = "cylz" })
 	local postTop = 15.4
 	for side, u in { -10.8, 10.8 } do
-		put(plan, "Wheel_Post" .. side, "Wheel", "wood", o, (daisTop + postTop) / 2, u, -1.1, 1.4, postTop - daisTop, 1.4, { shape = "cyl" })
+		put(plan, "Wheel_Post" .. side, "Wheel", "plateWarm", o, (daisTop + postTop) / 2, u, -1.1, 1.4, postTop - daisTop, 1.4, { shape = "cyl" })
 		put(plan, "Wheel_PostCap" .. side, "Wheel", "neonPeach", o, postTop + 0.5, u, -1.1, 2.0, 2.0, 2.0, { shape = "ball" })
 	end
 	-- the plinth in front (the odds, in words) and the sign on it. "Sign" is the part the client's VenueWheel turns into
@@ -135,6 +140,13 @@ local function addWheel(plan: any, layout: any, fy: number)
 	table.insert(plan.texts, { part = "Sign", face = "Back", text = "PRIZE WHEELS", board = "wheel" })
 	table.insert(plan.texts, { part = "Sign", face = "Front", text = "PRIZE WHEELS", board = "wheel" })
 	table.insert(plan.texts, { part = "Wheel_Plinth", face = "Back", text = "ODDS SHOWN BEFORE EVERY SPIN", board = "odds" })
+	-- the plinth and the sign are lit objects: a peach neon edge along the plinth's top and the sign's top and bottom, and a
+	-- spot on the plinth (its light also falls on the wheel's face and the dais)
+	put(plan, "Wheel_PlinthGlow", "Wheel", "neonPeach", o, daisTop + 1.4 + 0.07, 0, plinthW, 14.6, 0.14, 1.2)
+	for side, dy in { -1.07, 1.07 } do
+		put(plan, "Wheel_SignGlow" .. side, "Wheel", "neonPeach", o, daisTop + 1.4 + 1.0 + dy, 0, plinthW, 13.4, 0.14, 0.5)
+	end
+	table.insert(plan.lights, { id = "Wheel_Spot", host = "Wheel_Plinth", color = "coral", brightness = 1.3, range = 30 })
 	footprint(plan, "WheelDais", "dais", "PrizeHall", lm.x, lm.z, 20, 20, 0)
 	footprint(plan, "WheelPosts", "solid", "PrizeHall", lm.x, lm.z - 1.1, 22.2, 1.6, 0)
 end
@@ -182,6 +194,9 @@ local function addCounter(plan: any, fy: number)
 		table.insert(plan.panels, { host = id, text = "PRIZES", accent = "coral", zone = "PrizeHall" })
 		local o = at(x, z, yaw)
 		put(plan, id .. "_Collider", "Counter", "hidden", o, fy + 1.8, 0, 0, c.width, 3.6, c.depth, { collide = true })
+		-- the counter keeps its own cream and coral (it is a generated mesh); a coral neon line on the floor along its front
+		-- makes it read as a lit object in the dark room
+		put(plan, id .. "_FloorGlow", "Counter", "neonCoral", o, fy + 0.08, 0, c.depth / 2 + 0.4, c.width - 0.3, 0.1, 0.18)
 		footprint(plan, id, "solid", "PrizeHall", x, z, c.width, c.depth, yaw)
 		table.insert(plan.counter.modules, { id = id, x = x, z = z, yaw = yaw })
 	end
@@ -200,11 +215,15 @@ local function addShelves(plan: any, fy: number)
 		local o = at(s.wallFace - s.depth / 2 - 0.1, z, 270) -- the front looks west, into the hall
 		local id = "Shelf" .. n
 		put(plan, id .. "_Base", "Shelves", "wood", o, fy + 1.1, 0, 0, s.width, 2.2, s.depth, { collide = true })
-		put(plan, id .. "_Back", "Shelves", "cream", o, fy + 6.9, 0, -s.depth / 2 + 0.1, s.width - 0.2, 9.4, 0.2)
+		put(plan, id .. "_Back", "Shelves", "shelfBack", o, fy + 6.9, 0, -s.depth / 2 + 0.1, s.width - 0.2, 9.4, 0.2)
 		for side, u in { -(s.width / 2 - 0.15), s.width / 2 - 0.15 } do
 			put(plan, id .. "_Side" .. side, "Shelves", "woodLight", o, fy + 6.9, u, 0, 0.3, 9.4, s.depth)
 		end
-		put(plan, id .. "_Valance", "Shelves", "coral", o, fy + 12.05, 0, 0.1, s.width + 0.2, 0.9, s.depth + 0.4)
+		put(plan, id .. "_Valance", "Shelves", "plateWarm", o, fy + 12.05, 0, 0.1, s.width + 0.2, 0.9, s.depth + 0.4)
+		-- a neon edge up both front corners: the unit reads as a lit cabinet from across the room
+		for side, u in { -(s.width / 2 + 0.05), s.width / 2 + 0.05 } do
+			put(plan, ("%s_Edge%d"):format(id, side), "Shelves", "neonCoral", o, fy + 6.9, u, s.depth / 2, 0.14, 10.6, 0.14)
+		end
 		put(plan, id .. "_Glow", "Shelves", "neonPeach", o, fy + 11.5, 0, s.depth / 2 + 0.05, s.width - 0.4, 0.15, 0.15)
 		for k, h in s.shelfHeights do
 			put(plan, ("%s_Board%d"):format(id, k), "Shelves", "woodLight", o, fy + h - 0.125, 0, 0.1, s.width - 0.6, 0.25, s.depth - 0.2)
@@ -251,6 +270,8 @@ local function addShelves(plan: any, fy: number)
 		footprint(plan, id, "solid", "PrizeHall", o.x, z, s.width, s.depth, 270)
 		if n == 2 then
 			table.insert(plan.lights, { id = "Shelves_Wash", host = id .. "_Valance", color = "peach", brightness = 1.1, range = 30 })
+		elseif n == 3 then
+			table.insert(plan.lights, { id = "Shelves_Spot", host = id .. "_Valance", color = "honey", brightness = 1.2, range = 24 })
 		end
 	end
 end
@@ -276,20 +297,42 @@ local function addHall(plan: any, layout: any, fy: number)
 	local ceiling = layout.ceilingY.PrizeHall
 	-- wainscot and trim along the north wall (its hall face is at z 45)
 	put(plan, "North_Wainscot", "Hall", "wainscot", at(4, 45.15, 0), fy + 3.4, 0, 0, 86, 6.8, 0.3)
-	put(plan, "North_Trim", "Hall", "neonPeach", at(4, 45.25, 0), fy + 7.0, 0, 0, 86, 0.25, 0.25)
+	put(plan, "North_Trim", "Hall", "neonCoral", at(4, 45.25, 0), fy + 7.0, 0, 0, 86, 0.25, 0.25)
 	-- the PRIZE HALL banner on the wall, left of the wheel from the lobby door
 	local bx, by = -27, fy + 14
 	put(plan, "Banner_Board", "Hall", "frame", at(bx, 45.35, 0), by, 0, 0, 24, 4.2, 0.3)
 	table.insert(plan.texts, { part = "Banner_Board", face = "Back", text = "PRIZE HALL", board = "hall" })
-	put(plan, "Banner_FrameTop", "Hall", "neonPeach", at(bx, 45.55, 0), by + 2.2, 0, 0, 24.6, 0.3, 0.3)
-	put(plan, "Banner_FrameBottom", "Hall", "neonPeach", at(bx, 45.55, 0), by - 2.2, 0, 0, 24.6, 0.3, 0.3)
+	put(plan, "Banner_FrameTop", "Hall", "neonCoral", at(bx, 45.55, 0), by + 2.2, 0, 0, 24.6, 0.3, 0.3)
+	put(plan, "Banner_FrameBottom", "Hall", "neonCoral", at(bx, 45.55, 0), by - 2.2, 0, 0, 24.6, 0.3, 0.3)
 	for side, u in { -12.15, 12.15 } do
-		put(plan, "Banner_FrameSide" .. side, "Hall", "neonPeach", at(bx, 45.55, 0), by, u, 0, 0.3, 4.7, 0.3)
+		put(plan, "Banner_FrameSide" .. side, "Hall", "neonCoral", at(bx, 45.55, 0), by, u, 0, 0.3, 4.7, 0.3)
 	end
 	for _, p in PrizeHallPlan.Pendants do
 		pendant(plan, p[1], p[2], p[3], ceiling, 17.5, "Hall", "neonPeach")
 	end
+	-- The gold door's threshold (docs/venue-aesthetic-map.md section 5, rules 1 and 2): a coral neon tube frame round the
+	-- opening in the glass storefront and a coral LED line across the floor just inside, so the plaza's violet and the hall's
+	-- coral share one element (the neon tube). The storefront runs at 45 degrees; the hall is on its west side.
+	local gate = layout.gates.PrizeEast
+	local wall
+	for _, w in layout.walls do
+		if w.name == "PrizeStorefront" then
+			wall = w
+		end
+	end
+	local dx, dz = wall.points[2][1] - wall.points[1][1], wall.points[2][2] - wall.points[1][2]
+	local len = math.sqrt(dx * dx + dz * dz)
+	dx, dz = dx / len, dz / len -- along the wall, toward the hall's far end
+	local along = math.deg(math.atan2(-dz, dx)) -- the yaw that turns a part's own x onto that direction
+	local half = gate.width / 2
+	local doorH = 10.5
+	for side, s in { -1, 1 } do
+		put(plan, "Gate_Post" .. side, "Hall", "neonCoral", at(gate.x + s * dx * half, gate.z + s * dz * half, 0), fy + doorH / 2, 0, 0, 0.3, doorH, 0.3)
+	end
+	put(plan, "Gate_Lintel", "Hall", "neonCoral", at(gate.x, gate.z, along), fy + doorH + 0.15, 0, 0, gate.width + 0.3, 0.3, 0.3)
+	put(plan, "Gate_FloorStrip", "Hall", "neonCoral", at(gate.x + dz * 1.2, gate.z - dx * 1.2, along), fy + 0.06, 0, 0, gate.width, 0.1, 0.3)
 	table.insert(plan.lights, { id = "Counter_Wash", host = "Pendant_1_Disc", color = "peach", brightness = 1.2, range = 40 })
+	table.insert(plan.lights, { id = "Counter_Spot", host = "Pendant_2_Disc", color = "coral", brightness = 1.2, range = 28 })
 	table.insert(plan.lights, { id = "Pocket_Wash", host = "Pendant_5_Disc", color = "peach", brightness = 1.0, range = 26 })
 end
 
@@ -309,7 +352,7 @@ local function addMuncher(plan: any, fy: number)
 	local board = at(-38.8, m.z, 90)
 	put(plan, "Muncher_Board", "Muncher", "frameTicket", board, fy + 11.4, 0, 0, 6.6, 1.8, 0.2)
 	table.insert(plan.texts, { part = "Muncher_Board", face = "Back", text = "TICKETS", board = "ticket" })
-	put(plan, "Muncher_BoardGlow", "Muncher", "neonPeach", at(-38.7, m.z, 90), fy + 10.4, 0, 0, 6.8, 0.15, 0.15)
+	put(plan, "Muncher_BoardGlow", "Muncher", "neonTicket", at(-38.7, m.z, 90), fy + 10.4, 0, 0, 6.8, 0.15, 0.15)
 	footprint(plan, "Muncher", "solid", "PrizeHall", m.x, m.z, m.width, m.depth, m.yaw)
 end
 

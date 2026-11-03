@@ -2,7 +2,8 @@
 -- Builds a world sign plate (Shared/SignStyle) that fills the sign area of a generated mesh, or a sign board of the
 -- venue's own: ONE thin invisible Part laid on the surface, whose SurfaceGui draws everything: a rounded bezel in the
 -- accent colour, a rounded plate inside it (a soft top-light gradient, so it looks lit) and the name in the theme's
--- font: a cream plate in the Prize Hall, a neon plate (deep navy, glowing identity-colour bezel and lettering) elsewhere. The part is invisible so the gui's rounded corners show the mesh's own panel behind them instead of a square
+-- font: a neon plate (deep navy, glowing identity-colour bezel and lettering) in every zone; the cream plate is kept but
+-- reserved, no zone asks for it (Daniel 2026-11-02). The part is invisible so the gui's rounded corners show the mesh's own panel behind them instead of a square
 -- of another colour. One SurfaceGui per plate (the venue's budget counts those), no extra parts.
 
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
@@ -100,7 +101,7 @@ end
 -- Makes the plate. `opts`:
 --   parent, name, cf (the plate's centre; its +Z is the way the sign faces, as for a station), area = { w, h } (the
 --   mesh's sign area in studs), text, accent (Color3), areaColor (the colour of the mesh's own sign area),
---   zone (the zone the sign stands in: SignStyle.themeFor picks "neon" or "cream"; the default is the arcade, neon),
+--   zone (the zone the sign stands in: SignStyle.themeFor picks the theme, "neon" for every zone; default neon),
 --   font (default: the theme's), faces ({ "Front" } by default; "Back" too for a double-sided board),
 --   minLine (studs; shorten the name if it can't be set this tall), thick, inset, ppsCap
 -- Returns the part and { text, line, look, w, h }.

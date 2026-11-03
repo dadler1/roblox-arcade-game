@@ -187,17 +187,19 @@ return function(t)
 	end
 
 	-- Themes: the sign style follows the zone (docs/quality-lessons.md) -------------------------------------------------------
-	t.equal("the Prize Hall is cream", SignStyle.themeFor("PrizeHall"), "cream")
+	-- Daniel, 2026-11-02: the Prize Hall is dimmed to match the arcade and no other room gets cream. The cream theme stays in
+	-- the code (colors, fontFor, SignPlate) but is reserved: no zone uses it.
+	t.equal("the Prize Hall is neon (it matches the arcade)", SignStyle.themeFor("PrizeHall"), "neon")
 	local creamZones = 0
 	for zone in layout.zones do
 		local theme = SignStyle.themeFor(zone)
-		t.check(zone .. " is a known theme", theme == "cream" or theme == "neon")
+		t.equal(zone .. " is neon: no zone is cream", theme, "neon")
 		if theme == "cream" then
 			creamZones += 1
-			t.equal("only the Prize Hall is cream", zone, "PrizeHall")
 		end
 	end
-	t.equal("exactly one zone is cream", creamZones, 1)
+	t.equal("no zone is cream; the cream theme is reserved", creamZones, 0)
+	t.check("the theme table for zones is empty (nothing is cream)", next(SignStyle.Themes) == nil)
 	t.equal("the photo corner is neon", SignStyle.themeFor("PhotoRest"), "neon")
 	t.equal("a sign with no zone is neon (the arcade)", SignStyle.themeFor(nil), "neon")
 	t.equal("the arcade font for neon", SignStyle.fontFor("neon"), "Arcade")
@@ -262,7 +264,7 @@ return function(t)
 		end
 	end
 	t.equal("a photo-corner sign is neon", plateIn("PhotoRest", SignStyle.Accents.magenta, nil):GetAttribute("Theme"), "neon")
-	t.equal("a Prize Hall sign is cream", plateIn("PrizeHall", SignStyle.Accents.coral, SignStyle.Areas.PrizeCounter.color):GetAttribute("Theme"), "cream")
+	t.equal("a Prize Hall sign is neon", plateIn("PrizeHall", SignStyle.Accents.coral, SignStyle.Areas.PrizeCounter.color):GetAttribute("Theme"), "neon")
 	t.equal("a plate asked for with no zone is neon", plateIn(nil, VenueStyle.Lime, nil):GetAttribute("Theme"), "neon")
 	-- neon plates carry the glow stroke and the shadow
 	local neonPlate = plateIn("Arcade", VenueStyle.Lime, nil)
@@ -271,8 +273,13 @@ return function(t)
 		"a neon plate has a shadow label under its letters and a glow stroke round them",
 		neonGui:FindFirstChild("Shadow", true) ~= nil and neonGui:FindFirstChild("Text", true):FindFirstChildWhichIsA("UIStroke") ~= nil
 	)
-	local creamGui = plateIn("PrizeHall", SignStyle.Accents.coral, SignStyle.Areas.PrizeCounter.color):FindFirstChildWhichIsA("SurfaceGui")
-	t.check("a cream plate has no shadow label", creamGui:FindFirstChild("Shadow", true) == nil)
+	-- the reserved cream theme still builds when a zone is asked to be cream (a test zone, never in the venue)
+	SignStyle.Themes.ReservedTestZone = "cream"
+	local creamPlate = plateIn("ReservedTestZone", SignStyle.Accents.coral, SignStyle.Areas.PrizeCounter.color)
+	SignStyle.Themes.ReservedTestZone = nil
+	t.equal("the reserved cream theme still builds", creamPlate:GetAttribute("Theme"), "cream")
+	t.check("a cream plate has no shadow label", creamPlate:FindFirstChildWhichIsA("SurfaceGui"):FindFirstChild("Shadow", true) == nil)
+	t.check("nothing is left in the zone theme table after the test", next(SignStyle.Themes) == nil)
 
 	-- The built plate -----------------------------------------------------------------------------------------------------
 	local parent = roblox.Instance.new("Folder")

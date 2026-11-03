@@ -1,8 +1,9 @@
 --!nonstrict
 -- Darkens the lighting while the local player stands inside the Arcade, so the
--- neon reads without darkening the lobby, café or snack bar. It fades over
--- Config.ArcadeLook.FadeSeconds and puts back whatever the lighting was
--- outside. Client only: nothing is sent to the server.
+-- neon reads without darkening the lobby, café or snack bar. The Prize Hall is a
+-- room of the look with its own, slightly warmer tint (Config.ArcadeLook.Rooms).
+-- It fades over Config.ArcadeLook.FadeSeconds and puts back whatever the lighting
+-- was outside. Client only: nothing is sent to the server.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -24,13 +25,13 @@ function ArcadeLook.start()
 		OutdoorAmbient = Lighting.OutdoorAmbient,
 		Brightness = Lighting.Brightness,
 	}
-	local inside = {
-		Ambient = look.Ambient,
-		OutdoorAmbient = look.OutdoorAmbient,
-		Brightness = look.Brightness,
-	}
+	local function tint(t: any)
+		return { Ambient = t.Ambient, OutdoorAmbient = t.OutdoorAmbient, Brightness = t.Brightness }
+	end
+	local inside = tint(look)
 	local info = TweenInfo.new(look.FadeSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local isInside = false
+	local room: string? = nil -- the tinted room (Config.ArcadeLook.Rooms) the player stands in, if any
 	local tween: Tween? = nil
 
 	task.spawn(function()
@@ -39,15 +40,19 @@ function ArcadeLook.start()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then
 				local now = ArcadeLookRules.inside(isInside, root.Position.X, root.Position.Z)
-				if now ~= isInside then
-					isInside = now
+				local nowRoom = if now then ArcadeLookRules.room(room, root.Position.X, root.Position.Z) else nil
+				if now ~= isInside or nowRoom ~= room then
+					local wasInside = isInside
+					isInside, room = now, nowRoom
 					if tween then
 						tween:Cancel()
 					end
-					if now then
+					if now and not wasInside then
 						outside.Ambient, outside.OutdoorAmbient, outside.Brightness = Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness
 					end
-					local fade = TweenService:Create(Lighting, info, if now then inside else outside)
+					-- one fade whichever way: out of the venue's lighting, into the Arcade's or a room's tint, or back
+					local target = if not now then outside elseif nowRoom then tint(look.Rooms[nowRoom]) else inside
+					local fade = TweenService:Create(Lighting, info, target)
 					tween = fade
 					fade:Play()
 				end

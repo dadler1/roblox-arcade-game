@@ -3,10 +3,13 @@
 -- ticket muncher, the wheel's sign and odds plinth, the banners). Pure maths and colour choice: no instances, so Lune
 -- can test it; src/server/SignPlate builds the plate from these numbers.
 --
--- THEMES (docs/quality-lessons.md): the plate's style follows the theme of the zone the sign stands in. The Prize Hall
--- is "cream" (a warm cream plate with deep letters); everything else, the whole arcade side of the venue including
--- the photo corner, is "neon" (a deep navy plate, the identity colour as a glowing bezel and as the lettering with a
--- glow stroke and a soft dark shadow). Either way the plate fills the mesh's measured sign area.
+-- THEMES (docs/quality-lessons.md): the plate's style follows the theme of the zone the sign stands in. Since Daniel's
+-- decision of 2026-11-02 (the Prize Hall is dimmed to match the arcade) every zone is "neon": a deep navy plate, the
+-- identity colour as a glowing bezel and as the lettering with a glow stroke and a soft dark shadow, the Prize Hall
+-- and the photo corner included. The "cream" theme (a warm cream plate with deep letters, rounded font) is kept in
+-- the code but RESERVED: no zone uses it (`SignStyle.Themes` is empty) and a spec keeps it that way. To bring it back
+-- for a zone, Daniel decides first and docs/venue-aesthetic-map.md changes with it. Either way the plate fills the
+-- mesh's measured sign area.
 --
 -- The old signs were a flat black panel laid on a mesh whose own sign area is a cream or white lit panel inside a
 -- coloured frame, so the panel sat inside that area with a different size, shape and colour. The rules now:
@@ -23,8 +26,8 @@ local SignStyle = {}
 
 -- Fonts (the same as the approved section blades and the Prize Hall's own type).
 SignStyle.Fonts = { arcade = "Arcade", warm = "FredokaOne" }
--- Which zones are cream; every other zone (Arcade, PhotoRest, EntrancePlaza, ...) is neon.
-SignStyle.Themes = { PrizeHall = "cream" }
+-- Which zones are NOT neon, by theme name. Empty: no zone is cream (Daniel, 2026-11-02); the cream theme is reserved.
+SignStyle.Themes = {}
 SignStyle.NeonBase = Color3.fromRGB(10, 9, 24) -- the deep navy of a neon plate
 
 function SignStyle.themeFor(zone: string?): string
@@ -62,8 +65,8 @@ SignStyle.Areas = {
 	PrizeCounter = { cx = 0, cy = 0.909, w = 0.48, h = 0.128, color = Color3.fromRGB(252, 240, 224), round = 0.5 },
 }
 
--- The Prize Hall's accent colours (the warm palette of PrizeHallDress: coral, pink, honey, peach, teal) for the plates'
--- bezels and letters; the cabinets use their game's identity colour.
+-- The Prize Hall's accent colours (the warm neon of PrizeHallDress: coral, pink, honey, peach, teal) for the plates'
+-- bezels and letters; the cabinets use their game's identity colour. `ticket` (gold) is for tickets only.
 SignStyle.Accents = {
 	coral = Color3.fromRGB(240, 122, 102),
 	pink = Color3.fromRGB(226, 112, 164),
@@ -73,18 +76,18 @@ SignStyle.Accents = {
 	magenta = Color3.fromRGB(255, 60, 200), -- the photo corner's hot pink (VenueStyle.Magenta)
 }
 
--- The Prize Hall's own sign boards (parts the venue builds, with a coloured frame round the plate): the plate colour,
--- the accent and the frame colour of the board part, the width of that frame in studs (the plate fills the board
--- inside it), and the corner radius. A board looks like the mesh signs: the same cream plate, the same bezel.
+-- The Prize Hall's own sign boards (parts the venue builds, a deep navy board with a thin frame round the plate): the
+-- plate colour (the board's own navy), the accent, the width of that frame in studs (the plate fills the board inside
+-- it), and the corner radius. A board looks like the mesh signs: the same neon plate, the same glowing bezel.
 SignStyle.Boards = {
-	hall = { zone = "PrizeHall", area = Color3.fromRGB(252, 240, 224), accent = "coral", frame = 0.32, round = 0.3 },
-	ticket = { zone = "PrizeHall", area = Color3.fromRGB(255, 240, 196), accent = "ticket", frame = 0.2, round = 0.3 },
-	wheel = { zone = "PrizeHall", area = Color3.fromRGB(252, 240, 224), accent = "peach", frame = 0.3, round = 0.3 },
-	odds = { zone = "PrizeHall", area = Color3.fromRGB(252, 240, 224), accent = "peach", frame = 0.12, round = 0.3 },
+	hall = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "coral", frame = 0.16, round = 0.3 },
+	ticket = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "ticket", frame = 0.12, round = 0.3 },
+	wheel = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.2, round = 0.3 },
+	odds = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.1, round = 0.3 },
 	photo = { zone = "PhotoRest", area = Color3.fromRGB(10, 9, 24), accent = "magenta", frame = 0.14, round = 0.3 }, -- the photo corner is the arcade side: neon
 }
 
--- The font of a theme: the arcade's pixel font for neon (as on the section blades), the Prize Hall's rounded one for cream.
+-- The font of a theme: the arcade's pixel font for neon (as on the section blades), the rounded one for the reserved cream.
 function SignStyle.fontFor(theme: string): string
 	return if theme == "cream" then SignStyle.Fonts.warm else SignStyle.Fonts.arcade
 end
@@ -142,7 +145,7 @@ function SignStyle.toneOf(area: Color3): string
 	return if SignStyle.luminance(area) >= 0.3 then "light" else "dark"
 end
 
--- The colours of a plate for an accent colour. `theme` is "cream" (the Prize Hall) or "neon" (everywhere else).
+-- The colours of a plate for an accent colour. `theme` is "neon" (every zone) or the reserved "cream" (no zone uses it).
 --   cream: the plate IS the mesh's sign-area colour `area`, lifted a little towards the accent; the letters are the
 --          accent made deep; the bezel is the accent, darkened until it shows against the plate.
 --   neon:  a deep navy plate tinted a little with the accent (the mesh's own panel colour is hidden by it), the

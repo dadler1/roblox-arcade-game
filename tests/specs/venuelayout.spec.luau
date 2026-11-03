@@ -57,6 +57,7 @@ return function(t)
 	local b = Config.ArcadeLook.Bounds
 	t.check("the live dark-look bounds are unchanged", b.x0 == 60 and b.x1 == 200 and b.z0 == -160 and b.z1 == 100)
 	t.equal("the live look has no bright rooms cut out", #Config.ArcadeLook.Exclude, 0)
+	t.equal("the live look has no tinted rooms either (the live venue has no Prize Hall)", next(Config.ArcadeLook.Rooms), nil)
 	t.equal("the live layout is version 1", current.version, 1)
 
 	-- The version check -----------------------------------------------------------------
@@ -211,7 +212,8 @@ return function(t)
 			and layout.arcadeBounds.z0 == arcadeBox.z0
 			and layout.arcadeBounds.z1 == arcadeBox.z1
 	)
-	t.check("the bright room cut out of it is the Prize Hall polygon", layout.arcadeExclude[1] == layout.zones.PrizeHall and #layout.arcadeExclude == 1)
+	t.check("no bright room is cut out of it (the Prize Hall was dimmed to match the arcade)", #layout.arcadeExclude == 0)
+	t.check("the Prize Hall polygon is a tinted room of the dark look", layout.arcadeRooms.PrizeHall == layout.zones.PrizeHall)
 	t.equal("the Prize Hall floor is raised 1.2", VenueLayout.floorY(layout, "PrizeHall"), 1.2)
 	t.equal("other floors are at 0", VenueLayout.floorY(layout, "Lobby"), 0)
 	t.equal(
@@ -1117,7 +1119,7 @@ return function(t)
 	t.equal("the plaza is graded dark", VenueLayout.gradeAt(layout, 100, 60), "dark")
 	t.equal("the tunnel is graded magenta", VenueLayout.gradeAt(layout, 100, 120), "magenta")
 	t.equal("the Raceway is graded racing blue", VenueLayout.gradeAt(layout, 150, 100), "racingBlue")
-	t.equal("the Prize Hall is graded warm", VenueLayout.gradeAt(layout, 0, 90), "warm")
+	t.equal("the Prize Hall is graded dark-warm (Daniel 2026-11-02)", VenueLayout.gradeAt(layout, 0, 90), "darkWarm")
 	t.equal("the café is graded warm", VenueLayout.gradeAt(layout, -185, 80), "warm")
 	t.equal("the lobby is graded neutral", VenueLayout.gradeAt(layout, 0, 160), "neutral")
 	t.equal("the arena is graded for its key spots", VenueLayout.gradeAt(layout, 100, -50), "keySpots")
@@ -1125,18 +1127,32 @@ return function(t)
 	t.equal("a point outside the shell's cut corner is neutral", VenueLayout.gradeAt(layout, -238, -198), "neutral")
 
 	-- The dark look with the redesign's polygons --------------------------------------------
-	local savedBounds, savedExclude = Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude
-	Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude = layout.arcadeBounds, layout.arcadeExclude
+	local savedBounds, savedExclude, savedRooms = Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude, Config.ArcadeLook.Rooms
+	local rooms = {}
+	for name, shape in layout.arcadeRooms do
+		local tint = Config.ArcadeLook.RoomTints[name]
+		rooms[name] = { Shape = shape, Ambient = tint.Ambient, OutdoorAmbient = tint.OutdoorAmbient, Brightness = tint.Brightness }
+	end
+	Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude, Config.ArcadeLook.Rooms = layout.arcadeBounds, layout.arcadeExclude, rooms
 	t.check("the plaza is dark", ArcadeLook.inside(false, 100, 60))
 	t.check("the tunnel is dark (the Prize Hall's box would have caught it)", ArcadeLook.inside(false, 100, 120))
-	t.check("the plaza beside the storefront is dark", ArcadeLook.inside(false, 80, 90) and not ArcadeLook.inside(false, 60, 100))
-	t.check("the Prize Hall is bright", not ArcadeLook.inside(false, 0, 70) and not ArcadeLook.inside(true, 0, 70))
-	t.check("outside the gold door is dark", ArcadeLook.inside(false, 76, 94))
-	t.check("a step inside the gold door goes bright", not ArcadeLook.inside(true, 64, 94))
-	t.check("just inside the gold door stays dark while coming from the plaza", ArcadeLook.inside(true, 68, 94))
+	t.check("the plaza beside the storefront is dark, and so is the hall behind it", ArcadeLook.inside(false, 80, 90) and ArcadeLook.inside(false, 60, 100))
+	-- Daniel, 2026-11-02: the Prize Hall is dimmed to match the arcade. It is inside the look, in a room tint of its own.
+	t.check("the Prize Hall is dark, like the Arcade", ArcadeLook.inside(false, 0, 70) and ArcadeLook.inside(true, 0, 70))
+	t.equal("the Prize Hall wears the PrizeHall room tint", ArcadeLook.room(nil, 0, 70), "PrizeHall")
+	t.equal("the plaza wears the plain Arcade tint", ArcadeLook.room(nil, 100, 60), nil)
+	t.equal("the Video Alley wears the plain Arcade tint", ArcadeLook.room(nil, 225, -20), nil)
+	t.check(
+		"the whole hall is inside the dark look (no gap where it would go bright)",
+		ArcadeLook.inside(false, 12, 125) and ArcadeLook.inside(false, -30, 60) and ArcadeLook.inside(false, 55, 100)
+	)
+	t.check("outside the gold door is dark and plain", ArcadeLook.inside(false, 76, 94) and ArcadeLook.room(nil, 76, 94) == nil)
+	t.equal("a step inside the gold door goes to the room tint", ArcadeLook.room(nil, 64, 94), "PrizeHall")
+	t.equal("just inside the gold door stays plain while coming from the plaza", ArcadeLook.room(nil, 68, 94), nil)
+	t.equal("and once in the room the tint holds up to its edge", ArcadeLook.room("PrizeHall", 68, 94), "PrizeHall")
 	t.check("the lobby is outside", not ArcadeLook.inside(false, 100, 160))
 	t.check("the Show Lounge is outside", not ArcadeLook.inside(false, -100, -40))
-	Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude = savedBounds, savedExclude
+	Config.ArcadeLook.Bounds, Config.ArcadeLook.Exclude, Config.ArcadeLook.Rooms = savedBounds, savedExclude, savedRooms
 
 	-- Sightlines (section 12) -----------------------------------------------------------
 	local sl2 = layout.sightline
