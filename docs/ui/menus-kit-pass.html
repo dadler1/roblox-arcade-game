@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>menus-kit-pass: the six Menus windows on the arcade kit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  /* hangout-ui-style tokens (UI.Colors) */
+  --panel:#1C1A26; --panel-light:#2C283A; --text:#F5F0E6; --muted:#AAA5B9;
+  --accent:#FFC440; --accent-deep:#D99A1E; --good:#5AC878; --bad:#E65050; --badge:#C8323C;
+  --ink:#0C0A16; --outline:#14101E; --on-accent:#281E0A; --white:#fff;
+  --pink:#FF46C8; --cyan:#3CE6FF; --green:#50FF8C; --orange:#FF8C32;
+  --violet:#9A7BFF; --sky:#4DB8FF; --coral:#FF7A59; --wood-rim:#C48848;
+  --chrome:#AAA5B9;
+  /* Config.RarityColors */
+  --Common:#AAB2BD; --Rare:#409CFF; --Epic:#B05CFF; --Legendary:#FFB830;
+  --font:"Fredoka One","Fredoka","Baloo 2","Nunito","Arial Rounded MT Bold","Varela Round",ui-rounded,system-ui,sans-serif;
+  --body:"Gotham","Montserrat","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#07060d;color:var(--text);font-family:var(--font)}
+header{position:sticky;top:0;z-index:50;background:#0d0b17f2;border-bottom:1px solid #2a2540;padding:10px 16px;display:flex;flex-direction:column;gap:6px}
+header h1{font-size:18px;margin:0;color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.row b{font:12px var(--body);color:var(--muted);margin-right:6px;min-width:64px}
+.row button{font:13px var(--body);background:var(--panel-light);color:var(--text);border:1px solid #47405e;border-radius:999px;padding:5px 10px;cursor:pointer}
+.row button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.notes{font:13px/1.5 var(--body);color:var(--muted);max-width:1400px;padding:8px 16px 0}
+.notes b{color:var(--text)}
+.devices{display:flex;flex-wrap:wrap;gap:28px;padding:16px;align-items:flex-start}
+.devwrap{display:flex;flex-direction:column;gap:6px}
+.devlabel{font:13px var(--body);color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wc{font:bold 12px var(--body);padding:2px 8px;border-radius:999px;background:#1f3b29;color:#9ff0b8}
+.wc.over{background:#4a1d22;color:#ffb3b3}
+.wc.ex{background:#2a2540;color:var(--muted)}
+.scaler{position:relative}
+.device{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;border-radius:14px;outline:3px solid #333;
+  background:radial-gradient(60% 50% at 20% 30%,#ff46c81c,transparent 70%),radial-gradient(50% 40% at 85% 70%,#3ce6ff18,transparent 70%),linear-gradient(#141026,#0a0814)}
+.device::after{content:"";position:absolute;inset:0;background:#0008;pointer-events:none;z-index:1}
+.safe{position:absolute;left:6px;top:4px;font:11px var(--body);color:#ffffff40;z-index:1}
+
+/* ---------- cabinet panel (UI.cabinetPanel) ---------- */
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;border-radius:16px;
+  background:linear-gradient(180deg,var(--ink),var(--panel));box-shadow:0 0 0 3px var(--outline),0 18px 40px #000a;--trim:var(--chrome)}
+.panel::before{content:"";position:absolute;inset:3px;border-radius:13px;border:2px solid var(--trim);
+  box-shadow:0 0 10px color-mix(in srgb,var(--trim) 70%,transparent),inset 0 0 10px color-mix(in srgb,var(--trim) 35%,transparent);pointer-events:none}
+.panel.open{animation:popin .15s ease-out}
+@keyframes popin{from{transform:translate(-50%,-50%) scale(.96)}to{transform:translate(-50%,-50%) scale(1)}}
+.content{position:absolute;inset:12px}
+.plate{position:absolute;left:0;right:0;top:0;height:48px;background:var(--panel-light);box-shadow:inset 0 0 0 2px var(--outline);border-radius:12px}
+.marquee{position:absolute;left:12px;top:4px;height:6px;display:flex;justify-content:space-between;pointer-events:none}
+.marquee i{width:6px;height:6px;border-radius:50%;background:var(--text);box-shadow:0 0 5px #fff8}
+.panel.open .marquee i{animation:chase .6s linear 1 both}
+@keyframes chase{0%,100%{background:var(--text)}40%{background:#fff;box-shadow:0 0 9px #fff}}
+.ptitle{position:absolute;top:11px;height:36px;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptitle.msg{display:flex;align-items:center;gap:8px;line-height:18px;white-space:normal;animation:fadein .15s ease-out}
+.ptitle.msg .mt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tone{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 2px var(--outline)}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.round{position:absolute;top:2px;width:44px;height:44px;border-radius:50%;border:3px solid var(--outline);background:linear-gradient(#2C283A,#1C1A26);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:transform .08s ease-out}
+.round::after{content:"";position:absolute;inset:3px;border-radius:50%;border:2px solid #ffffff22}
+.round:active{transform:scale(.94)}
+.bodyx{position:absolute;left:0;right:0;bottom:0;top:56px;display:flex}
+.bodyx.narrow{flex-direction:column}
+
+/* ---------- hero bay (UI.heroBay) ---------- */
+.hero{position:relative;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(80% 70% at 50% 40%,#3a3352,#1a1726 60%,var(--ink));box-shadow:inset 0 0 0 2px var(--outline)}
+.hero::after{content:"";position:absolute;inset:3px;border-radius:9px;border:2px solid color-mix(in srgb,var(--trim) 45%,transparent);pointer-events:none}
+.hero .tag{position:absolute;left:6px;bottom:4px;font:10px var(--body);color:#ffffff55;z-index:3}
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;scroll-behavior:smooth}
+.list::-webkit-scrollbar{width:6px}.list::-webkit-scrollbar-thumb{background:#ffffff30;border-radius:3px}
+.hlist{display:flex;gap:8px;overflow-x:auto;flex:none;padding-bottom:0}
+.hlist::-webkit-scrollbar{height:3px}.hlist::-webkit-scrollbar-thumb{background:#ffffff30}
+
+/* ---------- text scale: 16 / 20 / 26 / 48 ---------- */
+.t16{font-size:16px;line-height:19px}.t20{font-size:20px;line-height:24px}.t26{font-size:26px;line-height:30px}.t48{font-size:48px;line-height:52px}
+.body16{font:16px/20px var(--body)}
+.muted{color:var(--muted)}
+
+/* ---------- chunky button (UI.chunkyButton) ---------- */
+.btn{position:relative;height:44px;border-radius:16px;border:3px solid var(--outline);display:flex;align-items:center;justify-content:center;gap:6px;
+  font-family:var(--font);cursor:pointer;padding:0 10px;transition:transform .08s ease-out;flex:none;white-space:nowrap}
+.btn::after{content:"";position:absolute;inset:2px;border-radius:12px;border:2px solid #ffffff4d;pointer-events:none}
+.btn:active{transform:scale(.94)}
+.btn.primary{background:linear-gradient(#FFD46B,var(--accent) 55%,#E9AE2E);color:var(--on-accent)}
+.btn.secondary{background:linear-gradient(#3A3550,var(--panel-light));color:var(--text)}
+.btn.dis{opacity:.5;cursor:default}
+.btn.dis:active{transform:none}
+.btn .spin{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.goal{position:relative;height:44px;border-radius:16px;background:var(--panel-light);box-shadow:inset 0 0 0 2px var(--outline);overflow:hidden;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;flex:none}
+.goal .fill{position:absolute;left:0;top:0;bottom:0;background:#FFC4404d;border-radius:16px}
+.goal>*:not(.fill){position:relative}
+.goal.nudge{animation:nudge .15s ease-out}
+@keyframes nudge{50%{transform:scale(1.04)}}
+.soon{height:44px;border-radius:16px;border:2px dashed #AAA5B988;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+
+/* ---------- ticket stub (UI.ticketStub; ClipsDescendants: notches are bites inside the box) ---------- */
+.stub{position:relative;overflow:hidden;display:flex;align-items:center;background:linear-gradient(var(--accent),var(--accent-deep));color:var(--on-accent);
+  box-shadow:inset 0 0 0 3px var(--outline);font-family:var(--font);white-space:nowrap;flex:none}
+.stub .perf{position:absolute;top:22%;bottom:22%;width:2px;background:repeating-linear-gradient(#B07A10 0 4px,transparent 4px 8px)}
+.stub .n1,.stub .n2{position:absolute;border-radius:50%;background:var(--outline);transform:translate(-50%,-50%)}
+.stub .val{position:absolute;top:0;bottom:0;display:flex;align-items:center}
+.stub.pop{animation:swell .18s ease-out}
+@keyframes swell{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* ---------- discs, tiles, keys ---------- */
+.disc{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2C283A,var(--ink));display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 3px var(--rc,#AAA5B9),0 0 6px color-mix(in srgb,var(--rc,#AAA5B9) 50%,transparent)}
+.pips{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.pips i{width:5px;height:5px;border-radius:50%;background:var(--rc);box-shadow:0 0 0 1px var(--outline)}
+.tile{position:relative;border-radius:8px;background:linear-gradient(#332e45,var(--panel-light));box-shadow:inset 0 0 0 2px var(--outline);display:flex;flex-direction:column;align-items:center;padding-top:4px;cursor:pointer;transition:transform .08s ease-out}
+.tile:active{transform:scale(.94)}
+.tile .nm{font:16px/19px var(--body);text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:4px}
+.tile.eq{background:linear-gradient(#2d4a3a,#24372e)}
+.tile.ghost{background:none;box-shadow:none;cursor:default}
+.tile.ghost .disc{box-shadow:none;border:2px dashed #AAA5B966;background:none;opacity:.6}
+.badge{position:absolute;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--outline)}
+.badge.pop{animation:rpop .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes rpop{from{transform:scale(0)}to{transform:scale(1)}}
+.token{position:absolute;border-radius:50%;background:var(--text);color:var(--outline);display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--outline)}
+.grid{display:grid;gap:8px;justify-content:start}
+.key{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2C283A,var(--ink));box-shadow:inset 0 0 0 3px var(--rc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:transform .08s ease-out;flex:none}
+.key:active{transform:scale(.94)}
+.key .pips{position:static;transform:none}
+.key.dim{opacity:.45}
+.sec{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec .pips{position:static;transform:none}
+.sec.flash .pips i{animation:pflash .3s 2}
+@keyframes pflash{50%{background:#fff;box-shadow:0 0 6px #fff}}
+
+/* ---------- odds pie (UI.oddsPie) ---------- */
+.pie{position:relative;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 35%,#3a3450,#14101e 70%);box-shadow:inset 0 0 0 2px var(--outline)}
+.pie .face{position:absolute;inset:9%;border-radius:50%}
+.pie .face::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ffffff40,transparent 55%),radial-gradient(circle,transparent 60%,#0006 100%)}
+.pie .rim{position:absolute;inset:6%;border-radius:50%;border:3px solid var(--pr);box-shadow:0 0 8px color-mix(in srgb,var(--pr) 70%,transparent)}
+.pie .hub{position:absolute;inset:39%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3c4,var(--accent) 45%,var(--accent-deep));border:2px solid var(--outline)}
+
+/* ---------- rows ---------- */
+.rowc{position:relative;display:flex;align-items:center;gap:8px;border-radius:12px;background:linear-gradient(#332e45,var(--panel-light));box-shadow:inset 0 0 0 2px var(--outline);padding:4px;flex:none}
+.rowc.btnrow{cursor:pointer;transition:transform .08s ease-out}
+.rowc.btnrow:active{transform:scale(.97)}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.meta{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.chip{height:44px;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 12px;flex:none;background:var(--panel-light);box-shadow:inset 0 0 0 2px var(--cc,#AAA5B9);cursor:pointer;font:16px var(--body);transition:transform .08s ease-out}
+.chip:active{transform:scale(.94)}
+.chip.on{background:var(--accent);color:var(--on-accent);box-shadow:inset 0 0 0 2px var(--outline)}
+.chip .pips{position:static;transform:none}
+.bar{height:12px;border-radius:6px;background:var(--ink);box-shadow:inset 0 0 0 2px var(--outline);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(#7ee39a,var(--good));border-radius:6px}
+.bar.empty{background:none;border:2px dashed #AAA5B966;box-shadow:none}
+.notice{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--panel-light);box-shadow:inset 0 0 0 2px var(--outline)}
+.skel{opacity:.45}
+
+/* ---------- mascot Tix (UI.mascot) ---------- */
+.tix{position:relative;border-radius:16%;background:linear-gradient(var(--accent),var(--accent-deep));box-shadow:inset 0 0 0 3px var(--outline);transform:rotate(8deg)}
+.tix .e{position:absolute;top:36%;width:10%;height:14%;background:var(--outline);border-radius:50%}
+.tix .m{position:absolute;left:38%;top:62%;width:24%;height:5%;background:var(--outline);border-radius:9px}
+.tix .nt{position:absolute;top:50%;width:14%;aspect-ratio:1;background:var(--outline);transform:translate(-50%,-50%) rotate(45deg)}
+.stage{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#ffffff30,transparent 70%);box-shadow:0 0 0 2px #ffffff18}
+.cone{position:absolute;left:50%;top:0;transform:translateX(-50%);background:linear-gradient(#ffffff14,transparent);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.rm *,.rm *::before,.rm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>menus-kit-pass: Prizes &amp; odds, Customize, Emotes, Shop, Snack Bar, How to Play, Guide, Results stub</h1>
+  <div class="row" id="views"><b>Window</b></div>
+  <div class="row" id="states"><b>State</b></div>
+  <div class="row"><b>View</b><button id="tscale">Tablet at 50%</button><button id="rmbtn">Reduced motion: off</button></div>
+</header>
+<div class="notes">
+  Frames are the <b>safe areas</b> (phone landscape 750x323, phone portrait 401x720, tablet 1375x974, the tablet drawn at 50% unless toggled).
+  Every size comes from the brief's layout map (<code>MenuLayout</code>). Tap things: buttons pop, keys jump the Prizes list,
+  tiles equip, Snack Buy counts the stub down, goal bars nudge. The counter beside each frame counts words a player sees
+  (names and numbers excluded); policy and guide text is counted separately as exempt (D6).
+  Item pictures, stickers and icons are stand-in drawings: the build uses the uploaded Catalog icons, the door stickers and the
+  <code>Icons</code> entries (glyph fallback until uploaded). No emoji are used as art here.
+</div>
+<div class="devices" id="devices"></div>
+
+<script>
+/* ======================= data ======================= */
+const DEV={L:{w:750,h:323,mode:'short',name:'Phone landscape 750x323'},P:{w:401,h:720,mode:'narrow',name:'Phone portrait 401x720'},T:{w:1375,h:974,mode:'wide',name:'Tablet 1375x974'}};
+const MAX={prizes:[960,640],customize:[960,640],emotes:[720,560],shop:[720,520],snack:[800,600],help:[800,600],guide:[800,600]};
+const RAR=['Common','Rare','Epic','Legendary'];const PIPN={Common:1,Rare:2,Epic:3,Legendary:4};
+const RC={Common:'#AAB2BD',Rare:'#409CFF',Epic:'#B05CFF',Legendary:'#FFB830'};
+const FILL={Common:'#767C88',Rare:'#2E6AB0',Epic:'#7A41B4',Legendary:'#B4842A'};
+const WHEEL={name:'Basic Wheel',cost:50,odds:{Common:70,Rare:25,Epic:4.5,Legendary:0.5}};
+const POOLN={Common:60,Rare:45,Epic:30,Legendary:15};
+const POOL={
+ Common:[['Dice Pup','pet',0],['Snack Bar Cap','hat',1],['Popcorn Pack','back',2],['Balloon Buddy','pet',3],['Bath Duck','pet',4],['Bubblegum Jelly','pet',5],['Kit Fox','pet',6,'perk'],['Sprint Pup','pet',7,'perk']],
+ Rare:[['Gumball Snail','pet',8],['Checkers Crown','hat',9],['Pinball Hedgehog','pet',10],['Candy UFO','pet',11],['Capybara','pet',12],['Pulse Wolf','pet',13,'perk'],['Cosmic Whale','pet',14],['Kite Kitty','pet',15]],
+ Epic:[['Claw Crab','pet',16],['Paddle Wings','back',17,'perk'],['Joystick Jetpack','back',18],['Espresso Beanie','hat',19],['Gamer Gorilla','pet',20],['Orca Pal','pet',21]],
+ Legendary:[['Arcade Dragon','pet',22],['Red Panda','pet',23],['Gentle Rhino','pet',24],['Hover Rex','pet',25]]
+};
+const OWNED={'Dice Pup':1,'Bath Duck':1,'Kit Fox':1,'Capybara':1,'Paddle Wings':1};
+const SNACKS=[['Cheesy Dice Fries','fries',8,8,'food'],['Checkmate Nachos','nachos',10,10,'food'],['Pixel Pizza','pizza',12,10,'food'],['Bagel Bites','bagel',6,6,'food'],['Rainbow Slush','slush',5,6,'drink'],['Ticket Twister Pretzel','pretzel',7,7,'food'],['Fizzy Cola','soda',5,8,'drink']];
+const GAMES=[['Checkers','#C48848','cafe','2'],['Mancala','#C48848','cafe','2'],['Four in a Row','#C48848','cafe','2'],['Snake','#50FF8C','arcade','1'],['Bagel Tennis','#3CE6FF','arcade','2'],['Brick Buddies','#FFC440','arcade','2'],['Snack Drop','#FF8C32','arcade','1'],['Basket Toss','#FF8C32','arcade','1'],['Run and Escape','#FF46C8','arcade','1'],['Mountain Racers','#50FF8C','arcade','1-4']];
+const EMOTES=[['Foot Tapper','Common'],['Big Wave','Common'],['Arcade Strut','Rare'],['Victory Spin','Epic'],['Arcade Champion','Legendary']];
+
+const VIEWS={
+ prizes:{label:'Prizes & odds',states:{afford:'Can afford (500)',cant:"Can't afford (49)",soon:'Coming soon',loading:'Spin loading',error:'Error',epic:'Opened from Epic chip',big:'1,234,567 tickets'}},
+ customize:{label:'Customize',states:{def:'37 of 150',empty:'0 items',filtered:'Filtered empty',held:'Held perk tile',tiny:'1 item'}},
+ emotes:{label:'Emotes',states:{def:'5 emotes',empty:'Empty',seated:'Seated'}},
+ shop:{label:'Shop',states:{def:'Both packs',loading:'Loading',unavailable:'Unavailable',restricted:'Restricted',disabled:'A pack disabled',pending:'Pending',refused:'Refused'}},
+ snack:{label:'Snack Bar',states:{some:'6 tickets',zero:'0 tickets',rich:'1,234,567',first:'First open (hint)',pending:'Pending',refused:'Refused'}},
+ help:{label:'How to Play',states:{list:'List'}},
+ guide:{label:'Guide page',states:{mancala:'Mancala (longest)',racers:'Mountain Racers (long title)'}},
+ results:{label:'Results stub',states:{g0:'+0',g1:'+1,234',g2:'+12,345',g3:'+1,234,567'}}
+};
+const S={view:'prizes',state:'afford',tscale:0.5,rm:false};
+
+/* ======================= helpers ======================= */
+const fmt=n=>Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+function short(n){if(n>=1e6){let v=(n/1e6);return (v>=10?Math.floor(v):Math.floor(v*10)/10)+'M'}if(n>=1e5)return Math.floor(n/1e3)+'K';if(n>=1e4)return (Math.floor(n/100)/10)+'K';return fmt(n)}
+function tw(text,size){let w=0;for(const c of text){w+=(c===','||c==='.')?0.3:0.6}return w*size}
+/* ArcadeKit.stubFontSize: the largest size in `sizes` whose estimated width fits the box */
+function fit(text,box,sizes){for(const s of sizes){if(tw(text,s)<=box)return s}return 16}
+function px(n){return n+'px'}
+
+/* icons (stand-ins for Icons.luau entries; white, tinted by currentColor) */
+const IC={
+ ticket:'<path d="M2 7h20v3.2a1.8 1.8 0 0 0 0 3.6V17H2v-3.2a1.8 1.8 0 0 0 0-3.6z" fill="currentColor"/><path d="M15.5 8.5v7" stroke="#0005" stroke-width="1.6" stroke-dasharray="1.6 1.6"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+ back:'<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+ play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/>',
+ help:'<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M9.2 9.3a2.9 2.9 0 1 1 3.8 2.8c-.7.3-1 .8-1 1.5v.6" fill="none" stroke="#14101E" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="#14101E"/>',
+ wheel:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>',
+ star:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/>',
+ bolt:'<path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="currentColor"/>',
+ paw:'<ellipse cx="12" cy="16" rx="5" ry="4" fill="currentColor"/><circle cx="6" cy="10" r="2.2" fill="currentColor"/><circle cx="18" cy="10" r="2.2" fill="currentColor"/><circle cx="9.5" cy="6.5" r="2.2" fill="currentColor"/><circle cx="14.5" cy="6.5" r="2.2" fill="currentColor"/>',
+ hat:'<path d="M7 16V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v9z" fill="currentColor"/><rect x="3" y="16" width="18" height="3" rx="1.5" fill="currentColor"/>',
+ wings:'<path d="M12 13C9 5 2 5 2 10c0 3 4 5 10 4zM12 13c3-8 10-8 10-3 0 3-4 5-10 4z" fill="currentColor"/>',
+ footprints:'<ellipse cx="8" cy="9" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="15" rx="3" ry="4.5" fill="currentColor"/>',
+ emote:'<circle cx="12" cy="4.5" r="2.6" fill="currentColor"/><path d="M12 9l-6-3M12 9l6-4M12 9v5l-4 7M12 14l4 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
+ flag:'<path d="M5 21V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h12l-2.5 4L18 12H6z" fill="currentColor"/>',
+ trophy:'<path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10.5" y="12" width="3" height="5" fill="currentColor"/><rect x="7" y="17" width="10" height="3" rx="1" fill="currentColor"/>',
+ spinner:'<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ cafe:'<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="currentColor"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2" fill="none" stroke="currentColor" stroke-width="2"/>',
+ arcade:'<rect x="3" y="14" width="18" height="6" rx="2" fill="currentColor"/><path d="M12 14V8" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="6" r="3.2" fill="currentColor"/>',
+ players:'<circle cx="12" cy="7.5" r="4" fill="currentColor"/><path d="M4 21a8 7 0 0 1 16 0z" fill="currentColor"/>',
+ bite:'<path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3-3 3 3 0 0 1-3-3 3 3 0 0 1-3-3z" fill="currentColor"/>',
+ sip:'<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z" fill="currentColor"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.6" fill="currentColor"/><circle cx="4.5" cy="12" r="1.6" fill="currentColor"/><circle cx="4.5" cy="18" r="1.6" fill="currentColor"/>',
+ fries:'<path d="M7 3l1 8M10 2v9M13 2.5l-.5 8.5M16 3.5l-1.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 10h14l-2 11H7z" fill="currentColor"/>',
+ nachos:'<path d="M3 19L12 4l9 15z" fill="currentColor"/><circle cx="10" cy="14" r="1.3" fill="#14101E"/><circle cx="14" cy="12" r="1.3" fill="#14101E"/>',
+ pizza:'<path d="M12 21L3 6a14 14 0 0 1 18 0z" fill="currentColor"/><circle cx="12" cy="10" r="1.6" fill="#14101E"/><circle cx="9" cy="8" r="1.3" fill="#14101E"/><circle cx="12.5" cy="15" r="1.3" fill="#14101E"/>',
+ bagel:'<circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="12" cy="12" r="3.2" fill="#14101E"/>',
+ slush:'<path d="M6 10h12l-2 11H8z" fill="currentColor"/><path d="M5 10a7 6 0 0 1 14 0z" fill="currentColor"/><path d="M14 9l3-7" stroke="currentColor" stroke-width="2"/>',
+ pretzel:'<path d="M8 20c-4-3-6-8-2-11s6 3 6 3 2-6 6-3-2 8-2 11M7 15h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+ soda:'<path d="M6 7h12l-1.5 14h-9z" fill="currentColor"/><rect x="5" y="5" width="14" height="3" rx="1" fill="currentColor"/><path d="M13 5l2-4h3" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+function ic(n,s,c){return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="color:${c||'currentColor'};flex:none;display:block">${IC[n]||''}</svg>`}
+
+/* item art stand-ins: a creature, hat or wings in a saturated hue (the build uses the Catalog icon) */
+const HUES=['#7ED6A5','#FF9AC2','#9BD0FF','#FFD27A','#C9A6FF','#FF8E6E','#7FE3E0','#E7F28B'];
+function art(kind,i,s){const c=HUES[i%HUES.length];
+ if(kind==='hat')return `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M12 28V12a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16z" fill="${c}" stroke="#14101E" stroke-width="2"/><rect x="6" y="27" width="28" height="5" rx="2.5" fill="${c}" stroke="#14101E" stroke-width="2"/><rect x="12" y="20" width="16" height="4" fill="#14101E" opacity=".5"/></svg>`;
+ if(kind==='back')return `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M20 22C15 8 4 8 4 16c0 6 7 9 16 7zM20 22c5-14 16-14 16-6 0 6-7 9-16 7z" fill="${c}" stroke="#14101E" stroke-width="2"/></svg>`;
+ return `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><circle cx="11" cy="11" r="5" fill="${c}" stroke="#14101E" stroke-width="2"/><circle cx="29" cy="11" r="5" fill="${c}" stroke="#14101E" stroke-width="2"/><ellipse cx="20" cy="23" rx="14" ry="12" fill="${c}" stroke="#14101E" stroke-width="2"/><circle cx="15" cy="21" r="2" fill="#14101E"/><circle cx="25" cy="21" r="2" fill="#14101E"/><path d="M17 27q3 2.5 6 0" fill="none" stroke="#14101E" stroke-width="2" stroke-linecap="round"/></svg>`}
+/* door stickers (uploaded art in the build: door_style, door_emotes, door_help) */
+function sticker(kind,s){
+ const o='stroke="#14101E" stroke-width="2.4" stroke-linejoin="round"';
+ if(kind==='style')return `<svg width="${s}" height="${s}" viewBox="0 0 64 64"><path d="M22 8l-14 8 6 12 6-3v31h24V25l6 3 6-12-14-8c-2 5-6 7-10 7s-8-2-10-7z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M22 8l-14 8 6 12 6-3v31h24V25l6 3 6-12-14-8c-2 5-6 7-10 7s-8-2-10-7z" fill="#9A7BFF" ${o}/><path d="M26 34h12" stroke="#14101E" stroke-width="2.4" opacity=".4"/><circle cx="32" cy="42" r="3" fill="#FFC440" stroke="#14101E" stroke-width="2"/></svg>`;
+ if(kind==='emotes')return `<svg width="${s}" height="${s}" viewBox="0 0 64 64"><g stroke="#fff" stroke-width="13" stroke-linecap="round" fill="#fff"><circle cx="32" cy="12" r="6"/><path d="M32 22l-14-8M32 22l15-10M32 22v15l-10 17M32 37l12 15"/></g><circle cx="32" cy="12" r="7" fill="#FF7A59" ${o}/><g stroke="#14101E" stroke-width="9" stroke-linecap="round"><path d="M32 22l-14-8M32 22l15-10M32 22v15l-10 17M32 37l12 15"/></g><g stroke="#FF7A59" stroke-width="5" stroke-linecap="round"><path d="M32 22l-14-8M32 22l15-10M32 22v15l-10 17M32 37l12 15"/></g><path d="M50 30l3-5 2 6z" fill="#FFC440" ${o}/></svg>`;
+ if(kind==='help')return `<svg width="${s}" height="${s}" viewBox="0 0 64 64"><path d="M32 6a24 22 0 1 0 12 41l10 7-3-11A22 22 0 0 0 32 6z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M32 6a24 22 0 1 0 12 41l10 7-3-11A22 22 0 0 0 32 6z" fill="#4DB8FF" ${o}/><path d="M25 22a7 7 0 1 1 9 6.5c-1.6.7-2 1.8-2 3.5v1.5" fill="none" stroke="#14101E" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="40" r="3" fill="#14101E"/></svg>`;
+ return ''}
+
+/* ======================= kit parts ======================= */
+function pips(r){return `<span class="pips" style="--rc:${RC[r]}">${'<i></i>'.repeat(PIPN[r])}</span>`}
+function stub(kind,value,o={}){
+ /* sizes from Config.UIKit.Stubs (title 112x36, mini 88x30, big 200x72), fonts on the scale: title 20/16, mini 16, big 48/26 */
+ const K={title:{w:112,h:36,icon:22,sizes:[20,16]},mini:{w:88,h:30,icon:18,sizes:[16]},big:{w:200,h:72,icon:40,sizes:[48,26]}}[kind];
+ const text=(o.prefix||'')+value;const pad=Math.round(K.h*.17);const nx=pad+K.icon+6;
+ let w=K.w, size;
+ if(kind==='big'){const max=o.maxW||224;size=K.sizes[0];let need=tw(text,size)+91;if(need>max){size=K.sizes[1];need=tw(text,size)+91}w=Math.max(200,Math.min(max,Math.ceil(need)))}
+ else{size=fit(text,Math.round(K.w*.857)-nx-4,K.sizes)}
+ const perf=Math.round(w-(K.w-Math.round(K.w*.857)));const notch=Math.round(K.h*.21);
+ return `<div class="stub ${o.cls||''}" style="width:${w}px;height:${K.h}px;border-radius:${pad}px;opacity:${o.muted?.55:1}" title="value ${text} at ${size}px">
+  <span style="position:absolute;left:${pad}px;top:50%;transform:translateY(-50%);color:var(--on-accent)">${ic('ticket',K.icon)}</span>
+  <span class="val" style="left:${nx}px;width:${perf-nx-4}px;font-size:${size}px">${text}</span>
+  <span class="perf" style="left:${perf-1}px"></span>
+  <span class="n1" style="left:${perf}px;top:0;width:${notch}px;height:${notch}px"></span><span class="n2" style="left:${perf}px;top:100%;width:${notch}px;height:${notch}px"></span></div>`}
+function btn(role,inner,w,o={}){return `<div class="btn ${role} ${o.dis?'dis':''} ${o.cls||''}" style="width:${typeof w==='number'?w+'px':w};${o.h?'height:'+o.h+'px;':''}" ${o.on?`onclick="${o.on}"`:''}>${inner}</div>`}
+function goal(need,ratio,w,size){return `<div class="goal" style="width:${typeof w==='number'?w+'px':w}" onclick="this.classList.remove('nudge');void this.offsetWidth;this.classList.add('nudge')"><span class="fill" style="width:${Math.max(4,Math.min(100,ratio*100))}%"></span>${ic('ticket',20,'var(--accent)')}<span class="t${size||20} w">${fmt(need)} more</span></div>`}
+function disc(r,s,innerHtml){return `<div class="disc" style="width:${s}px;height:${s}px;--rc:${RC[r]||'#AAA5B9'}">${innerHtml}<span class="pips" style="bottom:-3px;--rc:${RC[r]}">${'<i></i>'.repeat(PIPN[r]||1)}</span></div>`}
+function tile(t,it,o={}){ /* UI.kitTile: neutral disc with rarity ring, pips, name; badges are declared layers */
+ const [nm,kind,i,perk]=it;const tok=t.tok, b=t.badge;
+ let badges='';
+ if(perk)badges+=`<span class="token" style="left:4px;top:4px;width:${tok}px;height:${tok}px">${ic('bolt',20,'#14101E')}</span>`;
+ if(o.check)badges+=`<span class="badge ${o.popb?'pop':''}" style="right:4px;top:4px;width:${b}px;height:${b}px;background:var(--good);color:var(--outline)">${ic('check',b-6)}</span>`;
+ if(o.play)badges+=`<span class="badge" style="right:4px;top:4px;width:${b}px;height:${b}px;background:var(--panel);color:var(--text)">${ic('play',b-8)}</span>`;
+ return `<div class="tile ${o.eq?'eq':''}" style="width:${t.w}px;height:${t.h}px" onclick="equip(this,${t.b})">${disc(o.r,t.disc,o.glyph?ic(o.glyph,Math.round(t.disc*.5),'var(--text)'):art(kind,i,Math.round(t.disc*.82)))}<div class="nm" style="width:${t.w-8}px">${nm}</div>${badges}</div>`}
+function ghost(t,glyph){return `<div class="tile ghost" style="width:${t.w}px;height:${t.disc+12}px">${`<div class="disc" style="width:${t.disc}px;height:${t.disc}px">${ic(glyph,Math.round(t.disc*.45),'#AAA5B9')}</div>`}</div>`}
+function pie(size,odds,rim){let a=0,stops=[];for(const r of RAR){const d=odds[r]*3.6;stops.push(`${FILL[r]} ${a}deg ${a+d}deg`);a+=d}
+ return `<div class="pie" style="width:${size}px;height:${size}px;--pr:${rim}"><div class="face" style="background:conic-gradient(${stops.join(',')})"></div><div class="rim"></div><div class="hub"></div></div>`}
+function key(r,pct,s,dim){return `<div class="key ${dim?'dim':''}" style="width:${s}px;height:${s}px;--rc:${RC[r]}" onclick="jump(this,'${r}')" title="${r}">${pips(r)}<span class="t16">${pct}%</span></div>`}
+function tix(h){const w=Math.round(h*.72);return `<div class="tix" style="width:${w}px;height:${h}px"><span class="nt" style="left:0"></span><span class="nt" style="left:100%"></span><span class="e" style="left:24%"></span><span class="e" style="left:64%"></span><span class="m"></span></div>`}
+function gdisc(g,s){return `<div class="disc" style="width:${s}px;height:${s}px;--rc:${g[1]}"><span class="t${s>=60?26:20}" style="color:${g[1]}">${g[0][0]}</span></div>`}
+
+/* ======================= geometry (MenuLayout) ======================= */
+function geo(d,view){
+ const [mw,mh]=MAX[view];const pw=Math.min(Math.round(d.w*.92),mw), ph=Math.min(Math.round(d.h*.88),mh);
+ const cw=pw-24, ch=ph-24, bw=cw, bh=ch-56; let heroW,heroH,mainW,mainH,gap;
+ if(d.mode==='short'){gap=8;heroW=view==='shop'?232:200;heroH=bh;mainW=bw-heroW-gap;mainH=bh}
+ else if(d.mode==='narrow'){gap=8;heroW=bw;heroH={prizes:144,customize:144,emotes:128,shop:120}[view]||136;mainW=bw;mainH=bh-heroH-gap}
+ else {gap=16;heroW=(view==='prizes'||view==='customize'||view==='shop')?240:200;heroH=bh;mainW=bw-heroW-gap;mainH=bh}
+ const tile=d.mode==='wide'?{w:120,h:140,disc:80,tok:32,badge:24,b:24}:{w:104,h:116,disc:64,tok:28,badge:22,b:22};
+ const cols=Math.max(1,Math.floor((mainW-10+8)/(tile.w+8)));
+ return {pw,ph,cw,ch,bw,bh,heroW,heroH,mainW,mainH,gap,tile,cols,mode:d.mode,share:(heroW*heroH)/(pw*ph)};
+}
+function panel(d,g,view,plate,bodyHtml,trim){
+ const titleSize=plate.size||26;
+ const left=plate.back?56:12;let right=56;if(plate.stub)right+=120;
+ const titleW=g.cw-left-right-4;
+ let title;
+ if(plate.msg){const m=plate.msg;const tone={bad:['var(--bad)','close'],good:['var(--good)','check'],info:['var(--sky)','help']}[m.tone];
+  const sz=(tw(m.text,20)<=titleW-32)?20:16;
+  title=`<div class="ptitle msg" style="left:${left}px;width:${(d.mode==='narrow'?g.cw-left-60:titleW)}px"><span class="tone" style="background:${tone[0]};color:var(--outline)">${ic(tone[1],14)}</span><span class="mt t${sz} w">${m.text}</span></div>`}
+ else title=`<div class="ptitle t${titleSize} ${plate.titleIsName?'':'w'}" style="left:${left}px;width:${titleW}px;font-size:${titleSize}px">${plate.title}</div>`;
+ const hideStub=plate.msg&&d.mode==='narrow';
+ const bulbs=`<div class="marquee" style="width:${g.cw-24-48}px">${'<i></i>'.repeat(12)}</div>`;
+ return `<div class="panel open" style="width:${g.pw}px;height:${g.ph}px;--trim:${trim}">
+  <div class="content"><div class="plate">${bulbs}
+   ${plate.back?`<div class="round" style="left:4px" title="Back">${ic('back',20)}</div>`:''}
+   ${title}
+   ${plate.stub&&!hideStub?`<div id="pstub" style="position:absolute;right:56px;top:6px">${stub('title',plate.stub)}</div>`:''}
+   <div class="round" style="right:4px" title="Close">${ic('close',18)}</div>
+  </div>
+  <div class="bodyx ${g.mode==='narrow'?'narrow':''}" style="gap:${g.gap}px">${bodyHtml}</div></div></div>`}
+function heroBox(g,inner,tag){return `<div class="hero" data-hero="1" style="width:${g.heroW}px;height:${g.heroH}px">${inner}<span class="tag">Hero ${Math.round(g.share*1000)/10}%${tag?' · '+tag:''}</span></div>`}
+
+/* ======================= windows ======================= */
+function vPrizes(d,g,st){
+ const tickets={afford:500,cant:49,soon:500,loading:500,error:500,epic:500,big:1234567}[st];
+ const soonR=st==='soon'?'Legendary':null;
+ let hero;
+ if(g.mode==='short')hero=`<div style="display:flex;gap:8px;align-items:center">${pie(140,WHEEL.odds,'var(--chrome)')}<div style="display:flex;flex-direction:column;gap:8px">${RAR.map(r=>key(r,WHEEL.odds[r],44,r===soonR)).join('')}</div></div>`;
+ else if(g.mode==='narrow')hero=`<div style="display:flex;gap:16px;align-items:center">${pie(128,WHEEL.odds,'var(--chrome)')}<div class="grid" style="grid-template-columns:56px 56px">${RAR.map(r=>key(r,WHEEL.odds[r],56,r===soonR)).join('')}</div></div>`;
+ else hero=`<div style="display:flex;flex-direction:column;gap:16px;align-items:center">${pie(208,WHEEL.odds,'var(--chrome)')}<div class="grid" style="grid-template-columns:72px 72px;gap:12px">${RAR.map(r=>key(r,WHEEL.odds[r],72,r===soonR)).join('')}</div></div>`;
+ let list=`<div class="sec" style="min-height:28px"><span style="position:relative;width:28px;height:28px"><span class="token" style="width:28px;height:28px">${ic('bolt',20,'#14101E')}</span></span><span class="body16 muted w">Perks</span></div>`;
+ for(const r of RAR){const n=r===soonR?0:POOLN[r];
+  list+=`<div class="sec" data-r="${r}" style="${r===soonR?'opacity:.45':''}">${pips(r)}<span class="t20 wp" style="color:${RC[r]}">${r} · ${WHEEL.odds[r]}% · ${n} prizes</span></div>`;
+  list+=`<div class="body16 muted wp" style="margin-top:-6px">${n?'Each prize: '+(WHEEL.odds[r]/n).toFixed(2)+'%':'Coming soon'}</div>`;
+  if(n)list+=`<div class="grid" style="grid-template-columns:repeat(${g.cols},${g.tile.w}px)">${POOL[r].map(it=>tile(g.tile,it,{r,check:!!OWNED[it[0]]})).join('')}</div>`;
+  else list+=`<div class="grid" style="grid-template-columns:repeat(${g.cols},${g.tile.w}px)">${ghost(g.tile,'star')}</div>`}
+ const notes=`<div class="body16 muted wp">Odds are rounded, so the odds shown may not add up to exactly 100%.</div><div class="body16 muted wp">Duplicates refund tickets: Common 5 · Rare 15 · Epic 40 · Legendary 100</div>`;
+ if(g.mode==='short')list+=notes;
+ const slotW=g.mode==='wide'?320:g.mainW-96;const h=g.mode==='wide'?52:44;
+ let slot;
+ if(st==='cant')slot=goal(WHEEL.cost-tickets,tickets/WHEEL.cost,slotW);
+ else if(st==='soon')slot=`<div class="soon t20 wp" style="width:${slotW}px">Coming soon</div>`;
+ else if(st==='loading')slot=btn('primary',`<span class="spin">${ic('spinner',22)}</span>`,slotW,{h});
+ else slot=btn('primary',`<span class="t20 w">Spin</span>`,slotW,{h,on:"spinDemo(this)"});
+ const action=`<div style="display:flex;gap:8px;align-items:center;${g.mode==='wide'?'justify-content:center':''};flex:none;height:${h}px">${stub('mini',WHEEL.cost)}${slot}</div>`;
+ const main=`<div class="main"><div class="list">${list}</div>${g.mode!=='short'?`<div style="display:flex;flex-direction:column;gap:8px;flex:none">${notes}</div>`:''}${action}</div>`;
+ const plate={back:true,title:WHEEL.name,titleIsName:true,size:g.mode==='narrow'?20:26,stub:g.mode==='narrow'?null:short(tickets)};
+ if(st==='error')plate.msg={tone:'bad',text:"Couldn't spin. Try again."};
+ return {html:panel(d,g,'prizes',plate,heroBox(g,hero,'odds board')+main,'var(--pink)'),after:st==='epic'?(root)=>{const s=root.querySelector('.sec[data-r="Epic"]');const l=root.querySelector('.list');l.style.scrollBehavior='auto';l.scrollTop=s.offsetTop-l.offsetTop-8;}:null};
+}
+function heroCount(g,stk,n,N){
+ const ratio=N?n/N:0;const bar=`<div class="bar ${n===0?'empty':''}" style="width:${g.mode==='wide'?192:160}px">${n?`<i style="width:${ratio*100}%"></i>`:''}</div>`;
+ const cnt=`<div class="t26" id="hcount">${n}/${N}</div>`;
+ const s=g.mode==='wide'?(stk==='emotes'?160:176):(g.mode==='narrow'?(stk==='emotes'?104:112):112);
+ if(g.mode==='narrow')return `<div style="display:flex;gap:16px;align-items:center">${sticker(stk,s)}<div style="display:flex;flex-direction:column;gap:8px">${cnt}${bar}</div></div>`;
+ return `<div style="display:flex;flex-direction:column;gap:8px;align-items:center">${sticker(stk,s)}${cnt}${bar}</div>`}
+function vCustomize(d,g,st){
+ const empty=st==='empty', filt=st==='filtered';
+ const n=empty?0:st==='tiny'?1:37;
+ const chips=[`<div class="chip ${filt?'':'on'}"><span class="w">All</span> ${n}/150</div>`,
+  `<div class="chip">${ic('paw',20)} ${empty?0:14}/58</div>`,`<div class="chip">${ic('hat',20)} ${empty?0:9}/40</div>`,`<div class="chip">${ic('wings',20)} ${empty?0:8}/35</div>`,`<div class="chip">${ic('footprints',20)} ${empty?0:2}/5</div>`,`<div class="chip">${ic('emote',20)} ${empty?0:4}/12</div>`]
+  .concat(RAR.map(r=>`<div class="chip ${filt&&r==='Legendary'?'on':''}" style="--cc:${RC[r]}">${pips(r)} ${empty?0:{Common:22,Rare:10,Epic:5,Legendary:0}[r]}/${POOLN[r]}</div>`))
+  .concat([`<div class="chip">${ic('bolt',20)}</div>`]);
+ let list='';
+ if(empty||filt){
+  list=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div style="display:flex;gap:8px">${(filt?['star']:['paw','hat','wings']).map(gl=>ghost(g.tile,gl)).join('')}</div>${filt?btn('secondary',`${ic('close',18)}<span class="t20 w">Clear</span>`,120):btn('primary',`${ic('wheel',22)}<span class="t20 w">Spin</span>`,160)}</div>`;
+ } else {
+  if(st!=='tiny')list+=`<div class="sec"><span style="position:relative;width:28px;height:28px"><span class="token" style="width:28px;height:28px">${ic('bolt',20,'#14101E')}</span></span><span class="body16 w">Walk faster</span></div>`;
+  const secs=st==='tiny'?[['paw','Pets','1/58',[['Dice Pup','pet',0]]]]:[['paw','Pets','14/58',[['Dice Pup','pet',0],['Kit Fox','pet',6,'perk'],['Capybara','pet',12],['Bath Duck','pet',4],['Pinball Hedgehog','pet',10],['Arcade Dragon','pet',22]]],['hat','Hats','9/40',[['Checkers Crown','hat',9],['Snack Bar Cap','hat',1],['Espresso Beanie','hat',19]]],['emote','Emotes','4/12',[['Big Wave','emote',3],['Victory Spin','emote',5]]]];
+  const rar={'Dice Pup':'Common','Kit Fox':'Common','Capybara':'Rare','Bath Duck':'Common','Pinball Hedgehog':'Rare','Arcade Dragon':'Legendary','Checkers Crown':'Rare','Snack Bar Cap':'Common','Espresso Beanie':'Epic','Big Wave':'Common','Victory Spin':'Epic'};
+  for(const [icn,word,cnt,items] of secs){
+   list+=`<div class="sec" style="height:28px">${ic(icn,24,'var(--muted)')}<span class="t20 w">${word}</span><span class="t16 muted">${cnt}</span></div>`;
+   list+=`<div class="grid" style="grid-template-columns:repeat(${g.cols},${g.tile.w}px)">${items.map(it=>tile(g.tile,it,{r:rar[it[0]],check:it[0]==='Kit Fox'||it[0]==='Checkers Crown',eq:it[0]==='Kit Fox'||it[0]==='Checkers Crown',play:icn==='emote',glyph:icn==='emote'?'emote':null})).join('')}</div>`;
+  }
+ }
+ const main=`<div class="main"><div class="hlist" style="height:44px">${chips.join('')}</div><div class="list">${list}</div></div>`;
+ const plate={title:'Customize'};if(st==='held')plate.msg={tone:'info',text:'Walk faster'};
+ return {html:panel(d,g,'customize',plate,heroBox(g,heroCount(g,'style',n,150),'door_style + n/N')+main,'var(--chrome)')};
+}
+function vEmotes(d,g,st){
+ const empty=st==='empty';const n=empty?0:5;
+ const t=g.tile;const cols=g.mode==='wide'?3:g.cols;
+ const list=empty?`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div style="display:flex;gap:8px">${ghost(t,'emote')}${ghost(t,'emote')}</div>${btn('primary',`${ic('wheel',22)}<span class="t20 w">Spin</span>`,160)}</div>`
+  :`<div class="grid" style="grid-template-columns:repeat(${cols},${t.w}px)">${EMOTES.map((e,i)=>tile(t,[e[0],'emote',i],{r:e[1],glyph:'emote'})).join('')}</div>`;
+ const plate={title:'Emotes'};if(st==='seated')plate.msg={tone:'bad',text:'Emotes are off while seated'};
+ return {html:panel(d,g,'emotes',plate,heroBox(g,heroCount(g,'emotes',n,12),'door_emotes + n/N')+`<div class="main"><div class="list">${list}</div></div>`,'var(--chrome)')};
+}
+function vShop(d,g,st){
+ const tickets=2120;const maxW=g.heroW-8;
+ const disp=`<div style="display:flex;flex-direction:column;align-items:center"><div style="width:${g.mode==='wide'?200:184}px;height:16px;border-radius:8px;background:var(--ink);box-shadow:inset 0 3px 4px #000,0 0 0 2px var(--outline);position:relative;z-index:2"></div><div style="margin-top:-4px">${stub('big',tickets>=1e4?short(tickets):fmt(tickets),{maxW,cls:'heroStub'})}</div></div>`;
+ const rowH=g.mode==='wide'?64:56;
+ const pack=(nStubs,amt,price,o={})=>`<div class="rowc ${o.skel?'skel':''}" style="height:${rowH}px;padding:6px">
+  <div style="position:relative;width:44px;height:44px;flex:none">${Array.from({length:nStubs},(_,i)=>`<div style="position:absolute;left:${4+i*4}px;top:${10-i*5}px;width:32px;height:20px;border-radius:4px;background:linear-gradient(var(--accent),var(--accent-deep));box-shadow:inset 0 0 0 2px var(--outline)"></div>`).join('')}</div>
+  <div style="display:flex;align-items:center;gap:6px;color:var(--accent)">${ic('ticket',24,'var(--accent)')}<span class="t26">+${amt}</span></div>
+  <div style="flex:1"></div>
+  ${o.skel?btn('secondary',`<span class="spin">${ic('spinner',22)}</span>`,144,{dis:true}):o.dis?btn('secondary',`${ic('lock',20)}<span class="t26 w">Soon</span>`,144,{dis:true}):o.load?btn('secondary',`<span class="spin">${ic('spinner',22)}</span>`,144,{dis:true}):btn('secondary',`<span class="t26">R$ ${price}</span>`,144,{dis:o.off})}</div>`;
+ const footer=`<div style="display:flex;flex-direction:column;gap:4px;flex:none">
+  <div style="display:flex;gap:8px;align-items:flex-start">${ic('wheel',20,'var(--muted)')}<span class="body16 muted w">Tickets spin wheels with random prizes, odds shown.</span></div>
+  <div style="display:flex;gap:8px;align-items:flex-start">${ic('star',20,'var(--muted)')}<span class="body16 muted w">Everything can be earned by playing.</span></div></div>`;
+ let main;
+ if(st==='unavailable'||st==='restricted'){
+  const [i,a,b]=st==='unavailable'?['lock','The shop is closed right now.','Your tickets are safe.']:['ticket',"Packs aren't available on your account.",'Keep earning by playing!'];
+  main=`<div class="main" style="justify-content:center"><div class="notice">${ic(i,44,'var(--muted)')}<div style="display:flex;flex-direction:column;gap:4px"><span class="body16 w">${a}</span><span class="body16 muted w">${b}</span></div></div></div>`;
+ } else {
+  main=`<div class="main" style="${g.mode==='wide'?'justify-content:center':''}">${pack(1,100,50,{skel:st==='loading',load:st==='pending'})}${pack(3,300,150,{skel:st==='loading',dis:st==='disabled',off:st==='pending'})}<div style="flex:1;max-height:${g.mode==='wide'?24:999}px"></div>${footer}</div>`;
+ }
+ const plate={title:'Shop'};if(st==='refused')plate.msg={tone:'bad',text:"Can't buy right now"};
+ return {html:panel(d,g,'shop',plate,heroBox(g,disp,'ticket dispenser')+main,'var(--chrome)')};
+}
+function cup(h){const w=Math.round(h*.8);return `<div style="display:flex;flex-direction:column;align-items:center">
+ <div style="position:relative;width:${w}px;height:${h}px">
+  <div style="position:absolute;left:${w*.56}px;top:0;width:${Math.max(5,w*.07)}px;height:${h*.4}px;background:linear-gradient(90deg,#fff,#ddd);border:2px solid var(--outline);border-radius:3px;transform:rotate(14deg);transform-origin:bottom"></div>
+  <div style="position:absolute;left:${w*.08}px;top:${h*.2}px;width:${w*.84}px;height:${h*.16}px;border-radius:${w}px ${w}px 6px 6px;background:linear-gradient(#fff,#e6e6ee);border:2.5px solid var(--outline)"></div>
+  <div style="position:absolute;left:${w*.14}px;top:${h*.34}px;width:${w*.72}px;height:${h*.64};height:${h*.64}px;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);background:repeating-linear-gradient(90deg,var(--orange) 0 ${w*.12}px,#fff ${w*.12}px ${w*.24}px)"></div>
+  <div style="position:absolute;left:${w*.14}px;top:${h*.34}px;width:${w*.72}px;height:${h*.64}px;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);box-shadow:inset 0 0 0 3px var(--outline)"></div>
+ </div><div style="width:${w*1.3}px;height:4px;border-radius:2px;background:var(--orange);box-shadow:0 0 10px var(--orange),0 0 3px var(--orange)"></div></div>`}
+function vSnack(d,g,st){
+ const tickets={some:6,zero:0,rich:1234567,first:6,pending:6,refused:6}[st];
+ const rows=SNACKS.map((s,i)=>{const [nm,icon,price,uses,kind]=s;const ok=tickets>=price;
+  let slot;
+  if(st==='pending'&&i===3)slot=btn('secondary',`<span class="spin">${ic('spinner',22)}</span>`,120,{dis:true});
+  else if(ok)slot=btn('secondary',`${ic('ticket',20,'var(--accent)')}<span class="t20">${price}</span>`,120,{dis:st==='pending',on:`buySnack(this,${price},'${nm.replace(/'/g,'')}')`});
+  else slot=goal(price-tickets,tickets/price,120);
+  const note=`<div class="meta">${ic(kind==='drink'?'sip':'bite',16,'var(--muted)')}<span class="t16 w">${uses} ${kind==='drink'?'sips':'bites'}</span></div>`;
+  const dsc=`<div class="disc sd" style="width:44px;height:44px;--rc:#AAA5B9">${ic(icon,28,'var(--text)')}</div>`;
+  if(g.mode==='narrow')return `<div class="rowc" style="min-height:80px;align-items:flex-start">${dsc}<div class="info" style="gap:4px"><div class="t20">${nm}</div><div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${note}</div>${slot}</div></div></div>`;
+  return `<div class="rowc" style="min-height:52px">${dsc}<div class="info"><div class="t20">${nm}</div>${note}</div>${slot}</div>`}).join('');
+ const plate={title:'Snack Bar',stub:short(tickets)};
+ if(st==='first')plate.msg={tone:'info',text:'Tap your snack to eat it'};
+ if(st==='refused')plate.msg={tone:'bad',text:"Can't buy that now"};
+ const c=g.mode==='wide'?188:g.mode==='narrow'?110:140;
+ return {html:panel(d,g,'snack',plate,heroBox(g,cup(c),'sticker pending: code cup')+`<div class="main"><div class="list">${rows}</div></div>`,'var(--orange)')};
+}
+function vHelp(d,g){
+ const two=g.mode==='wide';
+ const rows=GAMES.map(gm=>`<div class="rowc btnrow" style="min-height:56px;padding:6px;${two?'':''}">${gdisc(gm,44)}<div class="info"><div class="t20">${gm[0]}</div><div class="meta">${ic(gm[2],16)}${ic('players',16)}<span class="t16">${gm[3]}</span></div></div>${ic('play',24,'var(--muted)')}</div>`).join('');
+ const list=two?`<div class="grid" style="grid-template-columns:1fr 1fr;justify-content:stretch">${rows}</div>`:rows;
+ const h=g.mode==='wide'?220:g.mode==='narrow'?104:140;
+ const hero=g.mode==='narrow'?`<div style="display:flex;gap:16px;align-items:center">${tix(h)}${sticker('help',96)}</div>`:`<div style="position:relative;display:flex;flex-direction:column;align-items:center"><div class="cone" style="width:${h*1.2}px;height:${h*1.1}px;top:-${h*.15}px"></div>${tix(h)}<div class="stage" style="width:${h*.9}px;height:16px;bottom:-12px"></div></div><div style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--accent)">${ic('play',24,'var(--accent)')}</div>`;
+ return {html:panel(d,g,'help',{title:'How to Play'},heroBox(g,hero,'Tix point')+`<div class="main"><div class="list">${list}</div></div>`,'var(--chrome)')};
+}
+function vGuide(d,g,st){
+ const racers=st==='racers';const gm=racers?GAMES[9]:GAMES[1];
+ const G=racers?{where:'Arcade racing rigs · 1-4 players · joins for 10s after the first player sits',goal:'Race down the mountain and cross the line first.',steps:['Steer left and right to stay on the road.','Hit boost pads for a burst of speed.','Bumping other racers slows you both.'],win:'First across the line wins. Places pay tickets too.',controls:'Tap or hold the left and right buttons.',tickets:'1st 6 · 2nd 4 · 3rd 2 tickets'}
+  :{where:'Café · 2 players',goal:'Collect more stones in your store (the big pit on your right) than your opponent.',steps:['Pick one of your pits on the bottom row. Its stones are dropped one by one to the right.','Stones go into your store too, then continue along your opponent\'s row.','Last stone lands in your store? Take another turn.','Last stone lands in an empty pit on your side? Capture it and the stones opposite.'],win:"When it's your turn and your row is empty, the game ends and your opponent keeps what's left on their side. Most stones in the store wins.",controls:'Tap a highlighted pit on your row.',tickets:'Win 4 · Draw 2 tickets'};
+ const r=(icon,txt,col)=>`<div style="display:flex;gap:8px;align-items:flex-start">${icon}<span class="body16 wp" style="color:${col||'var(--text)'}">${txt}</span></div>`;
+ const num=i=>`<span style="width:24px;height:24px;border-radius:50%;background:var(--panel-light);box-shadow:inset 0 0 0 2px var(--accent);display:grid;place-items:center;flex:none" class="t16">${i}</span>`;
+ const page=[r(`<span style="display:flex;gap:2px">${ic(gm[2],20,'var(--muted)')}</span>`,G.where,'var(--muted)'),r(ic('flag',24,'var(--accent)'),G.goal),
+  `<div class="t20 wp" style="color:var(--accent)">How to play</div>`,...G.steps.map((s,i)=>r(num(i+1),s)),
+  `<div class="t20 wp" style="color:var(--accent)">How to win</div>`,r(ic('trophy',24,'var(--accent)'),G.win),r(ic('play',24,'var(--muted)'),G.controls),r(ic('ticket',24,'var(--good)'),G.tickets,'var(--good)')].join('');
+ const h=g.mode==='wide'?200:g.mode==='narrow'?104:120;
+ const hero=`<div style="display:flex;${g.mode==='narrow'?'':'flex-direction:column;'}gap:16px;align-items:center">${tix(h)}${gdisc(gm,64)}</div>`;
+ return {html:panel(d,g,'guide',{back:true,title:gm[0],titleIsName:true,size:g.mode==='narrow'?20:26},heroBox(g,hero,'Tix + game disc')+`<div class="main"><div class="list">${page}</div></div>`,'var(--chrome)')};
+}
+function vResults(d,st){
+ const gain={g0:0,g1:1234,g2:12345,g3:1234567}[st];
+ const pw=Math.min(Math.round(d.w*.92),400), ph=Math.min(Math.round(d.h*.88),290);const cw=pw-24;
+ const maxW=cw-18-64;
+ const won=gain>0;
+ const meter=`<div style="position:relative;width:64px;height:64px;flex:none">${Array.from({length:10},(_,i)=>{const a=(i/10)*360-90;return `<i style="position:absolute;left:30px;top:28px;width:4px;height:8px;border-radius:2px;background:${i<6?'var(--pink)':'var(--panel-light)'};transform:rotate(${a+90}deg) translateY(-27px)"></i>`}).join('')}<div style="position:absolute;inset:14px;display:grid;place-items:center;color:var(--pink)">${ic('wheel',34,'var(--pink)')}</div></div>`;
+ const note=`<div class="body16 muted" style="text-align:center"><span style="color:var(--accent)" class="w">New best!</span><br><span class="w">Score 12 fruit</span></div>`;
+ const html=`<div class="panel open" style="width:${pw}px;height:${ph}px;--trim:var(--green)">
+  <div class="marquee" style="left:24px;top:6px;width:${pw-48}px">${'<i></i>'.repeat(10)}</div>
+  <div class="content" style="display:flex;flex-direction:column">
+   <div class="body16 muted" style="height:18px;text-align:center;margin-top:4px">Snake</div>
+   <div class="t26 w" style="height:32px;margin-top:2px;text-align:center;color:var(--accent)">${won?'Nice run!':'Good try'}</div>
+   <div class="body16 w" style="height:22px;margin-top:2px;text-align:center">Score 12</div>
+   <div style="height:72px;margin-top:8px;display:flex;gap:18px;justify-content:center;align-items:center">${stub('big',fmt(gain),{prefix:'+',maxW,muted:!won})}${meter}</div>
+   <div style="margin-top:8px;max-height:40px">${note}</div>
+   <div style="flex:1;min-height:4px"></div>
+   <div style="display:flex;justify-content:space-between;height:52px">${btn('primary',`<span class="t26 w">Play again</span>`,'56%',{h:52})}${btn('secondary',`<span class="t26 w">Leave</span>`,'38%',{h:52})}</div>
+  </div></div>`;
+ return {html};
+}
+
+/* ======================= interactions (feedback map demos) ======================= */
+function equip(el,b){if(el.classList.contains('ghost'))return;if(el.querySelector('.badge'))return;el.classList.add('eq');el.insertAdjacentHTML('beforeend',`<span class="badge pop" style="right:4px;top:4px;width:${b}px;height:${b}px;background:var(--good);color:var(--outline)">${ic('check',b-6)}</span>`)}
+function jump(el,r){const root=el.closest('.panel');const sec=root.querySelector(`.sec[data-r="${r}"]`);const l=root.querySelector('.list');if(!sec)return;l.scrollTop=sec.offsetTop-l.offsetTop-8;sec.classList.remove('flash');void sec.offsetWidth;sec.classList.add('flash')}
+function spinDemo(el){el.innerHTML=`<span class="spin">${ic('spinner',22)}</span>`;el.classList.add('dis');setTimeout(()=>{el.innerHTML='<span class="t20 w">Spin</span>';el.classList.remove('dis')},1200)}
+function buySnack(el,price,name){const root=el.closest('.panel');const st=root.querySelector('#pstub .val');const row=el.closest('.rowc');const dsc=row.querySelector('.sd');
+ el.innerHTML=`<span class="spin">${ic('spinner',22)}</span>`;
+ setTimeout(()=>{el.innerHTML=`${ic('ticket',20,'var(--accent)')}<span class="t20">${price}</span>`;
+  dsc.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:S.rm?0:250,easing:'cubic-bezier(.34,1.56,.64,1)'});
+  if(st){const from=parseInt(st.textContent.replace(/,/g,''))||0;const to=Math.max(0,from-price);if(!S.rm){const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/400);st.textContent=fmt(Math.round(from+(to-from)*k));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}else st.textContent=fmt(to)}
+  const title=root.querySelector('.ptitle');if(title){const old=title.outerHTML;title.outerHTML=`<div class="ptitle msg" style="${title.getAttribute('style')}"><span class="tone" style="background:var(--good);color:var(--outline)">${ic('check',14)}</span><span class="mt t20">Enjoy your ${name}!</span></div>`;setTimeout(()=>{const t=root.querySelector('.ptitle');if(t)t.outerHTML=old},3000)}
+ },500)}
+
+/* ======================= render ======================= */
+function countWords(root){let n=0,ex=0;root.querySelectorAll('.w').forEach(e=>{n+=(e.textContent.match(/[A-Za-z][A-Za-z'’!.,?]*/g)||[]).length});root.querySelectorAll('.wp').forEach(e=>{ex+=(e.textContent.match(/[A-Za-z][A-Za-z'’!.,?]*/g)||[]).length});return [n,ex]}
+function render(){
+ const vs=document.getElementById('views');vs.innerHTML='<b>Window</b>'+Object.entries(VIEWS).map(([k,v])=>`<button class="${k===S.view?'on':''}" data-v="${k}">${v.label}</button>`).join('');
+ const ss=document.getElementById('states');ss.innerHTML='<b>State</b>'+Object.entries(VIEWS[S.view].states).map(([k,v])=>`<button class="${k===S.state?'on':''}" data-s="${k}">${v}</button>`).join('');
+ const out=[];const afters=[];
+ for(const id of ['L','P','T']){const d=DEV[id];const sc=id==='T'?S.tscale:1;
+  let r;if(S.view==='results')r=vResults(d,S.state);else{const g=geo(d,S.view);r={prizes:vPrizes,customize:vCustomize,emotes:vEmotes,shop:vShop,snack:vSnack,help:vHelp,guide:vGuide}[S.view](d,g,S.state)}
+  out.push(`<div class="devwrap"><div class="devlabel">${d.name}<span class="wc" data-wc="${id}"></span><span class="wc ex" data-ex="${id}"></span></div><div class="scaler" style="width:${d.w*sc}px;height:${d.h*sc}px"><div class="device ${S.rm?'rm':''}" id="dev${id}" style="width:${d.w}px;height:${d.h}px;transform:scale(${sc})"><span class="safe">safe area ${d.w}x${d.h}</span>${r.html}</div></div></div>`);
+  afters.push([id,r.after])}
+ document.getElementById('devices').innerHTML=out.join('');
+ for(const [id,a] of afters){const root=document.getElementById('dev'+id);if(a)a(root);const [n,ex]=countWords(root);const wc=document.querySelector(`[data-wc="${id}"]`);wc.textContent=`words ${n} / 20`;wc.classList.toggle('over',n>20);const e=document.querySelector(`[data-ex="${id}"]`);e.textContent=ex?`exempt (policy, guide) ${ex}`:'';e.style.display=ex?'':'none'}
+}
+document.addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(v){S.view=v.dataset.v;S.state=Object.keys(VIEWS[S.view].states)[0];render();return}const s=e.target.closest('[data-s]');if(s){S.state=s.dataset.s;render()}});
+document.getElementById('tscale').onclick=e=>{S.tscale=S.tscale===0.5?1:0.5;e.target.textContent=S.tscale===0.5?'Tablet at 50%':'Tablet at 100%';render()};
+document.getElementById('rmbtn').onclick=e=>{S.rm=!S.rm;e.target.textContent='Reduced motion: '+(S.rm?'on':'off');e.target.classList.toggle('on',S.rm);render()};
+render();
+</script>
+</body>
+</html>

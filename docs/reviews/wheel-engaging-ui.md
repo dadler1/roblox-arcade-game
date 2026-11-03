@@ -129,3 +129,21 @@ Quality lessons applied: overlap (no-overlap rules, declared layers), usability 
 
 **Screens not opened:** all (Part 1 only; no Studio call).
 **Checked on:** Part 1 only, by reading code, the brief and the specs (`wheellayout`, `wheelart`, `menulayout`, `wheelshowcase`, `prizehall` were read for scope, not run). Not tested: any device size, any screenshot, any audit, the decal image.
+
+## Part 2: Studio measurement (main session, `ui-stream`, 2026-11-02)
+Method: Studio playtest, the real `Menus` driven by `DevCommands("menu", ...)` and `("wheelresult", ...)`, `scripts/studio/overlap-audit.luau` on every enabled gui, three device simulators (iPhone 17 Pro landscape 750x381, portrait 401x778, iPad Pro 13in 1375x1032), plus one real Spin click through the server on phone landscape.
+
+| State | Phone landscape | Phone portrait | Tablet 1375x1032 |
+| --- | --- | --- | --- |
+| Wheels list | 0 unintended overlaps, 0 clipped, 0 off-screen, 0 overflow | same | wheel parts clean; 3 overlaps and 1 off-screen from elsewhere (engine thumbstick, the HUD Spin door's sticker over its meter tag and badge) |
+| Classic spin, mid-turn | same | same | same |
+| Reveal (new prize) | same | same | same |
+| Reduced motion (the card is up at 0.8 s) | same | same | same |
+| Reveal, unknown prize id | same (message changed afterwards) | not run | not run |
+| Duplicate reveal | not run on this device | not run | not run |
+| Real spin through the server | spin, then Boombox landed in the Common band, ticket cost taken, reveal ok | not run | not run |
+
+Instance counts: mini pie 19-22, spin wheel about 220 (the card's cap of 110 is exceeded: the classic wheel has about 20 prize chips; a measured cost per frame is still owed), list about 470.
+Findings fixed after Part 1 (commit 18eb9f3): rays dropped, burst clipped to the body, plate messages shortened, awarded prize under the pointer, chips shrunk, no divider beside the 1.8 degree sliver (confirmed visible), pips curved onto the drum.
+Not measured: gamepad focus, the Prizes & odds screen (kit pass K2), loading and refusal states by sight, "Coming soon" (needs an empty rarity), the 600 s swap.
+Design lens (frontend-design, run by the `ui-reviewer` subagent for Part 1, which loaded the skill): the hero is the wheel; neon trim from the wheel's place colour; real prize art. Open: emoji glyph placeholders until icon art is uploaded (Daniel chose to wait for the art before the kit pass ships).

@@ -12,10 +12,10 @@ Quality lessons applied (docs/quality-lessons.md): wheel row (show what can be w
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-11-02, in chat (A, B, C below; B's palette changed the same day, see Decisions) |
-| Built | [ ] |
-| Code review (docs/reviews/wheel-engaging-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| Built | [x] cards A and B, 2026-11-02 and 03 (commits f7694fc to 18eb9f3); rehearsal 54/54 |
+| Code review (docs/reviews/wheel-engaging-code.md) | [x] pass 1: 3 Major, 11 Minor, no Blocker |
+| Fixes re-reviewed | [ ] pass 2 pending |
+| UI checked, if UI lane | [x] Part 1 offline (2 Blocker, 14 Major, fixed or listed in `docs/reviews/wheel-engaging-ui.md`), Part 2 measured by the main session: 0 unintended overlaps on phone landscape, portrait and the real 1375x1032 tablet |
 | Economy checked after build, if Economy lane | n/a (no economy change) |
 | Playtested, if player-facing | [ ] |
 
@@ -94,6 +94,9 @@ Ready to approve once Daniel answers three decisions; the design is coherent and
 - **B: yes**, build the floor wheel face and the four prize pedestals. **Palette changed the same day:** the Prize Hall is now a dark neon room (`docs/venue-aesthetic-map.md`: no cream plates, `prizeHall` is `darkWarm` with coral, peach and honey neon). Daniel chose a **dark neon wheel face**: deep navy face, 8 wedges in glowing coral, peach, honey and teal, neon-outlined ornaments (star, ticket stub, dice, controller), a glowing peg ring, chrome rim, teal pointer, no red with gold. This replaces every "cream/peach cream-chrome" colour in the card spec, the brief (`docs/ui/wheel-engaging.md`, "Floor wheel art direction") and the art request. The Prize Hall's pedestal drums follow the room: dark with a warm neon band, not cream.
 - **C: yes, accept all** (two cards A and B; reveal back button = back icon plus "Wheels"; featured chips follow the pedestals through one server-set attribute; other toasts wait while the wheel panel is open; "100K" and "1.2M" from 100,000; ViewportFrame fallback only if icons fail to load live).
 - **Order (UI audit, same chat):** shared overlap blockers first (one modal at a time, tournament banner hidden while a panel is open, ticket counter hidden while a menu is open, phone safe area), then card A, then card B; the Menus kit pass follows.
+
+- **Look approved by Daniel, in chat, 2026-11-02, after screenshots** (menu wheel on phone landscape and portrait, floor wheel at about 6, 15 and 30 studs).
+- **Classic spin wheel, Daniel 2026-11-02:** the spin wheel is a classic segmented wheel (about 22 degree wedges in alternating shades, dividers, a real prize on each wedge, the awarded prize on the wedge the pointer stops on), each rarity still covering exactly its true share; the list's mini pies stay odds pies. Rays were dropped from the reveal (they crossed the panel).
 
 ## Daniel to approve (all answered yes, see Decisions)
 - [x] A. Replace the design.md rule "The spin animation doesn't colour equal slices by rarity" with: a menu wheel's face shows its own odds, one arc per rarity sized by its percentage; equal slices are never coloured by rarity; the venue wheel shows no rarity colours; the spin stops inside the rolled rarity's arc and its last 30 degrees never cross a higher one. Recommend yes.
