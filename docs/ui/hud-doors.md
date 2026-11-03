@@ -71,7 +71,7 @@ Rows (x ranges are hit boxes; order from the corner inward: **Spin!, Style, Emot
 | **T** (and desktop) | one row, right edge 1363, top 12 | Spin! 1267-1363 (y 12-124) · Style 1175-1255 · Emotes 1083-1163 · Gift 991-1071 · Goals 899-979 · Mog 807-887 · Help 715-795 (y 12-104) |
 
 - **Ticket stub** (all devices): `UI.ticketStub` size `hud`, 168 x 48 at (12,12), **a `Frame`, not a button** (`Active = false`), tear-off removed (the perforation sits at 0.857 of the width).
-- **"+" shop action** (only when `shopOffered()`): a 44 x 48 hit box at (188,12); art is a chunky cream "+" sticker (30 px on every device) with the Outline edge. Cream, never gold or green, never badged, never animated. On phones it is the full screen width away from Spin!.
+- **"+" shop action** (only when `shopOffered()`): a 44 x 48 hit box at (188,12); art is (changed 2026-11-02 at Daniel's request, "gold like the wheel") the same 44 px gold round arcade button as the wheel list's plus (`UI.arcadeButton`, role primary, icon `plus`). Was: a chunky cream "+" sticker (30 px) with the Outline edge. Gold now (see above); never badged, never animated. On phones it is the full screen width away from Spin!.
 - **Moved to make room:**
   - **Tournament chip** (HUD4 geometry, approved, now moves): PL x 360-738, **y 94-146**; PP x 12-389, **y 166-218**; T x 985-1363, **y 132-184**. Always 8 px under the lowest door.
   - **Toasts** hang under the stub, left-aligned: PL x 12-278, y 72-120 (8 px clear of Help at 286); PP x 12-389 at y 166, or y 226 when the chip shows; T x 12-532, y 72-120.

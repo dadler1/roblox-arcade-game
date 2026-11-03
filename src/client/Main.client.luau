@@ -86,26 +86,16 @@ local boostBadge = UI.label({
 })
 UI.corner(8).Parent = boostBadge
 
--- The shop "+": a quiet cream sticker beside the readout, only when the shop is offered. Never
--- gold, never badged, never animated.
-local plusAction = UI.make("TextButton", {
-	Name = "ShopPlus",
-	Text = "",
-	BackgroundTransparency = 1,
-	AutoButtonColor = false,
-	Position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y),
-	Size = UDim2.fromOffset(Config.Doors.PlusSize.X, Config.Doors.PlusSize.Y),
-	Visible = false,
-	Parent = hud,
+-- The shop "+": the same gold round button as the wheel list's, beside the readout, only when the shop is offered
+-- (Daniel, 2026-11-02: always a clear way to buy more tickets; it was a quiet sticker). Never badged, never animated.
+local plusAction = UI.arcadeButton(hud, {
+	name = "ShopPlus",
+	icon = "plus",
+	size = Config.Doors.PlusSize.X,
+	role = "primary",
+	position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y + (Config.Doors.PlusSize.Y - Config.Doors.PlusSize.X) / 2),
 })
-local plusIcon = UI.icon("plus", 30)
-plusIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-plusIcon.Position = UDim2.fromScale(0.5, 0.5)
-if plusIcon:IsA("TextLabel") then
-	plusIcon.TextSize = 34
-	UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = plusIcon })
-end
-plusIcon.Parent = plusAction
+plusAction.Visible = false
 plusAction.Activated:Connect(function()
 	Menus.openShop()
 end)
