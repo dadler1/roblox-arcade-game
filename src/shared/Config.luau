@@ -1201,6 +1201,53 @@ Config.AuraStandIn = {
 	OrphanGraceSeconds = 3, -- a stand-in nothing holds is removed after this long
 }
 
+-- Aura (docs/cards/aura-battles.md, src/shared/AuraRules, src/shared/AuraTitles). Shown aura is the battle ledger
+-- (whole aura, the only stakeable pool) plus the passive ledger (milli-aura, never taken). Every daily cap is a
+-- rolling window from the first grant (AuraRules.grantCapped). The combined ceiling is BattleDailyCap + Passive.DailyCap.
+-- Do not raise a cap without re-running the economy sim (docs/reviews/aura-battles-economy.md).
+Config.Aura = {
+	StartAura = 10, -- a new profile's battle ledger
+	WindowSeconds = 86400, -- every daily record
+	-- Battle base by outcome, times the repeat factor for the nth finished battle against one opponent in the window.
+	WinBase = 10,
+	DrawBase = 3,
+	LossBase = 2,
+	RepeatFactors = { 1, 0.5, 0 },
+	-- The take: all of these read the loser's BATTLE ledger.
+	TakePercent = 0.10,
+	TakeMax = 50,
+	TakeMinLoserAura = 50, -- a loser under this has nothing taken
+	FloorShareOfBest = 0.5,
+	FloorMin = 50, -- a take never leaves the loser under max(FloorMin, FloorShareOfBest * best battle aura)
+	LoserTakesPerDay = 3, -- takes from one victim per window
+	PairTakesPerDay = 1, -- takes by one winner from one victim per window
+	BattleDailyCap = 100, -- base + takes + tournament placings per window
+	TournamentDailyCap = 60, -- the tournament part of the battle cap
+	Placings = { 25, 15, 10 }, -- champion, finalist, semi-finalist
+	-- Passive tick for the worn pet, Hat and Back, by rarity (Animation and Emote add nothing).
+	Passive = {
+		TickSeconds = 30,
+		Base = 0.2,
+		Pet = { Common = 0.2, Rare = 0.3, Epic = 0.4, Legendary = 0.6 },
+		Gear = { Common = 0.05, Rare = 0.075, Epic = 0.10, Legendary = 0.15 }, -- Hat and Back, one each
+		DailyCap = 100,
+		StoreScale = 1000, -- milli-aura per aura: the saved passive ledger is an integer
+	},
+	-- A regular NPC's pool: a server-only number, never shown. Regulars never take.
+	Regulars = { PoolMin = 100, PoolMax = 300, Floor = 50, RefillAmount = 10, RefillSeconds = 600, TakesPerDay = 3 },
+	Titles = { 500, 1000, 2000, 3500, 6000, 10000, 23000, 38000, 60000, 100000 }, -- AuraTitles keys these to auraBest
+	Tiers = { -- the plate colour and flame size by shown aura (index 1 to 5)
+		{ min = 0, name = "Mist" },
+		{ min = 100, name = "Cyan" },
+		{ min = 500, name = "Lime" },
+		{ min = 2000, name = "Purple" },
+		{ min = 10000, name = "Magenta" },
+	},
+	Format = { { at = 1000, suffix = "K" }, { at = 1000000, suffix = "M" }, { at = 1000000000, suffix = "B" } }, -- 999 / 1.2K / 12K / 1.2M
+	Board = { Key = "auraBestBattle", Top = 10, Shown = 5, OptInOnly = true, WriteEverySeconds = 300, ReadEverySeconds = 60 },
+	HintSlots = { "Pet", "Hat", "Back" }, -- the only Customize cards that say "Adds aura"
+}
+
 -- The pick stage (MogStage, MogPedestals): three glowing pedestals in the world, built on the picker's client
 -- only. Their places come from screen fractions projected onto the floor at the shot's end pose, so the layout
 -- follows the framing; tests/specs/mogstage.spec.luau measures it on phone landscape, phone portrait and tablet.

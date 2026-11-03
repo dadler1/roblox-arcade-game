@@ -99,6 +99,29 @@ Net battle gain per day falls below gross because takes lost are not capped: reg
 - Farm bound: any account gains at most 100 battle aura a day, so no ring beats an honest capped player; a hub with 7 alts equals a heavy player's 100/day and cannot exceed it, and the top 10 would need ten such rings. Passive (60) is irrelevant to the ranking.
 - Write budget: one OrderedDataStore write per opted-in player per 5 minutes while the value changes (50 concurrent battlers = 10 writes a minute, far inside the per-minute budget); read top 10 every 60 s.
 
+## Rung table at cap 100 (P1, 2026-11-03; supersedes sections 2 and 6 where they say cap 60 and ceiling 160)
+Daniel's round 2: passive cap 100, battle cap 100, tournament sub-cap 60, no AFK rule (D19), top moved to 100,000. **Combined ceiling is now 200 a day (73,000 a year), not 160.** Ladder (`Config.Aura.Titles`, names in `AuraTitles`): the first six rungs are ladder A unchanged, the upper four rescaled by 4/3 and rounded: 17,000 / 28,000 / 45,000 / 75,000 became 23,000 / 38,000 / 60,000 / 100,000. Gaps 500, 1,000, 1,500, 2,500, 4,000, 13,000, 15,000, 22,000, 40,000 (the smallest is the first, 500).
+Median calendar days, typical gear (tick 0.80), 100 seeds, active share 80%, same simulator as above with cap 100 (`aura-sim3.luau p1`, scratch; a `-` means under half of 100 runs got there in 12,000 days):
+
+| Rung | Aura | Casual 15 min/wk | Casual 45 min/wk | Regular daily 30 min | Heavy daily 3 h | Idle macro (100/day) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 Aura Farmer | 500 | 78 | 29 | 5 | 3 | 5 |
+| 2 Aura Spark | 1,000 | 155 | 57 | 9 | 6 | 10 |
+| 3 Aura Glow | 2,000 | 302 | 120 | 19 | 11 | 20 |
+| 4 Aura Wave | 3,500 | 533 | 218 | 33 | 20 | 35 |
+| 5 Aura Blazer | 6,000 | 918 | 379 | 57 | 33 | 60 |
+| 6 Aura Star | 10,000 | 1,527 | 638 | 96 | 55 | 100 |
+| 7 Aura Boss | 23,000 | 3,571 | 1,457 | 222 | 127 | 230 |
+| 8 Aura Legend | 38,000 | 5,867 | 2,416 | 366 | 209 | 380 |
+| 9 Aura Royal | 60,000 | 9,213 | 3,837 | 580 | 330 | 600 |
+| 10 Aura God | 100,000 | - | 6,385 | 966 (2.6 yr) | 548 (1.5 yr) | 1,000 |
+
+Steady gain per calendar day: casual-15 6.4, casual-45 15.7, regular 103, heavy 182, NPC 10-min grinder 111. Gear sensitivity at the top (days): regular free Common 1,121, typical 966, whale 848; heavy 548 for everyone (at the cap). NPC-only 10-min daily grinder 904. Absolute ceiling (200 a day) 500 days. A non-macro idle player is kicked after about 20 minutes (general knowledge, unverified) and earns about 20 a day: 5,000 days.
+**Plain statements for Daniel.**
+- A heavy player reaches Aura God in 548 days, not under 450: not too fast. Regular 966 days.
+- An idle macro account (no play, no battles) reaches the top in 1,000 days, 3.5% slower than a typical regular (966) and **faster than a regular who owns only Common gear (1,121 days)**. It is slower than a 10-minute daily NPC grinder (904). For rungs 1 to 6 it matches a regular within a few days. This is the M1 finding, accepted by choosing cap 100 and dropping the AFK rule (D19); the cap is the only control. An idle account does **not** beat a typical regular, and it earns no battle aura, so it cannot be staked, taken from, or ranked on the hall of fame.
+- The first title is day 5 for a daily player and visit 5 for a weekly 45-minute visitor; a weekly 15-minute visitor needs 11 visits for rung 1 and never reaches the top (as D12 said).
+
 ## Findings (ranked; changes from v1 marked)
 **Blocker**
 - None open. (v1 B1, the 5,000,000 top, is resolved by D12 ladder A and, new, it survives the passive income only with cap 60.)

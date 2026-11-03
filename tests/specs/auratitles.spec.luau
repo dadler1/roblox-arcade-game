@@ -1,0 +1,114 @@
+-- Aura titles (card aura-battles P1): ten ascending rungs from Aura Farmer at 500 to Aura God at 100,000, no rung
+-- closer than 500 to the next, lookup edges, and a best aura that never falls keeps its title.
+
+local fs = require("@lune/fs")
+
+return function(t)
+	local AuraTitles = t.load("src/shared/AuraTitles.luau")
+	local Config = t.load("src/shared/Config.luau")
+	local A = Config.Aura
+	local rungs = AuraTitles.Rungs
+
+	-- For the fuzz loop: record only a failure.
+	local function must(label, condition)
+		if not condition then
+			t.check(label, false)
+		end
+	end
+
+	-- The table.
+	do
+		t.equal("ten rungs", #rungs, 10)
+		t.equal("the first rung is 500", rungs[1].at, 500)
+		t.equal("the first rung is Aura Farmer", rungs[1].name, "Aura Farmer")
+		t.equal("the top rung is 100,000", rungs[10].at, 100000)
+		t.equal("the top rung is Aura God", rungs[10].name, "Aura God")
+		t.equal("the fallback for the top", AuraTitles.TopFallback, "Aura Legend")
+		t.equal("Aura Legend is the eighth rung", rungs[8].name, "Aura Legend")
+		local smallestGap = math.huge
+		local seen = {}
+		for i, rung in rungs do
+			t.equal("rung " .. i .. " knows its index", rung.index, i)
+			t.check("rung " .. i .. " has a name", type(rung.name) == "string" and #rung.name > 0)
+			t.check("rung " .. i .. " name is unique", not seen[rung.name])
+			seen[rung.name] = true
+			t.check("rung " .. i .. " is a whole number", rung.at == math.floor(rung.at))
+			t.check("rung " .. i .. " says aura", rung.name:lower():find("aura", 1, true) ~= nil)
+			t.check("rung " .. i .. " has no banned words", not rung.name:lower():find("mog", 1, true))
+			t.equal("rung " .. i .. " reads Config", rung.at, A.Titles[i])
+			if i > 1 then
+				t.check("rung " .. i .. " is above the one before", rung.at > rungs[i - 1].at)
+				smallestGap = math.min(smallestGap, rung.at - rungs[i - 1].at)
+			end
+		end
+		t.check("the smallest gap is at least 500", smallestGap >= 500)
+		-- No rung is skipped by one battle (at most 60) or by one day at the ceiling (200).
+		t.check("a rung is farther than one battle", smallestGap > A.WinBase + A.TakeMax)
+		t.check("a rung is farther than a day at the ceiling", smallestGap > A.BattleDailyCap + A.Passive.DailyCap)
+	end
+
+	-- Lookup edges.
+	do
+		t.equal("nothing below the first rung", AuraTitles.forBest(0), nil)
+		t.equal("499 has no title", AuraTitles.forBest(499), nil)
+		t.equal("500 is Aura Farmer", AuraTitles.forBest(500).name, "Aura Farmer")
+		t.equal("999 is still Aura Farmer", AuraTitles.forBest(999).name, "Aura Farmer")
+		t.equal("1000 is Aura Spark", AuraTitles.forBest(1000).name, "Aura Spark")
+		for i, rung in rungs do
+			t.equal("exactly rung " .. i, AuraTitles.forBest(rung.at).index, i)
+			t.equal("one under rung " .. i, AuraTitles.forBest(rung.at - 1) and AuraTitles.forBest(rung.at - 1).index or 0, i - 1)
+		end
+		t.equal("99,999 is Aura Royal", AuraTitles.forBest(99999).name, "Aura Royal")
+		t.equal("100,000 is Aura God", AuraTitles.forBest(100000).name, "Aura God")
+		t.equal("a billion is still Aura God", AuraTitles.forBest(1000000000).name, "Aura God")
+		t.equal("a negative has no title", AuraTitles.forBest(-5), nil)
+		t.equal("NaN has no title", AuraTitles.forBest(0 / 0), nil)
+		t.equal("nil has no title", AuraTitles.forBest(nil), nil)
+		t.equal("a fraction under a rung has the one below", AuraTitles.forBest(999.5).name, "Aura Farmer")
+	end
+
+	-- The next rung and progress.
+	do
+		t.equal("a new player is heading for Aura Farmer", AuraTitles.nextRung(10).name, "Aura Farmer")
+		t.equal("at 500 the next is Aura Spark", AuraTitles.nextRung(500).name, "Aura Spark")
+		t.equal("at 999 the next is Aura Spark", AuraTitles.nextRung(999).name, "Aura Spark")
+		t.equal("at 1000 the next is Aura Glow", AuraTitles.nextRung(1000).name, "Aura Glow")
+		t.equal("at 99,999 the next is Aura God", AuraTitles.nextRung(99999).name, "Aura God")
+		t.equal("at the top there is no next", AuraTitles.nextRung(100000), nil)
+		t.equal("a bad value heads for the first", AuraTitles.nextRung(0 / 0) and AuraTitles.nextRung(0 / 0).name or "none", "Aura Farmer")
+		t.equal("progress at 0", AuraTitles.progress(0), 0)
+		t.near("progress halfway to the first", AuraTitles.progress(250), 0.5, 1e-9)
+		t.equal("progress at a rung restarts", AuraTitles.progress(500), 0)
+		t.near("progress halfway from 500 to 1000", AuraTitles.progress(750), 0.5, 1e-9)
+		t.equal("progress at the top", AuraTitles.progress(100000), 1)
+		t.equal("progress of a bad value", AuraTitles.progress(0 / 0), 0)
+	end
+
+	-- A best aura that never falls keeps its title: walk a best up and down and the title never drops.
+	do
+		local AuraRules = t.load("src/shared/AuraRules.luau")
+		t.forSeeds("titles never fall", 200, function(seed, rng)
+			local best, shown, lastIndex = 0, 10, 0
+			for _ = 1, 400 do
+				shown = math.max(0, shown + rng:NextInteger(-300, 400))
+				best = AuraRules.bestOf(best, shown)
+				local rung = AuraTitles.forBest(best)
+				local index = rung and rung.index or 0
+				must("the title index never falls", index >= lastIndex)
+				lastIndex = index
+				-- The shown number may fall below a rung while the title stays.
+				if rung then
+					must("the title is earned", best >= rung.at)
+				end
+			end
+		end)
+		t.equal("a shown number below the rung keeps the title", AuraTitles.forBest(AuraRules.bestOf(1200, 400)).name, "Aura Spark")
+	end
+
+	-- The module needs only Config.
+	do
+		local source = fs.readFile("src/shared/AuraTitles.luau")
+		t.check("AuraTitles requires only Config", select(2, source:gsub("require%(", "")) == 1)
+		t.check("AuraTitles never reads Instances", not source:find("Instance.new", 1, true) and not source:find("game:GetService", 1, true))
+	end
+end
