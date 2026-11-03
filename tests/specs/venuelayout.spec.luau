@@ -19,8 +19,8 @@ return function(t)
 		return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2)
 	end
 
-	-- The live venue is unchanged -------------------------------------------------------
-	t.equal("the live venue still uses the current layout", Config.Venue.Layout, "current")
+	-- The old venue's data is unchanged (the live venue is the redesign since the VR9 cutover) ------------
+	t.equal("the live venue uses the redesign layout since the VR9 cutover", Config.Venue.Layout, "redesign")
 	local liveAisles = {
 		{ 72, 84 },
 		{ 72, 44 },
@@ -47,18 +47,20 @@ return function(t)
 		{ 140, -72 },
 		{ 96, -30 },
 	}
-	t.equal("the regulars keep their 24 aisle corners", #Config.Regulars.Aisles, #liveAisles)
-	local sameAisles = #Config.Regulars.Aisles == #liveAisles
+	local oldAisles = VenueLayout.aisleNodes(current, LINK)
+	t.equal("the old layout keeps its 24 aisle corners", #oldAisles, #liveAisles)
+	local sameAisles = #oldAisles == #liveAisles
 	for i, node in liveAisles do
-		local got = Config.Regulars.Aisles[i]
+		local got = oldAisles[i]
 		sameAisles = sameAisles and got ~= nil and got[1] == node[1] and got[2] == node[2]
 	end
-	t.check("every live aisle corner is where it was", sameAisles)
-	local b = Config.ArcadeLook.Bounds
-	t.check("the live dark-look bounds are unchanged", b.x0 == 60 and b.x1 == 200 and b.z0 == -160 and b.z1 == 100)
-	t.equal("the live look has no bright rooms cut out", #Config.ArcadeLook.Exclude, 0)
-	t.equal("the live look has no tinted rooms either (the live venue has no Prize Hall)", next(Config.ArcadeLook.Rooms), nil)
-	t.equal("the live layout is version 1", current.version, 1)
+	t.check("every old aisle corner is where it was", sameAisles)
+	local b = current.arcadeBounds
+	t.check("the old dark-look bounds are unchanged", b.x0 == 60 and b.x1 == 200 and b.z0 == -160 and b.z1 == 100)
+	t.equal("the old look has no bright rooms cut out", #current.arcadeExclude, 0)
+	t.equal("the old look has no tinted rooms either (the old venue has no Prize Hall)", next(Config.ArcadeLook.RoomsOf(current)), nil)
+	t.equal("the old layout is version 1", current.version, 1)
+	t.equal("Config reads the redesign's dark-look bounds", Config.ArcadeLook.Bounds, VenueLayout.get("redesign").arcadeBounds)
 
 	-- The version check -----------------------------------------------------------------
 	t.equal("a venue with no LayoutVersion is the old layout", VenueLayout.versionStatus(nil, 1), "ok")
@@ -286,7 +288,7 @@ return function(t)
 
 	local nodes, legs = VenueLayout.aisleNodes(layout, LINK)
 	t.check("a few dozen aisle nodes (37 once the legs are cut)", #nodes >= 30 and #nodes <= 100)
-	t.equal("Config.Regulars.Aisles is the live layout's list", #Config.Regulars.Aisles, #VenueLayout.aisleNodes(current, LINK))
+	t.equal("Config.Regulars.Aisles is the live (redesign) layout's list", #Config.Regulars.Aisles, #VenueLayout.aisleNodes(layout, LINK))
 	local longest = 0
 	for _, leg in legs do
 		local d = dist(nodes[leg[1]], nodes[leg[2]])

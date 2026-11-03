@@ -1784,6 +1784,12 @@ function Venue.ensure()
 	if not layoutMatches(venue) then
 		return -- the steps below add stations at the old layout's places
 	end
+	if Config.Venue.Layout ~= "current" then
+		-- The redesign arrives complete from VenueV2 at the VR9 cutover. The steps below are the old venue's upgrades (the AO
+		-- steps: SnackDrop, Bagel Tennis, hoops, Run and Escape, racers, an arena, the arcade dressing) and would add stations at
+		-- the OLD layout's places inside the new one (the first playtest after the cutover showed 73 stations, not 59).
+		return
+	end
 	local lobby = venue:FindFirstChild("Lobby")
 	if lobby then
 		Venue.replacePrizeWheel(lobby)

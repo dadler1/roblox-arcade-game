@@ -8,9 +8,10 @@ local Palette = require(script.Parent.VenuePalette)
 local Config = {}
 
 -- Which layout (Shared/VenueLayout) the code reads its zone rectangles, regulars' aisles and
--- dark-look bounds from. The live venue is "current"; the VR9 cutover switches it to "redesign".
+-- dark-look bounds from. "redesign" since the VR9 cutover (2026-11-03: the staged venue is the live Workspace.Venue, LayoutVersion 2);
+-- the old layout stays in VenueLayout as "current" for the specs and for a restore of the old place.
 Config.Venue = {
-	Layout = "current",
+	Layout = "redesign",
 	WheelTag = "VenueWheel", -- on Lobby.PrizeCorner (the wheel's model), so clients find it under streaming
 	ChallengePadTag = "MogChallengePad", -- on the arena's ChallengePad group
 	StationTag = "GameStation", -- what StationService registers; the staged venue is built without it
@@ -45,6 +46,16 @@ do
 	end)
 	if ok and on then
 		Config.Venue.Layout = "redesign"
+	end
+end
+-- A world can pin the layout with the ReplicatedStorage attribute VenueLayout ("current" or "redesign"): the Lune scenarios pin the old
+-- one because their fake arcade is the old venue's shape. A published place never sets it, so the default above stands.
+do
+	local ok, pinned = pcall(function()
+		return game:GetService("ReplicatedStorage"):GetAttribute("VenueLayout")
+	end)
+	if ok and (pinned == "current" or pinned == "redesign") then
+		Config.Venue.Layout = pinned
 	end
 end
 

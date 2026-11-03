@@ -123,6 +123,8 @@ function Scenario.new(t, options)
 		return inst
 	end
 	local replicated = container("ReplicatedStorage")
+	-- The fake arcade of the scenarios is the old venue's shape: pin that layout (Config reads this attribute) unless a scenario asks otherwise.
+	replicated:SetAttribute("VenueLayout", opts.layout or "current")
 	net:setRoot(replicated)
 
 	local policy = Services.policy(opts.policy)
