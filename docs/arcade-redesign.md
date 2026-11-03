@@ -496,6 +496,10 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 **What is NOT verified.** A real phone's frame rate: the Studio tools cannot throttle a PC, the route ran at vsync (every frame 16.7 ms) so it shows no headroom either way, and the numbers above that matter on a phone (fill rate, memory, thermal) are only proxies. `docs/phone-test.md` is the five-step manual test for Daniel. The sound beds were chosen from the library's descriptions and have not been listened to. The beam look and the attract look were seen only in Studio at night lighting.
 
 
+## 5c. Arcade crowd (arcade-life-crowd, 2026-11-03)
+
+The aisle walkers grew from 6 to 24 (6 named, 18 scenery extras) in the redesigned arcade. Measured in the rehearsal and a 10-minute route (`docs/reviews/arcade-life-crowd-rehearsal.md`): BaseParts in `Workspace.Regulars` 412 (budget 480, `AisleWalkPlan.Tuning.PartBudget`); at most 8 walking and 16 animated (caps `MaxWalking`, `MaxAnimated`); one server loop at 4 Hz (`Config.Regulars.TickSeconds`); one client loop (`CrowdLod`, 2 Hz, only at graphics quality 1 to 3); server heartbeat 60 Hz with 0 frames over 33 ms; client instances 66,745 to 66,769 (no growth). Triangles: a rig body cannot be measured from Studio (estimate 1.6 to 4 thousand each), accessories about 13,000 for all 24; the plaza's crowding cap is 3 because the plaza streams 239,340 of 250,000. Phone frame rate is not measured. No other budget in section 5 moved.
+
 ## 6. What Studio generation can and cannot do
 
 **What it can do:**

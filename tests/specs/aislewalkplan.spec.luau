@@ -58,6 +58,7 @@ return function(t)
 	t.equal("the zone of the plaza", AisleWalkPlan.zoneOf(layout, 70, 60), "EntrancePlaza")
 	t.equal("the zone of the wheel", AisleWalkPlan.zoneOf(layout, 4, 74), "PrizeHall")
 	t.equal("a zone with its own cap", AisleWalkPlan.capOf("PrizeHall"), 3)
+	t.equal("the plaza is capped at three (its triangles are near the cap)", AisleWalkPlan.capOf("EntrancePlaza"), 3)
 	t.equal("the default cap", AisleWalkPlan.capOf("cell_1_1"), T.ZoneCap.default)
 	t.equal("elsewhere a square of the cell size", AisleWalkPlan.zoneOf(layout, 170, -60), "cell_4_-2")
 

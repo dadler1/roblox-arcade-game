@@ -46,7 +46,9 @@ AisleWalkPlan.Tuning = {
 	DoorClearance = 8,
 	PodiumClearance = 6,
 	-- Crowding: walkers stopped in or heading to a zone, at most (the default or the zone's own cap).
-	ZoneCap = { default = 6, EntrancePlaza = 5, PrizeHall = 3 },
+	-- The plaza's cap is 3 (decision h, option A, taken in advance): the plaza already streams 239,340 of the 250,000 triangles at r96
+	-- and a rig's body triangles cannot be measured from Studio (accessories add 500 to 1,000 each).
+	ZoneCap = { default = 6, EntrancePlaza = 3, PrizeHall = 3 },
 	CellSize = 40, -- elsewhere the crowding zone is a square this wide
 	-- Quality 3 or below on a client (CrowdLod): hide extras beyond Radius and show at most MaxVisibleExtras.
 	CrowdLod = { UpdateHz = 2, MaxLowQuality = 3, Radius = 40, MaxVisibleExtras = 6 },

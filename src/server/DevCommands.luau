@@ -223,7 +223,7 @@ function commands.aura(action: string?, ...)
 	local loose, scripts = 0, 0
 	if standIn then
 		for _, d in standIn:GetDescendants() do
-			if d:IsA("BasePart") and (not d.Anchored or d.CanCollide or d.CanQuery or d.CanTouch) then
+			if d:IsA("BasePart") and ((d.Name == "HumanoidRootPart" and not d.Anchored) or d.CanCollide or d.CanQuery or d.CanTouch) then -- only the root is anchored on purpose, so the idle animation plays
 				loose += 1
 			elseif d:IsA("LuaSourceContainer") then
 				scripts += 1

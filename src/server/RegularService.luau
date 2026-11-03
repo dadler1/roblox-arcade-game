@@ -135,18 +135,6 @@ local function legClear(a: Vector3, b: Vector3): boolean
 	return false
 end
 
-local function spotFree(position: Vector3): boolean
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { folder }
-	for _, part in workspace:GetPartBoundsInBox(CFrame.new(position.X, 3.5, position.Z), Vector3.new(2.6, 5, 2.6), params) do
-		if part.CanCollide and part.Name ~= "Floor" then
-			return false
-		end
-	end
-	return true
-end
-
 -- The floor height under a point (0 if the ray finds nothing).
 local function floorAt(x: number, z: number): number
 	local params = RaycastParams.new()
@@ -154,6 +142,21 @@ local function floorAt(x: number, z: number): number
 	params.FilterDescendantsInstances = { folder }
 	local hit = workspace:Raycast(Vector3.new(x, 12, z), Vector3.new(0, -24, 0), params)
 	return if hit then hit.Position.Y else 0
+end
+
+-- Is a body's width of floor free of solid things at body height (from two to five studs above the local floor, so a raised
+-- floor piece such as the Prize Hall's is not an obstacle)?
+local function spotFree(position: Vector3): boolean
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { folder }
+	local floorY = floorAt(position.X, position.Z)
+	for _, part in workspace:GetPartBoundsInBox(CFrame.new(position.X, floorY + 3.5, position.Z), Vector3.new(2.6, 3, 2.6), params) do
+		if part.CanCollide and part.Name ~= "Floor" then
+			return false
+		end
+	end
+	return true
 end
 
 local function buildGraph(arcade: Instance)
@@ -218,7 +221,7 @@ local function buildGraph(arcade: Instance)
 			local clearOfSeats = true
 			for _, seat in seats do
 				local flat = Vector3.new(seat.position.X - position.X, 0, seat.position.Z - position.Z).Magnitude
-				if flat < Tuning.SeatClearance then
+				if seat.station ~= model.Name and flat < Tuning.SeatClearance then
 					clearOfSeats = false
 					break
 				end

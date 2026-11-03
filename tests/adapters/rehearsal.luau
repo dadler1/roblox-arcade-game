@@ -556,6 +556,15 @@ P.world = {
 				{ looksOk = st.looksOk }
 			)
 			-- Twenty seconds of the crowd, one sample a second: how many walk, how many animate, who stands still in a keep-out shape.
+			-- Stand the player in the plaza for the sample: a walker only moves while a player is within Config.Regulars.ActiveRange,
+			-- and the spawn in the lobby is further than that from most of the Arcade. The player goes back afterwards (the hint
+			-- row below reads where they stand).
+			local sampler = firstPlayer()
+			local samplerRoot = sampler and rootOf(sampler)
+			local home = samplerRoot and samplerRoot.CFrame
+			if samplerRoot then
+				samplerRoot.CFrame = CFrame.new(100, 5, 62)
+			end
 			local maxWalking, maxAnimated = 0, 0
 			local stillRun, stuck = {}, {}
 			local facingWorst, facingSeen, maxOffFloor = 0, 0, 0
@@ -577,6 +586,9 @@ P.world = {
 					end
 					stillRun = now
 				end
+			end
+			if samplerRoot and home then
+				samplerRoot.CFrame = home
 			end
 			local stuckNames = {}
 			for name in stuck do

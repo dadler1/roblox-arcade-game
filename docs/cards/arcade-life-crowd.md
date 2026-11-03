@@ -9,14 +9,14 @@ Owner: npc-life · Agents run: game-designer only. `ui-designer` skipped (no scr
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (decisions a-i: all nine recommendations, in chat, 2026-11-03) | [x] |
-| Built (commits 7a6d9e4 pure logic, 1bc951b service, audit and rehearsal rows; Studio tuning pending) | [~] |
+| Built (commits 7a6d9e4 pure logic, 1bc951b service, audit and rehearsal rows, and the Studio fixes) | [x] |
 | Code review (docs/reviews/arcade-life-crowd-code.md): fix first, 0 Blocker, 2 Major, 4 Minor | [x] |
 | Fixes re-reviewed | [x] (pass 2: ready; one Minor, regulars_facing must sample at least one walker, fixed) |
 | UI checked, if UI lane | n/a |
 | Economy checked after build, if Economy lane | n/a |
-| Studio rehearsal (rows below, 10-minute run, screenshots) | [ ] |
-| Playtested / phone FPS (Daniel, physical device) | [ ] |
-| Commit | [ ] |
+| Studio rehearsal (rows below, 10-minute run, screenshots) | [x] 71 of 72 (the failing row is the aura stand-in check, not this card): docs/reviews/arcade-life-crowd-rehearsal.md |
+| Playtested / phone FPS (Daniel, physical device) | [ ] needs a device (docs/phone-test.md) |
+| Commit | [x] 7a6d9e4, 1bc951b, 9cb796e and the final commit |
 
 ## Verdict
 Needs decisions: the design is build-ready, but nine choices (a-i) are Daniel's. Three things to know:
