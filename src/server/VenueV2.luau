@@ -40,6 +40,7 @@ local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.
 local ArcadeDress = require(script.Parent:FindFirstChild("ArcadeDress") or script.Parent.ArcadeDress)
 local PrizeHallDress = require(script.Parent:FindFirstChild("PrizeHallDress") or script.Parent.PrizeHallDress)
 local LobbyDress = require(script.Parent:FindFirstChild("LobbyDress") or script.Parent.LobbyDress)
+local SurfaceDress = require(script.Parent:FindFirstChild("SurfaceDress") or script.Parent.SurfaceDress)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 
@@ -903,6 +904,10 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	if Config.Venue.DressLobby then
 		-- The lobby promenade, the food court and the board cafe (VR6): terrazzo, palms, storefront gates, the diner counter and cone, the cafe rugs and dice.
 		LobbyDress.dress(root, ctx)
+	end
+	if Config.Venue.SurfaceMaterials then
+		-- Real materials on the floors, walls, columns and stage decks, and the tunnel's pylon (batch 1 of the mesh and material plan); last, because walls keep the colour the dressing gave them.
+		SurfaceDress.dress(root, ctx)
 	end
 
 	root.Parent = parent
