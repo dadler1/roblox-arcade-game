@@ -224,6 +224,7 @@ return function(UI)
 		primary = { bg = C.Accent, icon = C.OnAccent },
 		secondary = { bg = C.PanelLight, icon = C.Text },
 		quiet = { bg = C.Panel, icon = C.Muted },
+		danger = { bg = C.Badge, icon = C.White }, -- close: a red cap, as in every top game's window
 	}
 
 	-- A round cap with a dark bezel, an inner rim and an icon. opts: icon, size (px

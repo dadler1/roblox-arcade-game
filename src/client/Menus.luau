@@ -55,15 +55,49 @@ local function window(title: string, maxSize: Vector2, trim: Color3?): (Frame, F
 		open = nil
 		busySpinning = false
 	end
-	local panel, body, _, parts = UI.cabinetPanel(gui, title, maxSize, {
-		title = title,
-		trim = trim or UI.Colors.Chrome,
-		onClose = function()
+	-- The window's top row (docs/ui/references: the title is an object): a tilted tab in the window's own colour with the name in
+	-- big outlined type, and a red round Close at the other end; the body sits under them.
+	local color = trim or UI.Colors.Chrome
+	local panel, content = UI.cabinetPanel(gui, title, maxSize, { trim = color })
+	open = panel
+	local tab = UI.make("Frame", {
+		Name = "TitleTab",
+		Position = UDim2.fromOffset(2, 4),
+		Size = UDim2.fromOffset(0, 38),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = UI.Colors.White,
+		Rotation = -2,
+		Parent = content,
+	}, {
+		UI.corner(12),
+		UI.stroke(UI.Colors.Outline, 3),
+		UI.make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }),
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(UI.Colors.White, 0.2), color:Lerp(UI.Colors.Ink, 0.25)) }),
+	})
+	local heading = UI.make("TextLabel", {
+		Name = "Title",
+		Size = UDim2.fromOffset(0, 38),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = title,
+		TextSize = 26,
+		TextColor3 = UI.Colors.White,
+		Parent = tab,
+	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
+	UI.arcadeButton(content, {
+		name = "Close",
+		icon = "close",
+		size = Config.UIKit.MinTap,
+		role = "danger",
+		position = UDim2.new(1, -Config.UIKit.MinTap, 0, 0),
+		onClick = function()
 			Menus.close()
 		end,
 	})
-	open = panel
-	return panel, body, parts.title
+	local body =
+		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = content })
+	return panel, body, heading
 end
 
 -- A window with nothing to show says so in the middle of its body, with the one thing to do about it (card
@@ -736,27 +770,56 @@ function Menus.openShop()
 	for order, key in SHOP_ORDER do
 		local product = shop.products[key]
 		if product then
-			local row = UI.make(
-				"Frame",
-				{ Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = list },
-				{ UI.corner(8), UI.padding(8) }
-			)
-			UI.label({ Size = UDim2.fromScale(0.64, 0.55), Text = product.name, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 26, Parent = row })
+			local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = UI.Colors.White, LayoutOrder = order, Parent = list }, {
+				UI.corner(14),
+				UI.stroke(UI.Colors.Outline, 3),
+				UI.padding(8),
+				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight:Lerp(UI.Colors.Secondary, 0.35), UI.Colors.PanelLight) }),
+			})
+			-- the art: a fan of white tickets, one more for the bigger pack
+			local fan = if order >= 2 then 3 else 2
+			local art =
+				UI.make("Frame", { Name = "Art", Size = UDim2.fromOffset(64, 48), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = row })
+			for i = 1, fan do
+				local ticket = UI.icon("ticket", 30)
+				ticket.AnchorPoint = Vector2.new(0.5, 0.5)
+				ticket.Position = UDim2.new(0.5, (i - (fan + 1) / 2) * 14, 0.5, 0)
+				ticket.Rotation = (i - (fan + 1) / 2) * 16
+				if ticket:IsA("ImageLabel") then
+					ticket.ImageColor3 = UI.Colors.White
+				else
+					ticket.TextColor3 = UI.Colors.White
+				end
+				ticket.ZIndex = i + 1
+				ticket.Parent = art
+			end
+			local name = UI.label({
+				Position = UDim2.fromOffset(72, 0),
+				Size = UDim2.new(0.6, -72, 0.55, 0),
+				Text = product.name,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 24,
+				MinTextSize = Config.UIKit.MinText,
+				Parent = row,
+			})
+			UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, Parent = name })
 			UI.label({
-				Position = UDim2.fromScale(0, 0.55),
-				Size = UDim2.fromScale(0.64, 0.45),
+				Position = UDim2.new(0, 72, 0.55, 0),
+				Size = UDim2.new(0.6, -72, 0.45, 0),
 				Text = ("+%s tickets"):format(UI.formatNumber(product.tickets or 0)),
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = UI.Colors.Muted,
+				TextColor3 = UI.Colors.Text,
 				Font = UI.BodyFont,
-				MaxTextSize = 16,
+				MaxTextSize = 18,
+				MinTextSize = Config.UIKit.MinText,
 				Parent = row,
 			})
 			local label = if not product.enabled then "Coming soon" elseif product.price then ("R$ %d"):format(product.price) else "Buy"
 			local b = UI.button({
 				Name = "Buy" .. key,
-				Position = UDim2.fromScale(0.68, 0),
-				Size = UDim2.fromScale(0.32, 1),
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.fromScale(1, 0.5),
+				Size = UDim2.new(0.34, 0, 1, 0),
 				Text = label,
 				BackgroundColor3 = UI.Colors.Secondary,
 				TextColor3 = UI.Colors.White,
