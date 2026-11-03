@@ -4,8 +4,8 @@
 -- are Margin studs past the edge, so walking along a wall or a doorway never
 -- flickers the lighting. Rooms listed in Config.ArcadeLook.Exclude (none today)
 -- are outside the look, with the same margin the other way round. Rooms listed in
--- Config.ArcadeLook.Rooms (the Prize Hall polygon inside the redesigned Arcade) are
--- inside the look but wear their own tint: ArcadeLook.room says which one a player
+-- Config.ArcadeLook.Rooms (the redesigned zones that have a grade of their own, the Prize Hall among them) are
+-- inside the look and wear their own tint: ArcadeLook.room says which one a player
 -- stands in, with the same hysteresis. Pure, so Lune can test it.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
@@ -44,6 +44,17 @@ function ArcadeLook.room(was: string?, x: number, z: number): string?
 		end
 	end
 	return nil
+end
+
+-- The whole rule in one call: whether a player at x, z is inside the look and which tinted room (if any) they stand in.
+-- A tinted room counts as inside the look even outside the Arcade's Bounds (the west wing's lounge, jam rooms and tower, the
+-- cafe and the food court), so each wears its own grade; everywhere else the Bounds decide, as before.
+function ArcadeLook.state(wasInside: boolean, wasRoom: string?, x: number, z: number): (boolean, string?)
+	local room = ArcadeLook.room(wasRoom, x, z)
+	if room then
+		return true, room
+	end
+	return ArcadeLook.inside(wasInside, x, z), nil
 end
 
 return ArcadeLook

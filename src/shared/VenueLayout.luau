@@ -1132,7 +1132,26 @@ local function buildRedesign()
 		-- arcade). The Prize Hall POLYGON is a tinted room instead: dark like the Arcade, a touch warmer.
 		arcadeBounds = VenueLayout.polygonBox(zones.Arcade),
 		arcadeExclude = {},
-		arcadeRooms = { PrizeHall = zones.PrizeHall },
+		-- Every zone whose grade has a tint of its own (Config.ArcadeLook.RoomTints; docs/venue-aesthetic-map.md): the
+		-- Arcade's sub-rooms and the west wing's and cafe's rooms, which sit outside the Arcade's box. The Lobby, the Back
+		-- Hall (grade `none`), the plaza (`dark`) and the photo corner (dimmed with the Prize Hall, no tint of its own) are
+		-- not listed.
+		arcadeRooms = {
+			PrizeHall = zones.PrizeHall,
+			EntranceTunnel = zones.EntranceTunnel,
+			Raceway = zones.Raceway,
+			SportsCourt = zones.SportsCourt,
+			RetroCorner = zones.RetroCorner,
+			PartyRoom = zones.PartyRoom,
+			VideoAlley = zones.VideoAlley,
+			Backstage = zones.Backstage,
+			MogArena = zones.MogArena,
+			ShowLounge = zones.ShowLounge,
+			JamRooms = zones.JamRooms,
+			SkyClimb = zones.SkyClimb,
+			BoardCafe = zones.BoardCafe,
+			FoodCourt = zones.FoodCourt,
+		},
 	}
 end
 

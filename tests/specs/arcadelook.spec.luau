@@ -95,4 +95,98 @@ return function(t)
 		not ArcadeLook.inside(true, b.x0 - Config.ArcadeLook.Margin - 1, (b.z0 + b.z1) / 2)
 	)
 	Config.ArcadeLook.Rooms = savedRooms
+
+	-- VR8: every graded zone of the aesthetic map has its tint, and the approved relationships hold.
+	local Zones = t.load("src/shared/ZoneAesthetics.luau")
+	local Layout = t.load("src/shared/VenueLayout.luau")
+	local redesign = Layout.get("redesign")
+	local rooms = Config.ArcadeLook.RoomsOf(redesign)
+	local noOwnTint = {
+		neutral = "the Lobby keeps the venue's lighting",
+		none = "the Back Hall keeps the venue's lighting",
+		dark = "the plain Arcade look",
+		darkPink = "the photo corner is dimmed with the Prize Hall and has no tint of its own (Daniel, 2026-11-02)",
+	}
+	for name, zone in Zones.Zones do
+		if noOwnTint[zone.grade] then
+			t.check(name .. " has no room tint (" .. noOwnTint[zone.grade] .. ")", rooms[name] == nil)
+		else
+			t.check(name .. " (grade " .. zone.grade .. ") has a room tint", rooms[name] ~= nil and Config.ArcadeLook.RoomTints[name] ~= nil)
+		end
+	end
+	for name in Config.ArcadeLook.RoomTints do
+		t.check("tint " .. name .. " belongs to a zone of the map", Zones.Zones[name] ~= nil)
+	end
+	local night, day = {}, {}
+	for name, tintInfo in Config.ArcadeLook.RoomTints do
+		local zone = Zones.Zones[name]
+		local sub = Zones.Subs[zone.sub]
+		t.check(name .. " brightness is sane", tintInfo.Brightness >= 1 and tintInfo.Brightness <= 2)
+		t.check(name .. " fades like the rest (one FadeSeconds of at least half a second)", Config.ArcadeLook.FadeSeconds >= 0.5)
+		if sub.family == "night" then
+			night[name] = tintInfo
+			t.check(name .. " (night family) is darker than the venue's default ambient", luminance(tintInfo.Ambient) < 0.45)
+			t.check(name .. " (night family) stays at or under 1.5 brightness", tintInfo.Brightness <= 1.5)
+		else
+			day[name] = tintInfo
+			t.check(
+				name .. " (daylight family) is brighter than the Arcade's look",
+				luminance(tintInfo.Ambient) > luminance(Config.ArcadeLook.Ambient) and tintInfo.Brightness > Config.ArcadeLook.Brightness
+			)
+			t.check(name .. " (daylight family) is warm (red over blue)", tintInfo.Ambient.R > tintInfo.Ambient.B)
+			t.check(name .. " (daylight family) stays under the venue's own 2.0", tintInfo.Brightness < 2)
+		end
+	end
+	for name, tintInfo in night do
+		if name ~= "SportsCourt" then
+			t.check(
+				name .. " is not brighter than the Sports Court, the brightest of the night family",
+				tintInfo.Brightness <= Config.ArcadeLook.RoomTints.SportsCourt.Brightness
+			)
+		end
+	end
+	t.near(
+		"the Prize Hall is still 1.4 against the Arcade's 1.3 (Daniel's answer)",
+		Config.ArcadeLook.RoomTints.PrizeHall.Brightness - Config.ArcadeLook.Brightness,
+		0.1,
+		1e-9
+	)
+	t.check(
+		"the Video Alley is the darkest of the night family",
+		luminance(Config.ArcadeLook.RoomTints.VideoAlley.Ambient) <= luminance(Config.ArcadeLook.Ambient)
+			and Config.ArcadeLook.RoomTints.VideoAlley.Brightness <= 1.0
+	)
+	t.check(
+		"the Retro Corner is warmer than the Arcade",
+		Config.ArcadeLook.RoomTints.RetroCorner.Ambient.R - Config.ArcadeLook.RoomTints.RetroCorner.Ambient.B
+			> Config.ArcadeLook.Ambient.R - Config.ArcadeLook.Ambient.B
+	)
+	-- no two rooms overlap, so a doorway is one fade between two tints
+	local names = {}
+	for name in rooms do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	for i, a in names do
+		for j = i + 1, #names do
+			local b = names[j]
+			local pa = Layout.toPolygon(rooms[a].Shape)
+			local overlap = false
+			for _, corner in Layout.toPolygon(rooms[b].Shape) do
+				overlap = overlap or (Layout.inPolygon(pa, corner[1], corner[2]) and Layout.distanceToBoundary(pa, corner[1], corner[2]) > 0.5)
+			end
+			t.check(a .. " and " .. b .. " do not overlap", not overlap)
+		end
+	end
+	-- The lobby, the plaza and the Back Hall are not in any room
+	local function roomAt(x: number, z: number): string?
+		local was = nil
+		return ArcadeLook.room(was, x, z)
+	end
+	local saved = Config.ArcadeLook.Rooms
+	Config.ArcadeLook.Rooms = rooms
+	t.equal("the lobby is in no room", roomAt(100, 165), nil)
+	t.equal("the plaza is in no room", roomAt(100, 67), nil)
+	t.equal("the Raceway is a room", roomAt(160, 100), "Raceway")
+	Config.ArcadeLook.Rooms = saved
 end

@@ -806,7 +806,7 @@ P.client_world = {
 		standAt(floorOf("PrizeHall"))
 		task.wait(3)
 		local hall = { brightness = Lighting.Brightness, ambient = Lighting.Ambient }
-		standAt(floorOf("VideoAlley"))
+		standAt(floorOf("EntrancePlaza")) -- the plain Arcade look (the Video Alley has a near-black grade of its own since VR8)
 		task.wait(3)
 		local loop = { brightness = Lighting.Brightness, ambient = Lighting.Ambient }
 		local function warmth(c: Color3): number
@@ -857,6 +857,81 @@ P.client_world = {
 			end
 		end
 
+		-- Performance at the worst views, a few seconds each.
+		local Perf = ctx.use("perf")
+		local camera = workspace.CurrentCamera
+		local spots = {}
+		local spawnPart = venue and venue.Lobby and venue.Lobby:FindFirstChild("Spawn")
+		if spawnPart then
+			table.insert(spots, { name = "spawn", from = spawnPart.Position + Vector3.new(0, 6, 0), to = spawnPart.Position + Vector3.new(0, 6, -60) })
+		end
+		local plaza = floorOf("EntrancePlaza")
+		if plaza then
+			table.insert(spots, { name = "plaza", from = plaza.Position + Vector3.new(0, 6, 20), to = plaza.Position + Vector3.new(0, 6, -40) })
+		end
+		local wide = venue and venue.Arcade.MogArena.CameraSpots:FindFirstChild("CameraSpot_Wide")
+		local stage = venue and venue.Arcade.MogArena:FindFirstChild("Stage")
+		if wide and stage then
+			table.insert(spots, { name = "arena_wide", from = wide.Position, to = stage:GetPivot().Position })
+		end
+		local rows = Perf.sample(spots, { seconds = EXPECT.perfSeconds, settle = 1 }, {
+			camera = camera,
+			heartbeat = service("RunService").Heartbeat,
+			stats = service("Stats"),
+			wait = task.wait,
+			cframe = CFrame.lookAt,
+			scriptable = Enum.CameraType.Scriptable,
+		})
+		camera.CameraType = Enum.CameraType.Custom
+		ctx.add(Perf.audit("perf", rows, { maxP95Ms = 50 }))
+	end,
+}
+
+P.living = {
+	datamodel = "Client",
+	run = function(ctx)
+		local Players = service("Players")
+		local CollectionService = service("CollectionService")
+		local player = Players.LocalPlayer
+		console(ctx)
+		local venue = workspace:FindFirstChild("Venue")
+		local function floorOf(zone: string): BasePart?
+			local z = venue and venue.Zones and venue.Zones:FindFirstChild("BO_" .. zone)
+			return z and z:FindFirstChild("Floor")
+		end
+		local startRoot = rootOf(player)
+		local spawnAt = startRoot and startRoot.CFrame
+		local Lighting = service("Lighting")
+		local cfgLook = require(game.ReplicatedStorage.Shared.Config).ArcadeLook
+		-- VR8: every graded zone wears its own tint (Config.ArcadeLook.RoomTints), within a hair of the configured brightness
+		do
+			local bad, seen = {}, 0
+			for name, tintInfo in cfgLook.RoomTints do
+				local floor = floorOf(name)
+				local root = rootOf(player)
+				if floor and root then
+					root.CFrame = CFrame.new(floor.Position + Vector3.new(0, 5, 0))
+					root.AssemblyLinearVelocity = Vector3.zero
+					task.wait(2.2)
+					seen += 1
+					if math.abs(Lighting.Brightness - tintInfo.Brightness) > 0.05 then
+						table.insert(bad, ("%s %.2f (want %.2f)"):format(name, Lighting.Brightness, tintInfo.Brightness))
+					end
+				else
+					table.insert(bad, name .. " has no floor")
+				end
+			end
+			local root = rootOf(player)
+			if spawnAt and root then
+				root.CFrame = spawnAt
+			end
+			ctx.check(
+				"zone_grades",
+				#bad == 0 and seen == 14,
+				("%d rooms checked, each at its own brightness%s"):format(seen, if #bad > 0 then ": " .. table.concat(bad, "; ") else ""),
+				{ rooms = seen }
+			)
+		end
 		-- The living venue (VR8): attract screens and the scoreboard mirrors are active after the cutover, in range only.
 		do
 			local cam = workspace.CurrentCamera
@@ -1068,34 +1143,6 @@ P.client_world = {
 			end
 			cam.CameraType = Enum.CameraType.Custom
 		end
-
-		-- Performance at the worst views, a few seconds each.
-		local Perf = ctx.use("perf")
-		local camera = workspace.CurrentCamera
-		local spots = {}
-		local spawnPart = venue and venue.Lobby and venue.Lobby:FindFirstChild("Spawn")
-		if spawnPart then
-			table.insert(spots, { name = "spawn", from = spawnPart.Position + Vector3.new(0, 6, 0), to = spawnPart.Position + Vector3.new(0, 6, -60) })
-		end
-		local plaza = floorOf("EntrancePlaza")
-		if plaza then
-			table.insert(spots, { name = "plaza", from = plaza.Position + Vector3.new(0, 6, 20), to = plaza.Position + Vector3.new(0, 6, -40) })
-		end
-		local wide = venue and venue.Arcade.MogArena.CameraSpots:FindFirstChild("CameraSpot_Wide")
-		local stage = venue and venue.Arcade.MogArena:FindFirstChild("Stage")
-		if wide and stage then
-			table.insert(spots, { name = "arena_wide", from = wide.Position, to = stage:GetPivot().Position })
-		end
-		local rows = Perf.sample(spots, { seconds = EXPECT.perfSeconds, settle = 1 }, {
-			camera = camera,
-			heartbeat = service("RunService").Heartbeat,
-			stats = service("Stats"),
-			wait = task.wait,
-			cframe = CFrame.lookAt,
-			scriptable = Enum.CameraType.Scriptable,
-		})
-		camera.CameraType = Enum.CameraType.Custom
-		ctx.add(Perf.audit("perf", rows, { maxP95Ms = 50 }))
 	end,
 }
 

@@ -1280,25 +1280,55 @@ Config.Tournament = {
 -- a touch warmer: coral and honey neon instead of the Arcade's violet). Each is { Shape, Ambient, OutdoorAmbient,
 -- Brightness }; the shape comes from the layout (`arcadeRooms`), the tint from the table below. Same fade, same margin.
 local arcadeLayout = VenueLayout.get(Config.Venue.Layout)
+local ARCADE_AMBIENT = Palette.Trim:Lerp(Palette.Violet, 0.5) -- the Arcade's dark violet (about 62, 49, 100)
+-- A room's tint: a base colour leaning toward a palette token by `amount`, at `brightness`. Lighting only: no token here
+-- ever paints a surface (cyan is a hint of light in the Raceway, never a colour of its walls).
+local function tint(base: Color3, token: Color3, amount: number, brightness: number)
+	local colour = base:Lerp(token, amount)
+	return { Ambient = colour, OutdoorAmbient = colour, Brightness = brightness }
+end
+-- One entry per zone grade of docs/venue-aesthetic-map.md that has a look of its own (ZoneAesthetics.Zones[zone].grade). The
+-- night family stays dark and within 0.2 of the Arcade's 1.3 except the Sports Court (the brightest of the night family),
+-- the Retro Corner (the cosiest, lowest) and the Video Alley (black light, near black); the daylight family (the cafe and
+-- the food court) stays warm and bright but under the Lobby's own lighting (the venue's: ambient about (130, 120, 130), 2.0).
 local roomTints = {
-	PrizeHall = {
+	PrizeHall = { -- darkWarm
 		Ambient = Palette.Plum:Lerp(Palette.Coral, 0.2), -- warmer than the Arcade's: red over blue, a little more light (about 94, 50, 71)
 		OutdoorAmbient = Palette.Plum:Lerp(Palette.Coral, 0.2),
 		Brightness = 1.4, -- the Arcade is 1.3: the prizes need to read, the room stays clearly dark
 	},
+	EntranceTunnel = tint(ARCADE_AMBIENT, Palette.Magenta, 0.12, 1.3), -- magenta
+	Raceway = tint(ARCADE_AMBIENT, Palette.Cyan, 0.08, 1.3), -- racingBlue
+	SportsCourt = tint(ARCADE_AMBIENT, Palette.Pearl, 0.14, 1.5), -- cyan: the brightest of the night family
+	RetroCorner = tint(ARCADE_AMBIENT, Palette.Sun, 0.12, 1.2), -- sunYellow: cosy and low
+	PartyRoom = tint(ARCADE_AMBIENT, Palette.Orange, 0.1, 1.4), -- orange: open and glowing
+	VideoAlley = tint(ARCADE_AMBIENT, Palette.Ink, 0.45, 1.0), -- blackLight: near black
+	Backstage = tint(ARCADE_AMBIENT, Palette.Ink, 0.3, 1.1), -- dim
+	MogArena = tint(ARCADE_AMBIENT, Palette.Ink, 0.22, 1.15), -- keySpots: dark with key spots (show mode dims the bowl further)
+	ShowLounge = tint(Palette.Wall, Palette.Purple, 0.28, 1.15), -- dimPurple
+	JamRooms = tint(Palette.Plum, Palette.Magenta, 0.15, 1.2), -- pinkCyan
+	SkyClimb = tint(Palette.Wall, Palette.Lime, 0.12, 1.4), -- coolGreen: a night tower, the beacon is the light
+	BoardCafe = tint(Palette.Blush, Palette.Rosewood, 0.55, 1.8), -- warm
+	FoodCourt = tint(Palette.Blush, Palette.Rosewood, 0.55, 1.8), -- warm
 }
-local arcadeRooms = {}
-for name, shape in arcadeLayout.arcadeRooms or {} do
-	local tint = roomTints[name]
-	if tint then
-		arcadeRooms[name] = { Shape = shape, Ambient = tint.Ambient, OutdoorAmbient = tint.OutdoorAmbient, Brightness = tint.Brightness }
+-- The rooms of `layout` that have a tint: { [name] = { Shape, Ambient, OutdoorAmbient, Brightness } }.
+local function roomsOf(layout: any): { [string]: any }
+	local rooms = {}
+	for name, shape in layout.arcadeRooms or {} do
+		local t = roomTints[name]
+		if t then
+			rooms[name] = { Shape = shape, Ambient = t.Ambient, OutdoorAmbient = t.OutdoorAmbient, Brightness = t.Brightness }
+		end
 	end
+	return rooms
 end
+local arcadeRooms = roomsOf(arcadeLayout)
 Config.ArcadeLook = {
 	Bounds = arcadeLayout.arcadeBounds,
 	Exclude = arcadeLayout.arcadeExclude, -- bright rooms inside Bounds (none since the Prize Hall went neon)
-	Rooms = arcadeRooms, -- dark rooms with their own tint (the Prize Hall)
+	Rooms = arcadeRooms, -- rooms with a tint of their own (the redesign's zones with a grade: docs/venue-aesthetic-map.md)
 	RoomTints = roomTints, -- the tints by room name (a spec builds Rooms from another layout with them)
+	RoomsOf = roomsOf, -- the rooms of a layout (the redesign's, in a spec while the live layout is "current")
 	Margin = 3,
 	CheckSeconds = 0.25,
 	FadeSeconds = 1,

@@ -1,7 +1,8 @@
 --!nonstrict
 -- Darkens the lighting while the local player stands inside the Arcade, so the
--- neon reads without darkening the lobby, café or snack bar. The Prize Hall is a
--- room of the look with its own, slightly warmer tint (Config.ArcadeLook.Rooms).
+-- neon reads without darkening the lobby. The zones that have a grade of their own
+-- (the Prize Hall, the Raceway, the lounge, the tower, the cafe, ...) are rooms with
+-- their own tint (Config.ArcadeLook.Rooms), also outside the Arcade's box.
 -- It fades over Config.ArcadeLook.FadeSeconds and puts back whatever the lighting
 -- was outside. Client only: nothing is sent to the server.
 
@@ -39,8 +40,7 @@ function ArcadeLook.start()
 			task.wait(look.CheckSeconds)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then
-				local now = ArcadeLookRules.inside(isInside, root.Position.X, root.Position.Z)
-				local nowRoom = if now then ArcadeLookRules.room(room, root.Position.X, root.Position.Z) else nil
+				local now, nowRoom = ArcadeLookRules.state(isInside, room, root.Position.X, root.Position.Z)
 				if now ~= isInside or nowRoom ~= room then
 					local wasInside = isInside
 					isInside, room = now, nowRoom
