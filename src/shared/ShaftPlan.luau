@@ -45,8 +45,8 @@ function ShaftPlan.build(layout: any)
 				"EntrancePlaza",
 				{ px + spot[1], plazaTop, pz + spot[2] },
 				{ px + spot[1] * 1.15, ShaftPlan.Floor, pz + spot[2] * 1.15 },
-				2.5,
-				9,
+				1.8,
+				6.4,
 				"Pink",
 				0.9
 			)
@@ -57,7 +57,7 @@ function ShaftPlan.build(layout: any)
 	local mouth = layout.arena.mouth
 	local mx = (mouth.x0 + mouth.x1) / 2
 	for i, dx in { -10, 0, 10 } do
-		table.insert(beams, beam("Shaft_Mouth_" .. i, "Arcade", { mx + dx, 29, 13 }, { mx + dx, ShaftPlan.Floor, 17 }, 2, 7, "Magenta", 0.92))
+		table.insert(beams, beam("Shaft_Mouth_" .. i, "Arcade", { mx + dx, 29, 13 }, { mx + dx, ShaftPlan.Floor, 17 }, 1.4, 5, "Magenta", 0.92))
 	end
 
 	-- The lobby: a dusk shaft slanting from each lit skylight toward the promenade.
@@ -69,8 +69,8 @@ function ShaftPlan.build(layout: any)
 				"Lobby",
 				{ x, ShaftPlan.SkylightY, 158 },
 				{ x - 7, ShaftPlan.Floor, 146 },
-				6,
-				14,
+				4.2,
+				10,
 				if i % 2 == 1 then "Peach" else "Lilac",
 				0.9
 			)

@@ -900,7 +900,9 @@ P.living = {
 			return z and z:FindFirstChild("Floor")
 		end
 		local startRoot = rootOf(player)
-		local spawnAt = startRoot and startRoot.CFrame
+		local spawnPart = venue and venue.Lobby and venue.Lobby:FindFirstChild("Spawn")
+		-- the lobby's spawn, not wherever the player happens to stand (an earlier phase or a perf route may have moved them)
+		local spawnAt = if spawnPart then CFrame.new(spawnPart.Position + Vector3.new(0, 4.5, 0)) else (startRoot and startRoot.CFrame)
 		local Lighting = service("Lighting")
 		local cfgLook = require(game.ReplicatedStorage.Shared.Config).ArcadeLook
 		-- VR8: every graded zone wears its own tint (Config.ArcadeLook.RoomTints), within a hair of the configured brightness
