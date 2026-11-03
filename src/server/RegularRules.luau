@@ -9,11 +9,17 @@
 --    read but never cheats.
 --  * Wandering is waypoint to waypoint along clear straight legs between aisle
 --    corners; it is not full pathfinding.
---  * Only the nearest few regulars animate (Config.Regulars.MaxAnimated) and
---    only while a player is within Config.Regulars.ActiveRange.
+--  * Only the nearest few walkers move (AisleWalkPlan.Tuning.MaxWalking) or animate (MaxAnimated) and only
+--    while a player is within Config.Regulars.ActiveRange.
+--  * A trip ends at a cabinet, a watch spot, a bench or the wheel (or just another corner); a walker at a cabinet
+--    steps away from a player; two walkers who meet sometimes stop to wave (card arcade-life-crowd).
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local AisleWalkPlan = require(game.ReplicatedStorage.Shared.AisleWalkPlan)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
+local NpcLooks = require(game.ReplicatedStorage.Shared.NpcLooks)
+
+local Tuning = AisleWalkPlan.Tuning
 
 local RegularRules = {}
 
@@ -182,19 +188,44 @@ function RegularRules.nearestNode(graph: any, point: any, isClear: (number) -> b
 	return best
 end
 
+-- The biggest group of corners that can reach each other: { sorted corner indexes, how many were left out }. A tie keeps
+-- the group holding the lowest corner index. A corner a later build boxed in is dropped rather than walked to.
+function RegularRules.pruneToLargest(graph: any): ({ number }, number)
+	local seen: { [number]: boolean } = {}
+	local best: { number } = {}
+	for i = 1, #graph.nodes do
+		if not seen[i] then
+			local group = RegularRules.reachable(graph, i)
+			local members = {}
+			for j in group do
+				seen[j] = true
+				table.insert(members, j)
+			end
+			if #members > #best then
+				table.sort(members)
+				best = members
+			end
+		end
+	end
+	return best, #graph.nodes - #best
+end
+
 -- Wandering ------------------------------------------------------------------
 
 -- The state of one wandering regular. `node` is the corner it last stood at.
 function RegularRules.newWanderer(node: number, now: number)
 	return {
-		mode = "idle", -- "idle" | "walk" | "play"
+		mode = "idle", -- "idle" | "walk" | "play" (stopped at a place: a cabinet, a watch spot, a bench...) | "chat"
 		node = node,
 		route = {} :: { number },
 		step = 1,
-		leg = "route", -- "route" (along the corners) | "spot" (the last leg to a cabinet)
-		spot = nil, -- the cabinet spot being walked to or played at
+		leg = "route", -- "route" (along the corners) | "spot" (the last leg to a place)
+		spot = nil, -- the place being walked to or stayed at
 		untilAt = now,
 		legStartedAt = now,
+		avoid = {} :: { [any]: number }, -- place id -> until when this walker leaves it out (after it stepped away)
+		nextChat = 0,
+		chatWith = nil,
 	}
 end
 
@@ -202,31 +233,125 @@ local function between(rng: any, lo: number, hi: number): number
 	return lo + (hi - lo) * rng:NextNumber()
 end
 
--- Picks the next trip: a free cabinet spot (Config.Regulars.PlayChance) or a
--- different aisle corner. `spots` is { { id, node } }, `taken` the ids in use.
-local function startTrip(w: any, now: number, graph: any, spots: { any }, taken: { [any]: boolean }, rng: any): boolean
-	local target = 0
-	local spot = nil
-	if #spots > 0 and rng:NextNumber() < Config.Regulars.PlayChance then
-		local free = {}
-		for _, s in spots do
-			if not taken[s.id] then
-				table.insert(free, s)
+-- What a stay at `spot` is, for the service: a cabinet spot has no kind and is "play".
+local function actionOf(spot: any): string
+	local kind = spot.kind
+	if kind == "hangout" then
+		return "sit"
+	elseif kind == "watch" or kind == "wheel" then
+		return "watch"
+	end
+	return "play"
+end
+
+local function stayFor(spot: any, rng: any): number
+	local range = spot.kind and Tuning.Stay[spot.kind]
+	if range then
+		return between(rng, range[1], range[2])
+	end
+	return between(rng, Config.Regulars.PlayMin, Config.Regulars.PlayMax)
+end
+
+-- Who stands where: `wanderers` = { wanderer, ... } (a stopped or walking regular holds `spot`). Returns the place ids in
+-- use, the walkers per zone, and the walkers per place kind, so no zone is crowded and the wheel keeps two at most.
+function RegularRules.usage(wanderers: { any }): ({ [any]: boolean }, { [string]: number }, { [string]: number })
+	local taken, zoneUse, kindUse = {}, {}, {}
+	for _, w in wanderers do
+		local spot = w.spot
+		if spot and (w.mode == "walk" or w.mode == "play") then
+			taken[spot.id] = true
+			if spot.zone then
+				zoneUse[spot.zone] = (zoneUse[spot.zone] or 0) + 1
+			end
+			if spot.kind then
+				kindUse[spot.kind] = (kindUse[spot.kind] or 0) + 1
 			end
 		end
-		if #free > 0 then
-			spot = free[rng:NextInteger(1, #free)]
-			target = spot.node
+	end
+	return taken, zoneUse, kindUse
+end
+
+-- The places of one kind this walker could go to now: free, not left by this walker lately, in a zone under its cap, and
+-- not past the cap for the kind (two at the wheel).
+local function freePlaces(w: any, now: number, list: { any }, input: any): { any }
+	local free = {}
+	local zoneUse, kindUse = input.zoneUse or {}, input.kindUse or {}
+	for _, p in list do
+		local left = w.avoid[p.id]
+		local capKind = p.kind and Tuning.MaxAtKind[p.kind]
+		local zoneFull = p.zone ~= nil and (zoneUse[p.zone] or 0) >= AisleWalkPlan.capOf(p.zone)
+		local kindFull = capKind ~= nil and (kindUse[p.kind] or 0) >= capKind
+		if not (input.taken or {})[p.id] and not (left and left > now) and not zoneFull and not kindFull then
+			table.insert(free, p)
 		end
 	end
-	if target == 0 then
+	return free
+end
+
+-- Picks the next trip by weight (Tuning.TripWeights) among the kinds that have a free place: a cabinet (play), a watch
+-- spot, a bench, a wheel spot, or just another aisle corner (wander). Watch trips are likelier while a tournament is live.
+local function startTrip(w: any, now: number, input: any, rng: any): boolean
+	local graph = input.graph
+	local byKind: { [string]: { any } } = {}
+	byKind.play = freePlaces(w, now, input.spots or {}, input)
+	for _, p in input.places or {} do
+		byKind[p.kind] = byKind[p.kind] or {}
+		table.insert(byKind[p.kind], p)
+	end
+	for kind, list in byKind do
+		if kind ~= "play" then
+			byKind[kind] = freePlaces(w, now, list, input)
+		end
+	end
+
+	local kinds, total = {}, 0
+	for _, kind in { "play", "watch", "hangout", "wheel" } do
+		local list = byKind[kind]
+		if list and #list > 0 then
+			local weight = Tuning.TripWeights[kind] or 0
+			if kind == "watch" and input.live then
+				weight *= Tuning.LiveWatchBoost
+			end
+			if weight > 0 then
+				table.insert(kinds, { kind = kind, weight = weight })
+				total += weight
+			end
+		end
+	end
+	local wanderWeight = Tuning.TripWeights.wander
+	total += wanderWeight
+
+	local spot = nil
+	local roll = rng:NextNumber() * total
+	for _, k in kinds do
+		if roll < k.weight then
+			local list = byKind[k.kind]
+			spot = list[rng:NextInteger(1, #list)]
+			break
+		end
+		roll -= k.weight
+	end
+
+	local target = 0
+	if spot then
+		target = spot.node
+	else
 		local count = #graph.nodes
 		if count < 2 then
 			return false
 		end
-		target = rng:NextInteger(1, count - 1)
-		if target >= w.node then
-			target += 1
+		for _ = 1, 12 do
+			local pick = rng:NextInteger(1, count - 1)
+			if pick >= w.node then
+				pick += 1
+			end
+			if not input.stopOk or input.stopOk(pick) then
+				target = pick
+				break
+			end
+		end
+		if target == 0 then
+			return false
 		end
 	end
 	local route = RegularRules.path(graph, w.node, target)
@@ -242,35 +367,125 @@ local function startTrip(w: any, now: number, graph: any, spots: { any }, taken:
 	return true
 end
 
--- One tick. `input` = { arrived = bool (at the current waypoint), graph,
--- spots, taken }. Returns an action table:
+-- Meetings ---------------------------------------------------------------------------
+
+-- Two walkers who are standing at an aisle corner near each other sometimes stop and wave. `list` = { { id, x, z, w, ok } }
+-- (`ok`: the corner is fine for a meeting, not a door or a keep-out shape). Returns the pairs that start a meeting now, at most
+-- Tuning.MaxChats alive at once; a pair that does not meet is left alone for ten seconds, a pair that does for ChatCooldown.
+function RegularRules.chatPairs(list: { any }, now: number, rng: any): { any }
+	local active = 0
+	for _, e in list do
+		if e.w.mode == "chat" then
+			active += 1
+		end
+	end
+	active = active // 2
+	local out = {}
+	local used = {}
+	for i = 1, #list do
+		local a = list[i]
+		if a.ok and a.w.mode == "idle" and now >= a.w.nextChat and not used[a.id] then
+			for j = i + 1, #list do
+				local b = list[j]
+				if b.ok and b.w.mode == "idle" and now >= b.w.nextChat and not used[b.id] and active + #out < Tuning.MaxChats then
+					local dx, dz = a.x - b.x, a.z - b.z
+					if dx * dx + dz * dz <= Tuning.ChatDistance * Tuning.ChatDistance then
+						if rng:NextNumber() < Tuning.ChatChance then
+							used[a.id], used[b.id] = true, true
+							table.insert(out, { a, b })
+						else
+							a.w.nextChat = now + 10
+							b.w.nextChat = now + 10
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Starts a meeting for one of the pair: it stands and waves until `untilAt`, then cools down.
+function RegularRules.startChat(w: any, partnerId: any, now: number, rng: any)
+	w.mode = "chat"
+	w.chatWith = partnerId
+	w.untilAt = now + between(rng, Tuning.ChatMin, Tuning.ChatMax)
+	w.nextChat = w.untilAt + Tuning.ChatCooldown
+end
+
+-- Yielding ------------------------------------------------------------------------------
+
+-- Should the walker at a cabinet step away? A player is in a seat of that station, or has come within YieldDistance of the spot.
+-- `players` = { { x, z } }; `seated` = { [stationId] = true }.
+function RegularRules.shouldYield(spot: any, players: { any }, seated: { [any]: boolean }): boolean
+	if spot.kind ~= nil then
+		return false -- only a cabinet is a player's to use
+	end
+	if seated[spot.id] then
+		return true
+	end
+	local limit = Tuning.YieldDistance * Tuning.YieldDistance
+	for _, p in players do
+		local dx, dz = p.x - spot.position.X, p.z - spot.position.Z
+		if dx * dx + dz * dz <= limit then
+			return true
+		end
+	end
+	return false
+end
+
+-- One tick. `input` = { arrived = bool (at the current waypoint), graph, spots, taken, places?, zoneUse?, kindUse?, live?,
+-- stopOk?, yield? }. Returns an action table:
 --   { kind = "idle" }                       stand (and maybe show the signature)
 --   { kind = "move", node = <corner> }      walk to this corner
---   { kind = "spot", spot = <spot> }        walk the last leg to the spot
---   { kind = "play", spot = <spot> }        at the cabinet
+--   { kind = "spot", spot = <spot> }        walk the last leg to the place
+--   { kind = "play" | "watch" | "sit", spot = <spot> }   stopped at a cabinet, a watch spot or wheel spot, a bench
 --   { kind = "snap", node = <corner>?, spot = <spot>? }  stuck: jump there
+--   { kind = "chat", with = <id> }          in a meeting (the service faces the two and waves once)
 function RegularRules.update(w: any, now: number, input: any, rng: any): any
 	if w.mode == "idle" then
 		if now < w.untilAt then
 			return { kind = "idle" }
 		end
-		if not startTrip(w, now, input.graph, input.spots, input.taken, rng) then
+		if not startTrip(w, now, input, rng) then
 			w.untilAt = now + between(rng, Config.Regulars.IdleMin, Config.Regulars.IdleMax)
 			return { kind = "idle" }
 		end
 		input = { arrived = false } -- a new trip starts from where it stands
-	elseif w.mode == "play" then
+	elseif w.mode == "chat" then
 		if now < w.untilAt then
-			return { kind = "play", spot = w.spot }
+			return { kind = "chat", with = w.chatWith }
 		end
-		-- Back to the aisle at the corner it came from, then on to the next trip.
 		w.mode = "idle"
-		w.spot = nil
-		w.untilAt = now + between(rng, Config.Regulars.IdleMin, Config.Regulars.IdleMax)
-		return { kind = "idle", leaveSpot = true }
+		w.chatWith = nil
+		w.untilAt = now
+		return { kind = "idle" }
+	elseif w.mode == "play" then
+		if input.yield or now >= w.untilAt then
+			-- Back to the aisle at the corner it came from, then on to the next trip. A walker who stepped away from a
+			-- cabinet leaves that cabinet out of its next trips for a while.
+			if input.yield and w.spot then
+				w.avoid[w.spot.id] = now + Tuning.YieldStationSeconds
+			end
+			w.mode = "idle"
+			w.spot = nil
+			w.untilAt = now + (if input.yield then 0 else between(rng, Config.Regulars.IdleMin, Config.Regulars.IdleMax))
+			return { kind = "idle", leaveSpot = true }
+		end
+		return { kind = actionOf(w.spot), spot = w.spot }
 	end
 
-	-- Walking: first the route along the corners, then, for a cabinet, one last leg.
+	-- A player took the cabinet this walker was heading for: give the trip up.
+	if input.yield and w.spot and w.spot.kind == nil and w.mode == "walk" then
+		w.avoid[w.spot.id] = now + Tuning.YieldStationSeconds
+		w.mode = "idle"
+		w.spot = nil
+		w.untilAt = now
+		return { kind = "idle" }
+	end
+
+	-- Walking: first the route along the corners, then, for a place, one last leg.
 	local stuck = now - w.legStartedAt > Config.Regulars.LegTimeoutSeconds
 	local arrived = input.arrived == true or stuck
 	local snapped = stuck and input.arrived ~= true
@@ -304,8 +519,8 @@ function RegularRules.update(w: any, now: number, input: any, rng: any): any
 		return { kind = "spot", spot = w.spot }
 	end
 	w.mode = "play"
-	w.untilAt = now + between(rng, Config.Regulars.PlayMin, Config.Regulars.PlayMax)
-	return { kind = if snapped then "snap" else "play", spot = w.spot }
+	w.untilAt = now + stayFor(w.spot, rng)
+	return { kind = if snapped then "snap" else actionOf(w.spot), spot = w.spot }
 end
 
 -- A regular that is frozen or held (far from players, or just out of a mog)
@@ -315,17 +530,18 @@ function RegularRules.hold(w: any, now: number)
 	w.legStartedAt = now
 end
 
--- Which regulars may animate this tick. `list` = { { id, distance, busy } }
--- with `distance` to the nearest player (nil: nobody is in the server).
--- A busy regular (in a mog) always counts as active but takes no slot; the
--- others must be within Config.Regulars.ActiveRange and are limited to the
--- nearest Config.Regulars.MaxAnimated. Returns { [id] = true }.
-function RegularRules.animated(list: { any }): { [any]: boolean }
+-- Which regulars animate this tick, and how. `list` = { { id, distance, busy, walks? } } with `distance` to the nearest player
+-- (nil: nobody is in the server) and `walks` false when the walker has nowhere to walk (default true). Returns { [id] = tier }:
+--   "busy"    in a mog: always active, takes no slot
+--   "walk"    one of the nearest Tuning.MaxWalking within ActiveRange: unanchored and walking
+--   "linger"  one of the nearest Tuning.MaxAnimated within ActiveRange: anchored, idle and emote tracks play
+-- A walker in none of these is frozen (anchored, no tracks).
+function RegularRules.animated(list: { any }): { [any]: string }
 	local out = {}
 	local candidates = {}
 	for _, r in list do
 		if r.busy then
-			out[r.id] = true
+			out[r.id] = "busy"
 		elseif r.distance ~= nil and r.distance <= Config.Regulars.ActiveRange then
 			table.insert(candidates, r)
 		end
@@ -336,8 +552,61 @@ function RegularRules.animated(list: { any }): { [any]: boolean }
 		end
 		return a.id > b.id
 	end)
-	for i = 1, math.min(#candidates, Config.Regulars.MaxAnimated) do
-		out[candidates[i].id] = true
+	local walking = 0
+	for i = 1, math.min(#candidates, Tuning.MaxAnimated) do
+		local r = candidates[i]
+		if r.walks ~= false and walking < Tuning.MaxWalking then
+			walking += 1
+			out[r.id] = "walk"
+		else
+			out[r.id] = "linger"
+		end
+	end
+	return out
+end
+
+-- Where each walker starts, so two walkers on linked corners never clash (NpcLooks.conflict): `looks` in roster order, `ok(i)`
+-- says a corner may be stood on. Deterministic for a seed. Returns { [rosterIndex] = corner }, or a corner shared when there are
+-- more walkers than corners.
+function RegularRules.placeStarts(graph: any, looks: { any }, seed: any, ok: ((number) -> boolean)?): { number }
+	local rng = NpcLooks.newRng("starts|" .. tostring(seed))
+	local order = {}
+	for i = 1, #graph.nodes do
+		if not ok or ok(i) then
+			table.insert(order, i)
+		end
+	end
+	order = rng:shuffled(order)
+	local at: { [number]: any } = {} -- corner -> look standing there
+	local out = {}
+	for n, look in looks do
+		local pick = nil
+		for _, c in order do
+			if not at[c] then
+				local clash = false
+				for _, linked in graph.links[c] do
+					if at[linked] and NpcLooks.conflict(at[linked], look) then
+						clash = true
+						break
+					end
+				end
+				if not clash then
+					pick = c
+					break
+				end
+			end
+		end
+		if not pick then
+			for _, c in order do
+				if not at[c] then
+					pick = c
+					break
+				end
+			end
+		end
+		pick = pick or order[(n - 1) % #order + 1]
+		at[pick] = look
+		out[n] = pick
 	end
 	return out
 end

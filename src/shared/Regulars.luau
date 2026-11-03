@@ -31,9 +31,10 @@ export type Regular = {
 	id: number,
 	key: string,
 	name: string,
-	skin: Color3,
-	shirt: Color3,
-	pants: Color3,
+	outfit: { skinIndex: number, top: string, bottom: string, shoes: string, sleeve: string?, legs: string?, height: number? }, -- palette tokens (NpcLooks)
+	skin: Color3?, -- filled in below from the outfit: the skin tone, and the shirt and pants colours
+	shirt: Color3?,
+	pants: Color3?,
 	hat: string?, -- Catalog ids of a Hat and a Back item
 	back: string?,
 	moves: { [string]: string }, -- move id -> Catalog emote id for that move's animation
@@ -43,6 +44,9 @@ export type Regular = {
 	tell: string,
 }
 
+local NpcLooks = require(script.Parent.NpcLooks)
+local VenuePalette = require(script.Parent.VenuePalette)
+
 local Regulars = {}
 
 Regulars.List = {
@@ -50,9 +54,7 @@ Regulars.List = {
 		id = -101,
 		key = "PixelPete",
 		name = "Pixel Pete",
-		skin = Color3.fromRGB(240, 190, 140),
-		shirt = Color3.fromRGB(60, 200, 110),
-		pants = Color3.fromRGB(40, 50, 90),
+		outfit = { skinIndex = 1, top = "Lime", bottom = "Steel", shoes = "Pearl", height = 1.0 },
 		hat = "SnackBarCap",
 		moves = { Goofy = "BigWave" },
 		signature = "VictorySpin",
@@ -64,23 +66,19 @@ Regulars.List = {
 		id = -102,
 		key = "JoystickJo",
 		name = "Joystick Jo",
-		skin = Color3.fromRGB(150, 100, 70),
-		shirt = Color3.fromRGB(235, 110, 40),
-		pants = Color3.fromRGB(50, 50, 60),
+		outfit = { skinIndex = 2, top = "Orange", bottom = "Chain", shoes = "Sun", height = 1.05 },
 		back = "JoystickJetpack",
 		moves = { Aura = "ArcadeChampion" },
 		signature = "ArcadeChampion",
 		habit = { kind = "favourite", move = "Aura", weight = 0.6 },
 		signatureOn = 3,
-		tell = "Loves Aura Farm.",
+		tell = "Loves to Flex.",
 	},
 	{
 		id = -103,
 		key = "TicketTess",
 		name = "Ticket Tess",
-		skin = Color3.fromRGB(255, 214, 170),
-		shirt = Color3.fromRGB(230, 70, 160),
-		pants = Color3.fromRGB(70, 40, 110),
+		outfit = { skinIndex = 3, top = "Magenta", bottom = "Violet", shoes = "Pearl", height = 0.94 },
 		hat = "EspressoBeanie",
 		moves = { Goofy = "VictorySpin" },
 		signature = "BigWave",
@@ -92,9 +90,7 @@ Regulars.List = {
 		id = -104,
 		key = "ComboCarl",
 		name = "Combo Carl",
-		skin = Color3.fromRGB(205, 150, 110),
-		shirt = Color3.fromRGB(70, 130, 235),
-		pants = Color3.fromRGB(30, 30, 40),
+		outfit = { skinIndex = 4, top = "Coral", bottom = "RosewoodDark", shoes = "Pearl", height = 1.05 },
 		hat = "CheckersCrown",
 		moves = { Aura = "ArcadeChampion", Goofy = "BigWave" },
 		signature = "VictorySpin",
@@ -106,9 +102,7 @@ Regulars.List = {
 		id = -105,
 		key = "RetroRae",
 		name = "Retro Rae",
-		skin = Color3.fromRGB(110, 75, 55),
-		shirt = Color3.fromRGB(250, 205, 70),
-		pants = Color3.fromRGB(120, 50, 70),
+		outfit = { skinIndex = 5, top = "Sun", bottom = "Rosewood", shoes = "Coral", height = 1.0 },
 		back = "PopcornPack",
 		moves = { Goofy = "BigWave" },
 		signature = "BigWave",
@@ -120,9 +114,7 @@ Regulars.List = {
 		id = -106,
 		key = "BonusBenny",
 		name = "Bonus Benny",
-		skin = Color3.fromRGB(250, 205, 165),
-		shirt = Color3.fromRGB(150, 90, 220),
-		pants = Color3.fromRGB(35, 70, 70),
+		outfit = { skinIndex = 6, top = "Purple", bottom = "LilacDeep", shoes = "Pearl", height = 0.94 },
 		back = "PaddleWings",
 		moves = { Aura = "ArcadeChampion", Goofy = "VictorySpin" },
 		signature = "ArcadeChampion",
@@ -131,12 +123,78 @@ Regulars.List = {
 	},
 } :: { Regular }
 
+for _, r in Regulars.List do
+	r.skin = NpcLooks.Skin[r.outfit.skinIndex]
+	r.shirt = VenuePalette.color(r.outfit.top)
+	r.pants = VenuePalette.color(r.outfit.bottom)
+end
+
+-- The walkers that are scenery (card arcade-life-crowd): no tap prompt, no name tag, never in a list, never in a bracket.
+-- Their names only seed their looks (NpcLooks) and label them in logs. Ids run -201 down; named regulars are -101 to -106.
+Regulars.Extras = {
+	{ id = -201, key = "PinballPia", name = "Pinball Pia" },
+	{ id = -202, key = "GumdropGus", name = "Gumdrop Gus" },
+	{ id = -203, key = "TurboTam", name = "Turbo Tam" },
+	{ id = -204, key = "NeonNico", name = "Neon Nico" },
+	{ id = -205, key = "BubbleBea", name = "Bubble Bea" },
+	{ id = -206, key = "JoypadJay", name = "Joypad Jay" },
+	{ id = -207, key = "SprinkleSam", name = "Sprinkle Sam" },
+	{ id = -208, key = "HighScoreHana", name = "High Score Hana" },
+	{ id = -209, key = "BounceBo", name = "Bounce Bo" },
+	{ id = -210, key = "CometCleo", name = "Comet Cleo" },
+	{ id = -211, key = "GlitchGil", name = "Glitch Gil" },
+	{ id = -212, key = "MarqueeMax", name = "Marquee Max" },
+	{ id = -213, key = "PopcornPoppy", name = "Popcorn Poppy" },
+	{ id = -214, key = "RallyRen", name = "Rally Ren" },
+	{ id = -215, key = "DoodleDee", name = "Doodle Dee" },
+	{ id = -216, key = "ZippyZed", name = "Zippy Zed" },
+	{ id = -217, key = "CoasterCora", name = "Coaster Cora" },
+	{ id = -218, key = "BeepBix", name = "Beep Bix" },
+}
+
 local byId: { [number]: Regular } = {}
 local byKey: { [string]: Regular } = {}
 for _, r in Regulars.List do
 	assert(r.id < 0 and not byId[r.id], "regular ids are unique and negative: " .. r.key)
 	byId[r.id] = r
 	byKey[r.key] = r
+end
+
+local extraById: { [number]: any } = {}
+for _, e in Regulars.Extras do
+	assert(e.id <= -201 and not byId[e.id] and not extraById[e.id], "extra ids are unique and below -200: " .. e.key)
+	assert(not byKey[e.key], "extra key clashes with a named regular: " .. e.key)
+	extraById[e.id] = e
+end
+
+-- An extra by id, or nil (a named regular is not an extra).
+function Regulars.extra(id: any): any?
+	return extraById[id]
+end
+
+-- The ring NpcLooks deals outfits round: the named regulars in list order, then `extraCount` extras by id (all by default).
+function Regulars.roster(extraCount: number?): { any }
+	local out: { any } = {}
+	for _, r in Regulars.List do
+		table.insert(out, {
+			key = r.key,
+			pin = {
+				skinIndex = r.outfit.skinIndex,
+				top = r.outfit.top,
+				bottom = r.outfit.bottom,
+				shoes = r.outfit.shoes,
+				sleeve = r.outfit.sleeve,
+				legs = r.outfit.legs,
+				height = r.outfit.height,
+				hat = r.hat,
+				back = r.back,
+			},
+		})
+	end
+	for n = 1, math.min(extraCount or #Regulars.Extras, #Regulars.Extras) do
+		table.insert(out, { key = Regulars.Extras[n].key })
+	end
+	return out
 end
 
 function Regulars.get(id: any): Regular?

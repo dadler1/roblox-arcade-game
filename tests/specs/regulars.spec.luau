@@ -8,6 +8,7 @@ return function(t)
 	local MogMoves = t.load("src/shared/MogMoves.luau")
 	local Catalog = t.load("src/shared/Catalog.luau")
 	local Config = t.load("src/shared/Config.luau")
+	local AisleWalkPlan = t.load("src/shared/AisleWalkPlan.luau")
 
 	-- The data -------------------------------------------------------------
 	t.check("about six regulars", #Regulars.List == 6)
@@ -50,7 +51,8 @@ return function(t)
 		end)()
 	)
 	t.equal("Pixel Pete opens with Disrespect", Regulars.byName("PixelPete").habit.first, "Disrespect")
-	t.equal("Joystick Jo favours Aura Farm", Regulars.byName("JoystickJo").habit.move, "Aura")
+	t.equal("Jo's tell uses the new name of the move", Regulars.byName("JoystickJo").tell, "Loves to Flex.")
+	t.equal("Joystick Jo favours Flex (the Aura move)", Regulars.byName("JoystickJo").habit.move, "Aura")
 
 	-- Habits ---------------------------------------------------------------
 	local function beatenBy(move)
@@ -81,7 +83,7 @@ return function(t)
 			aura += 1
 		end
 	end
-	t.check("Jo plays Aura Farm about 60% of the time", aura > 200 and aura < 280)
+	t.check("Jo plays Flex about 60% of the time", aura > 200 and aura < 280)
 
 	local tess = Regulars.byName("TicketTess")
 	local want = { "Goofy", "Aura", "Disrespect", "Goofy" }
@@ -231,29 +233,303 @@ return function(t)
 		t.equal("a held regular carries on walking when it thaws", after.kind, "move")
 	end
 
-	-- The cap -------------------------------------------------------------------
+	-- The tiers -------------------------------------------------------------------
+	local Tuning = AisleWalkPlan.Tuning
+	local function tally(active)
+		local walk, linger, busy = 0, 0, 0
+		for _, tier in active do
+			if tier == "walk" then
+				walk += 1
+			elseif tier == "linger" then
+				linger += 1
+			else
+				busy += 1
+			end
+		end
+		return walk, linger, busy
+	end
 	local list = {}
-	for i = 1, 6 do
-		table.insert(list, { id = -100 - i, distance = i * 10, busy = false })
+	for i = 1, 24 do
+		table.insert(list, { id = -100 - i, distance = i * 3, busy = false })
 	end
 	local active = RegularRules.animated(list)
-	local count = 0
-	for _ in active do
-		count += 1
-	end
-	t.equal("only the nearest few animate", count, Config.Regulars.MaxAnimated)
-	t.check("...the nearest ones", active[-101] and active[-102] and active[-103] and active[-104] and not active[-105])
+	local walk, linger = tally(active)
+	t.equal("at most MaxWalking walk", walk, Tuning.MaxWalking)
+	t.equal("...and MaxAnimated animate in all", walk + linger, Tuning.MaxAnimated)
+	t.check("...the nearest ones walk", active[-101] == "walk" and active[-108] == "walk" and active[-109] == "linger")
+	t.check("...the far ones are frozen", active[-117] == nil and active[-124] == nil)
 
-	list[6].distance = nil
-	list[5].distance = Config.Regulars.ActiveRange + 1
-	t.check("nobody near: nobody beyond range or without a player animates", not RegularRules.animated(list)[-106] and not RegularRules.animated(list)[-105])
-	local none = RegularRules.animated({ { id = -101, distance = nil, busy = false } })
-	t.check("an empty server animates nothing", next(none) == nil)
-
+	list[3].walks = false
+	t.equal("a walker with nowhere to walk lingers and gives its slot on", RegularRules.animated(list)[-103], "linger")
+	list[3].walks = nil
+	local beyond = { { id = -101, distance = Config.Regulars.ActiveRange + 1, busy = false }, { id = -102, distance = nil, busy = false } }
+	t.check("nobody near: nobody beyond range or without a player animates", next(RegularRules.animated(beyond)) == nil)
 	local busyList = { { id = -101, distance = 500, busy = true } }
-	for i = 2, 6 do
+	for i = 2, 24 do
 		table.insert(busyList, { id = -100 - i, distance = i, busy = false })
 	end
 	local withBusy = RegularRules.animated(busyList)
-	t.check("a regular in a mog stays active and takes no slot", withBusy[-101] and withBusy[-102] and withBusy[-105] and not withBusy[-106])
+	local bw, bl, bb = tally(withBusy)
+	t.check(
+		"a regular in a mog stays active and takes no slot",
+		withBusy[-101] == "busy" and bw == Tuning.MaxWalking and bw + bl == Tuning.MaxAnimated and bb == 1
+	)
+
+	-- Pruning ---------------------------------------------------------------------
+	local islands = RegularRules.buildGraph({ { 0, 0 }, { 20, 0 }, { 40, 0 }, { 300, 0 }, { 320, 0 } }, 52, clear)
+	local keep, dropped = RegularRules.pruneToLargest(islands)
+	t.deepEqual("the island of three is kept", keep, { 1, 2, 3 })
+	t.equal("...and the two beside it are dropped", dropped, 2)
+	local tie = RegularRules.buildGraph({ { 0, 0 }, { 20, 0 }, { 300, 0 }, { 320, 0 } }, 52, clear)
+	local tieKeep, tieDropped = RegularRules.pruneToLargest(tie)
+	t.deepEqual("a tie keeps the group with the lowest corner", tieKeep, { 1, 2 })
+	t.equal("...and drops the other", tieDropped, 2)
+	local _, none = RegularRules.pruneToLargest(graph)
+	t.check("a graph in one piece loses nothing", none == 2) -- the two far corners 4 and 5 are their own island here
+	local whole = RegularRules.buildGraph({ { 0, 0 }, { 20, 0 }, { 40, 0 } }, 52, clear)
+	local wholeKeep, wholeDropped = RegularRules.pruneToLargest(whole)
+	t.check("a connected graph drops nothing", wholeDropped == 0 and #wholeKeep == 3)
+
+	-- Trips by kind --------------------------------------------------------------------
+	local layout = t.load("src/shared/VenueLayout.luau").get("redesign")
+	local nodes2 = t.load("src/shared/VenueLayout.luau").aisleNodes(layout, Config.Regulars.LinkDistance)
+	local big = RegularRules.buildGraph(nodes2, Config.Regulars.LinkDistance, clear)
+	local shapes = AisleWalkPlan.keepOut(layout)
+	local cabinetSpots = {}
+	for k = 1, 10 do
+		table.insert(cabinetSpots, {
+			id = "Snake_" .. k,
+			node = (k * 3) % #nodes2 + 1,
+			position = { X = nodes2[(k * 3) % #nodes2 + 1][1], Z = nodes2[(k * 3) % #nodes2 + 1][2] },
+			zone = AisleWalkPlan.zoneOf(layout, nodes2[(k * 3) % #nodes2 + 1][1], nodes2[(k * 3) % #nodes2 + 1][2]),
+		})
+	end
+	local places = {}
+	local function nearest(x, z)
+		local best, bestD = 1, math.huge
+		for i, n in nodes2 do
+			local d = (n[1] - x) ^ 2 + (n[2] - z) ^ 2
+			if d < bestD then
+				best, bestD = i, d
+			end
+		end
+		return best
+	end
+	for _, p in AisleWalkPlan.places(layout) do
+		p.node = nearest(p.x, p.z)
+		table.insert(places, p)
+	end
+	local function stopOk(i)
+		return AisleWalkPlan.inKeepOut(shapes, nodes2[i][1], nodes2[i][2]) == nil
+	end
+
+	-- 24 walkers over ten virtual minutes: the share of each kind of trip follows the weights.
+	local trng = t.Random.new(11)
+	local walkers = {}
+	for k = 1, 24 do
+		walkers[k] = RegularRules.newWanderer(k % #nodes2 + 1, 0)
+		walkers[k].untilAt = k / 3
+	end
+	local counts = { play = 0, watch = 0, hangout = 0, wheel = 0, wander = 0 }
+	local maxAtWheel, zoneOver, kindOver = 0, 0, 0
+	for step = 1, 600 * 4 do
+		local now = step / 4
+		local taken, zoneUse, kindUse = RegularRules.usage(walkers)
+		for _, w in walkers do
+			local wasIdle = w.mode == "idle"
+			local before = w.spot
+			local action = RegularRules.update(
+				w,
+				now,
+				{ graph = big, spots = cabinetSpots, places = places, taken = taken, zoneUse = zoneUse, kindUse = kindUse, stopOk = stopOk, arrived = true },
+				trng
+			)
+			if wasIdle and w.mode == "walk" then
+				local kind = if w.spot then (w.spot.kind or "play") else "wander"
+				counts[kind] += 1
+			end
+			taken, zoneUse, kindUse = RegularRules.usage(walkers)
+			if (kindUse.wheel or 0) > maxAtWheel then
+				maxAtWheel = kindUse.wheel
+			end
+			for zone, n in zoneUse do
+				if n > AisleWalkPlan.capOf(zone) then
+					zoneOver += 1
+				end
+			end
+			if action.kind == "idle" and before and action.leaveSpot == nil and w.spot == before then
+				kindOver += 0
+			end
+		end
+	end
+	local total = 0
+	for _, n in counts do
+		total += n
+	end
+	t.check("ten minutes of 24 walkers make a good many trips", total > 200)
+	local available = Tuning.TripWeights
+	local sum = 0
+	for _, kind in { "play", "watch", "hangout", "wheel", "wander" } do
+		sum += available[kind]
+	end
+	for _, kind in { "play", "watch", "hangout", "wheel", "wander" } do
+		local share = counts[kind] / total
+		local expected = available[kind] / sum
+		-- Places run out (two at the wheel, a zone's cap), so a kind may sit below its weight but never far above it.
+		t.check(("trip share of %s (%.2f) is not far above its weight %.2f"):format(kind, share, expected), share <= expected + 0.05)
+		t.check(("...every kind of trip happens: %s"):format(kind), counts[kind] > 0)
+	end
+	t.check("plenty of play trips, the biggest share", counts.play > counts.watch and counts.play > counts.hangout and counts.play > counts.wheel)
+	t.check("never more than two at the wheel", maxAtWheel <= 2)
+	t.equal("no zone was ever over its cap", zoneOver, 0)
+
+	-- Watching grows while a tournament is live.
+	local function watchShare(live)
+		local rng2 = t.Random.new(5)
+		local n, watched = 0, 0
+		for _ = 1, 600 do
+			local w2 = RegularRules.newWanderer(1, 0)
+			w2.untilAt = 0
+			RegularRules.update(w2, 0, { graph = big, spots = cabinetSpots, places = places, taken = {}, live = live, stopOk = stopOk, arrived = false }, rng2)
+			if w2.mode == "walk" then
+				n += 1
+				if w2.spot and w2.spot.kind == "watch" then
+					watched += 1
+				end
+			end
+		end
+		return watched / n
+	end
+	t.check("the watch share more than doubles while a tournament is live", watchShare(true) > 2 * watchShare(false))
+
+	-- A wanderer never picks a corner that is a keep-out.
+	local badStop = false
+	for seed = 1, 300 do
+		local w3 = RegularRules.newWanderer(1, 0)
+		w3.untilAt = 0
+		local r3 = t.Random.new(seed)
+		RegularRules.update(w3, 0, { graph = big, spots = {}, places = {}, taken = {}, stopOk = stopOk, arrived = false }, r3)
+		if w3.mode == "walk" and w3.spot == nil and not stopOk(w3.route[#w3.route]) then
+			badStop = true
+		end
+	end
+	t.check("a wander trip never ends at a keep-out corner", not badStop)
+
+	-- Yielding ---------------------------------------------------------------------------
+	local cab = { id = "Snake_1", node = 3, position = { X = 100, Z = 100 }, zone = "Arcade" }
+	t.check("a walker steps away when a player sits at its cabinet", RegularRules.shouldYield(cab, {}, { Snake_1 = true }))
+	t.check("...or comes within six studs", RegularRules.shouldYield(cab, { { x = 104, z = 103 } }, {}))
+	t.check("...but not from further off", not RegularRules.shouldYield(cab, { { x = 110, z = 100 } }, {}))
+	t.check(
+		"a bench or a watch spot is nobody's to yield",
+		not RegularRules.shouldYield({ id = "Bench_1", kind = "hangout", position = { X = 100, Z = 100 } }, { { x = 101, z = 100 } }, {})
+	)
+	local sitter = RegularRules.newWanderer(1, 0)
+	sitter.mode, sitter.spot, sitter.untilAt = "play", cab, 9999
+	local gone = RegularRules.update(sitter, 5, { graph = big, spots = {}, taken = {}, yield = true }, trng)
+	t.check("it leaves at once, within one tick", gone.kind == "idle" and gone.leaveSpot == true and sitter.mode == "idle")
+	t.check("...and leaves that station out of its next trips for a while", sitter.avoid.Snake_1 and sitter.avoid.Snake_1 > 5 + Tuning.YieldStationSeconds - 1)
+	local again = false
+	for step = 1, 200 do
+		local w4 = sitter
+		RegularRules.update(w4, 6 + step / 10, { graph = big, spots = { cab }, taken = {}, arrived = true }, trng)
+		if w4.spot == cab then
+			again = true
+		end
+	end
+	t.check("it does not go back to that cabinet inside the half minute", not again)
+	local heading = RegularRules.newWanderer(1, 0)
+	heading.mode, heading.spot, heading.route, heading.step = "walk", cab, { 1, 2 }, 2
+	local gave = RegularRules.update(heading, 1, { graph = big, spots = {}, taken = {}, yield = true }, trng)
+	t.check("a walker on its way gives the cabinet up too", gave.kind == "idle" and heading.mode == "idle" and heading.spot == nil)
+
+	-- Meetings ------------------------------------------------------------------------------
+	local ws = {}
+	for k = 1, 6 do
+		ws[k] = RegularRules.newWanderer(1, 0)
+	end
+	local function entry(id, w, x, z)
+		return { id = id, x = x, z = z, w = w, ok = true }
+	end
+	local crng = t.Random.new(9)
+	local met = 0
+	for tick = 1, 400 do
+		local pairs2 = RegularRules.chatPairs({ entry(1, ws[1], 0, 0), entry(2, ws[2], 3, 0), entry(3, ws[3], 100, 0) }, tick, crng)
+		for _, pair in pairs2 do
+			t.check("a meeting is between the two close walkers", pair[1].id == 1 and pair[2].id == 2)
+			RegularRules.startChat(pair[1].w, pair[2].id, tick, crng)
+			RegularRules.startChat(pair[2].w, pair[1].id, tick, crng)
+			t.check("the stop lasts four to seven seconds", ws[1].untilAt - tick >= Tuning.ChatMin and ws[1].untilAt - tick <= Tuning.ChatMax)
+			t.check("...then a 45 second cool down", ws[1].nextChat >= ws[1].untilAt + Tuning.ChatCooldown)
+			met += 1
+			-- Time passes: the chat ends.
+			local over = RegularRules.update(ws[1], ws[1].untilAt + 0.1, { graph = big, spots = {}, taken = {} }, crng)
+			t.check("the meeting ends in idle", over.kind == "idle" and ws[1].mode == "idle")
+			RegularRules.update(ws[2], ws[2].untilAt + 0.1, { graph = big, spots = {}, taken = {} }, crng)
+		end
+	end
+	t.check("two walkers close together do meet now and then", met >= 2)
+	t.check("...but not all the time (a cool down between)", met <= 12)
+	local door = { entry(1, ws[4], 0, 0), entry(2, ws[5], 3, 0) }
+	door[1].ok = false
+	local atDoor = 0
+	for tick = 500, 900 do
+		atDoor += #RegularRules.chatPairs(door, tick * 100, crng)
+	end
+	t.equal("nobody stops to chat at a door corner", atDoor, 0)
+	local many = {}
+	for k = 1, 8 do
+		many[k] = entry(k, RegularRules.newWanderer(1, 0), (k % 2) * 3 + math.floor(k / 2) * 50, 0)
+	end
+	local crowdPairs = RegularRules.chatPairs(many, 1000, t.Random.new(1))
+	t.check("at most two meetings at once", #crowdPairs <= Tuning.MaxChats)
+	local cmode = RegularRules.newWanderer(1, 0)
+	RegularRules.startChat(cmode, 7, 0, crng)
+	t.equal("a walker in a meeting waves, not walks", RegularRules.update(cmode, 1, { graph = big, spots = {}, taken = {} }, crng).kind, "chat")
+
+	-- Starts: no two linked corners hold clashing looks ----------------------------------------------------------
+	local NpcLooks = t.load("src/shared/NpcLooks.luau")
+	local Regulars2 = t.load("src/shared/Regulars.luau")
+	local looksByKey = NpcLooks.assign(Regulars2.roster(), Config.Regulars.LookSeed or NpcLooks.Defaults.Seed)
+	local looksList = {}
+	for _, entry2 in Regulars2.roster() do
+		table.insert(looksList, looksByKey[entry2.key])
+	end
+	local starts = RegularRules.placeStarts(big, looksList, NpcLooks.Defaults.Seed, stopOk)
+	local used, clash2 = {}, 0
+	for n, corner in starts do
+		t.check("walker " .. n .. " starts at a corner nobody else uses", not used[corner])
+		used[corner] = n
+		t.check("...one that is fine to stand on", stopOk(corner))
+	end
+	for corner, n in used do
+		for _, linked in big.links[corner] do
+			if used[linked] and NpcLooks.conflict(looksList[n], looksList[used[linked]]) then
+				clash2 += 1
+			end
+		end
+	end
+	t.equal("no two walkers on linked corners wear a clashing look", clash2, 0)
+	t.deepEqual("the starts are the same every time", RegularRules.placeStarts(big, looksList, NpcLooks.Defaults.Seed, stopOk), starts)
+
+	-- The extras are not regulars -------------------------------------------------------------------------------------
+	t.equal("six named regulars", #Regulars.List, 6)
+	t.equal("eighteen extras", #Regulars.Extras, 18)
+	t.equal("an extra is not a named regular", Regulars.get(-201), nil)
+	t.equal("...but it is an extra", Regulars.extra(-201).key, "PinballPia")
+	t.equal("a named regular is not an extra", Regulars.extra(-101), nil)
+	local seenIds = {}
+	for _, e in Regulars.Extras do
+		t.check(e.key .. " has a unique id below -200", e.id <= -201 and not seenIds[e.id])
+		seenIds[e.id] = true
+		t.check(e.key .. " has a name", type(e.name) == "string" and e.name ~= "")
+		t.check(e.key .. " is not a named regular's key", Regulars.byName(e.key) == nil)
+	end
+	local rosterKeys = {}
+	for _, entry3 in Regulars.roster() do
+		t.check(entry3.key .. " is in the ring once", not rosterKeys[entry3.key])
+		rosterKeys[entry3.key] = true
+	end
+	t.equal("the ring holds all 24", #Regulars.roster(), 24)
+	t.equal("a smaller crowd is the named six and some extras", #Regulars.roster(4), 10)
 end

@@ -45,6 +45,8 @@ local TOKEN_ONLY = {
 	"src/shared/MirrorPlan.luau",
 	"src/shared/ShaftPlan.luau",
 	"src/client/UI.luau",
+	"src/shared/Regulars.luau", -- the NPC outfits are tokens (card arcade-life-crowd)
+	"src/shared/NpcLooks.luau", -- (its skin tones are inside palette-exempt markers)
 }
 -- NOT listed, on purpose: src/server/Venue.luau is the LIVE venue's builder (about 200 hand-picked colours of the old
 -- venue, retired at the VR9 cutover; the staged venue recolours every part it reuses, and the few pieces it keeps (the

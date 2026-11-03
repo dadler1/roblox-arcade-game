@@ -96,6 +96,14 @@ Floors are `VenuePalette.Floors`, walls `Surfaces.Wall` (Prize Hall: Plum; lobby
 | Gold | tickets, the ticket stub, ticket-things | decoration, floors, buttons that are not about tickets |
 | Semantic colours | UI states, badges, rarity | any world surface |
 
+### 5.1 NPC clothing and skin (card arcade-life-crowd, `src/shared/NpcLooks.luau`)
+
+The walking NPCs (the named regulars and the extras) are dressed from the palette, like everything else:
+
+- **Clothes** are tokens only. Tops: Coral, CoralDeep, Magenta, Pink, Peach, Sun, Lime, Purple, Orange, Lilac, Pearl, Blush, Steel. Bottoms (always base or surface): Violet, Chain, Rosewood, RosewoodDark, LilacDeep, Steel. Shoes: Pearl, Coral, Sun, Lime, Magenta, Peach, Purple, Steel. Never Cyan (glow), Gold (tickets) or a Semantic colour. Every token reads against the Arcade carpet (contrast 1.6 or more) and an outfit holds at most two loud colours (neon or identity tokens). `tests/specs/npclooks.spec.luau` checks all of it, and `venuepalette.spec` scans `Regulars.luau` and `NpcLooks.luau` for raw colours.
+- **Skin** is the one documented exception: eight realistic tones in `NpcLooks.Skin` (inside `palette-exempt` markers), not a palette role and never used for anything but a body. They are dealt so each tone is used equally often.
+- Nobody wears a Legendary item; extras wear Common and Rare, the named six may wear up to Epic.
+
 ## 6. UI: the same palette
 
 `src/client/UI.luau` builds `UI.Colors` from palette tokens (no raw colours; the one exception is pure white for image tints). The table is `VenuePalette.UI`.
