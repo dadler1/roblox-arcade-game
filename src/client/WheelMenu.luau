@@ -321,6 +321,9 @@ local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?
 	local pie = { frame = root, ring = ring, size = size, lit = nil :: string? }
 
 	function pie.setRotation(rotation: number)
+		if not root.Parent then
+			return -- the window closed while the wheel was turning: its frames are gone
+		end
 		local layers = WheelArt.halfLayers(arcs, rotation)
 		for _, half in { "right", "left" } do
 			local painted = layers[half]
@@ -991,7 +994,9 @@ function WheelMenu.showSpin(host: any, result: any)
 			end
 			RunService.RenderStepped:Wait()
 		end
-		wheel.setRotation(final)
+		if panel.Parent then
+			wheel.setRotation(final)
+		end
 	end
 	if not panel.Parent then
 		host.setBusy(false)
@@ -1000,6 +1005,10 @@ function WheelMenu.showSpin(host: any, result: any)
 	wheel.light(rarity)
 	if not UI.reducedMotion() then
 		task.wait(cfg.HoldSeconds)
+	end
+	if not panel.Parent then
+		host.setBusy(false)
+		return
 	end
 
 	-- The reveal replaces the strip: the prize on a neutral disc in a rarity ring, its rarity and name, then one line.
