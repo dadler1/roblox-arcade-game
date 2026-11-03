@@ -69,6 +69,11 @@ return function(t)
 	t.equal("999,999 never rounds up", ArcadeKit.formatShort(999999), "999K")
 	t.equal("1,234,567 is 1.2M", ArcadeKit.formatShort(1234567), "1.2M")
 	t.equal("2,000,000 is 2M", ArcadeKit.formatShort(2000000), "2M")
+	t.equal("zero", ArcadeKit.formatShort(0), "0")
+	t.equal("exactly one million is 1M", ArcadeKit.formatShort(1000000), "1M")
+	t.equal("a negative keeps its sign and its commas", ArcadeKit.formatShort(-1234), "-1,234")
+	t.equal("a billion is capped, not 1000M", ArcadeKit.formatShort(1000000000), "999M+")
+	t.equal("999,999,999 is 999.9M", ArcadeKit.formatShort(999999999), "999.9M")
 
 	-- A ticket stub's value fits its box at 16 px or more and keeps 2 px clear of the perforation, for the worst values of
 	-- each stub (the HUD's, the plate's and the results card's), with and without the shop tear-off end.

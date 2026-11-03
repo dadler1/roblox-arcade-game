@@ -46,6 +46,9 @@ end
 -- A number short enough for a small box: whole with commas below `wholeBelow` (default 100,000), then "123K" and "1.2M"
 -- (never rounds up a digit into the next unit: 999,999 stays "999K").
 function ArcadeKit.formatShort(n: number, wholeBelow: number?): string
+	if n < 0 then
+		return "-" .. ArcadeKit.formatShort(-n, wholeBelow)
+	end
 	n = math.floor(n)
 	local function commas(v: number): string
 		local out = tostring(v):reverse():gsub("(%d%d%d)", "%1,"):reverse()
@@ -55,6 +58,9 @@ function ArcadeKit.formatShort(n: number, wholeBelow: number?): string
 		return commas(n)
 	elseif n < 1000000 then
 		return ("%dK"):format(n // 1000)
+	end
+	if n >= 1000000000 then
+		return "999M+" -- a stub never holds more
 	end
 	local tenths = n // 100000 -- 1,234,567 -> 12 -> "1.2M"
 	if tenths % 10 == 0 then

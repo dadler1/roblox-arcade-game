@@ -1,14 +1,23 @@
 --!nonstrict
--- The panel every game is played in: player names and avatars, whose turn
--- it is, the turn timer or score line, the game area and a Forfeit button.
+-- The panel every game is played in (card games-ui-overhaul, slice GS0): the cabinet or cafe table you sat at. Every rectangle
+-- comes from the pure shared/GameLayout (side rails on a phone held sideways, a column on a phone held upright, a cabinet panel
+-- on a tablet); this file only builds frames in them. People are cards (avatar with a turn ring, name, "You" tag, whose turn),
+-- Leave takes two taps, and the game draws into `shell.body`, the Play rectangle.
+--
+-- The games' own API is unchanged: setTurn, addPill, setStatus, setFooter, body, panel, destroy.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
+local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
+local GameLayout = require(game.ReplicatedStorage.Shared.GameLayout)
+local LeaveConfirm = require(game.ReplicatedStorage.Shared.LeaveConfirm)
+local DrawnIcons = require(script.Parent.DrawnIcons)
+local GameFx = require(script.Parent.GameFx)
+local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
-
-local CORNER_BUTTON = 96 -- width of the header Forfeit button on a short screen
 
 local GameShell = {}
 GameShell.__index = GameShell
@@ -22,147 +31,191 @@ export type Start = {
 	userIds: { number },
 }
 
-local BOARD = { Checkers = true, Mancala = true, FourInRow = true }
 local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true }
+local REGIONS = { "LeftRail", "RightRail", "Bar", "Header", "People", "Action", "Footer", "Deck", "Strip" }
+
+-- Frames sit in the panel: a layout rect (screen pixels) becomes an offset from the panel's corner.
+local function placeIn(frame: GuiObject, rect: any, origin: any)
+	frame.Position = UDim2.fromOffset(rect.x - origin.x, rect.y - origin.y)
+	frame.Size = UDim2.fromOffset(rect.w, rect.h)
+end
+
+local function makeFrame(parent: Instance, name: string, rect: any, origin: any, props: any?): Frame
+	local frame = UI.make("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+		Parent = parent,
+	})
+	placeIn(frame, rect, origin)
+	for key, value in props or {} do
+		frame[key] = value
+	end
+	return frame
+end
+
+local function text(parent: Instance, name: string, rect: any, origin: any, props: any): TextLabel
+	local label = UI.label(props)
+	label.Name = name
+	label.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+	label.Parent = parent
+	placeIn(label, rect, origin)
+	return label
+end
+
+-- A drawn icon in a chunky button, left of its text (the flag on Leave): the button's padding makes room for it.
+local function addDrawnIcon(button: TextButton, kind: string, px: number, color: Color3)
+	local pad = button:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad.PaddingLeft = UDim.new(0, pad.PaddingLeft.Offset + px + 6)
+	end
+	local icon = DrawnIcons.draw(button, kind, px, color)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, -(px + 6), 0.5, 0) -- UIPadding offsets children too
+end
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	local self = setmetatable({}, GameShell)
 	self.start = start
 	self.deadline = nil :: number?
 	self.turn = nil :: number?
+	self.cards = {} :: { [number]: any }
+	self.pills = {} :: { any }
+	self.pillRects = {} :: { any }
+	self.lastSecond = nil :: number?
 
-	local arcade = ARCADE[start.gameType] == true
-	local panel = UI.panel(parent, "GamePanel", Vector2.new(720, 760))
-	-- A short screen (a phone held sideways) with one player: the game gets
-	-- the room. The panel grows, and Forfeit moves into the header, so the
-	-- footer row goes.
-	local short = parent:IsA("GuiBase2d") and parent.AbsoluteSize.Y < Config.UIKit.CompactHeight
-	local compact = short and (#start.names == 1 or BOARD[start.gameType] == true)
-	self.compact = compact
-	if compact then
-		panel.Size = UDim2.fromScale(0.98, 0.98)
-	elseif BOARD[start.gameType] and parent:IsA("GuiBase2d") and parent.AbsoluteSize.X < 500 then
-		-- A phone in portrait: use the width, so an 8-column board keeps 44 px cells.
-		panel.Size = UDim2.new(1, -8, 0.88, 0)
+	-- The layout is drawn for three sizes (Config.GameShell.Design); a screen of any other size gets the nearest design's layout
+	-- scaled to fit, centred (a phone's Ink backdrop fills the rest), and rescaled when the screen turns or resizes.
+	local gui = parent :: any
+	local actual = gui.AbsoluteSize
+	local mode = GameLayout.mode({ w = actual.X, h = actual.Y })
+	local design = Config.GameShell.Design[mode]
+	local safe = { w = design.X, h = design.Y }
+	if mode ~= "wide" then
+		self.backdrop = UI.make(
+			"Frame",
+			{ Name = "Backdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Ink, BorderSizePixel = 0, Active = true, Parent = parent }
+		)
 	end
-	if arcade then
+	local stage = UI.make("Frame", {
+		Name = "Stage",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(design.X, design.Y),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = parent,
+	})
+	local fit = UI.make("UIScale", { Parent = stage })
+	local function refit()
+		local size = gui.AbsoluteSize
+		fit.Scale = math.clamp(math.min(size.X / design.X, size.Y / design.Y), Config.GameShell.MinScale, Config.GameShell.MaxScale)
+	end
+	refit()
+	self.sizeConn = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	self.stage = stage
+	local layout = GameLayout.compute(safe, start.gameType, "play", { you = start.you, players = #start.names })
+	self.layout = layout
+	local by = layout.by
+	local origin = layout.panel or { x = 0, y = 0, w = safe.w, h = safe.h }
+
+	local panel = UI.make("Frame", {
+		Name = "GamePanel",
+		BackgroundColor3 = UI.Colors.Ink,
+		BorderSizePixel = 0,
+		Active = true, -- taps stop here and never reach the world behind
+		Parent = stage,
+	})
+	panel.Position = UDim2.fromOffset(origin.x, origin.y)
+	panel.Size = UDim2.fromOffset(origin.w, origin.h)
+	if layout.mode == "wide" then
+		UI.corner(Config.GameShell.PanelRadius).Parent = panel
+	end
+	if ARCADE[start.gameType] then
 		UI.bezel(panel, start.gameType)
-	elseif BOARD[start.gameType] then
+	else
 		UI.tableBezel(panel)
 	end
 	self.panel = panel
 
-	local header = UI.make("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = panel })
-	self.header = header
-	-- Two players on a short screen: the plates leave the top-right corner to Forfeit.
-	if compact and #start.names == 2 then
-		header.Size = UDim2.new(1, -(CORNER_BUTTON + 8), 0, 56)
-	end
-	self.pillRow = nil :: Frame?
-	self.usesPills = false
-	self.nameplates = {}
-	self.plates = {}
-	-- One or two players: plates at the ends with the status between them.
-	-- Three or more: a row of plates, and the status moves to the footer.
-	local many = #start.names > 2
-	for i, name in start.names do
-		local isLeft = i == 1 or many
-		local plate = UI.make("Frame", {
-			Size = if many then UDim2.new(1 / #start.names, -6, 1, 0) else UDim2.new(0.38, 0, 1, 0),
-			Position = if many then UDim2.fromScale((i - 1) / #start.names, 0) elseif isLeft then UDim2.fromScale(0, 0) else UDim2.fromScale(0.62, 0),
-			BackgroundColor3 = UI.Colors.PanelLight,
-			Parent = header,
-		}, { UI.corner(10) })
-		local stroke = UI.stroke(UI.Colors.Frame, 3)
-		stroke.Enabled = false
-		stroke.Parent = plate
-		local avatar = UI.make("ImageLabel", {
-			Size = UDim2.new(0, 48, 0, 48),
-			Position = if isLeft then UDim2.new(0, 4, 0.5, -24) else UDim2.new(1, -52, 0.5, -24),
-			BackgroundTransparency = 1,
-			Parent = plate,
-		}, { UI.corner(24) })
-		task.spawn(function()
-			local ok, image = pcall(function()
-				return Players:GetUserThumbnailAsync(start.userIds[i], Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
-			end)
-			if ok then
-				avatar.Image = image
-			end
-		end)
-		UI.label({
-			Size = UDim2.new(1, -62, 1, -8),
-			Position = if isLeft then UDim2.new(0, 56, 0, 4) else UDim2.new(0, 6, 0, 4),
-			Text = name .. (if i == start.you then " (you)" else ""),
-			TextXAlignment = if isLeft then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-			MaxTextSize = 22,
-			Parent = plate,
-		})
-		self.nameplates[i] = stroke
-		self.plates[i] = plate
+	-- The regions of the layout, each a named frame (the audit reads LayoutRegion).
+	for _, name in REGIONS do
+		if by[name] then
+			local region = makeFrame(panel, name, by[name], origin)
+			region:SetAttribute("LayoutRegion", name)
+		end
 	end
 
-	self.status = UI.label({
-		Size = if #start.names == 1 then UDim2.new(0.6, 0, 1, 0) else UDim2.new(0.24, 0, 1, 0),
-		Position = if #start.names == 1 then UDim2.fromScale(0.4, 0) else UDim2.fromScale(0.38, 0),
-		Text = start.gameName,
-		TextColor3 = UI.Colors.Accent,
-		MaxTextSize = 24,
-		Parent = header,
-	})
-	if many then
-		self.status.Visible = false
-	end
-
-	self.body = UI.make("Frame", {
-		Name = "Body",
-		Position = UDim2.new(0, 0, 0, 64),
-		Size = UDim2.new(1, 0, 1, if compact then -64 else -64 - 52),
-		BackgroundTransparency = 1,
-		Parent = panel,
-	})
-
-	local footer = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundTransparency = 1, Parent = panel })
-	if many then
-		self.status = UI.label({
-			Size = UDim2.new(0.3, 0, 1, 0),
+	-- The marquee (portrait bar, tablet header): the game's name between two rows of steady bulbs, in the colour of its cabinet.
+	if by.Marquee then
+		local identity = UI.GameColors[start.gameType] or UI.Colors.WoodRim
+		local marquee = makeFrame(panel, "Marquee", by.Marquee, origin, { BackgroundTransparency = 0, BackgroundColor3 = UI.Colors.Panel })
+		UI.corner(12).Parent = marquee
+		UI.stroke(identity, 2).Parent = marquee
+		local label = UI.label({
+			Name = "GameName",
+			Size = UDim2.fromScale(1, 1),
 			Text = start.gameName,
-			TextColor3 = UI.Colors.Accent,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			MaxTextSize = 22,
-			Parent = footer,
+			TextColor3 = UI.Colors.Text,
+			MaxTextSize = 26,
+			MinTextSize = Config.UIKit.MinText,
+			Parent = marquee,
 		})
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		local bulbs = UI.bulbs(marquee, {
+			count = 9,
+			size = 5,
+			spread = true,
+			litColor = identity,
+			position = UDim2.new(0, 0, 1, -8),
+		})
+		bulbs.frame:SetAttribute("IntendedOverlap", GameLayout.Reasons.bulbs)
+		bulbs.set(9)
+		bulbs.frame.Size = UDim2.new(1, -24, 0, 5)
+		bulbs.frame.Position = UDim2.new(0, 12, 1, -9)
 	end
-	self.footerText = UI.label({
-		Position = if many then UDim2.fromScale(0.31, 0) else UDim2.fromScale(0, 0),
-		Size = if many then UDim2.new(0.42, 0, 1, 0) else UDim2.new(0.7, 0, 1, 0),
-		Text = "",
-		TextColor3 = UI.Colors.Muted,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = UI.BodyFont,
-		MaxTextSize = 20,
-		Parent = footer,
-	})
-	if compact then
-		footer.Visible = false
-		local oneAtATable = #start.names == 1
-		UI.chunkyButton(if oneAtATable then header else panel, {
-			role = "destructive",
-			text = "Forfeit",
-			anchorPoint = if oneAtATable then Vector2.new(1, 0.5) else Vector2.new(1, 0),
-			size = UDim2.fromOffset(CORNER_BUTTON, Config.UIKit.MinTap),
-			position = if oneAtATable then UDim2.fromScale(1, 0.5) else UDim2.new(1, 0, 0, 6),
-			onClick = onForfeit,
-		})
-	else
-		UI.chunkyButton(footer, {
-			role = "destructive",
-			text = "Forfeit",
-			size = UDim2.new(0.26, 0, 1, 0),
-			position = UDim2.fromScale(0.74, 0),
-			onClick = onForfeit,
-		})
+
+	-- Play: the game draws into this.
+	local body = makeFrame(panel, "Play", by.Play or origin, origin)
+	body:SetAttribute("LayoutRegion", "Play")
+	self.body = body
+
+	-- People.
+	for i, name in start.names do
+		local prefix = if by["Card" .. i] then "Card" .. i elseif by["Chip" .. i] then "Chip" .. i elseif i == 1 and by.Card then "Card" else nil
+		if prefix then
+			self.cards[i] = self:_card(panel, prefix, i, name, origin)
+		end
 	end
+
+	-- Hint (boards and the tablet footer).
+	if by.Hint then
+		self.footerText = text(panel, "Hint", by.Hint, origin, {
+			Text = "",
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			MaxTextSize = 20,
+			MinTextSize = Config.UIKit.MinText,
+			TextWrapped = true,
+		})
+		self.footerText.Text = GameCopy.boardHint(start.gameType) or ""
+	end
+
+	-- Pills: the layout names them in order; addPill takes the next.
+	for _, rect in layout.rects do
+		if string.find(rect.name, "Pill$") then
+			table.insert(self.pillRects, rect)
+		end
+	end
+	table.sort(self.pillRects, function(a, b)
+		if a.y ~= b.y then
+			return a.y < b.y
+		end
+		return a.x < b.x
+	end)
+
+	self:_leave(panel, by.Leave, origin, onForfeit)
 
 	self.conn = RunService.RenderStepped:Connect(function()
 		self:tick()
@@ -170,79 +223,315 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	return self
 end
 
--- Highlights whose turn it is and starts the countdown to `deadline`
--- (server time). Pass nil to hide both.
+-- One player's card: the avatar in a turn ring, the name (one line, "…" when long), the "You" tag on yours, and whose turn.
+function GameShell:_card(panel: Frame, prefix: string, index: number, name: string, origin: any)
+	local by = self.layout.by
+	local start = self.start
+	local card = makeFrame(panel, prefix, by[prefix], origin, { BackgroundTransparency = 0, BackgroundColor3 = UI.Colors.PanelLight })
+	UI.corner(12).Parent = card
+	local stroke = UI.stroke(UI.Colors.Border, 2)
+	stroke.Parent = card
+	local parts = { card = card, stroke = stroke }
+	local cardRect = by[prefix]
+
+	local avatarRect = by[prefix .. "Avatar"]
+	if avatarRect then
+		local ring = by[prefix .. "Ring"]
+		local avatar = UI.make("ImageLabel", { Name = "Avatar", BackgroundColor3 = UI.Colors.Panel, Parent = card }, { UI.corner(avatarRect.w) })
+		placeIn(avatar, avatarRect, cardRect)
+		task.spawn(function()
+			local ok, image = pcall(function()
+				return Players:GetUserThumbnailAsync(start.userIds[index], Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+			end)
+			if ok and avatar:IsDescendantOf(game) then
+				avatar.Image = image
+			end
+		end)
+		if ring and by[prefix .. "Bulbs"] then
+			local holder = makeFrame(card, "TurnRing", ring, cardRect)
+			holder:SetAttribute("IntendedOverlap", GameLayout.Reasons.ring)
+			parts.bulbs = UI.bulbs(holder, {
+				count = Config.GameShell.TurnBulbs,
+				shape = "ring",
+				size = 5,
+				radius = ring.w / 2 - 3,
+				litColor = UI.Colors.Text,
+				unlitColor = UI.Colors.Border,
+				position = UDim2.fromScale(0.5, 0.5),
+				anchorPoint = Vector2.new(0.5, 0.5),
+			})
+			parts.bulbs.frame.Parent = holder
+			parts.bulbs.set(0)
+		end
+	end
+	local secondsRect = by[prefix .. "Seconds"]
+	if secondsRect then
+		local badge = UI.make(
+			"Frame",
+			{ Name = "Seconds", BackgroundColor3 = UI.Colors.Ink, Visible = false, Parent = card },
+			{ UI.corner(12), UI.stroke(UI.Colors.Muted, 1) }
+		)
+		placeIn(badge, secondsRect, cardRect)
+		badge:SetAttribute("IntendedOverlap", GameLayout.Reasons.seconds)
+		parts.secondsBadge = badge
+		parts.seconds = UI.label({ Size = UDim2.fromScale(1, 1), Text = "", MaxTextSize = 16, MinTextSize = Config.UIKit.MinText, Parent = badge })
+		parts.seconds.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	local chipRect = by[prefix .. "SideChip"]
+	if chipRect then
+		local chip = UI.make(
+			"Frame",
+			{ Name = "SideChip", BackgroundColor3 = if index == 1 then UI.Colors.Red else UI.Colors.Blue, Parent = card },
+			{ UI.corner(chipRect.w), UI.stroke(UI.Colors.Outline, 2) }
+		)
+		placeIn(chip, chipRect, cardRect)
+		chip:SetAttribute("IntendedOverlap", GameLayout.Reasons.sideChip)
+	end
+	local nameRect = by[prefix .. "Name"]
+	if nameRect then
+		parts.name = text(card, "Name", nameRect, cardRect, {
+			Text = GameCopy.cardName(name),
+			MaxTextSize = 20,
+			MinTextSize = Config.UIKit.MinText,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextScaled = false,
+			TextSize = 20,
+		})
+	end
+	local youRect = by[prefix .. "You"]
+	if youRect and index == start.you then
+		local tag = UI.make("Frame", { Name = "You", BackgroundColor3 = UI.Colors.Accent, Parent = card }, { UI.corner(10) })
+		placeIn(tag, youRect, cardRect)
+		local label = UI.label({
+			Size = UDim2.fromScale(1, 1),
+			Text = GameCopy.shell.you,
+			TextColor3 = UI.Colors.OnAccent,
+			MaxTextSize = 16,
+			MinTextSize = Config.UIKit.MinText,
+			Parent = tag,
+		})
+		label.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	local statusRect = by[prefix .. "Status"]
+	if statusRect then
+		parts.status = text(card, "Status", statusRect, cardRect, {
+			Text = "",
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			MaxTextSize = 16,
+			MinTextSize = Config.UIKit.MinText,
+			TextScaled = false,
+			TextSize = 16,
+		})
+	end
+	return parts
+end
+
+-- Leave: the first tap turns it into "Sure?" with a draining bar for ConfirmSeconds, a second tap after the guard forfeits.
+function GameShell:_leave(panel: Frame, rect: any, origin: any, onForfeit: () -> ())
+	local cfg = Config.GameShell
+	local confirm = LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)
+	local button = UI.chunkyButton(panel, { role = "secondary", text = GameCopy.shell.leave, size = UDim2.fromOffset(rect.w, rect.h) })
+	button.Name = "Leave"
+	placeIn(button, rect, origin)
+	addDrawnIcon(button, "flag", 20, UI.Colors.Text)
+	self.leaveButton = button
+	local drainRect = { x = rect.x, y = rect.y + rect.h - GameLayout.C.Drain.h, w = rect.w, h = GameLayout.C.Drain.h }
+	local drain =
+		makeFrame(panel, "DrainBar", drainRect, origin, { BackgroundTransparency = 0, BackgroundColor3 = UI.Colors.White, Visible = false, ZIndex = 5 })
+	UI.corner(2).Parent = drain
+	drain:SetAttribute("IntendedOverlap", GameLayout.Reasons.drain)
+	self.drain = drain
+	local token = 0
+	local function revert()
+		button.Text = GameCopy.shell.leave
+		button.BackgroundColor3 = UI.Colors.PanelLight
+		button.TextColor3 = UI.Colors.Text
+		drain.Visible = false
+	end
+	button.Activated:Connect(function()
+		local result = confirm:press(os.clock())
+		if result == "armed" then
+			token += 1
+			local mine = token
+			button.Text = GameCopy.shell.sure
+			button.BackgroundColor3 = UI.Colors.Badge -- white on Badge is 5.3:1
+			button.TextColor3 = UI.Colors.White
+			drain.Visible = true
+			drain.Size = UDim2.fromOffset(drainRect.w, drainRect.h)
+			if not UI.reducedMotion() then -- with reduced motion the bar stays full until the button reverts
+				GameFx.tween(drain, cfg.ConfirmSeconds, { Size = UDim2.fromOffset(0, drainRect.h) }, Enum.EasingStyle.Linear)
+			end
+			task.delay(cfg.ConfirmSeconds, function()
+				if token == mine and button:IsDescendantOf(game) then
+					revert()
+				end
+			end)
+		elseif result == "fire" then
+			token += 1
+			revert()
+			UI.setButtonState(button, "loading") -- the match is ending: no further taps
+			onForfeit()
+		end
+	end)
+end
+
+-- Highlights whose turn it is and starts the countdown to `deadline` (server time). Pass nil to hide both.
 function GameShell:setTurn(turn: number?, deadline: number?)
+	local changed = turn ~= self.turn
 	self.turn = turn
 	self.deadline = deadline
-	for i, stroke in self.nameplates do
-		stroke.Enabled = turn == i
-		stroke.Color = UI.Colors.Accent
-		stroke.Thickness = 3
+	self.turnSeconds = if deadline then math.max(1, deadline - workspace:GetServerTimeNow()) else nil
+	self.lastSecond = nil
+	for i, card in self.cards do
+		local active = turn == i
+		card.stroke.Color = if active then UI.Colors.Frame else UI.Colors.Border
+		card.stroke.Thickness = if active then 3 else 2
 		-- The side not on turn dims, so whose turn it is reads without the words.
-		self.plates[i].BackgroundTransparency = if turn and turn ~= i then 0.55 else 0
+		card.card.BackgroundTransparency = if turn and not active then Config.GameShell.DimTransparency else 0
+		if card.secondsBadge then
+			card.secondsBadge.Visible = active and deadline ~= nil
+		end
+		if card.status then
+			card.status.Text = if not turn
+				then ""
+				elseif active and i == self.start.you then GameCopy.shell.yourTurn
+				elseif active then GameCopy.shell.theirTurn
+				else ""
+		end
+		if card.bulbs then
+			card.bulbs.set(if active and deadline then Config.GameShell.TurnBulbs else 0)
+			card.bulbs.setColor(UI.Colors.Text)
+		end
+	end
+	if changed and turn == self.start.you then
+		Sfx.play("PaddleHit")
 	end
 end
 
--- Adds a score, lives or timer pill to the header (one-player games only;
--- returns nil otherwise). With pills the header has no room for the status
--- line, so setStatus does nothing; use setFooter for hints.
+-- Adds a score, lives or timer pill (one-player games): the next pill rectangle of the layout. Nil when the layout has no more.
 function GameShell:addPill(icon: string, value: any): { frame: Frame, set: (any) -> () }?
-	if #self.start.names > 1 then
+	local rect = self.pillRects[#self.pills + 1]
+	if not rect then
 		return nil
 	end
-	if not self.pillRow then
-		self.pillRow = UI.make("Frame", {
-			Name = "Pills",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, if self.compact then -(CORNER_BUTTON + 8) else 0, 0.5, 0),
-			Size = UDim2.fromScale(0.6, 1),
-			BackgroundTransparency = 1,
-			Parent = self.header,
+	local by = self.layout.by
+	local holder = if rect.parent and rect.parent ~= "GamePanel" then self.panel:FindFirstChild(rect.parent, true) else nil
+	local origin = if holder and by[rect.parent] then by[rect.parent] else (self.layout.panel or { x = 0, y = 0 })
+	local pill = UI.pill(holder or self.panel, icon, value)
+	pill.frame.AutomaticSize = Enum.AutomaticSize.None
+	placeIn(pill.frame, rect, origin)
+	table.insert(self.pills, pill)
+	return pill
+end
+
+-- A game's status line (a score, "Level 3", "Get ready…"): a small pill over the top of the play area until the game is converted
+-- to its own pills and cards (slices GS2 to GS5). Empty text hides it.
+function GameShell:setStatus(line: string)
+	if line == "" then
+		if self.statusPill then
+			self.statusPill.Visible = false
+		end
+		return
+	end
+	if not self.statusPill then
+		local pill = UI.make("Frame", {
+			Name = "StatusPill",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 6),
+			Size = UDim2.fromOffset(0, GameLayout.C.Pill.h),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = UI.Colors.Panel,
+			BackgroundTransparency = 0.15,
+			ZIndex = 4,
+			Parent = self.body,
 		}, {
-			UI.make("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Right,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 8),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
+			UI.corner(999),
+			UI.stroke(UI.Colors.Border, 2),
+			UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
 		})
-		self.status.Visible = false
-		self.usesPills = true
+		pill:SetAttribute("IntendedOverlap", GameLayout.Reasons.status)
+		self.statusLabel = UI.label({
+			Name = "Status",
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = "",
+			TextScaled = false,
+			TextSize = 20,
+			MaxTextSize = 20,
+			MinTextSize = Config.UIKit.MinText,
+			ZIndex = 5,
+			Parent = pill,
+		})
+		self.statusPill = pill
 	end
-	return UI.pill(self.pillRow, icon, value)
+	self.statusPill.Visible = true
+	self.statusLabel.Text = line
 end
 
--- With pills there is no status line; the footer is the game's own hint.
-function GameShell:setStatus(text: string)
-	if not self.usesPills then
-		self.status.Text = text
+-- The hint line, where the layout has one (the boards and the tablet footer). A game's own text shows only if it fits the
+-- budget (8 words) and says nothing the design forbids; otherwise the board's short hint from GameCopy does.
+function GameShell:setFooter(hint: string)
+	if not self.footerText then
+		return
 	end
-end
-
-function GameShell:setFooter(text: string)
-	self.footerText.Text = text
+	local fallback = GameCopy.boardHint(self.start.gameType) or ""
+	if hint == "" or GameCopy.words(hint) > 8 or string.find(string.lower(hint), "connect", 1, true) then
+		self.footerText.Text = fallback
+	else
+		self.footerText.Text = hint
+	end
 end
 
 function GameShell:tick()
-	if self.turn and self.deadline then
-		local left = math.max(0, math.ceil(self.deadline - workspace:GetServerTimeNow()))
-		local mine = self.turn == self.start.you
-		self.status.Text = (if mine then "Your turn" else "Their turn") .. "  " .. left .. "s"
-		self.status.TextColor3 = if left <= 5 then UI.Colors.Bad elseif mine then UI.Colors.Accent else UI.Colors.Muted
-		-- The active plate's glow breathes, and goes red for the last seconds.
-		local stroke = self.nameplates[self.turn]
-		if stroke then
-			stroke.Color = if left <= 5 then UI.Colors.Bad else UI.Colors.Accent
-			stroke.Thickness = if UI.reducedMotion() then 3 else 3 + (math.sin(os.clock() * 5) + 1) * 0.8
+	if not (self.turn and self.deadline) then
+		return
+	end
+	local cfg = Config.GameShell
+	local left = math.max(0, self.deadline - workspace:GetServerTimeNow())
+	local lit, urgent = GameFxRules.ring(left, self.turnSeconds or left, cfg.TurnBulbs, cfg.UrgentSeconds)
+	local card = self.cards[self.turn]
+	if not card then
+		return
+	end
+	local whole = math.ceil(left)
+	-- only what changed is written: the ring changes once a bulb, the number once a second
+	if card.shownSeconds ~= whole then
+		card.shownSeconds = whole
+		if card.seconds then
+			card.seconds.Text = tostring(whole)
 		end
+	end
+	if card.shownLit ~= lit then
+		card.shownLit = lit
+		if card.bulbs then
+			card.bulbs.set(lit)
+		end
+	end
+	if card.shownUrgent ~= urgent then
+		card.shownUrgent = urgent
+		if card.bulbs then
+			card.bulbs.setColor(if urgent then UI.Colors.Bad else UI.Colors.Text)
+		end
+		card.stroke.Color = if urgent then UI.Colors.Bad else UI.Colors.Frame
+		if card.secondsBadge then
+			card.secondsBadge.BackgroundColor3 = if urgent then UI.Colors.Badge else UI.Colors.Ink
+		end
+	end
+	if urgent and self.turn == self.start.you and self.lastSecond ~= whole and whole > 0 then
+		self.lastSecond = whole
+		Sfx.play("WallBounce")
 	end
 end
 
 function GameShell:destroy()
 	self.conn:Disconnect()
+	self.sizeConn:Disconnect()
 	self.panel:Destroy()
+	self.stage:Destroy()
+	if self.backdrop then
+		self.backdrop:Destroy()
+	end
 end
 
 return GameShell

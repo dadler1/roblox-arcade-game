@@ -72,9 +72,16 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 		bar("Lower", 8.5, 14.2, 9, 3.2, -62)
 		bar("Bar", 10, 10, 8, 3, 0)
 	elseif kind == "star" then
-		-- five arms: bars crossing at the centre, turned 36 degrees apart
+		-- a pentagram: five chords, each from one point of a regular pentagon to the point two along
+		local points = {}
 		for i = 0, 4 do
-			bar("Arm" .. i, 10, 10, 3, 17, i * 36)
+			local angle = math.rad(-90 + i * 72)
+			points[i] = { 10 + math.cos(angle) * 8.6, 10.8 + math.sin(angle) * 8.6 }
+		end
+		for i = 0, 4 do
+			local a, b = points[i], points[(i + 2) % 5]
+			local dx, dy = b[1] - a[1], b[2] - a[2]
+			bar("Chord" .. i, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, math.sqrt(dx * dx + dy * dy) + 1.5, 2.6, math.deg(math.atan2(dy, dx)))
 		end
 	end
 	return icon

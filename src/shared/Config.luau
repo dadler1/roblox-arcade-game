@@ -865,6 +865,12 @@ Config.GameShell = {
 	MaxFlashHz = 3, -- nothing on a game screen blinks faster (WCAG 2.3.1)
 	TurnBulbs = 10, -- bulbs in a turn ring
 	TrailDots = 8, -- pooled trail dots per ball
+	PanelRadius = 16, -- the tablet's cabinet panel
+	DimTransparency = 0.3, -- the card of the side that is not on turn
+	-- The sizes the layout is drawn for (GameLayout); any other screen scales the whole panel to fit, between these limits.
+	Design = { short = Vector2.new(750, 323), narrow = Vector2.new(401, 720), wide = Vector2.new(1375, 974) },
+	MinScale = 0.5,
+	MaxScale = 1.25,
 }
 
 -- The prize wheel in the lobby turns when anyone in the server spins (at most

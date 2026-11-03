@@ -140,6 +140,7 @@ GameLayout.Reasons = {
 	bulbs = "marquee bulbs on the plate edge",
 	stub = "ticket stub art: notches, perforation and value are one object",
 	meter = "meter dashes around the spin sticker",
+	status = "status line over the top of the play area, until the game shows its own pills",
 }
 local R = GameLayout.Reasons
 
