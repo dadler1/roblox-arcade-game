@@ -100,12 +100,15 @@ return function(t)
 			expectTarget(#layout.doors + i, "roomEnd", spot)
 		end
 
-		-- VR7: the extra targets (the DJ stage, the Sky Climb's perch, the Back Hall) stand where the plan says, on the floor they name
+		-- VR7: the extra targets (the DJ stage and the Back Hall) stand where the plan says, on the floor they name
 		local extra = entry.extraWalkTargets or {}
-		t.equal("three extra walk targets", #extra, 3)
+		t.equal(
+			"two extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbs it, scripts/studio/skyclimb-test.luau)",
+			#extra,
+			2
+		)
 		local expected = {
 			{ "djStage@-222,-28", -222, -28, 4 + ROOT_HEIGHT, "ShowLounge" },
-			{ "skyPerch@-70,-150", -70, -150, 50 + ROOT_HEIGHT, "SkyClimb" },
 			{ "backHall@-132,-150", -132, -150, ROOT_HEIGHT, "BackHall" },
 		}
 		for i, e in expected do

@@ -256,7 +256,13 @@ table.insert(out, "MaterialVariant use: " .. (if #vs == 0 then "none" else table
 
 local landmarks, boxSeats = {}, 0
 for _, d in root:GetDescendants() do
-	if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Landmark_" and d.Transparency < 0.9 and not d:IsA("MeshPart") and d:GetAttribute("DressedBy") == nil then
+	if
+		d:IsA("BasePart")
+		and string.sub(d.Name, 1, 9) == "Landmark_"
+		and d.Transparency < 0.9
+		and not d:IsA("MeshPart")
+		and d:GetAttribute("DressedBy") == nil
+	then
 		table.insert(landmarks, d.Name)
 	elseif d:IsA("Seat") and d.Transparency < 0.9 and not d:IsA("MeshPart") then
 		boxSeats += 1

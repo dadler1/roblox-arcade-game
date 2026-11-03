@@ -542,7 +542,7 @@ P.world = {
 			for _, w in contractJson.layouts[layoutKey].walkTargets or {} do
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
-			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage, the Sky Climb's perch, the Back Hall.
+			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage and the Back Hall (the Sky Climb's perch is climbed by scripts/studio/skyclimb-test.luau: the pathfinder cannot plan a jumping climb).
 			for _, w in contractJson.layouts[layoutKey].extraWalkTargets or {} do
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end

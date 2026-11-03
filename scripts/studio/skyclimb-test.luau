@@ -45,6 +45,10 @@ local function overRect(p: BasePart, slack: number): boolean
 	return math.abs(rel.X) <= p.Size.X / 2 + slack and math.abs(rel.Z) <= p.Size.Z / 2 + slack
 end
 
+-- (humanoid.Jump = true is overwritten each frame by the control scripts; ChangeState(Jumping) is not)
+local function jump()
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+end
 local out = {}
 humanoid.WalkSpeed = 16 -- the Config walk speed: no sprint
 local jumpPower = humanoid.UseJumpPower
@@ -100,7 +104,7 @@ for i, step in steps do
 		local flat = Vector3.new(root.Position.X - step.Position.X, 0, root.Position.Z - step.Position.Z).Magnitude
 		-- jump when the character stands on the previous surface and the next step is within a walking jump of its edge
 		if not jumped and humanoid.FloorMaterial ~= Enum.Material.Air and flat < 9 then
-			humanoid.Jump = true
+			jump()
 			jumped = true
 		end
 		peak = math.max(peak, footY())
@@ -111,7 +115,10 @@ for i, step in steps do
 		RunService.Heartbeat:Wait()
 	end
 	maxHeight = math.max(maxHeight, peak)
-	table.insert(out, ("step %2d top %4.1f: %s in %.2f s (peak foot y %.1f)"):format(i, topOf(step), if reached then "reached" else "FAILED", os.clock() - t0, peak))
+	table.insert(
+		out,
+		("step %2d top %4.1f: %s in %.2f s (peak foot y %.1f)"):format(i, topOf(step), if reached then "reached" else "FAILED", os.clock() - t0, peak)
+	)
 	if not reached then
 		failedAt = i
 		break
@@ -130,7 +137,7 @@ if not failedAt then
 	while os.clock() - tp < 5 do
 		humanoid:MoveTo(target)
 		if not jumped and humanoid.FloorMaterial ~= Enum.Material.Air then
-			humanoid.Jump = true
+			jump()
 			jumped = true
 		end
 		local flat = Vector3.new(root.Position.X - perch.Position.X, 0, root.Position.Z - perch.Position.Z).Magnitude
@@ -141,7 +148,10 @@ if not failedAt then
 		end
 		RunService.Heartbeat:Wait()
 	end
-	table.insert(out, ("perch deck: %s (foot y %.2f of %.2f, %.2f s)"):format(if perchReached then "reached" else "FAILED", footY(), topOf(perch), os.clock() - tp))
+	table.insert(
+		out,
+		("perch deck: %s (foot y %.2f of %.2f, %.2f s)"):format(if perchReached then "reached" else "FAILED", footY(), topOf(perch), os.clock() - tp)
+	)
 end
 table.insert(
 	out,

@@ -28,12 +28,12 @@ SkyClimbPlan.StepCount = 24
 SkyClimbPlan.Rise = 2 -- studs from one step's top to the next (the old climb's 2)
 SkyClimbPlan.ShaftRadius = 8.5
 SkyClimbPlan.PerchRadius = 10 -- the crown deck, flush with the steps' inner edge
-SkyClimbPlan.StepRadius = 12.5 -- from the tower's axis to a step's centre (inner edge 10, outer 15)
-SkyClimbPlan.StepWidth = 5.5 -- along the spiral
-SkyClimbPlan.StepDepth = 5 -- out from the tower
+SkyClimbPlan.StepRadius = 13.5 -- from the tower's axis to a step's centre (inner edge 10, outer 17)
+SkyClimbPlan.StepWidth = 8 -- along the spiral (wide treads: the pathfinder drops anything narrower, and a phone player needs the room)
+SkyClimbPlan.StepDepth = 7 -- out from the tower
 SkyClimbPlan.StepThick = 0.8
 SkyClimbPlan.Angle0 = 90 -- degrees: the start pad faces the south door (+z)
-SkyClimbPlan.AngleStep = 36 -- degrees from one step to the next (2.4 turns in all)
+SkyClimbPlan.AngleStep = 50 -- degrees from one step to the next (3.3 turns in all, 7.2 steps a turn: 14 studs between turns)
 SkyClimbPlan.PerchTop = 50 -- the crown deck's top: one Rise above the last step
 SkyClimbPlan.StartPad = { w = 8, d = 8, top = 0.4 }
 

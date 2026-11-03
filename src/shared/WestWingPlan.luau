@@ -361,6 +361,21 @@ local function addLounge(plan: any)
 	part(plan, "StageLip", "neonPurple", -209.85, TOP + 0.05, -28, 0.3, 0.25, 44)
 	part(plan, "StageEdgeN", "neonPurple", -225, TOP + 0.05, -49.85, 30, 0.25, 0.3)
 	part(plan, "StageEdgeS", "neonPurple", -225, TOP + 0.05, -6.15, 30, 0.25, 0.3)
+	-- an equaliser on the booth's front: nine neon bars of different heights (the mesh's own front is a plain panel)
+	for i = 0, 8 do
+		local h = ({ 1.2, 2.0, 1.5, 2.6, 1.8, 2.4, 1.4, 2.1, 1.1 })[i + 1]
+		part(
+			plan,
+			"DJEqualiser" .. (i + 1),
+			({ "neonMagenta", "neonPink", "neonPurple" })[i % 3 + 1],
+			-228.5,
+			TOP + 0.75 + h / 2,
+			-28 + (i - 4) * 1.0,
+			0.22,
+			h,
+			0.55
+		)
+	end
 	part(plan, "DJUnderglow", "neonMagenta", -228.0, TOP + 0.1, -28, 0.3, 0.2, 11.2)
 	light(plan, "LoungeDJLight", "DJUnderglow", "magenta", 2.2, 34)
 	mesh(plan, "DJBooth", "DJBooth", -231.2, TOP, -28, 90, 6.6, { stage = true })
