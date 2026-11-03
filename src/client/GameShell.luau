@@ -73,7 +73,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 			BackgroundColor3 = UI.Colors.PanelLight,
 			Parent = header,
 		}, { UI.corner(10) })
-		local stroke = UI.stroke(UI.Colors.Accent, 3)
+		local stroke = UI.stroke(UI.Colors.Frame, 3)
 		stroke.Enabled = false
 		stroke.Parent = plate
 		local avatar = UI.make("ImageLabel", {

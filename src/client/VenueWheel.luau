@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Palette = require(Shared.VenuePalette)
 local VenueWheelRules = require(Shared.VenueWheelRules)
 local WheelShowcase = require(Shared.WheelShowcase)
 local Menus = require(script.Parent.Menus)
@@ -19,7 +20,7 @@ local player = Players.LocalPlayer
 
 local VenueWheel = {}
 
-local GOLD = Color3.fromRGB(255, 215, 70)
+local GOLD = Palette.Gold
 
 local function signLabels(sign: Instance): { TextLabel }
 	local labels = {}

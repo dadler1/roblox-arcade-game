@@ -113,8 +113,8 @@ local function makeCard(heading: string, line: string, height: number): Frame
 		Size = UDim2.new(bottomWidth(), 0, 0, height),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
-	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(460, 400) }) })
-	UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 30), Text = heading, TextColor3 = UI.Colors.Accent, MaxTextSize = 26, Parent = frame })
+	}, { UI.corner(16), UI.stroke(UI.Colors.Border, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(460, 400) }) })
+	UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 30), Text = heading, TextColor3 = UI.Colors.Text, MaxTextSize = 26, Parent = frame })
 	UI.label({
 		Name = "Line",
 		Position = UDim2.fromOffset(0, 32),
@@ -240,12 +240,13 @@ end
 local function setPickable(on: boolean)
 	for move, button in match.moveButtons do
 		UI.setButtonState(button, if on then "default" else "disabled")
-		button.BackgroundColor3 = if match.chosen == move then UI.Colors.Accent else UI.Colors.PanelLight
+		button.BackgroundColor3 = if match.chosen == move then UI.Colors.Primary else UI.Colors.PanelLight
+		button.TextColor3 = if match.chosen == move then UI.Colors.OnPrimary else UI.Colors.Text
 	end
 	local sig = match.signatureButton
 	UI.setButtonState(sig, if on and match.signatureAvailable then "default" else "disabled")
-	sig.BackgroundColor3 = if match.signatureOn then UI.Colors.Accent else UI.Colors.PanelLight
-	sig.TextColor3 = if match.signatureOn then UI.Colors.OnAccent else UI.Colors.Text
+	sig.BackgroundColor3 = if match.signatureOn then UI.Colors.Primary else UI.Colors.PanelLight
+	sig.TextColor3 = if match.signatureOn then UI.Colors.OnPrimary else UI.Colors.Text
 end
 
 local function startBar(seconds: number)
@@ -273,7 +274,7 @@ local function showPanel(msg: any)
 		Size = UDim2.new(bottomWidth(), 0, 0, 184),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
-	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 2), UI.padding(6), UI.make("UISizeConstraint", { MaxSize = Vector2.new(620, 400) }) })
+	}, { UI.corner(16), UI.stroke(UI.Colors.Border, 2), UI.padding(6), UI.make("UISizeConstraint", { MaxSize = Vector2.new(620, 400) }) })
 	panel = frame
 	match = {
 		you = msg.you,

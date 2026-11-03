@@ -253,8 +253,8 @@ Net.event("StationState").OnClientEvent:Connect(function(data)
 			Size = UDim2.fromOffset(340, 110),
 			BackgroundColor3 = UI.Colors.Panel,
 			Parent = seatGui,
-		}, { UI.corner(14), UI.stroke(UI.Colors.Accent, 2), UI.padding(10) })
-		UI.label({ Size = UDim2.fromScale(1, 0.32), Text = data.game, TextColor3 = UI.Colors.Accent, MaxTextSize = 22, Parent = panel })
+		}, { UI.corner(14), UI.stroke(UI.Colors.Border, 2), UI.padding(10) })
+		UI.label({ Size = UDim2.fromScale(1, 0.32), Text = data.game, TextColor3 = UI.Colors.Text, MaxTextSize = 22, Parent = panel })
 		local waitLabel = UI.label({
 			Position = UDim2.fromScale(0, 0.32),
 			Size = UDim2.fromScale(1, 0.28),

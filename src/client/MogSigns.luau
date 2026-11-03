@@ -24,6 +24,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local MogPedestals = require(Shared.MogPedestals)
+local Palette = require(Shared.VenuePalette)
 local UI = require(script.Parent.UI)
 
 local MogSigns = {}
@@ -37,7 +38,7 @@ local TONES = {
 local LANTERN = {
 	thinking = UI.Colors.Cyan,
 	locked = UI.Colors.Accent,
-	off = Color3.fromRGB(70, 66, 88),
+	off = Palette.Chain,
 }
 local STATUS_ORDER = 1000000 -- the status row is the last (lowest) item of a block
 local BLOCK = Vector2.new(320, 220) -- the billboard of a block; signs and the row are centred in it
@@ -169,7 +170,7 @@ function MogSigns:showStatus()
 			}, { UI.make("UICorner", { CornerRadius = UDim.new(1, 0) }), UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
 			local gradient = UI.make("UIGradient", {
 				Rotation = 0,
-				Color = ColorSequence.new(UI.Colors.White, Color3.fromRGB(190, 190, 190)),
+				Color = ColorSequence.new(UI.Colors.White, UI.Colors.Muted),
 				Parent = lantern,
 			})
 			-- Locked in is shown by shape and a star as well as colour: a square lantern with a star in it.

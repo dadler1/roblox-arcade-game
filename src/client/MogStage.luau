@@ -26,6 +26,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local MogPedestals = require(Shared.MogPedestals)
+local Palette = require(Shared.VenuePalette)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -36,12 +37,12 @@ local COLORS = {
 	Aura = UI.Colors.Cyan,
 	Disrespect = UI.Colors.Pink,
 	Goofy = UI.Colors.Green,
-	Rematch = UI.Colors.Accent,
+	Rematch = UI.Colors.Primary,
 	Done = UI.Colors.Cyan,
-	Plinth = Color3.fromRGB(40, 36, 56),
+	Plinth = Palette.Trim,
 	Gold = UI.Colors.Accent,
-	Dim = Color3.fromRGB(90, 86, 104),
-	RingOff = Color3.fromRGB(34, 30, 48),
+	Dim = Palette.Chain,
+	RingOff = Palette.Wall,
 	Focus = UI.Colors.White,
 }
 local ICONS = { Aura = "aura", Disrespect = "zap", Goofy = "spring", Rematch = "mog", Done = "close" }

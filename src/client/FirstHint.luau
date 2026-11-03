@@ -115,7 +115,7 @@ local function buildLine()
 		Size = UDim2.new(0.8, 0, 0, 52),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
-	}, { UI.corner(12), UI.stroke(UI.Colors.Accent, 2) })
+	}, { UI.corner(12), UI.stroke(UI.Colors.Frame, 2) })
 	widthLimit = UI.make("UISizeConstraint", { MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52), Parent = frame })
 	Doors.onChanged(function() -- stay under the doors when one appears or the screen turns
 		if frame.Parent then

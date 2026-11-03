@@ -279,14 +279,14 @@ return {
 			Parent = gui,
 		})
 		UI.corner(999).Parent = timerLabel
-		UI.stroke(UI.Colors.Accent, 3).Parent = timerLabel
+		UI.stroke(UI.Colors.Border, 3).Parent = timerLabel
 		local scorePanel = UI.make("Frame", {
 			Position = UDim2.fromOffset(12, 12),
 			Size = UDim2.fromOffset(190, 80),
 			BackgroundColor3 = UI.Colors.Panel,
 			BackgroundTransparency = 0.1,
 			Parent = gui,
-		}, { UI.corner(14), UI.padding(8), UI.stroke(UI.Colors.Accent, 2) })
+		}, { UI.corner(14), UI.padding(8), UI.stroke(UI.Colors.Border, 2) })
 		local scoreLabel =
 			UI.label({ Size = UDim2.fromScale(1, 0.55), Text = "Score 0", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 28, Parent = scorePanel })
 		local caughtLabel = UI.label({

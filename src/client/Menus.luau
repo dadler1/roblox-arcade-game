@@ -504,7 +504,7 @@ function Menus.openCustomize()
 					local press = UI.make("TextButton", {
 						Name = "Equip",
 						Size = UDim2.fromScale(1, 1),
-						BackgroundColor3 = Color3.new(0, 0, 0),
+						BackgroundColor3 = UI.Colors.Ink,
 						BackgroundTransparency = 1,
 						Text = "",
 						Parent = tile,
@@ -861,8 +861,8 @@ function Menus.openSnackBar()
 			local affordable = State.profile.tickets >= r.price
 			r.button.Active = affordable
 			r.button.AutoButtonColor = affordable
-			r.button.BackgroundColor3 = if affordable then UI.Colors.Accent else Color3.fromRGB(80, 80, 90)
-			r.button.TextColor3 = if affordable then Color3.fromRGB(40, 30, 10) else UI.Colors.Muted
+			r.button.BackgroundColor3 = if affordable then UI.Colors.Primary else UI.Colors.PanelLight
+			r.button.TextColor3 = if affordable then UI.Colors.OnPrimary else UI.Colors.Muted
 			local base = ("%s · %d uses"):format(if (r :: any).kind == "drink" then "Drink" else "Snack", (r :: any).uses)
 			r.note.Text = if affordable then base else ("Need %d more tickets"):format(r.price - State.profile.tickets)
 			r.note.TextColor3 = if affordable then UI.Colors.Muted else UI.Colors.Bad

@@ -41,15 +41,9 @@ local TOKEN_ONLY = {
 -- wheel, the loop LEDs) already use palette tokens). src/client/Games/*.luau keep their own art colours in a local
 -- COLORS table, as hangout-ui-style allows.
 
--- The raw colour constructors the client screens still hold (a ratchet: the count may go down, never up; the UI/UX
--- session moves them onto tokens). Any client file not listed here (and not Games/) must have none.
-local CLIENT_RATCHET = {
-	["Menus.luau"] = 3,
-	["MogSigns.luau"] = 2,
-	["MogStage.luau"] = 3,
-	["Sprint.luau"] = 1,
-	["VenueWheel.luau"] = 1,
-}
+-- The raw colour constructors the client screens may still hold (a ratchet: the count may go down, never up). The UI/UX
+-- session moved the last ones onto tokens on 2026-11-02, so the table is empty: any client file (not Games/) must have none.
+local CLIENT_RATCHET = {}
 
 local function lines(source: string): { string }
 	local out = {}

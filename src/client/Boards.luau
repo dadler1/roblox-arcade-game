@@ -130,8 +130,8 @@ local function build(model: Model)
 			local button = tabButtons[entry.id]
 			if button then
 				local active = entry.id == tab
-				button.BackgroundColor3 = if active then UI.Colors.Accent else UI.Colors.PanelLight
-				button.TextColor3 = if active then UI.Colors.OnAccent else UI.Colors.Text
+				button.BackgroundColor3 = if active then UI.Colors.Primary else UI.Colors.PanelLight
+				button.TextColor3 = if active then UI.Colors.OnPrimary else UI.Colors.Text
 			end
 		end
 		if tab == "you" then

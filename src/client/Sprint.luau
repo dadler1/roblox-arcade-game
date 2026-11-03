@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local Palette = require(game.ReplicatedStorage.Shared.VenuePalette)
+local UI = require(script.Parent.UI)
 
 local player = Players.LocalPlayer
 local ACTION = "Sprint"
@@ -38,7 +40,7 @@ local function apply()
 	h.WalkSpeed = (if held and allowed then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed) * multiplier
 	local button = if bound then ContextActionService:GetButton(ACTION) else nil
 	if button then
-		button.ImageColor3 = if held then Color3.fromRGB(255, 210, 90) else Color3.new(1, 1, 1)
+		button.ImageColor3 = if held then Palette.Gold else UI.Colors.White
 	end
 end
 
