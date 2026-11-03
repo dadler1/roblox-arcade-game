@@ -523,6 +523,13 @@ function GameShell:intro(options: { points: number?, device: string?, digits: bo
 	local bulbs = UI.bulbs(layer, { count = 9, spread = true, litColor = identity, position = UDim2.new(0, 0, 0, 0) })
 	placeIn(bulbs.frame, by.IntroBulbs, root)
 	bulbs.set(9)
+	-- the Game gui draws by absolute ZIndex: the bulbs rise with the layer
+	bulbs.frame.ZIndex = 31
+	for _, d in bulbs.frame:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = 31
+		end
+	end
 	if not UI.reducedMotion() then
 		bulbs.chase()
 	end
