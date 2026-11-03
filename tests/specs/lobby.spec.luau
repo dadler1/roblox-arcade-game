@@ -197,7 +197,7 @@ return function(t)
 		t.check(g.id .. " has a floor strip across its doorway", byName[g.id .. "_StripLobby"] ~= nil and byName[g.id .. "_Led"] ~= nil)
 	end
 	t.check(
-		"the lobby's frames are Mall Teal and the neon is only on the frames: no neon part is a lobby floor or a planter",
+		"the lobby's frames are painted metal and the neon is only on the frames: no neon part is a lobby floor or a planter",
 		(function()
 			for _, p in plan.parts do
 				if

@@ -8,13 +8,14 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 
 local QuestBoardBuild = {}
 
 local COLORS = {
-	Face = Color3.fromRGB(28, 26, 38), -- the notice face (drawn over by each client)
-	Frame = Color3.fromRGB(44, 40, 58),
-	Trim = Color3.fromRGB(255, 196, 64), -- the gold marquee strip
+	Face = Palette[Palette.UI.Panel], -- the notice face (drawn over by each client)
+	Frame = Palette[Palette.UI.PanelLight],
+	Trim = Palette.Gold, -- the gold marquee strip (tickets and rewards)
 }
 
 local function block(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): Part

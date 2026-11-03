@@ -15,7 +15,8 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
-local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
+local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local ArcadeUpgrade = require(script.Parent:FindFirstChild("ArcadeUpgrade") or script.Parent.ArcadeUpgrade)
 local ArcadeDressPlan = require(script.Parent:FindFirstChild("ArcadeDressPlan") or game.ReplicatedStorage.Shared.ArcadeDressPlan)
@@ -31,19 +32,21 @@ local ACCENTS = {
 	sun = VenueStyle.Sun,
 	purple = VenueStyle.Purple,
 	orange = VenueStyle.Orange,
-	cyan = VenueStyle.Cyan,
+	cyan = VenueStyle.Cyan, -- the Raceway sign's glow: a thin line, never a surface
 	magenta = VenueStyle.Magenta,
-	red = Color3.fromRGB(255, 64, 72), -- the Sports Court (red and white)
+	peach = Palette.Peach, -- the warm tint of the primary pair
+	coral = Palette.Coral,
+	red = Palette.Coral, -- the Sports Court (it was red: coral is the palette's warm neon)
 }
 ArcadeDress.Accents = ACCENTS
 
 local STYLES = {
-	panel = { Color3.fromRGB(14, 12, 24), SMOOTH },
-	chain = { Color3.fromRGB(70, 70, 90), METAL },
+	panel = { Palette.Ink, SMOOTH },
+	chain = { Palette.Chain, METAL },
 	gold = { VenueStyle.Gold, NEON },
 	hidden = { Color3.new(), SMOOTH },
-	plate = { Color3.fromRGB(7, 5, 18), SMOOTH }, -- the dark text plate of a sign
-	neonWhite = { Color3.fromRGB(255, 244, 226), NEON },
+	plate = { Palette.Ink, SMOOTH }, -- the dark text plate of a sign
+	neonWhite = { Palette.Pearl, NEON },
 }
 for name, color in ACCENTS do
 	STYLES["neon" .. string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2)] = { color, NEON }
@@ -171,7 +174,7 @@ local function addText(host: BasePart, spec: any)
 		pad.Parent = l
 		return l
 	end
-	local shadow = label("Shadow", Color3.new(0, 0, 0), 0.008, 1)
+	local shadow = label("Shadow", Palette.Ink, 0.008, 1)
 	shadow.TextTransparency = 0.25
 	local main = label("Text", ACCENTS[spec.accent], 0, 2)
 	local stroke = Instance.new("UIStroke")

@@ -59,7 +59,7 @@ local function addFace(
 	inner.Size = UDim2.fromScale(1 - 2 * bezelW, 1 - 2 * bezelH)
 	-- (a UIGradient multiplies the frame's colour: the usual plate is plate x plateTop, a very deep navy. A tinted plate is drawn by the
 	-- gradient alone, so its deep magenta shows as itself instead of as black.)
-	inner.BackgroundColor3 = if tinted then Color3.new(1, 1, 1) else look.plate
+	inner.BackgroundColor3 = if tinted then Color3.new(1, 1, 1) else look.plate -- palette-exempt: pure white (no tint) and the pure black letter shadow
 	inner.BorderSizePixel = 0
 	inner.Parent = outer
 	corner(inner, round * 0.8)
@@ -88,7 +88,7 @@ local function addFace(
 	if look.theme == "neon" then
 		-- tube lettering as on the section blades: a soft dark shadow under the letters, a glow stroke in the accent round them,
 		-- and a thin glow line just inside the bezel
-		local shadow = label("Shadow", Color3.new(0, 0, 0), 0.008, 1)
+		local shadow = label("Shadow", Color3.new(0, 0, 0), 0.008, 1) -- palette-exempt: pure white (no tint) and the pure black letter shadow
 		shadow.TextTransparency = 0.25
 		local main = label("Text", look.letter, 0, 2)
 		local glow = Instance.new("UIStroke")

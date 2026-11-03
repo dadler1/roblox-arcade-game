@@ -13,7 +13,7 @@
 -- What it plans:
 --   blades    one hanging wayfinding blade per entry of layout.sections and layout.roomSigns
 --   facade    the 60-wide marquee arch over the tunnel's lip, and the sign band above it
---   leds      cyan floor dashes on both edges of the main loop (ArcadeUpgrade.ledDashes, passed in)
+--   leds      magenta floor dashes on both edges of the main loop (ArcadeUpgrade.ledDashes, passed in)
 --   gold      the gold chevrons that lead from the plaza to the Prize Hall's gold door
 --   memphis   neon triangles, squiggles and rings hung under the ceilings
 --   props     benches and bins on clear floor, and the giant joystick with its colliders
@@ -32,7 +32,7 @@ ArcadeDressPlan.LightBudget = 18
 -- How many BaseParts a stamp of each template makes (the generator splits a model into named parts).
 ArcadeDressPlan.MeshParts = { Bench = 3, Bin = 3, GiantJoystick2 = 6 }
 
-ArcadeDressPlan.Accents = { lime = true, sun = true, purple = true, orange = true, cyan = true, magenta = true, red = true }
+ArcadeDressPlan.Accents = { lime = true, sun = true, purple = true, orange = true, cyan = true, magenta = true, red = true, peach = true, coral = true }
 
 -- Signs (Shared/ArcadeSignPlan): the hanging signs ---------------------------------------------------------
 -- A capital's height as a fraction of its line (what a TextScaled label's size is): about two thirds in the Arcade font
@@ -137,7 +137,7 @@ ArcadeDressPlan.Facade = {
 	spring = 14.5, -- where the posts end and the curve starts
 	rise = 14, -- the curve's height above the spring line
 	segments = 20, -- bars per tube
-	tubes = { { "neonMagenta", 1.2 }, { "neonCyan", 0 }, { "neonPurple", -1.2 } }, -- style and offset from the middle tube
+	tubes = { { "neonMagenta", 1.2 }, { "neonCoral", 0 }, { "neonPurple", -1.2 } }, -- style and offset from the middle tube
 	bandY = 35, -- the sign band's centre (the FacadeMarquee landmark: 72 x 10, y 30 to 40, z 131.1 to 134.1)
 	bandZ = 134.1,
 	bandWidth = 72,
@@ -170,8 +170,8 @@ local function addFacade(plan: any)
 	box(plan, "Facade_Board", "Facade", "panel", f.x, f.bandY, f.bandZ + 0.1, f.bandWidth - 4, f.bandHeight - 1.6, 0.14)
 	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "MOG ARCADE", accent = "magenta", font = "Arcade", fill = 0.62 })
 	local half = f.bandWidth / 2
-	box(plan, "Facade_FrameTop", "Facade", "neonCyan", f.x, f.bandY + f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
-	box(plan, "Facade_FrameBottom", "Facade", "neonCyan", f.x, f.bandY - f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
+	box(plan, "Facade_FrameTop", "Facade", "neonCoral", f.x, f.bandY + f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
+	box(plan, "Facade_FrameBottom", "Facade", "neonCoral", f.x, f.bandY - f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
 	for side, sx in { -1, 1 } do
 		box(plan, "Facade_FrameSide" .. side, "Facade", "neonMagenta", f.x + sx * half, f.bandY, f.bandZ + 0.1, 0.5, f.bandHeight + 0.5, 0.6)
 	end
@@ -244,7 +244,7 @@ local function addLeds(plan: any, layout: any, ledDashes: any)
 			end
 			if not blocked then
 				n += 1
-				box(plan, ("Led_%s_%03d"):format(e, n), "Led", "neonCyan", dash.x, 0.28, dash.z, 0.6, 0.1, cfg.length, dash.yaw, { led = true })
+				box(plan, ("Led_%s_%03d"):format(e, n), "Led", "neonMagenta", dash.x, 0.28, dash.z, 0.6, 0.1, cfg.length, dash.yaw, { led = true })
 			end
 		end
 	end
@@ -307,7 +307,7 @@ ArcadeDressPlan.Memphis = {
 	lowestBottom = 9.5, -- a shape's underside is at least this high (head height 5, a jump 7.5)
 	tube = 0.28,
 }
-local MEMPHIS_COLORS = { "neonMagenta", "neonCyan", "neonPurple", "neonSun", "neonLime" }
+local MEMPHIS_COLORS = { "neonMagenta", "neonPeach", "neonPurple", "neonSun", "neonLime" }
 local MEMPHIS_KINDS = { "triangle", "squiggle", "ring" }
 
 local function addMemphis(plan: any, layout: any)
@@ -563,7 +563,7 @@ local function addProps(plan: any, layout: any)
 	)
 	box(plan, "Joystick_BasePlate", "Joystick", "hidden", j.x, 1.6, j.z, cfg.base, 3.2, cfg.base, 0, { round = true, collide = true })
 	box(plan, "Joystick_Boot", "Joystick", "hidden", j.x, 5, j.z, cfg.boot * 0.55, 9, cfg.boot * 0.55, 0, { round = true, collide = true })
-	table.insert(plan.lights, { id = "Joystick_Glow", host = "Joystick_Boot", role = "Glow", color = "cyan", brightness = 1.4, range = 38 })
+	table.insert(plan.lights, { id = "Joystick_Glow", host = "Joystick_Boot", role = "Glow", color = "magenta", brightness = 1.4, range = 38 })
 end
 
 -- The plan ----------------------------------------------------------------------------------------------------------

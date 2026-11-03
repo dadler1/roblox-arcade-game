@@ -14,7 +14,8 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
-local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
+local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local ArenaKitPlan = require(script.Parent:FindFirstChild("ArenaKitPlan") or game.ReplicatedStorage.Shared.ArenaKitPlan)
 local CrowdPlan = require(script.Parent:FindFirstChild("CrowdPlan") or game.ReplicatedStorage.Shared.CrowdPlan)
@@ -26,32 +27,32 @@ ArenaDress.ShowDim = 0.2 -- a bowl fill's brightness as a fraction of its own wh
 
 local SMOOTH, NEON, METAL = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Metal
 local STYLES = {
-	panel = { Color3.fromRGB(22, 18, 44), SMOOTH },
+	panel = { Palette.Wall, SMOOTH },
 	plinth = { VenueStyle.Trim, SMOOTH },
 	neonMagenta = { VenueStyle.Magenta, NEON },
-	neonCyan = { VenueStyle.Cyan, NEON },
-	chrome = { Color3.fromRGB(190, 196, 222), METAL },
-	cable = { Color3.fromRGB(70, 70, 90), SMOOTH },
+	neonCyan = { VenueStyle.Cyan, NEON }, -- thin lines only (the screen frame, the stage lip): Cyan is a glow, never a surface
+	chrome = { Palette.Steel, METAL },
+	cable = { Palette.Chain, SMOOTH },
 }
 -- The fans' tints: the neon colours and two pale ones, each softened toward white so the skin and the
 -- clothes of the mesh still read.
 local FAN_TINTS = {
 	VenueStyle.Magenta,
-	VenueStyle.Cyan,
+	Palette.Peach, -- (the crowd had a cyan tint: cyan is a glow, never a colour to wear)
 	VenueStyle.Purple,
 	VenueStyle.Orange,
 	VenueStyle.Lime,
 	VenueStyle.Sun,
-	Color3.fromRGB(235, 235, 245),
-	Color3.fromRGB(255, 190, 230),
+	Palette.Pearl,
+	Palette.Pink,
 }
-local SCREEN_GLASS = Color3.fromRGB(12, 10, 26) -- the blank faces of the scoreboard and the ribbons
+local SCREEN_GLASS = Palette.Ink -- the blank faces of the scoreboard and the ribbons
 
 -- The light of each role: colour, brightness, range, cone angle.
 local LIGHTS = {
-	Key = { color = Color3.fromRGB(255, 244, 214), brightness = 2.4, range = 80, angle = 36 },
-	Fill = { color = Color3.fromRGB(150, 220, 255), brightness = 1.4, range = 80, angle = 46 },
-	Back = { color = Color3.fromRGB(255, 110, 200), brightness = 2.0, range = 80, angle = 40 },
+	Key = { color = Palette.Pearl, brightness = 2.4, range = 80, angle = 36 },
+	Fill = { color = Palette.Lilac, brightness = 1.4, range = 80, angle = 46 },
+	Back = { color = Palette.Magenta, brightness = 2.0, range = 80, angle = 40 },
 	BowlFill = { color = VenueStyle.Purple, brightness = 0.9, range = 48 },
 	Screen = { color = VenueStyle.Cyan, brightness = 1.0, range = 26, angle = 110 },
 }
@@ -263,7 +264,7 @@ function ArenaDress.dressCrowd(arena: Model, ctx: any, lookup: ((string) -> Mode
 				part.CFrame = CFrame.new(m.x + ctx.off, m.y + height / 2, m.z) * CFrame.Angles(0, math.rad(m.yaw), 0)
 				part.Name = m.id
 				-- MeshPart.Color does not tint a textured mesh; a SurfaceAppearance over the same texture does.
-				local tint = FAN_TINTS[m.tint]:Lerp(Color3.new(1, 1, 1), 0.3)
+				local tint = FAN_TINTS[m.tint]:Lerp(Palette.Pearl, 0.3)
 				part.Color = tint
 				if part:IsA("MeshPart") and part.TextureID ~= "" then
 					local look = Instance.new("SurfaceAppearance")

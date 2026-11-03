@@ -22,13 +22,15 @@
 --     it look lit;
 --   * the names are short enough to read from 30 studs: a long name is set on two lines or swapped for a short one.
 
+local Palette = require(script.Parent.VenuePalette)
+
 local SignStyle = {}
 
 -- Fonts (the same as the approved section blades and the Prize Hall's own type).
 SignStyle.Fonts = { arcade = "Arcade", warm = "FredokaOne" }
 -- Which zones are NOT neon, by theme name. Empty: no zone is cream (Daniel, 2026-11-02); the cream theme is reserved.
 SignStyle.Themes = {}
-SignStyle.NeonBase = Color3.fromRGB(10, 9, 24) -- the deep navy of a neon plate
+SignStyle.NeonBase = Palette.Ink -- the deep navy of a neon plate
 
 function SignStyle.themeFor(zone: string?): string
 	return SignStyle.Themes[zone or ""] or "neon"
@@ -51,6 +53,7 @@ SignStyle.MinContrast = 4.5 -- letters on plate (WCAG ratio); the bezel is decor
 -- cy up from its bottom, w and h its size), the colour the plate takes (the panel's own colour, or the colour of the
 -- wall of the sign: see colors), how round its corners are (a share of the plate's height; 0.5 is a stadium), and the
 -- font. A template with no entry gets no plate (the old marquee panel is not used any more).
+-- palette-exempt-begin: these colours are MEASURED from the generated meshes (their own sign panels), not chosen
 SignStyle.Areas = {
 	CabinetUpright = { cx = 0, cy = 0.885, w = 0.80, h = 0.12, color = Color3.fromRGB(122, 60, 160), round = 0.12 },
 	CabinetUpright_pastel = { cx = 0, cy = 0.893, w = 0.74, h = 0.125, color = Color3.fromRGB(226, 226, 230), round = 0.12 },
@@ -64,18 +67,19 @@ SignStyle.Areas = {
 	PhotoBooth = { cx = 0, cy = 0.864, w = 0.68, h = 0.11, color = Color3.fromRGB(226, 228, 242), round = 0.22, tint = 0.3, fill = 0.92 }, -- a small area: deeper plate, bigger letters (8 px capitals at 15 studs were too small)
 	PrizeCounter = { cx = 0, cy = 0.909, w = 0.48, h = 0.128, color = Color3.fromRGB(252, 240, 224), round = 0.5 },
 }
+-- palette-exempt-end
 
 -- The Prize Hall's accent colours (the warm neon of PrizeHallDress: coral, pink, honey, peach, teal) for the plates'
 -- bezels and letters; the cabinets use their game's identity colour. `ticket` (gold) is for tickets only.
 SignStyle.Accents = {
-	coral = Color3.fromRGB(240, 122, 102),
-	pink = Color3.fromRGB(226, 112, 164),
-	ticket = Color3.fromRGB(255, 190, 60),
-	peach = Color3.fromRGB(255, 172, 112),
-	teal = Color3.fromRGB(70, 200, 190),
-	magenta = Color3.fromRGB(255, 60, 200), -- the photo corner's hot pink (VenueStyle.Magenta)
-	amber = Color3.fromRGB(255, 200, 70), -- the Board Cafe's lamp (VenueStyle.Sun): a cafe window sign (VR6)
-	dinerRed = Color3.fromRGB(255, 84, 96), -- the Food Court's neon (Diner Red lifted so the lettering reads on navy) (VR6)
+	coral = Palette.Coral,
+	pink = Palette.Pink,
+	ticket = Palette.Gold,
+	peach = Palette.Peach,
+	teal = Palette.Cyan, -- a thin lettering glow only (the palette's one glow colour)
+	magenta = Palette.Magenta, -- the photo corner's hot pink
+	amber = Palette.Sun, -- the Board Cafe's lamp: a cafe window sign (VR6)
+	dinerRed = Palette.Coral, -- the Food Court's neon (the palette's warm neon reads on navy)
 }
 
 -- The Prize Hall's own sign boards (parts the venue builds, a deep navy board with a thin frame round the plate): the
@@ -88,7 +92,7 @@ SignStyle.Boards = {
 	odds = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.1, round = 0.3 },
 	cafe = { zone = "BoardCafe", area = SignStyle.NeonBase, accent = "amber", frame = 0.14, round = 0.3 }, -- VR6: the cafe's storefront and window signs
 	diner = { zone = "FoodCourt", area = SignStyle.NeonBase, accent = "dinerRed", frame = 0.14, round = 0.3 }, -- VR6: the food court's storefront, blade and snack-bar signs
-	photo = { zone = "PhotoRest", area = Color3.fromRGB(10, 9, 24), accent = "magenta", frame = 0.14, round = 0.3, tint = 0.3, fill = 0.9 }, -- the photo corner is the arcade side: neon; a deeper magenta plate and bigger letters so the sign never reads as a black rectangle
+	photo = { zone = "PhotoRest", area = SignStyle.NeonBase, accent = "magenta", frame = 0.14, round = 0.3, tint = 0.3, fill = 0.9 }, -- the photo corner is the arcade side: neon; a deeper magenta plate and bigger letters so the sign never reads as a black rectangle
 }
 
 -- The font of a theme: the arcade's pixel font for neon (as on the section blades), the rounded one for the reserved cream.
@@ -118,6 +122,7 @@ SignStyle.ShortNames = {
 }
 
 -- Colour --------------------------------------------------------------------------------------------------------------
+-- palette-exempt-begin: the plate maths mixes colours (white and black endpoints, HSV lifts); its inputs are palette tokens
 
 local function channel(c: number): number
 	return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
@@ -217,6 +222,7 @@ function SignStyle.colors(accent: Color3, area: Color3?, theme: string?, tint: n
 	end
 	return { theme = "cream", tone = tone, plate = plate, plateTop = plateTop, letter = letter, bezel = bezel, shade = shade, glow = bezel }
 end
+-- palette-exempt-end
 
 -- Geometry ----------------------------------------------------------------------------------------------------------
 

@@ -29,26 +29,7 @@ VenueBlockout.ARCADE = "Arcade" -- the folder RegularService and TournamentServi
 
 local EPS = 1e-6
 
--- Accent colours per zone (the plan's "Light" column), as { r, g, b }.
-VenueBlockout.Accents = {
-	Lobby = { 47, 184, 172 },
-	Arcade = { 255, 60, 200 },
-	EntrancePlaza = { 255, 60, 200 },
-	PrizeHall = { 255, 210, 90 },
-	PhotoRest = { 255, 150, 200 },
-	SportsCourt = { 60, 230, 255 },
-	VideoAlley = { 160, 100, 255 },
-	RetroCorner = { 255, 200, 60 },
-	PartyRoom = { 255, 140, 50 },
-	Backstage = { 110, 100, 130 },
-	MogArena = { 255, 240, 200 },
-	BoardCafe = { 255, 170, 90 },
-	FoodCourt = { 200, 50, 60 },
-	ShowLounge = { 150, 90, 220 },
-	JamRooms = { 255, 80, 200 },
-	BackHall = { 90, 90, 90 },
-	SkyClimb = { 80, 255, 140 },
-}
+-- (The zone accent colours are VenuePalette.ZoneAccents: one palette for the whole venue, docs/venue-palette.md.)
 
 -- Geometry -----------------------------------------------------------------------------
 

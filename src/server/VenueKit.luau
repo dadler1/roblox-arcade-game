@@ -15,6 +15,7 @@
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
 local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
 
@@ -366,7 +367,7 @@ function VenueKit.skin(station: Model, gameType: string, glow: Color3, lookup: (
 		if d:IsA("BasePart") and hidden[d.Name] then
 			d.Transparency = 1 -- the part stays (same size, same place, same collision); only its look goes
 		elseif d:IsA("BasePart") and d.Name == "HoopCage" then
-			d.Color = Color3.fromRGB(22, 18, 40) -- the shooting mat
+			d.Color = Palette.Wall -- the shooting mat
 		end
 	end
 	if gameType == "BasketToss" then

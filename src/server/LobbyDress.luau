@@ -13,6 +13,7 @@
 -- light counts can be read per zone. It is all decor: nothing is raycast; only a few hidden colliders, the counter's end
 -- caps and the pots, booths and tables collide.
 
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
@@ -22,75 +23,81 @@ local LobbyDress = {}
 
 local SMOOTH, NEON, METAL, WOOD = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Metal, Enum.Material.Wood
 
+-- Every colour here is a VenuePalette token (docs/venue-palette.md): "paint" is painted Violet metal, "tile" and "checker"
+-- are Violet tile, "plaster" is Blush plaster, "neonPeach" is a Peach tube. Teal and cyan never paint a surface (until
+-- 2026-11-02 these keys were teal, tealTile, tealFloor, mintTile and neonTeal: Daniel found the teal clashing).
 local STYLES = {
-	navy = { Color3.fromRGB(10, 9, 24), SMOOTH }, -- a sign's deep navy body (the plate fills it)
-	teal = { Color3.fromRGB(47, 184, 172), SMOOTH }, -- Mall Teal: the lobby's painted metal
-	neonAmber = { Color3.fromRGB(255, 200, 60), NEON }, -- the cafe's identity colour (VenueStyle.Sun)
-	neonRed = { Color3.fromRGB(255, 72, 84), NEON }, -- the diner's (Diner Red, lit)
-	neonCoral = { Color3.fromRGB(255, 112, 92), NEON }, -- the Prize Hall's
-	neonMagenta = { Color3.fromRGB(255, 40, 190), NEON }, -- the Arcade's and the photo corner's
-	neonTeal = { Color3.fromRGB(60, 230, 210), NEON },
-	neonWhite = { Color3.fromRGB(255, 244, 226), NEON },
-	wood = { Color3.fromRGB(150, 106, 72), WOOD }, -- Warm Wood
-	woodDark = { Color3.fromRGB(112, 76, 50), WOOD },
-	woodLight = { Color3.fromRGB(186, 136, 92), WOOD },
-	dinerRed = { Color3.fromRGB(200, 50, 60), SMOOTH }, -- Diner Red vinyl
-	dinerRedDark = { Color3.fromRGB(150, 34, 46), SMOOTH },
-	white = { Color3.fromRGB(246, 244, 240), SMOOTH },
-	chrome = { Color3.fromRGB(205, 210, 218), METAL },
-	mintTile = { Color3.fromRGB(190, 226, 220), SMOOTH },
-	tealTile = { Color3.fromRGB(60, 168, 160), SMOOTH },
-	tealFloor = { Color3.fromRGB(38, 140, 134), SMOOTH },
-	plum = { Color3.fromRGB(54, 34, 66), SMOOTH }, -- the Prize Hall's floor (PrizeHallDress.FloorColors)
-	carpet = { Color3.fromRGB(30, 26, 62), SMOOTH }, -- the welcome runner and the Arcade's side of the lip
-	magentaFlat = { Color3.fromRGB(214, 52, 170), SMOOTH }, -- flat paint on the floor, not neon
-	terrazzo = { Color3.fromRGB(233, 226, 214), SMOOTH },
-	terrazzoDark = { Color3.fromRGB(206, 194, 180), SMOOTH },
-	skyLav = { Color3.fromRGB(176, 150, 222), SMOOTH }, -- the dusk skylights: lavender to peach
-	skyPeach = { Color3.fromRGB(255, 184, 138), SMOOTH },
-	mustard = { Color3.fromRGB(214, 160, 52), SMOOTH },
-	terracotta = { Color3.fromRGB(176, 96, 66), SMOOTH },
-	oat = { Color3.fromRGB(222, 204, 176), SMOOTH },
-	box1 = { Color3.fromRGB(255, 174, 138), SMOOTH },
-	box2 = { Color3.fromRGB(120, 214, 204), SMOOTH },
-	box3 = { Color3.fromRGB(255, 232, 160), SMOOTH },
-	box4 = { Color3.fromRGB(230, 150, 210), SMOOTH },
-	tealBox = { Color3.fromRGB(60, 150, 150), SMOOTH },
-	chain = { Color3.fromRGB(110, 90, 96), METAL },
+	navy = { Palette.Ink, SMOOTH }, -- a sign's deep navy body (the plate fills it)
+	paint = { Palette.Violet, SMOOTH }, -- the lobby's painted metal (it was Mall Teal)
+	neonAmber = { Palette.Sun, NEON }, -- the cafe's identity colour
+	neonRed = { Palette.Coral, NEON }, -- the diner's (lit)
+	neonCoral = { Palette.Coral, NEON }, -- the Prize Hall's
+	neonMagenta = { Palette.Magenta, NEON }, -- the Arcade's and the photo corner's
+	neonPeach = { Palette.Peach, NEON }, -- the diner's second tube (was teal)
+	neonWhite = { Palette.Pearl, NEON },
+	wood = { Palette.Rosewood, WOOD },
+	woodDark = { Palette.RosewoodDark, WOOD },
+	woodLight = { Palette.RosewoodLight, WOOD },
+	dinerRed = { Palette.CoralDeep, SMOOTH }, -- red vinyl
+	dinerRedDark = { Palette.RosewoodDark, SMOOTH },
+	white = { Palette.Pearl, SMOOTH },
+	chrome = { Palette.Steel, METAL },
+	plaster = { Palette.Blush, SMOOTH },
+	tile = { Palette.Violet, SMOOTH },
+	checker = { Palette.Violet, SMOOTH },
+	plum = { Palette.Plum, SMOOTH }, -- the Prize Hall's floor
+	carpet = { Palette.Wall, SMOOTH }, -- the welcome runner and the Arcade's side of the lip
+	magentaFlat = { Palette.Magenta, SMOOTH }, -- flat paint on the floor, not neon
+	terrazzo = { Palette.Lilac, SMOOTH },
+	terrazzoDark = { Palette.LilacDeep, SMOOTH },
+	skyLav = { Palette.LilacDeep, SMOOTH }, -- the dusk skylights: lavender to peach
+	skyPeach = { Palette.Peach, SMOOTH },
+	mustard = { Palette.RosewoodLight, SMOOTH }, -- (rug trim and game pieces: a muted wood tone, not a bright yellow)
+	terracotta = { Palette.CoralDeep, SMOOTH },
+	oat = { Palette.Blush, SMOOTH },
+	box1 = { Palette.Peach, SMOOTH },
+	box2 = { Palette.Lilac, SMOOTH },
+	box3 = { Palette.Blush, SMOOTH },
+	box4 = { Palette.Pink, SMOOTH },
+	boxViolet = { Palette.Violet, SMOOTH },
+	chain = { Palette.Chain, METAL },
 	hidden = { Color3.new(), SMOOTH },
 }
 LobbyDress.Styles = STYLES
 
+local function soft(token: Color3): Color3 -- a light's colour: the token eased toward white so a fill does not tint the room hard
+	return token:Lerp(Palette.Pearl, 0.35)
+end
 local LIGHT_COLORS = {
-	amber = Color3.fromRGB(255, 200, 110),
-	red = Color3.fromRGB(255, 120, 120),
-	coral = Color3.fromRGB(255, 146, 120),
-	warm = Color3.fromRGB(255, 236, 210), -- the lobby's neutral (about 4000 K at dusk)
-	pink = Color3.fromRGB(255, 190, 200),
-	magenta = Color3.fromRGB(255, 120, 210),
+	amber = soft(Palette.Sun),
+	red = soft(Palette.Coral),
+	coral = soft(Palette.Coral),
+	warm = Palette.Pearl, -- the lobby's neutral (about 4000 K at dusk)
+	pink = soft(Palette.Pink),
+	magenta = soft(Palette.Magenta),
 }
 LobbyDress.LightColors = LIGHT_COLORS
 
--- The floors and walls of the three rooms (the blockout's grey parts are recoloured; no parts added).
+-- The floors and walls of the three rooms (the blockout's parts are recoloured; no parts added).
 LobbyDress.Floors = {
-	Lobby = { Color3.fromRGB(233, 226, 214), SMOOTH }, -- Terrazzo
-	BoardCafe = { Color3.fromRGB(150, 106, 72), WOOD }, -- planks
-	FoodCourt = { Color3.fromRGB(238, 236, 230), SMOOTH }, -- white tile (the checker patch is parts)
+	Lobby = { Palette.Lilac, SMOOTH }, -- terrazzo-like
+	BoardCafe = { Palette.Rosewood, WOOD }, -- planks
+	FoodCourt = { Palette.Pearl, SMOOTH }, -- tile (the checker patch is parts)
 }
 LobbyDress.TableColors = {
-	top = { Color3.fromRGB(186, 136, 92), WOOD },
-	leg = { Color3.fromRGB(112, 76, 50), WOOD },
-	seat1 = Color3.fromRGB(214, 160, 52),
-	seat2 = Color3.fromRGB(176, 96, 66),
+	top = { Palette.RosewoodLight, WOOD },
+	leg = { Palette.RosewoodDark, WOOD },
+	seat1 = Palette.Sun,
+	seat2 = Palette.CoralDeep,
 }
 LobbyDress.Walls = {
-	ShellLobby = Color3.fromRGB(222, 212, 226), -- dusk lavender plaster
-	CafeFront = Color3.fromRGB(216, 190, 158), -- warm plaster
-	FoodFront = Color3.fromRGB(200, 228, 224), -- mint tile
-	CafeFoodWall = Color3.fromRGB(236, 228, 214), -- the wall both rooms share: a plain light plaster
-	FoodLoungeWall = Color3.fromRGB(200, 228, 224),
-	CafeLoungeWall = Color3.fromRGB(216, 190, 158),
-	ArcadeFacade = Color3.fromRGB(26, 20, 48), -- the Arcade's Wall navy: the facade is the Arcade's face, lit by its arch
+	ShellLobby = Palette.Lilac, -- dusk lavender plaster
+	CafeFront = Palette.Blush, -- warm plaster
+	FoodFront = Palette.Lilac,
+	CafeFoodWall = Palette.Blush, -- the wall both rooms share: a plain light plaster
+	FoodLoungeWall = Palette.Lilac,
+	CafeLoungeWall = Palette.Blush,
+	ArcadeFacade = Palette.Wall, -- the Arcade's Wall navy: the facade is the Arcade's face, lit by its arch
 }
 
 local warned = {}

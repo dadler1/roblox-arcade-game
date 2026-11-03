@@ -3,6 +3,7 @@
 -- in the design doc lives here so playtest tuning never touches game code.
 
 local VenueLayout = require(script.Parent.VenueLayout)
+local Palette = require(script.Parent.VenuePalette)
 
 local Config = {}
 
@@ -799,11 +800,13 @@ Config.Perks = {
 
 Config.Rarities = { "Common", "Rare", "Epic", "Legendary" }
 
+-- The rarity colours are the palette's semantic group (docs/venue-palette.md, "UI"): fixed meanings that never paint a
+-- surface; checked for contrast on the UI panel in tests/specs/venuepalette.spec.luau.
 Config.RarityColors = {
-	Common = Color3.fromRGB(170, 178, 189),
-	Rare = Color3.fromRGB(64, 156, 255),
-	Epic = Color3.fromRGB(176, 92, 255),
-	Legendary = Color3.fromRGB(255, 184, 48),
+	Common = Palette.Semantic.Common,
+	Rare = Palette.Semantic.Rare,
+	Epic = Palette.Semantic.Epic,
+	Legendary = Palette.Semantic.Legendary,
 }
 
 Config.DuplicateRefunds = {
@@ -1173,8 +1176,8 @@ Config.Tournament = {
 local arcadeLayout = VenueLayout.get(Config.Venue.Layout)
 local roomTints = {
 	PrizeHall = {
-		Ambient = Color3.fromRGB(88, 58, 82), -- warmer than the Arcade's (62, 52, 92): red over blue, a little more light
-		OutdoorAmbient = Color3.fromRGB(88, 58, 82),
+		Ambient = Palette.Plum:Lerp(Palette.Coral, 0.2), -- warmer than the Arcade's: red over blue, a little more light (about 94, 50, 71)
+		OutdoorAmbient = Palette.Plum:Lerp(Palette.Coral, 0.2),
 		Brightness = 1.4, -- the Arcade is 1.3: the prizes need to read, the room stays clearly dark
 	},
 }
@@ -1193,8 +1196,8 @@ Config.ArcadeLook = {
 	Margin = 3,
 	CheckSeconds = 0.25,
 	FadeSeconds = 1,
-	Ambient = Color3.fromRGB(62, 52, 92),
-	OutdoorAmbient = Color3.fromRGB(62, 52, 92),
+	Ambient = Palette.Trim:Lerp(Palette.Violet, 0.5), -- the Arcade's dark violet (about 62, 49, 100): the palette's base darks
+	OutdoorAmbient = Palette.Trim:Lerp(Palette.Violet, 0.5),
 	Brightness = 1.3,
 }
 

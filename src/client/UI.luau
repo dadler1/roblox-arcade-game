@@ -9,38 +9,45 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Icons = require(script.Parent.Icons)
+local Palette = require(game.ReplicatedStorage.Shared.VenuePalette)
 
 local UI = {}
 
+-- Every colour is a token of the ONE palette (src/shared/VenuePalette.luau, docs/venue-palette.md, section "UI"). A new
+-- colour goes into the palette and its doc first; tests/specs/venuepalette.spec.luau fails on a raw colour here.
 UI.Colors = {
-	Panel = Color3.fromRGB(28, 26, 38),
-	PanelLight = Color3.fromRGB(44, 40, 58),
-	Text = Color3.fromRGB(245, 240, 230),
-	Muted = Color3.fromRGB(170, 165, 185),
-	Accent = Color3.fromRGB(255, 196, 64),
-	Good = Color3.fromRGB(90, 200, 120),
-	OnGood = Color3.fromRGB(10, 40, 20), -- text on a Good background
-	Bad = Color3.fromRGB(230, 80, 80),
-	Red = Color3.fromRGB(225, 55, 55),
-	Blue = Color3.fromRGB(50, 120, 235),
+	Panel = Palette.Wall, -- panel and modal background
+	PanelLight = Palette.Trim, -- cards, rows, secondary buttons
+	Border = Palette.Violet, -- panel and card strokes
+	Text = Palette.Text,
+	Muted = Palette.Mist,
+	Accent = Palette.Gold, -- tickets, rewards and the highlight of what matters (the gold of the world's tickets)
+	Primary = Palette.Coral, -- the primary action: the palette's warm neon (it was gold: gold is for tickets and rewards)
+	OnPrimary = Palette.Ink, -- text on a Primary background
+	Frame = Palette.Magenta, -- brand frames and highlights (the palette's primary neon)
+	Good = Palette.Semantic.Good,
+	OnGood = Palette.Semantic.OnGood, -- text on a Good background
+	Bad = Palette.Semantic.Bad,
+	Red = Palette.Semantic.SideRed,
+	Blue = Palette.Semantic.SideBlue,
 	-- Game screens (the kit): the arcade backdrop, dark outlines, and the
 	-- neon that only game identity colours and confetti may use.
-	Ink = Color3.fromRGB(12, 10, 22),
-	Outline = Color3.fromRGB(20, 16, 30),
-	OnAccent = Color3.fromRGB(40, 30, 10), -- text on an Accent background
-	Wood = Color3.fromRGB(70, 44, 30), -- the board-game table
-	WoodRim = Color3.fromRGB(196, 136, 72),
-	White = Color3.new(1, 1, 1),
-	Pink = Color3.fromRGB(255, 70, 200),
-	Cyan = Color3.fromRGB(60, 230, 255),
-	Green = Color3.fromRGB(80, 255, 140),
-	Orange = Color3.fromRGB(255, 140, 50),
-	AccentDeep = Color3.fromRGB(217, 154, 30), -- the bottom of a ticket stub's gradient, and its perforation
-	Badge = Color3.fromRGB(200, 50, 60), -- a count or "!" badge (white text on it is 5.3:1; Bad is only about 3.7:1)
+	Ink = Palette.Ink,
+	Outline = Palette.Carpet,
+	OnAccent = Palette.Ink, -- text on an Accent background
+	Wood = Palette.RosewoodDark, -- the board-game table
+	WoodRim = Palette.RosewoodLight,
+	White = Color3.new(1, 1, 1), -- palette-exempt: pure white (image tint and gradients): the one raw colour here
+	Pink = Palette.Magenta,
+	Cyan = Palette.Cyan,
+	Green = Palette.Lime,
+	Orange = Palette.Orange,
+	AccentDeep = Palette.GoldDeep, -- the bottom of a ticket stub's gradient, and its perforation
+	Badge = Palette.Semantic.Badge, -- a count or "!" badge (white text on it is 5.3:1; Bad is only about 3.7:1)
 	-- Sticker-art hues for the HUD doors only, never for panels or chrome.
-	Violet = Color3.fromRGB(154, 123, 255),
-	Sky = Color3.fromRGB(77, 184, 255),
-	Coral = Color3.fromRGB(255, 122, 89),
+	Violet = Palette.Semantic.HudViolet,
+	Sky = Palette.Semantic.HudSky,
+	Coral = Palette.Coral,
 }
 
 UI.Colors.Chrome = UI.Colors.Muted -- the trim of "you" menus (Customize, Emotes) and the shop
@@ -49,14 +56,11 @@ UI.Colors.Chrome = UI.Colors.Muted -- the trim of "you" menus (Customize, Emotes
 UI.PlaceColors = { Wheel = UI.Colors.Pink, Arena = UI.Colors.Cyan, Snack = UI.Colors.Orange }
 
 -- Each arcade game's identity colour: its bezel and cabinet glow.
-UI.GameColors = {
-	Snake = UI.Colors.Green,
-	SpellVolley = UI.Colors.Cyan,
-	BrickBuddies = UI.Colors.Accent,
-	BasketToss = UI.Colors.Orange,
-	RunEscape = UI.Colors.Pink,
-	MountainRacers = UI.Colors.Green,
-}
+-- The same table as the world's cabinet marquees (VenuePalette.GameColors).
+UI.GameColors = {}
+for gameType, token in Palette.GameColors do
+	UI.GameColors[gameType] = Palette[token]
+end
 
 UI.Font = Enum.Font.FredokaOne
 UI.BodyFont = Enum.Font.GothamMedium
@@ -86,7 +90,7 @@ function UI.corner(radius: number?): UICorner
 end
 
 function UI.stroke(color: Color3?, thickness: number?): UIStroke
-	return UI.make("UIStroke", { Color = color or Color3.fromRGB(80, 74, 100), Thickness = thickness or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	return UI.make("UIStroke", { Color = color or UI.Colors.Border, Thickness = thickness or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 end
 
 function UI.padding(px: number): UIPadding
@@ -113,9 +117,9 @@ end
 
 function UI.button(props: { [string]: any }, onClick: (() -> ())?): TextButton
 	local base = {
-		BackgroundColor3 = UI.Colors.Accent,
+		BackgroundColor3 = UI.Colors.Primary,
 		Font = UI.Font,
-		TextColor3 = Color3.fromRGB(40, 30, 10),
+		TextColor3 = UI.Colors.OnPrimary,
 		TextScaled = true,
 		AutoButtonColor = true,
 	}
@@ -263,7 +267,7 @@ function UI.icon(name: string, size: number?): GuiObject
 end
 
 local ROLES = {
-	primary = { bg = UI.Colors.Accent, text = UI.Colors.OnAccent },
+	primary = { bg = UI.Colors.Primary, text = UI.Colors.OnPrimary },
 	secondary = { bg = UI.Colors.PanelLight, text = UI.Colors.Text },
 	quiet = { bg = UI.Colors.Panel, text = UI.Colors.Muted, flat = true },
 	destructive = { bg = UI.Colors.Bad, text = UI.Colors.White },
@@ -298,7 +302,7 @@ function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 	button:SetAttribute("Role", opts.role or "secondary")
 	if not role.flat then
 		UI.stroke(UI.Colors.Outline, 3).Parent = button
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.White, Color3.fromRGB(205, 205, 205)), Parent = button })
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.White, Palette.Steel), Parent = button })
 		-- The inner rim: a second, lighter outline on its own frame.
 		local rim = UI.make("Frame", {
 			Position = UDim2.fromOffset(-6, -2), -- 4 px inside the button, past its padding

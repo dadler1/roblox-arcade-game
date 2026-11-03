@@ -10,10 +10,10 @@
 -- which the dresser files it under so the counts can be read per zone.
 --
 -- The looks (docs/venue-aesthetic-map.md; the daylight family):
---   lobby      a bright mall at dusk: terrazzo, Mall Teal painted metal, palms in planters, dusk skylights; the ONLY neon is
+--   lobby      a bright mall at dusk: terrazzo, Violet painted metal (was Mall Teal), palms in planters, dusk skylights; the ONLY neon is
 --              on the storefront frames (each in its destination's identity colour: amber for the cafe, red for the diner,
 --              coral for the Prize Hall, magenta for the photo corner and the Arcade)
---   diner      a retro diner: red vinyl, teal tile, chrome, white, red and teal neon plates, the giant soft-serve cone
+--   diner      a retro diner: red vinyl, violet tile, chrome, white, coral and peach neon plates, the giant soft-serve cone
 --   boardCafe  cosy: warm wood, rugs, pendant lamps with amber glow, shelves of board-game boxes, the dice sculpture
 -- No cream plates anywhere (every sign is a neon plate, SignStyle), no Gold, no real brands.
 --
@@ -243,11 +243,11 @@ local function addGate(plan: any, layout: any, g: any)
 	local grp = "Gate_" .. g.id
 	local id = g.id
 	local postH, headY = 14.9, 14.9
-	-- the frame: two posts and a header in Mall Teal (painted metal), the neon tube round the opening
+	-- the frame: two posts and a header in Violet (painted metal), the neon tube round the opening
 	for side, u in { -(W / 2 + 0.9), W / 2 + 0.9 } do
-		put(plan, id .. "_Post" .. side, grp, "teal", o, postH / 2, u, zf + 0.75, 1.6, postH, 1.5)
+		put(plan, id .. "_Post" .. side, grp, "paint", o, postH / 2, u, zf + 0.75, 1.6, postH, 1.5)
 	end
-	put(plan, id .. "_Header", grp, "teal", o, headY, 0, zf + 0.75, W + 3.6, 1.2, 1.5)
+	put(plan, id .. "_Header", grp, "paint", o, headY, 0, zf + 0.75, W + 3.6, 1.2, 1.5)
 	for side, u in { -(W / 2 - 0.14), W / 2 - 0.14 } do
 		put(plan, id .. "_TubePost" .. side, grp, g.tube, o, 7.0, u, zf + 0.4, 0.28, 14.0, 0.28)
 	end
@@ -343,7 +343,7 @@ local function addLobby(plan: any, layout: any)
 	local rc, rl = (r.x0 + r.x1) / 2, r.z1 - r.z0
 	put(plan, "Runner", "Floor", "carpet", at(rc, (r.z0 + r.z1) / 2, 0), 0.24, 0, 0, r.x1 - r.x0, 0.04, rl)
 	for side, u in { -(r.x1 - r.x0) / 2 + 0.35, (r.x1 - r.x0) / 2 - 0.35 } do
-		put(plan, "RunnerEdge" .. side, "Floor", "teal", at(rc, (r.z0 + r.z1) / 2, 0), 0.26, u, 0, 0.5, 0.04, rl)
+		put(plan, "RunnerEdge" .. side, "Floor", "paint", at(rc, (r.z0 + r.z1) / 2, 0), 0.26, u, 0, 0.5, 0.04, rl)
 	end
 	for k = 0, 4 do
 		local zc = 142 + k * 7
@@ -353,9 +353,9 @@ local function addLobby(plan: any, layout: any)
 	end
 	-- the compass inlay round the spawn
 	local c = at(sp.x, sp.z, 0)
-	put(plan, "Compass_Ring", "Floor", "teal", c, 0.28, 0, 0, 19.4, 0.04, 19.4, { shape = "cyl" })
+	put(plan, "Compass_Ring", "Floor", "paint", c, 0.28, 0, 0, 19.4, 0.04, 19.4, { shape = "cyl" })
 	put(plan, "Compass_Disc", "Floor", "terrazzoDark", c, 0.3, 0, 0, 17.8, 0.04, 17.8, { shape = "cyl" })
-	put(plan, "Compass_Core", "Floor", "teal", c, 0.32, 0, 0, 9.0, 0.04, 9.0, { shape = "cyl" })
+	put(plan, "Compass_Core", "Floor", "paint", c, 0.32, 0, 0, 9.0, 0.04, 9.0, { shape = "cyl" })
 	put(plan, "Compass_NS", "Floor", "magentaFlat", c, 0.36, 0, 0, 0.9, 0.04, 17.4)
 	put(plan, "Compass_EW", "Floor", "magentaFlat", c, 0.36, 0, 0, 17.4, 0.04, 0.9)
 	put(plan, "Compass_D1", "Floor", "terrazzo", at(sp.x, sp.z, 45), 0.36, 0, 0, 0.7, 0.04, 12.5)
@@ -365,7 +365,7 @@ local function addLobby(plan: any, layout: any)
 		put(plan, "Grout" .. (k + 12), "Floor", "terrazzoDark", at(k * 20, 160, 0), 0.21, 0, 0, 0.18, 0.04, 58)
 	end
 	-- two promenade lines, broken where the runner crosses them
-	for side, line in { { 157.2, "teal", 1.2 }, { 159.2, "terrazzoDark", 0.6 } } do
+	for side, line in { { 157.2, "paint", 1.2 }, { 159.2, "terrazzoDark", 0.6 } } do
 		put(plan, ("Line%d_West"):format(side), "Floor", line[2], at(-60.5, line[1], 0), 0.24, 0, 0, 301, 0.04, line[3])
 		put(plan, ("Line%d_East"):format(side), "Floor", line[2], at(169.5, line[1], 0), 0.24, 0, 0, 111, 0.04, line[3])
 	end
@@ -377,29 +377,29 @@ local function addLobby(plan: any, layout: any)
 		local gate = layout.gates[g.gate]
 		if g.id == "Prize" then
 			-- the hall is raised: two risers of 0.6 sit on its lobby side (z 131 to 133.5), so the strip starts beyond them
-			addThreshold(plan, "Prize", gate.x, gate.width, "teal", nil, "neonCoral", 134.2)
+			addThreshold(plan, "Prize", gate.x, gate.width, "paint", nil, "neonCoral", 134.2)
 		else
-			addThreshold(plan, g.id, gate.x, gate.width, "teal", g.strip, g.tube, 130)
+			addThreshold(plan, g.id, gate.x, gate.width, "paint", g.strip, g.tube, 130)
 		end
 	end
-	-- the tunnel lip (the Arcade's threshold): the facade arch is VR4's; the floor carries the lobby's teal, the Arcade's carpet and the lip's magenta line
+	-- the tunnel lip (the Arcade's threshold): the facade arch is VR4's; the floor carries the lobby's violet, the Arcade's carpet and the lip's magenta line
 	local lip = layout.gates.Arcade
-	addThreshold(plan, "Lip", lip.x, lip.width, "teal", "carpet", "neonMagenta", 130)
+	addThreshold(plan, "Lip", lip.x, lip.width, "paint", "carpet", "neonMagenta", 130)
 
-	-- the sky: six dusk skylights under the ceiling (lavender to peach), each framed in teal with a cross of mullions
+	-- the sky: six dusk skylights under the ceiling (lavender to peach), each framed in violet with a cross of mullions
 	for k, x in LobbyPlan.Skylights do
 		local o = at(x, 160, 0)
 		local y = 31.85
 		put(plan, ("Sky%d_Lav"):format(k), "Skylights", "skyLav", o, y, 0, -3.8, 24, 0.12, 7.4)
 		put(plan, ("Sky%d_Peach"):format(k), "Skylights", "skyPeach", o, y, 0, 3.8, 24, 0.12, 7.4)
 		for side, w in { -7.7, 7.7 } do
-			put(plan, ("Sky%d_FrameZ%d"):format(k, side), "Skylights", "teal", o, y - 0.08, 0, w, 24.8, 0.3, 0.5)
+			put(plan, ("Sky%d_FrameZ%d"):format(k, side), "Skylights", "paint", o, y - 0.08, 0, w, 24.8, 0.3, 0.5)
 		end
 		for side, u in { -12.2, 12.2 } do
-			put(plan, ("Sky%d_FrameX%d"):format(k, side), "Skylights", "teal", o, y - 0.08, u, 0, 0.5, 0.3, 15.4)
+			put(plan, ("Sky%d_FrameX%d"):format(k, side), "Skylights", "paint", o, y - 0.08, u, 0, 0.5, 0.3, 15.4)
 		end
-		put(plan, ("Sky%d_MullionZ"):format(k), "Skylights", "teal", o, y - 0.06, 0, 0, 24, 0.24, 0.35)
-		put(plan, ("Sky%d_MullionX"):format(k), "Skylights", "teal", o, y - 0.06, 0, 0, 0.35, 0.24, 15)
+		put(plan, ("Sky%d_MullionZ"):format(k), "Skylights", "paint", o, y - 0.06, 0, 0, 24, 0.24, 0.35)
+		put(plan, ("Sky%d_MullionX"):format(k), "Skylights", "paint", o, y - 0.06, 0, 0, 0.35, 0.24, 15)
 	end
 	-- fills: warm white, shadowless (a 4000 K feel at dusk)
 	for k, x in { -150, -50, 50, 150 } do
@@ -534,14 +534,14 @@ local function addFood(plan: any, layout: any)
 	local len = C.z1 - C.z0
 	local zc = (C.z0 + C.z1) / 2
 	local o = at(0, zc, 0)
-	-- the counter: red vinyl panels with a white stripe, a chrome edge, a teal top and a footrail; closed ends reach the wall
+	-- the counter: red vinyl panels with a white stripe, a chrome edge, a violet top and a footrail; closed ends reach the wall
 	put(plan, "Counter_Body", "Counter", "dinerRed", o, 1.95, -47.6, 0, 3.2, 3.1, len)
 	put(plan, "Counter_Stripe", "Counter", "white", o, 2.0, -49.25, 0, 0.1, 0.9, len)
 	for k = 1, 4 do
 		put(plan, "Counter_Seam" .. k, "Counter", "dinerRedDark", o, 1.95, -49.24, -len / 2 + k * len / 5, 0.08, 3.0, 0.14)
 	end
 	put(plan, "Counter_Edge", "Counter", "chrome", o, 3.85, -47.8, 0, 4.1, 0.3, len + 0.1)
-	put(plan, "Counter_Top", "Counter", "tealTile", o, 4.1, -47.8, 0, 3.9, 0.25, len)
+	put(plan, "Counter_Top", "Counter", "tile", o, 4.1, -47.8, 0, 3.9, 0.25, len)
 	put(plan, "Counter_Footrail", "Counter", "chrome", o, 1.1, -49.6, 0, 0.34, 0.34, len - 1, { shape = "cylx", yaw = 90 })
 	put(plan, "Counter_CapNorth", "Counter", "dinerRed", at(-45.5, C.z0 - 0.4, 0), 2.1, 0, 0, 9.0, 4.2, 0.8, { collide = true })
 	put(plan, "Counter_CapSouth", "Counter", "dinerRed", at(-45.5, C.z1 + 0.4, 0), 2.1, 0, 0, 9.0, 4.2, 0.8, { collide = true })
@@ -556,23 +556,23 @@ local function addFood(plan: any, layout: any)
 	put(plan, "Machine_Top", "Counter", "dinerRed", at(-47.4, C.z0 + 1.6, 0), 7.6, 0, 0, 2.8, 0.6, 2.4)
 	put(plan, "Machine_Spout", "Counter", "white", at(-48.4, C.z0 + 1.6, 0), 5.2, 0, 0, 0.5, 0.6, 0.5, { shape = "cyl" })
 	-- the back bar against the east wall: a low cabinet, two shelves of cups and jars
-	put(plan, "BackBar_Wall", "BackBar", "mintTile", at(-41.15, zc, 0), 8.3, 0, 0, 0.2, 16.6, len) -- mint tile up the wall behind the bar, so the diner is bright against the hall's plum wall
+	put(plan, "BackBar_Wall", "BackBar", "plaster", at(-41.15, zc, 0), 8.3, 0, 0, 0.2, 16.6, len) -- mint tile up the wall behind the bar, so the diner is bright against the hall's plum wall
 	put(plan, "BackBar_Cabinet", "BackBar", "dinerRedDark", at(-42.5, zc, 0), 1.7, 0, 0, 3.0, 3.2, len - 6)
 	put(plan, "BackBar_Top", "BackBar", "chrome", at(-42.5, zc, 0), 3.4, 0, 0, 3.2, 0.25, len - 5.8)
 	for k, y in { 6.0, 8.4 } do
 		put(plan, "BackBar_Shelf" .. k, "BackBar", "white", at(-41.9, zc, 0), y, 0, 0, 1.6, 0.25, len - 8)
 		for j = 1, 4 do
 			local zz = zc - (len - 10) / 2 + (j - 0.5) * (len - 10) / 4
-			local style = ({ "dinerRed", "tealTile", "white", "mustard" })[(j + k) % 4 + 1]
+			local style = ({ "dinerRed", "tile", "white", "mustard" })[(j + k) % 4 + 1]
 			put(plan, ("BackBar_Item%d_%d"):format(k, j), "BackBar", style, at(-41.9, zz, 0), y + 0.65, 0, 0, 0.9, 1.0, 0.9, { shape = "cyl" })
 		end
 	end
-	-- the SNACK BAR sign over it: a lightbox with a red neon tube, a teal inner line and the cone icon
+	-- the SNACK BAR sign over it: a lightbox with a red neon tube, a peach inner line and the cone icon
 	local so = at(LobbyPlan.WallFace.FoodEast, zc, 270)
 	signBox(plan, "SnackSign", "SnackSign", so, 0.45, 13.6, 18, 4.6, "neonRed", "cone", { w = "neonWhite" }, "diner", "SNACK BAR")
-	local tealTube = "neonTeal"
-	put(plan, "SnackSign_TealTop", "SnackSign", tealTube, so, 13.6 + 2.3 - 0.25, 0, 0.95, 17.4, 0.14, 0.14)
-	put(plan, "SnackSign_TealBottom", "SnackSign", tealTube, so, 13.6 - 2.3 + 0.25, 0, 0.95, 17.4, 0.14, 0.14)
+	local peachTube = "neonPeach"
+	put(plan, "SnackSign_TealTop", "SnackSign", peachTube, so, 13.6 + 2.3 - 0.25, 0, 0.95, 17.4, 0.14, 0.14)
+	put(plan, "SnackSign_TealBottom", "SnackSign", peachTube, so, 13.6 - 2.3 + 0.25, 0, 0.95, 17.4, 0.14, 0.14)
 	local sh = put(plan, "Counter_WashHost", "SnackSign", "hidden", at(-46.5, zc, 0), 11, 0, 0, 0.5, 0.5, 0.5, { shape = "ball" })
 	light(plan, "Counter_Wash", sh.name, "red", 1.0, 30)
 
@@ -611,7 +611,7 @@ local function addFood(plan: any, layout: any)
 		local zA, zB = b.z - 6, b.z + 6
 		mesh(plan, "BoothA" .. n, "DinerBooth", "Booths", b.x, zA, 0, bk.height)
 		mesh(plan, "BoothB" .. n, "DinerBooth", "Booths", b.x, zB, 180, bk.height)
-		put(plan, "BoothTable" .. n, "Booths", "tealTile", at(b.x, b.z, 0), 2.9, 0, 0, 5.2, 0.3, 4.6)
+		put(plan, "BoothTable" .. n, "Booths", "tile", at(b.x, b.z, 0), 2.9, 0, 0, 5.2, 0.3, 4.6)
 		put(plan, "BoothTableEdge" .. n, "Booths", "chrome", at(b.x, b.z, 0), 2.74, 0, 0, 5.4, 0.12, 4.8)
 		put(plan, "BoothTablePost" .. n, "Booths", "chrome", at(b.x, b.z, 0), 1.4, 0, 0, 0.6, 2.8, 0.6, { shape = "cyl" })
 		put(plan, "BoothNapkins" .. n, "Booths", "chrome", at(b.x - 1.4, b.z, 0), 3.3, 0, 0, 0.9, 0.6, 1.2)
@@ -624,7 +624,7 @@ local function addFood(plan: any, layout: any)
 	-- four round tables with three stools each (checker floor under the middle of the room)
 	for n, t in LobbyPlan.DinerTables do
 		local to = at(t[1], t[2], 0)
-		put(plan, "DTable" .. n .. "_Top", "Tables", "tealTile", to, 3.1, 0, 0, 4.4, 0.3, 4.4, { shape = "cyl" })
+		put(plan, "DTable" .. n .. "_Top", "Tables", "tile", to, 3.1, 0, 0, 4.4, 0.3, 4.4, { shape = "cyl" })
 		put(plan, "DTable" .. n .. "_Edge", "Tables", "chrome", to, 2.92, 0, 0, 4.6, 0.12, 4.6, { shape = "cyl" })
 		put(plan, "DTable" .. n .. "_Post", "Tables", "chrome", to, 1.5, 0, 0, 0.5, 3.0, 0.5, { shape = "cyl" })
 		put(plan, "DTable" .. n .. "_Base", "Tables", "chrome", to, 0.1, 0, 0, 2.2, 0.2, 2.2, { shape = "cyl" })
@@ -636,7 +636,7 @@ local function addFood(plan: any, layout: any)
 				plan,
 				("DTable%d_Stool%d"):format(n, k),
 				"Tables",
-				if (n + k) % 2 == 0 then "dinerRed" else "tealTile",
+				if (n + k) % 2 == 0 then "dinerRed" else "tile",
 				so3,
 				2.2,
 				0,
@@ -650,23 +650,23 @@ local function addFood(plan: any, layout: any)
 		end
 		footprint(plan, "DTable" .. n, "solid", "FoodCourt", t[1], t[2], 9.2, 9.2, 0)
 	end
-	pendant(plan, "TableLamp1", "Tables", -58, 100, ceiling, 18, "tealTile", "neonRed", 3)
+	pendant(plan, "TableLamp1", "Tables", -58, 100, ceiling, 18, "tile", "neonRed", 3)
 	pendant(plan, "TableLamp2", "Tables", -110, 110, ceiling, 18, "dinerRed", "neonRed", 3)
 	light(plan, "Tables_Wash", "TableLamp2_Shade", "warm", 0.95, 32)
 
-	-- the checker floor: dark teal tiles on the white tile floor, in a patch under the middle of the room
+	-- the checker floor: violet tiles on the white tile floor, in a patch under the middle of the room
 	local ck2 = LobbyPlan.Checker
 	for i = 1, ck2.cols do
 		for j = 1, ck2.rows do
 			if (i + j) % 2 == 0 then
 				local x = ck2.cx + (i - (ck2.cols + 1) / 2) * ck2.tile
 				local z = ck2.cz + (j - (ck2.rows + 1) / 2) * ck2.tile
-				put(plan, ("Checker_%d_%d"):format(i, j), "Floor", "tealFloor", at(x, z, 0), 0.04, 0, 0, ck2.tile, 0.04, ck2.tile)
+				put(plan, ("Checker_%d_%d"):format(i, j), "Floor", "checker", at(x, z, 0), 0.04, 0, 0, ck2.tile, 0.04, ck2.tile)
 			end
 		end
 	end
-	-- the wainscot: a teal tile band with a chrome cap along the west and south walls
-	local ceilingStyle = "tealTile"
+	-- the wainscot: a violet tile band with a chrome cap along the west and south walls
+	local ceilingStyle = "tile"
 	put(plan, "Wainscot_WestA", "Walls", ceilingStyle, at(-128.9, 74, 0), 2.6, 0, 0, 0.2, 5.2, 28)
 	put(plan, "Wainscot_WestB", "Walls", ceilingStyle, at(-128.9, 116, 0), 2.6, 0, 0, 0.2, 5.2, 26)
 	put(plan, "WainscotCap_WestA", "Walls", "chrome", at(-128.85, 74, 0), 5.3, 0, 0, 0.3, 0.2, 28)
@@ -827,7 +827,7 @@ local function addCafe(plan: any, layout: any)
 
 	-- shelves of board-game boxes on the north wall (their faces are plain colour: no text, no brands)
 	local rand = lcg(20261103)
-	local PAL = { "box1", "box2", "box3", "box4", "terracotta", "mustard", "oat", "tealBox" }
+	local PAL = { "box1", "box2", "box3", "box4", "terracotta", "mustard", "oat", "boxViolet" }
 	for _, sh in LobbyPlan.Shelves do
 		local id, x = sh[1], sh[2]
 		local o = at(x, LobbyPlan.WallFace.CafeNorth + 1.1, 0)

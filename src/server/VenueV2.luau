@@ -40,7 +40,8 @@ local ArenaDress = require(script.Parent:FindFirstChild("ArenaDress") or script.
 local ArcadeDress = require(script.Parent:FindFirstChild("ArcadeDress") or script.Parent.ArcadeDress)
 local PrizeHallDress = require(script.Parent:FindFirstChild("PrizeHallDress") or script.Parent.PrizeHallDress)
 local LobbyDress = require(script.Parent:FindFirstChild("LobbyDress") or script.Parent.LobbyDress)
-local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
+local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 
 local VenueV2 = {}
 
@@ -50,11 +51,11 @@ local FLOOR_THICKNESS = 0.5
 local NESTED_LIFT = 0.1 -- a zone inside a bigger one sits this much above it
 local ATTRIBUTE_POSITIONS = { Look = true } -- Vector3 attributes that are positions, so the cutover moves them
 
-local function grey(v: number): Color3
-	return Color3.fromRGB(v, v, v)
-end
-local GROUND, WALL, GLASS, PLANTER, AISLE = grey(70), grey(128), Color3.fromRGB(160, 178, 190), grey(150), grey(165)
-local SEAT_GREY, STATION_GREY, RESERVED = grey(95), grey(135), grey(155)
+-- Every surface colour is a VenuePalette token (docs/venue-palette.md): the blockout's greys are gone.
+local SURF = Palette.Surfaces
+local GROUND, WALL, GLASS, PLANTER, AISLE = Palette[SURF.Ground], Palette[SURF.Wall], Palette[SURF.Glass], Palette[SURF.LowWall], Palette[SURF.Aisle]
+local CEILING, COLUMN, RISER = Palette[SURF.Ceiling], Palette[SURF.Column], Palette[SURF.Riser]
+local SEAT_GREY, STATION_GREY, RESERVED = Palette[SURF.Seat], Palette[SURF.Station], Palette.Violet
 
 -- Station shells ------------------------------------------------------------------------
 
@@ -94,15 +95,10 @@ local function greyOut(model: Model)
 end
 
 -- The marquee colour of each cabinet game (the identity colours of docs/arcade-redesign.md section 2).
-local STATION_GLOW = {
-	Snake = VenueStyle.Lime,
-	BrickBuddies = VenueStyle.Orange,
-	SnackDrop = VenueStyle.Sun,
-	RunEscape = VenueStyle.Purple,
-	MountainRacers = VenueStyle.Cyan,
-	BasketToss = VenueStyle.Orange,
-	SpellVolley = VenueStyle.Cyan,
-}
+local STATION_GLOW = {}
+for gameType, token in Palette.GameColors do
+	STATION_GLOW[gameType] = Palette[token] -- one table for the world and the UI (VenuePalette.GameColors)
+end
 
 -- Where each game starts in its look pool, so two games next to each other do not wear the same cabinet.
 local KIT_SHIFT = { Snake = 0, SnackDrop = 1, RunEscape = 2, BrickBuddies = 0, MountainRacers = 0 }
@@ -120,7 +116,7 @@ local function buildStation(parent: Instance, slot: any, cf: CFrame): Model
 	elseif gameType == "SpellVolley" then
 		Venue.airHockeyTable(parent, n, cf)
 	elseif gameType == "BasketToss" then
-		Venue.hoopGame(parent, n, cf, Color3.fromRGB(255, 140, 50))
+		Venue.hoopGame(parent, n, cf, VenueStyle.Orange)
 	elseif gameType == "MountainRacers" then
 		Venue.racingRig(parent, n, cf)
 	else
@@ -131,7 +127,7 @@ local function buildStation(parent: Instance, slot: any, cf: CFrame): Model
 	greyOut(model)
 	if Config.Venue.DressStations then
 		-- The generated shells (VR2/VR4); a station without a template stays a grey shell.
-		local glow = STATION_GLOW[gameType] or VenueStyle.Cyan
+		local glow = STATION_GLOW[gameType] or Palette.Magenta
 		VenueKit.dress(model, gameType, glow, tonumber(string.match(model.Name, "(%d+)$")), KIT_SHIFT[gameType])
 		-- Basket Toss and Bagel Tennis have no Body: their meshes are visual skins over the builders' own parts.
 		VenueKit.skin(model, gameType, glow)
@@ -345,8 +341,7 @@ end
 -- Walls ----------------------------------------------------------------------------------
 
 local function accentOf(zone: string): Color3
-	local a = VenueBlockout.Accents[zone] or { 150, 150, 150 }
-	return Color3.fromRGB(a[1], a[2], a[3])
+	return Palette[Palette.ZoneAccents[zone] or "Trim"] -- landmark stand-ins and zone accents: a token per zone (VenuePalette.ZoneAccents)
 end
 
 local function buildWalls(ctx: Ctx, shell: Instance, models: { [string]: Model }): { any }
@@ -403,7 +398,7 @@ local function buildWalls(ctx: Ctx, shell: Instance, models: { [string]: Model }
 				end
 				local part = add(piece.y0 + kick, piece.y1, w.kind == "glass")
 				if w.kind == "skirt" then
-					part.Color = accentOf("MogArena")
+					part.Color = Palette.Violet
 					part.Transparency, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = 0.5, false, false, false, false
 					part:SetAttribute("Landmark", "DomeRing")
 				end
@@ -423,7 +418,7 @@ local function buildCeilings(ctx: Ctx, shell: Instance)
 				return FLOOR_THICKNESS + s.y0 + (s.y1 - s.y0) * math.clamp((z - s.z0) / (s.z1 - s.z0), 0, 1)
 			end
 		end
-		fillPolygon(ctx, shell, "Ceiling_" .. c.name, c.poly, c.holes, c.y + FLOOR_THICKNESS, FLOOR_THICKNESS, grey(150), extra, nil, topAt)
+		fillPolygon(ctx, shell, "Ceiling_" .. c.name, c.poly, c.holes, c.y + FLOOR_THICKNESS, FLOOR_THICKNESS, CEILING, extra, nil, topAt)
 	end
 end
 
@@ -459,16 +454,17 @@ local function buildZones(ctx: Ctx, parent: Instance): { [string]: Model }
 			local lift = VenueLayout.floorY(layout, name)
 			local top = if lift > 0 then lift elseif nested[name] then NESTED_LIFT else 0
 			local thickness = if lift > 0 then lift + 0.05 elseif nested[name] then NESTED_LIFT else FLOOR_THICKNESS
-			local shade = if lift > 0 then 128 elseif nested[name] then 118 elseif name == "Arcade" then 82 else 112
+			local floorColor = Palette[Palette.Floors[name] or "Carpet"]
 			ctx.markerZone = name
-			fillPolygon(ctx, model, "Floor", polys[name], holes, top, thickness, grey(shade), nil, trenchCuts(ctx, polys[name]))
+			fillPolygon(ctx, model, "Floor", polys[name], holes, top, thickness, floorColor, nil, trenchCuts(ctx, polys[name]))
 			ctx.markerZone = nil
 		end
 	end
 	for _, lm in VenueBlockout.landmarks(layout) do
 		local model = models[lm.zone]
 		if model then
-			local color = accentOf(lm.zone)
+			-- A stand-in bigger than 8 studs is a large surface: a base token (Violet). Only small ones take the zone accent.
+			local color = if math.max(lm.w, lm.h, lm.d) > 8 then Palette.Violet else accentOf(lm.zone)
 			local base = VenueLayout.floorY(layout, lm.zone) + lm.y0
 			local part
 			if lm.shape == "cylinder" then
@@ -525,7 +521,7 @@ local function buildRisers(ctx: Ctx, parent: Instance, cuts: { any })
 			r.name,
 			Vector3.new(r.d, r.top, r.w), -- the step is r.d deep across the wall and r.w wide along it (the part's z runs along the wall, as for the wall pieces)
 			CFrame.new(r.x + ctx.off, r.top / 2, r.z) * CFrame.Angles(0, math.rad(r.yaw), 0),
-			grey(122),
+			RISER,
 			SMOOTH
 		)
 	end
@@ -543,9 +539,9 @@ local function buildColumns(ctx: Ctx, parent: Instance)
 	for _, c in list do
 		local y0 = VenueBlockout.floorAt(ctx.layout, c.x, c.z)
 		if c.shape == "round" then
-			Venue.cylinder(parent, c.name, c.h, c.size, CFrame.new(c.x + ctx.off, y0 + c.h / 2, c.z), grey(140), SMOOTH, true)
+			Venue.cylinder(parent, c.name, c.h, c.size, CFrame.new(c.x + ctx.off, y0 + c.h / 2, c.z), COLUMN, SMOOTH, true)
 		else
-			Venue.box(parent, c.name, Vector3.new(c.size, c.h, c.size), CFrame.new(c.x + ctx.off, y0 + c.h / 2, c.z), grey(140), SMOOTH)
+			Venue.box(parent, c.name, Vector3.new(c.size, c.h, c.size), CFrame.new(c.x + ctx.off, y0 + c.h / 2, c.z), COLUMN, SMOOTH)
 		end
 	end
 end
@@ -567,7 +563,7 @@ local function buildRamp(ctx: Ctx, parent: Instance, r: any)
 		p.Transparency = 0.6
 		return p
 	end
-	return Venue.box(parent, r.name, size, cf, grey(100), SMOOTH)
+	return Venue.box(parent, r.name, size, cf, RISER, SMOOTH)
 end
 
 local function buildExtras(ctx: Ctx, root: Folder)
@@ -580,7 +576,7 @@ local function buildExtras(ctx: Ctx, root: Folder)
 		return groups[name]
 	end
 	for _, b in extras.boxes do
-		rangeBox(ctx, group(b.group), b.name, b, b.y0, b.y1, grey(115))
+		rangeBox(ctx, group(b.group), b.name, b, b.y0, b.y1, COLUMN)
 	end
 	for _, r in extras.ramps do
 		buildRamp(ctx, group(r.group), r)
@@ -610,10 +606,10 @@ local function buildTrench(ctx: Ctx, parent: Instance, trench: any)
 	buildRamp(ctx, parent, { name = "TrenchUp", from = pts[2], to = pts[3], width = w, thickness = 0.5, kind = "floor" })
 	local depth = math.min(pts[1].y, pts[2].y, pts[3].y) - 0.5
 	for i, x in { trench.cx - trench.half, trench.cx + trench.half } do
-		rangeBox(ctx, parent, "TrenchWall" .. i, VenueBlockout.rect(x - 0.2, x + 0.2, trench.cut.z0, trench.cut.z1), depth, 0, grey(105))
+		rangeBox(ctx, parent, "TrenchWall" .. i, VenueBlockout.rect(x - 0.2, x + 0.2, trench.cut.z0, trench.cut.z1), depth, 0, COLUMN)
 	end
 	if trench.roof then
-		rangeBox(ctx, parent, "TrenchRoof", trench.roof, -0.5, 0, grey(112)) -- the north loop passes over the dip
+		rangeBox(ctx, parent, "TrenchRoof", trench.roof, -0.5, 0, COLUMN) -- the north loop passes over the dip
 	end
 end
 
@@ -632,8 +628,8 @@ local function persistent(model: Model)
 	end)
 end
 
-local TIER_SHADES = { 122, 108 }
-local KIND_SHADE = { floor = 105, stage = 90, deck = 105, post = 80 }
+local TIER_COLORS = { Palette.Trim, Palette.Wall }
+local KIND_COLOR = { floor = Palette.Wall, stage = Palette.Trim, deck = Palette.Trim, post = Palette.Body }
 
 local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench: any?): Model
 	local layout = ctx.layout
@@ -652,7 +648,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 	local a = layout.arena
 	for _, pr in data.prisms do
 		local parent = group(pr.group, "Mog" .. pr.group)
-		local color = if pr.kind == "tier" then grey(TIER_SHADES[pr.tier % 2 + 1]) else grey(KIND_SHADE[pr.kind] or 105)
+		local color = if pr.kind == "tier" then TIER_COLORS[pr.tier % 2 + 1] else KIND_COLOR[pr.kind] or Palette.Trim
 		if pr.name == "PitFloor" and zoneModel then
 			fillPolygon(ctx, zoneModel, "Floor", pr.poly, nil, pr.y1, pr.y1 - pr.y0, color) -- BO_MogArena.Floor
 		elseif pr.tris then
@@ -662,7 +658,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 		end
 	end
 	for _, b in data.boxes do
-		rangeBox(ctx, group(b.group, "Mog" .. b.group), b.name, b, b.y0, b.y1, grey(KIND_SHADE[b.kind] or 105))
+		rangeBox(ctx, group(b.group, "Mog" .. b.group), b.name, b, b.y0, b.y1, KIND_COLOR[b.kind] or Palette.Trim)
 	end
 	for _, r in data.ramps do
 		buildRamp(ctx, group(r.group, "Mog" .. r.group), r)
@@ -675,7 +671,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 	local stage = group("Stage", "MogStage")
 	for i, m in hooks.stageMarks do
 		local mark =
-			Venue.cylinder(stage, "Mark" .. i, 0.1, 4.8, CFrame.new(m.x + off, m.y + 0.05, m.z), if i == 1 then grey(190) else grey(215), SMOOTH, false)
+			Venue.cylinder(stage, "Mark" .. i, 0.1, 4.8, CFrame.new(m.x + off, m.y + 0.05, m.z), if i == 1 then Palette.Lilac else Palette.Pearl, SMOOTH, false)
 		mark:SetAttribute("Contestant", i)
 	end
 
@@ -683,7 +679,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 	local screenGroup = group("Screen", "MogScreen")
 	local s = hooks.screen
 	local displayCf = CFrame.new(s.center.x + off, s.center.y, s.center.z + 0.65) * CFrame.Angles(0, math.rad(s.yaw) + math.pi, 0)
-	local display = Venue.box(screenGroup, "Display", Vector3.new(s.width, s.height, 0.3), displayCf, grey(60), SMOOTH)
+	local display = Venue.box(screenGroup, "Display", Vector3.new(s.width, s.height, 0.3), displayCf, Palette.Ink, SMOOTH)
 	Venue.mogScreenGui(display)
 	for i, dx in { -(s.width / 2 - 2), s.width / 2 - 2 } do
 		Venue.box(
@@ -691,7 +687,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 			"Leg" .. i,
 			Vector3.new(1.5, s.center.y - s.height / 2, 1.5),
 			CFrame.new(s.center.x + dx + off, (s.center.y - s.height / 2) / 2, s.center.z),
-			grey(80),
+			Palette.Body,
 			SMOOTH
 		)
 	end
@@ -704,7 +700,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 			then Vector3.new(m.width, m.height, m.width)
 			elseif alongX then Vector3.new(m.width, m.height, 0.5)
 			else Vector3.new(0.5, m.height, m.width)
-		local part = Venue.deco(mirrors, m.name, size, CFrame.new(m.center.x + off, m.center.y, m.center.z), grey(70), SMOOTH)
+		local part = Venue.deco(mirrors, m.name, size, CFrame.new(m.center.x + off, m.center.y, m.center.z), Palette.Ink, SMOOTH)
 		part:SetAttribute("Faces", m.faces)
 	end
 
@@ -712,8 +708,8 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 	local podium = group("Podium", "SignupPodium")
 	local pa = hooks.podium.promptAnchor
 	local podiumCf = CFrame.new(pa.x + off, 0, pa.z) * CFrame.Angles(0, math.rad(hooks.podium.yaw), 0)
-	Venue.box(podium, "Base", Vector3.new(3.6, 3.6, 2.4), podiumCf * CFrame.new(0, 1.8, -1.4), grey(85), SMOOTH)
-	Venue.deco(podium, "Top", Vector3.new(3.8, 0.3, 2.6), podiumCf * CFrame.new(0, 3.9, -1.4) * CFrame.Angles(math.rad(-12), 0, 0), grey(150), SMOOTH)
+	Venue.box(podium, "Base", Vector3.new(3.6, 3.6, 2.4), podiumCf * CFrame.new(0, 1.8, -1.4), Palette.Trim, SMOOTH)
+	Venue.deco(podium, "Top", Vector3.new(3.8, 0.3, 2.6), podiumCf * CFrame.new(0, 3.9, -1.4) * CFrame.Angles(math.rad(-12), 0, 0), Palette.Violet, SMOOTH)
 	ghost(podium, "PromptAnchor", CFrame.new(pa.x + off, pa.y, pa.z))
 
 	-- Challenge pad: two foot marks inside a ring on the pit floor.
@@ -726,7 +722,7 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 		0.25,
 		padData.ringDiameter,
 		CFrame.new(padData.center.x + off, surface + 0.125, padData.center.z),
-		grey(190),
+		Palette.Lilac,
 		SMOOTH,
 		false
 	)
@@ -736,13 +732,13 @@ local function buildArena(ctx: Ctx, arcade: Instance, zoneModel: Model?, trench:
 		0.3,
 		padData.ringDiameter - 1.2,
 		CFrame.new(padData.center.x + off, surface + 0.15, padData.center.z),
-		grey(70),
+		Palette.Ink,
 		SMOOTH,
 		false
 	)
 	for i, m in padData.marks do
 		local mark =
-			Venue.cylinder(pad, "Mark" .. i, 0.1, 3, CFrame.new(m.x + off, surface + 0.35, m.z), if i == 1 then grey(190) else grey(215), SMOOTH, false)
+			Venue.cylinder(pad, "Mark" .. i, 0.1, 3, CFrame.new(m.x + off, surface + 0.35, m.z), if i == 1 then Palette.Lilac else Palette.Pearl, SMOOTH, false)
 		mark:SetAttribute("Contestant", i)
 	end
 	if ctx.staged then
@@ -841,7 +837,7 @@ local function buildSpawn(ctx: Ctx, lobby: Instance)
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(12, 0.4, 12)
 	spawn.CFrame = CFrame.new(sp.x + ctx.off, 0.3, sp.z) * CFrame.Angles(0, math.rad(sp.yaw), 0)
-	spawn.Color = grey(190)
+	spawn.Color = Palette.LilacDeep
 	spawn.Material = SMOOTH
 	spawn.Duration = 0
 	spawn.TopSurface = Enum.SurfaceType.Smooth

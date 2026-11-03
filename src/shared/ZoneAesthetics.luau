@@ -15,17 +15,18 @@
 -- arcade and no other room gets cream). Keep this file, the tables in the doc and tests/specs/zoneaesthetics.spec.luau
 -- in step.
 
+local VenuePalette = require(script.Parent.VenuePalette)
+
 local ZoneAesthetics = {}
 
 -- The sign themes that exist (SignStyle.colors takes "neon" or "cream"). "cream" is reserved: no sub-aesthetic uses it.
 ZoneAesthetics.SignThemes = { "neon", "cream" }
 ZoneAesthetics.ReservedThemes = { "cream" }
 
+-- The palette token names a sub may use: exactly the names of VenuePalette (docs/venue-palette.md), one palette for the
+-- whole venue and the UI. Cyan is a glow only: it may sit in a palette as a thin line or light, never as a surface.
 ZoneAesthetics.Tokens = {
-	VenueStyle = { "Carpet", "Wall", "Body", "Trim", "Magenta", "Cyan", "Purple", "Orange", "Lime", "Sun", "Gold" },
-	Redesign = { "Terrazzo", "MallTeal", "WarmWood", "DinerRed", "Ink" },
-	PrizeHall = { "Cream", "Peach", "Coral", "HoneyWood", "Teal", "Pink" }, -- (Cream and HoneyWood: the generated counter's and shelves' own colours; no plate is cream)
-	Common = { "White" },
+	Palette = VenuePalette.order,
 }
 
 ZoneAesthetics.Subs = {
@@ -35,7 +36,7 @@ ZoneAesthetics.Subs = {
 		mood = "electric, busy, night-time energy",
 		signTheme = "neon",
 		accent = "Magenta",
-		palette = { "Magenta", "Cyan", "Purple", "Carpet", "Wall", "Body", "Trim", "Ink" },
+		palette = { "Magenta", "Purple", "Peach", "Carpet", "Wall", "Body", "Trim", "Ink" },
 		warmth = "cool",
 	},
 	retroCrt = {
@@ -44,7 +45,7 @@ ZoneAesthetics.Subs = {
 		mood = "cosy, low, nostalgic",
 		signTheme = "neon",
 		accent = "Sun",
-		palette = { "Sun", "Orange", "Wall", "Carpet", "WarmWood" },
+		palette = { "Sun", "Orange", "Plum", "Carpet", "Rosewood" },
 		warmth = "warm",
 	},
 	videoAlley = {
@@ -52,8 +53,8 @@ ZoneAesthetics.Subs = {
 		family = "night",
 		mood = "dark, cyber, black-light",
 		signTheme = "neon",
-		accent = "Cyan",
-		palette = { "Cyan", "Purple", "Lime", "Ink", "Carpet" },
+		accent = "Purple",
+		palette = { "Purple", "Lime", "Magenta", "Ink", "Carpet" },
 		warmth = "cool",
 	},
 	partyBay = {
@@ -80,7 +81,7 @@ ZoneAesthetics.Subs = {
 		mood = "fast, sharp, competitive",
 		signTheme = "neon",
 		accent = "Cyan",
-		palette = { "Cyan", "Ink", "White", "Magenta" },
+		palette = { "Cyan", "Ink", "Pearl", "Magenta", "Wall" },
 		warmth = "cool",
 	},
 	sportsCourt = {
@@ -88,8 +89,8 @@ ZoneAesthetics.Subs = {
 		family = "night",
 		mood = "clean, bright, athletic",
 		signTheme = "neon",
-		accent = "Cyan",
-		palette = { "Cyan", "White", "Sun", "Wall" },
+		accent = "Orange",
+		palette = { "Orange", "Pearl", "Sun", "Trim", "Wall" },
 		warmth = "cool",
 	},
 	prizeHall = {
@@ -98,7 +99,7 @@ ZoneAesthetics.Subs = {
 		mood = "warm neon, rewarding, spotlit prizes, a destination",
 		signTheme = "neon",
 		accent = "Coral",
-		palette = { "Coral", "Peach", "Pink", "Teal", "Carpet", "Wall", "Trim", "Ink", "HoneyWood" },
+		palette = { "Coral", "Peach", "Pink", "Plum", "Carpet", "Wall", "Trim", "Ink", "Rosewood" },
 		warmth = "warm",
 	},
 	boardCafe = {
@@ -107,7 +108,7 @@ ZoneAesthetics.Subs = {
 		mood = "cosy, unhurried, lamp-lit",
 		signTheme = "neon",
 		accent = "Sun",
-		palette = { "WarmWood", "Sun", "Terrazzo", "Wall" },
+		palette = { "Sun", "Rosewood", "RosewoodLight", "Blush", "Wall" },
 		warmth = "warm",
 	},
 	diner = {
@@ -115,8 +116,8 @@ ZoneAesthetics.Subs = {
 		family = "daylight",
 		mood = "retro diner, sweet, bright",
 		signTheme = "neon",
-		accent = "DinerRed",
-		palette = { "DinerRed", "MallTeal", "Terrazzo", "White", "Sun" },
+		accent = "Coral",
+		palette = { "Coral", "CoralDeep", "Pearl", "Lilac", "Violet", "Peach" },
 		warmth = "warm",
 	},
 	showJam = {
@@ -125,7 +126,7 @@ ZoneAesthetics.Subs = {
 		mood = "glam, musical, spotlit",
 		signTheme = "neon",
 		accent = "Purple",
-		palette = { "Purple", "Magenta", "Cyan", "Trim", "Ink" },
+		palette = { "Purple", "Magenta", "Plum", "Trim", "Ink" },
 		warmth = "cool",
 	},
 	skyClimb = {
@@ -134,7 +135,7 @@ ZoneAesthetics.Subs = {
 		mood = "high, cool, night sky",
 		signTheme = "neon",
 		accent = "Lime",
-		palette = { "Lime", "Teal", "Wall", "Ink", "White" },
+		palette = { "Lime", "Purple", "Wall", "Ink", "Pearl" },
 		warmth = "cool",
 	},
 	backHall = {
@@ -151,8 +152,8 @@ ZoneAesthetics.Subs = {
 		family = "daylight",
 		mood = "welcoming, first impression, mall at dusk",
 		signTheme = "neon",
-		accent = "MallTeal",
-		palette = { "MallTeal", "Terrazzo", "Magenta", "Wall" },
+		accent = "Magenta",
+		palette = { "Magenta", "Lilac", "LilacDeep", "Pearl", "Violet", "Wall" },
 		warmth = "neutral",
 	},
 	mogStage = {
@@ -161,7 +162,7 @@ ZoneAesthetics.Subs = {
 		mood = "film set, spectacle, spotlit",
 		signTheme = "neon",
 		accent = "Magenta",
-		palette = { "Magenta", "Cyan", "Purple", "Ink", "Trim" },
+		palette = { "Magenta", "Purple", "Ink", "Trim", "Cyan" },
 		warmth = "cool",
 	},
 }

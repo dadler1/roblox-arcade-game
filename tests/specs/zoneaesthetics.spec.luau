@@ -48,7 +48,7 @@ return function(t)
 	local Zones = t.load("src/shared/ZoneAesthetics.luau")
 	local layout = t.load("src/shared/VenueLayout.luau").get("redesign")
 	local SignStyle = t.load("src/shared/SignStyle.luau")
-	local VenueStyle = t.load("src/shared/VenueStyle.luau")
+	local VenuePalette = t.load("src/shared/VenuePalette.luau")
 
 	local known = {}
 	for _, theme in Zones.SignThemes do
@@ -119,9 +119,7 @@ return function(t)
 	for group, names in Zones.Tokens do
 		for _, n in names do
 			tokens[n] = true
-			if group == "VenueStyle" then
-				t.check("VenueStyle has the token " .. n, VenueStyle[n] ~= nil)
-			end
+			t.check(group .. " token " .. n .. " is a VenuePalette token", VenuePalette.color(n) ~= nil)
 		end
 	end
 	for id, sub in Zones.Subs do

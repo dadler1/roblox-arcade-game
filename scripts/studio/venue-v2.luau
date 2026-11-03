@@ -51,29 +51,33 @@ local function loadModules()
 	temp.Name = "VenueV2Temp"
 	temp.Parent = ServerStorage
 	local server = ServerScriptService.Server
-	for _, source in {
-		server.VenueV2,
-		server.Venue,
-		server.ArcadeUpgrade,
-		server.QuestBoardBuild,
-		server.VenueKit,
-		server.ArenaDress,
-		server.ArcadeDress,
-		server.PrizeHallDress,
-		server.LobbyDress,
-		server.SignPlate,
-		ReplicatedStorage.Shared.ArcadeDressPlan,
-		ReplicatedStorage.Shared.ArcadeSignPlan,
-		ReplicatedStorage.Shared.PrizeHallPlan,
-		ReplicatedStorage.Shared.LobbyPlan,
-		ReplicatedStorage.Shared.SignStyle,
-		ReplicatedStorage.Shared.VenueBlockout,
-		ReplicatedStorage.Shared.ArenaKitPlan,
-		ReplicatedStorage.Shared.CrowdPlan,
-		ReplicatedStorage.Shared.CrowdMotion,
-		ReplicatedStorage.Shared.Config,
-		ReplicatedStorage.Shared.VenueLayout,
-	} do
+	for _, source in
+		{
+			server.VenueV2,
+			server.Venue,
+			server.ArcadeUpgrade,
+			server.QuestBoardBuild,
+			server.VenueKit,
+			server.ArenaDress,
+			server.ArcadeDress,
+			server.PrizeHallDress,
+			server.LobbyDress,
+			server.SignPlate,
+			ReplicatedStorage.Shared.ArcadeDressPlan,
+			ReplicatedStorage.Shared.ArcadeSignPlan,
+			ReplicatedStorage.Shared.PrizeHallPlan,
+			ReplicatedStorage.Shared.LobbyPlan,
+			ReplicatedStorage.Shared.VenuePalette,
+			ReplicatedStorage.Shared.VenueStyle,
+			ReplicatedStorage.Shared.SignStyle,
+			ReplicatedStorage.Shared.VenueBlockout,
+			ReplicatedStorage.Shared.ArenaKitPlan,
+			ReplicatedStorage.Shared.CrowdPlan,
+			ReplicatedStorage.Shared.CrowdMotion,
+			ReplicatedStorage.Shared.Config,
+			ReplicatedStorage.Shared.VenueLayout,
+		}
+	do
 		source:Clone().Parent = temp
 	end
 	-- The fresh layout goes to the build as an override (the plugin's cached VenueLayout may be stale).
@@ -132,7 +136,16 @@ local function describe(V2, root)
 			fanCount += 1
 		end
 	end
-	table.insert(out, ("arena (MogArena_Staged): %d parts incl. %d fans (%d without the crowd), %d lights, Dress model: %s"):format(arenaParts, fanCount, arenaParts - fanCount, arenaLights, tostring(arena and arena:FindFirstChild("Dress") ~= nil)))
+	table.insert(
+		out,
+		("arena (MogArena_Staged): %d parts incl. %d fans (%d without the crowd), %d lights, Dress model: %s"):format(
+			arenaParts,
+			fanCount,
+			arenaParts - fanCount,
+			arenaLights,
+			tostring(arena and arena:FindFirstChild("Dress") ~= nil)
+		)
+	)
 	-- The Arcade without the arena (budget: 1,900 parts, 18 lights), the cabinet shells and the dressing (VR4).
 	local aParts, aLights, shells, dressParts = 0, 0, 0, 0
 	for _, d in if root:FindFirstChild("Arcade") then root.Arcade:GetDescendants() else {} do
@@ -149,7 +162,10 @@ local function describe(V2, root)
 			end
 		end
 	end
-	table.insert(out, ("Arcade without the arena: %d parts (%d of them ArcadeDress), %d lights; %d station shells with a Look"):format(aParts, dressParts, aLights, shells))
+	table.insert(
+		out,
+		("Arcade without the arena: %d parts (%d of them ArcadeDress), %d lights; %d station shells with a Look"):format(aParts, dressParts, aLights, shells)
+	)
 	local missing = V2.missing(root, layout)
 	table.insert(out, if #missing == 0 then "names: every required name is there" else "MISSING: " .. table.concat(missing, ", "))
 	return out
@@ -189,7 +205,13 @@ elseif MODE == "build" then
 		existing:Destroy()
 	end
 	local started = os.clock()
-	local was = { arena = Config.Venue.DressArena, stations = Config.Venue.DressStations, arcade = Config.Venue.DressArcade, hall = Config.Venue.DressPrizeHall, lobby = Config.Venue.DressLobby }
+	local was = {
+		arena = Config.Venue.DressArena,
+		stations = Config.Venue.DressStations,
+		arcade = Config.Venue.DressArcade,
+		hall = Config.Venue.DressPrizeHall,
+		lobby = Config.Venue.DressLobby,
+	}
 	Config.Venue.DressArena = DRESS_ARENA
 	Config.Venue.DressStations = DRESS_STATIONS
 	Config.Venue.DressArcade = DRESS_ARCADE

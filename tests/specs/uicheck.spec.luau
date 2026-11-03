@@ -25,7 +25,7 @@ local function btn(id, name, w, h, extra)
 		bgTransparency = 0,
 		text = "Spin",
 		font = "FredokaOne",
-		textColor = { 40, 30, 10 },
+		textColor = { 11, 9, 20 },
 		textTransparency = 0,
 		fontPx = 26,
 	}
@@ -142,21 +142,34 @@ return function(t)
 	-- The token list matches the source of truth ---------------------------------------------------------
 	t.test("ui-tokens.json equals UI.Colors, Config.RarityColors and Config.UIKit", function()
 		local ui = fs.readFile("src/client/UI.luau")
+		local Palette = t.load("src/shared/VenuePalette.luau")
 		local block = ui:match("UI%.Colors = (%b{})") or ""
+		local function rgb(c)
+			return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+		end
+		-- Every UI colour is a VenuePalette token (`Name = Palette.Token` or `Palette.Semantic.Name`), except pure white.
 		local seen = 0
-		for name, r, g, b in block:gmatch("(%w+)%s*=%s*Color3%.fromRGB%((%d+),%s*(%d+),%s*(%d+)%)") do
+		for name, ref in block:gmatch("(%w+)%s*=%s*Palette%.([%w%.]+)") do
 			seen += 1
+			local color
+			if ref:sub(1, 9) == "Semantic." then
+				color = Palette.Semantic[ref:sub(10)]
+			else
+				color = Palette.color(ref)
+			end
+			t.check("UI." .. name .. " names a palette token (" .. ref .. ")", color ~= nil)
 			local token = tokens.palette[name]
 			t.check("palette has " .. name, token ~= nil)
-			if token then
-				t.deepEqual("palette " .. name, token, { tonumber(r), tonumber(g), tonumber(b) })
+			if token and color then
+				t.deepEqual("palette " .. name, token, rgb(color))
 			end
 		end
 		t.check("UI.Colors was read (" .. seen .. " colours)", seen >= 20)
+		t.deepEqual("White is pure white", tokens.palette.White, { 255, 255, 255 })
 		local config = fs.readFile("src/shared/Config.luau")
 		local rarity = config:match("Config%.RarityColors = (%b{})") or ""
-		for name, r, g, b in rarity:gmatch("(%w+)%s*=%s*Color3%.fromRGB%((%d+),%s*(%d+),%s*(%d+)%)") do
-			t.deepEqual("rarity " .. name, tokens.palette["Rarity" .. name], { tonumber(r), tonumber(g), tonumber(b) })
+		for name, ref in rarity:gmatch("(%w+)%s*=%s*Palette%.Semantic%.(%w+)") do
+			t.deepEqual("rarity " .. name, tokens.palette["Rarity" .. name], rgb(Palette.Semantic[ref]))
 		end
 		t.equal("minTap", tokens.minTap, tonumber(config:match("MinTap = (%d+)")))
 		t.equal("minText", tokens.minText, tonumber(config:match("MinText = (%d+)")))

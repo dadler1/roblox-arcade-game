@@ -21,7 +21,8 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
-local VenueStyle = require(game.ReplicatedStorage.Shared.VenueStyle)
+local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
+local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 local QuestBoardBuild = require(script.Parent.QuestBoardBuild)
 
@@ -469,8 +470,8 @@ local PRIZE = Vector3.new(-45, 0, 125) -- the stage's centre in the lobby
 local WHEEL_VERSION = 3
 local WHEEL_RADIUS = 8.2 -- the gold disc; the wedges sit just inside it
 local WHEEL_SEGMENTS = Config.WheelArt.Segments -- as in the spin menu
-local WHEEL_LIGHT = Color3.fromRGB(82, 77, 96) -- the spin menu's two tones; they never map to rarity
-local WHEEL_DARK = Color3.fromRGB(44, 40, 58)
+local WHEEL_LIGHT = Palette.Violet -- the two neutral tones; they never map to rarity
+local WHEEL_DARK = Palette.Trim
 
 -- A flat triangle from two WedgeParts, `thickness` deep along the plane's normal.
 local function triangle(parent: Instance, a: Vector3, b: Vector3, c: Vector3, thickness: number, color: Color3)
@@ -516,7 +517,7 @@ function Venue.buildPrizeWheel(corner: Model)
 		"Hub",
 		Vector3.new(0.8, 3.2, 3.2),
 		center * CFrame.new(0, 0, 0.9) * CFrame.Angles(0, math.rad(90), 0),
-		if Config.VenueWheel.FaceDecal then Color3.fromRGB(47, 184, 172) else Color3.fromRGB(240, 210, 90), -- teal with the printed face
+		if Config.VenueWheel.FaceDecal then Palette.Cyan else Palette.Gold, -- a small cyan hub with the printed face (glow colour, small)
 		Enum.Material.Metal
 	)
 	hub.Shape = Enum.PartType.Cylinder
@@ -526,7 +527,7 @@ function Venue.buildPrizeWheel(corner: Model)
 		"Outline",
 		Vector3.new(0.4, WHEEL_RADIUS * 2.12, WHEEL_RADIUS * 2.12),
 		center * CFrame.new(0, 0, -0.5) * CFrame.Angles(0, math.rad(90), 0),
-		Color3.fromRGB(40, 30, 60)
+		Palette.Wall
 	).Shape =
 		Enum.PartType.Cylinder
 	local rim = deco(
@@ -534,7 +535,7 @@ function Venue.buildPrizeWheel(corner: Model)
 		"Rim",
 		Vector3.new(0.5, WHEEL_RADIUS * 2, WHEEL_RADIUS * 2),
 		center * CFrame.new(0, 0, -0.2) * CFrame.Angles(0, math.rad(90), 0),
-		if Config.VenueWheel.FaceDecal then Color3.fromRGB(205, 212, 224) else Color3.fromRGB(240, 190, 70), -- chrome, so the gold Legendary flash reads
+		if Config.VenueWheel.FaceDecal then Palette.Steel else Palette.Gold, -- chrome, so the gold Legendary flash reads
 		Enum.Material.Metal
 	)
 	rim.Shape = Enum.PartType.Cylinder
@@ -561,7 +562,7 @@ function Venue.buildPrizeWheel(corner: Model)
 		"Pointer",
 		Vector3.new(1.2, 2, 0.6),
 		CFrame.new(PRIZE + Vector3.new(0, 13 + WHEEL_RADIUS + 0.8, -3.2)) * CFrame.Angles(0, 0, math.rad(45)),
-		if Config.VenueWheel.FaceDecal then Color3.fromRGB(47, 184, 172) else Color3.fromRGB(235, 60, 60), -- teal, never red against a gold flash
+		if Config.VenueWheel.FaceDecal then Palette.Cyan else Palette.Coral, -- a small cyan pointer, never red against a gold flash
 		Enum.Material.SmoothPlastic
 	)
 	local glow = deco(corner, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(PRIZE + Vector3.new(0, 13, 4)), Color3.new())
@@ -1540,7 +1541,7 @@ local function arcadeLookStep1(arcade: Instance)
 		fills.Parent = arcade
 	end
 
-	-- Floor LEDs: short cyan dashes every 25 studs around the main loop. Not collidable,
+	-- Floor LEDs: short magenta dashes every 25 studs around the main loop. Not collidable,
 	-- so the regulars' legs ignore them.
 	if not arcade:FindFirstChild("FloorLEDs") then
 		local leds = Instance.new("Folder")
@@ -1551,7 +1552,7 @@ local function arcadeLookStep1(arcade: Instance)
 				"FloorLED",
 				if dash.alongX then Vector3.new(12, 0.1, 0.5) else Vector3.new(0.5, 0.1, 12),
 				CFrame.new(dash.x, 0.17, dash.z),
-				VenueStyle.Cyan,
+				VenueStyle.Magenta, -- the loop LEDs are magenta (the palette's primary neon), not cyan
 				Enum.Material.Neon
 			)
 		end
