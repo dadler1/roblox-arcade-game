@@ -777,18 +777,18 @@ function Menus.openShop()
 				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight:Lerp(UI.Colors.Secondary, 0.35), UI.Colors.PanelLight) }),
 			})
 			-- the art: a fan of white tickets, one more for the bigger pack
-			local fan = if order >= 2 then 3 else 2
+			local fan = math.min(order, 3) -- one ticket for the small pack, two for the next: side by side, never overlapping
 			local art =
-				UI.make("Frame", { Name = "Art", Size = UDim2.fromOffset(64, 48), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = row })
+				UI.make("Frame", { Name = "Art", Size = UDim2.fromOffset(76, 48), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = row })
 			for i = 1, fan do
 				local ticket = DrawnIcons.draw(art, "ticket", 34, UI.Colors.White)
 				ticket.AnchorPoint = Vector2.new(0.5, 0.5)
-				ticket.Position = UDim2.new(0.5, (i - (fan + 1) / 2) * 14, 0.5, 0)
-				ticket.Rotation = (i - (fan + 1) / 2) * 16
+				ticket.Position = UDim2.new(0.5, (i - (fan + 1) / 2) * 36, 0.5, 0)
+				ticket.Rotation = if i % 2 == 1 then -6 else 6
 			end
 			local name = UI.label({
-				Position = UDim2.fromOffset(72, 0),
-				Size = UDim2.new(0.6, -72, 0.55, 0),
+				Position = UDim2.fromOffset(88, 0),
+				Size = UDim2.new(0.6, -88, 0.55, 0),
 				Text = product.name,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 24,
@@ -797,8 +797,8 @@ function Menus.openShop()
 			})
 			UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, Parent = name })
 			UI.label({
-				Position = UDim2.new(0, 72, 0.55, 0),
-				Size = UDim2.new(0.6, -72, 0.45, 0),
+				Position = UDim2.new(0, 88, 0.55, 0),
+				Size = UDim2.new(0.6, -88, 0.45, 0),
 				Text = ("+%s tickets"):format(UI.formatNumber(product.tickets or 0)),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = UI.Colors.Text,
