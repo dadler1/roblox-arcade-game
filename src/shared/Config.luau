@@ -857,6 +857,16 @@ Config.WheelSpin = {
 	MessageSeconds = 3, -- a notice in the title plate stays this long
 }
 
+-- The game shell (client/GameShell, shared/GameLayout, shared/LeaveConfirm; card games-ui-overhaul, slice GS0).
+Config.GameShell = {
+	ConfirmSeconds = 3, -- Leave, once tapped, waits this long for a second tap (D4: two taps)
+	ConfirmGuard = 0.4, -- a second tap sooner than this is ignored: a double tap is not a confirm
+	UrgentSeconds = 5, -- the turn ring goes red and ticks in the last seconds of your own turn
+	MaxFlashHz = 3, -- nothing on a game screen blinks faster (WCAG 2.3.1)
+	TurnBulbs = 10, -- bulbs in a turn ring
+	TrailDots = 8, -- pooled trail dots per ball
+}
+
 -- The prize wheel in the lobby turns when anyone in the server spins (at most
 -- once per MinSeconds); it never shows who spun or what they won.
 Config.VenueWheel = {
