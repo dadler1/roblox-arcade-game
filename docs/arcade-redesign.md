@@ -470,7 +470,8 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 | Budget | Cap | Measured | Pass | Where it is counted |
 | --- | --- | --- | --- | --- |
 | BaseParts, whole venue | 5,000 | 4,533 | 1 | `venue_parts` |
-| Arcade parts (without the arena) | 1,900 | 1,881 (+28 for the reserved pads' lit insets; 19 spare) | 1 | `arcade_parts` |
+| Arcade parts (without the arena and the pad insets) | 1,900 | 1,853 (47 spare) | 1 | `arcade_parts` |
+| Reserved pads' lit insets (`Arcade/PadInsets`, one per reserved slot, 6 claw ones removed by the Prize Hall dressing) | 30 | 28 | 1 | `padinsets_parts` |
 | Arena parts / crowd | 500 / 160 | 432 / 159 | 1 | `arena_parts`, `crowd_parts` |
 | Lobby / Food Court / Board Cafe | 500 / 250 / 300 | 372 / 128 / 257 | 1 | `lobby_parts` and the rest |
 | Show Lounge / Jam Rooms / Sky Climb / Back Hall | 380 / 200 / 210 / 60 | 157 / 137 / 105 / 42 | 1 | `showlounge_parts` and the rest |

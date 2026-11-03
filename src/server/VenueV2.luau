@@ -832,7 +832,7 @@ local function buildSlots(ctx: Ctx, root: Folder)
 		base.Color = Palette.Trim
 		local fpw, fpd = fp.w, fp.back + fp.front
 		local inset = Venue.deco(
-			base.Parent,
+			folderAt(root, VenueBlockout.ARCADE .. "/" .. VenueBlockout.PAD_INSETS), -- not in the pad's zone folder: the budget audit counts them apart from the Arcade
 			"Lit_" .. slot.name,
 			Vector3.new(fpw - 1.2, 0.05, fpd - 1.2),
 			base.CFrame * CFrame.new(0, 0.125, 0),

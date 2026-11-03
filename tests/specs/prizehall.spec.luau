@@ -574,6 +574,10 @@ return function(t)
 		)
 		t.check("and is a plain dark platform (the hall is dim like the arcade)", plate ~= nil and plate.Transparency == 0 and plate.Color.R < 0.5)
 	end
+	for i = 1, 6 do
+		t.check("the lit inset of Reserved_Claw_" .. i .. " is gone", root.Arcade.PadInsets:FindFirstChild("Lit_Reserved_Claw_" .. i) == nil)
+	end
+	t.equal("the other 22 insets stay", #root.Arcade.PadInsets:GetChildren(), 22)
 	local wheelBox = root.Zones.BO_PrizeHall:FindFirstChild("Landmark_PrizeWheels")
 	t.check("the blockout's wheel box goes invisible and stops colliding", wheelBox ~= nil and wheelBox.Transparency == 1 and not wheelBox.CanCollide)
 	for _, name in { "Landmark_PhotoBooth1", "Landmark_PhotoBooth2" } do

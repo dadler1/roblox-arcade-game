@@ -332,7 +332,8 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 			plate.Transparency = 0
 			plate.Material = SMOOTH
 		end
-		local lit = hallFolder:FindFirstChild("Lit_" .. c.name) -- VenueV2's lit inset on a reserved plate: the claw slots keep their plain platform
+		local insets = arcade:FindFirstChild("PadInsets") -- VenueBlockout.PAD_INSETS: VenueV2's lit insets on the reserved plates; the claw slots keep their plain platform
+		local lit = insets and insets:FindFirstChild("Lit_" .. c.name)
 		if lit then
 			lit:Destroy()
 		end

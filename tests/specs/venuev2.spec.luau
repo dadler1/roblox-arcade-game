@@ -374,6 +374,18 @@ return function(t)
 		local base = findPath(root, B.slotFolder(slot) .. "/" .. slot.name)
 		t.check(slot.name .. " sits on its zone's floor", base ~= nil and math.abs(base.CFrame.Position.Y - (slot.cf.y + 0.2)) < 1e-3)
 	end
+	-- The lit insets of the reserved pads live in Arcade/PadInsets (their own budget row, `padinsets_parts`), one per slot.
+	local insetFolder = findPath(root, "Arcade/" .. B.PAD_INSETS)
+	t.check("the pad insets have a folder in the Arcade", insetFolder ~= nil)
+	t.equal("one lit inset per reserved slot, all in it", insetFolder and #insetFolder:GetChildren() or -1, #layout.reserved)
+	for _, slot in layout.reserved do
+		t.check(slot.name .. " has its inset in the folder, not in its zone", insetFolder ~= nil and insetFolder:FindFirstChild("Lit_" .. slot.name) ~= nil)
+	end
+	for _, d in findPath(root, "Arcade"):GetDescendants() do
+		if string.sub(d.Name, 1, 4) == "Lit_" then
+			t.check(d.Name .. " is under Arcade/PadInsets", d.Parent == insetFolder)
+		end
+	end
 	local pad = findPath(root, "Arcade/MogArena_Staged/ChallengePad")
 	t.check("the challenge pad is not tagged while staged", not hasTag(pad, Config.Venue.ChallengePadTag))
 	t.check(

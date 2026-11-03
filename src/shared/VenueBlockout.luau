@@ -26,6 +26,7 @@ local VenueBlockout = {}
 VenueBlockout.ARENA = "MogArena" -- the arena group TournamentService looks for, a direct child of the Arcade
 VenueBlockout.STAGED_ARENA = "MogArena_Staged" -- its name while staged, so MogService's recursive search ignores it
 VenueBlockout.ARCADE = "Arcade" -- the folder RegularService and TournamentService read stations and the arena from
+VenueBlockout.PAD_INSETS = "PadInsets" -- Arcade/PadInsets: the lit insets of the reserved pads, a parts-budget row of their own (`padinsets_parts`)
 
 local EPS = 1e-6
 
