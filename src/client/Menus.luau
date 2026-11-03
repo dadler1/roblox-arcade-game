@@ -16,6 +16,7 @@ local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
 local Snacks = require(Shared.Snacks)
 local State = require(script.Parent.State)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local UI = require(script.Parent.UI)
 local WheelMenu = require(script.Parent.WheelMenu)
 local WheelRules = require(Shared.WheelRules)
@@ -780,17 +781,10 @@ function Menus.openShop()
 			local art =
 				UI.make("Frame", { Name = "Art", Size = UDim2.fromOffset(64, 48), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = row })
 			for i = 1, fan do
-				local ticket = UI.icon("ticket", 30)
+				local ticket = DrawnIcons.draw(art, "ticket", 34, UI.Colors.White)
 				ticket.AnchorPoint = Vector2.new(0.5, 0.5)
 				ticket.Position = UDim2.new(0.5, (i - (fan + 1) / 2) * 14, 0.5, 0)
 				ticket.Rotation = (i - (fan + 1) / 2) * 16
-				if ticket:IsA("ImageLabel") then
-					ticket.ImageColor3 = UI.Colors.White
-				else
-					ticket.TextColor3 = UI.Colors.White
-				end
-				ticket.ZIndex = i + 1
-				ticket.Parent = art
 			end
 			local name = UI.label({
 				Position = UDim2.fromOffset(72, 0),

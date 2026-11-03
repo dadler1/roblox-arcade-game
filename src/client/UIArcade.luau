@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local ArcadeKit = require(Shared.ArcadeKit)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local Config = require(Shared.Config)
 local WheelArt = require(Shared.WheelArt)
 
@@ -391,18 +392,16 @@ return function(UI)
 				Active = false,
 				Parent = frame,
 			}, { UI.corner(g.disc), UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep) }) })
-			icon = UI.icon("ticket", math.floor(g.disc * 0.62 + 0.5))
+			-- drawn, not a text glyph: it is centred on the disc by construction (an emoji sits off to one side)
+			icon = DrawnIcons.draw(disc, "ticket", math.floor(g.disc * 0.7 + 0.5), C.OnAccent)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
-			icon.Parent = disc
 		else
-			icon = UI.icon("ticket", s.icon)
+			icon = DrawnIcons.draw(frame, "ticket", s.icon, C.OnAccent)
 			icon.AnchorPoint = Vector2.new(0, 0.5)
 			icon.Position = UDim2.new(0, pad, 0.5, 0)
-			icon.Parent = frame
 		end
 		icon.Name = "Icon"
-		setIconColor(icon, C.OnAccent)
 		local label = UI.make("TextLabel", {
 			Name = "Value",
 			Position = UDim2.fromOffset(numberX, 0),

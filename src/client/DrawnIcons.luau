@@ -4,19 +4,35 @@
 -- render in the game's fonts. Every icon is one Frame (`size` px square) built on a 20 unit grid; `DrawnIcons.draw` returns it.
 -- No emoji, no text, nothing that animates by itself.
 
-local UI = require(script.Parent.UI)
+-- (its own tiny constructor, like UI.make: this module is required by UIArcade, so it must not require UI)
+local function make(className: string, props: { [string]: any }, children: { Instance }?): any
+	local instance = Instance.new(className)
+	local parent = props.Parent
+	for key, value in props do
+		if key ~= "Parent" then
+			instance[key] = value
+		end
+	end
+	if children then
+		for _, child in children do
+			child.Parent = instance
+		end
+	end
+	instance.Parent = parent
+	return instance
+end
 
 local DrawnIcons = {}
 
 -- The kinds `draw` knows (a spec lists them, and the screens use only these names).
-DrawnIcons.Kinds = { "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star" }
+DrawnIcons.Kinds = { "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star", "ticket" }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing.
 function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Color3): Frame
-	local icon = UI.make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
+	local icon = make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
 	local u = size / 20
 	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?, round: boolean?)
-		UI.make("Frame", {
+		make("Frame", {
 			Name = name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(cx * u, cy * u),
@@ -26,10 +42,10 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 			BorderSizePixel = 0,
 			Active = false,
 			Parent = icon,
-		}, { UI.make("UICorner", { CornerRadius = UDim.new(if round == false then 0 else 0.5, 0) }) })
+		}, { make("UICorner", { CornerRadius = UDim.new(if round == false then 0 else 0.5, 0) }) })
 	end
 	local function ring(name: string, cx: number, cy: number, diameter: number, thickness: number)
-		UI.make("Frame", {
+		make("Frame", {
 			Name = name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(cx * u, cy * u),
@@ -37,7 +53,7 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 			BackgroundTransparency = 1,
 			Active = false,
 			Parent = icon,
-		}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UI.make("UIStroke", { Color = color, Thickness = math.max(2, thickness * u) }) })
+		}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }), make("UIStroke", { Color = color, Thickness = math.max(2, thickness * u) }) })
 	end
 	if kind == "back" then
 		bar("Shaft", 11.5, 10, 14, 3)
@@ -71,6 +87,46 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 		bar("Upper", 11.5, 5.6, 9, 3.2, -62)
 		bar("Lower", 8.5, 14.2, 9, 3.2, -62)
 		bar("Bar", 10, 10, 8, 3, 0)
+	elseif kind == "ticket" then
+		-- a ticket stub turned a little, drawn about the exact centre of its square so it sits in the middle of whatever holds it:
+		-- an outlined rounded body, a perforation of three dashes a third of the way in, and two notches punched out of the edges
+		local body = make("Frame", {
+			Name = "Body",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(17 * u, 11 * u),
+			Rotation = -18,
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = icon,
+		}, {
+			make("UICorner", { CornerRadius = UDim.new(0, math.max(2, 2.4 * u)) }),
+			make("UIStroke", { Color = color, Thickness = math.max(2, 1.9 * u) }),
+		})
+		for i, y in { 3.2, 5.5, 7.8 } do
+			make("Frame", {
+				Name = "Dash" .. i,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(5.6 * u, y * u),
+				Size = UDim2.fromOffset(math.max(2, 1.5 * u), math.max(2, 1.3 * u)),
+				BackgroundColor3 = color,
+				BorderSizePixel = 0,
+				Active = false,
+				Parent = body,
+			})
+		end
+		for i, x in { 0, 17 } do
+			make("Frame", {
+				Name = "Notch" .. i,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(x * u, 5.5 * u),
+				Size = UDim2.fromOffset(3.4 * u, 3.4 * u),
+				BackgroundColor3 = color,
+				BorderSizePixel = 0,
+				Active = false,
+				Parent = body,
+			}, { make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		end
 	elseif kind == "star" then
 		-- a pentagram: five chords, each from one point of a regular pentagon to the point two along
 		local points = {}
