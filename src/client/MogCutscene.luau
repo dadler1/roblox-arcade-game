@@ -28,6 +28,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
+local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local MogPedestals = require(Shared.MogPedestals)
@@ -185,7 +186,7 @@ local function riseStage(r: any, kind: string)
 		end
 		r.stage:rise("pick", stageCamera(r, "pick"), floorY, ctx.chest[3 - r.seat], { hints = r.hints, starAvailable = r.pick.available, heads = heads })
 	else
-		r.stage:rise("end", stageCamera(r, "end"), floorY, ctx.pair.Position, {})
+		r.stage:rise("end", stageCamera(r, "end"), floorY, ctx.pair.Position, { rematchHint = AuraRules.rematchHint(r.rematchTakes) })
 	end
 end
 
@@ -497,6 +498,7 @@ local function initMatch(r: any, msg: any)
 	mogsPlayed += 1
 	r.endingPlanned = false
 	r.canRematch = false
+	r.rematchTakes = nil
 	r.contexts = {}
 
 	r.stageFolder = Instance.new("Folder")
@@ -641,6 +643,9 @@ function MogCutscene.handle(msg: any)
 		end
 		schedule(r, MogScript.overPlan(msg, { mySeat = r.seat, names = r.names, endingPlanned = r.endingPlanned }))
 		r.endingPlanned = true
+	elseif kind == "rematchTake" then
+		-- Policy PA-2.4: the server's answer to "could a rematch still move aura?"; the Rematch pedestal's second line.
+		r.rematchTakes = msg.takes
 	elseif kind == "opponentRematch" then
 		if msg.yes then
 			r.signs:say(3 - r.seat, MogMoves.Callouts.RematchYes, "good", "line")

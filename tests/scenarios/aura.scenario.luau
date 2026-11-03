@@ -214,6 +214,7 @@ return function(t)
 		w:expectEqual("nothing was taken", pb.flex, 400 + A.LossBase)
 		w:expectEqual("the winner got the base", pa.flex, A.StartAura + A.WinBase)
 		w:expectEqual("no take was logged", #svc.AuraService.recentTakes(), 0)
+		w:expectEqual("with no take there is no rematch notice either", count(w, ann, "rematchTake") + count(w, bea, "rematchTake"), 0)
 	end)
 
 	-- Settings ------------------------------------------------------------------------------------------------------------------
@@ -307,6 +308,13 @@ return function(t)
 		)
 		w:advance(Config.MogCutscene.RematchSeconds + 20)
 
+		-- Policy PA-2.4: Ann took from Bea, and Ann now sits at the floor, so Bea has nothing to take back: the rematch pedestal says so.
+		local noteA, noteB = last(w, ann, "rematchTake"), last(w, bea, "rematchTake")
+		w:expect("both are told whether a rematch could take", noteA ~= nil and noteB ~= nil)
+		w:expectEqual("no take today for Ann", noteA and noteA.takes, false)
+		w:expectEqual("no take today for Bea", noteB and noteB.takes, false)
+		w:expect("the notice follows the result and comes before the exit", count(w, ann, "rematchTake") == 1 and count(w, bea, "rematchTake") == 1)
+
 		w:expectEqual("Ann: the start, the win base and 10% of 300", pa.flex, A.StartAura + A.WinBase + 30)
 		w:expectEqual("Bea: 300 less the take, plus the loss base", pb.flex, 300 - 30 + A.LossBase)
 		w:expectEqual("Bea's passive ledger is untouched by the take", pb.auraPassive >= 7000 and pb.auraPassive < 7000 + 2000, true)
@@ -340,6 +348,35 @@ return function(t)
 		w:expect("tickets did not move", Game.tickets(w, ann) == tickets[1] and Game.tickets(w, bea) == tickets[2])
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
+
+	scenario(
+		t,
+		"the rematch notice: the loser may win the rematch and take back, so it says no take today only when neither can",
+		{ isStudio = false },
+		function(w)
+			local _, Config = boot(w)
+			local A = Config.Aura
+			local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
+			local bea = Game.join(w, "Bea", { userId = 2, friends = friends(1) })
+			pickers(w, ann, bea)
+			setAura(w, "Ann", 300)
+			setAura(w, "Bea", 300)
+			local pa, pb = Game.profile(w, ann), Game.profile(w, bea)
+			start(w, ann, bea)
+			w:expect(
+				"the battle ends",
+				until_(w, function()
+					return count(w, ann, "rematchTake") > 0 and count(w, bea, "rematchTake") > 0
+				end, 200)
+			)
+			w:expectEqual("Ann took 30 from Bea", pa.flex, 300 + A.WinBase + 30)
+			w:expectEqual("and Bea can still win the rematch and take from Ann: Ann is told", last(w, ann, "rematchTake").takes, true)
+			w:expectEqual("Bea is told the same", last(w, bea, "rematchTake").takes, true)
+			w:advance(Config.MogCutscene.RematchSeconds + 20)
+			w:expectEqual("Bea kept 270 and the loss base", pb.flex, 300 - 30 + A.LossBase)
+			w:expect("no error", #w.scheduler.errors == 0)
+		end
+	)
 
 	scenario(t, "a pair takes once a day, a victim loses to three takes a day, and the floor holds, across a rejoin", { isStudio = false }, function(w)
 		local svc, Config = boot(w)
@@ -466,6 +503,8 @@ return function(t)
 			w:expectEqual(case[1] .. ": nothing was taken", pb.flex, 400 + A.LossBase)
 			w:expectEqual(case[1] .. ": the winner got the base only", pa.flex, A.StartAura + A.WinBase)
 			w:expectEqual(case[1] .. ": and no take was suffered", pb.auraLost.n, 0)
+			local note = last(w, ann, "rematchTake")
+			w:expect(case[1] .. ": a rematch is never said to take (PA-2.4)", note == nil or note.takes == false)
 			w:expect(case[1] .. ": the loser's aura is still shown", bea:GetAttribute("Aura") == pb.flex + math.floor(pb.auraPassive / 1000))
 		end
 		w:expect("no error", #w.scheduler.errors == 0)

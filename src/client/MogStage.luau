@@ -399,7 +399,8 @@ function MogStage:rise(kind: string, camera: any, floorY: number, target: Vector
 		end
 		item.hit, item.plinth, item.top, item.rim, item.focusRing = hit, plinth, top, rim, focusRing
 		local name = if kind == "pick" then MogMoves.Moves[id].name else (if id == "Rematch" then "Rematch" else "Done")
-		local hint = if kind == "pick" and options.hints then MogPedestals.hint(id) else nil
+		-- The pick pedestals carry the move hint early on; the Rematch pedestal says whether aura can still move (PA-2.4).
+		local hint = if kind == "pick" and options.hints then MogPedestals.hint(id) elseif id == "Rematch" then options.rematchHint else nil
 		item.stack, item.key, item.scale = buildStack(top, name, ICONS[id], hint)
 		table.insert(self.items, item)
 	end

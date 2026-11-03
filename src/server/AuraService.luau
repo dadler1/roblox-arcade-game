@@ -261,6 +261,27 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 	end
 end
 
+-- Policy PA-2.4: may the rematch these two are voting on still move aura? Call it after settlePlayers (the ledgers then hold the
+-- battle just played). nil while the take is off (nothing to say), false when neither player could take from the other, true
+-- otherwise. `canTake` is MogService's verdict on friends, blocks and Battles off, as for the battle itself.
+function AuraService.rematchTakes(a: Player, b: Player, canTake: boolean): boolean?
+	if AuraLedger.stakeText() == nil then
+		return nil
+	end
+	local pa, pb = DataService.get(a), DataService.get(b)
+	local keeps = pa ~= nil
+		and pb ~= nil
+		and DataService.canSave(a)
+		and DataService.canSave(b)
+		and not DataService.isLeaving(a)
+		and not DataService.isLeaving(b)
+	-- Asked at the latest moment the rematch can end (its vote window, a whole session and a minute to spare): the daily windows
+	-- only run out, never fill, so a record that will be gone by then is already counted as gone. "No take today" can then never
+	-- be followed by a take because a window ran out in between.
+	local lookahead = Config.MogCutscene.RematchSeconds + Config.AuraRooms.MaxSessionSeconds + 60
+	return AuraLedger.rematchTakes(pa, pb, a.UserId, b.UserId, canTake and keeps, os.time() + lookahead)
+end
+
 -- The pool of a regular NPC, made on first use (server memory only).
 local function poolFor(regularId: number, now: number)
 	local pool = pools[regularId]

@@ -817,11 +817,19 @@ local function settleAura(m: any, winnerId: number?, drawn: boolean, forfeit: bo
 		end
 		return
 	end
-	local canTake = false
-	if winnerId ~= nil and not drawn then
-		canTake = friendsCached(a.player, b.player) and not isBlockedPair(a.player, b.player) and not duelsOff(a.player) and not duelsOff(b.player)
-	end
+	local pairOk = friendsCached(a.player, b.player) and not isBlockedPair(a.player, b.player) and not duelsOff(a.player) and not duelsOff(b.player)
+	local canTake = pairOk and winnerId ~= nil and not drawn
 	AuraService.settlePlayers(a.player, b.player, if drawn then nil else winnerId, canTake, leaverId)
+	-- Policy PA-2.4: the rematch pedestal says whether this pair's rematch could still move aura (either way: the loser may win
+	-- the rematch). It follows `over` at once, long before the pedestals rise, and is read from the ledgers just settled.
+	if m.ending and m.ending.rematchUntil and not m.noRematch then
+		local takes = AuraService.rematchTakes(a.player, b.player, pairOk)
+		if takes ~= nil then
+			for _, part in m.parts do
+				send(part, { kind = "rematchTake", takes = takes })
+			end
+		end
+	end
 end
 
 local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?, startClock: number?, noResult: boolean?, why: string?)

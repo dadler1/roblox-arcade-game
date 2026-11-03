@@ -79,8 +79,8 @@ return function(t)
 
 	-- Policy words on the player-facing aura text (no wagering, no stealing).
 	do
-		local banned = { "bet", "wager", "stake", "gamble", "steal" }
-		local texts = { Config.Aura.StakeLine }
+		local banned = { "bet", "wager", "stake", "gamble", "steal", "rob", "loot", "destroy", "pwned" }
+		local texts = { Config.Aura.StakeLine, Config.Aura.RematchTakeHint, Config.Aura.RematchNoTakeHint }
 		for _, source in { chip, mog } do
 			for literal in source:gmatch('toast%("([^"]*)"') do
 				table.insert(texts, literal)

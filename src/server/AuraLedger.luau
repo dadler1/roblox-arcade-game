@@ -169,6 +169,22 @@ function AuraLedger.take(winner: Profile, loser: Profile, loserKey: string, now:
 	return granted
 end
 
+-- Could a rematch between these two still move aura? Read from the ledgers as they stand now (after the battle just settled),
+-- in BOTH directions: the first battle's loser may win the rematch and take from the other, so "no take today" is true only
+-- when neither direction can. Each direction is the take rule with the winner's room reduced by the rematch's own win base
+-- (the base is paid first). `canTake` is the caller's verdict on friends, blocks and Battles off. Changes nothing.
+function AuraLedger.rematchTakes(a: Profile, b: Profile, aId: number, bId: number, canTake: boolean, now: number): boolean
+	if not takeOn() or not canTake or a == nil or b == nil then
+		return false
+	end
+	local function direction(winner: Profile, loser: Profile, loserKey: string): boolean
+		local repeats, pairTook = AuraLedger.pairView(winner, loserKey, now)
+		local room = math.max(0, AuraLedger.battleRoom(winner, now) - AuraRules.battleAward("win", repeats))
+		return AuraRules.takeAmount(loser.flex, loser.auraBestBattle, AuraLedger.lostCount(loser, now), pairTook, room, "casualWin") > 0
+	end
+	return direction(a, b, tostring(bId)) or direction(b, a, tostring(aId))
+end
+
 -- A finished casual battle between two players. `winnerId` is nil for a draw. `canTake` is the caller's verdict on every
 -- server check (friends, blocks, Battles off, cool-down, rate limit); a draw never takes. A leaver (`leaverId`) is paid no
 -- base. The winner's base comes first (it counts against the battle cap the take must fit in), then the take from the

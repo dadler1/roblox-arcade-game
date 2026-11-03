@@ -509,6 +509,29 @@ return function(t)
 		)
 	end
 
+	-- The Rematch pedestal's second line (policy PA-2.4): the server's boolean picks the words, and the words stay inside the
+	-- policy: short enough for the pedestal, no betting words, no loss text.
+	do
+		local live, percent = A.TakeLive, A.TakePercent
+		A.TakeLive, A.TakePercent = true, 0.10
+		t.equal("a rematch that could take says so", AuraRules.rematchHint(true), A.RematchTakeHint)
+		t.equal("one that cannot reads (no take today)", AuraRules.rematchHint(false), "(no take today)")
+		t.equal("no answer from the server shows nothing", AuraRules.rematchHint(nil), nil)
+		t.equal("a forged value shows nothing", AuraRules.rematchHint("yes" :: any), nil)
+		A.TakePercent = 0
+		t.equal("with the kill switch the pedestal says nothing about a take", AuraRules.rematchHint(true), nil)
+		t.equal("...nor that there is none", AuraRules.rematchHint(false), nil)
+		A.TakeLive, A.TakePercent = live, percent
+		for _, text in { A.RematchTakeHint, A.RematchNoTakeHint } do
+			t.check(('"%s" is 4 words or fewer (the label with "Rematch" stays under 6)'):format(text), #text:split(" ") <= 4)
+			t.check(('"%s" fits a pedestal line (24 characters at most)'):format(text), #text <= 24)
+			local lower = text:lower()
+			for _, word in { "bet", "wager", "stake", "gamble", "steal", "rob", "loot", "destroy", "pwned", "lose", "lost", "loss" } do
+				t.check(('"%s" has no %s'):format(text, word), lower:find("%f[%a]" .. word .. "%f[%A]") == nil)
+			end
+		end
+	end
+
 	-- Aura is never an input to a battle result: nothing in the module takes a battle state, and the module requires
 	-- only Config (no Rules/ or Sim/).
 	do

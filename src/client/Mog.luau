@@ -77,6 +77,7 @@ local CUTSCENE_KINDS = {
 	skipped = true,
 	opponentSkip = true,
 	opponentRematch = true,
+	rematchTake = true,
 }
 
 local SLOT_LABELS = { Aura = "Flex", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }

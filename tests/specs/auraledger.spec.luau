@@ -72,6 +72,54 @@ return function(t)
 		t.check("a day later the pair can take again", r3.taken > 0)
 	end
 
+	-- The rematch notice (policy PA-2.4): could the next battle between the same two still move aura, in either direction?
+	do
+		local function after(aFlex: number, bFlex: number)
+			local a, b = profile(aFlex, aFlex), profile(bFlex, bFlex)
+			local r = AuraLedger.settleBattle(a, b, 1, 2, 1, true, nil, 1000)
+			return a, b, r
+		end
+		-- Ann took from Bea, so Ann cannot take from Bea again today; Bea can win the rematch and take from Ann.
+		local a, b, r = after(300, 300)
+		t.equal("the first battle took", r.taken, 30)
+		t.equal("the loser may win the rematch and take back: a take is possible", AuraLedger.rematchTakes(a, b, 1, 2, true, 1100), true)
+		-- ...but when the winner holds too little for the loser to take (at the floor), the pair is spent in both directions.
+		local a2, b2, r2 = after(A.StartAura, 300)
+		t.equal("a small winner took from the loser", r2.taken, 30)
+		t.equal("and now sits at the floor", a2.flex, A.StartAura + A.WinBase + 30)
+		t.equal("no take today: the winner's pair is spent and the loser has nothing to take", AuraLedger.rematchTakes(a2, b2, 1, 2, true, 1100), false)
+		-- Nobody could be taken from in the first battle, but the winner now holds enough for the loser to take in the rematch.
+		local a3, b3, r3 = after(200, A.StartAura)
+		t.equal("a poor loser lost nothing", r3.taken, 0)
+		t.equal("the poor loser could take from the rich winner in the rematch", AuraLedger.rematchTakes(a3, b3, 1, 2, true, 1100), true)
+		-- Two small ledgers: nothing to take in either direction.
+		local a4, b4 = after(A.StartAura, A.StartAura)
+		t.equal("two small ledgers: no take today", AuraLedger.rematchTakes(a4, b4, 1, 2, true, 1100), false)
+		-- The caller's verdict (friends, blocks, Battles off) and the winner's cap.
+		t.equal("a pair that cannot take has no take today", AuraLedger.rematchTakes(a, b, 1, 2, false, 1100), false)
+		local capA, capB = profile(300, 300), profile(300, 300)
+		capA.flexToday = { t = 1000, earned = A.BattleDailyCap }
+		capB.flexToday = { t = 1000, earned = A.BattleDailyCap }
+		t.equal("two players at the daily cap cannot take from each other", AuraLedger.rematchTakes(capA, capB, 1, 2, true, 1100), false)
+		-- The win base is paid before a take, so a winner whose base uses up the rest of the cap cannot take either.
+		local nearA, nearB = profile(300, 300), profile(300, 300)
+		nearA.flexToday = { t = 1000, earned = A.BattleDailyCap - A.WinBase }
+		nearB.flexToday = { t = 1000, earned = A.BattleDailyCap - A.WinBase }
+		t.equal("two winners whose base would fill the cap cannot take", AuraLedger.rematchTakes(nearA, nearB, 1, 2, true, 1100), false)
+		-- One of them with room is enough.
+		t.equal("one player with room can take", AuraLedger.rematchTakes(nearA, profile(300, 300), 1, 2, true, 1100), true)
+		-- A day later the pair is fresh again.
+		t.equal("a day later a take is possible again", AuraLedger.rematchTakes(a2, b2, 1, 2, true, 1000 + DAY + 10), true)
+		-- It reads the ledgers and changes none of them.
+		local flexA, flexB, lost = a.flex, b.flex, b.auraLost and b.auraLost.n
+		AuraLedger.rematchTakes(a, b, 1, 2, true, 1100)
+		t.check("asking changes no ledger", a.flex == flexA and b.flex == flexB and (b.auraLost and b.auraLost.n) == lost)
+		-- The kill switch: no take, so no notice of one.
+		with("TakePercent", 0, function()
+			t.equal("with the kill switch no rematch takes", AuraLedger.rematchTakes(a, b, 1, 2, true, 1100), false)
+		end)
+	end
+
 	-- The most one battle moves is the base plus 50.
 	do
 		local w, l = profile(10), profile(2000, 2000)

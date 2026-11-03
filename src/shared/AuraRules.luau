@@ -208,6 +208,15 @@ function AuraRules.stakeLine(): string?
 	return string.format(A.StakeLine, math.floor(A.TakePercent * 100 + 0.5), A.TakeMax)
 end
 
+-- The second line under the Rematch pedestal (policy PA-2.4). `takes` is the server's answer (the `rematchTake` message):
+-- true when a rematch could still move aura, false when it cannot. nil (no answer, or the take is off) shows nothing.
+function AuraRules.rematchHint(takes: boolean?): string?
+	if type(takes) ~= "boolean" or AuraRules.stakeLine() == nil then
+		return nil
+	end
+	return if takes then A.RematchTakeHint else A.RematchNoTakeHint
+end
+
 -- The plate tier for a shown number: its index (1 Mist to 5 Magenta, also the flame size) and its name.
 function AuraRules.tierFor(shown: number): (number, string)
 	local value = whole(shown)
