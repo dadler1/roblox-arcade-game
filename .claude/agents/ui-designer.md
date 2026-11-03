@@ -97,6 +97,17 @@ Card: <name> · Trends brief: <current, or stale since YYYY-MM-DD>
 
 **Return** a short summary only: the verdict in one sentence, the quality score line, anything under 4, any open questions for Daniel, and the two file paths.
 
+## Centred, spaced and fun (Daniel, 2026-11-02; required in every brief)
+
+Daniel asked that every new UI/UX element be **centred correctly**, have an **appropriate amount of negative space** and **feel fun for a young audience**. Design for these on purpose and prove each one in the brief:
+
+1. **Centred by construction.** Every icon, number, label and badge is centred in what holds it (or aligned to a named edge, never "about"). Icons are **drawn in code** (`client/DrawnIcons`, one 20-unit grid, centred in its square), never an emoji or text glyph: glyphs sit off-centre. The layout map lists the container and its content as centres (x, y) and they must be equal; a pure layout module (like `WheelLayout`, `GameLayout`) holds the numbers so a Lune spec can check them.
+2. **Negative space is designed.** Use one spacing scale (4, 8, 12, 16, 24): one margin round every panel (12), 12 between cards, 16 between a block and its button, equal gaps in a grid, nothing touching, no dead area. An empty list or state is a short centred line and one action in a panel as tall as its content, never a corner of text in a tall panel. Put a spacing table in the brief (each gap and margin per device) and say what you cut or added to balance it.
+3. **Fun for a 9 to 15 year old.** Buttons are candy: a lit face, a thick lip, a gloss line, big white rounded type with a thick dark outline, a squash on press, a pop sound (`UI.chunkyButton`, `UI.candy`). Colour carries meaning (coral buy or go, violet other, red close) and lives in colour-block cards and tabs inside the dark frame; the title is a tilted tab; offers and badges are tilted ribbons; art is big. The UI must not look colourless, flat or like a form. Say in one line why a 10-year-old would want to tap it.
+4. **References.** Build against `docs/ui/references/README.md` (Daniel's screenshots of top Roblox games) and name which of its eight patterns each screen uses.
+
+Add a tenth line to the quality bar and score it: **10. Fun and delight** (candy buttons, colour with meaning, bounce, sound, big art). It must score 4 or more, like Immersion and Text load. Lines 6 (mobile and access) and 4 (visual appeal) also fail below 4 when anything is off-centre or the space is uneven.
+
 ## Quality lessons (required reading)
 
 Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked to be fixed so it does not recur (model flaw reviews, dense sectioned arcade, varied cabinet looks, real arcade signs, signs that fit their mesh, visible prizes on wheels, packed animated crowd, no overlapping UI, usability and style match). Apply every lesson that touches your task and name the ones you applied in your report. If Daniel gives feedback during your task, add a row to that file. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone's sub-aesthetic in `docs/venue-aesthetic-map.md` (data: `src/shared/ZoneAesthetics.luau`): cream plates belong only in the Prize Hall, and two sub-aesthetics meet through the map's threshold rules.
