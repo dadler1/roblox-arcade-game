@@ -92,11 +92,12 @@ return function(t)
 		for _, case in cases do
 			local name, prefix, values = case[1], case[2], case[3]
 			local s = kit.Stubs[name]
-			local pad = math.floor(s.h * 0.17 + 0.5)
-			local numberX = pad + s.icon + 6
+			local style = if name == "big" then "gold" else "chip"
 			for _, tearOff in { false, true } do
-				local perfX = math.floor(s.w * (if tearOff then 0.762 else 0.857) + 0.5)
-				local clear = perfX - numberX - 4 - 2
+				if style == "chip" and tearOff then
+					continue -- the capsule has no tear-off end
+				end
+				local clear = ArcadeKit.stubGeometry(s, style, tearOff).box - 2
 				for _, n in values do
 					local text = prefix .. commas(n)
 					local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
@@ -113,7 +114,7 @@ return function(t)
 		end
 		-- With the tear-off end only the very largest values need the short form; the plain stub shows 99,999 whole.
 		local s = kit.Stubs.title
-		local clear = math.floor(s.w * 0.857 + 0.5) - (math.floor(s.h * 0.17 + 0.5) + s.icon + 6) - 4 - 2
+		local clear = ArcadeKit.stubGeometry(s, "chip", false).box - 2
 		local _, fits = ArcadeKit.stubFontSize("99,999", clear, s.font, kit.MinText)
 		t.check("the title stub shows 99,999 whole", fits)
 		t.equal("a small box shortens from 10,000", ArcadeKit.formatShort(99999, 10000), "99K")

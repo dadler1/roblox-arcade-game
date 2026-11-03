@@ -43,6 +43,23 @@ function ArcadeKit.flyCount(gain: number): number
 	return math.clamp(math.ceil(gain / Config.UIKit.TicketsPerStub), 1, Config.UIKit.FlyMax)
 end
 
+-- Where a ticket stub's parts sit (px), for stub `s` ({ w, h, font, icon }) in `style` ("chip": a capsule with a coin disc, or "gold":
+-- the paper ticket with a perforation, whose `tearOff` end makes room for a "+"). Returns pad, numberX (the value's left edge)
+-- and box (the value's width), plus disc (chip) or perfX (gold). The stub and its spec share this.
+function ArcadeKit.stubGeometry(s: any, style: string, tearOff: boolean?)
+	if style == "chip" then
+		local pad = math.floor(s.h * 0.12 + 0.5)
+		local disc = s.h - 2 * pad
+		local numberX = pad + disc + 8
+		local rightInset = math.floor(s.h * 0.4 + 0.5) -- clear of the capsule's rounded end
+		return { pad = pad, disc = disc, numberX = numberX, box = s.w - numberX - rightInset }
+	end
+	local pad = math.floor(s.h * 0.17 + 0.5)
+	local numberX = pad + s.icon + 6
+	local perfX = math.floor(s.w * (if tearOff then 0.762 else 0.857) + 0.5)
+	return { pad = pad, numberX = numberX, perfX = perfX, box = perfX - numberX - 4 }
+end
+
 -- A number short enough for a small box: whole with commas below `wholeBelow` (default 100,000), then "123K" and "1.2M"
 -- (never rounds up a digit into the next unit: 999,999 stays "999K").
 function ArcadeKit.formatShort(n: number, wholeBelow: number?): string

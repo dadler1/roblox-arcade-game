@@ -345,17 +345,21 @@ return function(UI)
 
 	-- Ticket stub -------------------------------------------------------------------------
 
-	-- The only gold object on the HUD: a paper ticket with a perforation, two punched
-	-- notches and a number. opts: value, size ("hud", "title", "mini", "big"), tearOff
-	-- (a "+" end for the shop), muted, prefix ("+" for a gain), button (a TextButton
-	-- instead of a Frame), name, position, anchorPoint. 14 instances.
-	-- Returns { frame, set(n), pop(), setTearOff(on) }.
+	-- The ticket count. Two looks: "chip" (every size but big; Daniel, 2026-11-02: the gold slab was ugly) is a dark glass
+	-- capsule with a gold outline, a gold coin disc carrying the ticket glyph and the number in gold; "gold" (the results card's
+	-- big stub, the reward moment) is the paper ticket with a perforation, two punched notches and the number on gold.
+	-- opts: value, size ("hud", "title", "mini", "big"), style ("chip" or "gold"; default chip, gold for big), width (a stub wider
+	-- than its size says), tearOff (gold only: a "+" end for the shop), muted, prefix ("+" for a gain), button (a TextButton instead
+	-- of a Frame), name, position, anchorPoint.
+	-- Returns { frame, set(n), pop(), setTearOff(on), value }.
 	function Arcade.ticketStub(parent: Instance?, opts: { [string]: any }): any
 		local base = kit.Stubs[opts.size or "hud"]
-		-- opts.width: a stub wider than its size says (the results card widens the big stub for long values)
 		local s = if opts.width then { w = opts.width, h = base.h, font = base.font, icon = base.icon } else base
-		local pad = math.floor(s.h * 0.17 + 0.5)
-		local numberX = pad + s.icon + 6
+		local style = opts.style or (if opts.size == "big" then "gold" else "chip")
+		local chip = style == "chip"
+		local g = ArcadeKit.stubGeometry(s, style, opts.tearOff == true)
+		local pad, numberX = g.pad, g.numberX
+		local radius = if chip then s.h else math.floor(s.h * 0.17 + 0.5)
 		local frame = UI.make(if opts.button then "TextButton" else "Frame", {
 			Name = opts.name or "TicketStub",
 			AnchorPoint = opts.anchorPoint or Vector2.zero,
@@ -364,65 +368,90 @@ return function(UI)
 			BackgroundColor3 = C.White,
 			BackgroundTransparency = if opts.muted then 0.45 else 0,
 			Parent = parent,
-		}, { UI.corner(math.floor(s.h * 0.17 + 0.5)), UI.stroke(C.Outline, 3) })
+		}, { UI.corner(radius), UI.stroke(if chip then (if opts.muted then C.Muted else C.Accent) else C.Outline, if chip then 2 else 3) })
 		if opts.button then
 			frame.Text = ""
 			frame.AutoButtonColor = false
 		end
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep), Parent = frame })
-		local icon = UI.icon("ticket", s.icon)
+		if chip then
+			UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.PanelLight, C.Ink), Parent = frame })
+		else
+			UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep), Parent = frame })
+		end
+		local icon
+		if chip then
+			-- the coin: a gold disc with the ticket glyph in it
+			local disc = UI.make("Frame", {
+				Name = "Disc",
+				Position = UDim2.fromOffset(pad, pad),
+				Size = UDim2.fromOffset(g.disc, g.disc),
+				BackgroundColor3 = C.White,
+				BorderSizePixel = 0,
+				Active = false,
+				Parent = frame,
+			}, { UI.corner(g.disc), UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep) }) })
+			icon = UI.icon("ticket", math.floor(g.disc * 0.62 + 0.5))
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Parent = disc
+		else
+			icon = UI.icon("ticket", s.icon)
+			icon.AnchorPoint = Vector2.new(0, 0.5)
+			icon.Position = UDim2.new(0, pad, 0.5, 0)
+			icon.Parent = frame
+		end
 		icon.Name = "Icon"
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, pad, 0.5, 0)
 		setIconColor(icon, C.OnAccent)
-		icon.Parent = frame
 		local label = UI.make("TextLabel", {
 			Name = "Value",
 			Position = UDim2.fromOffset(numberX, 0),
+			Size = UDim2.fromOffset(g.box, s.h),
 			BackgroundTransparency = 1,
 			Font = UI.Font,
 			TextSize = s.font,
-			TextColor3 = C.OnAccent,
+			TextColor3 = if chip then (if opts.muted then C.Muted else C.Accent) else C.OnAccent,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = frame,
 		})
 		local notch = math.floor(s.h * 0.21 + 0.5)
-		UI.make("Frame", {
-			Name = "Perforation",
-			Size = UDim2.new(0, 2, 1, -(notch + 6)),
-			BackgroundColor3 = C.AccentDeep,
-			BorderSizePixel = 0,
-			Active = false,
-			Parent = frame,
-		}, { UI.make("UIGradient", { Rotation = 90, Transparency = dashed(4) }) })
+		local perforation, plus
 		local notches = {}
-		for y = 0, 1 do
-			notches[y + 1] = UI.make("Frame", {
-				Name = "Notch",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromOffset(notch, notch),
-				BackgroundColor3 = C.Outline,
+		if not chip then
+			perforation = UI.make("Frame", {
+				Name = "Perforation",
+				Size = UDim2.new(0, 2, 1, -(notch + 6)),
+				BackgroundColor3 = C.AccentDeep,
 				BorderSizePixel = 0,
 				Active = false,
 				Parent = frame,
-			}, { UI.corner(notch) })
+			}, { UI.make("UIGradient", { Rotation = 90, Transparency = dashed(4) }) })
+			for y = 0, 1 do
+				notches[y + 1] = UI.make("Frame", {
+					Name = "Notch",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Size = UDim2.fromOffset(notch, notch),
+					BackgroundColor3 = C.Outline,
+					BorderSizePixel = 0,
+					Active = false,
+					Parent = frame,
+				}, { UI.corner(notch) })
+			end
+			plus = UI.make("TextLabel", {
+				Name = "Plus",
+				BackgroundTransparency = 1,
+				Font = UI.Font,
+				Text = "+",
+				TextSize = math.floor(s.font * 0.85),
+				TextColor3 = C.OnAccent,
+				Parent = frame,
+			})
 		end
-		local plus = UI.make("TextLabel", {
-			Name = "Plus",
-			BackgroundTransparency = 1,
-			Font = UI.Font,
-			Text = "+",
-			TextSize = math.floor(s.font * 0.85),
-			TextColor3 = C.OnAccent,
-			Parent = frame,
-		})
-		local perforation = frame.Perforation
 		local scale = UI.make("UIScale", { Parent = frame })
 		local api = { frame = frame, value = 0 }
-		local boxWidth = s.w - numberX - 4
+		local boxWidth = g.box
 		function api.set(n: number)
 			api.value = n
-			-- The value keeps 2 px clear of the perforation: the full number at the biggest size that fits the box, then
+			-- The value keeps 2 px clear of the edge or perforation: the full number at the biggest size that fits the box, then
 			-- smaller down to the kit's minimum text, then shortened ("12.3K", "1.2M").
 			local clear = boxWidth - 2
 			local text = (opts.prefix or "") .. UI.formatNumber(n)
@@ -442,15 +471,19 @@ return function(UI)
 			scale.Scale = kit.SwellScale
 			TweenService:Create(scale, TweenInfo.new(kit.SwellSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end
-		-- The "+" tear-off end says the stub is also the way into the shop: the
-		-- perforation moves left to make room for it.
+		-- The "+" tear-off end (gold style only) says the stub is also the way into the shop: the perforation moves left to make
+		-- room for it.
 		function api.setTearOff(on: boolean)
-			local perfX = math.floor(s.w * (if on then 0.762 else 0.857) + 0.5)
+			if chip then
+				return
+			end
+			local geometry = ArcadeKit.stubGeometry(s, style, on)
+			local perfX = geometry.perfX
 			perforation.Position = UDim2.fromOffset(perfX - 1, notch / 2 + 3)
 			for y, n in notches do
 				n.Position = UDim2.new(0, perfX, y - 1, 0)
 			end
-			boxWidth = perfX - numberX - 4
+			boxWidth = geometry.box
 			label.Size = UDim2.fromOffset(boxWidth, s.h)
 			plus.Position = UDim2.fromOffset(perfX, 0)
 			plus.Size = UDim2.fromOffset(s.w - perfX, s.h)

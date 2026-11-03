@@ -20,21 +20,22 @@ local DEVICES = {
 
 -- Constants copied from Menus.luau (the source is searched for each).
 local PINS = {
-	"UI.panel(gui, title, maxSize)",
-	"Size = UDim2.new(1, -54, 0, 36)",
-	"Position = UDim2.new(1, -44, 0, 0)",
-	"Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 1, -46)",
+	"UI.cabinetPanel(gui, title, maxSize, {",
 	"local FOOTER = if short then 50 else 104",
 }
 
--- The panel every window opens (UI.panel + Menus.window): rects for the title row and the body.
+-- The panel every window opens (UI.cabinetPanel through Menus.window): a plate with the title and the icon Close, and the body
+-- under it, with a 12 px margin all round (client/UIArcade cabinetPanel: plate height Config.UIKit.PlateHeight, Close at the plate's
+-- right, the body 8 px below the plate).
+local PLATE = 48
 local function window(dev)
 	local screen = { x = 0, y = 0, w = dev.w, h = dev.h }
 	local panel = Overlap.layout(screen, { size = { 0.92, 0, 0.88, 0 }, maxSize = { 560, 640 }, pos = { 0.5, 0, 0.5, 0 }, anchor = { 0.5, 0.5 } })
 	local content = Overlap.inset(panel, 12)
-	local title = Overlap.layout(content, { size = { 1, -54, 0, 36 } })
-	local close = Overlap.layout(content, { size = { 0, 44, 0, 44 }, pos = { 1, -44, 0, 0 } })
-	local body = Overlap.layout(content, { size = { 1, 0, 1, -46 }, pos = { 0, 0, 0, 46 } })
+	local plate = Overlap.layout(content, { size = { 1, 0, 0, PLATE } })
+	local title = Overlap.layout(plate, { size = { 1, -72, 0, 30 }, pos = { 0, 12, 0, 14 } })
+	local close = Overlap.layout(plate, { size = { 0, 44, 0, 44 }, pos = { 1, -48, 0, 2 } })
+	local body = Overlap.layout(content, { size = { 1, 0, 1, -(PLATE + 8) }, pos = { 0, 0, 0, PLATE + 8 } })
 	return { panel = panel, content = content, title = title, close = close, body = body }
 end
 

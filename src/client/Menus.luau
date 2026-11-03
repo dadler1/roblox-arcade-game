@@ -55,21 +55,50 @@ local function window(title: string, maxSize: Vector2): (Frame, Frame, TextLabel
 		open = nil
 		busySpinning = false
 	end
-	local panel = UI.panel(gui, title, maxSize)
+	local panel, body, _, parts = UI.cabinetPanel(gui, title, maxSize, {
+		title = title,
+		trim = UI.Colors.Chrome,
+		onClose = function()
+			Menus.close()
+		end,
+	})
 	open = panel
-	local heading =
-		UI.label({ Name = "Title", Size = UDim2.new(1, -54, 0, 36), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = panel })
-	UI.button({
-		Size = UDim2.new(0, 44, 0, 44),
-		Position = UDim2.new(1, -44, 0, 0),
-		Name = "Close",
-		Text = "X",
-		BackgroundColor3 = UI.Colors.PanelLight,
-		TextColor3 = UI.Colors.Text,
-		Parent = panel,
-	}, Menus.close)
-	local body = UI.make("Frame", { Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 1, -46), BackgroundTransparency = 1, Parent = panel })
-	return panel, body, heading
+	return panel, body, parts.title
+end
+
+-- A window with nothing to show says so in the middle of its body, with the one thing to do about it (card
+-- games-ui-overhaul pass on negative space: an empty list is a short block of words and a button, centred, not a corner of text
+-- in a tall panel). `action` is a button label and its handler.
+local function emptyState(body: Instance, line: string, action: string?, onAction: (() -> ())?, height: number?)
+	local block = UI.make(
+		"Frame",
+		{ Name = "Empty", Size = if height then UDim2.new(1, 0, 0, height) else UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body }
+	)
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Vertical,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 16),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = block,
+	})
+	local words = UI.label({
+		Name = "Line",
+		LayoutOrder = 1,
+		Size = UDim2.new(0.8, 0, 0, 52),
+		Text = line,
+		TextColor3 = UI.Colors.Muted,
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		MaxTextSize = 20,
+		MinTextSize = Config.UIKit.MinText,
+		Parent = block,
+	})
+	words.TextXAlignment = Enum.TextXAlignment.Center
+	if action then
+		UI.chunkyButton(block, { role = "primary", text = action, size = UDim2.fromOffset(160, 52), onClick = onAction }).LayoutOrder = 2
+	end
+	return block
 end
 
 local function scroller(parent: Instance, cellSize: UDim2): ScrollingFrame
@@ -82,7 +111,7 @@ local function scroller(parent: Instance, cellSize: UDim2): ScrollingFrame
 		CanvasSize = UDim2.new(),
 		Parent = parent,
 	})
-	UI.make("UIGridLayout", { CellSize = cellSize, CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+	UI.make("UIGridLayout", { CellSize = cellSize, CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
 	return s
 end
 
@@ -553,16 +582,19 @@ function Menus.openCustomize()
 			end
 		end
 		if not any then
+			-- a short screen (a phone held sideways) has about 130 px under the filter chips: the words and the button fill it
+			local emptyHeight = if gui.AbsoluteSize.Y < Config.UIKit.CompactHeight then 130 else 200
 			local filtered = kindFilter ~= nil or rarityFilter ~= nil or perkOnly
-			UI.label({
-				Size = UDim2.new(1, 0, 0, 60),
-				Text = if filtered then "Nothing matches these filters. Tap All to see everything." else "Nothing yet. Spin a prize wheel to win cosmetics!",
-				TextColor3 = UI.Colors.Muted,
-				Font = UI.BodyFont,
-				TextWrapped = true,
-				MaxTextSize = 20,
-				Parent = s,
-			})
+			if filtered then
+				emptyState(s, "Nothing matches these filters.", "All", function()
+					kindFilter, rarityFilter, perkOnly = nil, nil, false
+					render()
+				end, emptyHeight)
+			else
+				emptyState(s, "Nothing yet. Win cosmetics on the prize wheels.", "Spin", function()
+					Menus.openWheels()
+				end, emptyHeight)
+			end
 		end
 	end
 
@@ -612,9 +644,16 @@ local function playEmote(item: Catalog.Item)
 end
 
 function Menus.openEmotes()
-	local _, body = window("Emotes", Vector2.new(420, 520))
-	local s = scroller(body, UDim2.new(0.5, -6, 0, 60))
+	local panel, body = window("Emotes", Vector2.new(420, 520))
 	local items = ownedOfKind("Emote")
+	if #items == 0 then
+		panel.Size = UDim2.new(0.92, 0, 0, 260) -- the panel is as tall as what it holds
+		emptyState(body, "No emotes yet. Win them on the prize wheels.", "Spin", function()
+			Menus.openWheels()
+		end)
+		return
+	end
+	local s = scroller(body, UDim2.new(0.5, -6, 0, 60))
 	for _, item in items do
 		local b = UI.button(
 			{ Text = item.name, BackgroundColor3 = UI.Colors.PanelLight, TextColor3 = UI.Colors.Text, Font = UI.BodyFont, MaxTextSize = 18, Parent = s },
@@ -624,16 +663,6 @@ function Menus.openEmotes()
 			end
 		)
 		UI.stroke(Config.RarityColors[item.rarity], 3).Parent = b
-	end
-	if #items == 0 then
-		UI.label({
-			Text = "No emotes yet. Win them on the prize wheels.",
-			TextColor3 = UI.Colors.Muted,
-			Font = UI.BodyFont,
-			TextWrapped = true,
-			MaxTextSize = 18,
-			Parent = s,
-		})
 	end
 end
 
@@ -645,13 +674,13 @@ local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
 -- pushed. The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
 	local panel, body = window("Shop", Vector2.new(520, 600))
-	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -56), BackgroundTransparency = 1, Parent = body })
-	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -76), BackgroundTransparency = 1, Parent = body })
+	UI.make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	UI.label({
 		Name = "Footer",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 52),
+		Size = UDim2.new(1, 0, 0, 60),
 		Text = "Tickets are spent on prize wheels with random prizes. Each wheel lists its prizes and odds. Everything in the game can be earned by playing.",
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
@@ -938,7 +967,7 @@ end
 
 function Menus.openHowToPlay()
 	local _, body = window("How to Play", Vector2.new(520, 560))
-	local s = scroller(body, UDim2.new(0.5, -6, 0, 70))
+	local s = scroller(body, UDim2.new(0.5, -8, 0, 84))
 	for order, guide in HowToPlay do
 		local b = UI.button({
 			Name = guide.gameType,
@@ -952,7 +981,11 @@ function Menus.openHowToPlay()
 		}, function()
 			openGuide(guide)
 		end)
-		UI.stroke(UI.Colors.Accent, 2).Parent = b
+		UI.stroke(UI.Colors.Border, 2).Parent = b
+		UI.make(
+			"UIPadding",
+			{ PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), Parent = b }
+		)
 	end
 end
 
