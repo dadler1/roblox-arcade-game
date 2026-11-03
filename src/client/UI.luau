@@ -3,6 +3,8 @@
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
@@ -236,6 +238,10 @@ end
 -- animated helper skips its motion when reduced motion is on.
 
 function UI.reducedMotion(): boolean
+	-- Studio only: the player attribute DevReducedMotion stands in for the setting, so a check can run without it.
+	if RunService:IsStudio() and Players.LocalPlayer:GetAttribute("DevReducedMotion") == true then
+		return true
+	end
 	return GuiService.ReducedMotionEnabled
 end
 

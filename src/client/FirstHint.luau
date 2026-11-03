@@ -22,6 +22,7 @@ local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
 local Regulars = require(Shared.Regulars)
 local Doors = require(script.Parent.Doors)
+local Modal = require(script.Parent.Modal)
 local Quests = require(script.Parent.Quests)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -79,7 +80,10 @@ local function wanted(): boolean
 	if not humanoid or humanoid.Health <= 0 or humanoid.Sit then
 		return false
 	end
-	-- A menu or a toast has the screen: wait for it.
+	-- A panel (Modal: Menus, goals, gift or the mog menu) or a toast has the screen: wait for it.
+	if Modal.isOpen() then
+		return false
+	end
 	local menus = playerGui:FindFirstChild("Menus")
 	if menus and menus:FindFirstChildWhichIsA("Frame") then
 		return false
@@ -307,6 +311,11 @@ end
 function FirstHint.start()
 	buildLine()
 	watchWorld()
+	Modal.changed:Connect(function(open)
+		if open then
+			hide() -- at once, not at the next 0.25 s poll
+		end
+	end)
 	Net.event("MatchResult").OnClientEvent:Connect(function()
 		matchDone = true
 		hide()

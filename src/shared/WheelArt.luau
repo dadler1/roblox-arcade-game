@@ -160,6 +160,25 @@ function WheelArt.ticksBetween(from: number, to: number, pegs: number): number
 	return math.abs(b - a)
 end
 
+-- The classic look (Daniel 2026-11-02): every arc is cut into wedges of about `target` degrees, so the wheel reads as
+-- a traditional prize wheel while each rarity still covers exactly its share. An arc narrower than 1.5 targets is one
+-- wedge. Wedges tile their arc with no gap.
+export type Wedge2 = { rarity: string, from: number, to: number, center: number, index: number }
+
+function WheelArt.subWedges(arcs: { Arc }, target: number): { Wedge2 }
+	local list: { Wedge2 } = {}
+	for _, arc in arcs do
+		local span = arc.to - arc.from
+		local n = math.max(1, math.floor(span / target + 0.5))
+		for k = 1, n do
+			local from = arc.from + span * (k - 1) / n
+			local to = arc.from + span * k / n
+			table.insert(list, { rarity = arc.rarity, from = from, to = to, center = (from + to) / 2, index = k })
+		end
+	end
+	return list
+end
+
 -- Which arcs get a prize chip on the wheel face: those wide enough (the strip beside the wheel covers the rest).
 function WheelArt.chipArcs(arcs: { Arc }, minDegrees: number): { Arc }
 	local list: { Arc } = {}
@@ -176,7 +195,7 @@ end
 -- layer; a layer is painted from `edge` (a screen angle inside the half) to the half's end by a hard gradient step.
 -- Layers are in painter's order: the first covers the whole half, each later one covers from its edge on.
 -- `rotation` is the wheel's rotation in degrees clockwise.
-export type Layer = { rarity: string, edge: number }
+export type Layer = { rarity: string, edge: number, index: number? }
 
 function WheelArt.halfLayers(arcs: { Arc }, rotation: number): { right: { Layer }, left: { Layer } }
 	local out = { right = {}, left = {} }
@@ -193,14 +212,14 @@ function WheelArt.halfLayers(arcs: { Arc }, rotation: number): { right: { Layer 
 			end
 		end
 		if base then
-			table.insert(layers, { rarity = base.rarity, edge = half.from })
+			table.insert(layers, { rarity = base.rarity, edge = half.from, index = (base :: any).index })
 		end
 		-- Then every arc whose start edge falls inside the half, in screen order.
 		local inside: { Layer } = {}
 		for _, arc in arcs do
 			local screen = (arc.from + rotation) % 360
 			if screen > half.from + 1e-9 and screen < half.from + 180 - 1e-9 then
-				table.insert(inside, { rarity = arc.rarity, edge = screen })
+				table.insert(inside, { rarity = arc.rarity, edge = screen, index = (arc :: any).index })
 			end
 		end
 		table.sort(inside, function(a, b)

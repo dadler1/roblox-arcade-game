@@ -40,8 +40,12 @@ local TIER_TRIM = { basic = UI.Colors.Muted, epic = UI.Colors.Pink, super = UI.C
 local TIER_OF = { Basic = "basic", Epic = "epic", SuperEpic = "super" }
 
 -- The arc colours: each rarity colour pulled towards the dark so item art reads on top of it.
-local function fillOf(rarity: string, lit: boolean?): Color3
-	local base = Config.RarityColors[rarity]:Lerp(UI.Colors.Ink, 0.35)
+local function fillOf(rarity: string, lit: boolean?, vivid: boolean?, shade: number?): Color3
+	-- The classic spin wheel uses the full rarity colour; the small pies pull it towards the dark.
+	local base = if vivid then Config.RarityColors[rarity] else Config.RarityColors[rarity]:Lerp(UI.Colors.Ink, 0.35)
+	if shade and shade % 2 == 0 then
+		base = base:Lerp(UI.Colors.Ink, 0.18) -- every other wedge a shade darker: the banding of a classic wheel
+	end
 	return if lit then base:Lerp(UI.Colors.White, 0.35) else base
 end
 
@@ -325,7 +329,7 @@ local function oddsPie(parent: Instance, size: number, arcs: { any }, opts: any?
 				if spec then
 					local circle = layer(half, i)
 					circle.Visible = true
-					circle.BackgroundColor3 = fillOf(spec.rarity, pie.lit == spec.rarity)
+					circle.BackgroundColor3 = fillOf(spec.rarity, pie.lit == spec.rarity, opts.vivid, spec.index)
 					circle:FindFirstChildOfClass("UIGradient").Rotation = spec.edge
 				elseif layerFrames[half][i] then
 					layerFrames[half][i].Visible = false
@@ -350,7 +354,8 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 	local holder = UI.make("Frame", { Name = "WheelLayer", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
 	holder:SetAttribute("IntendedOverlap", "wheel art: the face, pegs, prizes, hub and pointer are one object")
 	holder:SetAttribute("IntendedScope", "inside") -- covers the wheel's own parts only: a card laid over it is still found
-	local pie = oddsPie(holder, size, arcs, { rim = if tierKey == "basic" then UI.Colors.Muted else UI.PlaceColors.Wheel })
+	local wedges = WheelArt.subWedges(arcs, cfg.WedgeDegrees)
+	local pie = oddsPie(holder, size, wedges, { rim = if tierKey == "basic" then UI.Colors.Muted else UI.PlaceColors.Wheel, vivid = true })
 	-- Pegs turn with the wheel: a plain frame (never a clipping one) holding 24 cream dots on the rim.
 	local pegRing = UI.make("Frame", {
 		Name = "Pegs",
@@ -376,15 +381,51 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 			Parent = pegRing,
 		}, { UI.corner(999) })
 	end
-	-- A featured prize on every arc wide enough: upright, riding the wheel.
-	local chipSize = round(size * 0.17)
+	-- The classic wheel: every arc is cut into wedges by dark divider lines (they turn with the pegs), and a real prize
+	-- of that wedge's rarity sits on each one, upright, riding the wheel. Each rarity still covers exactly its share.
+	local hubRadius = size * 0.08
+	local rimRadius = size / 2 - math.max(3, round(size * 0.035))
+	for i, w in wedges do
+		local a = math.rad(w.from)
+		local mid = (hubRadius + rimRadius) / 2
+		UI.make("Frame", {
+			Name = "Divider" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, math.sin(a) * mid, 0.5, -math.cos(a) * mid),
+			Size = UDim2.fromOffset(3, rimRadius - hubRadius),
+			Rotation = w.from,
+			BackgroundColor3 = UI.Colors.Outline,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = pegRing,
+		})
+	end
+	local chipSize = round(size * 0.11)
 	local chips = {}
-	for _, arc in WheelArt.chipArcs(arcs, cfg.ChipMinDegrees) do
-		local disc = itemDisc(holder, featured[arc.rarity], arc.rarity, chipSize, 2)
-		disc.Name = "FaceChip" .. arc.rarity
-		disc.AnchorPoint = Vector2.new(0.5, 0.5)
-		raise(disc, 4)
-		table.insert(chips, { arc = arc, disc = disc })
+	local byRarity = {}
+	for _, rarity in RARITIES do
+		local items = table.clone(Catalog.pool(nil)[rarity] or {})
+		table.sort(items, function(a, b)
+			if (a.icon ~= nil) ~= (b.icon ~= nil) then
+				return a.icon ~= nil
+			end
+			return a.id < b.id
+		end)
+		if featured[rarity] then
+			table.insert(items, 1, featured[rarity]) -- the featured prize (the pedestal's) comes first
+		end
+		byRarity[rarity] = items
+	end
+	for _, w in wedges do
+		if w.to - w.from >= cfg.ChipMinDegrees then
+			local items = byRarity[w.rarity]
+			local item = if #items > 0 then items[(w.index - 1) % #items + 1] else nil
+			local disc = itemDisc(holder, item, w.rarity, chipSize, 2)
+			disc.Name = "FaceChip" .. w.rarity .. w.index
+			disc.AnchorPoint = Vector2.new(0.5, 0.5)
+			raise(disc, 4)
+			table.insert(chips, { arc = w, disc = disc })
+		end
 	end
 	local hub = UI.make("Frame", {
 		Name = "Hub",
@@ -418,7 +459,7 @@ local function spinWheel(parent: Instance, size: number, arcs: { any }, tierKey:
 	raise(pointer, 6)
 	local wheel = { frame = holder, pie = pie, pointer = pointer }
 	local function placeChips(rotation: number)
-		local radius = size * 0.29
+		local radius = size * 0.31
 		for _, c in chips do
 			local a = math.rad(c.arc.center + rotation)
 			c.disc.Position = UDim2.new(0.5, math.sin(a) * radius, 0.5, -math.cos(a) * radius)

@@ -1,9 +1,10 @@
 ---
 name: ui-reviewer
 description: Reviews Board Game Hangout UI against the hangout-ui-style guide, in code and in Roblox Studio on phone, tablet and desktop form factors. Use after any change to a screen, HUD, menu, shop, wheel, toast, results panel or game screen, before the card goes to In Review, and for UI consistency audits.
-tools: Read, Write, Grep, Glob, mcp__Roblox_Studio__*
+tools: Read, Write, Grep, Glob, Skill, mcp__Roblox_Studio__*
 disallowedTools: mcp__Roblox_Studio__multi_edit, mcp__Roblox_Studio__insert_asset, mcp__Roblox_Studio__generate_mesh, mcp__Roblox_Studio__generate_material, mcp__Roblox_Studio__generate_texture, mcp__Roblox_Studio__generate_procedural_model, mcp__Roblox_Studio__create_skill, mcp__Roblox_Studio__edit_skill, mcp__Roblox_Studio__upload_image, mcp__Roblox_Studio__store_image
 skills:
+  - frontend-design:frontend-design
   - hangout-ui-style
   - roblox-ui
   - game-ui-ux
@@ -78,4 +79,4 @@ Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked 
 
 Other agents and sessions edit this repo at the same time. Use one owner id (your agent name) everywhere: claim the files you will edit with `python scripts/agent-claims.py claim <owner> <paths> --purpose "..."`, commit with `python scripts/commit-lock.py run <owner> -- -m "..." -- <your paths>`, release your claims afterwards, and never amend, stash, reset, push or stage a file you did not claim. Message peers by agent id with SendMessage: short, first line self-contained, a hand-off names the files released and the next step. The full protocol is `docs/agent-coordination.md`.
 
-**Design review lens:** after any visual change (UI, signs, world art, menus, wheels, results) run `docs/design-review-lens.md` against it, and invoke the `frontend-design` skill when it is available in your session (it overrides that page). Name the findings in your report. Daniel asked for this on 2026-11-02.
+**Design review lens:** after any visual change (UI, signs, world art, menus, wheels, results) run `docs/design-review-lens.md` against it, and the `frontend-design:frontend-design` skill is preloaded for you (listed under `skills:`, and the `Skill` tool is enabled); load it with `Skill: frontend-design:frontend-design` if its text is not in your context, and let it override that page. Report each lens question as pass or finding. Name the findings in your report. Daniel asked for this on 2026-11-02.

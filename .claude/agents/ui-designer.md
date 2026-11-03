@@ -1,8 +1,9 @@
 ---
 name: ui-designer
 description: Designs the UI and UX of a Board Game Hangout card before it is built - layout per device, states, a feedback map (motion, sound, rewards), exact copy, an industry benchmark and a self-scored quality bar - and writes a UI brief plus a visual HTML mockup under docs/ui/. Use after game-designer has written the card spec, on any card that adds or changes a screen, HUD, menu, shop, wheel, toast, results panel, game screen or reward moment, and when a screen feels flat or confusing.
-tools: Read, Grep, Glob, WebSearch, WebFetch, Write
+tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Skill
 skills:
+  - frontend-design:frontend-design
   - hangout-ui-style
   - roblox-ui
   - game-ui-ux
@@ -104,4 +105,4 @@ Read `docs/quality-lessons.md` before you start: it lists what Daniel has asked 
 
 Other agents and sessions edit this repo at the same time. Use one owner id (your agent name) everywhere: claim the files you will edit with `python scripts/agent-claims.py claim <owner> <paths> --purpose "..."`, commit with `python scripts/commit-lock.py run <owner> -- -m "..." -- <your paths>`, release your claims afterwards, and never amend, stash, reset, push or stage a file you did not claim. Message peers by agent id with SendMessage: short, first line self-contained, a hand-off names the files released and the next step. The full protocol is `docs/agent-coordination.md`.
 
-**Design review lens:** after any visual change (UI, signs, world art, menus, wheels, results) run `docs/design-review-lens.md` against it, and invoke the `frontend-design` skill when it is available in your session (it overrides that page). Name the findings in your report. Daniel asked for this on 2026-11-02.
+**Design review lens:** after any visual change (UI, signs, world art, menus, wheels, results) run `docs/design-review-lens.md` against it, and the `frontend-design:frontend-design` skill is preloaded for you (listed under `skills:`, and the `Skill` tool is enabled); load it with `Skill: frontend-design:frontend-design` if its text is not in your context, and let it override that page. Write the compact token plan (colour, type, layout, principles) before the mockup and critique the result against it. Name the findings in your report. Daniel asked for this on 2026-11-02.

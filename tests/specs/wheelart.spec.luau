@@ -123,7 +123,7 @@ return function(t)
 	end
 
 	do
-		-- Super Epic's Common arc is 36 degrees: the window is small but real.
+		-- Super Epic's Common arc is 36 degrees: with a 20 degree quiet margin the window is about 12 degrees wide.
 		local arcs = WheelArt.arcs({ Common = 10, Rare = 40, Epic = 38, Legendary = 12 })
 		local common = arcs[4]
 		t.check("Super Epic Common is 36 degrees", math.abs(common.to - common.from - 36) < 1e-9)
@@ -135,7 +135,7 @@ return function(t)
 		end
 		t.check(
 			("Super Epic Common has a landing window (%.1f to %.1f)"):format(lo, hi),
-			hi >= lo and lo > common.from + EDGE - 1e-9 and hi <= common.to - QUIET + 1e-9
+			hi - lo > 10 and lo > common.from + EDGE - 1e-9 and hi <= common.to - QUIET + 1e-9
 		)
 		-- An arc too thin for the rules falls back to its middle.
 		local thin = WheelArt.arcs({ Common = 99, Rare = 0.5, Epic = 0.3, Legendary = 0.2 })
@@ -218,6 +218,41 @@ return function(t)
 			most = math.max(most, #layers.right, #layers.left)
 		end
 		t.check("a half needs at most 5 layers (" .. most .. ")", most <= 5)
+	end
+
+	do
+		-- The classic wheel: each arc is cut into wedges that tile it exactly.
+		for _, wheel in Config.Wheels do
+			local arcs = WheelArt.arcs(wheel.odds)
+			local wedges = WheelArt.subWedges(arcs, Config.WheelSpin.WedgeDegrees)
+			local total, touching, sizes = 0, true, true
+			for i, w in wedges do
+				total += w.to - w.from
+				if i > 1 and math.abs(w.from - wedges[i - 1].to) > 1e-9 then
+					touching = false
+				end
+				for _, arc in arcs do
+					if arc.rarity == w.rarity and arc.to - arc.from >= Config.WheelSpin.WedgeDegrees then
+						local size = w.to - w.from
+						if size < Config.WheelSpin.WedgeDegrees * 0.66 or size > Config.WheelSpin.WedgeDegrees * 1.5 then
+							sizes = false
+						end
+					end
+				end
+			end
+			t.check(wheel.id .. ": the wedges cover the circle once (" .. #wedges .. " of them)", math.abs(total - 360) < 1e-6 and touching)
+			t.check(wheel.id .. ": wedges are about " .. Config.WheelSpin.WedgeDegrees .. " degrees", sizes)
+			-- Each rarity keeps exactly its arc, so the classic look is as honest as the pie.
+			for _, arc in arcs do
+				local sum = 0
+				for _, w in wedges do
+					if w.rarity == arc.rarity then
+						sum += w.to - w.from
+					end
+				end
+				t.check(wheel.id .. ": " .. arc.rarity .. " wedges add up to its arc", math.abs(sum - (arc.to - arc.from)) < 1e-6)
+			end
+		end
 	end
 
 	do

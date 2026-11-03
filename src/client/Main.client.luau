@@ -203,15 +203,32 @@ local function toast(text: string, seconds: number?)
 		end
 	end)
 end
+-- A notice nobody asked for waits while a panel is open (it would lie over the panel); the latest one shows when the
+-- panel closes. A panel's own feedback ("Not enough tickets") goes through `toast` straight away.
+local heldToast: { text: string, seconds: number? }? = nil
+local function toastWhenFree(text: string, seconds: number?)
+	if Modal.isOpen() then
+		heldToast = { text = text, seconds = seconds }
+		return
+	end
+	toast(text, seconds)
+end
+Modal.changed:Connect(function(open)
+	if not open and heldToast then
+		local held = heldToast
+		heldToast = nil
+		toast(held.text, held.seconds)
+	end
+end)
 Menus.setToast(toast)
-Perks.start(toast)
+Perks.start(toastWhenFree)
 FriendPins.start()
-Mog.start(toast)
+Mog.start(toastWhenFree)
 Tournament.start()
 -- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
 FirstHint.start()
 Boards.start()
-Net.event("Notice").OnClientEvent:Connect(toast)
+Net.event("Notice").OnClientEvent:Connect(toastWhenFree)
 
 -- Seats, games and results ----------------------------------------------------------
 
