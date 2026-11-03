@@ -22,6 +22,7 @@ local DRESS_ARENA = true -- build: dress the Mog Arena as a film set (ArenaDress
 local DRESS_STATIONS = true -- build: cabinet shells, racers, hoop machines and air hockey tables from ServerStorage.ArcadeKit (VenueKit; VR2 and VR4)
 local DRESS_ARCADE = true -- build: the Arcade floor (ArcadeDress: facade, section blades, joystick, Memphis, LEDs, gold path, benches, bins; VR4 templates)
 local DRESS_LOBBY = true -- build: the lobby promenade, the food court and the board cafe (LobbyDress: terrazzo, palms, storefront gates, diner counter, cone, cafe rugs, dice; VR6 templates)
+local DRESS_SEATS = true -- build: generated stools on the cabinet and snack-bar seats and the lobby's mall bench (FurnitureDress; needs the ArcadeStool, DinerStool and BenchB templates in ServerStorage.ArcadeKit; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_SURFACES = true -- build: real materials on floors, walls and columns, and the tunnel pylon (SurfaceDress; needs the MaterialVariants in MaterialService; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_PRIZEHALL = true -- build: the Prize Hall, photo corner and ticket mascot (PrizeHallDress: wheel dais, counter, shelves, muncher, claw-slot benches, booths; VR5 templates)
 
@@ -64,12 +65,14 @@ local function loadModules()
 			server.PrizeHallDress,
 			server.LobbyDress,
 			server.SurfaceDress,
+			server.FurnitureDress,
 			server.SignPlate,
 			ReplicatedStorage.Shared.ArcadeDressPlan,
 			ReplicatedStorage.Shared.ArcadeSignPlan,
 			ReplicatedStorage.Shared.PrizeHallPlan,
 			ReplicatedStorage.Shared.LobbyPlan,
 			ReplicatedStorage.Shared.SurfacePlan,
+			ReplicatedStorage.Shared.FurniturePlan,
 			ReplicatedStorage.Shared.VenuePalette,
 			ReplicatedStorage.Shared.VenueStyle,
 			ReplicatedStorage.Shared.SignStyle,
@@ -215,6 +218,7 @@ elseif MODE == "build" then
 		hall = Config.Venue.DressPrizeHall,
 		lobby = Config.Venue.DressLobby,
 		surfaces = Config.Venue.SurfaceMaterials,
+		seats = Config.Venue.SkinSeats,
 	}
 	Config.Venue.DressArena = DRESS_ARENA
 	Config.Venue.DressStations = DRESS_STATIONS
@@ -222,10 +226,12 @@ elseif MODE == "build" then
 	Config.Venue.DressPrizeHall = DRESS_PRIZEHALL
 	Config.Venue.DressLobby = DRESS_LOBBY
 	Config.Venue.SurfaceMaterials = DRESS_SURFACES
+	Config.Venue.SkinSeats = DRESS_SEATS
 	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
 	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade, Config.Venue.DressPrizeHall = was.arena, was.stations, was.arcade, was.hall
 	Config.Venue.DressLobby = was.lobby
 	Config.Venue.SurfaceMaterials = was.surfaces
+	Config.Venue.SkinSeats = was.seats
 	if not ok then
 		temp:Destroy()
 		return "build failed: " .. tostring(root)

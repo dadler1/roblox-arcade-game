@@ -24,6 +24,7 @@ local TOKEN_ONLY = {
 	"src/shared/LobbyPlan.luau",
 	"src/shared/PrizeHallPlan.luau",
 	"src/shared/SurfacePlan.luau",
+	"src/shared/FurniturePlan.luau",
 	"src/shared/SignStyle.luau", -- (its measured mesh sign-area colours are inside palette-exempt markers)
 	"src/shared/ZoneAesthetics.luau",
 	"src/shared/VenueStyle.luau",
@@ -34,6 +35,7 @@ local TOKEN_ONLY = {
 	"src/server/LobbyDress.luau",
 	"src/server/PrizeHallDress.luau",
 	"src/server/SurfaceDress.luau",
+	"src/server/FurnitureDress.luau",
 	"src/server/QuestBoardBuild.luau",
 	"src/server/SignPlate.luau",
 	"src/client/UI.luau",
