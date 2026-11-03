@@ -139,11 +139,17 @@ return function(t)
 		-- extra arguments may still spend (the extras are ignored): it must never earn.
 		-- A match that ends during the run pays through its own, legitimate path: a rise for a
 		-- player who was just sent a MatchResult is the game working, not the fuzz call.
+		-- The same goes for aura: a battle that ends pays its base through AuraService, which tells the player ("aura").
 		local resultsSeen = {}
 		local function invariant(before, after, call)
 			local paid = {}
 			for _, player in w.players:all() do
 				local count = #w:events(player, "MatchResult")
+				for _, event in w:events(player, "MogState") do
+					if event.args[1].kind == "aura" then
+						count += 1
+					end
+				end
 				if resultsSeen[player.Name] ~= nil and count > resultsSeen[player.Name] then
 					paid[player.Name] = true
 				end

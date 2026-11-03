@@ -1,7 +1,7 @@
 --!nonstrict
 -- The mog tournament in the world (docs/arcade-plan.md section 3c): the sign-up
 -- prompt on the arena podium, the 4-player bracket on the main stage, the big
--- screen, the announcer lines and the Flex awards. The state machine, the
+-- screen, the announcer lines and the aura awards (AuraService). The state machine, the
 -- bracket and the screen lines are in TournamentRules (pure, tested); the mog
 -- itself is MogService; the NPC regulars that fill seats are RegularService.
 --
@@ -14,7 +14,7 @@
 --    in the same bracket.
 --  * The mog inside is the ordinary mog: preset lines only, no free text, no
 --    tallies. The screen and announcer never name a loser negatively.
---  * Rewards are fixed Flex points by placing, capped per day. Never tickets,
+--  * Rewards are fixed aura by placing (the battle ledger, inside the tournament sub-cap). Never tickets,
 --    never random, nothing staked.
 
 local HttpService = game:GetService("HttpService")
@@ -24,9 +24,9 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local AuraService = require(script.Parent.AuraService)
 local DataService = require(script.Parent.DataService)
 local MogService = require(script.Parent.MogService)
-local PayoutRules = require(script.Parent.PayoutRules)
 local RegularService = require(script.Parent.RegularService)
 local TournamentRules = require(script.Parent.TournamentRules)
 
@@ -159,16 +159,10 @@ end
 
 -- Rewards ----------------------------------------------------------------------------------
 
--- Flex is capped per day; returns what was paid and the new total.
-local function awardFlex(player: Player, amount: number): (number, number)
-	local profile = DataService.get(player)
-	if not profile then
-		return 0, 0
-	end
-	local granted = PayoutRules.takeCapped(profile.flexToday, os.time(), amount, cfg.FlexDailyCap)
-	profile.flex += granted
-	DataService.push(player)
-	return granted, profile.flex
+-- A placing pays aura through the battle ledger (AuraService), inside the tournament sub-cap and the battle cap; returns
+-- what was paid and the player's shown aura. A tournament match never moves aura between players.
+local function awardFlex(player: Player, place: string): (number, number)
+	return AuraService.awardPlacing(player, place)
 end
 
 -- Signing up and leaving ---------------------------------------------------------------------
@@ -387,7 +381,7 @@ local function handle(event: any)
 		for _, placing in rules:placings() do
 			local player = playerOf(placing.entrant)
 			if player then
-				local granted, total = awardFlex(player, placing.flex)
+				local granted, total = awardFlex(player, placing.place)
 				rewards[player.UserId] = { place = placing.place, flex = granted, total = total, capped = granted < placing.flex }
 			end
 		end

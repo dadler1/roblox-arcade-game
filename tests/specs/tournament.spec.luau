@@ -325,7 +325,8 @@ return function(t)
 	t.check("Flex falls with the placing", cfg.Flex.champion > cfg.Flex.finalist and cfg.Flex.finalist > cfg.Flex.semi and cfg.Flex.semi > 0)
 	t.equal("no Flex for no placing", TournamentRules.flexFor(nil), 0)
 	t.equal("no Flex for an unknown placing", TournamentRules.flexFor("participant"), 0)
-	t.check("the daily cap is at least one champion's Flex", cfg.FlexDailyCap >= cfg.Flex.champion)
+	t.check("the tournament sub-cap is at least one champion's aura", Config.Aura.TournamentDailyCap >= cfg.Flex.champion)
+	t.deepEqual("the placings are the aura placings", { cfg.Flex.champion, cfg.Flex.finalist, cfg.Flex.semi }, Config.Aura.Placings)
 
 	-- Players are spread over both semi-finals --------------------------------------------------
 	r = open(2)

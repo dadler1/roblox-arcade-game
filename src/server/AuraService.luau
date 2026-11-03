@@ -1,0 +1,284 @@
+--!nonstrict
+-- Aura on the server (card aura-battles, P2; docs/review-policy-aura.md gates G1 to G6). The ledgers and their rules are
+-- AuraLedger and AuraRules (pure); this wires them to players:
+--  * the passive tick: every Passive.TickSeconds of server time each player earns the base plus the worn pet, Hat and Back
+--    by rarity, against the daily passive cap; a missed tick is never paid later; nothing from a client is read;
+--  * the shown number: the server-only Player attribute `Aura` (battle + passive, whole; nil while the player hides it);
+--    nothing on a client ever writes it, and no remote takes an aura amount;
+--  * a finished casual battle: the base award and, between friends only, the bounded take (MogService passes its own
+--    friend, block and Battles-off verdict; draws, no-contests, early leavers and tournaments never take);
+--  * tournament placings through the same battle ledger, inside the tournament sub-cap;
+--  * the regulars' server-only pools (never shown, never taking).
+-- Aura is not a currency: nothing here calls DataService.addTickets, and aura never changes a battle result.
+
+local Players = game:GetService("Players")
+
+local Shared = game.ReplicatedStorage.Shared
+local AuraRules = require(Shared.AuraRules)
+local Catalog = require(Shared.Catalog)
+local Config = require(Shared.Config)
+local Net = require(Shared.Net)
+local Analytics = require(script.Parent.Analytics)
+local AuraLedger = require(script.Parent.AuraLedger)
+local DataService = require(script.Parent.DataService)
+
+local A = Config.Aura
+local AuraService = {}
+
+local PLACINGS = { champion = 1, finalist = 2, semi = 3 }
+local RECENT_TAKES = 50
+
+local nextTickAt: { [Player]: number } = {} -- os.clock() of each player's next passive tick
+local capReported: { [Player]: number } = {} -- the passive window start whose cap-reached event was logged
+local pools: { [number]: any } = {} -- regular id -> its pool (server memory only, never shown)
+local recentTakes: { { winner: number, loser: number, amount: number, limited: boolean, at: number } } = {}
+local rng = Random.new()
+
+-- The attribute ----------------------------------------------------------------------------------------------------
+
+-- The number other players see for this player, or nil while Hide aura is on (or the profile has not loaded).
+function AuraService.shownTo(player: Player): number?
+	local p = DataService.get(player)
+	if not p or p.auraHidden then
+		return nil
+	end
+	return AuraLedger.shown(p)
+end
+
+-- Writes the server-only attribute from the profile. Clients cannot write it; a stray value is overwritten here.
+local function publish(player: Player)
+	local value = AuraService.shownTo(player)
+	if player:GetAttribute("Aura") ~= value then
+		player:SetAttribute("Aura", value)
+	end
+end
+
+function AuraService.publish(player: Player)
+	publish(player)
+end
+
+-- The player's own number, hidden or not (the HUD chip and the "total" in a toast).
+function AuraService.ownTotal(player: Player): number
+	local p = DataService.get(player)
+	return if p then AuraLedger.shown(p) else 0
+end
+
+-- The stake line a challenge shows before it is sent or accepted; nil while the take is switched off.
+function AuraService.stakeText(): string?
+	return AuraLedger.stakeText()
+end
+
+-- Settings ---------------------------------------------------------------------------------------------------------
+
+-- Hide aura: no number is published. Turning it on also takes the player off the hall of fame.
+function AuraService.setHidden(player: Player, hidden: boolean)
+	local p = DataService.get(player)
+	if not p then
+		return
+	end
+	p.auraHidden = hidden == true
+	if p.auraHidden then
+		p.auraBoardOptIn = false
+	end
+	publish(player)
+end
+
+-- The hall of fame opt-in (default off; refused while hidden). The board itself is a later phase.
+function AuraService.setBoardOptIn(player: Player, optIn: boolean)
+	local p = DataService.get(player)
+	if not p then
+		return
+	end
+	p.auraBoardOptIn = optIn == true and not p.auraHidden
+end
+
+-- The passive tick -------------------------------------------------------------------------------------------------
+
+local function rarityOf(p: any, slot: string): string?
+	local id = p.equipped[slot]
+	if type(id) ~= "string" or p.inventory[id] ~= true then
+		return nil
+	end
+	return AuraRules.itemRarity(Catalog.get(id), slot)
+end
+
+-- One tick in milli-aura for what the profile has on now.
+function AuraService.tickFor(p: any): number
+	return AuraRules.tickMilli(rarityOf(p, "Pet"), rarityOf(p, "Hat"), rarityOf(p, "Back"))
+end
+
+local function tick(player: Player)
+	local p = DataService.get(player)
+	if not p then
+		return
+	end
+	local now = os.time()
+	local granted = AuraLedger.passive(p, AuraService.tickFor(p), now)
+	if granted > 0 or player:GetAttribute("Aura") ~= AuraService.shownTo(player) then
+		publish(player)
+	end
+	-- Telemetry for the macro check (PA-3.10): the day the cap was reached, and whether any battle was played in it.
+	if p.auraPassiveToday.earned >= A.Passive.DailyCap * A.Passive.StoreScale and capReported[player] ~= p.auraPassiveToday.t then
+		capReported[player] = p.auraPassiveToday.t
+		local battles = AuraRules.remaining(p.flexToday, now, A.BattleDailyCap) < A.BattleDailyCap
+		Analytics.custom(player, "AuraPassiveDay", A.Passive.DailyCap, "capReached", if battles then "battles" else "noBattles", Analytics.bucket(player))
+	end
+end
+
+local function track(player: Player)
+	task.spawn(function()
+		local p = DataService.waitFor(player)
+		if not p or not player.Parent then
+			return
+		end
+		nextTickAt[player] = os.clock() + A.Passive.TickSeconds
+		publish(player)
+	end)
+end
+
+local function runTicks()
+	while true do
+		task.wait(1)
+		local clock = os.clock()
+		for player, due in nextTickAt do
+			-- One tick per interval: a late one is not made up (AuraLedger.nextDue).
+			local pay, nextAt = AuraLedger.nextDue(due, clock, A.Passive.TickSeconds)
+			if pay then
+				if player.Parent then
+					local ok, err = pcall(tick, player)
+					if not ok then
+						warn("[AuraService] passive tick failed:", err)
+					end
+				end
+				nextTickAt[player] = nextAt
+			end
+		end
+	end
+end
+
+-- Battles ------------------------------------------------------------------------------------------------------------
+
+local function remember(winner: number, loser: number, amount: number, limited: boolean)
+	table.insert(recentTakes, { winner = winner, loser = loser, amount = amount, limited = limited, at = os.time() })
+	while #recentTakes > RECENT_TAKES do
+		table.remove(recentTakes, 1)
+	end
+end
+
+-- The last takes with both user ids, oldest first (policy PA-2.10: for the developer's eyes, never shown in game).
+function AuraService.recentTakes()
+	return table.clone(recentTakes)
+end
+
+local function tellPlayer(player: Player, payload: any)
+	if player.Parent then
+		Net.event("MogState"):FireClient(player, payload)
+	end
+end
+
+-- A finished casual battle between two real players. `winnerId` is nil for a draw. `canTake` is MogService's verdict that
+-- they are friends, not blocked and neither has Battles off; `leaverId` left after the first reveal (paid no base). The
+-- caller has already ruled out a no-contest, a tournament and a leaver before the first reveal. No yield in here.
+function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canTake: boolean, leaverId: number?)
+	local pa, pb = DataService.get(a), DataService.get(b)
+	local now = os.time()
+	-- A take also needs both profiles to be kept: a temporary profile is never saved, so a take involving one would mint or
+	-- destroy aura on one side only.
+	local keeps = pa ~= nil
+		and pb ~= nil
+		and DataService.canSave(a)
+		and DataService.canSave(b)
+		and not DataService.isLeaving(a)
+		and not DataService.isLeaving(b)
+	local result = AuraLedger.settleBattle(pa, pb, a.UserId, b.UserId, winnerId, canTake and keeps, leaverId, now)
+	if result.taken > 0 then
+		local aWon = winnerId == a.UserId
+		local winner, loser = if aWon then a else b, if aWon then b else a
+		local loserP = if aWon then pb else pa
+		-- "Limited": the take was clipped by the floor or the winner's cap (the ledger before the battle, less nothing).
+		local before = loserP.flex + result.taken - (if aWon then result.bBase else result.aBase)
+		local limited = result.taken < math.min(math.floor(before * A.TakePercent + 1e-9), A.TakeMax)
+		remember(winner.UserId, loser.UserId, result.taken, limited)
+		Analytics.custom(winner, "AuraTake", result.taken, if limited then "limited" else "full", "player", Analytics.bucket(winner))
+	end
+	for _, entry in { { a, pa, result.aBase }, { b, pb, result.bBase } } do
+		local player, profile, base = entry[1], entry[2], entry[3]
+		if profile then
+			local won = winnerId == player.UserId
+			publish(player)
+			-- Each player hears only their own part: what they gained, and (the winner) what they took; the loser's message
+			-- says what they kept, never a loss (policy PA-1.5).
+			tellPlayer(player, {
+				kind = "aura",
+				gained = base,
+				took = if won then result.taken else nil,
+				kept = if winnerId ~= nil and not won and result.taken > 0 then profile.flex else nil,
+				shown = AuraLedger.shown(profile),
+			})
+		end
+	end
+end
+
+-- The pool of a regular NPC, made on first use (server memory only).
+local function poolFor(regularId: number, now: number)
+	local pool = pools[regularId]
+	if not pool then
+		pool = AuraRules.npcPoolNew(rng:NextNumber(), now)
+		pools[regularId] = pool
+	end
+	return pool
+end
+
+-- A finished battle between a player and a regular. `outcome` is "win", "draw" or "loss" for the player. A win also takes
+-- from the regular's pool (bounded; a regular never takes).
+function AuraService.settleRegular(player: Player, regularId: number, outcome: string)
+	local p = DataService.get(player)
+	if not p then
+		return
+	end
+	local now = os.time()
+	local result = AuraLedger.settleVsRegular(p, regularId, outcome, if outcome == "win" then poolFor(regularId, now) else nil, now)
+	if result.taken > 0 then
+		remember(player.UserId, regularId, result.taken, false)
+		Analytics.custom(player, "AuraTake", result.taken, "full", "regular", Analytics.bucket(player))
+	end
+	publish(player)
+	tellPlayer(player, { kind = "aura", gained = result.base, took = if result.taken > 0 then result.taken else nil, shown = AuraLedger.shown(p) })
+end
+
+-- A regular's pool now, for the tests and the dev commands (nil before its first battle).
+function AuraService.poolOf(regularId: number): any?
+	return pools[regularId]
+end
+
+-- Tournaments --------------------------------------------------------------------------------------------------------
+
+-- A tournament placing ("champion", "finalist" or "semi") through the battle ledger, inside the tournament sub-cap and the
+-- battle cap. Returns what was granted and the player's shown total.
+function AuraService.awardPlacing(player: Player, place: string): (number, number)
+	local p = DataService.get(player)
+	local index = PLACINGS[place]
+	if not p or not index then
+		return 0, 0
+	end
+	local granted = AuraLedger.placing(p, index, os.time())
+	publish(player)
+	DataService.push(player)
+	return granted, AuraLedger.shown(p)
+end
+
+-- Start --------------------------------------------------------------------------------------------------------------
+
+function AuraService.start()
+	Players.PlayerAdded:Connect(track)
+	for _, player in Players:GetPlayers() do
+		track(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		nextTickAt[player] = nil
+		capReported[player] = nil
+	end)
+	task.spawn(runTicks)
+end
+
+return AuraService

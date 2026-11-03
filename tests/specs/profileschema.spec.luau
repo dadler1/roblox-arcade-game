@@ -119,6 +119,9 @@ return function(t)
 			ProfileSchema.reconcile({ auraTourneyToday = { t = math.huge, earned = 4 } }).auraTourneyToday,
 			{ t = 0, earned = 4 }
 		)
+		local future = ProfileSchema.reconcile({ flexToday = { t = 1e12, earned = 40 }, auraPairs = { ["12"] = { t = 1e12, n = 1, took = 1 } } })
+		t.check("a window that starts in the future is pulled back to now, so it can expire", future.flexToday.t <= os.time() and future.flexToday.earned == 40)
+		t.check("so is an opponent record", future.auraPairs["12"].t <= os.time())
 		t.deepEqual("a junk takes-suffered record is empty", ProfileSchema.reconcile({ auraLost = 7 }).auraLost, { t = 0, n = 0 })
 	end
 

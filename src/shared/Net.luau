@@ -30,7 +30,7 @@ Net.Events = {
 	"MogPick", -- client -> server: a secret pick (move id, signature flag)
 	"MogLeave", -- client -> server: leave the mog (or take back a challenge)
 	"MogReport", -- client -> server: report the other player (UserId, preset reason)
-	"MogSetting", -- client -> server: Duels off on or off
+	"MogSetting", -- client -> server: Battles off on or off (a boolean), or { battlesOff, hideAura, boardOptIn } switches
 	"MogSlot", -- client -> server: equip an emote in a move slot (slot, item id or nil)
 	"MogBlocked", -- client -> server: the Roblox block list (UserIds)
 	"MogSkip", -- client -> server: press Skip during the intro or the winner moment (no payload; the server needs both players)

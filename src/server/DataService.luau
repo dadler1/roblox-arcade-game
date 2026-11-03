@@ -169,6 +169,13 @@ function DataService.canSave(player: Player): boolean
 	return s ~= nil and not s.temporary and not s.lost and not s.released
 end
 
+-- True once the player's final save has been requested (they left) or the server is closing: nothing changed after this
+-- reaches the saved copy, so a change that has to match another player's save (aura moved between two) must not be made.
+function DataService.isLeaving(player: Player): boolean
+	local s = sessions[player]
+	return shuttingDown or s == nil or s.leaving
+end
+
 -- True when the data store couldn't be read and this visit isn't saved.
 function DataService.isTemporary(player: Player): boolean
 	local s = sessions[player]

@@ -46,6 +46,15 @@ Risk: high (ProfileSchema, DataService, OrderedDataStore, a player-to-player tra
 | Economy checked after build | [ ] |
 | Playtested | [ ] |
 
+**Build status by phase.** P0 a4d0155 · P1 e9369e6 · **P2 (profile, server, passive base): built, reviewed (docs/reviews/aura-battles-code.md: Opus code-reviewer + roblox-dev:roblox-reviewer, fixes applied, re-review below), commit hash in the review file.** P3 to P7 not started.
+P2 decisions that P3 and later must know:
+- `Config.Aura.TakeLive = false` ships the player take **off** (gate G1): P3 sets it `true` in the same commit that shows the stake line (`incoming.stake` / `outgoing.stake` carry the text) before Send and before Accept. NPC pool takes are not gated (no player consents or loses). `TakePercent = 0` is still the kill switch.
+- Extra saved fields beyond the list in the phase row: `auraTourneyToday` (the tournament sub-cap window), `auraLost` (takes suffered, the per-victim limit) and `auraPairs` (per-opponent battles and takes, bounded to 64, keys are user ids or `npc`), so the per-victim, per-pair and repeat limits survive a rejoin and a server hop.
+- New message kind on the existing `MogState` remote: `{ kind = "aura", gained, took?, kept?, shown }` (the loser's message has `kept`, never a loss). `MogSetting` takes a boolean (Battles off, as before) or `{ battlesOff?, hideAura?, boardOptIn? }`. `DataService.push` does not yet send `auraHidden` or `auraBoardOptIn`: P3 adds them with the settings rows.
+- **Open for Daniel (G6/PA-2.10):** the `AuraTake` analytics event carries amount, clipped or not, and player or regular, but no ids (custom-event fields never hold ids); the ids live in a 50-entry in-memory list (`AuraService.recentTakes`). Decide: add a durable server-side sink (capped MemoryStore map or a DataStore key per day, read from DevCommands) or accept aggregate-only telemetry and amend PA-2.10.
+- A take needs the friendship the server remembers from the challenge (within `Config.Mog.FriendCacheSeconds`, 300 s); an older answer fails closed (no take, base still paid). A battle that outlasts the cache simply does not take.
+- Battles off or a block turned on mid-battle stops the take (only ever reduces it): a loser can dodge a take this way.
+
 ## Income model now (economy v2; numbers in docs/reviews/aura-battles-economy.md)
 - **Shown aura = battle ledger + passive ledger.** Battle ledger (saved `flex`): battle base 10/3/2, takes, tournament placings 25/15/10; the ONLY stakeable pool. Passive ledger (new, saved in milli-aura): never taken.
 - **Passive tick every 30 s while active:** base 0.2 + equipped pet (Common/Rare/Epic/Legendary 0.2/0.3/0.4/0.6) + worn Hat and Back (each 0.05/0.075/0.10/0.15). Only Pet, Hat and Back count (Catalog has no Outfit kind; Animation and Emote are not worn items); one of each at most (EquipRules). Per active hour: no gear 24, all-Common 60, all-Legendary 132.
@@ -126,7 +135,7 @@ Smaller: HUD chip always visible (flame + number + 4 px bar, no words on phone);
 | AC8 | L1 + L2 | `aurarules` tick (rarity from Catalog, kinds, slots); `aura.scenario` timer, forged client value ignored, missed tick not repaid | check output | todo |
 | AC9 | L1 | `aurarules` gradient ratios over all Catalog items | check output | todo |
 | AC10 | L1 + L2 | `aurarules` isActive table (idle, seated alone, running match, watching 40 ticks, dead, outside venue) | check output | todo |
-| AC11 | L1 + L2 | `aurarules` caps + adversarial scripts (macro, alt ring, forfeit loop) <= 160/day; `aura-sim` `afk` | check output | todo |
+| AC11 | L1 + L2 | `aurarules` caps + adversarial scripts (macro, alt ring, forfeit loop) <= 200/day (100 battle + 100 passive); `auraledger` alt-ring script; `aura-sim` `afk` | check output | L1 done (P2), sim todo |
 | AC12 | L1 + L2 | `aurarules` passive unchanged after any take; `aura.scenario` | check output | todo |
 | AC13 | L1 | `aurarules` bestOf never falls; `auratitles` | check output | todo |
 | AC14 | L1 + L2 | `aurarules` NPC pool; `regulars.scenario` | check output | todo |

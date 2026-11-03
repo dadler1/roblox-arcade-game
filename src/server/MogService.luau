@@ -38,6 +38,7 @@ local MogMoves = require(Shared.MogMoves)
 local MogTimeline = require(Shared.MogTimeline)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
+local AuraService = require(script.Parent.AuraService)
 local DataService = require(script.Parent.DataService)
 local QuestService = require(script.Parent.QuestService)
 local MogFlow = require(script.Parent.MogFlow)
@@ -132,6 +133,16 @@ local function areFriends(a: Player, b: Player): boolean
 		friendCache[key] = cached
 	end
 	return cached.value
+end
+
+-- The same answer without ever yielding: only a friendship asked for within FriendCacheSeconds counts, so a verdict that has
+-- to be made in one step (the end of a battle) never waits on the web, and an unknown one fails closed.
+local function friendsCached(a: Player, b: Player): boolean
+	if RunService:IsStudio() and Config.Mog.StudioSkipsFriendsOnly then
+		return true
+	end
+	local cached = friendCache[math.min(a.UserId, b.UserId) .. ":" .. math.max(a.UserId, b.UserId)]
+	return cached ~= nil and cached.value and os.clock() - cached.at <= Config.Mog.FriendCacheSeconds
 end
 
 -- A player whose block list hasn't arrived yet counts as blocked: unknown fails closed.
@@ -724,6 +735,16 @@ local function doRematch(m: any)
 	if m.finished then
 		return
 	end
+	-- Friends only, asked again: a rematch is a new battle that can take, and the take relies on a fresh answer (areFriends
+	-- yields only when the answer is older than FriendCacheSeconds). Not friends any more, or unknown: the battle ends here.
+	local pa, pb = m.parts[1].player, m.parts[2].player
+	if pa and pb and not areFriends(pa, pb) then
+		exitMatch(m, "end")
+		return
+	end
+	if m.finished then
+		return
+	end
 	m.handedOver = true
 	for _, c in m.conns do
 		c:Disconnect()
@@ -771,6 +792,36 @@ local function runEnding(m: any)
 		task.wait(0.05)
 	end
 	exitMatch(m, "end")
+end
+
+-- Aura for a finished casual battle (card aura-battles; AuraService does the maths). A no-contest, a tournament match, a
+-- practice bot and a leaver before the first reveal pay nothing and take nothing. Between two players the take also needs
+-- every server check to hold now, at the end: friends (the Studio skip is Studio only), no block or report between them,
+-- and Battles off for neither. The checks can only say no, and none of them yields (the friendship is the one remembered
+-- from the challenge, see friendsCached), so a leaver's profile is read and written in one step before its final save.
+local function settleAura(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?)
+	local a, b = m.parts[1], m.parts[2]
+	if a.bot or b.bot then
+		return
+	end
+	-- A forfeit counts only when someone left after the first reveal; an abort or a fault (no leaver) pays nothing.
+	if forfeit and (leaver == nil or (winnerId == nil and not drawn) or m.rules.readsPlayed < 1) then
+		return
+	end
+	local leaverId = if leaver then leaver.id else nil
+	if a.regular or b.regular then
+		local part, npc = if a.regular then b else a, if a.regular then a else b
+		if part.player and leaverId ~= part.id then
+			local outcome = if drawn or winnerId == nil then "draw" elseif winnerId == part.id then "win" else "loss"
+			AuraService.settleRegular(part.player, npc.id, outcome)
+		end
+		return
+	end
+	local canTake = false
+	if winnerId ~= nil and not drawn then
+		canTake = friendsCached(a.player, b.player) and not isBlockedPair(a.player, b.player) and not duelsOff(a.player) and not duelsOff(b.player)
+	end
+	AuraService.settlePlayers(a.player, b.player, if drawn then nil else winnerId, canTake, leaverId)
 end
 
 local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: boolean, leaver: any?, startClock: number?, noResult: boolean?, why: string?)
@@ -846,6 +897,9 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 		if part.player then
 			recent[part.player] = { userId = opponentOf(m, part).id, at = os.clock() }
 		end
+	end
+	if not noResult and not m.tournament then
+		task.spawn(settleAura, m, winnerId, drawn, forfeit, leaver)
 	end
 	if not noResult then
 		spectate(m, "over", {
@@ -1399,12 +1453,14 @@ local function onChallenge(player: Player, targetUserId: any)
 		from = player.UserId,
 		name = player.DisplayName,
 		seconds = Config.Mog.ChallengeSeconds,
+		stake = AuraService.stakeText(), -- shown before Accept (nil while the take is switched off)
 	})
 	Net.event("MogState"):FireClient(player, {
 		kind = "outgoing",
 		to = target.UserId,
 		name = target.DisplayName,
 		seconds = Config.Mog.ChallengeSeconds,
+		stake = AuraService.stakeText(), -- shown before Send
 	})
 end
 
@@ -1536,23 +1592,48 @@ local function leave(player: Player)
 	end
 end
 
-local function onSetting(player: Player, off: any)
-	if type(off) ~= "boolean" or not flow:allow(player.UserId, "setting", Config.Mog.SettingGapSeconds, os.clock()) then
+-- The settings remote carries either a bare boolean (Battles off, the old payload) or a table of switches:
+-- { battlesOff = boolean?, hideAura = boolean?, boardOptIn = boolean? }. Anything else is dropped; each switch is its own
+-- setting, changed here and nowhere else (the client never sends an aura amount).
+local function onSetting(player: Player, setting: any)
+	local off, hide, board = nil, nil, nil
+	if type(setting) == "boolean" then
+		off = setting
+	elseif type(setting) == "table" then
+		off, hide, board = setting.battlesOff, setting.hideAura, setting.boardOptIn
+	end
+	for _, value in { off, hide, board } do
+		if value ~= nil and type(value) ~= "boolean" then
+			return
+		end
+	end
+	if off == nil and hide == nil and board == nil then
+		return
+	end
+	if not flow:allow(player.UserId, "setting", Config.Mog.SettingGapSeconds, os.clock()) then
 		return
 	end
 	local p = DataService.get(player)
 	if not p then
 		return
 	end
-	p.duelsOff = off
-	if off then
-		task.spawn(QuestService.onDuelsOff, player) -- a mog goal swaps itself (X2)
-		-- A challenge waiting for this player is withdrawn quietly.
-		local from = flow:incomingFrom(player.UserId)
-		if from then
-			flow:cancel(from)
-			endChallenge(from, player.UserId, "No aura battle this time.")
+	if off ~= nil then
+		p.duelsOff = off
+		if off then
+			task.spawn(QuestService.onDuelsOff, player) -- a mog goal swaps itself (X2)
+			-- A challenge waiting for this player is withdrawn quietly.
+			local from = flow:incomingFrom(player.UserId)
+			if from then
+				flow:cancel(from)
+				endChallenge(from, player.UserId, "No aura battle this time.")
+			end
 		end
+	end
+	if hide ~= nil then
+		AuraService.setHidden(player, hide)
+	end
+	if board ~= nil then
+		AuraService.setBoardOptIn(player, board)
 	end
 	DataService.push(player)
 end

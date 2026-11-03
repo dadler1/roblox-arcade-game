@@ -22,7 +22,9 @@ return function(t)
 			table.insert(names, 2, "BoardService")
 		end
 		local svc = Game.start(w, names)
-		return svc, Game.config(w), arena
+		local Config = Game.config(w)
+		Config.Aura.TakeLive = true -- so the checks that a tournament match moves no aura are not vacuous
+		return svc, Config, arena
 	end
 
 	-- Advances in half-second steps until cond() is true (or maxSeconds pass); returns whether it held.
@@ -117,8 +119,14 @@ return function(t)
 		local reward = results.reward
 		w:expect("Ann's reward is her place", reward ~= nil and Config.Tournament.Flex[reward.place] ~= nil)
 		w:expectEqual("paid in Flex by placing", reward.flex, Config.Tournament.Flex[reward.place])
-		w:expectEqual("her profile has it", Game.profile(w, ann).flex, reward.flex)
-		w:expectEqual("the total shown is her profile's", reward.total, Game.profile(w, ann).flex)
+		local annProfile = Game.profile(w, ann)
+		w:expectEqual("her battle ledger has it on top of the start", annProfile.flex, Config.Aura.StartAura + reward.flex)
+		w:expectEqual(
+			"the total shown is her shown aura (battle plus whole passive)",
+			reward.total,
+			annProfile.flex + math.floor(annProfile.auraPassive / Config.Aura.Passive.StoreScale)
+		)
+		w:expectEqual("a tournament moved no aura between players", #w:require("src/server/AuraService.luau").recentTakes(), 0)
 		w:expectEqual("Flex is the only reward: tickets did not move", Game.tickets(w, ann), Config.StartingTickets)
 
 		-- Back to idle: the regulars are free again and rewards are cleared.
@@ -182,7 +190,11 @@ return function(t)
 				w:expectEqual(names[i] .. "'s Flex matches their placing", state.reward.flex, Config.Tournament.Flex[state.reward.place])
 				totalFlex += state.reward.flex
 			end
-			w:expectEqual(names[i] .. "'s balance is their profile", Game.profile(w, p).flex, if state.reward then state.reward.flex else 0)
+			w:expectEqual(
+				names[i] .. "'s battle ledger is the start plus the placing",
+				Game.profile(w, p).flex,
+				Config.Aura.StartAura + (if state.reward then state.reward.flex else 0)
+			)
 		end
 		w:expect(
 			"at least the champion and the finalist were rewarded",
@@ -214,7 +226,7 @@ return function(t)
 			svc.MogService.matchOf(ann) == nil or svc.MogService.matchOf(ann).finished == true or svc.MogService.matchOf(ann).ended == true
 		)
 		w:expect("the bracket carries on to a champion", untilResults(w, ann, 400))
-		w:expectEqual("she earned no Flex", Game.profile(w, ann).flex, 0)
+		w:expectEqual("she earned no aura from the bracket", Game.profile(w, ann).flex, Config.Aura.StartAura)
 		w:expect("and has no reward line", Game.tournament(w, ann).reward == nil)
 		w:expect("no error escaped", #w.scheduler.errors == 0)
 	end)
@@ -238,9 +250,9 @@ return function(t)
 		w:leave("Ann")
 		w:expect("the bracket still finishes", untilResults(w, bea, 600))
 		w:expect("with no error", #w.scheduler.errors == 0)
-		w:expectEqual("Ann earned nothing", w.datastore:peek("PlayerData_studio", "u_1").flex, 0)
+		w:expectEqual("Ann earned nothing", w.datastore:peek("PlayerData_studio", "u_1").flex, Config.Aura.StartAura)
 		local beaReward = Game.tournament(w, bea).reward
-		w:expectEqual("Bea's Flex matches what she was shown", Game.profile(w, bea).flex, if beaReward then beaReward.flex else 0)
+		w:expectEqual("Bea's aura matches what she was shown", Game.profile(w, bea).flex, Config.Aura.StartAura + (if beaReward then beaReward.flex else 0))
 	end)
 
 	scenario(t, "signing up is a choice: closed, duplicate, full, Duels off, busy and blocked players are refused", { isStudio = true }, function(w)
@@ -378,12 +390,12 @@ return function(t)
 		w:expectEqual("rejoining works", Game.tournament(w, ann).joined, true)
 	end)
 
-	scenario(t, "Flex is capped per day", { isStudio = true }, function(w)
+	scenario(t, "tournament aura is capped per day by the tournament sub-cap", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		Game.autoPick(w, ann)
 		local profile = Game.profile(w, ann)
-		profile.flexToday = { t = math.floor(w.scheduler:unixNow()), earned = Config.Tournament.FlexDailyCap - 4 }
+		profile.auraTourneyToday = { t = math.floor(w.scheduler:unixNow()), earned = Config.Aura.TournamentDailyCap - 4 }
 		profile.flex = 100
 		openSignup(w, Config, ann)
 		w:fire(ann, "TournamentJoin", true)

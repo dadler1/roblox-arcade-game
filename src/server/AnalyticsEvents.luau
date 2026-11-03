@@ -38,6 +38,8 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	DataSession = true,
 	QuestDone = true, -- a quest goal finished (X2)
 	DailyGift = true, -- the daily gift made ready or claimed (B1b)
+	AuraTake = true, -- aura moved in a casual win: the amount, whether it was clipped, from a player or a regular, playtime bucket (no ids)
+	AuraPassiveDay = true, -- the passive cap was reached in a window, with or without a battle in it, playtime bucket
 }
 
 local GAME_TYPES = {}
@@ -78,6 +80,8 @@ AnalyticsEvents.FIELDS = {
 	DataSession = { { "acquired", "tookOver", "kicked", "tempProfile", "lostLock" }, { "fromV1", "current" } },
 	QuestDone = { { "daily", "weekly" }, QUEST_KINDS, BUCKETS },
 	DailyGift = { { "ready", "claimed" }, GIFT_STEPS, BUCKETS },
+	AuraTake = { { "full", "limited" }, { "player", "regular" }, BUCKETS },
+	AuraPassiveDay = { { "capReached" }, { "battles", "noBattles" }, BUCKETS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").

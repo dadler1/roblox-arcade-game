@@ -21,6 +21,7 @@ Game.ORDER = {
 	"ShopService",
 	"SnackService",
 	"BoardService",
+	"AuraService",
 	"MogService",
 	"RegularService",
 	"TournamentService",

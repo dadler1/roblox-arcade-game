@@ -1215,7 +1215,11 @@ Config.Aura = {
 	RepeatFactors = { 1, 0.5, 0 },
 	-- The take: all of these read the loser's BATTLE ledger.
 	TakePercent = 0.10,
+	-- Publish gate G1 (docs/review-policy-aura.md, PA-2.1): a take between players stays off until the challenge card shows the
+	-- stake line before Send and before Accept (phase P3). P3 sets this true in the same commit that ships the card text.
+	TakeLive = false,
 	TakeMax = 50,
+	StakeLine = "Friends only. The winner takes up to %d%% of the loser's battle aura (max %d).", -- shown before a challenge is sent or accepted (policy PA-2.1); hidden while TakePercent is 0
 	TakeMinLoserAura = 50, -- a loser under this has nothing taken
 	FloorShareOfBest = 0.5,
 	FloorMin = 50, -- a take never leaves the loser under max(FloorMin, FloorShareOfBest * best battle aura)
@@ -1223,6 +1227,7 @@ Config.Aura = {
 	PairTakesPerDay = 1, -- takes by one winner from one victim per window
 	BattleDailyCap = 100, -- base + takes + tournament placings per window
 	TournamentDailyCap = 60, -- the tournament part of the battle cap
+	MaxPairRecords = 64, -- per-opponent records kept in a profile (the newest stay)
 	Placings = { 25, 15, 10 }, -- champion, finalist, semi-finalist
 	-- Passive tick for the worn pet, Hat and Back, by rarity (Animation and Emote add nothing).
 	Passive = {
@@ -1367,10 +1372,9 @@ Config.Tournament = {
 	PromptDistance = 10,
 	CardSeconds = 12, -- the full sign-up card stays this long, then shrinks to a one-line pill
 	BannerTop = 128, -- the banner's top edge in pixels: below the toasts and the first-steps hint
-	-- Flex points by placing, and the most one player can earn per day (the same daily
-	-- window as the ticket caps). Flex is a personal meter: no list ranks players by it.
+	-- Aura by placing (the same numbers as Config.Aura.Placings, which AuraService pays from). The daily limits are
+	-- Config.Aura.TournamentDailyCap (inside BattleDailyCap).
 	Flex = { champion = 25, finalist = 15, semi = 10 },
-	FlexDailyCap = 100,
 	Pitch = "Play, win, aura up!", -- the in-game line (decided 2026-11-02, to fit the HUD word budget); the long pitch stays the public one
 }
 
