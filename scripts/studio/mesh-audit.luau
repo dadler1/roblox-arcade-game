@@ -10,7 +10,9 @@
 --     MaterialVariant, visible Landmark_* blockout boxes, and box seats
 -- Set STEP = "measure" first if the cache is empty (it measures in chunks and returns "more" until done), then "report".
 
-local STEP = (...) or "report"
+local STEP, TOP = ...
+STEP = STEP or "report"
+TOP = TOP or 14 -- how many families the "biggest lines" row lists (pass 80 for all)
 local RADIUS = 384
 local CHUNK = 40
 
@@ -60,17 +62,51 @@ if STEP == "measure" then
 	return ("measured %d, %d left"):format(done, left)
 end
 
+-- STEP "stamp": writes the measured triangle count into a numeric `Tris` attribute of every MeshPart in ServerStorage.ArcadeKit
+-- (so every copy a builder stamps carries it) and of every MeshPart in Workspace.VenueV2. The rehearsal's budgets audit
+-- (tools/rbxtest/studio/budgets.luau) sums these instead of its 500 per mesh estimate. Run "measure" first until nothing is left.
+if STEP == "stamp" then
+	local stamped, missing = 0, 0
+	local kit = ServerStorage:FindFirstChild("ArcadeKit")
+	for _, container in { kit, root } do
+		for _, d in if container then container:GetDescendants() else {} do
+			if d:IsA("MeshPart") and d.MeshId ~= "" then
+				local t = cache[d.MeshId]
+				if t and t > 0 then
+					d:SetAttribute("Tris", t)
+					stamped += 1
+				else
+					missing += 1
+				end
+			end
+		end
+	end
+	return ("stamped %d MeshParts with Tris, %d without a measurement"):format(stamped, missing)
+end
+
 local out = {}
 local parts, lights, guis, meshParts, placed, unmeasured = 0, 0, 0, 0, 0, 0
 local lines = {} -- name -> { n, tris }
 local meshes = {} -- { part, tris }
+-- The family of a mesh: the Look or Template of the nearest model that has one (cabinet shells, trusses, spot cans,
+-- stools...), the fans by their model, otherwise the name of the grandparent model with its digits taken off.
 local function nameOf(p: Instance): string
-	local m = p:FindFirstAncestorOfClass("Model")
-	local look = m and (m:GetAttribute("Look") or m:GetAttribute("Template"))
-	if look then
-		return tostring(look)
+	local a = p.Parent
+	local hops = 0
+	while a and a ~= root and hops < 8 do
+		local look = a:GetAttribute("Look") or a:GetAttribute("Template")
+		if look then
+			return tostring(look)
+		end
+		if a.Name == "Fans" then
+			return "Fans"
+		end
+		a = a.Parent
+		hops += 1
 	end
-	return if m then m.Name:gsub("%d+$", "") else p.Name
+	local g = p.Parent and p.Parent.Parent
+	local name = if g and g ~= root then g.Name else p.Name
+	return (name:gsub("[_%d]+$", ""))
 end
 for _, d in root:GetDescendants() do
 	if d:IsA("Light") then
@@ -95,7 +131,10 @@ for _, d in root:GetDescendants() do
 		end
 	end
 end
-table.insert(out, ("parts %d, lights %d, guis %d, MeshParts %d, placed triangles %d (%d MeshParts unmeasured)"):format(parts, lights, guis, meshParts, placed, unmeasured))
+table.insert(
+	out,
+	("parts %d, lights %d, guis %d, MeshParts %d, placed triangles %d (%d MeshParts unmeasured)"):format(parts, lights, guis, meshParts, placed, unmeasured)
+)
 
 local sorted = {}
 for k, v in lines do
@@ -105,7 +144,7 @@ table.sort(sorted, function(a, b)
 	return a[3] > b[3]
 end)
 local top = {}
-for i = 1, math.min(14, #sorted) do
+for i = 1, math.min(TOP, #sorted) do
 	table.insert(top, ("%s x%d=%d"):format(sorted[i][1], sorted[i][2], sorted[i][3]))
 end
 table.insert(out, "biggest lines: " .. table.concat(top, ", "))
@@ -132,6 +171,34 @@ for _, name in order do
 		table.insert(cells, ("r%d: %d tris / %d parts"):format(radius, sum, count))
 	end
 	table.insert(out, ("streamed in at %s: %s"):format(name, table.concat(cells, "; ")))
+end
+
+-- The biggest families inside the 96 stud radius of each viewpoint (the cap of 250,000 is compared with r96 and r160).
+for _, name in order do
+	local at = views[name]
+	for _, radius in { 96, 160 } do
+		local by = {}
+		for _, m in meshes do
+			if (m[1].Position - at).Magnitude <= radius then
+				local key = nameOf(m[1])
+				by[key] = by[key] or { 0, 0 }
+				by[key][1] += 1
+				by[key][2] += m[2]
+			end
+		end
+		local list = {}
+		for k, v in by do
+			table.insert(list, { k, v[1], v[2] })
+		end
+		table.sort(list, function(a, b)
+			return a[3] > b[3]
+		end)
+		local cells = {}
+		for i = 1, math.min(12, #list) do
+			table.insert(cells, ("%s %dx=%d"):format(list[i][1], list[i][2], list[i][3]))
+		end
+		table.insert(out, ("families at %s r%d: %s"):format(name, radius, table.concat(cells, ", ")))
+	end
 end
 
 -- Plain-colour offenders: large surfaces with no material variant, blockout boxes, box seats.

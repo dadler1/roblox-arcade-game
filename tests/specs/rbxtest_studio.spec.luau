@@ -306,6 +306,34 @@ return function(t)
 		t.check("...and the limit still holds", not over.ok)
 	end)
 
+	t.test("budgets: measured Tris attributes and streamed-in views", function()
+		local ws = node("Folder", "Workspace")
+		local venue = ws:add(node("Folder", "Venue"))
+		venue._attrs.OffsetX = 0
+		local function mesh(name, x, tris)
+			local m = venue:add(node("MeshPart", name, { Position = { X = x, Y = 0, Z = 0 } }))
+			m._attrs.Tris = tris
+			return m
+		end
+		mesh("Near", 10, 900)
+		mesh("Far", 500, 3000)
+		venue:add(node("MeshPart", "Unmeasured", { Position = { X = 20, Y = 0, Z = 0 } }))
+		local whole = Budgets.measure(ws, "Venue", nil, 500)
+		t.equal("a Tris attribute replaces the per-mesh estimate", whole.triangles, 900 + 3000 + 500)
+		local view = Budgets.measure(ws, "Venue", nil, 500, { around = { 0, 0, 0 }, radius = 96 })
+		t.equal("a view counts only what is within its radius", view.triangles, 900 + 500)
+		t.equal("and its parts", view.parts, 2)
+		local rows = Budgets.evaluate(ws, {
+			tolerance = 0,
+			meshTriangles = 500,
+			budgets = {
+				{ id = "near_view", path = "", metric = "triangles", around = { 0, 0, 0 }, radius = 96, max = 1400 },
+				{ id = "near_view_tight", path = "", metric = "triangles", around = { 0, 0, 0 }, radius = 96, max = 1399 },
+			},
+		})
+		t.deepEqual("a view row passes at its limit and fails one under it", { rows[1].ok, rows[2].ok }, { true, false })
+	end)
+
 	-- Console -------------------------------------------------------------------------------------------------------
 	t.test("console: kinds, phases, allowlist and extraction", function()
 		t.equal("error kind", Console.kindOf("Enum.MessageType.MessageError"), "Error")

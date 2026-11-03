@@ -206,6 +206,53 @@ So even with all of it, **the placed total stays near 0.9M**, not 700k, and the 
 - **Reject any re-roll that loses a feature**, or that looks flatter, blobbier or smoother at 5 studs than A. A low-poly cabinet is acceptable only when A and B are not distinguishable at gameplay distance.
 - Record per cabinet look: the roll number (cap 3 rolls, then keep A), the tri counts of A and B, the A/B screenshot ids and the checklist ticks, in the per-asset flaw table. Triangle savings are reported with the measured number from step 1, not the declared one.
 
+### 4a. Batch 2 measured baseline and cut plan (meshes2, 2026-11-03; written before any cut)
+
+**Baseline** (`scripts/studio/mesh-audit.luau` on the staged venue, 4,012 parts, 990 MeshParts, `Workspace.StreamingEnabled` on; source triangles per MeshId measured with `CreateEditableMeshAsync`):
+
+| | placed | r96 spawn | r96 plaza | r96 arena mouth | r160 spawn | r160 plaza | r160 arena mouth |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| before batch 2 | 1,275,236 | 32,442 | 361,938 | 621,332 | 249,764 | 880,286 | 961,846 |
+
+The cap that counts is 250,000 at the worst view. At r96 the arena mouth is 371k over and the plaza 112k over; spawn is fine. (The Studio place's real `StreamingMinRadius` / `StreamingTargetRadius` cannot be read from a plugin; the plan of 2026-11-01 says 128 / 384, so at 384 the whole 1.275M is resident. The r96 and r160 rows are what a device with a shorter radius keeps.)
+
+**Every consumer, by family** (placed; the cabinet lines count mesh parts, seven to eight per shell):
+
+| Family | Parts x tris | Placed | Share | In the arena-mouth r96 view |
+| --- | --- | --- | --- | --- |
+| Arena fans (CrowdFanA/B) | 159 x 1,798 | 285,916 | 22% | 285,916 (all of them) |
+| Arena truss segments (`Truss`) | 32 x 3,760 | 120,320 | 9% | 120,320 |
+| Cabinet shells: CabinetB 8, Fighter 8, Upright 8, Upright_pastel 9, Wide 5, Wide_pastel 5 | 43 shells | 325,000 | 25% | about 110,000 |
+| Racing rigs (12 x ~1.8k per mesh), hoop machines, air hockey tables | 3 + 3 + 3 | 43,400 + 35,300 + 28,800 | 8% | outside r96 |
+| Prize counters (hero, 3) | 21 x ~2k | 42,414 | 3% | outside r96 |
+| Benches (old `Bench` x21, `BenchB` x8 and others) | 69 mp | 33,304 | 3% | about 12,000 |
+| Stools (69 cabinet stools at ~893) | 69 | 61,700 | 5% | about 6,000 |
+| Spot cans (10 cans, 3 meshes each) | 30 x 827 | 24,800 | 2% | 24,800 |
+| Pilaster | 7 x 2,520 | 17,640 | 1% | 17,640 |
+| Mouth rail modules | 12 x 1,402 | 16,824 | 1% | 16,824 |
+| Crowd backdrop panels | 12 x 932 | 11,184 | 1% | 11,184 |
+| Giant joystick (hero) | 6 x ~1,950 | 11,680 | 1% | 11,680 |
+| Palm planters, bins, booths, board tables, diner set, mascot, muncher, vending, photo booth, scoreboard... | | about 190,000 | 15% | mostly outside |
+
+**Decision order (Daniel's rule: cut only to reach the cap, unseen or repeated detail first, never what the player touches):**
+
+1. **Fans (159, 22% of the venue).** Re-roll `CrowdFanA` to about 450 and `CrowdFanB` to 700 triangles. They are the largest single family, repeated, and seen from 15 to 80 studs. A/B first; the current fans are faceless hoodies and one-armed figures, so a lower count that reads better is the bar. Saving about 194,000 placed (all of it in the arena-mouth and most of it in the plaza view). Risk to feel: low (the animation moves one MeshPart per fan, unchanged).
+2. **Truss (32 segments, 9%).** Re-roll `Truss` to about 1,000 (3 rolls); fallback with no generation: tile 16 segments of 9 studs instead of 32 of 4.5 (the plan stretches the template to its `size`, so only `TRUSS.segment` changes). Saving 88,000 (roll) or 60,000 (fallback). Risk: low (seen from below at 20 to 40 studs as a pale lattice; it must stay pale or it vanishes against the dome).
+3. **Repeated decor in the arena view:** `Pilaster` 2,520 to about 1,000, `RailModule` 1,402 to about 600, `SpotCan` 827 per mesh to about 450, `CrowdBackdrop` 932 to about 500; the 21 old `Bench` (1,448) swap to the lobby's `BenchB` (846, scaled to the old footprint). Saving about 50,000 in total. Risk: low.
+4. **Engineering that reduces cost without changing the audit's source count** (listed first, as asked): `RenderFidelity = Automatic` is already on all 990 MeshParts (the engine uses lower levels of detail by distance; Studio cannot count the result, so it is not claimed); `CollisionFidelity` is `Default` on all 990 although only 18 collide (setting `Box` on decor saves collision memory, not triangles; applied in the stamping helpers); one `MeshId` per template (shared memory) already holds; the 14 `Landmark_*` skyline pieces use `LevelOfDetail = StreamingMesh` at the cutover (VR9, per section 4 of `arcade-redesign.md`); culling of decor beyond about 150 studs is what `StreamingTargetRadius` already does and cannot be set by a plugin (a decision for Daniel: set it to 256 in Workspace properties). Rejected: forcing `RenderFidelity = Performance` (it lowers the shape close up too, so it changes the feel); a client script that hides fans beyond a range (the crowd is one packed view; it would pop).
+5. **Cabinet shells (25%)** only if steps 1 to 3 do not reach the cap, with the A/B protocol above, and only on the unseen detail of the heavy shells (`CabinetB` 12,800, `Fighter` 9,600). My estimate before building: steps 1 to 3 bring the arena-mouth r96 view to about 300,000 and the plaza to about 250,000, so the arena mouth would still need about 50,000 from the cabinets in that radius (they hold about 110,000 there). That is a real trade against the feel; the final report says how far steps 1 to 3 got and stops there unless the numbers say otherwise.
+
+**4b. Results, family 1: the fans and the truss (meshes2, 2026-11-03).** Staged venue rebuilt with `venue-v2.luau`, `mesh-audit.luau` re-run: placed 994,486; r96 spawn 32,442, plaza 251,752, arena mouth 340,582; r160 spawn 249,764, plaza 599,536, arena mouth 681,096. Screenshot ids below are files `mcp-Roblox_Studio-blob-<id>.jpg` in `C:\Users\danie\.claude\projects\C--Users-danie-dev-roblox-game\e71d39a8-9b01-4c65-aaf7-71919a149f09\tool-results\`.
+
+| Asset | Before | After | Rolls | A/B evidence (ids) | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| `CrowdFanA` | 1,796 (a faceless hoodie) | 450 (hair, face, both arms up, fists) | one batch of three (450, 700, 700); the 450 one chosen | `1793679004632-yx65lk` (row at 13 studs: three new, then old B and old A), `1793679014333-9knj8q` (3/4 at 5 studs), `1793679015166-daskyj` (from behind) | accepted: a head and raised arms read from the front, 3/4 and back, and it is livelier than the old one |
+| `CrowdFanB` | 1,800 (one arm up, bald) | 700 (V arms, peace hands, open mouth) | roll 1 of the second batch; a try at 450 came out a faceless lump | same shots; the rejected 450 is in `1793679675842-z6e0z1` | accepted at 700 |
+| crowd in place (159 fans) | 285,916 | 93,550 (avg 588) | | before `1793678861474-pmqpns` (stage front), `1793678860676-wrz0km` (wide); after `1793679391720-wx9x3m`, `1793679390550-zrzetq`; a full cheer at t = 1.3 s with `crowd-preview.luau` (159 of 159 fans move, 2.2 stud jump, 10% stretch): `1793679421337-bj7a9m` | the animation is unchanged and still reads |
+| `Truss` | 3,760 (bolt collars, double braces) | 998 (square bays, one X brace per side, pale lilac) | 3: the first two came out blue and dark navy (off palette, rejected), the third asked for pale silver-white in words | `1793679237274-w2rdb3` (old, blue and navy rolls), `1793679369501-dd8r55` (old below, new above), close-up under the rig `1793679542431-ono5qs` | accepted: loses the bolt collars, keeps the pale lattice |
+
+Flaw review of the new assets (front, back, side, 3/4): fans: a small sharp ear tip on one hair spike in the 3/4 of `CrowdFanA`; the whole texture takes the crowd tint (hair too), as before; no floating parts, no holes, faces point -Z. Truss: symmetric, open ends as asked, no floating parts. The replaced templates stay in `ServerStorage.ArcadeKit` as `CrowdFanA_v1`, `CrowdFanB_v1` and `Truss_v1`, so a roll back is a rename.
+
 **Parts:** the staged venue is 4,049 parts (budget 5,000). The plan saves: lobby grout 23, food court checker 24, diner stools 18, diner tables 44, snack counter about 9, board tables 45 (72 -> 27), tunnel 0, prize wheel 14 (if the hero is used), reserved plates 0 (turned into decals): **about 175 parts saved**, +69 stool skins +36 other skins added: net about **-70 parts**. Zone counts stay under their budgets (lobby 411 of 500; food court 216 of 250; cafe 254 of 300).
 
 **Instancing and LOD for repeated items (stools x69, chairs x18, benches x31):**

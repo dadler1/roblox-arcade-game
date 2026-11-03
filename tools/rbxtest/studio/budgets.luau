@@ -13,6 +13,10 @@
 --                    "metric": "parts", "max": 1900, "baseline": 1757 } ] }
 -- Metrics: parts (BaseParts), lights (Light), guis (SurfaceGui + BillboardGui), triangles (estimate).
 -- `path` and `exclude` are "/" paths below the container's root ("" is the whole root).
+-- A budget may also carry `around` ({ x, y, z } in the root's own coordinates plus the container's OffsetX attribute, if it has one) and
+-- `radius`: only parts whose position is within `radius` studs of that point count (a streamed-in view, the game's mesh plan,
+-- section 4a). A MeshPart carrying a numeric `Tris` attribute (written by scripts/studio/mesh-audit.luau STEP "stamp" onto every
+-- mesh template, so every stamped copy has it) counts that many triangles instead of the `meshTriangles` estimate.
 -- A row fails when value > max * (1 + tolerance), or when `baseline` is given and
 -- value > baseline * (1 + baselineTolerance) (default: the same tolerance), which is how growth
 -- since the last accepted run is caught. Accept a growth by raising the baseline in the file.
@@ -45,7 +49,8 @@ end
 -- Triangle estimate for one part: a block-like Part is 12, a MeshPart is `perMesh`.
 function Budgets.partTriangles(part: any, perMesh: number): number
 	if part:IsA("MeshPart") then
-		return perMesh
+		local tris = if type(part.GetAttribute) == "function" then part:GetAttribute("Tris") else nil
+		return if type(tris) == "number" and tris > 0 then tris else perMesh
 	end
 	local okShape, shape = pcall(function()
 		return part.Shape -- only a Part has one; any other BasePart raises
@@ -62,7 +67,13 @@ end
 
 -- Counts everything under one root (a path below `container`), skipping the excluded subtrees.
 -- Returns { parts, lights, guis, triangles } or nil if the root is not there.
-function Budgets.measure(container: any, path: string, exclude: { string }?, perMesh: number?): { [string]: number }?
+function Budgets.measure(
+	container: any,
+	path: string,
+	exclude: { string }?,
+	perMesh: number?,
+	view: { around: { number }, radius: number }?
+): { [string]: number }?
 	local root = if path == "" then container else findPath(container, path)
 	if not root then
 		return nil
@@ -76,8 +87,18 @@ function Budgets.measure(container: any, path: string, exclude: { string }?, per
 		end
 	end
 	local out = { parts = 0, lights = 0, guis = 0, triangles = 0 }
+	local ax, ay, az, r2 = 0, 0, 0, 0
+	if view then
+		local offset = if type(container.GetAttribute) == "function" then container:GetAttribute("OffsetX") else nil
+		ax, ay, az, r2 = view.around[1] + (if type(offset) == "number" then offset else 0), view.around[2], view.around[3], view.radius * view.radius
+	end
 	for _, d in root:GetDescendants() do
-		if not (#excluded > 0 and excludedBy(d, excluded)) then
+		local inView = true
+		if view and d:IsA("BasePart") then
+			local p = d.Position
+			inView = (p.X - ax) ^ 2 + (p.Y - ay) ^ 2 + (p.Z - az) ^ 2 <= r2
+		end
+		if inView and not (#excluded > 0 and excludedBy(d, excluded)) then
 			if d:IsA("BasePart") then
 				out.parts += 1
 				out.triangles += Budgets.partTriangles(d, perMesh or 500)
@@ -99,10 +120,11 @@ function Budgets.evaluate(container: any, spec: any): { any }
 	local rows = {}
 	local cache = {}
 	for _, b in spec.budgets do
-		local cacheKey = b.path .. "|" .. table.concat(b.exclude or {}, ",")
+		local view = if b.around and b.radius then { around = b.around, radius = b.radius } else nil
+		local cacheKey = b.path .. "|" .. table.concat(b.exclude or {}, ",") .. (if view then "|" .. table.concat(b.around, ",") .. "|" .. b.radius else "")
 		local counts = cache[cacheKey]
 		if counts == nil then
-			counts = Budgets.measure(container, b.path, b.exclude, spec.meshTriangles) or false
+			counts = Budgets.measure(container, b.path, b.exclude, spec.meshTriangles, view) or false
 			cache[cacheKey] = counts
 		end
 		local row = { id = b.id, metric = b.metric, max = b.max, baseline = b.baseline, ok = false }

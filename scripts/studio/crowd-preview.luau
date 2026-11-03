@@ -29,6 +29,7 @@ temp.Parent = ServerStorage
 ReplicatedStorage.Shared.CrowdMotion:Clone().Parent = temp
 ReplicatedStorage.Shared.Config:Clone().Parent = temp
 ReplicatedStorage.Shared.VenueLayout:Clone().Parent = temp -- Config requires it
+ReplicatedStorage.Shared.VenuePalette:Clone().Parent = temp -- and the palette
 local CrowdMotion = require(temp.CrowdMotion)
 local cfg = require(temp.Config).ArenaCrowd
 temp:Destroy()
