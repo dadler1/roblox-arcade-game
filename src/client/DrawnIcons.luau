@@ -78,8 +78,9 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 		bar("A", 10, 10, 15, 3, 45)
 		bar("B", 10, 10, 15, 3, -45)
 	elseif kind == "tick" then
-		bar("Short", 6.2, 11.4, 6, 3, 45)
-		bar("Long", 12, 9.6, 11, 3, -50)
+		-- a bold check (4.4 units thick, 90% of the square wide) centred on the square: a short arm and a long arm with round ends
+		bar("Short", 5.6, 12.4, 10.6, 4.4, 45)
+		bar("Long", 12.3, 9.9, 17.4, 4.4, -46)
 	elseif kind == "timer" then
 		ring("Face", 10, 11, 14, 2)
 		bar("Hand", 10, 8.6, 2.4, 5, 0)

@@ -1,10 +1,11 @@
 --!nonstrict
--- The HUD's row of doors (docs/ui/hud-doors.md): Spin!, Style, Emotes, Gift, Goals, Mog and
--- Help in the top-right corner, the ticket readout and the shop "+" at the top left. Door
--- owners register their door here; DoorLayout says where each one goes and this module
+-- The HUD's doors (docs/ui/hud-doors.md): Style, Emotes, Arena and Help in the top-right corner, Gift and Goals
+-- at the bottom left and Spin! at the bottom right (inside the thumb zones), the ticket readout and the shop "+"
+-- at the top left. Door owners register their door here; DoorLayout says where each one goes and this module
 -- applies it again whenever the screen changes shape or a door appears or hides.
 
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local DoorLayout = require(game.ReplicatedStorage.Shared.DoorLayout)
@@ -20,9 +21,15 @@ local present: { [string]: boolean } = {} -- doors that exist for this player ri
 local groupVisible = true
 local lastHop: { [string]: number } = {}
 local listeners: { () -> () } = {}
+local topExtra = 0 -- px a banner at the top reserves, so toasts and hints drop under it (Doors.setTopExtra)
 
 local function size(): Vector2
 	return hud.AbsoluteSize
+end
+
+-- The thumbstick and the jump button are on screen: the bottom doors keep out of their corners.
+local function touch(): boolean
+	return UserInputService.TouchEnabled
 end
 
 -- Places every door that is present (and hides the rest).
@@ -31,7 +38,7 @@ local function layout()
 		return
 	end
 	local d = DoorLayout.spec(size())
-	local result = DoorLayout.slots(size(), present)
+	local result = DoorLayout.slots(size(), present, touch())
 	for id, door in doors do
 		local slot = result.slots[id]
 		door.frame.Visible = groupVisible and slot ~= nil
@@ -59,6 +66,7 @@ function Doors.add(id: string, opts: { [string]: any }): any
 		icon = opts.icon,
 		word = Config.Doors.Words[id],
 		primary = id == "spin",
+		kind = Config.Doors.Kind[id],
 		onClick = opts.onClick,
 	})
 	doors[id] = door
@@ -82,10 +90,25 @@ end
 
 -- The top edge for a toast, a hint line or a banner that must clear the doors.
 function Doors.below(): number
+	return Doors.belowDoors() + topExtra
+end
+
+-- The same without the banner's extra: the bottom edge of the doors themselves.
+function Doors.belowDoors(): number
 	if not hud then
 		return 70
 	end
 	return math.max(DoorLayout.below(size(), present), 70)
+end
+
+-- A banner at the top reserves its height so toasts and hints drop under it.
+function Doors.setTopExtra(px: number)
+	if px ~= topExtra then
+		topExtra = px
+		for _, fn in listeners do
+			task.defer(fn)
+		end
+	end
 end
 
 -- The HUD hides during a game, a results card and (on phones) a menu; the doors drop back in
@@ -102,14 +125,16 @@ function Doors.setVisible(visible: boolean)
 	if not visible or UI.reducedMotion() then
 		return
 	end
-	local result = DoorLayout.slots(size(), present)
+	local result = DoorLayout.slots(size(), present, touch())
 	local rank = 0
 	for _, id in Config.Doors.Order do
 		local door, slot = doors[id], result.slots[id]
 		if door and slot then
 			local frame = door.frame
 			local home = frame.Position
-			frame.Position = home - UDim2.fromOffset(0, Config.Doors.DropFrom)
+			-- the top doors drop in from above, the bottom ones rise from below
+			local fromBelow = slot.pos.Y > size().Y / 2
+			frame.Position = home + UDim2.fromOffset(0, if fromBelow then Config.Doors.DropFrom else -Config.Doors.DropFrom)
 			TweenService:Create(
 				frame,
 				TweenInfo.new(Config.Doors.DropSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, rank * Config.Doors.DropStagger),

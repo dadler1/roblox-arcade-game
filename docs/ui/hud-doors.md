@@ -289,3 +289,19 @@ Differences from this brief:
 - Instance count under `Doors` is about 82 at rest (badges and tags build lazily); the 60 budget was for the brief's smaller door.
 
 Not built yet (each its own follow-up): the Help word for a player's first 2 sessions, gamepad selection, the first-Spin Tix arrow and toast, Style and Emotes count badges, the Mog lock and the Emotes-while-seated disabled state, the loading spinner, the "+" hold label. The welcome toast and first-hint pitch ("Play arcade games, win style, mog your friends in the arena.", 11 words) is Daniel's decided pitch copy and is over the in-play text budget while it shows: Daniel decides.
+
+## Rebalance (2026-11-03, after the VR9 cutover; session hud-balance)
+
+Daniel's feedback on the live HUD, and what changed (supersedes the layout above where they differ):
+
+| Feedback | Change |
+| --- | --- |
+| The aura oval was much bigger than the ticket count; the ticket count had empty room | Ticket readout 136x44 (was 168x48). Daniel then asked for the aura chip to go altogether (the plate over the head already shows it): `AuraChip` keeps only the "+N" pulse, the title popover and the toasts, resting under the readout (`Config.Aura.Chip.Pos`, width capped at 220). |
+| The `+` beside the tickets looked odd | It is docked on the readout's rounded end (44 px gold cap, 10 px overlap, a bold drawn plus), like the add button of a currency pill in the top games. |
+| Some doors had a word, some did not; Spin!'s word sat low | Every door has a word (Style, Emotes, Arena, Help, Gift, Goals, Spin!). The word is the last line of each door's box, and doors that share an edge share a baseline. Spin!'s "20/50" count is inside the art, on the wheel's lower edge, on every device. |
+| Use the rest of the screen: Spin, Gift, Goals bigger, bottom corners | Gift and Goals (72x86 px on a phone) sit bottom left and Spin! (92x104) bottom right, 200 px in from each side (250 on a tablet) so the thumbstick and jump zones stay free; on a phone held upright they sit just above the bottom 190 px (left edge and right edge). With a mouse they go to the corners. The top-right row keeps Style, Emotes, Arena, Help (two rows of two upright). |
+| The check mark in the Daily Gift was small and thin | `DrawnIcons` "tick" redrawn bold (4.4 of 20 units thick, 90% of the square wide); used for the Gift door's "claimed" badge, the ink mark on a stamped tile (two thirds of the ring) and the "Stamped today." line. |
+
+Word sizes: 16 on the top doors; 20 under the bottom doors on a phone (26 on a tablet), so one row has one size. The top doors share the readout's top edge (y 12). Seven words show at once (the brief's cap was six; Daniel asked for a word on every door; "Help" is the one to drop if it is too busy).
+
+Numbers: `Config.Doors` (Top, BottomLeft, BottomRight, Kind, Phone/Tablet), `Config.UIKit.Stubs.hud`, `Config.Aura.Chip`, `Config.DailyGift.Tick`; the layout is `DoorLayout.slots(size, present, touch)`.

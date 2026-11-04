@@ -8,6 +8,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local Icons = require(script.Parent.Icons)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -25,12 +26,15 @@ local function tween(object: Instance, seconds: number, props: { [string]: any }
 end
 
 -- opts: id, name (the instance name), icon (an Icons key), word (shown under the door, or nil), label
--- (the hold and hover name), primary (Spin!: bigger, with a ring of dashes), onClick.
+-- (the hold and hover name), primary (Spin!: bigger, with a ring of dashes), kind ("primary", "big" for Gift and
+-- Goals, or the default top-row size), onClick. The word always sits at the bottom of the hit box, so doors that
+-- share a bottom edge share a baseline.
 -- Returns { frame, layout(slot, spec), setBadge(kind, value), setEnabled(on), setWord(text),
 -- ring, hop(), showLabel(), hideLabel() }; `ring` is the dash ring (Spin! only).
 function Door.new(parent: Instance, opts: { [string]: any }): any
 	local D = Config.Doors
 	local primary = opts.primary == true
+	local kind = opts.kind or (if primary then "primary" else "top")
 	local enabled = true
 	local spec = D.Phone
 	local api: any = {}
@@ -95,12 +99,39 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 	-- The badge: a Badge-red circle with a count or "!", a Good tick, or an Ink lock. Built the first
 	-- time a door needs one, so a door without a badge costs nothing.
 	local badge: any, badgeScale: any, badgeText: any = nil, nil, nil
+	local ticks: { Frame } = {} -- Goals: the three drawn checks (see setTicks)
+	local badgeTick: any = nil -- the drawn tick of a "tick" badge (a bold check, not a text glyph)
+	-- The art box, the sticker, the word box height and the word size for this door's kind at a device's sizes.
+	local function dims(d: any): (number, number, number, number)
+		if kind == "primary" then
+			return d.pArt, d.pSticker, d.pWordH, d.pFont
+		elseif kind == "big" then
+			return d.bArt, d.bSticker, d.bWordH, d.bFont
+		end
+		return d.art, d.sticker, d.wordH, d.font
+	end
 	local function placeBadge()
 		if badge then
-			local box = if primary then spec.pArt else spec.art
+			local box = dims(spec)
 			badge.Size = UDim2.fromOffset(spec.badge, spec.badge)
 			badge.Position = UDim2.fromOffset(hit.Size.X.Offset / 2 + box / 2 + 4, -4)
 			badgeText.TextSize = math.max(Config.UIKit.MinText, spec.badge - 6)
+			if badgeTick then
+				badgeTick:Destroy()
+				badgeTick = nil
+			end
+			if badge:GetAttribute("Kind") == "tick" then
+				local px = math.floor(spec.badge * Config.Doors.TickShare + 0.5)
+				badgeTick = DrawnIcons.draw(badge, "tick", px, C.OnGood)
+				badgeTick.AnchorPoint = Vector2.new(0.5, 0.5)
+				badgeTick.Position = UDim2.fromScale(0.5, 0.5)
+				badgeTick.ZIndex = 6
+				for _, part in badgeTick:GetDescendants() do
+					if part:IsA("GuiObject") then
+						part.ZIndex = 6 -- the HUD's ZIndexBehavior is Global: the bars must sit above the badge (5)
+					end
+				end
+			end
 		end
 	end
 	local function buildBadge()
@@ -116,6 +147,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			Active = false,
 			Parent = hit,
 		}, { UI.corner(99), UI.stroke(C.Outline, 2) })
+		badge:SetAttribute("IntendedOverlap", "a badge sits on the sticker")
 		badgeScale = UI.make("UIScale", { Parent = badge })
 		badgeText = UI.make("TextLabel", {
 			Size = UDim2.fromScale(1, 1),
@@ -127,6 +159,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			ZIndex = 6,
 			Parent = badge,
 		})
+		badgeText:SetAttribute("IntendedOverlap", "a badge sits on the sticker")
 		placeBadge()
 	end
 
@@ -186,18 +219,17 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		spec = d
 		hit.Position = UDim2.fromOffset(slot.pos.X, slot.pos.Y)
 		hit.Size = UDim2.fromOffset(slot.size.X, slot.size.Y)
-		local box = if primary then d.pArt else d.art
+		local box, px, wordH, font = dims(d)
 		art.Position = UDim2.fromOffset(slot.size.X / 2, box / 2)
 		art.Size = UDim2.fromOffset(box, box)
-		local px = if primary then d.pSticker else d.sticker
 		sticker.Size = UDim2.fromOffset(px, px)
 		if sticker:IsA("TextLabel") then
 			sticker.TextSize = math.max(px - 4, Config.UIKit.MinText)
 		end
 		if word then
-			word.Position = UDim2.new(0.5, 0, 0, if primary then d.pWordY else d.wordY)
-			word.Size = UDim2.new(1, 8, 0, if primary then d.pWordH else d.wordH)
-			word.TextSize = if primary then d.pFont else d.font
+			word.Position = UDim2.new(0.5, 0, 0, slot.size.Y - wordH)
+			word.Size = UDim2.new(1, 8, 0, wordH)
+			word.TextSize = font
 		end
 		if api.ring then
 			api.ring.frame.Position = UDim2.fromOffset(slot.size.X / 2, box / 2)
@@ -206,8 +238,11 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			end
 		end
 		placeBadge()
+		if #ticks > 0 then
+			api.drawTicks()
+		end
 		if api.meterTag then
-			api.meterTag.Visible = d.w >= 80 and api.meterTag.Text ~= ""
+			api.meterTag.Visible = api.meterTag.Text ~= ""
 			api.meterTag.Position = UDim2.new(0.5, 0, 0, box - 18)
 		end
 	end
@@ -215,8 +250,8 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 
 	-- Badges ---------------------------------------------------------------------------
 	-- kind: nil (none), "count" (value 1-9, then 9+), "bang" ("!"), "tick" (done) or "lock".
-	function api.setBadge(kind: string?, value: number?)
-		if not kind then
+	function api.setBadge(badgeKind: string?, value: number?)
+		if not badgeKind then
 			if badge then
 				badge.Visible = false
 			end
@@ -225,17 +260,18 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		buildBadge()
 		local was = badge.Visible
 		badge.Visible = true
-		if kind == "tick" then
+		badge:SetAttribute("Kind", badgeKind)
+		placeBadge() -- a tick badge draws its check, any other kind takes it away
+		if badgeKind == "tick" then
 			badge.BackgroundColor3 = C.Good
-			badgeText.Text = "✓"
-			badgeText.TextColor3 = C.OnGood
-		elseif kind == "lock" then
+			badgeText.Text = ""
+		elseif badgeKind == "lock" then
 			badge.BackgroundColor3 = C.Ink
 			badgeText.Text = Icons.lock.glyph
 			badgeText.TextColor3 = C.White
 		else
 			badge.BackgroundColor3 = C.Badge
-			badgeText.Text = if kind == "bang" then "!" else (if (value or 0) > 9 then "9+" else tostring(value or 0))
+			badgeText.Text = if badgeKind == "bang" then "!" else (if (value or 0) > 9 then "9+" else tostring(value or 0))
 			badgeText.TextColor3 = C.White
 		end
 		if not was and not UI.reducedMotion() then
@@ -249,28 +285,45 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 	-- Goals: a green tick over each of the clipboard's three boxes for each goal done today. The ticks
 	-- are placed for the sticker PNG; until it is uploaded (the emoji stands in) a small Good count
 	-- badge says the same.
-	local ticks: { TextLabel } = {}
 	local count: any = nil
 	local countText: any = nil
+	-- (Re)draws the three checks at a fifth of the sticker across, above the sticker (the HUD's ZIndexBehavior is Global).
+	function api.drawTicks()
+		local px = math.floor(sticker.AbsoluteSize.X * 0.2 + 0.5)
+		if px < 8 then
+			px = math.floor((if kind == "primary" then spec.pSticker elseif kind == "big" then spec.bSticker else spec.sticker) * 0.2 + 0.5)
+		end
+		for _, tick in ticks do
+			tick:ClearAllChildren()
+			local drawn = DrawnIcons.draw(tick, "tick", px, C.Good)
+			drawn.AnchorPoint = Vector2.new(0.5, 0.5)
+			drawn.Position = UDim2.fromScale(0.5, 0.5)
+			drawn.ZIndex = 4
+			for _, part in drawn:GetDescendants() do
+				if part:IsA("GuiObject") then
+					part.ZIndex = 4
+				end
+			end
+		end
+	end
 	function api.setTicks(done: number)
 		if sticker:IsA("ImageLabel") then
 			if #ticks == 0 then
 				for i = 1, 3 do
-					-- The boxes sit at x 0.41 and y 0.42, 0.57, 0.71 of the sticker (docs/ui/hud-doors.md).
-					ticks[i] = UI.make("TextLabel", {
+					-- The boxes sit at x 0.41 and y 0.42, 0.57, 0.71 of the sticker (docs/ui/hud-doors.md). Each tick is the drawn
+					-- bold check (a text glyph was thin), redrawn at the sticker's size by drawTicks.
+					ticks[i] = UI.make("Frame", {
 						Name = "GoalTick",
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.fromScale(0.41, 0.42 + (i - 1) * 0.145),
 						Size = UDim2.fromScale(0.2, 0.2),
 						BackgroundTransparency = 1,
-						Font = UI.Font,
-						Text = "✓",
-						TextScaled = true,
-						TextColor3 = C.Good,
 						ZIndex = 3,
+						Active = false,
 						Parent = sticker,
 					})
 				end
+				api.drawTicks()
 			end
 			for i, tick in ticks do
 				tick.Visible = i <= done
@@ -302,7 +355,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		end
 	end
 
-	-- Spin! on a tablet: "38/50" on the wheel's lower edge. A phone has no room for it, so it stays hidden there.
+	-- Spin!: "38/50" on the wheel's lower edge, inside the art, so the word under the door stays on the shared baseline.
 	function api.setMeterText(text: string)
 		if not api.meterTag then
 			api.meterTag = UI.make("TextLabel", {
@@ -318,6 +371,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 				Active = false,
 				Parent = hit,
 			}, { UI.corner(10), UI.stroke(C.Outline, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+			api.meterTag:SetAttribute("IntendedOverlap", "the count sits on the wheel's lower edge")
 		end
 		api.meterTag.Text = text
 		api.layout({ pos = Vector2.new(hit.Position.X.Offset, hit.Position.Y.Offset), size = Vector2.new(hit.Size.X.Offset, hit.Size.Y.Offset) }, spec)

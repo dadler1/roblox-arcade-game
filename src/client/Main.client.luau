@@ -62,8 +62,9 @@ end)
 
 local hud: ScreenGui = UI.make("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Parent = playerGui })
 
--- The HUD (docs/ui/hud-doors.md): the ticket readout and the shop "+" at the top left, and a
--- row of sticker doors (client/Doors) in the top-right corner. Nothing here moves at rest.
+-- The HUD (docs/ui/hud-doors.md): the ticket readout with the shop "+" docked on its end at the top left (the aura shows on
+-- the plate over the head; client/AuraChip keeps only its +N pulse and toasts), a row of sticker doors (client/Doors) in the top-right corner and Spin!, Gift and
+-- Goals at the bottom, inside the thumb zones. Nothing here moves at rest.
 local function shopOffered(): boolean
 	-- the plus beside the ticket count is there whenever purchases are allowed for this player (not restricted); it used to wait
 	-- until the player owned a prize (Daniel, 2026-11-02: the way to buy more tickets is always there)
@@ -71,12 +72,14 @@ local function shopOffered(): boolean
 end
 
 -- The ticket readout: a gold stub showing the count. It is not a button.
-local ticketStub = UI.ticketStub(hud, { name = "TicketButton", size = "hud", position = UDim2.fromOffset(12, 12) })
+local ticketStub =
+	UI.ticketStub(hud, { name = "TicketButton", size = "hud", position = UDim2.fromOffset(Config.Doors.TicketPosition.X, Config.Doors.TicketPosition.Y) })
 local ticketButton = ticketStub.frame
 ticketButton.Active = false
+-- the 2x boost tag sits right of the shop "+" (the plus covers the stub's end), vertically centred on the readout
 local boostBadge = UI.label({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, 6, 0, -10),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(1, Config.Doors.PlusSize.X - Config.Doors.PlusOverlap + 6, 0.5, 0),
 	Size = UDim2.fromOffset(46, 22),
 	BackgroundTransparency = 0,
 	BackgroundColor3 = UI.Colors.Good,
@@ -89,15 +92,35 @@ local boostBadge = UI.label({
 })
 UI.corner(8).Parent = boostBadge
 
--- The shop "+": the same gold round button as the wheel list's, beside the readout, only when the shop is offered
--- (Daniel, 2026-11-02: always a clear way to buy more tickets; it was a quiet sticker). Never badged, never animated.
+-- The shop "+": the wheel list's gold round button with a big heavy-font plus, docked on the readout's rounded end like the add
+-- button of a currency pill in the top games (Daniel, 2026-11-03: it floated apart from the count and looked odd). Only when
+-- the shop is offered. Never badged, never animated.
 local plusAction = UI.arcadeButton(hud, {
 	name = "ShopPlus",
 	icon = "plus",
 	size = Config.Doors.PlusSize.X,
 	role = "primary",
-	position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y + (Config.Doors.PlusSize.Y - Config.Doors.PlusSize.X) / 2),
+	position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y),
 })
+plusAction:SetAttribute("IntendedOverlap", "the shop plus docks on the ticket readout's end")
+do
+	-- the heavy font's own plus, big, instead of the thin flat icon; text, so the button says what it is to the audit and a reader
+	local flat = plusAction:FindFirstChild("Icon")
+	if flat then
+		flat:Destroy()
+	end
+	UI.make("TextLabel", {
+		Name = "Icon",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = "+",
+		TextSize = Config.Doors.PlusText,
+		TextColor3 = UI.Colors.OnAccent,
+		Active = false,
+		Parent = plusAction,
+	})
+end
 plusAction.Visible = false
 plusAction.Activated:Connect(function()
 	Menus.openShop()
@@ -226,7 +249,7 @@ Modal.changed:Connect(function(open)
 	end
 end)
 Menus.setToast(toast)
--- The aura plate over every head and the HUD chip (docs/ui/aura-battles.md); the chip shows its toasts in the toast spot.
+-- The aura plate over every head and the aura toasts and +N pulse (docs/ui/aura-battles.md); the toasts use the toast spot.
 AuraTags.start()
 AuraChip.start(hud, {
 	toastGui = toastGui,

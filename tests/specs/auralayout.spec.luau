@@ -153,15 +153,13 @@ return function(t)
 		t.equal("and none of them covers a name tag", bad, 0)
 	end
 
-	-- The chip width ---------------------------------------------------------------------------------------------------------
+	-- The slot under the ticket readout (there is no chip: the plate over the head shows the aura) ----------------------------------
 	do
 		local C = Config.Aura.Chip
-		t.equal("a short number gets the minimum width", AuraLayout.chipWidth("0", 0), C.MinWidth)
-		t.check("the widest text with both badges stays inside the maximum", AuraLayout.chipWidth("999K", 2) <= C.MaxWidth)
-		t.equal("never wider than the maximum", AuraLayout.chipWidth("1234567890123", 2), C.MaxWidth)
-		t.check("badges widen it", AuraLayout.chipWidth("999", 2) >= AuraLayout.chipWidth("999", 0))
-		-- the chip clears the doors (x 240) and the ticket readout column at every width
-		t.check("the chip stays left of the doors", C.Pos.X + C.MaxWidth <= 240)
+		local stub = Config.UIKit.Stubs.hud
+		t.equal("the +N slot's left edge is the readout's", C.Pos.X, Config.Doors.TicketPosition.X)
+		t.equal("the +N slot sits one 8 px gap under the readout", C.Pos.Y, Config.Doors.TicketPosition.Y + stub.h + 8)
+		t.check("the +N slot starts left of the doors", C.Pos.X + 120 <= Config.Doors.LeftBound)
 	end
 
 	-- The +N pulse (AC21) --------------------------------------------------------------------------------------------------------

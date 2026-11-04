@@ -307,7 +307,7 @@ Config.UIKit = {
 	PlateHeight = 48, -- px: a cabinet panel's marquee title plate
 	-- Ticket stub sizes: W x H, number size, icon size.
 	Stubs = {
-		hud = { w = 168, h = 48, font = 28, icon = 28 },
+		hud = { w = 136, h = 44, font = 26, icon = 26 }, -- Daniel, 2026-11-03: shorter; the aura chip under it is the same size
 		title = { w = 112, h = 36, font = 22, icon = 22 },
 		mini = { w = 88, h = 30, font = 18, icon = 18 },
 		big = { w = 200, h = 72, font = 48, icon = 40 },
@@ -333,15 +333,20 @@ Config.Hud = {
 	SpinBulbs = 10, -- dashes in the Spin! ring: one per 5 earned tickets toward the Basic Wheel
 }
 
--- The HUD doors (DoorLayout, client/Doors; docs/ui/hud-doors.md): filled sticker art with a word
--- under it, in a row in the top-right corner. Phone = landscape and portrait, Tablet = wide screens.
+-- The HUD doors (DoorLayout, client/Doors; docs/ui/hud-doors.md): filled sticker art with a word under it. Style, Emotes, Arena
+-- and Help sit in a row in the top-right corner; Gift, Goals and Spin! sit big at the bottom, inside the thumb zones. Phone =
+-- landscape and portrait, Tablet = wide screens.
 Config.Doors = {
-	Order = { "spin", "style", "emotes", "gift", "goals", "mog", "help" }, -- from the corner inward
+	Order = { "style", "emotes", "mog", "help", "gift", "goals", "spin" },
+	Top = { "style", "emotes", "mog", "help" }, -- the top-right row, from the corner inward
+	BottomLeft = { "gift", "goals" }, -- the bottom row, left to right from the thumbstick zone's edge (Daniel, 2026-11-03: big, where a thumb finds them)
+	BottomRight = { "spin" }, -- ...and Spin! right to left from the jump zone's edge
+	Kind = { spin = "primary", gift = "big", goals = "big" }, -- the other doors are top-row size
 	Margin = 12, -- px from the right edge
 	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
-	LeftBound = 240, -- px: a door never starts left of this (the ticket readout and the shop + end at 232)
-	-- The word under a door that always shows one (Gift and Help are icon-only).
-	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", goals = "Goals", mog = "Arena" },
+	LeftBound = 190, -- px: a top door never starts left of this (the ticket readout and the shop + end at 182)
+	-- The word under every door (Daniel, 2026-11-03: some had one and some did not). It sits at the bottom of the door's box.
+	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Arena", help = "Help" },
 	-- The name a door shows on hover, gamepad focus and press-and-hold.
 	Labels = {
 		spin = "Prize wheels",
@@ -353,52 +358,68 @@ Config.Doors = {
 		help = "How to play",
 		plus = "Get tickets",
 	},
-	-- Per device: hit box w x h, art box and sticker px, word box (y, h, font); Spin! is the primary door (pw x ph,
-	-- art box, sticker px, word box, dash ring radius and dash size); badge px; gap and top of the row.
+	-- Per device: hit box w x h, art box and sticker px, word box height and font (the word is the box's last line, so
+	-- doors sharing an edge share a baseline); the big doors (Gift, Goals: bw x bh, bArt, bSticker, bWordH, bFont); Spin!
+	-- the primary door (pw x ph, pArt, pSticker, pWordH, pFont, dash ring radius and dash size); badge px; gap and top of the
+	-- top row; inset = how far the bottom doors stay in from each side on a touch screen (the thumbstick and jump zones),
+	-- bottomMargin = their gap above the bottom edge.
 	Phone = {
 		w = 56,
 		h = 64,
 		art = 44,
 		sticker = 40,
-		wordY = 46,
 		wordH = 18,
 		font = 16,
-		pw = 68,
-		ph = 78,
-		pArt = 56,
-		pSticker = 36,
-		pWordY = 56,
+		bw = 72,
+		bh = 86,
+		bArt = 62,
+		bSticker = 56,
+		bWordH = 20,
+		bFont = 20,
+		pw = 92,
+		ph = 104,
+		pArt = 76,
+		pSticker = 46,
 		pWordH = 22,
 		pFont = 20,
-		ringRadius = 23,
-		dashW = 4,
-		dashL = 8,
-		badge = 22,
+		ringRadius = 33,
+		dashW = 5,
+		dashL = 10,
+		badge = 24,
 		gap = 8,
-		top = 8,
+		top = 12, -- = the ticket readout's top (TicketPosition.Y)
+		inset = 200,
+		bottomMargin = 12,
 	},
 	Tablet = {
 		w = 80,
 		h = 92,
 		art = 64,
 		sticker = 56,
-		wordY = 68,
 		wordH = 24,
 		font = 20,
-		pw = 96,
-		ph = 112,
-		pArt = 84,
-		pSticker = 52,
-		pWordY = 88,
-		pWordH = 24,
-		pFont = 20,
-		ringRadius = 34,
-		dashW = 5,
-		dashL = 12,
-		badge = 26,
+		bw = 104,
+		bh = 124,
+		bArt = 88,
+		bSticker = 80,
+		bWordH = 26,
+		bFont = 26,
+		pw = 128,
+		ph = 140,
+		pArt = 108,
+		pSticker = 62,
+		pWordH = 28,
+		pFont = 26,
+		ringRadius = 46,
+		dashW = 6,
+		dashL = 14,
+		badge = 28,
 		gap = 12,
 		top = 12,
+		inset = 250,
+		bottomMargin = 16,
 	},
+	TickShare = 0.8, -- a "tick" badge's drawn check is this share of the badge across
 	RingDegrees = 18, -- the 10 dashes start this far right of the top, so none sits under the wheel's pointer
 	PressScale = 0.88, -- the art squashes to this when pressed...
 	PressDrop = 2, -- ...and drops this many px
@@ -412,8 +433,11 @@ Config.Doors = {
 	DropStagger = 0.04, -- ...staggered from the corner
 	DropFrom = 16, -- px above their place
 	HopCooldownSeconds = 120, -- each of Gift and Goals hops (3 times, 6 px) at most this often
-	PlusSize = Vector2.new(44, 48), -- the shop "+" beside the ticket readout
-	PlusPosition = Vector2.new(188, 12),
+	TicketPosition = Vector2.new(12, 12), -- the ticket readout
+	PlusSize = Vector2.new(44, 44), -- the shop "+": docked on the readout's rounded end, as tall as the readout
+	PlusOverlap = 10, -- px of the readout's end it covers
+	PlusPosition = Vector2.new(12 + Config.UIKit.Stubs.hud.w - 10, 12), -- = TicketPosition.X + Stubs.hud.w - PlusOverlap
+	PlusText = 34, -- px: the + in the heavy font (an icon, not a word)
 }
 
 -- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.
@@ -1319,33 +1343,13 @@ Config.Aura = {
 		ShieldSize = 18,
 		ModelFolders = { "AuraStandIns", "Regulars" }, -- where models carrying `AuraValue` live
 	},
-	-- The HUD chip under the ticket readout (client/AuraChip).
+	-- Where the +N pulse and the title popover rest (client/AuraChip): under the ticket readout. The chip itself is gone, the plate over
+	-- the head shows the aura (Daniel, 2026-11-03).
 	Chip = {
-		Pos = Vector2.new(12, 72),
-		Height = 44,
-		HeightLarge = 64, -- tablet and desktop (a title caption shows)
-		LargeMin = 600, -- the short side of the viewport from which the screen counts as large
-		MinWidth = 96,
-		MaxWidth = 176,
-		PadX = 12,
-		PadY = 3,
-		RowGap = 4,
-		RowHeight = 30,
-		Flame = 26,
-		Gap = 8,
-		DigitPx = 14, -- a digit of the 26 px number
-		NumberText = 26,
-		Badge = 18,
-		BadgeGap = 4,
-		BarHeight = 4,
-		BarInset = 14,
-		CaptionHeight = 18,
-		CaptionText = 16,
-		RestTransparency = 0.4, -- the flame and the bar at 60% while the passive maximum is reached
-		HiddenDim = 0.5, -- the whole chip while Hide aura is on (or before the profile has loaded)
-		CountSeconds = 0.4, -- the count-up after a win
+		Pos = Vector2.new(12, 12 + Config.UIKit.Stubs.hud.h + 8), -- = Doors.TicketPosition, one 8 px gap under the readout
+		MaxWidth = 220, -- px: a long title name stops here (it clears the top doors upright)
 	},
-	-- The "+N" pulse in the slot under the chip: silent, whole aura only, once a minute at most.
+	-- The "+N" pulse in the slot under the ticket readout: silent, whole aura only, once a minute at most.
 	Pulse = {
 		MinSeconds = 60,
 		MinWhole = 1,
@@ -1353,7 +1357,6 @@ Config.Aura = {
 		FadeIn = 0.15,
 		FadeOut = 0.25,
 		Rise = 8, -- px it drifts up while it shows
-		SlotGap = 8,
 		SlotHeight = 28,
 		PadX = 12,
 		Gap = 6,
@@ -1650,6 +1653,9 @@ Config.Quests = {
 -- sit outside every other cap; a day pays at most DayCeiling and 7 claims at most
 -- CycleTotal (both checked by the gift spec).
 Config.DailyGift = {
+	-- The check on a stamped tile and in the status line (DrawnIcons "tick": bold, 4.4 units thick): Share = its width as a share
+	-- of the ink ring, RingStroke = the ring's line, Status = the status line's check px, StatusText = that line's text size.
+	Tick = { Share = 0.68, RingStroke = 4, Status = 30, StatusText = 24 },
 	Steps = 7,
 	Rewards = { 5, 5, 5, 5, 5, 5, 15 }, -- per stamp; #Rewards is checked equal to Steps
 	CycleTotal = 45, -- checked equal to the sum of Rewards: the most 7 claims can pay

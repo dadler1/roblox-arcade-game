@@ -1,10 +1,13 @@
 --!nonstrict
 -- Where the HUD doors go (docs/ui/hud-doors.md). Pure, so Lune can test it at the three
--- device sizes; client/Doors applies it. The doors sit in the top-right corner, in the order
--- Config.Doors.Order from the corner inward; a hidden door is skipped and the rest close up.
+-- device sizes; client/Doors applies it. Two groups:
+--   top      Style, Emotes, Arena and Help in the top-right corner, from the corner inward (Config.Doors.Top)
+--   bottom   the doors worth a tap: Gift and Goals at the bottom left, Spin! at the bottom right, each
+--            group just inside the engine's thumbstick and jump zones (Config.Doors.BottomLeft / BottomRight)
+-- A hidden door is skipped and the rest close up.
 --
---   compact (phone landscape)  one row
---   narrow  (phone portrait)   row 1: Spin! and Style; row 2: the others
+--   compact (phone landscape)  top: one row. bottom: left and right of the thumb zones
+--   narrow  (phone portrait)   top: two rows of two. bottom: above the thumb zones (the bottom 190 px stay free)
 --   wide    (tablet, desktop)  one row, larger doors
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
@@ -22,40 +25,85 @@ function DoorLayout.spec(size: Vector2): any
 	return Config.Doors[if DoorLayout.device(size) == "tablet" then "Tablet" else "Phone"]
 end
 
--- Slots for the doors in `present` (a set of door ids that are showing) at a safe-area size.
--- Returns { slots = { [id] = { pos = top-left Vector2, size = hit-box Vector2 } }, bottom = y
--- 8 px (a gap) under the lowest door }.
-function DoorLayout.slots(size: Vector2, present: { [string]: boolean }): { slots: { [string]: any }, bottom: number }
+-- The hit box of a door at a device's sizes: Spin! is the primary door, Gift and Goals the big ones.
+function DoorLayout.boxOf(id: string, d: any): Vector2
+	local kind = Config.Doors.Kind[id]
+	if kind == "primary" then
+		return Vector2.new(d.pw, d.ph)
+	elseif kind == "big" then
+		return Vector2.new(d.bw, d.bh)
+	end
+	return Vector2.new(d.w, d.h)
+end
+
+-- Slots for the doors in `present` (a set of door ids that are showing) at a safe-area size. `touch` (default true)
+-- says the engine's thumbstick and jump button are on screen, so the bottom doors keep clear of their corners.
+-- Returns { slots = { [id] = { pos = top-left Vector2, size = hit-box Vector2 } }, bottom = y 8 px (a gap) under
+-- the lowest top door }.
+function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: boolean?): { slots: { [string]: any }, bottom: number }
 	local d = DoorLayout.spec(size)
+	local onTouch = touch ~= false
 	local right = size.X - Config.Doors.Margin
 	local slots = {}
 	local mode = HudLayout.mode(size)
-	local order = {}
-	for _, id in Config.Doors.Order do
-		if present[id] then
-			table.insert(order, id)
-		end
-	end
-	-- Fill rows from the corner inward. A row ends after two doors on a phone held upright (Spin!
-	-- and Style), and when the next door in a row beside the ticket readout would reach it and the shop "+"
-	-- (LeftBound).
+
+	-- The top row. A row ends after two doors on a phone held upright, and when the next door in a row beside the
+	-- ticket readout would reach it and the shop "+" (LeftBound).
 	local top, x, rowBottom, inRow, lowest = d.top, right, d.top, 0, 0
-	for _, id in order do
-		local primary = id == "spin"
-		local w, h = if primary then d.pw else d.w, if primary then d.ph else d.h
-		local full = (mode == "narrow" and inRow == 2 and top == d.top)
-			or (inRow > 0 and top < Config.Doors.ReadoutBottom and x - w < Config.Doors.LeftBound)
-			or (inRow > 0 and x - w < Config.Doors.Margin)
+	for _, id in Config.Doors.Top do
+		if not present[id] then
+			continue
+		end
+		local box = DoorLayout.boxOf(id, d)
+		local full = (mode == "narrow" and inRow == 2)
+			or (inRow > 0 and top < Config.Doors.ReadoutBottom and x - box.X < Config.Doors.LeftBound)
+			or (inRow > 0 and x - box.X < Config.Doors.Margin)
 		if full then
 			top = rowBottom + d.gap
 			x, rowBottom, inRow = right, top, 0
 		end
-		x -= w
-		slots[id] = { pos = Vector2.new(x, top), size = Vector2.new(w, h) }
+		x -= box.X
+		slots[id] = { pos = Vector2.new(x, top), size = box }
 		x -= d.gap
-		rowBottom = math.max(rowBottom, top + h)
+		rowBottom = math.max(rowBottom, top + box.Y)
 		lowest = math.max(lowest, rowBottom)
 		inRow += 1
+	end
+
+	-- The bottom doors share one bottom edge, so their words sit on one baseline. On a touch screen they stay inside the
+	-- thumb zones: beside them on a landscape screen, above them on a phone held upright.
+	local leftW, rightW = 0, 0
+	for _, id in Config.Doors.BottomLeft do
+		if present[id] then
+			leftW += DoorLayout.boxOf(id, d).X + (if leftW > 0 then d.gap else 0)
+		end
+	end
+	for _, id in Config.Doors.BottomRight do
+		if present[id] then
+			rightW += DoorLayout.boxOf(id, d).X + (if rightW > 0 then d.gap else 0)
+		end
+	end
+	local between = if leftW > 0 and rightW > 0 then d.gap else 0
+	-- a narrow window cannot keep the full inset on both sides: the groups move in until they just fit
+	local inset = if onTouch and mode ~= "narrow" then d.inset else Config.Doors.Margin
+	inset = math.max(Config.Doors.Margin, math.min(inset, (size.X - leftW - rightW - between) // 2))
+	local bottom = size.Y - (if onTouch and mode == "narrow" then Config.Hud.TouchBottomReserve else d.bottomMargin)
+	local left = inset
+	for _, id in Config.Doors.BottomLeft do
+		if present[id] then
+			local box = DoorLayout.boxOf(id, d)
+			slots[id] = { pos = Vector2.new(left, bottom - box.Y), size = box }
+			left += box.X + d.gap
+		end
+	end
+	local rightEdge = size.X - inset
+	for _, id in Config.Doors.BottomRight do
+		if present[id] then
+			local box = DoorLayout.boxOf(id, d)
+			rightEdge -= box.X
+			slots[id] = { pos = Vector2.new(rightEdge, bottom - box.Y), size = box }
+			rightEdge -= d.gap
+		end
 	end
 	return { slots = slots, bottom = lowest + d.gap }
 end
