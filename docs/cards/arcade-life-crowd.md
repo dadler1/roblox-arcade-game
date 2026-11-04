@@ -318,3 +318,41 @@ Budgets: <= 8 walking, <= 16 animated, <= 480 parts, plaza triangles measured (c
 No tickets, aura score or UI touched. Extras: no prompt, no tag. NPCs never wear Legendary.
 Needs Daniel: decisions a-i; phone FPS test on a device.
 Pack: docs/cards/arcade-life-crowd.md. No UI files.
+
+
+## Hand-over from npc-life, 2026-11-03 (read this first in a fresh session)
+
+Daniel's follow-up requests after the playtest went to npc-life through the VR8 session. State at hand-over:
+
+### Done (committed)
+| Item | Commit | Notes |
+| --- | --- | --- |
+| Aisle walkers, outfits, tiers (this card) | 7a6d9e4, 1bc951b, 9cb796e, f9cb49b | 24 walkers, `RegularService`, `AisleWalkPlan`, `NpcLooks`, `CrowdLod` |
+| Dance floor: 1 DJ + 10 procedural dancers; couches and poufs sized for the tallest avatar with real Seats and Sit prompts (west wing) | 4c1dc63 | packs `docs/cards/dance-floor-life.md`, `docs/cards/show-lounge-couches.md`; review `docs/reviews/dance-floor-life-code.md` |
+| Arcade pockets adopt `SeatPlan` (arcade-floor session) | 0d6fe6c | 23 seats in the Arcade; those couches are arcade-floor's (`ArcadeFloorPlan.recipe()`) |
+| Hats fitted to NPC heads | b7d6674 | `NpcRig.addAccessory` + `WearScale.SceneryHatFootprint` 1.15; all 49 catalog hats 0.88 to 1.15 head widths on the smallest head, the 14 walkers 0.91 to 1.15, limit 1.4; `dev:Invoke("npchats")`, `scripts/studio/hat-audit.luau`, `npcrig.spec`, `wearscale.spec`. Only hats were audited: back items still get the players' readability boost. |
+| Every walker can be challenged (all 24 have the MogPrompt) | 244ef7d (aura-arena) | the far-walker rewrite must keep the prompt on extras, enabled by busy/held |
+
+### NOT done
+1. **Arena crowd diversity** (men and women, skin tones, builds, hair, outfits): pack `docs/cards/arena-crowd-diversity.md` is approved (decision a: generate 9 to 10 new fan meshes with Studio `generate_mesh`, at most 700 triangles each). Nothing built. Needs a Studio session for the art, then `CrowdPlan` seeded mix + `ArenaDress` tint rule + specs. The arena crowd is `CrowdPlan`/`ArenaDress`/`CrowdMotion`/`ArenaCrowd`, not the aisle walkers.
+2. **Walker freeze rewrite** (Daniel: walkers beyond `Config.Regulars.ActiveRange` 90 studs freeze, which looks strange). Design as VR8 sent it: a walker's position is a pure function of (seed, path, shared clock) so a far walker is always where it should be and already mid-walk when it comes into range; distance changes only the update rate and whether it animates, never whether it moves. Tiers: near (full animation, collision avoidance), mid (lower rate, interpolated, simple walk cycle), far (position only at 1 to 2 Hz with smoothing, no animation); hide only what is out of view or beyond streaming range. Verify in Studio by measuring each walker's displacement across a 10 s window at near, mid and far distances (each must move), re-run the 10-minute route (frame times, instance growth), add a spec for the pure position function. Needs a pack and Daniel's approval of tiers and rates (decision in chat) before building. Touches `RegularService` (tiers `walk`/`linger`/`frozen`), `RegularRules`, `AisleWalkPlan`, `CrowdLod`; keep aura-arena's challenge changes (extras challengeable, prompt enabled by busy/held).
+3. **Walker wall problem** ("walkers running into walls"): not investigated. Start from `RegularService.legClear` (blockcast y 1.5..5.5), the keep-out shapes and the graph legs.
+4. **Lounge guests** (Show Lounge): 4 sitters on couch seats near the stage and 4 lingerers on a small waypoint loop; plan is in `docs/cards/show-lounge-couches.md`. Use `NpcRig.build`, `NpcLooks.assign` with own roster keys, seats from `WestWingPlan.build(layout).meshes[i].seats`, set the seat attribute `Guest = true` while seated (`SeatDress` hides the prompt), stock sit animation `AisleWalkPlan.Tuning.SitAnimation`. Not built.
+5. **Rehearsal rows and budgets**: `dance_world`, `dance_rigs`, `dancers_parts` and lounge rows are not in `tests/adapters/rehearsal.luau` / `budgets.json` (they were claimed by other sessions). The 67 new west-wing Seat parts raise `showlounge_parts` (157 to 205) and `jamrooms_parts` (137 to 156): update the baselines. `DanceService.stats()` and `dev:Invoke("dance")` give the numbers (188 parts of 260, 0 overlaps, 0 prompts, 0 parts outside the Regulars collision group).
+6. **Docs**: the section 5d text for `docs/arcade-redesign.md` (dance floor, couch sizes) is saved at `C:\Users\danie\AppData\Local\Temp\claude\C--Users-danie-dev-roblox-game\6c4b9018-f351-4fc5-bd5f-0446e0026c4a\scratchpad\section-5d.md`; add it before section 6 (the file was claimed by arcade-floor at the time).
+7. **Venue backup**: I changed the saved venue's west wing in Studio (`scripts/studio/westwing-seats.luau`, couches and 67 seats). arcade-floor says it backed up the venue after its own change, which was after mine; confirm with `scripts/studio/README.md` steps and the fingerprint. Daniel must save the place.
+8. **Not verified**: phone frame rate; any screenshot of the dancers, DJ, couches or hats (`screen_capture` times out when the Studio window is hidden); sitters seen sitting with the stock animation (the seat test was numeric: seated, faces the right way, prompt hides and returns).
+
+### Files involved
+`src/shared/DancePlan.luau`, `DanceMotion.luau`, `SeatPlan.luau`, `WestWingPlan.luau` (exports `DanceFloor`, `StageTop`, `DJBoothAt`; `mesh()` sizes couches through `SeatPlan`), `WearScale.luau`; `src/server/DanceService.luau`, `NpcRig.luau`, `SeatDress.luau`, `WestWingDress.luau`, `RegularService.luau`, `DevCommands.luau` (`dance`, `npchats`), `Main.server.luau`; `src/client/DanceFloor.luau`, `Dance.client.luau`; specs `dance`, `seatplan`, `npcrig`, `wearscale`, `westwing`; Studio scripts `dance-check.luau`, `westwing-seats.luau`, `hat-audit.luau`.
+
+### Traps I hit
+- R15 rigs made from a `HumanoidDescription` have `AnimationConstraint` joints, not `Motor6D`; writing `Transform` works on both (`DanceFloor.findJoints` accepts either).
+- `execute_luau` resets the camera after each call; set `CameraType = Scriptable` and `CFrame` inside the same call as the measurement. A hidden Studio window renders nothing, so `screen_capture` times out and `BindToRenderStep` never fires.
+- Client modules loaded by `require` in `execute_luau` can be a second instance; use attributes or `dev:Invoke` for facts.
+- The venue is saved in the place: code that builds parts (seats) must be re-run on the saved venue in Edit mode (`westwing-seats.luau`), and signal connections made at build time are lost, so seats are tagged `CouchSeat` and wired at run time by `SeatDress.start()`.
+- The Lune fakes have no signals: wrap connections in code that specs build through in `pcall` (see `SeatDress`).
+- Hat ratios: measure in the head's own axes (a rig turned in the world looks 1.4x wider in an axis-aligned box).
+- Claims are all-or-nothing: one held path fails the whole claim; the files `Config.luau`, `rehearsal.luau`, `budgets.json`, `arcade-redesign.md` are often held by others, so put tunables in your own module's `Tuning` table.
+- I ran `git reset` on one path once (against the rules); nothing was lost, but do not.
+- Never overwrite a module with Write before `git ls-files` (see memory `feedback-check-name-before-new-module`).
