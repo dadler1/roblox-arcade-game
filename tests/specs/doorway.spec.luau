@@ -24,6 +24,28 @@ return function(t)
 	t.equal("the doorway wayfinding is off until the venue is rebuilt or the saved one is dressed", Config.Venue.DressDoorways, false)
 	t.equal("the glass trim is off until the venue is rebuilt or the saved one is dressed", Config.Venue.DressGlass, false)
 
+	-- Colour: the doors that used to share a colour are told apart ---------------------------------------------------------------
+	for zone, token in Plan.Accents do
+		t.check(
+			zone .. "'s own palette holds " .. token,
+			table.find(Zones.paletteFor(zone), token) ~= nil or table.find(Zones.paletteFor("ShowLounge"), token) ~= nil
+		)
+	end
+	t.check(
+		"the Video Alley, Show Lounge and Jam Rooms doors are three different colours",
+		(function()
+			local seen = {}
+			for _, z in { "VideoAlley", "ShowLounge", "JamRooms" } do
+				seen[Plan.accentFor(z)] = true
+			end
+			local n = 0
+			for _ in seen do
+				n += 1
+			end
+			return n == 3
+		end)()
+	)
+
 	-- Names ----------------------------------------------------------------------------------------------------------------------
 	for zone, text in Plan.Names do
 		t.check(zone .. " is a zone of the layout", Zones.Zones[zone] ~= nil)
@@ -58,7 +80,7 @@ return function(t)
 	local T = Plan.FrameTube
 	for _, f in plan.frames do
 		local role = Palette.roleOf(f.accent)
-		t.check(f.gate .. "'s frame is the identity colour of " .. f.zone .. " (" .. f.accent .. ")", f.accent == Zones.accentFor(f.zone))
+		t.check(f.gate .. "'s frame is the identity colour of " .. f.zone .. " (" .. f.accent .. ")", f.accent == Plan.accentFor(f.zone))
 		t.check(f.gate .. "'s frame colour is a neon, identity or glow token", role == "neon" or role == "identity" or role == "glow")
 		t.check(f.gate .. "'s frame stands clear of the floor and under its wall", f.top > f.floorY + 8)
 	end
@@ -73,7 +95,7 @@ return function(t)
 			s.id .. " is lit in a neon or identity colour (not gold, which is for tickets)",
 			(role == "neon" or role == "identity" or role == "glow") and s.accent ~= "Gold"
 		)
-		t.equal(s.id .. " is lit in the colour of the room beyond", s.accent, Zones.accentFor(s.beyond))
+		t.equal(s.id .. " is lit in the colour of the room beyond", s.accent, Plan.accentFor(s.beyond))
 		-- it stands in the room it is for and faces into it, and names the other one
 		local ax, az = s.x + s.dx * 3, s.z + s.dz * 3
 		t.equal(s.id .. " faces into " .. s.standsIn, VenueBlockout.zoneAt(layout, ax, az), s.standsIn)

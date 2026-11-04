@@ -78,6 +78,17 @@ DoorwayPlan.WallReach = 6 -- a sign on a wall may be this much wider than the op
 DoorwayPlan.FrameTube = 0.4 -- the neon tube's thickness
 DoorwayPlan.StripAcross = 0.6 -- the lit threshold line across the floor of a new frame
 DoorwayPlan.SignGap = 0.08 -- the plate stands this far off the wall's face
+-- Zones whose doorway colour is not their map accent (Daniel, 2026-11-03, "you decide the frame colour"): the Video Alley, the Show Lounge
+-- and the Jam Rooms all had the Show Lounge's purple, so from 30 studs their doors looked the same. The Video Alley takes Lime (black-light
+-- green, one of its own palette colours) and the Jam Rooms Magenta (the other of the Show Lounge family's colours); both are tokens of the zone's
+-- own palette in docs/venue-aesthetic-map.md. Frame and signs use the same colour, so a door and the plates naming its room match.
+DoorwayPlan.Accents = { VideoAlley = "Lime", JamRooms = "Magenta" }
+
+-- The neon token that frames a doorway into `zone` and lights the signs that name it.
+function DoorwayPlan.accentFor(zone: string): string
+	return DoorwayPlan.Accents[zone] or ZoneAesthetics.accentFor(zone) or "Magenta"
+end
+
 -- What the doorways may add to the venue (docs/arcade-redesign.md section 5: parts 5,000 whole venue, SurfaceGuis 90 raised to 114 for these signs).
 DoorwayPlan.Budget = { parts = 90, guis = 24 }
 
@@ -147,7 +158,7 @@ function DoorwayPlan.build(layout: any): any
 					id = "Frame_" .. entry.gate,
 					gate = entry.gate,
 					zone = entry.frame,
-					accent = ZoneAesthetics.accentFor(entry.frame) or "Magenta",
+					accent = DoorwayPlan.accentFor(entry.frame),
 					x = c.x,
 					z = c.z,
 					yaw = c.yaw,
@@ -209,7 +220,7 @@ function DoorwayPlan.build(layout: any): any
 					standsIn = s.stands,
 					beyond = s.beyond,
 					text = s.text,
-					accent = ZoneAesthetics.accentFor(s.beyond) or "Magenta",
+					accent = DoorwayPlan.accentFor(s.beyond),
 					x = c.x + nx * s.side * faceOff,
 					y = y,
 					z = c.z + nz * s.side * faceOff,
