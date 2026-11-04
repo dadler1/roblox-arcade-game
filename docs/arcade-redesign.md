@@ -455,7 +455,7 @@ Every stage follows the same rules:
 | Unique mesh triangles | 0 | 250k | `VenueKit` |
 | Textures | n/a | 1024 px for at most 12 heroes, 512 px for the rest | kit check |
 | MaterialVariants | 1 | 10 | |
-| SurfaceGuis | about 40 | 90, and only those within 80 studs update | |
+| SurfaceGuis | about 40 | 90, and only those within 80 studs update; **114 since 2026-11-03** (+24 for the doorway signs, one plate each, `MaxDistance` 140; Daniel to confirm) | |
 | Beams (light shafts) | 0 | 24 | |
 | Particle emitters | 0 | 8: 2 ambient dust (rate 5 or less), the rest only during events | |
 | Transparent parts in one view | n/a | 40 (glass rails count) | |
@@ -478,7 +478,7 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 | Show Lounge / Jam Rooms / Sky Climb / Back Hall | 380 / 200 / 210 / 60 | 157 / 137 / 105 / 42 | 1 | `showlounge_parts` and the rest |
 | Landmarks folder | 90 | 80 | 1 | `landmarks_parts` |
 | Lights (all rows: Arcade 18, arena 12, lobby 8, food court 4, cafe 5, lounge 4, jam 2, sky 2, back hall 1) | 64 | each row at its cap or under; whole venue 55 at VR7, VR8 adds none (shafts are Beams, not Lights) | 1 | `*_lights` |
-| SurfaceGuis, built into the venue | 90 | 90 (no VR8 plate: tube lettering) | 1 | `venue_guis` |
+| SurfaceGuis, built into the venue | 114 | 114 (90 + 24 doorway signs, 2026-11-03; the VR8 plates are still tube lettering) | 1 | `venue_guis` |
 | SurfaceGuis the client makes (attract pool 6, mirror faces 10; only within range) | 16 (the pool and the mirrors) | at most 6 + 2 along the route (all 10 mirror faces at the arena); 98 in all at the arena mouth | 3, 4 | `living`, route |
 | Beams (light shafts) | 24 | 11 built (plaza 4, arena mouth 3, lobby 4); 9 on at most; 2 in the lobby view | 3 | `ShaftPlan`, `ambience_active` |
 | Particle emitters (dust) | 8 (2 ambient, rate 4) | 2 built, 2 on in the plaza | 3 | `ambience_active` |

@@ -929,6 +929,11 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	if Config.Venue.SkinSeats or Config.Venue.DinerCounter then
 		-- Generated stools on the cabinets' and the snack bar's seats and the lobby's mall bench (batch 1 of the mesh and material plan); the seats keep their names, tags and prompts.
 		FurnitureDress.dress(root, ctx, nil, { seats = Config.Venue.SkinSeats, diner = Config.Venue.DinerCounter })
+	end
+	if Config.Venue.SurfaceMaterials then
+		-- Real materials on the floors, walls, columns and stage decks, and the tunnel's pylon (batch 1 of the mesh and material plan); last, because walls keep the colour the dressing gave them.
+		SurfaceDress.dress(root, ctx)
+	end
 	if Config.Venue.DressGlass then
 		-- Wayfinding polish (2026-11-03): every glass pane gets a lit edge, the tall ones a frosted band and mullions, so glass reads as glass.
 		GlassDress.dress(root)
@@ -936,11 +941,6 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	if Config.Venue.DressDoorways then
 		-- Wayfinding polish (2026-11-03): a neon frame on the gates that had none and a neon sign over each doorway naming the room beyond.
 		DoorwayDress.dress(root, ctx)
-	end
-	end
-	if Config.Venue.SurfaceMaterials then
-		-- Real materials on the floors, walls, columns and stage decks, and the tunnel's pylon (batch 1 of the mesh and material plan); last, because walls keep the colour the dressing gave them.
-		SurfaceDress.dress(root, ctx)
 	end
 
 	root.Parent = parent
