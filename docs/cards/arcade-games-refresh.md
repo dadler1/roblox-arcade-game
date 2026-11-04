@@ -12,12 +12,28 @@ Quality lessons applied: row 58 (one art system for all arcade games, objectives
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-04 (written by `games-ui-assets` from the code, the games' own `HowToPlay` copy and the Studio checks of GS2 and GS3; the card-pipeline agents were not run, see Verdict) |
-| Approved by Daniel | [ ] decisions D1 to D10 in section 5 |
+| Approved by Daniel | [x] 2026-11-04: D1 to D10 as recommended; build held until Daniel says go |
 | Built | [ ] |
 | Code review | [ ] Risk high slices on Opus plus `roblox-dev:roblox-reviewer` |
 | UI checked | [ ] `ui-reviewer` per slice, contact sheet of all games side by side |
 | Economy checked | [ ] `economy-analyst` before any slice marked **E** |
 | Playtested | [ ] |
+
+### Next steps for a fresh session (build is HELD until Daniel says "go")
+Approved as recommended, 2026-11-04 (chat): D1 presentation first (objective and score changes only as separate E cards), D2 Snake golden fruit and Run and Escape perfect run proposed first as E cards, D3 one bulk import of the images to the group after the last sheet is drawn, D4 keep the sticker style, D5 billboard sprites for Snack Drop and Mountain Racers, D6 keep P3 reduced (far and near layer, no sky gradient required), D7 `gamekit.spec` hard-fails new games with a shrinking allow-list for the existing seven, D8 Risk-high review for the five client-replay games, D9 a small set (about 6) of new sounds listed for Daniel to approve, D10 cabinets first and then the aura battle UI.
+
+| Order | Slice | State | Needs Daniel | First action for the session that starts it |
+|---|---|---|---|---|
+| 1 (the "A1" start) | **K1 Kit** | not started | no | `git ls-files` for `_Template` and `gamekit` names, claim the files, write `src/client/Games/_Template.luau`, `docs/ui/new-arcade-game-checklist.md`, `tests/specs/gamekit.spec.luau` with the allow-list, and `tests/specs/replaycontract.spec.luau` (markers and checksums only); wire the R11 line into `.claude/agents/ui-reviewer.md` and `docs/workflow.md` once those files are free (another session had them modified on 2026-11-04) |
+| 1 (parallel) | **ART2 New sprites** | not started | **yes: show Daniel each new contact sheet before use; then the one bulk import (D3), steps in `docs/ui/games-asset-list.md`** | add the ~40 sprites listed in section 3 to `scripts/art/arcade_sprites.py`, run `make_sheets.py` (Pillow venv, see `docs/ui/games-asset-list.md`), upload with `upload_image` under the Studio lock, update `art/games/ids.json`, run `gen_gameassets.py` |
+| 2 | **K2 Shared HUD and juice** | not started | no | `GameHud` from the `plate` image, `GameFx` additions, intro pictograms and turn-ring bulbs as sprites, `Config` streak thresholds; needs Studio |
+| 3 | **G3 finish** | Bagel Tennis and Brick Buddies on sprites (`7f63839`); rail drag zones, pips, level pill, juice not done | no | after K2 |
+| 4 | **G4** Snake, Basket Toss, Run and Escape | not started | no | after K2 and the replay-contract spec; Risk high |
+| 4 | **G5** Mountain Racers, Snack Drop | not started | no | same; Risk high |
+| later | **E-cards** (D2) | not started | yes, one approval each | `economy-analyst` first |
+| next card | **Aura battle UI** | not started | no | after G3 to G5; lesson row 59 |
+
+Also open, not built: the group import of the 15 existing uploads (AR-h), a live two-account check of the board and duel screens, and the portrait and tablet Studio measurements of the five screens already on sprites (GS2, GS3).
 
 What exists already (so the plan builds on it): the shell with cards, turn ring, two-tap Leave, rails and Results (GS0 and GS1, `d9103bb` `981ac0e` `941fc95`); **image art**: seven sprite sheets and eight frames drawn in one sticker style and uploaded (`5e4a088`, `docs/ui/games-asset-list.md`), read only through `GameAssets` and `GameArt`; the cabinet frame (plastic bezel with a neon line, or the wood band) and rail skins drawn by the shell; Checkers, Four in a Row, Mancala, Bagel Tennis and Brick Buddies already on the sprites (`5e4a088`, `7f63839`). Snake, Snack Drop, Basket Toss, Run and Escape and Mountain Racers still carry their old look; that is why they feel like other games.
 
