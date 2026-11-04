@@ -17,6 +17,9 @@ Applies to every change to a screen, HUD, sign, world text, art direction, menu,
 9. **Quality floor.** Works at all three sizes, visible focus and selection, accessible contrast, harmonious colour, no overlap.
 10. **Generic defaults to avoid.** Identical card grids, eyebrow labels on every heading, gradient hero numbers, decorative icons without meaning, thin icons beside heavy ones.
 11. **Belongs to the same game.** Put the new thing on the contact sheet next to what already exists: would a player think one studio made all of it?
+12. **Says what it does.** Every door, sign and button label answers "what happens if I press or enter this?" in a child's words (Battle, not Arena); a label two people could read two ways is a finding. No tooltip repeats its label.
+13. **Every object has a reason.** In a room each prop has a function and a place (a real seat, a bin by a snack stop), spacing and no overlap with its neighbours, and it is sized for the tallest avatar; a plate or plaque has one hierarchy (a large title above, the number below), not a flat pill. Random scatter, floating decoration and coplanar overlaps are findings.
+14. **Populated and complete.** A social space has its people (DJ, dancers, sitters, a mixed crowd in presentation and skin tone), a venue has a closed roof and clear doorways (`Config.Venue.DoorClearance`), and every interactive thing has its prompt.
 
 ## How to report
-A finding on questions 1, 4, 8, 9 or 11 is a Major; on others a Minor. When Daniel's feedback exposes a gap in this lens, add a row to `docs/quality-lessons.md`.
+A finding on questions 1, 4, 8, 9, 11, 12, 13 or 14 is a Major; on others a Minor. When Daniel's feedback exposes a gap in this lens, add a row to `docs/quality-lessons.md`.

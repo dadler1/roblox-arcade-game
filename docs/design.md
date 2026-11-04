@@ -30,7 +30,7 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 | Karaoke rooms and lounge pit 1 (north-west) | Social seating |
 | Snack bar (middle) | Counter stools. Snacks are bought with tickets (`Snacks.luau`) and are just for fun |
 | Lounge pit 2 (middle) | Social seating |
-| Sky Climb (north-middle) | Jumping puzzle up to the Sky Perch |
+| Sky Climb (north-middle) | Jumping puzzle up to the Sky Perch. **To be removed (Daniel, 2026-11-04), see below** |
 | Arcade floor (east) | Cabinets and machines: Snake, Brick Buddies, Snack Drop, Run and Escape, Basket Toss hoops, Mountain Racers rigs, 3 air hockey tables for Bagel Tennis |
 
 **Seating and stations:**
@@ -41,6 +41,9 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 - When a match ends, players see a results panel and stand up.
 - Leaving the seat or the server counts as a forfeit.
 - Players can hold Shift to sprint around the venue.
+
+### Decision 2026-11-04: remove the Show Lounge, the Jam Rooms and Sky Climb
+Daniel decided to remove the Show Lounge (stage, DJ, dance floor, couch terrace), the Jam Rooms and Sky Climb from the redesigned venue and to put a small arcade annex in their place, built like the other annexes. It is queued behind the full-roof work and has no card yet. Open: which annexes and which games go there; what happens to the DJ, the 10 dancers, the 67 west-wing seats and the lounge music (`41c4089`, `4c1dc63`); the Sky Climb achievement and its tests; the budgets `showlounge_parts`, `jamrooms_parts` and the Sky Climb rows in `tests/adapters/budgets.json` and the rehearsal. The zone rows above and `docs/arcade-redesign.md` stay as written until the card is approved and built. Needs a `card-pipeline` run and Daniel's approval of the cost first.
 
 ### Venue and roleplay vision (decided 2026-10-31)
 Daniel's playtest found the venue sparse: most attractions are decoration only. The new direction, grounded in `docs/research-2026-10-31.md`, with cards in `docs/cards-2026-10-31.md`:
@@ -99,7 +102,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 
 Full plan, evidence and card list: `docs/arcade-plan.md`.
 - **Launch path:** soft launch early on the current games plus 2-3 quick new ones; expand the Arcade from real retention, session and age data. Ads are scaled only after the soft-launch gates pass.
-- **Public name (Daniel, 2026-11-01): "The Mog Arcade"**, open to suggestions. Before publishing: check it on Roblox search, the app stores and trademarks, and expect an ad-moderation check on "mog" (docs/launch-checklist.md section 3a; the fallback word is "Flex"). "Arcade Cafe" stays the internal place name.
+- **Public name (Daniel, 2026-11-01): "The Mog Arcade"**, open to suggestions. **Changed 2026-11-03: the game is "The Aura Arcade" and the duel is an aura battle** (player-facing text only, `a4d0155`; ids, remotes, tags, `Config` keys and saved keys keep "mog"/`Aura`, and the Studio place is still called "The Mog Arcade" until Daniel renames it). The new name is not yet checked on Roblox search, the stores or trademarks, and the ad-moderation note below now applies to "aura" instead of "mog"; the history below is kept as written. Before publishing: check it on Roblox search, the app stores and trademarks, and expect an ad-moderation check on "mog" (docs/launch-checklist.md section 3a; the fallback word is "Flex"). "Arcade Cafe" stays the internal place name.
 - **Audience:** 13-15 lead, younger players welcome. The public title and description do not use "Hangout" (that would classify the game as a 16+ social hangout).
 - **Arcade:** laid out like a real arcade (entrance attractors, genre clusters, a main loop, a prize hand-off), with a shared daily arcade ticket cap so more games add variety, not income. Eighteen games over three waves, built on a few shared engines.
 - **"Mog / flex":** "mog" means outplaying a friend in an opt-in skill duel (a cartoon confetti pop, no damage); "Flex" is a score earned by play, and in a tournament it is paid only to players who finish their matches (decided 2026-11-01: walking out of a played match or letting it time out earns none). Cosmetics never add power, and nothing bought with Robux affects a duel.
@@ -155,7 +158,7 @@ Full plan, evidence and card list: `docs/arcade-plan.md`.
 ## UI/UX
 The style guide is the `hangout-ui-style` skill.
 
-**HUD:** the ticket counter (which opens the shop), and a column of menu buttons at the bottom left: Spin!, Customize, Emotes and How to Play.
+**HUD (as built 2026-11-03, `docs/ui/hud-doors.md`):** the ticket counter with the shop plus docked on its end (the number never shrinks below 20 px; 123,456 shortens to 123K), a top-right row of labelled doors (Style, Emotes, Battle, Help), Goals stacked above Gift at the bottom left and a big Spin! at the bottom right. Every door has a word, the door words share a baseline and no door has a tooltip that repeats its word. The door "Arena" is now labelled **Battle** (Daniel, 2026-11-03: "Arena" was ambiguous). **Spin! halo:** a soft halo breathes behind Spin! only while a first wheel is affordable and nothing else is open; this is a recorded exception (Daniel, 2026-11-03) to the earlier rule that a prize wheel never pulses. **Icons:** real image assets for game screens reverse decision D10 of `games-ui-overhaul` (icons drawn in code now, PNGs later): the games UI refresh uses one shared set of images (`docs/ui/games-asset-list.md`); the HUD keeps its drawn icons (a tick is an outlined sticker, not two lines).
 
 **Game screens:**
 - **Board games:** turn display, timer, Forfeit.
