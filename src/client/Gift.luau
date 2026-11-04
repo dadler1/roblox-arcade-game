@@ -16,6 +16,7 @@ local Shared = game.ReplicatedStorage.Shared
 local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local Doors = require(script.Parent.Doors)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -156,12 +157,11 @@ local function inkMark(parent: Instance, size: number): Frame
 		BackgroundTransparency = 1,
 		Rotation = -8,
 		Parent = parent,
-	}, { UI.corner(999), UI.stroke(UI.Colors.OnGood, 3) })
-	local tick = UI.icon("check", size - 10)
+	}, { UI.corner(999), UI.stroke(UI.Colors.OnGood, G.Tick.RingStroke) })
+	-- a bold drawn check (the glyph was thin and small), two thirds of the ring across
+	local tick = DrawnIcons.draw(mark, "tick", math.floor(size * G.Tick.Share + 0.5), UI.Colors.OnGood)
 	tick.AnchorPoint = Vector2.new(0.5, 0.5)
 	tick.Position = UDim2.fromScale(0.5, 0.5)
-	tick.TextColor3 = UI.Colors.OnGood
-	tick.Parent = mark
 	return mark
 end
 
@@ -303,6 +303,32 @@ local function statusLabel(body: Frame, text: string, color: Color3, y: number, 
 	UI.label({ Position = UDim2.fromOffset(0, y), Size = size, Text = text, TextColor3 = color, MinTextSize = 16, MaxTextSize = 26, Parent = body })
 end
 
+-- "Stamped today." with a bold drawn check before it (a text glyph was thin and small).
+local function stampedStatus(body: Frame, y: number, size: UDim2)
+	local row = UI.make("Frame", { Name = "Stamped", Position = UDim2.fromOffset(0, y), Size = size, BackgroundTransparency = 1, Parent = body }, {
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local holder = UI.make("Frame", { LayoutOrder = 1, Size = UDim2.fromOffset(G.Tick.Status, G.Tick.Status), BackgroundTransparency = 1, Parent = row })
+	DrawnIcons.draw(holder, "tick", G.Tick.Status, UI.Colors.Good)
+	UI.make("TextLabel", {
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(0, size.Y.Offset),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = "Stamped today.",
+		TextColor3 = UI.Colors.Good,
+		TextSize = G.Tick.StatusText,
+		Parent = row,
+	})
+end
+
 local function caption(body: Frame, text: string, y: number, height: number, color: Color3?)
 	UI.label({
 		Name = "Caption",
@@ -433,7 +459,7 @@ renderPanel = function()
 		end
 		caption(body, text, captionY, captionH, if errorNote then UI.Colors.Text else nil)
 	elseif state == "stamped" then
-		statusLabel(body, "✓ Stamped today.", UI.Colors.Good, y, UDim2.new(1, 0, 0, footerH))
+		stampedStatus(body, y, UDim2.new(1, 0, 0, footerH))
 		caption(body, ("Next stamp tomorrow. %d more to 🎁 +%d"):format(view.steps - view.filled, lastReward), captionY, captionH)
 	elseif state == "full" then
 		statusLabel(body, "Full card!", UI.Colors.Accent, y, UDim2.new(1, 0, 0, footerH))
@@ -454,7 +480,7 @@ renderPanel = function()
 
 	local title = panel:FindFirstChild("Title")
 	if title then
-		title.Text = if view.claimedToday then "Stamped today ✓" else "Daily gift"
+		title.Text = if view.claimedToday then "Stamped today" else "Daily gift"
 		title.TextColor3 = if view.claimedToday then UI.Colors.Good else UI.Colors.Accent
 	end
 	-- On a tall panel (portrait, tablet) the panel is only as tall as its content.
