@@ -489,37 +489,76 @@ local function buildZones(ctx: Ctx, parent: Instance): { [string]: Model }
 	return models
 end
 
+-- A convex polygon that is exactly a rectangle, as { centre x, centre z, along x, along z, length, width } (the first edge's direction and length,
+-- then the second's); nil otherwise.
+local function asOrientedRect(poly: { any }): { number }?
+	if #poly ~= 4 then
+		return nil
+	end
+	local function edge(i: number): (number, number)
+		local p, q = poly[i], poly[i % 4 + 1]
+		return q[1] - p[1], q[2] - p[2]
+	end
+	local e1x, e1z = edge(1)
+	local e2x, e2z = edge(2)
+	local e3x, e3z = edge(3)
+	local l1, l2 = math.sqrt(e1x * e1x + e1z * e1z), math.sqrt(e2x * e2x + e2z * e2z)
+	if l1 < 1e-6 or l2 < 1e-6 or math.abs(e1x * e2x + e1z * e2z) > 1e-3 * l1 * l2 or math.abs(e2x * e3x + e2z * e3z) > 1e-3 * l2 * l2 then
+		return nil
+	end
+	return { (poly[1][1] + poly[3][1]) / 2, (poly[1][2] + poly[3][2]) / 2, e1x / l1, e1z / l1, l1, l2 }
+end
+
+-- The floor strips for the loop and the aisles: VenueBlockout.aisleBlocks' mitred, non-overlapping pieces (the floor pass, 2026-11-03; the
+-- old strips were squares that overlapped at every corner and poked past the ring's mitres). A piece that is a rectangle is one Part; any
+-- other is wedge triangles. Where a piece crosses a raised floor (the Prize Hall) it is drawn again on that floor.
 local function buildAisles(ctx: Ctx, parent: Instance)
 	local layout = ctx.layout
 	local polys = VenueBlockout.zonePolygons(layout)
 	local flat = { CanCollide = false, CanQuery = false, CanTouch = false }
-	for _, s in VenueBlockout.aisleStrips(layout) do
-		local part = Venue.box(
-			parent,
-			"Aisle_" .. s.name,
-			Vector3.new(s.width, 0.1, s.len),
-			CFrame.new(s.cx + ctx.off, 0.15, s.cz) * CFrame.Angles(0, math.rad(s.yaw), 0),
-			AISLE,
-			SMOOTH,
-			flat
-		)
-		part:SetAttribute("Aisle", s.aisle)
-		-- Where the strip crosses a raised floor (the Prize Hall) it is drawn again on that floor.
-		local footprint = VenueBlockout.rectPoly(s.cx, s.cz, s.width, s.len, s.yaw)
+	for _, block in VenueBlockout.aisleBlocks(layout) do
+		local rectInfo = asOrientedRect(block.poly)
+		if rectInfo then
+			local cx, cz, ux, uz, length, width = rectInfo[1], rectInfo[2], rectInfo[3], rectInfo[4], rectInfo[5], rectInfo[6]
+			local part = Venue.box(
+				parent,
+				"Aisle_" .. block.name,
+				Vector3.new(length, 0.1, width),
+				CFrame.fromMatrix(Vector3.new(cx + ctx.off, 0.15, cz), Vector3.new(ux, 0, uz), Vector3.yAxis),
+				AISLE,
+				SMOOTH,
+				flat
+			)
+			part:SetAttribute("Aisle", block.aisle)
+		else
+			for _, w in fillTriangles(ctx, parent, "Aisle_" .. block.name, VenueBlockout.fan(block.poly), 0.15, 0.1, AISLE, flat) do
+				w:SetAttribute("Aisle", block.aisle)
+			end
+		end
 		for zone, poly in polys do
 			local lift = VenueLayout.floorY(layout, zone)
 			if lift > 0 then
 				for _, tri in VenueBlockout.triangulate(poly) do -- a zone may be concave: clip to each of its triangles
-					local clipped = VenueBlockout.clipConvex(footprint, tri)
+					local clipped = VenueBlockout.clipConvex(block.poly, tri)
 					if #clipped >= 3 and math.abs(VenueBlockout.area(clipped)) > 0.5 then
-						for _, w in fillTriangles(ctx, parent, "AisleRaised_" .. s.name, VenueBlockout.fan(clipped), lift + 0.1, 0.1, AISLE, flat) do
-							w:SetAttribute("Aisle", s.aisle)
+						for _, w in fillTriangles(ctx, parent, "AisleRaised_" .. block.name, VenueBlockout.fan(clipped), lift + 0.1, 0.1, AISLE, flat) do
+							w:SetAttribute("Aisle", block.aisle)
 						end
 					end
 				end
 			end
 		end
 	end
+end
+
+-- Rebuilds the aisle floor of a finished venue in place (the Studio script scripts/studio/arcade-floor.luau, for the saved place): the Aisles
+-- folder's children are replaced by what buildAisles makes today. `root` is the venue folder (Workspace.Venue); the layout is the redesign's.
+function VenueV2.rebuildAisles(root: Instance, layoutOverride: any?): number
+	local folder = root:FindFirstChild("Aisles")
+	assert(folder, "VenueV2.rebuildAisles: no Aisles folder in " .. root:GetFullName())
+	folder:ClearAllChildren()
+	buildAisles({ off = root:GetAttribute("OffsetX") or 0, layout = layoutOverride or VenueLayout.get("redesign"), staged = false } :: any, folder)
+	return #folder:GetChildren()
 end
 
 -- Steps at the doors between floors of different heights (the Prize Hall's +1.2).

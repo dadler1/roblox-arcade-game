@@ -113,6 +113,84 @@ return function(t)
 		end
 	end
 	t.equal("no two pockets overlap", pairs, 0)
+	-- Everything that looks like a seat is one (Daniel, 2026-11-03): couches, poufs and benches each have a Seat part inside them, and every
+	-- Seat belongs to one of them; nothing is a "cloud" or a pile of cases (the templates the pockets may use are listed in Templates).
+	local seatingTemplates = { LoungeCouch = true, LoungePouf = true, BenchB = true }
+	local seats = {}
+	for _, p in plan.parts do
+		if p.group == "Floor_Seats" then
+			table.insert(seats, p)
+			t.check(p.name .. " is a seat part", p.seat == true and p.style == "hidden")
+		end
+	end
+	local sittable, unseated = 0, 0
+	for _, m in plan.meshes do
+		if m.pocket and seatingTemplates[m.template] then
+			sittable += 1
+			local near = 0
+			for _, sp in seats do
+				if math.sqrt((sp.x - m.x) ^ 2 + (sp.z - m.z) ^ 2) <= 2.2 and string.sub(sp.name, 1, #m.pocket + 1) == m.pocket .. "_" then
+					near += 1
+				end
+			end
+			if near == 0 then
+				unseated += 1
+			end
+			t.check(m.id .. " has a seat inside it", near >= 1)
+		end
+	end
+	t.check("there are couches, poufs and benches to sit on", sittable >= 10)
+	t.equal("no couch, pouf or bench is without a seat", unseated, 0)
+	local orphanSeats = 0
+	for _, sp in seats do
+		local owned = false
+		for _, m in plan.meshes do
+			if m.pocket and seatingTemplates[m.template] and math.sqrt((sp.x - m.x) ^ 2 + (sp.z - m.z) ^ 2) <= 2.2 then
+				owned = true
+			end
+		end
+		if not owned then
+			orphanSeats += 1
+		end
+	end
+	t.equal("every seat is inside a couch, a pouf or a bench", orphanSeats, 0)
+	for _, m in plan.meshes do
+		t.check(
+			m.id .. " is not a cloud, a rack or a pile of crates",
+			m.template ~= "CloudPuff" and m.template ~= "BallRack" and m.template ~= "CrateStack" and m.template ~= "Beanbag"
+		)
+	end
+	-- no clusters of the same thing: at most one lounge per room, and two pockets of one recipe are 20 studs apart or more
+	local lounges = {}
+	for _, p in plan.pockets do
+		if p.recipe == "lounge" then
+			lounges[p.zone] = (lounges[p.zone] or 0) + 1
+		end
+	end
+	for zone, n in lounges do
+		t.equal(zone .. " has one lounge", n, 1)
+	end
+	for i, a in plan.pockets do
+		for j = i + 1, #plan.pockets do
+			local b = plan.pockets[j]
+			if a.recipe == b.recipe then
+				t.check(a.id .. " and " .. b.id .. " (" .. a.recipe .. ") are 20 studs apart or more", math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) >= 20)
+			end
+		end
+	end
+	-- a walkable gap between a lounge's couches (a character is 2 studs wide: 4 or more clear between the two couches)
+	for _, a in plan.meshes do
+		if a.template == "LoungeCouch" then
+			for _, b in plan.meshes do
+				if b.template == "LoungeCouch" and a.id < b.id and a.pocket == b.pocket then
+					local gap = math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+						- 2 * (Floor.Templates.LoungeCouch.d * (a.height / Floor.Templates.LoungeCouch.h)) / 2
+					t.check(a.pocket .. "'s couches have 4 clear studs between them (" .. string.format("%.1f", gap) .. ")", gap >= 4)
+				end
+			end
+		end
+	end
+
 	-- the benches and bins keep their own spots
 	local clash = 0
 	for _, m in plan.meshes do

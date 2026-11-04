@@ -5,6 +5,8 @@
 --      Workspace.Venue.Arcade.ArcadeDress; every other piece of the dressing is left alone
 --   2. every reserved slot's plate becomes an invisible marker and every Lit_* inset is deleted (VenueV2.buildSlots); the claw slots'
 --      plates stay the Prize Hall's plain platforms
+--   2b. the aisle floor (Workspace.Venue.Aisles) is rebuilt by VenueV2.rebuildAisles: the loop is eight mitred legs, the spokes stop at
+--      the ring, no two pieces overlap (the old strips were squares that poked past the ring's corners)
 --   3. the lobby's floor trim sits 0.03 or more apart (LobbyPlan): threshold LEDs 0.28, runner edges 0.29, chevrons 0.275, compass bars
 --      0.36 / 0.39 / 0.42 / 0.45
 -- Set MODE: "apply" does all three (running it twice changes nothing more); "check" only reports what is out of date.
@@ -108,17 +110,39 @@ if MODE == "apply" then
 	local server, sh = SSS.Server, RS.Shared
 	for _, source in
 		{
-			server.ArcadeDress,
+			server.VenueV2,
+			server.Venue,
 			server.ArcadeUpgrade,
+			server.QuestBoardBuild,
 			server.VenueKit,
+			server.ArenaDress,
+			server.ArcadeDress,
+			server.PrizeHallDress,
+			server.LobbyDress,
+			server.WestWingDress,
+			server.SurfaceDress,
+			server.FurnitureDress,
+			server.DoorwayDress,
+			server.GlassDress,
 			server.SignPlate,
 			sh.ArcadeDressPlan,
 			sh.ArcadeFloorPlan,
 			sh.ArcadeSignPlan,
+			sh.PrizeHallPlan,
+			sh.LobbyPlan,
+			sh.WestWingPlan,
+			sh.SkyClimbPlan,
+			sh.SurfacePlan,
+			sh.FurniturePlan,
+			sh.DoorwayPlan,
+			sh.ZoneAesthetics,
 			sh.VenuePalette,
 			sh.VenueStyle,
 			sh.SignStyle,
 			sh.VenueBlockout,
+			sh.ArenaKitPlan,
+			sh.CrowdPlan,
+			sh.CrowdMotion,
 			sh.Config,
 			sh.VenueLayout,
 		}
@@ -141,12 +165,16 @@ if MODE == "apply" then
 	local ok, result = pcall(function()
 		local Dress = require(temp.ArcadeDress)
 		local VenueLayout = require(temp.VenueLayout)
-		return Dress.dressFloor(venue, { off = 0, layout = VenueLayout.get("redesign"), staged = false })
+		local floor = Dress.dressFloor(venue, { off = 0, layout = VenueLayout.get("redesign"), staged = false })
+		-- 4: the aisle floor as mitred, non-overlapping pieces (VenueBlockout.aisleBlocks)
+		floor.aislePieces = require(temp.VenueV2).rebuildAisles(venue, VenueLayout.get("redesign"))
+		return floor
 	end)
 	temp:Destroy()
 	if not ok then
 		table.insert(out, "dressFloor FAILED: " .. tostring(result))
 	else
+		table.insert(out, ("aisle floor rebuilt: %d parts in Aisles (pieces are mitred and do not overlap)"):format(result.aislePieces))
 		local names = {}
 		for _, p in result.pockets do
 			table.insert(names, ("%s(%d)"):format(p.id, p.parts))

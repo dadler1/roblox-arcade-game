@@ -74,10 +74,10 @@ local function inert(part: BasePart)
 end
 
 -- A box (or an upright cylinder, for `round`) from a plan part.
-local function buildPart(spec: any, parent: Instance, off: number): Part
+local function buildPart(spec: any, parent: Instance, off: number): BasePart
 	local style = STYLES[spec.style]
 	assert(style, "ArcadeDress: unknown style " .. tostring(spec.style))
-	local part = Instance.new("Part")
+	local part = if spec.seat then Instance.new("Seat") else Instance.new("Part")
 	part.Name = spec.name
 	part.Color = style[1]
 	part.Material = style[2]
@@ -100,6 +100,11 @@ local function buildPart(spec: any, parent: Instance, off: number): Part
 	end
 	if spec.collide then
 		part.CanCollide = true
+	end
+	if spec.seat then
+		-- a real seat (Shared/ArcadeFloorPlan): invisible, inside the couch, bench or pouf it belongs to, and it seats whoever touches it
+		part.CanTouch = true
+		part:SetAttribute("DecorSeat", true)
 	end
 	if spec.bulb then
 		part:SetAttribute("BulbIdx", spec.bulb) -- the client's chaser lights every third bulb and steps along

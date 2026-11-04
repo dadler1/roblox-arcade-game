@@ -314,7 +314,7 @@ return function(t)
 	local benches, bins = 0, 0
 	local taken = {}
 	for _, m in plan.meshes do
-		if m.template == "Bench" or m.template == "Bin" then
+		if (m.template == "Bench" or m.template == "Bin") and not m.pocket then -- the pockets' own bin is checked by arcadefloor.spec
 			local kind = if m.template == "Bench" then "bench" else "bin"
 			if kind == "bench" then
 				benches += 1
@@ -511,7 +511,7 @@ return function(t)
 		kit[name] = fakeTemplate(name, names, { tpl.w, tpl.h, tpl.d })
 	end
 	for _, m in live.meshes do
-		if Floor.Templates[m.template] then
+		if Floor.Templates[m.template] and m.template ~= "Bin" then -- Bin is one of the three the dresser always knew
 			floorTemplates[m.template] = true
 		end
 	end

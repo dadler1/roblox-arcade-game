@@ -974,6 +974,129 @@ function VenueBlockout.aisleStrips(layout: any): { any }
 	return out
 end
 
+-- A convex polygon minus a convex polygon, as convex pieces (none of them inside `clip`). Disjoint polygons come back whole.
+local function subtractConvex(subject: { any }, clip: { any }): { any }
+	if not VenueBlockout.convexOverlap(subject, clip) then
+		return { subject }
+	end
+	local winding = if VenueBlockout.area(clip) > 0 then 1 else -1
+	local pieces = {}
+	local rest = subject
+	for i = 1, #clip do
+		if #rest < 3 then
+			break
+		end
+		local p, q = clip[i], clip[i % #clip + 1]
+		local a, b = q[2] - p[2], -(q[1] - p[1])
+		local c = a * p[1] + b * p[2]
+		local outside = VenueBlockout.clipHalfPlane(rest, -a * winding, -b * winding, -c * winding)
+		if #outside >= 3 and math.abs(VenueBlockout.area(outside)) > 0.02 then
+			table.insert(pieces, outside)
+		end
+		rest = VenueBlockout.clipHalfPlane(rest, a * winding, b * winding, c * winding)
+	end
+	return pieces
+end
+
+-- The aisle network as convex pieces that do not overlap (the floor pass, 2026-11-03): every corner of an aisle is mitred (the two
+-- legs meet on the line between their outer edges, not in two squares poking past each other), an aisle that ends ON the closed
+-- loop stops at its centre line (the loop's band is already there), and every piece is cut away from the pieces placed before it, so
+-- no two pieces share floor. Returns { { name, aisle, poly } } in the order of layout.aisles; a strip that is cut into several pieces
+-- returns several entries with the same name. `name` is "<Aisle>_<leg>" as in aisleStrips.
+function VenueBlockout.aisleBlocks(layout: any): { any }
+	local doors = layout.doors or {}
+	local function near(p: any, q: any): boolean
+		return math.abs(p[1] - q[1]) < 0.5 and math.abs(p[2] - q[2]) < 0.5
+	end
+	local function isDoor(p: any): boolean
+		for _, d in doors do
+			if near(d, p) then
+				return true
+			end
+		end
+		return false
+	end
+	local function onClosedLoop(p: any, self: any): boolean
+		for _, other in layout.aisles or {} do
+			if other.closed and other ~= self then
+				local pts = other.points
+				for i = 1, #pts do
+					local a, b = pts[i], pts[i % #pts + 1]
+					local dx, dz = b[1] - a[1], b[2] - a[2]
+					local t = math.clamp(((p[1] - a[1]) * dx + (p[2] - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+					if math.sqrt((p[1] - (a[1] + dx * t)) ^ 2 + (p[2] - (a[2] + dz * t)) ^ 2) < 0.5 then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	local placed = {}
+	local out = {}
+	for _, aisle in layout.aisles or {} do
+		local pts = aisle.points
+		local n = #pts
+		local half = aisle.width / 2
+		local legs = if aisle.closed then n else n - 1
+		-- the two edge points at every vertex: a mitre between two legs, a square end (padded, or flush at a door or the loop) at the ends
+		local left, right = {}, {}
+		for i = 1, n do
+			local prev = if i > 1 then pts[i - 1] elseif aisle.closed then pts[n] else nil
+			local nextP = if i < n then pts[i + 1] elseif aisle.closed then pts[1] else nil
+			local function unit(a: any, b: any): (number, number)
+				local dx, dz = b[1] - a[1], b[2] - a[2]
+				local len = math.sqrt(dx * dx + dz * dz)
+				return dx / len, dz / len
+			end
+			local p = pts[i]
+			if prev and nextP then
+				local u1x, u1z = unit(prev, p)
+				local u2x, u2z = unit(p, nextP)
+				local n1x, n1z, n2x, n2z = -u1z, u1x, -u2z, u2x
+				local k = 1 + n1x * n2x + n1z * n2z
+				local mx, mz = (n1x + n2x) / k * half, (n1z + n2z) / k * half
+				left[i], right[i] = { p[1] + mx, p[2] + mz }, { p[1] - mx, p[2] - mz }
+			else
+				local ux, uz
+				local pad
+				if nextP then
+					ux, uz = unit(p, nextP)
+					pad = if isDoor(p) or onClosedLoop(p, aisle) then 0 else half
+					pad = -pad -- the start moves back along the leg
+				else
+					ux, uz = unit(prev, p)
+					pad = if isDoor(p) or onClosedLoop(p, aisle) then 0 else half
+				end
+				local cx, cz = p[1] + ux * pad, p[2] + uz * pad
+				left[i], right[i] = { cx - uz * half, cz + ux * half }, { cx + uz * half, cz - ux * half }
+			end
+		end
+		for i = 1, legs do
+			local j = i % n + 1
+			local quad = { left[i], left[j], right[j], right[i] }
+			if VenueBlockout.area(quad) < 0 then
+				quad = { right[i], right[j], left[j], left[i] }
+			end
+			local pieces = { quad }
+			for _, other in placed do
+				local next = {}
+				for _, piece in pieces do
+					for _, cut in subtractConvex(piece, other) do
+						table.insert(next, cut)
+					end
+				end
+				pieces = next
+			end
+			for _, piece in pieces do
+				table.insert(out, { name = ("%s_%d"):format(aisle.name, i), aisle = aisle.name, poly = piece })
+			end
+			table.insert(placed, quad)
+		end
+	end
+	return out
+end
+
 -- Things on the floor a landmark must not stand on: the aisles, the stations and reserved slots.
 local function floorObstacles(layout: any): { any }
 	local list = {}

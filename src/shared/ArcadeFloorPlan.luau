@@ -22,12 +22,9 @@ local ArcadeFloorPlan = {}
 ArcadeFloorPlan.Templates = {
 	LoungeCouch = { w = 5.2, h = 2.4, d = 2.4, parts = 1, tris = 874 },
 	LoungePouf = { w = 1.9, h = 1.4, d = 1.9, parts = 1, tris = 800 },
-	CloudPuff = { w = 5.4, h = 2.9, d = 5.0, parts = 1, tris = 1500 },
 	BalloonCluster = { w = 3.0, h = 5.3, d = 3.0, parts = 1, tris = 1498 },
 	BenchB = { w = 5.0, h = 2.8, d = 1.9, parts = 1, tris = 846 },
-	BallRack = { w = 2.4, h = 2.8, d = 2.0, parts = 1, tris = 1500 },
-	SpeakerStack = { w = 1.9, h = 3.0, d = 2.0, parts = 1, tris = 804 },
-	CrateStack = { w = 4.1, h = 5.0, d = 3.9, parts = 1, tris = 984 },
+	Bin = { w = 2.0, h = 2.5, d = 2.0, parts = 3, tris = 1000 },
 	WaterFountain = { w = 2.5, h = 3.1, d = 2.5, parts = 1, tris = 1498 },
 	PalmPlanter = { w = 5.0, h = 5.0, d = 3.8, parts = 3, tris = 3000 },
 	VendingMachine = { w = 5.0, h = 8.0, d = 3.8, parts = 5, tris = 4000 },
@@ -45,57 +42,63 @@ ArcadeFloorPlan.TriCap = 90000 -- and the most triangles they may add to the pla
 -- Recipes: pieces in the pocket's frame (+z is where the pocket faces, +x to its right, in studs).
 --   { template, dx, dz, yawOffset, height, collide }   a mesh
 --   { "rug", dx, dz, diameter }                        a round rug (a Cylinder part)
--- `ring(n, r, ...)` puts n pieces on a circle of radius r facing the centre.
-local function ring(list: { any }, template: string, n: number, r: number, first: number, height: number)
+--   { "seat", dx, dz, yawOffset, width, depth, y }     an invisible Seat part: what makes a couch, a bench or a pouf really sittable
+-- Everything that looks like a seat is one (Daniel, 2026-11-03: cushions that cannot be sat on read as broken); everything that is not
+-- (planters, a vending machine, a scoreboard) is plainly a fixture. `ring` puts n pieces on a circle of radius r facing the centre.
+local function rotate(yawDeg: number, dx: number, dz: number): (number, number)
+	local s, c = math.sin(math.rad(yawDeg)), math.cos(math.rad(yawDeg))
+	return dx * c + dz * s, -dx * s + dz * c
+end
+
+-- A mesh plus its Seat parts, placed at (dx, dz) turned yaw. `seats` is { { across, width } } along the piece's own x; the seat is `depth` deep
+-- and its top sits just under the mesh's seat height `y`.
+local function seated(list: { any }, template: string, dx: number, dz: number, yaw: number, height: number, seats: { any }, depth: number, y: number)
+	table.insert(list, { template, dx, dz, yaw, height, true })
+	for _, seat in seats do
+		local ox, oz = rotate(yaw, seat[1], 0)
+		table.insert(list, { "seat", dx + ox, dz + oz, yaw, seat[2], depth, y })
+	end
+end
+
+local function ring(list: { any }, template: string, n: number, r: number, first: number, height: number, seatY: number?)
 	for i = 0, n - 1 do
 		local a = math.rad(first + i * 360 / n)
-		table.insert(list, { template, math.sin(a) * r, math.cos(a) * r, math.deg(a) + 180, height, true })
+		local x, z, yaw = math.sin(a) * r, math.cos(a) * r, math.deg(a) + 180
+		if seatY then
+			seated(list, template, x, z, yaw, height, { { 0, 1.9 } }, 1.9, seatY)
+		else
+			table.insert(list, { template, x, z, yaw, height, true })
+		end
 	end
 end
 
 local function recipe(name: string): { any }
 	local list = {}
-	if name == "chatPit" then
-		-- two couches facing each other across a rug, a pouf at each end, a balloon cluster in a corner
-		table.insert(list, { "rug", 0, 0, 12.4 })
-		table.insert(list, { "LoungeCouch", 0, -4.3, 0, 3.1, true })
-		table.insert(list, { "LoungeCouch", 0, 4.3, 180, 3.1, true })
-		table.insert(list, { "LoungePouf", -5.0, 0, 90, 2.3, true })
-		table.insert(list, { "LoungePouf", 5.0, 0, -90, 2.3, true })
-		table.insert(list, { "BalloonCluster", 5.4, -5.4, 0, 7.4, false })
-	elseif name == "beanRing" then
-		-- a cloud puff ringed by four poufs: the kids' corner
-		table.insert(list, { "rug", 0, 0, 11 })
-		table.insert(list, { "CloudPuff", 0, 0, 0, 3.2, true })
-		ring(list, "LoungePouf", 4, 4.7, 45, 2.4)
+	if name == "lounge" then
+		-- two couches facing each other across a rug with a pouf at each end: a real place to sit and talk (2 seats a couch, 1 a pouf)
+		table.insert(list, { "rug", 0, 0, 11.6 })
+		seated(list, "LoungeCouch", 0, -4.2, 0, 3.1, { { -1.6, 2.8 }, { 1.6, 2.8 } }, 2.2, 1.45)
+		seated(list, "LoungeCouch", 0, 4.2, 180, 3.1, { { -1.6, 2.8 }, { 1.6, 2.8 } }, 2.2, 1.45)
+		seated(list, "LoungePouf", -5.2, 0, 90, 2.3, { { 0, 1.9 } }, 1.9, 1.15)
+		seated(list, "LoungePouf", 5.2, 0, -90, 2.3, { { 0, 1.9 } }, 1.9, 1.15)
 	elseif name == "snack" then
-		-- a vending machine and a water fountain against a wall (the pocket faces away from it)
-		table.insert(list, { "VendingMachine", -2.8, 0, 0, 8.6, true })
-		table.insert(list, { "WaterFountain", 1.8, 0.3, 0, 3.4, true })
-	elseif name == "ballWall" then
-		-- three ball racks and a speaker at each end, against a wall
-		for i = -1, 1 do
-			table.insert(list, { "BallRack", i * 3.4, 0, 0, 3.2, true })
-		end
-		table.insert(list, { "SpeakerStack", -6.6, 0, 0, 4.6, true })
-		table.insert(list, { "SpeakerStack", 6.6, 0, 0, 4.6, true })
+		-- a vending machine, a water fountain and a bin against a wall (the pocket faces away from it): a stop for the players, not a prop
+		table.insert(list, { "VendingMachine", -3.4, 0, 0, 8.6, true })
+		table.insert(list, { "WaterFountain", 1.2, 0.2, 0, 3.4, true })
+		table.insert(list, { "Bin", 4.2, 0.2, 0, 3.0, true })
 	elseif name == "scoreStand" then
-		-- a standing scoreboard against a wall, two benches facing it
+		-- a standing scoreboard against a wall and a bench facing it (the watchers' bench; 2 seats)
 		table.insert(list, { "Scoreboard", 0, -1.4, 0, 10, true })
-		table.insert(list, { "BenchB", -3.6, 5.4, 180, 3.0, false })
-		table.insert(list, { "BenchB", 3.6, 5.4, 180, 3.0, false })
+		seated(list, "BenchB", 0, 6.4, 180, 3.0, { { -1.3, 2.2 }, { 1.3, 2.2 } }, 1.7, 1.3)
 	elseif name == "partyHub" then
-		-- the Party Room's centrepiece: a big rug, a cloud puff, three poufs and three balloon clusters
+		-- the Party Room's centrepiece: four poufs round a rug, facing a balloon bunch tied at the middle
 		table.insert(list, { "rug", 0, 0, 11.4 })
-		table.insert(list, { "CloudPuff", 0, 0, 0, 3.0, true })
-		ring(list, "LoungePouf", 3, 4.2, 30, 1.7)
-		ring(list, "BalloonCluster", 3, 4.9, 90, 7.0)
-	elseif name == "pitCrew" then
-		-- the Raceway's pit corner: tyre stacks, a bench and a speaker
-		table.insert(list, { "rug", 0, 0, 10.4 })
-		table.insert(list, { "CrateStack", -3.2, -1.6, 0, 4.6, true })
-		table.insert(list, { "CrateStack", 3.2, -1.6, 0, 4.6, true })
-		table.insert(list, { "BenchB", 0, 3.2, 180, 3.0, false })
+		table.insert(list, { "BalloonCluster", 0, 0, 0, 9.0, true })
+		ring(list, "LoungePouf", 4, 4.3, 45, 2.0, 1.0)
+	elseif name == "loopBench" then
+		-- a bench on the loop's edge facing the walkers with a planter at its end: a place to wait for a friend
+		seated(list, "BenchB", -2.4, 0, 0, 3.0, { { -1.3, 2.2 }, { 1.3, 2.2 } }, 1.7, 1.3)
+		table.insert(list, { "PalmPlanter", 3.4, 0, 0, 5.4, true })
 	elseif name == "planters" then
 		table.insert(list, { "PalmPlanter", -3.3, 0, 0, 5.6, true })
 		table.insert(list, { "PalmPlanter", 3.3, 0, 0, 5.6, true })
@@ -103,33 +106,27 @@ local function recipe(name: string): { any }
 	return list
 end
 
--- Where each pocket would like to stand: { id, recipe, zone, x, z, face = { x, z } or nil, rug = style }.
--- The rug styles are ArcadeDress's: dark tints of the room's own palette.
+-- Where each pocket would like to stand: { id, recipe, zone, x, z, face = { x, z } or nil, rug = style }. One lounge or bench group
+-- to a room (no clusters of the same item); each thing sits where its room can use it (docs/venue-aesthetic-map.md): the Sports Court's
+-- scoreboard and watchers' bench at its side wall, the Raceway's planters at the pit end, the Video Alley's lounge and snack stop on the
+-- spine's quiet side, the Party Room's circle where the Brick Buddies ring faces. The rug styles are ArcadeDress's: dark tints of the
+-- room's own palette.
 ArcadeFloorPlan.Pockets = {
 	-- Sports Court: the floor south of the lanes' door was a 50 x 90 empty slab.
-	{ "SC_ChatA", "chatPit", "SportsCourt", -18, -26, { 10, -26 }, "rugTrim" },
-	{ "SC_ChatB", "chatPit", "SportsCourt", -18, 14, { 10, 14 }, "rugTrim" },
 	{ "SC_Score", "scoreStand", "SportsCourt", -37, -6, { 0, -6 }, "rugTrim" },
-	{ "SC_Balls", "ballWall", "SportsCourt", -37.5, 27, { 0, 27 }, "rugTrim" },
+	{ "SC_Lounge", "lounge", "SportsCourt", -16, 16, { 10, 16 }, "rugTrim" },
 	{ "SC_Snack", "snack", "SportsCourt", -22, 41, { -22, 20 }, "rugTrim" },
-	{ "SC_BeanA", "beanRing", "SportsCourt", -3, -38, { -18, -38 }, "rugTrim" },
-	{ "SC_BeanB", "beanRing", "SportsCourt", -3, 2, { -18, 2 }, "rugTrim" },
-	-- Raceway: the pit corner by the facade and the fan's open middle.
-	{ "RW_Pit", "pitCrew", "Raceway", 166, 120, { 166, 90 }, "rugTrim" },
-	{ "RW_Chat", "beanRing", "Raceway", 182, 47, { 182, 70 }, "rugTrim" },
+	{ "SC_Bench", "loopBench", "SportsCourt", 6, -34, { -18, -34 }, "rugTrim" },
+	-- Raceway: the pit end by the facade.
+	{ "RW_Plant", "planters", "Raceway", 166, 121, { 166, 90 }, "rugTrim" },
 	-- Video Alley: the west side of the spine.
-	{ "VA_ChatA", "chatPit", "VideoAlley", 200, 25, { 214, 25 }, "rugViolet" },
+	{ "VA_Lounge", "lounge", "VideoAlley", 201, 25, { 214, 25 }, "rugViolet" },
 	{ "VA_Snack", "snack", "VideoAlley", 197, -96, { 214, -96 }, "rugViolet" },
 	-- Party Room: the ring of Brick Buddies faces this spot.
 	{ "PR_Hub", "partyHub", "PartyRoom", 194, -144, nil, "rugPlum" },
-	-- Photo and Rest, Retro Corner, the loop's corners.
-	{ "AR_NW", "beanRing", "Arcade", 10, -108, { 30, -90 }, "rugTrim" },
+	-- The loop's north-west corner, on its outer edge.
+	{ "AR_Bench", "loopBench", "Arcade", 12, -106, { 30, -90 }, "rugTrim" },
 }
-
-local function rotate(yawDeg: number, dx: number, dz: number): (number, number)
-	local s, c = math.sin(math.rad(yawDeg)), math.cos(math.rad(yawDeg))
-	return dx * c + dz * s, -dx * s + dz * c
-end
 
 -- The footprint of one piece at the pocket's anchor (ax, az) turned `yaw`: a polygon.
 local function pieceFootprint(piece: any, ax: number, az: number, yaw: number): { any }
@@ -175,6 +172,12 @@ function ArcadeFloorPlan.add(plan: any, layout: any, obstacles: { any }, taken: 
 	for _, spec in ArcadeFloorPlan.Pockets do
 		local id, name, zone, px, pz, face, rug = spec[1], spec[2], spec[3], spec[4], spec[5], spec[6], spec[7]
 		local list = recipe(name)
+		local solids = {} -- the pieces that take floor: a Seat sits inside its couch's footprint
+		for _, piece in list do
+			if piece[1] ~= "seat" then
+				table.insert(solids, piece)
+			end
+		end
 		local poly = polys[zone]
 		local found
 		for _, o in offsets do
@@ -182,7 +185,7 @@ function ArcadeFloorPlan.add(plan: any, layout: any, obstacles: { any }, taken: 
 			local yaw = if face then math.deg(math.atan2(face[1] - x, face[2] - z)) else 0
 			local ok = true
 			-- the rug's whole square stays in the room; the solid pieces also stay clear of everything
-			for _, piece in list do
+			for _, piece in solids do
 				for _, v in pieceFootprint(piece, x, z, yaw) do
 					-- inside the room's polygon, and in THIS room: the Arcade polygon holds the Retro Corner, the Raceway and the others
 					if
@@ -200,7 +203,7 @@ function ArcadeFloorPlan.add(plan: any, layout: any, obstacles: { any }, taken: 
 			end
 			if ok then
 				-- the whole pocket (rug included) must be clear of aisles, stations, reserved slots, columns, landmarks and earlier pockets
-				for _, piece in list do
+				for _, piece in solids do
 					local foot = pieceFootprint(piece, x, z, yaw)
 					for _, other in obstacles do
 						if VenueBlockout.convexOverlap(foot, other) then
@@ -231,9 +234,27 @@ function ArcadeFloorPlan.add(plan: any, layout: any, obstacles: { any }, taken: 
 		else
 			local parts, tris = 0, 0
 			for i, piece in list do
-				local foot = pieceFootprint(piece, found.x, found.z, found.yaw)
-				table.insert(used, foot)
 				local dx, dz = rotate(found.yaw, piece[2], piece[3])
+				if piece[1] == "seat" then
+					-- an invisible Seat: its front (the way a sitter faces) is the piece's front, and a Seat's front is its -z, so it turns 180 more
+					table.insert(plan.parts, {
+						name = ("%s_%02d_Seat"):format(id, i),
+						group = "Floor_Seats",
+						style = "hidden",
+						x = found.x + dx,
+						y = piece[7],
+						z = found.z + dz,
+						sx = piece[5],
+						sy = 0.5,
+						sz = piece[6],
+						yaw = found.yaw + piece[4] + 180,
+						roll = 0,
+						seat = true,
+					})
+					parts += 1
+					continue
+				end
+				table.insert(used, pieceFootprint(piece, found.x, found.z, found.yaw))
 				if piece[1] == "rug" then
 					table.insert(plan.parts, {
 						name = ("%s_Rug"):format(id),

@@ -1,5 +1,7 @@
 # Arcade floor pass: before / after plan (2026-11-03)
 
+> Updated the same day after Daniel's second playtest: the pockets were pruned to 10 with real seats, and the aisle floor was rebuilt as mitred pieces. The room tables below are the first version; the current list, with a verdict for every prop, is `arcade-floor-props.md`.
+
 Daniel's playtest of the cutover: (1) "huge empty clumps of floor", (2) station pads that look like two overlapping rectangles and random rectangles on the floor. Owner `arcade-floor`. Code: `src/shared/ArcadeFloorPlan.luau` (new, pure), `ArcadeDressPlan`, `src/server/ArcadeDress` (`dressFloor`), `VenueV2.buildSlots`, `LobbyPlan`; the saved venue: `scripts/studio/arcade-floor.luau`.
 
 ## What the floor rectangles were
