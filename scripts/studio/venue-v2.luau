@@ -26,6 +26,8 @@ local DRESS_SEATS = true -- build: generated stools on the cabinet and snack-bar
 local DRESS_DINER = true -- build: the diner counter modules, soft-serve machine, table sets and booth tables, and the cafe's palette-true party booths and table sets (FurnitureDress; needs the CounterModule, SoftServeMachine, DinerTableSet, DinerBoothTable, PartyBoothB and CafeTableSetB templates; batch 1 of docs/mesh-replacement-plan.md)
 local DRESS_WESTWING = true -- build: the Show Lounge, Jam Rooms, Sky Climb atrium and Back Hall, and the last blockout landmarks (WestWingDress; needs the batch 3 templates in ServerStorage.ArcadeKit: DJBooth, SpeakerStack, Amp, Keytar, DrumKit, LoungeCouch, LoungePouf, CRTCluster, BalloonCluster, CrateStack, ShelvingUnit, BallRack, CloudPuff, WaterFountain; VR7)
 local DRESS_SURFACES = true -- build: real materials on floors, walls and columns, and the tunnel pylon (SurfaceDress; needs the MaterialVariants in MaterialService; batch 1 of docs/mesh-replacement-plan.md)
+local DRESS_DOORWAYS = true -- build: the doorway wayfinding, a neon frame on the gates that had none and a neon sign over each doorway naming the room beyond (DoorwayDress, from DoorwayPlan; 2026-11-03)
+local DRESS_GLASS = true -- build: the glass trim, a lit edge on every pane and a band and mullions on the tall ones (GlassDress; 2026-11-03)
 local DRESS_PRIZEHALL = true -- build: the Prize Hall, photo corner and ticket mascot (PrizeHallDress: wheel dais, counter, shelves, muncher, claw-slot benches, booths; VR5 templates)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,6 +71,8 @@ local function loadModules()
 			server.WestWingDress,
 			server.SurfaceDress,
 			server.FurnitureDress,
+			server.DoorwayDress,
+			server.GlassDress,
 			server.SignPlate,
 			ReplicatedStorage.Shared.ArcadeDressPlan,
 			ReplicatedStorage.Shared.ArcadeSignPlan,
@@ -78,6 +82,8 @@ local function loadModules()
 			ReplicatedStorage.Shared.SkyClimbPlan,
 			ReplicatedStorage.Shared.SurfacePlan,
 			ReplicatedStorage.Shared.FurniturePlan,
+			ReplicatedStorage.Shared.DoorwayPlan,
+			ReplicatedStorage.Shared.ZoneAesthetics,
 			ReplicatedStorage.Shared.VenuePalette,
 			ReplicatedStorage.Shared.VenueStyle,
 			ReplicatedStorage.Shared.SignStyle,
@@ -226,6 +232,8 @@ elseif MODE == "build" then
 		surfaces = Config.Venue.SurfaceMaterials,
 		seats = Config.Venue.SkinSeats,
 		diner = Config.Venue.DinerCounter,
+		doorways = Config.Venue.DressDoorways,
+		glass = Config.Venue.DressGlass,
 	}
 	Config.Venue.DressArena = DRESS_ARENA
 	Config.Venue.DressStations = DRESS_STATIONS
@@ -236,6 +244,8 @@ elseif MODE == "build" then
 	Config.Venue.SurfaceMaterials = DRESS_SURFACES
 	Config.Venue.SkinSeats = DRESS_SEATS
 	Config.Venue.DinerCounter = DRESS_DINER
+	Config.Venue.DressDoorways = DRESS_DOORWAYS
+	Config.Venue.DressGlass = DRESS_GLASS
 	local ok, root = pcall(V2.build, workspace, Config.Venue.StagedOffsetX, true, freshLayout)
 	Config.Venue.DressArena, Config.Venue.DressStations, Config.Venue.DressArcade, Config.Venue.DressPrizeHall = was.arena, was.stations, was.arcade, was.hall
 	Config.Venue.DressLobby = was.lobby
@@ -243,6 +253,8 @@ elseif MODE == "build" then
 	Config.Venue.SurfaceMaterials = was.surfaces
 	Config.Venue.SkinSeats = was.seats
 	Config.Venue.DinerCounter = was.diner
+	Config.Venue.DressDoorways = was.doorways
+	Config.Venue.DressGlass = was.glass
 	if not ok then
 		temp:Destroy()
 		return "build failed: " .. tostring(root)

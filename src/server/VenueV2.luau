@@ -43,6 +43,8 @@ local LobbyDress = require(script.Parent:FindFirstChild("LobbyDress") or script.
 local WestWingDress = require(script.Parent:FindFirstChild("WestWingDress") or script.Parent.WestWingDress)
 local SurfaceDress = require(script.Parent:FindFirstChild("SurfaceDress") or script.Parent.SurfaceDress)
 local FurnitureDress = require(script.Parent:FindFirstChild("FurnitureDress") or script.Parent.FurnitureDress)
+local DoorwayDress = require(script.Parent:FindFirstChild("DoorwayDress") or script.Parent.DoorwayDress)
+local GlassDress = require(script.Parent:FindFirstChild("GlassDress") or script.Parent.GlassDress)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 
@@ -56,7 +58,7 @@ local ATTRIBUTE_POSITIONS = { Look = true } -- Vector3 attributes that are posit
 
 -- Every surface colour is a VenuePalette token (docs/venue-palette.md): the blockout's greys are gone.
 local SURF = Palette.Surfaces
-local GROUND, WALL, GLASS, PLANTER, AISLE = Palette[SURF.Ground], Palette[SURF.Wall], Palette[SURF.Glass], Palette[SURF.LowWall], Palette[SURF.Aisle]
+local GROUND, WALL, PLANTER, AISLE = Palette[SURF.Ground], Palette[SURF.Wall], Palette[SURF.LowWall], Palette[SURF.Aisle]
 local CEILING, COLUMN, RISER = Palette[SURF.Ceiling], Palette[SURF.Column], Palette[SURF.Riser]
 local SEAT_GREY, STATION_GREY, RESERVED = Palette[SURF.Seat], Palette[SURF.Station], Palette.Violet
 
@@ -392,7 +394,11 @@ local function buildWalls(ctx: Ctx, shell: Instance, models: { [string]: Model }
 						SMOOTH
 					)
 					if glass then
-						part.Color, part.Transparency = GLASS, 0.6
+						-- a frosted tint on the Glass material (Config.Venue.Glass), so a pane still reads as glass in a dark room
+						local look = Config.Venue.Glass
+						part.Color, part.Material = Palette[look.Tint], Enum.Material[look.Material]
+						part.Transparency = if y1 - y0 >= look.TallFrom then look.Transparency else look.RailTransparency
+						part:SetAttribute("Glass", true)
 					end
 					return part
 				end
@@ -562,8 +568,9 @@ end
 local function buildRamp(ctx: Ctx, parent: Instance, r: any)
 	local cf, size = rampCFrame(ctx, r)
 	if r.kind == "glass" then
-		local p = Venue.box(parent, r.name, size, cf, GLASS, SMOOTH)
-		p.Transparency = 0.6
+		local p = Venue.box(parent, r.name, size, cf, Palette[Config.Venue.Glass.Tint], (Enum.Material :: any)[Config.Venue.Glass.Material])
+		p.Transparency = Config.Venue.Glass.RailTransparency
+		p:SetAttribute("Glass", true)
 		return p
 	end
 	return Venue.box(parent, r.name, size, cf, RISER, SMOOTH)
@@ -927,6 +934,14 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	if Config.Venue.SkinSeats or Config.Venue.DinerCounter then
 		-- Generated stools on the cabinets' and the snack bar's seats and the lobby's mall bench (batch 1 of the mesh and material plan); the seats keep their names, tags and prompts.
 		FurnitureDress.dress(root, ctx, nil, { seats = Config.Venue.SkinSeats, diner = Config.Venue.DinerCounter })
+	if Config.Venue.DressGlass then
+		-- Wayfinding polish (2026-11-03): every glass pane gets a lit edge, the tall ones a frosted band and mullions, so glass reads as glass.
+		GlassDress.dress(root)
+	end
+	if Config.Venue.DressDoorways then
+		-- Wayfinding polish (2026-11-03): a neon frame on the gates that had none and a neon sign over each doorway naming the room beyond.
+		DoorwayDress.dress(root, ctx)
+	end
 	end
 	if Config.Venue.SurfaceMaterials then
 		-- Real materials on the floors, walls, columns and stage decks, and the tunnel's pylon (batch 1 of the mesh and material plan); last, because walls keep the colour the dressing gave them.

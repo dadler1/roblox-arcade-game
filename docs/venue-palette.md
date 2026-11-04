@@ -68,7 +68,7 @@ Semantic colours (UI states and fixed meanings; they keep their values, never pa
 
 Measured on the rebuilt staged venue (largest face of every plain part; the ground, transparent parts and meshes left out): all zones 84% base, 15% soft surface, 0.5% neon-material or accent colour; the Arcade side alone 95% base, 4.5% surface, 0.5% neon. Neon is thin by nature (tubes, strips), so by flat area it reads small; in a view it is the 10% you notice. The Arcade side keeps the "80 / 15 / 5" of the look bible in spirit; the daylight rooms turn the ratio around (light surfaces, neon only on frames).
 
-**Cyan, exactly:** `Cyan` is a thin line or a light. Allowed: the Mountain Racers' identity glow (their marquee and the Raceway blade's thin lines), the arena's thin neon lip, nosing and screen frame, a few small lights, the wheel's small hub and pointer. Not allowed: a floor, wall, ceiling, rug, aisle, platform, prop body, plaster, tile or gate frame. The spec fails a line that puts the glow token on a surface material, and fails a second cyan or teal token.
+**Cyan, exactly:** `Cyan` is a thin line or a light. Allowed: the Mountain Racers' identity glow (their marquee and the Raceway blade's thin lines), the arena's thin neon lip, nosing and screen frame, the 0.25-stud top edge of a glass pane (`GlassDress`), a few small lights, the wheel's small hub and pointer. Not allowed: a floor, wall, ceiling, rug, aisle, platform, prop body, plaster, tile or gate frame. The spec fails a line that puts the glow token on a surface material, and fails a second cyan or teal token.
 
 ## 4. Per zone: floor and accent
 
