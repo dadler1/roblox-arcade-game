@@ -1328,7 +1328,7 @@ Config.Aura = {
 	-- a playtest draws no engine name tag for cloned characters or for your own, so those numbers are the design's assumptions and the
 	-- plate is built to fail safe (see docs/ui/aura-battles.md, "Measured and not measured").
 	Tag = {
-		Shapes = { full = { w = 188, h = 66 }, plain = { w = 136, h = 40 }, compact = { w = 96, h = 36 } }, -- the plate; "full" has the title row (large lettering above the score)
+		Shapes = { full = { w = 208, h = 72 }, plain = { w = 136, h = 40 }, compact = { w = 96, h = 36 } }, -- the plate; "full" has the title row (large lettering above the score)
 		Gap = 4, -- px between the plate and the name tag below it
 		Spacer = 40, -- px: the default name tag's visible height (M2, assumed)
 		Foot = 4, -- px below an NPC's or your own plate (an NPC's NameTag top is the anchor)
@@ -1351,18 +1351,19 @@ Config.Aura = {
 		NameCharPx = 8, -- the engine name tag's width per character (M5, assumed; 10 hid too many plates) ...
 		NameMaxPx = 200, -- ... capped here ...
 		NamePadPx = 16, -- ... plus this
-		TitleText = 26, -- the title: large lettering on top, in the rung's colour, the most visible thing on the plate
-		TitleRow = 28,
+		TitleText = 30, -- the title: large lettering on top, in the rung's colour, the most visible thing on the plate
+		TitleRow = 34,
+		TitleLift = 0.3, -- how far the title's colour is lifted towards white, so a dark rung still reads on a dark room
 		NumberText = 22, -- the score sits below the title in its own text, smaller
 		NumberTextCompact = 20,
 		NumberRow = 26,
 		Word = { Text = 13, Tilt = 5 }, -- the small cartoon word "AURA" after the score: size and lean in degrees
-		Icon = 18, -- the drawn aura sparkle before the score (px); IconCompact on the compact plate
+		Icon = 20, -- the drawn aura sparkle before the score (px); IconCompact on the compact plate
 		IconCompact = 15,
 		Outline = 2, -- px of dark outline on the title, the score and the word
 		BandAlpha = 0.4, -- the dark soft band behind the text (transparency at its centre; its ends fade out)
-		GlowAlpha = 0.72, -- the tier-coloured glow behind it (transparency at its centre); OwnGlowAlpha on your own plate
-		OwnGlowAlpha = 0.55,
+		GlowAlpha = 0.5, -- the tier-coloured glow behind it (transparency at its centre); OwnGlowAlpha on your own plate
+		OwnGlowAlpha = 0.36,
 		FlameSizes = { 20, 22, 24, 26, 28 }, -- by tier 1 to 5 (the old chip's sizes; unused by the plate)
 		ShieldSize = 18,
 		ModelFolders = { "AuraStandIns", "Regulars" }, -- where models carrying `AuraValue` live

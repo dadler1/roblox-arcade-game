@@ -12,10 +12,10 @@ return function(t)
 	-- Shapes and stack heights ----------------------------------------------------------------------------------------------
 	do
 		local full, plain, compact = AuraLayout.shape("full"), AuraLayout.shape("plain"), AuraLayout.shape("compact")
-		t.equal("the title plate is 66 px high", full.h, 66)
+		t.equal("the title plate is 72 px high", full.h, 72)
 		t.equal("the plain plate is 40 px high", plain.h, 40)
 		t.check("shapes narrow down", full.w > plain.w and plain.w > compact.w)
-		t.equal("a player's stack is the plate, a 4 px gap and the name tag's height", AuraLayout.stackHeight(full), 66 + 4 + T.Spacer)
+		t.equal("a player's stack is the plate, a 4 px gap and the name tag's height", AuraLayout.stackHeight(full), 72 + 4 + T.Spacer)
 		t.equal("an NPC's stack is the plate and a 4 px foot", AuraLayout.stackHeight(plain, true), 40 + 4)
 		t.equal("the plate bottom clears the name tag by the gap", AuraLayout.plateBottom(300), 300 - T.Spacer - T.Gap)
 		t.equal("an NPC plate bottom clears its NameTag by the foot", AuraLayout.plateBottom(300, true), 300 - T.Foot)

@@ -294,7 +294,7 @@ local function dress(slot: Slot, c: any, shapeName: string)
 	if showTitle then
 		local rung = AuraTitles.forPlate(c.rung)
 		slot.title.Text = if rung then rung.name else ""
-		slot.title.TextColor3 = AuraTags.tierColor(AuraLayout.titleTier(c.rung))
+		slot.title.TextColor3 = AuraTags.tierColor(AuraLayout.titleTier(c.rung)):Lerp(UI.Colors.White, T.TitleLift)
 	end
 	slot.word.TextColor3 = color
 	slot.word.Visible = shapeName ~= "compact"
