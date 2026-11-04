@@ -89,6 +89,7 @@ Lane: <lane> · Risk: <normal | high> · Trends brief: <current, or stale since 
 **Risk checks** — (Risk high) which ones you ran and what they found.
 **Missing tests** — logic that should have a Lune spec.
 **Test plan** — | Row | Layer | Exists | Passes |
+**Outstanding items** — | Item | Why not closed | Pack path | Check that closes it | (the main session logs each as a Backlog card)
 ```
 
 For a re-review, replace the findings table with `| Previous finding | fixed / not fixed / regressed | file:line |` followed by a table of any new findings.

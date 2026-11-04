@@ -15,6 +15,7 @@ How the statuses were found: from `git log` (hashes and messages), the card pack
 | Built | see the summary under the table: most rows are built, 3 are in progress, 5 are not started |
 | Lessons added to `docs/quality-lessons.md` (18 rows dated 2026-11-04, one per flaw a to q, with g in two) and rule 6 and slices regenerated | [x] |
 | Code review of this pack | n/a (docs only); `scripts/check.sh --summary` run before the commit |
+| Close-out: every outstanding item is its own Backlog card | [x] Trello Backlog cards 111 to 122 created and a comment on 104 (table with ids: the session notes folder, `trello-card-ids.md`); the roof, the games UI plan and the walker-clock leftovers are logged by their own sessions |
 | UI checked / Playtested | n/a here; see each row |
 
 ## The requests
@@ -63,6 +64,8 @@ Summary by status:
 **Could not verify (nothing in the repo shows it, and no Studio was used):** whether any of the visual fixes (rows 4, 5a to 5f, 6, 7, 9 to 12, 14) look right in the live venue; that `door-clearance.luau` was run on the saved venue; the re-review of `arcade-floor-code.md`'s Majors; the owner session of rows 5 and 10 (inferred); the venue backup after the last change (see the open items); phone frame rate for rows 1 and 9.
 
 ## Open items for Daniel and the next session
+Each item below is now a Trello Backlog card (2026-11-04): 1 is card 104 (commented), 2 is card 116, 3 is card 122, 4 is card 111, 5 is card 112; rows 8, 18, 22 and the Daniel decisions are cards 121, 114, 113, 118, 119, 120 and 117; aura P4 to P7 is card 115.
+
 1. **Venue backup.** The saved venue was changed by arcade-floor, doors-glass, the west wing, the roof and the aura ring. `docs/cards/arcade-life-crowd.md` (hand-over item 7) asks for confirmation of the export order and the fingerprint. Daniel must also save the place; Claude cannot publish.
 2. **UI gate debt.** Rows 4, 5b and 15 have no closed visual gate. Run `ui-reviewer` Part 2 for the HUD, the aura plate and the Style menu in one Studio stretch (one lock, under 5 minutes each).
 3. **Checks the lessons name that do not exist yet** (the rows say so; each is a small spec or script): a tooltip lister for (b); a presentation-mix count for crowds (i), with `crowd.spec` cases from `arena-crowd-diversity`; a Studio run record for `door-clearance.luau` (h); back-item fit in `hat-audit.luau` (k).

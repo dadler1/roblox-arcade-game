@@ -48,6 +48,7 @@ Risk: <normal | high>
 | UI checked, if UI lane | [ ] |
 | Economy checked after build, if Economy lane | [ ] |
 | Playtested, if player-facing | [ ] |
+| Close-out: every outstanding item is its own Backlog card (`docs/workflow.md`) | [ ] |
 
 ## Acceptance criteria
 <one consolidated checklist: the game-designer criteria, the UI brief's measurable criteria and the economy report's targets, each tagged [spec], [ui] or [economy]>

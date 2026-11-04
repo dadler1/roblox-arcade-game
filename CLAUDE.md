@@ -87,7 +87,7 @@ Project skills live in `.claude/skills/` and load through the Skill tool. The ta
 
 ## Workflow
 
-The card loop (Discover, Design, Build, Verify by lane, Ship, Measure), the agent table, model and effort rules, the quality-lessons rule, the economy guard and the Trello "let's roll" sprint workflow are in `docs/workflow.md`; read it when you plan, review or move a card. Always: one card, one commit; stage by path; `scripts/check.sh` runs in the commit hook (do not run it separately before committing); only write to Trello when Daniel asks.
+The card loop (Discover, Design, Build, Verify by lane, Ship, Measure), the agent table, model and effort rules, the quality-lessons rule, the economy guard and the Trello "let's roll" sprint workflow are in `docs/workflow.md`; read it when you plan, review or move a card. Always: one card, one commit; stage by path; `scripts/check.sh` runs in the commit hook (do not run it separately before committing); only write to Trello when Daniel asks, except the standing close-out rule: when a task finishes, log every outstanding item as its own Backlog card (`docs/workflow.md`, "Close-out rule"; Daniel's own tasks are `Daniel: <task>` cards).
 
 **Visual work:** before choosing colours, sign plates, materials or lighting for a venue zone, look the zone up in `docs/venue-aesthetic-map.md` (data in `src/shared/ZoneAesthetics.luau`); every visual change is also reviewed with `docs/design-review-lens.md` and the `frontend-design` skill. UI work builds against `docs/ui/references/README.md` and `docs/quality-lessons.md`.
 

@@ -45,6 +45,7 @@ You playtest Board Game Hangout and report what a player would experience. You *
 **Bugs** — ranked by severity then player impact: Severity, steps to reproduce, expected, actual, console output.
 **Feel notes** — what was confusing, slow or satisfying.
 **Not tested** — and why.
+**Outstanding items** — | Item | Why not closed | Pack path | Check that closes it | (the main session logs each as a Backlog card)
 ```
 
 ## Quality lessons (required reading)

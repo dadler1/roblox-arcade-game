@@ -64,6 +64,21 @@
 
 **Economy guard:** `tests/specs/economy.spec.luau` prints the simulator report on every check run. The fair-first targets are warnings until the rebalance card lands. After that, set `ENFORCE_FAIR_FIRST = true` so they fail the checks.
 
+## Close-out rule (Daniel, 2026-11-04)
+
+When a task or a session finishes, **every outstanding item becomes its own ticket in the Trello Backlog before the session ends**. Outstanding means: not built; built but unverified in Studio; a follow-up; a decision that is still open; a task only Daniel can do. No outstanding item may live only in a chat message, a report, a card pack's prose or a hand-over note.
+
+- **Daniel's own tasks** are Backlog cards titled `Daniel: <task>`, with a short description and the numbered steps and a "Done when" line in the first comment (memory note `daniel-tasks-as-trello-cards`).
+- **Every card names** its card pack path (or report) and the acceptance check that closes it (a spec, an audit script, a rehearsal row, a reviewer rubric line, or the Studio steps).
+- **Check for an existing card first** (`trelloSearch`, or `list_by_list` on the Backlog with a small `limit`) and comment on it instead of duplicating. Keep a card-id table in the session's notes folder. Never `trelloReadCard` `list_by_board` (it returns 200k characters); keep descriptions short, because every move echoes them, and put detail in a comment.
+- **Permission:** this rule is Daniel's standing request for Backlog cards only. Moving cards, writing to other lists and closing cards still happen only when he asks (`CLAUDE.md`).
+- **Where it applies:** the main session at the end of a card or sprint; every reviewer (`code-reviewer`, `ui-reviewer`, `playtester`) lists the items it could not close in its report's "Outstanding items" line and the main session logs them; every session started with a brief (below). A reviewer without Trello tools returns the items as a table of card name, pack path and check.
+- **The card pack's status table** has a "Close-out" row, ticked when the cards exist.
+
+## Session brief template
+
+Every brief that starts a session or an agent has these parts, in this order: **Task** (one sentence; files or area; what done looks like) · **Read first** (`CLAUDE.md`, the card pack path, the lessons rows that apply by date and name) · **Do not** (files held by others, Studio unless named, Trello unless named) · **Owner id and claims** (`docs/agent-coordination.md`) · **Report** (commit hashes first, then what is unverified) · **Close-out:** log every outstanding item as its own Backlog card (rule above) and list the card names and ids in the report; Daniel's tasks are `Daniel: <task>` cards. A feedback batch also gets its row in `docs/cards/playtest-feedback-<date>.md` (rule 6 of the lessons file).
+
 ## Trello sprint workflow ("let's roll")
 
 The board is "Roblox Agile Sprint Board" in the Roblox Arcade Game workspace:

@@ -75,6 +75,7 @@ When given a previous report and the fix diff, read only those, re-measure only 
 **Overlap audit** — | Screen | State | Device | Overlaps | Clipped | Off-screen | Overflow | Result |
 **Text census** — | Surface and device | words | budget | verdict |
 **Brief and criteria** — | Item | met / not met / needs Studio |
+**Outstanding items** — | Item | Why not closed | Pack path | Check that closes it | (the main session logs each as a Backlog card; a NOT VERIFIED gate is always one)
 **Screens not opened** · **Checked on** (Part 1 and/or 2, devices, what could not be tested) · **Lessons applied**
 ```
 
