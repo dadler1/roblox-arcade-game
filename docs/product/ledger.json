@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 33,
+  "nextId": 34,
   "requirements": [
     {
       "id": "R-0001",
@@ -652,13 +652,14 @@
         "arcade-hud-juice",
         "arcade-live-finish",
         "arcade-replay-2d",
-        "arcade-replay-3d"
+        "arcade-replay-3d",
+        "arcade-retro-art"
       ],
       "supporting": [
         "docs/reviews/games-ui-overhaul-gs0-ui.md"
       ],
       "evidence": [],
-      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement."
+      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement. 2026-11-04 later: Daniel's retro direction (R-0033) reverses D4; criterion 1 now also means one retro arcade look; art tickets re-cut."
     },
     {
       "id": "R-0025",
@@ -836,6 +837,46 @@
       ],
       "evidence": [],
       "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. CLAUDE.md untouched."
+    },
+    {
+      "id": "R-0033",
+      "date": "2026-11-04",
+      "words": "The diagrams you showed me still look rudimentary. I really don't like the basic shapes being used, and the circular shapes take away from the \"arcade\" aesthetic. It instead looks like a kid's first game in roblox. Also, All of the buttons and panels look way too basic. Having every UI component look like a rectangle nested in a rectangle feels unprofessional. / Look at some of the old retro arcade games like pac-man, galaga, pong, donkey kong, etc; They all have simplistic but charming graphics. I'd like you to study those games capture that aesthetic in all of these arcade games. It should all feel retro. / additionally, none of it should feel flat. All UI elements should pop somehow so they feel fun to engage with",
+      "verbatim": true,
+      "source": "chat 2026-11-04, three answers to the PO's questions, joined by ' / ' (design feedback on the K2 mockup); read back and approved in chat 2026-11-04",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "All 7 arcade games (shell, HUD plates, buttons, intro cards, sprites) read as classic retro arcade: chunky pixel-style forms, a small fixed palette",
+          "check": "`ui-reviewer` contact sheet on 3 devices plus Daniel's eyes"
+        },
+        {
+          "text": "No round buttons or pills and no rectangle nested in a rectangle as the default panel; each component role (score, time, button, panel, intro card) has its own silhouette",
+          "check": "designer's silhouette table, `ui-reviewer` retro line, `gamescreens` scan for rounded corners on arcade screens"
+        },
+        {
+          "text": "The brief and mockup name the reference games studied (Pac-Man, Galaga, Pong, Donkey Kong) and what each screen borrows; Daniel approves the mockup in chat before the build",
+          "check": "brief 'References' section; approval recorded in the pack"
+        },
+        {
+          "text": "Nothing feels flat: every UI element pops (depth, motion or feedback) so it is fun to engage with",
+          "check": "`ui-reviewer` pop line (idle, hover and pressed state per control) and Daniel's eyes"
+        }
+      ],
+      "tickets": [
+        "arcade-hud-juice",
+        "arcade-live-finish",
+        "arcade-replay-2d",
+        "arcade-replay-3d",
+        "arcade-retro-art"
+      ],
+      "supporting": [
+        "docs/quality-lessons.md",
+        "docs/product/preferences/ui.md"
+      ],
+      "evidence": [],
+      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged."
     }
   ],
   "tickets": {
@@ -966,19 +1007,21 @@
       "requirements": [
         "R-0024"
       ],
-      "notes": "Slice ART2 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+      "notes": "Slice ART2 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go. SUPERSEDED 2026-11-04 by arcade-retro-art (R-0033): the sticker sprites are not uploaded."
     },
     "arcade-hud-juice": {
       "pack": "docs/cards/arcade-hud-juice.md",
       "requirements": [
-        "R-0024"
+        "R-0024",
+        "R-0033"
       ],
       "notes": "Slice K2 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
     },
     "arcade-live-finish": {
       "pack": "docs/cards/arcade-live-finish.md",
       "requirements": [
-        "R-0024"
+        "R-0024",
+        "R-0033"
       ],
       "notes": "Slice G3 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
     },
@@ -986,7 +1029,8 @@
       "pack": "docs/cards/arcade-replay-2d.md",
       "requirements": [
         "R-0024",
-        "R-0028"
+        "R-0028",
+        "R-0033"
       ],
       "notes": "Slice G4 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
     },
@@ -994,9 +1038,18 @@
       "pack": "docs/cards/arcade-replay-3d.md",
       "requirements": [
         "R-0024",
-        "R-0028"
+        "R-0028",
+        "R-0033"
       ],
       "notes": "Slice G5 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+    },
+    "arcade-retro-art": {
+      "pack": "docs/cards/arcade-retro-art.md",
+      "requirements": [
+        "R-0033",
+        "R-0024"
+      ],
+      "notes": "Slice ART3 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
     }
   }
 }
