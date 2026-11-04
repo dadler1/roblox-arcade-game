@@ -3,6 +3,7 @@
 -- Config.Venue.CeilingTransparency (0). The saved venue keeps what it was built with, so this applies the same value to it.
 -- Run 2026-11-03: 176 slabs set to 0. The invisible markers (Transparency 1, one per polygon zone) stay invisible.
 -- Then save and publish the place.
+-- SUPERSEDED the same day by scripts/studio/roof-apply.luau (a whole new roof, Shared/RoofPlan; docs/reviews/full-roof-audit.md).
 
 local shell = workspace:FindFirstChild("Venue") and workspace.Venue:FindFirstChild("Shell")
 if not shell then
