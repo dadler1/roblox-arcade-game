@@ -46,6 +46,12 @@ One PO session per wave, or at about 150k tokens (`get_usage`). The PO is dispos
 
 The routine (about 10k tokens): `docs/product/progress.md`; `python scripts/ledger.py summary` and `sweep`; the **Brief slice** of the preference pages for the lanes in play (not the whole pages); `python scripts/agent-claims.py status`.
 
+## Hub and spoke, hand-off and the Studio queue
+
+- **Hub and spoke:** builders, reviewers and the verifier report only to the PO session that started them; they message other sessions only about file claims or to hand a file back. What must happen is in the starting brief and the pack, never only in a peer message. A must-happen message carries the ticket id and the receiver replies "received, doing X"; no reply means not received (`docs/agent-coordination.md`, Hub and spoke).
+- **Hand-off:** every ticket's pack has a "Hand-off" section (done, unverified, files held, what the next session needs, outstanding items with Backlog card names) that the builder fills before it ends; the verifier ends its report with the same block. Chat reports are hashes and a pointer.
+- **Studio queue:** `python scripts/studio/studio-lock.py status` shows holder, purpose, age and queue. A stretch is at most 5 minutes; a longer hold is flagged OVERLONG (never killed). The PO runs `status` before dispatching a Studio ticket and tells Daniel as soon as a hold passes 15 minutes.
+
 ## Limits
 
 - At most 2 to 3 writer sessions at once, none on the same files (claims enforce it, `docs/agent-coordination.md`); one Studio user; Sonnet by default, Opus only for Risk-high tickets; agents return at most 15 lines and write the rest to files.

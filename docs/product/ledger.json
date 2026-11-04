@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 30,
+  "nextId": 33,
   "requirements": [
     {
       "id": "R-0001",
@@ -752,6 +752,79 @@
       ],
       "evidence": [],
       "notes": "Slice K1. R-0027 (more arcade games) arrives through this kit."
+    },
+    {
+      "id": "R-0030",
+      "date": "2026-11-04",
+      "words": "Hand-off note: one fixed short template (done, unverified, files held, what the next session needs, outstanding items and their Backlog card names), kept in the ticket's card pack, not in chat",
+      "verbatim": false,
+      "source": "relayed by session local_fadd7720 (Daniel's request in chat 2026-11-04); read back and approved in chat 2026-11-04",
+      "lane": "process",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "A Hand-off section with the five fields exists in docs/product/ticket-template.md, the session brief template in docs/workflow.md and docs/product/verifier-brief.md",
+          "check": "Grep for 'Hand-off' in the three files; `lune run tests/run ledger`"
+        }
+      ],
+      "tickets": [
+        "po-kit-handoff-queue-hubspoke"
+      ],
+      "supporting": [
+        "docs/cards/po-kit-handoff-queue-hubspoke.md"
+      ],
+      "evidence": [],
+      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. No retrofit of existing packs."
+    },
+    {
+      "id": "R-0031",
+      "date": "2026-11-04",
+      "words": "Visible Studio queue: see the holder, purpose, age and queue; flag a hold over 5 minutes; the PO checks the queue before dispatching a Studio ticket and tells Daniel when a hold exceeds 15 minutes",
+      "verbatim": false,
+      "source": "relayed by session local_fadd7720 (Daniel's request in chat 2026-11-04); read back and approved in chat 2026-11-04",
+      "lane": "process",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "`studio-lock.py status` shows holder, purpose, age and the waiting queue, flags a hold past 5 minutes as OVERLONG without releasing it, and a waiter with --wait gets the lock in queue order",
+          "check": "Run the script against a scratch copy: acquire, two --wait joins, status, release (done once by the PO, 2026-11-04)"
+        },
+        {
+          "text": "The PO rule (check the queue before dispatch; tell Daniel past 15 minutes) is in docs/product/README.md, docs/agent-coordination.md, docs/studio-gotchas.md and the po-dispatch skill",
+          "check": "Grep for 'OVERLONG' in those four files"
+        }
+      ],
+      "tickets": [
+        "po-kit-handoff-queue-hubspoke"
+      ],
+      "supporting": [
+        "docs/cards/po-kit-handoff-queue-hubspoke.md"
+      ],
+      "evidence": [],
+      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. The queue file is .studio-queue.lock (git-ignored by *.lock)."
+    },
+    {
+      "id": "R-0032",
+      "date": "2026-11-04",
+      "words": "Hub and spoke: builders report only to the PO; they message other sessions only about file contention or to hand a file back; must-happen instructions go in the brief and pack; receiver replies 'received, doing X' with the ticket id",
+      "verbatim": false,
+      "source": "relayed by session local_fadd7720 (Daniel's request in chat 2026-11-04); read back and approved in chat 2026-11-04",
+      "lane": "process",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The rules (report to the hub only, peer messages only about claims or hand-back, must-happen in brief and pack, the received-reply rule) are written in docs/product/README.md and docs/agent-coordination.md and named in the session brief template",
+          "check": "Grep for 'Hub and spoke' in docs/product/README.md, docs/agent-coordination.md, docs/workflow.md"
+        }
+      ],
+      "tickets": [
+        "po-kit-handoff-queue-hubspoke"
+      ],
+      "supporting": [
+        "docs/cards/po-kit-handoff-queue-hubspoke.md"
+      ],
+      "evidence": [],
+      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. CLAUDE.md untouched."
     }
   ],
   "tickets": {
@@ -859,6 +932,15 @@
       ],
       "retrofit": true,
       "notes": "Retro-fit batch pack for requests that went to sessions as direct briefs (no pack of their own)."
+    },
+    "po-kit-handoff-queue-hubspoke": {
+      "pack": "docs/cards/po-kit-handoff-queue-hubspoke.md",
+      "requirements": [
+        "R-0030",
+        "R-0031",
+        "R-0032"
+      ],
+      "notes": "Built by the PO pilot session itself (docs and one helper script)."
     }
   }
 }

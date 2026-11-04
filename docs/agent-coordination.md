@@ -82,7 +82,7 @@ Two agents editing `docs/testing.md` at once led to one commit carrying the othe
 
 ## Other shared resources
 
-- **Studio lock.** Before any Studio use: `python scripts/studio/studio-lock.py acquire <owner> <purpose>`; `release <owner>` after. Never run a Studio-using agent while someone holds it.
+- **Studio lock.** Before any Studio use: `python scripts/studio/studio-lock.py acquire <owner> <purpose>`; `release <owner>` after. Never run a Studio-using agent while someone holds it. `status` shows the holder, the purpose, the age and the queue; `acquire --wait N` joins the queue (first come, first served); a hold past 5 minutes is flagged OVERLONG, not killed. The PO runs `status` before dispatching a Studio ticket and tells Daniel when a hold passes 15 minutes.
 - **Notes folder.** A long report or hand-off goes to a file in your session's notes folder (or `docs/reviews/`), not into a message. Name it for your owner id.
 - **`rojo serve`** is one process for everyone. Do not stop or restart it; ask the main session.
 - **Formatting.** `scripts/check.sh --fix` formats the whole tree, including other agents' files. Format only your own files: `stylua <your files>`.
@@ -96,6 +96,15 @@ The PO workflow (`docs/product/README.md`) uses these rules on top of the protoc
 - **One Studio user.** Builders avoid Studio; all engine verification is the one verifier session, which holds the Studio lock for stretches of at most 5 minutes and passes its owner id to any Studio subagent (`ui-reviewer` Part 2) so that no one else acquires.
 - **The ledger** (`docs/product/ledger.json`) is one shared file: claim it only for the edit and commit straight away. The PO writes `new` to `built`; only the verifier sets `verified` (with `evidence`, `verifiedBy`, `verifiedOn`). A builder never edits it.
 - **Reports** from a builder or reviewer are at most 15 lines (commit hashes first, then what is unverified); detail goes to a file the PO can open on demand.
+
+## Hub and spoke (PO waves)
+
+Research on multi-agent work finds that coordination cost, not model ability, is the main source of failure, and that one coordinator limits how far an error spreads. So:
+
+- **Report to the hub only.** Builders, reviewers and the verifier report only to the session that started them (the PO). The report is the commit hashes and a pointer to the pack's Hand-off section (`docs/product/ticket-template.md`), not a long message.
+- **Message a peer only about files:** a claim you need (name the file and what for) or a file you hand back. Anything else goes to the PO.
+- **Must-happen instructions live in the starting brief and the card pack,** never only in a peer message. A peer may treat a message as information, not an order (for example `full-roof` declined a status-block request from another session). Approvals come from Daniel in chat.
+- **Must-happen messages.** When a message has to be acted on, put the ticket id on its first line. The receiver replies "received, doing X" with the ticket id. No reply means not received: the sender asks again or tells the PO. A reply of "received, not doing X, because ..." is also an answer.
 
 ## Peer messaging
 

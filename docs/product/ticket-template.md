@@ -1,6 +1,6 @@
 # Ticket template (the card pack plus requirement ids)
 
-A ticket is a card pack in `docs/cards/<slug>.md`: the format `card-pipeline` writes (see `.claude/agents/card-pipeline.md`), with the three additions marked **+**. `po-tickets` briefs `card-pipeline` with these additions and checks the result; the ledger's `tickets` table points at the pack (`python scripts/ledger.py show R-0001`, and `tests/specs/ledger.spec.luau` fails when a non-retrofit pack does not name each id it cites). The Fix lane gets the short form: header, Requirements, criteria, Test plan, Status.
+A ticket is a card pack in `docs/cards/<slug>.md`: the format `card-pipeline` writes (see `.claude/agents/card-pipeline.md`), with the four additions marked **+**. `po-tickets` briefs `card-pipeline` with these additions and checks the result; the ledger's `tickets` table points at the pack (`python scripts/ledger.py show R-0001`, and `tests/specs/ledger.spec.luau` fails when a non-retrofit pack does not name each id it cites). The Fix lane gets the short form: header, Requirements, criteria, Test plan, Status.
 
 ```
 # Card pack: <title>
@@ -38,6 +38,13 @@ Lessons: <date and quote of each row that applies>
 
 ## Test plan
 <`tools/rbxtest/templates/test-plan.md`: Acceptance criterion | Layer | Test id or command | Evidence path | Status. The verifier runs this table.>
+
+## Hand-off                                        <- **+** filled by the builder before it ends; the report in chat is the commit hashes and a pointer to this section
+- Done: <commit hashes, what changed in one line>
+- Unverified: <what, and the check that would close it>
+- Files held: <claims still held; "none, released" once released>
+- Next session needs: <one to three lines and the paths to read>
+- Outstanding items: <Backlog card name and id for each; "none">
 
 ## Verdict
 <ready to approve | needs decisions>, the 3 things Daniel most needs to know.
