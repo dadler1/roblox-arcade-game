@@ -12,7 +12,7 @@
 
 **Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
 
-**Quality lessons:** `docs/quality-lessons.md` is what Daniel has asked to be fixed so it does not recur. Every agent reads it, and every brief to a new agent names the lessons that apply. When Daniel flags something, add a row there in the same session as the fix. Before choosing colours, sign plates, materials or lighting for anything in a venue zone, look up the zone in `docs/venue-aesthetic-map.md` (data in `src/shared/ZoneAesthetics.luau`). Every visual change is also reviewed with `docs/design-review-lens.md` and the `frontend-design` skill when it is available.
+**Quality lessons:** `docs/quality-lessons.md` is what Daniel has asked to be fixed so it does not recur; each agent reads its own slice, and every brief to a new agent names the lessons that apply. When Daniel flags something, add a row in the same session as the fix, with a check (see the rules at the end of that file). Venue colours, signs, materials and lighting start from the zone in `docs/venue-aesthetic-map.md`. Every visual change is also reviewed with `docs/design-review-lens.md`.
 
 **Model and effort.** Each agent file sets a default `model` and `effort` in its frontmatter. Override it per card when the Agent call is made:
 - **Opus, high** for `code-reviewer` on cards whose pack says `Risk: high` (save data, receipts, Robux purchases, remotes, payout paths: `DataService`, `ShopService`, `ProcessReceipt`, `ProfileSchema`). On those cards also run `roblox-dev:roblox-reviewer` as a read-only second opinion.
@@ -24,16 +24,16 @@
 | `market-researcher` | On demand: before a sprint or a new game, or when `docs/trends.md` is past its review date | `docs/trends.md`: trends, rejected trends and guidance for each agent |
 | `card-pipeline` | Start of a new card: runs `game-designer`, then `ui-designer` and `economy-analyst` where needed, and checks they agree. Run it in the foreground. The only agent allowed to start other agents | `docs/cards/<slug>.md`, the card pack for Daniel to approve |
 | `game-designer` | Before building anything new: turns a request or finding into a card spec | A card spec, plus `docs/design.md` updates |
-| `ui-designer` | After `game-designer`, on any card that adds or changes a screen, HUD, menu, results or reward moment | A UI brief and an HTML mockup in `docs/ui/` |
+| `ui-designer` | After `game-designer`, on any card that adds or changes a screen, HUD, menu, results or reward moment | A UI brief (with sibling table and numbers that must hold) and an HTML mockup in `docs/ui/` |
 | `economy-analyst` | Before and after any change to payouts, caps, boosts, wheels, refunds, snack prices or products | An economy report from the simulator, in `docs/reviews/<slug>-economy.md` |
 | `code-reviewer` | Every card with code, before In Review, and again on the fixes (re-review, at most two passes) | `docs/reviews/<slug>-code.md`: findings by severity, acceptance-criteria table, the `scripts/check.sh` result |
-| `ui-reviewer` | Cards that touch UI. Part 1 (code and brief) is offline; Part 2 (measuring) needs Studio | `docs/reviews/<slug>-ui.md`: issues by device, checked against the `ui-designer` brief and `hangout-ui-style` |
+| `ui-reviewer` | Cards that touch UI. Part 1 (code and brief) is offline; Part 2 (measuring, contact sheet, rubric) needs Studio. Also the re-review of the fixes (at most two passes) | `docs/reviews/<slug>-ui.md`: the visual gate, issues by device, checked against the brief and `hangout-ui-style` |
 | `playtester` | Player-facing cards, plus a first-session pass each sprint | `docs/reviews/<slug>-playtest.md`: pass/fail by acceptance criterion, timings, bugs |
 
 **The loop:**
 1. **Discover.** Take findings from a periodic review (`docs/review-<date>.md`), `docs/trends.md` (run `market-researcher` first if it is past its review date), playtests and, after launch, analytics. Each finding becomes a Backlog card with an area label: Rewards, Economy, UI, Art, Social, Onboarding, Tech/Data or Launch.
 2. **Design.** Run `card-pipeline` for a new card; it calls the design agents below in order and writes the card pack. Or run them by hand. `game-designer` writes the card spec, using the card template in its agent file; the spec says which trend it follows, tests or ignores.
-   - UI cards also get a `ui-designer` brief and mockup; Daniel approves the mockup with the spec.
+   - UI cards also get a `ui-designer` brief and mockup in `docs/ui/<slug>.md` and `.html` (never in Trello; the card gets a short summary and the paths). Daniel approves the mockup with the spec.
    - Economy cards also get an `economy-analyst` report.
    - Art needs become 3D modeler briefs (`/new-model board-game-hangout …`) or follow `cosmetic-catalog`.
    - Daniel approves before the card moves to Current Sprint.
@@ -49,9 +49,16 @@
    | Economy | payouts, caps, wheels, prices, round length | + `economy-analyst` after the build |
    | Risk high | save data, receipts, purchases, remotes, `ProfileSchema` | any lane above, with `code-reviewer` on Opus plus `roblox-dev:roblox-reviewer`, and a re-review |
 
+   **Visual gate (UI lane, and any HUD, door, chip, button, pop-up or sign change).** Daniel does not approve each change, so `ui-reviewer` is the final visual gate and decides on a written rubric:
+   - **Compare:** the builder saves one built-screen capture per device as `docs/ui/<slug>-built-<device>.png` next to the mockup render `docs/ui/<slug>-mockup-<device>.png`; the reviewer lists every visible difference.
+   - **Contact sheet:** the whole screen (not the changed part) at 750x381, 401x778 and 1375x1032 (venue work: one overhead and three player-height shots). Any HUD, door, chip or button change triggers it, not only a change to the kit files.
+   - **Rubric:** R1 to R10 in `.claude/agents/ui-reviewer.md`, pass or fail with the measured number.
+   - **NOT VERIFIED:** if Studio or the captures are unavailable the verdict is NOT VERIFIED, the pack's status row stays unticked, and the card is not done. Never skipped silently.
+   - **Screenshot budget:** the contact sheet and the compare images are the required exceptions to the token-care rule "one screenshot per state".
+
    **Order:** the offline agents (`code-reviewer`, `economy-analyst`, `ui-reviewer` Part 1) run in parallel. Then the Studio agents run one at a time under the Studio lock: `ui-reviewer` Part 2, then `playtester` when the card is player-facing. Run `ui-reviewer` right after the screen change (not batched at sprint end), with measurements for phone landscape, phone portrait and tablet.
 
-   **Fix loop:** fix what they find, then run `code-reviewer` in re-review mode on the fix diff. It does at most two passes; anything still open after the second goes to Daniel. Tick the pack's status table as each step finishes, then put the summaries and the pack and report paths in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
+   **Fix loop:** fix what they find, then run `code-reviewer` and `ui-reviewer` in re-review mode on the fix diff (fix diff only; the builder's own check is not the last word). Each does at most two passes; anything still open after the second goes to Daniel. Tick the pack's status table as each step finishes, then put the summaries and the pack and report paths in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
 5. **Ship.** Before publishing, run `roblox-release-operations` and `roblox-policy-compliance`.
 6. **Measure.** `rbx-instrument-analytics` events and `rbx-configs-experimentation` feed the next Discover.
 
