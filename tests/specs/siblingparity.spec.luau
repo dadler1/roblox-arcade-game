@@ -5,7 +5,7 @@
 --   labels     every door has one word (none is icon-only), the words of doors that share a row share a baseline (Door.luau puts the word
 --              at the bottom of the box, so the bottom edge is the baseline), and the art, the word row and the count badge fit so the
 --              count cannot push the word
---   sizes      doors of one kind are exactly equal; a bigger kind is declared and at most 1.4x the one below
+--   sizes      doors of one kind are exactly equal; a bigger kind is declared and at most 1.4x the one below (Spin!, the main action: 1.5x)
 -- Icon weight is `iconweight.spec`; overlap and bounds are `doorlayout.spec`.
 
 return function(t)
@@ -15,6 +15,7 @@ return function(t)
 	local K = Config.Doors
 	local TOLERANCE = 0.10
 	local DECLARED_RATIO = 1.4
+	local PRIMARY_RATIO = 1.5 -- Spin! is the main action (Daniel, 2026-11-03 playtest): up to 1.5x a big door
 
 	local function within(a: number, b: number, tolerance: number): boolean
 		return math.abs(a - b) <= tolerance * math.max(a, b)
@@ -76,7 +77,7 @@ return function(t)
 		local big = DoorLayout.boxOf("gift", d)
 		local primary = DoorLayout.boxOf("spin", d)
 		t.check(device .. ": big doors are at most 1.4x the top-row doors", big.X <= normal.X * DECLARED_RATIO and big.Y <= normal.Y * DECLARED_RATIO)
-		t.check(device .. ": Spin! is at most 1.4x the big doors", primary.X <= big.X * DECLARED_RATIO and primary.Y <= big.Y * DECLARED_RATIO)
+		t.check(device .. ": Spin! is at most 1.5x the big doors", primary.X <= big.X * PRIMARY_RATIO and primary.Y <= big.Y * PRIMARY_RATIO)
 		t.check(device .. ": Spin! is not smaller than a big door", primary.X >= big.X and primary.Y >= big.Y)
 	end
 	for id, kind in K.Kind do
@@ -106,13 +107,18 @@ return function(t)
 			table.insert(rows[key], id)
 		end
 		local bottomBaselines = {}
-		for _, id in { "gift", "goals", "spin" } do
+		-- Gift and Spin! share the bottom edge; Goals is stacked in Gift's column, one gap above it (same left edge)
+		for _, id in { "gift", "spin" } do
 			if slots[id] then
 				table.insert(bottomBaselines, slots[id].pos.Y + slots[id].size.Y)
 			end
 		end
 		for i = 2, #bottomBaselines do
-			t.equal(label .. ": Gift, Goals and Spin! words share one baseline", bottomBaselines[i], bottomBaselines[1])
+			t.equal(label .. ": Gift and Spin! words share one baseline", bottomBaselines[i], bottomBaselines[1])
+		end
+		if slots.goals and slots.gift then
+			t.equal(label .. ": Goals is in Gift's column", slots.goals.pos.X, slots.gift.pos.X)
+			t.equal(label .. ": Goals sits one gap above Gift", slots.gift.pos.Y - (slots.goals.pos.Y + slots.goals.size.Y), d.gap)
 		end
 		-- the top doors: one baseline per row, equal sizes, equal gaps
 		local topRows = {}
