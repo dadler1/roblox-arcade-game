@@ -84,7 +84,7 @@ return function(t)
 			return (out:gsub("^,", ""))
 		end
 		local cases = {
-			{ "hud", "", { 0, 2120, 1234567 } },
+			{ "hud", "", { 0, 2120, 12450, 99999, 123456, 1234567 } },
 			{ "title", "", { 0, 2120, 99999, 1234567 } },
 			{ "mini", "", { 0, 250, 99999 } },
 			{ "big", "+", { 0, 7, 1234, 12345, 123456, 1234567 } },
@@ -98,12 +98,17 @@ return function(t)
 					continue -- the capsule has no tear-off end
 				end
 				local clear = ArcadeKit.stubGeometry(s, style, tearOff).box - 2
+				local floor = if style == "chip" then kit.StubReadable else kit.MinText
 				for _, n in values do
 					local text = prefix .. commas(n)
-					local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+					local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, floor)
 					if not fits then
 						text = prefix .. ArcadeKit.formatShort(n, 10000)
 						size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+						if not fits then
+							text = prefix .. ArcadeKit.formatShort(n, 10000, true)
+							size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+						end
 					end
 					t.check(
 						("%s stub (tear-off %s) shows %s at %d px within %d px"):format(name, tostring(tearOff), text, size, clear),
@@ -117,7 +122,9 @@ return function(t)
 		local clear = ArcadeKit.stubGeometry(s, "chip", false).box - 2
 		local _, fits = ArcadeKit.stubFontSize("99,999", clear, s.font, kit.MinText)
 		t.check("the title stub shows 99,999 whole", fits)
-		t.equal("a small box shortens from 10,000", ArcadeKit.formatShort(99999, 10000), "99K")
+		t.equal("a small box shortens from 10,000", ArcadeKit.formatShort(99999, 10000), "99.9K")
+		t.equal("12,450 shortens to 12.4K", ArcadeKit.formatShort(12450, 10000), "12.4K")
+		t.equal("10,000 is 10K", ArcadeKit.formatShort(10000, 10000), "10K")
 	end
 
 	-- Kit code never invents colours: they come from UI.Colors and UI.PlaceColors.

@@ -452,13 +452,19 @@ return function(UI)
 		function api.set(n: number)
 			api.value = n
 			-- The value keeps 2 px clear of the edge or perforation: the full number at the biggest size that fits the box, then
-			-- smaller down to the kit's minimum text, then shortened ("12.3K", "1.2M").
+			-- smaller down to the stub's readable floor (a chip never goes below StubReadable: 12,450 shortens to "12.4K" at full
+			-- size instead of shrinking), then shortened ("12.3K", "1.2M").
 			local clear = boxWidth - 2
+			local floor = if chip then kit.StubReadable else kit.MinText
 			local text = (opts.prefix or "") .. UI.formatNumber(n)
-			local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+			local size, fits = ArcadeKit.stubFontSize(text, clear, s.font, floor)
 			if not fits then
 				text = (opts.prefix or "") .. ArcadeKit.formatShort(n, 10000)
-				size = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+				size, fits = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+				if not fits then
+					text = (opts.prefix or "") .. ArcadeKit.formatShort(n, 10000, true) -- "99K" for a box too small for "99.9K"
+					size = ArcadeKit.stubFontSize(text, clear, s.font, kit.MinText)
+				end
 			end
 			label.Text = text
 			label.TextSize = size

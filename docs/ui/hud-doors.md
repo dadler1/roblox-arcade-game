@@ -298,10 +298,23 @@ Daniel's feedback on the live HUD, and what changed (supersedes the layout above
 | --- | --- |
 | The aura oval was much bigger than the ticket count; the ticket count had empty room | Ticket readout 136x44 (was 168x48). Daniel then asked for the aura chip to go altogether (the plate over the head already shows it): `AuraChip` keeps only the "+N" pulse, the title popover and the toasts, resting under the readout (`Config.Aura.Chip.Pos`, width capped at 220). |
 | The `+` beside the tickets looked odd | It is docked on the readout's rounded end (44 px gold cap, 10 px overlap, a bold drawn plus), like the add button of a currency pill in the top games. |
-| Some doors had a word, some did not; Spin!'s word sat low | Every door has a word (Style, Emotes, Arena, Help, Gift, Goals, Spin!). The word is the last line of each door's box, and doors that share an edge share a baseline. Spin!'s "20/50" count is inside the art, on the wheel's lower edge, on every device. |
-| Use the rest of the screen: Spin, Gift, Goals bigger, bottom corners | Gift and Goals (72x86 px on a phone) sit bottom left and Spin! (92x104) bottom right, 200 px in from each side (250 on a tablet) so the thumbstick and jump zones stay free; on a phone held upright they sit just above the bottom 190 px (left edge and right edge). With a mouse they go to the corners. The top-right row keeps Style, Emotes, Arena, Help (two rows of two upright). |
+| Some doors had a word, some did not; Spin!'s word sat low | Every door has a word (Style, Emotes, Battle, Help, Gift, Goals, Spin!). The word is the last line of each door's box, and doors that share an edge share a baseline. Spin!'s "20/50" count is inside the art, on the wheel's lower edge, on every device. |
+| Use the rest of the screen: Spin, Gift, Goals bigger, bottom corners | Gift and Goals (72x86 px on a phone) sit bottom left and Spin! (92x104) bottom right, 200 px in from each side (250 on a tablet) so the thumbstick and jump zones stay free; on a phone held upright they sit just above the bottom 190 px (left edge and right edge). With a mouse they go to the corners. The top-right row keeps Style, Emotes, Battle, Help (two rows of two upright). |
 | The check mark in the Daily Gift was small and thin | `DrawnIcons` "tick" redrawn bold (4.4 of 20 units thick, 90% of the square wide); used for the Gift door's "claimed" badge, the ink mark on a stamped tile (two thirds of the ring) and the "Stamped today." line. |
 
 Word sizes: 16 on the top doors; 20 under the bottom doors on a phone (26 on a tablet), so one row has one size. The top doors share the readout's top edge (y 12). Seven words show at once (the brief's cap was six; Daniel asked for a word on every door; "Help" is the one to drop if it is too busy).
 
 Numbers: `Config.Doors` (Top, BottomLeft, BottomRight, Kind, Phone/Tablet), `Config.UIKit.Stubs.hud`, `Config.Aura.Chip`, `Config.DailyGift.Tick`; the layout is `DoorLayout.slots(size, present, touch)`.
+
+### Round 2 (2026-11-03, after Daniel's playtest)
+
+| Feedback | Change |
+| --- | --- |
+| The `+` overlapped the readout and looked off; big counts must not clip | The `+` sits `Config.Doors.PlusGap` (10 px) right of the readout (the readout swells 12% when tickets land), a white heavy-font plus on a dark outline on the gold cap. The ticket number never goes below `Config.UIKit.StubReadable` (20 px): 12,450 stays whole at 20-22 px, 123,456 shortens to 123K, 99,999 to 99,999 or 99.9K by box (`ArcadeKit.formatShort`). |
+| Goals above Gift, not beside it | Bottom-left column: Gift on the bottom edge, Goals one gap above; Gift and Spin! share the baseline. |
+| Spin! bigger, and it should draw the eye when a spin is affordable | Phone 108x122, tablet 150x164. A soft halo breathes behind the wheel (1.6 s, 0.6 Hz; transparency 0.88 to 0.68) only while tickets cover the first wheel and no menu or results card is open; never with reduced motion (`Door.setPulse`, `Config.Doors.Pulse*`). |
+| The check read as two bare lines | `DrawnIcons` "tick" takes `{ outline, sparkle }`: white fill, dark outline, and a small sparkle on the Gift tile and status line; the Gift badge and Goals ticks use the outline. |
+| Redundant tooltips run off the screen | `Config.Doors.Labels` is empty; a door with no label has no pill and a touch hold on it still taps. A pill that does show flips above the door and stays on screen. |
+| "Arena" is ambiguous | The word is "Battle". |
+
+Decision recorded (Daniel, 2026-11-03, round 2): the brief and the style guide say a prize wheel never pulses; Daniel asked for a gentle repeated glow on Spin! while a spin is affordable, so that rule has this one exception. It is a soft halo behind the wheel (0.6 Hz, transparency 0.88 to 0.68, nothing sharp), only while the ring is full (tickets EARNED cover the first wheel, never because tickets were bought), stopped with reduced motion, while any panel is open or a results card is up, and off the moment the ring is not full.

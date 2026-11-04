@@ -158,8 +158,8 @@ local function inkMark(parent: Instance, size: number): Frame
 		Rotation = -8,
 		Parent = parent,
 	}, { UI.corner(999), UI.stroke(UI.Colors.OnGood, G.Tick.RingStroke) })
-	-- a bold drawn check (the glyph was thin and small), two thirds of the ring across
-	local tick = DrawnIcons.draw(mark, "tick", math.floor(size * G.Tick.Share + 0.5), UI.Colors.OnGood)
+	-- a chunky outlined check with a sparkle (the glyph was two bare lines), seven tenths of the ring across
+	local tick = DrawnIcons.draw(mark, "tick", math.floor(size * G.Tick.Share + 0.5), UI.Colors.White, { outline = UI.Colors.Outline, sparkle = true })
 	tick.AnchorPoint = Vector2.new(0.5, 0.5)
 	tick.Position = UDim2.fromScale(0.5, 0.5)
 	return mark
@@ -303,7 +303,7 @@ local function statusLabel(body: Frame, text: string, color: Color3, y: number, 
 	UI.label({ Position = UDim2.fromOffset(0, y), Size = size, Text = text, TextColor3 = color, MinTextSize = 16, MaxTextSize = 26, Parent = body })
 end
 
--- "Stamped today." with a bold drawn check before it (a text glyph was thin and small).
+-- "Stamped today." with a chunky drawn check before it (a text glyph was thin and small).
 local function stampedStatus(body: Frame, y: number, size: UDim2)
 	local row = UI.make("Frame", { Name = "Stamped", Position = UDim2.fromOffset(0, y), Size = size, BackgroundTransparency = 1, Parent = body }, {
 		UI.make("UIListLayout", {
@@ -315,7 +315,7 @@ local function stampedStatus(body: Frame, y: number, size: UDim2)
 		}),
 	})
 	local holder = UI.make("Frame", { LayoutOrder = 1, Size = UDim2.fromOffset(G.Tick.Status, G.Tick.Status), BackgroundTransparency = 1, Parent = row })
-	DrawnIcons.draw(holder, "tick", G.Tick.Status, UI.Colors.Good)
+	DrawnIcons.draw(holder, "tick", G.Tick.Status, UI.Colors.Good, { outline = UI.Colors.Outline, sparkle = true })
 	UI.make("TextLabel", {
 		LayoutOrder = 2,
 		Size = UDim2.fromOffset(0, size.Y.Offset),

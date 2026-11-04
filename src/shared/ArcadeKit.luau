@@ -51,7 +51,7 @@ function ArcadeKit.stubGeometry(s: any, style: string, tearOff: boolean?)
 		local pad = math.floor(s.h * 0.12 + 0.5)
 		local disc = s.h - 2 * pad
 		local numberX = pad + disc + 8
-		local rightInset = math.floor(s.h * 0.4 + 0.5) -- clear of the capsule's rounded end
+		local rightInset = math.floor(s.h * 0.3 + 0.5) -- clear of the capsule's rounded end (nothing overlaps it now)
 		return { pad = pad, disc = disc, numberX = numberX, box = s.w - numberX - rightInset }
 	end
 	local pad = math.floor(s.h * 0.17 + 0.5)
@@ -61,10 +61,11 @@ function ArcadeKit.stubGeometry(s: any, style: string, tearOff: boolean?)
 end
 
 -- A number short enough for a small box: whole with commas below `wholeBelow` (default 100,000), then "123K" and "1.2M"
--- (never rounds up a digit into the next unit: 999,999 stays "999K").
-function ArcadeKit.formatShort(n: number, wholeBelow: number?): string
+-- (never rounds up a digit into the next unit: 999,999 stays "999K"). Under 100,000 it keeps a decimal (12,450 is "12.4K") unless
+-- `noDecimal` (a box too small for it).
+function ArcadeKit.formatShort(n: number, wholeBelow: number?, noDecimal: boolean?): string
 	if n < 0 then
-		return "-" .. ArcadeKit.formatShort(-n, wholeBelow)
+		return "-" .. ArcadeKit.formatShort(-n, wholeBelow, noDecimal)
 	end
 	n = math.floor(n)
 	local function commas(v: number): string
@@ -73,6 +74,12 @@ function ArcadeKit.formatShort(n: number, wholeBelow: number?): string
 	end
 	if n < (wholeBelow or 100000) then
 		return commas(n)
+	elseif n < 100000 and not noDecimal then
+		local tenths = n // 100 -- 12,450 -> 124 -> "12.4K" (a short number keeps its decimal)
+		if tenths % 10 == 0 then
+			return ("%dK"):format(tenths // 10)
+		end
+		return ("%d.%dK"):format(tenths // 10, tenths % 10)
 	elseif n < 1000000 then
 		return ("%dK"):format(n // 1000)
 	end

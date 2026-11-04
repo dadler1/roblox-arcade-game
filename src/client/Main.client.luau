@@ -76,10 +76,10 @@ local ticketStub =
 	UI.ticketStub(hud, { name = "TicketButton", size = "hud", position = UDim2.fromOffset(Config.Doors.TicketPosition.X, Config.Doors.TicketPosition.Y) })
 local ticketButton = ticketStub.frame
 ticketButton.Active = false
--- the 2x boost tag sits right of the shop "+" (the plus covers the stub's end), vertically centred on the readout
+-- the 2x boost tag sits right of the shop "+", vertically centred on the readout
 local boostBadge = UI.label({
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(1, Config.Doors.PlusSize.X - Config.Doors.PlusOverlap + 6, 0.5, 0),
+	Position = UDim2.new(1, Config.Doors.PlusGap + Config.Doors.PlusSize.X + 6, 0.5, 0),
 	Size = UDim2.fromOffset(46, 22),
 	BackgroundTransparency = 0,
 	BackgroundColor3 = UI.Colors.Good,
@@ -92,9 +92,9 @@ local boostBadge = UI.label({
 })
 UI.corner(8).Parent = boostBadge
 
--- The shop "+": the wheel list's gold round button with a big heavy-font plus, docked on the readout's rounded end like the add
--- button of a currency pill in the top games (Daniel, 2026-11-03: it floated apart from the count and looked odd). Only when
--- the shop is offered. Never badged, never animated.
+-- The shop "+": the wheel list's gold round button with a big white heavy-font plus on a dark outline, docked just right of the
+-- readout (PlusGap px clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered.
+-- Never badged, never animated.
 local plusAction = UI.arcadeButton(hud, {
 	name = "ShopPlus",
 	icon = "plus",
@@ -102,7 +102,6 @@ local plusAction = UI.arcadeButton(hud, {
 	role = "primary",
 	position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y),
 })
-plusAction:SetAttribute("IntendedOverlap", "the shop plus docks on the ticket readout's end")
 do
 	-- the heavy font's own plus, big, instead of the thin flat icon; text, so the button says what it is to the audit and a reader
 	local flat = plusAction:FindFirstChild("Icon")
@@ -116,10 +115,10 @@ do
 		Font = UI.Font,
 		Text = "+",
 		TextSize = Config.Doors.PlusText,
-		TextColor3 = UI.Colors.OnAccent,
+		TextColor3 = UI.Colors.White,
 		Active = false,
 		Parent = plusAction,
-	})
+	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = Config.Doors.PlusStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
 end
 plusAction.Visible = false
 plusAction.Activated:Connect(function()
@@ -139,6 +138,8 @@ Doors.add("emotes", { name = "EmotesButton", icon = "door_emotes", onClick = Men
 Doors.add("mog", { name = "MogButton", icon = "door_mog", onClick = Mog.openMenu })
 Doors.add("help", { name = "HowtoPlayButton", icon = "door_help", onClick = Menus.openHowToPlay })
 
+local refreshPulse -- Spin! breathes while a spin is affordable and nothing covers the HUD
+
 local function setHudVisible(visible: boolean)
 	hudShown = visible
 	ticketButton.Visible = visible or resultsOpen
@@ -146,6 +147,7 @@ local function setHudVisible(visible: boolean)
 	Doors.setVisible(visible and not resultsOpen)
 	Quests.setHudVisible(visible and not resultsOpen) -- Quests and the gift close their panels when the HUD hides
 	AuraChip.setVisible(visible and not resultsOpen)
+	refreshPulse()
 end
 
 -- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
@@ -167,6 +169,16 @@ local function refreshSpin(announce: boolean)
 		spinRing.chase()
 	end
 end
+refreshPulse = function()
+	-- only when the ring is full: tickets EARNED cover the first wheel, never because tickets were bought (the same rule as the
+	-- ring and its tick), so the pulse never nudges a spend of paid tickets
+	local p = State.profile
+	local full = p ~= nil and ArcadeKit.spinLit(p.tickets, p.paidTickets, Config.Wheels[1].cost, Config.Hud.SpinBulbs) >= Config.Hud.SpinBulbs
+	Doors.get("spin").setPulse(hudShown and not resultsOpen and not Modal.isOpen() and full)
+end
+Modal.changed:Connect(function()
+	refreshPulse()
+end)
 local function refreshPlus()
 	plusAction.Visible = hudShown and shopOffered()
 end
@@ -181,6 +193,7 @@ State.changed:Connect(function()
 		ticketStub.pop()
 	end
 	refreshSpin(lastTickets ~= nil)
+	refreshPulse()
 	lastTickets = tickets
 	refreshPlus()
 end)

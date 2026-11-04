@@ -26,20 +26,22 @@ local DrawnIcons = {}
 
 -- The kinds `draw` knows (a spec lists them, and the screens use only these names).
 DrawnIcons.Kinds =
-	{ "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star", "ticket", "shield", "eyeOff", "crown", "gauge" }
+	{ "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star", "ticket", "shield", "eyeOff", "crown", "gauge", "aura" }
 
--- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing.
-function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Color3): Frame
+-- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
+-- "tick" only: { outline = Color3 } puts a chunky dark outline round the check (a cartoon sticker, not two bare lines) and
+-- { sparkle = true } adds a small four-point sparkle beside it; the outline reaches 1.4 units past the 20 unit square.
+function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Color3, style: { outline: Color3?, sparkle: boolean? }?): Frame
 	local icon = make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
 	local u = size / 20
-	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?, round: boolean?)
+	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?, round: boolean?, tint: Color3?)
 		make("Frame", {
 			Name = name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(cx * u, cy * u),
 			Size = UDim2.fromOffset(w * u, math.max(2, h * u)),
 			Rotation = rotation or 0,
-			BackgroundColor3 = color,
+			BackgroundColor3 = tint or color,
 			BorderSizePixel = 0,
 			Active = false,
 			Parent = icon,
@@ -79,8 +81,18 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 		bar("B", 10, 10, 15, 3, -45)
 	elseif kind == "tick" then
 		-- a bold check (4.4 units thick, 90% of the square wide) centred on the square: a short arm and a long arm with round ends
+		local line = style and style.outline
+		if line then
+			bar("OutlineShort", 5.6, 12.4, 13.4, 7.2, 45, true, line)
+			bar("OutlineLong", 12.3, 9.9, 20.2, 7.2, -46, true, line)
+		end
 		bar("Short", 5.6, 12.4, 10.6, 4.4, 45)
 		bar("Long", 12.3, 9.9, 17.4, 4.4, -46)
+		if style and style.sparkle then
+			-- a small four-point sparkle up and left of the check's foot
+			bar("SparkleTall", 3.4, 3.6, 1.8, 6, 0)
+			bar("SparkleWide", 3.4, 3.6, 6, 1.8, 0)
+		end
 	elseif kind == "timer" then
 		ring("Face", 10, 11, 14, 2)
 		bar("Hand", 10, 8.6, 2.4, 5, 0)
@@ -164,6 +176,13 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 		bar("PeakL", 4.6, 9.2, 5.6, 5.6, 45, false)
 		bar("PeakM", 10, 8, 7.6, 7.6, 45, false)
 		bar("PeakR", 15.4, 9.2, 5.6, 5.6, 45, false)
+	elseif kind == "aura" then
+		-- a bright four-point sparkle: a tall and a wide bar crossing, two short diagonals, a hub, and a small second sparkle
+		bar("Tall", 9, 10, 3.2, 18)
+		bar("Wide", 9, 10, 18, 3.2)
+		bar("DiagA", 9, 10, 11, 2.4, 45)
+		bar("DiagB", 9, 10, 11, 2.4, -45)
+		bar("Mini", 16.5, 3.8, 3.4, 3.4, 45, false)
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)
 		ring("Dial", 10, 11, 16, 2.2)

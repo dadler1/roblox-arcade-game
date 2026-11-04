@@ -287,6 +287,7 @@ Config.UIKit = {
 	PopUpSeconds = 0.12, -- and springs back in this long
 	MinTap = 44, -- px: the smallest button side on a phone
 	MinText = 16, -- px: the smallest text
+	StubReadable = 20, -- px: a ticket chip's number never shrinks below this; a longer number is shortened instead (12,450 -> 12.4K)
 	CompactHeight = 500, -- px: a screen shorter than this gives a one-player game the room
 	CountdownSeconds = 1, -- per number
 	CountdownGoSeconds = 0.6, -- how long GO! stays
@@ -340,25 +341,18 @@ Config.Hud = {
 Config.Doors = {
 	Order = { "style", "emotes", "mog", "help", "gift", "goals", "spin" },
 	Top = { "style", "emotes", "mog", "help" }, -- the top-right row, from the corner inward
-	BottomLeft = { "gift", "goals" }, -- the bottom row, left to right from the thumbstick zone's edge (Daniel, 2026-11-03: big, where a thumb finds them)
-	BottomRight = { "spin" }, -- ...and Spin! right to left from the jump zone's edge
+	BottomLeft = { "gift", "goals" }, -- the bottom-left column, from the bottom up: Gift, with Goals stacked above it (Daniel, 2026-11-03), at the thumbstick zone's edge
+	BottomRight = { "spin" }, -- ...and Spin! at the jump zone's edge
 	Kind = { spin = "primary", gift = "big", goals = "big" }, -- the other doors are top-row size
 	Margin = 12, -- px from the right edge
 	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
-	LeftBound = 190, -- px: a top door never starts left of this (the ticket readout and the shop + end at 182)
+	LeftBound = 206, -- px: a top door never starts left of this (the ticket readout and the shop + end at 202)
 	-- The word under every door (Daniel, 2026-11-03: some had one and some did not). It sits at the bottom of the door's box.
-	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Arena", help = "Help" },
-	-- The name a door shows on hover, gamepad focus and press-and-hold.
-	Labels = {
-		spin = "Prize wheels",
-		style = "Style",
-		emotes = "Emotes",
-		gift = "Daily gift",
-		goals = "Daily goals",
-		mog = "Aura arena",
-		help = "How to play",
-		plus = "Get tickets",
-	},
+	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Battle", help = "Help" }, -- "Battle" (Daniel, 2026-11-03): "Arena" was ambiguous
+	-- The name a door shows on hover and press-and-hold, only where it says more than the word under the door (Daniel, 2026-11-03:
+	-- "How to play" under "Help" and "Aura Arena" under "Battle" were noise, and the pill ran off the screen at the bottom). Empty
+	-- on purpose: a door with no entry has no tooltip, and a touch hold on it still taps.
+	Labels = {},
 	-- Per device: hit box w x h, art box and sticker px, word box height and font (the word is the box's last line, so
 	-- doors sharing an edge share a baseline); the big doors (Gift, Goals: bw x bh, bArt, bSticker, bWordH, bFont); Spin!
 	-- the primary door (pw x ph, pArt, pSticker, pWordH, pFont, dash ring radius and dash size); badge px; gap and top of the
@@ -377,15 +371,15 @@ Config.Doors = {
 		bSticker = 56,
 		bWordH = 20,
 		bFont = 20,
-		pw = 92,
-		ph = 104,
-		pArt = 76,
-		pSticker = 46,
+		pw = 108,
+		ph = 122,
+		pArt = 90,
+		pSticker = 56,
 		pWordH = 22,
 		pFont = 20,
-		ringRadius = 33,
-		dashW = 5,
-		dashL = 10,
+		ringRadius = 40,
+		dashW = 6,
+		dashL = 12,
 		badge = 24,
 		gap = 8,
 		top = 12, -- = the ticket readout's top (TicketPosition.Y)
@@ -405,22 +399,29 @@ Config.Doors = {
 		bSticker = 80,
 		bWordH = 26,
 		bFont = 26,
-		pw = 128,
-		ph = 140,
-		pArt = 108,
-		pSticker = 62,
+		pw = 150,
+		ph = 164,
+		pArt = 128,
+		pSticker = 74,
 		pWordH = 28,
 		pFont = 26,
-		ringRadius = 46,
-		dashW = 6,
-		dashL = 14,
+		ringRadius = 54,
+		dashW = 7,
+		dashL = 16,
 		badge = 28,
 		gap = 12,
 		top = 12,
 		inset = 250,
 		bottomMargin = 16,
 	},
-	TickShare = 0.8, -- a "tick" badge's drawn check is this share of the badge across
+	-- Spin!'s halo while a spin is affordable: a disc behind the wheel that grows from PulseSmall to PulseBig of the art box and fades
+	-- (PulseFaint to PulseSoft transparency) and back every PulseSeconds (0.6 Hz: calm, nothing quick). Never with reduced motion.
+	PulseSeconds = 1.6,
+	PulseSmall = 0.9,
+	PulseBig = 1.18,
+	PulseFaint = 0.88,
+	PulseSoft = 0.68,
+	TickShare = 0.85, -- a "tick" badge's drawn check is this share of the badge across
 	RingDegrees = 18, -- the 10 dashes start this far right of the top, so none sits under the wheel's pointer
 	PressScale = 0.88, -- the art squashes to this when pressed...
 	PressDrop = 2, -- ...and drops this many px
@@ -435,9 +436,10 @@ Config.Doors = {
 	DropFrom = 16, -- px above their place
 	HopCooldownSeconds = 120, -- each of Gift and Goals hops (3 times, 6 px) at most this often
 	TicketPosition = Vector2.new(12, 12), -- the ticket readout
-	PlusSize = Vector2.new(44, 44), -- the shop "+": docked on the readout's rounded end, as tall as the readout
-	PlusOverlap = 10, -- px of the readout's end it covers
-	PlusPosition = Vector2.new(12 + Config.UIKit.Stubs.hud.w - 10, 12), -- = TicketPosition.X + Stubs.hud.w - PlusOverlap
+	PlusSize = Vector2.new(44, 44), -- the shop "+": a gold cap as tall as the readout, docked just right of it
+	PlusGap = 10, -- px between the readout and the + (the readout swells 12% when tickets land: about 8 px each side)
+	PlusPosition = Vector2.new(12 + Config.UIKit.Stubs.hud.w + 10, 12), -- = TicketPosition.X + Stubs.hud.w + PlusGap
+	PlusStroke = 3, -- px: the dark outline of the white plus
 	PlusText = 34, -- px: the + in the heavy font (an icon, not a word)
 }
 
@@ -487,6 +489,19 @@ Config.BestScores = {
 	RefreshSeconds = 60, -- the all-time lists are read at most this often
 	WriteGapSeconds = 6, -- at most one all-time write batch per game in this time
 	BroadcastSeconds = 10, -- changed boards go to players at most this often
+}
+
+-- The score boards that hang in the world (client/Boards over the score cabinets, client/TableBoards over the air hockey
+-- tables; shared/ScoreboardPlan, docs/cards/scoreboards-all.md). Client-made and only near the camera: the guis counted
+-- here are on top of the venue's own (venue_guis stays 114). Nothing exists at graphics quality 3 or below.
+Config.Scoreboards = {
+	Range = 50, -- studs from the camera: a score cabinet farther than this has no board
+	MaxStationBoards = 4, -- cabinet boards alive at once (1 gui each), nearest first
+	TableRange = 60, -- studs: an air hockey table farther than this has no live board
+	MaxTableBoards = 3, -- live table boards alive at once (4 guis each: one per face)
+	UpdateHz = 2, -- the one loop that makes and removes boards
+	MinQuality = 4, -- graphics quality level needed (Automatic counts as high)
+	GameOverSeconds = 8, -- a finished match's result stays on the table board this long
 }
 
 -- A new player's one-time welcome grant, given when their profile is first
@@ -1313,7 +1328,7 @@ Config.Aura = {
 	-- a playtest draws no engine name tag for cloned characters or for your own, so those numbers are the design's assumptions and the
 	-- plate is built to fail safe (see docs/ui/aura-battles.md, "Measured and not measured").
 	Tag = {
-		Shapes = { full = { w = 168, h = 62 }, plain = { w = 120, h = 40 }, compact = { w = 96, h = 36 } }, -- the plate; "full" has the title row
+		Shapes = { full = { w = 188, h = 66 }, plain = { w = 136, h = 40 }, compact = { w = 96, h = 36 } }, -- the plate; "full" has the title row (large lettering above the score)
 		Gap = 4, -- px between the plate and the name tag below it
 		Spacer = 40, -- px: the default name tag's visible height (M2, assumed)
 		Foot = 4, -- px below an NPC's or your own plate (an NPC's NameTag top is the anchor)
@@ -1336,12 +1351,19 @@ Config.Aura = {
 		NameCharPx = 8, -- the engine name tag's width per character (M5, assumed; 10 hid too many plates) ...
 		NameMaxPx = 200, -- ... capped here ...
 		NamePadPx = 16, -- ... plus this
-		TitleText = 16,
-		NumberText = 28,
-		NumberTextCompact = 24,
-		Word = { Text = 16, TextCompact = 14, Tilt = 5, Outline = 2 }, -- the cartoon word "AURA" beside the number (it replaced the flame): size, size on the compact plate, lean in degrees, dark outline in px
-		NumberRow = 32,
-		FlameSizes = { 20, 22, 24, 26, 28 }, -- by tier 1 to 5: the second cue after colour
+		TitleText = 26, -- the title: large lettering on top, in the rung's colour, the most visible thing on the plate
+		TitleRow = 28,
+		NumberText = 22, -- the score sits below the title in its own text, smaller
+		NumberTextCompact = 20,
+		NumberRow = 26,
+		Word = { Text = 13, Tilt = 5 }, -- the small cartoon word "AURA" after the score: size and lean in degrees
+		Icon = 18, -- the drawn aura sparkle before the score (px); IconCompact on the compact plate
+		IconCompact = 15,
+		Outline = 2, -- px of dark outline on the title, the score and the word
+		BandAlpha = 0.4, -- the dark soft band behind the text (transparency at its centre; its ends fade out)
+		GlowAlpha = 0.72, -- the tier-coloured glow behind it (transparency at its centre); OwnGlowAlpha on your own plate
+		OwnGlowAlpha = 0.55,
+		FlameSizes = { 20, 22, 24, 26, 28 }, -- by tier 1 to 5 (the old chip's sizes; unused by the plate)
 		ShieldSize = 18,
 		ModelFolders = { "AuraStandIns", "Regulars" }, -- where models carrying `AuraValue` live
 	},
@@ -1657,7 +1679,7 @@ Config.Quests = {
 Config.DailyGift = {
 	-- The check on a stamped tile and in the status line (DrawnIcons "tick": bold, 4.4 units thick): Share = its width as a share
 	-- of the ink ring, RingStroke = the ring's line, Status = the status line's check px, StatusText = that line's text size.
-	Tick = { Share = 0.68, RingStroke = 4, Status = 30, StatusText = 24 },
+	Tick = { Share = 0.7, RingStroke = 4, Status = 34, StatusText = 24 },
 	Steps = 7,
 	Rewards = { 5, 5, 5, 5, 5, 5, 15 }, -- per stamp; #Rewards is checked equal to Steps
 	CycleTotal = 45, -- checked equal to the sum of Rewards: the most 7 claims can pay

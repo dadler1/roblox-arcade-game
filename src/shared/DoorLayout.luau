@@ -2,7 +2,7 @@
 -- Where the HUD doors go (docs/ui/hud-doors.md). Pure, so Lune can test it at the three
 -- device sizes; client/Doors applies it. Two groups:
 --   top      Style, Emotes, Arena and Help in the top-right corner, from the corner inward (Config.Doors.Top)
---   bottom   the doors worth a tap: Gift and Goals at the bottom left, Spin! at the bottom right, each
+--   bottom   the doors worth a tap: Gift with Goals stacked above it at the bottom left, Spin! at the bottom right, each
 --            group just inside the engine's thumbstick and jump zones (Config.Doors.BottomLeft / BottomRight)
 -- A hidden door is skipped and the rest close up.
 --
@@ -75,7 +75,7 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	local leftW, rightW = 0, 0
 	for _, id in Config.Doors.BottomLeft do
 		if present[id] then
-			leftW += DoorLayout.boxOf(id, d).X + (if leftW > 0 then d.gap else 0)
+			leftW = math.max(leftW, DoorLayout.boxOf(id, d).X) -- a column: as wide as its widest door
 		end
 	end
 	for _, id in Config.Doors.BottomRight do
@@ -88,12 +88,12 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	local inset = if onTouch and mode ~= "narrow" then d.inset else Config.Doors.Margin
 	inset = math.max(Config.Doors.Margin, math.min(inset, (size.X - leftW - rightW - between) // 2))
 	local bottom = size.Y - (if onTouch and mode == "narrow" then Config.Hud.TouchBottomReserve else d.bottomMargin)
-	local left = inset
+	local up = bottom -- the left column grows upward: Gift on the bottom edge, Goals above it
 	for _, id in Config.Doors.BottomLeft do
 		if present[id] then
 			local box = DoorLayout.boxOf(id, d)
-			slots[id] = { pos = Vector2.new(left, bottom - box.Y), size = box }
-			left += box.X + d.gap
+			slots[id] = { pos = Vector2.new(inset, up - box.Y), size = box }
+			up -= box.Y + d.gap
 		end
 	end
 	local rightEdge = size.X - inset

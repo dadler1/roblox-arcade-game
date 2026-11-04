@@ -122,7 +122,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			end
 			if badge:GetAttribute("Kind") == "tick" then
 				local px = math.floor(spec.badge * Config.Doors.TickShare + 0.5)
-				badgeTick = DrawnIcons.draw(badge, "tick", px, C.OnGood)
+				badgeTick = DrawnIcons.draw(badge, "tick", px, C.White, { outline = C.Outline })
 				badgeTick.AnchorPoint = Vector2.new(0.5, 0.5)
 				badgeTick.Position = UDim2.fromScale(0.5, 0.5)
 				badgeTick.ZIndex = 6
@@ -163,10 +163,18 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		placeBadge()
 	end
 
-	-- The name pill (hold, hover): made the first time it is needed.
+	-- The name pill (hold, hover): made the first time it is needed. A door has one only if Config.Doors.Labels (or opts.label)
+	-- gives it a name that says more than its word (Daniel, 2026-11-03: the ones that repeated the word were noise).
 	local pill: any = nil
 	local pillToken = 0
+	local function labelText(): string?
+		return D.Labels[opts.id] or opts.label
+	end
 	function api.showLabel()
+		local text = labelText()
+		if not text then
+			return
+		end
 		pillToken += 1
 		if not pill then
 			pill = UI.make("Frame", {
@@ -190,7 +198,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 				AutomaticSize = Enum.AutomaticSize.X,
 				BackgroundTransparency = 1,
 				Font = UI.Font,
-				Text = Config.Doors.Labels[opts.id] or opts.label or "",
+				Text = text,
 				TextColor3 = C.Text,
 				TextSize = Config.UIKit.MinText,
 				ZIndex = 9,
@@ -198,6 +206,21 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			})
 		end
 		pill.Visible = true
+		-- under the door, or above it when there is no room below (the bottom doors), and never past a side of the screen
+		task.defer(function()
+			local gui = hit:FindFirstAncestorOfClass("ScreenGui")
+			if not pill or not pill.Visible or not gui then
+				return
+			end
+			local screen = gui.AbsoluteSize
+			local at, across = hit.AbsolutePosition - gui.AbsolutePosition, hit.AbsoluteSize
+			local above = at.Y + across.Y + 4 + pill.AbsoluteSize.Y > screen.Y - 4
+			local centre = at.X + across.X / 2
+			local half = pill.AbsoluteSize.X / 2
+			local shift = math.clamp(centre, 4 + half, screen.X - 4 - half) - centre
+			pill.AnchorPoint = Vector2.new(0.5, if above then 1 else 0)
+			pill.Position = UDim2.new(0.5, shift, if above then 0 else 1, if above then -4 else 4)
+		end)
 	end
 	function api.hideLabel(afterSeconds: number?)
 		pillToken += 1
@@ -295,7 +318,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		end
 		for _, tick in ticks do
 			tick:ClearAllChildren()
-			local drawn = DrawnIcons.draw(tick, "tick", px, C.Good)
+			local drawn = DrawnIcons.draw(tick, "tick", px, C.Good, { outline = C.Outline })
 			drawn.AnchorPoint = Vector2.new(0.5, 0.5)
 			drawn.Position = UDim2.fromScale(0.5, 0.5)
 			drawn.ZIndex = 4
@@ -396,6 +419,63 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		end
 	end
 
+	-- A soft halo that breathes behind the art while `on` (Spin! when a spin is affordable): a disc that grows and fades back every
+	-- Config.Doors.PulseSeconds (about 0.6 Hz, nothing quick), none with reduced motion. Off removes it at once.
+	local glow: Frame? = nil
+	local pulseToken = 0
+	local pulsing = false
+	function api.setPulse(on: boolean)
+		local want = on and not UI.reducedMotion()
+		if want == pulsing then
+			return -- already as asked: do not restart the loop (it would jump)
+		end
+		pulsing = want
+		pulseToken += 1
+		local token = pulseToken
+		if not want then
+			if glow then
+				glow.Visible = false
+			end
+			return
+		end
+		local box = dims(spec)
+		if not glow then
+			local made = UI.make("Frame", {
+				Name = "Glow",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				BackgroundColor3 = UI.PlaceColors.Wheel,
+				ZIndex = 0,
+				Active = false,
+				Parent = art,
+			}, { UI.corner(999) })
+			made:SetAttribute("IntendedOverlap", "the halo breathes behind the wheel")
+			glow = made
+		end
+		local halo = glow :: Frame
+		halo.Visible = true
+		halo.Size = UDim2.fromOffset(box * D.PulseSmall, box * D.PulseSmall)
+		halo.BackgroundTransparency = D.PulseFaint
+		task.spawn(function()
+			while token == pulseToken and hit:IsDescendantOf(game) do
+				local inBox = dims(spec)
+				tween(halo, D.PulseSeconds / 2, {
+					Size = UDim2.fromOffset(inBox * D.PulseBig, inBox * D.PulseBig),
+					BackgroundTransparency = D.PulseSoft,
+				}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+				task.wait(D.PulseSeconds / 2)
+				if token ~= pulseToken then
+					break
+				end
+				tween(halo, D.PulseSeconds / 2, {
+					Size = UDim2.fromOffset(inBox * D.PulseSmall, inBox * D.PulseSmall),
+					BackgroundTransparency = D.PulseFaint,
+				}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+				task.wait(D.PulseSeconds / 2)
+			end
+		end)
+	end
+
 	-- A short hop, three times (Gift and Goals when something is waiting). Not with reduced motion.
 	function api.hop()
 		if UI.reducedMotion() then
@@ -438,8 +518,8 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		local id = pressId
 		Sfx.play("BrickPop", D.TapVolume)
 		squash(true)
-		if input.UserInputType ~= Enum.UserInputType.Touch then
-			return -- a mouse shows the name on hover instead; only a touch has a hold
+		if input.UserInputType ~= Enum.UserInputType.Touch or not labelText() then
+			return -- a mouse shows the name on hover instead; only a touch has a hold, and only a door with a name
 		end
 		task.delay(D.HoldSeconds, function()
 			if pressed and pressId == id then
@@ -471,6 +551,9 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		end
 		hoverId += 1
 		local id = hoverId
+		if not labelText() then
+			return
+		end
 		task.delay(D.HoverLabelSeconds, function()
 			if hoverId == id then
 				api.showLabel()
