@@ -12,9 +12,9 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 | --- | --- | --- | --- |
 | Full roof (uncommitted RoofPlan, roof-audit, roof-apply) | R-0018 | `full-roof` | code review is fix first; no card pack yet |
 | Games UI refresh: image assets, shell skin | R-0024 | `games-ui-assets` | `docs/cards/arcade-games-refresh.md`, D1 to D10 approved 2026-11-04, build held until Daniel says go |
-| `arcade-kit` (group A) | R-0029, R-0024 | session `arcade-kit` (local_a3fd508f) | started 2026-11-04 after Daniel's "go" for the whole wave |
-| `arcade-art2` (group A) | R-0024 | session `arcade-art2` (local_7dd1c28e) | stops at the contact-sheet gate: Daniel approves in chat, then upload |
-| Groups B to E, then the verifier | R-0024, R-0028 | not started | B `arcade-hud-juice` (needs `docs/ui/arcade-hud-juice.md` from ui-designer), C `arcade-live-finish`, D `arcade-replay-2d`, E `arcade-replay-3d` (D and E Risk high); each starts when the previous ends |
+| `arcade-kit` (group A) | R-0029, R-0024 | done: `bff6bf2` (session local_a3fd508f) | built by the session; PO review of the replay-contract spec (Risk high) still to run; R11 retro line to add in K2 |
+| `arcade-art2` (group A) | R-0024 | session local_7dd1c28e, wrapping up | SUPERSEDED 2026-11-04 by `arcade-retro-art` (R-0033); sticker sprites `f47ed4e` not uploaded |
+| Retro redo, then B0 to E | R-0033, R-0024, R-0028 | `ui-designer` subagent redoing `docs/ui/arcade-hud-juice.md` + `arcade-retro-style.md` | Daniel approves the retro mockup in chat first. Then B0 `arcade-retro-art`, B `arcade-hud-juice`, C `arcade-live-finish`, D `arcade-replay-2d` and E `arcade-replay-3d` (D and E Risk high), one group at a time |
 
 ## Next
 
@@ -40,3 +40,5 @@ Daniel's open tasks and the batch's leftovers are Backlog cards 104 and 111 to 1
 ## PO kit additions (2026-11-04)
 
 R-0030 hand-off note, R-0031 Studio queue (`studio-lock.py status`), R-0032 hub and spoke are built (`dab531a`, pack `docs/cards/po-kit-handoff-queue-hubspoke.md`) and wait for the verifier.
+
+- 2026-11-04: Daniel's retro direction R-0033 (Pac-Man, Galaga, Pong, Donkey Kong; nothing flat) reverses D4. Layout change of the first K2 brief (plate width = rail width) was NOT approved. Open for Daniel: approve the retro mockup, the six new sounds, then "go" for B0 to E (his earlier "go" for the whole wave stands unless he says otherwise).
