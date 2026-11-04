@@ -87,6 +87,16 @@ Two agents editing `docs/testing.md` at once led to one commit carrying the othe
 - **`rojo serve`** is one process for everyone. Do not stop or restart it; ask the main session.
 - **Formatting.** `scripts/check.sh --fix` formats the whole tree, including other agents' files. Format only your own files: `stylua <your files>`.
 
+## Product-owner waves
+
+The PO workflow (`docs/product/README.md`) uses these rules on top of the protocol above:
+
+- **Writer cap.** At most 2 to 3 builder sessions at once, and never two on the same files. A ticket's pack lists the files it touches; the PO compares the lists with `python scripts/agent-claims.py status` before it starts a session, and tickets that share `Config.luau`, spec files, `Icons.luau` or `Catalog.luau` run in different groups, one after another. The builder claims its list first; a claim that is already held stops the ticket, not the holder.
+- **Owner ids.** A builder uses the ticket slug, the PO uses `po`, the verifier uses `verifier-<wave>`.
+- **One Studio user.** Builders avoid Studio; all engine verification is the one verifier session, which holds the Studio lock for stretches of at most 5 minutes and passes its owner id to any Studio subagent (`ui-reviewer` Part 2) so that no one else acquires.
+- **The ledger** (`docs/product/ledger.json`) is one shared file: claim it only for the edit and commit straight away. The PO writes `new` to `built`; only the verifier sets `verified` (with `evidence`, `verifiedBy`, `verifiedOn`). A builder never edits it.
+- **Reports** from a builder or reviewer are at most 15 lines (commit hashes first, then what is unverified); detail goes to a file the PO can open on demand.
+
 ## Peer messaging
 
 Agents address each other by agent id with `SendMessage`.

@@ -6,6 +6,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 
 | Task | Skills |
 | --- | --- |
+| Daniel's feedback, requirements, tickets, waves (the product-owner session only) | `po-intake`, `po-tickets`, `po-dispatch`, `po-closeout`; the charter is `.claude/agents/product-owner.md`, the files `docs/product/` |
 | Wheel prizes and cosmetics | `cosmetic-catalog` |
 | Save data, purchases, exploits | `roblox-datastore-persistence`, `roblox-security-economy` |
 | Publishing and release | `roblox-release-operations`, `roblox-publishing-discovery`, `roblox-policy-compliance` |

@@ -9,6 +9,7 @@
 - `docs/cards/<slug>.md`: the card pack (spec, UI brief summary, economy check, acceptance criteria, Lane, Risk and a status table). It travels with the card from design to In Review.
 - `docs/reviews/<slug>-<kind>.md`: the reviewers' reports (`-code`, `-ui`, `-economy`, `-playtest`).
 - the Trello board: the work in flight
+- `docs/product/`: the product-owner (PO) workflow. `ledger.json` has one entry per request of Daniel's (his words, acceptance criteria, status, tickets, evidence); `preferences/<lane>.md` holds his standing preferences; `progress.md` is the hand-over note. See the next section.
 
 **Subagents** live in `.claude/agents/`. Run them with the Agent tool. Verification agents can run in parallel.
 
@@ -64,6 +65,17 @@
 
 **Economy guard:** `tests/specs/economy.spec.luau` prints the simulator report on every check run. The fair-first targets are warnings until the rebalance card lands. After that, set `ENFORCE_FAIR_FIRST = true` so they fail the checks.
 
+## Product-owner (PO) workflow (Daniel, 2026-11-04)
+
+Daniel's feedback goes to a dedicated PO session (`.claude/agents/product-owner.md`; start prompt and details in `docs/product/README.md`), not to builder sessions as chat briefs. It is a layer over the loop above: **intake** turns his messages into ledger entries he approves in chat (`po-intake`; a message that looks cut off is asked about first) → **tickets** are card packs that cite requirement ids (`po-tickets`, `docs/product/ticket-template.md`; design runs through `card-pipeline` as before) → **dispatch** shows him the plan and waits for approval, then starts one session per build ticket (`po-dispatch`) → **verify** with one verifier session per wave (`docs/product/verifier-brief.md`) → **close-out** with an evidence check and one digest (`po-closeout`).
+
+- **Statuses:** `new`, `clarified`, `ticketed`, `built`, `verified`, `wontfix`. Only the verifier lane sets `verified`, and only with an evidence path (`tests/specs/ledger.spec.luau` fails otherwise); a builder's or reviewer's "done" is `built`. `python scripts/ledger.py sweep` lists what is not verified.
+- **Verifier lane:** the last step of a wave. One Studio session runs each requirement's acceptance checks (`studio-rehearsal`, the audit scripts, the `ui-reviewer` contact sheet and rubric) and attaches evidence. It fixes nothing; failures become tickets.
+- **Limits:** at most 2 to 3 writer sessions at once, never two on the same files; one Studio user; Sonnet by default and Opus only for Risk-high tickets; agents return at most 15 lines and write the rest to a file. After Daniel approves the plan a wave runs unattended and stops only for decisions.
+- **Preferences:** a brief embeds only its lane's Brief slice from `docs/product/preferences/`; the PO writes Daniel's corrections back to the page in the same turn (and a lessons row when he flags a flaw).
+- **Rotation:** one PO session per wave or at about 150k tokens; the ledger and `docs/product/progress.md` are the hand-over.
+- Trello stays a view: Backlog cards under the close-out rule below; the ledger and card packs are the source of truth.
+
 ## Close-out rule (Daniel, 2026-11-04)
 
 When a task or a session finishes, **every outstanding item becomes its own ticket in the Trello Backlog before the session ends**. Outstanding means: not built; built but unverified in Studio; a follow-up; a decision that is still open; a task only Daniel can do. No outstanding item may live only in a chat message, a report, a card pack's prose or a hand-over note.
@@ -77,7 +89,7 @@ When a task or a session finishes, **every outstanding item becomes its own tick
 
 ## Session brief template
 
-Every brief that starts a session or an agent has these parts, in this order: **Task** (one sentence; files or area; what done looks like) · **Read first** (`CLAUDE.md`, the card pack path, the lessons rows that apply by date and name) · **Do not** (files held by others, Studio unless named, Trello unless named) · **Owner id and claims** (`docs/agent-coordination.md`) · **Report** (commit hashes first, then what is unverified) · **Close-out:** log every outstanding item as its own Backlog card (rule above) and list the card names and ids in the report; Daniel's tasks are `Daniel: <task>` cards. A feedback batch also gets its row in `docs/cards/playtest-feedback-<date>.md` (rule 6 of the lessons file).
+Every brief that starts a session or an agent has these parts, in this order: **Task** (one sentence; files or area; what done looks like) · **Read first** (`CLAUDE.md`, the card pack path, the lessons rows that apply by date and name) · **Do not** (files held by others, Studio unless named, Trello unless named) · **Owner id and claims** (`docs/agent-coordination.md`) · **Report** (commit hashes first, then what is unverified) · **Requirements** (when the PO sends the brief): the ids, Daniel's words verbatim and each criterion with its check, from `docs/product/ledger.json`; the builder never sets `verified` · **Close-out:** log every outstanding item as its own Backlog card (rule above) and list the card names and ids in the report; Daniel's tasks are `Daniel: <task>` cards. A feedback batch also gets its row in `docs/cards/playtest-feedback-<date>.md` (rule 6 of the lessons file).
 
 ## Trello sprint workflow ("let's roll")
 

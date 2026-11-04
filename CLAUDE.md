@@ -81,6 +81,10 @@ Before using Studio read `docs/studio-gotchas.md` (parameters, `execute_luau` li
 - **Stage only what you claimed**, by path, and not ahead of time: whatever is staged goes into the next commit anyone makes (it already swept a new file into another agent's commit). `run` adds new files with `git add -N`. Never `git commit --amend`, `git stash`, `git reset`, `git checkout -- <file>`, `git rebase` or `git push`. Fix a bad commit with a new one.
 - **A red check from another agent's claimed file is theirs to fix.** The hook names the holder; wait a minute and retry.
 
+## Product owner
+
+Daniel's feedback goes through a PO session (`docs/product/README.md`; ledger `docs/product/ledger.json`; preferences `docs/product/preferences/<lane>.md`). A brief from the PO cites requirement ids; cite them in your pack and report. Only the verifier lane sets a requirement `verified`, with evidence; your "done" is `built`.
+
 ## Skills
 
 Project skills live in `.claude/skills/` and load through the Skill tool. The task-to-skill table and "this repo's rules win over a skill's rules" are in `docs/skills-map.md`; read it when you pick skills. The short version: UI work starts with `hangout-ui-style` (UI is built in code with `UI.make`, files start `--!nonstrict`); rewards and the economy start with `player-motivation`; Roblox facts come from `roblox-dev-skill`.
