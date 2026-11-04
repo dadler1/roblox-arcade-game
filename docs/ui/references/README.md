@@ -36,3 +36,19 @@ patterns it uses. The files sit beside this note.
 - Outlined type: white or cream text with a thick dark `UIStroke` on every title, price and button word.
 - Tilted tags: `Rotation` of 3 to 6 degrees on ribbons and tabs; they are art, declared `IntendedOverlap` where they overhang a panel.
 - Never copy their art or layouts exactly (CLAUDE.md: games are original); take the principles above.
+
+## The library by category (added 2026-11-03, card style-guides)
+
+Every `ui-designer` brief and every `ui-reviewer` report names the reference it was built and judged against, by the file in the "Reference" column. A category without a reference has to be filled in before work in it starts: **Daniel chooses the images** (the agents cannot judge taste for him); only images he supplies or approves go in this folder, and nothing is copied exactly (CLAUDE.md: games are original). Each reference lists the **three patterns to copy**.
+
+| Category | Reference | Three patterns to copy | Status |
+| --- | --- | --- | --- |
+| HUD corners | `top-game-2.webp` | 1. currency counters as ribbons or pills with an icon larger than the text; 2. a column of labelled sticker buttons on one edge, no panel behind, a red badge when something waits; 3. one action prompt at the bottom, the thumb corners kept clear | have |
+| Door rows (the HUD sticker row) | `top-game-2.webp` (the right-hand column) | 1. every sticker has an icon **and** its word; 2. equal size and equal spacing along the row; 3. the badge or count sits on the corner and never moves the label | have (a closer still of a row of equal labelled stickers would help) |
+| Pop-ups and windows | `top-game-1.png`, `top-game-3.png` | 1. a tilted title tab that overhangs the panel; 2. a red round X on the panel's top-right corner; 3. colour-block cards with one big button each | have |
+| Arcade cabinets (in the venue, and the screen frame in a game) | `arcade-cabinet-1.jpg` (Daniel, 2026-11-03: a retro racing game shown inside a real cabinet, from a Yakuza game) | 1. the game screen sits centred inside a visible cabinet bezel (dark plastic surround, rounded screen window, slight inner shadow) instead of filling the whole panel; 2. parts of the cabinet show around the screen (side panels, marquee, control-panel edge) so the player feels seated at a machine; 3. the HUD is chunky, outlined, colour-coded lettering: TIME, SCORE and LAP as coloured plates with white outlines and big numbers on one top row, speed and stage along the bottom; plus (4) layered saturated art with a horizon gradient, not flat boxes | have (one still; Daniel supplies more) |
+| Mini-game screens | none yet | to fill: a poppy field with layered background, outlined chunky objects, and a score pop and burst on every point | **pending: Daniel** |
+| Doorway neon signs | none yet | to fill: a lit tube frame, a sign naming the room beyond, readable at a distance in the dark | **pending: Daniel** |
+| Glass | none yet | to fill: a tinted pane with a lit edge and a band, clearly not an open doorway | **pending: Daniel** |
+
+How to add one: save the still as `docs/ui/references/<category>-<n>.png` (or `.webp`), add its row above with the three patterns, and note in one line which of ours it informs (`docs/ui/arcade-game-style.md` for game screens, `docs/venue-visual-guide.md` for the venue). Do not commit images that came from a source Daniel has not approved.
