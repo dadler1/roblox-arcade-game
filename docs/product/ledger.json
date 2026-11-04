@@ -622,7 +622,7 @@
       "verbatim": true,
       "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); read back and approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The 7 arcade screens side by side read as one arcade (same frame, plate, outline weight and type); each game scores 12 or more of 16 with no zero line",
@@ -646,7 +646,13 @@
         }
       ],
       "tickets": [
-        "arcade-games-refresh"
+        "arcade-games-refresh",
+        "arcade-kit",
+        "arcade-art2",
+        "arcade-hud-juice",
+        "arcade-live-finish",
+        "arcade-replay-2d",
+        "arcade-replay-3d"
       ],
       "supporting": [
         "docs/reviews/games-ui-overhaul-gs0-ui.md"
@@ -710,7 +716,7 @@
       "verbatim": true,
       "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); split from R-0024, approved in chat 2026-11-04",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The refresh changes no payout, cap, score rule or points-per-ticket value (presentation first, D1)",
@@ -721,7 +727,10 @@
           "check": "`docs/reviews/<slice>-economy.md` per E card"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "arcade-replay-2d",
+        "arcade-replay-3d"
+      ],
       "supporting": [
         "docs/cards/arcade-games-refresh.md"
       ],
@@ -735,7 +744,7 @@
       "verbatim": false,
       "source": "docs/cards/arcade-games-refresh.md intro (paraphrase of Daniel's chat 2026-11-04); split from R-0024, approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "A new arcade game that misses a kit item fails the build; the existing seven sit on an allow-list that shrinks to empty (D7)",
@@ -746,7 +755,9 @@
           "check": "`src/client/Games/_Template.luau`, `docs/ui/new-arcade-game-checklist.md`, `.claude/agents/ui-reviewer.md` R11"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "arcade-kit"
+      ],
       "supporting": [
         "docs/cards/arcade-games-refresh.md"
       ],
@@ -941,6 +952,51 @@
         "R-0032"
       ],
       "notes": "Built by the PO pilot session itself (docs and one helper script)."
+    },
+    "arcade-kit": {
+      "pack": "docs/cards/arcade-kit.md",
+      "requirements": [
+        "R-0029",
+        "R-0024"
+      ],
+      "notes": "Slice K1 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+    },
+    "arcade-art2": {
+      "pack": "docs/cards/arcade-art2.md",
+      "requirements": [
+        "R-0024"
+      ],
+      "notes": "Slice ART2 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+    },
+    "arcade-hud-juice": {
+      "pack": "docs/cards/arcade-hud-juice.md",
+      "requirements": [
+        "R-0024"
+      ],
+      "notes": "Slice K2 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+    },
+    "arcade-live-finish": {
+      "pack": "docs/cards/arcade-live-finish.md",
+      "requirements": [
+        "R-0024"
+      ],
+      "notes": "Slice G3 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+    },
+    "arcade-replay-2d": {
+      "pack": "docs/cards/arcade-replay-2d.md",
+      "requirements": [
+        "R-0024",
+        "R-0028"
+      ],
+      "notes": "Slice G4 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
+    },
+    "arcade-replay-3d": {
+      "pack": "docs/cards/arcade-replay-3d.md",
+      "requirements": [
+        "R-0024",
+        "R-0028"
+      ],
+      "notes": "Slice G5 of docs/cards/arcade-games-refresh.md. Build held until Daniel says go."
     }
   }
 }

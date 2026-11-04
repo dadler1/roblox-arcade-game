@@ -1,0 +1,69 @@
+# Card pack: Arcade replay games 3D: Mountain Racers and Snack Drop (G5)
+Slug: arcade-replay-3d · Trends brief: current (review by 2026-12-31) · Date: 2026-11-04
+Requirements: R-0024, R-0028
+Lane: UI · Product lane: ui · Risk: **Risk high** as arcade-replay-2d
+Master plan: `docs/cards/arcade-games-refresh.md` (D1 to D10 approved as recommended, 2026-11-04). This pack is the short ticket for slice G5; read the plan sections named below, not the whole file. **Build is HELD until Daniel says "go".**
+
+## Requirements covered
+| Id | Daniel's words (verbatim unless marked) | Acceptance criterion and its check |
+|---|---|---|
+| R-0024 | "the arcade games' UI, look and feel, and even the objectives of some games feel bland and not exciting, and because the art style is so inconsistent between games it looks unprofessional" | (1) The 7 arcade screens side by side read as one arcade (same frame, plate, outline weight, type); each game 12+ of 16, no zero line - check: `ui-reviewer` contact sheet on 3 devices (AR-c); (2) A child understands each objective in five seconds without reading; each game has a distinct hero visual - check: intro card per game, `playtester` (AR-d); (3) Every scoring event has feedback (burst, score pop, named Sfx); streak/combo display and near-miss word only where they suit the game (Daniel); nothing blinks above 3 Hz; reduced motion skips motion - check: `GameFx` clamp spec, `DevReducedMotion` run, `Sfx` console list (AR-e); (4) 0 unintended overlaps and play minimums hold in every state on the three devices - check: `gamelayout`, `overlap-audit.luau`, `measure-ui.luau` (AR-f); (5) For the 5 client-replay games the replay-contract checksums are unchanged and the Results score equals the game's own score for one round of each - check: `replaycontract` spec plus one round each (AR-g) |
+| R-0028 | "even the objectives of some games feel bland and not exciting" | (1) The refresh changes no payout, cap, score rule or points-per-ticket value - check: `economy` and `replaycontract` specs unchanged (AR-i); (2) Each accepted objective change is its own E card with an economy-analyst report and Daniel's approval first - check: no E card is built in this ticket; list proposals only |
+
+## Preferences and lessons applied
+Paste this block into a ui-lane brief. Name the lesson rows by date and quote; do not copy their text.
+
+- **The bar is the top Roblox games, not our own mockup.** Controls are labelled, glossy, bouncy, with sound and badges; each says what it does before it is pressed. An icon-only dark disc fails. Decide per control: labelled button, icon with a persistent word, or world object. Build against `docs/ui/references/README.md` and name the patterns used.
+- **Centred, spaced, fun.** Measure the AbsolutePosition centres of container and icon in Studio; tune negative space on phone landscape; ask "would a 10-year-old want to tap it". Draw icons in code (`DrawnIcons`), never emoji or text glyphs. Keep the dark neon panels, put saturated colour in the blocks inside.
+- **Phone landscape first.** 750x381 (323 px usable) is the binding layout; also measure 401x778 and 1375x1032. Use `scripts/studio/measure-ui.luau` after the first UI change.
+- **Built in code** with `UI.make`; files start `--!nonstrict`; tunables in `Config`.
+- **Visual gate:** `ui-reviewer` with the contact sheet of the whole screen on three devices, a compare against the mockup render, rubric R1 to R10. A missing Studio means NOT VERIFIED, never skipped.
+- **Lessons that apply (read the rows):** 2026-11-03 HUD overlaps and "does not look like the mockup"; 2026-11-04 balance readout and stacked buttons, tooltips, tick as sticker, plate hierarchy, door labels, Style menu rail, games share one art system, battle screen one decision per state; 2026-11-02 overlap audit on every state, negative-space pass, plus button beside every ticket count, frame contrasts with its fill.
+
+Lessons (read the rows in `docs/quality-lessons.md`): 2026-11-04 row 58 "games share one art system; objectives clear in five seconds; a distinct hero visual"; 2026-11-04 tooltips and plate hierarchy; 2026-11-03 HUD overlaps and "does not look like the mockup"; 2026-11-02 overlap audit on every state and negative-space pass.
+Correction of 2026-11-04 (Daniel): a streak or combo display and a near-miss word only where they suit the game; every scoring event still gets feedback. (The plan's AR-e text says "each game"; this correction wins.)
+
+## Status
+| Step | Done |
+|---|---|
+| Designed (this pack) | [x] 2026-11-04 |
+| Approved by Daniel (in chat) | [x] 2026-11-04 plan D1 to D10 and this ticket split; build held until "go" |
+| Built (commit hash) | [ ] |
+| Code review (docs/reviews/arcade-replay-3d-code.md) | [ ] |
+| Fixes re-reviewed | [ ] |
+| UI checked (`ui-reviewer`, contact sheet on three devices) | [ ] |
+| Economy checked | [ ] not needed: no payout change (AR-i) |
+| Verified by the verifier lane (evidence paths in the ledger) | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [ ] |
+
+## Scope
+Plan section 5, G5 row: billboard sprites (D5), dusk and night stages, HUD from `GameLayout`, Snack Drop moved onto the shared look. Presentation only; `Sim/` untouched.
+
+Order group: E (after arcade-replay-2d). Studio: one stretch. Builder: Sonnet builds; Opus reviews.
+
+## Files this ticket will touch
+- src/client/Games/MountainRacers.luau
+- src/client/Games/SnackDrop.luau
+- art/games/* (read only)
+- tests/specs/racers.spec.luau, snackdrop.spec.luau (read only), gamekit.spec.luau (allow-list must reach empty here)
+Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim first (`python scripts/agent-claims.py claim arcade-replay-3d <paths>`).
+
+## Acceptance criteria
+- [ ] `gamekit.spec` allow-list is empty after this ticket (all seven on the kit).
+- [ ] `replaycontract` checksums unchanged; one round each, Results score equals the game's own score.
+
+## Test plan
+| Acceptance criterion | Layer | Test id or command | Evidence path | Status |
+|---|---|---|---|---|
+| AR-a final | L1 | `lune run tests/run gamekit` with an empty allow-list | `docs/reviews/arcade-replay-3d-*.md` | todo |
+| AR-g | L1/L4 | `replaycontract`, `racers`, `snackdrop`; one round each | `docs/reviews/arcade-replay-3d-*.md` | todo |
+
+## Hand-off
+- Done:
+- Unverified:
+- Files held:
+- Next session needs:
+- Outstanding items:
+
+## Verdict
+Ready to dispatch when Daniel says go. Order and groups are in `docs/product/progress.md`.

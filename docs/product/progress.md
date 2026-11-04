@@ -15,7 +15,7 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 
 ## Next
 
-1. **Pilot wave: arcade games refresh** (`docs/cards/arcade-games-refresh.md`). Intake done (R-0024, R-0028, R-0029 `clarified`). Next: tickets (K1, ART2, K2, G3, G4, G5), plan to Daniel, his "go", dispatch. R-0027 (more games) comes through the kit.
+1. **Pilot wave: arcade games refresh.** Intake done (R-0024, R-0028, R-0029 `clarified`, now `ticketed`). Six tickets, packs `docs/cards/arcade-*.md`: `arcade-kit` and `arcade-art2` (group A, parallel), then `arcade-hud-juice` (B), `arcade-live-finish` (C), `arcade-replay-2d` (D, Risk high), `arcade-replay-3d` (E, Risk high). K2's designer brief is `docs/ui/arcade-hud-juice.md`. Build HELD until Daniel says go; dispatch plan shown in chat. R-0027 (more games) comes through the kit.
 2. **Verifier wave for the debt of 2026-11-04:** R-0004, R-0006, R-0020 (UI gate never run), R-0015 (`door-clearance.luau` on the saved venue), R-0021, R-0022 (rehearsal). One verifier session, one Studio stretch per group.
 3. `arena-crowd-diversity` (R-0013) is approved and not started.
 
@@ -33,3 +33,7 @@ Daniel's open tasks and the batch's leftovers are Backlog cards 104 and 111 to 1
 
 - Requests that went to sessions as direct briefs have no card pack of their own; their tickets point at the batch pack or a report (`retrofit` in the ledger). The roof and the arcade floor need real packs if touched again.
 - Most of Daniel's words are known only as the pack's one-line summaries or the quotes in the lessons rows; `verbatim: false` marks those. From now on intake records his message as sent.
+
+## PO kit additions (2026-11-04)
+
+R-0030 hand-off note, R-0031 Studio queue (`studio-lock.py status`), R-0032 hub and spoke are built (`dab531a`, pack `docs/cards/po-kit-handoff-queue-hubspoke.md`) and wait for the verifier.
