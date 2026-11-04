@@ -27,7 +27,7 @@ local AuraTags = {}
 
 local A = Config.Aura
 local T = A.Tag
-local WORD = T.Word -- the cartoon word "AURA" beside the number
+local WORD = T.Word -- the small cartoon word "AURA" after the score
 local player = Players.LocalPlayer
 
 -- The tier colours (Mist, Cyan, Lime, Purple, Magenta): tokens only, shared with the HUD chip.
@@ -40,10 +40,13 @@ end
 type Slot = {
 	gui: BillboardGui,
 	plate: CanvasGroup,
-	stroke: UIStroke,
+	glow: Frame,
+	glowFade: UIGradient,
 	title: TextLabel,
 	number: TextLabel,
 	word: TextLabel,
+	iconHolder: Frame,
+	iconKey: string?,
 	shield: Frame?,
 	id: any?,
 	shape: string?,
@@ -61,6 +64,29 @@ local function make(className: string, props: { [string]: any }, children: { Ins
 	return UI.make(className, props, children)
 end
 
+local function fadeSequence(mid: number, edge: number): NumberSequence
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(edge, mid),
+		NumberSequenceKeypoint.new(1 - edge, mid),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+end
+
+local function glowSequence(mid: number): NumberSequence
+	return fadeSequence(mid, 0.5)
+end
+
+local function fadeGradient(parent: Instance, mid: number, edge: number): UIGradient
+	return make("UIGradient", { Transparency = fadeSequence(mid, edge), Parent = parent })
+end
+
+local function outline(parent: Instance)
+	make("UIStroke", { Color = UI.Colors.Outline, Thickness = T.Outline, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = parent })
+end
+
+-- The plate is not a box: a soft tier-coloured glow and a dark band with faded ends sit behind large outlined lettering (the title on
+-- top, the score below in its own row with a drawn sparkle and the small word AURA). Nothing has a hard rectangular edge.
 local function newSlot(): Slot
 	local gui = make("BillboardGui", {
 		Name = "AuraPlate",
@@ -78,58 +104,65 @@ local function newSlot(): Slot
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(T.Shapes.plain.w, T.Shapes.plain.h),
-		BackgroundColor3 = UI.Colors.Panel,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 1,
 		GroupTransparency = 1,
 		Parent = gui,
-	}, { UI.corner(12) })
-	local stroke = UI.stroke(UI.Colors.Muted, 2)
-	stroke.Parent = plate
+	})
+	local glow = make("Frame", {
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = UI.Colors.Muted,
+		BorderSizePixel = 0,
+		Parent = plate,
+	}, { UI.corner(999) })
+	local glowFade = fadeGradient(glow, T.GlowAlpha, 0.5)
+	local band = make("Frame", {
+		Name = "Band",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0.86, 0, 1, -8),
+		BackgroundColor3 = UI.Colors.Ink,
+		BorderSizePixel = 0,
+		Parent = plate,
+	}, { UI.corner(999) })
+	fadeGradient(band, T.BandAlpha, 0.2)
+	local content = make("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = plate })
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 2),
+		Padding = UDim.new(0, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = plate,
+		Parent = content,
 	})
 	local title = make("TextLabel", {
 		Name = "Title",
 		LayoutOrder = 1,
-		Size = UDim2.new(1, -8, 0, 20),
+		Size = UDim2.new(1, -8, 0, T.TitleRow),
 		BackgroundTransparency = 1,
 		Font = UI.Font,
 		TextSize = T.TitleText,
 		TextColor3 = UI.Colors.Muted,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Visible = false,
-		Parent = plate,
+		ZIndex = 2,
+		Parent = content,
 	})
-	local row = make("Frame", { Name = "Row", LayoutOrder = 2, Size = UDim2.new(1, 0, 0, T.NumberRow), BackgroundTransparency = 1, Parent = plate })
+	outline(title)
+	local row =
+		make("Frame", { Name = "Row", LayoutOrder = 2, Size = UDim2.new(1, 0, 0, T.NumberRow), BackgroundTransparency = 1, ZIndex = 2, Parent = content })
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 6),
+		Padding = UDim.new(0, 4),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = row,
 	})
-	-- The word "AURA" in a bubbly cartoon face (the kit's FredokaOne, a tilt and a thick dark outline), in the tier colour: it replaced the
-	-- flame emoji (Daniel, 2026-11-03).
-	local word = make("TextLabel", {
-		Name = "Word",
-		LayoutOrder = 1,
-		Size = UDim2.fromOffset(0, T.NumberRow),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		Font = UI.Font,
-		Text = "AURA",
-		TextSize = WORD.Text,
-		TextColor3 = UI.Colors.Text,
-		Rotation = -WORD.Tilt,
-		Parent = row,
-	})
-	make("UIStroke", { Color = UI.Colors.Outline, Thickness = WORD.Outline, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = word })
+	local iconHolder =
+		make("Frame", { Name = "Sparkle", LayoutOrder = 1, Size = UDim2.fromOffset(T.Icon, T.Icon), BackgroundTransparency = 1, ZIndex = 2, Parent = row })
 	local number = make("TextLabel", {
 		Name = "Number",
 		LayoutOrder = 2,
@@ -139,9 +172,37 @@ local function newSlot(): Slot
 		Font = UI.Font,
 		TextSize = T.NumberText,
 		TextColor3 = UI.Colors.Text,
+		ZIndex = 2,
 		Parent = row,
 	})
-	return { gui = gui, plate = plate, stroke = stroke, title = title, number = number, word = word, shown = false } :: any
+	outline(number)
+	-- The small cartoon word after the score: it says what the number is without a sentence.
+	local word = make("TextLabel", {
+		Name = "Word",
+		LayoutOrder = 3,
+		Size = UDim2.fromOffset(0, T.NumberRow),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = "AURA",
+		TextSize = WORD.Text,
+		TextColor3 = UI.Colors.Text,
+		Rotation = -WORD.Tilt,
+		ZIndex = 2,
+		Parent = row,
+	})
+	outline(word)
+	return {
+		gui = gui,
+		plate = plate,
+		glow = glow,
+		glowFade = glowFade,
+		title = title,
+		number = number,
+		word = word,
+		iconHolder = iconHolder,
+		shown = false,
+	} :: any
 end
 
 local function slotRow(slot: Slot): Instance
@@ -221,8 +282,8 @@ local function dress(slot: Slot, c: any, shapeName: string)
 	slot.plate.Size = UDim2.fromOffset(shape.w, shape.h)
 	local tier = select(1, AuraRules.tierFor(c.value))
 	local color = AuraTags.tierColor(tier)
-	slot.stroke.Color = if c.own then UI.Colors.White else color
-	slot.number.TextColor3 = color
+	slot.glow.BackgroundColor3 = color
+	slot.glowFade.Transparency = glowSequence(if c.own then T.OwnGlowAlpha else T.GlowAlpha)
 	local text = AuraRules.format(c.value)
 	if slot.number.Text ~= text then
 		slot.number.Text = text
@@ -236,7 +297,15 @@ local function dress(slot: Slot, c: any, shapeName: string)
 		slot.title.TextColor3 = AuraTags.tierColor(AuraLayout.titleTier(c.rung))
 	end
 	slot.word.TextColor3 = color
-	slot.word.TextSize = if shapeName == "compact" then WORD.TextCompact else WORD.Text
+	slot.word.Visible = shapeName ~= "compact"
+	local iconSize = if shapeName == "compact" then T.IconCompact else T.Icon
+	local iconKey = tier .. ":" .. iconSize
+	if slot.iconKey ~= iconKey then
+		slot.iconKey = iconKey
+		slot.iconHolder:ClearAllChildren()
+		slot.iconHolder.Size = UDim2.fromOffset(iconSize, iconSize)
+		DrawnIcons.draw(slot.iconHolder, "aura", iconSize, color)
+	end
 	-- Battles off: a small shield beside the number (others see "no challenge" at a glance).
 	if c.shield and not slot.shield then
 		local holder = make(
