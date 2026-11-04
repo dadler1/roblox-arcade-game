@@ -21,7 +21,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 **This repo's rules win over a skill's rules:**
 - **File headers:** files start with `--!nonstrict`, not the `--!strict` that `roblox-dev-skill` requires. Match the surrounding style.
 - **UI is built in code** with `UI.make`. Rojo doesn't sync `StarterGui`, so don't author UI as Instances in Studio as `roblox-ui` suggests. Follow its layout and quality rules in code.
-- **UI briefs:** `ui-designer` writes the full brief and an HTML mockup to `docs/ui/<slug>.md` and `.html`, never into the Trello card (which gets a short summary and the paths) and not `design/features/…/design.md`. `hangout-ui-style` is the global `design/DESIGN.md`. The final visual gate is `ui-reviewer` with a contact sheet (`docs/workflow.md`, "Visual gate").
+- **UI briefs:** `ui-designer` writes the full brief and an HTML mockup to `docs/ui/<slug>.md` and `.html`, never into the Trello card (which gets a short summary and the paths) and not `design/features/…/design.md`. `hangout-ui-style` is the global `design/DESIGN.md`. Game screens: `docs/ui/arcade-game-style.md` (frame, palette per game, poppy elements P1-P8, mesh-vs-primitive rule, per-game audit). Venue doors, glass, floors, props: `docs/venue-visual-guide.md`. The final visual gate is `ui-reviewer` with a contact sheet (`docs/workflow.md`, "Visual gate").
 - **Planning and tracking** use the Trello workflow below. Ignore references to `roblox-to-issues`, `roblox-triage`, `ROADMAP.md` and `roblox-liveops-roadmap`.
 - **Skills that are referenced but not installed:**
   - for `roblox-performance-optimization`, use `rbx-perf-profiling` and `roblox-dev-skill`

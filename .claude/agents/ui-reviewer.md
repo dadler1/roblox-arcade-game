@@ -43,6 +43,8 @@ You review UI for Board Game Hangout. You **report**; you don't fix, and you nev
 | R9 | Numbers that must hold | each line of the brief's list measured and met |
 | R10 | Words and Immersion | word count within the budget (`hangout-ui-style`: over by 25% is a Major, a column of text-only rows a Major); the cover-the-words test passes; one hero visual that is art |
 
+Game screens are also scored 0-2 on the eight elements in `docs/ui/arcade-game-style.md` section 7 (under 10/16 or any 0 fails); venue work uses the V1-V8 checklist in `docs/venue-visual-guide.md` section 5.
+
 Then score the **U1 to U12 and S1 to S8** lines of the Usability and consistency rubric in `hangout-ui-style` for each screen and state, and open two or three reference screens (the brief names them; else the HUD, the shop, the results) at the same device and compare them side by side with the new screen.
 
 **4. NOT VERIFIED.** The gate needs Studio (Part 2). If Studio, the lock or the screenshots are unavailable, or any rubric line could not be measured, the verdict is **NOT VERIFIED** (never "ship"), the report lists what was not checked and why, and the card cannot be ticked done in the pack's status table until a later run has verified it. A code-only review (Part 1) can say "fix first" but never "ship" on a card that changes what a player sees.
