@@ -70,8 +70,19 @@ Game screens, the game shell and results panels use only these parts:
 - **`UI.bezel(panel, gameType)`:** the dark arcade frame in the game's identity colour (`UI.GameColors`). This is the only place neon is allowed on a game screen.
 - **`UI.pill(parent, icon, value)`:** a rounded readout for score, lives or time; returns `{ frame, set }`. In a shell, use `shell:addPill(icon, value)`; with pills the status line moves to the footer.
 - **`UI.countdown(parent, n, onDone)`:** the 3-2-1-GO.
+- **`UI.closeButton(parent, opts)`:** the X of every dismissible surface (see "Every optional surface has an X").
 - **`UI.icon(name, size)`:** reads `src/client/Icons.luau`: an uploaded white PNG (`id`) or, until it is uploaded, a glyph. The set: ticket, heart, star, timer, trophy, pause, close, play, arrow, up, sound, help, flag, flame, spinner. Never use an emoji directly in a screen; add it to `Icons`.
 - **Results panel:** a big number beside the ticket icon, one primary button, the rest quiet.
+
+## Every optional surface has an X (added 2026-11-03: Daniel, "every optional widget needs an exit button, because I don't always want to reach for a button in the top corner")
+**Rule: every panel, menu, modal, card, banner or pop-up that a player can open or dismiss carries a visible X at its own top-right corner**, so nobody has to travel to a button at the edge of the screen to put it away.
+- **One helper:** `UI.closeButton(parent, { onClick, name?, inset?, position? })` (numbers in `src/shared/CloseLayout.luau`). A red round cap with the `close` icon, 44 px, `CloseLayout.Inset` (4) from the parent's top and right edges (`inset = 0` inside a parent that is already padded, such as `UI.panel` or a cabinet panel's content), the shared `BrickPop` tap sound and the kit's press pop. Never draw an X from a text glyph (`✕`, `×`, `X`) and never build a one-off close button.
+- **Keep clear of it:** a title, heading or line in the same top row is `CloseLayout.headerWidth(...)` wide at most (use `UDim2.new(1, -CloseLayout.reserve(inset), ...)`); a button that sits beside it is at least `CloseLayout.Gap` (8) to its left. Never put another control in that corner.
+- **It does what the surface's own "no" does:** closing a panel, "No thanks" on a challenge, "Cancel" on a wait, "dismiss for now" on a banner. It never commits an action, never claims a reward, and is never the only way out of a forced choice.
+- **Also allowed:** swipe up on a top banner. Tap-away is for toasts only.
+- **Exceptions are listed, with the reason, in the card's UI brief** (`docs/ui/dismiss-x.md` is the audit): a surface that must not be dismissed (mid-match screens, a forced confirmation, a reward being settled, a wheel while it spins: the X is disabled with `UI.setArcadeEnabled`), a notice that clears itself in about 4 s or less and offers no action (plain toasts), and a surface whose labelled in-card button already is the exit (Leave, Done).
+- **Tournament and other banners** sit in the top slot right under the doors row; toasts and hints drop below a banner (`Doors.setTopExtra`); they hide themselves when what they announce is over and respect `UI.reducedMotion()`.
+- **Checks:** `tests/specs/closelayout.spec.luau` (geometry and "uses UI.closeButton"), the surface's layout spec, and `overlap-audit.luau` (the X is tagged with the attribute `CloseButton`).
 
 ## Touch and layout
 - **Tap targets are at least 44 px** on the shortest side on phones, with at least 8 px between them.

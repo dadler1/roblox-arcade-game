@@ -86,12 +86,8 @@ local function window(title: string, maxSize: Vector2, trim: Color3?): (Frame, F
 		TextColor3 = UI.Colors.White,
 		Parent = tab,
 	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
-	UI.arcadeButton(content, {
-		name = "Close",
-		icon = "close",
-		size = Config.UIKit.MinTap,
-		role = "danger",
-		position = UDim2.new(1, -Config.UIKit.MinTap, 0, 0),
+	UI.closeButton(content, {
+		inset = 0, -- the content already sits 12 px inside the panel
 		onClick = function()
 			Menus.close()
 		end,

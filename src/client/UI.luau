@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local CloseLayout = require(game.ReplicatedStorage.Shared.CloseLayout)
 local Icons = require(script.Parent.Icons)
 local Palette = require(game.ReplicatedStorage.Shared.VenuePalette)
 
@@ -579,6 +580,51 @@ local arcade = require(script.Parent.UIArcade)(UI)
 UI.neonTrim = arcade.neonTrim
 UI.bulbs = arcade.bulbs
 UI.arcadeButton = arcade.arcadeButton
+
+-- The one Close (X) button of every panel, card and banner a player can dismiss (hangout-ui-style, "Every optional surface has
+-- an X"): a red round cap with the `close` icon, 44 px, at `parent`'s top-right corner (shared/CloseLayout holds the numbers), a
+-- soft pop on tap like the other buttons. opts: onClick, name (default "Close"), inset (px from the corner, default
+-- CloseLayout.Inset), position (overrides the corner, for a title plate). Headers beside it keep CloseLayout.reserve() free.
+function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
+	local inset = opts.inset or CloseLayout.Inset
+	local button = UI.arcadeButton(parent, {
+		name = opts.name or "Close",
+		icon = "close",
+		size = CloseLayout.size(),
+		role = "danger",
+		anchorPoint = Vector2.new(1, 0),
+		position = opts.position or UDim2.new(1, -inset, 0, inset),
+	})
+	button:SetAttribute("CloseButton", true)
+	-- The X is drawn, not typed: two crossed rounded bars centred on the cap (a font glyph centres by its metrics, not the cap's).
+	local glyph = button:FindFirstChild("Icon")
+	if glyph then
+		glyph:Destroy()
+	end
+	local armLength = math.floor(CloseLayout.size() * 0.5)
+	for i, angle in { 45, -45 } do
+		UI.make("Frame", {
+			Name = "Arm" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(armLength, 5),
+			Rotation = angle,
+			BackgroundColor3 = UI.Colors.White,
+			BorderSizePixel = 0,
+			Active = false,
+			Parent = button,
+		}, { UI.corner(3) })
+	end
+	button.Activated:Connect(function()
+		if button.Active then
+			require(script.Parent.Sfx).play("BrickPop", 0.3, 1.2) -- the same pop every kit button makes
+			if opts.onClick then
+				opts.onClick()
+			end
+		end
+	end)
+	return button
+end
 UI.setArcadeEnabled = arcade.setArcadeEnabled
 UI.ticketStub = arcade.ticketStub
 UI.cabinetPanel = arcade.cabinetPanel

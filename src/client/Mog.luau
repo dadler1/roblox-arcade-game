@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local AuraRules = require(Shared.AuraRules)
+local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
@@ -108,7 +109,8 @@ local function clearPanel()
 end
 
 -- A card sitting at the bottom centre: a heading, a line and a row of buttons.
-local function makeCard(heading: string, line: string, height: number): Frame
+-- `onClose` is what the card's X does: the same as its quiet button (No thanks, Cancel, Done).
+local function makeCard(heading: string, line: string, height: number, onClose: (() -> ())?): Frame
 	clearCard()
 	-- A phone held upright has its thumb corners at the bottom (jump, thumbstick): the card sits in the middle there, never over them.
 	local camera = workspace.CurrentCamera
@@ -121,11 +123,21 @@ local function makeCard(heading: string, line: string, height: number): Frame
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
 	}, { UI.corner(16), UI.stroke(UI.Colors.Border, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(460, 400) }) })
-	UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 30), Text = heading, TextColor3 = UI.Colors.Text, MaxTextSize = 26, Parent = frame })
+	UI.label({
+		Name = "Heading",
+		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 30),
+		Text = heading,
+		TextColor3 = UI.Colors.Text,
+		MaxTextSize = 26,
+		MinTextSize = Config.UIKit.MinText,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = frame,
+	})
+	UI.closeButton(frame, { inset = 0, onClick = onClose or clearCard })
 	UI.label({
 		Name = "Line",
 		Position = UDim2.fromOffset(0, 38),
-		Size = UDim2.new(1, 0, 0, 24),
+		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 24), -- clear of the X, like the heading
 		Text = line,
 		Font = UI.BodyFont,
 		MaxTextSize = 20,
@@ -201,7 +213,11 @@ local function showIncoming(msg: any)
 	local warp = Config.MogCutscene.WarpEnabled
 	-- The stake line (what a win can move, friends only) is on the card before Accept (policy PA-2.1); the server sends it only while a take is on.
 	local stake = if type(msg.stake) == "string" then msg.stake else nil
-	local frame = makeCard(msg.name .. " wants an aura battle", "", (if warp then 168 else 136) + (if stake then STAKE_HEIGHT else 0))
+	local function decline()
+		Net.event("MogRespond"):FireServer(msg.from, false)
+		clearCard()
+	end
+	local frame = makeCard(msg.name .. " wants an aura battle", "", (if warp then 168 else 136) + (if stake then STAKE_HEIGHT else 0), decline)
 	local line = frame:FindFirstChild("Line") :: TextLabel
 	countdown(line, msg.seconds, "Answer in %ds")
 	if warp then
@@ -233,10 +249,7 @@ local function showIncoming(msg: any)
 		{
 			role = "quiet",
 			text = "No thanks",
-			onClick = function()
-				Net.event("MogRespond"):FireServer(msg.from, false)
-				clearCard()
-			end,
+			onClick = decline,
 		},
 	})
 end
@@ -244,7 +257,11 @@ end
 local function showOutgoing(msg: any)
 	Mog.closeMenu()
 	local stake = if type(msg.stake) == "string" then msg.stake else nil
-	local frame = makeCard("Waiting for " .. msg.name, "", 136 + (if stake then STAKE_HEIGHT else 0))
+	local function cancel()
+		Net.event("MogLeave"):FireServer()
+		clearCard()
+	end
+	local frame = makeCard("Waiting for " .. msg.name, "", 136 + (if stake then STAKE_HEIGHT else 0), cancel)
 	countdown(frame:FindFirstChild("Line") :: TextLabel, msg.seconds, "%ds")
 	if stake then
 		stakeLine(frame, stake, 70)
@@ -253,10 +270,7 @@ local function showOutgoing(msg: any)
 		{
 			role = "quiet",
 			text = "Cancel",
-			onClick = function()
-				Net.event("MogLeave"):FireServer()
-				clearCard()
-			end,
+			onClick = cancel,
 		},
 	})
 end
@@ -505,20 +519,17 @@ local function showOver(msg: any)
 		})
 	end
 	table.insert(specs, { role = if msg.canRematch then "quiet" else "primary", text = "Done", onClick = clearCard })
-	buttonRow(frame, specs)
 	if msg.canReport then
-		UI.chunkyButton(frame, {
+		-- in the button row, not in the card's top corner: that corner is the X's
+		table.insert(specs, {
 			role = "quiet",
 			text = "Report",
-			anchorPoint = Vector2.new(1, 0),
-			position = UDim2.fromScale(1, 0),
-			size = UDim2.fromOffset(96, 44),
-			maxTextSize = 20,
 			onClick = function()
 				Mog.openReport(opponent.id)
 			end,
 		})
 	end
+	buttonRow(frame, specs)
 	task.delay(25, function()
 		if card == frame then
 			clearCard()
@@ -540,9 +551,15 @@ function Mog.openReport(userId: number)
 		ZIndex = 5,
 		Parent = gui,
 	}, { UI.corner(16), UI.stroke(UI.Colors.Bad, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(440, 200) }) })
-	UI.label({ Size = UDim2.new(1, 0, 0, 30), Text = "Report this player for…", MaxTextSize = 24, ZIndex = 5, Parent = frame })
+	UI.label({
+		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 30),
+		Text = "Report this player for…",
+		MaxTextSize = 24,
+		ZIndex = 5,
+		Parent = frame,
+	})
 	local row = UI.make("Frame", {
-		Position = UDim2.fromOffset(0, 40),
+		Position = UDim2.fromOffset(0, 56), -- under the X, which is 44 px tall
 		Size = UDim2.new(1, 0, 0, 48),
 		BackgroundTransparency = 1,
 		ZIndex = 5,
@@ -562,6 +579,12 @@ function Mog.openReport(userId: number)
 		})
 		b.ZIndex = 5
 	end
+	UI.closeButton(frame, {
+		inset = 0,
+		onClick = function()
+			frame:Destroy()
+		end,
+	}).ZIndex = 5
 	UI.chunkyButton(frame, {
 		role = "quiet",
 		text = "Cancel",
@@ -685,21 +708,22 @@ buildMenu = function()
 	clear(menu)
 	local frame = UI.panel(gui, "MogMenu", Vector2.new(480, 560))
 	menu = frame
-	UI.label({ Size = UDim2.new(1, -54, 0, 36), Text = "Aura Battles", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = frame })
-	UI.chunkyButton(frame, {
-		role = "secondary",
-		icon = "close",
-		text = "",
-		anchorPoint = Vector2.new(1, 0),
-		position = UDim2.fromScale(1, 0),
-		size = UDim2.fromOffset(44, 44),
+	UI.label({
+		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 36),
+		Text = "Aura Battles",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 30,
+		Parent = frame,
+	})
+	UI.closeButton(frame, {
+		inset = 0,
 		onClick = function()
 			Mog.closeMenu()
 		end,
 	})
 	local list = UI.make("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 46),
-		Size = UDim2.new(1, 0, 1, -46),
+		Position = UDim2.fromOffset(0, 52), -- 8 px under the X
+		Size = UDim2.new(1, 0, 1, -52),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,

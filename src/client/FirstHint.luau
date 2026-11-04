@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
+local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
@@ -123,7 +124,7 @@ local function buildLine()
 	textLabel = UI.label({
 		Name = "Text",
 		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -62, 1, 0),
+		Size = UDim2.new(1, -(12 + CloseLayout.reserve()), 1, 0), -- clear of the X
 		Text = "",
 		TextScaled = false,
 		TextSize = if workspace.CurrentCamera.ViewportSize.X >= 600 then 20 else 16,
@@ -132,21 +133,13 @@ local function buildLine()
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = frame,
 	})
-	-- Quiet x: skips the hint for this session.
-	local close = UI.button({
-		Name = "Dismiss",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -4, 0.5, 0),
-		Size = UDim2.fromOffset(Config.UIKit.MinTap, Config.UIKit.MinTap),
-		Text = "×",
-		BackgroundTransparency = 1,
-		TextColor3 = UI.Colors.Muted,
-		MaxTextSize = 30,
-		Parent = frame,
-	}, function()
-		dismissed = true
-	end)
-	close.AutoButtonColor = false
+	-- The X: skips the hint for this session.
+	UI.closeButton(frame, {
+		name = "Dismiss",
+		onClick = function()
+			dismissed = true
+		end,
+	})
 end
 
 -- The beam and arrow, made once per character and reused.

@@ -13,6 +13,7 @@
 -- added through client/Doors, which places it.
 
 local Shared = game.ReplicatedStorage.Shared
+local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Doors = require(script.Parent.Doors)
@@ -477,7 +478,7 @@ openPanel = function()
 	local frame = UI.panel(panelGui, "GiftPanel", G.PanelMax)
 	panel = frame
 	local title = UI.label({
-		Size = UDim2.new(1, -52, 0, 36),
+		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 36),
 		Text = "Daily gift",
 		TextColor3 = UI.Colors.Accent,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -485,18 +486,9 @@ openPanel = function()
 		Parent = frame,
 	})
 	title.Name = "Title"
-	UI.chunkyButton(frame, {
-		role = "quiet",
-		text = "✕",
-		anchorPoint = Vector2.new(1, 0),
-		position = UDim2.fromScale(1, 0),
-		size = UDim2.fromOffset(44, 44),
-		maxTextSize = 26,
-		onClick = closePanel,
-	}).Name =
-		"Close"
+	UI.closeButton(frame, { inset = 0, onClick = closePanel })
 	local bodyFrame =
-		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46), BackgroundTransparency = 1, Parent = frame })
+		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = frame })
 	panelBody = bodyFrame
 	Sfx.play("BrickPop", 0.4)
 	Net.event("GiftRequest"):FireServer() -- today's gift, even if a new day began while the server was up
@@ -525,7 +517,7 @@ local function showReady()
 		kit.iconTile(frame, "gift", 44)
 		UI.label({
 			Position = UDim2.fromOffset(54, 0),
-			Size = UDim2.new(1, -150, 0.5, 0),
+			Size = UDim2.new(1, -(54 + 86 + CloseLayout.reserve(0)), 0.5, 0),
 			Text = "Gift ready!",
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 20,
@@ -533,7 +525,7 @@ local function showReady()
 		})
 		UI.label({
 			Position = UDim2.new(0, 54, 0.5, 0),
-			Size = UDim2.new(1, -150, 0.45, 0),
+			Size = UDim2.new(1, -(54 + 86 + CloseLayout.reserve(0)), 0.45, 0),
 			Text = "Tap to open",
 			Font = UI.BodyFont,
 			TextColor3 = UI.Colors.Muted,
@@ -544,7 +536,7 @@ local function showReady()
 		})
 		UI.label({
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
+			Position = UDim2.new(1, -CloseLayout.reserve(0), 0.5, 0), -- left of the X
 			Size = UDim2.fromOffset(86, 32),
 			Text = "🎟 +" .. (if view then view.rewards[view.next] else G.Rewards[1]),
 			TextColor3 = UI.Colors.Accent,
@@ -558,6 +550,7 @@ local function showReady()
 			kit.removeToast()
 			openPanel()
 		end)
+		UI.closeButton(frame, { inset = 0, onClick = kit.removeToast }) -- puts the toast away without opening the panel
 		Sfx.play("Point", 0.4)
 		bounceEntry()
 		return G.ReadyToastSeconds

@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
+local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Doors = require(script.Parent.Doors)
@@ -1069,7 +1070,7 @@ openPanel = function()
 	local frame = UI.panel(panelGui, "QuestPanel", Q.PanelMax)
 	panel = frame
 	local title = UI.label({
-		Size = UDim2.new(1, -52, 0, 36),
+		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 36),
 		Text = "Daily goals",
 		TextColor3 = UI.Colors.Accent,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1077,18 +1078,9 @@ openPanel = function()
 		Parent = frame,
 	})
 	title.Name = "Title"
-	UI.chunkyButton(frame, {
-		role = "quiet",
-		text = "✕",
-		anchorPoint = Vector2.new(1, 0),
-		position = UDim2.fromScale(1, 0),
-		size = UDim2.fromOffset(44, 44),
-		maxTextSize = 26,
-		onClick = closePanel,
-	}).Name =
-		"Close"
+	UI.closeButton(frame, { inset = 0, onClick = closePanel })
 	local bodyFrame =
-		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46), BackgroundTransparency = 1, Parent = frame })
+		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = frame })
 	panelBody = bodyFrame
 	Sfx.play("BrickPop", 0.4)
 	Net.event("QuestRequest"):FireServer() -- today's goals, even if a new day began while the server was up

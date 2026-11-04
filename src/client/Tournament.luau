@@ -1,17 +1,20 @@
 --!nonstrict
--- The mog tournament banner (docs/arcade-plan.md section 3c): a card when a
--- sign-up opens (with the pitch line and Join / Not now), then a slim pill with
--- the timer and Join or Leave, then the player's own status through the
--- bracket and the Flex they won. Players who aren't in it see only the card
--- and the pill while sign-up is open; the bracket is on the arena's big screen.
--- Everything shown comes from the server (TournamentState); nothing is typed.
+-- The mog tournament banner (docs/arcade-plan.md section 3c): a compact strip at the top of the screen, right under the doors,
+-- when a sign-up opens (the name, the time left and Join), then a slimmer one-line form with the timer and Join or Leave, then
+-- the player's own status through the bracket and the Flex they won. Players who aren't in it see only the strip while sign-up
+-- is open; the bracket is on the arena's big screen. The strip has an X (and a swipe up) that puts it away until the next
+-- tournament; it hides itself when sign-up closes. Everything shown comes from the server (TournamentState); nothing is typed.
+-- Layout numbers: shared/TournamentLayout (tests/specs/tournamentlayout.spec.luau).
 
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local TournamentLayout = require(Shared.TournamentLayout)
 local Doors = require(script.Parent.Doors)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -26,11 +29,24 @@ local state: any = nil -- the last TournamentState
 local endAt = 0 -- when sign-up closes, on this client's clock
 local expanded = false -- the full card is showing
 local expandToken = 0
+local dismissed = false -- the player put the banner away (X or swipe): until the next tournament or the results
+local lapsed = false -- the sign-up window ran out on this client's clock before the server said so
+local slid = false -- the banner has slid in for this showing
 
 local CARD_SECONDS = Config.Tournament.CardSeconds -- how long the full card stays before it shrinks to the pill
--- The banner's top edge: below the doors, the toasts and the first-steps hint.
+local SWIPE_PX = 24 -- an upward drag this long dismisses the banner
+local SLIDE_SECONDS = 0.15
+
+-- The banner's top edge: the top slot, right under the doors row. Toasts and the first-steps hint drop below the banner while it
+-- shows (Doors.setTopExtra), so nothing stacks on it.
 local function bannerTop(): number
-	return Doors.below() + (Config.Tournament.BannerTop - 70)
+	return Doors.belowDoors()
+end
+
+local function viewport(): { w: number, h: number }
+	local camera = workspace.CurrentCamera
+	local size = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+	return { w = size.X, h = size.Y }
 end
 
 local function clock(seconds: number): string
@@ -44,6 +60,7 @@ local function clearBanner()
 	end
 	banner = nil
 	timerLabel = nil
+	Doors.setTopExtra(0)
 end
 
 local function send(join: boolean)
@@ -60,17 +77,17 @@ local function rewardText(reward: any): string?
 	return "Daily Flex limit reached"
 end
 
--- The one-line text for the pill.
+-- The one-line text for the banner.
 local function lineFor(msg: any, card: boolean?): string
 	if msg.phase == "signup" then
 		local left = clock(endAt - os.clock())
 		if card then
-			return ("Sign-up closes in %s · %d of %d in"):format(left, msg.count, msg.spots)
+			return ("%s · %d/%d in"):format(left, msg.count, msg.spots)
 		end
 		if msg.joined then
-			return ("You're in · %s · %d/%d"):format(left, msg.count, msg.spots)
+			return ("In! %s · %d/%d"):format(left, msg.count, msg.spots)
 		end
-		return ("Aura Tournament · %s · %d/%d in"):format(left, msg.count, msg.spots)
+		return ("Tournament %s · %d/%d"):format(left, msg.count, msg.spots)
 	end
 	local text = msg.status or "The Aura Tournament is on!"
 	local reward = rewardText(msg.reward)
@@ -80,73 +97,164 @@ local function lineFor(msg: any, card: boolean?): string
 	return text
 end
 
-local function frame(height: number): Frame
-	-- On a narrow screen (a phone in portrait) the menu column runs down the left edge, so the
-	-- banner keeps to the right of it; elsewhere it is centred.
-	local camera = workspace.CurrentCamera
-	local narrow = camera ~= nil and camera.ViewportSize.X < 600
-	return UI.make("Frame", {
+-- The player puts the banner away: it slides up and is gone until the next tournament (or the results). Reduced motion: at once.
+local function dismiss()
+	if dismissed or not banner then
+		return
+	end
+	dismissed = true
+	expanded = false
+	expandToken += 1
+	local leaving = banner
+	leaving.Name = "TournamentBannerLeaving" -- the Doors listener leaves it alone
+	banner = nil
+	timerLabel = nil
+	Doors.setTopExtra(0)
+	if UI.reducedMotion() then
+		leaving:Destroy()
+		return
+	end
+	local tween = TweenService:Create(
+		leaving,
+		TweenInfo.new(SLIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ Position = leaving.Position - UDim2.fromOffset(0, leaving.AbsoluteSize.Y + bannerTop()) }
+	)
+	tween.Completed:Once(function()
+		leaving:Destroy()
+	end)
+	tween:Play()
+end
+
+-- Swiping up on the banner dismisses it too (a tap on the X always works). The drag is followed on UserInputService, so it still
+-- counts when the finger leaves the strip; a mouse needs the button held.
+local function enableSwipe(frame: Frame)
+	local tracking: InputObject? = nil
+	local startY = 0
+	local began = frame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			tracking = input
+			startY = input.Position.Y
+		end
+	end)
+	local changed = UserInputService.InputChanged:Connect(function(input)
+		local drag = tracking
+		if not drag then
+			return
+		end
+		local same = input == drag
+			or (
+				drag.UserInputType == Enum.UserInputType.MouseButton1
+				and input.UserInputType == Enum.UserInputType.MouseMovement
+				and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			)
+		if same and startY - input.Position.Y >= SWIPE_PX then
+			tracking = nil
+			dismiss()
+		end
+	end)
+	local ended = UserInputService.InputEnded:Connect(function(input)
+		if input == tracking then
+			tracking = nil
+		end
+	end)
+	frame.Destroying:Once(function()
+		began:Disconnect()
+		changed:Disconnect()
+		ended:Disconnect()
+	end)
+end
+
+-- A challenge card (client/Mog) is a decision with a clock on it: the banner steps aside while it is up rather than lie under it.
+local function stepAside()
+	if banner then
+		local show = player.PlayerGui:FindFirstChild("MogCard", true) == nil
+		banner.Visible = show
+		Doors.setTopExtra(if show then banner.Size.Y.Offset + TournamentLayout.Margin else 0) -- hidden, it keeps no space
+	end
+end
+
+local function place(object: GuiObject, rect: { x: number, y: number, w: number, h: number })
+	object.Position = UDim2.fromOffset(rect.x, rect.y)
+	object.Size = UDim2.fromOffset(rect.w, rect.h)
+end
+
+-- The frame: the layout's banner rect (a strip at the top, under the doors), with the X in its corner.
+local function frame(rects: any): Frame
+	local r = rects.banner
+	local narrow = viewport().w < TournamentLayout.NarrowWidth
+	local f = UI.make("Frame", {
 		Name = "TournamentBanner",
 		AnchorPoint = if narrow then Vector2.new(1, 0) else Vector2.new(0.5, 0),
-		Position = if narrow then UDim2.new(1, -8, 0, bannerTop()) else UDim2.new(0.5, 0, 0, bannerTop()),
-		Size = if narrow then UDim2.new(1, -94, 0, height) else UDim2.new(0.94, 0, 0, height),
+		Position = if narrow then UDim2.new(1, -TournamentLayout.Margin, 0, r.y) else UDim2.new(0.5, 0, 0, r.y),
+		Size = UDim2.fromOffset(r.w, r.h),
 		BackgroundColor3 = UI.Colors.Panel,
+		Active = true, -- takes the swipe, and a tap on it does not fall through to the world
 		Parent = gui,
-	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 2), UI.padding(8), UI.make("UISizeConstraint", { MaxSize = Vector2.new(380, 300) }) })
+	}, { UI.corner(16), UI.stroke(UI.Colors.Accent, 2) })
+	UI.closeButton(f, { onClick = dismiss })
+	enableSwipe(f)
+	if not UI.reducedMotion() and not slid then
+		slid = true
+		local home = f.Position
+		f.Position = home - UDim2.fromOffset(0, r.h + r.y)
+		TweenService:Create(f, TweenInfo.new(SLIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
+	end
+	Doors.setTopExtra(r.h + TournamentLayout.Margin) -- toasts and hints below the banner drop under it
+	return f
 end
 
 local function render()
 	clearBanner()
 	local msg = state
-	if not msg or msg.phase == "idle" then
+	if not msg or msg.phase == "idle" or dismissed or lapsed then
+		slid = false
 		return
 	end
 	local signup = msg.phase == "signup"
+	local view = viewport()
 	if signup and not msg.joined and expanded then
-		-- The full card: the pitch and a clear way in or out.
-		-- The policy's second consent text (PA-2.1): a tournament never moves aura. Shown whenever the take between friends is on.
+		-- The full card: the name, the time left and the count, and a clear way in. The policy's second consent text (PA-2.1): a
+		-- tournament never moves aura. Shown whenever the take between friends is on.
 		local noTake = AuraRules.stakeLine() ~= nil
-		local card = frame(if noTake then 186 else 160)
-		UI.label({ Name = "Heading", Size = UDim2.new(1, 0, 0, 28), Text = "AURA TOURNAMENT", TextColor3 = UI.Colors.Accent, MaxTextSize = 24, Parent = card })
-		timerLabel = UI.label({
+		local rects = TournamentLayout.compute(view, bannerTop(), "card", true, noTake)
+		local card = frame(rects)
+		local heading = UI.label({
+			Name = "Heading",
+			Text = "AURA TOURNAMENT",
+			TextColor3 = UI.Colors.Accent,
+			MaxTextSize = 24,
+			MinTextSize = Config.UIKit.MinText,
+			Parent = card,
+		})
+		heading.TextXAlignment = Enum.TextXAlignment.Left
+		place(heading, rects.heading)
+		local line = UI.label({
 			Name = "Line",
-			Position = UDim2.fromOffset(0, 30),
-			Size = UDim2.new(1, 0, 0, 22),
 			Text = lineFor(msg, true),
 			Font = UI.BodyFont,
 			MaxTextSize = 18,
+			MinTextSize = Config.UIKit.MinText,
 			Parent = card,
 		})
-		UI.label({
-			Name = "Pitch",
-			Position = UDim2.fromOffset(0, 54),
-			Size = UDim2.new(1, 0, 0, 38),
-			Text = msg.pitch,
-			Font = UI.BodyFont,
-			TextColor3 = UI.Colors.Muted,
-			TextWrapped = true,
-			MaxTextSize = 16,
-			Parent = card,
-		})
+		line.TextXAlignment = Enum.TextXAlignment.Left
+		place(line, rects.line)
+		timerLabel = line
 		if noTake then
-			UI.label({
+			local note = UI.label({
 				Name = "NoTake",
-				Position = UDim2.fromOffset(0, 96),
-				Size = UDim2.new(1, 0, 0, 22),
-				Text = "No aura is taken in tournaments.",
+				Text = "No aura is taken.",
 				Font = UI.BodyFont,
 				TextColor3 = UI.Colors.Muted,
 				MaxTextSize = 16,
-				MinTextSize = 16,
+				MinTextSize = Config.UIKit.MinText,
 				Parent = card,
 			})
+			note.TextXAlignment = Enum.TextXAlignment.Left
+			place(note, rects.note)
 		end
-		UI.chunkyButton(card, {
+		local join = UI.chunkyButton(card, {
 			role = "primary",
 			text = "Join",
-			anchorPoint = Vector2.new(0, 1),
-			position = UDim2.fromScale(0, 1),
-			size = UDim2.new(0.5, -4, 0, 44),
 			maxTextSize = 22,
 			onClick = function()
 				send(true)
@@ -154,19 +262,10 @@ local function render()
 				render()
 			end,
 		})
-		UI.chunkyButton(card, {
-			role = "quiet",
-			text = "Not now",
-			anchorPoint = Vector2.new(1, 1),
-			position = UDim2.fromScale(1, 1),
-			size = UDim2.new(0.5, -4, 0, 44),
-			maxTextSize = 22,
-			onClick = function()
-				expanded = false
-				render()
-			end,
-		})
+		join.Name = "Join"
+		place(join, rects.join)
 		banner = card
+		stepAside()
 		return
 	end
 
@@ -180,30 +279,34 @@ local function render()
 	if not signup and not msg.joined and not msg.status then
 		return -- the bracket is on the big screen; nothing to tell this player
 	end
-	local pill = frame(60)
-	timerLabel = UI.label({
+	local rects = TournamentLayout.compute(view, bannerTop(), "pill", button ~= nil)
+	local pill = frame(rects)
+	local line = UI.label({
 		Name = "Line",
-		Size = UDim2.new(1, if button then -100 else 0, 1, 0),
 		Text = lineFor(msg),
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		MaxTextSize = 18,
+		MinTextSize = Config.UIKit.MinText,
 		Parent = pill,
 	})
+	line.TextXAlignment = Enum.TextXAlignment.Left
+	place(line, rects.line)
+	timerLabel = line
 	if button then
-		UI.chunkyButton(pill, {
+		local b = UI.chunkyButton(pill, {
 			role = button.role,
 			text = button.text,
-			anchorPoint = Vector2.new(1, 0.5),
-			position = UDim2.fromScale(1, 0.5),
-			size = UDim2.fromOffset(92, 44),
 			maxTextSize = 22,
 			onClick = function()
 				send(button.join)
 			end,
 		})
+		b.Name = button.text
+		place(b, rects.join)
 	end
 	banner = pill
+	stepAside()
 end
 
 local function onState(msg: any)
@@ -211,10 +314,14 @@ local function onState(msg: any)
 		return
 	end
 	local wasOpen = state ~= nil and state.phase == "signup"
+	local phaseChanged = state == nil or state.phase ~= msg.phase
 	state = msg
+	lapsed = false
 	if msg.phase == "signup" then
 		endAt = os.clock() + (msg.closesIn or 0)
 		if msg.fresh or (not wasOpen and not msg.joined) then
+			dismissed = false -- a new tournament shows again
+			slid = false
 			if msg.fresh then
 				Sfx.play("Collect", 0.6, 1.2)
 			end
@@ -230,9 +337,15 @@ local function onState(msg: any)
 		end
 	else
 		expanded = false
+		if phaseChanged and (msg.phase == "idle" or msg.phase == "results") then
+			dismissed = false -- the champion line and the Flex won are worth seeing; idle resets for the next tournament
+		end
 	end
 	render()
 end
+
+-- Puts the banner away until the next tournament: what the X and the swipe do (Studio checks call it too).
+Tournament.dismiss = dismiss
 
 -- True while the full sign-up card is up (not the slim pill): reward toasts wait for it.
 function Tournament.cardOpen(): boolean
@@ -249,6 +362,16 @@ function Tournament.start()
 		if shown then
 			shown.Position = UDim2.new(shown.Position.X.Scale, shown.Position.X.Offset, 0, bannerTop())
 		end
+		-- a toast that was already up when the banner arrived (or went) moves to the slot below it
+		local toasts = player.PlayerGui:FindFirstChild("Toasts")
+		if toasts then
+			for _, name in { "Toast", "QuestToast" } do
+				local toast: any = toasts:FindFirstChild(name)
+				if toast then
+					toast.Position = UDim2.new(toast.Position.X.Scale, toast.Position.X.Offset, 0, Doors.below())
+				end
+			end
+		end
 	end)
 	Net.event("TournamentState").OnClientEvent:Connect(onState)
 	-- Rotating the device or resizing the window re-lays the banner out.
@@ -256,12 +379,21 @@ function Tournament.start()
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(render)
 	end
-	-- The timer counts down on this client between server pushes.
+	-- The timer counts down on this client between server pushes; a sign-up that ran out hides its banner even if the next push is late.
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
-			if timerLabel and timerLabel.Parent and state and state.phase == "signup" then
-				timerLabel.Text = lineFor(state, expanded and not state.joined)
+			stepAside()
+			if state and state.phase == "signup" then
+				if os.clock() > endAt + 1 then
+					if not lapsed then
+						lapsed = true
+						expanded = false
+						render()
+					end
+				elseif timerLabel and timerLabel.Parent then
+					timerLabel.Text = lineFor(state, expanded and not state.joined)
+				end
 			end
 		end
 	end)

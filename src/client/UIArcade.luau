@@ -543,10 +543,7 @@ return function(UI)
 				panel:Destroy()
 			end
 		end
-		parts.close = Arcade.arcadeButton(
-			plate,
-			{ name = "Close", icon = "close", size = kit.MinTap, role = "quiet", position = UDim2.new(1, -kit.MinTap - 4, 0, 2), onClick = close }
-		)
+		parts.close = UI.closeButton(plate, { position = UDim2.new(1, -4, 0, 2), onClick = close })
 		local rightEdge = kit.MinTap + 12
 		if opts.tickets then
 			parts.stub =
