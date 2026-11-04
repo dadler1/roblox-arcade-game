@@ -21,6 +21,7 @@
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local VenueLayout = require(script.Parent:FindFirstChild("VenueLayout") or game.ReplicatedStorage.Shared.VenueLayout)
 local SkyClimbPlan = require(script.Parent:FindFirstChild("SkyClimbPlan") or game.ReplicatedStorage.Shared.SkyClimbPlan)
+local SeatPlan = require(script.Parent:FindFirstChild("SeatPlan") or game.ReplicatedStorage.Shared.SeatPlan)
 
 local WestWingPlan = {}
 
@@ -34,11 +35,11 @@ WestWingPlan.Budgets = {
 	SkyClimb = { parts = 210, lights = 2 },
 	BackHall = { parts = 60, lights = 1 },
 }
-WestWingPlan.WingBudget = { parts = 850, lights = 9 }
 -- The dance floor's slab (layout coordinates) and the stage deck's top, read by DancePlan so the dancers stand on the floor the plan builds.
 WestWingPlan.DanceFloor = { x0 = -192, x1 = -140, z0 = -58, z1 = 2 }
 WestWingPlan.StageTop = 4 -- the deck's top (the DJ stands on it)
 WestWingPlan.DJBoothAt = { x = -231.2, z = -28 } -- the booth mesh's stamp point; it faces +x, into the room
+WestWingPlan.WingBudget = { parts = 850, lights = 9 }
 WestWingPlan.LandmarkBudget = { parts = 90, lights = 0 }
 WestWingPlan.GuiBudget = 3 -- SurfaceGuis (the venue was at 87 of 90)
 
@@ -149,10 +150,18 @@ end
 local function mesh(plan: any, id: string, template: string, x: number, y: number, z: number, yaw: number, height: number, extra: any?): any
 	local k = WestWingPlan.Kit[template]
 	assert(k, "WestWingPlan: no kit entry for " .. template)
+	-- A couch or pouf is sized for the tallest avatar and carries its seats (SeatPlan), whatever height the caller asked for.
+	local size = SeatPlan.size(template)
+	if size then
+		height = size.height
+	end
 	local f = height / k.h
 	local m = { id = id, template = template, group = curGroup, zone = curZone, x = x, y = y, z = z, yaw = yaw, height = height, w = k.w * f, d = k.d * f }
 	for key, v in extra or {} do
 		m[key] = v
+	end
+	if size then
+		m.seats = SeatPlan.placeSeats(template, x, y, z, yaw)
 	end
 	table.insert(plan.meshes, m)
 	if not m.hung and not m.noFoot then

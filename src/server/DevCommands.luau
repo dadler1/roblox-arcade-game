@@ -30,6 +30,7 @@
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("tournament", "auto")      -- ...and plays your own matches to the champion with server-made picks ("result", "rebind")
 --   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
+--   dev:Invoke("dance")                   -- JSON: the Show Lounge's DJ and dancers (rigs, parts, anchored, colliding); ("dance", "restart") builds them again
 --   dev:Invoke("regulars", "stats")       -- JSON: corners, dropped, spots per game, places, rigs, walking, animated, parts, looks matched
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
 --   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
@@ -53,6 +54,7 @@ local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
+local DanceService = require(script.Parent.DanceService)
 local DataService = require(script.Parent.DataService)
 local FirstSteps = require(game.ReplicatedStorage.Shared.FirstSteps)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
@@ -327,6 +329,14 @@ function commands.regulars(action: any?)
 	return RegularService.describe()
 end
 
+-- ("dance"): JSON facts about the Show Lounge's DJ and dancers. ("dance", "restart"): builds them again.
+function commands.dance(action: any?)
+	if action == "restart" then
+		return DanceService.devRestart()
+	end
+	return HttpService:JSONEncode(DanceService.stats())
+end
+
 -- ("tournament", "go"): opens sign-up, joins you and closes it, so the bracket starts.
 -- Also "open", "join", "close" and "state" (the default).
 -- "auto" plays the bracket to a champion; "rebind" finds the arena again after a cutover; "result" is a JSON summary.
@@ -467,6 +477,7 @@ function commands.audit()
 		wheel = wheelInfo,
 		pad = padInfo,
 		regulars = { count = regulars, rigs = if folder then #folder:GetChildren() else 0, stats = RegularService.stats() },
+		dancers = DanceService.stats(),
 		tournament = TournamentService.dev("state", nil),
 		problems = problems,
 		ok = #problems == 0,

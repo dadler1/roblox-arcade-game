@@ -15,6 +15,7 @@ local MaterialService = game:GetService("MaterialService")
 
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
+local SeatDress = require(script.Parent:FindFirstChild("SeatDress") or script.Parent.SeatDress)
 local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
 local SurfacePlan = require(script.Parent:FindFirstChild("SurfacePlan") or game.ReplicatedStorage.Shared.SurfacePlan)
@@ -279,6 +280,9 @@ function WestWingDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mode
 			if shell then
 				shell.Name = m.id
 				shell:SetAttribute("Template", m.template)
+				if m.seats then
+					SeatDress.add(shell, m, off)
+				end
 				local solid = WestWingPlan.Collide[m.template] and not m.hung
 				for _, d in shell:GetDescendants() do
 					if d:IsA("BasePart") then

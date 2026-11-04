@@ -357,8 +357,17 @@ return function(t)
 	t.equal("without the kit every template the plan uses is named as missing", #bare.missing, usedCount)
 	local result = Dress.dress(root, ctx, lookup)
 	t.equal("no template is missing", #result.missing, 0)
+	-- The seats of the couches and poufs (SeatPlan, card show-lounge-couches) are parts the dresser adds on top of the plan's own.
+	local seatParts = {}
+	for _, m in plan.meshes do
+		seatParts[m.zone] = (seatParts[m.zone] or 0) + (if m.seats then #m.seats else 0)
+	end
 	for _, zone in Plan.Zones do
-		t.equal(("the dresser builds exactly the planned parts in %s"):format(zone), result.parts[zone], Plan.partCount(plan, zone))
+		t.equal(
+			("the dresser builds exactly the planned parts (and the seats) in %s"):format(zone),
+			result.parts[zone],
+			Plan.partCount(plan, zone) + (seatParts[zone] or 0)
+		)
 		t.equal(("and the lights in %s"):format(zone), result.lights[zone], Plan.lightCount(plan, zone))
 	end
 	local landmarkParts = 0
