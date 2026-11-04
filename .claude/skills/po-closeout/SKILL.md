@@ -1,0 +1,36 @@
+---
+name: po-closeout
+description: Product-owner close-out for Board Game Hangout. Use when a wave's verifier has reported, or when a PO session ends or rotates. Checks every requirement's status against its evidence in the ledger, turns every leftover into its own Backlog ticket under the standing close-out rule, updates progress.md and sends Daniel one digest.
+---
+
+# po-closeout
+
+Goal: leave nothing only in a chat message, report or note, and tell Daniel the truth in one message.
+
+## Steps
+
+1. **Read the verifier's report** (`docs/reviews/<wave>-verify.md`, the table first) and run `python scripts/ledger.py wave <ids>` and `python scripts/ledger.py sweep`.
+2. **Evidence check.** For each requirement in the wave: is `verified` backed by `evidence` paths that exist, `verifiedBy: "verifier"` and a date? Run `lune run tests/run ledger`. A `verified` entry without evidence, or one that you or a builder set, is reset to `built` with a note, and Daniel is told. Do not set `verified` yourself.
+3. **Leftovers.** List every item that is still open: a criterion that failed or was blocked, a requirement still `built` or `ticketed`, a reviewer's outstanding item, a follow-up a session named, a decision Daniel has not made, a task only Daniel can do. **Each becomes its own Backlog ticket** (`docs/workflow.md`, Close-out rule):
+   - check for an existing card first (`trelloSearch`, or `list_by_list` on the Backlog with a small `limit`; never `list_by_board`) and comment on it instead of duplicating;
+   - Daniel's tasks are `Daniel: <task>` with a short description, the numbered steps and a "Done when" line in the first comment;
+   - every card names its pack path or report and the check that closes it (a spec, an audit script, a rehearsal row, a rubric line, or the Studio steps) and the requirement ids;
+   - keep descriptions short (every move echoes them); detail goes in a comment;
+   - a failed criterion also reopens its requirement: status back to `ticketed` with the finding in `notes`.
+   This is Daniel's standing request for Backlog cards only; do not move or close cards.
+4. **Lessons and backups.** Confirm each flaw Daniel flagged has its lessons row and its batch-pack row (rule 6 of `docs/quality-lessons.md`); if the wave changed the venue, confirm the export to `backups/` exists and the fingerprint matches (`scripts/studio/README.md`), else add the Backlog card. Daniel saves and publishes the place; that is a `Daniel:` card.
+5. **Update `docs/product/progress.md`:** what is in flight, what is next, open decisions, the Backlog card ids (also in the notes folder `trello-card-ids.md`). Keep it under 60 lines. Commit `docs/product/` through `commit-lock.py run po -- ... -- <paths>`.
+6. **One digest to Daniel,** in the chat, at most 20 lines, in this order:
+   - the table: requirement id, status before and after, evidence path or "not verified";
+   - what is not verified and why, in plain words;
+   - the decisions waiting for him (each with a recommendation);
+   - the Backlog cards created (names and ids);
+   - the suggested next wave and its cost;
+   - whether to rotate: "this PO session has used about N tokens; start a fresh one with the prompt in `docs/product/README.md`" (rotate after every wave or at about 150k tokens).
+7. **Archive nothing** unless Daniel says yes; offer to archive finished worker sessions in one line.
+
+## Never
+
+- Report a requirement as done because a session said so; the word is `built` until the verifier's evidence exists.
+- Leave an open item only in the digest, a report or progress.md.
+- Write to Trello beyond Backlog cards and comments on existing ones.

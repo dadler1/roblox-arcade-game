@@ -1,0 +1,45 @@
+# Preferences: ui lane
+
+Daniel's standing preferences for screens, HUD, menus, wheels, toasts, results and game screens. The PO reads this page at session start and pastes the **Brief slice** into every ui-lane ticket brief. Daniel's corrections go into the **Corrections log** in the same turn he gives them. Sources: memory notes `ui-bar-top-roblox-games`, `feedback-ui-centred-spaced-fun`, `phone-landscape-first`; rows of `docs/quality-lessons.md` (dated, named below); `hangout-ui-style`.
+
+## Brief slice
+
+Paste this block into a ui-lane brief. Name the lesson rows by date and quote; do not copy their text.
+
+- **The bar is the top Roblox games, not our own mockup.** Controls are labelled, glossy, bouncy, with sound and badges; each says what it does before it is pressed. An icon-only dark disc fails. Decide per control: labelled button, icon with a persistent word, or world object. Build against `docs/ui/references/README.md` and name the patterns used.
+- **Centred, spaced, fun.** Measure the AbsolutePosition centres of container and icon in Studio; tune negative space on phone landscape; ask "would a 10-year-old want to tap it". Draw icons in code (`DrawnIcons`), never emoji or text glyphs. Keep the dark neon panels, put saturated colour in the blocks inside.
+- **Phone landscape first.** 750x381 (323 px usable) is the binding layout; also measure 401x778 and 1375x1032. Use `scripts/studio/measure-ui.luau` after the first UI change.
+- **Built in code** with `UI.make`; files start `--!nonstrict`; tunables in `Config`.
+- **Visual gate:** `ui-reviewer` with the contact sheet of the whole screen on three devices, a compare against the mockup render, rubric R1 to R10. A missing Studio means NOT VERIFIED, never skipped.
+- **Lessons that apply (read the rows):** 2026-11-03 HUD overlaps and "does not look like the mockup"; 2026-11-04 balance readout and stacked buttons, tooltips, tick as sticker, plate hierarchy, door labels, Style menu rail, games share one art system, battle screen one decision per state; 2026-11-02 overlap audit on every state, negative-space pass, plus button beside every ticket count, frame contrasts with its fill.
+
+## Rules Daniel has stated (with dates)
+
+| Date | Rule |
+| --- | --- |
+| 2026-11-02 | Buttons must meet the polish of top Roblox games and tell the player what they do before pressing. Prototype-feeling UI is rejected. |
+| 2026-11-02 | UI looked "colorless and boring", buttons "not fun to press": saturated colour in the blocks, chunky outlines, bounce. |
+| 2026-11-02 | New elements are centred (measured), have appropriate negative space and feel fun for a young audience. |
+| 2026-11-02 | Wherever the ticket count shows there is a plus button to the Robux purchase. |
+| 2026-11-03 | Optional widgets have an exit button; the tournament pop-up sits at the top and is easy to dismiss. |
+| 2026-11-04 | A readout reserves its own box; the number never shrinks below 20 px; 123,456 shows as 123K. |
+| 2026-11-04 | A tooltip says something the label does not, or it does not exist. |
+| 2026-11-04 | Tick, plus and cross are stickers (outlined, filled, rounded), not strokes. |
+| 2026-11-04 | A player plate has a hierarchy: title large on top, score separate below. |
+| 2026-11-04 | Door and sign labels say what the thing does in a child's words ("Battle"). |
+| 2026-11-04 | Menu categories live in a vertical rail; no sideways scrolling. |
+| 2026-11-04 | All arcade games share one art system and one shell; objectives are clear in five seconds. |
+| 2026-11-04 | A battle screen shows one decision at a time (open: the live screen does not yet). |
+
+## Decisions Daniel made (policy calls are his)
+
+- 2026-11-03: the Spin button halo pulses while a first wheel is affordable, an exception to "a prize wheel never pulses" (`docs/ui/hud-doors.md`).
+- Daniel approves mockups with the spec; the visual gate after the build is `ui-reviewer`'s, not his.
+
+## Corrections log
+
+Written by the PO in the turn Daniel gives the correction. Format: date, what he said (short), what changed on this page, requirement id.
+
+| Date | Correction | Change here | Req |
+| --- | --- | --- | --- |
+| 2026-11-04 | (seeded from memory notes and lessons rows) | whole page | none |

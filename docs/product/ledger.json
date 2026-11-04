@@ -1,0 +1,802 @@
+{
+  "schema": 1,
+  "about": "Requirements ledger. See docs/product/README.md. Only the verifier lane sets status verified, and only with evidence.",
+  "statuses": [
+    "new",
+    "clarified",
+    "ticketed",
+    "built",
+    "verified",
+    "wontfix"
+  ],
+  "lanes": [
+    "ui",
+    "venue",
+    "game-design",
+    "economy",
+    "process"
+  ],
+  "nextId": 28,
+  "requirements": [
+    {
+      "id": "R-0001",
+      "date": "2026-11-03",
+      "words": "Lively, varied NPCs walking the arcade",
+      "verbatim": false,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 1",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "24 walkers move through the arcade aisles and are visibly varied",
+          "check": "`npclooks.spec`; rehearsal rows `regulars_*`; `scripts/studio/crowd-preview.luau`"
+        },
+        {
+          "text": "Frame rate holds on a real phone with the walkers",
+          "check": "L4 device run, `docs/phone-test.md`"
+        }
+      ],
+      "tickets": [
+        "arcade-life-crowd"
+      ],
+      "supporting": [
+        "docs/reviews/arcade-life-crowd-rehearsal.md",
+        "docs/reviews/arcade-life-crowd-code.md"
+      ],
+      "evidence": [],
+      "notes": "Words are the batch pack's one-line summary (the original chat is not in the repo). Not verified: phone frame rate (AC27); before/after plaza shots (AC25)."
+    },
+    {
+      "id": "R-0002",
+      "date": "2026-11-03",
+      "words": "The mog arena in the center should be empty if a mogging tournament isn't currently happening. Other individual mogging battles should happen in a private arena session somewhere else, but it should look like the player is idling to other players",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 2",
+      "lane": "game-design",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The central arena is empty unless a tournament is running",
+          "check": "rehearsal row `arena_empty`"
+        },
+        {
+          "text": "A casual battle runs in a private arena and other players see the player idling",
+          "check": "rehearsal rows `standin_present`, `mog_return`; L5 two-client run"
+        },
+        {
+          "text": "Tournaments are watchable in the centre; private battles are not",
+          "check": "L5 two-client run"
+        }
+      ],
+      "tickets": [
+        "aura-private-arena"
+      ],
+      "supporting": [
+        "docs/reviews/aura-private-arena-rehearsal.md"
+      ],
+      "evidence": [],
+      "notes": "Not verified: a real two-player casual battle seen from outside (the rehearsal drives a bot and a stand-in); phone view of the ring."
+    },
+    {
+      "id": "R-0003",
+      "date": "2026-11-03",
+      "words": "Rename mog to aura; the game is \"The Aura Arcade\"",
+      "verbatim": false,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 3",
+      "lane": "game-design",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "No player-facing text says \"mog\"",
+          "check": "`auranames.spec`"
+        },
+        {
+          "text": "The Roblox game title, icon and description say The Aura Arcade",
+          "check": "Daniel renames the place; `docs/launch-checklist.md` 3a"
+        }
+      ],
+      "tickets": [
+        "aura-battles"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Built in text only (ids, remotes, tags and saved keys unchanged). The place still opens as The Mog Arcade; the new name is unchecked on Roblox search and trademarks."
+    },
+    {
+      "id": "R-0004",
+      "date": "2026-11-04",
+      "words": "the aura title and score are one flat compact rectangle; the title should sit above, big, with the score separate",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 4",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The over-head plate shows the title large on top and the score below, readable at 15 and 30 studs",
+          "check": "`ui-reviewer` Part 2 contact sheet, rubric R4 and R7"
+        },
+        {
+          "text": "Aura score and rung titles are server-driven and shown on the plate",
+          "check": "`aurarules.spec`, `auratitles.spec`"
+        }
+      ],
+      "tickets": [
+        "aura-battles"
+      ],
+      "supporting": [
+        "docs/reviews/aura-battles-p3-ui.md"
+      ],
+      "evidence": [],
+      "notes": "Request also covers the aura score and rung titles (pack row 4). The re-review of the P3 Blockers and Majors is not recorded; 750x381 and the +N pulse were not measured."
+    },
+    {
+      "id": "R-0005",
+      "date": "2026-11-04",
+      "words": "the ticket count overlaps the plus button",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 5a",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The ticket readout never overlaps the plus at 5, 6 and 7 digits on phone landscape, phone portrait and desktop",
+          "check": "`scripts/studio/hud-check.luau` and `overlap-audit.luau` with tickets set to 123,456"
+        },
+        {
+          "text": "The number is never below 20 px and 12,450 and 123,456 fit",
+          "check": "`arcadekit.spec`"
+        }
+      ],
+      "tickets": [
+        "hud-overhaul"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Words: the lessons row quotes the overlap; the tens-of-thousands part is in the pack summary. Not verified on three devices in Studio."
+    },
+    {
+      "id": "R-0006",
+      "date": "2026-11-04",
+      "words": "the bottom buttons should be stacked, not side by side",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 5b",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Goals sits above Gift; Gift and Spin share a baseline",
+          "check": "`siblingparity.spec`, `doorlayout.spec`"
+        },
+        {
+          "text": "The whole HUD passes the visual gate at 750x381, 401x778 and 1375x1032",
+          "check": "`ui-reviewer` Part 2 contact sheet"
+        }
+      ],
+      "tickets": [
+        "hud-overhaul"
+      ],
+      "supporting": [
+        "docs/reviews/hud-balance-2-ui.md"
+      ],
+      "evidence": [],
+      "notes": "`hud-balance-2-ui.md` is NOT VERIFIED (no contact sheet, no compare, no overlap audit); the mockup `docs/ui/hud-doors.html` still shows round 1."
+    },
+    {
+      "id": "R-0007",
+      "date": "2026-11-04",
+      "words": "HUD: Spin bigger, with a halo",
+      "verbatim": false,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 5c",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Spin is 108x122 on phone and 150x164 on tablet with a 0.6 Hz halo while a first wheel is affordable",
+          "check": "`ui-reviewer` motion review"
+        },
+        {
+          "text": "The halo has a reduced-motion path and is flash-safe",
+          "check": "`ui-reviewer` motion review; `roblox-policy-compliance` note"
+        }
+      ],
+      "tickets": [
+        "hud-overhaul"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Daniel decided 2026-11-03 that this is an exception to \"a prize wheel never pulses\" (`docs/ui/hud-doors.md`). Words are the pack's summary."
+    },
+    {
+      "id": "R-0008",
+      "date": "2026-11-04",
+      "words": "the check mark just looks like two lines; make it cartoonish",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 5d",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The Daily Gift tick is an outlined cartoon sticker, not a thin stroke, and reads next to its neighbours",
+          "check": "`iconweight.spec`; contact sheet rubric R3 and R7"
+        }
+      ],
+      "tickets": [
+        "hud-overhaul"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Earlier quote (2026-11-03): \"the check mark in the Daily Gift is small and thin\"."
+    },
+    {
+      "id": "R-0009",
+      "date": "2026-11-04",
+      "words": "the hover tooltips just repeat the label and run off the screen",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 5e",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "No tooltip repeats its label or leaves the screen on any of the three devices",
+          "check": "Studio hover test on three devices (no tooltip lister exists yet)"
+        }
+      ],
+      "tickets": [
+        "hud-overhaul"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Removal is in code only; nothing scans tooltips. A spec that lists them is a follow-up."
+    },
+    {
+      "id": "R-0010",
+      "date": "2026-11-04",
+      "words": "the door label 'Arena' is ambiguous",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 5f",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The door says what is behind it in a child's words (now \"Battle\")",
+          "check": "`playtester` first-session pass; `Config.Doors.Words.mog`"
+        }
+      ],
+      "tickets": [
+        "hud-overhaul"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Whether \"Battle\" is clear to a child is Daniel's call."
+    },
+    {
+      "id": "R-0011",
+      "date": "2026-11-04",
+      "words": "the arcade floor has overlapping rectangles at the path corners",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 6",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "No point of the floor lies under two pieces",
+          "check": "`aisleblocks.spec`; `scripts/studio/aisle-overlap-check.luau`"
+        },
+        {
+          "text": "The 8 path corners look clean from above and from 15 studs",
+          "check": "top-down and 15-stud screenshots"
+        }
+      ],
+      "tickets": [
+        "arcade-floor"
+      ],
+      "supporting": [
+        "docs/reviews/arcade-floor-plan.md"
+      ],
+      "evidence": [],
+      "notes": "Not seen by eye: the Studio viewport timed out on every screenshot."
+    },
+    {
+      "id": "R-0012",
+      "date": "2026-11-04",
+      "words": "props look randomly placed: couches clustered together, cushions and couches you cannot sit on, meaningless clouds, unrelated basketball cases",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 7",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Every prop belongs to its room and has a function; every seat is sittable",
+          "check": "`arcadefloor.spec`; `docs/reviews/arcade-floor-props.md` per-prop table"
+        },
+        {
+          "text": "The two code-review Majors are re-reviewed and closed",
+          "check": "`code-reviewer` re-review of `docs/reviews/arcade-floor-code.md`"
+        },
+        {
+          "text": "Each room reads as arranged from an overhead shot",
+          "check": "one overhead screenshot per room"
+        }
+      ],
+      "tickets": [
+        "arcade-floor"
+      ],
+      "supporting": [
+        "docs/reviews/arcade-floor-props.md",
+        "docs/reviews/arcade-floor-code.md"
+      ],
+      "evidence": [],
+      "notes": "The re-review of the Majors (poufs through a wall, budget row) was not found."
+    },
+    {
+      "id": "R-0013",
+      "date": "2026-11-04",
+      "words": "all the crowd members are male",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 8",
+      "lane": "venue",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Every crowd mixes presentation (never below 35% of either) and uses 8 skin tones evenly",
+          "check": "new `crowd.spec` cases from `arena-crowd-diversity`"
+        },
+        {
+          "text": "The new fan meshes are at most 700 triangles each",
+          "check": "triangle count script in the card pack"
+        },
+        {
+          "text": "Before and after crowd look right",
+          "check": "`scripts/studio/crowd-preview.luau`"
+        }
+      ],
+      "tickets": [
+        "arena-crowd-diversity"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Approved: 9 to 10 new fan meshes through generate_mesh. Not started."
+    },
+    {
+      "id": "R-0014",
+      "date": "2026-11-04",
+      "words": "the dance floor is empty and the couches are too small to sit on",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 9",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "The dance floor has a DJ and dancers that dance",
+          "check": "`dance.spec`; rehearsal rows `dance_*` (not written yet); `scripts/studio/dance-check.luau`"
+        },
+        {
+          "text": "Dancers and DJ look right and hold frame rate on a phone",
+          "check": "screenshot; device run"
+        }
+      ],
+      "tickets": [
+        "dance-floor-life"
+      ],
+      "supporting": [
+        "docs/reviews/dance-floor-life-code.md"
+      ],
+      "evidence": [],
+      "notes": "The quote is shared with R-0016. No screenshot (`screen_capture` timed out); rehearsal rows and budget rows not added. R-0026 may remove the Show Lounge that holds the DJ."
+    },
+    {
+      "id": "R-0015",
+      "date": "2026-11-04",
+      "words": "door signs and lintels hang low enough that tall avatars hit them",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 10",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Nothing a player walks under hangs below 8.5 studs and every opening is at least 8 by 8.5",
+          "check": "`doorway.spec`; `scripts/studio/door-clearance.luau` run on the saved venue"
+        },
+        {
+          "text": "Every doorway can be walked with the tallest avatar",
+          "check": "walk-through in Studio"
+        }
+      ],
+      "tickets": [
+        "playtest-feedback-2026-11-04"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "No record that `door-clearance.luau` was run on the saved venue."
+    },
+    {
+      "id": "R-0016",
+      "date": "2026-11-04",
+      "words": "the dance floor is empty and the couches are too small to sit on",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 11",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Every couch and pouf has seats a tall avatar can sit on (23 in the Arcade, 67 in the west wing)",
+          "check": "`seatplan.spec`; `playtester` sit test"
+        },
+        {
+          "text": "The venue backup is current after the west-wing change",
+          "check": "`scripts/studio/README.md` export and fingerprint"
+        }
+      ],
+      "tickets": [
+        "show-lounge-couches"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Quote shared with R-0014. The `show-lounge-couches` status table is still unticked."
+    },
+    {
+      "id": "R-0017",
+      "date": "2026-11-04",
+      "words": "the NPC hats are way too big for their heads",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 12",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Every worn hat is 0.88 to 1.15 head widths wide (hard limit 1.4), back items too",
+          "check": "`wearscale.spec`, `npcrig.spec`; `scripts/studio/hat-audit.luau` extended to back items"
+        }
+      ],
+      "tickets": [
+        "playtest-feedback-2026-11-04"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Hats audited (49 hats, 0 failures); back items are not audited; not seen by eye."
+    },
+    {
+      "id": "R-0018",
+      "date": "2026-11-04",
+      "words": "there are gaps in the roof and between the walls and the roof, so I can see the sky",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 13",
+      "lane": "venue",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "No sky shows through any slab or any wall-to-roof joint",
+          "check": "`roofplan.spec`; `scripts/studio/roof-audit.luau` ray grid and joint audit on the saved venue"
+        },
+        {
+          "text": "The code review's Blocker and Majors are closed and `scripts/check.sh` is green",
+          "check": "`code-reviewer` re-pass on `docs/reviews/full-roof-code.md`"
+        },
+        {
+          "text": "The place is saved and published again with the roof",
+          "check": "Daniel saves and publishes"
+        }
+      ],
+      "tickets": [
+        "full-roof"
+      ],
+      "supporting": [
+        "docs/reviews/full-roof-code.md",
+        "docs/reviews/full-roof-audit.md"
+      ],
+      "evidence": [],
+      "notes": "In progress (uncommitted: RoofPlan, roofplan.spec, roof-audit, roof-apply). The code review is fix first. No card pack yet."
+    },
+    {
+      "id": "R-0019",
+      "date": "2026-11-04",
+      "words": "I only see scoreboards above one game",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 14",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Every station that has a score has a board or a zone board covers it (inventory table)",
+          "check": "`scoreboardplan.spec`; the inventory table in `docs/cards/scoreboards-all.md`"
+        },
+        {
+          "text": "A real two-player match shows on the board; phone landscape and graphics quality 3 are fine",
+          "check": "L5 Studio pass with two players"
+        }
+      ],
+      "tickets": [
+        "scoreboards-all"
+      ],
+      "supporting": [
+        "docs/reviews/scoreboards-all-code.md"
+      ],
+      "evidence": [],
+      "notes": "Air hockey (Bagel Tennis) has a four-faced live board. Snack Drop and Run and Escape banks not walked."
+    },
+    {
+      "id": "R-0020",
+      "date": "2026-11-04",
+      "words": "the Style menu makes me scroll sideways to move between categories",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 15",
+      "lane": "ui",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Categories sit in a vertical rail, no sideways scrolling, and at least two tile rows are visible on phone landscape",
+          "check": "`scripts/studio/style-menu-check.luau` on three devices"
+        },
+        {
+          "text": "The screen passes the visual gate",
+          "check": "`ui-reviewer` contact sheet and compare, re-review"
+        }
+      ],
+      "tickets": [
+        "playtest-feedback-2026-11-04"
+      ],
+      "supporting": [
+        "docs/reviews/style-menu-tabs-ui.md"
+      ],
+      "evidence": [],
+      "notes": "UI gate NOT VERIFIED: lock held by others, no contact sheet, 1 Major (about 1.15 tile rows visible on phone landscape)."
+    },
+    {
+      "id": "R-0021",
+      "date": "2026-11-04",
+      "words": "I could not challenge the NPCs in the new venue",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 16",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "All 24 walkers carry an enabled challenge prompt in the live venue after the walker-clock rewrite",
+          "check": "`regulars.spec`, `tests/scenarios/regulars.scenario.luau`; rehearsal row `regulars_prompts`"
+        },
+        {
+          "text": "An extra can be challenged by hand",
+          "check": "manual challenge of one of the 18 extras"
+        }
+      ],
+      "tickets": [
+        "playtest-feedback-2026-11-04"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "walker-clock rewrote RegularService after the fix; the prompt on an extra is not re-checked."
+    },
+    {
+      "id": "R-0022",
+      "date": "2026-11-04",
+      "words": "the NPCs freeze when I am far from them",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 17",
+      "lane": "venue",
+      "status": "built",
+      "criteria": [
+        {
+          "text": "Every walker moves in all three distance buckets",
+          "check": "`walkclock.spec`; `docs/reviews/walker-clock-studio.md`"
+        },
+        {
+          "text": "No jump larger than speed x dt + 0.5 at the bucket hand-offs",
+          "check": "full rehearsal run, jump counts"
+        }
+      ],
+      "tickets": [
+        "walker-clock"
+      ],
+      "supporting": [
+        "docs/reviews/walker-clock-studio.md",
+        "docs/reviews/walker-clock-code.md"
+      ],
+      "evidence": [],
+      "notes": "AC4 is not met at three hand-offs; the full rehearsal was blocked by Studio's state."
+    },
+    {
+      "id": "R-0023",
+      "date": "2026-11-04",
+      "words": "Lounge guests (sitters and lingerers in the Show Lounge)",
+      "verbatim": false,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 18",
+      "lane": "venue",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Sitters and lingerers occupy the Show Lounge seats",
+          "check": "plan in `docs/cards/show-lounge-couches.md`"
+        }
+      ],
+      "tickets": [
+        "show-lounge-couches"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Not started and possibly moot: R-0026 removes the Show Lounge. Decide with R-0026 first."
+    },
+    {
+      "id": "R-0024",
+      "date": "2026-11-04",
+      "words": "the arcade games feel bland and look unprofessional, and the art is not consistent",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 19",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Every arcade game uses one shell and one art system",
+          "check": "`gameshellrules.spec`, `gamelayout.spec`, `gamekit.spec` (planned)"
+        },
+        {
+          "text": "A child understands each objective in five seconds without reading; each game has a distinct hero visual",
+          "check": "`playtester` pass; `ui-reviewer` contact sheet of all games side by side"
+        }
+      ],
+      "tickets": [
+        "arcade-games-refresh"
+      ],
+      "supporting": [
+        "docs/reviews/games-ui-overhaul-gs0-ui.md"
+      ],
+      "evidence": [],
+      "notes": "In progress: GS0 to GS3 built, image assets uncommitted. The plan is docs/cards/arcade-games-refresh.md (decisions D1 to D10 not yet approved). Pilot card for the PO workflow."
+    },
+    {
+      "id": "R-0025",
+      "date": "2026-11-04",
+      "words": "the aura battle screen is a messy, confusing interface for children",
+      "verbatim": true,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 20",
+      "lane": "ui",
+      "status": "new",
+      "criteria": [
+        {
+          "text": "A battle screen shows one decision per state, a clear clock and who is winning; the cover-the-words test passes",
+          "check": "`ui-reviewer` rubric R4, R9, R10 on every state; contact sheet"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets."
+    },
+    {
+      "id": "R-0026",
+      "date": "2026-11-04",
+      "words": "Remove the Show Lounge, the Jam Rooms and Sky Climb; put a small arcade annex in their place, like the other annexes",
+      "verbatim": false,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 21",
+      "lane": "venue",
+      "status": "new",
+      "criteria": [],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Daniel decided 2026-11-04 (queued behind the roof). Undecided: which annex, what happens to the DJ, dancers, music and the Sky Climb achievement. A `game-designer` card (what stays, moves, goes) and the cost to Daniel come first."
+    },
+    {
+      "id": "R-0027",
+      "date": "2026-11-04",
+      "words": "More arcade games",
+      "verbatim": false,
+      "source": "docs/cards/playtest-feedback-2026-11-04.md row 22",
+      "lane": "game-design",
+      "status": "new",
+      "criteria": [],
+      "tickets": [],
+      "supporting": [
+        "docs/cards/idea-robloxian-slingshot.md"
+      ],
+      "evidence": [],
+      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route."
+    }
+  ],
+  "tickets": {
+    "arcade-life-crowd": {
+      "pack": "docs/cards/arcade-life-crowd.md",
+      "requirements": [
+        "R-0001"
+      ],
+      "retrofit": true
+    },
+    "aura-private-arena": {
+      "pack": "docs/cards/aura-private-arena.md",
+      "requirements": [
+        "R-0002"
+      ],
+      "retrofit": true
+    },
+    "aura-battles": {
+      "pack": "docs/cards/aura-battles.md",
+      "requirements": [
+        "R-0003",
+        "R-0004"
+      ],
+      "retrofit": true
+    },
+    "hud-overhaul": {
+      "pack": "docs/cards/hud-overhaul.md",
+      "requirements": [
+        "R-0005",
+        "R-0006",
+        "R-0007",
+        "R-0008",
+        "R-0009",
+        "R-0010"
+      ],
+      "retrofit": true
+    },
+    "arcade-floor": {
+      "pack": "docs/reviews/arcade-floor-plan.md",
+      "requirements": [
+        "R-0011",
+        "R-0012"
+      ],
+      "retrofit": true,
+      "notes": "No card pack; the plan report stands in. Write a pack if the floor is touched again."
+    },
+    "arena-crowd-diversity": {
+      "pack": "docs/cards/arena-crowd-diversity.md",
+      "requirements": [
+        "R-0013"
+      ],
+      "retrofit": true
+    },
+    "dance-floor-life": {
+      "pack": "docs/cards/dance-floor-life.md",
+      "requirements": [
+        "R-0014"
+      ],
+      "retrofit": true
+    },
+    "show-lounge-couches": {
+      "pack": "docs/cards/show-lounge-couches.md",
+      "requirements": [
+        "R-0016",
+        "R-0023"
+      ],
+      "retrofit": true
+    },
+    "full-roof": {
+      "pack": "docs/reviews/full-roof-code.md",
+      "requirements": [
+        "R-0018"
+      ],
+      "retrofit": true,
+      "notes": "No card pack; the code review stands in. The PO should have the roof card written."
+    },
+    "scoreboards-all": {
+      "pack": "docs/cards/scoreboards-all.md",
+      "requirements": [
+        "R-0019"
+      ],
+      "retrofit": true
+    },
+    "walker-clock": {
+      "pack": "docs/cards/walker-clock.md",
+      "requirements": [
+        "R-0022"
+      ],
+      "retrofit": true
+    },
+    "arcade-games-refresh": {
+      "pack": "docs/cards/arcade-games-refresh.md",
+      "requirements": [
+        "R-0024"
+      ],
+      "retrofit": true
+    },
+    "playtest-feedback-2026-11-04": {
+      "pack": "docs/cards/playtest-feedback-2026-11-04.md",
+      "requirements": [
+        "R-0015",
+        "R-0017",
+        "R-0020",
+        "R-0021"
+      ],
+      "retrofit": true,
+      "notes": "Retro-fit batch pack for requests that went to sessions as direct briefs (no pack of their own)."
+    }
+  }
+}

@@ -1,0 +1,53 @@
+# Product-owner (PO) workflow
+
+A thin layer over `docs/workflow.md`, the agents, the card packs and the quality lessons. It exists because feedback reached sessions as chat briefs: requirements were cut off or misread, "done" meant "a session said so", and nothing tied a request to proof. Approved by Daniel 2026-11-04. The design basis is Anthropic's orchestrator-worker and long-running-harness write-ups, spec-driven development (spec, plan, tasks, tied back) and BMAD story files; cost is why writers are capped and agents report briefly.
+
+## The files
+
+| File | What it is |
+| --- | --- |
+| `ledger.json` | One entry per Daniel request (`R-0001` ...): his words, acceptance criteria with a check each, lane, status, tickets, evidence. Also the ticket table. Checked by `lune run tests/run ledger`; read with `python scripts/ledger.py summary\|sweep\|show\|wave`. |
+| `preferences/<lane>.md` | What Daniel prefers, per lane (ui, venue, game-design, economy, process): a **Brief slice** that goes into briefs, his rules by date, his decisions, a **Corrections log**. |
+| `progress.md` | The hand-over note: in flight, next, open decisions, Backlog card ids. |
+| `ticket-template.md` | The card pack plus requirement ids. |
+| `verifier-brief.md` | The brief for the one verification session per wave. |
+| `.claude/agents/product-owner.md` | The PO's charter. Skills: `po-intake`, `po-tickets`, `po-dispatch`, `po-closeout`. |
+
+Two meanings of "lane" (kept separate): the **product lane** in the ledger and the preferences (`ui`, `venue`, `game-design`, `economy`, `process`) says whose preferences apply; the **verification lane** in a card pack (Fix, Standard, UI, Economy, Risk high; `docs/workflow.md`) says which reviewers run. `docs/ideas/ledger.json` is the unrelated game-ideas intake.
+
+## Statuses and who may set them
+
+| Status | Meaning | Set by |
+| --- | --- | --- |
+| `new` | Recorded in Daniel's words; criteria not agreed | PO (`po-intake`) |
+| `clarified` | Criteria read back and approved by Daniel in chat | PO |
+| `ticketed` | Cited by an approved or drafted ticket (card pack) | PO (`po-tickets`) |
+| `built` | Committed and offline-reviewed; not proven in the engine | PO, after the builder's commit and reviews |
+| `verified` | Every criterion run by the verifier, evidence attached | **Verifier lane only**, with `evidence`, `verifiedBy: "verifier"`, `verifiedOn` |
+| `wontfix` | Daniel dropped it; the reason is in `notes` | PO, on Daniel's word |
+
+Rule from Anthropic's harness: an agent flips the flag only after end-to-end testing. Here, a requirement without an evidence path cannot be `verified` (the spec fails). `python scripts/ledger.py sweep` lists everything not yet verified.
+
+## The flow of one wave (one playtest or one batch)
+
+1. **Intake** (`po-intake`): Daniel talks. The PO reads each request back with criteria and checks, detects cut-off messages and asks. Daniel approves in chat. Nothing starts before that.
+2. **Tickets** (`po-tickets`): one ticket (card pack) per outcome, citing requirement ids, lane and agents assigned; design runs as subagents (`card-pipeline`, `game-designer`, `ui-designer`, `economy-analyst`); Daniel approves design decisions in chat.
+3. **Dispatch** (`po-dispatch`): the PO shows the plan (order, parallelism, files, Studio need, model) and waits for approval. Then one session per build ticket from the session brief template; at most 2 to 3 writers at once, never two on the same files; reviews as subagents. After the approval the wave runs unattended and stops only for decisions.
+4. **Verify**: one verifier session per wave (`verifier-brief.md`) runs each requirement's acceptance checks, in Studio where needed, and is the only role that sets `verified`.
+5. **Close-out** (`po-closeout`): evidence check against the ledger, every leftover becomes its own Backlog ticket (`docs/workflow.md`, Close-out rule), one digest to Daniel.
+
+Trello is a view (Backlog cards under the close-out rule); the ledger and card packs are the source of truth.
+
+## Rotation and the session-start routine
+
+One PO session per wave, or at about 150k tokens (`get_usage`). The PO is disposable because its state is files: before it ends it updates `progress.md` and commits `docs/product/` (through `commit-lock.py`). A fresh PO session starts with this prompt:
+
+> You are the product owner for Board Game Hangout. Read `.claude/agents/product-owner.md` and follow its session-start routine. Then ask me what is on my mind.
+
+The routine (about 10k tokens): `docs/product/progress.md`; `python scripts/ledger.py summary` and `sweep`; the **Brief slice** of the preference pages for the lanes in play (not the whole pages); `python scripts/agent-claims.py status`.
+
+## Limits
+
+- At most 2 to 3 writer sessions at once, none on the same files (claims enforce it, `docs/agent-coordination.md`); one Studio user; Sonnet by default, Opus only for Risk-high tickets; agents return at most 15 lines and write the rest to files.
+- The PO writes no game code, uses no Studio, and never sets `verified`.
+- Daniel's corrections are written to the matching preference page in the same turn he gives them; a flaw he points out also becomes a lessons row with a check (`docs/quality-lessons.md`, rule 2).
