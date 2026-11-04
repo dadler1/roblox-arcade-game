@@ -47,6 +47,20 @@ Sprite names are the keys of `GameAssets.sprite(sheet, name)`. Rects are in `Gam
 | `backdropNight` (256x128) | 100695799976960 | Ink to Plum sky with stars and a skyline | far layer of arcade fields |
 | `floorGrid` (128x64) | 114987893754720 | lit-edge floor grid | near layer of arcade fields |
 
+### ART2 sheets (arcade games refresh, drawn 2026-11-04; NOT uploaded yet, awaiting Daniel's approval of `art/games/arcade2_preview.jpg`)
+
+Seven new sheets, so the ids above stay valid. No asset id yet: `GameAssetData.luau` is regenerated only after the upload (`gameassets.spec` fails on a sheet with no id). Rebuild with `python scripts/art/make_sheets.py hud2 snake2 snacks2 toss2 runner2 racers2 balls2`.
+
+| Sheet | Sprites (rect size) | For |
+| --- | --- | --- |
+| `hud2` | plateScore, plateTime, plateLevel, plateCombo (160x56: coloured plate, pictogram badge, dark number window; label and number are code), bulbRingOn, bulbRingOff (96, near white, tint with ImageColor3) | K2 `GameHud`, turn ring |
+| `snake2` | headUp, headDown, headLeft, headRight, bodyCorner (elbow), tailCurve, goldGlow | Snake |
+| `snacks2` | basket, stunRing, warnRing, stageNight (256x128, no outline) | Snack Drop |
+| `toss2` | swish1, swish2, swish3 (hoop with net frames), crowd (384x64), flameTrail (96x64, points left) | Basket Toss |
+| `runner2` | doorOpen, doorHalf, doorShut, dustPuff, stageRun (256x128) | Run and Escape |
+| `racers2` | skyDusk (256x128), roadStrip (256x64, tiles sideways), speedLines (192x96, white, tintable), boostChevrons, finishBanner (256x96, no text) | Mountain Racers |
+| `balls2` | trailDot1 to trailDot5 (Cream, Sun, Orange, Coral, Magenta), smashStar, levelCard (256x112, empty panel for the text) | Brick Buddies, Bagel Tennis |
+
 ## Per game: which art, and how far it is applied
 
 | Game | Slice | Art used | Status |

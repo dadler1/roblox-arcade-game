@@ -12,7 +12,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, "..", "..", "art", "games")
-ALL = ["common", "boards", "balls", "snake", "snacks", "runner", "racers"]
+ART2 = ["hud2", "snake2", "snacks2", "toss2", "runner2", "racers2", "balls2"]
+ALL = ["common", "boards", "balls", "snake", "snacks", "runner", "racers", "hud2", "snake2", "snacks2", "toss2", "runner2", "racers2", "balls2"]
 
 
 def main(names):
@@ -37,6 +38,16 @@ def main(names):
         preview(img, os.path.join(OUT, name + "_preview.jpg"), 1)
         manifest[name] = {"size": list(img.size), "rects": rects}
         print(name, img.size, len(rects), "sprites")
+    if set(ART2) <= set(names or ALL):
+        from PIL import Image
+
+        ims = [Image.open(os.path.join(OUT, n + "_preview.jpg")) for n in ART2]
+        contact = Image.new("RGB", (1024, sum(i.size[1] for i in ims)))
+        y = 0
+        for im in ims:
+            contact.paste(im, (0, y))
+            y += im.size[1]
+        contact.save(os.path.join(OUT, "arcade2_preview.jpg"), quality=90)
     if not names or "images" in names:
         import images_frames
 

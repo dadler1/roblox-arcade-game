@@ -59,8 +59,8 @@ Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim
 | ids consistent | L1 | `lune run tests/run gameassets` | `docs/reviews/arcade-art2-*.md` | todo |
 
 ## Hand-off
-- Done:
-- Unverified:
+- Done: 39 sprites drawn in 7 new sheets, contact sheets built (`art/games/arcade2_preview.jpg`), `gameassets` passes. Waiting for Daniel's approval; then upload under the Studio lock, ids into `ids.json`, `gen_gameassets.py`.
+- Unverified: never seen in a game screen; Daniel has not approved the look yet (see `docs/reviews/arcade-art2-build.md`).
 - Files held:
 - Next session needs:
 - Outstanding items:
