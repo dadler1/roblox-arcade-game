@@ -28,7 +28,7 @@ Correction of 2026-11-04 (Daniel): a streak or combo display and a near-miss wor
 |---|---|
 | Designed (this pack) | [x] 2026-11-04 |
 | Approved by Daniel (in chat) | [x] 2026-11-04 plan D1 to D10 and this ticket split; build held until "go" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-04, one commit "Arcade kit: ..." (R-0029, R-0024); hash is in the build report to the PO |
 | Code review (docs/reviews/arcade-kit-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (`ui-reviewer`, contact sheet on three devices) | [ ] |
@@ -50,23 +50,23 @@ Order group: A (parallel with arcade-art2). Studio: none. Builder: Sonnet; the r
 Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim first (`python scripts/agent-claims.py claim arcade-kit <paths>`).
 
 ## Acceptance criteria
-- [ ] AR-a [spec] `gamekit.spec` passes for the existing seven via the allow-list and fails for a game missing any registration item (prove with a deliberately failing fixture inside the spec).
-- [ ] AR-g part [spec] `replaycontract.spec` records markers and checksums for Snake, Snack Drop, Basket Toss, Run and Escape and Mountain Racers and passes on today's code.
-- [ ] The checklist and R11 line exist and are linked from `docs/workflow.md`.
+- [x] AR-a [spec] `gamekit.spec` passes for the existing seven via the allow-list and fails for a game missing any registration item (prove with a deliberately failing fixture inside the spec).
+- [x] AR-g part [spec] `replaycontract.spec` records markers and checksums for Snake, Snack Drop, Basket Toss, Run and Escape and Mountain Racers and passes on today's code.
+- [x] The checklist and R11 line exist and are linked from `docs/workflow.md`.
 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| AR-a | L0/L1 | `lune run tests/run gamekit` | `docs/reviews/arcade-kit-*.md` | todo |
-| AR-g part | L1 | `lune run tests/run replaycontract` | `docs/reviews/arcade-kit-*.md` | todo |
-| checklist and R11 | L0 | grep R11 in ui-reviewer.md | `docs/reviews/arcade-kit-*.md` | todo |
+| AR-a | L0/L1 | `lune run tests/run gamekit` | `docs/reviews/arcade-kit-build.md` | pass (213 checks) |
+| AR-g part | L1 | `lune run tests/run replaycontract` | `docs/reviews/arcade-kit-build.md` | pass (65 checks) |
+| checklist and R11 | L0 | grep R11 in ui-reviewer.md | `docs/reviews/arcade-kit-build.md` | pass |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: `src/client/Games/_Template.luau` (compiles, passes the spec's own source rules); `docs/ui/new-arcade-game-checklist.md` (sections A and B are the spec ids, C to F by hand); `tests/specs/gamekit.spec.luau` (audit of every non-cafe game in `Config.GameNames`, per-item ratchet `ALLOW` for the existing seven, fixture proof that dropping any one of the 18 items fails exactly that item, unknown game files fail, checklist and spec cannot drift); `tests/specs/replaycontract.spec.luau` (markers and SHA-256 of the five games' server module, Sim modules, Config tables and Payouts row); R11 in `.claude/agents/ui-reviewer.md`; link in `docs/workflow.md` (Build step, and "R1 to R11"). `scripts/check.sh` passes.
+- Unverified: the **replaycontract part needs the PO's Risk-high review** (Opus `code-reviewer`; I did not review it). Not run: the score-equality check (Results score equals the game's own score, one round each; Studio, AR-g second half), `ui-reviewer` on the template (no Studio), the template inside a real game in Studio. `gamekit` reads the code as text (the sprite, Sfx and registration checks are patterns, not the engine).
+- Files held: released after the commit (claims: the six files above, this pack and `docs/reviews/arcade-kit-build.md`).
+- Next session needs: G3 to G5 each delete their game's `ALLOW` row in the same commit that brings it up to the kit (the spec tells them which items now pass); an X-card that changes a Sim, server module or `Config` row of the five games updates the checksums in `replaycontract.spec` and is Risk high. A new game's sheet is named like the game (first letter lower case) and holds rects `hero`, `target`, `hazard`, `effect`; ART2 and K2 should keep that naming for new sheets.
+- Outstanding items (Backlog cards): see the build report; not done here because they are outside the pack's file list: server stub `src/server/Games/_Template.luau` and a `Sim/` stub with a replay-seed contract; link from `docs/ui/arcade-game-style.md` section 7; the kit rows in the `game-designer` card spec template; update the other docs that say "R1 to R10" (`docs/design-review-lens.md`, `docs/product/*`, `docs/quality-lessons/ui-designer.md`); a `GameHud` plate version of the template's pills after K2.
 
 ## Verdict
 Ready to dispatch when Daniel says go. Order and groups are in `docs/product/progress.md`.

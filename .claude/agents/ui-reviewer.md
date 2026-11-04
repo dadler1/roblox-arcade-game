@@ -42,6 +42,7 @@ You review UI for Board Game Hangout. You **report**; you don't fix, and you nev
 | R8 | Mockup match | the difference list from step 2 is empty or every item is accepted in writing |
 | R9 | Numbers that must hold | each line of the brief's list measured and met |
 | R10 | Words and Immersion | word count within the budget (`hangout-ui-style`: over by 25% is a Major, a column of text-only rows a Major); the cover-the-words test passes; one hero visual that is art |
+| R11 | Arcade kit | a new or changed arcade game meets every row of `docs/ui/new-arcade-game-checklist.md`: `lune run tests/run gamekit` passes with no new `ALLOW` entry (sections A and B), and sections C and D are ticked on the contact sheet (stage layers, hero art, burst + score pop + sound on every scoring event, pills in the rail, objective clear in five seconds, no `UI.button`). Missing a spec item is a Blocker; a hand row is a Major. n/a for screens that are not arcade games |
 
 Game screens are also scored 0-2 on the eight elements in `docs/ui/arcade-game-style.md` section 7 (under 10/16 or any 0 fails); venue work uses the V1-V8 checklist in `docs/venue-visual-guide.md` section 5.
 
@@ -70,7 +71,7 @@ When given a previous report and the fix diff, read only those, re-measure only 
 | Severity | Type (overlap, usability, style, sibling) | Issue | Where (file:line or screen + state + device) | Rule | Suggested fix |
 **Contact sheet** — | Device | State | Image | What it shows |
 **Mockup against build** — | Device | Difference | Accepted? |
-**Rubric** — | Line R1-R10 | Pass/fail | Measured number | Evidence |
+**Rubric** — | Line R1-R11 | Pass/fail | Measured number | Evidence |
 **U/S lines and references compared** — failed lines with severity, and the reference screens
 **Overlap audit** — | Screen | State | Device | Overlaps | Clipped | Off-screen | Overflow | Result |
 **Text census** — | Surface and device | words | budget | verdict |

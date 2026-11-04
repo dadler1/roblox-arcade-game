@@ -39,7 +39,7 @@
    - Art needs become 3D modeler briefs (`/new-model board-game-hangout …`) or follow `cosmetic-catalog`.
    - Daniel approves before the card moves to Current Sprint.
    - Only write to Trello when Daniel asks.
-3. **Build.** Use "let's roll" (below) in the main session, following Conventions and Skills.
+3. **Build.** Use "let's roll" (below) in the main session, following Conventions and Skills. A new arcade game starts from `src/client/Games/_Template.luau` and ticks `docs/ui/new-arcade-game-checklist.md`; `lune run tests/run gamekit` fails the build for a game that misses a kit item, and `ui-reviewer` scores the same rows as rubric line R11.
 4. **Verify,** by the card's **lane** (the pack sets Lane and Risk; a small fix or tweak is the Fix lane and has no pack):
 
    | Lane | When | Agents |
@@ -53,7 +53,7 @@
    **Visual gate (UI lane, and any HUD, door, chip, button, pop-up or sign change).** Daniel does not approve each change, so `ui-reviewer` is the final visual gate and decides on a written rubric:
    - **Compare:** the builder saves one built-screen capture per device as `docs/ui/<slug>-built-<device>.png` next to the mockup render `docs/ui/<slug>-mockup-<device>.png`; the reviewer lists every visible difference.
    - **Contact sheet:** the whole screen (not the changed part) at 750x381, 401x778 and 1375x1032 (venue work: one overhead and three player-height shots). Any HUD, door, chip or button change triggers it, not only a change to the kit files.
-   - **Rubric:** R1 to R10 in `.claude/agents/ui-reviewer.md`, pass or fail with the measured number.
+   - **Rubric:** R1 to R11 in `.claude/agents/ui-reviewer.md`, pass or fail with the measured number.
    - **NOT VERIFIED:** if Studio or the captures are unavailable the verdict is NOT VERIFIED, the pack's status row stays unticked, and the card is not done. Never skipped silently.
    - **Screenshot budget:** the contact sheet and the compare images are the required exceptions to the token-care rule "one screenshot per state".
 
