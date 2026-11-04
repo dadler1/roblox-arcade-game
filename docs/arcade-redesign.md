@@ -455,7 +455,7 @@ Every stage follows the same rules:
 | Unique mesh triangles | 0 | 250k | `VenueKit` |
 | Textures | n/a | 1024 px for at most 12 heroes, 512 px for the rest | kit check |
 | MaterialVariants | 1 | 10 | |
-| SurfaceGuis | about 40 | 90, and only those within 80 studs update; **114 since 2026-11-03** (+24 for the doorway signs, one plate each, `MaxDistance` 140; Daniel to confirm) | |
+| SurfaceGuis | about 40 | 90, and only those within 80 studs update; **114 since 2026-11-03** (+24 for the doorway signs, one plate each, `MaxDistance` 140; approved by Daniel, 2026-11-03) | |
 | Beams (light shafts) | 0 | 24 | |
 | Particle emitters | 0 | 8: 2 ambient dust (rate 5 or less), the rest only during events | |
 | Transparent parts in one view | n/a | 40 (glass rails count) | |
