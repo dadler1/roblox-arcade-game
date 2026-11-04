@@ -496,7 +496,7 @@ Config.BestScores = {
 -- here are on top of the venue's own (venue_guis stays 114). Nothing exists at graphics quality 3 or below.
 Config.Scoreboards = {
 	Range = 50, -- studs from the camera: a score cabinet farther than this has no board
-	MaxStationBoards = 4, -- cabinet boards alive at once (1 gui each), nearest first
+	MaxStationBoards = 6, -- cabinet boards alive at once (1 gui each), nearest first
 	TableRange = 60, -- studs: an air hockey table farther than this has no live board
 	MaxTableBoards = 3, -- live table boards alive at once (4 guis each: one per face)
 	UpdateHz = 2, -- the one loop that makes and removes boards

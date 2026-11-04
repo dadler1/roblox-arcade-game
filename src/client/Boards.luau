@@ -2,17 +2,24 @@
 -- The high-score boards over each score cabinet: three chunky tabs (You,
 -- Today, All-time) and the top rows. The server sends the Today and
 -- All-time lists (BoardData); "You" comes from the profile. A board hangs above
--- the cabinet's marquee, or on the part named by the station's `BoardAnchor`
--- attribute, so a rebuilt cabinet shell can keep it. Scores pay no tickets.
+-- the cabinet: on the part named by the station's `BoardAnchor` attribute, else
+-- on its marquee part (Basket Toss keeps one), else above the top of its Shell
+-- (the dressed cabinets lose their marquee part, which is why only Basket Toss
+-- showed a board). Boards exist only near the camera: the nearest
+-- Config.Scoreboards.MaxStationBoards cabinets within Range (ScoreboardPlan.pick),
+-- made and removed by one throttled loop, and none at graphics quality 3 or
+-- below. Scores pay no tickets. Tracked in docs/cards/scoreboards-all.md.
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local BestScores = require(Shared.BestScores)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local ScoreboardPlan = require(Shared.ScoreboardPlan)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
@@ -27,8 +34,9 @@ local TABS = { { id = "you", text = "You" }, { id = "today", text = "Today" }, {
 local ROW_HEIGHT = 62
 
 local data: { [string]: any } = {} -- game -> { today = rows, allTime = rows }
-local boards: { [Model]: { game: string, render: () -> (), rotate: () -> (), gui: SurfaceGui } } = {}
+local boards: { [Model]: { game: string, render: () -> (), rotate: () -> (), gui: SurfaceGui, part: Part } } = {}
 local lastBests = ""
+local candidates: { [Model]: boolean } = {} -- every score cabinet that is streamed in; a board exists for the nearest few
 
 -- Redraws the boards of one game (or all of them).
 local function renderAll(game: string?)
@@ -40,11 +48,32 @@ local function renderAll(game: string?)
 end
 
 local function remove(model: Model)
+	candidates[model] = nil
 	local board = boards[model]
 	if board then
 		boards[model] = nil
 		board.gui:Destroy()
+		board.part:Destroy()
 	end
+end
+
+-- Where a cabinet's board hangs: a CFrame facing the way the cabinet faces, or nil when the cabinet has nothing to hang
+-- it on yet (its shell has not streamed in).
+local function anchorFor(model: Model): CFrame?
+	local named = model:GetAttribute("BoardAnchor")
+	local anchor = if type(named) == "string" then model:FindFirstChild(named) else model:FindFirstChild("Marquee")
+	if anchor and anchor:IsA("BasePart") then
+		return anchor.CFrame * CFrame.new(0, anchor.Size.Y / 2 + 0.3 + BOARD_SIZE.Y / 2, 0)
+	end
+	-- A dressed cabinet: above the top of its shell, turned like its Body (+Z is the front).
+	local body = model:FindFirstChild("Body")
+	local shell = model:FindFirstChild("Shell")
+	if body and body:IsA("BasePart") and shell and shell:IsA("Model") then
+		local box, size = shell:GetBoundingBox()
+		local top = box.Position.Y + size.Y / 2
+		return CFrame.new(body.Position.X, top + 0.6 + BOARD_SIZE.Y / 2, body.Position.Z) * body.CFrame.Rotation
+	end
+	return nil
 end
 
 local function build(model: Model)
@@ -52,12 +81,11 @@ local function build(model: Model)
 	if type(gameType) ~= "string" or not table.find(Config.BestScores.Games, gameType) or boards[model] then
 		return
 	end
-	local anchorName: string = tostring(model:GetAttribute("BoardAnchor") or "Marquee")
-	local anchor = model:WaitForChild(anchorName, 10)
-	if not anchor or not anchor:IsA("BasePart") or boards[model] then
+	local at = anchorFor(model)
+	if not at then
 		return
 	end
-	-- A thin client-only panel above the anchor, facing the way the cabinet faces.
+	-- A thin client-only panel above the cabinet, facing the way it faces.
 	local part = UI.make("Part", {
 		Name = "ScoreBoard",
 		Anchored = true,
@@ -68,7 +96,7 @@ local function build(model: Model)
 		Material = Enum.Material.SmoothPlastic,
 		Color = UI.Colors.PanelLight,
 		Size = BOARD_SIZE,
-		CFrame = anchor.CFrame * CFrame.new(0, anchor.Size.Y / 2 + 0.3 + BOARD_SIZE.Y / 2, 0),
+		CFrame = at,
 		Parent = model,
 	})
 	local gui = UI.make("SurfaceGui", {
@@ -78,7 +106,7 @@ local function build(model: Model)
 		SizingMode = Enum.SurfaceGuiSizingMode.FixedSize,
 		CanvasSize = CANVAS,
 		LightInfluence = 0,
-		MaxDistance = 80,
+		MaxDistance = Config.Scoreboards.Range + 15,
 		ResetOnSpawn = false,
 		ClipsDescendants = true,
 		Parent = playerGui,
@@ -222,14 +250,12 @@ local function build(model: Model)
 		end
 	end
 
-	boards[model] = { game = gameType, render = render, rotate = rotate, gui = gui }
+	boards[model] = { game = gameType, render = render, rotate = rotate, gui = gui, part = part }
 	render()
-	model.Destroying:Connect(function()
-		remove(model)
-	end)
 end
 
 function Boards.start()
+	require(script.Parent.TableBoards).start() -- the live match boards over the air hockey tables
 	Net.event("BoardData").OnClientEvent:Connect(function(payload)
 		-- Redraw only the games whose lists changed.
 		for _, game in Config.BestScores.Games do
@@ -252,22 +278,87 @@ function Boards.start()
 			renderAll()
 		end
 	end)
-	for _, model in CollectionService:GetTagged("GameStation") do
-		task.spawn(build, model)
+	local function track(model: Instance)
+		local gameType = model:GetAttribute("GameType")
+		if model:IsA("Model") and type(gameType) == "string" and table.find(Config.BestScores.Games, gameType) then
+			candidates[model] = true
+		end
 	end
-	CollectionService:GetInstanceAddedSignal("GameStation"):Connect(function(model)
-		task.spawn(build, model)
-	end)
-	task.spawn(function()
-		while true do
-			task.wait(Config.BestScores.RotateSeconds)
+	for _, model in CollectionService:GetTagged("GameStation") do
+		track(model)
+	end
+	CollectionService:GetInstanceAddedSignal("GameStation"):Connect(track)
+	-- A cabinet streamed out or removed takes its board with it.
+	CollectionService:GetInstanceRemovedSignal("GameStation"):Connect(remove)
+
+	-- One loop, a couple of times a second: the nearest few cabinets get a board and the rest lose theirs; an untouched
+	-- board flips between Today and All-time now and then.
+	local cfg = Config.Scoreboards
+	local elapsed, sinceRotate = 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < 1 / math.min(cfg.UpdateHz, 10) then
+			return
+		end
+		sinceRotate += elapsed
+		elapsed = 0
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local level = 0
+		pcall(function()
+			level = settings().Rendering.QualityLevel.Value
+		end)
+		Boards.step(camera.CFrame.Position, ScoreboardPlan.enabled(level, cfg.MinQuality))
+		if sinceRotate >= Config.BestScores.RotateSeconds then
+			sinceRotate = 0
 			for _, board in boards do
 				board.rotate()
 			end
 		end
 	end)
-	-- A cabinet streamed out or removed takes its board with it.
-	CollectionService:GetInstanceRemovedSignal("GameStation"):Connect(remove)
+end
+
+-- One update for a camera at `cameraPosition`: builds the boards of the nearest cabinets in range and removes the others'.
+-- `enabled` is false at a low graphics quality (every board goes). Returns how many boards exist.
+function Boards.step(cameraPosition: Vector3, enabled: boolean): number
+	local cfg = Config.Scoreboards
+	local items, live = {}, {}
+	if enabled then
+		for model in candidates do
+			-- (a cabinet whose shell has not streamed in has nothing to hang a board on: it must not take a slot)
+			if boards[model] or anchorFor(model) then
+				local position = model:GetPivot().Position
+				table.insert(items, { key = model, x = position.X, y = position.Y, z = position.Z })
+			end
+		end
+		for model in boards do
+			live[model] = true
+		end
+	end
+	local keep = {}
+	for _, model in ScoreboardPlan.pick(items, cameraPosition.X, cameraPosition.Y, cameraPosition.Z, cfg.Range, cfg.MaxStationBoards, live) do
+		keep[model] = true
+	end
+	for model in boards do
+		if not keep[model] then
+			local board = boards[model]
+			boards[model] = nil
+			board.gui:Destroy()
+			board.part:Destroy()
+		end
+	end
+	local count = 0
+	for model in keep do
+		if not boards[model] then
+			build(model)
+		end
+		if boards[model] then
+			count += 1
+		end
+	end
+	return count
 end
 
 return Boards

@@ -47,6 +47,8 @@ type Station = {
 	lobbyEndsAt: number?,
 	lobbyToken: number,
 	startedAt: number?, -- os.clock() when the current match started
+	published: { [string]: boolean }?, -- the attributes ctx.publish put on the model (the live match board)
+	boardToken: number?, -- bumps when a match publishes or ends, so a late clear of the board is skipped
 }
 
 local StationService = {}
@@ -332,12 +334,48 @@ local function analyticsKey(gameType: string, playerCount: number): string
 	return if gameType == "MountainRacers" and playerCount == 1 then "MountainRacersPractice" else gameType
 end
 
+-- Puts match state on the station model for the boards (see ctx.publish).
+local function publishBoard(station: Station, data: { [string]: any })
+	local published = station.published or {}
+	station.published = published
+	station.boardToken = (station.boardToken or 0) + 1
+	for key, value in data do
+		if type(key) == "string" and (type(value) == "string" or type(value) == "number" or type(value) == "boolean") then
+			station.model:SetAttribute(key, value)
+			published[key] = true
+		end
+	end
+end
+
+-- A match that published ends as "over" with its winner, stays up for a few seconds, then the board goes back to idle.
+local function finishBoard(station: Station, result: any)
+	if not station.published or next(station.published) == nil then
+		return
+	end
+	publishBoard(station, {
+		Phase = "over",
+		Winner = if type(result) == "table" and type(result.winner) == "number" then result.winner else 0,
+		Forfeit = type(result) == "table" and result.forfeit == true,
+	})
+	local token = station.boardToken
+	task.delay(Config.Scoreboards.GameOverSeconds, function()
+		if station.boardToken ~= token or station.match or not station.published then
+			return -- another match has published since
+		end
+		for key in station.published do
+			station.model:SetAttribute(key, nil)
+		end
+		station.published = nil
+	end)
+end
+
 local function endMatch(station: Station, result: any)
 	if station.ending then
 		return
 	end
 	station.ending = true
 	local match = station.match
+	finishBoard(station, result)
 	station.match = nil
 	station.matchId = nil
 	if match and match.destroy then
@@ -441,6 +479,14 @@ local function startMatch(station: Station)
 					ArcadeFrame:FireClient(p, matchId, data)
 				end
 			end
+		end,
+		-- Public match state for the boards in the world (client/TableBoards): attributes on the station model, which
+		-- replicate to everyone near it. Strings and numbers only; a match that has ended cannot publish.
+		publish = function(data: { [string]: any })
+			if station.matchId ~= matchId then
+				return
+			end
+			publishBoard(station, data)
 		end,
 		finish = function(result: any)
 			if station.matchId == matchId then

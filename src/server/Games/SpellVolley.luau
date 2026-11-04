@@ -30,7 +30,15 @@ function SpellVolley.new(ctx: any)
 	return self
 end
 
+-- Match state for the board above the table (StationService ctx.publish); a fake ctx in tests may not have it.
+function SpellVolley:publish(data: { [string]: any })
+	if self.ctx.publish then
+		self.ctx.publish(data)
+	end
+end
+
 function SpellVolley:serve()
+	self:publish({ Phase = "serve" })
 	self.ball = { pos = Vector2.new(C.Width / 2, C.Height / 2), vel = Vector2.zero, speed = C.StartSpeed }
 	self.serveAt = os.clock() + C.ServeDelay
 end
@@ -41,10 +49,12 @@ function SpellVolley:launch()
 	local angle = math.rad(math.random(-30, 30))
 	self.ball.vel = Vector2.new(math.cos(angle) * dirX, math.sin(angle)) * self.ball.speed
 	self.serveAt = 0
+	self:publish({ Phase = "rally" })
 end
 
 function SpellVolley:sendState()
 	self.ctx.send(nil, { scores = self.scores, server = self.server })
+	self:publish({ Score1 = self.scores[1], Score2 = self.scores[2] })
 end
 
 function SpellVolley:point(scorer: number)
@@ -102,6 +112,12 @@ function SpellVolley:update(dt: number)
 end
 
 function SpellVolley:start()
+	local players = self.ctx.players or {}
+	local function nameOf(i: number): string
+		local p = players[i]
+		return if p and p.DisplayName then p.DisplayName else ""
+	end
+	self:publish({ Name1 = nameOf(1), Name2 = nameOf(2), Goal = C.PointsToWin, Winner = 0, Forfeit = false })
 	self:sendState()
 	self:serve()
 	self.conn = RunService.Heartbeat:Connect(function(dt)
