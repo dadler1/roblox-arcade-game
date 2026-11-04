@@ -11,6 +11,7 @@ How Daniel wants work run: approvals, tokens, tasks for him, Studio, git. Read a
 - **Scripts on Windows:** write multi-line Python or Luau with the Write tool, open files with `encoding="utf-8"`, keep CRLF.
 - **When Daniel flags something that looked wrong,** the same session adds a row to `docs/quality-lessons.md` with a check that exists, and the brief names the lessons that apply.
 - **Close-out:** every outstanding item becomes its own Backlog card before a session ends; Daniel's own tasks are `Daniel: <task>` cards with numbered steps and a "Done when" line in the first comment. Trello writes happen only under that rule or when Daniel asks.
+- **UI mockups pass a judge before Daniel sees them (2026-11-04).** The PO builds a rubric from his feedback (`docs/product/arcade-retro-rubric.md` for the arcade), an independent Haiku subagent scores every game 1 to 10 on every line, and design repeats until every line is 8 or more. The PO also renders every frame itself first. Daniel then reviews.
 - **Done means verified.** A requirement is `verified` only when the verifier lane attaches evidence; "a session said so" is `built`.
 
 ## Rules Daniel has stated (with dates)
