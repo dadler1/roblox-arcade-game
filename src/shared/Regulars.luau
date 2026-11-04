@@ -129,8 +129,9 @@ for _, r in Regulars.List do
 	r.pants = VenuePalette.color(r.outfit.bottom)
 end
 
--- The walkers that are scenery (card arcade-life-crowd): no tap prompt, no name tag, never in a list, never in a bracket.
--- Their names only seed their looks (NpcLooks) and label them in logs. Ids run -201 down; named regulars are -101 to -106.
+-- The other walkers (card arcade-life-crowd): no name tag, never in a list, never in a bracket. Their names seed their looks (NpcLooks)
+-- and show on the challenge prompt. Anyone can still be challenged to an aura battle (card aura-private-arena, "every walker accepts"):
+-- each extra gets a plain habit below and no emotes of its own. Ids run -201 down; named regulars are -101 to -106.
 Regulars.Extras = {
 	{ id = -201, key = "PinballPia", name = "Pinball Pia" },
 	{ id = -202, key = "GumdropGus", name = "Gumdrop Gus" },
@@ -151,6 +152,21 @@ Regulars.Extras = {
 	{ id = -217, key = "CoasterCora", name = "Coaster Cora" },
 	{ id = -218, key = "BeepBix", name = "Beep Bix" },
 }
+
+-- What an extra plays when challenged, dealt round by position: every kind of habit, none with a signature or emotes of its own.
+local EXTRA_HABITS = {
+	{ kind = "opener", first = "Goofy" },
+	{ kind = "favourite", move = "Aura", weight = 0.6 },
+	{ kind = "cycle", first = "Aura" },
+	{ kind = "winStay", first = "Disrespect" },
+	{ kind = "counter", first = "Goofy" },
+	{ kind = "mirror", first = "Aura" },
+}
+for n, e in Regulars.Extras do
+	e.moves = {}
+	e.habit = EXTRA_HABITS[(n - 1) % #EXTRA_HABITS + 1]
+	e.tell = "Just here to play."
+end
 
 local byId: { [number]: Regular } = {}
 local byKey: { [string]: Regular } = {}

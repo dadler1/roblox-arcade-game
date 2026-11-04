@@ -147,10 +147,41 @@ return function(t)
 		w:expectEqual("no extras before the cutover", st.rigs.extras, 0)
 		w:expect("the corner counts are reported", st.corners > 6 and st.kept == st.corners and st.dropped == 0)
 		w:expectEqual("the six available for a bracket are the named ones", #svc.RegularService.available(), 6)
-		-- An extra's id is never a challenge.
+		-- No extras are built in the old venue, so an extra's id is no challenge there.
 		local ann = Game.join(w, "Ann")
 		svc.RegularService.challenge(ann, -201)
-		w:expect("an extra's id starts nothing", svc.MogService.matchOf(ann) == nil)
+		w:expect("an extra's id starts nothing before the cutover", svc.MogService.matchOf(ann) == nil)
+	end)
+
+	-- Daniel's playtest of the redesigned venue: he could not challenge the walkers he saw, because only the six named regulars had a
+	-- prompt and the 18 extras were scenery. Every walker has a prompt now and accepts.
+	scenario(t, "in the redesigned venue every walker has a challenge prompt and accepts a challenge", { isStudio = true }, function(w)
+		w:gridWorld()
+		local Config = Game.config(w)
+		Config.Venue.Layout = "redesign"
+		Game.arena(w)
+		w.workspace:FindFirstChild("Venue"):SetAttribute("LayoutVersion", w:require("src/shared/VenueLayout.luau").get("redesign").version)
+		local svc = Game.start(w, { "Analytics", "DataService", "QuestService", "MogService", "RegularService" })
+		w:advance(2)
+		local st = svc.RegularService.stats()
+		w:expectEqual("six named and eighteen extras", st.rigs.named * 100 + st.rigs.extras, 618)
+		w:expectEqual("every walker has a prompt", st.prompts, 24)
+		w:expectEqual("...but only the named six are available for a bracket", #svc.RegularService.available(), 6)
+		local folder = w.workspace:FindFirstChild("Regulars")
+		for _, rig in folder:GetChildren() do
+			w:expect(rig.Name .. " has a mog prompt", rig.HumanoidRootPart:FindFirstChild("MogPrompt") ~= nil)
+		end
+		-- Walk up to an extra and tap it.
+		local ann = Game.join(w, "Ann")
+		local rig = folder:FindFirstChild("Walker_PinballPia")
+		w:expect("a walker is there to challenge", rig ~= nil)
+		local V3 = require("@lune/roblox").Vector3
+		ann.Character.HumanoidRootPart.Position = rig.HumanoidRootPart.Position + V3.new(3, 0, 0)
+		svc.RegularService.challenge(ann, -201)
+		w:expect("the challenge starts a match", svc.MogService.matchOf(ann) ~= nil)
+		w:expect("the walker is busy for the match", svc.MogService.isBusy(-201))
+		w:advance(1)
+		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
 	-- A restart builds the crowd once (the rehearsal's cutover does this).

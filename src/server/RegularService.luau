@@ -1,7 +1,6 @@
 --!nonstrict
 -- The NPC walkers in the world (docs/arcade-plan.md sections 3c and 3d, card arcade-life-crowd): six named regulars that wander
--- the Arcade aisles, stand at cabinets and take an aura battle whenever a player taps them, and 18 unlabelled extras that are
--- scenery. Who they are is in Shared.Regulars, what each wears in Shared.NpcLooks, where they may stop in Shared.AisleWalkPlan,
+-- the Arcade aisles, stand at cabinets and take an aura battle whenever a player taps them, and 18 extras with no name tag. Who they are is in Shared.Regulars, what each wears in Shared.NpcLooks, where they may stop in Shared.AisleWalkPlan,
 -- what they pick and where they walk next is in RegularRules (pure, tested); this builds their rigs, drives them and hands a
 -- challenge to MogService.
 --
@@ -9,8 +8,8 @@
 --    avatar is never moved. Rigs never collide with players or each other (the "Regulars" collision group).
 --  * Only the nearest few move (AisleWalkPlan.Tuning.MaxWalking) and only the nearest MaxAnimated play tracks, and only while a
 --    player is within Config.Regulars.ActiveRange; the rest stand frozen. A walker standing still is anchored.
---  * The named regulars are labelled "Regular" and can be challenged; the extras carry no name or tag, no prompt, and are in no
---    list, no bracket and no challenge. Their aura lines are the same neutral presets (MogMoves.Callouts); no free text.
+--  * Every walker can be challenged (a "MogPrompt" on its root); the named regulars carry a name tag and can join a bracket, the
+--    extras carry no tag and are in no list and no bracket, and play a plain habit (Regulars.Extras). Their aura lines are the same neutral presets (MogMoves.Callouts); no free text.
 --  * A walker at a cabinet steps away when a player sits at it or comes close.
 
 local Players = game:GetService("Players")
@@ -498,20 +497,19 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 		nextCheer = 0,
 	}
 
-	if not isExtra then
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "MogPrompt"
-		prompt.ActionText = "Aura battle"
-		prompt.ObjectText = def.name
-		prompt.HoldDuration = 0
-		prompt.MaxActivationDistance = Config.Regulars.PromptDistance
-		prompt.RequiresLineOfSight = false
-		prompt.Parent = root
-		npc.prompt = prompt
-		prompt.Triggered:Connect(function(player)
-			RegularService.challenge(player, def.id)
-		end)
-	end
+	-- Every walker accepts a challenge, the extras too (Daniel could not challenge the walkers he sees).
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "MogPrompt"
+	prompt.ActionText = "Aura battle"
+	prompt.ObjectText = def.name
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = Config.Regulars.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = root
+	npc.prompt = prompt
+	prompt.Triggered:Connect(function(player)
+		RegularService.challenge(player, def.id)
+	end)
 	return npc
 end
 
@@ -741,7 +739,7 @@ local function tick(now: number)
 	local list = {}
 	local live = false
 	for _, npc in npcs do
-		local busy = not npc.isExtra and (MogService.isBusy(npc.def.id) or npc.held == true)
+		local busy = MogService.isBusy(npc.def.id) or npc.held == true
 		if npc.held then
 			live = true -- a bracket is on: watch trips go up
 		end
@@ -883,10 +881,10 @@ end
 -- Challenges -----------------------------------------------------------------------
 
 -- A tap on a regular, or the rematch button (which challenges its id). The
--- regular always accepts; the player has to be close. The extras are scenery and never accept.
+-- regular always accepts; the player has to be close. The extras accept too, with a plain habit (Regulars.Extras).
 function RegularService.challenge(player: Player, id: number)
 	local npc = byId[id]
-	if not npc or npc.isExtra then
+	if not npc then
 		return
 	end
 	if npc.held then

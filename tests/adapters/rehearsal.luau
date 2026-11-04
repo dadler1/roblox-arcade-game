@@ -537,10 +537,10 @@ P.world = {
 				"regulars_prompts",
 				st.rigs.named == EXPECT.regularsNamed
 					and st.rigs.extras == EXPECT.regulars - EXPECT.regularsNamed
-					and st.prompts == EXPECT.regularsNamed
+					and st.prompts == EXPECT.regulars
 					and st.tags == EXPECT.regularsNamed
 					and st.atomic == EXPECT.regulars,
-				("%d named and %d extras; %d prompts, %d name tags (named only); %d rigs stream atomically"):format(
+				("%d named and %d extras; %d prompts (every walker), %d name tags (named only); %d rigs stream atomically"):format(
 					st.rigs.named,
 					st.rigs.extras,
 					st.prompts,

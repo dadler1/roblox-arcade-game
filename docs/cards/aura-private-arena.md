@@ -215,3 +215,21 @@ Risk high: avatar placement, MogService, cutscene. No economy change.
 Criteria: AC1-AC18 and UI-1 to UI-7 in the pack.
 Pack: docs/cards/aura-private-arena.md
 UI: docs/ui/aura-private-arena.md and .html
+
+## NPC challenges: who can be challenged, and the take rules (2026-11-03, Daniel's playtest of the redesigned venue)
+
+Daniel could not challenge NPCs. Cause: only the six named regulars had a `MogPrompt`; the 18 extras that fill the redesigned venue ("Walker_<Name>") were scenery by design (`Regulars.Extras`, card arcade-life-crowd), so a player walking up to the walkers they saw got no prompt. The six named regulars also wander at 10 studs/s while the prompt reaches 12 studs. Studio check: all six named had enabled prompts (`MaxActivationDistance` 12); the 18 extras had none.
+
+Fix: every walker gets a `MogPrompt` (ActionText "Aura battle", ObjectText its name). `RegularService.challenge` accepts any walker id; the walker stops, faces the player (or the stand-in once the player is in a ring) and holds still until the battle ends, exactly as a named regular does. An extra plays a plain habit dealt by position (`Regulars.Extras`: opener, favourite, cycle, winStay, counter, mirror), has no signature and no emotes of its own (the default move animations play), and has no name tag.
+
+| Pool | Who | Challenge | Bracket | Name tag |
+|---|---|---|---|---|
+| Named regulars | the six in `Regulars.List` (ids -101 to -106) | yes | yes (`RegularService.available`) | yes |
+| Extras | the 18 in `Regulars.Extras` (ids -201 to -218), redesigned venue only | yes (new) | no | no |
+
+NPC take rules (`AuraService.settleRegular`, `AuraLedger.settleVsRegular`, `AuraRules.npcPoolTake`):
+- A walker never takes. Only a player's win takes from the walker's server-side pool (made on first use, keyed by the walker's id, never shown): `Config.Aura.Regulars` PoolMin 100, PoolMax 300, Floor 50, RefillAmount 10 every 600 s, TakesPerDay 3 (counted per player across all NPCs, under one NPC key).
+- NPC takes are NOT gated by `Config.Aura.TakeLive` (that switch gates only takes between players, `AuraLedger.stakeText` and the stake line); they are gated by `TakePercent > 0` and the daily cap. So the extras, being challengeable, give a win the same base gain and may be taken from.
+- A busy walker (`MogService.isBusy`) is refused with "They're busy right now." as before; the private rings are the same as for a named regular.
+
+Not done here (follow-ups): the aura plate (`AuraTags`) hangs off a regular's NameTag, so an extra shows no plate; at low graphics quality `CrowdLod` hides the extras' bodies but their prompts stay, so a hidden walker can still show "Aura battle".

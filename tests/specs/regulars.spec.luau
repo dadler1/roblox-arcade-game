@@ -524,6 +524,15 @@ return function(t)
 		seenIds[e.id] = true
 		t.check(e.key .. " has a name", type(e.name) == "string" and e.name ~= "")
 		t.check(e.key .. " is not a named regular's key", Regulars.byName(e.key) == nil)
+		-- Every walker can be challenged, so an extra needs what a mog asks of a regular: a habit, an emote table, no signature.
+		t.check(
+			e.key .. " has a habit that plays real moves",
+			e.habit ~= nil and (e.habit.first == nil or MogMoves.isMove(e.habit.first)) and (e.habit.move == nil or MogMoves.isMove(e.habit.move))
+		)
+		t.check(e.key .. " has an (empty) emote table and no signature", type(e.moves) == "table" and next(e.moves) == nil and e.signature == nil)
+		local rngE = t.Random.new(7)
+		local move, sig = RegularRules.choose(e, {}, rngE)
+		t.check(e.key .. " opens with a real move and spends no signature", MogMoves.isMove(move) and sig == false)
 	end
 	local rosterKeys = {}
 	for _, entry3 in Regulars.roster() do
