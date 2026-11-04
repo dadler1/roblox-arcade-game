@@ -19,6 +19,7 @@ Config.Venue = {
 	StagedFolder = "VenueV2", -- Workspace.VenueV2
 	StagedOffsetX = 1000, -- studs on X from its final place, clear of the live venue
 	CeilingTransparency = 0, -- the Ceiling_* slabs of every zone (VenueV2.buildCeilings); 0.85 let the real sky and sun show through the roof
+	DoorClearance = 8.5, -- studs above the floor: nothing in a doorway (sign, header, lintel, frame) hangs lower than this, so the tallest avatars (about 5.5 studs, 7.5 with tall accessories, plus a margin) walk through without contact
 	DressDoorways = false, -- VenueV2 builds the doorway wayfinding: a lit neon frame on the gates that had none and a neon sign above each doorway naming the room beyond (DoorwayDress, from Shared/DoorwayPlan; 2026-11-03)
 	DressGlass = false, -- VenueV2 trims every glass pane so it reads as glass: a lit cyan edge, a frosted band and chrome mullions on the tall ones (GlassDress; 2026-11-03)
 	Glass = { -- how a glass pane looks (VenueV2 walls and GlassDress): a frosted tint on the Glass material, half see-through

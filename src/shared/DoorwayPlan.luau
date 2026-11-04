@@ -13,6 +13,7 @@
 -- A sign stands on the wall's face above the opening when the wall rises far enough over it; where the wall stops at the door's
 -- top (the Video Alley, the Party Room's glass) a navy header hangs in the opening instead and carries the plates.
 
+local Config = require(script.Parent.Config)
 local VenueBlockout = require(script.Parent.VenueBlockout)
 local ZoneAesthetics = require(script.Parent.ZoneAesthetics)
 
@@ -73,6 +74,7 @@ DoorwayPlan.MinLine = 1.5 -- a name that would need smaller letters than this to
 DoorwayPlan.TextShare = 0.595 -- the letters' share of the plate's height (SignStyle: (1 - 2 bezel) * TextFill)
 DoorwayPlan.Advance = 0.55 -- a character's width over the line height (SignStyle.Advance for the Arcade font)
 DoorwayPlan.PlateExtra = 0.454 -- plate width = Line * (Advance * characters + PlateExtra): bezel and padding
+DoorwayPlan.HeaderPad = 0.3 -- a header is its tallest plate and this much more (a sliver of navy above and below)
 DoorwayPlan.WallGap = 0.5 -- between a door's top and the sign standing above it
 DoorwayPlan.WallReach = 6 -- a sign on a wall may be this much wider than the opening
 DoorwayPlan.FrameTube = 0.4 -- the neon tube's thickness
@@ -98,10 +100,19 @@ local function across(yawDeg: number): (number, number)
 	return math.cos(yaw), -math.sin(yaw)
 end
 
--- The plate for `text` on a mount `maxW` wide: letters at Line (or smaller to fit), the plate's width and height and the line's height.
-function DoorwayPlan.plateFor(text: string, maxW: number): (number, number, number)
+-- The lowest a player's head may meet anything in a doorway: Config.Venue.DoorClearance (studs above the floor).
+function DoorwayPlan.clearance(): number
+	return Config.Venue.DoorClearance
+end
+
+-- The plate for `text` on a mount `maxW` wide and (optionally) `maxH` tall: letters at Line, or smaller to fit; the plate's width and
+-- height and the line's height.
+function DoorwayPlan.plateFor(text: string, maxW: number, maxH: number?): (number, number, number)
 	local per = DoorwayPlan.Advance * #text + DoorwayPlan.PlateExtra
 	local line = math.min(DoorwayPlan.Line, maxW / per)
+	if maxH then
+		line = math.min(line, maxH * DoorwayPlan.TextShare)
+	end
 	return line * per, line / DoorwayPlan.TextShare, line
 end
 
@@ -190,16 +201,19 @@ function DoorwayPlan.build(layout: any): any
 			end
 			local headerH = 0
 			local maxW = if useHeader then c.width - DoorwayPlan.FrameTube * 2 else c.width + DoorwayPlan.WallReach
+			-- a header hangs under the lintel and may come no lower than the clearance: that decides how tall its plates can be
+			local topHeader = c.top - DoorwayPlan.FrameTube - 0.05
+			local maxH = if useHeader then topHeader - DoorwayPlan.clearance() - DoorwayPlan.HeaderPad else nil
 			for _, s in signs do
 				local text = DoorwayPlan.Names[s.beyond]
-				local w, h, line = DoorwayPlan.plateFor(text, maxW)
+				local w, h, line = DoorwayPlan.plateFor(text, maxW, maxH)
 				headerH = math.max(headerH, h)
 				s.text, s.w, s.h, s.line = text, w, h, line
 			end
-			local topY = if useHeader then c.top - DoorwayPlan.WallGap - DoorwayPlan.FrameTube else c.top + DoorwayPlan.WallGap
+			local topY = if useHeader then topHeader else c.top + DoorwayPlan.WallGap
 			local faceOff = (if useHeader then thick + 0.2 else thick) / 2 + DoorwayPlan.SignGap
 			if useHeader and #signs > 0 then
-				local hh = headerH + 0.5
+				local hh = headerH + DoorwayPlan.HeaderPad
 				table.insert(plan.headers, {
 					id = "Header_" .. entry.gate,
 					gate = entry.gate,
@@ -213,7 +227,7 @@ function DoorwayPlan.build(layout: any): any
 				})
 			end
 			for _, s in signs do
-				local y = if useHeader then topY - (headerH + 0.5) / 2 else topY + s.h / 2
+				local y = if useHeader then topY - (headerH + DoorwayPlan.HeaderPad) / 2 else topY + s.h / 2
 				table.insert(plan.signs, {
 					id = ("Sign_%s_%s"):format(entry.gate, s.stands),
 					gate = entry.gate,

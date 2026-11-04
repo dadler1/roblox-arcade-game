@@ -140,6 +140,28 @@ return function(t)
 		t.check(h.id .. " leaves 7 studs of head room", h.y - h.h / 2 >= 7)
 	end
 
+	-- Clearance: the tallest avatars walk through without contact (Daniel, 2026-11-03: signs hung so low that heads hit them) ------------------
+	local clear = Config.Venue.DoorClearance
+	t.check(
+		"the clearance is a named Config value of at least 8 studs (a 5.5 stud avatar with tall accessories, plus a margin)",
+		type(clear) == "number" and clear >= 8
+	)
+	t.equal("the plan reads the clearance from Config", Plan.clearance(), clear)
+	for _, c in VenueBlockout.openings(layout) do
+		t.check(("%s's opening is %.1f studs high, over the clearance"):format(c.gate, c.top), c.top >= clear + 0.5)
+		t.check(("%s is %.1f studs wide, room for the widest avatar"):format(c.gate, c.width), c.width >= 8)
+	end
+	for _, s in plan.signs do
+		t.check(("%s's lowest edge is %.2f studs up (clearance %.1f)"):format(s.id, s.y - s.h / 2, clear), s.y - s.h / 2 >= clear - 1e-6)
+	end
+	for _, h in plan.headers do
+		t.check(("%s's lowest edge is %.2f studs up (clearance %.1f)"):format(h.id, h.y - h.h / 2, clear), h.y - h.h / 2 >= clear - 1e-6)
+	end
+	for _, f in plan.frames do
+		t.check(("%s's lintel hangs no lower than %.2f (clearance %.1f)"):format(f.id, f.top - Plan.FrameTube, clear), f.top - Plan.FrameTube >= clear)
+		t.check(("%s's posts leave %.1f studs of width"):format(f.id, f.width - 2 * Plan.FrameTube), f.width - 2 * Plan.FrameTube >= 8)
+	end
+
 	-- Budgets ----------------------------------------------------------------------------------------------------------------------
 	t.check(("the doorways add %d parts (allowance %d)"):format(Plan.partCount(plan), Plan.Budget.parts), Plan.partCount(plan) <= Plan.Budget.parts)
 	t.check(("the doorways add %d SurfaceGuis (allowance %d)"):format(Plan.guiCount(plan), Plan.Budget.guis), Plan.guiCount(plan) <= Plan.Budget.guis)

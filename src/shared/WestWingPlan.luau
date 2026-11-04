@@ -35,6 +35,10 @@ WestWingPlan.Budgets = {
 	BackHall = { parts = 60, lights = 1 },
 }
 WestWingPlan.WingBudget = { parts = 850, lights = 9 }
+-- The dance floor's slab (layout coordinates) and the stage deck's top, read by DancePlan so the dancers stand on the floor the plan builds.
+WestWingPlan.DanceFloor = { x0 = -192, x1 = -140, z0 = -58, z1 = 2 }
+WestWingPlan.StageTop = 4 -- the deck's top (the DJ stands on it)
+WestWingPlan.DJBoothAt = { x = -231.2, z = -28 } -- the booth mesh's stamp point; it faces +x, into the room
 WestWingPlan.LandmarkBudget = { parts = 90, lights = 0 }
 WestWingPlan.GuiBudget = 3 -- SurfaceGuis (the venue was at 87 of 90)
 
@@ -432,7 +436,7 @@ local function addLounge(plan: any)
 
 	-- The dance floor: a slab with a 4 x 4 grid of pads, lit edges and a mirror ball.
 	at("ShowLounge", "DanceFloor")
-	local fx0, fx1, fz0, fz1 = -192, -140, -58, 2
+	local fx0, fx1, fz0, fz1 = WestWingPlan.DanceFloor.x0, WestWingPlan.DanceFloor.x1, WestWingPlan.DanceFloor.z0, WestWingPlan.DanceFloor.z1
 	part(plan, "DanceSlab", "stageBlack", (fx0 + fx1) / 2, 0.08, (fz0 + fz1) / 2, fx1 - fx0, 0.1, fz1 - fz0, { reflect = 0.03 })
 	local gap = 1.2
 	local pw, pd = (fx1 - fx0 - 5 * gap) / 4, (fz1 - fz0 - 5 * gap) / 4
