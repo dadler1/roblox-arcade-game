@@ -745,7 +745,7 @@
       "verbatim": false,
       "source": "docs/cards/arcade-games-refresh.md intro (paraphrase of Daniel's chat 2026-11-04); split from R-0024, approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "A new arcade game that misses a kit item fails the build; the existing seven sit on an allow-list that shrinks to empty (D7)",
@@ -763,7 +763,7 @@
         "docs/cards/arcade-games-refresh.md"
       ],
       "evidence": [],
-      "notes": "Slice K1. R-0027 (more arcade games) arrives through this kit."
+      "notes": "Slice K1. R-0027 (more arcade games) arrives through this kit. Built bff6bf2 + review fixes 46fc0dc; Risk-high review passed (docs/reviews/arcade-kit-code.md, re-review pass 1). Waits for the verifier."
     },
     {
       "id": "R-0030",

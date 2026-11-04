@@ -12,7 +12,7 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 | --- | --- | --- | --- |
 | Full roof (uncommitted RoofPlan, roof-audit, roof-apply) | R-0018 | `full-roof` | code review is fix first; no card pack yet |
 | Games UI refresh: image assets, shell skin | R-0024 | `games-ui-assets` | `docs/cards/arcade-games-refresh.md`, D1 to D10 approved 2026-11-04, build held until Daniel says go |
-| `arcade-kit` (group A) | R-0029, R-0024 | done: `bff6bf2` (session local_a3fd508f) | built by the session; PO review of the replay-contract spec (Risk high) still to run; R11 retro line to add in K2 |
+| `arcade-kit` (group A) | R-0029, R-0024 | done: `bff6bf2` + fixes `46fc0dc`, Risk-high review passed | R-0029 `built`. Outstanding for close-out (Backlog cards): sixth replay game has no contract (incl. score-literal half); `sprites-exist` failure does not name the sheet/rect (n1); template wording for the retro art (R-0033); no server rate limit on `MatchInput`/`ArcadeInput` in `StationService.luau:740-762` (Risk high, outside this diff); score-equality run needs Studio (verifier) |
 | `arcade-art2` (group A) | R-0024 | session local_7dd1c28e, wrapping up | SUPERSEDED 2026-11-04 by `arcade-retro-art` (R-0033); sticker sprites `f47ed4e` not uploaded |
 | Retro redo, then B0 to E | R-0033, R-0024, R-0028 | `ui-designer` subagent redoing `docs/ui/arcade-hud-juice.md` + `arcade-retro-style.md` | Daniel approves the retro mockup in chat first. Then B0 `arcade-retro-art`, B `arcade-hud-juice`, C `arcade-live-finish`, D `arcade-replay-2d` and E `arcade-replay-3d` (D and E Risk high), one group at a time |
 
