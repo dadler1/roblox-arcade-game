@@ -22,6 +22,10 @@ local NAMES = {
 	"Aura God",
 }
 
+-- Everyone wears a title on the plate (Daniel, 2026-11-03): below the first rung it is the starter. It is not a rung (no threshold,
+-- no toast, `forBest` still answers nil below 500); the server publishes it as `AuraRung` 0.
+AuraTitles.Starter = { index = 0, at = 0, name = "Aura Rookie" } :: Rung
+
 -- The fallback text if "Aura God" is ever refused by a filter or a name check.
 AuraTitles.TopFallback = "Aura Legend"
 
@@ -47,6 +51,17 @@ function AuraTitles.forBest(auraBest: number): Rung?
 		end
 	end
 	return found
+end
+
+-- The title a plate shows for a published `AuraRung` (0 is the starter), or nil for anything else.
+function AuraTitles.forPlate(rungIndex: any): Rung?
+	if rungIndex == 0 then
+		return AuraTitles.Starter
+	end
+	if type(rungIndex) == "number" then
+		return rungs[rungIndex]
+	end
+	return nil
 end
 
 -- The next rung to reach, or nil at the top.

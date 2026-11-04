@@ -1338,6 +1338,7 @@ Config.Aura = {
 		TitleText = 16,
 		NumberText = 28,
 		NumberTextCompact = 24,
+		Word = { Text = 16, TextCompact = 14, Tilt = 5, Outline = 2 }, -- the cartoon word "AURA" beside the number (it replaced the flame): size, size on the compact plate, lean in degrees, dark outline in px
 		NumberRow = 32,
 		FlameSizes = { 20, 22, 24, 26, 28 }, -- by tier 1 to 5: the second cue after colour
 		ShieldSize = 18,

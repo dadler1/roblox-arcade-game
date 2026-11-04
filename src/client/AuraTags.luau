@@ -27,6 +27,7 @@ local AuraTags = {}
 
 local A = Config.Aura
 local T = A.Tag
+local WORD = T.Word -- the cartoon word "AURA" beside the number
 local player = Players.LocalPlayer
 
 -- The tier colours (Mist, Cyan, Lime, Purple, Magenta): tokens only, shared with the HUD chip.
@@ -36,18 +37,13 @@ function AuraTags.tierColor(index: number): Color3
 	return TIER_COLORS[math.clamp(index, 1, #TIER_COLORS)]
 end
 
--- The flame's side for a tier (the second cue after colour).
-function AuraTags.flameSize(index: number): number
-	return T.FlameSizes[math.clamp(index, 1, #T.FlameSizes)]
-end
-
 type Slot = {
 	gui: BillboardGui,
 	plate: CanvasGroup,
 	stroke: UIStroke,
 	title: TextLabel,
 	number: TextLabel,
-	flameHolder: Frame,
+	word: TextLabel,
 	shield: Frame?,
 	id: any?,
 	shape: string?,
@@ -118,8 +114,22 @@ local function newSlot(): Slot
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = row,
 	})
-	local flameHolder =
-		make("Frame", { Name = "Flame", LayoutOrder = 1, Size = UDim2.fromOffset(T.FlameSizes[1], T.FlameSizes[1]), BackgroundTransparency = 1, Parent = row })
+	-- The word "AURA" in a bubbly cartoon face (the kit's FredokaOne, a tilt and a thick dark outline), in the tier colour: it replaced the
+	-- flame emoji (Daniel, 2026-11-03).
+	local word = make("TextLabel", {
+		Name = "Word",
+		LayoutOrder = 1,
+		Size = UDim2.fromOffset(0, T.NumberRow),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = "AURA",
+		TextSize = WORD.Text,
+		TextColor3 = UI.Colors.Text,
+		Rotation = -WORD.Tilt,
+		Parent = row,
+	})
+	make("UIStroke", { Color = UI.Colors.Outline, Thickness = WORD.Outline, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = word })
 	local number = make("TextLabel", {
 		Name = "Number",
 		LayoutOrder = 2,
@@ -131,7 +141,7 @@ local function newSlot(): Slot
 		TextColor3 = UI.Colors.Text,
 		Parent = row,
 	})
-	return { gui = gui, plate = plate, stroke = stroke, title = title, number = number, flameHolder = flameHolder, shown = false } :: any
+	return { gui = gui, plate = plate, stroke = stroke, title = title, number = number, word = word, shown = false } :: any
 end
 
 local function slotRow(slot: Slot): Instance
@@ -221,17 +231,12 @@ local function dress(slot: Slot, c: any, shapeName: string)
 	local showTitle = shapeName == "full" and c.rung ~= nil
 	slot.title.Visible = showTitle
 	if showTitle then
-		local rung = AuraTitles.Rungs[c.rung]
+		local rung = AuraTitles.forPlate(c.rung)
 		slot.title.Text = if rung then rung.name else ""
 		slot.title.TextColor3 = AuraTags.tierColor(AuraLayout.titleTier(c.rung))
 	end
-	if slot.tier ~= tier then
-		slot.tier = tier
-		slot.flameHolder:ClearAllChildren()
-		local size = AuraTags.flameSize(tier)
-		slot.flameHolder.Size = UDim2.fromOffset(size, size)
-		UI.icon("flame", size).Parent = slot.flameHolder
-	end
+	slot.word.TextColor3 = color
+	slot.word.TextSize = if shapeName == "compact" then WORD.TextCompact else WORD.Text
 	-- Battles off: a small shield beside the number (others see "no challenge" at a glance).
 	if c.shield and not slot.shield then
 		local holder = make(

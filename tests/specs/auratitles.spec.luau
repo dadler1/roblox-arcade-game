@@ -67,6 +67,19 @@ return function(t)
 		t.equal("a fraction under a rung has the one below", AuraTitles.forBest(999.5).name, "Aura Farmer")
 	end
 
+	-- The starter title: everyone wears one on the plate (Daniel, 2026-11-03), and it is not a rung.
+	do
+		t.equal("the starter is Aura Rookie", AuraTitles.Starter.name, "Aura Rookie")
+		t.equal("the starter is index 0", AuraTitles.Starter.index, 0)
+		t.check("the starter says aura", AuraTitles.Starter.name:lower():find("aura", 1, true) ~= nil)
+		t.equal("the starter is not a rung", #AuraTitles.Rungs, 10)
+		t.equal("a plate with AuraRung 0 shows the starter", AuraTitles.forPlate(0), AuraTitles.Starter)
+		t.equal("a plate with AuraRung 3 shows Aura Glow", AuraTitles.forPlate(3).name, "Aura Glow")
+		t.equal("no attribute, no title", AuraTitles.forPlate(nil), nil)
+		t.equal("a rung past the top is nothing", AuraTitles.forPlate(11), nil)
+		t.equal("forBest still answers nil below 500 (no title toast)", AuraTitles.forBest(499), nil)
+	end
+
 	-- The next rung and progress.
 	do
 		t.equal("a new player is heading for Aura Farmer", AuraTitles.nextRung(10).name, "Aura Farmer")

@@ -56,7 +56,7 @@ local function publish(player: Player)
 	-- best aura ever) and whether Battles off is on (a shield: nobody can challenge this player).
 	local p = DataService.get(player)
 	local rung = if value ~= nil and p then AuraTitles.forBest(p.auraBest) else nil
-	local rungIndex = if rung then rung.index else nil
+	local rungIndex = if value == nil or not p then nil elseif rung then rung.index else AuraTitles.Starter.index -- 0 below the first rung
 	if player:GetAttribute("AuraRung") ~= rungIndex then
 		player:SetAttribute("AuraRung", rungIndex)
 	end

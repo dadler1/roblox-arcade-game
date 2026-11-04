@@ -3,7 +3,7 @@
 --  * the plate shapes and the stack heights (plate, 4 px gap, the default name tag's own height);
 --  * the greedy declutter that decides which plates show, name tags first, so a plate never covers another name;
 --  * which number a tag shows (a model's `AuraValue` wins; only a Player's character reads the live Player attribute);
---  * the chip width, and the rule for the "+N" pulse (once a minute at most, whole aura only).
+--  * the rule for the "+N" pulse (once a minute at most, whole aura only).
 
 local Config = require(script.Parent.Config)
 
@@ -155,23 +155,16 @@ function AuraLayout.valueFor(modelValue: any, playerValue: any, belongsToPlayer:
 	return nil
 end
 
--- The tier (3 Lime, 4 Purple, 5 Magenta) a title rung is drawn in: rungs 1-2, 3-5, then 6 and up.
+-- The tier (1 Mist for the starter, 3 Lime, 4 Purple, 5 Magenta) a title rung is drawn in: rungs 1-2, 3-5, then 6 and up.
 function AuraLayout.titleTier(rung: number): number
-	if rung <= 2 then
+	if rung <= 0 then
+		return 1 -- the starter title is Mist grey
+	elseif rung <= 2 then
 		return 3
 	elseif rung <= 5 then
 		return 4
 	end
 	return 5
-end
-
--- The chip -----------------------------------------------------------------------------------------------------------------
-
--- The chip's width for a number text and the badges beside it, inside its minimum and maximum.
-function AuraLayout.chipWidth(text: string, badges: number): number
-	local C = Config.Aura.Chip
-	local width = C.PadX * 2 + C.Flame + C.Gap + #text * C.DigitPx + badges * (C.Badge + C.BadgeGap) + (if badges > 0 then C.Gap else 0)
-	return math.clamp(width, C.MinWidth, C.MaxWidth)
 end
 
 -- The "+N" pulse -----------------------------------------------------------------------------------------------------------
