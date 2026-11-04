@@ -6,15 +6,18 @@ local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local HowToPlay = require(script.Parent.HowToPlay)
+local CategoryIcons = require(script.Parent.CategoryIcons)
 local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
 local Snacks = require(Shared.Snacks)
+local StyleMenuLayout = require(Shared.StyleMenuLayout)
 local State = require(script.Parent.State)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local UI = require(script.Parent.UI)
@@ -48,7 +51,9 @@ function Menus.close()
 	end
 end
 
-local function window(title: string, maxSize: Vector2, trim: Color3?): (Frame, Frame, TextLabel)
+-- `opts.titleInset` moves the tab right and `opts.bodyTop` sets where the body starts (the Style window shares its title row with the
+-- category rail on a short screen).
+local function window(title: string, maxSize: Vector2, trim: Color3?, opts: { titleInset: number?, bodyTop: number? }?): (Frame, Frame, TextLabel)
 	-- A new window replaces the open one even while a wheel is turning (a door pressed mid-spin must not stack two panels); the
 	-- spin notices its window is gone and stops (WheelMenu), the prize is already in the inventory.
 	if open then
@@ -63,7 +68,7 @@ local function window(title: string, maxSize: Vector2, trim: Color3?): (Frame, F
 	open = panel
 	local tab = UI.make("Frame", {
 		Name = "TitleTab",
-		Position = UDim2.fromOffset(2, 4),
+		Position = UDim2.fromOffset(2 + (opts and opts.titleInset or 0), 4),
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = UI.Colors.White,
@@ -92,8 +97,11 @@ local function window(title: string, maxSize: Vector2, trim: Color3?): (Frame, F
 			Menus.close()
 		end,
 	})
-	local body =
-		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = content })
+	local bodyTop = opts and opts.bodyTop or 52
+	local body = UI.make(
+		"Frame",
+		{ Name = "Body", Position = UDim2.fromOffset(0, bodyTop), Size = UDim2.new(1, 0, 1, -bodyTop), BackgroundTransparency = 1, Parent = content }
+	)
 	return panel, body, heading
 end
 
@@ -408,8 +416,7 @@ function Menus.showSpin(result: any)
 	WheelMenu.showSpin(wheelHost, result)
 end
 
--- Customize ---------------------------------------------------------------------
-
+-- The owned items of a kind, rarest first (the Emotes menu).
 local function ownedOfKind(kind: string): { Catalog.Item }
 	local out = {}
 	for _, item in Catalog.Items do
@@ -426,211 +433,466 @@ local function ownedOfKind(kind: string): { Catalog.Item }
 	return out
 end
 
+-- Style (Customize) ------------------------------------------------------------
+-- A rail of category buttons down the left (Pets, Hats, Backs, Moves, Emotes, each with how many you own), then in the right column
+-- a row of rarity chips (All, Common, Rare, Epic, Legendary, and a Perks switch) over the item grid. Only the grid scrolls, up and down.
+-- The category and the filters are kept while the game runs, so the window opens where you left it. The numbers are in
+-- StyleMenuLayout and the rules in CustomizeFilter, both under test (card style-menu-tabs, docs/ui/style-menu-tabs.md).
+
+local remembered = CustomizeFilter.newState()
+
 function Menus.openCustomize()
-	local panel, body = window("Customize", Vector2.new(620, 640), UI.Colors.Pink)
-	-- A row of filter chips above the list (kind, rarity, perks), each with how many you own out of how many exist.
-	-- Tapping the active chip clears it; kind and rarity combine. The row scrolls sideways on a narrow screen.
-	local BAR = Config.UIKit.MinTap + 8
-	local kindFilter: string? = nil
-	local rarityFilter: string? = nil
-	local perkOnly = false
-	local bar = UI.make("ScrollingFrame", {
-		Name = "FilterBar",
-		Size = UDim2.new(1, 0, 0, BAR),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 3,
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		AutomaticCanvasSize = Enum.AutomaticSize.X,
-		CanvasSize = UDim2.new(),
-		Parent = body,
+	local screen = gui.AbsoluteSize
+	local layout = StyleMenuLayout.resolve(screen.X, screen.Y, 1)
+	local compact = layout.compact
+	local trim = UI.Colors.Pink
+	local panel, body = window("Style", Vector2.new(StyleMenuLayout.MaxPanel.w, StyleMenuLayout.MaxPanel.h), trim, {
+		titleInset = layout.titleInset,
+		bodyTop = layout.bodyTop,
 	})
-	UI.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Top,
-		Parent = bar,
+	if compact then
+		panel.Size = UDim2.fromScale(0.96, 0.96) -- StyleMenuLayout: the rail needs five 44 px buttons and the gaps between them
+	end
+	local content = body.Parent
+	local GAP = StyleMenuLayout.Gap
+	local colX = layout.chips.x
+	local state = remembered
+
+	-- the collection readout in the title row, beside the Close: a star and "37 of 150"
+	local summary = UI.make("Frame", {
+		Name = "Collection",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -(Config.UIKit.MinTap + GAP), 0, 4),
+		Size = UDim2.fromOffset(0, 36),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = UI.Colors.PanelLight,
+		Parent = content,
+	}, {
+		UI.corner(999),
+		UI.stroke(UI.Colors.Border, 2),
+		UI.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 12) }),
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local star = DrawnIcons.draw(summary, "star", 20, UI.Colors.Text)
+	star.LayoutOrder = 1
+	local summaryText = UI.make("TextLabel", {
+		Name = "CollectionText",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(0, 24),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		TextSize = 18,
+		TextColor3 = UI.Colors.Text,
+		Text = "",
+		Parent = summary,
+	})
+
+	-- the rail
+	local rail = UI.make("Frame", {
+		Name = "Rail",
+		Size = UDim2.fromOffset(layout.rail.w, layout.rail.h),
+		BackgroundTransparency = 1,
+		Parent = body,
+	}, { UI.make("UIListLayout", { Padding = UDim.new(0, layout.rail.gap), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+	-- the right column: chips (they wrap to more rows on a narrow screen) over the grid
+	local chips = UI.make("Frame", {
+		Name = "Chips",
+		Position = UDim2.fromOffset(colX, layout.chips.y),
+		Size = UDim2.new(1, -colX, 0, StyleMenuLayout.ChipHeight),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Parent = body,
+	}, {
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Wraps = true,
+			Padding = UDim.new(0, GAP),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
 	})
 	local s = UI.make("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, BAR),
-		Size = UDim2.new(1, 0, 1, -BAR),
+		Name = "Items",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
 		Parent = body,
 	})
-	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+	UI.make("UIListLayout", { Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+	local function placeGrid()
+		local y = chips.Position.Y.Offset + math.max(chips.AbsoluteSize.Y, StyleMenuLayout.ChipHeight) + GAP
+		s.Position = UDim2.fromOffset(colX, y)
+		s.Size = UDim2.new(1, -colX, 1, -y)
+	end
+	placeGrid()
+	chips:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeGrid)
 
 	local render
-	local function chip(order: number, text: string, active: boolean, accent: Color3, onTap: () -> ())
+
+	-- A rarity chip: its rarity colour round it, filled and outlined in white when chosen, dimmed when you own none of that tier here.
+	local function chip(order: number, key: string, label: string, accent: Color3, selected: boolean, dim: boolean, drawIcon: string?, onTap: () -> ())
 		local button = UI.make("TextButton", {
-			Name = "Chip",
+			Name = "Chip_" .. key,
 			LayoutOrder = order,
-			Size = UDim2.fromOffset(0, Config.UIKit.MinTap),
+			Size = UDim2.fromOffset(0, StyleMenuLayout.ChipHeight),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if active then accent else UI.Colors.Secondary,
-			Text = text,
+			AutoButtonColor = false,
+			BackgroundColor3 = if selected then accent else UI.Colors.PanelLight,
+			Text = label,
+			Font = UI.Font,
 			TextSize = Config.UIKit.MinText,
-			TextColor3 = if active then UI.Colors.OnAccent else UI.Colors.White,
-			Font = UI.BodyFont,
-			Parent = bar,
+			TextColor3 = UI.Colors.White,
+			TextTransparency = if dim and not selected then 0.45 else 0,
+			Parent = chips,
 		}, {
-			UI.corner(10),
-			UI.stroke(accent, 2),
-			UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+			UI.corner(12),
+			UI.stroke(if selected then UI.Colors.White else accent, if selected then 3 else 2),
+			UI.make("UIPadding", { PaddingLeft = UDim.new(0, if drawIcon then 38 else 12), PaddingRight = UDim.new(0, 12) }),
 		})
+		button:SetAttribute("Selected", selected)
 		UI.candy(button)
+		if drawIcon then
+			local icon = DrawnIcons.draw(button, drawIcon, 20, UI.Colors.White)
+			icon.AnchorPoint = Vector2.new(0, 0.5)
+			icon.Position = UDim2.new(0, -26, 0.5, 0) -- UIPadding offsets its children: this is 12 px from the chip's left edge
+		end
 		button.Activated:Connect(onTap)
+		return button
 	end
 
-	local function renderBar(counts: any)
-		for _, c in bar:GetChildren() do
+	-- A category button on the rail: its drawn icon, the name and "12 of 58"; the chosen one is lit in the window's colour.
+	local function tab(kind: string, order: number, count: { owned: number, total: number }, selected: boolean)
+		local r = layout.rail
+		local button = UI.make("TextButton", {
+			Name = "Tab_" .. kind,
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, r.buttonH),
+			AutoButtonColor = false,
+			BackgroundColor3 = if selected then trim else UI.Colors.PanelLight,
+			Text = "",
+			Parent = rail,
+		}, { UI.corner(12), UI.stroke(if selected then UI.Colors.White else UI.Colors.Border, if selected then 3 else 2) })
+		button:SetAttribute("Selected", selected)
+		UI.candy(button)
+		local inner = UI.make("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, Parent = button }, {
+			UI.make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
+			UI.make("UIListLayout", {
+				FillDirection = if r.stacked then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, if r.stacked then 2 else 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		local iconPx = if r.stacked then 36 else 28
+		local ink = if selected then UI.Colors.White else UI.Colors.Text
+		local icon = CategoryIcons.draw(inner, kind, iconPx, ink, if selected then trim else UI.Colors.PanelLight)
+		icon.LayoutOrder = 1
+		local words = UI.make("Frame", {
+			Name = "Words",
+			LayoutOrder = 2,
+			Size = UDim2.fromOffset(0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = inner,
+		}, {
+			UI.make("UIListLayout", {
+				HorizontalAlignment = if r.stacked then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		UI.make("TextLabel", {
+			Name = "Label",
+			LayoutOrder = 1,
+			Size = UDim2.fromOffset(0, 22),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = CustomizeFilter.ChipLabels[kind],
+			TextSize = 18,
+			TextColor3 = UI.Colors.White,
+			Parent = words,
+		}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2 }) })
+		UI.make("TextLabel", {
+			Name = "Count",
+			LayoutOrder = 2,
+			Size = UDim2.fromOffset(0, 20),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Font = UI.BodyFont,
+			Text = CustomizeFilter.countText(count),
+			TextSize = Config.UIKit.MinText,
+			TextColor3 = if selected then UI.Colors.White else UI.Colors.Muted,
+			Parent = words,
+		})
+		button.Activated:Connect(function()
+			if state.kind ~= kind then
+				state.kind = kind
+				s.CanvasPosition = Vector2.zero
+				render()
+			end
+		end)
+		return button
+	end
+
+	-- An empty list: one friendly line, one hint, and what to do about it.
+	local function emptyBlock(copy: any, spaceAbove: number)
+		-- as tall as the grid area, so the words and buttons sit in its middle
+		local room = if s.AbsoluteWindowSize.Y > 0 then s.AbsoluteWindowSize.Y else layout.grid.h
+		local block = UI.make("Frame", {
+			Name = "Empty",
+			LayoutOrder = 10,
+			Size = UDim2.new(1, -8, 0, math.max(120, room - spaceAbove)),
+			BackgroundTransparency = 1,
+			Parent = s,
+		}, {
+			UI.make("UIListLayout", {
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, GAP),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		UI.make("TextLabel", {
+			Name = "Line",
+			LayoutOrder = 1,
+			Size = UDim2.new(1, 0, 0, 24),
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = copy.line,
+			TextSize = 18,
+			TextColor3 = UI.Colors.Text,
+			Parent = block,
+		})
+		local row = UI.make("Frame", {
+			Name = "Actions",
+			LayoutOrder = 2,
+			Size = UDim2.fromOffset(0, 44),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Parent = block,
+		})
+		UI.make(
+			"UIListLayout",
+			{ FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row }
+		)
+		if copy.showAll then
+			UI.chunkyButton(row, {
+				role = "secondary",
+				text = "Show all",
+				size = UDim2.fromOffset(124, 44),
+				maxTextSize = 18,
+				onClick = function()
+					state.rarity, state.perkOnly = nil, false
+					render()
+				end,
+			}).LayoutOrder =
+				1
+		end
+		if copy.spin then
+			UI.chunkyButton(row, {
+				role = "primary",
+				text = "Spin",
+				size = UDim2.fromOffset(124, 44),
+				maxTextSize = 18,
+				onClick = function()
+					Menus.openWheels()
+				end,
+			}).LayoutOrder =
+				2
+		end
+	end
+
+	-- The last tile of a whole category: a question mark and how many are still to win; it opens the prize wheels.
+	local function toFindTile(count: number, order: number)
+		local tile = UI.make("TextButton", {
+			Name = "ToFind",
+			LayoutOrder = order,
+			AutoButtonColor = false,
+			BackgroundColor3 = UI.Colors.Panel,
+			Text = "",
+		}, { UI.corner(8), UI.stroke(UI.Colors.Border, 2) })
+		local mark = UI.icon("help", 48)
+		mark.AnchorPoint = Vector2.new(0.5, 0)
+		mark.Position = UDim2.new(0.5, 0, 0, 16)
+		mark.Active = false
+		mark.Parent = tile
+		UI.label({
+			Name = "Caption",
+			Position = UDim2.new(0, 4, 0, 78),
+			Size = UDim2.new(1, -8, 0, 52),
+			Text = ("%d to find"):format(count),
+			TextWrapped = true,
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			MaxTextSize = Config.UIKit.MinText,
+			MinTextSize = Config.UIKit.MinText,
+			Parent = tile,
+		})
+		tile.Activated:Connect(function()
+			Menus.openWheels()
+		end)
+		return tile
+	end
+
+	function render()
+		local inventory = State.profile.inventory
+		local counts = CustomizeFilter.counts(Catalog.Items, inventory)
+		if state.kind == nil then
+			state.kind = CustomizeFilter.defaultKind(counts)
+		end
+		local kind = state.kind
+		local kindCounts = CustomizeFilter.kindCounts(Catalog.Items, inventory, kind)
+
+		summaryText.Text = CustomizeFilter.countText(counts.all)
+
+		-- the rail
+		for _, c in rail:GetChildren() do
 			if c:IsA("TextButton") then
 				c:Destroy()
 			end
 		end
-		local none = kindFilter == nil and rarityFilter == nil and not perkOnly
-		chip(1, "All " .. CustomizeFilter.countText(counts.all):gsub(" of ", "/"), none, UI.Colors.Accent, function()
-			kindFilter, rarityFilter, perkOnly = nil, nil, false
-			render()
-		end)
-		for i, kind in CustomizeFilter.Kinds do
-			local count = counts.kind[kind]
-			if count.total > 0 then
-				chip(1 + i, ("%s %d/%d"):format(CustomizeFilter.ChipLabels[kind], count.owned, count.total), kindFilter == kind, UI.Colors.Accent, function()
-					kindFilter = CustomizeFilter.toggle(kindFilter, kind)
-					render()
-				end)
+		local selectedTab
+		for i, k in CustomizeFilter.Kinds do
+			local b = tab(k, i, counts.kind[k], k == kind)
+			if k == kind then
+				selectedTab = b
 			end
 		end
+
+		-- the chips
+		for _, c in chips:GetChildren() do
+			if c:IsA("TextButton") then
+				c:Destroy()
+			end
+		end
+		local firstChip = chip(1, "All", "All", UI.Colors.Secondary, state.rarity == nil, false, nil, function()
+			state.rarity = nil
+			s.CanvasPosition = Vector2.zero
+			render()
+		end)
 		for i, rarity in Config.Rarities do
-			local count = counts.rarity[rarity]
-			chip(10 + i, ("%s %d/%d"):format(rarity, count.owned, count.total), rarityFilter == rarity, Config.RarityColors[rarity], function()
-				rarityFilter = CustomizeFilter.toggle(rarityFilter, rarity)
+			chip(1 + i, rarity, rarity, Config.RarityColors[rarity], state.rarity == rarity, kindCounts.rarity[rarity].owned == 0, nil, function()
+				state.rarity = rarity
+				s.CanvasPosition = Vector2.zero
 				render()
 			end)
 		end
-		chip(20, "Perks", perkOnly, UI.Colors.Accent, function()
-			perkOnly = not perkOnly
+		chip(20, "Perks", "Perks", UI.Colors.Secondary, state.perkOnly, false, "bolt", function()
+			state.perkOnly = not state.perkOnly
+			s.CanvasPosition = Vector2.zero
 			render()
 		end)
-	end
 
-	function render()
+		-- gamepad and keyboard: right from the chosen tab goes to the chips, left from the first chip comes back
+		selectedTab.NextSelectionRight = firstChip
+		firstChip.NextSelectionLeft = selectedTab
+
+		-- the grid
 		for _, c in s:GetChildren() do
 			if not c:IsA("UIListLayout") then
 				c:Destroy()
 			end
 		end
-		local counts = CustomizeFilter.counts(Catalog.Items, State.profile.inventory)
-		renderBar(counts)
-		local any = false
-		Perks.rack(s, 0)
-		local filter = { rarity = rarityFilter, perkOnly = perkOnly }
-		for _, kind in CustomizeFilter.visibleKinds(kindFilter) do
-			local order = table.find(CustomizeFilter.Kinds, kind) :: number
-			local items = CustomizeFilter.owned(Catalog.Items, State.profile.inventory, kind, filter)
-			if #items > 0 then
-				any = true
-				UI.label({
-					Size = UDim2.new(1, 0, 0, 28),
-					Text = ("%s · %s"):format(CustomizeFilter.KindLabels[kind], CustomizeFilter.countText(counts.kind[kind])),
-					TextXAlignment = Enum.TextXAlignment.Left,
-					LayoutOrder = order * 2,
-					MaxTextSize = 22,
-					Parent = s,
-				})
-				local grid = UI.make(
-					"Frame",
-					{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order * 2 + 1, Parent = s }
-				)
-				UI.make("UIGridLayout", {
-					CellSize = UDim2.new(1 / tileColumns(620), -8, 0, UI.TILE_HEIGHT),
-					CellPadding = UDim2.fromOffset(8, 8),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					Parent = grid,
-				})
-				for i, item in items do
-					local slot = Catalog.slotFor(item)
-					local equipped = slot ~= nil and State.profile.equipped[slot] == item.id
-					local pill = if equipped then "Equipped ✓" elseif not slot then "Use in Emotes" else nil
-					local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
-					tile.LayoutOrder = i
-					tile.Parent = grid
-					Perks.markTile(tile, item)
-					-- The whole tile is the button; it dims while pressed.
-					local press = UI.make("TextButton", {
-						Name = "Equip",
-						Size = UDim2.fromScale(1, 1),
-						BackgroundColor3 = UI.Colors.Ink,
-						BackgroundTransparency = 1,
-						Text = "",
-						Parent = tile,
-					}, { UI.corner(8) })
-					-- Holding a perk tile for half a second shows what it does (while held); letting go then doesn't
-					-- equip. A tap, a gamepad press or a key press equips as before.
-					local perkKind = Perks.kindOf(item)
-					local pressId = 0
-					local showedLine = false
-					press.MouseButton1Down:Connect(function()
-						press.BackgroundTransparency = 0.7
-						pressId += 1
-						local mine = pressId
-						showedLine = false
-						if perkKind then
-							task.delay(0.5, function()
-								if pressId == mine then
-									showedLine = true
-									toast(Config.Perks.Kinds[perkKind].short)
-								end
-							end)
-						end
-					end)
-					press.MouseButton1Up:Connect(function()
-						press.BackgroundTransparency = 1
-						pressId += 1 -- the hold timer ends with the press
-					end)
-					press.MouseLeave:Connect(function()
-						press.BackgroundTransparency = 1
-						pressId += 1 -- a slide off cancels the hold
-						showedLine = false
-					end)
-					press.Activated:Connect(function()
-						pressId += 1
-						if showedLine then
-							showedLine = false
-							return
-						end
-						if slot then
-							Net.event("Equip"):FireServer(item.id)
-						else
-							toast("Play emotes from the Emotes menu.")
+		local rack = Perks.rack(s, 0)
+		local items = CustomizeFilter.view(Catalog.Items, inventory, state)
+		if #items == 0 then
+			emptyBlock(CustomizeFilter.emptyCopy(state, kindCounts.kind.owned), if rack then 44 else 0)
+			return
+		end
+		local grid = UI.make(
+			"Frame",
+			{ Name = "Grid", Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 5, Parent = s }
+		)
+		UI.make("UIGridLayout", {
+			CellSize = UDim2.fromOffset(layout.cellW, UI.TILE_HEIGHT), -- StyleMenuLayout: whole pixels, so rounding never wraps a column
+			CellPadding = UDim2.fromOffset(GAP, GAP),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = grid,
+		})
+		for i, item in items do
+			local slot = Catalog.slotFor(item)
+			local equipped = slot ~= nil and State.profile.equipped[slot] == item.id
+			local pill = if equipped then "Equipped ✓" elseif not slot then "Use in Emotes" else nil
+			local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
+			tile.LayoutOrder = i
+			tile.Parent = grid
+			Perks.markTile(tile, item)
+			-- The whole tile is the button; it dims while pressed.
+			local press = UI.make("TextButton", {
+				Name = "Equip",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = UI.Colors.Ink,
+				BackgroundTransparency = 1,
+				Text = "",
+				Parent = tile,
+			}, { UI.corner(8) })
+			-- Holding a perk tile for half a second shows what it does (while held); letting go then doesn't
+			-- equip. A tap, a gamepad press or a key press equips as before.
+			local perkKind = Perks.kindOf(item)
+			local pressId = 0
+			local showedLine = false
+			press.MouseButton1Down:Connect(function()
+				press.BackgroundTransparency = 0.7
+				pressId += 1
+				local mine = pressId
+				showedLine = false
+				if perkKind then
+					task.delay(0.5, function()
+						if pressId == mine then
+							showedLine = true
+							toast(Config.Perks.Kinds[perkKind].short)
 						end
 					end)
 				end
-			end
+			end)
+			press.MouseButton1Up:Connect(function()
+				press.BackgroundTransparency = 1
+				pressId += 1 -- the hold timer ends with the press
+			end)
+			press.MouseLeave:Connect(function()
+				press.BackgroundTransparency = 1
+				pressId += 1 -- a slide off cancels the hold
+				showedLine = false
+			end)
+			press.Activated:Connect(function()
+				pressId += 1
+				if showedLine then
+					showedLine = false
+					return
+				end
+				if slot then
+					Net.event("Equip"):FireServer(item.id)
+				else
+					toast("Play emotes from the Emotes menu.")
+				end
+			end)
 		end
-		if not any then
-			-- a short screen (a phone held sideways) has about 130 px under the filter chips: the words and the button fill it
-			local emptyHeight = if gui.AbsoluteSize.Y < Config.UIKit.CompactHeight then 130 else 200
-			local filtered = kindFilter ~= nil or rarityFilter ~= nil or perkOnly
-			if filtered then
-				emptyState(s, "Nothing matches these filters.", "All", function()
-					kindFilter, rarityFilter, perkOnly = nil, nil, false
-					render()
-				end, emptyHeight)
-			else
-				emptyState(s, "Nothing yet. Win cosmetics on the prize wheels.", "Spin", function()
-					Menus.openWheels()
-				end, emptyHeight)
-			end
+		-- the rest of the category, as one tile at the end (only when the list is the whole category)
+		local toFind = CustomizeFilter.toFind(kindCounts.kind, state)
+		if toFind > 0 then
+			toFindTile(toFind, #items + 1).Parent = grid
 		end
 	end
 
 	render()
+	-- A gamepad player starts on the chosen tab.
+	if UserInputService.GamepadEnabled and UserInputService:GetLastInputType().Name:find("Gamepad") then
+		local chosen = rail:FindFirstChild("Tab_" .. tostring(state.kind))
+		if chosen then
+			GuiService.SelectedObject = chosen
+		end
+	end
 	local conn = State.changed:Connect(render)
 	-- A perk pausing or resuming (a mog, a tournament) redraws the rack's dimming.
 	local perkConn = player:GetAttributeChangedSignal("PerkPaused"):Connect(render)

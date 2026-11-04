@@ -1,5 +1,5 @@
--- The Customize screen's filters and counts (CustomizeFilter): counts by kind and rarity out of the real catalog,
--- filtering by rarity and perk, ordering, and the chip toggle.
+-- The Style (Customize) screen's filters and counts (CustomizeFilter): counts by kind and rarity out of the real catalog,
+-- filtering by rarity and perk, ordering, the remembered state and the empty-list words.
 
 return function(t)
 	local F = t.load("src/shared/CustomizeFilter.luau")
@@ -28,7 +28,7 @@ return function(t)
 		t.equal("common owned", c.rarity.Common.owned, 2)
 		t.equal("rare owned", c.rarity.Rare.owned, 0)
 		t.equal("epic total", c.rarity.Epic.total, 1)
-		t.equal("count text", F.countText(c.kind.Pet), "1 of 2")
+		t.equal("count text", F.countText(c.kind.Pet), "1/2")
 		t.equal("an unknown id is not owned", F.counts(items, { Z = true }).all.owned, 0)
 		t.equal("a false entry is not owned", F.counts(items, { A = false }).all.owned, 0)
 	end
@@ -84,14 +84,110 @@ return function(t)
 		t.equal("a nil filter is no filter", #F.owned(items, inv, "Pet", {}), 4)
 	end
 
-	-- visible kinds and the chip toggle
+	-- the remembered state: a bad value falls back to no filter
 	do
-		t.equal("no kind shows every section", #F.visibleKinds(nil), #F.Kinds)
-		t.deepEqual("a kind shows only itself", F.visibleKinds("Hat"), { "Hat" })
-		t.equal("an unknown kind shows every section", #F.visibleKinds("Boots"), #F.Kinds)
-		t.equal("choosing sets", F.toggle(nil, "Hat"), "Hat")
-		t.equal("choosing another switches", F.toggle("Hat", "Pet"), "Pet")
-		t.equal("choosing the same clears", F.toggle("Hat", "Hat"), nil)
+		local fresh = F.newState()
+		t.equal("a fresh state has no category", fresh.kind, nil)
+		t.equal("a fresh state has no rarity", fresh.rarity, nil)
+		t.equal("a fresh state has the perks switch off", fresh.perkOnly, false)
+		local ok = F.clean({ kind = "Hat", rarity = "Epic", perkOnly = true })
+		t.equal("a good category is kept", ok.kind, "Hat")
+		t.equal("a good rarity is kept", ok.rarity, "Epic")
+		t.equal("the perks switch is kept", ok.perkOnly, true)
+		local bad = F.clean({ kind = "Boots", rarity = "Mythic", perkOnly = "yes" })
+		t.equal("an unknown category is dropped", bad.kind, nil)
+		t.equal("an unknown rarity is dropped", bad.rarity, nil)
+		t.equal("a non-boolean perks switch is off", bad.perkOnly, false)
+		t.equal("nil cleans to a fresh state", F.clean(nil).perkOnly, false)
+		for _, rarity in Config.Rarities do
+			t.equal(rarity .. " is a rarity the chips offer", F.clean({ rarity = rarity }).rarity, rarity)
+		end
+		t.equal("the catalog's rarities are the four tiers", #Config.Rarities, 4)
+	end
+
+	-- the first category: the first one with something owned, else Pets
+	do
+		local items = { item("A", "Pet", "Common"), item("B", "Hat", "Rare"), item("C", "Emote", "Epic") }
+		t.equal("nothing owned opens on Pets", F.defaultKind(F.counts(items, {})), "Pet")
+		t.equal("a pet owned opens on Pets", F.defaultKind(F.counts(items, { A = true, C = true })), "Pet")
+		t.equal("only a hat owned opens on Hats", F.defaultKind(F.counts(items, { B = true })), "Hat")
+		t.equal("only an emote owned opens on Emotes", F.defaultKind(F.counts(items, { C = true })), "Emote")
+	end
+
+	-- kindCounts and view
+	do
+		local items = {
+			item("Zed", "Pet", "Common"),
+			item("Amy", "Pet", "Common"),
+			item("Bo", "Pet", "Legendary"),
+			item("Cy", "Pet", "Rare", "walk"),
+			item("Ed", "Pet", "Epic"),
+			item("Di", "Hat", "Common"),
+		}
+		local inv = { Zed = true, Bo = true, Cy = true, Di = true }
+		local c = F.kindCounts(items, inv, "Pet")
+		t.equal("pets owned", c.kind.owned, 3)
+		t.equal("pets total", c.kind.total, 5)
+		t.equal("common pets owned", c.rarity.Common.owned, 1)
+		t.equal("common pets total", c.rarity.Common.total, 2)
+		t.equal("epic pets owned", c.rarity.Epic.owned, 0)
+		t.equal("epic pets total", c.rarity.Epic.total, 1)
+		t.equal("hats are not counted in pets", F.kindCounts(items, inv, "Hat").kind.total, 1)
+		t.equal("an empty category counts 0 of 0", F.kindCounts(items, inv, "Back").kind.total, 0)
+
+		t.equal("view: the category", #F.view(items, inv, { kind = "Pet" }), 3)
+		t.equal("view: rarest first", F.view(items, inv, { kind = "Pet" })[1].id, "Bo")
+		t.equal("view: a rarity", #F.view(items, inv, { kind = "Pet", rarity = "Common" }), 1)
+		t.equal("view: a rarity with none owned", #F.view(items, inv, { kind = "Pet", rarity = "Epic" }), 0)
+		t.equal("view: perks only", #F.view(items, inv, { kind = "Pet", perkOnly = true }), 1)
+		t.equal("view: other category, same rarity", #F.view(items, inv, { kind = "Hat", rarity = "Common" }), 1)
+		t.equal("view: no category shows the first (Pets)", #F.view(items, inv, {}), 3)
+		t.equal("view: a bad category shows the first", #F.view(items, inv, { kind = "Boots" }), 3)
+	end
+
+	-- the words for an empty list
+	do
+		local none = F.emptyCopy({ kind = "Pet" }, 0)
+		t.equal("nothing owned: line", none.line, "No pets yet! Spin to win one.")
+		t.equal("nothing owned: no Show all", none.showAll, false)
+		t.equal("nothing owned: Spin", none.spin, true)
+		t.equal("nothing owned in the category beats a rarity filter", F.emptyCopy({ kind = "Hat", rarity = "Epic" }, 0).line, "No hats yet! Spin to win one.")
+		t.equal("back items", F.emptyCopy({ kind = "Back" }, 0).line, "No back items yet! Spin to win one.")
+		t.equal("moves", F.emptyCopy({ kind = "Animation" }, 0).line, "No moves yet! Spin to win one.")
+		local rare = F.emptyCopy({ kind = "Pet", rarity = "Epic" }, 4)
+		t.equal("nothing in a rarity: line", rare.line, "No Epic pets yet.")
+		t.equal("nothing in a rarity: Show all", rare.showAll, true)
+		t.equal("nothing in a rarity: Spin", rare.spin, true)
+		t.equal("perks only", F.emptyCopy({ kind = "Pet", perkOnly = true }, 4).line, "No perk pets yet.")
+		t.equal("a rarity and perks", F.emptyCopy({ kind = "Emote", rarity = "Legendary", perkOnly = true }, 2).line, "No Legendary perk emotes yet.")
+		for _, kind in F.Kinds do
+			for _, rarity in Config.Rarities do
+				local copy = F.emptyCopy({ kind = kind, rarity = rarity }, 3)
+				t.check(kind .. " " .. rarity .. ": a line of 6 words or fewer", #string.split(copy.line, " ") <= 6)
+			end
+		end
+	end
+
+	-- the "more to find" tile
+	do
+		t.equal("to find: the rest of the category", F.toFind({ owned = 12, total = 58 }, { kind = "Pet" }), 46)
+		t.equal("to find: none left", F.toFind({ owned = 58, total = 58 }, { kind = "Pet" }), 0)
+		t.equal("to find: hidden under a rarity filter", F.toFind({ owned = 12, total = 58 }, { kind = "Pet", rarity = "Rare" }), 0)
+		t.equal("to find: hidden under the perks switch", F.toFind({ owned = 12, total = 58 }, { kind = "Pet", perkOnly = true }), 0)
+		t.equal("to find: never negative", F.toFind({ owned = 3, total = 2 }, { kind = "Pet" }), 0)
+	end
+
+	-- the real catalog: every category has items in every tier the chips offer or the chip would always be empty
+	do
+		for _, kind in F.Kinds do
+			local c = F.kindCounts(Catalog.Items, {}, kind)
+			t.check(kind .. " has items in the catalog", c.kind.total > 0)
+			t.equal(
+				kind .. ": the tiers add up to the category",
+				c.rarity.Common.total + c.rarity.Rare.total + c.rarity.Epic.total + c.rarity.Legendary.total,
+				c.kind.total
+			)
+		end
 	end
 
 	-- labels exist for every kind and fit a chip

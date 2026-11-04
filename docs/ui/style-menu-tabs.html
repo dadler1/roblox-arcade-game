@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style menu tabs</title>
+<style>
+:root{
+  --ink:#0b0914; --carpet:#120e22; --wall:#1a1430; --trim:#2c2446; --violet:#503e82; --text:#f4f0fa; --mist:#aaa4c8;
+  --magenta:#ff3cc8; --coral:#ff705c; --second:#7851c0; --good:#43d27a; --close:#e5484d;
+  --common:#aab2bd; --rare:#409cff; --epic:#b05cff; --legendary:#ffb830;
+  --font:"Fredoka One","Fredoka","Baloo 2","Nunito","Trebuchet MS",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#07050e;color:var(--text);font:16px/1.3 var(--font);padding:16px}
+h1{font-size:22px;margin:0 0 4px} p.sub{margin:0 0 12px;color:var(--mist);font-size:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.bar button{font:inherit;background:var(--trim);color:var(--text);border:2px solid var(--violet);border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer}
+.bar button.on{background:var(--magenta);border-color:#fff}
+.frames{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.dev{margin:0}
+.dev figcaption{color:var(--mist);font-size:13px;margin-bottom:6px}
+.screen{position:relative;background:linear-gradient(#150f28,#0b0914);border:2px solid #000;border-radius:10px;overflow:hidden}
+.scale{transform-origin:0 0}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(var(--ink),var(--wall));border:3px solid var(--carpet);border-radius:16px;box-shadow:0 0 0 2px var(--magenta),0 0 22px rgba(255,60,200,.45)}
+.content{position:absolute;inset:12px}
+.tab-title{position:absolute;top:4px;height:38px;padding:0 16px;border-radius:12px;border:3px solid var(--carpet);background:linear-gradient(#ff7fdc,#992a80);transform:rotate(-2deg);display:flex;align-items:center;font-size:26px;-webkit-text-stroke:0;text-shadow:-2px -2px 0 var(--carpet),2px -2px 0 var(--carpet),-2px 2px 0 var(--carpet),2px 2px 0 var(--carpet)}
+.x{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:50%;background:var(--close);border:3px solid var(--carpet);display:grid;place-items:center}
+.x:before,.x:after{content:"";position:absolute;width:20px;height:5px;border-radius:3px;background:#fff;transform:rotate(45deg)} .x:after{transform:rotate(-45deg)}
+.pill{position:absolute;top:4px;height:36px;border-radius:999px;background:var(--trim);border:2px solid var(--violet);display:flex;gap:6px;align-items:center;padding:0 12px 0 10px;font-size:18px}
+.rail{position:absolute;left:0;display:flex;flex-direction:column}
+.tab{position:relative;border-radius:12px;background:var(--trim);border:2px solid var(--violet);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;overflow:hidden}
+.tab:before{content:"";position:absolute;left:2px;right:2px;top:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+.tab.on{background:var(--magenta);border:3px solid #fff}
+.tab.stack{flex-direction:column;gap:2px}
+.tab .nm{font-size:18px;line-height:22px;text-shadow:-2px -2px 0 var(--carpet),2px -2px 0 var(--carpet),-2px 2px 0 var(--carpet),2px 2px 0 var(--carpet)}
+.tab .ct{font:500 16px/20px system-ui,sans-serif;color:var(--mist)} .tab.on .ct{color:#fff}
+.words{display:flex;flex-direction:column} .tab.stack .words{align-items:center}
+.chips{position:absolute;display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:44px;border-radius:12px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:16px;background:var(--trim);border:2px solid var(--c);color:#fff;position:relative;overflow:hidden;text-shadow:-1px -1px 0 var(--carpet),1px -1px 0 var(--carpet),-1px 1px 0 var(--carpet),1px 1px 0 var(--carpet)}
+.chip:before{content:"";position:absolute;left:2px;right:2px;top:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+.chip.on{background:var(--c);border:3px solid #fff}
+.chip.dim span{opacity:.55}
+.grid{position:absolute;overflow:hidden;display:grid;gap:8px;align-content:start}
+.sb{position:absolute;right:0;top:0;width:6px;border-radius:3px;background:var(--violet)}
+.tile{height:158px;border-radius:8px;background:var(--trim);border:2px solid var(--c);position:relative}
+.tile .art{position:absolute;left:50%;top:4px;width:72px;height:72px;transform:translateX(-50%);border-radius:12px;background:color-mix(in srgb,var(--c) 30%,transparent);display:grid;place-items:center}
+.tile .art i{display:block;width:44px;height:44px;border-radius:50%;background:var(--c);opacity:.9}
+.tile .name{position:absolute;left:4px;right:4px;top:78px;height:34px;text-align:center;font:500 16px/17px system-ui,sans-serif}
+.tile .eq{position:absolute;left:4px;right:4px;bottom:4px;height:20px;border-radius:8px;background:var(--good);color:#06210f;text-align:center;font:600 16px/20px system-ui,sans-serif}
+.tile .perk{position:absolute;left:5px;top:6px;width:28px;height:28px;border-radius:50%;background:var(--text);border:2px solid var(--carpet)}
+.tile.find{background:var(--wall);border-color:var(--violet)}
+.tile.find .q{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;border:4px solid var(--mist);color:var(--mist);display:grid;place-items:center;font-size:30px}
+.tile.find .name{color:var(--mist)}
+.empty{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.empty .line{font-size:18px}
+.btn{height:44px;width:124px;border-radius:16px;display:grid;place-items:center;font-size:18px;border:3px solid var(--carpet);box-shadow:inset 0 -5px 0 rgba(0,0,0,.28);text-shadow:-2px -2px 0 var(--carpet),2px -2px 0 var(--carpet),-2px 2px 0 var(--carpet),2px 2px 0 var(--carpet)}
+.btn.p{background:var(--coral)} .btn.s{background:var(--second)}
+.row{display:flex;gap:8px}
+.wc{position:absolute;right:6px;bottom:4px;font:12px system-ui;color:var(--mist);background:rgba(0,0,0,.5);padding:1px 6px;border-radius:6px}
+svg{display:block}
+@media (prefers-reduced-motion:no-preference){.tab,.chip{transition:transform .08s}.tab:active,.chip:active{transform:scale(.94)}}
+</style>
+</head>
+<body>
+<h1>Style window: category rail + rarity chips</h1>
+<p class="sub">Brief: docs/ui/style-menu-tabs.md. Numbers match src/shared/StyleMenuLayout.luau. Frames are drawn at real pixel sizes then scaled to fit.</p>
+<div class="bar" id="bar"></div>
+<div class="frames" id="frames"></div>
+<script>
+const RAR={Common:'var(--common)',Rare:'var(--rare)',Epic:'var(--epic)',Legendary:'var(--legendary)'};
+const KINDS=[['Pet','Pets'],['Hat','Hats'],['Back','Backs'],['Animation','Moves'],['Emote','Emotes']];
+const ICON={
+ Pet:c=>`<svg width="S" height="S" viewBox="0 0 20 20"><rect x="4.8" y="9.2" width="10.4" height="8" rx="4" fill="${c}"/><rect x="1.6" y="5.8" width="4.4" height="5.2" rx="2.2" fill="${c}" transform="rotate(-14 3.8 8.4)"/><rect x="5.4" y="2" width="4.6" height="5.6" rx="2.3" fill="${c}" transform="rotate(-6 7.7 4.8)"/><rect x="10" y="2" width="4.6" height="5.6" rx="2.3" fill="${c}" transform="rotate(6 12.3 4.8)"/><rect x="14" y="5.8" width="4.4" height="5.2" rx="2.2" fill="${c}" transform="rotate(14 16.2 8.4)"/></svg>`,
+ Hat:(c,d)=>`<svg width="S" height="S" viewBox="0 0 20 20"><rect x="5" y="2.9" width="10" height="11" rx="2" fill="${c}"/><rect x="1" y="12.8" width="18" height="3.6" rx="1.8" fill="${c}"/><rect x="5" y="10.8" width="10" height="2.2" fill="${d}"/></svg>`,
+ Back:(c,d)=>`<svg width="S" height="S" viewBox="0 0 20 20"><rect x="6.8" y="0.9" width="6.4" height="4.6" rx="2.3" fill="${c}"/><rect x="8.5" y="2.3" width="3" height="2.6" rx="1.3" fill="${d}"/><rect x="3" y="3.6" width="14" height="15.2" rx="5" fill="${c}"/><rect x="5.7" y="12.1" width="8.6" height="5" rx="2" fill="${d}"/><rect x="3" y="7.7" width="14" height="1.8" fill="${d}"/></svg>`,
+ Animation:c=>`<svg width="S" height="S" viewBox="0 0 20 20"><rect x="3.2" y="9" width="6" height="8.4" rx="3" fill="${c}" transform="rotate(-10 6.2 13.2)"/><rect x="2" y="5.5" width="6.8" height="4.2" rx="2.1" fill="${c}" transform="rotate(-10 5.4 7.6)"/><rect x="10.8" y="5.4" width="6" height="8.4" rx="3" fill="${c}" transform="rotate(10 13.8 9.6)"/><rect x="11.2" y="1.9" width="6.8" height="4.2" rx="2.1" fill="${c}" transform="rotate(10 14.6 4)"/></svg>`,
+ Emote:(c,d)=>`<svg width="S" height="S" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="${c}"/><rect x="5.5" y="6.2" width="2.8" height="3.6" rx="1.4" fill="${d}"/><rect x="11.7" y="6.2" width="2.8" height="3.6" rx="1.4" fill="${d}"/><rect x="7" y="13" width="6" height="2" rx="1" fill="${d}"/><rect x="5.2" y="11.8" width="3" height="2" rx="1" fill="${d}" transform="rotate(50 6.7 12.8)"/><rect x="11.8" y="11.8" width="3" height="2" rx="1" fill="${d}" transform="rotate(-50 13.3 12.8)"/></svg>`
+};
+const icon=(k,s,c,d)=>ICON[k](c,d).replace(/"S"/g,`"${s}"`);
+const ITEMS={
+ Pet:[['Cloud Puff','Legendary',1,1],['Disco Owl','Epic'],['Fox Kit','Rare'],['Bunny','Rare'],['Moss Frog','Common'],['Pixel Cat','Common'],['Bean','Common'],['Duck','Common']],
+ Hat:[['Crown','Legendary'],['Party Cap','Epic'],['Beanie','Rare'],['Cap','Common']],
+ Back:[['Star Wings','Epic'],['Jetpack','Rare']],Animation:[],Emote:[['Wave','Common'],['Dance','Rare']]};
+const OWN={Pet:'8/58',Hat:'4/30',Back:'2/24',Animation:'0/14',Emote:'2/24'};
+const STATES={
+ def:{name:'Default (Pets)',kind:'Pet',rar:null,perk:false},
+ hat:{name:'Hats, Epic only',kind:'Hat',rar:'Epic',perk:false},
+ tier:{name:'Nothing in this tier',kind:'Pet',rar:'Epic',perk:false,none:'tier',items:[]},
+ cat:{name:'Empty category (Moves)',kind:'Animation',rar:null,perk:false,none:'cat',items:[]}
+};
+const DEV=[
+ {id:'L',cap:'Phone landscape 750x323 safe (scaled 0.9)',w:750,h:323,s:.9,compact:true},
+ {id:'P',cap:'Phone portrait 401x720 safe (scaled 0.7)',w:401,h:720,s:.7},
+ {id:'T',cap:'Tablet / desktop (panel capped 820x640, scaled 0.55)',w:1100,h:780,s:.55}
+];
+function layout(d){
+ const compact=!!d.compact, pw=compact?Math.min(d.w*.96,820):Math.min(d.w*.92,820), ph=compact?Math.min(d.h*.96,640):Math.min(d.h*.88,640);
+ const cw=pw-24, ch=ph-24, top=compact?0:52, bh=ch-top, gap=compact?8:12;
+ const bt=Math.max(44,Math.min(Math.floor((bh-4*gap)/5),compact?56:96)), stacked=bt>=72;
+ const rw=compact?124:Math.max(116,Math.min(136,Math.floor(cw*.16))), colx=rw+8, colw=cw-colx;
+ const chipW=[52,88,64,64,100,92]; let rows=1,used=0; chipW.forEach(w=>{if(used>0&&used+8+w>colw){rows++;used=0}used+=(used>0?8:0)+w});
+ const ctop=compact?52:0, chipsH=rows*44+(rows-1)*8, gy=ctop+chipsH+8, inner=colw-8, cols=Math.max(2,Math.min(6,Math.floor((inner+8)/104)));
+ return {compact,pw,ph,cw,ch,top,bh,gap,bt,stacked,rw,colx,colw,ctop,chipsH,gy,cols,rows,gh:bh-gy};
+}
+function frame(d,st){
+ const L=layout(d), S=STATES[st], kind=S.kind;
+ const items=S.items||(ITEMS[kind]||[]).filter(i=>(!S.rar||i[1]===S.rar)&&(!S.perk||i[2]));
+ let h=`<div class="panel" style="width:${L.pw}px;height:${L.ph}px"><div class="content">`;
+ h+=`<div class="tab-title" style="left:${2+(L.compact?L.colx:0)}px">Style</div>`;
+ h+=`<div class="pill" style="right:52px"><svg width="20" height="20" viewBox="0 0 20 20"><polygon points="10,1.5 12.6,7.2 18.8,7.9 14.2,12 15.5,18.2 10,15 4.5,18.2 5.8,12 1.2,7.9 7.4,7.2" fill="#f4f0fa"/></svg>16/150</div>`;
+ h+=`<div class="x"></div>`;
+ h+=`<div class="rail" style="top:${L.top}px;width:${L.rw}px;gap:${L.gap}px">`;
+ KINDS.forEach(([k,n])=>{const on=k===kind;h+=`<div class="tab ${on?'on':''} ${L.stacked?'stack':''}" style="height:${L.bt}px">${icon(k,L.stacked?36:28,on?'#fff':'#f4f0fa',on?'#ff3cc8':'#2c2446')}<div class="words"><span class="nm">${n}</span><span class="ct">${OWN[k]}</span></div></div>`});
+ h+=`</div>`;
+ h+=`<div class="chips" style="left:${L.colx}px;top:${L.top+L.ctop}px;width:${L.colw}px">`;
+ const chip=(t,c,on,dim,ic)=>`<div class="chip ${on?'on':''} ${dim?'dim':''}" style="--c:${c}">${ic||''}<span>${t}</span></div>`;
+ h+=chip('All','var(--second)',!S.rar);
+ Object.keys(RAR).forEach(r=>h+=chip(r,RAR[r],S.rar===r,kind==='Animation'||(r==='Epic'&&kind==='Pet'&&st==='tier')));
+ h+=chip('Perks','var(--second)',S.perk,false,'<svg width="20" height="20" viewBox="0 0 20 20"><rect x="9" y="1" width="3.4" height="11" rx="1.7" fill="#fff" transform="rotate(25 10 6)"/><rect x="7.6" y="8" width="3.4" height="11" rx="1.7" fill="#fff" transform="rotate(25 9 13)"/></svg>');
+ h+=`</div>`;
+ const gy=L.top+L.gy;
+ if(S.none){
+  const line=S.none==='cat'?'No moves yet! Spin to win one.':'No Epic pets yet.';
+  h+=`<div class="empty" style="left:${L.colx}px;top:${gy}px;width:${L.colw}px;height:${L.gh}px"><div class="line">${line}</div><div class="row">${S.none==='tier'?'<div class="btn s">Show all</div>':''}<div class="btn p">Spin</div></div></div>`;
+ } else {
+  h+=`<div class="grid" style="left:${L.colx}px;top:${gy}px;width:${L.colw-8}px;height:${L.gh}px;grid-template-columns:repeat(${L.cols},1fr)">`;
+  items.forEach(i=>h+=`<div class="tile" style="--c:${RAR[i[1]]}"><div class="art"><i></i></div>${i[3]?'<div class="perk"></div>':''}<div class="name">${i[0]}</div>${i[0]==='Cloud Puff'||i[0]==='Crown'?'<div class="eq">Equipped ✓</div>':''}</div>`);
+  if(!S.rar&&!S.perk)h+=`<div class="tile find"><div class="q">?</div><div class="name" style="top:78px;padding-top:6px">${58-8} to find</div></div>`;
+  h+=`</div><div class="sb" style="left:${L.colx+L.colw-6}px;top:${gy}px;height:${Math.min(L.gh,90)}px"></div>`;
+ }
+ h+=`</div></div>`;
+ return h;
+}
+function render(st){
+ document.getElementById('frames').innerHTML=DEV.map(d=>{
+  const w=d.w,hh=d.h;
+  return `<figure class="dev"><figcaption>${d.cap}</figcaption><div style="width:${w*d.s}px;height:${hh*d.s}px;overflow:hidden;border-radius:10px"><div class="scale screen" style="width:${w}px;height:${hh}px;transform:scale(${d.s})">${frame(d,st)}</div></div></figure>`}).join('');
+ document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('on',b.dataset.s===st));
+}
+const bar=document.getElementById('bar');
+Object.entries(STATES).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v.name;b.dataset.s=k;b.onclick=()=>render(k);bar.appendChild(b)});
+render('def');
+</script>
+</body>
+</html>
