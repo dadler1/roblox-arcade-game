@@ -1,5 +1,7 @@
 # ART2 build note (arcade-art2), 2026-11-04
 
+**SUPERSEDED 2026-11-04** by R-0033 (Daniel reversed the sticker style; retro arcade look, ticket `arcade-retro-art`). Nothing was uploaded and no Studio lock was taken. The generator code is in git (f47ed4e); the sheet PNGs and previews were never committed (untracked in `art/games/`, regenerable with the command below).
+
 Requirement R-0024. Pack: `docs/cards/arcade-art2.md`.
 
 ## What was built
@@ -20,3 +22,11 @@ Choices to know: sheet text is never drawn (plates and banners have no words; co
 
 ## Not verified
 Nothing here has been seen in a game screen or on a phone; later tickets (K2, G3 to G5) place the sprites. Tail curve and the snake elbow are the plainest sprites and the likeliest to be redrawn.
+
+## Pipeline, for the next ticket to reuse
+- Pillow in a venv (`python -m venv <dir>; <dir>/Scripts/pip install Pillow`); no other dependency.
+- `scripts/art/stickerlib.py` is the sticker-style drawing kit (`Sprite`: parts with gradient, lit and shaded edges, gloss, Ink outline; 4x supersampling). A retro look needs a different kit (hard pixel edges, flat palette steps) next to it, not edits to it.
+- `scripts/art/arcade_sprites.py`: `SHEETS` maps a sheet name to `[(sprite name, function returning a PIL image)]`; `pack()` shelf-packs 1024 px wide rows into a power-of-two height and returns the rects. ART2 adds seven sheets with `SHEETS.update(...)` at the end of the file.
+- `python scripts/art/make_sheets.py <sheet ...>` writes `art/games/<sheet>.png`, `<sheet>_preview.jpg` and the additive `manifest.json`; with all seven ART2 names it also writes `arcade2_preview.jpg` (stacked contact sheet).
+- Upload and ids (not done here): `upload_image` under the Studio lock, ids into `art/games/ids.json`, then `python scripts/art/gen_gameassets.py`. `gameassets.spec` fails on any manifest sheet without an id, so regenerate `GameAssetData.luau` only after the upload.
+- Commit gotcha: `commit-lock.py run ... -- art/games` did not add the new files inside the directory; list new PNGs by path.

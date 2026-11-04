@@ -59,11 +59,12 @@ Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim
 | ids consistent | L1 | `lune run tests/run gameassets` | `docs/reviews/arcade-art2-*.md` | todo |
 
 ## Hand-off
+**SUPERSEDED 2026-11-04** by R-0033 / ticket `arcade-retro-art`; no upload will happen. See `docs/reviews/arcade-art2-build.md`.
 - Done: 39 sprites drawn in 7 new sheets, contact sheets built (`art/games/arcade2_preview.jpg`), `gameassets` passes. Waiting for Daniel's approval; then upload under the Studio lock, ids into `ids.json`, `gen_gameassets.py`.
 - Unverified: never seen in a game screen; Daniel has not approved the look yet (see `docs/reviews/arcade-art2-build.md`).
-- Files held:
+- Files held: none (claims released).
 - Next session needs:
-- Outstanding items:
+- Outstanding items: the sticker sheets are not uploaded and the sheet PNGs are untracked; the retro ticket decides whether they are deleted.
 
 ## Verdict
 Ready to dispatch when Daniel says go. Order and groups are in `docs/product/progress.md`.
