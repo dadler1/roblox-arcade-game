@@ -16,7 +16,7 @@
 -- polygons and tier sectors) and layout.hooks.
 --
 -- Tree (under the root folder):
---   Shell/      Ground, Wall_*, Ceiling_* (transparent, no collision), the doors' risers
+--   Shell/      Ground, Wall_*, the roof (Ceiling_* slabs, RoofHeader_*, RoofStep_*: Shared/RoofPlan; no collision), the doors' risers
 --   Zones/      BO_<Zone> models: a Floor part and the zone's tinted landmark boxes
 --   Columns/    the raceway colonnade, pilasters and the dome's columns
 --   Aisles/     lightly marked floor strips for the loop and aisles
@@ -46,6 +46,7 @@ local FurnitureDress = require(script.Parent:FindFirstChild("FurnitureDress") or
 local DoorwayDress = require(script.Parent:FindFirstChild("DoorwayDress") or script.Parent.DoorwayDress)
 local GlassDress = require(script.Parent:FindFirstChild("GlassDress") or script.Parent.GlassDress)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
+local RoofPlan = require(script.Parent:FindFirstChild("RoofPlan") or game.ReplicatedStorage.Shared.RoofPlan)
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 
 local VenueV2 = {}
@@ -59,7 +60,7 @@ local ATTRIBUTE_POSITIONS = { Look = true } -- Vector3 attributes that are posit
 -- Every surface colour is a VenuePalette token (docs/venue-palette.md): the blockout's greys are gone.
 local SURF = Palette.Surfaces
 local GROUND, WALL, PLANTER, AISLE = Palette[SURF.Ground], Palette[SURF.Wall], Palette[SURF.LowWall], Palette[SURF.Aisle]
-local CEILING, COLUMN, RISER = Palette[SURF.Ceiling], Palette[SURF.Column], Palette[SURF.Riser]
+local COLUMN, RISER = Palette[SURF.Column], Palette[SURF.Riser]
 local SEAT_GREY, STATION_GREY, RESERVED = Palette[SURF.Seat], Palette[SURF.Station], Palette.Violet
 
 -- Station shells ------------------------------------------------------------------------
@@ -417,18 +418,116 @@ local function buildWalls(ctx: Ctx, shell: Instance, models: { [string]: Model }
 	return cuts
 end
 
-local function buildCeilings(ctx: Ctx, shell: Instance)
+-- A right triangle (the right angle at `f`, legs to `a` and `b`, layout points) as ONE WedgePart lying flat with its
+-- centre plane at height `y`: slabTriangle's first wedge with the foot of the altitude on the right angle.
+local function slabWedge(
+	ctx: Ctx,
+	parent: Instance,
+	name: string,
+	f: { number },
+	a: { number },
+	b: { number },
+	y: number,
+	thickness: number,
+	color: Color3,
+	extra: { [string]: any }?
+): WedgePart
+	local F, A, B = Vector3.new(f[1] + ctx.off, y, f[2]), Vector3.new(a[1] + ctx.off, y, a[2]), Vector3.new(b[1] + ctx.off, y, b[2])
+	local ab, ac, bc = B - A, F - A, F - B
+	local right = ac:Cross(ab).Unit
+	local up = bc:Cross(right).Unit
+	local back = bc.Unit
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	w.Anchored = true
+	w.Material = SMOOTH
+	w.Color = color
+	w.Size = Vector3.new(thickness, math.abs(ab:Dot(up)), math.abs(ab:Dot(back)))
+	w.CFrame = CFrame.fromMatrix((A + B) / 2, right, up, back)
+	if extra then
+		for k, v in extra do
+			(w :: any)[k] = v
+		end
+	end
+	w.Parent = parent
+	return w
+end
+
+-- The roof (Shared/RoofPlan): a continuous roof over the whole shell, in a few big parts, and the fascias that close it to the
+-- walls and to the next roof. Every part is non-colliding, non-queryable and shadowless like the old slabs, so lighting, the camera
+-- and the walk are unchanged; the slabs are called Ceiling_<zone>, the fascias RoofHeader_<wall> and RoofStep_<zones>.
+local function buildRoof(ctx: Ctx, shell: Instance): any
+	local P = RoofPlan.Params
+	local plan = RoofPlan.build(ctx.layout)
 	local extra = { Transparency = Config.Venue.CeilingTransparency, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
-	for _, c in VenueBlockout.ceilings(ctx.layout) do
-		local topAt
-		if c.slope then
-			local s = c.slope
-			topAt = function(_x: number, z: number): number
-				return FLOOR_THICKNESS + s.y0 + (s.y1 - s.y0) * math.clamp((z - s.z0) / (s.z1 - s.z0), 0, 1)
+	for _, slab in plan.slabs do
+		local color, material = RoofPlan.colorOf(slab.token), Enum.Material[slab.material]
+		local centre = slab.y + P.Thickness / 2
+		local centreAt = if slab.slope
+			then function(x: number, z: number): number
+				return RoofPlan.heightAt(ctx.layout, slab.zone, x, z) + P.Thickness / 2
+			end
+			else centre
+		for _, piece in slab.pieces do
+			if piece.kind == "box" then
+				local o = P.Overlap
+				local part = Venue.box(
+					shell,
+					slab.name,
+					Vector3.new(piece.x1 - piece.x0 + 2 * o, P.Thickness, piece.z1 - piece.z0 + 2 * o),
+					CFrame.new((piece.x0 + piece.x1) / 2 + ctx.off, centre, (piece.z0 + piece.z1) / 2),
+					color,
+					material,
+					extra
+				)
+				part:SetAttribute("Roof", slab.zone)
+			elseif piece.kind == "wedge" then
+				slabWedge(ctx, shell, slab.name, piece.r, piece.a, piece.b, centre, P.Thickness, color, extra).Material = material
+			else
+				for _, w in fillTriangles(ctx, shell, slab.name, { { piece.a, piece.b, piece.c } }, centreAt, P.Thickness, color, extra) do
+					w.Name = slab.name
+					w.Material = material
+				end
 			end
 		end
-		fillPolygon(ctx, shell, "Ceiling_" .. c.name, c.poly, c.holes, c.y + FLOOR_THICKNESS, FLOOR_THICKNESS, CEILING, extra, nil, topAt)
 	end
+	for i, f in plan.fascias do
+		local part = Venue.box(
+			shell,
+			("%s_%s_%d"):format(if f.kind == "header" then "RoofHeader" else "RoofStep", f.name, i),
+			Vector3.new(f.thickness, f.y1 - f.y0, f.length),
+			CFrame.new(f.x + ctx.off, (f.y0 + f.y1) / 2, f.z) * CFrame.Angles(0, f.yaw, 0),
+			RoofPlan.colorOf(f.token),
+			SMOOTH,
+			extra
+		)
+		part:SetAttribute("Roof", f.zin)
+	end
+	return plan
+end
+
+-- Replaces the roof of a finished venue in place (the Studio script scripts/studio/roof-apply.luau, for the saved place): every
+-- Ceiling_*, RoofHeader_* and RoofStep_* part of root.Shell is deleted and what buildRoof makes today is built. Returns the parts
+-- removed and added. `root` is the venue folder (Workspace.Venue); the layout is the redesign's.
+function VenueV2.rebuildRoof(root: Instance, layoutOverride: any?): (number, number)
+	local shell = root:FindFirstChild("Shell")
+	assert(shell, "VenueV2.rebuildRoof: no Shell folder in " .. root:GetFullName())
+	-- the new roof is built apart first, so an error half way leaves the old roof where it is
+	local staging = Instance.new("Folder")
+	buildRoof({ off = root:GetAttribute("OffsetX") or 0, layout = layoutOverride or VenueLayout.get("redesign"), staged = false } :: any, staging)
+	local removed = 0
+	for _, d in shell:GetChildren() do
+		if string.find(d.Name, "^Ceiling_") or string.find(d.Name, "^RoofHeader_") or string.find(d.Name, "^RoofStep_") then
+			d:Destroy()
+			removed += 1
+		end
+	end
+	local added = #staging:GetChildren()
+	for _, d in staging:GetChildren() do
+		d.Parent = shell
+	end
+	staging:Destroy()
+	return removed, added
 end
 
 -- Zones: a model with a Floor and its landmarks -----------------------------------------------
@@ -939,7 +1038,7 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	local zones = newFolder("Zones", root)
 	local models = buildZones(ctx, zones)
 	local cuts = buildWalls(ctx, shell, models)
-	buildCeilings(ctx, shell)
+	buildRoof(ctx, shell)
 	buildRisers(ctx, shell, cuts)
 	buildColumns(ctx, newFolder("Columns", root))
 
