@@ -15,7 +15,24 @@ local AisleWalkPlan = {}
 AisleWalkPlan.Tuning = {
 	ExtraCount = 18, -- scenery walkers on top of the six named regulars
 	MaxWalking = 8, -- rigs that walk (unanchored, a physics assembly) at once
-	MaxAnimated = 16, -- rigs with tracks playing at once (walking or standing); the rest are frozen
+	MaxAnimated = 16, -- rigs with tracks playing at once (near and mid together); the rest are far (no tracks, but still on their way)
+	-- Tiers by distance from the nearest player (card walker-clock). Distance never stops a walker: it only chooses how its place is made.
+	-- near: Humanoid physics steered along the plan, full animation; mid: placed from the plan at the tick rate, walk cycle only, the client
+	-- glides it every frame (CrowdGlide); far: placed from the plan once a second, no tracks, glided the same way. A walker leaves a tier
+	-- only past the Leave distance, so it does not flicker at the edge.
+	NearRange = 40,
+	NearLeave = 48,
+	MidRange = 85,
+	MidLeave = 95,
+	PlanLead = 0.5, -- a new trip starts this many seconds after it is planned, so the clients have the plan before the walker moves
+	GlideRate = 7, -- per second: how fast a drawn walker eases onto a new plan or a changed tier (CrowdGlide)
+	GlideMax = 12, -- studs: a bigger gap than this is a teleport (a stream-in), not a blend
+	FarSyncSeconds = 1, -- how often the server places a far walker (a mid walker is placed every tick)
+	Lookahead = 4, -- studs ahead on the plan that a near rig steers for, never past the next corner
+	CornerSlack = 1.6, -- a near rig counts a corner reached this close to it, so it reaches each corner instead of cutting it (more than a humanoid's MoveTo finishes at: below that it stood still short of the corner)
+	OffLine = 8, -- a near rig further than this from its plan's line is put back on it
+	StuckSeconds = 2.5, -- a near rig that makes no headway this long is moved along its plan (replaces the 12 s stall and snap)
+	StuckHeadway = 0.5, -- studs of headway along the plan that count as moving
 	PartBudget = 480, -- BaseParts in Workspace.Regulars
 	-- The share of trips by kind; a kind with no free place is left out. Watch trips triple while a tournament is live.
 	TripWeights = { play = 0.40, wander = 0.20, watch = 0.15, hangout = 0.15, wheel = 0.10 },

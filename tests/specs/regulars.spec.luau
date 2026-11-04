@@ -233,47 +233,57 @@ return function(t)
 		t.equal("a held regular carries on walking when it thaws", after.kind, "move")
 	end
 
-	-- The tiers -------------------------------------------------------------------
+	-- The tiers (nobody is frozen: distance only chooses how a walker's place is made) ---------------------------
 	local Tuning = AisleWalkPlan.Tuning
-	local function tally(active)
-		local walk, linger, busy = 0, 0, 0
-		for _, tier in active do
-			if tier == "walk" then
-				walk += 1
-			elseif tier == "linger" then
-				linger += 1
-			else
-				busy += 1
-			end
+	local function tally(tiers)
+		local n = { near = 0, mid = 0, far = 0, busy = 0 }
+		for _, tier in tiers do
+			n[tier] += 1
 		end
-		return walk, linger, busy
+		return n
 	end
 	local list = {}
 	for i = 1, 24 do
-		table.insert(list, { id = -100 - i, distance = i * 3, busy = false })
+		table.insert(list, { id = -100 - i, distance = i * 4, busy = false })
 	end
-	local active = RegularRules.animated(list)
-	local walk, linger = tally(active)
-	t.equal("at most MaxWalking walk", walk, Tuning.MaxWalking)
-	t.equal("...and MaxAnimated animate in all", walk + linger, Tuning.MaxAnimated)
-	t.check("...the nearest ones walk", active[-101] == "walk" and active[-108] == "walk" and active[-109] == "linger")
-	t.check("...the far ones are frozen", active[-117] == nil and active[-124] == nil)
+	local tiers = RegularRules.tiers(list)
+	local n = tally(tiers)
+	t.equal("every walker has a tier: none is frozen", n.near + n.mid + n.far, 24)
+	t.equal("at most MaxWalking walk near", n.near, Tuning.MaxWalking)
+	t.equal("near and mid are MaxAnimated in all", n.near + n.mid, Tuning.MaxAnimated)
+	t.check("the nearest walk near, the next are mid", tiers[-101] == "near" and tiers[-108] == "near" and tiers[-109] == "mid" and tiers[-116] == "mid")
+	t.check("the rest are far, not frozen", tiers[-117] == "far" and tiers[-124] == "far")
 
 	list[3].walks = false
-	t.equal("a walker with nowhere to walk lingers and gives its slot on", RegularRules.animated(list)[-103], "linger")
+	t.equal("a standing walker near a player is near and uses no walking slot", RegularRules.tiers(list)[-103], "near")
+	t.equal("...so the ninth walker walks near instead", RegularRules.tiers(list)[-109], "near")
 	list[3].walks = nil
-	local beyond = { { id = -101, distance = Config.Regulars.ActiveRange + 1, busy = false }, { id = -102, distance = nil, busy = false } }
-	t.check("nobody near: nobody beyond range or without a player animates", next(RegularRules.animated(beyond)) == nil)
+	local beyond = { { id = -101, distance = Tuning.MidRange + 1, busy = false }, { id = -102, distance = nil, busy = false } }
+	local farTiers = RegularRules.tiers(beyond)
+	t.check("beyond mid range, or with nobody in the server, a walker is far and still has a tier", farTiers[-101] == "far" and farTiers[-102] == "far")
 	local busyList = { { id = -101, distance = 500, busy = true } }
 	for i = 2, 24 do
 		table.insert(busyList, { id = -100 - i, distance = i, busy = false })
 	end
-	local withBusy = RegularRules.animated(busyList)
-	local bw, bl, bb = tally(withBusy)
+	local withBusy = RegularRules.tiers(busyList)
+	local bn = tally(withBusy)
 	t.check(
 		"a regular in a mog stays active and takes no slot",
-		withBusy[-101] == "busy" and bw == Tuning.MaxWalking and bw + bl == Tuning.MaxAnimated and bb == 1
+		withBusy[-101] == "busy" and bn.near == Tuning.MaxWalking and bn.near + bn.mid == Tuning.MaxAnimated and bn.busy == 1
 	)
+
+	-- Hysteresis: a walker leaves a tier only past the Leave distance.
+	local edge = { { id = -101, distance = Tuning.NearRange + 3, busy = false } }
+	t.equal("just outside near range, a walker that was mid stays mid", RegularRules.tiers(edge, { [-101] = "mid" })[-101], "mid")
+	t.equal("...a walker that was near stays near up to the Leave distance", RegularRules.tiers(edge, { [-101] = "near" })[-101], "near")
+	edge[1].distance = Tuning.NearLeave + 1
+	t.equal("...and goes mid past it", RegularRules.tiers(edge, { [-101] = "near" })[-101], "mid")
+	edge[1].distance = Tuning.MidRange + 3
+	t.equal("a far walker just inside the Leave distance of mid stays far", RegularRules.tiers(edge, { [-101] = "far" })[-101], "far")
+	t.equal("...a mid walker there stays mid", RegularRules.tiers(edge, { [-101] = "mid" })[-101], "mid")
+	edge[1].distance = Tuning.MidLeave + 1
+	t.equal("...and goes far past it", RegularRules.tiers(edge, { [-101] = "mid" })[-101], "far")
+	t.check("the ranges are ordered", Tuning.NearRange < Tuning.NearLeave and Tuning.NearLeave < Tuning.MidRange and Tuning.MidRange < Tuning.MidLeave)
 
 	-- Pruning ---------------------------------------------------------------------
 	local islands = RegularRules.buildGraph({ { 0, 0 }, { 20, 0 }, { 40, 0 }, { 300, 0 }, { 320, 0 } }, 52, clear)

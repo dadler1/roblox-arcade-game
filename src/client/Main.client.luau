@@ -403,6 +403,7 @@ require(script.Parent.ArcadeAttract).start() -- idle cabinet screens play their 
 require(script.Parent.ScreenMirrors).start() -- the arena scoreboard and ribbons copy the big screen's text once the redesigned arena is live (inert until then)
 require(script.Parent.CeilingDrift).start() -- the Memphis ceiling shapes turn and breathe once the redesigned venue is live (inert until then)
 require(script.Parent.CrowdLod).start() -- at graphics quality 1 to 3 the aisle crowd's far extras are hidden (inert until the redesigned venue is live)
+require(script.Parent.CrowdGlide).start() -- mid and far aisle walkers glide along their plan every frame (the server places them a few times a second)
 require(script.Parent.LightShafts).start() -- soft light shafts and dust in the plaza, at the arena mouth and under the lobby skylights once the redesigned venue is live (inert until then)
 require(script.Parent.AmbientAudio).start() -- one audio manager: a quiet sound bed per zone, crossfaded and ducked, once the redesigned venue is live (inert until then)
 -- The ticket counter shows the payout when the tickets land, not before: while a payout is on its

@@ -9,8 +9,9 @@
 --    read but never cheats.
 --  * Wandering is waypoint to waypoint along clear straight legs between aisle
 --    corners; it is not full pathfinding.
---  * Only the nearest few walkers move (AisleWalkPlan.Tuning.MaxWalking) or animate (MaxAnimated) and only
---    while a player is within Config.Regulars.ActiveRange.
+--  * Every walker moves, whatever its distance from a player: its place is read from its plan and the shared clock
+--    (Shared.WalkClock). Only the nearest few walk on physics (AisleWalkPlan.Tuning.MaxWalking) or animate (MaxAnimated);
+--    RegularRules.tiers says which.
 --  * A trip ends at a cabinet, a watch spot, a bench or the wheel (or just another corner); a walker at a cabinet
 --    steps away from a player; two walkers who meet sometimes stop to wave (card arcade-life-crowd).
 
@@ -523,27 +524,39 @@ function RegularRules.update(w: any, now: number, input: any, rng: any): any
 	return { kind = if snapped then "snap" else actionOf(w.spot), spot = w.spot }
 end
 
--- A regular that is frozen or held (far from players, or just out of a mog)
--- must not count that time against its current leg, or it would "get stuck"
--- the moment it thaws.
+-- A regular that is held (just out of a mog), or whose leg the service times itself, must not count that time against its
+-- current leg, or it would "get stuck" the moment it carries on.
 function RegularRules.hold(w: any, now: number)
 	w.legStartedAt = now
 end
 
--- Which regulars animate this tick, and how. `list` = { { id, distance, busy, walks? } } with `distance` to the nearest player
--- (nil: nobody is in the server) and `walks` false when the walker has nowhere to walk (default true). Returns { [id] = tier }:
---   "busy"    in a mog: always active, takes no slot
---   "walk"    one of the nearest Tuning.MaxWalking within ActiveRange: unanchored and walking
---   "linger"  one of the nearest Tuning.MaxAnimated within ActiveRange: anchored, idle and emote tracks play
--- A walker in none of these is frozen (anchored, no tracks).
-function RegularRules.animated(list: { any }): { [any]: string }
+-- Which tier each regular is in this tick (card walker-clock). Nobody is ever frozen: distance only chooses how a walker's place is
+-- made and drawn. `list` = { { id, distance, busy, walks? } } with `distance` to the nearest player (nil: nobody is in the server)
+-- and `walks` false when the walker is standing for a while (default true); `previous` = the tiers of the last tick, so a walker
+-- changes tier only past the Leave distance. Returns { [id] = tier }:
+--   "busy"  in a mog or held for a bracket: always active, takes no slot
+--   "near"  within NearRange: physics along its plan, full animation; at most Tuning.MaxWalking walking at once
+--   "mid"   within MidRange, or near with no walking slot free: placed from its plan every tick, walk cycle, the client glides it
+--   "far"   beyond MidRange, or nobody in the server: placed from its plan once a second, no tracks, the client glides it
+-- Near and mid together are at most Tuning.MaxAnimated; a walker that does not fit is far.
+function RegularRules.tiers(list: { any }, previous: { [any]: string }?): { [any]: string }
+	local before = previous or {}
 	local out = {}
 	local candidates = {}
 	for _, r in list do
 		if r.busy then
 			out[r.id] = "busy"
-		elseif r.distance ~= nil and r.distance <= Config.Regulars.ActiveRange then
-			table.insert(candidates, r)
+		elseif r.distance == nil then
+			out[r.id] = "far"
+		else
+			local was = before[r.id]
+			local nearLimit = if was == "near" then Tuning.NearLeave else Tuning.NearRange
+			local midLimit = if was == "near" or was == "mid" then Tuning.MidLeave else Tuning.MidRange
+			if r.distance <= midLimit then
+				table.insert(candidates, { id = r.id, distance = r.distance, wantsNear = r.distance <= nearLimit, walks = r.walks ~= false })
+			else
+				out[r.id] = "far"
+			end
 		end
 	end
 	table.sort(candidates, function(a, b)
@@ -552,14 +565,19 @@ function RegularRules.animated(list: { any }): { [any]: string }
 		end
 		return a.id > b.id
 	end)
-	local walking = 0
-	for i = 1, math.min(#candidates, Tuning.MaxAnimated) do
-		local r = candidates[i]
-		if r.walks ~= false and walking < Tuning.MaxWalking then
-			walking += 1
-			out[r.id] = "walk"
+	local animated, walking = 0, 0
+	for _, r in candidates do
+		if animated >= Tuning.MaxAnimated then
+			out[r.id] = "far"
+		elseif r.wantsNear and (not r.walks or walking < Tuning.MaxWalking) then
+			out[r.id] = "near"
+			animated += 1
+			if r.walks then
+				walking += 1
+			end
 		else
-			out[r.id] = "linger"
+			out[r.id] = "mid"
+			animated += 1
 		end
 	end
 	return out

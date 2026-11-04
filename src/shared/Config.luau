@@ -1462,7 +1462,6 @@ Config.MogStage = {
 -- never count toward the player cap.
 Config.Regulars = {
 	MaxAnimated = 4, -- walking or animating at once; the rest stand still (mobile performance)
-	ActiveRange = 90, -- a regular only moves while a player is this close
 	TickSeconds = 0.25,
 	WalkSpeed = 10,
 	IdleMin = 3, -- seconds standing around between trips

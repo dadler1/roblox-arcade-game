@@ -6,8 +6,11 @@
 --
 --  * They are server-built models in Workspace.Regulars, not Players, so they never count toward the player cap, and a real
 --    avatar is never moved. Rigs never collide with players or each other (the "Regulars" collision group).
---  * Only the nearest few move (AisleWalkPlan.Tuning.MaxWalking) and only the nearest MaxAnimated play tracks, and only while a
---    player is within Config.Regulars.ActiveRange; the rest stand frozen. A walker standing still is anchored.
+--  * Every walker always moves (card walker-clock): its place is a function of its plan and the shared clock (Shared.WalkClock), so a
+--    far walker is where it should be and a walker that streams in is already mid-walk. Distance from the nearest player only
+--    chooses how the place is made (RegularRules.tiers): near = Humanoid physics steered along the plan, mid = placed from the plan every
+--    tick, far = placed once a second, no tracks; the client glides mid and far walkers every frame (client/CrowdGlide).
+--    A walker standing still is anchored.
 --  * Every walker can be challenged (a "MogPrompt" on its root); the named regulars carry a name tag and can join a bracket, the
 --    extras carry no tag and are in no list and no bracket, and play a plain habit (Regulars.Extras). Their aura lines are the same neutral presets (MogMoves.Callouts); no free text.
 --  * A walker at a cabinet steps away when a player sits at it or comes close.
@@ -24,6 +27,7 @@ local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
 local NpcLooks = require(Shared.NpcLooks)
 local Regulars = require(Shared.Regulars)
+local WalkClock = require(Shared.WalkClock)
 local VenueLayout = require(Shared.VenueLayout)
 local MogService = require(script.Parent.MogService)
 local NpcRig = require(script.Parent.NpcRig)
@@ -49,6 +53,18 @@ local nodeOk: { [number]: boolean } = {} -- a corner a walker may stop at
 local info: any = { waiting = false, corners = 0, kept = 0, dropped = 0, legs = 0 }
 local generation = 0 -- bumped by devRestart (Studio): the loop of an earlier start stops when it sees a newer number
 local collisionReady = false
+local tiersNow: { [any]: string } = {} -- last tick's tier by walker id (RegularRules.tiers keeps a walker in its tier past the edge)
+local floorCache: { [string]: number } = {} -- floor height by corner, for plan points
+local counts = { unstuck = 0, replaced = 0, plans = 0 } -- near rigs moved along their plan (no headway / far off the line), trips planned
+local notes: { string } = {} -- where the first few of those happened (Studio only), for the stats: a wall or a prop the graph did not know
+
+-- The shared clock: the server's own on every server and client, so a plan means the same thing everywhere.
+local function clockNow(): number
+	local ok, t = pcall(function()
+		return workspace:GetServerTimeNow()
+	end)
+	return if ok and type(t) == "number" then t else os.clock()
+end
 
 local function notice(player: Player, text: string)
 	Net.event("Notice"):FireClient(player, text)
@@ -478,7 +494,15 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 		sit = nil,
 		animator = animator,
 		wanderer = nil,
-		frozen = false,
+		rng = Random.new(WalkClock.seedFor(NpcLooks.Defaults.Seed, def.key)), -- this walker's own stream: the same seed gives the same trips
+		tier = nil, -- "near" | "mid" | "far" (busy walkers are near)
+		plan = nil, -- the trip being walked (WalkClock), or nil while standing
+		marks = nil,
+		planFirst = 1,
+		nextPlace = 0,
+		nearS = nil,
+		lastS = 0,
+		lastMove = 0,
 		target = nil,
 		kind = "idle",
 		wasBusy = false,
@@ -519,7 +543,7 @@ local function playOnce(npc: any, animationId: string, seconds: number)
 	end
 end
 
--- A walker standing still is anchored (no physics, nothing to replicate but its tracks); one that walks is not.
+-- A walker standing still is anchored (no physics, nothing to replicate but its tracks); one that walks on physics is not.
 local function anchor(npc: any, on: boolean)
 	if npc.root.Anchored == on then
 		return
@@ -532,31 +556,222 @@ local function anchor(npc: any, on: boolean)
 	end
 end
 
--- Frozen: far from every player. Anchored, no tracks.
-local function setFrozen(npc: any, frozen: boolean)
-	if npc.frozen == frozen then
+-- Which tracks play: none far away; otherwise sit when seated, walk while on a plan, else idle.
+local function refreshTracks(npc: any)
+	local want = nil
+	if npc.tier ~= "far" then
+		if npc.kind == "sit" and npc.sit then
+			want = "sit"
+		elseif npc.plan then
+			want = "walk"
+		else
+			want = "idle"
+		end
+	end
+	for name, track in { walk = npc.walk, idle = npc.idle, sit = npc.sit } do
+		if name == want then
+			if not track.IsPlaying then
+				track:Play(0.2)
+				if name == "walk" then
+					track:AdjustSpeed(npc.walkSpeed / 12)
+				end
+			end
+		elseif track.IsPlaying then
+			track:Stop(if want == nil then 0 else 0.2)
+		end
+	end
+end
+
+-- Forgets the plan (and tells the clients to stop drawing it).
+local function dropPlan(npc: any)
+	npc.plan, npc.marks, npc.nearS = nil, nil, nil
+	npc.model:SetAttribute("WalkPlan", "")
+end
+
+-- The height of a walker's root over the floor at (x, z).
+local function heightAt(npc: any, x: number, z: number): number
+	local key = ("%.1f,%.1f"):format(x, z)
+	local floor = floorCache[key]
+	if not floor then
+		floor = floorAt(x, z)
+		floorCache[key] = floor
+	end
+	return floor + npc.rootHeight
+end
+
+local function pivotAt(npc: any, x: number, y: number, z: number, dx: number, dz: number)
+	npc.model:PivotTo(CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(x + dx, y, z + dz)))
+end
+
+-- Where the walker is now: on its plan if a mid or far rig is walking one (its body is only placed at the sync rate), else its body.
+local function placeOf(npc: any, now: number): Vector3
+	if npc.plan and npc.tier ~= "near" then
+		local x, y, z = WalkClock.at(npc.plan, now)
+		return Vector3.new(x, y, z)
+	end
+	return npc.root.Position
+end
+
+local function standStill(npc: any)
+	npc.target = nil
+	if npc.plan then
+		dropPlan(npc)
+	end
+	npc.humanoid:Move(Vector3.zero)
+	npc.humanoid:MoveTo(npc.root.Position)
+	anchor(npc, true)
+	refreshTracks(npc)
+end
+
+-- The trip starts: the plan from where the walker stands. `fresh`: a new trip, so the line goes through the corner the walker last
+-- stood at (the leg place to corner was checked when the graph was built; a straight line from the place to the second corner never
+-- was); otherwise it carries on from the corner it was heading for.
+local function startPlan(npc: any, now: number, fresh: boolean)
+	local w = npc.wanderer
+	local pos = npc.root.Position
+	local first = if fresh then 1 else w.step
+	local route = {}
+	for k = first, #w.route do
+		table.insert(route, w.route[k])
+	end
+	local spotPoint, seatPoint = nil, nil
+	if w.spot then
+		local at = w.spot.position
+		spotPoint = { x = at.X, y = heightAt(npc, at.X, at.Z), z = at.Z }
+		-- A bench: a mid or far rig walks on to the seat, so sitting down is not a jump (a near rig sits from the front, as before).
+		local seat = w.spot.seat
+		if seat then
+			seatPoint = { x = seat.X, y = seat.Y, z = seat.Z }
+		end
+	end
+	local plan, marks = WalkClock.build({ x = pos.X, y = pos.Y, z = pos.Z }, route, graph.nodes, spotPoint, npc.walkSpeed, now + Tuning.PlanLead, function(x, z)
+		return heightAt(npc, x, z)
+	end, seatPoint)
+	npc.plan, npc.marks, npc.planFirst = plan, marks, first
+	npc.nextPlace = 0
+	counts.plans += 1
+	if npc.tier == "mid" or npc.tier == "far" then
+		npc.model:SetAttribute("WalkPlan", WalkClock.encode(plan))
+	else
+		anchor(npc, false)
+		npc.nearS, npc.lastS, npc.lastMove = nil, 0, now
+	end
+	refreshTracks(npc)
+end
+
+-- The walk is over, or cut short: a mid or far rig is put where its plan says it is now (the end, if it got there); a near rig is
+-- where its body is.
+local function endPlan(npc: any, now: number)
+	local plan = npc.plan
+	if not plan then
 		return
 	end
-	npc.frozen = frozen
-	if frozen then
-		npc.target = nil
-		anchor(npc, true)
-		if npc.walk then
-			npc.walk:Stop(0)
+	if npc.tier == "mid" or npc.tier == "far" then
+		local x, y, z, dx, dz = WalkClock.at(plan, now)
+		pivotAt(npc, x, y, z, dx, dz)
+	end
+	dropPlan(npc)
+	refreshTracks(npc)
+end
+
+-- Has the walker reached the point of its plan the wanderer is heading for? `s`: studs along the plan.
+local function planArrived(npc: any, w: any, s: number): boolean
+	local plan = npc.plan
+	local index
+	if w.leg == "route" and w.step <= #w.route then
+		index = npc.marks[w.step - npc.planFirst + 1]
+	else
+		index = npc.marks.spot
+	end
+	local at = if index then plan.cum[index] else plan.length
+	local slack = if npc.tier == "near" then Config.Regulars.ArriveDistance else 0.001
+	if npc.tier ~= "near" and index == npc.marks.spot and npc.marks.extra then
+		at = plan.cum[npc.marks.extra] -- mid and far walk on to the seat
+	end
+	return s >= at - slack
+end
+
+-- A near rig: finds where its body is on the plan, moves the plan to agree with the body (a walker held up is late, not teleported),
+-- puts it back on the line if it is far off, nudges it on if it makes no headway, and steers it for the point a little way ahead on the
+-- line (never past the next corner, so it reaches every corner). Returns the studs along the plan.
+local function nearProgress(npc: any, now: number): number
+	local plan = npc.plan
+	local pos = npc.root.Position
+	local around = npc.nearS or WalkClock.progress(plan, now)
+	local s, lateral = WalkClock.project(plan, pos.X, pos.Z, around, 12)
+	local function placeOnLine(at: number, why: string)
+		if RunService:IsStudio() and #notes < 20 then
+			table.insert(
+				notes,
+				("%s %s at %.0f,%.0f (%.0f of %.0f studs along, %.1f off the line)"):format(npc.model.Name, why, pos.X, pos.Z, s, plan.length, lateral)
+			)
 		end
-		if npc.idle then
-			npc.idle:Stop(0)
-		end
-		if npc.sit then
-			npc.sit:Stop(0)
+		local x, y, z = WalkClock.pointAt(plan, at)
+		npc.model:PivotTo(CFrame.new(x, y, z) * (npc.root.CFrame - npc.root.CFrame.Position))
+	end
+	if lateral > Tuning.OffLine then
+		placeOnLine(s, "off the line")
+		counts.replaced += 1
+	end
+	if s > npc.lastS + Tuning.StuckHeadway then
+		npc.lastS, npc.lastMove = s, now
+	elseif now - npc.lastMove > Tuning.StuckSeconds and s < plan.length - 1 then
+		placeOnLine(math.min(s + 3, plan.length), "no headway")
+		s = math.min(s + 3, plan.length)
+		counts.unstuck += 1
+		npc.lastS, npc.lastMove = s, now
+	end
+	WalkClock.rebase(plan, now, s)
+	npc.nearS = s
+	local c = WalkClock.carrot(plan, s, Tuning.Lookahead, Tuning.CornerSlack)
+	local cx, _, cz = WalkClock.pointAt(plan, c)
+	npc.target = Vector3.new(cx, npc.root.Position.Y, cz)
+	npc.humanoid:MoveTo(npc.target)
+	return s
+end
+
+-- A mid rig is placed every tick, a far rig once a second (the clients draw both from the plan every frame).
+local function placeFromPlan(npc: any, now: number)
+	if not npc.plan or now < npc.nextPlace then
+		return
+	end
+	npc.nextPlace = now + (if npc.tier == "far" then Tuning.FarSyncSeconds else 0)
+	local x, y, z, dx, dz = WalkClock.at(npc.plan, now)
+	pivotAt(npc, x, y, z, dx, dz)
+end
+
+-- Moves a walker to a tier. Near (and busy, which is near with nothing to walk) is physics; mid and far are anchored and placed from
+-- the plan. Coming up from mid or far the body is first put where the plan says it is now, which is where the clients drew it.
+local function setTier(npc: any, tier: string, now: number)
+	if npc.tier == tier then
+		return
+	end
+	local old = npc.tier
+	npc.tier = tier
+	local nearLike = tier == "near" or tier == "busy"
+	npc.model:SetAttribute("WalkTier", if tier == "busy" then "near" else tier)
+	if nearLike then
+		if npc.plan then
+			if old == "mid" or old == "far" then
+				local x, y, z, dx, dz = WalkClock.at(npc.plan, now)
+				pivotAt(npc, x, y, z, dx, dz)
+			end
+			npc.model:SetAttribute("WalkPlan", "")
+			anchor(npc, false)
+			npc.nearS, npc.lastS, npc.lastMove = nil, WalkClock.progress(npc.plan, now), now
+		else
+			anchor(npc, true)
 		end
 	else
-		if npc.kind == "sit" and npc.sit then
-			npc.sit:Play(0.2)
-		elseif npc.idle then
-			npc.idle:Play(0.2)
+		npc.humanoid:Move(Vector3.zero)
+		npc.humanoid:MoveTo(npc.root.Position)
+		anchor(npc, true)
+		npc.nextPlace = 0
+		if npc.plan then
+			npc.model:SetAttribute("WalkPlan", WalkClock.encode(npc.plan))
 		end
 	end
+	refreshTracks(npc)
 end
 
 local function faceTowards(npc: any, point: Vector3)
@@ -564,32 +779,6 @@ local function faceTowards(npc: any, point: Vector3)
 	local flat = Vector3.new(point.X, p.Y, point.Z)
 	if (flat - p).Magnitude > 0.1 then
 		npc.root.CFrame = CFrame.lookAt(p, flat)
-	end
-end
-
-local function standStill(npc: any)
-	npc.target = nil
-	npc.humanoid:Move(Vector3.zero)
-	npc.humanoid:MoveTo(npc.root.Position)
-	anchor(npc, true)
-	if npc.walk and npc.walk.IsPlaying then
-		npc.walk:Stop(0.2)
-	end
-	if npc.idle and not npc.idle.IsPlaying then
-		npc.idle:Play(0.2)
-	end
-end
-
-local function walkTo(npc: any, point: Vector3)
-	anchor(npc, false)
-	npc.target = point
-	npc.humanoid:MoveTo(point)
-	if npc.idle and npc.idle.IsPlaying then
-		npc.idle:Stop(0.2)
-	end
-	if npc.walk and not npc.walk.IsPlaying then
-		npc.walk:Play(0.2)
-		npc.walk:AdjustSpeed(npc.walkSpeed / 12)
 	end
 end
 
@@ -614,6 +803,7 @@ local function standUp(npc: any, spot: any?)
 	if npc.sit then
 		npc.sit:Stop(0.2)
 	end
+	npc.kind = "stand"
 	if spot then
 		npc.model:PivotTo(CFrame.new(spot.position.X, floorAt(spot.position.X, spot.position.Z) + npc.rootHeight, spot.position.Z))
 	end
@@ -627,12 +817,8 @@ local function sitDown(npc: any, spot: any)
 	end
 	local seat = spot.seat
 	npc.model:PivotTo(CFrame.lookAt(seat, Vector3.new(spot.face.X, seat.Y, spot.face.Z)))
-	if npc.idle and npc.idle.IsPlaying then
-		npc.idle:Stop(0.2)
-	end
-	if npc.sit then
-		npc.sit:Play(0.2)
-	end
+	npc.kind = "sit" -- so refreshTracks plays the sit track
+	refreshTracks(npc)
 end
 
 local function apply(npc: any, action: any, now: number)
@@ -649,15 +835,12 @@ local function apply(npc: any, action: any, now: number)
 		elseif not npc.signatureShown and now - npc.idleSince > 1.5 then
 			-- Show off the signature emote now and then (cut to the same length as in a mog).
 			npc.signatureShown = true
-			if npc.def.signature and rng:NextNumber() < Config.Regulars.SignatureChance then
+			if npc.tier == "near" and npc.def.signature and rng:NextNumber() < Config.Regulars.SignatureChance then
 				local item = Catalog.get(npc.def.signature)
 				playOnce(npc, MogMoves.signatureAnimation(item), Config.Mog.MoveSeconds)
 			end
 		end
-	elseif kind == "move" then
-		walkTo(npc, nodePoint(action.node))
-	elseif kind == "spot" then
-		walkTo(npc, action.spot.position)
+	-- "move" and "spot": the legs are walked from the plan (nearProgress for a body, placeFromPlan for a mid or far rig).
 	elseif kind == "play" then
 		if npc.kind ~= "play" then
 			standStill(npc)
@@ -665,7 +848,7 @@ local function apply(npc: any, action: any, now: number)
 			npc.nextCheer = now + 2 + rng:NextNumber() * 3
 		elseif now >= npc.nextCheer then
 			npc.nextCheer = now + Config.Regulars.CheerGapMin + rng:NextNumber() * (Config.Regulars.CheerGapMax - Config.Regulars.CheerGapMin)
-			if rng:NextNumber() < Config.Regulars.CheerChance then
+			if npc.tier == "near" and rng:NextNumber() < Config.Regulars.CheerChance then
 				playOnce(npc, MogMoves.VictoryAnimation, Config.Mog.MoveSeconds)
 			end
 		end
@@ -696,6 +879,7 @@ local function apply(npc: any, action: any, now: number)
 		end
 	end
 	npc.kind = if kind == "snap" then (if action.spot then "play" else "move") else kind
+	refreshTracks(npc)
 end
 
 local function nearestPlayerDistance(position: Vector3): number?
@@ -737,12 +921,13 @@ local function tick(now: number)
 		local w = npc.wanderer
 		table.insert(list, {
 			id = npc.def.id,
-			distance = nearestPlayerDistance(npc.root.Position),
+			distance = nearestPlayerDistance(placeOf(npc, now)),
 			busy = busy,
 			walks = w.mode == "walk" or (w.mode == "idle" and now >= w.untilAt),
 		})
 	end
-	local tiers = RegularRules.animated(list)
+	local tiers = RegularRules.tiers(list, tiersNow)
+	tiersNow = tiers
 
 	local wanderers = {}
 	for _, npc in npcs do
@@ -768,82 +953,83 @@ local function tick(now: number)
 		if npc.prompt then
 			npc.prompt.Enabled = not busy and not held
 		end
-		if not tier then
-			setFrozen(npc, true)
+		setTier(npc, tier, now)
+		if busy then
+			-- In a mog: stand and face the player who challenged.
+			if not npc.wasBusy then
+				endPlan(npc, now)
+				standStill(npc)
+			end
+			-- The challenger is away in a private aura ring: face their stand-in, where they stood.
+			local standIn = if npc.opponent then AuraRooms.standInPosition(npc.opponent.UserId) else nil
+			if standIn then
+				faceTowards(npc, standIn)
+			elseif npc.opponent and npc.opponent.Character and npc.opponent.Character:FindFirstChild("HumanoidRootPart") then
+				faceTowards(npc, npc.opponent.Character.HumanoidRootPart.Position)
+			end
+		elseif held or (npc.wasBusy and not busy) then
+			if npc.wasBusy then
+				npc.prompt.Enabled = false
+				npc.holdUntil = now + Config.Regulars.AfterMogSeconds
+				npc.opponent = nil
+				standStill(npc)
+			end
 			RegularRules.hold(npc.wanderer, now)
 		else
-			setFrozen(npc, false)
-			if busy then
-				-- In a mog: stand and face the player who challenged.
-				if not npc.wasBusy then
-					standStill(npc)
+			if npc.holdUntil > 0 then
+				npc.holdUntil = 0
+				-- Back to wandering from the nearest corner.
+				npc.wanderer = RegularRules.newWanderer(nearestNodeIndex(npc.root.Position), now)
+				npc.wanderer.untilAt = now + 2
+				npc.kind = "play" -- so the first idle stands still afresh
+			end
+			local w = npc.wanderer
+			-- Where the walker is on its plan: a body's place for a near rig, the clock for a mid or far one.
+			local arrived = false
+			if npc.plan then
+				local s = if tier == "near" then nearProgress(npc, now) else WalkClock.progress(npc.plan, now)
+				arrived = planArrived(npc, w, s)
+			end
+			RegularRules.hold(w, now) -- the legs are timed by the plan, not by the stuck rule
+			local yield = w.spot ~= nil and (w.mode == "play" or w.mode == "walk") and RegularRules.shouldYield(w.spot, players, seated)
+			local wasWalking = w.mode == "walk"
+			local action = RegularRules.update(w, now, {
+				graph = graph,
+				spots = spots,
+				places = places,
+				taken = taken,
+				zoneUse = zoneUse,
+				kindUse = kindUse,
+				live = live,
+				stopOk = function(n)
+					return nodeOk[n] == true
+				end,
+				yield = yield,
+				arrived = arrived,
+			}, npc.rng)
+			if action.spot then
+				taken[action.spot.id] = true
+			end
+			if action.kind == "move" or action.kind == "spot" then
+				if not npc.plan then
+					startPlan(npc, now, not wasWalking)
 				end
-				-- The challenger is away in a private aura ring: face their stand-in, where they stood.
-				local standIn = if npc.opponent then AuraRooms.standInPosition(npc.opponent.UserId) else nil
-				if standIn then
-					faceTowards(npc, standIn)
-				elseif npc.opponent and npc.opponent.Character and npc.opponent.Character:FindFirstChild("HumanoidRootPart") then
-					faceTowards(npc, npc.opponent.Character.HumanoidRootPart.Position)
-				end
-			elseif held or (npc.wasBusy and not busy) then
-				if npc.wasBusy then
-					npc.prompt.Enabled = false
-					npc.holdUntil = now + Config.Regulars.AfterMogSeconds
-					npc.opponent = nil
-					standStill(npc)
-				end
-				RegularRules.hold(npc.wanderer, now)
-			else
-				if npc.holdUntil > 0 then
-					npc.holdUntil = 0
-					-- Back to wandering from the nearest corner.
-					npc.wanderer = RegularRules.newWanderer(nearestNodeIndex(npc.root.Position), now)
-					npc.wanderer.untilAt = now + 2
-					npc.kind = "play" -- so the first idle stands still afresh
-				end
-				local w = npc.wanderer
-				if tier == "linger" and list[i].walks then
-					-- No walking slot free: stand where it is and wait for one.
-					if npc.kind ~= "idle" then
-						standStill(npc)
-						npc.kind = "idle"
-					end
-					RegularRules.hold(w, now)
-				else
-					local arrived = false
-					if npc.target then
-						local flat = Vector3.new(npc.root.Position.X - npc.target.X, 0, npc.root.Position.Z - npc.target.Z).Magnitude
-						arrived = flat <= Config.Regulars.ArriveDistance
-					end
-					local yield = w.spot ~= nil and (w.mode == "play" or w.mode == "walk") and RegularRules.shouldYield(w.spot, players, seated)
-					local action = RegularRules.update(w, now, {
-						graph = graph,
-						spots = spots,
-						places = places,
-						taken = taken,
-						zoneUse = zoneUse,
-						kindUse = kindUse,
-						live = live,
-						stopOk = function(n)
-							return nodeOk[n] == true
-						end,
-						yield = yield,
-						arrived = arrived,
-					}, rng)
-					if action.spot then
-						taken[action.spot.id] = true
-					end
-					apply(npc, action, now)
-				end
+			elseif npc.plan then
+				endPlan(npc, now)
+			end
+			apply(npc, action, now)
+			if tier == "mid" or tier == "far" then
+				placeFromPlan(npc, now)
 			end
 		end
 		npc.wasBusy = busy
 	end
 
-	-- Two walkers who stand close together at a corner sometimes stop and wave.
+	-- Two walkers who stand close together at a corner sometimes stop and wave (near and mid ones: nobody sees the far ones).
 	local meet = {}
 	for _, npc in npcs do
-		if tiers[npc.def.id] and not npc.held and not MogService.isBusy(npc.def.id) then
+		local tier = tiers[npc.def.id]
+		if (tier == "near" or tier == "mid") and not npc.held and not MogService.isBusy(npc.def.id) then
 			local w = npc.wanderer
 			if w.mode == "idle" or w.mode == "chat" then
 				table.insert(meet, { id = npc.def.id, x = npc.root.Position.X, z = npc.root.Position.Z, w = w, ok = nodeOk[w.node] == true })
@@ -865,7 +1051,9 @@ local function tick(now: number)
 		b.model:PivotTo(CFrame.lookAt(mid - axis * (Tuning.ChatGap / 2), mid))
 		a.kind, b.kind = "chat", "chat"
 		local waver = if a.def.id > b.def.id then a else b
-		playOnce(waver, MogMoves.signatureAnimation(Catalog.get("BigWave")), 1.6)
+		if waver.tier == "near" then
+			playOnce(waver, MogMoves.signatureAnimation(Catalog.get("BigWave")), 1.6)
+		end
 	end
 end
 
@@ -887,10 +1075,12 @@ function RegularService.challenge(player: Player, id: number)
 	if not root or not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	if (root.Position - npc.root.Position).Magnitude > Config.Regulars.ChallengeRange then
+	if (root.Position - placeOf(npc, clockNow())).Magnitude > Config.Regulars.ChallengeRange then
 		notice(player, TOO_FAR)
 		return
 	end
+	-- A mid or far walker is put where its plan says it is now, so the challenge starts from its true place.
+	endPlan(npc, clockNow())
 	local ok, why = MogService.startRegular(player, npc.def, npc.model)
 	if ok then
 		npc.opponent = player
@@ -929,7 +1119,7 @@ function RegularService.hold(id: number, on: boolean, releaseAt: Vector3?)
 	end
 	npc.held = on
 	if on then
-		setFrozen(npc, false)
+		endPlan(npc, clockNow())
 		standStill(npc)
 	elseif releaseAt then
 		npc.model:PivotTo(CFrame.new(releaseAt))
@@ -943,6 +1133,7 @@ function RegularService.place(id: number, at: Vector3, facing: Vector3?)
 	if not npc then
 		return
 	end
+	dropPlan(npc)
 	npc.model:PivotTo(if facing then CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) else CFrame.new(at))
 	standStill(npc)
 end
@@ -955,7 +1146,7 @@ function RegularService.devStart(player: Player, which: any): string
 	if not npc or not root then
 		return "no such regular or no character"
 	end
-	setFrozen(npc, false)
+	endPlan(npc, clockNow())
 	npc.model:PivotTo(CFrame.lookAt(root.Position + root.CFrame.LookVector * 6, root.Position))
 	RegularService.challenge(player, def.id)
 	return if MogService.isBusy(def.id) then "started " .. def.name else "not started"
@@ -966,7 +1157,7 @@ function RegularService.describe(): string
 	local out = {}
 	for _, npc in npcs do
 		local p = npc.root.Position
-		table.insert(out, ("%s(%.0f,%.0f %s%s)"):format(npc.def.key, p.X, p.Z, npc.kind, if npc.frozen then " frozen" else ""))
+		table.insert(out, ("%s(%.0f,%.0f %s %s%s)"):format(npc.def.key, p.X, p.Z, npc.kind, tostring(npc.tier), if npc.plan then " walking" else ""))
 	end
 	return table.concat(out, " ")
 end
@@ -1005,6 +1196,8 @@ function RegularService.stats(): any
 		perKind[place.kind] = (perKind[place.kind] or 0) + 1
 	end
 	local named, extras, walking, animated, parts = 0, 0, 0, 0, 0
+	local tierCount = { near = 0, mid = 0, far = 0 }
+	local planned = 0
 	local prompts, tags, atomic, looksOk, stillInKeepOut = 0, 0, 0, 0, {}
 	local facingCount, facingWorst, offFloor = 0, 0, 0
 	local spotsInUse = {} -- the places walkers are heading to or stopped at
@@ -1014,7 +1207,7 @@ function RegularService.stats(): any
 		end
 		-- A walker stopped at a place faces its focus point (a screen, the arena, the wheel, a bench's front), within 3 degrees.
 		local spot = npc.wanderer and npc.wanderer.spot
-		if spot and spot.face and not npc.frozen and (npc.kind == "play" or npc.kind == "watch" or npc.kind == "sit") then
+		if spot and spot.face and (npc.kind == "play" or npc.kind == "watch" or npc.kind == "sit") then
 			local look = npc.root.CFrame.LookVector
 			local toFocus = Vector3.new(spot.face.X - npc.root.Position.X, 0, spot.face.Z - npc.root.Position.Z)
 			if toFocus.Magnitude > 0.5 then
@@ -1025,7 +1218,7 @@ function RegularService.stats(): any
 			end
 		end
 		-- A standing walker rests on its floor: its root is within half a stud of floor + its own root height.
-		if npc.kind ~= "sit" and npc.kind ~= "move" and npc.kind ~= "spot" and not npc.frozen then
+		if npc.kind ~= "sit" and npc.kind ~= "move" and npc.kind ~= "spot" and not npc.plan then
 			local p = npc.root.Position
 			if math.abs(p.Y - (floorAt(p.X, p.Z) + npc.rootHeight)) > 0.8 then
 				offFloor += 1
@@ -1056,11 +1249,7 @@ function RegularService.stats(): any
 			looksOk += 1
 		end
 		local p = npc.root.Position
-		if
-			not npc.frozen
-			and (npc.kind == "idle" or npc.kind == "watch" or npc.kind == "sit" or npc.kind == "chat")
-			and AisleWalkPlan.inKeepOut(keepOut, p.X, p.Z)
-		then
+		if (npc.kind == "idle" or npc.kind == "watch" or npc.kind == "sit" or npc.kind == "chat") and AisleWalkPlan.inKeepOut(keepOut, p.X, p.Z) then
 			table.insert(stillInKeepOut, npc.model.Name)
 		end
 		if npc.isExtra then
@@ -1070,6 +1259,13 @@ function RegularService.stats(): any
 		end
 		if not npc.root.Anchored then
 			walking += 1
+		end
+		local shown = if npc.tier == "busy" then "near" else npc.tier
+		if shown and tierCount[shown] then
+			tierCount[shown] += 1
+		end
+		if npc.plan then
+			planned += 1
 		end
 		if (npc.walk and npc.walk.IsPlaying) or (npc.idle and npc.idle.IsPlaying) or (npc.sit and npc.sit.IsPlaying) then
 			animated += 1
@@ -1094,6 +1290,12 @@ function RegularService.stats(): any
 		rigs = { named = named, extras = extras },
 		walking = walking,
 		animated = animated,
+		tiers = tierCount,
+		planned = planned, -- walkers on a trip right now, at any distance
+		unstuck = counts.unstuck, -- near rigs moved along their plan for making no headway
+		notes = notes, -- where the first of those happened (Studio only)
+		replaced = counts.replaced, -- near rigs put back on their line
+		trips = counts.plans,
 		parts = parts,
 		prompts = prompts,
 		tags = tags,
@@ -1125,6 +1327,9 @@ function RegularService.devRestart(): string
 	table.clear(places)
 	table.clear(keepOut)
 	table.clear(nodeOk)
+	table.clear(floorCache)
+	table.clear(tiersNow)
+	table.clear(notes)
 	info = { waiting = false, corners = 0, kept = 0, dropped = 0, legs = 0 }
 	graph = nil
 	if folder then
@@ -1176,8 +1381,9 @@ local function build(arcade: Instance, mine: number)
 			return
 		end
 		if npc then
-			npc.wanderer = RegularRules.newWanderer(node, os.clock())
-			npc.wanderer.untilAt = os.clock() + rng:NextNumber() * Config.Regulars.IdleMax
+			local started = clockNow()
+			npc.wanderer = RegularRules.newWanderer(node, started)
+			npc.wanderer.untilAt = started + npc.rng:NextNumber() * Config.Regulars.IdleMax
 			table.insert(npcs, npc)
 			byId[def.id] = npc
 			if npc.idle then
@@ -1190,7 +1396,7 @@ local function build(arcade: Instance, mine: number)
 		if generation ~= mine then
 			return
 		end
-		local ok, err = pcall(tick, os.clock())
+		local ok, err = pcall(tick, clockNow())
 		if not ok then
 			warn("[RegularService] tick failed:", err)
 		end

@@ -556,9 +556,9 @@ P.world = {
 				{ looksOk = st.looksOk }
 			)
 			-- Twenty seconds of the crowd, one sample a second: how many walk, how many animate, who stands still in a keep-out shape.
-			-- Stand the player in the plaza for the sample: a walker only moves while a player is within Config.Regulars.ActiveRange,
-			-- and the spawn in the lobby is further than that from most of the Arcade. The player goes back afterwards (the hint
-			-- row below reads where they stand).
+			-- Stand the player in the plaza for the sample, so the walkers around them are near and mid (the tiers are by distance;
+			-- every walker moves at every distance, see regulars_far_moves). The player goes back afterwards (the hint row below
+			-- reads where they stand).
 			local sampler = firstPlayer()
 			local samplerRoot = sampler and rootOf(sampler)
 			local home = samplerRoot and samplerRoot.CFrame
@@ -590,6 +590,23 @@ P.world = {
 			if samplerRoot and home then
 				samplerRoot.CFrame = home
 			end
+			-- Card walker-clock: with the player back in the lobby, beyond the reach of nearly every walker, the crowd still walks: most
+			-- walkers are far (placed from their plan), and the number of trips planned keeps rising.
+			local farBefore = decode(ctx, dev("regulars", "stats"))
+			task.wait(15)
+			local farAfter = decode(ctx, dev("regulars", "stats"))
+			local farTrips = if farBefore and farAfter then farAfter.trips - farBefore.trips else 0
+			ctx.check(
+				"regulars_far_moves",
+				farAfter ~= nil and farAfter.tiers.far >= 16 and farTrips >= 1 and farAfter.planned >= 1,
+				("player in the lobby: %d walkers far, %d on a trip, %d trips planned in 15 s, %d moved along their plan by the stuck rule over the run"):format(
+					if farAfter then farAfter.tiers.far else -1,
+					if farAfter then farAfter.planned else -1,
+					farTrips,
+					if farAfter then farAfter.unstuck else -1
+				),
+				{ far = farAfter and farAfter.tiers.far, planned = farAfter and farAfter.planned, trips = farTrips }
+			)
 			local stuckNames = {}
 			for name in stuck do
 				table.insert(stuckNames, name)

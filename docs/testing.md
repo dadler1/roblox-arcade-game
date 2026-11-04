@@ -127,7 +127,7 @@ None were needed in Phase 1: every service already reaches the engine through `g
 
 ### Known gaps (follow-ups)
 
-- `RegularService` runs fully (six regulars from fake rigs, the aisle graph checked against a box world, a venue of another layout version that makes it wait), but walking is not simulated: `Humanoid:MoveTo` only records its target, so wandering paths are not tested; the trips, tiers, yield and meetings are tested as pure logic in `regulars.spec` and the walkers' outfits in `npclooks.spec`. The 24-walker crowd and its keep-out shapes, budgets and outfits are audited in the rehearsal (`regulars`, `regulars_stats`, `regulars_parts`, `regulars_prompts`, `regulars_looks`, `regulars_tiers`, `regulars_keepout`).
+- `RegularService` runs fully (six regulars from fake rigs, the aisle graph checked against a box world, a venue of another layout version that makes it wait), but walking is not simulated: `Humanoid:MoveTo` only records its target, so wandering paths are not tested; the trips, tiers, yield and meetings are tested as pure logic in `regulars.spec`, where a walker is at any time (`WalkClock`: same inputs same place, continuous, never off its line, a trip from a place goes through the place's own corner) in `walkclock.spec`, and the walkers' outfits in `npclooks.spec`. That every walker keeps moving at near, mid and far distances is measured in Studio with `scripts/studio/walker-clock-check.luau`. The 24-walker crowd and its keep-out shapes, budgets and outfits are audited in the rehearsal (`regulars`, `regulars_stats`, `regulars_parts`, `regulars_prompts`, `regulars_looks`, `regulars_tiers`, `regulars_far_moves`, `regulars_keepout`).
 - The mog's camera, cannon and animations run against fake instances: the scenarios confirm the server schedule and the messages, not what a player sees (that is L3 and L4).
 - `Venue`, the dress modules, `DevCommands` and cosmetic asset loading are not exercised.
 - `TicketService.payCapped` does not validate its score: a NaN score would turn the cap record into NaN, which the data store refuses to save. Scores come from server-side replays, so a client cannot reach it; unscheduled.
@@ -249,6 +249,6 @@ Each layer's checks are trusted only after a deliberately injected bug makes the
 | L3 | add an unlisted console error and warning | console budget (`2 unlisted`) | yes, Phase 2 |
 | L3 | a cut-off warning after the cutover | console budget and `regulars_no_cutoff` | yes, Phase 2 |
 | L2 | a venue of another layout makes the crowd wait, with no warning | `regulars.scenario` | yes |
-| L3 | 24 walkers, aisle graph whole, spots for every game, parts, prompts, looks, tiers and keep-out | `regulars`, `regulars_stats`, `regulars_parts`, `regulars_prompts`, `regulars_looks`, `regulars_tiers`, `regulars_keepout` | yes, arcade-life-crowd |
+| L3 | 24 walkers, aisle graph whole, spots for every game, parts, prompts, looks, tiers and keep-out | `regulars`, `regulars_stats`, `regulars_parts`, `regulars_prompts`, `regulars_looks`, `regulars_tiers`, `regulars_far_moves`, `regulars_keepout` | yes, arcade-life-crowd |
 | L3 | the same faults at the logic level, on fake trees | `tests/specs/rbxtest_studio.spec.luau`, "mutations: every injected fault is caught by its audit" | yes, always in `check.sh` |
 | L5 | delay a cutscene beat past the spread limit | beacon spread check | no |

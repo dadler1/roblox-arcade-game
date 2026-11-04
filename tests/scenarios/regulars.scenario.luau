@@ -153,6 +153,24 @@ return function(t)
 		w:expect("an extra's id starts nothing before the cutover", svc.MogService.matchOf(ann) == nil)
 	end)
 
+	-- Card walker-clock: nobody is frozen. With nobody in the server every walker is far, and still plans and walks trips on the shared
+	-- clock; a player coming close brings the nearest walkers to mid and near.
+	scenario(t, "walkers far from every player still plan trips, and a player nearby brings them in", { isStudio = true }, function(w)
+		w:gridWorld()
+		local svc = boot(w)
+		w:advance(5)
+		local before = svc.RegularService.stats()
+		w:expectEqual("with nobody in the server all six are far", before.tiers.far, 6)
+		w:advance(90)
+		local after = svc.RegularService.stats()
+		w:expect("they plan trips and keep walking them (not frozen)", after.trips > before.trips and after.trips >= 3)
+		w:expect("a walker on a trip is far and has a published plan", after.planned >= 1)
+		for _, rig in w.workspace:FindFirstChild("Regulars"):GetChildren() do
+			w:expect(rig.Name .. " says its tier", rig:GetAttribute("WalkTier") == "far")
+		end
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
 	-- Daniel's playtest of the redesigned venue: he could not challenge the walkers he saw, because only the six named regulars had a
 	-- prompt and the 18 extras were scenery. Every walker has a prompt now and accepts.
 	scenario(t, "in the redesigned venue every walker has a challenge prompt and accepts a challenge", { isStudio = true }, function(w)
