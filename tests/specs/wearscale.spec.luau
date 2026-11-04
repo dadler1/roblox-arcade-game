@@ -130,4 +130,32 @@ return function(t)
 		end
 		t.check("hat factor stays in range over a sweep", worst)
 	end
+
+	-- Scenery rigs (NpcRig.addAccessory) use the same factor: whatever a hat was modelled at, on the small heads the walkers wear (head
+	-- scale 0.95 to 1) its worn width ends up inside the audit's limit, unless the fit floor stops it (a hat more than 1.4 / 0.6 times
+	-- the head's width, which the audit then names).
+	local limit = WearScale.maxHatRatio()
+	t.check("the audit's limit is the scenery footprint plus the margin", math.abs(limit - (WearScale.SceneryHatFootprint + WearScale.HatMargin)) < 1e-9)
+	t.check("a scenery hat is smaller than a player's", WearScale.SceneryHatFootprint < W.HatFootprint and WearScale.SceneryHatHeight < W.HatHeight)
+	t.check(
+		"players' hats are unchanged by the scenery rule",
+		WearScale.factor("Hat", size(1.2, 0.7, 1.2), default) == WearScale.fit("Hat", size(1.2, 0.7, 1.2)) * WearScale.body("Hat", default)
+	)
+	local worstRatio = 0
+	for _, headScale in { 0.95, 1.0 } do
+		for native = 0.6, 3.2, 0.1 do
+			local measure = { headWidth = 1.2 * headScale, headScale = headScale, torsoHeight = 1.6, heightScale = 1 }
+			local factor = WearScale.factor("Hat", size(native, native * 0.6, native), measure, true)
+			-- Roblox scales the worn hat by HeadScale; WearScale.factor divides that out of the head measure and applies the rest.
+			local worn = native * headScale * factor
+			local ratio = worn / (1.2 * headScale)
+			if native <= WearScale.SceneryHatFootprint * 1.2 / W.HatFitMin then
+				worstRatio = math.max(worstRatio, ratio)
+			end
+		end
+	end
+	t.check(
+		("a hat modelled up to %.1f studs wide is worn within the limit (worst %.2f)"):format(WearScale.SceneryHatFootprint * 1.2 / W.HatFitMin, worstRatio),
+		worstRatio <= limit + 1e-6
+	)
 end

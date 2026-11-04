@@ -55,15 +55,15 @@ end
 
 -- The readability boost for an item whose model is `size` (x, y, z studs) at
 -- default scale, for a default-sized wearer.
-function WearScale.fit(kind: string, size: any): number
+function WearScale.fit(kind: string, size: any, scenery: boolean?): number
 	local W = Config.Wear
 	if not (valid(size.x) and valid(size.y) and valid(size.z)) then
 		return 1
 	end
 	if kind == "Hat" then
 		local footprint = math.max(size.x, size.z)
-		local toWidth = W.HatFootprint * W.DefaultHeadWidth / footprint
-		local toHeight = W.HatHeight * W.DefaultHeadWidth / size.y
+		local toWidth = (if scenery then WearScale.SceneryHatFootprint else W.HatFootprint) * W.DefaultHeadWidth / footprint
+		local toHeight = (if scenery then WearScale.SceneryHatHeight else W.HatHeight) * W.DefaultHeadWidth / size.y
 		return clamp(math.min(toWidth, toHeight), W.HatFitMin, W.HatFitMax)
 	end
 	local longest = math.max(size.x, size.y, size.z)
@@ -71,8 +71,20 @@ function WearScale.fit(kind: string, size: any): number
 end
 
 -- The uniform scale to apply on top of what Roblox does already.
-function WearScale.factor(kind: string, size: any, measure: any): number
-	return WearScale.fit(kind, size) * WearScale.body(kind, measure)
+function WearScale.factor(kind: string, size: any, measure: any, scenery: boolean?): number
+	return WearScale.fit(kind, size, scenery) * WearScale.body(kind, measure)
+end
+
+-- Scenery wearers (the walkers, dancers and DJ: NpcRig) wear hats at their modelled size or smaller, not at the players' readability boost:
+-- Config.Wear.HatFootprint (1.4 head widths) makes a hat look oversized on a small non-player head. Daniel, playtest 2026-11-03.
+WearScale.SceneryHatFootprint = 1.15 -- head widths a scenery hat is brought to (up or down)
+WearScale.SceneryHatHeight = 1.2 -- ...and never taller than this many
+WearScale.HatMargin = 0.25 -- head widths of brim or propeller allowed beyond the footprint
+
+-- The widest a worn hat may be against its wearer's head, as a multiple of the head's width: the fitted footprint plus a margin for
+-- a brim or a propeller. NpcRig.hatRatios measures worn hats against it (the dev command "npchats", the rehearsal).
+function WearScale.maxHatRatio(): number
+	return WearScale.SceneryHatFootprint + WearScale.HatMargin
 end
 
 return WearScale

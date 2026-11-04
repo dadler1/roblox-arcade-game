@@ -25,8 +25,8 @@ local Net = require(Shared.Net)
 local NpcLooks = require(Shared.NpcLooks)
 local Regulars = require(Shared.Regulars)
 local VenueLayout = require(Shared.VenueLayout)
-local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local MogService = require(script.Parent.MogService)
+local NpcRig = require(script.Parent.NpcRig)
 local AuraRooms = require(script.Parent.AuraRooms)
 local RegularRules = require(script.Parent.RegularRules)
 
@@ -354,15 +354,6 @@ local function nameTag(head: BasePart, name: string)
 	gui.Parent = head
 end
 
-local function addAccessory(humanoid: Humanoid, itemId: string?, slot: string)
-	local item = itemId and Catalog.get(itemId)
-	local accessory = item and CosmeticAssets.clone(item)
-	if accessory then
-		accessory.Name = "Cosmetic_" .. slot
-		humanoid:AddAccessory(accessory)
-	end
-end
-
 local function loadTrack(animator: Animator, id: string, priority: Enum.AnimationPriority, looped: boolean): AnimationTrack?
 	local ok, track = pcall(function()
 		local animation = Instance.new("Animation")
@@ -452,8 +443,8 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 		face.Texture = "rbxassetid://" .. Config.Regulars.Face
 		face.Parent = head
 	end
-	addAccessory(humanoid, look.hat, "Hat")
-	addAccessory(humanoid, look.back, "Back")
+	NpcRig.addAccessory(humanoid, look.hat, "Hat")
+	NpcRig.addAccessory(humanoid, look.back, "Back")
 	if not isExtra then
 		nameTag(head, def.name)
 	end

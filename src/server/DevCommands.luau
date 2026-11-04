@@ -30,6 +30,7 @@
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("tournament", "auto")      -- ...and plays your own matches to the champion with server-made picks ("result", "rebind")
 --   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
+--   dev:Invoke("npchats")                 -- JSON: the worst hat width against its wearer's head over the walkers, dancers and DJ, and every hat over the limit
 --   dev:Invoke("dance")                   -- JSON: the Show Lounge's DJ and dancers (rigs, parts, anchored, colliding); ("dance", "restart") builds them again
 --   dev:Invoke("regulars", "stats")       -- JSON: corners, dropped, spots per game, places, rigs, walking, animated, parts, looks matched
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
@@ -55,6 +56,8 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DanceService = require(script.Parent.DanceService)
+local NpcRig = require(script.Parent.NpcRig)
+local WearScale = require(game.ReplicatedStorage.Shared.WearScale)
 local DataService = require(script.Parent.DataService)
 local FirstSteps = require(game.ReplicatedStorage.Shared.FirstSteps)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
@@ -327,6 +330,29 @@ function commands.regulars(action: any?)
 		return HttpService:JSONEncode(RegularService.stats())
 	end
 	return RegularService.describe()
+end
+
+-- ("npchats"): how big the hats of the walkers, the dancers and the DJ are against their heads (ratio = hat width / head width), as JSON:
+-- the worst ratio, the limit (WearScale.maxHatRatio) and every hat over it.
+function commands.npchats()
+	local all = {}
+	for _, name in { "Regulars", "Dancers" } do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			for _, r in NpcRig.hatRatios(folder) do
+				table.insert(all, r)
+			end
+		end
+	end
+	local limit = WearScale.maxHatRatio()
+	local worst, over = 0, {}
+	for _, r in all do
+		worst = math.max(worst, r.ratio)
+		if r.ratio > limit then
+			table.insert(over, r)
+		end
+	end
+	return HttpService:JSONEncode({ hats = #all, worst = worst, limit = limit, over = over })
 end
 
 -- ("dance"): JSON facts about the Show Lounge's DJ and dancers. ("dance", "restart"): builds them again.
