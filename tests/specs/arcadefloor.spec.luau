@@ -89,7 +89,13 @@ return function(t)
 	end
 	for _, p in plan.parts do
 		if p.group == "Floor_Rugs" then
-			local poly = VenueBlockout.rectPoly(p.x, p.z, p.sx, p.sz, 0)
+			local pocketYaw = 0
+			for _, pk in plan.pockets do
+				if pk.id .. "_Rug" == p.name then
+					pocketYaw = pk.yaw
+				end
+			end
+			local poly = VenueBlockout.rectPoly(p.x, p.z, p.sx, p.sz, pocketYaw)
 			table.insert(feet, { id = p.name, poly = poly, pocket = string.match(p.name, "^(.-)_Rug$"), rug = true })
 			local hit = 0
 			for _, o in obstacles do
@@ -116,6 +122,11 @@ return function(t)
 	-- Everything that looks like a seat is one (Daniel, 2026-11-03): couches, poufs and benches each have a Seat part inside them, and every
 	-- Seat belongs to one of them; nothing is a "cloud" or a pile of cases (the templates the pockets may use are listed in Templates).
 	local seatingTemplates = { LoungeCouch = true, LoungePouf = true, BenchB = true }
+	-- a seat belongs to a piece when it is within the piece's half width (plus a stud) of its centre
+	local function reach(m: any): number
+		local tpl = Floor.Templates[m.template]
+		return tpl.w * (m.height / tpl.h) / 2 + 1
+	end
 	local seats = {}
 	for _, p in plan.parts do
 		if p.group == "Floor_Seats" then
@@ -129,7 +140,7 @@ return function(t)
 			sittable += 1
 			local near = 0
 			for _, sp in seats do
-				if math.sqrt((sp.x - m.x) ^ 2 + (sp.z - m.z) ^ 2) <= 2.2 and string.sub(sp.name, 1, #m.pocket + 1) == m.pocket .. "_" then
+				if math.sqrt((sp.x - m.x) ^ 2 + (sp.z - m.z) ^ 2) <= reach(m) and string.sub(sp.name, 1, #m.pocket + 1) == m.pocket .. "_" then
 					near += 1
 				end
 			end
@@ -145,7 +156,12 @@ return function(t)
 	for _, sp in seats do
 		local owned = false
 		for _, m in plan.meshes do
-			if m.pocket and seatingTemplates[m.template] and math.sqrt((sp.x - m.x) ^ 2 + (sp.z - m.z) ^ 2) <= 2.2 then
+			if
+				m.pocket
+				and seatingTemplates[m.template]
+				and math.sqrt((sp.x - m.x) ^ 2 + (sp.z - m.z) ^ 2) <= reach(m)
+				and string.sub(sp.name, 1, #m.pocket + 1) == m.pocket .. "_"
+			then
 				owned = true
 			end
 		end

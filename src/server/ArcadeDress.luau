@@ -102,9 +102,21 @@ local function buildPart(spec: any, parent: Instance, off: number): BasePart
 		part.CanCollide = true
 	end
 	if spec.seat then
-		-- a real seat (Shared/ArcadeFloorPlan): invisible, inside the couch, bench or pouf it belongs to, and it seats whoever touches it
-		part.CanTouch = true
+		-- A real seat (Shared/ArcadeFloorPlan, sized by Shared/SeatPlan): invisible, inside the couch, bench or pouf it belongs to. Like
+		-- server/SeatDress's seats it never sits you on touch (that would sit everyone who walks past); a "Sit" prompt seats whoever triggers it,
+		-- and SeatDress.start wires every seat tagged "CouchSeat" at run time (it also hides the prompt while a guest NPC sits there).
+		part.CanTouch = false
 		part:SetAttribute("DecorSeat", true)
+		part:SetAttribute("CouchSeat", true)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SitPrompt"
+		prompt.ActionText = "Sit"
+		prompt.ObjectText = spec.label or "Seat"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = part
+		CollectionService:AddTag(part, "CouchSeat")
 	end
 	if spec.bulb then
 		part:SetAttribute("BulbIdx", spec.bulb) -- the client's chaser lights every third bulb and steps along
