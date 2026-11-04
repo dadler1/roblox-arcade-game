@@ -412,7 +412,7 @@ local function buildWalls(ctx: Ctx, shell: Instance, models: { [string]: Model }
 end
 
 local function buildCeilings(ctx: Ctx, shell: Instance)
-	local extra = { Transparency = 0.85, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	local extra = { Transparency = Config.Venue.CeilingTransparency, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
 	for _, c in VenueBlockout.ceilings(ctx.layout) do
 		local topAt
 		if c.slope then

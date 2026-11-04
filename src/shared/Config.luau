@@ -18,6 +18,7 @@ Config.Venue = {
 	-- The redesign's grey blockout (VenueV2): built beside the live venue until the VR9 cutover.
 	StagedFolder = "VenueV2", -- Workspace.VenueV2
 	StagedOffsetX = 1000, -- studs on X from its final place, clear of the live venue
+	CeilingTransparency = 0, -- the Ceiling_* slabs of every zone (VenueV2.buildCeilings); 0.85 let the real sky and sun show through the roof
 	DressStations = false, -- VenueV2 dresses its stations with the ArcadeKit shells (VenueKit); off until the kit is ready
 	DressArena = false, -- VenueV2 dresses the Mog Arena as a film set (ArenaDress, from the ArcadeKit meshes); off until the kit is ready
 	DressArcade = false, -- VenueV2 dresses the Arcade floor: facade arch, section blades, joystick, Memphis shapes, loop LEDs, gold path, benches and bins (ArcadeDress); off until the kit is ready
