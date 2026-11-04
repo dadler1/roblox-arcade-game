@@ -21,11 +21,10 @@ Every game screen is the same object around different art. The shell (`GameShell
 | Field | one object inside the bezel with a 6 px inset; the game's art lives only here | the game module |
 | Intro and Flash | the shell's shared layers (marquee card, 3-2-1-Go, flash words): games do not build their own | `GameShell` |
 
-**Reference: `docs/ui/references/arcade-cabinet-1.jpg`** (Daniel, 2026-11-03). "Notice how the UI makes you feel like you are in a real arcade. The screen is at the center, but you can also see features of the arcade cabinet around the screen." Four patterns, all binding on the game-visuals session:
+**Reference: `docs/ui/references/arcade-cabinet-1.jpg`** (Daniel, 2026-11-03). "Notice how the UI makes you feel like you are in a real arcade. The screen is at the center, but you can also see features of the arcade cabinet around the screen." Three patterns, all binding on the game-visuals session (Daniel, 2026-11-04: the fourth pattern, layered saturated art with a horizon gradient, is dropped):
 1. **The screen sits inside a visible cabinet bezel**: a dark plastic surround, a rounded screen window and a slight inner shadow, not a field that fills its whole panel. This is the `neonTrim` band plus an Ink surround with an inner shadow (a dark `UIGradient` or inner stroke at the field edge).
 2. **Cabinet parts show around the screen** (side panels, marquee, control-panel edge) so the player feels seated at a machine. On tablet and portrait the marquee and control deck are already the shell's; on phone landscape the rails play that part, so they get the same dark plastic skin (Ink to Carpet, a lit seam, rounded inner corners) instead of floating on the backdrop. No pixels are taken from the Play area for this.
 3. **The in-game HUD is chunky, colour-coded lettering**: a coloured label plate with a white outline (SCORE, TIME and the like, one identity colour each) and a big outlined number, on one consistent top row, with secondary info (speed, stage) along the bottom. This is the look of `UI.pill` inside the field.
-4. **Layered, saturated art with a horizon gradient**: sky gradient, far scenery, near ground (P3), never flat boxes.
 
 Anti-patterns: a raw `UI.stroke(Color3.fromRGB(...), 3-5)` as the frame (Snake, Brick Buddies, Bagel Tennis, Racers do this today), two frames on one field, a bright or white field edge, a frame in the same colour as the field.
 
