@@ -52,3 +52,5 @@ Every `ui-designer` brief and every `ui-reviewer` report names the reference it 
 | Glass | none yet | to fill: a tinted pane with a lit edge and a band, clearly not an open doorway | **pending: Daniel** |
 
 How to add one: save the still as `docs/ui/references/<category>-<n>.png` (or `.webp`), add its row above with the three patterns, and note in one line which of ours it informs (`docs/ui/arcade-game-style.md` for game screens, `docs/venue-visual-guide.md` for the venue). Do not commit images that came from a source Daniel has not approved.
+
+- `thin-ice-arcade-ui.jpg` (Daniel, 2026-11-04): Club Penguin's Thin Ice. The model for arcade game screens: the cabinet is visible around the game, the game fills about 90 percent of the view, one thin status strip on top and one thin strip at the bottom, one consistent style. Requirement R-0033.
