@@ -12,6 +12,9 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 | --- | --- | --- | --- |
 | Full roof (uncommitted RoofPlan, roof-audit, roof-apply) | R-0018 | `full-roof` | code review is fix first; no card pack yet |
 | Games UI refresh: image assets, shell skin | R-0024 | `games-ui-assets` | `docs/cards/arcade-games-refresh.md`, D1 to D10 approved 2026-11-04, build held until Daniel says go |
+| `arcade-kit` (group A) | R-0029, R-0024 | session `arcade-kit` (local_a3fd508f) | started 2026-11-04 after Daniel's "go" for the whole wave |
+| `arcade-art2` (group A) | R-0024 | session `arcade-art2` (local_7dd1c28e) | stops at the contact-sheet gate: Daniel approves in chat, then upload |
+| Groups B to E, then the verifier | R-0024, R-0028 | not started | B `arcade-hud-juice` (needs `docs/ui/arcade-hud-juice.md` from ui-designer), C `arcade-live-finish`, D `arcade-replay-2d`, E `arcade-replay-3d` (D and E Risk high); each starts when the previous ends |
 
 ## Next
 
