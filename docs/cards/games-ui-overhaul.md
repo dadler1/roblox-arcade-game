@@ -12,12 +12,24 @@ Quality lessons applied (`docs/quality-lessons.md`): the overlap row (layout map
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-11-02, in chat: D2 side rails, D4 two-tap Leave, D7 no plus on Results, D10 icons in code now and PNGs later; then "yes, all recommended" for D1, D3, D5, D6, D8, D9 and C1 to C12. Build order: menus-kit-pass K0 first (D9), then GS0 to GS5; GS4 and GS5 get Risk-high review (D8) |
-| Built | [ ] |
+| Built | [ ] in progress: GS0 shell and GS1 Results/waiting committed (`d9103bb`, `981ac0e`, `941fc95`); image-art pass below |
 | Code review (docs/reviews/games-ui-overhaul-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
 | Economy checked after build, if Economy lane | n/a (no economy change) |
 | Playtested, if player-facing | [ ] |
+
+### Build status by slice (updated by `games-ui-assets`, 2026-11-04)
+Art decision (Daniel, 2026-11-04): all game art is image assets; `docs/ui/games-asset-list.md` lists the 7 sprite sheets and 8 frames (15 uploads), `src/client/GameAssets.luau` / `GameArt.luau` are the only way screens use them. Uploads are owned by Daniel's user (the Studio MCP cannot pick the group); the steps to move them are in the asset list.
+
+| Slice | State | Commit | Notes |
+|---|---|---|---|
+| GS0 shell, GS1 Results + waiting | done earlier | `d9103bb`, `981ac0e`, `941fc95` | the shell now also draws the cabinet frame (plastic bezel + neon line, or wood band) round Play and the rail skins (image art), and has `contextButton` |
+| Art: sheets, frames, `GameAssets`, `GameArt`, spec | done | see git log "game art" | 15 images uploaded; `lune run tests/run gameassets` |
+| GS2 Checkers, Four in a Row, Mancala | rebuilt on sprites | see git log "GS2" | checked in Studio at 750x381 (harness script mounting the real shell and game); portrait and tablet not yet measured |
+| GS3 Bagel Tennis, Brick Buddies | rebuilt on sprites (court, paddles, bagel, bricks, trails pooled) | see git log "GS3" | not yet checked in Studio; rail drag zone (GS3-b) not done |
+| GS4 Snake, Basket Toss, Run and Escape | todo | | sprites exist in sheets `snake`, `balls` (hoop, backboard, ballOrange), `runner`; replay contract markers and checksum spec come first |
+| GS5 Mountain Racers, Snack Drop | todo | | sheets `racers`, `snacks`; Snack Drop must be restyled to the shared cabinet look |
 
 ## Acceptance criteria
 Devices: 750x381 (safe 750x323), 401x778 (401x720), 1375x1032 (1375x974). "Every state" = intro, play, your turn, their turn, urgent, confirm, ended and, where they apply, mid-jump, sowing, win line, stunned and Results. [ui] criteria are in `docs/ui/games-ui-overhaul.md` (see UI brief below); each maps to the GG/GS rows.
@@ -152,7 +164,7 @@ Needs decisions: the spec and the UI brief agree on the anatomy, the slices and 
 - [x] **Approved by Daniel in chat, 2026-11-02: (a) no plus on Results** (add "on a results card" to the plus-button lesson's exceptions in `docs/quality-lessons.md`). D7 Shop plus on Results. (a) none: no plus or shop link on the Results card or beside the counter straight after a match, and add "on a results card" to the plus-button lesson's exceptions; (b) a plus beside the counter. **Recommend (a):** no purchase prompt straight after a loss; the card shows a gain stub, not a balance.
 - [x] **Approved by Daniel in chat, 2026-11-02: the recommended option.** D8 Review for GS4 and GS5. (a) Risk-high strictness (code-reviewer on Opus, roblox-dev:roblox-reviewer, re-review, checksum spec, score-equality check); (b) normal review plus checksum. **Recommend (a):** a silent replay mismatch zeroes payouts.
 - [x] **Approved by Daniel in chat, 2026-11-02: the recommended option.** D9 Order with menus-kit-pass. (a) its K0 lands first (stub fit, formatShort, chunkyButton drawn-icon fix) and GS1 owns the Results layout (its C2); (b) GS0 first and owns the kit fixes. **Recommend (a).** Reused: its D1 pattern, D2 (glyph fallback until icons exist), D12 (in-game notices are plate or strip messages, not toasts), C2, C3, the K5 game-disc pattern and the plate Close position.
-- [x] **Approved by Daniel in chat, 2026-11-02: (a) drawn in code now, PNGs later.** D10 Icons. (a) drawn in code now, plus Pillow PNGs through upload_image when Studio is free (Daniel confirms owner: group or user); (b) wait for the "Daniel: upload UI icons" card. **Recommend (a).**
+- [x] **Approved by Daniel in chat, 2026-11-02: (a) drawn in code now, PNGs later.** D10 Icons. (a) drawn in code now, plus Pillow PNGs through upload_image when Studio is free (Daniel confirms owner: group or user); (b) wait for the "Daniel: upload UI icons" card. **Recommend (a).** **CHANGED by Daniel, 2026-11-04: real uploaded image assets are wanted now, not only drawn shapes (icons, panel frames, bulbs, backgrounds, sprites, pictograms), and every game screen must share one style (his playtest feedback: Snack Drop looks like another game). The asset list, the style and the owner notes are in `docs/ui/games-asset-list.md`; `DrawnIcons` stays only for plain glyphs on buttons.**
 - [x] **Approved by Daniel in chat, 2026-11-02: the recommended option.** C1 Leave position. (a) top-right in every mode, matching the menus' Close and away from the thumbs (brief); (b) portrait action row and tablet footer (spec). **Recommend (a).**
 - [x] **Approved by Daniel in chat, 2026-11-02: the recommended option.** C2/C8 Mancala rails 132 px (board 454x252) and Mountain Racers steer pads 115 px tall on landscape. **Recommend yes.**
 - [x] **Approved by Daniel in chat, 2026-11-02: the recommended option.** C3 Results card sizes 550x307 (landscape), 385x340 (portrait), 560x320 (tablet), replacing the menus-kit-pass sizes. **Recommend yes.**

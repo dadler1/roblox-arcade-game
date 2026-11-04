@@ -3,35 +3,29 @@
 -- right; sowing runs left to right along the bottom, then back along the top.
 -- Each pit draws its stones instead of a number.
 
-local TweenService = game:GetService("TweenService")
+local Shared = game.ReplicatedStorage.Shared
+local GameCopy = require(Shared.GameCopy)
 
+local GameArt = require(script.Parent.Parent.GameArt)
+local GameFx = require(script.Parent.Parent.GameFx)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
+-- Colours come from the palette (UI.Colors); the stones are image art (GameArt, sheet boards).
 local COLORS = {
-	Wood = Color3.fromRGB(176, 120, 66),
-	Pit = Color3.fromRGB(110, 70, 36),
-	Mine = Color3.fromRGB(90, 200, 120),
-	Theirs = Color3.fromRGB(90, 150, 240),
-	Stones = {
-		Color3.fromRGB(120, 200, 230),
-		Color3.fromRGB(240, 240, 235),
-		Color3.fromRGB(150, 220, 150),
-		Color3.fromRGB(230, 150, 190),
-		Color3.fromRGB(200, 170, 240),
-	},
-	StoneOutline = Color3.fromRGB(40, 30, 25),
-	BoardRim = Color3.fromRGB(90, 56, 30),
-	PitRim = Color3.fromRGB(70, 45, 20),
-	Banner = Color3.fromRGB(40, 28, 18),
-	Last = Color3.fromRGB(230, 200, 140),
-	Draw = Color3.fromRGB(255, 255, 255),
-	Capture = Color3.fromRGB(255, 120, 120),
+	Wood = UI.Colors.Wood:Lerp(UI.Colors.White, 0.35),
+	Mine = UI.Colors.Good,
+	Theirs = UI.Colors.Blue,
+	PebbleNames = { "pebbleCoral", "pebbleSun", "pebbleCyan", "pebbleLime", "pebbleMagenta", "pebblePurple" },
+	Last = UI.Colors.Accent,
+	Draw = UI.Colors.White,
+	Capture = UI.Colors.Primary,
 }
+local PEBBLE = "boards"
 
 -- Places `count` stones in a loose grid that fills the pit, packing tighter
 -- as the pile grows. `aspect` is the pit's height / width.
-local function layoutStones(holder: Frame, pool: { Frame }, count: number, aspect: number)
+local function layoutStones(holder: GuiObject, pool: { ImageLabel }, count: number, aspect: number)
 	local cols = math.max(1, math.ceil(math.sqrt(count / aspect)))
 	local rows = math.max(1, math.ceil(count / cols))
 	local cellW, cellH = 0.8 / cols, 0.8 / rows
@@ -40,11 +34,11 @@ local function layoutStones(holder: Frame, pool: { Frame }, count: number, aspec
 		local stone = pool[n]
 		if n <= count then
 			if not stone then
-				stone = UI.make("Frame", {
+				stone = GameArt.sprite(holder, PEBBLE, COLORS.PebbleNames[(n * 7) % #COLORS.PebbleNames + 1], {
+					Name = "Stone",
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundColor3 = COLORS.Stones[(n * 7) % #COLORS.Stones + 1],
-					Parent = holder,
-				}, { UI.corner(999), UI.stroke(COLORS.StoneOutline, 1) })
+					ZIndex = 3,
+				})
 				UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = stone })
 				pool[n] = stone
 			end
@@ -81,17 +75,21 @@ return {
 		-- No captions around the board: the plates' glow shows whose turn it is, and
 		-- the colours tell the sides apart.
 		local board = UI.make("Frame", {
+			Name = "Board",
 			Position = UDim2.fromScale(0, 0),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = COLORS.Wood,
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
 			Parent = area,
-		}, { UI.corner(24), UI.stroke(COLORS.BoardRim, 4) })
+		}, { UI.corner(20) })
+		GameArt.sprite(board, "boards", "tileLight", { Name = "Grain", Size = UDim2.fromScale(1, 1), ImageColor3 = COLORS.Wood, ZIndex = 1 })
 		-- Each side tinted in its owner's color; the side whose turn it is glows.
 		local theirTint = UI.make("Frame", {
 			Size = UDim2.new(0.82, 0, 0.47, 0),
 			Position = UDim2.fromScale(0.09, 0.02),
 			BackgroundColor3 = COLORS.Theirs,
 			BackgroundTransparency = 0.75,
+			ZIndex = 1,
 			Parent = board,
 		}, { UI.corner(16) })
 		local myTint = UI.make("Frame", {
@@ -99,23 +97,29 @@ return {
 			Position = UDim2.fromScale(0.09, 0.51),
 			BackgroundColor3 = COLORS.Mine,
 			BackgroundTransparency = 0.75,
+			ZIndex = 1,
 			Parent = board,
 		}, { UI.corner(16) })
 
 		local cells: { [number]: TextButton } = {}
-		local stonePools: { [number]: { Frame } } = {}
+		local stonePools: { [number]: { ImageLabel } } = {}
 		local aspects: { [number]: number } = {}
 
 		local function cell(i: number, pos: UDim2, size: UDim2, aspect: number): TextButton
 			local b = UI.make("TextButton", {
+				Name = "Pit" .. i,
 				Position = pos,
 				Size = size,
-				BackgroundColor3 = COLORS.Pit,
+				BackgroundTransparency = 1,
 				Text = "",
 				AutoButtonColor = false,
+				ZIndex = 2,
 				Parent = board,
 			}, { UI.corner(999) })
-			UI.stroke(COLORS.PitRim, 3).Parent = b
+			GameArt.nine(b, "pit", { Name = "Hole", Size = UDim2.fromScale(1, 1), scale = 0.8, ZIndex = 1 })
+			local stroke = UI.stroke(UI.Colors.Accent, 3)
+			stroke.Transparency = 1
+			stroke.Parent = b
 			cells[i] = b
 			stonePools[i] = {}
 			aspects[i] = aspect
@@ -139,10 +143,9 @@ return {
 		cell(myStore, UDim2.fromScale(0.915, 0.08), UDim2.fromScale(0.07, 0.84), 5)
 		for _, i in { 7, 14 } do
 			(cells[i]:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 18)
-		end
-		-- Stores are tinted like their side
-		(cells[myStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = COLORS.Mine;
-		(cells[theirStore]:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = COLORS.Theirs
+		end -- Stores are tinted like their side
+		(cells[myStore]:FindFirstChild("Hole") :: ImageLabel).ImageColor3 = UI.Colors.White:Lerp(COLORS.Mine, 0.35);
+		(cells[theirStore]:FindFirstChild("Hole") :: ImageLabel).ImageColor3 = UI.Colors.White:Lerp(COLORS.Theirs, 0.35)
 
 		-- Turn banner across the middle of the board
 		local banner = UI.label({
@@ -150,7 +153,7 @@ return {
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.36, 0.085), -- fits the gap between the two rows of pits
 			BackgroundTransparency = 0.1,
-			BackgroundColor3 = COLORS.Banner,
+			BackgroundColor3 = UI.Colors.Ink,
 			Text = "",
 			ZIndex = 6,
 			MinTextSize = 16,
@@ -179,9 +182,18 @@ return {
 				Parent = board,
 			})
 			local scale = UI.make("UIScale", { Scale = 0.4, Parent = label })
-			TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			GameFx.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local b = cells[i]
+			GameArt.burst(
+				board,
+				b.AbsolutePosition.X - board.AbsolutePosition.X + b.AbsoluteSize.X / 2,
+				b.AbsolutePosition.Y - board.AbsolutePosition.Y + b.AbsoluteSize.Y / 2,
+				{ "shardSun", "shardCoral", "spark" },
+				8,
+				16
+			)
 			task.delay(0.9, function()
-				TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				GameFx.tween(label, 0.3, { TextTransparency = 1, TextStrokeTransparency = 1 })
 				task.delay(0.35, function()
 					label:Destroy()
 				end)
@@ -190,15 +202,15 @@ return {
 
 		-- A stone that hops from one pit to another.
 		local function hop(from: number, to: number, duration: number)
-			local stone = UI.make("Frame", {
+			local stone = GameArt.sprite(board, PEBBLE, COLORS.PebbleNames[math.random(1, #COLORS.PebbleNames)], {
+				Name = "Hop",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = centerOf(from),
-				Size = UDim2.fromScale(0.035, 0.06),
-				BackgroundColor3 = COLORS.Stones[math.random(1, #COLORS.Stones)],
+				Size = UDim2.fromScale(0.04, 0.07),
 				ZIndex = 7,
-				Parent = board,
-			}, { UI.corner(999), UI.stroke(COLORS.StoneOutline, 1) })
-			TweenService:Create(stone, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { Position = centerOf(to) }):Play()
+			})
+			stone:SetAttribute("IntendedOverlap", "a stone in flight")
+			GameFx.tween(stone, duration, { Position = centerOf(to) }, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 			task.delay(duration, function()
 				stone:Destroy()
 			end)
@@ -249,28 +261,23 @@ return {
 				local playable = myTurn and table.find(myPits, i) ~= nil and pits[i] > 0
 				b.Active = playable
 				local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-				stroke.Color = if playable
-					then UI.Colors.Accent
-					elseif i == myStore then COLORS.Mine
-					elseif i == theirStore then COLORS.Theirs
-					elseif i == data.view.last then COLORS.Last
-					else COLORS.PitRim
-				stroke.Thickness = if playable then 4 else 3
+				stroke.Color = if playable then UI.Colors.Accent else COLORS.Last
+				stroke.Transparency = if playable or i == data.view.last then 0 else 1
 			end
 			if ended then
 				local mine, theirs = pits[myStore], pits[theirStore]
-				banner.Text = ("Game over · %d – %d"):format(mine, theirs)
+				banner.Text = ("%d to %d"):format(mine, theirs)
 				banner.TextColor3 = if mine > theirs then COLORS.Mine elseif mine < theirs then COLORS.Theirs else COLORS.Draw
 				myTint.BackgroundTransparency = 0.8
 				theirTint.BackgroundTransparency = 0.8
 				shell:setTurn(nil, nil)
-				shell:setStatus("Game over")
 			else
 				banner.Text = ""
 				myTint.BackgroundTransparency = if myTurn then 0.45 else 0.8
 				theirTint.BackgroundTransparency = if myTurn then 0.8 else 0.45
 				shell:setTurn(data.turn, data.deadline)
 			end
+			banner.Visible = banner.Text ~= ""
 			shown = table.clone(pits)
 		end
 
@@ -282,7 +289,7 @@ return {
 			local pit = data.view.last
 			local mover = if pit and pit <= 6 then 1 else 2
 			local stones = if pit then before[pit] else 0
-			if not pit or stones == 0 then
+			if not pit or stones == 0 or UI.reducedMotion() then
 				return
 			end
 			lockInput()
@@ -316,7 +323,7 @@ return {
 				end
 			end
 			if pos == moverStore and data.turn == mover and not data.view.ended then
-				burst(moverStore, "Go again!", if myMove then COLORS.Mine else COLORS.Theirs)
+				burst(moverStore, GameCopy.mancala.goAgain, if myMove then COLORS.Mine else COLORS.Theirs)
 				Sfx.play("LevelUp", 0.5)
 			end
 			if differs then
@@ -334,7 +341,7 @@ return {
 					end
 				end
 				if captured then
-					burst(captured, "Capture!", COLORS.Capture)
+					burst(captured, GameCopy.mancala.capture, COLORS.Capture)
 					Sfx.play("Collect", 0.6)
 				end
 				task.wait(0.32)
@@ -362,7 +369,7 @@ return {
 			animating = false
 		end
 
-		shell:setFooter("Most stones in your store wins. Ending in your store gives you another turn.")
+		shell:setFooter(GameCopy.mancala.hint)
 
 		return {
 			onState = function(data: any)

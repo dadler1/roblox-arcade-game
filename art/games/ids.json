@@ -1,0 +1,23 @@
+{
+ "owner": "Roblox user BiggestBoy20001 (Daniel, 10596657806) - upload_image cannot choose a group; move to Aether Sim Studio when Daniel re-imports (see docs/ui/games-asset-list.md)",
+ "uploaded": "2026-11-04",
+ "sheets": {
+  "common": "rbxassetid://72216629016155",
+  "boards": "rbxassetid://110945403501377",
+  "balls": "rbxassetid://90549997659254",
+  "snake": "rbxassetid://138363109003929",
+  "snacks": "rbxassetid://103857855342178",
+  "runner": "rbxassetid://102914676189769",
+  "racers": "rbxassetid://128537477709971"
+ },
+ "images": {
+  "bezelPlastic": "rbxassetid://112099298772333",
+  "bezelNeon": "rbxassetid://101160110723051",
+  "railSkin": "rbxassetid://127859502089786",
+  "woodBand": "rbxassetid://73372012059891",
+  "plate": "rbxassetid://97603080748624",
+  "pit": "rbxassetid://71993704857810",
+  "backdropNight": "rbxassetid://100695799976960",
+  "floorGrid": "rbxassetid://114987893754720"
+ }
+}

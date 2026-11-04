@@ -1,58 +1,48 @@
 --!nonstrict
--- Checkers board. Each player sees their own pieces at the bottom.
--- Tap one of your pieces, then a highlighted square. Mid-jump-chain an
--- End turn button lets you stop jumping.
+-- Checkers board (card games-ui-overhaul, GS2). Each player sees their own pieces at the bottom. Tap one of your pieces, then a
+-- highlighted square; mid-jump-chain "Done" lets you stop jumping. The board and its pieces are image art (GameArt, sheet boards):
+-- wood tiles, red and dark pieces with a gold crown on kings. Only squares you can act on respond, each with a 44 px hit area.
 
 local Shared = game.ReplicatedStorage.Shared
 local Rules = require(Shared.Rules.Checkers)
-local TweenService = game:GetService("TweenService")
+local GameCopy = require(Shared.GameCopy)
 
-local Icons = require(script.Parent.Parent.Icons)
+local GameArt = require(script.Parent.Parent.GameArt)
+local GameFx = require(script.Parent.Parent.GameFx)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
 local COLORS = {
-	Light = Color3.fromRGB(236, 222, 196),
-	Dark = Color3.fromRGB(122, 78, 52),
-	Piece = { Color3.fromRGB(205, 50, 50), Color3.fromRGB(40, 38, 46) },
-	BoardBack = Color3.fromRGB(70, 44, 30),
-	BoardRim = Color3.fromRGB(196, 136, 72),
-	Target = Color3.fromRGB(90, 190, 110),
-	Selected = Color3.fromRGB(220, 180, 60),
-	Last = Color3.fromRGB(255, 220, 120),
-	Outline = Color3.fromRGB(20, 20, 20),
-	Shade = Color3.fromRGB(150, 150, 150),
-	Ring = Color3.fromRGB(0, 0, 0),
-	Highlight = Color3.fromRGB(255, 255, 255),
-	Capture = Color3.fromRGB(255, 120, 90),
+	Selected = UI.Colors.Accent,
+	Target = UI.Colors.Good,
+	Last = UI.Colors.Accent,
+	Capture = UI.Colors.Primary,
 }
+local MIN_HIT = 44 -- the smallest tap target (Config.UIKit.MinTap)
 
 return {
 	mount = function(shell: any, ctx: any)
 		local you = ctx.you
 		local board = UI.make("Frame", {
+			Name = "Board",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = COLORS.BoardBack,
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
 			Parent = shell.body,
-		}, { UI.corner(8), UI.stroke(COLORS.BoardRim, 8) })
+		}, { UI.corner(6) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
 
-		local endTurn = UI.button({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -10),
-			Size = UDim2.fromScale(0.34, 0.09),
-			Text = "End turn",
-			ZIndex = 5,
-			Visible = false,
-			Parent = board,
-		}, function()
+		local doneButton = shell:contextButton(GameCopy.checkers.done, function()
 			ctx.send({ endTurn = true })
 		end)
 
-		local squares: { [number]: TextButton } = {}
-		local pieces: { [number]: Frame } = {}
+		local tiles: { [number]: ImageLabel } = {}
+		local hits: { [number]: TextButton } = {}
+		local pieces: { [number]: ImageLabel } = {}
+		local rings: { [number]: ImageLabel } = {}
+		local marks: { [number]: ImageLabel } = {}
 		local view: any = nil
 		local turn = 1
 		local selected: number? = nil
@@ -69,7 +59,28 @@ return {
 			return { board = view.board, turn = turn, lock = view.lock, quiet = 0, turnHadEvent = false, drawMoves = 40 }
 		end
 
-		local function refresh()
+		local refresh: () -> ()
+
+		-- A tap on a dead square: Denied, and the selection clears.
+		local catcher =
+			UI.make("TextButton", { Name = "Catcher", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 1, Parent = board })
+		catcher.Activated:Connect(function()
+			if view and turn == you then
+				Sfx.play("Denied", 0.3)
+				if selected and not view.lock then
+					selected = nil
+					refresh()
+				end
+			end
+		end)
+
+		local function pieceSprite(v: number): string
+			local mine = Rules.owner(v)
+			local base = if mine == 1 then "Red" else "Dark"
+			return (if v >= 3 then "king" else "man") .. base
+		end
+
+		refresh = function()
 			if not view then
 				return
 			end
@@ -84,67 +95,84 @@ return {
 				end
 			end
 			for i = 1, 64 do
-				local sq = squares[i]
-				local r, c = Rules.rc(i)
-				local dark = (r + c) % 2 == 1
-				local base = if dark then COLORS.Dark else COLORS.Light
-				if targets[i] then
-					base = COLORS.Target
-				elseif i == selected then
-					base = COLORS.Selected
-				elseif view.last and (view.last.from == i or view.last.to == i) then
-					base = base:Lerp(COLORS.Last, 0.35)
+				local tile = tiles[i]
+				tile.ImageColor3 = UI.Colors.White
+				if view.last and (view.last.from == i or view.last.to == i) then
+					tile.ImageColor3 = UI.Colors.White:Lerp(COLORS.Last, 0.35)
 				end
-				sq.BackgroundColor3 = base
 				local v = view.board[i]
 				local piece = pieces[i]
 				piece.Visible = v ~= 0
 				if v ~= 0 then
-					piece.BackgroundColor3 = COLORS.Piece[Rules.owner(v)]
-					local crown = piece:FindFirstChild("Crown") :: TextLabel
-					crown.Visible = v >= 3
-					local stroke = piece:FindFirstChildOfClass("UIStroke") :: UIStroke
-					stroke.Color = if movable[i] then UI.Colors.Accent else COLORS.Outline
-					stroke.Thickness = if movable[i] then 4 else 2
+					GameArt.setSprite(piece, "boards", pieceSprite(v))
 				end
+				-- the ring shows which piece is selected, and which ones can move (a dimmer ring)
+				local ring = rings[i]
+				ring.Visible = v ~= 0 and (i == selected or movable[i] == true)
+				ring.ImageColor3 = if i == selected then COLORS.Selected else UI.Colors.White
+				ring.ImageTransparency = if i == selected then 0 else 0.45
+				-- a green ring marks where the selected piece can go
+				marks[i].Visible = targets[i] == true
+				hits[i].Visible = movable[i] == true or targets[i] == true or (view.lock ~= nil and i == view.lock)
 			end
 		end
 
 		for i = 1, 64 do
 			local r, c = screenPos(i)
-			local sq = UI.make("TextButton", {
-				Text = "",
-				AutoButtonColor = false,
-				BorderSizePixel = 0,
-				Size = UDim2.fromScale(1 / 8, 1 / 8),
+			local rr, cc = Rules.rc(i)
+			local dark = (rr + cc) % 2 == 1
+			local cell = Vector2.new(1 / 8, 1 / 8)
+			local tile = GameArt.sprite(board, "boards", if dark then "tileDark" else "tileLight", {
+				Name = "Tile" .. i,
+				Size = UDim2.fromScale(cell.X, cell.Y),
 				Position = UDim2.fromScale((c - 1) / 8, (r - 1) / 8),
-				Parent = board,
+				ZIndex = 1,
 			})
-			local piece = UI.make("Frame", {
+			tiles[i] = tile
+			local mark = GameArt.sprite(tile, "boards", "hintRing", {
+				Name = "Target",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.78, 0.78),
+				Size = UDim2.fromScale(0.66, 0.66),
+				ImageColor3 = COLORS.Target,
 				Visible = false,
-				Parent = sq,
-			}, { UI.corner(999), UI.stroke(COLORS.Outline, 2) })
-			-- Shading and an inner ring make the piece read as a real checker
-			UI.make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(COLORS.Highlight, COLORS.Shade),
-				Parent = piece,
+				ZIndex = 2,
 			})
-			UI.make("Frame", {
+			marks[i] = mark
+			local ring = GameArt.sprite(tile, "common", "ringGlow", {
+				Name = "Ring",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.62, 0.62),
-				BackgroundTransparency = 1,
-				Parent = piece,
-			}, { UI.corner(999), UI.stroke(COLORS.Ring, 2) }).Name =
-				"Ring"
-			UI.label({ Name = "Crown", Size = UDim2.fromScale(1, 1), Text = Icons.crown.glyph, TextColor3 = UI.Colors.Accent, Visible = false, Parent = piece })
-			squares[i] = sq
+				Size = UDim2.fromScale(1.02, 1.02),
+				Visible = false,
+				ZIndex = 4,
+			})
+			ring:SetAttribute("IntendedOverlap", "selection ring round a piece")
+			rings[i] = ring
+			local piece = GameArt.sprite(tile, "boards", "manRed", {
+				Name = "Piece",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.52),
+				Size = UDim2.fromScale(0.92, 0.92),
+				Visible = false,
+				ZIndex = 3,
+			})
 			pieces[i] = piece
-			sq.Activated:Connect(function()
+			-- the hit area: at least 44 px, centred on the square, only while the square can be tapped
+			local hit = UI.make("TextButton", {
+				Name = "Hit",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = "",
+				Visible = false,
+				ZIndex = 5,
+				Parent = tile,
+			}, { UI.make("UISizeConstraint", { MinSize = Vector2.new(MIN_HIT, MIN_HIT) }) })
+			hit:SetAttribute("IntendedOverlap", "44 px tap area on a diagonal neighbour")
+			hits[i] = hit
+			hit.Activated:Connect(function()
 				if not view or turn ~= you then
 					return
 				end
@@ -169,12 +197,12 @@ return {
 						end
 					end
 				end
+				Sfx.play("BrickPop", 0.3, 1.2)
 				refresh()
 			end)
 		end
 
-		-- Slides the piece that just moved from its old square, and pops the
-		-- captured piece's square.
+		-- Slides the piece that just moved from its old square, and bursts at the captured piece's square.
 		local lastShown: string? = nil
 		local seenState = false -- the first state (joining) is drawn without animation
 		local function animateLast()
@@ -192,50 +220,37 @@ return {
 			end
 			local target = pieces[last.to]
 			local function centre(i: number): UDim2
-				local sq = squares[i]
-				return sq.Position + UDim2.fromScale(1 / 16, 1 / 16)
+				return tiles[i].Position + UDim2.fromScale(1 / 16, 1 / 16)
 			end
 			local ghost = target:Clone()
+			for _, child in ghost:GetChildren() do
+				child:Destroy()
+			end
 			ghost.Parent = board
-			ghost.ZIndex = 4
-			ghost.Size = UDim2.fromScale(0.78 / 8, 0.78 / 8)
+			ghost.ZIndex = 6
+			ghost.AnchorPoint = Vector2.new(0.5, 0.5)
+			ghost.Size = UDim2.fromScale(0.92 / 8, 0.92 / 8)
 			ghost.Position = centre(last.from)
+			ghost:SetAttribute("IntendedOverlap", "the moving piece")
 			target.Visible = false
-			local slide = TweenService:Create(ghost, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = centre(last.to) })
-			slide:Play()
-			slide.Completed:Once(function()
+			local slide = GameFx.tween(ghost, 0.2, { Position = centre(last.to) })
+			local function land()
 				ghost:Destroy()
 				target.Visible = view.board[last.to] ~= 0
-			end)
+			end
+			if slide then
+				slide.Completed:Once(land)
+			else
+				land()
+			end
 			Sfx.play("BrickPop", 0.4, 0.9)
 			if last.cap then
-				local ring = UI.make("Frame", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = centre(last.cap),
-					Size = UDim2.fromScale(0.6 / 8, 0.6 / 8),
-					BackgroundTransparency = 1,
-					ZIndex = 5,
-					Parent = board,
-				}, { UI.corner(999), UI.stroke(COLORS.Capture, 4) })
-				TweenService:Create(ring, TweenInfo.new(0.4), { Size = UDim2.fromScale(1.4 / 8, 1.4 / 8) }):Play()
-				TweenService:Create(ring:FindFirstChildOfClass("UIStroke") :: UIStroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
-				task.delay(0.45, function()
-					ring:Destroy()
-				end)
+				local sq = tiles[last.cap]
+				local x = sq.AbsolutePosition.X - board.AbsolutePosition.X + sq.AbsoluteSize.X / 2
+				local y = sq.AbsolutePosition.Y - board.AbsolutePosition.Y + sq.AbsoluteSize.Y / 2
+				GameArt.burst(board, x, y, { "shardCoral", "shardWhite", "spark" }, 8, 14)
 				Sfx.play("Collect", 0.5)
 			end
-		end
-
-		-- Pieces each side has taken, from what's left on the board (12 each).
-		local function capturedText(): string
-			local left = { 0, 0 }
-			for _, v in view.board do
-				local o = Rules.owner(v)
-				if o > 0 then
-					left[o] += 1
-				end
-			end
-			return ("Taken: you %d · them %d"):format(12 - left[3 - you], 12 - left[you])
 		end
 
 		return {
@@ -243,13 +258,12 @@ return {
 				view = data.view
 				turn = data.turn
 				selected = if turn == you and view.lock then view.lock else nil
-				endTurn.Visible = turn == you and view.lock ~= nil
+				local chain = turn == you and view.lock ~= nil
+				if doneButton then
+					doneButton.Visible = chain
+				end
 				shell:setTurn(turn, data.deadline)
-				shell:setFooter(
-					if endTurn.Visible
-						then "Keep jumping, or press End turn."
-						else ("You are %s · %s"):format(if you == 1 then "red" else "black", capturedText())
-				)
+				shell:setFooter(if chain then GameCopy.checkers.chain else GameCopy.checkers.hint)
 				refresh()
 				animateLast()
 				seenState = true

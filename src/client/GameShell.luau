@@ -16,6 +16,7 @@ local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
 local GameLayout = require(game.ReplicatedStorage.Shared.GameLayout)
 local LeaveConfirm = require(game.ReplicatedStorage.Shared.LeaveConfirm)
 local DrawnIcons = require(script.Parent.DrawnIcons)
+local GameArt = require(script.Parent.GameArt)
 local GameFx = require(script.Parent.GameFx)
 local GameStage = require(script.Parent.GameStage)
 local Sfx = require(script.Parent.Sfx)
@@ -116,6 +117,11 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	else
 		UI.tableBezel(panel)
 	end
+	-- The cabinet's outer edge is a quiet line: the identity colour is the neon line round the field (GameArt.cabinet).
+	local edge = panel:FindFirstChildOfClass("UIStroke")
+	if edge then
+		edge.Color = UI.Colors.Border
+	end
 	self.panel = panel
 
 	-- The regions of the layout, each a named frame (the audit reads LayoutRegion).
@@ -123,6 +129,9 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 		if by[name] then
 			local region = makeFrame(panel, name, by[name], origin)
 			region:SetAttribute("LayoutRegion", name)
+			if name == "LeftRail" or name == "RightRail" then
+				GameArt.railSkin(region) -- the cabinet's side panels (image art)
+			end
 		end
 	end
 
@@ -159,6 +168,8 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	local body = makeFrame(panel, "Play", by.Play or origin, origin)
 	body:SetAttribute("LayoutRegion", "Play")
 	self.body = body
+	-- The frame round the field: dark plastic with a neon line in the cabinet's colour, or the cafe table's wood (image art).
+	GameArt.cabinet(panel, body, { tint = UI.GameColors[start.gameType], wood = not ARCADE[start.gameType] })
 
 	-- People.
 	for i, name in start.names do
@@ -402,6 +413,22 @@ function GameShell:addPill(icon: string, value: any): { frame: Frame, set: (any)
 	placeIn(pill.frame, rect, origin)
 	table.insert(self.pills, pill)
 	return pill
+end
+
+-- The one contextual primary action (Checkers mid-chain "Done"): a chunky primary button in the layout's Done rectangle, hidden until
+-- the game shows it. Nil when the layout has no Done rectangle for this game.
+function GameShell:contextButton(label: string, onTap: () -> ()): TextButton?
+	local rect = self.layout.by.Done
+	if not rect then
+		return nil
+	end
+	local origin = self.layout.panel or { x = 0, y = 0 }
+	local button = UI.chunkyButton(self.panel, { role = "primary", text = label, size = UDim2.fromOffset(rect.w, rect.h) })
+	button.Name = "Done"
+	placeIn(button, rect, origin)
+	button.Visible = false
+	button.Activated:Connect(onTap)
+	return button
 end
 
 -- A game's status line (a score, "Level 3", "Get ready…"): a small pill over the top of the play area until the game is converted
