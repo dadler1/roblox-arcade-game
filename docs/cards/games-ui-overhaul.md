@@ -27,7 +27,7 @@ Art decision (Daniel, 2026-11-04): all game art is image assets; `docs/ui/games-
 | GS0 shell, GS1 Results + waiting | done earlier | `d9103bb`, `981ac0e`, `941fc95` | the shell now also draws the cabinet frame (plastic bezel + neon line, or wood band) round Play and the rail skins (image art), and has `contextButton` |
 | Art: sheets, frames, `GameAssets`, `GameArt`, spec | done | see git log "game art" | 15 images uploaded; `lune run tests/run gameassets` |
 | GS2 Checkers, Four in a Row, Mancala | rebuilt on sprites | see git log "GS2" | checked in Studio at 750x381 (harness script mounting the real shell and game); portrait and tablet not yet measured |
-| GS3 Bagel Tennis, Brick Buddies | rebuilt on sprites (court, paddles, bagel, bricks, trails pooled) | see git log "GS3" | not yet checked in Studio; rail drag zone (GS3-b) not done |
+| GS3 Bagel Tennis, Brick Buddies | rebuilt on sprites (court, paddles, bagel, bricks, trails pooled) | see git log "GS3" | checked in Studio at 750x381 (Play 454x284 and 409x307); rail drag zone (GS3-b), level pill and point pips (GS3-d) not done; portrait and tablet not measured. Further slices wait for `docs/cards/arcade-games-refresh.md` (Daniel to approve) |
 | GS4 Snake, Basket Toss, Run and Escape | todo | | sprites exist in sheets `snake`, `balls` (hoop, backboard, ballOrange), `runner`; replay contract markers and checksum spec come first |
 | GS5 Mountain Racers, Snack Drop | todo | | sheets `racers`, `snacks`; Snack Drop must be restyled to the shared cabinet look |
 

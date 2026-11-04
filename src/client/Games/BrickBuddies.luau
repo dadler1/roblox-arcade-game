@@ -7,78 +7,60 @@
 -- updates correct each ball, and differences fade out instead of snapping.
 
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Sim = require(Shared.Sim.Bricks)
+local GameArt = require(script.Parent.Parent.GameArt)
+local GameCopy = require(Shared.GameCopy)
+local GameFx = require(script.Parent.Parent.GameFx)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 local Arcade = require(script.Parent.Arcade)
 
 local C = Config.BrickBuddies
-local ROW_COLORS = {
-	Color3.fromRGB(255, 90, 90),
-	Color3.fromRGB(255, 160, 70),
-	Color3.fromRGB(255, 220, 80),
-	Color3.fromRGB(110, 220, 110),
-	Color3.fromRGB(80, 180, 255),
-	Color3.fromRGB(170, 120, 255),
-}
-local SPECIAL_LOOK = {
-	[Sim.MULTI] = { icon = "×3", color = Color3.fromRGB(240, 240, 255) },
-	[Sim.WIDE] = { icon = "↔", color = Color3.fromRGB(120, 255, 200) },
-	[Sim.BOOM] = { icon = "💥", color = Color3.fromRGB(255, 120, 40) },
-}
-local PADDLE = { Color3.fromRGB(255, 130, 70), Color3.fromRGB(80, 200, 255) }
+local ROW_SPRITES = { "brickCoral", "brickOrange", "brickSun", "brickLime", "brickCyan", "brickPurple" }
+-- Special bricks are pictured on the brick itself (no text glyphs): three balls, wide arrows, a starburst.
+local SPECIAL_SPRITE = { [Sim.MULTI] = "brickMulti", [Sim.WIDE] = "brickWide", [Sim.BOOM] = "brickBoom" }
+local PADDLE_SPRITES = { "paddleCoral", "paddleCyan" }
+local TRAIL_DOTS = Config.GameShell.TrailDots
 local SNAP_DISTANCE = 25
 local BLEND_RATE = 12
 
-type Predicted = { pos: Vector2, vel: Vector2, offset: Vector2, charged: boolean, out: boolean, frame: Frame }
+type Predicted = { pos: Vector2, vel: Vector2, offset: Vector2, charged: boolean, out: boolean, frame: ImageLabel, trail: { ImageLabel }?, trailNext: number? }
 
 return {
 	mount = function(shell: any, ctx: any)
 		local you = ctx.you
 		local field = UI.make("Frame", {
+			Name = "Field",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = shell.body,
-		}, { UI.corner(8), UI.stroke(Color3.fromRGB(255, 120, 60), 3) })
+		}, { UI.corner(10) })
 		UI.make("UIAspectRatioConstraint", { AspectRatio = C.Width / C.Height, Parent = field })
-		-- A deep space-arcade backdrop with a faint grid, so the bricks glow against it
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(40, 24, 72), Color3.fromRGB(10, 8, 20)), Parent = field })
-		for k = 1, 7 do
-			UI.make("Frame", {
-				Position = UDim2.fromScale(k / 8, 0),
-				Size = UDim2.new(0, 1, 1, 0),
-				BackgroundColor3 = Color3.fromRGB(120, 90, 200),
-				BackgroundTransparency = 0.85,
-				BorderSizePixel = 0,
-				Parent = field,
-			})
-		end
-		UI.make("Frame", {
-			Size = UDim2.new(0, 2, 0.12, 0),
-			Position = UDim2.fromScale(0.5, 0.88),
-			BackgroundColor3 = Color3.fromRGB(80, 60, 100),
-			BorderSizePixel = 0,
-			Parent = field,
-		})
+		-- A night-arcade backdrop (image art): far layer of stars and skyline, near layer of lit grid floor, so the bricks glow against it.
+		GameArt.nine(field, "backdropNight", { Name = "Far", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
+		GameArt.nine(
+			field,
+			"floorGrid",
+			{ Name = "Near", Size = UDim2.fromScale(1, 0.14), Position = UDim2.fromScale(0, 0.86), ImageTransparency = 0.2, ZIndex = 1 }
+		)
 
 		-- Bricks are rebuilt whenever a level brings a new grid size.
 		local layout: Sim.Layout = Sim.layoutFor(1)
-		local brickFrames: { Frame } = {}
+		local brickFrames: { ImageLabel } = {}
 		local brickState: { number } = {}
 		local level = 0
 
-		local function rowColor(i: number): Color3
+		local function rowSprite(i: number): string
 			local row = (i - 1) // layout.cols + 1
 			-- Spread the palette over however many rows this level has.
-			local k = math.clamp(math.round(row * #ROW_COLORS / layout.rows), 1, #ROW_COLORS)
-			return ROW_COLORS[k]
+			local k = math.clamp(math.round(row * #ROW_SPRITES / layout.rows), 1, #ROW_SPRITES)
+			return ROW_SPRITES[k]
 		end
 
 		local function buildBricks(newLayout: Sim.Layout)
@@ -92,110 +74,63 @@ return {
 			for row = 1, layout.rows do
 				for col = 1, layout.cols do
 					local i = (row - 1) * layout.cols + col
-					local b = UI.make("Frame", {
-						Size = UDim2.new(bw, -3, bh, -3),
+					brickFrames[i] = GameArt.sprite(field, "balls", "brickCoral", {
+						Name = "Brick" .. i,
+						Size = UDim2.new(bw, -2, bh, -2),
 						Position = UDim2.fromScale((col - 1) * bw, (C.BrickTop + (row - 1) * layout.brickH) / C.Height),
-						BorderSizePixel = 0,
 						Visible = false,
-						Parent = field,
-					}, { UI.corner(4) })
-					-- Shading and a glowing edge give each brick some depth
-					UI.make("UIGradient", {
-						Rotation = 90,
-						Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)),
-						Parent = b,
+						ZIndex = 2,
 					})
-					local edge = UI.stroke(Color3.new(1, 1, 1), 1.5)
-					edge.Transparency = 0.55
-					edge.Parent = b
-					UI.label({
-						Name = "Icon",
-						Size = UDim2.fromScale(1, 1),
-						Text = "",
-						TextColor3 = Color3.fromRGB(30, 20, 40),
-						Visible = false,
-						MaxTextSize = 22,
-						Parent = b,
-					})
-					brickFrames[i] = b
 					brickState[i] = 0
 				end
 			end
 		end
 
 		-- A broken brick swells, fades and throws a few fragments.
-		local function popBrick(b: Frame)
-			local ghost = UI.make("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = b.Position + UDim2.new(b.Size.X.Scale / 2, b.Size.X.Offset / 2, b.Size.Y.Scale / 2, b.Size.Y.Offset / 2),
-				Size = b.Size,
-				BackgroundColor3 = b.BackgroundColor3,
-				BorderSizePixel = 0,
-				ZIndex = 4,
-				Parent = field,
-			}, { UI.corner(3) })
-			local grow = UDim2.new(ghost.Size.X.Scale * 1.4, 0, ghost.Size.Y.Scale * 1.6, 0)
-			TweenService:Create(ghost, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = grow, BackgroundTransparency = 1 }):Play()
-			task.delay(0.25, function()
-				ghost:Destroy()
-			end)
-			for k = 1, 4 do
-				local angle = (k - 0.5) * math.pi / 2 + math.random() * 0.6
-				local shard = UI.make("Frame", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = ghost.Position,
-					Size = UDim2.fromScale(0.012, 0.016),
-					BackgroundColor3 = b.BackgroundColor3,
-					BorderSizePixel = 0,
-					Rotation = math.random(0, 90),
-					ZIndex = 4,
-					Parent = field,
-				})
-				local fly = ghost.Position + UDim2.fromScale(math.cos(angle) * 0.05, math.sin(angle) * 0.07 + 0.03)
-				TweenService:Create(
-					shard,
-					TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{ Position = fly, BackgroundTransparency = 1, Rotation = shard.Rotation + 180 }
-				):Play()
-				task.delay(0.42, function()
-					shard:Destroy()
-				end)
-			end
+		local function popBrick(b: ImageLabel)
+			local x = (b.Position.X.Scale * field.AbsoluteSize.X) + b.Size.X.Offset / 2 + b.Size.X.Scale * field.AbsoluteSize.X / 2
+			local y = (b.Position.Y.Scale * field.AbsoluteSize.Y) + b.Size.Y.Offset / 2 + b.Size.Y.Scale * field.AbsoluteSize.Y / 2
+			GameArt.burst(field, x, y, { "shardWhite", "shardSun", "spark" }, 6, 12)
 		end
 
-		-- An expanding orange flash over the 3x3 blast.
+		-- A starburst over the 3x3 blast.
 		local function explosion(cell: number)
 			local center = Sim.cellCenter(layout, cell)
-			local flash = UI.make("Frame", {
+			local flash = GameArt.sprite(field, "common", "spark", {
+				Name = "Blast",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(center.X / C.Width, center.Y / C.Height),
 				Size = UDim2.fromScale(0.02, 0.02),
-				BackgroundColor3 = Color3.fromRGB(255, 160, 40),
-				BackgroundTransparency = 0.1,
+				ImageColor3 = UI.Colors.Orange,
 				ZIndex = 5,
-				Parent = field,
-			}, { UI.corner(999) })
-			local size = UDim2.fromScale(3 / layout.cols * 1.2, 3 * layout.brickH / C.Height * 1.4)
-			TweenService:Create(
-				flash,
-				TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ Size = size, BackgroundTransparency = 1, BackgroundColor3 = Color3.fromRGB(255, 240, 160) }
-			):Play()
+			})
+			flash:SetAttribute("IntendedOverlap", "blast flash over the bricks")
+			local size = UDim2.fromScale(3 / layout.cols * 1.5, 3 * layout.brickH / C.Height * 1.8)
+			GameFx.tween(flash, 0.35, { Size = size, ImageTransparency = 1 })
+			GameArt.burst(
+				field,
+				center.X / C.Width * field.AbsoluteSize.X,
+				center.Y / C.Height * field.AbsoluteSize.Y,
+				{ "shardCoral", "shardSun", "puff" },
+				10,
+				18
+			)
 			task.delay(0.4, function()
 				flash:Destroy()
 			end)
 			Sfx.play("Explosion", 0.5)
 		end
 
-		local paddles: { Frame } = {}
+		local paddles: { ImageLabel } = {}
 		for i = 1, 2 do
-			paddles[i] = UI.make("Frame", {
+			paddles[i] = GameArt.sprite(field, "balls", PADDLE_SPRITES[i], {
+				Name = "Paddle" .. i,
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromScale(C.PaddleWidth / C.Width, 4.5 / C.Height),
+				Size = UDim2.fromScale(C.PaddleWidth / C.Width * 1.15, 4.5 / C.Height * 2.6),
 				Position = UDim2.fromScale(if i == 1 then 0.25 else 0.75, C.PaddleY / C.Height),
-				BackgroundColor3 = PADDLE[i],
-				Parent = field,
-			}, { UI.corner(4), if i == you then UI.stroke(Color3.new(1, 1, 1), 2) else UI.stroke(PADDLE[i], 0) })
+				ImageColor3 = if i == you then UI.Colors.White else UI.Colors.White:Lerp(UI.Colors.Ink, 0.25),
+				ZIndex = 5,
+			})
 		end
 
 		local startX = if you == 1 then C.Width * 0.25 else C.Width * 0.75
@@ -214,14 +149,13 @@ return {
 		local balls: { [number]: Predicted } = {}
 		local sendAcc, lastSent = 0, -1
 
-		local function ballFrame(): Frame
-			return UI.make("Frame", {
+		local function ballFrame(): ImageLabel
+			return GameArt.sprite(field, "balls", "ballCream", {
+				Name = "Ball",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromScale(C.BallRadius * 2 / C.Width, C.BallRadius * 2 / C.Height),
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				ZIndex = 3,
-				Parent = field,
-			}, { UI.corner(999), UI.stroke(Color3.fromRGB(255, 140, 40), 0) })
+				Size = UDim2.fromScale(C.BallRadius * 2.6 / C.Width, C.BallRadius * 2.6 / C.Height),
+				ZIndex = 4,
+			})
 		end
 
 		local trailClock = 0
@@ -265,34 +199,40 @@ return {
 				b.frame.Visible = not b.out
 				b.frame.Position = UDim2.fromScale(math.clamp(pos.X, 0, C.Width) / C.Width, pos.Y / C.Height)
 				-- A short fading trail behind each ball
-				if not b.out and spawnTrail then
-					local dot = UI.make("Frame", {
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = b.frame.Position,
-						Size = b.frame.Size,
-						BackgroundColor3 = if b.charged then Color3.fromRGB(255, 200, 80) else Color3.fromRGB(200, 220, 255),
-						BackgroundTransparency = 0.5,
-						ZIndex = 2,
-						Parent = field,
-					}, { UI.corner(999) })
-					TweenService:Create(dot, TweenInfo.new(0.25), { BackgroundTransparency = 1, Size = UDim2.new(0, 2, 0, 2) }):Play()
-					task.delay(0.26, function()
-						dot:Destroy()
-					end)
+				if not b.out and spawnTrail and not UI.reducedMotion() then
+					-- A short fading trail behind each ball: TRAIL_DOTS puffs reused in turn (none with reduced motion)
+					if not b.trail then
+						b.trail = {}
+						b.trailNext = 1
+						for k = 1, TRAIL_DOTS do
+							b.trail[k] = GameArt.sprite(field, "common", "puff", {
+								Name = "Trail",
+								AnchorPoint = Vector2.new(0.5, 0.5),
+								Size = b.frame.Size,
+								ImageTransparency = 1,
+								ZIndex = 3,
+							})
+						end
+					end
+					local dot = b.trail[b.trailNext]
+					b.trailNext = b.trailNext % TRAIL_DOTS + 1
+					dot.Position = b.frame.Position
+					dot.Size = b.frame.Size
+					dot.ImageColor3 = if b.charged then UI.Colors.Accent else UI.Colors.White
+					dot.ImageTransparency = 0.5
+					GameFx.tween(dot, 0.25, { ImageTransparency = 1, Size = UDim2.new(0, 2, 0, 2) })
 				end
-				local stroke = b.frame:FindFirstChildOfClass("UIStroke") :: UIStroke
-				stroke.Thickness = if b.charged then 3 else 0
-				b.frame.BackgroundColor3 = if b.charged then Color3.fromRGB(255, 200, 80) else Color3.new(1, 1, 1)
+				b.frame.ImageColor3 = if b.charged then UI.Colors.Orange else UI.Colors.White
 			end
 
 			shownWidth += (paddleWidth - shownWidth) * math.min(1, dt * 10)
 			for i = 1, 2 do
-				paddles[i].Size = UDim2.fromScale(shownWidth / C.Width, 4.5 / C.Height)
+				paddles[i].Size = UDim2.fromScale(shownWidth / C.Width * 1.15, 4.5 / C.Height * 2.6)
 				paddles[i].Position = UDim2.fromScale(paddleX[i] / C.Width, C.PaddleY / C.Height)
 			end
 		end)
 
-		shell:setFooter(("Your paddle is outlined (%s half). A/D, arrows, or drag."):format(if you == 1 then "left" else "right"))
+		-- (the intro card says it: keep the ball up together)
 
 		return {
 			onState = function(data: any)
@@ -313,14 +253,9 @@ return {
 						end
 						brickState[i] = v
 						b.Visible = v ~= Sim.EMPTY
-						local look = SPECIAL_LOOK[v]
-						local icon = b:FindFirstChild("Icon") :: TextLabel
-						icon.Visible = look ~= nil
-						if look then
-							icon.Text = look.icon
-							b.BackgroundColor3 = look.color
-						else
-							b.BackgroundColor3 = rowColor(i)
+						local special = SPECIAL_SPRITE[v]
+						if v ~= Sim.EMPTY then
+							GameArt.setSprite(b, "balls", special or rowSprite(i))
 						end
 					end
 					if broken > 0 then
@@ -334,30 +269,39 @@ return {
 							AnchorPoint = Vector2.new(0.5, 0.5),
 							Position = UDim2.fromScale(0.5, 0.55),
 							Size = UDim2.fromScale(0.8, 0.16),
-							Text = ("Level %d!"):format(data.level),
-							TextColor3 = Color3.fromRGB(255, 220, 80),
+							Text = GameCopy.brickBuddies.levelFormat:format(data.level),
+							TextColor3 = UI.Colors.Accent,
 							ZIndex = 8,
 							MaxTextSize = 52,
+							MinTextSize = 16,
 							Parent = field,
 						})
 						banner.TextStrokeTransparency = 0
+						banner.TextStrokeColor3 = UI.Colors.Ink
+						banner:SetAttribute("IntendedOverlap", "level flash over the bricks")
 						local pop = UI.make("UIScale", { Scale = 0.4, Parent = banner })
-						TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-						for k = 1, 16 do
-							local bit = UI.make("Frame", {
-								Position = UDim2.fromScale((k - 0.5) / 16, -0.05),
-								Size = UDim2.fromOffset(7, 11),
-								BackgroundColor3 = ROW_COLORS[k % #ROW_COLORS + 1],
-								ZIndex = 7,
-								Parent = field,
-							})
-							TweenService:Create(bit, TweenInfo.new(1 + (k % 4) * 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-								Position = UDim2.fromScale((k - 0.5) / 16, 1.05),
-								Rotation = 200,
-							}):Play()
-							task.delay(1.7, function()
-								bit:Destroy()
-							end)
+						GameFx.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+						if not UI.reducedMotion() then
+							local names = { "confettiPink", "confettiLime", "confettiCyan" }
+							for k = 1, 16 do
+								local bit = GameArt.sprite(field, "common", names[k % #names + 1], {
+									Position = UDim2.fromScale((k - 0.5) / 16, -0.05),
+									Size = UDim2.fromOffset(14, 14),
+									Rotation = (k * 41) % 360,
+									ZIndex = 7,
+								})
+								bit:SetAttribute("IntendedOverlap", "confetti over the play area")
+								GameFx.tween(
+									bit,
+									1 + (k % 4) * 0.15,
+									{ Position = UDim2.fromScale((k - 0.5) / 16, 1.05), Rotation = bit.Rotation + 200 },
+									Enum.EasingStyle.Quad,
+									Enum.EasingDirection.In
+								)
+								task.delay(1.7, function()
+									bit:Destroy()
+								end)
+							end
 						end
 						task.delay(1.4, function()
 							banner:Destroy()
