@@ -1,21 +1,21 @@
 # PO progress note
 
-The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation; keep it under 60 lines. Last updated: 2026-11-04 by `po-workflow-build` (no PO session has run yet).
+The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation; keep it under 60 lines. Last updated: 2026-11-04 by PO pilot session (intake of the arcade refresh done).
 
 ## State
 
-No PO session has started and no wave has run. The ledger holds 27 requests back-filled from `docs/cards/playtest-feedback-2026-11-04.md`: none is `verified` (no verifier run exists): 20 are `built`, 4 `ticketed`, 3 `new` (`python scripts/ledger.py summary` is the truth).
+First PO session (pilot) is running; no wave has been dispatched. Intake of the arcade games refresh is recorded: R-0024 (updated), R-0028 (objectives) and R-0029 (kit) are `clarified`. Run `python scripts/ledger.py summary` for the counts; none is `verified`.
 
 ## In flight (other sessions, not PO waves)
 
 | Work | Requirement | Owner session | Note |
 | --- | --- | --- | --- |
 | Full roof (uncommitted RoofPlan, roof-audit, roof-apply) | R-0018 | `full-roof` | code review is fix first; no card pack yet |
-| Games UI refresh: image assets, shell skin | R-0024 | `games-ui-assets` | `docs/cards/arcade-games-refresh.md`, decisions D1 to D10 not approved |
+| Games UI refresh: image assets, shell skin | R-0024 | `games-ui-assets` | `docs/cards/arcade-games-refresh.md`, D1 to D10 approved 2026-11-04, build held until Daniel says go |
 
 ## Next
 
-1. **Pilot wave: arcade games refresh** (`docs/cards/arcade-games-refresh.md`). Daniel starts a PO session; intake reads the card into R-0024 (and R-0027), confirms the decisions D1 to D10 in chat, then tickets, plan, dispatch.
+1. **Pilot wave: arcade games refresh** (`docs/cards/arcade-games-refresh.md`). Intake done (R-0024, R-0028, R-0029 `clarified`). Next: tickets (K1, ART2, K2, G3, G4, G5), plan to Daniel, his "go", dispatch. R-0027 (more games) comes through the kit.
 2. **Verifier wave for the debt of 2026-11-04:** R-0004, R-0006, R-0020 (UI gate never run), R-0015 (`door-clearance.luau` on the saved venue), R-0021, R-0022 (rehearsal). One verifier session, one Studio stretch per group.
 3. `arena-crowd-diversity` (R-0013) is approved and not started.
 

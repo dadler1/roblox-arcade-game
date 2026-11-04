@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 28,
+  "nextId": 30,
   "requirements": [
     {
       "id": "R-0001",
@@ -618,19 +618,31 @@
     {
       "id": "R-0024",
       "date": "2026-11-04",
-      "words": "the arcade games feel bland and look unprofessional, and the art is not consistent",
+      "words": "the arcade games' UI, look and feel, and even the objectives of some games feel bland and not exciting, and because the art style is so inconsistent between games it looks unprofessional",
       "verbatim": true,
-      "source": "docs/cards/playtest-feedback-2026-11-04.md row 19",
+      "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); read back and approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "clarified",
       "criteria": [
         {
-          "text": "Every arcade game uses one shell and one art system",
-          "check": "`gameshellrules.spec`, `gamelayout.spec`, `gamekit.spec` (planned)"
+          "text": "The 7 arcade screens side by side read as one arcade (same frame, plate, outline weight and type); each game scores 12 or more of 16 with no zero line",
+          "check": "`ui-reviewer` contact sheet at 750x381, 401x778 and 1375x1032 (AR-c)"
         },
         {
           "text": "A child understands each objective in five seconds without reading; each game has a distinct hero visual",
-          "check": "`playtester` pass; `ui-reviewer` contact sheet of all games side by side"
+          "check": "intro card per game, `playtester` pass (AR-d)"
+        },
+        {
+          "text": "Every scoring event has feedback (burst, score pop, named Sfx); a streak or combo display and a near-miss word only where they suit that game (Daniel, 2026-11-04); nothing blinks above 3 Hz; reduced motion skips motion",
+          "check": "`GameFx` clamp spec, `DevReducedMotion` run, console list of `Sfx` calls per event (AR-e, reworded)"
+        },
+        {
+          "text": "0 unintended overlaps and play minimums hold in every state on the three devices",
+          "check": "`gamelayout` spec, `scripts/studio/overlap-audit.luau`, `measure-ui.luau` (AR-f)"
+        },
+        {
+          "text": "For the 5 client-replay games the replay-contract checksums are unchanged and the Results score equals the game's own final score for one round of each",
+          "check": "`replaycontract` spec plus one round each (AR-g)"
         }
       ],
       "tickets": [
@@ -640,7 +652,7 @@
         "docs/reviews/games-ui-overhaul-gs0-ui.md"
       ],
       "evidence": [],
-      "notes": "In progress: GS0 to GS3 built, image assets uncommitted. The plan is docs/cards/arcade-games-refresh.md (decisions D1 to D10 not yet approved). Pilot card for the PO workflow."
+      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement."
     },
     {
       "id": "R-0025",
@@ -690,6 +702,56 @@
       ],
       "evidence": [],
       "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route."
+    },
+    {
+      "id": "R-0028",
+      "date": "2026-11-04",
+      "words": "even the objectives of some games feel bland and not exciting",
+      "verbatim": true,
+      "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); split from R-0024, approved in chat 2026-11-04",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The refresh changes no payout, cap, score rule or points-per-ticket value (presentation first, D1)",
+          "check": "`economy` spec and `replaycontract` spec unchanged (AR-i)"
+        },
+        {
+          "text": "Each objective change Daniel accepts is its own E card with an economy-analyst report and his approval first; first proposals: Snake golden fruit, Run and Escape perfect run (D2)",
+          "check": "`docs/reviews/<slice>-economy.md` per E card"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/cards/arcade-games-refresh.md"
+      ],
+      "evidence": [],
+      "notes": "Ticketed as E cards later, one per approved idea; none is built in the refresh."
+    },
+    {
+      "id": "R-0029",
+      "date": "2026-11-04",
+      "words": "makes sure every arcade game now, and every one made later, has appropriate UI elements",
+      "verbatim": false,
+      "source": "docs/cards/arcade-games-refresh.md intro (paraphrase of Daniel's chat 2026-11-04); split from R-0024, approved in chat 2026-11-04",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "A new arcade game that misses a kit item fails the build; the existing seven sit on an allow-list that shrinks to empty (D7)",
+          "check": "`lune run tests/run gamekit` (AR-a)"
+        },
+        {
+          "text": "A game template, a checklist and a ui-reviewer rubric line R11 exist for the next game",
+          "check": "`src/client/Games/_Template.luau`, `docs/ui/new-arcade-game-checklist.md`, `.claude/agents/ui-reviewer.md` R11"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/cards/arcade-games-refresh.md"
+      ],
+      "evidence": [],
+      "notes": "Slice K1. R-0027 (more arcade games) arrives through this kit."
     }
   ],
   "tickets": {
