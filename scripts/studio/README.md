@@ -14,6 +14,9 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `backup-receiver.py` | Localhost server that files those exports (start it first) |
 | `prizehall-check.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (VR5): part, light and SurfaceGui counts, the wheel's names and prompt, the claw slots (and a claw / soon text search), colliders and every mesh's measured size |
 | `sign-areas.luau` | Run in the Edit datamodel after `venue-v2.luau` built `Workspace.VenueV2` (signs follow-up): flood-fills each generated mesh's own blank sign area from its sign plate's centre and prints its size as fractions of the shell (what `SignStyle.Areas` holds). Re-run when a template is re-rolled |
+| `arcade-floor.luau` | Run in the Edit datamodel (MODE "apply" or "check"): applies the 2026-11-03 Arcade floor pass to the saved `Workspace.Venue` through `ArcadeDress.dressFloor` (13 floor pockets, 110 LED dashes, gold chevrons), makes the reserved slots invisible markers and deletes their `Lit_*` insets, and moves the lobby's floor trim apart. Safe to run again; reports built against planned parts |
+| `arcade-empty-audit.luau` | Run in the Edit datamodel, read-only: grid-samples the Arcade rooms and reports the floor that is 12 or more studs from every prop (per room, and the biggest clumps). `loadstring(src)(FAR, CELL)` |
+| `floor-overlap-audit.luau` | Run in the Edit datamodel, read-only: coplanar (z-fighting) and stacked-plate pairs among the venue's flat floor parts, same-colour overlaps listed apart, orphan rectangles. `loadstring(src)("VenueRestored")` audits a restored backup |
 | `studio-lock.py` | The Studio lock: `status`, `acquire <owner> <purpose>`, `release <owner>`. Only one session or agent uses Studio at a time; take the lock first. State is `.studio.lock` in the repo root (git-ignored); a lock older than 2 hours counts as free |
 
 ## Automatic venue backup (no clicks)

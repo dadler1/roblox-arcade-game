@@ -577,7 +577,7 @@ return function(t)
 	for i = 1, 6 do
 		t.check("the lit inset of Reserved_Claw_" .. i .. " is gone", root.Arcade.PadInsets:FindFirstChild("Lit_Reserved_Claw_" .. i) == nil)
 	end
-	t.equal("the other 22 insets stay", #root.Arcade.PadInsets:GetChildren(), 22)
+	t.equal("and no other inset is built either (the reserved slots are invisible markers since the floor pass)", #root.Arcade.PadInsets:GetChildren(), 0)
 	local wheelBox = root.Zones.BO_PrizeHall:FindFirstChild("Landmark_PrizeWheels")
 	t.check("the blockout's wheel box goes invisible and stops colliding", wheelBox ~= nil and wheelBox.Transparency == 1 and not wheelBox.CanCollide)
 	for _, name in { "Landmark_PhotoBooth1", "Landmark_PhotoBooth2" } do

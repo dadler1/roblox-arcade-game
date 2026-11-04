@@ -183,7 +183,10 @@ return function(t)
 		end
 		t.equal("the spawn view meets the cap", byId.streamed_spawn_r160.max, 250000)
 		t.equal("the plaza view meets the cap", byId.streamed_plaza_r96.max, 250000)
-		t.check("the placed total stays under a ratchet (1,050,000 since VR7: 15 batch 3 templates added about 104,000)", byId.venue_triangles.max <= 1050000)
+		t.check(
+			"the placed total stays under a ratchet (1,100,000 since the floor pass: 13 pockets added about 65,000 on 1,035,000, which VR7's 15 batch 3 templates had set)",
+			byId.venue_triangles.max <= 1100000
+		)
 		for _, id in { "streamed_showlounge_r160", "streamed_jamroom_r160", "streamed_skyfloor_r160", "streamed_backhall_r160" } do
 			local b = byId[id]
 			t.check(

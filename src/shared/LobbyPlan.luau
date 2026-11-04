@@ -231,7 +231,7 @@ local function addThreshold(plan: any, id: string, gx: number, width: number, ne
 		put(plan, id .. "_StripInside", "Thresholds", far, o, 0.23, 0, z0 - 1.5, width, 0.04, 3)
 	end
 	if led then
-		put(plan, id .. "_Led", "Thresholds", led, o, 0.25, 0, z0, width, 0.05, 0.28)
+		put(plan, id .. "_Led", "Thresholds", led, o, 0.28, 0, z0, width, 0.05, 0.28) -- 0.28, not 0.25: the strips beside it top out at 0.25, and 0.025 apart z-fights at a distance
 	end
 end
 
@@ -343,12 +343,12 @@ local function addLobby(plan: any, layout: any)
 	local rc, rl = (r.x0 + r.x1) / 2, r.z1 - r.z0
 	put(plan, "Runner", "Floor", "carpet", at(rc, (r.z0 + r.z1) / 2, 0), 0.24, 0, 0, r.x1 - r.x0, 0.04, rl)
 	for side, u in { -(r.x1 - r.x0) / 2 + 0.35, (r.x1 - r.x0) / 2 - 0.35 } do
-		put(plan, "RunnerEdge" .. side, "Floor", "paint", at(rc, (r.z0 + r.z1) / 2, 0), 0.26, u, 0, 0.5, 0.04, rl)
+		put(plan, "RunnerEdge" .. side, "Floor", "paint", at(rc, (r.z0 + r.z1) / 2, 0), 0.29, u, 0, 0.5, 0.04, rl) -- 0.29: the runner tops out at 0.26
 	end
 	for k = 0, 4 do
 		local zc = 142 + k * 7
 		for side, sgn in { -1, 1 } do
-			put(plan, ("Chevron%d_%d"):format(k, side), "Floor", "magentaFlat", at(rc + sgn * 2.1, zc, 0), 0.27, 0, 0, 4.6, 0.04, 0.7, { yaw = -sgn * 38 })
+			put(plan, ("Chevron%d_%d"):format(k, side), "Floor", "magentaFlat", at(rc + sgn * 2.1, zc, 0), 0.275, 0, 0, 4.6, 0.04, 0.7, { yaw = -sgn * 38 })
 		end
 	end
 	-- the compass inlay round the spawn
@@ -357,9 +357,9 @@ local function addLobby(plan: any, layout: any)
 	put(plan, "Compass_Disc", "Floor", "terrazzoDark", c, 0.3, 0, 0, 17.8, 0.04, 17.8, { shape = "cyl" })
 	put(plan, "Compass_Core", "Floor", "paint", c, 0.32, 0, 0, 9.0, 0.04, 9.0, { shape = "cyl" })
 	put(plan, "Compass_NS", "Floor", "magentaFlat", c, 0.36, 0, 0, 0.9, 0.04, 17.4)
-	put(plan, "Compass_EW", "Floor", "magentaFlat", c, 0.36, 0, 0, 17.4, 0.04, 0.9)
-	put(plan, "Compass_D1", "Floor", "terrazzo", at(sp.x, sp.z, 45), 0.36, 0, 0, 0.7, 0.04, 12.5)
-	put(plan, "Compass_D2", "Floor", "terrazzo", at(sp.x, sp.z, -45), 0.36, 0, 0, 0.7, 0.04, 12.5)
+	put(plan, "Compass_EW", "Floor", "magentaFlat", c, 0.39, 0, 0, 17.4, 0.04, 0.9) -- the bars cross at the centre: each 0.03 above the last
+	put(plan, "Compass_D1", "Floor", "terrazzo", at(sp.x, sp.z, 45), 0.42, 0, 0, 0.7, 0.04, 12.5)
+	put(plan, "Compass_D2", "Floor", "terrazzo", at(sp.x, sp.z, -45), 0.45, 0, 0, 0.7, 0.04, 12.5)
 	-- hairline grout between 20-stud tiles: the terrazzo reads as laid slabs, not one white sheet
 	for k = -11, 11 do
 		put(plan, "Grout" .. (k + 12), "Floor", "terrazzoDark", at(k * 20, 160, 0), 0.21, 0, 0, 0.18, 0.04, 58)

@@ -374,17 +374,20 @@ return function(t)
 		local base = findPath(root, B.slotFolder(slot) .. "/" .. slot.name)
 		t.check(slot.name .. " sits on its zone's floor", base ~= nil and math.abs(base.CFrame.Position.Y - (slot.cf.y + 0.2)) < 1e-3)
 	end
-	-- The lit insets of the reserved pads live in Arcade/PadInsets (their own budget row, `padinsets_parts`), one per slot.
+	-- Arcade floor pass (2026-11-03): a reserved slot is an invisible marker; the lit inset (two stacked rectangles) is gone. The folder stays,
+	-- empty, for the Prize Hall dressing and the `padinsets_parts` budget row.
 	local insetFolder = findPath(root, "Arcade/" .. B.PAD_INSETS)
-	t.check("the pad insets have a folder in the Arcade", insetFolder ~= nil)
-	t.equal("one lit inset per reserved slot, all in it", insetFolder and #insetFolder:GetChildren() or -1, #layout.reserved)
+	t.check("the pad insets keep a folder in the Arcade", insetFolder ~= nil)
+	t.equal("and it is empty: no lit inset is built", insetFolder and #insetFolder:GetChildren() or -1, 0)
 	for _, slot in layout.reserved do
-		t.check(slot.name .. " has its inset in the folder, not in its zone", insetFolder ~= nil and insetFolder:FindFirstChild("Lit_" .. slot.name) ~= nil)
+		local marker = findPath(root, B.slotFolder(slot) .. "/" .. slot.name)
+		t.check(
+			slot.name .. " is an invisible marker, not a plate",
+			marker ~= nil and marker.Transparency == 1 and not marker.CanCollide and not marker.CanQuery
+		)
 	end
 	for _, d in findPath(root, "Arcade"):GetDescendants() do
-		if string.sub(d.Name, 1, 4) == "Lit_" then
-			t.check(d.Name .. " is under Arcade/PadInsets", d.Parent == insetFolder)
-		end
+		t.check(d.Name .. " is not a lit inset", string.sub(d.Name, 1, 4) ~= "Lit_")
 	end
 	local pad = findPath(root, "Arcade/MogArena_Staged/ChallengePad")
 	t.check("the challenge pad is not tagged while staged", not hasTag(pad, Config.Venue.ChallengePadTag))

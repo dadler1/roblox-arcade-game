@@ -47,6 +47,10 @@ local STYLES = {
 	hidden = { Color3.new(), SMOOTH },
 	plate = { Palette.Ink, SMOOTH }, -- the dark text plate of a sign
 	neonWhite = { Palette.Pearl, NEON },
+	-- The pockets' round rugs (Shared/ArcadeFloorPlan): a dark tint of the room's own palette, never a neon surface.
+	rugTrim = { Palette.Trim, SMOOTH },
+	rugViolet = { Palette.Violet, SMOOTH },
+	rugPlum = { Palette.Plum, SMOOTH },
 }
 for name, color in ACCENTS do
 	STYLES["neon" .. string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2)] = { color, NEON }
@@ -205,6 +209,42 @@ local function findIn(root: Instance, path: { string }): Instance?
 	return node
 end
 
+-- Stamps the plan's meshes into `group(name)` models. A mesh with `collide` keeps a collision box (CanQuery stays off, so the
+-- regulars' leg checks and the camera ignore it). Returns the names of the templates that were missing.
+local function placeMeshes(meshes: { any }, group: (string) -> Model, off: number, find: (string) -> Model?): { string }
+	local missing, seen = {}, {}
+	for _, m in meshes do
+		if find(m.template) then
+			local floorPoint = Vector3.new(m.x + off, m.y, m.z)
+			local shell = VenueKit.place(m.template, group(m.group), floorPoint, CFrame.Angles(0, math.rad(m.yaw), 0), m.height, nil, find)
+			if shell then
+				shell.Name = m.id
+				shell:SetAttribute("Template", m.template)
+				for _, d in shell:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.CastShadow = false
+						if m.collide then
+							d.CanCollide = true
+							if d:IsA("MeshPart") then
+								d.CollisionFidelity = Enum.CollisionFidelity.Box
+							end
+						end
+					end
+				end
+				if m.id == "Joystick" then
+					-- The light of the joystick sits on its collider; nothing else needs the mesh parts.
+					shell:SetAttribute("Landmark", "Joystick")
+				end
+			end
+		elseif not seen[m.template] then
+			seen[m.template] = true
+			table.insert(missing, m.template)
+			warnOnce(m.template)
+		end
+	end
+	return missing
+end
+
 -- Dresses the venue `root` (the VenueV2 folder) with the plan for `ctx.layout`. `lookup` finds a template by
 -- name (default: ServerStorage.ArcadeKit). Returns { parts, lights, missing = { names }, planned, plan }.
 function ArcadeDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?)?): any
@@ -265,30 +305,7 @@ function ArcadeDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?
 		end
 	end
 
-	local missing, seen = {}, {}
-	for _, m in plan.meshes do
-		if find(m.template) then
-			local floorPoint = Vector3.new(m.x + off, m.y, m.z)
-			local shell = VenueKit.place(m.template, group(m.group), floorPoint, CFrame.Angles(0, math.rad(m.yaw), 0), m.height, nil, find)
-			if shell then
-				shell.Name = m.id
-				shell:SetAttribute("Template", m.template)
-				for _, d in shell:GetDescendants() do
-					if d:IsA("BasePart") then
-						d.CastShadow = false
-					end
-				end
-				if m.id == "Joystick" then
-					-- The light of the joystick sits on its collider; nothing else needs the mesh parts.
-					shell:SetAttribute("Landmark", "Joystick")
-				end
-			end
-		elseif not seen[m.template] then
-			seen[m.template] = true
-			table.insert(missing, m.template)
-			warnOnce(m.template)
-		end
-	end
+	local missing = placeMeshes(plan.meshes, group, off, find)
 
 	local lights = 0
 	for _, spec in plan.lights do
@@ -320,6 +337,72 @@ function ArcadeDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?
 		end
 	end
 	return { parts = count, lights = lights, missing = missing, planned = ArcadeDressPlan.partCount(plan), plan = plan }
+end
+
+-- The groups the floor pass owns besides the Floor_* pockets: the loop's LED dashes (fewer, longer) and the gold chevrons (one bar of each
+-- pair 0.04 higher, so they do not z-fight).
+local FLOOR_GROUPS = { Led = true, Gold = true }
+local function isFloorGroup(name: string): boolean
+	return string.sub(name, 1, 6) == "Floor_" or FLOOR_GROUPS[name] == true
+end
+
+-- Rebuilds only the floor pass's groups (Shared/ArcadeFloorPlan's pockets: rugs, lounges, snack stops, the party hub; the LED dashes;
+-- the gold chevrons) inside the existing ArcadeDress model of `root`, leaving every other piece alone: the Studio script that applies
+-- the floor pass to the saved venue (scripts/studio/arcade-floor.luau) calls it, so the saved place matches what a rebuild makes.
+-- Returns { parts, meshes, built, missing, pockets, unplaced } (`built` counts every BasePart made, mesh parts included).
+function ArcadeDress.dressFloor(root: Instance, ctx: any, lookup: ((string) -> Model?)?): any
+	local find = lookup or VenueKit.template
+	local plan = ArcadeDressPlan.build(ctx.layout, ArcadeUpgrade.ledDashes, Config.ArcadeSigns.Disabled)
+	local arcade = root:FindFirstChild("Arcade") or root
+	local dress = arcade:FindFirstChild("ArcadeDress")
+	assert(dress, "ArcadeDress.dressFloor: no ArcadeDress model in " .. root:GetFullName())
+	for _, child in dress:GetChildren() do
+		if isFloorGroup(child.Name) then
+			child:Destroy()
+		end
+	end
+	local groups = {}
+	local function group(name: string): Model
+		if not groups[name] then
+			local m = Instance.new("Model")
+			m.Name = name
+			m.Parent = dress
+			groups[name] = m
+		end
+		return groups[name]
+	end
+	local parts = 0
+	for _, spec in plan.parts do
+		if isFloorGroup(spec.group) then
+			if spec.tri then
+				buildTriangle(spec, group(spec.group), ctx.off)
+				parts += 2
+			else
+				buildPart(spec, group(spec.group), ctx.off)
+				parts += 1
+			end
+		end
+	end
+	local meshes = {}
+	for _, m in plan.meshes do
+		if isFloorGroup(m.group) then
+			table.insert(meshes, m)
+		end
+	end
+	local missing = placeMeshes(meshes, group, ctx.off, find)
+	local built = 0
+	for _, g in groups do
+		for _, d in g:GetDescendants() do
+			if d:IsA("BasePart") then
+				built += 1
+			end
+		end
+	end
+	local planned = parts
+	for _, m in meshes do
+		planned += ArcadeDressPlan.MeshParts[m.template] or 1
+	end
+	return { parts = parts, meshes = #meshes, built = built, planned = planned, missing = missing, pockets = plan.pockets, unplaced = plan.unplaced }
 end
 
 return ArcadeDress

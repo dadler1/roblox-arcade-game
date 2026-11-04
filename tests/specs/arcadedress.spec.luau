@@ -11,6 +11,7 @@ return function(t)
 	local VenueBlockout = t.load("src/shared/VenueBlockout.luau")
 	local Config = t.load("src/shared/Config.luau")
 	local Plan = t.load("src/shared/ArcadeDressPlan.luau")
+	local Floor = t.load("src/shared/ArcadeFloorPlan.luau")
 	local SignPlan = t.load("src/shared/ArcadeSignPlan.luau")
 	local Upgrade = t.load("src/server/ArcadeUpgrade.luau")
 	local Dress = t.load("src/server/ArcadeDress.luau")
@@ -500,6 +501,24 @@ return function(t)
 		Bin = fakeTemplate("Bin", { "barrel_geom", "lid_geom", "stripe_geom" }, { 2, 2.5, 2 }),
 		GiantJoystick2 = fakeTemplate("GiantJoystick2", { "ball", "shaft", "boot", "base plate", "buttons", "neon ring" }, { 12, 14, 12 }),
 	}
+	-- the floor pockets' meshes: as many parts as the plan counts for each
+	local floorTemplates = {}
+	for name, tpl in Floor.Templates do
+		local names = {}
+		for i = 1, tpl.parts do
+			table.insert(names, "part" .. i)
+		end
+		kit[name] = fakeTemplate(name, names, { tpl.w, tpl.h, tpl.d })
+	end
+	for _, m in live.meshes do
+		if Floor.Templates[m.template] then
+			floorTemplates[m.template] = true
+		end
+	end
+	local floorTemplateCount = 0
+	for _ in floorTemplates do
+		floorTemplateCount += 1
+	end
 	local function lookup(name: string): any
 		return kit[name]
 	end
@@ -512,7 +531,7 @@ return function(t)
 		madeOfParts += if p.tri then 2 else 1 -- a triangle is two wedges
 	end
 	t.equal("without the kit the part-made pieces still build", bare.parts, madeOfParts)
-	t.equal("and the three meshes are named as missing", #bare.missing, 3)
+	t.equal("and the three meshes and the floor pockets' templates are named as missing", #bare.missing, 3 + floorTemplateCount)
 	local result = Dress.dress(root, ctx, lookup)
 	t.equal("no template is missing", #result.missing, 0)
 	t.equal("the dresser builds exactly the planned parts", result.parts, Plan.partCount(live))
@@ -546,7 +565,14 @@ return function(t)
 			end
 		end
 	end
-	t.equal("only the joystick's two colliders collide", solid, 2)
+	-- the pockets' big pieces collide too (a collision box; CanQuery stays off, checked below)
+	local floorSolid = 0
+	for _, m in live.meshes do
+		if m.collide then
+			floorSolid += Plan.MeshParts[m.template]
+		end
+	end
+	t.equal("only the joystick's two colliders and the pockets' big pieces collide", solid, 2 + floorSolid)
 	t.equal("nothing is queried or unanchored", moving, 0)
 	local labels = 0
 	for _, d in dressModel:GetDescendants() do

@@ -23,6 +23,7 @@
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local VenueLayout = require(script.Parent:FindFirstChild("VenueLayout") or game.ReplicatedStorage.Shared.VenueLayout)
 local ArcadeSignPlan = require(script.Parent:FindFirstChild("ArcadeSignPlan") or game.ReplicatedStorage.Shared.ArcadeSignPlan)
+local ArcadeFloorPlan = require(script.Parent:FindFirstChild("ArcadeFloorPlan") or game.ReplicatedStorage.Shared.ArcadeFloorPlan)
 
 local ArcadeDressPlan = {}
 
@@ -31,6 +32,9 @@ ArcadeDressPlan.LightBudget = 18
 
 -- How many BaseParts a stamp of each template makes (the generator splits a model into named parts).
 ArcadeDressPlan.MeshParts = { Bench = 3, Bin = 3, GiantJoystick2 = 6 }
+for name, t in ArcadeFloorPlan.Templates do
+	ArcadeDressPlan.MeshParts[name] = t.parts
+end
 
 ArcadeDressPlan.Accents = { lime = true, sun = true, purple = true, orange = true, cyan = true, magenta = true, red = true, peach = true, coral = true }
 
@@ -181,7 +185,7 @@ end
 
 -- Loop LEDs ---------------------------------------------------------------------------------------------------
 
-ArcadeDressPlan.Led = { pitch = 6, length = 3, inset = 7.2 } -- dashes on both edges of the 16-wide loop
+ArcadeDressPlan.Led = { pitch = 8, length = 4, inset = 7.2 } -- dashes on both edges of the 16-wide loop (6 and 3 before the floor pass: 147 dashes became 111, which paid for the pockets)
 
 -- A closed polygon moved `d` studs outward (negative: inward) along every edge's normal, corners
 -- mitred. The normal points away from the polygon's centre, so the order of the points does not matter.
@@ -274,7 +278,7 @@ local function addGold(plan: any, layout: any)
 				"Gold",
 				"gold",
 				(ax + bx) / 2,
-				0.28,
+				if sz == -1 then 0.28 else 0.32, -- the two bars meet at the chevron's tip: one is 0.04 higher so they do not z-fight
 				(az + bz) / 2,
 				cfg.width,
 				0.1,
@@ -491,7 +495,7 @@ function ArcadeDressPlan.propFootprint(kind: string, x: number, z: number, yaw: 
 	return VenueBlockout.rectPoly(x, z, cfg.width + cfg.margin, cfg.depth + cfg.margin, yaw)
 end
 
-local function addProps(plan: any, layout: any)
+local function addProps(plan: any, layout: any): ({ any }, { any })
 	local polys = VenueBlockout.zonePolygons(layout)
 	local obstacles = ArcadeDressPlan.floorObstacles(layout)
 	local taken = {}
@@ -564,6 +568,7 @@ local function addProps(plan: any, layout: any)
 	box(plan, "Joystick_BasePlate", "Joystick", "hidden", j.x, 1.6, j.z, cfg.base, 3.2, cfg.base, 0, { round = true, collide = true })
 	box(plan, "Joystick_Boot", "Joystick", "hidden", j.x, 5, j.z, cfg.boot * 0.55, 9, cfg.boot * 0.55, 0, { round = true, collide = true })
 	table.insert(plan.lights, { id = "Joystick_Glow", host = "Joystick_Boot", role = "Glow", color = "magenta", brightness = 1.4, range = 38 })
+	return obstacles, taken
 end
 
 -- The plan ----------------------------------------------------------------------------------------------------------
@@ -592,7 +597,8 @@ function ArcadeDressPlan.build(layout: any, ledDashes: any?, disabled: any?): an
 	addLeds(plan, layout, ledDashes)
 	addGold(plan, layout)
 	addMemphis(plan, layout)
-	addProps(plan, layout)
+	local obstacles, taken = addProps(plan, layout)
+	ArcadeFloorPlan.add(plan, layout, obstacles, taken) -- the lounges, snack stops and the party hub (Shared/ArcadeFloorPlan)
 	return plan
 end
 

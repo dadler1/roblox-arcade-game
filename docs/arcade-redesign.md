@@ -471,8 +471,8 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 | Budget | Cap | Measured | Pass | Where it is counted |
 | --- | --- | --- | --- | --- |
 | BaseParts, whole venue | 5,000 | 4,533 | 1 | `venue_parts` |
-| Arcade parts (without the arena and the pad insets) | 1,900 | 1,853 (47 spare) | 1 | `arcade_parts` |
-| Reserved pads' lit insets (`Arcade/PadInsets`, one per reserved slot, 6 claw ones removed by the Prize Hall dressing) | 30 | 28 | 1 | `padinsets_parts` |
+| Arcade parts (without the arena and the pad insets) | 1,900 | 1,886 (14 spare; was 1,853 before the floor pass, section 5d) | 1 | `arcade_parts` |
+| Reserved pads' lit insets (`Arcade/PadInsets`, one per reserved slot, 6 claw ones removed by the Prize Hall dressing) | 30 | 0 (the reserved slots are invisible markers since the floor pass, section 5d) | 1 | `padinsets_parts` |
 | Arena parts / crowd | 500 / 160 | 432 / 159 | 1 | `arena_parts`, `crowd_parts` |
 | Lobby / Food Court / Board Cafe | 500 / 250 / 300 | 372 / 128 / 257 | 1 | `lobby_parts` and the rest |
 | Show Lounge / Jam Rooms / Sky Climb / Back Hall | 380 / 200 / 210 / 60 | 157 / 137 / 105 / 42 | 1 | `showlounge_parts` and the rest |
@@ -483,8 +483,8 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 | Beams (light shafts) | 24 | 11 built (plaza 4, arena mouth 3, lobby 4); 9 on at most; 2 in the lobby view | 3 | `ShaftPlan`, `ambience_active` |
 | Particle emitters (dust) | 8 (2 ambient, rate 4) | 2 built, 2 on in the plaza | 3 | `ambience_active` |
 | Audio instances | 3 Sounds playing, 4 alive at most, + 1 SoundGroup (+ 1 low-pass effect in the Jam Rooms) | 3 Sounds + 1 SoundGroup in the rehearsal (2 at the arcade gate; a bed fading out makes a 4th for about 4 s), every id loaded; music layers added 2026-11-03 (APM Music, approved by Daniel) | 3 | `audio_beds` |
-| Placed mesh triangles | 700k target, ratchet 1,035,000 | 1,020,686 (over the 700k target, as accepted at VR7) | 1 | `venue_triangles` |
-| Triangles streamed in (cap 250,000) at the 7 views | 250,000 (arena mouth ratchet 300,000) | spawn r160 238,852; plaza r96 239,340; arena mouth r96 **293,394 (accepted over the cap)**; Show Lounge 233,130; Sky Climb floor 246,020; Back Hall 223,512; a Jam Room 75,846 | 2 | `streamed_*` |
+| Placed mesh triangles | 700k target, ratchet 1,100,000 (was 1,035,000) | 1,084,148 (over the 700k target, as accepted at VR7; +65k from the floor pass's pockets) | 1 | `venue_triangles` |
+| Triangles streamed in (cap 250,000) at the 7 views | 250,000 (arena mouth ratchet 300,000) | spawn r160 244,366 (was 238,852); plaza r96 244,386 (was 239,340); arena mouth r96 **293,394 (accepted over the cap)**; Show Lounge 233,130; Sky Climb floor 246,020; Back Hall 223,512; a Jam Room 75,846 | 2 | `streamed_*` |
 | Instance count, one client | no cap set | 61,400 at every view (61,365 to 61,483) | 4 | route (`Stats.InstanceCount`) |
 | Primitives | no cap set | 4,681 (constant) | 4 | route |
 | Memory (Studio total, includes the editor) | no cap set | 2,991 to 3,141 MB over 10 minutes, no growth (3,053 at the end); **not comparable to a phone** | 4 | route (`Stats`) |
@@ -501,6 +501,10 @@ Five passes, each a text count, none a screenshot: **(1)** the static counts of 
 ## 5c. Arcade crowd (arcade-life-crowd, 2026-11-03)
 
 The aisle walkers grew from 6 to 24 (6 named, 18 scenery extras) in the redesigned arcade. Measured in the rehearsal and a 10-minute route (`docs/reviews/arcade-life-crowd-rehearsal.md`): BaseParts in `Workspace.Regulars` 412 (budget 480, `AisleWalkPlan.Tuning.PartBudget`); at most 8 walking and 16 animated (caps `MaxWalking`, `MaxAnimated`); one server loop at 4 Hz (`Config.Regulars.TickSeconds`); one client loop (`CrowdLod`, 2 Hz, only at graphics quality 1 to 3); server heartbeat 60 Hz with 0 frames over 33 ms; client instances 66,745 to 66,769 (no growth). Triangles: a rig body cannot be measured from Studio (estimate 1.6 to 4 thousand each), accessories about 13,000 for all 24; the plaza's crowding cap is 3 because the plaza streams 239,340 of 250,000. Phone frame rate is not measured. No other budget in section 5 moved.
+
+## 5d. Arcade floor pass (2026-11-03, after the cutover playtest)
+
+Daniel: the Arcade's floor had huge empty clumps, and the reserved pads looked like two overlapping rectangles. The pass (`docs/reviews/arcade-floor-plan.md`; code `Shared/ArcadeFloorPlan`, `ArcadeDress.dressFloor`, `VenueV2.buildSlots`; the saved venue `scripts/studio/arcade-floor.luau`): 13 pockets of existing kit meshes round single round rugs fill the empty rooms (empty floor 18% to 7% by `scripts/studio/arcade-empty-audit.luau`, biggest clump 2,304 to 704 square studs); the reserved slots are invisible markers; the loop's LED dashes are 4 long every 8 (147 to 110 parts); the whole-venue overlap audit reads 0 z-fighting pairs and 0 stacked plates. Budgets: Arcade parts 1,886 of 1,900, no light, loop, SurfaceGui, beam or emitter added; placed triangles rose by 65k (ratchet 1,100,000). No cabinet was added or moved: 59 stations, 87 seats.
 
 ## 6. What Studio generation can and cannot do
 
