@@ -841,7 +841,7 @@
     {
       "id": "R-0033",
       "date": "2026-11-04",
-      "words": "The diagrams you showed me still look rudimentary. I really don't like the basic shapes being used, and the circular shapes take away from the \"arcade\" aesthetic. It instead looks like a kid's first game in roblox. Also, All of the buttons and panels look way too basic. Having every UI component look like a rectangle nested in a rectangle feels unprofessional. / Look at some of the old retro arcade games like pac-man, galaga, pong, donkey kong, etc; They all have simplistic but charming graphics. I'd like you to study those games capture that aesthetic in all of these arcade games. It should all feel retro. / additionally, none of it should feel flat. All UI elements should pop somehow so they feel fun to engage with",
+      "words": "The diagrams you showed me still look rudimentary. I really don't like the basic shapes being used, and the circular shapes take away from the \"arcade\" aesthetic. It instead looks like a kid's first game in roblox. Also, All of the buttons and panels look way too basic. Having every UI component look like a rectangle nested in a rectangle feels unprofessional. / Look at some of the old retro arcade games like pac-man, galaga, pong, donkey kong, etc; They all have simplistic but charming graphics. I'd like you to study those games capture that aesthetic in all of these arcade games. It should all feel retro. / additionally, none of it should feel flat. All UI elements should pop somehow so they feel fun to engage with / there is no need for a box that shows your own name and portrait here. Especially in singleplayer games, it doesn't serve any function. You can simplify it or remove it. Also, you don't need to line up all of the buttons and plate states and silhouettes at the top of the screen. Refer to existing retro games to figure out the best way to lay out elements and make appropriate use of negative space - don't have too many elements in one place, but don't make elements sparse to the point where the screen feels unbalanced. Turn ring also doesn't need to have a little face in it - keep the UI simple.",
       "verbatim": true,
       "source": "chat 2026-11-04, three answers to the PO's questions, joined by ' / ' (design feedback on the K2 mockup); read back and approved in chat 2026-11-04",
       "lane": "ui",
@@ -862,6 +862,14 @@
         {
           "text": "Nothing feels flat: every UI element pops (depth, motion or feedback) so it is fun to engage with",
           "check": "`ui-reviewer` pop line (idle, hover and pressed state per control) and Daniel's eyes"
+        },
+        {
+          "text": "No box with the player's own name and portrait in the arcade game HUD, especially in single-player games; the turn ring has no face in it. Keep the UI simple.",
+          "check": "designer's per-game element table, `ui-reviewer` contact sheet (no own-name card in single-player games), `gamelayout` spec"
+        },
+        {
+          "text": "Elements are laid out as in classic retro games, not lined up along the top: balanced negative space, not crowded in one place and not so sparse the screen feels unbalanced; the brief cites the reference game each layout follows",
+          "check": "brief 'References' and layout sections; `ui-reviewer` balance line; Daniel's eyes on the mockup"
         }
       ],
       "tickets": [
@@ -876,7 +884,7 @@
         "docs/product/preferences/ui.md"
       ],
       "evidence": [],
-      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged."
+      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged. 2026-11-04 later: Daniel's layout feedback on the first retro mockup added two criteria (no own-name box, retro-style layout with balanced negative space, simple turn ring). D2 (portrait layout change) is moot once the own-name box is gone. Daniel also said (2026-11-04): many of these games already exist or have similar games; find references and use them if struggling - the designer finds a real reference per game."
     }
   ],
   "tickets": {
