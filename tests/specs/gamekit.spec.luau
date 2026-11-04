@@ -29,7 +29,26 @@ local ALLOW: { [string]: { string } } = {
 	SpellVolley = { "game-copy", "asset-sheet", "sprites-exist", "no-emoji" },
 }
 
+-- The rows as they stood when the kit landed (2026-11-04). ALLOW may only shrink inside this table: an item added to a row, or a
+-- new row, fails the spec. Never edit this table to make a spec pass; it is frozen (and its size is checked below).
+local BASELINE: { [string]: { string } } = {
+	BasketToss = { "game-copy", "asset-sheet", "sprites-exist", "no-tweenservice" },
+	BrickBuddies = { "asset-sheet", "sprites-exist" },
+	MountainRacers = { "game-copy", "asset-sheet", "sprites-exist", "no-raw-colours", "no-tweenservice", "no-emoji" },
+	RunEscape = { "game-copy", "asset-sheet", "sprites-exist", "no-tweenservice" },
+	SnackDrop = { "game-copy", "layout-row", "asset-sheet", "sprites-exist", "no-ui-button", "no-raw-colours", "no-tweenservice", "no-emoji" },
+	Snake = { "game-copy", "asset-sheet", "sprites-exist", "sfx-names", "no-raw-colours", "no-tweenservice" },
+	SpellVolley = { "game-copy", "asset-sheet", "sprites-exist", "no-emoji" },
+}
+local BASELINE_ITEMS = 34 -- items in BASELINE
+
 local EXISTING_SEVEN = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "SpellVolley", "BrickBuddies" }
+
+-- What to do about a missing item, printed with the failure (the rest is in docs/ui/new-arcade-game-checklist.md).
+local HINTS: { [string]: string } = {
+	["sprites-exist"] = 'every GameArt call must name a sheet and rect that exist, as literals or through a local SHEET = "<sheet>" constant, and the file must draw from its own sheet (named like the game, first letter lower case): a game copied from _Template.luau renames SHEET, GAME_TYPE and COPY and adds the sheet to art/games/manifest.json',
+	["asset-sheet"] = "add a sheet named like the game (first letter lower case) with the rects hero, target, hazard, effect to art/games/manifest.json and GameAssetData",
+}
 
 local HERO_ROLES = { "hero", "target", "hazard", "effect" } -- rect names a new game's own sheet must hold
 local MIN_SFX = 3 -- distinct Sfx names a new game plays
@@ -76,6 +95,21 @@ local function withoutColors(source: string): string
 		end
 	end
 	return table.concat(out, "\n")
+end
+
+-- Every GameArt call that names a sprite: GameArt.sprite(parent, "sheet", "rect", ...) or GameArt.sprite(parent, SHEET, "rect", ...)
+-- where SHEET is a `local SHEET = "sheetName"` at the top of the file. A name that is neither a literal nor such a constant comes
+-- back with sheet = nil, which the audit counts as a miss.
+local function spriteCalls(source: string): { { sheet: string?, name: string } }
+	local constants = {}
+	for name, value in string.gmatch("\n" .. source, '\nlocal ([%w_]+) = "(%w+)"') do
+		constants[name] = value
+	end
+	local calls = {}
+	for quote, sheet, name in string.gmatch(source, 'GameArt%.%w+%([^,\n]+,%s*(["]?)([%w_]+)%1%s*,%s*"(%w+)"') do
+		table.insert(calls, { sheet = if quote == '"' then sheet else constants[sheet], name = name })
+	end
+	return calls
 end
 
 local function hasEmoji(text: string): boolean
@@ -200,12 +234,12 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 				return true -- 'client-module' already reports a missing file
 			end
 			local own = false
-			for sheet, name in string.gmatch(source, 'GameArt%.%w+%([^,\n]+,%s*"(%w+)"%s*,%s*"(%w+)"') do
-				local s = env.sheets[sheet]
-				if not s or not s.rects[name] then
-					return false
+			for _, call in spriteCalls(source) do
+				local s = call.sheet and env.sheets[call.sheet]
+				if not s or not s.rects[call.name] then
+					return false -- an unknown sheet, an unknown rect, or a sheet name the audit cannot resolve
 				end
-				own = own or sheet == lowerFirst(g)
+				own = own or call.sheet == lowerFirst(g)
 			end
 			return own -- the game draws from its own sheet at least once
 		end,
@@ -388,6 +422,25 @@ return function(t)
 		end
 	end)
 
+	t.test("the ratchet may not grow", function()
+		local baselineCount, allowCount = 0, 0
+		for _, items in BASELINE do
+			baselineCount += #items
+		end
+		t.equal("the frozen baseline still holds its 34 items", baselineCount, BASELINE_ITEMS)
+		for g, items in ALLOW do
+			local base = set(BASELINE[g] or {})
+			for _, id in items do
+				allowCount += 1
+				t.check(
+					("the ratchet may not grow: %s may not be allowed to miss '%s' (it was not in the 2026-11-04 baseline)"):format(g, id),
+					base[id] == true
+				)
+			end
+		end
+		t.check("the allow-list is no longer than the baseline", allowCount <= BASELINE_ITEMS)
+	end)
+
 	t.test("every arcade game is checked against the kit", function()
 		local arcade = {}
 		for g in real.names do
@@ -406,7 +459,7 @@ return function(t)
 			local allowed = set(ALLOW[g] or {})
 			local found = set(missing)
 			for _, id in missing do
-				t.check(("%s misses kit item '%s' (docs/ui/new-arcade-game-checklist.md)"):format(g, id), allowed[id] == true)
+				t.check(("%s misses kit item '%s' (%s)"):format(g, id, HINTS[id] or "docs/ui/new-arcade-game-checklist.md"), allowed[id] == true)
 			end
 			for id in allowed do
 				t.check(("%s now meets '%s': delete it from its ALLOW row (the list only shrinks)"):format(g, id), found[id] == true)
@@ -444,7 +497,11 @@ return function(t)
 			local env = table.clone(real)
 			env.files = table.clone(files)
 			env.files["src/client/Games/TemplateGame.luau"] = source
-			for _, id in { "no-ui-button", "no-raw-colours", "no-tweenservice", "no-emoji", "text-size", "blink-rate" } do
+			env.sheets = table.clone(real.sheets)
+			env.sheets.templateGame = { rects = { hero = {}, target = {}, hazard = {}, effect = {} } } -- the sheet a copy would add
+			for _, id in
+				{ "no-ui-button", "no-raw-colours", "no-tweenservice", "no-emoji", "text-size", "blink-rate", "sprites-exist", "sfx-names", "asset-sheet" }
+			do
 				local item
 				for _, it in ITEMS do
 					if it.id == id then
@@ -465,8 +522,9 @@ local COLORS = {
 	glow = Color3.new(1, 1, 1),
 }
 -- Color3.fromRGB(1, 2, 3) and UI.button( and TweenService in a comment are fine
+local SHEET = "zedBlast"
 local function draw(field, GameArt, GameFx, Sfx, UI)
-	GameArt.sprite(field, "zedBlast", "hero")
+	GameArt.sprite(field, SHEET, "hero")
 	GameArt.sprite(field, "common", "star")
 	Sfx.play("Point")
 	Sfx.play("Collect")
@@ -592,6 +650,24 @@ end
 				t.deepEqual("only '" .. item.id .. "' is missing", audit("ZedBlast", env), { item.id })
 			end
 		end
+	end)
+
+	t.test("sprites named through a SHEET constant are checked too", function()
+		local typo = fixture()
+		typo.files[CLIENT_PATH] = GOOD_CLIENT .. '\nGameArt.sprite(field, SHEET, "heroo")\n'
+		t.deepEqual("a mistyped rect behind the constant is caught", audit("ZedBlast", typo), { "sprites-exist" })
+		local unknown = fixture()
+		unknown.files[CLIENT_PATH] = GOOD_CLIENT .. '\nGameArt.sprite(field, OTHER_SHEET, "hero")\n'
+		t.deepEqual("a sheet name the audit cannot resolve is a miss", audit("ZedBlast", unknown), { "sprites-exist" })
+		local good = fixture()
+		good.files[CLIENT_PATH] = GOOD_CLIENT .. '\nGameArt.setSprite(field, SHEET, "effect")\n'
+		t.deepEqual("a good call through the constant passes", audit("ZedBlast", good), {})
+		local onlyConstant = fixture()
+		onlyConstant.files[CLIENT_PATH] = (string.gsub(GOOD_CLIENT, 'GameArt%.sprite%(field, "common", "star"%)\n', ""))
+		t.deepEqual("the constant form alone counts as drawing from the game's own sheet", audit("ZedBlast", onlyConstant), {})
+		local noOwn = fixture()
+		noOwn.files[CLIENT_PATH] = (string.gsub(GOOD_CLIENT, 'GameArt%.sprite%(field, SHEET, "hero"%)', 'GameArt.sprite(field, "common", "star")'))
+		t.deepEqual("drawing only from the shared sheet is a miss", audit("ZedBlast", noOwn), { "sprites-exist" })
 	end)
 
 	t.test("the source rules read code, not comments, and allow a COLORS table", function()

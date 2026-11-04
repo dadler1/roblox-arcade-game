@@ -45,3 +45,16 @@ Mutation sanity done by hand: removing `"no-emoji"` from the allow-list rows mad
 3. Kit rows in the `game-designer` card spec template (plan section 4, item 5).
 4. Other docs that still say "R1 to R10": `docs/design-review-lens.md`, `docs/product/preferences/ui.md`, `docs/product/verifier-brief.md`, `docs/quality-lessons/ui-designer.md`.
 5. After K2: switch the template's pills and stage to `GameHud` and the shared backdrop (comments mark the places).
+
+## Fixes after the Risk-high review (docs/reviews/arcade-kit-code.md)
+
+| Finding | Fix | Check |
+| --- | --- | --- |
+| Major 1: markers did not pin send versus step order | `replaycontract.spec` markers now include `Sim.step(`, `Sim.new(`, `Sim.newGame(`, `Sim.schedule(`, `Sim.shoot(`, `Sim.clampToFloor(`, `Gen.generate(` and the `math.floor(t * C.TickRate)` target line; re-recorded; tool test that moving the insert below the step changes the markers; a test that Run and Escape and Mountain Racers record the insert before the step | `lune run tests/run replaycontract`: 77 checks |
+| Major 2: `sprites-exist` ignored the `SHEET` constant | the audit resolves `local NAME = "sheet"` constants; unresolved names are a miss; a failure prints a hint for a template copy; the template is self-checked for `sprites-exist`, `sfx-names` and `asset-sheet` against a fixture sheet; drop cases for a mistyped rect behind the constant, an unresolved sheet name and the constant-only form | `lune run tests/run gamekit`: 257 checks |
+| Minor: allow-list could grow | frozen `BASELINE` (34 items); `ALLOW` must be a subset; checked by hand that adding an item to Snake's row fails | same |
+| Minor: checklist A1/A2 claimed more than the spec checks | reworded to "file exists, shape checked by hand"; A11 says the constant form is resolved; section F explains `BASELINE` | doc |
+| Minor: template tunables, destroy check, device | `Config.GameShell.ArcadeSendHz = 30` (one line in `Config.luau`), read by the template; `alive` flag plus `IsDescendantOf(game)`; intro device from `UserInputService` | spec self-check, `scripts/check.sh` |
+| Minor: no plan row for the score-equality half | row added to the pack's Test plan (L4, Studio, verifier lane, not run) | pack |
+
+Skipped as instructed: a sixth replay-game contract (noted in the pack's Hand-off as outstanding), the retro wording of the template (R-0033), the StationService rate limit (the PO logs it).

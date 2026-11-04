@@ -1030,6 +1030,7 @@ Config.GameShell = {
 	ConfirmGuard = 0.4, -- a second tap sooner than this is ignored: a double tap is not a confirm
 	UrgentSeconds = 5, -- the turn ring goes red and ticks in the last seconds of your own turn
 	MaxFlashHz = 3, -- nothing on a game screen blinks faster (WCAG 2.3.1)
+	ArcadeSendHz = 30, -- live arcade input (ctx.sendArcade) goes out at most this often; the server does not enforce it yet
 	TurnBulbs = 10, -- bulbs in a turn ring
 	TrailDots = 8, -- pooled trail dots per ball
 	PanelRadius = 16, -- the tablet's cabinet panel

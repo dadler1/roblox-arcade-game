@@ -14,6 +14,7 @@
 --   * the message shape for ctx.send / ctx.sendArcade and the 30 Hz limit (see sendLive)
 
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
@@ -36,7 +37,7 @@ local COLORS = {
 }
 
 local ROUND_SECONDS = 60 -- REPLACE: a Config.<GameType> value (tunables never live in the screen)
-local SEND_GAP = 1 / 30 -- seconds: live input goes out at most 30 times a second
+local SEND_GAP = 1 / Config.GameShell.ArcadeSendHz -- seconds: live input goes out at most ArcadeSendHz (30) times a second
 local COMBO_FROM = 3 -- REPLACE: a combo shows only where it suits the game (Daniel, 2026-11-04)
 
 return {
@@ -89,7 +90,7 @@ return {
 		})
 
 		local score, combo, timeLeft, lastSend = 0, 0, ROUND_SECONDS, 0
-		local running, finished = false, false
+		local running, finished, alive = false, false, true -- alive: false once destroy ran, so delayed callbacks do nothing
 
 		-- ctx.send is the reliable event (a result, a turn, "done"); ctx.sendArcade is the unreliable live channel (a paddle
 		-- position). Both carry a plain table the server validates. Live input goes through sendLive, at most 30 Hz.
@@ -116,7 +117,7 @@ return {
 			end
 			GameFx.tween(hero, 0.12, { Size = UDim2.fromOffset(72, 72) }) -- a pop on contact; reduced motion jumps to the end
 			task.delay(0.12, function()
-				if hero.Parent then
+				if alive and hero:IsDescendantOf(game) then
 					GameFx.tween(hero, 0.12, { Size = UDim2.fromOffset(64, 64) })
 				end
 			end)
@@ -159,7 +160,9 @@ return {
 
 		shell:setFooter(copy.footer or "") -- REPLACE: the controls line and the ticket rate, built from Config.Payouts[GAME_TYPE]
 		shell:setStatus(copy.intro)
-		shell:intro({ device = "touch" }, function()
+		-- the pictograms follow the device the player is using (GameCopy.pictos knows "touch" and "keys")
+		local device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys"
+		shell:intro({ device = device }, function()
 			running = true
 		end)
 
@@ -174,6 +177,7 @@ return {
 				end
 			end,
 			destroy = function()
+				alive = false
 				conn:Disconnect()
 			end,
 		}

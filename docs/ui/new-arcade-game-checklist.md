@@ -10,8 +10,8 @@ Read with: `docs/ui/arcade-game-style.md` (the look), `docs/ui/games-ui-overhaul
 
 | # | Item | Where | Spec id |
 | --- | --- | --- | --- |
-| A1 | Server module `new(ctx)`, `start`, `input`, `leave`, `destroy` (and `arcadeInput` for live games) | `src/server/Games/<GameType>.luau` | `server-module` |
-| A2 | Client screen `mount(shell, ctx)` returning `onState` and `destroy` | `src/client/Games/<GameType>.luau` (copy `_Template.luau`) | `client-module` |
+| A1 | Server module file exists. The spec checks only that the file exists; the shape (`new(ctx)`, `start`, `input`, `leave`, `destroy`, and `arcadeInput` for live games) is checked by hand in the code review | `src/server/Games/<GameType>.luau` | `server-module` |
+| A2 | Client screen file exists. The spec checks only that the file exists; `mount(shell, ctx)` returning `onState` and `destroy` is checked by hand in the code review | `src/client/Games/<GameType>.luau` (copy `_Template.luau`) | `client-module` |
 | A3 | Registered with the stations | `StationService.GameModules` | `station-table` |
 | A4 | Registered with the screens | `GameUIs` in `src/client/Main.client.luau` | `screen-table` |
 | A5 | Config rows: name, seats, payout | `Config.GameNames`, `Config.SeatsRequired`, `Config.Payouts` | `config-rows` |
@@ -20,7 +20,7 @@ Read with: `docs/ui/arcade-game-style.md` (the look), `docs/ui/games-ui-overhaul
 | A8 | Identity colour, a token of the palette; it is also the cabinet marquee | `VenuePalette.GameColors[<GameType>]` (`UI.GameColors` reads it) | `identity-colour` |
 | A9 | Layout family (not `board`) and the play minimum on short, narrow and wide | `GameLayout` (`GAMES` row and `MinPlay`) | `layout-row` |
 | A10 | The game's own asset sheet, named like the game with a lower-case first letter, with the rects `hero`, `target`, `hazard` and `effect` | `art/games/manifest.json`, drawn by `scripts/art`, ids in `GameAssetData` | `asset-sheet` |
-| A11 | Every sprite the file names exists, and the file draws from its own sheet | `GameArt.sprite(..., "<sheet>", "<rect>")` | `sprites-exist` |
+| A11 | Every sprite the file names exists, and the file draws from its own sheet. The sheet may be a string literal or a `local SHEET = "<sheet>"` constant (the spec resolves it); any other form is a miss | `GameArt.sprite(..., "<sheet>", "<rect>")` | `sprites-exist` |
 | A12 | Sounds: at least three different `Sfx.play("<Name>")` events (score, fail, win or similar), every name one that `Sfx.luau` has | `src/client/Sfx.luau` (new sounds: Pro Sound Effects or Daily Sounds only) | `sfx-names` |
 
 A game file in `src/client/Games` or `src/server/Games` whose name is not in `Config.GameNames` also fails the spec.
@@ -63,4 +63,4 @@ A game file in `src/client/Games` or `src/server/Games` whose name is not in `Co
 
 ## F. Deleting a row from the ratchet
 
-When a slice brings a game up to the kit, delete that game's `ALLOW` row in `tests/specs/gamekit.spec.luau` in the same commit. The spec fails when a listed item now passes, so the list can only shrink, and when a game misses an item that is not listed, so it cannot regress.
+When a slice brings a game up to the kit, delete that game's `ALLOW` row in `tests/specs/gamekit.spec.luau` in the same commit. The spec fails when a listed item now passes, so the list shrinks; when a game misses an item that is not listed, so it cannot regress; and when a row holds an item that the frozen `BASELINE` table (the rows of 2026-11-04) does not, so the list cannot grow. Never edit `BASELINE` to make a spec pass.

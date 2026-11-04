@@ -35,10 +35,13 @@ local CONTRACT: { [string]: Entry } = {
 			"local PROGRESS_INTERVAL = 0.3",
 			"local function report(payload: any)",
 			"ctx.send(payload)",
+			"lastStepAte = Sim.step(s, turn)",
 			"report({ turn = { step = s.step, dir = s.dir } })",
+			"lastStepAte = Sim.step(s, dir)",
 			"report({ turn = { step = s.step, dir = s.dir } })",
 			"report({ done = s.step })",
 			"report({ progress = s.step - 1 })",
+			"local newSim = Sim.new(data.seed)",
 		},
 		hashes = {
 			["Config.Payouts.Snake"] = "a823d5cf3ae670f51b872fdd23aeddaf418cae75548f8cbd8e553eb2e8174c3b",
@@ -56,10 +59,12 @@ local CONTRACT: { [string]: Entry } = {
 			"local Sim = require(Shared.Sim.SnackDrop)",
 			"local SEND_EVERY = 0.25",
 			"ctx.send({ forfeit = true })",
+			"pos = Sim.clampToFloor(pos + dir * C.PlayerSpeed * dt)",
 			"table.insert(pending, { t, pos.X, pos.Y })",
 			"ctx.send({ samples = pending })",
 			"ctx.send({ samples = pending })",
 			"ctx.send({ done = true })",
+			"local sched = Sim.schedule(data.seed)",
 		},
 		hashes = {
 			["Config.Payouts.SnackDrop"] = "f6c0aeb7083fa4b72368a41847fcc55a3369e6debb068f067f68db89cfb33a5e",
@@ -75,8 +80,10 @@ local CONTRACT: { [string]: Entry } = {
 		configKeys = { "BasketToss" },
 		markers = {
 			"local Sim = require(Shared.Sim.BasketToss)",
+			"local shot = Sim.shoot(g, t, aim, power)",
 			"ctx.send({ shot = { t, shot.angle, shot.power } })",
 			"ctx.send({ done = true })",
+			"round = Sim.newGame(data.seed)",
 		},
 		hashes = {
 			["Config.BasketToss"] = "e5df7e93098b4f89b90b036bcdc3eb893d77c58d47648c03a56a305f4a28a2cd",
@@ -94,10 +101,14 @@ local CONTRACT: { [string]: Entry } = {
 			"local Gen = require(Shared.Sim.RunEscapeGen)",
 			"local Sim = require(Shared.Sim.RunEscape)",
 			"local SEND_EVERY = 0.25",
+			"local level = Gen.generate(ctx.seed or 1)",
 			"local payload: any = { inputs = pending }",
 			"payload.done = true",
 			"ctx.send(payload)",
+			"local target = math.min(math.floor(t * C.TickRate), Sim.RoundTicks)",
 			"table.insert(pending, { s.tick + 1, bits })",
+			"for _, e in Sim.step(s, bits) do",
+			"state = Sim.new(level)",
 		},
 		hashes = {
 			["Config.Payouts.RunEscape"] = "c650fa8fc47ef20349e3fe8f7f0780d8b2909098d3efdcc50e0930418c0adc5e",
@@ -118,8 +129,12 @@ local CONTRACT: { [string]: Entry } = {
 			"local Gen = require(Shared.Sim.RacerTrackGen)",
 			"local Sim = require(Shared.Sim.Racer)",
 			"local SEND_EVERY = 0.1",
+			"local track = Gen.generate(ctx.seed or 1)",
+			"local target = math.min(math.floor(t * C.TickRate), Sim.LimitTicks)",
 			"table.insert(pending, { c.tick + 1, b })",
+			"for _, e in Sim.step(c, b) do",
 			"ctx.send({ inputs = pending, upTo = c.tick })",
+			"car = Sim.new(track)",
 		},
 		hashes = {
 			["Config.MountainRacers"] = "d7dc223372109424306bdaf240f4a70e2a3d96fd0669ec95d62244d572de1662",
@@ -155,6 +170,16 @@ local MARKER_PATTERNS = {
 	"^table%.insert%(pending",
 	"^local SEND_EVERY",
 	"^local PROGRESS_INTERVAL",
+	-- The calls that advance or start the client's sim, so file order also pins the order of a send against a step (a
+	-- reported input must be tagged with the tick BEFORE the step runs). Render reads (Sim.hoopX, Sim.moverAt) are not markers.
+	"Sim%.step%(",
+	"Sim%.new%(",
+	"Sim%.newGame%(",
+	"Sim%.schedule%(",
+	"Sim%.shoot%(",
+	"Sim%.clampToFloor%(",
+	"Gen%.generate%(",
+	"math%.floor%(t %* C%.TickRate%)", -- how many ticks the client runs
 }
 
 local function markers(source: string): { string }
@@ -266,6 +291,58 @@ return function(t)
 		local extra = base .. "ctx.sendArcade({ x = 1 })\n"
 		t.equal("a new send is seen", #markers(extra), 3)
 		t.check("a commented-out send is not a marker", #markers("-- ctx.send({ x = 1 })\n") == 0)
+	end)
+
+	t.test("moving a send past a sim step changes the markers", function()
+		-- The shape of Run and Escape's loop: the input is tagged with the tick it will run on, then the sim steps.
+		local before = table.concat({
+			"for _ = 1, 3 do",
+			"\ttable.insert(pending, { s.tick + 1, bits })",
+			"\tfor _, e in Sim.step(s, bits) do",
+			"\t\tSfx.play('Point')",
+			"\tend",
+			"end",
+		}, "\n")
+		local after = table.concat({
+			"for _ = 1, 3 do",
+			"\tfor _, e in Sim.step(s, bits) do",
+			"\t\tSfx.play('Point')",
+			"\tend",
+			"\ttable.insert(pending, { s.tick + 1, bits })",
+			"end",
+		}, "\n")
+		t.deepEqual(
+			"the step is a marker, and the sound is not",
+			markers(before),
+			{ "table.insert(pending, { s.tick + 1, bits })", "for _, e in Sim.step(s, bits) do" }
+		)
+		t.check("the reordered loop reads differently", table.concat(markers(before), "|") ~= table.concat(markers(after), "|"))
+		t.deepEqual("a sound added between them changes nothing", markers(before .. "\n-- x"), markers(before))
+	end)
+
+	t.test("every game records the calls that advance its sim, in order", function()
+		-- Run and Escape and Mountain Racers tag an input with the tick it will run on, so the insert must come before the step.
+		for _, game in { "RunEscape", "MountainRacers" } do
+			local insertAt, stepAt
+			for i, line in CONTRACT[game].markers do
+				if string.find(line, "table.insert(pending", 1, true) and not insertAt then
+					insertAt = i
+				elseif string.find(line, "Sim.step(", 1, true) and not stepAt then
+					stepAt = i
+				end
+			end
+			t.check(game .. ": the markers hold the insert and the step", insertAt ~= nil and stepAt ~= nil)
+			t.check(game .. ": the input is recorded before the sim steps", insertAt ~= nil and stepAt ~= nil and insertAt < stepAt)
+		end
+		for _, game in GAMES do
+			local advances = false
+			for _, line in CONTRACT[game].markers do
+				if string.find(line, "Sim.", 1, true) and not string.find(line, "require", 1, true) then
+					advances = true
+				end
+			end
+			t.check(game .. ": a sim-advancing call is recorded", advances)
+		end
 	end)
 
 	t.test("the canonical form does not depend on key order", function()
