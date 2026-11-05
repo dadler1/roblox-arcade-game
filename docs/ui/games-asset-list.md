@@ -47,19 +47,29 @@ Sprite names are the keys of `GameAssets.sprite(sheet, name)`. Rects are in `Gam
 | `backdropNight` (256x128) | 100695799976960 | Ink to Plum sky with stars and a skyline | far layer of arcade fields |
 | `floorGrid` (128x64) | 114987893754720 | lit-edge floor grid | near layer of arcade fields |
 
-### ART2 sheets (arcade games refresh, drawn 2026-11-04; NOT uploaded yet, awaiting Daniel's approval of `art/games/arcade2_preview.jpg`)
+### ART3 retro sheets (ticket arcade-retro-art, drawn 2026-11-05; NOT uploaded yet, awaiting Daniel's approval of the contact sheets)
 
-Seven new sheets, so the ids above stay valid. No asset id yet: `GameAssetData.luau` is regenerated only after the upload (`gameassets.spec` fails on a sheet with no id). Rebuild with `python scripts/art/make_sheets.py hud2 snake2 snacks2 toss2 runner2 racers2 balls2`.
+Daniel reversed the sticker style on 2026-11-04 (R-0033): the arcade games are classic retro pixel art, the v9 mockup is the target. ART2 (`f47ed4e`) and its sheets are superseded; the older sticker sheets above stay in use until the new ids are wired, then are removed from the `GameAssets` mapping.
 
-| Sheet | Sprites (rect size) | For |
+**Pixel rules.** 1 AP (art pixel) = 3 px; every sprite is drawn on the AP grid and saved with each AP baked to a 3 x 3 px block, so every size is a multiple of 3. Show them with `ResampleMode = Pixelated` and sizes that are multiples of 3 px. The palette is the 16 tokens of `docs/ui/arcade-retro-style.md` (Void, Night, Plum, Blue, Cyan, Lime, Sun, Orange, Red, Pink, Violet, Peach, Paper, Steel, Brown, Forest) plus mixes toward Void or Paper for shading and dim stage tiles; at most 3 hues per sprite. Slabs (keycaps, tabs, frames, cards) have a 1 AP Void outline, a lit top-left edge, a shaded bottom-right edge and a hard 1 AP shadow; object sprites are shaded by palette steps with their own Void pixels (eyes, holes, seams). Stage tiles are already 30 to 45 percent dimmer than the field, so screens place them without tinting. Object sprites are 8 x 8 AP (24 px) unless the name carries a size; digits are Paper with a Void shadow and take a tint.
+
+Build: `python scripts/art/make_sheets.py retro` (Pillow venv, see above) writes the sheets `art/games/r*.png`, the 9-slice pictures `img_*.png`, the contact sheets `art/games/*_preview.jpg` (`retro_preview.jpg` = everything stacked, `rscenes_preview.jpg` = the seven screens assembled from the assets at 1:1) and the staging manifest `art/games/retro_manifest.json`. The old `manifest.json` is not touched, so `gameassets.spec` keeps passing. After Daniel approves and the uploads have ids in `ids.json`: `python scripts/art/make_sheets.py retro --register`, then `python scripts/art/gen_gameassets.py`.
+
+| Sheet | Sprites (AP size) | For |
 | --- | --- | --- |
-| `hud2` | plateScore, plateTime, plateLevel, plateCombo (160x56: coloured plate, pictogram badge, dark number window; label and number are code), bulbRingOn, bulbRingOff (96, near white, tint with ImageColor3) | K2 `GameHud`, turn ring |
-| `snake2` | headUp, headDown, headLeft, headRight, bodyCorner (elbow), tailCurve, goldGlow | Snake |
-| `snacks2` | basket, stunRing, warnRing, stageNight (256x128, no outline) | Snack Drop |
-| `toss2` | swish1, swish2, swish3 (hoop with net frames), crowd (384x64), flameTrail (96x64, points left) | Basket Toss |
-| `runner2` | doorOpen, doorHalf, doorShut, dustPuff, stageRun (256x128) | Run and Escape |
-| `racers2` | skyDusk (256x128), roadStrip (256x64, tiles sideways), speedLines (192x96, white, tintable), boostChevrons, finishBanner (256x96, no text) | Mountain Racers |
-| `balls2` | trailDot1 to trailDot5 (Cream, Sun, Orange, Coral, Magenta), smashStar, levelCard (256x112, empty panel for the text) | Brick Buddies, Bagel Tennis |
+| `rhud` | stat icons iStar iClock iFlame iCrown iBolt iCar iTrophy iHeart iPadCyan iPadRed iFlag iTick iX (7x7); hand, arrowR (8x8); x5, plus; pad icons padBolt padJump padLeft padRight padMove (16x16); burst (21x21), sparkle; digits d0 to d9, dPlus, dTimes, dColon, dDash, dBang (6x8); bulbOn, bulbOff, bulbOffDim (3x3); keycaps padUp/Hover/Down (35x20, cyan), leaveUp/Hover/Down (11x11, red with X) | every game: HUD strips, pads, Leave, callouts, turn ring bulbs |
+| `rsnake` | headR/D/L/U, tailR/D/L/U, bodyA, bodyB, apple, orange, cherry, grape, starFruit, goldApple, goldGlow (12x12), wallBlock and wallBlockMoss (4x4), stage: grassA, grassB (dim), bush, tree, mush, flower, rock | Snake |
+| `rsnacks` | donut, cookie, cupcake, pizza, icecream, donutGolden, bowling, stunSpark, warn, mower (16x8), basket and basketStun (16x8), stage: wallStripe, floorA, floorB | Snack Drop |
+| `rtoss` | hoop, hoopSwish1/2/3 (16x8 to 16x11), backboard (18x14), ball, ballSmall (5x5), flameTrail, stage: netTile, woodA, woodB, crowd | Basket Toss |
+| `rrunner` | stand, run1, run2, jump, bonk, token1/2/3, crusher, droneBlue, droneRed, doorOpen, doorHalf, doorShut, checkpoint, platform, dustPuff, stage: moonA, moonB, crater, planet (16x16), ridge (56x15), stars (64x24) | Run and Escape |
+| `rracers` | carRed, carCyan, carLime, carViolet, crash, boost, exhaust, pine, post, rock, kerbA, kerbB, roadDash, finishBanner (24x4), stage: grassBandA/B, hills, pineDim | Mountain Racers |
+| `rbricks` | brickRed, Orange, Yellow, Green, Cyan, Pink, Violet (8x4), brickSteel, brickSteelHit, brickBoom, brickWide (16x4), ball (3x3), paddleCyan, paddleRed (16x3), trail1 to trail5, smashStar (15x15), shard, stage: wallRed ... wallViolet (dim bricks) | Brick Buddies |
+| `rbagel` | bagel, bagelSesame, paddleCyanH/RedH (16x3), paddleCyanV/RedV (3x16), smashStar, hitSpark, centerDash, cornerMark, goalSlotL/R (3x16), creaseL/R (12x25), stage: tableTile | Bagel Tennis |
+| `rframes` | coinDoor (14x10), gaugeTile, gaugeTileDim (6x1, tile it along the racing rig rail), rivet | station parts that are not stretched |
+
+9-slice pictures (name, size in AP, slice borders in AP l/t/r/b): `frameCabinet` (15x5, 7/2/7/2), `frameCabinetTall` (15x11, 7/2/7/8, portrait base with the coin door), `frameHoop`, `frameRig` (4 AP rail), `frameTable` (3 AP wood rim), each cabinet and rig frame with a matching `...Stripe` image (grey, tint with ImageColor3 to the identity colour); strips `barTop`, `barBottom` (13 AP tall), tabs `tabTopL/R`, `tabBottomL/R` (cut corner), `introCard`, `ribbon` (tint), `ringFrame`, and the keycap family `keyPrimary`, `keyQuiet`, `keyClose` each Up, Hover, Down (15x15, slice 5/7/5/6). The slice rects are in px in `retro_manifest.json`.
+
+Not decided here: the retro palette names Plum, Steel and Sun clash with different `VenuePalette` values, so the 16 hexes live in `scripts/art/retrolib.py` and `docs/ui/arcade-retro-style.md` for now (open item for the PO).
 
 ## Per game: which art, and how far it is applied
 

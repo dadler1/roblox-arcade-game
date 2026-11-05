@@ -68,11 +68,11 @@ Mockup v9 (`docs/ui/arcade-hud-juice.html`, brief `docs/ui/arcade-hud-juice.md`,
 - The older sticker sprites (ART2, `f47ed4e`) and sticker sheets are superseded; new sprites are pixel art in the v9 style.
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done (2026-11-05, owner `arcade-retro-art`): the pixel generator (`scripts/art/retrolib.py`, `retro_sprites.py`, `retro_contact.py`, `retro_scenes.py`; `make_sheets.py retro`) and the drawn set: 9 sheets (`rhud`, `rsnake`, `rsnacks`, `rtoss`, `rrunner`, `rracers`, `rbricks`, `rbagel`, `rframes`, about 190 sprites) and 26 nine-slice pictures (4 station frames plus stripe layers, strips, tabs, intro card, ribbon, ring frame, keycap family), plus the digit strip. Contact sheets for Daniel: `art/games/retro_preview.jpg` (everything), per sheet `art/games/r*_preview.jpg`, `art/games/rimages_preview.jpg`, and `art/games/rscenes_preview.jpg` (the seven 708 x 309 screens assembled from the assets at 1:1). `gameassets` spec passes (30 checks). The sheet list and the build steps are in `docs/ui/games-asset-list.md` (ART3 section). The new sheets sit in the staging file `art/games/retro_manifest.json`, not in `manifest.json`, so nothing needs an id yet.
+- Unverified: Daniel has not approved the sheets; nothing is uploaded or wired (no Studio use, no lock taken); the sprites have not been seen in a real screen, only in the assembly check; 9-slice stretch of the frames and `ResampleMode = Pixelated` are not tested in Studio.
+- Files held: released after the commit.
+- Next session needs: after approval, upload under the lock (`rsnake` ... `rframes` sheets and the `img_*.png` files, about 35 uploads; `upload_image` per file), put the ids in `art/games/ids.json`, run `python scripts/art/make_sheets.py retro --register` then `python scripts/art/gen_gameassets.py`, then remove the old sticker sheets from the `GameAssets` mapping once the screens use the new ids.
+- Outstanding items: (1) the superseded ART2 leftovers `art/games/*2.png`, `*2_preview.jpg`, `arcade2_preview.jpg` (15 untracked files) were NOT deleted: the permission classifier blocked `rm`, delete them by hand or allow it; (2) the retro palette names Plum, Steel and Sun clash with different `VenuePalette` values, so the 16 hexes are in `retrolib.py` only; the PO decides if they get their own table; (3) bulk import of the uploads to the group stays a `Daniel:` card.
 
 ## Verdict
 Ready to dispatch when Daniel says go. Order and groups are in `docs/product/progress.md`.

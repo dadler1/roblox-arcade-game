@@ -1,8 +1,14 @@
-"""Builds every game-art sheet into art/games/<sheet>.png and a manifest art/games/manifest.json.
+"""Builds the game-art sheets into art/games/.
 
-usage: python scripts/art/make_sheets.py [sheet ...]   (default: all)
-Sheets are modules named sheet_<name>.py with build() -> (PIL image, [names row-major], columns).
-Needs Pillow (a venv: python -m venv v; v/Scripts/pip install Pillow).
+usage:
+  python scripts/art/make_sheets.py retro            the retro arcade set (ticket arcade-retro-art): sheets r*.png, 9-slice images
+                                                    img_*.png, contact sheets *_preview.jpg and retro_manifest.json (staging)
+  python scripts/art/make_sheets.py retro --register after Daniel approved and the upload ids are in ids.json: merge retro_manifest.json
+                                                    into manifest.json (then run gen_gameassets.py)
+  python scripts/art/make_sheets.py [sheet ...]     the older sticker sheets (common, boards, balls, snake, snacks, runner, racers, images)
+
+Old sticker sheets are modules named sheet_<name>.py with build() -> (PIL image, [names row-major], columns), or entries of
+arcade_sprites.SHEETS. Needs Pillow (a venv: python -m venv v; v/Scripts/pip install Pillow).
 """
 import importlib
 import json
@@ -12,11 +18,77 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, "..", "..", "art", "games")
-ART2 = ["hud2", "snake2", "snacks2", "toss2", "runner2", "racers2", "balls2"]
-ALL = ["common", "boards", "balls", "snake", "snacks", "runner", "racers", "hud2", "snake2", "snacks2", "toss2", "runner2", "racers2", "balls2"]
+ALL = ["common", "boards", "balls", "snake", "snacks", "runner", "racers"]
+
+
+def retro(register=False):
+    from PIL import Image
+
+    import retro_contact
+    import retro_sprites
+    from retrolib import AP, sheet_pack
+
+    os.makedirs(OUT, exist_ok=True)
+    staged_path = os.path.join(OUT, "retro_manifest.json")
+    if register:
+        with open(staged_path, encoding="utf-8") as f:
+            staged = json.load(f)
+        mpath = os.path.join(OUT, "manifest.json")
+        with open(mpath, encoding="utf-8") as f:
+            manifest = json.load(f)
+        images = manifest.setdefault("images", {})
+        for name, info in staged.items():
+            if name == "images":
+                images.update(info)
+            else:
+                manifest[name] = info
+        with open(mpath, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=1)
+        print("registered", len(staged) - 1, "sheets and", len(staged.get("images", {})), "images into manifest.json")
+        return
+
+    staged = {}
+    contact_parts = []
+    for name, build in retro_sprites.SHEETS.items():
+        entries = build()
+        img, rects = sheet_pack(entries)
+        img.save(os.path.join(OUT, name + ".png"))
+        staged[name] = {"size": list(img.size), "rects": rects}
+        cs = retro_contact.contact(name, entries)
+        cs.convert("RGB").save(os.path.join(OUT, name + "_preview.jpg"), quality=92)
+        contact_parts.append(cs)
+        print(name, img.size, len(rects), "sprites")
+    images = {}
+    img_entries = []
+    for name, (g, sl) in retro_sprites.build_images().items():
+        g.image().save(os.path.join(OUT, "img_" + name + ".png"))
+        images[name] = {"size": [g.w * AP, g.h * AP], "slice": sl}
+        img_entries.append((name, g, sl))
+    staged["images"] = images
+    cs = retro_contact.contact_images(img_entries)
+    cs.convert("RGB").save(os.path.join(OUT, "rimages_preview.jpg"), quality=92)
+    contact_parts.append(cs)
+    print("images", len(images))
+    import retro_scenes
+
+    scenes = retro_scenes.render_all()
+    scenes.convert("RGB").save(os.path.join(OUT, "rscenes_preview.jpg"), quality=92)
+    with open(staged_path, "w", encoding="utf-8") as f:
+        json.dump(staged, f, indent=1)
+    # one stacked contact sheet of everything
+    w = max(p.size[0] for p in contact_parts)
+    allsheet = Image.new("RGB", (w, sum(p.size[1] for p in contact_parts)), (24, 20, 44))
+    y = 0
+    for p in contact_parts:
+        allsheet.paste(p.convert("RGB"), (0, y))
+        y += p.size[1]
+    allsheet.save(os.path.join(OUT, "retro_preview.jpg"), quality=90)
 
 
 def main(names):
+    if names and names[0] == "retro":
+        retro(register="--register" in names)
+        return
     os.makedirs(OUT, exist_ok=True)
     manifest_path = os.path.join(OUT, "manifest.json")
     manifest = {}
@@ -38,16 +110,6 @@ def main(names):
         preview(img, os.path.join(OUT, name + "_preview.jpg"), 1)
         manifest[name] = {"size": list(img.size), "rects": rects}
         print(name, img.size, len(rects), "sprites")
-    if set(ART2) <= set(names or ALL):
-        from PIL import Image
-
-        ims = [Image.open(os.path.join(OUT, n + "_preview.jpg")) for n in ART2]
-        contact = Image.new("RGB", (1024, sum(i.size[1] for i in ims)))
-        y = 0
-        for im in ims:
-            contact.paste(im, (0, y))
-            y += im.size[1]
-        contact.save(os.path.join(OUT, "arcade2_preview.jpg"), quality=90)
     if not names or "images" in names:
         import images_frames
 
