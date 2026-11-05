@@ -58,6 +58,13 @@ Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim
 | look and feel | L4 | `ui-reviewer` contact sheet and score | `docs/reviews/arcade-live-finish-*.md` | todo |
 | layout | L1/L4 | `gamelayout`, `overlap-audit.luau` | `docs/reviews/arcade-live-finish-*.md` | todo |
 
+## Approved design (Daniel, 2026-11-04)
+Mockup v9 (`docs/ui/arcade-hud-juice.html`, brief `docs/ui/arcade-hud-juice.md`, style guide `docs/ui/arcade-retro-style.md`) is approved as the build target, with the judge's open defects fixed IN THE BUILD (not in the mockup): `docs/reviews/arcade-retro-judge-4.md` (round 4: all games capped at 7, lowest lines A2 nested rectangles, A3 pop and pressed states, A8 stage versus field on narrow fields; the corner overlap of the Leave X and score tags on the play surface). Rounds 1 to 3 are in `docs/reviews/arcade-retro-judge-1.md` to `-3.md`.
+- **Snack Drop stays full-bleed** (708x309, the screen Daniel liked best): the move pad sits at an edge, not on a narrowed field. The mockup's narrowed field is not approved; check the real field size in the build.
+- **Real play fields and rules never change** (presentation only).
+- **Acceptance of the built screens** repeats the judge loop: rubric `docs/product/arcade-retro-rubric.md`, an independent Haiku judge renders the built screens in Studio, every line 8 or more, then Daniel looks.
+- The older sticker sprites (ART2, `f47ed4e`) and sticker sheets are superseded; new sprites are pixel art in the v9 style.
+
 ## Hand-off
 - Done:
 - Unverified:
