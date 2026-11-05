@@ -183,11 +183,17 @@ return function(t)
 	t.check("the cutouts list the Arcade's children", layout.cutouts.Arcade == layout.arcadeChildren)
 	-- No two zones overlap (a 2-stud grid), except the Arcade and the zones inside it.
 	local overlaps = {}
+	local zoneBoxes = {} -- a cheap bounding-box test first: same result, far fewer polygon walks
+	for _, name in zoneNames do
+		local box = VenueLayout.polygonBox(layout.zones[name])
+		zoneBoxes[name] = box
+	end
 	for x = layout.bounds.x0 + 1, layout.bounds.x1, 2 do
 		for z = layout.bounds.z0 + 1, layout.bounds.z1, 2 do
 			local inZones = {}
 			for _, name in zoneNames do
-				if strictlyInside(layout.zones[name], x, z) then
+				local box = zoneBoxes[name]
+				if x >= box.x0 and x <= box.x1 and z >= box.z0 and z <= box.z1 and strictlyInside(layout.zones[name], x, z) then
 					table.insert(inZones, name)
 				end
 			end
@@ -483,6 +489,7 @@ return function(t)
 	-- No slot crosses a solid or glass wall (a wall is its centre line; low rails are walked past).
 	for _, s in all do
 		local corners = VenueLayout.slotCorners(layout, s)
+		local cbox = VenueLayout.polygonBox(corners)
 		for _, wall in layout.walls do
 			if wall.kind ~= "low" then
 				for i = 1, #wall.points - 1 do
@@ -491,7 +498,7 @@ return function(t)
 					local steps = math.ceil(len / 0.25)
 					for k = 0, steps do
 						local x, z = p[1] + (q[1] - p[1]) * k / steps, p[2] + (q[2] - p[2]) * k / steps
-						if strictlyInside(corners, x, z) then
+						if x >= cbox.x0 and x <= cbox.x1 and z >= cbox.z0 and z <= cbox.z1 and strictlyInside(corners, x, z) then
 							t.check(("%s is crossed by the wall %s at %.1f, %.1f"):format(s.name, wall.name, x, z), false)
 							break
 						end

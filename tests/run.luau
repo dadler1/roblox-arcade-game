@@ -9,7 +9,7 @@
 -- Filters combine (all must match). Exits with code 1 if anything fails.
 --
 -- A spec file returns function(t). The `t` API (check, equal, deepEqual, near, throws, test, tag,
--- layer, forSeeds) is documented in lib/testkit.luau. The summary lists the five slowest specs,
+-- layer, forSeeds) is documented in lib/testkit.luau. The summary lists the fifteen slowest specs,
 -- and the run fails if the whole suite takes longer than Testkit.SUITE_BUDGET_SECONDS.
 
 local datetime = require("@lune/datetime")
@@ -88,7 +88,7 @@ table.sort(timings, function(a, b)
 	return a.seconds > b.seconds
 end)
 local slowest = {}
-for i = 1, math.min(5, #timings) do
+for i = 1, math.min(15, #timings) do
 	table.insert(slowest, ("%s %.1fs"):format(timings[i].name, timings[i].seconds))
 end
 print(("suite %.1fs; slowest: %s"):format(elapsed, table.concat(slowest, ", ")))

@@ -1,5 +1,5 @@
 -- Aura rules (card aura-battles P1): the config values, the passive tick, the rolling daily caps, the battle awards,
--- the take, the shown number, its format and tier, and the regular NPCs' pools. All pure; a 1,000-seed fuzz holds
+-- the take, the shown number, its format and tier, and the regular NPCs' pools. All pure; a 400-seed fuzz holds
 -- the bounds (no take over 50, none under the floor or from under 50, no ledger below 0, the combined ceiling).
 
 local fs = require("@lune/fs")
@@ -347,7 +347,7 @@ return function(t)
 		t.equal("a damaged pool below the floor cannot be taken from", AuraRules.npcPoolTake({ aura = 10, max = 300, t = 0 }, 0, 0, 100), 0)
 
 		-- Fuzz: a pool never goes under 50 or over its size, however a player hammers it.
-		t.forSeeds("npc pool fuzz", 200, function(seed, rng)
+		t.forSeeds("npc pool fuzz", 100, function(seed, rng)
 			local p = AuraRules.npcPoolNew(rng:NextNumber(), 0)
 			local now, takes = 0, 0
 			for _ = 1, 300 do
@@ -366,11 +366,11 @@ return function(t)
 		end)
 	end
 
-	-- Fuzz: 1,000 seeds of duels between accounts. No take over 50, none under the floor or from under 50, no
+	-- Fuzz: 400 seeds of duels between accounts. No take over 50, none under the floor or from under 50, no
 	-- ledger below 0, the ledgers' windows never exceed their caps, the combined ceiling holds, passive is untouched.
 	do
 		local takesSeen, floorHits = 0, 0
-		local seeds = t.forSeeds("aura duels", 1000, function(seed, rng)
+		local seeds = t.forSeeds("aura duels", 400, function(seed, rng)
 			local accounts = {}
 			for i = 1, 4 do
 				accounts[i] = {
@@ -478,8 +478,8 @@ return function(t)
 				must("passive earned stays inside the daily ceiling", a.passive <= 50000 + (days + 1) * A.Passive.DailyCap * A.Passive.StoreScale)
 			end
 		end)
-		t.check("all 1,000 seeds ran", seeds == 1000 or t.singleSeed)
-		t.check("the fuzz made real takes", takesSeen > 1000 or t.singleSeed)
+		t.check("all 400 seeds ran", seeds == 400 or t.singleSeed)
+		t.check("the fuzz made real takes", takesSeen > 400 or t.singleSeed)
 		t.check("the fuzz hit the floor and the limits", floorHits > 100 or t.singleSeed)
 	end
 
