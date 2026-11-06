@@ -8,7 +8,16 @@
   "snake": "rbxassetid://138363109003929",
   "snacks": "rbxassetid://103857855342178",
   "runner": "rbxassetid://102914676189769",
-  "racers": "rbxassetid://128537477709971"
+  "racers": "rbxassetid://128537477709971",
+  "rhud": "rbxassetid://75732711566529",
+  "rsnake": "rbxassetid://109816444655063",
+  "rsnacks": "rbxassetid://90146218595657",
+  "rtoss": "rbxassetid://106081970053627",
+  "rrunner": "rbxassetid://73280111744142",
+  "rracers": "rbxassetid://79704748387255",
+  "rbricks": "rbxassetid://104782320944291",
+  "rbagel": "rbxassetid://74103303278713",
+  "rframes": "rbxassetid://138280032467614"
  },
  "images": {
   "bezelPlastic": "rbxassetid://112099298772333",
@@ -18,6 +27,33 @@
   "plate": "rbxassetid://97603080748624",
   "pit": "rbxassetid://71993704857810",
   "backdropNight": "rbxassetid://100695799976960",
-  "floorGrid": "rbxassetid://114987893754720"
- }
+  "floorGrid": "rbxassetid://114987893754720",
+  "frameCabinet": "rbxassetid://129353631409540",
+  "frameCabinetStripe": "rbxassetid://96842670179432",
+  "frameCabinetTall": "rbxassetid://99570702495000",
+  "frameCabinetTallStripe": "rbxassetid://109740492895786",
+  "frameHoop": "rbxassetid://127482350480606",
+  "frameRig": "rbxassetid://104025726397393",
+  "frameRigStripe": "rbxassetid://83656610979146",
+  "frameTable": "rbxassetid://106857245668376",
+  "barTop": "rbxassetid://130146279671125",
+  "barBottom": "rbxassetid://81623396570589",
+  "tabTopL": "rbxassetid://121643494981443",
+  "tabTopR": "rbxassetid://139194123870894",
+  "tabBottomL": "rbxassetid://119852404213885",
+  "tabBottomR": "rbxassetid://90037325971805",
+  "introCard": "rbxassetid://122920087938401",
+  "ribbon": "rbxassetid://128439900585640",
+  "ringFrame": "rbxassetid://129076275452079",
+  "keyPrimaryUp": "rbxassetid://126108192270068",
+  "keyPrimaryHover": "rbxassetid://119203221013371",
+  "keyPrimaryDown": "rbxassetid://108859835293946",
+  "keyQuietUp": "rbxassetid://100853516643694",
+  "keyQuietHover": "rbxassetid://74205470773703",
+  "keyQuietDown": "rbxassetid://79869919092362",
+  "keyCloseUp": "rbxassetid://130276824548992",
+  "keyCloseHover": "rbxassetid://85147773177980",
+  "keyCloseDown": "rbxassetid://95238614571633"
+ },
+ "retroUploaded": "2026-11-05 (ticket arcade-retro-art, ART3; user-owned until Daniel's bulk import to Aether Sim Studio)"
 }

@@ -45,8 +45,8 @@ def main():
         )
     out.append("\t},")
     out.append("}")
-    with open(OUT, "w", encoding="utf-8", newline="\r\n") as f:
-        f.write("\r\n".join(out) + "\r\n")
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out) + "\n")
     print("wrote", OUT)
 
 
