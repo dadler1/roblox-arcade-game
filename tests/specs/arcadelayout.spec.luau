@@ -150,6 +150,78 @@ return function(t)
 		end
 	end
 
+	-- F8 (arcade-polish-overlays): the Leave hit is at least MinTap px ON THE GLASS, whatever the stage's UIScale (the portrait tablet
+	-- 1032 x 1375 draws the 1375 x 974 layout at 0.75: a 45 px hit read 33 px). The drawn key stays 33 px.
+	t.equal("the hit area is 45 at scale 1", Layout.hitSize(1), H.KeyHit)
+	t.equal("the hit area is 45 when the stage is scaled up", Layout.hitSize(1.25), H.KeyHit)
+	t.equal("the hit area is 59 design px at scale 0.75", Layout.hitSize(0.75), 59)
+	t.equal("the hit area is 88 design px at the smallest scale 0.5", Layout.hitSize(Config.GameShell.MinScale), 88)
+	for _, scale in { 1, 1.25, 1032 / 1375, 0.6, Config.GameShell.MinScale } do
+		for _, dev in DEVICES do
+			for _, game in Layout.games() do
+				local tag = ("%s on %s at scale %.2f: "):format(game, dev.name, scale)
+				local L = Layout.compute(game, dev.safe, scale)
+				local hit = L.leave.hit
+				t.check(
+					tag .. "Leave hit is 44 px or more on the glass",
+					hit.w * scale >= Config.UIKit.MinTap - 1e-9 and hit.h * scale >= Config.UIKit.MinTap - 1e-9
+				)
+				t.equal(tag .. "the key is still drawn 33 px", L.leave.w, H.Key)
+				t.check(
+					tag .. "the hit covers the key",
+					hit.x <= L.leave.x and hit.y <= L.leave.y and hit.x + hit.w >= L.leave.x + L.leave.w and hit.y + hit.h >= L.leave.y + L.leave.h
+				)
+				t.check(
+					tag .. "the hit stays on the screen (6 px may reach into the frame above)",
+					hit.x >= L.screen.x and hit.x + hit.w <= L.screen.x + L.screen.w and hit.y >= L.screen.y - 6
+				)
+			end
+		end
+	end
+
+	-- F1 (arcade-polish-overlays): the tournament banner shrinks into a chip in a free corner while a game is open. The chip slot never
+	-- touches a stat, a strip tab, a pad, the Leave hit, the intro card or the play field.
+	do
+		local CHIP_DEVICES = { { name = "tablet upright (1375 x 974 at 0.75)", safe = { w = 1375, h = 974 }, scale = 1032 / 1375 } }
+		for _, dev in DEVICES do
+			table.insert(CHIP_DEVICES, { name = dev.name, safe = dev.safe, scale = 1 })
+		end
+		for _, dev in CHIP_DEVICES do
+			for _, game in Layout.games() do
+				local tag = ("%s on %s: chip "):format(game, dev.name)
+				local L = Layout.compute(game, dev.safe, dev.scale)
+				local chip = L.chip
+				t.check(tag .. "exists", chip ~= nil)
+				if chip then
+					t.check(tag .. "is at least " .. H.ChipMinW .. " px wide and at most " .. H.ChipMaxW, chip.w >= H.ChipMinW and chip.w <= H.ChipMaxW)
+					t.check(tag .. "is inside the screen", inside(chip, L.screen))
+					t.check(tag .. "sits in the top strip's row or just under the strip", chip.y == L.screen.y + 3 or chip.y == L.screen.y + H.Bar + H.Gap)
+					t.check(
+						tag .. "is on the 3 px grid",
+						(chip.x - L.screen.x) % 3 == 0 and (chip.y - L.screen.y) % 3 == 0 and chip.w % 3 == 0 and chip.h % 3 == 0
+					)
+					t.check(tag .. "is clear of the Leave hit", not Layout.intersects(chip, L.leave.hit))
+					t.check(tag .. "is clear of the intro card", not Layout.intersects(chip, L.intro))
+					t.check(
+						tag .. "is " .. H.ChipFieldGap .. " px or more from the play field",
+						L.fullBleed or (not Layout.intersects(chip, L.field) and gap(chip, L.field) >= H.ChipFieldGap)
+					)
+					if L.fullBleed then
+						t.check(tag .. "stays above where play starts", chip.y + chip.h <= L.safeTop)
+					end
+					for _, r in L.rects do
+						if r.kind == "tabL" or r.kind == "tabR" then
+							t.check(tag .. "is clear of " .. r.name, not Layout.intersects(chip, r))
+						end
+						if r.kind == "stat" or r.kind == "pad" then
+							t.check(tag .. "is clear of " .. r.name .. " by the strip gap", not Layout.intersects(chip, r) and gap(chip, r) >= H.Gap)
+						end
+					end
+				end
+			end
+		end
+	end
+
 	-- The round-4 defects, one by one.
 	local snack = Layout.compute("SnackDrop", { w = 750, h = 323 })
 	t.equal("Snack Drop is full-bleed: the field is the whole screen (width)", snack.field.w, snack.screen.w)

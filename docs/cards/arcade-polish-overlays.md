@@ -33,7 +33,7 @@ Lessons (`docs/quality-lessons.md`): 2026-11-04 retro direction, layout, focus, 
 |---|---|
 | Designed (this pack) | [x] 2026-11-05 |
 | Approved by Daniel (in chat) | [x] 2026-11-05: polish wave for findings 1 to 6 and 8, as recommended |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-06, hash in the commit that holds this line (see `git log -- docs/cards/arcade-polish-overlays.md`) |
 | Code review (docs/reviews/arcade-polish-overlays-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | Re-judge A1 to A15 (Haiku, built screens, banner closed and open) | [ ] |
@@ -64,11 +64,11 @@ Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim
 | each criterion above | L1 / L4 | the named specs, `scripts/studio/overlap-audit.luau`, `measure-ui.luau`, Studio captures on 750x381, 401x778, 1375x1032 | `docs/reviews/arcade-polish-overlays-*.md` | todo |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: F1 the tournament banner turns into a thin chip (`Tournament.luau`) in a slot the shell reserves (`ArcadeLayout.chip`, the shell's empty `TournamentChipSlot` frame: the widest free stretch of the top strip's row, else the row under the strip in a stage gutter, 30 px clear of the field) while an arcade game is open, and is the normal banner again when the game closes; no change to tournament rules, payouts, remotes or the server. F2 `IntendedOverlap` marks on the shell's stage, frame pictures, strips, field (scope inside), pad icons, the full-bleed Snack Drop HUD and the Racers progress car; the audit reads 0 unintended overlaps for all 7 games on 750x381, 401x778, 1375x1032 and 1032x1375, banner open and closed (`docs/reviews/arcade-polish-overlays/audit-results.md`, 24 screenshots, harness in `tools/`). F8 the Leave hit is `max(45, ceil(44 / stage scale))` design px (45 on three devices, 44.3 on the glass at 1032x1375, was 33), drawn key unchanged; `arcadelayout.spec` grew from 350 to 1272 checks (scales, chip slot, hit area).
+- Unverified: a real station match (the harness mounts the real shell and game screen without a server match, 4.5 s idle); the intro card, results card and waiting panel with the chip up; the expanded sign-up card and the "In!" line while a game is open (the chip shows one line only; Join is not offered in a game); `clipped` counts above 0 remain (stage tiles cut by the screen clip, scenery); no Haiku re-judge and no ui-reviewer run; no code review file yet; the venue banner outside a game was not re-checked.
+- Files held: released after the commit (`src/client/Tournament.luau`, `ArcadeShell.luau`, `src/shared/ArcadeLayout.luau`, `Config.luau` (3 keys: ChipMinW, ChipMaxW, ChipFieldGap), `tests/specs/arcadelayout.spec.luau`, this pack, `docs/reviews/arcade-polish-overlays/`). `TournamentLayout.luau`, `overlap-audit.luau` and the tournament specs were not changed.
+- Next session needs: code review of the diff (the marks: strips, frame pictures and the chip are marked without scope, so a future overlap that involves them is not found by the audit; the layout spec is the guard); re-judge A1 to A15 with the banner closed and open; `arcade-polish-live` edits the game files and `arcadescreens.spec`, so the final intro/field captures should be re-taken after both tickets land.
+- Outstanding items: none new as Backlog cards. Notes for the PO: (1) a player in a game cannot Join the tournament from the chip (it is read-only); (2) Basket Toss's rim hangs 26 px outside its field, which `ChipFieldGap` works around but a game-side fix would be cleaner.
 
 ## Verdict
 Ready to dispatch (approved by Daniel on 2026-11-05).

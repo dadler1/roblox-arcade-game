@@ -68,7 +68,9 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	self.stageParts = stageParts
 	self.stage = stageParts.stage
 	self.safe = stageParts.safe
-	local layout = ArcadeLayout.compute(start.gameType, stageParts.safe)
+	-- the stage is scaled to fit the screen: the Leave hit grows so it is still 44 px on the glass (ArcadeLayout.hitSize)
+	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
+	local layout = ArcadeLayout.compute(start.gameType, stageParts.safe, if fit then fit.Scale else 1)
 	self.layout = layout
 	local screen, field = layout.screen, layout.field
 
@@ -96,6 +98,9 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		ZIndex = 1,
 		Parent = panel,
 	})
+	-- The stage is scenery in layers (tiles, backdrops, edges) that lie behind the field, the strips and the keys by design (F2): the
+	-- audit lists them as intended. Everything above it (the field's art, the strips, stats, keys, pads, the intro) is audited as usual.
+	stageFrame:SetAttribute("IntendedOverlap", "stage scenery: the station interior in layers behind the field, strips and keys")
 	ArcadeStage.build(stageFrame, start.gameType, { x = field.x - screen.x, y = field.y - screen.y, w = field.w, h = field.h })
 
 	-- the field: the game draws into this
@@ -109,13 +114,29 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		Parent = panel,
 	})
 	body:SetAttribute("LayoutRegion", "Play")
+	-- Inside the field the game layers its own art (background tiles, scenery, sprites): marked intended for overlaps among its own
+	-- parts only (scope inside), so anything of the shell laid over the field is still found.
+	body:SetAttribute("IntendedOverlap", "game art inside the field: background tiles, scenery and sprites are layered by design")
+	body:SetAttribute("IntendedScope", "inside")
 	self.body = body
 
 	-- the station's frame, with its identity stripe tinted to the game's colour
 	local fr = layout.frame
-	GameHud.image9(panel, fr.image, { x = fr.x, y = fr.y, w = fr.w, h = fr.h }, { Name = "StationFrame", ZIndex = 4 })
+	-- (the frame pictures are drawn over the whole panel with a clear middle: the audit sees their box, so they are marked intended)
+	local frameImage = GameHud.image9(panel, fr.image, { x = fr.x, y = fr.y, w = fr.w, h = fr.h }, { Name = "StationFrame", ZIndex = 4 })
+	frameImage:SetAttribute("IntendedOverlap", "station frame picture: its clear middle shows the screen")
 	if fr.stripe then
-		GameHud.image9(panel, fr.stripe, { x = fr.x, y = fr.y, w = fr.w, h = fr.h }, { Name = "StationStripe", ZIndex = 4, ImageColor3 = self.identity })
+		local stripe = GameHud.image9(
+			panel,
+			fr.stripe,
+			{ x = fr.x, y = fr.y, w = fr.w, h = fr.h },
+			{ Name = "StationStripe", ZIndex = 4, ImageColor3 = self.identity }
+		)
+		stripe:SetAttribute("IntendedOverlap", "station frame stripe: its clear middle shows the screen")
+	end
+	local backdrop = parent:FindFirstChild("Backdrop") -- GameStage's ink fill behind the stage on a phone or portrait screen
+	if backdrop then
+		backdrop:SetAttribute("IntendedOverlap", "ink fill behind the stage")
 	end
 
 	-- strips, stats, keys
@@ -123,6 +144,7 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	for _, strip in layout.strips do
 		local img = GameHud.strip(panel, strip, origin)
 		img:SetAttribute("LayoutRegion", strip.name)
+		img:SetAttribute("IntendedOverlap", "strip: its stats and the Leave key sit on it, a tab of the frame (the layout spec keeps it off the field)")
 	end
 	for _, slot in layout.slots do
 		self.stats[slot.slot] = GameHud.stat(panel, slot, origin)
@@ -130,10 +152,37 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	if self.stats.streak then
 		self.stats.streak.frame.Visible = false
 	end
+	if self.stats.progress then -- Mountain Racers: the car rides on the dashes of its course track
+		self.stats.progress.frame:SetAttribute("IntendedOverlap", "the car rides on the dashed course track")
+		self.stats.progress.frame:SetAttribute("IntendedScope", "inside")
+	end
+	if layout.fullBleed then -- Snack Drop: the field is the whole screen, so its stats and the Leave key sit over the field's edge
+		for _, stat in self.stats do
+			stat.frame:SetAttribute("IntendedOverlap", "stat over the edge of the full-bleed field")
+		end
+	end
 	self:_leave(onForfeit)
+	-- Where the Aura Tournament banner shrinks to while this game is open (client/Tournament finds it by name). An empty frame paints
+	-- nothing; with no room (layout.chip nil) it is zero-sized and the banner stays away until the game closes.
+	local chip = layout.chip
+	UI.make("Frame", {
+		Name = "TournamentChipSlot",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = chip ~= nil,
+		Position = UDim2.fromOffset(if chip then chip.x else 0, if chip then chip.y else 0),
+		Size = UDim2.fromOffset(if chip then chip.w else 0, if chip then chip.h else 0),
+		Parent = panel,
+	})
 	for _, pad in layout.pads do
 		self.pads[pad.side] = GameHud.keycap(panel, "pad", pad, origin, pad.icon)
 		self.pads[pad.side].face:SetAttribute("LayoutRegion", pad.name)
+		if self.pads[pad.side].icon then
+			self.pads[pad.side].icon:SetAttribute("IntendedOverlap", "the pad's icon sits on its keycap")
+		end
+		if layout.fullBleed then
+			self.pads[pad.side].face:SetAttribute("IntendedOverlap", "move pad over the edge of the full-bleed field")
+		end
 	end
 
 	self.conn = RunService.RenderStepped:Connect(function()
@@ -150,6 +199,9 @@ function ArcadeShell:_leave(onForfeit: () -> ())
 	local cap = GameHud.keycap(self.panel, "leave", layout.leave, { x = 0, y = 0 }, nil, layout.leave.hit)
 	cap.face.Name = "Leave"
 	self.leaveCap = cap
+	if layout.fullBleed then
+		cap.face:SetAttribute("IntendedOverlap", "Leave key over the edge of the full-bleed field")
+	end
 	self.leaveButton = cap.hit
 	local token = 0
 	local sure

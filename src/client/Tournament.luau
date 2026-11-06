@@ -4,6 +4,9 @@
 -- the player's own status through the bracket and the Flex they won. Players who aren't in it see only the strip while sign-up
 -- is open; the bracket is on the arena's big screen. The strip has an X (and a swipe up) that puts it away until the next
 -- tournament; it hides itself when sign-up closes. Everything shown comes from the server (TournamentState); nothing is typed.
+-- While an arcade game screen is open the banner shrinks to a thin one-line CHIP in the free corner its shell reserves for it
+-- (ArcadeShell's TournamentChipSlot, geometry in shared/ArcadeLayout): the banner never lies on the play field, the strips or the
+-- intro card, and comes back when the game closes. Nothing about the tournament itself changes.
 -- Layout numbers: shared/TournamentLayout (tests/specs/tournamentlayout.spec.luau).
 
 local Players = game:GetService("Players")
@@ -32,6 +35,9 @@ local expandToken = 0
 local dismissed = false -- the player put the banner away (X or swipe): until the next tournament or the results
 local lapsed = false -- the sign-up window ran out on this client's clock before the server said so
 local slid = false -- the banner has slid in for this showing
+local chipSlot: Frame? = nil -- the open arcade game's reserved corner (nil: no arcade game is open)
+local chipMode = false -- the banner on screen is the chip
+local chipLinks: { RBXScriptConnection } = {}
 
 local CARD_SECONDS = Config.Tournament.CardSeconds -- how long the full card stays before it shrinks to the pill
 local SWIPE_PX = 24 -- an upward drag this long dismisses the banner
@@ -60,6 +66,11 @@ local function clearBanner()
 	end
 	banner = nil
 	timerLabel = nil
+	chipMode = false
+	for _, link in chipLinks do
+		link:Disconnect()
+	end
+	table.clear(chipLinks)
 	Doors.setTopExtra(0)
 end
 
@@ -95,6 +106,15 @@ local function lineFor(msg: any, card: boolean?): string
 		text = text .. " " .. reward
 	end
 	return text
+end
+
+-- The chip's one line: short, because the corner is about 100 px wide.
+local function chipLine(msg: any): string
+	if msg.phase == "signup" then
+		local left = clock(endAt - os.clock())
+		return if msg.joined then ("In! %s"):format(left) else ("Aura %s"):format(left)
+	end
+	return msg.status or "Aura Tournament"
 end
 
 -- The player puts the banner away: it slides up and is gone until the next tournament (or the results). Reduced motion: at once.
@@ -169,7 +189,7 @@ local function stepAside()
 	if banner then
 		local show = player.PlayerGui:FindFirstChild("MogCard", true) == nil
 		banner.Visible = show
-		Doors.setTopExtra(if show then banner.Size.Y.Offset + TournamentLayout.Margin else 0) -- hidden, it keeps no space
+		Doors.setTopExtra(if show and not chipMode then banner.Size.Y.Offset + TournamentLayout.Margin else 0) -- hidden, or the chip, it keeps no space
 	end
 end
 
@@ -211,6 +231,46 @@ local function render()
 		return
 	end
 	local signup = msg.phase == "signup"
+	local slot = chipSlot
+	if slot and slot:IsDescendantOf(game) then
+		-- An arcade game is open: only the thin chip, in the corner its shell reserved; nothing when there is no room or nothing to say.
+		if not slot.Visible or (not signup and not msg.joined and not msg.status) then
+			return
+		end
+		local chip = UI.make("Frame", {
+			Name = "TournamentChip",
+			BackgroundColor3 = UI.Colors.Panel,
+			Active = false, -- taps go through to the game
+			Parent = gui,
+		}, { UI.corner(8), UI.stroke(UI.Colors.Accent, 2) })
+		-- The chip lies over the shell's panel, stage art and strip by design (it sits in a free corner of them); the layout spec keeps
+		-- its slot clear of the field, stats, pads, Leave and the intro card.
+		chip:SetAttribute("IntendedOverlap", "tournament chip in the free corner the shell reserved, over its panel and strip")
+		local function follow()
+			local at, size = slot.AbsolutePosition, slot.AbsoluteSize
+			chip.Position = UDim2.fromOffset(at.X, at.Y)
+			chip.Size = UDim2.fromOffset(size.X, size.Y)
+		end
+		follow()
+		table.insert(chipLinks, slot:GetPropertyChangedSignal("AbsolutePosition"):Connect(follow))
+		table.insert(chipLinks, slot:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow))
+		local line = UI.label({
+			Name = "Line",
+			Text = chipLine(msg),
+			Font = UI.BodyFont,
+			MaxTextSize = 18,
+			MinTextSize = Config.UIKit.MinText,
+			Parent = chip,
+		})
+		line.Position = UDim2.fromOffset(6, 0)
+		line.Size = UDim2.new(1, -12, 1, 0)
+		line.TextTruncate = Enum.TextTruncate.AtEnd
+		timerLabel = line
+		banner = chip
+		chipMode = true
+		stepAside()
+		return
+	end
 	local view = viewport()
 	if signup and not msg.joined and expanded then
 		-- The full card: the name, the time left and the count, and a clear way in. The policy's second consent text (PA-2.1): a
@@ -349,7 +409,7 @@ Tournament.dismiss = dismiss
 
 -- True while the full sign-up card is up (not the slim pill): reward toasts wait for it.
 function Tournament.cardOpen(): boolean
-	return banner ~= nil and expanded and state ~= nil and state.phase == "signup" and not state.joined
+	return banner ~= nil and not chipMode and expanded and state ~= nil and state.phase == "signup" and not state.joined
 end
 
 function Tournament.start()
@@ -374,6 +434,27 @@ function Tournament.start()
 		end
 	end)
 	Net.event("TournamentState").OnClientEvent:Connect(onState)
+	-- An arcade game opens (its shell adds the reserved corner) or closes (the corner goes): the banner turns into the chip or back.
+	task.spawn(function()
+		local gameGui = player:WaitForChild("PlayerGui"):WaitForChild("Game")
+		local function adopt(slot: Instance)
+			if slot.Name ~= "TournamentChipSlot" or not slot:IsA("Frame") then
+				return
+			end
+			chipSlot = slot
+			slot.Destroying:Once(function()
+				if chipSlot == slot then
+					chipSlot = nil
+					render()
+				end
+			end)
+			render()
+		end
+		gameGui.DescendantAdded:Connect(adopt)
+		for _, existing in gameGui:GetDescendants() do
+			adopt(existing)
+		end
+	end)
 	-- Rotating the device or resizing the window re-lays the banner out.
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -392,7 +473,7 @@ function Tournament.start()
 						render()
 					end
 				elseif timerLabel and timerLabel.Parent then
-					timerLabel.Text = lineFor(state, expanded and not state.joined)
+					timerLabel.Text = if chipMode then chipLine(state) else lineFor(state, expanded and not state.joined)
 				end
 			end
 		end

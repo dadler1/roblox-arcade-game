@@ -164,8 +164,16 @@ local function device(mode: string, safe, kind: string)
 	}
 end
 
--- Everything for one game on one safe area ({ w, h } in px). Rectangles are in px from the safe area's top-left.
-function ArcadeLayout.compute(gameType: string, safe)
+-- The Leave key's hit area is KeyHit on the design grid, but the stage is scaled to fit (GameStage): on a screen that scales it down the
+-- hit must still be MinTap px on the glass. `scale` is the stage's UIScale (1 when unknown); the hit grows in design px to cover it.
+function ArcadeLayout.hitSize(scale: number?): number
+	local s = math.clamp(scale or 1, 0.1, 4)
+	return math.max(KEYHIT, math.ceil(Config.UIKit.MinTap / s))
+end
+
+-- Everything for one game on one safe area ({ w, h } in px). Rectangles are in px from the safe area's top-left. `scale`: the stage's
+-- UIScale, so the Leave hit area stays at least MinTap px on the screen (default 1).
+function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	local g = GAMES[gameType]
 	assert(g, "ArcadeLayout: unknown game " .. tostring(gameType))
 	local mode = GameLayout.mode(safe)
@@ -250,7 +258,11 @@ function ArcadeLayout.compute(gameType: string, safe)
 		slotsIn(topRight, sw - wr + INSET, 0, "top")
 	end
 	local leave = add("Leave", keyX, 3, KEY, KEY, "key", "top")
-	leave.hit = { x = ox + keyX - (KEYHIT - KEY) / 2, y = oy + 3 - (KEYHIT - KEY) / 2, w = KEYHIT, h = KEYHIT }
+	local hitW = ArcadeLayout.hitSize(scale)
+	-- centred on the key, then pushed back inside the screen (the right edge) and at most 6 px above it (into the frame's body)
+	local hitX = math.min(ox + keyX - (hitW - KEY) / 2, ox + sw - hitW)
+	local hitY = math.max(oy + 3 - (hitW - KEY) / 2, oy - 6)
+	leave.hit = { x = hitX, y = hitY, w = hitW, h = hitW }
 	local by = sh - BAR
 	local bl, br = g.bl or {}, g.br or {}
 	if botFull and (#bl > 0 or #br > 0) then
@@ -291,6 +303,54 @@ function ArcadeLayout.compute(gameType: string, safe)
 	local flashW = math.min(sw - 2 * INSET, 12 * 24 + 4 * AP)
 	local flash = add("Flash", math.floor((sw - flashW) / (2 * AP)) * AP, fy + math.floor(fh / (3 * AP)) * AP, flashW, 12 * AP, "layer")
 
+	-- The tournament chip's slot: where the Aura Tournament banner shrinks to while a game is open, so it never lies on the play. It is
+	-- the widest free stretch, right-aligned, of the top strip's row (beside the stats and the Leave hit), else of the row just under
+	-- the strip in a stage gutter beside the field (Brick Buddies, Mountain Racers and Bagel Tennis on a wide screen fill the strip's
+	-- row with the field). Always clear of the stats, tabs, pads, Leave hit, intro card and the field, and never over the play.
+	local chip = nil
+	local chipH = KEY
+	local function chipIn(y: number)
+		local blocked = {}
+		local function blockRect(r, margin: number)
+			if r.y < y + chipH + margin and r.y + r.h > y - margin then
+				table.insert(blocked, { r.x - margin, r.x + r.w + margin })
+			end
+		end
+		for _, r in rects do
+			if r.kind == "stat" or r.kind == "tabL" or r.kind == "tabR" or r.kind == "pad" then
+				blockRect(r, GAP)
+			end
+		end
+		blockRect(leave.hit, GAP)
+		blockRect(intro, GAP)
+		if not g.full then
+			blockRect(field, Config.ArcadeHud.ChipFieldGap)
+		end
+		table.sort(blocked, function(a, b)
+			return a[1] < b[1]
+		end)
+		local cursor, bestFrom, bestTo = ox + INSET, 0, 0
+		local right = ox + sw - INSET
+		for _, b in blocked do
+			if b[1] > cursor and math.min(b[1], right) - cursor > bestTo - bestFrom then
+				bestFrom, bestTo = cursor, math.min(b[1], right)
+			end
+			cursor = math.max(cursor, b[2])
+		end
+		if right - cursor > bestTo - bestFrom then
+			bestFrom, bestTo = cursor, right
+		end
+		local w = math.floor(math.min(Config.ArcadeHud.ChipMaxW, bestTo - bestFrom) / AP) * AP
+		if w >= Config.ArcadeHud.ChipMinW then
+			return { x = ox + math.floor((bestTo - w - ox) / AP) * AP, y = y, w = w, h = chipH }
+		end
+		return nil
+	end
+	chip = chipIn(oy + 3)
+	if not chip and not g.full then
+		chip = chipIn(oy + BAR + GAP)
+	end
+
 	local by_name = {}
 	for _, r in rects do
 		by_name[r.name] = r
@@ -308,6 +368,7 @@ function ArcadeLayout.compute(gameType: string, safe)
 		strips = strips,
 		slots = slots,
 		leave = leave,
+		chip = chip,
 		pads = padList,
 		intro = intro,
 		flash = flash,
