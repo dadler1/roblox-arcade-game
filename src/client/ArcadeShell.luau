@@ -13,6 +13,7 @@ local ArcadeLayout = require(game.ReplicatedStorage.Shared.ArcadeLayout)
 local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
 local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
 local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
+local IntroRun = require(game.ReplicatedStorage.Shared.IntroRun)
 local LeaveConfirm = require(game.ReplicatedStorage.Shared.LeaveConfirm)
 local ArcadeStage = require(script.Parent.ArcadeStage)
 local GameAssets = require(script.Parent.GameAssets)
@@ -343,7 +344,7 @@ function ArcadeShell:intro(options: { points: number?, device: string?, digits: 
 	local groups = GameHud.cardBulbs(layer, rect.w, rect.h)
 	-- the chase swaps each bulb's sprite: the lit and the unlit rectangle come from the sheet
 	local on, off = GameAssets.sprite("rhud", "bulbOn"), GameAssets.sprite("rhud", "bulbOff")
-	local stopChase = function() end
+	local stopChase = function() end -- (registered with the run below)
 	if on and off then
 		stopChase = GameFx.chase(groups, "ImageRectOffset", on.offset, off.offset, H.IntroBulbHz)
 	end
@@ -360,31 +361,31 @@ function ArcadeShell:intro(options: { points: number?, device: string?, digits: 
 		local label = GameHud.text(layer, caption, { x = x, y = 117, w = cellW, h = 48 }, P.Paper, "Center", true)
 		label.front.ZIndex, label.shadow.ZIndex = 33, 32
 	end
-	local done = false
+	-- One run owns the chase, the countdown and `onDone`: destroying the shell cancels it (the loop stops, onDone never fires).
+	if self.introRun then
+		self.introRun:cancel()
+	end
+	local run = IntroRun.new(onDone)
+	self.introRun = run
 	local countdown
-	local function finish()
-		if done then
-			return
-		end
-		done = true
-		stopChase()
+	run:onEnd(stopChase)
+	run:onEnd(function()
 		if layer:IsDescendantOf(game) then
 			layer:Destroy()
 		end
 		if countdown and countdown:IsDescendantOf(game) then
 			countdown:Destroy()
 		end
-		if onDone then
-			onDone()
-		end
-	end
+	end)
 	if opts.digits == false then
-		task.delay(Config.GameShell.IntroHoldSeconds, finish)
+		task.delay(Config.GameShell.IntroHoldSeconds, function()
+			run:finish()
+		end)
 		return layer
 	end
 	task.spawn(function()
 		for n, word in GameCopy.countdown do
-			if not layer:IsDescendantOf(game) then
+			if not run:alive() then
 				return
 			end
 			if countdown and countdown:IsDescendantOf(game) then
@@ -394,12 +395,15 @@ function ArcadeShell:intro(options: { points: number?, device: string?, digits: 
 			GameFx.sound(if n == #GameCopy.countdown then "Fanfare" else "NearMiss")
 			task.wait(if n == #GameCopy.countdown then Config.UIKit.CountdownGoSeconds else Config.UIKit.CountdownSeconds)
 		end
-		finish()
+		run:finish()
 	end)
 	return layer
 end
 
 function ArcadeShell:destroy()
+	if self.introRun then
+		self.introRun:cancel()
+	end
 	self.conn:Disconnect()
 	self.panel:Destroy()
 	self.stageParts.destroy()

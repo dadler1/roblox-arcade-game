@@ -113,6 +113,45 @@ return function(t)
 		end
 	end
 
+	-- The instance budget (review of 9e164b7): a stage never makes more than Config.ArcadeHud.StageBudget instances on any device, and makes
+	-- no tile region wholly under an opaque field (the see-through Bagel Tennis table keeps every tile). Measured in Studio on 750x323.
+	local function sizeOf(sheet: string, name: string): (number, number)
+		local r = Data.Sheets[sheet].rects[name]
+		return r[3], r[4]
+	end
+	for _, dev in { { 750, 323 }, { 401, 720 }, { 1375, 974 } } do
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, { w = dev[1], h = dev[2] })
+			local f = { x = L.field.x - L.screen.x, y = L.field.y - L.screen.y, w = L.field.w, h = L.field.h }
+			local plan = Scenery.plan(game, L.screen.w, L.screen.h, f, sizeOf)
+			local count = Scenery.count(plan)
+			local tag = ("%s %dx%d"):format(game, dev[1], dev[2])
+			t.check(tag .. ": the stage makes " .. count .. " instances, at most " .. H.StageBudget, count <= H.StageBudget)
+			local hidden = 0
+			for _, e in plan do
+				if e.op == "tile" and game ~= "SpellVolley" and e.x >= f.x and e.y >= f.y and e.x + e.w <= f.x + f.w and e.y + e.h <= f.y + f.h then
+					hidden += 1
+				end
+			end
+			t.equal(tag .. ": no tile region lies wholly under the field", hidden, 0)
+		end
+	end
+	local bagel = Layout.compute("SpellVolley", { w = 750, h = 323 })
+	local bagelPlan = Scenery.plan(
+		"SpellVolley",
+		bagel.screen.w,
+		bagel.screen.h,
+		{ x = bagel.field.x - bagel.screen.x, y = bagel.field.y - bagel.screen.y, w = bagel.field.w, h = bagel.field.h },
+		sizeOf
+	)
+	local tileArea = 0
+	for _, e in bagelPlan do
+		if e.op == "tile" then
+			tileArea += e.w * e.h
+		end
+	end
+	t.equal("the see-through table is tiled over the whole screen", tileArea, bagel.screen.w * bagel.screen.h)
+
 	-- A narrow field always gets a stage: whenever the field is under 85 percent of the screen's width, the stage draws more than a flat colour.
 	for _, game in Layout.games() do
 		local L = Layout.compute(game, { w = 750, h = 323 })

@@ -26,6 +26,15 @@ return function(t)
 		return math.max(dx, dy)
 	end
 
+	-- The strip is 13 art pixels tall, the height of the strip and tab pictures: changing Bar breaks the art, the icons and the digits.
+	local Data = t.load("src/client/GameAssetData.luau")
+	t.equal("a strip is 13 AP (39 px)", H.Bar, 13 * H.AP)
+	for _, name in { "barTop", "barBottom", "tabTopL", "tabTopR", "tabBottomL", "tabBottomR" } do
+		t.equal(name .. " picture is as tall as a strip", Data.Images[name].size[2], H.Bar)
+	end
+	t.check("a stat (7 AP icon, 8 AP digits) and its baseline fit inside a strip", H.TextY + 8 * H.AP <= H.Bar + H.AP and H.TextY + 7 * H.AP <= H.Bar)
+	t.equal("Leave sits in the strip with 3 px above", 3 + H.Key + 3, H.Bar)
+
 	t.equal("seven arcade games are laid out", #Layout.games(), 7)
 	for _, dev in DEVICES do
 		for _, game in Layout.games() do
@@ -121,6 +130,12 @@ return function(t)
 			end
 			t.check(tag .. "at most 3 elements in the top strip (" .. top .. ")", top <= 3)
 			t.equal(tag .. "Leave is 33 wide", L.leave.w, H.Key)
+			for _, strip in L.strips do
+				t.equal(tag .. strip.name .. " is a whole strip tall", strip.h, H.Bar)
+			end
+			for _, slot in L.slots do
+				t.check(tag .. slot.name .. " fits its strip", slot.h <= H.Bar - H.TextY)
+			end
 			t.equal(tag .. "its hit area is 45", L.leave.hit.w, H.KeyHit)
 			t.check(
 				tag .. "the hit area stays on the screen (6 px may reach into the frame)",

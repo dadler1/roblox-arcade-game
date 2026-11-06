@@ -1071,6 +1071,7 @@ Config.ArcadeHud = {
 	NudgePx = 3, -- the field shifts this far on a hit and settles
 	NudgeSeconds = 0.12,
 	IntroBulbHz = 1.25, -- the intro card's bulbs chase at this rate (under MaxFlashHz)
+	StageBudget = 600, -- the most instances one stage may make (a checkered tile loses its alternate cells beyond this)
 	PressDrop = 6, -- a pressed keycap's face drops 2 AP
 	-- Streak and combo display (Daniel, 2026-11-04: only the games that suit it). `Tiers` are the streak lengths at which the
 	-- flame plate flashes and ComboUp plays; a miss after `BreakAt` or more in a row plays ComboBreak once.

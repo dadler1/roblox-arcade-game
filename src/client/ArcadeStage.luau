@@ -25,12 +25,18 @@ local function block(parent: Instance, color: Color3, x: number, y: number, w: n
 	)
 end
 
+local function sizeOf(sheet: string, name: string): (number, number)
+	local size = GameAssets.spriteSize(sheet, name) or Vector2.new(24, 24)
+	return size.X, size.Y
+end
+
 -- Builds the stage of `gameType` into `parent` (a frame the size of the screen; it should clip). `field` is the field's rectangle in the
--- screen's pixels. Returns the number of instances made (the spec and the audit read it).
+-- screen's pixels. The plan (shared/ArcadeScenery.plan) skips tiles hidden under the opaque field and tiles each region with one image,
+-- so a large screen makes hundreds of instances, not thousands. Returns the number of instances made.
 function ArcadeStage.build(parent: Frame, gameType: string, field: any): number
-	local ops = ArcadeScenery.build(gameType, parent.Size.X.Offset, parent.Size.Y.Offset, field)
+	local plan = ArcadeScenery.plan(gameType, parent.Size.X.Offset, parent.Size.Y.Offset, field, sizeOf)
 	local made = 0
-	for _, op in ops do
+	for _, op in plan do
 		if op.op == "rect" then
 			block(parent, colorOf(op.color), op.x, op.y, op.w, op.h)
 			made += 1
@@ -47,15 +53,14 @@ function ArcadeStage.build(parent: Frame, gameType: string, field: any): number
 				ZIndex = 1,
 				Parent = parent,
 			})
-			local size = GameAssets.spriteSize(op.sheet, op.a) or Vector2.new(24, 24)
-			local cols, rows = math.ceil(op.w / size.X), math.ceil(op.h / size.Y)
-			for j = 0, rows - 1 do
-				for i = 0, cols - 1 do
-					local name = if op.b and (i + j) % 2 == 1 then op.b else op.a
-					GameHud.sprite(region, op.sheet, name, { Position = UDim2.fromOffset(i * size.X, j * size.Y), ZIndex = 1 })
-					made += 1
-				end
+			local tiled = GameHud.sprite(region, op.sheet, op.a, { Name = "Tiled", Position = UDim2.fromOffset(0, 0), ZIndex = 1 })
+			tiled.Size = UDim2.fromOffset(op.w, op.h)
+			tiled.ScaleType = Enum.ScaleType.Tile
+			tiled.TileSize = UDim2.fromOffset(op.tw, op.th)
+			for _, cell in op.cells do
+				GameHud.sprite(region, op.sheet, op.b, { Name = "Alt", Position = UDim2.fromOffset(cell.x, cell.y), ZIndex = 1 })
 			end
+			made += 2 + #op.cells
 		elseif op.op == "bevel" then
 			local dark = ArcadePalette.mix(op.color, "Void", 0.7)
 			local light = ArcadePalette.mix(op.color, "Paper", 0.3)

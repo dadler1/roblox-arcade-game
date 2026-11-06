@@ -204,10 +204,13 @@ function GameFx.nudge(frame: GuiObject, dx: number, dy: number)
 		home = frame.Position
 		frame:SetAttribute("NudgeHome", home)
 	end
+	-- each call owns a token: only the latest call's timer settles the frame, so a quick second hit keeps its whole nudge
+	local token = (tonumber(frame:GetAttribute("NudgeToken")) or 0) + 1
+	frame:SetAttribute("NudgeToken", token)
 	local px = Config.ArcadeHud.NudgePx
 	frame.Position = home + UDim2.fromOffset(dx * px, dy * px)
 	task.delay(Config.ArcadeHud.NudgeSeconds, function()
-		if frame:IsDescendantOf(game) then
+		if frame:IsDescendantOf(game) and frame:GetAttribute("NudgeToken") == token then
 			frame.Position = home
 			frame:SetAttribute("NudgeHome", nil)
 		end
