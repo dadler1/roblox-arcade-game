@@ -33,7 +33,7 @@ Lessons (`docs/quality-lessons.md`): 2026-11-04 retro direction, layout, focus, 
 |---|---|
 | Designed (this pack) | [x] 2026-11-05 |
 | Approved by Daniel (in chat) | [x] 2026-11-05: polish wave for findings 1 to 6 and 8, as recommended |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-06 (hash in the report to the PO) |
 | Code review (docs/reviews/arcade-polish-live-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | Re-judge A1 to A15 (Haiku, built screens, banner closed and open) | [ ] |
@@ -55,10 +55,10 @@ Order group: A (parallel with arcade-polish-overlays). Studio: one stretch per d
 Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim first (`python scripts/agent-claims.py claim arcade-polish-live <paths>`).
 
 ## Acceptance criteria
-- [ ] Both games show an intro card on all 3 devices (captures).
-- [ ] The Bagel Tennis table reads as an air hockey table with depth (judge A3 and A1 for Bagel Tennis 8 or more on the re-judge).
-- [ ] Every element has a function; no unlabelled meter; no duplicate counters (A10 8 or more).
-- [ ] `replaycontract` and `arcadescore` unchanged and passing.
+- [x] Both games show an intro card on all 3 devices (captures in `docs/reviews/arcade-polish-live/`; the verifier confirms).
+- [~] The Bagel Tennis table reads as an air hockey table with depth (built; judge A3 and A1 for Bagel Tennis 8 or more is the re-judge's call).
+- [~] Every element has a function; no unlabelled meter; no duplicate counters (built; A10 8 or more is the re-judge's call).
+- [x] `replaycontract` and `arcadescore` unchanged and passing.
 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
@@ -66,11 +66,11 @@ Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim
 | each criterion above | L1 / L4 | the named specs, `scripts/studio/overlap-audit.luau`, `measure-ui.luau`, Studio captures on 750x381, 401x778, 1375x1032 | `docs/reviews/arcade-polish-live-*.md` | todo |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: **F4** Brick Buddies and Bagel Tennis call `shell:intro({ device, digits = false })` (no countdown: the server has no intro delay for them; the card holds `Config.GameShell.IntroHoldSeconds`, 1.2 s, the length of Bagel's first serve delay; Brick's launch delay is 1.5 s). Three pictograms each: Brick "Catch / Don't drop / Break bricks", Bagel "Hit / First to 3 / You're cyan". The shell's `PICTOS` already held the three pictures; the captions come from `GameCopy.pictos`, so `ArcadeShell.luau` (held by the overlays builder) was NOT touched. Intro word budget: You + Leave + captions + Go! = 8 words each (`gamecopy.spec`). **F5** the Bagel table is drawn by `ArcadeScenery.build("SpellVolley")` from rectangles: six bands that brighten toward the middle (a pool of light), a dark inner shadow with a lit lip along the top and left and a dark one along the bottom and right, staggered air holes (about 320; a coarser pitch on a big table), a face-off ring and a dim red mouth in front of each goal slot, then the existing dashes, goal lines, creases, slots and corner marks. Bands and shadow scale up to 3 times on the tablet. No new sprite and no upload, so no art stretch and no contact sheet; the stretched `tableTile` is no longer used (it stays in the sheet). **F6** Basket Toss: the grey bar was the backboard's steel post (no function): removed; the blue-tick stack is the power meter: it now carries the word POWER above it (`GameCopy.basketToss.power`, drawn in capitals). Brick Buddies: the heart tab shows from two balls on (a lone ball is the screen itself) and the flame takes its place while the heart is away (no gap, never two counters at once at the start); the rainbow wall columns carry two plaques with a use: LEVEL (left) and BRICKS left (right), and on the upright phone (no side columns) the same two sit in the wall above and below the field. BRICKS counts the non-empty cells of the server's grid; LEVEL is `data.level`. **Proof for Basket Toss (RISK HIGH client-replay):** the diff of `BasketToss.luau` removes `local post` and its two `put(post, ...)` lines and adds `meterWord` (a `GameHud.text` and its z-index); it touches no `ctx.send`, `Sim.`, seed, `startAt`, `round`, `release` or score line (a grep of the diff for those words is empty); `lune run tests/run replaycontract` 77 checks 0 failed, `arcadescore` 368/0 (2 spec files), `arcadenear` 23/0, `scripts/check.sh` green (109988 checks). `Sim/`, payouts, server modules, remotes and `sendArcade` are untouched. Studio captures (one device set per stretch; scripts pushed with `push-scripts.py`, Rojo was down; the real server game modules ran through the verifier's harness with one player and a stand-in): `docs/reviews/arcade-polish-live/` holds intro and mid for both live games and mid for Basket Toss on 750x381, 401x778 and 1375x1032, plus `1032x1375-bageltennis-intro.jpg` (tablet upright). The intro captures are of a clone of the card kept after the run ended (the real card is gone after 1.2 s, quicker than a capture).
+- Unverified: the heart tab at two or more balls and the flame at a streak of two were not seen on screen (the stand-in broke no bricks); the BRICKS plaque after many breaks and LEVEL after a level up were not seen; no `ui-reviewer` contact sheet, no `overlap-audit.luau` or `measure-ui.luau` run (the plaques carry an `IntendedOverlap` attribute; the POWER label sits in the court's own frame), no Haiku re-judge, no Opus or `code-reviewer` pass on `BasketToss.luau` (the pack asks for one; not run here); reduced motion not run; no real two-player station match. The 750x381 Brick Buddies captures were taken before the upright-phone placement of the plaques was added (the side columns did not change), and the 750 and 401 Bagel captures before the table's tablet scaling (it is 1 on both, so they are identical). Bagel's intro covers the centre for 1.2 s while the ball is still (first serve); later points have no intro (as briefed).
+- Files held: released after the commit (BrickBuddies, SpellVolley, BasketToss, `ArcadeScenery.luau`, `GameCopy.luau`, `arcadescreens.spec`, `gamecopy.spec`, this pack). Not on the pack's list but changed, with the reason: `GameCopy.luau` and `gamecopy.spec.luau` (the captions per game and the Power, Level and Bricks words live there by the repo's copy rule). `ArcadeStage.luau` was not needed.
+- Next session needs: the verifier's re-run of F4 to F6 and the re-judge (A1, A3, A10, A15) on shell-only captures; the heart and flame states seen with a feed that breaks bricks and adds a second ball; a reviewer pass on `BasketToss.luau`.
+- Outstanding items (the PO logs each as a Backlog card): (1) **Tile stretch beyond Bagel:** the `ArcadeStage` `Tile` scale type stretches a sheet-rect tile when its region is large in both directions: in the new captures Basket Toss's cage net (`netTile`) still draws as a few huge teal stair blocks on all three devices (`*-baskettoss-mid.jpg`); Snake grass and the Run and Escape stars and moon are likely the same. Fix once for every stage (draw from rectangles as the Bagel table now does, or a standalone tile image, which needs Daniel's art approval). (2) Snake's side columns (the second half of F6's last clause) were not in this pack's files: its scenery stays, no function added. (3) The Bagel and Brick intro cards hold 1.2 s only (no server intro delay for them); a longer read time needs a server `IntroSeconds` for both games (outside this presentation-only ticket). (4) `scripts/studio/push-scripts.py` serves on port 8765; a second run while an older one is alive silently lets the OLD server answer (it put the wrong source into two Studio scripts until I killed the old server and pushed again; I also killed every `push-scripts.py` python process once, which may have included another session's): make it fail when the port is taken. (5) `docs/reviews/arcade-polish-live-code.md` and the judge round are open.
 
 ## Verdict
 Ready to dispatch (approved by Daniel on 2026-11-05).

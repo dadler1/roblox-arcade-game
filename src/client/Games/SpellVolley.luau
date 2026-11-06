@@ -13,6 +13,7 @@
 -- bursts, pops +1, flashes who scored and counts the serve in (3, 2, 1). Nothing blinks; reduced motion keeps the lit frames only.
 
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -256,7 +257,12 @@ return {
 			end
 		end)
 
-		-- the intro card shows the target; no footer line
+		-- the intro card (three pictures: hit, first to N, your paddle is cyan) holds for the server's first serve delay, then the bagel flies
+		shell:intro({
+			device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys",
+			points = C.PointsToWin,
+			digits = false,
+		})
 
 		return {
 			onState = function(data: any)

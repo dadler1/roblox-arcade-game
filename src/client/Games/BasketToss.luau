@@ -122,7 +122,6 @@ return {
 
 		-- Hoop parts, moved every frame
 		local hoopW = snapPx(2 * C.RimRadius + 2)
-		local post = box(P.Steel, 2)
 		local boardEdge = box(P.Plum, 3)
 		local boardFace = box(P.Paper, 4)
 		local boardMark = box(P.Red, 5) -- the target square
@@ -174,7 +173,8 @@ return {
 			aimDots[k] = d
 		end
 
-		-- Power meter: a stack of blocks, lit from the bottom (green, yellow, red); the sweet spot is a lit bar beside it
+		-- Power meter: a stack of blocks, lit from the bottom (green, yellow, red); the sweet spot is a lit bar beside it. The word POWER
+		-- sits above it, so the stack is never an unlabelled bar (card arcade-polish-live, R-0033 criterion 11).
 		local meterX = 9
 		local meterTop = math.floor(fieldH * 0.17 / 3) * 3
 		local segH = math.floor((fieldH * 0.66 / METER_SEGMENTS) / 3) * 3
@@ -188,6 +188,9 @@ return {
 			seg.Size = UDim2.fromOffset(15, segH - 3)
 			segments[k] = seg
 		end
+		local meterWord =
+			GameHud.text(field, string.upper(GameCopy.basketToss.power), { x = meterX - 3, y = meterTop - 6 - 24, w = 120, h = 24 }, P.Paper, "Left")
+		meterWord.front.ZIndex, meterWord.shadow.ZIndex = 7, 6
 		local sweet = box(P.Sun, 6)
 		sweet.Size = UDim2.fromOffset(3, 3)
 		sweet.Visible = false
@@ -404,8 +407,6 @@ return {
 			put(boardFace, "Size", UDim2.fromOffset(boardW, (C.BackboardAbove + C.BackboardBelow) * ppu))
 			put(boardMark, "Position", UDim2.fromOffset(math.floor(boardLeft / 3) * 3, uy(C.RimY + 6) * fieldH))
 			put(boardMark, "Size", UDim2.fromOffset(boardW, snapPx(4)))
-			put(post, "Position", UDim2.fromOffset(math.floor(boardLeft / 3) * 3 + boardW, uy(C.RimY + C.BackboardAbove - 2) * fieldH))
-			put(post, "Size", UDim2.fromOffset(boardW, (C.RimY + C.BackboardAbove - 2) * ppu))
 
 			-- Shooter and ball
 			local s = g.spots[g.spot]

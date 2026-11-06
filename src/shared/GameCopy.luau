@@ -52,12 +52,18 @@ GameCopy.snake = {
 
 GameCopy.spellVolley = {
 	introFormat = "First to %d", -- Config.SpellVolley.PointsToWin
+	pictoHit = "Hit", -- intro card, picture 1: the paddle and the bagel
+	pictoMine = "You're cyan", -- intro card, picture 3: the cyan paddle is yours
 	point = "Point!",
 	theirPoint = "Their point",
 }
 
 GameCopy.brickBuddies = {
-	intro = "Keep the ball up together",
+	pictoCatch = "Catch", -- intro card, picture 1: the ball and the paddle
+	pictoKeep = "Don't drop", -- picture 2: the heart (the balls in play are the shared life)
+	pictoBreak = "Break bricks", -- picture 3
+	level = "Level", -- the plaque in the left wall column (drawn in capitals)
+	bricks = "Bricks", -- the plaque in the right wall column: how many bricks are left
 	levelFormat = "Level %d!",
 	highFive = "High five!", -- both paddles return the same ball in a row
 }
@@ -66,6 +72,7 @@ GameCopy.basketToss = {
 	aim = "Aim",
 	hold = "Hold",
 	shoot = "Shoot",
+	power = "Power", -- the label over the power meter (drawn in capitals like the flash words)
 	shootFlash = "Shoot!",
 	wind = "Wind!",
 	movingHoop = "Moving hoop!",
@@ -156,7 +163,6 @@ GameCopy.SentenceKeys = {
 	["checkers.chain"] = true,
 	["mancala.hint"] = true,
 	["fourInRow.hint"] = true,
-	["brickBuddies.intro"] = true,
 }
 
 local ORDINALS = { "1st", "2nd", "3rd", "4th" }
@@ -206,9 +212,9 @@ function GameCopy.pictos(gameType: string, device: string?, points: number?): { 
 	if gameType == "Snake" then
 		return { if keys then GameCopy.snake.pictoKeys else GameCopy.snake.pictoTouch }
 	elseif gameType == "SpellVolley" then
-		return { GameCopy.firstTo(points or 3) }
+		return { GameCopy.spellVolley.pictoHit, GameCopy.firstTo(points or 3), GameCopy.spellVolley.pictoMine }
 	elseif gameType == "BrickBuddies" then
-		return { GameCopy.brickBuddies.intro }
+		return { GameCopy.brickBuddies.pictoCatch, GameCopy.brickBuddies.pictoKeep, GameCopy.brickBuddies.pictoBreak }
 	elseif gameType == "BasketToss" then
 		return { GameCopy.basketToss.aim, GameCopy.basketToss.hold, GameCopy.basketToss.shoot }
 	elseif gameType == "RunEscape" then

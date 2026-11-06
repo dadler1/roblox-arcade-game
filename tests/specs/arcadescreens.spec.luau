@@ -144,13 +144,44 @@ return function(t)
 		{ x = bagel.field.x - bagel.screen.x, y = bagel.field.y - bagel.screen.y, w = bagel.field.w, h = bagel.field.h },
 		sizeOf
 	)
-	local tileArea = 0
-	for _, e in bagelPlan do
-		if e.op == "tile" then
-			tileArea += e.w * e.h
+	-- The table is drawn from rectangles (a Tile image ignores its sheet rect, so the old tile stretched into a few huge blocks): a base
+	-- that covers the whole screen, bands that brighten inward, a shadow, air holes in two or more rows, a face-off ring and goal mouths.
+	for _, dev in { { 750, 323 }, { 401, 720 }, { 1375, 974 } } do
+		local L = Layout.compute("SpellVolley", { w = dev[1], h = dev[2] })
+		local ops = Scenery.build("SpellVolley", L.screen.w, L.screen.h, { x = 0, y = 0, w = 0, h = 0 })
+		local base = ops[1]
+		local tag = ("Bagel Tennis table %dx%d"):format(dev[1], dev[2])
+		t.check(
+			tag .. ": the first band covers the whole screen",
+			base.op == "rect" and base.x == 0 and base.y == 0 and base.w == L.screen.w and base.h == L.screen.h
+		)
+		local tiles, colours, holes, rows = 0, {}, 0, {}
+		for _, op in ops do
+			if op.op == "tile" then
+				tiles += 1
+			elseif op.op == "rect" and type(op.color) == "table" and op.color[1] == "Cyan" and op.color[3] == 0.6 then
+				holes += 1
+				rows[op.y] = true
+			end
+			if op.op == "rect" and type(op.color) == "table" and op.color[1] == "Blue" then
+				table.insert(colours, op.color[3])
+			end
 		end
+		t.equal(tag .. ": no tiled image (the Tile scale type does not repeat a sheet rect)", tiles, 0)
+		t.check(tag .. ": at least four bands of light (" .. #colours .. ")", #colours >= 4)
+		local bright = true
+		for i = 2, #colours do
+			bright = bright and colours[i] < colours[i - 1]
+		end
+		t.check(tag .. ": each band is brighter than the one outside it", bright)
+		local rowCount = 0
+		for _ in rows do
+			rowCount += 1
+		end
+		t.check(tag .. ": air holes in rows (" .. holes .. " holes, " .. rowCount .. " rows)", holes >= 80 and rowCount >= 4)
+		local plan = Scenery.plan("SpellVolley", L.screen.w, L.screen.h, { x = 0, y = 0, w = 0, h = 0 }, sizeOf)
+		t.check(tag .. ": the table makes " .. Scenery.count(plan) .. " instances", Scenery.count(plan) <= H.StageBudget)
 	end
-	t.equal("the see-through table is tiled over the whole screen", tileArea, bagel.screen.w * bagel.screen.h)
 
 	-- A narrow field always gets a stage: whenever the field is under 85 percent of the screen's width, the stage draws more than a flat colour.
 	for _, game in Layout.games() do
@@ -218,10 +249,14 @@ return function(t)
 	local live = {
 		SpellVolley = {
 			send = "ctx.sendArcade({ y = target })",
-			wired = { ":score(", ":flash(", ':setStat("mine"', ':setStat("theirs"' },
+			wired = { ":score(", ":flash(", ":intro(", ':setStat("mine"', ':setStat("theirs"' },
 			never = { ":nearMiss(", ":streak(" },
 		},
-		BrickBuddies = { send = "ctx.sendArcade({ x = target })", wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "highFive" }, never = {} },
+		BrickBuddies = {
+			send = "ctx.sendArcade({ x = target })",
+			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", ":intro(", "highFive", "showLifeTab" },
+			never = {},
+		},
 	}
 	for game, rule in live do
 		local source = fs.readFile("src/client/Games/" .. game .. ".luau")
@@ -242,6 +277,16 @@ return function(t)
 		end
 	end
 
+	-- Every element has a function (card arcade-polish-live, R-0033 criterion 11): Basket Toss draws no bare steel post beside its
+	-- backboard, and its power stack carries a word; Brick Buddies' heart tab is shown only from two balls.
+	local tossSource = fs.readFile("src/client/Games/BasketToss.luau")
+	t.check("Basket Toss draws no bare post", not string.find(tossSource, "local post", 1, true) and not string.find(tossSource, "put(post,", 1, true))
+	t.check("Basket Toss labels its power meter", string.find(tossSource, "meterWord", 1, true) ~= nil)
+	t.check(
+		"Brick Buddies shows the heart tab from two balls",
+		string.find(fs.readFile("src/client/Games/BrickBuddies.luau"), "showLifeTab(life >= 2)", 1, true) ~= nil
+	)
+
 	-- The three client-replay games on the shell (card arcade-replay-2d): presentation only. Each keeps the line that reports to the
 	-- server (the replay contract spec pins the rest), draws no round shape, text size, raw colour or tween of its own, takes input
 	-- over the whole screen or through the shell's keycaps, and wires its juice as the brief says.
@@ -252,7 +297,7 @@ return function(t)
 		},
 		BasketToss = {
 			send = "ctx.send({ shot = { t, shot.angle, shot.power } })",
-			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "shell.panel.InputBegan", ':setStat("time"' },
+			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "shell.panel.InputBegan", ':setStat("time"', "basketToss.power" },
 		},
 		RunEscape = {
 			send = "ctx.send(payload)",
