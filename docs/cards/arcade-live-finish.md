@@ -29,7 +29,7 @@ Correction of 2026-11-04 (Daniel): a streak or combo display and a near-miss wor
 |---|---|
 | Designed (this pack) | [x] 2026-11-04 |
 | Approved by Daniel (in chat) | [x] 2026-11-04 plan D1 to D10 and this ticket split; build held until "go" |
-| Built (commit hash) | [x] 2026-11-05, commit in the Hand-off (session arcade-live-finish) |
+| Built (commit hash) | [x] 2026-11-05, commit fc0843f (session arcade-live-finish) |
 | Code review (docs/reviews/arcade-live-finish-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (`ui-reviewer`, contact sheet on three devices) | [ ] |
