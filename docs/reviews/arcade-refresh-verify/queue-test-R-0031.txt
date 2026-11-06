@@ -1,0 +1,38 @@
+$ acquire alpha first hold
+  exit 0: acquired by alpha
+$ acquire intruder no wait
+  exit 1: held by alpha for 0 min: first hold
+$ (background) acquire beta --wait 60 second
+$ (background) acquire gamma --wait 60 third
+$ status
+  exit 0: held by alpha for 0 min: first hold
+queue: 2 waiting
+  1. beta waiting 0 min: second
+  2. gamma waiting 0 min: third
+lock file raw: {"owner": "alpha", "purpose": "first hold", "started": 1793944375.7539792}
+backdated 7 minutes
+$ status
+  exit 0: held by alpha for 7 min: first hold [OVERLONG: past the 5-minute stretch]
+queue: 2 waiting
+  1. beta waiting 0 min: second
+  2. gamma waiting 0 min: third
+$ release alpha
+  exit 0: released
+$ status
+  exit 0: held by beta for 0 min: second
+queue: 1 waiting
+  1. gamma waiting 0 min: third
+beta process exit after alpha release: 0; gamma still waiting: True
+$ release beta
+  exit 0: released
+gamma exit: 0
+$ status
+  exit 0: held by gamma for 0 min: third
+queue: empty
+$ release gamma
+  exit 0: released
+proc output: acquired by beta
+proc output: acquired by gamma
+$ status
+  exit 0: free
+queue: empty

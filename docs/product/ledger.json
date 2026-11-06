@@ -659,7 +659,7 @@
         "docs/reviews/games-ui-overhaul-gs0-ui.md"
       ],
       "evidence": [],
-      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement. 2026-11-04 later: Daniel's retro direction (R-0033) reverses D4; criterion 1 now also means one retro arcade look; art tickets re-cut. 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look."
+      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement. 2026-11-04 later: Daniel's retro direction (R-0033) reverses D4; criterion 1 now also means one retro arcade look; art tickets re-cut. 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look. 2026-11-05 verifier (docs/reviews/arcade-refresh-verify.md): NOT verified. Criterion 4 FAIL (overlap-audit raw FAIL on every game and device; tournament banner over the field); criterion 1 FAIL (Haiku judge round 1 FAIL, lowest per game 3 to 4); criterion 2: Brick Buddies and Bagel Tennis have no intro card; criterion 3 partial (reduced motion bulbs hold, verified in Studio; Sfx list not run); criterion 5: Snake 1=1, Snack Drop 10=10, Run and Escape 11=11 pass, Basket Toss and Mountain Racers no scored round compared."
     },
     {
       "id": "R-0025",
@@ -717,7 +717,7 @@
       "verbatim": true,
       "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); split from R-0024, approved in chat 2026-11-04",
       "lane": "game-design",
-      "status": "built",
+      "status": "verified",
       "criteria": [
         {
           "text": "The refresh changes no payout, cap, score rule or points-per-ticket value (presentation first, D1)",
@@ -735,8 +735,13 @@
       "supporting": [
         "docs/cards/arcade-games-refresh.md"
       ],
-      "evidence": [],
-      "notes": "Ticketed as E cards later, one per approved idea; none is built in the refresh. 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look."
+      "evidence": [
+        "docs/reviews/arcade-refresh-verify.md",
+        "docs/reviews/arcade-refresh-verify/offline-checks.md"
+      ],
+      "notes": "Ticketed as E cards later, one per approved idea; none is built in the refresh. 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look.",
+      "verifiedBy": "verifier",
+      "verifiedOn": "2026-11-05"
     },
     {
       "id": "R-0029",
@@ -745,7 +750,7 @@
       "verbatim": false,
       "source": "docs/cards/arcade-games-refresh.md intro (paraphrase of Daniel's chat 2026-11-04); split from R-0024, approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "built",
+      "status": "verified",
       "criteria": [
         {
           "text": "A new arcade game that misses a kit item fails the build; the existing seven sit on an allow-list that shrinks to empty (D7)",
@@ -762,8 +767,13 @@
       "supporting": [
         "docs/cards/arcade-games-refresh.md"
       ],
-      "evidence": [],
-      "notes": "Slice K1. R-0027 (more arcade games) arrives through this kit. Built bff6bf2 + review fixes 46fc0dc; Risk-high review passed (docs/reviews/arcade-kit-code.md, re-review pass 1). Waits for the verifier."
+      "evidence": [
+        "docs/reviews/arcade-refresh-verify.md",
+        "docs/reviews/arcade-refresh-verify/offline-checks.md"
+      ],
+      "notes": "Slice K1. R-0027 (more arcade games) arrives through this kit. Built bff6bf2 + review fixes 46fc0dc; Risk-high review passed (docs/reviews/arcade-kit-code.md, re-review pass 1). Waits for the verifier.",
+      "verifiedBy": "verifier",
+      "verifiedOn": "2026-11-05"
     },
     {
       "id": "R-0030",
@@ -772,7 +782,7 @@
       "verbatim": false,
       "source": "relayed by session local_fadd7720 (Daniel's request in chat 2026-11-04); read back and approved in chat 2026-11-04",
       "lane": "process",
-      "status": "built",
+      "status": "verified",
       "criteria": [
         {
           "text": "A Hand-off section with the five fields exists in docs/product/ticket-template.md, the session brief template in docs/workflow.md and docs/product/verifier-brief.md",
@@ -785,8 +795,13 @@
       "supporting": [
         "docs/cards/po-kit-handoff-queue-hubspoke.md"
       ],
-      "evidence": [],
-      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. No retrofit of existing packs."
+      "evidence": [
+        "docs/reviews/arcade-refresh-verify.md",
+        "docs/reviews/arcade-refresh-verify/offline-checks.md"
+      ],
+      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. No retrofit of existing packs.",
+      "verifiedBy": "verifier",
+      "verifiedOn": "2026-11-05"
     },
     {
       "id": "R-0031",
@@ -795,7 +810,7 @@
       "verbatim": false,
       "source": "relayed by session local_fadd7720 (Daniel's request in chat 2026-11-04); read back and approved in chat 2026-11-04",
       "lane": "process",
-      "status": "built",
+      "status": "verified",
       "criteria": [
         {
           "text": "`studio-lock.py status` shows holder, purpose, age and the waiting queue, flags a hold past 5 minutes as OVERLONG without releasing it, and a waiter with --wait gets the lock in queue order",
@@ -812,8 +827,14 @@
       "supporting": [
         "docs/cards/po-kit-handoff-queue-hubspoke.md"
       ],
-      "evidence": [],
-      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. The queue file is .studio-queue.lock (git-ignored by *.lock)."
+      "evidence": [
+        "docs/reviews/arcade-refresh-verify.md",
+        "docs/reviews/arcade-refresh-verify/queue-test-R-0031.txt",
+        "docs/reviews/arcade-refresh-verify/offline-checks.md"
+      ],
+      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. The queue file is .studio-queue.lock (git-ignored by *.lock).",
+      "verifiedBy": "verifier",
+      "verifiedOn": "2026-11-05"
     },
     {
       "id": "R-0032",
@@ -822,7 +843,7 @@
       "verbatim": false,
       "source": "relayed by session local_fadd7720 (Daniel's request in chat 2026-11-04); read back and approved in chat 2026-11-04",
       "lane": "process",
-      "status": "built",
+      "status": "verified",
       "criteria": [
         {
           "text": "The rules (report to the hub only, peer messages only about claims or hand-back, must-happen in brief and pack, the received-reply rule) are written in docs/product/README.md and docs/agent-coordination.md and named in the session brief template",
@@ -835,8 +856,13 @@
       "supporting": [
         "docs/cards/po-kit-handoff-queue-hubspoke.md"
       ],
-      "evidence": [],
-      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. CLAUDE.md untouched."
+      "evidence": [
+        "docs/reviews/arcade-refresh-verify.md",
+        "docs/reviews/arcade-refresh-verify/offline-checks.md"
+      ],
+      "notes": "Built in the PO pilot wave, docs plus scripts/studio/studio-lock.py; waits for the verifier. CLAUDE.md untouched.",
+      "verifiedBy": "verifier",
+      "verifiedOn": "2026-11-05"
     },
     {
       "id": "R-0033",
@@ -912,7 +938,7 @@
         "docs/product/preferences/ui.md"
       ],
       "evidence": [],
-      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged. 2026-11-04 later: Daniel's layout feedback on the first retro mockup added two criteria (no own-name box, retro-style layout with balanced negative space, simple turn ring). D2 (portrait layout change) is moot once the own-name box is gone. Daniel also said (2026-11-04): many of these games already exist or have similar games; find references and use them if struggling - the designer finds a real reference per game. 2026-11-04 later: mockup v3 rejected for scattered elements and, on Snake phone landscape, large empty side areas; criterion 7 added. 2026-11-04 later: mockup v4 rejected for congested side panels that pull focus from the centre; criterion 8 added. Balance sits between v3 (empty) and v4 (crowded). 2026-11-04 later: mockup v5 rejected: field must be a bigger part of the UI (Snack Drop is the model), one text size per element type, no redundant elements, move stick octagon out of place; criteria 9 to 11 added. Reference screenshot added 2026-11-04: Thin Ice cabinet framing, game screen about 90 percent, thin top and bottom strips. Bagel Tennis frame is an air hockey table (Daniel, 2026-11-04). 2026-11-04 later: v6 nearly there (centre fine) but HUD congested, overlap and misalignment; Daniel asked for a rubric built from his feedback (docs/product/arcade-retro-rubric.md) and a Haiku judge loop before he reviews (criteria 12, 13). 2026-11-04: Daniel approved mockup v9 as the build target after judge round 4 (did not reach 8 on every line; defects fixed in the build; Snack Drop stays full-bleed). 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look."
+      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged. 2026-11-04 later: Daniel's layout feedback on the first retro mockup added two criteria (no own-name box, retro-style layout with balanced negative space, simple turn ring). D2 (portrait layout change) is moot once the own-name box is gone. Daniel also said (2026-11-04): many of these games already exist or have similar games; find references and use them if struggling - the designer finds a real reference per game. 2026-11-04 later: mockup v3 rejected for scattered elements and, on Snake phone landscape, large empty side areas; criterion 7 added. 2026-11-04 later: mockup v4 rejected for congested side panels that pull focus from the centre; criterion 8 added. Balance sits between v3 (empty) and v4 (crowded). 2026-11-04 later: mockup v5 rejected: field must be a bigger part of the UI (Snack Drop is the model), one text size per element type, no redundant elements, move stick octagon out of place; criteria 9 to 11 added. Reference screenshot added 2026-11-04: Thin Ice cabinet framing, game screen about 90 percent, thin top and bottom strips. Bagel Tennis frame is an air hockey table (Daniel, 2026-11-04). 2026-11-04 later: v6 nearly there (centre fine) but HUD congested, overlap and misalignment; Daniel asked for a rubric built from his feedback (docs/product/arcade-retro-rubric.md) and a Haiku judge loop before he reviews (criteria 12, 13). 2026-11-04: Daniel approved mockup v9 as the build target after judge round 4 (did not reach 8 on every line; defects fixed in the build; Snack Drop stays full-bleed). 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look. 2026-11-05 verifier (docs/reviews/arcade-refresh-verify.md): NOT verified. Judge round 1 on the built screens (docs/reviews/arcade-refresh-verify/judge-built-1.md) FAIL: lowest line per game Snake A8 3, Snack Drop A2/A12 3, Basket Toss A4 4, Run and Escape A6 4, Racers A12 3, Brick Buddies A12 3, Bagel Tennis A3/A12 3. Criteria 6, 7, 8, 9, 11, 12, 13 fail; 1, 2, 4, 10 not verified; 3 and 5 pass. Criteria 1, 3, 4 and 13 also wait for Daniel's look."
     }
   ],
   "tickets": {
