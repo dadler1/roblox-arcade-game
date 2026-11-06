@@ -254,7 +254,7 @@ return function(t)
 		},
 		BrickBuddies = {
 			send = "ctx.sendArcade({ x = target })",
-			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", ":intro(", "highFive", "showLifeTab" },
+			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", ":intro(", "highFive", "refreshTab" },
 			never = {},
 		},
 	}
@@ -282,10 +282,63 @@ return function(t)
 	local tossSource = fs.readFile("src/client/Games/BasketToss.luau")
 	t.check("Basket Toss draws no bare post", not string.find(tossSource, "local post", 1, true) and not string.find(tossSource, "put(post,", 1, true))
 	t.check("Basket Toss labels its power meter", string.find(tossSource, "meterWord", 1, true) ~= nil)
-	t.check(
-		"Brick Buddies shows the heart tab from two balls",
-		string.find(fs.readFile("src/client/Games/BrickBuddies.luau"), "showLifeTab(life >= 2)", 1, true) ~= nil
-	)
+	local brickSource = fs.readFile("src/client/Games/BrickBuddies.luau")
+	t.check("Brick Buddies takes its tab parts from BrickHud.tabs", string.find(brickSource, "BrickHud.tabs(", 1, true) ~= nil)
+	t.check("Brick Buddies hides the tab picture when it holds nothing", string.find(brickSource, "tabImage.Visible = show.tab", 1, true) ~= nil)
+	t.check("Brick Buddies never moves its stats (no Position write on a stat)", not string.find(brickSource, "flameTab", 1, true))
+	t.check("the plaques mark only the stage under them", string.find(brickSource, 'SetAttribute("IntendedScope", "inside")', 1, true) ~= nil)
+	local volleySource = fs.readFile("src/client/Games/SpellVolley.luau")
+	t.check("Bagel Tennis keeps the bagel hidden under the intro card", string.find(volleySource, "not out and not introUp()", 1, true) ~= nil)
+
+	-- The tab's parts (BrickHud.tabs): with one ball and no streak NOTHING shows, not even the tab; the heart never shows alone with
+	-- nothing to say, and the tab never has an empty half.
+	local BrickHud = t.load("src/shared/BrickHud.luau")
+	local from = H.Streak.ShowFrom
+	local function parts(balls: number, streak: number): string
+		local x = BrickHud.tabs(balls, streak, from)
+		return ("%s%s%s"):format(if x.tab then "T" else "-", if x.heart then "H" else "-", if x.flame then "F" else "-")
+	end
+	t.equal("one ball, no streak: no tab at all", parts(1, 0), "---")
+	t.equal("one ball, a streak one short of showing: no tab", parts(1, from - 1), "---")
+	t.equal("two balls, no streak: the heart", parts(2, 0), "TH-")
+	t.equal("one ball, a streak: the flame and the heart beside it", parts(1, from), "THF")
+	t.equal("two balls, a streak: both", parts(3, from + 5), "THF")
+	t.equal("no ball counted yet, no streak: no tab", parts(0, 0), "---")
+
+	-- The plaques (BrickHud.plaqueAt) on every device: both exist, sit on the grid inside the screen, and touch no stat, strip, Leave key,
+	-- chip or the field; the side columns hold them where there are columns, else the wall above and below the field.
+	local function overlaps(a, b)
+		return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+	end
+	for _, dev in { { 750, 323, "columns" }, { 401, 720, "bands" }, { 1375, 974, "columns" } } do
+		local L = Layout.compute("BrickBuddies", { w = dev[1], h = dev[2] })
+		local tag = ("Brick Buddies plaques %dx%d"):format(dev[1], dev[2])
+		for index = 1, 2 do
+			local at = BrickHud.plaqueAt(index, L.screen, L.field, H.Bar)
+			t.check(tag .. " #" .. index .. " exists", at ~= nil)
+			if at then
+				t.check(tag .. " #" .. index .. " is on the 3 px grid", at.x % 3 == 0 and at.y % 3 == 0)
+				t.check(
+					tag .. " #" .. index .. " is inside the screen",
+					at.x >= L.screen.x and at.y >= L.screen.y and at.x + at.w <= L.screen.x + L.screen.w and at.y + at.h <= L.screen.y + L.screen.h
+				)
+				t.check(tag .. " #" .. index .. " is off the field", not overlaps(at, L.field))
+				for _, strip in L.strips do
+					t.check(tag .. " #" .. index .. " is off the strip " .. strip.name, not overlaps(at, strip))
+				end
+				for _, slot in L.slots do
+					t.check(tag .. " #" .. index .. " is off the stat " .. slot.slot, not overlaps(at, slot))
+				end
+				t.check(tag .. " #" .. index .. " is off the Leave key", not overlaps(at, L.leave))
+				if L.chip then
+					t.check(tag .. " #" .. index .. " is off the tournament chip", not overlaps(at, L.chip))
+				end
+				local side = at.x + at.w <= L.field.x or at.x >= L.field.x + L.field.w
+				t.check(tag .. " #" .. index .. " is in the " .. dev[3], side == (dev[3] == "columns"))
+			end
+		end
+	end
+	t.equal("a screen with no wall holds no plaque", BrickHud.plaqueAt(1, { x = 0, y = 0, w = 300, h = 200 }, { x = 0, y = 39, w = 300, h = 122 }, 39), nil)
 
 	-- The three client-replay games on the shell (card arcade-replay-2d): presentation only. Each keeps the line that reports to the
 	-- server (the replay contract spec pins the rest), draws no round shape, text size, raw colour or tween of its own, takes input

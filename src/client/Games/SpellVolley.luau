@@ -208,6 +208,12 @@ return {
 			end)
 		end
 
+		-- The intro card holds IntroHoldSeconds, the same 1.2 s as the server's first ServeDelay, and the client mounts one network trip after
+		-- the server started: the bagel stays hidden (no trail) until the card is gone, so the first serve is never played under it.
+		local introCard: Instance? = nil
+		local function introUp(): boolean
+			return introCard ~= nil and introCard:IsDescendantOf(game)
+		end
 		local sendAcc, lastSent = 0, -1
 		local conn = RunService.RenderStepped:Connect(function(dt)
 			control.step(dt)
@@ -230,12 +236,12 @@ return {
 			offset *= math.exp(-BLEND_RATE * dt)
 			if ball then
 				local pos = ball.pos + offset
-				bagel.Visible = not out
+				bagel.Visible = not out and not introUp()
 				bagel.Position = UDim2.fromScale(pos.X / C.Width, math.clamp(pos.Y, 0, C.Height) / C.Height)
 				travel += dt * ball.vel.Magnitude
 				GameHud.setSprite(bagel, SHEET, if math.floor(travel / 12) % 2 == 0 then "bagel" else "bagelSesame")
 				trailClock += dt
-				if not out and trailClock >= 0.03 and #trail > 0 then
+				if not out and not introUp() and trailClock >= 0.03 and #trail > 0 then
 					trailClock = 0
 					local dot = trail[trailNext]
 					trailNext = trailNext % #trail + 1
@@ -258,7 +264,7 @@ return {
 		end)
 
 		-- the intro card (three pictures: hit, first to N, your paddle is cyan) holds for the server's first serve delay, then the bagel flies
-		shell:intro({
+		introCard = shell:intro({
 			device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys",
 			points = C.PointsToWin,
 			digits = false,

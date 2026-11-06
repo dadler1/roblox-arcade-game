@@ -8,7 +8,7 @@
 -- The field is the lit window in the stage's brick wall: a night sky with a few stars and a lit paddle lane. My paddle is cyan, my
 -- partner's red. The heart tab counts the balls in play (the shared life ends when the last one falls); the flame counts bricks broken
 -- in a row without losing a ball, and the ball's trail warms with it. Each tab shows only while it says something: the heart from two
--- balls on (a lone ball is the screen itself), the flame from a streak of two; when the heart is away the flame takes its place. Feedback: bricks shatter in shards, a break pops +N and sounds
+-- balls on (a lone ball is the screen itself), the flame from a streak of two, and with neither the whole tab is away (BrickHud.tabs). Feedback: bricks shatter in shards, a break pops +N and sounds
 -- BrickPop, a boom shows the smash star, "Saved!" when the last ball is caught at a paddle's edge, "High five!" when both paddles
 -- return the same ball in a row, and a new level flashes its number. Nothing blinks; reduced motion keeps the lit frames only.
 
@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Sim = require(Shared.Sim.Bricks)
+local BrickHud = require(Shared.BrickHud)
 local ArcadePalette = require(Shared.ArcadePalette)
 local GameCopy = require(Shared.GameCopy)
 local GameFx = require(script.Parent.Parent.GameFx)
@@ -281,40 +282,23 @@ return {
 		-- The wall round the field carries two plaques with a use: LEVEL and BRICKS (how many are left). They sit in the side columns when
 		-- there are some (the phone sideways, the tablet), else in the wall above and below the field (the upright phone).
 		local screenRect = shell.layout.screen
-		local columnW = fieldRect.x - screenRect.x
-		local PLAQUE_W, PLAQUE_H = 114, 66
-		local function plaqueAt(index: number): (number?, number?)
-			if columnW >= PLAQUE_W + 12 then
-				local x = if index == 1 then screenRect.x else fieldRect.x + fieldRect.w
-				return x + math.floor((columnW - PLAQUE_W) / 6) * 3, math.floor((fieldRect.y + fieldRect.h / 2 - PLAQUE_H / 2) / 3) * 3
-			end
-			local bandTop = screenRect.y + H.Bar
-			local freeTop = fieldRect.y - bandTop
-			local bottomEdge = fieldRect.y + fieldRect.h
-			local freeBottom = screenRect.y + screenRect.h - H.Bar - bottomEdge
-			local x = fieldRect.x + math.floor((fieldRect.w - PLAQUE_W) / 6) * 3
-			if index == 1 and freeTop >= PLAQUE_H + 12 then
-				return x, bandTop + math.floor((freeTop - PLAQUE_H) / 6) * 3
-			elseif index == 2 and freeBottom >= PLAQUE_H + 12 then
-				return x, bottomEdge + math.floor((freeBottom - PLAQUE_H) / 6) * 3
-			end
-			return nil
-		end
 		local function plaque(index: number, word: string, color: Color3): { set: (any) -> () }?
-			local x, y = plaqueAt(index)
-			if not x then
+			local at = BrickHud.plaqueAt(index, screenRect, fieldRect, H.Bar)
+			if not at then
 				return nil
 			end
+			local PLAQUE_W = at.w
 			local frame = UI.make("Frame", {
 				Name = word .. "Plaque",
 				BackgroundColor3 = P.Void,
 				BorderSizePixel = 0,
-				Position = UDim2.fromOffset(x, y),
-				Size = UDim2.fromOffset(PLAQUE_W, PLAQUE_H),
+				Position = UDim2.fromOffset(at.x, at.y),
+				Size = UDim2.fromOffset(at.w, at.h),
 				ZIndex = 6,
 				Parent = shell.panel,
 			})
 			frame:SetAttribute("IntendedOverlap", "plaque over the stage wall")
+			frame:SetAttribute("IntendedScope", "inside") -- only the stage under it is intended; a tab, the chip or Leave over it is not
 			UI.make("Frame", { Name = "Lip", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 7, Parent = frame })
 			local label = GameHud.text(frame, word, { x = 0, y = 9, w = PLAQUE_W, h = 24 }, color, "Center")
 			label.front.ZIndex, label.shadow.ZIndex = 8, 7
@@ -331,20 +315,26 @@ return {
 		end
 		local levelPlaque = plaque(1, string.upper(GameCopy.brickBuddies.level), P.Pink)
 		local bricksPlaque = plaque(2, string.upper(GameCopy.brickBuddies.bricks), P.Sun)
-		-- The heart tab (balls in play) shows from two balls; the flame tab takes its place while the heart is away, so the corner never
-		-- holds a gap or two counters that say the same thing.
-		local lifeTab, flameTab = shell.stats.life, shell.stats.streak
-		local lifeHome = lifeTab and lifeTab.frame.Position
-		local flameHome = flameTab and flameTab.frame.Position
-		local function showLifeTab(shown: boolean)
-			if lifeTab then
-				lifeTab.frame.Visible = shown
-			end
-			if flameTab and lifeHome and flameHome then
-				flameTab.frame.Position = if shown then flameHome else lifeHome
+		-- The top-left tab (heart: balls in play; flame: bricks in a row) shows only what has something to say: BrickHud.tabs. With one
+		-- ball and no streak the whole tab is away; the stats keep their slots, so nothing moves during play.
+		local lifeTab = shell.stats.life
+		local tabImage: GuiObject? = nil
+		for _, child in shell.panel:GetChildren() do
+			if child:GetAttribute("LayoutRegion") == "TopTabL" then
+				tabImage = child
 			end
 		end
-		showLifeTab(false)
+		local showFrom = H.Streak.ShowFrom
+		local function refreshTab()
+			local show = BrickHud.tabs(math.max(shownLife, 0), streak, showFrom)
+			if lifeTab then
+				lifeTab.frame.Visible = show.heart
+			end
+			if tabImage then
+				tabImage.Visible = show.tab
+			end
+		end
+		refreshTab()
 
 		local function sizeBall(frame: ImageLabel)
 			frame.Size = UDim2.fromOffset(9 * ballScale, 9 * ballScale)
@@ -412,6 +402,7 @@ return {
 			if streak > 0 then
 				streak = 0
 				shell:streak(0)
+				refreshTab()
 			end
 		end
 
@@ -534,6 +525,7 @@ return {
 						shell:score(broken, fieldPoint(Vector2.new(sumX / broken, sumY / broken)), 0, 1)
 						streak += broken
 						shell:streak(streak)
+						refreshTab()
 					end
 				end
 				if data.level then
@@ -597,7 +589,7 @@ return {
 				if life ~= shownLife then
 					shownLife = life
 					shell:setStat("life", life)
-					showLifeTab(life >= 2)
+					refreshTab()
 				end
 			end,
 			destroy = function()
