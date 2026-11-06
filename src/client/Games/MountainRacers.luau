@@ -85,6 +85,9 @@ return {
 		local you = ctx.you
 		local count = #ctx.names
 		local fieldW, fieldH = shell.layout.field.w, shell.layout.field.h
+		if not ctx.seed then
+			warn("[MountainRacers] the match start has no seed: the track and the stage fall back to seed 1, which the server's will not match")
+		end
 		local night = (ctx.seed or 1) % 2 == 1
 		local stage = if night then STAGES.night else STAGES.dusk
 		local horizonY = math.floor(fieldH * T.HorizonShare / 3) * 3
@@ -177,105 +180,164 @@ return {
 		local function addStatic(d: number, p: Vector3, kind: string, wide: number, tall: boolean?)
 			table.insert(statics, { d = d, x = p.X, y = p.Y, z = p.Z, kind = kind, wide = wide, tall = tall })
 		end
-		local segment = 0
-		for d = -40, track.length + 120, SEGMENT do
-			local a, b = world(d, 0, 0), world(d + SEGMENT, 0, 0)
-			local cf = CFrame.lookAt((a + b) / 2, b)
-			local len = (b - a).Magnitude + 0.5
-			part({ Size = Vector3.new(half * 2, 0.4, len), CFrame = cf * CFrame.new(0, -0.2, 0), Color = stage.road })
-			if segment % 2 == 0 then
-				part({ Size = Vector3.new(0.4, 0.42, len * 0.5), CFrame = cf * CFrame.new(0, -0.18, 0), Color = stage.dash })
+
+		-- The road is cut into segments of SEGMENT units; only the segments near the car exist as parts (a window from TrackBehind
+		-- behind it to TrackAhead ahead), built as the car comes and removed once it is past, so a phone holds about 150 parts, not
+		-- the whole mountain's 1,100. Beyond the window the road simply ends in the haze of the stage's ground colour.
+		local FIRST_D = -40
+		local segCount = math.floor((track.length + 120 - FIRST_D) / SEGMENT) + 1
+		local function segmentIndex(d: number): number
+			return math.clamp(math.floor((d - FIRST_D) / SEGMENT) + 1, 1, segCount)
+		end
+		local wallsBySeg: { [number]: { number } } = {}
+		for d = 0, track.length + 100, 80 do
+			local i = segmentIndex(d)
+			wallsBySeg[i] = wallsBySeg[i] or {}
+			table.insert(wallsBySeg[i], d)
+		end
+		local obstaclesBySeg: { [number]: { any } } = {}
+		for _, o in track.obstacles do
+			if o[1] == "rock" then
+				addStatic(o[2], world(o[2], o[3], 0), "rock", o[4] * 2.2) -- rocks are sprites
+			else
+				local i = segmentIndex(o[2])
+				obstaclesBySeg[i] = obstaclesBySeg[i] or {}
+				table.insert(obstaclesBySeg[i], o)
 			end
-			for _, side in { -1, 1 } do
-				part({
-					Size = Vector3.new(0.6, 1.2, len),
-					CFrame = cf * CFrame.new(side * (half + 0.3), 0.6, 0),
-					Color = if segment % 2 == 0 then P.Red else P.Paper,
-				})
-				part({
-					Size = Vector3.new(60, 0.4, len),
-					CFrame = cf * CFrame.new(side * (half + 30.6), -0.6, 0),
-					Color = if segment % 2 == 0 then stage.grassA else stage.grassB,
-				})
-			end
-			-- Pines on both sides
-			if segment % 2 == 1 then
+		end
+		local finishSeg = segmentIndex(track.length)
+		-- Pines on both sides of every odd segment (sprites)
+		for i = 1, segCount do
+			local d, seg = FIRST_D + (i - 1) * SEGMENT, i - 1
+			if seg % 2 == 1 then
 				for k, side in { -1, 1 } do
-					local x = side * (half + 6 + ((segment * 7 + k * 5) % 14))
+					local x = side * (half + 6 + ((seg * 7 + k * 5) % 14))
 					addStatic(d, world(d, x, -0.4), "pine", T.PineShow)
 				end
 			end
-			segment += 1
 		end
-		-- Rock walls on the far edges make the pass feel enclosed
-		for d = 0, track.length + 100, 80 do
+
+		-- One segment's parts, in a folder of their own
+		local function buildSegment(i: number): Folder
+			local folder = Instance.new("Folder")
+			folder.Name = "Seg" .. i
+			local d, seg = FIRST_D + (i - 1) * SEGMENT, i - 1
+			local a, b = world(d, 0, 0), world(d + SEGMENT, 0, 0)
+			local cf = CFrame.lookAt((a + b) / 2, b)
+			local len = (b - a).Magnitude + 0.5
+			part({ Parent = folder, Size = Vector3.new(half * 2, 0.4, len), CFrame = cf * CFrame.new(0, -0.2, 0), Color = stage.road })
+			if seg % 2 == 0 then
+				part({ Parent = folder, Size = Vector3.new(0.4, 0.42, len * 0.5), CFrame = cf * CFrame.new(0, -0.18, 0), Color = stage.dash })
+			end
 			for _, side in { -1, 1 } do
 				part({
-					Size = Vector3.new(10, 26, 84),
-					CFrame = CFrame.lookAt(world(d, side * (half + 58), 10), world(d + 1, side * (half + 58), 10)),
-					Color = stage.wall,
+					Parent = folder,
+					Size = Vector3.new(0.6, 1.2, len),
+					CFrame = cf * CFrame.new(side * (half + 0.3), 0.6, 0),
+					Color = if seg % 2 == 0 then P.Red else P.Paper,
+				})
+				part({
+					Parent = folder,
+					Size = Vector3.new(60, 0.4, len),
+					CFrame = cf * CFrame.new(side * (half + 30.6), -0.6, 0),
+					Color = if seg % 2 == 0 then stage.grassA else stage.grassB,
 				})
 			end
-		end
-		-- Obstacles: rocks are sprites, the rest flat parts
-		for _, o in track.obstacles do
-			local kind, d = o[1], o[2]
-			local f = forward(d)
-			if kind == "rock" then
-				addStatic(d, world(d, o[3], 0), "rock", o[4] * 2.2)
-			else
+			-- Rock walls on the far edges make the pass feel enclosed
+			for _, wd in (wallsBySeg[i] or {}) :: { number } do
+				for _, side in { -1, 1 } do
+					part({
+						Parent = folder,
+						Size = Vector3.new(10, 26, 84),
+						CFrame = CFrame.lookAt(world(wd, side * (half + 58), 10), world(wd + 1, side * (half + 58), 10)),
+						Color = stage.wall,
+					})
+				end
+			end
+			-- Logs, bumps, ramps and boost strips (rocks are sprites)
+			for _, o in (obstaclesBySeg[i] or {}) :: { any } do
+				local kind, od = o[1], o[2]
 				local x0, x1 = o[3], o[4]
-				local mid = world(d, (x0 + x1) / 2, 0)
-				local cf = CFrame.lookAt(mid, mid + f)
+				local mid = world(od, (x0 + x1) / 2, 0)
+				local ocf = CFrame.lookAt(mid, mid + forward(od))
 				if kind == "log" then
 					part({
+						Parent = folder,
 						Shape = Enum.PartType.Cylinder,
 						Size = Vector3.new(x1 - x0, 1.8, 1.8),
-						CFrame = cf * CFrame.new(0, 0.9, -1),
+						CFrame = ocf * CFrame.new(0, 0.9, -1),
 						Color = P.Brown,
 					})
 				elseif kind == "bump" then
-					part({ Size = Vector3.new(x1 - x0, 0.5, 2.5), CFrame = cf * CFrame.new(0, 0.2, 0), Color = P.Sun })
+					part({ Parent = folder, Size = Vector3.new(x1 - x0, 0.5, 2.5), CFrame = ocf * CFrame.new(0, 0.2, 0), Color = P.Sun })
 				elseif kind == "ramp" then
 					local w = Instance.new("WedgePart")
 					w.Anchored = true
 					w.CanCollide = false
 					w.Size = Vector3.new(x1 - x0, 2.4, 7)
-					w.CFrame = cf * CFrame.new(0, 1.2, 3.5) * CFrame.Angles(0, math.pi, 0)
+					w.CFrame = ocf * CFrame.new(0, 1.2, 3.5) * CFrame.Angles(0, math.pi, 0)
 					w.Color = P.Orange
 					w.Material = Enum.Material.SmoothPlastic
-					w.Parent = worldModel
+					w.Parent = folder
 				elseif kind == "boost" then
-					local len = o[5]
-					local m = world(d + len / 2, (x0 + x1) / 2, 0)
+					local blen = o[5]
+					local m = world(od + blen / 2, (x0 + x1) / 2, 0)
 					part({
-						Size = Vector3.new(x1 - x0, 0.45, len),
-						CFrame = CFrame.lookAt(m, m + forward(d + len / 2)) * CFrame.new(0, -0.15, 0),
+						Parent = folder,
+						Size = Vector3.new(x1 - x0, 0.45, blen),
+						CFrame = CFrame.lookAt(m, m + forward(od + blen / 2)) * CFrame.new(0, -0.15, 0),
 						Color = P.Cyan,
 						Material = Enum.Material.Neon,
 					})
 				end
 			end
-		end
-		-- Finish: a checkered line on the road, a banner sprite on two post sprites
-		do
-			local d = track.length
-			local cf = CFrame.lookAt(world(d, 0, 0), world(d, 0, 0) + forward(d))
-			for k = 0, 11 do
-				part({
-					Size = Vector3.new(half * 2 / 12, 0.45, 2),
-					CFrame = cf * CFrame.new(-half + (k + 0.5) * half * 2 / 12, -0.15, 0),
-					Color = if k % 2 == 0 then P.Paper else P.Void,
-				})
+			-- Finish: a checkered line on the road
+			if i == finishSeg then
+				local fd = track.length
+				local fcf = CFrame.lookAt(world(fd, 0, 0), world(fd, 0, 0) + forward(fd))
+				for k = 0, 11 do
+					part({
+						Parent = folder,
+						Size = Vector3.new(half * 2 / 12, 0.45, 2),
+						CFrame = fcf * CFrame.new(-half + (k + 0.5) * half * 2 / 12, -0.15, 0),
+						Color = if k % 2 == 0 then P.Paper else P.Void,
+					})
+				end
 			end
-			for _, side in { -1, 1 } do
-				addStatic(d, world(d, side * (half + 1), 0), "post", 10, true)
-			end
-			addStatic(d, world(d, 0, 9), "finishBanner", half * 2 + 3)
+			folder.Parent = worldModel
+			return folder
 		end
+		-- The banner and its two posts are sprites at the line
+		for _, side in { -1, 1 } do
+			addStatic(track.length, world(track.length, side * (half + 1), 0), "post", 10, true)
+		end
+		addStatic(track.length, world(track.length, 0, 9), "finishBanner", half * 2 + 3)
 		table.sort(statics, function(a, b)
 			return a.d < b.d
 		end)
+
+		-- The window: the segments from `behind` to `ahead` of the car exist; the rest are removed (or not built yet)
+		local built: { [number]: Folder } = {}
+		local lastLo, lastHi = 0, -1
+		local function showWindow(carD: number)
+			local lo, hi = segmentIndex(carD - T.TrackBehind), segmentIndex(carD + T.TrackAhead)
+			if lo == lastLo and hi == lastHi then
+				return
+			end
+			lastLo, lastHi = lo, hi
+			for i, folder in built do
+				if i < lo or i > hi then
+					folder:Destroy()
+					built[i] = nil
+				end
+			end
+			for i = lo, hi do
+				if not built[i] then
+					built[i] = buildSegment(i)
+				end
+			end
+		end
+		showWindow(0)
 
 		-- Cars: only where they are (a sprite is drawn there); the see-through ghosts are the other racers -------------------------------
 		local ramps = {}
@@ -299,39 +361,85 @@ return {
 			return world(d, x, hop)
 		end
 
-		-- Sprite pool: one image label per sprite drawn this frame, reused every frame ----------------------------------------------
+		-- Sprite pool: one image label per sprite drawn this frame, reused every frame; a property is written only when it changed ------
+		local sizes: { [string]: Vector2 } = {}
+		local function nativeOf(name: string): Vector2
+			local size = sizes[name]
+			if not size then
+				size = GameAssets.spriteSize(SHEET, name) :: Vector2
+				sizes[name] = size
+			end
+			return size
+		end
 		local pool: { ImageLabel } = {}
-		local poolName: { [ImageLabel]: string } = {}
+		local seenBy: { [ImageLabel]: { [string]: any } } = {}
 		local used = 0
-		local function draw(name: string, sx: number, sy: number, depth: number, k: number, alpha: number?, anchorY: number?): ImageLabel
+		local function draw(name: string, sx: number, sy: number, depth: number, k: number, alpha: number?, anchorY: number?, zPlus: number?): ImageLabel
 			used += 1
 			local img = pool[used]
 			if not img then
 				img = GameHud.sprite(layer, SHEET, name, { AnchorPoint = Vector2.new(0.5, 1) })
 				pool[used] = img
-				poolName[img] = name
-			elseif poolName[img] ~= name then
-				GameHud.setSprite(img, SHEET, name)
-				poolName[img] = name
+				seenBy[img] = { name = name, ay = 1, v = true }
 			end
-			local native = GameAssets.spriteSize(SHEET, name) :: Vector2
-			img.Size = UDim2.fromOffset(native.X * k, native.Y * k)
-			img.AnchorPoint = Vector2.new(0.5, anchorY or 1)
-			img.Position = UDim2.fromOffset(math.floor(sx / 3) * 3, math.floor(sy / 3) * 3)
-			img.ZIndex = Billboard.zIndex(depth)
-			img.ImageTransparency = alpha or 0
-			img.Visible = true
+			local seen = seenBy[img]
+			if seen.name ~= name then
+				GameHud.setSprite(img, SHEET, name)
+				seen.name = name
+			end
+			local native = nativeOf(name)
+			local w, h = native.X * k, native.Y * k
+			if seen.w ~= w or seen.h ~= h then
+				img.Size = UDim2.fromOffset(w, h)
+				seen.w, seen.h = w, h
+			end
+			local ay = anchorY or 1
+			if seen.ay ~= ay then
+				img.AnchorPoint = Vector2.new(0.5, ay)
+				seen.ay = ay
+			end
+			local x, y = math.floor(sx / 3) * 3, math.floor(sy / 3) * 3
+			if seen.x ~= x or seen.y ~= y then
+				img.Position = UDim2.fromOffset(x, y)
+				seen.x, seen.y = x, y
+			end
+			local z = Billboard.zIndex(depth) + (zPlus or 0)
+			if seen.z ~= z then
+				img.ZIndex = z
+				seen.z = z
+			end
+			local a = alpha or 0
+			if seen.a ~= a then
+				img.ImageTransparency = a
+				seen.a = a
+			end
+			if not seen.v then
+				img.Visible = true
+				seen.v = true
+			end
 			return img
 		end
 		local function endFrame()
 			for i = used + 1, #pool do
-				pool[i].Visible = false
+				local seen = seenBy[pool[i]]
+				if seen.v then
+					pool[i].Visible = false
+					seen.v = false
+				end
 			end
 			used = 0
 		end
 		local function stepOf(name: string, wide: number, pps: number, tall: boolean?): number
-			local native = GameAssets.spriteSize(SHEET, name) :: Vector2
+			local native = nativeOf(name)
 			return Billboard.scale(wide * pps, if tall then native.Y else native.X, T.MaxScale)
+		end
+		-- A shell stat is written only when its value changes
+		local shown: { [string]: any } = {}
+		local function stat(name: string, value: any)
+			if shown[name] ~= value then
+				shown[name] = value
+				shell:setStat(name, value)
+			end
 		end
 
 		-- Speed lines streak in from the edges while boosting (plain palette blocks; none under reduced motion)
@@ -433,7 +541,8 @@ return {
 		-- before the first state the camera waits at the start line
 		camera.CFrame = CFrame.lookAt(world(0, 0, 0.8) - forward(6) * 13 + Vector3.new(0, 6, 0), world(0, 0, 0.8) + forward(6) * 18 + Vector3.new(0, 1, 0))
 
-		local conn = RunService.RenderStepped:Connect(function(dt)
+		local lastDrift, linesShown = nil, false
+		local function step(dt: number)
 			local c = car
 			if not c then
 				return
@@ -461,6 +570,9 @@ return {
 				end
 			end
 
+			-- Only the road near the car exists as parts
+			showWindow(c.d)
+
 			-- The camera follows your car; the projection below is the same one the engine draws with
 			local p = world(c.d, c.x, 0.8)
 			local f = forward(c.d + 6)
@@ -474,14 +586,17 @@ return {
 					place += 1
 				end
 			end
-			shell:setStat("place", if count > 1 then place else 1)
-			shell:setStat("speed", math.floor(c.speed * 1.2))
-			shell:setStat("progress", math.clamp(c.d / track.length, 0, 1))
+			stat("place", if count > 1 then place else 1)
+			stat("speed", math.floor(c.speed * 1.2))
+			stat("progress", math.floor(math.clamp(c.d / track.length, 0, 1) * 60) / 60)
 
 			-- The hills drift with the road's bend
 			local drift = if UI.reducedMotion() then 0 else math.floor(centerX(c.d) * 2 / 3) * 3
-			for i, hill in hills do
-				hill.Position = UDim2.fromOffset((i - 1) * hillW - (drift % hillW), horizonY - 27)
+			if drift ~= lastDrift then
+				lastDrift = drift
+				for i, hill in hills do
+					hill.Position = UDim2.fromOffset((i - 1) * hillW - (drift % hillW), horizonY - 27)
+				end
 			end
 
 			-- Sprites: statics ahead of the car, then the cars (nearer on top)
@@ -528,16 +643,15 @@ return {
 						local k = stepOf(CAR_SPRITES[1], C.CarHalfWidth * T.CarShow, pps)
 						k = math.max(k, 0.5)
 						local name = if crashed then "crash" else CAR_SPRITES[(i - 1) % #CAR_SPRITES + 1]
-						local img = draw(name, sx, sy, depth, k, alpha)
+						draw(name, sx, sy, depth, k, alpha, nil, if i == you then 2 else 0)
 						-- the car's exhaust trails behind it; the boost chevrons ride above it while boosting
 						if not crashed and i == you then
-							local native = GameAssets.spriteSize(SHEET, name) :: Vector2
+							local native = nativeOf(name)
 							draw("exhaust", sx, sy + 3 * k, depth + 0.05, k, 0.3, 0)
 							if boosting then
 								draw("boost", sx, sy - native.Y * k, depth - 0.05, k)
 							end
 						end
-						img.ZIndex = Billboard.zIndex(depth) + (if i == you then 2 else 0)
 					end
 				end
 			end
@@ -545,8 +659,13 @@ return {
 
 			-- Speed lines while boosting
 			local showLines = boosting and not UI.reducedMotion()
+			if showLines ~= linesShown then
+				linesShown = showLines
+				for _, line in speedLines do
+					line.Visible = showLines
+				end
+			end
 			for k, line in speedLines do
-				line.Visible = showLines
 				if showLines then
 					local a = k / #speedLines * math.pi * 2
 					local r = 0.32 + ((os.clock() * 2.5 + k * 0.37) % 1) * 0.3
@@ -554,7 +673,7 @@ return {
 						UDim2.fromOffset(math.floor(fieldW * (0.5 + math.cos(a) * r) / 3) * 3, math.floor(fieldH * (0.55 + math.sin(a) * r * 0.8) / 3) * 3)
 				end
 			end
-		end)
+		end
 
 		-- Input -------------------------------------------------------------------
 		local KEYS = {
@@ -564,15 +683,6 @@ return {
 			[Enum.KeyCode.Right] = "right",
 		}
 		local keyDown: { [Enum.KeyCode]: boolean } = {}
-		ContextActionService:BindActionAtPriority("RacerKeys", function(_, inputState, input)
-			local name = KEYS[input.KeyCode]
-			local down = inputState == Enum.UserInputState.Begin
-			if name and inputState ~= Enum.UserInputState.Change and down ~= (keyDown[input.KeyCode] == true) then
-				keyDown[input.KeyCode] = down
-				keys[name] = math.max(0, keys[name] + (if down then 1 else -1))
-			end
-			return Enum.ContextActionResult.Sink
-		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Left, Enum.KeyCode.Right)
 		local c1 = UserInputService.InputChanged:Connect(function(input)
 			if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 				stick = input.Position.X
@@ -605,11 +715,18 @@ return {
 		end
 		bindPad(shell.pads.L, "left")
 		bindPad(shell.pads.R, "right")
-		local function overPad(pos: Vector3): boolean
+		-- A touch on a keycap (a steer pad or the Leave key) is that key's, never a half-screen steer
+		local function overKey(pos: Vector3): boolean
+			local keysHit = { shell.leaveButton }
 			for _, pad in shell.pads do
-				local a, b = pad.hit.AbsolutePosition, pad.hit.AbsolutePosition + pad.hit.AbsoluteSize
-				if pos.X >= a.X and pos.X <= b.X and pos.Y >= a.Y and pos.Y <= b.Y then
-					return true
+				table.insert(keysHit, pad.hit)
+			end
+			for _, hit in keysHit do
+				if hit and hit.AbsolutePosition then
+					local a, b = hit.AbsolutePosition, hit.AbsolutePosition + hit.AbsoluteSize
+					if pos.X >= a.X and pos.X <= b.X and pos.Y >= a.Y and pos.Y <= b.Y then
+						return true
+					end
 				end
 			end
 			return false
@@ -617,7 +734,7 @@ return {
 		table.insert(
 			conns,
 			shell.panel.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.Touch and not pointer[input] and not overPad(input.Position) then
+				if input.UserInputType == Enum.UserInputType.Touch and not pointer[input] and not overKey(input.Position) then
 					local mid = shell.panel.AbsolutePosition.X + shell.panel.AbsoluteSize.X / 2
 					hold(if input.Position.X < mid then "left" else "right", input)
 				end
@@ -634,10 +751,31 @@ return {
 			end)
 		)
 
-		shell:setStat("place", 1)
-		shell:setStat("speed", 0)
-		shell:setStat("progress", 0)
+		-- Losing the window's focus (an alt-tab, a phone call) lets go of every key, finger and stick: nothing stays held
+		table.insert(
+			conns,
+			UserInputService.WindowFocusReleased:Connect(function()
+				keys.left, keys.right, stick = 0, 0, 0
+				table.clear(keyDown)
+				table.clear(pointer)
+			end)
+		)
+
+		stat("place", 1)
+		stat("speed", 0)
+		stat("progress", 0)
 		local device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys"
+		-- Everything that can fail has run: only now bind the keys and start the frame step, so a failed mount leaves nothing bound
+		ContextActionService:BindActionAtPriority("RacerKeys", function(_, inputState, input)
+			local name = KEYS[input.KeyCode]
+			local down = inputState == Enum.UserInputState.Begin
+			if name and inputState ~= Enum.UserInputState.Change and down ~= (keyDown[input.KeyCode] == true) then
+				keyDown[input.KeyCode] = down
+				keys[name] = math.max(0, keys[name] + (if down then 1 else -1))
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Left, Enum.KeyCode.Right)
+		local conn = RunService.RenderStepped:Connect(step)
 
 		return {
 			onState = function(data: any)

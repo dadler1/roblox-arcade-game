@@ -166,35 +166,34 @@ return {
 		local player = Players.LocalPlayer
 		local layout = shell.layout
 		local fieldW, fieldH = layout.field.w, layout.field.h
-		local isWide = fieldW > fieldH
 
-		-- Leaving: the shell's Leave key does it (two taps); the sim's partial score is what the server pays for either way
+		local alive = true
+		local finished = false
+		local forfeitSent = false
+
+		-- Leaving: the shell's Leave key does it (two taps); the sim's partial score is what the server pays for either way. Main already
+		-- reports the forfeit; this is the file's own report, sent once and never after the round ended on the clock. Whether the
+		-- tap forfeited is read AFTER both handlers of the key have run (Roblox does not say which of two connections runs first): the
+		-- shell's first tap only arms the key (held = true), the confirming tap lets go of it.
 		local function leaveNow()
+			if forfeitSent or finished then
+				return
+			end
+			forfeitSent = true
 			ctx.send({ forfeit = true })
 		end
 		local leaveConn = shell.leaveButton.Activated:Connect(function()
-			if not shell.leaveCap.held then -- the shell has just forfeited (a first tap only arms the key and lights it)
-				leaveNow()
-			end
+			task.defer(function()
+				if alive and not shell.leaveCap.held then
+					leaveNow()
+				end
+			end)
 		end)
 
-		-- The play region: below the shell's top bar and clear of the move keycap and the bottom tabs ---------------------------------
-		local pad = layout.pads[1]
-		local top = layout.safeTop - layout.field.y
-		local left, right, bottom = T.FitMargin, fieldW - T.FitMargin, fieldH - T.FitMargin
-		local padRect = { x = pad.x - layout.field.x, y = pad.y - layout.field.y, w = pad.w, h = pad.h }
-		if isWide then
-			left = padRect.x + padRect.w + T.PadGap
-			for _, strip in layout.strips do
-				if strip.edge == "bottom" and strip.kind ~= "bar" and strip.x - layout.field.x + strip.w > right - 120 then
-					bottom = math.min(bottom, strip.y - layout.field.y - T.FitMargin)
-				end
-			end
-		else
-			bottom = padRect.y - T.PadGap
-		end
-		local viewW, viewH = math.floor((right - left) / 3) * 3, math.floor((bottom - top) / 3) * 3
-		local viewX, viewY = left, top
+		-- The play region: below the shell's top bar and clear of the move keycap and the bottom tabs (shared/Billboard.snackRegion)
+		local region = Billboard.snackRegion(layout, T)
+		local viewW, viewH = region.w, region.h
+		local viewX, viewY = region.x, region.y
 
 		-- Fit the arena into that region with the fixed camera
 		local points = {}
@@ -224,7 +223,7 @@ return {
 		})
 		-- A region tiled with one sprite of the sheet (the wall stripe behind the arena, the floor tile round it)
 		local function tiled(x: number, y: number, w: number, h: number, floor: boolean)
-			local region = UI.make("Frame", {
+			local box = UI.make("Frame", {
 				Name = "Tiles",
 				BackgroundTransparency = 1,
 				ClipsDescendants = true,
@@ -234,8 +233,8 @@ return {
 				Parent = field,
 			})
 			local img = if floor
-				then GameHud.sprite(region, SHEET, "floorA", { Name = "Tiled", ZIndex = 1 })
-				else GameHud.sprite(region, SHEET, "wallStripe", { Name = "Tiled", ZIndex = 1 })
+				then GameHud.sprite(box, SHEET, "floorA", { Name = "Tiled", ZIndex = 1 })
+				else GameHud.sprite(box, SHEET, "wallStripe", { Name = "Tiled", ZIndex = 1 })
 			local native = img.Size
 			img.Size = UDim2.fromOffset(w, h)
 			img.ScaleType = Enum.ScaleType.Tile
@@ -298,9 +297,18 @@ return {
 			end
 		end
 
-		-- Sprite pool: one image label per sprite drawn this frame, reused every frame ----------------------------------------------
+		-- Sprite pool: one image label per sprite drawn this frame, reused every frame; a property is written only when it changed ------
+		local sizes: { [string]: Vector2 } = {}
+		local function nativeOf(name: string): Vector2
+			local size = sizes[name]
+			if not size then
+				size = GameAssets.spriteSize(SHEET, name) :: Vector2
+				sizes[name] = size
+			end
+			return size
+		end
 		local pool: { ImageLabel } = {}
-		local poolName: { [ImageLabel]: string } = {}
+		local seenBy: { [ImageLabel]: { [string]: any } } = {}
 		local used = 0
 		local function draw(name: string, p3: Vector3, k: number, alpha: number?, flip: boolean?, ground: boolean?): number?
 			local sx, sy, depth = Billboard.project(cam, p3.X, p3.Y, p3.Z)
@@ -312,24 +320,57 @@ return {
 			if not img then
 				img = GameHud.sprite(layer, SHEET, name, { AnchorPoint = Vector2.new(0.5, 0.5) })
 				pool[used] = img
-				poolName[img] = name
-			elseif poolName[img] ~= name then
-				GameHud.setSprite(img, SHEET, name)
-				poolName[img] = name
+				seenBy[img] = { name = name, v = true }
 			end
-			local native = GameAssets.spriteSize(SHEET, name) :: Vector2
-			img.Size = UDim2.fromOffset(native.X * k * (if flip then -1 else 1), native.Y * k)
-			img.Position = UDim2.fromOffset(math.floor(sx / 3) * 3, math.floor((sy - (if ground then native.Y * k / 2 else 0)) / 3) * 3)
-			img.ZIndex = Billboard.zIndex(depth)
-			img.ImageTransparency = alpha or 0
-			img.Visible = true
+			local seen = seenBy[img]
+			if seen.name ~= name then
+				GameHud.setSprite(img, SHEET, name)
+				seen.name = name
+			end
+			local native = nativeOf(name)
+			local w, h = native.X * k * (if flip then -1 else 1), native.Y * k
+			if seen.w ~= w or seen.h ~= h then
+				img.Size = UDim2.fromOffset(w, h)
+				seen.w, seen.h = w, h
+			end
+			local x, y = math.floor(sx / 3) * 3, math.floor((sy - (if ground then native.Y * k / 2 else 0)) / 3) * 3
+			if seen.x ~= x or seen.y ~= y then
+				img.Position = UDim2.fromOffset(x, y)
+				seen.x, seen.y = x, y
+			end
+			local z = Billboard.zIndex(depth)
+			if seen.z ~= z then
+				img.ZIndex = z
+				seen.z = z
+			end
+			local a = alpha or 0
+			if seen.a ~= a then
+				img.ImageTransparency = a
+				seen.a = a
+			end
+			if not seen.v then
+				img.Visible = true
+				seen.v = true
+			end
 			return depth
 		end
 		local function endFrame()
 			for i = used + 1, #pool do
-				pool[i].Visible = false
+				local seen = seenBy[pool[i]]
+				if seen.v then
+					pool[i].Visible = false
+					seen.v = false
+				end
 			end
 			used = 0
+		end
+		-- A shell stat is written only when its value changes
+		local shown: { [string]: any } = {}
+		local function stat(name: string, value: any)
+			if shown[name] ~= value then
+				shown[name] = value
+				shell:setStat(name, value)
+			end
 		end
 		-- The step of a sprite whose thing is `world` units wide at the point `p3` (at least 1x: a snack is always readable)
 		local function stepAt(name: string, world: number, p3: Vector3): number
@@ -337,7 +378,7 @@ return {
 			if not pps then
 				return 1
 			end
-			return math.max(1, Billboard.scale(world * pps, (GameAssets.spriteSize(SHEET, name) :: Vector2).X, T.MaxScale))
+			return math.max(1, Billboard.scale(world * pps, nativeOf(name).X, T.MaxScale))
 		end
 		local function fieldPoint(p3: Vector3): Vector2
 			local sx, sy = Billboard.project(cam, p3.X, p3.Y, p3.Z)
@@ -350,10 +391,6 @@ return {
 		for k in KEYS do
 			table.insert(keyList, k)
 		end
-		ContextActionService:BindActionAtPriority("SnackDropMove", function(_, state, input)
-			held[input.KeyCode] = state == Enum.UserInputState.Begin or state == Enum.UserInputState.Change
-			return Enum.ContextActionResult.Sink
-		end, false, Enum.ContextActionPriority.High.Value, table.unpack(keyList))
 		local padInput = Vector2.zero
 		local conns: { RBXScriptConnection } = {}
 		table.insert(
@@ -365,18 +402,38 @@ return {
 				end
 			end)
 		)
-		-- The move keycap is a small stick: press it and drag (a finger or the mouse); the keys move you too
+		-- The move keycap is a small stick: press it and drag (a finger or the mouse); the keys move you too. The finger or the
+		-- cursor is read from its own input object, in the same screen space as the keycap's AbsolutePosition.
 		local stickInput = Vector2.zero
 		local stickPress: InputObject? = nil
+		local stickAt = Vector2.zero
 		local movePad = shell.pads.L
-		table.insert(
-			conns,
-			movePad.hit.InputBegan:Connect(function(input)
-				if not stickPress and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
-					stickPress = input
-				end
-			end)
-		)
+		if movePad then
+			table.insert(
+				conns,
+				movePad.hit.InputBegan:Connect(function(input)
+					if not stickPress and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+						stickPress = input
+						stickAt = Vector2.new(input.Position.X, input.Position.Y)
+					end
+				end)
+			)
+			table.insert(
+				conns,
+				UserInputService.InputChanged:Connect(function(input)
+					local press = stickPress
+					if
+						press
+						and (
+							input == press
+							or (press.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+						)
+					then
+						stickAt = Vector2.new(input.Position.X, input.Position.Y)
+					end
+				end)
+			)
+		end
 		table.insert(
 			conns,
 			UserInputService.InputEnded:Connect(function(input)
@@ -386,16 +443,20 @@ return {
 				end
 			end)
 		)
+		-- Losing the window's focus (an alt-tab, a phone call) lets go of every key, finger and stick: nothing stays held
+		table.insert(
+			conns,
+			UserInputService.WindowFocusReleased:Connect(function()
+				table.clear(held)
+				padInput, stickInput, stickPress = Vector2.zero, Vector2.zero, nil
+			end)
+		)
 		local function readStick()
-			local press = stickPress
-			if not press then
+			if not stickPress or not movePad then
 				return
 			end
-			local at = if press.UserInputType == Enum.UserInputType.Touch
-				then Vector2.new(press.Position.X, press.Position.Y)
-				else UserInputService:GetMouseLocation()
 			local hit = movePad.hit
-			local delta = at - (hit.AbsolutePosition + hit.AbsoluteSize / 2)
+			local delta = stickAt - (hit.AbsolutePosition + hit.AbsoluteSize / 2)
 			local radius = hit.AbsoluteSize.X / 2
 			if delta.Magnitude > radius then
 				delta = delta.Unit * radius
@@ -413,7 +474,6 @@ return {
 		local sampleAcc, sendAcc = 0, 0
 		local evaluator: any = nil
 		local stunUntil = -1
-		local finished = false
 		local facing = 0
 		local streak = 0 -- catches in a row; breaks on a miss or a stun
 		local lastWhoosh = -math.huge
@@ -516,17 +576,17 @@ return {
 			end
 		end
 
-		shell:setStat("score", 0)
-		shell:setStat("time", C.RoundSeconds)
-		shell:setStat("best", bestScore)
+		stat("score", 0)
+		stat("time", C.RoundSeconds)
+		stat("best", bestScore)
 		placeCatcher(0, false)
 		endFrame()
 
 		local spawnedSnacks, spawnedHazards = 0, 0
 		local lastShown = -1
 
-		local conn = RunService.RenderStepped:Connect(function(dt)
-			if not schedule then
+		local function step(dt: number)
+			if not schedule or not alive then
 				return
 			end
 			local s = schedule :: Sim.Schedule
@@ -599,8 +659,8 @@ return {
 					onHappened(e)
 				end
 				local score = evaluator.result.score
-				shell:setStat("score", score)
-				shell:setStat("best", math.max(bestScore, score))
+				stat("score", score)
+				stat("best", math.max(bestScore, score))
 			end
 			-- Bowling balls: a red warning ring grows, then the ball lands (placed once the path past the ball's start is known)
 			while evaluator and spawnedHazards < #s.hazards and s.hazards[spawnedHazards + 1].t <= known do
@@ -611,7 +671,7 @@ return {
 			local seconds = math.max(0, math.ceil(C.RoundSeconds - t))
 			if seconds ~= lastShown then
 				lastShown = seconds
-				shell:setStat("time", seconds)
+				stat("time", seconds)
 			end
 
 			-- The catcher and its basket
@@ -701,28 +761,43 @@ return {
 					walkTrack:Stop()
 				end
 			end
-		end)
+		end
 
 		local device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys"
+		-- Everything that can fail has run: only now bind the keys and start the frame step, so a failed mount leaves nothing bound
+		ContextActionService:BindActionAtPriority("SnackDropMove", function(_, state, input)
+			held[input.KeyCode] = state == Enum.UserInputState.Begin or state == Enum.UserInputState.Change
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, table.unpack(keyList))
+		local conn = RunService.RenderStepped:Connect(step)
 
 		return {
 			onState = function(data: any)
-				if data.seed and not schedule then
-					local sched = Sim.schedule(data.seed)
-					schedule = sched
-					startAt = data.startAt
-					evaluator = Sim.evaluator(sched, rawPos)
-					-- the intro card counts 3, 2, 1, Go over the server's IntroSeconds
-					shell:intro({ device = device })
+				if schedule then
+					return
 				end
+				if not data.seed or not data.startAt then
+					warn("[SnackDrop] the match start has no seed or no start time; waiting for one", data.seed, data.startAt)
+					return
+				end
+				local sched = Sim.schedule(data.seed)
+				schedule = sched
+				startAt = data.startAt
+				evaluator = Sim.evaluator(sched, rawPos)
+				-- the intro card counts 3, 2, 1, Go over the server's IntroSeconds
+				shell:intro({ device = device })
 			end,
 			destroy = function()
+				alive = false
 				conn:Disconnect()
 				leaveConn:Disconnect()
 				for _, c in conns do
 					c:Disconnect()
 				end
 				ContextActionService:UnbindAction("SnackDropMove")
+				if walkTrack then
+					walkTrack:Stop()
+				end
 			end,
 		}
 	end,

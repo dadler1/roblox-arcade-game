@@ -46,6 +46,31 @@ function Billboard.zIndex(depth: number): number
 	return math.clamp(1000 - math.floor(depth * 4), 1, 999)
 end
 
+-- Where Snack Drop's arena may be drawn, in field px: below the shell's top bar (`layout.safeTop`), clear of the move keycap (to its right
+-- on a wide field, above it on a tall one) and, on a wide field, above the bottom tab at the right corner. `layout` is an
+-- ArcadeLayout result; `tuning` is Config.ArcadeHud.Tuning.SnackDrop (FitMargin, PadGap). Returns { x, y, w, h }. The game and its
+-- spec both call this, so the spec checks the game's own region.
+function Billboard.snackRegion(layout, tuning)
+	local field = layout.field
+	local isWide = field.w > field.h
+	local top = layout.safeTop - field.y
+	local left, right, bottom = tuning.FitMargin, field.w - tuning.FitMargin, field.h - tuning.FitMargin
+	local pad = layout.pads and layout.pads[1]
+	if isWide then
+		if pad then
+			left = pad.x - field.x + pad.w + tuning.PadGap
+		end
+		for _, strip in layout.strips or {} do
+			if strip.edge == "bottom" and strip.kind ~= "bar" and strip.x - field.x + strip.w > right - 120 then
+				bottom = math.min(bottom, strip.y - field.y - tuning.FitMargin)
+			end
+		end
+	elseif pad then
+		bottom = pad.y - field.y - tuning.PadGap
+	end
+	return { x = left, y = top, w = math.floor((right - left) / 3) * 3, h = math.floor((bottom - top) / 3) * 3 }
+end
+
 -- The basis of a camera looking toward -z and down by `pitchDeg` (Snack Drop's fixed view): right, up, look.
 function Billboard.downBasis(pitchDeg: number)
 	local p = math.rad(pitchDeg)

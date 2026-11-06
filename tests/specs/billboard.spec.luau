@@ -62,20 +62,12 @@ return function(t)
 			local L = Layout.compute("SnackDrop", { w = dev[1], h = dev[2] })
 			local field = L.field
 			local pad = L.pads[1]
-			local isWide = field.w > field.h
-			local top = L.safeTop - field.y
-			local left, right, bottom = T.FitMargin, field.w - T.FitMargin, field.h - T.FitMargin
-			if isWide then
-				left = pad.x - field.x + pad.w + T.PadGap
-				for _, strip in L.strips do
-					if strip.edge == "bottom" and strip.kind ~= "bar" and strip.x - field.x + strip.w > right - 120 then
-						bottom = math.min(bottom, strip.y - field.y - T.FitMargin)
-					end
-				end
-			else
-				bottom = pad.y - field.y - T.PadGap
-			end
-			local w, h = math.floor((right - left) / 3) * 3, math.floor((bottom - top) / 3) * 3
+			-- the game's own region (Billboard.snackRegion is what SnackDrop.luau calls)
+			local region = Billboard.snackRegion(L, T)
+			local top, w, h = region.y, region.w, region.h
+			t.check(dev[1] .. ": the region starts below safeTop", region.y >= L.safeTop - field.y)
+			t.check(dev[1] .. ": the region is clear of the keycap", region.x >= pad.x - field.x + pad.w or region.y + region.h <= pad.y - field.y)
+			t.check(dev[1] .. ": the region is inside the field", region.x >= 0 and region.x + region.w <= field.w and region.y + region.h <= field.h)
 			local fit = Billboard.fitArena(w, h, T.Fov, T.Pitch, points, 3)
 			local name = ("%dx%d"):format(dev[1], dev[2])
 			t.check(name .. ": the arena fits the region", fit ~= nil)
