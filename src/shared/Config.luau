@@ -1091,6 +1091,21 @@ Config.ArcadeHud = {
 		BrickBuddies = { near = "SAVED!", score = "BrickPop" },
 		SpellVolley = { near = "SMASH!", score = "PaddleHit" },
 	},
+	-- Feel of the juice on the three client-replay games (card arcade-replay-2d). Presentation only: none of these is read by a sim,
+	-- a server module or a payout, and `replaycontract` does not hash this table.
+	Tuning = {
+		Snake = {
+			ChainSteps = 14, -- a fruit eaten within this many steps of the last one keeps the chain going
+			SqueezeSeconds = 3, -- the least time between two "close" words for squeezing past the body
+		},
+		RunEscape = {
+			PhewGap = 1.0, -- blocks: sliding under a crusher or over a bot with less than this to spare is a close call
+			PhewSeconds = 1.5, -- the least time between two "phew" words
+			BlinkStep = 5, -- the safe runner's blink toggles this many times a second (2.5 Hz, under the flash limit)
+			CoinFrameHz = 5, -- the coin turns and the rainbow token changes colour this many times a second
+			CullMargin = 3, -- blocks beyond the window's edges that are still placed each frame
+		},
+	},
 	-- The sounds this ticket names; until Daniel approves a library id they play the existing sound in `fallback`.
 	NewSounds = {
 		ComboUp = "LevelUp",

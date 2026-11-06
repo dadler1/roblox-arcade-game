@@ -40,9 +40,7 @@ local TOKEN_SIZE = { 18, 21, 24, 27 } -- px of a bronze, silver, gold and rainbo
 local TOKEN_TINT = { P.Orange, P.Peach, P.Sun, P.Pink }
 local TOKEN_FRAMES = { "token1", "token2", "token3", "token2" } -- the coin turns in four held frames
 local RAINBOW = { P.Pink, P.Cyan, P.Lime, P.Sun }
-local PHEW_GAP = 1.0 -- blocks: sliding under a crusher or over a bot with less than this to spare is a close call
-local PHEW_SECONDS = 1.5 -- the least time between two "phew" words
-local BLINK_STEP = 5 -- the safe runner's blink toggles this many times a second (2.5 Hz, under the flash limit)
+local T = Config.ArcadeHud.Tuning.RunEscape -- PhewGap, PhewSeconds, BlinkStep, CoinFrameHz, CullMargin
 
 -- The best score of this session, shown in the bottom tab.
 local bestPoints = 0
@@ -103,6 +101,9 @@ return {
 		end
 
 		-- The same course the server builds from the same seed.
+		if not ctx.seed then
+			warn("[RunEscape] the match start carried no seed: the client builds the seed-1 course, as the server does")
+		end
 		local level = Gen.generate(ctx.seed or 1)
 		local grounds, platforms, movers, crushers, bots, tokens = {}, {}, {}, {}, {}, {}
 		for i in level.ground do
@@ -243,7 +244,7 @@ return {
 		end
 
 		local function phew(x: number, y: number)
-			if os.clock() - lastPhew >= PHEW_SECONDS then
+			if os.clock() - lastPhew >= T.PhewSeconds then
 				lastPhew = os.clock()
 				shell:nearMiss(panelAt(x, y))
 			end
@@ -299,8 +300,26 @@ return {
 			end
 		end
 
+		local named: { [ImageLabel]: string } = {} -- the sprite each label shows now, so a frame writes only what changed
+		local function show(img: ImageLabel, name: string)
+			if named[img] ~= name then
+				named[img] = name
+				GameHud.setSprite(img, SHEET, name)
+			end
+		end
+		local function vis(f: GuiObject, visible: boolean)
+			if f.Visible ~= visible then
+				f.Visible = visible
+			end
+		end
+
 		local function render(s: Sim.State, t: number)
 			camX = s.x - RUNNER_AT
+			local view0, view1 = camX - T.CullMargin, camX + VIEW_W + T.CullMargin
+			-- only what is in (or just beside) the window is placed; the rest is hidden
+			local function inView(x0: number, x1: number): boolean
+				return x1 >= view0 and x0 <= view1
+			end
 			-- ridges: three copies wrap round, at 0.3 of the course's speed
 			local ridgeW = 168
 			local period = #ridges * ridgeW
@@ -309,53 +328,74 @@ return {
 				r.Position = UDim2.fromOffset(math.floor(x / 3) * 3, math.floor(sy(0) * fieldH) - 45)
 			end
 			for i, g in level.ground do
-				place(grounds[i], g[1], g[2], CAM_BOTTOM - 1, 0)
+				local seen = inView(g[1], g[2])
+				vis(grounds[i], seen)
+				if seen then
+					place(grounds[i], g[1], g[2], CAM_BOTTOM - 1, 0)
+				end
 			end
 			for i, p in level.platforms do
-				place(platforms[i], p[1], p[2], p[3] - 0.5, p[3])
+				local seen = inView(p[1], p[2])
+				vis(platforms[i], seen)
+				if seen then
+					place(platforms[i], p[1], p[2], p[3] - 0.5, p[3])
+				end
 			end
 			for i, m in level.movers do
 				local x0, x1, top = Sim.moverAt(m, t)
-				place(movers[i], x0, x1, top - 0.5, top)
-			end
-			for i, c in level.crushers do
-				local bottom, phase = Sim.crusherAt(c, t)
-				local shake = if phase == "warn" and not UI.reducedMotion() then math.sin(t * 60) * 0.12 else 0
-				place(crushers[i].f, c[1] - Sim.CRUSHER_HALF + shake, c[1] + Sim.CRUSHER_HALF + shake, bottom, Sim.CRUSHER_TOP + 6)
-				crushers[i].warn.Visible = phase == "warn"
-				-- a runner that slid out from under a crusher with little to spare
-				if not crusherSeen[i] and s.x > c[1] + Sim.CRUSHER_HALF + C.Width / 2 and s.x < c[1] + Sim.CRUSHER_HALF + 3 then
-					crusherSeen[i] = true
-					if bottom - (s.y + C.Height) < PHEW_GAP and s.tick >= s.stunUntil then
-						phew(s.x, s.y + C.Height)
-					end
+				local seen = inView(x0, x1)
+				vis(movers[i], seen)
+				if seen then
+					place(movers[i], x0, x1, top - 0.5, top)
 				end
 			end
-			for i, b in level.bots do
-				local f = bots[i]
-				f.Visible = not s.botDead[i]
-				if f.Visible then
-					local bx, by = Sim.botAt(b, t)
-					local size = Sim.BOT_SIZE[b[1]]
-					stand(f, bx, by, math.floor(size.X * ppu / 3 + 0.5) * 3)
-					-- a runner that cleared a bot's top with little to spare
-					if not passedBot[i] and s.x > bx + size.X / 2 and s.x < bx + size.X / 2 + 2 then
-						passedBot[i] = true
-						local gap = s.y - (by + size.Y)
-						if gap >= 0 and gap < PHEW_GAP * 0.4 and s.tick >= s.stunUntil then
+			for i, c in level.crushers do
+				local seen = inView(c[1] - Sim.CRUSHER_HALF, c[1] + Sim.CRUSHER_HALF)
+				vis(crushers[i].f, seen)
+				if seen then
+					local bottom, phase = Sim.crusherAt(c, t)
+					local shake = if phase == "warn" and not UI.reducedMotion() then math.sin(t * 60) * 0.12 else 0
+					place(crushers[i].f, c[1] - Sim.CRUSHER_HALF + shake, c[1] + Sim.CRUSHER_HALF + shake, bottom, Sim.CRUSHER_TOP + 6)
+					vis(crushers[i].warn, phase == "warn")
+					-- a runner that slid out from under a crusher with little to spare
+					if not crusherSeen[i] and s.x > c[1] + Sim.CRUSHER_HALF + C.Width / 2 and s.x < c[1] + Sim.CRUSHER_HALF + 3 then
+						crusherSeen[i] = true
+						if bottom - (s.y + C.Height) < T.PhewGap and s.tick >= s.stunUntil then
 							phew(s.x, s.y + C.Height)
 						end
 					end
 				end
 			end
-			local frameAt = math.floor(t * 5)
+			for i, b in level.bots do
+				local f = bots[i]
+				local bx, by = Sim.botAt(b, t)
+				local size = Sim.BOT_SIZE[b[1]]
+				local seen = not s.botDead[i] and inView(bx - size.X, bx + size.X)
+				vis(f, seen)
+				if seen then
+					stand(f, bx, by, math.floor(size.X * ppu / 3 + 0.5) * 3)
+					-- a runner that cleared a bot's top with little to spare
+					if not passedBot[i] and s.x > bx + size.X / 2 and s.x < bx + size.X / 2 + 2 then
+						passedBot[i] = true
+						local gap = s.y - (by + size.Y)
+						if gap >= 0 and gap < T.PhewGap * 0.4 and s.tick >= s.stunUntil then
+							phew(s.x, s.y + C.Height)
+						end
+					end
+				end
+			end
+			-- the coins turn and the rainbow token changes colour in held frames; reduced motion holds the first frame
+			local frameAt = if UI.reducedMotion() then 0 else math.floor(t * T.CoinFrameHz)
 			for i, tok in level.tokens do
-				tokens[i].Visible = not s.taken[i]
-				local bob = if UI.reducedMotion() then 0 else math.floor(math.sin(t * 4 + i) * 2 + 0.5) * 0.06
-				tokens[i].Position = UDim2.fromScale(sx(tok[1]), sy(tok[2] + bob))
-				GameHud.setSprite(tokens[i], SHEET, TOKEN_FRAMES[(frameAt + i) % #TOKEN_FRAMES + 1])
-				if tok[3] == 4 then
-					tokens[i].ImageColor3 = RAINBOW[(frameAt + i) % #RAINBOW + 1]
+				local seen = not s.taken[i] and inView(tok[1] - 1, tok[1] + 1)
+				vis(tokens[i], seen)
+				if seen then
+					local bob = if UI.reducedMotion() then 0 else math.floor(math.sin(t * 4 + i) * 2 + 0.5) * 0.06
+					tokens[i].Position = UDim2.fromScale(sx(tok[1]), sy(tok[2] + bob))
+					show(tokens[i], TOKEN_FRAMES[(frameAt + i) % #TOKEN_FRAMES + 1])
+					if tok[3] == 4 then
+						tokens[i].ImageColor3 = RAINBOW[(frameAt + i) % #RAINBOW + 1]
+					end
 				end
 			end
 			for i, d in s.drops do
@@ -364,9 +404,9 @@ return {
 					f = tokenSprite(d.tier)
 					dropPool[i] = f
 				end
-				f.Visible = not d.taken
+				vis(f, not d.taken)
 				f.Position = UDim2.fromScale(sx(d.x), sy(d.y))
-				GameHud.setSprite(f, SHEET, TOKEN_FRAMES[(frameAt + i) % #TOKEN_FRAMES + 1])
+				show(f, TOKEN_FRAMES[(frameAt + i) % #TOKEN_FRAMES + 1])
 			end
 			for i, shot in s.shots do
 				local f = shotPool[i]
@@ -374,25 +414,35 @@ return {
 					f = frame(P.Sun, 7)
 					shotPool[i] = f
 				end
-				f.Visible = true
+				vis(f, true)
 				place(f, shot.x - 0.3, shot.x + 0.3, shot.y - 0.12, shot.y + 0.12)
 			end
 			for i = #s.shots + 1, #shotPool do
-				shotPool[i].Visible = false
+				vis(shotPool[i], false)
 			end
 			-- the exit door opens as the runner nears it
 			local toDoor = level.door - s.x
-			GameHud.setSprite(door, SHEET, if toDoor > 14 then "doorShut" elseif toDoor > 6 then "doorHalf" else "doorOpen")
 			local doorSide = math.floor(3 * ppu / 3 + 0.5) * 3
-			door.AnchorPoint = Vector2.new(0, 1)
-			door.Position = UDim2.fromScale(sx(level.door), sy(0))
-			door.Size = UDim2.fromOffset(doorSide, doorSide)
-			doorLabel.front.Position = UDim2.fromScale(sx(level.door + 1.5), sy(0)) + UDim2.fromOffset(-45, -doorSide - 33)
-			doorLabel.shadow.Position = doorLabel.front.Position + UDim2.fromOffset(3, 3)
+			local doorSeen = inView(level.door - 1, level.door + 4)
+			vis(door, doorSeen)
+			vis(doorLabel.front, doorSeen)
+			vis(doorLabel.shadow, doorSeen)
+			if doorSeen then
+				show(door, if toDoor > 14 then "doorShut" elseif toDoor > 6 then "doorHalf" else "doorOpen")
+				door.AnchorPoint = Vector2.new(0, 1)
+				door.Position = UDim2.fromScale(sx(level.door), sy(0))
+				door.Size = UDim2.fromOffset(doorSide, doorSide)
+				doorLabel.front.Position = UDim2.fromScale(sx(level.door + 1.5), sy(0)) + UDim2.fromOffset(-45, -doorSide - 33)
+				doorLabel.shadow.Position = doorLabel.front.Position + UDim2.fromOffset(3, 3)
+			end
 			for i, x in level.checkpoints do
-				flags[i].AnchorPoint = Vector2.new(0, 1)
-				flags[i].Position = UDim2.fromScale(sx(x), sy(0))
-				flags[i].Size = UDim2.fromOffset(24, 24)
+				local seen = inView(x, x + 1)
+				vis(flags[i], seen)
+				if seen then
+					flags[i].AnchorPoint = Vector2.new(0, 1)
+					flags[i].Position = UDim2.fromScale(sx(x), sy(0))
+					flags[i].Size = UDim2.fromOffset(24, 24)
+				end
 			end
 
 			-- the runner: a frame for standing, running (two), jumping and a bonk; blinks while safe
@@ -404,17 +454,19 @@ return {
 				elseif s.tick == 0 then "stand"
 				elseif math.floor(t * 7) % 2 == 0 then "run1"
 				else "run2"
-			GameHud.setSprite(runner, SHEET, runFrame)
+			show(runner, runFrame)
 			stand(runner, s.x, s.y, runnerSide)
-			runner.ImageTransparency = if safe and (UI.reducedMotion() or math.floor(t * BLINK_STEP) % 2 == 0) then 0.5 else 0
+			runner.ImageTransparency = if safe and (UI.reducedMotion() or math.floor(t * T.BlinkStep) % 2 == 0) then 0.5 else 0
 
 			fill.Size = UDim2.fromOffset(math.floor(math.clamp(s.x / level.door, 0, 1) * barW / 3) * 3, 9)
 			marker.Position = UDim2.fromOffset(math.floor(math.clamp(s.x / level.door, 0, 1) * barW / 3) * 3, 4)
 			local left = math.max(0, C.RoundSeconds - s.tick / C.TickRate)
-			if shownScore ~= s.points then
-				shownScore = s.points
-				bestPoints = math.max(bestPoints, s.points)
-				shell:setStat("score", s.points)
+			-- the tab shows the same total as Results: tokens plus the time bonus once the exit is reached
+			local total = s.points + Sim.bonus(s)
+			if shownScore ~= total then
+				shownScore = total
+				bestPoints = math.max(bestPoints, total)
+				shell:setStat("score", total)
 				shell:setStat("best", bestPoints)
 			end
 			if shownSecs ~= math.ceil(left) then

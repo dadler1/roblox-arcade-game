@@ -35,8 +35,7 @@ local FRUITS = { "apple", "orange", "cherry", "grape", "starFruit" } -- fruit ch
 local GRACE = 0.45 -- fraction of a step during which a late turn still counts
 local PROGRESS_INTERVAL = 0.3
 local WALL = 12 -- px of one wall block (4 art pixels); a bigger field draws a thicker wall
-local CHAIN_STEPS = 14 -- a fruit eaten within this many steps of the last one keeps the chain going
-local SQUEEZE_SECONDS = 3 -- the least time between two "close" words for squeezing past the body
+local T = Config.ArcadeHud.Tuning.Snake -- ChainSteps (a fruit eaten within this many steps of the last keeps the chain), SqueezeSeconds
 
 local KEYS = {
 	[Enum.KeyCode.Up] = "U",
@@ -121,6 +120,13 @@ return {
 		end
 
 		local pool: { ImageLabel } = {}
+		local named: { [ImageLabel]: string } = {} -- the sprite each label shows now, so a frame writes only what changed
+		local function show(img: ImageLabel, name: string)
+			if named[img] ~= name then
+				named[img] = name
+				GameHud.setSprite(img, SHEET, name)
+			end
+		end
 		local fruitSprite = GameHud.sprite(field, SHEET, "apple", { Name = "Fruit", Visible = false, ZIndex = 4 })
 
 		local sim: Sim.State? = nil
@@ -179,7 +185,7 @@ return {
 		-- A fruit was eaten: the pop, burst and sound of the shell, the chain, and the speed-up word.
 		local function onEat(s: Sim.State)
 			shell:score(1, centreOf(s.body[1], s.n), 0, 1)
-			if s.step - lastEatStep <= CHAIN_STEPS then
+			if s.step - lastEatStep <= T.ChainSteps then
 				chain += 1
 			else
 				breakChain()
@@ -202,7 +208,7 @@ return {
 			lastStepAte = Sim.step(s, turn)
 			if lastStepAte then
 				onEat(s)
-			elseif not s.dead and squeezed(s) and os.clock() - lastSqueeze >= SQUEEZE_SECONDS then
+			elseif not s.dead and squeezed(s) and os.clock() - lastSqueeze >= T.SqueezeSeconds then
 				lastSqueeze = os.clock()
 				shell:nearMiss(centreOf(s.body[1], s.n))
 			end
@@ -269,7 +275,8 @@ return {
 			for k, c in s.body do
 				local f = pool[k]
 				if not f then
-					f = GameHud.sprite(field, SHEET, "bodyA", { Name = "Segment", Size = UDim2.fromOffset(cellPx, cellPx), ZIndex = 3 })
+					f = GameHud.sprite(field, SHEET, "bodyA", { Name = "Segment", Size = UDim2.fromOffset(cellPx, cellPx), ZIndex = if k == 1 then 5 else 3 })
+					named[f] = "bodyA"
 					pool[k] = f
 				end
 				local x1, y1 = cellXY(c, n)
@@ -277,7 +284,6 @@ return {
 				local x = x0 + (x1 - x0) * alpha
 				local y = y0 + (y1 - y0) * alpha
 				f.Position = UDim2.fromOffset(originX + math.floor(x * cell + 0.5), originY + math.floor(y * cell + 0.5))
-				f.Size = UDim2.fromOffset(cellPx, cellPx)
 				local name
 				if k == 1 then
 					name = HEADS[s.dir]
@@ -290,20 +296,26 @@ return {
 				else
 					name = if k % 2 == 0 then "bodyA" else "bodyB"
 				end
-				GameHud.setSprite(f, SHEET, name)
-				f.ImageTransparency = if s.dead then 0.5 else 0
-				f.ZIndex = if k == 1 then 5 else 3
-				f.Visible = true
+				show(f, name)
+				local fade = if s.dead then 0.5 else 0
+				if f.ImageTransparency ~= fade then
+					f.ImageTransparency = fade
+				end
+				if not f.Visible then
+					f.Visible = true
+				end
 			end
 			for k = count + 1, #pool do
-				pool[k].Visible = false
+				if pool[k].Visible then
+					pool[k].Visible = false
+				end
 			end
 			fruitSprite.Visible = s.fruitCell > 0
 			if s.fruitCell > 0 then
 				local fx, fy = cellXY(s.fruitCell, n)
 				-- the fruit bobs one art pixel up and down, in whole steps (still under reduced motion)
 				local bob = if not UI.reducedMotion() and math.floor(os.clock() * 2.5) % 2 == 0 then 3 else 0
-				GameHud.setSprite(fruitSprite, SHEET, FRUITS[s.fruit % #FRUITS + 1])
+				show(fruitSprite, FRUITS[s.fruit % #FRUITS + 1])
 				fruitSprite.Size = UDim2.fromOffset(cellPx, cellPx)
 				fruitSprite.Position = UDim2.fromOffset(originX + math.floor(fx * cell + 0.5), originY + math.floor(fy * cell + 0.5) - bob)
 			end
@@ -312,14 +324,17 @@ return {
 				shell:setStat("score", shownFruit)
 				shell:setStat("best", shownBest)
 			end
-			if s.dead and (finished or deathAt) and not crashShown then
+			-- The crash is final only once the grace window has passed (a late turn can still save the snake), so the word, the sound and
+			-- the end of the chain wait for `finished`.
+			if s.dead and finished and not crashShown then
 				crashShown = true
 				breakChain()
-				shell:flash(GameCopy.snake.crashed, P.Red)
-			end
-			if s.dead and finished and s.fruit > bestFruit then
-				bestFruit = s.fruit
-				shell:flash(GameCopy.snake.newBest, P.Sun)
+				if s.fruit > bestFruit then
+					bestFruit = s.fruit
+					shell:flash(GameCopy.snake.newBest, P.Sun)
+				else
+					shell:flash(GameCopy.snake.crashed, P.Red)
+				end
 			end
 		end
 

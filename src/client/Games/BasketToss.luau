@@ -46,9 +46,16 @@ local function uy(y: number): number
 end
 
 -- Places `f` (AnchorPoint 0, 0) to cover x0..x1, y0..y1 in court units.
+-- (a property is written only when it changed: a frame moves a handful of things, not forty)
+local function put(f: Instance, property: string, value: any)
+	if f[property] ~= value then
+		f[property] = value
+	end
+end
+
 local function rect(f: GuiObject, x0: number, x1: number, y0: number, y1: number)
-	f.Position = UDim2.fromScale(ux(math.min(x0, x1)), uy(math.max(y0, y1)))
-	f.Size = UDim2.fromScale(math.abs(x1 - x0) / W, math.abs(y1 - y0) / H)
+	put(f, "Position", UDim2.fromScale(ux(math.min(x0, x1)), uy(math.max(y0, y1))))
+	put(f, "Size", UDim2.fromScale(math.abs(x1 - x0) / W, math.abs(y1 - y0) / H))
 end
 
 return {
@@ -140,7 +147,7 @@ return {
 		local ballShadow = box(P.Void, 3)
 		ballShadow.BackgroundTransparency = 0.5
 		local ballSize = snapPx(2 * C.BallRadius)
-		local flameTrail = GameHud.sprite(field, "rtoss", "flameTrail", { Name = "Flame", AnchorPoint = Vector2.new(1, 0.5), Visible = false, ZIndex = 6 })
+		local flameTrail = GameHud.sprite(field, "rtoss", "flameTrail", { Name = "Flame", AnchorPoint = Vector2.new(0.7, 0.5), Visible = false, ZIndex = 6 })
 		local ball = GameHud.sprite(field, "rtoss", "ball", {
 			Name = "Ball",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -388,22 +395,22 @@ return {
 			-- Hoop and backboard
 			local hx = Sim.hoopX(math.max(t, 0))
 			local bx = hx + C.RimRadius + C.BackboardGap
-			hoop.Position = UDim2.new(ux(hx), 0, uy(C.RimY), 0)
+			put(hoop, "Position", UDim2.new(ux(hx), 0, uy(C.RimY), 0))
 			local boardW = snapPx(1)
 			local boardLeft = bx * ppu
-			boardEdge.Position = UDim2.fromOffset(math.floor(boardLeft / 3) * 3 + 3, uy(C.RimY + C.BackboardAbove) * fieldH)
-			boardEdge.Size = UDim2.fromOffset(boardW, (C.BackboardAbove + C.BackboardBelow) * ppu)
-			boardFace.Position = UDim2.fromOffset(math.floor(boardLeft / 3) * 3, uy(C.RimY + C.BackboardAbove) * fieldH)
-			boardFace.Size = UDim2.fromOffset(boardW, (C.BackboardAbove + C.BackboardBelow) * ppu)
-			boardMark.Position = UDim2.fromOffset(math.floor(boardLeft / 3) * 3, uy(C.RimY + 6) * fieldH)
-			boardMark.Size = UDim2.fromOffset(boardW, snapPx(4))
-			post.Position = UDim2.fromOffset(math.floor(boardLeft / 3) * 3 + boardW, uy(C.RimY + C.BackboardAbove - 2) * fieldH)
-			post.Size = UDim2.fromOffset(boardW, (C.RimY + C.BackboardAbove - 2) * ppu)
+			put(boardEdge, "Position", UDim2.fromOffset(math.floor(boardLeft / 3) * 3 + 3, uy(C.RimY + C.BackboardAbove) * fieldH))
+			put(boardEdge, "Size", UDim2.fromOffset(boardW, (C.BackboardAbove + C.BackboardBelow) * ppu))
+			put(boardFace, "Position", UDim2.fromOffset(math.floor(boardLeft / 3) * 3, uy(C.RimY + C.BackboardAbove) * fieldH))
+			put(boardFace, "Size", UDim2.fromOffset(boardW, (C.BackboardAbove + C.BackboardBelow) * ppu))
+			put(boardMark, "Position", UDim2.fromOffset(math.floor(boardLeft / 3) * 3, uy(C.RimY + 6) * fieldH))
+			put(boardMark, "Size", UDim2.fromOffset(boardW, snapPx(4)))
+			put(post, "Position", UDim2.fromOffset(math.floor(boardLeft / 3) * 3 + boardW, uy(C.RimY + C.BackboardAbove - 2) * fieldH))
+			put(post, "Size", UDim2.fromOffset(boardW, (C.RimY + C.BackboardAbove - 2) * ppu))
 
 			-- Shooter and ball
 			local s = g.spots[g.spot]
 			local stepTop = math.max(0, s.y - 6)
-			step.Visible = stepTop > 0.3
+			put(step, "Visible", stepTop > 0.3)
 			rect(step, s.x - 4, s.x + 4, 0, stepTop)
 			rect(legL, s.x - 1.1, s.x - 0.2, stepTop, stepTop + 1.6)
 			rect(legR, s.x + 0.2, s.x + 1.1, stepTop, stepTop + 1.6)
@@ -413,7 +420,8 @@ return {
 			rect(hair, s.x - 1.1, s.x + 1.1, stepTop + 4.8, stepTop + 5.4)
 			local bx0, by0 = s.x, s.y
 			local holding = not (shot and t < shot.endTime)
-			armL.Visible, armR.Visible = holding, holding
+			put(armL, "Visible", holding)
+			put(armR, "Visible", holding)
 			if holding then
 				rect(armL, s.x - 1.5, s.x - 0.9, stepTop + 3.3, s.y - 0.8)
 				rect(armR, s.x + 0.9, s.x + 1.5, stepTop + 3.3, s.y - 0.8)
@@ -422,25 +430,24 @@ return {
 				local i = math.clamp(math.floor((t - shot.t) / Sim.DT) + 1, 1, #shot.xs)
 				bx0, by0 = shot.xs[i], shot.ys[i]
 			end
-			ball.Position = UDim2.fromScale(ux(bx0), uy(by0))
+			put(ball, "Position", UDim2.fromScale(ux(bx0), uy(by0)))
 			-- a flame behind the ball while on fire
-			flameTrail.Visible = shownFire and shot ~= nil and t < shot.endTime
+			put(flameTrail, "Visible", shownFire and shot ~= nil and t < shot.endTime)
 			if flameTrail.Visible then
-				flameTrail.Position = UDim2.fromScale(ux(bx0), uy(by0))
-				flameTrail.Size = UDim2.fromOffset(ballSize, math.floor(ballSize * 21 / 24 / 3 + 0.5) * 3)
-				flameTrail.AnchorPoint = Vector2.new(0.7, 0.5)
+				put(flameTrail, "Position", UDim2.fromScale(ux(bx0), uy(by0)))
+				put(flameTrail, "Size", UDim2.fromOffset(ballSize, math.floor(ballSize * 21 / 24 / 3 + 0.5) * 3))
 			end
 			-- A shadow on the court that shrinks as the ball rises
 			local lift = math.clamp(1 - (by0 - 2) / 40, 0.3, 1)
-			ballShadow.Visible = by0 > 2.5
+			put(ballShadow, "Visible", by0 > 2.5)
 			rect(ballShadow, bx0 - 2 * lift, bx0 + 2 * lift, 1.6, 2.4)
 			if shot and t < shot.endTime and #trailDots > 0 then
 				local dot = trailDots[trailNext]
 				if os.clock() - (dot:GetAttribute("At") or 0) > 0.03 then
 					trailNext = trailNext % #trailDots + 1
 					dot:SetAttribute("At", os.clock())
-					dot.BackgroundColor3 = if shownFire then P.Red else P.Orange
-					dot.Position = UDim2.fromScale(ux(bx0), uy(by0))
+					put(dot, "BackgroundColor3", if shownFire then P.Red else P.Orange)
+					put(dot, "Position", UDim2.fromScale(ux(bx0), uy(by0)))
 					dot.BackgroundTransparency = 0.3
 					GameFx.tween(dot, 0.25, { BackgroundTransparency = 1 })
 				end
@@ -456,9 +463,9 @@ return {
 			end
 			local a = math.rad(aim)
 			for k, d in aimDots do
-				d.Visible = canShoot
+				put(d, "Visible", canShoot)
 				local r = 3 + k * 2.2
-				d.Position = UDim2.fromScale(ux(s.x + math.cos(a) * r), uy(s.y + math.sin(a) * r))
+				put(d, "Position", UDim2.fromScale(ux(s.x + math.cos(a) * r), uy(s.y + math.sin(a) * r)))
 			end
 			-- Only a hint while the hoop holds still (a swaying hoop makes it wrong
 			-- by the time the ball arrives), only when you can shoot, and not more
@@ -482,22 +489,22 @@ return {
 					if lo and hi then
 						local top = meterTop + (METER_SEGMENTS * segH) * (1 - math.max(hi, lo + 0.05))
 						local bottom = meterTop + (METER_SEGMENTS * segH) * (1 - lo)
-						sweet.Position = UDim2.fromOffset(meterX + 15, math.floor(top / 3) * 3)
-						sweet.Size = UDim2.fromOffset(3, math.max(3, math.floor((bottom - top) / 3) * 3))
+						put(sweet, "Position", UDim2.fromOffset(meterX + 15, math.floor(top / 3) * 3))
+						put(sweet, "Size", UDim2.fromOffset(3, math.max(3, math.floor((bottom - top) / 3) * 3)))
 					end
 				end
 			end
-			sweet.Visible = sweetHas and canShoot and still
+			put(sweet, "Visible", sweetHas and canShoot and still)
 			local power = if chargeFrom then Sim.meter(os.clock() - chargeFrom) else 0
 			local lit = math.floor(power * METER_SEGMENTS + 0.5)
 			for k, seg in segments do
-				seg.BackgroundColor3 = if k > lit then P.Plum elseif k <= 4 then P.Lime elseif k <= 7 then P.Sun else P.Red
+				put(seg, "BackgroundColor3", if k > lit then P.Plum elseif k <= 4 then P.Lime elseif k <= 7 then P.Sun else P.Red)
 			end
 			local wind = Sim.windAt(s, math.max(t, 0))
 			local arrows = if math.abs(wind) < 0.5 then 0 else math.clamp(math.ceil(math.abs(wind) / 3), 1, 3)
 			for k, arrow in windArrows do
-				arrow.Visible = k <= arrows
-				arrow.Rotation = if wind < 0 then 180 else 0
+				put(arrow, "Visible", k <= arrows)
+				put(arrow, "Rotation", if wind < 0 then 180 else 0)
 			end
 		end)
 
@@ -505,16 +512,37 @@ return {
 		local isPress = function(input: InputObject): boolean
 			return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 		end
+		-- The finger or mouse button that started the charge: a second finger never aims, resets or ends it, and a cancelled touch (a
+		-- call, a swipe from the screen's edge) drops the charge without a shot.
+		local chargeInput: InputObject? = nil
+		local function isCharger(input: InputObject): boolean
+			local c = chargeInput
+			if not c then
+				return false
+			end
+			if c.UserInputType == Enum.UserInputType.Touch then
+				return input == c
+			end
+			return input.UserInputType == c.UserInputType
+		end
+		local function cancelCharge()
+			pressed = false
+			chargeFrom = nil
+			chargeInput = nil
+		end
 		-- a press anywhere on the screen aims and charges, so a thumb never has to find the court
 		local c1 = shell.panel.InputBegan:Connect(function(input)
-			if isPress(input) then
+			if isPress(input) and not pressed then
 				aimAt(input.Position)
 				pressed = true
 				chargeFrom = nil
+				chargeInput = input
 			end
 		end)
 		local c2 = UserInputService.InputChanged:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseMovement or (pressed and input.UserInputType == Enum.UserInputType.Touch) then
+			if
+				input.UserInputType == Enum.UserInputType.MouseMovement or (pressed and input.UserInputType == Enum.UserInputType.Touch and isCharger(input))
+			then
 				local p, a, b = input.Position, field.AbsolutePosition, field.AbsolutePosition + field.AbsoluteSize
 				if pressed or (p.X >= a.X and p.X <= b.X and p.Y >= a.Y and p.Y <= b.Y) then
 					aimAt(p)
@@ -522,8 +550,13 @@ return {
 			end
 		end)
 		local c3 = UserInputService.InputEnded:Connect(function(input)
-			if pressed and isPress(input) then
-				release()
+			if pressed and isPress(input) and isCharger(input) then
+				if input.UserInputState == Enum.UserInputState.Cancel then
+					cancelCharge()
+				else
+					release()
+					chargeInput = nil
+				end
 			end
 		end)
 		local aimKeys = { [Enum.KeyCode.W] = 1, [Enum.KeyCode.Up] = 1, [Enum.KeyCode.S] = -1, [Enum.KeyCode.Down] = -1 }
@@ -532,10 +565,14 @@ return {
 			local down = state == Enum.UserInputState.Begin
 			if input.KeyCode == Enum.KeyCode.Space then
 				if down then
-					pressed = true
-					chargeFrom = nil
-				elseif state == Enum.UserInputState.End and pressed then
+					if not pressed then
+						pressed = true
+						chargeFrom = nil
+					end
+				elseif state == Enum.UserInputState.End and pressed and not chargeInput then
 					release()
+				elseif state == Enum.UserInputState.Cancel and not chargeInput then
+					cancelCharge()
 				end
 			elseif aimKeys[input.KeyCode] then
 				heldAim[input.KeyCode] = down
@@ -557,7 +594,7 @@ return {
 
 		return {
 			onState = function(data: any)
-				if data.seed and not round then
+				if data.seed and data.startAt and not round then
 					round = Sim.newGame(data.seed)
 					startAt = data.startAt
 					-- the intro card counts 3, 2, 1, Go over the server's IntroSeconds
