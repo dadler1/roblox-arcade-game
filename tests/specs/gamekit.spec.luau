@@ -20,12 +20,12 @@ local NOT_GAMES = { Arcade = true, TurnGame = true } -- helper modules in the Ga
 
 -- The seven arcade games that were built before the kit. Delete an item the moment it passes; delete the row when it is empty.
 local ALLOW: { [string]: { string } } = {
-	BasketToss = { "game-copy", "asset-sheet", "sprites-exist", "no-tweenservice" },
+	BasketToss = { "game-copy", "asset-sheet", "sprites-exist" },
 	BrickBuddies = { "asset-sheet", "sprites-exist" },
 	MountainRacers = { "game-copy", "asset-sheet", "sprites-exist", "no-raw-colours", "no-tweenservice", "no-emoji" },
-	RunEscape = { "game-copy", "asset-sheet", "sprites-exist", "no-tweenservice" },
+	RunEscape = { "game-copy", "asset-sheet", "sprites-exist" },
 	SnackDrop = { "game-copy", "layout-row", "asset-sheet", "sprites-exist", "no-ui-button", "no-raw-colours", "no-tweenservice", "no-emoji" },
-	Snake = { "game-copy", "asset-sheet", "sprites-exist", "sfx-names", "no-raw-colours", "no-tweenservice" },
+	Snake = { "game-copy", "asset-sheet", "sprites-exist", "sfx-names" },
 	SpellVolley = { "game-copy", "asset-sheet", "sprites-exist" },
 }
 

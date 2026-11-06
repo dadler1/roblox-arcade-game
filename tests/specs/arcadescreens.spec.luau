@@ -9,12 +9,12 @@ local fs = require("@lune/fs")
 -- Distinct numeric text sizes in each arcade game screen as they stood when the retro shell landed (2026-11-05). A game's slice (G3 to G5)
 -- brings its row down to 0 (every word through GameHud.text); a row may fall, never rise, and a new arcade game gets no row.
 local GAME_TEXT_SIZES = {
-	BasketToss = 4,
+	BasketToss = 0, -- retired by arcade-replay-2d (every word through GameHud, the digit strip or the shell)
 	BrickBuddies = 0, -- retired by arcade-live-finish (every word through GameHud, the digit strip or the shell)
 	MountainRacers = 3,
-	RunEscape = 4,
+	RunEscape = 0, -- retired by arcade-replay-2d
 	SnackDrop = 7,
-	Snake = 3,
+	Snake = 0, -- retired by arcade-replay-2d
 	SpellVolley = 0, -- retired by arcade-live-finish
 }
 
@@ -240,6 +240,50 @@ return function(t)
 		for _, banned in { "UICorner", "UIStroke", "UI%.corner", "UI%.label", "TextScaled", "TextSize", "GameArt", "Color3%.fromRGB", "UI%.Colors" } do
 			t.check(game .. " has no " .. banned, not string.find(source, banned))
 		end
+	end
+
+	-- The three client-replay games on the shell (card arcade-replay-2d): presentation only. Each keeps the line that reports to the
+	-- server (the replay contract spec pins the rest), draws no round shape, text size, raw colour or tween of its own, takes input
+	-- over the whole screen or through the shell's keycaps, and wires its juice as the brief says.
+	local replay = {
+		Snake = {
+			send = "ctx.send(payload)",
+			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "wallBlock", "shell.panel.InputBegan", ':setStat("best"' },
+		},
+		BasketToss = {
+			send = "ctx.send({ shot = { t, shot.angle, shot.power } })",
+			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "shell.panel.InputBegan", ':setStat("time"' },
+		},
+		RunEscape = {
+			send = "ctx.send(payload)",
+			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "shell.pads.L", "shell.pads.R", "shell.panel.InputBegan", ':setStat("time"' },
+		},
+	}
+	for game, rule in replay do
+		local source = fs.readFile("src/client/Games/" .. game .. ".luau")
+		t.check(game .. " keeps its send line", string.find(source, rule.send, 1, true) ~= nil)
+		for _, call in rule.wired do
+			t.check(game .. " calls " .. call, string.find(source, call, 1, true) ~= nil)
+		end
+		for _, banned in
+			{
+				"UICorner",
+				"UIStroke",
+				"UI%.corner",
+				"UI%.stroke",
+				"UI%.label",
+				"UI%.chunkyButton",
+				"TextScaled",
+				"TextSize",
+				"GameArt",
+				"Color3%.fromRGB",
+				"UI%.Colors",
+				"TweenService",
+			}
+		do
+			t.check(game .. " has no " .. banned, not string.find(source, banned))
+		end
+		t.check(game .. " sends no score of its own", not string.find(source, "ctx.send({ score", 1, true))
 	end
 
 	-- Streaks and combos: only the named games, rising thresholds, ComboUp on a tier, ComboBreak once on a long break.
