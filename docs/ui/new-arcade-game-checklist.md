@@ -1,6 +1,6 @@
 # New arcade game: checklist
 
-Card arcade-kit (slice K1), requirement R-0029 ("every arcade game now, and every one made later, has appropriate UI elements"). A new arcade game starts from `src/client/Games/_Template.luau` and is not done until every row below is ticked. Rows marked **spec** are checked by `tests/specs/gamekit.spec.luau` (run `lune run tests/run gamekit`): a new game that misses one fails the build. The existing seven games (Snake, Snack Drop, Basket Toss, Run and Escape, Mountain Racers, Bagel Tennis, Brick Buddies) sit on a ratchet in that spec (`ALLOW`): each row lists the items the game is still known to miss, may not grow, and is emptied by the game's own slice (G3 to G5, decision D7). A new game never gets a row.
+Card arcade-kit (slice K1), requirement R-0029 ("every arcade game now, and every one made later, has appropriate UI elements"). A new arcade game starts from `src/client/Games/_Template.luau` and is not done until every row below is ticked. Rows marked **spec** are checked by `tests/specs/gamekit.spec.luau` (run `lune run tests/run gamekit`): a new game that misses one fails the build. The existing seven games (Snake, Snack Drop, Basket Toss, Run and Escape, Mountain Racers, Bagel Tennis, Brick Buddies) sat on a ratchet in that spec (`ALLOW`); it is EMPTY since card arcade-replay-3d (slice G5, decision D7): every game meets every item. A new game never gets a row. Since the art moved to the retro sheets, four items read the retro way too (see A7, A10, A11, A12).
 
 The rows are also rubric line **R11 "Arcade kit"** of `.claude/agents/ui-reviewer.md`: the reviewer ticks this list on the contact sheet and marks the non-spec rows by hand.
 
@@ -16,12 +16,12 @@ Read with: `docs/ui/arcade-game-style.md` (the look), `docs/ui/games-ui-overhaul
 | A4 | Registered with the screens | `GameUIs` in `src/client/Main.client.luau` | `screen-table` |
 | A5 | Config rows: name, seats, payout | `Config.GameNames`, `Config.SeatsRequired`, `Config.Payouts` | `config-rows` |
 | A6 | How-to-play guide (goal, steps, win, controls, tickets) | `src/client/HowToPlay.luau` | `how-to-play` |
-| A7 | Copy entry with an `intro` line and at least one flash word (budgets in `gamecopy.spec`) | `GameCopy.<gameType>` (first letter lower case) | `game-copy` |
+| A7 | Copy entry with the intro card's words (an `intro` line, or the captions `GameCopy.pictos` gives the retro intro card) and at least one flash word (budgets in `gamecopy.spec`) | `GameCopy.<gameType>` (first letter lower case) | `game-copy` |
 | A8 | Identity colour, a token of the palette; it is also the cabinet marquee | `VenuePalette.GameColors[<GameType>]` (`UI.GameColors` reads it) | `identity-colour` |
 | A9 | Layout family (not `board`) and the play minimum on short, narrow and wide | `GameLayout` (`GAMES` row and `MinPlay`) | `layout-row` |
-| A10 | The game's own asset sheet, named like the game with a lower-case first letter, with the rects `hero`, `target`, `hazard` and `effect` | `art/games/manifest.json`, drawn by `scripts/art`, ids in `GameAssetData` | `asset-sheet` |
-| A11 | Every sprite the file names exists, and the file draws from its own sheet. The sheet may be a string literal or a `local SHEET = "<sheet>"` constant (the spec resolves it); any other form is a miss | `GameArt.sprite(..., "<sheet>", "<rect>")` | `sprites-exist` |
-| A12 | Sounds: at least three different `Sfx.play("<Name>")` events (score, fail, win or similar), every name one that `Sfx.luau` has | `src/client/Sfx.luau` (new sounds: Pro Sound Effects or Daily Sounds only) | `sfx-names` |
+| A10 | The game's own asset sheet: its retro sheet (`rsnake`, `rsnacks`, `rtoss`, `rrunner`, `rracers`, `rbricks`, `rbagel`, at least 8 sprites; the table `RETRO_SHEETS` in the spec), or a sheet named like the game with a lower-case first letter holding the rects `hero`, `target`, `hazard` and `effect` | `art/games/manifest.json`, drawn by `scripts/art`, ids in `GameAssetData` | `asset-sheet` |
+| A11 | Every sprite the file names exists, and the file draws from its own sheet. The sheet may be a string literal or a `local SHEET = "<sheet>"` constant (the spec resolves it); any other form is a miss | `GameArt.sprite`, `GameHud.sprite`, `GameHud.setSprite` or `GameAssets.*(..., "<sheet>", "<rect>")` | `sprites-exist` |
+| A12 | Sounds: at least three different sounds: `Sfx.play("<Name>")` and `GameFx.sound("<Name>")` events in the file (every name one that `Sfx.luau` has or `Config.ArcadeHud.NewSounds` stands in for), plus the sound the shell plays for each of `shell:score`, `shell:nearMiss` and `shell:streak` the file calls | `src/client/Sfx.luau` (new sounds: Pro Sound Effects or Daily Sounds only) | `sfx-names` |
 
 A game file in `src/client/Games` or `src/server/Games` whose name is not in `Config.GameNames` also fails the spec.
 

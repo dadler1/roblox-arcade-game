@@ -227,6 +227,9 @@ GameLayout.MinPlay = {
 	BasketToss = { short = { 454, 272 }, narrow = { 385, 231 }, wide = { 1000, 600 } },
 	RunEscape = { short = { 454, 255 }, narrow = { 385, 217 }, wide = { 1000, 562 } },
 	MountainRacers = { short = { 454, 284 }, narrow = { 385, 241 }, wide = { 1000, 625 } },
+	-- Snack Drop is full-bleed: its arena is fitted into the screen below the top bar and clear of the move keycap (Billboard.fitArena);
+	-- these are the least that region may be (tests/specs/billboard.spec).
+	SnackDrop = { short = { 454, 225 }, narrow = { 375, 231 }, wide = { 1000, 600 } },
 }
 
 -- Intro pictograms shown per game (up to 3 cells), unless opts.pictos says otherwise.

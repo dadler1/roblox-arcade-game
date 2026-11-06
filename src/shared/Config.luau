@@ -1105,6 +1105,29 @@ Config.ArcadeHud = {
 			CoinFrameHz = 5, -- the coin turns and the rainbow token changes colour this many times a second
 			CullMargin = 3, -- blocks beyond the window's edges that are still placed each frame
 		},
+		-- The two 3D games (card arcade-replay-3d). Billboard sprites step 1x, 2x, 3x of their art pixels (shared/Billboard).
+		MountainRacers = {
+			NearMargin = 1.4, -- track units: clearing a rock or a log by less than this is a close call
+			NearSeconds = 1.2, -- the least time between two "almost" words
+			RenderDepth = 190, -- units ahead of the car that a rock, post or banner sprite is placed
+			TreeDepth = 130, -- units ahead that a pine is placed
+			DimDepth = 70, -- a pine farther than this is the dim sprite
+			HorizonShare = 0.3, -- the horizon's height in the field, as a share of it
+			MaxScale = 3, -- the biggest sprite step
+			CarShow = 3, -- a car sprite is sized as a car this many half-widths wide (3 = 3.6 units): the cars read at a glance
+			PineShow = 6, -- a pine sprite is sized as a tree this many units wide
+			SpeedLines = 8, -- lines streaking in while boosting (none under reduced motion)
+		},
+		SnackDrop = {
+			WhooshMargin = 1.6, -- world units: a ball landing or a mower passing this much outside its stun radius is a close call
+			WhooshSeconds = 1.5, -- the least time between two "whoosh" words
+			Pitch = 52, -- the fixed camera's pitch down, degrees (the old camera was 44.5; steeper makes the floor fill more of the view)
+			Fov = 48,
+			MaxScale = 3,
+			BlinkStep = 5, -- a snack resting on the floor blinks this many times a second (2.5 Hz, under the flash limit)
+			FitMargin = 6, -- px kept clear round the arena in its view
+			PadGap = 9, -- px between the move keycap and the arena
+		},
 	},
 	-- The sounds this ticket names; until Daniel approves a library id they play the existing sound in `fallback`.
 	NewSounds = {

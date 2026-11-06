@@ -1,27 +1,44 @@
 --!nonstrict
--- Snack Drop: catch falling snacks, dodge bowling balls and runaway mowers.
+-- Snack Drop on the retro arcade shell (card arcade-replay-3d, R-0033, R-0024): catch falling snacks, dodge bowling balls and
+-- runaway mowers. FULL-BLEED: the field is the whole screen (the shell's strips lie over its top and its corners and its move keycap
+-- over its left edge), so the arena is fitted into the part of it below `layout.safeTop` and clear of the keycap.
 --
--- The play area is built on this player's screen only, high above the
--- venue, and viewed through a fixed angled camera. The round is decided by
--- the server's seed (Shared.Sim.SnackDrop); this client reports where the
--- player moved and the server replays it to compute the real score.
+-- The arena is a flat-coloured 3D floor and counters in a ViewportFrame, seen from a fixed angled camera; the snacks, balls, mowers,
+-- warning cones, the basket and the stun spark are retro sprites drawn at the screen point their world position projects to, at a
+-- whole-number step of their art pixels (shared/Billboard; decision D5, no new meshes). The catcher is your own avatar. The round is
+-- decided by the server's seed (Shared.Sim.SnackDrop); this client reports where the player moved and the server replays it to
+-- compute the real score. PRESENTATION ONLY: the sim calls and the reports are the replay contract (tests/specs/replaycontract.spec);
+-- every juice call below reads the evaluator's events and the player's position after the sim and never moves one.
+--
+-- Feedback: a catch pops +10 (or +50) with a burst and Collect; catches in a row light the flame (ComboUp at the tiers, ComboBreak when
+-- a long run ends in a miss or a stun); a ball or a mower that misses you by a hair says "WHOOSH!".
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Sim = require(Shared.Sim.SnackDrop)
+local ArcadeNear = require(Shared.ArcadeNear)
+local ArcadePalette = require(Shared.ArcadePalette)
+local Billboard = require(Shared.Billboard)
+local GameCopy = require(Shared.GameCopy)
+local GameAssets = require(script.Parent.Parent.GameAssets)
+local GameFx = require(script.Parent.Parent.GameFx)
+local GameHud = require(script.Parent.Parent.GameHud)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
 local C = Config.SnackDrop
-local ORIGIN = Vector3.new(0, 900, 0) -- play area centre, far above the venue
+local P = ArcadePalette
+local T = Config.ArcadeHud.Tuning.SnackDrop
+local SHEET = "rsnacks"
+local bestScore = 0 -- the best of this session, shown in the bottom tab
 local SAMPLE_EVERY = 0.1
 local SEND_EVERY = 0.25
+local SNACK_SPRITES = { "donut", "cookie", "pizza", "cupcake", "icecream" } -- the sim's five snack kinds
 local KEYS = {
 	[Enum.KeyCode.W] = Vector2.new(0, -1),
 	[Enum.KeyCode.Up] = Vector2.new(0, -1),
@@ -32,9 +49,12 @@ local KEYS = {
 	[Enum.KeyCode.D] = Vector2.new(1, 0),
 	[Enum.KeyCode.Right] = Vector2.new(1, 0),
 }
+local FLOOR_A = P.mix("Steel", "Plum", 0.55)
+local FLOOR_B = P.mix("Steel", "Night", 0.55)
+local EDGE = P.mix("Violet", "Night", 0.45)
 
 local function worldAt(p: Vector2, y: number): Vector3
-	return ORIGIN + Vector3.new(p.X, y, p.Y)
+	return Vector3.new(p.X, y, p.Y)
 end
 
 local function part(parent: Instance, props: { [string]: any }): Part
@@ -72,105 +92,32 @@ local function model(parent: Instance, name: string, pieces: { { any } }): Model
 	return m
 end
 
-local SNACK_SHAPES = {
-	-- donut
-	{
-		{ Vector3.new(0.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 140, 190), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
-		{ Vector3.new(0.62, 0.6, 0.6), Vector3.zero, Color3.fromRGB(150, 90, 50), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
-	},
-	-- apple
-	{
-		{ Vector3.new(1.4, 1.4, 1.4), Vector3.zero, Color3.fromRGB(220, 40, 40), nil, Enum.PartType.Ball },
-		{ Vector3.new(0.15, 0.5, 0.15), Vector3.new(0, 0.8, 0), Color3.fromRGB(90, 60, 30) },
-	},
-	-- burger
-	{
-		{ Vector3.new(0.5, 1.5, 1.5), Vector3.new(0, 0.35, 0), Color3.fromRGB(220, 160, 70), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
-		{ Vector3.new(0.3, 1.5, 1.5), Vector3.new(0, 0, 0), Color3.fromRGB(110, 60, 30), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
-		{ Vector3.new(0.3, 1.4, 1.4), Vector3.new(0, -0.3, 0), Color3.fromRGB(220, 160, 70), nil, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)) },
-	},
-	-- popcorn
-	{
-		{ Vector3.new(1, 1.2, 1), Vector3.zero, Color3.fromRGB(220, 40, 40) },
-		{ Vector3.new(1.1, 0.5, 1.1), Vector3.new(0, 0.75, 0), Color3.fromRGB(255, 245, 210), Enum.Material.Sand, Enum.PartType.Ball },
-	},
-	-- ice cream
-	{
-		{ Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, 0.4, 0), Color3.fromRGB(180, 230, 255), nil, Enum.PartType.Ball },
-		{ Vector3.new(0.6, 1, 0.6), Vector3.new(0, -0.4, 0), Color3.fromRGB(220, 170, 100), Enum.Material.Sand },
-	},
-}
-
-local function buildArena(folder: Folder)
-	-- Checkered snack-bar floor
+-- The checkered floor and the counters round it: flat palette colours, lit flat by the viewport.
+local function buildArena(folder: Instance)
 	local tile = 4
 	for ix = -C.HalfWidth, C.HalfWidth - tile, tile do
 		for iz = -C.HalfDepth - 1, C.HalfDepth, tile do
 			local even = ((ix + iz) // tile) % 2 == 0
 			part(folder, {
 				Size = Vector3.new(tile, 1, tile),
-				CFrame = CFrame.new(ORIGIN + Vector3.new(ix + tile / 2, -0.5, iz + tile / 2)),
-				Color = if even then Color3.fromRGB(240, 236, 228) else Color3.fromRGB(220, 60, 70),
+				CFrame = CFrame.new(Vector3.new(ix + tile / 2, -0.5, iz + tile / 2)),
+				Color = if even then FLOOR_A else FLOOR_B,
 			})
 		end
 	end
-	-- Low counters around the edge
-	local edge = Color3.fromRGB(70, 50, 90)
-	part(folder, { Size = Vector3.new(C.HalfWidth * 2 + 4, 3, 2), CFrame = CFrame.new(ORIGIN + Vector3.new(0, 1.5, -C.HalfDepth - 2)), Color = edge })
-	part(folder, { Size = Vector3.new(2, 3, C.HalfDepth * 2 + 6), CFrame = CFrame.new(ORIGIN + Vector3.new(-C.HalfWidth - 2, 1.5, 0)), Color = edge })
-	part(folder, { Size = Vector3.new(2, 3, C.HalfDepth * 2 + 6), CFrame = CFrame.new(ORIGIN + Vector3.new(C.HalfWidth + 2, 1.5, 0)), Color = edge })
+	part(folder, { Size = Vector3.new(C.HalfWidth * 2 + 4, 3, 2), CFrame = CFrame.new(Vector3.new(0, 1.5, -C.HalfDepth - 2)), Color = EDGE })
+	part(folder, { Size = Vector3.new(2, 3, C.HalfDepth * 2 + 6), CFrame = CFrame.new(Vector3.new(-C.HalfWidth - 2, 1.5, 0)), Color = EDGE })
+	part(folder, { Size = Vector3.new(2, 3, C.HalfDepth * 2 + 6), CFrame = CFrame.new(Vector3.new(C.HalfWidth + 2, 1.5, 0)), Color = EDGE })
 	part(folder, {
 		Size = Vector3.new(C.HalfWidth * 2 + 4, 0.6, 1),
-		CFrame = CFrame.new(ORIGIN + Vector3.new(0, 0.3, C.HalfDepth + 2.5)),
-		Color = Color3.fromRGB(255, 210, 60),
+		CFrame = CFrame.new(Vector3.new(0, 0.3, C.HalfDepth + 2.5)),
+		Color = P.Sun,
 		Material = Enum.Material.Neon,
 	})
-	-- Snack conveyors overhead, with rollers that the client animates
-	local rollers = {}
-	for z = -C.HalfDepth + 2, C.HalfDepth - 2, 6 do
-		part(folder, {
-			Size = Vector3.new(C.HalfWidth * 2 + 4, 0.4, 2.2),
-			CFrame = CFrame.new(ORIGIN + Vector3.new(0, C.DropHeight + 0.8, z)),
-			Color = Color3.fromRGB(50, 50, 60),
-			Transparency = 0.35,
-		})
-		for x = -C.HalfWidth, C.HalfWidth, 4 do
-			table.insert(
-				rollers,
-				part(folder, {
-					Name = "Roller",
-					Size = Vector3.new(0.3, 0.45, 2.3),
-					CFrame = CFrame.new(ORIGIN + Vector3.new(x, C.DropHeight + 0.85, z)),
-					Color = Color3.fromRGB(255, 210, 60),
-					Material = Enum.Material.Neon,
-				})
-			)
-		end
-	end
-	-- Back wall with a sign
-	local back = part(folder, {
-		Size = Vector3.new(C.HalfWidth * 2 + 6, 10, 1),
-		CFrame = CFrame.new(ORIGIN + Vector3.new(0, 5, -C.HalfDepth - 4)),
-		Color = Color3.fromRGB(40, 30, 60),
-	})
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
-	gui.LightInfluence = 0
-	gui.Parent = back
-	UI.label({
-		Position = UDim2.fromScale(0, 0.1),
-		Size = UDim2.fromScale(1, 0.8),
-		Text = "SNACK DROP",
-		TextColor3 = Color3.fromRGB(255, 210, 60),
-		MaxTextSize = 200,
-		Parent = gui,
-	})
-	return rollers
 end
 
-local function buildAvatar(folder: Folder): (Model, Humanoid?, Part)
+-- The catcher: a clone of your avatar (or a block when it cannot be cloned), kept in the arena.
+local function buildAvatar(folder: Instance): (Model, Humanoid?)
 	local character = Players.LocalPlayer.Character
 	local avatar: Model? = nil
 	if character then
@@ -208,35 +155,131 @@ local function buildAvatar(folder: Folder): (Model, Humanoid?, Part)
 		a.Parent = folder
 	end
 	if not avatar or not (avatar :: Model).PrimaryPart then
-		avatar = model(folder, "Catcher", { { Vector3.new(2, 4, 1.2), Vector3.new(0, 3, 0), Color3.fromRGB(255, 200, 120) } });
+		avatar = model(folder, "Catcher", { { Vector3.new(2, 4, 1.2), Vector3.new(0, 3, 0), P.Peach } });
 		((avatar :: Model).PrimaryPart :: BasePart).Anchored = true
 	end
-	local a = avatar :: Model
-	-- The basket, held out in front
-	local basket = part(folder, {
-		Name = "Basket",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1, 2.2, 2.2),
-		Color = Color3.fromRGB(170, 110, 60),
-		Material = Enum.Material.Wood,
-	})
-	part(
-		basket,
-		{ Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 2.4, 2.4), Color = Color3.fromRGB(120, 70, 30), Material = Enum.Material.Wood }
-	)
-	return a, humanoid, basket
+	return avatar :: Model, humanoid
 end
 
 return {
 	mount = function(shell: any, ctx: any)
-		shell.panel.Visible = false
 		local player = Players.LocalPlayer
-		local camera = workspace.CurrentCamera
+		local layout = shell.layout
+		local fieldW, fieldH = layout.field.w, layout.field.h
+		local isWide = fieldW > fieldH
+
+		-- Leaving: the shell's Leave key does it (two taps); the sim's partial score is what the server pays for either way
+		local function leaveNow()
+			ctx.send({ forfeit = true })
+		end
+		local leaveConn = shell.leaveButton.Activated:Connect(function()
+			if not shell.leaveCap.held then -- the shell has just forfeited (a first tap only arms the key and lights it)
+				leaveNow()
+			end
+		end)
+
+		-- The play region: below the shell's top bar and clear of the move keycap and the bottom tabs ---------------------------------
+		local pad = layout.pads[1]
+		local top = layout.safeTop - layout.field.y
+		local left, right, bottom = T.FitMargin, fieldW - T.FitMargin, fieldH - T.FitMargin
+		local padRect = { x = pad.x - layout.field.x, y = pad.y - layout.field.y, w = pad.w, h = pad.h }
+		if isWide then
+			left = padRect.x + padRect.w + T.PadGap
+			for _, strip in layout.strips do
+				if strip.edge == "bottom" and strip.kind ~= "bar" and strip.x - layout.field.x + strip.w > right - 120 then
+					bottom = math.min(bottom, strip.y - layout.field.y - T.FitMargin)
+				end
+			end
+		else
+			bottom = padRect.y - T.PadGap
+		end
+		local viewW, viewH = math.floor((right - left) / 3) * 3, math.floor((bottom - top) / 3) * 3
+		local viewX, viewY = left, top
+
+		-- Fit the arena into that region with the fixed camera
+		local points = {}
+		for _, sx in { -1, 1 } do
+			table.insert(points, { sx * (C.HalfWidth + 4), 0, C.HalfDepth + 3 })
+			table.insert(points, { sx * (C.HalfWidth + 4), 0, -C.HalfDepth - 3 })
+			table.insert(points, { sx * (C.HalfWidth + 4), 3, -C.HalfDepth - 3 })
+		end
+		local fit = Billboard.fitArena(viewW, viewH, T.Fov, T.Pitch, points, 3)
+		if not fit then
+			warn("[SnackDrop] the arena does not fit the screen", viewW, viewH)
+			fit = Billboard.fitArena(viewW, viewH, T.Fov, T.Pitch, points, -viewW)
+		end
+		local cam = fit.cam
+		local _, wallY = Billboard.project(cam, 0, 3, -C.HalfDepth - 2)
+
+		-- The field: night wall behind the arena's back counter, floor tiles under it -----------------------------------------------
+		local field = UI.make("Frame", {
+			Name = "SnackBar",
+			BackgroundColor3 = P.Night,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			Active = true,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 1,
+			Parent = shell.body,
+		})
+		-- A region tiled with one sprite of the sheet (the wall stripe behind the arena, the floor tile round it)
+		local function tiled(x: number, y: number, w: number, h: number, floor: boolean)
+			local region = UI.make("Frame", {
+				Name = "Tiles",
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(w, h),
+				ZIndex = 1,
+				Parent = field,
+			})
+			local img = if floor
+				then GameHud.sprite(region, SHEET, "floorA", { Name = "Tiled", ZIndex = 1 })
+				else GameHud.sprite(region, SHEET, "wallStripe", { Name = "Tiled", ZIndex = 1 })
+			local native = img.Size
+			img.Size = UDim2.fromOffset(w, h)
+			img.ScaleType = Enum.ScaleType.Tile
+			img.TileSize = native
+		end
+		local wallBottom = math.floor((viewY + wallY) / 3) * 3
+		tiled(0, 0, fieldW, wallBottom, false)
+		tiled(0, wallBottom, fieldW, fieldH - wallBottom, true)
+
+		local view = UI.make("ViewportFrame", {
+			Name = "Arena",
+			BackgroundTransparency = 1,
+			Ambient = P.Paper,
+			LightColor = P.Void,
+			LightDirection = Vector3.new(-0.4, -1, -0.3),
+			Position = UDim2.fromOffset(viewX, viewY),
+			Size = UDim2.fromOffset(viewW, viewH),
+			ClipsDescendants = true,
+			ZIndex = 3,
+			Parent = field,
+		})
+		local worldModel = Instance.new("WorldModel")
+		worldModel.Parent = view
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = T.Fov
+		camera.Parent = view
+		view.CurrentCamera = camera
+		camera.CFrame = CFrame.lookAt(Vector3.new(fit.pos[1], fit.pos[2], fit.pos[3]), Vector3.new(0, 0, fit.zTarget))
+		-- The sprites sit over the arena, nearer ones over farther ones
+		local layer = UI.make("Frame", {
+			Name = "Sprites",
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			Position = UDim2.fromOffset(viewX, viewY),
+			Size = UDim2.fromOffset(viewW, viewH),
+			ZIndex = 4,
+			Parent = field,
+		})
+
 		local folder = Instance.new("Folder")
 		folder.Name = "SnackDropArena"
-		folder.Parent = workspace
-		local rollers = buildArena(folder)
-		local avatar, avatarHumanoid, basket = buildAvatar(folder)
+		folder.Parent = worldModel
+		buildArena(folder)
+		local avatar, avatarHumanoid = buildAvatar(folder)
 
 		-- Walking animation for the catcher
 		local walkTrack: AnimationTrack? = nil
@@ -255,136 +298,50 @@ return {
 			end
 		end
 
-		-- Camera: fixed, looking down at the floor at an angle
-		local oldCameraType = camera.CameraType
-		local oldFov = camera.FieldOfView
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.FieldOfView = 48
-		camera.CFrame = CFrame.lookAt(ORIGIN + Vector3.new(0, 31, 33), ORIGIN + Vector3.new(0, 0, 1.5))
-
-		-- HUD --------------------------------------------------------------------
-		local gui: ScreenGui =
-			UI.make("ScreenGui", { Name = "SnackDropHud", ResetOnSpawn = false, DisplayOrder = 12, Parent = player:WaitForChild("PlayerGui") })
-		-- The timer sits in its own pill so it reads cleanly over the arena sign.
-		local timerLabel = UI.label({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 10),
-			Size = UDim2.fromOffset(150, 56),
-			Text = tostring(C.RoundSeconds),
-			TextColor3 = Color3.new(1, 1, 1),
-			TextStrokeTransparency = 0.2,
-			BackgroundTransparency = 0.1,
-			BackgroundColor3 = UI.Colors.Panel,
-			MaxTextSize = 44,
-			Parent = gui,
-		})
-		UI.corner(999).Parent = timerLabel
-		UI.stroke(UI.Colors.Border, 3).Parent = timerLabel
-		local scorePanel = UI.make("Frame", {
-			Position = UDim2.fromOffset(12, 12),
-			Size = UDim2.fromOffset(190, 80),
-			BackgroundColor3 = UI.Colors.Panel,
-			BackgroundTransparency = 0.1,
-			Parent = gui,
-		}, { UI.corner(14), UI.padding(8), UI.stroke(UI.Colors.Border, 2) })
-		local scoreLabel =
-			UI.label({ Size = UDim2.fromScale(1, 0.55), Text = "Score 0", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 28, Parent = scorePanel })
-		local caughtLabel = UI.label({
-			Position = UDim2.fromScale(0, 0.55),
-			Size = UDim2.fromScale(1, 0.45),
-			Text = "Snacks 0",
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = UI.Colors.Muted,
-			Font = UI.BodyFont,
-			MaxTextSize = 20,
-			Parent = scorePanel,
-		})
-		local stunLabel = UI.label({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 76),
-			Size = UDim2.fromOffset(240, 40),
-			Text = "💫 Stunned!",
-			TextColor3 = Color3.fromRGB(255, 220, 90),
-			TextStrokeTransparency = 0.2,
-			Visible = false,
-			MaxTextSize = 32,
-			Parent = gui,
-		})
-		UI.button({
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -12, 0, 12),
-			Size = UDim2.fromOffset(110, 44),
-			Text = "Exit",
-			BackgroundColor3 = UI.Colors.Bad,
-			TextColor3 = Color3.new(1, 1, 1),
-			Parent = gui,
-		}, function()
-			ctx.send({ forfeit = true })
-		end)
-		local intro = UI.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.45),
-			Size = UDim2.fromOffset(460, 210),
-			BackgroundColor3 = UI.Colors.Panel,
-			Parent = gui,
-		}, { UI.corner(16), UI.stroke(Color3.fromRGB(255, 210, 60), 3), UI.padding(14) })
-		UI.make("UISizeConstraint", { MaxSize = Vector2.new(460, 210), Parent = intro })
-		UI.label({ Size = UDim2.fromScale(1, 0.25), Text = "SNACK DROP", TextColor3 = Color3.fromRGB(255, 210, 60), MaxTextSize = 34, Parent = intro })
-		UI.label({
-			Position = UDim2.fromScale(0, 0.27),
-			Size = UDim2.fromScale(1, 0.38),
-			Text = "Catch the falling snacks! Dodge the bowling balls and the runaway mowers!",
-			TextWrapped = true,
-			Font = UI.BodyFont,
-			MaxTextSize = 20,
-			Parent = intro,
-		})
-		local countdown = UI.label({
-			Position = UDim2.fromScale(0, 0.68),
-			Size = UDim2.fromScale(1, 0.32),
-			Text = "",
-			TextColor3 = UI.Colors.Accent,
-			MaxTextSize = 40,
-			Parent = intro,
-		})
-		local controlsHint = if UserInputService.TouchEnabled then "Use the joystick to move." else "Move with WASD or the arrow keys."
-		local hint = UI.label({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -14),
-			Size = UDim2.fromOffset(380, 36),
-			Text = controlsHint,
-			Font = UI.BodyFont,
-			TextColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.2,
-			BackgroundColor3 = UI.Colors.Panel,
-			MaxTextSize = 20,
-			Parent = gui,
-		})
-		UI.corner(999).Parent = hint
-
-		-- Touch joystick
-		local stickInput = Vector2.zero
-		local stickBase: Frame? = nil
-		local stickTouch: InputObject? = nil
-		if UserInputService.TouchEnabled then
-			local base = UI.make("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0, 110, 1, -120),
-				Size = UDim2.fromOffset(150, 150),
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.75,
-				Parent = gui,
-			}, { UI.corner(999) })
-			UI.make("Frame", {
-				Name = "Knob",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(60, 60),
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.3,
-				Parent = base,
-			}, { UI.corner(999) })
-			stickBase = base
+		-- Sprite pool: one image label per sprite drawn this frame, reused every frame ----------------------------------------------
+		local pool: { ImageLabel } = {}
+		local poolName: { [ImageLabel]: string } = {}
+		local used = 0
+		local function draw(name: string, p3: Vector3, k: number, alpha: number?, flip: boolean?, ground: boolean?): number?
+			local sx, sy, depth = Billboard.project(cam, p3.X, p3.Y, p3.Z)
+			if not sx then
+				return nil
+			end
+			used += 1
+			local img = pool[used]
+			if not img then
+				img = GameHud.sprite(layer, SHEET, name, { AnchorPoint = Vector2.new(0.5, 0.5) })
+				pool[used] = img
+				poolName[img] = name
+			elseif poolName[img] ~= name then
+				GameHud.setSprite(img, SHEET, name)
+				poolName[img] = name
+			end
+			local native = GameAssets.spriteSize(SHEET, name) :: Vector2
+			img.Size = UDim2.fromOffset(native.X * k * (if flip then -1 else 1), native.Y * k)
+			img.Position = UDim2.fromOffset(math.floor(sx / 3) * 3, math.floor((sy - (if ground then native.Y * k / 2 else 0)) / 3) * 3)
+			img.ZIndex = Billboard.zIndex(depth)
+			img.ImageTransparency = alpha or 0
+			img.Visible = true
+			return depth
+		end
+		local function endFrame()
+			for i = used + 1, #pool do
+				pool[i].Visible = false
+			end
+			used = 0
+		end
+		-- The step of a sprite whose thing is `world` units wide at the point `p3` (at least 1x: a snack is always readable)
+		local function stepAt(name: string, world: number, p3: Vector3): number
+			local _, _, _, pps = Billboard.project(cam, p3.X, p3.Y, p3.Z)
+			if not pps then
+				return 1
+			end
+			return math.max(1, Billboard.scale(world * pps, (GameAssets.spriteSize(SHEET, name) :: Vector2).X, T.MaxScale))
+		end
+		local function fieldPoint(p3: Vector3): Vector2
+			local sx, sy = Billboard.project(cam, p3.X, p3.Y, p3.Z)
+			return Vector2.new(viewX + (sx or viewW / 2), viewY + (sy or viewH / 2))
 		end
 
 		-- Input -----------------------------------------------------------------
@@ -405,166 +362,138 @@ return {
 				if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 					local v = Vector2.new(input.Position.X, -input.Position.Y)
 					padInput = if v.Magnitude > 0.2 then v else Vector2.zero
-				elseif stickBase and input == stickTouch then
-					local base = stickBase :: Frame
-					local center = base.AbsolutePosition + base.AbsoluteSize / 2
-					local delta = Vector2.new(input.Position.X, input.Position.Y) - center
-					local radius = base.AbsoluteSize.X / 2
-					if delta.Magnitude > radius then
-						delta = delta.Unit * radius
-					end
-					stickInput = if delta.Magnitude > radius * 0.15 then delta / radius else Vector2.zero
-					local knob = base:FindFirstChild("Knob") :: Frame
-					knob.Position = UDim2.new(0.5, delta.X, 0.5, delta.Y)
 				end
 			end)
 		)
+		-- The move keycap is a small stick: press it and drag (a finger or the mouse); the keys move you too
+		local stickInput = Vector2.zero
+		local stickPress: InputObject? = nil
+		local movePad = shell.pads.L
 		table.insert(
 			conns,
-			UserInputService.InputBegan:Connect(function(input)
-				if stickBase and input.UserInputType == Enum.UserInputType.Touch then
-					local base = stickBase :: Frame
-					local p = Vector2.new(input.Position.X, input.Position.Y)
-					local center = base.AbsolutePosition + base.AbsoluteSize / 2
-					if (p - center).Magnitude <= base.AbsoluteSize.X then
-						stickTouch = input
-					end
+			movePad.hit.InputBegan:Connect(function(input)
+				if not stickPress and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+					stickPress = input
 				end
 			end)
 		)
 		table.insert(
 			conns,
 			UserInputService.InputEnded:Connect(function(input)
-				if input == stickTouch then
-					stickTouch = nil
+				if input == stickPress then
+					stickPress = nil
 					stickInput = Vector2.zero
-					if stickBase then
-						((stickBase :: Frame):FindFirstChild("Knob") :: Frame).Position = UDim2.fromScale(0.5, 0.5)
-					end
 				end
 			end)
 		)
+		local function readStick()
+			local press = stickPress
+			if not press then
+				return
+			end
+			local at = if press.UserInputType == Enum.UserInputType.Touch
+				then Vector2.new(press.Position.X, press.Position.Y)
+				else UserInputService:GetMouseLocation()
+			local hit = movePad.hit
+			local delta = at - (hit.AbsolutePosition + hit.AbsoluteSize / 2)
+			local radius = hit.AbsoluteSize.X / 2
+			if delta.Magnitude > radius then
+				delta = delta.Unit * radius
+			end
+			stickInput = if delta.Magnitude > radius * 0.15 then delta / radius else Vector2.zero
+		end
 
 		-- Round state ---------------------------------------------------------------
 		local schedule: Sim.Schedule? = nil
 		local startAt = math.huge
 		local pos = Vector2.new(0, C.StartZ)
 		local times: { number } = { 0 }
-		local points: { Vector2 } = { pos }
+		local points2: { Vector2 } = { pos }
 		local pending: { { number } } = {}
 		local sampleAcc, sendAcc = 0, 0
 		local evaluator: any = nil
 		local stunUntil = -1
 		local finished = false
 		local facing = 0
+		local streak = 0 -- catches in a row; breaks on a miss or a stun
+		local lastWhoosh = -math.huge
 
 		local function rawPos(t: number): Vector2
 			if t <= times[1] then
-				return points[1]
+				return points2[1]
 			end
 			for i = #times, 2, -1 do
 				if t >= times[i - 1] then
 					if t >= times[i] then
-						return points[i]
+						return points2[i]
 					end
 					local a = (t - times[i - 1]) / math.max(times[i] - times[i - 1], 1e-6)
-					return points[i - 1]:Lerp(points[i], a)
+					return points2[i - 1]:Lerp(points2[i], a)
 				end
 			end
-			return points[#points]
+			return points2[#points2]
 		end
 
-		local snackModels: { [number]: Model } = {}
-		local groundedModels: { [number]: Model } = {}
+		-- What is falling or resting, by the sim's index: where each thing is (the sprite is drawn there every frame)
+		local snackAt: { [number]: Vector3 } = {}
+		local groundedAt: { [number]: Vector3 } = {}
 		local shadows: { [number]: Part } = {}
-		local hazardModels: { [number]: Model } = {}
+		local hazards: { [number]: boolean } = {}
 		local warnings: { [number]: Part } = {}
-		local mowerModels: { [number]: Model } = {}
+		local landed: { [number]: boolean } = {}
 
-		local function popup(text: string, color: Color3, at: Vector2)
-			local anchor = part(folder, { Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(worldAt(at, 5)) })
-			local bb = Instance.new("BillboardGui")
-			bb.Size = UDim2.fromOffset(120, 50)
-			bb.AlwaysOnTop = true
-			bb.Parent = anchor
-			local label = UI.label({ Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = color, TextStrokeTransparency = 0, MaxTextSize = 40, Parent = bb })
-			TweenService:Create(bb, TweenInfo.new(0.8), { StudsOffset = Vector3.new(0, 3, 0) }):Play()
-			TweenService:Create(label, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 })
-				:Play()
-			task.delay(0.85, function()
-				anchor:Destroy()
-			end)
-		end
-
-		local function shadow(at: Vector2, size: number, color: Color3): Part
+		local function shadow(at: Vector2, size: number, color: Color3, transparency: number): Part
 			return part(folder, {
 				Shape = Enum.PartType.Cylinder,
 				Size = Vector3.new(0.1, size, size),
 				CFrame = CFrame.new(worldAt(at, 0.06)) * CFrame.Angles(0, 0, math.rad(90)),
 				Color = color,
-				Transparency = 0.5,
+				Transparency = transparency,
 			})
 		end
 
-		local function makeMower(): Model
-			local m = model(folder, "Mower", {
-				{ Vector3.new(3, 1.4, 2.4), Vector3.new(0, 1.1, 0), Color3.fromRGB(220, 50, 50) },
-				{ Vector3.new(0.5, 0.9, 0.9), Vector3.new(1, 0.45, 1.25), Color3.fromRGB(30, 30, 30), nil, Enum.PartType.Cylinder },
-				{ Vector3.new(0.5, 0.9, 0.9), Vector3.new(-1, 0.45, 1.25), Color3.fromRGB(30, 30, 30), nil, Enum.PartType.Cylinder },
-				{ Vector3.new(0.5, 0.9, 0.9), Vector3.new(1, 0.45, -1.25), Color3.fromRGB(30, 30, 30), nil, Enum.PartType.Cylinder },
-				{ Vector3.new(0.5, 0.9, 0.9), Vector3.new(-1, 0.45, -1.25), Color3.fromRGB(30, 30, 30), nil, Enum.PartType.Cylinder },
-				{ Vector3.new(0.5, 0.5, 0.5), Vector3.new(1.2, 1.9, 0.5), Color3.new(1, 1, 1), Enum.Material.Neon, Enum.PartType.Ball },
-				{ Vector3.new(0.5, 0.5, 0.5), Vector3.new(1.2, 1.9, -0.5), Color3.new(1, 1, 1), Enum.Material.Neon, Enum.PartType.Ball },
-				{ Vector3.new(0.3, 2, 0.3), Vector3.new(-1.4, 2.4, 0), Color3.fromRGB(80, 80, 90), Enum.Material.Metal },
-				{ Vector3.new(0.3, 0.3, 2.2), Vector3.new(-1.6, 3.4, 0), Color3.fromRGB(80, 80, 90), Enum.Material.Metal },
-			})
-			return m
+		local function whoosh(now: number)
+			if now - lastWhoosh >= T.WhooshSeconds then
+				lastWhoosh = now
+				shell:nearMiss(fieldPoint(worldAt(pos, 3)))
+			end
 		end
 
-		local function setModelCFrame(m: Model, cf: CFrame)
-			m:PivotTo(cf)
+		local function breakStreak()
+			if streak > 0 then
+				streak = 0
+				shell:streak(0)
+			end
 		end
 
 		-- Effects for what the evaluator reports.
-		local streak = 0 -- catches in a row, for the call-outs only (scoring is unchanged)
 		local function onHappened(e: any)
 			local s = schedule :: Sim.Schedule
 			if e.kind == "catch" then
 				local snack = s.snacks[e.index]
-				popup(if snack.golden then "+50" else "+10", if snack.golden then Color3.fromRGB(255, 215, 60) else Color3.new(1, 1, 1), pos)
+				shell:score(if snack.golden then C.GoldenPoints else C.SnackPoints, fieldPoint(worldAt(pos, 3)))
+				if snack.golden then
+					GameFx.sound("Fanfare", 0.5)
+				end
 				streak += 1
-				if streak % 5 == 0 then
-					popup(("%d in a row!"):format(streak), Color3.fromRGB(120, 255, 160), pos + Vector2.new(0, -2))
-					Sfx.play("LevelUp", 0.5, 1.2)
-				end
-				Sfx.play("Collect", 0.6, if snack.golden then 1.3 else 1)
-				local m = snackModels[e.index] or groundedModels[e.index]
-				if m then
-					m:Destroy()
-					snackModels[e.index] = nil
-					groundedModels[e.index] = nil
-				end
+				shell:streak(streak)
+				snackAt[e.index] = nil
+				groundedAt[e.index] = nil
 			elseif e.kind == "land" then
 				-- Rests on the floor for the grace period and blinks until it goes.
-				local m = snackModels[e.index]
-				if m then
-					local root = m.PrimaryPart :: BasePart
-					local landed = root.Position
-					m:PivotTo(CFrame.new(Vector3.new(landed.X, ORIGIN.Y + 0.5, landed.Z)))
-					snackModels[e.index] = nil
-					groundedModels[e.index] = m
+				local at = snackAt[e.index]
+				if at then
+					groundedAt[e.index] = Vector3.new(at.X, 0.5, at.Z)
+					snackAt[e.index] = nil
 				end
 			elseif e.kind == "miss" then
-				streak = 0
-				local m = groundedModels[e.index]
-				if m then
-					m:Destroy()
-					groundedModels[e.index] = nil
-				end
+				breakStreak()
+				groundedAt[e.index] = nil
 			elseif e.kind == "stun" then
 				stunUntil = e.time + C.StunSeconds
 				Sfx.play("Stun", 0.6)
-				popup(if e.by == "mower" then "Bonk!" else "Thud!", Color3.fromRGB(255, 120, 120), pos)
+				breakStreak()
+				shell:flash(if e.by == "mower" then GameCopy.snackDrop.bonk else GameCopy.snackDrop.thud, P.Red)
 			end
 			if shadows[e.index] and e.kind ~= "stun" then
 				shadows[e.index]:Destroy()
@@ -572,7 +501,29 @@ return {
 			end
 		end
 
+		-- The catcher (your avatar, your basket) for the time `t`; before the start it stands where it will begin
+		local function placeCatcher(t: number, stunned: boolean)
+			local avatarCF = CFrame.new(worldAt(pos, 3)) * CFrame.Angles(0, facing - math.pi / 2, 0)
+			avatar:PivotTo(avatarCF * (if stunned then CFrame.Angles(0, (t * 12) % (math.pi * 2), 0) else CFrame.identity))
+			-- Basket held out in front of the catcher
+			local front = Vector3.new(math.cos(facing), 0, -math.sin(facing)) * 1.6
+			local at = worldAt(pos, 2.4) + front
+			local name = if stunned then "basketStun" else "basket"
+			draw(name, at, stepAt(name, 3.4, at), 0)
+			if stunned then
+				local head = worldAt(pos, 7)
+				draw("stunSpark", head, stepAt("stunSpark", 2, head), 0)
+			end
+		end
+
+		shell:setStat("score", 0)
+		shell:setStat("time", C.RoundSeconds)
+		shell:setStat("best", bestScore)
+		placeCatcher(0, false)
+		endFrame()
+
 		local spawnedSnacks, spawnedHazards = 0, 0
+		local lastShown = -1
 
 		local conn = RunService.RenderStepped:Connect(function(dt)
 			if not schedule then
@@ -582,22 +533,15 @@ return {
 			local now = workspace:GetServerTimeNow()
 			local t = now - startAt
 
-			-- Intro card and countdown
+			-- Before the start the intro card is up and the catcher waits at its mark
 			if t < 0 then
-				intro.Visible = true
-				countdown.Text = if t > -3 then tostring(math.ceil(-t)) else "Get ready…"
+				placeCatcher(0, false)
+				endFrame()
 				return
-			end
-			intro.Visible = false
-
-			-- Conveyor rollers spin
-			for _, r in rollers do
-				r.CFrame *= CFrame.Angles(dt * 6, 0, 0)
 			end
 
 			local roundOver = t >= C.RoundSeconds
 			local stunned = t < stunUntil
-			stunLabel.Visible = stunned and not roundOver
 
 			-- Movement
 			if not roundOver and not finished then
@@ -607,6 +551,7 @@ return {
 						dir += v
 					end
 				end
+				readStick()
 				dir += padInput + stickInput
 				if dir.Magnitude > 1 then
 					dir = dir.Unit
@@ -627,7 +572,7 @@ return {
 				if sampleAcc >= SAMPLE_EVERY then
 					sampleAcc = 0
 					table.insert(times, t)
-					table.insert(points, pos)
+					table.insert(points2, pos)
 					table.insert(pending, { t, pos.X, pos.Y })
 				end
 				sendAcc += dt
@@ -638,51 +583,54 @@ return {
 				end
 			end
 
-			-- Avatar and basket
-			local avatarCF = CFrame.new(worldAt(pos, 3)) * CFrame.Angles(0, facing - math.pi / 2, 0)
-			avatar:PivotTo(avatarCF * (if stunned then CFrame.Angles(0, (t * 12) % (math.pi * 2), 0) else CFrame.identity))
-			-- Basket held out in front of the catcher, opening up
-			local front = Vector3.new(math.cos(facing), 0, -math.sin(facing)) * 1.6
-			basket.CFrame = CFrame.new(worldAt(pos, 2.4) + front) * CFrame.Angles(0, 0, math.rad(90))
-			basket:FindFirstChild("Rim").CFrame = basket.CFrame * CFrame.new(0.5, 0, 0)
-
-			-- Snacks
+			-- Snacks start their fall from the schedule
 			while spawnedSnacks < #s.snacks and s.snacks[spawnedSnacks + 1].t <= t do
 				spawnedSnacks += 1
 				local snack = s.snacks[spawnedSnacks]
-				local shape = SNACK_SHAPES[snack.kind]
-				if snack.golden then
-					local golden = model(
-						folder,
-						"GoldenSnack",
-						{ { Vector3.new(1.6, 1.6, 1.6), Vector3.zero, Color3.fromRGB(255, 210, 60), Enum.Material.Neon, Enum.PartType.Ball } }
-					)
-					local sparkles = Instance.new("Sparkles")
-					sparkles.SparkleColor = Color3.fromRGB(255, 230, 120)
-					sparkles.Parent = golden.PrimaryPart
-					local glow = Instance.new("PointLight")
-					glow.Color = Color3.fromRGB(255, 210, 60)
-					glow.Range = 8
-					glow.Parent = golden.PrimaryPart
-					snackModels[spawnedSnacks] = golden
-				else
-					snackModels[spawnedSnacks] = model(folder, "Snack", shape)
-				end
-				shadows[spawnedSnacks] = shadow(Vector2.new(snack.x, snack.z), 0.5, Color3.fromRGB(20, 20, 30))
+				snackAt[spawnedSnacks] = worldAt(Vector2.new(snack.x, snack.z), C.DropHeight)
+				shadows[spawnedSnacks] = shadow(Vector2.new(snack.x, snack.z), 0.5, P.Void, 0.35)
 			end
-			for _, m in groundedModels do
-				local blink = if math.sin(t * 30) > 0 then 0 else 0.7
-				for _, p in m:GetDescendants() do
-					if p:IsA("BasePart") then
-						p.LocalTransparencyModifier = blink
-					end
+			-- Score: the same rules the server uses, applied to the path the server will also have. The server replays the samples we
+			-- sent, so an event is only shown once a sample after it exists (at most one sample interval, 0.1 s, late): that is what
+			-- keeps the number on the tab equal to the score the server pays for. At the end the whole round is applied.
+			local known = if roundOver then C.RoundSeconds else math.min(t, times[#times])
+			if evaluator then
+				for _, e in evaluator:advance(known) do
+					onHappened(e)
 				end
+				local score = evaluator.result.score
+				shell:setStat("score", score)
+				shell:setStat("best", math.max(bestScore, score))
 			end
-			for i, m in snackModels do
+			-- Bowling balls: a red warning ring grows, then the ball lands (placed once the path past the ball's start is known)
+			while evaluator and spawnedHazards < #s.hazards and s.hazards[spawnedHazards + 1].t <= known do
+				spawnedHazards += 1
+				hazards[spawnedHazards] = true
+				warnings[spawnedHazards] = shadow(evaluator:hazardTarget(spawnedHazards), 0.5, P.Red, 0.25)
+			end
+			local seconds = math.max(0, math.ceil(C.RoundSeconds - t))
+			if seconds ~= lastShown then
+				lastShown = seconds
+				shell:setStat("time", seconds)
+			end
+
+			-- The catcher and its basket
+			placeCatcher(t, stunned)
+
+			-- Snacks in the air, resting snacks (they blink slowly), then the shadows grow with the fall
+			local blinkOff = not UI.reducedMotion() and math.floor(t * T.BlinkStep) % 2 == 1
+			for i, at in groundedAt do
+				local name = if s.snacks[i].golden then "donutGolden" else SNACK_SPRITES[s.snacks[i].kind]
+				draw(name, at, stepAt(name, 2, at), if blinkOff then 0.6 else 0)
+			end
+			for i in snackAt do
 				local snack = s.snacks[i]
 				local fallen = (t - snack.t) * snack.speed
 				local y = math.max(C.CatchHeight, C.DropHeight - fallen)
-				m:PivotTo(CFrame.new(worldAt(Vector2.new(snack.x, snack.z), y)) * CFrame.Angles(0, t * 2 + i, 0.3))
+				local at = worldAt(Vector2.new(snack.x, snack.z), y)
+				snackAt[i] = at
+				local name = if snack.golden then "donutGolden" else SNACK_SPRITES[snack.kind]
+				draw(name, at, stepAt(name, 2, at))
 				local sh = shadows[i]
 				if sh then
 					local progress = math.clamp(fallen / (C.DropHeight - C.CatchHeight), 0, 1)
@@ -691,67 +639,53 @@ return {
 				end
 			end
 
-			-- Bowling balls: a red warning ring grows, then the ball lands
-			while evaluator and spawnedHazards < #s.hazards and s.hazards[spawnedHazards + 1].t <= t do
-				spawnedHazards += 1
-				local target = evaluator:hazardTarget(spawnedHazards)
-				hazardModels[spawnedHazards] = model(folder, "BowlingBall", {
-					{ Vector3.new(2.4, 2.4, 2.4), Vector3.zero, Color3.fromRGB(60, 30, 110), Enum.Material.Glass, Enum.PartType.Ball },
-					{ Vector3.new(0.4, 0.4, 0.4), Vector3.new(0.5, 0.9, 0.6), Color3.fromRGB(10, 10, 10), nil, Enum.PartType.Ball },
-					{ Vector3.new(0.4, 0.4, 0.4), Vector3.new(-0.2, 1, 0.7), Color3.fromRGB(10, 10, 10), nil, Enum.PartType.Ball },
-				})
-				warnings[spawnedHazards] = shadow(target, 0.5, Color3.fromRGB(255, 50, 50))
-			end
-			for i, m in hazardModels do
+			-- Bowling balls
+			for i in hazards do
 				local h = s.hazards[i]
 				local target = evaluator:hazardTarget(i)
 				local fallen = (t - h.t) * h.speed
 				local total = C.DropHeight - C.CatchHeight
 				local y = math.max(1.2, C.DropHeight - fallen)
-				m:PivotTo(CFrame.new(worldAt(target, y)))
+				local at = worldAt(target, y)
+				draw("bowling", at, stepAt("bowling", 2.6, at))
 				local w = warnings[i]
 				if w then
 					local d = 1 + math.clamp(fallen / total, 0, 1) * 3.4
 					w.Size = Vector3.new(0.1, d, d)
-					w.Transparency = 0.25 + 0.25 * math.sin(t * 20)
+					w.Transparency = if not UI.reducedMotion() and math.floor(t * T.BlinkStep) % 2 == 1 then 0.6 else 0.15
+					if fallen < total then
+						local cone = worldAt(target, 0)
+						draw("warn", cone, stepAt("warn", 2, cone), 0, false, true)
+					end
 				end
 				if fallen >= total + 4 then
-					m:Destroy()
-					hazardModels[i] = nil
+					hazards[i] = nil
 					if w then
 						w:Destroy()
 						warnings[i] = nil
 					end
-				elseif fallen >= total and not m:GetAttribute("Landed") then
-					m:SetAttribute("Landed", true)
+				elseif fallen >= total and not landed[i] then
+					landed[i] = true -- the thud and the close-call check run once
 					Sfx.play("WallBounce", 0.5, 0.5)
+					if not stunned and ArcadeNear.whoosh((target - pos).Magnitude, C.HazardRadius, T.WhooshMargin) then
+						whoosh(os.clock())
+					end
 				end
 			end
 
 			-- Mowers
-			for i, mower in s.mowers do
+			for _, mower in s.mowers do
 				local mp = Sim.mowerPos(mower, math.min(t, C.RoundSeconds))
 				if mp then
-					local m = mowerModels[i]
-					if not m then
-						m = makeMower()
-						mowerModels[i] = m
+					local at = worldAt(mp, 0)
+					local heading = Sim.mowerHeading(mower, t)
+					draw("mower", at, stepAt("mower", 4.2, at), 0, math.cos(heading) < 0, true)
+					if not stunned and not roundOver and ArcadeNear.whoosh((mp - pos).Magnitude, C.MowerRadius, T.WhooshMargin) then
+						whoosh(os.clock())
 					end
-					setModelCFrame(m, CFrame.new(worldAt(mp, 0)) * CFrame.Angles(0, Sim.mowerHeading(mower, t), 0))
 				end
 			end
-
-			-- Score: the same rules the server uses
-			if evaluator then
-				for _, e in evaluator:advance(t) do
-					onHappened(e)
-				end
-				scoreLabel.Text = ("Score %d"):format(evaluator.result.score)
-				caughtLabel.Text = ("Snacks %d · Stunned %d"):format(evaluator.result.caught, evaluator.result.stuns)
-			end
-
-			timerLabel.Text = tostring(math.max(0, math.ceil(C.RoundSeconds - t)))
-			timerLabel.TextColor3 = if C.RoundSeconds - t <= 10 then Color3.fromRGB(255, 120, 120) else Color3.new(1, 1, 1)
+			endFrame()
 
 			if roundOver and not finished then
 				finished = true
@@ -760,13 +694,16 @@ return {
 					pending = {}
 				end
 				ctx.send({ done = true })
-				timerLabel.Text = "Time's up!"
+				bestScore = math.max(bestScore, if evaluator then evaluator.result.score else 0)
+				shell:flash(GameCopy.snackDrop.timeUp, P.Sun)
 				Sfx.play("LevelUp", 0.7)
 				if walkTrack then
 					walkTrack:Stop()
 				end
 			end
 		end)
+
+		local device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys"
 
 		return {
 			onState = function(data: any)
@@ -775,24 +712,17 @@ return {
 					schedule = sched
 					startAt = data.startAt
 					evaluator = Sim.evaluator(sched, rawPos)
+					-- the intro card counts 3, 2, 1, Go over the server's IntroSeconds
+					shell:intro({ device = device })
 				end
 			end,
 			destroy = function()
 				conn:Disconnect()
+				leaveConn:Disconnect()
 				for _, c in conns do
 					c:Disconnect()
 				end
 				ContextActionService:UnbindAction("SnackDropMove")
-				gui:Destroy()
-				folder:Destroy()
-				camera.CameraType = oldCameraType
-				camera.FieldOfView = oldFov
-				local character = player.Character
-				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-				if humanoid then
-					camera.CameraSubject = humanoid
-				end
-				camera.CameraType = Enum.CameraType.Custom
 			end,
 		}
 	end,

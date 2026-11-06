@@ -11,9 +11,9 @@ local fs = require("@lune/fs")
 local GAME_TEXT_SIZES = {
 	BasketToss = 0, -- retired by arcade-replay-2d (every word through GameHud, the digit strip or the shell)
 	BrickBuddies = 0, -- retired by arcade-live-finish (every word through GameHud, the digit strip or the shell)
-	MountainRacers = 3,
+	MountainRacers = 0, -- retired by arcade-replay-3d (every word through GameHud, the digit strip or the shell)
 	RunEscape = 0, -- retired by arcade-replay-2d
-	SnackDrop = 7,
+	SnackDrop = 0, -- retired by arcade-replay-3d
 	Snake = 0, -- retired by arcade-replay-2d
 	SpellVolley = 0, -- retired by arcade-live-finish
 }
@@ -258,6 +258,41 @@ return function(t)
 			send = "ctx.send(payload)",
 			wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "shell.pads.L", "shell.pads.R", "shell.panel.InputBegan", ':setStat("time"' },
 		},
+		-- The two 3D games (card arcade-replay-3d): billboard sprites on the shell. Racers has the near-miss word and no streak; Snack Drop
+		-- is full-bleed (its play stays below layout.safeTop and clear of the move keycap) and shows the shell's panel.
+		MountainRacers = {
+			send = "ctx.send({ inputs = pending, upTo = c.tick })",
+			wired = {
+				":nearMiss(",
+				":flash(",
+				':setStat("place"',
+				':setStat("speed"',
+				':setStat("progress"',
+				"shell.pads.L",
+				"shell.pads.R",
+				"shell.panel.InputBegan",
+				"Billboard.project",
+				"ArcadeNear.racerPass",
+			},
+			never = { ":streak(", ":score(" },
+		},
+		SnackDrop = {
+			send = "ctx.send({ samples = pending })",
+			wired = {
+				":score(",
+				":streak(",
+				":nearMiss(",
+				":flash(",
+				"shell.pads.L",
+				':setStat("time"',
+				':setStat("best"',
+				"safeTop",
+				"Billboard.fitArena",
+				"ArcadeNear.whoosh",
+				"shell.leaveButton",
+			},
+			never = { "shell.panel.Visible", "UI.button(", "ScreenGui" },
+		},
 	}
 	for game, rule in replay do
 		local source = fs.readFile("src/client/Games/" .. game .. ".luau")
@@ -284,6 +319,9 @@ return function(t)
 			t.check(game .. " has no " .. banned, not string.find(source, banned))
 		end
 		t.check(game .. " sends no score of its own", not string.find(source, "ctx.send({ score", 1, true))
+		for _, call in rule.never or {} do
+			t.check(game .. " has no " .. call, string.find(source, call, 1, true) == nil)
+		end
 	end
 
 	-- Streaks and combos: only the named games, rising thresholds, ComboUp on a tier, ComboBreak once on a long break.

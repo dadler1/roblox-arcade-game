@@ -5,10 +5,14 @@
 -- Sfx names that exist) and the source rules of the client file (no UI.button, no raw colours outside a COLORS table, no
 -- TweenService, no emoji, text of 16 px or more, no blink above Config.GameShell.MaxFlashHz).
 --
--- The seven games that exist today sit on a RATCHET: ALLOW[game] lists the items each one is still known to miss. A game may not
--- miss an item that is not listed (no regression), and an item that now passes must be deleted from its row (the list only
--- shrinks). A game's own slice (G3 to G5) empties its row; the whole table must be empty by G5 (decision D7). A new game never
--- gets a row: the table may not grow, and a game that is not one of the seven cannot be in it.
+-- The seven games that exist today sat on a RATCHET: ALLOW[game] listed the items each one was still known to miss. The table is now
+-- EMPTY (card arcade-replay-3d, slice G5, decision D7): all seven are on the kit, so every game, old or new, must meet every item.
+-- A new game never gets a row (the table may not grow, and only the seven could ever be in it).
+--
+-- The art moved from the sticker sheets to the retro sheets (card arcade-hud-juice, R-0033), so four items read the retro way too:
+-- `game-copy` (the intro card's captions come from GameCopy.pictos as well as an `intro` line), `asset-sheet` and `sprites-exist` (the
+-- game's own sheet is its retro sheet, RETRO_SHEETS, or a sheet named like it with the four hero roles; sprite calls are GameArt,
+-- GameHud and GameAssets calls) and `sfx-names` (the shell plays the sound of a score, a near miss and a streak that the game calls).
 --
 -- The audit is proved on fixtures at the bottom: a complete fixture game passes, and dropping any single item makes exactly
 -- that item fail.
@@ -19,15 +23,7 @@ local CAFE_GAMES = { Checkers = true, Mancala = true, FourInRow = true } -- boar
 local NOT_GAMES = { Arcade = true, TurnGame = true } -- helper modules in the Games folders
 
 -- The seven arcade games that were built before the kit. Delete an item the moment it passes; delete the row when it is empty.
-local ALLOW: { [string]: { string } } = {
-	BasketToss = { "game-copy", "asset-sheet", "sprites-exist" },
-	BrickBuddies = { "asset-sheet", "sprites-exist" },
-	MountainRacers = { "game-copy", "asset-sheet", "sprites-exist", "no-raw-colours", "no-tweenservice", "no-emoji" },
-	RunEscape = { "game-copy", "asset-sheet", "sprites-exist" },
-	SnackDrop = { "game-copy", "layout-row", "asset-sheet", "sprites-exist", "no-ui-button", "no-raw-colours", "no-tweenservice", "no-emoji" },
-	Snake = { "game-copy", "asset-sheet", "sprites-exist", "sfx-names" },
-	SpellVolley = { "game-copy", "asset-sheet", "sprites-exist" },
-}
+local ALLOW: { [string]: { string } } = {} -- empty: every game meets every item
 
 -- The rows as they stood when the kit landed (2026-11-04). ALLOW may only shrink inside this table: an item added to a row, or a
 -- new row, fails the spec. Never edit this table to make a spec pass; it is frozen (and its size is checked below).
@@ -42,11 +38,23 @@ local BASELINE: { [string]: { string } } = {
 }
 local BASELINE_ITEMS = 34 -- items in BASELINE
 
+-- The retro sheet of each of the seven games (art/games/retro_manifest.json; the sheet a game's `local SHEET` names).
+local RETRO_SHEETS: { [string]: string } = {
+	Snake = "rsnake",
+	SnackDrop = "rsnacks",
+	BasketToss = "rtoss",
+	RunEscape = "rrunner",
+	MountainRacers = "rracers",
+	BrickBuddies = "rbricks",
+	SpellVolley = "rbagel",
+}
+local MIN_RETRO_SPRITES = 8 -- a retro sheet holds at least this many sprites
+
 local EXISTING_SEVEN = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "SpellVolley", "BrickBuddies" }
 
 -- What to do about a missing item, printed with the failure (the rest is in docs/ui/new-arcade-game-checklist.md).
 local HINTS: { [string]: string } = {
-	["sprites-exist"] = 'every GameArt call must name a sheet and rect that exist, as literals or through a local SHEET = "<sheet>" constant, and the file must draw from its own sheet (named like the game, first letter lower case): a game copied from _Template.luau renames SHEET, GAME_TYPE and COPY and adds the sheet to art/games/manifest.json',
+	["sprites-exist"] = 'every GameArt, GameHud.sprite, GameHud.setSprite and GameAssets call must name a sheet and rect that exist, as literals or through a local SHEET = "<sheet>" constant, and the file must draw from its own sheet (named like the game, first letter lower case): a game copied from _Template.luau renames SHEET, GAME_TYPE and COPY and adds the sheet to art/games/manifest.json',
 	["asset-sheet"] = "add a sheet named like the game (first letter lower case) with the rects hero, target, hazard, effect to art/games/manifest.json and GameAssetData",
 }
 
@@ -97,16 +105,22 @@ local function withoutColors(source: string): string
 	return table.concat(out, "\n")
 end
 
--- Every GameArt call that names a sprite: GameArt.sprite(parent, "sheet", "rect", ...) or GameArt.sprite(parent, SHEET, "rect", ...)
--- where SHEET is a `local SHEET = "sheetName"` at the top of the file. A name that is neither a literal nor such a constant comes
--- back with sheet = nil, which the audit counts as a miss.
+-- Every call that names a sprite: GameArt.sprite(parent, "sheet", "rect", ...), GameHud.sprite(parent, SHEET, "rect", ...),
+-- GameHud.setSprite(img, "sheet", "rect") (the sheet is a string literal or a `local SHEET = "sheetName"` at the top of the file) and
+-- GameAssets.sprite("sheet", "rect"). A name that is neither a literal nor such a constant comes back with sheet = nil, which the audit
+-- counts as a miss.
 local function spriteCalls(source: string): { { sheet: string?, name: string } }
 	local constants = {}
 	for name, value in string.gmatch("\n" .. source, '\nlocal ([%w_]+) = "(%w+)"') do
 		constants[name] = value
 	end
 	local calls = {}
-	for quote, sheet, name in string.gmatch(source, 'GameArt%.%w+%([^,\n]+,%s*(["]?)([%w_]+)%1%s*,%s*"(%w+)"') do
+	for _, fn in { "GameArt%.%w+", "GameHud%.sprite", "GameHud%.setSprite" } do
+		for quote, sheet, name in string.gmatch(source, fn .. '%([^,\n]+,%s*(["]?)([%w_]+)%1%s*,%s*"(%w+)"') do
+			table.insert(calls, { sheet = if quote == '"' then sheet else constants[sheet], name = name })
+		end
+	end
+	for quote, sheet, name in string.gmatch(source, 'GameAssets%.%w+%(%s*(["]?)([%w_]+)%1%s*,%s*"(%w+)"') do
 		table.insert(calls, { sheet = if quote == '"' then sheet else constants[sheet], name = name })
 	end
 	return calls
@@ -135,6 +149,8 @@ type Env = {
 	minPlay: { [string]: any },
 	sheets: { [string]: any },
 	sfx: { [string]: boolean },
+	hud: any, -- Config.ArcadeHud (the sounds the shell plays for a game's events)
+	retro: { [string]: string }, -- RETRO_SHEETS
 	guides: { [string]: boolean },
 	station: string,
 	main: string,
@@ -184,7 +200,12 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 		id = "game-copy",
 		check = function(g, env)
 			local entry = env.copy[lowerFirst(g)]
-			if type(entry) ~= "table" or type(entry.intro) ~= "string" then
+			if type(entry) ~= "table" then
+				return false
+			end
+			-- the intro card's words: an `intro` line, or the pictogram captions the retro intro card shows
+			local captions = if type(env.copy.pictos) == "function" then env.copy.pictos(g, "touch", 3) else {}
+			if type(entry.intro) ~= "string" and #captions == 0 then
 				return false
 			end
 			local strings = 0
@@ -193,7 +214,7 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 					strings += 1
 				end
 			end
-			return strings >= 2 -- the intro line and at least one flash word
+			return strings >= 2 -- the intro words and at least one flash word
 		end,
 	},
 	{
@@ -214,6 +235,16 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 	{
 		id = "asset-sheet",
 		check = function(g, env)
+			local retro = env.retro[g] and env.sheets[env.retro[g]]
+			if type(retro) == "table" then
+				local n = 0
+				for _ in retro.rects do
+					n += 1
+				end
+				if n >= MIN_RETRO_SPRITES then
+					return true -- the game's retro sheet
+				end
+			end
 			local sheet = env.sheets[lowerFirst(g)]
 			if type(sheet) ~= "table" then
 				return false
@@ -239,7 +270,7 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 				if not s or not s.rects[call.name] then
 					return false -- an unknown sheet, an unknown rect, or a sheet name the audit cannot resolve
 				end
-				own = own or call.sheet == lowerFirst(g)
+				own = own or call.sheet == lowerFirst(g) or call.sheet == env.retro[g]
 			end
 			return own -- the game draws from its own sheet at least once
 		end,
@@ -252,13 +283,36 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 				return true -- 'client-module' already reports a missing file
 			end
 			local seen, count = {}, 0
+			local function note(name: string)
+				if not seen[name] then
+					seen[name] = true
+					count += 1
+				end
+			end
 			for name in string.gmatch(source, 'Sfx%.play%("(%w+)"') do
 				if not env.sfx[name] then
 					return false -- a name Sfx does not have would play nothing
 				end
-				if not seen[name] then
-					seen[name] = true
-					count += 1
+				note(name)
+			end
+			for name in string.gmatch(source, 'GameFx%.sound%("(%w+)"') do
+				if not env.sfx[name] and not (env.hud and env.hud.NewSounds[name]) then
+					return false
+				end
+				note(name)
+			end
+			-- the sounds the shell plays for the events the game calls (ArcadeShell:score, :nearMiss, :streak)
+			local events = env.hud and env.hud.Events[g]
+			if events then
+				if contains(source, ":score(") and env.sfx[events.score] then
+					note(events.score)
+				end
+				if contains(source, ":nearMiss(") and events.near ~= "" then
+					note("NearMiss")
+				end
+				if contains(source, ":streak(") and env.hud.Streak.Games[g] then
+					note("ComboUp")
+					note("ComboBreak")
 				end
 			end
 			return count >= MIN_SFX
@@ -400,6 +454,8 @@ return function(t)
 		minPlay = GameLayout.MinPlay,
 		sheets = AssetData.Sheets,
 		sfx = sfxNames,
+		hud = Config.ArcadeHud,
+		retro = RETRO_SHEETS,
 		guides = guides,
 		station = fs.readFile("src/server/StationService.luau"),
 		main = fs.readFile("src/client/Main.client.luau"),
@@ -676,5 +732,90 @@ end
 		env.files[CLIENT_PATH] = 'local COLORS = { a = Color3.fromRGB(1, 2, 3) }\n-- UI.button(\nlocal x = "TweenService"'
 		t.check("a one-line COLORS table is cut out", ITEMS[14].check("ZedBlast", env))
 		t.check("a note naming UI.button passes", ITEMS[13].check("ZedBlast", fixture()))
+	end)
+	-- The retro way of meeting four items (card arcade-replay-3d): the fixture games below prove each path passes and each miss fails.
+	t.test("the retro sheet, GameHud calls, shell sounds and pictogram captions meet their items", function()
+		local retroClient = [=[
+--!nonstrict
+local SHEET = "rzed"
+local function draw(field, GameHud, GameAssets, shell, Sfx)
+	GameHud.sprite(field, SHEET, "hero")
+	GameHud.setSprite(field, "rzed", "target")
+	GameAssets.spriteSize(SHEET, "hazard")
+	shell:score(1)
+	shell:nearMiss()
+	shell:streak(2)
+	Sfx.play("Point")
+end
+]=]
+		local function retroFixture(): Env
+			local env = fixture()
+			env.retro = table.clone(real.retro)
+			env.retro.ZedBlast = "rzed"
+			env.sheets.zedBlast = nil
+			local rects = {}
+			for i = 1, MIN_RETRO_SPRITES do
+				rects[if i == 1 then "hero" else if i == 2 then "target" else if i == 3 then "hazard" else "s" .. i] = { 0, 0, 3, 3 }
+			end
+			env.sheets.rzed = { rects = rects }
+			env.hud = { Events = { ZedBlast = { score = "Collect", near = "CLOSE!" } }, Streak = { Games = { ZedBlast = true } }, NewSounds = {} }
+			env.files[CLIENT_PATH] = retroClient
+			return env
+		end
+		t.deepEqual("a game on its retro sheet meets the sheet, sprite and sound items", audit("ZedBlast", retroFixture()), {})
+
+		local thin = retroFixture()
+		thin.sheets.rzed.rects = { hero = { 0, 0, 3, 3 }, target = { 0, 0, 3, 3 }, hazard = { 0, 0, 3, 3 } }
+		t.deepEqual("a retro sheet under the least sprite count is a miss", audit("ZedBlast", thin), { "asset-sheet" })
+
+		local typo = retroFixture()
+		typo.files[CLIENT_PATH] = retroClient .. '\nGameHud.sprite(field, SHEET, "ghost")\n'
+		t.deepEqual("a GameHud call naming a rect the sheet lacks is a miss", audit("ZedBlast", typo), { "sprites-exist" })
+
+		local other = retroFixture()
+		other.files[CLIENT_PATH] = (
+			string.gsub(
+				string.gsub(
+					string.gsub(retroClient, 'GameHud%.sprite%(field, SHEET, "hero"%)', 'GameHud.sprite(field, "rhud", "iStar")'),
+					'GameHud%.setSprite%(field, "rzed", "target"%)',
+					""
+				),
+				'GameAssets%.spriteSize%(SHEET, "hazard"%)',
+				""
+			)
+		)
+		other.sheets.rhud = { rects = { iStar = { 0, 0, 3, 3 } } }
+		t.deepEqual("a game drawing only from the shared HUD sheet draws nothing of its own", audit("ZedBlast", other), { "sprites-exist" })
+
+		local quiet = retroFixture()
+		quiet.files[CLIENT_PATH] = (string.gsub(string.gsub(retroClient, "	shell:nearMiss%(%)\n", ""), "	shell:streak%(2%)\n", ""))
+		t.deepEqual("without the near-miss and streak calls the shell plays two sounds, not three", audit("ZedBlast", quiet), { "sfx-names" })
+
+		local fx = retroFixture()
+		fx.files[CLIENT_PATH] = (string.gsub(retroClient, "	shell:streak%(2%)\n", "")) .. '\nGameFx.sound("ComboUp")\n'
+		fx.hud.NewSounds = { ComboUp = "LevelUp" }
+		t.deepEqual("a GameFx.sound name from NewSounds counts", audit("ZedBlast", fx), {})
+		fx.hud.NewSounds = {}
+		t.deepEqual("a GameFx.sound name nobody has is a miss", audit("ZedBlast", fx), { "sfx-names" })
+
+		local copy = retroFixture()
+		copy.copy = table.clone(real.copy)
+		copy.copy.zedBlast = { point = "Zap!", flash = "Go!" }
+		t.deepEqual("a copy entry with no intro line and no captions is a miss", audit("ZedBlast", copy), { "game-copy" })
+		copy.copy.pictos = function()
+			return { "Blast" }
+		end
+		t.deepEqual("pictogram captions stand for the intro line", audit("ZedBlast", copy), {})
+	end)
+
+	t.test("every game is on the kit: the allow-list is empty", function()
+		local rows = 0
+		for _ in ALLOW do
+			rows += 1
+		end
+		t.equal("no game is allowed to miss a kit item", rows, 0)
+		for _, g in EXISTING_SEVEN do
+			t.check(g .. " has a retro sheet in the table", RETRO_SHEETS[g] ~= nil)
+		end
 	end)
 end
