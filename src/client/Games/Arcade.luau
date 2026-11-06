@@ -7,8 +7,18 @@ local UserInputService = game:GetService("UserInputService")
 local Arcade = {}
 
 -- Tracks a 1-D control value (paddle position) from keys and from the
--- pointer or finger over `field`. `axis` is "X" or "Y".
-function Arcade.control(field: GuiObject, axis: string, size: number, speed: number, start: number, keysMinus: { Enum.KeyCode }, keysPlus: { Enum.KeyCode })
+-- pointer or finger over `field` (or over the larger `zone`, a frame that holds it: the finger may start anywhere in it and the
+-- value still follows the finger along `field`). `axis` is "X" or "Y".
+function Arcade.control(
+	field: GuiObject,
+	axis: string,
+	size: number,
+	speed: number,
+	start: number,
+	keysMinus: { Enum.KeyCode },
+	keysPlus: { Enum.KeyCode },
+	zone: GuiObject?
+)
 	local self = { value = start, dir = 0, dragging = false }
 	local held: { [Enum.KeyCode]: number } = {}
 	local all = {}
@@ -42,7 +52,7 @@ function Arcade.control(field: GuiObject, axis: string, size: number, speed: num
 	end
 
 	local conns = {
-		field.InputBegan:Connect(function(input)
+		(zone or field).InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 				self.dragging = true
 				fromScreen(input.Position)

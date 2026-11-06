@@ -59,6 +59,7 @@ GameCopy.spellVolley = {
 GameCopy.brickBuddies = {
 	intro = "Keep the ball up together",
 	levelFormat = "Level %d!",
+	highFive = "High five!", -- both paddles return the same ball in a row
 }
 
 GameCopy.basketToss = {

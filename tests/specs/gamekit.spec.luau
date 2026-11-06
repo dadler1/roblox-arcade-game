@@ -26,7 +26,7 @@ local ALLOW: { [string]: { string } } = {
 	RunEscape = { "game-copy", "asset-sheet", "sprites-exist", "no-tweenservice" },
 	SnackDrop = { "game-copy", "layout-row", "asset-sheet", "sprites-exist", "no-ui-button", "no-raw-colours", "no-tweenservice", "no-emoji" },
 	Snake = { "game-copy", "asset-sheet", "sprites-exist", "sfx-names", "no-raw-colours", "no-tweenservice" },
-	SpellVolley = { "game-copy", "asset-sheet", "sprites-exist", "no-emoji" },
+	SpellVolley = { "game-copy", "asset-sheet", "sprites-exist" },
 }
 
 -- The rows as they stood when the kit landed (2026-11-04). ALLOW may only shrink inside this table: an item added to a row, or a

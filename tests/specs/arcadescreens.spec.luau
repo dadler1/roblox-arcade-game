@@ -10,12 +10,12 @@ local fs = require("@lune/fs")
 -- brings its row down to 0 (every word through GameHud.text); a row may fall, never rise, and a new arcade game gets no row.
 local GAME_TEXT_SIZES = {
 	BasketToss = 4,
-	BrickBuddies = 2,
+	BrickBuddies = 0, -- retired by arcade-live-finish (every word through GameHud, the digit strip or the shell)
 	MountainRacers = 3,
 	RunEscape = 4,
 	SnackDrop = 7,
 	Snake = 3,
-	SpellVolley = 3,
+	SpellVolley = 0, -- retired by arcade-live-finish
 }
 
 return function(t)
@@ -211,6 +211,34 @@ return function(t)
 		local game = string.gsub(name, "%.luau$", "")
 		if Layout.Games[game] then
 			t.check(game .. " has a ratchet row", GAME_TEXT_SIZES[game] ~= nil)
+		end
+	end
+
+	-- The two live games (card arcade-live-finish): on the shell, the send path unchanged, and each game's juice wired as its brief says.
+	local live = {
+		SpellVolley = {
+			send = "ctx.sendArcade({ y = target })",
+			wired = { ":score(", ":flash(", ':setStat("mine"', ':setStat("theirs"' },
+			never = { ":nearMiss(", ":streak(" },
+		},
+		BrickBuddies = { send = "ctx.sendArcade({ x = target })", wired = { ":score(", ":streak(", ":nearMiss(", ":flash(", "highFive" }, never = {} },
+	}
+	for game, rule in live do
+		local source = fs.readFile("src/client/Games/" .. game .. ".luau")
+		t.check(game .. " keeps its send payload", string.find(source, rule.send, 1, true) ~= nil)
+		t.check(game .. " keeps the 30 Hz send rate", string.find(source, "sendAcc >= 1 / 30", 1, true) ~= nil)
+		t.check(
+			game .. " drags over the whole screen (the shell panel is the control's zone)",
+			string.find(source, "Arcade%.control%(.-shell%.panel%s*%)") ~= nil
+		)
+		for _, call in rule.wired do
+			t.check(game .. " calls " .. call, string.find(source, call, 1, true) ~= nil)
+		end
+		for _, call in rule.never do
+			t.check(game .. " has no " .. call, string.find(source, call, 1, true) == nil)
+		end
+		for _, banned in { "UICorner", "UIStroke", "UI%.corner", "UI%.label", "TextScaled", "TextSize", "GameArt", "Color3%.fromRGB", "UI%.Colors" } do
+			t.check(game .. " has no " .. banned, not string.find(source, banned))
 		end
 	end
 

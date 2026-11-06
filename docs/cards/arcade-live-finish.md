@@ -29,7 +29,7 @@ Correction of 2026-11-04 (Daniel): a streak or combo display and a near-miss wor
 |---|---|
 | Designed (this pack) | [x] 2026-11-04 |
 | Approved by Daniel (in chat) | [x] 2026-11-04 plan D1 to D10 and this ticket split; build held until "go" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-05, commit in the Hand-off (session arcade-live-finish) |
 | Code review (docs/reviews/arcade-live-finish-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (`ui-reviewer`, contact sheet on three devices) | [ ] |
@@ -66,11 +66,12 @@ Mockup v9 (`docs/ui/arcade-hud-juice.html`, brief `docs/ui/arcade-hud-juice.md`,
 - The older sticker sprites (ART2, `f47ed4e`) and sticker sheets are superseded; new sprites are pixel art in the v9 style.
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: Bagel Tennis (`SpellVolley.luau`) and Brick Buddies (`BrickBuddies.luau`) rebuilt on the retro shell; no GameArt, UI.label, text size, UICorner or raw colour left (the `arcadescreens` text-size ratchet rows for both are 0 and a new block pins their send path, 30 Hz rate, the whole-screen drag zone and the wired calls). `Arcade.control` takes an optional `zone` (the shell panel), so a thumb can start anywhere on the screen while the value still follows the field; `sendArcade` payloads (`{ y }`, `{ x }`) and the 30 Hz rate are unchanged. **Bagel Tennis:** see-through court on the stage's air hockey table; my paddle cyan, theirs red (the colours of the two score tabs, written with `setStat mine/theirs`); the bagel turns by swapping two sprite frames (no rotated pixel art); hit spark on every paddle hit, smash star on a hard edge hit late in a rally, rally pop "x3, x5, x8, x12, x20" with ComboUp and a trail that warms cream, yellow, orange, red, pink, violet; a point: bagel flies on into the table's goal slot, +1 pop, burst, PaddleHit, Point, a ribbon "POINT!" or "THEIR POINT" and a 3-2-1 serve count (NearMiss beeps, over `ServeDelay`). No near-miss word, no streak (as briefed). **Brick Buddies:** field is a night window (stars, a lit paddle lane) in the stage's brick wall; bricks are 9-sliced from the `rbricks` sheet (multi-ball is steel with three balls); my paddle cyan, partner red; heart tab = balls in play; flame = bricks broken in a row without losing a ball (`shell:streak`, ComboUp at tiers, ComboBreak); a break = shards, `shell:score(+N)` with BrickPop and nudge; boom = smash star; "SAVED!" (`shell:nearMiss`) when the last ball is caught at a paddle's edge; "HIGH FIVE!" (new `GameCopy.brickBuddies.highFive`) when both paddles return the same ball in a row; level up = Fanfare and the level ribbon; a lost ball plays Denied; ball trail colour by streak. Studio (one stretch, over its 5 minutes; fake server feeds built from the real Sim modules, since a match needs two players): both games mounted on 750x381, 401x778 and the iPad (1032x1375 portrait, design 1375x974 scaled), no console error, screenshots of each; `gamekit.spec` ALLOW row of SpellVolley lost `no-emoji` (the list only shrinks).
+- Unverified: not played in a real two-player match through a station; no `ui-reviewer` contact sheet, no Haiku judge round, no `overlap-audit.luau` or `measure-ui.luau` run (layout overlaps rest on the 350-check `arcadelayout` spec); the rally pop, smash star, High five, Saved, level ribbon and serve count were exercised by the fake feed or by calls but not each seen on screen (the 3-2-1 count and the point pop were counted in the tree, not screenshotted); the ghost bagel's flight into the slot was not watched; reduced motion not run in Studio (code paths only); landscape Bagel was seen before the goal-slot flight replaced my own goal marks.
+- Defects found in the shared stage (not mine; K2 files): the Bagel table tile (`tableTile`) renders as a few large teal rectangles instead of small dots in Studio on all three devices (the `Tile` scale type does not repeat a sprite-sheet rect); on the phone the table is wider than the 453 px field (goal slots and creases sit 127 px outside it), so the ball's goal is the field edge, not the red lines.
+- Files held: all released after the commit.
+- Next session needs: the judge round and the `ui-reviewer` contact sheet on three devices for these two screens; fix the Bagel table tile (ArcadeStage); decide whether "SMASH!" (in `Config.ArcadeHud.Events`) should appear on Bagel Tennis (the task said no near-miss word, so only the smash star shows).
+- Outstanding items (the PO logs each as a Backlog card): (1) stage tile defect above; (2) judge and `ui-reviewer` round for Bagel Tennis and Brick Buddies; (3) a real two-player match through a station, with reduced motion; (4) decision: heart tab counts balls in play because the server has no life count (brief said "shared life"); (5) decision: Bagel's goal at the field edge versus a wider court (non-uniform scale); (6) new sound ids still stand-ins (ComboUp, ComboBreak, NearMiss, Fanfare).
 
 ## Verdict
 Ready to dispatch when Daniel says go. Order and groups are in `docs/product/progress.md`.
