@@ -116,8 +116,14 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	body:SetAttribute("LayoutRegion", "Play")
 	-- Inside the field the game layers its own art (background tiles, scenery, sprites): marked intended for overlaps among its own
 	-- parts only (scope inside), so anything of the shell laid over the field is still found.
-	body:SetAttribute("IntendedOverlap", "game art inside the field: background tiles, scenery and sprites are layered by design")
-	body:SetAttribute("IntendedScope", "inside")
+	if layout.fullBleed then
+		-- Snack Drop: the field is the whole screen, so the strips, stats, Leave and pad lie over it; one mark on the field covers that
+		-- (and nothing between two HUD elements: stat-vs-stat and pad-vs-stat are still audited)
+		body:SetAttribute("IntendedOverlap", "full-bleed field: the HUD lies over its edge, its own art is layered by design")
+	else
+		body:SetAttribute("IntendedOverlap", "game art inside the field: background tiles, scenery and sprites are layered by design")
+		body:SetAttribute("IntendedScope", "inside")
+	end
 	self.body = body
 
 	-- the station's frame, with its identity stripe tinted to the game's colour
@@ -156,11 +162,6 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		self.stats.progress.frame:SetAttribute("IntendedOverlap", "the car rides on the dashed course track")
 		self.stats.progress.frame:SetAttribute("IntendedScope", "inside")
 	end
-	if layout.fullBleed then -- Snack Drop: the field is the whole screen, so its stats and the Leave key sit over the field's edge
-		for _, stat in self.stats do
-			stat.frame:SetAttribute("IntendedOverlap", "stat over the edge of the full-bleed field")
-		end
-	end
 	self:_leave(onForfeit)
 	-- Where the Aura Tournament banner shrinks to while this game is open (client/Tournament finds it by name). An empty frame paints
 	-- nothing; with no room (layout.chip nil) it is zero-sized and the banner stays away until the game closes.
@@ -180,9 +181,6 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		if self.pads[pad.side].icon then
 			self.pads[pad.side].icon:SetAttribute("IntendedOverlap", "the pad's icon sits on its keycap")
 		end
-		if layout.fullBleed then
-			self.pads[pad.side].face:SetAttribute("IntendedOverlap", "move pad over the edge of the full-bleed field")
-		end
 	end
 
 	self.conn = RunService.RenderStepped:Connect(function()
@@ -199,9 +197,6 @@ function ArcadeShell:_leave(onForfeit: () -> ())
 	local cap = GameHud.keycap(self.panel, "leave", layout.leave, { x = 0, y = 0 }, nil, layout.leave.hit)
 	cap.face.Name = "Leave"
 	self.leaveCap = cap
-	if layout.fullBleed then
-		cap.face:SetAttribute("IntendedOverlap", "Leave key over the edge of the full-bleed field")
-	end
 	self.leaveButton = cap.hit
 	local token = 0
 	local sure

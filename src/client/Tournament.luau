@@ -17,6 +17,8 @@ local Shared = game.ReplicatedStorage.Shared
 local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local ArcadePalette = require(Shared.ArcadePalette)
+local TournamentChipRules = require(Shared.TournamentChipRules)
 local TournamentLayout = require(Shared.TournamentLayout)
 local Doors = require(script.Parent.Doors)
 local Sfx = require(script.Parent.Sfx)
@@ -110,11 +112,27 @@ end
 
 -- The chip's one line: short, because the corner is about 100 px wide.
 local function chipLine(msg: any): string
-	if msg.phase == "signup" then
-		local left = clock(endAt - os.clock())
-		return if msg.joined then ("In! %s"):format(left) else ("Aura %s"):format(left)
+	return TournamentChipRules.line(msg.phase, msg.joined == true, clock(endAt - os.clock()), msg.status)
+end
+
+-- The chip's frame in the arcade's own look: a hard-edged pixel plate with stepped corners (3 px steps, the shell's art grid), a night
+-- fill and a cyan edge; no UICorner and no UIStroke (R-0033: no round shapes or outlines on an arcade screen). Sized by its parent.
+local function pixelPlate(parent: Frame)
+	local PX = 3
+	local function piece(name: string, color: Color3, position: UDim2, size: UDim2)
+		UI.make("Frame", { Name = name, BackgroundColor3 = color, BorderSizePixel = 0, Position = position, Size = size, ZIndex = 1, Parent = parent })
 	end
-	return msg.status or "Aura Tournament"
+	local night, edge = ArcadePalette.Night, ArcadePalette.Cyan
+	piece("FillWide", night, UDim2.new(0, PX, 0, 0), UDim2.new(1, -2 * PX, 1, 0))
+	piece("FillTall", night, UDim2.new(0, 0, 0, PX), UDim2.new(1, 0, 1, -2 * PX))
+	piece("EdgeTop", edge, UDim2.new(0, PX, 0, 0), UDim2.new(1, -2 * PX, 0, PX))
+	piece("EdgeBottom", edge, UDim2.new(0, PX, 1, -PX), UDim2.new(1, -2 * PX, 0, PX))
+	piece("EdgeLeft", edge, UDim2.new(0, 0, 0, PX), UDim2.new(0, PX, 1, -2 * PX))
+	piece("EdgeRight", edge, UDim2.new(1, -PX, 0, PX), UDim2.new(0, PX, 1, -2 * PX))
+	piece("StepTL", edge, UDim2.new(0, PX, 0, PX), UDim2.fromOffset(PX, PX))
+	piece("StepTR", edge, UDim2.new(1, -2 * PX, 0, PX), UDim2.fromOffset(PX, PX))
+	piece("StepBL", edge, UDim2.new(0, PX, 1, -2 * PX), UDim2.fromOffset(PX, PX))
+	piece("StepBR", edge, UDim2.new(1, -2 * PX, 1, -2 * PX), UDim2.fromOffset(PX, PX))
 end
 
 -- The player puts the banner away: it slides up and is gone until the next tournament (or the results). Reduced motion: at once.
@@ -232,17 +250,19 @@ local function render()
 	end
 	local signup = msg.phase == "signup"
 	local slot = chipSlot
-	if slot and slot:IsDescendantOf(game) then
-		-- An arcade game is open: only the thin chip, in the corner its shell reserved; nothing when there is no room or nothing to say.
-		if not slot.Visible or (not signup and not msg.joined and not msg.status) then
-			return
-		end
+	local mode = TournamentChipRules.mode(slot ~= nil and slot:IsDescendantOf(game), slot ~= nil and slot.Visible, msg.phase, msg.joined == true, msg.status)
+	if mode == "hidden" then
+		return -- a game is open and its shell found no room (or there is nothing to say): nothing until the game closes
+	end
+	if mode == "chip" and slot then
+		-- An arcade game is open: only the thin chip, in the corner its shell reserved.
 		local chip = UI.make("Frame", {
 			Name = "TournamentChip",
-			BackgroundColor3 = UI.Colors.Panel,
+			BackgroundTransparency = 1,
 			Active = false, -- taps go through to the game
 			Parent = gui,
-		}, { UI.corner(8), UI.stroke(UI.Colors.Accent, 2) })
+		})
+		pixelPlate(chip)
 		-- The chip lies over the shell's panel, stage art and strip by design (it sits in a free corner of them); the layout spec keeps
 		-- its slot clear of the field, stats, pads, Leave and the intro card.
 		chip:SetAttribute("IntendedOverlap", "tournament chip in the free corner the shell reserved, over its panel and strip")
@@ -258,8 +278,10 @@ local function render()
 			Name = "Line",
 			Text = chipLine(msg),
 			Font = UI.BodyFont,
+			TextColor3 = ArcadePalette.Paper,
 			MaxTextSize = 18,
 			MinTextSize = Config.UIKit.MinText,
+			ZIndex = 2,
 			Parent = chip,
 		})
 		line.Position = UDim2.fromOffset(6, 0)
