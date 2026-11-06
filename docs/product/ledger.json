@@ -622,7 +622,7 @@
       "verbatim": true,
       "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); read back and approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The 7 arcade screens side by side read as one arcade (same frame, plate, outline weight and type); each game scores 12 or more of 16 with no zero line",
@@ -659,7 +659,7 @@
         "docs/reviews/games-ui-overhaul-gs0-ui.md"
       ],
       "evidence": [],
-      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement. 2026-11-04 later: Daniel's retro direction (R-0033) reverses D4; criterion 1 now also means one retro arcade look; art tickets re-cut."
+      "notes": "Pilot card for the PO workflow. Plan: docs/cards/arcade-games-refresh.md, D1 to D10 approved as recommended 2026-11-04; build held until Daniel says go. GS0 to GS3 built, ART2 and later slices not started. Objectives -> R-0028, future-game kit -> R-0029. Image ownership (AR-h) is a Daniel task, not a requirement. 2026-11-04 later: Daniel's retro direction (R-0033) reverses D4; criterion 1 now also means one retro arcade look; art tickets re-cut. 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look."
     },
     {
       "id": "R-0025",
@@ -717,7 +717,7 @@
       "verbatim": true,
       "source": "chat 2026-11-04 (quoted on docs/cards/arcade-games-refresh.md); split from R-0024, approved in chat 2026-11-04",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The refresh changes no payout, cap, score rule or points-per-ticket value (presentation first, D1)",
@@ -736,7 +736,7 @@
         "docs/cards/arcade-games-refresh.md"
       ],
       "evidence": [],
-      "notes": "Ticketed as E cards later, one per approved idea; none is built in the refresh."
+      "notes": "Ticketed as E cards later, one per approved idea; none is built in the refresh. 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look."
     },
     {
       "id": "R-0029",
@@ -845,7 +845,7 @@
       "verbatim": true,
       "source": "chat 2026-11-04, three answers to the PO's questions, joined by ' / ' (design feedback on the K2 mockup); read back and approved in chat 2026-11-04",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "All 7 arcade games (shell, HUD plates, buttons, intro cards, sprites) read as classic retro arcade: chunky pixel-style forms, a small fixed palette",
@@ -912,7 +912,7 @@
         "docs/product/preferences/ui.md"
       ],
       "evidence": [],
-      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged. 2026-11-04 later: Daniel's layout feedback on the first retro mockup added two criteria (no own-name box, retro-style layout with balanced negative space, simple turn ring). D2 (portrait layout change) is moot once the own-name box is gone. Daniel also said (2026-11-04): many of these games already exist or have similar games; find references and use them if struggling - the designer finds a real reference per game. 2026-11-04 later: mockup v3 rejected for scattered elements and, on Snake phone landscape, large empty side areas; criterion 7 added. 2026-11-04 later: mockup v4 rejected for congested side panels that pull focus from the centre; criterion 8 added. Balance sits between v3 (empty) and v4 (crowded). 2026-11-04 later: mockup v5 rejected: field must be a bigger part of the UI (Snack Drop is the model), one text size per element type, no redundant elements, move stick octagon out of place; criteria 9 to 11 added. Reference screenshot added 2026-11-04: Thin Ice cabinet framing, game screen about 90 percent, thin top and bottom strips. Bagel Tennis frame is an air hockey table (Daniel, 2026-11-04). 2026-11-04 later: v6 nearly there (centre fine) but HUD congested, overlap and misalignment; Daniel asked for a rubric built from his feedback (docs/product/arcade-retro-rubric.md) and a Haiku judge loop before he reviews (criteria 12, 13). 2026-11-04: Daniel approved mockup v9 as the build target after judge round 4 (did not reach 8 on every line; defects fixed in the build; Snack Drop stays full-bleed)."
+      "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged. 2026-11-04 later: Daniel's layout feedback on the first retro mockup added two criteria (no own-name box, retro-style layout with balanced negative space, simple turn ring). D2 (portrait layout change) is moot once the own-name box is gone. Daniel also said (2026-11-04): many of these games already exist or have similar games; find references and use them if struggling - the designer finds a real reference per game. 2026-11-04 later: mockup v3 rejected for scattered elements and, on Snake phone landscape, large empty side areas; criterion 7 added. 2026-11-04 later: mockup v4 rejected for congested side panels that pull focus from the centre; criterion 8 added. Balance sits between v3 (empty) and v4 (crowded). 2026-11-04 later: mockup v5 rejected: field must be a bigger part of the UI (Snack Drop is the model), one text size per element type, no redundant elements, move stick octagon out of place; criteria 9 to 11 added. Reference screenshot added 2026-11-04: Thin Ice cabinet framing, game screen about 90 percent, thin top and bottom strips. Bagel Tennis frame is an air hockey table (Daniel, 2026-11-04). 2026-11-04 later: v6 nearly there (centre fine) but HUD congested, overlap and misalignment; Daniel asked for a rubric built from his feedback (docs/product/arcade-retro-rubric.md) and a Haiku judge loop before he reviews (criteria 12, 13). 2026-11-04: Daniel approved mockup v9 as the build target after judge round 4 (did not reach 8 on every line; defects fixed in the build; Snack Drop stays full-bleed). 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look."
     }
   ],
   "tickets": {
