@@ -41,7 +41,8 @@ A game file in `src/client/Games` or `src/server/Games` whose name is not in `Co
 - [ ] **Stage:** a far and a near layer, one idle motion that never flashes (`arcade-game-style.md` P3, D6: no sky gradient required).
 - [ ] **Hero art:** the thing the player controls and the main target are composed sprites, not one rectangle (P4, P1 outline, P2 depth).
 - [ ] **Every scoring event** answers with a burst (`GameArt.burst`), a score pop (`GameArt.scorePop`), a named `Sfx` and, where it suits the game, a combo. A streak display and a near-miss word only where they suit the game (Daniel, 2026-11-04).
-- [ ] **HUD:** score and time through `shell:addPill` in the rail, never over the Play area; the cabinet's own bezel and player cards are not redrawn.
+- [ ] **HUD:** score and time through `shell:addPill` or `shell:setStat` into the strips of the retro frame (add the game's row to `ArcadeLayout.Games`: frame, stat slots, pads), never over the field; the station frame, strips, Leave and pad keycaps come from `ArcadeShell` and are not redrawn; one text size (`GameHud.text`, digit strip for numbers), no round shape, no `UICorner` or `UIStroke`.
+- [ ] **Retro rubric (R-0033):** the 15 lines A1 to A15 of `docs/product/arcade-retro-rubric.md` are 8 or more on the game (a judge scores the built screen; `ui-reviewer` R12). `lune run tests/run arcadelayout` and `arcadescreens` pass.
 - [ ] **Objective in five seconds:** the intro card shows the goal; the contact sheet of all arcade screens side by side is read by someone who has not seen the game (lesson row 58).
 - [ ] **Reduced motion:** nothing needed beyond `GameFx`; check with the setting on.
 - [ ] **Messages:** `ctx.send` for events, `ctx.sendArcade` for live input at no more than 30 per second; the client never sends a score the server cannot recompute.

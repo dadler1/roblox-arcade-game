@@ -1035,5 +1035,9 @@ return function(t)
 	t.equal("a thumb control is 88 px", C.Thumb, 88)
 	t.equal("rails are 132 px or more", C.RailMin, 132)
 	t.equal("gaps are 8 px", C.Gap, 8)
+	-- The seven arcade games take the retro geometry (shared/ArcadeLayout, spec arcadelayout); their old rows stay for the play minimums.
+	for _, game in { "Snake", "SpellVolley", "BrickBuddies", "BasketToss", "RunEscape", "MountainRacers" } do
+		t.check(game .. " keeps a play minimum row for the retro field", GameLayout.MinPlay[game] ~= nil)
+	end
 	t.equal("phone margin 8, tablet 16", C.Margin.short * 100 + C.Margin.wide, 816)
 end

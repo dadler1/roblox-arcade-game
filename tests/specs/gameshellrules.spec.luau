@@ -66,4 +66,12 @@ return function(t)
 		end
 		t.check("the ring only ever darkens as time runs out", steady)
 	end
+
+	-- The retro arcade juice (card arcade-hud-juice): the intro's bulbs chase under the flash limit; streak events follow the tiers.
+	do
+		local H = Config.ArcadeHud
+		t.check("the intro bulbs chase under the flash limit", GameFxRules.blinkHz(H.IntroBulbHz) == H.IntroBulbHz)
+		t.equal("ComboUp on reaching the first tier", GameFxRules.streakEvent(H.Streak.Tiers[1] - 1, H.Streak.Tiers[1], H.Streak.Tiers, H.Streak.BreakAt), "up")
+		t.equal("a break from the break length is ComboBreak", GameFxRules.streakEvent(H.Streak.BreakAt, 0, H.Streak.Tiers, H.Streak.BreakAt), "break")
+	end
 end

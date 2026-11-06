@@ -1043,6 +1043,64 @@ Config.GameShell = {
 	FlashSeconds = 0.9, -- a flash word (Point!, Faster!) stays this long
 }
 
+-- The retro arcade screens (card arcade-hud-juice, requirement R-0033; docs/ui/arcade-hud-juice.md): one art pixel (AP) is 3 px,
+-- every position and size is a multiple of it. One text size for every game and device. Presentation only: no payout reads these.
+Config.ArcadeHud = {
+	AP = 3,
+	Bar = 39, -- a strip is 13 AP tall
+	Key = 33, -- the Leave keycap, drawn 33 x 33
+	KeyHit = 45, -- its invisible hit area
+	Gap = 9, -- between elements in a strip, and the least gap between any two elements
+	Inset = 6, -- a strip's padding
+	TextY = 9, -- icons and digits start this far below a strip's top
+	PadW = 105, -- every move or action pad is one keycap size
+	PadH = 60,
+	PadInset = 6,
+	MaxDigits = 3, -- a stat shows at most 3 characters, no leading zeros
+	TextSize = 24, -- the one text size (Arcade font, 21 px glyph) of every word on an arcade screen
+	TextShadow = 3, -- the hard shadow of a word or digit
+	IntroW = 360,
+	IntroH = 198,
+	Pictos = 3, -- up to 3 pictograms on an intro card, 8 words in all
+	RingBulbs = 12, -- the turn ring: a square frame of square bulbs
+	RingRedAt = 3, -- the last bulbs turn red and stay steady
+	PopSteps = 6, -- pop digits rise in this many steps
+	PopRise = 27, -- px a pop digit rises
+	PopSeconds = 0.6,
+	WordSeconds = 1.0, -- a starburst callout stays this long
+	NudgePx = 3, -- the field shifts this far on a hit and settles
+	NudgeSeconds = 0.12,
+	IntroBulbHz = 1.25, -- the intro card's bulbs chase at this rate (under MaxFlashHz)
+	PressDrop = 6, -- a pressed keycap's face drops 2 AP
+	-- Streak and combo display (Daniel, 2026-11-04: only the games that suit it). `Tiers` are the streak lengths at which the
+	-- flame plate flashes and ComboUp plays; a miss after `BreakAt` or more in a row plays ComboBreak once.
+	Streak = {
+		Games = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true, BrickBuddies = true },
+		ShowFrom = 2, -- the flame shows from this streak
+		Tiers = { 3, 5, 8, 12, 20 },
+		BreakAt = 3,
+	},
+	-- The near-miss word each game may show (CLOSE!, WHOOSH!...) and the named sound of its scoring event.
+	Events = {
+		Snake = { near = "CLOSE!", score = "Crunch" },
+		SnackDrop = { near = "WHOOSH!", score = "Collect" },
+		BasketToss = { near = "SO CLOSE!", score = "Point" },
+		RunEscape = { near = "PHEW!", score = "Collect" },
+		MountainRacers = { near = "ALMOST!", score = "Collect" },
+		BrickBuddies = { near = "SAVED!", score = "BrickPop" },
+		SpellVolley = { near = "SMASH!", score = "PaddleHit" },
+	},
+	-- The sounds this ticket names; until Daniel approves a library id they play the existing sound in `fallback`.
+	NewSounds = {
+		ComboUp = "LevelUp",
+		ComboBreak = "Denied",
+		NearMiss = "WallBounce",
+		Swish = "Point",
+		Boost = "Collect",
+		Fanfare = "LevelUp",
+	},
+}
+
 -- The prize wheel in the lobby turns when anyone in the server spins (at most
 -- once per MinSeconds); it never shows who spun or what they won.
 Config.VenueWheel = {

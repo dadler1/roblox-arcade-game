@@ -19,6 +19,7 @@ local DrawnIcons = require(script.Parent.DrawnIcons)
 local GameArt = require(script.Parent.GameArt)
 local GameFx = require(script.Parent.GameFx)
 local GameStage = require(script.Parent.GameStage)
+local ArcadeShell = require(script.Parent.ArcadeShell)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -34,7 +35,8 @@ export type Start = {
 	userIds: { number },
 }
 
-local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true }
+-- The seven arcade games take the retro shell (ArcadeShell); everything below this line is the cafe table of the board games.
+local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true, SnackDrop = true }
 local REGIONS = { "LeftRail", "RightRail", "Bar", "Header", "People", "Action", "Footer", "Deck", "Strip" }
 
 -- Frames sit in the panel: a layout rect (screen pixels) becomes an offset from the panel's corner.
@@ -79,6 +81,9 @@ local function addDrawnIcon(button: TextButton, kind: string, px: number, color:
 end
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
+	if ARCADE[start.gameType] then
+		return ArcadeShell.new(parent, start, onForfeit)
+	end
 	local self = setmetatable({}, GameShell)
 	self.start = start
 	self.deadline = nil :: number?
@@ -112,11 +117,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	if layout.mode == "wide" then
 		UI.corner(Config.GameShell.PanelRadius).Parent = panel
 	end
-	if ARCADE[start.gameType] then
-		UI.bezel(panel, start.gameType)
-	else
-		UI.tableBezel(panel)
-	end
+	UI.tableBezel(panel)
 	-- The cabinet's outer edge is a quiet line: the identity colour is the neon line round the field (GameArt.cabinet).
 	local edge = panel:FindFirstChildOfClass("UIStroke")
 	if edge then
@@ -169,7 +170,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	body:SetAttribute("LayoutRegion", "Play")
 	self.body = body
 	-- The frame round the field: dark plastic with a neon line in the cabinet's colour, or the cafe table's wood (image art).
-	GameArt.cabinet(panel, body, { tint = UI.GameColors[start.gameType], wood = not ARCADE[start.gameType] })
+	GameArt.cabinet(panel, body, { tint = UI.GameColors[start.gameType], wood = true })
 
 	-- People.
 	for i, name in start.names do

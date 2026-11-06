@@ -98,6 +98,8 @@ Scores: **0** = missing, **1** = partly there or only on some objects, **2** = m
 
 ## 8. Audit of the eleven game modules (desk audit, 2026-11-03)
 
+> **Retro arcade rubric (R-0033, Daniel 2026-11-04).** The seven arcade games are judged on the 15 lines A1 to A15 of `docs/product/arcade-retro-rubric.md` (retro read, silhouettes, pop, simplicity, reference layout, completeness, focus, big screen and frame, one text size per type, purpose, one control family, no overlap and aligned, breathing room, one arcade, child test). A built screen passes when an independent judge scores every line 8 or more on every game, then Daniel looks. The sticker-era scores below are history; the geometry is `shared/ArcadeLayout`, the parts are `client/GameHud`, the shell is `client/ArcadeShell`, the style notes are `docs/ui/arcade-retro-style.md`.
+
 Scored from `src/client/Games/*.luau` and the shell (`GameShell`, committed GS0/GS1). The scores come from reading the code (outlines, gradients, layers, helpers, emoji, particles, raw colours); a screenshot pass in Studio confirms them in the game-visuals session. `Arcade.luau` is input and drawing helpers, not a screen, so it has no row.
 
 Columns: **F** frame (section 2), **Pal** palette (3), **O** outline and depth (P1 P2), **L** layers (P3), **H** hero art (P4 and section 5), **B** burst and score pop (P5 P6), **J** juice and sound (P7), **T** type and icons (P8).

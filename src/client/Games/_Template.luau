@@ -5,8 +5,11 @@
 -- the same source rules a real game must pass, and the type check keeps it compiling.
 --
 -- What it already is, so a new game starts as an arcade game and not as a blank file:
---   * the shell supplies the bezel, the player cards, Leave and the 3-2-1-Go intro; the game draws only inside shell.body
---   * HUD: a score pill and a time pill through shell:addPill (the layout row in GameLayout names them)
+--   * the retro shell (ArcadeShell, R-0033) supplies the station FRAME (cabinet, hoop machine, racing rig or air hockey table), the dim
+--     STAGE, the thin strips with their stats, the Leave keycap, the pad keycaps and the intro card; the game draws only inside
+--     shell.body (the lit field) and adds its pad and stat rows to ArcadeLayout.Games (docs/ui/arcade-hud-juice.md)
+--   * HUD: score and time stats through shell:addPill (or shell:setStat), a streak through shell:streak only where it suits the game,
+--     a near-miss word through shell:nearMiss; every word on screen is the one size (GameHud.text), numbers use the digit strip
 --   * a stage with a far and a near layer, a hero sprite from the game's own sheet, one scoring event that answers with a
 --     burst, a score pop, a sound and a combo, a near-miss hook, and the reduced-motion path (GameFx.tween and GameArt.burst
 --     already skip motion; never use TweenService here)
@@ -46,7 +49,7 @@ return {
 		local copy = GameCopy[COPY] -- REPLACE: add GameCopy.templateGame (intro, point, nearMiss) before the first run
 		local identity = UI.GameColors[shell.start.gameType] or UI.Colors.Text
 
-		-- HUD: score and time pills, filled by the game. Pills sit in the rail, never over the Play area.
+		-- HUD: score and time stats, filled by the game. They sit in the strips of the frame, never over the field.
 		local scorePill = shell:addPill("star", 0)
 		local timePill = shell:addPill("timer", ROUND_SECONDS)
 
@@ -102,7 +105,8 @@ return {
 			end
 		end
 
-		-- One scoring event: burst, score pop, sound and combo (every scoring event gets all of these).
+		-- One scoring event: burst, score pop, sound and combo (every scoring event gets all of these). On the retro shell
+		-- shell:score(value, at) does the pop, the burst, the game's named sound and the field nudge in one call.
 		local function onScore(x: number, y: number, value: number)
 			score += value
 			combo += 1

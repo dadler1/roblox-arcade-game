@@ -29,7 +29,7 @@ Correction of 2026-11-04 (Daniel): a streak or combo display and a near-miss wor
 |---|---|
 | Designed (this pack; designer brief docs/ui/arcade-hud-juice.md) | [x] 2026-11-04 |
 | Approved by Daniel (in chat) | [x] 2026-11-04 plan D1 to D10 and this ticket split; build held until "go" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-05, commit in the Hand-off (session arcade-hud-juice) |
 | Code review (docs/reviews/arcade-hud-juice-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (`ui-reviewer`, contact sheet on three devices) | [ ] |
@@ -70,12 +70,23 @@ Mockup v9 (`docs/ui/arcade-hud-juice.html`, brief `docs/ui/arcade-hud-juice.md`,
 - **Acceptance of the built screens** repeats the judge loop: rubric `docs/product/arcade-retro-rubric.md`, an independent Haiku judge renders the built screens in Studio, every line 8 or more, then Daniel looks.
 - The older sticker sprites (ART2, `f47ed4e`) and sticker sheets are superseded; new sprites are pixel art in the v9 style.
 
+## New sounds for Daniel to approve (D9)
+The six names exist in code (`GameFx.sound`); until Daniel approves an id each plays the stand-in in `Config.ArcadeHud.NewSounds` (an existing Sfx). Library: Pro Sound Effects (or Daily Sounds), no user uploads. No id has been picked or loaded; the search below is for Daniel or the next session to run in the Creator Store audio tab, and each pick goes into `Sfx.luau` IDS with the library named in the comment.
+| Name | Plays on | Stand-in now | Search terms (Pro Sound Effects) |
+|---|---|---|---|
+| ComboUp | the streak reaches a tier (3, 5, 8, 12, 20) | LevelUp | "arcade power up", "retro level up short", "coin combo rise" |
+| ComboBreak | a streak of 3 or more ends | Denied | "arcade power down short", "retro fail blip" |
+| NearMiss | a near-miss word, and the 3-2-1 beeps | WallBounce | "whoosh short", "swoosh fast", "air pass by" |
+| Swish | Basket Toss score through the hoop | Point | "basketball swish net", "net swish short" |
+| Boost | Mountain Racers boost pick-up | Collect | "turbo boost", "nitro whoosh short" |
+| Fanfare | the Go! of the countdown, new best | LevelUp | "arcade fanfare short", "retro win jingle 1 second" |
+
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: the retro arcade shell for all seven games. `ArcadeLayout` (pure geometry: frame, screen, field, strips, stats, Leave, pads, intro, flash; 3 devices), `ArcadePalette` (16 tokens, Arcade-prefixed names), `ArcadeScenery` (pure stage recipes) with `ArcadeStage`, `GameHud` (9-slice frames and strips, stats from the pixel icons and digit strip, keycaps with up, hover and pressed, square turn ring, intro bulbs), `ArcadeShell` (the shell: `GameShell.new` hands every arcade game to it; boards keep the cafe table), `GameFx` (stepped pop digits, callout word, burst, nudge, chasing bulbs, `sound`), `Config.ArcadeHud` (grid, sizes, one text size 24, streak tiers, events, new-sound stand-ins), `GameFxRules.streakEvent`. Specs: `arcadelayout` (350 checks: share of view, grid, overlaps, gaps, 3 top elements, round-4 defects), `arcadescreens` (palette against the art, stage clean and with real sprites, no round shape or stroke or literal text size, text-size ratchet for the games, streak rules, sounds exist), plus lines in `gamelayout`, `gameshellrules`, `gameassets`. `_Template.luau`, the checklist, `arcade-game-style.md` section 8 and `ui-reviewer.md` R12 point at the 15-line rubric. Built in Studio on 750x323, 401x720 and 1375x974: no error, screens 90.3, 91.7 and 95.5 percent of the view (rig 88.6, table 91.6), 0 strips or pads on a field, every text label 24, no UICorner or UIStroke; screenshots of Basket Toss (hoop frame, near-miss word, streak), Run and Escape (intro card, pads) and Racers (tablet).
+- Unverified: not scored by the Haiku judge (rubric A1 to A15) and not shown to Daniel; no per-device contact sheet by `ui-reviewer`; no `overlap-audit.luau` or `measure-ui.luau` run (my own audit covered the same overlap, bounds and text-size items by script); no mockup compare image; no real match played (the shell was built from a Client script, not through a station); hover state not seen with a mouse; intro bulbs chase not watched; reduced motion not run in Studio (code paths only). The games still draw their own backgrounds inside `shell.body` and still send `setStatus` strings (routed to stats where the text names a score); streak, `score`, `nearMiss` and the pad inputs are not wired into the game screens yet (G3 to G5).
+- Files held: all released after the commit.
+- Next session needs: the judge round (render the seven built screens, A1 to A15, every line 8 or more); G3 to G5 game screens to draw their field art, call `shell:score`, `shell:streak`, `shell:nearMiss`, read pad input from `shell.pads.L.hit` / `.R.hit` (`InputBegan`/`InputEnded`), put the Snake stone wall inside the field, and drop their text sizes to the `arcadescreens` ratchet (0); Snack Drop's own screen still hides `shell.panel` (it keeps its full-bleed look until its slice; its pad and strips come from the shell once it stops hiding the panel; keep play below `layout.safeTop`).
+- Outstanding items (the PO logs each as a Backlog card): (1) approve the six new sound ids (table above); (2) Haiku judge round on the built screens, then Daniel's look; (3) G3 to G5: wire `shell:score`, `streak`, `nearMiss`, pads and the stone wall in each game, retire the text-size ratchet rows; (4) Snack Drop stops hiding the shell panel and moves its pad to `shell.pads.L`; (5) portrait tablet (1032x1317) shows the 1375x974 design scaled to 0.75, about 53 percent of the view, the same rule as the old shell, not a designed device; (6) the field is the card's play minimum rounded down to the 3 px grid (Basket Toss 270 not 272, Snake 306 not 307), as in the mockup; (7) portrait frames are the landscape images drawn wider and clipped, with the tall base only for cabinets; (8) `Daniel:` nothing new to do.
 
 ## Verdict
-Ready to dispatch when Daniel says go. Order and groups are in `docs/product/progress.md`.
+Built (shell, HUD, juice); judge round and Daniel next. Order and groups are in `docs/product/progress.md`.

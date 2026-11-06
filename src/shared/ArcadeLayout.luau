@@ -1,0 +1,324 @@
+--!nonstrict
+-- The pure geometry of the retro arcade screens (card arcade-hud-juice, requirement R-0033; docs/ui/arcade-hud-juice.md sections 1
+-- to 4, built from the approved mockup v9 and the judge's round-4 defects). For one game and one safe area it gives every rectangle
+-- in pixels from the safe area's top-left: the station FRAME (cabinet, hoop machine, racing rig, air hockey table), the SCREEN inside
+-- it (about 90 percent of the view), the FIELD the game draws into, the thin STRIPS (frame tabs) with their stat slots, the Leave
+-- keycap, the pad keycaps, and the intro card. Nothing here touches the engine, so Lune tests it (tests/specs/arcadelayout.spec).
+--
+-- Grid: one art pixel (AP) is 3 px and every position and size inside the screen is a multiple of it. Three devices are designed:
+-- phone held sideways (750 x 323 safe), phone upright (401 x 720) and tablet (1375 x 974).
+--
+-- Decisions the build fixes against the mockup (docs/reviews/arcade-retro-judge-4.md):
+--   * Leave X (33 x 33, hit area 45 x 45) never sits on the play surface: it always has its own tab or the right end of the bar.
+--   * Bagel Tennis scores are bottom tabs; the top-right tab holds the X alone.
+--   * Snack Drop stays FULL-BLEED (the field is the whole screen); its move pad sits at the left edge, over the field's edge, with
+--     the top bar over the field's top 39 px (`safeTop` tells the game where its play starts).
+--   * Portrait uses the same 9-slice frame images as landscape, drawn wider than the safe area so only 2 AP of the side body show
+--     (`frame` is the image's rectangle; the shell clips it).
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local GameLayout = require(game.ReplicatedStorage.Shared.GameLayout)
+
+local ArcadeLayout = {}
+
+local AP = Config.ArcadeHud.AP
+local BAR = Config.ArcadeHud.Bar
+local KEY = Config.ArcadeHud.Key
+local KEYHIT = Config.ArcadeHud.KeyHit
+local GAP = Config.ArcadeHud.Gap
+local INSET = Config.ArcadeHud.Inset
+local TEXTY = Config.ArcadeHud.TextY
+
+-- Each game: the station frame, the stat slots of its strips, its pads, and whether its field is the whole screen.
+-- A slot is { key, icon, digits }: `digits` is the most characters it ever shows (the strip is sized for it, so nothing shifts).
+-- tl = top left, tc = top centre, bl = bottom left, br = bottom right.
+local GAMES = {
+	Snake = { frame = "cab", tl = { { "score", "iStar", 3 }, { "streak", "iFlame", 2 } }, bl = { { "best", "iCrown", 3 } } },
+	SnackDrop = {
+		frame = "cab",
+		full = true,
+		tl = { { "score", "iStar", 3 } },
+		tc = { { "time", "iClock", 2 } },
+		bl = { { "streak", "iFlame", 2 } },
+		br = { { "best", "iCrown", 3 } },
+		pads = { { "PadL", "L", "padMove" } },
+	},
+	BasketToss = {
+		frame = "hoop",
+		tl = { { "score", "iStar", 3 } },
+		tc = { { "time", "iClock", 2 } },
+		bl = { { "streak", "iFlame", 2 } },
+		br = { { "best", "iCrown", 3 } },
+	},
+	RunEscape = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 } },
+		tc = { { "time", "iClock", 2 } },
+		bl = { { "streak", "iFlame", 2 } },
+		br = { { "best", "iCrown", 3 } },
+		pads = { { "PadL", "L", "padBolt" }, { "PadR", "R", "padJump" } },
+	},
+	MountainRacers = {
+		frame = "rig",
+		tl = { { "place", "iTrophy", 1 } },
+		bl = { { "progress", "track", 0 } },
+		br = { { "speed", "iBolt", 3 } },
+		pads = { { "PadL", "L", "padLeft" }, { "PadR", "R", "padRight" } },
+	},
+	BrickBuddies = { frame = "cab", tl = { { "life", "iHeart", 1 }, { "streak", "iFlame", 2 } } },
+	SpellVolley = { frame = "table", tabs = true, bl = { { "mine", "iPadCyan", 1 } }, br = { { "theirs", "iPadRed", 1 } } },
+}
+
+-- The frame images: their body thickness in px on each side (the 9-slice borders of the art in art/games/retro_manifest.json), and
+-- the image names. Portrait cabinets use the tall image (its base carries the coin door).
+local FRAMES = {
+	cab = {
+		image = "frameCabinet",
+		stripe = "frameCabinetStripe",
+		side = 21,
+		top = 6,
+		bottom = 6,
+		tall = { image = "frameCabinetTall", stripe = "frameCabinetTallStripe", bottom = 24 },
+	},
+	hoop = { image = "frameHoop", stripe = nil, side = 21, top = 6, bottom = 6, tall = { image = "frameHoop", stripe = nil, bottom = 6 } },
+	rig = {
+		image = "frameRig",
+		stripe = "frameRigStripe",
+		side = 21,
+		top = 6,
+		bottom = 12,
+		tall = { image = "frameRig", stripe = "frameRigStripe", bottom = 12 },
+	},
+	table = { image = "frameTable", stripe = nil, side = 9, top = 9, bottom = 9, tall = { image = "frameTable", stripe = nil, bottom = 9 } },
+}
+
+ArcadeLayout.Games = GAMES
+ArcadeLayout.C = { AP = AP, Bar = BAR, Key = KEY, KeyHit = KEYHIT, Gap = GAP, Inset = INSET, TextY = TEXTY }
+
+-- The designed play field per game and device, in px: the card pack's minimum (GameLayout.MinPlay) rounded down to the grid, as in the
+-- mockup. Snack Drop has no minimum row (it is full-bleed) and takes the whole screen.
+function ArcadeLayout.fieldSize(gameType: string, mode: string): (number?, number?)
+	local row = GameLayout.MinPlay[gameType]
+	if not row then
+		return nil
+	end
+	local size = row[mode]
+	return math.floor(size[1] / AP) * AP, math.floor(size[2] / AP) * AP
+end
+
+function ArcadeLayout.games(): { string }
+	local out = {}
+	for name in GAMES do
+		table.insert(out, name)
+	end
+	table.sort(out)
+	return out
+end
+
+-- A stat's width in px: icon (7 AP) plus `digits` characters of 6 AP, with the 1 AP margins of the art (width 6n + 10 AP).
+local function statW(slot): number
+	if slot[2] == "track" then
+		return 35 * AP -- the course progress: car, dashed track, flag
+	end
+	return (6 * slot[3] + 10) * AP
+end
+ArcadeLayout.statWidth = statW
+
+local function rowW(list): number
+	local w = 0
+	for i, slot in list do
+		w += statW(slot) + (if i > 1 then GAP else 0)
+	end
+	return w
+end
+
+type Rect = { name: string, x: number, y: number, w: number, h: number, kind: string?, edge: string? }
+
+-- The device rectangle (frame image, screen, safe) for a mode. Landscape and tablet draw the frame inside the safe area; portrait
+-- draws it wider so only 2 AP of the body show on each side.
+local function device(mode: string, safe, kind: string)
+	local f = FRAMES[kind]
+	local W, H = safe.w, safe.h
+	if mode == "narrow" then
+		local tall = f.tall
+		local cw, ch = math.floor(W / AP), math.floor(H / AP)
+		local ox = math.floor((W - cw * AP) / 2) + 2 * AP
+		local oy = 4 * AP
+		local bottom = tall.bottom
+		local sw = (cw - 4) * AP
+		local sh = H - oy - bottom - (H - ch * AP)
+		sh = math.floor(sh / AP) * AP
+		return {
+			screen = { x = ox, y = oy, w = sw, h = sh },
+			frame = { x = ox - f.side, y = oy - f.top, w = sw + 2 * f.side, h = sh + f.top + bottom, image = tall.image, stripe = tall.stripe },
+		}
+	end
+	local cw, ch = math.floor(W / AP), math.floor(H / AP)
+	local ox = math.floor((W - cw * AP) / 2) + f.side
+	local oy = math.floor((H - ch * AP) / 2) + f.top
+	local sw = cw * AP - 2 * f.side
+	local sh = ch * AP - f.top - f.bottom
+	return {
+		screen = { x = ox, y = oy, w = sw, h = sh },
+		frame = { x = ox - f.side, y = oy - f.top, w = sw + 2 * f.side, h = sh + f.top + f.bottom, image = f.image, stripe = f.stripe },
+	}
+end
+
+-- Everything for one game on one safe area ({ w, h } in px). Rectangles are in px from the safe area's top-left.
+function ArcadeLayout.compute(gameType: string, safe)
+	local g = GAMES[gameType]
+	assert(g, "ArcadeLayout: unknown game " .. tostring(gameType))
+	local mode = GameLayout.mode(safe)
+	local dev = device(mode, safe, g.frame)
+	local screen = dev.screen
+	local sw, sh = screen.w, screen.h
+	local ox, oy = screen.x, screen.y
+	local rects: { Rect } = {}
+	local function add(name: string, x: number, y: number, w: number, h: number, kind: string, edge: string?)
+		local r = { name = name, x = ox + x, y = oy + y, w = w, h = h, kind = kind, edge = edge }
+		table.insert(rects, r)
+		return r
+	end
+
+	-- the field, in screen coordinates
+	local fw, fh = ArcadeLayout.fieldSize(gameType, mode)
+	local pads = g.pads or {}
+	local hasPad = #pads > 0
+	local fx, fy
+	local topFull, botFull
+	local safeTop = 0
+	if g.full then
+		fw, fh, fx, fy = sw, sh, 0, 0
+		topFull, botFull = true, false
+		safeTop = BAR
+	else
+		fw, fh = math.min(fw, sw), math.min(fh, sh)
+		fx = math.floor((sw - fw) / (2 * AP)) * AP
+		local padsBeside = (sw - fw) / 2 >= 123
+		local reserve = if hasPad and not padsBeside then 66 else 0
+		if not g.tabs and sh - 2 * BAR - reserve - fh >= 0 then
+			fy = BAR + math.floor((sh - 2 * BAR - reserve - fh) / (2 * AP)) * AP
+			topFull, botFull = true, true
+		elseif not g.tabs and sh - BAR - fh >= 0 then
+			fy = BAR + math.floor((sh - BAR - fh) / (2 * AP)) * AP
+			topFull, botFull = true, false
+		else
+			fy = math.max(0, math.floor((sh - fh) / (2 * AP)) * AP)
+			topFull, botFull = false, false
+		end
+	end
+	local field = add("Field", fx, fy, fw, fh, "field")
+
+	-- strips and stat slots
+	local slots = {}
+	local strips = {}
+	local function slotsIn(list, x0: number, y: number, edge: string)
+		local x = x0
+		for _, slot in list or {} do
+			local w = statW(slot)
+			local r = add("Stat:" .. slot[1], x, y + TEXTY, w, 7 * AP, "stat", edge)
+			r.slot = slot[1]
+			r.icon = slot[2]
+			r.digits = slot[3]
+			r.group = edge
+			table.insert(slots, r)
+			x += w + GAP
+		end
+	end
+	local keyX = sw - INSET - KEY
+	local tl, tc = g.tl or {}, g.tc or {}
+	local topRight = {}
+	if not topFull then
+		for _, s in tc do
+			table.insert(topRight, s)
+		end
+	end
+	if topFull then
+		table.insert(strips, add("TopBar", 0, 0, sw, BAR, "bar", "top"))
+		slotsIn(tl, INSET, 0, "top")
+		if #tc > 0 then
+			local cw = statW(tc[1])
+			slotsIn(tc, math.floor((sw - cw) / (2 * AP)) * AP, 0, "top")
+		end
+	else
+		if #tl > 0 then
+			table.insert(strips, add("TopTabL", 0, 0, INSET + rowW(tl) + INSET, BAR, "tabL", "top"))
+			slotsIn(tl, INSET, 0, "top")
+		end
+		local wr = INSET + (if #topRight > 0 then rowW(topRight) + GAP else 0) + KEY + INSET
+		table.insert(strips, add("TopTabR", sw - wr, 0, wr, BAR, "tabR", "top"))
+		slotsIn(topRight, sw - wr + INSET, 0, "top")
+	end
+	local leave = add("Leave", keyX, 3, KEY, KEY, "key", "top")
+	leave.hit = { x = ox + keyX - (KEYHIT - KEY) / 2, y = oy + 3 - (KEYHIT - KEY) / 2, w = KEYHIT, h = KEYHIT }
+	local by = sh - BAR
+	local bl, br = g.bl or {}, g.br or {}
+	if botFull and (#bl > 0 or #br > 0) then
+		table.insert(strips, add("BottomBar", 0, by, sw, BAR, "bar", "bottom"))
+		slotsIn(bl, INSET, by, "bottom")
+		if #br > 0 then
+			slotsIn(br, sw - INSET - rowW(br), by, "bottom")
+		end
+	else
+		if #bl > 0 then
+			table.insert(strips, add("BottomTabL", 0, by, INSET + rowW(bl) + INSET, BAR, "tabL", "bottom"))
+			slotsIn(bl, INSET, by, "bottom")
+		end
+		if #br > 0 then
+			local wb = INSET + rowW(br) + INSET
+			table.insert(strips, add("BottomTabR", sw - wb, by, wb, BAR, "tabR", "bottom"))
+			slotsIn(br, sw - wb + INSET, by, "bottom")
+		end
+	end
+
+	-- pads: on the stage beside the field, or under it in a portrait column, or at the edge of a full-bleed field
+	local padList = {}
+	if hasPad then
+		local padsBeside = (not g.full) and (sw - fw) / 2 >= 123
+		local py = sh - BAR - (if padsBeside then 84 elseif g.full then 72 else 66)
+		for _, p in pads do
+			local px = if p[2] == "L" then Config.ArcadeHud.PadInset else sw - Config.ArcadeHud.PadInset - Config.ArcadeHud.PadW
+			local r = add(p[1], px, py, Config.ArcadeHud.PadW, Config.ArcadeHud.PadH, "pad", nil)
+			r.icon = p[3]
+			r.side = p[2]
+			table.insert(padList, r)
+		end
+	end
+
+	-- the intro card and the flash ribbon, centred on the field
+	local iw, ih = math.min(Config.ArcadeHud.IntroW, sw - 2 * INSET), Config.ArcadeHud.IntroH
+	local intro = add("Intro", math.floor((sw - iw) / (2 * AP)) * AP, math.floor((sh - ih) / (2 * AP)) * AP, iw, ih, "layer")
+	local flashW = math.min(sw - 2 * INSET, 12 * 24 + 4 * AP)
+	local flash = add("Flash", math.floor((sw - flashW) / (2 * AP)) * AP, fy + math.floor(fh / (3 * AP)) * AP, flashW, 12 * AP, "layer")
+
+	local by_name = {}
+	for _, r in rects do
+		by_name[r.name] = r
+	end
+	return {
+		gameType = gameType,
+		mode = mode,
+		safe = safe,
+		frameKind = g.frame,
+		frame = dev.frame,
+		screen = screen,
+		field = field,
+		fullBleed = g.full == true,
+		safeTop = if g.full then oy + safeTop else field.y,
+		strips = strips,
+		slots = slots,
+		leave = leave,
+		pads = padList,
+		intro = intro,
+		flash = flash,
+		rects = rects,
+		by = by_name,
+		screenShare = screen.w * screen.h / (safe.w * safe.h),
+	}
+end
+
+function ArcadeLayout.intersects(a, b): boolean
+	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+return ArcadeLayout

@@ -1,0 +1,408 @@
+--!nonstrict
+-- The shell of the seven retro arcade games (card arcade-hud-juice, R-0033; docs/ui/arcade-hud-juice.md): the station FRAME round a
+-- screen that is about 90 percent of the view, the dim STAGE inside it, the lit FIELD the game draws into (`shell.body`), thin strips
+-- that are tabs of the frame with their stats, the Leave keycap, the pad keycaps, the intro card, the flash ribbon and the juice.
+-- GameShell.new hands every arcade game to this file; the board games keep GameShell's wood cafe table. Geometry is the pure
+-- shared/ArcadeLayout; pictures are GameHud's. The games' API is the one GameShell had (body, panel, addPill, setStatus, setFooter,
+-- setTurn, flash, intro, destroy) plus the arcade calls: setStat, score, streak, nearMiss, pad.
+
+local RunService = game:GetService("RunService")
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local ArcadeLayout = require(game.ReplicatedStorage.Shared.ArcadeLayout)
+local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
+local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
+local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
+local LeaveConfirm = require(game.ReplicatedStorage.Shared.LeaveConfirm)
+local ArcadeStage = require(script.Parent.ArcadeStage)
+local GameAssets = require(script.Parent.GameAssets)
+local GameFx = require(script.Parent.GameFx)
+local GameHud = require(script.Parent.GameHud)
+local GameStage = require(script.Parent.GameStage)
+local UI = require(script.Parent.UI)
+
+local ArcadeShell = {}
+ArcadeShell.__index = ArcadeShell
+
+local P = ArcadePalette
+local H = Config.ArcadeHud
+
+-- The pictures on each intro card: up to two sprites {sheet, name} per caption (docs/ui/arcade-hud-juice.html, INTRO).
+local PICTOS = {
+	Snake = {
+		{ { "rhud", "hand" }, { "rhud", "arrowR" } },
+		{ { "rsnake", "headR" }, { "rsnake", "apple" } },
+		{ { "rsnake", "headR" }, { "rsnake", "wallBlock" } },
+	},
+	SnackDrop = {
+		{ { "rhud", "padMove" }, { "rsnacks", "basket" } },
+		{ { "rsnacks", "donut" }, { "rsnacks", "basket" } },
+		{ { "rsnacks", "bowling" }, { "rhud", "iX" } },
+	},
+	BasketToss = { { { "rhud", "hand" }, { "rhud", "arrowR" } }, { { "rtoss", "hoop" } }, { { "rtoss", "ball" }, { "rtoss", "backboard" } } },
+	RunEscape = { { { "rrunner", "jump" } }, { { "rhud", "padBolt" }, { "rrunner", "droneRed" } }, { { "rrunner", "run1" }, { "rrunner", "doorOpen" } } },
+	MountainRacers = { { { "rracers", "carRed" }, { "rhud", "padRight" } }, { { "rracers", "boost" } }, { { "rracers", "finishBanner" } } },
+	BrickBuddies = {
+		{ { "rbricks", "ball" }, { "rbricks", "paddleCyan" } },
+		{ { "rhud", "iHeart" } },
+		{ { "rbricks", "brickRed" }, { "rbricks", "brickYellow" } },
+	},
+	SpellVolley = { { { "rbagel", "paddleCyanV" }, { "rbagel", "bagel" } }, { { "rbagel", "bagel" }, { "rbagel", "goalSlotR" } }, { { "rhud", "iPadCyan" } } },
+}
+
+-- Where addPill's icon names go.
+local PILL_SLOTS = { star = "score", timer = "time", flame = "streak", crown = "best", heart = "life", bolt = "speed", trophy = "place" }
+
+function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
+	local self = setmetatable({}, ArcadeShell)
+	self.start = start
+	self.stats = {} :: { [string]: any }
+	self.pads = {} :: { [string]: any }
+	self.turn = nil :: number?
+	self.deadline = nil :: number?
+	self.streakCount = 0
+	self.identity = P[P.Identity[start.gameType] or "Cyan"]
+
+	local stageParts = GameStage.make(parent :: any, { backdrop = true })
+	self.stageParts = stageParts
+	self.stage = stageParts.stage
+	self.safe = stageParts.safe
+	local layout = ArcadeLayout.compute(start.gameType, stageParts.safe)
+	self.layout = layout
+	local screen, field = layout.screen, layout.field
+
+	-- The panel is the whole safe area: the station's frame, the stage, the field, the strips and the keys all sit in it.
+	local panel = UI.make("Frame", {
+		Name = "GamePanel",
+		BackgroundColor3 = P.Void,
+		BorderSizePixel = 0,
+		ClipsDescendants = true, -- the portrait frame image is wider than the view; its extra body is clipped here
+		Active = true, -- taps stop here and never reach the world behind
+		Size = UDim2.fromOffset(layout.safe.w, layout.safe.h),
+		ZIndex = 1,
+		Parent = self.stage,
+	})
+	self.panel = panel
+
+	-- stage: the station interior, clipped to the screen
+	local stageFrame = UI.make("Frame", {
+		Name = "ArcadeStage",
+		BackgroundColor3 = P.Night,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Position = UDim2.fromOffset(screen.x, screen.y),
+		Size = UDim2.fromOffset(screen.w, screen.h),
+		ZIndex = 1,
+		Parent = panel,
+	})
+	ArcadeStage.build(stageFrame, start.gameType, { x = field.x - screen.x, y = field.y - screen.y, w = field.w, h = field.h })
+
+	-- the field: the game draws into this
+	local body = UI.make("Frame", {
+		Name = "Play",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(field.x, field.y),
+		Size = UDim2.fromOffset(field.w, field.h),
+		ZIndex = 2,
+		Parent = panel,
+	})
+	body:SetAttribute("LayoutRegion", "Play")
+	self.body = body
+
+	-- the station's frame, with its identity stripe tinted to the game's colour
+	local fr = layout.frame
+	GameHud.image9(panel, fr.image, { x = fr.x, y = fr.y, w = fr.w, h = fr.h }, { Name = "StationFrame", ZIndex = 4 })
+	if fr.stripe then
+		GameHud.image9(panel, fr.stripe, { x = fr.x, y = fr.y, w = fr.w, h = fr.h }, { Name = "StationStripe", ZIndex = 4, ImageColor3 = self.identity })
+	end
+
+	-- strips, stats, keys
+	local origin = { x = 0, y = 0 }
+	for _, strip in layout.strips do
+		local img = GameHud.strip(panel, strip, origin)
+		img:SetAttribute("LayoutRegion", strip.name)
+	end
+	for _, slot in layout.slots do
+		self.stats[slot.slot] = GameHud.stat(panel, slot, origin)
+	end
+	if self.stats.streak then
+		self.stats.streak.frame.Visible = false
+	end
+	self:_leave(onForfeit)
+	for _, pad in layout.pads do
+		self.pads[pad.side] = GameHud.keycap(panel, "pad", pad, origin, pad.icon)
+		self.pads[pad.side].face:SetAttribute("LayoutRegion", pad.name)
+	end
+
+	self.conn = RunService.RenderStepped:Connect(function()
+		self:tick()
+	end)
+	return self
+end
+
+-- Leave: the first tap lights the key and shows "Sure?" for ConfirmSeconds; a second tap after the guard forfeits.
+function ArcadeShell:_leave(onForfeit: () -> ())
+	local cfg = Config.GameShell
+	local layout = self.layout
+	local confirm = LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)
+	local cap = GameHud.keycap(self.panel, "leave", layout.leave, { x = 0, y = 0 }, nil, layout.leave.hit)
+	cap.face.Name = "Leave"
+	self.leaveCap = cap
+	self.leaveButton = cap.hit
+	local token = 0
+	local sure
+	local function revert()
+		cap.held = false
+		cap.show("up")
+		if sure and sure:IsDescendantOf(game) then
+			sure:Destroy()
+		end
+		sure = nil
+	end
+	cap.hit.Activated:Connect(function()
+		local result = confirm:press(os.clock())
+		if result == "armed" then
+			token += 1
+			local mine = token
+			cap.held = true
+			cap.show("down")
+			local screen = layout.screen
+			sure = GameFx.word(self.panel, GameCopy.shell.sure, Vector2.new(screen.x + screen.w / 2, screen.y + H.Bar + H.Gap), P.Red, cfg.ConfirmSeconds)
+			task.delay(cfg.ConfirmSeconds, function()
+				if token == mine and cap.face:IsDescendantOf(game) then
+					revert()
+				end
+			end)
+		elseif result == "fire" then
+			token += 1
+			revert()
+			cap.hit.Active = false -- the match is ending: no further taps
+			onForfeit()
+		end
+	end)
+end
+
+-- Sets a stat by its key (score, time, streak, best, place, speed, progress, life, mine, theirs). Unknown keys are ignored.
+function ArcadeShell:setStat(key: string, value: any)
+	local stat = self.stats[key]
+	if stat then
+		stat.set(value)
+	end
+end
+
+-- The old pill call of a one-player game: the icon name picks the stat (star = score, timer = time).
+function ArcadeShell:addPill(icon: string, value: any): { frame: Frame, set: (any) -> () }?
+	local stat = self.stats[PILL_SLOTS[icon] or ""]
+	if not stat then
+		return nil
+	end
+	stat.set(value)
+	return { frame = stat.frame, set = stat.set }
+end
+
+-- The old one-line status of a game: what it says is routed to the stats it names (the arcade screens show no status line).
+function ArcadeShell:setStatus(line: string)
+	local fruit, best = string.match(line, "Fruit:%s*(%d+).-Best%s*(%d+)")
+	if fruit then
+		self:setStat("score", tonumber(fruit))
+		self:setStat("best", tonumber(best))
+		return
+	end
+	local mine, theirs = string.match(line, "^(%d+)%D+(%d+)$")
+	if mine then
+		local you = self.start.you
+		self:setStat("mine", tonumber(if you == 2 then theirs else mine))
+		self:setStat("theirs", tonumber(if you == 2 then mine else theirs))
+	end
+end
+
+-- How to play lives on the intro card only: the footer hint is not shown on an arcade screen.
+function ArcadeShell:setFooter(_hint: string) end
+
+function ArcadeShell:contextButton(_label: string, _onTap: () -> ()): TextButton?
+	return nil
+end
+
+-- The point `at` (px in the field; the field's centre by default) as a point in the panel.
+function ArcadeShell:_panelPoint(at: Vector2?): Vector2
+	local field = self.layout.field
+	if at then
+		return Vector2.new(field.x + at.X, field.y + at.Y)
+	end
+	return Vector2.new(field.x + field.w / 2, field.y + field.h / 2)
+end
+
+-- A scoring event: pop digits "+points", the burst, the game's named sound and a nudge of the field.
+function ArcadeShell:score(points: number, at: Vector2?, nudgeX: number?, nudgeY: number?)
+	local p = self:_panelPoint(at)
+	GameFx.pop(self.panel, "+" .. tostring(math.floor(points)), p, P.Sun)
+	GameFx.burst(self.panel, p)
+	local events = Config.ArcadeHud.Events[self.start.gameType]
+	if events then
+		GameFx.sound(events.score)
+	end
+	GameFx.nudge(self.body, nudgeX or 0, nudgeY or 1)
+end
+
+-- The streak in a row (Snake, Snack Drop, Basket Toss, Run and Escape, Brick Buddies only): the flame shows from ShowFrom, flashes on
+-- a tier with ComboUp, and a break from BreakAt or more plays ComboBreak once.
+function ArcadeShell:streak(count: number)
+	local cfg = Config.ArcadeHud.Streak
+	local stat = self.stats.streak
+	if not (cfg.Games[self.start.gameType] and stat) then
+		return
+	end
+	local event = GameFxRules.streakEvent(self.streakCount, count, cfg.Tiers, cfg.BreakAt)
+	self.streakCount = count
+	local shown = GameFxRules.streakShown(count, cfg.ShowFrom)
+	stat.frame.Visible = shown
+	stat.set(if shown then math.min(count, 99) else nil)
+	if event == "up" then
+		GameFx.sound("ComboUp")
+		GameFx.pop(
+			self.panel,
+			"x" .. tostring(count),
+			Vector2.new(stat.frame.AbsolutePosition.X - self.panel.AbsolutePosition.X + 30, stat.frame.AbsolutePosition.Y - self.panel.AbsolutePosition.Y),
+			P.Orange
+		)
+	elseif event == "break" then
+		GameFx.sound("ComboBreak")
+	end
+end
+
+-- The near-miss word of the game (CLOSE!, WHOOSH!...) with its sound.
+function ArcadeShell:nearMiss(at: Vector2?)
+	local events = Config.ArcadeHud.Events[self.start.gameType]
+	if not events then
+		return
+	end
+	local p = self:_panelPoint(at)
+	GameFx.word(self.panel, events.near, Vector2.new(p.X, p.Y - 36), self.identity)
+	GameFx.sound("NearMiss")
+end
+
+-- A turn (a countdown to `deadline`) as the square ring, in the top strip's centre; the seconds sit inside. nil hides it.
+function ArcadeShell:setTurn(turn: number?, deadline: number?)
+	self.turn = turn
+	self.deadline = deadline
+	self.turnSeconds = if deadline then math.max(1, deadline - workspace:GetServerTimeNow()) else nil
+	if turn and deadline and not self.ring then
+		local screen = self.layout.screen
+		self.ring = GameHud.turnRing(self.panel, screen.x + math.floor((screen.w - 51) / 6) * 3, screen.y + self.layout.field.y - screen.y)
+	end
+	if self.ring then
+		self.ring.frame.Visible = turn ~= nil and deadline ~= nil
+	end
+end
+
+function ArcadeShell:tick()
+	if not (self.turn and self.deadline and self.ring) then
+		return
+	end
+	local left = math.max(0, self.deadline - workspace:GetServerTimeNow())
+	local lit = GameFxRules.ring(left, self.turnSeconds or left, H.RingBulbs, Config.GameShell.UrgentSeconds)
+	local urgent = lit <= H.RingRedAt -- the last bulbs are red and steady
+	if self.ring.lit ~= lit or self.ring.urgent ~= urgent then
+		self.ring.set(lit, urgent, math.ceil(left))
+	end
+end
+
+-- A word over the play area (the flash layer: "Point!", "Faster!", "Crashed!"): a notched ribbon, the one text size. A new flash
+-- replaces the last. Static under reduced motion.
+function ArcadeShell:flash(word: string, color: Color3?, seconds: number?)
+	if self.flashHolder and self.flashHolder:IsDescendantOf(game) then
+		self.flashHolder:Destroy()
+	end
+	local rect = self.layout.flash
+	self.flashHolder =
+		GameFx.word(self.panel, string.upper(word), Vector2.new(rect.x + rect.w / 2, rect.y), color or self.identity, seconds or Config.GameShell.FlashSeconds)
+end
+
+-- The shared intro: the notched card with the game's name, up to three pictograms with their captions, bulbs that chase at 1.25 Hz,
+-- then "3, 2, 1, Go!" in a ribbon under the card; then `onDone`. opts: points (Bagel Tennis target), device ("touch" or "keys"),
+-- digits (false: no countdown, the card holds for IntroHoldSeconds). Reduced motion holds the lit bulbs and shows the digits plainly.
+function ArcadeShell:intro(options: { points: number?, device: string?, digits: boolean? }?, onDone: (() -> ())?)
+	local opts: any = options or {}
+	local start = self.start
+	local captions = GameCopy.pictos(start.gameType, opts.device or "touch", opts.points)
+	local rect = self.layout.intro
+	local layer = UI.make("Frame", {
+		Name = "Intro",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(rect.x, rect.y),
+		Size = UDim2.fromOffset(rect.w, rect.h),
+		ZIndex = 30,
+		Active = false,
+		Parent = self.panel,
+	})
+	layer:SetAttribute("IntendedOverlap", "intro card over the play area")
+	GameHud.image9(layer, "introCard", { x = 0, y = 0, w = rect.w, h = rect.h }, { ZIndex = 31 })
+	local title = GameHud.text(layer, start.gameName, { x = 0, y = 12, w = rect.w, h = 36 }, self.identity, "Center")
+	title.front.ZIndex, title.shadow.ZIndex = 33, 32
+	local groups = GameHud.cardBulbs(layer, rect.w, rect.h)
+	-- the chase swaps each bulb's sprite: the lit and the unlit rectangle come from the sheet
+	local on, off = GameAssets.sprite("rhud", "bulbOn"), GameAssets.sprite("rhud", "bulbOff")
+	local stopChase = function() end
+	if on and off then
+		stopChase = GameFx.chase(groups, "ImageRectOffset", on.offset, off.offset, H.IntroBulbHz)
+	end
+	local cellW = math.floor((rect.w - 36) / H.Pictos / 3) * 3
+	local pictos = PICTOS[start.gameType] or {}
+	for i, caption in captions do
+		if i > H.Pictos then
+			break
+		end
+		local x = 18 + (i - 1) * cellW
+		if pictos[i] then
+			GameHud.picto(layer, { x = x, y = 57, w = cellW, h = 54 }, pictos[i])
+		end
+		local label = GameHud.text(layer, caption, { x = x, y = 117, w = cellW, h = 48 }, P.Paper, "Center", true)
+		label.front.ZIndex, label.shadow.ZIndex = 33, 32
+	end
+	local done = false
+	local countdown
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		stopChase()
+		if layer:IsDescendantOf(game) then
+			layer:Destroy()
+		end
+		if countdown and countdown:IsDescendantOf(game) then
+			countdown:Destroy()
+		end
+		if onDone then
+			onDone()
+		end
+	end
+	if opts.digits == false then
+		task.delay(Config.GameShell.IntroHoldSeconds, finish)
+		return layer
+	end
+	task.spawn(function()
+		for n, word in GameCopy.countdown do
+			if not layer:IsDescendantOf(game) then
+				return
+			end
+			if countdown and countdown:IsDescendantOf(game) then
+				countdown:Destroy()
+			end
+			countdown = GameFx.word(self.panel, word, Vector2.new(rect.x + rect.w / 2, rect.y + rect.h + H.Gap), self.identity, 2)
+			GameFx.sound(if n == #GameCopy.countdown then "Fanfare" else "NearMiss")
+			task.wait(if n == #GameCopy.countdown then Config.UIKit.CountdownGoSeconds else Config.UIKit.CountdownSeconds)
+		end
+		finish()
+	end)
+	return layer
+end
+
+function ArcadeShell:destroy()
+	self.conn:Disconnect()
+	self.panel:Destroy()
+	self.stageParts.destroy()
+end
+
+return ArcadeShell

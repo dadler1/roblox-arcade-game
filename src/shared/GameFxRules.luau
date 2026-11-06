@@ -31,4 +31,25 @@ function GameFxRules.ring(left: number, seconds: number, total: number, urgentSe
 	return lit, left <= urgentSeconds
 end
 
+-- The streak display (card arcade-hud-juice): what a change of streak from `prev` to `now` should do. "up" when `now` reaches a tier of
+-- `tiers` it had not reached before (the flame flashes, ComboUp plays), "break" when a streak of `breakAt` or more falls back to 0
+-- (ComboBreak plays once), nil otherwise. The streak shows from `showFrom` (a streak of 1 is just a score).
+function GameFxRules.streakEvent(prev: number, now: number, tiers: { number }, breakAt: number): string?
+	if now == 0 and prev >= breakAt then
+		return "break"
+	end
+	if now > prev then
+		for _, tier in tiers do
+			if prev < tier and now >= tier then
+				return "up"
+			end
+		end
+	end
+	return nil
+end
+
+function GameFxRules.streakShown(streak: number, showFrom: number): boolean
+	return streak >= showFrom
+end
+
 return GameFxRules

@@ -1,11 +1,17 @@
 --!nonstrict
 -- The one place the game screens animate from (card games-ui-overhaul, GG-j): tweens that jump to their end state under reduced
 -- motion, and blinks that never run faster than Config.GameShell.MaxFlashHz (shared/GameFxRules). Game screens call these and
--- do not use TweenService themselves.
+-- do not use TweenService themselves. The retro arcade juice (card arcade-hud-juice, R-0033) lives here too: stepped pop digits, the
+-- starburst callout, the burst, the field nudge, the chasing bulbs and the named sounds. Under reduced motion each holds its lit
+-- frame instead of moving; nothing blinks above the flash limit.
 
 local TweenService = game:GetService("TweenService")
 
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
 local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
+local GameHud = require(script.Parent.GameHud)
+local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
 local GameFx = {}
@@ -48,6 +54,164 @@ function GameFx.blink(instance: Instance, property: string, on: any, off: any, h
 			instance[property] = on
 		end
 	end
+end
+
+-- Several instances at once between two values (the intro card's chasing bulbs): `groups` alternate, so while one is lit the other is not.
+-- Returns a stop function. Clamped like blink; with reduced motion the first group stays lit and nothing runs.
+function GameFx.chase(groups: { { Instance } }, property: string, on: any, off: any, hz: number): () -> ()
+	local period = GameFxRules.blinkPeriod(hz)
+	local function apply(lit: number)
+		for g, list in groups do
+			for _, inst in list do
+				if inst:IsDescendantOf(game) then
+					inst[property] = if g == lit then on else off
+				end
+			end
+		end
+	end
+	apply(1)
+	if UI.reducedMotion() or not period then
+		return function() end
+	end
+	local alive = true
+	task.spawn(function()
+		local lit = 1
+		while alive do
+			task.wait(period / 2)
+			lit = if lit == 1 then 2 else 1
+			if alive then
+				apply(lit)
+			end
+		end
+	end)
+	return function()
+		alive = false
+	end
+end
+
+-- Plays an arcade sound by its brief's name (ComboUp, ComboBreak, NearMiss, Swish, Boost, Fanfare) or an existing Sfx name. The six new
+-- names play the stand-in listed in Config.ArcadeHud.NewSounds until Daniel approves library ids (the candidates are in the card pack).
+function GameFx.sound(name: string, volume: number?, pitch: number?)
+	Sfx.play(Config.ArcadeHud.NewSounds[name] or name, volume, pitch)
+end
+
+-- Moves `instance` from `from` to `to` in `steps` whole steps over `seconds` (stepped, like a pixel sprite), then calls `done`. Under
+-- reduced motion it shows the end position at once and calls `done` after `seconds` (the lit frame is held, then gone).
+function GameFx.steps(instance: GuiObject, from: UDim2, to: UDim2, steps: number, seconds: number, done: (() -> ())?)
+	if UI.reducedMotion() then
+		instance.Position = to
+		if done then
+			task.delay(seconds, done)
+		end
+		return
+	end
+	instance.Position = from
+	task.spawn(function()
+		for i = 1, steps do
+			task.wait(seconds / steps)
+			if not instance:IsDescendantOf(game) then
+				return
+			end
+			instance.Position = from:Lerp(to, i / steps)
+		end
+		if done then
+			done()
+		end
+	end)
+end
+
+-- Pop digits: `text` (digits and + only) from the digit strip rising Config.ArcadeHud.PopRise px in PopSteps steps, then gone. `at` is the
+-- centre-bottom point in `parent`'s pixels. Same size as every stat (no bigger text).
+function GameFx.pop(parent: GuiObject, text: string, at: Vector2, tint: Color3?)
+	local chars = math.min(#text, 4)
+	local holder = UI.make("Frame", {
+		Name = "PopDigits",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 0),
+		Size = UDim2.fromOffset(chars * 18, 24),
+		ZIndex = 40,
+		Parent = parent,
+	})
+	local digits = GameHud.digits(holder, 0, 0, chars, tint or ArcadePalette.Sun)
+	for _, d in digits.slots do
+		d.ZIndex = 41
+	end
+	GameHud.setDigits(digits, string.sub(text, 1, chars))
+	local x = math.floor((at.X - chars * 9) / 3) * 3
+	local from = UDim2.fromOffset(x, math.floor(at.Y / 3) * 3)
+	local to = UDim2.fromOffset(x, math.floor(at.Y / 3) * 3 - Config.ArcadeHud.PopRise)
+	GameFx.steps(holder, from, to, Config.ArcadeHud.PopSteps, Config.ArcadeHud.PopSeconds, function()
+		if holder:IsDescendantOf(game) then
+			holder:Destroy()
+		end
+	end)
+	return holder
+end
+
+-- The burst of a scoring event: the retro burst sprite at `at`, replaced by a smaller sparkle for a moment, then gone (a held frame under
+-- reduced motion).
+function GameFx.burst(parent: GuiObject, at: Vector2)
+	local burst = GameHud.sprite(parent, "rhud", "burst", { Name = "Burst", ZIndex = 39 })
+	burst.Position = UDim2.fromOffset(math.floor((at.X - 31) / 3) * 3, math.floor((at.Y - 31) / 3) * 3)
+	task.delay(Config.ArcadeHud.PopSeconds / 3, function()
+		if burst:IsDescendantOf(game) then
+			GameHud.setSprite(burst, "rhud", "sparkle")
+			burst.Size = UDim2.fromOffset(21, 21)
+			burst.Position = UDim2.fromOffset(burst.Position.X.Offset + 21, burst.Position.Y.Offset + 21)
+		end
+	end)
+	task.delay(Config.ArcadeHud.PopSeconds * 2 / 3, function()
+		if burst:IsDescendantOf(game) then
+			burst:Destroy()
+		end
+	end)
+	return burst
+end
+
+-- The callout word (CLOSE!, WHOOSH!, SMASH!): a notched ribbon in `color` with the word in the one text size and a hard shadow,
+-- held for WordSeconds, flanked by two sparkles. Width follows the word (a whole number of art pixels). Returns the holder.
+function GameFx.word(parent: GuiObject, word: string, at: Vector2, color: Color3?, seconds: number?): Frame
+	local textW = #word * 15 -- Arcade at the one size is about 14 px a character
+	local w = math.ceil((textW + 4 * 3 * 2) / 3) * 3
+	local h = 36
+	local holder = UI.make("Frame", {
+		Name = "Word",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(math.floor((at.X - w / 2) / 3) * 3, math.floor(at.Y / 3) * 3),
+		Size = UDim2.fromOffset(w, h),
+		ZIndex = 42,
+		Parent = parent,
+	})
+	GameHud.image9(holder, "ribbon", { x = 0, y = 0, w = w, h = h }, { ZIndex = 42, ImageColor3 = color or ArcadePalette.Cyan })
+	local label = GameHud.text(holder, word, { x = 0, y = 3, w = w, h = h - 6 }, ArcadePalette.Paper, "Center")
+	label.front.ZIndex, label.shadow.ZIndex = 44, 43
+	task.delay(seconds or Config.ArcadeHud.WordSeconds, function()
+		if holder:IsDescendantOf(game) then
+			holder:Destroy()
+		end
+	end)
+	return holder
+end
+
+-- The field's nudge on a hit: the frame jumps NudgePx towards `dx, dy` (-1, 0 or 1) and settles back in whole steps. Skipped under
+-- reduced motion. Restores the exact starting position, even if called twice quickly.
+function GameFx.nudge(frame: GuiObject, dx: number, dy: number)
+	if UI.reducedMotion() then
+		return
+	end
+	local home = frame:GetAttribute("NudgeHome")
+	if not home then
+		home = frame.Position
+		frame:SetAttribute("NudgeHome", home)
+	end
+	local px = Config.ArcadeHud.NudgePx
+	frame.Position = home + UDim2.fromOffset(dx * px, dy * px)
+	task.delay(Config.ArcadeHud.NudgeSeconds, function()
+		if frame:IsDescendantOf(game) then
+			frame.Position = home
+			frame:SetAttribute("NudgeHome", nil)
+		end
+	end)
 end
 
 return GameFx

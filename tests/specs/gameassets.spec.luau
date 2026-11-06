@@ -33,7 +33,7 @@ return function(t)
 	for _, name in fs.readDir("src/client/Games") do
 		table.insert(files, "src/client/Games/" .. name)
 	end
-	for _, name in { "GameShell", "GameArt", "Results", "WaitingPanel" } do
+	for _, name in { "GameShell", "ArcadeShell", "ArcadeStage", "GameHud", "GameFx", "GameArt", "Results", "WaitingPanel" } do
 		table.insert(files, "src/client/" .. name .. ".luau")
 	end
 	local hardCoded, unknown = {}, {}

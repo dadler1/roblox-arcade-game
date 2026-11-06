@@ -1,0 +1,173 @@
+-- The retro arcade geometry (shared/ArcadeLayout, card arcade-hud-juice, R-0033 and R-0024): for every arcade game on the three
+-- designed devices the screen is 85 to 96 percent of the view, everything sits on the 3 px grid, nothing overlaps (a stat or the
+-- Leave key lies inside its strip; a strip never lies on the field; only the full-bleed Snack Drop has its top bar over its
+-- field), the least gap is 6 px, the top strip holds at most 3 elements, pads are one size and sit on the stage, the play field
+-- keeps the card pack's minimum (to the 3 px grid), and the judge's round-4 defects stay fixed.
+
+return function(t)
+	t.tag("ui", "layout")
+	local Layout = t.load("src/shared/ArcadeLayout.luau")
+	local GameLayout = t.load("src/shared/GameLayout.luau")
+	local Config = t.load("src/shared/Config.luau")
+	local H = Config.ArcadeHud
+
+	local DEVICES = {
+		{ name = "phone sideways", safe = { w = 750, h = 323 }, mode = "short", minShare = 0.88 },
+		{ name = "phone upright", safe = { w = 401, h = 720 }, mode = "narrow", minShare = 0.88 },
+		{ name = "tablet", safe = { w = 1375, h = 974 }, mode = "wide", minShare = 0.92 },
+	}
+
+	local function inside(inner, outer)
+		return inner.x >= outer.x and inner.y >= outer.y and inner.x + inner.w <= outer.x + outer.w and inner.y + inner.h <= outer.y + outer.h
+	end
+	local function gap(a, b)
+		local dx = math.max(0, math.max(a.x - (b.x + b.w), b.x - (a.x + a.w)))
+		local dy = math.max(0, math.max(a.y - (b.y + b.h), b.y - (a.y + a.h)))
+		return math.max(dx, dy)
+	end
+
+	t.equal("seven arcade games are laid out", #Layout.games(), 7)
+	for _, dev in DEVICES do
+		for _, game in Layout.games() do
+			local tag = ("%s on %s: "):format(game, dev.name)
+			local L = Layout.compute(game, dev.safe)
+			t.equal(tag .. "the mode", L.mode, dev.mode)
+			t.check(tag .. "the screen is " .. dev.minShare * 100 .. " percent of the view or more", L.screenShare >= dev.minShare and L.screenShare <= 0.97)
+			t.check(
+				tag .. "the screen is inside the safe area",
+				L.screen.x >= 0 and L.screen.y >= 0 and L.screen.x + L.screen.w <= dev.safe.w and L.screen.y + L.screen.h <= dev.safe.h
+			)
+			t.check(tag .. "the field is inside the screen", inside(L.field, L.screen))
+			-- grid: every rect except the screen itself is a multiple of 3 from the screen's corner
+			local offGrid = {}
+			for _, r in L.rects do
+				local rx, ry = r.x - L.screen.x, r.y - L.screen.y
+				if rx % 3 ~= 0 or ry % 3 ~= 0 or r.w % 3 ~= 0 or r.h % 3 ~= 0 then
+					table.insert(offGrid, r.name)
+				end
+			end
+			t.equal(tag .. "no element is off the 3 px grid", table.concat(offGrid, ","), "")
+			-- the play field keeps the card pack's minimum to within the grid rounding
+			local min = GameLayout.MinPlay[game]
+			if min then
+				local want = min[dev.mode]
+				t.check(
+					tag .. "the field keeps the play minimum (to the grid)",
+					L.field.w >= want[1] - 2 and L.field.h >= want[2] - 2 or L.field.w == L.screen.w
+				)
+			end
+			-- overlaps
+			local leaves, bars = {}, {}
+			for _, r in L.rects do
+				if r.kind == "stat" or r.kind == "key" or r.kind == "pad" then
+					table.insert(leaves, r)
+				elseif r.kind == "bar" or r.kind == "tabL" or r.kind == "tabR" then
+					table.insert(bars, r)
+				end
+			end
+			t.check(tag .. "the screen has a field", L.field.w > 0)
+			local overlaps, minGap = {}, 999
+			for i = 1, #leaves do
+				for j = i + 1, #leaves do
+					if Layout.intersects(leaves[i], leaves[j]) then
+						table.insert(overlaps, leaves[i].name .. "/" .. leaves[j].name)
+					else
+						minGap = math.min(minGap, gap(leaves[i], leaves[j]))
+					end
+				end
+			end
+			for i = 1, #bars do
+				for j = i + 1, #bars do
+					if Layout.intersects(bars[i], bars[j]) then
+						table.insert(overlaps, bars[i].name .. "/" .. bars[j].name)
+					end
+				end
+			end
+			for _, bar in bars do
+				if Layout.intersects(bar, L.field) and not L.fullBleed then
+					table.insert(overlaps, bar.name .. "/Field")
+				end -- a strip may sit flush on the field (Basket Toss): that gap is 0 by design
+				for _, leaf in leaves do
+					if leaf.kind == "pad" and Layout.intersects(bar, leaf) then
+						table.insert(overlaps, bar.name .. "/" .. leaf.name)
+					end
+					if leaf.kind ~= "pad" and Layout.intersects(bar, leaf) and not inside(leaf, bar) then
+						table.insert(overlaps, bar.name .. " cuts " .. leaf.name)
+					end
+				end
+			end
+			for _, leaf in leaves do
+				if leaf.kind == "pad" and Layout.intersects(leaf, L.field) and not L.fullBleed then
+					table.insert(overlaps, leaf.name .. "/Field (pads sit on the stage)")
+				end
+				if leaf.kind ~= "pad" and Layout.intersects(leaf, L.field) and not L.fullBleed then
+					local home = false
+					for _, bar in bars do
+						home = home or inside(leaf, bar)
+					end
+					if not home then
+						table.insert(overlaps, leaf.name .. " lies on the field")
+					end
+				end
+			end
+			t.equal(tag .. "no overlaps", table.concat(overlaps, ", "), "")
+			t.check(tag .. "the smallest gap is 6 px or more (" .. minGap .. ")", minGap >= 6)
+			-- the top strip: at most 3 elements, Leave included, and Leave is a 33 px key with a 45 px hit area
+			local top = 0
+			for _, r in L.rects do
+				if r.edge == "top" and (r.kind == "stat" or r.kind == "key") then
+					top += 1
+				end
+			end
+			t.check(tag .. "at most 3 elements in the top strip (" .. top .. ")", top <= 3)
+			t.equal(tag .. "Leave is 33 wide", L.leave.w, H.Key)
+			t.equal(tag .. "its hit area is 45", L.leave.hit.w, H.KeyHit)
+			t.check(
+				tag .. "the hit area stays on the screen (6 px may reach into the frame)",
+				L.leave.hit.x >= L.screen.x and L.leave.hit.x + L.leave.hit.w <= L.screen.x + L.screen.w and L.leave.hit.y >= L.screen.y - 6
+			)
+			for _, pad in L.pads do
+				t.check(tag .. pad.name .. " is the one keycap size", pad.w == H.PadW and pad.h == H.PadH)
+			end
+			-- the intro card and the flash ribbon stay on the screen
+			t.check(tag .. "the intro card is on the screen", inside(L.intro, L.screen))
+			t.check(tag .. "the flash ribbon is on the screen", inside(L.flash, L.screen))
+		end
+	end
+
+	-- The round-4 defects, one by one.
+	local snack = Layout.compute("SnackDrop", { w = 750, h = 323 })
+	t.equal("Snack Drop is full-bleed: the field is the whole screen (width)", snack.field.w, snack.screen.w)
+	t.equal("Snack Drop is full-bleed (height)", snack.field.h, snack.screen.h)
+	t.equal("Snack Drop's screen is 708 wide on a phone held sideways", snack.screen.w, 708)
+	t.equal("Snack Drop's screen is 309 tall", snack.screen.h, 309)
+	t.check("Snack Drop's pad is at the left edge of the screen", snack.by.PadL.x - snack.screen.x <= 12)
+	t.check("Snack Drop's pad clears the bottom tabs by 6 px", snack.by.PadL.y + snack.by.PadL.h + 6 <= snack.by.BottomTabL.y)
+	t.equal("Snack Drop tells the game where play starts below the top bar", snack.safeTop, snack.screen.y + H.Bar)
+
+	local bagel = Layout.compute("SpellVolley", { w = 750, h = 323 })
+	t.equal("Bagel Tennis shows no stat in the top strip", #(function()
+		local n = {}
+		for _, s in bagel.slots do
+			if s.edge == "top" then
+				table.insert(n, s)
+			end
+		end
+		return n
+	end)(), 0)
+	t.equal("Bagel Tennis's top-right tab holds the X alone (45 wide)", bagel.by.TopTabR.w, 45)
+	t.check("Bagel Tennis scores are the bottom tabs", bagel.by["Stat:mine"].edge == "bottom" and bagel.by["Stat:theirs"].edge == "bottom")
+	t.check("the table frame is used for Bagel Tennis", bagel.frameKind == "table" and bagel.frame.image == "frameTable")
+
+	local basket = Layout.compute("BasketToss", { w = 750, h = 323 })
+	t.equal("Basket Toss's bar sits flush on the field's top edge", basket.by.TopBar.y + basket.by.TopBar.h, basket.field.y)
+	t.equal("a hoop machine frames Basket Toss", basket.frameKind, "hoop")
+	t.equal("a racing rig frames Mountain Racers", Layout.compute("MountainRacers", { w = 750, h = 323 }).frameKind, "rig")
+	t.equal("Mountain Racers' screen is 708 x 303 on a phone held sideways", Layout.compute("MountainRacers", { w = 750, h = 323 }).screen.h, 303)
+
+	-- Streak display only where the brief names it: the layout has a streak slot exactly for those games.
+	for _, game in Layout.games() do
+		local L = Layout.compute(game, { w = 750, h = 323 })
+		t.equal(game .. ": a streak slot exists exactly where Config names the game", L.by["Stat:streak"] ~= nil, Config.ArcadeHud.Streak.Games[game] == true)
+	end
+end
