@@ -37,13 +37,11 @@ local INSET = Config.ArcadeHud.Inset
 local TEXTY = Config.ArcadeHud.TextY
 
 -- Presentation constants of the grown layouts (card arcade-polish-fieldsize).
-local TALL_W = 1032 -- the portrait tablet's design width (a design is never narrower than this on a tall wide screen)
-local TALL_H = 1317 -- and its design height (1375 less the 58 px top bar)
-local TALL_RATIO = 1.12 -- a wide screen this much taller than it is wide is upright
+local TALL = Config.ArcadeHud.Tall
 local TOP_CLEAR = 3 + KEY + Config.ArcadeHud.ChipFieldGap -- the field starts this far below the screen's top: the tournament chip fits above it
-local PAD_ROW = 66 -- a pad row under the field: the pad (60) and 6 px
-local EDGE = 3 -- the bevel that rims a field is drawn this far outside it: the field keeps this clear of the screen's edge
-local BAND_MIN = 60 -- a band (marquee or deck) is drawn only where the room above or below the field is this tall or more
+local PAD_ROW = Config.ArcadeHud.PadRow
+local EDGE = Config.ArcadeHud.Edge
+local BAND_MIN = Config.ArcadeHud.BandMin
 
 -- Each game: the station frame, the stat slots of its strips, its pads, and whether its field is the whole screen.
 -- A slot is { key, icon, digits }: `digits` is the most characters it ever shows (the strip is sized for it, so nothing shifts).
@@ -125,7 +123,7 @@ end
 -- The layout mode of a safe area: GameLayout's short, narrow and wide, plus "tall" (a wide screen held upright, 1032 x 1317).
 function ArcadeLayout.modeOf(safe): string
 	local mode = GameLayout.mode(safe)
-	if mode == "wide" and safe.h > safe.w * TALL_RATIO then
+	if mode == "wide" and safe.h > safe.w * TALL.Ratio then
 		return "tall"
 	end
 	return mode
@@ -144,8 +142,8 @@ function ArcadeLayout.designFor(w: number, h: number): ({ w: number, h: number }
 	local base
 	if mode == "narrow" then
 		base = designs.narrow
-	elseif h > w * TALL_RATIO then
-		base = { X = TALL_W, Y = TALL_H }
+	elseif h > w * TALL.Ratio then
+		base = { X = TALL.W, Y = TALL.H }
 	else
 		base = designs.wide
 	end
@@ -218,6 +216,13 @@ function ArcadeLayout.hitSize(scale: number?): number
 	return math.max(KEYHIT, math.ceil(Config.UIKit.MinTap / s))
 end
 
+-- The thickness in px of Snake's wall for a field of `fieldW` px: one block per PerPx of field (rounded, at least one). Games/Snake.luau draws
+-- with it and `grow` sizes the field with it, so the two cannot drift apart (a cell is a whole number of art pixels).
+function ArcadeLayout.snakeWall(fieldW: number): number
+	local wall = Config.ArcadeHud.SnakeWall
+	return wall.BlockPx * math.max(1, math.floor(fieldW / wall.PerPx + 0.5))
+end
+
 -- The field of a grown layout: the largest field of the minimum's own shape that fits `availW` x `availH` px, on the 3 px grid (the games
 -- fit their art to the field, so a bigger field is the same game drawn larger); never smaller than the minimum (`minW` x `minH`).
 -- Snake's grid is drawn a whole number of art pixels per cell (the largest such cell that fits), so its pixels stay square.
@@ -227,14 +232,15 @@ function ArcadeLayout.grow(gameType: string, minW: number, minH: number, availW:
 		return minW, minH
 	end
 	if gameType == "Snake" then
-		-- Snake draws a wall of 12 px per 300 px of field (rounded, at least one block) and derives its cell from what is left
+		-- Snake draws a wall (ArcadeLayout.snakeWall) and derives its cell from what is left
+		local wallPx = Config.ArcadeHud.SnakeWall.BlockPx
 		local limit = math.floor(math.min(availW, availH) / AP) * AP
 		local n = Config.Snake.GridSize
 		local cell = math.floor(limit / n / AP) * AP
 		while cell >= AP do
 			for blocks = 1, 6 do
-				local field = n * cell + 2 * 12 * blocks
-				if field <= limit and field >= minW and math.max(1, math.floor(field / 300 + 0.5)) == blocks then
+				local field = n * cell + 2 * wallPx * blocks
+				if field <= limit and field >= minW and ArcadeLayout.snakeWall(field) == wallPx * blocks then
 					return field, field
 				end
 			end
@@ -477,6 +483,7 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 		rects = rects,
 		by = by_name,
 		screenShare = screen.w * screen.h / (safe.w * safe.h),
+		fieldFill = ArcadeLayout.fieldFill(field, screen),
 	}
 end
 
@@ -499,6 +506,15 @@ function ArcadeLayout.bands(layout, title: string)
 		deck = inScreen(layout.deck),
 		pads = pads,
 	}
+end
+
+-- How much of the screen's SHORTER side the field spans (Daniel, 2026-11-07): the field's extent across that side over the side itself, so a
+-- field as wide as a phone held upright reads 1.0 and one as tall as a tablet held sideways reads its height over the screen's.
+function ArcadeLayout.fieldFill(field, screen): number
+	if screen.w <= screen.h then
+		return field.w / screen.w
+	end
+	return field.h / screen.h
 end
 
 function ArcadeLayout.intersects(a, b): boolean

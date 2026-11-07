@@ -24,6 +24,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Sim = require(Shared.Sim.Snake)
 local Config = require(Shared.Config)
 local ArcadePalette = require(Shared.ArcadePalette)
+local ArcadeLayout = require(Shared.ArcadeLayout)
 local GameCopy = require(Shared.GameCopy)
 local GameHud = require(script.Parent.Parent.GameHud)
 local UI = require(script.Parent.Parent.UI)
@@ -34,7 +35,6 @@ local SHEET = "rsnake"
 local FRUITS = { "apple", "orange", "cherry", "grape", "starFruit" } -- fruit changes as you eat: apple, orange, cherry, grape, star
 local GRACE = 0.45 -- fraction of a step during which a late turn still counts
 local PROGRESS_INTERVAL = 0.3
-local WALL = 12 -- px of one wall block (4 art pixels); a bigger field draws a thicker wall
 local T = Config.ArcadeHud.Tuning.Snake -- ChainSteps (a fruit eaten within this many steps of the last keeps the chain), SqueezeSeconds
 
 local KEYS = {
@@ -58,7 +58,7 @@ local bestFruit = 0
 return {
 	mount = function(shell: any, ctx: any)
 		local fieldW, fieldH = shell.layout.field.w, shell.layout.field.h
-		local wall = WALL * math.max(1, math.floor(fieldW / 300 + 0.5))
+		local wall = ArcadeLayout.snakeWall(fieldW) -- (shared with the layout, which sizes the field so the cells are whole art pixels)
 		local gridN = Config.Snake.GridSize
 		local cell = (math.min(fieldW, fieldH) - 2 * wall) / gridN
 		local originX = math.floor((fieldW - cell * gridN) / 2)

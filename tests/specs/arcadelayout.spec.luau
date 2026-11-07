@@ -362,4 +362,90 @@ return function(t)
 		local BrickHud = t.load("src/shared/BrickHud.luau")
 		t.check("Brick Buddies on the tablet leaves a column for each plaque", L.field.x - L.screen.x >= BrickHud.PlaqueW + 12)
 	end
+
+	-- The two measures Daniel set on 2026-11-07 (R-0033 criterion 9), computed by the layout for every game on every device:
+	--   (1) screenShare: the lit game screen (frame, strips, marquee, deck) over the game's ScreenGui, at least ScreenShareMin on all four devices;
+	--   (2) fieldFill: how much of the screen's SHORTER side the play field spans (the field's width on a screen held upright, its height on one
+	--       held sideways), at least FieldFillMin on the three grown devices (the phone sideways stays as designed) WHERE THE GAME ALLOWS.
+	-- Where a game cannot, ALLOW holds the reason and the number it reaches; the floor is that number rounded down, so the field cannot shrink
+	-- unseen, and an entry whose game now reaches FieldFillMin must be removed.
+	do
+		local FILL = H.FieldFillMin
+		local ALLOW = {
+			["BasketToss@wide"] = {
+				floor = 0.82,
+				why = "the field is 1.67 wide against a 1.39 screen: width-limited at 1326 of 1332 px, so 795 of 960 px tall (82.8%)",
+			},
+			["RunEscape@wide"] = {
+				floor = 0.77,
+				why = "the field is 1.78 wide against a 1.39 screen: width-limited at 1326 of 1332 px, so 744 of 960 px tall (77.5%)",
+			},
+			["MountainRacers@wide"] = {
+				floor = 0.82,
+				why = "the pad row (66 px) and the tournament chip's clear (66 px) come out of the height: 783 of 954 px (82.1%); pads beside the field would cost width (1080 x 675, 70%)",
+			},
+			["BrickBuddies@wide"] = {
+				floor = 0.84,
+				why = "the LEVEL and BRICKS plaques need a 126 px column each side (BrickHud.plaqueAt): width 1080, so 810 of 960 px (84.4%)",
+			},
+		}
+		-- the guard: nil when a cell is fine, else why not (a function, so the mutation below can run it on a halved field)
+		local function verdict(L, key)
+			if L.screenShare < H.ScreenShareMin then
+				return ("screen share %.3f is under %.2f"):format(L.screenShare, H.ScreenShareMin)
+			end
+			if L.mode == "short" then
+				return nil
+			end
+			local allow = ALLOW[key]
+			if L.fieldFill >= FILL then
+				return if allow then "reaches the target now: remove it from ALLOW" else nil
+			end
+			if allow and L.fieldFill >= allow.floor then
+				return nil
+			end
+			return ("field fill %.3f is under %.2f%s"):format(L.fieldFill, FILL, if allow then " (floor " .. allow.floor .. ")" else "")
+		end
+		for _, dev in DEVICES do
+			for _, game in Layout.games() do
+				local L = Layout.compute(game, dev.safe)
+				local key = game .. "@" .. dev.mode
+				local why = verdict(L, key)
+				t.check(
+					("%s on %s: screen share %.3f, field fill %.3f%s%s"):format(
+						game,
+						dev.name,
+						L.screenShare,
+						L.fieldFill,
+						if ALLOW[key] and L.mode ~= "short" then " (allowed: " .. ALLOW[key].why .. ")" else "",
+						if why then " FAIL: " .. why else ""
+					),
+					why == nil
+				)
+				-- the mutation: the same cell with the field halved must fail the guard (so the guard is not vacuous)
+				if L.mode ~= "short" and not L.fullBleed then
+					local halved = table.clone(L)
+					halved.field = { x = L.field.x, y = L.field.y, w = L.field.w / 2, h = L.field.h / 2 }
+					halved.fieldFill = Layout.fieldFill(halved.field, halved.screen)
+					t.check(game .. " on " .. dev.name .. ": a halved field fails the guard", verdict(halved, key) ~= nil)
+				end
+			end
+		end
+		-- every allow-list entry names a real cell that is under the target
+		for key in ALLOW do
+			local game, mode = string.match(key, "^(%w+)@(%w+)$")
+			local seen = false
+			for _, dev in DEVICES do
+				if dev.mode == mode and Layout.compute(game, dev.safe).fieldFill < FILL then
+					seen = true
+				end
+			end
+			t.check("the allow-list entry " .. key .. " is a real cell under the target", seen)
+		end
+		-- Snake's wall is one shared rule: the layout and the game read it from ArcadeLayout.snakeWall
+		t.equal("Snake's wall is 12 px at 300 px of field", Layout.snakeWall(300), 12)
+		t.equal("Snake's wall is 36 px at 882 px of field", Layout.snakeWall(882), 36)
+		local snakeSource = require("@lune/fs").readFile("src/client/Games/Snake.luau")
+		t.check("Games/Snake.luau reads the wall from ArcadeLayout.snakeWall", string.find(snakeSource, "ArcadeLayout.snakeWall(fieldW)", 1, true) ~= nil)
+	end
 end

@@ -1053,6 +1053,14 @@ Config.ArcadeHud = {
 	ChipMinW = 90, -- the tournament chip's slot in the top strip: narrower than this and no chip shows while the game is open
 	ChipMaxW = 156,
 	ChipFieldGap = 30, -- the chip stays this far from the field: Basket Toss's rim hangs 26 px out of its field
+	-- The grown layouts (card arcade-polish-fieldsize; shared/ArcadeLayout, docs/ui/arcade-hud-juice.md section 9). Presentation only.
+	Tall = { W = 1032, H = 1317, Ratio = 1.12 }, -- the portrait tablet's design (1375 less the 58 px top bar), and how much taller than wide a wide screen is upright
+	PadRow = 66, -- a pad row under the field: the pad (60) and 6 px
+	Edge = 3, -- the bevel that rims a field is drawn this far outside it: the field keeps this clear of the screen's edge
+	BandMin = 60, -- a marquee or deck is drawn only where the room above or below the field is this tall or more
+	ScreenShareMin = 0.85, -- Daniel, 2026-11-07: the lit game screen is at least this share of the view (the game's ScreenGui) on every device
+	FieldFillMin = 0.85, -- and the play field spans at least this share of the screen's shorter side, where the game allows (shared/ArcadeLayout.fieldFill)
+	SnakeWall = { BlockPx = 12, PerPx = 300 }, -- Snake's wall: one block of BlockPx per PerPx of field (rounded, at least one); Snake and ArcadeLayout.grow both read it
 	Gap = 9, -- between elements in a strip, and the least gap between any two elements
 	Inset = 6, -- a strip's padding
 	TextY = 9, -- icons and digits start this far below a strip's top

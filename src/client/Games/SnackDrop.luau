@@ -244,6 +244,48 @@ return {
 		tiled(0, 0, fieldW, wallBottom, false)
 		tiled(0, wallBottom, fieldW, fieldH - wallBottom, true)
 
+		-- The snack counter: on a tall screen the arena (fitted by its width) leaves a floor a few hundred px tall under it. Wooden shelves of
+		-- the game's own snacks fill it, above the move keycap's row; one row per 60 px of room, three at most. Pictures only.
+		do
+			local _, frontY = Billboard.project(cam, 0, 0, C.HalfDepth + 3)
+			local pad = layout.by.PadL
+			local top = math.floor(((frontY or 0) + viewY + 36) / 3) * 3
+			local bottom = (if pad then pad.y - layout.field.y else fieldH - Config.ArcadeHud.Bar) - 12
+			local rows = math.min(3, (bottom - top) // 60)
+			local snacks = { "donut", "cupcake", "cookie", "pizza", "icecream" }
+			local count = (fieldW - 24) // 54
+			local x0 = math.floor((fieldW - count * 54 + 30) / 6) * 3
+			for row = 0, rows - 1 do
+				local y = math.floor((top + row * (bottom - top) / rows) / 3) * 3
+				UI.make("Frame", {
+					Name = "Shelf",
+					BackgroundColor3 = P.Brown,
+					BorderSizePixel = 0,
+					Position = UDim2.fromOffset(12, y + 24),
+					Size = UDim2.fromOffset(fieldW - 24, 12),
+					ZIndex = 2,
+					Parent = field,
+				})
+				UI.make("Frame", {
+					Name = "ShelfLip",
+					BackgroundColor3 = P.mix("Brown", "Paper", 0.3),
+					BorderSizePixel = 0,
+					Position = UDim2.fromOffset(12, y + 24),
+					Size = UDim2.fromOffset(fieldW - 24, 3),
+					ZIndex = 2,
+					Parent = field,
+				})
+				for i = 0, count - 1 do
+					GameHud.sprite(
+						field,
+						SHEET,
+						snacks[(i + row) % #snacks + 1],
+						{ Name = "ShelfSnack", Position = UDim2.fromOffset(x0 + i * 54, y), ZIndex = 2 }
+					)
+				end
+			end
+		end
+
 		local view = UI.make("ViewportFrame", {
 			Name = "Arena",
 			BackgroundTransparency = 1,
