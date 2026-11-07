@@ -54,3 +54,35 @@ Lane: UI (Fix, short form) · Risk: normal · Trends brief: current (review by 2
 | Snack Drop backdrop on tall screen, arena not seen | Studio capture failed | same | Studio capture 401x778 and 1032x1375 in a real flow |
 | Re-judge A5, A6, A8 on the captures | not run | same | Haiku re-judge, banner open and closed |
 | Move TALL/PAD/EDGE constants to Config; share the Snake wall rule | convention | src/shared/ArcadeLayout.luau | spec parity check |
+
+## Re-review (pass 1 of 2), fix commit 810b36e on top of 4e28f36
+Verdict: pass with one open question for the PO/Daniel (see N1). Tests: `replaycontract` 77, `arcadescore`+`arcadescore3d` 368 and 99, `arcadelayout` 1963, `arcadescreens` 547, all 0 failed.
+
+| Previous finding | Status | Where |
+|---|---|---|
+| Blocker: criterion unmeasured / field vs glass | fixed: Daniel's decision recorded; `ArcadeLayout.compute` returns `screenShare` and `fieldFill`; both asserted per game per device | `ArcadeLayout.luau` (fieldFill ~511, compute ~486); `arcadelayout.spec` F3 block |
+| Major: pack table not reproducible from spec | fixed: spec check names print both numbers per cell; allow-list has reason and floor; stale entry must be removed | spec `verdict`/`ALLOW` |
+| Major: "no empty band" row marked pass | fixed: pack criterion and Test plan row marked open (Studio and re-judge) | pack lines 60, 87 |
+| Minor: constants not in Config | fixed: `Config.ArcadeHud.Tall, PadRow, Edge, BandMin, ScreenShareMin, FieldFillMin, SnakeWall` | `Config.luau` ~1056-1063 |
+| Minor: Snake wall rule duplicated | fixed: `ArcadeLayout.snakeWall` is read by `Games/Snake.luau` and `grow`; spec checks the source string and values (12 at 300, 36 at 882) | `ArcadeLayout.luau` ~219; `Snake.luau:61` |
+
+Mutation: spec halves the field per grown cell (guard must fail); `screenShare` below min fails the same verdict. Both are inside the guard function, so they run on every test pass.
+
+Visual scale only: `git diff 4e28f36 810b36e -- src/shared/Sim src/server tests/specs/replaycontract.spec.luau` is empty. `src/client/Games` changed in two files: `Snake.luau` (the `WALL` constant replaced by `ArcadeLayout.snakeWall(fieldW)`, identical formula 12 * max(1, round(fieldW/300)); no input, send, seed or score line touched) and `SnackDrop.luau` (+42 lines of Frame/sprite decoration inside `field`, nothing on input).
+
+New findings
+| Sev | Where | Problem | Fix |
+|---|---|---|---|
+| Minor (N1, decision call) | spec `verdict`: `if L.mode == "short" then return nil` | The 750x381 phone-sideways cells are exempt from the fill check. Run and Escape reads 82.5 percent there and is on no allow-list (Basket Toss 87.4, Racers 93.1 pass). Daniel's decision wording covers every device; the pack states "no fill target there". | Daniel/PO confirm 750x381 is exempt, or add RunEscape@short to ALLOW with its reason (1.78-wide field on a 1.39-wide-less screen, designed field kept). |
+| Minor (N2) | SnackDrop.luau shelves, ~247-283 | Up to 3 rows x (2 frames + ~18-24 snack images) = about 60-80 extra instances on tall screens. `arcadescreens` counts the stage's own ops, not SnackDrop's own mount, so StageBudget (600) is not asserted for it. All are parented to `field`, so they are destroyed with the screen; no connections, tweens or tasks, no per-frame work. | Add a one-off count to the Studio audit, or a spec bound (rows <= 3, count <= 24). |
+
+Pack table vs spec: the pack's per-cell numbers (screen/fill) are the output of the same `compute`; the four allow-list floors (0.82, 0.77, 0.82, 0.84) sit just below the pack's 82.8, 77.5, 82.1, 84.4. They match. The pack claims Snake 87.2 (tablet) which passes without an allow entry. "No empty band" row is open for Studio and re-judge.
+
+Unverified (needs Studio): this Studio cannot render ViewportFrames, so the 3D arena is in no capture. For Mountain Racers and Snack Drop that leaves unseen: the arena itself on the tall layouts, whether the Snack Drop shelves sit clear of the arena's front edge (they are placed from `Billboard.project(cam, 0, 0, HalfDepth+3)`), the empty-band re-judge on those two, and the real look of the field fill. Also not run by me: the re-judge, `uicheck`, ui-reviewer contact sheet.
+
+Outstanding items
+| Item | Why not closed | Pack path | Check that closes it |
+|---|---|---|---|
+| Re-judge A6/A8 and real Snack Drop and Racers capture on 401x778 and 1032x1375 | ViewportFrame not rendered in this Studio | docs/cards/arcade-polish-fieldsize.md | Studio capture on a ViewportFrame-capable build, Haiku re-judge |
+| 750x381 fill exemption (Run and Escape 82.5) | decision wording | same | PO note in ledger R-0033 |
+| Snack Drop shelf instance count | not asserted | same | Studio count or spec bound |
