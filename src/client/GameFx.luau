@@ -132,6 +132,7 @@ function GameFx.pop(parent: GuiObject, text: string, at: Vector2, tint: Color3?)
 		ZIndex = 40,
 		Parent = parent,
 	})
+	holder:SetAttribute("IntendedOverlap", "scoring pop: the digits rise over the play for a moment")
 	local digits = GameHud.digits(holder, 0, 0, chars, tint or ArcadePalette.Sun)
 	for _, d in digits.slots do
 		d.ZIndex = 41
@@ -152,6 +153,7 @@ end
 -- reduced motion).
 function GameFx.burst(parent: GuiObject, at: Vector2)
 	local burst = GameHud.sprite(parent, "rhud", "burst", { Name = "Burst", ZIndex = 39 })
+	burst:SetAttribute("IntendedOverlap", "scoring burst: shown over the play for a moment")
 	burst.Position = UDim2.fromOffset(math.floor((at.X - 31) / 3) * 3, math.floor((at.Y - 31) / 3) * 3)
 	task.delay(Config.ArcadeHud.PopSeconds / 3, function()
 		if burst:IsDescendantOf(game) then
@@ -182,6 +184,7 @@ function GameFx.word(parent: GuiObject, word: string, at: Vector2, color: Color3
 		ZIndex = 42,
 		Parent = parent,
 	})
+	holder:SetAttribute("IntendedOverlap", "callout word: a ribbon over the play for a moment")
 	GameHud.image9(holder, "ribbon", { x = 0, y = 0, w = w, h = h }, { ZIndex = 42, ImageColor3 = color or ArcadePalette.Cyan })
 	local label = GameHud.text(holder, word, { x = 0, y = 3, w = w, h = h - 6 }, ArcadePalette.Paper, "Center")
 	label.front.ZIndex, label.shadow.ZIndex = 44, 43
