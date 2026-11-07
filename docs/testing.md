@@ -34,7 +34,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L5 | not yet |
 | L6 | `docs/launch-checklist.md` |
 
-`scripts/check.sh` (L0 and L1) runs before every commit through the commit hook. The Lune suite has a time budget of 90 seconds (`Testkit.SUITE_BUDGET_SECONDS`); the run fails if it goes over, and the summary lists the fifteen slowest specs. The budget is wall-clock time and the suite is single-threaded: on a quiet machine it takes about 45 s, but when several sessions run `scripts/check.sh` at once it can double, so keep new specs cheap (a bounding-box test before a polygon test, 50 to 100 seeds in a `forSeeds` loop rather than 1,000).
+`scripts/check.sh` (L0 and L1) runs before every commit through the commit hook. The Lune suite has a time budget of 90 seconds (`Testkit.SUITE_BUDGET_SECONDS`); the run fails if it goes over, and the summary lists the fifteen slowest specs. The budget is wall-clock time. `lune run tests/run` runs the files in parallel (6 child processes, `lune run tests/run --worker <file>`, heaviest first; `--jobs N` changes the count, `--serial` runs them one by one in one process, which is what to use when debugging a spec's own output). Parallel the suite takes about 11 s; serial it takes 45 to 100 s depending on machine load, so the serial time is the real cost of the specs. Keep new specs cheap (a bounding-box test before a polygon test, 50 to 100 seeds in a `forSeeds` loop rather than 1,000).
 
 ## How to add a test (L1)
 

@@ -243,9 +243,13 @@ export type Options = {
 	layer: string?,
 	seed: number?,
 	budget: number?,
+	serial: boolean?,
+	jobs: number?,
+	worker: string?,
 }
 
--- Command line: `[filter] [--tag name] [--layer L1] [--seed N] [--budget seconds]`.
+-- Command line: `[filter] [--tag name] [--layer L1] [--seed N] [--budget seconds] [--serial] [--jobs N]`.
+-- (`--worker <file name>` is internal: the parallel runner runs one test file per child process.)
 -- Returns the options, or nil and a message.
 function Testkit.parseArgs(args: { string }): (Options?, string?)
 	local opts: Options = {}
@@ -272,13 +276,22 @@ function Testkit.parseArgs(args: { string }): (Options?, string?)
 				return nil, "--layer needs a name such as L1"
 			end
 			opts.layer = string.upper(layer)
-		elseif name == "--seed" or name == "--budget" then
+		elseif name == "--serial" then
+			opts.serial = true
+		elseif name == "--worker" then
+			opts.worker = value()
+			if not opts.worker then
+				return nil, "--worker needs a file name"
+			end
+		elseif name == "--seed" or name == "--budget" or name == "--jobs" then
 			local number = tonumber(value())
 			if not number then
 				return nil, name .. " needs a number"
 			end
 			if name == "--seed" then
 				opts.seed = math.floor(number)
+			elseif name == "--jobs" then
+				opts.jobs = math.max(1, math.floor(number))
 			else
 				opts.budget = number
 			end
