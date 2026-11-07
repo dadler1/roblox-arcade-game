@@ -5,8 +5,12 @@
 -- it (about 90 percent of the view), the FIELD the game draws into, the thin STRIPS (frame tabs) with their stat slots, the Leave
 -- keycap, the pad keycaps, and the intro card. Nothing here touches the engine, so Lune tests it (tests/specs/arcadelayout.spec).
 --
--- Grid: one art pixel (AP) is 3 px and every position and size inside the screen is a multiple of it. Three devices are designed:
--- phone held sideways (750 x 323 safe), phone upright (401 x 720) and tablet (1375 x 974).
+-- Grid: one art pixel (AP) is 3 px and every position and size inside the screen is a multiple of it. Four devices are designed:
+-- phone held sideways (750 x 323 safe), phone upright (401 x 720), tablet (1375 x 974) and tablet upright (1032 x 1317). The safe
+-- area is the viewport less Roblox's 58 px top bar. A screen taller or wider than a design (`designFor`) gets a design of its own
+-- size, never the landscape image scaled (card arcade-polish-fieldsize, finding F3): the field grows to the largest size of the
+-- same shape that fits (a whole number of cells for Snake), and the room it leaves above and below is a MARQUEE (the station's
+-- sign) and a DECK (its controls), drawn by shared/ArcadeScenery, never empty floor.
 --
 -- Decisions the build fixes against the mockup (docs/reviews/arcade-retro-judge-4.md):
 --   * Leave X (33 x 33, hit area 45 x 45) never sits on the play surface: it always has its own tab or the right end of the bar.
@@ -19,6 +23,9 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local GameLayout = require(game.ReplicatedStorage.Shared.GameLayout)
 
+local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
+local BrickHud = require(game.ReplicatedStorage.Shared.BrickHud)
+
 local ArcadeLayout = {}
 
 local AP = Config.ArcadeHud.AP
@@ -28,6 +35,15 @@ local KEYHIT = Config.ArcadeHud.KeyHit
 local GAP = Config.ArcadeHud.Gap
 local INSET = Config.ArcadeHud.Inset
 local TEXTY = Config.ArcadeHud.TextY
+
+-- Presentation constants of the grown layouts (card arcade-polish-fieldsize).
+local TALL_W = 1032 -- the portrait tablet's design width (a design is never narrower than this on a tall wide screen)
+local TALL_H = 1317 -- and its design height (1375 less the 58 px top bar)
+local TALL_RATIO = 1.12 -- a wide screen this much taller than it is wide is upright
+local TOP_CLEAR = 3 + KEY + Config.ArcadeHud.ChipFieldGap -- the field starts this far below the screen's top: the tournament chip fits above it
+local PAD_ROW = 66 -- a pad row under the field: the pad (60) and 6 px
+local EDGE = 3 -- the bevel that rims a field is drawn this far outside it: the field keeps this clear of the screen's edge
+local BAND_MIN = 60 -- a band (marquee or deck) is drawn only where the room above or below the field is this tall or more
 
 -- Each game: the station frame, the stat slots of its strips, its pads, and whether its field is the whole screen.
 -- A slot is { key, icon, digits }: `digits` is the most characters it ever shows (the strip is sized for it, so nothing shifts).
@@ -102,8 +118,39 @@ function ArcadeLayout.fieldSize(gameType: string, mode: string): (number?, numbe
 	if not row then
 		return nil
 	end
-	local size = row[mode]
+	local size = row[if mode == "tall" then "narrow" else mode] -- the upright tablet starts from the phone upright's shape and grows
 	return math.floor(size[1] / AP) * AP, math.floor(size[2] / AP) * AP
+end
+
+-- The layout mode of a safe area: GameLayout's short, narrow and wide, plus "tall" (a wide screen held upright, 1032 x 1317).
+function ArcadeLayout.modeOf(safe): string
+	local mode = GameLayout.mode(safe)
+	if mode == "wide" and safe.h > safe.w * TALL_RATIO then
+		return "tall"
+	end
+	return mode
+end
+
+-- The design size an arcade stage is drawn for on a viewport (the game's ScreenGui) of w x h px, and the UIScale that fits it: a phone
+-- held sideways keeps the one design (750 x 323, scaled to fit); every other screen gets a design as tall as the screen is (the phone
+-- upright 401 wide, the tablet 1375 wide, the tablet upright 1032 wide), so a taller phone or an iPad gets a layout of its own shape.
+function ArcadeLayout.designFor(w: number, h: number): ({ w: number, h: number }, number)
+	local designs = Config.GameShell.Design
+	local mode = GameLayout.mode({ w = w, h = h })
+	if mode == "short" then
+		local d = designs.short
+		return { w = d.X, h = d.Y }, math.clamp(math.min(w / d.X, h / d.Y), Config.GameShell.MinScale, Config.GameShell.MaxScale)
+	end
+	local base
+	if mode == "narrow" then
+		base = designs.narrow
+	elseif h > w * TALL_RATIO then
+		base = { X = TALL_W, Y = TALL_H }
+	else
+		base = designs.wide
+	end
+	local scale = math.clamp(math.min(w / base.X, h / base.Y), Config.GameShell.MinScale, Config.GameShell.MaxScale)
+	return { w = math.floor(w / scale), h = math.floor(h / scale) }, scale
 end
 
 function ArcadeLayout.games(): { string }
@@ -139,7 +186,7 @@ type Rect = { name: string, x: number, y: number, w: number, h: number, kind: st
 local function device(mode: string, safe, kind: string)
 	local f = FRAMES[kind]
 	local W, H = safe.w, safe.h
-	if mode == "narrow" then
+	if mode == "narrow" or mode == "tall" then
 		local tall = f.tall
 		local cw, ch = math.floor(W / AP), math.floor(H / AP)
 		local ox = math.floor((W - cw * AP) / 2) + 2 * AP
@@ -171,12 +218,39 @@ function ArcadeLayout.hitSize(scale: number?): number
 	return math.max(KEYHIT, math.ceil(Config.UIKit.MinTap / s))
 end
 
+-- The field of a grown layout: the largest field of the minimum's own shape that fits `availW` x `availH` px, on the 3 px grid (the games
+-- fit their art to the field, so a bigger field is the same game drawn larger); never smaller than the minimum (`minW` x `minH`).
+-- Snake's grid is drawn a whole number of art pixels per cell (the largest such cell that fits), so its pixels stay square.
+function ArcadeLayout.grow(gameType: string, minW: number, minH: number, availW: number, availH: number): (number, number)
+	local k = math.min(availW / minW, availH / minH)
+	if k <= 1 then
+		return minW, minH
+	end
+	if gameType == "Snake" then
+		-- Snake draws a wall of 12 px per 300 px of field (rounded, at least one block) and derives its cell from what is left
+		local limit = math.floor(math.min(availW, availH) / AP) * AP
+		local n = Config.Snake.GridSize
+		local cell = math.floor(limit / n / AP) * AP
+		while cell >= AP do
+			for blocks = 1, 6 do
+				local field = n * cell + 2 * 12 * blocks
+				if field <= limit and field >= minW and math.max(1, math.floor(field / 300 + 0.5)) == blocks then
+					return field, field
+				end
+			end
+			cell -= AP
+		end
+		return minW, minH
+	end
+	return math.floor(minW * k / AP) * AP, math.floor(minH * k / AP) * AP
+end
+
 -- Everything for one game on one safe area ({ w, h } in px). Rectangles are in px from the safe area's top-left. `scale`: the stage's
 -- UIScale, so the Leave hit area stays at least MinTap px on the screen (default 1).
 function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	local g = GAMES[gameType]
 	assert(g, "ArcadeLayout: unknown game " .. tostring(gameType))
-	local mode = GameLayout.mode(safe)
+	local mode = ArcadeLayout.modeOf(safe)
 	local dev = device(mode, safe, g.frame)
 	local screen = dev.screen
 	local sw, sh = screen.w, screen.h
@@ -192,6 +266,7 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	local fw, fh = ArcadeLayout.fieldSize(gameType, mode)
 	local pads = g.pads or {}
 	local hasPad = #pads > 0
+	local grown = mode ~= "short" -- the phone held sideways is the binding layout and keeps its designed fields
 	local fx, fy
 	local topFull, botFull
 	local safeTop = 0
@@ -199,6 +274,18 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 		fw, fh, fx, fy = sw, sh, 0, 0
 		topFull, botFull = true, false
 		safeTop = BAR
+	elseif grown then
+		-- Bars clear above and below (tabs games too), the pad row under the field, the field the largest of its own shape that fits
+		-- (the tournament chip's row above it: TOP_CLEAR), centred in what is left. Room beyond it is the marquee and the deck.
+		local reserve = if hasPad then PAD_ROW else 0
+		-- Brick Buddies' LEVEL and BRICKS plaques sit in side columns on a wide landscape screen (BrickHud.plaqueAt): the field leaves them room
+		local columns = if gameType == "BrickBuddies" and mode == "wide" then BrickHud.PlaqueW + 12 else 0
+		local availW = sw - 2 * math.max(EDGE, columns)
+		local availH = sh - BAR - reserve - TOP_CLEAR
+		fw, fh = ArcadeLayout.grow(gameType, fw, fh, availW, availH)
+		fx = math.floor((sw - fw) / (2 * AP)) * AP
+		fy = TOP_CLEAR + math.floor((availH - fh) / (2 * AP)) * AP
+		topFull, botFull = not g.tabs, not g.tabs
 	else
 		fw, fh = math.min(fw, sw), math.min(fh, sh)
 		fx = math.floor((sw - fw) / (2 * AP)) * AP
@@ -286,8 +373,8 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	-- pads: on the stage beside the field, or under it in a portrait column, or at the edge of a full-bleed field
 	local padList = {}
 	if hasPad then
-		local padsBeside = (not g.full) and (sw - fw) / 2 >= 123
-		local py = sh - BAR - (if padsBeside then 84 elseif g.full then 72 else 66)
+		local padsBeside = (not g.full) and not grown and (sw - fw) / 2 >= 123
+		local py = sh - BAR - (if padsBeside then 84 elseif g.full then 72 else PAD_ROW)
 		for _, p in pads do
 			local px = if p[2] == "L" then Config.ArcadeHud.PadInset else sw - Config.ArcadeHud.PadInset - Config.ArcadeHud.PadW
 			local r = add(p[1], px, py, Config.ArcadeHud.PadW, Config.ArcadeHud.PadH, "pad", nil)
@@ -302,6 +389,19 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	local intro = add("Intro", math.floor((sw - iw) / (2 * AP)) * AP, math.floor((sh - ih) / (2 * AP)) * AP, iw, ih, "layer")
 	local flashW = math.min(sw - 2 * INSET, 12 * 24 + 4 * AP)
 	local flash = add("Flash", math.floor((sw - flashW) / (2 * AP)) * AP, fy + math.floor(fh / (3 * AP)) * AP, flashW, 12 * AP, "layer")
+
+	-- The marquee (the station's sign) above the field and the deck (its controls, with the pads on it) under it: the room a grown layout
+	-- leaves is drawn as station, never empty floor. Rectangles in screen coordinates like the rest; nil where the room is under BAND_MIN.
+	local marquee, deck
+	if grown and not g.full then
+		local top0, bottom1 = BAR, sh - BAR
+		if fy - top0 >= BAND_MIN then
+			marquee = { x = ox, y = oy + top0, w = sw, h = fy - top0 }
+		end
+		if bottom1 - (fy + fh) >= BAND_MIN then
+			deck = { x = ox, y = oy + fy + fh, w = sw, h = bottom1 - (fy + fh) }
+		end
+	end
 
 	-- The tournament chip's slot: where the Aura Tournament banner shrinks to while a game is open, so it never lies on the play. It is
 	-- the widest free stretch, right-aligned, of the top strip's row (beside the stats and the Leave hit), else of the row just under
@@ -369,12 +469,35 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 		slots = slots,
 		leave = leave,
 		chip = chip,
+		marquee = marquee,
+		deck = deck,
 		pads = padList,
 		intro = intro,
 		flash = flash,
 		rects = rects,
 		by = by_name,
 		screenShare = screen.w * screen.h / (safe.w * safe.h),
+	}
+end
+
+-- What ArcadeScenery draws into the room round the field: the frame kind, the game's identity colour, its title, the marquee and the deck
+-- and the pads on it, all in px from the screen's corner (ArcadeScenery's header). `layout` is a `compute` result.
+function ArcadeLayout.bands(layout, title: string)
+	local screen = layout.screen
+	local function inScreen(r)
+		return r and { x = r.x - screen.x, y = r.y - screen.y, w = r.w, h = r.h }
+	end
+	local pads = {}
+	for _, pad in layout.pads do
+		table.insert(pads, inScreen(pad))
+	end
+	return {
+		kind = layout.frameKind,
+		identity = ArcadePalette.Identity[layout.gameType] or "Cyan",
+		title = string.upper(title),
+		marquee = inScreen(layout.marquee),
+		deck = inScreen(layout.deck),
+		pads = pads,
 	}
 end
 

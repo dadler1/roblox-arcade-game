@@ -31,15 +31,18 @@ local function sizeOf(sheet: string, name: string): (number, number)
 end
 
 -- Builds the stage of `gameType` into `parent` (a frame the size of the screen; it should clip). `field` is the field's rectangle in the
--- screen's pixels. The plan (shared/ArcadeScenery.plan) skips tiles hidden under the opaque field and tiles each region with one image,
+-- screen's pixels; `bands` (optional) is the marquee, deck, title and kind of ArcadeScenery's header, also in the screen's pixels. The plan (shared/ArcadeScenery.plan) skips tiles hidden under the opaque field and tiles each region with one image,
 -- so a large screen makes hundreds of instances, not thousands. Returns the number of instances made.
-function ArcadeStage.build(parent: Frame, gameType: string, field: any): number
-	local plan = ArcadeScenery.plan(gameType, parent.Size.X.Offset, parent.Size.Y.Offset, field, sizeOf)
+function ArcadeStage.build(parent: Frame, gameType: string, field: any, bands: any?): number
+	local plan = ArcadeScenery.plan(gameType, parent.Size.X.Offset, parent.Size.Y.Offset, field, sizeOf, bands)
 	local made = 0
 	for _, op in plan do
 		if op.op == "rect" then
 			block(parent, colorOf(op.color), op.x, op.y, op.w, op.h)
 			made += 1
+		elseif op.op == "text" then
+			GameHud.text(parent, op.text, { x = op.x, y = op.y, w = op.w, h = op.h }, colorOf(op.color), "Center")
+			made += 2
 		elseif op.op == "sprite" then
 			GameHud.sprite(parent, op.sheet, op.name, { Position = UDim2.fromOffset(op.x, op.y), ZIndex = 1 })
 			made += 1

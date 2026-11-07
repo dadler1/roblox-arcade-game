@@ -15,6 +15,7 @@ return function(t)
 		{ name = "phone sideways", safe = { w = 750, h = 323 }, mode = "short", minShare = 0.88 },
 		{ name = "phone upright", safe = { w = 401, h = 720 }, mode = "narrow", minShare = 0.88 },
 		{ name = "tablet", safe = { w = 1375, h = 974 }, mode = "wide", minShare = 0.92 },
+		{ name = "tablet upright", safe = { w = 1032, h = 1317 }, mode = "tall", minShare = 0.92 },
 	}
 
 	local function inside(inner, outer)
@@ -41,7 +42,7 @@ return function(t)
 			local tag = ("%s on %s: "):format(game, dev.name)
 			local L = Layout.compute(game, dev.safe)
 			t.equal(tag .. "the mode", L.mode, dev.mode)
-			t.check(tag .. "the screen is " .. dev.minShare * 100 .. " percent of the view or more", L.screenShare >= dev.minShare and L.screenShare <= 0.97)
+			t.check(tag .. "the screen is " .. dev.minShare * 100 .. " percent of the view or more", L.screenShare >= dev.minShare and L.screenShare <= 0.985)
 			t.check(
 				tag .. "the screen is inside the safe area",
 				L.screen.x >= 0 and L.screen.y >= 0 and L.screen.x + L.screen.w <= dev.safe.w and L.screen.y + L.screen.h <= dev.safe.h
@@ -59,7 +60,7 @@ return function(t)
 			-- the play field keeps the card pack's minimum to within the grid rounding
 			local min = GameLayout.MinPlay[game]
 			if min then
-				local want = min[dev.mode]
+				local want = min[if dev.mode == "tall" then "narrow" else dev.mode]
 				t.check(
 					tag .. "the field keeps the play minimum (to the grid)",
 					L.field.w >= want[1] - 2 and L.field.h >= want[2] - 2 or L.field.w == L.screen.w
@@ -256,5 +257,109 @@ return function(t)
 	for _, game in Layout.games() do
 		local L = Layout.compute(game, { w = 750, h = 323 })
 		t.equal(game .. ": a streak slot exists exactly where Config names the game", L.by["Stat:streak"] ~= nil, Config.ArcadeHud.Streak.Games[game] == true)
+	end
+
+	-- F3 (arcade-polish-fieldsize): a screen of any shape gets a design of its own, never the landscape image scaled.
+	local function design(w: number, h: number)
+		local d, scale = Layout.designFor(w, h)
+		return d.w, d.h, scale
+	end
+	local dw, dh, ds = design(750, 323)
+	t.check("phone sideways keeps its one design (750 x 323 at scale 1)", dw == 750 and dh == 323 and ds == 1)
+	dw, dh, ds = design(401, 720)
+	t.check("phone upright 401 x 720 is its own design at scale 1", dw == 401 and dh == 720 and ds == 1)
+	dw, dh, ds = design(1375, 974)
+	t.check("tablet 1375 x 974 is its own design at scale 1", dw == 1375 and dh == 974 and ds == 1)
+	dw, dh, ds = design(1032, 1317)
+	t.check("tablet upright 1032 x 1317 is its own design at scale 1 (not the landscape image at 0.75)", dw == 1032 and dh == 1317 and ds == 1)
+	dw, dh, ds = design(412, 857)
+	t.check(
+		"a taller phone (412 x 857) keeps the 401 wide design and gets a taller one",
+		dw >= 401 and dh > 720 and math.abs(dw * ds - 412) < 1 and math.abs(dh * ds - 857) < 1
+	)
+	dw, dh, ds = design(768, 966)
+	t.check(
+		"an iPad upright (768 x 966) is a tall design scaled to fit, filling the view",
+		Layout.modeOf({ w = dw, h = dh }) == "tall" and math.abs(dw * ds - 768) < 1 and math.abs(dh * ds - 966) < 1
+	)
+	dw, dh, ds = design(1024, 768)
+	t.check(
+		"a 1024 x 768 landscape tablet is a wide design scaled to fit, filling the view",
+		Layout.modeOf({ w = dw, h = dh }) == "wide" and ds < 1 and math.abs(dw * ds - 1024) < 1.5
+	)
+	-- (a screen too short for the design scales the design down rather than overflow it)
+	do
+		local d2, s2 = Layout.designFor(1920, 600)
+		t.check("a short wide window scales the design down to fit its height", d2.h * s2 <= 601 and s2 < 1 and Layout.modeOf(d2) ~= "short")
+	end
+	t.equal("a wide tall screen is the tall mode", Layout.modeOf({ w = 1032, h = 1317 }), "tall")
+	t.equal("a wide landscape screen is the wide mode", Layout.modeOf({ w = 1375, h = 974 }), "wide")
+	t.equal("a phone upright is the narrow mode (never tall)", Layout.modeOf({ w = 401, h = 1200 }), "narrow")
+
+	-- The field is the largest of its own shape that fits, on the grid, never under the play minimum, and the same shape as the minimum.
+	-- `FIELD_SHARE` is the table the card pack records: field and screen share of the safe area, per game and device.
+	local GROWN = { { 401, 720 }, { 1375, 974 }, { 1032, 1317 } }
+	for _, d in GROWN do
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, { w = d[1], h = d[2] })
+			local tag = ("%s %dx%d: "):format(game, d[1], d[2])
+			local minW, minH = Layout.fieldSize(game, L.mode)
+			if minW and not L.fullBleed then
+				t.check(tag .. "the field is never under the minimum", L.field.w >= minW and L.field.h >= minH)
+				t.check(tag .. "the field keeps the minimum's shape", math.abs(L.field.w / L.field.h - minW / minH) < 0.02)
+			end
+			if not L.fullBleed then
+				t.check(tag .. "the field starts clear of the tournament chip's row", L.field.y - L.screen.y >= 3 + H.Key + H.ChipFieldGap)
+				if L.mode ~= "narrow" then -- (the phone upright's field is the screen's width: its bevel hangs into the frame, as designed)
+					t.check(
+						tag .. "the field is within the screen with its bevel clear",
+						L.field.x - L.screen.x >= 3 and L.screen.x + L.screen.w - L.field.x - L.field.w >= 3
+					)
+				end
+			end
+			for _, band in { { "marquee", L.marquee }, { "deck", L.deck } } do
+				local r = band[2]
+				if r then
+					t.check(tag .. band[1] .. " is inside the screen", inside(r, L.screen))
+					t.check(tag .. band[1] .. " is off the field", not Layout.intersects(r, L.field))
+					t.check(
+						tag .. band[1] .. " is on the 3 px grid",
+						(r.x - L.screen.x) % 3 == 0 and (r.y - L.screen.y) % 3 == 0 and r.w % 3 == 0 and r.h % 3 == 0
+					)
+					t.check(tag .. band[1] .. " is at least 60 px tall", r.h >= 60)
+					for _, strip in L.strips do
+						t.check(tag .. band[1] .. " is off the strip " .. strip.name, not Layout.intersects(r, strip))
+					end
+				end
+			end
+			if L.deck then
+				for _, pad in L.pads do
+					t.check(tag .. pad.name .. " sits on the deck", inside(pad, L.deck))
+				end
+			end
+		end
+	end
+	-- Snake draws a whole number of art pixels per cell on a bigger screen (its wall is 12 px per 300 px of field, rounded).
+	for _, d in { { 1375, 974 }, { 1032, 1317 } } do
+		local L = Layout.compute("Snake", { w = d[1], h = d[2] })
+		local wall = 12 * math.max(1, math.floor(L.field.w / 300 + 0.5))
+		local cell = (L.field.w - 2 * wall) / Config.Snake.GridSize
+		t.equal(("Snake %dx%d: the field is square"):format(d[1], d[2]), L.field.w, L.field.h)
+		t.check(("Snake %dx%d: a cell is a whole number of 3 px art pixels (%s)"):format(d[1], d[2], tostring(cell)), cell % 3 == 0 and cell >= 21)
+	end
+	-- The phone upright and the tablet upright show the marquee and the deck for every game that has room (all but the full-bleed Snack Drop).
+	for _, d in { { 401, 720 }, { 1032, 1317 } } do
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, { w = d[1], h = d[2] })
+			if game ~= "SnackDrop" then
+				t.check(("%s %dx%d: has a marquee and a deck"):format(game, d[1], d[2]), L.marquee ~= nil and L.deck ~= nil)
+			end
+		end
+	end
+	-- Brick Buddies on a wide landscape tablet leaves the side columns its plaques hang in.
+	do
+		local L = Layout.compute("BrickBuddies", { w = 1375, h = 974 })
+		local BrickHud = t.load("src/shared/BrickHud.luau")
+		t.check("Brick Buddies on the tablet leaves a column for each plaque", L.field.x - L.screen.x >= BrickHud.PlaqueW + 12)
 	end
 end

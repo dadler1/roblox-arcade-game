@@ -8,6 +8,10 @@
 --   { op = "tile",   sheet, a, b?, x, y, w, h }      -- tiles of sprite `a` (checkered with `b` when given) over the rectangle
 --   { op = "sprite", sheet, name, x, y }             -- one sprite at its own size
 --   { op = "bevel",  color = <as rect>, x, y, w, h } -- the field's one-step edge: dark top and left, light bottom and right (outside)
+--   { op = "text",   text, color, x, y, w, h }       -- a word in the one arcade text size, centred in the rectangle (a marquee's title)
+-- The BANDS (card arcade-polish-fieldsize): a screen taller than its field gets a marquee above the field and a deck under it, drawn
+-- after the game's own scenery from `bands = { kind, identity, title, marquee?, deck?, pads? }` (rectangles in the screen's px; the art
+-- is at 1 art pixel = 3 px like everything else on an arcade screen).
 --
 -- A narrow field (under 85 percent of the screen width) always gets a stage; the field is the lit window in it.
 
@@ -239,12 +243,246 @@ function BUILD.SpellVolley(sw, sh, _f, ops: Ops)
 	end
 end
 
--- The stage of one game for a screen of sw x sh px with its field `f` ({ x, y, w, h } from the screen's corner).
-function ArcadeScenery.build(gameType: string, sw: number, sh: number, f): Ops
+-- The sprites each game's marquee shows in its row (names in its own sheet, art/games/retro_manifest.json), 24 px each unless noted.
+local HEROES = {
+	Snake = { sheet = "rsnake", names = { "headR", "apple", "orange", "cherry", "grape", "starFruit" } },
+	BasketToss = { sheet = "rtoss", names = { "ball", "ball", "ball", "ball", "ball", "ball" } },
+	RunEscape = { sheet = "rrunner", names = { "run1", "token1", "droneRed", "crusher", "doorOpen", "token2" } },
+	MountainRacers = { sheet = "rracers", names = { "carRed", "pine", "carCyan", "pine", "carLime", "pine" } },
+	BrickBuddies = { sheet = "rbricks", names = { "brickRed", "brickOrange", "brickYellow", "brickGreen", "brickCyan", "brickViolet" }, h = 12 },
+	SpellVolley = { sheet = "rbagel", names = { "bagel", "bagelSesame", "bagel", "bagelSesame", "bagel", "bagelSesame" } },
+}
+
+local PLAIN = { BrickBuddies = true }
+local TITLE_H = 36 -- the arcade text's line
+local BULB = 9
+
+local function bandOps(ops: Ops, gameType: string, bands)
+	local kind = bands.kind
+	local id = bands.identity or "Cyan"
+	local function rect(color, x: number, y: number, w: number, h: number)
+		if w > 0 and h > 0 then
+			table.insert(ops, { op = "rect", color = color, x = snap(x), y = snap(y), w = snap(w), h = snap(h) })
+		end
+	end
+	local function sprite(sheet: string, name: string, x: number, y: number)
+		table.insert(ops, { op = "sprite", sheet = sheet, name = name, x = snap(x), y = snap(y) })
+	end
+
+	-- A lit sign plate: the identity colour's border carries bulbs (every other one lit), the title sits in the dark inside.
+	local function plate(x: number, y: number, w: number, h: number, title: string)
+		rect(id, x, y, w, h)
+		rect("Void", x + BULB, y + BULB, w - 2 * BULB, h - 2 * BULB)
+		local i = 0
+		local bx = x
+		while bx + BULB <= x + w do
+			local name = if i % 2 == 0 then "bulbOn" else "bulbOff"
+			sprite("rhud", name, bx, y)
+			sprite("rhud", name, bx, y + h - BULB)
+			bx += 18
+			i += 1
+		end
+		table.insert(ops, { op = "text", text = title, color = id, x = x + BULB, y = y + BULB, w = w - 2 * BULB, h = h - 2 * BULB })
+	end
+
+	-- A row of the game's own sprites on a shelf, evenly spread across `w`.
+	local function heroRow(x: number, y: number, w: number, count: number, shelf: boolean?)
+		local hero = HEROES[gameType]
+		if not hero then
+			return
+		end
+		local spriteH = hero.h or 24
+		local step = math.floor((w - 24) / math.max(1, count - 1) / AP) * AP
+		step = math.min(step, if w >= 700 then 84 else 60)
+		local total = step * (count - 1) + 24
+		local x0 = x + math.floor((w - total) / (2 * AP)) * AP
+		for i = 1, count do
+			sprite(hero.sheet, hero.names[(i - 1) % #hero.names + 1], x0 + (i - 1) * step, y + 24 - spriteH)
+		end
+		if shelf ~= false then
+			rect({ "Steel", "Night", 0.4 }, x + 12, y + 24, w - 24, AP)
+		end
+	end
+
+	-- Brick Buddies' LEVEL and BRICKS plaques sit in the middle of these bands (client/Games/BrickBuddies, BrickHud.plaqueAt): the bands
+	-- are the wall they hang on (the game's own brick wall shows), trimmed with a row of bulbs, and carry nothing else.
+	if PLAIN[gameType] then
+		local walls = {}
+		table.insert(walls, bands.marquee)
+		table.insert(walls, bands.deck)
+		for _, r in walls do
+			rect("Void", r.x, r.y, r.w, AP)
+			rect("Void", r.x, r.y + r.h - AP, r.w, AP)
+			local i = 0
+			local bx = r.x + 6
+			while bx + BULB <= r.x + r.w - 6 do
+				local name = if i % 2 == 0 then "bulbOn" else "bulbOff"
+				sprite("rhud", name, bx, r.y + 6)
+				sprite("rhud", name, bx, r.y + r.h - 6 - BULB)
+				bx += 18
+				i += 1
+			end
+		end
+		return
+	end
+
+	local m = bands.marquee
+	if m then
+		if kind == "table" then
+			-- on the table itself: the title printed on the surface (a decal) with the bagels it is played with under it
+			local tw = math.min(m.w - 24, 330)
+			local withRow = m.h >= 110
+			local ty = m.y + math.floor((m.h - TITLE_H - (if withRow then 42 else 0)) / (2 * AP)) * AP
+			table.insert(ops, { op = "text", text = bands.title, color = id, x = m.x + math.floor((m.w - tw) / (2 * AP)) * AP, y = ty, w = tw, h = TITLE_H })
+			if withRow then
+				heroRow(m.x + 12, ty + TITLE_H + 12, m.w - 24, math.max(2, math.min(5, math.floor((m.w - 24) / 60))), false)
+			end
+		else
+			local panel = if kind == "hoop" then { "Brown", "Night", 0.55 } elseif kind == "rig" then { "Night", "Void", 0.3 } else { "Night", "Void", 0.45 }
+			rect(panel, m.x, m.y, m.w, m.h)
+			rect("Void", m.x, m.y, m.w, AP)
+			rect(id, m.x, m.y + AP, m.w, AP)
+			rect("Void", m.x, m.y + m.h - AP, m.w, AP)
+			if kind == "rig" then -- a chequered flag strip along the bottom edge
+				local x = m.x
+				while x + 72 <= m.x + m.w do
+					sprite("rracers", "finishBanner", x, m.y + m.h - AP - 12)
+					x += 72
+				end
+			end
+			if m.h >= 200 and m.w >= 700 then -- a big sign: a string of bulbs along its top and bottom edges
+				local i = 0
+				local bx = m.x + 12
+				while bx + BULB <= m.x + m.w - 12 do
+					local name = if i % 2 == 0 then "bulbOn" else "bulbOff"
+					sprite("rhud", name, bx, m.y + 12)
+					sprite("rhud", name, bx, m.y + m.h - 12 - BULB - (if kind == "rig" then 12 else 0))
+					bx += 36
+					i += 1
+				end
+			end
+			local pw = math.min(snap(m.w - 12), if m.w >= 700 then 480 else 330)
+			local ph = math.min(TITLE_H + 2 * BULB, snap(m.h - 18))
+			local withRow = m.h >= ph + 12 + 36 + 21
+			local content = ph + (if withRow then 12 + 30 else 0)
+			local py = m.y + math.floor((m.h - content) / (2 * AP)) * AP
+			plate(m.x + math.floor((m.w - pw) / (2 * AP)) * AP, py, pw, ph, bands.title)
+			if withRow then
+				heroRow(
+					m.x + 12,
+					py + ph + 12,
+					m.w - 24,
+					math.max(2, math.min(if m.w >= 700 then 8 else 6, math.floor((m.w - 24) / (if m.w >= 700 then 84 else 60))))
+				)
+			end
+		end
+	end
+
+	local d = bands.deck
+	if d then
+		local padRow = if bands.pads and #bands.pads > 0 then 66 else 0
+		local free = d.h - padRow -- the art above the pad row
+		if kind == "table" then
+			-- the paddles racked on the table's near end, a bagel between them
+			if free >= 66 then
+				local y = d.y + math.floor((free - 48) / (2 * AP)) * AP
+				local cx = d.x + math.floor(d.w / (2 * AP)) * AP
+				sprite("rbagel", "paddleCyanV", cx - 66, y)
+				sprite("rbagel", "bagel", cx - 12, y + 12)
+				sprite("rbagel", "paddleRedV", cx + 54, y)
+				if free >= 150 and d.w >= 700 then -- spare bagels in a row under them
+					for i = 0, 5 do
+						sprite("rbagel", if i % 2 == 0 then "bagel" else "bagelSesame", cx - 150 + i * 60, y + 72)
+					end
+				end
+			end
+		else
+			rect({ "Plum", "Void", 0.35 }, d.x, d.y, d.w, d.h)
+			rect({ "Paper", "Steel", 0.5 }, d.x, d.y, d.w, AP) -- the lit front edge
+			rect("Void", d.x, d.y + AP, d.w, AP)
+			rect("Void", d.x, d.y + d.h - AP, d.w, AP)
+			for _, rx in { d.x + 6, d.x + d.w - 12 } do
+				sprite("rframes", "rivet", rx, d.y + 9)
+				sprite("rframes", "rivet", rx, d.y + d.h - 15)
+			end
+			local cy = d.y + math.floor((free - 36) / (2 * AP)) * AP
+			local cx = d.x + math.floor(d.w / (2 * AP)) * AP
+			if free >= 90 and d.w >= 700 and kind == "cab" then
+				-- speaker grilles either side of the middle: rows of dark slits in a lit frame
+				local gh = math.min(snap(free - 36), 96)
+				local gw = math.min(180, snap(cx - 21 - 18 - (d.x + 150)))
+				for _, gx in { d.x + 150, d.x + d.w - 150 - gw } do
+					rect({ "Steel", "Night", 0.5 }, gx - 3, cy + 18 - math.floor(gh / 2 / AP) * AP - 3, gw + 6, gh + 6)
+					rect("Void", gx, cy + 18 - math.floor(gh / 2 / AP) * AP, gw, gh)
+					for k = 0, math.floor(gh / 9) - 1 do
+						rect({ "Plum", "Void", 0.2 }, gx + 6, cy + 18 - math.floor(gh / 2 / AP) * AP + 6 + k * 9, gw - 12, AP)
+					end
+				end
+			end
+			local roomy = free >= 48 -- (with less the pad row is most of the deck: the slab alone)
+			if roomy and kind == "hoop" then
+				-- the ball rack: a wooden trough with the balls in it
+				local rw = math.min(snap(d.w - 24), 300)
+				local rx = d.x + math.floor((d.w - rw) / (2 * AP)) * AP
+				rect("Brown", rx, cy + 18, rw, 18)
+				rect({ "Brown", "Paper", 0.3 }, rx, cy + 18, rw, AP)
+				rect({ "Brown", "Void", 0.5 }, rx, cy + 33, rw, AP)
+				local n = math.floor((rw - 12) / 36)
+				local pad = math.floor((rw - n * 36) / (2 * AP)) * AP
+				for i = 1, n do
+					sprite("rtoss", "ball", rx + pad + (i - 1) * 36 + 6, cy - 3)
+				end
+				if free >= 150 and d.w >= 700 then -- a second trough under the first
+					rect("Brown", rx, cy + 78, rw, 18)
+					rect({ "Brown", "Paper", 0.3 }, rx, cy + 78, rw, AP)
+					rect({ "Brown", "Void", 0.5 }, rx, cy + 93, rw, AP)
+					for i = 1, n do
+						sprite("rtoss", "ball", rx + pad + (i - 1) * 36 + 6, cy + 57)
+					end
+				end
+			elseif roomy and kind == "rig" then
+				-- the dash: two lit gauges either side of the key slot
+				local gw = math.min(if d.w >= 700 then 216 else 96, math.floor((d.w - 60) / 2 / AP) * AP - 24)
+				for _, gx in { cx - 36 - gw, cx + 36 } do
+					rect("Void", gx, cy, gw, 36)
+					rect({ "Cyan", "Night", 0.5 }, gx + 6, cy + 6, gw - 12, AP)
+					for i = 0, math.floor((gw - 12) / 18) - 1 do
+						sprite("rframes", if i < 3 then "gaugeTile" else "gaugeTileDim", gx + 6 + i * 18, cy + 15)
+					end
+					rect({ "Red", "Night", 0.2 }, gx + 6, cy + 27, 12, AP)
+				end
+				rect("Steel", cx - 6, cy + 6, 12, 24)
+				rect("Void", cx - 3, cy + 12, 6, 12)
+			elseif roomy then
+				-- a cabinet's control deck: the coin door in the middle, a joystick left and two buttons right where the screen has no pads
+				sprite("rframes", "coinDoor", cx - 21, cy + 3)
+				if padRow == 0 and d.w >= 300 then
+					local jx = d.x + 51
+					rect("Void", jx - 24, cy + 24, 48, 12) -- the stick's base plate
+					rect("Steel", jx - 3, cy + 3, 6, 24)
+					rect("Red", jx - 12, cy - 9, 24, 15) -- its cap
+					rect("Paper", jx - 9, cy - 6, 6, 3)
+					for i, bx in { d.x + d.w - 105, d.x + d.w - 57 } do
+						rect("Void", bx, cy + 3, 33, 33)
+						rect(if i == 1 then id else "Pink", bx + 3, cy + 3, 27, 27)
+						rect("Paper", bx + 6, cy + 6, 9, 3)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- The stage of one game for a screen of sw x sh px with its field `f` ({ x, y, w, h } from the screen's corner). `bands` (optional,
+-- see the header) adds the marquee and the deck.
+function ArcadeScenery.build(gameType: string, sw: number, sh: number, f, bands): Ops
 	local build = BUILD[gameType]
 	assert(build, "ArcadeScenery: unknown game " .. tostring(gameType))
 	local ops: Ops = {}
 	build(sw, sh, f, ops)
+	if bands and (bands.marquee or bands.deck) then
+		bandOps(ops, gameType, bands)
+	end
 	return ops
 end
 
@@ -275,10 +513,10 @@ end
 -- field, so every remaining region starts on the tile grid and the tiling keeps its phase. `sizeOf(sheet, name)` gives a sprite's
 -- width and height in px. Entries: rect, sprite, bevel (as the ops) and
 --   { op = "tile", sheet, a, b?, x, y, w, h, tw, th, cells = { { x, y } } }   (cells: `b` sprites, relative to the region)
-function ArcadeScenery.plan(gameType: string, sw: number, sh: number, f, sizeOf): Ops
+function ArcadeScenery.plan(gameType: string, sw: number, sh: number, f, sizeOf, bands): Ops
 	local out: Ops = {}
 	local hide = not SEE_THROUGH[gameType]
-	for _, op in ArcadeScenery.build(gameType, sw, sh, f) do
+	for _, op in ArcadeScenery.build(gameType, sw, sh, f, bands) do
 		if op.op ~= "tile" then
 			table.insert(out, op)
 		else

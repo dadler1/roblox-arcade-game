@@ -183,6 +183,69 @@ return function(t)
 		t.check(tag .. ": the table makes " .. Scenery.count(plan) .. " instances", Scenery.count(plan) <= H.StageBudget)
 	end
 
+	-- F3 (arcade-polish-fieldsize): the marquee and the deck. Every operation stays inside the screen on the 3 px grid, nothing of the bands
+	-- lies on the field, a title fits its plate, only palette colours and real sprites are named, and the stage stays inside its budget on
+	-- all four devices (the tablet upright draws the biggest bands).
+	for _, dev in { { 401, 720 }, { 1375, 974 }, { 1032, 1317 } } do
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, { w = dev[1], h = dev[2] })
+			local tag = ("%s %dx%d bands"):format(game, dev[1], dev[2])
+			local sw, sh = L.screen.w, L.screen.h
+			local f = { x = L.field.x - L.screen.x, y = L.field.y - L.screen.y, w = L.field.w, h = L.field.h }
+			local bands = Layout.bands(L, "Title")
+			local withBands = Scenery.build(game, sw, sh, f, bands)
+			local without = Scenery.build(game, sw, sh, f)
+			local bad = {}
+			for i = #without + 1, #withBands do
+				local op = withBands[i]
+				if op.op == "tile" or op.op == "bevel" then
+					table.insert(bad, i .. " a band draws a " .. op.op)
+				end
+				if op.op == "sprite" then
+					local r = Data.Sheets[op.sheet] and Data.Sheets[op.sheet].rects[op.name]
+					if not r then
+						table.insert(bad, i .. " unknown sprite " .. op.sheet .. "." .. op.name)
+					else
+						if op.x < 0 or op.y < 0 or op.x + r[3] > sw or op.y + r[4] > sh then
+							table.insert(bad, i .. " " .. op.name .. " leaves the screen")
+						end
+						if game ~= "SpellVolley" and op.x < f.x + f.w and f.x < op.x + r[3] and op.y < f.y + f.h and f.y < op.y + r[4] then
+							table.insert(bad, i .. " " .. op.name .. " lies on the field")
+						end
+					end
+				elseif op.op == "rect" or op.op == "text" then
+					if op.x < 0 or op.y < 0 or op.x + op.w > sw or op.y + op.h > sh then
+						table.insert(bad, i .. " " .. op.op .. " leaves the screen")
+					end
+					if game ~= "SpellVolley" and op.x < f.x + f.w and f.x < op.x + op.w and op.y < f.y + f.h and f.y < op.y + op.h then
+						table.insert(bad, i .. " " .. op.op .. " lies on the field")
+					end
+					if op.op == "text" and #op.text * 18 > op.w then
+						table.insert(bad, i .. " the title does not fit its plate")
+					end
+					if op.op == "rect" and type(op.color) == "string" and not Palette.Hex[op.color] then
+						table.insert(bad, i .. " colour " .. op.color .. " is not in the palette")
+					end
+				end
+				if op.x % 3 ~= 0 or op.y % 3 ~= 0 then
+					table.insert(bad, i .. " off the grid")
+				end
+			end
+			t.equal(tag .. " are clean", table.concat(bad, "; "), "")
+			local plan = Scenery.plan(game, sw, sh, f, sizeOf, bands)
+			t.check(tag .. ": the stage makes " .. Scenery.count(plan) .. " instances, at most " .. H.StageBudget, Scenery.count(plan) <= H.StageBudget)
+			if L.marquee and game ~= "BrickBuddies" then
+				local texts = 0
+				for _, op in withBands do
+					if op.op == "text" then
+						texts += 1
+					end
+				end
+				t.equal(tag .. ": the marquee names the game once", texts, 1)
+			end
+		end
+	end
+
 	-- A narrow field always gets a stage: whenever the field is under 85 percent of the screen's width, the stage draws more than a flat colour.
 	for _, game in Layout.games() do
 		local L = Layout.compute(game, { w = 750, h = 323 })

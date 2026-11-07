@@ -64,7 +64,10 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	self.streakCount = 0
 	self.identity = P[P.Identity[start.gameType] or "Cyan"]
 
-	local stageParts = GameStage.make(parent :: any, { backdrop = true })
+	-- the design is as tall as the screen is (ArcadeLayout.designFor): a taller phone or a tablet held upright gets a layout of its own
+	local size = (parent :: any).AbsoluteSize
+	local design = ArcadeLayout.designFor(size.X, size.Y)
+	local stageParts = GameStage.make(parent :: any, { backdrop = true, design = design })
 	self.stageParts = stageParts
 	self.stage = stageParts.stage
 	self.safe = stageParts.safe
@@ -101,7 +104,8 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	-- The stage is scenery in layers (tiles, backdrops, edges) that lie behind the field, the strips and the keys by design (F2): the
 	-- audit lists them as intended. Everything above it (the field's art, the strips, stats, keys, pads, the intro) is audited as usual.
 	stageFrame:SetAttribute("IntendedOverlap", "stage scenery: the station interior in layers behind the field, strips and keys")
-	ArcadeStage.build(stageFrame, start.gameType, { x = field.x - screen.x, y = field.y - screen.y, w = field.w, h = field.h })
+	local bands = ArcadeLayout.bands(layout, start.gameName or "")
+	ArcadeStage.build(stageFrame, start.gameType, { x = field.x - screen.x, y = field.y - screen.y, w = field.w, h = field.h }, bands)
 
 	-- the field: the game draws into this
 	local body = UI.make("Frame", {

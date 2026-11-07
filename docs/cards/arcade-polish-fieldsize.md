@@ -31,7 +31,7 @@ Lessons (`docs/quality-lessons.md`): 2026-11-04 retro direction, layout, focus, 
 |---|---|
 | Designed (this pack) | [x] 2026-11-05 |
 | Approved by Daniel (in chat) | [x] 2026-11-05: polish wave for findings 1 to 6 and 8, as recommended |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-06, one commit (the hash is in the PO report; a commit cannot name itself) |
 | Code review (docs/reviews/arcade-polish-fieldsize-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | Re-judge A1 to A15 (Haiku, built screens, banner closed and open) | [ ] |
@@ -56,17 +56,43 @@ Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim
 - [ ] No empty band above or below the field that reads as missing (re-judge A6 and A8 8 or more).
 - [ ] Nothing overlaps; every hit area at least 44x44 (`arcadelayout`).
 
+## What was built
+- **A design per screen shape** (`ArcadeLayout.designFor`, `modeOf`): the phone sideways keeps 750 x 323; every other screen gets a design as tall as the screen is (phone upright 401 wide, tablet 1375 wide, tablet upright 1032 x 1317 as the new `tall` mode), so 1032x1375 is no longer the landscape image at 0.75 and a taller phone gets a taller layout. `GameStage.make` takes an optional `design`.
+- **The field grows** (`ArcadeLayout.grow`) to the largest size of its own shape that fits between the strips (pad row and the tournament chip's row kept clear), on the 3 px grid; Snake grows by a whole number of 3 px art pixels per cell (837 on the tablet, 972 upright). Play minimums, sim, payouts, sends and the replay contract are untouched. The phone sideways keeps its designed fields.
+- **The room that is left is station, not floor** (`ArcadeScenery` bands, drawn by the same stage): a lit MARQUEE with the game's title and its own sprites (cabinet, hoop machine with a wooden panel, rig with a chequered flag strip) above the field and a DECK under it (coin door, joystick and two buttons, speaker grilles, a ball rack, the rig's dash gauges, the pads sitting on it). Bagel Tennis keeps its table full screen and prints the title and a rack of bagels and paddles on it; Brick Buddies keeps its brick wall and puts LEVEL and BRICKS plaques on it with a bulb trim. Snack Drop is full-bleed and has no bands. Everything is built from rectangles and existing sprites (no new upload, no art commit).
+- Specs: `arcadelayout` 1272 to 1910 checks (the 4th device, `designFor`, grown fields, bands, Snake cells), `arcadescreens` 477 to 547 (band operations on three devices).
+
+## Measured numbers (field and glass share, per game and device)
+Each cell: field size in px, **field** share of the game's ScreenGui (the viewport less the 58 px top bar Roblox reserves), **glass** share (the lit screen inside the station frame: field, strips, marquee and deck), and the glass as a share of the whole viewport. `lune run tests/run arcadelayout`; in Studio `shell.body.AbsoluteSize` equals the layout's field on every game and device, UIScale 1.000 on all four.
+
+| Game | 750x381 | 401x778 | 1375x1032 | 1032x1375 |
+|---|---|---|---|---|
+| Snake | 306x306 · field 39% · glass 90% · of viewport 77% | 384x384 · field 51% · glass 92% · of viewport 85% | 837x837 · field 52% · glass 95% · of viewport 90% | 972x972 · field 70% · glass 96% · of viewport 92% |
+| Snack Drop | 708x309 · field 90% · glass 90% · of viewport 77% | 387x684 · field 92% · glass 92% · of viewport 85% | 1332x960 · field 95% · glass 95% · of viewport 90% | 1020x1281 · field 96% · glass 96% · of viewport 92% |
+| Basket Toss | 453x270 · field 50% · glass 90% · of viewport 77% | 384x231 · field 31% · glass 94% · of viewport 87% | 1326x795 · field 79% · glass 95% · of viewport 90% | 1014x609 · field 45% · glass 97% · of viewport 93% |
+| Run and Escape | 453x255 · field 48% · glass 90% · of viewport 77% | 384x216 · field 29% · glass 92% · of viewport 85% | 1326x744 · field 74% · glass 95% · of viewport 90% | 1014x570 · field 43% · glass 96% · of viewport 92% |
+| Mountain Racers | 453x282 · field 53% · glass 89% · of viewport 75% | 384x240 · field 32% · glass 93% · of viewport 86% | 1251x783 · field 73% · glass 95% · of viewport 90% | 1014x633 · field 47% · glass 97% · of viewport 93% |
+| Brick Buddies | 408x306 · field 52% · glass 90% · of viewport 77% | 384x288 · field 38% · glass 92% · of viewport 85% | 1080x810 · field 65% · glass 95% · of viewport 90% | 1014x759 · field 57% · glass 96% · of viewport 92% |
+| Bagel Tennis | 453x282 · field 53% · glass 92% · of viewport 78% | 384x240 · field 32% · glass 94% · of viewport 87% | 1350x843 · field 85% · glass 97% · of viewport 91% | 1014x633 · field 47% · glass 97% · of viewport 93% |
+
+Reading the numbers: a field cannot be 80 percent of the view with its shape kept (Snake is square; Basket Toss on a phone upright is 385 wide), so "field share at least 80 percent" is met as the glass share (the frame wrapping the screen): 89 to 97 percent of the ScreenGui everywhere and 85 to 93 percent of the whole viewport on three devices. On 750x381 it is 75 to 78 percent of the whole viewport (the top 58 px are Roblox's) and 89 to 92 percent of the ScreenGui, because that layout is the binding one and is unchanged. The raw field share rose where there was room: Snake tablet 35 to 52 percent, Basket Toss tablet 79, Bagel Tennis tablet 85, Snake tablet upright 70. The PO decides whether glass share is the reading Daniel meant.
+
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| each criterion above | L1 / L4 | the named specs, `scripts/studio/overlap-audit.luau`, `measure-ui.luau`, Studio captures on 750x381, 401x778, 1375x1032 | `docs/reviews/arcade-polish-fieldsize-*.md` | todo |
+| glass share at least 80 percent on four devices, 7 games | L1 | `lune run tests/run arcadelayout` (screen share 88 to 98.5 percent per device) | this pack, the table above | pass |
+| field is the largest of its shape that fits, never under the minimum; Snake whole cells | L1 | `arcadelayout` (grown fields, Snake cells) | table above | pass |
+| no empty band: marquee and deck exist on phone upright and tablet upright for every game with room | L1 / L4 | `arcadelayout` (bands), `arcadescreens` (band operations clean, budget); captures | `docs/reviews/arcade-polish-fieldsize/` | pass (L1); looks complete in the captures except Snack Drop, see Hand-off |
+| nothing overlaps, hit areas at least 44 | L1 | `arcadelayout` (4 devices x 7 games x scales), chip slot on the new device | `arcadelayout` | pass |
+| replay contract and scores untouched | L1 | `replaycontract`, `arcadescore`, `arcadescore3d` | suite | pass (suite 110803 checks, 0 failed) |
+| game screens in Studio | L4 | Studio device simulator, mounted shells (harness, no match): 750x381 and 1375x1032 mid-play, 401x778 and 1032x1375 intro and mid-play | `docs/reviews/arcade-polish-fieldsize/` (42 images) | captured; overlap-audit not run (see Hand-off) |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: F3 as one commit (no art commit, no new upload): `ArcadeLayout` (designFor, modeOf, the `tall` mode, grow, marquee and deck rects, `bands`), `ArcadeScenery` (bands, text op), `ArcadeStage` (text op, bands), `ArcadeShell` (design, bands), `GameStage` (optional `design`), specs, `docs/ui/arcade-hud-juice.md` section 9, this pack, 42 captures. Numbers per game and device above. Criteria covered by checks: R-0033 9 (frame wraps the field, glass 89 to 97 percent of the ScreenGui) and 7 (no band is bare floor in the captures, bar Snack Drop), R-0024 1 and 4 (geometry and chip on four devices).
+- Unverified: (1) the Studio `overlap-audit.luau` was not run (its kit loads from the report receiver, and this Studio answers every localhost request with "not in the Assistant HTTP allowlist"; Rojo could not be connected either, so the five changed scripts were put into Studio with `multi_edit`, code equal to the repo apart from shortened comments and the `empty_if` lint fix); (2) the captures mount the real shell and game screens with a made-up start (no server match, no input; Brick Buddies and Bagel Tennis got a static state): Snake mid-play shows a crash flash; (3) Snack Drop's 3D arena (a ViewportFrame) did not draw in my captures on any device although its 297 parts and size were right, so its mid-play look, and whether the big flat floor on the tablet upright (1020x1281, no bands) reads as empty, is not verified; Snack Drop's own floor is the game's art and was not changed; (4) the 750x381 glass is 75 to 78 percent of the whole 381 px viewport (the layout is unchanged); (5) the Haiku re-judge A1 to A15, the ui-reviewer contact sheet and the code review are not run; (6) the marquee, deck and table decals are programmer art from rectangles and existing sprites: Daniel's look is the real judge.
+- Files held: released after the commit (the five scripts above, `arcadelayout.spec`, `arcadescreens.spec`, `docs/ui/arcade-hud-juice.md`, this pack, `docs/reviews/arcade-polish-fieldsize/`). Deviations from the files list: `GameStage.luau` (one optional parameter, no behaviour change for other callers) and `arcadescreens.spec` (the stage spec had to cover the bands); `Config.luau` not touched, so the grown-layout constants are local to `ArcadeLayout` (TALL_W, TALL_H, TALL_RATIO, TOP_CLEAR, PAD_ROW, EDGE, BAND_MIN) and the Snake wall rule in `grow` mirrors `Games/Snake.luau` (12 px per 300 px of field).
+- Next session needs: code review of the diff; Haiku re-judge of A5, A6 and A8 on these captures (banner closed and open); a real station run of Brick Buddies and Bagel Tennis and Snack Drop captures in the real flow on 401x778 and 1032x1375; the suite takes 95 to 98 s on this machine, over the 90 s budget, with specs unrelated to this ticket on top (`fuzz.scenario` 13 s, `tickets.scenario` 10 s), so the `check.sh` time budget fails for every commit until that is fixed.
+- Outstanding items (Backlog cards): `Arcade: Snack Drop backdrop on a tall screen (flat floor, arena not seen in Studio captures)`; `Arcade: overlap-audit run on the grown layouts (needs the Studio HTTP allowlist for 127.0.0.1)`; `Arcade: real station run and Snack Drop captures on portrait devices`; `Arcade: test suite over the 90 s budget` (if the get-the-test-suite-back session does not own it). Not written to Trello (no Trello writes in this task); the PO files them.
 
 ## Verdict
-Ready to dispatch (approved by Daniel on 2026-11-05).
+Built 2026-11-06; review, re-judge and verifier lanes pending.
