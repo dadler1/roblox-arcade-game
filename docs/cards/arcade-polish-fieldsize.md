@@ -51,6 +51,9 @@ Order group: B (after arcade-polish-overlays: both touch ArcadeLayout). Studio: 
 - docs/ui/arcade-hud-juice.md (record the portrait and tablet design)
 Shared files (`Config.luau`, spec files) are held by one ticket at a time; claim first (`python scripts/agent-claims.py claim arcade-polish-fieldsize <paths>`).
 
+## Decision of 2026-11-07 (Daniel, in chat): how the screen share is measured
+The review of 538496c and 4e28f36 found that the criterion "field share of the view at least 80 percent" cannot hold for the square replay fields. Daniel chose: (1) the lit game screen (frame, strips, deck included) is at least 85 percent of the view on every device; and (2) the play field is scaled by whole multiples where the game allows so it fills at least 85 percent of the screen's shorter side. Play fields, grids, rules, sends and the replay contract are unchanged (visual scale only; input must still map to game units). The criterion text above is superseded by this decision.
+
 ## Acceptance criteria
 - [ ] Field share of the view at least 80 percent on 750x381, 401x778, 1375x1032 and 1032x1375 for all 7 games (`arcadelayout` spec numbers and Studio captures).
 - [ ] No empty band above or below the field that reads as missing (re-judge A6 and A8 8 or more).
