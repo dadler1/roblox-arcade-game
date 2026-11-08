@@ -499,7 +499,7 @@ end
 local function respawn(player: Player)
 	task.spawn(function()
 		pcall(function()
-			player:LoadCharacter()
+			(player :: any):LoadCharacter()
 		end)
 	end)
 end

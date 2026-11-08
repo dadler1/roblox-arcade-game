@@ -429,7 +429,7 @@ return function(t)
 		local startAt = server.startAt
 		local press = { UserInputType = Enum.UserInputType.MouseButton1, Position = Vector3.new(0, 0, 0) }
 		local holding = 0 -- frames left on the charge; 0 = idle
-		local releaseAt
+		local releaseAt = nil
 		for _ = 1, 60 * 60 do
 			w.frame()
 			local now = t.clock.now
