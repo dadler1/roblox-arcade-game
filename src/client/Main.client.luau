@@ -19,6 +19,7 @@ local WaitingPanel = require(script.Parent.WaitingPanel)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Gift = require(script.Parent.Gift)
+local HudStepAside = require(Shared.HudStepAside)
 local Menus = require(script.Parent.Menus)
 local Modal = require(script.Parent.Modal)
 local Perks = require(script.Parent.Perks)
@@ -129,6 +130,7 @@ local hudShown = true
 local resultsPanel: Frame? = nil -- the results card, while it is up
 local lastGameType: string? = nil -- the game the last match was, for the results card's colour
 local resultsOpen = false -- a results card is up: the doors wait, the ticket counter stays for the tickets to land in
+local waitingPanel: Frame? = nil -- the seat or waiting panel, while it is up: it covers the bottom doors
 local heldCount: number? = nil -- the counter's value while a payout is still flying in
 local lastGain = { delta = 0, at = -math.huge } -- the last time the counter went up, and by how much
 Doors.start(hud)
@@ -140,14 +142,47 @@ Doors.add("help", { name = "HowtoPlayButton", icon = "door_help", onClick = Menu
 
 local refreshPulse -- Spin! breathes while a spin is affordable and nothing covers the HUD
 
+-- What the HUD shows, rebuilt from the whole state every time (shared/HudStepAside has the rules): a game, a results card, an open
+-- menu or panel (every device) and the seat panel each take their part away, and closing the last one gives it all back.
+local function hudState()
+	return {
+		hudShown = hudShown,
+		resultsOpen = resultsOpen,
+		panelOpen = Modal.isOpen(),
+		seatPanelUp = waitingPanel ~= nil,
+		shopOffered = shopOffered(),
+	}
+end
+-- One applier per element in HudStepAside.Elements; the check under it fails the first run if one is missing.
+local hudAppliers = {
+	counter = function(on: boolean)
+		ticketButton.Visible = on
+	end,
+	plus = function(on: boolean)
+		plusAction.Visible = on
+	end,
+	doors = function(on: boolean)
+		Doors.setVisible(on)
+	end,
+	chip = function(on: boolean)
+		AuraChip.setVisible(on)
+	end,
+}
+for _, element in HudStepAside.Elements do
+	assert(hudAppliers[element], "HUD element " .. element .. " has no applier in Main.client")
+end
+local function applyHud()
+	local show = HudStepAside.visibility(hudState())
+	for _, element in HudStepAside.Elements do
+		hudAppliers[element](show[element])
+	end
+	refreshPulse()
+end
+
 local function setHudVisible(visible: boolean)
 	hudShown = visible
-	ticketButton.Visible = visible or resultsOpen
-	plusAction.Visible = visible and not resultsOpen and shopOffered()
-	Doors.setVisible(visible and not resultsOpen)
+	applyHud()
 	Quests.setHudVisible(visible and not resultsOpen) -- Quests and the gift close their panels when the HUD hides
-	AuraChip.setVisible(visible and not resultsOpen)
-	refreshPulse()
 end
 
 -- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
@@ -180,7 +215,7 @@ Modal.changed:Connect(function()
 	refreshPulse()
 end)
 local function refreshPlus()
-	plusAction.Visible = hudShown and shopOffered()
+	plusAction.Visible = HudStepAside.visibility(hudState()).plus
 end
 State.changed:Connect(function()
 	local tickets = State.profile.tickets
@@ -286,12 +321,12 @@ Net.event("Notice").OnClientEvent:Connect(toastWhenFree)
 -- Seats, games and results ----------------------------------------------------------
 
 local seatGui: ScreenGui = UI.make("ScreenGui", { Name = "Seat", ResetOnSpawn = false, DisplayOrder = 8, Parent = playerGui })
-local waitingPanel: Frame? = nil
 
 local function clearWaiting()
 	if waitingPanel then
 		waitingPanel:Destroy()
 		waitingPanel = nil
+		applyHud() -- the doors come back
 	end
 end
 
@@ -300,11 +335,16 @@ local function leaveSeat()
 end
 
 Net.event("StationState").OnClientEvent:Connect(function(data)
-	clearWaiting()
 	if data.state == "waiting" then
+		-- a fresh waiting panel replaces the old one without the doors coming back in between
+		if waitingPanel then
+			waitingPanel:Destroy()
+		end
 		Menus.close()
-		local panel = WaitingPanel.show(seatGui, data, leaveSeat)
-		waitingPanel = panel
+		waitingPanel = WaitingPanel.show(seatGui, data, leaveSeat)
+		applyHud() -- the panel sits over the bottom doors: they wait
+	else
+		clearWaiting()
 	end
 end)
 
@@ -386,16 +426,7 @@ Modal.watch("mog", "Mog", Mog.closeMenu, function(panel)
 	return panel.Name == "MogMenu"
 end)
 Modal.hideWhileOpen(playerGui:WaitForChild("Tournament"))
-Modal.stepAside({
-	counter = ticketButton,
-	doors = Doors,
-	counterVisible = function()
-		return hudShown or resultsOpen
-	end,
-	doorsVisible = function()
-		return hudShown and not resultsOpen
-	end,
-})
+Modal.stepAside(applyHud)
 require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
 require(script.Parent.ArenaCrowd).start() -- animates the Mog Arena crowd once the redesigned arena is live (inert until then)
 require(script.Parent.ArcadeSigns).start() -- chases the Arcade signs' bulb borders once the redesigned venue is live (inert until then)
@@ -438,7 +469,7 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	before = math.max(0, before)
 	heldCount = if msg.tickets > 0 then before else nil
 	ticketStub.set(before)
-	ticketButton.Visible = true -- the counter stays up under the card so the tickets have somewhere to land
+	ticketButton.Visible = not Modal.isOpen() -- the counter stays up under the card so the tickets have somewhere to land (not under an open menu)
 	local total = before + msg.tickets
 	resultsPanel = Results.show({
 		parent = seatGui,

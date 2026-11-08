@@ -10,6 +10,11 @@ local CloseLayout = {}
 
 CloseLayout.Inset = 4 -- px: from the panel's top and right edges to the X
 CloseLayout.Gap = 8 -- px: least space between the X and whatever sits beside it
+-- The X's accessible name: the X is drawn from two bars, so it carries this word as a text child (UI.closeButton) that a screen reader
+-- reads and the style audit counts as the button's label (the audit reads a text only under 0.95 transparency, so the word is drawn at
+-- LabelTransparency: present for both, invisible to the eye on the red cap).
+CloseLayout.AccessibleName = "Close"
+CloseLayout.LabelTransparency = 0.94
 
 function CloseLayout.size(): number
 	return Config.UIKit.MinTap

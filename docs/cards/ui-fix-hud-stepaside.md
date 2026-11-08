@@ -30,7 +30,7 @@ Behaviour, not new art. `Modal.stepAside` already hides the counter and doors on
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 |
 | Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [x] 2026-11-08 (wave 1 plan approved in chat: "Approve, start now"; design numbers count as approved, Daniel may change tablet numbers on the contact sheet) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-08 (hash in Hand-off) |
 | Code review (docs/reviews/ui-fix-hud-stepaside-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (contact sheet, 750x381, 401x778, 1375x1032 and 1032x1375; rubric R1 to R10) | [ ] |
@@ -62,15 +62,15 @@ Run first (T1). It shares `Doors.luau` with `ui-hud-tablet-scale`; run that one 
 | 2 | L3 | seat at Checkers, audit on 750x381 | capture | [ ] |
 | 3 | L3 | open the Aura Battles menu, fire a `MatchResult` as in the review, audit | capture | [ ] |
 | 4 | L3 | audit unlabelled check on every panel | audit output | [ ] |
-| 5 | L1 | new or extended spec (`lune run tests/run <name>`) | spec output | [ ] |
+| 5 | L1 | new or extended spec (`lune run tests/run hudstepaside`) | spec output: 79 checks, 0 failed | [x] |
 | 6 | L3 | open and close each panel, read doors and counter `Visible` after | probe output | [ ] |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: HUD step-aside rebuilt from the whole state on every device (counter, plus, Aura chip and every door; doors also under the seat panel; re-applied when a result arrives under a menu); the Close X gets a "Close" accessible label; new spec `hudstepaside`. Hash: see `git log -- src/shared/HudStepAside.luau`. Detail: `docs/reviews/ui-fix-hud-stepaside-build.md`.
+- Unverified: Studio rows 1 to 4 and 6 (audit per state x 4 devices, Checkers seat panel, forced MatchResult, unlabelled = 0 on every panel, restore probe), contact sheet by ui-reviewer, a real spin reveal, that the 94 percent transparent X label is invisible.
+- Files held: none, released
+- Next session needs: verifier lane; read the build notes and run the Test plan rows 1 to 4 and 6.
+- Outstanding items: Backlog "Audit: read AccessibleName attribute as a button label" (optional)
 
 ## Verdict
 ready to approve. 1) This is the highest-value, smallest ticket: it clears four findings (three Blockers) with one change. 2) It touches the always-visible HUD, so it gets the whole-screen contact sheet at four devices, not only an audit. 3) The reveal was opened with a dev wheel result in the review: confirm on a real spin.

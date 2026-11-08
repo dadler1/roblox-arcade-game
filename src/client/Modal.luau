@@ -2,10 +2,12 @@
 -- One panel at a time (docs/reviews/ui-audit-2026-11-02.md findings 1, 2, 3, 7, 8; decided by Daniel 2026-11-02).
 -- Each panel module (Menus, Quests, Gift, Mog) keeps its own ScreenGui and its own close function. Modal watches the
 -- panels those guis hold: when one opens, every other open panel is closed (so two panels are never stacked), and
--- while any panel is open the tournament sign-up banner and, on a phone, the ticket counter and the engine's touch
--- controls step aside instead of lying over it. They return when the last panel closes.
+-- while any panel is open the tournament sign-up banner, the HUD (counter, shop plus, doors) and, on a phone, the engine's
+-- touch controls step aside instead of lying over it. They return when the last panel closes.
 
 local Players = game:GetService("Players")
+
+local HudStepAside = require(game.ReplicatedStorage.Shared.HudStepAside)
 
 local Modal = {}
 
@@ -75,17 +77,16 @@ function Modal.hideWhileOpen(gui: ScreenGui)
 	apply()
 end
 
--- A phone is a small window: the ticket counter and the thumbstick sit where a panel is. A big screen leaves them be.
-local function isPhone(): boolean
+-- The viewport the touch-controls rule reads (HudStepAside.touchControlsHidden).
+local function viewport(): Vector2
 	local camera = workspace.CurrentCamera
-	local size = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
-	return math.min(size.X, size.Y) < 600
+	return if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 end
 
--- On a phone the HUD (the ticket counter and the doors) and the engine's touch controls sit where a panel is, so
--- they step aside while it is open. `hud` = { counter = the ticket stub frame, doors = Doors, counterVisible and
--- doorsVisible = functions saying what shows when no panel is up }.
-function Modal.stepAside(hud: { counter: GuiObject, doors: any, counterVisible: () -> boolean, doorsVisible: () -> boolean })
+-- Under a panel the HUD steps aside on every device (the ticket counter, the shop plus, the Aura chip and every door: Main's
+-- `apply` shows each one by HudStepAside.visibility, which reads Modal.isOpen), and on a phone the engine's touch controls
+-- step aside too. `apply` runs on every open and close, so the HUD is always rebuilt from the whole state, never patched.
+function Modal.stepAside(apply: () -> ())
 	local hidden: { [ScreenGui]: boolean } = {} -- touch guis this module switched off
 	local function touchGuis(): { ScreenGui }
 		local list = {}
@@ -99,9 +100,8 @@ function Modal.stepAside(hud: { counter: GuiObject, doors: any, counterVisible: 
 		return list
 	end
 	Modal.changed:Connect(function(open)
-		if open and isPhone() then
-			hud.counter.Visible = false
-			hud.doors.setVisible(false)
+		apply()
+		if HudStepAside.touchControlsHidden(open, viewport()) then
 			for _, gui in touchGuis() do
 				if gui.Enabled then
 					hidden[gui] = true
@@ -109,8 +109,6 @@ function Modal.stepAside(hud: { counter: GuiObject, doors: any, counterVisible: 
 				end
 			end
 		else
-			hud.counter.Visible = hud.counterVisible()
-			hud.doors.setVisible(hud.doorsVisible())
 			for gui in hidden do
 				if gui.Parent then
 					gui.Enabled = true

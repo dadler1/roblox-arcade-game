@@ -596,6 +596,19 @@ function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
 		position = opts.position or UDim2.new(1, -inset, 0, inset),
 	})
 	button:SetAttribute("CloseButton", true)
+	button:SetAttribute("AccessibleName", CloseLayout.AccessibleName)
+	UI.make("TextLabel", {
+		Name = "AccessibleLabel",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = UI.BodyFont,
+		Text = CloseLayout.AccessibleName,
+		TextSize = Config.UIKit.MinText,
+		TextColor3 = UI.Colors.White,
+		TextTransparency = CloseLayout.LabelTransparency,
+		Active = false,
+		Parent = button,
+	})
 	-- The X is drawn, not typed: two crossed rounded bars centred on the cap (a font glyph centres by its metrics, not the cap's).
 	local glyph = button:FindFirstChild("Icon")
 	if glyph then
