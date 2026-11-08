@@ -984,7 +984,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "built",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Prizes Back, the seven Snack Bar Buy buttons, Mancala store pits and the Checkers Leave button are each 44 px or more on both axes on every device",
@@ -996,11 +996,12 @@
         }
       ],
       "tickets": [
-        "ui-fix-sizes-and-overflows"
+        "ui-fix-sizes-and-overflows",
+        "ui-wave1-followups"
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a (review fixes) + 0e06bea (two lint reds at HEAD); code review fix-first then re-review READY (all 14 mutations die; docs/reviews/ui-fix-sizes-and-overflows-code.md). Waits for the verifier: Studio audit tap, text-size and contrast checks on 4 devices. 2026-11-08 verifier-ui-wave1: FAILED criterion 1: seated at a Checkers station on 1032x1375 the waiting-panel Leave is 84x33 (finding F1). Passed: Prizes Back 96x44, 7 Snack Buy 163x48 / 102x48, Mancala stores and pits 44+, game-shell Leave 120/112/120/90 x 44, Snack Bar text 0 under 16 px, contrast 0. Evidence docs/reviews/ui-review-wave1-verify.md, docs/reviews/ui-review-wave1-verify/audit-output.md."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a (review fixes) + 0e06bea (two lint reds at HEAD); code review fix-first then re-review READY (all 14 mutations die; docs/reviews/ui-fix-sizes-and-overflows-code.md). Waits for the verifier: Studio audit tap, text-size and contrast checks on 4 devices. 2026-11-08 verifier-ui-wave1: FAILED criterion 1: seated at a Checkers station on 1032x1375 the waiting-panel Leave is 84x33 (finding F1). Passed: Prizes Back 96x44, 7 Snack Buy 163x48 / 102x48, Mancala stores and pits 44+, game-shell Leave 120/112/120/90 x 44, Snack Bar text 0 under 16 px, contrast 0. Evidence docs/reviews/ui-review-wave1-verify.md, docs/reviews/ui-review-wave1-verify/audit-output.md. 2026-11-08: verifier a386ade failed this requirement (docs/reviews/ui-review-wave1-verify.md); back to ticketed, ticket ui-wave1-followups (Daniel: 'Yes, one fix ticket')."
     },
     {
       "id": "R-0036",
@@ -1009,7 +1010,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "built",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The perk legend glyph, the reveal 'Pets 0/58' text and the Quests done-row status fit their labels and no two labels overlap, on every device",
@@ -1022,14 +1023,23 @@
         {
           "text": "Board-game shell layers and Style tab-icon parts are marked IntendedOverlap so the audit reports no undeclared pair",
           "check": "audit on Checkers, Four in a Row, Mancala and Style reads 0 unintended overlaps; the arcadelayout/gamelayout specs still pass"
+        },
+        {
+          "text": "With a tournament sign-up open, the banner does not cover a board game's board, Leave button or player card on any device (it docks as a chip in a free corner, or steps aside, while a board game is open) (verifier F3)",
+          "check": "Studio overlap audit with all guis enabled on Checkers, Four in a Row, Mancala x 4 devices with a tournament open (`(\"tournament\",\"open\")`) reads 0 Tournament pairs; tournamentchip, tournamentlayout and gamelayout specs"
+        },
+        {
+          "text": "Mancala store count labels fit their stores: the audit's clipped check reads 0 on Pit7 and Pit14 on all four devices (verifier F4)",
+          "check": "Studio audit clipped check on Mancala x 4 devices; gamelayout spec"
         }
       ],
       "tickets": [
-        "ui-fix-sizes-and-overflows"
+        "ui-fix-sizes-and-overflows",
+        "ui-wave1-followups"
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a; re-review READY. Waits for the verifier: Studio overflow, clipped and overlap checks on 4 devices; measure Count.AbsoluteSize in the reveal at 750x381 (the layout model said 202 px, UI-12 measured a label of about 77 px); UI-26 Quests done-row overlap could not be reproduced offline. 2026-11-08 verifier-ui-wave1: FAILED criterion 1: the Quests done row still reads 1 overlap on all 4 devices (check badge 22x22 over the star glyph 36x36; finding F2). Passed: perk legend glyph, reveal Pets 0/58 (81 px in a 174 to 226 px Count label), Checkers bottom row inside Play (128 Hit/Ring rects, 0 outside), board games and Style 0 undeclared overlaps on their own gui. Open banner over board games (F3) and Mancala store label clipped 90.7 percent (F4). Evidence docs/reviews/ui-review-wave1-verify.md."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a; re-review READY. Waits for the verifier: Studio overflow, clipped and overlap checks on 4 devices; measure Count.AbsoluteSize in the reveal at 750x381 (the layout model said 202 px, UI-12 measured a label of about 77 px); UI-26 Quests done-row overlap could not be reproduced offline. 2026-11-08 verifier-ui-wave1: FAILED criterion 1: the Quests done row still reads 1 overlap on all 4 devices (check badge 22x22 over the star glyph 36x36; finding F2). Passed: perk legend glyph, reveal Pets 0/58 (81 px in a 174 to 226 px Count label), Checkers bottom row inside Play (128 Hit/Ring rects, 0 outside), board games and Style 0 undeclared overlaps on their own gui. Open banner over board games (F3) and Mancala store label clipped 90.7 percent (F4). Evidence docs/reviews/ui-review-wave1-verify.md. 2026-11-08: verifier a386ade failed this requirement (docs/reviews/ui-review-wave1-verify.md); back to ticketed, ticket ui-wave1-followups (Daniel: 'Yes, one fix ticket')."
     },
     {
       "id": "R-0037",
@@ -1402,6 +1412,14 @@
         "R-0041"
       ],
       "notes": "T8 of the UI review. Replay contract must not change (replaycontract, arcadescore, arcadescore3d guard it); Risk high if a marker line changes. Mockup docs/ui/ui-arcade-followups.html not yet rendered or judged; four design questions in the pack Verdict."
+    },
+    "ui-wave1-followups": {
+      "pack": "docs/cards/ui-wave1-followups.md",
+      "requirements": [
+        "R-0035",
+        "R-0036"
+      ],
+      "notes": "Four verifier findings F1 to F4 of UI wave 1 (a386ade). Re-verify R-0035 and R-0036 after it."
     }
   }
 }
