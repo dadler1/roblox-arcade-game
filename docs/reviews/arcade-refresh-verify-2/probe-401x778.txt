@@ -1,0 +1,12 @@
+Probe output, 401x778 (iPhone 17 Pro, portrait), 2026-11-07, owner verifier-arcade-refresh-2. Same method as probe-750x381.txt. Game gui 401x720 (viewport less the 58 px top bar); share-of-gui = share-of-panel.
+
+Game            screen px  share (layout)   field px  fill (layout)   LeaveHit  Game-gui overlaps closed/open  chip over field
+Snake           387x684    91.7% (91.7%)    384x384   99.2% (99.2%)   45x45     0 / 0                           false (seen in capture: chip in the top strip)
+Snack Drop      387x684    91.7% (91.7%)   387x684   100.0% (100.0%)  45x45     0 / 0                           true: chip over the top edge of the full-bleed field (known, above safeTop)
+Basket Toss     387x702    94.1% (94.1%)    384x231   99.2% (99.2%)   45x45     0 / 0                           false
+Run and Escape  387x684    91.7% (91.7%)    384x216   99.2% (99.2%)   45x45     0 / 0                           false
+Mountain Racers 387x696    93.3% (93.3%)    384x240   99.2% (99.2%)   45x45     0 / 0                           false
+Brick Buddies   387x684    91.7% (91.7%)    384x288   99.2% (99.2%)   45x45     0 / 0                           false
+Bagel Tennis    387x699    93.7% (93.7%)    384x240   99.2% (99.2%)   45x45     0 / 0                           false
+Audit detail: offscreen 0, text overflow 0 on every game; clipped counts 2 (Snack Drop, Bagel Tennis) to 59 (Brick Buddies; stage tiles cut by the screen clip).
+Snake: the intro probe ran 0.3 s after the shell appeared, before the chip existed, so it reads "no chip"; the capture 401x778-snake-intro-open shows the chip in the top strip.

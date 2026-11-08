@@ -1,0 +1,12 @@
+Probe output, 1375x1032 (iPad Pro M5 13in, landscape), 2026-11-07, owner verifier-arcade-refresh-2. Same method as probe-750x381.txt. Game gui 1375x974.
+
+Game            screen px  share (layout)   field px   fill (layout)   LeaveHit  Game-gui overlaps closed/open  chip over field
+Snake           1332x960   95.5% (95.5%)    837x837    87.2% (87.2%)   45x45     0 / (intro) 0                   false in capture (chip in the top strip)
+Snack Drop      1332x960   95.5% (95.5%)    1332x960  100.0% (100.0%)  45x45     0 / 0                           true: chip over the top edge of the full-bleed field (known, above safeTop)
+Basket Toss     1332x960   95.5% (95.5%)    1326x795   82.8% (82.8%)   45x45     0 / 0                           false   [allow-listed cell: fill < 85%]
+Run and Escape  1332x960   95.5% (95.5%)    1326x744   77.5% (77.5%)   45x45     0 / 0                           false   [allow-listed cell: fill < 85%]
+Mountain Racers 1332x954   94.9% (94.9%)    1251x783   82.1% (82.1%)   45x45     0 / 0                           false   [allow-listed cell: fill < 85%]
+Brick Buddies   1332x960   95.5% (95.5%)    1080x810   84.4% (84.4%)   45x45     0 / 0                           false   [allow-listed cell: fill < 85%]
+Bagel Tennis    1356x954   96.6% (96.6%)    1350x843   88.4% (88.4%)   45x45     0 / 0                           false
+Audit detail: offscreen 0, text overflow 0 on every game; clipped counts 0 (Snack Drop, Bagel Tennis) to 80 (Brick Buddies).
+Snake mid-closed was not captured on this device (the round crashed before the capture; mid-play with the chip is captured).

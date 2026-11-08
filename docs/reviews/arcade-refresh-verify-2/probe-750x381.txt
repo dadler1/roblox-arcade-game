@@ -1,0 +1,16 @@
+Probe output, 750x381 (iPhone 17 Pro, landscape), The Mog Arcade playtest, 2026-11-07, owner verifier-arcade-refresh-2.
+Probe = the Probe module (see tools/): measured AbsoluteSize of GamePanel (the safe area), ArcadeStage (the lit screen) and Play (the field) against ArcadeLayout.compute for the same game and size; overlap audit = tools/rbxtest/studio/overlap.luau logic on the Game gui, with the Tournament gui disabled (closed) and enabled (open).
+screen = share of panel (layout number in brackets); fill = field extent across the screen's shorter side (layout number in brackets).
+
+Game            screen px  share-of-panel (layout)  field px   fill (layout)     LeaveHit  audit Game gui overlaps closed/open  chip over field
+Snake           708x309    90.3% (90.3%)            306x306    99.0% (99.0%)     45x45     0 / 0 (intro, chip not up)           n/a
+Snack Drop      708x309    90.3% (90.3%)            708x309   100.0% (100.0%)    45x45     0 / 0                                chip over the field's top edge: true (above safeTop, full-bleed field; known from the overlays pack)
+Basket Toss     708x309    90.3% (90.3%)            453x270    87.4% (87.4%)     45x45     0 / 0                                false
+Run and Escape  708x309    90.3% (90.3%)            453x255    82.5% (82.5%)     45x45     0 / 0                                false
+Mountain Racers 708x303    88.6% (88.6%)            453x282    93.1% (93.1%)     45x45     0 / 0                                false
+Brick Buddies   708x309    90.3% (90.3%)            408x306    99.0% (99.0%)     45x45     0 / 0                                false
+Bagel Tennis    732x303    91.6% (91.6%)            453x282    93.1% (93.1%)     45x45     0 / 0                                false
+(share-of-gui equals share-of-panel on this device: the stage fills the Game gui, 750x323.)
+
+Audit detail (all games): clipped counts Snake 22, Snack Drop 1-2, Basket Toss 12, Run and Escape 7, Racers 25, Brick Buddies 27, Bagel Tennis 1; offscreen 0; text overflow 0.
+The first probe of the session also audited the whole PlayerGui and found overlaps with Roblox's own TouchGui and ContextActionGui (simulated phone controls); those two guis are switched off for every probe (engine UI, not the game's).
