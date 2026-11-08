@@ -953,7 +953,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "built",
+      "status": "verified",
       "criteria": [
         {
           "text": "With any menu, panel or seat or waiting panel open (wheels, reveal, shop, snack, style, emotes, how to play, Quests, Gift, Aura Battles, seated at a cabinet) no HUD counter, plus button or door overlaps the panel or shows above its top edge, on 750x381, 401x778, 1375x1032 and 1032x1375",
@@ -968,8 +968,14 @@
         "ui-fix-hud-stepaside"
       ],
       "supporting": [],
-      "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T1 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 0c1d76c (pack hand-off 42badd5); code review READY (0 Blocker, 0 Major, 4 Minor; docs/reviews/ui-fix-hud-stepaside-code.md). Waits for the verifier: Studio audit per state on 4 devices, contact sheet, and whether the Close X accessible name works and its label is invisible on the red cap."
+      "evidence": [
+        "docs/reviews/ui-review-wave1-verify.md",
+        "docs/reviews/ui-review-wave1-verify/audit-output.md",
+        "docs/reviews/ui-review-wave1-verify/offline-specs.txt"
+      ],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T1 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 0c1d76c (pack hand-off 42badd5); code review READY (0 Blocker, 0 Major, 4 Minor; docs/reviews/ui-fix-hud-stepaside-code.md). Waits for the verifier: Studio audit per state on 4 devices, contact sheet, and whether the Close X accessible name works and its label is invisible on the red cap. 2026-11-08 VERIFIED by verifier-ui-wave1: Studio audit per state on 750x381, 401x778, 1375x1032, 1032x1375 reads 0 HUD pairs, counter, plus and every door hidden under every panel (seat panel: doors hidden, counter and plus clear it) and restored after close; Close X unlabelled 0 and the AccessibleName is in UI.closeButton (its label is 94 percent transparent and shows nowhere). Visual R5 read by the verifier on captures, not by a ui-reviewer subagent. Evidence docs/reviews/ui-review-wave1-verify.md.",
+      "verifiedBy": "verifier",
+      "verifiedOn": "2026-11-08"
     },
     {
       "id": "R-0035",
@@ -994,7 +1000,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a (review fixes) + 0e06bea (two lint reds at HEAD); code review fix-first then re-review READY (all 14 mutations die; docs/reviews/ui-fix-sizes-and-overflows-code.md). Waits for the verifier: Studio audit tap, text-size and contrast checks on 4 devices."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a (review fixes) + 0e06bea (two lint reds at HEAD); code review fix-first then re-review READY (all 14 mutations die; docs/reviews/ui-fix-sizes-and-overflows-code.md). Waits for the verifier: Studio audit tap, text-size and contrast checks on 4 devices. 2026-11-08 verifier-ui-wave1: FAILED criterion 1: seated at a Checkers station on 1032x1375 the waiting-panel Leave is 84x33 (finding F1). Passed: Prizes Back 96x44, 7 Snack Buy 163x48 / 102x48, Mancala stores and pits 44+, game-shell Leave 120/112/120/90 x 44, Snack Bar text 0 under 16 px, contrast 0. Evidence docs/reviews/ui-review-wave1-verify.md, docs/reviews/ui-review-wave1-verify/audit-output.md."
     },
     {
       "id": "R-0036",
@@ -1023,7 +1029,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a; re-review READY. Waits for the verifier: Studio overflow, clipped and overlap checks on 4 devices; measure Count.AbsoluteSize in the reveal at 750x381 (the layout model said 202 px, UI-12 measured a label of about 77 px); UI-26 Quests done-row overlap could not be reproduced offline."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a; re-review READY. Waits for the verifier: Studio overflow, clipped and overlap checks on 4 devices; measure Count.AbsoluteSize in the reveal at 750x381 (the layout model said 202 px, UI-12 measured a label of about 77 px); UI-26 Quests done-row overlap could not be reproduced offline. 2026-11-08 verifier-ui-wave1: FAILED criterion 1: the Quests done row still reads 1 overlap on all 4 devices (check badge 22x22 over the star glyph 36x36; finding F2). Passed: perk legend glyph, reveal Pets 0/58 (81 px in a 174 to 226 px Count label), Checkers bottom row inside Play (128 Hit/Ring rects, 0 outside), board games and Style 0 undeclared overlaps on their own gui. Open banner over board games (F3) and Mancala store label clipped 90.7 percent (F4). Evidence docs/reviews/ui-review-wave1-verify.md."
     },
     {
       "id": "R-0037",
@@ -1073,7 +1079,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T5 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 9bae164 + 4ac35e9; code review READY (0 Blocker, 0 Major, 4 Minor; docs/reviews/ui-hud-tablet-scale-code.md). Doors already scaled in Config.Doors.Tablet (1.43x): criterion 1 is the readout and plus (1.25x floor). Also changed: title plate 48 to 52 px and phone-landscape wheel pie 68 to 64 px (pie change not pinned by a spec). Waits for the verifier: Studio rows 1, 3, 4 and the 52 px plate on Wheels, Results, Waiting panel, UIKitGallery at 750x381."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T5 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 9bae164 + 4ac35e9; code review READY (0 Blocker, 0 Major, 4 Minor; docs/reviews/ui-hud-tablet-scale-code.md). Doors already scaled in Config.Doors.Tablet (1.43x): criterion 1 is the readout and plus (1.25x floor). Also changed: title plate 48 to 52 px and phone-landscape wheel pie 68 to 64 px (pie change not pinned by a spec). Waits for the verifier: Studio rows 1, 3, 4 and the 52 px plate on Wheels, Results, Waiting panel, UIKitGallery at 750x381. 2026-11-08 verifier-ui-wave1: every measured criterion passes (readout 170x55 and plus 55x55 = 1.25 x phone, doors 1.43, Spin 1.32 x Goals, X 4 px inside the 52 px plate, docked banner card 272/420/401 x 78, phone numbers unchanged, plate and pie screens clean on 750x381); stays built because criterion 1 names Daniel's eyes on the tablet contact sheet (captures 1375x1032-hud-tournament.jpg and 1032x1375-hud-tournament.jpg in docs/reviews/ui-review-wave1-verify/captures). Evidence docs/reviews/ui-review-wave1-verify.md."
     },
     {
       "id": "R-0039",
