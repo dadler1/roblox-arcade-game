@@ -66,7 +66,7 @@ Run first (T1). It shares `Doors.luau` with `ui-hud-tablet-scale`; run that one 
 | 6 | L3 | open and close each panel, read doors and counter `Visible` after | probe output | [ ] |
 
 ## Hand-off
-- Done: HUD step-aside rebuilt from the whole state on every device (counter, plus, Aura chip and every door; doors also under the seat panel; re-applied when a result arrives under a menu); the Close X gets a "Close" accessible label; new spec `hudstepaside`. Hash: see `git log -- src/shared/HudStepAside.luau`. Detail: `docs/reviews/ui-fix-hud-stepaside-build.md`.
+- Done: HUD step-aside rebuilt from the whole state on every device (counter, plus, Aura chip and every door; doors also under the seat panel; re-applied when a result arrives under a menu); the Close X gets a "Close" accessible label; new spec `hudstepaside`. Hash: 0c1d76c (plus 0e06bea, two lint fixes at HEAD). Detail: `docs/reviews/ui-fix-hud-stepaside-build.md`.
 - Unverified: Studio rows 1 to 4 and 6 (audit per state x 4 devices, Checkers seat panel, forced MatchResult, unlabelled = 0 on every panel, restore probe), contact sheet by ui-reviewer, a real spin reveal, that the 94 percent transparent X label is invisible.
 - Files held: none, released
 - Next session needs: verifier lane; read the build notes and run the Test plan rows 1 to 4 and 6.
