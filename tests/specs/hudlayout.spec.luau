@@ -114,5 +114,29 @@ return function(t)
 			t.equal(("plate %d: the X is Inset from the right"):format(plateW), plateW - (r.x + r.w), CloseLayout.Inset)
 			t.equal(("plate %d: the X is Inset from the bottom"):format(plateW), plateH - (r.y + r.h), CloseLayout.Inset)
 		end
+		-- the numbers every plate is built from agree: the arcade kit, the wheels layout, and the code that places the X
+		t.equal("Config.UIKit.PlateHeight is the plate height", kit.PlateHeight, plateH)
+		local WheelLayout = t.load("src/shared/WheelLayout.luau")
+		t.equal("the wheels plate is the plate height", WheelLayout.PlateH, plateH)
+		t.equal("the wheels X is Inset from the plate's right edge", WheelLayout.CloseInset, CloseLayout.Inset)
+		local fs = require("@lune/fs")
+		local arcade = fs.readFile("src/client/UIArcade.luau")
+		t.check("cabinetPanel places the X with the default inset", arcade:find("UI.closeButton(plate, { onClick = close })", 1, true) ~= nil)
+		t.check("cabinetPanel has no hard-coded 2 px X", arcade:find("UDim2.new(1, -4, 0, 2)", 1, true) == nil)
+		-- the HUD readout follows the screen class at runtime, and the aura +N slot follows the readout
+		local main = fs.readFile("src/client/Main.client.luau")
+		t.check("Main builds the readout from DoorLayout.readout", main:find("buildReadout(DoorLayout.readout(hud.AbsoluteSize))", 1, true) ~= nil)
+		t.check(
+			"Main rebuilds it when the screen class changes",
+			main:find('hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshReadout)', 1, true) ~= nil
+		)
+		t.check(
+			"Main keeps the plus in the step-aside set",
+			main:find("plusAction.Visible = on", 1, true) ~= nil and main:find('name = "ShopPlus"', 1, true) ~= nil
+		)
+		t.check(
+			"AuraChip rests under the readout of the class",
+			fs.readFile("src/client/AuraChip.luau"):find("DoorLayout.readout(hudGui.AbsoluteSize).chipPos", 1, true) ~= nil
+		)
 	end
 end

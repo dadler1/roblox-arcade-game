@@ -19,6 +19,7 @@ local WaitingPanel = require(script.Parent.WaitingPanel)
 local FirstHint = require(script.Parent.FirstHint)
 local GameShell = require(script.Parent.GameShell)
 local Gift = require(script.Parent.Gift)
+local DoorLayout = require(Shared.DoorLayout)
 local HudStepAside = require(Shared.HudStepAside)
 local Menus = require(script.Parent.Menus)
 local Modal = require(script.Parent.Modal)
@@ -72,59 +73,82 @@ local function shopOffered(): boolean
 	return player:GetAttribute("ShopRestricted") == false
 end
 
--- The ticket readout: a gold stub showing the count. It is not a button.
-local ticketStub =
-	UI.ticketStub(hud, { name = "TicketButton", size = "hud", position = UDim2.fromOffset(Config.Doors.TicketPosition.X, Config.Doors.TicketPosition.Y) })
-local ticketButton = ticketStub.frame
-ticketButton.Active = false
--- the 2x boost tag sits right of the shop "+", vertically centred on the readout
-local boostBadge = UI.label({
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(1, Config.Doors.PlusGap + Config.Doors.PlusSize.X + 6, 0.5, 0),
-	Size = UDim2.fromOffset(46, 22),
-	BackgroundTransparency = 0,
-	BackgroundColor3 = UI.Colors.Good,
-	Text = "2×",
-	TextColor3 = UI.Colors.OnGood,
-	Visible = false,
-	MaxTextSize = 16,
-	ZIndex = 3,
-	Parent = ticketButton,
-})
-UI.corner(8).Parent = boostBadge
+-- The ticket readout: a gold stub showing the count. It is not a button. With the shop "+" docked on its end it is one cluster whose
+-- size follows the screen class (DoorLayout.readout: 136x44 and a 44 px "+" on a phone, 170x55 and 55 px on a tablet, T5 UI-05).
+-- buildReadout makes both again when the class changes (a window resize, a device switch); it keeps the count, the boost tag and
+-- whether the "+" shows; refreshReadout (below) decides when, and waits while a results card has tickets flying to the counter.
+local ticketStub: any
+local ticketButton: Frame
+local boostBadge: TextLabel
+local plusAction: any
+local readoutKind: string? = nil -- the Config.UIKit.Stubs name the readout was built at ("hud" or "hudTablet")
+local applyHud -- (below) puts every HUD element's visibility back from the whole state
 
--- The shop "+": the wheel list's gold round button with a big white heavy-font plus on a dark outline, docked just right of the
--- readout (PlusGap px clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered.
--- Never badged, never animated.
-local plusAction = UI.arcadeButton(hud, {
-	name = "ShopPlus",
-	icon = "plus",
-	size = Config.Doors.PlusSize.X,
-	role = "primary",
-	position = UDim2.fromOffset(Config.Doors.PlusPosition.X, Config.Doors.PlusPosition.Y),
-})
-do
-	-- the heavy font's own plus, big, instead of the thin flat icon; text, so the button says what it is to the audit and a reader
-	local flat = plusAction:FindFirstChild("Icon")
-	if flat then
-		flat:Destroy()
+local function buildReadout(r: any)
+	local value = if ticketStub then ticketStub.value else 0
+	local counterShown = if ticketButton then ticketButton.Visible else true
+	local boostShown = if boostBadge then boostBadge.Visible else false
+	local plusShown = if plusAction then plusAction.Visible else false
+	for _, old in { ticketButton, plusAction } do
+		if old then
+			old:Destroy()
+		end
 	end
-	UI.make("TextLabel", {
-		Name = "Icon",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Font = UI.Font,
-		Text = "+",
-		TextSize = Config.Doors.PlusText,
-		TextColor3 = UI.Colors.White,
-		Active = false,
-		Parent = plusAction,
-	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = Config.Doors.PlusStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
+	readoutKind = r.stub
+	ticketStub = UI.ticketStub(hud, { name = "TicketButton", size = r.stub, value = value, position = UDim2.fromOffset(r.pos.X, r.pos.Y) })
+	ticketButton = ticketStub.frame
+	ticketButton.Active = false
+	ticketButton.Visible = counterShown
+	-- the 2x boost tag sits right of the shop "+", vertically centred on the readout
+	boostBadge = UI.label({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, Config.Doors.PlusGap + r.plusSize.X + 6, 0.5, 0),
+		Size = UDim2.fromOffset(46, 22),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = UI.Colors.Good,
+		Text = "2×",
+		TextColor3 = UI.Colors.OnGood,
+		Visible = boostShown,
+		MaxTextSize = 16,
+		ZIndex = 3,
+		Parent = ticketButton,
+	})
+	UI.corner(8).Parent = boostBadge
+
+	-- The shop "+": the wheel list's gold round button with a big white heavy-font plus on a dark outline, docked just right of the
+	-- readout (PlusGap px clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered.
+	-- Never badged, never animated.
+	plusAction = UI.arcadeButton(hud, {
+		name = "ShopPlus",
+		icon = "plus",
+		size = r.plusSize.X,
+		role = "primary",
+		position = UDim2.fromOffset(r.plusPos.X, r.plusPos.Y),
+	})
+	do
+		-- the heavy font's own plus, big, instead of the thin flat icon; text, so the button says what it is to the audit and a reader
+		local flat = plusAction:FindFirstChild("Icon")
+		if flat then
+			flat:Destroy()
+		end
+		UI.make("TextLabel", {
+			Name = "Icon",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = "+",
+			TextSize = r.plusText,
+			TextColor3 = UI.Colors.White,
+			Active = false,
+			Parent = plusAction,
+		}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = Config.Doors.PlusStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
+	end
+	plusAction.Visible = plusShown
+	plusAction.Activated:Connect(function()
+		Menus.openShop()
+	end)
 end
-plusAction.Visible = false
-plusAction.Activated:Connect(function()
-	Menus.openShop()
-end)
+buildReadout(DoorLayout.readout(hud.AbsoluteSize))
 
 local hudShown = true
 local resultsPanel: Frame? = nil -- the results card, while it is up
@@ -171,13 +195,24 @@ local hudAppliers = {
 for _, element in HudStepAside.Elements do
 	assert(hudAppliers[element], "HUD element " .. element .. " has no applier in Main.client")
 end
-local function applyHud()
+applyHud = function()
 	local show = HudStepAside.visibility(hudState())
 	for _, element in HudStepAside.Elements do
 		hudAppliers[element](show[element])
 	end
 	refreshPulse()
 end
+
+-- Rebuilds the readout when the screen class changed (never under a results card: the tickets are flying to the counter, and
+-- closeResults asks again).
+local function refreshReadout()
+	local r = DoorLayout.readout(hud.AbsoluteSize)
+	if r.stub ~= readoutKind and not resultsOpen then
+		buildReadout(r)
+	end
+end
+hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshReadout)
+refreshReadout()
 
 local function setHudVisible(visible: boolean)
 	hudShown = visible
@@ -369,6 +404,7 @@ Net.event("MatchStart").OnClientEvent:Connect(function(start)
 		resultsOpen = false
 		heldCount = nil
 		ticketStub.set(State.profile.tickets)
+		refreshReadout()
 	end
 	closeGame()
 	clearWaiting()
@@ -446,6 +482,7 @@ local function closeResults(closing: Frame?)
 	end
 	resultsOpen = false
 	resultsPanel = nil
+	refreshReadout()
 	setHudVisible(current == nil)
 end
 Net.event("MatchResult").OnClientEvent:Connect(function(msg)

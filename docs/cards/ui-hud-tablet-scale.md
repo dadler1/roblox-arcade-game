@@ -43,6 +43,7 @@ Numbers are proposals the builder confirms on the contact sheet: scale by screen
 - `src/shared/TournamentLayout.luau`, `src/client/Tournament.luau` (sign-up banner placement)
 - `src/shared/Config.luau` (`Config.Doors` or the HUD block: the tablet scale and the declared door sizes; shared file, name every key in the pack)
 - `docs/ui/hud-doors.md` (declare the door sizes)
+- Added with the PO's yes (2026-11-08): `src/client/Main.client.luau` (readout and plus by class), `src/client/UIArcade.luau` (Close X inset), and, needed by those two, `src/client/AuraChip.luau` (+N slot under the bigger readout) and `src/shared/WheelLayout.luau` (the Wheels plate)
 - Specs: `tests/specs/hudlayout*.spec.luau`, `tests/specs/tournamentlayout*.spec.luau` and the door layout spec where they exist.
 
 Run after `ui-fix-hud-stepaside` and `ui-fix-sizes-and-overflows` (shared `Config.luau`, `Doors.luau`, layout specs).
@@ -64,11 +65,12 @@ Run after `ui-fix-hud-stepaside` and `ui-fix-sizes-and-overflows` (shared `Confi
 | 5 | L1 | `lune run tests/run hudlayout tournament` | spec output | [ ] |
 
 ## Hand-off
-- Done: part 1 (hash in `git log -- docs/reviews/ui-hud-tablet-scale-build.md`): pure layout, Config, specs, declared sizes in docs/ui/hud-doors.md, the docked 60 to 80 px tournament banner (criteria 2, 4, 5 and the layout half of 1 and 3). Detail and arithmetic: `docs/reviews/ui-hud-tablet-scale-build.md`. The doors already scaled on tablets (`Config.Doors.Tablet`, 1.34 to 1.44 times); the missing piece was the readout and "+", now sized by `DoorLayout.readout`.
-- Unverified: the runtime wiring of the readout and "+" (`Main.client.luau`) and the Close X on the plate (`UIArcade.luau`, `Config.UIKit.PlateHeight` 48 to 52) are NOT built: both files are outside this pack's list (asked the PO). Studio rows 1, 3 and 4 are the verifier's.
-- Files held: released after the commit (see the build note)
-- Next session needs: `docs/reviews/ui-hud-tablet-scale-build.md` "Not done in this commit"; `src/client/Main.client.luau` lines 75 to 125, `src/client/UIArcade.luau` `cabinetPanel`.
-- Outstanding items: wire the tablet readout and "+" in Main.client; Close X 4 px inset in UIArcade cabinetPanel; aura +N slot follows `DoorLayout.readout().chipPos` (AuraChip)
+- Done: commits `9bae164` (layout, Config, specs, declared sizes, docked banner) and the wiring commit after it (`git log --oneline -3 -- src/client/Main.client.luau`): the readout and "+" are built per screen class in `Main.client` (rebuilt on a class change, never under a results card), the aura +N slot follows the readout (`AuraChip`), the Close X sits 4 px inside every title plate (`UIArcade.cabinetPanel`, `Config.UIKit.PlateHeight` 52, `WheelLayout.PlateH` 52). UI-05 note (PO agreed): the doors already scale in `Config.Doors.Tablet` (80x92 = 1.43 times), so criterion 1 is the readout and "+" (1.25 times floor); detail and arithmetic in `docs/reviews/ui-hud-tablet-scale-build.md`.
+- Screens the 52 px plate touches (verifier: check each on 750x381): every `UI.cabinetPanel` with a title: the Wheels panel (list, spin, reveal; phone-landscape pie 68 to 64 px to keep the body fitting), Results card, Waiting/seat panel, UIKitGallery. Menus.window panels (Shop, Snack Bar, Style, Quests...) have no plate and are unchanged.
+- Unverified: Studio rows 1, 3 and 4 (measure-ui door/pill sizes on 1375x1032 and 1032x1375; X offset on the Wheels plate; banner with a tournament open on 750x381). The runtime rebuild of the readout on a resize is untested in the engine.
+- Files held: none, released
+- Next session needs: the verifier's contact sheet; `docs/reviews/ui-hud-tablet-scale-build.md`.
+- Outstanding items: none from this ticket (the Results/Waiting plates, if they overflow by 4 px, would be a new card)
 
 ## Verdict
 ready to approve. 1) The tablet numbers (1.25 times) are my proposal, taken from the review's measurement that doors are about 6 percent of a 1032 px screen; the builder checks them on the contact sheet and Daniel can change them there. 2) It shares `Doors.luau` territory and `Config.luau` with the HUD step-aside ticket: run it after `ui-fix-hud-stepaside`. 3) Phone layout must not change.

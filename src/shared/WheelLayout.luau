@@ -16,7 +16,7 @@ local RARITIES = { "Common", "Rare", "Epic", "Legendary" }
 -- Per device class sizes (px). short = phone landscape, narrow = phone portrait, wide = tablet and desktop.
 WheelLayout.Sizes = {
 	short = {
-		pie = 68,
+		pie = 64, -- was 68: the 52 px title plate (Close X 4 px inside it, UI-07) takes 4 px of the 323 px screen's body
 		disc = 40,
 		chipW = 44,
 		pct = 16,
@@ -72,7 +72,8 @@ WheelLayout.Ring = { chipRadius = 0.345, chipSize = 0.084, pegRadius = 0.465, ri
 
 WheelLayout.Panel = { maxW = 960, maxH = 640, fracW = 0.92, fracH = 0.88 }
 WheelLayout.Pad = 12 -- panel padding
-WheelLayout.PlateH = 48 -- the title plate
+WheelLayout.PlateH = 52 -- the title plate = Config.UIKit.PlateHeight = CloseLayout.plateHeight() (44 px X plus 4 px above and below)
+WheelLayout.CloseInset = 4 -- px: the X from the plate's top, right and bottom edges (CloseLayout.Inset)
 WheelLayout.Gap = 8 -- between regions
 WheelLayout.Tap = 44 -- the smallest tap target
 WheelLayout.CloseSize = 44
@@ -140,8 +141,8 @@ function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts:
 	local plateRect = add(rects, "Plate", "Panel", plate.x, plate.y, plate.w, plate.h, "bg")
 	add(rects, "Marquee", "Plate", plate.x, plate.y, plate.w, plate.h, "image", "marquee bulbs on the plate edge")
 	local close = WheelLayout.CloseSize
-	add(rects, "Close", "Plate", plate.x + plate.w - close, plate.y + (plate.h - close) / 2, close, close, "button")
-	local right = plate.x + plate.w - close - gap
+	add(rects, "Close", "Plate", plate.x + plate.w - WheelLayout.CloseInset - close, plate.y + (plate.h - close) / 2, close, close, "button")
+	local right = plate.x + plate.w - WheelLayout.CloseInset - close - gap
 	local showStub = opts.tickets ~= false and not (mode == "narrow" and view ~= "list")
 	if showStub then
 		local st = WheelLayout.StubSize

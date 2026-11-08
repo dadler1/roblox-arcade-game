@@ -549,11 +549,11 @@ return function(UI)
 				panel:Destroy()
 			end
 		end
-		parts.close = UI.closeButton(plate, { position = UDim2.new(1, -4, 0, 2), onClick = close })
+		parts.close = UI.closeButton(plate, { onClick = close }) -- 4 px from the plate's top, right and bottom (CloseLayout.plateHeight; UI-07)
 		local rightEdge = kit.MinTap + 12
 		if opts.tickets then
 			parts.stub =
-				Arcade.ticketStub(plate, { size = "title", value = opts.tickets, name = "TicketStub", position = UDim2.new(1, -rightEdge - 112, 0, 6) })
+				Arcade.ticketStub(plate, { size = "title", value = opts.tickets, name = "TicketStub", position = UDim2.new(1, -rightEdge - 112, 0, 8) })
 			rightEdge += 112 + 8
 			if opts.plus then
 				-- a "+" beside the balance that buys more (opts.plus is its handler): the way to the Robux ticket shop
@@ -562,7 +562,7 @@ return function(UI)
 					icon = "plus",
 					size = kit.MinTap,
 					role = "primary",
-					position = UDim2.new(1, -rightEdge - kit.MinTap, 0, 2),
+					position = UDim2.new(1, -rightEdge - kit.MinTap, 0, 4),
 					onClick = opts.plus,
 				})
 				rightEdge += kit.MinTap + 8
@@ -586,19 +586,19 @@ return function(UI)
 		if opts.back then
 			Arcade.arcadeButton(
 				plate,
-				{ name = "Back", icon = "back", size = kit.MinTap, role = "quiet", position = UDim2.fromOffset(4, 2), onClick = opts.back }
+				{ name = "Back", icon = "back", size = kit.MinTap, role = "quiet", position = UDim2.fromOffset(4, 4), onClick = opts.back }
 			)
 			leftEdge = kit.MinTap + 12
 		elseif opts.icon then
 			local icon = UI.icon(opts.icon, 26)
 			icon.Name = "TitleIcon"
-			icon.Position = UDim2.fromOffset(12, 17)
+			icon.Position = UDim2.fromOffset(12, 19)
 			icon.Parent = plate
 			leftEdge = 12 + 26 + 8
 		end
 		parts.title = UI.label({
 			Name = "Title",
-			Position = UDim2.fromOffset(leftEdge, 14),
+			Position = UDim2.fromOffset(leftEdge, 16),
 			Size = UDim2.new(1, -(leftEdge + rightEdge + 4), 0, 30),
 			Text = opts.title,
 			TextXAlignment = Enum.TextXAlignment.Left,

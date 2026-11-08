@@ -23,11 +23,12 @@ Proposal confirmed: at least 1.25 on everything (`Config.Doors.TabletOverPhone`,
 - `TournamentLayout`: `strip(view)`, `top`, `reserve`; the card is 60 to 80 px (78 with the no-aura-taken note); on a wide or landscape screen it docks at the top edge (y 12) in the free strip between the readout's "+" and the first door (phone landscape: x 210 to 482, 272 px; Join 64 px wide there so the text keeps 132 px); on a phone held upright (no strip) it stays under the doors' row as before. `Tournament.luau` uses it (anchor, reserve for toasts, the doors listener).
 - Specs: `doorlayout`, `hudlayout`, `tournamentlayout` extended (see below).
 
-## Not done in this commit (needs files outside the pack's list; asked the PO)
-- `src/client/Main.client.luau`: create the readout with `DoorLayout.readout(...).stub`, size the "+" and its text, re-apply on screen-class change, move the 2x boost tag. Until then the readout stays 136x44 at runtime.
-- `src/client/UIArcade.luau` `cabinetPanel` (plate height `Config.UIKit.PlateHeight` 48, Close at `UDim2.new(1, -4, 0, 2)`) and `Config.UIKit.PlateHeight` 48 to `CloseLayout.plateHeight()` (52), with the plate's children (title, icon, Back, ticket stub, "+", bulbs) shifted 2 px down.
-- `Config.Aura.Chip.Pos` / `AuraChip.luau`: the +N slot should follow `DoorLayout.readout(size).chipPos` on a tablet.
+## Wiring (second commit, after the PO allowed Main.client, UIArcade)
+- `Main.client.luau`: `buildReadout(DoorLayout.readout(hud.AbsoluteSize))` makes the readout, the boost tag and the "+" at the class's size; `refreshReadout` rebuilds on an `AbsoluteSize` change (and when a results card closes or a new match clears it), keeping the count, the counter and boost visibility and the "+" visibility. The step-aside set is untouched: `counter`, `plus`, `doors`, `chip` appliers still hide the rebuilt elements.
+- `AuraChip.luau` (not in the PO's two files; needed, else the +N slot at y 64 would sit 3 px inside the 55 px tablet readout): the slot's resting position is `DoorLayout.readout(hud.AbsoluteSize).chipPos`; the phone value is the old `Config.Aura.Chip.Pos`.
+- `UIArcade.cabinetPanel`: plate 52 px (`Config.UIKit.PlateHeight`), the X at the closeButton default (4 px top and right, 4 px bottom); the plate's other children moved 2 px down to stay centred. `WheelLayout.PlateH` 52 and a 4 px X inset in its layout; phone-landscape pie 68 to 64 so the cabinets keep their 8 px gaps in the 4 px smaller body.
+- Screens touched: Wheels (list, spin, reveal), Results card, Waiting panel, UIKitGallery.
 
 ## Offline checks run
-`lune run tests/run hudlayout | doorlayout | tournament | tournamentlayout | closelayout | auralayout | siblingparity | hudstepaside`: all pass.
+`scripts/check.sh` (type, lint, format, full suite 111,6xx checks) green; touched specs: hudlayout, doorlayout, tournamentlayout, wheellayout, menulayout, hudstepaside, auralayout, siblingparity.
 Unverified (Studio, the verifier's): measure-ui door and pill sizes on 1375x1032 and 1032x1375; the banner on 750x381 with a tournament open (avatar, aura tag, Goals clear); Close X offset on the Wheels panel; contact sheet.

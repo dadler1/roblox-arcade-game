@@ -306,7 +306,7 @@ Config.UIKit = {
 	SwellScale = 1.12, -- a ticket stub swells to this when tickets land...
 	SwellSeconds = 0.18, -- ...and settles in this long
 	RaysSeconds = 1.2, -- a reveal's rays fade out over this long
-	PlateHeight = 48, -- px: a cabinet panel's marquee title plate
+	PlateHeight = 52, -- px: a cabinet panel's marquee title plate = CloseLayout.plateHeight() (the 44 px X plus 4 px above and below; was 48, X 2 px from the top)
 	-- Ticket stub sizes: W x H, number size, icon size.
 	Stubs = {
 		hud = { w = 136, h = 44, font = 26, icon = 26 }, -- Daniel, 2026-11-03: shorter; the aura chip under it is the same size

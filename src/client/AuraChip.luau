@@ -15,6 +15,7 @@ local AuraLayout = require(Shared.AuraLayout)
 local AuraRules = require(Shared.AuraRules)
 local AuraTitles = require(Shared.AuraTitles)
 local Config = require(Shared.Config)
+local DoorLayout = require(Shared.DoorLayout)
 local AuraTags = require(script.Parent.AuraTags)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Modal = require(script.Parent.Modal)
@@ -30,6 +31,15 @@ local C = A.Chip
 local P = A.Pulse
 local K = A.Toast
 local player = Players.LocalPlayer
+local hudGui: ScreenGui? = nil -- the HUD, for the screen class (the slot sits under the readout, which is bigger on a tablet)
+
+-- The slot's resting top-left: ChipGap under the ticket readout, whose size depends on the screen class (DoorLayout.readout).
+local function restPos(): Vector2
+	if hudGui then
+		return DoorLayout.readout(hudGui.AbsoluteSize).chipPos
+	end
+	return C.Pos
+end
 
 local function make(className: string, props: { [string]: any }, children: { Instance }?): any
 	return UI.make(className, props, children)
@@ -78,10 +88,11 @@ local function showSlot(text: string, color: Color3, seconds: number)
 	slotLabel.TextColor3 = color
 	slotFlame:ClearAllChildren()
 	UI.icon("flame", P.FlameSize).Parent = slotFlame
-	local y = C.Pos.Y
+	local rest = restPos()
+	local y = rest.Y
 	local reduce = UI.reducedMotion()
 	-- it starts Rise px lower and drifts up to the resting gap, so it never closes in on the ticket readout
-	slot.Position = UDim2.fromOffset(C.Pos.X, if reduce then y else y + P.Rise)
+	slot.Position = UDim2.fromOffset(rest.X, if reduce then y else y + P.Rise)
 	slot.Visible = hudVisible
 	if reduce then
 		slot.GroupTransparency = 0
@@ -89,7 +100,7 @@ local function showSlot(text: string, color: Color3, seconds: number)
 		slot.GroupTransparency = 1
 		TweenService:Create(slot, TweenInfo.new(P.FadeIn), { GroupTransparency = 0 }):Play()
 		-- it rises a little while it holds, then fades out
-		TweenService:Create(slot, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Position = UDim2.fromOffset(C.Pos.X, y) }):Play()
+		TweenService:Create(slot, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Position = UDim2.fromOffset(rest.X, y) }):Play()
 	end
 	task.delay(seconds, function()
 		if token ~= slotToken or not slot then
@@ -385,11 +396,12 @@ end
 -- `parent` is the HUD ScreenGui. `d` = { toastGui, toastTop = () -> number, dismissToast = (() -> ())? }.
 function AuraChip.start(parent: ScreenGui, d: any)
 	deps = d
+	hudGui = parent
 
 	-- the drop slot under the ticket readout: the title popover and the +N pulse, one at a time
 	slot = make("CanvasGroup", {
 		Name = "AuraSlot",
-		Position = UDim2.fromOffset(C.Pos.X, C.Pos.Y),
+		Position = UDim2.fromOffset(restPos().X, restPos().Y),
 		Size = UDim2.fromOffset(0, P.SlotHeight),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = UI.Colors.Panel,
