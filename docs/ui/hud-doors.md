@@ -318,3 +318,19 @@ Numbers: `Config.Doors` (Top, BottomLeft, BottomRight, Kind, Phone/Tablet), `Con
 | "Arena" is ambiguous | The word is "Battle". |
 
 Decision recorded (Daniel, 2026-11-03, round 2): the brief and the style guide say a prize wheel never pulses; Daniel asked for a gentle repeated glow on Spin! while a spin is affordable, so that rule has this one exception. It is a soft halo behind the wheel (0.6 Hz, transparency 0.88 to 0.68, nothing sharp), only while the ring is full (tickets EARNED cover the first wheel, never because tickets were bought), stopped with reduced motion, while any panel is open or a results card is up, and off the moment the ring is not full.
+
+## Declared sizes (2026-11-08, ticket ui-hud-tablet-scale, R-0038, UI-05 and UI-06; supersedes every size table above)
+
+These are the built numbers (`Config.Doors.Phone`, `Config.Doors.Tablet`, `Config.UIKit.Stubs`); `tests/specs/doorlayout.spec.luau` fails if this table and `Config` drift apart. Hit boxes, w x h px:
+
+| Door | Phone (PL, PP) | Tablet / desktop (T) | Tablet over phone |
+| --- | --- | --- | --- |
+| Top row: Style, Emotes, Battle, Help | 56 x 64 | 80 x 92 | 1.43 x 1.44 |
+| Goals and Gift column | 72 x 86 | 104 x 124 | 1.44 x 1.44 |
+| Spin! (the primary door) | 108 x 122 | 150 x 164 | 1.39 x 1.34 |
+| Ticket readout | 136 x 44 | 170 x 55 | 1.25 x 1.25 |
+| Shop "+" | 44 x 44 | 55 x 55 | 1.25 x 1.25 |
+
+- **Three door sizes on purpose (UI-06).** Spin! is the main action and the biggest; Goals and Gift are the big daily doors in the bottom-left column; the four top doors are the quiet row. The Goals and Gift column is not meant to match the top row: it is 1.29 times the top row's width and 1.34 times its height. The rule that holds on every device is the order Spin! > Goals and Gift > top row, with Spin! at least `Config.Doors.SpinOverBig` (1.3) times the column both ways.
+- **The tablet scale (UI-05).** A tablet (`DoorLayout.device` = "tablet": a screen not short and at least `Config.Hud.NarrowWidth` wide) draws every door at least `Config.Doors.TabletOverPhone` (1.25) times its phone size each way, with a 12 px gap and a bigger art box, word and badge. The readout and the "+" grow 1.25 times too (`Config.UIKit.Stubs.hudTablet` 170 x 55, `Config.Doors.TabletPlusSize` 55 x 55, plus 42 px); `DoorLayout.readout(size)` returns their positions. On a 1032 px screen the top door is 7.8 percent of the width (it was 5.4) and the readout 16.5 percent. The phone layout does not change.
+- **The tournament banner** docks at the top edge between the readout and the doors' row (`TournamentLayout.strip`), 60 to 80 px tall; under the doors' row only on a phone held upright (`docs/reviews/ui-hud-tablet-scale-build.md`).

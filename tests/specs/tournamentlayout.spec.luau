@@ -1,18 +1,21 @@
--- The tournament sign-up banner (shared/TournamentLayout, client/Tournament): compact, at the top under the doors, an X that
--- dismisses it, a Join of at least 44 px, nothing overlapping or off-screen, on the three project sizes.
+-- The tournament sign-up banner (shared/TournamentLayout, client/Tournament): compact (60 to 80 px for the card), docked at the top
+-- edge between the HUD's clusters on a landscape or wide screen and under the doors' row on a phone held upright, an X that
+-- dismisses it, a Join of at least 44 px, nothing overlapping or off-screen, on the project sizes (T5, UI-08).
 
 return function(t)
 	local TournamentLayout = t.load("src/shared/TournamentLayout.luau")
 	local CloseLayout = t.load("src/shared/CloseLayout.luau")
+	local DoorLayout = t.load("src/shared/DoorLayout.luau")
 	local Config = t.load("src/shared/Config.luau")
 	local tap = Config.UIKit.MinTap
 
 	-- The Hud's safe area: phone landscape 750x323, phone portrait 401x720, tablet 1375x974. `top` is Doors.below() (70 at least).
 	local DEVICES = {
-		{ name = "phone landscape", w = 750, h = 323, top = 70 },
-		{ name = "phone portrait", w = 401, h = 720, top = 70 },
-		{ name = "tablet", w = 1375, h = 974, top = 70 },
-		{ name = "phone landscape, doors row taller", w = 750, h = 323, top = 96 },
+		{ name = "phone landscape", w = 750, h = 323, top = 70, docked = true },
+		{ name = "phone portrait", w = 401, h = 720, top = 70, docked = false },
+		{ name = "tablet", w = 1375, h = 974, top = 70, docked = true },
+		{ name = "tablet portrait", w = 1032, h = 1375, top = 70, docked = true },
+		{ name = "phone landscape, doors row taller", w = 750, h = 323, top = 96, docked = true },
 	}
 
 	local function disjoint(a, b, gap)
@@ -31,9 +34,17 @@ return function(t)
 						local r = TournamentLayout.compute({ w = dev.w, h = dev.h }, dev.top, kind, button, note)
 						local b = r.banner
 						t.check(label .. ": the banner is on the screen", b.x >= 0 and b.x + b.w <= dev.w and b.y + b.h <= dev.h)
-						t.equal(label .. ": it sits right under the doors", b.y, dev.top)
+						if dev.docked then
+							t.check(label .. ": it docks at the top edge, level with the doors", r.docked and b.y == Config.Doors.TicketPosition.Y)
+						else
+							t.check(label .. ": it is not docked", not r.docked)
+							t.equal(label .. ": it sits right under the doors", b.y, dev.top)
+						end
 						t.check(label .. ": it stays in the top 60% of the screen (thumb zones free)", b.y + b.h <= dev.h * 0.6)
-						t.check(label .. ": it is compact (at most 90 px tall)", b.h <= 90)
+						t.check(label .. ": it is compact (at most 80 px tall)", b.h <= TournamentLayout.MaxHeight)
+						if kind == "card" then
+							t.check(label .. ": the card is 60 to 80 px tall", b.h >= 60 and b.h <= 80)
+						end
 						t.check(label .. ": the X is a full tap target", r.close.w >= tap and r.close.h >= tap)
 						t.check(label .. ": the X is inside the banner", inside(r.close, b))
 						t.equal(label .. ": the X is in the top-right corner", r.close.x + r.close.w, b.w - CloseLayout.Inset)
@@ -67,16 +78,77 @@ return function(t)
 		end
 	end
 
-	-- A narrow screen keeps the banner right of the menu column.
+	-- A narrow screen (a phone held upright) has no free top strip: the banner sits under the doors' row, right of the menu column.
 	do
 		local r = TournamentLayout.compute({ w = 401, h = 720 }, 70, "card", true, true)
 		t.check("narrow: the banner clears the menu column", r.banner.x >= TournamentLayout.MenuColumn)
 		t.equal("narrow: it ends 8 px from the right edge", r.banner.x + r.banner.w, 401 - TournamentLayout.Margin)
+		t.equal("narrow: it sits right under the doors", r.banner.y, 70)
 	end
 	-- A wide screen centres it and caps its width.
 	do
 		local r = TournamentLayout.compute({ w = 1375, h = 974 }, 70, "card", true, false)
 		t.equal("wide: capped", r.banner.w, TournamentLayout.MaxWidth)
 		t.equal("wide: centred", r.banner.x + r.banner.w / 2, 1375 / 2)
+		t.equal("wide: docked at the top edge", r.banner.y, Config.Doors.TicketPosition.Y)
+	end
+
+	-- Docked: the banner stays out of the readout and "+" (left), the doors' row (right), and every other HUD element, with all the
+	-- doors showing; and it is clear of the avatar and the aura tag, which stand in the middle of the screen (it ends in the top 30%).
+	for _, dev in { { w = 750, h = 323 }, { w = 750, h = 381 }, { w = 844, h = 390 }, { w = 1375, h = 974 }, { w = 1032, h = 1375 }, { w = 1920, h = 1080 } } do
+		local size = t.Vector2.new(dev.w, dev.h)
+		local label = ("docked %dx%d"):format(dev.w, dev.h)
+		local present = {}
+		for _, id in Config.Doors.Order do
+			present[id] = true
+		end
+		local doors = DoorLayout.slots(size, present).slots
+		local readout = DoorLayout.readout(size)
+		for _, note in { true, false } do
+			local r = TournamentLayout.compute({ w = dev.w, h = dev.h }, 70, "card", true, note)
+			local b = r.banner
+			t.check(label .. ": docked", r.docked == true)
+			t.check(label .. ": it clears the readout and the + by 8 px", b.x >= readout.right + TournamentLayout.DockGap)
+			for id, slot in doors do
+				local apart = b.x + b.w + TournamentLayout.DockGap <= slot.pos.X
+					or slot.pos.X + slot.size.X <= b.x
+					or b.y + b.h <= slot.pos.Y
+					or slot.pos.Y + slot.size.Y <= b.y
+				t.check(("%s: it does not touch the %s door"):format(label, id), apart)
+			end
+			if dev.h <= 500 then
+				t.check(label .. ": it ends in the top 30% of a landscape phone (avatar and aura tag stay clear)", b.y + b.h <= dev.h * 0.3)
+			end
+			-- the toasts under the doors' row are only pushed down by what the banner covers below it
+			local below = DoorLayout.below(size, present)
+			t.equal(
+				label .. ": reserve is what runs past the doors' row plus a margin",
+				TournamentLayout.reserve(r, below),
+				math.max(0, b.y + b.h + TournamentLayout.Margin - below)
+			)
+		end
+	end
+	do
+		local present = { style = true, emotes = true, mog = true, help = true }
+		local r = TournamentLayout.compute({ w = 750, h = 323 }, 70, "card", true, false)
+		t.equal(
+			"phone landscape: a 60 px card docked at the top leaves the toasts' slot alone",
+			TournamentLayout.reserve(r, DoorLayout.below(t.Vector2.new(750, 323), present)),
+			0
+		)
+		local pr = TournamentLayout.compute({ w = 401, h = 720 }, 156, "card", true, true)
+		t.equal(
+			"phone portrait: under the doors' row it reserves its height and a margin",
+			TournamentLayout.reserve(pr, 156),
+			pr.banner.h + TournamentLayout.Margin
+		)
+	end
+	-- The strip is free of the other clusters on every size it docks at, and refuses a size without room.
+	do
+		local s = TournamentLayout.strip({ w = 750, h = 323 })
+		t.check("phone landscape: the top strip is about 270 px", s ~= nil and s.w >= TournamentLayout.DockMinWidth and s.w <= 300)
+		t.check("phone portrait: no strip (the doors wrap to two rows)", TournamentLayout.strip({ w = 401, h = 720 }) == nil)
+		t.check("a 568 px phone landscape has no room, so the banner goes under the doors", TournamentLayout.strip({ w = 568, h = 280 }) == nil)
+		t.equal("no strip: the banner's top is the doors' bottom", TournamentLayout.top({ w = 401, h = 720 }, 156), 156)
 	end
 end

@@ -25,6 +25,29 @@ function DoorLayout.spec(size: Vector2): any
 	return Config.Doors[if DoorLayout.device(size) == "tablet" then "Tablet" else "Phone"]
 end
 
+-- The ticket readout and the shop "+" for a safe-area size (T5, UI-05): a phone keeps the 136 x 44 stub and the 44 px "+"; a tablet
+-- gets Stubs.hudTablet (170 x 55) and a 55 px "+". Returns { stub = the Config.UIKit.Stubs name, stubSize, pos (the readout's top-left),
+-- plusPos, plusSize, plusText, chipPos (the aura +N slot, ChipGap under the readout), right (the "+"'s right edge), bottom (the readout's) }.
+function DoorLayout.readout(size: Vector2): any
+	local tablet = DoorLayout.device(size) == "tablet"
+	local stubName = if tablet then "hudTablet" else "hud"
+	local stub = Config.UIKit.Stubs[stubName]
+	local pos = Config.Doors.TicketPosition
+	local plusSize = if tablet then Config.Doors.TabletPlusSize else Config.Doors.PlusSize
+	local plusPos = Vector2.new(pos.X + stub.w + Config.Doors.PlusGap, pos.Y)
+	return {
+		stub = stubName,
+		stubSize = Vector2.new(stub.w, stub.h),
+		pos = pos,
+		plusPos = plusPos,
+		plusSize = plusSize,
+		plusText = if tablet then Config.Doors.TabletPlusText else Config.Doors.PlusText,
+		chipPos = Vector2.new(pos.X, pos.Y + stub.h + Config.Doors.ChipGap),
+		right = plusPos.X + plusSize.X,
+		bottom = pos.Y + stub.h,
+	}
+end
+
 -- The hit box of a door at a device's sizes: Spin! is the primary door, Gift and Goals the big ones.
 function DoorLayout.boxOf(id: string, d: any): Vector2
 	local kind = Config.Doors.Kind[id]
@@ -49,6 +72,9 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 
 	-- The top row. A row ends after two doors on a phone held upright, and when the next door in a row beside the
 	-- ticket readout would reach it and the shop "+" (LeftBound).
+	local readout = DoorLayout.readout(size)
+	local leftBound = math.max(Config.Doors.LeftBound, readout.right + 4) -- 206 on a phone, as before
+	local readoutBottom = math.max(Config.Doors.ReadoutBottom, readout.bottom + 8) -- 64 on a phone, as before
 	local top, x, rowBottom, inRow, lowest = d.top, right, d.top, 0, 0
 	for _, id in Config.Doors.Top do
 		if not present[id] then
@@ -56,7 +82,7 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 		end
 		local box = DoorLayout.boxOf(id, d)
 		local full = (mode == "narrow" and inRow == 2)
-			or (inRow > 0 and top < Config.Doors.ReadoutBottom and x - box.X < Config.Doors.LeftBound)
+			or (inRow > 0 and top < readoutBottom and x - box.X < leftBound)
 			or (inRow > 0 and x - box.X < Config.Doors.Margin)
 		if full then
 			top = rowBottom + d.gap

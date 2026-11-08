@@ -89,4 +89,30 @@ return function(t)
 			end
 		end
 	end
+	-- Screen classes for the doors and the readout (T5, UI-05): both tablets are "wide", so they get the tablet door sizes and the
+	-- 170 x 55 readout; no phone shape does (the phone layout is unchanged).
+	do
+		local DoorLayout = t.load("src/shared/DoorLayout.luau")
+		for _, size in { V2.new(1375, 974), V2.new(1375, 1032), V2.new(1032, 1317), V2.new(1032, 1375), V2.new(1920, 1080) } do
+			t.equal(("%dx%d is a tablet class"):format(size.X, size.Y), DoorLayout.device(size), "tablet")
+		end
+		for _, size in { V2.new(750, 323), V2.new(750, 381), V2.new(844, 390), V2.new(401, 720), V2.new(401, 778), V2.new(360, 640) } do
+			t.equal(("%dx%d is a phone class"):format(size.X, size.Y), DoorLayout.device(size), "phone")
+		end
+	end
+
+	-- The Close X on a title plate (UI.cabinetPanel; T5, UI-07): the plate is the X plus Inset above and below, so the X sits Inset from the
+	-- plate's top, right and bottom edges (4 px, on the 4/8/12 scale), never 2 px.
+	do
+		local CloseLayout = t.load("src/shared/CloseLayout.luau")
+		local plateH = CloseLayout.plateHeight()
+		t.equal("the plate is the X plus an inset above and below", plateH, kit.MinTap + CloseLayout.Inset * 2)
+		t.check("the inset is 4 or 8 px", CloseLayout.Inset == 4 or CloseLayout.Inset == 8)
+		for _, plateW in { 666, 560, 320 } do
+			local r = CloseLayout.rect(plateW)
+			t.equal(("plate %d: the X is Inset from the top"):format(plateW), r.y, CloseLayout.Inset)
+			t.equal(("plate %d: the X is Inset from the right"):format(plateW), plateW - (r.x + r.w), CloseLayout.Inset)
+			t.equal(("plate %d: the X is Inset from the bottom"):format(plateW), plateH - (r.y + r.h), CloseLayout.Inset)
+		end
+	end
 end

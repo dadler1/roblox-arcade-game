@@ -171,4 +171,75 @@ return function(t)
 			end
 		end
 	end
+	-- The declared sizes (docs/ui/hud-doors.md, "Declared sizes"): the doc's table and Config agree, the tablet is at least
+	-- Config.Doors.TabletOverPhone times the phone each way, and Spin! stays the main door on every class (T5, UI-05, UI-06).
+	do
+		local fs = require("@lune/fs")
+		local doc = fs.readFile("docs/ui/hud-doors.md")
+		local declared = doc:sub((doc:find("## Declared sizes", 1, true)))
+		local P, T = Config.Doors.Phone, Config.Doors.Tablet
+		local function declares(label, text)
+			t.check(label .. " is declared in docs/ui/hud-doors.md", declared:find(text, 1, true) ~= nil)
+		end
+		declares("phone top row", ("%d x %d"):format(P.w, P.h))
+		declares("tablet top row", ("%d x %d"):format(T.w, T.h))
+		declares("phone Goals and Gift", ("%d x %d"):format(P.bw, P.bh))
+		declares("tablet Goals and Gift", ("%d x %d"):format(T.bw, T.bh))
+		declares("phone Spin!", ("%d x %d"):format(P.pw, P.ph))
+		declares("tablet Spin!", ("%d x %d"):format(T.pw, T.ph))
+		local hud, hudT = Config.UIKit.Stubs.hud, Config.UIKit.Stubs.hudTablet
+		declares("phone readout", ("%d x %d"):format(hud.w, hud.h))
+		declares("tablet readout", ("%d x %d"):format(hudT.w, hudT.h))
+		declares("tablet +", ("%d x %d"):format(Config.Doors.TabletPlusSize.X, Config.Doors.TabletPlusSize.Y))
+
+		local k = Config.Doors.TabletOverPhone
+		for _, pair in
+			{
+				{ "top row", P.w, T.w, P.h, T.h },
+				{ "Goals and Gift", P.bw, T.bw, P.bh, T.bh },
+				{ "Spin!", P.pw, T.pw, P.ph, T.ph },
+				{ "readout", hud.w, hudT.w, hud.h, hudT.h },
+			}
+		do
+			t.check(("tablet %s is at least %.2f times the phone's wide (%d to %d)"):format(pair[1], k, pair[2], pair[3]), pair[3] >= pair[2] * k - 0.5)
+			t.check(("tablet %s is at least %.2f times the phone's high (%d to %d)"):format(pair[1], k, pair[4], pair[5]), pair[5] >= pair[4] * k - 0.5)
+		end
+		t.check("tablet + is as tall as the tablet readout", Config.Doors.TabletPlusSize.Y == hudT.h)
+		t.check(
+			"tablet readout is the phone readout times TabletReadoutScale, rounded",
+			hudT.w == math.floor(hud.w * Config.Doors.TabletReadoutScale + 0.5) and hudT.h == math.floor(hud.h * Config.Doors.TabletReadoutScale + 0.5)
+		)
+		for _, d in { { "phone", P }, { "tablet", T } } do
+			t.check(
+				d[1] .. ": Spin! is the main door (over Goals and Gift both ways)",
+				d[2].pw >= d[2].bw * Config.Doors.SpinOverBig and d[2].ph >= d[2].bh * Config.Doors.SpinOverBig
+			)
+			t.check(d[1] .. ": Goals and Gift are bigger than the top row", d[2].bw > d[2].w and d[2].bh > d[2].h)
+		end
+		-- the layout hands the same sizes back on the four project devices
+		for _, dev in { { 750, 323, "phone" }, { 401, 720, "phone" }, { 1375, 974, "tablet" }, { 1032, 1375, "tablet" } } do
+			local size = V2.new(dev[1], dev[2])
+			local want = if dev[3] == "tablet" then T else P
+			local r = DoorLayout.slots(size, all)
+			local label = ("%dx%d"):format(dev[1], dev[2])
+			t.equal(label .. ": device class", DoorLayout.device(size), dev[3])
+			t.equal(label .. ": top door wide", r.slots.style.size.X, want.w)
+			t.equal(label .. ": Goals wide", r.slots.goals.size.X, want.bw)
+			t.equal(label .. ": Spin! high", r.slots.spin.size.Y, want.ph)
+			local readout = DoorLayout.readout(size)
+			t.equal(label .. ": readout stub", readout.stub, if dev[3] == "tablet" then "hudTablet" else "hud")
+			t.equal(label .. ": readout wide", readout.stubSize.X, if dev[3] == "tablet" then hudT.w else hud.w)
+			t.equal(label .. ": + level with the readout, PlusGap right of it", readout.plusPos.X, readout.pos.X + readout.stubSize.X + Config.Doors.PlusGap)
+			t.equal(label .. ": + as tall as the readout", readout.plusSize.Y, readout.stubSize.Y)
+			t.equal(label .. ": aura +N slot ChipGap under the readout", readout.chipPos.Y, readout.pos.Y + readout.stubSize.Y + Config.Doors.ChipGap)
+			for id, s in r.slots do
+				t.check(label .. ": " .. id .. " clear of the readout and the +", s.pos.X >= readout.right + 4 or s.pos.Y >= readout.bottom)
+			end
+		end
+		-- the phone numbers are exactly what they were
+		local ph = DoorLayout.readout(V2.new(750, 323))
+		t.equal("phone readout is 136 x 44", ph.stubSize, V2.new(136, 44))
+		t.equal("phone + keeps its Config position and size", ph.plusPos.X + ph.plusSize.X, Config.Doors.PlusPosition.X + Config.Doors.PlusSize.X)
+		t.equal("phone aura slot stays where Config.Aura.Chip says", ph.chipPos, Config.Aura.Chip.Pos)
+	end
 end

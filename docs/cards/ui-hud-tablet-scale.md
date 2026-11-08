@@ -64,11 +64,11 @@ Run after `ui-fix-hud-stepaside` and `ui-fix-sizes-and-overflows` (shared `Confi
 | 5 | L1 | `lune run tests/run hudlayout tournament` | spec output | [ ] |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: part 1 (hash in `git log -- docs/reviews/ui-hud-tablet-scale-build.md`): pure layout, Config, specs, declared sizes in docs/ui/hud-doors.md, the docked 60 to 80 px tournament banner (criteria 2, 4, 5 and the layout half of 1 and 3). Detail and arithmetic: `docs/reviews/ui-hud-tablet-scale-build.md`. The doors already scaled on tablets (`Config.Doors.Tablet`, 1.34 to 1.44 times); the missing piece was the readout and "+", now sized by `DoorLayout.readout`.
+- Unverified: the runtime wiring of the readout and "+" (`Main.client.luau`) and the Close X on the plate (`UIArcade.luau`, `Config.UIKit.PlateHeight` 48 to 52) are NOT built: both files are outside this pack's list (asked the PO). Studio rows 1, 3 and 4 are the verifier's.
+- Files held: released after the commit (see the build note)
+- Next session needs: `docs/reviews/ui-hud-tablet-scale-build.md` "Not done in this commit"; `src/client/Main.client.luau` lines 75 to 125, `src/client/UIArcade.luau` `cabinetPanel`.
+- Outstanding items: wire the tablet readout and "+" in Main.client; Close X 4 px inset in UIArcade cabinetPanel; aura +N slot follows `DoorLayout.readout().chipPos` (AuraChip)
 
 ## Verdict
 ready to approve. 1) The tablet numbers (1.25 times) are my proposal, taken from the review's measurement that doors are about 6 percent of a 1032 px screen; the builder checks them on the contact sheet and Daniel can change them there. 2) It shares `Doors.luau` territory and `Config.luau` with the HUD step-aside ticket: run it after `ui-fix-hud-stepaside`. 3) Phone layout must not change.

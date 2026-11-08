@@ -310,6 +310,7 @@ Config.UIKit = {
 	-- Ticket stub sizes: W x H, number size, icon size.
 	Stubs = {
 		hud = { w = 136, h = 44, font = 26, icon = 26 }, -- Daniel, 2026-11-03: shorter; the aura chip under it is the same size
+		hudTablet = { w = 170, h = 55, font = 32, icon = 32 }, -- the same readout on a tablet: hud x Doors.TabletReadoutScale (1.25), rounded (T5, UI-05)
 		title = { w = 112, h = 36, font = 22, icon = 22 },
 		mini = { w = 88, h = 30, font = 18, icon = 18 },
 		big = { w = 200, h = 72, font = 48, icon = 40 },
@@ -458,6 +459,14 @@ Config.Doors = {
 	PlusPosition = Vector2.new(12 + Config.UIKit.Stubs.hud.w + 10, 12), -- = TicketPosition.X + Stubs.hud.w + PlusGap
 	PlusStroke = 3, -- px: the dark outline of the white plus
 	PlusText = 34, -- px: the + in the heavy font (an icon, not a word)
+	-- On a tablet the readout and the "+" are bigger, as the doors are (T5, UI-05, docs/ui/hud-doors.md "Declared sizes"): the readout is
+	-- Stubs.hudTablet (170 x 55 = hud x 1.25), the "+" is as tall as it (55 x 55) with a 42 px plus. Phone numbers above never change.
+	TabletReadoutScale = 1.25, -- the least a tablet readout grows against the phone one (spec: hudTablet is at least this)
+	TabletPlusSize = Vector2.new(55, 55),
+	TabletPlusText = 42,
+	ChipGap = 8, -- px: the aura +N slot under the readout (Config.Aura.Chip.Pos is the phone value of this)
+	SpinOverBig = 1.3, -- Spin! is at least this much wider and taller than the Goals and Gift column on every device (it stays the main door)
+	TabletOverPhone = 1.25, -- every tablet door is at least this much bigger than its phone size, each way
 }
 
 -- Analytics events (Analytics, AnalyticsEvents). Never sent from Studio.

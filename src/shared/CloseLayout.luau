@@ -27,6 +27,13 @@ function CloseLayout.rect(panelW: number, inset: number?): { x: number, y: numbe
 	return { x = panelW - edge - d, y = edge, w = d, h = d }
 end
 
+-- The height of a title plate the X sits in: the X plus Inset above and below it, so it is Inset from the plate's top, right and bottom
+-- edges alike (52 px; the plate was 48 and the X sat 2 px from its top, off the 4/8/12 scale: UI-07). UI.cabinetPanel reads this.
+function CloseLayout.plateHeight(inset: number?): number
+	local edge = if inset == nil then CloseLayout.Inset else inset
+	return CloseLayout.size() + edge * 2
+end
+
 -- The width a header (a title, a line of text, other buttons) must leave free at the right for the X and the gap before it.
 function CloseLayout.reserve(inset: number?): number
 	local edge = if inset == nil then CloseLayout.Inset else inset

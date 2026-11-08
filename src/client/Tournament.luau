@@ -45,8 +45,11 @@ local CARD_SECONDS = Config.Tournament.CardSeconds -- how long the full card sta
 local SWIPE_PX = 24 -- an upward drag this long dismisses the banner
 local SLIDE_SECONDS = 0.15
 
--- The banner's top edge: the top slot, right under the doors row. Toasts and the first-steps hint drop below the banner while it
--- shows (Doors.setTopExtra), so nothing stacks on it.
+-- The banner's top edge: on a wide or landscape screen it docks at the top edge between the readout and the doors' row (60 to 80 px,
+-- not over the avatar), else it sits right under the doors row (TournamentLayout.top). Toasts and the first-steps hint drop below the
+-- banner while it shows (Doors.setTopExtra), so nothing stacks on it.
+local bannerReserve = 0 -- px the banner on screen keeps for the toasts and hints under it (TournamentLayout.reserve)
+
 local function bannerTop(): number
 	return Doors.belowDoors()
 end
@@ -207,7 +210,7 @@ local function stepAside()
 	if banner then
 		local show = player.PlayerGui:FindFirstChild("MogCard", true) == nil
 		banner.Visible = show
-		Doors.setTopExtra(if show and not chipMode then banner.Size.Y.Offset + TournamentLayout.Margin else 0) -- hidden, or the chip, it keeps no space
+		Doors.setTopExtra(if show and not chipMode then bannerReserve else 0) -- hidden, or the chip, it keeps no space
 	end
 end
 
@@ -216,14 +219,17 @@ local function place(object: GuiObject, rect: { x: number, y: number, w: number,
 	object.Size = UDim2.fromOffset(rect.w, rect.h)
 end
 
--- The frame: the layout's banner rect (a strip at the top, under the doors), with the X in its corner.
+-- The frame: the layout's banner rect (docked at the top edge, or a strip under the doors), with the X in its corner.
 local function frame(rects: any): Frame
 	local r = rects.banner
-	local narrow = viewport().w < TournamentLayout.NarrowWidth
+	local narrow = not rects.docked and viewport().w < TournamentLayout.NarrowWidth
 	local f = UI.make("Frame", {
 		Name = "TournamentBanner",
-		AnchorPoint = if narrow then Vector2.new(1, 0) else Vector2.new(0.5, 0),
-		Position = if narrow then UDim2.new(1, -TournamentLayout.Margin, 0, r.y) else UDim2.new(0.5, 0, 0, r.y),
+		AnchorPoint = if rects.docked then Vector2.zero elseif narrow then Vector2.new(1, 0) else Vector2.new(0.5, 0),
+		Position = if rects.docked
+			then UDim2.fromOffset(r.x, r.y)
+			elseif narrow then UDim2.new(1, -TournamentLayout.Margin, 0, r.y)
+			else UDim2.new(0.5, 0, 0, r.y),
 		Size = UDim2.fromOffset(r.w, r.h),
 		BackgroundColor3 = UI.Colors.Panel,
 		Active = true, -- takes the swipe, and a tap on it does not fall through to the world
@@ -237,7 +243,8 @@ local function frame(rects: any): Frame
 		f.Position = home - UDim2.fromOffset(0, r.h + r.y)
 		TweenService:Create(f, TweenInfo.new(SLIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
 	end
-	Doors.setTopExtra(r.h + TournamentLayout.Margin) -- toasts and hints below the banner drop under it
+	bannerReserve = TournamentLayout.reserve(rects, Doors.belowDoors())
+	Doors.setTopExtra(bannerReserve) -- toasts and hints below the banner drop under it
 	return f
 end
 
@@ -442,7 +449,7 @@ function Tournament.start()
 	Doors.onChanged(function() -- the banner stays under the doors when one appears or the screen turns
 		local shown: any = (player.PlayerGui :: any):FindFirstChild("TournamentBanner", true)
 		if shown then
-			shown.Position = UDim2.new(shown.Position.X.Scale, shown.Position.X.Offset, 0, bannerTop())
+			shown.Position = UDim2.new(shown.Position.X.Scale, shown.Position.X.Offset, 0, TournamentLayout.top(viewport(), bannerTop()))
 		end
 		-- a toast that was already up when the banner arrived (or went) moves to the slot below it
 		local toasts = player.PlayerGui:FindFirstChild("Toasts")
