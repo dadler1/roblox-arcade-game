@@ -25,7 +25,7 @@ WheelLayout.Sizes = {
 		wheel = 204,
 		stripDisc = 48,
 		stripW = 56,
-		art = 84, -- the reveal prize disc: 8 px less than before gives the shelf line ("Emotes 12/40" at 16 px) an 85 px text column
+		art = 92,
 		name = 20,
 		gap = 8,
 		sideMax = 330,
@@ -77,6 +77,20 @@ WheelLayout.Gap = 8 -- between regions
 WheelLayout.Tap = 44 -- the smallest tap target
 WheelLayout.CloseSize = 44
 WheelLayout.StubSize = { w = 112, h = 36 } -- the plate's ticket stub (title size)
+-- The reveal's shelf line ("Pets 0/58"): a kind glyph, a gap and the count label, which takes the rest of the row. `ShelfCharEm` is a
+-- character's width in text sizes, measured from the review (81 px for "Pets 0/58" at 20 px); `ShelfLongest` is the longest line.
+WheelLayout.ShelfGlyph = 20
+WheelLayout.ShelfGap = 8
+WheelLayout.ShelfTextSize = 20
+WheelLayout.ShelfCharEm = 0.45
+WheelLayout.ShelfLongest = "Emotes 12/40"
+function WheelLayout.shelfLabelWidth(rowW: number): number
+	return rowW - WheelLayout.ShelfGlyph - WheelLayout.ShelfGap
+end
+function WheelLayout.shelfTextWidth(text: string, size: number?): number
+	return #text * WheelLayout.ShelfCharEm * (size or WheelLayout.ShelfTextSize)
+end
+
 WheelLayout.MiniStub = { w = 88, h = 30 } -- a cabinet's cost stub
 WheelLayout.PipsSize = { w = 23, h = 6 } -- the rarity pips badge on a chip's corner
 

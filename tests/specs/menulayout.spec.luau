@@ -137,8 +137,54 @@ return function(t)
 		t.check("Menus.luau uses " .. pin, source:find(pin, 1, true) ~= nil)
 	end
 	t.check("Menus.luau has no 15 px text left", source:find("MaxTextSize = 15", 1, true) == nil)
+	-- Exact call-site lines: what the built UI is sized from (reverting a fix at the call site fails here).
+	for _, pin in
+		{
+			"local backWidth, tap = Config.MenuLayout.BackWidth, Config.UIKit.MinTap",
+			"Size = UDim2.fromOffset(backWidth, tap),",
+			"title.Size = UDim2.new(1, -(backWidth + 4 + tap + 6), 0, 36)",
+			"Perks.token(kinds[i], Config.MenuLayout.PerkLegendToken)",
+			"Size = UDim2.new(1, 0, 0, Config.MenuLayout.SnackHintHeight),",
+			"Size = UDim2.new(1, -8, 0, Config.MenuLayout.SnackRowHeight)",
+			"UI.padding(Config.MenuLayout.SnackRowPad)",
+			"Position = UDim2.fromScale(1 - Config.MenuLayout.SnackBuyWidth, 0),",
+			"Size = UDim2.fromScale(Config.MenuLayout.SnackBuyWidth, 1),",
+			"buyText.MinTextSize = Config.UIKit.MinText",
+			"Size = UDim2.fromScale(0.5, 0.45),",
+			"Size = UDim2.fromScale(0.5, 0.55),",
+			"Position = UDim2.fromScale(0.15, 0.55),",
+		}
+	do
+		t.check("Menus.luau has the line: " .. pin, source:find(pin, 1, true) ~= nil)
+	end
+	-- Every text size in the Snack Bar is a named minimum or a literal of 16 or more.
+	do
+		local from = source:find("function Menus.openSnackBar", 1, true)
+		local to = source:find("-- How to Play", from, true)
+		local snack = source:sub(from, to)
+		local literals, named = 0, 0
+		for key, value in snack:gmatch("(%a*TextSize) = (%w[%w%.]*)") do
+			if tonumber(value) then
+				literals += 1
+				t.check(("Snack Bar %s = %s is 16 or more"):format(key, value), tonumber(value) >= minText)
+			elseif value == "Config.UIKit.MinText" then
+				named += 1
+			end
+		end
+		t.check("the Snack Bar has literal sizes to check", literals >= 2)
+		t.check("the hint, the note and the Buy floor use the named minimum", named >= 5)
+	end
 	local quests = fs.readFile("src/client/Quests.luau")
-	for _, pin in { "Config.MenuLayout.QuestRewardColumn", "Config.MenuLayout.QuestStatusGap", "Config.MenuLayout.QuestStatusWidth" } do
+	for _, pin in
+		{
+			"local rewardWidth = Config.MenuLayout.QuestRewardColumn",
+			"local statusGap = Config.MenuLayout.QuestStatusGap",
+			"Size = UDim2.new(1, -(textLeft + rewardWidth + statusGap + actionWidth + (if hasAction then 8 else 0)), 1, 0),",
+			"Size = UDim2.fromOffset(Config.MenuLayout.QuestStatusWidth, 22),",
+			"Size = UDim2.fromOffset(rewardWidth, 30),",
+			"TextXAlignment = Enum.TextXAlignment.Right,",
+		}
+	do
 		t.check("Quests.luau uses " .. pin, quests:find(pin, 1, true) ~= nil)
 	end
 
@@ -150,7 +196,10 @@ return function(t)
 	t.check("the Snack Bar hint holds two lines of the minimum text", menu.SnackHintHeight >= 2 * minText * 1.2)
 	t.check("the perk legend glyph label (64 percent of its disc) holds the glyph at the minimum text size", math.floor(menu.PerkLegendToken * 0.64) >= minText)
 	t.check("the legend row holds its disc", menu.PerkLegendRow >= menu.PerkLegendToken)
-	t.check("the Quests status label is wide enough for 'Done!' at the minimum size", menu.QuestStatusWidth >= 40)
+	t.check(
+		"the Quests status label is wide enough for 'Done!' at the minimum size and fits beside the bar (68 px)",
+		menu.QuestStatusWidth >= 40 and menu.QuestStatusWidth <= 68
+	)
 	t.check("the Quests status and reward columns are apart", menu.QuestStatusGap >= 8)
 
 	for _, dev in DEVICES do

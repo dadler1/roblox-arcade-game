@@ -1213,6 +1213,11 @@ function Menus.openSnackBar()
 				toast(message)
 			end
 		end)
+		-- UI.button scales its text with only a maximum: a floor keeps "Buy · 12 🎟" from shrinking under the minimum text size
+		local buyText = button:FindFirstChildOfClass("UITextSizeConstraint")
+		if buyText then
+			buyText.MinTextSize = Config.UIKit.MinText
+		end
 		table.insert(rows, { button = button, price = snack.price, note = note, uses = snack.uses, kind = snack.kind } :: any)
 	end
 

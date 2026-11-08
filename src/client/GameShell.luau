@@ -350,8 +350,9 @@ function GameShell:_leave(panel: Frame, rect: any, origin: any, onForfeit: () ->
 			drainRect = drainRectOf(grown)
 			button.Size = UDim2.fromOffset(grown.w, grown.h)
 			placeIn(button, grown, origin)
+			drain.Position = UDim2.fromOffset(drainRect.x - origin.x, drainRect.y - origin.y) -- also while armed: the bar follows the button
 			if not drain.Visible then
-				placeIn(drain, drainRect, origin)
+				drain.Size = UDim2.fromOffset(drainRect.w, drainRect.h)
 			end
 		end)
 	end

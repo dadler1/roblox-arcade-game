@@ -1108,19 +1108,45 @@ return function(t)
 	for _, key in { "backdrop", "rail", "board" } do
 		t.check("a reason for " .. key, type(GameLayout.Reasons[key]) == "string" and #GameLayout.Reasons[key] > 8)
 	end
-	for file, pins in
-		{
-			["src/client/GameShell.luau"] = { "GameLayout.Reasons.rail", "GameLayout.tapRect", "Config.GameShell.HintLift" },
-			["src/client/GameStage.luau"] = { "GameLayout.Reasons.backdrop" },
-			["src/client/Games/Mancala.luau"] = { "GameLayout.Reasons.board", "GameLayout.mancalaColumns" },
-			["src/client/Games/Checkers.luau"] = { "GameLayout.Reasons.board", "GameLayout.checkers(play)", "Config.UIKit.MinTap" },
-			["src/client/Games/FourInRow.luau"] = { "GameLayout.Reasons.board" },
-		}
-	do
+	local callSites = { -- Exact call-site lines: each is what the built UI is sized from, so reverting a fix at the call site fails here.
+		["src/client/GameShell.luau"] = {
+			'region:SetAttribute("IntendedOverlap", GameLayout.Reasons.rail)',
+			"return GameLayout.tapRect(rect, if fit then fit.Scale else 1)",
+			"size = UDim2.fromOffset(grown.w, grown.h)",
+			"button.Size = UDim2.fromOffset(grown.w, grown.h)",
+			"UI.Colors.Muted:Lerp(UI.Colors.Text, Config.GameShell.HintLift)",
+			"drain.Position = UDim2.fromOffset(drainRect.x - origin.x, drainRect.y - origin.y)",
+		},
+		["src/client/GameStage.luau"] = { 'backdrop:SetAttribute("IntendedOverlap", GameLayout.Reasons.backdrop)' },
+		["src/client/Games/Mancala.luau"] = {
+			'board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)',
+			"local cols = GameLayout.mancalaColumns()",
+			"UDim2.fromScale(cols.pit, rows.their.h)",
+			"UDim2.fromScale(cols.pit, rows.mine.h)",
+			"UDim2.fromScale(cols.leftStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h)",
+			"UDim2.fromScale(cols.rightStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h)",
+			"local x = cols.pitX[n]",
+			"local tintX = cols.margin + cols.store + cols.storeGap / 2",
+		},
+		["src/client/Games/Checkers.luau"] = {
+			'board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)',
+			"local play = shell.layout.by.Play",
+			"local geometry = GameLayout.checkers(play)",
+			"Size = UDim2.fromScale(geometry.board.w / play.w, geometry.board.h / play.h),",
+			"local MIN_HIT = Config.UIKit.MinTap",
+			"Vector2.new(MIN_HIT, MIN_HIT)",
+		},
+		["src/client/Games/FourInRow.luau"] = { 'board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)' },
+	}
+	for file, pins in callSites do
 		local source = fs.readFile(file)
 		for _, pin in pins do
 			t.check(file .. " uses " .. pin, source:find(pin, 1, true) ~= nil)
 		end
+	end
+	do
+		local mancala = fs.readFile("src/client/Games/Mancala.luau")
+		t.check("Mancala keeps no literal store or pit width", mancala:find("fromScale(0.07", 1, true) == nil and mancala:find("pitW", 1, true) == nil)
 	end
 	t.check("the Checkers board no longer clips its hit areas", fs.readFile("src/client/Games/Checkers.luau"):find("ClipsDescendants", 1, true) == nil)
 

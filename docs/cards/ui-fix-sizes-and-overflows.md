@@ -70,7 +70,7 @@ R-0036
 | 6 | L1 | `lune run tests/run menulayout gamelayout` | spec output | passes (hook ran the whole suite: 0 failed) |
 
 ## Hand-off
-- Done: 8f54e71 (all six criteria in code and specs; detail and the finding-by-finding table in `docs/reviews/ui-fix-sizes-and-overflows-build.md`)
+- Done: 8f54e71 then the review fix commit (see git log: "Review fixes for ui-fix-sizes-and-overflows"; specs pin the real call-site sizes, reveal shelf label is a fixed width checked against "Emotes 12/40", Buy text floor, drain follows rescale; 11 of 11 scratch mutations now fail) (all six criteria in code and specs; detail and the finding-by-finding table in `docs/reviews/ui-fix-sizes-and-overflows-build.md`)
 - Unverified: every Studio audit row (tap, text size, contrast, overflow, clipped, overlap count on 4 devices); UI-26 root cause not reproducible offline; UI-12 longest shelf line ("Emotes 12/40") estimated at about 86 px in an 85 px column; Checkers board now a banded square (contact sheet)
 - Files held: none, released
 - Next session needs: verifier runs the audit on Prizes, Snack Bar, reveal, Quests, Checkers, Four in a Row, Mancala, Style x 4 devices; read the build note section "What I could not settle offline"; code review of 8f54e71 (`GameShell._leave`, `GameLayout.mancalaColumns`, `Games/Checkers.luau`)

@@ -919,12 +919,13 @@ local function revealBurst(parent: Instance, rarity: string, origin: UDim2)
 	end
 end
 
--- `tight`: the phone-landscape card, whose text column is only about 85 px, so the line is the word and count alone at the
--- smallest readable size (the kind glyph is dropped there: the word already names the kind).
-local function shelfLine(parent: Instance, item: any, result: any, plateStub: any, tight: boolean)
+-- The count label has a fixed width (the row less the glyph and its gap, WheelLayout.shelfLabelWidth) instead of sizing itself to the
+-- text: an automatic width measured 77 px for 81 px of text in the review (UI-12), and the spec can check a fixed width against the
+-- longest line ("Emotes 12/40").
+local function shelfLine(parent: Instance, item: any, result: any, plateStub: any)
 	local row = frame(parent, "Shelf", UDim2.new(1, 0, 0, 24))
 	row.LayoutOrder = 3
-	list(row, { fill = Enum.FillDirection.Horizontal, gap = 8, v = Enum.VerticalAlignment.Center })
+	list(row, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.ShelfGap, v = Enum.VerticalAlignment.Center })
 	if result.duplicate then
 		UI.label({
 			Name = "Duplicate",
@@ -964,17 +965,14 @@ local function shelfLine(parent: Instance, item: any, result: any, plateStub: an
 			end
 		end
 	end
-	if not tight then
-		local glyph = UI.icon(KIND_ICON[item.kind] or "gift", 20)
-		glyph.LayoutOrder = 1
-		glyph.Parent = row
-	end
-	local countSize = if tight then Config.UIKit.MinText else 20
+	local glyph = UI.icon(KIND_ICON[item.kind] or "gift", WheelLayout.ShelfGlyph)
+	glyph.LayoutOrder = 1
+	glyph.Parent = row
+	local countSize = WheelLayout.ShelfTextSize
 	UI.label({
 		Name = "Count",
 		LayoutOrder = 2,
-		Size = if tight then UDim2.new(1, 0, 0, 24) else UDim2.new(0, 0, 0, 24),
-		AutomaticSize = if tight then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
+		Size = UDim2.new(1, -(WheelLayout.ShelfGlyph + WheelLayout.ShelfGap), 0, 24),
 		Text = ("%s %d/%d"):format(KIND_WORD[item.kind] or item.kind, owned, total),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1171,7 +1169,7 @@ local function runSpin(host: any, result: any)
 			MinTextSize = Config.UIKit.MinText,
 			Parent = text,
 		})
-		shelfLine(text, item, result, parts.stub, mode == "short")
+		shelfLine(text, item, result, parts.stub)
 		if perkLine then
 			perkLine.LayoutOrder = 4
 			perkLine.Parent = text

@@ -193,23 +193,36 @@ return function(t)
 		t.equal(dev.name .. ": the reveal offers Done and Wheels only", table.concat(buttons, ","), "Done,Wheels")
 	end
 
-	-- The reveal's shelf line ("Emotes 12/40" at the 16 px minimum, no glyph on the phone held sideways) has a column to fit in (UI-12:
-	-- "Pets 0/58" at 20 px was 81 px in a 77 px label). A character at 16 px is about 7.5 px; the longest line is 12 characters.
+	-- The reveal's shelf line: its count label is the row less the glyph and gap, and the longest line ("Emotes 12/40", 12 characters)
+	-- must fit that label at the size WheelMenu sets, on every device (UI-12: "Pets 0/58" was 81 px of text in a 77 px label). The
+	-- text size is never under the 16 px minimum, and the call site is pinned to the same numbers so a revert fails here.
 	do
 		local Config = t.load("src/shared/Config.luau")
-		local shelf
-		for _, r in WheelLayout.compute({ w = 750, h = 323 }, "reveal").rects do
-			if r.name == "Shelf" then
-				shelf = r
+		local source = require("@lune/fs").readFile("src/client/WheelMenu.luau")
+		t.check("the shelf text is at least the minimum size", WheelLayout.ShelfTextSize >= Config.UIKit.MinText)
+		t.check(
+			"WheelMenu sizes the count label from the shelf numbers",
+			source:find("Size = UDim2.new(1, -(WheelLayout.ShelfGlyph + WheelLayout.ShelfGap), 0, 24)", 1, true) ~= nil
+				and source:find("MaxTextSize = countSize", 1, true) ~= nil
+				and source:find("TextSize = countSize", 1, true) ~= nil
+				and source:find("local countSize = WheelLayout.ShelfTextSize", 1, true) ~= nil
+		)
+		t.check("WheelMenu's count label no longer sizes itself to its text", source:find("AutomaticSize = if tight", 1, true) == nil)
+		t.equal("the measured line: 'Pets 0/58' is 81 px at 20", WheelLayout.shelfTextWidth("Pets 0/58", 20), 81)
+		for _, dev in DEVICES do
+			local shelf
+			for _, view in { { "reveal", {} }, { "reveal", { perk = true } } } do
+				for _, r in WheelLayout.compute({ w = dev.w, h = dev.h }, view[1], view[2]).rects do
+					if r.name == "Shelf" then
+						shelf = r
+					end
+				end
+				local label = WheelLayout.shelfLabelWidth(shelf.w)
+				local need = WheelLayout.shelfTextWidth(WheelLayout.ShelfLongest)
+				t.check(("%s: the label (%d px) holds %q (%d px)"):format(dev.name, label, WheelLayout.ShelfLongest, need), label >= need)
+				t.check(dev.name .. ": the shelf row is tall enough for the text", shelf.h >= WheelLayout.ShelfTextSize)
 			end
 		end
-		t.check(
-			"the shelf line on the phone held sideways has a column of 85 px or more (" .. tostring(shelf and shelf.w) .. ")",
-			shelf ~= nil and shelf.w >= 85
-		)
-		t.check("its height holds the minimum text", shelf ~= nil and shelf.h >= Config.UIKit.MinText)
-		local source = require("@lune/fs").readFile("src/client/WheelMenu.luau")
-		t.check("WheelMenu drops the shelf glyph on the short layout", source:find('mode == "short")', 1, true) ~= nil and source:find("tight", 1, true) ~= nil)
 	end
 
 	-- Balance (Daniel's polish pass, 2026-11-02): the spin screen is one centred group and the reveal block is centred in
