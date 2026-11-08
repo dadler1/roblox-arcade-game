@@ -31,7 +31,7 @@ Sizes: tap targets 44x44 minimum, text 16 px minimum (Config names). Snack Bar B
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 |
 | Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [x] 2026-11-08 (wave 1 plan approved in chat: "Approve, start now"; design numbers count as approved, Daniel may change tablet numbers on the contact sheet) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 8f54e71 (offline: specs; Studio rows are the verifier's) |
 | Code review (docs/reviews/ui-fix-sizes-and-overflows-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (contact sheet, 750x381, 401x778, 1375x1032 and 1032x1375; rubric R1 to R10) | [ ] |
@@ -62,19 +62,19 @@ R-0036
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1 | L3 Studio + L1 | audit tap check (under 44 px) on Prizes, Snack Bar, Mancala, Checkers x 4 devices; `lune run tests/run menulayout` | audit output | [ ] |
-| 2 | L3 | audit text-size and contrast checks on Snack Bar and board games | audit output | [ ] |
-| 3 | L3 | audit overflow and text-overlap checks on Prizes, reveal, Quests | audit output | [ ] |
-| 4 | L3 | audit clipped check on Checkers x 3 devices | audit output | [ ] |
-| 5 | L3 + L1 | audit overlap count on Checkers, Four in a Row, Mancala, Style; `lune run tests/run gamelayout` and `arcadelayout` still pass | audit output | [ ] |
-| 6 | L1 | `lune run tests/run menulayout gamelayout` | spec output | [ ] |
+| 1 | L3 Studio + L1 | audit tap check (under 44 px) on Prizes, Snack Bar, Mancala, Checkers x 4 devices; `lune run tests/run menulayout` | audit output | L1 passes (menulayout, gamelayout); L3 not run |
+| 2 | L3 | audit text-size and contrast checks on Snack Bar and board games | audit output | L1 contrast and size pins pass; L3 not run |
+| 3 | L3 | audit overflow and text-overlap checks on Prizes, reveal, Quests | audit output | L1 models pass; L3 not run |
+| 4 | L3 | audit clipped check on Checkers x 3 devices | audit output | L1 band check passes; L3 not run |
+| 5 | L3 + L1 | audit overlap count on Checkers, Four in a Row, Mancala, Style; `lune run tests/run gamelayout` and `arcadelayout` still pass | audit output | L1 passes (full suite in the commit hook); L3 not run |
+| 6 | L1 | `lune run tests/run menulayout gamelayout` | spec output | passes (hook ran the whole suite: 0 failed) |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: 8f54e71 (all six criteria in code and specs; detail and the finding-by-finding table in `docs/reviews/ui-fix-sizes-and-overflows-build.md`)
+- Unverified: every Studio audit row (tap, text size, contrast, overflow, clipped, overlap count on 4 devices); UI-26 root cause not reproducible offline; UI-12 longest shelf line ("Emotes 12/40") estimated at about 86 px in an 85 px column; Checkers board now a banded square (contact sheet)
+- Files held: none, released
+- Next session needs: verifier runs the audit on Prizes, Snack Bar, reveal, Quests, Checkers, Four in a Row, Mancala, Style x 4 devices; read the build note section "What I could not settle offline"; code review of 8f54e71 (`GameShell._leave`, `GameLayout.mancalaColumns`, `Games/Checkers.luau`)
+- Outstanding items: "Reveal duplicate row fits on phone landscape"; "Phones narrower than 401 px: board controls hold 44 px on the glass" (names only; the PO logs them)
 
 ## Verdict
 ready to approve. 1) Two requirements, one ticket: they share `Menus.luau`, `GameShell.luau` and the same specs, so they cannot run in parallel. 2) Three of these were already Blockers on 2026-11-02 and are still open (Snack Bar Buy, Prizes Back, perk legend glyph). 3) Board-game restyling is a separate ticket (`ui-board-games-arcade-family`) and must run after this one.
