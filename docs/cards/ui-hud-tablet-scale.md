@@ -29,7 +29,7 @@ Numbers are proposals the builder confirms on the contact sheet: scale by screen
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 |
-| Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [ ] |
+| Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [x] 2026-11-08 (wave 1 plan approved in chat: "Approve, start now"; design numbers count as approved, Daniel may change tablet numbers on the contact sheet) |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ui-hud-tablet-scale-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |

@@ -29,7 +29,7 @@ Behaviour, not new art. `Modal.stepAside` already hides the counter and doors on
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 |
-| Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [ ] |
+| Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [x] 2026-11-08 (wave 1 plan approved in chat: "Approve, start now"; design numbers count as approved, Daniel may change tablet numbers on the contact sheet) |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ui-fix-hud-stepaside-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -43,7 +43,7 @@ Behaviour, not new art. `Modal.stepAside` already hides the counter and doors on
 - `src/client/Doors.luau`, `src/client/Door.luau` (doors hide while a panel is up)
 - `src/client/WaitingPanel.luau` (seat panel over the Gift and Spin doors)
 - `src/shared/CloseLayout.luau` / `UI.closeButton` in `src/client/UI.luau` (accessible name for the Close X)
-- A layout or Modal spec where one exists (`tests/specs/menulayout.spec.luau`, `tests/specs/hudlayout*`); no `Config.luau` edit expected.
+- Specs: add a NEW file `tests/specs/hudstepaside.spec.luau` for criterion 5; do not edit `tests/specs/menulayout.spec.luau` or `gamelayout.spec.luau` (the sizes ticket `ui-fix-sizes-and-overflows` owns them and runs at the same time). No `Config.luau` edit: another builder holds it; if a number is needed, put it in a local constant and tell the PO.
 
 Run first (T1). It shares `Doors.luau` with `ui-hud-tablet-scale`; run that one after.
 

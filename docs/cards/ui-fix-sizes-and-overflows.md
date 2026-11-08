@@ -30,7 +30,7 @@ Sizes: tap targets 44x44 minimum, text 16 px minimum (Config names). Snack Bar B
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 |
-| Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [ ] |
+| Approved by Daniel (he approved the findings and said "ticket fixes" on 2026-11-07; the design below is shown to him in the dispatch plan) | [x] 2026-11-08 (wave 1 plan approved in chat: "Approve, start now"; design numbers count as approved, Daniel may change tablet numbers on the contact sheet) |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ui-fix-sizes-and-overflows-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -45,6 +45,7 @@ Sizes: tap targets 44x44 minimum, text 16 px minimum (Config names). Snack Bar B
 - `src/client/Games/Mancala.luau` (store pits), `Games/Checkers.luau` (Leave size on 1032x1375, Tile41 clip), `Games/FourInRow.luau` (layer marks)
 - `src/shared/GameLayout.luau`, `src/shared/Config.luau` (named minimums, one place), `src/shared/WheelLayout.luau` if the shelf label sits there
 - Specs: `tests/specs/menulayout.spec.luau`, `tests/specs/gamelayout.spec.luau`, `tests/specs/overlap.spec.luau` as needed.
+- Does NOT touch `src/client/Modal.luau`, `Main.client.luau`, `Doors.luau`, `WaitingPanel.luau`, `UI.luau` or `CloseLayout.luau` (the HUD ticket `ui-fix-hud-stepaside` holds them at the same time). You own `src/shared/Config.luau` for this wave.
 
 Run second (T2+T3). Shares `Menus.luau` and `GameShell.luau` with `ui-window-family`, `ui-art-and-content` and `ui-board-games-arcade-family`: run it before all of them.
 

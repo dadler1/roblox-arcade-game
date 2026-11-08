@@ -10,6 +10,7 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 
 | Work | Requirement | Owner session | Note |
 | --- | --- | --- | --- |
+| UI review wave 1 (dispatched 2026-11-08) | R-0034, R-0035, R-0036 | PO session; builders `ui-fix-hud-stepaside` and `ui-fix-sizes-and-overflows` (Sonnet, no Studio, disjoint files) | Daniel approved: start both now; then T5 `ui-hud-tablet-scale` after T1 (shared Config, Doors); then ONE verifier session for R-0034 to R-0038 (about 10 min Studio, contact sheets on 4 devices, `docs/product/verifier-brief.md`). Not yet: the four design tickets (`ui-window-family`, `ui-art-and-content`, `ui-board-games-arcade-family`, `ui-arcade-followups`): Daniel said judge mockups later, after wave 1 is built. |
 | Full roof (uncommitted RoofPlan, roof-audit, roof-apply) | R-0018 | `full-roof` | code review is fix first; no card pack yet |
 | Games UI refresh: image assets, shell skin | R-0024 | `games-ui-assets` | `docs/cards/arcade-games-refresh.md`, D1 to D10 approved 2026-11-04, build held until Daniel says go |
 | `arcade-kit` (group A) | R-0029, R-0024 | done: `bff6bf2` + fixes `46fc0dc`, Risk-high review passed | R-0029 `built`. Outstanding for close-out (Backlog cards): sixth replay game has no contract (incl. score-literal half); `sprites-exist` failure does not name the sheet/rect (n1); template wording for the retro art (R-0033); no server rate limit on `MatchInput`/`ArcadeInput` in `StationService.luau:740-762` (Risk high, outside this diff); score-equality run needs Studio (verifier) |
