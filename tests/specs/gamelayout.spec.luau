@@ -137,9 +137,9 @@ end
 -- name x y w h per game and device, the brief's layout map (`-` means "not asserted"). x, y are safe-area coordinates.
 local EXPECT = {
 	short = {
-		Checkers = "LeftRail 8 8 205 307|Play 221 8 307 307|RightRail 536 8 206 307|Card1 8 8 205 72|Card2 8 243 205 72|Leave 622 8 120 44|Hint 536 207 206 48|Done 582 263 160 52",
-		FourInRow = "LeftRail 8 8 180 307|Play 196 8 358 307|RightRail 562 8 180 307|Card1 8 8 180 72|Card2 8 243 180 72|Leave 622 8 120 44|Hint 562 263 180 52|Field 207 17.5 336 288",
-		Mancala = "LeftRail 8 8 132 307|Play 148 35.5 454 252|RightRail 610 8 132 307|Card1 8 8 132 146|Card2 8 169 132 146|Leave 622 8 120 44|Hint 610 271 132 44",
+		Checkers = "LeftRail 8 8 205 307|Play 221 8 307 307|RightRail 536 8 206 307|Card1 8 8 205 72|Card2 8 243 205 72|Leave 622 8 120 44|Hint 536 207 206 48|Done 582 263 160 52|TournamentChipSlot 586 60 156 33",
+		FourInRow = "LeftRail 8 8 180 307|Play 196 8 358 307|RightRail 562 8 180 307|Card1 8 8 180 72|Card2 8 243 180 72|Leave 622 8 120 44|Hint 562 263 180 52|Field 207 17.5 336 288|TournamentChipSlot 586 60 156 33",
+		Mancala = "LeftRail 8 8 132 307|Play 148 35.5 454 252|RightRail 610 8 132 307|Card1 8 8 132 146|Card2 8 169 132 146|Leave 622 8 120 44|Hint 610 271 132 44|TournamentChipSlot 610 60 132 33",
 		Snake = "LeftRail 8 8 205 307|Play 221 8 307 307|RightRail 536 8 206 307|Card 8 8 205 72|FruitPill 8 88 - 36|BestPill 8 132 - 36|Leave 622 8 120 44|Field 227 14 295 295",
 		SpellVolley = "Play 148 19.5 454 284|Field 154 25.5 442 272|LeftRail 8 8 132 307|RightRail 610 8 132 307|TargetPill 8 8 - 36|Card1 8 60 132 104|TouchA1 8 172 132 143|Leave 622 8 120 44|Card2 610 60 132 104|TouchA2 610 172 132 143",
 		BrickBuddies = "Play 170 8 409 307|Field 176 14 397 295|LeftRail 8 8 154 307|RightRail 587 8 155 307|LevelPill 8 8 - 36|Card1 8 60 154 104|TouchA1 8 172 154 143|Leave 622 8 120 44|Card2 587 60 155 104|TouchA2 587 172 155 143",
@@ -149,9 +149,9 @@ local EXPECT = {
 		SnackDrop = "Score 8 8 180 64|Timer 300 8 150 48|Leave 622 8 120 44|Stick 8 175 140 140",
 	},
 	narrow = {
-		Checkers = "Bar 8 27.5 385 52|Marquee 8 27.5 265 52|Leave 281 31.5 112 44|Card1 8 87.5 385 72|Play 8 167.5 385 385|Field 16.5 176 368 368|Card2 8 560.5 385 72|Action 8 640.5 385 52|Hint 8 640.5 217 52|Done 233 640.5 160 52",
-		FourInRow = "Bar 8 55 385 52|Card1 8 115 385 72|Play 8 195 385 330|Card2 8 533 385 72|Action 8 613 385 52|Hint 8 613 385 52",
-		Mancala = "Bar 8 113 385 52|Card1 8 173 385 72|Play 8 253 385 214|Card2 8 475 385 72|Action 8 555 385 52",
+		Checkers = "Bar 8 7 385 52|Marquee 8 7 265 52|Leave 281 11 112 44|Card1 8 67 385 72|Play 8 147 385 385|Field 16.5 155.5 368 368|Card2 8 540 385 72|Action 8 620 385 52|Hint 8 620 217 52|Done 233 620 160 52|ChipRow 8 680 385 33|TournamentChipSlot 237 680 156 33",
+		FourInRow = "Bar 8 34.5 385 52|Card1 8 94.5 385 72|Play 8 174.5 385 330|Card2 8 512.5 385 72|Action 8 592.5 385 52|Hint 8 592.5 385 52|ChipRow 8 652.5 385 33|TournamentChipSlot 237 652.5 156 33",
+		Mancala = "Bar 8 92.5 385 52|Card1 8 152.5 385 72|Play 8 232.5 385 214|Card2 8 454.5 385 72|Action 8 534.5 385 52|ChipRow 8 594.5 385 33|TournamentChipSlot 237 594.5 156 33",
 		Snake = "Bar 8 97.5 385 52|Card 8 157.5 385 72|Play 8 237.5 385 385",
 		SpellVolley = "Bar 8 183 385 52|People 8 243 385 72|Card1 8 243 188.5 72|Card2 204.5 243 188.5 72|Play 8 323 385 241|Deck 8 572 385 140|TouchA 8 572 385 140",
 		BrickBuddies = "Bar 8 135 385 52|Marquee 8 135 187 52|LevelPill 203 143 70 36|Leave 281 139 112 44|People 8 195 385 72|Play 8 275 385 289|Deck 8 572 385 140|TouchA 8 572 385 140",
@@ -161,9 +161,9 @@ local EXPECT = {
 		SnackDrop = "Score 8 8 180 64|Leave 281 8 112 44|Timer 125.5 80 150 48|Stick 8 572 140 140",
 	},
 	wide = {
-		Checkers = "GamePanel 167.5 37 1040 900|Header 179.5 49 1016 72|Card1 179.5 49 300 72|Marquee 487.5 49 272 72|Card2 767.5 49 300 72|Leave 1075.5 63 120 44|Play 327.5 129 720 720|Footer 179.5 857 1016 64|Hint 179.5 857 400 64|Done 607.5 863 160 52",
-		FourInRow = "Play 267.5 129 840 720|Footer 179.5 857 1016 64|Card1 179.5 49 300 72",
-		Mancala = "Play 187.5 211 1000 556|Footer 179.5 857 1016 64",
+		Checkers = "GamePanel 167.5 37 1040 900|Header 179.5 49 1016 72|Card1 179.5 49 300 72|Marquee 487.5 49 272 72|Card2 767.5 49 300 72|Leave 1075.5 63 120 44|Play 327.5 129 720 720|Footer 179.5 857 1016 64|Hint 179.5 857 400 64|Done 607.5 863 160 52|TournamentChipSlot 1039.5 872.5 156 33",
+		FourInRow = "Play 267.5 129 840 720|Footer 179.5 857 1016 64|Card1 179.5 49 300 72|TournamentChipSlot 1039.5 872.5 156 33",
+		Mancala = "Play 187.5 211 1000 556|Footer 179.5 857 1016 64|TournamentChipSlot 1039.5 872.5 156 33",
 		Snake = "Card 179.5 49 300 72|Marquee 487.5 49 - 72|Leave 1075.5 63 120 44|Play 327.5 129 720 720",
 		SpellVolley = "Play 187.5 176.5 1000 625|Card1 179.5 49 300 72|Card2 767.5 49 300 72",
 		BrickBuddies = "Play 207.5 129 960 720",
@@ -1161,5 +1161,138 @@ return function(t)
 			t.check(("the hint reads %.1f:1 on %s, 4.5 or more"):format(ratio, name), ratio >= 4.5)
 		end
 		t.check("the hint reads on a background up to 0.07 luminance", (Palette.luminance(hint) + 0.05) / (0.07 + 0.05) >= 4.5)
+	end
+
+	-- Wave 1 follow-ups (card ui-wave1-followups; the verifier's F1, F3 and F4) -----------------------------------------------------
+
+	-- F1: the seat panel's Leave is a tap on the glass at every stage scale (a tablet held upright is 1032 wide: 0.75), stays on the
+	-- panel's row (top and right edges where they were) and never meets the info column or the bulbs.
+	do
+		local devices = {
+			{ name = "phone landscape", w = 750, h = 323, scale = 1 },
+			{ name = "phone portrait", w = 401, h = 720, scale = 1 },
+			{ name = "tablet", w = 1375, h = 974, scale = 1 },
+			{ name = "tablet held upright", w = 1375, h = 974, scale = 1032 / 1375 }, -- the design is 1375 wide; the screen is 1032
+		}
+		for _, dev in devices do
+			for _, seats in { 2, 4 } do
+				local base = GameLayout.waiting({ w = dev.w, h = dev.h }, { seats = seats })
+				local w = GameLayout.waiting({ w = dev.w, h = dev.h }, { seats = seats, scale = dev.scale })
+				local label = ("%s waiting panel (%d seats, scale %.2f)"):format(dev.name, seats, dev.scale)
+				t.check(
+					("%s: Leave is %.1fx%.1f px on the glass, 44 or more"):format(label, w.by.Leave.w * dev.scale, w.by.Leave.h * dev.scale),
+					w.by.Leave.w * dev.scale >= MinTap - 1e-6 and w.by.Leave.h * dev.scale >= MinTap - 1e-6
+				)
+				t.check(
+					label .. ": Leave keeps its top and right edges",
+					w.by.Leave.y == base.by.Leave.y and w.by.Leave.x + w.by.Leave.w == base.by.Leave.x + base.by.Leave.w
+				)
+				t.check(label .. ": Leave is inside the panel", inside(w.by.Leave, w.by.Panel, 0.5))
+				local audit = Overlap.find(toAudit(w.rects), { screen = { w = dev.w, h = dev.h } })
+				t.equal(label .. ": no unintended overlap", #audit.overlaps, 0)
+			end
+		end
+		local plain = GameLayout.waiting({ w = 1375, h = 974 })
+		t.check("with no scale Leave stays 112x44", plain.by.Leave.w == 112 and plain.by.Leave.h == 44)
+		local panelSource = fs.readFile("src/client/WaitingPanel.luau")
+		for _, pin in
+			{
+				"{ seats = seats, scale = if fit then fit.Scale else 1 }",
+				'fit:GetPropertyChangedSignal("Scale")',
+				"leave.Size = UDim2.fromOffset(r.w, r.h)",
+			}
+		do
+			t.check("WaitingPanel uses " .. pin, panelSource:find(pin, 1, true) ~= nil)
+		end
+	end
+
+	-- F3: every board layout reserves one small corner for the tournament chip (the banner shrinks into it while a board game is
+	-- open), clear of the board, Leave, the cards, the hint and Done; the arcade games have their own slot (ArcadeLayout).
+	do
+		local H = Config.ArcadeHud
+		local function meets(a, b)
+			return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+		end
+		local slots = 0
+		for _, dev in DEVICES do
+			local safe = { w = dev.w, h = dev.h }
+			for _, game in games do
+				for _, v in VARIANTS do
+					local r = GameLayout.compute(safe, game, v[1], v[2])
+					local label = ("%s %s %s: tournament chip slot"):format(dev.name, game, v[3])
+					local slot = r.by.TournamentChipSlot
+					if FAMILIES[game] ~= "board" or v[1] == "waiting" then
+						t.check(label .. " exists only for a board game in play", slot == nil)
+					else
+						slots += 1
+						t.check(label .. " exists", slot ~= nil and r.chip == slot)
+						if slot then
+							t.check(label .. (" is %d to %d px wide"):format(H.ChipMinW, H.ChipMaxW), slot.w >= H.ChipMinW and slot.w <= H.ChipMaxW)
+							t.equal(label .. " is a key tall", slot.h, H.Key)
+							t.check(label .. " is inside the safe area", inside(slot, { x = 0, y = 0, w = dev.w, h = dev.h }, 0.5))
+							local chain = {}
+							local p = slot.parent
+							while p do
+								chain[p] = true
+								p = r.by[p] and r.by[p].parent
+							end
+							local hits = {}
+							for _, other in r.rects do
+								if other ~= slot and not chain[other.name] and other.name ~= "GamePanel" and meets(slot, other) then
+									table.insert(hits, other.name)
+								end
+							end
+							t.equal(label .. " is clear of everything but its own regions " .. table.concat(hits, ","), #hits, 0)
+							for _, name in { "Leave", "Card1", "Card2", "Play", "Hint", "Done", "Marquee" } do
+								local other = r.by[name]
+								if other then
+									t.check(label .. " is " .. C.Gap .. " px or more from " .. name, gapBetween(slot, other) >= C.Gap - 1e-6)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		t.check("the chip slot was checked on every board layout", slots >= 3 * 3 * 10)
+		t.equal("the chip is as tall as the arcade's key", C.Chip.h, H.Key)
+		t.equal("the chip is as wide as the arcade's widest", C.Chip.w, H.ChipMaxW)
+		local shell = fs.readFile("src/client/GameShell.luau")
+		t.check(
+			"GameShell builds the slot from the layout",
+			shell:find('makeFrame(panel, "TournamentChipSlot", by.TournamentChipSlot, origin)', 1, true) ~= nil
+		)
+	end
+
+	-- F4: Mancala's store count labels are as wide as their store and no wider (the board frame clips what overhangs), tall enough for
+	-- 16 px text, and wide enough for two digits at the largest size the label allows.
+	do
+		local cols = GameLayout.mancalaColumns()
+		local count = cols.count
+		t.check("the count label is no wider than its store", count.w <= 1 and count.x - count.w / 2 >= 0 and count.x + count.w / 2 <= 1)
+		t.check("the count label sits inside the store's height", count.y >= 0 and count.y + count.h <= 1)
+		for device, size in GameLayout.MinPlay.Mancala do
+			local boardW, boardH = size[1] - 2 * C.Gap, size[2] - 2 * C.Gap -- the field: Mancala's inset is one gap
+			local storeW, storeH = cols.store * boardW, cols.rows.store.h * boardH
+			local labelW, labelH = count.w * storeW, count.h * storeH
+			t.check(
+				("Mancala %s: the count label (%.1fx%.1f) is inside its store (%.1fx%.1f)"):format(device, labelW, labelH, storeW, storeH),
+				labelW <= storeW + 1e-6 and labelH <= storeH
+			)
+			t.check(
+				("Mancala %s: the count label is %.1f px tall, room for %d px text"):format(device, labelH, Config.UIKit.MinText),
+				labelH >= Config.UIKit.MinText
+			)
+			local textPx = math.min(28, labelH) -- MaxTextSize 28
+			t.check(
+				("Mancala %s: two digits at %.1f px (about %.1f px wide) fit the %.1f px label"):format(device, textPx, 2 * 0.6 * textPx, labelW),
+				2 * 0.6 * textPx <= labelW
+			)
+		end
+		local mancala = fs.readFile("src/client/Games/Mancala.luau")
+		for _, pin in { "Position = UDim2.fromScale(cols.count.x, cols.count.y),", "Size = UDim2.fromScale(cols.count.w, cols.count.h)," } do
+			t.check("Mancala sizes its store count from the layout: " .. pin, mancala:find(pin, 1, true) ~= nil)
+		end
+		t.check("Mancala keeps no literal count width", mancala:find("fromScale(1.4", 1, true) == nil)
 	end
 end

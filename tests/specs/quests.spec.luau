@@ -2,6 +2,8 @@
 -- once, the daily and weekly ceilings (with a fuzz), pause not reset, the
 -- weekly goal, the free swap, Duels off and what the client sees.
 
+local fs = require("@lune/fs")
+
 return function(t)
 	local QuestRules = t.load("src/shared/QuestRules.luau")
 	local Config = t.load("src/shared/Config.luau")
@@ -505,5 +507,19 @@ return function(t)
 		t.check(("no day pays more than %d (worst %d)"):format(Q.DailyCeiling, worstDay), worstDay <= Q.DailyCeiling)
 		t.check(("no week pays more than %d (worst %d)"):format(Q.WeeklyCeiling, worstWeek), worstWeek <= Q.WeeklyCeiling)
 		t.check("the fuzz ran", t.singleSeed or runs > 20000)
+	end
+
+	-- The Quests done row (card ui-wave1-followups, F2): the check badge sits on the corner of its icon tile, over the edge of the glyph, by
+	-- design; the audit reads 0 on the row only because the badge declares that, with a reason.
+	do
+		local source = fs.readFile("src/client/Quests.luau")
+		local from = source:find("local function iconTile", 1, true)
+		local to = from and source:find("\nend\n", from, true)
+		local body = if from and to then source:sub(from, to) else ""
+		t.check("iconTile is there", body ~= "")
+		t.check("the done check badge is a variable that can be marked", body:find("local badge = UI.label({", 1, true) ~= nil)
+		local reason = body:match('badge:SetAttribute%("IntendedOverlap", "([^"]*)"%)')
+		t.check("the done check badge declares IntendedOverlap with a reason", reason ~= nil and #reason > 12)
+		t.check("the badge stays above the glyph (ZIndex 3)", body:find("badge.ZIndex = 3", 1, true) ~= nil)
 	end
 end

@@ -83,6 +83,18 @@ return function(t)
 	local _, tournamentMarks = string.gsub(tournament, 'SetAttribute%("IntendedOverlap"', "")
 	t.equal("Tournament marks only the chip", tournamentMarks, 1)
 
+	-- The board games' shell (GameShell) reserves the same slot, by name, as a child of its panel (the layout's rect: gamelayout.spec).
+	local boardShell = fs.readFile("src/client/GameShell.luau")
+	local boardSlot = between(boardShell, 'makeFrame(panel, "TournamentChipSlot"', "\n")
+	t.check(
+		"the board shell's slot is a child of its panel and sized by the layout",
+		string.find(boardSlot, 'makeFrame(panel, "TournamentChipSlot", by.TournamentChipSlot, origin)', 1, true) ~= nil
+	)
+	t.check(
+		"the board slot is as wide as the narrowest chip",
+		t.load("src/shared/GameLayout.luau").C.Chip.w >= t.load("src/shared/Config.luau").ArcadeHud.ChipMinW
+	)
+
 	-- The shell's marks: ten sites, named. None sits on a stat, the Leave key or a pad keycap face, so stat-vs-stat, stat-vs-pad,
 	-- Leave-vs-stat and chip-vs-stat stay audited; the one stat mark (Racers' progress) is scoped to its own subtree.
 	local _, shellMarks = string.gsub(shell, 'SetAttribute%("IntendedOverlap"', "")

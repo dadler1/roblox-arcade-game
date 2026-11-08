@@ -4,8 +4,8 @@
 -- the player's own status through the bracket and the Flex they won. Players who aren't in it see only the strip while sign-up
 -- is open; the bracket is on the arena's big screen. The strip has an X (and a swipe up) that puts it away until the next
 -- tournament; it hides itself when sign-up closes. Everything shown comes from the server (TournamentState); nothing is typed.
--- While an arcade game screen is open the banner shrinks to a thin one-line CHIP in the free corner its shell reserves for it
--- (ArcadeShell's TournamentChipSlot, geometry in shared/ArcadeLayout): the banner never lies on the play field, the strips or the
+-- While a game screen is open the banner shrinks to a thin one-line CHIP in the free corner its shell reserves for it
+-- (ArcadeShell's or GameShell's TournamentChipSlot, geometry in shared/ArcadeLayout or, for the board games, shared/GameLayout): the banner never lies on the play field, the strips or the
 -- intro card, and comes back when the game closes. Nothing about the tournament itself changes.
 -- Layout numbers: shared/TournamentLayout (tests/specs/tournamentlayout.spec.luau).
 

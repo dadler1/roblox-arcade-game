@@ -209,6 +209,10 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 
 	self:_leave(panel, by.Leave, origin, onForfeit)
 
+	-- Where the Aura Tournament banner shrinks to while this game is open (client/Tournament finds it by name): the small corner the
+	-- board layout reserves (GameLayout, TournamentChipSlot). An empty frame paints nothing.
+	makeFrame(panel, "TournamentChipSlot", by.TournamentChipSlot, origin)
+
 	self.conn = RunService.RenderStepped:Connect(function()
 		self:tick()
 	end)

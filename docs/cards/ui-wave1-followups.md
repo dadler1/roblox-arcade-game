@@ -34,7 +34,7 @@ Lessons: 2026-11-02 "in a couple of the UI screens ... a lot of the UI elements 
 |---|---|
 | Designed (this pack) | [x] 2026-11-08 |
 | Approved by Daniel (chat 2026-11-08: "Yes, one fix ticket") | [x] 2026-11-08 |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-08 (hash in Hand-off; the Studio rows are the verifier's) |
 | Code review (docs/reviews/ui-wave1-followups-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (contact sheet, 750x381, 401x778, 1375x1032 and 1032x1375; rubric R1 to R10) | [ ] |
@@ -60,18 +60,18 @@ No other writer is active on these files (tickets T4, T6, T7, T8 have not starte
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1 | L1 + L3 | `lune run tests/run gamelayout`; audit tap check on the seat panel 1032x1375 | spec output; audit | [ ] |
-| 2 | L1 + L3 | `lune run tests/run quests`; audit on Quests with a done goal x 4 devices | spec output; audit | [ ] |
-| 3 | L1 + L3 | `lune run tests/run tournamentchip`, `tournamentlayout`; audit with all guis, tournament open, Checkers, Four in a Row, Mancala x 4 devices | spec output; audit | [ ] |
-| 4 | L1 + L3 | `lune run tests/run gamelayout`; audit clipped check on Mancala x 4 devices | spec output; audit | [ ] |
-| 5 | L1 | mutation per fix on a scratch copy | build note | [ ] |
+| 1 | L1 + L3 | `lune run tests/run gamelayout`; audit tap check on the seat panel 1032x1375 | spec output (pass); audit: verifier | [x] specs, [ ] audit |
+| 2 | L1 + L3 | `lune run tests/run quests`; audit on Quests with a done goal x 4 devices | spec output (pass); audit: verifier | [x] specs, [ ] audit |
+| 3 | L1 + L3 | `lune run tests/run tournamentchip`, `tournamentlayout`; audit with all guis, tournament open, Checkers, Four in a Row, Mancala x 4 devices | spec output (pass); audit: verifier | [x] specs, [ ] audit |
+| 4 | L1 + L3 | `lune run tests/run gamelayout`; audit clipped check on Mancala x 4 devices | spec output (pass); audit: verifier | [x] specs, [ ] audit |
+| 5 | L1 | mutation per fix on a scratch copy | `docs/reviews/ui-wave1-followups-build.md` (12 reversions, every one fails its spec) | [x] |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: commit hash in `git log --grep ui-wave1-followups` (subject "Fix wave 1 follow-ups ..."). F1 waiting Leave grown for the stage scale; F2 Quests badge declared IntendedOverlap; F3 one chip slot per board layout in GameLayout (`C.Chip`, `TournamentChipSlot`) built by GameShell so the banner docks as the arcade chip; F4 Mancala store count label as wide as its store (`cols.count`). Specs gamelayout, quests, tournamentchip, tournamentlayout pass; mutation table in the build note.
+- Unverified: every Studio row (audit tap check on the seat panel at 1032x1375, Quests done row, all-guis audit with a tournament open on three board games x 4 devices, Mancala clipped check); the visual look of the portrait chip row. The verifier's re-run closes them.
+- Files held: none, released.
+- Next session needs: the verifier lane: `docs/reviews/ui-wave1-followups-build.md` (what to audit); code review `docs/reviews/ui-wave1-followups-code.md` is not written yet.
+- Outstanding items: "Board games: tournament chip row at the bottom of the portrait column, revisit in the arcade-family restyle"; "Waiting panel Leave: Studio capture at 1032x1375 after F1" (cards to be logged by the PO).
 
 ## Verdict
 ready to approve (approved). The re-verify of R-0035 and R-0036 follows the build; R-0038 still waits for Daniel's look at the tablet captures.

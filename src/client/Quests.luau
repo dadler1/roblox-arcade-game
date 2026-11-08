@@ -217,7 +217,7 @@ local function iconTile(parent: Instance, name: string, size: number, check: boo
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Parent = tile
 	if check then
-		UI.label({
+		local badge = UI.label({
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 6, 0, -6),
 			Size = UDim2.fromOffset(22, 22),
@@ -228,8 +228,9 @@ local function iconTile(parent: Instance, name: string, size: number, check: boo
 			MinTextSize = 16,
 			MaxTextSize = 16,
 			Parent = tile,
-		}).ZIndex =
-			3
+		})
+		badge.ZIndex = 3
+		badge:SetAttribute("IntendedOverlap", "done check badge on the corner of the icon tile, over the edge of its glyph")
 	end
 	return tile
 end

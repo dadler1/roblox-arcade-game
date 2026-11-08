@@ -28,7 +28,9 @@ function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Fra
 	local stageParts = GameStage.make(parent)
 	local gameType = typeOf(data.game)
 	local seats = (gameType and Config.SeatsRequired[gameType]) or 2
-	local layout = GameLayout.waiting(stageParts.safe, { seats = seats })
+	-- The stage is scaled to fit the screen: Leave is grown until it is MinTap px on the glass (a tablet held upright scales it to 0.75).
+	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
+	local layout = GameLayout.waiting(stageParts.safe, { seats = seats, scale = if fit then fit.Scale else 1 })
 	local by, rect = layout.by, layout.panel
 	local identity = UI.GameColors[gameType or ""] or UI.Colors.WoodRim
 
@@ -77,6 +79,13 @@ function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Fra
 		UI.chunkyButton(panel, { role = "secondary", text = GameCopy.waiting.leave, size = UDim2.fromOffset(by.Leave.w, by.Leave.h), onClick = onLeave })
 	leave.Name = "Leave"
 	place(leave, "Leave")
+	if fit then
+		fit:GetPropertyChangedSignal("Scale"):Connect(function() -- the screen turned or resized
+			local r = GameLayout.waiting(stageParts.safe, { seats = seats, scale = fit.Scale }).by.Leave
+			leave.Size = UDim2.fromOffset(r.w, r.h)
+			leave.Position = UDim2.fromOffset(r.x - rect.x, r.y - rect.y)
+		end)
+	end
 
 	-- Seat pips: you (lit) and the seats still empty (dark): the count a match needs.
 	for i = 1, seats do

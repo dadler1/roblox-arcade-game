@@ -69,6 +69,7 @@ local C = {
 	Plate = { w = 240, h = 132, pad = 12 },
 	Flash = { h = 44, at = 0.4, w = 245 }, -- the flash word's height, where it sits (share of the play height), the widest default
 	Drain = { h = 4 }, -- the Leave button's confirm bar
+	Chip = { w = Config.ArcadeHud.ChipMaxW, h = Config.ArcadeHud.Key }, -- the board games' tournament chip slot (one small corner each layout reserves)
 	Waiting = {
 		pad = 12,
 		row = 44,
@@ -468,6 +469,8 @@ function GameLayout.mancalaColumns()
 		rightStoreX = 1 - margin - tap,
 		pitX = pitX,
 		rows = { their = { y = 0.07, h = 0.38 }, mine = { y = 0.55, h = 0.38 }, store = { y = 0.08, h = 0.84 } },
+		-- the count label on a store, as shares of that store (not wider than the store: the board frame clips what overhangs it)
+		count = { x = 0.5, y = 0.02, w = 1, h = 0.12 },
 	}
 end
 
@@ -607,6 +610,9 @@ local function shortLayout(list: { Rect }, gameType: string, safe: Safe, opts: {
 		cardParts(list, c1, variant, "short", you == 1)
 		cardParts(list, c2, variant, "short", you == 2)
 		put(list, "Hint", "RightRail", rx, g.hintShort.y, S.right, g.hintShort.h, "text")
+		-- the tournament chip's slot: the right rail's free stretch just under Leave
+		local chipW = math.min(C.Chip.w, S.right)
+		put(list, "TournamentChipSlot", "RightRail", safe.w - m - chipW, top + C.Leave.h + gap, chipW, C.Chip.h)
 		if g.done and opts.context ~= false then
 			put(
 				list,
@@ -739,6 +745,12 @@ local function narrowLayout(list: { Rect }, gameType: string, safe: Safe, opts: 
 				put(list, "Hint", "Action", m, y, cw, C.Action.h, "text")
 			end
 		end)
+		-- the tournament chip's slot: a row of its own under the hint, the chip at its right
+		item(C.Chip.h, function(y)
+			put(list, "ChipRow", "GamePanel", m, y, cw, C.Chip.h, nil)
+			local chipW = math.min(C.Chip.w, cw)
+			put(list, "TournamentChipSlot", "ChipRow", m + cw - chipW, y, chipW, C.Chip.h)
+		end)
 	elseif fam == "race" then
 		item(C.Strip.h, function(y)
 			put(list, "Strip", "GamePanel", m, y, cw, C.Strip.h, nil)
@@ -829,6 +841,8 @@ local function wideLayout(list: { Rect }, gameType: string, safe: Safe, opts: { 
 	if fam == "board" then
 		put(list, "Footer", "GamePanel", cx, underY, cw, C.Footer.h, nil)
 		put(list, "Hint", "Footer", cx, underY, C.Footer.hintW, C.Footer.h, "text")
+		-- the tournament chip's slot: the footer's free right corner
+		put(list, "TournamentChipSlot", "Footer", cx + cw - C.Chip.w, underY + (C.Footer.h - C.Chip.h) / 2, C.Chip.w, C.Chip.h)
 		if g.done and opts.context ~= false then
 			local dx = cx + C.Footer.hintW + C.Footer.doneOffset
 			put(list, "Done", "Footer", dx, underY + (C.Footer.h - C.Action.doneH) / 2, C.Action.doneW, C.Action.doneH, "button", nil, { role = "Context" })
@@ -873,7 +887,8 @@ local function worldLayout(list: { Rect }, safe: Safe, mode: string): Rect
 	return leave
 end
 
--- The waiting panel: a cabinet panel low on the screen, over the 3D view, before a match starts.
+-- The waiting panel: a cabinet panel low on the screen, over the 3D view, before a match starts. opts: seats (1 to 4), scale (the
+-- stage's UIScale, default 1: Leave grows until it is MinTap px on the glass).
 function GameLayout.waiting(safe: Safe, optsIn: { [string]: any }?)
 	local opts = optsIn or {}
 	local mode = GameLayout.mode(safe)
@@ -895,7 +910,10 @@ function GameLayout.waiting(safe: Safe, optsIn: { [string]: any }?)
 	put(list, "Info", "Panel", ix, cy, iw, K.row, nil)
 	put(list, "Name", "Info", ix, cy, iw, K.infoName, "text")
 	put(list, "Status", "Info", ix, cy + K.infoName, iw, K.infoStatus, "text")
-	local leave = put(list, "Leave", "Panel", cx + cw - K.leaveW, cy, K.leaveW, C.Leave.h, "button")
+	-- Leave is grown for a scaled-down stage (a tablet held upright: 0.75) so it is MinTap px on the glass; it grows down and to the left, so
+	-- its top and right edges stay on the row (the bulbs above it and the panel's padding at the right keep their room).
+	local tap = GameLayout.tapRect({ x = cx + cw - K.leaveW, y = cy, w = K.leaveW, h = C.Leave.h }, opts.scale)
+	local leave = put(list, "Leave", "Panel", cx + cw - tap.w, cy, tap.w, tap.h, "button")
 	local sy = cy + K.row + C.Gap
 	put(list, "SeatRow", "Panel", cx, sy, cw, S.seat, nil)
 	for i = 1, clamp(opts.seats or 2, 1, 4) do
@@ -957,7 +975,17 @@ function GameLayout.compute(safe: Safe, gameType: string, viewIn: string?, optsI
 	for _, r in list do
 		by[r.name] = r
 	end
-	return { mode = mode, family = g.family, view = view, rects = list, by = by, play = play, leave = by.Leave, panel = by.GamePanel }
+	return {
+		mode = mode,
+		family = g.family,
+		view = view,
+		rects = list,
+		by = by,
+		play = play,
+		leave = by.Leave,
+		panel = by.GamePanel,
+		chip = by.TournamentChipSlot,
+	}
 end
 
 -- Results ---------------------------------------------------------------------------------------------------------

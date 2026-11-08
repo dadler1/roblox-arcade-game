@@ -233,8 +233,8 @@ return {
 		for _, i in { myStore, theirStore } do
 			local count = UI.label({
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, 0.02),
-				Size = UDim2.fromScale(1.4, 0.12),
+				Position = UDim2.fromScale(cols.count.x, cols.count.y),
+				Size = UDim2.fromScale(cols.count.w, cols.count.h),
 				Text = "0",
 				TextColor3 = if i == myStore then COLORS.Mine else COLORS.Theirs,
 				ZIndex = 9,
