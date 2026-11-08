@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: ui-window-family (R-0037)</title>
+<!--
+  Mockup for docs/cards/ui-window-family.md. One window family (title tab, neon frame, red close X, body), one chunky button family
+  (the lit face covers the whole button; icon and words are centred together), drawn icons only (inline SVG, no emoji, no glyphs).
+  Pixels are Roblox pixels 1:1; the stage is scaled to fit the page. Pick a surface and a device; the line under the stage runs the
+  same checks as the pack's no-overlap table on the rendered geometry (overlap of tagged boxes, taps under 44 px).
+  Colours are read off the review screenshots (palette names in brackets), not from Palette.luau. Font is a stand-in for FredokaOne.
+-->
+<style>
+:root{--ink:#0d0818;--panel:#1b1230;--panel2:#271a47;--outline:#150d26;--text:#f4efff;--muted:#a99ccb;--gold:#ffc93c;--coral:#ff6a4d;--violet:#7a4fd0;--magenta:#ff3fb0;--cyan:#27d3e6;--lime:#7be04a;--red:#e23b52;--orange:#ff9a3c}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0714;color:var(--text);font-family:"Fredoka One","Fredoka","Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif}
+header{padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#120b22;border-bottom:1px solid #2c1d52}
+header b{margin-right:8px}
+.chip{border:2px solid #3a2a66;background:#1b1230;color:var(--text);padding:4px 10px;border-radius:10px;cursor:pointer;font:inherit;font-size:14px}
+.chip.on{background:var(--violet);border-color:#b79cff}
+#stagewrap{padding:12px 16px}
+#check{padding:6px 16px;font:14px system-ui;color:#cfe}
+#check.bad{color:#ffb4b4}
+#stage{position:relative;overflow:hidden;transform-origin:0 0;background:radial-gradient(ellipse at 50% 12%,#4a1a6e 0,#1a0d33 45%,#0b0714 100%);border:1px solid #3a2a66}
+#stage .ring{position:absolute;left:50%;top:-40px;width:60%;height:120px;margin-left:-30%;border:8px solid #ff3fb0;border-radius:50%;filter:blur(1px);opacity:.7}
+#stage .bar{position:absolute;left:0;top:0;right:0;height:58px;background:rgba(0,0,0,.35)}
+/* window */
+.win{position:absolute;border-radius:16px;border:3px solid var(--outline);background:linear-gradient(180deg,var(--ink),var(--panel))}
+.win .trim{position:absolute;inset:3px;border-radius:12px;border:2px solid var(--trim)}
+.win .content{position:absolute;left:12px;top:12px;right:12px;bottom:12px}
+.tab{position:absolute;left:2px;top:4px;height:38px;padding:0 16px;border-radius:12px;border:3px solid var(--outline);transform:rotate(-2deg);display:flex;align-items:center;font-size:26px;white-space:nowrap;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--trim) 80%,#fff),color-mix(in srgb,var(--trim) 75%,#0d0818))}
+.tab span{paint-order:stroke fill;-webkit-text-stroke:6px var(--outline)}
+.x{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:50%;border:3px solid var(--outline);background:radial-gradient(circle at 50% 30%,#ff6a7e,var(--red));}
+.x:before,.x:after{content:"";position:absolute;left:50%;top:50%;width:22px;height:5px;margin:-2.5px 0 0 -11px;background:#fff;border-radius:3px;transform:rotate(45deg)}
+.x:after{transform:rotate(-45deg)}
+.pillt{position:absolute;top:4px;height:36px;display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;border-radius:999px;border:2px solid var(--gold);background:var(--panel2);font-size:20px}
+.body{position:absolute;left:0;right:0;top:52px;bottom:0}
+/* the one button family: the lit face is the whole button, icon and words centred together */
+.btn{position:relative;height:52px;min-width:44px;padding:0 14px;border-radius:16px;border:3px solid var(--outline);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:24px;color:#fff;cursor:pointer;
+ background:linear-gradient(180deg,rgba(255,255,255,.55) 0,rgba(255,255,255,.1) 72%,rgba(0,0,0,.32) 74%,rgba(0,0,0,.32) 100%),var(--face)}
+.btn:before{content:"";position:absolute;left:2px;right:2px;top:2px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+.btn:after{content:"";position:absolute;inset:1px;border-radius:12px;border:2px solid rgba(255,255,255,.28);pointer-events:none}
+.btn span{paint-order:stroke fill;-webkit-text-stroke:6px var(--outline);line-height:1}
+.btn.primary{--face:var(--coral)}.btn.secondary{--face:var(--violet)}.btn.good{--face:#35b36b}
+.card{border-radius:12px;border:2px solid #3b2a6b;background:var(--panel2);padding:8px}
+.row{display:flex;align-items:center;gap:10px}
+.t16{font:600 16px/1.15 system-ui,sans-serif}.t20{font:600 20px/1.1 system-ui,sans-serif}
+.muted{color:var(--muted)}.gold{color:var(--gold)}
+.bar8{height:8px;border-radius:4px;background:#0e0820;overflow:hidden}.bar8 i{display:block;height:100%;background:var(--gold)}
+.tile{border-radius:12px;border:2px solid #3b2a6b;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 16px system-ui}
+svg{display:block}
+</style>
+</head>
+<body>
+<header><b>ui-window-family</b><span id="surf"></span><span style="width:16px"></span><span id="dev"></span></header>
+<div id="check"></div>
+<div id="stagewrap"><div id="stage"></div></div>
+<script>
+const OUT="#150d26";
+const SV={
+ticket:(c)=>`<path d="M2 5.5h16v3.2a1.6 1.6 0 0 0 0 3.2v3.1H2V11.9a1.6 1.6 0 0 0 0-3.2z" fill="${c}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.5 6v8" stroke="${OUT}" stroke-width="1.2" stroke-dasharray="1.5 1.5"/>`,
+star:(c)=>`<polygon points="10,1.6 12.6,7.2 18.5,7.7 14,11.7 15.4,17.6 10,14.4 4.6,17.6 6,11.7 1.5,7.7 7.4,7.2" fill="${c}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`,
+trophy:(c)=>`<path d="M5 2.5h10v5.5a5 5 0 0 1-10 0z" fill="${c}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 4H2.5v2a3 3 0 0 0 3 3M15 4h2.5v2a3 3 0 0 1-3 3" fill="none" stroke="${OUT}" stroke-width="1.6"/><rect x="8.5" y="12.5" width="3" height="3" fill="${c}" stroke="${OUT}" stroke-width="1.4"/><rect x="5.5" y="15.5" width="9" height="2.6" rx="1" fill="${c}" stroke="${OUT}" stroke-width="1.4"/>`,
+play:(c)=>`<polygon points="5.5,3 17,10 5.5,17" fill="${c}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>`,
+left:(c)=>`<polygon points="2.5,10 9.5,3 9.5,7 17.5,7 17.5,13 9.5,13 9.5,17" fill="${c}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`,
+shield:(c)=>`<path d="M10 2l6.5 2.5v5.2c0 4-3 6.6-6.5 8.3-3.5-1.700-6.500-4.300-6.500-8.300V4.500z" fill="${c}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>`,
+eyeOff:(c)=>`<path d="M1.500 10C4 5.500 7 4 10 4s6 1.500 8.500 6c-2.500 4.500-5.500 6-8.500 6S4 14.500 1.500 10z" fill="${c}" stroke="${OUT}" stroke-width="1.6"/><path d="M3.500 17L16.500 3" stroke="${OUT}" stroke-width="2.400" stroke-linecap="round"/>`,
+fries:()=>`<path d="M4.500 8h11l-1.500 10h-8z" fill="#e63b3b" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8V2.500M8.500 8V1.500M11 8V2.500M13.500 8V3" stroke="${OUT}" stroke-width="3.400" stroke-linecap="round"/><path d="M6 8V2.500M8.500 8V1.500M11 8V2.500M13.500 8V3" stroke="#ffd24a" stroke-width="1.600" stroke-linecap="round"/>`,
+corn:()=>`<ellipse cx="10" cy="9" rx="4" ry="7.500" fill="#ffd24a" stroke="${OUT}" stroke-width="1.600" transform="rotate(20 10 9)"/><path d="M5 18c0-4 2-6 5-7 0 4-2 6-5 7zM15 18c0-4-2-6-5-7 0 4 2 6 5 7z" fill="#5bc04a" stroke="${OUT}" stroke-width="1.400" stroke-linejoin="round"/>`,
+pizza:()=>`<path d="M2 4.500Q10 1 18 4.500L10 18.500z" fill="#ffb347" stroke="${OUT}" stroke-width="1.600" stroke-linejoin="round"/><circle cx="8" cy="7.500" r="1.700" fill="#e63b3b"/><circle cx="12.500" cy="8" r="1.700" fill="#e63b3b"/><circle cx="10" cy="12" r="1.600" fill="#e63b3b"/>`,
+pretzel:()=>`<path d="M10 17c-4 0-7-2.500-7-6 0-3 2-5 4-5 2 0 3 2 3 4 0-2 1-4 3-4 2 0 4 2 4 5 0 3.500-3 6-7 6z" fill="none" stroke="${OUT}" stroke-width="4.600" stroke-linecap="round"/><path d="M10 17c-4 0-7-2.500-7-6 0-3 2-5 4-5 2 0 3 2 3 4 0-2 1-4 3-4 2 0 4 2 4 5 0 3.500-3 6-7 6z" fill="none" stroke="#c97b3a" stroke-width="2.200" stroke-linecap="round"/>`,
+cup:()=>`<path d="M5 6h10l-1.200 12H6.200z" fill="#e63b3b" stroke="${OUT}" stroke-width="1.600" stroke-linejoin="round"/><path d="M10 6V2h4" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/><path d="M10 6V2h4" fill="none" stroke="#fff" stroke-width="1.200" stroke-linecap="round"/><rect x="4" y="5" width="12" height="2.400" rx="1" fill="#fff" stroke="${OUT}" stroke-width="1.200"/>`
+};
+function ic(n,px,c){return `<svg width="${px}" height="${px}" viewBox="0 0 20 20" data-icon="${n}">${SV[n](c||"#ffc93c")}</svg>`}
+const D={"750x381":[750,381],"401x778":[401,778],"1375x1032":[1375,1032],"1032x1375":[1032,1375]};
+const TOP=58;
+const S=["Wheels","Quests","Gift","Aura Battles","Snack Bar","How to Play","Results"];
+let surf="Quests",dev="750x381";
+function btn(cls,label,o={}){const w=o.w?`width:${o.w}px;`:"",h=o.h?`height:${o.h}px;`:"";
+ return `<div class="btn ${cls}" data-k data-tap style="${w}${h}${o.style||""}">${o.icon?ic(o.icon,o.ip||26,"#fff"):""}${label?`<span>${label}</span>`:""}</div>`}
+function win(title,color,W,H,sw,sh,body,extra=""){
+ const l=(sw-W)/2,t=TOP+(sh-TOP-H)/2;
+ return `<div class="win" data-k style="--trim:${color};left:${l}px;top:${t}px;width:${W}px;height:${H}px"><div class="trim"></div><div class="content">
+ <div class="tab" data-k><span>${title}</span></div>${extra}<div class="x" data-k data-tap></div>
+ <div class="body" style="width:${W-30}px;height:${H-30-52}px">${body}</div></div></div>`}
+function wdims(maxW,maxH,sw,sh){return [Math.min(maxW,sw-16),Math.min(maxH,sh-TOP-16)]}
+function quests(bw,bh){
+ const wide=bw>=520, rows=[["play","gold","Play 2 different games",".5","1/2",3],["star","gold","Run and Escape: 30 points","0","0/30",3],["trophy","gold","Finish 1 aura battle","0","0/1",4]];
+ const r=rows.map(x=>`<div class="card row" data-k style="height:62px;padding:6px"><div class="tile" style="width:40px;height:40px;border-radius:10px">${ic(x[0],26,"#ffc93c")}</div><div style="flex:1;min-width:0"><div class="t16" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x[2]}</div><div class="row" style="gap:6px;margin-top:6px"><div class="bar8" style="flex:1"><i style="width:${x[3]*100}%"></i></div><span class="t16 muted">${x[4]}</span></div></div><div class="row t16" data-k style="gap:4px;width:46px;justify-content:center">${ic("ticket",18)}<b>${x[5]}</b></div>${btn("secondary","",{w:44,h:44,icon:"play",ip:22,style:"padding:0"})}</div>`).join("");
+ const side=`<div class="card" data-k style="width:${wide?190:"auto"};padding:8px"><div class="t16 muted">GOAL DAYS</div><div class="t16" style="margin:2px 0 6px">Goals on 3 days</div><div class="row" style="gap:6px">${[0,1,2].map(()=>`<div style="width:22px;height:22px;border-radius:50%;border:2px solid #6d5aa8"></div>`).join("")}<span class="row t16 gold" style="gap:3px">${ic("ticket",18)}30</span></div></div>${btn("secondary","Swap a goal",{h:44,style:"width:100%;font-size:20px"})}<div class="t16 muted" style="text-align:center">Goals wait for you. No rush!</div>`;
+ return wide?`<div class="row" style="align-items:flex-start;height:100%;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:8px">${r}</div><div style="width:190px;display:flex;flex-direction:column;gap:8px">${side}</div></div>`
+ :`<div style="display:flex;flex-direction:column;gap:8px">${r}<div style="display:flex;flex-direction:column;gap:8px">${side}</div></div>`}
+function gift(bw,bh){
+ const wide=bw>=520;const d=(n,cur)=>`<div class="tile" data-k style="${cur?"border-color:var(--gold);":""}min-height:${wide?84:70}px"><div class="t16">${n}</div>${ic(n==7?"star":"ticket",24)}<div class="t16">+${n==7?15:5}</div></div>`;
+ const grid=wide?`<div style="display:grid;grid-template-columns:repeat(6,1fr) 1.3fr;gap:8px">${[1,2,3,4,5,6,7].map(n=>d(n,n==1)).join("")}</div>`
+ :`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[1,2,3,4,5,6].map(n=>d(n,n==1)).join("")}<div style="grid-column:span 2">${d(7)}</div></div>`;
+ return `${grid}<div style="display:flex;justify-content:center;margin-top:12px">${btn("primary","Claim +5",{w:240,icon:"ticket",ip:26})}</div><div class="t16 muted" style="text-align:center;margin-top:8px">Stamps never go away. Come back any day.</div>`}
+function aura(){
+ const tog=(n,l,on)=>`<div class="card row" data-k style="height:52px"><div class="tile" style="width:36px;height:36px;border-radius:18px">${ic(n,22,"#a99ccb")}</div><div class="t20" style="flex:1">${l}</div><div data-k data-tap style="width:56px;height:44px;display:flex;align-items:center"><div style="width:56px;height:30px;border-radius:15px;background:#0e0820;border:2px solid #3b2a6b;position:relative"><i style="position:absolute;top:2px;left:${on?28:2}px;width:22px;height:22px;border-radius:50%;background:#fff"></i></div></div></div>`;
+ return `<div style="display:flex;flex-direction:column;gap:8px">${tog("shield","Battles off",0)}${tog("eyeOff","Hide aura",0)}<div class="t20 gold">Battle camera</div>${btn("secondary","Auto (Full)",{h:52,style:"width:100%"})}</div>`}
+function snack(){
+ const it=[["fries","Cheesy Dice Fries","Snack - 8 uses",8],["corn","Checkmate Nachos","Snack - 10 uses",10],["pizza","Pixel Pizza","Snack - 12 uses",12],["pretzel","Rook Pretzel","Snack - 9 uses",9],["cup","Fizzy Cola","Drink - 6 uses",6]];
+ return `<div class="t16 muted" style="text-align:center;margin-bottom:6px">Pay with tickets. Tap a snack in your hands to eat it.</div><div style="display:flex;flex-direction:column;gap:8px;overflow:hidden;height:calc(100% - 28px)">${it.map(x=>`<div class="card row" data-k style="height:60px;flex:none"><div class="tile" style="width:44px;height:44px">${ic(x[0],34)}</div><div style="flex:1;min-width:0"><div class="t20">${x[1]}</div><div class="t16 muted">${x[2]}</div></div>${btn("primary","Buy "+x[3],{w:132,h:44,icon:"ticket",ip:22,style:"font-size:22px;flex:none"})}</div>`).join("")}</div>`}
+function how(){return `<div style="display:flex;flex-direction:column;gap:8px;height:100%"><div class="t20 gold">How to win</div><div class="t16" style="line-height:1.3">Get the most points before time runs out. Tap to jump over the blocks.</div><div class="t16" style="color:var(--lime)"><b>Tickets</b> 3 to 12 for a win</div><div style="flex:1"></div><div>${btn("secondary","Back",{w:140,h:44,icon:"left",ip:22})}</div></div>`}
+function wheels(bw,bh){
+ const d=Math.min(bh,240),side=bw>=520&&bh<400;
+ const disc=`<div data-k style="width:${d}px;height:${d}px;flex:none;border-radius:50%;border:6px solid var(--magenta);background:conic-gradient(#3e8fe0 0 12.5%,#8e8ea0 0 25%,#8a4be0 0 37.5%,#3e8fe0 0 50%,#8e8ea0 0 62.5%,#8a4be0 0 75%,#3e8fe0 0 87.5%,#8e8ea0 0)"></div>`;
+ const pet=`<div class="card" data-k style="border-color:#8a4be0;padding:10px"><div class="t16" style="color:#b79cff">EPIC</div><div class="t20">Claw Crab</div><div class="t16 muted">Pets 0/58</div></div>`;
+ const btns=`<div class="row" style="gap:12px;justify-content:center">${btn("primary","Done",{w:140})}${btn("secondary","Wheels",{w:160,icon:"left",ip:26})}</div>`;
+ return side?`<div class="row" style="height:100%;gap:12px;align-items:stretch">${disc}<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between">${pet}${btns}</div></div>`
+ :`<div style="display:flex;flex-direction:column;align-items:center;gap:12px">${disc}<div style="width:100%">${pet}</div>${btns}</div>`}
+function results(sw,sh){
+ const W=Math.min(500,sw-16),H=Math.min(250,sh-TOP-16),l=(sw-W)/2,t=TOP+(sh-TOP-H)/2;
+ return `<div class="win" data-k style="--trim:var(--lime);left:${l}px;top:${t}px;width:${W}px;height:${H}px"><div class="trim"></div><div class="content" style="display:flex;flex-direction:column;align-items:center;gap:6px">
+ <div class="t16 muted">Snake</div><div class="gold" style="font-size:34px;line-height:1">Game over</div><div class="t16">You ate 0 fruit.</div>
+ <div class="row" style="gap:12px;margin-top:4px"><div class="row" data-k style="height:52px;padding:0 14px;border-radius:10px;background:#8a6a14;border:2px solid #d9a921;gap:8px;font-size:26px">${ic("ticket",28,"#ffe38a")}+0</div><div class="t16 muted" data-k>50/50</div></div>
+ <div style="flex:1"></div><div class="row" style="gap:12px">${btn("primary","Again",{w:min2(170,W)})}${btn("secondary","Leave",{w:min2(170,W)})}</div></div></div>`}
+function min2(a,W){return Math.min(a,Math.floor((W-24-12)/2))}
+function render(){
+ const [sw,sh]=D[dev],st=document.getElementById("stage");st.style.width=sw+"px";st.style.height=sh+"px";
+ const sc=Math.min(1,1000/sw,780/sh);st.style.transform=`scale(${sc})`;st.parentElement.style.height=(sh*sc+24)+"px";
+ let h=`<div class="ring"></div><div class="bar"></div>`;
+ const mk=(title,color,mw,mh,fn,extra)=>{const [W,H]=wdims(mw,mh,sw,sh);return win(title,color,W,H,sw,sh,fn(W-30,H-30-52),extra)};
+ if(surf=="Wheels")h+=mk("Epic Wheel","var(--magenta)",560,640,wheels,`<div class="pillt" data-k style="right:${44+8}px">${ic("ticket",24)}2,024</div>`);
+ if(surf=="Quests")h+=mk("Daily goals","var(--gold)",640,600,quests);
+ if(surf=="Gift")h+=mk("Daily gift","var(--magenta)",640,380,gift);
+ if(surf=="Aura Battles")h+=mk("Aura Battles","var(--violet)",480,560,aura);
+ if(surf=="Snack Bar")h+=mk("Snack Bar","var(--orange)",560,600,snack);
+ if(surf=="How to Play")h+=mk("How to Play","var(--violet)",520,560,how);
+ if(surf=="Results")h+=results(sw,sh);
+ st.innerHTML=h;check(sc);
+}
+function check(sc){
+ const st=document.getElementById("stage"),o=st.getBoundingClientRect(),els=[...st.querySelectorAll("[data-k]")].filter(e=>!e.classList.contains("win")),bad=[];
+ const R=e=>{const r=e.getBoundingClientRect();return{l:(r.left-o.left)/sc,t:(r.top-o.top)/sc,r:(r.right-o.left)/sc,b:(r.bottom-o.top)/sc,e}};
+ const rs=els.map(R);
+ for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i],b=rs[j];
+  if(a.e.contains(b.e)||b.e.contains(a.e))continue;
+  if(a.l<b.r-1&&b.l<a.r-1&&a.t<b.b-1&&b.t<a.b-1)bad.push("overlap: "+(a.e.className||a.e.tagName)+" / "+(b.e.className||b.e.tagName));}
+ rs.filter(x=>x.e.hasAttribute("data-tap")).forEach(x=>{if(x.r-x.l<43.5||x.b-x.t<43.5)bad.push("tap under 44: "+Math.round(x.r-x.l)+"x"+Math.round(x.b-x.t))});
+ const win=st.querySelector(".win");const wr=R(win);
+ rs.forEach(x=>{if(x.l<wr.l-1||x.r>wr.r+1||x.b>wr.b+1)bad.push("outside window: "+(x.e.className||x.e.tagName))});
+ const c=document.getElementById("check");c.className=bad.length?"bad":"";
+ c.textContent=bad.length?`${surf} on ${dev}: ${bad.length} problem(s): ${[...new Set(bad)].slice(0,6).join("; ")}`:`${surf} on ${dev}: ${els.length} boxes checked, no overlap, no tap under 44 px, nothing outside the window`;
+}
+function bar(){
+ document.getElementById("surf").innerHTML=S.map(s=>`<button class="chip ${s==surf?"on":""}" onclick="surf='${s}';bar();render()">${s}</button>`).join("");
+ document.getElementById("dev").innerHTML=Object.keys(D).map(d=>`<button class="chip ${d==dev?"on":""}" onclick="dev='${d}';bar();render()">${d}</button>`).join("");
+}
+bar();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ui-art-and-content mockup (R-0039, T6)</title>
+<style>
+:root{--ink:#14102a;--panel:#1d1838;--light:#2a2350;--coral:#ff6b5a;--purple:#7b4fd8;--text:#fff;--muted:#a79fc8;--neon:#ff3fb4;--sun:#ffc93c;--lime:#5fd35f;--cyan:#38c8e8}
+*{box-sizing:border-box}body{margin:0;background:#0b0818;color:var(--text);font:14px/1.3 system-ui,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:var(--sun)}p.n{color:var(--muted);margin:0 0 10px;max-width:900px}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.dev{position:relative;background:#241a52 linear-gradient(#3a1a66,#1a1038);border:2px solid #444;overflow:hidden}
+.cap{font-size:11px;color:var(--muted);margin:3px 0 0}
+.panel{position:absolute;background:var(--panel);border:3px solid var(--neon);border-radius:10px;padding:8px;overflow:hidden}
+.title{display:flex;align-items:center;justify-content:space-between;height:34px;font-weight:800;font-size:17px;margin-bottom:6px}
+.x{width:30px;height:30px;border-radius:7px;background:#e23c3c;border:2px solid #fff;text-align:center;font-weight:900;line-height:26px}
+.grid{display:grid;gap:8px}
+.tile{height:84px;border-radius:8px;border:2px solid #fff3;display:flex;align-items:center;gap:8px;padding:8px;font-weight:700;font-size:15px}
+.tile small{display:block;color:#fffb;font-weight:500;font-size:11px}
+.art{width:56px;height:56px;flex:none;border-radius:8px;background:#0006;border:2px solid #0008;display:grid;place-items:center;font-size:22px;position:relative}
+.art i{display:block;border-radius:50%}
+.snap{position:relative}
+.snap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--lime);opacity:.9}
+.cab{background:var(--light);border:2px solid #ffffff30;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.wheel{border-radius:50%;position:relative;margin:auto;border:4px solid var(--neon);box-shadow:0 0 0 3px var(--ink) inset}
+.wheel:after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--sun);border:2px solid var(--ink)}
+.btn{border-radius:8px;border:2px solid var(--ink);padding:0 8px;height:44px;display:grid;place-items:center;font-weight:800}
+.coral{background:var(--coral)}.purple{background:var(--purple)}
+.chip{height:44px;min-width:78px;padding:0 10px;border-radius:8px;border:2px solid #fff4;display:grid;place-items:center;white-space:nowrap;font-weight:700;background:var(--light)}
+.chips{display:flex;gap:8px;overflow:hidden;position:relative}
+.chips:after{content:"";position:absolute;right:0;top:0;bottom:0;width:28px;background:linear-gradient(90deg,#0000,var(--panel))}
+.srow{height:64px;background:var(--light);border-radius:12px;display:flex;align-items:center;padding:8px;gap:8px;margin-bottom:8px}
+.tog{margin-left:auto;width:52px;height:28px;border-radius:14px;background:#fff3}
+.mark{position:absolute;border:1px dashed var(--lime);color:var(--lime);font-size:10px}
+table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #fff3;padding:3px 8px;text-align:left}
+</style></head><body>
+<h1>Mockup: art and content fixes (R-0039, ticket T6)</h1>
+<p class="n">Static HTML mockup, one block per device. Boxes are sized in real pixels (750x381 shows 750x323 below the top bar; scaled copies are marked). Green dashed lines mark the rule being shown. Art is drawn here with shapes; the build uses the sprites listed in the pack (Art list).</p>
+
+<h2>1. How to Play, 750x381 (panel 520 wide, 3 tiles across, 2 whole rows then a peek of nothing)</h2>
+<div class="row"><div><div class="dev" style="width:750px;height:381px">
+ <div class="panel" style="left:115px;top:46px;width:520px;height:312px">
+  <div class="title"><span>How to Play</span><span class="x">x</span></div>
+  <div class="grid snap" style="grid-template-columns:repeat(3,1fr);height:176px">
+   <div class="tile" style="background:#4a2f8f"><div class="art"><i style="width:26px;height:26px;background:#e8473f;border:3px solid #fff"></i></div><span>Checkers<small>Cafe, 2 players</small></span></div>
+   <div class="tile" style="background:#4a2f8f"><div class="art"><i style="width:14px;height:14px;background:#ffc93c"></i></div><span>Mancala<small>Cafe, 2 players</small></span></div>
+   <div class="tile" style="background:#4a2f8f"><div class="art"><i style="width:26px;height:26px;background:#38c8e8;border:3px solid #fff"></i></div><span>Four in a Row<small>Cafe, 2 players</small></span></div>
+   <div class="tile" style="background:#1f6b44"><div class="art">S</div><span>Snake<small>Arcade, 1 player</small></span></div>
+   <div class="tile" style="background:#1f6b44"><div class="art">B</div><span>Bagel Tennis<small>Arcade, 2 players</small></span></div>
+   <div class="tile" style="background:#1f6b44"><div class="art">K</div><span>Brick Buddies<small>Arcade, 2 players</small></span></div>
+  </div>
+  <div class="cap" style="margin-top:6px">Viewport = 2 whole rows (2 x 84 + 8 = 176). Scroll stops on a row top; row 3 is one swipe away. Page dots or a "more below" fade tell the player.</div>
+ </div></div><div class="cap">750x381 (323 px usable). Tile 160x84 (width = (496 - 2 x 8) / 3), art 56x56 at left, 8 px gap to text, name 15 px, sub line 11 px: nothing below 11.</div></div>
+
+<div><div class="dev" style="width:401px;height:778px">
+ <div class="panel" style="left:14px;top:90px;width:373px;height:560px">
+  <div class="title"><span>How to Play</span><span class="x">x</span></div>
+  <div class="grid snap" style="grid-template-columns:repeat(2,1fr);height:440px">
+   <div class="tile" style="background:#4a2f8f;flex-direction:column;height:84px;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">C</div>Checkers</div>
+   <div class="tile" style="background:#4a2f8f;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">M</div>Mancala</div>
+   <div class="tile" style="background:#4a2f8f;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">4</div>Four in a Row</div>
+   <div class="tile" style="background:#1f6b44;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">S</div>Snake</div>
+   <div class="tile" style="background:#1f6b44;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">B</div>Bagel Tennis</div>
+   <div class="tile" style="background:#1f6b44;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">K</div>Brick Buddies</div>
+  </div>
+ </div></div><div class="cap">401x778: 2 columns of 160x84 stacked tiles (art 40 over a name); 5 whole rows fit, snapped.</div></div></div>
+
+<h2>2. Prize wheel list: the reveal wheel's art at small size</h2>
+<div class="row">
+<div><div class="dev" style="width:750px;height:323px"><div class="panel" style="left:30px;top:13px;width:690px;height:297px"><div class="title"><span>Prize Wheels</span><span class="x">x</span></div>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="cab"><div style="display:flex;gap:8px"><div class="wheel" style="width:68px;height:68px;background:conic-gradient(#707682 0 60%,#2f6fb8 60% 90%,#7b4fd8 90% 99%,#c28a1c 99%)"></div><div><b>Basic</b><div class="chip" style="height:30px;min-width:0;margin-top:4px">50</div></div></div><div style="display:flex;gap:4px;font-size:11px"><span class="chip" style="min-width:44px;height:50px">70%</span><span class="chip" style="min-width:44px;height:50px">25%</span><span class="chip" style="min-width:44px;height:50px">4.5%</span><span class="chip" style="min-width:44px;height:50px">0.5%</span></div><div style="display:flex;gap:8px"><div class="btn coral" style="flex:1">Spin</div><div class="btn purple" style="width:84px">Odds</div></div></div>
+  <div class="cab" style="opacity:.8">Epic cabinet, same layout</div><div class="cab" style="opacity:.8">Super Epic cabinet, same layout</div></div></div></div>
+ <div class="cap">750x381: pie stays 68 (WheelLayout short.pie) but is now the reveal wheel built small: neon rim, ink inner ring, sun-yellow hub, gloss sheen; no pegs or prize discs below 100 px (the chip row under it already shows the prizes).</div></div>
+<div><div class="dev" style="width:420px;height:420px"><div class="panel" style="left:10px;top:10px;width:400px;height:400px"><div class="title"><span>Basic</span></div>
+ <div class="wheel" style="width:240px;height:240px;background:conic-gradient(#707682 0 60%,#2f6fb8 60% 90%,#7b4fd8 90% 99%,#c28a1c 99%)"></div><div class="cap" style="text-align:center">1375x1032 / 1032x1375 (shown at 400 wide): 240 px wheel with rim, pegs, hub, featured prize on each wide arc, same code as the reveal.</div></div></div></div></div>
+
+<h2>3. Lists snap to whole rows</h2>
+<div class="row">
+<div><div class="dev" style="width:750px;height:323px"><div class="panel" style="left:95px;top:13px;width:560px;height:297px"><div class="title"><span>Snack Bar</span><span class="x">x</span></div>
+ <div class="muted" style="color:var(--muted);height:22px;font-size:14px">Pay with tickets. Click or tap a snack in your hands to eat it.</div>
+ <div class="snap" style="height:136px;overflow:hidden;margin-top:6px"><div class="srow">Donut<span class="btn coral tog" style="width:110px;height:44px;border-radius:8px">Buy 10</span></div><div class="srow">Cookie<span class="btn coral tog" style="width:110px;height:44px;border-radius:8px">Buy 15</span></div></div>
+ <div class="cap">Viewport = n x 72 - 8 where n = floor((available + 8) / 72): 2 rows = 136 px. No row is ever cut at rest.</div></div></div><div class="cap">750x381 Snack Bar</div></div>
+<div><div class="dev" style="width:750px;height:323px"><div class="panel" style="left:135px;top:13px;width:480px;height:297px"><div class="title"><span>Aura Battles</span><span class="x">x</span></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="srow" style="margin:0">Battles off<span class="tog"></span></div><div class="srow" style="margin:0">Hide aura<span class="tog"></span></div></div>
+ <div style="color:var(--sun);font-weight:700;margin:6px 0 2px">Battle camera</div><div class="btn purple" style="height:44px">Auto (Full)</div>
+ <div class="cap">Short screens: the two switches sit side by side (2 columns, 64 high), so Battle camera and its button show without scrolling. Tall screens keep one column.</div></div></div><div class="cap">750x381 Aura Battles</div></div></div>
+
+<h2>4. Style filter chips on one scrolling row (401x778)</h2>
+<div class="dev" style="width:401px;height:420px"><div class="panel" style="left:12px;top:12px;width:377px;height:396px"><div class="title"><span>Style</span><span class="x">x</span></div>
+ <div style="display:flex;gap:8px"><div style="width:96px;background:var(--light);border-radius:8px;height:300px;display:grid;place-items:center">rail</div>
+ <div style="flex:1;min-width:0"><div class="chips"><span class="chip">All</span><span class="chip">Common</span><span class="chip">Rare</span><span class="chip">Epic</span><span class="chip">Legendary</span><span class="chip">Perks</span></div>
+ <div style="height:160px;display:grid;place-items:center;text-align:center;color:var(--muted)">No pets yet! Spin to win one.<br><span class="btn coral" style="display:inline-grid;margin-top:8px">Spin</span></div></div></div></div></div>
+<div class="cap">One row, 44 high, swipe sideways; a 28 px fade on the right edge shows there are more chips. The grid starts 8 px under the row, so the empty message sits in the middle of the remaining area, not 100 px below the chips.</div>
+
+<h2>5. Shop footer, coral primary (750x381)</h2>
+<div class="dev" style="width:750px;height:323px"><div class="panel" style="left:115px;top:13px;width:520px;height:297px"><div class="title"><span>Shop</span><span class="x">x</span></div>
+ <div class="srow">Ticket Pack (Small) +100 tickets<span class="btn coral" style="margin-left:auto;width:110px">R$ 50</span></div>
+ <div class="srow">Ticket Pack (Medium) +300 tickets<span class="btn coral" style="margin-left:auto;width:110px">R$ 150</span></div>
+ <div style="color:var(--muted);font-size:14px;margin-top:4px">Spend tickets on prize wheels. You can earn everything by playing.</div></div></div>
+<div class="cap">Footer 11 words (was 25). Both Buy buttons coral (the primary action colour). Hero: the medium pack is marked "Best value" only if Daniel approves question 5 in the pack.</div>
+
+<h2>No-overlap table</h2>
+<table><tr><th>Screen</th><th>Regions</th><th>Intended layers</th></tr>
+<tr><td>How to Play</td><td>plate, grid; tile = art | text</td><td>none</td></tr>
+<tr><td>Wheel list</td><td>plate; cabinet = pie | name+cost; chips; buttons</td><td>rim and hub sit on the pie (one object); pips badge on a chip</td></tr>
+<tr><td>Snack Bar, Aura</td><td>plate, caption, list viewport</td><td>none</td></tr>
+<tr><td>Style</td><td>rail, chip row, grid</td><td>fade on chip row edge (decor, no tap target under it)</td></tr>
+<tr><td>Shop</td><td>plate, rows, footer</td><td>none</td></tr></table>
+</body></html>

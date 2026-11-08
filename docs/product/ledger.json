@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 34,
+  "nextId": 42,
   "requirements": [
     {
       "id": "R-0001",
@@ -945,6 +945,210 @@
       ],
       "evidence": [],
       "notes": "Reverses plan decision D4 (keep the sticker style) for arcade games; supersedes the sticker sheets and ART2's 39 sprites (f47ed4e). Scope: all arcade game UI; venue, menus, shop and wheel unchanged. 2026-11-04 later: Daniel's layout feedback on the first retro mockup added two criteria (no own-name box, retro-style layout with balanced negative space, simple turn ring). D2 (portrait layout change) is moot once the own-name box is gone. Daniel also said (2026-11-04): many of these games already exist or have similar games; find references and use them if struggling - the designer finds a real reference per game. 2026-11-04 later: mockup v3 rejected for scattered elements and, on Snake phone landscape, large empty side areas; criterion 7 added. 2026-11-04 later: mockup v4 rejected for congested side panels that pull focus from the centre; criterion 8 added. Balance sits between v3 (empty) and v4 (crowded). 2026-11-04 later: mockup v5 rejected: field must be a bigger part of the UI (Snack Drop is the model), one text size per element type, no redundant elements, move stick octagon out of place; criteria 9 to 11 added. Reference screenshot added 2026-11-04: Thin Ice cabinet framing, game screen about 90 percent, thin top and bottom strips. Bagel Tennis frame is an air hockey table (Daniel, 2026-11-04). 2026-11-04 later: v6 nearly there (centre fine) but HUD congested, overlap and misalignment; Daniel asked for a rubric built from his feedback (docs/product/arcade-retro-rubric.md) and a Haiku judge loop before he reviews (criteria 12, 13). 2026-11-04: Daniel approved mockup v9 as the build target after judge round 4 (did not reach 8 on every line; defects fixed in the build; Snack Drop stays full-bleed). 2026-11-05: all build tickets committed and reviewed offline (kit bff6bf2+46fc0dc; retro art 696d389+aaea77d; shell 9e164b7+2e91bc4; live games fc0843f; 2D replay 0c5ff71+8c43bd4; 3D replay f85d09a+5620637; Risk-high reviews passed). Waits for the verifier: Studio contact sheets, Haiku judge round A1 to A15 (every line 8+), Daniel's look. 2026-11-05 verifier (docs/reviews/arcade-refresh-verify.md): NOT verified. Judge round 1 on the built screens (docs/reviews/arcade-refresh-verify/judge-built-1.md) FAIL: lowest line per game Snake A8 3, Snack Drop A2/A12 3, Basket Toss A4 4, Run and Escape A6 4, Racers A12 3, Brick Buddies A12 3, Bagel Tennis A3/A12 3. Criteria 6, 7, 8, 9, 11, 12, 13 fail; 1, 2, 4, 10 not verified; 3 and 5 pass. Criteria 1, 3, 4 and 13 also wait for Daniel's look. 2026-11-05: verifier failed it (docs/reviews/arcade-refresh-verify.md); polish tickets arcade-polish-overlays, arcade-polish-live, arcade-polish-fieldsize created; back to ticketed. 2026-11-07: Daniel chose the two-part reading of 'game screen about 90 percent' (screen share 85+ and field 85+ of the shorter side) after the F3 review found the pack's 80 percent field-area criterion impossible for square fields. 2026-11-07: polish tickets committed and reviewed offline (overlays cf8bda9+5e7eb6a, live b0509b0+7276b39, fieldsize 538496c+4e28f36+810b36e). Waits for the second verifier run: Studio captures on 4 devices, Haiku judge A1 to A15 (banner closed and open, every line 8+), Daniel's look. 2026-11-07 second verifier run (docs/reviews/arcade-refresh-verify-2.md): NOT verified. Screen share 88.6 to 97.5 percent in all 28 cells; field fill 85+ in 23 of 28 (four tablet-sideways cells allow-listed, Run and Escape 750x381 82.5 as designed); overlap audit 0 in 56 runs. Judge round 2 FAIL both runs (closed: lowest per game Snake A8 2, Snack Drop A8/A14 4, Basket Toss A6 3, Run and Escape A8 2, Racers A8 2, Brick Buddies A8 2, Bagel Tennis A10/A12/A14/A15 4; open: A2 4 on six games, Basket Toss A12 4). Criteria 6, 7, 8, 11, 13 fail on the judge; 5 passes; 1, 2, 4, 10 not verified; 1, 3, 4, 13 also wait for Daniel's look."
+    },
+    {
+      "id": "R-0034",
+      "date": "2026-11-07",
+      "words": "T1: the HUD steps aside completely under any panel, on every device (UI-01, 02, 03, 04, 09) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "With any menu, panel or seat or waiting panel open (wheels, reveal, shop, snack, style, emotes, how to play, Quests, Gift, Aura Battles, seated at a cabinet) no HUD counter, plus button or door overlaps the panel or shows above its top edge, on 750x381, 401x778, 1375x1032 and 1032x1375",
+          "check": "Studio overlap audit (scripts/studio/overlap-audit.luau or the verify-2 probe) per screen and with all guis enabled; 0 HUD pairs in each state; contact sheet reviewed by ui-reviewer R5"
+        },
+        {
+          "text": "The Close X on every panel has an accessible name",
+          "check": "audit unlabelled-button check reads 0 on the Close X; Grep of UI.closeButton for the name"
+        }
+      ],
+      "tickets": [
+        "ui-fix-hud-stepaside"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T1 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+    },
+    {
+      "id": "R-0035",
+      "date": "2026-11-07",
+      "words": "T2: every tap target is at least 44 px and every text at least 16 px (UI-10, 16, 17, 30, 35) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Prizes Back, the seven Snack Bar Buy buttons, Mancala store pits and the Checkers Leave button are each 44 px or more on both axes on every device",
+          "check": "audit tap check (under 44 px) reads 0 on Prizes, Snack Bar, Mancala, Checkers on all 4 devices; measure-ui.luau"
+        },
+        {
+          "text": "No text under 16 px in the Snack Bar, and the board-game hint text meets 4.5:1 contrast",
+          "check": "audit text-size and contrast checks read 0 on Snack Bar and the board games"
+        }
+      ],
+      "tickets": [
+        "ui-fix-sizes-and-overflows"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+    },
+    {
+      "id": "R-0036",
+      "date": "2026-11-07",
+      "words": "T3: the audit reads clean: art layers declared, three overflows and one clip fixed (UI-11, 12, 23, 26, 29, 31) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "The perk legend glyph, the reveal 'Pets 0/58' text and the Quests done-row status fit their labels and no two labels overlap, on every device",
+          "check": "audit overflow and text-overlap checks read 0 on Prizes, reveal and Quests"
+        },
+        {
+          "text": "The Checkers bottom board row is fully inside the frame (Tile41 Hit and Ring 100 percent visible) on 750x381, 401x778 and 1032x1375",
+          "check": "audit clipped-element check reads 0 on Checkers"
+        },
+        {
+          "text": "Board-game shell layers and Style tab-icon parts are marked IntendedOverlap so the audit reports no undeclared pair",
+          "check": "audit on Checkers, Four in a Row, Mancala and Style reads 0 unintended overlaps; the arcadelayout/gamelayout specs still pass"
+        }
+      ],
+      "tickets": [
+        "ui-fix-sizes-and-overflows"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+    },
+    {
+      "id": "R-0037",
+      "date": "2026-11-07",
+      "words": "T4: one window family and drawn icons (UI-13, 18, 24, 25, 27, 41) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Menus, Quests, Gift and Aura Battles use one window title and frame style, and Done, Leave, Back and Again buttons are one chunky button family (including the venue Results card) with a lit face centred on the button",
+          "check": "ui-reviewer R1, R2, R7 on the contact sheet of all four windows plus Results; a mockup approved by Daniel first"
+        },
+        {
+          "text": "Snack item art, Quests goal icons, the 'Wheels' arrow and the ticket glyph in Buy buttons are drawn icons, not emoji or text glyphs",
+          "check": "Grep of src/client for the emoji and glyph strings returns none; ui-reviewer R3"
+        }
+      ],
+      "tickets": [
+        "ui-window-family"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T4 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+    },
+    {
+      "id": "R-0038",
+      "date": "2026-11-07",
+      "words": "T5: the HUD scales by screen class on tablets and door sizes are declared (UI-05, 06, 07, 08) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "On 1375x1032 and 1032x1375 the top doors and the ticket pill are visibly larger than on phone, and the Spin door still reads as the main action",
+          "check": "measure-ui.luau door and pill sizes per device against the new Config numbers; Daniel's eyes on the tablet contact sheet"
+        },
+        {
+          "text": "Door sizes are declared in docs/ui/hud-doors.md or equalised within 10 percent; the Close X sits 4 or 8 px inside its plate; the tournament sign-up banner is top-anchored and compact (about 60 to 80 px)",
+          "check": "ui-reviewer R1, R4, R5 on 750x381 with a tournament open"
+        }
+      ],
+      "tickets": [
+        "ui-hud-tablet-scale"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T5 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+    },
+    {
+      "id": "R-0039",
+      "date": "2026-11-07",
+      "words": "T6: art and clearer content for How to Play, the wheel list, Prizes, Shop and Snack Bar (UI-14, 15, 19, 20, 21, 22, 28) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Each How to Play tile has the cabinet's art or icon, and the wheel list uses the reveal wheel's art at small size",
+          "check": "ui-reviewer R10 cover-the-words test passes on How to Play; contact sheet"
+        },
+        {
+          "text": "Lists snap to whole rows (Snack Bar, Aura Battles), the Style filter chips stay on one scrolling row, the Shop footer is under 12 words and its primary button is coral",
+          "check": "audit shows no clipped row label; word count by Grep; ui-reviewer R4, R10 on 401x778 and 750x381"
+        }
+      ],
+      "tickets": [
+        "ui-art-and-content"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T6 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+    },
+    {
+      "id": "R-0040",
+      "date": "2026-11-07",
+      "words": "T7: board games join the arcade family (UI-32, 33, 34, 36) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Checkers, Four in a Row and Mancala have the arcade-family frame, a balanced layout with no panel touching the screen bottom, and the panel stays inside the area the engine touch controls leave free",
+          "check": "ui-reviewer R7, R4 on the contact sheet at 4 devices; docs/product/arcade-retro-rubric.md lines A1 to A15 where they apply; Daniel's eyes"
+        },
+        {
+          "text": "Board games show no name-and-portrait box and no face in the turn ring (Daniel, 2026-11-07: yes, remove them); in a 2-player board game the opponent's name stays as plain text",
+          "check": "Grep of src/client/GameShell.luau and Games/Checkers, FourInRow, Mancala for the portrait box and ring face returns none; ui-reviewer R4, R7 on the contact sheet"
+        }
+      ],
+      "tickets": [
+        "ui-board-games-arcade-family"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T7 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). Decided by Daniel 2026-11-07 (UI-34): his 2026-11-04 rule applies to board games too, remove the boxes and the ring face. Needs a mockup before building."
+    },
+    {
+      "id": "R-0041",
+      "date": "2026-11-07",
+      "words": "T8: arcade follow-ups after Daniel's own look (UI-37, 38, 39, 40) | Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes.",
+      "verbatim": false,
+      "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Status icons carry a word or an obvious number style, the Brick Buddies wall stripes are dimmed, and the drawn Leave X is near 44 px with its 45 px hit area kept",
+          "check": "ui-reviewer R12 on the 7 arcade games, 750x381; arcadelayout and gamelayout specs pass"
+        },
+        {
+          "text": "Decided by Daniel 2026-11-07 (UI-37): the four tablet cells (77.5 to 84.4 percent field fill) and Run and Escape at 82.5 percent on 750x381 go on the allow-list; on phone portrait (401x778) the empty bands around the wide fields carry play space or purposeful content, not only art, without changing any rule or the replay contract",
+          "check": "screen share and field fill measured per game and device as in docs/reviews/arcade-refresh-verify-2.md; arcadelayout and gamelayout specs with the allow-list; Daniel's eyes on 401x778"
+        }
+      ],
+      "tickets": [
+        "ui-arcade-followups"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T8 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). Belongs to R-0033 (arcade retro). UI-37 decided by Daniel 2026-11-07: accept the tablet cells, fill the phone bands. His own look at the arcade screens is still pending."
     }
   ],
   "tickets": {
@@ -1142,6 +1346,56 @@
         "R-0024"
       ],
       "notes": "Polish wave after verifier findings of 2026-11-05 (docs/reviews/arcade-refresh-verify.md)."
+    },
+    "ui-fix-hud-stepaside": {
+      "pack": "docs/cards/ui-fix-hud-stepaside.md",
+      "requirements": [
+        "R-0034"
+      ],
+      "notes": "T1 of the UI review (docs/reviews/ui-review-2026-11-07.md). Run first. Shares Doors.luau with ui-hud-tablet-scale."
+    },
+    "ui-fix-sizes-and-overflows": {
+      "pack": "docs/cards/ui-fix-sizes-and-overflows.md",
+      "requirements": [
+        "R-0035",
+        "R-0036"
+      ],
+      "notes": "T2 and T3 of the UI review. Run second; shares Menus.luau and GameShell.luau with the three tickets after it."
+    },
+    "ui-hud-tablet-scale": {
+      "pack": "docs/cards/ui-hud-tablet-scale.md",
+      "requirements": [
+        "R-0038"
+      ],
+      "notes": "T5 of the UI review. Run after ui-fix-hud-stepaside (shared Config.luau, Doors.luau)."
+    },
+    "ui-window-family": {
+      "pack": "docs/cards/ui-window-family.md",
+      "requirements": [
+        "R-0037"
+      ],
+      "notes": "T4 of the UI review. Mockup docs/ui/ui-window-family.html not yet rendered or judged; Daniel's design questions in the pack Verdict."
+    },
+    "ui-art-and-content": {
+      "pack": "docs/cards/ui-art-and-content.md",
+      "requirements": [
+        "R-0039"
+      ],
+      "notes": "T6 of the UI review. Mockup docs/ui/ui-art-and-content.html not yet rendered or judged; Daniel's design questions in the pack Verdict. Shares Menus.luau with the window and sizes tickets."
+    },
+    "ui-board-games-arcade-family": {
+      "pack": "docs/cards/ui-board-games-arcade-family.md",
+      "requirements": [
+        "R-0040"
+      ],
+      "notes": "T7 of the UI review. Run after ui-fix-sizes-and-overflows. Mockup docs/ui/ui-board-games-arcade-family.html not yet rendered or judged; six design questions in the pack Verdict."
+    },
+    "ui-arcade-followups": {
+      "pack": "docs/cards/ui-arcade-followups.md",
+      "requirements": [
+        "R-0041"
+      ],
+      "notes": "T8 of the UI review. Replay contract must not change (replaycontract, arcadescore, arcadescore3d guard it); Risk high if a marker line changes. Mockup docs/ui/ui-arcade-followups.html not yet rendered or judged; four design questions in the pack Verdict."
     }
   }
 }
