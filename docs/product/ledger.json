@@ -953,7 +953,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "With any menu, panel or seat or waiting panel open (wheels, reveal, shop, snack, style, emotes, how to play, Quests, Gift, Aura Battles, seated at a cabinet) no HUD counter, plus button or door overlaps the panel or shows above its top edge, on 750x381, 401x778, 1375x1032 and 1032x1375",
@@ -969,7 +969,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T1 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T1 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 0c1d76c (pack hand-off 42badd5); code review READY (0 Blocker, 0 Major, 4 Minor; docs/reviews/ui-fix-hud-stepaside-code.md). Waits for the verifier: Studio audit per state on 4 devices, contact sheet, and whether the Close X accessible name works and its label is invisible on the red cap."
     },
     {
       "id": "R-0035",
@@ -978,7 +978,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Prizes Back, the seven Snack Bar Buy buttons, Mancala store pits and the Checkers Leave button are each 44 px or more on both axes on every device",
@@ -994,7 +994,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T2 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a (review fixes) + 0e06bea (two lint reds at HEAD); code review fix-first then re-review READY (all 14 mutations die; docs/reviews/ui-fix-sizes-and-overflows-code.md). Waits for the verifier: Studio audit tap, text-size and contrast checks on 4 devices."
     },
     {
       "id": "R-0036",
@@ -1003,7 +1003,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The perk legend glyph, the reveal 'Pets 0/58' text and the Quests done-row status fit their labels and no two labels overlap, on every device",
@@ -1023,7 +1023,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T3 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in 8f54e71 + cae839a; re-review READY. Waits for the verifier: Studio overflow, clipped and overlap checks on 4 devices; measure Count.AbsoluteSize in the reveal at 750x381 (the layout model said 202 px, UI-12 measured a label of about 77 px); UI-26 Quests done-row overlap could not be reproduced offline."
     },
     {
       "id": "R-0037",
