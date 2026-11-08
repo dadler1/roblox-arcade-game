@@ -22,6 +22,7 @@ function GameStage.make(parent: GuiBase2d, opts: { backdrop: boolean?, design: {
 			"Frame",
 			{ Name = "Backdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Ink, BorderSizePixel = 0, Active = true, Parent = parent }
 		)
+		backdrop:SetAttribute("IntendedOverlap", GameLayout.Reasons.backdrop)
 	end
 	local stage = UI.make("Frame", {
 		Name = "Stage",

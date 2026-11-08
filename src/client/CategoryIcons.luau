@@ -32,7 +32,7 @@ function CategoryIcons.draw(parent: Instance, kind: string, size: number, color:
 	local u = size / 20
 	-- a rounded block: centre, size and corner radius in grid units; radius w/2 or more makes a pill or a disc
 	local function block(name: string, cx: number, cy: number, w: number, h: number, radius: number, rotation: number?, tint: Color3?)
-		make("Frame", {
+		local part = make("Frame", {
 			Name = name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(cx * u, cy * u),
@@ -43,6 +43,8 @@ function CategoryIcons.draw(parent: Instance, kind: string, size: number, color:
 			Active = false,
 			Parent = icon,
 		}, { make("UICorner", { CornerRadius = UDim.new(0, math.max(1, radius * u)) }) })
+		-- the parts of one drawn shape overlap on purpose (a hat's band on its crown, a pocket on the pack)
+		part:SetAttribute("IntendedOverlap", "icon art: the parts of one drawn shape")
 	end
 	if kind == "Pet" then
 		-- a paw: a wide pad and four toes

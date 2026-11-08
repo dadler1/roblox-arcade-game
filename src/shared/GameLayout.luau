@@ -21,10 +21,10 @@ local C = {
 	NarrowWidth = 600, -- a safe area narrower than this is a phone held upright
 	Margin = { short = 8, narrow = 8, wide = 16 },
 	Gap = 8, -- between regions
-	TapMin = 44, -- the smallest tap target
+	TapMin = Config.UIKit.MinTap, -- the smallest tap target (Config names it once)
 	Thumb = 88, -- the smallest thumb control (Jump, Blast, steer pads)
 	RailMin = 132, -- the narrowest side rail
-	Leave = { w = 120, wNarrow = 112, h = 44 },
+	Leave = { w = 120, wNarrow = 112, h = Config.UIKit.MinTap },
 	Bar = { h = 52 }, -- portrait: marquee and Leave (and a level pill)
 	BarLeaveInset = 4, -- the Leave button sits this far below the bar's top (44 in 52)
 	Header = { h = 72, card = 300, marquee = 272, racerMarquee = 264 }, -- tablet: cards, marquee, Leave
@@ -141,6 +141,9 @@ GameLayout.Reasons = {
 	stub = "ticket stub art: notches, perforation and value are one object",
 	meter = "meter dashes around the spin sticker",
 	status = "status line over the top of the play area, until the game shows its own pills",
+	backdrop = "ink fill behind the stage",
+	rail = "the rail's skin sits under its cards, the hint and the buttons",
+	board = "board art: the wood, tints, pits, tiles, holes and pieces are layers of one object",
 }
 local R = GameLayout.Reasons
 
@@ -430,6 +433,43 @@ end
 -- The play area ---------------------------------------------------------------------------------------------
 
 -- Hit geometry of the board games, shared by the screens and the spec.
+
+-- A tap rectangle grown, about its centre, so both sides are still Config.UIKit.MinTap px on the glass: the stage is scaled to fit
+-- the screen (GameStage), so a screen that scales it down (a tablet held upright: 0.75) would show a 44 design px control at 33 px.
+-- `scale` is the stage's UIScale (1 when unknown). A rectangle that is already big enough comes back unchanged.
+function GameLayout.tapRect(rect: { x: number, y: number, w: number, h: number }, scale: number?)
+	local need = math.ceil(Config.UIKit.MinTap / math.clamp(scale or 1, 0.1, 4))
+	local w, h = math.max(rect.w, need), math.max(rect.h, need)
+	return { x = rect.x - (w - rect.w) / 2, y = rect.y - (h - rect.h) / 2, w = w, h = h }
+end
+
+-- Mancala's columns as shares of the board's width: a store at each end and six pits between them, every one at least
+-- Config.UIKit.MinTap px wide on the narrowest play area (MinPlay.Mancala, the phone held upright), the rest of the width shared
+-- by the margins and gaps. Rows (shares of the board's height) are the pits' own. Returns the shares and the x of each column.
+function GameLayout.mancalaColumns()
+	local minW = math.huge
+	for _, size in GameLayout.MinPlay.Mancala do
+		minW = math.min(minW, size[1])
+	end
+	local tap = math.ceil(Config.UIKit.MinTap / minW * 1000) / 1000 -- a share, rounded up to a thousandth
+	local margin, storeGap = 0.008, 0.006
+	local pitGap = (1 - 8 * tap - 2 * margin - 2 * storeGap) / 5
+	local pitX = {}
+	for n = 1, 6 do
+		pitX[n] = margin + tap + storeGap + (n - 1) * (tap + pitGap)
+	end
+	return {
+		store = tap,
+		pit = tap,
+		margin = margin,
+		storeGap = storeGap,
+		pitGap = pitGap,
+		leftStoreX = margin,
+		rightStoreX = 1 - margin - tap,
+		pitX = pitX,
+		rows = { their = { y = 0.07, h = 0.38 }, mine = { y = 0.55, h = 0.38 }, store = { y = 0.08, h = 0.84 } },
+	}
+end
 
 -- Checkers: 8x8 cells, a band of wood around them, pieces only on the dark squares ((row + col) odd). Taps are
 -- 44 px circles on the legal centres (a board-wide catcher picks the nearest centre inside the radius), because

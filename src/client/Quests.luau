@@ -588,11 +588,12 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	local showAvailable = not swapMode and not slot.done
 	local hasAction = swapAvailable or showAvailable
 	local actionWidth = if swapAvailable then 72 elseif showAvailable then 44 else 0
-	local rewardWidth = 56
+	local rewardWidth = Config.MenuLayout.QuestRewardColumn -- the reward and the status ("Done!", "1 / 2") are separate columns with a gap between
+	local statusGap = Config.MenuLayout.QuestStatusGap
 	local textLeft = tileSize + 8
 	local textBlock = UI.make("Frame", {
 		Position = UDim2.fromOffset(textLeft, 0),
-		Size = UDim2.new(1, -(textLeft + rewardWidth + 8 + actionWidth + (if hasAction then 8 else 0)), 1, 0),
+		Size = UDim2.new(1, -(textLeft + rewardWidth + statusGap + actionWidth + (if hasAction then 8 else 0)), 1, 0),
 		BackgroundTransparency = 1,
 		Parent = row,
 	})
@@ -616,7 +617,7 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	UI.label({
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromOffset(68, 22),
+		Size = UDim2.fromOffset(Config.MenuLayout.QuestStatusWidth, 22),
 		Text = if slot.done then "Done!" else ("%d / %d"):format(slot.progress, slot.target),
 		TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Muted,
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -642,6 +643,7 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 		Size = UDim2.fromOffset(rewardWidth, 30),
 		Text = if slot.done then ("+%d ✓"):format(slot.reward) else ("🎟 %d"):format(slot.reward),
 		TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Accent,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		MaxTextSize = 20,
 		Parent = row,
 	})

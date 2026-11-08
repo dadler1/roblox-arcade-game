@@ -6,6 +6,8 @@
 local Shared = game.ReplicatedStorage.Shared
 local Rules = require(Shared.Rules.Checkers)
 local GameCopy = require(Shared.GameCopy)
+local GameLayout = require(Shared.GameLayout)
+local Config = require(Shared.Config)
 
 local GameArt = require(script.Parent.Parent.GameArt)
 local GameFx = require(script.Parent.Parent.GameFx)
@@ -18,20 +20,25 @@ local COLORS = {
 	Last = UI.Colors.Accent,
 	Capture = UI.Colors.Primary,
 }
-local MIN_HIT = 44 -- the smallest tap target (Config.UIKit.MinTap)
+local MIN_HIT = Config.UIKit.MinTap -- the smallest tap target
 
 return {
 	mount = function(shell: any, ctx: any)
 		local you = ctx.you
+		-- The board is GameLayout.checkers' square (whole-pixel cells, a band of wood round it), not the whole Play rectangle, and it does
+		-- not clip: a 44 px hit area on a square smaller than 44 px reaches past the board's edge into the band, and the bottom row's hit
+		-- and ring must stay fully visible.
+		local play = shell.layout.by.Play
+		local geometry = GameLayout.checkers(play)
 		local board = UI.make("Frame", {
 			Name = "Board",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1),
+			Size = UDim2.fromScale(geometry.board.w / play.w, geometry.board.h / play.h),
 			BackgroundTransparency = 1,
-			ClipsDescendants = true,
 			Parent = shell.body,
 		}, { UI.corner(6) })
+		board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
 
 		local doneButton = shell:contextButton(GameCopy.checkers.done, function()

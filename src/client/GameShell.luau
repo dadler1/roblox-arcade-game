@@ -132,6 +132,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 			region:SetAttribute("LayoutRegion", name)
 			if name == "LeftRail" or name == "RightRail" then
 				GameArt.railSkin(region) -- the cabinet's side panels (image art)
+				region:SetAttribute("IntendedOverlap", GameLayout.Reasons.rail)
 			end
 		end
 	end
@@ -184,7 +185,7 @@ function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	if by.Hint then
 		self.footerText = text(panel, "Hint", by.Hint, origin, {
 			Text = "",
-			TextColor3 = UI.Colors.Muted,
+			TextColor3 = UI.Colors.Muted:Lerp(UI.Colors.Text, Config.GameShell.HintLift), -- Muted alone reads 4.3:1 on the tablet panel
 			Font = UI.BodyFont,
 			MaxTextSize = 20,
 			MinTextSize = Config.UIKit.MinText,
@@ -322,17 +323,38 @@ end
 function GameShell:_leave(panel: Frame, rect: any, origin: any, onForfeit: () -> ())
 	local cfg = Config.GameShell
 	local confirm = LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)
-	local button = UI.chunkyButton(panel, { role = "secondary", text = GameCopy.shell.leave, size = UDim2.fromOffset(rect.w, rect.h) })
+	-- The stage is scaled to fit the screen (GameStage), so the button is grown, about its centre, until it is MinTap px on the glass
+	-- (a tablet held upright scales the stage to 0.75: 44 design px would be 33).
+	local fit = self.stage:FindFirstChildOfClass("UIScale")
+	local function leaveRect()
+		return GameLayout.tapRect(rect, if fit then fit.Scale else 1)
+	end
+	local grown = leaveRect()
+	local button = UI.chunkyButton(panel, { role = "secondary", text = GameCopy.shell.leave, size = UDim2.fromOffset(grown.w, grown.h) })
 	button.Name = "Leave"
-	placeIn(button, rect, origin)
+	placeIn(button, grown, origin)
 	addDrawnIcon(button, "flag", 20, UI.Colors.Text)
 	self.leaveButton = button
-	local drainRect = { x = rect.x, y = rect.y + rect.h - GameLayout.C.Drain.h, w = rect.w, h = GameLayout.C.Drain.h }
+	local function drainRectOf(r: any)
+		return { x = r.x, y = r.y + r.h - GameLayout.C.Drain.h, w = r.w, h = GameLayout.C.Drain.h }
+	end
+	local drainRect = drainRectOf(grown)
 	local drain =
 		makeFrame(panel, "DrainBar", drainRect, origin, { BackgroundTransparency = 0, BackgroundColor3 = UI.Colors.White, Visible = false, ZIndex = 5 })
 	UI.corner(2).Parent = drain
 	drain:SetAttribute("IntendedOverlap", GameLayout.Reasons.drain)
 	self.drain = drain
+	if fit then
+		fit:GetPropertyChangedSignal("Scale"):Connect(function() -- the screen turned or resized
+			grown = leaveRect()
+			drainRect = drainRectOf(grown)
+			button.Size = UDim2.fromOffset(grown.w, grown.h)
+			placeIn(button, grown, origin)
+			if not drain.Visible then
+				placeIn(drain, drainRect, origin)
+			end
+		end)
+	end
 	local token = 0
 	local function revert()
 		button.Text = GameCopy.shell.leave

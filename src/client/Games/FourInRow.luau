@@ -5,6 +5,7 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local GameCopy = require(Shared.GameCopy)
+local GameLayout = require(Shared.GameLayout)
 
 local GameArt = require(script.Parent.Parent.GameArt)
 local GameFx = require(script.Parent.Parent.GameFx)
@@ -26,6 +27,7 @@ return {
 			BackgroundTransparency = 1,
 			Parent = shell.body,
 		})
+		board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)
 		UI.make("UIAspectRatioConstraint", { AspectRatio = COLS / ROWS, Parent = board })
 		GameArt.nine(board, "plate", { Name = "BoardPlastic", Size = UDim2.fromScale(1, 1), tint = BOARD_TINT, scale = 1.3, ZIndex = 1 })
 

@@ -919,7 +919,9 @@ local function revealBurst(parent: Instance, rarity: string, origin: UDim2)
 	end
 end
 
-local function shelfLine(parent: Instance, item: any, result: any, plateStub: any)
+-- `tight`: the phone-landscape card, whose text column is only about 85 px, so the line is the word and count alone at the
+-- smallest readable size (the kind glyph is dropped there: the word already names the kind).
+local function shelfLine(parent: Instance, item: any, result: any, plateStub: any, tight: boolean)
 	local row = frame(parent, "Shelf", UDim2.new(1, 0, 0, 24))
 	row.LayoutOrder = 3
 	list(row, { fill = Enum.FillDirection.Horizontal, gap = 8, v = Enum.VerticalAlignment.Center })
@@ -962,20 +964,25 @@ local function shelfLine(parent: Instance, item: any, result: any, plateStub: an
 			end
 		end
 	end
-	local glyph = UI.icon(KIND_ICON[item.kind] or "gift", 20)
-	glyph.LayoutOrder = 1
-	glyph.Parent = row
+	if not tight then
+		local glyph = UI.icon(KIND_ICON[item.kind] or "gift", 20)
+		glyph.LayoutOrder = 1
+		glyph.Parent = row
+	end
+	local countSize = if tight then Config.UIKit.MinText else 20
 	UI.label({
 		Name = "Count",
 		LayoutOrder = 2,
-		Size = UDim2.new(0, 0, 0, 24),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = if tight then UDim2.new(1, 0, 0, 24) else UDim2.new(0, 0, 0, 24),
+		AutomaticSize = if tight then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 		Text = ("%s %d/%d"):format(KIND_WORD[item.kind] or item.kind, owned, total),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		Font = UI.BodyFont,
 		TextColor3 = UI.Colors.Muted,
-		MaxTextSize = 20,
+		MaxTextSize = countSize,
 		MinTextSize = Config.UIKit.MinText,
-		TextSize = 20,
+		TextSize = countSize,
 		TextScaled = false,
 		Parent = row,
 	})
@@ -1164,7 +1171,7 @@ local function runSpin(host: any, result: any)
 			MinTextSize = Config.UIKit.MinText,
 			Parent = text,
 		})
-		shelfLine(text, item, result, parts.stub)
+		shelfLine(text, item, result, parts.stub, mode == "short")
 		if perkLine then
 			perkLine.LayoutOrder = 4
 			perkLine.Parent = text

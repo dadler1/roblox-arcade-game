@@ -245,11 +245,12 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 	local short = screen.Y < 500
 	local FOOTER = if short then 50 else 104
 	-- A quiet Back button at the left of the title row.
-	title.Position = UDim2.fromOffset(84, 0)
-	title.Size = UDim2.new(1, -134, 0, 36)
+	local backWidth, tap = Config.MenuLayout.BackWidth, Config.UIKit.MinTap
+	title.Position = UDim2.fromOffset(backWidth + 4, (tap - 36) / 2)
+	title.Size = UDim2.new(1, -(backWidth + 4 + tap + 6), 0, 36)
 	UI.button({
 		Name = "Back",
-		Size = UDim2.fromOffset(80, 36),
+		Size = UDim2.fromOffset(backWidth, tap),
 		Text = "‹ Back",
 		BackgroundColor3 = UI.Colors.Secondary,
 		TextColor3 = UI.Colors.White,
@@ -283,16 +284,20 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 			end
 		end
 		if #kinds > 0 then
-			local row = UI.make("Frame", { Name = "PerkLegend", Size = UDim2.new(1, -8, 0, 22), BackgroundTransparency = 1, LayoutOrder = 0, Parent = s }, {
-				UI.make("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					Padding = UDim.new(0, 4),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
-				}),
-			})
+			local row = UI.make(
+				"Frame",
+				{ Name = "PerkLegend", Size = UDim2.new(1, -8, 0, Config.MenuLayout.PerkLegendRow), BackgroundTransparency = 1, LayoutOrder = 0, Parent = s },
+				{
+					UI.make("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						Padding = UDim.new(0, 4),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+					}),
+				}
+			)
 			for i = 1, math.min(#kinds, 3) do
-				local token = Perks.token(kinds[i], 20)
+				local token = Perks.token(kinds[i], Config.MenuLayout.PerkLegendToken)
 				token.LayoutOrder = i
 				token.Parent = row
 			end
@@ -303,6 +308,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 				Font = UI.BodyFont,
 				TextColor3 = UI.Colors.Muted,
 				MaxTextSize = 16,
+				MinTextSize = Config.UIKit.MinText,
 				LayoutOrder = 4,
 				Parent = row,
 			})
@@ -1140,16 +1146,19 @@ function Menus.openSnackBar()
 	local panel, body = window("Snack Bar", Vector2.new(560, 600), UI.PlaceColors.Snack)
 	snackPanel = panel
 	UI.label({
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, Config.MenuLayout.SnackHintHeight),
 		Text = "Pay with tickets. Click or tap a snack in your hands to eat it.",
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
-		MaxTextSize = 15,
+		TextWrapped = true,
+		MaxTextSize = Config.UIKit.MinText,
+		MinTextSize = Config.UIKit.MinText,
 		Parent = body,
 	})
+	local listTop = Config.MenuLayout.SnackHintHeight + Config.MenuLayout.SnackHintGap
 	local s = UI.make("ScrollingFrame", {
-		Position = UDim2.new(0, 0, 0, 28),
-		Size = UDim2.new(1, 0, 1, -28),
+		Position = UDim2.new(0, 0, 0, listTop),
+		Size = UDim2.new(1, 0, 1, -listTop),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
@@ -1163,8 +1172,8 @@ function Menus.openSnackBar()
 	for order, snack in Snacks.list do
 		local row = UI.make(
 			"Frame",
-			{ Size = UDim2.new(1, -8, 0, 64), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = s },
-			{ UI.corner(12), UI.padding(8) }
+			{ Size = UDim2.new(1, -8, 0, Config.MenuLayout.SnackRowHeight), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = s },
+			{ UI.corner(12), UI.padding(Config.MenuLayout.SnackRowPad) }
 		)
 		UI.label({ Size = UDim2.fromScale(0.14, 1), Text = snack.icon, MaxTextSize = 36, Parent = row })
 		UI.label({
@@ -1172,6 +1181,7 @@ function Menus.openSnackBar()
 			Size = UDim2.fromScale(0.5, 0.55),
 			Text = snack.name,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			MinTextSize = Config.UIKit.MinText,
 			MaxTextSize = 20,
 			Parent = row,
 		})
@@ -1182,13 +1192,14 @@ function Menus.openSnackBar()
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = UI.Colors.Muted,
 			Font = UI.BodyFont,
-			MaxTextSize = 15,
+			MaxTextSize = Config.UIKit.MinText,
+			MinTextSize = Config.UIKit.MinText,
 			Parent = row,
 		})
 		local button = UI.button({
 			Name = "Buy" .. snack.id,
-			Position = UDim2.fromScale(0.68, 0.1),
-			Size = UDim2.fromScale(0.32, 0.8),
+			Position = UDim2.fromScale(1 - Config.MenuLayout.SnackBuyWidth, 0),
+			Size = UDim2.fromScale(Config.MenuLayout.SnackBuyWidth, 1),
 			Text = ("Buy · %d 🎟"):format(snack.price),
 			Parent = row,
 		}, function()

@@ -5,6 +5,9 @@
 -- every Play area is at or above the minimum table, and Leave is top-right in every mode. Checkers' hit circles and the
 -- Results card are checked here too. The expected rects are the UI brief's layout map (docs/ui/games-ui-overhaul.md).
 
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+
 local Overlap = require("../../tools/rbxtest/studio/overlap")
 
 -- The safe area is the screen less the top bar (wheellayout.spec uses the same).
@@ -1040,4 +1043,97 @@ return function(t)
 		t.check(game .. " keeps a play minimum row for the retro field", GameLayout.MinPlay[game] ~= nil)
 	end
 	t.equal("phone margin 8, tablet 16", C.Margin.short * 100 + C.Margin.wide, 816)
+
+	-- Sizes and layers of the board games (card ui-fix-sizes-and-overflows; the UI review's UI-10, 23, 29, 30, 31, 35) -----------------
+	local MinTap = Config.UIKit.MinTap
+	t.equal("the Leave button is the minimum tap tall", C.Leave.h, MinTap)
+	t.check("Leave is a tap wide in both widths", C.Leave.w >= MinTap and C.Leave.wNarrow >= MinTap)
+
+	-- A tap rectangle grown for a scaled-down stage is still a tap on the glass, and grows about its centre.
+	do
+		local rect = { x = 1000, y = 20, w = C.Leave.w, h = C.Leave.h }
+		local same = GameLayout.tapRect(rect, 1)
+		t.check("at scale 1 the Leave rectangle is unchanged", same.x == rect.x and same.y == rect.y and same.w == rect.w and same.h == rect.h)
+		t.check("a bigger scale leaves it unchanged too", GameLayout.tapRect(rect, 1.25).h == rect.h)
+		for _, scale in { 0.9, 0.75, 0.6, 0.5 } do
+			local g = GameLayout.tapRect(rect, scale)
+			t.check(
+				("scale %.2f: Leave is %.1fx%.1f px on the glass, 44 or more"):format(scale, g.w * scale, g.h * scale),
+				g.w * scale >= MinTap and g.h * scale >= MinTap
+			)
+			t.near(("scale %.2f: the centre stays put (x)"):format(scale), g.x + g.w / 2, rect.x + rect.w / 2, 1e-9)
+			t.near(("scale %.2f: the centre stays put (y)"):format(scale), g.y + g.h / 2, rect.y + rect.h / 2, 1e-9)
+		end
+		t.check("an unknown scale means 1", GameLayout.tapRect(rect).h == rect.h)
+	end
+
+	-- Mancala's columns: every store and pit is a tap wide on the narrowest board, in order, inside the board, and apart.
+	do
+		local cols = GameLayout.mancalaColumns()
+		local minW = math.huge
+		for _, size in GameLayout.MinPlay.Mancala do
+			minW = math.min(minW, size[1])
+		end
+		t.check(("a store is %.1f px wide on the narrowest board, 44 or more"):format(cols.store * minW), cols.store * minW >= MinTap)
+		t.check(("a pit is %.1f px wide on the narrowest board, 44 or more"):format(cols.pit * minW), cols.pit * minW >= MinTap)
+		local spans = { { cols.leftStoreX, cols.store } }
+		for n = 1, 6 do
+			table.insert(spans, { cols.pitX[n], cols.pit })
+		end
+		table.insert(spans, { cols.rightStoreX, cols.store })
+		for i, span in spans do
+			t.check("column " .. i .. " is inside the board", span[1] >= 0 and span[1] + span[2] <= 1 + 1e-9)
+			if i > 1 then
+				t.check("column " .. i .. " starts after column " .. (i - 1) .. " ends", span[1] >= spans[i - 1][1] + spans[i - 1][2] - 1e-9)
+			end
+		end
+		t.check("the gap between pits is positive", cols.pitGap > 0 and cols.storeGap > 0)
+		t.check("the left store ends before the first pit", cols.leftStoreX + cols.store <= cols.pitX[1])
+		t.check("the last pit ends before the right store", cols.pitX[6] + cols.pit <= cols.rightStoreX)
+		for _, size in GameLayout.MinPlay.Mancala do
+			t.check(("a store is 44 px or more on a board %d wide"):format(size[1]), cols.store * size[1] >= MinTap)
+		end
+	end
+
+	-- Checkers: the board sits inside Play with a band, so a 44 px hit on a smaller square stays inside the frame (the bottom row).
+	for device, size in GameLayout.MinPlay.Checkers do
+		local geo = GameLayout.checkers({ x = 0, y = 0, w = size[1], h = size[2] })
+		local overhang = math.max(0, (MinTap - geo.cell) / 2)
+		local band = (size[2] - geo.board.h) / 2
+		t.check(("Checkers %s: the hit's overhang %.1f px is inside the band %.1f px"):format(device, overhang, band), overhang <= band)
+		t.check("Checkers " .. device .. ": the ring (2 percent of a cell) is inside the band", geo.cell * 0.02 <= band)
+	end
+
+	-- Layers are declared: the reasons exist and the shell, stage and boards use them.
+	for _, key in { "backdrop", "rail", "board" } do
+		t.check("a reason for " .. key, type(GameLayout.Reasons[key]) == "string" and #GameLayout.Reasons[key] > 8)
+	end
+	for file, pins in
+		{
+			["src/client/GameShell.luau"] = { "GameLayout.Reasons.rail", "GameLayout.tapRect", "Config.GameShell.HintLift" },
+			["src/client/GameStage.luau"] = { "GameLayout.Reasons.backdrop" },
+			["src/client/Games/Mancala.luau"] = { "GameLayout.Reasons.board", "GameLayout.mancalaColumns" },
+			["src/client/Games/Checkers.luau"] = { "GameLayout.Reasons.board", "GameLayout.checkers(play)", "Config.UIKit.MinTap" },
+			["src/client/Games/FourInRow.luau"] = { "GameLayout.Reasons.board" },
+		}
+	do
+		local source = fs.readFile(file)
+		for _, pin in pins do
+			t.check(file .. " uses " .. pin, source:find(pin, 1, true) ~= nil)
+		end
+	end
+	t.check("the Checkers board no longer clips its hit areas", fs.readFile("src/client/Games/Checkers.luau"):find("ClipsDescendants", 1, true) == nil)
+
+	-- The board games' hint text reads 4.5:1 or more on the panel colours it can sit on (the review: 4.3:1 on the tablet).
+	do
+		local Palette = t.load("src/shared/VenuePalette.luau")
+		local lift = Config.GameShell.HintLift
+		local mist, text = Palette.Mist, Palette.Text
+		local hint = roblox.Color3.new(mist.R + (text.R - mist.R) * lift, mist.G + (text.G - mist.G) * lift, mist.B + (text.B - mist.B) * lift)
+		for _, name in { "Ink", "Wall", "Trim" } do
+			local ratio = Palette.contrast(hint, Palette[name])
+			t.check(("the hint reads %.1f:1 on %s, 4.5 or more"):format(ratio, name), ratio >= 4.5)
+		end
+		t.check("the hint reads on a background up to 0.07 luminance", (Palette.luminance(hint) + 0.05) / (0.07 + 0.05) >= 4.5)
+	end
 end

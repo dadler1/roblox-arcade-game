@@ -316,6 +316,23 @@ Config.UIKit = {
 	},
 }
 
+-- Sizes of the menu screens that the UI review (docs/reviews/ui-review-2026-11-07.md) found below the minimums. Every control
+-- here is at least Config.UIKit.MinTap on both axes and every text at least Config.UIKit.MinText; tests/specs/menulayout.spec.luau
+-- asserts both from these numbers, so a later change cannot shrink them.
+Config.MenuLayout = {
+	BackWidth = 96, -- px: the Prizes screen's Back button (height is the title row, MinTap)
+	PerkLegendToken = 26, -- px: the perk legend disc; its glyph label is floor(26 * 0.64) = 16 px, the glyph's own text size
+	PerkLegendRow = 28, -- px: the legend row (the disc and the word "Perks")
+	SnackRowHeight = 64, -- px: a Snack Bar row; with 8 px padding the Buy button is 48 px tall
+	SnackRowPad = 8, -- px
+	SnackBuyWidth = 0.32, -- of the row's inner width: 102 px on the narrowest phone
+	SnackHintHeight = 40, -- px: two lines of 16 px text (the hint wraps on a phone)
+	SnackHintGap = 6, -- px: under the hint
+	QuestRewardColumn = 64, -- px: the Quests row's reward column ("+4 ✓", "🎟 3"), right-aligned at the row's edge
+	QuestStatusGap = 12, -- px: between the status column ("Done!", "1 / 2") and the reward column
+	QuestStatusWidth = 60, -- px: the status label ("Done!" at 16 px is about 40 px wide)
+}
+
 -- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
 -- and How to Play. A short screen gets a 2x2 icon grid under the ticket counter, a
 -- narrow one an icon column, a wide one a captioned column. Nothing is scaled.
@@ -1035,6 +1052,7 @@ Config.GameShell = {
 	TrailDots = 8, -- pooled trail dots per ball
 	PanelRadius = 16, -- the tablet's cabinet panel
 	DimTransparency = 0.3, -- the card of the side that is not on turn
+	HintLift = 0.4, -- the board games' hint text is Muted lifted this far towards Text: Muted alone reads 4.3:1 (4.5:1 is the minimum)
 	-- The sizes the layout is drawn for (GameLayout); any other screen scales the whole panel to fit, between these limits.
 	Design = { short = Vector2.new(750, 323), narrow = Vector2.new(401, 720), wide = Vector2.new(1375, 974) },
 	MinScale = 0.5,

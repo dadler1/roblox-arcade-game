@@ -5,6 +5,7 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local GameCopy = require(Shared.GameCopy)
+local GameLayout = require(Shared.GameLayout)
 
 local GameArt = require(script.Parent.Parent.GameArt)
 local GameFx = require(script.Parent.Parent.GameFx)
@@ -82,19 +83,25 @@ return {
 			ClipsDescendants = true,
 			Parent = area,
 		}, { UI.corner(20) })
+		board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)
 		GameArt.sprite(board, "boards", "tileLight", { Name = "Grain", Size = UDim2.fromScale(1, 1), ImageColor3 = COLORS.Wood, ZIndex = 1 })
-		-- Each side tinted in its owner's color; the side whose turn it is glows.
+		-- Each side tinted in its owner's color; the side whose turn it is glows. The columns are GameLayout.mancalaColumns: a store at
+		-- each end and six pits between, all at least 44 px wide on the narrowest board.
+		local cols = GameLayout.mancalaColumns()
+		local rows = cols.rows
+		local tintX = cols.margin + cols.store + cols.storeGap / 2
+		local tintW = 1 - 2 * tintX
 		local theirTint = UI.make("Frame", {
-			Size = UDim2.new(0.82, 0, 0.47, 0),
-			Position = UDim2.fromScale(0.09, 0.02),
+			Size = UDim2.new(tintW, 0, 0.47, 0),
+			Position = UDim2.fromScale(tintX, 0.02),
 			BackgroundColor3 = COLORS.Theirs,
 			BackgroundTransparency = 0.75,
 			ZIndex = 1,
 			Parent = board,
 		}, { UI.corner(16) })
 		local myTint = UI.make("Frame", {
-			Size = UDim2.new(0.82, 0, 0.47, 0),
-			Position = UDim2.fromScale(0.09, 0.51),
+			Size = UDim2.new(tintW, 0, 0.47, 0),
+			Position = UDim2.fromScale(tintX, 0.51),
 			BackgroundColor3 = COLORS.Mine,
 			BackgroundTransparency = 0.75,
 			ZIndex = 1,
@@ -126,12 +133,14 @@ return {
 			return b
 		end
 
-		-- Six pits between the two stores, wide enough to tap (44 px) on a phone in portrait.
-		local pitW = 0.82 / 6
+		-- Six pits between the two stores, wide enough to tap (44 px) on a phone in portrait. A stone layout's aspect is height / width.
+		local boardAspect = 1.8 -- the board's width / height (the UIAspectRatioConstraint on `area`)
+		local pitAspect = rows.their.h / (cols.pit * boardAspect)
+		local storeAspect = rows.store.h / (cols.store * boardAspect)
 		for n = 1, 6 do
-			local x = 0.09 + (n - 1) * pitW + pitW * 0.04
-			cell(theirPits[n], UDim2.fromScale(x, 0.07), UDim2.fromScale(pitW * 0.92, 0.38), 1.45)
-			local mine = cell(myPits[n], UDim2.fromScale(x, 0.55), UDim2.fromScale(pitW * 0.92, 0.38), 1.45)
+			local x = cols.pitX[n]
+			cell(theirPits[n], UDim2.fromScale(x, rows.their.y), UDim2.fromScale(cols.pit, rows.their.h), pitAspect)
+			local mine = cell(myPits[n], UDim2.fromScale(x, rows.mine.y), UDim2.fromScale(cols.pit, rows.mine.h), pitAspect)
 			local pit = myPits[n]
 			mine.Activated:Connect(function()
 				if mine.Active then
@@ -139,8 +148,8 @@ return {
 				end
 			end)
 		end
-		cell(theirStore, UDim2.fromScale(0.015, 0.08), UDim2.fromScale(0.07, 0.84), 5)
-		cell(myStore, UDim2.fromScale(0.915, 0.08), UDim2.fromScale(0.07, 0.84), 5)
+		cell(theirStore, UDim2.fromScale(cols.leftStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h), storeAspect)
+		cell(myStore, UDim2.fromScale(cols.rightStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h), storeAspect)
 		for _, i in { 7, 14 } do
 			(cells[i]:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 18)
 		end -- Stores are tinted like their side

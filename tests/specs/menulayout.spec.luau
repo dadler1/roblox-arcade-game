@@ -57,14 +57,15 @@ local function rectOf(id, name, r, extra)
 	return out
 end
 
--- The prizes screen frame (Menus.openPrizes): Back, title, Close; the scroller and the pinned footer.
-local function prizesFrame(dev)
+-- The prizes screen frame (Menus.openPrizes): Back, title, Close; the scroller and the pinned footer. `menu` is Config.MenuLayout and
+-- `tap` Config.UIKit.MinTap (the sizes come from Config, as in Menus.luau).
+local function prizesFrame(dev, menu, tap)
 	local win = window(dev)
 	local short = dev.h < 500
 	local footer = if short then 50 else 104
 	local rects = { rectOf(1, "Panel", win.panel) }
-	local back = Overlap.layout(win.content, { size = { 0, 80, 0, 36 } })
-	local title = Overlap.layout(win.content, { size = { 1, -134, 0, 36 }, pos = { 0, 84, 0, 0 } })
+	local back = Overlap.layout(win.content, { size = { 0, menu.BackWidth, 0, tap } })
+	local title = Overlap.layout(win.content, { size = { 1, -(menu.BackWidth + 4 + tap + 6), 0, 36 }, pos = { 0, menu.BackWidth + 4, 0, (tap - 36) / 2 } })
 	table.insert(rects, rectOf(2, "Back", back, { button = true, text = "x" }))
 	table.insert(rects, rectOf(3, "Title", title, { bg = false, text = "x", textW = 0, textH = 0 }))
 	table.insert(rects, rectOf(4, "Close", win.close, { button = true, text = "X" }))
@@ -80,19 +81,103 @@ local function prizesFrame(dev)
 	return inPanel(rects)
 end
 
+-- The Snack Bar's rows (Menus.openSnackBar): the hint (two lines of MinText), then rows of icon, name, note and the Buy button, each row
+-- padded by SnackRowPad. Shares are the UDim2 scales Menus.luau uses.
+local function snackFrame(dev, menu)
+	local win = window(dev)
+	local rects = { rectOf(1, "Panel", win.panel) }
+	local hint = Overlap.layout(win.body, { size = { 1, 0, 0, menu.SnackHintHeight } })
+	table.insert(rects, rectOf(2, "Hint", hint, { bg = false, text = "x", textW = 0, textH = 0 }))
+	local list = Overlap.layout(
+		win.body,
+		{ size = { 1, 0, 1, -(menu.SnackHintHeight + menu.SnackHintGap) }, pos = { 0, 0, 0, menu.SnackHintHeight + menu.SnackHintGap } }
+	)
+	table.insert(rects, rectOf(3, "List", list, { bg = false, scroll = true, clips = true }))
+	local row = Overlap.layout(list, { size = { 1, -8, 0, menu.SnackRowHeight } })
+	table.insert(rects, rectOf(4, "Row", row, { parent = 3 }))
+	local inner = Overlap.inset(row, menu.SnackRowPad)
+	local icon = Overlap.layout(inner, { size = { 0.14, 0, 1, 0 } })
+	local name = Overlap.layout(inner, { size = { 0.5, 0, 0.55, 0 }, pos = { 0.15, 0, 0, 0 } })
+	local note = Overlap.layout(inner, { size = { 0.5, 0, 0.45, 0 }, pos = { 0.15, 0, 0.55, 0 } })
+	local buy = Overlap.layout(inner, { size = { menu.SnackBuyWidth, 0, 1, 0 }, pos = { 1 - menu.SnackBuyWidth, 0, 0, 0 } })
+	table.insert(rects, rectOf(5, "Icon", icon, { parent = 4, bg = false, text = "x", textW = 0, textH = 0 }))
+	table.insert(rects, rectOf(6, "Name", name, { parent = 4, bg = false, text = "x", textW = 0, textH = 0 }))
+	table.insert(rects, rectOf(7, "Note", note, { parent = 4, bg = false, text = "x", textW = 0, textH = 0 }))
+	table.insert(rects, rectOf(8, "Buy", buy, { parent = 4, button = true, text = "x" }))
+	for _, r in rects do
+		if r.id ~= 1 and not r.parent then
+			r.parent = 1
+		end
+	end
+	return rects, { buy = buy, name = name, note = note, inner = inner }
+end
+
 return function(t)
 	t.tag("ui")
+
+	local Config = t.load("src/shared/Config.luau")
+	local menu, tap, minText = Config.MenuLayout, Config.UIKit.MinTap, Config.UIKit.MinText
 
 	local source = fs.readFile(MENUS)
 	for _, pin in PINS do
 		t.check("Menus.luau still has: " .. pin, source:find(pin, 1, true) ~= nil)
 	end
+	-- The sizes come from Config (the review's UI-10, 11, 16, 17: Back, the perk glyph, the Snack Bar's Buy and texts).
+	for _, pin in
+		{
+			"Config.MenuLayout.BackWidth",
+			"Config.UIKit.MinTap",
+			"Config.MenuLayout.PerkLegendToken",
+			"Config.MenuLayout.SnackBuyWidth",
+			"Config.MenuLayout.SnackRowHeight",
+			"Config.MenuLayout.SnackHintHeight",
+			"Config.UIKit.MinText",
+		}
+	do
+		t.check("Menus.luau uses " .. pin, source:find(pin, 1, true) ~= nil)
+	end
+	t.check("Menus.luau has no 15 px text left", source:find("MaxTextSize = 15", 1, true) == nil)
+	local quests = fs.readFile("src/client/Quests.luau")
+	for _, pin in { "Config.MenuLayout.QuestRewardColumn", "Config.MenuLayout.QuestStatusGap", "Config.MenuLayout.QuestStatusWidth" } do
+		t.check("Quests.luau uses " .. pin, quests:find(pin, 1, true) ~= nil)
+	end
+
+	-- The named minimums themselves: a later edit cannot shrink these controls without failing here.
+	t.check("the minimum tap is 44", tap >= 44)
+	t.check("the minimum text is 16", minText >= 16)
+	t.check("Back is at least a tap wide and as tall as the title row", menu.BackWidth >= tap)
+	t.check("the Snack Bar row's inside is a tap tall, so the Buy button is", menu.SnackRowHeight - 2 * menu.SnackRowPad >= tap)
+	t.check("the Snack Bar hint holds two lines of the minimum text", menu.SnackHintHeight >= 2 * minText * 1.2)
+	t.check("the perk legend glyph label (64 percent of its disc) holds the glyph at the minimum text size", math.floor(menu.PerkLegendToken * 0.64) >= minText)
+	t.check("the legend row holds its disc", menu.PerkLegendRow >= menu.PerkLegendToken)
+	t.check("the Quests status label is wide enough for 'Done!' at the minimum size", menu.QuestStatusWidth >= 40)
+	t.check("the Quests status and reward columns are apart", menu.QuestStatusGap >= 8)
 
 	for _, dev in DEVICES do
 		local screen = { w = dev.w, h = dev.h }
-		local prizes = Overlap.find(prizesFrame(dev), { screen = screen })
+		local prizes = Overlap.find(prizesFrame(dev, menu, tap), { screen = screen })
 		t.equal("prizes " .. dev.name .. ": no overlap", #prizes.overlaps, 0)
 		t.equal("prizes " .. dev.name .. ": nothing off-screen", #prizes.offscreen, 0)
+		local win = window(dev)
+		local back = Overlap.layout(win.content, { size = { 0, menu.BackWidth, 0, tap } })
+		t.check(dev.name .. ": Back is 44 px or more on both axes", back.w >= tap and back.h >= tap)
+
+		-- The Snack Bar: no overlap, nothing off-screen, and the Buy button is a tap on both axes (the portrait phone is the narrowest).
+		local rects, parts = snackFrame(dev, menu)
+		local snack = Overlap.find(rects, { screen = screen })
+		t.equal("snack bar " .. dev.name .. ": no overlap", #snack.overlaps, 0)
+		t.equal("snack bar " .. dev.name .. ": nothing off-screen", #snack.offscreen, 0)
+		t.check(
+			("snack bar %s: Buy is %dx%d, 44 px or more on both axes"):format(dev.name, parts.buy.w, parts.buy.h),
+			parts.buy.w >= tap and parts.buy.h >= tap
+		)
+		t.check(dev.name .. ": the note row holds the minimum text", parts.note.h >= minText)
+
+		-- The Quests row: the status column ends a gap before the reward column starts (Quests.dailyRow's numbers).
+		local rowW = win.body.w - 16 -- the padded inside of a row
+		local statusRight = rowW - (menu.QuestRewardColumn + menu.QuestStatusGap)
+		local rewardLeft = rowW - menu.QuestRewardColumn
+		t.check(dev.name .. ": the Quests status label stays clear of the reward label", statusRight + menu.QuestStatusGap <= rewardLeft)
 	end
 
 	-- The two buttons in the title row never touch the title, on any device.

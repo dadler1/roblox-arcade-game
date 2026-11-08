@@ -193,6 +193,25 @@ return function(t)
 		t.equal(dev.name .. ": the reveal offers Done and Wheels only", table.concat(buttons, ","), "Done,Wheels")
 	end
 
+	-- The reveal's shelf line ("Emotes 12/40" at the 16 px minimum, no glyph on the phone held sideways) has a column to fit in (UI-12:
+	-- "Pets 0/58" at 20 px was 81 px in a 77 px label). A character at 16 px is about 7.5 px; the longest line is 12 characters.
+	do
+		local Config = t.load("src/shared/Config.luau")
+		local shelf
+		for _, r in WheelLayout.compute({ w = 750, h = 323 }, "reveal").rects do
+			if r.name == "Shelf" then
+				shelf = r
+			end
+		end
+		t.check(
+			"the shelf line on the phone held sideways has a column of 85 px or more (" .. tostring(shelf and shelf.w) .. ")",
+			shelf ~= nil and shelf.w >= 85
+		)
+		t.check("its height holds the minimum text", shelf ~= nil and shelf.h >= Config.UIKit.MinText)
+		local source = require("@lune/fs").readFile("src/client/WheelMenu.luau")
+		t.check("WheelMenu drops the shelf glyph on the short layout", source:find('mode == "short")', 1, true) ~= nil and source:find("tight", 1, true) ~= nil)
+	end
+
 	-- Balance (Daniel's polish pass, 2026-11-02): the spin screen is one centred group and the reveal block is centred in
 	-- its column, on the spacing scale.
 	local Config = t.load("src/shared/Config.luau")

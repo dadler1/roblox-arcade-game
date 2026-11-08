@@ -25,4 +25,6 @@ return function(t)
 	t.check("no emoji or arrow in CategoryIcons", clean)
 	t.check("no raw colour in CategoryIcons", not string.find(source, "Color3.", 1, true))
 	t.check("no text in CategoryIcons", not string.find(source, "TextLabel", 1, true))
+	-- The parts of a drawn icon overlap by design (a hat's band on its crown): every part is declared, so the audit reads 0 undeclared pairs.
+	t.check("every drawn part is marked IntendedOverlap", string.find(source, 'part:SetAttribute("IntendedOverlap"', 1, true) ~= nil)
 end
