@@ -160,6 +160,29 @@ function UI.cartoonText(button: TextButton)
 	button:GetPropertyChangedSignal("TextColor3"):Connect(whiten)
 end
 
+-- A chunky button's lit face (the inner rim) and gloss are placed from its padding, so they must be placed again when the padding
+-- changes after the button is built (WheelMenu's Odds button adds an icon and grows the left padding: its face sat 11 px right of
+-- centre and 30 px narrow; verifier V2, R-0037). Reads the CURRENT padding and applies WindowLayout.rim and WindowLayout.shine.
+function UI.fitFace(button: TextButton)
+	local p = button:FindFirstChildOfClass("UIPadding")
+	if not p then
+		return
+	end
+	local pad = { left = p.PaddingLeft.Offset, right = p.PaddingRight.Offset, top = p.PaddingTop.Offset, bottom = p.PaddingBottom.Offset }
+	local rim = button:FindFirstChild("Rim")
+	if rim then
+		local face = WindowLayout.rim(pad)
+		rim.Position = UDim2.fromOffset(face.x, face.y)
+		rim.Size = UDim2.new(1, face.w, 1, face.h)
+	end
+	local shine = button:FindFirstChild("Shine")
+	if shine then
+		local gloss = WindowLayout.shine(pad)
+		shine.Position = UDim2.new(0.5, gloss.x, 0, gloss.y)
+		shine.Size = UDim2.new(1, gloss.w, 0, WindowLayout.ShineHeight)
+	end
+end
+
 function UI.candy(button: TextButton)
 	UI.cartoonText(button)
 	local gradient = UI.make("UIGradient", { Rotation = 90, Color = candyBand(false), Parent = button })

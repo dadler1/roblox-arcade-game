@@ -81,6 +81,7 @@ local function withIcon(button: TextButton, kind: string, color: Color3, size: n
 	local padLeft = size + 8 + 8
 	if pad then
 		pad.PaddingLeft = UDim.new(0, padLeft)
+		UI.fitFace(button) -- the lit face and gloss were placed for the old padding: centre them again (V2)
 	end
 	local icon = drawIcon(button, kind, size, color)
 	icon.AnchorPoint = Vector2.new(0, 0.5)

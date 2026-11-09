@@ -119,4 +119,21 @@ function WindowLayout.faceOffset(buttonW: number, buttonH: number, pad: { left: 
 	return left + width / 2 - buttonW / 2, top + height / 2 - buttonH / 2
 end
 
+-- Like faceOffset, but for a face that was placed for the padding `built` while the button now has the padding `live` (the padding grew
+-- after the button was made and nobody placed the face again): the verifier's V2 on the Wheels list's Odds buttons, whose icon took the
+-- left padding from 10 to 32 and left the face 11 px right of centre. Zero when `built` equals `live`.
+function WindowLayout.faceOffsetAfter(
+	buttonW: number,
+	buttonH: number,
+	built: { left: number, right: number, top: number, bottom: number },
+	live: { left: number, right: number, top: number, bottom: number }
+)
+	local r = WindowLayout.rim(built)
+	local left = live.left + r.x
+	local top = live.top + r.y
+	local width = buttonW - live.left - live.right + r.w
+	local height = buttonH - live.top - live.bottom + r.h
+	return left + width / 2 - buttonW / 2, top + height / 2 - buttonH / 2
+end
+
 return WindowLayout

@@ -382,4 +382,43 @@ return function(t)
 				and menu:find('odds.Name = "Odds" .. wheel.id', 1, true) ~= nil
 		)
 	end
+
+	-- V2 (verifier, R-0037): the Odds button's lit face is centred on the button on every size. WheelMenu's withIcon grows the button's left
+	-- padding for the icon after UI.chunkyButton placed the rim for the old padding, which left the face 11 px right of centre. The face
+	-- must be placed again from the live padding (UI.fitFace), and the numbers say what happens when it is not.
+	do
+		local WindowLayout = t.load("src/shared/WindowLayout.luau")
+		local fs = require("@lune/fs")
+		local ICON = 16 -- WheelMenu's Odds icon, withIcon(odds, "list", ..., 16)
+		local built = { left = 10, right = 10, top = 3, bottom = 3 } -- UI.chunkyButton's padding for a button with no icon
+		local live = { left = ICON + 8 + 8, right = 10, top = 3, bottom = 3 } -- withIcon's padding
+		for _, class in { "short", "narrow", "wide" } do
+			local S = WheelLayout.Sizes[class]
+			local label = "the " .. class .. " Odds button (" .. S.odds .. "x" .. S.spinH .. ")"
+			local dx, dy = WindowLayout.faceOffset(S.odds, S.spinH, live)
+			t.check(label .. ": the face is centred on x (" .. dx .. ")", math.abs(dx) <= 1)
+			t.check(label .. ": the face is centred on y (" .. dy .. ")", math.abs(dy) <= 1)
+			local bx = WindowLayout.faceOffsetAfter(S.odds, S.spinH, built, live)
+			t.check(label .. ": a face left at the old padding is off centre by 11 (so this spec can fail), " .. bx, math.abs(bx - 11) < 0.01)
+			t.equal(label .. ": a face placed for the live padding is centred", WindowLayout.faceOffsetAfter(S.odds, S.spinH, live, live), 0)
+		end
+		local menu = fs.readFile("src/client/WheelMenu.luau")
+		local fit = menu:match("local function withIcon.-\nend\n") or ""
+		t.check(
+			"withIcon places the face again right after it grows the padding",
+			fit:find("PaddingLeft = UDim.new(0, padLeft)", 1, true) ~= nil and fit:find("UI.fitFace(button)", 1, true) ~= nil
+		)
+		t.check(
+			"withIcon places the face after the padding changes, not before",
+			(fit:find("UI.fitFace(button)", 1, true) or 0) > (fit:find("PaddingLeft = UDim.new(0, padLeft)", 1, true) or math.huge)
+		)
+		local ui = fs.readFile("src/client/UI.luau")
+		local fn = ui:match("function UI%.fitFace.-\nend\n") or ""
+		t.check(
+			"UI.fitFace places the rim and the gloss from the live padding",
+			fn:find("WindowLayout.rim(pad)", 1, true) ~= nil
+				and fn:find("WindowLayout.shine(pad)", 1, true) ~= nil
+				and fn:find("PaddingLeft.Offset", 1, true) ~= nil
+		)
+	end
 end
