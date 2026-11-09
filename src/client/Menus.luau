@@ -1039,19 +1039,22 @@ function Menus.openShop()
 		local product = shop.products[key]
 		if product then
 			local hero = key == bestKey
-			local row = UI.make(
-				"Frame",
-				{ Name = "Pack" .. key, Size = UDim2.new(1, 0, 0, SHOP_ROW), BackgroundColor3 = UI.Colors.White, LayoutOrder = order, Parent = list },
-				{
-					UI.corner(14),
-					UI.stroke(if hero then UI.Colors.Accent else UI.Colors.Outline, 3),
-					UI.padding(8),
-					UI.make(
-						"UIGradient",
-						{ Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight:Lerp(UI.Colors.Secondary, 0.35), UI.Colors.PanelLight) }
-					),
-				}
-			)
+			-- On a narrow screen the text column (0.66 of the row less the art and the gap to Buy) cannot hold the ticket count and the badge
+			-- side by side: the badge ran under the Buy button (V5). There the pack row is taller and the badge has its own line.
+			local stacked = hero and gui.AbsoluteSize.X < Config.MenuLayout.ShopStackBelow
+			local lines = if stacked then 3 else 2
+			local row = UI.make("Frame", {
+				Name = "Pack" .. key,
+				Size = UDim2.new(1, 0, 0, SHOP_ROW + (if stacked then Config.MenuLayout.ShopTagRow else 0)),
+				BackgroundColor3 = UI.Colors.White,
+				LayoutOrder = order,
+				Parent = list,
+			}, {
+				UI.corner(14),
+				UI.stroke(if hero then UI.Colors.Accent else UI.Colors.Outline, 3),
+				UI.padding(8),
+				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight:Lerp(UI.Colors.Secondary, 0.35), UI.Colors.PanelLight) }),
+			})
 			-- the art: a dark plate with the drawn ticket, two for the bigger pack, side by side and never overlapping
 			local plate = UI.make("Frame", {
 				Name = "Art",
@@ -1071,7 +1074,7 @@ function Menus.openShop()
 			local textLeft = 56 + 12
 			local name = UI.label({
 				Position = UDim2.fromOffset(textLeft, 0),
-				Size = UDim2.new(0.6, -textLeft, 0.5, 0),
+				Size = UDim2.new(0.6, -textLeft, 1 / lines, 0),
 				Text = product.name,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 24,
@@ -1081,8 +1084,8 @@ function Menus.openShop()
 			UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, Parent = name })
 			local sub = UI.make("Frame", {
 				Name = "Sub",
-				Position = UDim2.new(0, textLeft, 0.5, 0),
-				Size = UDim2.new(0.6, -textLeft, 0.5, 0),
+				Position = UDim2.new(0, textLeft, 1 / lines, 0),
+				Size = UDim2.new(0.6, -textLeft, 1 / lines, 0),
 				BackgroundTransparency = 1,
 				Parent = row,
 			}, {
@@ -1110,10 +1113,12 @@ function Menus.openShop()
 				local tag = UI.make("Frame", {
 					Name = "BestValue",
 					LayoutOrder = 2,
+					AnchorPoint = if stacked then Vector2.new(0, 0.5) else Vector2.zero,
+					Position = if stacked then UDim2.new(0, textLeft, 5 / 6, 0) else UDim2.new(), -- the third line's middle
 					Size = UDim2.fromOffset(0, 24),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundColor3 = UI.Colors.Accent,
-					Parent = sub,
+					Parent = if stacked then row else sub,
 				}, { UI.corner(6), UI.stroke(UI.Colors.Outline, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
 				UI.make("TextLabel", {
 					Size = UDim2.fromOffset(0, 24),
