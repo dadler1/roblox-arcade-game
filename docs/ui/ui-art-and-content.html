@@ -1,106 +1,355 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>ui-art-and-content mockup (R-0039, T6)</title>
 <style>
-:root{--ink:#14102a;--panel:#1d1838;--light:#2a2350;--coral:#ff6b5a;--purple:#7b4fd8;--text:#fff;--muted:#a79fc8;--neon:#ff3fb4;--sun:#ffc93c;--lime:#5fd35f;--cyan:#38c8e8}
-*{box-sizing:border-box}body{margin:0;background:#0b0818;color:var(--text);font:14px/1.3 system-ui,sans-serif;padding:16px}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:var(--sun)}p.n{color:var(--muted);margin:0 0 10px;max-width:900px}
+:root{--ink:#14102a;--panel:#1d1838;--panel2:#262050;--light:#2f2860;--coral:#ff6b5a;--purple:#7b4fd8;--text:#fff;--muted:#b6aed6;--neon:#ff3fb4;--sun:#ffc93c;--lime:#5fd35f;--cyan:#38c8e8}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0818;color:var(--text);font:14px/1.3 system-ui,"Segoe UI",sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:15px;margin:26px 0 8px;color:var(--sun)}
+p.n{color:var(--muted);margin:0 0 10px;max-width:900px}
 .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.dev{position:relative;background:#241a52 linear-gradient(#3a1a66,#1a1038);border:2px solid #444;overflow:hidden}
-.cap{font-size:11px;color:var(--muted);margin:3px 0 0}
-.panel{position:absolute;background:var(--panel);border:3px solid var(--neon);border-radius:10px;padding:8px;overflow:hidden}
-.title{display:flex;align-items:center;justify-content:space-between;height:34px;font-weight:800;font-size:17px;margin-bottom:6px}
-.x{width:30px;height:30px;border-radius:7px;background:#e23c3c;border:2px solid #fff;text-align:center;font-weight:900;line-height:26px}
-.grid{display:grid;gap:8px}
-.tile{height:84px;border-radius:8px;border:2px solid #fff3;display:flex;align-items:center;gap:8px;padding:8px;font-weight:700;font-size:15px}
-.tile small{display:block;color:#fffb;font-weight:500;font-size:11px}
-.art{width:56px;height:56px;flex:none;border-radius:8px;background:#0006;border:2px solid #0008;display:grid;place-items:center;font-size:22px;position:relative}
-.art i{display:block;border-radius:50%}
-.snap{position:relative}
-.snap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--lime);opacity:.9}
-.cab{background:var(--light);border:2px solid #ffffff30;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
-.wheel{border-radius:50%;position:relative;margin:auto;border:4px solid var(--neon);box-shadow:0 0 0 3px var(--ink) inset}
-.wheel:after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--sun);border:2px solid var(--ink)}
-.btn{border-radius:8px;border:2px solid var(--ink);padding:0 8px;height:44px;display:grid;place-items:center;font-weight:800}
-.coral{background:var(--coral)}.purple{background:var(--purple)}
-.chip{height:44px;min-width:78px;padding:0 10px;border-radius:8px;border:2px solid #fff4;display:grid;place-items:center;white-space:nowrap;font-weight:700;background:var(--light)}
-.chips{display:flex;gap:8px;overflow:hidden;position:relative}
-.chips:after{content:"";position:absolute;right:0;top:0;bottom:0;width:28px;background:linear-gradient(90deg,#0000,var(--panel))}
-.srow{height:64px;background:var(--light);border-radius:12px;display:flex;align-items:center;padding:8px;gap:8px;margin-bottom:8px}
-.tog{margin-left:auto;width:52px;height:28px;border-radius:14px;background:#fff3}
-.mark{position:absolute;border:1px dashed var(--lime);color:var(--lime);font-size:10px}
+.cap{font-size:12px;color:var(--muted);margin:6px 0 0;max-width:740px}
+.cap.wide{max-width:900px}
+
+/* device frame: venue floor, dimmed behind the window */
+.dev{position:relative;overflow:hidden;border:2px solid #444;
+ background:
+  linear-gradient(#0000 0,#0000 100%),
+  repeating-linear-gradient(90deg,#ffffff0d 0 2px,#0000 2px 48px),
+  repeating-linear-gradient(0deg,#ffffff0d 0 2px,#0000 2px 48px),
+  linear-gradient(#3a1a66,#1a1038)}
+.dev:after{content:"";position:absolute;inset:0;background:#0a0618aa;z-index:1;pointer-events:none}
+.scaled{position:relative;overflow:hidden}
+.scaled>.dev{position:absolute;left:0;top:0;transform-origin:0 0}
+.bar{position:absolute;left:0;right:0;top:0;height:58px;z-index:0;background:linear-gradient(#2c2160,#1b1440);border-bottom:3px solid #0008;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.bar .pill{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:8px;background:#0006;border:2px solid #fff3;font-weight:800;font-size:16px}
+
+/* window: neon frame, depth */
+.panel{position:absolute;z-index:2;padding:8px;border:3px solid var(--neon);border-radius:12px;
+ background:linear-gradient(#2a2358,#1b1638);
+ box-shadow:0 0 0 3px var(--ink),0 0 22px #ff3fb488,0 8px 0 3px #0006,inset 0 2px 0 #ffffff26}
+.title{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:6px;font-weight:900;font-size:22px;letter-spacing:.2px;text-shadow:0 2px 0 var(--ink)}
+.title .ttl{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:44px;height:44px;border-radius:10px;border:2px solid var(--ink);
+ background:linear-gradient(#ff7a7a,#e23c3c 55%,#c92b2b);box-shadow:0 3px 0 #7d1414,inset 0 2px 0 #ffffff66}
+.x:before,.x:after{content:"";position:absolute;left:50%;top:50%;width:20px;height:5px;margin:-2.5px 0 0 -10px;border-radius:3px;background:#fff;box-shadow:0 1px 0 #0006}
+.x:before{transform:rotate(45deg)}.x:after{transform:rotate(-45deg)}
+
+/* sprites from the game sheets (set by script) */
+.sp{display:inline-block;flex:none;background-repeat:no-repeat;filter:drop-shadow(0 2px 0 #0007)}
+
+/* buttons: chunky, bevelled, pressable */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);
+ font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 3px var(--ink);white-space:nowrap}
+.btn.coral{background:linear-gradient(#ff9283,var(--coral) 50%,#ee5240);box-shadow:0 4px 0 #a02f1f,inset 0 2px 0 #ffffff77}
+.btn.purple{background:linear-gradient(#a07bf0,var(--purple) 50%,#6039b8);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
+.grid{display:grid;gap:8px;justify-content:center}
+.vp{position:relative;overflow:hidden}
+
+/* How to Play tile */
+.tile{--c1:#6a45c8;--c2:#4a2f8f;--c3:#2a1a5c;position:relative;width:160px;height:84px;border-radius:10px;border:2px solid #ffffff40;
+ background:linear-gradient(var(--c1),var(--c2));box-shadow:inset 0 -5px 0 var(--c3),inset 0 2px 0 #ffffff40;
+ padding:6px;display:flex;align-items:center;gap:6px;overflow:hidden}
+.tile.arcade{--c1:#2f9a6a;--c2:#1f6b44;--c3:#10402a}
+.tile:before{content:"";position:absolute;left:0;right:0;top:0;height:38%;background:#ffffff14;pointer-events:none}
+.tile .tx{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center}
+.tile:not(.col) .nm{display:flex;align-items:flex-end;min-height:35px}
+.tile .nm{font-weight:900;font-size:15px;line-height:1.15;text-wrap:balance;text-shadow:0 1px 0 var(--ink)}
+.tile .sub{margin-top:2px;font-size:11px;line-height:1.2;color:#ffffffdd;font-weight:600}
+.tile.col{flex-direction:column;justify-content:center;gap:4px;text-align:center}
+.tile.col .nm{white-space:nowrap}
+.art{position:relative;flex:none;width:56px;height:56px;border-radius:8px;display:grid;place-items:center;
+ background:radial-gradient(#3a3278,#15102f);box-shadow:inset 0 0 0 2px #000a,inset 0 -3px 0 #ffffff14}
+.art.s40{width:40px;height:40px;border-radius:7px}
+.dots{display:flex;justify-content:center;align-items:center;gap:8px;height:16px;margin-top:8px}
+.dots b{width:12px;height:12px;border-radius:50%;background:#ffffff30;border:2px solid var(--ink)}
+.dots b.on{background:var(--sun)}
+
+/* wheel cabinets */
+.cab{background:linear-gradient(#433a86,#2a2358);border:2px solid #ffffff45;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 0 #0005,inset 0 2px 0 #ffffff1f}
+.cab .hd{display:flex;gap:12px;align-items:center;justify-content:center}
+.cab .nm{font-size:18px;font-weight:900;text-shadow:0 2px 0 var(--ink)}
+.cost{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;margin-top:4px}
+.odds{display:flex;gap:4px}
+.chip{flex:1;min-width:0;height:44px;border-radius:8px;border:2px solid #ffffff45;background:linear-gradient(#3b3378,#231d4c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:900;font-size:14px;text-shadow:0 1px 0 var(--ink);box-shadow:inset 0 2px 0 #ffffff33,inset 0 -3px 0 #0006}
+.chip i{display:block;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink)}
+.cab .acts{display:flex;gap:8px}
+.wh{position:relative;flex:none;border-radius:50%}
+.wh .rim,.wh .ink,.wh .pie,.wh .sheen{position:absolute;border-radius:50%}
+.wh .sheen{inset:0;background:radial-gradient(ellipse 60% 45% at 32% 22%,#ffffff70,#ffffff00 70%)}
+.wh .hub{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,var(--sun) 55%,#c98a10);border:3px solid var(--ink)}
+.wh .peg{position:absolute;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+.wh .disc{position:absolute;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fff,#d9d2ef);border:3px solid var(--ink)}
+
+/* list rows */
+.srow{height:64px;background:linear-gradient(#473e8c,#2e2762);border-radius:12px;border:2px solid #ffffff45;display:flex;align-items:center;padding:6px 8px;gap:10px;margin-bottom:8px;box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007}
+.srow .nm{font-size:17px;font-weight:900;text-shadow:0 1px 0 var(--ink)}
+.srow .ds{font-size:14px;color:var(--muted);font-weight:600}
+.srow .tg{flex:1;min-width:0}
+.srow .btn{width:112px;flex:none}
+.plate{width:48px;height:48px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(#3a3278,#15102f);box-shadow:inset 0 0 0 2px #000a}
+.scroll{position:absolute;right:2px;top:0;bottom:0;width:10px;border-radius:4px;background:#0006}
+.scroll b{position:absolute;left:0;right:0;top:0;border-radius:4px;background:linear-gradient(#ffd966,var(--sun));border:2px solid var(--ink)}
+.lbl{color:var(--sun);font-weight:900;font-size:16px;margin:8px 0 4px;text-shadow:0 1px 0 var(--ink)}
+.note{color:var(--muted);font-size:14px;font-weight:600}
+.sw{position:relative;margin-left:auto;flex:none;width:68px;height:36px;border-radius:18px;border:2px solid var(--ink);background:#5a5280;box-shadow:inset 0 3px 0 #0005}
+.sw:after{content:"";position:absolute;left:2px;top:2px;width:28px;height:28px;border-radius:50%;background:linear-gradient(#fff,#cfc8e8);border:2px solid var(--ink)}
+.sw.on{background:linear-gradient(#8fe58f,var(--lime))}.sw.on:after{left:34px}
+.sw .st{position:absolute;top:9px;font-size:11px;line-height:14px;font-weight:900;color:#fff;text-shadow:0 1px 0 var(--ink)}.sw .st.off{right:8px}.sw .st.on{left:9px}
+.sel{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);font-weight:900;font-size:17px;text-shadow:0 2px 0 var(--ink);
+ background:linear-gradient(#a07bf0,var(--purple) 50%,#6039b8);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
+
+/* style menu */
+.rail{width:96px;flex:none;display:flex;flex-direction:column;gap:6px}
+.tab{flex:1;min-height:56px;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#473e8c,#2a2358);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:13px;box-shadow:inset 0 -4px 0 #0007,inset 0 2px 0 #ffffff33}
+.tab.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;text-shadow:0 1px 0 var(--ink)}
+.chips{display:flex;gap:8px;overflow:hidden;position:relative;height:50px;padding-bottom:6px}
+.chips .c{flex:none;height:44px;width:100px;min-width:78px;padding:0 12px;border-radius:10px;border:2px solid #fff4;background:linear-gradient(#3b3378,#2a2358);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:inset 0 -4px 0 #0006,inset 0 2px 0 #ffffff33}
+.chips .c.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;text-shadow:0 1px 0 var(--ink)}
+.chips .c i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);display:block}
+.fade{position:absolute;right:0;top:0;bottom:0;width:28px;background:linear-gradient(90deg,#1b163800,#1b1638 85%);pointer-events:none}
+.empty{height:100%;border-radius:10px;border:2px dashed #ffffff40;background:#ffffff0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px}
+.empty b{font-size:18px;text-shadow:0 2px 0 var(--ink)}
+
+.legend{margin-top:26px}
 table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #fff3;padding:3px 8px;text-align:left}
+#audit{font:12px/1.5 ui-monospace,Consolas,monospace;background:#120e28;border:1px solid #fff3;padding:8px 12px;max-width:900px;margin-top:8px;color:var(--lime)}
+#audit .bad{color:#ff7a7a}
 </style></head><body>
 <h1>Mockup: art and content fixes (R-0039, ticket T6)</h1>
-<p class="n">Static HTML mockup, one block per device. Boxes are sized in real pixels (750x381 shows 750x323 below the top bar; scaled copies are marked). Green dashed lines mark the rule being shown. Art is drawn here with shapes; the build uses the sprites listed in the pack (Art list).</p>
+<p class="n">One block per device, drawn in real pixels (a scaled copy is marked). Art uses the real game sprites from <code>art/games/*.png</code> (same sheets the game screens use, cut by the manifest rects). Window layers (the rim, hub and sheen on a wheel; a fade on the chip row) are declared in the no-overlap table at the bottom. The audit line at the bottom is computed from the rendered page.</p>
 
-<h2>1. How to Play, 750x381 (panel 520 wide, 3 tiles across, 2 whole rows then a peek of nothing)</h2>
-<div class="row"><div><div class="dev" style="width:750px;height:381px">
- <div class="panel" style="left:115px;top:46px;width:520px;height:312px">
-  <div class="title"><span>How to Play</span><span class="x">x</span></div>
-  <div class="grid snap" style="grid-template-columns:repeat(3,1fr);height:176px">
-   <div class="tile" style="background:#4a2f8f"><div class="art"><i style="width:26px;height:26px;background:#e8473f;border:3px solid #fff"></i></div><span>Checkers<small>Cafe, 2 players</small></span></div>
-   <div class="tile" style="background:#4a2f8f"><div class="art"><i style="width:14px;height:14px;background:#ffc93c"></i></div><span>Mancala<small>Cafe, 2 players</small></span></div>
-   <div class="tile" style="background:#4a2f8f"><div class="art"><i style="width:26px;height:26px;background:#38c8e8;border:3px solid #fff"></i></div><span>Four in a Row<small>Cafe, 2 players</small></span></div>
-   <div class="tile" style="background:#1f6b44"><div class="art">S</div><span>Snake<small>Arcade, 1 player</small></span></div>
-   <div class="tile" style="background:#1f6b44"><div class="art">B</div><span>Bagel Tennis<small>Arcade, 2 players</small></span></div>
-   <div class="tile" style="background:#1f6b44"><div class="art">K</div><span>Brick Buddies<small>Arcade, 2 players</small></span></div>
-  </div>
-  <div class="cap" style="margin-top:6px">Viewport = 2 whole rows (2 x 84 + 8 = 176). Scroll stops on a row top; row 3 is one swipe away. Page dots or a "more below" fade tell the player.</div>
- </div></div><div class="cap">750x381 (323 px usable). Tile 160x84 (width = (496 - 2 x 8) / 3), art 56x56 at left, 8 px gap to text, name 15 px, sub line 11 px: nothing below 11.</div></div>
+<h2>1. How to Play: 750x381 (panel 520 wide, 3 tiles across, 2 whole rows, two pages) and 401x778 (2 columns, 5 whole rows)</h2>
+<div class="row">
+<div><div class="dev" id="f-htp-land" style="width:750px;height:381px">
+ <div class="bar"><span class="pill"><i class="sp" data-sh="common" data-nm="star" data-box="22"></i>Level 3</span><span class="pill"><i class="sp" data-sh="common" data-nm="coin" data-box="22"></i>240</span></div>
+ <div class="panel" style="left:113px;top:66px;width:520px;height:278px">
+  <div class="title"><span class="ttl">How to Play</span><span class="x"></span></div>
+  <div class="vp" data-vp="1" style="height:176px"><div class="grid" style="grid-template-columns:repeat(3,160px)" id="htp-land"></div></div>
+  <div class="dots"><b class="on"></b><b></b></div>
+ </div></div>
+ <div class="cap">750x381. Tile 160x84: art plate 56x56 at left (sprite 44, so at least 6 px of padding), 6 px gap, name 15, sub line 11. The viewport is 2 whole rows (2 x 84 + 8 = 176); the scroll stops on a row top and the dots show a second page.</div></div>
 
-<div><div class="dev" style="width:401px;height:778px">
- <div class="panel" style="left:14px;top:90px;width:373px;height:560px">
-  <div class="title"><span>How to Play</span><span class="x">x</span></div>
-  <div class="grid snap" style="grid-template-columns:repeat(2,1fr);height:440px">
-   <div class="tile" style="background:#4a2f8f;flex-direction:column;height:84px;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">C</div>Checkers</div>
-   <div class="tile" style="background:#4a2f8f;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">M</div>Mancala</div>
-   <div class="tile" style="background:#4a2f8f;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">4</div>Four in a Row</div>
-   <div class="tile" style="background:#1f6b44;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">S</div>Snake</div>
-   <div class="tile" style="background:#1f6b44;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">B</div>Bagel Tennis</div>
-   <div class="tile" style="background:#1f6b44;flex-direction:column;justify-content:center;text-align:center"><div class="art" style="width:40px;height:40px">K</div>Brick Buddies</div>
-  </div>
- </div></div><div class="cap">401x778: 2 columns of 160x84 stacked tiles (art 40 over a name); 5 whole rows fit, snapped.</div></div></div>
+<div><div class="dev" id="f-htp-port" style="width:401px;height:778px">
+ <div class="bar"><span class="pill"><i class="sp" data-sh="common" data-nm="star" data-box="22"></i>Level 3</span><span class="pill"><i class="sp" data-sh="common" data-nm="coin" data-box="22"></i>240</span></div>
+ <div class="panel" style="left:12px;top:148px;width:373px;height:536px">
+  <div class="title"><span class="ttl">How to Play</span><span class="x"></span></div>
+  <div class="vp" data-vp="1" style="height:452px"><div class="grid" style="grid-template-columns:repeat(2,160px)" id="htp-port"></div></div>
+ </div></div>
+ <div class="cap">401x778. 2 columns of 160x84, art plate 40 (sprite 28) stacked over the name; 5 whole rows = all 10 games.</div></div>
+</div>
 
 <h2>2. Prize wheel list: the reveal wheel's art at small size</h2>
 <div class="row">
-<div><div class="dev" style="width:750px;height:323px"><div class="panel" style="left:30px;top:13px;width:690px;height:297px"><div class="title"><span>Prize Wheels</span><span class="x">x</span></div>
- <div class="grid" style="grid-template-columns:repeat(3,1fr)">
-  <div class="cab"><div style="display:flex;gap:8px"><div class="wheel" style="width:68px;height:68px;background:conic-gradient(#707682 0 60%,#2f6fb8 60% 90%,#7b4fd8 90% 99%,#c28a1c 99%)"></div><div><b>Basic</b><div class="chip" style="height:30px;min-width:0;margin-top:4px">50</div></div></div><div style="display:flex;gap:4px;font-size:11px"><span class="chip" style="min-width:44px;height:50px">70%</span><span class="chip" style="min-width:44px;height:50px">25%</span><span class="chip" style="min-width:44px;height:50px">4.5%</span><span class="chip" style="min-width:44px;height:50px">0.5%</span></div><div style="display:flex;gap:8px"><div class="btn coral" style="flex:1">Spin</div><div class="btn purple" style="width:84px">Odds</div></div></div>
-  <div class="cab" style="opacity:.8">Epic cabinet, same layout</div><div class="cab" style="opacity:.8">Super Epic cabinet, same layout</div></div></div></div>
- <div class="cap">750x381: pie stays 68 (WheelLayout short.pie) but is now the reveal wheel built small: neon rim, ink inner ring, sun-yellow hub, gloss sheen; no pegs or prize discs below 100 px (the chip row under it already shows the prizes).</div></div>
-<div><div class="dev" style="width:420px;height:420px"><div class="panel" style="left:10px;top:10px;width:400px;height:400px"><div class="title"><span>Basic</span></div>
- <div class="wheel" style="width:240px;height:240px;background:conic-gradient(#707682 0 60%,#2f6fb8 60% 90%,#7b4fd8 90% 99%,#c28a1c 99%)"></div><div class="cap" style="text-align:center">1375x1032 / 1032x1375 (shown at 400 wide): 240 px wheel with rim, pegs, hub, featured prize on each wide arc, same code as the reveal.</div></div></div></div></div>
+<div><div class="dev" id="f-wl-land" style="width:750px;height:323px"><div class="panel" style="left:28px;top:21px;width:690px;height:280px">
+ <div class="title"><span class="ttl">Prize Wheels</span><span class="x"></span></div>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr)" id="wl-land"></div></div></div>
+ <div class="cap">750x381 (323 usable): pie stays 68 (WheelLayout short.pie) but is the reveal wheel built small: neon rim in the tier colour, ink ring, hub, gloss sheen; no pegs or prize discs below 100 px (the chip row under it shows the odds).</div></div>
 
-<h2>3. Lists snap to whole rows</h2>
+<div><div class="dev" id="f-wl-port" style="width:401px;height:778px"><div class="panel" style="left:12px;top:12px;width:373px;height:750px">
+ <div class="title"><span class="ttl">Prize Wheels</span><span class="x"></span></div>
+ <div class="grid" style="grid-template-columns:1fr;gap:10px" id="wl-port"></div></div></div>
+ <div class="cap">401x778: cabinets stacked, pie 92 with rim, hub and sheen, no pegs.</div></div>
+</div>
+
+<div style="margin-top:18px"><div class="scaled" style="width:688px;height:516px"><div class="dev" id="f-wl-wide" style="width:1375px;height:1032px;transform:scale(.5)"><div class="panel" style="left:138px;top:250px;width:1095px;height:532px">
+ <div class="title"><span class="ttl">Prize Wheels</span><span class="x"></span></div>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr)" id="wl-wide"></div></div></div></div>
+ <div class="cap">1375x1032 and 1032x1375 (shown at half size, the same layout at both): pie 240 is the full reveal wheel: rim, pegs, hub, and a featured prize on each wide arc.</div></div>
+
+<h2>3. Lists snap to whole rows (Snack Bar, Aura Battles; 750x381)</h2>
 <div class="row">
-<div><div class="dev" style="width:750px;height:323px"><div class="panel" style="left:95px;top:13px;width:560px;height:297px"><div class="title"><span>Snack Bar</span><span class="x">x</span></div>
- <div class="muted" style="color:var(--muted);height:22px;font-size:14px">Pay with tickets. Click or tap a snack in your hands to eat it.</div>
- <div class="snap" style="height:136px;overflow:hidden;margin-top:6px"><div class="srow">Donut<span class="btn coral tog" style="width:110px;height:44px;border-radius:8px">Buy 10</span></div><div class="srow">Cookie<span class="btn coral tog" style="width:110px;height:44px;border-radius:8px">Buy 15</span></div></div>
- <div class="cap">Viewport = n x 72 - 8 where n = floor((available + 8) / 72): 2 rows = 136 px. No row is ever cut at rest.</div></div></div><div class="cap">750x381 Snack Bar</div></div>
-<div><div class="dev" style="width:750px;height:323px"><div class="panel" style="left:135px;top:13px;width:480px;height:297px"><div class="title"><span>Aura Battles</span><span class="x">x</span></div>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="srow" style="margin:0">Battles off<span class="tog"></span></div><div class="srow" style="margin:0">Hide aura<span class="tog"></span></div></div>
- <div style="color:var(--sun);font-weight:700;margin:6px 0 2px">Battle camera</div><div class="btn purple" style="height:44px">Auto (Full)</div>
- <div class="cap">Short screens: the two switches sit side by side (2 columns, 64 high), so Battle camera and its button show without scrolling. Tall screens keep one column.</div></div></div><div class="cap">750x381 Aura Battles</div></div></div>
+<div><div class="dev" id="f-snack" style="width:750px;height:323px"><div class="panel" style="left:93px;top:39px;width:560px;height:244px">
+ <div class="title"><span class="ttl">Snack Bar</span><span class="x"></span></div>
+ <div class="note" style="height:22px;line-height:22px">Pay with tickets. Tap a snack in your hands to eat it.</div>
+ <div class="vp" data-vp="1" style="height:136px;margin-top:6px;margin-right:0"><div id="snacks"></div><div class="scroll"><b style="height:60px"></b></div></div>
+ </div></div>
+ <div class="cap">Viewport = n x 72 - 8 with n = floor((available + 8) / 72): 2 rows = 136 px. No row is cut at rest; the scroll thumb shows there are more snacks.</div></div>
 
-<h2>4. Style filter chips on one scrolling row (401x778)</h2>
-<div class="dev" style="width:401px;height:420px"><div class="panel" style="left:12px;top:12px;width:377px;height:396px"><div class="title"><span>Style</span><span class="x">x</span></div>
- <div style="display:flex;gap:8px"><div style="width:96px;background:var(--light);border-radius:8px;height:300px;display:grid;place-items:center">rail</div>
- <div style="flex:1;min-width:0"><div class="chips"><span class="chip">All</span><span class="chip">Common</span><span class="chip">Rare</span><span class="chip">Epic</span><span class="chip">Legendary</span><span class="chip">Perks</span></div>
- <div style="height:160px;display:grid;place-items:center;text-align:center;color:var(--muted)">No pets yet! Spin to win one.<br><span class="btn coral" style="display:inline-grid;margin-top:8px">Spin</span></div></div></div></div></div>
-<div class="cap">One row, 44 high, swipe sideways; a 28 px fade on the right edge shows there are more chips. The grid starts 8 px under the row, so the empty message sits in the middle of the remaining area, not 100 px below the chips.</div>
+<div><div class="dev" id="f-aura" style="width:750px;height:323px"><div class="panel" style="left:113px;top:55px;width:520px;height:212px">
+ <div class="title"><span class="ttl">Aura Battles</span><span class="x"></span></div>
+ <div class="grid" style="grid-template-columns:1fr 1fr;justify-content:stretch">
+  <div class="srow" style="margin:0;gap:8px"><span class="plate" style="width:40px;height:40px"><i class="sp" data-sh="common" data-nm="bolt" data-box="28"></i></span><span class="nm">Battles off</span><span class="sw"><b class="st off">OFF</b></span></div>
+  <div class="srow" style="margin:0;gap:8px"><span class="plate" style="width:40px;height:40px"><i class="sp" data-sh="common" data-nm="star" data-box="28"></i></span><span class="nm">Hide aura</span><span class="sw on"><b class="st on">ON</b></span></div></div>
+ <div class="lbl">Battle camera</div>
+ <div class="sel"><span>Auto (Full)</span><i class="sp" data-sh="common" data-nm="chevDown" data-box="20"></i></div>
+ </div></div>
+ <div class="cap">750x381 Aura Battles: the two switches sit side by side (2 columns, 64 high), so Battle camera and its button show without scrolling. Tall screens keep one column.</div></div>
+</div>
+
+<h2>4. Style filter chips on one scrolling row (401x778, panel shown at 396 high)</h2>
+<div><div class="dev" id="f-style" style="width:401px;height:430px"><div class="panel" style="left:10px;top:15px;width:377px;height:396px">
+ <div class="title"><span class="ttl">Style</span><span class="x"></span></div>
+ <div style="display:flex;gap:8px;height:324px">
+  <div class="rail"><div class="tab on"><i class="sp" data-sh="snacks" data-nm="donutGolden" data-box="30"></i>Pets</div><div class="tab"><i class="sp" data-sh="common" data-nm="crown" data-box="30"></i>Hats</div><div class="tab"><i class="sp" data-sh="common" data-nm="star" data-box="30"></i>Backs</div><div class="tab"><i class="sp" data-sh="common" data-nm="heart" data-box="30"></i>Emotes</div></div>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+   <div class="chips"><span class="c on">All</span><span class="c"><i style="background:#8a93a6"></i>Common</span><span class="c"><i style="background:#2f8fe8"></i>Rare</span><span class="c"><i style="background:#9b5cff"></i>Epic</span><span class="c"><i style="background:#ffc93c"></i>Legendary</span><span class="c">Perks</span><div class="fade"></div></div>
+   <div style="flex:1;min-height:0"><div class="empty"><div class="wh" data-wheel="1" data-s="68" data-tier="basic"></div><b>No pets yet!</b><span class="note">Spin a wheel to win one.</span><span class="btn coral">Spin</span></div></div>
+  </div></div></div></div>
+ <div class="cap">One row, 44 high, swipes sideways; a 28 px fade on the right edge shows there are more chips. The empty card starts 8 px under the row (6 px chip shadow room plus 2 px gap) so the message is not 100 px below the chips.</div></div>
 
 <h2>5. Shop footer, coral primary (750x381)</h2>
-<div class="dev" style="width:750px;height:323px"><div class="panel" style="left:115px;top:13px;width:520px;height:297px"><div class="title"><span>Shop</span><span class="x">x</span></div>
- <div class="srow">Ticket Pack (Small) +100 tickets<span class="btn coral" style="margin-left:auto;width:110px">R$ 50</span></div>
- <div class="srow">Ticket Pack (Medium) +300 tickets<span class="btn coral" style="margin-left:auto;width:110px">R$ 150</span></div>
- <div style="color:var(--muted);font-size:14px;margin-top:4px">Spend tickets on prize wheels. You can earn everything by playing.</div></div></div>
-<div class="cap">Footer 11 words (was 25). Both Buy buttons coral (the primary action colour). Hero: the medium pack is marked "Best value" only if Daniel approves question 5 in the pack.</div>
+<div><div class="dev" id="f-shop" style="width:750px;height:323px"><div class="panel" style="left:113px;top:37px;width:520px;height:249px">
+ <div class="title"><span class="ttl">Shop</span><span class="x"></span></div>
+ <div class="srow"><span class="plate"><i class="sp" data-sh="common" data-nm="coin" data-box="36"></i></span><span class="tg"><div class="nm">Ticket Pack (Small)</div><div class="ds">+100 tickets</div></span><span class="btn coral" style="width:140px">Buy R$ 50</span></div>
+ <div class="srow"><span class="plate"><i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-right:-10px"></i><i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-top:6px"></i></span><span class="tg"><div class="nm">Ticket Pack (Medium)</div><div class="ds">+300 tickets</div></span><span class="btn coral" style="width:140px">Buy R$ 150</span></div>
+ <div class="note" style="margin-top:2px;text-align:center">Spend tickets on prize wheels. You can earn everything by playing.</div></div></div>
+ <div class="cap">Footer 11 words (was 25), 14 px. Both Buy buttons coral (the primary action colour). Hero: the medium pack is marked "Best value" only if Daniel approves question 5 in the pack.</div></div>
 
-<h2>No-overlap table</h2>
+<div class="legend"><h2>No-overlap table</h2>
 <table><tr><th>Screen</th><th>Regions</th><th>Intended layers</th></tr>
-<tr><td>How to Play</td><td>plate, grid; tile = art | text</td><td>none</td></tr>
-<tr><td>Wheel list</td><td>plate; cabinet = pie | name+cost; chips; buttons</td><td>rim and hub sit on the pie (one object); pips badge on a chip</td></tr>
-<tr><td>Snack Bar, Aura</td><td>plate, caption, list viewport</td><td>none</td></tr>
+<tr><td>How to Play</td><td>plate, grid; tile = art plate | text</td><td>none</td></tr>
+<tr><td>Wheel list</td><td>plate; cabinet = pie | name+cost; chips; buttons</td><td>rim, hub, sheen on the pie (one object)</td></tr>
+<tr><td>Snack Bar, Aura</td><td>plate, caption, list viewport</td><td>scroll thumb on the right edge of the viewport</td></tr>
 <tr><td>Style</td><td>rail, chip row, grid</td><td>fade on chip row edge (decor, no tap target under it)</td></tr>
 <tr><td>Shop</td><td>plate, rows, footer</td><td>none</td></tr></table>
+<h2>Audit (computed from the render)</h2><div id="audit">running...</div></div>
+
+<script>
+var SHEETS={common:[1024,512],boards:[1024,384],snake:[1024,512],balls:[1024,512],snacks:[1024,512],runner:[1024,512],racers:[1024,128]};
+var R={
+ common:{star:[0,0,128,128],crown:[640,0,128,128],coin:[640,256,128,128],heart:[768,256,128,128],bolt:[384,0,128,128],chevDown:[384,128,128,128]},
+ boards:{manRed:[0,0,128,128],stoneCoral:[256,128,128,128],discBlue:[128,128,128,128]},
+ snake:{head:[0,0,128,128]},
+ balls:{bagel:[0,0,128,128],brickCoral:[910,0,96,52],hoop:[882,130,128,96]},
+ snacks:{donut:[0,0,128,128],cookie:[130,0,128,128],cupcake:[260,0,128,128],pizza:[390,0,128,128],icecream:[520,0,128,128],donutGolden:[650,0,128,128]},
+ runner:{stand:[0,0,96,128]},
+ racers:{carCoral:[0,0,128,96]}
+};
+function sprite(el){
+ var sh=el.dataset.sh,nm=el.dataset.nm,box=+el.dataset.box,r=R[sh][nm],sz=SHEETS[sh];
+ var k=box/Math.max(r[2],r[3]);
+ el.style.width=Math.round(r[2]*k)+"px";el.style.height=Math.round(r[3]*k)+"px";
+ el.style.backgroundImage="url(../../art/games/"+sh+".png)";
+ el.style.backgroundSize=(sz[0]*k)+"px "+(sz[1]*k)+"px";
+ el.style.backgroundPosition=(-r[0]*k)+"px "+(-r[1]*k)+"px";
+ el.classList.add("sp");
+}
+function spr(sh,nm,box){return '<i class="sp" data-sh="'+sh+'" data-nm="'+nm+'" data-box="'+box+'"></i>';}
+
+/* How to Play tiles */
+var GAMES=[
+ ["Checkers","2 players","boards","manRed",0],["Mancala","2 players","boards","stoneCoral",0],["Four in a Row","2 players","boards","discBlue",0],
+ ["Snake","1 player","snake","head",1],["Bagel Tennis","2 players","balls","bagel",1],["Brick Buddies","2 players","balls","brickCoral",1],
+ ["Snack Drop","1 player","snacks","donut",1],["Basket Toss","1 player","balls","hoop",1],["Run Escape","1 player","runner","stand",1],["Mountain Racers","2 players","racers","carCoral",1]];
+function tiles(col){
+ return GAMES.map(function(g){
+  var cls="tile"+(g[4]?" arcade":"")+(col?" col":"");
+  var art='<div class="art'+(col?" s40":"")+'">'+spr(g[2],g[3],col?28:44)+'</div>';
+  if(col)return '<div class="'+cls+'">'+art+'<div class="nm">'+g[0]+'</div></div>';
+  return '<div class="'+cls+'">'+art+'<div class="tx"><div class="nm">'+g[0]+'</div><div class="sub">'+g[1]+'</div></div></div>';
+ }).join("");
+}
+document.getElementById("htp-land").innerHTML=tiles(false);
+document.getElementById("htp-port").innerHTML=tiles(true);
+
+/* snack rows */
+var SN=[["Donut","Sweet and ringed","donut",10],["Cookie","Crunchy and warm","cookie",15],["Cupcake","Topped with swirl","cupcake",20],["Pizza","A hot slice","pizza",25]];
+document.getElementById("snacks").innerHTML=SN.map(function(s){
+ return '<div class="srow" style="margin-right:12px"><span class="plate">'+spr("snacks",s[2],40)+'</span><span class="tg"><div class="nm">'+s[0]+'</div><div class="ds">'+s[1]+'</div></span><span class="btn coral">Buy '+spr("common","coin",20)+s[3]+'</span></div>';
+}).join("");
+
+/* wheels */
+var TIERS={
+ basic:{name:"Basic",cost:50,rim:"#8fb2e8",w:[[70,"#8a93a6"],[25,"#2f8fe8"],[4.5,"#9b5cff"],[.5,"#ffc93c"]]},
+ epic:{name:"Epic",cost:150,rim:"#b45cff",w:[[55,"#2f8fe8"],[33,"#9b5cff"],[10,"#ff3fb4"],[2,"#ffc93c"]]},
+ super:{name:"Super Epic",cost:400,rim:"#ffc93c",w:[[50,"#9b5cff"],[30,"#ff3fb4"],[15,"#ffc93c"],[5,"#38c8e8"]]}
+};
+function conic(w){var a=0,p=[];w.forEach(function(x){p.push(x[1]+" "+a+"% "+(a+x[0])+"%");a+=x[0];});return "conic-gradient("+p.join(",")+")";}
+function buildWheel(el){
+ var s=+el.dataset.s,t=TIERS[el.dataset.tier],wide=s>=100;
+ var rim=Math.max(5,Math.round(s*.07)),ink=3,pad=rim+ink;
+ el.style.width=s+"px";el.style.height=s+"px";
+ var h='<div class="rim" style="inset:0;background:linear-gradient(135deg,#fff,'+t.rim+' 35%,'+t.rim+' 70%,#0004);box-shadow:0 0 '+(wide?18:9)+'px '+t.rim+',0 3px 0 #0007"></div>';
+ h+='<div class="ink" style="inset:'+rim+'px;background:var(--ink)"></div>';
+ h+='<div class="pie" style="inset:'+pad+'px;background:'+conic(t.w)+'"></div>';
+ var hub=Math.round(s*.24);
+ h+='<div class="hub" style="width:'+hub+'px;height:'+hub+'px;left:'+(s-hub)/2+'px;top:'+(s-hub)/2+'px"></div>';
+ if(wide){
+  var n=16,rr=s/2-rim/2-ink/2;
+  for(var i=0;i<n;i++){var a=i/n*2*Math.PI,pg=12;
+   h+='<div class="peg" style="width:'+pg+'px;height:'+pg+'px;left:'+(s/2+Math.sin(a)*rr-pg/2)+'px;top:'+(s/2-Math.cos(a)*rr-pg/2)+'px"></div>';}
+  var acc=0,fp=[["snacks","donutGolden"],["common","crown"],["common","heart"],["common","bolt"]];
+  t.w.forEach(function(x,i){ if(x[0]>=12){
+    var mid=(acc+x[0]/2)/100*2*Math.PI,rad=s*.31,d=46;
+    h+='<div class="disc" style="width:'+d+'px;height:'+d+'px;left:'+(s/2+Math.sin(mid)*rad-d/2)+'px;top:'+(s/2-Math.cos(mid)*rad-d/2)+'px">'+spr(fp[i][0],fp[i][1],30)+'</div>';}
+   acc+=x[0];});
+ }
+ h+='<div class="sheen" style="inset:0"></div>';
+ el.innerHTML=h;
+}
+function cabinet(key,size,wide){
+ var t=TIERS[key];
+ var chips=t.w.map(function(x){return '<span class="chip"><i style="background:'+x[1]+'"></i>'+x[0]+'%</span>';}).join("");
+ var head=wide?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="nm">'+t.name+'</div><div class="cost">'+spr("common","coin",22)+t.cost+'</div></div>'
+  :'<div class="hd"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div><div class="nm">'+t.name+'</div><div class="cost">'+spr("common","coin",22)+t.cost+'</div></div></div>';
+ return '<div class="cab">'+head+'<div class="odds">'+chips+'</div><div class="acts"><span class="btn coral" style="flex:1">Spin</span><span class="btn purple" style="width:84px">Odds</span></div></div>';
+}
+["basic","epic","super"].forEach(function(k){
+ document.getElementById("wl-land").insertAdjacentHTML("beforeend",cabinet(k,68,false));
+ document.getElementById("wl-port").insertAdjacentHTML("beforeend",cabinet(k,92,false));
+ document.getElementById("wl-wide").insertAdjacentHTML("beforeend",cabinet(k,240,true));
+});
+document.querySelectorAll("[data-wheel]").forEach(buildWheel);
+document.querySelectorAll(".sp[data-sh]").forEach(sprite);
+</script>
+<script>
+/* audit: measured from the render, in design pixels */
+window.addEventListener("load",function(){
+ var out=[],bad=0;
+ function say(ok,msg){if(!ok)bad++;out.push('<span class="'+(ok?"":"bad")+'">'+(ok?"ok   ":"FAIL ")+msg+'</span>');}
+ var sheets=Object.keys(SHEETS),pend=sheets.length,fails=[];
+ sheets.forEach(function(s){var im=new Image();im.onload=function(){if(im.naturalWidth!==SHEETS[s][0]||im.naturalHeight!==SHEETS[s][1])fails.push(s+" size "+im.naturalWidth+"x"+im.naturalHeight);done();};im.onerror=function(){fails.push(s+" missing");done();};im.src="../../art/games/"+s+".png";});
+ function done(){if(--pend)return;say(!fails.length,"sprite sheets load ("+sheets.length+"): "+(fails.join(", ")||"all present"));rest();}
+ function rest(){
+  document.querySelectorAll(".dev").forEach(function(f){
+   var fr=f.getBoundingClientRect(),k=fr.width/f.offsetWidth,id=f.id;
+   function rel(e){var r=e.getBoundingClientRect();return {l:(r.left-fr.left)/k,t:(r.top-fr.top)/k,r:(r.right-fr.left)/k,b:(r.bottom-fr.top)/k,w:r.width/k,h:r.height/k};}
+   var errs=[];
+   /* text clipped */
+   f.querySelectorAll("*").forEach(function(e){
+    if(e.closest(".vp")&&e.closest(".vp")!==e&&!e.closest(".tile")&&!e.closest(".srow")){}
+    var cs=getComputedStyle(e);
+    if(e.children.length===0&&e.textContent.trim()&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)&&cs.display!=="inline")errs.push("clipped text '"+e.textContent.trim().slice(0,18)+"'");
+    if(e.children.length===0&&e.textContent.trim()&&parseFloat(cs.fontSize)<11)errs.push("text under 11 px '"+e.textContent.trim().slice(0,18)+"'");
+   });
+   /* tap targets */
+   f.querySelectorAll(".btn,.x,.tab,.c,.sel,.tile").forEach(function(e){var r=rel(e);if(r.h<43.5||r.w<43.5)errs.push("tap target "+Math.round(r.w)+"x"+Math.round(r.h)+" '"+e.textContent.trim().slice(0,10)+"'");});
+   /* siblings overlap (flow siblings only; declared layers are absolute or pseudo) */
+   f.querySelectorAll("*").forEach(function(p){
+    var kids=[].slice.call(p.children).filter(function(c){var cs=getComputedStyle(c);return cs.position!=="absolute"&&cs.display!=="none"&&!c.classList.contains("sp")||(c.classList.contains("sp")&&cs.position!=="absolute"&&false);});
+    for(var i=0;i<kids.length;i++)for(var j=i+1;j<kids.length;j++){
+     var a=rel(kids[i]),b=rel(kids[j]);
+     if(a.l<b.r-1&&b.l<a.r-1&&a.t<b.b-1&&b.t<a.b-1)errs.push("overlap "+(kids[i].className||kids[i].tagName)+" / "+(kids[j].className||kids[j].tagName));}
+   });
+   /* children outside a non-scrolling parent */
+   f.querySelectorAll(".panel *").forEach(function(e){
+    if(e.closest(".vp")&&e.closest(".vp")!==e)return;
+    if(e.closest(".chips")&&!e.classList.contains("chips"))return;
+    if(getComputedStyle(e).position==="absolute"&&!e.classList.contains("fade")&&!e.classList.contains("scroll")&&!e.closest(".wh")&&!e.closest(".chips"))return;
+    var panel=e.closest(".panel"),pr=rel(panel),r=rel(e);
+    if(r.r>pr.r-3||r.b>pr.b-3||r.l<pr.l+3||r.t<pr.t+3)errs.push("outside panel: "+(e.className||e.tagName));
+   });
+   var seen={},uniq=errs.filter(function(x){if(seen[x])return false;seen[x]=1;return true;});
+   say(!uniq.length,id+" ("+Math.round(f.offsetWidth)+"x"+Math.round(f.offsetHeight)+"): "+(uniq.slice(0,6).join("; ")||"no clipped text, no tap target under 44, no undeclared overlap"));
+  });
+  /* pack numbers */
+  var t=document.querySelector("#htp-land .tile").getBoundingClientRect(),a=document.querySelector("#htp-land .art").getBoundingClientRect(),sp=document.querySelector("#htp-land .art .sp").getBoundingClientRect();
+  say(Math.round(t.width)===160&&Math.round(t.height)===84,"How to Play tile 160x84: "+Math.round(t.width)+"x"+Math.round(t.height));
+  say(Math.round(a.width)===56&&(a.width-sp.width)/2>=6&&(a.height-sp.height)/2>=6,"art plate 56, sprite "+Math.round(sp.width)+"x"+Math.round(sp.height)+" (padding "+((a.width-sp.width)/2).toFixed(1)+"/"+((a.height-sp.height)/2).toFixed(1)+")");
+  var ap=document.querySelector("#htp-port .art"),as=document.querySelector("#htp-port .art .sp").getBoundingClientRect();
+  say(Math.round(ap.getBoundingClientRect().width)===40&&(40-as.width)/2>=6,"narrow art plate 40, sprite "+Math.round(as.width)+"x"+Math.round(as.height));
+  var vl=document.querySelector("#f-htp-land .vp"),vp=document.querySelector("#f-htp-port .vp");
+  say(vl.offsetHeight===2*84+8&&vp.offsetHeight===5*84+4*8,"viewports: land "+vl.offsetHeight+" (2 rows), portrait "+vp.offsetHeight+" (5 rows)");
+  var sv=document.querySelector("#f-snack .vp");say(sv.offsetHeight===2*72-8,"Snack Bar viewport "+sv.offsetHeight+" = 2 x 72 - 8");
+  var w=document.querySelectorAll("#wl-land .wh"),w2=document.querySelectorAll("#wl-port .wh"),w3=document.querySelectorAll("#wl-wide .wh");
+  say(w[0].offsetWidth===68&&w2[0].offsetWidth===92&&w3[0].offsetWidth===240,"pie sizes "+w[0].offsetWidth+" / "+w2[0].offsetWidth+" / "+w3[0].offsetWidth);
+  say(!document.querySelector("#wl-land .peg,#wl-port .peg")&&document.querySelectorAll("#wl-wide .peg").length>0,"pegs only on the 240 wheel");
+  var ch=document.querySelector("#f-style .chips").getBoundingClientRect(),em=document.querySelector("#f-style .empty").getBoundingClientRect();
+  say(Math.round(ch.height)>=44&&em.top-ch.bottom<=24,"chip row "+Math.round(ch.height)+" high; gap to empty card "+Math.round(em.top-ch.bottom)+" px (max 24)");
+  var ft=document.querySelector("#f-shop .note").textContent.trim().split(/\s+/).length;say(ft<12,"Shop footer "+ft+" words");
+  document.getElementById("audit").innerHTML=out.join("<br>");document.getElementById("audit").dataset.bad=bad;
+ }
+});
+</script>
 </body></html>

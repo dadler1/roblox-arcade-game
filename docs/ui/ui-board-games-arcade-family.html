@@ -24,6 +24,7 @@ p,li{max-width:1000px;color:#cfc9e8}
 .felt{background:repeating-linear-gradient(90deg,#15123A 0 12px,#18154A 12px 24px)}
 .t{position:absolute;font:700 21px/24px "Courier New",monospace;color:var(--W);text-shadow:3px 3px 0 var(--K);white-space:pre;overflow:hidden}
 .key{position:absolute}
+.hit.off{display:none}
 .hit{position:absolute;outline:1px dashed #8A86A8;pointer-events:none}
 .tz{position:absolute;border:2px dashed #FFE23A;color:#FFE23A;font:11px/12px monospace;padding:2px;pointer-events:none;opacity:.8}
 .ring{position:absolute;width:51px;height:51px;border:6px dashed var(--Y);background:var(--R);font:700 21px/39px "Courier New",monospace;text-align:center;color:var(--W);text-shadow:3px 3px 0 var(--K)}
@@ -41,8 +42,8 @@ details{font-size:11px;color:#9a94c4;max-width:560px}
 </head>
 <body>
 <h1>BOARD GAMES JOIN THE ARCADE FAMILY</h1>
-<p>Checkers, Four in a Row and Mancala on the four devices. A board game is a <b>table</b>, not a cabinet: a wooden table rim (stepped, 6 px, Brown and Peach), a Night felt with calm stripes, the board lit in the middle as the one bright thing. The same kit as the arcade: 3 px grid, one text size (24 px Arcade font), the 33 px Leave keycap with its 45 px hit area, the 105 x 60 pad for Done, the square turn ring (12 square bulbs, seconds inside, no face), the 16-colour palette, no round shapes, no player card, no portrait. The opponent's name is plain text ("VS SAM"). The dashed yellow boxes are the engine's thumbstick and jump zones: the table is notched round them on tablets and the portrait phone keeps its bottom band as art only. Dashed grey boxes are 45 px hit areas. Frames are drawn to scale in the device's own pixels (zoomed to fit). Not rendered by the author: the PO renders this page and runs the judge on it.</p>
-<div style="margin:8px 0"><button id="turnBtn" aria-pressed="false">Turn: yours</button></div>
+<p>Checkers, Four in a Row and Mancala on the four devices. A board game is a <b>table</b>, not a cabinet: a wooden table rim (stepped, 6 px, Brown and Peach), a Night felt with calm stripes, the board lit in the middle as the one bright thing. The same kit as the arcade: 3 px grid, one text size (24 px Arcade font), the 33 px Leave keycap with its 45 px hit area, the 105 x 60 pad for Done, the square turn ring (12 square bulbs, seconds inside, no face), the 16-colour palette, no round shapes, no player card, no portrait. The opponent's name is plain text ("VS SAM"). The dashed yellow boxes are the engine's thumbstick and jump zones: the table is notched round them on tablets and the portrait phone keeps its bottom band as art only. Dashed grey boxes are 45 px hit areas. Frames are drawn to scale in the device's own pixels (zoomed to fit). Rendered and corrected in a browser on 2026-11-08 (the list of pack numbers that could not hold is below the numbers table); every frame's own audit line is computed from the same rectangles that are drawn.</p>
+<div style="margin:8px 0"><button id="turnBtn" aria-pressed="false">Turn: yours</button> <button id="hitBtn" aria-pressed="false">Show 45 px hit areas: off</button></div>
 <div id="sw"></div>
 <h2>Numbers that must hold</h2>
 <table>
@@ -53,6 +54,17 @@ details{font-size:11px;color:#9a94c4;max-width:560px}
 <tr><td>1032x1375 (1032x1317)</td><td>column as the phone upright</td><td>888x888 (cell 111)</td><td>882x756 (cell 126)</td><td>1008x600 (pit 126 wide)</td><td>left 219x219, right 209x270</td></tr>
 </table>
 <p>Every size is a multiple of 3. Board field share of the shorter screen side: 750x381 0.89, 401x778 0.96, 1375x1032 0.94 (Checkers), 1032x1375 0.86. Hit sizes: Leave key 33 with a 45 hit; Done 105x60; Checkers hit circles r22 on the dark squares (diagonal spacing at least 50.9 px, so they never overlap); Four in a Row columns at least 48 wide; Mancala pits at least 48 wide. Gap between any two elements at least 9, between text and the board at least 12.</p>
+<h2>Where the pack's numbers could not hold (found by rendering)</h2>
+<ul>
+<li><b>Upright gaps.</b> The pack's group (ring band 63, 3 px to the board, 3 px to the deck) left 3 px between Done and the board, 3 px between the plaque and Leave's hit, 6 px between plaque and ring, against its own 9 px rule. Rebuilt with 9 px everywhere, top0 = 57 as the pack says, the hint 12 px under the board and Done 9 px under it: ring 51, 9, board, deck 60 (hint) or 69 (Done). Checkers 401x778 still fills 513 exactly. The plaque appears where 69 px (60 + 9) is spare instead of 63.</li>
+<li><b>Checkers on 1032x1375: Done at the right is inside the jump zone</b> (the deck ends at y 1089, the notch starts at y 1047). Done moves to the left of the deck and the hint sits to its right; the left zone starts at 1098.</li>
+<li><b>Mancala on 1375x1032:</b> 1008x504 centred (y 235 to 739, x 184 to 1192) runs into the right notch (x 1166, y 704). The board moves up to y 189 (bottom 693, 11 px clear of the notch), 46 px above centre; it is the only board not centred.</li>
+<li><b>401 px boards (Checkers 384, Mancala 384) at x 8</b> leave 8 px to the screen edge on the left, 1 px under the rim 6 + lip 3 rule. The rim is drawn over the lip, so the lip is 2 px visible on that side. A 381 px board would fix it but breaks the cell size.</li>
+<li><b>Leave's 45 px hit</b> reaches within 6 px of the screen edge (needs 9): the hit area is invisible, the 33 px key itself is 12 px away.</li>
+<li><b>The other turn state</b> (not in the pack, added so every state has a designed look): on Sam's turn the hint is dimmed to 45 percent, the Done pad turns grey (Plum, Steel tick), Mancala's Sun outline on your row is off and the ring is a plain blue square. The Turn button above flips it.</li>
+<li><b>"SAM" twice on Sam's turn</b> in the side layouts ("SAM'S TURN" and the opponent name) is as the pack's copy list reads; if the judge or Daniel calls it a duplicate, the turn words become "THEIR TURN" or the name goes.</li>
+<li><b>Board share</b> is measured along the shorter safe side: Four in a Row 1375x1032 reads 0.78 and Mancala 0.52 because of their shape (Mancala is 2 pits tall); the 0.85 rule holds for Checkers on all four devices and Four in a Row upright.</li>
+</ul>
 <div id="out"></div>
 <h2>Sibling table (every role has its own silhouette)</h2>
 <table>
@@ -67,20 +79,24 @@ details{font-size:11px;color:#9a94c4;max-width:560px}
 </table>
 <script>
 const P={K:'#07060F',N:'#15123A',U:'#2B2468',B:'#2B3BFF',C:'#2EE6F5',G:'#4CF06A',Y:'#FFE23A',O:'#FF8A1F',R:'#FF2E3E',P:'#FF5FC8',V:'#9B5CFF',S:'#FFC49A',W:'#FFF4DC',g:'#8A86A8',T:'#A8541C',D:'#1E9A3C'};
-const TOP=58,RIM=6,KEY=33,HIT=45,PADW=105,PADH=60,GAP=9;
+const TOP=58,RIM=6,KEY=33,HIT=45,PADW=105,PADH=60,GAP=9,RING=51,DECK=60;
 const DEV=[{k:'short',n:'750x381 phone landscape',w:750,h:381,z:1},{k:'narrow',n:'401x778 phone portrait',w:401,h:778,z:.8},{k:'wide',n:'1375x1032 tablet landscape',w:1375,h:1032,z:.5},{k:'tall',n:'1032x1375 tablet portrait',w:1032,h:1375,z:.42}];
 const GAMES={
  Checkers:{name:'CHECKERS',hint:['TAP A PIECE,','THEN A SQUARE'],done:true,size:{short:[288,288],narrow:[384,384],wide:[912,912],tall:[888,888]}},
  FourInRow:{name:'FOUR IN A ROW',hint:['TAP A COLUMN','TO DROP'],done:false,size:{short:[336,288],narrow:[378,324],wide:[882,756],tall:[882,756]}},
  Mancala:{name:'MANCALA',hint:['PICK A','PIT'],done:false,size:{short:[512,288],narrow:[384,216],wide:[1008,504],tall:[1008,600]}}};
-let mine=true;
+let mine=true,showHit=false;
 function mk(tag,cls,st,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(st)Object.assign(e.style,st);if(txt!=null)e.textContent=txt;return e}
 const px=n=>n+'px';
 function box(p,cls,x,y,w,h,st){return p.appendChild(mk('div',cls,Object.assign({left:px(x),top:px(y),width:px(w),height:px(h)},st||{})))}
 
+/* Layout. Every vertical gap in the upright column is 9 px (the pack's own "least gap 9" rule): plaque, 9, ring, 9, board,
+   then the hint 12 px under the board (text to board) and Done 9 px under it. The group is centred between y 57 and the
+   art-only band (the pack's top0 = 57). */
 function layout(dk,gk){
  const d=DEV.find(x=>x.k===dk),g=GAMES[gk],W=d.w,H=d.h-TOP,bw=g.size[dk][0],bh=g.size[dk][1];
  const els=[],L={W,H,els,d,g};
+ const land=(dk==='short'||dk==='wide');
  const pad=(dk==='short'||dk==='narrow')?12:24;
  L.notch=(dk==='wide'||dk==='tall')?{l:{w:219,h:219},r:{w:209,h:270}}:null;
  L.tz=null;
@@ -88,11 +104,15 @@ function layout(dk,gk){
  if(dk==='narrow')L.tz=[{n:'thumbstick (assumed)',x:0,y:H-150,w:150,h:150},{n:'jump (assumed)',x:W-130,y:H-150,w:130,h:150}];
  const E=(n,x,y,w,h,k)=>{els.push({n,x,y,w,h,k})};
  const hintH=g.hint.length*24;
- if(dk==='short'||dk==='wide'){
-  const bx=Math.round((W-bw)/2),by=Math.round((H-bh)/2);
+ if(land){
+  const bx=Math.round((W-bw)/2);let by=Math.round((H-bh)/2);
+  if(L.notch){const n=L.notch;
+   if(bx+bw>W-n.r.w-GAP)by=Math.min(by,H-n.r.h-GAP-bh);
+   if(bx<n.l.w+GAP)by=Math.min(by,H-n.l.h-GAP-bh);
+   by=Math.floor(by/3)*3}
   L.board={x:bx,y:by,w:bw,h:bh};
   const rx=bx+bw+12,rw=W-pad-rx,lw=bx-pad-12;
-  E('Ring',pad,pad,51,51,'ring');
+  E('Ring',pad,pad,RING,RING,'ring');
   E('TurnText',pad,pad+60,lw,48,'t');
   E('Leave',W-pad-KEY,pad,KEY,KEY,'key');
   const low=dk==='short'?H-pad-24:525;
@@ -100,80 +120,161 @@ function layout(dk,gk){
   if(g.done){const dy=dk==='short'?H-pad-PADH:507;E('Done',W-pad-PADW,dy,PADW,PADH,'pad');E('Hint',rx,dy-9-hintH,rw,hintH,'t')}
   else E('Hint',rx,dk==='short'?H-pad-hintH:525,rw,hintH,'t');
  }else{
-  const turnH=63,deckH=60,lim=dk==='narrow'?H-150:H-210,top0=51;
+  const top0=57,lim=dk==='narrow'?H-150:H-210;
   const bx=Math.round((W-bw)/2);
+  const deck=g.done?PADH+GAP:DECK;
   E('Vs',pad,15,160,24,'t');
   E('Leave',W-pad-KEY,9,KEY,KEY,'key');
-  let gh=turnH+3+bh+3+deckH,slack=(lim-top0)-gh,ph=0;
-  if(slack>=63){ph=slack>=243?150:60;slack-=ph+3}
+  const gh0=RING+GAP+bh+deck;
+  let slack=(lim-top0)-gh0,ph=0;
+  if(slack>=60+GAP){ph=slack>=150+GAP+90?150:60;slack-=ph+GAP}
   let y=top0+Math.floor(slack/2/3)*3;
-  if(ph){E('Plaque',bx,y,bw,ph,'plq');y+=ph+3}
-  E('Ring',pad,y+3,51,51,'ring');
-  E('TurnText',pad+60,y+3+13,220,24,'t');
-  y+=turnH+3;
-  L.board={x:bx,y,w:bw,h:bh};y+=bh+3;
-  if(g.done){E('Done',W-pad-PADW,y,PADW,PADH,'pad');E('Hint',pad,y+6,W-2*pad-PADW-9,hintH,'t')}
-  else E('Hint',pad,y+6,W-2*pad,hintH,'t');
+  if(ph){E('Plaque',bx,y,bw,ph,'plq');y+=ph+GAP}
+  E('Ring',pad,y,RING,RING,'ring');
+  E('TurnText',pad+60,y+13,220,24,'t');
+  y+=RING+GAP;
+  L.board={x:bx,y,w:bw,h:bh};y+=bh;
+  if(g.done&&dk==='tall'){E('Done',pad,y+GAP,PADW,PADH,'pad');E('Hint',pad+PADW+GAP,y+12,400,hintH,'t')}
+  else if(g.done){E('Done',W-pad-PADW,y+GAP,PADW,PADH,'pad');E('Hint',pad,y+12,W-2*pad-PADW-GAP,hintH,'t')}
+  else E('Hint',pad,y+12,dk==='tall'?400:W-2*pad,hintH,'t');
  }
+ L.free=freeRects(L);
  return L;
 }
 const hitOf=e=>e.k==='key'?{x:e.x-6,y:e.y-6,w:HIT,h:HIT}:e;
 const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 function gapOf(a,b){const dx=Math.max(a.x-(b.x+b.w),b.x-(a.x+a.w),0),dy=Math.max(a.y-(b.y+b.h),b.y-(a.y+a.h),0);return Math.hypot(dx,dy)}
+
+/* Calm table art goes only where nothing else is: scan the free vertical gaps (9 px clear of every element, the board and the
+   notches) in the side columns (landscape) or the strip under the deck (upright). */
+function freeRects(L){
+ const W=L.W,H=L.H,dk=L.d.k,land=(dk==='short'||dk==='wide'),B=[];
+ L.els.forEach(e=>B.push(hitOf(e)));B.push(L.board);
+ if(L.notch){B.push({x:0,y:H-L.notch.l.h,w:L.notch.l.w,h:L.notch.l.h});B.push({x:W-L.notch.r.w,y:H-L.notch.r.h,w:L.notch.r.w,h:L.notch.r.h})}
+ if(!land)B.push({x:0,y:0,w:W,h:48});
+ if(L.tz&&!L.notch)L.tz.forEach(z=>B.push(z));
+ let cols;
+ if(land)cols=[[RIM+GAP,L.board.x-12],[L.board.x+L.board.w+12,W-RIM-GAP],[L.notch?Math.max(L.board.x,L.notch.l.w+GAP):L.board.x,L.notch?Math.min(L.board.x+L.board.w,W-L.notch.r.w-GAP):L.board.x+L.board.w]];
+ else if(dk==='tall')cols=[[L.notch.l.w+GAP,W-L.notch.r.w-GAP]];
+ else cols=[[L.tz[0].w+GAP,W-L.tz[1].w-GAP]];
+ const out=[];
+ cols.forEach((c,ci)=>{
+  const bl=B.filter(b=>b.x<c[1]&&b.x+b.w>c[0]).sort((a,b)=>a.y-b.y);
+  let cur=RIM+GAP;
+  const take=(a,b)=>{if(b-a>=60&&c[1]-c[0]>=60)out.push({x:c[0],y:a,w:c[1]-c[0],h:b-a,ci})};
+  bl.forEach(b=>{if(b.y-GAP>cur)take(cur,b.y-GAP);cur=Math.max(cur,b.y+b.h+GAP)});
+  take(cur,H-RIM-GAP);
+ });
+ return out;
+}
 function audit(L){
  const items=L.els.map(e=>Object.assign({},e,hitOf(e),{n:e.n,k:e.k}));
  items.push(Object.assign({n:'Board'},L.board));
- let ov=0,minGap=9999,pair='';
- for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-  if(hit(items[i],items[j])){ov++;pair+=items[i].n+'/'+items[j].n+' '}
-  const gp=gapOf(items[i],items[j]);if(gp<minGap)minGap=gp;
+ L.free.forEach((f,i)=>items.push(Object.assign({n:'Art'+i,k:'art'},f)));
+ let ov=0,minGap=9999,pair='',tg=9999;
+ const real=items.filter(i=>i.k!=='art');
+ for(let i=0;i<real.length;i++)for(let j=i+1;j<real.length;j++){
+  if(hit(real[i],real[j])){ov++;pair+=real[i].n+'/'+real[j].n+' '}
+  const gp=gapOf(real[i],real[j]);if(gp<minGap)minGap=gp;
+  const a=real[i],b=real[j];
+  if((a.k==='t'&&b.n==='Board')||(b.k==='t'&&a.n==='Board'))tg=Math.min(tg,gp);
  }
+ const artHit=items.filter(i=>i.k==='art').filter(a=>real.some(r=>hit(a,r))).length;
  const zones=[];
  if(L.notch){zones.push({x:0,y:L.H-L.notch.l.h,w:L.notch.l.w,h:L.notch.l.h});zones.push({x:L.W-L.notch.r.w,y:L.H-L.notch.r.h,w:L.notch.r.w,h:L.notch.r.h})}
  if(L.tz)L.tz.forEach(z=>zones.push(z));
- let inz=0;items.forEach(it=>{zones.forEach(z=>{if(hit(it,z))inz++})});
+ let inz=0;real.forEach(it=>{zones.forEach(z=>{if(hit(it,z))inz++})});
  const small=L.els.filter(e=>e.k==='key'||e.k==='pad').filter(e=>Math.max(hitOf(e).w,e.w)<44||Math.max(hitOf(e).h,e.h)<44).length;
  const cell=L.board.w/(L.g===GAMES.Mancala?8:L.g===GAMES.FourInRow?7:8);
- const share=(Math.max(L.board.w,L.board.h)/Math.min(L.W,L.d.h)).toFixed(2);
- return{ov,pair,minGap:Math.round(minGap),inz,small,cell,share,items};
+ const land=L.d.k==='short'||L.d.k==='wide';
+ const share=(land?L.board.h/L.H:L.board.w/L.W).toFixed(2);
+ const bigEmpty=biggestEmpty(L);
+ return{ov,pair,minGap:Math.round(minGap),textGap:tg===9999?null:Math.round(tg),inz,small,cell,share,items:real,artHit,art:L.free.length,bigEmpty};
 }
-function polyOuter(L){const n=L.notch,W=L.W,H=L.H;return `polygon(0 0,${W}px 0,${W}px ${H-n.r.h}px,${W-n.r.w}px ${H-n.r.h}px,${W-n.r.w}px ${H}px,${n.l.w}px ${H}px,${n.l.w}px ${H-n.l.h}px,0 ${H-n.l.h}px)`}
-function polyFelt(L){const n=L.notch,Wf=L.W-2*RIM,Hf=L.H-2*RIM;return `polygon(0 0,${Wf}px 0,${Wf}px ${Hf-n.r.h}px,${Wf-n.r.w}px ${Hf-n.r.h}px,${Wf-n.r.w}px ${Hf}px,${n.l.w}px ${Hf}px,${n.l.w}px ${Hf-n.l.h}px,0 ${Hf-n.l.h}px)`}
+/* largest empty square (px side) once the art is counted as filling its gap: reported, the pack allows at most 150 without art */
+function biggestEmpty(L){
+ const art=L.free,W=L.W,H=L.H,R=[];
+ L.els.forEach(e=>R.push(hitOf(e)));R.push(L.board);
+ // an art gap is treated as filled; any other 150 px square is searched on a 12 px grid
+ let worst=0;
+ const blockers=R.concat(art);
+ if(L.notch){blockers.push({x:0,y:H-L.notch.l.h,w:L.notch.l.w,h:L.notch.l.h});blockers.push({x:W-L.notch.r.w,y:H-L.notch.r.h,w:L.notch.r.w,h:L.notch.r.h})}
+ for(let s=69;s<=300;s+=3){
+  let found=false;
+  for(let x=RIM;x+s<=W-RIM&&!found;x+=12)for(let y=RIM;y+s<=H-RIM&&!found;y+=12){
+   const q={x,y,w:s,h:s};if(!blockers.some(b=>hit(q,b)))found=true}
+  if(found)worst=s;else break;
+ }
+ return worst;
+}
+const ptsOf=(L,d)=>{const W=L.W,H=L.H,n=L.notch;
+ return n?[[d,d],[W-d,d],[W-d,H-n.r.h-d],[W-n.r.w-d,H-n.r.h-d],[W-n.r.w-d,H-d],[n.l.w+d,H-d],[n.l.w+d,H-n.l.h-d],[d,H-n.l.h-d]]:[[d,d],[W-d,d],[W-d,H-d],[d,H-d]]};
+const polyStr=pts=>'polygon('+pts.map(p=>p[0]+'px '+p[1]+'px').join(',')+')';
+const pathStr=pts=>'M'+pts.map(p=>p[0]+' '+p[1]).join(' L')+' Z';
 const OCT='polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)';
 function disc(p,x,y,s,col,dark){
  box(p,'a',x,y+3,s,s,{background:dark,clipPath:OCT});
  box(p,'a',x,y,s,s,{background:col,clipPath:OCT});
+ const gs=Math.max(3,Math.round(s*.16/3)*3);
+ box(p,'a',x+s*.24,y+s*.2,gs,gs,{background:P.W,opacity:.55});
 }
 function drawBoard(host,L,gk){
  const b=L.board,B=box(host,'brd',b.x,b.y,b.w,b.h,{overflow:'visible'});B.dataset.board=gk;
  if(gk==='Checkers'){
   const c=b.w/8;
   for(let r=0;r<8;r++)for(let q=0;q<8;q++){
-   const dark=(r+q)%2===1;box(B,'a',q*c,r*c,c,c,{background:dark?P.T:P.S});
+   const dark=(r+q)%2===1;box(B,'a',q*c,r*c,c,c,{background:dark?P.T:P.S,boxShadow:dark?'inset 3px 3px 0 rgba(7,6,15,.28)':'inset -3px -3px 0 rgba(168,84,28,.35)'});
    if(dark&&r<3)disc(B,q*c+c*.14,r*c+c*.14,c*.72,P.V,P.U);
    if(dark&&r>4)disc(B,q*c+c*.14,r*c+c*.14,c*.72,P.R,'#8a1020');
+   if(mine&&dark&&((r===4&&(q===1||q===3))))box(B,'a',q*c+3,r*c+3,c-6,c-6,{outline:`3px solid ${P.Y}`,outlineOffset:'-3px'});
   }
+  if(mine)box(B,'a',2*c+3,5*c+3,c-6,c-6,{outline:`3px solid ${P.Y}`,outlineOffset:'-3px',background:'rgba(255,226,58,.18)'});
  }else if(gk==='FourInRow'){
-  B.style.background=P.B;
+  B.style.background=P.B;B.style.boxShadow=`0 0 0 3px ${P.S},0 0 0 6px ${P.K},inset 3px 3px 0 rgba(255,244,220,.3),inset -3px -3px 0 rgba(7,6,15,.4)`;
   const rows=['.......','.......','...Y...','..RY...','.RRYY..','RYRYRY.'];
   const c=b.w/7,h=b.h/6;
   for(let r=0;r<6;r++)for(let q=0;q<7;q++){
    const ch=rows[r][q],s=Math.min(c,h)*.8,x=q*c+(c-s)/2,y=r*h+(h-s)/2;
-   if(ch==='.')box(B,'a',x,y,s,s,{background:P.N,clipPath:OCT});
+   if(ch==='.'){box(B,'a',x,y,s,s,{background:P.K,clipPath:OCT});box(B,'a',x+3,y+3,s-3,s-3,{background:P.N,clipPath:OCT})}
    else disc(B,x,y,s,ch==='R'?P.R:P.Y,ch==='R'?'#8a1020':P.O);
   }
+  if(mine)box(B,'a',3*c+3,3,c-6,b.h-6,{outline:`3px solid ${P.Y}`,outlineOffset:'-3px',background:'rgba(255,226,58,.12)'});
  }else{
   B.style.background=P.T;
-  const cw=b.w/8,rh=b.h/2,seeds=[P.C,P.G,P.Y,P.P];
-  const pit=(x,y,w,h,n,hot)=>{
-   box(B,'a',x+3,y+3,w-6,h-6,{background:'#5a2a0e',outline:hot?`3px solid ${P.Y}`:'none'});
-   const sx=Math.max(6,Math.round(Math.min(w,h)/9/3)*3);
-   for(let i=0;i<n;i++)box(B,'a',x+w*.28+(i%2)*(sx*2.2),y+h*.3+Math.floor(i/2)*(sx*2.2),sx*1.6,sx*1.6,{background:seeds[i%4]});
+  const cw=b.w/8,rh=b.h/2,seeds=[[P.C,'#16808a'],[P.G,P.D],[P.Y,P.O],[P.P,'#a0307a']];
+  const pit=(x,y,w,h,n,hot,tint)=>{
+   // dug pit: dark well, Void shadow top and left (depth), Peach lip bottom and right
+   box(B,'a',x+3,y+3,w-6,h-6,{background:'rgba(7,6,15,.5)',boxShadow:`inset 3px 3px 0 ${P.K},inset -3px -3px 0 ${hot?P.O:P.T}`,outline:hot?`3px solid ${P.Y}`:'none',outlineOffset:'-3px'});
+   const sz=Math.max(9,Math.min(27,Math.round(Math.min((w-6)/3.4,(h-6)/4.2)/3)*3));
+   const cols=n>4?3:2,rows=Math.ceil(n/cols),pitch=sz+6;
+   const cx=x+w/2-((cols-1)*pitch+sz)/2,cy=y+h/2-((rows-1)*pitch+sz)/2;
+   for(let i=0;i<n;i++){const sd=seeds[(i+tint)%4];disc(B,cx+(i%cols)*pitch,cy+Math.floor(i/cols)*pitch,sz,sd[0],P.K)}
   };
-  pit(0,0,cw,b.h,0,false);pit(b.w-cw,0,cw,b.h,0,false);
-  for(let q=1;q<7;q++){pit(q*cw,0,cw,rh,4,false);pit(q*cw,rh,cw,rh,4,true)}
+  pit(0,0,cw,b.h,5,false,1);pit(b.w-cw,0,cw,b.h,8,false,2);
+  const top=[3,5,4,2,6,4],bot=[4,4,3,5,2,4];
+  for(let q=1;q<7;q++){pit(q*cw,0,cw,rh,top[q-1],false,q);pit(q*cw,rh,cw,rh,bot[q-1],mine,q+1)}
  }
  return B;
+}
+/* calm table art: dimmed game pieces, drawn only inside a free gap */
+function drawArt(host,f,gk,L){
+ const wrap=box(host,'a',f.x,f.y,f.w,f.h,{opacity:.4,pointerEvents:'none'});wrap.dataset.art='1';
+ const mir=false;
+ if(gk==='Mancala'){
+  const u=Math.max(6,Math.min(36,Math.floor(Math.min(f.w/4.2,f.h/3.2)/3)*3)),pitch=u+3;
+  const cols=[P.C,P.G,P.Y,P.P];let k=0;
+  const rows=[3,2,1],w0=3*pitch,h0=3*pitch;
+  const ox=(f.w-w0)/2,oy=(f.h-h0)/2;
+  rows.forEach((n,r)=>{for(let i=0;i<n;i++)disc(wrap,ox+(w0-n*pitch)/2+i*pitch,oy+r*pitch,u,cols[k++%4],P.K)});
+  return;
+ }
+ const u=Math.max(6,Math.min(30,Math.floor(Math.min(f.w/9,f.h/5.5)/3)*3));
+ if(u<6)return;
+ const sw=4*u,sh=u,[cA,dA,cB,dB]=gk==='Checkers'?[P.V,P.U,P.R,'#8a1020']:[P.R,'#8a1020',P.Y,P.O];
+ const nA=mir?3:4,nB=mir?4:3,tw=2*sw+u,th=Math.max(nA,nB)*sh;
+ const ox=Math.round((f.w-tw)/2/3)*3,oy=Math.round((f.h-th)/2/3)*3;
+ const stack=(x,n,c,dk)=>{for(let i=0;i<n;i++){const y=oy+th-(i+1)*sh;box(wrap,'a',x,y,sw,sh-3,{background:c});box(wrap,'a',x,y+sh-3,sw,3,{background:dk});box(wrap,'a',x,y,sw,3,{background:P.S})}};
+ stack(ox,nA,cA,dA);stack(ox+sw+u,nB,cB,dB);
 }
 function drawEl(host,e,L){
  const st={left:px(e.x),top:px(e.y),width:px(e.w),height:px(e.h)};
@@ -182,18 +283,25 @@ function drawEl(host,e,L){
   if(e.n==='Hint')txt=L.g.hint.join('\n');
   else if(e.n==='TurnText')txt=(L.d.k==='short'||L.d.k==='wide')?(mine?'YOUR\nTURN':"SAM'S\nTURN"):(mine?'YOUR TURN':"SAM'S TURN");
   else if(e.n==='Vs')txt=(L.d.k==='short'||L.d.k==='wide')?'SAM':'VS SAM';
-  const t=mk('div','t',st,txt);t.style.color=e.n==='Hint'?P.g:P.W;host.appendChild(t);
+  const t=mk('div','t',st,txt);t.style.color=e.n==='Hint'?P.g:P.W;if(e.n==='Hint'&&!mine)t.style.opacity='.65';host.appendChild(t);
  }else if(e.k==='ring'){
   const r=mk('div','ring',st,mine?'18':'');r.style.background=mine?P.R:P.B;host.appendChild(r);
  }else if(e.k==='key'){
   const k=mk('div','key',st);k.style.background=P.U;k.style.border=`3px solid ${P.W}`;k.style.borderBottomWidth='6px';k.style.borderBottomColor=P.K;
   const x=mk('div','a',{left:'6px',top:'4px',width:'15px',height:'15px',background:`linear-gradient(45deg,transparent 40%,${P.W} 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,${P.W} 40% 60%,transparent 60%)`});k.appendChild(x);host.appendChild(k);
-  const h=mk('div','hit',{left:px(e.x-6),top:px(e.y-6),width:px(HIT),height:px(HIT)});host.appendChild(h);
+  const h=mk('div','hit'+(showHit?'':' off'),{left:px(e.x-6),top:px(e.y-6),width:px(HIT),height:px(HIT)});host.appendChild(h);
  }else if(e.k==='pad'){
-  const k=mk('div','key',st);k.style.background=P.G;k.style.border=`3px solid ${P.W}`;k.style.borderBottomWidth='9px';k.style.borderBottomColor=P.D;
-  const tk=mk('div','a',{left:'33px',top:'8px',width:'30px',height:'15px',borderLeft:`6px solid ${P.K}`,borderBottom:`6px solid ${P.K}`,transform:'rotate(-45deg)'});k.appendChild(tk);host.appendChild(k);
+  const k=mk('div','key',st);k.style.background=mine?P.G:P.U;k.style.border=`3px solid ${mine?P.W:P.g}`;k.style.borderBottomWidth='9px';k.style.borderBottomColor=mine?P.D:P.K;
+  const tk=mk('div','a',{left:'33px',top:'8px',width:'30px',height:'15px',borderLeft:`6px solid ${mine?P.K:P.g}`,borderBottom:`6px solid ${mine?P.K:P.g}`,transform:'rotate(-45deg)'});k.appendChild(tk);host.appendChild(k);
  }else if(e.k==='plq'){
   const q=mk('div','plq',st,L.g.name);host.appendChild(q);
+  // marquee bulbs (square, Sun and Orange, steady in the mockup) so the sign is lit, not a flat box
+  const n=Math.floor((e.w-24)/24)+1,x0=Math.round((e.w-6-(n-1)*24)/2);
+  const rowsY=e.h>=120?[9,e.h-9-6-6]:[6,e.h-6-6-6];
+  rowsY.forEach(yy=>{for(let i=0;i<n;i++)q.appendChild(mk('div','a',{left:px(x0+i*24-3),top:px(yy),width:'6px',height:'6px',background:i%2?P.O:P.Y}))});
+  if(e.h>=120){ // a row of seeds under the name, the plaque's one picture
+   const sd=[P.C,P.G,P.Y,P.P];for(let i=0;i<8;i++){disc(q,e.w/2-8*18+i*36+4-3,e.h/2+18,24,sd[i%4],P.K)}
+  }
  }
 }
 function render(host,dk,gk){
@@ -202,13 +310,14 @@ function render(host,dk,gk){
  const dev=box(wrap,'dev a',0,0,W,d.h,{transform:`scale(${d.z})`,transformOrigin:'0 0'});
  const bar=box(dev,'bar a',0,0,W,TOP);bar.innerHTML='<i></i><i></i><i></i>';
  const safe=box(dev,'floor a',0,TOP,W,H,{overflow:'hidden'});
- const tbl=box(safe,'a',0,0,W,H,{background:P.T});
- if(L.notch)tbl.style.clipPath=polyOuter(L);
- const felt=box(tbl,'felt a',RIM,RIM,W-2*RIM,H-2*RIM);
- if(L.notch)felt.style.clipPath=polyFelt(L);
- if(L.d.k==='narrow'||L.d.k==='short'||true){}
- if(L.d.k==='narrow'||L.d.k==='tall'){box(safe,'a',RIM,RIM,W-2*RIM,39,{background:P.K,borderBottom:`3px solid ${P.S}`})}
+ const felt=box(safe,'felt a',0,0,W,H,{clipPath:polyStr(ptsOf(L,RIM))});
+ L.free.forEach(f=>drawArt(safe,f,gk,L));
+ if(dk==='narrow'||dk==='tall'){box(safe,'a',RIM,RIM,W-2*RIM,39,{background:P.K,borderBottom:`3px solid ${P.S}`})}
  drawBoard(safe,L,gk);
+ // rim drawn over the board's lip so the lip never paints on the wood: 3 px Brown outside, 3 px Void inside (stepped)
+ const o=ptsOf(L,0),m=ptsOf(L,3),i=ptsOf(L,6);
+ box(safe,'a',0,0,W,H,{background:P.T,clipPath:`path(evenodd,'${pathStr(o)} ${pathStr(m)}')`,pointerEvents:'none'});
+ box(safe,'a',0,0,W,H,{background:P.K,clipPath:`path(evenodd,'${pathStr(m)} ${pathStr(i)}')`,pointerEvents:'none'});
  L.els.forEach(e=>drawEl(safe,e,L));
  if(L.tz)L.tz.forEach(z=>{const t=mk('div','tz',{left:px(z.x),top:px(z.y),width:px(z.w),height:px(z.h)},z.n);safe.appendChild(t)});
  host.appendChild(wrap);
@@ -224,7 +333,7 @@ function build(){
    cell.appendChild(mk('div','cap',null,d.n+' (zoom '+d.z+')'));
    const L=render(cell,d.k,gk),a=audit(L);
    const line=mk('div','cap');
-   line.innerHTML=`overlaps <b class="${a.ov?'bad':'ok'}">${a.ov}</b> · least gap <b class="${a.minGap<9?'bad':'ok'}">${a.minGap}</b> px · in a notch or engine zone <b class="${a.inz?'bad':'ok'}">${a.inz}</b> · board ${L.board.w}x${L.board.h}, share of the shorter side ${a.share}`+(a.pair?` · pairs: ${a.pair}`:'');
+   line.innerHTML=`overlaps <b class="${a.ov||a.artHit?'bad':'ok'}">${a.ov}</b> · least gap <b class="${a.minGap<9?'bad':'ok'}">${a.minGap}</b> px · text to board <b class="${a.textGap!==null&&a.textGap<12?'bad':'ok'}">${a.textGap===null?'-':a.textGap}</b> px · in a notch or engine zone <b class="${a.inz?'bad':'ok'}">${a.inz}</b> · targets under 44 <b class="${a.small?'bad':'ok'}">${a.small}</b> · empty square left <b class="${a.bigEmpty>150?'bad':'ok'}">${a.bigEmpty}</b> px (${a.art} art gaps) · board ${L.board.w}x${L.board.h}, share of the shorter side ${a.share}`+(a.pair?` · pairs: ${a.pair}`:'');
    cell.appendChild(line);
    const det=mk('details');det.innerHTML='<summary>every element (x, y, w, h in safe-area px)</summary>'+a.items.map(i=>`${i.n}: ${Math.round(i.x)}, ${Math.round(i.y)}, ${Math.round(i.w)}, ${Math.round(i.h)}`).join('<br>');
    cell.appendChild(det);
@@ -233,6 +342,7 @@ function build(){
 }
 const sw=document.getElementById('sw');
 Object.keys(P).forEach(k=>{const s=mk('span','sw',{background:P[k]},k);sw.appendChild(s)});
+document.getElementById('hitBtn').addEventListener('click',e=>{showHit=!showHit;e.target.textContent='Show 45 px hit areas: '+(showHit?'on':'off');build()});
 document.getElementById('turnBtn').addEventListener('click',e=>{mine=!mine;e.target.textContent='Turn: '+(mine?'yours':"Sam's");e.target.setAttribute('aria-pressed',String(!mine));build()});
 build();
 </script>
