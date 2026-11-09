@@ -1113,7 +1113,7 @@ Config.ArcadeHud = {
 	Edge = 3, -- the bevel that rims a field is drawn this far outside it: the field keeps this clear of the screen's edge
 	BandMin = 60, -- a marquee or deck is drawn only where the room above or below the field is this tall or more
 	ScreenShareMin = 0.85, -- Daniel, 2026-11-07: the lit game screen is at least this share of the view (the game's ScreenGui) on every device
-	FieldFillMin = 0.85, -- and the play field spans at least this share of the screen's shorter side, where the game allows (shared/ArcadeLayout.fieldFill)
+	FieldFillMin = 0.85, -- and the play field spans at least this share of the screen's shorter side, where the game allows (shared/ArcadeLayout.fieldFill) -- (the allow-list of the cells under it, each with Daniel's decision, is ALLOW in tests/specs/arcadelayout.spec.luau)
 	SnakeWall = { BlockPx = 12, PerPx = 300 }, -- Snake's wall: one block of BlockPx per PerPx of field (rounded, at least one); Snake and ArcadeLayout.grow both read it
 	Gap = 9, -- between elements in a strip, and the least gap between any two elements
 	Inset = 6, -- a strip's padding

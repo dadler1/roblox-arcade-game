@@ -366,36 +366,43 @@ return function(t)
 	-- The two measures Daniel set on 2026-11-07 (R-0033 criterion 9), computed by the layout for every game on every device:
 	--   (1) screenShare: the lit game screen (frame, strips, marquee, deck) over the game's ScreenGui, at least ScreenShareMin on all four devices;
 	--   (2) fieldFill: how much of the screen's SHORTER side the play field spans (the field's width on a screen held upright, its height on one
-	--       held sideways), at least FieldFillMin on the three grown devices (the phone sideways stays as designed) WHERE THE GAME ALLOWS.
+	--       held sideways), at least FieldFillMin on all four devices (R-0041 added the phone sideways: Run and Escape's 453 x 255 field is
+	--       82.5 percent of its 309 px screen, the one cell there under the target) WHERE THE GAME ALLOWS.
 	-- Where a game cannot, ALLOW holds the reason and the number it reaches; the floor is that number rounded down, so the field cannot shrink
 	-- unseen, and an entry whose game now reaches FieldFillMin must be removed.
 	do
 		local FILL = H.FieldFillMin
 		local ALLOW = {
 			["BasketToss@wide"] = {
+				decided = "Daniel, 2026-11-07",
 				floor = 0.82,
 				why = "the field is 1.67 wide against a 1.39 screen: width-limited at 1326 of 1332 px, so 795 of 960 px tall (82.8%)",
 			},
 			["RunEscape@wide"] = {
+				decided = "Daniel, 2026-11-07",
 				floor = 0.77,
 				why = "the field is 1.78 wide against a 1.39 screen: width-limited at 1326 of 1332 px, so 744 of 960 px tall (77.5%)",
 			},
 			["MountainRacers@wide"] = {
+				decided = "Daniel, 2026-11-07",
 				floor = 0.82,
 				why = "the pad row (66 px) and the tournament chip's clear (66 px) come out of the height: 783 of 954 px (82.1%); pads beside the field would cost width (1080 x 675, 70%)",
 			},
 			["BrickBuddies@wide"] = {
+				decided = "Daniel, 2026-11-07",
 				floor = 0.84,
 				why = "the LEVEL and BRICKS plaques need a 126 px column each side (BrickHud.plaqueAt): width 1080, so 810 of 960 px (84.4%)",
+			},
+			["RunEscape@short"] = {
+				decided = "Daniel, 2026-11-07",
+				floor = 0.82,
+				why = "the designed phone layout: a 453 x 255 field in a 708 x 309 screen (82.5%); the pads, their words and the stat decals fill the side columns",
 			},
 		}
 		-- the guard: nil when a cell is fine, else why not (a function, so the mutation below can run it on a halved field)
 		local function verdict(L, key)
 			if L.screenShare < H.ScreenShareMin then
 				return ("screen share %.3f is under %.2f"):format(L.screenShare, H.ScreenShareMin)
-			end
-			if L.mode == "short" then
-				return nil
 			end
 			local allow = ALLOW[key]
 			if L.fieldFill >= FILL then
@@ -417,13 +424,13 @@ return function(t)
 						dev.name,
 						L.screenShare,
 						L.fieldFill,
-						if ALLOW[key] and L.mode ~= "short" then " (allowed: " .. ALLOW[key].why .. ")" else "",
+						if ALLOW[key] then " (allowed: " .. ALLOW[key].why .. ")" else "",
 						if why then " FAIL: " .. why else ""
 					),
 					why == nil
 				)
 				-- the mutation: the same cell with the field halved must fail the guard (so the guard is not vacuous)
-				if L.mode ~= "short" and not L.fullBleed then
+				if not L.fullBleed then
 					local halved = table.clone(L)
 					halved.field = { x = L.field.x, y = L.field.y, w = L.field.w / 2, h = L.field.h / 2 }
 					halved.fieldFill = Layout.fieldFill(halved.field, halved.screen)
@@ -431,8 +438,9 @@ return function(t)
 				end
 			end
 		end
-		-- every allow-list entry names a real cell that is under the target
-		for key in ALLOW do
+		-- every allow-list entry names a real cell that is under the target and carries Daniel's decision
+		for key, entry in ALLOW do
+			t.check("the allow-list entry " .. key .. " records who decided it", string.find(entry.decided or "", "Daniel", 1, true) ~= nil)
 			local game, mode = string.match(key, "^(%w+)@(%w+)$")
 			local seen = false
 			for _, dev in DEVICES do
