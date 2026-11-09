@@ -33,7 +33,7 @@ p.n{color:var(--muted);margin:0 0 10px;max-width:900px;font-size:14px}
 .sp{display:inline-block;flex:none;background-repeat:no-repeat;filter:drop-shadow(0 2px 0 #0007)}
 
 /* buttons: chunky, bevelled, pressable */
-.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);
  font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 3px var(--ink);white-space:nowrap}
 .btn.coral{background:linear-gradient(#ff9283,var(--coral) 50%,#ee5240);box-shadow:0 4px 0 #a02f1f,inset 0 2px 0 #ffffff77;color:var(--ink);text-shadow:0 1px 0 #ffffff77}
 .btn.purple{background:linear-gradient(#7e52e0,#6840cc 50%,#5a32b4);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
@@ -44,40 +44,42 @@ p.n{color:var(--muted);margin:0 0 10px;max-width:900px;font-size:14px}
 /* How to Play tile */
 .tile{--c1:#6a45c8;--c2:#4a2f8f;--c3:#2a1a5c;position:relative;width:160px;height:84px;border-radius:10px;border:2px solid #ffffff40;
  background:linear-gradient(var(--c1),var(--c2));box-shadow:inset 0 -5px 0 var(--c3),inset 0 2px 0 #ffffff40;
- padding:6px;display:flex;align-items:center;gap:6px;overflow:hidden}
+ padding:6px;display:flex;align-items:center;gap:8px;overflow:hidden}
 .tile.arcade{--c1:#1b7a50;--c2:#125736;--c3:#0a3322}
 .tile:before{content:"";position:absolute;left:0;right:0;top:0;height:38%;background:#ffffff14;pointer-events:none}
-.tile.press{transform:scale(.96);box-shadow:inset 0 4px 0 var(--c3),inset 0 -2px 0 #ffffff30;background:linear-gradient(var(--c2),var(--c3))}
+.tile.press{box-shadow:inset 0 5px 0 #0006,inset 0 -2px 0 #ffffff30,0 0 0 2px var(--sun);background:linear-gradient(var(--c2),var(--c3))}
 .tile .tx{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center}
 .tile:not(.col) .nm{display:flex;align-items:flex-end;min-height:35px}
 .tile .nm{font-weight:900;font-size:16px;line-height:1.1;text-wrap:balance;text-shadow:0 1px 0 var(--ink)}
-.tile .sub{margin-top:2px;font-size:16px;line-height:1.15;color:#fff;font-weight:600}
+.tile .sub{margin-top:4px;font-size:16px;line-height:1.15;color:#fff;font-weight:600}
 .tile.col{width:160px;height:110px;flex-direction:column;justify-content:center;gap:4px;text-align:center}
 .tile.col .nm{white-space:nowrap}
 .tile.col .sub{margin-top:0}
 .art{position:relative;flex:none;width:56px;height:56px;border-radius:8px;display:grid;place-items:center;
  background:radial-gradient(#3a3278,#15102f);box-shadow:inset 0 0 0 2px #000a,inset 0 -3px 0 #ffffff14}
 .art.s52{width:52px;height:52px}
-.more{width:190px;margin:6px auto 0}
+.more{width:190px;margin:8px auto 0}
 
 /* wheel cabinets */
-.cab{background:linear-gradient(#433a86,#2a2358);border:2px solid #ffffff45;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 2px 0 #ffffff33,inset 0 -4px 0 #0006}
+.cab{position:relative;background:linear-gradient(#352d6c,#201a46);border:3px solid var(--tier,#ffffff45);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 2px 0 #ffffff33,inset 0 -4px 0 #0006}
 .cab .hd{display:flex;gap:12px;align-items:center;justify-content:center}
 .cab .hd>div:last-child{width:100px;text-align:center}
 .cab .hd .cost{justify-content:center}
 .cab.wide{padding:12px 8px 10px}
+.cab:before{content:"";position:absolute;left:0;right:0;top:0;height:32%;background:#ffffff12;border-radius:7px 7px 0 0;pointer-events:none}
+.cab>*{position:relative}
 .cab .nm{font-size:18px;font-weight:900;text-shadow:0 2px 0 var(--ink)}
-.cost{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;margin-top:2px}
+.cost{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;margin-top:4px}.cab .top .cost{margin-top:0}
 .cost.low{color:#ffb8af}
 .odds{display:grid;gap:3px}
 .key{display:flex;gap:6px;margin-left:auto;margin-right:12px}.key .chip{height:32px;padding:0 10px;font-size:16px}
 .chip.bl{box-shadow:inset 9px 0 0 var(--bar),inset 0 2px 0 #ffffff33,inset 0 -3px 0 #0005;padding-left:9px}
 .chip.bb{box-shadow:inset 0 -7px 0 var(--bar),inset 0 2px 0 #ffffff33;padding-bottom:7px}
-.odds.g2{grid-template-columns:1fr;gap:3px}
+.odds.g2{grid-template-columns:1fr;gap:4px}
 .odds.g4{grid-template-columns:repeat(4,1fr);gap:4px}
 .chip{min-width:0;padding:0;border-radius:8px;border:2px solid var(--ink);background:linear-gradient(#352d6c,#1f1a46);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;line-height:1.1;color:#fff;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink);box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0005}
 .odds.g2 .chip{height:27px;flex-direction:row;gap:6px;white-space:nowrap}
-.cab .mid{display:flex;gap:6px;align-items:center}.cab .mid .odds{flex:1}
+.cab .mid{display:flex;gap:8px;align-items:center}.cab .mid .odds{flex:1}
 .cab .top{display:flex;align-items:center;justify-content:space-between;height:26px}
 .odds.g4 .chip{height:46px;flex-direction:column}
 .cab .acts{display:flex;gap:8px}
@@ -89,7 +91,7 @@ p.n{color:var(--muted);margin:0 0 10px;max-width:900px;font-size:14px}
 .wh .disc{position:absolute;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fff,#d9d2ef);border:3px solid var(--ink)}
 
 /* list rows */
-.srow{height:64px;background:linear-gradient(#4d4496,#2e2762);border-radius:12px;border:2px solid #ffffff45;display:flex;align-items:center;padding:6px 8px;gap:10px;margin-bottom:8px;box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007}
+.srow{height:64px;background:linear-gradient(#4d4496,#2e2762);border-radius:12px;border:2px solid #ffffff45;display:flex;align-items:center;padding:6px 8px;gap:12px;margin-bottom:8px;box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007}
 .srow{position:relative;overflow:hidden}
 .srow:before{content:"";position:absolute;left:0;right:0;top:0;height:38%;background:#ffffff14;pointer-events:none}
 .srow>*{position:relative}
@@ -112,24 +114,26 @@ p.n{color:var(--muted);margin:0 0 10px;max-width:900px;font-size:14px}
  background:linear-gradient(#7e52e0,#6840cc 50%,#5a32b4);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
 
 /* style menu */
-.rail{width:96px;flex:none;display:flex;flex-direction:column;gap:6px}
-.tab{flex:1;min-height:56px;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#473e8c,#2a2358);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:16px;box-shadow:inset 0 -4px 0 #0007,inset 0 2px 0 #ffffff33}
+.rail{width:96px;flex:none;display:flex;flex-direction:column;gap:8px}
+.tab{flex:1;min-height:56px;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#473e8c,#2a2358);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:16px;box-shadow:inset 0 -4px 0 #0007,inset 0 2px 0 #ffffff33}
 .tab.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;color:var(--ink);text-shadow:0 1px 0 #ffffff77}
 .chips{display:flex;gap:8px;overflow:hidden;position:relative;height:50px;padding-bottom:6px}
-.chips .c{flex:none;height:44px;width:122px;padding:0 12px;border-radius:10px;border:2px solid #ffffff4d;background:linear-gradient(#473e8c,#2a2358);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:16px;white-space:nowrap;box-shadow:inset 0 -4px 0 #0006,inset 0 2px 0 #ffffff33}
+.chips .c{flex:none;height:44px;width:111px;padding:0 8px;border-radius:10px;border:2px solid #ffffff4d;background:linear-gradient(#473e8c,#2a2358);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:16px;white-space:nowrap;box-shadow:inset 0 -4px 0 #0006,inset 0 2px 0 #ffffff33}
 .chips .c.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;color:var(--ink);text-shadow:0 1px 0 #ffffff77}
 .chips .c i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);display:block}
-.fade{position:absolute;right:0;top:0;bottom:0;width:28px;background:linear-gradient(90deg,#1b163800,#1b1638 85%);pointer-events:none}
-.empty{height:100%;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#3b3378,#241e4e);box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px}
+.fade{position:absolute;right:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,#221c4700,#221c47 80%);pointer-events:none}
+.empty{height:100%;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#3b3378,#241e4e);box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:10px}
 .empty b{font-size:18px;text-shadow:0 2px 0 var(--ink)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100%;grid-auto-rows:1fr}
-.card{border-radius:10px;border:2px solid #ffffff4d;background:linear-gradient(#473e8c,#2a2358);box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px}
+.card{border-radius:10px;border:2px solid #ffffff4d;background:linear-gradient(#473e8c,#2a2358);box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:6px}
 .card .nm{font-weight:900;font-size:16px;line-height:1.15;text-shadow:0 1px 0 var(--ink)}
 .card .rr{font-weight:800;font-size:16px;line-height:1.15}
 .card.lock{filter:saturate(.3) brightness(.85)}
 .lockic{position:relative;width:36px;height:40px}
 .lockic:before{content:"";position:absolute;left:5px;top:0;width:26px;height:24px;border:6px solid #cfc8ea;border-bottom:0;border-radius:13px 13px 0 0}
 .lockic:after{content:"";position:absolute;left:0;top:16px;width:36px;height:24px;border-radius:6px;background:linear-gradient(#ffd966,#e0a020);border:3px solid var(--ink);box-shadow:inset 0 2px 0 #ffffff88}
+.srow.big{height:72px}.plate.big{width:56px;height:56px}
+.srow.tall{height:auto;flex-wrap:wrap;padding:8px;gap:8px}.srow.tall .tg{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 .srow.hero{border-color:var(--sun);box-shadow:inset 0 3px 0 #ffffff44,inset 0 -5px 0 #0007,0 0 0 2px var(--ink),0 0 14px #ffc93c99}
 .tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;margin-left:8px;white-space:nowrap;border-radius:6px;border:2px solid var(--ink);background:linear-gradient(#ffe38a,var(--sun));color:var(--ink);font-size:16px;font-weight:900;text-shadow:0 1px 0 #ffffff88;vertical-align:middle}
 .srow .nm.hr{display:flex;align-items:center}
@@ -171,10 +175,10 @@ function sprite(el){
  el.style.backgroundImage="url(../../art/games/"+sh+".png)";
  el.style.backgroundSize=(sz[0]*k)+"px "+(sz[1]*k)+"px";
  el.style.backgroundPosition=(-r[0]*k)+"px "+(-r[1]*k)+"px";
- el.classList.add("sp");
+ el.classList.add("sp");el.setAttribute("data-icon","");
 }
 function spr(sh,nm,box){return '<i class="sp" data-sh="'+sh+'" data-nm="'+nm+'" data-box="'+box+'"></i>';}
-function X(){return '<span class="x"></span>';}
+function X(){return '<span class="x" aria-label="Close"></span>';}
 function title(t,close){return '<div class="title"><span>'+t+'</span>'+(close===false?'':X())+'</div>';}
 
 /* ---------- How to Play ---------- */
@@ -192,11 +196,11 @@ function tiles(col,pressName){
 }
 function htpLand(page2,wide){
  var vp=wide?3*84+2*8:176;
- var more=wide?'':(page2?'<span class="btn purple more tap">'+spr("common","chevUp",20)+'Back to top</span>':'<span class="btn purple more tap">More games'+spr("common","chevDown",20)+'</span>');
- return '<div class="panel" style="width:'+(wide?686:518)+'px">'+title("How to Play")+'<div class="vp" data-vp="1" style="height:'+vp+'px"><div class="flow" style="'+(page2?'transform:translateY(-184px)':'')+'">'+tiles(false,page2?"Run Escape":"")+'</div></div>'+more+'</div>';
+ var more=wide?'':(page2?'<span class="btn purple more tap">'+spr("common","chevUp",20)+'<span>Back to top</span></span>':'<span class="btn purple more tap"><span>More games</span>'+spr("common","chevDown",20)+'</span>');
+ return '<div class="panel" style="width:'+(wide?686:518)+'px">'+title("How to Play")+'<div class="vp" data-vp="1" data-scroll style="height:'+vp+'px"><div class="flow" style="'+(page2?'transform:translateY(-184px)':'')+'">'+tiles(false,page2?"Run Escape":"")+'</div></div>'+more+'</div>';
 }
 function htpPort(){
- return '<div class="panel" style="width:350px">'+title("How to Play")+'<div class="vp" data-vp="1" style="height:'+(5*110+4*8)+'px"><div class="flow">'+tiles(true)+'</div></div></div>';
+ return '<div class="panel" style="width:350px">'+title("How to Play")+'<div class="vp" data-vp="1" data-scroll style="height:'+(5*110+4*8)+'px"><div class="flow">'+tiles(true)+'</div></div></div>';
 }
 
 /* ---------- wheels ---------- */
@@ -227,7 +231,7 @@ function buildWheel(el){
    acc+=x[0];});
  }
  h+='<div class="sheen" style="inset:0"></div>';
- el.innerHTML=h;
+ el.innerHTML=h;el.setAttribute("data-icon","");
 }
 function pct(v){return (v%1?v:v)+"%";}
 function cabinet(key,size,mode,off){
@@ -237,46 +241,46 @@ function cabinet(key,size,mode,off){
   return '<span class="chip '+(mode==="g2"?"bl":"bb")+'" style="--bar:'+c[0]+'">'+pct(x[0])+'<span>'+x[2]+'</span></span>';}).join("");
  var cost='<div class="cost'+(off?' low':'')+'">'+spr("common","coin",22)+t.cost+'</div>';
  var acts='<div class="acts"><span class="btn coral tap'+(off?' off':'')+'" style="flex:1">'+(off?'Need '+t.cost:'Spin')+'</span><span class="btn purple tap" style="width:84px">Odds</span></div>';
- if(mode==="g2")return '<div class="cab"><div class="top"><div class="nm">'+t.name+'</div>'+cost.replace('margin-top:2px','')+'</div><div class="mid"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="odds g2">'+chips+'</div></div>'+acts+'</div>';
- var head=mode==="wide"?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="nm">'+t.name+'</div>'+cost+'</div>'
+ if(mode==="g2")return '<div class="cab" style="--tier:'+t.rim+'"><div class="top"><div class="nm">'+t.name+'</div>'+cost.replace('margin-top:2px','')+'</div><div class="mid"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="odds g2">'+chips+'</div></div>'+acts+'</div>';
+ var head=mode==="wide"?'<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="nm">'+t.name+'</div>'+cost+'</div>'
   :'<div class="hd"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div><div class="nm">'+t.name+'</div>'+cost+'</div></div>';
- return '<div class="cab'+(mode==="wide"?" wide":"")+'">'+head+'<div class="odds g4">'+chips+'</div>'+acts+'</div>';
+ return '<div class="cab'+(mode==="wide"?" wide":"")+'" style="--tier:'+t.rim+'">'+head+'<div class="odds g4">'+chips+'</div>'+acts+'</div>';
 }
 function keyChips(){return '<span class="key">'+["Common","Rare","Epic","Legend"].map(function(n){var c=CHIP[n];return '<span class="chip" style="background:linear-gradient('+c[0]+','+c[1]+');color:'+c[2]+';'+(c[2]==="#fff"?'':'text-shadow:0 1px 0 #ffffff77')+'">'+n+'</span>';}).join("")+'</span>';}
 function wheelList(size,mode,cols,gap){
- var h='<div class="panel" style="width:'+(mode==="g2"?690:(mode==="wide"?1095:350))+'px">'+title("Prize Wheels")+'<div style="display:grid;grid-template-columns:'+cols+';gap:'+gap+'px">';
+ var h='<div class="panel" style="width:'+(mode==="g2"?714:(mode==="wide"?1095:350))+'px">'+title("Prize Wheels")+'<div style="display:grid;grid-template-columns:'+cols+';gap:'+gap+'px">';
  ["basic","epic","super"].forEach(function(k){h+=cabinet(k,size,mode,k==="super"&&mode!=="wide");});
  return h+'</div></div>';
 }
 
 /* ---------- snack, aura, style, shop ---------- */
 var SN=[["Donut","Sweet and ringed","donut",10,0],["Cookie","Crunchy and warm","cookie",15,0],["Cupcake","Topped with swirl","cupcake",20,0],["Pizza","Need 5 more tickets","pizza",25,1]];
-function snack(page2){
+function snack(page2,o){o=o||{};var bw=o.bw||124;
  var rows=SN.map(function(s){
-  return '<div class="srow'+(s[4]?' dim':'')+'" style="margin-right:16px"><span class="plate">'+spr("snacks",s[2],40)+'</span><span class="tg"><div class="nm">'+s[0]+'</div><div class="ds'+(s[4]?' low':'')+'">'+s[1]+'</div></span><span class="btn coral tap'+(s[4]?' off':'')+'" style="width:124px">Buy '+spr("common","coin",20)+s[3]+'</span></div>';
+  return '<div class="srow'+(s[4]?' dim':'')+'" style="margin-right:'+(o.all?0:16)+'px'+(o.gap?';gap:'+o.gap+'px':'')+'"><span class="plate">'+spr("snacks",s[2],40)+'</span><span class="tg"><div class="nm">'+s[0]+'</div><div class="ds'+(s[4]?' low':'')+'">'+s[1]+'</div></span><span class="btn coral tap'+(s[4]?' off':'')+'" style="width:'+bw+'px"><span>Buy</span>'+spr("common","coin",20)+'<span>'+s[3]+'</span></span></div>';
  }).join("");
- return '<div class="panel" style="width:560px">'+title("Snack Bar")+'<div class="note" style="height:22px;line-height:22px">Pay with tickets. Tap a snack in your hands to eat it.</div><div class="vp" data-vp="1" style="height:136px;margin-top:6px"><div style="'+(page2?'transform:translateY(-144px)':'')+'">'+rows+'</div><div class="scroll"><b style="height:60px;top:'+(page2?'60px':'0')+'"></b></div></div></div>';
+ return '<div class="panel" style="width:'+(o.w||560)+'px">'+title("Snack Bar")+'<div class="note" style="'+(o.all&&o.w<400?'':'height:22px;')+'line-height:22px">Pay with tickets. Tap a snack in your hands to eat it.</div><div class="vp" data-vp="1" data-scroll style="height:'+(o.all?4*72-8:136)+'px;margin-top:8px"><div style="'+(page2?'transform:translateY(-144px)':'')+'">'+rows+'</div>'+(o.all?'':'<div class="scroll"><b style="height:60px;top:'+(page2?'60px':'0')+'"></b></div>')+'</div></div>';
 }
-function aura(){
- return '<div class="panel" style="width:520px">'+title("Aura Battles")+
- '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+function aura(o){o=o||{};
+ return '<div class="panel" style="width:'+(o.w||520)+'px">'+title("Aura Battles")+
+ '<div style="display:grid;grid-template-columns:'+(o.col?'1fr':'1fr 1fr')+';gap:8px">'+
  '<div class="srow tap" style="margin:0;gap:8px"><span class="plate" style="width:44px;height:44px">'+spr("common","bolt",30)+'</span><span class="tg"><div class="nm">Battles</div><div class="ds">Off</div></span><span class="sw"></span></div>'+
  '<div class="srow tap" style="margin:0;gap:8px"><span class="plate" style="width:44px;height:44px">'+spr("common","star",30)+'</span><span class="tg"><div class="nm">Show aura</div><div class="ds">On</div></span><span class="sw on"></span></div></div>'+
  '<div class="lbl">Battle camera</div><div class="sel tap"><span>Auto (Full)</span>'+spr("common","chevDown",20)+'</div></div>';
 }
 function style(filled){
- var chips='<div class="chips"><div style="display:flex;gap:8px;'+(filled?'transform:translateX(-260px)':'')+'"><span class="c tap'+(filled?'':' on')+'">All</span><span class="c tap"><i style="background:#8a93a6"></i>Common</span><span class="c tap"><i style="background:#2f8fe8"></i>Rare</span><span class="c tap'+(filled?' on':'')+'"><i style="background:#9b5cff"></i>Epic</span><span class="c tap"><i style="background:#ffc93c"></i>Legendary</span><span class="c tap">Perks</span></div>'+(filled?'<div class="fade" style="left:0;right:auto;transform:scaleX(-1)"></div>':'')+'<div class="fade"></div></div>';
+ var chips='<div class="chips" data-scroll><div style="display:flex;gap:8px;margin-left:10px;'+(filled?'transform:translateX(-238px)':'')+'"><span class="c tap'+(filled?'':' on')+'">All</span><span class="c tap"><i style="background:#8a93a6"></i>Common</span><span class="c tap"><i style="background:#2f8fe8"></i>Rare</span><span class="c tap'+(filled?' on':'')+'"><i style="background:#9b5cff"></i>Epic</span><span class="c tap"><i style="background:#ffc93c"></i>Legendary</span><span class="c tap">Perks</span></div>'+(filled?'<div class="fade" style="left:0;right:auto;transform:scaleX(-1)"></div>':'')+'<div class="fade"></div></div>';
  var body=filled
-  ?'<div class="cards"><div class="card tap">'+spr("common","crown",48)+'<div class="nm">Gold Crown</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card tap">'+spr("common","star",48)+'<div class="nm">Star Hat</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card tap">'+spr("common","heart",48)+'<div class="nm">Heart Halo</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card lock tap"><span class="lockic"></span><div class="nm">Locked</div><div class="rr" style="color:var(--muted)">Spin to win</div></div></div>'
+  ?'<div class="cards"><div class="card tap">'+spr("common","crown",48)+'<div class="nm">Gold Crown</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card tap">'+spr("common","star",48)+'<div class="nm">Star Hat</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card tap">'+spr("common","heart",48)+'<div class="nm">Heart Halo</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card lock tap"><span class="lockic" data-icon></span><div class="nm">Locked</div><div class="rr" style="color:var(--muted)">Spin to win</div></div></div>'
   :'<div class="empty"><div class="wh" data-wheel="1" data-s="68" data-tier="basic"></div><b>No pets yet!</b><span class="note">Spin a wheel to win one.</span><span class="btn coral tap" style="width:120px">Spin</span></div>';
- var tabs=['<div class="tab tap'+(filled?'':' on')+'">'+spr("snake","head",30)+'Pets</div>','<div class="tab tap'+(filled?' on':'')+'">'+spr("common","crown",30)+'Hats</div>','<div class="tab tap">'+spr("common","star",30)+'Backs</div>','<div class="tab tap">'+spr("common","heart",30)+'Emotes</div>'].join("");
- return '<div class="panel" style="width:377px">'+title("Style")+'<div style="display:flex;gap:8px;height:324px"><div class="rail">'+tabs+'</div><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">'+chips+'<div style="flex:1;min-height:0">'+body+'</div></div></div></div>';
+ var tabs=['<div class="tab tap'+(filled?'':' on')+'">'+spr("snake","head",30)+'<span>Pets</span></div>','<div class="tab tap'+(filled?' on':'')+'">'+spr("common","crown",30)+'<span>Hats</span></div>','<div class="tab tap">'+spr("common","star",30)+'<span>Backs</span></div>','<div class="tab tap">'+spr("common","heart",30)+'<span>Emotes</span></div>'].join("");
+ return '<div class="panel" style="width:377px">'+title("Style")+'<div style="display:flex;gap:8px;height:324px"><div class="rail">'+tabs+'</div><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">'+chips+'<div style="flex:1;min-height:0">'+body+'</div></div></div></div>';
 }
-function shop(off){
- var rows=[["Ticket Pack (Small)","+100 tickets",50,'<i class="sp" data-sh="common" data-nm="coin" data-box="36"></i>'],["Ticket Pack (Medium)","+300 tickets",150,'<i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-right:-10px"></i><i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-top:6px"></i>']];
- var h='<div class="panel" style="width:520px">'+title("Shop");
- rows.forEach(function(r,i){var hero=i===1;h+='<div class="srow'+(hero?' hero':'')+'"><span class="plate">'+r[3]+'</span><span class="tg"><div class="nm'+(hero?' hr':'')+'">'+r[0]+'</div><div class="ds sun">'+r[1]+(hero?'<span class="tag">Best value</span>':'')+'</div></span><span class="btn coral tap'+(off?' off':'')+'" style="width:150px">'+(off?'Unavailable':'Buy R$ '+r[2])+'</span></div>';});
- h+='<div class="note" style="margin-top:10px;text-align:center">'+(off?'<span style="display:inline-flex;align-items:center;gap:8px">'+spr("common","timer",24)+'Not available right now.</span>':'Spend tickets on prize wheels. You can earn everything by playing.')+'</div></div>';
+function shop(off,o){o=o||{};
+ var rows=[["Ticket Pack (Small)","+100 tickets",50,'<i class="sp" data-sh="common" data-nm="coin" data-box="44"></i>'],["Ticket Pack (Medium)","+300 tickets",150,'<i class="sp" data-sh="common" data-nm="coin" data-box="34" style="margin-right:-14px"></i><i class="sp" data-sh="common" data-nm="coin" data-box="34" data-layer style="margin-top:8px"></i>']];
+ var h='<div class="panel" style="width:'+(o.w||520)+'px">'+title("Shop");
+ rows.forEach(function(r,i){var hero=i===1;h+='<div class="srow'+(hero?' hero':'')+(o.tall?' tall':' big')+'"><span class="plate big">'+r[3]+'</span><span class="tg"><div class="nm'+(hero?' hr':'')+'">'+r[0]+'</div><div class="ds sun">'+r[1]+(hero?'<span class="tag">Best value</span>':'')+'</div></span><span class="btn coral tap'+(off?' off':'')+'" style="width:'+(o.tall?'100%':'150px')+'">'+(off?'Unavailable':'Buy R$ '+r[2])+'</span></div>';});
+ h+='<div class="note" style="margin-top:12px;text-align:center">'+(off?'<span style="display:inline-flex;align-items:center;gap:8px">'+spr("common","timer",24)+'Not available right now.</span>':'Spend tickets on prize wheels. You can earn everything by playing.')+'</div></div>';
  return h;
 }
 
@@ -287,21 +291,27 @@ var FR=[
  {id:"f-htp-port",w:401,h:778,b:htpPort,c:"401x778: 2 columns of 160x110, art plate 52 (sprite 40) stacked over the name and the player count, 5 whole rows = all 10 games."},
  {id:"f-htp-wide",w:1375,h:1032,scale:.5,b:function(){return htpLand(false,true)},c:"1375x1032 (shown at half size; the same layout at 1032x1375): window 686 wide, 4 columns, 3 whole rows, nothing to scroll, so no More button."},
  {s:"2. Prize wheel list",id:"f-wl-land",w:750,h:323,b:function(){return wheelList(80,"g2","1fr 1fr 1fr",8)},c:"750x381 (323 usable): pie 80 (pack says 68; bigger so the wheel stays the hero) with neon tier rim, ink ring, hub and sheen (no pegs or prize discs below 100 px). Name and cost on top, then the pie with the odds as four two-line chips (percent over rarity word) beside it; Super Epic shows the can't-afford state (cost in red, Spin greyed)."},
- {id:"f-wl-port",w:401,h:778,b:function(){return wheelList(92,"g4","1fr",10)},c:"401x778: stacked cabinets, pie 92, odds as four two-line chips (percent over tier word)."},
- {id:"f-wl-wide",w:1375,h:1032,scale:.5,b:function(){return wheelList(240,"wide","1fr 1fr 1fr",10)},c:"1375x1032 (half size; same layout at 1032x1375): pie 240 is the full reveal wheel: rim, 16 pegs, hub, a featured prize on each wide arc."},
+ {id:"f-wl-port",w:401,h:778,b:function(){return wheelList(92,"g4","1fr",8)},c:"401x778: stacked cabinets, pie 92, odds as four two-line chips (percent over tier word)."},
+ {id:"f-wl-wide",w:1375,h:1032,scale:.5,b:function(){return wheelList(240,"wide","1fr 1fr 1fr",12)},c:"1375x1032 (half size; same layout at 1032x1375): pie 240 is the full reveal wheel: rim, 16 pegs, hub, a featured prize on each wide arc."},
  {s:"3. Lists snap to whole rows (Snack Bar, Aura Battles)",id:"f-snack",w:750,h:323,b:function(){return snack(false)},c:"Viewport = n x 72 - 8, n = floor((available + 8) / 72): 2 rows = 136 px, no cut row at rest. Buy buttons say Buy."},
  {id:"f-snack2",w:750,h:323,b:function(){return snack(true)},c:"Scrolled one page (snapped on a row top): Pizza is the can't-afford state (Buy greyed, 'Need 5 more tickets' in red)."},
+ {id:"f-snack-port",w:401,h:778,b:function(){return snack(false,{w:377,all:1,bw:108,gap:8})},c:"401x778 (reduced: four rows, so no thumb): the same rows with the Buy button narrowed to 108 and gaps of 8; the caption wraps to two lines."},
+ {id:"f-snack-wide",w:1375,h:1032,scale:.5,b:function(){return snack(false,{all:1})},c:"1375x1032 (half size, reduced: four rows fit, no thumb): the landscape window, centred."},
  {id:"f-aura",w:750,h:323,b:aura,c:"750x381 Aura Battles: the two switches sit side by side (2 columns, 64 high); each row says its state in words (Off, On) so no switch needs reading; Battle camera and its button show without scrolling."},
+ {id:"f-aura-port",w:401,h:778,b:function(){return aura({w:377,col:1})},c:"401x778: one column, the two switch rows stacked, Battle camera under them."},
+ {id:"f-aura-wide",w:1375,h:1032,scale:.5,b:function(){return aura({col:1})},c:"1375x1032 (half size): one column in the 520 window, centred."},
  {s:"4. Style filter chips on one scrolling row (401x778, window shown at 396 high)",id:"f-style",w:401,h:430,b:function(){return style(false)},c:"Pets, empty: chip row one line, 44 high, swipes sideways with a 28 px right-edge fade; the empty card starts under the row."},
  {id:"f-style2",w:401,h:430,b:function(){return style(true)},c:"Hats, Epic filter on: filled cards and a locked card."},
  {s:"5. Shop footer, coral primary",id:"f-shop",w:750,h:323,b:function(){return shop(false)},c:"750x381: footer 11 words, 16 px; both Buy buttons coral; the Medium pack is the hero (sun border, Best value tag)."},
  {id:"f-shop2",w:750,h:323,b:function(){return shop(true)},c:"Purchases unavailable: Buy buttons greyed, the unavailable message replaces the footer (copy here is a stand-in for the game's existing text)."}
+ ,{id:"f-shop-port",w:401,h:778,b:function(){return shop(false,{w:377,tall:1})},c:"401x778: window 377; each pack row stacks its Buy button under the name (full width, 44 high) because the name and the 150 px button do not fit one line."},
+ {id:"f-shop-wide",w:1375,h:1032,scale:.5,b:function(){return shop(false)},c:"1375x1032 (half size): the landscape window, centred."}
 ];
 var stage=document.getElementById("stage"),curRow=null;
 FR.forEach(function(f){
  if(f.s){var h=document.createElement("h2");h.textContent=f.s;stage.appendChild(h);curRow=document.createElement("div");curRow.className="row";stage.appendChild(curRow);}
  var box=document.createElement("div");
- var inner='<div class="dev" id="'+f.id+'" style="width:'+f.w+'px;height:'+f.h+'px'+(f.scale?';transform:scale('+f.scale+')':'')+'">'+f.b()+'</div>';
+ var inner='<div class="dev" id="'+f.id+'" data-frame="'+f.id+'" style="width:'+f.w+'px;height:'+f.h+'px'+(f.scale?';transform:scale('+f.scale+')':'')+'">'+f.b()+'</div>';
  box.innerHTML=(f.scale?'<div class="scaled" style="width:'+f.w*f.scale+'px;height:'+f.h*f.scale+'px">'+inner+'</div>':inner)+'<div class="cap"><b>'+f.id+'</b> '+f.c+'</div>';
  curRow.appendChild(box);
 });

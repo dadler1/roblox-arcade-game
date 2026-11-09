@@ -26,6 +26,7 @@ p,li{max-width:1000px;color:#cfc9e8}
 .key{position:absolute}
 .hit.off{display:none}
 .hit{position:absolute;outline:1px dashed #8A86A8;pointer-events:none}
+.tz.off{display:none}
 .tz{position:absolute;border:2px dashed #FFE23A;color:#FFE23A;font:11px/12px monospace;padding:2px;pointer-events:none;opacity:.8}
 .ring{position:absolute;width:51px;height:51px;border:6px dashed var(--Y);background:var(--R);font:700 21px/39px "Courier New",monospace;text-align:center;color:var(--W);text-shadow:3px 3px 0 var(--K)}
 .plq{position:absolute;background:var(--U);border:3px solid var(--S);border-bottom-width:6px;border-bottom-color:var(--T);display:flex;align-items:center;justify-content:center;font:700 21px/24px "Courier New",monospace;color:var(--W);text-shadow:3px 3px 0 var(--K)}
@@ -42,8 +43,8 @@ details{font-size:11px;color:#9a94c4;max-width:560px}
 </head>
 <body>
 <h1>BOARD GAMES JOIN THE ARCADE FAMILY</h1>
-<p>Checkers, Four in a Row and Mancala on the four devices. A board game is a <b>table</b>, not a cabinet: a wooden table rim (stepped, 6 px, Brown and Peach), a Night felt with calm stripes, the board lit in the middle as the one bright thing. The same kit as the arcade: 3 px grid, one text size (24 px Arcade font), the 33 px Leave keycap with its 45 px hit area, the 105 x 60 pad for Done, the square turn ring (12 square bulbs, seconds inside, no face), the 16-colour palette, no round shapes, no player card, no portrait. The opponent's name is plain text ("VS SAM"). The dashed yellow boxes are the engine's thumbstick and jump zones: the table is notched round them on tablets and the portrait phone keeps its bottom band as art only. Dashed grey boxes are 45 px hit areas. Frames are drawn to scale in the device's own pixels (zoomed to fit). Rendered and corrected in a browser on 2026-11-08 (the list of pack numbers that could not hold is below the numbers table); every frame's own audit line is computed from the same rectangles that are drawn.</p>
-<div style="margin:8px 0"><button id="turnBtn" aria-pressed="false">Turn: yours</button> <button id="hitBtn" aria-pressed="false">Show 45 px hit areas: off</button></div>
+<p>Checkers, Four in a Row and Mancala on the four devices. A board game is a <b>table</b>, not a cabinet: a wooden table rim (stepped, 6 px, Brown and Peach), a Night felt with calm stripes, the board lit in the middle as the one bright thing. The same kit as the arcade: 3 px grid, one text size (24 px Arcade font), the 33 px Leave keycap with its 45 px hit area, the 105 x 60 pad for Done, the square turn ring (12 square bulbs, seconds inside, no face), the 16-colour palette, no round shapes, no player card, no portrait. The opponent's name is plain text ("VS SAM"). The dashed yellow boxes (hidden until you press the zones button; they are annotation, not UI) are the engine's thumbstick and jump zones: the table is notched round them on tablets and the portrait phone keeps its bottom band as art only. Dashed grey boxes (the hit-areas button) are the tap areas: 45 px behind the Leave key, 44 px circles on the Checkers dark squares. Frames are drawn to scale in the device's own pixels (zoomed to fit). Rendered and corrected in a browser on 2026-11-08 (the list of pack numbers that could not hold is below the numbers table); every frame's own audit line is computed from the same rectangles that are drawn.</p>
+<div style="margin:8px 0"><button id="turnBtn" aria-pressed="false">Turn: yours</button> <button id="hitBtn" aria-pressed="false">Show 45 px hit areas: off</button> <button id="zoneBtn" aria-pressed="false">Show engine zones: off</button></div>
 <div id="sw"></div>
 <h2>Numbers that must hold</h2>
 <table>
@@ -76,7 +77,7 @@ const GAMES={
  Checkers:{name:'CHECKERS',hint:['TAP A PIECE,','THEN A SQUARE'],done:true,size:{short:[288,288],narrow:[384,384],wide:[912,912],tall:[888,888]}},
  FourInRow:{name:'FOUR IN A ROW',hint:['TAP A COLUMN','TO DROP'],done:false,size:{short:[336,288],narrow:[378,324],wide:[903,774],tall:[882,756]}},
  Mancala:{name:'MANCALA',hint:['PICK A','PIT'],done:false,size:{short:[512,288],narrow:[384,264],wide:[1176,588],tall:[1008,720]}}};
-let mine=true,showHit=false;
+let mine=true,showHit=false,showZone=false;
 function mk(tag,cls,st,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(st)Object.assign(e.style,st);if(txt!=null)e.textContent=txt;return e}
 const px=n=>n+'px';
 function box(p,cls,x,y,w,h,st){return p.appendChild(mk('div',cls,Object.assign({left:px(x),top:px(y),width:px(w),height:px(h)},st||{})))}
@@ -226,18 +227,21 @@ function disc(p,x,y,s,col,dark){
  box(p,'a',x+s*.24,y+s*.2,gs,gs,{background:P.W,opacity:.55});
 }
 function drawBoard(host,L,gk){
- const b=L.board,B=box(host,'brd',b.x,b.y,b.w,b.h,{overflow:'visible'});B.dataset.board=gk;
+ const b=L.board,B=box(host,'brd',b.x,b.y,b.w,b.h,{overflow:'visible'});B.dataset.board=gk;B.setAttribute('data-field','');
+ if(L.d.k==='wide'&&gk==='FourInRow')B.setAttribute('data-min-fill','79'); // 774 of 974: the most the thumbstick and jump notches allow
+ if(L.d.k==='wide'&&gk==='Mancala')B.setAttribute('data-min-fill','60'); // 2:1 board: 588 of 974 high, but 0.86 of the width
  if(gk==='Checkers'){
-  const c=b.w/8;
+  const c=b.w/8,bv=c>=100?6:3;
   for(let r=0;r<8;r++)for(let q=0;q<8;q++){
-   const dark=(r+q)%2===1;box(B,'a',q*c,r*c,c,c,{background:dark?P.T:P.S,boxShadow:dark?'inset 3px 3px 0 rgba(7,6,15,.28)':'inset -3px -3px 0 rgba(168,84,28,.35)'});
+   const dark=(r+q)%2===1;const cel=box(B,'a',q*c,r*c,c,c,{background:dark?P.T:P.S,boxShadow:dark?`inset ${bv}px ${bv}px 0 rgba(7,6,15,.28)`:`inset -${bv}px -${bv}px 0 rgba(168,84,28,.35)`});
+   if(dark){cel.setAttribute('data-tap','');if(c<HIT)box(B,'hit'+(showHit?'':' off'),q*c+c/2-HIT/2,r*c+c/2-HIT/2,HIT,HIT,{borderRadius:'50%'})} // art cell under 44: the 44 px tap circle is the target
    if(dark&&r<3)disc(B,q*c+c*.14,r*c+c*.14,c*.72,P.V,P.U);
    if(dark&&r>4)disc(B,q*c+c*.14,r*c+c*.14,c*.72,P.R,'#8a1020');
    if(mine&&dark&&((r===4&&(q===1||q===3))))box(B,'a',q*c+3,r*c+3,c-6,c-6,{outline:`3px solid ${P.Y}`,outlineOffset:'-3px'});
   }
   if(mine)box(B,'a',2*c+3,5*c+3,c-6,c-6,{outline:`3px solid ${P.Y}`,outlineOffset:'-3px',background:'rgba(255,226,58,.18)'});
  }else if(gk==='FourInRow'){
-  B.style.background=P.B;B.style.boxShadow=`0 0 0 3px ${P.S},0 0 0 6px ${P.K},inset 3px 3px 0 rgba(255,244,220,.3),inset -3px -3px 0 rgba(7,6,15,.4)`;
+  B.style.background=P.B;B.style.boxShadow=`0 0 0 3px ${P.S},0 0 0 6px ${P.K},inset ${b.w>=600?6:3}px ${b.w>=600?6:3}px 0 rgba(255,244,220,.3),inset -${b.w>=600?6:3}px -${b.w>=600?6:3}px 0 rgba(7,6,15,.4)`;
   const rows=['.......','.......','.......','..RY...','.RRYY..','RYRYRY.'];
   const c=b.w/7,h=b.h/6;
   for(let r=0;r<6;r++)for(let q=0;q<7;q++){
@@ -245,6 +249,7 @@ function drawBoard(host,L,gk){
    if(ch==='.'){box(B,'a',x,y,s,s,{background:P.K,clipPath:OCT});box(B,'a',x+3,y+3,s-3,s-3,{background:P.N,clipPath:OCT})}
    else disc(B,x,y,s,ch==='R'?P.R:P.Y,ch==='R'?'#8a1020':P.O);
   }
+  for(let q=0;q<7;q++)box(B,'a',q*c,0,c,b.h).setAttribute('data-tap','');
   if(mine)box(B,'a',3*c+3,3,c-6,b.h-6,{outline:`3px solid ${P.Y}`,outlineOffset:'-3px',background:'rgba(255,226,58,.12)'});
  }else{
   B.style.background=P.T;B.style.boxShadow=`0 0 0 3px ${P.S},0 0 0 6px ${P.K},inset 3px 3px 0 rgba(255,244,220,.3),inset -3px -3px 0 rgba(7,6,15,.4)`;
@@ -255,7 +260,7 @@ function drawBoard(host,L,gk){
    const ix=x+3,iy=y+3,iw=w-6,ih=h-6;
    if(hot)box(B,'a',ix,iy,iw,ih,{background:P.Y,clipPath:CH});
    const o=hot?3:0;
-   box(B,'a',ix+o,iy+o,iw-2*o,ih-2*o,{background:'#5a2a0e',clipPath:CH,boxShadow:`inset 3px 3px 0 ${P.K},inset -3px -3px 0 ${hot?P.O:P.T}`});
+   box(B,'a',ix+o,iy+o,iw-2*o,ih-2*o,{background:'#5a2a0e',clipPath:CH,boxShadow:`inset 3px 3px 0 ${P.K},inset -3px -3px 0 ${hot?P.O:'#D98A4E'}`});
   const sz=Math.max(9,Math.min(27,Math.round(Math.min((w-6)/3.4,(h-6)/4.2)/3)*3));
    let cols=n>4?3:2;while(cols>1&&cols*sz+(cols-1)*6>w-12)cols--;const rows=Math.ceil(n/cols),pitch=sz+6;
    const cx=x+w/2-((cols-1)*pitch+sz)/2,cy=y+h/2-((rows-1)*pitch+sz)/2;
@@ -263,7 +268,7 @@ function drawBoard(host,L,gk){
   };
   pit(0,0,cw,b.h,5,false,1);pit(b.w-cw,0,cw,b.h,8,false,2);
   const top=[3,5,4,2,6,4],bot=[4,4,3,5,2,4];
-  for(let q=1;q<7;q++){pit(q*cw,0,cw,rh,top[q-1],false,q);pit(q*cw,rh,cw,rh,bot[q-1],mine,q+1)}
+  for(let q=1;q<7;q++){pit(q*cw,0,cw,rh,top[q-1],false,q);pit(q*cw,rh,cw,rh,bot[q-1],mine,q+1);box(B,'a',q*cw,rh,cw,rh).setAttribute('data-tap','')} // your six pits are the tap targets
  }
  return B;
 }
@@ -281,11 +286,13 @@ function drawArt(host,f,gk,L){
   tw=3*pitch;th=3*pitch;
   draw=(g,ox,oy)=>{const cols=[P.C,P.G,P.Y,P.P];let k=0;[3,2,1].forEach((n,r)=>{for(let i=0;i<n;i++)disc(g,ox+(tw-n*pitch)/2+i*pitch,oy+r*pitch,u,cols[k++%4],P.K)})};
  }else{
-  const u=Math.max(6,Math.min(trayU(f,gk),L.artU));
+  const u=Math.max(6,Math.min(trayU(f,gk),L.artU)),pitch=u+3;
   if(Math.min((f.w-18)/9,(f.h-18)/4.2)<6)return;
-  const sw=4*u,sh=u,[cA,dA,cB,dB]=gk==='Checkers'?[P.V,P.U,P.R,'#8a1020']:[P.R,'#8a1020',P.Y,P.O];
-  tw=2*sw+u;th=4*sh;
-  draw=(g,ox,oy)=>{const stack=(x,n,c,dk)=>{for(let i=0;i<n;i++){const y=oy+th-(i+1)*sh;box(g,'a',x,y,sw,sh-3,{background:c});box(g,'a',x,y+sh-3,sw,3,{background:dk});box(g,'a',x,y,sw,3,{background:P.S})}};stack(ox,4,cA,dA);stack(ox+sw+u,3,cB,dB)};
+  const [cA,dA,cB,dB]=gk==='Checkers'?[P.V,P.U,P.R,'#8a1020']:[P.R,'#8a1020',P.Y,P.O];
+  tw=7*pitch-6;th=3*pitch-3;
+  if(tw>f.w-18||th>f.h-18)return;
+  // two piles of spare pieces seen from above: 3, 2, 1 discs each
+  draw=(g,ox,oy)=>{[[0,cA,dA],[4*pitch,cB,dB]].forEach(([dx,c,dk])=>{[3,2,1].forEach((n,r)=>{for(let i=0;i<n;i++)disc(g,ox+dx+(3-n)*pitch/2+i*pitch,oy+r*pitch,u,c,dk)})})};
  }
  const trw=tw+18,trh=th+18;
  const cyy=(f.al==='l'||f.al==='r')?Math.max(trh/2,Math.min(f.h-trh/2,f.cy)):f.h/2;
@@ -311,18 +318,18 @@ function drawEl(host,e,L){
  const st={left:px(e.x),top:px(e.y),width:px(e.w),height:px(e.h)};
  if(e.k==='t'){
   const txt=textOf(e,L);
-  const t=mk('div','t',st,txt);if(e.al==='right')t.style.textAlign='right';t.style.color=e.n==='Hint'?P.g:P.W;host.appendChild(t);
+  const t=mk('div','t',st,txt);if(e.al==='right')t.style.textAlign='right';t.style.color=e.n==='Hint'?(mine?'#D0CCE6':P.g):P.W;host.appendChild(t);
  }else if(e.k==='ring'){
   const r=mk('div','ring',st,mine?'18s':'');r.style.background=mine?P.R:P.B;r.style.fontSize='18px';if(mine){r.style.color=P.K;r.style.textShadow='none'}
   if(!mine)r.appendChild(mk('div','a',{left:'12px',top:'9px',width:'15px',height:'21px',background:P.W,clipPath:'polygon(0 0,100% 0,100% 15%,60% 50%,100% 85%,100% 100%,0 100%,0 85%,40% 50%,0 15%)'}));
   host.appendChild(r);
  }else if(e.k==='key'){
-  const k=mk('div','key',st);k.style.background=P.U;k.style.border=`3px solid ${P.S}`;k.style.borderBottomWidth='6px';k.style.borderBottomColor=P.K;
-  const x=mk('div','a',{left:'6px',top:'4px',width:'15px',height:'15px',background:`linear-gradient(45deg,transparent 40%,${P.W} 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,${P.W} 40% 60%,transparent 60%)`});k.appendChild(x);k.appendChild(mk('div','a',{left:'0',top:'0',width:'21px',height:'3px',background:'rgba(255,244,220,.45)'}));host.appendChild(k);
+  const k=mk('div','key',st);k.style.background=P.R;k.style.border=`3px solid ${P.S}`;k.style.borderBottomWidth='6px';k.style.borderBottomColor=P.T;k.style.boxShadow=`inset 3px 3px 0 rgba(255,244,220,.4),inset -3px -3px 0 #8a1020`;
+  const x=mk('div','a',{left:'3px',top:'1px',width:'21px',height:'21px',background:`linear-gradient(45deg,transparent 40%,${P.W} 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,${P.W} 40% 60%,transparent 60%)`});k.appendChild(x);k.appendChild(mk('div','a',{left:'0',top:'0',width:'21px',height:'3px',background:'rgba(255,244,220,.45)'}));host.appendChild(k);
   const h=mk('div','hit'+(showHit?'':' off'),{left:px(e.x-6),top:px(e.y-6),width:px(HIT),height:px(HIT)});host.appendChild(h);
  }else if(e.k==='pad'){
   const k=mk('div','key',st);k.style.background=mine?P.G:P.U;k.style.border=`3px solid ${mine?P.S:P.g}`;k.style.borderBottomWidth='9px';k.style.borderBottomColor=mine?P.D:P.K;
-  const ink=mine?P.K:P.g;
+  const ink=mine?P.K:'#A8A4C8';
   k.appendChild(mk('div','a',{left:'0',top:'0',width:'93px',height:'3px',background:'rgba(255,255,255,.5)'}));
   const tk=mk('div','a',{left:'9px',top:'13px',width:'21px',height:'9px',borderLeft:`6px solid ${ink}`,borderBottom:`6px solid ${ink}`,transform:'rotate(-45deg)'});k.appendChild(tk);
   const w=mk('div','a',{left:'36px',top:'12px',width:'60px',height:'24px',font:'700 21px/24px "Courier New",monospace',color:ink},'DONE');k.appendChild(w);
@@ -334,12 +341,21 @@ function drawEl(host,e,L){
   [6,e.h-6-6-6].forEach(yy=>{for(let i=0;i<n;i++)q.appendChild(mk('div','a',{left:px(x0+i*24-3),top:px(yy),width:'6px',height:'6px',background:i%2?P.O:P.Y}))});
  }
 }
+/* what the engine draws in the notches: a faint thumbstick ring and jump buttons (Roblox draws them semi-transparent), so the notch is not read as missing art */
+function ghost(host,z,zi,dk){
+ const ring=(cx,cy,d,fill)=>box(host,'a',cx-d/2,cy-d/2,d,d,{borderRadius:'50%',border:'3px solid rgba(255,244,220,.32)',background:fill||'rgba(255,244,220,.07)'});
+ const m=Math.min(z.w,z.h);
+ if(zi===0){const cx=z.x+z.w/2,cy=z.y+z.h/2;ring(cx,cy,Math.round(m*.78));ring(cx,cy,Math.round(m*.34),'rgba(255,244,220,.2)')}
+ else if(dk==='narrow'){ring(z.x+z.w/2,z.y+z.h/2,Math.round(m*.62),'rgba(255,244,220,.14)')}
+ else{ring(z.x+z.w/2,z.y+z.h-Math.round(m*.3),Math.round(z.w*.55),'rgba(255,244,220,.14)');ring(z.x+z.w/2,z.y+Math.round(z.w*.3),Math.round(z.w*.4))}
+}
 function render(host,dk,gk){
  const L=layout(dk,gk),d=L.d,W=L.W,H=L.H;
  const wrap=mk('div','wrap',{width:px(W*d.z),height:px(d.h*d.z)});
  const dev=box(wrap,'dev a',0,0,W,d.h,{transform:`scale(${d.z})`,transformOrigin:'0 0'});
  const bar=box(dev,'bar a',0,0,W,TOP);bar.innerHTML='<i></i><i></i><i></i>';
- const safe=box(dev,'floor a',0,TOP,W,H,{overflow:'hidden'});
+ const safe=box(dev,'floor a',0,TOP,W,H,{overflow:'hidden'});safe.setAttribute('data-screen','');
+ if(dk==='short')safe.setAttribute('data-min-share','84'); // the Roblox top bar is 58 of 381 px: the table is 84.8 percent of the view
  const felt=box(safe,'felt a',0,0,W,H,{clipPath:polyStr(ptsOf(L,RIM))});
  L.artU=Math.min(...L.free.map(f=>trayU(f,gk)).filter(x=>x>0).concat([48]));
 
@@ -354,7 +370,7 @@ function render(host,dk,gk){
  box(safe,'a',0,0,W,H,{background:P.T,clipPath:`path(evenodd,'${pathStr(o)} ${pathStr(m)}')`,pointerEvents:'none'});
  box(safe,'a',0,0,W,H,{background:P.S,clipPath:`path(evenodd,'${pathStr(m)} ${pathStr(i)}')`,pointerEvents:'none'});
  L.els.forEach(e=>drawEl(safe,e,L));
- if(L.tz)L.tz.forEach(z=>{const t=mk('div','tz',{left:px(z.x),top:px(z.y),width:px(z.w),height:px(z.h)},z.n);safe.appendChild(t)});
+ if(L.tz)L.tz.forEach((z,zi)=>{ghost(safe,z,zi,dk);const t=mk('div','tz'+(showZone?'':' off'),{left:px(z.x),top:px(z.y),width:px(z.w),height:px(z.h)},z.n);t.setAttribute('data-skip','');safe.appendChild(t)});
  host.appendChild(wrap);
  return L;
 }
@@ -378,6 +394,7 @@ function build(){
 const sw=document.getElementById('sw');
 Object.keys(P).forEach(k=>{const s=mk('span','sw',{background:P[k]},k);sw.appendChild(s)});
 document.getElementById('hitBtn').addEventListener('click',e=>{showHit=!showHit;e.target.textContent='Show 45 px hit areas: '+(showHit?'on':'off');build()});
+document.getElementById('zoneBtn').addEventListener('click',e=>{showZone=!showZone;e.target.textContent='Show engine zones: '+(showZone?'on':'off');build()});
 document.getElementById('turnBtn').addEventListener('click',e=>{mine=!mine;e.target.textContent='Turn: '+(mine?'yours':"Sam's");e.target.setAttribute('aria-pressed',String(!mine));build()});
 build();
 </script>

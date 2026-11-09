@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>UI arcade follow-ups (R-0041): before and after</title>
+<meta name="mockjudge-gap-scale" content="3,6,9,12,15,18,24">
 <style>
 :root{--K:#07060F;--N:#15123A;--U:#2B2468;--B:#2B3BFF;--C:#2EE6F5;--G:#4CF06A;--Y:#FFE23A;--O:#FF8A1F;--R:#FF2E3E;--P:#FF5FC8;--V:#9B5CFF;--W:#FFF4DC;--g:#8A86A8;--T:#A8541C}
 body{background:#0b0a1c;color:#cfcaf0;font:14px/1.45 system-ui,sans-serif;margin:16px 24px;max-width:1500px}
@@ -8,6 +9,7 @@ p.n{margin:3px 0 8px;color:#9a94c4;max-width:1100px}
 .row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin:8px 0 6px}
 .fcell{display:flex;flex-direction:column;gap:4px;max-width:730px}
 .lab{font:700 12px system-ui;color:#2EE6F5;text-transform:uppercase;letter-spacing:.06em}
+.view{position:relative;background:#0d0b22;box-shadow:inset 0 0 0 3px #3a3380;margin:6px 6px 18px 6px}
 .fr{position:relative;background:var(--K);box-shadow:0 0 0 3px #3a3380;margin:6px 6px 18px 6px}
 .it{position:absolute;box-sizing:border-box}
 .art{background:var(--N)}
@@ -22,17 +24,17 @@ p.n{margin:3px 0 8px;color:#9a94c4;max-width:1100px}
 .stat .ic{display:inline-block;width:21px;height:21px;flex:none;margin-right:-3px}
 .decal{color:#FFF4DC;justify-content:flex-start}
 .padw{color:#2EE6F5;justify-content:center}
-.key{background:#FF2E3E;box-shadow:inset 3px 3px 0 #ff8a90,inset -3px -3px 0 #8a1020,3px 3px 0 #000;color:#FFF4DC;font:700 22px/1 "Courier New",monospace;display:flex;align-items:center;justify-content:center;border:3px solid #07060F}
-.pad.hov{background:#25b0bd;box-shadow:inset 3px 3px 0 #a8f8ff,inset -3px -3px 0 #0b5560,3px 3px 0 #000}
-.pad.prs{background:#157079;box-shadow:inset 3px 3px 0 #0b5560,inset -3px -3px 0 #3fc4d0;transform:translate(3px,3px)}
-.key.hov{background:#ff5a66;box-shadow:inset 3px 3px 0 #ffb0b5,inset -3px -3px 0 #8a1020,3px 3px 0 #000}
-.key.prs{background:#c01526;box-shadow:inset 3px 3px 0 #8a1020,inset -3px -3px 0 #e05a66;transform:translate(3px,3px)}
+.key{background:#C8202F;box-shadow:inset 3px 3px 0 #ff8a90,inset -3px -3px 0 #7a0c18,3px 3px 0 #000;color:#FFF4DC;font:700 22px/1 "Courier New",monospace;display:flex;align-items:center;justify-content:center;border:3px solid #07060F}
+.pad.hov{background:#177a85;box-shadow:inset 3px 3px 0 #a8f8ff,inset -3px -3px 0 #0b4a53,3px 3px 0 #000}
+.pad.prs{background:#0e5a63;box-shadow:inset 3px 3px 0 #0b4a53,inset -3px -3px 0 #3fc4d0;transform:translate(3px,3px)}
+.key.hov{background:#D81E2E;box-shadow:inset 3px 3px 0 #ffb0b5,inset -3px -3px 0 #7a0c18,3px 3px 0 #000}
+.key.prs{background:#A8121F;box-shadow:inset 3px 3px 0 #7a0c18,inset -3px -3px 0 #e05a66;transform:translate(3px,3px)}
 .hit{outline:1px dashed #FFE23A;outline-offset:0}
-.pad{background:#1b8f9a;box-shadow:inset 3px 3px 0 #7ff3ff,inset -3px -3px 0 #0b5560,3px 3px 0 #000;border:3px solid #07060F;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:0;gap:3px;color:#FFF4DC;font:700 24px/21px "Courier New",monospace;letter-spacing:3.6px;text-shadow:3px 3px 0 #000}
+.pad{background:#136f79;box-shadow:inset 3px 3px 0 #7ff3ff,inset -3px -3px 0 #0b4a53,3px 3px 0 #000;border:3px solid #07060F;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:0;gap:3px;color:#FFF4DC;font:700 24px/27px "Courier New",monospace;letter-spacing:3.6px;text-shadow:3px 3px 0 #000}
 .pad .gl{display:block;background:#FFF4DC;width:48px;height:36px;clip-path:polygon(0 100%,50% 0,100% 100%,82% 100%,50% 36%,18% 100%)}
 .pad.big .gl{width:60px;height:45px}
 .plate{background:#07060F;border:9px solid var(--C);color:var(--C);font:700 24px/36px "Courier New",monospace;letter-spacing:3.6px;text-align:center}
-.plate.pl2{border:0;border-top:6px solid var(--C);border-bottom:6px solid var(--C);line-height:42px}
+.plate.pl2{border:0;border-top:3px solid var(--C);border-bottom:3px solid var(--C);line-height:48px;color:var(--W)}
 .plate.tt{border:0;background:transparent}
 .it.cell{background:#0d0b22;border:3px solid #3a3380;box-shadow:inset 0 3px 0 #5b52c8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#FFF4DC;font:700 24px/21px "Courier New",monospace;letter-spacing:3.6px;text-shadow:3px 3px 0 #000}
 .cell .pc{display:inline-block;width:24px;height:21px;background-color:var(--Y);margin:0 3px}
@@ -45,7 +47,7 @@ p.n{margin:3px 0 8px;color:#9a94c4;max-width:1100px}
 .meter .sg i{width:24px;height:30px;background:#4CF06A}
 .meter .sg i.o{background:#2a2a50}
 .deckp{background:#0d0b22;border:3px solid #3a3380;color:#FFF4DC;font:700 24px/21px "Courier New",monospace;letter-spacing:3.6px;text-shadow:3px 3px 0 #000;text-align:center;padding-top:9px}
-.sb{background:#07060F;box-shadow:inset 0 3px 0 var(--lip);color:#FFF4DC;font:700 24px/21px "Courier New",monospace;letter-spacing:3.6px;text-shadow:3px 3px 0 #000;text-align:center;padding-top:9px}
+.sb{background:#07060F;box-shadow:inset 0 3px 0 var(--lip);color:#FFF4DC;font:700 24px/21px "Courier New",monospace;letter-spacing:3.6px;text-shadow:3px 3px 0 #000;text-align:center;padding-top:24px}
 .sb b{display:block;color:#FFF4DC}
 .sb em{display:block;font-style:normal;font-size:24px;margin-top:12px}
 .sb .pd{display:inline-block;width:6px;height:36px;vertical-align:middle;margin-right:9px;background:var(--lip)}
@@ -114,14 +116,23 @@ function audit(items,fw,fh,bands){
     shares=' | purposeful share of marquee+deck: '+(pf/tot*100).toFixed(1)+'%'}
   return {bad:bad,mingap:mingap,grid:grid,text:'audit: overlaps '+bad.length+(bad.length?' ['+bad.join('; ')+']':'')+' | off-grid '+grid+' | smallest gap between HUD items '+(mingap==999?'n/a':mingap+' px')+shares};
 }
+var VIEW={708:[750,325,21,7],387:[401,720,7,18]},GAME='';
 function frame(f){
   var d=document.createElement('div');d.className='fcell';
   d.innerHTML='<div class="lab">'+f.title+'</div>';
   var fr=document.createElement('div');fr.className='fr';fr.style.width=f.w+'px';fr.style.height=f.h+'px';
   f.items.forEach(function(q){var e=document.createElement('div');e.className='it '+q.k+(q.o.cls?' '+q.o.cls:'');
     e.style.cssText='left:'+q.x+'px;top:'+q.y+'px;width:'+q.w+'px;height:'+q.h+'px;'+(q.o.lip?'--lip:'+q.o.lip+';':'')+(q.o.bg?'background:'+q.o.bg+';':'');
-    e.innerHTML=q.t;fr.appendChild(e)});
-  d.appendChild(fr);
+    e.innerHTML=(q.t&&(q.k=='field'||q.k=='art small'))?'<span data-skip>'+q.t+'</span>':q.t;
+    if(q.k=='field'){e.setAttribute('data-field','');if(q.o.fill)e.setAttribute('data-min-fill',q.o.fill)}
+    fr.appendChild(e)});
+  var host=fr,vw=f.h==414?null:VIEW[f.w];
+  if(vw){host=document.createElement('div');host.className='view';host.style.width=vw[0]+'px';host.style.height=vw[1]+'px';
+    fr.style.position='absolute';fr.style.margin='0';fr.style.left=vw[2]+'px';fr.style.top=vw[3]+'px';host.appendChild(fr)}
+  var m=/^(.*?)\s*(before|after|states)$/i.exec(f.title);
+  f.name=(m[1]?m[1]:GAME).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(f.w==708&&f.h==311?'750x381':f.w==387?'401x778':f.w+'x'+f.h)+'-'+m[2].toLowerCase();
+  if(m[2].toLowerCase()!='before'){host.setAttribute('data-frame',f.name);if(vw)fr.setAttribute('data-screen','')}
+  d.appendChild(host);
   var a=audit(f.items,f.w,f.h,f.bands);var pre=document.createElement('pre');pre.className='au'+(a.bad.length||a.grid?' bad':'');pre.textContent=a.text;
   if(f.note){var p=document.createElement('p');p.className='n';p.textContent=f.note;d.appendChild(p)}
   d.appendChild(pre);return d;
@@ -136,6 +147,7 @@ function land(extra,after,opt){
 function topStatsBefore(){return [stat(6,9,'',3,true,Y,84),stat(321,9,'',73,true,C,66)]}
 function topStatsAfter(){var a=sw('SCORE',3,true),t=sw('TIME',2,true);return [stat(6,9,'SCORE',123,true,Y),stat(Math.floor((L-t)/6)*3,9,'TIME',73,true,C)]}
 
+GAME='basket-toss';
 add('UI-38, UI-40: Basket Toss on the 750x381 phone (full top bar, tabs in the side columns)',[
  {title:'Before',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(126,39,453,270,'field','field 453x270 (unchanged)'),it(0,0,L,39,'strip'),it(0,272,78,39,'strip'),it(612,272,96,39,'strip')]
   .concat(topStatsBefore()).concat([stat(6,281,'',3,true,O,66),stat(618,281,'',8,true,Y,84)]).concat(keyBefore(L)),
@@ -145,23 +157,26 @@ add('UI-38, UI-40: Basket Toss on the 750x381 phone (full top bar, tabs in the s
   note:'Full bar: icon plus word plus number (SCORE, TIME). The side-column tabs cannot widen (the field is 3 px from them), so the word is a decal on the stage right above its tab (COMBO, BEST).'}
 ]);
 
+GAME='run-escape';
 add('UI-38 (the bolt): Run and Escape on the 750x381 phone',[
- {title:'Before',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(126,45,453,255,'field','field 453x255 (unchanged)'),it(0,0,L,39,'strip'),it(0,272,78,39,'strip'),it(612,272,96,39,'strip'),
+ {title:'Before',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(126,45,453,255,'field','field 453x255 (unchanged)',{fill:82}),it(0,0,L,39,'strip'),it(0,272,78,39,'strip'),it(612,272,96,39,'strip'),
    it(6,188,105,60,'pad','<i class="gl" style="background:#FFE23A;clip-path:polygon(60% 0,20% 55%,48% 55%,35% 100%,80% 40%,52% 40%)"></i>'),it(597,188,105,60,'pad','<i class="gl"></i>')]
   .concat(topStatsBefore()).concat([stat(6,281,'',3,true,O,66),stat(618,281,'',8,true,Y,84)]).concat(keyBefore(L)),
   note:'The left pad is a bolt with no word.'},
- {title:'After',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(126,45,453,255,'field','field 453x255 (unchanged)'),it(0,0,L-48,39,'strip'),it(0,272,78,39,'strip'),it(612,272,96,39,'strip'),
+ {title:'After',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(126,45,453,255,'field','field 453x255 (unchanged)',{fill:82}),it(0,0,L-48,39,'strip'),it(0,272,78,39,'strip'),it(612,272,96,39,'strip'),
    it(6,149,111,84,'pad','<i class="gl" style="background:#FFE23A;clip-path:polygon(60% 0,20% 55%,48% 55%,35% 100%,80% 40%,52% 40%)"></i><div>BLAST</div>'),it(591,149,111,84,'pad','<i class="gl"></i><div>JUMP</div>')]
   .concat(topStatsAfter()).concat([stat(6,281,'',3,true,O,66),stat(618,281,'',8,true,Y,84),it(6,243,90,24,'decal','COMBO',{pair:1}),it(618,243,72,24,'decal','BEST',{pair:1})]).concat(keyAfter(L)),
   note:'Each pad names itself under the pad (BLAST, JUMP). The pads move up 39 px to make the room; they are still in the side columns, off the field.'}
 ]);
 
+GAME='';
 add('UI-37 (the wall), UI-38: Snake and Brick Buddies on the 750x381 phone (columns 201 and 150 px: the tabs cannot hold words)',[
  {title:'Snake before',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(201,0,306,306,'field','field 306x306 (unchanged)'),it(9,57,183,24,'art small','side scenery (art, unchanged)'),it(9,243,183,24,'art small','side scenery (art, unchanged)'),it(516,57,183,24,'art small','side scenery (art, unchanged)'),it(516,243,183,24,'art small','side scenery (art, unchanged)'),it(0,0,171,39,'strip'),it(663,0,45,39,'strip'),it(0,272,96,39,'strip'),
    stat(6,9,'',3,true,Y,84),stat(99,9,'',2,true,O,66),stat(6,281,'',8,true,Y,84)].concat(keyBefore(L)),note:'Two tabs of unlabelled icons; the side columns are scenery only.'},
  {title:'Snake after',w:L,h:LH,items:[it(0,0,L,LH,'art','',{}),it(201,0,306,306,'field','field 306x306 (unchanged)'),it(9,57,183,24,'art small','side scenery (art, unchanged)'),it(9,243,183,24,'art small','side scenery (art, unchanged)'),it(516,57,183,24,'art small','side scenery (art, unchanged)'),it(516,243,183,24,'art small','side scenery (art, unchanged)'),plaque(42,81,'SCORE',123,Y,true),plaque(42,159,'BEST',8,Y,true),plaque(549,120,'COMBO',2,O,true)].concat(keyAfter(L)),
    note:'SCORE and COMBO are plaques in the side columns (the Brick Buddies plaque, same 114x66, same type). BEST stays in its tab with a decal. One bright module per side plus the tab: calm.'}
 ]);
+GAME='brick-buddies';
 add('',[
  {title:'Brick Buddies before',w:L,h:LH,items:[it(0,0,150,LH,'art stripes','',{cls:'stripes'}),it(558,0,150,LH,'art stripes','',{cls:'stripes'}),it(150,0,408,306,'field','field 408x306 (unchanged)'),it(0,0,135,39,'strip'),it(663,0,45,39,'strip'),
    plaque(18,120,'LEVEL',1,P,false),plaque(576,120,'BRICKS',6,Y,false),stat(6,9,'',1,true,R,48),stat(63,9,'',2,true,O,66)].concat(keyBefore(L)),
@@ -176,7 +191,7 @@ var S=387,SH=684;
 function bars(){return [it(0,0,S,39,'strip'),it(0,645,S,39,'strip')]}
 function stage(){return it(0,0,S,SH,'art','',{})}
 function portraitStatsBefore(topTime){return [stat(6,9,'',3,true,Y,84),stat(159,9,'',73,true,C,66)]}
-function portraitStatsAfter(){return [stat(6,9,'SCORE',123,true,Y),stat(192,9,'TIME',73,true,C)]}
+function portraitStatsAfter(){return [stat(6,9,'SCORE',123,true,Y),stat(228,9,'',73,true,C)]}
 function artBox(x,y,w,h,t){return it(x,y,w,h,'art small',t||'',{})}
 
 var runB=[stage(),it(0,213,384,216,'field','field 384x216 (unchanged)')].concat(bars()).concat(portraitStatsBefore()).concat([stat(6,654,'',3,true,O,66),stat(297,654,'',8,true,Y,84),
@@ -185,6 +200,7 @@ var runB=[stage(),it(0,213,384,216,'field','field 384x216 (unchanged)')].concat(
 var runA=[stage(),it(0,213,384,216,'field','field 384x216 (unchanged)')].concat(barsA()).concat(portraitStatsAfter()).concat([stat(6,654,'COMBO',3,true,O),stat(261,654,'BEST',8,true,Y),
   plate(27,63,'RUN AND ESCAPE')]).concat([cell(9,129,369,'REACH THE DOOR',1)]).concat([artBox(105,447,177,57,'coin door (art)'),
   it(9,531,180,102,'pad big','<i class="gl" style="background:#FFE23A;clip-path:polygon(60% 0,20% 55%,48% 55%,35% 100%,80% 40%,52% 40%)"></i><div>BLAST</div>',{pf:1}),it(198,531,180,102,'pad big','<i class="gl"></i><div>JUMP</div>',{pf:1})]).concat(keyAfter(S));
+GAME='run-escape';
 add('UI-37: Run and Escape on the 401x778 phone (field 384x216 is width-limited, 32% of the screen height)',[
  {title:'Before',w:S,h:SH,items:runB,bands:[[39,213],[429,645]],note:'Sign, a row of sprites, a coin door, two small keys.'},
  {title:'After',w:S,h:SH,items:runA,bands:[[39,213],[429,645]],note:'Marquee: the sign plus a how-to row of the intro card pictograms (JUMP, BLAST, EXIT). Deck: two thumb keys 183x120 that name themselves. Same inputs, same sends, same field.'}
@@ -196,6 +212,7 @@ var rcB=[stage(),it(0,201,384,240,'field','field 384x240 (unchanged)')].concat(b
 var rcA=[stage(),it(0,201,384,240,'field','field 384x240 (unchanged)')].concat(barsA()).concat([stat(6,9,'PLACE',1,true,Y),it(6,654,105,21,'stat','<u class="ic" style="background:#2EE6F5"></u><i style="flex:1;height:6px;background:#3a3380;margin-left:-3px"></i><u class="ic" style="background:conic-gradient(#FFF4DC 25%,#07060F 0 50%,#FFF4DC 0 75%,#07060F 0);background-size:10.5px 10.5px;margin-right:-6px"></u>'),stat(225,654,'SPEED',50,true,C),
   plate(27,57,'MOUNTAIN RACERS')]).concat([cell(9,123,369,'FINISH FIRST',1),artBox(57,456,96,36,'gauge (art)'),artBox(234,456,96,36,'gauge (art)'),
   it(9,531,180,102,'pad big','<i class="gl" style="width:45px;height:60px;clip-path:polygon(100% 0,0 50%,100% 100%,100% 82%,36% 50%,100% 18%)"></i><div>LEFT</div>',{pf:1}),it(198,531,180,102,'pad big','<i class="gl" style="width:45px;height:60px;clip-path:polygon(0 0,100% 50%,0 100%,0 82%,64% 50%,0 18%)"></i><div>RIGHT</div>',{pf:1})]).concat(keyAfter(S));
+GAME='mountain-racers';
 add('UI-37: Mountain Racers on the 401x778 phone',[
  {title:'Before',w:S,h:SH,items:rcB,bands:[[39,201],[441,645]]},
  {title:'After',w:S,h:SH,items:rcA,bands:[[39,201],[441,645]],note:'The course progress stays a drawn car-to-flag track (a child reads it with no word). The gauges stay art; the speed number is the labelled SPEED stat.'}
@@ -208,6 +225,7 @@ var bkA=[stage(),it(0,240,384,231,'field','field 384x231 (unchanged)')].concat(b
 var seg='';for(var i=0;i<12;i++)seg+='<i class="'+(i<7?'':'o')+'"></i>';
 bkA.push(it(9,510,369,96,'meter','POWER<div class="sg">'+seg+'</div>',{pf:1}));
 bkA=bkA.concat(keyAfter(S));
+GAME='basket-toss';
 add('UI-37: Basket Toss on the 401x778 phone',[
  {title:'Before',w:S,h:SH,items:bkB,bands:[[39,240],[471,645]]},
  {title:'After',w:S,h:SH,items:bkA,bands:[[39,240],[471,645]],note:'Marquee: the intro card (AIM, HOLD, SHOOT) as a persistent row. Deck: the POWER meter, drawn wide under the thumb (12 segments here; the builder uses the game\'s own count). The in-field meter is hidden on this layout only; both read the same value.'}
@@ -217,7 +235,8 @@ var bgB=[it(0,0,S,SH,'art table','',{}),it(0,234,384,240,'field','field 384x240 
   stat(6,654,'',0,false,C,48),stat(333,654,'',0,false,R,48),it(27,81,330,36,'plate','BAGEL TENNIS',{pf:1,cls:'tt'}),artBox(27,129,330,24,'5 bagels (art)'),artBox(111,534,165,48,'paddle rack (art)')].concat(keyBefore(S));
 var bgA=[it(0,0,S,SH,'art table','',{}),it(0,234,384,240,'field','field 384x240 (unchanged)'),plate(0,75,'BAGEL TENNIS'),
   cell(96,141,192,'FIRST TO 3',2),
-  it(9,531,180,96,'sb','<b>YOU</b><em><i class="pd"></i>0</em>',{pf:1,lip:C}),it(198,531,180,96,'sb','<b>THEM</b><em><i class="pd" style="background:#FF2E3E"></i>0</em>',{pf:1,lip:R})].concat(keyAfter(S));
+  it(9,498,180,120,'sb','<b>YOU</b><em><i class="pd"></i>0</em>',{pf:1,lip:C}),it(198,498,180,120,'sb','<b>THEM</b><em><i class="pd" style="background:#FF2E3E"></i>0</em>',{pf:1,lip:R})].concat(keyAfter(S));
+GAME='bagel-tennis';
 add('UI-37, UI-38: Bagel Tennis on the 401x778 phone (the table is the whole screen)',[
  {title:'Before',w:S,h:SH,items:bgB,bands:[[39,234],[474,645]],note:'Title, a row of bagels, a rack of paddles, two small corner tabs.'},
  {title:'After',w:S,h:SH,items:bgA,bands:[[39,234],[474,645]],note:'Scores move out of the corner tabs into two big plaques on the table (a cyan and a red paddle, YOU and THEM); no portrait, no player name. The marquee prints FIRST TO 3.'}
@@ -227,6 +246,7 @@ var skB=[stage(),it(0,162,384,384,'field','field 384x384 (unchanged)')].concat(b
   it(27,51,330,54,'plate','SNAKE',{pf:1}),artBox(27,117,330,24,'6 fruit (art)'),artBox(30,570,96,36,'joystick glyph (art)'),artBox(150,576,60,24,'slot'),artBox(285,567,90,36,'two squares (art)')]).concat(keyBefore(S));
 var skA=[stage(),it(0,162,384,384,'field','field 384x384 (unchanged)')].concat(barsA()).concat([stat(6,9,'SCORE',123,true,Y),stat(6,654,'COMBO',12,true,O),stat(261,654,'BEST',8,true,Y),
   plate(0,57,'SNAKE'),artBox(27,123,330,24,'6 fruit (art)')]).concat(cellRow(564,['SWIPE','EAT','AVOID'])).concat(keyAfter(S));
+GAME='snake';
 add('UI-37: Snake on the 401x778 phone (square field, small bands)',[
  {title:'Before',w:S,h:SH,items:skB,bands:[[39,162],[546,645]],note:'The deck holds an unlabelled joystick glyph and two coloured squares.'},
  {title:'After',w:S,h:SH,items:skA,bands:[[39,162],[546,645]],note:'The deck says what to do: SWIPE, EAT, AVOID (the intro card pictograms, kept on screen). The unlabelled glyph and squares go.'}
@@ -243,6 +263,7 @@ var stItems=[it(0,0,708,414,'art','',{})];
   stItems.push(it(76.5+i*201,325.5,45,45,'hit','',{skip:1}));
   stItems.push(it(9+i*201,381,183,24,'decal',nm.toUpperCase(),{pair:1}));
 });
+GAME='pad-key';
 add('Pad and Leave key states (up, hover, pressed): the new keys use the one control family: bevel up, lighter on hover, sunk 3 px with the shadow gone when pressed',[
  {title:'States',w:708,h:414,items:stItems,note:'Up: light top-left bevel, dark bottom-right, 3 px drop shadow. Hover (desktop): lighter fill. Pressed: bevel inverts, the key moves 3 px down-right onto its shadow (1 art pixel), fill darker; same on the 183x120, the 105x84 and the 42 px Leave key.'}
 ]);
@@ -250,7 +271,7 @@ add('Pad and Leave key states (up, hover, pressed): the new keys use the one con
 /* ---------- zoom of the Leave key ---------- */
 (function(){
   var z=document.getElementById('zoom');
-  function k(size,hit,label){return '<div style="text-align:center"><div style="position:relative;width:'+(hit*4)+'px;height:'+(hit*4)+'px;outline:1px dashed #FFE23A;background:#0d0b22"><div style="position:absolute;left:'+((hit-size)*2)+'px;top:'+((hit-size)*2)+'px;width:'+(size*4)+'px;height:'+(size*4)+'px;background:#FF2E3E;box-shadow:inset 8px 8px 0 #ff8a90,inset -12px -12px 0 #8a1020,12px 12px 0 #000;border:8px solid #07060F;color:#FFF4DC;font:700 '+(size*2.2)+'px/1 monospace;display:flex;align-items:center;justify-content:center;box-sizing:border-box">X</div></div><div class="lab">'+label+'</div></div>'}
+  function k(size,hit,label){return '<div style="text-align:center"><div style="position:relative;width:'+(hit*4)+'px;height:'+(hit*4)+'px;outline:1px dashed #FFE23A;background:#0d0b22"><div style="position:absolute;left:'+((hit-size)*2)+'px;top:'+((hit-size)*2)+'px;width:'+(size*4)+'px;height:'+(size*4)+'px;background:#C8202F;box-shadow:inset 8px 8px 0 #ff8a90,inset -12px -12px 0 #7a0c18,12px 12px 0 #000;border:8px solid #07060F;color:#FFF4DC;font:700 '+(size*2.2)+'px/1 monospace;display:flex;align-items:center;justify-content:center;box-sizing:border-box">X</div></div><div class="lab">'+label+'</div></div>'}
   z.innerHTML=k(33,45,'Before: key 33, hit 45 (x4)')+k(42,45,'After: key 42, hit 45 (x4)')+'<div style="color:#9a94c4;font-size:12px;max-width:380px">Dashed = the 45 px hit area. The drawn key is 93 percent of it (was 73 percent). The 44 px minimum tap on the glass is met by the hit area, as today (ArcadeLayout.hitSize grows it on a scaled-down stage).</div>';
   var t=document.getElementById('tbl');
   t.innerHTML='<table><tr><th>Game</th><th>750x381 screen / fill</th><th>401x778</th><th>1375x1032</th><th>1032x1375</th></tr>'+
