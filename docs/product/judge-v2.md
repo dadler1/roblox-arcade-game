@@ -37,14 +37,13 @@ Besides the rules, the audit lists two **hints** (X1 a control with no visible w
 
 Only the [J] lines. Each frame is compared with an **anchor** of the same kind, never scored in the void:
 
-| Frame kind | Anchor (read-only, committed) |
+| Frame kind | Anchor (read-only, committed; `scripts/mockjudge/anchors/README.md` says which line each is for) |
 | --- | --- |
-| window, menu, panel, shop, results, board game | `docs/ui/references/top-game-3.png` (a top game's shop window); `top-game-1.png` for a second look |
+| window, menu, panel, shop, results | the built wheel reveal `scripts/mockjudge/anchors/wheel-reveal-750x381.jpg` (or `-1375x1032.jpg` on a tablet frame) for H4, H5, H11; Daniel's top-game shop `docs/ui/references/top-game-3.png` (`top-game-1.png`) for all other lines |
 | HUD, sticker buttons | `docs/ui/references/top-game-2.webp` |
-| arcade game screen | `docs/ui/references/thin-ice-arcade-ui.jpg`; the approved arcade mockup frame once Daniel approves one (add its PNG here and in `scripts/mockjudge/checklist.json`) |
+| arcade game screen | the approved arcade mockup v9 frames `scripts/mockjudge/anchors/arcade-snake-750x381.png`, `arcade-snake-401x778.png`, `arcade-baskettoss-1375x1032.png` (the one matching the frame's device); `docs/ui/references/thin-ice-arcade-ui.jpg` as the second look |
 | arcade cabinet | `docs/ui/references/arcade-cabinet-1.jpg` |
-
-The wheel reveal has no committed image yet: when it does, add it here (H11 "same game" compares against it).
+| board game | `top-game-3.png` for the window lines, `checkers-studio-750x381.jpg` for H11 only (a baseline, not a quality target); no approved board-game design frame exists yet |
 
 **Judges.** Three independent Sonnet judges (Agent tool, `model: sonnet`, never Haiku), each in both orders: 6 judgments per frame, three with the frame shown first, three with the reference first. Each judge reads the two PNG files with the Read tool at full resolution (never the browser pane, never the HTML) and sees nothing from the other judges or from the designer.
 
@@ -56,7 +55,7 @@ The wheel reveal has no committed image yet: when it does, add it here (H11 "sam
 4. the rules for the answer: per line a **verdict** against the reference (`better`, `equal`, `slightly_worse`, `worse`) and a **defect** yes/no; a "yes" must quote the box in the frame's PNG pixels (x,y,w,h) and say in under 20 words what is wrong there; no pixels, no defect;
 5. the output: the judge writes one JSON file (`<frame>__<order>__<n>.json`) and replies "done", so the PO's context never carries the judge's prose.
 
-Brief the six judges as six parallel subagents; they need no other context.
+`--write-all` also writes `tasks-<frame>.json`: six short prompts ("read these three files in one step, follow the prompt, reply done"). Hand each one to a **`mockjudge` subagent** (`.claude/agents/mockjudge.md`: tools Read and Write only, `model: sonnet`, a ten-line system prompt, no project context) as six parallel Agent calls. The agent reads the prompt and both images in one step, writes one JSON and says "done", so it takes three model calls and the orchestrator's context carries only "done". A new agent file is loaded when a Claude session starts: a session that was already open does not see it (`Agent type 'mockjudge' not found`); then use `general-purpose` or `Explore` as the stopgap below.
 
 **Aggregation:** `node scripts/mockjudge/aggregate.mjs <judge dir>` reads the six files and prints, per line:
 
@@ -67,7 +66,17 @@ Brief the six judges as six parallel subagents; they need no other context.
 
 A frame **fails** a [J] line when a defect is confirmed. It is **below the anchor** when the median is under 8 without a confirmed defect: not a defect to fix, a gap to close. The mockup **passes the judge** when every [M] line passes on every frame and every [J] line is 8 or more on the frames judged.
 
-**How many frames to judge.** The audit covers every frame; the judges look at a few: the worst frame the audit points at, the phone landscape frame (750x381 is the binding layout), and one frame per kind of surface. About 6 judgments per frame, about 9 lines per judgment.
+**Sampling rule: never judge a mockup frame by frame.** The audit covers every frame (it costs no tokens); the judges see the sample `node scripts/mockjudge/sample.mjs <out dir> [--max 8]` prints, chosen from the audit numbers: (1) every frame with an UNKNOWN (text over art: only eyes can settle it), always; (2) the **worst frame of each surface** (most FAIL findings, then UNKNOWNs); (3) the worst frame of any device class (phone landscape, phone portrait, tablet) not yet covered; (4) the worst frame of each **changed state** (a state other than the first one of that surface and device: claimed, all done, their turn). Picks stop at `--max` (UNKNOWN frames are kept regardless) and the cut ones are listed. On the four mockups this is about 5 to 10 frames each, not 100 in all. A frame that was fixed after being judged is judged again; a frame that was not touched is not.
+
+**Cost (measured 2026-11-08, subagent token counts as the harness reports them).**
+
+| Judge | Model calls | Tokens per judgment | Per frame, 6 judgments | Per frame, 3-judgment mode |
+| --- | --- | --- | --- | --- |
+| `general-purpose` subagent, Write the JSON (the calibration run, 18 judgments) | 5 tool steps | 75.7k to 77.1k (mean 76.1k) | about 457k | about 228k |
+| `Explore` subagent, reads 3 files in one step, replies the JSON inline (no Write) | 4 tool steps | 52.9k (one real judgment; 49.0k for a run that stopped after the reads) | about 318k | about 159k |
+| `mockjudge` agent (this file) | 3 model calls | **not yet measured**: the agent loads only in a session started after 2026-11-08; the first judging session records its number here | | |
+
+The floor is the agent's start-up context, repeated on every model call (about 24k per call for `Explore`, more for `general-purpose`), not the images (about 1k each) or the prompt (about 2k). Fewer model calls and a smaller start-up context are the two levers: `mockjudge` has both, but the under-15k-per-judgment target is **unconfirmed** and may not be reachable if the harness still injects the project instructions into every subagent. The levers that are certain are the sampling rule (about 10 frames instead of 100) and the 3-judgment mode (judge 1 frame-first, judge 2 anchor-first, judge 3 alternating by frame; use it for design-loop iterations, 6 judgments for the pass/fail decision). So one mockup costs about 10 frames x 3 judgments x 53k = about 1.6M tokens in a loop iteration at today's per-judgment cost, or 10 x 6 x 53k = about 3.2M for a final judging.
 
 ## 3. Using it in a design loop
 

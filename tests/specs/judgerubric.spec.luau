@@ -115,6 +115,11 @@ return function(t)
 				"scripts/mockjudge/brief.mjs",
 				"scripts/mockjudge/aggregate.mjs",
 				"scripts/mockjudge/README.md",
+				"scripts/mockjudge/sample.mjs",
+				".claude/agents/mockjudge.md",
+				"scripts/mockjudge/anchors/README.md",
+				"scripts/mockjudge/anchors/arcade-snake-750x381.png",
+				"scripts/mockjudge/anchors/wheel-reveal-750x381.jpg",
 				"docs/reviews/judge-v2-calibration.md",
 			}
 		do

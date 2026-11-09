@@ -44,7 +44,7 @@ The orders disagreed by 2 or more on 6 of 9 lines of the flat-button frame (H3, 
 
 ## Cost and judge count
 
-18 judgments (3 frames x 3 judges x 2 orders), each a fresh Sonnet subagent: **about 76k tokens and 15 to 29 s each** (75.7k to 77.1k; most of it the agent's own start-up context, the two images are about 1k tokens each). That is **about 456k tokens per frame judged** (6 judgments), about 1.37M for this calibration. The audit script costs no tokens. The expensive part is the agent start-up; a lean judge agent definition without the project instructions would cut it by a large factor (Backlog: "lean mockjudge agent"). A cheaper mode for design-loop iterations is 3 judgments per frame (judge 1 frame-first, judge 2 anchor-first, judge 3 alternating); keep 6 for the pass/fail decision.
+18 judgments (3 frames x 3 judges x 2 orders), each a fresh Sonnet subagent: **about 76k tokens and 15 to 29 s each** (75.7k to 77.1k; most of it the agent's own start-up context, the two images are about 1k tokens each). That is **about 456k tokens per frame judged** (6 judgments), about 1.37M for this calibration. The audit script costs no tokens. The expensive part is the agent start-up; a lean judge agent definition without the project instructions would cut it by a large factor (Backlog: "lean mockjudge agent"). (Second pass, same day: measured alternatives and the sampling rule are in `docs/product/judge-v2.md`, "Cost".) A cheaper mode for design-loop iterations is 3 judgments per frame (judge 1 frame-first, judge 2 anchor-first, judge 3 alternating); keep 6 for the pass/fail decision.
 
 ## What is still missed
 

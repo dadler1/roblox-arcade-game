@@ -28,7 +28,8 @@ return function(t)
 	t.check("CLAUDE.md points at " .. DOC, fs.readFile("CLAUDE.md"):find(DOC, 1, true) ~= nil)
 
 	for _, name in fs.readDir(AGENT_DIR) do
-		if name:match("%.md$") then
+		-- mockjudge.md is the lean judge (no project context, Read and Write only, never edits the tree): exempt.
+		if name:match("%.md$") and name ~= "mockjudge.md" then
 			t.check(name .. " mentions " .. DOC, fs.readFile(AGENT_DIR .. "/" .. name):find(DOC, 1, true) ~= nil)
 		end
 	end

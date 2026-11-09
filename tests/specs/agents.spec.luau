@@ -26,7 +26,9 @@ return function(t)
 	end
 
 	for _, name in fs.readDir(AGENT_DIR) do
-		if name:match("%.md$") then
+		-- mockjudge.md is the lean judge of judge v2 (docs/product/judge-v2.md): it reads only the two images it is handed, on purpose, so it
+		-- carries no project context and is exempt from the shared-brief rules.
+		if name:match("%.md$") and name ~= "mockjudge.md" then
 			local source = fs.readFile(AGENT_DIR .. "/" .. name)
 			if name ~= RESEARCHER then
 				t.check(name .. " reads docs/trends.md", source:find(TRENDS, 1, true) ~= nil)

@@ -77,7 +77,7 @@ function buildPrompt(order, judge, result) {
 	const second = order === "frame-first" ? ["REFERENCE", path.resolve(ROOT, anchor)] : ["FRAME UNDER TEST", frameImg()];
 	return `You are judge ${judge} in a UI review. You compare ONE frame of a game mockup (the FRAME UNDER TEST) with a REFERENCE frame from a top Roblox game, line by line.
 
-Read the two PNG files with the Read tool, in this order, at full resolution (do not resize, do not read any other file, do not open the HTML):
+The two PNG files below are read in one step together with this prompt (full resolution; read no other file, do not open the HTML). Look at them in this order:
   1. ${first[0]}: ${first[1]}
   2. ${second[0]}: ${second[1]}
 
@@ -100,12 +100,18 @@ const all = arg("--write-all");
 if (all) {
 	// The full protocol: 3 judges x 2 orders = 6 prompt files in <dir>/prompts, results expected in <dir>/<frame>__<order>__<n>.json.
 	mkdirSync(path.join(all, "prompts"), { recursive: true });
+	const fwd = (x) => x.split(path.sep).join("/");
+	const tasks = [];
 	for (const o of ["frame-first", "anchor-first"]) {
 		for (let n = 1; n <= check.judges; n++) {
-			const res = path.resolve(all, `${frameName}__${o}__${n}.json`).replace(/\\/g, "/");
+			const res = fwd(path.resolve(all, `${frameName}__${o}__${n}.json`));
 			const pf = path.resolve(all, "prompts", `${frameName}__${o}__${n}.md`);
 			writeFileSync(pf, buildPrompt(o, String(n), res));
-			console.log(pf.replace(/\\/g, "/"));
+			console.log(fwd(pf));
+			const imgs = (o === "frame-first" ? [frameImg(), path.resolve(ROOT, anchor)] : [path.resolve(ROOT, anchor), frameImg()]).map(fwd);
+			tasks.push({ frame: frameName, order: o, judge: n, result: res, prompt: `In ONE step (three Read calls in the same message) read: ${fwd(pf)}, ${imgs[0]}, ${imgs[1]}. Then follow the prompt (write the JSON it names with one Write call). Reply: done.` });
 		}
 	}
+	// tasks-<frame>.json: the short prompts to hand to the judge agents (subagent_type "mockjudge", model sonnet), so nobody pastes a long prompt.
+	writeFileSync(path.join(all, `tasks-${frameName}.json`), JSON.stringify(tasks, null, 1));
 } else console.log(buildPrompt(order, judge, result));

@@ -1,6 +1,11 @@
 {
  "about": "Judge v2 checklist (docs/product/judge-v2.md). One entry per [J] rubric line: yes/no questions a judge answers from the pixels, plus the facts it may rely on. brief.mjs builds the judge's prompt from this file, the rubric table and the audit; aggregate.mjs reads the verdicts back.",
- "scoreMap": { "better": 9, "equal": 8, "slightly_worse": 6, "worse": 4 },
+ "scoreMap": {
+  "better": 9,
+  "equal": 8,
+  "slightly_worse": 6,
+  "worse": 4
+ },
  "defectCap": 7,
  "passScore": 8,
  "defectVotes": 4,
@@ -9,69 +14,163 @@
   "window": "docs/ui/references/top-game-3.png",
   "window-2": "docs/ui/references/top-game-1.png",
   "hud": "docs/ui/references/top-game-2.webp",
-  "arcade": "docs/ui/references/thin-ice-arcade-ui.jpg",
-  "cabinet": "docs/ui/references/arcade-cabinet-1.jpg"
+  "wheel-reveal-750x381": "scripts/mockjudge/anchors/wheel-reveal-750x381.jpg",
+  "wheel-reveal-1375x1032": "scripts/mockjudge/anchors/wheel-reveal-1375x1032.jpg",
+  "arcade-750x381": "scripts/mockjudge/anchors/arcade-snake-750x381.png",
+  "arcade-401x778": "scripts/mockjudge/anchors/arcade-snake-401x778.png",
+  "arcade-1375x1032": "scripts/mockjudge/anchors/arcade-baskettoss-1375x1032.png",
+  "arcade-reference": "docs/ui/references/thin-ice-arcade-ui.jpg",
+  "cabinet": "docs/ui/references/arcade-cabinet-1.jpg",
+  "boardgame-baseline": "scripts/mockjudge/anchors/checkers-studio-750x381.jpg"
  },
  "rubrics": {
   "hangout": {
    "file": "docs/product/hangout-ui-rubric.md",
    "lines": {
-    "H3": { "title": "Sibling parity", "questions": [
-     "Name each group of buttons, chips, tiles or pills that sit in one row, column or cluster (use the CONTROLS table for their sizes). Is any member more than 10 percent wider or taller than its group mates with no obvious reason (the main action may be larger)? Quote both sizes and the box of the odd one.",
-     "Do cards or rows that are alike have equal margins and heights? Quote the box of any that differ." ] },
-    "H4": { "title": "One family", "questions": [
-     "State the outline weight in px, the corner radius and the gloss (shine, bevel, lip) of the window, of a button and of a chip or card. Does any element differ from the rest (another outline weight, another radius, flat where the others glossy)? Quote its box.",
-     "Is there a plain rectangle nested in a plain rectangle used as the default panel? Quote its box." ] },
-    "H5": { "title": "Pop", "questions": [
-     "List every button, tab, chip and toggle. For each say whether it has depth (a bevel, a lip, a shine or a shadow). Quote the box of any that looks flat, a plain coloured rectangle. (The hints X2 in FACTS list controls the script found flat in the CSS: confirm or deny each by looking.)",
-     "Does the window itself have presence (a frame, a glow or a shadow), or is it a flat panel? Quote what you see." ] },
-    "H6": { "title": "Labelled and clear", "questions": [
-     "List every button with no visible word. Quote the box of each. For each icon-only control, is the icon obvious without a word (a close X, a play arrow)? (The hints X1 in FACTS list controls with no visible word: confirm or deny each by looking.)",
-     "Name the main action of the screen. Is it unmistakable (the biggest, brightest or only lit button)? Is any icon an emoji or a text glyph instead of a drawn icon? Quote its box." ] },
-    "H7": { "title": "Hierarchy", "questions": [
-     "Name the one hero the eye lands on first (quote its box). Is there a second element competing with it for first look?",
-     "Do the title, the numbers and the notes have clearly different weights or sizes? Does one element type (for example every row title) use two different text sizes? Quote the boxes." ] },
-    "H9": { "title": "Negative space", "questions": [
-     "Is any region crowded, with elements nearly touching or no air around them? Quote the box.",
-     "Is any region so empty that something looks missing, or are the sides busy so the centre loses focus? Quote the box." ] },
-    "H10": { "title": "Complete", "questions": [
-     "Is any element a placeholder, a bare box, a label like 'art' or a grey block? Quote its box.",
-     "Is there a large empty region, or a state (idle, selected, disabled, empty, long text) that has no designed look? Quote the box." ] },
-    "H11": { "title": "Same game", "questions": [
-     "Put the frame next to the reference: list the differences in palette, outline weight and gloss. Would a player think one studio made both? Name the strongest difference and quote its box in the frame." ] },
-    "H12": { "title": "Child test", "questions": [
-     "In five seconds, what is this screen for, and what would a 10-year-old tap first? Is any element unexplained without reading? Quote the box of anything a child would not understand." ] }
+    "H3": {
+     "title": "Sibling parity",
+     "questions": [
+      "Name each group of buttons, chips, tiles or pills that sit in one row, column or cluster (use the CONTROLS table for their sizes). Is any member more than 10 percent wider or taller than its group mates with no obvious reason (the main action may be larger)? Quote both sizes and the box of the odd one.",
+      "Do cards or rows that are alike have equal margins and heights? Quote the box of any that differ."
+     ]
+    },
+    "H4": {
+     "title": "One family",
+     "questions": [
+      "State the outline weight in px, the corner radius and the gloss (shine, bevel, lip) of the window, of a button and of a chip or card. Does any element differ from the rest (another outline weight, another radius, flat where the others glossy)? Quote its box.",
+      "Is there a plain rectangle nested in a plain rectangle used as the default panel? Quote its box."
+     ]
+    },
+    "H5": {
+     "title": "Pop",
+     "questions": [
+      "List every button, tab, chip and toggle. For each say whether it has depth (a bevel, a lip, a shine or a shadow). Quote the box of any that looks flat, a plain coloured rectangle. (The hints X2 in FACTS list controls the script found flat in the CSS: confirm or deny each by looking.)",
+      "Does the window itself have presence (a frame, a glow or a shadow), or is it a flat panel? Quote what you see."
+     ]
+    },
+    "H6": {
+     "title": "Labelled and clear",
+     "questions": [
+      "List every button with no visible word. Quote the box of each. For each icon-only control, is the icon obvious without a word (a close X, a play arrow)? (The hints X1 in FACTS list controls with no visible word: confirm or deny each by looking.)",
+      "Name the main action of the screen. Is it unmistakable (the biggest, brightest or only lit button)? Is any icon an emoji or a text glyph instead of a drawn icon? Quote its box."
+     ]
+    },
+    "H7": {
+     "title": "Hierarchy",
+     "questions": [
+      "Name the one hero the eye lands on first (quote its box). Is there a second element competing with it for first look?",
+      "Do the title, the numbers and the notes have clearly different weights or sizes? Does one element type (for example every row title) use two different text sizes? Quote the boxes."
+     ]
+    },
+    "H9": {
+     "title": "Negative space",
+     "questions": [
+      "Is any region crowded, with elements nearly touching or no air around them? Quote the box.",
+      "Is any region so empty that something looks missing, or are the sides busy so the centre loses focus? Quote the box."
+     ]
+    },
+    "H10": {
+     "title": "Complete",
+     "questions": [
+      "Is any element a placeholder, a bare box, a label like 'art' or a grey block? Quote its box.",
+      "Is there a large empty region, or a state (idle, selected, disabled, empty, long text) that has no designed look? Quote the box."
+     ]
+    },
+    "H11": {
+     "title": "Same game",
+     "questions": [
+      "Put the frame next to the reference: list the differences in palette, outline weight and gloss. Would a player think one studio made both? Name the strongest difference and quote its box in the frame."
+     ]
+    },
+    "H12": {
+     "title": "Child test",
+     "questions": [
+      "In five seconds, what is this screen for, and what would a 10-year-old tap first? Is any element unexplained without reading? Quote the box of anything a child would not understand."
+     ]
+    }
    }
   },
   "arcade": {
    "file": "docs/product/arcade-retro-rubric.md",
    "lines": {
-    "A1": { "title": "Retro read", "questions": [
-     "Are the forms chunky pixels from a small fixed palette? Quote any element drawn with smooth gradients, rounded vector shapes or a palette colour outside the set. Does it read as a classic arcade game or as a first Roblox game?" ] },
-    "A2": { "title": "Silhouettes", "questions": [
-     "Is there any round button, pill or circle used as a control? Is there a rectangle nested in a rectangle as the default panel? Does each role (primary, quiet, close, stat) have its own shape? Quote the boxes." ] },
-    "A3": { "title": "Pop", "questions": [
-     "List every interactive element. Does each have depth (bevel up, a drop shadow) and a pressed state shown somewhere? Quote the box of any that looks flat." ] },
-    "A4": { "title": "Simplicity", "questions": [
-     "Is there an own-name box, a portrait, or a turn ring with a face? Is there anything that needs explaining? Quote the boxes." ] },
-    "A5": { "title": "Reference layout", "questions": [
-     "Does the layout follow the named classic game or the reference frame? Is the negative space balanced, neither crowded nor sparse? Quote the box of the worst region." ] },
-    "A6": { "title": "Complete", "questions": [
-     "Does anything look missing? Is there a large empty region? Is the HUD grouped, or scattered about? Quote the boxes." ] },
-    "A7": { "title": "Focus", "questions": [
-     "Name the element the eye lands on first. Is it the play field? Does any HUD element pull the eye from it? Quote the boxes." ] },
-    "A9": { "title": "One text size per type", "questions": [
-     "Using the TEXTS table, list each element type (score, label, plate, key caption) and its px sizes. Does any type use two sizes on this frame? Quote both." ] },
-    "A10": { "title": "Purpose", "questions": [
-     "Does every element have a function? Is anything a duplicate or filler (two pictures of the same thing)? Quote the boxes." ] },
-    "A11": { "title": "One control family", "questions": [
-     "Do buttons, pads and sticks share one silhouette family? Quote any one-off shape (an octagon, a circle, a pill)." ] },
-    "A13": { "title": "Breathing room", "questions": [
-     "Do HUD elements have clear space around them? Is the top strip congested? Quote the box of the most crowded cluster." ] },
-    "A14": { "title": "One arcade", "questions": [
-     "Against the reference frame: same frame logic, strip, type and palette? Name the strongest difference and quote its box." ] },
-    "A15": { "title": "Child test", "questions": [
-     "In five seconds, does a child understand every element and the objective without reading? Quote the box of anything they would not understand." ] }
+    "A1": {
+     "title": "Retro read",
+     "questions": [
+      "Are the forms chunky pixels from a small fixed palette? Quote any element drawn with smooth gradients, rounded vector shapes or a palette colour outside the set. Does it read as a classic arcade game or as a first Roblox game?"
+     ]
+    },
+    "A2": {
+     "title": "Silhouettes",
+     "questions": [
+      "Is there any round button, pill or circle used as a control? Is there a rectangle nested in a rectangle as the default panel? Does each role (primary, quiet, close, stat) have its own shape? Quote the boxes."
+     ]
+    },
+    "A3": {
+     "title": "Pop",
+     "questions": [
+      "List every interactive element. Does each have depth (bevel up, a drop shadow) and a pressed state shown somewhere? Quote the box of any that looks flat."
+     ]
+    },
+    "A4": {
+     "title": "Simplicity",
+     "questions": [
+      "Is there an own-name box, a portrait, or a turn ring with a face? Is there anything that needs explaining? Quote the boxes."
+     ]
+    },
+    "A5": {
+     "title": "Reference layout",
+     "questions": [
+      "Does the layout follow the named classic game or the reference frame? Is the negative space balanced, neither crowded nor sparse? Quote the box of the worst region."
+     ]
+    },
+    "A6": {
+     "title": "Complete",
+     "questions": [
+      "Does anything look missing? Is there a large empty region? Is the HUD grouped, or scattered about? Quote the boxes."
+     ]
+    },
+    "A7": {
+     "title": "Focus",
+     "questions": [
+      "Name the element the eye lands on first. Is it the play field? Does any HUD element pull the eye from it? Quote the boxes."
+     ]
+    },
+    "A9": {
+     "title": "One text size per type",
+     "questions": [
+      "Using the TEXTS table, list each element type (score, label, plate, key caption) and its px sizes. Does any type use two sizes on this frame? Quote both."
+     ]
+    },
+    "A10": {
+     "title": "Purpose",
+     "questions": [
+      "Does every element have a function? Is anything a duplicate or filler (two pictures of the same thing)? Quote the boxes."
+     ]
+    },
+    "A11": {
+     "title": "One control family",
+     "questions": [
+      "Do buttons, pads and sticks share one silhouette family? Quote any one-off shape (an octagon, a circle, a pill)."
+     ]
+    },
+    "A13": {
+     "title": "Breathing room",
+     "questions": [
+      "Do HUD elements have clear space around them? Is the top strip congested? Quote the box of the most crowded cluster."
+     ]
+    },
+    "A14": {
+     "title": "One arcade",
+     "questions": [
+      "Against the reference frame: same frame logic, strip, type and palette? Name the strongest difference and quote its box."
+     ]
+    },
+    "A15": {
+     "title": "Child test",
+     "questions": [
+      "In five seconds, does a child understand every element and the objective without reading? Quote the box of anything they would not understand."
+     ]
+    }
    }
   }
  }
