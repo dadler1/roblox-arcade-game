@@ -1,0 +1,384 @@
+{
+ "flat-button": {
+  "judgments": 6,
+  "lines": {
+   "H3": {
+    "n": 6,
+    "median": 7,
+    "frameFirst": 8,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 3,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 118,190,332,22: row 2 progress bar ends near x=441, rows 1 and 3 end near x=449; bar lengths differ.",
+     "judge 3/anchor-first: 118,190,324,12: middle row progress track ends near x=441, the other two end near x=450; alike rows differ",
+     "judge 1/frame-first: 118,191.5,322,22: row 2 progress bar ends near x=441 while rows 1 and 3 bars end near x=450; alike rows differ in bar length"
+    ]
+   },
+   "H4": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 4,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 588,190,104,48: middle Go button has no dark outline or top shine lip, unlike the other two Go buttons.",
+     "judge 2/anchor-first: 588,190,104,48: middle Go button is flat, no dark outline or top shine, unlike the two Go buttons above and below.",
+     "judge 3/anchor-first: 588,190.5,104,48: middle Go button has no dark outline or top lip, unlike the other two Go buttons",
+     "judge 1/frame-first: 588,190.5,104,48: middle Go button is flat with no outline or top lip, unlike the other two Go buttons",
+     "judge 2/frame-first: 588,190,104,48: middle Go button is flat, no dark outline or top shine, unlike the other two Go buttons.",
+     "judge 3/frame-first: 588,190,104,48: middle Go button is flat, no dark outline or top shine, unlike the other two Go buttons and the reference buttons."
+    ]
+   },
+   "H5": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 588,190,104,48: middle Go button is a flat purple rectangle with no bevel, lip or shadow.",
+     "judge 2/anchor-first: 588,190,104,48: Go button is a plain purple rectangle with no bevel, lip, shine or shadow; the other Go buttons have depth.",
+     "judge 3/anchor-first: 588,190.5,104,48: middle Go button is a flat purple rectangle with no bevel, lip or shadow",
+     "judge 1/frame-first: 588,190.5,104,48: Go button is a plain flat purple rectangle with no bevel, lip, outline or shadow",
+     "judge 2/frame-first: 588,190,104,48: Go button is a plain lighter purple rectangle with no bevel, lip or shadow.",
+     "judge 3/frame-first: 588,190,104,48: Go button is a plain purple rectangle with no bevel, lip, shine or shadow, while the sibling Go buttons have depth."
+    ]
+   },
+   "H6": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 8,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": []
+   },
+   "H7": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": []
+   },
+   "H9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "H10": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 8,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 3,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 588,190,104,48: middle Go button looks unfinished, missing the outline and shine of its siblings.",
+     "judge 3/anchor-first: 588,190.5,104,48: middle Go button shows an undesigned flat state, unlike the finished siblings",
+     "judge 1/frame-first: 588,190.5,104,48: Go button in the middle row lacks the designed finish of its siblings, looks unfinished"
+    ]
+   },
+   "H11": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 4,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 588,190,104,48: flat Go button breaks the glossy outlined look used by the rest of the frame and the reference.",
+     "judge 2/anchor-first: 588,190,104,48: flat Go button breaks the chunky glossy look; frame outlines are also thinner than the reference's thick outlines.",
+     "judge 3/anchor-first: 588,190.5,104,48: flat Go button breaks the chunky outlined gloss seen on the other controls and the reference",
+     "judge 1/frame-first: 588,190.5,104,48: flat Go button breaks the chunky gloss used elsewhere; outlines are thinner than the reference's heavy dark strokes",
+     "judge 2/frame-first: 588,190,104,48: flat Go button lacks the chunky outline and gloss of its siblings and the reference buttons.",
+     "judge 3/frame-first: 588,190,104,48: flat Go button breaks the chunky outlined gloss used by the other buttons and the reference."
+    ]
+   },
+   "H12": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": []
+   }
+  }
+ },
+ "good": {
+  "judgments": 6,
+  "lines": {
+   "H3": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "H4": {
+    "n": 6,
+    "median": 7,
+    "frameFirst": 8,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 44,92,662,76: plain row rectangle with plain icon tile nested inside a plain window rectangle; thin outlines, little gloss.",
+     "judge 3/anchor-first: 58,106,48,48: flat dark icon tile nested in a plain row card inside the window panel; thin 1px outlines unlike the chunky reference"
+    ]
+   },
+   "H5": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 3/anchor-first: 58,106,48,48: left icon tiles are flat dark squares with no bevel, lip or shine; rows 44,92,662,76 are flat too",
+     "judge 2/frame-first: 58,106,48,48: row icon tiles are flat dark squares with a faint outline, no bevel or shine unlike Go buttons."
+    ]
+   },
+   "H6": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "H7": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 3/anchor-first: 63,47,116,25: title 22 px barely differs from row titles at 20 px; three identical Go buttons compete, no single hero",
+     "judge 2/frame-first: 44,92,662,244: three equal rows with no hero; Go buttons and row titles compete equally, nothing leads the eye."
+    ]
+   },
+   "H9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "H10": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 1,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": [
+     "judge 2/frame-first: 118,138,332,10: two empty progress bars at 0 of 30 and 0 of 1 show no designed empty state beyond a dark track."
+    ]
+   },
+   "H11": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 3/anchor-first: 44,92,662,76: thin 1px outline, plain sans text and muted purple versus the reference's thick dark outlines, chunky display font and gloss",
+     "judge 2/frame-first: 25,25,700,330: thin dark window frame and thin outlines versus the reference's thick teal outline, heavy text stroke and tilted plates."
+    ]
+   },
+   "H12": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   }
+  }
+ },
+ "no-label": {
+  "judgments": 6,
+  "lines": {
+   "H3": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "H4": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 1,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 3/anchor-first: 44,92,662,76: plain dark row rectangle with nested icon tile and bar boxes; thin outlines, flatter than the reference's thick chunky frames."
+    ]
+   },
+   "H5": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 1/frame-first: 26,25,698,330: window is a dark flat panel with thin glow; reference has thick teal frame and heavy outline.",
+     "judge 3/frame-first: 58,106,48,48: icon tile is a flat dark rectangle with no bevel or shine; progress bars also flat."
+    ]
+   },
+   "H6": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 588,106,104,48: top action button shows only a play arrow, no word, while the two rows below say Go.",
+     "judge 2/anchor-first: 588,106,104,48: first row button shows only a play arrow, no word, while the other two say Go",
+     "judge 3/anchor-first: 588,106,104,48: Go button shows only a play arrow with no word, while the two rows below say Go.",
+     "judge 1/frame-first: 588,106,104,48: play button shows only an arrow, no word, while the two rows below say Go; the reward chips at 526,118,40,22 carry only a number.",
+     "judge 2/frame-first: 588,106,104,48: first row button shows only a play arrow, no word, while the other two rows say Go.",
+     "judge 3/frame-first: 588,106,104,48: button shows only a play triangle, no word, while the two buttons below say Go."
+    ]
+   },
+   "H7": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 1,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 1/frame-first: 44,92,662,245: three identical rows, no single hero; the eye has no clear first landing point."
+    ]
+   },
+   "H9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "H10": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 3,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 3/anchor-first: 58,106,48,48: small dark icon tiles hold tiny glyphs on near-identical dark ground; looks placeholder-like, no art.",
+     "judge 1/frame-first: 588,106,104,48: first row's button has no label, so it looks unfinished next to its sibling rows.",
+     "judge 2/frame-first: 588,106,104,48: row 1 action button lacks the Go label the other rows have, looks unfinished."
+    ]
+   },
+   "H11": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": false,
+    "evidence": [
+     "judge 3/anchor-first: 25,25,700,330: dark purple window with thin outline and little gloss versus reference's teal, thick-outlined, glossy chunky panels.",
+     "judge 1/frame-first: 26,25,698,330: thin dark outline and flat window versus the reference's thick outlines, bright teal and heavy gloss."
+    ]
+   },
+   "H12": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 588,106,104,48: arrow-only button has no word; a child may not know what it does, unlike the Go buttons.",
+     "judge 2/anchor-first: 588,106,104,48: unlabelled arrow button; a child cannot tell what it does without the Go word",
+     "judge 1/frame-first: 588,106,104,48: bare play arrow with no word; a child may not know it starts the goal.",
+     "judge 2/frame-first: 588,106,104,48: bare arrow button on row 1 is unexplained next to the labelled Go buttons.",
+     "judge 3/frame-first: 588,106,104,48: unlabelled play button; a child cannot tell it is the same Go action as the rows below."
+    ]
+   }
+  }
+ }
+}

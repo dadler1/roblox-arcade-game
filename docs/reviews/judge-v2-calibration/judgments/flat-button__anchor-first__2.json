@@ -1,0 +1,11 @@
+{"judge": 2, "order": "anchor-first", "frame": "flat-button", "lines": {
+"H3": {"verdict": "equal", "defect": false, "evidence": ""},
+"H4": {"verdict": "worse", "defect": true, "evidence": "588,190,104,48: middle Go button is flat, no dark outline or top shine, unlike the two Go buttons above and below."},
+"H5": {"verdict": "worse", "defect": true, "evidence": "588,190,104,48: Go button is a plain purple rectangle with no bevel, lip, shine or shadow; the other Go buttons have depth."},
+"H6": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H7": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H9": {"verdict": "equal", "defect": false, "evidence": ""},
+"H10": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H11": {"verdict": "worse", "defect": true, "evidence": "588,190,104,48: flat Go button breaks the chunky glossy look; frame outlines are also thinner than the reference's thick outlines."},
+"H12": {"verdict": "slightly_worse", "defect": false, "evidence": ""}
+}}

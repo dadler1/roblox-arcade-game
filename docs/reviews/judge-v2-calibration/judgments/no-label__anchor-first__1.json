@@ -1,0 +1,11 @@
+{"judge": 1, "order": "anchor-first", "frame": "no-label", "lines": {
+"H3": {"verdict": "equal", "defect": false, "evidence": ""},
+"H4": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H5": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H6": {"verdict": "worse", "defect": true, "evidence": "588,106,104,48: top action button shows only a play arrow, no word, while the two rows below say Go."},
+"H7": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H9": {"verdict": "equal", "defect": false, "evidence": ""},
+"H10": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H11": {"verdict": "slightly_worse", "defect": false, "evidence": ""},
+"H12": {"verdict": "slightly_worse", "defect": true, "evidence": "588,106,104,48: arrow-only button has no word; a child may not know what it does, unlike the Go buttons."}
+}}

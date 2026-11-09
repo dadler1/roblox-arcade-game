@@ -1,0 +1,52 @@
+# Judge v2 calibration (R-0042, ticket ui-judge-v2)
+
+Run 2026-11-08 by `ui-judge-v2`. Protocol: `docs/product/judge-v2.md`. Result: **every planted defect caught, the known-good frame not failed, in round 1 of at most 3** (no rerun was needed).
+
+Rerun: `node scripts/mockjudge/plant.mjs` (script half, about 20 s, exits 0 on pass), then brief and run the judged half as `judge-v2.md` section 4 says. Evidence kept here: `good.png`, `flat-button.png`, `no-label.png` (the three judged frames, 750x381 at 1:1), `judgments/*.json` (all 18 judges' answers), `aggregate.json` (the per-line result), `calibration-script.json` (the script half).
+
+## Setup
+
+Known-good page `scripts/mockjudge/fixtures/good.html`: a 750x381 hangout window (title tab, close X, three quest rows with a drawn icon, count and chunky Go button) and a game view with a lit screen and field. It passes M1 to M8 with no hint (exit 0). Each planted variant differs from it by one CSS rule (`plant.mjs`, `DEFECTS`). Anchor for the judged half: `docs/ui/references/top-game-3.png` (a top game's shop window). Judges: Sonnet subagents (`model: sonnet`), 3 per order, 2 orders, **6 judgments per frame, 18 in all**, the audit numbers as facts, blind to which control was altered (no hints, no control labels).
+
+## Script half (`run.mjs`, 9 variants plus the good page plus an all-defects page)
+
+| Planted defect | Script | Rule that failed (and no other) | What the audit says |
+| --- | --- | --- | --- |
+| overlap (count slid 70 px left) | CAUGHT, exit 1 | M1 | text "1 of 2" overlaps icon svg by 19.2x4.3 |
+| icon 6 px off-centre | CAUGHT, exit 1 | M2 | content of div#q1-icon is 6 px off centre horizontally |
+| 12 px text | CAUGHT, exit 1 | M4 | text "1 of 2" is 12 px (16 px needed) |
+| 36 px tap target | CAUGHT, exit 1 | M5 | control button#q3-go is 104x36 (44x44 needed) |
+| flat button | not measured; hint X2 | none | button#q2-go looks flat (no shadow, gradient, bevel or lip): the judged lines H5/A3 decide |
+| button with no label | not measured; hint X1 | none | button#q1-go has no visible word (icon only): the judged line H6 decides |
+| extra: low contrast | CAUGHT, exit 1 | M6 | text "0 of 30" contrast 1.4:1 |
+| extra: 10 px gap | CAUGHT, exit 1 | M7 | gap 10 px between div#q1-icon and div.txt in div#q1-row |
+| extra: screen at 63 percent | CAUGHT, exit 1 | M8 | lit screen is 63 percent of the view (85 needed) |
+
+Measurable defects caught **7 of 7**, each failing only its own rule (7 of 7 clean). **False fail on the good page: none** (exit 0, no failed rule, no hint). The all-defects page exits 1 and names **9 of 9** planted defects. Both perceptual defects are flagged by a hint (2 of 2) but, by design, left to the judges.
+
+## Judged half (Sonnet, pairwise against the anchor, both orders)
+
+Defect votes are of 6 judgments (3 frame-first, 3 anchor-first); a defect is confirmed at 4 or more. Boxes are the judges' own quotes in PNG pixels.
+
+| Frame | Planted | Line | Defect votes | Confirmed | Evidence the judges quote |
+| --- | --- | --- | --- | --- | --- |
+| flat-button | flat button | H5 Pop | **6/6** | **CAUGHT** | `588,190,104,48`: middle Go button is a flat purple rectangle with no bevel, lip or shadow (the planted box exactly) |
+| no-label | button with no label | H6 Labelled and clear | **6/6** | **CAUGHT** | `588,106,104,48`: top action button shows only a play arrow, no word (the planted box exactly) |
+| good | none | every [J] line | at most 2/6 | **no false fail** | the 2/6 votes were style remarks against the polished anchor, boxes in the rows and tiles |
+
+Other lines that also confirmed on the planted frames, all consequences a reader would agree with: flat-button H4 One family 6/6 and H11 Same game 6/6 (the flat button breaks the glossy family); no-label H12 Child test 5/6 (a child may not know what the arrow-only button does). Unconfirmed but close: H10 Complete 3/6 on both planted frames.
+
+Per-line medians on the good frame: H3 8, H4 7, H5 6, H6 8, H7 6, H9 8, H10 8, H11 6, H12 8. So the good frame is **not failed** (no confirmed defect) but is **below the anchor** on H4, H5, H7 and H11: a simple dark fixture next to a professional shop window. That is the protocol working as written (a [J] line is 8 or more only when judged at least as good as the anchor in both orders), and it tells the PO the bar: a mockup must look like it belongs next to a top game, not merely be defect-free.
+
+## Position bias, observed
+
+The orders disagreed by 2 or more on 6 of 9 lines of the flat-button frame (H3, H4, H6, H10, H11, H12; the anchor-first judgments were lower), and on H4 of the good frame. This is why the protocol swaps the order and takes the median over both; where the flag `order-sensitive` shows, the line result is less trustworthy. The planted defects were confirmed 6/6 in **both** orders, so the catch does not depend on position.
+
+## Cost and judge count
+
+18 judgments (3 frames x 3 judges x 2 orders), each a fresh Sonnet subagent: **about 76k tokens and 15 to 29 s each** (75.7k to 77.1k; most of it the agent's own start-up context, the two images are about 1k tokens each). That is **about 456k tokens per frame judged** (6 judgments), about 1.37M for this calibration. The audit script costs no tokens. The expensive part is the agent start-up; a lean judge agent definition without the project instructions would cut it by a large factor (Backlog: "lean mockjudge agent"). A cheaper mode for design-loop iterations is 3 judgments per frame (judge 1 frame-first, judge 2 anchor-first, judge 3 alternating); keep 6 for the pass/fail decision.
+
+## What is still missed
+
+- **Nothing planted was missed.** What the calibration does not show: (1) frames with real art (text over images: M6 stays UNKNOWN); (2) whether three judges are enough on the subtle lines (H3 Sibling parity and H10 Complete were 3/6 on the flat button, borderline); (3) judges' behaviour against the arcade anchor and arcade lines (only the hangout rubric was calibrated); (4) the planted defects were large (a whole button); a smaller flaw (a 3 px lip missing) was not tried.
+- The `H3` verdict on the flat frame gave 3/6 defect votes for a progress bar that ends 8 px short in one row; the bars do differ in the fixture (the notes have different widths), so that is a true remark, not noise.

@@ -36,7 +36,7 @@ Lessons: 2026-11-04 "UI mockups pass a judge before Daniel sees them" (this tick
 |---|---|
 | Designed (this pack) | [x] 2026-11-08 |
 | Approved by Daniel (chat 2026-11-08: "okay, let's try it your way") | [x] 2026-11-08 |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-08, commit subject "Build judge v2 ..." (`git log --grep "judge v2"`) |
 | Code review (docs/reviews/ui-judge-v2-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
@@ -57,17 +57,17 @@ Lessons: 2026-11-04 "UI mockups pass a judge before Daniel sees them" (this tick
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1 | L1 (Node) | `node scripts/mockjudge/run.mjs <planted page>` exits 1 and names each defect; on the good frame exits 0; on `docs/ui/ui-window-family.html` runs and writes PNGs and audit.json | docs/reviews/judge-v2-calibration.md | [ ] |
-| 2 | L1 | `lune run tests/run judgerubric` | spec output | [ ] |
-| 3 | doc | read `docs/product/judge-v2.md` | n/a | [ ] |
-| 4 | L1 + judge | calibration run | docs/reviews/judge-v2-calibration.md | [ ] |
+| 1 | L1 (Node) | `node scripts/mockjudge/run.mjs <planted page>` exits 1 and names each defect; on the good frame exits 0; on `docs/ui/ui-window-family.html` runs and writes PNGs and audit.json | docs/reviews/judge-v2-calibration.md | [x] |
+| 2 | L1 | `lune run tests/run judgerubric` | spec output (181 checks, 0 failed) | [x] |
+| 3 | doc | read `docs/product/judge-v2.md` | n/a | [x] |
+| 4 | L1 + judge | calibration run | docs/reviews/judge-v2-calibration.md | [x] |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: judge v2 built and committed (subject "Build judge v2 ..."): `scripts/mockjudge/` (`run.mjs` frame export and M1 to M8 audit, `plant.mjs`, `brief.mjs`, `aggregate.mjs`, `checklist.json`, `fixtures/good.html`, README), both rubrics tagged [M]/[J], `docs/product/judge-v2.md`, `tests/specs/judgerubric.spec.luau` (181 checks), calibration in `docs/reviews/judge-v2-calibration.md` (round 1: 7 of 7 measurable defects caught by the script, flat button 6/6 on H5 and no-label 6/6 on H6 by 18 Sonnet judgments, good frame not failed). Build notes: `docs/reviews/ui-judge-v2-build.md`.
+- Unverified: judge behaviour on the arcade rubric and anchor (not calibrated); text over images stays UNKNOWN (M6); the four mockups were audited while the design agents were still editing them, so their numbers are a first-run snapshot. Code review and the verifier lane have not run.
+- Files held: none, released.
+- Next session needs: the PO re-judges the four mockups with v2 (`node scripts/mockjudge/run.mjs docs/ui/<mockup>.html`, then `docs/product/judge-v2.md` section 2); read `docs/reviews/ui-judge-v2-build.md` for the attributes the mockups need and the decisions left open (the pass gate).
+- Outstanding items: names in `docs/reviews/ui-judge-v2-build.md` ("Outstanding items", 8 entries); the PO logs them as Backlog cards.
 
 ## Verdict
 ready to approve (approved). After the build the PO re-judges the four mockups with v2 (docs/ui/ui-window-family.html, ui-art-and-content.html, ui-board-games-arcade-family.html, ui-arcade-followups.html).

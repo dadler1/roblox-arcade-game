@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mockjudge fixture: known-good frames</title>
+<!--
+  The known-good page for the judge calibration (docs/product/judge-v2.md, scripts/mockjudge/plant.mjs).
+  Two frames, both written to pass the audit rules M1 to M8 with the gap scale 4/8/12/16/24:
+    good       a 750x381 hangout window (title tab, close X, three quest rows with a drawn icon, a count and a chunky Go button).
+    good-game  a 750x381 game view with a lit screen (data-screen) and a field (data-field) for M8.
+  Nothing here loads from the network (system fonts only), so the render is the same on every run.
+  The ids (q1-go, q2-go, q3-go, q1-icon, q1-count, q1-title, q1-note, q1-row, g-screen) are the hooks scripts/mockjudge/plant.mjs plants one defect on.
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0714;font-family:Arial,Helvetica,sans-serif;font-weight:700;color:#f4efff}
+.frame{position:relative;width:750px;height:381px;overflow:hidden;margin:0 0 24px 0;background:radial-gradient(ellipse at 50% 12%,#4a1a6e 0,#1a0d33 45%,#0b0714 100%)}
+.win{position:absolute;left:25px;top:25px;width:700px;height:331px;border-radius:16px;border:3px solid #150d26;background:linear-gradient(180deg,#0d0818,#1b1230);box-shadow:0 8px 0 rgba(0,0,0,.45),0 0 24px rgba(255,201,60,.35)}
+.tab{position:absolute;left:16px;top:12px;height:40px;padding:0 16px;display:flex;align-items:center;border-radius:12px;border:3px solid #150d26;background:linear-gradient(180deg,#ffe38a,#ffc93c 60%,#d9a21c);color:#1b1230;font-size:22px;box-shadow:0 3px 0 #7a5a10}
+.x{position:absolute;right:12px;top:8px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;border:3px solid #150d26;background:linear-gradient(180deg,#ff6a7e,#e23b52 70%,#b32840);box-shadow:0 4px 0 #5a1020,inset 0 2px 0 rgba(255,255,255,.4);color:#fff}
+.body{position:absolute;left:16px;top:64px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px}
+.card{height:80px;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:12px;border:2px solid #4a3786;background:linear-gradient(180deg,#34255f,#271a47);box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.12)}
+.tile{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid #3b2a6b;background:linear-gradient(180deg,#32225a,#271a47);box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.title{font-size:20px;line-height:24px;white-space:nowrap}
+.prog{display:flex;align-items:center;gap:8px}
+.bar{flex:1;height:10px;border-radius:4px;background:#0e0820;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(180deg,#ffe38a,#ffc93c 55%,#d9a21c)}
+.note{font-size:16px;line-height:20px;color:#c2b8e2;white-space:nowrap}
+.count{width:64px;flex:none;display:flex;align-items:center;justify-content:center;gap:4px;font-size:20px;color:#ffc93c}
+.btn{position:relative;width:104px;height:48px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:3px solid #150d26;font-family:inherit;font-weight:700;font-size:22px;color:#fff;
+ background:linear-gradient(180deg,#7a4fd0,#6a3fc0 55%,#4f2d9c);box-shadow:0 4px 0 #2a1860,inset 0 2px 0 rgba(255,255,255,.4)}
+.btn:before{content:"";position:absolute;left:6px;right:6px;top:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.35)}
+.btn svg,.x svg,.tile svg,.count svg{display:block;flex:none}
+/* the game frame */
+.screen{position:absolute;left:25px;top:15px;width:700px;height:351px;background:#15123a;border:3px solid #2ee6f5;box-shadow:0 0 0 3px #0d0b22}
+.strip{position:absolute;left:0;top:0;right:0;height:40px;display:flex;align-items:center;gap:16px;padding:0 12px;background:#0d0b22;color:#fff4dc;font-size:20px;border-bottom:3px solid #2ee6f5}
+.field{position:absolute;left:100px;top:30px;width:500px;height:312px;background:linear-gradient(180deg,#2b2468,#1a1650);border:3px solid #5b52c8;display:flex;align-items:center;justify-content:center;color:#fff4dc;font-size:20px}
+.leave{position:absolute;right:12px;bottom:8px;width:120px;height:44px}
+</style>
+</head>
+<body>
+<div class="frame" data-frame="good">
+ <div class="win">
+  <div class="tab" id="tab">Daily goals</div>
+  <button class="x" id="close" data-tap aria-label="Close"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 4L18 18M18 4L4 18" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <div class="body">
+   <div class="card" id="q1-row">
+    <div class="tile" id="q1-icon" data-center><svg width="28" height="28" viewBox="0 0 28 28"><polygon points="8,4 24,14 8,24" fill="#ffc93c" stroke="#150d26" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div class="txt"><div class="title" id="q1-title">Play 2 different games</div><div class="prog"><div class="bar"><i style="width:50%"></i></div><span class="note" id="q1-note">1 of 2</span></div></div>
+    <div class="count" id="q1-count"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="5" width="18" height="12" rx="3" fill="#ffc93c" stroke="#150d26" stroke-width="2"/></svg><span>3</span></div>
+    <button class="btn" id="q1-go" data-tap><svg width="20" height="20" viewBox="0 0 20 20"><polygon points="4,2 17,10 4,18" fill="#fff" stroke="#150d26" stroke-width="2" stroke-linejoin="round"/></svg><span>Go</span></button>
+   </div>
+   <div class="card" id="q2-row">
+    <div class="tile" id="q2-icon" data-center><svg width="28" height="28" viewBox="0 0 28 28"><polygon points="14,3 17.5,10.5 25.5,11.5 19.5,17 21,25 14,21 7,25 8.5,17 2.5,11.5 10.5,10.5" fill="#ffc93c" stroke="#150d26" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div class="txt"><div class="title" id="q2-title">Score 30 points in Run</div><div class="prog"><div class="bar"><i style="width:0%"></i></div><span class="note" id="q2-note">0 of 30</span></div></div>
+    <div class="count" id="q2-count"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="5" width="18" height="12" rx="3" fill="#ffc93c" stroke="#150d26" stroke-width="2"/></svg><span>3</span></div>
+    <button class="btn" id="q2-go" data-tap><svg width="20" height="20" viewBox="0 0 20 20"><polygon points="4,2 17,10 4,18" fill="#fff" stroke="#150d26" stroke-width="2" stroke-linejoin="round"/></svg><span>Go</span></button>
+   </div>
+   <div class="card" id="q3-row">
+    <div class="tile" id="q3-icon" data-center><svg width="28" height="28" viewBox="0 0 28 28"><path d="M8 4h12v8a6 6 0 0 1-12 0z" fill="#ffc93c" stroke="#150d26" stroke-width="2.5" stroke-linejoin="round"/><rect x="11" y="18" width="6" height="4" fill="#ffc93c" stroke="#150d26" stroke-width="2"/><rect x="7" y="22" width="14" height="3" rx="1" fill="#ffc93c" stroke="#150d26" stroke-width="2"/></svg></div>
+    <div class="txt"><div class="title" id="q3-title">Finish 1 aura battle</div><div class="prog"><div class="bar"><i style="width:0%"></i></div><span class="note" id="q3-note">0 of 1</span></div></div>
+    <div class="count" id="q3-count"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="5" width="18" height="12" rx="3" fill="#ffc93c" stroke="#150d26" stroke-width="2"/></svg><span>4</span></div>
+    <button class="btn" id="q3-go" data-tap><svg width="20" height="20" viewBox="0 0 20 20"><polygon points="4,2 17,10 4,18" fill="#fff" stroke="#150d26" stroke-width="2" stroke-linejoin="round"/></svg><span>Go</span></button>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="frame" data-frame="good-game">
+ <div class="screen" id="g-screen" data-screen>
+  <div class="strip"><span id="g-score">SCORE 120</span><span id="g-time">TIME 45</span></div>
+  <div class="field" id="g-field" data-field><span>Field</span></div>
+  <button class="btn leave" id="g-leave" data-tap><span>Leave</span></button>
+ </div>
+</div>
+</body>
+</html>

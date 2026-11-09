@@ -1,0 +1,11 @@
+{"judge": 2, "order": "frame-first", "frame": "good", "lines": {
+"H3": {"verdict": "better", "defect": false, "evidence": ""},
+"H4": {"verdict": "equal", "defect": false, "evidence": ""},
+"H5": {"verdict": "slightly_worse", "defect": true, "evidence": "58,106,48,48: row icon tiles are flat dark squares with a faint outline, no bevel or shine unlike Go buttons."},
+"H6": {"verdict": "equal", "defect": false, "evidence": ""},
+"H7": {"verdict": "slightly_worse", "defect": true, "evidence": "44,92,662,244: three equal rows with no hero; Go buttons and row titles compete equally, nothing leads the eye."},
+"H9": {"verdict": "equal", "defect": false, "evidence": ""},
+"H10": {"verdict": "slightly_worse", "defect": true, "evidence": "118,138,332,10: two empty progress bars at 0 of 30 and 0 of 1 show no designed empty state beyond a dark track."},
+"H11": {"verdict": "slightly_worse", "defect": true, "evidence": "25,25,700,330: thin dark window frame and thin outlines versus the reference's thick teal outline, heavy text stroke and tilted plates."},
+"H12": {"verdict": "equal", "defect": false, "evidence": ""}
+}}

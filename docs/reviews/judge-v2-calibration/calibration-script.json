@@ -1,0 +1,174 @@
+{
+ "ok": true,
+ "goodFalseFail": false,
+ "goodPage": {
+  "exit": 0
+ },
+ "allDefects": {
+  "exit": 1,
+  "named": [
+   {
+    "name": "overlap",
+    "named": true
+   },
+   {
+    "name": "offcentre-icon-6px",
+    "named": true
+   },
+   {
+    "name": "small-text-12px",
+    "named": true
+   },
+   {
+    "name": "tap-36px",
+    "named": true
+   },
+   {
+    "name": "flat-button",
+    "named": true,
+    "hint": true
+   },
+   {
+    "name": "no-label",
+    "named": true,
+    "hint": true
+   },
+   {
+    "name": "low-contrast",
+    "named": true
+   },
+   {
+    "name": "gap-10px",
+    "named": true
+   },
+   {
+    "name": "screen-share-63",
+    "named": true
+   }
+  ]
+ },
+ "results": [
+  {
+   "name": "overlap",
+   "frame": "good",
+   "planted": "the ticket count slides 70 px left onto the progress text",
+   "caught": true,
+   "named": "text \"1 of 2\" [458.2,135.2 41.8x17] overlaps icon svg [455.4,119.2 22x22] by 19.2x4.3",
+   "failedRules": [
+    "M1"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  },
+  {
+   "name": "offcentre-icon-6px",
+   "frame": "good",
+   "planted": "the quest icon sits 6 px right of its tile's centre",
+   "caught": true,
+   "named": "content of div#q1-icon \"\" [58,106.2 48x48] is 6 px off centre horizontally",
+   "failedRules": [
+    "M2"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  },
+  {
+   "name": "small-text-12px",
+   "frame": "good",
+   "planted": "the progress note is 12 px",
+   "caught": true,
+   "named": "text \"1 of 2\" is 12 px (16 px needed) [468.7,137.2 31.3x14]",
+   "failedRules": [
+    "M4"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  },
+  {
+   "name": "tap-36px",
+   "frame": "good",
+   "planted": "the third Go button is 104x36",
+   "caught": true,
+   "named": "control button#q3-go \"Go\" is 104x36 (44x44 needed) [588,280.8 104x36]",
+   "failedRules": [
+    "M5"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  },
+  {
+   "name": "flat-button",
+   "frame": "good",
+   "planted": "the second Go button has no bevel, lip, shine or outline",
+   "caught": false,
+   "hinted": true,
+   "named": "control button#q2-go \"Go\" [588,190.5 104x48] looks flat (no shadow, gradient, bevel or lip)",
+   "failedRules": [],
+   "extraRules": [],
+   "exit": 0,
+   "judged": [
+    "H5",
+    "A3"
+   ],
+   "exitCode": 0
+  },
+  {
+   "name": "no-label",
+   "frame": "good",
+   "planted": "the first Go button shows only an arrow, no word",
+   "caught": false,
+   "hinted": true,
+   "named": "control button#q1-go \"Go\" [588,106.2 104x48] has no visible word (icon only)",
+   "failedRules": [],
+   "extraRules": [],
+   "exit": 0,
+   "judged": [
+    "H6"
+   ],
+   "exitCode": 0
+  },
+  {
+   "name": "low-contrast",
+   "frame": "good",
+   "planted": "extra: the second note is dim purple on purple",
+   "caught": true,
+   "named": "text \"0 of 30\" contrast 1.4:1 (4.5:1 needed) [449.3,219.5 50.7x17]",
+   "failedRules": [
+    "M6"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  },
+  {
+   "name": "gap-10px",
+   "frame": "good",
+   "planted": "extra: the first row's gap is 10 px, off the scale",
+   "caught": true,
+   "named": "gap 10 px between div#q1-icon and div.txt in div#q1-row [58,106.2 48x48] (scale 4/8/12/16/24)",
+   "failedRules": [
+    "M7"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  },
+  {
+   "name": "screen-share-63",
+   "frame": "good-game",
+   "planted": "extra: the lit screen shrinks to 63 percent of the view",
+   "caught": true,
+   "named": "lit screen is 63 percent of the view (85 needed)",
+   "failedRules": [
+    "M8"
+   ],
+   "extraRules": [],
+   "exit": 1,
+   "exitCode": 1
+  }
+ ]
+}
