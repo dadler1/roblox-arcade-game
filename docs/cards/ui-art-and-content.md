@@ -50,7 +50,7 @@ Decisions by Daniel, chat 2026-11-08:
 | Designed (this pack) | [x] 2026-11-07 (mockup not yet judged; see Hand-off steps below) |
 | Judge step before Daniel sees the mockup (PO runs it; not run by this pack) | [ ] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] c1dc4d7 (2026-11-08, builder `ui-art-and-content`; build note `docs/reviews/ui-art-and-content-build.md`; Studio rows are the verifier's) |
 | Code review (docs/reviews/ui-art-and-content-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -139,11 +139,11 @@ Each tagged and mapped to R-0039 criterion 1 (C1) or 2 (C2).
 
 ## Hand-off
 Filled by the builder before it ends.
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items: UI-15 (Prizes art) goes to Backlog as its own card at close-out.
+- Done: all criteria by code and specs (`howtoplay`, `listsnap`, `wheellayout`, `stylemenulayout`, `shop`; 18 mutations killed). Detail, deviations (Style chips one row of six on 750x381; odds chips kept as built on narrow and wide; Aura settle on row starts) in `docs/reviews/ui-art-and-content-build.md`.
+- Unverified: everything on screen (measure-ui and overlap audit on the five screens x four devices, contact sheets, compare images, real-finger settle, tile text fit in 80 px, 240 px full wheel cost).
+- Files held: released after the commit.
+- Next session needs: the verifier lane in Studio; `ui-reviewer` contact sheets; the next ticket of the wave shares `Config.luau` and `Menus.luau`.
+- Outstanding items: UI-15 (Prizes art) and the six items listed at the end of the build note go to Backlog as their own cards at close-out.
 
 Steps around the build (for the PO): (1) PO judge step on `docs/ui/ui-art-and-content.html` before Daniel sees it (not run by this pack); (2) Daniel answers the questions below in chat; (3) build after `ui-fix-sizes-and-overflows` and `ui-window-family` are committed; (4) code review Sonnet; (5) ui-reviewer visual gate with contact sheet and mockup compare; (6) verifier lane.
 
