@@ -1183,7 +1183,7 @@
       "verbatim": true,
       "source": "chat 2026-11-08 (proposal: split measured lines to a script, judge perceptual lines pairwise against anchors with a calibration suite)",
       "lane": "process",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Measured rubric lines are checked by a script, not by a model: one command exports every frame of an HTML mockup (all surfaces, devices and states) as a 1:1 PNG and writes a pass/fail audit of overlap, off-centre, clipped, text under 16 px, tap target under 44 px, contrast under 4.5:1, gaps off the scale and screen/field share from the browser's own layout numbers, exiting non-zero on any failure",
@@ -1203,7 +1203,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Research: pairwise comparison beats absolute scoring for vision judges, position bias needs swapped order and hidden anchors, and no benchmark shows reliable pixel measurement (MLLM-as-a-Judge, WebDevJudge, Looks Right Works Right). No plugin installed. Node 24 is available (built-in WebSocket) so the script drives headless Chrome through the DevTools protocol with no dependency; Python has no Pillow or Playwright. Applied to the four design mockups (ui-window-family, ui-art-and-content, ui-board-games-arcade-family, ui-arcade-followups) by the PO after the build."
+      "notes": "Research: pairwise comparison beats absolute scoring for vision judges, position bias needs swapped order and hidden anchors, and no benchmark shows reliable pixel measurement (MLLM-as-a-Judge, WebDevJudge, Looks Right Works Right). No plugin installed. Node 24 is available (built-in WebSocket) so the script drives headless Chrome through the DevTools protocol with no dependency; Python has no Pillow or Playwright. Applied to the four design mockups (ui-window-family, ui-art-and-content, ui-board-games-arcade-family, ui-arcade-followups) by the PO after the build. 2026-11-08: built in cd93e06, 7bdee2c, c65745f; code review fix-first then re-review READY (docs/reviews/ui-judge-v2-code.md); calibration 13/13 planted defects caught, good frame not failed. Lean judge agent .claude/agents/mockjudge.md 17.8k tokens per judgment. [J] gate set by the PO to median 6 or more and no confirmed defect (9f29651). Verification = applying v2 to the four design mockups."
     }
   ],
   "tickets": {
