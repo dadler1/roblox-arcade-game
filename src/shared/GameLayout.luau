@@ -1012,13 +1012,20 @@ end
 
 -- The Results card for any gain. `opts`: gain (tickets, default 0), noteLines (0 to 2), best (a best-score line),
 -- replay (Again and Leave instead of Done), detailLines (1 or 2; default the worst the brief sized the card for), header (the window
--- family's title row, 44 px, in place of the game line: the lime tab with the game's name and the red X; client/Results).
--- Returns { mode, card, content, rects, by, stub = {w, size, text}, spacer, fits, hud }.
+-- family's title row, 44 px, in place of the game line: the lime tab with the game's name and the red X; client/Results), scale (the
+-- stage's UIScale, default 1: the stage is scaled to fit the screen, so on a screen that scales it down the red X and the buttons grow in
+-- design px until they are still TapMin on the glass; the card grows with them; verifier V4, R-0037).
+-- Returns { mode, card, content, rects, by, stub = {w, size, text}, spacer, fits, hud, tap (the least design px a tap target has) }.
 function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local opts = optsIn or {}
 	local K = C.Results
 	local mode = GameLayout.mode(safe)
-	local size = K.card[mode]
+	local base = K.card[mode]
+	local tap = math.ceil(C.TapMin / clamp(opts.scale or 1, 0.1, 4))
+	local headerH = if opts.header then math.max(K.header, tap) else K.header
+	local buttonH = math.max(K.buttonH, tap)
+	-- the red X and the buttons grow to `tap`; the card is as much taller as they are
+	local size = { w = base.w, h = base.h + (if opts.header then headerH - K.header else 0) + (buttonH - K.buttonH) }
 	local m = C.Margin[mode]
 	-- the card sits at the right on a phone held sideways (the HUD counter keeps the left), centred otherwise
 	local x = if mode == "short" then safe.w - m - size.w else (safe.w - size.w) / 2
@@ -1031,8 +1038,8 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local noteLines = clamp(opts.noteLines or 0, 0, 2)
 	local cursor = cy
 	if opts.header then
-		put(list, "Header", "ResultsCard", cx, cursor, cw, K.header, nil)
-		cursor += K.header + K.gap
+		put(list, "Header", "ResultsCard", cx, cursor, cw, headerH, nil)
+		cursor += headerH + K.gap
 	else
 		put(list, "Game", "ResultsCard", cx, cursor, cw, K.game, "text")
 		cursor += K.game + K.gap
@@ -1064,17 +1071,17 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		put(list, "Note", "ResultsCard", cx, cursor, cw, noteLines * K.noteLine, "text")
 		cursor += noteLines * K.noteLine
 	end
-	local buttonsY = cy + ch - K.buttonH
+	local buttonsY = cy + ch - buttonH
 	local spacer = buttonsY - cursor
 	put(list, "Spacer", "ResultsCard", cx, cursor, cw, math.max(spacer, 0), nil)
-	put(list, "Buttons", "ResultsCard", cx, buttonsY, cw, K.buttonH, nil)
+	put(list, "Buttons", "ResultsCard", cx, buttonsY, cw, buttonH, nil)
 	if opts.replay then
 		local total = K.againW + K.buttonGap + K.leaveW
 		local bx = cx + (cw - total) / 2
-		put(list, "Again", "Buttons", bx, buttonsY, K.againW, K.buttonH, "button", nil, { role = "primary" })
-		put(list, "Leave", "Buttons", bx + K.againW + K.buttonGap, buttonsY, K.leaveW, K.buttonH, "button", nil, { role = "secondary" })
+		put(list, "Again", "Buttons", bx, buttonsY, K.againW, buttonH, "button", nil, { role = "primary" })
+		put(list, "Leave", "Buttons", bx + K.againW + K.buttonGap, buttonsY, K.leaveW, buttonH, "button", nil, { role = "secondary" })
 	else
-		put(list, "Done", "Buttons", cx + (cw - K.doneW) / 2, buttonsY, K.doneW, K.buttonH, "button", nil, { role = "primary" })
+		put(list, "Done", "Buttons", cx + (cw - K.doneW) / 2, buttonsY, K.doneW, buttonH, "button", nil, { role = "primary" })
 	end
 	local by = {}
 	for _, r in list do
@@ -1090,6 +1097,7 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		spacer = spacer,
 		fits = spacer >= K.spacerMin,
 		hud = K.hud,
+		tap = tap,
 	}
 end
 

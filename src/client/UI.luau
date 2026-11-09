@@ -673,10 +673,11 @@ UI.arcadeButton = arcade.arcadeButton
 -- CloseLayout.Inset), position (overrides the corner, for a title plate). Headers beside it keep CloseLayout.reserve() free.
 function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
 	local inset = opts.inset or CloseLayout.Inset
+	local side = math.max(CloseLayout.size(), opts.size or 0) -- a screen that scales the stage down asks for more design px (Results)
 	local button = UI.arcadeButton(parent, {
 		name = opts.name or "Close",
 		icon = "close",
-		size = CloseLayout.size(),
+		size = side,
 		role = "danger",
 		anchorPoint = Vector2.new(1, 0),
 		position = opts.position or UDim2.new(1, -inset, 0, inset),
@@ -700,7 +701,7 @@ function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
 	if glyph then
 		glyph:Destroy()
 	end
-	local armLength = math.floor(CloseLayout.size() * 0.5)
+	local armLength = math.floor(side * 0.5)
 	for i, angle in { 45, -45 } do
 		UI.make("Frame", {
 			Name = "Arm" .. i,

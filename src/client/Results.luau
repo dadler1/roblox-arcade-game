@@ -42,6 +42,7 @@ function Results.show(opts: { [string]: any }): Frame
 	local won = msg.tickets > 0
 	local kit = Config.UIKit
 	local stageParts = GameStage.make(opts.parent)
+	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
 	local bestLine = BestScores.bestLine(msg.best)
 	local note = GameCopy.shortNote(msg.note)
 	local layout = GameLayout.results(stageParts.safe, {
@@ -50,6 +51,7 @@ function Results.show(opts: { [string]: any }): Frame
 		best = bestLine ~= nil,
 		replay = msg.replay == true,
 		header = true, -- the window family's title row: the lime tab with the game's name and the red X
+		scale = if fit then fit.Scale else 1, -- the stage is scaled to fit: the X and the buttons stay 44 px on the glass (V4)
 	})
 	local by, card = layout.by, layout.card
 
@@ -112,8 +114,8 @@ function Results.show(opts: { [string]: any }): Frame
 	-- Leave and Done do: the payout is settled once, then the card goes).
 	local header = UI.make("Frame", { Name = "Header", BackgroundTransparency = 1, Active = false, Parent = panel })
 	placeIn(header, by.Header, card)
-	UI.titleTab(header, msg.game, UI.windowColor("Results"), { rightReserve = 0 }).Name = "GameTab"
-	UI.closeButton(header, { inset = 0, onClick = close })
+	UI.titleTab(header, msg.game, UI.windowColor("Results"), { rightReserve = layout.tap - Config.UIKit.MinTap }).Name = "GameTab"
+	UI.closeButton(header, { inset = 0, size = layout.tap, onClick = close })
 	label("Title", by.Title, { Text = msg.title, TextColor3 = C.Accent, MaxTextSize = 26, MinTextSize = Config.UIKit.MinText })
 	label("Detail", by.Detail, {
 		Text = msg.detail or "",

@@ -1033,6 +1033,59 @@ return function(t)
 		t.check("results are pure data", pure(L.rects, 0))
 	end
 
+	-- V4 (verifier, R-0037): the stage is scaled to fit the screen (GameStage: 0.75 on a 1032x1375 screen, which takes the wide design), so
+	-- the red X and the buttons of the Results card were 33 and 36 px on the glass. `scale` grows them in design px until they are the tap
+	-- minimum on the glass, and the card grows with them (the same rule as the Leave key's hit, ArcadeLayout.hitSize).
+	do
+		local fs2 = require("@lune/fs")
+		for _, scale in { 1.25, 1, 0.75, 0.6, 0.5 } do
+			for _, dev in DEVICES do
+				for _, replay in { false, true } do
+					local label = ("%s results at stage scale %s%s"):format(dev.name, tostring(scale), if replay then ", replay" else "")
+					local safe = { w = dev.w, h = dev.h }
+					local r = GameLayout.results(safe, { gain = 1234, noteLines = 1, best = true, replay = replay, header = true, scale = scale })
+					t.check(label .. ": the tap size is the minimum on the glass (" .. r.tap .. ")", r.tap * scale >= C.TapMin - 1e-9)
+					t.check(label .. ": the red X row is the minimum on the glass (" .. r.by.Header.h .. ")", r.by.Header.h * scale >= C.TapMin - 1e-9)
+					for _, name in { "Again", "Leave", "Done" } do
+						local b = r.by[name]
+						if b then
+							t.check(
+								label .. ": " .. name .. " is the minimum on both axes on the glass",
+								b.h * scale >= C.TapMin - 1e-9 and b.w * scale >= C.TapMin - 1e-9
+							)
+						end
+					end
+					t.check(label .. ": the note and the buttons keep 4 px (spacer " .. r.spacer .. ")", r.fits)
+					t.check(label .. ": the card is no smaller than the brief's", r.card.h >= GameLayout.results(safe, { header = true }).card.h)
+					local rects = toAudit(r.rects)
+					table.insert(rects, {
+						id = #rects + 1,
+						name = "HudCounter",
+						x = r.hud.x,
+						y = r.hud.y,
+						w = r.hud.w,
+						h = r.hud.h,
+						z = 1,
+						visible = true,
+						bg = true,
+						text = "",
+					})
+					local findings = Overlap.find(rects, { screen = { w = dev.w, h = dev.h } })
+					t.equal(label .. ": no unintended overlap", #findings.overlaps, 0)
+				end
+			end
+		end
+		local plain = GameLayout.results({ w = 1375, h = 974 }, { header = true })
+		local scaled = GameLayout.results({ w = 1375, h = 974 }, { header = true, scale = 0.75 })
+		t.equal("a stage at scale 1 keeps the 44 px X row", plain.by.Header.h, 44)
+		t.equal("a stage at scale 0.75 grows the X row to 59 design px (44 on the glass)", scaled.by.Header.h, 59)
+		t.equal("a stage at scale 0.75 grows Done to 59 design px", GameLayout.results({ w = 1375, h = 974 }, { header = true, scale = 0.75 }).by.Done.h, 59)
+		local results = fs2.readFile("src/client/Results.luau")
+		t.check("Results reads the stage's scale", results:find('stageParts.stage:FindFirstChildOfClass("UIScale")', 1, true) ~= nil)
+		t.check("Results hands the scale to the layout", results:find("scale = if fit then fit.Scale else 1", 1, true) ~= nil)
+		t.check("Results sizes the red X by the layout's tap size", results:find("size = layout.tap", 1, true) ~= nil)
+	end
+
 	-- Constants: the thresholds the brief names ----------------------------------------------------------------------
 	t.equal("a tap target is 44 px", C.TapMin, Config.UIKit.MinTap)
 	t.equal("a thumb control is 88 px", C.Thumb, 88)
