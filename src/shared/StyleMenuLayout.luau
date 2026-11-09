@@ -2,7 +2,7 @@
 -- Where everything in the Style (Customize) window goes (card style-menu-tabs, docs/ui/style-menu-tabs.md). Pure numbers, so Lune
 -- tests them (tests/specs/stylemenulayout.spec.luau) and Menus.openCustomize reads them. Every rect is in pixels, relative to the
 -- window's body (the area under the title row; on a short screen the body is the whole content and the title row shares the right
--- column). The shape: a rail of category buttons down the left, then a row of rarity chips and the item grid in the right column.
+-- column). The shape: a rail of category buttons down the left, then the rarity chips (one row, or two rows of three: never sideways) and the item grid in the right column.
 -- Only the grid scrolls, and only up and down.
 
 local Config = require(script.Parent.Config)
@@ -29,19 +29,27 @@ function StyleMenuLayout.isCompact(screenH: number): boolean
 	return screenH < Config.UIKit.CompactHeight
 end
 
--- How many rows `widths` (px) fill when they flow left to right in `available` px with `gap` between them and wrap (what a
--- horizontal UIListLayout with Wraps does).
-function StyleMenuLayout.chipRows(widths: { number }, available: number, gap: number?): number
+-- The six filter chips (All, Common, Rare, Epic, Legendary, Perks) never scroll sideways (Daniel, 2026-11-08, ticket
+-- ui-art-and-content). They sit in ONE row when six chips of ChipOneRowMin px fit the column, else in TWO balanced rows of three. Returns
+-- rows, columns and the cell width (the chips are equal; the grid fills the column's width).
+StyleMenuLayout.ChipCount = 6
+StyleMenuLayout.ChipOneRowMin = 84 -- px: the narrowest chip of a single row ("Legend" in 16 px bold with its padding)
+StyleMenuLayout.ChipFullWord = 100 -- px: a chip this wide or wider shows "Legendary"; narrower ones say "Legend"
+function StyleMenuLayout.chipLayout(colW: number, count: number?, gap: number?)
+	local n = count or StyleMenuLayout.ChipCount
 	local space = gap or StyleMenuLayout.Gap
-	local rows, used = 1, 0
-	for _, w in widths do
-		if used > 0 and used + space + w > available then
-			rows += 1
-			used = 0
-		end
-		used += (if used > 0 then space else 0) + w
+	local oneRow = n * StyleMenuLayout.ChipOneRowMin + (n - 1) * space <= colW
+	local columns = if oneRow then n else math.ceil(n / 2)
+	local rows = if oneRow then 1 else 2
+	return { rows = rows, columns = columns, cellW = math.floor((colW - (columns - 1) * space) / columns) }
+end
+
+-- The word on a rarity chip: "Legendary" is too long for a narrow cell, so it reads "Legend" there (the wheel pie's own short word).
+function StyleMenuLayout.chipLabel(rarity: string, cellW: number): string
+	if rarity == "Legendary" and cellW < StyleMenuLayout.ChipFullWord then
+		return "Legend"
 	end
-	return rows
+	return rarity
 end
 
 -- The height of `rows` rows of chips.
@@ -49,8 +57,8 @@ function StyleMenuLayout.chipsHeight(rows: number): number
 	return rows * StyleMenuLayout.ChipHeight + (rows - 1) * StyleMenuLayout.Gap
 end
 
--- The whole window for a screen of `w` x `h` (the Menus ScreenGui's size, the safe area) and `chipRows` rows of chips.
-function StyleMenuLayout.resolve(w: number, h: number, chipRows: number?)
+-- The whole window for a screen of `w` x `h` (the Menus ScreenGui's size, the safe area).
+function StyleMenuLayout.resolve(w: number, h: number)
 	local L = StyleMenuLayout
 	local compact = L.isCompact(h)
 	local panelW = math.min(w * (if compact then 0.96 else 0.92), L.MaxPanel.w)
@@ -76,9 +84,10 @@ function StyleMenuLayout.resolve(w: number, h: number, chipRows: number?)
 	local colX = railW + L.Gap
 	local colW = contentW - colX
 	local top = if compact then L.TabRow + L.Gap else 0 -- on a short screen the title row is the column's first row
-	local rows = chipRows or 1
+	local chipGrid = L.chipLayout(colW)
+	local rows = chipGrid.rows
 	local chipsH = L.chipsHeight(rows)
-	local chips = { x = colX, y = top, w = colW, h = chipsH, rows = rows }
+	local chips = { x = colX, y = top, w = colW, h = chipsH, rows = rows, columns = chipGrid.columns, cellW = chipGrid.cellW }
 	local gridY = top + chipsH + L.Gap
 	local grid = { x = colX, y = gridY, w = colW, h = bodyH - gridY }
 	local inner = colW - L.ScrollBar

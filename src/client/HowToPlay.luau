@@ -18,6 +18,9 @@ end
 
 export type Guide = {
 	gameType: string,
+	art: { sheet: string, sprite: string }, -- the cabinet's own sprite (GameAssets), on the How to Play tile's plate (ticket ui-art-and-content)
+	icon: string, -- a DrawnIcons kind, drawn instead when the sheet is not uploaded: a tile never has a blank plate
+	players: string, -- the tile's second line: "2 players"
 	where: string,
 	goal: string,
 	steps: { string },
@@ -29,6 +32,9 @@ export type Guide = {
 local guides: { Guide } = {
 	{
 		gameType = "Checkers",
+		art = { sheet = "boards", sprite = "manRed" },
+		icon = "crown",
+		players = "2 players",
 		where = "Café · 2 players",
 		goal = "Capture all of your opponent's pieces, or leave them with no moves.",
 		steps = {
@@ -43,6 +49,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "Mancala",
+		art = { sheet = "boards", sprite = "stoneCoral" },
+		icon = "star",
+		players = "2 players",
 		where = "Café · 2 players",
 		goal = "Collect more stones in your store (the big pit on your right) than your opponent.",
 		steps = {
@@ -57,6 +66,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "FourInRow",
+		art = { sheet = "boards", sprite = "discBlue" },
+		icon = "shield",
+		players = "2 players",
 		where = "Café · 2 players",
 		goal = "Line up four of your discs.",
 		steps = {
@@ -70,6 +82,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "Snake",
+		art = { sheet = "snake", sprite = "head" },
+		icon = "bolt",
+		players = "1 player",
 		where = "Arcade · 1 player",
 		goal = "Eat as much fruit as you can.",
 		steps = {
@@ -83,6 +98,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "SpellVolley",
+		art = { sheet = "balls", sprite = "bagel" },
+		icon = "timer",
+		players = "2 players",
 		where = "Arcade air hockey tables · sit at both ends · 2 players",
 		goal = "Get the bagel past your opponent's paddle.",
 		steps = {
@@ -96,6 +114,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "BrickBuddies",
+		art = { sheet = "balls", sprite = "brickCoral" },
+		icon = "list",
+		players = "2 players",
 		where = "Arcade · 2 players, team up",
 		goal = "Work together to break every brick.",
 		steps = {
@@ -110,6 +131,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "SnackDrop",
+		art = { sheet = "snacks", sprite = "donut" },
+		icon = "fries",
+		players = "1 player",
 		where = "Arcade · 1 player",
 		goal = "Catch as many falling snacks as you can in 55 seconds.",
 		steps = {
@@ -124,6 +148,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "BasketToss",
+		art = { sheet = "balls", sprite = "hoop" },
+		icon = "trophy",
+		players = "1 player",
 		where = "Arcade hoop machines · 1 player",
 		goal = ("Sink as many baskets as you can in %d seconds."):format(Config.BasketToss.RoundSeconds),
 		steps = {
@@ -139,6 +166,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "RunEscape",
+		art = { sheet = "runner", sprite = "stand" },
+		icon = "flag",
+		players = "1 player",
 		where = "Arcade · 1 player",
 		goal = ("It's closing time! Run to the exit doors before they lock in %d seconds."):format(Config.RunEscape.RoundSeconds),
 		steps = {
@@ -154,6 +184,9 @@ local guides: { Guide } = {
 	},
 	{
 		gameType = "MountainRacers",
+		art = { sheet = "racers", sprite = "carCoral" },
+		icon = "gauge",
+		players = "1-4 players",
 		where = ("Arcade racing rigs · 1-4 players · joins for %ds after the first player sits"):format(Config.LobbySeconds.MountainRacers),
 		goal = "Race your car down the mountain and cross the finish line first.",
 		steps = {

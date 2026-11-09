@@ -23,12 +23,14 @@ local Catalog = require(Shared.Catalog)
 local AuraRules = require(Shared.AuraRules)
 local CloseLayout = require(Shared.CloseLayout)
 local CameraModeCopy = require(Shared.CameraModeCopy)
+local ListSnap = require(Shared.ListSnap)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
 local AuraChip = require(script.Parent.AuraChip)
 local CameraDirector = require(script.Parent.CameraDirector)
 local DrawnIcons = require(script.Parent.DrawnIcons)
+local ListSettle = require(script.Parent.ListSettle)
 local MogCutscene = require(script.Parent.MogCutscene)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
@@ -631,7 +633,12 @@ local function row(parent: Instance, order: number): Frame
 end
 
 -- One switch row: a drawn icon in a round well, the label, and a 64 x 36 toggle. The whole row is the hit box (56 high).
-local function settingRow(parent: Instance, order: number, spec: { icon: string, label: string, on: boolean, locked: boolean?, flip: (boolean) -> () })
+local function settingRow(
+	parent: Instance,
+	order: number,
+	spec: { icon: string, label: string, on: boolean, locked: boolean?, flip: (boolean) -> () },
+	compact: boolean?
+)
 	local on = spec.on
 	local color = if spec.locked then UI.Colors.Muted else UI.Colors.Text
 	local item = UI.make("TextButton", {
@@ -647,7 +654,7 @@ local function settingRow(parent: Instance, order: number, spec: { icon: string,
 	UI.make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 12),
+		Padding = UDim.new(0, if compact then 8 else 12), -- two columns on a short screen: the label keeps its room
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = item,
 	})
@@ -726,6 +733,17 @@ buildMenu = function()
 		Parent = body,
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	-- a released scroll settles on the top of a row (the rows differ in height: the nearest start of any row)
+	ListSettle.attach(list, function(offset, maxOffset)
+		local starts = {}
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				table.insert(starts, child.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y)
+			end
+		end
+		table.sort(starts)
+		return ListSnap.snapToStarts(offset, starts, maxOffset)
+	end)
 
 	-- The aura switches: Battles off (nobody can challenge you, so your aura cannot be taken), Hide aura (no number over your head for
 	-- others) and, once the hall of fame is built, On board. Each row is one tap target; the server confirms and pushes the profile.
@@ -760,8 +778,28 @@ buildMenu = function()
 			end,
 		})
 	end
+	-- On a short screen (a phone held sideways) the switches sit in two columns, so the camera button shows without scrolling; one
+	-- column on a phone held upright and on wide screens (ticket ui-art-and-content, R-0039, UI-22)
+	local twoColumns = gui.AbsoluteSize.Y < Config.UIKit.CompactHeight
+	local switchParent = list
+	if twoColumns then
+		switchParent = UI.make("Frame", {
+			Name = "Switches",
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			Parent = list,
+		})
+		UI.make("UIGridLayout", {
+			CellSize = UDim2.new(0.5, -4, 0, 56),
+			CellPadding = UDim2.fromOffset(8, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = switchParent,
+		})
+	end
 	for i, spec in rows do
-		settingRow(list, i, spec)
+		settingRow(switchParent, i, spec, twoColumns)
 	end
 
 	-- The camera for the cutscene: Auto follows Reduced Motion; this lasts for the session.

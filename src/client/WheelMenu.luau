@@ -37,7 +37,7 @@ local RARITIES = Config.Rarities
 local PIPS = { Common = 1, Rare = 2, Epic = 3, Legendary = 4 }
 local KIND_WORD = { Pet = "Pets", Hat = "Hats", Back = "Backs", Animation = "Moves", Emote = "Emotes" }
 local KIND_ICON = { Pet = "paw", Hat = "hat", Back = "wings", Animation = "footprints", Emote = "emote" }
-local TIER_TRIM = { basic = UI.Colors.Muted, epic = UI.Colors.Pink, super = UI.Colors.Pink }
+local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent } -- the cabinet edge and the rim: blue, purple, gold (the mockup's tiers)
 local TIER_OF = { Basic = "basic", Epic = "epic", SuperEpic = "super" }
 
 -- The arc colours: each rarity colour pulled towards the dark so item art reads on top of it.
@@ -401,13 +401,22 @@ end
 -- The spin wheel: the odds pie plus a ring of pegs, a featured prize on each wide arc, a hub and a flapper pointer.
 -- `award` is the prize the server gave and `landing` the wheel angle the pointer will stop at: the wedge the pointer stops on
 -- shows that prize, so what the wheel shows under the pointer is what the player wins.
-local function spinWheel(parent: Instance, size: number, wedges: { any }, tierKey: string, featured: { [string]: any }, award: any?, landing: number?): any
+local function spinWheel(
+	parent: Instance,
+	size: number,
+	wedges: { any },
+	tierKey: string,
+	featured: { [string]: any },
+	award: any?,
+	landing: number?,
+	rim: Color3?
+): any
 	local cfg = spin()
 	local holder = UI.make("Frame", { Name = "WheelLayer", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
 	holder:SetAttribute("IntendedOverlap", "wheel art: parts of one object")
 	holder:SetAttribute("IntendedScope", "inside") -- covers the wheel's own parts only: a card laid over it is still found
 	local pie = oddsPie(holder, size, wedges, {
-		rim = if tierKey == "basic" then UI.Colors.Text else UI.PlaceColors.Wheel,
+		rim = rim or (if tierKey == "basic" then UI.Colors.Text else UI.PlaceColors.Wheel),
 		rimFill = UI.Colors.Outline,
 		rimWidth = WheelLayout.Ring.rimWidth,
 		vivid = true,
@@ -549,6 +558,45 @@ local function spinWheel(parent: Instance, size: number, wedges: { any }, tierKe
 	wheel.setRotation(0)
 	hub.Parent = holder
 	return wheel
+end
+
+-- The list's wheel (ticket ui-art-and-content, R-0039, UI-14): the reveal wheel's finish at the cabinet's size. A pie under
+-- WheelLayout.Finish.PegsFrom px (the phone's 96 and 92) is the odds pie with a neon rim in the tier colour, the ink band, a gold hub
+-- and a gloss sheen, all code shapes; the wide list's 240 px is the full reveal wheel (pegs, dividers, a featured prize on each wide
+-- arc). Returns the frame to place.
+local function listWheel(parent: Instance, size: number, wheel: any, tier: string, featured: { [string]: any }, arcs: { any }): Frame
+	local F = WheelLayout.Finish
+	if WheelLayout.fullWheel(size) then
+		local wedges = WheelArt.layout(wheel.odds, spin().WedgeDegrees)
+		local full = spinWheel(parent, size, wedges, tier, featured, nil, nil, TIER_TRIM[tier])
+		return full.frame
+	end
+	local pie = oddsPie(parent, size, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06, vivid = true })
+	local root = pie.frame
+	UI.make("Frame", {
+		Name = "Hub",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(F.HubSize, F.HubSize),
+		BackgroundColor3 = UI.Colors.Accent,
+		ZIndex = 5,
+		Parent = root,
+	}, { UI.corner(999), UI.stroke(UI.Colors.Outline, 2) })
+	-- the gloss: a soft white ellipse along the upper left of the face, turned to follow the rim
+	UI.make("Frame", {
+		Name = "Sheen",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.36, 0.28),
+		Size = UDim2.fromScale(F.SheenSize * 0.74, F.SheenHeight * 0.74),
+		Rotation = -33,
+		BackgroundColor3 = UI.Colors.White,
+		BackgroundTransparency = F.SheenTransparency,
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = 4,
+		Parent = root,
+	}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	return root
 end
 
 -- The plate ------------------------------------------------------------------------------------
@@ -705,7 +753,7 @@ function WheelMenu.openList(host: any)
 			BackgroundColor3 = UI.Colors.PanelLight,
 			LayoutOrder = order,
 			Parent = cabinets,
-		}, { UI.corner(12), UI.stroke(TIER_TRIM[tier], 2), UI.padding(8) })
+		}, { UI.corner(12), UI.stroke(TIER_TRIM[tier], WheelLayout.Finish.RimEdge), UI.padding(8) })
 		cab:SetAttribute("LayoutRegion", "Cabinet")
 		list(cab, { gap = S.gap, h = Enum.HorizontalAlignment.Center })
 		local entry = { wheel = wheel }
@@ -749,20 +797,18 @@ function WheelMenu.openList(host: any)
 			local top = frame(cab, "Top", UDim2.new(1, 0, 0, S.pie))
 			top.LayoutOrder = 1
 			list(top, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			local pie = oddsPie(top, S.pie, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06 })
-			pie.frame.LayoutOrder = 1
+			listWheel(top, S.pie, wheel, tier, featured, arcs).LayoutOrder = 1
 			local meta = frame(top, "Meta", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
 			meta.LayoutOrder = 2
-			list(meta, { gap = 4 })
+			list(meta, { gap = 4, v = Enum.VerticalAlignment.Center })
 			buildName(meta, UDim.new(1, 0), 22, 1)
 			buildStub(meta, 2)
-			buildChips(cab).LayoutOrder = 2
+			-- no chip row here: the odds are behind the Odds button (Daniel, 2026-11-08), shown before any spin
 		elseif mode == "narrow" then
 			local top = frame(cab, "Top", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h + S.gap + S.disc + 4 + S.pct))
 			top.LayoutOrder = 1
 			list(top, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			local pie = oddsPie(top, S.pie, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06 })
-			pie.frame.LayoutOrder = 1
+			listWheel(top, S.pie, wheel, tier, featured, arcs).LayoutOrder = 1
 			local right = frame(top, "Right", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
 			right.LayoutOrder = 2
 			list(right, { gap = S.gap })
@@ -776,7 +822,7 @@ function WheelMenu.openList(host: any)
 			local pieRow = frame(cab, "PieRow", UDim2.new(1, 0, 0, S.pie))
 			pieRow.LayoutOrder = 1
 			list(pieRow, { h = Enum.HorizontalAlignment.Center })
-			oddsPie(pieRow, S.pie, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06 })
+			listWheel(pieRow, S.pie, wheel, tier, featured, arcs)
 			local meta = nameAndCost(cab, 32)
 			meta.LayoutOrder = 2
 			list(meta, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })

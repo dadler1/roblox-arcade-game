@@ -337,6 +337,30 @@ Config.MenuLayout = {
 	QuestStatusWidth = 60, -- px: the status label ("Done!" at 16 px is about 40 px wide)
 }
 
+-- Ticket T6 (ui-art-and-content, R-0039): How to Play tiles with the cabinet's art, lists that show whole rows, the Style chips.
+-- Pure numbers read by shared/ListSnap (tests/specs/listsnap.spec.luau); Menus.openHowToPlay builds from them. Text is 16 px everywhere.
+Config.HowToPlayUI = {
+	Gap = 8, -- px: between tiles, and between the viewport and the More button
+	Pad = 8, -- px: inside a tile
+	PlateGap = 8, -- px: between the art plate and the words (row tiles); between the plate and the name (stacked tiles)
+	LineGap = 4, -- px: between the name and the player count
+	MoreHeight = 44, -- px: the "More games" / "Back to top" button
+	NameLines = 2, -- tile names wrap to this many lines ("Mountain Racers" on a 160 px tile)
+	TextSize = 16,
+	Row = { tileH = 76, plate = 56, sprite = 44 }, -- phone held sideways and wide screens: art left of the words (wide tiles are 84 high)
+	RowWide = { tileH = 84, plate = 56, sprite = 44 },
+	Stack = { tileH = 112, plate = 52, sprite = 40 }, -- phone held upright: art above the words
+	Columns = { short = 3, narrow = 2, wide = 4 },
+	Window = { short = Vector2.new(520, 560), narrow = Vector2.new(520, 720), wide = Vector2.new(694, 560) }, -- widest and tallest (a window shrinks to fit its rows)
+}
+
+-- Lists that settle on a whole row (shared/ListSnap): a released scroll glides to a row top in SettleSeconds.
+Config.UIKit.ListSnap = {
+	SettleSeconds = 0.12,
+	IdleSeconds = 0.15, -- the list must be still this long (no finger or mouse button down) before it settles
+	SnackStep = 72, -- Snack Bar row (64) plus gap (8)
+}
+
 -- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
 -- and How to Play. A short screen gets a 2x2 icon grid under the ticket counter, a
 -- narrow one an icon column, a wide one a captioned column. Nothing is scaled.

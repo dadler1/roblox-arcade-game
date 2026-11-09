@@ -143,7 +143,18 @@ return function(t)
 		for _ in sizes do
 			count += 1
 		end
-		t.equal(dev.name .. ": every chip is the same size", count, 1)
+		t.equal(
+			dev.name .. ": every chip is the same size (none on a phone held sideways)",
+			count,
+			if WheelLayout.chipsShown(WheelLayout.mode({ w = dev.w, h = dev.h })) then 1 else 0
+		)
+		-- the pie: 96 px on the phone held sideways (Daniel, 2026-11-08), 92 upright, 240 wide; it and its cabinet fit
+		local pieSize = WheelLayout.Sizes[WheelLayout.mode({ w = dev.w, h = dev.h })].pie
+		for _, r in list.rects do
+			if r.name:find("^Pie%d$") then
+				t.equal(dev.name .. ": " .. r.name .. " is " .. pieSize .. " px square", r.w .. "x" .. r.h, pieSize .. "x" .. pieSize)
+			end
+		end
 		-- The title row: the title stops before the stub and the close button.
 		local title, close = nil, nil
 		for _, r in list.rects do
@@ -294,5 +305,53 @@ return function(t)
 				end
 			end
 		end
+	end
+
+	-- ticket ui-art-and-content (R-0039, UI-14): the list wheel's finish and the sizes it is drawn at
+	t.equal("phone held sideways: pie 96", WheelLayout.Sizes.short.pie, 96)
+	t.equal("phone held upright: pie 92", WheelLayout.Sizes.narrow.pie, 92)
+	t.equal("wide: pie 240", WheelLayout.Sizes.wide.pie, 240)
+	t.check(
+		"pegs and prize discs only from 100 px up: 96 is clean, 240 is the full wheel",
+		not WheelLayout.fullWheel(96) and WheelLayout.fullWheel(240) and not WheelLayout.fullWheel(92)
+	)
+	t.check(
+		"the odds chips are off the short cabinet and on the others",
+		not WheelLayout.chipsShown("short") and WheelLayout.chipsShown("narrow") and WheelLayout.chipsShown("wide")
+	)
+	t.check(
+		"the finish has a hub and a sheen smaller than the wheel",
+		WheelLayout.Finish.HubSize > 0 and WheelLayout.Finish.HubSize < 0.3 and WheelLayout.Finish.SheenSize < 1
+	)
+	do
+		local list = WheelLayout.compute({ w = 750, h = 323 }, "list")
+		local names = {}
+		for _, r in list.rects do
+			names[r.name] = r
+		end
+		t.check("short: no chip rects", names.Chip1Common == nil and names.Chip1Legendary == nil)
+		t.check(
+			"short: the cabinet holds the pie, the name and cost, and the buttons",
+			names.Cab1 ~= nil and names.Pie1 ~= nil and names.Name1 ~= nil and names.Stub1 ~= nil and names.Spin1 ~= nil and names.Odds1 ~= nil
+		)
+		t.check("short: the pie is at least 8 px from the buttons", names.Spin1.y - (names.Pie1.y + names.Pie1.h) >= 8 - 1e-6)
+		t.check(
+			"short: the name and cost are centred beside the pie (within 1 px)",
+			math.abs((names.Name1.y + (names.Stub1.y + names.Stub1.h - names.Name1.y) / 2) - (names.Pie1.y + names.Pie1.h / 2)) <= 1
+		)
+		t.check("short: the cost stub fits right of the pie", names.Stub1.x + names.Stub1.w <= names.Cab1.x + names.Cab1.w - 8 + 1e-6)
+		t.check("short: the Odds button is 84 px or more and 44 tall", names.Odds1.w >= 84 and names.Odds1.h >= 44)
+	end
+
+	-- WheelMenu draws every list pie through listWheel (rim, hub, sheen; the full wheel from 100 px) and the short cabinet has no chip row
+	do
+		local fs = require("@lune/fs")
+		local menu = fs.readFile("src/client/WheelMenu.luau")
+		local count = select(2, menu:gsub("listWheel%(", ""))
+		t.equal("the list draws its three layouts through listWheel (1 definition and 3 calls)", count, 4)
+		t.check("the old flat pie call is gone from the list", menu:find("rimWidth = 0.06 })", 1, true) == nil)
+		t.check("the hub and the sheen are drawn", menu:find('Name = "Hub"', 1, true) ~= nil and menu:find('Name = "Sheen"', 1, true) ~= nil)
+		t.check("the wide list is the full reveal wheel", menu:find("WheelLayout.fullWheel(size)", 1, true) ~= nil)
+		t.check("the short cabinet builds no chip row", menu:find("no chip row here", 1, true) ~= nil)
 	end
 end

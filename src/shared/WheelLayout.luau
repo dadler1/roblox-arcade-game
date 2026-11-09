@@ -16,7 +16,7 @@ local RARITIES = { "Common", "Rare", "Epic", "Legendary" }
 -- Per device class sizes (px). short = phone landscape, narrow = phone portrait, wide = tablet and desktop.
 WheelLayout.Sizes = {
 	short = {
-		pie = 64, -- was 68: the 52 px title plate (Close X 4 px inside it, UI-07) takes 4 px of the 323 px screen's body
+		pie = 96, -- Daniel, 2026-11-08 (ticket ui-art-and-content): the reveal wheel's finish at small size; the odds chips moved behind Odds
 		disc = 40,
 		chipW = 44,
 		pct = 16,
@@ -61,6 +61,25 @@ WheelLayout.Sizes = {
 		sideMax = 440,
 	},
 }
+
+-- The wheel list's finish at every size (ticket ui-art-and-content, R-0039, UI-14): a neon rim in the tier colour, the ink band, a hub
+-- and a gloss sheen, all drawn in code. Pegs, dividers and a featured prize on each wide arc only from `PegsFrom` px up (the wide list,
+-- 240); the small pies stay clean. The rarity chips (with the odds) are on the cabinet only where `chipsShown` says so: the phone
+-- held sideways has none, the odds are one tap away behind the Odds button and shown before any spin.
+WheelLayout.Finish = {
+	PegsFrom = 100, -- px: a wheel this big or bigger gets pegs, dividers and prize discs (the reveal wheel's look)
+	HubSize = 0.16, -- of the wheel: the gold hub (the reveal wheel's)
+	SheenSize = 0.62, -- of the wheel: the gloss ellipse's width...
+	SheenHeight = 0.22, -- ...and its height, in the upper left of the face
+	SheenTransparency = 0.78,
+	RimEdge = 3, -- px: the tier-colour edge on the cabinet and the rim
+}
+function WheelLayout.fullWheel(pie: number): boolean
+	return pie >= WheelLayout.Finish.PegsFrom
+end
+function WheelLayout.chipsShown(mode: string): boolean
+	return mode ~= "short"
+end
 
 -- The spacing scale of the menu (px): inside a chip 4, between regions 8, inside a card 12, between a card and its buttons 12,
 -- between the wheel and its column 16. Nothing else is used as a margin.
@@ -179,7 +198,12 @@ function WheelLayout._list(rects, body, mode, S)
 		step = cabH + gap
 	else
 		cabW = (body.w - 2 * gap) / 3
-		cabH = if mode == "short" then body.h else math.min(body.h, S.pie + 8 + 32 + 8 + (S.disc + 4 + S.pct) + 8 + S.spinH + 2 * pad)
+		if mode == "short" then
+			-- pie, then the buttons: no chip row (the odds are behind the Odds button)
+			cabH = math.min(body.h, 2 * pad + S.pie + S.gap + S.spinH)
+		else
+			cabH = math.min(body.h, S.pie + 8 + 32 + 8 + (S.disc + 4 + S.pct) + 8 + S.spinH + 2 * pad)
+		end
 		step = cabW + gap
 	end
 	local top = body.y + (if stacked then (body.h - (3 * cabH + 2 * gap)) / 2 else (body.h - cabH) / 2)
@@ -194,9 +218,11 @@ function WheelLayout._list(rects, body, mode, S)
 			-- pie left, name over cost stub to its right; chips; buttons
 			add(rects, "Pie" .. i, cab, ix, iy, S.pie, S.pie, "image")
 			local mx = ix + S.pie + gap
-			add(rects, "Name" .. i, cab, mx, iy, ix + iw - mx, 22, "text")
 			local ms = WheelLayout.MiniStub
-			add(rects, "Stub" .. i, cab, mx, iy + 22 + 4, ms.w, ms.h, "bg")
+			local metaH = 22 + 4 + ms.h
+			local my = iy + (S.pie - metaH) / 2 -- name over cost, centred beside the pie
+			add(rects, "Name" .. i, cab, mx, my, ix + iw - mx, 22, "text")
+			add(rects, "Stub" .. i, cab, mx, my + 22 + 4, ms.w, ms.h, "bg")
 			row1H = S.pie
 		elseif mode == "narrow" then
 			add(rects, "Pie" .. i, cab, ix, iy, S.pie, S.pie, "image")
@@ -212,7 +238,7 @@ function WheelLayout._list(rects, body, mode, S)
 			add(rects, "Name" .. i, cab, ix, iy + S.pie + gap, iw - ms.w - gap, 32, "text")
 			row1H = S.pie + gap + 32
 		end
-		-- the chip row
+		-- the chip row (none on the short screen)
 		local chipH = S.disc + 4 + S.pct
 		local chipX, chipY, rowW
 		if mode == "narrow" then
@@ -224,7 +250,8 @@ function WheelLayout._list(rects, body, mode, S)
 			chipY = iy + row1H + S.gap
 		end
 		local spaceW = (rowW - 4 * S.chipW) / 3
-		for k, rarity in RARITIES do
+		local shown: { string } = if WheelLayout.chipsShown(mode) then RARITIES else {}
+		for k, rarity in shown do
 			local cx2 = chipX + (k - 1) * (S.chipW + spaceW)
 			local chip = "Chip" .. i .. rarity
 			add(rects, chip, cab, cx2, chipY, S.chipW, chipH, "button")

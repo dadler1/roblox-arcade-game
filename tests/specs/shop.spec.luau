@@ -2,6 +2,8 @@
 -- restricted, products without an id are off, receipts map to products,
 -- and each pack grants its tickets once.
 
+local fs = require("@lune/fs")
+
 return function(t)
 	local ShopRules = t.load("src/server/ShopRules.luau")
 	local ReceiptRules = t.load("src/server/ReceiptRules.luau")
@@ -92,5 +94,32 @@ return function(t)
 		for _, gone in { "TicketsLarge", "Boost", "SeasonalSpin" } do
 			t.equal(gone .. " is gone", Config.Products[gone], nil)
 		end
+	end
+
+	-- Ticket ui-art-and-content (R-0039, UI-21): the Shop footer is under 12 words, the Buy buttons are the coral primary, the Medium pack
+	-- is the hero, and the purchase path is as it was. The window is read from Menus.luau (a client file, searched as text).
+	do
+		local menus = fs.readFile("src/client/Menus.luau")
+		local footer = menus:match('local SHOP_FOOTER = "([^"]+)"')
+		t.check("the footer constant exists", footer ~= nil)
+		local words = 0
+		for _ in (footer or ""):gmatch("%S+") do
+			words += 1
+		end
+		t.check("the footer is under 12 words (" .. words .. ")", words > 0 and words < 12)
+		t.check(
+			"the footer is drawn at 16 px or more",
+			menus:find("Text = SHOP_FOOTER", 1, true) ~= nil and menus:find("MaxTextSize = Config.UIKit.MinText", 1, true) ~= nil
+		)
+		local shop = menus:sub(menus:find("function Menus.openShop()", 1, true), (menus:find("-- Snack bar ---", 1, true)))
+		t.check("the Buy buttons are chunky primary (coral)", shop:find('role = "primary",', 1, true) ~= nil)
+		t.check("no purple Secondary Buy button is left", shop:find("BackgroundColor3 = UI.Colors.Secondary,", 1, true) == nil)
+		t.check("the best-value pack is marked", shop:find('Text = "Best value"', 1, true) ~= nil and shop:find("bestKey", 1, true) ~= nil)
+		t.check("the purchase call is unchanged", shop:find('Net.func("BuyProduct"):InvokeServer(key)', 1, true) ~= nil)
+		t.check(
+			"the restricted and unavailable messages are unchanged",
+			shop:find("Ticket packs aren't available on your account. Keep earning tickets by playing!", 1, true) ~= nil
+				and shop:find("The shop is unavailable right now. Your tickets are safe.", 1, true) ~= nil
+		)
 	end
 end

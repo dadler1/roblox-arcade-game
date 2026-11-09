@@ -14,9 +14,6 @@ return function(t)
 		{ name = "desktop", w = 1920, h = 1044 },
 	}
 	local TILE_H = 158 -- UI.TILE_HEIGHT
-	-- Estimated chip widths (text plus 24 px of padding): All, Common, Rare, Epic, Legendary, Perks. Menus measures the real ones.
-	local CHIPS = { 52, 88, 64, 64, 100, 84 }
-
 	local function rect(r)
 		return { x = r.x, y = r.y, w = r.w, h = r.h }
 	end
@@ -26,14 +23,8 @@ return function(t)
 
 	for _, dev in DEVICES do
 		local compact = L.isCompact(dev.h)
-		local colW = nil
-		do
-			-- the chips' row count depends on the column's width, which depends on the rail: resolve once, count, resolve again
-			local first = L.resolve(dev.w, dev.h, 1)
-			colW = first.chips.w
-		end
-		local rows = L.chipRows(CHIPS, colW, L.Gap)
-		local r = L.resolve(dev.w, dev.h, rows)
+		local r = L.resolve(dev.w, dev.h)
+		local rows = r.chips.rows
 		local name = dev.name .. ": "
 
 		t.equal(name .. "compact only on the short screen", r.compact, dev.name == "phone landscape")
@@ -63,11 +54,13 @@ return function(t)
 		t.check(name .. "the column ends inside the body", chips.x + chips.w <= r.body.w)
 
 		-- chips
-		t.check(name .. "chips fit in " .. rows .. " row(s)", rows >= 1 and rows <= 3)
-		if compact then
-			t.equal(name .. "the chips are one row on a phone held sideways", rows, 1)
-		end
+		t.check(
+			name .. "chips are one row or two balanced rows of three, never a scrolling row",
+			(rows == 1 and r.chips.columns == 6) or (rows == 2 and r.chips.columns == 3)
+		)
 		t.equal(name .. "chips are 44 px tall", r.chips.h, rows * 44 + (rows - 1) * 8)
+		t.check(name .. "a chip cell is at least 60 px wide (" .. r.chips.cellW .. ")", r.chips.cellW >= 60)
+		t.check(name .. "the chips fill the column without overflowing", r.chips.columns * r.chips.cellW + (r.chips.columns - 1) * L.Gap <= r.chips.w)
 
 		-- the grid shows at least a whole row of tiles, and its columns fit
 		t.check(name .. "the grid is at least one tile row tall (" .. r.grid.h .. ")", r.grid.h >= TILE_H)
@@ -88,14 +81,28 @@ return function(t)
 	end
 
 	-- one grid column count per device that has been designed
-	t.equal("phone landscape: 5 columns", L.resolve(750, 323, 1).columns, 5)
-	t.equal("phone portrait: 2 columns", L.resolve(401, 720, 3).columns, 2)
+	t.equal("phone landscape: 5 columns", L.resolve(750, 323).columns, 5)
+	t.equal("phone portrait: 2 columns", L.resolve(401, 720).columns, 2)
 
-	-- chipRows
-	t.equal("chips that fit are one row", L.chipRows({ 100, 100 }, 208, 8), 1)
-	t.equal("chips that do not fit wrap", L.chipRows({ 100, 100 }, 207, 8), 2)
-	t.equal("no chips is one row", L.chipRows({}, 100, 8), 1)
-	t.equal("a chip wider than the row still gets a row", L.chipRows({ 300 }, 100, 8), 1)
+	-- the chip layout (Daniel, 2026-11-08: no sideways scrolling; two balanced rows of three when one row will not do)
+	t.equal("a wide column holds one row of six", L.chipLayout(564).rows, 1)
+	t.equal("one row at exactly 6 x 84 + 5 x 8", L.chipLayout(6 * 84 + 5 * 8).rows, 1)
+	t.equal("one pixel less is two rows", L.chipLayout(6 * 84 + 5 * 8 - 1).rows, 2)
+	t.equal("two rows have three columns", L.chipLayout(213).columns, 3)
+	t.equal("the portrait phone's column gives 3 equal cells", L.chipLayout(221).cellW, 68)
+	t.equal("Legendary says Legend in a narrow cell", L.chipLabel("Legendary", 68), "Legend")
+	t.equal("Legendary in a wide cell", L.chipLabel("Legendary", 100), "Legendary")
+	t.equal("other rarities never change", L.chipLabel("Common", 60), "Common")
 	t.equal("chipsHeight, 1 row", L.chipsHeight(1), 44)
-	t.equal("chipsHeight, 3 rows", L.chipsHeight(3), 148)
+	t.equal("chipsHeight, 2 rows", L.chipsHeight(2), 96)
+	t.equal("phone landscape: one row of six", L.resolve(750, 323).chips.rows, 1)
+	t.equal("phone portrait: two rows of three", L.resolve(401, 720).chips.rows, 2)
+	t.equal("phone portrait: the grid still shows a tile row under two rows of chips", L.resolve(401, 720).grid.h >= 158, true)
+
+	-- Menus builds the chips from the layout: a grid (never a wrapping, sideways-scrolling row)
+	local fs = require("@lune/fs")
+	local menus = fs.readFile("src/client/Menus.luau")
+	t.check("the chips come from StyleMenuLayout.chipLayout", menus:find("StyleMenuLayout.chipLayout(", 1, true) ~= nil)
+	t.check("the chips are a grid, not a wrapping list", menus:find('Name = "Chips"', 1, true) ~= nil and menus:find("Wraps = true", 1, true) == nil)
+	t.check("the rarity word comes from chipLabel", menus:find("StyleMenuLayout.chipLabel(", 1, true) ~= nil)
 end

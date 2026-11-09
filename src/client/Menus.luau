@@ -12,7 +12,11 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local GameArt = require(script.Parent.GameArt)
+local GameAssets = require(script.Parent.GameAssets)
 local HowToPlay = require(script.Parent.HowToPlay)
+local ListSettle = require(script.Parent.ListSettle)
+local ListSnap = require(Shared.ListSnap)
 local CategoryIcons = require(script.Parent.CategoryIcons)
 local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
@@ -428,7 +432,7 @@ local remembered = CustomizeFilter.newState()
 
 function Menus.openCustomize()
 	local screen = gui.AbsoluteSize
-	local layout = StyleMenuLayout.resolve(screen.X, screen.Y, 1)
+	local layout = StyleMenuLayout.resolve(screen.X, screen.Y)
 	local compact = layout.compact
 	local trim = UI.Colors.Pink
 	local panel, body = window("Style", Vector2.new(StyleMenuLayout.MaxPanel.w, StyleMenuLayout.MaxPanel.h), trim, {
@@ -486,19 +490,18 @@ function Menus.openCustomize()
 		Parent = body,
 	}, { UI.make("UIListLayout", { Padding = UDim.new(0, layout.rail.gap), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-	-- the right column: chips (they wrap to more rows on a narrow screen) over the grid
+	-- the right column: the chips (one row, or two balanced rows of three: StyleMenuLayout.chipLayout, never sideways) over the grid
+	local chipGrid = StyleMenuLayout.chipLayout(layout.chips.w)
 	local chips = UI.make("Frame", {
 		Name = "Chips",
 		Position = UDim2.fromOffset(colX, layout.chips.y),
-		Size = UDim2.new(1, -colX, 0, StyleMenuLayout.ChipHeight),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, -colX, 0, StyleMenuLayout.chipsHeight(chipGrid.rows)),
 		BackgroundTransparency = 1,
 		Parent = body,
 	}, {
-		UI.make("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Wraps = true,
-			Padding = UDim.new(0, GAP),
+		UI.make("UIGridLayout", {
+			CellSize = UDim2.fromOffset(chipGrid.cellW, StyleMenuLayout.ChipHeight),
+			CellPadding = UDim2.fromOffset(GAP, GAP),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
@@ -514,25 +517,37 @@ function Menus.openCustomize()
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
 	local function placeGrid()
-		local y = chips.Position.Y.Offset + math.max(chips.AbsoluteSize.Y, StyleMenuLayout.ChipHeight) + GAP
+		local y = chips.Position.Y.Offset + chips.Size.Y.Offset + GAP
 		s.Position = UDim2.fromOffset(colX, y)
 		s.Size = UDim2.new(1, -colX, 1, -y)
 	end
 	placeGrid()
-	chips:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeGrid)
 
 	local render
+	-- the window's real width can differ from the layout's model by a few px: the chips follow the real column
+	chips:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local g = StyleMenuLayout.chipLayout(chips.AbsoluteSize.X)
+		if g.rows ~= chipGrid.rows or g.cellW ~= chipGrid.cellW then
+			chipGrid = g
+			chips:FindFirstChildOfClass("UIGridLayout").CellSize = UDim2.fromOffset(g.cellW, StyleMenuLayout.ChipHeight)
+			chips.Size = UDim2.new(1, -colX, 0, StyleMenuLayout.chipsHeight(g.rows))
+			placeGrid()
+			if render then
+				render()
+			end
+		end
+	end)
 
 	-- A rarity chip: its rarity colour round it, filled and outlined in white when chosen, dimmed when you own none of that tier here.
 	local function chip(order: number, key: string, label: string, accent: Color3, selected: boolean, dim: boolean, drawIcon: string?, onTap: () -> ())
+		-- a cell too narrow for the drawn icon and the word (the phone held upright) says the word alone
+		local showIcon = drawIcon ~= nil and chipGrid.cellW >= 84
 		local button = UI.make("TextButton", {
 			Name = "Chip_" .. key,
 			LayoutOrder = order,
-			Size = UDim2.fromOffset(0, StyleMenuLayout.ChipHeight),
-			AutomaticSize = Enum.AutomaticSize.X,
 			AutoButtonColor = false,
 			BackgroundColor3 = if selected then accent else UI.Colors.PanelLight,
-			Text = label,
+			Text = StyleMenuLayout.chipLabel(label, chipGrid.cellW),
 			Font = UI.Font,
 			TextSize = Config.UIKit.MinText,
 			TextColor3 = UI.Colors.White,
@@ -541,14 +556,14 @@ function Menus.openCustomize()
 		}, {
 			UI.corner(12),
 			UI.stroke(if selected then UI.Colors.White else accent, if selected then 3 else 2),
-			UI.make("UIPadding", { PaddingLeft = UDim.new(0, if drawIcon then 38 else 12), PaddingRight = UDim.new(0, 12) }),
+			UI.make("UIPadding", { PaddingLeft = UDim.new(0, if showIcon then 32 else 4), PaddingRight = UDim.new(0, 4) }),
 		})
 		button:SetAttribute("Selected", selected)
 		UI.candy(button)
-		if drawIcon then
-			local icon = DrawnIcons.draw(button, drawIcon, 20, UI.Colors.White)
+		if showIcon then
+			local icon = DrawnIcons.draw(button, drawIcon :: string, 20, UI.Colors.White)
 			icon.AnchorPoint = Vector2.new(0, 0.5)
-			icon.Position = UDim2.new(0, -26, 0.5, 0) -- UIPadding offsets its children: this is 12 px from the chip's left edge
+			icon.Position = UDim2.new(0, -24, 0.5, 0) -- UIPadding offsets its children: this is 8 px from the chip's left edge
 		end
 		button.Activated:Connect(onTap)
 		return button
@@ -952,23 +967,26 @@ end
 -- Shop -------------------------------------------------------------------------
 
 local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
+local SHOP_FOOTER = "Spend tickets on prize wheels. You can earn everything by playing." -- 11 words (ticket ui-art-and-content: under 12)
+local SHOP_ROW = 72 -- px: a pack row (the art plate is 56)
 
--- Ticket packs. Both buy buttons use the secondary role, so neither pack is
--- pushed. The game never opens this by itself: only the ticket counter does.
+-- Ticket packs. The Buy buttons are the coral primary (the one action of this window); the pack with the most tickets for its price
+-- is marked "Best value". The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
-	local panel, body = window("Shop", Vector2.new(520, 600), UI.Colors.Primary)
-	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -76), BackgroundTransparency = 1, Parent = body })
+	local panel, body = window("Shop", Vector2.new(520, 400), UI.Colors.Primary)
+	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	UI.label({
 		Name = "Footer",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 60),
-		Text = "Tickets are spent on prize wheels with random prizes. Each wheel lists its prizes and odds. Everything in the game can be earned by playing.",
+		Size = UDim2.new(1, 0, 0, 44),
+		Text = SHOP_FOOTER,
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
 		TextWrapped = true,
-		MaxTextSize = 16,
+		MaxTextSize = Config.UIKit.MinText,
+		MinTextSize = Config.UIKit.MinText,
 		Parent = body,
 	})
 	local loading = UI.label({ Size = UDim2.new(1, 0, 0, 40), Text = "Loading…", TextColor3 = UI.Colors.Muted, Parent = list })
@@ -999,6 +1017,14 @@ function Menus.openShop()
 		return
 	end
 
+	-- the hero: the enabled pack that gives the most tickets for its price
+	local bestKey, bestRatio = nil, 0
+	for _, key in SHOP_ORDER do
+		local product = shop.products[key]
+		if product and product.enabled and product.price and product.price > 0 and (product.tickets or 0) / product.price > bestRatio then
+			bestKey, bestRatio = key, (product.tickets or 0) / product.price
+		end
+	end
 	local buttons: { [string]: TextButton } = {}
 	local labels: { [string]: string } = {}
 	local pending = false
@@ -1007,31 +1033,45 @@ function Menus.openShop()
 		for key, b in buttons do
 			b.Text = labels[key]
 			b.Active = true
-			b.AutoButtonColor = true
 		end
 	end
 	for order, key in SHOP_ORDER do
 		local product = shop.products[key]
 		if product then
-			local row = UI.make("Frame", { Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = UI.Colors.White, LayoutOrder = order, Parent = list }, {
-				UI.corner(14),
-				UI.stroke(UI.Colors.Outline, 3),
-				UI.padding(8),
-				UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight:Lerp(UI.Colors.Secondary, 0.35), UI.Colors.PanelLight) }),
-			})
-			-- the art: a fan of white tickets, one more for the bigger pack
-			local fan = math.min(order, 3) -- one ticket for the small pack, two for the next: side by side, never overlapping
-			local art =
-				UI.make("Frame", { Name = "Art", Size = UDim2.fromOffset(76, 48), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = row })
+			local hero = key == bestKey
+			local row = UI.make(
+				"Frame",
+				{ Name = "Pack" .. key, Size = UDim2.new(1, 0, 0, SHOP_ROW), BackgroundColor3 = UI.Colors.White, LayoutOrder = order, Parent = list },
+				{
+					UI.corner(14),
+					UI.stroke(if hero then UI.Colors.Accent else UI.Colors.Outline, 3),
+					UI.padding(8),
+					UI.make(
+						"UIGradient",
+						{ Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight:Lerp(UI.Colors.Secondary, 0.35), UI.Colors.PanelLight) }
+					),
+				}
+			)
+			-- the art: a dark plate with the drawn ticket, two for the bigger pack, side by side and never overlapping
+			local plate = UI.make("Frame", {
+				Name = "Art",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.fromScale(0, 0.5),
+				Size = UDim2.fromOffset(56, 56),
+				BackgroundColor3 = UI.Colors.Ink,
+				Parent = row,
+			}, { UI.corner(10), UI.stroke(UI.Colors.Outline, 2) })
+			local fan = math.min(order, 3)
 			for i = 1, fan do
-				local ticket = DrawnIcons.draw(art, "ticket", 34, UI.Colors.White)
+				local ticket = DrawnIcons.draw(plate, "ticket", if fan == 1 then 34 else 24, UI.Colors.White)
 				ticket.AnchorPoint = Vector2.new(0.5, 0.5)
-				ticket.Position = UDim2.new(0.5, (i - (fan + 1) / 2) * 36, 0.5, 0)
+				ticket.Position = UDim2.new(0.5, (i - (fan + 1) / 2) * (if fan == 1 then 0 else 26), 0.5, 0)
 				ticket.Rotation = if i % 2 == 1 then -6 else 6
 			end
+			local textLeft = 56 + 12
 			local name = UI.label({
-				Position = UDim2.fromOffset(88, 0),
-				Size = UDim2.new(0.6, -88, 0.55, 0),
+				Position = UDim2.fromOffset(textLeft, 0),
+				Size = UDim2.new(0.6, -textLeft, 0.5, 0),
 				Text = product.name,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				MaxTextSize = 24,
@@ -1039,36 +1079,67 @@ function Menus.openShop()
 				Parent = row,
 			})
 			UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, Parent = name })
+			local sub = UI.make("Frame", {
+				Name = "Sub",
+				Position = UDim2.new(0, textLeft, 0.5, 0),
+				Size = UDim2.new(0.6, -textLeft, 0.5, 0),
+				BackgroundTransparency = 1,
+				Parent = row,
+			}, {
+				UI.make("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, 8),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
+			})
 			UI.label({
-				Position = UDim2.new(0, 88, 0.55, 0),
-				Size = UDim2.new(0.6, -88, 0.45, 0),
+				Name = "Tickets",
+				LayoutOrder = 1,
+				Size = UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
 				Text = ("+%s tickets"):format(UI.formatNumber(product.tickets or 0)),
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = UI.Colors.Text,
+				TextColor3 = UI.Colors.Accent,
 				Font = UI.BodyFont,
-				MaxTextSize = 18,
-				MinTextSize = Config.UIKit.MinText,
-				Parent = row,
+				TextScaled = false,
+				TextSize = Config.UIKit.MinText,
+				Parent = sub,
 			})
-			local label = if not product.enabled then "Coming soon" elseif product.price then ("R$ %d"):format(product.price) else "Buy"
-			local b = UI.button({
-				Name = "Buy" .. key,
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.fromScale(1, 0.5),
-				Size = UDim2.new(0.34, 0, 1, 0),
-				Text = label,
-				BackgroundColor3 = UI.Colors.Secondary,
-				TextColor3 = UI.Colors.White,
-				BackgroundTransparency = if product.enabled then 0 else 0.5,
-				TextTransparency = if product.enabled then 0 else 0.5,
-				Active = product.enabled,
-				AutoButtonColor = product.enabled,
-				MaxTextSize = 28,
-				Parent = row,
-			}, nil)
-			local stroke = UI.stroke(UI.Colors.Muted, 2)
-			stroke.Transparency = if product.enabled then 0 else 0.5
-			stroke.Parent = b
+			if hero then
+				local tag = UI.make("Frame", {
+					Name = "BestValue",
+					LayoutOrder = 2,
+					Size = UDim2.fromOffset(0, 24),
+					AutomaticSize = Enum.AutomaticSize.X,
+					BackgroundColor3 = UI.Colors.Accent,
+					Parent = sub,
+				}, { UI.corner(6), UI.stroke(UI.Colors.Outline, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+				UI.make("TextLabel", {
+					Size = UDim2.fromOffset(0, 24),
+					AutomaticSize = Enum.AutomaticSize.X,
+					BackgroundTransparency = 1,
+					Font = UI.Font,
+					Text = "Best value",
+					TextSize = Config.UIKit.MinText,
+					TextColor3 = UI.Colors.OnPrimary,
+					Parent = tag,
+				})
+			end
+			local label = if not product.enabled then "Coming soon" elseif product.price then ("Buy R$ %d"):format(product.price) else "Buy"
+			-- the coral primary (UI.Colors.Primary), one chunky button per pack
+			local b = UI.chunkyButton(row, {
+				role = "primary",
+				text = label,
+				anchorPoint = Vector2.new(1, 0.5),
+				position = UDim2.fromScale(1, 0.5),
+				size = UDim2.new(0.34, 0, 0, 56),
+			})
+			b.Name = "Buy" .. key
+			if not product.enabled then
+				UI.setButtonState(b, "disabled")
+				b.Active = false
+			end
 			if product.enabled then
 				buttons[key] = b
 				labels[key] = label
@@ -1079,7 +1150,6 @@ function Menus.openShop()
 					pending = true
 					for _, other in buttons do
 						other.Active = false
-						other.AutoButtonColor = false
 					end
 					b.Text = "…"
 					local called, prompted = pcall(function()
@@ -1150,7 +1220,16 @@ local function snackArt(row: Instance, snack: any)
 end
 
 function Menus.openSnackBar()
-	local panel, body = window("Snack Bar", Vector2.new(560, 600), UI.PlaceColors.Snack)
+	-- The list shows whole rows (ListSnap): the window shrinks to its rows when they all fit, else the viewport is n rows high
+	local step = Config.UIKit.ListSnap.SnackStep
+	local gap = step - Config.MenuLayout.SnackRowHeight
+	local listTop = Config.MenuLayout.SnackHintHeight + Config.MenuLayout.SnackHintGap
+	local screen = gui.AbsoluteSize
+	local chrome = WindowLayout.BodyTop + 2 * WindowLayout.ContentInset
+	local capH = math.min(600, chrome + listTop + #Snacks.list * step - gap)
+	local _, windowH = WindowLayout.size(screen.X, screen.Y, 560, capH)
+	local viewportH = ListSnap.viewport(windowH - chrome - listTop, step, gap, #Snacks.list)
+	local panel, body = window("Snack Bar", Vector2.new(560, capH), UI.PlaceColors.Snack)
 	snackPanel = panel
 	UI.label({
 		Size = UDim2.new(1, 0, 0, Config.MenuLayout.SnackHintHeight),
@@ -1162,10 +1241,10 @@ function Menus.openSnackBar()
 		MinTextSize = Config.UIKit.MinText,
 		Parent = body,
 	})
-	local listTop = Config.MenuLayout.SnackHintHeight + Config.MenuLayout.SnackHintGap
 	local s = UI.make("ScrollingFrame", {
+		Name = "Rows",
 		Position = UDim2.new(0, 0, 0, listTop),
-		Size = UDim2.new(1, 0, 1, -listTop),
+		Size = UDim2.new(1, 0, 0, viewportH),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
@@ -1173,7 +1252,10 @@ function Menus.openSnackBar()
 		CanvasSize = UDim2.new(),
 		Parent = body,
 	})
-	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+	UI.make("UIListLayout", { Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
+	ListSettle.attach(s, function(offset, maxOffset)
+		return ListSnap.snap(offset, step, maxOffset)
+	end)
 
 	local rows: { { button: TextButton, price: number, note: TextLabel } } = {}
 	for order, snack in Snacks.list do
@@ -1303,28 +1385,162 @@ local function openGuide(guide: any)
 		"Back"
 end
 
+-- One How to Play tile: the cabinet's own sprite on a dark plate (GameAssets, drawn icon if the sheet is missing), the game's name
+-- (wraps to two lines) and its player count, on the game's identity colour. Art left of the words on a wide or short screen, over
+-- the words on a phone held upright (ListSnap.howToPlay says which).
+local function howToPlayTile(parent: Instance, guide: any, order: number, L: any, onTap: () -> ()): TextButton
+	local H = Config.HowToPlayUI
+	local identity = UI.GameColors[guide.gameType]
+	local tile = UI.make("TextButton", {
+		Name = guide.gameType,
+		LayoutOrder = order,
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = if identity then identity:Lerp(UI.Colors.Ink, 0.55) else UI.Colors.Secondary,
+		Parent = parent,
+	}, { UI.corner(12), UI.stroke(UI.Colors.Border, 2), UI.padding(H.Pad) })
+	UI.candy(tile)
+	local plate = UI.make("Frame", {
+		Name = "Plate",
+		AnchorPoint = if L.stacked then Vector2.new(0.5, 0) else Vector2.new(0, 0.5),
+		Position = if L.stacked then UDim2.fromScale(0.5, 0) else UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromOffset(L.plate, L.plate),
+		BackgroundColor3 = UI.Colors.Ink,
+		Active = false,
+		Parent = tile,
+	}, { UI.corner(10), UI.stroke(UI.Colors.Outline, 2) })
+	local size = GameAssets.spriteSize(guide.art.sheet, guide.art.sprite)
+	if GameAssets.sprite(guide.art.sheet, guide.art.sprite) and size then
+		local scale = L.sprite / math.max(size.X, size.Y)
+		GameArt.sprite(plate, guide.art.sheet, guide.art.sprite, {
+			Name = "Art",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(math.floor(size.X * scale), math.floor(size.Y * scale)),
+		})
+	else
+		local icon = DrawnIcons.draw(plate, guide.icon, math.floor(L.sprite * 0.7), UI.Colors.White)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+	end
+	local words = UI.make("Frame", {
+		Name = "Words",
+		Position = if L.stacked then UDim2.fromOffset(0, L.plate + H.PlateGap) else UDim2.fromOffset(L.plate + H.PlateGap, 0),
+		Size = if L.stacked then UDim2.new(1, 0, 1, -(L.plate + H.PlateGap)) else UDim2.new(1, -(L.plate + H.PlateGap), 1, 0),
+		BackgroundTransparency = 1,
+		Active = false,
+		Parent = tile,
+	}, {
+		UI.make("UIListLayout", {
+			HorizontalAlignment = if L.stacked then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left,
+			VerticalAlignment = if L.stacked then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, H.LineGap),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local align = if L.stacked then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+	-- HowToPlayUI.NameLines: the name wraps to two lines where it must (the words column is 80 px on a 160 px tile)
+	UI.make("TextLabel", {
+		Name = "GameName",
+		LayoutOrder = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = Config.GameNames[guide.gameType],
+		TextSize = H.TextSize,
+		TextColor3 = UI.Colors.White,
+		TextWrapped = true,
+		TextXAlignment = align,
+		Active = false,
+		Parent = words,
+	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 1.5 }) })
+	UI.make("TextLabel", {
+		Name = "Players",
+		LayoutOrder = 2,
+		Size = UDim2.new(1, 0, 0, 20),
+		BackgroundTransparency = 1,
+		Font = UI.BodyFont,
+		Text = guide.players,
+		TextSize = H.TextSize,
+		TextColor3 = UI.Colors.Text,
+		TextXAlignment = align,
+		Active = false,
+		Parent = words,
+	})
+	tile.Activated:Connect(onTap)
+	return tile
+end
+
 function Menus.openHowToPlay()
-	local _, body = window("How to Play", Vector2.new(520, 560), UI.Colors.Purple)
-	local s = scroller(body, UDim2.new(0.5, -8, 0, 84))
+	local screen = gui.AbsoluteSize
+	local L = ListSnap.howToPlay(screen.X, screen.Y, #HowToPlay)
+	local H = Config.HowToPlayUI
+	local _, body = window("How to Play", L.window, UI.Colors.Purple)
+	local viewport = UI.make("ScrollingFrame", {
+		Name = "Guides",
+		Size = UDim2.new(1, 0, 0, L.viewport),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 0, -- the More games button is the sign that there is more; a swipe still scrolls
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
+	UI.make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(L.tile.w, L.tile.h),
+		CellPadding = UDim2.fromOffset(H.Gap, H.Gap),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = viewport,
+	})
 	for order, guide in HowToPlay do
-		local b = UI.button({
-			Name = guide.gameType,
-			LayoutOrder = order,
-			Text = Config.GameNames[guide.gameType] .. "\n" .. guide.where,
-			BackgroundColor3 = if UI.GameColors[guide.gameType] then UI.GameColors[guide.gameType]:Lerp(UI.Colors.Ink, 0.55) else UI.Colors.Secondary,
-			TextColor3 = UI.Colors.White,
-			Font = UI.BodyFont,
-			MaxTextSize = 18,
-			Parent = s,
-		}, function()
+		howToPlayTile(viewport, guide, order, L, function()
 			openGuide(guide)
 		end)
-		UI.stroke(UI.Colors.Border, 2).Parent = b
-		UI.make(
-			"UIPadding",
-			{ PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), Parent = b }
-		)
 	end
+	if not L.more then
+		return
+	end
+	-- More games: scrolls one page of whole rows; at the end the same place says Back to top
+	ListSettle.attach(viewport, function(offset, maxOffset)
+		return ListSnap.snap(offset, L.step, maxOffset)
+	end)
+	local function page(offset: number)
+		local maxOffset = math.max(0, viewport.AbsoluteCanvasSize.Y - viewport.AbsoluteWindowSize.Y)
+		local target = ListSnap.snap(math.clamp(offset, 0, maxOffset), L.step, maxOffset)
+		TweenService:Create(viewport, TweenInfo.new(Config.UIKit.ListSnap.SettleSeconds * 2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CanvasPosition = Vector2.new(0, target),
+		}):Play()
+	end
+	local function moreButton(name: string, icon: string, text: string, onClick: () -> ())
+		local b = UI.chunkyButton(body, {
+			role = "secondary",
+			icon = icon,
+			text = text,
+			anchorPoint = Vector2.new(0.5, 0),
+			position = UDim2.new(0.5, 0, 0, L.moreY),
+			size = UDim2.fromOffset(200, H.MoreHeight),
+			onClick = onClick,
+		})
+		b.Name = name
+		return b
+	end
+	local more = moreButton("More", "down", "More games", function()
+		page(viewport.CanvasPosition.Y + L.rows * L.step)
+	end)
+	local top = moreButton("BackToTop", "up", "Back to top", function()
+		page(0)
+	end)
+	local function sync()
+		local maxOffset = math.max(0, viewport.AbsoluteCanvasSize.Y - viewport.AbsoluteWindowSize.Y)
+		local atEnd = viewport.CanvasPosition.Y >= maxOffset - L.step * 0.5
+		more.Visible = not atEnd
+		top.Visible = atEnd
+	end
+	viewport:GetPropertyChangedSignal("CanvasPosition"):Connect(sync)
+	viewport:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(sync)
+	sync()
 end
 
 return Menus
