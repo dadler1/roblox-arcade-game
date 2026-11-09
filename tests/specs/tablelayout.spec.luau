@@ -11,6 +11,8 @@ return function(t)
 	local fs = require("@lune/fs")
 	local H = Config.ArcadeHud
 	local T = H.Table
+	local GameCopy = t.load("src/shared/GameCopy.luau")
+	local LeaveConfirm = t.load("src/shared/LeaveConfirm.luau")
 
 	local DEVICES = {
 		{ name = "750x381", safe = { w = 750, h = 323 }, mode = "short" },
@@ -39,10 +41,10 @@ return function(t)
 			t.equal(tag .. ": board x is a whole number", L.board.x, math.floor(L.board.x))
 			t.equal(tag .. ": board y is on the 3 px grid", L.board.y % 3, 0)
 			-- the 3 px lip stays on the felt; on the 401 px phone the board is 8 px from the edge and the Void shadow runs under the rim
-			t.check(tag .. ": the board's lip is on the felt", L.board.x - T.Lip >= T.Rim - 1 and L.board.y - T.Lip >= T.Rim - 1)
+			t.check(tag .. ": the board's lip is on the felt", L.board.x - 3 >= 5 and L.board.y - 3 >= 5)
 			t.check(
 				tag .. ": the lip is on the felt right and below",
-				L.board.x + L.board.w + T.Lip <= dev.safe.w - T.Rim and L.board.y + L.board.h + T.Lip <= dev.safe.h - T.Rim
+				L.board.x + L.board.w + 3 <= dev.safe.w - 6 and L.board.y + L.board.h + 3 <= dev.safe.h - 6
 			)
 
 			for _, yours in { true, false } do
@@ -50,19 +52,19 @@ return function(t)
 				local a = TableLayout.audit(L, ctx)
 				local tagTurn = tag .. (if yours then " your turn" else " their turn")
 				t.equal(tagTurn .. ": no overlap " .. table.concat(a.overlaps, " "), #a.overlaps, 0)
-				t.check(tagTurn .. ": least gap " .. a.minGap .. " is 9 or more", a.minGap >= H.Gap)
-				t.check(tagTurn .. ": text is 12 px from the board, gap " .. a.textGap, a.textGap >= T.TextGap)
+				t.check(tagTurn .. ": least gap " .. a.minGap .. " is 9 or more", a.minGap >= 9)
+				t.check(tagTurn .. ": text is 12 px from the board, gap " .. a.textGap, a.textGap >= 12)
 				t.equal(tagTurn .. ": nothing in a notch or an engine zone " .. table.concat(a.inNotch, " "), #a.inNotch, 0)
 				t.equal(tagTurn .. ": no target under 44 px " .. table.concat(a.small, " "), #a.small, 0)
 				t.equal(tagTurn .. ": no text wider than its box " .. table.concat(a.tooWide, " "), #a.tooWide, 0)
 				t.equal(tagTurn .. ": nothing outside the screen " .. table.concat(a.clipped, " "), #a.clipped, 0)
-				t.check(tagTurn .. ": no empty square above " .. T.ArtMaxEmpty .. " px, found " .. a.bigEmpty, a.bigEmpty <= T.ArtMaxEmpty)
+				t.check(tagTurn .. ": no empty square above 150 px, found " .. a.bigEmpty, a.bigEmpty <= 150)
 			end
 
 			-- the keys: Leave 33 with a 45 hit, Done the arcade's pad size
 			local leave = L.by.Leave
-			t.equal(tag .. ": Leave key is 33", leave.w, H.Key)
-			t.equal(tag .. ": Leave hit is 45", L.hitOf(leave).w, H.KeyHit)
+			t.equal(tag .. ": Leave key is 33", leave.w, 33)
+			t.equal(tag .. ": Leave hit is 45", L.hitOf(leave).w, 45)
 			t.near(tag .. ": the hit is centred on the key", L.hitOf(leave).x + L.hitOf(leave).w / 2, leave.x + leave.w / 2, 1e-9)
 			if game == "Checkers" then
 				t.equal(tag .. ": Done is 105 wide", L.by.Done.w, 105)
@@ -72,14 +74,14 @@ return function(t)
 			end
 
 			-- the ring and the plaque
-			t.equal(tag .. ": the ring is 51", L.by.Ring.w, T.Ring)
+			t.equal(tag .. ": the ring is 51", L.by.Ring.w, 51)
 			if L.by.Plaque then
-				t.equal(tag .. ": the plaque is 60 high", L.by.Plaque.h, T.PlaqueH)
+				t.equal(tag .. ": the plaque is 60 high", L.by.Plaque.h, 60)
 				t.check(tag .. ": the plaque is upright only", L.col)
 			end
 
 			-- the field share of the shorter screen side (the board's longer extent over the screen's)
-			local floor = if game == "FourInRow" and dev.mode == "wide" then 0.79 elseif game == "Mancala" and dev.mode == "wide" then 0.60 else H.FieldFillMin
+			local floor = if game == "FourInRow" and dev.mode == "wide" then 0.79 elseif game == "Mancala" and dev.mode == "wide" then 0.60 else 0.85
 			local share
 			if dev.safe.w <= dev.safe.h then
 				share = L.board.w / dev.safe.w
@@ -91,7 +93,7 @@ return function(t)
 			-- notch clearance: with the tablet's corners notched, the board and the items stay 9 px clear
 			if L.notch then
 				for _, n in { L.notch.l, L.notch.r } do
-					t.check(tag .. ": the board is 9 px clear of a notch", TableLayout.gap(L.board, n) >= H.Gap)
+					t.check(tag .. ": the board is 9 px clear of a notch", TableLayout.gap(L.board, n) >= 9)
 				end
 				-- literals, not Config: the engine controls measured from the review shots (219x219 left, 209x270 right)
 				t.equal(tag .. ": the left notch is as measured", L.notch.l.w * 1000 + L.notch.l.h, 219 * 1000 + 219)
@@ -99,26 +101,26 @@ return function(t)
 			end
 			if dev.mode == "narrow" then
 				for _, e in L.items do
-					t.check(tag .. ": " .. e.name .. " stays out of the bottom 150 px band", L.hitOf(e).y + L.hitOf(e).h <= dev.safe.h - T.PhoneBottomBand)
+					t.check(tag .. ": " .. e.name .. " stays out of the bottom 150 px band", L.hitOf(e).y + L.hitOf(e).h <= dev.safe.h - 150)
 				end
-				t.check(tag .. ": the board stays out of the bottom band", L.board.y + L.board.h <= dev.safe.h - T.PhoneBottomBand)
+				t.check(tag .. ": the board stays out of the bottom band", L.board.y + L.board.h <= dev.safe.h - 150)
 			end
 
 			-- a tournament chip: where there is room it is a 33 px tall corner at least 90 px wide, clear of everything by 9 px
 			if L.chip then
-				t.equal(tag .. ": the chip is a key tall", L.chip.h, H.Key)
-				t.check(tag .. ": the chip is " .. L.chip.w .. " px wide, 90 to 156", L.chip.w >= H.ChipMinW and L.chip.w <= H.ChipMaxW)
-				t.check(tag .. ": the chip is 9 px from the board", TableLayout.gap(L.chip, L.board) >= H.Gap)
+				t.equal(tag .. ": the chip is a key tall", L.chip.h, 33)
+				t.check(tag .. ": the chip is " .. L.chip.w .. " px wide, 90 to 156", L.chip.w >= 90 and L.chip.w <= 156)
+				t.check(tag .. ": the chip is 9 px from the board", TableLayout.gap(L.chip, L.board) >= 9)
 				for _, e in L.items do
-					t.check(tag .. ": the chip is 9 px from " .. e.name, TableLayout.gap(L.chip, L.hitOf(e)) >= H.Gap)
+					t.check(tag .. ": the chip is 9 px from " .. e.name, TableLayout.gap(L.chip, L.hitOf(e)) >= 9)
 				end
 			end
 
 			-- the free art gaps never touch an element or the board
 			for i, f in L.free do
-				t.check(tag .. ": art gap " .. i .. " is 9 px clear of the board", TableLayout.gap(f, L.board) >= H.Gap)
+				t.check(tag .. ": art gap " .. i .. " is 9 px clear of the board", TableLayout.gap(f, L.board) >= 9)
 				for _, e in L.items do
-					t.check(tag .. ": art gap " .. i .. " is 9 px clear of " .. e.name, TableLayout.gap(f, L.hitOf(e)) >= H.Gap)
+					t.check(tag .. ": art gap " .. i .. " is 9 px clear of " .. e.name, TableLayout.gap(f, L.hitOf(e)) >= 9)
 				end
 			end
 		end
@@ -167,7 +169,7 @@ return function(t)
 	-- Surfaces: the felt, the lip and the rim are the same shape inset by 6, 3 and 0, notched on the tablets.
 	for _, dev in DEVICES do
 		local L = TableLayout.compute("Mancala", dev.safe)
-		local outer, felt = TableLayout.surface(L, 0), TableLayout.surface(L, T.Rim)
+		local outer, felt = TableLayout.surface(L, 0), TableLayout.surface(L, 6)
 		t.equal(dev.name .. ": a notched table has three slices, an unnotched one", #outer, if L.notch then 3 else 1)
 		t.equal(dev.name .. ": the felt has as many slices as the rim", #felt, #outer)
 		for _, r in felt do
@@ -197,6 +199,119 @@ return function(t)
 		string.find(TableLayout.textFor(U, "Vs", { yours = true, opponent = "Maximilian12345" }), "...", 1, true) ~= nil
 	)
 
+	-- The numbers themselves, as literals from the mockup and the pack (a retune must change this spec on purpose): the rim, the gaps, the
+	-- bands, the pads, the keys and the one text size.
+	t.equal("rim 6", T.Rim, 6)
+	t.equal("board lip 3", T.Lip, 3)
+	t.equal("bevels 3 and 6", T.BevelSmall * 100 + T.BevelBig, 306)
+	t.equal("text 12 px from the board", T.TextGap, 12)
+	t.equal("gap between elements 9", H.Gap, 9)
+	t.equal("the Leave key is 33 with a 45 hit", H.Key * 100 + H.KeyHit, 3345)
+	t.equal("Done is the 105 x 60 pad", H.PadW * 100 + H.PadH, 105 * 100 + 60)
+	t.equal("the one text size is 24", H.TextSize, 24)
+	t.equal("the turn ring is 51 with 12 bulbs, the last 3 red", T.Ring * 10000 + H.RingBulbs * 100 + H.RingRedAt, 51 * 10000 + 12 * 100 + 3)
+	t.equal("the upright phone keeps its bottom 150 px for the engine", T.PhoneBottomBand, 150)
+	t.equal("the tablet keeps its bottom 210 px", T.TabletBottomBand, 210)
+	t.equal(
+		"side column pads 12, 12, 24, 24",
+		T.Pad.short * 1000000 + T.Pad.narrow * 10000 + T.Pad.wide * 100 + T.Pad.tall,
+		12 * 1000000 + 12 * 10000 + 24 * 100 + 24
+	)
+	t.equal("the plaque is 60 high and the strip 39", T.PlaqueH * 100 + T.StripH, 6039)
+	t.equal("no square above 150 px is empty", T.ArtMaxEmpty, 150)
+	for _, dev in DEVICES do -- the pads as laid out: in a landscape table the ring and Done sit one pad from the edges
+		local L = TableLayout.compute("Checkers", dev.safe)
+		if not L.col then
+			local pad = if dev.mode == "short" then 12 else 24
+			t.equal(dev.name .. ": the left column starts at the pad", L.by.Ring.x, pad)
+			t.equal(dev.name .. ": the ring is a pad from the top", L.by.Ring.y, pad)
+			t.equal(dev.name .. ": Done is a pad from the right edge", dev.safe.w - L.by.Done.x - L.by.Done.w, pad)
+		end
+	end
+
+	-- The words (the criterion names them): exact strings through GameCopy.table, and the table shows them.
+	local W = GameCopy.table
+	t.equal("the Done word", W.done, "DONE")
+	t.equal("the Leave word", W.leave, "LEAVE")
+	t.equal("your turn", W.yourTurn, "YOUR TURN")
+	t.equal("their turn", W.theirTurn, "THEIR TURN")
+	t.equal("please wait", W.wait, "PLEASE WAIT")
+	t.equal("the opponent's name is introduced by VS", W.vs, "VS")
+	t.equal("the seconds carry an s", W.seconds, "s")
+	t.equal("the Checkers hint", W.hints.Checkers, "TAP A PIECE, THEN A SQUARE")
+	t.equal("the Four in a Row hint", W.hints.FourInRow, "TAP A COLUMN TO DROP")
+	t.equal("the Mancala hint", W.hints.Mancala, "PICK A PIT")
+	t.equal("the Checkers chain hint", W.chain, "JUMP AGAIN OR TAP DONE")
+	t.equal("the Leave word on the table", TableLayout.textFor(TableLayout.compute("Mancala", { w = 750, h = 323 }), "LeaveWord", {}), "LEAVE")
+	do
+		local shellSrc = fs.readFile("src/client/TableShell.luau")
+		local artSrc = fs.readFile("src/client/TableArt.luau")
+		t.check("TableShell shows the Leave word from GameCopy", string.find(shellSrc, "self.words.LeaveWord.set(GameCopy.table.leave)", 1, true) ~= nil)
+		t.check(
+			"TableShell puts the Done word on the pad from GameCopy",
+			string.find(shellSrc, "TableArt.donePad(self.panel, rect, GameCopy.table.done, Z.art)", 1, true) ~= nil
+		)
+		t.check("TableArt writes the word it is given on the pad", string.find(artSrc, "Text = word,", 1, true) ~= nil)
+		t.check("TableArt writes the seconds with the s", string.find(artSrc, 'tostring(state.seconds) .. "s"', 1, true) ~= nil)
+	end
+
+	-- Done: lit only on your own turn while a jump chain is open (a pure rule), inert when dim, sends endTurn when tapped.
+	t.equal("Done is lit on your turn in a chain", TableLayout.doneLit(2, 2, 17), true)
+	t.equal("Done is dim on your turn outside a chain", TableLayout.doneLit(2, 2, nil), false)
+	t.equal("Done is dim on the opponent's turn even in a chain", TableLayout.doneLit(1, 2, 17), false)
+	t.equal("Done is dim before the first state", TableLayout.doneLit(nil, 2, nil), false)
+	do
+		local shellSrc = fs.readFile("src/client/TableShell.luau")
+		local checkers = fs.readFile("src/client/Games/Checkers.luau")
+		t.check(
+			"a tap on the Done pad runs only while it is lit",
+			string.find(shellSrc, "hit.Activated:Connect(function()\n\t\tif enabled then\n\t\t\tonTap()\n", 1, true) ~= nil
+		)
+		t.check("a dim pad is switched off for input", string.find(shellSrc, "enabled = on\n\t\thit.Active = on\n\t\tcap.set(on)", 1, true) ~= nil)
+		t.check("the pad starts dim", string.find(shellSrc, "pad.set(false)\n\tself.donePad = pad", 1, true) ~= nil)
+		t.check("Checkers lights the pad by the pure rule", string.find(checkers, "local chain = TableLayout.doneLit(turn, you, view.lock)", 1, true) ~= nil)
+		t.check("Checkers sends the pad's value to the pad", string.find(checkers, "doneButton.set(chain)", 1, true) ~= nil)
+		t.check("a tap on Done sends endTurn = true", string.find(checkers, "ctx.send({ endTurn = true })", 1, true) ~= nil)
+		t.equal("only Done sends endTurn", select(2, string.gsub(checkers, "endTurn = ", "")), 1)
+	end
+
+	-- Leave: two taps. The first arms (and shows Sure?), only a second tap after the guard forfeits, and only through onForfeit.
+	do
+		local cfg = Config.GameShell
+		t.equal("Leave waits 3 seconds for the second tap", cfg.ConfirmSeconds, 3)
+		t.check("a second tap sooner than the guard is ignored", cfg.ConfirmGuard > 0)
+		local c = LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)
+		t.equal("the first tap arms", c:press(0), "armed")
+		t.check("a double tap is not a confirm", c:press(cfg.ConfirmGuard / 2) ~= "fire")
+		local c2 = LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)
+		c2:press(0)
+		t.equal("a second tap after the guard fires", c2:press(cfg.ConfirmGuard + 0.1), "fire")
+		local c3 = LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)
+		c3:press(0)
+		t.check("a second tap after the wait only re-arms", c3:press(cfg.ConfirmSeconds + 1) ~= "fire")
+		local shellSrc = fs.readFile("src/client/TableShell.luau")
+		local a = string.find(shellSrc, "function TableShell:_leave", 1, true)
+		local b = string.find(shellSrc, "function TableShell:doneKey", 1, true)
+		local body = string.sub(shellSrc, a, b)
+		local armedAt = string.find(body, 'result == "armed"', 1, true)
+		local fireAt = string.find(body, 'elseif result == "fire" then', 1, true)
+		local forfeitAt = string.find(body, "onForfeit()", 1, true)
+		t.check("Leave arms on the first tap", armedAt ~= nil)
+		t.check("Leave forfeits only in the fire branch", fireAt ~= nil and forfeitAt ~= nil and forfeitAt > fireAt and armedAt < fireAt)
+		t.equal("Leave calls onForfeit once", select(2, string.gsub(body, "onForfeit%(%)", "")), 1)
+		t.check("Leave asks Sure? when armed", string.find(body, "GameCopy.shell.sure", 1, true) ~= nil)
+		t.check("Leave takes no taps after it fires", string.find(body, "hit.Active = false", 1, true) ~= nil)
+		t.check("Leave uses the config's confirm times", string.find(body, "LeaveConfirm.new(cfg.ConfirmSeconds, cfg.ConfirmGuard)", 1, true) ~= nil)
+	end
+
+	-- Mancala's end banner lies over the board for a moment: its size and its declaration are pinned.
+	do
+		local mancala = fs.readFile("src/client/Games/Mancala.luau")
+		t.check("the Mancala banner is 0.36 x 0.14 of the board", string.find(mancala, "Size = UDim2.fromScale(0.36, 0.14),", 1, true) ~= nil)
+		t.check("the Mancala banner is declared as an intended overlap", string.find(mancala, 'banner:SetAttribute("IntendedOverlap"', 1, true) ~= nil)
+		t.check("the banner shows only when it has text", string.find(mancala, 'banner.Visible = banner.Text ~= ""', 1, true) ~= nil)
+	end
+
 	-- The built shell (call-site pins: reverting a fix at its call site fails here).
 	local shell = fs.readFile("src/client/TableShell.luau")
 	local function has(pin: string): boolean
@@ -207,6 +322,13 @@ return function(t)
 	t.check("TableShell builds the turn ring in code", has("TableArt.ring(panel"))
 	t.check("TableShell draws its words with GameHud.text (the one text size) and sets no TextSize of its own", has("GameHud.text(") and not has("TextSize ="))
 	for _, banned in { "GetUserThumbnailAsync", "Avatar", "PlayerCard", "_card", "UIStroke", "UICorner", "GameShell.you", "emoji" } do
+		t.check("TableShell has no " .. banned, not has(banned))
+	end
+	local art = fs.readFile("src/client/TableArt.luau")
+	for _, banned in { "GetUserThumbnailAsync", "Avatar", "PlayerCard", "UIStroke", "UICorner", "UI.corner", "UI.stroke", "ImageLabel", "rbxassetid" } do
+		t.check("TableArt has no " .. banned, string.find(art, banned, 1, true) == nil)
+	end
+	for _, banned in { "UI.corner", "UI.stroke", "rbxassetid" } do
 		t.check("TableShell has no " .. banned, not has(banned))
 	end
 	t.check("TableShell leaves the tournament chip's slot", has('Name = "TournamentChipSlot"'))

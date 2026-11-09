@@ -7,6 +7,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Rules = require(Shared.Rules.Checkers)
 local GameCopy = require(Shared.GameCopy)
 local GameLayout = require(Shared.GameLayout)
+local TableLayout = require(Shared.TableLayout)
 local Config = require(Shared.Config)
 
 local GameArt = require(script.Parent.Parent.GameArt)
@@ -263,7 +264,7 @@ return {
 				view = data.view
 				turn = data.turn
 				selected = if turn == you and view.lock then view.lock else nil
-				local chain = turn == you and view.lock ~= nil
+				local chain = TableLayout.doneLit(turn, you, view.lock)
 				if doneButton then
 					doneButton.set(chain)
 				end

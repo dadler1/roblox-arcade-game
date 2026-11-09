@@ -86,6 +86,12 @@ function TableLayout.surface(L, d: number): { { x: number, y: number, w: number,
 	}
 end
 
+-- Checkers' Done pad is lit only on your own turn while a jump chain is open (`lock` is the piece that must keep jumping); on the
+-- opponent's turn, outside a chain and before the first state it is dim and takes no taps (the server accepts `endTurn` mid-chain only).
+function TableLayout.doneLit(turn: number?, you: number, lock: number?): boolean
+	return turn ~= nil and turn == you and lock ~= nil
+end
+
 -- The text each text item shows. `ctx`: yours (your turn), opponent (the name, nil for a solo or waiting table), hint (the game's hint
 -- line), chain (Checkers: a jump can go on). One string, lines joined by "\n".
 function TableLayout.textFor(L, name: string, ctx: any): string

@@ -2,7 +2,7 @@
 -- The art of the board games' table, drawn in code (card ui-board-games-arcade-family, R-0040; Daniel, 2026-11-08: "art is drawn in code,
 -- no outside assets"): glossy keys (Leave, Done), the square turn ring with its bulbs, seconds and hourglass, the plaque, the top strip
 -- and the table props (a piece tray, a seed dish, a pair of dice). Everything is a rectangle on the 3 px grid in the arcade palette:
--- stepped corners, a lit top and left edge, a shaded bottom and right edge, no round shapes, no UICorner, no UIStroke, no pictures.
+-- stepped corners, a lit top and left edge, a shaded bottom and right edge, no round shapes, no rounded corners or engine outlines, no pictures.
 -- client/TableShell places these from shared/TableLayout; this file only BUILDS (motion is the shell's: press, ring updates).
 
 local Config = require(game.ReplicatedStorage.Shared.Config)

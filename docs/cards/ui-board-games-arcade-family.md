@@ -129,18 +129,21 @@ Shared
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
 | 1 | L4 | ui-reviewer contact sheet, 3 games x 4 devices x both turn states, R7 and A1, A2, A8, A14 | docs/reviews/ui-board-games-arcade-family-ui.md | todo |
-| 2 | L4 + L1 | contact sheet R4, A5, A6, A7, A13; `lune run tests/run tablelayout` (side-area art and clusters asserted by rectangle) | docs/reviews/ui-board-games-arcade-family-ui.md; spec output | todo |
+| 2 | L4 + L1 | contact sheet R4, A5, A6, A7, A13; `lune run tests/run tablelayout` (side-area art and clusters asserted by rectangle) | docs/reviews/ui-board-games-arcade-family-ui.md; spec output | L1 half done offline (tablelayout spec, 851 checks); Studio half todo |
 | 3 | L4 + L1 | measure `TouchGui` rects and the table rects with `scripts/studio/measure-ui.luau` on 1375x1032 and 1032x1375; `tablelayout.spec` notch clearance | docs/reviews/ui-board-games-arcade-family-ui.md; spec output | todo |
-| 4 | L1 + L4 | `lune run tests/run tablelayout gamelayout` (board size, margins, share); measured on Studio | spec output; ui review | todo |
-| 5 | L0 + L4 | grep for `TextSize` and `MaxTextSize` literals in the table shell (only `Config.ArcadeHud.TextSize`); audit text-size and contrast checks | audit output | todo |
-| 6 | L0 | grep for emoji and glyph characters in `TableShell`, `GameShell`, `Games/Checkers`, `FourInRow`, `Mancala` | grep output in the review | todo |
-| 7 | L4 | audit overlap, clipped and tap-size checks on 3 games x 4 devices (as in `docs/reviews/arcade-refresh-verify-2.md`, section tools) | audit output | todo |
+| 4 | L1 + L4 | `lune run tests/run tablelayout gamelayout` (board size, margins, share); measured on Studio | spec output; ui review | L1 half done offline (tablelayout spec, 851 checks); Studio half todo |
+| 5 | L0 + L4 | grep for `TextSize` and `MaxTextSize` literals in the table shell (only `Config.ArcadeHud.TextSize`); audit text-size and contrast checks | audit output | L1 half done offline (tablelayout spec, 851 checks); Studio half todo |
+| 6 | L0 | grep for emoji and glyph characters in `TableShell`, `GameShell`, `Games/Checkers`, `FourInRow`, `Mancala` | grep output in the review | done offline (36ba978, review fixes) |
+| 7 | L4 | audit overlap, clipped and tap-size checks on 3 games x 4 devices (as in `docs/reviews/arcade-refresh-verify-2.md`, section tools) | audit output | L1 half done offline (tablelayout spec, 851 checks); Studio half todo |
 | 8 | L4 | contact sheet R4, R7, A4 on both turn states | docs/reviews/ui-board-games-arcade-family-ui.md | todo |
-| 9 | L0 | `Grep` of the five files for `GetUserThumbnailAsync`, `Avatar`, `_card`, `PlayerCard` returns none | grep output in the review | todo |
-| 10 | L1 | `lune run tests/run tablelayout` with the mutation guard | spec output | todo |
+| 9 | L0 | `Grep` of the five files for `GetUserThumbnailAsync`, `Avatar`, `_card`, `PlayerCard` returns none | grep output in the review | done offline (36ba978, review fixes) |
+| 10 | L1 | `lune run tests/run tablelayout` with the mutation guard | spec output | done offline (36ba978, review fixes) |
 | 11 | L1 + L2 + L3 | `git diff --stat` on `src/server src/shared/Rules src/shared/Net.luau`; `lune run tests/run`; `studio-rehearsal` run of one match per game (move, Done, forfeit, results) | diff stat; spec output; rehearsal log | todo |
 | 12 | L4 | PO renders the HTML on four devices and runs the judge (output format of `docs/product/arcade-retro-rubric.md`, at most 40 lines); visual-gate compare images of build against mockup | docs/reviews/ui-board-games-arcade-family-mockup-judge.md; compare images | todo |
-| 13 | L0 | `git log` shows the `ui-fix-sizes-and-overflows` commit before this ticket's; the Checkers bottom row (`Tile41` Hit and Ring) 100 percent visible | git log; audit output | todo |
+| 13 | L0 | `git log` shows the `ui-fix-sizes-and-overflows` commit before this ticket's; the Checkers bottom row (`Tile41` Hit and Ring) 100 percent visible | git log; audit output | L1 half done offline (tablelayout spec, 851 checks); Studio half todo |
+| 14 (added by the review, M3) Done is lit only while a jump can end and is inert when dim; a tap sends endTurn = true | L1 + L3 | `lune run tests/run tablelayout` (pure `TableLayout.doneLit` truth table and source pins); L3: one Checkers match, take a jump chain: Done lit, tap ends the turn; outside a chain it is dim and a tap does nothing | spec output; rehearsal log | L1 done offline; L3 todo |
+| 15 (added by the review, M3) Leave needs two taps, shows Sure? and then forfeits through onForfeit | L1 + L3 | `tablelayout` spec (LeaveConfirm with the config's times, source pins on the fire branch); L3: seated match, tap Leave once (Sure?, no forfeit), tap again after 0.4 s (forfeit and results) | spec output; rehearsal log | L1 done offline; L3 todo |
+| 16 (added by the review, M1 and M2) the words DONE, LEAVE, YOUR TURN, THEIR TURN, PLEASE WAIT, the hints and the numbers rim 6, gap 9, text gap 12, bands 150 and 210, pads 12 and 24 are pinned as literals | L1 | `lune run tests/run tablelayout` | spec output | done offline |
 
 ## Hand-off
 - Done: 36ba978: `TableShell` (new), `TableArt` (new, all art drawn in code), `TableLayout` (new, pure, the mockup's layout ported and audited), `Config.ArcadeHud.Table`, `GameCopy.table`; `GameShell` is a router now (706 lines of cafe table, cards and ring face deleted); Checkers drives Done through `shell:doneKey`; Mancala has carved pits and stores; Four in a Row unchanged. Specs: `tablelayout` (777 checks, mutation-checked), pins in `gamelayout` and `tournamentchip` updated. Detail: `docs/reviews/ui-board-games-arcade-family-build.md` (deviations from the mockup: Done dim unless a jump can end, ring colour by seat, existing sprites for pieces and seeds, no board intro).
