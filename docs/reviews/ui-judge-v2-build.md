@@ -68,3 +68,22 @@ Done: `.claude/agents/mockjudge.md` (Read and Write only, Sonnet, effort low, te
 **Proposal for the [J] gate (the PO decides; the protocol still says strict):** pass a [J] line when there is **no confirmed defect (fewer than 4 of 6 judgments) and the median is 6 or more** (`slightly_worse` allowed, `worse` not); list every line at 6 or 7 under "gap to the anchor" for Daniel. Evidence from the calibration: the known-good fixture, a clean but simple mockup, had line medians H3 8, H4 7, H5 6, H6 8, H7 6, H9 8, H10 8, H11 6, H12 8 (never below 6) and at most 2 of 6 defect votes on any line, so the strict gate ("8 or more in both orders") fails it on four lines and could never pass a mockup that is not professional-grade; the planted frames separated cleanly by defect votes, not by medians: flat button H5 6/6 votes (median 4), no-label H6 6/6 votes (median 4), against at most 2/6 on the good frame. The softer rule keeps both catches (6/6 each) and keeps the good frame passing. Change = `passScore` 8 to 6 in `scripts/mockjudge/checklist.json` (and one sentence in `judge-v2.md`); `aggregate.mjs` reads it.
 
 Outstanding items now: 1 (lean agent) is built, its measurement is open (see above); 3 (anchors) is done. Still open: 2, 4, 5 (decide the gate), 6, 7, 8 above, plus "measure the `mockjudge` agent's cost in the first session that can load it".
+
+## Review fixes (docs/reviews/ui-judge-v2-code.md, 3 Majors and 6 Minors)
+
+| Finding | Fix | Probe that catches a revert (`plant.mjs`; the pre-fix `run.mjs` exits 0 on each) |
+| --- | --- | --- |
+| Major M3 skipped content wholly cut by an `overflow:hidden` parent | `hardCutter`: a box wholly outside a non-scroll clipping ancestor is an M3 finding; scrollers (`data-scroll`, `overflow:auto|scroll`) still may cut | `fully-clipped` |
+| Major M6 ignored `opacity` | the text's alpha is multiplied by its own and every ancestor's opacity, and each background layer's alpha by its own chain | `low-opacity` (white title at .15) |
+| Major the page can exempt itself | every `data-layer`, `data-skip`, `data-scroll`, `data-hit`, `.hit`, `data-min-share`, `data-min-fill` and `overflow:auto|scroll` used is listed under **Exemptions** in `audit.md` and `audit.json`; WARN for `data-skip` over text of 16 px or more, more than 5 different `data-skip` elements, a share limit under 85, a font that failed to load; `--fail-warn` makes WARN fail (default exit codes unchanged) | `self-exempt-share`, `skip-hides-text` (they pass the rules, the audit WARNs and lists them) |
+| Minor M5 passed at 43.5 | fails below 43.99 (float noise only) | `tap-just-under-44` (43.8 px) |
+| Minor M1 skipped a parent's own text against a child icon | containment is exempt unless the text box belongs to the ancestor | `own-text-vs-icon` |
+| Minor `aggregate.mjs` crashed on an unknown order and dropped unknown verdicts silently | INVALID problems printed, exit 2; a defect without an x,y,w,h box in its evidence is not counted and warned; the 18 committed judgments aggregate to the same result | none (checked by hand: `order:"first"` and `verdict:"Equal"` now report INVALID) |
+| Minor no SIGINT cleanup | SIGINT, SIGTERM and SIGHUP handlers close Chrome and remove the temp profile | not tested: on Windows a signal sent from another process terminates Node without running the handler; Ctrl-C in a terminal does run it |
+| Minor unparseable colours read as white; animations not frozen; font failures silent | an unreadable text or background colour (oklch, lab, hsl in a gradient) is UNKNOWN; `animation` and `transition` are switched off during the audit; a font in `error` state is a WARN | none |
+
+`plant.mjs` now plants 14 defects (13 on the all-defects page plus the two evasion probes on their own pages) and passes: 13 of 13 measurable caught each failing only its own rule, the 2 evasion probes WARNED and listed, the good page clean (no failed rule, hint, warning or exemption). Spec 192 checks.
+
+**Lean agent measured:** one real `mockjudge` judgment: **17.8k tokens, 6.2 s** (against 76.1k for `general-purpose`), about 107k per frame at 6 judgments and 53k at 3. The 15k target is missed by 2.8k. Cost table in `judge-v2.md`.
+
+Left for Backlog (review Minors not done): text in `svg`, input values and `background-clip:text` is not measured by M4/M6; make the spec gate the script behaviour (run `plant.mjs` from `scripts/check.sh`, or have the spec exercise a mutation); test the signal cleanup on Windows from a terminal; arcade-rubric calibration (already listed).

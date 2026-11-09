@@ -24,12 +24,14 @@ One command exports every frame of the mockup (every surface, device and state) 
 | --- | --- | --- |
 | M1 | boxes of text, icons and controls | two boxes intersect by more than 1 px in both directions and are not nested or inside a `data-layer` |
 | M2 | content of a control (or a `data-center` box) against its container's centre | more than 1 px off centre on an axis the layout centres |
-| M3 | content against the frame, clipping parents, its own plate; text cut off | any part outside or cut (a `data-scroll` list may cut by design) |
+| M3 | content against the frame, clipping parents, its own plate; text cut off | any part outside or cut, including content wholly cut off by an `overflow:hidden` parent (a `data-scroll` list or an `overflow:auto` scroller may cut by design) |
 | M4 | text size, real on-screen px (font size times zoom times scale) | under 16 px |
-| M5 | tap targets (buttons, links, `data-tap`, `.tap`, `.btn`, `.key`, `.pad`; a `.hit` area counts) | under 44 px on either axis |
-| M6 | contrast of text colour against what is behind it (every layer under the text, every gradient stop; a 2 px or heavier outline counts as the backdrop) | under 4.5:1; **UNKNOWN, not pass,** over an image or a sprite |
+| M5 | tap targets (buttons, links, `data-tap`, `.tap`, `.btn`, `.key`, `.pad`; a `.hit` area counts) | under 44 px on either axis (43.99 and below fails; no rounding up) |
+| M6 | contrast of text colour against what is behind it (every layer under the text, every gradient stop; a 2 px or heavier outline counts as the backdrop) | under 4.5:1, at the text's real strength (its own and every ancestor's `opacity` count); **UNKNOWN, not pass,** over an image or a sprite or in a colour space the audit cannot read |
 | M7 | gaps between siblings that share a row or a column | not 0 or within 1 px of 4, 8, 12, 16 or 24 (wider gaps are layout, not checked; `--gap-scale` or `<meta name="mockjudge-gap-scale">` changes the scale, for the 3 px arcade grid) |
 | M8 | `data-screen` share of the view; `data-field` share of the screen's shorter side | under 85 percent (`data-min-share` / `data-min-fill` declare an allowed lower limit) |
+
+**Exemptions are never silent.** The mockup under test chooses its own marks (`data-layer`, `data-skip`, `data-scroll`, `data-hit`, `data-min-share`, `data-min-fill`), so `audit.md` and `audit.json` list every one used (mark, element, text, value, frames) under **Exemptions**, and raise a **WARN** for a `data-skip` over text of 16 px or more (skip is for annotations, not UI text), for more than 5 different `data-skip` elements, for a `data-min-share` or `data-min-fill` under 85, and for a font that failed to load. A WARN does not change the exit code (`--fail-warn` makes it fail); the PO reads the Exemptions section before accepting a clean audit. Calibration probes for each: `plant.mjs` (`self-exempt-share`, `skip-hides-text`, `fully-clipped`, `low-opacity`, `own-text-vs-icon`, `tap-just-under-44`).
 
 Besides the rules, the audit lists two **hints** (X1 a control with no visible word, X2 a control with no depth in its CSS). They never fail a frame: they are inputs for the judged lines H5, H6 and A3.
 
@@ -74,9 +76,9 @@ A frame **fails** a [J] line when a defect is confirmed. It is **below the ancho
 | --- | --- | --- | --- | --- |
 | `general-purpose` subagent, Write the JSON (the calibration run, 18 judgments) | 5 tool steps | 75.7k to 77.1k (mean 76.1k) | about 457k | about 228k |
 | `Explore` subagent, reads 3 files in one step, replies the JSON inline (no Write) | 4 tool steps | 52.9k (one real judgment; 49.0k for a run that stopped after the reads) | about 318k | about 159k |
-| `mockjudge` agent (this file) | 3 model calls | **not yet measured**: the agent loads only in a session started after 2026-11-08; the first judging session records its number here | | |
+| `mockjudge` agent (`.claude/agents/mockjudge.md`), 3 reads in one step, one Write | 3 model calls (5 tool steps) | **17.8k** (one real judgment, 6.2 s, valid JSON, verdicts in line with the Sonnet runs) | **about 107k** | **about 53k** |
 
-The floor is the agent's start-up context, repeated on every model call (about 24k per call for `Explore`, more for `general-purpose`), not the images (about 1k each) or the prompt (about 2k). Fewer model calls and a smaller start-up context are the two levers: `mockjudge` has both, but the under-15k-per-judgment target is **unconfirmed** and may not be reachable if the harness still injects the project instructions into every subagent. The levers that are certain are the sampling rule (about 10 frames instead of 100) and the 3-judgment mode (judge 1 frame-first, judge 2 anchor-first, judge 3 alternating by frame; use it for design-loop iterations, 6 judgments for the pass/fail decision). So one mockup costs about 10 frames x 3 judgments x 53k = about 1.6M tokens in a loop iteration at today's per-judgment cost, or 10 x 6 x 53k = about 3.2M for a final judging.
+The floor is the agent's start-up context, repeated on every model call (about 24k per call for `Explore`), not the images (about 1k each) or the prompt (about 2k): the lean `mockjudge` agent cuts it to about 6k per call and the judgment from 76k to **17.8k, a 4.3 times saving; the 15k target is missed by 2.8k** (one measurement; the number moves a little with the prompt size, which grows with the number of [J] lines judged). The two other levers are the sampling rule (about 10 frames per mockup instead of 100) and the 3-judgment mode (judge 1 frame-first, judge 2 anchor-first, judge 3 alternating by frame; use it for design-loop iterations, 6 judgments for the pass/fail decision). So one mockup costs about 10 frames x 3 judgments x 17.8k = about 0.53M tokens per loop iteration, or 10 x 6 x 17.8k = about 1.07M for a final judging (against 3.2M with the stopgap agents).
 
 ## 3. Using it in a design loop
 

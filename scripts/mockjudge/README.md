@@ -15,7 +15,7 @@ Judge v2 tooling (R-0042). The protocol is `docs/product/judge-v2.md`; this file
 
 ```bash
 node scripts/mockjudge/run.mjs <mockup.html> [--out DIR] [--only TEXT] [--frames CSS] [--gap-scale 4,8,12,16,24]
-                               [--viewport 1600x1000] [--chrome PATH] [--no-png] [--list] [--fail-unknown]
+                               [--viewport 1600x1000] [--chrome PATH] [--no-png] [--list] [--fail-unknown] [--fail-warn]
 ```
 
 Chrome is looked for at `C:/Program Files/Google/Chrome/Application/chrome.exe`, then `CHROME_PATH`, then `--chrome`. If it is missing the script says so and exits 2 without auditing anything. The page is opened from `file://` (no server), at device pixel ratio 1, with the fonts and images awaited. A page that loads fonts from the network renders with its fallback font offline; the audit lists the font faces and their load state (`Fonts:` in `audit.md`).
@@ -43,6 +43,10 @@ Sizes are in the frame's own pixels: the audit divides a frame's display scale o
 | `data-gaps` on a parent | include absolutely placed children in M7 |
 | `aria-label` / `title` | a name for an icon-only control (stops the X1 hint) |
 | `<meta name="mockjudge-gap-scale" content="3,6,9,12,18,24">` | the M7 scale for this page (the 3 px arcade grid) |
+
+### Exemptions and warnings
+
+Every mark above that switches a check off or lowers it is listed in `audit.md` and `audit.json` under **Exemptions** (mark, element, text, value, number of frames), so a mockup cannot quietly exempt itself. A **WARN** is raised for a `data-skip` over text of 16 px or more, for more than 5 different `data-skip` elements, for a `data-min-share` / `data-min-fill` under 85, and for a font that failed to load. WARN does not change the exit code; `--fail-warn` makes it exit 1. Motion is frozen during the audit (`animation` and `transition` off) and Ctrl-C closes Chrome and removes its temp profile.
 
 ### Reading `audit.md`
 

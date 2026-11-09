@@ -35,6 +35,12 @@ export const DEFECTS = [
 	{ name: "no-label", frame: "good", css: "#q1-go span{display:none}", expect: { kind: "hint", id: "X1", find: /q1-go/ }, judged: ["H6"], note: "the first Go button shows only an arrow, no word" },
 	{ name: "low-contrast", frame: "good", css: "#q2-note{color:#4a3f6b}", expect: { kind: "rule", rule: "M6", find: /0 of 30/ }, note: "extra: the second note is dim purple on purple" },
 	{ name: "gap-10px", frame: "good", css: "#q1-row{gap:10px}", expect: { kind: "rule", rule: "M7", find: /q1-row/ }, note: "extra: the first row's gap is 10 px, off the scale" },
+	{ name: "tap-just-under-44", frame: "good", css: "#q2-go{height:43.8px}", expect: { kind: "rule", rule: "M5", find: /q2-go.*43\.8/ }, note: "review probe: a button 43.8 px high must not pass as 44" },
+	{ name: "fully-clipped", frame: "good", patch: [['<div class="body">', '<div id="clip-probe" style="position:absolute;left:150px;top:10px;width:120px;height:20px;overflow:hidden"><span style="position:absolute;top:60px;font-size:16px;color:#fff">hidden fully</span></div><div class="body">']], css: "", expect: { kind: "rule", rule: "M3", find: /hidden fully.*fully cut off/ }, note: "review probe: text wholly cut off by an overflow:hidden parent" },
+	{ name: "low-opacity", frame: "good", css: "#q3-title{opacity:.15}", expect: { kind: "rule", rule: "M6", find: /Finish 1 aura battle.*contrast/ }, note: "review probe: the third row title at opacity .15 (white text, true contrast about 1.3:1)" },
+	{ name: "own-text-vs-icon", frame: "good", patch: [['<div class="win">', '<div id="own-text" style="position:absolute;left:300px;top:3px;font-size:16px;line-height:18px;color:#fff">parent text<i data-icon style="position:absolute;left:0;top:0;width:14px;height:14px;background:#fff"></i></div><div class="win">']], css: "", expect: { kind: "rule", rule: "M1", find: /parent text.*overlaps icon/ }, note: "review probe: a parent's own words under a child icon" },
+	{ name: "self-exempt-share", frame: "good-game", inAll: false, css: "#g-screen{width:600px;height:300px}", patch: [['id="g-screen" data-screen', 'id="g-screen" data-screen data-min-share="40"']], expect: { kind: "warn", attr: "data-min-share", rule: "M8", find: /data-min-share="40"/ }, note: "review probe: the page lowers its own screen-share limit to 40 and passes M8; the audit must WARN and list it" },
+	{ name: "skip-hides-text", frame: "good", inAll: false, css: "#q1-title{color:#2a2142}", patch: [['<div class="title" id="q1-title">', '<div class="title" id="q1-title" data-skip>']], expect: { kind: "warn", attr: "data-skip", rule: "M6", find: /data-skip.*Play 2 different/ }, note: "review probe: a 20 px dim title hidden from the audit with data-skip; the audit must WARN and list it" },
 	{ name: "screen-share-63", frame: "good-game", css: "#g-screen{width:600px;height:300px}", expect: { kind: "rule", rule: "M8", find: /screen/ }, note: "extra: the lit screen shrinks to 63 percent of the view" },
 ];
 // The all-defects page needs each defect on its own element: these are already distinct (q1-count, q1-icon, q1-note, q3-go, q2-go, q1-go,
@@ -48,6 +54,10 @@ function arg(name, dflt) {
 // A single-defect variant renames the window frame after its defect (flat-button.png), so the judges' file names never collide.
 function variantHtml(good, defects, frameName) {
 	if (frameName) good = good.replace('data-frame="good"', `data-frame="${frameName}"`);
+	for (const d of defects) for (const [from, to] of d.patch || []) {
+		if (!good.includes(from)) throw new Error(`plant: the patch for ${d.name} does not match the fixture: ${from}`);
+		good = good.replace(from, to);
+	}
 	const css = defects.map((d) => `/* planted: ${d.name} (${d.note}) */\n${d.css}`).join("\n");
 	return good.replace("</head>", `<style id="planted">\n${css}\n</style>\n</head>`);
 }
@@ -74,6 +84,12 @@ function check(d, audit) {
 		const others = rules.filter((r) => r !== d.expect.rule);
 		return { caught: hit.length > 0, named: hit[0] ? hit[0].msg : null, failedRules: rules, extraRules: others, exit: audit.exit };
 	}
+	if (d.expect.kind === "warn") {
+		// An evasion probe: the audit must still run to its normal result (no FAIL needed) but WARN and list the exemption.
+		const w = f.warnings.filter((x) => d.expect.find.test(x));
+		const listed = f.exemptions.some((x) => x.attr === d.expect.attr);
+		return { caught: w.length > 0 && listed, named: w[0] || null, warnOnly: true, failedRules: rules, extraRules: rules.filter((r) => r !== d.expect.rule), exit: audit.exit, evaded: d.expect.rule ? f.rules[d.expect.rule].status !== "FAIL" : true };
+	}
 	const hit = f.hints.filter((h) => h.id === d.expect.id && d.expect.find.test(h.msg));
 	return { caught: false, hinted: hit.length > 0, named: hit[0] ? hit[0].msg : null, failedRules: rules, extraRules: rules, exit: audit.exit, judged: d.judged };
 }
@@ -87,7 +103,7 @@ const results = [];
 // 1. the good page itself
 const g = runAudit(GOOD, path.join(out, "audits", "good-page"));
 const gFrames = g.json ? g.json.frames : [];
-const goodFalseFail = g.exit !== 0 || gFrames.some((f) => failedRules(f).length || f.hints.length);
+const goodFalseFail = g.exit !== 0 || gFrames.some((f) => failedRules(f).length || f.hints.length || f.warnings.length || f.exemptions.length);
 if (g.exit === 2 || !g.json) {
 	console.error("plant: run.mjs could not audit the good page:\n" + g.stderr);
 	process.exit(2);
@@ -103,9 +119,9 @@ for (const d of DEFECTS) {
 
 // 3. every defect at once
 const allPage = path.join(out, "planted", "all-defects.html");
-writeFileSync(allPage, variantHtml(good, DEFECTS));
+writeFileSync(allPage, variantHtml(good, DEFECTS.filter((d) => d.inAll !== false)));
 const all = runAudit(allPage, path.join(out, "audits", "all-defects"));
-const allNamed = DEFECTS.map((d) => {
+const allNamed = DEFECTS.filter((d) => d.inAll !== false).map((d) => {
 	const f = frameOf(all.json, d.frame);
 	if (!f) return { name: d.name, named: false };
 	if (d.expect.kind === "rule") return { name: d.name, named: f.rules[d.expect.rule].findings.some((x) => !x.unknown && d.expect.find.test(x.msg)) };
@@ -114,15 +130,15 @@ const allNamed = DEFECTS.map((d) => {
 
 // 4. report
 const measurable = results.filter((r) => !r.judged);
-const caught = measurable.filter((r) => r.caught && r.exitCode === 1);
+const caught = measurable.filter((r) => r.caught && r.exitCode === (r.warnOnly ? 0 : 1));
 const clean = measurable.filter((r) => r.extraRules.length === 0);
 const hinted = results.filter((r) => r.judged && r.hinted);
 const lines = [];
 lines.push("# Script half of the judge v2 calibration", "");
-lines.push(`Good page: ${goodFalseFail ? "**FALSE FAIL**" : "passes (exit 0, no failed rule, no hint)"}. All-defects page: exit ${all.exit}, ${allNamed.filter((x) => x.named).length} of ${DEFECTS.length} planted defects named.`, "");
+lines.push(`Good page: ${goodFalseFail ? "**FALSE FAIL**" : "passes (exit 0, no failed rule, no hint)"}. All-defects page: exit ${all.exit}, ${allNamed.filter((x) => x.named).length} of ${allNamed.length} planted defects named (the evasion probes are checked on their own pages).`, "");
 lines.push("| Planted defect | Frame | Script | Failed rules | Names the element |", "| --- | --- | --- | --- | --- |");
 for (const r of results) {
-	const verdict = r.judged ? (r.hinted ? `hint ${DEFECTS.find((d) => d.name === r.name).expect.id} only: judged lines ${r.judged.join(", ")} decide` : "MISSED by the hint") : r.caught && r.exitCode === 1 ? "CAUGHT (exit 1)" : "MISSED";
+	const verdict = r.judged ? (r.hinted ? `hint ${DEFECTS.find((d) => d.name === r.name).expect.id} only: judged lines ${r.judged.join(", ")} decide` : "MISSED by the hint") : r.warnOnly ? (r.caught ? `WARNED and listed (exit ${r.exitCode}; ${r.evaded ? "the audit alone would have passed it" : "also failed"})` : "MISSED") : r.caught && r.exitCode === 1 ? "CAUGHT (exit 1)" : "MISSED";
 	lines.push(`| ${r.name} | ${r.frame} | ${verdict} | ${r.failedRules.join(" ") || "none"}${r.extraRules.length && !r.judged ? " (extra: " + r.extraRules.join(" ") + ")" : ""} | ${r.named ? r.named.replace(/\|/g, "/") : "-"} |`);
 }
 lines.push("", `Measurable defects caught: ${caught.length} of ${measurable.length}; with no other rule failing: ${clean.length} of ${measurable.length}. Perceptual defects flagged by a hint: ${hinted.length} of ${results.filter((r) => r.judged).length} (the judged protocol must catch them).`);

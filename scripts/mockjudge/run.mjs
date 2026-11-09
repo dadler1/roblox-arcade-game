@@ -138,7 +138,10 @@ function pageAudit(frame, cfg) {
 	for (let i = 0; i < boxes.length; i++) {
 		for (let j = i + 1; j < boxes.length; j++) {
 			const a = boxes[i], b = boxes[j];
-			if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+			// Nested boxes are not overlaps, except an element's own text against something inside it (a parent's words under a child icon).
+			if (a.el === b.el) continue;
+			if (a.el.contains(b.el) && a.kind !== "text") continue;
+			if (b.el.contains(a.el) && b.kind !== "text") continue;
 			if (layered(a.el) || layered(b.el)) continue;
 			const ra = ov(a), rb = ov(b);
 			if (!ra || !rb) continue;
@@ -159,11 +162,27 @@ function pageAudit(frame, cfg) {
 		}
 		return null;
 	};
+	// The first clipping ancestor that is not a scroller and that the box lies wholly outside of (null when there is none).
+	const hardCutter = (e, r) => {
+		for (let n = e.parentElement; n && n !== frame; n = n.parentElement) {
+			const cs = getComputedStyle(n);
+			if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+			if (n.hasAttribute("data-scroll") || ["auto", "scroll"].includes(cs.overflowX) || ["auto", "scroll"].includes(cs.overflowY)) continue;
+			const c = R(n);
+			if (r.r <= c.l || r.l >= c.r || r.b <= c.t || r.t >= c.b) return n;
+		}
+		return null;
+	};
 	for (const b of boxes) {
 		if (b.kind === "ctl" && !b.el.matches(".x,[data-tap],button")) continue;
 		rules.M3.checked++;
 		const r = b.rect;
-		if (!b.v) continue;
+		if (!b.v) {
+			// Wholly hidden: fine inside a scroller (scrolled out of sight by design), a FAIL when a fixed overflow:hidden parent cuts it all.
+			const hard = hardCutter(b.el, r);
+			if (hard && !layered(b.el)) bad("M3", `${b.name} ${where(r)} is fully cut off by ${desc(hard)} ${where(R(hard))}`);
+			continue;
+		}
 		if (!layered(b.el) && (b.v.l < frameR.l - 1 || b.v.t < frameR.t - 1 || b.v.r > frameR.r + 1 || b.v.b > frameR.b + 1)) bad("M3", `${b.name} ${where(r)} reaches outside the frame ${rnd(frameR.r)}x${rnd(frameR.b)}`);
 		for (let n = b.el.parentElement; n && n !== frame; n = n.parentElement) {
 			const cs = getComputedStyle(n);
@@ -218,7 +237,7 @@ function pageAudit(frame, cfg) {
 		const inner = boxes.filter((b) => b.kind !== "ctl" && c.el.contains(b.el));
 		const fonts = inner.filter((b) => b.kind === "text").map((b) => fontPx(b.el));
 		ctlFacts.push({ label: label(c.el) || "(no label)", x: rnd(c.rect.l), y: rnd(c.rect.t), w: rnd(r.w), h: rnd(r.h), icon: inner.some((b) => b.kind === "icon"), text: inner.some((b) => b.kind === "text"), fontPx: fonts.length ? rnd(Math.min(...fonts)) : null });
-		if (r.w < 43.5 || r.h < 43.5) bad("M5", `${c.name} is ${rnd(r.w)}x${rnd(r.h)} (44x44 needed) ${where(c.rect)}`);
+		if (r.w < 43.99 || r.h < 43.99) bad("M5", `${c.name} is ${rnd(r.w)}x${rnd(r.h)} (44x44 needed) ${where(c.rect)}`);
 	}
 	// M2 off-centre ---------------------------------------------------------------------------------------------------------------
 	const centred = [...new Set([...ctls.map((c) => c.el), ...all.filter((e) => e.hasAttribute("data-center"))])];
@@ -255,6 +274,12 @@ function pageAudit(frame, cfg) {
 		if (out.length > 24) { out.sort((p, q) => lum(p) - lum(q)); out = out.filter((_, i) => i % Math.ceil(out.length / 24) === 0 || i === out.length - 1); }
 		return out;
 	};
+	// The opacity an element is drawn with: its own times every ancestor's.
+	const opac = (e) => {
+		let o = 1;
+		for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+		return o;
+	};
 	const backdrop = (el, x, y) => {
 		const stack = document.elementsFromPoint(x, y);
 		const i = stack.indexOf(el);
@@ -264,14 +289,18 @@ function pageAudit(frame, cfg) {
 			const cs = getComputedStyle(L);
 			if (["IMG", "CANVAS", "VIDEO", "svg", "SVG", "PICTURE"].includes(L.tagName) && L !== el) return { unknown: "an image or drawing under the text: " + desc(L) };
 			const bi = cs.backgroundImage;
-			const bc = parseCol(cs.backgroundColor);
-			if (bc && bc.a > 0) alts = alts.map((a) => over(bc, a));
+			const bcRaw = cs.backgroundColor;
+			const bc = parseCol(bcRaw);
+			const lo = opac(L); // a layer (or any ancestor of it) with opacity under 1 shows less of its colour
+			if (!bc && bcRaw && !/^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/.test(bcRaw)) return { unknown: "a colour this audit cannot read (" + bcRaw.slice(0, 30) + ") under the text: " + desc(L) };
+			if (bc && bc.a > 0) alts = alts.map((a) => over({ c: bc.c, a: bc.a * lo }, a));
 			if (bi && bi !== "none") {
 				if (/url\(/.test(bi)) return { unknown: "a background image under the text: " + desc(L) };
+				if (/(oklch|oklab|lab|lch|hsl|hwb)\(/.test(bi)) return { unknown: "a gradient in a colour space this audit cannot read under the text: " + desc(L) };
 				const stops = (bi.match(/rgba?\([^)]*\)|color\([^)]*\)/g) || []).map(parseCol).filter(Boolean);
 				if (stops.length) {
 					const next = [];
-					for (const a of alts) for (const s of stops) next.push(over(s, a));
+					for (const a of alts) for (const s of stops) next.push(over({ c: s.c, a: s.a * lo }, a));
 					alts = prune(next);
 				}
 			}
@@ -282,8 +311,15 @@ function pageAudit(frame, cfg) {
 		if (b.kind !== "text") continue;
 		if (!b.v) continue; // scrolled out of sight: nothing to read
 		const cs = getComputedStyle(b.el);
-		const fg = parseCol(cs.color);
-		if (!fg || fg.a === 0) continue;
+		const fg0 = parseCol(cs.color);
+		if (!fg0 && cs.color && !/^(transparent)$/.test(cs.color)) {
+			rules.M6.checked++;
+			rules.M6.unknown++;
+			rules.M6.findings.push({ msg: `UNKNOWN ${b.name}: a text colour this audit cannot read (${cs.color.slice(0, 30)})`, unknown: true });
+			continue;
+		}
+		if (!fg0 || fg0.a === 0) continue;
+		const fg = { c: fg0.c, a: fg0.a * opac(b.el) }; // faint text (opacity under 1) is read at its real strength
 		rules.M6.checked++;
 		const strokeW = parseFloat(cs.webkitTextStrokeWidth) || 0;
 		const strokeCol = strokeW >= 2 ? parseCol(cs.webkitTextStrokeColor) : null;
@@ -356,6 +392,31 @@ function pageAudit(frame, cfg) {
 			if (fill < fmin - 0.05) bad("M8", `field is ${rnd(fill)} percent of the screen's shorter side (${fmin} needed)`);
 		}
 	} else rules.M8.status = "N/A";
+	// Exemptions: every mark in the mockup that switches a check off or lowers it. The page being audited chose them, so the report lists
+	// them all, and WARNs about the ones that look like tuning the audit (a data-skip over real UI text, a share limit under 85).
+	const exemptions = [], warnings = [];
+	const EX = ["data-layer", "data-skip", "data-scroll", "data-min-share", "data-min-fill", "data-hit"];
+	for (const e of frame.querySelectorAll("[data-layer],[data-skip],[data-scroll],[data-min-share],[data-min-fill],[data-hit],.hit")) {
+		for (const a of EX) if (e.hasAttribute(a)) exemptions.push({ attr: a, element: desc(e), text: label(e).slice(0, 24), value: e.getAttribute(a) });
+		if (e.matches(".hit") && !e.hasAttribute("data-hit")) exemptions.push({ attr: ".hit", element: desc(e), text: "", value: "" });
+	}
+	for (const e of [frame, ...frame.querySelectorAll("*")]) {
+		const cs = getComputedStyle(e);
+		if (["auto", "scroll"].includes(cs.overflowX) || ["auto", "scroll"].includes(cs.overflowY)) if (e !== frame && visible(e)) exemptions.push({ attr: "overflow:auto|scroll", element: desc(e), text: "", value: "" });
+	}
+	for (const s of frame.querySelectorAll("[data-skip]")) {
+		for (const e of [s, ...s.querySelectorAll("*")]) {
+			if (!visible(e) || inSvg(e)) continue;
+			const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(" ");
+			if (own && fontPx(e) >= 15.95) warnings.push(`data-skip on ${desc(s)} hides text "${own.slice(0, 24)}" at ${rnd(fontPx(e))} px: skip is for annotations, not UI text, so this text was not audited`);
+		}
+	}
+	for (const attr of ["data-min-share", "data-min-fill"]) {
+		for (const e of frame.querySelectorAll("[" + attr + "]")) {
+			const v = parseFloat(e.getAttribute(attr));
+			if (!(v >= 85)) warnings.push(`${attr}="${e.getAttribute(attr)}" on ${desc(e)} lowers the limit from 85 percent: a declared exception, check that Daniel approved it`);
+		}
+	}
 	// Hints (advisory, never fail): inputs for the judged lines H5 / H6 / A3 -------------------------------------------------------------
 	for (const c of ctls) {
 		const e = c.el, cs = getComputedStyle(e);
@@ -373,7 +434,7 @@ function pageAudit(frame, cfg) {
 		r.status = fails.length ? "FAIL" : r.unknown ? "UNKNOWN" : "PASS";
 	}
 	css.remove();
-	return { size: [Math.round(fr.width / k), Math.round(fr.height / k)], k: rnd(k), rules, hints, facts: { minTextPx: minPx === 999 ? null : rnd(minPx), controls: ctlFacts, texts: textFacts.slice(0, 80), share: m8 } };
+	return { size: [Math.round(fr.width / k), Math.round(fr.height / k)], k: rnd(k), rules, hints, exemptions, warnings, facts: { minTextPx: minPx === 999 ? null : rnd(minPx), controls: ctlFacts, texts: textFacts.slice(0, 80), share: m8 } };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -423,7 +484,7 @@ function die(msg, code = 2) {
 }
 
 function parseArgs(argv) {
-	const a = { file: null, out: null, only: null, frames: null, gapScale: null, viewport: null, chrome: null, png: true, list: false, failUnknown: false };
+	const a = { file: null, out: null, only: null, frames: null, gapScale: null, viewport: null, chrome: null, png: true, list: false, failUnknown: false, failWarn: false };
 	for (let i = 0; i < argv.length; i++) {
 		const v = argv[i];
 		const next = () => (i + 1 < argv.length ? argv[++i] : die(`${v} needs a value`));
@@ -436,6 +497,7 @@ function parseArgs(argv) {
 		else if (v === "--no-png") a.png = false;
 		else if (v === "--list") a.list = true;
 		else if (v === "--fail-unknown") a.failUnknown = true;
+		else if (v === "--fail-warn") a.failWarn = true;
 		else if (v.startsWith("--")) die(`unknown option ${v}`);
 		else if (!a.file) a.file = v;
 		else die(`unexpected argument ${v}`);
@@ -510,6 +572,8 @@ async function main() {
 		try { rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) {}
 	};
 	process.on("exit", cleanup);
+	// Ctrl-C or a kill must not leave Chrome and its temp profile behind.
+	for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { cleanup(); process.exit(130); });
 	let portFile = path.join(profile, "DevToolsActivePort"), tries = 0;
 	while (!existsSync(portFile)) {
 		if (++tries > 100) die("Chrome started but never opened its DevTools port (waited 10 s)");
@@ -543,6 +607,8 @@ async function main() {
 	const settle = async () => {
 		await ev(`(async () => {
 			const t = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+			// Freeze CSS motion so two runs measure the same rects.
+			if (!document.getElementById("mj-freeze")) { const s = document.createElement("style"); s.id = "mj-freeze"; s.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}"; document.head.appendChild(s); }
 			if (document.fonts && document.fonts.ready) await t(document.fonts.ready, 10000);
 			await t(Promise.all([...document.images].map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))), 10000);
 			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -615,6 +681,7 @@ async function main() {
 		results.push(rec);
 	}
 	fontNote = await ev(`[...document.fonts].map((f) => f.family.replace(/"/g, "") + " " + f.weight + ":" + f.status).join(", ")`);
+	const fontBad = await ev(`[...new Set([...document.fonts].filter((f) => f.status === "error").map((f) => f.family.replace(/"/g, "")))]`);
 	await cdp.send("Browser.close").catch(() => {});
 
 	// Reports -------------------------------------------------------------------------------------------------------------------------
@@ -622,17 +689,46 @@ async function main() {
 	const frameStatus = (r) => (ids.some((id) => r.rules[id].status === "FAIL") ? "FAIL" : ids.some((id) => r.rules[id].status === "UNKNOWN") ? "UNKNOWN" : "PASS");
 	const failed = results.filter((r) => frameStatus(r) === "FAIL");
 	const unknown = results.filter((r) => frameStatus(r) === "UNKNOWN");
-	const json = { page: path.relative(process.cwd(), file).replace(/\\/g, "/"), adapter: probe.adapter, chrome: version.product, gapScale, fonts: fontNote, pageErrors: [...new Set(pageErrors)], summary: { frames: results.length, fail: failed.length, unknown: unknown.length, pass: results.length - failed.length - unknown.length }, rules: RULES, frames: results.map((r) => ({ ...r, status: frameStatus(r) })) };
+	// Exemptions the mockup chose (marks that switch a check off), counted over frames, and the warnings they raise.
+	const exMap = new Map(), warnMap = new Map();
+	for (const r of results) {
+		for (const x of r.exemptions) {
+			const key = [x.attr, x.element, x.text, x.value].join("|");
+			const e = exMap.get(key) || { ...x, frames: 0 };
+			e.frames++;
+			exMap.set(key, e);
+		}
+		for (const w of r.warnings) warnMap.set(w, (warnMap.get(w) || 0) + 1);
+	}
+	const exemptions = [...exMap.values()];
+	const skipEls = new Set(exemptions.filter((x) => x.attr === "data-skip").map((x) => x.element + "|" + x.text));
+	if (skipEls.size > 5) warnMap.set(`the mockup uses data-skip on ${skipEls.size} different elements (more than 5): check each one is an annotation, not UI`, results.length);
+	for (const f of fontBad) warnMap.set(`font "${f}" failed to load: the measurements use a fallback font`, results.length);
+	const warnings = [...warnMap.entries()].map(([msg, frames]) => ({ msg, frames }));
+	const json = { page: path.relative(process.cwd(), file).replace(/\\/g, "/"), adapter: probe.adapter, chrome: version.product, gapScale, fonts: fontNote, exemptions, warnings, pageErrors: [...new Set(pageErrors)], summary: { frames: results.length, fail: failed.length, unknown: unknown.length, pass: results.length - failed.length - unknown.length }, rules: RULES, frames: results.map((r) => ({ ...r, status: frameStatus(r) })) };
 	writeFileSync(path.join(outDir, "audit.json"), JSON.stringify(json, null, 1));
 	const L = [];
 	L.push(`# Mockup audit: ${json.page}`, "");
 	L.push(`${results.length} frames (adapter: ${probe.adapter}), ${failed.length} FAIL, ${unknown.length} with UNKNOWN only, ${json.summary.pass} PASS. ${json.chrome}, gap scale ${gapScale.join("/")}. Fonts: ${fontNote || "none declared"}.`, "");
 	if (pageErrors.length) L.push(`**Page script errors (the mockup may be half drawn, fix these first):** ${[...new Set(pageErrors)].join("; ")}`, "");
+	if (warnings.length) L.push("**WARN** " + warnings.length + " warning(s), see Exemptions below. A WARN does not fail the audit (exit 0 or 1 is unchanged; `--fail-warn` makes it fail).", "");
 	L.push("Rules: " + ids.map((id) => `**${id}** ${RULES[id]}`).join("; ") + ".", "");
 	L.push(`| Frame | Size | ${ids.join(" | ")} | Result |`, `| --- | --- | ${ids.map(() => "---").join(" | ")} | --- |`);
 	const cell = (r) => (r.status === "FAIL" ? `FAIL ${r.findings.filter((f) => !f.unknown).length}` : r.status === "UNKNOWN" ? `? ${r.unknown}` : r.status === "N/A" ? "-" : "ok");
 	for (const r of results) L.push(`| ${r.file.replace(/\.png$/, "")} | ${r.size[0]}x${r.size[1]} | ${ids.map((id) => cell(r.rules[id])).join(" | ")} | ${frameStatus(r)} |`);
 	L.push("", "`ok` passes, `FAIL n` has n findings, `? n` could not be measured (text over an image or sprite: UNKNOWN, not a pass), `-` has nothing to measure.", "");
+	L.push("## Exemptions", "");
+	if (!exemptions.length && !warnings.length) L.push("None: the page uses no mark that switches a check off.", "");
+	else {
+		L.push("Marks in the mockup that switch a check off or lower it (the page chose them; the audit lists them so none is silent):", "", "| Mark | Element | Text | Value | Frames |", "| --- | --- | --- | --- | --- |");
+		for (const x of exemptions.slice(0, 60)) L.push(`| ${x.attr} | ${x.element} | ${x.text.replace(/\|/g, "/")} | ${x.value} | ${x.frames} |`);
+		if (exemptions.length > 60) L.push(`| ... | ${exemptions.length - 60} more in audit.json | | | |`);
+		const counts = {};
+		for (const x of exemptions) counts[x.attr] = (counts[x.attr] || 0) + 1;
+		L.push("", "Count by mark: " + (Object.entries(counts).map(([a, n]) => `${a} ${n}`).join(", ") || "none") + ".", "");
+		for (const w of warnings) L.push(`- **WARN** ${w.msg} (${w.frames} frame${w.frames === 1 ? "" : "s"})`);
+		L.push("");
+	}
 	for (const r of results) {
 		const fails = ids.flatMap((id) => r.rules[id].findings.filter((f) => !f.unknown).map((f) => `- **${id}** ${f.msg}`));
 		const unk = r.rules.M6.findings.filter((f) => f.unknown);
@@ -647,7 +743,8 @@ async function main() {
 	writeFileSync(path.join(outDir, "audit.md"), L.join("\n"));
 	console.log(L.slice(0, 4 + 3 + results.length + 1).join("\n"));
 	console.log(`\nwrote ${path.join(outDir, "audit.md").replace(/\\/g, "/")} and audit.json${args.png ? " and " + results.length + " PNG files" : ""}`);
-	process.exitCode = failed.length || (args.failUnknown && unknown.length) ? 1 : 0;
+	console.log(`${warnings.length} WARN, ${exemptions.length} exemption(s) used (see Exemptions in audit.md)`);
+	process.exitCode = failed.length || (args.failUnknown && unknown.length) || (args.failWarn && warnings.length) ? 1 : 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

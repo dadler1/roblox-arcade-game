@@ -126,7 +126,22 @@ return function(t)
 			t.check(path .. " exists", fs.isFile(path))
 		end
 		local plant = read("scripts/mockjudge/plant.mjs")
-		for _, defect in { "overlap", "offcentre-icon-6px", "small-text-12px", "tap-36px", "flat-button", "no-label" } do
+		for _, defect in
+			{
+				"overlap",
+				"offcentre-icon-6px",
+				"small-text-12px",
+				"tap-36px",
+				"flat-button",
+				"no-label",
+				"fully-clipped",
+				"low-opacity",
+				"own-text-vs-icon",
+				"tap-just-under-44",
+				"self-exempt-share",
+				"skip-hides-text",
+			}
+		do
 			t.check("plant.mjs plants " .. defect, string.find(plant, 'name: "' .. defect .. '"', 1, true) ~= nil)
 		end
 		local cal = read("docs/reviews/judge-v2-calibration.md")
