@@ -38,7 +38,7 @@ Decisions by Daniel, chat 2026-11-08:
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 (mockup written but NOT rendered or looked at by the designer, see Verdict 6) |
 | Mockup scored by a judge, then approved by Daniel in chat (record date and decisions) | [ ] PO step: `docs/product/preferences/process.md` says a judge scores mockups before Daniel sees them; not run here |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ui-window-family-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |

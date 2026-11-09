@@ -44,7 +44,7 @@ Decisions by Daniel, chat 2026-11-07 and 2026-11-08:
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-08 |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
 | Judge run on the mockup (PO: independent Haiku on `docs/ui/ui-arcade-followups.html` renders, rubric A1 to A15, before the build) | [ ] |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ui-arcade-followups-code.md) | [ ] |

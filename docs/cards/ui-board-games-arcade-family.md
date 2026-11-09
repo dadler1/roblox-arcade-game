@@ -47,7 +47,7 @@ Decisions by Daniel, chat 2026-11-07 and 2026-11-08:
 |---|---|
 | Designed (this pack, with mockup `docs/ui/ui-board-games-arcade-family.html`) | [x] 2026-11-08 |
 | Mockup rendered and judged (PO renders the HTML at 100 percent zoom on four devices, runs the independent judge on rubric A1 to A15 where they apply, writes the report; the author could not render it: no browser tool in this session) | [ ] |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
 | Built (commit hash; after `ui-fix-sizes-and-overflows`) | [ ] |
 | Code review (docs/reviews/ui-board-games-arcade-family-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |

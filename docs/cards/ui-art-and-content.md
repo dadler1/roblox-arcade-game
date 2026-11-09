@@ -49,7 +49,7 @@ Decisions by Daniel, chat 2026-11-08:
 |---|---|
 | Designed (this pack) | [x] 2026-11-07 (mockup not yet judged; see Hand-off steps below) |
 | Judge step before Daniel sees the mockup (PO runs it; not run by this pack) | [ ] |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ui-art-and-content-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
