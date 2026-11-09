@@ -22,7 +22,7 @@ Chrome is looked for at `C:/Program Files/Google/Chrome/Application/chrome.exe`,
 
 ### Which frames
 
-1. **`data-frame="name"`** on any element: each is a frame (the convention for new mockups).
+1. **`data-frame="name"`** on any element: each is a frame (the convention for new mockups). A page driven by a stateful adapter (below) keeps its adapter and ignores `data-frame` with a WARN.
 2. **Adapters** for the four mockups written before the convention (detected from the page's own scripts): `ui-window-family` (surface x device x state buttons: it drives `surf`, `dev`, `alt`), `ui-art-and-content` (the `FR` list, one frame per `#id`), `ui-board-games-arcade-family` (every `.wrap` on both turn states), `ui-arcade-followups` (every `.fr`).
 3. **`--frames "<css selector>"`**: every match is a frame.
 4. Otherwise the page itself is one frame.
@@ -73,3 +73,10 @@ node scripts/mockjudge/plant.mjs        # writes out/calibration/, prints the ta
 ```
 
 Recorded in `docs/reviews/judge-v2-calibration.md`.
+
+## Notes added after the first four judging runs
+
+- `--owner <name>` (or `MOCKJUDGE_OWNER`): each out folder belongs to one page and one owner (`.mockjudge.json`); another page or owner is refused with exit 2 and nothing written. Default folder with an owner: `out/<page>-<owner>/`. `--force` takes it over.
+- CSS sprites: give the element `data-icon`, or the audit does not see it as an icon (M1, M2, X1).
+- Words directly in a control are measured (one box per text run), so a button written `Go<svg>now` is centred and overlap-checked correctly; no span needed.
+- `brief.mjs` takes several `--anchor image[=H4,H5]`, `--note "..."`, `--mode 3|6`; `selftest.mjs` checks aggregate, brief, sample and the out folder rule without a browser (the Lune spec runs it); `plant.mjs` also runs the browser probes, including `fixtures/good.html`'s `good-controls` frame and `fixtures/adapter-with-data-frame.html`.

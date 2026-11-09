@@ -95,7 +95,8 @@ function check(d, audit) {
 }
 
 const out = path.resolve(arg("--out", path.join(HERE, "out", "calibration")));
-rmSync(out, { recursive: true, force: true });
+// Clear this script's own output, never the judge folder (the judges' prompts and answers live in <out>/judge and may belong to a run in progress).
+for (const sub of ["planted", "audits"]) rmSync(path.join(out, sub), { recursive: true, force: true });
 mkdirSync(path.join(out, "planted"), { recursive: true });
 const good = readFileSync(GOOD, "utf8");
 const results = [];
@@ -103,7 +104,7 @@ const results = [];
 // 1. the good page itself
 const g = runAudit(GOOD, path.join(out, "audits", "good-page"));
 const gFrames = g.json ? g.json.frames : [];
-const goodFalseFail = g.exit !== 0 || gFrames.some((f) => failedRules(f).length || f.hints.length || f.warnings.length || f.exemptions.length);
+const goodFalseFail = g.exit !== 0 || gFrames.some((f) => failedRules(f).length || f.hints.length || f.warnings.length || f.exemptions.some((x) => x.attr !== "data-scroll"));
 if (g.exit === 2 || !g.json) {
 	console.error("plant: run.mjs could not audit the good page:\n" + g.stderr);
 	process.exit(2);
@@ -128,6 +129,26 @@ const allNamed = DEFECTS.filter((d) => d.inAll !== false).map((d) => {
 	return { name: d.name, named: f.hints.some((h) => h.id === d.expect.id && d.expect.find.test(h.msg)), hint: true };
 });
 
+// 3b. behaviour probes for the tool bugs the judge-v2 operators found (each failed or misbehaved before the fix)
+const behaviours = [];
+{
+	const fx = path.join(HERE, "fixtures", "adapter-with-data-frame.html");
+	const list = spawnSync(process.execPath, [RUN, fx, "--list"], { encoding: "utf8", timeout: 120000 });
+	behaviours.push({ name: "stateful adapter keeps its states when data-frame is present", ok: /4 frames \(adapter: board-games\)/.test(list.stdout || ""), detail: (list.stdout || "").trim().split(/\r?\n/).pop() });
+	const a = runAudit(fx, path.join(out, "audits", "adapter-with-data-frame"));
+	const ex = a.json ? a.json.exemptions : [];
+	const hit = ex.filter((x) => x.attr === ".hit");
+	behaviours.push({ name: "identical .hit exemptions are one row (6 elements in each of 4 frames)", ok: hit.length === 1 && hit[0].elements === 6 && hit[0].frames === 4, detail: JSON.stringify(hit.map((x) => ({ elements: x.elements, frames: x.frames }))) });
+	behaviours.push({ name: "an ignored data-frame is reported as a WARN", ok: !!a.json && a.json.warnings.some((w) => /data-frame on 2 element\(s\) is ignored/.test(w.msg)), detail: a.json ? a.json.warnings.map((w) => w.msg.slice(0, 60)).join("; ") : "no audit" });
+	// An out folder owned by another operator is refused (exit 2), nothing written.
+	const own = path.join(out, "owned");
+	mkdirSync(own, { recursive: true });
+	writeFileSync(path.join(own, ".mockjudge.json"), JSON.stringify({ page: path.relative(process.cwd(), GOOD).split(path.sep).join("/"), owner: "operator-a" }));
+	writeFileSync(path.join(own, "keep.txt"), "mine");
+	const r = spawnSync(process.execPath, [RUN, GOOD, "--out", own, "--owner", "operator-b"], { encoding: "utf8", timeout: 60000 });
+	behaviours.push({ name: "an out folder owned by another operator is refused, files kept", ok: r.status === 2 && /belongs to/.test(r.stderr || "") && readFileSync(path.join(own, "keep.txt"), "utf8") === "mine", detail: `exit ${r.status}; ${(r.stderr || "").trim().slice(0, 90)}` });
+}
+
 // 4. report
 const measurable = results.filter((r) => !r.judged);
 const caught = measurable.filter((r) => r.caught && r.exitCode === (r.warnOnly ? 0 : 1));
@@ -142,9 +163,11 @@ for (const r of results) {
 	lines.push(`| ${r.name} | ${r.frame} | ${verdict} | ${r.failedRules.join(" ") || "none"}${r.extraRules.length && !r.judged ? " (extra: " + r.extraRules.join(" ") + ")" : ""} | ${r.named ? r.named.replace(/\|/g, "/") : "-"} |`);
 }
 lines.push("", `Measurable defects caught: ${caught.length} of ${measurable.length}; with no other rule failing: ${clean.length} of ${measurable.length}. Perceptual defects flagged by a hint: ${hinted.length} of ${results.filter((r) => r.judged).length} (the judged protocol must catch them).`);
-const ok = !goodFalseFail && caught.length === measurable.length && hinted.length === results.filter((r) => r.judged).length && all.exit === 1 && allNamed.every((x) => x.named);
+const ok = behaviours.every((b) => b.ok) && !goodFalseFail && caught.length === measurable.length && hinted.length === results.filter((r) => r.judged).length && all.exit === 1 && allNamed.every((x) => x.named);
+lines.push("", "Behaviour probes (tool bugs found by the operators of judge v2):", "", "| Probe | Result | Detail |", "| --- | --- | --- |");
+for (const b of behaviours) lines.push(`| ${b.name} | ${b.ok ? "ok" : "FAILED"} | ${b.detail.replace(/\|/g, "/")} |`);
 lines.push("", `Script half: ${ok ? "PASS" : "FAIL"}.`, "", `Frames for the judged half: ${path.join(out, "audits", "good-page", "good.png").replace(/\\/g, "/")} (the known-good frame, must not be failed), ${["flat-button", "no-label"].map((n) => path.join(out, "audits", n, n + ".png").replace(/\\/g, "/")).join(" and ")}. Brief the judges with: node scripts/mockjudge/brief.mjs --audit <audit dir> --frame <name> --anchor docs/ui/references/top-game-3.png --write-all <judge dir>.`);
 writeFileSync(path.join(out, "calibration-script.md"), lines.join("\n") + "\n");
-writeFileSync(path.join(out, "calibration-script.json"), JSON.stringify({ ok, goodFalseFail, goodPage: { exit: g.exit }, allDefects: { exit: all.exit, named: allNamed }, results }, null, 1));
+writeFileSync(path.join(out, "calibration-script.json"), JSON.stringify({ ok, behaviours, goodFalseFail, goodPage: { exit: g.exit }, allDefects: { exit: all.exit, named: allNamed }, results }, null, 1));
 console.log(lines.join("\n"));
 process.exit(ok ? 0 : 1);

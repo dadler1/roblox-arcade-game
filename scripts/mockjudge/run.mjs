@@ -100,17 +100,19 @@ function pageAudit(frame, cfg) {
 	// Content boxes -----------------------------------------------------------------------------------------------------------
 	const ICON = "svg,img,canvas,video,[data-icon],.icon,.ic,.gl";
 	const CTL = "[data-tap],button,a[href],[role=button],input,select,textarea,.tap,.btn,.key,.pad,.x";
-	const textRect = (e) => {
-		let rs = [];
+	// One box per text node (not one per element): "Go [icon] now" gives two boxes, so the icon between them is not inside a merged box.
+	const textRects = (e) => {
+		const out = [];
 		for (const n of e.childNodes) {
 			if (n.nodeType !== 3 || !n.textContent.trim()) continue;
 			const rg = document.createRange();
 			rg.selectNodeContents(n);
-			for (const r of rg.getClientRects()) if (r.width > 0 && r.height > 0) rs.push(r);
+			const rs = [...rg.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+			if (!rs.length) continue;
+			const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top)), r2 = Math.max(...rs.map((r) => r.right)), b = Math.max(...rs.map((r) => r.bottom));
+			out.push({ text: n.textContent.replace(/\s+/g, " ").trim().slice(0, 28), rect: { l: (l - fr.left) / k, t: (t - fr.top) / k, r: (r2 - fr.left) / k, b: (b - fr.top) / k, w: (r2 - l) / k, h: (b - t) / k } });
 		}
-		if (!rs.length) return null;
-		const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top)), r2 = Math.max(...rs.map((r) => r.right)), b = Math.max(...rs.map((r) => r.bottom));
-		return { l: (l - fr.left) / k, t: (t - fr.top) / k, r: (r2 - fr.left) / k, b: (b - fr.top) / k, w: (r2 - l) / k, h: (b - t) / k };
+		return out;
 	};
 	// The part of a box that can be seen: its rect cut by every clipping ancestor (overflow hidden, clip, scroll, auto). null = fully hidden.
 	const clipRect = (e, r) => {
@@ -125,8 +127,7 @@ function pageAudit(frame, cfg) {
 	};
 	const boxes = [];
 	for (const e of all) {
-		const tr = textRect(e);
-		if (tr) boxes.push({ kind: "text", el: e, rect: tr, name: `text "${label(e)}"` });
+		for (const t of textRects(e)) boxes.push({ kind: "text", el: e, rect: t.rect, text: t.text, name: `text "${t.text}"` });
 		if (e.matches(ICON) && !e.matches(CTL)) boxes.push({ kind: "icon", el: e, rect: R(e), name: `icon ${desc(e)}` });
 		if (e.matches(CTL)) boxes.push({ kind: "ctl", el: e, rect: R(e), name: `control ${desc(e)} "${label(e)}"` });
 	}
@@ -201,9 +202,10 @@ function pageAudit(frame, cfg) {
 			if (clips && e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && !e.hasAttribute("data-scroll")) bad("M3", `${b.name} is cut off (${e.scrollWidth}x${e.scrollHeight} in ${e.clientWidth}x${e.clientHeight})`);
 			const p = boxedAncestor(e);
 			if (p && !layered(e)) {
-				const c = R(p);
-				const over = Math.max(c.l - r.l, c.t - r.t, r.r - c.r, r.b - c.b);
-				if (over > 1) bad("M3", `${b.name} ${where(r)} spills out of ${desc(p)} ${where(c)} by ${rnd(over)} px`);
+				// Compare the visible part (b.v), not the raw rect: a half-scrolled chip in a data-scroll row is cut by design, not spilling.
+				const c = R(p), vv = b.v;
+				const over = Math.max(c.l - vv.l, c.t - vv.t, vv.r - c.r, vv.b - c.b);
+				if (over > 1) bad("M3", `${b.name} ${where(vv)} spills out of ${desc(p)} ${where(c)} by ${rnd(over)} px`);
 			}
 		}
 	}
@@ -215,7 +217,7 @@ function pageAudit(frame, cfg) {
 		rules.M4.checked++;
 		const px = fontPx(b.el);
 		minPx = Math.min(minPx, px);
-		textFacts.push({ text: label(b.el), px: rnd(px), rect: where(b.rect) });
+		textFacts.push({ text: b.text, px: rnd(px), rect: where(b.rect) });
 		if (px < 15.95) bad("M4", `${b.name} is ${rnd(px)} px (16 px needed) ${where(b.rect)}`);
 	}
 	// M5 tap targets ---------------------------------------------------------------------------------------------------------------
@@ -242,7 +244,8 @@ function pageAudit(frame, cfg) {
 	// M2 off-centre ---------------------------------------------------------------------------------------------------------------
 	const centred = [...new Set([...ctls.map((c) => c.el), ...all.filter((e) => e.hasAttribute("data-center"))])];
 	for (const c of centred) {
-		const mine = boxes.filter((b) => b.kind !== "ctl" && c.contains(b.el) && b.el !== c && (!c.matches(CTL) || (b.el.parentElement && b.el.parentElement.closest(CTL)) === c));
+		// The control's content: its own bare text (b.el === c) and everything inside it that no inner control owns.
+		const mine = boxes.filter((b) => b.kind !== "ctl" && c.contains(b.el) && (b.el === c || !c.matches(CTL) || (b.el.parentElement && b.el.parentElement.closest(CTL)) === c));
 		if (!mine.length) continue;
 		const cs = getComputedStyle(c), dc = c.getAttribute("data-center");
 		const wantX = dc === "" || dc === "x" || dc === "xy" || (dc === null && (["center", "space-around", "space-evenly"].includes(cs.justifyContent) || cs.textAlign === "center"));
@@ -483,8 +486,22 @@ function die(msg, code = 2) {
 	process.exit(code);
 }
 
+// An out folder belongs to one page and one owner: a marker file records them. Writing into a folder that belongs to another page or another
+// owner is refused (exit 2), so two operators can never overwrite each other's PNGs and audits. --force takes the folder over.
+function claimOutDir(outDir, file, owner, force) {
+	const marker = path.join(outDir, ".mockjudge.json");
+	const mine = { page: path.relative(process.cwd(), file).split(path.sep).join("/"), owner };
+	if (existsSync(marker) && !force) {
+		let m = {};
+		try { m = JSON.parse(readFileSync(marker, "utf8")); } catch (_) {}
+		if (m.page !== mine.page || (m.owner || "") !== owner) die(`${outDir} belongs to ${m.page || "another run"}${m.owner ? " (owner " + m.owner + ")" : ""}, not to ${mine.page}${owner ? " (owner " + owner + ")" : ""}: nothing was written. Use --out <your own folder>, give each operator its own --owner, or --force to take the folder over.`);
+	}
+	mkdirSync(outDir, { recursive: true });
+	writeFileSync(marker, JSON.stringify(mine));
+}
+
 function parseArgs(argv) {
-	const a = { file: null, out: null, only: null, frames: null, gapScale: null, viewport: null, chrome: null, png: true, list: false, failUnknown: false, failWarn: false };
+	const a = { file: null, out: null, only: null, frames: null, gapScale: null, viewport: null, chrome: null, png: true, list: false, failUnknown: false, failWarn: false, owner: "", force: false };
 	for (let i = 0; i < argv.length; i++) {
 		const v = argv[i];
 		const next = () => (i + 1 < argv.length ? argv[++i] : die(`${v} needs a value`));
@@ -498,6 +515,8 @@ function parseArgs(argv) {
 		else if (v === "--list") a.list = true;
 		else if (v === "--fail-unknown") a.failUnknown = true;
 		else if (v === "--fail-warn") a.failWarn = true;
+		else if (v === "--owner") a.owner = next();
+		else if (v === "--force") a.force = true;
 		else if (v.startsWith("--")) die(`unknown option ${v}`);
 		else if (!a.file) a.file = v;
 		else die(`unexpected argument ${v}`);
@@ -515,7 +534,11 @@ function probeExpr() {
 	const o = { adapter: "page", frames: [] };
 	const txt = (e) => (e ? e.textContent.replace(/\\s+/g, " ").trim() : "");
 	const df = [...document.querySelectorAll("[data-frame]")];
-	if (df.length) {
+	// A page with a STATEFUL adapter (window-family: surface x device x state; board-games: both turn states) keeps its adapter even when data-frame
+	// is present, because data-frame cannot express those states. Static adapters (art-and-content, followups) yield to data-frame.
+	const stateful = (typeof S !== "undefined" && typeof D !== "undefined" && typeof render === "function" && typeof surf !== "undefined" && !!document.getElementById("stage")) || (!!document.getElementById("turnBtn") && !!document.querySelector(".wrap > .dev"));
+	if (df.length && stateful) o.dfIgnored = df.length;
+	if (df.length && !stateful) {
 		o.adapter = "data-frame";
 		o.frames = df.map((e, i) => ({ name: e.getAttribute("data-frame") || "frame" + i, locate: "document.querySelectorAll('[data-frame]')[" + i + "]" }));
 		return o;
@@ -555,11 +578,12 @@ async function main() {
 	if (!process.versions.node || Number(process.versions.node.split(".")[0]) < 22 || typeof WebSocket === "undefined") die("Node 22 or newer with the global WebSocket is needed (this is " + process.version + ")");
 	const file = path.resolve(args.file);
 	if (!existsSync(file)) die("no such page: " + file);
+	const name = slug(path.basename(file, path.extname(file)));
+	const owner = args.owner || process.env.MOCKJUDGE_OWNER || "";
+	const outDir = path.resolve(args.out || path.join(HERE, "out", owner ? name + "-" + slug(owner) : name));
+	claimOutDir(outDir, file, owner, args.force);
 	const chromePath = args.chrome || process.env.CHROME_PATH || DEFAULT_CHROME;
 	if (!existsSync(chromePath)) die(`Chrome not found at ${chromePath}. Install Chrome, or pass --chrome <path to chrome.exe>, or set CHROME_PATH. Nothing was audited.`);
-	const name = slug(path.basename(file, path.extname(file)));
-	const outDir = path.resolve(args.out || path.join(HERE, "out", name));
-	mkdirSync(outDir, { recursive: true });
 	const html = readFileSync(file, "utf8");
 	const metaScale = html.match(/<meta\s+name=["']mockjudge-gap-scale["']\s+content=["']([^"']+)["']/i);
 	const gapScale = args.gapScale || (metaScale ? metaScale[1].split(",").map(Number) : [4, 8, 12, 16, 24]);
@@ -692,10 +716,17 @@ async function main() {
 	// Exemptions the mockup chose (marks that switch a check off), counted over frames, and the warnings they raise.
 	const exMap = new Map(), warnMap = new Map();
 	for (const r of results) {
+		// Identical marks (same mark, element description, text and value) are ONE row: `elements` is the most of them in a single frame,
+		// `frames` the number of frames that carry the mark (24 hidden .hit boxes in 4 frames is one row, not 96 lines).
+		const local = new Map();
 		for (const x of r.exemptions) {
 			const key = [x.attr, x.element, x.text, x.value].join("|");
-			const e = exMap.get(key) || { ...x, frames: 0 };
+			local.set(key, { x, n: (local.get(key) ? local.get(key).n : 0) + 1 });
+		}
+		for (const [key, { x, n }] of local) {
+			const e = exMap.get(key) || { ...x, frames: 0, elements: 0 };
 			e.frames++;
+			e.elements = Math.max(e.elements, n);
 			exMap.set(key, e);
 		}
 		for (const w of r.warnings) warnMap.set(w, (warnMap.get(w) || 0) + 1);
@@ -703,6 +734,7 @@ async function main() {
 	const exemptions = [...exMap.values()];
 	const skipEls = new Set(exemptions.filter((x) => x.attr === "data-skip").map((x) => x.element + "|" + x.text));
 	if (skipEls.size > 5) warnMap.set(`the mockup uses data-skip on ${skipEls.size} different elements (more than 5): check each one is an annotation, not UI`, results.length);
+	if (probe.dfIgnored) warnMap.set(`data-frame on ${probe.dfIgnored} element(s) is ignored: the ${probe.adapter} adapter drives this page's states (surfaces, devices, turns), which data-frame cannot express`, results.length);
 	for (const f of fontBad) warnMap.set(`font "${f}" failed to load: the measurements use a fallback font`, results.length);
 	const warnings = [...warnMap.entries()].map(([msg, frames]) => ({ msg, frames }));
 	const json = { page: path.relative(process.cwd(), file).replace(/\\/g, "/"), adapter: probe.adapter, chrome: version.product, gapScale, fonts: fontNote, exemptions, warnings, pageErrors: [...new Set(pageErrors)], summary: { frames: results.length, fail: failed.length, unknown: unknown.length, pass: results.length - failed.length - unknown.length }, rules: RULES, frames: results.map((r) => ({ ...r, status: frameStatus(r) })) };
@@ -720,12 +752,12 @@ async function main() {
 	L.push("## Exemptions", "");
 	if (!exemptions.length && !warnings.length) L.push("None: the page uses no mark that switches a check off.", "");
 	else {
-		L.push("Marks in the mockup that switch a check off or lower it (the page chose them; the audit lists them so none is silent):", "", "| Mark | Element | Text | Value | Frames |", "| --- | --- | --- | --- | --- |");
-		for (const x of exemptions.slice(0, 60)) L.push(`| ${x.attr} | ${x.element} | ${x.text.replace(/\|/g, "/")} | ${x.value} | ${x.frames} |`);
-		if (exemptions.length > 60) L.push(`| ... | ${exemptions.length - 60} more in audit.json | | | |`);
+		L.push("Marks in the mockup that switch a check off or lower it (the page chose them; the audit lists them so none is silent):", "", "| Mark | Element | Text | Value | Elements per frame | Frames |", "| --- | --- | --- | --- | --- | --- |");
+		for (const x of exemptions.slice(0, 60)) L.push(`| ${x.attr} | ${x.element} | ${x.text.replace(/\|/g, "/")} | ${x.value} | ${x.elements} | ${x.frames} |`);
+		if (exemptions.length > 60) L.push(`| ... | ${exemptions.length - 60} more rows in audit.json | | | | |`);
 		const counts = {};
 		for (const x of exemptions) counts[x.attr] = (counts[x.attr] || 0) + 1;
-		L.push("", "Count by mark: " + (Object.entries(counts).map(([a, n]) => `${a} ${n}`).join(", ") || "none") + ".", "");
+		L.push("", "Distinct marks by kind (identical ones are one row): " + (Object.entries(counts).map(([a, n]) => `${a} ${n}`).join(", ") || "none") + ".", "");
 		for (const w of warnings) L.push(`- **WARN** ${w.msg} (${w.frames} frame${w.frames === 1 ? "" : "s"})`);
 		L.push("");
 	}

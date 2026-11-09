@@ -87,3 +87,22 @@ Outstanding items now: 1 (lean agent) is built, its measurement is open (see abo
 **Lean agent measured:** one real `mockjudge` judgment: **17.8k tokens, 6.2 s** (against 76.1k for `general-purpose`), about 107k per frame at 6 judgments and 53k at 3. The 15k target is missed by 2.8k. Cost table in `judge-v2.md`.
 
 Left for Backlog (review Minors not done): text in `svg`, input values and `background-clip:text` is not measured by M4/M6; make the spec gate the script behaviour (run `plant.mjs` from `scripts/check.sh`, or have the spec exercise a mutation); test the signal cleanup on Windows from a terminal; arcade-rubric calibration (already listed).
+
+## Operator fixes (from the four judging runs, `docs/reviews/ui-*-judge-v2.md`)
+
+| Tool bug | Fix | Probe |
+| --- | --- | --- |
+| `aggregate.mjs` confirmed a defect at a fixed 4 votes | strict majority of the judgments on the line, floor(n/2)+1 (2 of 3, 4 of 6) | `selftest.mjs` (3 of 3, 2 of 3, 1 of 3, 6-judgment cases) |
+| `brief.mjs`: one anchor per run, no note, always 6 prompts | repeatable `--anchor image[=lines]`, `--note`/`--note-file`, `--mode 3\|6`, prints the real prompt count, `tasks-<frame>.json` numbers waves of at most 8 | `selftest.mjs` (2 anchors, note, 3 and 6 prompts, one wave) |
+| `sample.mjs` picked tied frames by file order or by size | the binding layout 750x381 of every surface is always sampled; ties go by device class then name; a clean mockup is not sampled by file order | `selftest.mjs` (9 tied frames, deterministic) |
+| M2 ignored a control's own bare text; text either side of an icon merged into one box that overlaps it | one text box per text node; a control's own text counts in M2 | `good.html` frame `good-controls` (`c-bare`, `c-both`); the c65745f script fails it with M1 and M2 findings |
+| M3 compared a half-scrolled chip's raw rect with the panel | the spill check uses the visible part | `good-controls` (`c-chips`); the old script reports "spills out of div#c-panel by 9.6 px" |
+| a CSS sprite needs `data-icon` | documented (README, `judge-v2.md`); `c-sprite` shows it counted | `good-controls` (`c-sprite`) |
+| `data-frame` made the stateful adapter drop turn states | stateful adapters (window-family, board-games) keep their adapter and WARN that `data-frame` is ignored; static adapters yield to `data-frame` | `plant.mjs` behaviour probe on `fixtures/adapter-with-data-frame.html` (4 frames, not 2) |
+| 88 exemption lines for 24 `.hit.off` boxes | identical exemptions are one row with "elements per frame" and "frames" | the same fixture (6 `.hit` x 4 frames = 1 row) |
+| one operator overwrote another's out folder | `.mockjudge.json` marks page and `--owner`; another page or owner is refused (exit 2), `--force` to take over; default folder `out/<page>-<owner>/` | `selftest.mjs` and `plant.mjs` (a foreign folder is refused, its file kept) |
+| notes | `judge-v2.md`: M7 with a UI scale (snap per window), false judge evidence (the PO samples the boxes), concurrency waves of 7 to 10 | none (text) |
+
+`plant.mjs` no longer wipes `<out>/judge` (a run in progress). Spec 196 checks (it runs `selftest.mjs`, 18 checks, no browser, 0.4 s).
+
+Left for Backlog: per-line anchors in `checklist.json` (so the anchors are chosen once per kind); a runner script that launches the judge waves itself (needs a logged-in `claude` CLI: not available in the desktop app session); the earlier four.

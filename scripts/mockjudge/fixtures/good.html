@@ -8,6 +8,7 @@
   Two frames, both written to pass the audit rules M1 to M8 with the gap scale 4/8/12/16/24:
     good       a 750x381 hangout window (title tab, close X, three quest rows with a drawn icon, a count and a chunky Go button).
     good-game  a 750x381 game view with a lit screen (data-screen) and a field (data-field) for M8.
+    good-controls  probes for tool bugs the judge-v2 operators found (bare control text, words either side of an icon, a data-icon sprite, a half-scrolled chip).
   Nothing here loads from the network (system fonts only), so the render is the same on every run.
   The ids (q1-go, q2-go, q3-go, q1-icon, q1-count, q1-title, q1-note, q1-row, g-screen) are the hooks scripts/mockjudge/plant.mjs plants one defect on.
 -->
@@ -32,6 +33,11 @@ body{margin:0;background:#0b0714;font-family:Arial,Helvetica,sans-serif;font-wei
  background:linear-gradient(180deg,#7a4fd0,#6a3fc0 55%,#4f2d9c);box-shadow:0 4px 0 #2a1860,inset 0 2px 0 rgba(255,255,255,.4)}
 .btn:before{content:"";position:absolute;left:6px;right:6px;top:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.35)}
 .btn svg,.x svg,.tile svg,.count svg{display:block;flex:none}
+.sprite{display:block;width:24px;height:24px;flex:none;border:2px solid #150d26;border-radius:6px;background:linear-gradient(135deg,#ffc93c,#d9a21c)}
+.cprobe{position:absolute;width:150px;height:48px}
+.panel{position:absolute;left:20px;top:140px;width:300px;height:60px;padding:8px;border:2px solid #4a3786;border-radius:12px;background:#271a47}
+.chips{display:flex;gap:8px;width:100%;overflow:hidden}
+.chip{flex:none;padding:0 8px;font-size:16px;line-height:44px;white-space:nowrap;color:#fff}
 /* the game frame */
 .screen{position:absolute;left:25px;top:15px;width:700px;height:351px;background:#15123a;border:3px solid #2ee6f5;box-shadow:0 0 0 3px #0d0b22}
 .strip{position:absolute;left:0;top:0;right:0;height:40px;display:flex;align-items:center;gap:16px;padding:0 12px;background:#0d0b22;color:#fff4dc;font-size:20px;border-bottom:3px solid #2ee6f5}
@@ -72,6 +78,16 @@ body{margin:0;background:#0b0714;font-family:Arial,Helvetica,sans-serif;font-wei
   <div class="field" id="g-field" data-field><span>Field</span></div>
   <button class="btn leave" id="g-leave" data-tap><span>Leave</span></button>
  </div>
+</div>
+<div class="frame" data-frame="good-controls">
+ <!-- Probes for tool bugs found by the operators of judge v2: each control or row below FALSE-FAILED under the old audit and must pass:
+      bare-text (a control's own words beside an icon, no span: M2 must count the words), both-sides (words on both sides of an icon: no merged box
+      that overlaps it, M1), sprite (a CSS sprite with data-icon beside a word: M2 must count it), chips (a half-scrolled chip in a data-scroll row:
+      M3 must compare its visible part, not its raw rect, with the panel). -->
+ <button class="btn cprobe" id="c-bare" data-tap style="left:20px;top:20px"><svg width="20" height="20" viewBox="0 0 20 20"><polygon points="4,2 17,10 4,18" fill="#fff" stroke="#150d26" stroke-width="2" stroke-linejoin="round"/></svg>Go</button>
+ <button class="btn cprobe" id="c-both" data-tap style="left:200px;top:20px">Go<svg width="20" height="20" viewBox="0 0 20 20"><polygon points="4,2 17,10 4,18" fill="#fff" stroke="#150d26" stroke-width="2" stroke-linejoin="round"/></svg>now</button>
+ <button class="btn cprobe" id="c-sprite" data-tap style="left:380px;top:20px"><i class="sprite" data-icon></i><span>Coins</span></button>
+ <div class="panel" id="c-panel"><div class="chips" id="c-chips" data-scroll><span class="chip">Common</span><span class="chip">Rare</span><span class="chip">Epic</span><span class="chip">Legendary</span><span class="chip">Perks</span></div></div>
 </div>
 </body>
 </html>

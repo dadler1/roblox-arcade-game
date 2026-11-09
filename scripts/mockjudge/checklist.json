@@ -8,7 +8,7 @@
  },
  "defectCap": 7,
  "passScore": 6,
- "defectVotes": 4,
+ "defectVotes": "strict majority of the judgments present on a line: floor(n / 2) + 1 (4 of 6, 2 of 3)",
  "judges": 3,
  "anchors": {
   "window": "docs/ui/references/top-game-3.png",

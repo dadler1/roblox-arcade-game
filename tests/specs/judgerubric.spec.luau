@@ -4,6 +4,7 @@
 
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
+local process = require("@lune/process")
 
 local RUBRICS = {
 	{ name = "hangout", file = "docs/product/hangout-ui-rubric.md", prefix = "H", count = 12 },
@@ -116,6 +117,8 @@ return function(t)
 				"scripts/mockjudge/aggregate.mjs",
 				"scripts/mockjudge/README.md",
 				"scripts/mockjudge/sample.mjs",
+				"scripts/mockjudge/selftest.mjs",
+				"scripts/mockjudge/fixtures/adapter-with-data-frame.html",
 				".claude/agents/mockjudge.md",
 				"scripts/mockjudge/anchors/README.md",
 				"scripts/mockjudge/anchors/arcade-snake-750x381.png",
@@ -146,5 +149,14 @@ return function(t)
 		end
 		local cal = read("docs/reviews/judge-v2-calibration.md")
 		t.check("the calibration record has a caught/missed table", string.find(cal, "CAUGHT", 1, true) ~= nil and string.find(cal, "false", 1, true) ~= nil)
+	end)
+
+	-- the browserless self-test of the judge tooling (aggregate majority, brief anchors and note, sample ties, out folder ownership)
+	t.test("selftest.mjs passes (no browser)", function()
+		local ok, res = pcall(process.exec, "node", { "scripts/mockjudge/selftest.mjs" })
+		t.check("node ran the self-test", ok)
+		if ok then
+			t.check("the self-test passed: " .. string.sub(res.stdout .. res.stderr, 1, 300), res.ok)
+		end
 	end)
 end

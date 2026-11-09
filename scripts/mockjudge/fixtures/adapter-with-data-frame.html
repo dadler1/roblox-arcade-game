@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mockjudge fixture: a stateful adapter page that also carries data-frame</title>
+<!--
+  Probe for plant.mjs. The page is shaped like the board-game mockup (a #turnBtn and .wrap > .dev frames), so the stateful `board-games` adapter applies and
+  must give 2 frames x 2 turn states = 4 frames even though the .wrap elements also carry data-frame (data-frame must not drop the turn states). It also
+  carries six hidden .hit boxes per frame: identical exemptions must be ONE row in the audit, not six or twenty-four lines.
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#0b0714;color:#f4efff;font:700 16px Arial,Helvetica,sans-serif}
+.row{display:flex;gap:16px;margin:8px 0}
+.cell{display:flex;flex-direction:column;gap:4px}
+.wrap{position:relative;width:200px;height:100px}
+.dev{position:relative;width:200px;height:100px;background:#271a47;border:2px solid #4a3786}
+.hit{position:absolute;width:44px;height:44px}
+.hit.off{display:none}
+button{font:inherit;min-height:44px;padding:0 12px}
+</style>
+</head>
+<body>
+<button id="turnBtn" data-tap>Turn: yours</button>
+<h2>Mini on four devices</h2>
+<div class="row">
+ <div class="cell"><div class="cap">phone landscape (zoom 1)</div><div class="wrap" data-frame="mini-a"><div class="dev a"><span style="position:absolute;left:8px;top:8px">A board</span><i class="hit off" style="left:0;top:0"></i><i class="hit off" style="left:10px;top:0"></i><i class="hit off" style="left:20px;top:0"></i><i class="hit off" style="left:30px;top:0"></i><i class="hit off" style="left:40px;top:0"></i><i class="hit off" style="left:50px;top:0"></i></div></div></div>
+ <div class="cell"><div class="cap">phone portrait (zoom 1)</div><div class="wrap" data-frame="mini-b"><div class="dev a"><span style="position:absolute;left:8px;top:8px">B board</span><i class="hit off" style="left:0;top:0"></i><i class="hit off" style="left:10px;top:0"></i><i class="hit off" style="left:20px;top:0"></i><i class="hit off" style="left:30px;top:0"></i><i class="hit off" style="left:40px;top:0"></i><i class="hit off" style="left:50px;top:0"></i></div></div></div>
+</div>
+<script>
+document.getElementById('turnBtn').addEventListener('click', function () {
+  this.textContent = this.textContent.includes('yours') ? "Turn: Sam's" : 'Turn: yours';
+});
+</script>
+</body>
+</html>
