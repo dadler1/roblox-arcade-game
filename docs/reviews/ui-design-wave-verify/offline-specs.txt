@@ -1,0 +1,75 @@
+== windowlayout
+PASS windowlayout.spec.luau (1144 checks)
+
+1144 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: windowlayout 0.1s
+== menulayout
+PASS stylemenulayout.spec.luau (130 checks)
+
+199 checks, 0 failed, 2 spec files
+suite 0.0s; slowest: menulayout 0.0s, stylemenulayout 0.0s
+== quests
+PASS quests.spec.luau (1217 checks)
+
+1217 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: quests 0.1s
+== drawnicons
+PASS drawnicons.spec.luau (92 checks)
+
+92 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: drawnicons 0.0s
+== wheellayout
+PASS wheellayout.spec.luau (728 checks)
+
+728 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: wheellayout 0.0s
+== stylemenulayout
+PASS stylemenulayout.spec.luau (130 checks)
+
+130 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: stylemenulayout 0.0s
+== listsnap
+PASS listsnap.spec.luau (515 checks)
+
+515 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: listsnap 0.0s
+== tablelayout
+PASS tablelayout.spec.luau (851 checks)
+
+851 checks, 0 failed, 1 spec files
+suite 0.4s; slowest: tablelayout 0.4s
+== gamelayout
+PASS gamelayout.spec.luau (16044 checks)
+
+16044 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: gamelayout 0.1s
+== arcadelayout
+PASS arcadelayout.spec.luau (2556 checks)
+
+2556 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: arcadelayout 0.0s
+== arcadescreens
+PASS arcadescreens.spec.luau (619 checks)
+
+619 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: arcadescreens 0.1s
+== replaycontract
+PASS replaycontract.spec.luau (77 checks)
+
+77 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: replaycontract 0.0s
+== arcadescore
+PASS arcadescore3d.spec.luau (99 checks)
+
+368 checks, 0 failed, 2 spec files
+suite 4.8s; slowest: arcadescore3d 2.9s, arcadescore 1.8s
+== arcadescore3d
+PASS arcadescore3d.spec.luau (99 checks)
+
+99 checks, 0 failed, 1 spec files
+suite 2.0s; slowest: arcadescore3d 2.0s
+== judgerubric
+PASS judgerubric.spec.luau (196 checks)
+
+196 checks, 0 failed, 1 spec files
+suite 0.4s; slowest: judgerubric 0.4s
