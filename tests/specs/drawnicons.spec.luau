@@ -42,6 +42,36 @@ return function(t)
 		t.check("Icons." .. name .. " is the drawn " .. kind, entry == kind)
 		t.check("the drawn kind " .. kind .. " of Icons." .. name .. " exists", seen[kind] == true)
 	end
+	-- V3 (verifier, R-0037): How to Play's More games and Back to top buttons carry the drawn down and up arrows. "down" had no entry in
+	-- Icons.luau, so UI.icon fell back to the help glyph (an emoji "?"), and "up" was the emoji "⏫". Every icon name a screen asks for
+	-- must exist in Icons (a missing name falls back silently to the help glyph), and these two must be drawn.
+	for name, kind in { up = "up", down = "down" } do
+		local entry = icons:match("\n\t" .. name .. ' = { drawn = "(%w+)"')
+		t.check("Icons." .. name .. " is the drawn " .. kind, entry == kind)
+		t.check("the drawn kind " .. kind .. " of Icons." .. name .. " exists", seen[kind] == true)
+	end
+	local menus = fs.readFile("src/client/Menus.luau")
+	t.check("More games asks for the down icon", menus:find('moreButton("More", "down", "More games"', 1, true) ~= nil)
+	t.check("Back to top asks for the up icon", menus:find('moreButton("BackToTop", "up", "Back to top"', 1, true) ~= nil)
+	t.check("the More buttons carry a word as well as the icon", menus:find("icon = icon,\n\t\t\ttext = text,", 1, true) ~= nil)
+	local clientFiles = {}
+	for _, file in fs.readDir("src/client") do
+		if string.sub(file, -4) == ".lua" or string.sub(file, -6) == ".luau" then
+			table.insert(clientFiles, file)
+		end
+	end
+	for _, file in clientFiles do
+		local text = fs.readFile("src/client/" .. file)
+		for name in string.gmatch(text, '[%s{,]icon = "([%w_]+)"') do
+			t.check(
+				file .. " asks for the icon " .. name .. ", which Icons.luau has",
+				icons:find("\n\t" .. name .. " = {", 1, true) ~= nil or seen[name] == true
+			)
+		end
+		for name in string.gmatch(text, 'UI%.icon%("([%w_]+)"') do
+			t.check(file .. " asks UI.icon for " .. name .. ", which Icons.luau has", icons:find("\n\t" .. name .. " = {", 1, true) ~= nil)
+		end
+	end
 	local Config = t.load("src/shared/Config.luau")
 	for _, goal in Config.Quests.Goals or Config.Quests.Pool or {} do
 		if goal.icon == "play" or goal.icon == "star" or goal.icon == "trophy" then

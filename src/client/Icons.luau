@@ -20,7 +20,8 @@ return {
 	close = { glyph = "X", id = nil }, -- a letter: no Roblox font draws ✕ (blank in Fredoka, a box in Gotham)
 	play = { drawn = "play", color = "Text" },
 	arrow = { glyph = "⏩", id = nil },
-	up = { glyph = "⏫", id = nil },
+	up = { drawn = "up", color = "Text" }, -- How to Play's Back to top (drawn: the glyph was an emoji; verifier V3)
+	down = { drawn = "down", color = "Text" }, -- How to Play's More games (it had no entry and fell back to the help glyph)
 	sound = { glyph = "🔊", id = nil },
 	help = { glyph = "❓", id = nil },
 	flag = { glyph = "🏁", id = nil },
