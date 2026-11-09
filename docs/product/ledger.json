@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 42,
+  "nextId": 43,
   "requirements": [
     {
       "id": "R-0001",
@@ -1175,6 +1175,35 @@
       "supporting": [],
       "evidence": [],
       "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T8 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). Belongs to R-0033 (arcade retro). UI-37 decided by Daniel 2026-11-07: accept the tablet cells, fill the phone bands. His own look at the arcade screens is still pending."
+    },
+    {
+      "id": "R-0042",
+      "date": "2026-11-08",
+      "words": "the judge being unreliable seems like a serious issue. How do we improve the judge's ability to assess data? | okay, let's try it your way",
+      "verbatim": true,
+      "source": "chat 2026-11-08 (proposal: split measured lines to a script, judge perceptual lines pairwise against anchors with a calibration suite)",
+      "lane": "process",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Measured rubric lines are checked by a script, not by a model: one command exports every frame of an HTML mockup (all surfaces, devices and states) as a 1:1 PNG and writes a pass/fail audit of overlap, off-centre, clipped, text under 16 px, tap target under 44 px, contrast under 4.5:1, gaps off the scale and screen/field share from the browser's own layout numbers, exiting non-zero on any failure",
+          "check": "`node scripts/mockjudge/run.mjs docs/ui/<mockup>.html` on the four mockups in docs/ui and on the planted-defect page (it must fail the planted page and report each planted defect by name)"
+        },
+        {
+          "text": "Perceptual rubric lines are judged pairwise against anchor frames (the approved arcade mockup, the wheel reveal, the Thin Ice reference) by three independent judges in both orders, on yes/no checklist questions that quote pixel evidence, with the median as the score; the protocol is written down and every line of both rubrics is tagged M (script) or J (judged)",
+          "check": "docs/product/judge-v2.md exists; a Lune spec asserts every line of docs/product/hangout-ui-rubric.md and docs/product/arcade-retro-rubric.md is tagged M or J and every M line names a script rule (`lune run tests/run judgerubric`)"
+        },
+        {
+          "text": "The judge protocol is calibrated: from a known-good frame the suite makes variants each with one planted defect (an overlap, an icon 6 px off-centre, 12 px text, a 36 px tap target, a flat button, a button with no label) and the protocol catches every planted defect and does not fail the good frame; the numbers are recorded",
+          "check": "docs/reviews/judge-v2-calibration.md with caught/missed per planted defect, false-fail on the good frame and the judge count; re-runnable with the command in docs/product/judge-v2.md"
+        }
+      ],
+      "tickets": [
+        "ui-judge-v2"
+      ],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Research: pairwise comparison beats absolute scoring for vision judges, position bias needs swapped order and hidden anchors, and no benchmark shows reliable pixel measurement (MLLM-as-a-Judge, WebDevJudge, Looks Right Works Right). No plugin installed. Node 24 is available (built-in WebSocket) so the script drives headless Chrome through the DevTools protocol with no dependency; Python has no Pillow or Playwright. Applied to the four design mockups (ui-window-family, ui-art-and-content, ui-board-games-arcade-family, ui-arcade-followups) by the PO after the build."
     }
   ],
   "tickets": {
@@ -1430,6 +1459,13 @@
         "R-0036"
       ],
       "notes": "Four verifier findings F1 to F4 of UI wave 1 (a386ade). Re-verify R-0035 and R-0036 after it."
+    },
+    "ui-judge-v2": {
+      "pack": "docs/cards/ui-judge-v2.md",
+      "requirements": [
+        "R-0042"
+      ],
+      "notes": "Judge v2: measured lines by script, perceptual lines pairwise against anchors, calibration suite. Process lane, no Studio."
     }
   }
 }
