@@ -1439,7 +1439,7 @@ local function howToPlayTile(parent: Instance, guide: any, order: number, L: any
 		}),
 	})
 	local align = if L.stacked then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-	-- HowToPlayUI.NameLines: the name wraps to two lines where it must (the words column is 80 px on a 160 px tile)
+	-- the name wraps to HowToPlayUI.NameLines lines where it must (the words column is 80 px on a 160 px tile) and is cut after that
 	UI.make("TextLabel", {
 		Name = "GameName",
 		LayoutOrder = 1,
@@ -1451,10 +1451,14 @@ local function howToPlayTile(parent: Instance, guide: any, order: number, L: any
 		TextSize = H.TextSize,
 		TextColor3 = UI.Colors.White,
 		TextWrapped = true,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = align,
 		Active = false,
 		Parent = words,
-	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 1.5 }) })
+	}, {
+		UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 1.5 }),
+		UI.make("UISizeConstraint", { MaxSize = Vector2.new(math.huge, H.NameLines * (H.TextSize + 2)) }),
+	})
 	UI.make("TextLabel", {
 		Name = "Players",
 		LayoutOrder = 2,

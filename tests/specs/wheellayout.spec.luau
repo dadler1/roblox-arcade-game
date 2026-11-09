@@ -350,8 +350,36 @@ return function(t)
 		local count = select(2, menu:gsub("listWheel%(", ""))
 		t.equal("the list draws its three layouts through listWheel (1 definition and 3 calls)", count, 4)
 		t.check("the old flat pie call is gone from the list", menu:find("rimWidth = 0.06 })", 1, true) == nil)
-		t.check("the hub and the sheen are drawn", menu:find('Name = "Hub"', 1, true) ~= nil and menu:find('Name = "Sheen"', 1, true) ~= nil)
-		t.check("the wide list is the full reveal wheel", menu:find("WheelLayout.fullWheel(size)", 1, true) ~= nil)
-		t.check("the short cabinet builds no chip row", menu:find("no chip row here", 1, true) ~= nil)
+		-- the list wheel's own function (the reveal wheel has a hub too, so the whole file proves nothing)
+		local from = menu:find("local function listWheel(", 1, true)
+		local to = menu:find("-- The plate ---", 1, true)
+		local listWheel = if from and to then menu:sub(from, to) else ""
+		t.check(
+			"the list wheel draws a hub, a sheen and the rim in the tier colour",
+			listWheel:find('Name = "Hub"', 1, true) ~= nil
+				and listWheel:find('Name = "Sheen"', 1, true) ~= nil
+				and listWheel:find("rim = TIER_TRIM[tier]", 1, true) ~= nil
+		)
+		t.check("the wide list is the full reveal wheel", listWheel:find("WheelLayout.fullWheel(size)", 1, true) ~= nil)
+		-- the tiers: blue, purple, gold, one each (the mockup's cabinet edge)
+		t.check(
+			"the tier trims are cyan, purple and gold",
+			menu:find("local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent }", 1, true) ~= nil
+		)
+		-- the cabinets: the chip row is built on narrow and wide and not on short; every cabinet keeps its Odds button
+		local shortFrom = menu:find('if mode == "short" then', 1, true)
+		local narrowFrom = menu:find('elseif mode == "narrow" then', shortFrom or 1, true)
+		local wideFrom = menu:find("local pieRow", narrowFrom or 1, true)
+		local shortBranch = if shortFrom and narrowFrom then menu:sub(shortFrom, narrowFrom) else ""
+		local narrowBranch = if narrowFrom and wideFrom then menu:sub(narrowFrom, wideFrom) else ""
+		t.check("the short cabinet does not build the chip row", shortBranch ~= "" and shortBranch:find("buildChips(", 1, true) == nil)
+		t.check("the narrow cabinet builds the chip row", narrowBranch:find("buildChips(", 1, true) ~= nil)
+		t.check("the wide cabinet builds the chip row", wideFrom ~= nil and menu:find("buildChips(cab)", wideFrom, true) ~= nil)
+		t.check(
+			"every cabinet has an Odds button that opens the odds",
+			menu:find('text = "Odds",', 1, true) ~= nil
+				and menu:find("host.openPrizes(wheel)", 1, true) ~= nil
+				and menu:find('odds.Name = "Odds" .. wheel.id', 1, true) ~= nil
+		)
 	end
 end

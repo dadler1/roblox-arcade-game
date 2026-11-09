@@ -88,6 +88,13 @@ return function(t)
 	t.check("How to Play lays out through ListSnap.howToPlay", menus:find("ListSnap.howToPlay(", 1, true) ~= nil)
 	t.check("the Snack Bar's viewport comes from ListSnap.viewport", menus:find("ListSnap.viewport(", 1, true) ~= nil)
 	t.check("lists settle through ListSnap.snap", menus:find("ListSnap.snap(", 1, true) ~= nil)
+	local settle = fs.readFile("src/client/ListSettle.luau")
+	t.check(
+		"the settle asks the mouse directly and clears touches on focus loss (no counter that can stick)",
+		settle:find("GetMouseButtonsPressed()", 1, true) ~= nil
+			and settle:find("WindowFocusReleased", 1, true) ~= nil
+			and settle:find("held += 1", 1, true) == nil
+	)
 	local mog = fs.readFile("src/client/Mog.luau")
 	t.check("Aura Battles settles through ListSnap.snapToStarts", mog:find("ListSnap.snapToStarts(", 1, true) ~= nil)
 	t.check(

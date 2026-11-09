@@ -11,21 +11,36 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local ListSettle = {}
 
--- Fingers and the mouse button currently down anywhere: a list is never pulled from under them.
-local held = 0
-local function isPointer(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
-end
+-- Is a finger or the mouse button down anywhere? A list is never pulled from under it. The mouse is asked directly; touches are the
+-- ones seen to begin and not yet to end. A pointer released over a text box or a gui sink may never report its end, so an entry
+-- whose state is End is dropped, and every entry is dropped when the window loses focus.
+local touches: { [InputObject]: boolean } = {}
 UserInputService.InputBegan:Connect(function(input)
-	if isPointer(input) then
-		held += 1
+	if input.UserInputType == Enum.UserInputType.Touch then
+		touches[input] = true
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if isPointer(input) then
-		held = math.max(0, held - 1)
-	end
+	touches[input] = nil
 end)
+UserInputService.WindowFocusReleased:Connect(function()
+	touches = {}
+end)
+local function pointerDown(): boolean
+	for _, button in UserInputService:GetMouseButtonsPressed() do
+		if button.UserInputType == Enum.UserInputType.MouseButton1 then
+			return true
+		end
+	end
+	for input in touches do
+		if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+			touches[input] = nil
+		else
+			return true
+		end
+	end
+	return false
+end
 
 -- `target(offset, maxOffset)` returns the offset to settle on. Returns a function that settles now (used by the More button's scroll).
 function ListSettle.attach(scroller: ScrollingFrame, target: (number, number) -> number): () -> ()
@@ -54,7 +69,7 @@ function ListSettle.attach(scroller: ScrollingFrame, target: (number, number) ->
 		token += 1
 		local mine = token
 		task.delay(Config.UIKit.ListSnap.IdleSeconds, function()
-			if mine == token and held == 0 then
+			if mine == token and not pointerDown() then
 				settle()
 			end
 		end)

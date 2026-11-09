@@ -65,6 +65,7 @@ return function(t)
 		"tile names wrap (to two lines where needed) and grow the label",
 		nameLabel:find("TextWrapped = true", 1, true) ~= nil and nameLabel:find("AutomaticSize = Enum.AutomaticSize.Y", 1, true) ~= nil
 	)
+	t.check("the name is held to HowToPlayUI.NameLines lines", nameLabel:find("H.NameLines", 1, true) ~= nil and nameLabel:find("TextTruncate", 1, true) ~= nil)
 	t.check("tile text is 16 px", nameLabel:find("TextSize = H.TextSize", 1, true) ~= nil and menus:find("Text = guide.players,", 1, true) ~= nil)
 	t.check("the old text-only tile is gone", menus:find('Config.GameNames[guide.gameType] .. "\\n" .. guide.where', 1, true) == nil)
 end

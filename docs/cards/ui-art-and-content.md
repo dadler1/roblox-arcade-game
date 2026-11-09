@@ -11,7 +11,7 @@ Ticket T6 of 8 from `docs/reviews/ui-review-2026-11-07.md` (findings UI-14, UI-1
 | Id | Daniel's words (verbatim) | Acceptance criterion and its check |
 |---|---|---|
 | R-0039 | "T6: art and clearer content for How to Play, the wheel list, Prizes, Shop and Snack Bar (UI-14, 15, 19, 20, 21, 22, 28) \| Daniel: I'd like you to do a thorough UI/UX review of each screen in the game and compile a report of the quality of the game's UI from an artistic perspective. Identify overlapping elements, objects that aren't centered, and anything other criteria used to judge UI/UX and anything that's wrong and document them thoroughly. Then, let me approve the report before you go and make appropriate fixes." (ledger `verbatim: false`; Daniel approved the whole report 2026-11-07: "Approve all, ticket fixes") | Ledger criterion 1: "Each How to Play tile has the cabinet's art or icon, and the wheel list uses the reveal wheel's art at small size". Check: "ui-reviewer R10 cover-the-words test passes on How to Play; contact sheet". |
-| R-0039 | (same requirement) | Ledger criterion 2: "Lists snap to whole rows (Snack Bar, Aura Battles), the Style filter chips stay on one scrolling row, the Shop footer is under 12 words and its primary button is coral". Check: "audit shows no clipped row label; word count by Grep; ui-reviewer R4, R10 on 401x778 and 750x381". |
+| R-0039 | (same requirement) | Ledger criterion 2: "Lists snap to whole rows (Snack Bar, Aura Battles), the Style filter chips never scroll sideways (one row of six where it fits, else two rows of three; Daniel, 2026-11-08), the Shop footer is under 12 words and its primary button is coral". Check: "audit shows no clipped row label; word count by Grep; ui-reviewer R4, R10 on 401x778 and 750x381". |
 
 ## Preferences and lessons applied
 Brief slice (`docs/product/preferences/ui.md`, lines 5 to 16, pasted):
@@ -63,6 +63,7 @@ Decisions by Daniel, chat 2026-11-08:
 - `src/client/WheelMenu.luau` and `src/client/VenueWheel.luau` (list cabinet uses the spin-wheel builder at small size; check `VenueWheel` for any copy of the same flat pie), `src/shared/WheelLayout.luau` (pie sizes and the rim/hub fractions, kept in `Sizes` and `Ring`), `src/shared/StyleMenuLayout.luau` (`chipRows` is always 1; the chip row is a horizontal scroller).
 - `src/client/Mog.luau` (the Aura Battles menu is built here, `buildMenu`, not in `Menus.luau`; two-column switches on short screens).
 - `src/shared/Config.luau` (shared file: new `Config.UIKit.ListSnap` and `Config.HowToPlayUI` tunables: tile sizes, row gap, art size, chip height). Name the keys before editing; claim the file.
+- New client module `src/client/ListSettle.luau` (release-settle for scrolling lists; added by the builder, used by Menus and Mog).
 - New pure module `src/shared/ListSnap.luau` (viewport height for whole rows, snapped scroll offset). Run `git ls-files src | grep -i snap` first; none exists today.
 - Art: `src/client/GameAssetData.luau` and `art/games/manifest.json`, `ids.json` only if the optional new sheet is approved (Question 1). Otherwise no art file changes.
 - Specs (shared files, claim first): `tests/specs/wheellayout.spec.luau`, `tests/specs/stylemenulayout.spec.luau` (if present; else add), new `tests/specs/listsnap.spec.luau`, new `tests/specs/howtoplay.spec.luau`.
@@ -75,7 +76,7 @@ Each tagged and mapped to R-0039 criterion 1 (C1) or 2 (C2).
 2. [ui][C1] The wheel list draws each wheel with the reveal wheel's finish at small size: neon rim in the tier colour, ink inner ring, hub, gloss sheen; pegs and featured-prize discs only at 100 px and above (wide). The pie sizes in `WheelLayout.Sizes` (68 / 92 / 240) and the cabinet rects do not change, so the overlap audit rects stay valid.
 3. [ui][C2] Snack Bar and Aura Battles lists never show a cut row at rest: the viewport is `n x step - gap` for whole `n`, and a released scroll settles on a row top. Snack Bar step 72 (row 64 + gap 8).
 4. [ui][C2] Aura Battles on `short` screens (750x381): the "Battles off" and "Hide aura" switches sit in two columns, so "Battle camera" and its button show without scrolling; one column on `narrow` and `wide`.
-5. [ui][C2] The Style filter chips (All, Common, Rare, Epic, Legendary, Perks) stay on one row at every width, 44 high, scrolling sideways with a right-edge fade when they do not fit; `StyleMenuLayout.chipRows` returns 1, the grid or empty message starts 8 px under the row, and no gap larger than 24 px separates the row from the first tile or the empty message block on 401x778.
+5. [ui][C2] The Style filter chips (All, Common, Rare, Epic, Legendary, Perks) never scroll sideways: one non-scrolling row of six on a wide short column (750x381, where six 84 px chips fit), else two balanced rows of three (portrait and narrower columns); 44 high, `StyleMenuLayout.chipLayout` decides, the grid or empty message starts 8 px under the chips, and no gap larger than 24 px separates them from the first tile or the empty message block on 401x778. **Daniel accepted the one row of six on 750x381 in chat, 2026-11-08** (code review of c1dc4d7, Major resolved without a code change).
 6. [ui][C2] The Shop footer is under 12 words ("Spend tickets on prize wheels. You can earn everything by playing." = 11), body size 14 or more, and both Buy buttons use `UI.Colors.Primary` coral (not purple). Purchase code, product ids and the `restricted` and unavailable messages are unchanged.
 7. [spec][C1] Prizes tiles ("Pet", "Hat", "Emote" placeholders) are unchanged by this ticket; UI-15 stays an open item until the catalog items are final (logged as a Backlog card at close-out).
 8. [ui] Overlap audit shows 0 undeclared overlaps on every changed screen on 750x381, 401x778, 1375x1032 and 1032x1375; no text below 11 px; tap targets 44 px or more.
@@ -89,7 +90,7 @@ Each tagged and mapped to R-0039 criterion 1 (C1) or 2 (C2).
 | Wheel list | 3 cabinets side by side; pie 68 with rim, hub, sheen (no pegs); chips and buttons as built | stacked cabinets; pie 92, rim, hub, sheen, no pegs | pie 240: full reveal wheel (rim, pegs, hub, featured prize on each wide arc) | same as 1375 |
 | Snack Bar | viewport 2 rows (136); caption 22 | 5 whole rows | 7 whole rows | 7 whole rows |
 | Aura Battles | switches in 2 columns, camera row visible | one column, all rows visible | one column | one column |
-| Style | n/a (rail and grid as built) | chip row one line, scrolls, fade 28 px | one line, no scroll needed | one line |
+| Style | n/a (rail and grid as built) | two rows of three, no scrolling (750x381: one non-scrolling row of six) | one line, no scroll needed | one line |
 | Shop | footer 1 line of 14 px, coral buttons | same | same | same |
 
 **No-overlap table** (region = parent; every region tiles its parent with a gap of 8 or more).
@@ -128,8 +129,8 @@ Each tagged and mapped to R-0039 criterion 1 (C1) or 2 (C2).
 | 3 whole rows | L1 | `lune run tests/run listsnap` (viewport and snap offset for 72 and 92 steps over many heights) | `docs/evidence/ui-art-and-content/l1.txt` | todo |
 | 3 no clipped row at rest | L4 | `scripts/studio/measure-ui.luau` on Snack Bar, Aura Battles, 750x381 and 401x778: bottom row inside viewport | `docs/evidence/ui-art-and-content/measure.json` | todo |
 | 4 Aura two columns on short | L4 | measure-ui on Aura Battles 750x381: camera button inside the panel without scrolling | `docs/evidence/ui-art-and-content/measure.json` | todo |
-| 5 chips one row | L1 | `lune run tests/run stylemenulayout` (`chipRows` is 1 for widths 150 to 600) | `docs/evidence/ui-art-and-content/l1.txt` | todo |
-| 5 chips one row, gap | L4 | measure-ui on Style, Pets empty, 401x778: chip row height 44, gap to message at most 24 | `docs/evidence/ui-art-and-content/measure.json` | todo |
+| 5 chips never scroll | L1 | `lune run tests/run stylemenulayout` (`chipLayout`: one row of six when six 84 px chips fit, else two rows of three; cells 60 px or more) | `docs/evidence/ui-art-and-content/l1.txt` | todo |
+| 5 chips gap | L4 | measure-ui on Style, Pets empty, 401x778: chip row height 44, gap to message at most 24 | `docs/evidence/ui-art-and-content/measure.json` | todo |
 | 6 footer under 12 words, coral | L1 | `lune run tests/run shop` word-count assert on the footer string; Grep that Buy buttons use `UI.Colors.Primary` | `docs/evidence/ui-art-and-content/l1.txt` | todo |
 | 6 coral on screen | L4 | ui-reviewer R4, R10 on Shop at 750x381 | `docs/reviews/ui-art-and-content-ui.md` | todo |
 | 7 Prizes unchanged | L0/L1 | `git diff --stat` shows no change in `Menus.openPrizes`; reviewer note | `docs/reviews/ui-art-and-content-code.md` | todo |
