@@ -86,6 +86,63 @@ function TableLayout.surface(L, d: number): { { x: number, y: number, w: number,
 	}
 end
 
+-- `rect` with `hole` cut out: up to four strips (top, bottom, left, right) that together cover rect minus hole and never touch the hole.
+-- A rect the hole does not reach comes back whole; one it swallows comes back as nothing.
+function TableLayout.minus(rect, hole): { { x: number, y: number, w: number, h: number } }
+	local x0, y0 = math.max(rect.x, hole.x), math.max(rect.y, hole.y)
+	local x1, y1 = math.min(rect.x + rect.w, hole.x + hole.w), math.min(rect.y + rect.h, hole.y + hole.h)
+	if x1 <= x0 or y1 <= y0 then
+		return { rect }
+	end
+	local out = {}
+	local function add(x, y, w, h)
+		if w > 0 and h > 0 then
+			table.insert(out, { x = x, y = y, w = w, h = h })
+		end
+	end
+	add(rect.x, rect.y, rect.w, y0 - rect.y) -- above the hole
+	add(rect.x, y1, rect.w, rect.y + rect.h - y1) -- below it
+	add(rect.x, y0, x0 - rect.x, y1 - y0) -- left of it
+	add(x1, y0, rect.x + rect.w - x1, y1 - y0) -- right of it
+	return out
+end
+
+local function clampTo(rect, bounds)
+	local x0, y0 = math.max(rect.x, bounds.x), math.max(rect.y, bounds.y)
+	local x1, y1 = math.min(rect.x + rect.w, bounds.x + bounds.w), math.min(rect.y + rect.h, bounds.y + bounds.h)
+	return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+end
+
+-- The table scenery as rectangles that NEVER cover the board (verifier V1, R-0040). The shell's gui draws by absolute ZIndex (Global) and
+-- the games draw their board at layers 1 to 9, so any scenery box that spans the board's area, even one meant to sit "behind" it, paints
+-- over its squares, pieces and pits. So the scenery is cut round the board: the rim and felt are the table's surface minus the board's
+-- shadow, and the shadow (Void, T.Lip px) and the lip (Peach, T.Lip px) are two rings of four strips, each on the felt and never over
+-- the rim. `hole` is the area the board, its lip and its shadow own. Returns { rim = {rects}, peach = {rects}, felt = {rects},
+-- shadow = {rects}, lip = {rects}, hole = rect }; the rim, peach and felt rects are the surface at 0, 3 and T.Rim px in.
+function TableLayout.scenery(L)
+	local b = L.board
+	local felt = { x = T.Rim, y = T.Rim, w = L.safe.w - 2 * T.Rim, h = L.safe.h - 2 * T.Rim }
+	local shadow = clampTo({ x = b.x - 2 * T.Lip, y = b.y - 2 * T.Lip, w = b.w + 4 * T.Lip, h = b.h + 4 * T.Lip }, felt)
+	local lip = clampTo({ x = b.x - T.Lip, y = b.y - T.Lip, w = b.w + 2 * T.Lip, h = b.h + 2 * T.Lip }, felt)
+	local function surface(d)
+		local out = {}
+		for _, r in TableLayout.surface(L, d) do
+			for _, piece in TableLayout.minus(r, shadow) do
+				table.insert(out, piece)
+			end
+		end
+		return out
+	end
+	return {
+		rim = surface(0),
+		peach = surface(3),
+		felt = surface(T.Rim),
+		shadow = TableLayout.minus(shadow, lip),
+		lip = TableLayout.minus(lip, b),
+		hole = shadow,
+	}
+end
+
 -- Checkers' Done pad is lit only on your own turn while a jump chain is open (`lock` is the piece that must keep jumping); on the
 -- opponent's turn, outside a chain and before the first state it is dim and takes no taps (the server accepts `endTurn` mid-chain only).
 function TableLayout.doneLit(turn: number?, you: number, lock: number?): boolean

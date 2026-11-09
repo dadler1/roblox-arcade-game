@@ -35,7 +35,7 @@ local H = Config.ArcadeHud
 local T = H.Table
 
 -- Layers of the panel (siblings draw by ZIndex): the scenery, the board, its bevel, then every key and word.
-local Z = { scenery = 1, body = 10, bevel = 11, strip = 12, art = 13, text = 14, hit = 20, chip = 5 }
+local Z = { scenery = 1, felt = 4, body = 10, bevel = 11, strip = 12, art = 13, text = 14, hit = 20, chip = 5 }
 
 local FELT_STRIPE = P.mix("Night", "Plum", 0.14)
 
@@ -45,12 +45,6 @@ local TRAY_COLORS = {
 	FourInRow = { { P.Red, P.mix("Red", "Void", 0.5) }, { P.Sun, P.Orange } },
 	Mancala = { { P.Cyan, P.Void }, { P.Lime, P.Forest } },
 }
-
-local function clampTo(rect, bounds)
-	local x0, y0 = math.max(rect.x, bounds.x), math.max(rect.y, bounds.y)
-	local x1, y1 = math.min(rect.x + rect.w, bounds.x + bounds.w), math.min(rect.y + rect.h, bounds.y + bounds.h)
-	return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
-end
 
 -- A word in the arcade font at the one size: front and its hard shadow, both on layer `z`.
 local function word(parent: Instance, text: string, rect: any, color: Color3, align: string, z: number, top: boolean?)
@@ -226,13 +220,15 @@ function TableShell:_scenery(L)
 		end
 	end
 
-	-- the rim: the table's shape at 0 px (Brown), 3 px (Peach) and 6 px (felt) in
-	for _, layer in { { 0, P.Brown, 2 }, { 3, P.Peach, 3 } } do
-		for _, r in TableLayout.surface(L, layer[1]) do
+	-- The rim, the felt, the board's lip and its shadow are cut round the board (TableLayout.scenery): the gui draws by absolute ZIndex
+	-- (Global) and the games draw their board at layers 1 to 9, so a box spanning the board would paint over it whatever its layer (V1).
+	local S = TableLayout.scenery(L)
+	for _, layer in { { S.rim, P.Brown, 2 }, { S.peach, P.Peach, 3 } } do
+		for _, r in layer[1] do
 			box(scenery, r.x, r.y, r.w, r.h, layer[2], layer[3], "Rim")
 		end
 	end
-	for _, r in TableLayout.surface(L, T.Rim) do
+	for _, r in S.felt do
 		local felt = UI.make("Frame", {
 			Name = "Felt",
 			BackgroundColor3 = P.Night,
@@ -240,7 +236,7 @@ function TableShell:_scenery(L)
 			ClipsDescendants = true,
 			Position = UDim2.fromOffset(r.x, r.y),
 			Size = UDim2.fromOffset(r.w, r.h),
-			ZIndex = 4,
+			ZIndex = Z.felt,
 			Parent = scenery,
 		})
 		for i = 1, math.ceil(r.w / 48), 2 do -- low-contrast stripes
@@ -248,13 +244,13 @@ function TableShell:_scenery(L)
 		end
 	end
 
-	-- the board's lip (Peach, 3 px) and shadow (Void, 3 px) on the felt, never over the rim
-	local b = L.board
-	local felt = { x = T.Rim, y = T.Rim, w = safe.w - 2 * T.Rim, h = safe.h - 2 * T.Rim }
-	local shadow = clampTo({ x = b.x - 2 * T.Lip, y = b.y - 2 * T.Lip, w = b.w + 4 * T.Lip, h = b.h + 4 * T.Lip }, felt)
-	local lip = clampTo({ x = b.x - T.Lip, y = b.y - T.Lip, w = b.w + 2 * T.Lip, h = b.h + 2 * T.Lip }, felt)
-	box(scenery, shadow.x, shadow.y, shadow.w, shadow.h, P.Void, 6, "BoardShadow")
-	box(scenery, lip.x, lip.y, lip.w, lip.h, P.Peach, 7, "BoardLip")
+	-- the board's shadow (Void) and lip (Peach): rings of strips round the board, on the felt and never over the rim or the board
+	for _, r in S.shadow do
+		box(scenery, r.x, r.y, r.w, r.h, P.Void, 6, "BoardShadow")
+	end
+	for _, r in S.lip do
+		box(scenery, r.x, r.y, r.w, r.h, P.Peach, 7, "BoardLip")
+	end
 
 	-- the props: a tray of spare pieces, a seed dish or a pair of dice in each free gap
 	local kinds = if self.start.gameType == "Mancala" then { "dish", "dice" } else { "tray", "dice" }

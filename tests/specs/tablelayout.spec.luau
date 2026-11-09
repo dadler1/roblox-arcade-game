@@ -312,6 +312,64 @@ return function(t)
 		t.check("the banner shows only when it has text", string.find(mancala, 'banner.Visible = banner.Text ~= ""', 1, true) ~= nil)
 	end
 
+	-- V1 (verifier, R-0040): the table scenery never covers the board. The gui draws by absolute ZIndex (Global) and the games draw the
+	-- board at layers 1 to 9, so a rectangle-only spec could not see a lip layered over the board; this one checks that no scenery piece
+	-- shares a pixel with the board's rectangle, that the pieces tile the lip and the shadow exactly (no hole where the board's frame
+	-- should be) and, at the call site, that the shell draws every piece from TableLayout.scenery on layers below the board's.
+	local function area(r)
+		return r.w * r.h
+	end
+	t.equal("minus: a rect the hole misses comes back whole", #TableLayout.minus({ x = 0, y = 0, w = 10, h = 10 }, { x = 20, y = 20, w = 5, h = 5 }), 1)
+	t.equal("minus: a hole in the middle leaves four strips", #TableLayout.minus({ x = 0, y = 0, w = 10, h = 10 }, { x = 3, y = 3, w = 4, h = 4 }), 4)
+	t.equal("minus: a hole that swallows the rect leaves nothing", #TableLayout.minus({ x = 2, y = 2, w = 4, h = 4 }, { x = 0, y = 0, w = 10, h = 10 }), 0)
+	for _, game in TableLayout.games() do
+		for _, dev in DEVICES do
+			local tag = game .. " " .. dev.name
+			local L = TableLayout.compute(game, dev.safe)
+			local S = TableLayout.scenery(L)
+			for _, kind in { "rim", "peach", "felt", "shadow", "lip" } do
+				for i, r in S[kind] do
+					t.check(tag .. ": scenery " .. kind .. " " .. i .. " is not over the board", not TableLayout.intersects(r, L.board))
+					t.check(tag .. ": scenery " .. kind .. " " .. i .. " has a size", r.w > 0 and r.h > 0)
+				end
+			end
+			local ringArea = 0
+			for _, kind in { "shadow", "lip" } do
+				for _, r in S[kind] do
+					ringArea += area(r)
+				end
+			end
+			t.equal(tag .. ": lip, shadow and board fill the board's frame exactly", ringArea + area(L.board), area(S.hole))
+			t.check(
+				tag .. ": the board lies inside its frame",
+				L.board.x >= S.hole.x
+					and L.board.y >= S.hole.y
+					and L.board.x + L.board.w <= S.hole.x + S.hole.w
+					and L.board.y + L.board.h <= S.hole.y + S.hole.h
+			)
+		end
+	end
+	do
+		local src = fs.readFile("src/client/TableShell.luau")
+		local function z(pattern: string): number?
+			local m = string.match(src, pattern)
+			return if m then tonumber(m) else nil
+		end
+		t.check("the shell draws the scenery from TableLayout.scenery", string.find(src, "TableLayout.scenery(L)", 1, true) ~= nil)
+		t.check("the lip is drawn strip by strip", string.find(src, "for _, r in S.lip do", 1, true) ~= nil)
+		t.check("the shadow is drawn strip by strip", string.find(src, "for _, r in S.shadow do", 1, true) ~= nil)
+		t.check(
+			"no scenery box spans the whole lip rect",
+			string.find(src, "lip.x, lip.y, lip.w, lip.h", 1, true) == nil and string.find(src, "shadow.x, shadow.y, shadow.w, shadow.h", 1, true) == nil
+		)
+		local body = z("body = (%d+)")
+		t.check("the board's layer is read", body ~= nil)
+		for _, pin in { 'P.Void, (%d+), "BoardShadow"', 'P.Peach, (%d+), "BoardLip"', "felt = (%d+)" } do
+			local layer = z(pin)
+			t.check("scenery layer " .. pin .. " is below the board's layer " .. tostring(body), layer ~= nil and body ~= nil and layer < body)
+		end
+	end
+
 	-- The built shell (call-site pins: reverting a fix at its call site fails here).
 	local shell = fs.readFile("src/client/TableShell.luau")
 	local function has(pin: string): boolean
