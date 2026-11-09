@@ -51,6 +51,15 @@ local PICTOS = {
 	SpellVolley = { { { "rbagel", "paddleCyanV" }, { "rbagel", "bagel" } }, { { "rbagel", "bagel" }, { "rbagel", "goalSlotR" } }, { { "rhud", "iPadCyan" } } },
 }
 
+-- The intro picture each how-to cell of an upright screen shows (R-0041): the cell's index -> the card's picture (PICTOS above).
+local CELL_PICTOS = {
+	RunEscape = { 3 },
+	MountainRacers = { 3 },
+	SpellVolley = { 2 },
+	BasketToss = { 1, 2, 3 },
+	Snake = { 1, 2, 3 },
+}
+
 -- Where addPill's icon names go.
 local PILL_SLOTS = { star = "score", timer = "time", flame = "streak", crown = "best", heart = "life", bolt = "speed", trophy = "place" }
 
@@ -58,6 +67,7 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	local self = setmetatable({}, ArcadeShell)
 	self.start = start
 	self.stats = {} :: { [string]: any }
+	self.decals = {} :: { [string]: any } -- the words on the stage above a bottom tab (COMBO, BEST, SPEED), by stat key
 	self.pads = {} :: { [string]: any }
 	self.turn = nil :: number?
 	self.deadline = nil :: number?
@@ -152,7 +162,7 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	-- strips, stats, keys
 	local origin = { x = 0, y = 0 }
 	for _, strip in layout.strips do
-		local img = GameHud.strip(panel, strip, origin)
+		local img = if strip.name == "KeyTab" then GameHud.keyTab(panel, strip, origin) else GameHud.strip(panel, strip, origin)
 		img:SetAttribute("LayoutRegion", strip.name)
 		img:SetAttribute("IntendedOverlap", "strip: its stats and the Leave key sit on it, a tab of the frame (the layout spec keeps it off the field)")
 	end
@@ -161,6 +171,34 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	end
 	if self.stats.streak then
 		self.stats.streak.frame.Visible = false
+	end
+	-- the words above the bottom tabs: a word without its number says nothing, so the COMBO word shows with its stat
+	for _, rect in layout.rects do
+		if rect.kind == "decal" then
+			local right = rect.x - layout.screen.x > layout.screen.w / 2
+			local text = GameHud.text(
+				panel,
+				rect.word,
+				{ x = rect.x - origin.x, y = rect.y - origin.y, w = rect.w, h = rect.h },
+				P.Paper,
+				if right then "Right" else "Left"
+			)
+			text.front.Name, text.shadow.Name = "Decal", "DecalShadow"
+			text.front.ZIndex, text.shadow.ZIndex = 6, 5
+			self.decals[rect.slot] = text
+			if rect.slot == "streak" then
+				text.front.Visible, text.shadow.Visible = false, false
+			end
+		end
+	end
+	-- how-to cells (the intro card's pictures kept on screen) of an upright screen's marquee and deck
+	local gameType = start.gameType
+	for _, rect in layout.rects do
+		if rect.kind == "cell" then
+			local pictos = PICTOS[gameType]
+			local which = CELL_PICTOS[gameType] and CELL_PICTOS[gameType][rect.index]
+			GameHud.cell(panel, rect.name, rect.x - origin.x, rect.y - origin.y, rect.w, rect.h, rect.word, if pictos and which then pictos[which] else nil)
+		end
 	end
 	if self.stats.progress then -- Mountain Racers: the car rides on the dashes of its course track
 		self.stats.progress.frame:SetAttribute("IntendedOverlap", "the car rides on the dashed course track")
@@ -180,7 +218,7 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		Parent = panel,
 	})
 	for _, pad in layout.pads do
-		self.pads[pad.side] = GameHud.keycap(panel, "pad", pad, origin, pad.icon)
+		self.pads[pad.side] = GameHud.keycap(panel, "pad", pad, origin, pad.icon, nil, pad.word)
 		self.pads[pad.side].face:SetAttribute("LayoutRegion", pad.name)
 		if self.pads[pad.side].icon then
 			self.pads[pad.side].icon:SetAttribute("IntendedOverlap", "the pad's icon sits on its keycap")
@@ -269,6 +307,17 @@ function ArcadeShell:setStatus(line: string)
 	end
 end
 
+-- Basket Toss on an upright screen: the wide POWER meter in the deck (R-0041). `count` is the game's own number of segments; returns
+-- { segs } to paint (the same value the in-field meter shows), or nil on a layout with no meter plate (the game keeps its own).
+function ArcadeShell:powerMeter(count: number): { segs: { Frame } }?
+	local rect = self.layout.by.Meter
+	if not rect then
+		return nil
+	end
+	local meter = GameHud.meterPlate(self.panel, "PowerMeter", rect.x, rect.y, rect.w, rect.h, GameCopy.arcade.power, count)
+	return { segs = meter.segs }
+end
+
 -- How to play lives on the intro card only: the footer hint is not shown on an arcade screen.
 function ArcadeShell:setFooter(_hint: string) end
 
@@ -309,6 +358,10 @@ function ArcadeShell:streak(count: number)
 	self.streakCount = count
 	local shown = GameFxRules.streakShown(count, cfg.ShowFrom)
 	stat.frame.Visible = shown
+	local decal = self.decals.streak
+	if decal then
+		decal.front.Visible, decal.shadow.Visible = shown, shown
+	end
 	stat.set(if shown then math.min(count, 99) else nil)
 	if event == "up" then
 		GameFx.sound("ComboUp")

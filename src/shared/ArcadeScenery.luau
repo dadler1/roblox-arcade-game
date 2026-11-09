@@ -9,6 +9,7 @@
 --   { op = "sprite", sheet, name, x, y }             -- one sprite at its own size
 --   { op = "bevel",  color = <as rect>, x, y, w, h } -- the field's one-step edge: dark top and left, light bottom and right (outside)
 --   { op = "text",   text, color, x, y, w, h }       -- a word in the one arcade text size, centred in the rectangle (a marquee's title)
+--   { op = "dim",    color, alpha, x, y, w, h }      -- a veil: `color` at `alpha` opacity over what is already drawn (Brick Buddies' wall, UI-39)
 -- The BANDS (card arcade-polish-fieldsize): a screen taller than its field gets a marquee above the field and a deck under it, drawn
 -- after the game's own scenery from `bands = { kind, identity, title, marquee?, deck?, pads? }` (rectangles in the screen's px; the art
 -- is at 1 art pixel = 3 px like everything else on an arcade screen).
@@ -148,6 +149,13 @@ function BUILD.BrickBuddies(sw, sh, f, ops: Ops)
 		table.insert(ops, { op = "tile", sheet = "rbricks", a = cols[row % 6 + 1], x = -off, y = y, w = sw + off, h = math.min(12, sh - y) })
 		row += 1
 		y += 12
+	end
+	-- The rainbow wall is the stage, not the show (R-0041, UI-39): a veil of Void over every part of it outside the field, so the field's
+	-- bricks are the brightest thing. The plaques, the bulbs and the field's bevel are drawn after it, in full colour.
+	for _, r in { { 0, 0, f.x, sh }, { f.x + f.w, 0, sw - f.x - f.w, sh }, { f.x, 0, f.w, f.y }, { f.x, f.y + f.h, f.w, sh - f.y - f.h } } do
+		if r[3] > 0 and r[4] > 0 then
+			table.insert(ops, { op = "dim", color = "Void", alpha = Config.ArcadeHud.WallDim, x = r[1], y = r[2], w = r[3], h = r[4] })
+		end
 	end
 	bevel(ops, "Blue", f)
 end
@@ -327,7 +335,29 @@ local function bandOps(ops: Ops, gameType: string, bands)
 	end
 
 	local m = bands.marquee
-	if m then
+	if m and bands.plate then
+		-- An upright screen's marquee (R-0041, UI-37): the title plate with a 3 px rule in the game's colour above and below, the title in
+		-- cream (the one text colour); under it the cells the layout placed, or, for Snake, its row of fruit.
+		local pl = bands.plate
+		local panel = if kind == "hoop"
+			then { "Brown", "Night", 0.55 }
+			elseif kind == "rig" then { "Night", "Void", 0.3 }
+			elseif kind == "table" then nil
+			else { "Night", "Void", 0.45 }
+		if panel then
+			rect(panel, m.x, m.y, m.w, m.h)
+			rect("Void", m.x, m.y, m.w, AP)
+			rect(id, m.x, m.y + AP, m.w, AP)
+			rect("Void", m.x, m.y + m.h - AP, m.w, AP)
+		end
+		rect("Void", pl.x, pl.y, pl.w, pl.h)
+		rect(id, pl.x, pl.y, pl.w, AP)
+		rect(id, pl.x, pl.y + pl.h - AP, pl.w, AP)
+		table.insert(ops, { op = "text", text = bands.title, color = "Paper", x = snap(pl.x), y = snap(pl.y + AP), w = snap(pl.w), h = snap(pl.h - 2 * AP) })
+		if bands.fruit then
+			heroRow(m.x + 12, pl.y + pl.h + 12, m.w - 24, math.max(2, math.min(6, math.floor((m.w - 24) / 60))))
+		end
+	elseif m then
 		if kind == "table" then
 			-- on the table itself: the title printed on the surface (a decal) with the bagels it is played with under it
 			local tw = math.min(m.w - 24, 330)
@@ -380,8 +410,9 @@ local function bandOps(ops: Ops, gameType: string, bands)
 
 	local d = bands.deck
 	if d then
-		local padRow = if bands.pads and #bands.pads > 0 then 66 else 0
-		local free = d.h - padRow -- the art above the pad row
+		-- the art above the pad row, or above the panels (keys, meter, cells, scoreboards) an upright screen's deck carries
+		local padRow = if bands.deckTop then d.h - (bands.deckTop - d.y) elseif bands.pads and #bands.pads > 0 then 66 else 0
+		local free = d.h - padRow
 		if kind == "table" then
 			-- the paddles racked on the table's near end, a bagel between them
 			if free >= 66 then
@@ -456,7 +487,7 @@ local function bandOps(ops: Ops, gameType: string, bands)
 			elseif roomy then
 				-- a cabinet's control deck: the coin door in the middle, a joystick left and two buttons right where the screen has no pads
 				sprite("rframes", "coinDoor", cx - 21, cy + 3)
-				if padRow == 0 and d.w >= 300 then
+				if padRow == 0 and d.w >= 300 and not bands.deckTop then
 					local jx = d.x + 51
 					rect("Void", jx - 24, cy + 24, 48, 12) -- the stick's base plate
 					rect("Steel", jx - 3, cy + 3, 6, 24)

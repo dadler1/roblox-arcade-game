@@ -1104,6 +1104,47 @@ Config.ArcadeHud = {
 	Bar = 39, -- a strip is 13 AP tall
 	Key = 33, -- the Leave keycap, drawn 33 x 33
 	KeyHit = 45, -- its invisible hit area (grows to MinTap on screen when the stage is scaled down)
+	-- The arcade's Leave key (R-0041, UI-40): a 42 px keycap drawn from rectangles in its own 48 x 48 corner tab (3 px margin on every side).
+	-- `Key` stays 33: the board games' table and the tournament chip's height still read it.
+	LeaveKey = 42,
+	LeaveTab = 48,
+	ChipH = 33, -- the tournament chip's slot height, and the clear above a grown field (3 + ChipH + ChipFieldGap)
+	-- Words on the status icons (R-0041, UI-38) and the bands of the phone upright (UI-37): every size is a multiple of 3 px.
+	WordW = 18, -- px one letter of a word takes at TextSize (6 art pixels, like a digit)
+	WordGap = 6, -- between a stat's word and its number
+	WallDim = 0.60, -- Brick Buddies' wall outside the field is dimmed by this much Void (UI-39): the field is the brightest thing
+	PadKey = { W = 111, H = 84 }, -- a pad that names itself (BLAST, JUMP, LEFT, RIGHT, MOVE): icon over word; beside the field on the phone sideways
+	Band = {
+		PlateH = 54, -- the title plate of a marquee: 3 px rules above and below, the title in cream
+		CellW = 117, -- a how-to cell (the intro card's picture and its word)
+		CellH = 60,
+		CellGap = 9,
+		KeyW = 240, -- a thumb key in the deck is at most this wide (it fills the half of the screen on the phone upright: 180)
+		KeyH = 102,
+		MeterH = 96, -- Basket Toss's wide POWER meter plate
+		SegW = 24, -- one of its segments
+		SegH = 30,
+		PlaqueH = 120, -- Bagel Tennis's scoreboard plaque in the deck
+		Edge = 9, -- the room a band panel keeps from the screen's edge and from the next panel
+		PurposeMin = 0.40, -- the share of marquee plus deck that carries controls or how-to content on the phone upright
+	},
+	-- The drawn keycaps (palette names mixed toward Void or Paper): the pad is teal, Leave is red; light and dark are the bevel.
+	KeyColors = {
+		pad = {
+			up = { "Cyan", "Void", 0.62 },
+			hover = { "Cyan", "Void", 0.55 },
+			down = { "Cyan", "Void", 0.72 },
+			light = { "Cyan", "Paper", 0.4 },
+			dark = { "Cyan", "Void", 0.8 },
+		},
+		leave = {
+			up = { "Red", "Void", 0.22 },
+			hover = { "Red", "Void", 0.14 },
+			down = { "Red", "Void", 0.38 },
+			light = { "Red", "Paper", 0.45 },
+			dark = { "Red", "Void", 0.62 },
+		},
+	},
 	ChipMinW = 90, -- the tournament chip's slot in the top strip: narrower than this and no chip shows while the game is open
 	ChipMaxW = 156,
 	ChipFieldGap = 30, -- the chip stays this far from the field: Basket Toss's rim hangs 26 px out of its field

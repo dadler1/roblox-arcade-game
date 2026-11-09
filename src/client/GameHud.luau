@@ -156,14 +156,18 @@ end
 
 -- The pixel digit strip: `str` as digit sprites (at most Config.ArcadeHud.MaxDigits for a stat; callers cut). `tint` recolours them.
 -- The holder keeps the sprite labels in `.slots` so `setDigits` rewrites them without building new ones.
-function GameHud.digits(parent: Instance, x: number, y: number, maxChars: number, tint: Color3?): any
-	local holder = UI.make(
-		"Frame",
-		{ Name = "Digits", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(maxChars * DIGIT_W, 24), Parent = parent }
-	)
+function GameHud.digits(parent: Instance, x: number, y: number, maxChars: number, tint: Color3?, scale: number?): any
+	local k = scale or 1 -- a whole number: the digit sprites stay square pixels
+	local holder = UI.make("Frame", {
+		Name = "Digits",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(maxChars * DIGIT_W * k, 24 * k),
+		Parent = parent,
+	})
 	local slots = {}
 	for i = 1, maxChars do
-		local d = GameHud.sprite(holder, SHEET, "d0", { Name = "D" .. i, Position = UDim2.fromOffset((i - 1) * DIGIT_W, 0), Visible = false })
+		local d = GameHud.sprite(holder, SHEET, "d0", { Name = "D" .. i, Position = UDim2.fromOffset((i - 1) * DIGIT_W * k, 0), Visible = false }, k)
 		if tint then
 			d.ImageColor3 = tint
 		end
@@ -207,6 +211,16 @@ end
 -- A stat: the icon and the digit strip, sized by the layout (its icon and digit count). Returns { frame, set(value), digits }.
 -- `slot` is a layout rect with .icon and .digits; "track" (course progress) has its own build.
 function GameHud.stat(parent: Instance, slot: any, origin: any): any
+	if slot.kind == "plaque" then
+		return GameHud.plaque(parent, slot.name, slot.x - origin.x, slot.y - origin.y, slot.w, slot.h, {
+			word = slot.word,
+			lip = P[slot.lip or "Sun"],
+			icon = slot.icon,
+			digits = slot.digits,
+			big = slot.big,
+			side = slot.slot,
+		})
+	end
 	local frame = UI.make("Frame", {
 		Name = slot.name,
 		BackgroundTransparency = 1,
@@ -219,7 +233,16 @@ function GameHud.stat(parent: Instance, slot: any, origin: any): any
 		return GameHud._track(frame)
 	end
 	GameHud.sprite(frame, SHEET, slot.icon, { Name = "Icon", Position = UDim2.fromOffset(AP, 0), ZIndex = 6 })
-	local digits = GameHud.digits(frame, 10 * AP, 0, slot.digits)
+	local x0 = 10 * AP
+	if slot.word then
+		-- the word sits between the icon and the number, centred in the room the layout keeps for it (WordW a letter, a conservative advance)
+		local box = H.WordW * #slot.word
+		local label = GameHud.text(frame, slot.word, { x = x0, y = 0, w = box, h = 24 }, P.Paper, "Center")
+		label.front.Name, label.shadow.Name = "Word", "WordShadow"
+		label.front.ZIndex, label.shadow.ZIndex = 7, 6
+		x0 += box + H.WordGap
+	end
+	local digits = GameHud.digits(frame, x0, 0, slot.digits)
 	digits.frame.ZIndex = 6
 	for _, d in digits.slots do
 		d.ZIndex = 7
@@ -232,6 +255,163 @@ function GameHud.stat(parent: Instance, slot: any, origin: any): any
 		end
 	end
 	return stat
+end
+
+-- A plaque: a Void slab with a 3 px lip in the stat's colour, its word in cream over its value (R-0041; Brick Buddies' LEVEL and BRICKS,
+-- and the side-column stats of Snake and Brick Buddies, 66 px tall) or, `big`, a scoreboard 120 px tall with a paddle bar and a number
+-- at twice the digit size (Bagel Tennis in the deck of an upright screen). opts: word, lip (Color3), icon (a sprite name) or nil,
+-- digits (the most characters), big. x, y in px from `parent`'s corner. Returns { frame, digits, set(value) } like a stat.
+function GameHud.plaque(parent: Instance, name: string, x: number, y: number, w: number, h: number, opts: any): any
+	local frame = UI.make("Frame", {
+		Name = name,
+		BackgroundColor3 = P.Void,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		ZIndex = 6,
+		Parent = parent,
+	})
+	frame:SetAttribute("IntendedOverlap", "plaque over the stage: its lip, word and value are layered inside it by design")
+	frame:SetAttribute("IntendedScope", "inside") -- only what is inside it; a tab, the chip or Leave over it is still found
+	UI.make("Frame", { Name = "Lip", BackgroundColor3 = opts.lip or P.Sun, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 7, Parent = frame })
+	local label = GameHud.text(frame, opts.word or "", { x = 0, y = if opts.big then 24 else 9, w = w, h = 24 }, P.Paper, "Center")
+	label.front.Name, label.shadow.Name = "Word", "WordShadow"
+	label.front.ZIndex, label.shadow.ZIndex = 8, 7
+	local k = if opts.big then 2 else 1
+	local chars = opts.digits or 2
+	local rowY = if opts.big then 60 else 36
+	local lead = if opts.icon then 21 + 9 elseif opts.big then 6 + 9 else 0
+	local total = lead + chars * DIGIT_W * k
+	local x0 = math.floor((w - total) / (2 * AP)) * AP
+	if opts.icon then
+		GameHud.sprite(frame, SHEET, opts.icon, { Name = "Icon", Position = UDim2.fromOffset(x0, rowY), ZIndex = 8 })
+	elseif opts.big then
+		UI.make("Frame", {
+			Name = "Paddle",
+			BackgroundColor3 = opts.lip or P.Cyan,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(x0, rowY),
+			Size = UDim2.fromOffset(6, 24 * k),
+			ZIndex = 8,
+			Parent = frame,
+		})
+	end
+	local digits = GameHud.digits(frame, x0 + lead, rowY, chars, nil, k)
+	digits.frame.ZIndex = 8
+	for _, d in digits.slots do
+		d.ZIndex = 8
+	end
+	local plaque = { frame = frame, digits = digits, value = nil }
+	function plaque.set(value: any)
+		if plaque.value ~= value then
+			plaque.value = value
+			GameHud.setDigits(digits, value)
+		end
+	end
+	return plaque
+end
+
+-- A how-to cell of an upright screen's marquee or deck (R-0041): a dark slab with a lit top edge, the intro card's picture and its word.
+-- `sprites` is { { sheet, name }, ... } (only those up to 27 px tall are drawn, at their own size). x, y in px from `parent`'s corner.
+function GameHud.cell(parent: Instance, name: string, x: number, y: number, w: number, h: number, word: string, sprites: { { string } }?): Frame
+	local frame = UI.make("Frame", {
+		Name = name,
+		BackgroundColor3 = P.Void,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		ZIndex = 6,
+		Parent = parent,
+	})
+	frame:SetAttribute("IntendedOverlap", "how-to cell: its edge, picture and word are layered inside it by design")
+	frame:SetAttribute("IntendedScope", "inside")
+	UI.make("Frame", { Name = "Edge", BackgroundColor3 = P.Plum, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 7, Parent = frame })
+	UI.make("Frame", {
+		Name = "Floor",
+		BackgroundColor3 = P.Night,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 0, 1, -3),
+		Size = UDim2.new(1, 0, 0, 3),
+		ZIndex = 7,
+		Parent = frame,
+	})
+	local shown, total = {}, 0
+	local list: { { string } } = sprites or {}
+	for _, sprite in list do
+		local size = GameAssets.spriteSize(sprite[1], sprite[2])
+		if size and size.Y <= 27 then
+			table.insert(shown, { sprite, size })
+			total += size.X + (if #shown > 1 then 6 else 0)
+		end
+	end
+	local px = math.floor((w - total) / (2 * AP)) * AP
+	for _, item in shown do
+		GameHud.sprite(frame, item[1][1], item[1][2], { Position = UDim2.fromOffset(px, 6 + math.floor((24 - item[2].Y) / (2 * AP)) * AP), ZIndex = 8 })
+		px += item[2].X + 6
+	end
+	local label = GameHud.text(frame, word, { x = 0, y = 33, w = w, h = 24 }, P.Paper, "Center")
+	label.front.Name, label.shadow.Name = "Word", "WordShadow"
+	label.front.ZIndex, label.shadow.ZIndex = 8, 7
+	return frame
+end
+
+-- The wide POWER meter of Basket Toss on an upright screen (R-0041): a Void plate with the word and `count` segments of SegW x SegH,
+-- 3 px apart. Returns { frame, segs } (the game paints the segments with the colours of its own meter).
+function GameHud.meterPlate(parent: Instance, name: string, x: number, y: number, w: number, h: number, word: string, count: number): any
+	local frame = UI.make("Frame", {
+		Name = name,
+		BackgroundColor3 = P.Void,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		ZIndex = 6,
+		Parent = parent,
+	})
+	frame:SetAttribute("IntendedOverlap", "meter plate: its rim, word and segments are layered inside it by design")
+	frame:SetAttribute("IntendedScope", "inside")
+	UI.make("Frame", { Name = "Edge", BackgroundColor3 = P.Plum, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 7, Parent = frame })
+	local label = GameHud.text(frame, word, { x = 21, y = 9, w = w - 42, h = 24 }, P.Paper, "Left")
+	label.front.Name, label.shadow.Name = "Word", "WordShadow"
+	label.front.ZIndex, label.shadow.ZIndex = 8, 7
+	local band = H.Band
+	local segs = {}
+	for i = 1, count do
+		segs[i] = UI.make("Frame", {
+			Name = "Seg" .. i,
+			BackgroundColor3 = P.Plum,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(21 + (i - 1) * (band.SegW + AP), 48),
+			Size = UDim2.fromOffset(band.SegW, band.SegH),
+			ZIndex = 8,
+			Parent = frame,
+		})
+	end
+	return { frame = frame, segs = segs }
+end
+
+-- The Leave key's own corner tab (R-0041, UI-40): 48 x 48, a lit top edge, the strip's cyan rule along its bottom. The key (a keycap) sits
+-- in it with 3 px of margin on every side. `rect` is the layout's KeyTab.
+function GameHud.keyTab(parent: Instance, rect: any, origin: any): Frame
+	local frame = UI.make("Frame", {
+		Name = rect.name,
+		BackgroundColor3 = P.Void,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(rect.x - origin.x, rect.y - origin.y),
+		Size = UDim2.fromOffset(rect.w, rect.h),
+		ZIndex = 5,
+		Parent = parent,
+	})
+	UI.make("Frame", { Name = "Lit", BackgroundColor3 = P.Plum, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 5, Parent = frame })
+	UI.make("Frame", {
+		Name = "Rule",
+		BackgroundColor3 = P.Cyan,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 0, 1, -3),
+		Size = UDim2.new(1, 0, 0, 3),
+		ZIndex = 5,
+		Parent = frame,
+	})
+	return frame
 end
 
 -- The course progress: a car on a dashed track towards a flag (Mountain Racers). set(0..1) moves the car in whole art pixels.
@@ -265,25 +445,101 @@ function GameHud._track(frame: Frame): any
 	return stat
 end
 
--- A keycap: Leave (33 x 33 with a 45 x 45 invisible hit area) or a pad (105 x 60 with a pixel icon). Up, hover (mouse) and pressed
--- (the face drops 2 AP and the icon with it). Returns { hit, face, icon?, press(), down() }: connect to `hit` (an invisible button)
--- for Activated and for InputBegan/Ended of a held pad.
-function GameHud.keycap(parent: Instance, kind: string, rect: any, origin: any, iconName: string?, hitRect: any?): any
-	local x, y = rect.x - origin.x, rect.y - origin.y
-	local prefix = if kind == "leave" then "leave" else "pad"
-	local face = GameHud.sprite(parent, SHEET, prefix .. "Up", { Name = rect.name or "Keycap", Position = UDim2.fromOffset(x, y), ZIndex = 8 })
-	local icon
-	if iconName then
-		icon = GameHud.sprite(parent, SHEET, iconName, { Name = "Icon", ZIndex = 9 })
+-- The X of the Leave key: 7 blocks of 6 px stepping 3 px along both diagonals (a 24 x 24 glyph, centred on the 3 px grid in the 42 px key).
+local X_CELLS = {}
+for i = 0, 6 do
+	table.insert(X_CELLS, { i, i })
+	if i ~= 3 then
+		table.insert(X_CELLS, { 6 - i, i })
 	end
-	local function placeIcon(pressed: boolean)
-		if icon then
-			local ix = x + math.floor((rect.w - icon.Size.X.Offset) / (2 * AP)) * AP
-			local iy = y + 3 * AP + (if pressed then H.PressDrop else 0)
-			icon.Position = UDim2.fromOffset(ix, iy)
+end
+
+local function keyColor(spec: { any }): Color3
+	return P.mix(spec[1], spec[2], spec[3])
+end
+
+-- A keycap drawn from rectangles on the 3 px grid (R-0041, UI-40; the pads and the Leave key are one family): a 3 px Void rim, a lit top
+-- and left edge, a shaded bottom and right edge, and a hard 3 px shadow. Up, hover (mouse) and pressed: hover is lighter, pressed is
+-- darker with the bevel inverted and the key sunk 3 px onto its shadow (the icon and the word go with it). `kind` is "leave" (a red key
+-- with a drawn X) or "pad" (a teal key with its icon over its word, or its word alone where the key is too short for both).
+-- Returns { hit, face, icon?, held, hovered, state, show(state) }: connect to `hit` (an invisible button) for Activated and for
+-- InputBegan/Ended of a held pad. `hitRect` is the hit area when it is not the key's own rectangle.
+function GameHud.keycap(parent: Instance, kind: string, rect: any, origin: any, iconName: string?, hitRect: any?, word: string?): any
+	local x, y = rect.x - origin.x, rect.y - origin.y
+	local colors = H.KeyColors[if kind == "leave" then "leave" else "pad"]
+	local DROP = AP -- the key sinks 1 art pixel onto its shadow
+	local shadow = UI.make("Frame", {
+		Name = "KeyShadow",
+		BackgroundColor3 = P.Void,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x + AP, y + AP),
+		Size = UDim2.fromOffset(rect.w, rect.h),
+		ZIndex = 7,
+		Parent = parent,
+	})
+	local face = UI.make("Frame", {
+		Name = rect.name or "Keycap",
+		BackgroundColor3 = keyColor(colors.up),
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(rect.w, rect.h),
+		ZIndex = 8,
+		Parent = parent,
+	})
+	face:SetAttribute("IntendedOverlap", "keycap: its rim, bevel, icon and word are layered inside the key by design")
+	face:SetAttribute("IntendedScope", "inside")
+	local function part(name: string, px: number, py: number, pw: number, ph: number, color: Color3, z: number): Frame
+		return UI.make("Frame", {
+			Name = name,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(px, py),
+			Size = UDim2.fromOffset(pw, ph),
+			ZIndex = z,
+			Parent = face,
+		})
+	end
+	local w, h = rect.w, rect.h
+	local lightT = part("LightTop", AP, AP, w - 2 * AP, AP, keyColor(colors.light), 9)
+	local lightL = part("LightLeft", AP, AP, AP, h - 2 * AP, keyColor(colors.light), 9)
+	local darkB = part("DarkBottom", AP, h - 2 * AP, w - 2 * AP, AP, keyColor(colors.dark), 9)
+	local darkR = part("DarkRight", w - 2 * AP, AP, AP, h - 2 * AP, keyColor(colors.dark), 9)
+	for _, rim in
+		{
+			{ "RimTop", 0, 0, w, AP },
+			{ "RimBottom", 0, h - AP, w, AP },
+			{ "RimLeft", 0, 0, AP, h },
+			{ "RimRight", w - AP, 0, AP, h },
+		}
+	do
+		part(rim[1], rim[2], rim[3], rim[4], rim[5], P.Void, 10)
+	end
+	local icon
+	if kind == "leave" then
+		local gx, gy = math.floor((w - 24) / (2 * AP)) * AP, math.floor((h - 24) / (2 * AP)) * AP
+		for _, c in X_CELLS do
+			part("X", gx + c[1] * AP, gy + c[2] * AP, 6, 6, P.Paper, 11)
+		end
+	else
+		local textH = 24
+		local withIcon = iconName ~= nil and h >= 84
+		local size = if withIcon then GameAssets.spriteSize(SHEET, iconName :: string) or Vector2.new(48, 48) else Vector2.zero
+		local content = (if withIcon then size.Y + AP else 0) + (if word then textH else 0)
+		local top = math.floor((h - content) / (2 * AP)) * AP
+		if withIcon then
+			icon = GameHud.sprite(face, SHEET, iconName :: string, {
+				Name = "Icon",
+				Position = UDim2.fromOffset(math.floor((w - size.X) / (2 * AP)) * AP, top),
+				ZIndex = 11,
+			})
+			top += size.Y + AP
+		end
+		if word then
+			local label = GameHud.text(face, word, { x = 0, y = top, w = w, h = textH }, P.Paper, "Center")
+			label.front.Name, label.shadow.Name = "Word", "WordShadow"
+			label.front.ZIndex, label.shadow.ZIndex = 12, 11
 		end
 	end
-	placeIcon(false)
 	local hr = hitRect or rect
 	local hit = UI.make("TextButton", {
 		Name = (rect.name or "Keycap") .. "Hit",
@@ -292,14 +548,20 @@ function GameHud.keycap(parent: Instance, kind: string, rect: any, origin: any, 
 		AutoButtonColor = false,
 		Position = UDim2.fromOffset(hr.x - origin.x, hr.y - origin.y),
 		Size = UDim2.fromOffset(hr.w, hr.h),
-		ZIndex = 10,
+		ZIndex = 13,
 		Parent = parent,
 	})
 	local cap = { hit = hit, face = face, icon = icon, state = "up", held = false, hovered = false }
 	function cap.show(state: string)
 		cap.state = state
-		GameHud.setSprite(face, SHEET, prefix .. (if state == "down" then "Down" elseif state == "hover" then "Hover" else "Up"))
-		placeIcon(state == "down")
+		local down = state == "down"
+		face.BackgroundColor3 = keyColor(colors[if down then "down" elseif state == "hover" then "hover" else "up"])
+		-- pressed: the bevel inverts (the lit edges go dark, the shaded ones light) and the key sinks onto its shadow
+		lightT.BackgroundColor3, lightL.BackgroundColor3 =
+			keyColor(colors[if down then "dark" else "light"]), keyColor(colors[if down then "dark" else "light"])
+		darkB.BackgroundColor3, darkR.BackgroundColor3 = keyColor(colors[if down then "light" else "dark"]), keyColor(colors[if down then "light" else "dark"])
+		face.Position = UDim2.fromOffset(x + (if down then DROP else 0), y + (if down then DROP else 0))
+		shadow.Visible = not down
 	end
 	hit.MouseEnter:Connect(function()
 		cap.hovered = true

@@ -300,7 +300,7 @@ return {
 			frame:SetAttribute("IntendedOverlap", "plaque over the stage wall")
 			frame:SetAttribute("IntendedScope", "inside") -- only the stage under it is intended; a tab, the chip or Leave over it is not
 			UI.make("Frame", { Name = "Lip", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 7, Parent = frame })
-			local label = GameHud.text(frame, word, { x = 0, y = 9, w = PLAQUE_W, h = 24 }, color, "Center")
+			local label = GameHud.text(frame, word, { x = 0, y = 9, w = PLAQUE_W, h = 24 }, P.Paper, "Center") -- (cream: the lip carries the colour)
 			label.front.ZIndex, label.shadow.ZIndex = 8, 7
 			local digits = GameHud.digits(frame, (PLAQUE_W - 2 * 18) // 2, 36, 2)
 			digits.frame.ZIndex = 8

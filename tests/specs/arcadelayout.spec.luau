@@ -34,7 +34,10 @@ return function(t)
 		t.equal(name .. " picture is as tall as a strip", Data.Images[name].size[2], H.Bar)
 	end
 	t.check("a stat (7 AP icon, 8 AP digits) and its baseline fit inside a strip", H.TextY + 8 * H.AP <= H.Bar + H.AP and H.TextY + 7 * H.AP <= H.Bar)
-	t.equal("Leave sits in the strip with 3 px above", 3 + H.Key + 3, H.Bar)
+	t.equal("Leave is a 42 px key in its own 48 px corner tab, 3 px of margin on every side", 3 + H.LeaveKey + 3, H.LeaveTab)
+	t.equal("the key is 42 (R-0041, UI-40: near 44)", H.LeaveKey, 42)
+	t.equal("the hit area stays 45 and holds the key", H.KeyHit, 45)
+	t.equal("the chip slot keeps its 33 px height", H.ChipH, 33)
 
 	t.equal("seven arcade games are laid out", #Layout.games(), 7)
 	for _, dev in DEVICES do
@@ -69,7 +72,16 @@ return function(t)
 			-- overlaps
 			local leaves, bars = {}, {}
 			for _, r in L.rects do
-				if r.kind == "stat" or r.kind == "key" or r.kind == "pad" then
+				if
+					r.kind == "stat"
+					or r.kind == "key"
+					or r.kind == "pad"
+					or r.kind == "plaque"
+					or r.kind == "decal"
+					or r.kind == "cell"
+					or r.kind == "plate"
+					or r.kind == "meter"
+				then
 					table.insert(leaves, r)
 				elseif r.kind == "bar" or r.kind == "tabL" or r.kind == "tabR" then
 					table.insert(bars, r)
@@ -130,12 +142,26 @@ return function(t)
 				end
 			end
 			t.check(tag .. "at most 3 elements in the top strip (" .. top .. ")", top <= 3)
-			t.equal(tag .. "Leave is 33 wide", L.leave.w, H.Key)
+			t.equal(tag .. "Leave is 42 wide", L.leave.w, H.LeaveKey)
 			for _, strip in L.strips do
-				t.equal(tag .. strip.name .. " is a whole strip tall", strip.h, H.Bar)
+				if strip.name == "KeyTab" then
+					t.check(
+						tag .. "the key tab is 48 x 48 in the corner, the key 3 px inside it",
+						strip.w == H.LeaveTab
+							and strip.h == H.LeaveTab
+							and strip.x + strip.w == L.screen.x + L.screen.w
+							and strip.y == L.screen.y
+							and L.leave.x - strip.x == 3
+							and L.leave.y - strip.y == 3
+					)
+				else
+					t.equal(tag .. strip.name .. " is a whole strip tall", strip.h, H.Bar)
+				end
 			end
 			for _, slot in L.slots do
-				t.check(tag .. slot.name .. " fits its strip", slot.h <= H.Bar - H.TextY)
+				if slot.kind == "stat" then
+					t.check(tag .. slot.name .. " fits its strip", slot.h <= H.Bar - H.TextY)
+				end
 			end
 			t.equal(tag .. "its hit area is 45", L.leave.hit.w, H.KeyHit)
 			t.check(
@@ -143,7 +169,8 @@ return function(t)
 				L.leave.hit.x >= L.screen.x and L.leave.hit.x + L.leave.hit.w <= L.screen.x + L.screen.w and L.leave.hit.y >= L.screen.y - 6
 			)
 			for _, pad in L.pads do
-				t.check(tag .. pad.name .. " is the one keycap size", pad.w == H.PadW and pad.h == H.PadH)
+				t.check(tag .. pad.name .. " is the one keycap size of its layout", pad.w == L.pads[1].w and pad.h == L.pads[1].h)
+				t.check(tag .. pad.name .. " names itself with a word", type(pad.word) == "string" and #pad.word >= 4)
 			end
 			-- the intro card and the flash ribbon stay on the screen
 			t.check(tag .. "the intro card is on the screen", inside(L.intro, L.screen))
@@ -167,7 +194,7 @@ return function(t)
 					tag .. "Leave hit is 44 px or more on the glass",
 					hit.w * scale >= Config.UIKit.MinTap - 1e-9 and hit.h * scale >= Config.UIKit.MinTap - 1e-9
 				)
-				t.equal(tag .. "the key is still drawn 33 px", L.leave.w, H.Key)
+				t.equal(tag .. "the key is still drawn 42 px", L.leave.w, H.LeaveKey)
 				t.check(
 					tag .. "the hit covers the key",
 					hit.x <= L.leave.x and hit.y <= L.leave.y and hit.x + hit.w >= L.leave.x + L.leave.w and hit.y + hit.h >= L.leave.y + L.leave.h
@@ -192,11 +219,17 @@ return function(t)
 				local tag = ("%s on %s: chip "):format(game, dev.name)
 				local L = Layout.compute(game, dev.safe, dev.scale)
 				local chip = L.chip
-				t.check(tag .. "exists", chip ~= nil)
+				-- (Snack Drop on the phone upright: SCORE, TIME and the Leave tab fill the 387 px strip and the field is the whole screen, so the
+				-- chip has no row; the banner stays away until the game closes, as Tournament.luau does for any layout with no slot)
+				local noRow = L.fullBleed and L.mode == "narrow"
+				t.check(tag .. "exists" .. (if noRow then " or has no row on this full-bleed strip" else ""), chip ~= nil or noRow)
 				if chip then
 					t.check(tag .. "is at least " .. H.ChipMinW .. " px wide and at most " .. H.ChipMaxW, chip.w >= H.ChipMinW and chip.w <= H.ChipMaxW)
 					t.check(tag .. "is inside the screen", inside(chip, L.screen))
-					t.check(tag .. "sits in the top strip's row or just under the strip", chip.y == L.screen.y + 3 or chip.y == L.screen.y + H.Bar + H.Gap)
+					t.check(
+						tag .. "sits in the top strip's row or just under the strip",
+						chip.y == L.screen.y + 3 or chip.y == L.screen.y + H.Bar + H.Gap or chip.y == L.screen.y + H.Bar + 3 + 24 + H.Gap
+					)
 					t.check(
 						tag .. "is on the 3 px grid",
 						(chip.x - L.screen.x) % 3 == 0 and (chip.y - L.screen.y) % 3 == 0 and chip.w % 3 == 0 and chip.h % 3 == 0
@@ -243,7 +276,7 @@ return function(t)
 		end
 		return n
 	end)(), 0)
-	t.equal("Bagel Tennis's top-right tab holds the X alone (45 wide)", bagel.by.TopTabR.w, 45)
+	t.check("Bagel Tennis's top-right tab holds the X alone (the 48 px key tab)", bagel.by.KeyTab.w == 48 and bagel.by.TopTabR == nil)
 	t.check("Bagel Tennis scores are the bottom tabs", bagel.by["Stat:mine"].edge == "bottom" and bagel.by["Stat:theirs"].edge == "bottom")
 	t.check("the table frame is used for Bagel Tennis", bagel.frameKind == "table" and bagel.frame.image == "frameTable")
 
@@ -309,7 +342,7 @@ return function(t)
 				t.check(tag .. "the field keeps the minimum's shape", math.abs(L.field.w / L.field.h - minW / minH) < 0.02)
 			end
 			if not L.fullBleed then
-				t.check(tag .. "the field starts clear of the tournament chip's row", L.field.y - L.screen.y >= 3 + H.Key + H.ChipFieldGap)
+				t.check(tag .. "the field starts clear of the tournament chip's row", L.field.y - L.screen.y >= 3 + H.ChipH + H.ChipFieldGap)
 				if L.mode ~= "narrow" then -- (the phone upright's field is the screen's width: its bevel hangs into the frame, as designed)
 					t.check(
 						tag .. "the field is within the screen with its bevel clear",
@@ -328,7 +361,11 @@ return function(t)
 					)
 					t.check(tag .. band[1] .. " is at least 60 px tall", r.h >= 60)
 					for _, strip in L.strips do
-						t.check(tag .. band[1] .. " is off the strip " .. strip.name, not Layout.intersects(r, strip))
+						-- (the Leave key's 48 px tab hangs 9 px into the marquee's corner: stage scenery there, no content: the band panels
+						-- keep off it, see "the band panels" below)
+						if strip.name ~= "KeyTab" or band[1] ~= "marquee" then
+							t.check(tag .. band[1] .. " is off the strip " .. strip.name, not Layout.intersects(r, strip))
+						end
 					end
 				end
 			end
@@ -455,5 +492,229 @@ return function(t)
 		t.equal("Snake's wall is 36 px at 882 px of field", Layout.snakeWall(882), 36)
 		local snakeSource = require("@lune/fs").readFile("src/client/Games/Snake.luau")
 		t.check("Games/Snake.luau reads the wall from ArcadeLayout.snakeWall", string.find(snakeSource, "ArcadeLayout.snakeWall(fieldW)", 1, true) ~= nil)
+	end
+
+	-- ===== R-0041 (card ui-arcade-followups): words on the status icons, the Leave key, plaques, pads, the bands of the phone upright =====
+
+	-- No stat is an icon alone (UI-38): every stat of every game on every device carries its word (SCORE, TIME, BEST, COMBO, LIVES, PLACE,
+	-- SPEED), in the strip, in a plaque, or as a decal on the stage right above its tab (3 px clear), or is the course-progress pictogram.
+	-- The exceptions, listed: TIME on the phone upright (the clock counts down beside a number; the strip is 387 px wide), and Bagel
+	-- Tennis's paddle-and-number tabs on a table that has no deck (the paddle's colour is the label, Daniel 2026-11-04).
+	local WORDS = { "SCORE", "TIME", "BEST", "COMBO", "LIVES", "PLACE", "SPEED", "YOU", "THEM" }
+	local isWord = {}
+	for _, w in WORDS do
+		isWord[w] = true
+	end
+	for _, dev in DEVICES do
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, dev.safe)
+			for _, slot in L.slots do
+				local tag = ("%s on %s: %s"):format(game, dev.name, slot.name)
+				local decal = L.by["Decal:" .. slot.slot]
+				local word = slot.word or (decal and decal.word)
+				local exempt = slot.icon == "track"
+					or (slot.slot == "time" and L.mode == "narrow")
+					or (L.frameKind == "table" and (slot.icon == "iPadCyan" or slot.icon == "iPadRed") and slot.kind == "stat")
+				t.check(tag .. " carries a word or is the progress pictogram (" .. tostring(word) .. ")", exempt or (word ~= nil and isWord[word] == true))
+				if decal then
+					local tab = L.by[(if slot.edge == "bottom" then "BottomTab" else "TopTab") .. (if decal.x - L.screen.x < L.screen.w / 2 then "L" else "R")]
+					local clear = if tab == nil then nil elseif slot.edge == "bottom" then tab.y - (decal.y + decal.h) else decal.y - (tab.y + tab.h)
+					t.check(
+						tag .. "'s decal sits 3 px from its tab (above a bottom tab, under a top tab) and off the field",
+						clear == 3 and not Layout.intersects(decal, L.field)
+					)
+					t.check(tag .. "'s decal is on the screen", inside(decal, L.screen))
+				end
+			end
+		end
+	end
+	-- the widths: the word costs WordW a letter and the gap, the rest is the icon and the digits (6n + 10 AP)
+	do
+		local score = Layout.compute("BasketToss", { w = 750, h = 323 }).by["Stat:score"]
+		t.equal("SCORE with 3 digits is icon, word and digits wide", score.w, (6 * 3 + 10) * 3 + H.WordW * 5 + H.WordGap)
+		t.equal("a stat's word is read from GameCopy", score.word, "SCORE")
+	end
+	-- Basket Toss and Run and Escape on the phone sideways: SCORE and TIME carry their words in the top bar, COMBO and BEST are decals
+	-- (the side tabs sit 9 px from the field, so the tabs cannot widen) at x 6 and right-aligned, 24 px tall
+	for _, game in { "BasketToss", "RunEscape" } do
+		local L = Layout.compute(game, { w = 750, h = 323 })
+		t.equal(game .. " sideways: SCORE carries its word in the bar", L.by["Stat:score"].word, "SCORE")
+		t.equal(game .. " sideways: TIME carries its word in the bar", L.by["Stat:time"].word, "TIME")
+		t.check(game .. " sideways: COMBO and BEST are decals", L.by["Decal:streak"] ~= nil and L.by["Decal:best"] ~= nil and L.by["Stat:streak"].word == nil)
+		t.equal(game .. " sideways: the COMBO decal is 6 px from the left", L.by["Decal:streak"].x - L.screen.x, 6)
+		t.equal(
+			game .. " sideways: the BEST decal is right-aligned 6 px from the edge",
+			L.screen.x + L.screen.w - (L.by["Decal:best"].x + L.by["Decal:best"].w),
+			6
+		)
+	end
+	-- the phone upright: SCORE keeps its word, TIME is the one wordless stat and sits centred between SCORE and the Leave tab
+	for _, game in { "BasketToss", "RunEscape" } do
+		local L = Layout.compute(game, { w = 401, h = 720 })
+		t.equal(game .. " upright: SCORE carries its word", L.by["Stat:score"].word, "SCORE")
+		t.equal(game .. " upright: TIME is the one wordless stat", L.by["Stat:time"].word, nil)
+		local score, time, key = L.by["Stat:score"], L.by["Stat:time"], L.by.KeyTab
+		t.check(game .. " upright: TIME has 9 px or more on each side", time.x - (score.x + score.w) >= 9 and key.x - (time.x + time.w) >= 9)
+		t.equal(game .. " upright: COMBO and BEST are words in the bottom bar", (L.by["Stat:streak"].word or "") .. (L.by["Stat:best"].word or ""), "COMBOBEST")
+	end
+
+	-- Snake and Brick Buddies on the phone sideways: the stats are plaques in the side columns (a plaque is 120 x 66 where the column is 150
+	-- or more, 12 px apart, centred on the field), at most three bright modules a side (two plaques and the Leave tab, or the tab alone)
+	do
+		local snake = Layout.compute("Snake", { w = 750, h = 323 })
+		for _, key in { "score", "best", "streak" } do
+			local p = snake.by["Stat:" .. key]
+			t.check("Snake sideways: " .. key .. " is a plaque with a word", p ~= nil and p.kind == "plaque" and p.word ~= nil and p.w == 120 and p.h == 66)
+			t.check(
+				"Snake sideways: the " .. key .. " plaque is 9 px or more from the field and inside the screen",
+				p ~= nil and gap(p, snake.field) >= 9 and inside(p, snake.screen)
+			)
+		end
+		t.equal("Snake sideways: the two left plaques are 12 px apart", snake.by["Stat:best"].y - (snake.by["Stat:score"].y + 66), 12)
+		t.check(
+			"Snake sideways: no stat tab is left (the plaques replaced them)",
+			snake.by.TopTabL == nil and snake.by.BottomTabL == nil and snake.by.KeyTab ~= nil
+		)
+		local brick = Layout.compute("BrickBuddies", { w = 750, h = 323 })
+		t.check("Brick Buddies sideways: LIVES and COMBO are plaques", brick.by["Stat:life"].kind == "plaque" and brick.by["Stat:streak"].kind == "plaque")
+		t.equal("Brick Buddies sideways: LIVES carries its word", brick.by["Stat:life"].word, "LIVES")
+		t.check("Brick Buddies sideways: no top-left tab", brick.by.TopTabL == nil)
+		local BrickHud = t.load("src/shared/BrickHud.luau")
+		t.equal("the LEVEL plaque is over the LIVES plaque", BrickHud.plaqueAt(1, brick.screen, brick.field, H.Bar).y + 66 + 12, brick.by["Stat:life"].y)
+		t.equal("the BRICKS plaque is over the COMBO plaque", BrickHud.plaqueAt(2, brick.screen, brick.field, H.Bar).y + 66 + 12, brick.by["Stat:streak"].y)
+		-- on the phone upright they are words in the top bar, and LEVEL and BRICKS stay in the wall above and below the field
+		local up = Layout.compute("BrickBuddies", { w = 401, h = 720 })
+		t.check(
+			"Brick Buddies upright: LIVES and COMBO are words in the top bar",
+			up.by["Stat:life"].kind == "stat" and up.by["Stat:life"].word == "LIVES" and up.by["Stat:streak"].word == "COMBO"
+		)
+		-- per side column: at most 3 bright modules (the tab, plaques, decals)
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, { w = 750, h = 323 })
+			for _, side in { "L", "R" } do
+				local n = 0
+				for _, r in L.rects do
+					local left = r.x + r.w / 2 - L.screen.x < L.screen.w / 2
+					if (r.kind == "plaque" or r.kind == "decal" or r.kind == "tabL" or r.kind == "tabR") and left == (side == "L") then
+						n += 1
+					end
+				end
+				t.check(("%s sideways: at most 3 bright modules on the %s side (%d)"):format(game, side, n), n <= 3)
+			end
+		end
+	end
+
+	-- The Leave key (UI-40): 42 px in a 48 px corner tab, the hit 45 px and holding the key, 6 px or more clear of every stat and the chip
+	for _, dev in DEVICES do
+		for _, game in Layout.games() do
+			local L = Layout.compute(game, dev.safe)
+			local tag = ("%s on %s: "):format(game, dev.name)
+			local hit = L.leave.hit
+			t.check(
+				tag .. "the key is 42 and its hit area 45 holds it",
+				L.leave.w == 42
+					and L.leave.h == 42
+					and hit.w == 45
+					and hit.x <= L.leave.x
+					and hit.y <= L.leave.y
+					and hit.x + hit.w >= L.leave.x + 42
+					and hit.y + hit.h >= L.leave.y + 42
+			)
+			for _, r in L.rects do
+				if r.kind == "stat" or r.kind == "plaque" then
+					t.check(tag .. r.name .. " is 6 px or more from the Leave hit", gap(r, hit) >= 6)
+				end
+			end
+			if L.chip then
+				t.check(tag .. "the chip is 6 px or more from the Leave hit", gap(L.chip, hit) >= 6)
+			end
+		end
+	end
+
+	-- Pads name themselves (UI-38): BLAST, JUMP, LEFT, RIGHT, MOVE
+	do
+		local want = { RunEscape = { "BLAST", "JUMP" }, MountainRacers = { "LEFT", "RIGHT" }, SnackDrop = { "MOVE" } }
+		for _, dev in DEVICES do
+			for game, words in want do
+				local L = Layout.compute(game, dev.safe)
+				local got = {}
+				for _, pad in L.pads do
+					table.insert(got, pad.word)
+				end
+				t.equal(("%s on %s: the pad words"):format(game, dev.name), table.concat(got, ","), table.concat(words, ","))
+				for _, pad in L.pads do
+					t.check(("%s on %s: %s is a 44 px tap"):format(game, dev.name, pad.name), pad.w >= 44 and pad.h >= 44)
+				end
+			end
+		end
+		-- the phone sideways: the pad is up in the side column with the decal and the tab stacked under it, 9 px apart
+		local run = Layout.compute("RunEscape", { w = 750, h = 323 })
+		t.equal("Run and Escape sideways: the pad is 111 x 84", run.pads[1].w * 1000 + run.pads[1].h, 111 * 1000 + 84)
+		t.equal("Run and Escape sideways: 9 px between the pad and the COMBO decal", run.by["Decal:streak"].y - (run.pads[1].y + run.pads[1].h), 9)
+		t.equal("Run and Escape sideways: 9 px between the field and the pad", run.field.x - (run.pads[1].x + run.pads[1].w), 9)
+		-- upright: two big thumb keys in the deck
+		local up = Layout.compute("RunEscape", { w = 401, h = 720 })
+		t.check(
+			"Run and Escape upright: two keys 180 wide in the deck",
+			up.pads[1].w == 180 and up.pads[2].w == 180 and inside(up.pads[1], up.deck) and inside(up.pads[2], up.deck)
+		)
+		t.equal("Run and Escape upright: 9 px between the keys", up.pads[2].x - (up.pads[1].x + up.pads[1].w), 9)
+	end
+
+	-- The bands of the phone upright carry controls or how-to content (UI-37): the share of marquee plus deck is at least PurposeMin for the
+	-- five games the findings name, and every panel is inside its band, off the field, on the grid and 9 px or more from the next
+	for _, game in { "RunEscape", "MountainRacers", "BasketToss", "SpellVolley", "Snake" } do
+		for _, dev in { DEVICES[2], DEVICES[4] } do
+			local L = Layout.compute(game, dev.safe)
+			local tag = ("%s on %s: "):format(game, dev.name)
+			t.check(tag .. "the bands carry content (share " .. string.format("%.3f", L.purpose or 0) .. ")", L.purpose ~= nil)
+			if dev.mode == "narrow" then
+				t.check(tag .. "the share of marquee plus deck is at least PurposeMin", (L.purpose or 0) >= H.Band.PurposeMin)
+			end
+			local panels = {}
+			for _, r in L.rects do
+				if r.band then
+					table.insert(panels, r)
+				end
+			end
+			t.check(tag .. "has panels in both bands", #panels >= 2)
+			for i, a in panels do
+				t.check(tag .. a.name .. " is inside the marquee or the deck", inside(a, L.marquee) or inside(a, L.deck))
+				t.check(tag .. a.name .. " is off the field", not Layout.intersects(a, L.field))
+				for j = i + 1, #panels do
+					t.check(tag .. a.name .. " and " .. panels[j].name .. " are 9 px apart", gap(a, panels[j]) >= 9 and not Layout.intersects(a, panels[j]))
+				end
+			end
+		end
+	end
+	-- Basket Toss's wide POWER meter is as wide as the plate and tall enough for its 10 segments of 24 px with their word
+	do
+		local L = Layout.compute("BasketToss", { w = 401, h = 720 })
+		local meter = L.by.Meter
+		t.check(
+			"the POWER meter plate holds 10 segments of 24 px, 3 px apart, and its word",
+			meter ~= nil and meter.w >= 21 + 10 * (H.Band.SegW + 3) + 6 and meter.h >= 48 + H.Band.SegH
+		)
+	end
+
+	-- The 28 cells keep their verify-2 numbers to the printed digit (this ticket moves no field and no screen): screen share, field fill
+	do
+		local PIN = {
+			Snake = { { 90.3, 99.0 }, { 91.7, 99.2 }, { 95.5, 87.2 }, { 96.1, 95.3 } },
+			SnackDrop = { { 90.3, 100 }, { 91.7, 100 }, { 95.5, 100 }, { 96.1, 100 } },
+			BasketToss = { { 90.3, 87.4 }, { 94.1, 99.2 }, { 95.5, 82.8 }, { 97.5, 99.4 } },
+			RunEscape = { { 90.3, 82.5 }, { 91.7, 99.2 }, { 95.5, 77.5 }, { 96.1, 99.4 } },
+			MountainRacers = { { 88.6, 93.1 }, { 93.3, 99.2 }, { 94.9, 82.1 }, { 97.0, 99.4 } },
+			BrickBuddies = { { 90.3, 99.0 }, { 91.7, 99.2 }, { 95.5, 84.4 }, { 96.1, 99.4 } },
+			SpellVolley = { { 91.6, 93.1 }, { 93.7, 99.2 }, { 96.6, 88.4 }, { 97.3, 99.4 } },
+		}
+		for game, row in PIN do
+			for i, dev in DEVICES do
+				local L = Layout.compute(game, dev.safe)
+				local share, fill = math.floor(L.screenShare * 1000 + 0.5) / 10, math.floor(L.fieldFill * 1000 + 0.5) / 10
+				t.equal(("%s on %s: screen share %% as printed in verify-2"):format(game, dev.name), share, row[i][1])
+				t.equal(("%s on %s: field fill %% as printed in verify-2"):format(game, dev.name), fill, row[i][2])
+			end
+		end
 	end
 end

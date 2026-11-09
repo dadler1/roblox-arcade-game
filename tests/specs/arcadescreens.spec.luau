@@ -380,7 +380,7 @@ return function(t)
 			local at = BrickHud.plaqueAt(index, L.screen, L.field, H.Bar)
 			t.check(tag .. " #" .. index .. " exists", at ~= nil)
 			if at then
-				t.check(tag .. " #" .. index .. " is on the 3 px grid", at.x % 3 == 0 and at.y % 3 == 0)
+				t.check(tag .. " #" .. index .. " is on the screen's 3 px grid", (at.x - L.screen.x) % 3 == 0 and (at.y - L.screen.y) % 3 == 0)
 				t.check(
 					tag .. " #" .. index .. " is inside the screen",
 					at.x >= L.screen.x and at.y >= L.screen.y and at.x + at.w <= L.screen.x + L.screen.w and at.y + at.h <= L.screen.y + L.screen.h
@@ -527,4 +527,82 @@ return function(t)
 	t.check("pops step in whole art pixels", H.PopRise % 3 == 0 and H.PopSteps >= 3)
 	t.check("a pressed keycap drops 2 art pixels", H.PressDrop == 6)
 	t.check("the nudge is small and short", H.NudgePx <= 3 and H.NudgeSeconds <= 0.2)
+
+	-- ===== R-0041 (card ui-arcade-followups) =====
+
+	-- UI-39: Brick Buddies' rainbow wall is dimmed outside the field by Config.ArcadeHud.WallDim of Void, so the brightest stripe is no
+	-- brighter than 45 percent of the field's brick colours; the veil never lies on the field, never leaves the screen, and is drawn before
+	-- the field's bevel (which stays full colour).
+	t.equal("the wall dim is 0.60", H.WallDim, 0.60)
+	t.check("a veil of that opacity leaves at most 45 percent of a stripe's brightness", 1 - H.WallDim <= 0.45)
+	for _, dev in { { 750, 323 }, { 401, 720 }, { 1375, 974 }, { 1032, 1317 } } do
+		local L = Layout.compute("BrickBuddies", { w = dev[1], h = dev[2] })
+		local sw, sh = L.screen.w, L.screen.h
+		local f = { x = L.field.x - L.screen.x, y = L.field.y - L.screen.y, w = L.field.w, h = L.field.h }
+		local ops = Scenery.build("BrickBuddies", sw, sh, f)
+		local tag = ("Brick Buddies %dx%d: "):format(dev[1], dev[2])
+		local veils, lastTile, firstVeil, bevel = 0, 0, nil, nil
+		for i, op in ops do
+			if op.op == "tile" then
+				lastTile = i
+			elseif op.op == "bevel" and not bevel then
+				bevel = i
+			elseif op.op == "dim" then
+				veils += 1
+				firstVeil = firstVeil or i
+				t.check(tag .. "veil " .. veils .. " is Void at WallDim", op.color == "Void" and op.alpha == H.WallDim)
+				t.check(
+					tag .. "veil " .. veils .. " is inside the screen and on the grid",
+					op.x >= 0 and op.y >= 0 and op.x + op.w <= sw and op.y + op.h <= sh and op.x % 3 == 0 and op.y % 3 == 0
+				)
+				t.check(tag .. "veil " .. veils .. " is off the field", not (op.x < f.x + f.w and f.x < op.x + op.w and op.y < f.y + f.h and f.y < op.y + op.h))
+			end
+		end
+		t.check(tag .. "the wall is veiled (" .. veils .. " veils)", veils >= 2 and veils <= 4)
+		t.check(
+			tag .. "the veils come after the wall's tiles and before the field's bevel",
+			firstVeil ~= nil and firstVeil > lastTile and bevel ~= nil and bevel > firstVeil
+		)
+		local plan = Scenery.plan("BrickBuddies", sw, sh, f, function(sheet: string, name: string)
+			local r = Data.Sheets[sheet].rects[name]
+			return r[3], r[4]
+		end, Layout.bands(L, "Brick Buddies"))
+		t.check(tag .. "the stage stays under the instance budget with the veils", Scenery.count(plan) <= H.StageBudget)
+	end
+	-- the other games draw no veil (it is Brick Buddies' wall only)
+	for _, game in Layout.games() do
+		if game ~= "BrickBuddies" then
+			local L = Layout.compute(game, { w = 750, h = 323 })
+			local ops = Scenery.build(game, L.screen.w, L.screen.h, { x = L.field.x - L.screen.x, y = L.field.y - L.screen.y, w = L.field.w, h = L.field.h })
+			local veils = 0
+			for _, op in ops do
+				if op.op == "dim" then
+					veils += 1
+				end
+			end
+			t.equal(game .. " draws no veil", veils, 0)
+		end
+	end
+
+	-- UI-40 and UI-38 in the client's source: the Leave key is drawn from rectangles (no 33 px sprite scaled up), in its own tab; the pads
+	-- carry their words; Basket Toss paints the deck's POWER meter from the same value as its own stack; Snake's words are the layout's.
+	do
+		local hud = fs.readFile("src/client/GameHud.luau")
+		local shell = fs.readFile("src/client/ArcadeShell.luau")
+		t.check(
+			"GameHud draws the keycap from rectangles (no leaveUp or padUp sprite)",
+			not string.find(hud, "leaveUp", 1, true) and not string.find(hud, "padUp", 1, true) and string.find(hud, "X_CELLS", 1, true) ~= nil
+		)
+		t.check("a pressed key sinks onto its shadow and the shadow goes", string.find(hud, "shadow.Visible = not down", 1, true) ~= nil)
+		t.check("the shell draws the Leave tab with GameHud.keyTab", string.find(shell, "GameHud.keyTab(", 1, true) ~= nil)
+		t.check("the shell gives every pad its word", string.find(shell, "pad.icon, nil, pad.word", 1, true) ~= nil)
+		t.check("the COMBO decal shows and hides with its stat", string.find(shell, "decal.front.Visible, decal.shadow.Visible = shown, shown", 1, true) ~= nil)
+		local toss = fs.readFile("src/client/Games/BasketToss.luau")
+		t.check(
+			"Basket Toss paints the deck meter from the same segment colours",
+			string.find(toss, "deckMeter.segs[k]", 1, true) ~= nil and string.find(toss, "seg.BackgroundColor3", 1, true) ~= nil
+		)
+		t.check("the arcade shell's meter is built from the layout's Meter rect", string.find(shell, "self.layout.by.Meter", 1, true) ~= nil)
+	end
+	t.equal("a plaque is 120 wide where the column allows", t.load("src/shared/BrickHud.luau").PlaqueWMax, 120)
 end

@@ -191,6 +191,16 @@ return {
 		local meterWord =
 			GameHud.text(field, string.upper(GameCopy.basketToss.power), { x = meterX - 3, y = meterTop - 6 - 24, w = 120, h = 24 }, P.Paper, "Left")
 		meterWord.front.ZIndex, meterWord.shadow.ZIndex = 7, 6
+		-- On an upright screen the shell draws the wide POWER meter in the deck, under the thumb (R-0041): this field's own stack and word are
+		-- hidden there. Both are painted from the same value below; only where they are drawn differs.
+		local deckMeter = if shell.powerMeter then shell:powerMeter(METER_SEGMENTS) else nil
+		if deckMeter then
+			meterBack.Visible = false
+			meterWord.front.Visible, meterWord.shadow.Visible = false, false
+			for _, seg in segments do
+				seg.Visible = false
+			end
+		end
 		local sweet = box(P.Sun, 6)
 		sweet.Size = UDim2.fromOffset(3, 3)
 		sweet.Visible = false
@@ -495,11 +505,14 @@ return {
 					end
 				end
 			end
-			put(sweet, "Visible", sweetHas and canShoot and still)
+			put(sweet, "Visible", sweetHas and canShoot and still and not deckMeter)
 			local power = if chargeFrom then Sim.meter(os.clock() - chargeFrom) else 0
 			local lit = math.floor(power * METER_SEGMENTS + 0.5)
 			for k, seg in segments do
 				put(seg, "BackgroundColor3", if k > lit then P.Plum elseif k <= 4 then P.Lime elseif k <= 7 then P.Sun else P.Red)
+				if deckMeter then
+					put(deckMeter.segs[k], "BackgroundColor3", seg.BackgroundColor3)
+				end
 			end
 			local wind = Sim.windAt(s, math.max(t, 0))
 			local arrows = if math.abs(wind) < 0.5 then 0 else math.clamp(math.ceil(math.abs(wind) / 3), 1, 3)

@@ -33,6 +33,33 @@ GameCopy.table = {
 	hints = { Checkers = "TAP A PIECE, THEN A SQUARE", FourInRow = "TAP A COLUMN TO DROP", Mancala = "PICK A PIT" },
 }
 
+-- The arcade screens' words on their status icons, pads and how-to cells (card ui-arcade-followups, R-0041): upper case, the one text
+-- size, never an icon alone. Not in `entries` (the sentence rules are for the lower-case copy). `stat` is by stat key.
+GameCopy.arcade = {
+	stat = {
+		score = "SCORE",
+		time = "TIME",
+		best = "BEST",
+		streak = "COMBO",
+		life = "LIVES",
+		place = "PLACE",
+		speed = "SPEED",
+		level = "LEVEL",
+		bricks = "BRICKS",
+		mine = "YOU",
+		theirs = "THEM",
+	},
+	pads = { fire = "BLAST", jump = "JUMP", left = "LEFT", right = "RIGHT", move = "MOVE" },
+	cells = {
+		RunEscape = { "REACH THE DOOR" },
+		MountainRacers = { "FINISH FIRST" },
+		BasketToss = { "AIM", "HOLD", "SHOOT" },
+		SpellVolley = { "FIRST TO 3" },
+		Snake = { "SWIPE", "EAT", "AVOID" },
+	},
+	power = "POWER",
+}
+
 GameCopy.countdown = { "3", "2", "1", "Go!" }
 
 GameCopy.waiting = {

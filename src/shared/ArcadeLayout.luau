@@ -13,7 +13,12 @@
 -- sign) and a DECK (its controls), drawn by shared/ArcadeScenery, never empty floor.
 --
 -- Decisions the build fixes against the mockup (docs/reviews/arcade-retro-judge-4.md):
---   * Leave X (33 x 33, hit area 45 x 45) never sits on the play surface: it always has its own tab or the right end of the bar.
+--   * Leave X (a 42 px keycap in its own 48 x 48 corner tab, hit area 45 x 45; R-0041) never sits on the play surface.
+--   * No stat is an icon alone (R-0041, UI-38): a stat in a full bar carries its word (SCORE, TIME, COMBO...); where a tab cannot widen
+--     (the field is 9 px from it) the word is a DECAL on the stage above the tab, and Snake and Brick Buddies on the phone held sideways
+--     show their stats as PLAQUES in the side columns. Pads name themselves (BLAST, JUMP, LEFT, RIGHT, MOVE).
+--   * The phone upright's marquee and deck carry controls and how-to content (UI-37): the title plate, how-to cells, big thumb keys, the
+--     wide POWER meter, the scoreboards; `purpose` is their share of the two bands.
 --   * Bagel Tennis scores are bottom tabs; the top-right tab holds the X alone.
 --   * Snack Drop stays FULL-BLEED (the field is the whole screen); its move pad sits at the left edge, over the field's edge, with
 --     the top bar over the field's top 39 px (`safeTop` tells the game where its play starts).
@@ -25,12 +30,17 @@ local GameLayout = require(game.ReplicatedStorage.Shared.GameLayout)
 
 local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
 local BrickHud = require(game.ReplicatedStorage.Shared.BrickHud)
+local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
 
 local ArcadeLayout = {}
 
 local AP = Config.ArcadeHud.AP
 local BAR = Config.ArcadeHud.Bar
-local KEY = Config.ArcadeHud.Key
+local KEY = Config.ArcadeHud.LeaveKey -- the drawn Leave keycap, 42 px
+local KEYTAB = Config.ArcadeHud.LeaveTab -- its corner tab, 48 x 48
+local CHIP_H = Config.ArcadeHud.ChipH
+local WORD_W, WORD_GAP = Config.ArcadeHud.WordW, Config.ArcadeHud.WordGap
+local BAND = Config.ArcadeHud.Band
 local KEYHIT = Config.ArcadeHud.KeyHit
 local GAP = Config.ArcadeHud.Gap
 local INSET = Config.ArcadeHud.Inset
@@ -38,16 +48,25 @@ local TEXTY = Config.ArcadeHud.TextY
 
 -- Presentation constants of the grown layouts (card arcade-polish-fieldsize).
 local TALL = Config.ArcadeHud.Tall
-local TOP_CLEAR = 3 + KEY + Config.ArcadeHud.ChipFieldGap -- the field starts this far below the screen's top: the tournament chip fits above it
+local TOP_CLEAR = 3 + CHIP_H + Config.ArcadeHud.ChipFieldGap -- the field starts this far below the screen's top: the tournament chip fits above it
 local PAD_ROW = Config.ArcadeHud.PadRow
 local EDGE = Config.ArcadeHud.Edge
 local BAND_MIN = Config.ArcadeHud.BandMin
 
 -- Each game: the station frame, the stat slots of its strips, its pads, and whether its field is the whole screen.
 -- A slot is { key, icon, digits }: `digits` is the most characters it ever shows (the strip is sized for it, so nothing shifts).
--- tl = top left, tc = top centre, bl = bottom left, br = bottom right.
+-- tl = top left, tc = top centre, bl = bottom left, br = bottom right. `narrow` replaces the lists on the phone upright (a strip there
+-- is 387 px wide). `plaques` (by mode) moves stats out of the strips into plaques in the side columns, L and R, as keys.
+-- A pad is { name, side, icon, word }; its word names it (R-0041). `band` says what the phone upright's marquee and deck carry.
 local GAMES = {
-	Snake = { frame = "cab", tl = { { "score", "iStar", 3 }, { "streak", "iFlame", 2 } }, bl = { { "best", "iCrown", 3 } } },
+	Snake = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 }, { "streak", "iFlame", 2 } },
+		bl = { { "best", "iCrown", 3 } },
+		narrow = { tl = { { "score", "iStar", 3 } }, bl = { { "streak", "iFlame", 2 } }, br = { { "best", "iCrown", 3 } } },
+		plaques = { short = { L = { "score", "best" }, R = { "streak" } } },
+		band = { marquee = "plate", deck = "cells" },
+	},
 	SnackDrop = {
 		frame = "cab",
 		full = true,
@@ -55,7 +74,7 @@ local GAMES = {
 		tc = { { "time", "iClock", 2 } },
 		bl = { { "streak", "iFlame", 2 } },
 		br = { { "best", "iCrown", 3 } },
-		pads = { { "PadL", "L", "padMove" } },
+		pads = { { "PadL", "L", "padMove", "move" } },
 	},
 	BasketToss = {
 		frame = "hoop",
@@ -63,6 +82,7 @@ local GAMES = {
 		tc = { { "time", "iClock", 2 } },
 		bl = { { "streak", "iFlame", 2 } },
 		br = { { "best", "iCrown", 3 } },
+		band = { marquee = "cells", deck = "meter" },
 	},
 	RunEscape = {
 		frame = "cab",
@@ -70,18 +90,37 @@ local GAMES = {
 		tc = { { "time", "iClock", 2 } },
 		bl = { { "streak", "iFlame", 2 } },
 		br = { { "best", "iCrown", 3 } },
-		pads = { { "PadL", "L", "padBolt" }, { "PadR", "R", "padJump" } },
+		pads = { { "PadL", "L", "padBolt", "fire" }, { "PadR", "R", "padJump", "jump" } },
+		band = { marquee = "cells", deck = "keys" },
 	},
 	MountainRacers = {
 		frame = "rig",
 		tl = { { "place", "iTrophy", 1 } },
 		bl = { { "progress", "track", 0 } },
 		br = { { "speed", "iBolt", 3 } },
-		pads = { { "PadL", "L", "padLeft" }, { "PadR", "R", "padRight" } },
+		pads = { { "PadL", "L", "padLeft", "left" }, { "PadR", "R", "padRight", "right" } },
+		band = { marquee = "cells", deck = "keys" },
 	},
-	BrickBuddies = { frame = "cab", tl = { { "life", "iHeart", 1 }, { "streak", "iFlame", 2 } } },
-	SpellVolley = { frame = "table", tabs = true, bl = { { "mine", "iPadCyan", 1 } }, br = { { "theirs", "iPadRed", 1 } } },
+	BrickBuddies = {
+		frame = "cab",
+		tl = { { "life", "iHeart", 1 }, { "streak", "iFlame", 2 } },
+		-- (LEVEL and BRICKS are the game's own plaques, in the first row of each column; LIVES and COMBO are the second)
+		plaques = {
+			short = { L = { "level", "life" }, R = { "bricks", "streak" } },
+			wide = { L = { "level", "life" }, R = { "bricks", "streak" } },
+		},
+	},
+	SpellVolley = {
+		frame = "table",
+		tabs = true,
+		bl = { { "mine", "iPadCyan", 1 } },
+		br = { { "theirs", "iPadRed", 1 } },
+		band = { marquee = "cells", deck = "scores" },
+	},
 }
+
+-- The colour name (a palette name) of a plaque's lip and its icon, by stat.
+local STAT_COLOR = { score = "Sun", best = "Sun", streak = "Orange", life = "Red", time = "Cyan", mine = "Cyan", theirs = "Red" }
 
 -- The frame images: their body thickness in px on each side (the 9-slice borders of the art in art/games/retro_manifest.json), and
 -- the image names. Portrait cabinets use the tall image (its base carries the coin door).
@@ -107,7 +146,7 @@ local FRAMES = {
 }
 
 ArcadeLayout.Games = GAMES
-ArcadeLayout.C = { AP = AP, Bar = BAR, Key = KEY, KeyHit = KEYHIT, Gap = GAP, Inset = INSET, TextY = TEXTY }
+ArcadeLayout.C = { AP = AP, Bar = BAR, Key = KEY, KeyTab = KEYTAB, KeyHit = KEYHIT, Gap = GAP, Inset = INSET, TextY = TEXTY }
 
 -- The designed play field per game and device, in px: the card pack's minimum (GameLayout.MinPlay) rounded down to the grid, as in the
 -- mockup. Snack Drop has no minimum row (it is full-bleed) and takes the whole screen.
@@ -160,14 +199,21 @@ function ArcadeLayout.games(): { string }
 	return out
 end
 
--- A stat's width in px: icon (7 AP) plus `digits` characters of 6 AP, with the 1 AP margins of the art (width 6n + 10 AP).
+-- A stat's width in px: icon (7 AP) plus `digits` characters of 6 AP, with the 1 AP margins of the art (width 6n + 10 AP), plus its
+-- word (WORD_W a letter and a WORD_GAP) where it carries one.
 local function statW(slot): number
 	if slot[2] == "track" then
 		return 35 * AP -- the course progress: car, dashed track, flag
 	end
-	return (6 * slot[3] + 10) * AP
+	local word = slot.word
+	return (6 * slot[3] + 10) * AP + (if word then WORD_W * #word + WORD_GAP else 0)
 end
 ArcadeLayout.statWidth = statW
+
+-- The word a stat carries (GameCopy.arcade.stat), or nil.
+function ArcadeLayout.wordOf(key: string): string?
+	return GameCopy.arcade.stat[key]
+end
 
 local function rowW(list): number
 	local w = 0
@@ -175,6 +221,30 @@ local function rowW(list): number
 		w += statW(slot) + (if i > 1 then GAP else 0)
 	end
 	return w
+end
+
+-- A copy of `list` whose slots carry their words (`inline`), or none. The TIME stat of a strip 387 px wide is the one stat that stays
+-- wordless: the clock counts down beside a number, and the strip holds SCORE, the clock and the Leave tab with 9 px gaps (judge v2,
+-- finding A13); everything else says its word.
+local function worded(list, inline: boolean, mode: string)
+	local out = {}
+	for _, slot in list do
+		local copy = table.clone(slot)
+		local key = slot[1]
+		copy.word = if inline and slot[2] ~= "track" and not (key == "time" and mode == "narrow") then GameCopy.arcade.stat[key] else nil
+		table.insert(out, copy)
+	end
+	return out
+end
+
+local function without(list, drop)
+	local out = {}
+	for _, slot in list do
+		if not drop[slot[1]] then
+			table.insert(out, slot)
+		end
+	end
+	return out
 end
 
 type Rect = { name: string, x: number, y: number, w: number, h: number, kind: string?, edge: string? }
@@ -310,6 +380,72 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	end
 	local field = add("Field", fx, fy, fw, fh, "field")
 
+	-- The marquee (the station's sign) above the field and the deck (its controls, with the pads on it) under it: the room a grown layout
+	-- leaves is drawn as station, never empty floor. Rectangles in screen coordinates like the rest; nil where the room is under BAND_MIN.
+	local marquee, deck
+	if grown and not g.full then
+		local top0, bottom1 = BAR, sh - BAR
+		if fy - top0 >= BAND_MIN then
+			marquee = { x = ox, y = oy + top0, w = sw, h = fy - top0 }
+		end
+		if bottom1 - (fy + fh) >= BAND_MIN then
+			deck = { x = ox, y = oy + fy + fh, w = sw, h = bottom1 - (fy + fh) }
+		end
+	end
+	local upright = mode == "narrow" or mode == "tall"
+	local band = if upright and not g.full then g.band else nil
+
+	-- Which stats leave the strips for plaques in the side columns (R-0041): Snake on the phone held sideways, Brick Buddies wherever its
+	-- wall has columns. All or none: a column too narrow for a plaque keeps its stats in the strips.
+	local lists = { tl = g.tl or {}, tc = g.tc or {}, bl = g.bl or {}, br = g.br or {} }
+	if mode == "narrow" and g.narrow then
+		for k, v in g.narrow do
+			lists[k] = v
+		end
+	end
+	local defs = {}
+	for _, list in { lists.tl, lists.tc, lists.bl, lists.br } do
+		for _, slot in list do
+			defs[slot[1]] = slot
+		end
+	end
+	local plaqueRects = {}
+	local plaqueSpec = g.plaques and g.plaques[mode]
+	if plaqueSpec then
+		local drop = {}
+		local fits = true
+		for side, keys in plaqueSpec do
+			for row, key in keys do
+				local at = BrickHud.columnPlaque(side, row, #keys, screen, field)
+				if at then
+					if defs[key] then
+						table.insert(plaqueRects, { key = key, at = at, side = side })
+						drop[key] = true
+					end
+				else
+					fits = false
+				end
+			end
+		end
+		if fits then
+			for k, list in lists do
+				lists[k] = without(list, drop)
+			end
+		else
+			plaqueRects = {}
+		end
+	end
+	-- Bagel Tennis on a screen with a deck: the scores are two big plaques in the deck, the corner tabs go
+	local scoreboards = band ~= nil and band.deck == "scores" and deck ~= nil
+	if scoreboards then
+		for _, list in { lists.bl, lists.br } do
+			for _, slot in list do
+				defs[slot[1]] = slot
+			end
+		end
+		lists.bl, lists.br = {}, {}
+	end
+
 	-- strips and stat slots
 	local slots = {}
 	local strips = {}
@@ -321,35 +457,45 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 			r.slot = slot[1]
 			r.icon = slot[2]
 			r.digits = slot[3]
+			r.word = slot.word
 			r.group = edge
 			table.insert(slots, r)
 			x += w + GAP
 		end
 	end
-	local keyX = sw - INSET - KEY
-	local tl, tc = g.tl or {}, g.tc or {}
+	local keyX = sw - 3 - KEY
+	local inlineTop = topFull and not g.tabs
+	local tl, tc = worded(lists.tl, inlineTop, mode), worded(lists.tc, inlineTop, mode)
 	local topRight = {}
 	if not topFull then
-		for _, s in tc do
-			table.insert(topRight, s)
+		for _, st in tc do
+			table.insert(topRight, st)
 		end
 	end
 	if topFull then
-		table.insert(strips, add("TopBar", 0, 0, sw, BAR, "bar", "top"))
+		table.insert(strips, add("TopBar", 0, 0, sw - KEYTAB, BAR, "bar", "top"))
 		slotsIn(tl, INSET, 0, "top")
 		if #tc > 0 then
 			local cw = statW(tc[1])
-			slotsIn(tc, math.floor((sw - cw) / (2 * AP)) * AP, 0, "top")
+			local x = math.floor((sw - cw) / (2 * AP)) * AP
+			if mode == "narrow" then -- centred in the free stretch between the left stat and the Leave tab
+				x = math.floor((INSET + rowW(tl) + sw - KEYTAB - cw) / (2 * AP)) * AP
+			end
+			slotsIn(tc, x, 0, "top")
 		end
 	else
 		if #tl > 0 then
 			table.insert(strips, add("TopTabL", 0, 0, INSET + rowW(tl) + INSET, BAR, "tabL", "top"))
 			slotsIn(tl, INSET, 0, "top")
 		end
-		local wr = INSET + (if #topRight > 0 then rowW(topRight) + GAP else 0) + KEY + INSET
-		table.insert(strips, add("TopTabR", sw - wr, 0, wr, BAR, "tabR", "top"))
-		slotsIn(topRight, sw - wr + INSET, 0, "top")
+		if #topRight > 0 then
+			local wr = INSET + rowW(topRight) + INSET
+			table.insert(strips, add("TopTabR", sw - KEYTAB - wr, 0, wr, BAR, "tabR", "top"))
+			slotsIn(topRight, sw - KEYTAB - wr + INSET, 0, "top")
+		end
 	end
+	-- the Leave key's own corner tab: a 42 px keycap with a 3 px margin on every side
+	table.insert(strips, add("KeyTab", sw - KEYTAB, 0, KEYTAB, KEYTAB, "tabR", "top"))
 	local leave = add("Leave", keyX, 3, KEY, KEY, "key", "top")
 	local hitW = ArcadeLayout.hitSize(scale)
 	-- centred on the key, then pushed back inside the screen (the right edge) and at most 6 px above it (into the frame's body)
@@ -357,7 +503,10 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	local hitY = math.max(oy + 3 - (hitW - KEY) / 2, oy - 6)
 	leave.hit = { x = hitX, y = hitY, w = hitW, h = hitW }
 	local by = sh - BAR
-	local bl, br = g.bl or {}, g.br or {}
+	-- the bottom stats: in a bar or a tab that may widen (the full-bleed screen's), with their words; else the word is a decal on the stage
+	-- right above the tab, 3 px clear of it (the field is within 9 px of a side tab, so the tab itself cannot grow)
+	local inlineBottom = (botFull or g.full == true) and not g.tabs
+	local bl, br = worded(lists.bl, inlineBottom, mode), worded(lists.br, inlineBottom, mode)
 	if botFull and (#bl > 0 or #br > 0) then
 		table.insert(strips, add("BottomBar", 0, by, sw, BAR, "bar", "bottom"))
 		slotsIn(bl, INSET, by, "bottom")
@@ -375,17 +524,79 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 			slotsIn(br, sw - wb + INSET, by, "bottom")
 		end
 	end
+	local decalY = by - 3 - 24 -- a decal is 24 px tall, 3 px above its bottom tab
+	if not topFull and not g.tabs then -- a top tab that cannot widen (Mountain Racers': the field starts at the top): the word hangs 3 px under it
+		for _, slot in lists.tl do
+			local word = GameCopy.arcade.stat[slot[1]]
+			if word and slot[2] ~= "track" then
+				local r = add("Decal:" .. slot[1], INSET, BAR + 3, WORD_W * #word, 24, "decal", "top")
+				r.slot, r.word = slot[1], word
+			end
+		end
+	end
+	if not inlineBottom and not g.tabs then
+		for side, list in { L = lists.bl, R = lists.br } do
+			for _, slot in list do
+				local word = GameCopy.arcade.stat[slot[1]]
+				if word and slot[2] ~= "track" then
+					local w = WORD_W * #word
+					local r = add("Decal:" .. slot[1], if side == "L" then INSET else sw - INSET - w, decalY, w, 24, "decal", "bottom")
+					r.slot, r.word = slot[1], word
+				end
+			end
+		end
+	end
+	-- plaques in the side columns (Snake, Brick Buddies) and the scoreboards in Bagel Tennis's deck
+	local function plaque(key: string, at, edge: string, big: boolean?)
+		local def = defs[key]
+		local r = add("Stat:" .. key, at.x - ox, at.y - oy, at.w, at.h, "plaque", edge)
+		r.slot, r.icon, r.digits, r.word = key, def[2], def[3], GameCopy.arcade.stat[key]
+		r.lip = STAT_COLOR[key]
+		r.big = big
+		table.insert(slots, r)
+		return r
+	end
+	for _, pr in plaqueRects do
+		plaque(pr.key, pr.at, pr.side)
+	end
+	local keyW = math.min(BAND.KeyW, math.floor((sw - 3 * BAND.Edge) / 2 / AP) * AP)
+	local deckRel = if deck then { y = deck.y - oy, h = deck.h } else nil
+	if scoreboards then
+		local y = deckRel.y + math.floor((deckRel.h - BAND.PlaqueH) / (2 * AP)) * AP
+		for i, key in { "mine", "theirs" } do
+			local x = if i == 1 then BAND.Edge else sw - BAND.Edge - keyW
+			local r = plaque(key, { x = ox + x, y = oy + y, w = keyW, h = BAND.PlaqueH }, "deck", true)
+			r.band = true
+		end
+	end
 
-	-- pads: on the stage beside the field, or under it in a portrait column, or at the edge of a full-bleed field
+	-- pads: they name themselves. Beside the field on the phone held sideways (up in the side column, their word inside and the stat's
+	-- decal under them), big thumb keys in the deck on an upright screen, at the edge of a full-bleed field, else a row under the field
 	local padList = {}
 	if hasPad then
-		local padsBeside = (not g.full) and not grown and (sw - fw) / 2 >= 123
-		local py = sh - BAR - (if padsBeside then 84 elseif g.full then 72 else PAD_ROW)
+		local PK = Config.ArcadeHud.PadKey
+		local bigKeys = upright and deckRel ~= nil
 		for _, p in pads do
-			local px = if p[2] == "L" then Config.ArcadeHud.PadInset else sw - Config.ArcadeHud.PadInset - Config.ArcadeHud.PadW
-			local r = add(p[1], px, py, Config.ArcadeHud.PadW, Config.ArcadeHud.PadH, "pad", nil)
+			local left = p[2] == "L"
+			local r
+			if bigKeys then
+				local kh = math.min(BAND.KeyH, deckRel.h - 12 - BAND.Edge)
+				r = add(p[1], if left then BAND.Edge else sw - BAND.Edge - keyW, deckRel.y + deckRel.h - 12 - kh, keyW, kh, "pad")
+				r.band = true
+				r.big = true
+			elseif g.full then
+				r = add(p[1], Config.ArcadeHud.PadInset, by - 12 - PK.H, PK.W, PK.H, "pad")
+			elseif mode == "short" then
+				r = add(p[1], if left then Config.ArcadeHud.PadInset else sw - Config.ArcadeHud.PadInset - PK.W, decalY - GAP - PK.H, PK.W, PK.H, "pad")
+			else -- the tablet's deck row: a pad that names itself where the deck is tall enough, else its word alone
+				local tallEnough = deckRel ~= nil and deckRel.h - 6 >= PK.H
+				local pw = if tallEnough then PK.W else Config.ArcadeHud.PadW
+				local ph = if tallEnough then PK.H else Config.ArcadeHud.PadH
+				r = add(p[1], if left then Config.ArcadeHud.PadInset else sw - Config.ArcadeHud.PadInset - pw, by - 6 - ph, pw, ph, "pad")
+			end
 			r.icon = p[3]
 			r.side = p[2]
+			r.word = GameCopy.arcade.pads[p[4]]
 			table.insert(padList, r)
 		end
 	end
@@ -396,17 +607,54 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	local flashW = math.min(sw - 2 * INSET, 12 * 24 + 4 * AP)
 	local flash = add("Flash", math.floor((sw - flashW) / (2 * AP)) * AP, fy + math.floor(fh / (3 * AP)) * AP, flashW, 12 * AP, "layer")
 
-	-- The marquee (the station's sign) above the field and the deck (its controls, with the pads on it) under it: the room a grown layout
-	-- leaves is drawn as station, never empty floor. Rectangles in screen coordinates like the rest; nil where the room is under BAND_MIN.
-	local marquee, deck
-	if grown and not g.full then
-		local top0, bottom1 = BAR, sh - BAR
-		if fy - top0 >= BAND_MIN then
-			marquee = { x = ox, y = oy + top0, w = sw, h = fy - top0 }
+	-- The band panels of an upright screen (UI-37): the title plate and how-to cells in the marquee, the POWER meter and cells in the
+	-- deck. Content is centred in its band on the 3 px grid, 12 px between the plate and what is under it.
+	local purposeful, bandArea = 0, 0
+	if band and marquee and deck then
+		local function centred(room, h: number): number
+			return room.y + math.floor((room.h - h) / (2 * AP)) * AP
 		end
-		if bottom1 - (fy + fh) >= BAND_MIN then
-			deck = { x = ox, y = oy + fy + fh, w = sw, h = bottom1 - (fy + fh) }
+		local mRel = { y = marquee.y - oy, h = marquee.h }
+		local plateW = math.min(sw - 2 * BAND.Edge, if sw >= 700 then 480 else 369)
+		local plateX = math.floor((sw - plateW) / (2 * AP)) * AP
+		local words = if gameType == "SpellVolley" then { string.upper(GameCopy.firstTo(Config.SpellVolley.PointsToWin)) } else GameCopy.arcade.cells[gameType]
+		local function cellRow(y: number, name: string)
+			if #words == 1 then
+				local w = if gameType == "SpellVolley" then 192 else math.min(sw - 2 * BAND.Edge, 369)
+				local r = add(name .. 1, math.floor((sw - w) / (2 * AP)) * AP, y, w, BAND.CellH, "cell")
+				r.word, r.index, r.band = words[1], 1, true
+			else
+				local row = #words * BAND.CellW + (#words - 1) * BAND.CellGap
+				local x0 = math.floor((sw - row) / (2 * AP)) * AP
+				for i, word in words do
+					local r = add(name .. i, x0 + (i - 1) * (BAND.CellW + BAND.CellGap), y, BAND.CellW, BAND.CellH, "cell")
+					r.word, r.index, r.band = word, i, true
+				end
+			end
 		end
+		local underPlate = if band.marquee == "cells" then BAND.CellH else 24 -- Snake's fruit row is art, 24 px
+		local stackH = BAND.PlateH + 12 + underPlate
+		if mRel.h >= stackH then
+			local py = centred(mRel, stackH)
+			local plate = add("Plate", plateX, py, plateW, BAND.PlateH, "plate")
+			plate.band = true
+			if band.marquee == "cells" then
+				cellRow(py + BAND.PlateH + 12, "MarqueeCell")
+			end
+		end
+		if band.deck == "cells" and deckRel.h >= BAND.CellH then
+			cellRow(centred(deckRel, BAND.CellH), "DeckCell")
+		elseif band.deck == "meter" and deckRel.h >= BAND.MeterH then
+			local mw = math.min(sw - 2 * BAND.Edge, 369)
+			local meter = add("Meter", math.floor((sw - mw) / (2 * AP)) * AP, centred(deckRel, BAND.MeterH), mw, BAND.MeterH, "meter")
+			meter.band = true
+		end
+		for _, r in rects do
+			if r.band then
+				purposeful += r.w * r.h
+			end
+		end
+		bandArea = marquee.w * marquee.h + deck.w * deck.h
 	end
 
 	-- The tournament chip's slot: where the Aura Tournament banner shrinks to while a game is open, so it never lies on the play. It is
@@ -414,7 +662,7 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	-- the strip in a stage gutter beside the field (Brick Buddies, Mountain Racers and Bagel Tennis on a wide screen fill the strip's
 	-- row with the field). Always clear of the stats, tabs, pads, Leave hit, intro card and the field, and never over the play.
 	local chip = nil
-	local chipH = KEY
+	local chipH = CHIP_H
 	local function chipIn(y: number)
 		local blocked = {}
 		local function blockRect(r, margin: number)
@@ -423,7 +671,7 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 			end
 		end
 		for _, r in rects do
-			if r.kind == "stat" or r.kind == "tabL" or r.kind == "tabR" or r.kind == "pad" then
+			if r.kind == "stat" or r.kind == "tabL" or r.kind == "tabR" or r.kind == "pad" or r.kind == "plaque" or r.kind == "decal" then
 				blockRect(r, GAP)
 			end
 		end
@@ -456,6 +704,9 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	if not chip and not g.full then
 		chip = chipIn(oy + BAR + GAP)
 	end
+	if not chip and not g.full then -- under the word that hangs from a top tab (Mountain Racers on the phone sideways)
+		chip = chipIn(oy + BAR + 3 + 24 + GAP)
+	end
 
 	local by_name = {}
 	for _, r in rects do
@@ -478,6 +729,7 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 		marquee = marquee,
 		deck = deck,
 		pads = padList,
+		purpose = if bandArea > 0 then purposeful / bandArea else nil,
 		intro = intro,
 		flash = flash,
 		rects = rects,
@@ -498,7 +750,19 @@ function ArcadeLayout.bands(layout, title: string)
 	for _, pad in layout.pads do
 		table.insert(pads, inScreen(pad))
 	end
+	-- the top of the deck's own panels (the keys, the meter, the cells, the scoreboards): the deck's art stays above it
+	local deckTop
+	if layout.deck then
+		for _, r in layout.rects do
+			if r.band and r.y >= layout.deck.y and (not deckTop or r.y < deckTop) then
+				deckTop = r.y
+			end
+		end
+	end
 	return {
+		plate = inScreen(layout.by.Plate),
+		fruit = layout.gameType == "Snake" and layout.by.Plate ~= nil,
+		deckTop = deckTop and deckTop - screen.y or nil,
 		kind = layout.frameKind,
 		identity = ArcadePalette.Identity[layout.gameType] or "Cyan",
 		title = string.upper(title),

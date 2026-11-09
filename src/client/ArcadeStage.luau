@@ -43,6 +43,11 @@ function ArcadeStage.build(parent: Frame, gameType: string, field: any, bands: a
 		elseif op.op == "text" then
 			GameHud.text(parent, op.text, { x = op.x, y = op.y, w = op.w, h = op.h }, colorOf(op.color), "Center")
 			made += 2
+		elseif op.op == "dim" then
+			local veil = block(parent, colorOf(op.color), op.x, op.y, op.w, op.h)
+			veil.Name = "Veil"
+			veil.BackgroundTransparency = 1 - op.alpha
+			made += 1
 		elseif op.op == "sprite" then
 			GameHud.sprite(parent, op.sheet, op.name, { Position = UDim2.fromOffset(op.x, op.y), ZIndex = 1 })
 			made += 1
