@@ -1,58 +1,63 @@
 # Mockup judge: ui-window-family (R-0037)
 
-Mockup `docs/ui/ui-window-family.html`, rubric `docs/product/hangout-ui-rubric.md` (H1 to H12). Rendered in the built-in browser pane (pane is 800x270, so frames were looked at whole by zooming the page out to fit, and in detail at 100 percent in scrolled slices). Judge: a fresh Haiku subagent per round, 28 default frames plus the alternate states seen whole. Three rounds were run (the maximum); no round reached 8 on every line. Haiku scores did not track the fixes (some defects it reported were reading errors from the zoomed-out whole-frame view, see "Judge reliability").
+Mockup `docs/ui/ui-window-family.html`, rubric `docs/product/hangout-ui-rubric.md` (H1 to H12). Only the mockup and this log were edited.
 
-## Before round 1: renderer pass (my own render and measurements)
-Console: no errors. The designer's own check line failed on Wheels 750x381 (card and Wheels button outside the window) and Snack Bar 750x381 (rows clipped, no scroll cue). Fixes to the mockup only: Wheels side column overflow (buttons now share the column width), phone Snack Buy buttons wrapped onto two lines, phone Quests goal text was cut with an ellipsis (now wraps to two lines), phone Snack intro line pushed a row out of the window, windows now have drop shadow and neon glow, Fredoka font loaded (stand-in for FredokaOne), ticket icon redrawn thinner, drawn `tick`, `crab` icons added, toggles show ON/OFF, disabled Buy shown, scrollbar and fade on the Snack list, wheel disc got hub, pointer and palette colours, How to Play got a trophy hero and icon rows, tall windows centre their content. The on-page check now also reports cut-off text, wrapped button text, button content off centre, text under 16 px and anything inside the 12 px content padding; it runs clean on all 28 frames and the 8 alternate states (state chips added: All done, Claimed, Battles on, Win Done only).
+## Method (changed on the PO's instruction)
+- The built-in browser pane is only 800x270, so the first three judge rounds (Haiku on zoomed-out screenshots) misread sizes and are void; they are not repeated here (they scored 3 to 6 and cited sizes the page refutes).
+- Every frame is now exported 1:1 with headless Chrome: `docs/reviews/ui-window-family-mockup-frames/` holds 44 PNGs (7 surfaces x 4 devices, plus the states All-done, Claimed, Battles-on, Win-Done-only) and one `.measure.json` per PNG (window rect, every button rect and font px, every text rect and font px, every tap target, the page's own check line; tablet frames are UI scale 1.6 to 2.0 and the json already includes it). Reproduce: open `docs/ui/ui-window-family.html#Quests|750x381|0|shot` (surface, device, state 0/1, `shot`) in headless Chrome at the device size.
+- Five fresh Haiku judges (rounds 1 to 5 below) each Read all 44 PNGs at full resolution plus the json and had to quote pixel or json evidence. Brief: scratchpad `judge-brief2.md` (rubric lines, declared design items, output format).
+- The page's own check (overlap, taps under 44, text cut off, wrapped button text, button icon-plus-words centre within 1 px, text under 16 px, anything inside the 12 px content padding) is clean on all 44 frames in the final export; every frame has min text 16 px (18 or more on scaled tablets) and min tap 44 px (json).
 
-## Round 1
-| Line | Lowest | Frame | Evidence |
+## Rounds (lowest score per line over all 44 frames)
+| Round | H1 | H2 | H3 | H4 | H5 | H6 | H7 | H8 | H9 | H10 | H11 | H12 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 7 | 4 | 6 | 6 | 7 |
+| 2 | 9 | 8 | 9 | 7 | 6 | 6 | 6 | 8 | 6 | 6 | 8 | 6 |
+| 3 | 8 | 7 | 8 | 7 | 6 | 7 | 7 | 8 | 5 | 6 | 7 | 6 |
+| 4 | 6 | 7 | 9 | 8 | 7 | 6 | 6 | 8 | 5 | 6 | 8 | 6 |
+| 5 (final) | 6 | 7 | 9 | 8 | 7 | 6 | 7 | 8 | 7 | 8 | 8 | 6 |
+
+Round 5 table (final export):
+| Line | Lowest | Frame | Pixel evidence |
 | --- | --- | --- | --- |
-| H1 | 6 | Snack Bar 750x381 | list cuts the 4th row, OFF text tight in toggle |
-| H2 | 5 | Gift 401x778 | day 7 double width |
-| H3 | 4 | Gift 401x778 / Wheels 750x381 | day 7 wider; Done 118 vs Wheels 165 |
-| H4 | 3 | Results | no title tab or X, green card |
-| H5 | 4 | How to Play, Gift claimed | flat rows, muddy disabled button |
-| H6 | 3 | Wheels | no Spin button (it is the reveal screen) |
-| H7 | 5 | How to Play, Aura | no hero |
-| H8 | 4 | Results, Gift | judged small text (measured at zoom, not real) |
-| H9 | 4 | Quests tablets, Snack phone | empty lower third |
-| H10 | 3 | Aura | "empty dark box" |
-| H11 | 4 | Results | green off palette |
-| H12 | 5 | Wheels, Aura | |
+| H1 | 6 | all 401x778 frames | windows at x 8 to 393 of 401: 8 px side margin (pack number "8 px or more"); no overlap found anywhere |
+| H2 | 7 | Quests 750x401 Go, Aura 401 Auto (Full) | judge reads icon+word group about 2.5 to 3 px right of centre by eye; the page check (group centre within 1 px) passes on all 44 frames |
+| H3 | 9 | none | every sibling set equal in the json (Go x3 100x44, Done/Wheels 156x52, Again/Leave 170x52, toggles 76x44) |
+| H4 | 8 | Gift 750 | per-window colours declared; Gift tiles flatter than rows |
+| H5 | 7 | Gift 750 day tiles | tiles x 70 to 238, y 147 to 247 have a 4 px bottom lip and top highlight but less bevel than buttons |
+| H6 | 6 | Aura 750 and 401 | "Auto (Full)" json [268,303,332,48] and bare "Battle camera" heading do not tell a child what they do |
+| H7 | 7 | Quests 401 | Swap a goal bar is the widest control; yellow 30 competes with the gold plate |
+| H8 | 8 | Snack 401 disabled Buy | taps all 44 px or more, text all 16 px or more (json); contrast of the lilac lines and the disabled label is not measurable from the PNG |
+| H9 | 7 | Gift 401x778 | 50 px band between the plate and the day cards |
+| H10 | 8 | Quests 750 | every state drawn |
+| H11 | 8 | Results 750 | same gloss and palette |
+| H12 | 6 | Aura | same as H6 |
 
-Changed after round 1: Done and Wheels equal width; wheel pointer and brighter palette segments; Results gets the same tilted title tab (game name) in lime, caption removed; Quests goes stacked with 88 px rows on tall windows; Snack rows 52 px (short) or 72 px (tall) with a peeking 4th row; How to Play hero trophy plus icon rows; disabled button face changed; progress bars glossy; toggle widened.
+## Mockup bugs fixed (all in `docs/ui/ui-window-family.html`)
+Wheels column overflow, phone Snack Buy text wrap and intro overflow, phone Quests title cut off, wheel disc touching the window bottom, Done label touching its button edge, Results caption lines, Quests title wrapping, Snack rows cut with no scroll cue (scrollbar and fade added), toggles without ON/OFF, disabled look muddy, flat cards and tiles (bevel, lip, highlight), tablet windows tiny (UI scale), top-bar overlap and uneven margins on 750x381 (windows now 16 px clear of the top bar and bottom), Results too small, empty dead bands (content centred, taller phone-portrait Gift and Results), a venue-floor backdrop with a dimming scrim and the HUD ticket pill so a modal is not floating in nothing.
 
-## Round 2 (Haiku run on tab-4 because the tab cap was full; the first attempt was blocked)
-Lowest per line: H1 5, H2 5, H3 4, H4 6, H5 5, H6 5, H7 5, H8 4, H9 4, H10 4, H11 6, H12 6. Defects named: day-7 tile double width (pack decision), Snack 4th row cut, blank band above Aura toggles on tall frames, Results card small in a tall stage (pack size 500x250), Results green frame (pack decision 3), Go buttons icon-only (pack: 44 px, 22 px play icon), small muted text, flat rows.
+## Unresolved lines and why (needs the PO or Daniel)
+- H6 and H12 (6, Aura Battles): the words are the existing menu copy ("Battle camera", "Auto (Full)"). Drawn camera icon, a shield hero and two sub-lines were added; a child still needs words that say what the camera mode does. Exact change needed: rename to a child sentence (for example "Camera: auto" with a one-line hint) which is new copy for Daniel to approve; not done without that.
+- H1 (6, 401x778): only the pack's 8 px window margin on the phone-portrait width (385 of 401). Widening the margin to 16 px (window 369 wide) squeezes the Snack and Quests rows and needs another judged round; left at the pack number. The judge's score is for the margin, not an overlap (json: no overlap, nothing outside the window).
+- H2 (7): proved by the page check (button content centre within 1 px on 44 of 44 frames); the judge measured by eye.
+- H5 (7, Gift tiles) and H9 (7, Gift portrait band): small remaining polish (stronger tile bevel, tighten the gap above the tiles); not done after round 5.
 
-Changed after round 2: muted text lightened (#c2b8e2); cards and tiles get a bevel plus bottom lip; goal-day circles 26 px; day 7 gets a gold bonus look; Snack list gets a bottom fade; How to Play stacked layout centred; Aura gets a shield hero plus one line of copy on tall frames.
-
-## Round 3
-| Line | Lowest | Frame | Evidence |
+## Pack changes needed (mockup follows the rule, not the pack)
+| Pack row | Pack says | Mockup now does | Why |
 | --- | --- | --- | --- |
-| H1 Overlap | 5 | Snack Bar 750x381 | 4th row cut at list edge (scroll cue by design) |
-| H2 Centred and aligned | 4 | Gift 401x778 | day 7 spans two columns (pack-declared) |
-| H3 Sibling parity | 5 | Wheels 750x381 | judge misread widths; Done and Wheels are both 140 px in the DOM |
-| H4 One family | 5 | Results 750x381 | lime frame; five tab colours (pack-declared) |
-| H5 Pop | 5 | How to Play, Snack 401 | judge: rows still flat |
-| H6 Labelled and clear | 5 | Quests 750x381, Aura | Go icon-only (pack) |
-| H7 Hierarchy | 6 | Aura Battles 750x381 | |
-| H8 Sizes that work | 3 | How to Play, Snack, Quests | judge measured at zoom, DOM check says all text at least 16 px, taps at least 44 |
-| H9 Negative space | 5 | Results 1032x1375, Snack 401x778 | Results card is 500x250 by pack |
-| H10 Complete | 5 | Snack Bar | cut row, blank band under list on phone |
-| H11 Same game | 6 | Results | green frame |
-| H12 Child test | 5 | Quests, How to Play | |
+| Numbers that must hold: text | titles 26, buttons 20 to 26, text 16+ | one button size 22; row labels 18; headings 20; small text 16; tablets scaled so effective sizes are larger | rubric H7 one size per element type, H8 16 px |
+| Quests Go button (A8, drawn icons) | 44x44 icon-only, 22 px play icon | 100x44 labelled "Go" with a 20 px play icon; the done state is a green tick plus "Done", same size | rubric H6 (every button labelled) |
+| Quests reward chip | separate chip left of Go, 46 px | chip sits in the progress row after the count (ticket 20 px + number) so titles fit on one line | titles were wrapping on 750x381 |
+| Quests goal-days card | bordered card, circles | un-boxed block with a divider, numbered circles 1 2 3, bigger reward number, drawn swap icon on "Swap a goal" | H4 (no nested rectangles), H6 |
+| Results card | 500x250 on every device, own lime frame, no title or X | 500x264 (landscape), 500x320 (phone portrait), UI scale 2.0 on tablets; lime title tab with the game name and the red X (X acts like Leave); buttons 170x52 | rubric H4 one family, H9 tablets; decision 3 asks the PO to confirm the tab and X |
+| Per-device window sizes (tablets) | existing maxima, scale-up is T5/R-0038 | UI scale up to 1.6 so a window fills the screen (R-0038 will scale the real UI the same way) | H9 negative space |
+| Window height rule | min(maxH, usable - 16) | min(maxH, usable - 32): 291 px on 750x381, 16 px under the top bar and above the bottom edge | H1, H9 even margins |
+| Gift layout | one row of seven with day 7 wider, phone Gift window 385x380 | seven equal tiles; day 7 gold fill only; phone-portrait window 385x480 with 110 px tiles; tile bevel; Claimed state | H3 sibling parity, H9 |
+| Wheels buttons | Done and Wheels different widths | equal widths (148 to 156 landscape, 150 portrait); pointer and hub drawn on the disc, crab drawn on the prize card, disc diameter 193 landscape | H3, H5, H6 |
+| Aura Battles layout | stacked toggles | landscape: shield hero left, rows right (two 56 px rows, camera heading and button); portrait: hero above; toggles show ON or OFF words; camera icon on the heading and button; row sub-lines | H6, H7, H10 |
+| How to Play | text block, Back bottom-left | trophy hero, three icon tip rows, Back under the hero (landscape) or centred (portrait) | H7 hero, H10 |
+| Snack Bar | emoji-free art in square tiles, 60 px rows | round tiles, 52 px (landscape, scrolls with fade), 84 to 90 px (tall) rows, row names 18 px, Buy 132x44 (116x44 phone), disabled Buy with reason | H4, H7, H10 |
+| Backdrop (mockup only) | none | venue floor and cabinets under a dim scrim, HUD ticket pill in the 58 px top bar | modal context; not a build item |
 
-Rounds stop at 3. No line reached 8.
-
-## Judge reliability
-The pane is 800x270, so "whole frame" views are zoomed out to 40 to 85 percent; the Haiku judge converted screenshot pixels to Roblox pixels and repeatedly reported 8 to 12 px text, an 88 px Done button and 24 px tall Back button, none of which match the DOM (all text at least 16 px, all taps at least 44 px, Done and Wheels both 140 px wide). It also claimed an "empty dark box" in Aura Battles that is the centred layout, and "no Spin button" on Wheels, which is the post-spin reveal window (Done and Wheels only, per pack). Scores H8 and H3 should be discounted. A judge with a taller pane or real screenshots at 100 percent per frame would score more reliably.
-
-## What still cannot hold or needs a decision (pack numbers, not changed)
-- Gift phone: day 7 spans two columns (pack); made visibly special with a gold bonus tile.
-- Results card is 500x250 on every device (pack), so it floats small on tablets and the 401x778 frame; its lime frame stays (decision 3). I added a lime title tab with the game name so it joins the window family; the PO should confirm that against decision 3.
-- Quests Go button is 44x44 and icon-only (pack, A8): judges flag it as unlabelled. A labelled "Go" button about 76 px wide would fit and score better.
-- Snack Bar on 750x381 shows three rows plus a faded peek of the fourth (list scrolls); tablet Quests, Wheels and Snack windows have empty stage around them (T5 / R-0038 scales them up).
-- Pack states `Aura Battles` toggle rows with a scrollbar; none is needed at the pack sizes (no overflow).
-- Added copy not in the pack (the PO should approve or drop): Aura hero line "Duel other players. Switch battles off any time." (tall frames only), How to Play tips ("Tap to jump over the blocks", "Most points before time is up", "Tickets: 3 to 12 for a win"), Snack disabled hint "Need 6 tickets", Gift claimed note.
+## Copy added to the mockup (the pack has none of it; approve or drop)
+"Go" and "Done" on the Quests button (H6); ON / OFF inside the toggles and the Aura label "Battles" (was "Battles off") (H6); Aura sub-lines "Duel other players" and "Hide the glow on you" (H12); Snack disabled hint "Need 6 tickets" (H10); "Claimed" on the Gift button (state); Results win state "You win!", "You ate 12 fruit.", "38/50" (state); How to Play tips are the pack's two original sentences split into three rows ("Tap to jump over the blocks", "Get the most points before time runs out", "Tickets 3 to 12 for a win"); numbers 1 2 3 inside the goal-day circles. Removed again (as asked): the Aura hero line about duels, "Come back tomorrow" on Gift.

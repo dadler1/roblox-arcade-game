@@ -1,6 +1,6 @@
-# ui-arcade-followups mockup judge (3 rounds, Haiku, fresh each round)
+# ui-arcade-followups mockup judge log
 
-Frames rendered 1:1 by headless Chrome into ui-arcade-followups-mockup-frames/. Round 1 ran after the geometry fixes (field and cell class bugs, pad glyphs, POWER overflow, alignment); round 2 after how-to pictograms replaced yellow squares; round 3 after the Racers progress track. Verdict every round: FAIL (every line under 8). Full round reports follow.
+Frames: 1:1 PNGs rendered by headless Chrome into docs/reviews/ui-arcade-followups-mockup-frames/ (19, incl. the states sheet; v9 comparison PNGs in .../v9/); measured rects in docs/reviews/ui-arcade-followups-mockup-measure.md. Rounds 1 to 3 were run before the PO's delta rule (v9 compare, measured numbers); rounds 4 to 8 follow it. Fresh Haiku each round.
 
 ---
 ## Round 1
@@ -118,3 +118,221 @@ Defects per game (element, what is wrong, frame):
 Lowest scores by line are above. Defects not introduced by this mockup (inherited): title plaque nesting, bagel blue background, rainbow brick gutters, landscape field sizes, X dark bar on bagel.
 
 PASS or FAIL: FAIL. Lines A1 to A15 are all below 8. Several defects are new in this mockup (pad duplication, HOLD glyph, trophy and glyph overlaps, stat treatment and pad label inconsistency), so this round is not ready for Daniel.
+
+---
+## Round 4
+# Judge round 4: ui-arcade-followups mockup (R-0041)
+
+Evidence: the 9 After frames and frame 19 opened at 1:1, the Before frames 11 and 13, v9-00 to v9-12, the measured file, the rubric and the reference JPG. The v9 column is my own reading of the v9 PNGs on the same rule. The mockup column is the absolute lowest score, inherited defects included. DELTA counts only new or worse defects.
+
+| Line | v9 lowest (game) | mockup lowest (game, frame) | DELTA | pixel evidence |
+|---|---|---|---|---|
+| A1 Retro read | 8 (Bagel 401, v9-10) | 9 (Bagel 401, 16) | 10 | Pixel font, small palette and pixel glyphs on every After frame; nothing new. |
+| A2 Silhouettes | 7 (Run 401, v9-08) | 7 (Run, Racers, Basket, Snake 401: 10, 12, 14, 18) | 7 | Cyan-rimmed title plates (10: 27,63,330x54; 12: 27,57; 14: 27,75; 18: 27,51) are black rectangles inside a cyan rectangle. NEW: v9 has no plate. |
+| A3 Pop | 6 (Run 750, v9-03; no pressed state in v9 PNGs) | 9 (Run 401, 19) | 9 | Pads carry a lower shadow; pressed state (19) is darker with the shadow gone and the label dropped. Pressed step is subtle (nit). Cells are not interactive, not counted. |
+| A4 Simplicity | 8 (Bagel 401, v9-10) | 8 (Basket 401, 14) | 9 | 14 stacks strip, plate, three cells, power meter and strip; nit only. |
+| A5 Reference layout | 6 (Basket 750, v9-02) | 7 (Snake 750, 06; Bagel 401, 16) | 7 | 06: two plaques on the left, one on the right (COMBO 549,120); bands y 0 to 81 and y 225 to 311 are empty. NEW: v9 keeps top and bottom strips. |
+| A6 Complete | 6 (Bagel 401, v9-10) | 7 (Bagel 401, 16; Snake 750, 06) | 7 | 16: nothing between y 606 and 684 (78 px), no bottom strip; 06: empty bands as in A5. NEW. |
+| A7 Focus | 8 (Run 750, v9-03) | 8 (Run 401, 10) | 9 | Cyan plate 27,63,330x54 is the brightest element above the field; nit only. |
+| A8 Big screen | 8 (Snake 401, v9-07) | 8 (all nine After frames) | 10 | Screen shares unchanged from v9 (numbers in brief). Cabinet is cropped out of every frame, so the station is not scored. |
+| A9 One text size | 5 (Run 401, v9-08: "230" larger than "37") | 9 (all After frames) | 10 | Strip labels, plates, cells, pads and meter labels use one pixel size; placeholder labels excluded. |
+| A10 Purpose | 7 (Basket 750, v9-02) | 9 (all) | 10 | Each element maps to score, time, combo, best, objective or control; no duplicates. |
+| A11 One control family | 7 (Run 750, v9-03) | 9 (Run 401, 10; 19) | 9 | Pads and X key share one silhouette and bevel; how-to cells are flat and not tappable (nit). |
+| A12 No overlap, aligned | 6 (Bagel 401, v9-10) | 7 (Basket 401, 14; Snake 401, 18) | 7 | No overlaps in any frame (measured). NEW margin mismatch: 14 plate x 27 to 357 while cells and meter run x 9 to 378 and strip text sits at 6. |
+| A13 Breathing room | 7 (Brick 750, v9-05) | 7 (Snake 401, 18) | 7 | X key 342,3,42x42 ends at y 45; plate 27,51 starts at y 51: 6 px, the tightest top stack in the set. NEW. |
+| A14 One arcade | 6 (Bagel 401, v9-10) | 7 (Bagel 401, 16) | 7 | 16 has no status strip under the top rule, no bottom strip, and an unboxed title 27,81,330x36 where the other 401 games use a cyan plate. NEW. |
+| A15 Child test | 8 (Basket 750, v9-02) | 9 (Basket 401, 14; Snake 401, 18) | 9 | Labels and glyphs read at a glance; the yellow arch above REACH THE DOOR in 10 is unclear (nit). |
+
+New defects per frame (coordinates from the measured file, px of the screen):
+- 10 Run 401 after: plate "RUN AND ESCAPE" 27,63,330x54 is a rectangle nested in a cyan rectangle (A2); nit on A7 and A15.
+- 12 Racers 401 after: plate "MOUNTAIN RACERS" 27,57,330x54, same nesting (A2).
+- 14 Basket 401 after: plate "BASKET TOSS" 27,75,330x54 nested (A2); cells 9 to 378 and meter 9 to 378 against plate 27 to 357 (A12).
+- 16 Bagel 401 after: no top status strip (only X at 342,3); no bottom strip, so y 606 to 684 is empty; title "BAGEL TENNIS" 27,81,330x36 has no plate (A6, A14).
+- 18 Snake 401 after: X key bottom at y 45 against plate 27,51 top, 6 px gap (A13); plate nested (A2); plate margin as in 14 (A12).
+- 06 Snake 750 after: plaques SCORE 42,81, BEST 42,159, COMBO 549,120; empty bands y 0 to 81 and y 225 to 311 (A5, A6).
+- 08 Brick 750 after: striped side bands behind the plaques are inherited from the v9-05 brick columns; not counted.
+- 02, 04, 19: no new defect found.
+
+Inherited, not counted: placeholders "(art)", the dark field boxes, the striped brick columns, the blue table on Bagel.
+
+PASS / FAIL: FAIL. Lines at 7: A2, A5, A6, A12, A13, A14.
+
+---
+## Round 5
+# Judge round 5: docs/ui/ui-arcade-followups.html (R-0041)
+
+Evidence: the 9 After frames (02, 04, 06, 08, 10, 12, 14, 16, 18), 19-states, the v9 frames (00, 02, 03, 05, 07, 08, 10), Before frames 11 and 13 (for Racers and Basket 401), the measured file, and 1:1 crops (3x to 4x) of the Leave X, cell glyphs and Bagel surround. Placeholders ("(art)", "(unchanged)", side scenery) are not counted.
+
+| Line | v9 lowest (game) | mockup lowest (game, frame) | DELTA | pixel evidence (new or inherited) |
+| --- | --- | --- | --- | --- |
+| A1 Retro | 8 (Snake 750, v9-00) | 8 (all, 02-18) | 10 | Same pixel font, bevelled pads and pixel glyphs as v9; nothing new. |
+| A2 Silhouettes | 6 (Racers, 11: MOUNTAIN RACERS in a nested box) | 8 (all) | 10 | Nested box gone (12: plate with cyan rules only); X and pads square; no round shapes. |
+| A3 Pop | 7 (Basket 750, v9-02: flat grey X, no pressed state) | 9 (19-states) | 10 | 19 pressed pad drops its shadow and darkens; red X pressed state visible. |
+| A4 Simplicity | 8 (all) | 8 (all) | 10 | No own-name box; labels only; nothing new. |
+| A5 Reference layout | 8 (all) | 8 (all) | 10 | Top strip, bottom goal strip and side pads follow v9 placement. |
+| A6 Complete | 8 (all) | 8 (Bagel 16) | 9 | Bagel 16 has a 57 px flat band below the scoreboards (627 to 684); nit only. |
+| A7 Focus | 8 (all) | 8 (all) | 10 | Field keeps the centre; HUD stays at the edges. |
+| A8 Big screen and station | 8 (Bagel, v9-10: wood rim, rails, goal slots) | 6 (Bagel 401, 16) | 7 | Frame 16 is a flat blue surround with no rim, rails or goal slots (new vs v9-10); see D2. |
+| A9 One text size | 8 (all) | 8 (all) | 10 | Bagel, Run and Snake 401 use one size for plate, cell, decal and stat text. |
+| A10 Purpose | 8 (all) | 8 (all) | 10 | COMBO, BEST, LEVEL, LIVES each carry a value; no duplicate. |
+| A11 One control family | 8 (all) | 8 (all) | 9 | Pads (filled teal, shadow) and cells (outline) differ, but cells are read-only; nit only. |
+| A12 No overlap, aligned | 8 (Brick, v9-05) | 7 (Basket 750 02, Run 750 04) | 7 | X is 42 px at y 3 to 45 and hangs 6 to 7 px below the 39 px strip rule (new, see D1). |
+| A13 Breathing room | 7 (Brick 750, v9-05: stats packed into 135 px strip) | 8 (Run 750 04, Run 401 10) | 8 | Cell glyphs sit 2 to 4 px under the cell top rule (tiny nit, D3). |
+| A14 One arcade | 8 (Bagel, v9-10) | 8 (all) | 10 | Bagel blue is inherited from v9-10; no new family break. |
+| A15 Child test | 8 (all) | 8 (all) | 10 | BLAST and JUMP are labelled with icons; FIRST TO 3 and FINISH FIRST are plain words. |
+
+New defects per frame (new or worse than v9):
+
+- D1, A12, severity 2, cap 7: frames 02 and 04 (Basket and Run 750), and 10, 12, 14, 18 (401 frames). Leave X is key 663,3,42,42 (Basket and Run 750) or 342,3,42,42 (401). Its bottom at y 45 is past the 39 px strip bottom, and the cyan rule stops at x 657 or 336 beside it. v9 X was 33 px inside the strip (669,3,33,33, bottom 36). Crop 02-x shows the step.
+- D2, A8, severity 3, delta 7: frame 16 (Bagel 401, field 0,234 384x240). Surround is a flat blue fill with a thin dark frame. v9-10 has a wood rim at the top, red rails and goal slots. The air hockey table is no longer visible.
+- D3, A13, tiny nit (not counted): frame 10 cell REACH THE DOOR (9,129) glyph top about 2 px under the rule; frame 12 cell FINISH FIRST (9,123) about 4 px; frame 14 cells at y 141. Nit only.
+- Not counted: Snake 750 (06) COMBO plaque at 549,120 sits centred against the two left plaques (42,81 and 42,159); asymmetric, not misaligned. The after frames are screen-only crops, so the cabinet bezel cannot be judged from them.
+
+Result: FAIL. Two lines are under 8 (A8 at 7, A12 at 7), both from new defects. D2 (Bagel table) is the one to fix first; D1 is a 6 px X offset that the 33 px v9 key did not have.
+
+---
+## Round 6
+# UI judge round 6: docs/ui/ui-arcade-followups.html (R-0041)
+
+Evidence: rubric docs/product/arcade-retro-rubric.md, measured file docs/reviews/ui-arcade-followups-mockup-measure.md, the After frames 02, 04, 06, 08, 10, 12, 14, 16, 18 each against its v9 frame, the states frame 19, and Before frames 11 and 13 (for the 401 Racers and Basket comparisons). Pixel checks by script on frames 08, 14 and 16. PNGs are 1:1 with a 9 px margin per side (726x329 for 708x311, 405x702 for 387x684). The v9 lowest scores are my reading of the v9 frames, not a re-scored v9.
+
+| Line | v9 lowest (game) | mockup lowest (game, frame) | DELTA | pixel evidence |
+| --- | --- | --- | --- | --- |
+| A1 Retro | 8 (Snake 750, v9-00) | 9 (Racers 401, 12) | 9 | 8-bit type and 3 to 4 px shadows on pads; NEW cyan-rule plate 9,57 w369 h54 reads flatter than the pads (tiny nit) |
+| A2 Silhouettes | 7 (Brick 750, v9-05) | 8 (Basket 750, 02) | 10 | Leave X key 663,3 in dark corner tab 660,0 48x48 is a box in a box, but v9 Snake, Brick and Bagel use the same tab: INHERITED; no circles or pills |
+| A3 Pop | 6 (Basket 750, v9-02) | 10 (all After) | 10 | pads 6,149 w111 h84 and 9,513 w180 h120 have shadow depth; frame 19 pressed pad drops its shadow and darkens |
+| A4 Simplicity | 8 (Run 750, v9-03) | 10 | 10 | no own-name or portrait box; labels are short words |
+| A5 Reference layout | 8 (Bagel 401, v9-10) | 10 | 10 | v9 layout kept; 401 stacks leave 24 to 39 px above and below the field |
+| A6 Complete | 6 (Basket 750, v9-02) | 6 (Basket 750, 02: x 0 to 126, y 39 to 245 empty) | 10 | empty side columns are identical in v9-02: INHERITED |
+| A7 Focus | 8 (Brick 750, v9-05) | 9 (Run 401, 10: plate 9,63 and cell 9,129) | 9 | new bright plate and cell sit above the field; field still the largest element (tiny nit) |
+| A8 Big screen | 9 (Snake 750, 90.3%) | 9 (Racers 750 screen, 88.6%) | 10 | screen shares unchanged from v9 and arcade-refresh-verify-2 |
+| A9 One text size | 8 (Snake 750) | 10 | 10 | plate, cell, strip and plaque glyphs match (BAGEL TENNIS and FIRST TO 3 same size) |
+| A10 Purpose | 8 (Snake 750, status and Leave) | 10 | 10 | every new element states a score, a goal or a how-to |
+| A11 Control family | 7 (Basket 750, grey X) | 10 | 10 | pads, X key and cells share the square silhouette; X now red, still square |
+| A12 Overlap, aligned | 9 (Snake 750, min gap 9 px) | 7 (Brick 750, 08, plaque 576,81) | 7 | NEW: BRICKS text at screen x 580 to 680 inside plaque 576 to 690, so 4 px left inset and 10 px right; LEVEL, LIVES, COMBO are about 12 px each side (calculated from 90 px text) |
+| A13 Breathing room | 7 (Run 401, v9-08) | 10 | 10 | 401 top stacks keep 18 to 24 px gaps; pads and cells 9 px apart, no overlaps (measured 0 in all frames) |
+| A14 One arcade | 7 (Snake 401 vs Bagel 401) | 10 | 10 | one header strip, plate, pad and cell family across all seven games |
+| A15 Child test | 7 (Snake 750, v9-00 fire count) | 10 | 10 | words on every HUD element; cells explain the goal with icons |
+
+New defects per frame (counted in DELTA):
+- 08-brick-750-after: plaque "BRICKS" 576,81 w114 h66; text 580 to 680; left inset 4 px vs about 12 px on sibling plaques. New (v9-05 has no such plaque). Severity small. Fix: widen the plaque or shorten the label.
+- 10-run-401-after: plate 9,63 w369 h54 and cell 9,129 w369 h60 stack over the sky above the field (y 63 to 189). Tiny nit for A1 and A7.
+- 12-racers-401-after: plate 9,57 w369 h54, flat cyan rules. Tiny nit for A1.
+
+Inherited, not counted: Basket 750 empty side columns (v9-02); the X in a dark corner tab (v9 Snake, Brick, Bagel); field at x 0 on the 401 frames (v9 401 same); "(art)" placeholders and the empty table band in 16 (y 474 to 531), the stand-in table; "COMBO" and "BEST" labels replace v9 icon-only stats (not a defect).
+
+Not defects: the 48 px X tab crosses the cyan strip rule by 9 px on 02, 04, 10, 12, 14, 16, 18. It is the designed notch, with 3 px margin on every side.
+
+DELTA result: A12 = 7 (new defect on Brick 750), the other 14 lines are 9 or 10.
+
+PASS or FAIL: FAIL (A12 delta 7; every other line 8 or more).
+
+---
+## Round 7
+# Judge round 7: docs/ui/ui-arcade-followups.html (R-0041), delta vs v9
+
+Evidence: the 9 After PNGs (02,04,06,08,10,12,14,16,18), 11 and 13 (401 Before), 19 states, v9-00/02/03/05/07/08/10, the measured file and the reference. Coordinates are measured-file px of the screen. Placeholders ("(art)", "field (unchanged)") not counted.
+
+| Line | v9 lowest (game) | mockup lowest (game, frame) | DELTA | pixel evidence |
+| --- | --- | --- | --- | --- |
+| A1 Retro read | 8 (Run 750, v9-03) | 8 (Basket 750, 02) | 8 | Pixel font and bevels hold; new letter-spaced text ("S C O R E") is a tiny nit. |
+| A2 Silhouettes | 8 (Snake 750, v9-00) | 7 (Snake 750 06; Brick 750 08) | 7 | New: dark plaques sit inside the dark side area (06 SCORE 39,81 120x66; BEST 39,159; 08 LEVEL 15,81; LIVES 15,159). Rect in rect, not in v9. |
+| A3 Pop | 8 (Run 401, v9-08) | 8 (Run 750, 04; states 19) | 8 | Pads keep depth (04 BLAST 6,149 111x84); PRESSED pad in 19 loses shadow and sits lower. Plaques are flat, but v9 stats were flat too (inherited). |
+| A4 Simplicity | 8 (v9-07) | 8 (Snake 401, 18) | 8 | New: EAT cell (135,564) shows a red square where v9 had fruit art, so it needs explaining. |
+| A5 Reference layout | 8 (Snake 750, v9-00) | 8 (Snake 750, 06) | 9 | Field centred, plaques balanced about the field (left gap 42, right gap 39). No new defect. |
+| A6 Complete | 8 (Snake 750, v9-00) | 8 (Snake 750, 06) | 9 | Right side holds only COMBO; the empty lower-right is inherited from v9 (right side was empty too). |
+| A7 Focus | 9 (Run 401, v9-08) | 7 (Run 401, 10) | 7 | New: pads 180x120 at 9,513 and 198,513 (v9 105x60 at 6,579). Racers 12 LEFT/RIGHT 180x111 and Basket 14 POWER segments are also bright. These pull the eye below the field. |
+| A8 Big screen and frame [M] | 90.3 (Racers 88.6 lowest) | 90.3 (Racers 88.6 lowest) | 9 | Not re-measured; brief numbers unchanged, field sizes inherited. |
+| A9 One text size | 8 (v9-03) | 9 (all 9 After frames) | 9 | One size (Arcade 24) on every After frame; v9 mixed number sizes. |
+| A10 Purpose | 8 (v9-02) | 8 (Snake 750, 06) | 8 | Nit: SCORE and BEST both carry the same yellow square (06 at 39,81 and 39,159). |
+| A11 One control family | 9 (v9-08) | 9 (Run 401, 10) | 9 | X key, pads and LEFT/RIGHT share one bevelled-rectangle family. |
+| A12 No overlap, aligned | 9 (v9-07) | 7 (Brick 750, 08) | 7 | New: LEVEL 1 (15,81) and BRICKS 6 (573,81) wrap the number to a second line; LIVES 1 and COMBO 2 keep icon and number on one row. Baselines differ. Measured overlaps 0 in all frames. |
+| A13 Breathing room | 8 (v9-03) | 8 (Basket 750, 02; Run 750, 04) | 8 | Nit: COMBO decal (6,245 to 269) sits 3 px above the bottom strip (272). |
+| A14 One arcade | 8 (v9-00) | 8 (Snake 750, 06) | 9 | Side-plaque 750 layout versus bottom-bar layout is inherited from v9; 401 frames share one logic. |
+| A15 Child test | 8 (v9-02) | 6 (all 9 After frames) | 6 | New: star, clock, fire and crown icons (v9) became plain coloured squares (02: SCORE yellow 6,9; TIME cyan 282,9; COMBO orange 6,245; BEST yellow 618,245). A child must read the words. |
+
+New defects by frame (counted in DELTA):
+- 02 Basket 750: COMBO decal 6,245 is 3 px above the strip at 272 (A13 nit); icons replaced by squares (A15).
+- 04 Run 750: same COMBO nit (A13); squares (A15).
+- 06 Snake 750: SCORE 39,81 and BEST 39,159 plaques are rectangles in the side area (A2 7); SCORE and BEST share a yellow square (A10 nit).
+- 08 Brick 750: LEVEL 1 at 15,81 and BRICKS 6 at 573,81 wrap the number to a second line; LIVES and COMBO do not (A12 7). Plaques are rectangles in rectangles (A2 7).
+- 10 Run 401: pads 9,513 and 198,513 at 180x120, larger than v9 105x60, draw the eye from the field (A7 7).
+- 12 Racers 401: LEFT and RIGHT pads 180x111 at 9,522 and 198,522 (A7 same reason).
+- 14 Basket 401: POWER segments bright green (9,510 369x96) next to the field (A7 nit, counted once).
+- 16 Bagel 401: FIRST TO 3 cell 96,141 192x60 is tight (trophy near the top border); not counted, nit only.
+- 18 Snake 401: EAT cell 135,564 red square needs explaining (A4 nit); squares as icons (A15).
+- 19 states: no new defect; PRESSED pad shows depth change.
+
+Inherited, not counted: basket 401 plate 75 vs 57 to 63 on other 401 frames (v9 had 90, 78, 72, 51); placeholder "(art)" boxes.
+
+Lowest DELTA: A15 6. Lines under 8: A2 7, A7 7, A12 7, A15 6.
+
+PASS or FAIL: FAIL (A2, A7, A12, A15 under 8).
+
+---
+## Round 8
+# Judge round 8: ui-arcade-followups mockup (R-0041)
+
+Evidence: the 19 After/Before frames and the 7 v9 frames, opened 1:1; measured file docs/reviews/ui-arcade-followups-mockup-measure.md; rubric docs/product/arcade-retro-rubric.md. Delta = 10 minus severity of new or worse defects vs v9 (same game). Coordinates are screen px (origin top-left).
+
+| Line | v9 lowest (game) | mockup lowest (game, frame) | DELTA | pixel evidence (new or inherited) |
+| --- | --- | --- | --- | --- |
+| A1 Retro read | 9 (Basket 750, v9-02) | 9 (Basket 750, 02) | 9 | Arcade font and pixel stat icons match v9; nit: smooth-edged lightning and chevron glyphs on pads, inherited from v9-03 pad icons. |
+| A2 Silhouettes | 9 (Run 750, v9-03) | 8 (Snake 401, 18) | 8 | No round or pill shapes; plate SNAKE 9,57 369x54 and cells 9,564 117x60 are single-outline boxes, not a box nested in a panel; Leave X key sits in its 48x48 tab, the v9 notch, inherited. |
+| A3 Pop | n/a (v9 has no state sheet) | 9 (19-states, 04, 10) | 9 | Pads have a drop shadow (04 BLAST 6,149 111x84) and a PRESSED state in 19 (pad 252,192 105x84 darker, shadow gone); Leave X pressed in 19 too. New defect: none. |
+| A4 Simplicity | 9 (Snake 750, v9-00) | 8 (Racers 401, 12) | 8 | No own-name or portrait box; 401 frames add a plate and a how-to cell (12: 9,57 369x54 and 9,123 369x60) above the field, each with one job; nit only. |
+| A5 Reference layout | 8 (Basket 750, v9-02) | 8 (Snake 750, 06) | 8 | Same layouts as v9; 06 side columns hold plaques and placeholder scenery only; inherited. |
+| A6 Complete | 8 (Bagel 401, v9-10) | 8 (Bagel 401, 16) | 8 | Blank table bands 474 to 531 and 627 to 684 in 16 are the wood-rim stand-in (excused); nothing else missing; nit only. |
+| A7 Focus | 9 (Run 750, v9-03) | 8 (Run 750, 04) | 8 | Teal pads 111x84 (6,149 and 591,149) and cyan plate bars are heavier than v9 pads 105x60, but field 453x255 stays dominant; nit only. |
+| A8 Big screen and frame | 9 (v9 numbers) | 9 (Racers 88.6 lowest) | 9 | Screen share 88.6 to 94.1 percent on all games (Bagel 91.6, Snake 90.3, 401 91.7 to 94.1), unchanged from v9; inside 85 to 95. |
+| A9 One text size | 9 (v9 frames) | 9 (Basket 750, 02) | 9 | One Arcade size everywhere; plaque label and value share it (08 LEVEL / 1, 06 SCORE / 123); nothing new. |
+| A10 Purpose | 8 (Snake 401, v9-07) | 8 (Racers 401, 12) | 8 | Progress track at 12 (6,654 105x21) has no label; drawn per brief and kept; no duplicate elements found. |
+| A11 One control family | 9 (Run 750, v9-03) | 8 (Basket 401, 14) | 8 | Pads are filled teal with shadow (04, 10, 12); how-to cells in 14 (9,141; 135,141; 261,141, 117x60) are outlined navy boxes, a second box style that is not a control; nit only. |
+| A12 No overlap, aligned | 8 (Basket 750, v9-02, gap 0 px) | 9 (Snake 750, 06) | 9 | Overlaps 0 on all frames (measured); smallest gap 9 px (v9-02 table: 0 px); nit: 06 plaques sit 39 px from the left edge and 42 px from the right. |
+| A13 Breathing room | 8 (Run 401, v9-08, gap 15 px) | 8 (Run 401, 10) | 8 | New 9 px gutters: BLAST 9,531 180x102 and JUMP 198,531 180x102 (gap 9); top stack strip, plate 9,63 and cell 9,129 is denser than v9-08. |
+| A14 One arcade | 8 (v9-00, v9-05) | 8 (Snake 401, 18) | 8 | Status is a strip in Basket and Run, plaques in Snake and Brick, none in Bagel; v9 already split this way; inherited. |
+| A15 Child test | 9 (v9-02, 07, 08: icons on each stat) | 7 (Snake 401, 18; also 10, 12, 14) | 7 | 401 frames drop the star, hourglass, flame and crown: 18 SCORE 123 at 6,9, COMBO 12 at 6,654, BEST 8 at 282,654 are text only, while v9-07 shows star 12, flame 3, crown 120; new defect, severity 3. |
+
+New or worse defects per frame (coordinates from the measured file or the PNG):
+- 10 Run 401 after: stat icons gone (SCORE 6,9 w153; TIME 186,9; COMBO 6,654; BEST 282,654), v9-08 keeps star, clock, flame, crown (A15). Pads 9 px apart (A13).
+- 12 Racers 401 after: PLACE 1 (6,9) and SPEED 50 (246,654) lost their icons (A15).
+- 14 Basket 401 after: SCORE, TIME, COMBO, BEST text-only (A15); AIM/HOLD/SHOOT 9 px gutters (A13).
+- 18 Snake 401 after: SCORE, COMBO, BEST text-only (A15); SWIPE/EAT/AVOID cells 9 px apart (A13).
+- 06 Snake 750 after: plaque margins 39 (left) vs 42 (right), 3 px nit (A12).
+- 02 Basket 750 after: BEST decal 618,243 72x24 ends at x 690, the 8 stat ends at 702; nit, not counted.
+- 16 Bagel 401, 04, 08, 19: no new defect; blank bands in 16 excused as rim stand-in; 19 PRESSED labels offset 3 px (411 vs 414), nit.
+
+PASS or FAIL: FAIL. A15 (Child test) is 7 because the four 401 After frames drop the stat pictograms that v9 and the Before frames have. Every other line is 8 or more.
+
+---
+## Summary after round 8 (the series limit of 5 more rounds is used; the last mockup edit is NOT judged)
+
+| Round | Lowest delta lines | Verdict |
+| --- | --- | --- |
+| 4 | A2, A5, A6, A12, A13, A14 at 7 | FAIL |
+| 5 | A8 7 (Bagel table surround), A12 7 (X hung below the strip) | FAIL |
+| 6 | A12 7 (BRICKS plaque inset); all other lines 9 to 10 | FAIL |
+| 7 | A2, A7, A12 at 7, A15 at 6 (stat icons shown as plain squares) | FAIL |
+| 8 | A15 7 (401 After frames had words but no icons); all other lines 8 or more | FAIL |
+
+After round 8 the mockup was changed once more and not re-judged: the 401 stats now carry icon + word + value (star SCORE, hourglass TIME, flame COMBO, crown BEST, trophy PLACE, bolt SPEED; inner gap 6 px, icon-to-word 3 px). Residual risk in that edit: in Basket and Run 401 the top bar is tight (SCORE ends at x 180, TIME starts at 192, TIME ends at 330, the corner tab starts at 339).
+
+Judge noise found and answered with pixel evidence: round 7 called the label-over-number plaque a "wrap" (it is the v9 Brick plaque shape); rounds 5 and 7 counted the placeholder boxes and the rim stand-in as defects; round 6 gave Basket 750 A6 = 6 for the empty side columns, which are identical in v9-02.
+
+## Pack changes needed (the mockup follows Daniel's rules and the rubric; the PO updates the pack)
+
+| Pack row | Pack says | Mockup now does | Why |
+| --- | --- | --- | --- |
+| UI-40 Leave key | 42 px key hung 3 px into the frame body, inside the 39 px strip | 42 px key in its own 48x48 corner tab (the v9 notch), 3 px margin on all sides, nothing below the tab; strip ends at the tab (50 or 51 px less than the screen width removed) | A12 (key hung 6 px below the strip rule, 6 px stub beside it) |
+| UI-37 how-to row, Run and Escape and Mountain Racers 401 | three cells 117x60 (JUMP, BLAST, EXIT / STEER, BOOST, FINISH) | one cell 369x60: REACH THE DOOR / FINISH FIRST | JUMP, BLAST, STEER repeat the pads and EXIT repeats the Leave X (A4, A10: "no redundant elements"); purposeful share stays above 0.40 (Run 52.2, Racers 55.6 after; Basket 52.7, Bagel 46.6, Snake 47.7) |
+| UI-38 pads | label under the pad (750), icon over word (401); pads 105x60 at y 149 (750), 183x120 at y 513 (Run) and 183x111 at y 522 (Racers) | label inside the pad on every layout (one rule): 750 pads 111x84 at x 6 and 591, y 149; 401 pads 180x102 at x 9 and 198, y 531 | A9/A11 one rule for pad labels; A7 the thumb keys pulled the eye from the field; they stay at least 2x the 44 px minimum |
+| Pad and key states | not specified | up, hover, pressed drawn (frame 19): pressed = bevel inverts, key moves 3 px down-right onto its shadow, fill darker | A3 pop, "a pressed state" |
+| Side-column tabs, decals (750) | decal in Steel grey, 3 px above the tab, COMBO 90 wide, BEST 72 wide right-aligned | decal in the stat-word cream (same style as every stat word), 5 px above the tab (y 243), BEST left-aligned at the tab icon (x 618) | A9 one style for COMBO and BEST |
+| Snake on 750 | SCORE and COMBO plaques, BEST in the tab with a decal, top-left tab removed | SCORE over BEST plaques in the left column (y 81 and 159), COMBO plaque right (y 120); no BEST tab, no decal; no top strip | A5/A6 plaques floating in empty columns; one COMBO/BEST style |
+| Plaques (Snake, Brick) | 114x66, label in the stat colour | 120x66, label in cream (colour stays in the top lip and the icon), icons are drawn pixel shapes | A9/A12 longest word (BRICKS) had a 3 px inset; one label colour |
+| Stats on 401 | the words cost the icon (SCORE 123 / TIME 73 words only) | icon + word + value everywhere (star, hourglass, flame, crown, trophy, bolt); inner stat gap 6 px (was 9), icon-to-word gap 3 px; TIME at x 192; BEST right-aligned at x 261, SPEED at x 225; Snake 401 top = SCORE, bottom = COMBO and BEST | A15 child test (a non-reader reads the icon); NOT judged yet |
+| Marquee and deck edges | plate 330 at x 27; cells x 9, 135, 261; pads at x 6 | plate, goal cell, cells, meter and pads share the edges x 9 to 378 (plate 369 wide) | A12 one margin |
+| Title plate | cyan frame around a black box (9 px border) | black bar with cyan top and bottom rules (6 px), no nested rectangle | A2 rectangle in a rectangle |
+| Snake 401 | plate y 51 | plate y 57, fruit row y 123 | A13 6 px under the Leave tab |
+| Bagel Tennis 401 | plain title text, FIRST TO 3 cell at y 129, plaques 183x96 at y 510 | title in the same plate (y 75), FIRST TO 3 cell y 141, plaques 180x96 at x 9 and 198, y 531 | A14 one arcade (title) and A6 (band under the plaques) |
+| Basket Toss 401 POWER meter | 12 segments, 27 wide | 12 segments 24x30, gap 3, 21 px insets in the 369x96 plate | the 27 px segments overflowed the plate |

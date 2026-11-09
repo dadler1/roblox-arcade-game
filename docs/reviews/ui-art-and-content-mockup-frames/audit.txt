@@ -1,0 +1,24 @@
+ok   sprite sheets load (7): all present
+ok   f-htp-land (750x381, window margins L114 R114 T39 B38): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-htp-land2 (750x381, window margins L114 R114 T39 B38): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-htp-port (401x778, window margins L24 R23 T59 B59): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-htp-wide (1375x1032, window margins L343 R342 T343 B343): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-wl-land (750x323, window margins L28 R28 T15 B15): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-wl-port (401x778, window margins L24 R23 T25 B25): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-wl-wide (1375x1032, window margins L138 R138 T264 B262.6): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-snack (750x323, window margins L93 R93 T41 B40): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-snack2 (750x323, window margins L93 R93 T41 B40): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-aura (750x323, window margins L113 R113 T52 B52.19999999999999): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-style (401x430, window margins L10 R10 T14 B14): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-style2 (401x430, window margins L10 R10 T14 B14): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-shop (750x323, window margins L113 R113 T39 B39.19999999999999): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   f-shop2 (750x323, window margins L113 R113 T35 B35.19999999999999): all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap
+ok   landscape tile 160x84 (pack 160x84)
+ok   art plate 56, sprite 44x44
+ok   narrow tile 160x110, plate 52, sprite 40x40 (needs 40 or more)
+ok   landscape viewport 176 (2 whole rows); portrait 582 (5 rows of 110)
+ok   Snack Bar viewport 136 = 2 x 72 - 8
+ok   pie sizes 80 / 92 / 240
+ok   pegs only on the 240 wheel
+ok   chip row 50 high; gap to empty card 2 px (max 24)
+ok   Shop footer 11 words

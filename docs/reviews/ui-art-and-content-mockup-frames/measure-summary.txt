@@ -1,0 +1,407 @@
+=== f-htp-land  frame 750x381  window x=116 y=41 w=518 h=300  margins L114 R114 T39 B38
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'How to Play' 22px w900 contrast 14.2 box 127,59.7,133.9,28.6
+   'Checkers' 16px w900 contrast 6.4 box 197,118.3,82,35
+   '2 players' 16px w600 contrast 6.4 box 197,155.3,82,18.4
+   'Mancala' 16px w900 contrast 6.4 box 365,118.3,82,35
+   '2 players' 16px w600 contrast 6.4 box 365,155.3,82,18.4
+   'Four in a Row' 16px w900 contrast 6.4 box 533,118.2,82,35.2
+   '2 players' 16px w600 contrast 6.4 box 533,155.4,82,18.4
+   'Snake' 16px w900 contrast 5.3 box 197,210.3,82,35
+   '1 player' 16px w600 contrast 5.3 box 197,247.3,82,18.4
+   'Bagel Tennis' 16px w900 contrast 5.3 box 365,210.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 365,247.4,82,18.4
+   'Brick Buddies' 16px w900 contrast 5.3 box 533,210.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 533,247.4,82,18.4
+   'Snack Drop' 16px w900 contrast 5.3 box 197,302.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 197,339.4,82,18.4
+   'Basket Toss' 16px w900 contrast 5.3 box 365,302.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 365,339.4,82,18.4
+   'Run Escape' 16px w900 contrast 5.3 box 533,302.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 533,339.4,82,18.4
+   'Mountain Racers' 16px w900 contrast 5.3 box 365,394.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 365,431.4,82,18.4
+   'More games' 17px w900 contrast 5 box 280,286,190,44
+  TAP TARGETS (x,y,w,h):
+   x '' 579,52,44,44
+   btn 'More games' 280,286,190,44
+=== f-htp-land2  frame 750x381  window x=116 y=41 w=518 h=300  margins L114 R114 T39 B38
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'How to Play' 22px w900 contrast 14.2 box 127,59.7,133.9,28.6
+   'Checkers' 16px w900 contrast 6.4 box 197,-65.7,82,35
+   '2 players' 16px w600 contrast 6.4 box 197,-28.7,82,18.4
+   'Mancala' 16px w900 contrast 6.4 box 365,-65.7,82,35
+   '2 players' 16px w600 contrast 6.4 box 365,-28.7,82,18.4
+   'Four in a Row' 16px w900 contrast 6.4 box 533,-65.8,82,35.2
+   '2 players' 16px w600 contrast 6.4 box 533,-28.6,82,18.4
+   'Snake' 16px w900 contrast 5.3 box 197,26.3,82,35
+   '1 player' 16px w600 contrast 5.3 box 197,63.3,82,18.4
+   'Bagel Tennis' 16px w900 contrast 5.3 box 365,26.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 365,63.4,82,18.4
+   'Brick Buddies' 16px w900 contrast 5.3 box 533,26.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 533,63.4,82,18.4
+   'Snack Drop' 16px w900 contrast 5.3 box 197,118.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 197,155.4,82,18.4
+   'Basket Toss' 16px w900 contrast 5.3 box 365,118.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 365,155.4,82,18.4
+   'Run Escape' 16px w900 contrast 8.6 box 533.4,119.3,78.7,33.8
+   '1 player' 16px w600 contrast 8.6 box 533.4,155,78.7,17.7
+   'Mountain Racers' 16px w900 contrast 5.3 box 365,210.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 365,247.4,82,18.4
+   'Back to top' 17px w900 contrast 5 box 280,286,190,44
+  TAP TARGETS (x,y,w,h):
+   x '' 579,52,44,44
+   btn 'Back to top' 280,286,190,44
+=== f-htp-port  frame 401x778  window x=26 y=61 w=350 h=656  margins L24 R23 T59 B59
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'How to Play' 22px w900 contrast 14.2 box 37,79.7,133.9,28.6
+   'Checkers' 16px w900 contrast 6.4 box 82,187,70,17.6
+   '2 players' 16px w600 contrast 6.4 box 84.5,208.6,64.9,18.4
+   'Mancala' 16px w900 contrast 6.4 box 252.2,187,65.6,17.6
+   '2 players' 16px w600 contrast 6.4 box 252.5,208.6,64.9,18.4
+   'Four in a Row' 16px w900 contrast 6.4 box 63.2,305,107.6,17.6
+   '2 players' 16px w600 contrast 6.4 box 84.5,326.6,64.9,18.4
+   'Snake' 16px w900 contrast 5.3 box 261.7,305,46.6,17.6
+   '1 player' 16px w600 contrast 5.3 box 257.3,326.6,55.5,18.4
+   'Bagel Tennis' 16px w900 contrast 5.3 box 66.8,423,100.5,17.6
+   '2 players' 16px w600 contrast 5.3 box 84.5,444.6,64.9,18.4
+   'Brick Buddies' 16px w900 contrast 5.3 box 231,423,108,17.6
+   '2 players' 16px w600 contrast 5.3 box 252.5,444.6,64.9,18.4
+   'Snack Drop' 16px w900 contrast 5.3 box 72.2,541,89.5,17.6
+   '1 player' 16px w600 contrast 5.3 box 89.3,562.6,55.5,18.4
+   'Basket Toss' 16px w900 contrast 5.3 box 238.5,541,93.1,17.6
+   '1 player' 16px w600 contrast 5.3 box 257.3,562.6,55.5,18.4
+   'Run Escape' 16px w900 contrast 5.3 box 73,659,88.1,17.6
+   '1 player' 16px w600 contrast 5.3 box 89.3,680.6,55.5,18.4
+   'Mountain Racers' 16px w900 contrast 5.3 box 218.8,659,132.5,17.6
+   '2 players' 16px w600 contrast 5.3 box 252.5,680.6,64.9,18.4
+  TAP TARGETS (x,y,w,h):
+   x '' 321,72,44,44
+=== f-htp-wide  frame 1375x1032  window x=345 y=345 w=686 h=342  margins L343 R342 T343 B343
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'How to Play' 22px w900 contrast 14.2 box 356,363.7,133.9,28.6
+   'Checkers' 16px w900 contrast 6.4 box 426,422.3,82,35
+   '2 players' 16px w600 contrast 6.4 box 426,459.3,82,18.4
+   'Mancala' 16px w900 contrast 6.4 box 594,422.3,82,35
+   '2 players' 16px w600 contrast 6.4 box 594,459.3,82,18.4
+   'Four in a Row' 16px w900 contrast 6.4 box 762,422.2,82,35.2
+   '2 players' 16px w600 contrast 6.4 box 762,459.4,82,18.4
+   'Snake' 16px w900 contrast 5.3 box 930,422.3,82,35
+   '1 player' 16px w600 contrast 5.3 box 930,459.3,82,18.4
+   'Bagel Tennis' 16px w900 contrast 5.3 box 426,514.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 426,551.4,82,18.4
+   'Brick Buddies' 16px w900 contrast 5.3 box 594,514.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 594,551.4,82,18.4
+   'Snack Drop' 16px w900 contrast 5.3 box 762,514.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 762,551.4,82,18.4
+   'Basket Toss' 16px w900 contrast 5.3 box 930,514.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 930,551.4,82,18.4
+   'Run Escape' 16px w900 contrast 5.3 box 594,606.2,82,35.2
+   '1 player' 16px w600 contrast 5.3 box 594,643.4,82,18.4
+   'Mountain Racers' 16px w900 contrast 5.3 box 762,606.2,82,35.2
+   '2 players' 16px w600 contrast 5.3 box 762,643.4,82,18.4
+  TAP TARGETS (x,y,w,h):
+   x '' 976,356,44,44
+=== f-wl-land  frame 750x323  window x=30 y=17 w=690 h=289  margins L28 R28 T15 B15
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Prize Wheels' 22px w900 contrast 14.2 box 41,35.7,141.6,28.6
+   'Basic' 18px w900 contrast 9.6 box 49,89.3,45.7,23.4
+   '50' 16px w800 contrast 9.6 box 203.2,91,47.2,22
+   '70%' 16px w600 contrast 12 box 135,120,115.3,27
+   'Common' 16px w600 contrast 12 box 182.3,124.7,66.7,17.6
+   '25%' 16px w600 contrast 12 box 135,150,115.3,27
+   'Rare' 16px w600 contrast 12 box 199.5,154.7,32.6,17.6
+   '4.5%' 16px w600 contrast 12 box 135,180,115.3,27
+   'Epic' 16px w600 contrast 12 box 203,184.7,29.6,17.6
+   '0.5%' 16px w600 contrast 12 box 135,210,115.3,27
+   'Legend' 16px w600 contrast 12 box 191,214.7,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 49,243,109.3,44
+   'Odds' 17px w900 contrast 5 box 166.3,243,84,44
+   'Epic' 18px w900 contrast 9.6 box 274.3,89.3,36,23.4
+   '150' 16px w800 contrast 9.6 box 420.8,91,54.9,22
+   '40%' 16px w600 contrast 12 box 360.3,120,115.3,27
+   'Common' 16px w600 contrast 12 box 407.9,124.7,66.7,17.6
+   '35%' 16px w600 contrast 12 box 360.3,150,115.3,27
+   'Rare' 16px w600 contrast 12 box 424.8,154.7,32.6,17.6
+   '20%' 16px w600 contrast 12 box 360.3,180,115.3,27
+   'Epic' 16px w600 contrast 12 box 426.3,184.7,29.6,17.6
+   '5%' 16px w600 contrast 12 box 360.3,210,115.3,27
+   'Legend' 16px w600 contrast 12 box 409.9,214.7,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 274.3,243,109.3,44
+   'Odds' 17px w900 contrast 5 box 391.7,243,84,44
+   'Super Epic' 18px w900 contrast 9.6 box 499.7,89.3,92,23.4
+   '400' 16px w800 contrast 5.8 box 643.9,91,57.1,22
+   '20%' 16px w600 contrast 12 box 585.7,120,115.3,27
+   'Common' 16px w600 contrast 12 box 633.1,124.7,66.7,17.6
+   '35%' 16px w600 contrast 12 box 585.7,150,115.3,27
+   'Rare' 16px w600 contrast 12 box 650.1,154.7,32.6,17.6
+   '35%' 16px w600 contrast 12 box 585.7,180,115.3,27
+   'Epic' 16px w600 contrast 12 box 651.6,184.7,29.6,17.6
+   '10%' 16px w600 contrast 12 box 585.7,210,115.3,27
+   'Legend' 16px w600 contrast 12 box 638.5,214.7,53.4,17.6
+   'Need 400' 17px w900 contrast 4.7 box 499.7,243,109.3,44
+   'Odds' 17px w900 contrast 5 box 617,243,84,44
+  TAP TARGETS (x,y,w,h):
+   x '' 665,28,44,44
+   btn 'Spin' 49,243,109.3,44
+   btn 'Odds' 166.3,243,84,44
+   btn 'Spin' 274.3,243,109.3,44
+   btn 'Odds' 391.7,243,84,44
+   btn 'Need 400' 499.7,243,109.3,44
+   btn 'Odds' 617,243,84,44
+=== f-wl-port  frame 401x778  window x=26 y=27 w=350 h=724  margins L24 R23 T25 B25
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Prize Wheels' 22px w900 contrast 14.2 box 37,45.7,141.6,28.6
+   'Basic' 18px w900 contrast 9.6 box 203,120.3,100,23.4
+   '50' 16px w800 contrast 9.6 box 203,145.7,100,22
+   '70%' 16px w600 contrast 12 box 45,196,75,46
+   'Common' 16px w600 contrast 12 box 49.1,215.5,66.7,17.6
+   '25%' 16px w600 contrast 12 box 124,196,75,46
+   'Rare' 16px w600 contrast 12 box 145.2,215.5,32.6,17.6
+   '4.5%' 16px w600 contrast 12 box 203,196,75,46
+   'Epic' 16px w600 contrast 12 box 225.7,215.5,29.6,17.6
+   '0.5%' 16px w600 contrast 12 box 282,196,75,46
+   'Legend' 16px w600 contrast 12 box 292.8,215.5,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 45,248,220,44
+   'Odds' 17px w900 contrast 5 box 273,248,84,44
+   'Epic' 18px w900 contrast 9.6 box 203,340.3,100,23.4
+   '150' 16px w800 contrast 9.6 box 203,365.7,100,22
+   '40%' 16px w600 contrast 12 box 45,416,75,46
+   'Common' 16px w600 contrast 12 box 49.1,435.5,66.7,17.6
+   '35%' 16px w600 contrast 12 box 124,416,75,46
+   'Rare' 16px w600 contrast 12 box 145.2,435.5,32.6,17.6
+   '20%' 16px w600 contrast 12 box 203,416,75,46
+   'Epic' 16px w600 contrast 12 box 225.7,435.5,29.6,17.6
+   '5%' 16px w600 contrast 12 box 282,416,75,46
+   'Legend' 16px w600 contrast 12 box 292.8,435.5,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 45,468,220,44
+   'Odds' 17px w900 contrast 5 box 273,468,84,44
+   'Super Epic' 18px w900 contrast 9.6 box 203,560.3,100,23.4
+   '400' 16px w800 contrast 5.8 box 203,585.7,100,22
+   '20%' 16px w600 contrast 12 box 45,636,75,46
+   'Common' 16px w600 contrast 12 box 49.1,655.5,66.7,17.6
+   '35%' 16px w600 contrast 12 box 124,636,75,46
+   'Rare' 16px w600 contrast 12 box 145.2,655.5,32.6,17.6
+   '35%' 16px w600 contrast 12 box 203,636,75,46
+   'Epic' 16px w600 contrast 12 box 225.7,655.5,29.6,17.6
+   '10%' 16px w600 contrast 12 box 282,636,75,46
+   'Legend' 16px w600 contrast 12 box 292.8,655.5,53.4,17.6
+   'Need 400' 17px w900 contrast 4.7 box 45,688,220,44
+   'Odds' 17px w900 contrast 5 box 273,688,84,44
+  TAP TARGETS (x,y,w,h):
+   x '' 321,38,44,44
+   btn 'Spin' 45,248,220,44
+   btn 'Odds' 273,248,84,44
+   btn 'Spin' 45,468,220,44
+   btn 'Odds' 273,468,84,44
+   btn 'Need 400' 45,688,220,44
+   btn 'Odds' 273,688,84,44
+=== f-wl-wide  frame 1375x1032  window x=140 y=266 w=1095 h=501.4  margins L138 R138 T264 B262.6
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Prize Wheels' 22px w900 contrast 14.2 box 151,284.7,141.6,28.6
+   'Basic' 18px w900 contrast 9.6 box 303.7,589,45.7,23.4
+   '50' 16px w800 contrast 9.6 box 302.9,620.4,47.2,22
+   '70%' 16px w600 contrast 12 box 161,648.4,79.8,46
+   'Common' 16px w600 contrast 12 box 167.5,667.9,66.7,17.6
+   '25%' 16px w600 contrast 12 box 244.8,648.4,79.8,46
+   'Rare' 16px w600 contrast 12 box 268.3,667.9,32.6,17.6
+   '4.5%' 16px w600 contrast 12 box 328.5,648.4,79.8,46
+   'Epic' 16px w600 contrast 12 box 353.6,667.9,29.6,17.6
+   '0.5%' 16px w600 contrast 12 box 412.3,648.4,79.8,46
+   'Legend' 16px w600 contrast 12 box 425.4,667.9,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 161,700.4,239,44
+   'Odds' 17px w900 contrast 5 box 408,700.4,84,44
+   'Epic' 18px w900 contrast 9.6 box 669.5,589,36,23.4
+   '150' 16px w800 contrast 9.6 box 660,620.4,54.9,22
+   '40%' 16px w600 contrast 12 box 522,648.4,79.8,46
+   'Common' 16px w600 contrast 12 box 528.5,667.9,66.7,17.6
+   '35%' 16px w600 contrast 12 box 605.8,648.4,79.8,46
+   'Rare' 16px w600 contrast 12 box 629.3,667.9,32.6,17.6
+   '20%' 16px w600 contrast 12 box 689.5,648.4,79.8,46
+   'Epic' 16px w600 contrast 12 box 714.6,667.9,29.6,17.6
+   '5%' 16px w600 contrast 12 box 773.3,648.4,79.8,46
+   'Legend' 16px w600 contrast 12 box 786.4,667.9,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 522,700.4,239,44
+   'Odds' 17px w900 contrast 5 box 769,700.4,84,44
+   'Super Epic' 18px w900 contrast 9.6 box 1002.5,589,92,23.4
+   '400' 16px w800 contrast 9.6 box 1019.9,620.4,57.1,22
+   '20%' 16px w600 contrast 12 box 883,648.4,79.8,46
+   'Common' 16px w600 contrast 12 box 889.5,667.9,66.7,17.6
+   '35%' 16px w600 contrast 12 box 966.8,648.4,79.8,46
+   'Rare' 16px w600 contrast 12 box 990.3,667.9,32.6,17.6
+   '35%' 16px w600 contrast 12 box 1050.5,648.4,79.8,46
+   'Epic' 16px w600 contrast 12 box 1075.6,667.9,29.6,17.6
+   '10%' 16px w600 contrast 12 box 1134.3,648.4,79.8,46
+   'Legend' 16px w600 contrast 12 box 1147.4,667.9,53.4,17.6
+   'Spin' 17px w900 contrast 5.2 box 883,700.4,239,44
+   'Odds' 17px w900 contrast 5 box 1130,700.4,84,44
+  TAP TARGETS (x,y,w,h):
+   x '' 1180,277,44,44
+   btn 'Spin' 161,700.4,239,44
+   btn 'Odds' 408,700.4,84,44
+   btn 'Spin' 522,700.4,239,44
+   btn 'Odds' 769,700.4,84,44
+   btn 'Spin' 883,700.4,239,44
+   btn 'Odds' 1130,700.4,84,44
+=== f-snack  frame 750x323  window x=95 y=43 w=560 h=238  margins L93 R93 T41 B40
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Snack Bar' 22px w900 contrast 14.2 box 106,61.7,107.7,28.6
+   'Pay with tickets. Tap a snac' 16px w600 contrast 8.9 box 106,106,538,22
+   'Donut' 18px w900 contrast 8.1 box 174,146.5,310,20.7
+   'Sweet and ringed' 16px w600 contrast 5.1 box 174,167.1,310,18.4
+   'Buy' 17px w900 contrast 5.2 box 494,144,124,44
+   '10' 17px w900 contrast 5.2 box 494,144,124,44
+   'Cookie' 18px w900 contrast 8.1 box 174,218.5,310,20.7
+   'Crunchy and warm' 16px w600 contrast 5.1 box 174,239.1,310,18.4
+   'Buy' 17px w900 contrast 5.2 box 494,216,124,44
+   '15' 17px w900 contrast 5.2 box 494,216,124,44
+   'Cupcake' 18px w900 contrast 8.1 box 174,290.5,310,20.7
+   'Topped with swirl' 16px w600 contrast 5.1 box 174,311.1,310,18.4
+   'Buy' 17px w900 contrast 5.2 box 494,288,124,44
+   '20' 17px w900 contrast 5.2 box 494,288,124,44
+   'Pizza' 18px w900 contrast 5.7 box 174,362.5,310,20.7
+   'Need 5 more tickets' 16px w600 contrast 4.9 box 174,383.1,310,18.4
+   'Buy' 17px w900 contrast 4.7 box 494,360,124,44
+   '25' 17px w900 contrast 4.7 box 494,360,124,44
+  TAP TARGETS (x,y,w,h):
+   x '' 600,54,44,44
+   btn 'Buy 10' 494,144,124,44
+   btn 'Buy 15' 494,216,124,44
+   btn 'Buy 20' 494,288,124,44
+   btn 'Buy 25' 494,360,124,44
+=== f-snack2  frame 750x323  window x=95 y=43 w=560 h=238  margins L93 R93 T41 B40
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Snack Bar' 22px w900 contrast 14.2 box 106,61.7,107.7,28.6
+   'Pay with tickets. Tap a snac' 16px w600 contrast 8.9 box 106,106,538,22
+   'Donut' 18px w900 contrast 8.1 box 174,2.5,310,20.7
+   'Sweet and ringed' 16px w600 contrast 5.1 box 174,23.1,310,18.4
+   'Buy' 17px w900 contrast 5.2 box 494,0,124,44
+   '10' 17px w900 contrast 5.2 box 494,0,124,44
+   'Cookie' 18px w900 contrast 8.1 box 174,74.5,310,20.7
+   'Crunchy and warm' 16px w600 contrast 5.1 box 174,95.1,310,18.4
+   'Buy' 17px w900 contrast 5.2 box 494,72,124,44
+   '15' 17px w900 contrast 5.2 box 494,72,124,44
+   'Cupcake' 18px w900 contrast 8.1 box 174,146.5,310,20.7
+   'Topped with swirl' 16px w600 contrast 5.1 box 174,167.1,310,18.4
+   'Buy' 17px w900 contrast 5.2 box 494,144,124,44
+   '20' 17px w900 contrast 5.2 box 494,144,124,44
+   'Pizza' 18px w900 contrast 5.7 box 174,218.5,310,20.7
+   'Need 5 more tickets' 16px w600 contrast 4.9 box 174,239.1,310,18.4
+   'Buy' 17px w900 contrast 4.7 box 494,216,124,44
+   '25' 17px w900 contrast 4.7 box 494,216,124,44
+  TAP TARGETS (x,y,w,h):
+   x '' 600,54,44,44
+   btn 'Buy 10' 494,0,124,44
+   btn 'Buy 15' 494,72,124,44
+   btn 'Buy 20' 494,144,124,44
+   btn 'Buy 25' 494,216,124,44
+=== f-aura  frame 750x323  window x=115 y=54 w=520 h=214.8  margins L113 R113 T52 B52.2
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Aura Battles' 22px w900 contrast 14.2 box 126,72.7,136.3,28.6
+   'Battles' 18px w900 contrast 8.1 box 188,129.5,97,20.7
+   'Off' 16px w600 contrast 5.1 box 188,150.1,97,18.4
+   'Show aura' 18px w900 contrast 8.1 box 441,129.5,97,20.7
+   'On' 16px w600 contrast 5.1 box 441,150.1,97,18.4
+   'Battle camera' 16px w700 contrast 9.2 box 126,189,498,20.8
+   'Auto (Full)' 18px w900 contrast 5 box 140,224.1,95.9,23.4
+  TAP TARGETS (x,y,w,h):
+   x '' 580,65,44,44
+   srow 'BattlesOff' 126,117,245,64
+   srow 'Show auraOn' 379,117,245,64
+   sel 'Auto (Full)' 126,213.8,498,44
+=== f-style  frame 401x430  window x=12 y=16 w=377 h=398  margins L10 R10 T14 B14
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Style' 22px w900 contrast 14.2 box 23,34.7,54.5,28.6
+   'Pets' 16px w800 contrast 6.6 box 23,79,96,76.5
+   'Hats' 16px w800 contrast 9 box 23,161.5,96,76.5
+   'Backs' 16px w800 contrast 9 box 23,244,96,76.5
+   'Emotes' 16px w800 contrast 9 box 23,326.5,96,76.5
+   'All' 16px w800 contrast 6.6 box 127,79,122,44
+   'Common' 16px w800 contrast 9 box 257,79,122,44
+   'Rare' 16px w800 contrast 9 box 387,79,122,44
+   'Epic' 16px w800 contrast 9 box 517,79,122,44
+   'Legendary' 16px w800 contrast 9 box 647,79,122,44
+   'Perks' 16px w800 contrast 9 box 777,79,122,44
+   'No pets yet!' 18px w700 contrast 10.9 box 200.9,251.9,103.1,23.4
+   'Spin a wheel to win one.' 16px w600 contrast 6.8 box 164,285.3,176.9,20.8
+   'Spin' 17px w900 contrast 5.2 box 192.5,316.1,120,44
+  TAP TARGETS (x,y,w,h):
+   x '' 334,27,44,44
+   tab 'Pets' 23,79,96,76.5
+   tab 'Hats' 23,161.5,96,76.5
+   tab 'Backs' 23,244,96,76.5
+   tab 'Emotes' 23,326.5,96,76.5
+   c 'All' 127,79,122,44
+   c 'Common' 257,79,122,44
+   c 'Rare' 387,79,122,44
+   c 'Epic' 517,79,122,44
+   c 'Legendary' 647,79,122,44
+   c 'Perks' 777,79,122,44
+   btn 'Spin' 192.5,316.1,120,44
+=== f-style2  frame 401x430  window x=12 y=16 w=377 h=398  margins L10 R10 T14 B14
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Style' 22px w900 contrast 14.2 box 23,34.7,54.5,28.6
+   'Pets' 16px w800 contrast 9 box 23,79,96,76.5
+   'Hats' 16px w800 contrast 6.6 box 23,161.5,96,76.5
+   'Backs' 16px w800 contrast 9 box 23,244,96,76.5
+   'Emotes' 16px w800 contrast 9 box 23,326.5,96,76.5
+   'All' 16px w800 contrast 9 box -133,79,122,44
+   'Common' 16px w800 contrast 9 box -3,79,122,44
+   'Rare' 16px w800 contrast 9 box 127,79,122,44
+   'Epic' 16px w800 contrast 6.6 box 257,79,122,44
+   'Legendary' 16px w800 contrast 9 box 387,79,122,44
+   'Perks' 16px w800 contrast 9 box 517,79,122,44
+   'Gold Crown' 16px w900 contrast 9 box 141.7,202.6,92.2,18.4
+   'Epic' 16px w800 contrast 5.7 box 171.8,223,32,18.4
+   'Star Hat' 16px w900 contrast 9 box 284.9,202.6,64.7,18.4
+   'Epic' 16px w800 contrast 5.7 box 301.3,223,32,18.4
+   'Heart Halo' 16px w900 contrast 9 box 144.9,342.6,85.8,18.4
+   'Epic' 16px w800 contrast 5.7 box 171.8,363,32,18.4
+   'Locked' 16px w900 contrast 9 box 289.5,338.6,55.4,18.4
+   'Spin to win' 16px w800 contrast 5.6 box 273,359,88.5,18.4
+  TAP TARGETS (x,y,w,h):
+   x '' 334,27,44,44
+   tab 'Pets' 23,79,96,76.5
+   tab 'Hats' 23,161.5,96,76.5
+   tab 'Backs' 23,244,96,76.5
+   tab 'Emotes' 23,326.5,96,76.5
+   c 'All' -133,79,122,44
+   c 'Common' -3,79,122,44
+   c 'Rare' 127,79,122,44
+   c 'Epic' 257,79,122,44
+   c 'Legendary' 387,79,122,44
+   c 'Perks' 517,79,122,44
+   card 'Gold CrownEpic' 127,131,121.5,132
+   card 'Star HatEpic' 256.5,131,121.5,132
+   card 'Heart HaloEpic' 127,271,121.5,132
+   card 'LockedSpin to ' 256.5,271,121.5,132
+=== f-shop  frame 750x323  window x=115 y=41 w=520 h=240.8  margins L113 R113 T39 B39.2
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Shop' 22px w900 contrast 14.2 box 126,59.7,55,28.6
+   'Ticket Pack (Small)' 18px w900 contrast 8.1 box 194,116.5,260,20.7
+   '+100 tickets' 16px w600 contrast 5.3 box 194,137.1,260,18.4
+   'Buy R$ 50' 17px w900 contrast 5.2 box 464,114,150,44
+   'Ticket Pack (Medium)' 18px w900 contrast 8.1 box 194,185.7,260,20.7
+   '+300 tickets' 16px w600 contrast 5.3 box 194,206.3,260,24
+   'Best value' 16px w900 contrast 12 box 290.9,206.3,101.2,24
+   'Buy R$ 150' 17px w900 contrast 5.2 box 464,186,150,44
+   'Spend tickets on prize wheel' 16px w600 contrast 8.9 box 126,250,498,20.8
+  TAP TARGETS (x,y,w,h):
+   x '' 580,52,44,44
+   btn 'Buy R$ 50' 464,114,150,44
+   btn 'Buy R$ 150' 464,186,150,44
+=== f-shop2  frame 750x323  window x=115 y=37 w=520 h=248.8  margins L113 R113 T35 B35.2
+  TEXT (px size, weight, contrast vs worst background stop, box x,y,w,h):
+   'Shop' 22px w900 contrast 14.2 box 126,55.7,55,28.6
+   'Ticket Pack (Small)' 18px w900 contrast 8.1 box 194,112.5,260,20.7
+   '+100 tickets' 16px w600 contrast 5.3 box 194,133.1,260,18.4
+   'Unavailable' 17px w900 contrast 4.7 box 464,110,150,44
+   'Ticket Pack (Medium)' 18px w900 contrast 8.1 box 194,181.7,260,20.7
+   '+300 tickets' 16px w600 contrast 5.3 box 194,202.3,260,24
+   'Best value' 16px w900 contrast 12 box 290.9,202.3,101.2,24
+   'Unavailable' 17px w900 contrast 4.7 box 464,182,150,44
+   'Not available right now.' 16px w600 contrast 8.9 box 272.3,246,205.4,24
+  TAP TARGETS (x,y,w,h):
+   x '' 580,48,44,44
+   btn 'Unavailable' 464,110,150,44
+   btn 'Unavailable' 464,182,150,44

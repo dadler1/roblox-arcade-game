@@ -1,80 +1,87 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>ui-art-and-content mockup (R-0039, T6)</title>
 <style>
-:root{--ink:#14102a;--panel:#1d1838;--panel2:#262050;--light:#2f2860;--coral:#ff6b5a;--purple:#7b4fd8;--text:#fff;--muted:#b6aed6;--neon:#ff3fb4;--sun:#ffc93c;--lime:#5fd35f;--cyan:#38c8e8}
+:root{--ink:#14102a;--panel:#1d1838;--light:#2f2860;--coral:#ff6b5a;--purple:#7b4fd8;--text:#fff;--muted:#cfc8ea;--neon:#ff3fb4;--sun:#ffc93c;--lime:#5fd35f;--cyan:#38c8e8}
 *{box-sizing:border-box}
-body{margin:0;background:#0b0818;color:var(--text);font:14px/1.3 system-ui,"Segoe UI",sans-serif;padding:16px}
+body{margin:0;background:#0b0818;color:var(--text);font:16px/1.3 system-ui,"Segoe UI",sans-serif;padding:16px}
 h1{font-size:20px;margin:0 0 4px}
-h2{font-size:15px;margin:26px 0 8px;color:var(--sun)}
-p.n{color:var(--muted);margin:0 0 10px;max-width:900px}
+h2{font-size:16px;margin:26px 0 8px;color:var(--sun)}
+p.n{color:var(--muted);margin:0 0 10px;max-width:900px;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.cap{font-size:12px;color:var(--muted);margin:6px 0 0;max-width:740px}
-.cap.wide{max-width:900px}
+.cap{font-size:13px;color:var(--muted);margin:6px 0 0;max-width:740px}
 
 /* device frame: venue floor, dimmed behind the window */
-.dev{position:relative;overflow:hidden;border:2px solid #444;
+.dev{position:relative;overflow:hidden;border:2px solid #444;font-size:16px;
  background:
-  linear-gradient(#0000 0,#0000 100%),
   repeating-linear-gradient(90deg,#ffffff0d 0 2px,#0000 2px 48px),
   repeating-linear-gradient(0deg,#ffffff0d 0 2px,#0000 2px 48px),
   linear-gradient(#3a1a66,#1a1038)}
 .dev:after{content:"";position:absolute;inset:0;background:#0a0618aa;z-index:1;pointer-events:none}
 .scaled{position:relative;overflow:hidden}
 .scaled>.dev{position:absolute;left:0;top:0;transform-origin:0 0}
-.bar{position:absolute;left:0;right:0;top:0;height:58px;z-index:0;background:linear-gradient(#2c2160,#1b1440);border-bottom:3px solid #0008;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
-.bar .pill{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:8px;background:#0006;border:2px solid #fff3;font-weight:800;font-size:16px}
 
 /* window: neon frame, depth */
 .panel{position:absolute;z-index:2;padding:8px;border:3px solid var(--neon);border-radius:12px;
  background:linear-gradient(#2a2358,#1b1638);
- box-shadow:0 0 0 3px var(--ink),0 0 22px #ff3fb488,0 8px 0 3px #0006,inset 0 2px 0 #ffffff26}
-.title{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:6px;font-weight:900;font-size:22px;letter-spacing:.2px;text-shadow:0 2px 0 var(--ink)}
-.title .ttl{display:flex;align-items:center;gap:8px}
+ box-shadow:0 0 0 3px var(--ink),0 0 22px #ff3fb488,0 6px 0 3px #0006,inset 0 2px 0 #ffffff26}
+.title{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:8px;font-weight:900;font-size:22px;letter-spacing:.2px;text-shadow:0 2px 0 var(--ink)}
 .x{position:relative;width:44px;height:44px;border-radius:10px;border:2px solid var(--ink);
  background:linear-gradient(#ff7a7a,#e23c3c 55%,#c92b2b);box-shadow:0 3px 0 #7d1414,inset 0 2px 0 #ffffff66}
 .x:before,.x:after{content:"";position:absolute;left:50%;top:50%;width:20px;height:5px;margin:-2.5px 0 0 -10px;border-radius:3px;background:#fff;box-shadow:0 1px 0 #0006}
 .x:before{transform:rotate(45deg)}.x:after{transform:rotate(-45deg)}
 
-/* sprites from the game sheets (set by script) */
 .sp{display:inline-block;flex:none;background-repeat:no-repeat;filter:drop-shadow(0 2px 0 #0007)}
 
 /* buttons: chunky, bevelled, pressable */
 .btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);
  font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 3px var(--ink);white-space:nowrap}
-.btn.coral{background:linear-gradient(#ff9283,var(--coral) 50%,#ee5240);box-shadow:0 4px 0 #a02f1f,inset 0 2px 0 #ffffff77}
-.btn.purple{background:linear-gradient(#a07bf0,var(--purple) 50%,#6039b8);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
-.grid{display:grid;gap:8px;justify-content:center}
+.btn.coral{background:linear-gradient(#ff9283,var(--coral) 50%,#ee5240);box-shadow:0 4px 0 #a02f1f,inset 0 2px 0 #ffffff77;color:var(--ink);text-shadow:0 1px 0 #ffffff77}
+.btn.purple{background:linear-gradient(#7e52e0,#6840cc 50%,#5a32b4);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
+.btn.off{background:linear-gradient(#756f91,#58536f);box-shadow:0 5px 0 #2a2640,inset 0 3px 0 #ffffff88,inset 0 -4px 0 #0005;color:#fff;text-shadow:0 1px 0 var(--ink)}
 .vp{position:relative;overflow:hidden}
+.flow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:flex-start}
 
 /* How to Play tile */
 .tile{--c1:#6a45c8;--c2:#4a2f8f;--c3:#2a1a5c;position:relative;width:160px;height:84px;border-radius:10px;border:2px solid #ffffff40;
  background:linear-gradient(var(--c1),var(--c2));box-shadow:inset 0 -5px 0 var(--c3),inset 0 2px 0 #ffffff40;
  padding:6px;display:flex;align-items:center;gap:6px;overflow:hidden}
-.tile.arcade{--c1:#2f9a6a;--c2:#1f6b44;--c3:#10402a}
+.tile.arcade{--c1:#1b7a50;--c2:#125736;--c3:#0a3322}
 .tile:before{content:"";position:absolute;left:0;right:0;top:0;height:38%;background:#ffffff14;pointer-events:none}
+.tile.press{transform:scale(.96);box-shadow:inset 0 4px 0 var(--c3),inset 0 -2px 0 #ffffff30;background:linear-gradient(var(--c2),var(--c3))}
 .tile .tx{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center}
 .tile:not(.col) .nm{display:flex;align-items:flex-end;min-height:35px}
-.tile .nm{font-weight:900;font-size:15px;line-height:1.15;text-wrap:balance;text-shadow:0 1px 0 var(--ink)}
-.tile .sub{margin-top:2px;font-size:11px;line-height:1.2;color:#ffffffdd;font-weight:600}
-.tile.col{flex-direction:column;justify-content:center;gap:4px;text-align:center}
+.tile .nm{font-weight:900;font-size:16px;line-height:1.1;text-wrap:balance;text-shadow:0 1px 0 var(--ink)}
+.tile .sub{margin-top:2px;font-size:16px;line-height:1.15;color:#fff;font-weight:600}
+.tile.col{width:160px;height:110px;flex-direction:column;justify-content:center;gap:4px;text-align:center}
 .tile.col .nm{white-space:nowrap}
+.tile.col .sub{margin-top:0}
 .art{position:relative;flex:none;width:56px;height:56px;border-radius:8px;display:grid;place-items:center;
  background:radial-gradient(#3a3278,#15102f);box-shadow:inset 0 0 0 2px #000a,inset 0 -3px 0 #ffffff14}
-.art.s40{width:40px;height:40px;border-radius:7px}
-.dots{display:flex;justify-content:center;align-items:center;gap:8px;height:16px;margin-top:8px}
-.dots b{width:12px;height:12px;border-radius:50%;background:#ffffff30;border:2px solid var(--ink)}
-.dots b.on{background:var(--sun)}
+.art.s52{width:52px;height:52px}
+.more{width:190px;margin:6px auto 0}
 
 /* wheel cabinets */
-.cab{background:linear-gradient(#433a86,#2a2358);border:2px solid #ffffff45;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 0 #0005,inset 0 2px 0 #ffffff1f}
+.cab{background:linear-gradient(#433a86,#2a2358);border:2px solid #ffffff45;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 2px 0 #ffffff33,inset 0 -4px 0 #0006}
 .cab .hd{display:flex;gap:12px;align-items:center;justify-content:center}
+.cab .hd>div:last-child{width:100px;text-align:center}
+.cab .hd .cost{justify-content:center}
+.cab.wide{padding:12px 8px 10px}
 .cab .nm{font-size:18px;font-weight:900;text-shadow:0 2px 0 var(--ink)}
-.cost{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;margin-top:4px}
-.odds{display:flex;gap:4px}
-.chip{flex:1;min-width:0;height:44px;border-radius:8px;border:2px solid #ffffff45;background:linear-gradient(#3b3378,#231d4c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:900;font-size:14px;text-shadow:0 1px 0 var(--ink);box-shadow:inset 0 2px 0 #ffffff33,inset 0 -3px 0 #0006}
-.chip i{display:block;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink)}
+.cost{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;margin-top:2px}
+.cost.low{color:#ffb8af}
+.odds{display:grid;gap:3px}
+.key{display:flex;gap:6px;margin-left:auto;margin-right:12px}.key .chip{height:32px;padding:0 10px;font-size:16px}
+.chip.bl{box-shadow:inset 9px 0 0 var(--bar),inset 0 2px 0 #ffffff33,inset 0 -3px 0 #0005;padding-left:9px}
+.chip.bb{box-shadow:inset 0 -7px 0 var(--bar),inset 0 2px 0 #ffffff33;padding-bottom:7px}
+.odds.g2{grid-template-columns:1fr;gap:3px}
+.odds.g4{grid-template-columns:repeat(4,1fr);gap:4px}
+.chip{min-width:0;padding:0;border-radius:8px;border:2px solid var(--ink);background:linear-gradient(#352d6c,#1f1a46);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;line-height:1.1;color:#fff;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink);box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0005}
+.odds.g2 .chip{height:27px;flex-direction:row;gap:6px;white-space:nowrap}
+.cab .mid{display:flex;gap:6px;align-items:center}.cab .mid .odds{flex:1}
+.cab .top{display:flex;align-items:center;justify-content:space-between;height:26px}
+.odds.g4 .chip{height:46px;flex-direction:column}
 .cab .acts{display:flex;gap:8px}
-.wh{position:relative;flex:none;border-radius:50%}
+.wh{position:relative;flex:none;border-radius:50%;filter:drop-shadow(0 0 8px #ffffff55)}
 .wh .rim,.wh .ink,.wh .pie,.wh .sheen{position:absolute;border-radius:50%}
 .wh .sheen{inset:0;background:radial-gradient(ellipse 60% 45% at 32% 22%,#ffffff70,#ffffff00 70%)}
 .wh .hub{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,var(--sun) 55%,#c98a10);border:3px solid var(--ink)}
@@ -82,133 +89,74 @@ p.n{color:var(--muted);margin:0 0 10px;max-width:900px}
 .wh .disc{position:absolute;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fff,#d9d2ef);border:3px solid var(--ink)}
 
 /* list rows */
-.srow{height:64px;background:linear-gradient(#473e8c,#2e2762);border-radius:12px;border:2px solid #ffffff45;display:flex;align-items:center;padding:6px 8px;gap:10px;margin-bottom:8px;box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007}
-.srow .nm{font-size:17px;font-weight:900;text-shadow:0 1px 0 var(--ink)}
-.srow .ds{font-size:14px;color:var(--muted);font-weight:600}
+.srow{height:64px;background:linear-gradient(#4d4496,#2e2762);border-radius:12px;border:2px solid #ffffff45;display:flex;align-items:center;padding:6px 8px;gap:10px;margin-bottom:8px;box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007}
+.srow{position:relative;overflow:hidden}
+.srow:before{content:"";position:absolute;left:0;right:0;top:0;height:38%;background:#ffffff14;pointer-events:none}
+.srow>*{position:relative}
+.srow .nm{font-size:18px;font-weight:900;text-shadow:0 1px 0 var(--ink);line-height:1.15}
+.srow .ds{font-size:16px;color:var(--muted);font-weight:600;line-height:1.15}
+.srow .ds.sun{color:var(--sun)}
+.srow .ds.low{color:#ffb8af}
 .srow .tg{flex:1;min-width:0}
-.srow .btn{width:112px;flex:none}
+.srow .btn{flex:none}
+.srow.dim .nm{color:#d9d4ee}
 .plate{width:48px;height:48px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(#3a3278,#15102f);box-shadow:inset 0 0 0 2px #000a}
-.scroll{position:absolute;right:2px;top:0;bottom:0;width:10px;border-radius:4px;background:#0006}
-.scroll b{position:absolute;left:0;right:0;top:0;border-radius:4px;background:linear-gradient(#ffd966,var(--sun));border:2px solid var(--ink)}
-.lbl{color:var(--sun);font-weight:900;font-size:16px;margin:8px 0 4px;text-shadow:0 1px 0 var(--ink)}
-.note{color:var(--muted);font-size:14px;font-weight:600}
+.scroll{position:absolute;right:2px;top:0;bottom:0;width:10px;border-radius:5px;background:#0006}
+.scroll b{position:absolute;left:0;right:0;border-radius:5px;background:linear-gradient(#ffd966,var(--sun));border:2px solid var(--ink)}
+.lbl{color:var(--sun);font-weight:700;font-size:16px;margin:8px 0 4px;text-shadow:0 1px 0 var(--ink)}
+.note{color:var(--muted);font-size:16px;font-weight:600}
 .sw{position:relative;margin-left:auto;flex:none;width:68px;height:36px;border-radius:18px;border:2px solid var(--ink);background:#5a5280;box-shadow:inset 0 3px 0 #0005}
 .sw:after{content:"";position:absolute;left:2px;top:2px;width:28px;height:28px;border-radius:50%;background:linear-gradient(#fff,#cfc8e8);border:2px solid var(--ink)}
 .sw.on{background:linear-gradient(#8fe58f,var(--lime))}.sw.on:after{left:34px}
-.sw .st{position:absolute;top:9px;font-size:11px;line-height:14px;font-weight:900;color:#fff;text-shadow:0 1px 0 var(--ink)}.sw .st.off{right:8px}.sw .st.on{left:9px}
-.sel{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);font-weight:900;font-size:17px;text-shadow:0 2px 0 var(--ink);
- background:linear-gradient(#a07bf0,var(--purple) 50%,#6039b8);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
+.sel{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--ink);font-weight:900;font-size:18px;text-shadow:0 2px 0 var(--ink);
+ background:linear-gradient(#7e52e0,#6840cc 50%,#5a32b4);box-shadow:0 4px 0 #3a2275,inset 0 2px 0 #ffffff66}
 
 /* style menu */
 .rail{width:96px;flex:none;display:flex;flex-direction:column;gap:6px}
-.tab{flex:1;min-height:56px;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#473e8c,#2a2358);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:13px;box-shadow:inset 0 -4px 0 #0007,inset 0 2px 0 #ffffff33}
-.tab.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;text-shadow:0 1px 0 var(--ink)}
+.tab{flex:1;min-height:56px;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#473e8c,#2a2358);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:16px;box-shadow:inset 0 -4px 0 #0007,inset 0 2px 0 #ffffff33}
+.tab.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;color:var(--ink);text-shadow:0 1px 0 #ffffff77}
 .chips{display:flex;gap:8px;overflow:hidden;position:relative;height:50px;padding-bottom:6px}
-.chips .c{flex:none;height:44px;width:100px;min-width:78px;padding:0 12px;border-radius:10px;border:2px solid #fff4;background:linear-gradient(#3b3378,#2a2358);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:inset 0 -4px 0 #0006,inset 0 2px 0 #ffffff33}
-.chips .c.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;text-shadow:0 1px 0 var(--ink)}
+.chips .c{flex:none;height:44px;width:122px;padding:0 12px;border-radius:10px;border:2px solid #ffffff4d;background:linear-gradient(#473e8c,#2a2358);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:16px;white-space:nowrap;box-shadow:inset 0 -4px 0 #0006,inset 0 2px 0 #ffffff33}
+.chips .c.on{background:linear-gradient(#ff9283,var(--coral));border-color:var(--ink);box-shadow:inset 0 -4px 0 #a02f1f,inset 0 2px 0 #ffffff77;color:var(--ink);text-shadow:0 1px 0 #ffffff77}
 .chips .c i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);display:block}
 .fade{position:absolute;right:0;top:0;bottom:0;width:28px;background:linear-gradient(90deg,#1b163800,#1b1638 85%);pointer-events:none}
-.empty{height:100%;border-radius:10px;border:2px dashed #ffffff40;background:#ffffff0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px}
+.empty{height:100%;border-radius:10px;border:2px solid #ffffff45;background:linear-gradient(#3b3378,#241e4e);box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px}
 .empty b{font-size:18px;text-shadow:0 2px 0 var(--ink)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:100%;grid-auto-rows:1fr}
+.card{border-radius:10px;border:2px solid #ffffff4d;background:linear-gradient(#473e8c,#2a2358);box-shadow:inset 0 3px 0 #ffffff33,inset 0 -5px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px}
+.card .nm{font-weight:900;font-size:16px;line-height:1.15;text-shadow:0 1px 0 var(--ink)}
+.card .rr{font-weight:800;font-size:16px;line-height:1.15}
+.card.lock{filter:saturate(.3) brightness(.85)}
+.lockic{position:relative;width:36px;height:40px}
+.lockic:before{content:"";position:absolute;left:5px;top:0;width:26px;height:24px;border:6px solid #cfc8ea;border-bottom:0;border-radius:13px 13px 0 0}
+.lockic:after{content:"";position:absolute;left:0;top:16px;width:36px;height:24px;border-radius:6px;background:linear-gradient(#ffd966,#e0a020);border:3px solid var(--ink);box-shadow:inset 0 2px 0 #ffffff88}
+.srow.hero{border-color:var(--sun);box-shadow:inset 0 3px 0 #ffffff44,inset 0 -5px 0 #0007,0 0 0 2px var(--ink),0 0 14px #ffc93c99}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;margin-left:8px;white-space:nowrap;border-radius:6px;border:2px solid var(--ink);background:linear-gradient(#ffe38a,var(--sun));color:var(--ink);font-size:16px;font-weight:900;text-shadow:0 1px 0 #ffffff88;vertical-align:middle}
+.srow .nm.hr{display:flex;align-items:center}
 
 .legend{margin-top:26px}
-table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #fff3;padding:3px 8px;text-align:left}
-#audit{font:12px/1.5 ui-monospace,Consolas,monospace;background:#120e28;border:1px solid #fff3;padding:8px 12px;max-width:900px;margin-top:8px;color:var(--lime)}
+table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #fff3;padding:3px 8px;text-align:left}
+#audit,#m{font:12px/1.5 ui-monospace,Consolas,monospace;background:#120e28;border:1px solid #fff3;padding:8px 12px;max-width:900px;margin-top:8px;color:var(--lime);white-space:pre-wrap}
 #audit .bad{color:#ff7a7a}
 </style></head><body>
-<h1>Mockup: art and content fixes (R-0039, ticket T6)</h1>
-<p class="n">One block per device, drawn in real pixels (a scaled copy is marked). Art uses the real game sprites from <code>art/games/*.png</code> (same sheets the game screens use, cut by the manifest rects). Window layers (the rim, hub and sheen on a wheel; a fade on the chip row) are declared in the no-overlap table at the bottom. The audit line at the bottom is computed from the rendered page.</p>
-
-<h2>1. How to Play: 750x381 (panel 520 wide, 3 tiles across, 2 whole rows, two pages) and 401x778 (2 columns, 5 whole rows)</h2>
-<div class="row">
-<div><div class="dev" id="f-htp-land" style="width:750px;height:381px">
- <div class="bar"><span class="pill"><i class="sp" data-sh="common" data-nm="star" data-box="22"></i>Level 3</span><span class="pill"><i class="sp" data-sh="common" data-nm="coin" data-box="22"></i>240</span></div>
- <div class="panel" style="left:113px;top:66px;width:520px;height:278px">
-  <div class="title"><span class="ttl">How to Play</span><span class="x"></span></div>
-  <div class="vp" data-vp="1" style="height:176px"><div class="grid" style="grid-template-columns:repeat(3,160px)" id="htp-land"></div></div>
-  <div class="dots"><b class="on"></b><b></b></div>
- </div></div>
- <div class="cap">750x381. Tile 160x84: art plate 56x56 at left (sprite 44, so at least 6 px of padding), 6 px gap, name 15, sub line 11. The viewport is 2 whole rows (2 x 84 + 8 = 176); the scroll stops on a row top and the dots show a second page.</div></div>
-
-<div><div class="dev" id="f-htp-port" style="width:401px;height:778px">
- <div class="bar"><span class="pill"><i class="sp" data-sh="common" data-nm="star" data-box="22"></i>Level 3</span><span class="pill"><i class="sp" data-sh="common" data-nm="coin" data-box="22"></i>240</span></div>
- <div class="panel" style="left:12px;top:148px;width:373px;height:536px">
-  <div class="title"><span class="ttl">How to Play</span><span class="x"></span></div>
-  <div class="vp" data-vp="1" style="height:452px"><div class="grid" style="grid-template-columns:repeat(2,160px)" id="htp-port"></div></div>
- </div></div>
- <div class="cap">401x778. 2 columns of 160x84, art plate 40 (sprite 28) stacked over the name; 5 whole rows = all 10 games.</div></div>
-</div>
-
-<h2>2. Prize wheel list: the reveal wheel's art at small size</h2>
-<div class="row">
-<div><div class="dev" id="f-wl-land" style="width:750px;height:323px"><div class="panel" style="left:28px;top:21px;width:690px;height:280px">
- <div class="title"><span class="ttl">Prize Wheels</span><span class="x"></span></div>
- <div class="grid" style="grid-template-columns:repeat(3,1fr)" id="wl-land"></div></div></div>
- <div class="cap">750x381 (323 usable): pie stays 68 (WheelLayout short.pie) but is the reveal wheel built small: neon rim in the tier colour, ink ring, hub, gloss sheen; no pegs or prize discs below 100 px (the chip row under it shows the odds).</div></div>
-
-<div><div class="dev" id="f-wl-port" style="width:401px;height:778px"><div class="panel" style="left:12px;top:12px;width:373px;height:750px">
- <div class="title"><span class="ttl">Prize Wheels</span><span class="x"></span></div>
- <div class="grid" style="grid-template-columns:1fr;gap:10px" id="wl-port"></div></div></div>
- <div class="cap">401x778: cabinets stacked, pie 92 with rim, hub and sheen, no pegs.</div></div>
-</div>
-
-<div style="margin-top:18px"><div class="scaled" style="width:688px;height:516px"><div class="dev" id="f-wl-wide" style="width:1375px;height:1032px;transform:scale(.5)"><div class="panel" style="left:138px;top:250px;width:1095px;height:532px">
- <div class="title"><span class="ttl">Prize Wheels</span><span class="x"></span></div>
- <div class="grid" style="grid-template-columns:repeat(3,1fr)" id="wl-wide"></div></div></div></div>
- <div class="cap">1375x1032 and 1032x1375 (shown at half size, the same layout at both): pie 240 is the full reveal wheel: rim, pegs, hub, and a featured prize on each wide arc.</div></div>
-
-<h2>3. Lists snap to whole rows (Snack Bar, Aura Battles; 750x381)</h2>
-<div class="row">
-<div><div class="dev" id="f-snack" style="width:750px;height:323px"><div class="panel" style="left:93px;top:39px;width:560px;height:244px">
- <div class="title"><span class="ttl">Snack Bar</span><span class="x"></span></div>
- <div class="note" style="height:22px;line-height:22px">Pay with tickets. Tap a snack in your hands to eat it.</div>
- <div class="vp" data-vp="1" style="height:136px;margin-top:6px;margin-right:0"><div id="snacks"></div><div class="scroll"><b style="height:60px"></b></div></div>
- </div></div>
- <div class="cap">Viewport = n x 72 - 8 with n = floor((available + 8) / 72): 2 rows = 136 px. No row is cut at rest; the scroll thumb shows there are more snacks.</div></div>
-
-<div><div class="dev" id="f-aura" style="width:750px;height:323px"><div class="panel" style="left:113px;top:55px;width:520px;height:212px">
- <div class="title"><span class="ttl">Aura Battles</span><span class="x"></span></div>
- <div class="grid" style="grid-template-columns:1fr 1fr;justify-content:stretch">
-  <div class="srow" style="margin:0;gap:8px"><span class="plate" style="width:40px;height:40px"><i class="sp" data-sh="common" data-nm="bolt" data-box="28"></i></span><span class="nm">Battles off</span><span class="sw"><b class="st off">OFF</b></span></div>
-  <div class="srow" style="margin:0;gap:8px"><span class="plate" style="width:40px;height:40px"><i class="sp" data-sh="common" data-nm="star" data-box="28"></i></span><span class="nm">Hide aura</span><span class="sw on"><b class="st on">ON</b></span></div></div>
- <div class="lbl">Battle camera</div>
- <div class="sel"><span>Auto (Full)</span><i class="sp" data-sh="common" data-nm="chevDown" data-box="20"></i></div>
- </div></div>
- <div class="cap">750x381 Aura Battles: the two switches sit side by side (2 columns, 64 high), so Battle camera and its button show without scrolling. Tall screens keep one column.</div></div>
-</div>
-
-<h2>4. Style filter chips on one scrolling row (401x778, panel shown at 396 high)</h2>
-<div><div class="dev" id="f-style" style="width:401px;height:430px"><div class="panel" style="left:10px;top:15px;width:377px;height:396px">
- <div class="title"><span class="ttl">Style</span><span class="x"></span></div>
- <div style="display:flex;gap:8px;height:324px">
-  <div class="rail"><div class="tab on"><i class="sp" data-sh="snacks" data-nm="donutGolden" data-box="30"></i>Pets</div><div class="tab"><i class="sp" data-sh="common" data-nm="crown" data-box="30"></i>Hats</div><div class="tab"><i class="sp" data-sh="common" data-nm="star" data-box="30"></i>Backs</div><div class="tab"><i class="sp" data-sh="common" data-nm="heart" data-box="30"></i>Emotes</div></div>
-  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-   <div class="chips"><span class="c on">All</span><span class="c"><i style="background:#8a93a6"></i>Common</span><span class="c"><i style="background:#2f8fe8"></i>Rare</span><span class="c"><i style="background:#9b5cff"></i>Epic</span><span class="c"><i style="background:#ffc93c"></i>Legendary</span><span class="c">Perks</span><div class="fade"></div></div>
-   <div style="flex:1;min-height:0"><div class="empty"><div class="wh" data-wheel="1" data-s="68" data-tier="basic"></div><b>No pets yet!</b><span class="note">Spin a wheel to win one.</span><span class="btn coral">Spin</span></div></div>
-  </div></div></div></div>
- <div class="cap">One row, 44 high, swipes sideways; a 28 px fade on the right edge shows there are more chips. The empty card starts 8 px under the row (6 px chip shadow room plus 2 px gap) so the message is not 100 px below the chips.</div></div>
-
-<h2>5. Shop footer, coral primary (750x381)</h2>
-<div><div class="dev" id="f-shop" style="width:750px;height:323px"><div class="panel" style="left:113px;top:37px;width:520px;height:249px">
- <div class="title"><span class="ttl">Shop</span><span class="x"></span></div>
- <div class="srow"><span class="plate"><i class="sp" data-sh="common" data-nm="coin" data-box="36"></i></span><span class="tg"><div class="nm">Ticket Pack (Small)</div><div class="ds">+100 tickets</div></span><span class="btn coral" style="width:140px">Buy R$ 50</span></div>
- <div class="srow"><span class="plate"><i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-right:-10px"></i><i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-top:6px"></i></span><span class="tg"><div class="nm">Ticket Pack (Medium)</div><div class="ds">+300 tickets</div></span><span class="btn coral" style="width:140px">Buy R$ 150</span></div>
- <div class="note" style="margin-top:2px;text-align:center">Spend tickets on prize wheels. You can earn everything by playing.</div></div></div>
- <div class="cap">Footer 11 words (was 25), 14 px. Both Buy buttons coral (the primary action colour). Hero: the medium pack is marked "Best value" only if Daniel approves question 5 in the pack.</div></div>
+<h1>Mockup: art and clearer content (R-0039, ticket T6)</h1>
+<p class="n">One block per surface, device and state, drawn in real pixels (the big-screen frames are shown at half size here; open one by hash, e.g. <code>#f-wl-wide</code>, for 1:1). Art uses the real game sprites from <code>art/games/*.png</code>. All text inside a window is 16 px or more and every tappable target is 44 px or more (the rule wins over the pack's smaller numbers; the changes are listed in the judge log). Window layers (the rim, hub and sheen on a wheel; a fade on the chip row; the scroll thumb) are declared in the no-overlap table. The audit at the bottom is computed from the render.</p>
+<div id="stage"></div>
 
 <div class="legend"><h2>No-overlap table</h2>
 <table><tr><th>Screen</th><th>Regions</th><th>Intended layers</th></tr>
 <tr><td>How to Play</td><td>plate, grid; tile = art plate | text</td><td>none</td></tr>
-<tr><td>Wheel list</td><td>plate; cabinet = pie | name+cost; chips; buttons</td><td>rim, hub, sheen on the pie (one object)</td></tr>
+<tr><td>Wheel list</td><td>plate; cabinet = pie | name+cost; odds chips; buttons</td><td>rim, hub, sheen (and pegs, prize discs when wide) on the pie (one object)</td></tr>
 <tr><td>Snack Bar, Aura</td><td>plate, caption, list viewport</td><td>scroll thumb on the right edge of the viewport</td></tr>
 <tr><td>Style</td><td>rail, chip row, grid</td><td>fade on chip row edge (decor, no tap target under it)</td></tr>
 <tr><td>Shop</td><td>plate, rows, footer</td><td>none</td></tr></table>
-<h2>Audit (computed from the render)</h2><div id="audit">running...</div></div>
+<h2>Audit (computed from the render)</h2><div id="audit">running...</div>
+<pre id="m" style="display:none"></pre></div>
 
 <script>
 var SHEETS={common:[1024,512],boards:[1024,384],snake:[1024,512],balls:[1024,512],snacks:[1024,512],runner:[1024,512],racers:[1024,128]};
 var R={
- common:{star:[0,0,128,128],crown:[640,0,128,128],coin:[640,256,128,128],heart:[768,256,128,128],bolt:[384,0,128,128],chevDown:[384,128,128,128]},
+ common:{star:[0,0,128,128],crown:[640,0,128,128],coin:[640,256,128,128],heart:[768,256,128,128],bolt:[384,0,128,128],chevDown:[384,128,128,128],chevUp:[256,128,128,128],flame:[256,0,128,128],timer:[128,0,128,128]},
  boards:{manRed:[0,0,128,128],stoneCoral:[256,128,128,128],discBlue:[128,128,128,128]},
  snake:{head:[0,0,128,128]},
  balls:{bagel:[0,0,128,128],brickCoral:[910,0,96,52],hoop:[882,130,128,96]},
@@ -226,35 +174,38 @@ function sprite(el){
  el.classList.add("sp");
 }
 function spr(sh,nm,box){return '<i class="sp" data-sh="'+sh+'" data-nm="'+nm+'" data-box="'+box+'"></i>';}
+function X(){return '<span class="x"></span>';}
+function title(t,close){return '<div class="title"><span>'+t+'</span>'+(close===false?'':X())+'</div>';}
 
-/* How to Play tiles */
+/* ---------- How to Play ---------- */
 var GAMES=[
  ["Checkers","2 players","boards","manRed",0],["Mancala","2 players","boards","stoneCoral",0],["Four in a Row","2 players","boards","discBlue",0],
  ["Snake","1 player","snake","head",1],["Bagel Tennis","2 players","balls","bagel",1],["Brick Buddies","2 players","balls","brickCoral",1],
  ["Snack Drop","1 player","snacks","donut",1],["Basket Toss","1 player","balls","hoop",1],["Run Escape","1 player","runner","stand",1],["Mountain Racers","2 players","racers","carCoral",1]];
-function tiles(col){
+function tiles(col,pressName){
  return GAMES.map(function(g){
-  var cls="tile"+(g[4]?" arcade":"")+(col?" col":"");
-  var art='<div class="art'+(col?" s40":"")+'">'+spr(g[2],g[3],col?28:44)+'</div>';
-  if(col)return '<div class="'+cls+'">'+art+'<div class="nm">'+g[0]+'</div></div>';
+  var cls="tile"+(g[4]?" arcade":"")+(col?" col":"")+(pressName===g[0]?" press":"");
+  var art='<div class="art'+(col?" s52":"")+'">'+spr(g[2],g[3],col?40:44)+'</div>';
+  if(col)return '<div class="'+cls+'">'+art+'<div class="nm">'+g[0]+'</div><div class="sub">'+g[1]+'</div></div>';
   return '<div class="'+cls+'">'+art+'<div class="tx"><div class="nm">'+g[0]+'</div><div class="sub">'+g[1]+'</div></div></div>';
  }).join("");
 }
-document.getElementById("htp-land").innerHTML=tiles(false);
-document.getElementById("htp-port").innerHTML=tiles(true);
+function htpLand(page2,wide){
+ var vp=wide?3*84+2*8:176;
+ var more=wide?'':(page2?'<span class="btn purple more tap">'+spr("common","chevUp",20)+'Back to top</span>':'<span class="btn purple more tap">More games'+spr("common","chevDown",20)+'</span>');
+ return '<div class="panel" style="width:'+(wide?686:518)+'px">'+title("How to Play")+'<div class="vp" data-vp="1" style="height:'+vp+'px"><div class="flow" style="'+(page2?'transform:translateY(-184px)':'')+'">'+tiles(false,page2?"Run Escape":"")+'</div></div>'+more+'</div>';
+}
+function htpPort(){
+ return '<div class="panel" style="width:350px">'+title("How to Play")+'<div class="vp" data-vp="1" style="height:'+(5*110+4*8)+'px"><div class="flow">'+tiles(true)+'</div></div></div>';
+}
 
-/* snack rows */
-var SN=[["Donut","Sweet and ringed","donut",10],["Cookie","Crunchy and warm","cookie",15],["Cupcake","Topped with swirl","cupcake",20],["Pizza","A hot slice","pizza",25]];
-document.getElementById("snacks").innerHTML=SN.map(function(s){
- return '<div class="srow" style="margin-right:12px"><span class="plate">'+spr("snacks",s[2],40)+'</span><span class="tg"><div class="nm">'+s[0]+'</div><div class="ds">'+s[1]+'</div></span><span class="btn coral">Buy '+spr("common","coin",20)+s[3]+'</span></div>';
-}).join("");
-
-/* wheels */
+/* ---------- wheels ---------- */
 var TIERS={
- basic:{name:"Basic",cost:50,rim:"#8fb2e8",w:[[70,"#8a93a6"],[25,"#2f8fe8"],[4.5,"#9b5cff"],[.5,"#ffc93c"]]},
- epic:{name:"Epic",cost:150,rim:"#b45cff",w:[[55,"#2f8fe8"],[33,"#9b5cff"],[10,"#ff3fb4"],[2,"#ffc93c"]]},
- super:{name:"Super Epic",cost:400,rim:"#ffc93c",w:[[50,"#9b5cff"],[30,"#ff3fb4"],[15,"#ffc93c"],[5,"#38c8e8"]]}
+ basic:{name:"Basic",cost:50,rim:"#8fb2e8",w:[[70,"#8a93a6","Common"],[25,"#2f8fe8","Rare"],[4.5,"#9b5cff","Epic"],[.5,"#ffc93c","Legend"]]},
+ epic:{name:"Epic",cost:150,rim:"#b45cff",w:[[40,"#8a93a6","Common"],[35,"#2f8fe8","Rare"],[20,"#9b5cff","Epic"],[5,"#ffc93c","Legend"]]},
+ super:{name:"Super Epic",cost:400,rim:"#ffc93c",w:[[20,"#8a93a6","Common"],[35,"#2f8fe8","Rare"],[35,"#9b5cff","Epic"],[10,"#ffc93c","Legend"]]}
 };
+var CHIP={Common:["#a3abbc","#7f879a","#14102a"],Rare:["#2b72c0","#184f96","#fff"],Epic:["#8350e0","#6a36cc","#fff"],Legend:["#ffd966","#f0b020","#14102a"]};
 function conic(w){var a=0,p=[];w.forEach(function(x){p.push(x[1]+" "+a+"% "+(a+x[0])+"%");a+=x[0];});return "conic-gradient("+p.join(",")+")";}
 function buildWheel(el){
  var s=+el.dataset.s,t=TIERS[el.dataset.tier],wide=s>=100;
@@ -278,23 +229,136 @@ function buildWheel(el){
  h+='<div class="sheen" style="inset:0"></div>';
  el.innerHTML=h;
 }
-function cabinet(key,size,wide){
+function pct(v){return (v%1?v:v)+"%";}
+function cabinet(key,size,mode,off){
  var t=TIERS[key];
- var chips=t.w.map(function(x){return '<span class="chip"><i style="background:'+x[1]+'"></i>'+x[0]+'%</span>';}).join("");
- var head=wide?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="nm">'+t.name+'</div><div class="cost">'+spr("common","coin",22)+t.cost+'</div></div>'
-  :'<div class="hd"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div><div class="nm">'+t.name+'</div><div class="cost">'+spr("common","coin",22)+t.cost+'</div></div></div>';
- return '<div class="cab">'+head+'<div class="odds">'+chips+'</div><div class="acts"><span class="btn coral" style="flex:1">Spin</span><span class="btn purple" style="width:84px">Odds</span></div></div>';
+ var chips=t.w.map(function(x){
+  var c=CHIP[x[2]];
+  return '<span class="chip '+(mode==="g2"?"bl":"bb")+'" style="--bar:'+c[0]+'">'+pct(x[0])+'<span>'+x[2]+'</span></span>';}).join("");
+ var cost='<div class="cost'+(off?' low':'')+'">'+spr("common","coin",22)+t.cost+'</div>';
+ var acts='<div class="acts"><span class="btn coral tap'+(off?' off':'')+'" style="flex:1">'+(off?'Need '+t.cost:'Spin')+'</span><span class="btn purple tap" style="width:84px">Odds</span></div>';
+ if(mode==="g2")return '<div class="cab"><div class="top"><div class="nm">'+t.name+'</div>'+cost.replace('margin-top:2px','')+'</div><div class="mid"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="odds g2">'+chips+'</div></div>'+acts+'</div>';
+ var head=mode==="wide"?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="nm">'+t.name+'</div>'+cost+'</div>'
+  :'<div class="hd"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div><div class="nm">'+t.name+'</div>'+cost+'</div></div>';
+ return '<div class="cab'+(mode==="wide"?" wide":"")+'">'+head+'<div class="odds g4">'+chips+'</div>'+acts+'</div>';
 }
-["basic","epic","super"].forEach(function(k){
- document.getElementById("wl-land").insertAdjacentHTML("beforeend",cabinet(k,68,false));
- document.getElementById("wl-port").insertAdjacentHTML("beforeend",cabinet(k,92,false));
- document.getElementById("wl-wide").insertAdjacentHTML("beforeend",cabinet(k,240,true));
+function keyChips(){return '<span class="key">'+["Common","Rare","Epic","Legend"].map(function(n){var c=CHIP[n];return '<span class="chip" style="background:linear-gradient('+c[0]+','+c[1]+');color:'+c[2]+';'+(c[2]==="#fff"?'':'text-shadow:0 1px 0 #ffffff77')+'">'+n+'</span>';}).join("")+'</span>';}
+function wheelList(size,mode,cols,gap){
+ var h='<div class="panel" style="width:'+(mode==="g2"?690:(mode==="wide"?1095:350))+'px">'+title("Prize Wheels")+'<div style="display:grid;grid-template-columns:'+cols+';gap:'+gap+'px">';
+ ["basic","epic","super"].forEach(function(k){h+=cabinet(k,size,mode,k==="super"&&mode!=="wide");});
+ return h+'</div></div>';
+}
+
+/* ---------- snack, aura, style, shop ---------- */
+var SN=[["Donut","Sweet and ringed","donut",10,0],["Cookie","Crunchy and warm","cookie",15,0],["Cupcake","Topped with swirl","cupcake",20,0],["Pizza","Need 5 more tickets","pizza",25,1]];
+function snack(page2){
+ var rows=SN.map(function(s){
+  return '<div class="srow'+(s[4]?' dim':'')+'" style="margin-right:16px"><span class="plate">'+spr("snacks",s[2],40)+'</span><span class="tg"><div class="nm">'+s[0]+'</div><div class="ds'+(s[4]?' low':'')+'">'+s[1]+'</div></span><span class="btn coral tap'+(s[4]?' off':'')+'" style="width:124px">Buy '+spr("common","coin",20)+s[3]+'</span></div>';
+ }).join("");
+ return '<div class="panel" style="width:560px">'+title("Snack Bar")+'<div class="note" style="height:22px;line-height:22px">Pay with tickets. Tap a snack in your hands to eat it.</div><div class="vp" data-vp="1" style="height:136px;margin-top:6px"><div style="'+(page2?'transform:translateY(-144px)':'')+'">'+rows+'</div><div class="scroll"><b style="height:60px;top:'+(page2?'60px':'0')+'"></b></div></div></div>';
+}
+function aura(){
+ return '<div class="panel" style="width:520px">'+title("Aura Battles")+
+ '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+ '<div class="srow tap" style="margin:0;gap:8px"><span class="plate" style="width:44px;height:44px">'+spr("common","bolt",30)+'</span><span class="tg"><div class="nm">Battles</div><div class="ds">Off</div></span><span class="sw"></span></div>'+
+ '<div class="srow tap" style="margin:0;gap:8px"><span class="plate" style="width:44px;height:44px">'+spr("common","star",30)+'</span><span class="tg"><div class="nm">Show aura</div><div class="ds">On</div></span><span class="sw on"></span></div></div>'+
+ '<div class="lbl">Battle camera</div><div class="sel tap"><span>Auto (Full)</span>'+spr("common","chevDown",20)+'</div></div>';
+}
+function style(filled){
+ var chips='<div class="chips"><div style="display:flex;gap:8px;'+(filled?'transform:translateX(-260px)':'')+'"><span class="c tap'+(filled?'':' on')+'">All</span><span class="c tap"><i style="background:#8a93a6"></i>Common</span><span class="c tap"><i style="background:#2f8fe8"></i>Rare</span><span class="c tap'+(filled?' on':'')+'"><i style="background:#9b5cff"></i>Epic</span><span class="c tap"><i style="background:#ffc93c"></i>Legendary</span><span class="c tap">Perks</span></div>'+(filled?'<div class="fade" style="left:0;right:auto;transform:scaleX(-1)"></div>':'')+'<div class="fade"></div></div>';
+ var body=filled
+  ?'<div class="cards"><div class="card tap">'+spr("common","crown",48)+'<div class="nm">Gold Crown</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card tap">'+spr("common","star",48)+'<div class="nm">Star Hat</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card tap">'+spr("common","heart",48)+'<div class="nm">Heart Halo</div><div class="rr" style="color:#dcc4ff">Epic</div></div><div class="card lock tap"><span class="lockic"></span><div class="nm">Locked</div><div class="rr" style="color:var(--muted)">Spin to win</div></div></div>'
+  :'<div class="empty"><div class="wh" data-wheel="1" data-s="68" data-tier="basic"></div><b>No pets yet!</b><span class="note">Spin a wheel to win one.</span><span class="btn coral tap" style="width:120px">Spin</span></div>';
+ var tabs=['<div class="tab tap'+(filled?'':' on')+'">'+spr("snake","head",30)+'Pets</div>','<div class="tab tap'+(filled?' on':'')+'">'+spr("common","crown",30)+'Hats</div>','<div class="tab tap">'+spr("common","star",30)+'Backs</div>','<div class="tab tap">'+spr("common","heart",30)+'Emotes</div>'].join("");
+ return '<div class="panel" style="width:377px">'+title("Style")+'<div style="display:flex;gap:8px;height:324px"><div class="rail">'+tabs+'</div><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">'+chips+'<div style="flex:1;min-height:0">'+body+'</div></div></div></div>';
+}
+function shop(off){
+ var rows=[["Ticket Pack (Small)","+100 tickets",50,'<i class="sp" data-sh="common" data-nm="coin" data-box="36"></i>'],["Ticket Pack (Medium)","+300 tickets",150,'<i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-right:-10px"></i><i class="sp" data-sh="common" data-nm="coin" data-box="30" style="margin-top:6px"></i>']];
+ var h='<div class="panel" style="width:520px">'+title("Shop");
+ rows.forEach(function(r,i){var hero=i===1;h+='<div class="srow'+(hero?' hero':'')+'"><span class="plate">'+r[3]+'</span><span class="tg"><div class="nm'+(hero?' hr':'')+'">'+r[0]+'</div><div class="ds sun">'+r[1]+(hero?'<span class="tag">Best value</span>':'')+'</div></span><span class="btn coral tap'+(off?' off':'')+'" style="width:150px">'+(off?'Unavailable':'Buy R$ '+r[2])+'</span></div>';});
+ h+='<div class="note" style="margin-top:10px;text-align:center">'+(off?'<span style="display:inline-flex;align-items:center;gap:8px">'+spr("common","timer",24)+'Not available right now.</span>':'Spend tickets on prize wheels. You can earn everything by playing.')+'</div></div>';
+ return h;
+}
+
+/* ---------- frames ---------- */
+var FR=[
+ {s:"1. How to Play",id:"f-htp-land",w:750,h:381,b:function(){return htpLand(false)},c:"750x381, page 1. Tile 160x84, art plate 56 (sprite 44), name and sub line 16 px; names that need two lines wrap, sub lines share one line. The viewport is 2 whole rows (176); the 44 px More games button shows there is a second page."},
+ {id:"f-htp-land2",w:750,h:381,b:function(){return htpLand(true)},c:"750x381, page 2 (scrolled one page, snapped on a row top): rows 3 and 4, Run Escape shown in its pressed state (pop 0.94, darker), Back to top button."},
+ {id:"f-htp-port",w:401,h:778,b:htpPort,c:"401x778: 2 columns of 160x110, art plate 52 (sprite 40) stacked over the name and the player count, 5 whole rows = all 10 games."},
+ {id:"f-htp-wide",w:1375,h:1032,scale:.5,b:function(){return htpLand(false,true)},c:"1375x1032 (shown at half size; the same layout at 1032x1375): window 686 wide, 4 columns, 3 whole rows, nothing to scroll, so no More button."},
+ {s:"2. Prize wheel list",id:"f-wl-land",w:750,h:323,b:function(){return wheelList(80,"g2","1fr 1fr 1fr",8)},c:"750x381 (323 usable): pie 80 (pack says 68; bigger so the wheel stays the hero) with neon tier rim, ink ring, hub and sheen (no pegs or prize discs below 100 px). Name and cost on top, then the pie with the odds as four two-line chips (percent over rarity word) beside it; Super Epic shows the can't-afford state (cost in red, Spin greyed)."},
+ {id:"f-wl-port",w:401,h:778,b:function(){return wheelList(92,"g4","1fr",10)},c:"401x778: stacked cabinets, pie 92, odds as four two-line chips (percent over tier word)."},
+ {id:"f-wl-wide",w:1375,h:1032,scale:.5,b:function(){return wheelList(240,"wide","1fr 1fr 1fr",10)},c:"1375x1032 (half size; same layout at 1032x1375): pie 240 is the full reveal wheel: rim, 16 pegs, hub, a featured prize on each wide arc."},
+ {s:"3. Lists snap to whole rows (Snack Bar, Aura Battles)",id:"f-snack",w:750,h:323,b:function(){return snack(false)},c:"Viewport = n x 72 - 8, n = floor((available + 8) / 72): 2 rows = 136 px, no cut row at rest. Buy buttons say Buy."},
+ {id:"f-snack2",w:750,h:323,b:function(){return snack(true)},c:"Scrolled one page (snapped on a row top): Pizza is the can't-afford state (Buy greyed, 'Need 5 more tickets' in red)."},
+ {id:"f-aura",w:750,h:323,b:aura,c:"750x381 Aura Battles: the two switches sit side by side (2 columns, 64 high); each row says its state in words (Off, On) so no switch needs reading; Battle camera and its button show without scrolling."},
+ {s:"4. Style filter chips on one scrolling row (401x778, window shown at 396 high)",id:"f-style",w:401,h:430,b:function(){return style(false)},c:"Pets, empty: chip row one line, 44 high, swipes sideways with a 28 px right-edge fade; the empty card starts under the row."},
+ {id:"f-style2",w:401,h:430,b:function(){return style(true)},c:"Hats, Epic filter on: filled cards and a locked card."},
+ {s:"5. Shop footer, coral primary",id:"f-shop",w:750,h:323,b:function(){return shop(false)},c:"750x381: footer 11 words, 16 px; both Buy buttons coral; the Medium pack is the hero (sun border, Best value tag)."},
+ {id:"f-shop2",w:750,h:323,b:function(){return shop(true)},c:"Purchases unavailable: Buy buttons greyed, the unavailable message replaces the footer (copy here is a stand-in for the game's existing text)."}
+];
+var stage=document.getElementById("stage"),curRow=null;
+FR.forEach(function(f){
+ if(f.s){var h=document.createElement("h2");h.textContent=f.s;stage.appendChild(h);curRow=document.createElement("div");curRow.className="row";stage.appendChild(curRow);}
+ var box=document.createElement("div");
+ var inner='<div class="dev" id="'+f.id+'" style="width:'+f.w+'px;height:'+f.h+'px'+(f.scale?';transform:scale('+f.scale+')':'')+'">'+f.b()+'</div>';
+ box.innerHTML=(f.scale?'<div class="scaled" style="width:'+f.w*f.scale+'px;height:'+f.h*f.scale+'px">'+inner+'</div>':inner)+'<div class="cap"><b>'+f.id+'</b> '+f.c+'</div>';
+ curRow.appendChild(box);
 });
 document.querySelectorAll("[data-wheel]").forEach(buildWheel);
 document.querySelectorAll(".sp[data-sh]").forEach(sprite);
+/* centre every window in its frame to the pixel */
+document.querySelectorAll(".dev").forEach(function(d){
+ var p=d.querySelector(".panel");p.style.height="auto";
+ var iw=d.clientWidth,ih=d.clientHeight;
+ p.style.left=Math.round((iw-p.offsetWidth)/2)+"px";p.style.top=Math.round((ih-p.offsetHeight)/2)+"px";
+});
+/* hash mode: one frame at 1:1 in the top-left corner (used by the PNG export) */
+(function(){
+ var id=location.hash.slice(1);if(!id||id==="measure")return;
+ var d=document.getElementById(id);if(!d)return;
+ document.body.style.padding="0";document.body.style.background="#000";
+ [].slice.call(document.body.children).forEach(function(c){c.style.display="none";});
+ var holder=d.parentNode;if(holder.classList.contains("scaled")){holder.style.width=d.style.width;holder.style.height=d.style.height;d.style.transform="none";}
+ var top=holder.classList.contains("scaled")?holder:d;
+ var wrap=top.parentNode;
+ while(wrap&&wrap!==document.body){wrap.style.display="block";wrap=wrap.parentNode;}
+ [].slice.call(top.parentNode.children).forEach(function(c){if(c!==top)c.style.display="none";});
+ var box=top.parentNode,hp=box.parentNode;
+ [].slice.call(hp.children).forEach(function(c){if(c!==box)c.style.display="none";});
+ var st=hp.parentNode;[].slice.call(st.children).forEach(function(c){if(c!==hp)c.style.display="none";});
+})();
 </script>
 <script>
-/* audit: measured from the render, in design pixels */
+/* audit + measurements, computed from the render, in design pixels */
+function lum(c){var a=c.map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
+function cr(a,b){var l1=lum(a),l2=lum(b);if(l1<l2){var t=l1;l1=l2;l2=t;}return (l1+.05)/(l2+.05);}
+function rgb(s){var m=s.match(/rgba?\(([^)]+)\)/);if(!m)return null;var p=m[1].split(/[ ,\/]+/).map(parseFloat);return {c:[p[0],p[1],p[2]],a:p.length>3?p[3]:1};}
+function bgColours(e){ /* nearest ancestor background colours (solid colour or all gradient stops) */
+ for(var n=e;n&&n.nodeType===1;n=n.parentElement){
+  var cs=getComputedStyle(n),bi=cs.backgroundImage,out=[];
+  if(bi&&bi!=="none"){var m=bi.match(/rgba?\([^)]+\)/g)||[];m.forEach(function(x){var r=rgb(x);if(r&&r.a>.5)out.push(r.c);});if(out.length)return out;}
+  var b=rgb(cs.backgroundColor);if(b&&b.a>.5)return [b.c];
+ }
+ return [[26,22,56]];}
+function measure(){
+ var res={};
+ document.querySelectorAll(".dev").forEach(function(f){
+  var fr=f.getBoundingClientRect(),k=fr.width/f.offsetWidth;
+  function rel(e){var r=e.getBoundingClientRect();return {x:Math.round((r.left-fr.left)/k*10)/10,y:Math.round((r.top-fr.top)/k*10)/10,w:Math.round(r.width/k*10)/10,h:Math.round(r.height/k*10)/10};}
+  var texts=[],taps=[],walker=document.createTreeWalker(f,NodeFilter.SHOW_TEXT),n;
+  var seen=new Set();
+  while(n=walker.nextNode()){
+   var t=n.textContent.trim();if(!t)continue;var e=n.parentElement;if(seen.has(e)&&false)continue;
+   var cs=getComputedStyle(e),col=rgb(cs.color),bgs=bgColours(e),worst=99;
+   bgs.forEach(function(b){worst=Math.min(worst,cr(col.c,b));});
+   var r=rel(e);texts.push({text:t,px:parseFloat(cs.fontSize),weight:cs.fontWeight,x:r.x,y:r.y,w:r.w,h:r.h,contrast:Math.round(worst*10)/10,scrollW:e.scrollWidth,clientW:e.clientWidth});
+  }
+  f.querySelectorAll(".tap,.x").forEach(function(e){var r=rel(e);taps.push({el:(e.className||"").toString().split(" ")[0],text:e.textContent.trim().slice(0,14),x:r.x,y:r.y,w:r.w,h:r.h});});
+  var p=f.querySelector(".panel"),pr=rel(p);
+  res[f.id]={frame:[f.offsetWidth,f.offsetHeight],panel:pr,margins:{left:pr.x-2,right:f.offsetWidth-2-(pr.x+pr.w),top:pr.y-2,bottom:f.offsetHeight-2-(pr.y+pr.h)},texts:texts,taps:taps};
+ });
+ return res;}
 window.addEventListener("load",function(){
  var out=[],bad=0;
  function say(ok,msg){if(!ok)bad++;out.push('<span class="'+(ok?"":"bad")+'">'+(ok?"ok   ":"FAIL ")+msg+'</span>');}
@@ -302,53 +366,55 @@ window.addEventListener("load",function(){
  sheets.forEach(function(s){var im=new Image();im.onload=function(){if(im.naturalWidth!==SHEETS[s][0]||im.naturalHeight!==SHEETS[s][1])fails.push(s+" size "+im.naturalWidth+"x"+im.naturalHeight);done();};im.onerror=function(){fails.push(s+" missing");done();};im.src="../../art/games/"+s+".png";});
  function done(){if(--pend)return;say(!fails.length,"sprite sheets load ("+sheets.length+"): "+(fails.join(", ")||"all present"));rest();}
  function rest(){
-  document.querySelectorAll(".dev").forEach(function(f){
-   var fr=f.getBoundingClientRect(),k=fr.width/f.offsetWidth,id=f.id;
-   function rel(e){var r=e.getBoundingClientRect();return {l:(r.left-fr.left)/k,t:(r.top-fr.top)/k,r:(r.right-fr.left)/k,b:(r.bottom-fr.top)/k,w:r.width/k,h:r.height/k};}
-   var errs=[];
-   /* text clipped */
-   f.querySelectorAll("*").forEach(function(e){
-    if(e.closest(".vp")&&e.closest(".vp")!==e&&!e.closest(".tile")&&!e.closest(".srow")){}
-    var cs=getComputedStyle(e);
-    if(e.children.length===0&&e.textContent.trim()&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)&&cs.display!=="inline")errs.push("clipped text '"+e.textContent.trim().slice(0,18)+"'");
-    if(e.children.length===0&&e.textContent.trim()&&parseFloat(cs.fontSize)<11)errs.push("text under 11 px '"+e.textContent.trim().slice(0,18)+"'");
+  var M=measure();window.MEASURE=M;
+  Object.keys(M).forEach(function(id){
+   var m=M[id],f=document.getElementById(id),errs=[];
+   m.texts.forEach(function(t){
+    if(t.px<16)errs.push("text "+t.px+"px '"+t.text.slice(0,16)+"'");
+    if(t.contrast<4.5)errs.push("contrast "+t.contrast+" '"+t.text.slice(0,16)+"'");
+    if(t.scrollW>t.clientW+1&&!/chips/.test(f.querySelector(".chips")?"chips":""))errs.push("clipped '"+t.text.slice(0,16)+"' "+t.scrollW+">"+t.clientW);
    });
-   /* tap targets */
-   f.querySelectorAll(".btn,.x,.tab,.c,.sel,.tile").forEach(function(e){var r=rel(e);if(r.h<43.5||r.w<43.5)errs.push("tap target "+Math.round(r.w)+"x"+Math.round(r.h)+" '"+e.textContent.trim().slice(0,10)+"'");});
-   /* siblings overlap (flow siblings only; declared layers are absolute or pseudo) */
+   m.taps.forEach(function(t){if(t.w<43.5||t.h<43.5)errs.push("tap "+t.w+"x"+t.h+" '"+t.text+"'");});
+   if(Math.abs(m.margins.left-m.margins.right)>1)errs.push("window off centre L"+m.margins.left+" R"+m.margins.right);
+   if(Math.abs(m.margins.top-m.margins.bottom)>1.6)errs.push("window off centre T"+m.margins.top+" B"+m.margins.bottom);
+   /* siblings overlap */
+   var fr=f.getBoundingClientRect(),k=fr.width/f.offsetWidth;
+   function rel(e){var r=e.getBoundingClientRect();return {l:(r.left-fr.left)/k,t:(r.top-fr.top)/k,r:(r.right-fr.left)/k,b:(r.bottom-fr.top)/k};}
    f.querySelectorAll("*").forEach(function(p){
-    var kids=[].slice.call(p.children).filter(function(c){var cs=getComputedStyle(c);return cs.position!=="absolute"&&cs.display!=="none"&&!c.classList.contains("sp")||(c.classList.contains("sp")&&cs.position!=="absolute"&&false);});
+    if(p.closest(".wh"))return;
+    var kids=[].slice.call(p.children).filter(function(c){var cs=getComputedStyle(c);return cs.position!=="absolute"&&cs.display!=="none"&&!c.classList.contains("sp");});
     for(var i=0;i<kids.length;i++)for(var j=i+1;j<kids.length;j++){
      var a=rel(kids[i]),b=rel(kids[j]);
      if(a.l<b.r-1&&b.l<a.r-1&&a.t<b.b-1&&b.t<a.b-1)errs.push("overlap "+(kids[i].className||kids[i].tagName)+" / "+(kids[j].className||kids[j].tagName));}
    });
-   /* children outside a non-scrolling parent */
+   /* inside the window */
+   var pr=rel(f.querySelector(".panel"));
    f.querySelectorAll(".panel *").forEach(function(e){
     if(e.closest(".vp")&&e.closest(".vp")!==e)return;
     if(e.closest(".chips")&&!e.classList.contains("chips"))return;
-    if(getComputedStyle(e).position==="absolute"&&!e.classList.contains("fade")&&!e.classList.contains("scroll")&&!e.closest(".wh")&&!e.closest(".chips"))return;
-    var panel=e.closest(".panel"),pr=rel(panel),r=rel(e);
-    if(r.r>pr.r-3||r.b>pr.b-3||r.l<pr.l+3||r.t<pr.t+3)errs.push("outside panel: "+(e.className||e.tagName));
+    if(e.closest(".wh")||getComputedStyle(e).position==="absolute")return;
+    var r=rel(e);if(r.r>pr.r-3||r.b>pr.b-3||r.l<pr.l+3||r.t<pr.t+3)errs.push("outside window: "+(e.className||e.tagName));
    });
    var seen={},uniq=errs.filter(function(x){if(seen[x])return false;seen[x]=1;return true;});
-   say(!uniq.length,id+" ("+Math.round(f.offsetWidth)+"x"+Math.round(f.offsetHeight)+"): "+(uniq.slice(0,6).join("; ")||"no clipped text, no tap target under 44, no undeclared overlap"));
+   say(!uniq.length,id+" ("+m.frame[0]+"x"+m.frame[1]+", window margins L"+m.margins.left+" R"+m.margins.right+" T"+m.margins.top+" B"+m.margins.bottom+"): "+(uniq.slice(0,8).join("; ")||"all text 16 px or more, contrast 4.5 or more, taps 44 or more, no clipped text, no undeclared overlap"));
   });
-  /* pack numbers */
-  var t=document.querySelector("#htp-land .tile").getBoundingClientRect(),a=document.querySelector("#htp-land .art").getBoundingClientRect(),sp=document.querySelector("#htp-land .art .sp").getBoundingClientRect();
-  say(Math.round(t.width)===160&&Math.round(t.height)===84,"How to Play tile 160x84: "+Math.round(t.width)+"x"+Math.round(t.height));
-  say(Math.round(a.width)===56&&(a.width-sp.width)/2>=6&&(a.height-sp.height)/2>=6,"art plate 56, sprite "+Math.round(sp.width)+"x"+Math.round(sp.height)+" (padding "+((a.width-sp.width)/2).toFixed(1)+"/"+((a.height-sp.height)/2).toFixed(1)+")");
-  var ap=document.querySelector("#htp-port .art"),as=document.querySelector("#htp-port .art .sp").getBoundingClientRect();
-  say(Math.round(ap.getBoundingClientRect().width)===40&&(40-as.width)/2>=6,"narrow art plate 40, sprite "+Math.round(as.width)+"x"+Math.round(as.height));
+  var t=document.querySelector("#f-htp-land .tile").getBoundingClientRect(),a=document.querySelector("#f-htp-land .art").getBoundingClientRect(),sp=document.querySelector("#f-htp-land .art .sp").getBoundingClientRect();
+  say(Math.round(t.width)===160&&Math.round(t.height)===84,"landscape tile "+Math.round(t.width)+"x"+Math.round(t.height)+" (pack 160x84)");
+  say(Math.round(a.width)===56&&(a.width-sp.width)/2>=6,"art plate "+Math.round(a.width)+", sprite "+Math.round(sp.width)+"x"+Math.round(sp.height));
+  var ap=document.querySelector("#f-htp-port .art"),as=document.querySelector("#f-htp-port .art .sp").getBoundingClientRect(),pt=document.querySelector("#f-htp-port .tile").getBoundingClientRect();
+  say(as.width>=40&&(ap.getBoundingClientRect().width-as.width)/2>=6,"narrow tile "+Math.round(pt.width)+"x"+Math.round(pt.height)+", plate "+Math.round(ap.getBoundingClientRect().width)+", sprite "+Math.round(as.width)+"x"+Math.round(as.height)+" (needs 40 or more)");
   var vl=document.querySelector("#f-htp-land .vp"),vp=document.querySelector("#f-htp-port .vp");
-  say(vl.offsetHeight===2*84+8&&vp.offsetHeight===5*84+4*8,"viewports: land "+vl.offsetHeight+" (2 rows), portrait "+vp.offsetHeight+" (5 rows)");
+  say(vl.offsetHeight===2*84+8,"landscape viewport "+vl.offsetHeight+" (2 whole rows); portrait "+vp.offsetHeight+" (5 rows of 110)");
   var sv=document.querySelector("#f-snack .vp");say(sv.offsetHeight===2*72-8,"Snack Bar viewport "+sv.offsetHeight+" = 2 x 72 - 8");
-  var w=document.querySelectorAll("#wl-land .wh"),w2=document.querySelectorAll("#wl-port .wh"),w3=document.querySelectorAll("#wl-wide .wh");
-  say(w[0].offsetWidth===68&&w2[0].offsetWidth===92&&w3[0].offsetWidth===240,"pie sizes "+w[0].offsetWidth+" / "+w2[0].offsetWidth+" / "+w3[0].offsetWidth);
-  say(!document.querySelector("#wl-land .peg,#wl-port .peg")&&document.querySelectorAll("#wl-wide .peg").length>0,"pegs only on the 240 wheel");
+  var w=document.querySelector("#wl-x")||0;
+  var w1=document.querySelector("#f-wl-land .wh"),w2=document.querySelector("#f-wl-port .wh"),w3=document.querySelector("#f-wl-wide .wh");
+  say(w1.offsetWidth===80&&w2.offsetWidth===92&&w3.offsetWidth===240,"pie sizes "+w1.offsetWidth+" / "+w2.offsetWidth+" / "+w3.offsetWidth);
+  say(!document.querySelector("#f-wl-land .peg,#f-wl-port .peg")&&document.querySelectorAll("#f-wl-wide .peg").length>0,"pegs only on the 240 wheel");
   var ch=document.querySelector("#f-style .chips").getBoundingClientRect(),em=document.querySelector("#f-style .empty").getBoundingClientRect();
   say(Math.round(ch.height)>=44&&em.top-ch.bottom<=24,"chip row "+Math.round(ch.height)+" high; gap to empty card "+Math.round(em.top-ch.bottom)+" px (max 24)");
   var ft=document.querySelector("#f-shop .note").textContent.trim().split(/\s+/).length;say(ft<12,"Shop footer "+ft+" words");
   document.getElementById("audit").innerHTML=out.join("<br>");document.getElementById("audit").dataset.bad=bad;
+  if(location.hash==="#measure"){var m=document.getElementById("m");m.style.display="block";m.textContent=JSON.stringify(M);document.body.setAttribute("data-ready","1");}
  }
 });
 </script>

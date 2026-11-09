@@ -1,0 +1,4394 @@
+{
+ "f-htp-land": {
+  "frame": [
+   750,
+   381
+  ],
+  "panel": {
+   "x": 116,
+   "y": 41,
+   "w": 518,
+   "h": 300
+  },
+  "margins": {
+   "left": 114,
+   "right": 114,
+   "top": 39,
+   "bottom": 38
+  },
+  "texts": [
+   {
+    "text": "How to Play",
+    "px": 22,
+    "weight": "900",
+    "x": 127,
+    "y": 59.7,
+    "w": 133.9,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 134,
+    "clientW": 134
+   },
+   {
+    "text": "Checkers",
+    "px": 16,
+    "weight": "900",
+    "x": 197,
+    "y": 118.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 197,
+    "y": 155.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Mancala",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 118.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 155.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Four in a Row",
+    "px": 16,
+    "weight": "900",
+    "x": 533,
+    "y": 118.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 533,
+    "y": 155.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Snake",
+    "px": 16,
+    "weight": "900",
+    "x": 197,
+    "y": 210.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 197,
+    "y": 247.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Bagel Tennis",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 210.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 247.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Brick Buddies",
+    "px": 16,
+    "weight": "900",
+    "x": 533,
+    "y": 210.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 533,
+    "y": 247.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Snack Drop",
+    "px": 16,
+    "weight": "900",
+    "x": 197,
+    "y": 302.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 197,
+    "y": 339.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Basket Toss",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 302.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 339.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Run Escape",
+    "px": 16,
+    "weight": "900",
+    "x": 533,
+    "y": 302.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 533,
+    "y": 339.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Mountain Racers",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 394.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 431.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "More games",
+    "px": 17,
+    "weight": "900",
+    "x": 280,
+    "y": 286,
+    "w": 190,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 186,
+    "clientW": 186
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 579,
+    "y": 52,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "More games",
+    "x": 280,
+    "y": 286,
+    "w": 190,
+    "h": 44
+   }
+  ]
+ },
+ "f-htp-land2": {
+  "frame": [
+   750,
+   381
+  ],
+  "panel": {
+   "x": 116,
+   "y": 41,
+   "w": 518,
+   "h": 300
+  },
+  "margins": {
+   "left": 114,
+   "right": 114,
+   "top": 39,
+   "bottom": 38
+  },
+  "texts": [
+   {
+    "text": "How to Play",
+    "px": 22,
+    "weight": "900",
+    "x": 127,
+    "y": 59.7,
+    "w": 133.9,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 134,
+    "clientW": 134
+   },
+   {
+    "text": "Checkers",
+    "px": 16,
+    "weight": "900",
+    "x": 197,
+    "y": -65.7,
+    "w": 82,
+    "h": 35,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 197,
+    "y": -28.7,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Mancala",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": -65.7,
+    "w": 82,
+    "h": 35,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": -28.7,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Four in a Row",
+    "px": 16,
+    "weight": "900",
+    "x": 533,
+    "y": -65.8,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 533,
+    "y": -28.6,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Snake",
+    "px": 16,
+    "weight": "900",
+    "x": 197,
+    "y": 26.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 197,
+    "y": 63.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Bagel Tennis",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 26.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 63.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Brick Buddies",
+    "px": 16,
+    "weight": "900",
+    "x": 533,
+    "y": 26.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 533,
+    "y": 63.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Snack Drop",
+    "px": 16,
+    "weight": "900",
+    "x": 197,
+    "y": 118.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 197,
+    "y": 155.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Basket Toss",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 118.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 155.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Run Escape",
+    "px": 16,
+    "weight": "900",
+    "x": 533.4,
+    "y": 119.3,
+    "w": 78.7,
+    "h": 33.8,
+    "contrast": 8.6,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 533.4,
+    "y": 155,
+    "w": 78.7,
+    "h": 17.7,
+    "contrast": 8.6,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Mountain Racers",
+    "px": 16,
+    "weight": "900",
+    "x": 365,
+    "y": 210.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 365,
+    "y": 247.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Back to top",
+    "px": 17,
+    "weight": "900",
+    "x": 280,
+    "y": 286,
+    "w": 190,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 186,
+    "clientW": 186
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 579,
+    "y": 52,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Back to top",
+    "x": 280,
+    "y": 286,
+    "w": 190,
+    "h": 44
+   }
+  ]
+ },
+ "f-htp-port": {
+  "frame": [
+   401,
+   778
+  ],
+  "panel": {
+   "x": 26,
+   "y": 61,
+   "w": 350,
+   "h": 656
+  },
+  "margins": {
+   "left": 24,
+   "right": 23,
+   "top": 59,
+   "bottom": 59
+  },
+  "texts": [
+   {
+    "text": "How to Play",
+    "px": 22,
+    "weight": "900",
+    "x": 37,
+    "y": 79.7,
+    "w": 133.9,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 134,
+    "clientW": 134
+   },
+   {
+    "text": "Checkers",
+    "px": 16,
+    "weight": "900",
+    "x": 82,
+    "y": 187,
+    "w": 70,
+    "h": 17.6,
+    "contrast": 6.4,
+    "scrollW": 70,
+    "clientW": 70
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 84.5,
+    "y": 208.6,
+    "w": 64.9,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 65,
+    "clientW": 65
+   },
+   {
+    "text": "Mancala",
+    "px": 16,
+    "weight": "900",
+    "x": 252.2,
+    "y": 187,
+    "w": 65.6,
+    "h": 17.6,
+    "contrast": 6.4,
+    "scrollW": 66,
+    "clientW": 66
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 252.5,
+    "y": 208.6,
+    "w": 64.9,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 65,
+    "clientW": 65
+   },
+   {
+    "text": "Four in a Row",
+    "px": 16,
+    "weight": "900",
+    "x": 63.2,
+    "y": 305,
+    "w": 107.6,
+    "h": 17.6,
+    "contrast": 6.4,
+    "scrollW": 108,
+    "clientW": 108
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 84.5,
+    "y": 326.6,
+    "w": 64.9,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 65,
+    "clientW": 65
+   },
+   {
+    "text": "Snake",
+    "px": 16,
+    "weight": "900",
+    "x": 261.7,
+    "y": 305,
+    "w": 46.6,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 47,
+    "clientW": 47
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 257.3,
+    "y": 326.6,
+    "w": 55.5,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Bagel Tennis",
+    "px": 16,
+    "weight": "900",
+    "x": 66.8,
+    "y": 423,
+    "w": 100.5,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 84.5,
+    "y": 444.6,
+    "w": 64.9,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 65,
+    "clientW": 65
+   },
+   {
+    "text": "Brick Buddies",
+    "px": 16,
+    "weight": "900",
+    "x": 231,
+    "y": 423,
+    "w": 108,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 108,
+    "clientW": 108
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 252.5,
+    "y": 444.6,
+    "w": 64.9,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 65,
+    "clientW": 65
+   },
+   {
+    "text": "Snack Drop",
+    "px": 16,
+    "weight": "900",
+    "x": 72.2,
+    "y": 541,
+    "w": 89.5,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 90,
+    "clientW": 90
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 89.3,
+    "y": 562.6,
+    "w": 55.5,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Basket Toss",
+    "px": 16,
+    "weight": "900",
+    "x": 238.5,
+    "y": 541,
+    "w": 93.1,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 93,
+    "clientW": 93
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 257.3,
+    "y": 562.6,
+    "w": 55.5,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Run Escape",
+    "px": 16,
+    "weight": "900",
+    "x": 73,
+    "y": 659,
+    "w": 88.1,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 88,
+    "clientW": 88
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 89.3,
+    "y": 680.6,
+    "w": 55.5,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Mountain Racers",
+    "px": 16,
+    "weight": "900",
+    "x": 218.8,
+    "y": 659,
+    "w": 132.5,
+    "h": 17.6,
+    "contrast": 5.3,
+    "scrollW": 132,
+    "clientW": 132
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 252.5,
+    "y": 680.6,
+    "w": 64.9,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 65,
+    "clientW": 65
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 321,
+    "y": 72,
+    "w": 44,
+    "h": 44
+   }
+  ]
+ },
+ "f-htp-wide": {
+  "frame": [
+   1375,
+   1032
+  ],
+  "panel": {
+   "x": 345,
+   "y": 345,
+   "w": 686,
+   "h": 342
+  },
+  "margins": {
+   "left": 343,
+   "right": 342,
+   "top": 343,
+   "bottom": 343
+  },
+  "texts": [
+   {
+    "text": "How to Play",
+    "px": 22,
+    "weight": "900",
+    "x": 356,
+    "y": 363.7,
+    "w": 133.9,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 134,
+    "clientW": 134
+   },
+   {
+    "text": "Checkers",
+    "px": 16,
+    "weight": "900",
+    "x": 426,
+    "y": 422.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 426,
+    "y": 459.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Mancala",
+    "px": 16,
+    "weight": "900",
+    "x": 594,
+    "y": 422.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 594,
+    "y": 459.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Four in a Row",
+    "px": 16,
+    "weight": "900",
+    "x": 762,
+    "y": 422.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 762,
+    "y": 459.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 6.4,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Snake",
+    "px": 16,
+    "weight": "900",
+    "x": 930,
+    "y": 422.3,
+    "w": 82,
+    "h": 35,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 930,
+    "y": 459.3,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Bagel Tennis",
+    "px": 16,
+    "weight": "900",
+    "x": 426,
+    "y": 514.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 426,
+    "y": 551.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Brick Buddies",
+    "px": 16,
+    "weight": "900",
+    "x": 594,
+    "y": 514.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 594,
+    "y": 551.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Snack Drop",
+    "px": 16,
+    "weight": "900",
+    "x": 762,
+    "y": 514.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 762,
+    "y": 551.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Basket Toss",
+    "px": 16,
+    "weight": "900",
+    "x": 930,
+    "y": 514.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 930,
+    "y": 551.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Run Escape",
+    "px": 16,
+    "weight": "900",
+    "x": 594,
+    "y": 606.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "1 player",
+    "px": 16,
+    "weight": "600",
+    "x": 594,
+    "y": 643.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "Mountain Racers",
+    "px": 16,
+    "weight": "900",
+    "x": 762,
+    "y": 606.2,
+    "w": 82,
+    "h": 35.2,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   },
+   {
+    "text": "2 players",
+    "px": 16,
+    "weight": "600",
+    "x": 762,
+    "y": 643.4,
+    "w": 82,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 82,
+    "clientW": 82
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 976,
+    "y": 356,
+    "w": 44,
+    "h": 44
+   }
+  ]
+ },
+ "f-wl-land": {
+  "frame": [
+   750,
+   323
+  ],
+  "panel": {
+   "x": 30,
+   "y": 17,
+   "w": 690,
+   "h": 289
+  },
+  "margins": {
+   "left": 28,
+   "right": 28,
+   "top": 15,
+   "bottom": 15
+  },
+  "texts": [
+   {
+    "text": "Prize Wheels",
+    "px": 22,
+    "weight": "900",
+    "x": 41,
+    "y": 35.7,
+    "w": 141.6,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 142,
+    "clientW": 142
+   },
+   {
+    "text": "Basic",
+    "px": 18,
+    "weight": "900",
+    "x": 49,
+    "y": 89.3,
+    "w": 45.7,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 46,
+    "clientW": 46
+   },
+   {
+    "text": "50",
+    "px": 16,
+    "weight": "800",
+    "x": 203.2,
+    "y": 91,
+    "w": 47.2,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 47,
+    "clientW": 47
+   },
+   {
+    "text": "70%",
+    "px": 16,
+    "weight": "600",
+    "x": 135,
+    "y": 120,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 112,
+    "clientW": 111
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 182.3,
+    "y": 124.7,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "25%",
+    "px": 16,
+    "weight": "600",
+    "x": 135,
+    "y": 150,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 199.5,
+    "y": 154.7,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "4.5%",
+    "px": 16,
+    "weight": "600",
+    "x": 135,
+    "y": 180,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 203,
+    "y": 184.7,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "0.5%",
+    "px": 16,
+    "weight": "600",
+    "x": 135,
+    "y": 210,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 191,
+    "y": 214.7,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 49,
+    "y": 243,
+    "w": 109.3,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 105,
+    "clientW": 105
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 166.3,
+    "y": 243,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   },
+   {
+    "text": "Epic",
+    "px": 18,
+    "weight": "900",
+    "x": 274.3,
+    "y": 89.3,
+    "w": 36,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 36,
+    "clientW": 36
+   },
+   {
+    "text": "150",
+    "px": 16,
+    "weight": "800",
+    "x": 420.8,
+    "y": 91,
+    "w": 54.9,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "40%",
+    "px": 16,
+    "weight": "600",
+    "x": 360.3,
+    "y": 120,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 112,
+    "clientW": 111
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 407.9,
+    "y": 124.7,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 360.3,
+    "y": 150,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 424.8,
+    "y": 154.7,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "20%",
+    "px": 16,
+    "weight": "600",
+    "x": 360.3,
+    "y": 180,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 426.3,
+    "y": 184.7,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "5%",
+    "px": 16,
+    "weight": "600",
+    "x": 360.3,
+    "y": 210,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 409.9,
+    "y": 214.7,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 274.3,
+    "y": 243,
+    "w": 109.3,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 105,
+    "clientW": 105
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 391.7,
+    "y": 243,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   },
+   {
+    "text": "Super Epic",
+    "px": 18,
+    "weight": "900",
+    "x": 499.7,
+    "y": 89.3,
+    "w": 92,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "400",
+    "px": 16,
+    "weight": "800",
+    "x": 643.9,
+    "y": 91,
+    "w": 57.1,
+    "h": 22,
+    "contrast": 5.8,
+    "scrollW": 57,
+    "clientW": 57
+   },
+   {
+    "text": "20%",
+    "px": 16,
+    "weight": "600",
+    "x": 585.7,
+    "y": 120,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 112,
+    "clientW": 111
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 633.1,
+    "y": 124.7,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 585.7,
+    "y": 150,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 650.1,
+    "y": 154.7,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 585.7,
+    "y": 180,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 651.6,
+    "y": 184.7,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "10%",
+    "px": 16,
+    "weight": "600",
+    "x": 585.7,
+    "y": 210,
+    "w": 115.3,
+    "h": 27,
+    "contrast": 12,
+    "scrollW": 111,
+    "clientW": 111
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 638.5,
+    "y": 214.7,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Need 400",
+    "px": 17,
+    "weight": "900",
+    "x": 499.7,
+    "y": 243,
+    "w": 109.3,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 105,
+    "clientW": 105
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 617,
+    "y": 243,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 665,
+    "y": 28,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 49,
+    "y": 243,
+    "w": 109.3,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 166.3,
+    "y": 243,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 274.3,
+    "y": 243,
+    "w": 109.3,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 391.7,
+    "y": 243,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Need 400",
+    "x": 499.7,
+    "y": 243,
+    "w": 109.3,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 617,
+    "y": 243,
+    "w": 84,
+    "h": 44
+   }
+  ]
+ },
+ "f-wl-port": {
+  "frame": [
+   401,
+   778
+  ],
+  "panel": {
+   "x": 26,
+   "y": 27,
+   "w": 350,
+   "h": 724
+  },
+  "margins": {
+   "left": 24,
+   "right": 23,
+   "top": 25,
+   "bottom": 25
+  },
+  "texts": [
+   {
+    "text": "Prize Wheels",
+    "px": 22,
+    "weight": "900",
+    "x": 37,
+    "y": 45.7,
+    "w": 141.6,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 142,
+    "clientW": 142
+   },
+   {
+    "text": "Basic",
+    "px": 18,
+    "weight": "900",
+    "x": 203,
+    "y": 120.3,
+    "w": 100,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "50",
+    "px": 16,
+    "weight": "800",
+    "x": 203,
+    "y": 145.7,
+    "w": 100,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "70%",
+    "px": 16,
+    "weight": "600",
+    "x": 45,
+    "y": 196,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 49.1,
+    "y": 215.5,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "25%",
+    "px": 16,
+    "weight": "600",
+    "x": 124,
+    "y": 196,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 145.2,
+    "y": 215.5,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "4.5%",
+    "px": 16,
+    "weight": "600",
+    "x": 203,
+    "y": 196,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 225.7,
+    "y": 215.5,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "0.5%",
+    "px": 16,
+    "weight": "600",
+    "x": 282,
+    "y": 196,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 292.8,
+    "y": 215.5,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 45,
+    "y": 248,
+    "w": 220,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 216,
+    "clientW": 216
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 273,
+    "y": 248,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   },
+   {
+    "text": "Epic",
+    "px": 18,
+    "weight": "900",
+    "x": 203,
+    "y": 340.3,
+    "w": 100,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "150",
+    "px": 16,
+    "weight": "800",
+    "x": 203,
+    "y": 365.7,
+    "w": 100,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "40%",
+    "px": 16,
+    "weight": "600",
+    "x": 45,
+    "y": 416,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 49.1,
+    "y": 435.5,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 124,
+    "y": 416,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 145.2,
+    "y": 435.5,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "20%",
+    "px": 16,
+    "weight": "600",
+    "x": 203,
+    "y": 416,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 225.7,
+    "y": 435.5,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "5%",
+    "px": 16,
+    "weight": "600",
+    "x": 282,
+    "y": 416,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 292.8,
+    "y": 435.5,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 45,
+    "y": 468,
+    "w": 220,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 216,
+    "clientW": 216
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 273,
+    "y": 468,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   },
+   {
+    "text": "Super Epic",
+    "px": 18,
+    "weight": "900",
+    "x": 203,
+    "y": 560.3,
+    "w": 100,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "400",
+    "px": 16,
+    "weight": "800",
+    "x": 203,
+    "y": 585.7,
+    "w": 100,
+    "h": 22,
+    "contrast": 5.8,
+    "scrollW": 100,
+    "clientW": 100
+   },
+   {
+    "text": "20%",
+    "px": 16,
+    "weight": "600",
+    "x": 45,
+    "y": 636,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 49.1,
+    "y": 655.5,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 124,
+    "y": 636,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 145.2,
+    "y": 655.5,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 203,
+    "y": 636,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 225.7,
+    "y": 655.5,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "10%",
+    "px": 16,
+    "weight": "600",
+    "x": 282,
+    "y": 636,
+    "w": 75,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 71,
+    "clientW": 71
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 292.8,
+    "y": 655.5,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Need 400",
+    "px": 17,
+    "weight": "900",
+    "x": 45,
+    "y": 688,
+    "w": 220,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 216,
+    "clientW": 216
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 273,
+    "y": 688,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 321,
+    "y": 38,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 45,
+    "y": 248,
+    "w": 220,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 273,
+    "y": 248,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 45,
+    "y": 468,
+    "w": 220,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 273,
+    "y": 468,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Need 400",
+    "x": 45,
+    "y": 688,
+    "w": 220,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 273,
+    "y": 688,
+    "w": 84,
+    "h": 44
+   }
+  ]
+ },
+ "f-wl-wide": {
+  "frame": [
+   1375,
+   1032
+  ],
+  "panel": {
+   "x": 140,
+   "y": 266,
+   "w": 1095,
+   "h": 501.4
+  },
+  "margins": {
+   "left": 138,
+   "right": 138,
+   "top": 264,
+   "bottom": 262.6
+  },
+  "texts": [
+   {
+    "text": "Prize Wheels",
+    "px": 22,
+    "weight": "900",
+    "x": 151,
+    "y": 284.7,
+    "w": 141.6,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 142,
+    "clientW": 142
+   },
+   {
+    "text": "Basic",
+    "px": 18,
+    "weight": "900",
+    "x": 303.7,
+    "y": 589,
+    "w": 45.7,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 46,
+    "clientW": 46
+   },
+   {
+    "text": "50",
+    "px": 16,
+    "weight": "800",
+    "x": 302.9,
+    "y": 620.4,
+    "w": 47.2,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 47,
+    "clientW": 47
+   },
+   {
+    "text": "70%",
+    "px": 16,
+    "weight": "600",
+    "x": 161,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 167.5,
+    "y": 667.9,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "25%",
+    "px": 16,
+    "weight": "600",
+    "x": 244.8,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 268.3,
+    "y": 667.9,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "4.5%",
+    "px": 16,
+    "weight": "600",
+    "x": 328.5,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 353.6,
+    "y": 667.9,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "0.5%",
+    "px": 16,
+    "weight": "600",
+    "x": 412.3,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 425.4,
+    "y": 667.9,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 161,
+    "y": 700.4,
+    "w": 239,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 235,
+    "clientW": 235
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 408,
+    "y": 700.4,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   },
+   {
+    "text": "Epic",
+    "px": 18,
+    "weight": "900",
+    "x": 669.5,
+    "y": 589,
+    "w": 36,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 36,
+    "clientW": 36
+   },
+   {
+    "text": "150",
+    "px": 16,
+    "weight": "800",
+    "x": 660,
+    "y": 620.4,
+    "w": 54.9,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "40%",
+    "px": 16,
+    "weight": "600",
+    "x": 522,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 528.5,
+    "y": 667.9,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 605.8,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 629.3,
+    "y": 667.9,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "20%",
+    "px": 16,
+    "weight": "600",
+    "x": 689.5,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 714.6,
+    "y": 667.9,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "5%",
+    "px": 16,
+    "weight": "600",
+    "x": 773.3,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 786.4,
+    "y": 667.9,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 522,
+    "y": 700.4,
+    "w": 239,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 235,
+    "clientW": 235
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 769,
+    "y": 700.4,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   },
+   {
+    "text": "Super Epic",
+    "px": 18,
+    "weight": "900",
+    "x": 1002.5,
+    "y": 589,
+    "w": 92,
+    "h": 23.4,
+    "contrast": 9.6,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "400",
+    "px": 16,
+    "weight": "800",
+    "x": 1019.9,
+    "y": 620.4,
+    "w": 57.1,
+    "h": 22,
+    "contrast": 9.6,
+    "scrollW": 57,
+    "clientW": 57
+   },
+   {
+    "text": "20%",
+    "px": 16,
+    "weight": "600",
+    "x": 883,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "600",
+    "x": 889.5,
+    "y": 667.9,
+    "w": 66.7,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 67,
+    "clientW": 67
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 966.8,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "600",
+    "x": 990.3,
+    "y": 667.9,
+    "w": 32.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 33,
+    "clientW": 33
+   },
+   {
+    "text": "35%",
+    "px": 16,
+    "weight": "600",
+    "x": 1050.5,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "600",
+    "x": 1075.6,
+    "y": 667.9,
+    "w": 29.6,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 30,
+    "clientW": 30
+   },
+   {
+    "text": "10%",
+    "px": 16,
+    "weight": "600",
+    "x": 1134.3,
+    "y": 648.4,
+    "w": 79.8,
+    "h": 46,
+    "contrast": 12,
+    "scrollW": 76,
+    "clientW": 76
+   },
+   {
+    "text": "Legend",
+    "px": 16,
+    "weight": "600",
+    "x": 1147.4,
+    "y": 667.9,
+    "w": 53.4,
+    "h": 17.6,
+    "contrast": 12,
+    "scrollW": 53,
+    "clientW": 53
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 883,
+    "y": 700.4,
+    "w": 239,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 235,
+    "clientW": 235
+   },
+   {
+    "text": "Odds",
+    "px": 17,
+    "weight": "900",
+    "x": 1130,
+    "y": 700.4,
+    "w": 84,
+    "h": 44,
+    "contrast": 5,
+    "scrollW": 80,
+    "clientW": 80
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 1180,
+    "y": 277,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 161,
+    "y": 700.4,
+    "w": 239,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 408,
+    "y": 700.4,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 522,
+    "y": 700.4,
+    "w": 239,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 769,
+    "y": 700.4,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 883,
+    "y": 700.4,
+    "w": 239,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Odds",
+    "x": 1130,
+    "y": 700.4,
+    "w": 84,
+    "h": 44
+   }
+  ]
+ },
+ "f-snack": {
+  "frame": [
+   750,
+   323
+  ],
+  "panel": {
+   "x": 95,
+   "y": 43,
+   "w": 560,
+   "h": 238
+  },
+  "margins": {
+   "left": 93,
+   "right": 93,
+   "top": 41,
+   "bottom": 40
+  },
+  "texts": [
+   {
+    "text": "Snack Bar",
+    "px": 22,
+    "weight": "900",
+    "x": 106,
+    "y": 61.7,
+    "w": 107.7,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 108,
+    "clientW": 108
+   },
+   {
+    "text": "Pay with tickets. Tap a snack in your hands to eat it.",
+    "px": 16,
+    "weight": "600",
+    "x": 106,
+    "y": 106,
+    "w": 538,
+    "h": 22,
+    "contrast": 8.9,
+    "scrollW": 538,
+    "clientW": 538
+   },
+   {
+    "text": "Donut",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 146.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Sweet and ringed",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 167.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 144,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "10",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 144,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "Cookie",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 218.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Crunchy and warm",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 239.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 216,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "15",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 216,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "Cupcake",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 290.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Topped with swirl",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 311.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 288,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "20",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 288,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "Pizza",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 362.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 5.7,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Need 5 more tickets",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 383.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 4.9,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 360,
+    "w": 124,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "25",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 360,
+    "w": 124,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 120,
+    "clientW": 120
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 600,
+    "y": 54,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 10",
+    "x": 494,
+    "y": 144,
+    "w": 124,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 15",
+    "x": 494,
+    "y": 216,
+    "w": 124,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 20",
+    "x": 494,
+    "y": 288,
+    "w": 124,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 25",
+    "x": 494,
+    "y": 360,
+    "w": 124,
+    "h": 44
+   }
+  ]
+ },
+ "f-snack2": {
+  "frame": [
+   750,
+   323
+  ],
+  "panel": {
+   "x": 95,
+   "y": 43,
+   "w": 560,
+   "h": 238
+  },
+  "margins": {
+   "left": 93,
+   "right": 93,
+   "top": 41,
+   "bottom": 40
+  },
+  "texts": [
+   {
+    "text": "Snack Bar",
+    "px": 22,
+    "weight": "900",
+    "x": 106,
+    "y": 61.7,
+    "w": 107.7,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 108,
+    "clientW": 108
+   },
+   {
+    "text": "Pay with tickets. Tap a snack in your hands to eat it.",
+    "px": 16,
+    "weight": "600",
+    "x": 106,
+    "y": 106,
+    "w": 538,
+    "h": 22,
+    "contrast": 8.9,
+    "scrollW": 538,
+    "clientW": 538
+   },
+   {
+    "text": "Donut",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 2.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Sweet and ringed",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 23.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 0,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "10",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 0,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "Cookie",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 74.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Crunchy and warm",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 95.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 72,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "15",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 72,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "Cupcake",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 146.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Topped with swirl",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 167.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 144,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "20",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 144,
+    "w": 124,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "Pizza",
+    "px": 18,
+    "weight": "900",
+    "x": 174,
+    "y": 218.5,
+    "w": 310,
+    "h": 20.7,
+    "contrast": 5.7,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Need 5 more tickets",
+    "px": 16,
+    "weight": "600",
+    "x": 174,
+    "y": 239.1,
+    "w": 310,
+    "h": 18.4,
+    "contrast": 4.9,
+    "scrollW": 310,
+    "clientW": 310
+   },
+   {
+    "text": "Buy",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 216,
+    "w": 124,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 120,
+    "clientW": 120
+   },
+   {
+    "text": "25",
+    "px": 17,
+    "weight": "900",
+    "x": 494,
+    "y": 216,
+    "w": 124,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 120,
+    "clientW": 120
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 600,
+    "y": 54,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 10",
+    "x": 494,
+    "y": 0,
+    "w": 124,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 15",
+    "x": 494,
+    "y": 72,
+    "w": 124,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 20",
+    "x": 494,
+    "y": 144,
+    "w": 124,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy 25",
+    "x": 494,
+    "y": 216,
+    "w": 124,
+    "h": 44
+   }
+  ]
+ },
+ "f-aura": {
+  "frame": [
+   750,
+   323
+  ],
+  "panel": {
+   "x": 115,
+   "y": 54,
+   "w": 520,
+   "h": 214.8
+  },
+  "margins": {
+   "left": 113,
+   "right": 113,
+   "top": 52,
+   "bottom": 52.19999999999999
+  },
+  "texts": [
+   {
+    "text": "Aura Battles",
+    "px": 22,
+    "weight": "900",
+    "x": 126,
+    "y": 72.7,
+    "w": 136.3,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 136,
+    "clientW": 136
+   },
+   {
+    "text": "Battles",
+    "px": 18,
+    "weight": "900",
+    "x": 188,
+    "y": 129.5,
+    "w": 97,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 97,
+    "clientW": 97
+   },
+   {
+    "text": "Off",
+    "px": 16,
+    "weight": "600",
+    "x": 188,
+    "y": 150.1,
+    "w": 97,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 97,
+    "clientW": 97
+   },
+   {
+    "text": "Show aura",
+    "px": 18,
+    "weight": "900",
+    "x": 441,
+    "y": 129.5,
+    "w": 97,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 97,
+    "clientW": 97
+   },
+   {
+    "text": "On",
+    "px": 16,
+    "weight": "600",
+    "x": 441,
+    "y": 150.1,
+    "w": 97,
+    "h": 18.4,
+    "contrast": 5.1,
+    "scrollW": 97,
+    "clientW": 97
+   },
+   {
+    "text": "Battle camera",
+    "px": 16,
+    "weight": "700",
+    "x": 126,
+    "y": 189,
+    "w": 498,
+    "h": 20.8,
+    "contrast": 9.2,
+    "scrollW": 498,
+    "clientW": 498
+   },
+   {
+    "text": "Auto (Full)",
+    "px": 18,
+    "weight": "900",
+    "x": 140,
+    "y": 224.1,
+    "w": 95.9,
+    "h": 23.4,
+    "contrast": 5,
+    "scrollW": 96,
+    "clientW": 96
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 580,
+    "y": 65,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "srow",
+    "text": "BattlesOff",
+    "x": 126,
+    "y": 117,
+    "w": 245,
+    "h": 64
+   },
+   {
+    "el": "srow",
+    "text": "Show auraOn",
+    "x": 379,
+    "y": 117,
+    "w": 245,
+    "h": 64
+   },
+   {
+    "el": "sel",
+    "text": "Auto (Full)",
+    "x": 126,
+    "y": 213.8,
+    "w": 498,
+    "h": 44
+   }
+  ]
+ },
+ "f-style": {
+  "frame": [
+   401,
+   430
+  ],
+  "panel": {
+   "x": 12,
+   "y": 16,
+   "w": 377,
+   "h": 398
+  },
+  "margins": {
+   "left": 10,
+   "right": 10,
+   "top": 14,
+   "bottom": 14
+  },
+  "texts": [
+   {
+    "text": "Style",
+    "px": 22,
+    "weight": "900",
+    "x": 23,
+    "y": 34.7,
+    "w": 54.5,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Pets",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 79,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 6.6,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Hats",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 161.5,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Backs",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 244,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Emotes",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 326.5,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "All",
+    "px": 16,
+    "weight": "800",
+    "x": 127,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 6.6,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "800",
+    "x": 257,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "800",
+    "x": 387,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "800",
+    "x": 517,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Legendary",
+    "px": 16,
+    "weight": "800",
+    "x": 647,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Perks",
+    "px": 16,
+    "weight": "800",
+    "x": 777,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "No pets yet!",
+    "px": 18,
+    "weight": "700",
+    "x": 200.9,
+    "y": 251.9,
+    "w": 103.1,
+    "h": 23.4,
+    "contrast": 10.9,
+    "scrollW": 103,
+    "clientW": 103
+   },
+   {
+    "text": "Spin a wheel to win one.",
+    "px": 16,
+    "weight": "600",
+    "x": 164,
+    "y": 285.3,
+    "w": 176.9,
+    "h": 20.8,
+    "contrast": 6.8,
+    "scrollW": 177,
+    "clientW": 177
+   },
+   {
+    "text": "Spin",
+    "px": 17,
+    "weight": "900",
+    "x": 192.5,
+    "y": 316.1,
+    "w": 120,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 116,
+    "clientW": 116
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 334,
+    "y": 27,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "tab",
+    "text": "Pets",
+    "x": 23,
+    "y": 79,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "tab",
+    "text": "Hats",
+    "x": 23,
+    "y": 161.5,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "tab",
+    "text": "Backs",
+    "x": 23,
+    "y": 244,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "tab",
+    "text": "Emotes",
+    "x": 23,
+    "y": 326.5,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "c",
+    "text": "All",
+    "x": 127,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Common",
+    "x": 257,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Rare",
+    "x": 387,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Epic",
+    "x": 517,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Legendary",
+    "x": 647,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Perks",
+    "x": 777,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Spin",
+    "x": 192.5,
+    "y": 316.1,
+    "w": 120,
+    "h": 44
+   }
+  ]
+ },
+ "f-style2": {
+  "frame": [
+   401,
+   430
+  ],
+  "panel": {
+   "x": 12,
+   "y": 16,
+   "w": 377,
+   "h": 398
+  },
+  "margins": {
+   "left": 10,
+   "right": 10,
+   "top": 14,
+   "bottom": 14
+  },
+  "texts": [
+   {
+    "text": "Style",
+    "px": 22,
+    "weight": "900",
+    "x": 23,
+    "y": 34.7,
+    "w": 54.5,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Pets",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 79,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Hats",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 161.5,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 6.6,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Backs",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 244,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Emotes",
+    "px": 16,
+    "weight": "800",
+    "x": 23,
+    "y": 326.5,
+    "w": 96,
+    "h": 76.5,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "All",
+    "px": 16,
+    "weight": "800",
+    "x": -133,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Common",
+    "px": 16,
+    "weight": "800",
+    "x": -3,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Rare",
+    "px": 16,
+    "weight": "800",
+    "x": 127,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "800",
+    "x": 257,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 6.6,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Legendary",
+    "px": 16,
+    "weight": "800",
+    "x": 387,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Perks",
+    "px": 16,
+    "weight": "800",
+    "x": 517,
+    "y": 79,
+    "w": 122,
+    "h": 44,
+    "contrast": 9,
+    "scrollW": 118,
+    "clientW": 118
+   },
+   {
+    "text": "Gold Crown",
+    "px": 16,
+    "weight": "900",
+    "x": 141.7,
+    "y": 202.6,
+    "w": 92.2,
+    "h": 18.4,
+    "contrast": 9,
+    "scrollW": 92,
+    "clientW": 92
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "800",
+    "x": 171.8,
+    "y": 223,
+    "w": 32,
+    "h": 18.4,
+    "contrast": 5.7,
+    "scrollW": 32,
+    "clientW": 32
+   },
+   {
+    "text": "Star Hat",
+    "px": 16,
+    "weight": "900",
+    "x": 284.9,
+    "y": 202.6,
+    "w": 64.7,
+    "h": 18.4,
+    "contrast": 9,
+    "scrollW": 65,
+    "clientW": 65
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "800",
+    "x": 301.3,
+    "y": 223,
+    "w": 32,
+    "h": 18.4,
+    "contrast": 5.7,
+    "scrollW": 32,
+    "clientW": 32
+   },
+   {
+    "text": "Heart Halo",
+    "px": 16,
+    "weight": "900",
+    "x": 144.9,
+    "y": 342.6,
+    "w": 85.8,
+    "h": 18.4,
+    "contrast": 9,
+    "scrollW": 86,
+    "clientW": 86
+   },
+   {
+    "text": "Epic",
+    "px": 16,
+    "weight": "800",
+    "x": 171.8,
+    "y": 363,
+    "w": 32,
+    "h": 18.4,
+    "contrast": 5.7,
+    "scrollW": 32,
+    "clientW": 32
+   },
+   {
+    "text": "Locked",
+    "px": 16,
+    "weight": "900",
+    "x": 289.5,
+    "y": 338.6,
+    "w": 55.4,
+    "h": 18.4,
+    "contrast": 9,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Spin to win",
+    "px": 16,
+    "weight": "800",
+    "x": 273,
+    "y": 359,
+    "w": 88.5,
+    "h": 18.4,
+    "contrast": 5.6,
+    "scrollW": 89,
+    "clientW": 89
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 334,
+    "y": 27,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "tab",
+    "text": "Pets",
+    "x": 23,
+    "y": 79,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "tab",
+    "text": "Hats",
+    "x": 23,
+    "y": 161.5,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "tab",
+    "text": "Backs",
+    "x": 23,
+    "y": 244,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "tab",
+    "text": "Emotes",
+    "x": 23,
+    "y": 326.5,
+    "w": 96,
+    "h": 76.5
+   },
+   {
+    "el": "c",
+    "text": "All",
+    "x": -133,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Common",
+    "x": -3,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Rare",
+    "x": 127,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Epic",
+    "x": 257,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Legendary",
+    "x": 387,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "c",
+    "text": "Perks",
+    "x": 517,
+    "y": 79,
+    "w": 122,
+    "h": 44
+   },
+   {
+    "el": "card",
+    "text": "Gold CrownEpic",
+    "x": 127,
+    "y": 131,
+    "w": 121.5,
+    "h": 132
+   },
+   {
+    "el": "card",
+    "text": "Star HatEpic",
+    "x": 256.5,
+    "y": 131,
+    "w": 121.5,
+    "h": 132
+   },
+   {
+    "el": "card",
+    "text": "Heart HaloEpic",
+    "x": 127,
+    "y": 271,
+    "w": 121.5,
+    "h": 132
+   },
+   {
+    "el": "card",
+    "text": "LockedSpin to ",
+    "x": 256.5,
+    "y": 271,
+    "w": 121.5,
+    "h": 132
+   }
+  ]
+ },
+ "f-shop": {
+  "frame": [
+   750,
+   323
+  ],
+  "panel": {
+   "x": 115,
+   "y": 41,
+   "w": 520,
+   "h": 240.8
+  },
+  "margins": {
+   "left": 113,
+   "right": 113,
+   "top": 39,
+   "bottom": 39.19999999999999
+  },
+  "texts": [
+   {
+    "text": "Shop",
+    "px": 22,
+    "weight": "900",
+    "x": 126,
+    "y": 59.7,
+    "w": 55,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Ticket Pack (Small)",
+    "px": 18,
+    "weight": "900",
+    "x": 194,
+    "y": 116.5,
+    "w": 260,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "+100 tickets",
+    "px": 16,
+    "weight": "600",
+    "x": 194,
+    "y": 137.1,
+    "w": 260,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "Buy R$ 50",
+    "px": 17,
+    "weight": "900",
+    "x": 464,
+    "y": 114,
+    "w": 150,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 146,
+    "clientW": 146
+   },
+   {
+    "text": "Ticket Pack (Medium)",
+    "px": 18,
+    "weight": "900",
+    "x": 194,
+    "y": 185.7,
+    "w": 260,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "+300 tickets",
+    "px": 16,
+    "weight": "600",
+    "x": 194,
+    "y": 206.3,
+    "w": 260,
+    "h": 24,
+    "contrast": 5.3,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "Best value",
+    "px": 16,
+    "weight": "900",
+    "x": 290.9,
+    "y": 206.3,
+    "w": 101.2,
+    "h": 24,
+    "contrast": 12,
+    "scrollW": 97,
+    "clientW": 97
+   },
+   {
+    "text": "Buy R$ 150",
+    "px": 17,
+    "weight": "900",
+    "x": 464,
+    "y": 186,
+    "w": 150,
+    "h": 44,
+    "contrast": 5.2,
+    "scrollW": 146,
+    "clientW": 146
+   },
+   {
+    "text": "Spend tickets on prize wheels. You can earn everything by playing.",
+    "px": 16,
+    "weight": "600",
+    "x": 126,
+    "y": 250,
+    "w": 498,
+    "h": 20.8,
+    "contrast": 8.9,
+    "scrollW": 498,
+    "clientW": 498
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 580,
+    "y": 52,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy R$ 50",
+    "x": 464,
+    "y": 114,
+    "w": 150,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Buy R$ 150",
+    "x": 464,
+    "y": 186,
+    "w": 150,
+    "h": 44
+   }
+  ]
+ },
+ "f-shop2": {
+  "frame": [
+   750,
+   323
+  ],
+  "panel": {
+   "x": 115,
+   "y": 37,
+   "w": 520,
+   "h": 248.8
+  },
+  "margins": {
+   "left": 113,
+   "right": 113,
+   "top": 35,
+   "bottom": 35.19999999999999
+  },
+  "texts": [
+   {
+    "text": "Shop",
+    "px": 22,
+    "weight": "900",
+    "x": 126,
+    "y": 55.7,
+    "w": 55,
+    "h": 28.6,
+    "contrast": 14.2,
+    "scrollW": 55,
+    "clientW": 55
+   },
+   {
+    "text": "Ticket Pack (Small)",
+    "px": 18,
+    "weight": "900",
+    "x": 194,
+    "y": 112.5,
+    "w": 260,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "+100 tickets",
+    "px": 16,
+    "weight": "600",
+    "x": 194,
+    "y": 133.1,
+    "w": 260,
+    "h": 18.4,
+    "contrast": 5.3,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "Unavailable",
+    "px": 17,
+    "weight": "900",
+    "x": 464,
+    "y": 110,
+    "w": 150,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 146,
+    "clientW": 146
+   },
+   {
+    "text": "Ticket Pack (Medium)",
+    "px": 18,
+    "weight": "900",
+    "x": 194,
+    "y": 181.7,
+    "w": 260,
+    "h": 20.7,
+    "contrast": 8.1,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "+300 tickets",
+    "px": 16,
+    "weight": "600",
+    "x": 194,
+    "y": 202.3,
+    "w": 260,
+    "h": 24,
+    "contrast": 5.3,
+    "scrollW": 260,
+    "clientW": 260
+   },
+   {
+    "text": "Best value",
+    "px": 16,
+    "weight": "900",
+    "x": 290.9,
+    "y": 202.3,
+    "w": 101.2,
+    "h": 24,
+    "contrast": 12,
+    "scrollW": 97,
+    "clientW": 97
+   },
+   {
+    "text": "Unavailable",
+    "px": 17,
+    "weight": "900",
+    "x": 464,
+    "y": 182,
+    "w": 150,
+    "h": 44,
+    "contrast": 4.7,
+    "scrollW": 146,
+    "clientW": 146
+   },
+   {
+    "text": "Not available right now.",
+    "px": 16,
+    "weight": "600",
+    "x": 272.3,
+    "y": 246,
+    "w": 205.4,
+    "h": 24,
+    "contrast": 8.9,
+    "scrollW": 205,
+    "clientW": 205
+   }
+  ],
+  "taps": [
+   {
+    "el": "x",
+    "text": "",
+    "x": 580,
+    "y": 48,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Unavailable",
+    "x": 464,
+    "y": 110,
+    "w": 150,
+    "h": 44
+   },
+   {
+    "el": "btn",
+    "text": "Unavailable",
+    "x": 464,
+    "y": 182,
+    "w": 150,
+    "h": 44
+   }
+  ]
+ }
+}
