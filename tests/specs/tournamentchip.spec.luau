@@ -83,12 +83,13 @@ return function(t)
 	local _, tournamentMarks = string.gsub(tournament, 'SetAttribute%("IntendedOverlap"', "")
 	t.equal("Tournament marks only the chip", tournamentMarks, 1)
 
-	-- The board games' shell (GameShell) reserves the same slot, by name, as a child of its panel (the layout's rect: gamelayout.spec).
-	local boardShell = fs.readFile("src/client/GameShell.luau")
-	local boardSlot = between(boardShell, 'makeFrame(panel, "TournamentChipSlot"', "\n")
+	-- The board games' shell (TableShell) reserves the same slot, by name, as a child of its panel (the layout's chip rect: tablelayout.spec).
+	local boardShell = fs.readFile("src/client/TableShell.luau")
+	local boardSlot = between(boardShell, 'Name = "TournamentChipSlot"', "Parent = panel,")
 	t.check(
 		"the board shell's slot is a child of its panel and sized by the layout",
-		string.find(boardSlot, 'makeFrame(panel, "TournamentChipSlot", by.TournamentChipSlot, origin)', 1, true) ~= nil
+		string.find(boardSlot, "Size = UDim2.fromOffset(if chip then chip.w else 0, if chip then chip.h else 0),", 1, true) ~= nil
+			and string.find(boardSlot, "Visible = chip ~= nil,", 1, true) ~= nil
 	)
 	t.check(
 		"the board slot is as wide as the narrowest chip",

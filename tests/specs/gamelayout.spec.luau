@@ -1109,13 +1109,11 @@ return function(t)
 		t.check("a reason for " .. key, type(GameLayout.Reasons[key]) == "string" and #GameLayout.Reasons[key] > 8)
 	end
 	local callSites = { -- Exact call-site lines: each is what the built UI is sized from, so reverting a fix at the call site fails here.
-		["src/client/GameShell.luau"] = {
-			'region:SetAttribute("IntendedOverlap", GameLayout.Reasons.rail)',
-			"return GameLayout.tapRect(rect, if fit then fit.Scale else 1)",
-			"size = UDim2.fromOffset(grown.w, grown.h)",
-			"button.Size = UDim2.fromOffset(grown.w, grown.h)",
-			"UI.Colors.Muted:Lerp(UI.Colors.Text, Config.GameShell.HintLift)",
-			"drain.Position = UDim2.fromOffset(drainRect.x - origin.x, drainRect.y - origin.y)",
+		["src/client/GameShell.luau"] = { "return TableShell.new(parent, start, onForfeit)" },
+		["src/client/TableShell.luau"] = {
+			"TableLayout.compute(start.gameType, safe, if fit then fit.Scale else 1)",
+			"Position = UDim2.fromOffset(hitRect.x, hitRect.y),",
+			"Size = UDim2.fromOffset(hitRect.w, hitRect.h),",
 		},
 		["src/client/GameStage.luau"] = { 'backdrop:SetAttribute("IntendedOverlap", GameLayout.Reasons.backdrop)' },
 		["src/client/Games/Mancala.luau"] = {
@@ -1130,9 +1128,7 @@ return function(t)
 		},
 		["src/client/Games/Checkers.luau"] = {
 			'board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)',
-			"local play = shell.layout.by.Play",
-			"local geometry = GameLayout.checkers(play)",
-			"Size = UDim2.fromScale(geometry.board.w / play.w, geometry.board.h / play.h),",
+			"local doneButton = shell:doneKey(function()",
 			"local MIN_HIT = Config.UIKit.MinTap",
 			"Vector2.new(MIN_HIT, MIN_HIT)",
 		},
@@ -1257,10 +1253,10 @@ return function(t)
 		t.check("the chip slot was checked on every board layout", slots >= 3 * 3 * 10)
 		t.equal("the chip is as tall as the arcade's key", C.Chip.h, H.Key)
 		t.equal("the chip is as wide as the arcade's widest", C.Chip.w, H.ChipMaxW)
-		local shell = fs.readFile("src/client/GameShell.luau")
+		local shell = fs.readFile("src/client/TableShell.luau")
 		t.check(
-			"GameShell builds the slot from the layout",
-			shell:find('makeFrame(panel, "TournamentChipSlot", by.TournamentChipSlot, origin)', 1, true) ~= nil
+			"TableShell builds the slot from its layout's chip",
+			shell:find("Position = UDim2.fromOffset(if chip then chip.x else 0, if chip then chip.y else 0),", 1, true) ~= nil
 		)
 	end
 

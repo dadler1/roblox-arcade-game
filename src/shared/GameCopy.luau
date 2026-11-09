@@ -18,6 +18,21 @@ GameCopy.shell = {
 	sure = "Sure?", -- Leave, armed
 }
 
+-- The board games' table (client/TableShell, shared/TableLayout): the arcade's upper-case words, one text size. The opponent's
+-- name is plain text; your own is never shown. Hints are what the shell shows (a game's own hint text is ignored except Checkers'
+-- chain line, which is `GameCopy.checkers.chain` in this case).
+GameCopy.table = {
+	yourTurn = "YOUR TURN",
+	theirTurn = "THEIR TURN",
+	wait = "PLEASE WAIT",
+	done = "DONE",
+	leave = "LEAVE",
+	vs = "VS",
+	seconds = "s", -- "18s"
+	chain = "JUMP AGAIN OR TAP DONE",
+	hints = { Checkers = "TAP A PIECE, THEN A SQUARE", FourInRow = "TAP A COLUMN TO DROP", Mancala = "PICK A PIT" },
+}
+
 GameCopy.countdown = { "3", "2", "1", "Go!" }
 
 GameCopy.waiting = {
@@ -198,6 +213,15 @@ end
 -- A player's name on a card is the name, nothing appended: "You" is its own tag, never "(you)".
 function GameCopy.cardName(displayName: string): string
 	return displayName
+end
+
+-- A name cut to `chars` characters with "..." (at most `chars` in all), upper case: the opponent's plain-text name on the table.
+function GameCopy.tableName(displayName: string, chars: number): string
+	local name = string.upper(displayName)
+	if #name <= chars then
+		return name
+	end
+	return string.sub(name, 1, math.max(1, chars - 3)) .. "..."
 end
 
 -- The board games' one-line hint, or nil.

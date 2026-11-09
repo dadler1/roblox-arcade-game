@@ -1138,6 +1138,51 @@ Config.ArcadeHud = {
 	IntroBulbHz = 1.25, -- the intro card's bulbs chase at this rate (under MaxFlashHz)
 	StageBudget = 600, -- the most instances one stage may make (a checkered tile loses its alternate cells beyond this)
 	PressDrop = 6, -- a pressed keycap's face drops 2 AP
+	-- The board games' table (card ui-board-games-arcade-family, R-0040; shared/TableLayout, client/TableShell; mockup
+	-- docs/ui/ui-board-games-arcade-family.html). A wooden table rim round a felt, the lit board in the middle, the same keys, ring and
+	-- text size as the arcade. Every number is a multiple of 3 unless it comes from the engine.
+	Table = {
+		Rim = 6, -- the wood rim: 3 Brown outside, 3 Peach inside; the felt starts here
+		Lip = 3, -- the board's Peach lip and, outside it, its Void shadow (3 px each)
+		BevelBig = 6, -- the bevel of a board this wide or wider (BevelBigFrom) or of a Checkers cell 100 px or wider
+		BevelBigFrom = 600,
+		BevelSmall = 3,
+		Ring = 51, -- the turn ring's size
+		TextGap = 12, -- between a text and the board
+		CharW = 14, -- px an Arcade character takes at TextSize (the audit's text-fit rule)
+		LineH = 24, -- one line of text
+		Pad = { short = 12, narrow = 12, wide = 24, tall = 24 }, -- the side columns' inset from the safe area's edge
+		StripH = 39, -- the top strip of an upright table (one Bar)
+		GroupTop = 57, -- the upright column starts below the strip
+		PlaqueH = 60, -- the game's name plaque, drawn only where this much and a gap are spare
+		LeaveWordW = 72, -- the word LEAVE (5 characters, 70 px) under or beside the key
+		LeaveKeyX = 51, -- a landscape table's Leave key sits this far left of the pad: centred over the right-aligned word
+		VsW = 168, -- the opponent's name box (13 characters)
+		TurnW = 168, -- the turn words' box in a column layout
+		HintW = 600, -- the hint's width on the upright tablet; the board's width elsewhere
+		LandLow = 525, -- the tablet's low left text (the opponent's name) and one-line hint sit here: mid-height, above the notch
+		DoneY = 507, -- Checkers' Done pad on the tablet held sideways
+		MancalaHint = 420,
+		-- The engine's own touch controls (Roblox draws a thumbstick bottom left, jump and sprint bottom right). Measured from the
+		-- review's 1375x1032 shots; the table is notched round them 9 px wider (Gap) and the upright phone keeps a band of art only.
+		NotchLeft = { w = 219, h = 219 },
+		NotchRight = { w = 209, h = 270 },
+		ZoneLeft = { w = 210, h = 210 },
+		ZoneRight = { w = 200, h = 260 },
+		PhoneBottomBand = 150, -- the upright phone: thumbstick 150x150 and jump 130x150 (assumed until Studio measures)
+		PhoneZoneRight = 130,
+		TabletBottomBand = 210,
+		ArtMin = 60, -- a free gap this wide and tall is filled with a table prop
+		ArtMaxEmpty = 150, -- no square larger than this is empty of art (a free gap counts as filled)
+		-- The board sizes (w, h in px) per device: the mockup's numbers, all multiples of 3. Four in a Row on the tablet held sideways is
+		-- 0.79 of the height, the most the notches allow (declared in the mockup as data-min-fill). Mancala there is a 2:1 board.
+		Boards = {
+			Checkers = { short = { 288, 288 }, narrow = { 384, 384 }, wide = { 912, 912 }, tall = { 888, 888 } },
+			FourInRow = { short = { 336, 288 }, narrow = { 378, 324 }, wide = { 903, 774 }, tall = { 882, 756 } },
+			Mancala = { short = { 512, 288 }, narrow = { 384, 264 }, wide = { 1176, 588 }, tall = { 1008, 720 } },
+		},
+		SecondsSize = 18, -- the seconds in the ring are drawn this size ("18s")
+	},
 	-- Streak and combo display (Daniel, 2026-11-04: only the games that suit it). `Tiers` are the streak lengths at which the
 	-- flame plate flashes and ComboUp plays; a miss after `BreakAt` or more in a row plays ComboBreak once.
 	Streak = {

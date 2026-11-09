@@ -25,23 +25,21 @@ local MIN_HIT = Config.UIKit.MinTap -- the smallest tap target
 return {
 	mount = function(shell: any, ctx: any)
 		local you = ctx.you
-		-- The board is GameLayout.checkers' square (whole-pixel cells, a band of wood round it), not the whole Play rectangle, and it does
-		-- not clip: a 44 px hit area on a square smaller than 44 px reaches past the board's edge into the band, and the bottom row's hit
-		-- and ring must stay fully visible.
-		local play = shell.layout.by.Play
-		local geometry = GameLayout.checkers(play)
+		-- The board fills the shell's Play rectangle (the table's board, TableLayout: whole-pixel cells), and it does not clip: a 44 px hit
+		-- area on a cell smaller than 44 px reaches past the board's edge onto the felt, and the bottom row's hit and ring stay fully visible.
 		local board = UI.make("Frame", {
 			Name = "Board",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(geometry.board.w / play.w, geometry.board.h / play.h),
+			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Parent = shell.body,
-		}, { UI.corner(6) })
+		})
 		board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)
 		UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = board })
 
-		local doneButton = shell:contextButton(GameCopy.checkers.done, function()
+		-- Done: the table's glossy green pad, lit only while a jump can end (a dim pad takes no taps)
+		local doneButton = shell:doneKey(function()
 			ctx.send({ endTurn = true })
 		end)
 
@@ -267,7 +265,7 @@ return {
 				selected = if turn == you and view.lock then view.lock else nil
 				local chain = turn == you and view.lock ~= nil
 				if doneButton then
-					doneButton.Visible = chain
+					doneButton.set(chain)
 				end
 				shell:setTurn(turn, data.deadline)
 				shell:setFooter(if chain then GameCopy.checkers.chain else GameCopy.checkers.hint)

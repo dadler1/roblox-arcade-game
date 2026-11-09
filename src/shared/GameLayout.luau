@@ -445,31 +445,28 @@ function GameLayout.tapRect(rect: { x: number, y: number, w: number, h: number }
 	return { x = rect.x - (w - rect.w) / 2, y = rect.y - (h - rect.h) / 2, w = w, h = h }
 end
 
--- Mancala's columns as shares of the board's width: a store at each end and six pits between them, every one at least
--- Config.UIKit.MinTap px wide on the narrowest play area (MinPlay.Mancala, the phone held upright), the rest of the width shared
--- by the margins and gaps. Rows (shares of the board's height) are the pits' own. Returns the shares and the x of each column.
+-- Mancala's columns as shares of the board's width: eight equal cells (a store, six pits, a store), each carved pit inset a little from its
+-- cell, so every one is at least Config.UIKit.MinTap px wide on the narrowest board (MinPlay.Mancala and the table's 384 px phone
+-- board). Rows (shares of the board's height) are the pits' own: two halves with a hair between them. Returns the shares and the x of
+-- each column. (Card ui-board-games-arcade-family: the pits fill their cells; the old margins and gaps are the cell insets.)
 function GameLayout.mancalaColumns()
-	local minW = math.huge
-	for _, size in GameLayout.MinPlay.Mancala do
-		minW = math.min(minW, size[1])
-	end
-	local tap = math.ceil(Config.UIKit.MinTap / minW * 1000) / 1000 -- a share, rounded up to a thousandth
-	local margin, storeGap = 0.008, 0.006
-	local pitGap = (1 - 8 * tap - 2 * margin - 2 * storeGap) / 5
+	local cell = 1 / 8
+	local inset = 0.005
+	local tap = cell - 2 * inset
 	local pitX = {}
 	for n = 1, 6 do
-		pitX[n] = margin + tap + storeGap + (n - 1) * (tap + pitGap)
+		pitX[n] = n * cell + inset
 	end
 	return {
 		store = tap,
 		pit = tap,
-		margin = margin,
-		storeGap = storeGap,
-		pitGap = pitGap,
-		leftStoreX = margin,
-		rightStoreX = 1 - margin - tap,
+		margin = inset,
+		storeGap = 2 * inset,
+		pitGap = 2 * inset,
+		leftStoreX = inset,
+		rightStoreX = 7 * cell + inset,
 		pitX = pitX,
-		rows = { their = { y = 0.07, h = 0.38 }, mine = { y = 0.55, h = 0.38 }, store = { y = 0.08, h = 0.84 } },
+		rows = { their = { y = 0.012, h = 0.476 }, mine = { y = 0.512, h = 0.476 }, store = { y = 0.012, h = 0.976 } },
 		-- the count label on a store, as shares of that store (not wider than the store: the board frame clips what overhangs it)
 		count = { x = 0.5, y = 0.02, w = 1, h = 0.12 },
 	}

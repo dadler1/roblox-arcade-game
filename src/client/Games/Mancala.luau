@@ -4,23 +4,26 @@
 -- Each pit draws its stones instead of a number.
 
 local Shared = game.ReplicatedStorage.Shared
+local ArcadePalette = require(Shared.ArcadePalette)
 local GameCopy = require(Shared.GameCopy)
 local GameLayout = require(Shared.GameLayout)
 
 local GameArt = require(script.Parent.Parent.GameArt)
 local GameFx = require(script.Parent.Parent.GameFx)
+local TableArt = require(script.Parent.Parent.TableArt)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
 
--- Colours come from the palette (UI.Colors); the stones are image art (GameArt, sheet boards).
+-- Colours come from the arcade palette; the seeds are image art (GameArt, sheet boards) in four colours, and the pits are carved in code
+-- (TableArt.pit). Daniel, 2026-11-08: the art of the table is drawn in code.
+local P = ArcadePalette
 local COLORS = {
-	Wood = UI.Colors.Wood:Lerp(UI.Colors.White, 0.35),
-	Mine = UI.Colors.Good,
-	Theirs = UI.Colors.Blue,
-	PebbleNames = { "pebbleCoral", "pebbleSun", "pebbleCyan", "pebbleLime", "pebbleMagenta", "pebblePurple" },
-	Last = UI.Colors.Accent,
-	Draw = UI.Colors.White,
-	Capture = UI.Colors.Primary,
+	Mine = P.Lime,
+	Theirs = P.Cyan,
+	PebbleNames = { "pebbleCyan", "pebbleLime", "pebbleSun", "pebbleMagenta" },
+	Last = P.Sun,
+	Draw = P.Paper,
+	Capture = P.Orange,
 }
 local PEBBLE = "boards"
 
@@ -38,7 +41,7 @@ local function layoutStones(holder: GuiObject, pool: { ImageLabel }, count: numb
 				stone = GameArt.sprite(holder, PEBBLE, COLORS.PebbleNames[(n * 7) % #COLORS.PebbleNames + 1], {
 					Name = "Stone",
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					ZIndex = 3,
+					ZIndex = 5,
 				})
 				UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = stone })
 				pool[n] = stone
@@ -64,6 +67,7 @@ return {
 		local theirPits = if you == 1 then { 13, 12, 11, 10, 9, 8 } else { 6, 5, 4, 3, 2, 1 }
 		local myStore, theirStore = if you == 1 then 7 else 14, if you == 1 then 14 else 7
 
+		-- the board is the shell's Play rectangle: the table gives it the shape (2:1 on a tablet held sideways, 1.4 upright)
 		local area = UI.make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -71,20 +75,21 @@ return {
 			BackgroundTransparency = 1,
 			Parent = shell.body,
 		})
-		UI.make("UIAspectRatioConstraint", { AspectRatio = 1.8, Parent = area })
+		local boardW, boardH = shell.layout.board.w, shell.layout.board.h
+		UI.make("UIAspectRatioConstraint", { AspectRatio = boardW / boardH, Parent = area })
 
-		-- No captions around the board: the plates' glow shows whose turn it is, and
-		-- the colours tell the sides apart.
+		-- No captions around the board: the Sun rim of the pits you can play shows whose turn it is, and the colours tell the sides
+		-- apart. The board is Brown wood (the table's bevel is drawn over it by the shell).
 		local board = UI.make("Frame", {
 			Name = "Board",
 			Position = UDim2.fromScale(0, 0),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
+			BackgroundColor3 = P.Brown,
+			BorderSizePixel = 0,
 			ClipsDescendants = true,
 			Parent = area,
-		}, { UI.corner(20) })
+		})
 		board:SetAttribute("IntendedOverlap", GameLayout.Reasons.board)
-		GameArt.sprite(board, "boards", "tileLight", { Name = "Grain", Size = UDim2.fromScale(1, 1), ImageColor3 = COLORS.Wood, ZIndex = 1 })
 		-- Each side tinted in its owner's color; the side whose turn it is glows. The columns are GameLayout.mancalaColumns: a store at
 		-- each end and six pits between, all at least 44 px wide on the narrowest board.
 		local cols = GameLayout.mancalaColumns()
@@ -96,23 +101,27 @@ return {
 			Position = UDim2.fromScale(tintX, 0.02),
 			BackgroundColor3 = COLORS.Theirs,
 			BackgroundTransparency = 0.75,
+			BorderSizePixel = 0,
 			ZIndex = 1,
 			Parent = board,
-		}, { UI.corner(16) })
+		})
 		local myTint = UI.make("Frame", {
 			Size = UDim2.new(tintW, 0, 0.47, 0),
 			Position = UDim2.fromScale(tintX, 0.51),
 			BackgroundColor3 = COLORS.Mine,
 			BackgroundTransparency = 0.75,
+			BorderSizePixel = 0,
 			ZIndex = 1,
 			Parent = board,
-		}, { UI.corner(16) })
+		})
 
 		local cells: { [number]: TextButton } = {}
+		local carved: { [number]: any } = {}
 		local stonePools: { [number]: { ImageLabel } } = {}
 		local aspects: { [number]: number } = {}
 
-		local function cell(i: number, pos: UDim2, size: UDim2, aspect: number): TextButton
+		-- A carved pit: a button with the pit cut into it (TableArt.pit) and a pile of seeds laid over it.
+		local function cell(i: number, pos: UDim2, size: UDim2, aspect: number, tint: Color3?): TextButton
 			local b = UI.make("TextButton", {
 				Name = "Pit" .. i,
 				Position = pos,
@@ -122,11 +131,8 @@ return {
 				AutoButtonColor = false,
 				ZIndex = 2,
 				Parent = board,
-			}, { UI.corner(999) })
-			GameArt.nine(b, "pit", { Name = "Hole", Size = UDim2.fromScale(1, 1), scale = 0.8, ZIndex = 1 })
-			local stroke = UI.stroke(UI.Colors.Accent, 3)
-			stroke.Transparency = 1
-			stroke.Parent = b
+			})
+			carved[i] = TableArt.pit(b, math.floor(size.X.Scale * boardW + 0.5), math.floor(size.Y.Scale * boardH + 0.5), tint, 1)
 			cells[i] = b
 			stonePools[i] = {}
 			aspects[i] = aspect
@@ -134,7 +140,7 @@ return {
 		end
 
 		-- Six pits between the two stores, wide enough to tap (44 px) on a phone in portrait. A stone layout's aspect is height / width.
-		local boardAspect = 1.8 -- the board's width / height (the UIAspectRatioConstraint on `area`)
+		local boardAspect = boardW / boardH -- the board's width / height
 		local pitAspect = rows.their.h / (cols.pit * boardAspect)
 		local storeAspect = rows.store.h / (cols.store * boardAspect)
 		for n = 1, 6 do
@@ -148,28 +154,24 @@ return {
 				end
 			end)
 		end
-		cell(theirStore, UDim2.fromScale(cols.leftStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h), storeAspect)
-		cell(myStore, UDim2.fromScale(cols.rightStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h), storeAspect)
-		for _, i in { 7, 14 } do
-			(cells[i]:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 18)
-		end -- Stores are tinted like their side
-		(cells[myStore]:FindFirstChild("Hole") :: ImageLabel).ImageColor3 = UI.Colors.White:Lerp(COLORS.Mine, 0.35);
-		(cells[theirStore]:FindFirstChild("Hole") :: ImageLabel).ImageColor3 = UI.Colors.White:Lerp(COLORS.Theirs, 0.35)
+		-- Stores are tinted like their side
+		cell(theirStore, UDim2.fromScale(cols.leftStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h), storeAspect, COLORS.Theirs)
+		cell(myStore, UDim2.fromScale(cols.rightStoreX, rows.store.y), UDim2.fromScale(cols.store, rows.store.h), storeAspect, COLORS.Mine)
 
-		-- Turn banner across the middle of the board
+		-- The result across the middle of the board when the game ends (it lies over the rows of pits for that moment)
 		local banner = UI.label({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.36, 0.085), -- fits the gap between the two rows of pits
-			BackgroundTransparency = 0.1,
-			BackgroundColor3 = UI.Colors.Ink,
+			Size = UDim2.fromScale(0.36, 0.14),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = P.Void,
 			Text = "",
 			ZIndex = 6,
 			MinTextSize = 16,
 			MaxTextSize = 26,
 			Parent = board,
 		})
-		UI.corner(999).Parent = banner
+		banner:SetAttribute("IntendedOverlap", "the final score over the board for a moment")
 
 		local function centerOf(i: number): UDim2
 			local b = cells[i]
@@ -269,9 +271,7 @@ return {
 			for i, b in cells do
 				local playable = myTurn and table.find(myPits, i) ~= nil and pits[i] > 0
 				b.Active = playable
-				local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-				stroke.Color = if playable then UI.Colors.Accent else COLORS.Last
-				stroke.Transparency = if playable or i == data.view.last then 0 else 1
+				carved[i].setRim(playable or i == data.view.last)
 			end
 			if ended then
 				local mine, theirs = pits[myStore], pits[theirStore]
