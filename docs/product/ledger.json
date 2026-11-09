@@ -1058,7 +1058,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Menus, Quests, Gift and Aura Battles use one window title and frame style, and Done, Leave, Back and Again buttons are one chunky button family (including the venue Results card) with a lit face centred on the button",
@@ -1074,7 +1074,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T4 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high)."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T4 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). 2026-11-08: built in ad47b2e (+ hand-off 34a6f72); code review READY (0 Blocker, 0 Major, 3 Minor; docs/reviews/ui-window-family-code.md; 24 of 24 mutations killed). Not done (Backlog): Wheels plate not on UI.window; Quests and Aura Battles layouts not re-flowed to the mockup; flame glyph still used for a Quests goal and AuraChip; gift and lock emoji remain in Gift and Quests captions; BagelBites draws as pizza and Slush and Cola share cup. Waits for the verifier (Studio: lit face centre measured, overlap audit, compare with the mockup)."
     },
     {
       "id": "R-0038",
