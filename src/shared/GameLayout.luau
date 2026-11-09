@@ -93,6 +93,7 @@ local C = {
 		card = { short = { w = 550, h = 307 }, narrow = { w = 385, h = 340 }, wide = { w = 560, h = 320 } },
 		pad = 12,
 		game = 18,
+		header = 44, -- the window family's title row (the lime tab and the red X); replaces the game line when `opts.header` is set
 		gap = 2,
 		title = 32,
 		detailLine = 22,
@@ -106,9 +107,9 @@ local C = {
 		meterCount = 48,
 		meterCountH = 24,
 		buttonH = 48,
-		againW = 200,
-		leaveW = 140,
-		doneW = 200,
+		againW = 170, -- Again, Leave and Done are one size (the window family's chunky buttons)
+		leaveW = 170,
+		doneW = 170,
 		buttonGap = 16,
 		spacerMin = 4,
 		stubMin = 200,
@@ -1013,7 +1014,8 @@ local function valueWidth(text: string, size: number): number
 end
 
 -- The Results card for any gain. `opts`: gain (tickets, default 0), noteLines (0 to 2), best (a best-score line),
--- replay (Again and Leave instead of Done), detailLines (1 or 2; default the worst the brief sized the card for).
+-- replay (Again and Leave instead of Done), detailLines (1 or 2; default the worst the brief sized the card for), header (the window
+-- family's title row, 44 px, in place of the game line: the lime tab with the game's name and the red X; client/Results).
 -- Returns { mode, card, content, rects, by, stub = {w, size, text}, spacer, fits, hud }.
 function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local opts = optsIn or {}
@@ -1031,8 +1033,13 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local detailLines = clamp(opts.detailLines or K.detailLines[mode], 1, 2)
 	local noteLines = clamp(opts.noteLines or 0, 0, 2)
 	local cursor = cy
-	put(list, "Game", "ResultsCard", cx, cursor, cw, K.game, "text")
-	cursor += K.game + K.gap
+	if opts.header then
+		put(list, "Header", "ResultsCard", cx, cursor, cw, K.header, nil)
+		cursor += K.header + K.gap
+	else
+		put(list, "Game", "ResultsCard", cx, cursor, cw, K.game, "text")
+		cursor += K.game + K.gap
+	end
 	put(list, "Title", "ResultsCard", cx, cursor, cw, K.title, "text")
 	cursor += K.title + K.gap
 	put(list, "Detail", "ResultsCard", cx, cursor, cw, detailLines * K.detailLine, "text")
@@ -1068,7 +1075,7 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		local total = K.againW + K.buttonGap + K.leaveW
 		local bx = cx + (cw - total) / 2
 		put(list, "Again", "Buttons", bx, buttonsY, K.againW, K.buttonH, "button", nil, { role = "primary" })
-		put(list, "Leave", "Buttons", bx + K.againW + K.buttonGap, buttonsY, K.leaveW, K.buttonH, "button", nil, { role = "quiet" })
+		put(list, "Leave", "Buttons", bx + K.againW + K.buttonGap, buttonsY, K.leaveW, K.buttonH, "button", nil, { role = "secondary" })
 	else
 		put(list, "Done", "Buttons", cx + (cw - K.doneW) / 2, buttonsY, K.doneW, K.buttonH, "button", nil, { role = "primary" })
 	end

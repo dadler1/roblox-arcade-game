@@ -1216,9 +1216,9 @@ local function runSpin(host: any, result: any)
 		return if mode == "narrow" then UDim2.new(1, 0, 0, tap) else UDim2.new(share, -WheelLayout.Gap / 2, 1, 0)
 	end
 	local doneButton = UI.chunkyButton(buttons, {
-		role = "quiet",
+		role = "primary",
 		text = "Done",
-		size = wide(0.4),
+		size = wide(0.5),
 		onClick = function()
 			host.close()
 		end,
@@ -1226,14 +1226,14 @@ local function runSpin(host: any, result: any)
 	doneButton.Name = "Done"
 	doneButton.LayoutOrder = if mode == "narrow" then 2 else 1
 	local backButton = UI.chunkyButton(buttons, {
-		role = "primary",
+		role = "secondary",
 		text = "Wheels",
-		size = wide(0.6),
+		icon = "left", -- the drawn arrow, in the button's own centred icon-plus-words group
+		size = wide(0.5),
 		onClick = function()
 			host.openWheels()
 		end,
 	})
-	withIcon(backButton, "back", UI.Colors.OnAccent, 18)
 	backButton.Name = "BackToWheels"
 	backButton.LayoutOrder = if mode == "narrow" then 1 else 2
 	-- Armed after a moment, so the tap that started the spin cannot dismiss the prize.

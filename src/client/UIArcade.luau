@@ -25,11 +25,7 @@ return function(UI)
 	local Arcade = {}
 
 	local function setIconColor(icon: any, color: Color3)
-		if icon:IsA("ImageLabel") then
-			icon.ImageColor3 = color
-		else
-			icon.TextColor3 = color
-		end
+		UI.tintIcon(icon, color)
 	end
 
 	-- A stepped transparency sequence: `dashes` opaque stretches with gaps between.
@@ -337,11 +333,7 @@ return function(UI)
 		button.BackgroundTransparency = if enabled then 0 else 0.4
 		local icon = button:FindFirstChild("Icon")
 		if icon then
-			if icon:IsA("ImageLabel") then
-				icon.ImageTransparency = if enabled then 0 else 0.5
-			else
-				icon.TextTransparency = if enabled then 0 else 0.5
-			end
+			UI.fadeIcon(icon, if enabled then 0 else 0.5)
 		end
 	end
 

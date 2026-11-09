@@ -111,11 +111,7 @@ function Perks.token(kind: string, size: number, dim: boolean?): GuiObject
 	local icon = UI.icon(def.icon, iconSize)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
-	if icon:IsA("TextLabel") then
-		icon.TextTransparency = fade
-	else
-		icon.ImageTransparency = fade
-	end
+	UI.fadeIcon(icon, fade)
 	icon.Parent = disc
 	return disc
 end

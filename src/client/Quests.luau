@@ -11,9 +11,9 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
-local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local Doors = require(script.Parent.Doors)
 local Gift = require(script.Parent.Gift)
 local Pointer = require(script.Parent.Pointer)
@@ -60,29 +60,80 @@ local function tween(object: Instance, seconds: number, props: { [string]: any }
 	TweenService:Create(object, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
 end
 
+-- A reward readout: the drawn ticket and the number ("3"), or once it is paid a drawn tick and "+3" (no emoji, no text glyph). It takes
+-- the rectangle a label would (AnchorPoint, Position, Size) and puts the icon and the number side by side against its right edge (or
+-- its left with `alignLeft`). Returns the holder and the number label.
+local function rewardLabel(parent: Instance, props: { [string]: any }, reward: number, done: boolean, textSize: number, alignLeft: boolean?)
+	local holder = UI.make("Frame", {
+		Name = "Reward",
+		AnchorPoint = props.AnchorPoint,
+		Position = props.Position,
+		Size = props.Size,
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = if alignLeft then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = holder,
+	})
+	local color = if done then UI.Colors.Good else UI.Colors.Accent
+	local icon
+	if done then
+		icon = DrawnIcons.draw(nil, "tick", textSize, color, { outline = UI.Colors.Outline })
+	else
+		icon = DrawnIcons.draw(nil, "ticket", textSize, color)
+	end
+	icon.LayoutOrder = if done then 2 else 1
+	icon.Parent = holder
+	local number = UI.make("TextLabel", {
+		Name = "Number",
+		LayoutOrder = if done then 1 else 2,
+		Size = UDim2.fromOffset(0, textSize + 4),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = if done then ("+%d"):format(reward) else tostring(reward),
+		TextSize = math.max(textSize, Config.UIKit.MinText),
+		TextColor3 = color,
+		Parent = holder,
+	})
+	return holder, number
+end
+
 -- A row of round pips; `set(n)` fills the first n.
 local function makePips(parent: Instance, count: number, size: number, gap: number): { frame: Frame, set: (number) -> () }
 	local frame = UI.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(count * size + (count - 1) * gap, size), Parent = parent })
 	UI.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, gap), Parent = frame })
 	local dots = {}
 	for i = 1, count do
-		local dot = UI.make("TextLabel", {
+		local dot = UI.make("Frame", {
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(size, size),
 			BackgroundColor3 = UI.Colors.Panel,
-			Text = "",
-			Font = UI.Font,
-			TextSize = math.max(size - 6, 8),
-			TextColor3 = UI.Colors.OnAccent,
 			Parent = frame,
 		}, { UI.corner(999), UI.stroke(UI.Colors.Muted, 2) })
+		if size >= 16 then
+			-- a drawn tick (not a typed one), shown on a filled pip
+			local tick = DrawnIcons.draw(dot, "tick", math.floor(size * 0.6 + 0.5), UI.Colors.OnGood)
+			tick.Name = "Tick"
+			tick.AnchorPoint = Vector2.new(0.5, 0.5)
+			tick.Position = UDim2.fromScale(0.5, 0.5)
+			tick.Visible = false
+		end
 		dots[i] = dot
 	end
 	local function set(filled: number)
 		for i, dot in dots do
 			local on = i <= filled
 			dot.BackgroundColor3 = if on then UI.Colors.Good else UI.Colors.Panel
-			dot.Text = if on and size >= 16 then "✓" else ""
+			local tick = dot:FindFirstChild("Tick")
+			if tick then
+				tick.Visible = on
+			end
 			dot:FindFirstChildOfClass("UIStroke").Color = if on then UI.Colors.Good else UI.Colors.Muted
 		end
 	end
@@ -217,19 +268,17 @@ local function iconTile(parent: Instance, name: string, size: number, check: boo
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Parent = tile
 	if check then
-		local badge = UI.label({
+		local badge = UI.make("Frame", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 6, 0, -6),
 			Size = UDim2.fromOffset(22, 22),
-			BackgroundTransparency = 0,
 			BackgroundColor3 = UI.Colors.Good,
-			Text = "✓",
-			TextColor3 = UI.Colors.OnAccent,
-			MinTextSize = 16,
-			MaxTextSize = 16,
+			ZIndex = 3,
 			Parent = tile,
 		})
-		badge.ZIndex = 3
+		local mark = DrawnIcons.draw(badge, "tick", 14, UI.Colors.OnGood)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
 		badge:SetAttribute("IntendedOverlap", "done check badge on the corner of the icon tile, over the edge of its glyph")
 	end
 	return tile
@@ -392,12 +441,18 @@ local function showAllDone()
 		for _, slot in view.slots do
 			total += slot.reward
 		end
-		UI.label({
-			Position = UDim2.fromOffset(0, 86),
-			Size = UDim2.new(1, 0, 0, 24),
-			Text = ("🎟 +%d from goals"):format(total),
-			MaxTextSize = 20,
-			Parent = frame,
+		local fromGoals = rewardLabel(frame, { Position = UDim2.fromOffset(0, 86), Size = UDim2.new(1, 0, 0, 24) }, total, false, 20, true)
+		fromGoals.Name = "FromGoals"
+		UI.make("TextLabel", {
+			LayoutOrder = 3,
+			Size = UDim2.fromOffset(0, 24),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = "from goals",
+			TextSize = 20,
+			TextColor3 = UI.Colors.Text,
+			Parent = fromGoals,
 		})
 		UI.label({
 			Position = UDim2.fromOffset(0, 112),
@@ -409,11 +464,11 @@ local function showAllDone()
 			Parent = frame,
 		})
 		UI.chunkyButton(frame, {
-			role = "quiet",
+			role = "primary",
 			text = "Done",
 			anchorPoint = Vector2.new(1, 0),
 			position = UDim2.fromScale(1, 0),
-			size = UDim2.fromOffset(80, 44),
+			size = UDim2.fromOffset(96, 44),
 			maxTextSize = 20,
 			onClick = function()
 				frame:Destroy()
@@ -588,7 +643,7 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	local swapAvailable = swapMode and not slot.done
 	local showAvailable = not swapMode and not slot.done
 	local hasAction = swapAvailable or showAvailable
-	local actionWidth = if swapAvailable then 72 elseif showAvailable then 44 else 0
+	local actionWidth = if swapAvailable then 72 elseif showAvailable then Config.MenuLayout.QuestGoWidth else 0
 	local rewardWidth = Config.MenuLayout.QuestRewardColumn -- the reward and the status ("Done!", "1 / 2") are separate columns with a gap between
 	local statusGap = Config.MenuLayout.QuestStatusGap
 	local textLeft = tileSize + 8
@@ -638,26 +693,22 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 			Parent = textBlock,
 		})
 	end
-	UI.label({
+	rewardLabel(row, {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -(actionWidth + (if hasAction then 8 else 0)), 0.5, 0),
 		Size = UDim2.fromOffset(rewardWidth, 30),
-		Text = if slot.done then ("+%d ✓"):format(slot.reward) else ("🎟 %d"):format(slot.reward),
-		TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Accent,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		MaxTextSize = 20,
-		Parent = row,
-	})
+	}, slot.reward, slot.done, 20)
 	if swapMode and slot.done then
 		row.BackgroundTransparency = 0.5
 	end
 	if showAvailable then
 		UI.chunkyButton(row, {
 			role = "secondary",
-			text = "▶",
+			icon = "play", -- the drawn pointer and the word: "Go" (a labelled button, not a bare triangle)
+			text = "Go",
 			anchorPoint = Vector2.new(1, 0.5),
 			position = UDim2.fromScale(1, 0.5),
-			size = UDim2.fromOffset(44, 44),
+			size = UDim2.fromOffset(Config.MenuLayout.QuestGoWidth, 44),
 			maxTextSize = 20,
 			onClick = function()
 				showMe(slot)
@@ -730,16 +781,13 @@ local function weeklyCard(parent: Instance, height: number)
 	local pips = makePips(cardFrame, weekly.target, 28, 12)
 	pips.frame.Position = UDim2.fromOffset(0, 50)
 	pips.set(if weekly.paidThisWeek then weekly.target else weekly.days)
-	UI.label({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 48),
-		Size = UDim2.fromOffset(80, 32),
-		Text = if weekly.paidThisWeek then ("+%d ✓"):format(weekly.reward) else ("🎟 %d"):format(weekly.reward),
-		TextColor3 = if weekly.paidThisWeek then UI.Colors.Good else UI.Colors.Accent,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		MaxTextSize = 26,
-		Parent = cardFrame,
-	})
+	rewardLabel(
+		cardFrame,
+		{ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 48), Size = UDim2.fromOffset(80, 32) },
+		weekly.reward,
+		weekly.paidThisWeek,
+		26
+	)
 	UI.label({
 		Position = UDim2.new(0, 0, 1, -18),
 		AnchorPoint = Vector2.new(0, 0),
@@ -755,8 +803,9 @@ end
 
 local function swapFooter(parent: Instance, compact: boolean)
 	local button = UI.chunkyButton(parent, {
-		role = if swapMode then "quiet" else "secondary",
-		text = if swapMode then "Cancel" else if view.swapUsed then "🔄 Swap used" else "🔄 Swap a goal",
+		role = "secondary",
+		icon = if swapMode then "cross" else "swap",
+		text = if swapMode then "Cancel" else if view.swapUsed then "Swap used" else "Swap a goal",
 		size = UDim2.new(1, 0, 0, 44),
 		maxTextSize = 20,
 		onClick = function()
@@ -802,10 +851,13 @@ local function drawBoard(gui: SurfaceGui)
 		child:Destroy()
 	end
 	local back = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Panel, BorderSizePixel = 0, Parent = gui })
+	local boardStar = UI.icon("star", 56)
+	boardStar.Position = UDim2.fromOffset(20, 28)
+	boardStar.Parent = back
 	UI.label({
-		Position = UDim2.fromOffset(20, 20),
-		Size = UDim2.fromOffset(440, 72),
-		Text = "⭐ YOUR GOALS",
+		Position = UDim2.fromOffset(88, 20),
+		Size = UDim2.fromOffset(372, 72),
+		Text = "YOUR GOALS",
 		TextColor3 = UI.Colors.Accent,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		MaxTextSize = 60,
@@ -817,7 +869,7 @@ local function drawBoard(gui: SurfaceGui)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromOffset(780, 28),
 			Size = UDim2.fromOffset(300, 56),
-			Text = "All done today! ✓",
+			Text = "All done today!",
 			TextColor3 = UI.Colors.Good,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			MaxTextSize = 40,
@@ -876,16 +928,13 @@ local function drawBoard(gui: SurfaceGui)
 				MaxTextSize = 40,
 				Parent = row,
 			})
-			UI.label({
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -16, 0.5, 0),
-				Size = UDim2.fromOffset(150, 64),
-				Text = if slot.done then ("+%d ✓"):format(slot.reward) else ("🎟 %d"):format(slot.reward),
-				TextColor3 = if slot.done then UI.Colors.Good else UI.Colors.Accent,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				MaxTextSize = 48,
-				Parent = row,
-			})
+			rewardLabel(
+				row,
+				{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(150, 64) },
+				slot.reward,
+				slot.done,
+				48
+			)
 		end
 	end
 	if not unlocked then
@@ -911,16 +960,13 @@ local function drawBoard(gui: SurfaceGui)
 		local pips = makePips(back, view.weekly.target, 48, 12)
 		pips.frame.Position = UDim2.fromOffset(270, 502)
 		pips.set(if view.weekly.paidThisWeek then view.weekly.target else view.weekly.days)
-		UI.label({
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromOffset(780, 492),
-			Size = UDim2.fromOffset(190, 64),
-			Text = if view.weekly.paidThisWeek then ("+%d ✓"):format(view.weekly.reward) else ("🎟 %d"):format(view.weekly.reward),
-			TextColor3 = if view.weekly.paidThisWeek then UI.Colors.Good else UI.Colors.Accent,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			MaxTextSize = 48,
-			Parent = back,
-		})
+		rewardLabel(
+			back,
+			{ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(780, 492), Size = UDim2.fromOffset(190, 64) },
+			view.weekly.reward,
+			view.weekly.paidThisWeek,
+			48
+		)
 	end
 end
 
@@ -1053,10 +1099,9 @@ renderPanel = function()
 		weeklyCard(cardHolder, if big then 140 else 120)
 		swapFooter(column, false)
 	end
-	local title = panel:FindFirstChild("Title")
+	local title = panel:FindFirstChild("Title", true)
 	if title then
-		title.Text = if view.allDone then "All done today! ✓" else "Daily goals"
-		title.TextColor3 = if view.allDone then UI.Colors.Good else UI.Colors.Accent
+		title.Text = if view.allDone then "All done today!" else "Daily goals"
 	end
 end
 
@@ -1070,20 +1115,10 @@ openPanel = function()
 	swapping = nil
 	loadToken = os.clock()
 	goalsButton.setBadge(nil)
-	local frame = UI.panel(panelGui, "QuestPanel", Q.PanelMax)
+	-- The one window (UI.window): the tilted title tab in gold, the red Close, the body 52 px under the top.
+	local frame, bodyFrame, title = UI.window(panelGui, "QuestPanel", Q.PanelMax, { color = UI.windowColor("Quests"), onClose = closePanel })
+	title.Text = "Daily goals"
 	panel = frame
-	local title = UI.label({
-		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 36),
-		Text = "Daily goals",
-		TextColor3 = UI.Colors.Accent,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 34,
-		Parent = frame,
-	})
-	title.Name = "Title"
-	UI.closeButton(frame, { inset = 0, onClick = closePanel })
-	local bodyFrame =
-		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = frame })
 	panelBody = bodyFrame
 	Sfx.play("BrickPop", 0.4)
 	Net.event("QuestRequest"):FireServer() -- today's goals, even if a new day began while the server was up

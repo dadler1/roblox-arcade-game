@@ -22,6 +22,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local AuraRules = require(Shared.AuraRules)
 local CloseLayout = require(Shared.CloseLayout)
+local CameraModeCopy = require(Shared.CameraModeCopy)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
@@ -247,7 +248,7 @@ local function showIncoming(msg: any)
 			end,
 		},
 		{
-			role = "quiet",
+			role = "secondary",
 			text = "No thanks",
 			onClick = decline,
 		},
@@ -268,7 +269,7 @@ local function showOutgoing(msg: any)
 	end
 	buttonRow(frame, {
 		{
-			role = "quiet",
+			role = "secondary",
 			text = "Cancel",
 			onClick = cancel,
 		},
@@ -360,7 +361,7 @@ local function showPanel(msg: any)
 	})
 	if msg.canReport then
 		UI.chunkyButton(frame, {
-			role = "quiet",
+			role = "secondary",
 			text = "Report",
 			anchorPoint = Vector2.new(1, 0),
 			position = UDim2.fromScale(0.74, 0),
@@ -518,11 +519,11 @@ local function showOver(msg: any)
 			end,
 		})
 	end
-	table.insert(specs, { role = if msg.canRematch then "quiet" else "primary", text = "Done", onClick = clearCard })
+	table.insert(specs, { role = if msg.canRematch then "secondary" else "primary", text = "Done", onClick = clearCard })
 	if msg.canReport then
 		-- in the button row, not in the card's top corner: that corner is the X's
 		table.insert(specs, {
-			role = "quiet",
+			role = "secondary",
 			text = "Report",
 			onClick = function()
 				Mog.openReport(opponent.id)
@@ -586,7 +587,7 @@ function Mog.openReport(userId: number)
 		end,
 	}).ZIndex = 5
 	UI.chunkyButton(frame, {
-		role = "quiet",
+		role = "secondary",
 		text = "Cancel",
 		anchorPoint = Vector2.new(0.5, 1),
 		position = UDim2.new(0.5, 0, 1, 0),
@@ -706,30 +707,23 @@ end
 
 buildMenu = function()
 	clear(menu)
-	local frame = UI.panel(gui, "MogMenu", Vector2.new(480, 560))
-	menu = frame
-	UI.label({
-		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 36),
-		Text = "Aura Battles",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 30,
-		Parent = frame,
-	})
-	UI.closeButton(frame, {
-		inset = 0,
-		onClick = function()
+	-- The one window (UI.window): the tilted title tab in purple, the red Close, the body 52 px under the top.
+	local frame, body, heading = UI.window(gui, "MogMenu", Vector2.new(480, 560), {
+		color = UI.windowColor("Aura"),
+		onClose = function()
 			Mog.closeMenu()
 		end,
 	})
+	heading.Text = "Aura Battles"
+	menu = frame
 	local list = UI.make("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 52), -- 8 px under the X
-		Size = UDim2.new(1, 0, 1, -52),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
-		Parent = frame,
+		Parent = body,
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 
@@ -771,21 +765,21 @@ buildMenu = function()
 	end
 
 	-- The camera for the cutscene: Auto follows Reduced Motion; this lasts for the session.
-	section(list, "Battle camera", 4)
+	section(list, CameraModeCopy.Section, 4)
 	local chosenMode = CameraDirector.getChosenMode()
 	local cameraRow = row(list, 5)
 	UI.chunkyButton(cameraRow, {
 		role = "secondary",
-		text = if chosenMode then chosenMode else ("Auto (" .. CameraDirector.getMode() .. ")"),
+		text = CameraModeCopy.label(chosenMode), -- Auto, Cinematic, Still shots or My camera (the modes are Full, Calm and Off)
 		size = UDim2.fromScale(1, 1),
 		onClick = function()
-			CameraDirector.setMode(if chosenMode == nil then "Full" elseif chosenMode == "Full" then "Calm" elseif chosenMode == "Calm" then "Off" else nil)
+			CameraDirector.setMode(CameraModeCopy.nextMode(chosenMode))
 			buildMenu()
 		end,
 	})
 	UI.label({
 		Size = UDim2.new(1, 0, 0, 56),
-		Text = "Full moves the camera. Calm cuts between still shots. Off keeps your own camera. Resets when you rejoin.",
+		Text = CameraModeCopy.Hint,
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		TextColor3 = UI.Colors.Muted,

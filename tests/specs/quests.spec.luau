@@ -517,9 +517,9 @@ return function(t)
 		local to = from and source:find("\nend\n", from, true)
 		local body = if from and to then source:sub(from, to) else ""
 		t.check("iconTile is there", body ~= "")
-		t.check("the done check badge is a variable that can be marked", body:find("local badge = UI.label({", 1, true) ~= nil)
+		t.check("the done check badge is a variable that can be marked", body:find('local badge = UI.make("Frame", {', 1, true) ~= nil)
 		local reason = body:match('badge:SetAttribute%("IntendedOverlap", "([^"]*)"%)')
 		t.check("the done check badge declares IntendedOverlap with a reason", reason ~= nil and #reason > 12)
-		t.check("the badge stays above the glyph (ZIndex 3)", body:find("badge.ZIndex = 3", 1, true) ~= nil)
+		t.check("the badge stays above the glyph (ZIndex 3)", body:find("ZIndex = 3,", 1, true) ~= nil)
 	end
 end

@@ -18,6 +18,7 @@ local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
 local Snacks = require(Shared.Snacks)
 local StyleMenuLayout = require(Shared.StyleMenuLayout)
+local WindowLayout = require(Shared.WindowLayout)
 local State = require(script.Parent.State)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local UI = require(script.Parent.UI)
@@ -51,9 +52,15 @@ function Menus.close()
 	end
 end
 
--- `opts.titleInset` moves the tab right and `opts.bodyTop` sets where the body starts (the Style window shares its title row with the
--- category rail on a short screen).
-local function window(title: string, maxSize: Vector2, trim: Color3?, opts: { titleInset: number?, bodyTop: number? }?): (Frame, Frame, TextLabel)
+-- Every window here is UI.window (the one window family: Menus, Quests, Gift, Aura Battles, Results). `opts.titleInset` moves the tab
+-- right and `opts.bodyTop` sets where the body starts (the Style window shares its title row with the category rail on a short
+-- screen); `opts.rightReserve` is the width of anything beside Close in the title row.
+local function window(
+	title: string,
+	maxSize: Vector2,
+	trim: Color3?,
+	opts: { titleInset: number?, bodyTop: number?, rightReserve: number? }?
+): (Frame, Frame, TextLabel)
 	-- A new window replaces the open one even while a wheel is turning (a door pressed mid-spin must not stack two panels); the
 	-- spin notices its window is gone and stops (WheelMenu), the prize is already in the inventory.
 	if open then
@@ -61,47 +68,16 @@ local function window(title: string, maxSize: Vector2, trim: Color3?, opts: { ti
 		open = nil
 		busySpinning = false
 	end
-	-- The window's top row (docs/ui/references: the title is an object): a tilted tab in the window's own colour with the name in
-	-- big outlined type, and a red round Close at the other end; the body sits under them.
-	local color = trim or UI.Colors.Chrome
-	local panel, content = UI.cabinetPanel(gui, title, maxSize, { trim = color })
-	open = panel
-	local tab = UI.make("Frame", {
-		Name = "TitleTab",
-		Position = UDim2.fromOffset(2 + (opts and opts.titleInset or 0), 4),
-		Size = UDim2.fromOffset(0, 38),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = UI.Colors.White,
-		Rotation = -2,
-		Parent = content,
-	}, {
-		UI.corner(12),
-		UI.stroke(UI.Colors.Outline, 3),
-		UI.make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }),
-		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(UI.Colors.White, 0.2), color:Lerp(UI.Colors.Ink, 0.25)) }),
-	})
-	local heading = UI.make("TextLabel", {
-		Name = "Title",
-		Size = UDim2.fromOffset(0, 38),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		Font = UI.Font,
-		Text = title,
-		TextSize = 26,
-		TextColor3 = UI.Colors.White,
-		Parent = tab,
-	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
-	UI.closeButton(content, {
-		inset = 0, -- the content already sits 12 px inside the panel
-		onClick = function()
+	local panel, body, heading = UI.window(gui, title, maxSize, {
+		color = trim or UI.Colors.Chrome,
+		titleInset = opts and opts.titleInset,
+		bodyTop = opts and opts.bodyTop,
+		rightReserve = opts and opts.rightReserve,
+		onClose = function()
 			Menus.close()
 		end,
 	})
-	local bodyTop = opts and opts.bodyTop or 52
-	local body = UI.make(
-		"Frame",
-		{ Name = "Body", Position = UDim2.fromOffset(0, bodyTop), Size = UDim2.new(1, 0, 1, -bodyTop), BackgroundTransparency = 1, Parent = content }
-	)
+	open = panel
 	return panel, body, heading
 end
 
@@ -244,19 +220,19 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 	local screen = gui.AbsoluteSize
 	local short = screen.Y < 500
 	local FOOTER = if short then 50 else 104
-	-- A quiet Back button at the left of the title row.
+	-- A Back button (the secondary chunky button, a drawn arrow and the word) at the left of the title row; the title tab moves
+	-- right of it (the family's tab is the same one, pushed by `titleInset`).
 	local backWidth, tap = Config.MenuLayout.BackWidth, Config.UIKit.MinTap
-	title.Position = UDim2.fromOffset(backWidth + 4, (tap - 36) / 2)
-	title.Size = UDim2.new(1, -(backWidth + 4 + tap + 6), 0, 36)
-	UI.button({
-		Name = "Back",
-		Size = UDim2.fromOffset(backWidth, tap),
-		Text = "‹ Back",
-		BackgroundColor3 = UI.Colors.Secondary,
-		TextColor3 = UI.Colors.White,
-		MaxTextSize = 20,
-		Parent = panel,
-	}, Menus.openWheels)
+	title.Parent.Position = UDim2.fromOffset(backWidth + 8, WindowLayout.TitleY)
+	UI.chunkyButton(panel:FindFirstChild("Content"), {
+		role = "secondary",
+		icon = "left",
+		text = "Back",
+		size = UDim2.fromOffset(backWidth, tap),
+		position = UDim2.fromOffset(0, 0),
+		onClick = Menus.openWheels,
+	}).Name =
+		"Back"
 	local s = UI.make("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, -FOOTER),
 		BackgroundTransparency = 1,
@@ -348,7 +324,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 			})
 			for _, item in pool[r.rarity] do
 				local owned = State.profile.inventory[item.id] == true
-				local tile = UI.itemTile(item, Config.RarityColors[r.rarity], if owned then "Owned ✓" else nil, false)
+				local tile = UI.itemTile(item, Config.RarityColors[r.rarity], if owned then "Owned" else nil, false)
 				tile.Name = item.name
 				tile.Parent = grid
 				Perks.markTile(tile, item)
@@ -389,25 +365,28 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		MaxTextSize = 16,
 		Parent = notes,
 	})
-	local spinButton = UI.button({
-		Name = "Spin",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 44),
-		Parent = footer,
-	}, function()
-		if available and State.spinnable() >= wheel.cost then
-			spin(wheel)
-		end
-	end)
+	local spinButton = UI.chunkyButton(footer, {
+		role = "primary",
+		icon = "ticket",
+		text = "Spin",
+		anchorPoint = Vector2.new(0, 1),
+		position = UDim2.fromScale(0, 1),
+		size = UDim2.new(1, 0, 0, 44),
+		onClick = function()
+			if available and State.spinnable() >= wheel.cost then
+				spin(wheel)
+			end
+		end,
+	})
+	spinButton.Name = "Spin"
 	local function refresh()
 		local need = wheel.cost - State.spinnable()
 		if not available then
 			spinButton.Text = "Coming soon"
 		elseif need > 0 then
-			spinButton.Text = ("Need %d more 🎟"):format(need)
+			spinButton.Text = ("Need %d more"):format(need) -- the drawn ticket icon sits left of the words
 		else
-			spinButton.Text = ("Spin · %d 🎟"):format(wheel.cost)
+			spinButton.Text = ("Spin %d"):format(wheel.cost)
 		end
 		setEnabled(spinButton, available and need <= 0)
 	end
@@ -829,7 +808,7 @@ function Menus.openCustomize()
 		for i, item in items do
 			local slot = Catalog.slotFor(item)
 			local equipped = slot ~= nil and State.profile.equipped[slot] == item.id
-			local pill = if equipped then "Equipped ✓" elseif not slot then "Use in Emotes" else nil
+			local pill = if equipped then "Equipped" elseif not slot then "Use in Emotes" else nil
 			local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
 			tile.LayoutOrder = i
 			tile.Parent = grid
@@ -1142,6 +1121,34 @@ function Menus.closeSnackBar()
 	snackPanel = nil
 end
 
+-- A snack's picture: its drawn kind (DrawnIcons: fries, corn, pizza, pretzel, cup) in a round tile. The two colours are the body and the
+-- filling (a snack's `icon` is the kind's name, in shared/Snacks).
+local SNACK_COLORS = {
+	RainbowSlush = { "Cyan", "Pink" },
+	fries = { "Accent", "Primary" },
+	corn = { "Accent", "Good" },
+	pizza = { "Orange", "Accent" },
+	pretzel = { "Orange", "Orange" },
+	cup = { "Primary", "White" },
+}
+
+local function snackArt(row: Instance, snack: any)
+	local tile = UI.make("Frame", {
+		Name = "Art",
+		Size = UDim2.fromOffset(Config.MenuLayout.SnackTile, Config.MenuLayout.SnackTile),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		BackgroundColor3 = UI.Colors.Panel,
+		Parent = row,
+	}, { UI.corner(Config.MenuLayout.SnackTile), UI.stroke(UI.Colors.Outline, 2) })
+	local colors = SNACK_COLORS[snack.id] or SNACK_COLORS[snack.icon] or SNACK_COLORS.cup
+	local px = Config.MenuLayout.SnackIcon
+	local art = DrawnIcons.draw(tile, snack.icon, px, UI.Colors[colors[1]], { accent = UI.Colors[colors[2]] })
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	return tile
+end
+
 function Menus.openSnackBar()
 	local panel, body = window("Snack Bar", Vector2.new(560, 600), UI.PlaceColors.Snack)
 	snackPanel = panel
@@ -1175,7 +1182,7 @@ function Menus.openSnackBar()
 			{ Size = UDim2.new(1, -8, 0, Config.MenuLayout.SnackRowHeight), BackgroundColor3 = UI.Colors.PanelLight, LayoutOrder = order, Parent = s },
 			{ UI.corner(12), UI.padding(Config.MenuLayout.SnackRowPad) }
 		)
-		UI.label({ Size = UDim2.fromScale(0.14, 1), Text = snack.icon, MaxTextSize = 36, Parent = row })
+		snackArt(row, snack)
 		UI.label({
 			Position = UDim2.fromScale(0.15, 0),
 			Size = UDim2.fromScale(0.5, 0.55),
@@ -1196,38 +1203,33 @@ function Menus.openSnackBar()
 			MinTextSize = Config.UIKit.MinText,
 			Parent = row,
 		})
-		local button = UI.button({
-			Name = "Buy" .. snack.id,
-			Position = UDim2.fromScale(1 - Config.MenuLayout.SnackBuyWidth, 0),
-			Size = UDim2.fromScale(Config.MenuLayout.SnackBuyWidth, 1),
-			Text = ("Buy · %d 🎟"):format(snack.price),
-			Parent = row,
-		}, function()
-			if State.profile.tickets < snack.price then
-				return
-			end
-			local ok, message = Net.func("BuySnack"):InvokeServer(snack.id)
-			if ok then
-				toast(("Enjoy your %s!"):format(snack.name))
-			elseif message then
-				toast(message)
-			end
-		end)
-		-- UI.button scales its text with only a maximum: a floor keeps "Buy · 12 🎟" from shrinking under the minimum text size
-		local buyText = button:FindFirstChildOfClass("UITextSizeConstraint")
-		if buyText then
-			buyText.MinTextSize = Config.UIKit.MinText
-		end
+		-- The chunky primary button: the drawn ticket, then "Buy 12" (the icon and the words are one group centred on the face).
+		local button = UI.chunkyButton(row, {
+			role = "primary",
+			icon = "ticket",
+			text = ("Buy %d"):format(snack.price),
+			position = UDim2.fromScale(1 - Config.MenuLayout.SnackBuyWidth, 0),
+			size = UDim2.fromScale(Config.MenuLayout.SnackBuyWidth, 1),
+			onClick = function()
+				if State.profile.tickets < snack.price then
+					return
+				end
+				local ok, message = Net.func("BuySnack"):InvokeServer(snack.id)
+				if ok then
+					toast(("Enjoy your %s!"):format(snack.name))
+				elseif message then
+					toast(message)
+				end
+			end,
+		})
+		button.Name = "Buy" .. snack.id
 		table.insert(rows, { button = button, price = snack.price, note = note, uses = snack.uses, kind = snack.kind } :: any)
 	end
 
 	local function refresh()
 		for _, r in rows do
 			local affordable = State.profile.tickets >= r.price
-			r.button.Active = affordable
-			r.button.AutoButtonColor = affordable
-			r.button.BackgroundColor3 = if affordable then UI.Colors.Primary else UI.Colors.PanelLight
-			r.button.TextColor3 = if affordable then UI.Colors.OnPrimary else UI.Colors.Muted
+			UI.setButtonState(r.button, if affordable then "default" else "disabled") -- 50 percent face, words and ticket
 			local base = ("%s · %d uses"):format(if (r :: any).kind == "drink" then "Drink" else "Snack", (r :: any).uses)
 			r.note.Text = if affordable then base else ("Need %d more tickets"):format(r.price - State.profile.tickets)
 			r.note.TextColor3 = if affordable then UI.Colors.Muted else UI.Colors.Bad
@@ -1287,18 +1289,18 @@ local function openGuide(guide: any)
 	textBlock(s, 6, guide.win, text, UI.BodyFont, 16)
 	textBlock(s, 7, "<b>Controls</b>  " .. guide.controls, text, UI.BodyFont, 16)
 	textBlock(s, 8, "<b>Tickets</b>  " .. guide.tickets, UI.Colors.Good, UI.BodyFont, 16)
-	UI.button({
-		Name = "Back",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(0.4, 0, 0, 40),
-		Text = "← Back",
-		BackgroundColor3 = UI.Colors.Secondary,
-		TextColor3 = UI.Colors.White,
-		Parent = body,
-	}, function()
-		Menus.openHowToPlay()
-	end)
+	UI.chunkyButton(body, {
+		role = "secondary",
+		icon = "left",
+		text = "Back",
+		anchorPoint = Vector2.new(0, 1),
+		position = UDim2.fromScale(0, 1),
+		size = UDim2.new(0.4, 0, 0, Config.UIKit.MinTap),
+		onClick = function()
+			Menus.openHowToPlay()
+		end,
+	}).Name =
+		"Back"
 end
 
 function Menus.openHowToPlay()

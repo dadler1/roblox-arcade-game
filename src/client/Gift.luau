@@ -147,6 +147,42 @@ local function layout(width: number, steps: number, narrow: boolean, compact: bo
 	return rects, bigH
 end
 
+-- A gain readout: the drawn ticket, then the words ("+5"). It takes the rectangle a label would (AnchorPoint, Position, Size), puts the
+-- icon and the number side by side against its right edge and returns the number label (its Text can change). No emoji, no glyph.
+local function gainLabel(parent: Instance, props: { [string]: any }, text: string, textSize: number): TextLabel
+	local holder = UI.make("Frame", {
+		Name = "Gain",
+		AnchorPoint = props.AnchorPoint,
+		Position = props.Position,
+		Size = props.Size,
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = holder,
+	})
+	local icon = UI.icon("ticket", textSize)
+	icon.LayoutOrder = 1
+	icon.Parent = holder
+	return UI.make("TextLabel", {
+		Name = "Number",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(0, textSize + 4),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = text,
+		TextSize = math.max(textSize, Config.UIKit.MinText),
+		TextColor3 = UI.Colors.Accent,
+		Parent = holder,
+	})
+end
+
 -- The ink mark on a stamped tile: a ring with a tick, a little crooked like a rubber stamp.
 local function inkMark(parent: Instance, size: number): Frame
 	local mark = UI.make("Frame", {
@@ -478,10 +514,9 @@ renderPanel = function()
 		caption(body, "to open today's gift.", captionY, captionH)
 	end
 
-	local title = panel:FindFirstChild("Title")
+	local title = panel:FindFirstChild("Title", true)
 	if title then
 		title.Text = if view.claimedToday then "Stamped today" else "Daily gift"
-		title.TextColor3 = if view.claimedToday then UI.Colors.Good else UI.Colors.Accent
 	end
 	-- On a tall panel (portrait, tablet) the panel is only as tall as its content.
 	if not compact then
@@ -501,20 +536,10 @@ openPanel = function()
 	claiming = false
 	errorNote = false
 	loadToken = os.clock()
-	local frame = UI.panel(panelGui, "GiftPanel", G.PanelMax)
+	-- The one window (UI.window): the tilted title tab in magenta, the red Close, the body 52 px under the top.
+	local frame, bodyFrame, title = UI.window(panelGui, "GiftPanel", G.PanelMax, { color = UI.windowColor("Gift"), onClose = closePanel })
+	title.Text = "Daily gift"
 	panel = frame
-	local title = UI.label({
-		Size = UDim2.new(1, -CloseLayout.reserve(0), 0, 36),
-		Text = "Daily gift",
-		TextColor3 = UI.Colors.Accent,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 34,
-		Parent = frame,
-	})
-	title.Name = "Title"
-	UI.closeButton(frame, { inset = 0, onClick = closePanel })
-	local bodyFrame =
-		UI.make("Frame", { Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = frame })
 	panelBody = bodyFrame
 	Sfx.play("BrickPop", 0.4)
 	Net.event("GiftRequest"):FireServer() -- today's gift, even if a new day began while the server was up
@@ -560,16 +585,12 @@ local function showReady()
 			MaxTextSize = 16,
 			Parent = frame,
 		})
-		UI.label({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -CloseLayout.reserve(0), 0.5, 0), -- left of the X
-			Size = UDim2.fromOffset(86, 32),
-			Text = "🎟 +" .. (if view then view.rewards[view.next] else G.Rewards[1]),
-			TextColor3 = UI.Colors.Accent,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			MaxTextSize = 26,
-			Parent = frame,
-		})
+		gainLabel(
+			frame,
+			{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -CloseLayout.reserve(0), 0.5, 0), Size = UDim2.fromOffset(86, 32) }, -- left of the X
+			"+" .. (if view then view.rewards[view.next] else G.Rewards[1]),
+			26
+		)
 		-- Tapping the card opens the panel.
 		local hit = UI.make("TextButton", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 0, Parent = frame })
 		hit.Activated:Connect(function()
@@ -612,16 +633,12 @@ showClaimed = function(step: number, reward: number)
 			MaxTextSize = 16,
 			Parent = frame,
 		})
-		local gain = UI.label({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.fromOffset(110, if lastStamp then 56 else 44),
-			Text = if UI.reducedMotion() then ("🎟 +%d"):format(reward) else "🎟 +0",
-			TextColor3 = UI.Colors.Accent,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			MaxTextSize = if lastStamp then 48 else 34,
-			Parent = frame,
-		})
+		local gain = gainLabel(
+			frame,
+			{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(110, if lastStamp then 56 else 44) },
+			if UI.reducedMotion() then ("+%d"):format(reward) else "+0",
+			if lastStamp then 40 else 30
+		)
 		kit.closeOnTap(frame)
 		task.spawn(function()
 			local count = if UI.reducedMotion() then 1 else math.max(1, math.min(reward, 15))
@@ -632,7 +649,7 @@ showClaimed = function(step: number, reward: number)
 				if count > 1 then
 					task.wait(M.RiseSeconds / count)
 				end
-				gain.Text = ("🎟 +%d"):format(math.floor(reward * k / count))
+				gain.Text = ("+%d"):format(math.floor(reward * k / count))
 			end
 			Sfx.play("Point", 0.4)
 		end)

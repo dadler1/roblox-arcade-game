@@ -3,7 +3,8 @@
 -- identity colour with marquee bulbs along its top edge. Every rectangle comes from the pure shared/GameLayout.results, drawn
 -- for three sizes and scaled to fit any screen (GameStage). In order: the game name, the title, the server's detail line, the hero
 -- (a big gold ticket stub with "+6" beside a mini Spin! meter and its count), a line for a new best, a short note, and the buttons:
--- "Again" and "Leave" when a rematch is offered, otherwise "Done". Earned tickets fly from the stub into the HUD's counter, and the
+-- "Again" (primary) beside "Leave" (secondary) when a rematch is offered, otherwise "Done" (primary): chunky buttons, never ghost text. The
+-- title row is the window family's (UI.titleTab, UI.closeButton). Earned tickets fly from the stub into the HUD's counter, and the
 -- meter lights a dash for every five earned. There is no plus or shop link here (a gain, not a balance; decision D7).
 
 local TweenService = game:GetService("TweenService")
@@ -48,6 +49,7 @@ function Results.show(opts: { [string]: any }): Frame
 		noteLines = if note then 1 else 0,
 		best = bestLine ~= nil,
 		replay = msg.replay == true,
+		header = true, -- the window family's title row: the lime tab with the game's name and the red X
 	})
 	local by, card = layout.by, layout.card
 
@@ -106,7 +108,12 @@ function Results.show(opts: { [string]: any }): Frame
 		placeIn(made, rect, card)
 		return made
 	end
-	label("Game", by.Game, { Text = msg.game, TextColor3 = C.Muted, Font = UI.BodyFont, MaxTextSize = 16, MinTextSize = Config.UIKit.MinText })
+	-- The title row is the window family's: a lime tab with the game's name at the left and the red X at the right (the X leaves like
+	-- Leave and Done do: the payout is settled once, then the card goes).
+	local header = UI.make("Frame", { Name = "Header", BackgroundTransparency = 1, Active = false, Parent = panel })
+	placeIn(header, by.Header, card)
+	UI.titleTab(header, msg.game, UI.windowColor("Results"), { rightReserve = 0 }).Name = "GameTab"
+	UI.closeButton(header, { inset = 0, onClick = close })
 	label("Title", by.Title, { Text = msg.title, TextColor3 = C.Accent, MaxTextSize = 26, MinTextSize = Config.UIKit.MinText })
 	label("Detail", by.Detail, {
 		Text = msg.detail or "",
@@ -240,7 +247,7 @@ function Results.show(opts: { [string]: any }): Frame
 			close()
 			Net.event("PlayAgain"):FireServer()
 		end)
-		button(by.Leave, "quiet", GameCopy.results.leave, close)
+		button(by.Leave, "secondary", GameCopy.results.leave, close)
 	else
 		button(by.Done, "primary", GameCopy.results.done, close)
 	end

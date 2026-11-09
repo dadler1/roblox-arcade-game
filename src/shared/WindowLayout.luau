@@ -1,0 +1,122 @@
+--!nonstrict
+-- The numbers of the one window family (UI.window in client/UI.luau; card ui-window-family, requirement R-0037): Menus, Quests,
+-- Gift, Aura Battles and the venue Results card share one frame, one tilted title tab and one red Close. Also the geometry of a
+-- chunky button's lit face, so it is centred on the button whatever the icon and words are. Pure numbers, so Lune tests them
+-- (tests/specs/windowlayout.spec.luau).
+
+local CloseLayout = require(script.Parent.CloseLayout)
+local Config = require(script.Parent.Config)
+
+local WindowLayout = {}
+
+-- The window ---------------------------------------------------------------------------------------------------------
+
+WindowLayout.MarginX = 8 -- px: a window is never closer than this to the screen's left and right edges
+WindowLayout.MarginY = 16 -- px: nor to the top and bottom of the usable area (so the window is 291 px high on a 323 px area)
+WindowLayout.TitleHeight = 38 -- px: the tilted title tab
+WindowLayout.TitleX = 2 -- px: the tab's left edge in the content box
+WindowLayout.TitleY = 4
+WindowLayout.TitlePadX = 16 -- px: space inside the tab on each side of the title
+WindowLayout.TitleSize = 26 -- px: the title's type
+WindowLayout.TitleSizeSmall = 22 -- px: when 26 would crowd the right cluster; never smaller
+WindowLayout.TitleTilt = -2 -- degrees
+WindowLayout.ClusterGap = 8 -- px: least space between the tab's end and whatever sits at the right (Close, a ticket pill)
+WindowLayout.BodyTop = 52 -- px: where the body starts under the content's top (the 44 px Close plus 8)
+WindowLayout.ContentInset = 12 -- px: the panel's padding all round
+
+-- Where the title tab's colour comes from: the window's own identity colour, named by a UI.Colors key (client/UI.luau). The colour
+-- shows on the title tab and on one key button only; the frame, outline and gloss are the same in every window.
+WindowLayout.Identity = {
+	Quests = "Accent", -- gold
+	Gift = "Pink", -- the palette's magenta
+	Aura = "Purple",
+	Results = "Green", -- the lime tab of the venue Results card
+}
+
+-- The window's width and height on a screen `screenW` wide whose usable height is `usableH`, for a window that grows to at most
+-- `maxW` by `maxH` (UI.window sets Size to the screen less the margins and caps it with a UISizeConstraint).
+function WindowLayout.size(screenW: number, usableH: number, maxW: number, maxH: number): (number, number)
+	return math.min(maxW, screenW - WindowLayout.MarginX * 2), math.min(maxH, usableH - WindowLayout.MarginY * 2)
+end
+
+-- The title's type size. `titleW` is the title's width at TitleSize, `contentW` the content box's width, `titleInset` how far the tab
+-- is pushed right (the Style window shares its row with a rail), `extraRight` the width of anything else at the right of the row
+-- besides Close (the Wheels window's ticket pill, with its gap). The tab shrinks from 26 to 22, never below, when it would end less
+-- than ClusterGap before the right cluster.
+function WindowLayout.titleSize(titleW: number, contentW: number, titleInset: number?, extraRight: number?): number
+	local tabEnd = WindowLayout.TitleX + (titleInset or 0) + titleW + WindowLayout.TitlePadX * 2
+	local clusterStart = contentW - Config.UIKit.MinTap - (extraRight or 0)
+	if tabEnd + WindowLayout.ClusterGap <= clusterStart then
+		return WindowLayout.TitleSize
+	end
+	return WindowLayout.TitleSizeSmall
+end
+
+-- The window's pieces in the content box (x, y from its top-left): the tab at its start (width `titleW` at the title's size),
+-- the Close at the top-right corner and the body under both. Used by the specs and the overlap checks.
+function WindowLayout.parts(contentW: number, contentH: number, titleW: number, titleInset: number?)
+	local close = CloseLayout.rect(contentW, 0)
+	local tab = {
+		x = WindowLayout.TitleX + (titleInset or 0),
+		y = WindowLayout.TitleY,
+		w = titleW + WindowLayout.TitlePadX * 2,
+		h = WindowLayout.TitleHeight,
+	}
+	local body = { x = 0, y = WindowLayout.BodyTop, w = contentW, h = contentH - WindowLayout.BodyTop }
+	return { tab = tab, close = close, body = body }
+end
+
+-- The chunky button's lit face --------------------------------------------------------------------------------------------
+
+WindowLayout.FaceInset = 4 -- px: from the button's edge in to the inner rim
+WindowLayout.IconGap = 8 -- px: between a button's icon and its words (one scale step: 4/8/12/16)
+WindowLayout.ShineInset = 2 -- px: the gloss strip is this far in from each side of the button
+WindowLayout.ShineTop = 3 -- px: the gloss strip's distance below the button's top edge
+WindowLayout.ShineHeight = 4 -- px
+
+-- A button's UIPadding is { left, right, top, bottom } in px. Its children are placed inside that padding, so a frame meant to
+-- cover the whole button (the inner rim) or to sit at its middle (the gloss) must undo the padding. The old rim was a fixed
+-- `-6,-2` and `+12,+4`, which is right only for left padding 10 and right padding 10; an icon beside the words grows the left padding
+-- and pushed the rim, and the gloss, to the right (UI-27).
+function WindowLayout.rim(pad: { left: number, right: number, top: number, bottom: number })
+	local inset = WindowLayout.FaceInset
+	return {
+		x = inset - pad.left, -- offset of the rim's top-left corner inside the padded box
+		y = 1 - pad.top,
+		w = pad.left + pad.right - inset * 2, -- offset added to scale width 1 of the padded box
+		h = pad.top + pad.bottom - 2,
+	}
+end
+
+-- The gloss strip, anchored at its top centre: offset x from the padded box's centre, y from its top, and the width offset added to
+-- scale width 1 of the padded box.
+function WindowLayout.shine(pad: { left: number, right: number, top: number, bottom: number })
+	return {
+		x = (pad.right - pad.left) / 2,
+		y = WindowLayout.ShineTop - pad.top,
+		w = pad.left + pad.right - WindowLayout.ShineInset * 2,
+	}
+end
+
+-- The icon of a button that also has words: where its left edge goes (from the padded box's left edge, a negative number reaches
+-- into the padding) so that the icon and the words are ONE group centred on the button. `textW` is the words' width, `buttonW` the
+-- button's. The words are centred in the padded box, which is the group's centre shifted by half the icon and gap, so this and the
+-- left padding `iconPx + gap` agree.
+function WindowLayout.iconLeft(buttonW: number, padLeft: number, iconPx: number, textW: number, gap: number?): number
+	local g = gap or WindowLayout.IconGap
+	local groupW = iconPx + g + textW
+	return (buttonW - groupW) / 2 - padLeft
+end
+
+-- The face's centre minus the button's centre, in px, for a button `buttonW` by `buttonH` with padding `pad`: the spec's measure of
+-- UI-27. Zero for every padding when the rim is placed by `rim`.
+function WindowLayout.faceOffset(buttonW: number, buttonH: number, pad: { left: number, right: number, top: number, bottom: number })
+	local r = WindowLayout.rim(pad)
+	local left = pad.left + r.x
+	local top = pad.top + r.y
+	local width = buttonW - pad.left - pad.right + r.w
+	local height = buttonH - pad.top - pad.bottom + r.h
+	return left + width / 2 - buttonW / 2, top + height / 2 - buttonH / 2
+end
+
+return WindowLayout

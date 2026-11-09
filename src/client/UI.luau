@@ -10,6 +10,8 @@ local TweenService = game:GetService("TweenService")
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local CloseLayout = require(game.ReplicatedStorage.Shared.CloseLayout)
 local Icons = require(script.Parent.Icons)
+local DrawnIcons = require(script.Parent.DrawnIcons)
+local WindowLayout = require(game.ReplicatedStorage.Shared.WindowLayout)
 local Palette = require(game.ReplicatedStorage.Shared.VenuePalette)
 
 local UI = {}
@@ -161,13 +163,20 @@ end
 function UI.candy(button: TextButton)
 	UI.cartoonText(button)
 	local gradient = UI.make("UIGradient", { Rotation = 90, Color = candyBand(false), Parent = button })
+	-- UIPadding offsets its children: the gloss is placed from the real padding so it is centred on the button, not on the padded box
+	-- (an icon beside the words grows the left padding; WindowLayout.shine)
 	local pad = button:FindFirstChildOfClass("UIPadding")
-	local padTop = if pad then pad.PaddingTop.Offset else 0
+	local gloss = WindowLayout.shine({
+		left = if pad then pad.PaddingLeft.Offset else 0,
+		right = if pad then pad.PaddingRight.Offset else 0,
+		top = if pad then pad.PaddingTop.Offset else 0,
+		bottom = if pad then pad.PaddingBottom.Offset else 0,
+	})
 	local shine = UI.make("Frame", {
 		Name = "Shine",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 3 - padTop), -- UIPadding offsets its children
-		Size = UDim2.new(1, -4, 0, 4),
+		Position = UDim2.new(0.5, gloss.x, 0, gloss.y),
+		Size = UDim2.new(1, gloss.w, 0, WindowLayout.ShineHeight),
 		BackgroundColor3 = UI.Colors.White,
 		BackgroundTransparency = 0.78,
 		BorderSizePixel = 0,
@@ -341,10 +350,16 @@ function UI.reducedMotion(): boolean
 	return GuiService.ReducedMotionEnabled
 end
 
--- An icon from Icons: the uploaded image if there is one, else its glyph.
+-- An icon from Icons: the drawn kind (DrawnIcons, tinted its colour) if the entry has one, else the uploaded image, else its glyph.
+-- A drawn icon is a Frame; colour and fade it with UI.tintIcon and UI.fadeIcon, which also handle images and glyphs.
 function UI.icon(name: string, size: number?): GuiObject
 	local px = size or 24
 	local entry = Icons[name] or Icons.help
+	if entry.drawn then
+		local drawn = DrawnIcons.draw(nil, entry.drawn, px, UI.Colors[entry.color or "Text"], entry.style)
+		drawn.Name = "Icon"
+		return drawn
+	end
 	if entry.id then
 		return UI.make("ImageLabel", { Size = UDim2.fromOffset(px, px), BackgroundTransparency = 1, Image = entry.id, ImageColor3 = UI.Colors.White })
 	end
@@ -356,6 +371,40 @@ function UI.icon(name: string, size: number?): GuiObject
 		Font = UI.Font,
 		TextColor3 = UI.Colors.Text,
 	})
+end
+
+-- Colours an icon from UI.icon whatever it is made of: a drawn Frame (every bar and ring, not an outline), an image or a glyph.
+function UI.tintIcon(icon: GuiObject, color: Color3)
+	if icon:IsA("ImageLabel") then
+		icon.ImageColor3 = color
+	elseif icon:IsA("TextLabel") then
+		icon.TextColor3 = color
+	else
+		for _, part in icon:GetDescendants() do
+			if part:IsA("UIStroke") then
+				part.Color = color
+			elseif part:IsA("Frame") and part.BackgroundTransparency < 1 and not string.find(part.Name, "^Outline") then
+				part.BackgroundColor3 = color
+			end
+		end
+	end
+end
+
+-- Fades an icon from UI.icon (0 solid, 1 gone) the same way.
+function UI.fadeIcon(icon: GuiObject, transparency: number)
+	if icon:IsA("ImageLabel") then
+		icon.ImageTransparency = transparency
+	elseif icon:IsA("TextLabel") then
+		icon.TextTransparency = transparency
+	else
+		for _, part in icon:GetDescendants() do
+			if part:IsA("UIStroke") then
+				part.Transparency = transparency
+			elseif part:IsA("Frame") and part.BackgroundTransparency < 1 then
+				part.BackgroundTransparency = transparency
+			end
+		end
+	end
 end
 
 local ROLES = {
@@ -393,37 +442,47 @@ function UI.chunkyButton(parent: Instance?, opts: { [string]: any }): TextButton
 	}, { UI.corner(kit.ButtonRadius) })
 	UI.make("UITextSizeConstraint", { MinTextSize = kit.MinText, MaxTextSize = opts.maxTextSize or 32, Parent = button })
 	UI.make("UISizeConstraint", { MinSize = Vector2.new(kit.MinTap, kit.MinTap), Parent = button })
-	local indent = if opts.icon and hasText then iconPx + 6 else 0
+	local indent = if opts.icon and hasText then iconPx + WindowLayout.IconGap else 0
+	local pad = { left = 10 + indent, right = 10, top = 3, bottom = 3 }
 	UI.make("UIPadding", {
-		PaddingLeft = UDim.new(0, 10 + indent),
-		PaddingRight = UDim.new(0, 10),
-		PaddingTop = UDim.new(0, 3),
-		PaddingBottom = UDim.new(0, 3),
+		PaddingLeft = UDim.new(0, pad.left),
+		PaddingRight = UDim.new(0, pad.right),
+		PaddingTop = UDim.new(0, pad.top),
+		PaddingBottom = UDim.new(0, pad.bottom),
 		Parent = button,
 	})
 	button:SetAttribute("Role", opts.role or "secondary")
 	if opts.icon then
-		-- UIPadding offsets its children too: with text the icon sits in the indent to the left of the content box,
-		-- without text it is centred in it.
+		-- UIPadding offsets its children too. With words the icon and the words are ONE group centred on the button: the words sit
+		-- centred in the padded box (the indent makes room), and the icon goes to the group's left end (WindowLayout.iconLeft), set
+		-- again whenever the words or the button change size. Without words the icon is centred in the content box.
 		local icon = UI.icon(opts.icon, iconPx)
 		icon.Name = "Icon"
 		icon.AnchorPoint = if hasText then Vector2.new(0, 0.5) else Vector2.new(0.5, 0.5)
-		icon.Position = if hasText then UDim2.new(0, -(iconPx + 6), 0.5, 0) else UDim2.fromScale(0.5, 0.5)
-		if icon:IsA("ImageLabel") then
-			icon.ImageColor3 = role.text
-		else
-			icon.TextColor3 = role.text
-		end
+		icon.Position = if hasText then UDim2.new(0, -indent, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
+		UI.tintIcon(icon, role.text)
 		icon.Active = false
 		icon.Parent = button
+		if hasText then
+			local function place()
+				local width = button.AbsoluteSize.X
+				if width > 0 and button.TextBounds.X > 0 then
+					icon.Position = UDim2.new(0, WindowLayout.iconLeft(width, pad.left, iconPx, button.TextBounds.X), 0.5, 0)
+				end
+			end
+			button:GetPropertyChangedSignal("TextBounds"):Connect(place)
+			button:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		end
 	end
 	if not role.flat then
 		UI.stroke(UI.Colors.Outline, 3).Parent = button
 		UI.candy(button)
 		-- The inner rim: a second, lighter outline on its own frame.
+		local face = WindowLayout.rim(pad) -- 4 px inside the button on every side, whatever the padding (the icon grows the left one)
 		local rim = UI.make("Frame", {
-			Position = UDim2.fromOffset(-6, -2), -- 4 px inside the button, past its padding
-			Size = UDim2.new(1, 12, 1, 4),
+			Name = "Rim",
+			Position = UDim2.fromOffset(face.x, face.y),
+			Size = UDim2.new(1, face.w, 1, face.h),
 			BackgroundTransparency = 1,
 			Active = false,
 			Parent = button,
@@ -471,6 +530,10 @@ function UI.setButtonState(button: TextButton, state: string)
 		button.Text = original
 	end
 	local off = state ~= "default"
+	local icon = button:FindFirstChild("Icon")
+	if icon then
+		UI.fadeIcon(icon, if off then 0.5 else 0)
+	end
 	button.Active = not off
 	button.TextColor3 = role.text
 	button.TextTransparency = if off then 0.5 else 0
@@ -645,5 +708,87 @@ UI.mascot = arcade.mascot
 UI.flyTickets = arcade.flyTickets
 UI.rays = arcade.rays
 UI.wheelArt = arcade.wheelArt
+
+-- The window colour of a surface in the window family: the UI.Colors token WindowLayout.Identity names for it (Quests gold, Gift
+-- magenta, Aura Battles purple, Results lime).
+function UI.windowColor(surface: string): Color3
+	return UI.Colors[WindowLayout.Identity[surface] or "Chrome"]
+end
+
+-- The window family's title tab: a tilted tab in `color` with the name in big outlined type, at the top-left of `parent` (the window's
+-- content box, or the Results card's header row). One line, never wrapped: if the tab would end less than 8 px before the right cluster
+-- (the Close and anything beside it) the title shrinks from 26 to 22, never below. opts: inset (moves it right), rightReserve (width
+-- beside Close, with its gap). Returns the tab and the title label.
+function UI.titleTab(parent: GuiObject, text: string, color: Color3, opts: { inset: number?, rightReserve: number? }?): (Frame, TextLabel)
+	local inset = opts and opts.inset or 0
+	local tab = UI.make("Frame", {
+		Name = "TitleTab",
+		Position = UDim2.fromOffset(WindowLayout.TitleX + inset, WindowLayout.TitleY),
+		Size = UDim2.fromOffset(0, WindowLayout.TitleHeight),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = UI.Colors.White,
+		Rotation = WindowLayout.TitleTilt,
+		Parent = parent,
+	}, {
+		UI.corner(12),
+		UI.stroke(UI.Colors.Outline, 3),
+		UI.make("UIPadding", { PaddingLeft = UDim.new(0, WindowLayout.TitlePadX), PaddingRight = UDim.new(0, WindowLayout.TitlePadX) }),
+		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(UI.Colors.White, 0.2), color:Lerp(UI.Colors.Ink, 0.25)) }),
+	})
+	local heading = UI.make("TextLabel", {
+		Name = "Title",
+		Size = UDim2.fromOffset(0, WindowLayout.TitleHeight),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = text,
+		TextSize = WindowLayout.TitleSize,
+		TextColor3 = UI.Colors.White,
+		TextWrapped = false,
+		Parent = tab,
+	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
+	local function fit()
+		local bounds = heading.TextBounds.X
+		if bounds <= 0 or parent.AbsoluteSize.X <= 0 then
+			return
+		end
+		local atFull = bounds * WindowLayout.TitleSize / heading.TextSize
+		heading.TextSize = WindowLayout.titleSize(atFull, parent.AbsoluteSize.X, inset, opts and opts.rightReserve)
+	end
+	heading:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	return tab, heading
+end
+
+-- THE window (card ui-window-family, requirement R-0037): Menus, Quests, Gift, Aura Battles and the Results card are all this one
+-- frame: a cabinet panel (dark gradient, 3 px outline, neon trim), a tilted title tab in the window's own colour with the name in big
+-- outlined type, the red Close at the top-right corner and the body 52 px under the top. The window's colour shows on the tab only
+-- (and on one key button); the frame is the same everywhere. It is the screen less 8 px at each side and 16 px above and below,
+-- capped at `maxSize` (WindowLayout.size), centred. opts: color (the tab and trim, default Chrome), titleInset (moves the tab right),
+-- bodyTop (where the body starts), rightReserve (width of anything beside Close in the title row, with its gap), onClose (what Close
+-- does; default: destroy the window). Returns the panel, the body frame and the title label (its Text can change).
+function UI.window(parent: Instance, name: string, maxSize: Vector2, opts: { [string]: any }?): (Frame, Frame, TextLabel)
+	local o: { [string]: any } = opts or {}
+	local color = o.color or UI.Colors.Chrome
+	local panel, content = UI.cabinetPanel(parent, name, maxSize, { trim = color })
+	panel.Size = UDim2.new(1, -WindowLayout.MarginX * 2, 1, -WindowLayout.MarginY * 2)
+	local _, heading = UI.titleTab(content, name, color, { inset = o.titleInset, rightReserve = o.rightReserve })
+	UI.closeButton(content, {
+		inset = 0, -- the content already sits 12 px inside the panel
+		onClick = function()
+			if o.onClose then
+				o.onClose()
+			else
+				panel:Destroy()
+			end
+		end,
+	})
+	local bodyTop = o.bodyTop or WindowLayout.BodyTop
+	local body = UI.make(
+		"Frame",
+		{ Name = "Body", Position = UDim2.fromOffset(0, bodyTop), Size = UDim2.new(1, 0, 1, -bodyTop), BackgroundTransparency = 1, Parent = content }
+	)
+	return panel, body, heading
+end
 
 return UI

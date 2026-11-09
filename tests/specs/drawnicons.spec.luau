@@ -26,6 +26,28 @@ return function(t)
 	end
 	t.check("no emoji or arrow in DrawnIcons", clean)
 	t.check("no raw colour in DrawnIcons", not string.find(source, "Color3.", 1, true))
+	-- Snack art is drawn (card ui-window-family, A7): every snack's icon is a drawn kind, none is an emoji.
+	local Snacks = t.load("src/shared/Snacks.luau")
+	for _, snack in Snacks.list do
+		t.check(snack.id .. "'s icon is a drawn kind (" .. snack.icon .. ")", seen[snack.icon] == true)
+	end
+	for _, kind in { "play", "trophy", "fries", "corn", "pizza", "pretzel", "cup", "swap" } do
+		t.check("DrawnIcons has the new kind " .. kind, seen[kind] == true)
+	end
+	-- The icons the screens ask for by name (UI.icon) are drawn kinds where Icons.luau says so: the ticket, the star, the trophy, the
+	-- play pointer and the tick are drawn, and Quests' goal icons are among them (A8, A10).
+	local icons = fs.readFile("src/client/Icons.luau")
+	for name, kind in { ticket = "ticket", star = "star", trophy = "trophy", play = "play", check = "tick", stamp = "tick", left = "left", swap = "swap" } do
+		local entry = icons:match("\n\t" .. name .. ' = { drawn = "(%w+)"')
+		t.check("Icons." .. name .. " is the drawn " .. kind, entry == kind)
+		t.check("the drawn kind " .. kind .. " of Icons." .. name .. " exists", seen[kind] == true)
+	end
+	local Config = t.load("src/shared/Config.luau")
+	for _, goal in Config.Quests.Goals or Config.Quests.Pool or {} do
+		if goal.icon == "play" or goal.icon == "star" or goal.icon == "trophy" then
+			t.check("goal " .. goal.id .. " uses a drawn icon (" .. goal.icon .. ")", icons:find("\n\t" .. goal.icon .. ' = { drawn = "', 1, true) ~= nil)
+		end
+	end
 	-- every draw call in the client names a known kind
 	for _, path in { "src/client/WheelMenu.luau" } do
 		local text = fs.readFile(path)

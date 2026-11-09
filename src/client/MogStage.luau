@@ -79,13 +79,8 @@ end
 
 -- Colours an icon, whether it is a glyph (text) or an uploaded image.
 local function tint(icon: any, color: Color3, transparency: number)
-	if icon:IsA("ImageLabel") then
-		icon.ImageColor3 = color
-		icon.ImageTransparency = transparency
-	else
-		icon.TextColor3 = color
-		icon.TextTransparency = transparency
-	end
+	UI.tintIcon(icon, color)
+	UI.fadeIcon(icon, transparency)
 end
 
 local function outlined(label: TextLabel): TextLabel

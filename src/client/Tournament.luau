@@ -363,7 +363,7 @@ local function render()
 	if signup and not msg.joined then
 		button = { text = "Join", role = "primary", join = true }
 	elseif msg.canLeave then
-		button = { text = "Leave", role = "quiet", join = false }
+		button = { text = "Leave", role = "secondary", join = false }
 	end
 	if not signup and not msg.joined and not msg.status then
 		return -- the bracket is on the big screen; nothing to tell this player

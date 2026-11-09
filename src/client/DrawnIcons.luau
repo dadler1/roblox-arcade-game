@@ -25,13 +25,41 @@ end
 local DrawnIcons = {}
 
 -- The kinds `draw` knows (a spec lists them, and the screens use only these names).
-DrawnIcons.Kinds =
-	{ "back", "list", "flag", "left", "right", "up", "down", "cross", "tick", "timer", "bolt", "star", "ticket", "shield", "eyeOff", "crown", "gauge", "aura" }
+DrawnIcons.Kinds = {
+	"back",
+	"list",
+	"flag",
+	"left",
+	"right",
+	"up",
+	"down",
+	"cross",
+	"tick",
+	"timer",
+	"bolt",
+	"star",
+	"ticket",
+	"shield",
+	"eyeOff",
+	"crown",
+	"gauge",
+	"aura",
+	"play",
+	"trophy",
+	"fries",
+	"corn",
+	"pizza",
+	"pretzel",
+	"cup",
+	"swap",
+}
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
 -- "tick" only: { outline = Color3 } puts a chunky dark outline round the check (a cartoon sticker, not two bare lines) and
--- { sparkle = true } adds a small four-point sparkle beside it; the outline reaches 1.4 units past the 20 unit square.
-function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Color3, style: { outline: Color3?, sparkle: boolean? }?): Frame
+-- { sparkle = true } adds a small four-point sparkle beside it; the outline reaches 1.4 units past the 20 unit square. The snack kinds
+-- (fries, corn, pizza, pretzel, cup) take a second colour, `style.accent` (the filling, the sauce, the stripe), and use `color` for the
+-- body; with no accent they draw in `color` alone.
+function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: Color3, style: { outline: Color3?, sparkle: boolean?, accent: Color3? }?): Frame
 	local icon = make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
 	local u = size / 20
 	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?, round: boolean?, tint: Color3?)
@@ -183,6 +211,61 @@ function DrawnIcons.draw(parent: Instance, kind: string, size: number, color: Co
 		bar("DiagA", 9, 10, 11, 2.4, 45)
 		bar("DiagB", 9, 10, 11, 2.4, -45)
 		bar("Mini", 16.5, 3.8, 3.4, 3.4, 45, false)
+	elseif kind == "play" then
+		-- a solid pointer: a block with a diamond for the tip (a right-pointing triangle with a flat back)
+		bar("Back", 6.75, 10, 6.5, 13, 0, false)
+		bar("Tip", 10, 10, 9.2, 9.2, 45, false)
+	elseif kind == "trophy" then
+		-- a cup on a stem and a base, with a handle ring at each side
+		ring("HandleL", 3.8, 7, 5, 2)
+		ring("HandleR", 16.2, 7, 5, 2)
+		bar("Cup", 10, 7.5, 10, 9, 0, true)
+		bar("Stem", 10, 13.8, 3, 3.6, 0, false)
+		bar("Base", 10, 17, 9, 3)
+	elseif kind == "fries" then
+		-- a carton with sticks standing out of it
+		local accent = style and style.accent or color
+		for i, x in { 5.5, 8.2, 10.9, 13.6 } do
+			bar("Stick" .. i, x, 6.2, 2.4, 9, (i - 2.5) * 6, true, accent)
+		end
+		bar("Carton", 10, 14.4, 13, 6.8, 0, true)
+	elseif kind == "corn" then
+		-- a cob: a tall ellipse of kernels with rows between them and a leaf each side (nachos stand in as a corn chip heap)
+		local accent = style and style.accent or color
+		bar("Cob", 10, 9.2, 7.4, 16, 0, true)
+		for i, y in { 5, 8.4, 11.8 } do
+			bar("Row" .. i, 10, y, 7.4, 1.6, 0, true, accent)
+		end
+		bar("LeafL", 6, 15.6, 2.8, 8, -35, true, accent)
+		bar("LeafR", 14, 15.6, 2.8, 8, 35, true, accent)
+	elseif kind == "pizza" then
+		-- a whole pie seen from above: the crust disc, the cheese disc and three pepperoni
+		local accent = style and style.accent or color
+		bar("Crust", 10, 10, 18, 18, 0, true)
+		bar("Cheese", 10, 10, 13.6, 13.6, 0, true, accent)
+		for i, at in { { 8, 7.6 }, { 12.4, 9.4 }, { 8.8, 12.8 } } do
+			bar("Pepperoni" .. i, at[1], at[2], 3.4, 3.4, 0, true)
+		end
+	elseif kind == "pretzel" then
+		-- a knot: a big ring with two bars crossing it
+		ring("Loop", 10, 11, 14, 3)
+		bar("CrossA", 10, 10, 15, 2.8, 35)
+		bar("CrossB", 10, 10, 15, 2.8, -35)
+	elseif kind == "cup" then
+		-- a cup with a lid, a stripe and a straw
+		local accent = style and style.accent or color
+		bar("Straw", 12.8, 3.4, 2, 8, 14, true, accent)
+		bar("Lid", 10, 6.4, 13, 2.8, 0, true)
+		bar("Cup", 10, 13, 10.4, 11, 0, false)
+		bar("Stripe", 10, 13.4, 10.4, 2.8, 0, false, accent)
+	elseif kind == "swap" then
+		-- two arrows head to tail: one pointing right above, one pointing left below (swap a goal)
+		bar("TopShaft", 9.5, 6, 14, 2.8)
+		bar("TopHeadA", 14.9, 3.9, 6, 2.8, 45)
+		bar("TopHeadB", 14.9, 8.1, 6, 2.8, -45)
+		bar("BottomShaft", 10.5, 14, 14, 2.8)
+		bar("BottomHeadA", 5.1, 11.9, 6, 2.8, -45)
+		bar("BottomHeadB", 5.1, 16.1, 6, 2.8, 45)
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)
 		ring("Dial", 10, 11, 16, 2.2)

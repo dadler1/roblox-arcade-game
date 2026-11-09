@@ -1,23 +1,24 @@
 --!nonstrict
 -- The icon set for the game UI kit (UI.icon). `id` is an uploaded white PNG
 -- (asset id, once uploaded to the group); until then `glyph` is drawn as text,
--- so every screen already works.
+-- so every screen already works. An entry with `drawn` is a DrawnIcons kind instead (tinted `color`, a UI.Colors key): the
+-- ticket, star, trophy, play, tick and arrows are drawn in code and never an emoji or a text glyph (card ui-window-family).
 --
 -- To add art: export the icon from Lucide or Tabler (MIT) or Kenney UI (CC0)
 -- as a white PNG, upload it to the group, and paste its rbxassetid here.
 
 return {
-	ticket = { glyph = "🎟", id = nil },
+	ticket = { drawn = "ticket", color = "Accent" }, -- drawn in code (DrawnIcons), tinted by UI.icon: no emoji, no text glyph
 	gift = { glyph = "🎁", id = nil },
-	check = { glyph = "✓", id = nil },
-	stamp = { glyph = "✓", id = nil }, -- the daily gift's ink mark (art: Lucide "stamp", MIT, when uploaded)
+	check = { drawn = "tick", color = "Good" },
+	stamp = { drawn = "tick", color = "Good" }, -- the daily gift's ink mark
 	heart = { glyph = "❤", id = nil },
-	star = { glyph = "⭐", id = nil },
+	star = { drawn = "star", color = "Accent" },
 	timer = { glyph = "⏱", id = nil },
-	trophy = { glyph = "🏆", id = nil },
+	trophy = { drawn = "trophy", color = "Accent" },
 	pause = { glyph = "⏸", id = nil },
 	close = { glyph = "X", id = nil }, -- a letter: no Roblox font draws ✕ (blank in Fredoka, a box in Gotham)
-	play = { glyph = "▶", id = nil },
+	play = { drawn = "play", color = "Text" },
 	arrow = { glyph = "⏩", id = nil },
 	up = { glyph = "⏫", id = nil },
 	sound = { glyph = "🔊", id = nil },
@@ -35,7 +36,7 @@ return {
 	-- Perk kinds (Config.Perks.Kinds[kind].icon). Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
 	footprints = { glyph = "👣", id = nil },
 	pin = { glyph = "📍", id = nil },
-	swap = { glyph = "🔁", id = nil },
+	swap = { drawn = "swap", color = "Text" },
 	hanger = { glyph = "👕", id = nil },
 	bolt = { glyph = "⚡", id = nil },
 	frame = { glyph = "🖼", id = nil },
@@ -48,7 +49,9 @@ return {
 	hat = { glyph = "🎩", id = nil }, -- a Hat
 	wings = { glyph = "🦋", id = nil }, -- a Back item
 	list = { glyph = "📋", id = nil }, -- Odds: the list of prizes and chances
-	back = { glyph = "<", id = nil }, -- a letter: some arrow glyphs do not render
+	back = { drawn = "back", color = "Text" }, -- the arrow back (drawn: some arrow glyphs do not render)
+	cross = { drawn = "cross", color = "Text" },
+	left = { drawn = "left", color = "Text" }, -- a chevron pointing left (Back and Wheels buttons)
 	-- The HUD doors (docs/ui/hud-doors.md): full-colour sticker PNGs from art/icons, uploaded to the group as
 	-- Decals (2026-11-02). `id` is the Decal's underlying Image id (a Decal id itself does not load in an
 	-- ImageLabel) and `white` is a white silhouette of each for the disabled and pressed tint. The glyphs are the

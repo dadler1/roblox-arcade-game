@@ -993,7 +993,7 @@ return function(t)
 							end
 							if #buttons == 2 then
 								t.equal(label .. ": Again and Leave are 16 apart", by.Leave.x - (by.Again.x + by.Again.w), 16)
-								t.check(label .. ": Again is the bigger", by.Again.w > by.Leave.w)
+								t.check(label .. ": Again and Leave are the same size", by.Again.w == by.Leave.w and by.Again.h == by.Leave.h)
 							end
 							t.check(label .. ": the card clears the HUD counter by 8 or more", gapBetween(card, r.hud) >= 8 - 1e-6)
 							t.check(label .. ": no plus, shop or Robux part on the card", by.Plus == nil and by.Shop == nil and by.Robux == nil)

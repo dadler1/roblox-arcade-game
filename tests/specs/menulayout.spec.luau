@@ -20,17 +20,16 @@ local DEVICES = {
 
 -- Constants copied from Menus.luau (the source is searched for each).
 local PINS = {
-	"UI.cabinetPanel(gui, title, maxSize, {",
+	"UI.window(gui, title, maxSize, {",
 	"local FOOTER = if short then 50 else 104",
 }
 
--- The panel every window opens (UI.cabinetPanel through Menus.window): a plate with the title and the icon Close, and the body
--- under it, with a 12 px margin all round (client/UIArcade cabinetPanel: plate height Config.UIKit.PlateHeight, Close at the plate's
--- right, the body 8 px below the plate).
+-- The panel every window opens (UI.window through Menus.window; shared/WindowLayout): the screen less 8 px each side and 16 px above and
+-- below, a 12 px margin all round, the tilted title tab and the red Close in the top row, the body 8 px under the row.
 local PLATE = 44 -- the top row: the tilted title tab and the red Close
 local function window(dev)
 	local screen = { x = 0, y = 0, w = dev.w, h = dev.h }
-	local panel = Overlap.layout(screen, { size = { 0.92, 0, 0.88, 0 }, maxSize = { 560, 640 }, pos = { 0.5, 0, 0.5, 0 }, anchor = { 0.5, 0.5 } })
+	local panel = Overlap.layout(screen, { size = { 1, -16, 1, -32 }, maxSize = { 560, 640 }, pos = { 0.5, 0, 0.5, 0 }, anchor = { 0.5, 0.5 } })
 	local content = Overlap.inset(panel, 12)
 	local plate = Overlap.layout(content, { size = { 1, 0, 0, PLATE } })
 	local title = Overlap.layout(plate, { size = { 1, -56, 0, 38 }, pos = { 0, 2, 0, 4 } })
@@ -65,7 +64,7 @@ local function prizesFrame(dev, menu, tap)
 	local footer = if short then 50 else 104
 	local rects = { rectOf(1, "Panel", win.panel) }
 	local back = Overlap.layout(win.content, { size = { 0, menu.BackWidth, 0, tap } })
-	local title = Overlap.layout(win.content, { size = { 1, -(menu.BackWidth + 4 + tap + 6), 0, 36 }, pos = { 0, menu.BackWidth + 4, 0, (tap - 36) / 2 } })
+	local title = Overlap.layout(win.content, { size = { 1, -(menu.BackWidth + 8 + tap + 8), 0, 38 }, pos = { 0, menu.BackWidth + 8, 0, 4 } })
 	table.insert(rects, rectOf(2, "Back", back, { button = true, text = "x" }))
 	table.insert(rects, rectOf(3, "Title", title, { bg = false, text = "x", textW = 0, textH = 0 }))
 	table.insert(rects, rectOf(4, "Close", win.close, { button = true, text = "X" }))
@@ -96,7 +95,7 @@ local function snackFrame(dev, menu)
 	local row = Overlap.layout(list, { size = { 1, -8, 0, menu.SnackRowHeight } })
 	table.insert(rects, rectOf(4, "Row", row, { parent = 3 }))
 	local inner = Overlap.inset(row, menu.SnackRowPad)
-	local icon = Overlap.layout(inner, { size = { 0.14, 0, 1, 0 } })
+	local icon = Overlap.layout(inner, { size = { 0, menu.SnackTile, 0, menu.SnackTile }, pos = { 0, 0, 0.5, -menu.SnackTile / 2 } })
 	local name = Overlap.layout(inner, { size = { 0.5, 0, 0.55, 0 }, pos = { 0.15, 0, 0, 0 } })
 	local note = Overlap.layout(inner, { size = { 0.5, 0, 0.45, 0 }, pos = { 0.15, 0, 0.55, 0 } })
 	local buy = Overlap.layout(inner, { size = { menu.SnackBuyWidth, 0, 1, 0 }, pos = { 1 - menu.SnackBuyWidth, 0, 0, 0 } })
@@ -141,15 +140,14 @@ return function(t)
 	for _, pin in
 		{
 			"local backWidth, tap = Config.MenuLayout.BackWidth, Config.UIKit.MinTap",
-			"Size = UDim2.fromOffset(backWidth, tap),",
-			"title.Size = UDim2.new(1, -(backWidth + 4 + tap + 6), 0, 36)",
+			"size = UDim2.fromOffset(backWidth, tap),",
+			"title.Parent.Position = UDim2.fromOffset(backWidth + 8, WindowLayout.TitleY)",
 			"Perks.token(kinds[i], Config.MenuLayout.PerkLegendToken)",
 			"Size = UDim2.new(1, 0, 0, Config.MenuLayout.SnackHintHeight),",
 			"Size = UDim2.new(1, -8, 0, Config.MenuLayout.SnackRowHeight)",
 			"UI.padding(Config.MenuLayout.SnackRowPad)",
-			"Position = UDim2.fromScale(1 - Config.MenuLayout.SnackBuyWidth, 0),",
-			"Size = UDim2.fromScale(Config.MenuLayout.SnackBuyWidth, 1),",
-			"buyText.MinTextSize = Config.UIKit.MinText",
+			"position = UDim2.fromScale(1 - Config.MenuLayout.SnackBuyWidth, 0),",
+			"size = UDim2.fromScale(Config.MenuLayout.SnackBuyWidth, 1),",
 			"Size = UDim2.fromScale(0.5, 0.45),",
 			"Size = UDim2.fromScale(0.5, 0.55),",
 			"Position = UDim2.fromScale(0.15, 0.55),",
@@ -171,8 +169,11 @@ return function(t)
 				named += 1
 			end
 		end
-		t.check("the Snack Bar has literal sizes to check", literals >= 2)
-		t.check("the hint, the note and the Buy floor use the named minimum", named >= 5)
+		t.check("the Snack Bar has literal sizes to check", literals >= 1)
+		t.check("the hint, the note and the name use the named minimum", named >= 5)
+		-- the Buy button is a chunky button, whose text never shrinks under the minimum (UI.chunkyButton: MinTextSize = kit.MinText)
+		t.check("the Snack Bar's Buy is a chunky button", snack:find("UI.chunkyButton(row", 1, true) ~= nil)
+		t.check("a chunky button holds the minimum text", fs.readFile("src/client/UI.luau"):find("MinTextSize = kit.MinText", 1, true) ~= nil)
 	end
 	local quests = fs.readFile("src/client/Quests.luau")
 	for _, pin in

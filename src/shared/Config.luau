@@ -327,9 +327,12 @@ Config.MenuLayout = {
 	SnackRowHeight = 64, -- px: a Snack Bar row; with 8 px padding the Buy button is 48 px tall
 	SnackRowPad = 8, -- px
 	SnackBuyWidth = 0.32, -- of the row's inner width: 102 px on the narrowest phone
+	SnackTile = 44, -- px: a snack's round art tile in the Snack Bar (its drawn icon is SnackIcon inside it)
+	SnackIcon = 34, -- px
 	SnackHintHeight = 40, -- px: two lines of 16 px text (the hint wraps on a phone)
 	SnackHintGap = 6, -- px: under the hint
 	QuestRewardColumn = 64, -- px: the Quests row's reward column ("+4 ✓", "🎟 3"), right-aligned at the row's edge
+	QuestGoWidth = 80, -- px: the Quests row's Go button (the drawn pointer and the word "Go", one chunky secondary button)
 	QuestStatusGap = 12, -- px: between the status column ("Done!", "1 / 2") and the reward column
 	QuestStatusWidth = 60, -- px: the status label ("Done!" at 16 px is about 40 px wide)
 }

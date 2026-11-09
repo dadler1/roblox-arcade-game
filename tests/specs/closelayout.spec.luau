@@ -38,7 +38,8 @@ return function(t)
 	local function source(path)
 		return fs.readFile(path)
 	end
-	for _, path in { "src/client/Quests.luau", "src/client/Mog.luau", "src/client/FirstHint.luau", "src/client/Tournament.luau", "src/client/Menus.luau" } do
+	-- Quests, Gift, Aura Battles and Menus open through UI.window, which builds the X with UI.closeButton (windowlayout.spec).
+	for _, path in { "src/client/Mog.luau", "src/client/FirstHint.luau", "src/client/Tournament.luau", "src/client/Results.luau", "src/client/UI.luau" } do
 		local text = source(path)
 		t.check(path .. " uses UI.closeButton", string.find(text, "UI.closeButton", 1, true) ~= nil)
 		t.check(path .. " has no text-glyph X (✕ or ×)", string.find(text, "✕", 1, true) == nil and string.find(text, "×", 1, true) == nil)
