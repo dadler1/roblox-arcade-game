@@ -39,7 +39,7 @@ Decisions by Daniel, chat 2026-11-08:
 | Designed (this pack) | [x] 2026-11-07 (mockup written but NOT rendered or looked at by the designer, see Verdict 6) |
 | Mockup scored by a judge, then approved by Daniel in chat (record date and decisions) | [ ] PO step: `docs/product/preferences/process.md` says a judge scores mockups before Daniel sees them; not run here |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] ad47b2e (2026-11-08, builder `ui-window-family`; build note `docs/reviews/ui-window-family-build.md`) |
 | Code review (docs/reviews/ui-window-family-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (docs/reviews/ui-window-family-ui.md) | [ ] |
@@ -189,11 +189,11 @@ Layers per `docs/testing.md` for Lane UI and Risk normal: L0, L1, L2 where a ser
 | A13 no regression | L0 | `scripts/check.sh` (in the commit hook) | commit hook output | todo |
 
 ## Hand-off
-- Done: (builder fills in: commit hashes, what changed in one line)
-- Unverified: (builder fills in)
-- Files held: (builder fills in; "none, released" once released)
+- Done: ad47b2e: `UI.window` + `UI.titleTab` (one frame, tilted tab in the window colour, red Close) for Menus, Quests, Gift and Aura Battles; Results header row (lime tab, red X) and equal Again/Leave; chunky face centred (`WindowLayout.rim`/`shine`/`iconLeft`); drawn icons for snack art, goal icons, arrows, ticket and tick; Aura camera wording; 21 mutations killed (build note).
+- Unverified: all Studio rows (A5 measured, A6 overlap audit on instances, A12 compare against the mockup); real `TextBounds` behaviour of the title shrink and the icon-plus-words group; Buy/Go on a 401 px phone. Deviations from the mockup are listed in the build note (Wheels plate kept, Quests/Aura layouts not re-flowed to the mockup).
+- Files held: none, released
 - Next session needs: `docs/cards/ui-window-family.md`, `docs/ui/ui-window-family.html`, `docs/reviews/ui-review-2026-11-07.md`
-- Outstanding items: (none yet; candidates: the text spinner glyph in `UI.setButtonState`, toast `🏆` from `TournamentService` Announce, the venue text signs with `←`/`→` arrows in `Venue.luau:649` (world signs, not UI, out of scope))
+- Outstanding items: see the build note's list (Wheels plate on `UI.window`, Quests and Aura mockup layouts, drawn flame/gift/lock, spinner glyph, Mog cards). Earlier candidates:  ( candidates: the text spinner glyph in `UI.setButtonState`, toast `🏆` from `TournamentService` Announce, the venue text signs with `←`/`→` arrows in `Venue.luau:649` (world signs, not UI, out of scope))
 
 ## Verdict
 **Needs decisions.** The design is complete and consistent with the review, but a judge and Daniel have not seen the mockup, and the author could not render it.
