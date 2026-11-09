@@ -356,6 +356,7 @@ return function(t)
 			return if m then tonumber(m) else nil
 		end
 		t.check("the shell draws the scenery from TableLayout.scenery", string.find(src, "TableLayout.scenery(L)", 1, true) ~= nil)
+		t.check("the felt stripes sit on the table's odd 48 px columns (one phase for every piece)", string.find(src, "if k % 2 == 1 then", 1, true) ~= nil)
 		t.check("the lip is drawn strip by strip", string.find(src, "for _, r in S.lip do", 1, true) ~= nil)
 		t.check("the shadow is drawn strip by strip", string.find(src, "for _, r in S.shadow do", 1, true) ~= nil)
 		t.check(

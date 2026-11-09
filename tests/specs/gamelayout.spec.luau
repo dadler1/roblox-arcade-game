@@ -1056,6 +1056,12 @@ return function(t)
 						end
 					end
 					t.check(label .. ": the note and the buttons keep 4 px (spacer " .. r.spacer .. ")", r.fits)
+					t.check(
+						label .. ": the grown card stays inside the safe area",
+						-- (the phone-sideways design is 307 of 323 px high: below scale 1 it has no room to grow, a window under 750x323 only)
+						(dev.mode == "short" and scale < 1)
+							or (r.card.y >= 0 and r.card.y + r.card.h <= dev.h and r.card.x >= 0 and r.card.x + r.card.w <= dev.w)
+					)
 					t.check(label .. ": the card is no smaller than the brief's", r.card.h >= GameLayout.results(safe, { header = true }).card.h)
 					local rects = toAudit(r.rects)
 					table.insert(rects, {

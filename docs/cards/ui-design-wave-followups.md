@@ -28,9 +28,9 @@ Phone landscape first (750x381 binding; the fixes are re-measured on all four de
 |---|---|
 | Designed (this pack) | [x] 2026-11-09 |
 | Approved by Daniel (chat 2026-11-09: "Yes, one fix ticket") | [x] 2026-11-09 |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/ui-design-wave-followups-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
+| Built (commit hash) | [x] 2026-11-09: V1 4981c1e, V2 3dc7927, V3 c8ed264, V4 09cddb8, V5 99813ea; reviewer minors in the follow-up commit (R-0037, R-0039, R-0040: built, not verified) |
+| Code review (docs/reviews/ui-design-wave-followups-code.md) | [x] 2026-11-09: ready, no Blocker or Major, 4 Minor and 2 Nit |
+| Fixes re-reviewed | [x] n/a: no Blocker or Major; the Minors that code could settle were fixed and the touched specs pass |
 | UI checked (contact sheet, 750x381, 401x778, 1375x1032 and 1032x1375; rubric R1 to R10) | [ ] |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
@@ -55,19 +55,19 @@ Check `git status` and `python scripts/agent-claims.py status` before claiming: 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1 | L1 + L3 | `lune run tests/run tablelayout`; Studio capture of 3 games x 4 devices | spec output; captures | [ ] |
-| 2 | L1 + L3 | `lune run tests/run wheellayout`; audit `Rim` against button centre x 4 devices | spec output; audit | [ ] |
-| 3 | L1 + L3 | `lune run tests/run drawnicons`; emoji scan of How to Play | spec output; audit | [ ] |
-| 4 | L1 + L3 | `lune run tests/run windowlayout`; audit tap check on the Results card 1032x1375 | spec output; audit | [ ] |
-| 5 | L1 + L3 | `lune run tests/run menulayout`; audit on the Shop 401x778 | spec output; audit | [ ] |
-| 6 | L1 | mutation per fix on a scratch copy | build note | [ ] |
+| 1 | L1 + L3 | `lune run tests/run tablelayout`; Studio capture of 3 games x 4 devices | spec output; captures | L1 done (tablelayout 1461 checks); L3 capture waits for the verifier |
+| 2 | L1 + L3 | `lune run tests/run wheellayout`; audit `Rim` against button centre x 4 devices | spec output; audit | L1 done; L3 waits for the verifier |
+| 3 | L1 + L3 | `lune run tests/run drawnicons`; emoji scan of How to Play | spec output; audit | L1 done; L3 waits for the verifier |
+| 4 | L1 + L3 | `lune run tests/run windowlayout`; audit tap check on the Results card 1032x1375 | spec output; audit | L1 done; L3 waits for the verifier |
+| 5 | L1 + L3 | `lune run tests/run menulayout`; audit on the Shop 401x778 | spec output; audit | L1 done; L3 waits for the verifier |
+| 6 | L1 | mutation per fix on a scratch copy | mutation per fix on a scratch copy | done: each fix reverted fails its spec (V1 generator and shell call site, V2 fitFace call, V3 Icons entries, V4 tap size and Results pin, V5 badge parent and threshold) |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: V1 4981c1e (TableLayout.scenery cuts rim, felt, lip and shadow round the board; layer rule pinned in tablelayout.spec), V2 3dc7927 (UI.fitFace places the Odds face from the live padding), V3 c8ed264 (drawn `down` and `up` icons beside the words), V4 09cddb8 (GameLayout.results `scale`: X, buttons and card grow to 44 px on the glass), V5 99813ea (stacked Best value badge below 500 px wide; lessons row for V1); reviewer-minor follow-up commit (stripe phase, Shop threshold 500, card-in-safe spec). Requirements R-0037, R-0039, R-0040: built.
+- Unverified: everything that needs Studio on the new code (`rojo serve`, Accept in the plugin): the board drawn on Checkers, Four in a Row and Mancala x 4 devices (also whether any game child lies outside the board rect), Odds face dx and dy 0 x 4 devices, How to Play emoji scan 0, Results card taps at 1032x1375 (and 750x381), the Shop at 401x778 reads 0 undeclared overlaps with real text widths, felt stripe phase. Known limit: on a window under 750x323 the phone-sideways Results card cannot grow inside the safe area (scale below 1).
+- Files held: none, released
+- Next session needs: the verifier lane re-checks R-0037, R-0039, R-0040 in Studio against `docs/reviews/ui-design-wave-verify.md` and this pack's Unverified line; only it sets `verified`.
+- Outstanding items: V6 (IntendedOverlap on drawn layers), V7 (arcade pads inside the engine thumbstick), V8 (Studio cannot click) stay on the Backlog as the PO listed; no new ones from this build.
 
 ## Verdict
 ready to approve (approved). One builder session, then a code review, then one re-verify of R-0037, R-0039 and R-0040 (Studio must be on the new code: `rojo serve` and Accept in the plugin). R-0041 still waits for Daniel's eyes on the arcade screens at 401x778 and a scored Basket Toss round.

@@ -323,7 +323,7 @@ Config.UIKit = {
 Config.MenuLayout = {
 	BackWidth = 96, -- px: the Prizes screen's Back button (height is the title row, MinTap)
 	PerkLegendToken = 26, -- px: the perk legend disc; its glyph label is floor(26 * 0.64) = 16 px, the glyph's own text size
-	ShopStackBelow = 480, -- px: a screen narrower than this stacks the Shop's Best value badge under the ticket count (beside it the badge ran under Buy; V5)
+	ShopStackBelow = 500, -- px: a screen narrower than this stacks the Shop's Best value badge under the ticket count (beside it the badge ran under Buy; V5)
 	ShopTagRow = 28, -- px: the extra height of that stacked pack row for the badge's own line
 	PerkLegendRow = 28, -- px: the legend row (the disc and the word "Perks")
 	SnackRowHeight = 64, -- px: a Snack Bar row; with 8 px padding the Buy button is 48 px tall

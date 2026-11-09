@@ -269,7 +269,16 @@ return function(t)
 			return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 		end
 		t.check("the Shop stacks its badge below 480 px wide and not on the phone held sideways", menu.ShopStackBelow > 401 and menu.ShopStackBelow <= 750)
-		for _, dev in { { name = "401x778", w = 401, h = 720 }, { name = "750x381", w = 750, h = 323 }, { name = "1375x1032", w = 1375, h = 974 } } do
+		for _, dev in
+			{
+				{ name = "401x778", w = 401, h = 720 },
+				{ name = "480 wide", w = 480, h = 720 },
+				{ name = "499 wide", w = 499, h = 720 },
+				{ name = "500 wide", w = 500, h = 720 },
+				{ name = "750x381", w = 750, h = 323 },
+				{ name = "1375x1032", w = 1375, h = 974 },
+			}
+		do
 			local stacked = dev.w < menu.ShopStackBelow
 			local m = shopRow(dev, stacked)
 			local label = "Shop " .. dev.name .. (if stacked then " (badge on its own line)" else " (badge beside the count)")

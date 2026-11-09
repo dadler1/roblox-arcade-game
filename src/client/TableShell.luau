@@ -239,8 +239,11 @@ function TableShell:_scenery(L)
 			ZIndex = Z.felt,
 			Parent = scenery,
 		})
-		for i = 1, math.ceil(r.w / 48), 2 do -- low-contrast stripes
-			box(felt, i * 48 - r.x % 48, 0, 48, r.h, FELT_STRIPE, 1, "Stripe")
+		-- low-contrast stripes on the odd 48 px columns of the table, so every piece of the felt shares one phase
+		for k = math.floor(r.x / 48), math.ceil((r.x + r.w) / 48) do
+			if k % 2 == 1 then
+				box(felt, k * 48 - r.x, 0, 48, r.h, FELT_STRIPE, 1, "Stripe")
+			end
 		end
 	end
 
