@@ -1158,7 +1158,7 @@
       "verbatim": false,
       "source": "chat 2026-11-07; report docs/reviews/ui-review-2026-11-07.md (commit c85d4fc, reviewed 8b446a0); Daniel approved the whole report 2026-11-07 ('Approve all, ticket fixes')",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Status icons carry a word or an obvious number style, the Brick Buddies wall stripes are dimmed, and the drawn Leave X is near 44 px with its 45 px hit area kept",
@@ -1174,7 +1174,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T8 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). Belongs to R-0033 (arcade retro). UI-37 decided by Daniel 2026-11-07: accept the tablet cells, fill the phone bands. His own look at the arcade screens is still pending."
+      "notes": "Part of the UI review docs/reviews/ui-review-2026-11-07.md. Ticket T8 of 8; recommended order T1, T2, T3, then T5, T4, T6, then T7 and T8. Nothing here touches DataService, ShopService or ProcessReceipt (not Risk high). Belongs to R-0033 (arcade retro). UI-37 decided by Daniel 2026-11-07: accept the tablet cells, fill the phone bands. His own look at the arcade screens is still pending. 2026-11-08: built in 160cabb, fdc4585, 2d5a3d1; code review READY (0 Blocker, 0 Major, 3 Minor; docs/reviews/ui-arcade-followups-code.md): replay contract untouched (BasketToss only adds draw calls; replaycontract, arcadescore, arcadescore3d unmodified and passing), Risk normal. Minors (Backlog): SegW 24 not pinned to a literal; PurposeMin, PlateH, CellW, WordGap compared against Config itself; nothing asserts the POWER word is drawn; Snack Drop phone upright has no tournament chip slot. Waits for the verifier (Studio: drawn keys, plaques, decals, goal cells, meter, veil; allow-list cells; share and fill measured per game and device)."
     },
     {
       "id": "R-0042",
