@@ -46,7 +46,7 @@ Decisions by Daniel, chat 2026-11-07 and 2026-11-08:
 | Designed (this pack) | [x] 2026-11-08 |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
 | Judge run on the mockup (PO: independent Haiku on `docs/ui/ui-arcade-followups.html` renders, rubric A1 to A15, before the build) | [ ] |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 160cabb, fdc4585 (2026-11-08; offline only, no Studio; note `docs/reviews/ui-arcade-followups-build.md`) |
 | Code review (docs/reviews/ui-arcade-followups-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (ui-reviewer, contact sheet 4 devices, compare with the mockup, R12) | [ ] |
@@ -149,11 +149,11 @@ Not seen by eye: the browser pane's screenshots came out unreadable (about 387 p
 | Scored rounds still match (Snake, Snack Drop, Run and Escape) | L4 | the verify-1 `score-compare` harness, if Studio allows HTTP | `docs/reviews/ui-arcade-followups/` | todo |
 
 ## Hand-off
-- Done: <commit hashes, what changed in one line>
-- Unverified: <what, and the check that would close it>
-- Files held: <claims still held; "none, released" once released>
-- Next session needs: <one to three lines and the paths to read>
-- Outstanding items: <Backlog card name and id for each; "none">
+- Done: `160cabb` allow-list (four tablet cells and `RunEscape@short`, each with `decided`; the guard checks 750x381). `fdc4585` words on every stat (bar, decal or plaque), 42 px Leave key in a 48 px tab, dimmed Brick wall, pads that name themselves (111 x 84 beside the field, 180 x 102 thumb keys in the deck), phone-upright bands (title plate, how-to cells, wide POWER meter, Bagel scoreboards, share 48 to 54 percent), 28 cells pinned to verify-2. Replay-contract specs pass untouched.
+- Unverified: every drawn part in the engine (keys, X, decals, plaques, cells, meter, veil), contact sheets on 4 devices, compare with the mockup, the judge re-run, Daniel's eyes on 401x778, `score-compare`. Closes with the ui-reviewer (Studio) and verifier lanes.
+- Files held: none, released (see the claims table).
+- Next session needs: `docs/reviews/ui-arcade-followups-build.md` (decisions 1 to 7 and the mutation list); code review (Sonnet is enough: Risk normal, no replay line changed: confirm with `git diff 3bc3bde..HEAD -- tests/specs/replaycontract.spec.luau tests/specs/arcadescore.spec.luau tests/specs/arcadescore3d.spec.luau`, empty).
+- Outstanding items: Snack Drop phone-upright tournament chip slot; Basket Toss deck-meter sweet-spot hint; Studio pass incl. `WordW`; rubric A10 versus R-0041; tablet-upright sizes for cells and keys (names in the build note; the PO logs the cards).
 
 ## Verdict
 **Needs decisions** (four questions, recommendations given). Three things Daniel most needs to know: (1) the words cost the icon on the phone upright (strips there are 387 px wide, so SCORE 123 and TIME 73 fit only as words) and Snake and Brick Buddies on 750x381 move their stats into side plaques; (2) the phone-upright bands now carry controls and how-to cells, but the fields stay the same size (they are width-limited), so the judge may still call the fields small; (3) nothing here touches a send, step, seed or score, with `replaycontract`, `arcadescore` and `arcadescore3d` as guards, and the mockup was measured by script, not seen by eye.
