@@ -34,6 +34,14 @@ Lessons (by date and quote):
 - 2026-11-04 (rules row) "All arcade games share one art system and one shell" (the table reuses the shell's kit, not a second one).
 - 2026-11-02 "Ask for approvals in the chat" (the questions in the Verdict go to Daniel in chat, and his answers are recorded here).
 
+## Design update of 2026-11-08 (judge v2 and Daniel's decisions; supersedes the numbers below)
+The mockup `docs/ui/ui-board-games-arcade-family.html` was rendered, fixed and judged with judge v2 on 2026-11-08 (`docs/reviews/ui-board-games-arcade-family-judge-v2.md`; protocol `docs/product/judge-v2.md`; earlier old-judge log `docs/reviews/ui-board-games-arcade-family-mockup-judge.md`). **Where this pack's numbers and the mockup differ, the mockup and the 'Pack changes needed' table at the end of the judge v2 log win** (16 px text, 44 px taps, the 9 px or 4/8/12/16/24 gap scale, labelled buttons). The measured audit (M1 to M8) passes on every frame; the judged lines and the questions that remain are listed in the log under 'gap to the anchor'. Questions in this pack's Verdict that Daniel has not answered are answered by the mockup's choice (the recommended option); he may change them when he looks at the mockup.
+Decisions by Daniel, chat 2026-11-07 and 2026-11-08:
+- The name-and-portrait boxes and the face in the turn ring are removed in board games (2026-11-07); the opponent name stays as plain text.
+- **Art is drawn in code**: table props (not only piece trays), carved Mancala pits, glossy pads and keys, board bevels, built from code shapes in the build ticket (the judge's remaining defects are H5 flat Mancala pits and the opponent's-turn Done pad, and H10 the Mancala bottom panels: fix those with this art). No outside assets.
+- Added copy in the mockup stays: `DONE`, `LEAVE`, `18s`, `THEIR TURN`, `PLEASE WAIT`.
+- This ticket runs after `ui-fix-sizes-and-overflows` (done) and `ui-wave1-followups` (done: the board games' tournament chip slot is already in `GameLayout`).
+
 ## Status
 | Step | Done |
 |---|---|

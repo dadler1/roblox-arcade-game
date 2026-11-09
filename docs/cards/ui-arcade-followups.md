@@ -33,6 +33,13 @@ Lessons rows by date and quote (`docs/quality-lessons.md`):
 - 2026-11-03 "this does not look like the mockup" (compare the built screens with the mockup render).
 - 2026-11-02 overlap audit on every state.
 
+## Design update of 2026-11-08 (judge v2 and Daniel's decisions; supersedes the numbers below)
+The mockup `docs/ui/ui-arcade-followups.html` was rendered, fixed and judged with judge v2 on 2026-11-08 (`docs/reviews/ui-arcade-followups-judge-v2.md`; protocol `docs/product/judge-v2.md`; earlier old-judge log `docs/reviews/ui-arcade-followups-mockup-judge.md`). **Where this pack's numbers and the mockup differ, the mockup and the 'Pack changes needed' table at the end of the judge v2 log win** (16 px text, 44 px taps, the 9 px or 4/8/12/16/24 gap scale, labelled buttons). The measured audit (M1 to M8) passes on every frame; the judged lines and the questions that remain are listed in the log under 'gap to the anchor'. Questions in this pack's Verdict that Daniel has not answered are answered by the mockup's choice (the recommended option); he may change them when he looks at the mockup.
+Decisions by Daniel, chat 2026-11-07 and 2026-11-08:
+- The four tablet cells (77.5 to 84.4 percent field fill) and Run and Escape at 82.5 percent on 750x381 go on the allow-list; on phone portrait the empty bands carry play space or purposeful content (2026-11-07).
+- **Keep the words on the status icons and the single goal cell** on Run and Escape and Racers 401x778 (judges read them as filler under A10; Daniel's rule 'children understand without reading' wins; the duplicates of the pads and the Leave X are already gone from the mockup). The arcade rubric is not calibrated for judge v2, so its A-line results are advisory; the measured audit is the gate.
+- The measured defects the audit found were fixed in the mockup (cream X on the red key contrast, teal pads, a pad label 1.5 px low).
+
 ## Status
 | Step | Done |
 |---|---|

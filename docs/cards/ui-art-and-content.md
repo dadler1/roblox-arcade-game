@@ -34,6 +34,16 @@ Lessons rows, by date and quote:
 - 2026-11-04 rule "A tooltip says something the label does not": the Shop footer is cut to what the player needs (UI-21).
 - 2026-11-02 "no UI element may overlap another unless the design says so" and the negative-space pass: Numbers that must hold.
 
+## Design update of 2026-11-08 (judge v2 and Daniel's decisions; supersedes the numbers below)
+The mockup `docs/ui/ui-art-and-content.html` was rendered, fixed and judged with judge v2 on 2026-11-08 (`docs/reviews/ui-art-and-content-judge-v2.md`; protocol `docs/product/judge-v2.md`; earlier old-judge log `docs/reviews/ui-art-and-content-mockup-judge.md`). **Where this pack's numbers and the mockup differ, the mockup and the 'Pack changes needed' table at the end of the judge v2 log win** (16 px text, 44 px taps, the 9 px or 4/8/12/16/24 gap scale, labelled buttons). The measured audit (M1 to M8) passes on every frame; the judged lines and the questions that remain are listed in the log under 'gap to the anchor'. Questions in this pack's Verdict that Daniel has not answered are answered by the mockup's choice (the recommended option); he may change them when he looks at the mockup.
+Decisions by Daniel, chat 2026-11-08:
+- **Art is drawn in code** (same as the drawn icons: code shapes in the build ticket, no outside assets): the wheel list's pie with rim, hub and sheen, and any table prop or detail the mockup shows.
+- **Wheel list on phone landscape: pie 96 px** (pack said 68, mockup 80); the rarity odds chips move behind the existing `Odds` button (odds stay one tap away, still shown before a spin).
+- **Style menu category chips: two balanced rows of three**, no sideways scrolling (supersedes the one scrolling row and answers the conflict with the 2026-11-04 rule).
+- **One window family** with the other windows (see ticket `ui-window-family`): same frame and gloss as the wheel reveal.
+- Aura Battles wording is changed by `ui-window-family` (Watch the fight / Auto, Cinematic, Still shots, My camera); do not touch it here.
+- Text is 16 px everywhere (the pack's 11 to 15 px minimums are void); tile names wrap to two lines where needed.
+
 ## Status
 | Step | Done |
 |---|---|

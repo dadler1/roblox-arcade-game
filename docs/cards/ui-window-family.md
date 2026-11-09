@@ -25,6 +25,14 @@ Brief slice from `docs/product/preferences/ui.md` (lines 5 to 16, pasted):
 
 Lessons (by date and quote; `docs/quality-lessons.md`): 2026-11-02 "elements overlapping in weird and unpredictable ways" (the no-overlap table below and `overlap-audit.luau` on every state); 2026-11-02 "buttons must meet the polish of top Roblox games" (one chunky family, pop and sound); 2026-11-02 negative-space pass and "frame contrasts with its fill" (neon trim in the window colour against the dark fill); 2026-11-04 "tick, plus and cross are stickers" (drawn icons carry a chunky dark outline); 2026-11-03 "every optional widget needs an exit button" (the one `UI.closeButton`). Design lens (`docs/design-review-lens.md`): see the Design section, "Design review lens".
 
+## Design update of 2026-11-08 (judge v2 and Daniel's decisions; supersedes the numbers below)
+The mockup `docs/ui/ui-window-family.html` was rendered, fixed and judged with judge v2 on 2026-11-08 (`docs/reviews/ui-window-family-judge-v2.md`; protocol `docs/product/judge-v2.md`; earlier old-judge log `docs/reviews/ui-window-family-mockup-judge.md`). **Where this pack's numbers and the mockup differ, the mockup and the 'Pack changes needed' table at the end of the judge v2 log win** (16 px text, 44 px taps, the 9 px or 4/8/12/16/24 gap scale, labelled buttons). The measured audit (M1 to M8) passes on every frame; the judged lines and the questions that remain are listed in the log under 'gap to the anchor'. Questions in this pack's Verdict that Daniel has not answered are answered by the mockup's choice (the recommended option); he may change them when he looks at the mockup.
+Decisions by Daniel, chat 2026-11-08:
+- **One window family (judge line H11).** Every window (Menus, Quests, Gift, Aura Battles, Shop, Snack Bar, How to Play, Results) uses the same frame, outline weight and gloss as the wheel reveal; the window's identity colour appears only on its title tab and one key button.
+- **Aura Battles wording (replaces the old copy):** section `Watch the fight` (was `Battle camera`); the camera button cycles `Auto` / `Cinematic` / `Still shots` / `My camera` (was `Auto (Full)`, Full, Calm, Off; the modes keep their meaning: Cinematic is Full, Still shots is Calm, My camera is Off, Auto follows Reduced Motion); hint `Cinematic swoops the camera. Still shots cut between pictures. My camera: you stay in control.` (the code is in `src/client/Mog.luau` around the `Battle camera` section).
+- **Results card:** match the windows: lime title tab with the game name and the red X, in the window family (supersedes the pack's decision 3).
+- Copy the mockup added for labelled buttons stays unless Daniel drops it: `Go`, `Done`, `ON`/`OFF`, `Need 6 tickets`, `Claimed`, the Results win state.
+
 ## Status
 | Step | Done |
 |---|---|
