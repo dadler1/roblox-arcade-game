@@ -48,7 +48,7 @@ Decisions by Daniel, chat 2026-11-07 and 2026-11-08:
 | Designed (this pack, with mockup `docs/ui/ui-board-games-arcade-family.html`) | [x] 2026-11-08 |
 | Mockup rendered and judged (PO renders the HTML at 100 percent zoom on four devices, runs the independent judge on rubric A1 to A15 where they apply, writes the report; the author could not render it: no browser tool in this session) | [ ] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-08 (designs approved in chat: "Approve, start T4"; mockups judged with judge v2, Daniel's decisions in the Design update section) |
-| Built (commit hash; after `ui-fix-sizes-and-overflows`) | [ ] |
+| Built (commit hash; after `ui-fix-sizes-and-overflows`) | [x] 36ba978 (2026-11-08, offline only; Studio rows are the verifier's) |
 | Code review (docs/reviews/ui-board-games-arcade-family-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (contact sheet, 750x381, 401x778, 1375x1032, 1032x1375, three games, both turn states; rubric R1 to R10 and A1 to A15 where they apply) | [ ] |
@@ -143,11 +143,11 @@ Shared
 | 13 | L0 | `git log` shows the `ui-fix-sizes-and-overflows` commit before this ticket's; the Checkers bottom row (`Tile41` Hit and Ring) 100 percent visible | git log; audit output | todo |
 
 ## Hand-off
-- Done: (builder fills: commit hashes, what changed in one line)
-- Unverified: (builder fills: what, and the check that would close it; expected: phone engine controls at 750x381 and 401x778, Arcade font text widths against the hint boxes)
-- Files held: (builder fills: claims still held; "none, released" once released)
-- Next session needs: (builder fills: one to three lines and the paths to read)
-- Outstanding items: (builder fills: Backlog card name and id for each; "none")
+- Done: 36ba978: `TableShell` (new), `TableArt` (new, all art drawn in code), `TableLayout` (new, pure, the mockup's layout ported and audited), `Config.ArcadeHud.Table`, `GameCopy.table`; `GameShell` is a router now (706 lines of cafe table, cards and ring face deleted); Checkers drives Done through `shell:doneKey`; Mancala has carved pits and stores; Four in a Row unchanged. Specs: `tablelayout` (777 checks, mutation-checked), pins in `gamelayout` and `tournamentchip` updated. Detail: `docs/reviews/ui-board-games-arcade-family-build.md` (deviations from the mockup: Done dim unless a jump can end, ring colour by seat, existing sprites for pieces and seeds, no board intro).
+- Unverified: all on-screen rows (contact sheet 3 games x 4 devices x 2 turn states, mockup compare images, R1 to R10 and A1 to A15); the Arcade font's real character width (the layout assumes 14 px); `TouchGui` zones in Studio (notches 219x219 and 209x270, phone band 150, the 750x381 phone); press feedback and the Mancala end banner; the Studio audit's overlap, clip and tap-size counts; one match per game through the studio-rehearsal (move, Done, forfeit, results).
+- Files held: none, released.
+- Next session needs: the verifier lane reads this pack, the build note and the mockup; render with `node scripts/mockjudge/run.mjs docs/ui/ui-board-games-arcade-family.html --out <dir>` for the compare images.
+- Outstanding items: Backlog names in the build note (six): remove the dead board rail layouts and MinPlay rows from GameLayout; delete unused `UI.tableBezel`, `GameArt.railSkin` and cabinet wood path; measure TouchGui zones in Studio and set the notches; replay the board intro or drop it from the design; table props with a purpose (judge art question 1); fix stale header comments naming GameShell's cafe table. PO logs them.
 
 ## Verdict
 **Needs decisions** (six questions below; the design itself is ready to approve once you answer them and the mockup has passed the judge).
