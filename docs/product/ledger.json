@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 43,
+  "nextId": 44,
   "requirements": [
     {
       "id": "R-0001",
@@ -681,7 +681,7 @@
       "tickets": [],
       "supporting": [],
       "evidence": [],
-      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets."
+      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets. 2026-11-12: folded into R-0043 (the battle screen is rebuilt for the timing clash); do not ticket separately."
     },
     {
       "id": "R-0026",
@@ -1227,6 +1227,53 @@
       "supporting": [],
       "evidence": [],
       "notes": "Research: pairwise comparison beats absolute scoring for vision judges, position bias needs swapped order and hidden anchors, and no benchmark shows reliable pixel measurement (MLLM-as-a-Judge, WebDevJudge, Looks Right Works Right). No plugin installed. Node 24 is available (built-in WebSocket) so the script drives headless Chrome through the DevTools protocol with no dependency; Python has no Pillow or Playwright. Applied to the four design mockups (ui-window-family, ui-art-and-content, ui-board-games-arcade-family, ui-arcade-followups) by the PO after the build. 2026-11-08: built in cd93e06, 7bdee2c, c65745f; code review fix-first then re-review READY (docs/reviews/ui-judge-v2-code.md); calibration 13/13 planted defects caught, good frame not failed. Lean judge agent .claude/agents/mockjudge.md 17.8k tokens per judgment. [J] gate set by the PO to median 6 or more and no confirmed defect (9f29651). Verification = applying v2 to the four design mockups."
+    },
+    {
+      "id": "R-0043",
+      "date": "2026-11-12",
+      "words": "the aura minigame is feeling very lackluster. The rock-paper-scissors minigame feels inconsequential with absolutely no skill involved and that feels like the biggest thing that's missing from a comprehensive gameplay loop. Could you come up with a simple game to replace the existing aura battles that heavily incentivizes players to collect cosmetics?",
+      "verbatim": true,
+      "source": "chat 2026-11-12; Daniel chose the timing clash and 'Both, perks capped small' in AskUserQuestion, then approved the read-back ('Approve, then design')",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The aura battle is a best-of-3 timing clash of about 20 s a match: both players stop a sweeping meter as close to the centre as they can and the closer stop wins the round; skill decides the winner and rock-paper-scissors is retired",
+          "check": "pure rules module and spec (rounds, scoring, exact tie replayed, match length); L2 scenario with fakes for a full match in the private ring and in a tournament bracket"
+        },
+        {
+          "text": "The server decides every round from its own timestamps; clients send only their stop input; a late, early, duplicated or missing stop is handled and a spec fails when the server trusts a client time",
+          "check": "server integration scenario with fakes (forged, duplicate and missing inputs); code review of the remote"
+        },
+        {
+          "text": "One big stop target of at least 44 px, text at least 16 px, readable on phone landscape 750x381 first and equally good on 401x778, 1375x1032 and 1032x1375; the battle screen shows one decision per state, a clear clock and who is winning (this supersedes R-0025)",
+          "check": "Studio audit (overlap, tap, text size, contrast) on 4 devices per state; mockup judged with judge v2; cover-the-words test"
+        },
+        {
+          "text": "It runs in the private aura ring and in tournaments; NPC regulars play at set skill levels; the pedestals or stop staging, camera modes, cannon launch, Leave and Report flows keep working",
+          "check": "L2 scenarios for ring and bracket with NPC fakes; studio-rehearsal tournament-to-champion step"
+        },
+        {
+          "text": "Every equipped emote, hat, back item and pet gives its own finisher, entrance and crowd reaction, so more variety shows more spectacle; none of this changes who wins",
+          "check": "data spec that every cosmetic kind has a presentation entry; Studio capture of an entrance and a finisher for each rarity"
+        },
+        {
+          "text": "Completing a themed cosmetic set raises the aura earned from a battle, always inside the existing daily caps (100 battle, 100 passive, 60 tournament, 200 combined) and the 2.2x gradient",
+          "check": "economy-analyst simulation with the real simulator (tests/lib/economy.luau) before and after; aurarules and auraledger specs"
+        },
+        {
+          "text": "Small in-match perks: a rarer outfit widens the perfect window by at most 5 percent (named number in Config); a simulated top-skill player with no cosmetics beats an average player with all Legendary; the perks ship behind a Config flag that stays off until the aura policy re-review clears them",
+          "check": "spec of the cap and the simulation; docs/review-policy-aura.md updated and signed before the flag turns on"
+        },
+        {
+          "text": "The aura ledger, take, tags, titles, hall of fame and Battles off switch behave as before; the old rock-paper-scissors code paths are removed or unreachable, and no existing saved key is renamed",
+          "check": "existing aura specs (aurarules, auratitles, auraledger and the mog specs) stay green; code review on Opus for AuraService, MogService and any payout path"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Chosen with Daniel 2026-11-12: Timing clash (recommended over Knock-off ring and Orb rush) and 'Both, perks capped small' (look and payoff plus perks capped at 5 percent). Risk high (AuraService, battle payouts) and a policy re-review is required before the perks go live (docs/review-policy-aura.md: paid-random items must not feed a status number beyond the approved gradient). Supersedes R-0025 (the messy battle screen is rebuilt for the new game). Design run: card-pipeline into docs/cards/aura-timing-clash.md, then Daniel approves the design."
     }
   ],
   "tickets": {
