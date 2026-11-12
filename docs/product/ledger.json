@@ -1235,7 +1235,7 @@
       "verbatim": true,
       "source": "chat 2026-11-12; Daniel chose the timing clash and 'Both, perks capped small' in AskUserQuestion, then approved the read-back ('Approve, then design')",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The aura battle is a best-of-3 timing clash of about 20 s a match: both players stop a sweeping meter as close to the centre as they can and the closer stop wins the round; skill decides the winner and rock-paper-scissors is retired",
@@ -1258,22 +1258,24 @@
           "check": "data spec that every cosmetic kind has a presentation entry; Studio capture of an entrance and a finisher for each rarity"
         },
         {
-          "text": "Completing a themed cosmetic set raises the aura earned from a battle, always inside the existing daily caps (100 battle, 100 passive, 60 tournament, 200 combined) and the 2.2x gradient",
+          "text": "Completing a themed cosmetic set (one Hat, one Back item and one Pet of the same set worn, no stacking) raises the aura earned from a battle; the bonus goes into the passive ledger and is charged to the battle cap in exact milli-aura, always inside the existing daily caps (100 battle, 60 tournament, 200 combined) and the 2.2x gradient (the passive ledger may reach 120 a day with the bonus; the policy re-review rewrites that line)",
           "check": "economy-analyst simulation with the real simulator (tests/lib/economy.luau) before and after; aurarules and auraledger specs"
         },
         {
-          "text": "Small in-match perks: a rarer outfit widens the perfect window by at most 5 percent (named number in Config); a simulated top-skill player with no cosmetics beats an average player with all Legendary; the perks ship behind a Config flag that stays off until the aura policy re-review clears them",
-          "check": "spec of the cap and the simulation; docs/review-policy-aura.md updated and signed before the flag turns on"
+          "text": "Small perk, presentation only (Daniel, 2026-11-12): a rarer outfit widens the perfect window by at most 5 percent (named number in Config) and only changes what is celebrated as Perfect, never who wins a round; a spec proves the widened window changes no round result and that the Perfect badge compares the raw score, not the rounded one; the perk ships behind a Config flag (PerksLive) that stays off until the aura policy re-review clears it",
+          "check": "spec of the cap, the unchanged result and the raw-score badge; economy re-run after the rules phase; docs/review-policy-aura.md updated and signed before the flag turns on"
         },
         {
           "text": "The aura ledger, take, tags, titles, hall of fame and Battles off switch behave as before; the old rock-paper-scissors code paths are removed or unreachable, and no existing saved key is renamed",
           "check": "existing aura specs (aurarules, auratitles, auraledger and the mog specs) stay green; code review on Opus for AuraService, MogService and any payout path"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "aura-timing-clash"
+      ],
       "supporting": [],
       "evidence": [],
-      "notes": "Chosen with Daniel 2026-11-12: Timing clash (recommended over Knock-off ring and Orb rush) and 'Both, perks capped small' (look and payoff plus perks capped at 5 percent). Risk high (AuraService, battle payouts) and a policy re-review is required before the perks go live (docs/review-policy-aura.md: paid-random items must not feed a status number beyond the approved gradient). Supersedes R-0025 (the messy battle screen is rebuilt for the new game). Design run: card-pipeline into docs/cards/aura-timing-clash.md, then Daniel approves the design."
+      "notes": "Chosen with Daniel 2026-11-12: Timing clash (recommended over Knock-off ring and Orb rush) and 'Both, perks capped small' (look and payoff plus perks capped at 5 percent). Risk high (AuraService, battle payouts) and a policy re-review is required before the perks go live (docs/review-policy-aura.md: paid-random items must not feed a status number beyond the approved gradient). Supersedes R-0025 (the messy battle screen is rebuilt for the new game). Design run: card-pipeline into docs/cards/aura-timing-clash.md, then Daniel approves the design. 2026-11-12: pack docs/cards/aura-timing-clash.md written by card-pipeline (game-designer, ui-designer, economy-analyst); Daniel decided D1 to D3 and the lock lamp (perk = celebrate only, set bonus in the passive ledger on the battle cap, wear one of each, lamp after your own lock). Still to approve: the rendered mockup (judge v2), the 8 starter sets, the docs/design.md edits; then dispatch (phases P2, P5, P8 are Opus-reviewed and run one at a time)."
     }
   ],
   "tickets": {
@@ -1545,6 +1547,13 @@
         "R-0040"
       ],
       "notes": "Verifier findings V1 to V5 of the UI design wave (14cbe59): board hidden behind the table lip, Odds button face off centre, How to Play glyph icons, Results card tap size on the portrait tablet, Shop BestValue over Buy. R-0041 is not affected (waits for Daniel's eyes and a scored Basket Toss round). Re-verify R-0037, R-0039, R-0040 after it."
+    },
+    "aura-timing-clash": {
+      "pack": "docs/cards/aura-timing-clash.md",
+      "requirements": [
+        "R-0043"
+      ],
+      "notes": "Aura timing clash replaces rock-paper-scissors (also folds R-0025). Risk high: MogService, AuraLedger, AuraService, MogPick remote. Nine build phases; policy re-review gates PerksLive. Companion files: aura-timing-clash-spec.md, docs/ui/aura-timing-clash.md and .html, docs/reviews/aura-timing-clash-economy.md."
     }
   }
 }
