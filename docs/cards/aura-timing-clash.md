@@ -19,7 +19,7 @@ Preferences: the designers read `docs/product/preferences/game-design.md` and `u
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-12 |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] decisions D1 to D3 and the lock lamp recorded 2026-11-12; 2026-11-12 CORRECTION below: the console mockup is rejected and redone as an overlay on the real scene; still to approve: the new overlay mockup, the 8 starter sets and the `docs/design.md` edits |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-12: D1 to D3 and the lock lamp; the overlay mockup `docs/ui/aura-timing-clash-overlay.html` (visuals approved: real avatars with a light bottom overlay; Skip pill dropped from the result); the 8 starter sets (Snack Attack, Coffee Break, Ticket Rush, Retro Tunes, Space Trip, Beach Day, Cosy Nap, Pinball Party); the `docs/design.md` edits (made at build start P1). The earlier console mockup was rejected (see Correction). |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/aura-timing-clash-code.md; Opus for MogService, AuraLedger, AuraService, then re-review) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -35,6 +35,8 @@ Daniel, after seeing the judged console mockup: "this is all wrong. The aura bat
 - **New UI brief (ledger R-0043 criteria 3, 3b, 3c):** the real avatars with their equipped cosmetics in the venue; the camera pans on the entrance, round result and finisher beats as the Mog cutscene does today and drifts slowly during the 3 s sweep; the UI is a light overlay: a slim translucent meter and the Stop button at the bottom (about a quarter of the view at most), Leave, Report and the round score as a light overlay; window-family sticker style, no arcade bezel. Mockup frames are the overlay drawn over real Studio captures of the Mog stage with two dressed avatars (one Studio stretch of at most 5 minutes).
 - **Unchanged:** the rules, economy, server phases P1 to P5, D1 to D3, the lock lamp rule, the sets, the perk. The Battle gear panel stays a window-family menu (assumed).
 - **Affected phases:** P6 (client screen) builds the overlay on the existing `MogCutscene` camera, not a new screen; P4 (presentation data) gains the camera beat for the sweep drift. Ticket the redesign through `ui-designer` before P6.
+
+**Approved 2026-11-12 (chat):** the overlay visuals ('Yes, approve the visuals'; judge v2: audit exit 0 on 26 frames, 3 defects in 45 judged lines, gap list in `docs/reviews/aura-timing-clash-overlay-audit.md`); Skip pill dropped from the match result; the 8 starter sets; the `docs/design.md` edits. UI source of truth is now `docs/ui/aura-timing-clash-overlay.md` and the overlay mockup, not `docs/ui/aura-timing-clash.md`.
 
 ## Files this ticket will touch
 New: `src/shared/ClashRules.luau`, `ClashShowcase.luau`, `CosmeticSets.luau`; `src/client/ClashMeter.luau`, `ClashLayout.luau`; specs `clashrules`, `clashnpc`, `clashshowcase`, `cosmeticsets` and `tests/scenarios/clash.scenario.luau`.
