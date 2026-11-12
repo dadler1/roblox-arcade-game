@@ -1246,8 +1246,16 @@
           "check": "server integration scenario with fakes (forged, duplicate and missing inputs); code review of the remote"
         },
         {
-          "text": "One big stop target of at least 44 px, text at least 16 px, readable on phone landscape 750x381 first and equally good on 401x778, 1375x1032 and 1032x1375; the battle screen shows one decision per state, a clear clock and who is winning (this supersedes R-0025)",
-          "check": "Studio audit (overlap, tap, text size, contrast) on 4 devices per state; mockup judged with judge v2; cover-the-words test"
+          "text": "The battle shows both players' real avatars, with their equipped hats, back items, pets and emotes, in the venue (no drawn stand-in figures, no cabinet bezel, no bottom console), each state has one decision, a clear clock and who is winning (this supersedes R-0025); Stop is at least 44 px and text at least 16 px, on phone landscape 750x381 first and equally good on 401x778, 1375x1032 and 1032x1375",
+          "check": "judge v2 on overlay frames drawn over real Studio captures; Studio audit (overlap, tap, text size, contrast) on 4 devices per state; cover-the-words test; ui-reviewer rubric lines R7 and R10"
+        },
+        {
+          "text": "The battle UI is a light overlay on the live 3D view: a slim translucent timing meter and the Stop button at the bottom, and Leave, Report and the round score as a light overlay; the overlay controls take about a quarter of the view height at most so both avatars stay fully visible (Daniel chose the bottom overlay, 2026-11-12)",
+          "check": "measured on the overlay frames with a script rule (share of the view covered by overlay controls); judge v2 for the perceptual lines"
+        },
+        {
+          "text": "Entrances, round results and finishers pan the camera around the players as the Mog cutscene does today; during the 3 s sweep the camera drifts slowly while the meter and Stop do not move on screen; Calm and Off camera modes keep still shots (Daniel chose slow drift, 2026-11-12)",
+          "check": "rehearsal mog_beats step in Full and Calm; a camera spec that the sweep beat exists and Calm and Off stay still"
         },
         {
           "text": "It runs in the private aura ring and in tournaments; NPC regulars play at set skill levels; the pedestals or stop staging, camera modes, cannon launch, Leave and Report flows keep working",
@@ -1275,7 +1283,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Chosen with Daniel 2026-11-12: Timing clash (recommended over Knock-off ring and Orb rush) and 'Both, perks capped small' (look and payoff plus perks capped at 5 percent). Risk high (AuraService, battle payouts) and a policy re-review is required before the perks go live (docs/review-policy-aura.md: paid-random items must not feed a status number beyond the approved gradient). Supersedes R-0025 (the messy battle screen is rebuilt for the new game). Design run: card-pipeline into docs/cards/aura-timing-clash.md, then Daniel approves the design. 2026-11-12: pack docs/cards/aura-timing-clash.md written by card-pipeline (game-designer, ui-designer, economy-analyst); Daniel decided D1 to D3 and the lock lamp (perk = celebrate only, set bonus in the passive ledger on the battle cap, wear one of each, lamp after your own lock). Still to approve: the rendered mockup (judge v2), the 8 starter sets, the docs/design.md edits; then dispatch (phases P2, P5, P8 are Opus-reviewed and run one at a time)."
+      "notes": "Chosen with Daniel 2026-11-12: Timing clash (recommended over Knock-off ring and Orb rush) and 'Both, perks capped small' (look and payoff plus perks capped at 5 percent). Risk high (AuraService, battle payouts) and a policy re-review is required before the perks go live (docs/review-policy-aura.md: paid-random items must not feed a status number beyond the approved gradient). Supersedes R-0025 (the messy battle screen is rebuilt for the new game). Design run: card-pipeline into docs/cards/aura-timing-clash.md, then Daniel approves the design. 2026-11-12: pack docs/cards/aura-timing-clash.md written by card-pipeline (game-designer, ui-designer, economy-analyst); Daniel decided D1 to D3 and the lock lamp (perk = celebrate only, set bonus in the passive ledger on the battle cap, wear one of each, lamp after your own lock). Still to approve: the rendered mockup (judge v2), the 8 starter sets, the docs/design.md edits; then dispatch (phases P2, P5, P8 are Opus-reviewed and run one at a time). 2026-11-12 CORRECTION (Daniel, verbatim, after seeing the judged mockup): \"this is all wrong. The aura battle shouldn't be an arcade game like everything else, it should still show the real player models and have the camera panning around them like before - its an opportunity for players to use their cosmetics and show them off.\" The console mockup docs/ui/aura-timing-clash.html (drawn figures, arcade console) is retired. Criterion 3 replaced and criteria 3b (bottom overlay) and 3c (camera: pan on beats, slow drift in the sweep) added; Daniel approved the read-back in chat and chose: overlay at the bottom, slow drift, and one Studio stretch to capture the Mog stage with two dressed avatars as the base for the overlay frames. Preference and lessons row written (ui.md, quality-lessons.md). D1 to D3, the lock lamp rule and the other criteria are unchanged; the rules, economy and server phases of the pack are unaffected, the UI brief and mockup are redone."
     }
   ],
   "tickets": {
