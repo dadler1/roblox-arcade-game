@@ -1,6 +1,6 @@
 ## UI brief: Timing Clash battle screen and Battle gear panel
 Card: aura-timing-clash (R-0043, folds R-0025) · Trends brief: current (review by 2026-12-31). The trend that changed the design: "every cue reads through icon, colour, motion and sound; readable in 3 seconds on a phone-recorded screen" (no chat). It produced the Perfect ribbon, the picture-only clock and lamps, and the result plates that show two numbers and a star instead of a sentence.
-Mockup: `docs/ui/aura-timing-clash.html` (11 states x 4 devices; chips switch state and device, "Contact sheet" draws all states of one device; the line under the header runs the overlap, tap-size and text-size check on the rendered frames). **Not rendered or measured by me** (this run had no browser or shell): the main session renders it to `docs/ui/aura-timing-clash-mockup-<device>.png` and reads the check line; any finding there beats the numbers below.
+Mockup: `docs/ui/aura-timing-clash.html` (11 states x 4 devices; chips switch state and device, "Contact sheet" draws all states of one device; the line under the header runs the overlap, tap-size and text-size check on the rendered frames). **Rendered and audited with judge v2 (`node scripts/mockjudge/run.mjs docs/ui/aura-timing-clash.html`)**: 44 frames (11 states x 4 devices), exit 0, 0 FAIL, 36 PASS, 8 with UNKNOWN only (M6 on the "12 to go" / "30 to go" line of the two match frames per device: it sits over the world drawing, which the audit cannot read; the colour #c2b8e2 on the console is 8:1 or better by hand). M1 to M5, M7 and M8 are clean. Marks used: `data-layer` on the world backdrop svg and on the set-complete tick badge, `data-skip` on the Roblox top bar annotation. Details and the changes this took: `docs/reviews/aura-timing-clash-mockup-audit.md`. The numbers below are design targets, not measured results.
 
 Lessons applied (`docs/quality-lessons.md`): 2026-11-04 "battle screen is messy" (one decision per state, clock, who is winning), 2026-11-03 private battle shows no audience (no crowd on the screen), 2026-11-04 labels say what they do, 2026-11-04 tick is a sticker, 2026-11-02 overlap audit on every state, 2026-11-03 HUD siblings match, 2026-11-02 X on every dismissible, 2026-11-04 arcade kit (the meter is a cabinet part, one art system), 2026-11-02 palette (tokens only), 2026-11-04 negative space pass. Daniel's stated rules from `docs/product/preferences/ui.md`: phone landscape first, centred and spaced, fun for a 10-year-old, drawn icons, labelled buttons.
 
@@ -65,7 +65,7 @@ The surface is one console plus a thin top row over the 3D world (the world is t
 
 | State | Decision (one) | What the console shows | The scoreboard shows |
 | --- | --- | --- | --- |
-| Waiting (intro, entrance, 1.5 s or 5 s first time) | none (watch); the first full intro offers "Skip" in the pad slot (secondary, 704x48) | console dimmed to 55 percent, meter at rest, locked pad | 0-0, "Round 1", chevrons 1 of 3 |
+| Waiting (intro, entrance, 1.5 s or 5 s first time) | none (watch); the first full intro offers "Skip" in the pad slot (secondary, 704x48) | console dimmed to 55 percent, meter at rest, locked pad, the three start lamps unlit | 0-0, "Round 1", chevrons 1 of 3 |
 | Ready (0.8 s get-ready, then back to ready 0.6 s) | none (be ready) | three Peach lamps light one by one on the bulb strip (green = sweep starts); needle rests at the left end; pad greyed with a lock | pips, "Round N", N chevrons (speed tier) |
 | Sweep | **Stop** (anywhere in the console) | needle racing; 20-bulb fuse draining left; band and core lit; opponent lamp lit if they locked | unchanged |
 | Locked (you tapped) | none (wait for the reveal, at most 3 s, usually 0.4 s) | needle becomes a cyan pin on the top half, pad turns green "Locked", your lamp lights, bulbs freeze | unchanged |
@@ -99,7 +99,7 @@ Margins 12 at the screen edges and 8 around the console, the 8/4 gaps inside it;
 - **Wash (equal numbers, or both miss):** both plates dim, ribbon "Again", no pip, the round replays at the same speed (the chevrons do not advance).
 - **Forfeit by the other player:** result tray with the shield, "They left", Done only, no aura line (no base, no take).
 - **Loading:** Rematch pressed -> "Waiting..." on the same button, secondary look, disabled. The opponent's yes lights their lamp green with a tick.
-- **Disabled Stop:** greyed, lock icon, in waiting and ready; the lamps are the reason.
+- **Disabled Stop:** locked, not greyed: a Peach hazard stripe over a violet face, a Peach padlock, a thick lip, no tap response, in waiting and ready; the three Peach start lamps above the track are the reason (unlit in waiting, lighting one by one in ready).
 - **Large numbers:** the aura line shows `120` as `1,200` style from `UI.formatNumber`; at 123,456 it shortens to 123K; Kept never shrinks under 20 px.
 - **Long names** live on world plates (not counted, not in the HUD).
 
@@ -190,3 +190,6 @@ Why a 10-year-old taps it: a glowing puck races past a gold sweet spot, a Perfec
 5. **Wear button** needs a batch equip (three existing equip calls in one tap); it is the one addition I recommend for the collect loop, and can be dropped.
 6. **Perfect for the loser:** shown (ribbon fires for either stop within 3 points), per the spec's relatedness fix. With `PerksLive = false` the window is exactly 3.
 7. Mockup avatars, the arena and the sounds are stand-ins; the 3D scene and the new `Sfx` ids are not designed here.
+
+### Mockup judge round 2 changes (R-0043)
+The back-wall sign behind the avatars (an empty bar in a magenta outline, a mockup stand-in with no function) is removed; the spotlights start under the top row. Result plates, the console and the track meter get the button bevel (gloss, inner rim, thick lip); the lock lamps get a rim and gloss; the locked Stop reads as wait (Peach stripe and padlock); the match result plaque title is demoted so the aura number is the hero (the duplicate shield in the Kept line is removed); the gear panel's set detail row is 54 high so the 44 px Wear button sits inside it. No copy, token, size or decision changed. Detail: `docs/reviews/aura-timing-clash-mockup-judge.md`.
