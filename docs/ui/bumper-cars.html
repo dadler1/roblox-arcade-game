@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: bumper cars ride HUD (R-0044)</title>
+<!--
+  Mockup for docs/ui/bumper-cars.md. A free ride: the whole UI is one labelled Exit control, a 4 s wordless control picture on the
+  first ride, and a one-line set-down toast. 19 frames, each a data-frame at its exact device size (Roblox pixels 1:1; the top 58 px is
+  the Roblox top bar stand-in). Devices: phone landscape 750x381 (binding), phone portrait 401x778, tablet 1375x1032 (UI scale 1.25 on the
+  controls), desktop 1280x720. Inputs: touch, keyboard, gamepad.
+  Marks for scripts/mockjudge/run.mjs: data-frame on each frame; data-layer + data-screen + data-field on the world stand-in (the live 3D
+  rink, the existing HUD drawn as the real sticker doors and gold stub, and the engine thumbstick / jump button: a layer by design, nothing else overlaps);
+  data-center on the Exit control, the hint and the toast.
+  Colours are VenuePalette tokens (Ink, Violet family, Lime = the rink identity, Cyan only as a 1 px glow line, Red = close).
+  No Gold, no cream. Icons are drawn SVG (20-unit grid for exit, bespoke pictograms for the hint), no emoji, no external files.
+-->
+<style>
+:root{--ink:#0b0914;--panel:#1b1230;--panel2:#271a47;--outline:#150d26;--text:#f4efff;--muted:#c2b8e2;--lime:#50ff8c;--cyan:#3ce6ff;--violet:#7a4fd0;--quiet:#4a3a7a;--red:#c92f48;--magenta:#ff3cc8}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0612;color:var(--text);font-family:"Fredoka One","Fredoka","Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif}
+header{padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#120b22;border-bottom:1px solid #2c1d52;font-size:14px}
+.chip{border:2px solid #3a2a66;background:#1b1230;color:var(--text);padding:3px 9px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
+.chip.on{background:var(--violet);border-color:#b79cff}
+#view{padding:12px 14px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.fw{display:flex;flex-direction:column;gap:4px}
+.fcap{font:12px system-ui;color:#a99ccb}
+.frame{position:relative;overflow:hidden;background:#05030b}
+.ab{position:absolute}
+svg{display:block}
+.t16{font-size:16px;line-height:1.1}.t20{font-size:20px;line-height:1.1}
+.o{paint-order:stroke fill;-webkit-text-stroke:4px var(--outline)}
+
+/* the world stand-in (live 3D rink, existing HUD ghosts, engine controls) */
+.world{position:absolute;inset:0}
+.floor{position:absolute;inset:0;background:
+ linear-gradient(180deg,rgba(80,255,140,0) 37.5%,rgba(80,255,140,.4) 38.2%,rgba(80,255,140,0) 41%),
+ repeating-linear-gradient(90deg,rgba(80,255,140,.07) 0 2px,transparent 2px 64px),
+ linear-gradient(180deg,#2a1450 0,#150a2c 38%,#0e1c1c 38%,#06100d 100%)}
+.car{position:absolute;border-radius:50%;border:5px solid #f4efff;box-shadow:0 0 0 3px var(--outline)}
+.bar{position:absolute;left:0;right:0;top:0;height:58px;background:rgba(10,6,18,.88)}
+.bar .lg{position:absolute;left:12px;top:13px;width:32px;height:32px;border-radius:50%;background:#232527;display:flex;align-items:center;justify-content:center}
+.bar .pill{position:absolute;left:52px;top:13px;width:112px;height:32px;border-radius:16px;background:#232527;display:flex;align-items:center;justify-content:center;gap:16px;padding:0 8px}
+.dr{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.9}
+.dr svg{filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
+.dr span{white-space:nowrap;color:var(--text);line-height:1.1}
+.stub{position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:3px solid var(--outline);opacity:.9;color:var(--outline);font-weight:700;font-size:28px;line-height:1;
+ background:linear-gradient(180deg,rgba(255,255,255,.35) 0,rgba(255,255,255,.08) 45%,rgba(0,0,0,.08) 55%,rgba(0,0,0,.18) 100%),#ffc440;box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.35)}
+.ctl{position:absolute;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.28)}
+.ctl.stk i{position:absolute;left:50%;top:50%;width:40%;height:40%;margin:-20% 0 0 -20%;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid rgba(255,255,255,.4)}
+.ctl.jmp svg{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%}
+.wcar{position:absolute;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
+
+/* the real HUD */
+.hud{position:absolute;inset:0}
+.btn{position:relative;height:44px;border-radius:16px;border:4px solid var(--outline);display:flex;align-items:center;justify-content:center;gap:calc(8px/var(--u,1));color:#fff;cursor:pointer;user-select:none;transition:transform .08s;
+ background:linear-gradient(180deg,rgba(255,255,255,.18) 0,rgba(255,255,255,.04) 70%,rgba(0,0,0,.3) 72%,rgba(0,0,0,.3) 100%),var(--face);box-shadow:0 4px 0 rgba(0,0,0,.5)}
+.btn:before{content:"";position:absolute;left:3px;right:3px;top:2px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+.btn:after{content:"";position:absolute;inset:0;border-radius:12px;border:3px solid rgba(255,255,255,.22);pointer-events:none}
+.btn:active{transform:scale(.94)}
+.btn.quiet{--face:var(--quiet)}
+.btn.busy{--face:#3a2f5c;color:#d9d0f2;cursor:default}
+.btn span{white-space:nowrap}
+.exit{width:112px}.exit.keyboard{width:128px}
+.cap{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:4px solid var(--outline);color:var(--text);font-weight:700;font-size:16px;line-height:1;
+ background:linear-gradient(180deg,#5b4a96,#3a2d63);box-shadow:0 3px 0 rgba(0,0,0,.5)}
+.cap.sp{width:56px;height:28px;border-radius:7px}
+.cap.rt{background:var(--lime);color:var(--ink)}
+.cap.trg{width:64px;height:30px;border-radius:12px 12px 8px 8px}
+.bdisc{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:3px solid var(--outline);background:var(--red);color:#fff;font-weight:700;font-size:16px;line-height:1}
+.hint{position:relative;height:96px;display:flex;align-items:center;justify-content:center;gap:calc(16px/var(--u,1));padding:0 12px;border-radius:16px;border:4px solid var(--outline);
+ background:linear-gradient(180deg,rgba(42,29,77,.95),rgba(21,13,38,.95));box-shadow:0 0 0 2px rgba(60,230,255,.6),0 5px 0 rgba(0,0,0,.5),inset 0 0 0 3px rgba(80,255,140,.3)}
+.grid3{display:grid;grid-template-columns:repeat(3,34px);grid-auto-rows:34px;gap:4px}
+.toast{position:relative;height:48px;display:flex;align-items:center;justify-content:center;gap:calc(8px/var(--u,1));padding:0 16px;white-space:nowrap;border-radius:999px;border:4px solid var(--outline);color:var(--text);
+ background:linear-gradient(180deg,rgba(42,29,77,.95),rgba(21,13,38,.95));box-shadow:0 0 0 2px rgba(60,230,255,.6),0 5px 0 rgba(0,0,0,.5),inset 0 0 0 3px rgba(80,255,140,.3)}
+.knob{transform-box:fill-box;transform-origin:center}
+.play .hint{animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+.play .knob{animation:nudge 2s ease-in-out infinite}
+.gone{opacity:0;transition:opacity .2s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes nudge{0%,100%{transform:translate(0,0)}25%{transform:translate(0,-8px)}50%{transform:translate(0,0)}75%{transform:translate(-7px,0)}}
+body.rm *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><b>bumper cars ride HUD</b><button class="chip" id="replay">Replay hint (4 s)</button><button class="chip" id="rmb">Reduced motion</button><span id="sum"></span></header>
+<div id="view"></div>
+<script>
+const OUT="#150d26",LIME="#50ff8c";
+function dbl(d,c,w){return `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="${w+2.4}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`}
+// DrawnIcons additions the build needs: exit (door and arrow), car (top-down bumper car), stick (thumbstick with four arrows)
+const exitIcon=`<svg width="24" height="24" viewBox="0 0 20 20" data-icon="exit"><path d="M3.5 2.5h8v15h-8z" fill="#f4efff" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><circle cx="9.2" cy="10" r="1.1" fill="${OUT}"/>${dbl("M10.5 10h7M14.8 6.6L18 10l-3.2 3.4","#fff",2.2)}</svg>`;
+const carSvg=(w,h,body=LIME)=>`<svg width="${w}" height="${h}" viewBox="0 0 64 56" data-icon="car"><rect x="3" y="4" width="58" height="48" rx="22" fill="#f4efff" stroke="${OUT}" stroke-width="4"/><rect x="10" y="11" width="44" height="34" rx="15" fill="${body}" stroke="${OUT}" stroke-width="4"/><rect x="21" y="17" width="22" height="10" rx="4" fill="#0b0914" stroke="${OUT}" stroke-width="3"/><circle cx="32" cy="36" r="4.5" fill="#f4efff" stroke="${OUT}" stroke-width="3"/></svg>`;
+const stickSvg=`<svg width="72" height="72" viewBox="0 0 72 72" data-icon="stick"><circle cx="36" cy="36" r="33" fill="#0b0914" stroke="${OUT}" stroke-width="3"/><circle cx="36" cy="36" r="29" fill="none" stroke="#7a6cb0" stroke-width="3"/><polygon points="36,7 30.5,15 41.5,15" fill="#f4efff"/><polygon points="36,65 30.5,57 41.5,57" fill="#f4efff"/><polygon points="7,36 15,30.5 15,41.5" fill="#f4efff"/><polygon points="65,36 57,30.5 57,41.5" fill="#f4efff"/><circle class="knob" cx="36" cy="36" r="13" fill="${LIME}" stroke="${OUT}" stroke-width="3"/><circle cx="31" cy="31" r="4" fill="#fff" opacity=".6"/></svg>`;
+const tri={u:"18,6 26,22 10,22",l:"6,18 22,10 22,26",d:"18,26 26,10 10,10",r:"26,18 10,10 10,26"};
+function arrCap(k){return `<span class="cap" data-icon><svg width="22" height="22" viewBox="0 0 36 36" data-icon="arrow"><polygon points="${tri[k]}" fill="#f4efff"/></svg></span>`}
+const blank=`<span></span>`;
+const wasd=`<div class="grid3">${blank}<span class="cap" data-icon>W</span>${blank}<span class="cap" data-icon>A</span><span class="cap" data-icon>S</span><span class="cap" data-icon>D</span></div>`;
+const arrows=`<div class="grid3">${blank}${arrCap("u")}${blank}${arrCap("l")}${arrCap("d")}${arrCap("r")}</div>`;
+const trig=`<div style="display:flex;flex-direction:column;gap:8px"><span class="cap trg rt" data-icon>RT</span><span class="cap trg" data-icon>LT</span></div>`;
+const car=carSvg(64,56);
+const HINT={touch:stickSvg+car,keyboard:wasd+arrows+car,gamepad:stickSvg+trig+car};
+
+const DEV={
+ PL:{w:750,h:381,u:1,exit:[12,68],hint:94,toast:94,id:"pl"},
+ PP:{w:401,h:778,u:1,exit:[12,166],hint:226,toast:166,id:"pp"},
+ T:{w:1375,h:1032,u:1.25,exit:[12,68],hint:132,toast:132,id:"t"},
+ D:{w:1280,h:720,u:1,exit:[12,68],hint:94,toast:94,id:"d"}};
+// The existing HUD, drawn as the real thing (hud-doors.md): sticker doors (icon + one word, no plate) and the gold ticket stub.
+const IO=(inner)=>`<svg viewBox="0 0 40 40" width="100%" height="100%">${inner}</svg>`;
+const S2=`stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+const DOORICON={
+ spin:IO(`<circle cx="20" cy="22" r="16" fill="#ff3cc8" ${S2}/><path d="M20 22L20 6A16 16 0 0 1 36 22Z" fill="#f4efff" ${S2}/><path d="M20 22L20 38A16 16 0 0 1 4 22Z" fill="#f4efff" ${S2}/><circle cx="20" cy="22" r="4.5" fill="#3ce6ff" ${S2}/><polygon points="15.5,2.5 24.5,2.5 20,10.5" fill="#3ce6ff" ${S2}/>`),
+ style:IO(`<path d="M13 5L5 10L8 17L12 15V35H28V15L32 17L35 10L27 5Q20 11 13 5Z" fill="#3ce6ff" ${S2}/><path d="M16 22H24" stroke="#f4efff" stroke-width="3" stroke-linecap="round"/>`),
+ emotes:IO(`<path d="M22 14L20 25M20 18L10 11M22 17L33 22M20 25L12 35M20 25L28 36" fill="none" stroke="${OUT}" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 14L20 25M20 18L10 11M22 17L33 22M20 25L12 35M20 25L28 36" fill="none" stroke="#ff705c" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="8" r="5.5" fill="#ffb09c" ${S2}/>`),
+ gift:IO(`<circle cx="14" cy="9" r="5" fill="#50ff8c" ${S2}/><circle cx="26" cy="9" r="5" fill="#50ff8c" ${S2}/><rect x="6" y="17" width="28" height="20" rx="3" fill="#ff3cc8" ${S2}/><rect x="4" y="12" width="32" height="8" rx="3" fill="#ff7be0" ${S2}/><rect x="17" y="12" width="6" height="25" fill="#50ff8c" ${S2}/>`),
+ goals:IO(`<rect x="7" y="6" width="26" height="32" rx="4" fill="#f4efff" ${S2}/><rect x="14" y="3" width="12" height="7" rx="2.5" fill="#7a4fd0" ${S2}/><path d="M11 18l3 3l5-6M11 26l3 3l5-6M11 34l3 3" fill="none" stroke="#2fd36f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 18H29M23 26H29" stroke="#4a3a7a" stroke-width="3" stroke-linecap="round"/>`),
+ mog:IO(`<path d="M5 31L7 12L15 20L20 8L25 20L33 12L35 31Z" fill="#3ce6ff" ${S2}/><rect x="5" y="30" width="30" height="6" rx="2.5" fill="#3ce6ff" ${S2}/><polygon points="22,14 14,25 20,25 17,32 27,21 21,21" fill="#f4efff" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>`),
+ help:IO(`<circle cx="20" cy="20" r="16" fill="#7a4fd0" ${S2}/><circle cx="20" cy="20" r="11.5" fill="none" stroke="#b79cff" stroke-width="2"/><path d="M14.5 15.5Q14.5 9.5 20 9.5Q25.5 9.5 25.5 14.5Q25.5 18 20 20.5V23.5" fill="none" stroke="${OUT}" stroke-width="6" stroke-linecap="round"/><path d="M14.5 15.5Q14.5 9.5 20 9.5Q25.5 9.5 25.5 14.5Q25.5 18 20 20.5V23.5" fill="none" stroke="#f4efff" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="29.5" r="2.6" fill="#f4efff" stroke="${OUT}" stroke-width="1.6"/>`)};
+const DWORD={spin:"Spin!",style:"Style",emotes:"Emotes",gift:"Gift",goals:"Goals",mog:"Battle",help:"Help"};
+const ticketIcon=`<svg width="32" height="24" viewBox="0 0 32 24"><path d="M2 4H30V9A3 3 0 0 0 30 15V20H2V15A3 3 0 0 0 2 9Z" fill="#ff3cc8" stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round"/><polygon points="16,6.5 17.7,10.2 21.6,10.6 18.7,13.2 19.5,17 16,15.1 12.5,17 13.3,13.2 10.4,10.6 14.3,10.2" fill="#f4efff"/></svg>`;
+const doorEl=(id,x,y,w,h,ic,fs)=>`<div class="dr" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div style="width:${ic}px;height:${ic}px">${DOORICON[id]}</div><span class="o" style="font-size:${fs}px">${DWORD[id]}</span></div>`;
+function ghosts(d,touch){const y0=58,u=d.u;
+ let s=`<div class="bar"><div class="lg"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2" transform="rotate(12 8 8)" fill="#fff"/><rect x="6" y="6" width="4" height="4" transform="rotate(12 8 8)" fill="#232527"/></svg></div><div class="pill"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 4.5H16M2 9H16M2 13.5H16" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2.5 3H15.5V12H8L4.5 15V12H2.5Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 11V9A6 6 0 0 1 15 9V11" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="2" y="10" width="3.4" height="5" rx="1.4" fill="#fff"/><rect x="12.6" y="10" width="3.4" height="5" rx="1.4" fill="#fff"/></svg></div></div>`;
+ s+=`<div class="stub" style="left:12px;top:${y0+12}px;width:168px;height:48px">${ticketIcon}<span>1,240</span></div>`;
+ const tab=u>1,sx=tab?80:56,sh=tab?92:64,px=tab?96:68,ph=tab?112:78,ic=tab?52:36,pic=tab?68:48,fs=tab?20:16,pfs=20;
+ const std=(id,x,y)=>doorEl(id,x,y0+y,sx,sh,ic,fs),pri=(x,y)=>doorEl("spin",x,y0+y,px,ph,pic,pfs);
+ const row=["style","emotes","gift","goals","mog","help"];
+ if(d.id==="pl"||d.id==="d"){const r=d.id==="pl"?670:1200;s+=pri(r,8);row.forEach((id,k)=>{s+=std(id,r-64*(k+1),8)})}
+ if(d.id==="pp"){s+=pri(321,8)+std("style",257,8);["emotes","gift","goals","mog","help"].forEach((id,k)=>{s+=std(id,333-64*k,94)})}
+ if(d.id==="t"){s+=pri(1267,12);row.forEach((id,k)=>{s+=std(id,1267-92*(k+1),12)})}
+ if(touch){const sz=140*u,jz=88*u,m=24*u,H=d.h-y0;
+  s+=`<div class="ctl stk" style="left:${m}px;top:${y0+H-m-sz}px;width:${sz}px;height:${sz}px"><i></i></div><div class="ctl jmp" style="right:${m}px;top:${y0+H-m-jz}px;width:${jz}px;height:${jz}px"><svg viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5L12 5L18.5 11.5" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`}
+ return s}
+function cars(d){const W=d.w,H=d.h,u=d.u,y0=58,cw=64*u,ch=56*u,m=24*u,sz=140*u,jz=88*u,Hh=H-y0;
+ const blocks=[[m,y0+Hh-m-sz,sz,sz],[W-m-jz,y0+Hh-m-jz,jz,jz]];
+ return [[.30,.70,"#7a4fd0"],[.47,.84,"#ff3cc8"],[.62,.72,"#ff705c"],[.76,.80,"#3ce6ff"]].map(([a,b,c])=>{let x=a*W,y=b*H;
+  blocks.forEach(([bx,by,bw,bh])=>{if(x<bx+bw+12&&x+cw>bx-12&&y<by+bh+12&&y+ch>by-12)y=by-ch-12});
+  return `<div class="wcar" style="left:${x}px;top:${y}px">${carSvg(cw,ch,c)}</div>`}).join("")}
+function glyph(inp){return inp==="touch"?exitIcon:inp==="keyboard"?`<span class="cap sp" data-icon>Space</span>`:`<span class="bdisc" data-icon>B</span>`}
+function exitBtn(inp,u,st){return `<div class="btn quiet exit ${inp} ${st==="busy"?"busy":""}" aria-label="Exit" data-center style="zoom:${u};--u:${u}">${glyph(inp)}<span class="o t20">Exit</span></div>`}
+function build(id,dev,inp,state){const d=DEV[dev],y0=58,touch=inp==="touch";
+ let hud="";
+ if(state==="toast-idle"||state==="toast-strikes"){
+  const txt=state==="toast-idle"?"Parked up. Hop back in!":"Car back in its bay.";
+  hud+=`<div class="ab" style="left:50%;top:${y0+d.toast}px;width:max-content;transform:translateX(-50%)"><div class="toast" data-center style="zoom:${d.u};--u:${d.u}">${carSvg(32,28)}<span class="t20">${txt}</span></div></div>`;
+ }else{
+  hud+=`<div class="ab" style="left:${d.exit[0]}px;top:${y0+d.exit[1]}px">${exitBtn(inp,d.u,state==="exiting"?"busy":"")}</div>`;
+  if(state==="hint")hud+=`<div class="ab play" style="left:50%;top:${y0+d.hint}px;width:max-content;transform:translateX(-50%)"><div class="hint" data-center style="zoom:${d.u};--u:${d.u}">${HINT[inp]}</div></div>`;
+ }
+ return `<div class="fw"><div class="frame" data-frame="${id}" style="width:${d.w}px;height:${d.h}px"><div class="world" data-layer="live 3D rink, existing HUD (doors, ticket stub), engine thumbstick and jump button" data-screen data-min-share="100"><div class="floor" data-field data-min-fill="100"></div>${cars(d)}${ghosts(d,touch)}</div><div class="hud">${hud}</div></div><div class="fcap" data-words="${id}"></div></div>`}
+const F=[
+ ["pl-touch-driving","PL","touch","driving"],["pl-touch-hint","PL","touch","hint"],["pl-keyboard-hint","PL","keyboard","hint"],["pl-gamepad-hint","PL","gamepad","hint"],
+ ["pl-keyboard-driving","PL","keyboard","driving"],["pl-gamepad-driving","PL","gamepad","driving"],["pl-touch-exiting","PL","touch","exiting"],
+ ["pl-toast-idle","PL","touch","toast-idle"],["pl-toast-strikes","PL","touch","toast-strikes"],
+ ["pp-touch-hint","PP","touch","hint"],["pp-touch-driving","PP","touch","driving"],["pp-toast-idle","PP","touch","toast-idle"],
+ ["t-touch-hint","T","touch","hint"],["t-touch-driving","T","touch","driving"],["t-toast-strikes","T","touch","toast-strikes"],
+ ["d-keyboard-hint","D","keyboard","hint"],["d-keyboard-driving","D","keyboard","driving"],["d-gamepad-hint","D","gamepad","hint"],["d-toast-idle","D","keyboard","toast-idle"]];
+document.getElementById("view").innerHTML=F.map(f=>build(...f)).join("");
+F.forEach(([id,dev])=>{const fr=document.querySelector(`[data-frame="${id}"]`),h=fr.querySelector(".hud"),w=h.textContent.trim().split(/\s+/).filter(Boolean).length;
+ document.querySelector(`[data-words="${id}"]`).textContent=`${id} | ${DEV[dev].w}x${DEV[dev].h} | ${w} words visible (key letters included)`});
+document.getElementById("sum").textContent=F.length+" frames, all 1:1";
+document.getElementById("rmb").onclick=e=>{document.body.classList.toggle("rm");e.target.classList.toggle("on")};
+document.getElementById("replay").onclick=()=>{document.querySelectorAll(".play").forEach(p=>{p.classList.remove("play");const h=p.firstElementChild;h.classList.remove("gone");void p.offsetWidth;p.classList.add("play");setTimeout(()=>h.classList.add("gone"),4000)})};
+</script>
+</body>
+</html>
