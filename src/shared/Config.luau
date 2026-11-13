@@ -1479,6 +1479,52 @@ Config.MogCutscene = {
 	PlaqueSeconds = 1.4, -- the name plaque during an intro close-up
 }
 
+-- The aura battle Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md; rules in ClashRules). A best-of-3 where both
+-- players stop a sweeping meter as near the centre as they can. Nothing existing changes until P8: while `Enabled` is false
+-- the server keeps running the rock-paper-scissors loop.
+Config.AuraClash = {
+	Enabled = false, -- Timing Clash replaces rock-paper-scissors (true from P7, removed in P8)
+	RoundsToWin = 2, -- best of 3
+	MaxRounds = 5, -- washes included; then the leader wins, level is a draw
+	HalfPeriods = { 1.0, 0.85, 0.75 }, -- seconds per end-to-end pass for the 1st, 2nd and 3rd-and-later decided round (a wash replays the same speed)
+	GetReadySeconds = 0.8, -- round open to sweep start
+	StopWindowSeconds = 3.0, -- sweep start to window close
+	EarlyCloseSeconds = Config.MogCutscene.EarlyCloseSeconds, -- a round closes this long after the second stop
+	RevealSeconds = 1.6, -- the round result beat
+	BackToReadySeconds = 0.6,
+	MissedOff = 100, -- points off for a missing or late stop (the worst score)
+	PerfectWindow = 3, -- points off (0 to 100) that count as Perfect: a flourish only, never a point or a tiebreak
+	CentreBand = 15, -- the gold band, display only
+	MaxCompensationSeconds = 0.12, -- most latency the server takes off a stop (half the ping, clamped)
+	StopGapSeconds = 0.1, -- remote throttle between two stops from one player
+	-- NPC timing error in seconds (RegularRules.stopPlan, P3): Normal(bias, sd), or a miss with probability `miss`.
+	Levels = {
+		Rookie = { sd = 0.085, bias = 0.015, miss = 0.04 },
+		Regular = { sd = 0.055, bias = 0, miss = 0.02 },
+		Sharp = { sd = 0.038, bias = 0, miss = 0.01 },
+		Ace = { sd = 0.026, bias = 0, miss = 0.005 },
+	},
+	CrossingWeights = { 0.7, 0.3 }, -- an NPC aims at the 1st or the 2nd centre crossing
+	-- Bracket seats an NPC fills by number of humans signed up; an Ace never fills one.
+	TournamentFill = {
+		[1] = { "Regular", "Regular", "Sharp" },
+		[2] = { "Regular", "Sharp" },
+		[3] = { "Sharp" },
+	},
+	SetBonus = 0.25, -- share of a casual battle's base aura added for a worn complete set (passive ledger, after the repeat factor)
+	SetBonusCountsOnBattleCap = true, -- the bonus is charged to the battle daily cap in exact milli-aura
+	-- The perfect-window perk. Presentation only (Daniel, D1 = A, 2026-11-12): it changes what is celebrated as Perfect, never a result.
+	Perk = {
+		PerksLive = false, -- true only after docs/review-policy-aura.md has a signed "Timing Clash perk" section
+		PerkCap = 0.05, -- most the perfect window widens, relative
+		RarityRank = { Common = 0, Rare = 1, Epic = 2, Legendary = 3 }, -- widen = PerkCap * mean rank / 3
+		ScoresOutcome = false, -- no scoring function may read the perk
+		DisplayCompare = "raw", -- Perfect is shown on the raw |x| * 100 against (PerfectWindow + 0.5) * (1 + widen), so the integer score never hides the perk
+	},
+	FlagPerfectRate = 0.8, -- telemetry review flag (no automatic penalty) at this perfect rate ...
+	FlagRounds = 30, -- ... over this many rounds
+}
+
 -- Private aura rings (docs/cards/aura-private-arena.md, src/shared/AuraRoomPlan, src/server/AuraRooms): a casual aura
 -- battle is played in a small ring far from the venue and the arena stays empty unless a tournament is running.
 -- A stand-in idles where the player stood (Config.AuraStandIn). `Enabled = false` is the kill switch: casual battles
