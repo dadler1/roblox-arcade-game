@@ -501,29 +501,75 @@ return function(t)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
+	-- The first round's reveal positions of the NPC (seat 2), by how the human played, for the no-peeking case below.
+	local npcRoundOne = {}
+
+	-- Plays a battle against Pixel Pete (a Rookie) where Ann's stop is `plan(message)` (a time after the sweep, or nil for none).
+	local function againstPete(w, plan, label)
+		local svc, Config = boot(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		Game.autoStop(w, ann, plan)
+		local def = w:require("src/shared/Regulars.luau").List[1]
+		local model = svc.RegularService.model(def.id)
+		local roblox = require("@lune/roblox")
+		ann.Character.HumanoidRootPart.Position = model.HumanoidRootPart.Position + roblox.Vector3.new(2, 0, 0)
+		w:fire(ann, "MogChallenge", def.id)
+		w:advance(0.2)
+		w:expect("the battle started against the regular", all(w, ann, "start")[1] ~= nil and all(w, ann, "start")[1].opponentKind == "regular")
+		w:expect(
+			label .. ": it ends",
+			until_(w, function()
+				return count(w, ann, "exit") > 0
+			end, 90)
+		)
+		return svc, Config, ann, def
+	end
+
 	scenario(
 		t,
-		"against a regular the stops are the player's alone for now (the NPC's plan is P3): the player wins by stopping",
-		{ isStudio = true },
+		"against a regular the NPC stops through the server like a player (P3): an exact stop beats a Rookie, and the NPC's stop is revealed",
+		{ isStudio = true, seed = 11 },
 		function(w)
-			local svc, Config = boot(w)
-			local ann = Game.join(w, "Ann", { userId = 1 })
-			Game.autoStop(w, ann, crossing)
-			local def = w:require("src/shared/Regulars.luau").List[1]
-			local model = svc.RegularService.model(def.id)
-			local roblox = require("@lune/roblox")
-			ann.Character.HumanoidRootPart.Position = model.HumanoidRootPart.Position + roblox.Vector3.new(2, 0, 0)
-			w:fire(ann, "MogChallenge", def.id)
-			w:advance(0.2)
-			w:expect("the battle started against the regular", all(w, ann, "start")[1] ~= nil and all(w, ann, "start")[1].opponentKind == "regular")
-			w:expect(
-				"it ends",
-				until_(w, function()
-					return count(w, ann, "exit") > 0
-				end, 90)
-			)
+			local svc, Config, ann, def = againstPete(w, crossing, "exact player")
 			local over = all(w, ann, "over")[1]
 			w:expect("Ann won", over ~= nil and over.winner == 1)
+			local results = all(w, ann, "roundResult")
+			local landed = 0
+			for _, r in results do
+				if r.missed[2] == false then
+					landed += 1
+					w:expect("the NPC's reveal has a position", type(r.positions[2]) == "number")
+					w:expect("...and a score under the miss", r.offs[2] < Config.AuraClash.MissedOff)
+				end
+			end
+			w:expect("the NPC stopped in at least one round", landed >= 1)
+			npcRoundOne.exact = { missed = results[1].missed[2], position = results[1].positions[2] }
+			w:expect("the server counted the NPC's stops with the player's", svc.MogService.clashStats().stops > #results)
+			w:expect("no stop was refused", next(svc.MogService.clashStats().rejected) == nil)
+			w:advance(Config.MogCutscene.RematchSeconds + 20)
+			w:expect("the regular is free again", not svc.MogService.isBusy(def.id))
+			w:expect("no error", #w.scheduler.errors == 0)
+		end
+	)
+
+	scenario(
+		t,
+		"against a regular a player who never stops loses: the NPC really stops, and its first stop does not depend on the player's",
+		{ isStudio = true, seed = 11 },
+		function(w)
+			local svc, Config, ann, def = againstPete(w, function()
+				return nil
+			end, "idle player")
+			local over = all(w, ann, "over")[1]
+			w:expect("the regular won (the player never stopped)", over ~= nil and over.winner == def.id)
+			local results = all(w, ann, "roundResult")
+			w:expect("two rounds were enough", #results >= 2)
+			w:expect("the player's rounds were all misses", results[1].missed[1] == true)
+			npcRoundOne.idle = { missed = results[1].missed[2], position = results[1].positions[2] }
+			w:expect(
+				"the regular's first stop is the same as when the player stopped on the crossing",
+				npcRoundOne.exact ~= nil and npcRoundOne.exact.missed == npcRoundOne.idle.missed and npcRoundOne.exact.position == npcRoundOne.idle.position
+			)
 			w:advance(Config.MogCutscene.RematchSeconds + 20)
 			w:expect("the regular is free again", not svc.MogService.isBusy(def.id))
 			w:expect("no error", #w.scheduler.errors == 0)

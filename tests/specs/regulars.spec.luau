@@ -551,4 +551,21 @@ return function(t)
 	end
 	t.equal("the ring holds all 24", #Regulars.roster(), 24)
 	t.equal("a smaller crowd is the named six and some extras", #Regulars.roster(4), 10)
+	-- Timing Clash levels (R-0043 P3; the stop plans themselves are in clashnpc.spec) ---------------------------------------
+	local levelCount = {}
+	for _, r in Regulars.List do
+		t.check(r.key .. " plays at a real Timing Clash level", Config.AuraClash.Levels[r.level] ~= nil)
+		t.check(r.key .. " has a Timing Clash tell", type(r.clashTell) == "string" and r.clashTell ~= "")
+		t.check(r.key .. " bias is a small number of seconds or nothing", r.bias == nil or (type(r.bias) == "number" and math.abs(r.bias) <= 0.05))
+		levelCount[r.level] = (levelCount[r.level] or 0) + 1
+	end
+	t.equal("two Rookies", levelCount.Rookie, 2)
+	t.equal("two Regulars", levelCount.Regular, 2)
+	t.equal("one Sharp", levelCount.Sharp, 1)
+	t.equal("one Ace, the one to beat", levelCount.Ace, 1)
+	t.equal("Combo Carl is the Ace", Regulars.byName("ComboCarl").level, "Ace")
+	for _, e in Regulars.Extras do
+		t.check(e.key .. " plays at a Rookie or Regular level", e.level == "Rookie" or e.level == "Regular")
+	end
+	t.equal("the old rock-paper-scissors habits and tells are untouched until P8", Regulars.byName("PixelPete").tell, "Always opens with Disrespect.")
 end

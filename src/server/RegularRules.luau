@@ -19,6 +19,8 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local AisleWalkPlan = require(game.ReplicatedStorage.Shared.AisleWalkPlan)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local NpcLooks = require(game.ReplicatedStorage.Shared.NpcLooks)
+local ClashRules = require(game.ReplicatedStorage.Shared.ClashRules)
+local SeedMix = require(game.ReplicatedStorage.Shared.Sim.SeedMix)
 
 local Tuning = AisleWalkPlan.Tuning
 
@@ -84,6 +86,50 @@ function RegularRules.choose(regular: any, history: { any }, rng: any): (string,
 	end
 	local signature = regular.signatureOn ~= nil and #history + 1 == regular.signatureOn
 	return move, signature
+end
+
+-- Timing Clash (R-0043 P3, docs/cards/aura-timing-clash-spec.md section 3) ------------------------------------------------
+
+-- The skill level a regular plays at (Config.AuraClash.Levels): its own `level`, or Regular for anyone without one (the Studio
+-- practice bot, a hand-made entry).
+function RegularRules.levelOf(regular: any): string
+	local level = if type(regular) == "table" then regular.level else nil
+	if type(level) == "string" and Config.AuraClash.Levels[level] ~= nil then
+		return level
+	end
+	return "Regular"
+end
+
+-- The seeded rng an NPC stop is drawn from: one stream per match seed, round number and NPC id, so a stop is fixed by those three
+-- alone (it cannot depend on anything a player did in the round) and neighbouring rounds or regulars are unrelated.
+function RegularRules.clashRng(seed: number, round: number, npcId: number): Random
+	return SeedMix.random(math.floor(seed) * 100000 + math.floor(round) * 1000 + math.abs(math.floor(npcId)) % 1000)
+end
+
+-- When an NPC stops in one round, from its level alone: it aims at the 1st or 2nd centre crossing (CrossingWeights) and lands
+-- `Normal(bias, sd)` seconds off it, or misses the round with probability `miss`. Pure and seeded: it takes no player input and
+-- reads no opponent stop. `halfPeriod` is the round's seconds per pass (ClashRules.halfPeriod of the round's speed, a wash replays
+-- the same), `bias` replaces the level's own bias for one regular (Joystick Jo presses early). The draws are taken in a fixed
+-- order, so a miss does not shift the rest of the stream. Returns { miss = true, crossing } or { miss = false, crossing,
+-- at = seconds after the sweep start, error = seconds off the crossing }. The server feeds `at` to ClashRules:stop like a human's
+-- stop, with no latency compensation.
+function RegularRules.stopPlan(level: string, halfPeriod: number, rng: any, bias: number?): { miss: boolean, crossing: number, at: number?, error: number? }
+	local cfg = Config.AuraClash
+	local def = cfg.Levels[level] or cfg.Levels.Regular
+	local missRoll = rng:NextNumber()
+	local crossRoll = rng:NextNumber()
+	local u1 = math.max(rng:NextNumber(), 1e-12)
+	local u2 = rng:NextNumber()
+	local weights = cfg.CrossingWeights
+	local crossing = if crossRoll * (weights[1] + weights[2]) < weights[1] then 1 else 2
+	if missRoll < def.miss then
+		return { miss = true, crossing = crossing }
+	end
+	local z = math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+	local err = (bias or def.bias) + def.sd * z
+	-- Never before the sweep (an early stop is refused): a press that early lands a moment after the start.
+	local at = math.clamp(ClashRules.crossingAt(halfPeriod, crossing) + err, 0.01, cfg.StopWindowSeconds)
+	return { miss = false, crossing = crossing, at = at, error = err }
 end
 
 -- Aisle graph --------------------------------------------------------------

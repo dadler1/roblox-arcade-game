@@ -1348,6 +1348,35 @@ local function commitStop(m: any, part: any, round: any, now: number, comp: numb
 	return true, "ok"
 end
 
+-- The NPC's stop for the round that just opened (P3): its time comes from RegularRules.stopPlan, seeded by the match, the round
+-- and its id and decided now, before any human input, from its level alone (it never sees the human's stop). It is delivered at
+-- that moment through commitStop and ClashRules:stop like a human's stop, with no latency compensation, so the same checks
+-- (round, window, first stop stands) apply. A miss never stops.
+local function scheduleNpcStop(m: any, round: number)
+	local npc = m.npc
+	if not npc or m.ended then
+		return
+	end
+	local c = m.clash
+	local part = npc.part
+	local plan = RegularRules.stopPlan(
+		RegularRules.levelOf(part.regular),
+		c.halfPeriod,
+		RegularRules.clashRng(npc.seed, round, part.id),
+		part.regular and part.regular.bias
+	)
+	if plan.miss then
+		return
+	end
+	local stopAt = m.sweepAt + plan.at
+	task.delay(math.max(0, stopAt - os.clock()), function()
+		if m.ended or m.cancelled or m.clash ~= c or c.round ~= round or c.phase ~= "sweep" then
+			return
+		end
+		commitStop(m, part, round, stopAt, 0)
+	end)
+end
+
 -- Opens the next round on the server's clock: samples each human's ping (kept for the compensation, see stopCompensation),
 -- fixes the sweep start and tells both players and, in a tournament, the spectators.
 local function openClashRound(m: any)
@@ -1383,6 +1412,7 @@ local function openClashRound(m: any)
 			roundsToWin = cfg.RoundsToWin,
 		})
 	end
+	scheduleNpcStop(m, round)
 	spectate(m, "round", {
 		round = round,
 		wins = { c.wins[m.parts[1].id], c.wins[m.parts[2].id] },
@@ -2069,8 +2099,9 @@ end
 runNpc = function(m: any, player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number)
 	m.npc = { player = player, part = npc, chooser = chooser, delayMin = delayMin, delayMax = delayMax }
 	if m.clash then
-		-- Timing Clash (P3, RegularRules.stopPlan, will commit the NPC's stop at each round's open through commitStop with a
-		-- seeded plan; until then an NPC never stops, so it scores a miss every round and a human who stops wins).
+		-- Timing Clash (P3): the NPC stops from a seeded plan at each round's open (scheduleNpcStop, called by openClashRound),
+		-- from its level and nothing else. A fresh seed for each match, a rematch included.
+		m.npc.seed = Random.new():NextInteger(1, 2147483646)
 		return
 	end
 	task.spawn(function()

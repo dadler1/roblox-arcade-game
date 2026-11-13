@@ -17,6 +17,11 @@
 --   signatureOn  the read number that spends the regular's signature (nil: never)
 --   tell         a plain-words line for the tutorial and the how-to (never in a mog)
 --
+-- Timing Clash (R-0043 P3, docs/cards/aura-timing-clash-spec.md section 3): `level` is the skill the regular plays at (a key of
+-- Config.AuraClash.Levels; see RegularRules.stopPlan), `bias` an optional timing bias in seconds that replaces the level's own
+-- (negative presses early), `clashTell` the plain-words line for the Timing Clash. `habit`, `signatureOn` and `tell` stay for the
+-- rock-paper-scissors loop until it is retired (P8); the tutorial still reads `tell`.
+--
 -- Ids are negative so they can never be a Roblox user id; they are what a
 -- mog's rules and the rematch button use for the regular.
 
@@ -42,6 +47,9 @@ export type Regular = {
 	habit: Habit,
 	signatureOn: number?,
 	tell: string,
+	level: string, -- Config.AuraClash.Levels key
+	bias: number?, -- seconds, replaces the level's bias
+	clashTell: string,
 }
 
 local NpcLooks = require(script.Parent.NpcLooks)
@@ -61,6 +69,8 @@ Regulars.List = {
 		habit = { kind = "opener", first = "Disrespect" },
 		signatureOn = 2,
 		tell = "Always opens with Disrespect.",
+		level = "Rookie",
+		clashTell = "Takes his time.",
 	},
 	{
 		id = -102,
@@ -73,6 +83,9 @@ Regulars.List = {
 		habit = { kind = "favourite", move = "Aura", weight = 0.6 },
 		signatureOn = 3,
 		tell = "Loves to Flex.",
+		level = "Regular",
+		bias = -0.02,
+		clashTell = "Quick on the button.",
 	},
 	{
 		id = -103,
@@ -85,6 +98,8 @@ Regulars.List = {
 		habit = { kind = "cycle", first = "Goofy" },
 		signatureOn = 3,
 		tell = "Plays the moves in a loop.",
+		level = "Rookie",
+		clashTell = "Stops a little late.",
 	},
 	{
 		id = -104,
@@ -97,6 +112,8 @@ Regulars.List = {
 		habit = { kind = "winStay", first = "Aura" },
 		signatureOn = 2,
 		tell = "Sticks with a move that wins.",
+		level = "Ace",
+		clashTell = "The one to beat.",
 	},
 	{
 		id = -105,
@@ -109,6 +126,8 @@ Regulars.List = {
 		habit = { kind = "counter", first = "Goofy" },
 		signatureOn = 2,
 		tell = "Answers your last move.",
+		level = "Regular",
+		clashTell = "Steady.",
 	},
 	{
 		id = -106,
@@ -120,6 +139,8 @@ Regulars.List = {
 		signature = "ArcadeChampion",
 		habit = { kind = "mirror", first = "Disrespect" },
 		tell = "Copies your last move.",
+		level = "Sharp",
+		clashTell = "Hard to beat.",
 	},
 } :: { Regular }
 
@@ -153,6 +174,9 @@ Regulars.Extras = {
 	{ id = -218, key = "BeepBix", name = "Beep Bix" },
 }
 
+-- The Timing Clash level of an extra, dealt round by position (Rookie, Regular, Rookie).
+local EXTRA_LEVELS = { "Rookie", "Regular", "Rookie" }
+
 -- What an extra plays when challenged, dealt round by position: every kind of habit, none with a signature or emotes of its own.
 local EXTRA_HABITS = {
 	{ kind = "opener", first = "Goofy" },
@@ -166,6 +190,8 @@ for n, e in Regulars.Extras do
 	e.moves = {}
 	e.habit = EXTRA_HABITS[(n - 1) % #EXTRA_HABITS + 1]
 	e.tell = "Just here to play."
+	e.level = EXTRA_LEVELS[(n - 1) % #EXTRA_LEVELS + 1]
+	e.clashTell = "Just here to play."
 end
 
 local byId: { [number]: Regular } = {}

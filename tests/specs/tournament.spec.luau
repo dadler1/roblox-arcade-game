@@ -437,4 +437,84 @@ return function(t)
 	signupView:tick(10)
 	t.equal("the sign-up screen counts down", TournamentRules.screenLines(signupView:view(70)).timer, "1:00")
 	t.check("the pitch line is in the config", string.find(cfg.Pitch, "aura", 1, true) ~= nil)
+	-- Timing Clash brackets (R-0043 P3, AC7): regulars fill seats at the levels of Config.AuraClash.TournamentFill, an Ace never
+	-- fills one, a lone player's semi is against a Regular and the other semi is Regular against Sharp, and a match between two
+	-- regulars is settled by a seeded clash. Everything above ran with the switch off and is unchanged.
+	do
+		local clashCfg = Config.AuraClash
+		local levelOf = function(e)
+			return e.regular and e.regular.level
+		end
+		local humans = { P1, P2, P3, P4 }
+		local was = clashCfg.Enabled
+		clashCfg.Enabled = true
+		local ok, err = pcall(function()
+			for count = 1, 3 do
+				for seed = 1, 40 do
+					local x = open(seed)
+					x:tick(10)
+					for i = 1, count do
+						x:join(humans[i], 11)
+					end
+					x:tick(10 + cfg.SignupSeconds)
+					t.equal(("%d humans, seed %d: the bracket starts"):format(count, seed), x.phase, "bracket")
+					local levels = {}
+					for _, e in x.entrants do
+						if e.npc then
+							table.insert(levels, levelOf(e))
+							t.check(("%d humans, seed %d: %s is no Ace"):format(count, seed, e.name), levelOf(e) ~= "Ace")
+						end
+					end
+					t.equal("the fill has this many regulars", #levels, 4 - count)
+					t.equal("the levels are the table's", table.concat(levels, ","), table.concat(clashCfg.TournamentFill[count], ","))
+					if count == 1 then
+						local semi1, semi2 = x.matches[1], x.matches[2]
+						local mine = if semi1.a.npc then semi2 else semi1
+						local other = if mine == semi1 then semi2 else semi1
+						t.equal("the lone player's semi is against a Regular", levelOf(if mine.a.npc then mine.a else mine.b), "Regular")
+						local pair = { levelOf(other.a), levelOf(other.b) }
+						table.sort(pair)
+						t.equal("the other semi is Regular against Sharp", table.concat(pair, ","), "Regular,Sharp")
+					end
+				end
+			end
+			-- Nobody but an Ace left to fill the seats: the bracket is cancelled rather than given an Ace.
+			local aceOnly = open(1)
+			aceOnly:setPool({ { id = Regulars.byName("ComboCarl").id, name = "Combo Carl", regular = Regulars.byName("ComboCarl") }, pool[1], pool[2] })
+			aceOnly:tick(10)
+			aceOnly:join(P1, 11)
+			local cancelled = find(aceOnly:tick(10 + cfg.SignupSeconds), "signupCancelled")
+			t.equal("two regulars and an Ace cannot fill three seats", cancelled and cancelled.reason, "NoRegulars")
+			-- Played through: two regulars settle their semi by a clash, the player wins what they play, the champion is named.
+			for seed = 1, 12 do
+				local x = open(seed)
+				x:tick(10)
+				x:join(P1, 11)
+				x:tick(10 + cfg.SignupSeconds)
+				local clock = 10 + cfg.SignupSeconds
+				local sims = 0
+				for _ = 1, 600 do
+					clock += 1
+					for _, e in x:tick(clock) do
+						if e.kind == "playMatch" then
+							x:report(e.data.index, P1.id, clock + 1)
+						end
+					end
+					for _, m in x.matches do
+						if m.how == "sim" then
+							sims += 1
+						end
+					end
+					if x.phase == "results" then
+						break
+					end
+				end
+				t.equal(("seed %d: the tournament reaches its results"):format(seed), x.phase, "results")
+				t.equal("the player won everything they played", x.matches[3].winner and x.matches[3].winner.id, P1.id)
+				t.check("an NPC pair was settled by simulation", sims > 0)
+			end
+		end)
+		clashCfg.Enabled = was
+		assert(ok, err)
+	end
 end
