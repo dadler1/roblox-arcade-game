@@ -33,8 +33,8 @@
 -- the flag off m.rules is the old MogRules match and none of the clash code runs). The server decides every round from its
 -- own clock:
 --  * A round opens at server time `now`; the sweep starts GetReadySeconds later (`S`) and the window runs StopWindowSeconds
---    from there. The meter's phase comes only from `S`. Each human's ping is sampled at the open (Player:GetNetworkPing,
---    a server-measured value) and held for the round.
+--    from there. The meter's phase comes only from `S`. Each human's ping is sampled at the open and again as a stop arrives
+--    (Player:GetNetworkPing, server-measured); the compensation is half the lower of the two.
 --  * MogPick carries only the round number. onPick/onStop read that one number and nothing else from the client; the stop
 --    time is the server's receive time minus ClashRules.compensation(ping), never a client time, position or score.
 --  * Stops are hidden: a player is told `stopped` for their own lock, and `opponentStopped` only once they have locked
@@ -1128,7 +1128,7 @@ local function reveal(m: any, result: any, plan: any)
 	-- through replication); the spectator broadcast goes out then too, never before.
 	local showClock = plan.showAt
 	task.delay(math.max(0, showClock - os.clock()), function()
-		if m.finished or m.cancelled then
+		if m.finished or m.cancelled or m.ended then
 			return
 		end
 		for _, part in m.parts do
@@ -1290,6 +1290,30 @@ end
 
 -- Timing Clash ---------------------------------------------------------------------------------
 
+-- The server-measured ping of a player (seconds), or nil if it is not a finite number.
+local function samplePing(player: Player): number?
+	local ok, ping = pcall(function()
+		return player:GetNetworkPing()
+	end)
+	if ok and type(ping) == "number" and ping == ping and ping ~= math.huge and ping ~= -math.huge then
+		return ping
+	end
+	return nil
+end
+
+-- The latency compensation for a stop: half the LOWER of the ping sampled when the round opened and the ping sampled as the
+-- stop arrives (clamped by ClashRules.compensation). A player who lag-spikes at the open and then plays on a clean line is
+-- not given the spike's compensation for every stop (it would shift the stops about 0.12 s early); the cost is that a
+-- spike at the stop itself is not made up for either. Both numbers are the server's own measurements.
+local function stopCompensation(m: any, player: Player): number
+	local best = samplePing(player)
+	local opened = if m.pingOpen then m.pingOpen[player.UserId] else nil
+	if opened ~= nil and (best == nil or opened < best) then
+		best = opened
+	end
+	return ClashRules.compensation(best)
+end
+
 -- Each player is shown the other's lock lamp only once they have locked themselves, so the instant it lights cannot tell
 -- them where the other stopped (Daniel's lock-lamp rule). Called after every stop and, with `closing`, when the round closes
 -- (a player who never locked is shown the other's lock then, just before the result).
@@ -1306,7 +1330,7 @@ local function lightLamps(m: any, closing: boolean)
 end
 
 -- A stop from a human or an NPC for the open round. `now` is the server's own clock at receipt and `comp` the latency
--- compensation sampled for this player when the round opened: neither comes from a client. ClashRules rejects an early, late,
+-- compensation for this player (stopCompensation; an NPC's is 0): neither comes from a client. ClashRules rejects an early, late,
 -- duplicate or wrong-round stop; the first stop stands.
 local function commitStop(m: any, part: any, round: any, now: number, comp: number): (boolean, string)
 	local c = m.clash
@@ -1324,26 +1348,22 @@ local function commitStop(m: any, part: any, round: any, now: number, comp: numb
 	return true, "ok"
 end
 
--- Opens the next round on the server's clock: samples each human's ping (held for the round), fixes the sweep start and
--- tells both players and, in a tournament, the spectators.
+-- Opens the next round on the server's clock: samples each human's ping (kept for the compensation, see stopCompensation),
+-- fixes the sweep start and tells both players and, in a tournament, the spectators.
 local function openClashRound(m: any)
 	local c = m.clash
 	local cfg = Config.AuraClash
 	local plan = MogTimeline.clashOpen(os.clock())
-	m.comp, m.lamp, m.bothStoppedAt = {}, {}, nil
+	m.pingOpen, m.lamp, m.bothStoppedAt = {}, {}, nil
 	for _, part in m.parts do
-		local comp = 0 -- an NPC has no latency
 		if part.player then
-			local ok, ping = pcall(function()
-				return part.player:GetNetworkPing()
-			end)
-			comp = ClashRules.compensation(if ok then ping else nil)
+			local ping = samplePing(part.player) -- an NPC has no latency and no sample (its stop is committed with comp 0)
+			m.pingOpen[part.id] = ping
 			clashStats.compSamples += 1
-			if ok and type(ping) == "number" and ping / 2 > cfg.MaxCompensationSeconds then
+			if ping ~= nil and ping / 2 > cfg.MaxCompensationSeconds then
 				clashStats.compClamped += 1
 			end
 		end
-		m.comp[part.id] = comp
 	end
 	local round = c:openRound(plan.sweepAt)
 	clashStats.rounds += 1
@@ -1420,8 +1440,8 @@ local function revealClash(m: any, result: any, plan: any)
 	end
 	local showClock = plan.showAt
 	task.delay(math.max(0, showClock - os.clock()), function()
-		if m.finished or m.cancelled then
-			return
+		if m.finished or m.cancelled or m.ended then
+			return -- someone left in the lead before the reveal: the spectators already have `over`
 		end
 		spectate(m, "roundResult", {
 			round = result.round,
@@ -1467,6 +1487,9 @@ local function runClashLoop(m: any)
 		local resolveAt = clashClosesClock(m)
 		lightLamps(m, true)
 		local result = c:resolve()
+		if not result then
+			return -- the match was closed under us (a forfeit): nothing to reveal
+		end
 		local plan = MogTimeline.clashAfterResolve(resolveAt, result.matchOver)
 		revealClash(m, result, plan)
 		sleepUntil(m, "ended", function()
@@ -1757,7 +1780,8 @@ end
 
 -- A Timing Clash stop. The payload is one number, the round (MogPick:FireServer(round)); nothing else the client sent is
 -- read, so there is no time, position or score to forge. The stop is judged at the server's receive time minus the
--- compensation sampled when the round opened. Rejections are silent (the player sees "Missed" in the result).
+-- compensation (stopCompensation: half the lower of the ping at the round's open and at the stop). Rejections are silent (the
+-- player sees "Missed" in the result); a stop refused as too early is not spent and does not use up the throttle.
 local function onStop(m: any, player: Player, round: any)
 	if not flow:allow(player.UserId, "stop", Config.AuraClash.StopGapSeconds, os.clock()) then
 		return
@@ -1770,7 +1794,13 @@ local function onStop(m: any, player: Player, round: any)
 		return
 	end
 	local part = m.byId[player.UserId]
-	commitStop(m, part, round, os.clock(), if m.comp then m.comp[player.UserId] or 0 else 0)
+	if not part then
+		return
+	end
+	local ok, reason = commitStop(m, part, round, os.clock(), stopCompensation(m, player))
+	if not ok and reason == "TooEarly" then
+		flow.lastCall[player.UserId .. ":stop"] = nil -- tap again at once: the early stop was not spent
+	end
 end
 
 -- MogPick is the old rock-paper-scissors pick (move, signature, read) while Config.AuraClash.Enabled is off, and a Timing

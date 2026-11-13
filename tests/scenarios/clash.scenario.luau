@@ -614,4 +614,115 @@ return function(t)
 		w:fire(ann, "MogLeave")
 		w:advance(1)
 	end)
+
+	-- Lets a scenario set what Player:GetNetworkPing returns for a player (the fake's method is fixed at 0.05): wraps the fake
+	-- instance metatable's __index. Returns the table to set: pings[userId] = seconds (nil: the fake's own value).
+	local function controlPings(player)
+		local meta = getmetatable(player)
+		local original = meta.__index
+		local pings = {}
+		meta.__index = function(inst, key)
+			if key == "GetNetworkPing" then
+				return function(self)
+					local ping = pings[original(inst, "UserId")]
+					if ping ~= nil then
+						return ping
+					end
+					return original(inst, key)(self)
+				end
+			end
+			return original(inst, key)
+		end
+		return pings
+	end
+
+	scenario(t, "a lag spike at the round's open does not give every stop the full compensation", { isStudio = false }, function(w)
+		local svc, Config = boot(w)
+		local ann, bea = pair(w)
+		local pings = controlPings(ann)
+		Game.autoStop(w, bea, function(message)
+			return crossing(message) + 0.1
+		end)
+		pings[1] = 0.30 -- a spike at the instant the round opens: half would be 0.15, clamped to 0.12
+		start(w, ann, bea)
+		local r1 = nextRound(w, ann, 1)
+		pings[1] = 0.02 -- ... then a clean line: she presses on the centre and the packet takes 0.01 s
+		local delta = r1.sweepAt + crossing(r1) + 0.01 - w.workspace:GetServerTimeNow()
+		w:advance(math.max(0, delta))
+		w:fire(ann, "MogPick", 1)
+		w:expect(
+			"round 1 resolves",
+			until_(w, function()
+				return count(w, ann, "roundResult") >= 1
+			end, 10)
+		)
+		local r = all(w, ann, "roundResult")[1]
+		-- With the spike's 0.12 s held for the round the stop would be judged 0.11 s early (22 off); with the lower ping it is on
+		-- the centre.
+		w:expect(("the stop is judged with the clean ping: on the centre (got %d off)"):format(r.offs[1]), r.offs[1] <= 1)
+		local stats = svc.MogService.clashStats()
+		w:expect("the spike is still counted as a clamped sample", stats.compClamped == 1 and stats.compSamples == 2)
+		w:fire(ann, "MogLeave")
+		w:advance(1)
+	end)
+
+	scenario(t, "a stop refused as too early is not spent and does not use up the throttle", { isStudio = false }, function(w)
+		local svc, Config = boot(w)
+		local ann, bea = pair(w)
+		Game.autoStop(w, bea, function(message)
+			return crossing(message) + 0.1
+		end)
+		start(w, ann, bea)
+		local r1 = nextRound(w, ann, 1)
+		-- Lands 10 ms into the sweep: judged 15 ms before it starts (fake ping 0.05, half taken off): too early.
+		w:advance(math.max(0, r1.sweepAt + 0.01 - w.workspace:GetServerTimeNow()))
+		w:fire(ann, "MogPick", 1)
+		w:expectEqual("the early tap locks nothing", count(w, ann, "stopped"), 0)
+		-- 50 ms later (inside the 0.1 s throttle gap): judged 35 ms into the sweep: it counts.
+		w:advance(0.05)
+		w:fire(ann, "MogPick", 1)
+		w:expectEqual("the second tap, inside the gap, is locked", count(w, ann, "stopped"), 1)
+		w:expectEqual("the early one was counted as refused by the rules", svc.MogService.clashStats().rejected.TooEarly, 1)
+		w:expect(
+			"round 1 resolves",
+			until_(w, function()
+				return count(w, ann, "roundResult") >= 1
+			end, 10)
+		)
+		w:expectEqual("scored at 35 ms in: 93 off", all(w, ann, "roundResult")[1].offs[1], 93)
+		w:fire(ann, "MogLeave")
+		w:advance(1)
+	end)
+
+	scenario(t, "someone leaving in the reveal lead: the spectators get the end and no stale round result after it", { isStudio = false }, function(w)
+		local svc, Config = boot(w)
+		local ann, bea = pair(w)
+		local cal = Game.join(w, "Cal", { userId = 3 })
+		Game.autoStop(w, ann, crossing)
+		Game.autoStop(w, bea, function(message)
+			return crossing(message) + 0.08
+		end)
+		local done = {}
+		svc.MogService.startTournament({ player = ann }, { player = bea }, function(winnerId, drawn, leaver)
+			table.insert(done, { winner = winnerId, drawn = drawn, leaver = leaver })
+		end)
+		w:expect(
+			"round 1 is resolved and its result sent",
+			until_(w, function()
+				return count(w, ann, "roundResult") >= 1
+			end, 30)
+		)
+		local result = all(w, ann, "roundResult")[1]
+		w:expect("the reveal is still ahead", result.showAt > w.workspace:GetServerTimeNow())
+		w:fire(bea, "MogLeave")
+		w:advance(5)
+		local stages = {}
+		for _, e in w:events(cal, "MogShow") do
+			table.insert(stages, e.args[1].stage)
+		end
+		w:expect("the spectator saw the end", table.find(stages, "over") ~= nil)
+		w:expect("and no round result for the round that was cut short", table.find(stages, "roundResult") == nil)
+		w:expect("the bracket was told Ann won and Bea left", done[1] ~= nil and done[1].winner == 1 and done[1].leaver == 2)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
 end
