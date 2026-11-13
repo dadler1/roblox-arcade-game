@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 46,
+  "nextId": 47,
   "requirements": [
     {
       "id": "R-0001",
@@ -1348,6 +1348,55 @@
       "supporting": [],
       "evidence": [],
       "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs."
+    },
+    {
+      "id": "R-0046",
+      "date": "2026-11-13",
+      "words": "Players collect meme-inspired battle moves, build custom movesets, battle AI or real players, earn rewards, increase their competitive rank, and unlock increasingly rare moves.",
+      "verbatim": true,
+      "source": "Trello card 196 'Aura Battle Revamp' (Brandon), https://trello.com/c/tPHlVaE7/196-aura-battle-revamp; scope decided by Daniel in chat 2026-11-13",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Moves are data in one registry (id, name, rarity Common to Mythic, type, description, animation or emote link); adding a move needs no combat code change",
+          "check": "a spec on every field of every move, the rarity table and the name rules"
+        },
+        {
+          "text": "A player owns many moves and equips 3; the loadout changes only between battles, never during one; a duplicate raises a display-only mastery counter; owned and equipped moves are saved in the profile and validated on the server",
+          "check": "L2 scenario (equip, swap, swap mid-battle refused, duplicate); ProfileSchema spec; code-reviewer on Opus"
+        },
+        {
+          "text": "First-time starter rolls: 3 (Config, 2 to 4), Common and Uncommon only, claimable once per player",
+          "check": "L2 scenario that claims twice and a forged client claim; spec on the pool"
+        },
+        {
+          "text": "The Timing Clash stays the battle core: a move changes what the real avatar performs at the clash's fixed beats; any score effect is small, capped and off until the policy re-review clears it; NPC skill levels are unchanged",
+          "check": "clash scenarios identical with the flag off; a sim that moves do not change any round result; rehearsal mog_beats step"
+        },
+        {
+          "text": "The loadout screen, roll screen and the results line for the move used are light overlays in the window-family style, on phone landscape 750x381 first and equally good on 401x778, 1375x1032 and 1032x1375",
+          "check": "mockup judged with judge v2 on real captures; Studio audit on 4 devices; ui-reviewer"
+        },
+        {
+          "text": "About 8 sample move names (real person, brand mascot, game or film reference, Lobotomy and appearance-ridicule) are replaced by originals; the final list passes a policy pass",
+          "check": "the move list in the pack; name check in the moves spec; policy review note"
+        },
+        {
+          "text": "Slice A adds no new currency and no ranked ladder; rolls that cost tickets are not in this slice",
+          "check": "code-reviewer: no new currency, no addTickets call from the roll path; economy-analyst sign-off"
+        },
+        {
+          "text": "The build starts only after R-0043 gate G and runs serially; phases that change ProfileSchema or a remote get an Opus review and a re-review",
+          "check": "docs/product/progress.md ordering; review reports"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/aura-battle-revamp-po-review.md"
+      ],
+      "evidence": [],
+      "notes": "Brandon's ticket is four phases; this is slice A (his Phase 1 reshaped). Daniel's answers 2026-11-13: moves layer on the Timing Clash (not replace, not park); reuse tickets and the 10-rung aura title ladder (no Aura Coins, no 8-rank ladder); rename about 8 names to originals; slice A only, after the aura wave. Parked slices, each its own requirement later: B progression (XP, ranks reconciled with the title ladder), C Crowd Favor and combos, D matchmaking, leaderboards and events. Full review: docs/reviews/aura-battle-revamp-po-review.md. Reply to Brandon is Daniel's call."
     }
   ],
   "tickets": {
