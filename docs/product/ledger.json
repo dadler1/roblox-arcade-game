@@ -548,7 +548,7 @@
       "verbatim": true,
       "source": "docs/cards/playtest-feedback-2026-11-04.md row 16",
       "lane": "venue",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Pressing E (or touch or gamepad use) on every roaming regular and every arena NPC shows the prompt and starts the challenge in the live venue; this includes the extras and any NPC after an aura or venue change",
@@ -560,7 +560,8 @@
         }
       ],
       "tickets": [
-        "playtest-feedback-2026-11-04"
+        "playtest-feedback-2026-11-04",
+        "mog-npc-prompt-fix"
       ],
       "supporting": [],
       "evidence": [],
@@ -1625,6 +1626,13 @@
         "R-0043"
       ],
       "notes": "Aura timing clash replaces rock-paper-scissors (also folds R-0025). Risk high: MogService, AuraLedger, AuraService, MogPick remote. Nine build phases; policy re-review gates PerksLive. Companion files: aura-timing-clash-spec.md, docs/ui/aura-timing-clash.md and .html, docs/reviews/aura-timing-clash-economy.md."
+    },
+    "mog-npc-prompt-fix": {
+      "pack": "docs/cards/mog-npc-prompt-fix.md",
+      "requirements": [
+        "R-0021"
+      ],
+      "notes": "Fix lane. Find why pressing E on mogging NPCs does nothing in the live venue and why the audit passed; extend regulars_prompts to fire the handler. Touches MogService and RegularService: goes before aura phase P5 or waits for the claim holder."
     }
   }
 }
