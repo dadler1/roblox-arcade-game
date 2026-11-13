@@ -11,6 +11,7 @@
 --  * afterResolve                reveal, clash, reaction and the next read, from the moment a read resolves
 --  * afterMatch                  cannon, winner moment, end and the rematch window
 --  * matchSeconds                a whole mog's length from a list of reads (the 50 s ceiling is checked with it)
+--  * clashOpen / clashCloseAt / clashAfterResolve / clashMatchSeconds   the same for a Timing Clash round (Config.AuraClash)
 --  * newSkipVote / newRematchVote  the two votes that need both players (a regular always votes yes)
 --  * showMessage                 the public MogShow payload, which can never carry a pick before the reveal
 --
@@ -141,6 +142,71 @@ function MogTimeline.afterResolve(resolveAt: number, reason: string, matchOver: 
 		reactionEndsAt = reactionEnds,
 		nextOpensAt = if matchOver then nil else reactionEnds + c.BackToPickSeconds,
 	}
+end
+
+-- Timing Clash rounds (R-0043, behind Config.AuraClash.Enabled) --------------------------------------------------------
+
+-- A round the server opens at `openedAt` (its own clock): the sweep starts GetReadySeconds later and the stop window runs
+-- StopWindowSeconds from there. Every time is the server's; a client only draws them.
+function MogTimeline.clashOpen(openedAt: number)
+	local c = Config.AuraClash
+	local sweepAt = openedAt + c.GetReadySeconds
+	return { opensAt = openedAt, sweepAt = sweepAt, closesAt = sweepAt + c.StopWindowSeconds }
+end
+
+-- When a round closes: EarlyCloseSeconds after the second stop (never later than the window), or, when someone has not
+-- stopped, the window close plus MaxCompensationSeconds, so a stop sent in time that arrives a little after the close
+-- still counts (the server judges a stop at its receive time minus the latency compensation). `bothStoppedAt` is the
+-- server time the second stop landed, nil while someone is still to stop.
+function MogTimeline.clashCloseAt(sweepAt: number, bothStoppedAt: number?): number
+	local c = Config.AuraClash
+	local window = sweepAt + c.StopWindowSeconds
+	if bothStoppedAt ~= nil then
+		return math.min(window, math.max(bothStoppedAt + c.EarlyCloseSeconds, sweepAt))
+	end
+	return window + c.MaxCompensationSeconds
+end
+
+-- Everything after a round closes at `resolveAt`: the reveal (both markers, the closer glows, the round flourish) is planned
+-- RevealLeadSeconds later so every client has the plan before the beat is due, runs RevealSeconds, and the next round
+-- opens BackToReadySeconds after it. A match that is over has no next round: the end starts when the reveal ends.
+function MogTimeline.clashAfterResolve(resolveAt: number, matchOver: boolean?)
+	local showAt = resolveAt + cs().RevealLeadSeconds
+	local revealEndsAt = showAt + Config.AuraClash.RevealSeconds
+	return {
+		showAt = showAt,
+		revealEndsAt = revealEndsAt,
+		nextOpensAt = if matchOver then nil else revealEndsAt + Config.AuraClash.BackToReadySeconds,
+	}
+end
+
+-- A whole clash from the first beat to the end of the winner moment (the rematch window comes after). `rounds` is a list
+-- of { bothStoppedAfter } in order: the seconds after the sweep start by which both had stopped (nil: someone never did,
+-- so the window ran out). The last round ends the match. `options` is as for `matchSeconds`.
+-- Returns { seconds, introSeconds, rounds = { { sweepAt, closesAt, showAt, revealEndsAt, nextOpensAt } }, ending }.
+function MogTimeline.clashMatchSeconds(rounds: { any }, options: any?)
+	local opt = options or {}
+	local intro = MogTimeline.intro(opt.intro or "full", { layout = opt.layout, warp = opt.warp })
+	local opens = intro.seconds + cs().PickSetupSeconds
+	if intro.kind == "none" then
+		opens = cs().FirstReadDelaySeconds
+	end
+	local plans = {}
+	local lastEnd = opens
+	for i, round in rounds do
+		local open = MogTimeline.clashOpen(opens)
+		local stoppedAt = if round.bothStoppedAfter ~= nil then open.sweepAt + round.bothStoppedAfter else nil
+		local closesAt = MogTimeline.clashCloseAt(open.sweepAt, stoppedAt)
+		local plan = MogTimeline.clashAfterResolve(closesAt, i == #rounds)
+		table.insert(
+			plans,
+			{ sweepAt = open.sweepAt, closesAt = closesAt, showAt = plan.showAt, revealEndsAt = plan.revealEndsAt, nextOpensAt = plan.nextOpensAt }
+		)
+		lastEnd = plan.revealEndsAt
+		opens = plan.nextOpensAt or opens
+	end
+	local ending = MogTimeline.afterMatch(lastEnd, opt.how or { winner = true })
+	return { seconds = ending.endsAt, introSeconds = intro.seconds, rounds = plans, ending = ending }
 end
 
 -- After the match -----------------------------------------------------------------------------------
@@ -323,6 +389,27 @@ MogTimeline.ShowFields = {
 	reveal = { "stage", "matchId", "layout", "marks", "names", "read", "wins", "moves", "reason", "effect", "winnerSeat", "showAt", "nextAt", "now" },
 	over = { "stage", "matchId", "layout", "marks", "names", "winnerSeat", "drawn", "cannonAt", "winnerAt", "endsAt", "now" },
 	closed = { "stage", "matchId", "now" },
+	-- Timing Clash (Config.AuraClash.Enabled): a round opening carries the sweep schedule and the score, never a stop, a lock
+	-- or a time; a round result (built only from `showAt` on, like a reveal) carries both stops, revealed together.
+	round = { "stage", "matchId", "layout", "marks", "names", "round", "wins", "halfPeriod", "sweepAt", "closesAt", "now" },
+	roundResult = {
+		"stage",
+		"matchId",
+		"layout",
+		"marks",
+		"names",
+		"round",
+		"wins",
+		"halfPeriod",
+		"winnerSeat",
+		"offs",
+		"positions",
+		"missed",
+		"perfect",
+		"showAt",
+		"nextAt",
+		"now",
+	},
 }
 
 -- Builds the broadcast for spectators. `stage` is "start" | "read" | "reveal" | "over" |
@@ -334,7 +421,7 @@ function MogTimeline.showMessage(stage: string, facts: any, now: number): { [str
 	if not allowed then
 		return nil
 	end
-	if stage == "reveal" and (type(facts.showAt) ~= "number" or now < facts.showAt) then
+	if (stage == "reveal" or stage == "roundResult") and (type(facts.showAt) ~= "number" or now < facts.showAt) then
 		return nil
 	end
 	local out = {}

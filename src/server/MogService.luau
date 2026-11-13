@@ -27,12 +27,28 @@
 --    the reveal plays (MogTimeline.showMessage).
 --  * Only preset lines (MogMoves.Callouts); no free text; no tallies are kept,
 --    shown or saved; nothing pays tickets.
+--
+-- Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md; behind Config.AuraClash.Enabled, off until P7): the reads are
+-- replaced by best-of-3 rounds. The mode is fixed when a match starts (m.clash is a ClashRules match, m.rules is nil; with
+-- the flag off m.rules is the old MogRules match and none of the clash code runs). The server decides every round from its
+-- own clock:
+--  * A round opens at server time `now`; the sweep starts GetReadySeconds later (`S`) and the window runs StopWindowSeconds
+--    from there. The meter's phase comes only from `S`. Each human's ping is sampled at the open (Player:GetNetworkPing,
+--    a server-measured value) and held for the round.
+--  * MogPick carries only the round number. onPick/onStop read that one number and nothing else from the client; the stop
+--    time is the server's receive time minus ClashRules.compensation(ping), never a client time, position or score.
+--  * Stops are hidden: a player is told `stopped` for their own lock, and `opponentStopped` only once they have locked
+--    themselves (or when the round closes), so the lamp cannot say where the other stopped. Both stops are revealed
+--    together in `roundResult`. Spectators get only the opening and the result (no locks).
+--  * Leave is a forfeit, a report is no result, a late/early/duplicate/wrong-round/forged stop is rejected by ClashRules.
+-- Everything after the last round (cannon, ledger, take, rematch) is the same `conclude` the old reads used.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
+local ClashRules = require(Shared.ClashRules)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local MogTimeline = require(Shared.MogTimeline)
@@ -65,6 +81,16 @@ local seenIntro: { [number]: boolean } = {} -- who has watched the full intro th
 local pendingReturn: { [Player]: { cf: CFrame, expires: number } } = {} -- a player who died or reset in a mog, to put back on spawn
 local startMatch: any, runNpc: any, timeoutMatch: any -- defined below (a rematch starts a match from inside the end of one)
 local CS = Config.MogCutscene
+
+-- Timing Clash counters (log only, no behaviour): the PO reads `MogService.clashStats()` to decide whether
+-- MaxCompensationSeconds should rise (economy report: raise 0.12 to 0.15 if over 5 percent of samples are clamped).
+local clashStats = {
+	rounds = 0, -- rounds opened
+	compSamples = 0, -- ping samples taken (one per human per round)
+	compClamped = 0, -- samples where half the ping was over MaxCompensationSeconds
+	stops = 0, -- stops accepted
+	rejected = {} :: { [string]: number }, -- by reason: TooEarly, TooLate, Already, NoRound, BadTime, NotPlayer, Dropped (bad payload)
+}
 
 -- Reports are kept for review; there is no tally per player.
 MogService.reports = {} :: { { reporter: number, reported: number, reason: string, at: number } }
@@ -805,7 +831,7 @@ local function settleAura(m: any, winnerId: number?, drawn: boolean, forfeit: bo
 		return
 	end
 	-- A forfeit counts only when someone left after the first reveal; an abort or a fault (no leaver) pays nothing.
-	if forfeit and (leaver == nil or (winnerId == nil and not drawn) or m.rules.readsPlayed < 1) then
+	if forfeit and (leaver == nil or (winnerId == nil and not drawn) or (if m.clash then m.clash.roundsPlayed else m.rules.readsPlayed) < 1) then
 		return
 	end
 	local leaverId = if leaver then leaver.id else nil
@@ -996,14 +1022,20 @@ local function forfeit(m: any, part: any, reason: string?)
 	end
 	m.ended = true
 	part.exitReason = reason or "left"
-	local rules = m.rules
+	local rules = m.clash or m.rules
 	if rules.phase == "over" then
-		-- The last read was decided and its reveal is still showing: the real
+		-- The last read (or round) was decided and its reveal is still showing: the real
 		-- result stands, whoever leaves now.
 		conclude(m, rules.matchWinner, rules.drawn, true, part)
 		return
 	end
-	local winnerId = rules:forfeit(part.id)
+	local winnerId
+	if m.clash then
+		local result = m.clash:forfeit(part.id) -- no round is scored; the other side wins at once
+		winnerId = if result then result.matchWinner else nil
+	else
+		winnerId = rules:forfeit(part.id)
+	end
 	conclude(m, winnerId, false, true, part)
 end
 
@@ -1172,23 +1204,24 @@ local function afterCommit(m: any)
 	end
 end
 
-local function runLoop(m: any)
-	local rules = m.rules
-	-- The opening. On the pad the warp happens behind the fade, a moment into the first beat.
+-- The opening of a match (the old reads and the clash share it): the warp, the intro and Skip. Returns the clock time the
+-- first read or round opens, or nil if the match ended on the way.
+local function runOpening(m: any): number?
+	-- On the pad the warp happens behind the fade, a moment into the first beat.
 	if MogTimeline.warps(m.layout) and m.intro.warpSeconds > 0 then
 		streamPad(m)
 		sleepUntil(m, "ended", function()
 			return m.startClock + CS.WarpFadeSeconds
 		end)
 		if m.ended then
-			return
+			return nil
 		end
 		for i, part in m.parts do
 			placeOnMark(m, part, i)
 			if not placeRig(m, part, i) then
 				warn("[MogService] could not clone the regular's rig into the ring; ending the mog")
 				endNoResult(m, "error")
-				return
+				return nil
 			end
 		end
 	end
@@ -1197,10 +1230,18 @@ local function runLoop(m: any)
 		return m.introEndsClock
 	end)
 	if m.ended then
-		return
+		return nil
 	end
 	m.skip:close()
-	local opens = m.introEndsClock + (if m.intro.kind == "none" then CS.FirstReadDelaySeconds else CS.PickSetupSeconds)
+	return m.introEndsClock + (if m.intro.kind == "none" then CS.FirstReadDelaySeconds else CS.PickSetupSeconds)
+end
+
+local function runLoop(m: any)
+	local rules = m.rules
+	local opens = runOpening(m)
+	if not opens then
+		return
+	end
 	while not m.ended do
 		sleepUntil(m, "ended", function()
 			return opens
@@ -1247,9 +1288,204 @@ local function runLoop(m: any)
 	end
 end
 
+-- Timing Clash ---------------------------------------------------------------------------------
+
+-- Each player is shown the other's lock lamp only once they have locked themselves, so the instant it lights cannot tell
+-- them where the other stopped (Daniel's lock-lamp rule). Called after every stop and, with `closing`, when the round closes
+-- (a player who never locked is shown the other's lock then, just before the result).
+local function lightLamps(m: any, closing: boolean)
+	local c = m.clash
+	for _, part in m.parts do
+		local other = opponentOf(m, part)
+		if not m.lamp[part.id] and c:hasStopped(other.id) and (closing or c:hasStopped(part.id)) then
+			m.lamp[part.id] = true
+			local closesAt = if closing then os.clock() else MogTimeline.clashCloseAt(m.sweepAt, m.bothStoppedAt)
+			send(part, { kind = "opponentStopped", round = c.round, closesAt = stamp(closesAt) })
+		end
+	end
+end
+
+-- A stop from a human or an NPC for the open round. `now` is the server's own clock at receipt and `comp` the latency
+-- compensation sampled for this player when the round opened: neither comes from a client. ClashRules rejects an early, late,
+-- duplicate or wrong-round stop; the first stop stands.
+local function commitStop(m: any, part: any, round: any, now: number, comp: number): (boolean, string)
+	local c = m.clash
+	local ok, reason = c:stop(part.id, round, now, comp)
+	if not ok then
+		clashStats.rejected[reason] = (clashStats.rejected[reason] or 0) + 1
+		return false, reason
+	end
+	clashStats.stops += 1
+	send(part, { kind = "stopped", round = c.round }) -- only the lock: never where
+	if c:bothStopped() and m.bothStoppedAt == nil then
+		m.bothStoppedAt = now
+	end
+	lightLamps(m, false)
+	return true, "ok"
+end
+
+-- Opens the next round on the server's clock: samples each human's ping (held for the round), fixes the sweep start and
+-- tells both players and, in a tournament, the spectators.
+local function openClashRound(m: any)
+	local c = m.clash
+	local cfg = Config.AuraClash
+	local plan = MogTimeline.clashOpen(os.clock())
+	m.comp, m.lamp, m.bothStoppedAt = {}, {}, nil
+	for _, part in m.parts do
+		local comp = 0 -- an NPC has no latency
+		if part.player then
+			local ok, ping = pcall(function()
+				return part.player:GetNetworkPing()
+			end)
+			comp = ClashRules.compensation(if ok then ping else nil)
+			clashStats.compSamples += 1
+			if ok and type(ping) == "number" and ping / 2 > cfg.MaxCompensationSeconds then
+				clashStats.compClamped += 1
+			end
+		end
+		m.comp[part.id] = comp
+	end
+	local round = c:openRound(plan.sweepAt)
+	clashStats.rounds += 1
+	m.sweepAt = plan.sweepAt
+	for _, part in m.parts do
+		local other = opponentOf(m, part)
+		send(part, {
+			kind = "round",
+			round = round,
+			speedIndex = c.speedIndex,
+			halfPeriod = c.halfPeriod,
+			opensAt = stamp(plan.opensAt),
+			sweepAt = stamp(plan.sweepAt),
+			closesAt = stamp(plan.closesAt),
+			mine = c.wins[part.id],
+			theirs = c.wins[other.id],
+			roundsToWin = cfg.RoundsToWin,
+		})
+	end
+	spectate(m, "round", {
+		round = round,
+		wins = { c.wins[m.parts[1].id], c.wins[m.parts[2].id] },
+		halfPeriod = c.halfPeriod,
+		sweepAt = stamp(plan.sweepAt),
+		closesAt = stamp(plan.closesAt),
+	})
+end
+
+-- Both stops, revealed together. Seat arrays follow m.parts; a missing stop has no position (`false`).
+local function revealClash(m: any, result: any, plan: any)
+	local a, b = m.parts[1], m.parts[2]
+	local function seats(map: { [any]: any }, missing: any): { any }
+		local x, y = map[a.id], map[b.id]
+		return { if x == nil then missing else x, if y == nil then missing else y }
+	end
+	local winnerSeat = nil
+	if result.winner ~= nil then
+		winnerSeat = if a.id == result.winner then 1 else 2
+	end
+	local wins = seats(result.wins, 0)
+	local ending = nil
+	if result.matchOver then
+		ending = MogTimeline.afterMatch(plan.revealEndsAt, {
+			winner = result.matchWinner ~= nil,
+			drawn = result.drawn,
+			tournament = m.tournament,
+			rematch = not m.tournament,
+		})
+	end
+	local message = {
+		kind = "roundResult",
+		round = result.round,
+		speedIndex = result.speedIndex,
+		halfPeriod = result.halfPeriod,
+		reason = result.reason, -- "closer" | "wash"
+		winner = result.winner,
+		winnerSeat = winnerSeat,
+		offs = seats(result.offs, Config.AuraClash.MissedOff),
+		positions = seats(result.xs, false),
+		missed = seats(result.missed, true),
+		perfect = seats(result.perfect, false),
+		wins = wins,
+		seconds = Config.AuraClash.RevealSeconds,
+		showAt = stamp(plan.showAt),
+		revealEndsAt = stamp(plan.revealEndsAt),
+		nextAt = if plan.nextOpensAt then stamp(plan.nextOpensAt) else nil,
+		matchOver = result.matchOver,
+		cannonAt = if ending and ending.cannonAt then stamp(ending.cannonAt) else nil,
+		winnerAt = if ending then stamp(ending.winnerAt) else nil,
+		endsAt = if ending then stamp(ending.endsAt) else nil,
+	}
+	for _, part in m.parts do
+		send(part, message)
+	end
+	local showClock = plan.showAt
+	task.delay(math.max(0, showClock - os.clock()), function()
+		if m.finished or m.cancelled then
+			return
+		end
+		spectate(m, "roundResult", {
+			round = result.round,
+			wins = wins,
+			halfPeriod = result.halfPeriod,
+			winnerSeat = winnerSeat, -- nil with equal scores is a wash; no reason field rides along
+			offs = message.offs,
+			positions = message.positions,
+			missed = message.missed,
+			perfect = message.perfect,
+			showAt = stamp(showClock),
+			nextAt = message.nextAt,
+		}, stamp(showClock))
+	end)
+end
+
+-- When the open round closes: the window (plus the compensation grace) or a moment after both have stopped.
+local function clashClosesClock(m: any): number
+	return MogTimeline.clashCloseAt(m.sweepAt, m.bothStoppedAt)
+end
+
+local function runClashLoop(m: any)
+	local c = m.clash
+	local opens = runOpening(m)
+	if not opens then
+		return
+	end
+	while not m.ended do
+		sleepUntil(m, "ended", function()
+			return opens
+		end)
+		if m.ended then
+			return
+		end
+		openClashRound(m)
+		-- Poll for a stop that closes the round early, but never sleep past the close.
+		while not m.ended and os.clock() < clashClosesClock(m) do
+			task.wait(math.clamp(clashClosesClock(m) - os.clock(), 0.005, 0.03))
+		end
+		if m.ended then
+			return
+		end
+		local resolveAt = clashClosesClock(m)
+		lightLamps(m, true)
+		local result = c:resolve()
+		local plan = MogTimeline.clashAfterResolve(resolveAt, result.matchOver)
+		revealClash(m, result, plan)
+		sleepUntil(m, "ended", function()
+			return plan.revealEndsAt
+		end)
+		if m.ended then
+			return
+		end
+		if result.matchOver then
+			conclude(m, result.matchWinner, result.drawn, false, nil, plan.revealEndsAt)
+			return
+		end
+		opens = plan.nextOpensAt
+	end
+end
+
 -- An error in the loop must never leave two players stuck in a mog.
 local function run(m: any)
-	local ok, err = pcall(runLoop, m)
+	local ok, err = pcall(if m.clash then runClashLoop else runLoop, m)
 	if not ok then
 		warn("[MogService] mog loop failed:", err)
 		m.ended = true
@@ -1264,12 +1500,14 @@ end
 -- `options.layout` and `options.marks` continues the same pair without a warp.
 startMatch = function(a: any, b: any, options: any?)
 	local opt = options or {}
+	local clashOn = Config.AuraClash.Enabled == true
 	nextMatchId += 1
 	local m = {
 		id = nextMatchId,
 		parts = { a, b },
 		byId = { [a.id] = a, [b.id] = b },
-		rules = MogRules.new(a.id, b.id),
+		rules = if clashOn then nil else MogRules.new(a.id, b.id),
+		clash = if clashOn then ClashRules.new(a.id, b.id) else nil, -- the mode is fixed for the match (see the header)
 		seed = nextMatchId * 7919 + os.time() % 100003,
 		ended = false,
 		concluded = false,
@@ -1362,7 +1600,8 @@ startMatch = function(a: any, b: any, options: any?)
 			matchId = m.id,
 			you = part.id,
 			opponent = { id = other.id, name = other.name },
-			readsToWin = Config.Mog.ReadsToWin,
+			readsToWin = if m.clash then Config.AuraClash.RoundsToWin else Config.Mog.ReadsToWin,
+			mode = if m.clash then "clash" else "reads",
 			canReport = other.player ~= nil,
 			tournament = m.tournament,
 			-- The cutscene's plan, in server time.
@@ -1380,7 +1619,7 @@ startMatch = function(a: any, b: any, options: any?)
 			opponentKind = if other.player then "player" else "regular",
 		})
 	end
-	spectate(m, "start", { readsToWin = Config.Mog.ReadsToWin })
+	spectate(m, "start", { readsToWin = if m.clash then Config.AuraClash.RoundsToWin else Config.Mog.ReadsToWin })
 	task.spawn(run, m)
 	return m
 end
@@ -1516,11 +1755,35 @@ local function onRespond(player: Player, fromUserId: any, accept: any)
 	end
 end
 
+-- A Timing Clash stop. The payload is one number, the round (MogPick:FireServer(round)); nothing else the client sent is
+-- read, so there is no time, position or score to forge. The stop is judged at the server's receive time minus the
+-- compensation sampled when the round opened. Rejections are silent (the player sees "Missed" in the result).
+local function onStop(m: any, player: Player, round: any)
+	if not flow:allow(player.UserId, "stop", Config.AuraClash.StopGapSeconds, os.clock()) then
+		return
+	end
+	if m.ended or m.finished then
+		return
+	end
+	if type(round) ~= "number" or round ~= math.floor(round) then
+		clashStats.rejected.Dropped = (clashStats.rejected.Dropped or 0) + 1 -- not a whole round number: dropped before the rules
+		return
+	end
+	local part = m.byId[player.UserId]
+	commitStop(m, part, round, os.clock(), if m.comp then m.comp[player.UserId] or 0 else 0)
+end
+
+-- MogPick is the old rock-paper-scissors pick (move, signature, read) while Config.AuraClash.Enabled is off, and a Timing
+-- Clash stop (round) when it is on. The mode is the match's, not read from the client.
 local function onPick(player: Player, move: any, signature: any, read: any)
+	local m = matchOf[player]
+	if m and m.clash then
+		onStop(m, player, move) -- the first argument is the round; the rest are ignored
+		return
+	end
 	if not flow:allow(player.UserId, "pick", Config.Mog.PickGapSeconds, os.clock()) then
 		return
 	end
-	local m = matchOf[player]
 	if not m or m.ended then
 		return
 	end
@@ -1775,6 +2038,11 @@ end
 
 runNpc = function(m: any, player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number)
 	m.npc = { player = player, part = npc, chooser = chooser, delayMin = delayMin, delayMax = delayMax }
+	if m.clash then
+		-- Timing Clash (P3, RegularRules.stopPlan, will commit the NPC's stop at each round's open through commitStop with a
+		-- seeded plan; until then an NPC never stops, so it scores a miss every round and a human who stops wins).
+		return
+	end
 	task.spawn(function()
 		local rng = Random.new()
 		while not m.ended do
@@ -1842,6 +2110,14 @@ function MogService.devPick(player: Player): boolean
 		return false
 	end
 	local m = matchOf[player]
+	if m and m.clash then
+		-- A stop for the open round, through the same handler a client's stop reaches (the same throttle, the same round check).
+		if m.ended or m.clash.phase ~= "sweep" or m.clash:hasStopped(player.UserId) then
+			return false
+		end
+		onPick(player, m.clash.round)
+		return m.clash:hasStopped(player.UserId)
+	end
 	if not m or m.ended or m.rules.phase ~= "picking" or m.rules.picks[player.UserId] then
 		return false
 	end
@@ -2011,6 +2287,12 @@ end
 
 function MogService.matchOf(player: Player): any?
 	return matchOf[player]
+end
+
+-- Timing Clash counters since the server started: rounds opened, ping samples, samples clamped by MaxCompensationSeconds,
+-- stops accepted and rejections by reason. The PO reads them to decide whether to raise MaxCompensationSeconds.
+function MogService.clashStats(): any
+	return clashStats
 end
 
 function MogService.activeClones(): number

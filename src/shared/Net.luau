@@ -27,7 +27,7 @@ Net.Events = {
 	"BoardData", -- server -> client: the cabinet score boards (today and all-time top lists)
 	"MogChallenge", -- client -> server: challenge a player (their UserId)
 	"MogRespond", -- client -> server: answer a challenge (challenger UserId, accept)
-	"MogPick", -- client -> server: a secret pick (move id, signature flag)
+	"MogPick", -- client -> server: a secret pick (move id, signature flag, read); with Config.AuraClash.Enabled a Timing Clash stop: the round number only, never a time, position or score
 	"MogLeave", -- client -> server: leave the mog (or take back a challenge)
 	"MogReport", -- client -> server: report the other player (UserId, preset reason)
 	"MogSetting", -- client -> server: Battles off on or off (a boolean), or { battlesOff, hideAura, boardOptIn } switches

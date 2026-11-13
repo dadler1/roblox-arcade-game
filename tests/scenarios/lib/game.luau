@@ -247,6 +247,34 @@ function Game.autoPick(w, playerOrName, chooser, delay: number?)
 	end)
 end
 
+-- The Timing Clash (Config.AuraClash.Enabled): makes a player's client answer each `round` message with a stop. `chooser(message)`
+-- returns the seconds after the sweep start at which the stop should LAND in true time (nil: never stop), or a table
+-- { at = seconds, extra = { ... } } to also send extra arguments (forged times, positions, scores). The fake client's packet
+-- arrives Game.ClashLatency (half the fake ping of 0.05 s) after the press, which the server's compensation takes off, so a
+-- stop "at 0.5" is judged at the 0.5 s mark of the sweep. `message.halfPeriod / 2` is the first centre crossing.
+Game.ClashLatency = 0.025
+function Game.autoStop(w, playerOrName, chooser)
+	local player = w:player(playerOrName)
+	w.net:onClient(player, "MogState", function(message)
+		if message.kind ~= "round" then
+			return
+		end
+		local plan = chooser(message)
+		if plan == nil then
+			return
+		end
+		local at = if type(plan) == "table" then plan.at else plan
+		local extra = if type(plan) == "table" and plan.extra then plan.extra else {}
+		-- The packet arrives ClashLatency after the moment it was pressed; the server takes that off again.
+		local sendIn = message.sweepAt + at + Game.ClashLatency - w.workspace:GetServerTimeNow()
+		w.scheduler:delay(math.max(0, sendIn), function()
+			if player.Parent then
+				w:fire(player, "MogPick", message.round, table.unpack(extra))
+			end
+		end)
+	end)
+end
+
 -- The kinds of MogState message a player has been sent, in order.
 function Game.mogKinds(w, playerOrName): { string }
 	local out = {}

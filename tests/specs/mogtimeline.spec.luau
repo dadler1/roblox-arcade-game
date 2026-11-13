@@ -349,4 +349,130 @@ return function(t)
 		"each part of a match follows the one before",
 		casual.reads[2].showAt > casual.reads[1].nextOpensAt and casual.ending.cannonAt >= casual.reads[2].reactionEndsAt
 	)
+
+	-- Timing Clash rounds (R-0043 P2): the same checks for the new loop, with the real ClashRules -----------------------------
+	local ClashRules = t.load("src/shared/ClashRules.luau")
+	local ac = Config.AuraClash
+	local open = MogTimeline.clashOpen(10)
+	t.check("a round's sweep starts after the get-ready beat", near(open.sweepAt, 10 + ac.GetReadySeconds) and near(open.opensAt, 10))
+	t.check("...and the window runs StopWindowSeconds from the sweep", near(open.closesAt, open.sweepAt + ac.StopWindowSeconds))
+	t.check(
+		"a round with someone yet to stop closes after the window plus the compensation grace",
+		near(MogTimeline.clashCloseAt(open.sweepAt, nil), open.closesAt + ac.MaxCompensationSeconds)
+	)
+	t.check(
+		"a round closes a short beat after the second stop",
+		near(MogTimeline.clashCloseAt(open.sweepAt, open.sweepAt + 0.9), open.sweepAt + 0.9 + ac.EarlyCloseSeconds)
+	)
+	t.check("...never later than the window", near(MogTimeline.clashCloseAt(open.sweepAt, open.sweepAt + 2.9), open.closesAt))
+	t.check("...and never before the sweep", MogTimeline.clashCloseAt(open.sweepAt, open.sweepAt - 5) >= open.sweepAt)
+	local after = MogTimeline.clashAfterResolve(20, false)
+	t.check(
+		"the reveal is planned a short lead after the close and runs the configured beat",
+		near(after.showAt, 20 + cs.RevealLeadSeconds) and near(after.revealEndsAt, after.showAt + ac.RevealSeconds)
+	)
+	t.check("the next round opens after the back-to-ready beat", near(after.nextOpensAt, after.revealEndsAt + ac.BackToReadySeconds))
+	t.check("the last round has no next one", MogTimeline.clashAfterResolve(20, true).nextOpensAt == nil)
+
+	-- Every run of rounds, played through ClashRules: A wins ("A"), B wins ("B"), a wash with nobody stopping ("W"), or one
+	-- player stops and the other never does ("a", "b": the window runs out).
+	local TOKENS = { "A", "B", "W", "a", "b" }
+	local function playClash(path)
+		local match = ClashRules.new(1, 2)
+		local rounds = {}
+		local result
+		for _, token in path do
+			local sweep = 100
+			match:openRound(sweep)
+			local cross = match.halfPeriod / 2
+			local bothAfter = nil
+			if token == "A" then
+				match:stop(1, match.round, sweep + cross, 0)
+				match:stop(2, match.round, sweep + cross + 0.1, 0)
+				bothAfter = cross + 0.1
+			elseif token == "B" then
+				match:stop(2, match.round, sweep + cross, 0)
+				match:stop(1, match.round, sweep + cross + 0.1, 0)
+				bothAfter = cross + 0.1
+			elseif token == "a" then
+				match:stop(1, match.round, sweep + cross, 0)
+			elseif token == "b" then
+				match:stop(2, match.round, sweep + cross, 0)
+			end
+			result = match:resolve()
+			table.insert(rounds, { bothStoppedAfter = bothAfter })
+			if result.matchOver then
+				break
+			end
+		end
+		return rounds, result
+	end
+	local clashPaths, clashLongest, clashWorst, clashWorstPath = 0, 0, 0, ""
+	local function walkClash(path)
+		local rounds, result = playClash(path)
+		if result.matchOver then
+			clashPaths += 1
+			clashLongest = math.max(clashLongest, #rounds)
+			local plan = MogTimeline.clashMatchSeconds(rounds, {
+				intro = "full",
+				layout = "pad",
+				how = { winner = result.matchWinner ~= nil, drawn = result.drawn, rematch = true },
+			})
+			if plan.seconds > clashWorst then
+				clashWorst, clashWorstPath = plan.seconds, table.concat(path, ",")
+			end
+			return
+		end
+		for _, token in TOKENS do
+			local nextPath = table.clone(path)
+			table.insert(nextPath, token)
+			walkClash(nextPath)
+		end
+	end
+	for _, token in TOKENS do
+		walkClash({ token })
+	end
+	t.check("many runs of rounds were tried", clashPaths > 100)
+	t.equal("no clash is longer than MaxRounds rounds", clashLongest, ac.MaxRounds)
+	t.check(
+		("the longest clash (%.1f s: %s) fits the ceiling (%d s)"):format(clashWorst, clashWorstPath, cs.CeilingSeconds),
+		clashWorst <= cs.CeilingSeconds + EPS
+	)
+
+	-- A typical casual clash: two rounds, both stops in by about 0.9 s after the sweep starts, a win.
+	local typical = { { bothStoppedAfter = 0.9 }, { bothStoppedAfter = 0.8 } }
+	local typicalShort = MogTimeline.clashMatchSeconds(typical, { intro = "short", layout = "pad", how = { winner = true, rematch = true } })
+	local typicalFull = MogTimeline.clashMatchSeconds(typical, { intro = "full", layout = "pad", how = { winner = true, rematch = true } })
+	t.check(
+		("a typical clash with the short intro is 15 to 22 s (got %.1f)"):format(typicalShort.seconds),
+		typicalShort.seconds >= 15 and typicalShort.seconds <= 22
+	)
+	t.check(
+		("...and with the full intro a few seconds more (got %.1f)"):format(typicalFull.seconds),
+		typicalFull.seconds - typicalShort.seconds > 2 and typicalFull.seconds <= 25
+	)
+	t.check(
+		"each part of a clash follows the one before",
+		typicalShort.rounds[2].sweepAt > typicalShort.rounds[1].nextOpensAt
+			and typicalShort.rounds[1].showAt > typicalShort.rounds[1].closesAt
+			and typicalShort.ending.cannonAt >= typicalShort.rounds[2].revealEndsAt
+	)
+	local noIntro = MogTimeline.clashMatchSeconds(typical, { intro = "none", how = { winner = true } })
+	t.check(
+		"a tournament match with no intro opens its first round after the first-read delay",
+		near(noIntro.rounds[1].sweepAt, cs.FirstReadDelaySeconds + ac.GetReadySeconds)
+	)
+	t.check(
+		"a spectator's round result is withheld until its reveal",
+		MogTimeline.showMessage("roundResult", { showAt = 50, offs = { 0, 10 } }, 49.9) == nil
+			and MogTimeline.showMessage("roundResult", { showAt = 50, offs = { 0, 10 } }, 50) ~= nil
+	)
+	local spec =
+		MogTimeline.showMessage("roundResult", { showAt = 50, offs = { 0, 10 }, stops = { 1 }, locks = { true, true }, ready = { true, true }, picks = {} }, 50)
+	t.check(
+		"...and carries no lock, stop list or pick",
+		spec.stops == nil and spec.locks == nil and spec.ready == nil and spec.picks == nil and spec.offs ~= nil
+	)
+	local opening = MogTimeline.showMessage("round", { sweepAt = 51, closesAt = 54, halfPeriod = 1, ready = { true, false }, stopped = { true } }, 49)
+	t.check("a round opening carries the schedule and no lock", opening.sweepAt == 51 and opening.ready == nil and opening.stopped == nil)
 end
