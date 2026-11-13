@@ -10,7 +10,7 @@ Daniel's standing preferences for the world: floors, walls, roof, doors, signs, 
 - **Nothing walkable hangs below `Config.Venue.DoorClearance` (8.5 studs).** No two floor, wall or trim pieces share a plane. The roof is continuous: no sky through slabs or wall-to-roof joints, proved by a ray grid and a joint audit on the saved venue.
 - **Every prop belongs to its room and has a function**; seats are real Seat parts a tall avatar can sit on; a social space is built with its people and seats together.
 - **Crowds and NPC casts** mix presentation (never below 35% of either), skin tones used evenly, builds and hair vary; everything worn is scaled to the head (hat at most 1.15 head widths); all spectators face the stage centre (numerically checked); level of detail never stops a visible thing moving.
-- **Every station that has a score has a board.** After any venue rebuild or NPC change run an interaction audit (prompts present, enabled, usable).
+- **Every station that has a score has a board.** After any venue rebuild or NPC change run an interaction audit (prompts present, enabled, usable), and a prompt fires: pressing E on an NPC must start the challenge (2026-11-13, R-0021 came back).
 - **The venue lives in the place file, not git.** After any session that changed it, export `Workspace.Venue` to `backups/` and check the fingerprint (`scripts/studio/README.md`). Claude cannot save or publish the place; Daniel does.
 - **One Studio user at a time** (`docs/agent-coordination.md`, Studio lock). Verification by `studio-rehearsal` and the audit scripts, not by looking at one screenshot.
 
@@ -38,3 +38,5 @@ Daniel's standing preferences for the world: floors, walls, roof, doors, signs, 
 | Date | Correction | Change here | Req |
 | --- | --- | --- | --- |
 | 2026-11-04 | (seeded from memory notes and lessons rows) | whole page | none |
+| 2026-11-13 | "when u run up to the mogging NPCs, apparently its still broken, e.g. if i hit e on them nothing happens" (a playtester, relayed) | Brief slice: the interaction audit must fire the prompt (E on a regular starts a challenge), not only check that it exists; lessons row added | R-0021 |
+| 2026-11-13 | "area to left of basketball area is pretty open, could fit another game there. There are some game ideas in the backlog, make it a point to add those in soon.", "add bumper cars.", "add an interactive ball pit." | new attractions fill open floor areas; placement is proposed and approved before building | R-0027, R-0044, R-0045 |

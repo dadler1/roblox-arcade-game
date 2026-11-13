@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 44,
+  "nextId": 46,
   "requirements": [
     {
       "id": "R-0001",
@@ -548,15 +548,15 @@
       "verbatim": true,
       "source": "docs/cards/playtest-feedback-2026-11-04.md row 16",
       "lane": "venue",
-      "status": "built",
+      "status": "clarified",
       "criteria": [
         {
-          "text": "All 24 walkers carry an enabled challenge prompt in the live venue after the walker-clock rewrite",
-          "check": "`regulars.spec`, `tests/scenarios/regulars.scenario.luau`; rehearsal row `regulars_prompts`"
+          "text": "Pressing E (or touch or gamepad use) on every roaming regular and every arena NPC shows the prompt and starts the challenge in the live venue; this includes the extras and any NPC after an aura or venue change",
+          "check": "rehearsal row `regulars_prompts` extended to fire the prompt's server handler (not only check the prompt exists); `tests/scenarios/regulars.scenario.luau`; one Studio casual-mog step on 4 devices"
         },
         {
-          "text": "An extra can be challenged by hand",
-          "check": "manual challenge of one of the 18 extras"
+          "text": "The root cause of why the earlier audit passed while the live game failed is found and written in the report, and a spec or audit row is added so it cannot regress",
+          "check": "card report with the cause; the new audit or scenario row in the commit"
         }
       ],
       "tickets": [
@@ -564,7 +564,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "walker-clock rewrote RegularService after the fix; the prompt on an extra is not re-checked."
+      "notes": "walker-clock rewrote RegularService after the fix; the prompt on an extra is not re-checked. 2026-11-13 REPEAT (Daniel relaying a playtester, verbatim): \"when u run up to the mogging NPCs, apparently its still broken, e.g. if i hit e on them nothing happens\". The earlier fix (walker-clock) was never verified in Studio by the verifier lane; the interaction audit checked that prompts exist and are enabled, not that pressing E starts a challenge. Status back to clarified; criteria replaced below; the original words stay in `words`."
     },
     {
       "id": "R-0022",
@@ -700,18 +700,27 @@
     {
       "id": "R-0027",
       "date": "2026-11-04",
-      "words": "More arcade games",
-      "verbatim": false,
-      "source": "docs/cards/playtest-feedback-2026-11-04.md row 22",
+      "words": "area to left of basketball area is pretty open, could fit another game there. There are some game ideas in the backlog, make it a point to add those in soon.",
+      "verbatim": true,
+      "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
       "lane": "game-design",
-      "status": "new",
-      "criteria": [],
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The Robloxian Slingshot goes through the new-arcade-game kit to an approved pack (design, mockup judged with judge v2, economy check) and is built, replay contract and server authority as the other client-replay games",
+          "check": "`docs/ui/new-arcade-game-checklist.md` rows and `lune run tests/run gamekit`; the pack's approval; economy-analyst report"
+        },
+        {
+          "text": "Its station stands in the open area left of the Basket Toss area with a seat, a prompt and a score board, and the venue backup is exported after the venue change",
+          "check": "interaction audit and the stations rehearsal rows; `scripts/studio/venue-backup.luau` fingerprint"
+        }
+      ],
       "tickets": [],
       "supporting": [
         "docs/cards/idea-robloxian-slingshot.md"
       ],
       "evidence": [],
-      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route."
+      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon."
     },
     {
       "id": "R-0028",
@@ -1284,6 +1293,60 @@
       "supporting": [],
       "evidence": [],
       "notes": "Chosen with Daniel 2026-11-12: Timing clash (recommended over Knock-off ring and Orb rush) and 'Both, perks capped small' (look and payoff plus perks capped at 5 percent). Risk high (AuraService, battle payouts) and a policy re-review is required before the perks go live (docs/review-policy-aura.md: paid-random items must not feed a status number beyond the approved gradient). Supersedes R-0025 (the messy battle screen is rebuilt for the new game). Design run: card-pipeline into docs/cards/aura-timing-clash.md, then Daniel approves the design. 2026-11-12: pack docs/cards/aura-timing-clash.md written by card-pipeline (game-designer, ui-designer, economy-analyst); Daniel decided D1 to D3 and the lock lamp (perk = celebrate only, set bonus in the passive ledger on the battle cap, wear one of each, lamp after your own lock). Still to approve: the rendered mockup (judge v2), the 8 starter sets, the docs/design.md edits; then dispatch (phases P2, P5, P8 are Opus-reviewed and run one at a time). 2026-11-12 CORRECTION (Daniel, verbatim, after seeing the judged mockup): \"this is all wrong. The aura battle shouldn't be an arcade game like everything else, it should still show the real player models and have the camera panning around them like before - its an opportunity for players to use their cosmetics and show them off.\" The console mockup docs/ui/aura-timing-clash.html (drawn figures, arcade console) is retired. Criterion 3 replaced and criteria 3b (bottom overlay) and 3c (camera: pan on beats, slow drift in the sweep) added; Daniel approved the read-back in chat and chose: overlay at the bottom, slow drift, and one Studio stretch to capture the Mog stage with two dressed avatars as the base for the overlay frames. Preference and lessons row written (ui.md, quality-lessons.md). D1 to D3, the lock lamp rule and the other criteria are unchanged; the rules, economy and server phases of the pack are unaffected, the UI brief and mockup are redone."
+    },
+    {
+      "id": "R-0044",
+      "date": "2026-11-13",
+      "words": "add bumper cars.",
+      "verbatim": true,
+      "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Drivable bumper cars in a rink: several cars, real bumping, an easy exit, working on keyboard, touch and gamepad",
+          "check": "seats and prompt audit; a playtester run on 4 devices"
+        },
+        {
+          "text": "A ride for fun with no tickets: no code path grants tickets, aura or any reward for it, so nothing is farmable",
+          "check": "a spec that the ride calls no `addTickets`; code-reviewer on the diff"
+        },
+        {
+          "text": "The placement is proposed by the designer from the venue map and approved by Daniel before it is built; props belong to the room; original design with no real brand names",
+          "check": "pack approval in chat; `docs/venue-aesthetic-map.md` zone check; design-review-lens"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs."
+    },
+    {
+      "id": "R-0045",
+      "date": "2026-11-13",
+      "words": "add an interactive ball pit.",
+      "verbatim": true,
+      "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
+      "lane": "venue",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "A ball pit players can jump into, with splash and sound effects and balls that bounce when you land; no throwing and no tickets (Daniel chose 'just jump in with effects')",
+          "check": "a playtester run; Studio rehearsal capture"
+        },
+        {
+          "text": "The ball count is capped and the pit stays inside the stage budget on phone; a player can always leave on any side and never gets stuck",
+          "check": "the stage budget audit; a rehearsal step that walks in and out on all sides"
+        },
+        {
+          "text": "The placement is proposed by the designer from the venue map and approved by Daniel before it is built",
+          "check": "pack approval in chat; zone check"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs."
     }
   ],
   "tickets": {
