@@ -1,0 +1,9 @@
+{
+	"about": "Recorded stamp of the last check that the Studio place matches git. Edit by hand when a check is done; the Dev Pulse dashboard shows it as a recorded fact, not live data.",
+	"checkedOn": "2026-11-14",
+	"result": "9 key scripts matched git",
+	"published": null,
+	"publishedNote": "Not confirmed. Trello card 'Daniel: Sync the Studio place to git with Rojo, publish, then re-test E on the live NPCs (R-0021)' was still open when this stamp was written, so treat the published game as possibly older than git until a live re-test.",
+	"how": "R-0021 root cause: the Studio place was stale against git (MogService differed); synced with Rojo on 2026-11-14, then the key scripts were compared.",
+	"source": "docs/product/ledger.json R-0021 notes; PO brief of 2026-11-14"
+}

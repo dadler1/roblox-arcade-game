@@ -1,0 +1,470 @@
+<meta name="dash-one-writer">
+<style>
+:root {
+  /* Design plan: a studio control room for a kids' arcade game. Calm, legible, internal.
+     Ink on a quiet panel, one accent from the dashboard's series colours, and status colours
+     that mean something: grey = not started, amber = waiting on someone, green = done, red = problem. */
+  --dp-gap: var(--cds-gap-md);
+  --dp-st-new: color-mix(in srgb, var(--color-fg-muted) 45%, transparent);
+  --dp-st-clarified: color-mix(in srgb, var(--color-fg-muted) 65%, transparent);
+  --dp-st-ticketed: color-mix(in srgb, var(--color-fg-muted) 90%, transparent);
+  --dp-st-built: var(--color-warn);
+  --dp-st-verified: var(--color-ok);
+  --dp-soft: color-mix(in srgb, var(--color-fg-muted) 12%, transparent);
+}
+.dp { font-family: var(--font-anthropic-sans); color: var(--color-fg); max-width: 1100px; margin: 0 auto; }
+.dp * { box-sizing: border-box; }
+.dp h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
+.dp h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-sm); }
+.dp h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 var(--cds-gap-xs); }
+.dp p { margin: var(--cds-gap-xs) 0; line-height: 1.5; }
+.dp .muted { color: var(--color-fg-muted); }
+.dp .small { font-size: var(--cds-font-size-caption); }
+.dp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
+.dp-proj { display: flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.dp-lede { font-size: var(--cds-font-size-body); }
+.dp-lede b, .dp-num { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.dp-snap { border-left: 3px solid var(--color-warn); background: var(--dp-soft); padding: var(--cds-pad-sm) var(--cds-pad-md); border-radius: 0 var(--cds-radius) var(--cds-radius) 0; font-size: var(--cds-font-size-caption); }
+.dp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--dp-gap); margin-top: var(--cds-gap-lg); }
+.dp-tile, .dp-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.dp-tile .lab { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; justify-content: space-between; gap: var(--cds-gap-xs); }
+.dp-tile .big { font-family: var(--font-anthropic-serif); font-size: 2.2rem; line-height: 1.1; margin: var(--cds-gap-xs) 0; font-variant-numeric: tabular-nums; }
+.dp-tile .ctx { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
+.dp-tile .ctx b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.dp-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0; }
+.dp-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.dp-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--dp-gap); }
+.dp-chart { position: relative; min-height: 120px; }
+.dp-chart svg { display: block; width: 100%; overflow: visible; }
+.dp-chart text { font-family: var(--font-anthropic-sans); font-size: 12px; fill: var(--cds-text-secondary); }
+.dp-chart .domain, .dp-chart .tick line { stroke: var(--cds-chart-axis); }
+.dp-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); color: var(--cds-text-secondary); border-radius: var(--cds-radius); padding: 6px 9px; font-size: var(--cds-font-size-caption); white-space: nowrap; display: none; }
+.dp-wrap { overflow-x: auto; }
+.dp table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.dp th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.dp td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.dp td.num, .dp th.num { text-align: right; }
+.dp td a { color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
+.dp-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 1.5; border: 1px solid var(--color-border-line); white-space: nowrap; background: var(--dp-soft); }
+.dp-pill.ok { color: var(--color-ok); border-color: currentColor; background: transparent; }
+.dp-pill.warn { color: var(--color-warn); border-color: currentColor; background: transparent; }
+.dp-pill.bad { color: var(--color-bad); border-color: currentColor; background: transparent; }
+.dp-pill.mute { color: var(--color-fg-muted); }
+.dp-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-sm) 0; }
+.dp details { margin: var(--cds-gap-sm) 0; }
+.dp summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.dp ol, .dp ul { margin: var(--cds-gap-xs) 0; padding-left: 1.2em; line-height: 1.5; }
+.dp code { font-size: 0.92em; background: var(--dp-soft); padding: 1px 5px; border-radius: 4px; }
+.dp a.dp-link { color: var(--color-fg); text-underline-offset: 2px; }
+.dp-quad { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--cds-gap-sm); margin: var(--cds-gap-sm) 0; }
+.dp-quad div { background: var(--dp-soft); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); }
+.dp-quad .v { font-family: var(--font-anthropic-serif); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.dp-quad .l { font-size: 12px; color: var(--color-fg-muted); }
+[data-dash-source-state=refreshing] { opacity: .55; }
+@media (prefers-reduced-motion: no-preference) { .dp-pill { transition: background var(--cds-dur-slow) var(--cds-ease-out); } }
+@media (max-width: 460px) { .dp h1 { font-size: 1.6rem; } .dp-tile .big { font-size: 1.9rem; } }
+</style>
+
+<div class="dp" id="dp-top">
+  <header>
+    <div class="dp-bar">
+      <h1 id="dp-title">Dev Pulse</h1>
+      <label class="dp-proj">Project
+        <select class="dash-select" id="dp-project" data-draw="project" aria-label="Project" data-source="projects"></select>
+      </label>
+    </div>
+    <p class="dp-lede" id="dp-summary"><b data-draw="fact" data-field="projectName">—</b> has had <b data-draw="fact" data-field="reqTotal" data-fmt="int">—</b> requests from Daniel. <b data-draw="fact" data-field="reqVerified" data-fmt="int">—</b> are verified, <b data-draw="fact" data-field="reqBuilt" data-fmt="int">—</b> are built and wait for a verifier, and <b data-draw="fact" data-field="reqToBuild" data-fmt="int">—</b> are still to build.</p>
+    <p class="dp-snap" id="dp-asof"><b>This is a snapshot, not live data.</b> Taken <b data-draw="fact" data-field="generatedAt" data-fmt="datetime">—</b> from the repo at commit <code data-draw="fact" data-field="head">—</code>. To refresh it, re-run the export and upload the new file (see "How to refresh" at the foot).</p>
+  </header>
+
+  <section id="dp-headline" aria-label="Headline">
+    <div class="dp-tiles">
+      <div class="dp-tile" id="dp-t-p1">
+        <div class="lab"><span>Requests by stage</span><span>P1</span></div>
+        <div class="big"><span data-draw="fact" data-field="reqVerified" data-fmt="int">—</span><span class="muted" style="font-size:1rem"> of </span><span data-draw="fact" data-field="reqTotal" data-fmt="int" style="font-size:1.4rem">—</span></div>
+        <div class="ctx"><b>verified</b> so far. Built, not verified: <b data-draw="fact" data-field="reqBuilt" data-fmt="int">—</b>. To build: <b data-draw="fact" data-field="reqToBuild" data-fmt="int">—</b>.</div>
+      </div>
+      <div class="dp-tile" id="dp-t-p2">
+        <div class="lab"><span>Built, not yet verified</span><span>P2</span></div>
+        <div class="big" data-draw="fact" data-field="reqBuilt" data-fmt="int">—</div>
+        <div class="ctx">Oldest was asked <b data-draw="fact" data-field="builtOldestAgeDays" data-fmt="int">—</b> days ago. Only the verifier lane marks an item verified.</div>
+      </div>
+      <div class="dp-tile" id="dp-t-p3">
+        <div class="lab"><span>Waiting on you</span><span>P3</span></div>
+        <div class="big" data-draw="fact" data-field="waitingTotal" data-fmt="int">—</div>
+        <div class="ctx">Your approvals, decisions and tasks. Oldest quiet for <b data-draw="fact" data-field="waitingOldestDays" data-fmt="int">—</b> days.</div>
+      </div>
+      <div class="dp-tile" id="dp-t-p5">
+        <div class="lab"><span>Is it live?</span><span>P5</span></div>
+        <div class="big" style="font-size:1.4rem;line-height:1.3" data-draw="fact" data-field="syncPublished" data-fmt="published">—</div>
+        <div class="ctx">Last sync check <b data-draw="fact" data-field="syncCheckedOn" data-fmt="date">—</b>: <span data-draw="fact" data-field="syncResult">—</span>. A recorded stamp, not a live check.</div>
+      </div>
+      <div class="dp-tile" id="dp-t-g1">
+        <div class="lab"><span>Players coming back (D1, D7, D30)</span><span>G1</span></div>
+        <div class="big muted">Not available yet</div>
+        <div class="ctx">Source: Creator Hub, <a class="dp-link" data-draw="hublink" data-source="projects" href="#dp-top">open it here</a>. Group-owned places show analytics to the group owner first; you need access in the group's Roles tab.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="dp-progress" aria-label="Progress">
+    <h2>Progress: is the work getting done, and does it reach players?</h2>
+
+    <h3 id="dp-p1">P1 Requests by stage, and scope against throughput</h3>
+    <p class="muted small">Source: the ledger (<code>docs/product/ledger.json</code>). Each of Daniel's requests is one row; the bar adds up to all of them.</p>
+    <div class="dp-legend">
+      <span><i class="sw" style="background:var(--dp-st-new)"></i>new <b data-draw="stage" data-stage="new">—</b></span>
+      <span><i class="sw" style="background:var(--dp-st-clarified)"></i>clarified <b data-draw="stage" data-stage="clarified">—</b></span>
+      <span><i class="sw" style="background:var(--dp-st-ticketed)"></i>ticketed <b data-draw="stage" data-stage="ticketed">—</b></span>
+      <span><i class="sw" style="background:var(--dp-st-built)"></i>built <b data-draw="stage" data-stage="built">—</b></span>
+      <span><i class="sw" style="background:var(--dp-st-verified)"></i>verified <b data-draw="stage" data-stage="verified">—</b></span>
+    </div>
+    <div class="dp-chart" data-draw="stagebar" role="img" aria-label="Requests by stage" style="min-height:44px">—</div>
+    <div class="dp-grid2">
+      <div>
+        <h3>Requests added against verified, per week</h3>
+        <div class="dp-legend"><span><i class="sw" data-draw="swadded"></i>added (the week Daniel asked)</span><span><i class="sw" style="background:var(--color-ok)"></i>verified</span></div>
+        <div class="dp-chart" data-draw="trend" role="img" aria-label="Requests added and verified per week">—</div>
+        <p class="muted small" data-draw="fact" data-field="trendNote">—</p>
+      </div>
+      <div>
+        <h3>Commits per week</h3>
+        <div class="dp-legend"><span><i class="sw" data-draw="swcommits"></i>commits in git</span></div>
+        <div class="dp-chart" data-draw="commits" role="img" aria-label="Commits per week">—</div>
+        <p class="muted small">Source: <code>git log</code>. Commits show activity, not value: a quiet week can be a verification week.</p>
+      </div>
+    </div>
+
+    <h3 id="dp-p2">P2 Built but not yet verified</h3>
+    <p class="muted small">Built means the code is in git and reviewed offline. It does not mean a verifier saw it work in the game. The built date is not recorded, so age is days since Daniel asked.</p>
+    <div data-draw="tbl" data-table="reqs" data-key="id" data-filter="status=built" data-sort="ageDays:desc" data-cols="id|ID|text,words|What Daniel asked|text,lane|Lane|pill,ageDays|Days since asked|int" data-empty="Nothing is waiting for a verifier.">—</div>
+
+    <h3 id="dp-p3">P3 Waiting on you</h3>
+    <p class="muted small">Sources: Trello cards named “Daniel:” (read on <b data-draw="fact" data-field="trelloReadOn" data-fmt="date">—</b>, a recorded copy, not live) and design packs whose “Approved by Daniel” box is not ticked. Oldest first; age is days since the last activity on the card.</p>
+    <div data-draw="tbl" data-table="waiting" data-key="id" data-sort="ageDays:desc" data-cols="title|What|link,kind|Type|pill,ageDays|Days quiet|int" data-empty="Nothing is waiting on Daniel in this snapshot.">—</div>
+
+    <h3 id="dp-p4">P4 In flight</h3>
+    <p class="muted small">Each card pack that still serves an unverified request, with its state and what it waits for. Source: the packs' Status tables and the ledger.</p>
+    <div data-draw="tbl" data-table="flight" data-key="slug" data-sort="stage:asc" data-cols="title|Work|text,state|State|text,blockedOn|Waiting for|text,requirements|Requests|text" data-empty="No card pack is in flight.">—</div>
+    <details><summary>The PO progress note's In flight table (as written, shortened)</summary>
+      <div data-draw="tbl" data-table="progress" data-key="id" data-cols="work|Work|text,requirements|Requests|text,note|Latest note|text" data-empty="No In flight table in the progress note.">—</div>
+    </details>
+
+    <h3 id="dp-p5">P5 Is the finished work in the published game?</h3>
+    <div class="dp-card">
+      <p>Last check of the Studio place against git: <b data-draw="fact" data-field="syncCheckedOn" data-fmt="date">—</b>, result <b data-draw="fact" data-field="syncResult">—</b>. Published: <b data-draw="fact" data-field="syncPublished">—</b>.</p>
+      <p class="muted small" data-draw="fact" data-field="syncNote">—</p>
+      <p class="muted small"><b>A recorded stamp, not a live check.</b> It comes from <code>docs/product/live-sync.json</code>, which a person or session edits after a check. Until a check runs by itself, anything built after that date may not be live. A published-place sync check through Open Cloud is waiting on an API key (a “Daniel:” card).</p>
+    </div>
+
+    <h3 id="dp-p6">P6 Quality gates</h3>
+    <div class="dp-quad">
+      <div><div class="v" data-draw="fact" data-field="testChecks" data-fmt="int">—</div><div class="l">test checks passing, <span data-draw="fact" data-field="testFailed" data-fmt="int">—</span> failed</div></div>
+      <div><div class="v" data-draw="fact" data-field="reviewsRun" data-fmt="int">—</div><div class="l">code and UI reviews on file</div></div>
+      <div><div class="v" data-draw="fact" data-field="blockersFound" data-fmt="int">—</div><div class="l">Blocker findings raised</div></div>
+      <div><div class="v" data-draw="fact" data-field="majorsFound" data-fmt="int">—</div><div class="l">Major findings raised</div></div>
+      <div><div class="v"><span data-draw="fact" data-field="cameBackPct" data-fmt="int">—</span>%</div><div class="l">came back: <span data-draw="fact" data-field="cameBackReopened" data-fmt="int">—</span> of <span data-draw="fact" data-field="cameBackBase" data-fmt="int">—</span> built items reopened or failed verification</div></div>
+    </div>
+    <p class="muted small">Tests: the last <code>scripts/check.sh --summary</code> total in a review, from <span data-draw="fact" data-field="testSource">—</span> (<span data-draw="fact" data-field="testDate" data-fmt="date">—</span>). Reviews: counted from the report files in <code>docs/reviews</code>. Findings are the rows each report lists, including ones a re-review shows as fixed, so “raised” is not “still open”. Reports whose last verdict is READY: <span data-draw="fact" data-field="reviewsReady" data-fmt="int">—</span>; NEEDS FIXES: <span data-draw="fact" data-field="reviewsNeedFixes" data-fmt="int">—</span> (the fix re-review often sits in another file). “Came back” is a guess from the ledger notes (words like FAILED, REPEAT, back to ticketed), so it can miscount.</p>
+    <p class="muted small">Mockup judge results: not in the snapshot yet. The judge's reports are in <code>docs/reviews</code> (names with “judge”); summarising them would be a next step.</p>
+    <details><summary>Review reports with Blocker or Major findings (latest first)</summary>
+      <div data-draw="tbl" data-table="reviews" data-key="file" data-filter="Blocker>0|Major>0" data-sort="date:desc" data-cols="file|Report|text,date|Date|date,verdict|Last verdict|pill,Blocker|Blockers|int,Major|Majors|int,Minor|Minors|int" data-empty="No reports in this snapshot.">—</div>
+    </details>
+
+    <h3 id="dp-p7">P7 What changed for players</h3>
+    <p class="muted small">Plain-words sentences written from the ledger's words and status (<code>scripts/devpulse/player-notes.*.json</code>), grouped by the week the item was verified, or asked if it is not verified yet. “Built” items are in git and reviewed but not seen working by a verifier, and may not be in the published game (see P5).</p>
+    <div data-draw="tbl" data-table="reqs" data-key="id" data-filter="status=verified|built;behind=false" data-sort="changeWeek:desc,status:desc,id:asc" data-cols="changeWeek|Week of|date,player|Players can now|text,status|Status|pill" data-empty="Nothing built yet.">—</div>
+    <h3>Coming</h3>
+    <div data-draw="tbl" data-table="reqs" data-key="id" data-filter="status=ticketed|new|clarified;behind=false" data-sort="date:desc,id:asc" data-cols="date|Asked|date,player|Players will get|text,status|Status|pill" data-empty="Nothing queued.">—</div>
+
+    <h3 id="dp-p8">P8 Lead time and time to restore</h3>
+    <div class="dp-quad">
+      <div><div class="v" data-draw="fact" data-field="leadMedianDays" data-fmt="int">—</div><div class="l">days, median from Daniel's words to verified (<span data-draw="fact" data-field="leadN" data-fmt="int">—</span> of <span data-draw="fact" data-field="leadVerifiedTotal" data-fmt="int">—</span> verified items have both dates)</div></div>
+      <div><div class="v" data-draw="fact" data-field="leadMaxDays" data-fmt="int">—</div><div class="l">days, the longest</div></div>
+      <div><div class="v muted">Not recorded</div><div class="l">bug report to verified fix</div></div>
+    </div>
+    <p class="muted small">The ledger records the day Daniel asked and, for verified items, the day they were verified; it does not record the day an item was built or whether a request was a bug. To measure time to restore, record a <code>builtOn</code> date and a <code>kind</code> (bug or feature) on each requirement. Until then the numbers are lead times only, and the sample is small and early.</p>
+    <div data-draw="tbl" data-table="reqs" data-key="id" data-filter="status=verified" data-sort="verifiedOn:desc" data-cols="id|ID|text,date|Asked|date,verifiedOn|Verified|date,leadDays|Days|int" data-empty="Nothing verified yet.">—</div>
+
+    <h3 id="dp-launch">Launch readiness</h3>
+    <div class="dp-quad">
+      <div><div class="v" data-draw="fact" data-field="gatesBlocker" data-fmt="int">—</div><div class="l">gates that block publishing or selling packs</div></div>
+      <div><div class="v" data-draw="fact" data-field="gatesBeforeAds" data-fmt="int">—</div><div class="l">gates to clear before ad spend</div></div>
+      <div><div class="v" data-draw="fact" data-field="gatesNice" data-fmt="int">—</div><div class="l">nice to have</div></div>
+      <div><div class="v muted">Not tracked</div><div class="l">gates done</div></div>
+    </div>
+    <p class="muted small">Source: the gate table in <code>docs/launch-checklist.md</code> (<span data-draw="fact" data-field="gatesTotal" data-fmt="int">—</span> gates, written <span data-draw="fact" data-field="launchWrittenOn" data-fmt="date">—</span>). The checklist says what each gate is and how to verify it, but not whether it is done, so this page does not claim any as done. Recording a status per gate in the checklist would let this panel count them.</p>
+    <details><summary>All gates</summary>
+      <div data-draw="tbl" data-table="gates" data-key="id" data-cols="id|Gate|text,gate|What must be true|text,class|Class|pill,verify|How to verify|text" data-empty="No launch checklist in this snapshot.">—</div>
+    </details>
+  </section>
+
+  <section id="dp-health" aria-label="Game health">
+    <h2>Game health: are players having a good time?</h2>
+    <p class="muted small">These come from Creator Hub and from telemetry that is planned but not built (card <code>docs/cards/live-telemetry.md</code>, phases P1 and P2). Nothing below is measured on this page yet; the status says what would provide each number.</p>
+    <div class="dp-wrap"><table>
+      <thead><tr><th>Metric</th><th>Status</th><th>Where it comes from</th></tr></thead>
+      <tbody>
+        <tr><td><b>G1 Retention</b>: D1, D7, D30, session length, DAU/MAU, peak concurrent</td><td><span class="dp-pill warn">In Creator Hub</span></td><td>Creator Hub, Analytics: Engagement and Retention (charts lag up to 24 hours). Needs your access to the group's analytics. <a class="dp-link" data-draw="hublink" data-source="projects" href="#dp-top">Open it</a>.</td></tr>
+        <tr><td><b>G2 First session</b>: funnel and time to first spin against the 14 minute target</td><td><span class="dp-pill mute">Needs telemetry P1</span></td><td>Custom events from the telemetry card (session and first-action events).</td></tr>
+        <tr><td><b>G3 Games</b>: plays per game per day, second-run rate</td><td><span class="dp-pill mute">Needs telemetry P1</span></td><td>Custom events per game and run number.</td></tr>
+        <tr><td><b>G4 Economy</b>: tickets earned and spent, share hitting the daily pool, payer conversion, Robux packs per 100 DAU</td><td><span class="dp-pill mute">Needs telemetry P2</span></td><td>Economy events and Creator Hub monetization. Fair-first: monitor, never push.</td></tr>
+        <tr><td><b>G5 Technical</b>: crash-free rate, phone FPS p95, memory, ping by device</td><td><span class="dp-pill warn">In Creator Hub</span></td><td>Creator Hub, Analytics: Monitoring and Performance, by device type. Per-game FPS needs telemetry.</td></tr>
+        <tr><td><b>G6 Player voice</b>: playtest survey scores</td><td><span class="dp-pill mute">Needs the kid playtest script</span></td><td>A survey run with real players; not built.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="dp-about" aria-label="About this page">
+    <h2>About this page</h2>
+    <details><summary>How to refresh</summary>
+      <ol>
+        <li>In the repo, run <code>python scripts/devpulse/export.py</code>. It reads the files and git and writes <code>scripts/devpulse/out/&lt;project&gt;.json</code>.</li>
+        <li>Read the open “Daniel:” cards from Trello again and update <code>docs/product/trello-daniel.json</code>; edit <code>docs/product/live-sync.json</code> after a sync check.</li>
+        <li>Ask Claude to upload the new file to this page. The page then shows the new “taken” time at the top.</li>
+      </ol>
+      <p class="muted small">The full steps are in <code>docs/dashboard.md</code>.</p>
+    </details>
+    <details><summary>Add a project</summary>
+      <p>Add an entry to <code>scripts/devpulse/projects.json</code> (id, name, repo path, and the paths of its ledger, progress note, card packs, reviews and launch checklist; leave out what it does not have), run the export, and ask Claude to add the project's snapshot to this page. The project then appears in the switcher at the top. A project without a ledger shows only the sections it has data for.</p>
+    </details>
+    <details><summary>What is real and what is not</summary>
+      <p class="muted">Real data from files and git: requests and their stages, packs, reviews, test totals, commits, the gate list. Recorded by hand and shown with their date: the sync check and the open “Daniel:” cards. Not available yet: retention and every other Game health number, mockup judge results, built dates, bug-to-fix time, launch gates done.</p>
+    </details>
+  </section>
+</div>
+
+<script>
+(function () {
+  const DEFAULT = '%%DEFAULT_PROJECT%%';
+  let want = null;
+  try { const m = /^#project-(.+)$/.exec(location.hash); if (m) want = decodeURIComponent(m[1]); } catch (e) {}
+  if (!want) { try { want = localStorage.getItem('devpulse.project'); } catch (e) {} }
+  dash.setParams({ project: want || DEFAULT });
+})();
+
+const cur = () => dash.params().project || '%%DEFAULT_PROJECT%%';
+const dsId = (t) => cur() + '__' + t;
+const ok = (g) => g && g.status === 'ok';
+const fmtInt = d3.format(',d');
+const fmtDate = d3.utcFormat('%b %-d');
+const fmtDateTime = d3.utcFormat('%b %-d, %H:%M UTC');
+const parseDay = d3.utcParse('%Y-%m-%d');
+window.DP = { cur, dsId, ok };
+
+/*LOADERS*/
+
+function stamp(el, source, field, where) {
+  el.setAttribute('data-source', source);
+  if (field) el.setAttribute('data-field', field);
+  if (where) el.setAttribute('data-where', where);
+  else el.removeAttribute('data-where');
+}
+function format(v, fmt) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (fmt === 'int') return (typeof v === 'number') ? String(v) : String(v);
+  if (fmt === 'date') { const d = parseDay(String(v).slice(0, 10)); return d ? fmtDate(d) : String(v); }
+  if (fmt === 'datetime') { const d = new Date(v); return isNaN(d) ? String(v) : fmtDateTime(d); }
+  if (fmt === 'published') return v === 'yes' ? 'Yes' : (v === 'no' ? 'No' : 'Not confirmed');
+  return String(v);
+}
+function pillClass(v) {
+  const s = String(v);
+  if (/^(verified|READY|done)$/i.test(s)) return 'ok';
+  if (/^(built|approval|decision|NEEDS FIXES)$/i.test(s)) return /NEEDS/.test(s) ? 'bad' : 'warn';
+  if (/^Blocker/.test(s)) return 'bad';
+  if (/^Before ads/.test(s)) return 'warn';
+  return 'mute';
+}
+function pillLabel(v) {
+  const s = String(v);
+  if (s === 'built') return 'built, not verified';
+  return s;
+}
+
+/* A scalar from the project's facts row. */
+dash.draw('fact', (el) => {
+  const id = dsId('facts');
+  const g = dash.data(id);
+  const f = el.getAttribute('data-field');
+  if (!ok(g) || !g.data.length) { el.textContent = '—'; return; }
+  stamp(el, id, f); el.setAttribute('data-row', '0');
+  el.textContent = format(g.data[0][f], el.getAttribute('data-fmt'));
+});
+
+/* One stage count. */
+dash.draw('stage', (el) => {
+  const id = dsId('stages'); const g = dash.data(id);
+  const st = el.getAttribute('data-stage');
+  if (!ok(g)) { el.textContent = '—'; return; }
+  stamp(el, id, 'count', 'stage=' + st);
+  const r = g.data.find((x) => x.stage === st);
+  el.textContent = r ? String(r.count) : '—';
+});
+
+/* The Creator Hub link for the active project. */
+dash.draw('hublink', (el) => {
+  const g = dash.data('projects');
+  const r = ok(g) ? g.data.find((x) => x.id === cur()) : null;
+  if (r && /^https:\/\//.test(r.creatorHubUrl || '')) {
+    el.setAttribute('href', r.creatorHubUrl); el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer');
+    stamp(el, 'projects', 'creatorHubUrl', 'id=' + r.id);
+  }
+});
+
+/* The project switcher. */
+dash.draw('project', (sel) => {
+  const g = dash.data('projects');
+  const rows = ok(g) ? g.data : [];
+  sel.replaceChildren(...rows.map((r) => { const o = new Option(r.name + ' (' + r.id + ')', r.id); return o; }));
+  const now = cur();
+  if (rows.some((r) => r.id === now)) sel.value = now;
+  sel.onchange = () => {
+    const id = sel.value;
+    try { localStorage.setItem('devpulse.project', id); } catch (e) {}
+    dash.setLink('project-' + id);
+    dash.setParams({ project: id });
+  };
+});
+
+/* Tooltip helper, kept inside the chart's box. */
+function addTip(box) {
+  const tip = document.createElement('div'); tip.className = 'dp-tip'; box.appendChild(tip);
+  return {
+    el: tip,
+    show(ev, html) {
+      tip.textContent = html; tip.style.display = 'block';
+      const b = box.getBoundingClientRect();
+      let x = ev.clientX - b.left + 12, y = ev.clientY - b.top - 34;
+      x = Math.max(0, Math.min(x, b.width - tip.offsetWidth)); y = Math.max(0, y);
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    },
+    hide() { tip.style.display = 'none'; },
+  };
+}
+function placeholder(el, msg) {
+  const d = document.createElement('div'); d.className = 'dp-empty'; d.textContent = msg; el.replaceChildren(d);
+}
+function noSnapshot(el, g) {
+  if (g && g.status === 'loading') { el.textContent = '—'; return; }
+  placeholder(el, 'No data for this project in the snapshot yet. Run the export and upload the file.');
+}
+
+/* The stacked stage bar. */
+dash.draw('stagebar', (el) => {
+  const id = dsId('stages'); const g = dash.data(id);
+  if (!ok(g)) { noSnapshot(el, g); return; }
+  const rows = g.data; const total = d3.sum(rows, (r) => r.count);
+  const w = Math.max(200, el.clientWidth); const h = 34;
+  const svg = d3.create('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h);
+  const x = d3.scaleLinear().domain([0, total || 1]).range([0, w]);
+  const tip = addTip(el);
+  let acc = 0;
+  const color = { new: 'var(--dp-st-new)', clarified: 'var(--dp-st-clarified)', ticketed: 'var(--dp-st-ticketed)', built: 'var(--dp-st-built)', verified: 'var(--dp-st-verified)' };
+  rows.forEach((r) => {
+    if (!r.count) return;
+    const x0 = x(acc); acc += r.count;
+    svg.append('rect').attr('x', x0).attr('y', 0).attr('width', Math.max(0, x(acc) - x0 - 2)).attr('height', h).attr('rx', 4).style('fill', color[r.stage])
+      .on('pointermove', (ev) => tip.show(ev, r.stage + ': ' + r.count + ' of ' + total)).on('pointerleave', tip.hide);
+    if (x(acc) - x0 > 26) svg.append('text').attr('x', x0 + 8).attr('y', h / 2 + 4).style('fill', 'var(--color-bg)').style('font-weight', '600').text(r.count);
+  });
+  el.replaceChildren(svg.node(), tip.el);
+  stamp(el, id);
+});
+
+/* A grouped bar chart over weeks. */
+function barChart(el, g, xKey, series, label) {
+  const id = g.__id;
+  const rows = g.data;
+  if (!rows.length) { placeholder(el, 'No weeks in this snapshot.'); return; }
+  const w = Math.max(240, el.clientWidth); const h = 190;
+  const m = { t: 18, r: 6, b: 24, l: 30 };
+  const svg = d3.create('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h);
+  const x0 = d3.scaleBand().domain(rows.map((r) => r[xKey])).range([m.l, w - m.r]).paddingInner(0.2);
+  const x1 = d3.scaleBand().domain(series.map((s) => s.key)).range([0, x0.bandwidth()]).padding(0.08);
+  const ymax = d3.max(rows, (r) => d3.max(series, (s) => r[s.key])) || 1;
+  const y = d3.scaleLinear().domain([0, ymax]).nice().range([h - m.b, m.t]);
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSizeOuter(0));
+  const every = Math.ceil(rows.length / Math.max(1, Math.floor((w - m.l) / 52)));
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`)
+    .call(d3.axisBottom(x0).tickValues(x0.domain().filter((_, i) => i % every === 0)).tickFormat((d) => fmtDate(parseDay(d))).tickSizeOuter(0));
+  const tip = addTip(el);
+  rows.forEach((r) => {
+    series.forEach((s) => {
+      const bx = x0(r[xKey]) + x1(s.key); const by = y(r[s.key]);
+      svg.append('rect').attr('x', bx).attr('y', by).attr('width', x1.bandwidth()).attr('height', Math.max(0, h - m.b - by)).attr('rx', 2).style('fill', s.color)
+        .on('pointermove', (ev) => tip.show(ev, 'Week of ' + fmtDate(parseDay(r[xKey])) + ': ' + r[s.key] + ' ' + s.label)).on('pointerleave', tip.hide);
+      if (x1.bandwidth() > 14 && r[s.key] > 0) svg.append('text').attr('x', bx + x1.bandwidth() / 2).attr('y', by - 4).attr('text-anchor', 'middle').text(r[s.key]);
+    });
+  });
+  el.replaceChildren(svg.node(), tip.el);
+}
+function chartDraw(name, table, series) {
+  dash.draw(name, (el) => {
+    const id = dsId(table); const g = dash.data(id);
+    if (!ok(g)) { noSnapshot(el, g); return; }
+    g.__id = id;
+    barChart(el, g, 'week', series(), name);
+    stamp(el, id);
+  });
+}
+chartDraw('trend', 'trend', () => [{ key: 'added', label: 'requests added', color: dash.colors[0] }, { key: 'verified', label: 'verified', color: 'var(--color-ok)' }]);
+chartDraw('commits', 'commits', () => [{ key: 'commits', label: 'commits', color: dash.colors[0] }]);
+dash.draw('swadded', (el) => { el.style.background = dash.colors[0]; });
+dash.draw('swcommits', (el) => { el.style.background = dash.colors[0]; });
+
+/* A generic table from declarative attributes. */
+function parseCols(s) { return s.split(',').map((c) => { const p = c.split('|'); return { key: p[0], label: p[1], fmt: p[2] || 'text' }; }); }
+function matchFilter(row, spec) {
+  if (!spec) return true;
+  return spec.split(';').every((clause) => {
+    let m = /^(\w+)>(\d+)$/.exec(clause);
+    if (m) return Number(row[m[1]]) > Number(m[2]);
+    m = /^(\w+)=(.*)$/.exec(clause);
+    if (!m) return true;
+    return m[2].split('|').indexOf(String(row[m[1]])) >= 0;
+  });
+}
+function filterAny(row, spec) {
+  if (!spec) return true;
+  if (spec.indexOf('>') >= 0 && spec.indexOf(';') < 0) return spec.split('|').some((c) => matchFilter(row, c));
+  return matchFilter(row, spec);
+}
+dash.draw('tbl', (el) => {
+  const table = el.getAttribute('data-table'); const id = dsId(table);
+  const g = dash.data(id);
+  if (!ok(g)) { noSnapshot(el, g); return; }
+  const cols = parseCols(el.getAttribute('data-cols'));
+  const key = el.getAttribute('data-key');
+  let rows = g.data.filter((r) => filterAny(r, el.getAttribute('data-filter')));
+  const sorts = (el.getAttribute('data-sort') || '').split(',').filter(Boolean).map((s) => s.split(':'));
+  rows = rows.slice().sort((a, b) => {
+    for (const [k, dir] of sorts) {
+      const x = a[k], y = b[k];
+      if (x === y) continue;
+      const nx = (x === null || x === undefined), ny = (y === null || y === undefined);
+      if (nx !== ny) return nx ? 1 : -1;
+      const c = x < y ? -1 : 1;
+      return dir === 'desc' ? -c : c;
+    }
+    return 0;
+  });
+  if (!rows.length) { placeholder(el, el.getAttribute('data-empty') || 'Nothing to show.'); return; }
+  const wrap = document.createElement('div'); wrap.className = 'dp-wrap';
+  const t = document.createElement('table');
+  t.setAttribute('data-source', id); t.setAttribute('data-row-key', key);
+  const thead = t.createTHead().insertRow();
+  cols.forEach((c) => { const th = document.createElement('th'); th.textContent = c.label; th.setAttribute('data-field', c.key); if (c.fmt === 'int') th.className = 'num'; thead.appendChild(th); });
+  const tb = t.createTBody();
+  rows.forEach((r) => {
+    const tr = tb.insertRow(); tr.setAttribute('data-key', encodeURIComponent(String(r[key])));
+    cols.forEach((c) => {
+      const td = tr.insertCell(); const v = r[c.key];
+      if (c.fmt === 'pill') { const s = document.createElement('span'); s.className = 'dp-pill ' + pillClass(v); s.textContent = (v === null || v === undefined) ? '—' : pillLabel(v); td.appendChild(s); }
+      else if (c.fmt === 'link' && /^https:\/\//.test(r.url || '')) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = String(v); td.appendChild(a); }
+      else { td.textContent = format(v, c.fmt === 'text' ? '' : c.fmt); if (c.fmt === 'int') td.className = 'num'; }
+    });
+  });
+  wrap.appendChild(t); el.replaceChildren(wrap);
+});
+</script>

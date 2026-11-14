@@ -1,0 +1,26 @@
+{
+	"about": "Snapshot of the open 'Daniel:' cards on the Trello board 'Roblox Agile Sprint Board', read with trelloSearch on 2026-11-14 (first page of 30 results; 'Done' list cards left out). Re-read it and edit this file to refresh the Dev Pulse 'Waiting on you' list. Age is days since the card's last activity (creation date is not returned by the search).",
+	"readOn": "2026-11-14",
+	"cards": [
+		{"n": 104, "title": "Save the place from Studio and file a backup", "lastActivity": "2026-11-04", "url": "https://trello.com/c/7WJAMpMX/104-daniel-save-the-place-from-studio-and-file-a-backup", "kind": "task"},
+		{"n": 105, "title": "Review the cosmetic candidates and approve which to register", "lastActivity": "2026-11-02", "url": "https://trello.com/c/3Ev5zqad/105-daniel-review-the-cosmetic-candidates-and-approve-which-to-register", "kind": "approval"},
+		{"n": 103, "title": "Upload the 16 HUD door sticker PNGs to the Aether Sim Studio group", "lastActivity": "2026-11-02", "url": "https://trello.com/c/wi2g2AbS/103-daniel-upload-the-16-hud-door-sticker-pngs-to-the-aether-sim-studio-group", "kind": "task"},
+		{"n": 107, "title": "Two-player test of mogs, the tournament and board games (launch blocker G9)", "lastActivity": "2026-11-02", "url": "https://trello.com/c/3CGrd0FP/107-daniel-two-player-test-of-mogs-the-tournament-and-board-games", "kind": "task"},
+		{"n": 108, "title": "Launch checklist decisions (public name, Select route, whose Robux, ad budget)", "lastActivity": "2026-11-02", "url": "https://trello.com/c/ULoyz1vT/108-daniel-launch-checklist-decisions-public-name-select-route-whose-robux-ad-budget", "kind": "decision"},
+		{"n": 117, "title": "Real-phone FPS and sound-bed listening test", "lastActivity": "2026-11-04", "url": "https://trello.com/c/896sKAgv/117-daniel-real-phone-fps-and-sound-bed-listening-test", "kind": "task"},
+		{"n": 118, "title": "Decide the Spin halo rule (earned tickets only vs any affordable spin)", "lastActivity": "2026-11-04", "url": "https://trello.com/c/PHVIO35N/118-daniel-decide-the-spin-halo-rule-earned-tickets-only-vs-any-affordable-spin", "kind": "decision"},
+		{"n": 119, "title": "Decide door-frame colours and the door-word budget (7 vs 6)", "lastActivity": "2026-11-04", "url": "https://trello.com/c/iY52ZKJ2/119-daniel-decide-door-frame-colours-and-the-door-word-budget-7-vs-6", "kind": "decision"},
+		{"n": 120, "title": "Record the music approval (APM Music tracks)", "lastActivity": "2026-11-04", "url": "https://trello.com/c/1fa2Rdey/120-daniel-record-the-music-approval-apm-music-tracks", "kind": "approval"},
+		{"n": 125, "title": "Import the game art images into the group Aether Sim Studio", "lastActivity": "2026-11-04", "url": "https://trello.com/c/QWjTktKb/125-daniel-import-the-game-art-images-into-the-group-aether-sim-studio", "kind": "task"},
+		{"n": 189, "title": "Look at the Racers and Snack Drop 3D arenas in a real session", "lastActivity": "2026-11-12", "url": "https://trello.com/c/pZO01QUp/189-daniel-look-at-the-racers-and-snack-drop-3d-arenas-in-a-real-session", "kind": "approval"},
+		{"n": 192, "title": "Decide what to do with the untracked ART2 sticker files (art/games/*2*)", "lastActivity": "2026-11-12", "url": "https://trello.com/c/kGWDpDuy/192-daniel-decide-what-to-do-with-the-untracked-art2-sticker-files-art-games-2", "kind": "decision"},
+		{"n": 133, "title": "Look at the arcade screens on 401x778 (R-0041, R-0033)", "lastActivity": "2026-11-12", "url": "https://trello.com/c/gjccv08k/133-daniel-look-at-the-arcade-screens-on-401x778-r-0041-r-0033", "kind": "approval"},
+		{"n": 134, "title": "Look at the tablet HUD captures (R-0038)", "lastActivity": "2026-11-12", "url": "https://trello.com/c/mIHFfYBg/134-daniel-look-at-the-tablet-hud-captures-r-0038", "kind": "approval"},
+		{"n": 197, "title": "Audition the PitSplash sound for the ball pit (R-0045)", "lastActivity": "2026-11-14", "url": "https://trello.com/c/ALXB9my7/197-daniel-audition-the-pitsplash-sound-for-the-ball-pit-r-0045", "kind": "approval"},
+		{"n": 198, "title": "Reply to Brandon about the Aura Battle Revamp (card 196)", "lastActivity": "2026-11-14", "url": "https://trello.com/c/YMqNrZTq/198-daniel-reply-to-brandon-about-the-aura-battle-revamp-card-196", "kind": "decision"},
+		{"n": 199, "title": "Look at the progression mockup and approve the visuals (R-0048)", "lastActivity": "2026-11-14", "url": "https://trello.com/c/xKpnd87U/199-daniel-look-at-the-progression-mockup-and-approve-the-visuals-r-0048", "kind": "approval"},
+		{"n": 200, "title": "Decide whether Jump may unseat a bumper car rider (R-0044)", "lastActivity": "2026-11-14", "url": "https://trello.com/c/KZpcW92G/200-daniel-decide-whether-jump-may-unseat-a-bumper-car-rider-r-0044", "kind": "decision"},
+		{"n": 225, "title": "Sync the Studio place to git with Rojo, publish, then re-test E on the live NPCs (R-0021)", "lastActivity": "2026-11-14", "url": "https://trello.com/c/oE2oRZKG/225-daniel-sync-the-studio-place-to-git-with-rojo-publish-then-re-test-e-on-the-live-npcs-r-0021", "kind": "task"},
+		{"n": 228, "title": "Create a read-only Open Cloud API key for the published-place sync check", "lastActivity": "2026-11-14", "url": "https://trello.com/c/nyBHK59r/228-daniel-create-a-read-only-open-cloud-api-key-for-the-published-place-sync-check", "kind": "task"}
+	]
+}
