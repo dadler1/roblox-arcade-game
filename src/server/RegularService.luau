@@ -39,6 +39,10 @@ local RegularService = {}
 local TOO_FAR = "Walk up to them first."
 local NOT_HERE = "They've stepped out. Try someone else."
 local NO_BODY = "Get back up first."
+local RESTING = "They're catching their breath."
+-- What a walker's prompt says by state. It stays on (a dead E is "nothing happens", R-0021); only the words change, and the "Free"
+-- attribute tells the client hints which walkers can be challenged now.
+local PROMPT_TEXT = { ready = "Aura battle", busy = "In a challenge", rest = "Catching their breath", bracket = "In the bracket" }
 local ROOT_HEIGHT = 3.1 -- HumanoidRootPart height above the floor for an R15 rig standing on it
 local BLOCK = Vector3.new(2.6, 4, 2.6) -- the body a leg must clear
 local Tuning = AisleWalkPlan.Tuning
@@ -520,7 +524,8 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 	-- Every walker accepts a challenge, the extras too (Daniel could not challenge the walkers he sees).
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "MogPrompt"
-	prompt.ActionText = "Aura battle"
+	prompt.ActionText = PROMPT_TEXT.ready
+	prompt:SetAttribute("Free", true)
 	prompt.ObjectText = def.name
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = Config.Regulars.PromptDistance
@@ -533,6 +538,23 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 	end
 	prompt.Triggered:Connect(npc.press)
 	return npc
+end
+
+-- Sets what a walker's prompt says: always on, so a press is always answered (the handler says why when it cannot start).
+local function showPrompt(npc: any, state: string)
+	local prompt = npc.prompt
+	if not prompt then
+		return
+	end
+	prompt.Enabled = true
+	local text = PROMPT_TEXT[state]
+	if prompt.ActionText ~= text then
+		prompt.ActionText = text
+	end
+	local free = state == "ready"
+	if prompt:GetAttribute("Free") ~= free then
+		prompt:SetAttribute("Free", free)
+	end
 end
 
 -- Behaviour ---------------------------------------------------------------------
@@ -957,9 +979,7 @@ local function tick(now: number)
 		local busy = list[i].busy
 		local held = now < npc.holdUntil -- the cannon launch is still playing
 		local tier = tiers[npc.def.id]
-		if npc.prompt then
-			npc.prompt.Enabled = not busy and not held
-		end
+		showPrompt(npc, if npc.held then "bracket" elseif busy then "busy" elseif held then "rest" else "ready")
 		setTier(npc, tier, now)
 		if busy then
 			-- In a mog: stand and face the player who challenged.
@@ -976,7 +996,7 @@ local function tick(now: number)
 			end
 		elseif held or (npc.wasBusy and not busy) then
 			if npc.wasBusy then
-				npc.prompt.Enabled = false
+				showPrompt(npc, "rest")
 				npc.holdUntil = now + Config.Regulars.AfterMogSeconds
 				npc.opponent = nil
 				standStill(npc)
@@ -1079,6 +1099,10 @@ function RegularService.challenge(player: Player, id: number)
 		notice(player, "They're busy right now.") -- in the tournament bracket
 		return
 	end
+	if clockNow() < npc.holdUntil then
+		notice(player, RESTING) -- the cannon launch after a match is still playing
+		return
+	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not root or not humanoid or humanoid.Health <= 0 then
@@ -1170,6 +1194,7 @@ function RegularService.devPress(player: Player, which: any): any
 		ok = false,
 		promptEnabled = prompt ~= nil and prompt.Parent == npc.root and prompt.Enabled,
 		promptReach = prompt and prompt.MaxActivationDistance or 0,
+		holdSeconds = prompt and prompt.HoldDuration or 0,
 		actionText = prompt and prompt.ActionText or "",
 		tier = npc.tier,
 		walking = npc.plan ~= nil,
@@ -1177,6 +1202,12 @@ function RegularService.devPress(player: Player, which: any): any
 		notice = nil,
 		why = nil,
 	}
+	-- A walker still resting from an earlier match shows "Catching their breath": give it its few seconds before the press.
+	local readyBy = os.clock() + 6
+	while prompt and prompt:GetAttribute("Free") ~= true and os.clock() < readyBy do
+		task.wait(0.2)
+	end
+	row.actionText = prompt and prompt.ActionText or ""
 	local at = npc.root.Position + npc.root.CFrame.LookVector * 3
 	character:PivotTo(CFrame.lookAt(Vector3.new(at.X, root.Position.Y, at.Z), npc.root.Position))
 	task.wait(0.3)
@@ -1192,10 +1223,10 @@ function RegularService.devPress(player: Player, which: any): any
 	end
 	row.started = MogService.matchOf(player) ~= nil
 	row.notice = lastNotice[player]
-	row.ok = row.started and row.promptReach >= 8 and row.actionText ~= ""
+	row.ok = row.started and row.promptReach >= 8 and row.actionText == PROMPT_TEXT.ready and row.holdSeconds == 0
 	if not row.ok then
 		row.why = if row.started
-			then "the prompt reach or text is wrong"
+			then "the prompt reach, text or hold time is wrong"
 			elseif row.notice then "refused: " .. row.notice
 			else "nothing happened (no match, no notice)"
 	end
@@ -1304,7 +1335,7 @@ function RegularService.stats(): any
 	local named, extras, walking, animated, parts = 0, 0, 0, 0, 0
 	local tierCount = { near = 0, mid = 0, far = 0 }
 	local planned = 0
-	local prompts, tags, atomic, looksOk, stillInKeepOut = 0, 0, 0, 0, {}
+	local prompts, promptsUsable, tags, atomic, looksOk, stillInKeepOut = 0, 0, 0, 0, 0, {}
 	local facingCount, facingWorst, offFloor = 0, 0, 0
 	local spotsInUse = {} -- the places walkers are heading to or stopped at
 	for _, npc in npcs do
@@ -1332,6 +1363,19 @@ function RegularService.stats(): any
 		end
 		if npc.root:FindFirstChild("MogPrompt") then
 			prompts += 1
+			local prompt = npc.root:FindFirstChild("MogPrompt")
+			-- Usable the way a player uses it: on, a press (no hold), a reach, words on it, and the handler kept on the walker.
+			if
+				prompt
+				and prompt:IsA("ProximityPrompt")
+				and prompt.Enabled
+				and prompt.HoldDuration == 0
+				and prompt.MaxActivationDistance >= 8
+				and prompt.ActionText ~= ""
+				and type(npc.press) == "function"
+			then
+				promptsUsable += 1
+			end
 		end
 		if npc.model:FindFirstChildWhichIsA("BillboardGui", true) then
 			tags += 1
@@ -1404,6 +1448,7 @@ function RegularService.stats(): any
 		trips = counts.plans,
 		parts = parts,
 		prompts = prompts,
+		promptsUsable = promptsUsable,
 		tags = tags,
 		atomic = atomic,
 		looksOk = looksOk,

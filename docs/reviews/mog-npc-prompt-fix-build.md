@@ -26,6 +26,11 @@ Date 2026-11-13 · owner `mog-npc-prompt-fix` · Fix lane, Risk normal.
 | Competing prompts | 0 of 96 samples shadowed |
 | Phone landscape / portrait / tablet | not run: the press goes through the same handler, but a tap on the touch button was not exercised |
 
+## Follow-up commit (code review `mog-npc-prompt-fix-code.md`)
+- **The prompt is never hidden now.** It used to switch off while a walker was in a challenge and for 3 s after a match, the likeliest remaining "nothing happens" for a player who ran up in that window. It stays on and says why: "Aura battle", "In a challenge", "Catching their breath", "In the bracket". A press is answered the same way: busy ("They're busy right now."), resting ("They're catching their breath."), unknown walker, no body. A boolean attribute `Free` on the prompt says whether the walker can be challenged now; the nil guard on `npc.prompt` is inside one helper (`showPrompt`).
+- **Not done, needs a claim on files outside this ticket:** `src/client/FirstHint.luau` (line ~256) and `src/client/Quests.luau` (line ~566) read `prompt.Enabled` to mean "free walker". Now they would also point at a busy one. They should read `prompt:GetAttribute("Free")` instead. Until then the arrow can lead a player to a walker that answers "In a challenge".
+- Tests: the busy scenario asserts the busy words (it fails on "walk up to them"); a new scenario presses all 24 walkers after the aura really changed (`AuraService.settleRegular` wins and a loss, then 35 s); the audit scenario also fails a prompt with a hold time; `regulars_prompts` now needs every prompt usable (`stats().promptsUsable`) and says it does not press E; the `regulars_press` row says the handler is called directly (no real key, tap, pad, line-of-sight or competing-prompt press).
+
 ## Unverified and follow-ups
 - The live published server. Daniel should sync the place to git (Rojo Connect, or `push-scripts.py` with the HTTP allowlist, which refused `127.0.0.1:8765` and `34891` this session) and publish, then re-test E on the live game; if it still fails, read the live server's console during a press.
 - Studio holds this change through `multi_edit` (the audit's wait loop is slightly shorter than the git file), so Rojo will overwrite it with the git version.

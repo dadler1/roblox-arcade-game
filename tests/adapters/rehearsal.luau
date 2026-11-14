@@ -539,16 +539,18 @@ P.world = {
 				st.rigs.named == EXPECT.regularsNamed
 					and st.rigs.extras == EXPECT.regulars - EXPECT.regularsNamed
 					and st.prompts == EXPECT.regulars
+					and st.promptsUsable == EXPECT.regulars
 					and st.tags == EXPECT.regularsNamed
 					and st.atomic == EXPECT.regulars,
-				("%d named and %d extras; %d prompts (every walker), %d name tags (named only); %d rigs stream atomically"):format(
+				("%d named and %d extras; %d prompts (every walker), %d usable (on, no hold, reach, words, handler: it does not press E, regulars_press does), %d name tags (named only); %d rigs stream atomically"):format(
 					st.rigs.named,
 					st.rigs.extras,
 					st.prompts,
+					st.promptsUsable,
 					st.tags,
 					st.atomic
 				),
-				{ named = st.rigs.named, extras = st.rigs.extras, prompts = st.prompts, tags = st.tags, atomic = st.atomic }
+				{ named = st.rigs.named, extras = st.rigs.extras, prompts = st.prompts, usable = st.promptsUsable, tags = st.tags, atomic = st.atomic }
 			)
 			ctx.check(
 				"regulars_looks",
@@ -758,7 +760,9 @@ P.world = {
 
 -- R-0021 (2026-11-13: "if i hit e on them nothing happens"): the regulars_prompts row only counts that a prompt exists. This row
 -- presses E: for walkers spread over the crowd (named and extras) the player is put 3 studs in front of one and the function the
--- prompt's Triggered calls is run (DevCommands ("regulars","press") -> RegularService.devPress); the challenge must start. It takes
+-- prompt's Triggered calls is run (DevCommands ("regulars","press") -> RegularService.devPress); the challenge must start. The handler is
+-- called directly, so a touch or gamepad press, line of sight and a nearer competing prompt are not exercised (the Studio casual-mog
+-- step on four devices covers those). It takes
 -- about 8 s a walker, in the background of the game; if the call times out before it ends, call it again to read the rest.
 P.regulars_press = {
 	datamodel = "Server",
@@ -792,7 +796,7 @@ P.regulars_press = {
 			done and #rows >= EXPECT.pressWalkers and #failed == 0 and extras >= 1,
 			if not done
 				then ("not finished after %d presses: call regulars_press again"):format(#rows)
-				else ("E on %d walkers (%d extras): %d started a challenge%s"):format(
+				else ("handler of the prompt run directly on %d walkers (%d extras; not a real key, tap or pad press): %d started a challenge%s"):format(
 					#rows,
 					extras,
 					started,

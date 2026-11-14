@@ -23,7 +23,7 @@ Lessons: 2026-11-13 "when u run up to the mogging NPCs, apparently its still bro
 |---|---|
 | Designed (this pack) | [x] 2026-11-13 |
 | Approved by Daniel (in chat) | [x] 2026-11-13 ("Yes, ticket them"; requirement read-back approved the same day) |
-| Built (commit hash) | [x] 2026-11-13 (hash in the commit that holds this line; `git log -- docs/cards/mog-npc-prompt-fix.md`); built, not verified live |
+| Built (commit hash) | [x] 2026-11-13 (c1a7da3); built, not verified live |
 | Code review (docs/reviews/mog-npc-prompt-fix-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |

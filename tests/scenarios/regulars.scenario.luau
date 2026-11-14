@@ -184,6 +184,7 @@ return function(t)
 		local st = svc.RegularService.stats()
 		w:expectEqual("six named and eighteen extras", st.rigs.named * 100 + st.rigs.extras, 618)
 		w:expectEqual("every walker has a prompt", st.prompts, 24)
+		w:expectEqual("...and every prompt is usable (on, no hold, reach, words, handler)", st.promptsUsable, 24)
 		w:expectEqual("...but only the named six are available for a bracket", #svc.RegularService.available(), 6)
 		local folder = w.workspace:FindFirstChild("Regulars")
 		for _, rig in folder:GetChildren() do
@@ -290,10 +291,12 @@ return function(t)
 		local svc = bootRedesign(w)
 		w:advance(2)
 		local rig = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_PinballPia")
+		local prompt = rig.HumanoidRootPart:FindFirstChild("MogPrompt")
+		w:expectEqual("a free walker's prompt invites a battle", prompt.ActionText, "Aura battle")
 		local what1, fired1, _, ann = press(w, svc, "Ann", rig)
 		w:expect("Ann's press starts the challenge", what1 == "started" and fired1 == true)
-		-- A second player presses E on the same walker: its prompt is switched off while it is busy, so they cannot press; if
-		-- the handler is called anyway it answers with a refusal.
+		-- A second player presses E on the same walker mid-challenge: the prompt stays on, says why, and the press is refused
+		-- with the busy words (not "walk up to them").
 		local bob = Game.join(w, "Bob")
 		local notes = {}
 		w.net:onClient(bob, "Notice", function(text)
@@ -301,35 +304,57 @@ return function(t)
 		end)
 		bob.Character.HumanoidRootPart.Position = rig.HumanoidRootPart.Position + V3.new(-3, 0, 0)
 		w:advance(0.5)
-		local prompt = rig.HumanoidRootPart:FindFirstChild("MogPrompt")
-		w:expect("a busy walker's prompt is off, so the player sees no prompt", prompt.Enabled == false)
-		svc.RegularService.challenge(bob, -201)
-		w:expect("the handler called anyway answers Bob with a refusal", #notes == 1 and svc.MogService.matchOf(bob) == nil)
-		-- Ann ends her match; the walker is held a moment ("just challenged"), then free again.
+		w:expect("a busy walker's prompt stays on (never a dead E)", prompt.Enabled == true)
+		w:expectEqual("...and says it is in a challenge", prompt.ActionText, "In a challenge")
+		w:expect("...and is not offered as free to the hints", prompt:GetAttribute("Free") == false)
+		w:expect("Bob can press it", prompt:_trigger(bob) == true)
+		w:advance(0.1)
+		w:expectEqual("Bob is told they are busy", notes[1], "They're busy right now.")
+		w:expectEqual("...once", #notes, 1)
+		w:expect("no challenge started for Bob", svc.MogService.matchOf(bob) == nil)
+		-- Ann ends her match; the walker rests a moment ("just challenged"), then is free again.
 		Game.leave(w, "Ann", 1)
 		w:advance(1)
-		local what2, fired2, text2, cat = press(w, svc, "Cat", rig)
-		w:expect(
-			"just after a challenge the prompt is off (nothing to press) or the press is answered: " .. what2 .. " " .. tostring(text2),
-			fired2 == false or what2 ~= "silent"
-		)
-		-- Called anyway (a client that kept the prompt on screen), the handler answers: it starts or it refuses, never nothing.
-		local before = svc.MogService.matchOf(cat) ~= nil
+		local cat = Game.join(w, "Cat")
 		local told = {}
 		w.net:onClient(cat, "Notice", function(text)
 			table.insert(told, text)
 		end)
-		w:advance(5)
-		svc.RegularService.challenge(cat, -201)
+		cat.Character.HumanoidRootPart.Position = rig.HumanoidRootPart.Position + V3.new(3, 0, 0)
+		w:expectEqual("just after a challenge the prompt says they are catching their breath", prompt.ActionText, "Catching their breath")
+		w:expect("it is still on", prompt.Enabled == true and prompt:GetAttribute("Free") == false)
+		w:expect("Cat can press it", prompt:_trigger(cat) == true)
 		w:advance(0.1)
-		w:expect("the handler called in the hold window starts a match or tells the player", before or svc.MogService.matchOf(cat) ~= nil or #told > 0)
+		w:expectEqual("Cat is told, not ignored", told[1], "They're catching their breath.")
+		w:expect("no challenge started during the rest", svc.MogService.matchOf(cat) == nil)
 		-- An id that is no walker (a rebuilt crowd) is answered too.
 		svc.RegularService.challenge(cat, -999)
-		w:expect("an unknown walker is answered with a notice", #told > 0)
-		Game.leave(w, "Cat", 1)
+		w:expectEqual("an unknown walker is answered with a notice", told[2], "They've stepped out. Try someone else.")
 		w:advance(Game.config(w).Regulars.AfterMogSeconds + 3)
+		w:expectEqual("once the walker has settled the prompt invites a battle again", prompt.ActionText, "Aura battle")
 		local what3, fired3 = press(w, svc, "Dan", rig)
-		w:expect("once the walker has settled a press starts a challenge", fired3 == true and what3 == "started")
+		w:expect("a press then starts a challenge", fired3 == true and what3 == "started")
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	-- "After an aura change": the aura moves for real (AuraService settles a regular battle: the player's aura and the walker's pool
+	-- change), then every walker is pressed.
+	scenario(t, "pressing E on every walker still starts the challenge after the aura has changed", { isStudio = true }, function(w)
+		w:gridWorld()
+		local Config = Game.config(w)
+		Config.Venue.Layout = "redesign"
+		Game.arena(w)
+		w.workspace:FindFirstChild("Venue"):SetAttribute("LayoutVersion", w:require("src/shared/VenueLayout.luau").get("redesign").version)
+		local svc = Game.start(w, { "Analytics", "DataService", "QuestService", "AuraService", "MogService", "RegularService" })
+		w:advance(2)
+		local ann = Game.join(w, "Ann")
+		local before = svc.AuraService.ownTotal(ann)
+		svc.AuraService.settleRegular(ann, -3, "win")
+		svc.AuraService.settleRegular(ann, -201, "win")
+		svc.AuraService.settleRegular(ann, -5, "lose")
+		w:advance(35)
+		w:expect("the aura really changed: " .. before .. " to " .. svc.AuraService.ownTotal(ann), svc.AuraService.ownTotal(ann) ~= before)
+		w:expectEqual("24 walkers", pressEveryone(w, svc, "aura"), 24)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
@@ -361,6 +386,16 @@ return function(t)
 		end)
 		w:advance(2)
 		w:expect("a switched-off prompt fails the audit", bad ~= nil and bad.ok == false and bad.started == false)
+		-- A prompt with a hold time, or the wrong words, fails it too (a long hold is a press that never completes).
+		local cat = Game.join(w, "Cat")
+		local nico = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_NeonNico")
+		nico.HumanoidRootPart.MogPrompt.HoldDuration = 2
+		local held = nil
+		w.scheduler:spawn(function()
+			held = svc.RegularService.devPress(cat, "NeonNico")
+		end)
+		w:advance(8)
+		w:expect("a prompt with a hold time fails the audit although the challenge started", held ~= nil and held.started == true and held.ok == false)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
