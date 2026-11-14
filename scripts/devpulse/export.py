@@ -403,7 +403,8 @@ def build_facts(snap, led, rev, launch, live, tr, g, waiting, hub=None):
                  hubSmallData=hub.get("smallData"), hubTitle=hub.get("hubTitle"))
         sel = hub.get("select") or {}
         f.update(selectEngaged=sel.get("engaged"), selectTarget=sel.get("target"), selectAsOf=sel.get("asOf"), selectSource=sel.get("source"),
-                 selectOpenSteps=sum(1 for x in sel.get("steps", []) if x.get("status") != "Complete"))
+                 selectOpenSteps=sum(1 for x in sel.get("steps", []) if x.get("status") != "Complete"),
+                 selectOpenText="; ".join(x["step"] for x in sel.get("steps", []) if x.get("status") != "Complete"))
     f.update(waitingTotal=len(waiting), trelloReadOn=tr.get("readOn") if tr else None)
     f.update(waitingOldestDays=max([w["ageDays"] for w in waiting if w["ageDays"] is not None], default=None))
     return f
@@ -450,6 +451,14 @@ def export_project(reg, p):
     snap["launch"] = launch
     snap["select"] = hub.get("select") if hub else None
     snap["facts"] = build_facts(snap, led, rev, launch, live, tr, g, waiting, hub)
+    fl = snap["inFlight"]["fromPacks"]
+    snap["facts"].update(
+        flightTotal=len(fl),
+        flightBuilt=sum(1 for x in fl if x["state"].startswith("Built")),
+        flightQueued=sum(1 for x in fl if x["state"].startswith("Approved")),
+        flightPhases=sum(1 for x in fl if x["state"].startswith("Building")),
+        flightDesign=sum(1 for x in fl if x["state"].startswith("Designed")),
+    )
     snap["sections"] = {k: (v is not None and v != []) for k, v in {
         "git": g, "ledger": led, "packs": packs, "reviews": rev, "launch": launch, "progress": prog, "live": live, "waiting": waiting}.items()}
     os.makedirs(OUT_DIR, exist_ok=True)

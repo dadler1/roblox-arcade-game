@@ -4,6 +4,10 @@ A private page (a Claude Artifact, title "Dev Pulse") that shows what work was d
 
 **It is a snapshot, not live.** The data lives in this repo and in Trello, which the page cannot reach. `scripts/devpulse/export.py` reads the repo and writes one JSON file per project; that file is uploaded to the page, which shows a "taken" time at the top. Numbers are only as fresh as the last upload.
 
+## Structure
+
+Front page (`#overview`): a slim header (project switcher, "as of" stamps), six headline tiles, a short "Needs you" list and six section cards. Each tile or card opens a detail view in the same page: `#progress`, `#waiting`, `#in-flight`, `#quality`, `#changes`, `#launch`, `#game-health`, plus `#about` (how it works). `#project-<id>` picks a project. The browser Back button works. Refreshing is unchanged.
+
 ## How to refresh
 
 1. Refresh the two recorded inputs if they changed (they are not read from a live system):
