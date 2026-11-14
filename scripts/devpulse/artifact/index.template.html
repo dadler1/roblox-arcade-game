@@ -33,6 +33,7 @@
 .dp-tile .ctx b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .dp-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0; }
 .dp-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.dp-legend i.sw[data-draw] { width: auto; height: auto; font-style: normal; font-size: 14px; line-height: 1; margin-right: 4px; vertical-align: -1px; }
 .dp-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--dp-gap); }
 .dp-chart { position: relative; min-height: 120px; }
 .dp-chart svg { display: block; width: 100%; overflow: visible; }
@@ -40,6 +41,7 @@
 .dp-chart .domain, .dp-chart .tick line { stroke: var(--cds-chart-axis); }
 .dp-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); color: var(--cds-text-secondary); border-radius: var(--cds-radius); padding: 6px 9px; font-size: var(--cds-font-size-caption); white-space: nowrap; display: none; }
 .dp-wrap { overflow-x: auto; }
+.dp-scroll { max-height: 300px; overflow-y: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 0 var(--cds-pad-md); margin: var(--cds-gap-xs) 0 var(--cds-gap-md); }
 .dp table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
 .dp th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
 .dp td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; line-height: 1.4; font-variant-numeric: tabular-nums; }
@@ -102,7 +104,7 @@
       <div class="dp-tile" id="dp-t-g1">
         <div class="lab"><span>Day-1 retention</span><span>G1</span></div>
         <div class="big" data-draw="fact" data-field="hubD1">—</div>
-        <div class="ctx"><b data-draw="fact" data-field="hubVisits" data-fmt="int">—</b> visits, <b data-draw="fact" data-field="hubDau" data-fmt="int">—</b> daily user, <b data-draw="fact" data-field="hubPlaytime">—</b> average playtime. Too few players for rates to mean anything yet. D7 and D30: not available yet. Source: <span data-draw="fact" data-field="hubSource">—</span>. <a class="dp-link" data-draw="hublink" data-source="projects" href="#dp-top">Open Creator Hub</a>.</div>
+        <div class="ctx"><b data-draw="fact" data-field="hubVisits" data-fmt="int">—</b> visits, <b data-draw="fact" data-field="hubDau" data-fmt="int">—</b> daily user, <b data-draw="fact" data-field="hubPlaytime">—</b> average playtime. Too few players for rates to mean anything yet. D7 and D30: not available yet. Source: <span data-draw="fact" data-field="hubSource">—</span>. <a class="dp-link" data-draw="hublink" data-label="Open Creator Hub for" data-source="projects" href="#dp-top">—</a>.</div>
       </div>
     </div>
   </section>
@@ -123,13 +125,13 @@
     <div class="dp-grid2">
       <div>
         <h3>Requests added against verified, per week</h3>
-        <div class="dp-legend"><span><i class="sw" data-draw="swadded"></i>added (the week Daniel asked)</span><span><i class="sw" style="background:var(--color-ok)"></i>verified</span></div>
+        <div class="dp-legend"><span><i class="sw" data-draw="swatch0">—</i>added (the week Daniel asked)</span><span><i class="sw" style="background:var(--color-ok)"></i>verified</span></div>
         <div class="dp-chart" data-draw="trend" role="img" aria-label="Requests added and verified per week">—</div>
         <p class="muted small" data-draw="fact" data-field="trendNote">—</p>
       </div>
       <div>
         <h3>Commits per week</h3>
-        <div class="dp-legend"><span><i class="sw" data-draw="swcommits"></i>commits in git</span></div>
+        <div class="dp-legend"><span><i class="sw" data-draw="swatch0">—</i>commits in git</span></div>
         <div class="dp-chart" data-draw="commits" role="img" aria-label="Commits per week">—</div>
         <p class="muted small">Source: <code>git log</code>. Commits show activity, not value: a quiet week can be a verification week.</p>
       </div>
@@ -146,9 +148,10 @@
     <h3 id="dp-p4">P4 In flight</h3>
     <p class="muted small">Each card pack that still serves an unverified request, with its state and what it waits for. Source: the packs' Status tables and the ledger.</p>
     <div data-draw="tbl" data-table="flight" data-key="slug" data-sort="stage:asc" data-cols="title|Work|text,state|State|text,blockedOn|Waiting for|text,requirements|Requests|text" data-empty="No card pack is in flight.">—</div>
-    <details><summary>The PO progress note's In flight table (as written, shortened)</summary>
+    <p class="muted small" style="margin-bottom:0"><b>The PO progress note's In flight table (as written, shortened)</b></p>
+    <div class="dp-scroll">
       <div data-draw="tbl" data-table="progress" data-key="id" data-cols="work|Work|text,requirements|Requests|text,note|Latest note|text" data-empty="No In flight table in the progress note.">—</div>
-    </details>
+    </div>
 
     <h3 id="dp-p5">P5 Is the finished work in the published game?</h3>
     <div class="dp-card">
@@ -167,9 +170,10 @@
     </div>
     <p class="muted small">Tests: the last <code>scripts/check.sh --summary</code> total in a review, from <span data-draw="fact" data-field="testSource">—</span> (<span data-draw="fact" data-field="testDate" data-fmt="date">—</span>). Reviews: counted from the report files in <code>docs/reviews</code>. Findings are the rows each report lists, including ones a re-review shows as fixed, so “raised” is not “still open”. Reports whose last verdict is READY: <span data-draw="fact" data-field="reviewsReady" data-fmt="int">—</span>; NEEDS FIXES: <span data-draw="fact" data-field="reviewsNeedFixes" data-fmt="int">—</span> (the fix re-review often sits in another file). “Came back” is a guess from the ledger notes (words like FAILED, REPEAT, back to ticketed), so it can miscount.</p>
     <p class="muted small">Mockup judge results: not in the snapshot yet. The judge's reports are in <code>docs/reviews</code> (names with “judge”); summarising them would be a next step.</p>
-    <details><summary>Review reports with Blocker or Major findings (latest first)</summary>
+    <p class="muted small" style="margin-bottom:0"><b>Review reports with Blocker or Major findings (latest first)</b></p>
+    <div class="dp-scroll">
       <div data-draw="tbl" data-table="reviews" data-key="file" data-filter="Blocker>0|Major>0" data-sort="date:desc" data-cols="file|Report|text,date|Date|date,verdict|Last verdict|pill,Blocker|Blockers|int,Major|Majors|int,Minor|Minors|int" data-empty="No reports in this snapshot.">—</div>
-    </details>
+    </div>
 
     <h3 id="dp-p7">P7 What changed for players</h3>
     <p class="muted small">Plain-words sentences written from the ledger's words and status (<code>scripts/devpulse/player-notes.*.json</code>), grouped by the week the item was verified, or asked if it is not verified yet. “Built” items are in git and reviewed but not seen working by a verifier, and may not be in the published game (see P5).</p>
@@ -194,9 +198,10 @@
       <div><div class="v muted">Not tracked</div><div class="l">gates done</div></div>
     </div>
     <p class="muted small">Source: the gate table in <code>docs/launch-checklist.md</code> (<span data-draw="fact" data-field="gatesTotal" data-fmt="int">—</span> gates, written <span data-draw="fact" data-field="launchWrittenOn" data-fmt="date">—</span>). The checklist says what each gate is and how to verify it, but not whether it is done, so this page does not claim any as done. Recording a status per gate in the checklist would let this panel count them.</p>
-    <details><summary>All gates</summary>
+    <p class="muted small" style="margin-bottom:0"><b>All gates</b></p>
+    <div class="dp-scroll">
       <div data-draw="tbl" data-table="gates" data-key="id" data-cols="id|Gate|text,gate|What must be true|text,class|Class|pill,verify|How to verify|text" data-empty="No launch checklist in this snapshot.">—</div>
-    </details>
+    </div>
   </section>
 
   <section id="dp-health" aria-label="Game health">
@@ -205,7 +210,7 @@
     <div class="dp-wrap"><table>
       <thead><tr><th>Metric</th><th>Status</th><th>Where it comes from</th></tr></thead>
       <tbody>
-        <tr><td><b>G1 Retention</b>: D1, D7, D30, session length, DAU/MAU, peak concurrent</td><td><span class="dp-pill warn">Partly: Creator Hub overview</span></td><td>Read <span data-draw="fact" data-field="hubReadOn" data-fmt="date">—</span> (<span data-draw="fact" data-field="hubWindow">—</span>): visits <b data-draw="fact" data-field="hubVisits" data-fmt="int">—</b>, day-1 retention <b data-draw="fact" data-field="hubD1">—</b>, new users <b data-draw="fact" data-field="hubNewUsers" data-fmt="int">—</b>, average playtime <b data-draw="fact" data-field="hubPlaytime">—</b>, daily active users <b data-draw="fact" data-field="hubDau" data-fmt="int">—</b>. <span data-draw="fact" data-field="hubSmallData">—</span> D7, D30, DAU/MAU and peak concurrent are not recorded yet. A recorded read, not live. <a class="dp-link" data-draw="hublink" data-source="projects" href="#dp-top">Overview</a> · <a class="dp-link" data-draw="hublink" data-field="creatorHubExploreUrl" data-source="projects" href="#dp-top">Explore</a>.</td></tr>
+        <tr><td><b>G1 Retention</b>: D1, D7, D30, session length, DAU/MAU, peak concurrent</td><td><span class="dp-pill warn">Partly: Creator Hub overview</span></td><td>Read <span data-draw="fact" data-field="hubReadOn" data-fmt="date">—</span> (<span data-draw="fact" data-field="hubWindow">—</span>): visits <b data-draw="fact" data-field="hubVisits" data-fmt="int">—</b>, day-1 retention <b data-draw="fact" data-field="hubD1">—</b>, new users <b data-draw="fact" data-field="hubNewUsers" data-fmt="int">—</b>, average playtime <b data-draw="fact" data-field="hubPlaytime">—</b>, daily active users <b data-draw="fact" data-field="hubDau" data-fmt="int">—</b>. <span data-draw="fact" data-field="hubSmallData">—</span> D7, D30, DAU/MAU and peak concurrent are not recorded yet. A recorded read, not live. <a class="dp-link" data-draw="hublink" data-label="Overview of" data-source="projects" href="#dp-top">—</a> · <a class="dp-link" data-draw="hublink" data-label="Explore" data-field="creatorHubExploreUrl" data-source="projects" href="#dp-top">—</a>.</td></tr>
         <tr><td><b>Audience reach</b>: who Roblox lets play</td><td><span class="dp-pill bad">Needs your attention</span></td><td>Creator Hub says <b data-draw="fact" data-field="hubAudience">—</b>. <span data-draw="fact" data-field="hubAudienceNote">—</span></td></tr>
         <tr><td><b>G2 First session</b>: funnel and time to first spin against the 14 minute target</td><td><span class="dp-pill mute">Needs telemetry P1</span></td><td>Custom events from the telemetry card (session and first-action events).</td></tr>
         <tr><td><b>G3 Games</b>: plays per game per day, second-run rate</td><td><span class="dp-pill mute">Needs telemetry P1</span></td><td>Custom events per game and run number.</td></tr>
@@ -309,7 +314,8 @@ dash.draw('hublink', (el) => {
   const r = ok(g) ? g.data.find((x) => x.id === cur()) : null;
   const hf = el.getAttribute('data-field') || 'creatorHubUrl';
   if (r && /^https:\/\//.test(r[hf] || '')) {
-    el.setAttribute('href', r[hf]); el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer');
+    el.setAttribute('href', r[hf]);
+    el.textContent = (el.getAttribute('data-label') || 'Open') + ' ' + r.name; el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer');
     stamp(el, 'projects', hf, 'id=' + r.id);
   }
 });
@@ -412,8 +418,10 @@ function chartDraw(name, table, series) {
 }
 chartDraw('trend', 'trend', () => [{ key: 'added', label: 'requests added', color: dash.colors[0] }, { key: 'verified', label: 'verified', color: 'var(--color-ok)' }]);
 chartDraw('commits', 'commits', () => [{ key: 'commits', label: 'commits', color: dash.colors[0] }]);
-dash.draw('swadded', (el) => { el.style.background = dash.colors[0]; });
-dash.draw('swcommits', (el) => { el.style.background = dash.colors[0]; });
+dash.draw('swatch0', (el) => {
+  el.textContent = '■';
+  el.style.color = dash.colors[0];
+});
 
 /* A generic table from declarative attributes. */
 function parseCols(s) { return s.split(',').map((c) => { const p = c.split('|'); return { key: p[0], label: p[1], fmt: p[2] || 'text' }; }); }
