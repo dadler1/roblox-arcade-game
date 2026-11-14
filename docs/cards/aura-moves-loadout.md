@@ -53,7 +53,7 @@ Lessons (by date and quote): 2026-11-12 "it should still show the real player mo
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] 2026-11-13 (mockup not yet rendered or audited: see Conflicts) |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: DM1 own registry with 3 beat slots (Entrance, Round, Finisher); DM2 no score effect, flag off; DM3 Rare to Mythic hidden until slice B; DM4 ten renames; DM5 one starter roll per beat; DM6 max 3 starter rolls (ledger criterion reworded); DM7 Mythic Magenta; DM8 keep the Free tag; DM9 keep the Moves | Sets switch; DM10 policy pass on the final names. Design approved; his look at the mockup and the design.md edits still open; the reply to Brandon is his |
 | Built (commit hash) | [ ] (M1 to M5, one at a time, after R-0043 gate G) |
 | Code review (docs/reviews/aura-moves-loadout-code.md; Opus for M2 and M3) | [ ] |
 | Fixes re-reviewed | [ ] |

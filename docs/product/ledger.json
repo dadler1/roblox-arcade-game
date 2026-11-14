@@ -723,7 +723,7 @@
         "docs/cards/idea-robloxian-slingshot.md"
       ],
       "evidence": [],
-      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon. 2026-11-13 decisions (Daniel): build the original Fizz Float, not the slingshot as pitched; it ships with scores and boards only and its ticket payout joins the progression design (R-0048), no own cap of 20 for now."
+      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon. 2026-11-13 decisions (Daniel): build the original Fizz Float, not the slingshot as pitched; it ships with scores and boards only and its ticket payout joins the progression design (R-0048), no own cap of 20 for now. 2026-11-13 Daniel approved the pack's design decisions (visual approval still open)."
     },
     {
       "id": "R-0028",
@@ -1324,7 +1324,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report)."
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report). 2026-11-13 Daniel approved the pack's design decisions (visual approval still open)."
     },
     {
       "id": "R-0045",
@@ -1353,7 +1353,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Party Room centre for the pit. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report)."
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Party Room centre for the pit. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report). 2026-11-13 Daniel approved the pack's design decisions (visual approval still open)."
     },
     {
       "id": "R-0046",
@@ -1373,7 +1373,7 @@
           "check": "L2 scenario (equip, swap, swap mid-battle refused, duplicate); ProfileSchema spec; code-reviewer on Opus"
         },
         {
-          "text": "First-time starter rolls: 3 (Config, 2 to 4), Common and Uncommon only, claimable once per player",
+          "text": "First-time starter rolls: at most 3 (Config), one per beat, Common and Uncommon only, claimable once per player",
           "check": "L2 scenario that claims twice and a forged client claim; spec on the pool"
         },
         {
@@ -1385,7 +1385,7 @@
           "check": "mockup judged with judge v2 on real captures; Studio audit on 4 devices; ui-reviewer"
         },
         {
-          "text": "About 8 sample move names (real person, brand mascot, game or film reference, Lobotomy and appearance-ridicule) are replaced by originals; the final list passes a policy pass",
+          "text": "About 10 sample move names (real person, brand mascot, game or film reference, Lobotomy, appearance-ridicule, and the two generic slang names Default Dance and Fanum Tax) are replaced by originals; the final list passes a policy pass",
           "check": "the move list in the pack; name check in the moves spec; policy review note"
         },
         {
@@ -1404,7 +1404,7 @@
         "docs/reviews/aura-battle-revamp-po-review.md"
       ],
       "evidence": [],
-      "notes": "Brandon's ticket is four phases; this is slice A (his Phase 1 reshaped). Daniel's answers 2026-11-13: moves layer on the Timing Clash (not replace, not park); reuse tickets and the 10-rung aura title ladder (no Aura Coins, no 8-rank ladder); rename about 8 names to originals; slice A only, after the aura wave. Parked slices, each its own requirement later: B progression (XP, ranks reconciled with the title ladder), C Crowd Favor and combos, D matchmaking, leaderboards and events. Full review: docs/reviews/aura-battle-revamp-po-review.md. Reply to Brandon is Daniel's call."
+      "notes": "Brandon's ticket is four phases; this is slice A (his Phase 1 reshaped). Daniel's answers 2026-11-13: moves layer on the Timing Clash (not replace, not park); reuse tickets and the 10-rung aura title ladder (no Aura Coins, no 8-rank ladder); rename about 8 names to originals; slice A only, after the aura wave. Parked slices, each its own requirement later: B progression (XP, ranks reconciled with the title ladder), C Crowd Favor and combos, D matchmaking, leaderboards and events. Full review: docs/reviews/aura-battle-revamp-po-review.md. Reply to Brandon is Daniel's call. 2026-11-13 Daniel approved the pack's DM1 to DM10 as recommended: criteria 3 and 6 reworded (at most 3 starter rolls, one per beat; ten renames)."
     },
     {
       "id": "R-0047",

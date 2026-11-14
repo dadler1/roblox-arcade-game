@@ -31,7 +31,7 @@ Lessons applied: 2026-11-01 "The arcade machines and assets still look like basi
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: placement Sky Climb atrium; Sky Climb tower retired now as a first slice of R-0026; new zone row bumperRink (Lime, zone id stays SkyClimb); 6 cars; free-roll with a 60 s idle release, no bump counter; door name BUMPER CARS; ticket stub stays on screen; keyboard exit Space/Jump; the Slingshot area is the Sports Court south half; rides pay no tickets. Design approved; his look at the mockup (judged with judge v2, see docs/reviews/bumper-cars-mockup-judge.md) and the 4 proposed docs/design.md edits still open |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/bumper-cars-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |

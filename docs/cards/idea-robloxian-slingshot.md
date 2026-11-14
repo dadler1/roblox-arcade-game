@@ -20,7 +20,7 @@ Lessons (applied): 2026-11-02 "Ask for approvals in the chat" (decisions below g
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel (in chat; record the date and the decisions) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: D1 original Fizz Float (not the slingshot as pitched); D2 1-seat cabinet replayed from a seed; D3 changed: no own cap of 20 for now, Fizz Float ships with scores and boards only and its ticket payout joins the progression system (R-0048, pack progression-without-a-wall); D4 bank of 3 on the Sports Court west wall north of Door B; D5 two tickets FF-1 then FF-2; D6 Pink; tablet fill exception 67 percent accepted. Design approved; his look at the pixel-art mockup still open |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/idea-robloxian-slingshot-code.md; Opus + roblox-reviewer, Risk high) | [ ] |
 | Fixes re-reviewed | [ ] |

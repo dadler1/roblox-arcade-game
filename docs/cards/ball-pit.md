@@ -28,7 +28,7 @@ Design review lens: run on the spec (designer); run again on the built pit.
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel (in chat; record the date and the decisions D1 to D7) | [ ] |
+| Approved by Daniel (in chat; record the date and the decisions D1 to D7) | [x] 2026-11-13 in chat: D1 Party Room centre (200,-146); D2 remove the Party Room hub and re-hang the balloons; D3 Lime in the party bay palette; D4 neon BALL PIT sign (after a short UI pass); D5 new PitSplash sound, Daniel auditions it (fallback BrickPop at lower pitch); D6 regulars in the pit as a follow-up card; D7 one card, two commits. Rides pay no tickets (confirmed 2026-11-13). Design approved; the sign mockup, if any, still needs his look. |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/ball-pit-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
