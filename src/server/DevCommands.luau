@@ -32,6 +32,7 @@
 --   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
 --   dev:Invoke("npchats")                 -- JSON: the worst hat width against its wearer's head over the walkers, dancers and DJ, and every hat over the limit
 --   dev:Invoke("dance")                   -- JSON: the Show Lounge's DJ and dancers (rigs, parts, anchored, colliding); ("dance", "restart") builds them again
+--   dev:Invoke("regulars", "press", 8)    -- presses E on 8 walkers through the prompt's own handler; ("regulars", "pressResult") reads JSON rows
 --   dev:Invoke("regulars", "stats")       -- JSON: corners, dropped, spots per game, places, rigs, walking, animated, parts, looks matched
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
 --   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
@@ -322,9 +323,24 @@ end
 
 -- ("regulars"): where each regular is. ("regulars", "restart"): builds the aisle graph and the rigs again
 -- against the world as it is now (after a cutover in a playtest).
-function commands.regulars(action: any?)
+function commands.regulars(action: any?, ...)
 	if action == "restart" then
 		return RegularService.devRestart()
+	end
+	-- ("regulars", "press", n): presses E on n walkers in turn (the real prompt handler), in the background; ("regulars", "pressResult"):
+	-- JSON { running, rows } of what each press did (R-0021, the rehearsal's regulars_press row).
+	if action == "press" then
+		local player = pickPlayer(...)
+		local count = nil
+		for _, v in { ... } do
+			if type(v) == "number" then
+				count = v
+			end
+		end
+		return if player then RegularService.devPressAudit(player, count) else "no player"
+	end
+	if action == "pressResult" then
+		return HttpService:JSONEncode(RegularService.devPressResult())
 	end
 	if action == "stats" then
 		return HttpService:JSONEncode(RegularService.stats())

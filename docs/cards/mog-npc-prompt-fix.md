@@ -23,7 +23,7 @@ Lessons: 2026-11-13 "when u run up to the mogging NPCs, apparently its still bro
 |---|---|
 | Designed (this pack) | [x] 2026-11-13 |
 | Approved by Daniel (in chat) | [x] 2026-11-13 ("Yes, ticket them"; requirement read-back approved the same day) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-13 (hash in the commit that holds this line; `git log -- docs/cards/mog-npc-prompt-fix.md`); built, not verified live |
 | Code review (docs/reviews/mog-npc-prompt-fix-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
@@ -53,11 +53,11 @@ Lessons: 2026-11-13 "when u run up to the mogging NPCs, apparently its still bro
 | Casual mog on 4 devices | L4 | Studio step (casual-mog) | verifier evidence | todo |
 
 ## Hand-off
-- Done: (builder fills)
-- Unverified: (builder fills)
-- Files held: (builder fills)
-- Next session needs: `docs/cards/mog-npc-prompt-fix.md`, `src/server/RegularService.luau`, `tests/adapters/rehearsal.luau`
-- Outstanding items: (builder fills)
+- Done: root cause of the live failure NOT found in the code (no layer reproduces it; see `docs/reviews/mog-npc-prompt-fix-build.md`); why the old audit passed is written there. Silent returns in `RegularService.challenge` now answer; 8 L2 scenarios fire the prompt's handler for all 24 walkers (restart, clash on, mid-trip, busy, six leave times, second press); `regulars_press` rehearsal phase and `("regulars","press")` dev command press E through the prompt's own handler; Studio desktop: real E and the audit started 8 of 8.
+- Unverified: the live published game (the Studio place holds an older `MogService` and `RegularRules` than git, Rojo was down); phone landscape, portrait and tablet taps; more than one player.
+- Files held: released.
+- Next session needs: `docs/reviews/mog-npc-prompt-fix-build.md`, `src/server/RegularService.luau`, `tests/adapters/rehearsal.luau`
+- Outstanding items: `Daniel: sync the Studio place to git and publish, then press E on a walker on the live game` (steps in the build note); full `studio-rehearsal` run with `regulars_press` (needs Rojo in sync); phone-tap check of the prompt on 3 devices.
 
 ## Verdict
 Ready to approve (Daniel approved the requirement on 2026-11-13). The three things to know: the earlier fix was never run live; the old audit only looked for the prompt, so passing it proved nothing; and this goes in front of the aura wave's `MogService` phases because both touch that file.

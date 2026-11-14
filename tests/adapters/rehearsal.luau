@@ -4,7 +4,7 @@
 -- hand-driven cutover rehearsal of 2026-11-02 (vr-rehearsal-report.md).
 --
 -- Order:  prepare (Edit) -> start play -> boot, world (Server) -> client_world (Client) -> stations
---         (Server) -> mog_start, aura_checks (Server), mog_beats (Client), aura_return (Server)
+--         (Server) -> regulars_press (Server) -> mog_start, aura_checks (Server), mog_beats (Client), aura_return (Server)
 --         -> tournament_start, tournament_wait
 --         (Server) -> server_console (Server), client_console (Client) -> stop play -> restore, finish (Edit)
 --
@@ -31,6 +31,7 @@ local EXPECT = {
 	regularWalking = 8, -- AisleWalkPlan.Tuning.MaxWalking
 	regularAnimated = 16, -- AisleWalkPlan.Tuning.MaxAnimated
 	regularSamples = 20, -- one a second
+	pressWalkers = 6, -- walkers E is pressed on (regulars_press); about 8 s each
 	regularGames = { "Snake", "RunEscape", "SnackDrop", "BrickBuddies" },
 	wheelPrompt = "Open / Prize Wheels",
 	firstHintType = "Snake", -- the nearest free solo cabinet from the spawn
@@ -751,6 +752,53 @@ P.world = {
 					)
 				or "no hint",
 			{ candidates = hint and hint.candidates or 0 }
+		)
+	end,
+}
+
+-- R-0021 (2026-11-13: "if i hit e on them nothing happens"): the regulars_prompts row only counts that a prompt exists. This row
+-- presses E: for walkers spread over the crowd (named and extras) the player is put 3 studs in front of one and the function the
+-- prompt's Triggered calls is run (DevCommands ("regulars","press") -> RegularService.devPress); the challenge must start. It takes
+-- about 8 s a walker, in the background of the game; if the call times out before it ends, call it again to read the rest.
+P.regulars_press = {
+	datamodel = "Server",
+	run = function(ctx)
+		local dev = devHook(ctx)
+		if not ctx.state.pressStarted then
+			dev("stand")
+			task.wait(0.5)
+			ctx.state.pressStarted = tostring(dev("regulars", "press", EXPECT.pressWalkers))
+		end
+		local last
+		local done = ctx.waitFor(function()
+			last = decode(ctx, dev("regulars", "pressResult"))
+			return last ~= nil and last.running == false
+		end, 50, 2)
+		local rows = last and last.rows or {}
+		local failed, extras, started = {}, 0, 0
+		for _, row in rows do
+			if row.extra then
+				extras += 1
+			end
+			if row.started then
+				started += 1
+			end
+			if not row.ok then
+				table.insert(failed, ("%s: %s"):format(tostring(row.key), tostring(row.why)))
+			end
+		end
+		ctx.check(
+			"regulars_press",
+			done and #rows >= EXPECT.pressWalkers and #failed == 0 and extras >= 1,
+			if not done
+				then ("not finished after %d presses: call regulars_press again"):format(#rows)
+				else ("E on %d walkers (%d extras): %d started a challenge%s"):format(
+					#rows,
+					extras,
+					started,
+					if #failed > 0 then "; " .. table.concat(failed, "; ") else ""
+				),
+			{ presses = #rows, started = started, failed = #failed }
 		)
 	end,
 }

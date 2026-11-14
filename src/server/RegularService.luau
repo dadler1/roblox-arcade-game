@@ -37,6 +37,8 @@ local RegularRules = require(script.Parent.RegularRules)
 local RegularService = {}
 
 local TOO_FAR = "Walk up to them first."
+local NOT_HERE = "They've stepped out. Try someone else."
+local NO_BODY = "Get back up first."
 local ROOT_HEIGHT = 3.1 -- HumanoidRootPart height above the floor for an R15 rig standing on it
 local BLOCK = Vector3.new(2.6, 4, 2.6) -- the body a leg must clear
 local Tuning = AisleWalkPlan.Tuning
@@ -66,7 +68,10 @@ local function clockNow(): number
 	return if ok and type(t) == "number" then t else os.clock()
 end
 
+local lastNotice: { [Player]: string } = setmetatable({}, { __mode = "k" }) :: any -- the last refusal each player was sent (read by the Studio press audit)
+
 local function notice(player: Player, text: string)
+	lastNotice[player] = text
 	Net.event("Notice"):FireClient(player, text)
 end
 
@@ -522,9 +527,11 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = root
 	npc.prompt = prompt
-	prompt.Triggered:Connect(function(player)
+	-- The handler is kept on the walker so the Studio press audit (devPress) calls the very function the prompt calls.
+	npc.press = function(player: Player)
 		RegularService.challenge(player, def.id)
-	end)
+	end
+	prompt.Triggered:Connect(npc.press)
 	return npc
 end
 
@@ -1062,8 +1069,10 @@ end
 -- A tap on a regular, or the rematch button (which challenges its id). The
 -- regular always accepts; the player has to be close. The extras accept too, with a plain habit (Regulars.Extras).
 function RegularService.challenge(player: Player, id: number)
+	-- A press is always answered: it starts the challenge or says why not (R-0021: "if i hit e on them nothing happens").
 	local npc = byId[id]
 	if not npc then
+		notice(player, NOT_HERE)
 		return
 	end
 	if npc.held then
@@ -1073,6 +1082,7 @@ function RegularService.challenge(player: Player, id: number)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not root or not humanoid or humanoid.Health <= 0 then
+		notice(player, NO_BODY)
 		return
 	end
 	if (root.Position - placeOf(npc, clockNow())).Magnitude > Config.Regulars.ChallengeRange then
@@ -1136,6 +1146,102 @@ function RegularService.place(id: number, at: Vector3, facing: Vector3?)
 	dropPlan(npc)
 	npc.model:PivotTo(if facing then CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) else CFrame.new(at))
 	standStill(npc)
+end
+
+-- Studio only (the rehearsal's regulars_press row): a player walks up to one walker and presses E. The player is put 3 studs in front
+-- of it and the same function the prompt calls (npc.press) is run, so a prompt that is missing, off, too short, or wired to nothing
+-- shows here as "not started". Returns what happened as a table.
+function RegularService.devPress(player: Player, which: any): any
+	local npc = nil
+	for _, n in npcs do
+		if n.def.key == which or n.def.name == which or n.def.id == which then
+			npc = n
+		end
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not npc or not character or not root then
+		return { key = tostring(which), ok = false, why = "no such walker or no character" }
+	end
+	local prompt = npc.prompt
+	local row = {
+		key = npc.def.key,
+		extra = npc.isExtra,
+		ok = false,
+		promptEnabled = prompt ~= nil and prompt.Parent == npc.root and prompt.Enabled,
+		promptReach = prompt and prompt.MaxActivationDistance or 0,
+		actionText = prompt and prompt.ActionText or "",
+		tier = npc.tier,
+		walking = npc.plan ~= nil,
+		started = false,
+		notice = nil,
+		why = nil,
+	}
+	local at = npc.root.Position + npc.root.CFrame.LookVector * 3
+	character:PivotTo(CFrame.lookAt(Vector3.new(at.X, root.Position.Y, at.Z), npc.root.Position))
+	task.wait(0.3)
+	if not row.promptEnabled then
+		row.why = "the prompt is missing or switched off for an idle walker"
+		return row
+	end
+	lastNotice[player] = nil
+	npc.press(player)
+	local until_ = os.clock() + 3
+	while os.clock() < until_ and MogService.matchOf(player) == nil and lastNotice[player] == nil do
+		task.wait(0.1)
+	end
+	row.started = MogService.matchOf(player) ~= nil
+	row.notice = lastNotice[player]
+	row.ok = row.started and row.promptReach >= 8 and row.actionText ~= ""
+	if not row.ok then
+		row.why = if row.started
+			then "the prompt reach or text is wrong"
+			elseif row.notice then "refused: " .. row.notice
+			else "nothing happened (no match, no notice)"
+	end
+	return row
+end
+
+-- Studio only: presses E on `count` walkers in turn, spread over the crowd (named and extras), ending each match by respawning the
+-- player. Runs in the background (about 6 s a walker); devPressResult() reads the rows.
+local pressAudit: any = { running = false, rows = {} }
+function RegularService.devPressAudit(player: Player, count: number?)
+	if pressAudit.running then
+		return "already running"
+	end
+	pressAudit = { running = true, rows = {} }
+	local mine = pressAudit
+	task.spawn(function()
+		local want = math.clamp(count or 8, 1, #npcs)
+		local picks = {}
+		for i = 1, want do
+			table.insert(picks, npcs[math.max(1, math.floor((i - 1) * #npcs / want) + 1)])
+		end
+		for _, n in picks do
+			local row = RegularService.devPress(player, n.def.id)
+			table.insert(mine.rows, row)
+			if row.started then
+				-- End the match: leaving the body forfeits it, then wait for the walker and the player to be free again.
+				pcall(function()
+					player:LoadCharacterAsync()
+				end)
+				local deadline = os.clock() + 12
+				while os.clock() < deadline and (MogService.matchOf(player) ~= nil or MogService.isBusy(n.def.id)) do
+					task.wait(0.2)
+				end
+				task.wait(Config.Regulars.ChallengeGapSeconds + 0.5)
+			else
+				task.wait(Config.Regulars.ChallengeGapSeconds + 0.5)
+			end
+			task.wait(1)
+		end
+		mine.running = false
+	end)
+	return "started"
+end
+
+function RegularService.devPressResult(): any
+	return pressAudit
 end
 
 -- Studio only (DevCommands): brings a regular to the player and starts the mog.

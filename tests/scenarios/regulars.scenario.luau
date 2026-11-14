@@ -202,6 +202,218 @@ return function(t)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
+	-- R-0021 (came back 2026-11-13: "if i hit e on them nothing happens"). The scenarios above call RegularService.challenge directly, which is
+	-- what the prompt's Triggered handler calls, so none of them proved the prompt itself reaches a challenge. These fire the prompt, the way
+	-- a player's E does (the fake's _trigger: nothing happens on a disabled prompt), for every walker, and every press must start the
+	-- challenge or show a refusal; never nothing.
+	local V3 = require("@lune/roblox").Vector3
+
+	local function bootRedesign(w, clash: boolean?)
+		w:gridWorld()
+		local Config = Game.config(w)
+		Config.Venue.Layout = "redesign"
+		if clash then
+			Config.AuraClash.Enabled = true
+		end
+		Game.arena(w)
+		w.workspace:FindFirstChild("Venue"):SetAttribute("LayoutVersion", w:require("src/shared/VenueLayout.luau").get("redesign").version)
+		return Game.start(w, { "Analytics", "DataService", "QuestService", "MogService", "RegularService" })
+	end
+
+	-- A player walks up to a rig and presses E on its prompt. Returns what the press did: "started" (a match), "refused" (a Notice
+	-- reached them) or "silent" (nothing), plus whether the prompt could be pressed at all.
+	local function press(w, svc, name: string, rig)
+		local player = Game.join(w, name)
+		local notices = {}
+		w.net:onClient(player, "Notice", function(text)
+			table.insert(notices, text)
+		end)
+		local root = rig:FindFirstChild("HumanoidRootPart")
+		player.Character.HumanoidRootPart.Position = root.Position + V3.new(3, 0, 0)
+		local prompt = root:FindFirstChild("MogPrompt")
+		local fired = prompt ~= nil and prompt:_trigger(player)
+		w:advance(0.1)
+		local what = if svc.MogService.matchOf(player) ~= nil then "started" elseif #notices > 0 then "refused" else "silent"
+		return what, fired, notices[1], player
+	end
+
+	local function pressEveryone(w, svc, label: string)
+		local folder = w.workspace:FindFirstChild("Regulars")
+		local n = 0
+		for _, rig in folder:GetChildren() do
+			n += 1
+			local what, fired, text, player = press(w, svc, label .. n, rig)
+			w:expect(("%s: %s's prompt can be pressed (it is enabled)"):format(label, rig.Name), fired == true)
+			w:expect(("%s: pressing E on %s starts the challenge (it %s %s)"):format(label, rig.Name, what, tostring(text)), what == "started")
+			-- Free the ring and the walker for the next press.
+			Game.leave(w, label .. n, 1)
+			w:advance(Game.config(w).Regulars.AfterMogSeconds + 3)
+		end
+		return n
+	end
+
+	scenario(t, "pressing E on every walker starts the challenge, before and after a restart of the crowd", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
+		w:advance(2)
+		w:expectEqual("24 walkers", pressEveryone(w, svc, "first"), 24)
+		w:expectEqual("the crowd restarts", svc.RegularService.devRestart(), "restarted")
+		w:advance(2)
+		w:expectEqual("24 walkers again", pressEveryone(w, svc, "rebuilt"), 24)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "pressing E on every walker starts the challenge with the Timing Clash on", { isStudio = true }, function(w)
+		local svc = bootRedesign(w, true)
+		w:advance(2)
+		w:expectEqual("24 walkers", pressEveryone(w, svc, "clash"), 24)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "pressing E on a walker mid-trip starts the challenge from where the walker is", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
+		w:advance(60)
+		local folder = w.workspace:FindFirstChild("Regulars")
+		local walking = 0
+		for i, rig in folder:GetChildren() do
+			if rig:GetAttribute("WalkPlan") ~= "" and rig:GetAttribute("WalkPlan") ~= nil then
+				walking += 1
+				local what, fired, text = press(w, svc, "walk" .. i, rig)
+				w:expect(("%s is mid-trip and its prompt is usable"):format(rig.Name), fired == true)
+				w:expect(("pressing E on %s mid-trip is answered (%s %s)"):format(rig.Name, what, tostring(text)), what ~= "silent")
+			end
+		end
+		w:expect("some walkers were mid-trip: " .. walking, walking >= 3)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "pressing E on a walker already in a challenge, or just challenged, is answered, never ignored", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
+		w:advance(2)
+		local rig = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_PinballPia")
+		local what1, fired1, _, ann = press(w, svc, "Ann", rig)
+		w:expect("Ann's press starts the challenge", what1 == "started" and fired1 == true)
+		-- A second player presses E on the same walker: its prompt is switched off while it is busy, so they cannot press; if
+		-- the handler is called anyway it answers with a refusal.
+		local bob = Game.join(w, "Bob")
+		local notes = {}
+		w.net:onClient(bob, "Notice", function(text)
+			table.insert(notes, text)
+		end)
+		bob.Character.HumanoidRootPart.Position = rig.HumanoidRootPart.Position + V3.new(-3, 0, 0)
+		w:advance(0.5)
+		local prompt = rig.HumanoidRootPart:FindFirstChild("MogPrompt")
+		w:expect("a busy walker's prompt is off, so the player sees no prompt", prompt.Enabled == false)
+		svc.RegularService.challenge(bob, -201)
+		w:expect("the handler called anyway answers Bob with a refusal", #notes == 1 and svc.MogService.matchOf(bob) == nil)
+		-- Ann ends her match; the walker is held a moment ("just challenged"), then free again.
+		Game.leave(w, "Ann", 1)
+		w:advance(1)
+		local what2, fired2, text2, cat = press(w, svc, "Cat", rig)
+		w:expect(
+			"just after a challenge the prompt is off (nothing to press) or the press is answered: " .. what2 .. " " .. tostring(text2),
+			fired2 == false or what2 ~= "silent"
+		)
+		-- Called anyway (a client that kept the prompt on screen), the handler answers: it starts or it refuses, never nothing.
+		local before = svc.MogService.matchOf(cat) ~= nil
+		local told = {}
+		w.net:onClient(cat, "Notice", function(text)
+			table.insert(told, text)
+		end)
+		w:advance(5)
+		svc.RegularService.challenge(cat, -201)
+		w:advance(0.1)
+		w:expect("the handler called in the hold window starts a match or tells the player", before or svc.MogService.matchOf(cat) ~= nil or #told > 0)
+		-- An id that is no walker (a rebuilt crowd) is answered too.
+		svc.RegularService.challenge(cat, -999)
+		w:expect("an unknown walker is answered with a notice", #told > 0)
+		Game.leave(w, "Cat", 1)
+		w:advance(Game.config(w).Regulars.AfterMogSeconds + 3)
+		local what3, fired3 = press(w, svc, "Dan", rig)
+		w:expect("once the walker has settled a press starts a challenge", fired3 == true and what3 == "started")
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	-- The Studio press audit (rehearsal row regulars_press) runs the prompt's own handler for a walker and reports what happened.
+	scenario(t, "the press audit runs the prompt's handler and reports a started challenge", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
+		w:advance(2)
+		local ann = Game.join(w, "Ann")
+		local row
+		w.scheduler:spawn(function()
+			row = svc.RegularService.devPress(ann, "PixelPete")
+		end)
+		w:advance(5)
+		w:expect("the audit answered", row ~= nil)
+		w:expect("it says the challenge started: " .. tostring(row and row.why), row ~= nil and row.ok == true and row.started == true)
+		w:expect("it saw an enabled prompt with a reach and a text", row ~= nil and row.promptEnabled == true and row.promptReach >= 8 and row.actionText ~= "")
+		local missing = nil
+		w.scheduler:spawn(function()
+			missing = svc.RegularService.devPress(ann, "Nobody")
+		end)
+		w:advance(1)
+		w:expect("an unknown walker is reported, not raised", missing ~= nil and missing.ok == false)
+		-- A prompt taken off the walker (what a rebuild that dropped it would leave) fails the audit.
+		local pia = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_PinballPia")
+		pia.HumanoidRootPart.MogPrompt.Enabled = false
+		local bad = nil
+		w.scheduler:spawn(function()
+			bad = svc.RegularService.devPress(ann, "PinballPia")
+		end)
+		w:advance(2)
+		w:expect("a switched-off prompt fails the audit", bad ~= nil and bad.ok == false and bad.started == false)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
+	-- A walker must not be left "mogging" for good: when the challenger leaves at any moment of a match, the walker is free again and its
+	-- prompt comes back (a walker stuck busy shows no prompt, which is "nothing happens" to a player who runs up to it).
+	local function leaveAt(w, svc, label: string, seconds: number)
+		local rig = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_PinballPia")
+		local what, fired, text = press(w, svc, label, rig)
+		w:expect(label .. ": the challenge starts (" .. what .. " " .. tostring(text) .. ")", what == "started" and fired == true)
+		w:expect(label .. ": the walker is busy while it plays", svc.MogService.isBusy(-201))
+		w:advance(seconds)
+		Game.leave(w, label, 1)
+		w:advance(Game.config(w).Regulars.AfterMogSeconds + 20)
+		w:expect(label .. ": the walker is free after the challenger left", not svc.MogService.isBusy(-201))
+		w:expect(label .. ": its prompt is back on", rig.HumanoidRootPart.MogPrompt.Enabled == true)
+	end
+
+	for _, at in { 0.2, 3, 8, 20, 45, 90 } do
+		scenario(
+			t,
+			("a challenger who leaves %s s into the match leaves the walker free with its prompt on"):format(tostring(at)),
+			{ isStudio = true },
+			function(w)
+				local svc = bootRedesign(w)
+				w:advance(2)
+				leaveAt(w, svc, "Leaver", at)
+				w:expect("no error", #w.scheduler.errors == 0)
+			end
+		)
+	end
+
+	scenario(t, "a match played to its end leaves the walker free with its prompt on", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
+		w:advance(2)
+		local rig = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_PinballPia")
+		local what, _, _, ann = press(w, svc, "Ann", rig)
+		w:expect("the challenge starts", what == "started")
+		Game.autoPick(w, ann, function()
+			return "Aura", false
+		end)
+		w:advance(400)
+		w:expect("the match is over or its players are out: the walker is free", not svc.MogService.isBusy(-201))
+		w:expect("its prompt is back on", rig.HumanoidRootPart.MogPrompt.Enabled == true)
+		-- The same player runs up to a walker again and presses E: the second challenge starts like the first.
+		w:expect("the player is free to play again", svc.MogService.matchOf(ann) == nil)
+		local other = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_NeonNico")
+		ann.Character.HumanoidRootPart.Position = other.HumanoidRootPart.Position + V3.new(3, 0, 0)
+		local fired = other.HumanoidRootPart.MogPrompt:_trigger(ann)
+		w:advance(0.1)
+		w:expect("a second E from the same player starts a second challenge", fired and svc.MogService.matchOf(ann) ~= nil)
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
 	-- A restart builds the crowd once (the rehearsal's cutover does this).
 	scenario(t, "a restart builds the crowd once", { isStudio = true }, function(w)
 		w:gridWorld()
