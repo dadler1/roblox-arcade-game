@@ -1,0 +1,10 @@
+# filmstrip shop-window-opens | t0=1794687772625 (epoch ms) | step 0.10 asked, 0.111 achieved, longest gap 0.119 | samples=29 | viewport=1566x753
+# guis at start: AuraTags,Freecam,Game,Hud,Menus,Mog,MogFade,Quests,Seat,Toasts,Tournament
+# avatars traced: BiggestBoy20001
+t=0.01 | cam=101.0,9.1,183.2 | yaw=0 | pit=-14 | fov=70.0 | type=Custom | subj=Humanoid:BiggestBoy20001 | ui: Menus=- Toast=-
+t=1.33 | ui: Menus@523,147 520x400 Toast=-
+# events
+@0.00 +snd MallMurmur vol=0.05 at=27.88
+@0.01 +anim BiggestBoy20001:Animation1@408.81
+@0.01 +anim BiggestBoy20001:Animation1@3.65
+@1.33 -gui Tournament

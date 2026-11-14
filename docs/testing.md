@@ -18,7 +18,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L1 Unit / data | Lune | rules, sim, layout, UI math, economy | yes (`t` API upgraded in Phase 0) |
 | L2 Server integration | Lune + fakes | remote validation, services, persistence, receipts, timers, tournaments | yes (Phase 1: `tests/scenarios/`, the kit in `tools/rbxtest/lune/`) |
 | L3 World and boot audit | Studio playtest, one scripted run | tags/names contract, reachability, budgets, console errors, services picking up the world | yes (Phase 2: `tools/rbxtest/studio/`, `tests/adapters/`, the `studio-rehearsal` skill) |
-| L4 Player simulation and devices | Studio playtest (UI driver) | real UI flows, first-session timings, device matrix (overlaps, clipping, text fit, style), FPS/memory | partly (`scripts/studio/measure-ui.luau`, `scripts/studio/overlap-audit.luau`) |
+| L4 Player simulation and devices | Studio playtest (UI driver) | real UI flows, first-session timings, device matrix (overlaps, clipping, text fit, style), FPS/memory | partly (`scripts/studio/measure-ui.luau`, `scripts/studio/overlap-audit.luau`; motion beats: the filmstrip, `scripts/studio/filmstrip.luau` and `filmstrip-sheet.mjs`, see "Filmstrips") |
 | L5 Multi-client | Studio Test tab, semi-manual | shared-state timing, spectators, joins/leaves | **not yet** |
 | L6 Release smoke | checklist, mostly manual | live-only items (publish, second account) | `docs/launch-checklist.md` ST-0 to ST-15 |
 
@@ -30,7 +30,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L1 | `lune run tests/run` (L1 and L2 together). Filters, which combine: a file-name word (`snake`), `--tag <name>`, `--layer <L1\|L2>`, `--seed <N>`, `--budget <seconds>`. |
 | L2 | `lune run tests/run --layer L2` (all scenarios), or a file-name word such as `shop` or `tournament.scen`. Same flags as L1; `--seed N` reruns one seed of a seeded scenario. |
 | L3 | the `studio-rehearsal` skill (`.claude/skills/studio-rehearsal/SKILL.md`): about 16 `execute_luau` calls under the Studio lock (`python scripts/studio/studio-lock.py acquire <owner> <purpose>`), about 4 minutes of run time. The older one-off snippets stay in `scripts/studio/` (see its README). |
-| L4 | the device matrix: open every menu and every state of every screen the card touches, and run `scripts/studio/overlap-audit.luau` (overlaps, clipped and off-screen elements, text overflow, tap targets, contrast, default look, fonts and palette) and `scripts/studio/measure-ui.luau` on phone landscape (750x381), phone portrait (401x778) and tablet (1375x1032); zero unintended findings passes. The `playtester` and `ui-reviewer` agents drive it |
+| L4 | the device matrix: open every menu and every state of every screen the card touches, and run `scripts/studio/overlap-audit.luau` (overlaps, clipped and off-screen elements, text overflow, tap targets, contrast, default look, fonts and palette) and `scripts/studio/measure-ui.luau` on phone landscape (750x381), phone portrait (401x778) and tablet (1375x1032); zero unintended findings passes. A motion beat (entrance, camera move, bounce, toast, door) is recorded as a filmstrip ("Filmstrips" below). The `playtester` and `ui-reviewer` agents drive it |
 | L5 | not yet |
 | L6 | `docs/launch-checklist.md` |
 
@@ -186,6 +186,43 @@ One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtes
 - Before the cutover the build warns that the saved venue is layout 1. `RegularService` no longer builds against it: it prints one `waiting for the redesign venue` line and builds when the cutover has put a matching venue in place (so there is no cut-off warning before the cutover either; the allowlist entry stays for a real one in the old venue).
 - Not done in Phase 2: the L3 fidelity checks for the L2 fakes (receipt delivery order, DataStore throttling and yields). `Sit` timing is exercised by the `stations` phase.
 - Every beat of the casual mog must start within 25 ms of its plan. The `suspense` beat used to be 55 to 70 ms late (the server sent the plan at the moment the beat was due); `Config.MogCutscene.RevealLeadSeconds` now plans it 0.15 s after the read resolves. The client's server-clock estimate wanders by about 20 ms inside a run, so the worst beat is typically 15 to 22 ms.
+
+## Filmstrips (layer L4: seeing motion)
+
+A playtest through the Studio MCP reads state, presses keys and takes single screenshots; a single screenshot cannot show a camera move, a bounce or a window opening. The filmstrip gives a motion beat two records: a **text trace** sampled every 0.1 s (what the code did) and a **contact sheet** of screenshots (what it looked like, about one frame a second). Both are measured on one clock, so each frame is labelled with the trace state at its moment. It suggests; it does not prove that something feels good (`.claude/agents/playtester.md`, "motion and feel notes").
+
+| Piece | What it does |
+|---|---|
+| `scripts/studio/filmstrip.luau` | `execute_luau`, Client datamodel, during a playtest. Config block at the top (`MODE`, `BEAT`, `DURATION`, `STEP`, `UI`). MODE `start` records in a background thread and returns at once; MODE `read` returns the trace; MODE `stop` ends it early. It samples the camera (position, yaw, pitch, field of view, type, subject), the animation tracks of the avatars near the camera, the Sounds that start (name, volume, time position), the ScreenGuis that appear or go, and the position and size of the UI elements named in `UI`. Only what changed is printed, so a quiet beat is a few lines |
+| `scripts/studio/filmstrip-sheet.mjs` | Node 22+ and Chrome, no packages: `node scripts/studio/filmstrip-sheet.mjs <frames-dir> <trace.txt> <out.png> [--title t] [--lag 580] [--max 12]`. At most 12 frames in a grid (time, camera, field of view, followed UI, events since the frame before) and a timeline of trace ticks, events and frames; a tick with no frame near it was not seen |
+
+**The loop** (about 6 calls, one Studio stretch of well under 5 minutes; take the lock and run the sync check first, `docs/studio-gotchas.md`):
+
+1. Start the playtest. Put the game in the state the beat needs (a dev command from the Server datamodel: `("seat", ...)`, `("teleport", ...)`, `("resetProfile")`).
+2. **One message** with these calls, in this order: (a) `execute_luau` (Client) with `filmstrip.luau`, `MODE = "start"`, `BEAT`, `DURATION` (the beat's length plus 2 s), `UI = { ... }`; (b) the call that starts the beat (`execute_luau` Server with `game.ServerStorage.DevCommands:Invoke(...)`, e.g. `("mog", "win")` or `("menu", "shop")`, or `user_keyboard_input`); (c) N `screen_capture` calls with distinct `capture_id`s, N = (DURATION - 1.5) / 0.8, at most 12. They run one after the other, so each returns when its frame was taken.
+3. `execute_luau` (Client) with `MODE = "read"`: the trace text (it waits for the recording to end). Save it with the Write tool as `<beat>.trace.txt`.
+4. Every `screen_capture` result says `source: ...\mcp-Roblox_Studio-blob-<epochMs>-<id>.jpg`: copy those files into one folder (the file name carries the capture time; keep it) next to the report (use `reports/` or `docs/reviews/<card>-playtest/`; the JPGs are 100 to 400 KB each, so commit only the sheet and the trace).
+5. `node scripts/studio/filmstrip-sheet.mjs <folder> <trace.txt> <sheet.png> --title "<beat>"`. Look at the sheet.
+6. Stop the playtest and release the lock.
+
+**What was measured** (2026-11-14, one machine, the arcade, 1566x753 viewport; more in `docs/studio-gotchas.md`):
+
+| Thing | Measured | So |
+|---|---|---|
+| Trace step | 0.110 s achieved for 0.10 asked, longest gap 0.12 s, also while screenshots were being taken | ask for 0.1; about 9 samples per second |
+| Screenshot rate | one frame per 0.54 to 1.07 s, mean 0.84 s over two runs of 10 frames (18 gaps; an idle burst of 4 gave 0.41 to 0.67 s), about 1.2 frames per second | design for **0.8 s between frames**; ask for no more than 12 per beat |
+| Screenshot lag | the picture is about 0.58 s older than the stamp in the file name (constant to 0.02 s over 4 frames) | the sheet subtracts `--lag 0.58` |
+| First frame | arrives about 0.7 s after the beat started | the **first 0.7 s of any beat is never in the strip**; the trace has it |
+| Calls overlapping | a `screen_capture` sent while an `execute_luau` is still running times out (3 of 4 did when the trace blocked for its 3 s) | the recorder runs in its own thread; never block |
+| Beat start | the beat reaches the game about 1.3 s after the recorder (two calls in a row) | the trace starts quiet; the sheet shows it |
+
+**What the strip shows well:** the order and look of camera shots (framing, what is in view), HUD and window states (which buttons and banners are on screen), lighting and floor effects changing between frames, a character's pose and outfit, and, in the trace, the exact times, positions and field of view of every camera move, when sounds start and at what volume, which animation tracks start and stop, and when a window or toast appears (position and size within 0.1 s).
+
+**What it misses:** the first 0.7 s of a beat; anything shorter than about a second between two frames (a 0.3 s dolly cut shows its start and end frame, not the middle); small or fast effects (particles, a bounce, a pulse: the trace has no transparency, particle or part-motion sampling, only camera, avatar tracks, sounds and the named UI elements' position and size); sound itself (only that it started); and feel (rhythm, anticipation and weight read differently on a moving picture). When a beat is faster than the strip, say so in the report instead of reading it as smooth.
+
+**Gotchas:** `AbsolutePosition` of a UI element does not include the top-bar inset (about 58 to 61 px) when the ScreenGui has `IgnoreGuiInset = false`, so a trace position is that much above where the element is in the screenshot. `UI = { "Menus" }` follows the first element inside a ScreenGui, which is how a window is followed. Avatars are chosen once, at the start, by distance from the camera: in a cutscene that moves the camera far away, the avatars near the old camera are the ones traced. A second recording cannot start while one runs: call `MODE = "stop"`.
+
+**Example:** `docs/reviews/filmstrip-example/` holds a sheet and a trace of the casual mog (`("mog", "win")`) and of the shop window opening, with a note on what each showed and missed (`README.md` there).
 
 ## Testability rules for game code
 

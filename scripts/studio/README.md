@@ -9,6 +9,8 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `push-scripts.py` | Pushes changed files into Studio when Rojo is down |
 | `venue-fingerprint.luau` | Run in the Edit datamodel; read-only count and hash of `Workspace.Venue` for backup checks |
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
+| `filmstrip.luau` | Run in the Client datamodel during a playtest, MODE `start` / `read` / `stop`: a text trace of one motion beat (camera, avatar tracks, sounds, ScreenGuis, named UI elements) sampled every 0.1 s in a background thread, to read next to `screen_capture` frames. Procedure and measured rates: `docs/testing.md`, "Filmstrips" |
+| `filmstrip-sheet.mjs` | `node scripts/studio/filmstrip-sheet.mjs <frames-dir> <trace.txt> <out.png>`: a PNG contact sheet (at most 12 frames, each labelled with the trace state at its time, and a timeline) from the screenshots and the trace. Node and Chrome only |
 | `overlap-audit.luau` | Run in the Client datamodel during a playtest with a screen open: overlaps, clipped and off-screen elements, text overflow and the style checks (tap size, contrast, default look, fonts, palette, unlabelled buttons) for one screen state. Install snippet in its header |
 | `doors-glass.luau` | Run in the Edit datamodel (MODE `apply`, `check`, `remove`): dresses the saved `Workspace.Venue` with the doorway frames and signs (`DoorwayDress`) and the glass look and trim (`GlassDress`), the same code a rebuild runs with `Config.Venue.DressDoorways` and `DressGlass` on (2026-11-03) |
 | `venue-backup.luau` | Run in the Edit datamodel; exports `Workspace.Venue` as JSON to `backups/`, restores it, fingerprints it |

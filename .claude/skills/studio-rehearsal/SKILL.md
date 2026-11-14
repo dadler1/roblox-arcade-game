@@ -11,8 +11,8 @@ Read the `Testing in Studio` section of `CLAUDE.md` first. The run takes about 4
 
 ## Before
 
-1. `python scripts/studio/studio-lock.py acquire <owner> "studio rehearsal"` (exit 1: someone is in Studio; wait and retry, never override).
-2. `list_roblox_studios` for the `studio_id` (place "The Mog Arcade"). Check Rojo: `tasklist | grep -i rojo`. If Rojo is down, `scripts/studio/push-scripts.py` pushes changed files (see `scripts/studio/README.md`); Daniel clicks Connect again later.
+1. `python scripts/studio/studio-lock.py acquire <owner> --wait 600 "studio rehearsal"` (one blocking call, never a polling loop; never override someone's lock). Record the time you took it.
+2. `list_roblox_studios` for the `studio_id` (place "The Mog Arcade"). Check Rojo: `tasklist | grep -i rojo`. The sync check is not optional (lesson row 2026-11-14): `prepare` compares every Studio script with the repo and stops the run on a difference, and a playtester running other checks first runs `scripts/studio/studio-hashes.luau` and `compare-hashes.py` (expect `0 differ`) and refuses a stale place. If Rojo is down, `scripts/studio/push-scripts.py` pushes changed files (see `scripts/studio/README.md`); Daniel clicks Connect again later.
 3. Start the receiver in the background (Bash `run_in_background`): `python tools/rbxtest/python/report-receiver.py`. Check `curl -s http://127.0.0.1:34891/ping` answers `ok`. It serves the kit and the adapter to Studio and files the reports in `reports/<date>/<run>/` (git-ignored).
 
 ## The phases
@@ -58,6 +58,10 @@ Notes on a failing run:
 - The console audit fails on any error or warning that is not on the allowlist. Add to the allowlist only with a reason (the spec `adapters.spec` insists), never to silence something new.
 - If the run is abandoned half way, still stop play and run `restore`: Config must read `Layout = "current"` again, and `restore` checks the place.
 
+## Motion beats
+
+The rehearsal proves the numbers of a beat (`mog_beats`: every beat within 25 ms of its plan), not what the player sees. For a card that changes an entrance, a camera move, a bounce, a toast or a door, add the filmstrip in its own stretch after the rehearsal (`docs/testing.md`, "Filmstrips"; `scripts/studio/filmstrip.luau` plus `scripts/studio/filmstrip-sheet.mjs`), attach the sheet and the trace to the rehearsal report, and list what the strip suggests but cannot prove under "not tested". The filmstrip never replaces a row of this table, and it needs its own playtest: do not run it between phases.
+
 ## What is simulated
 
 - The cutover happens in the playtest copy (`VenueV2.cutover` through `("cutover")`); nothing is saved.
@@ -67,7 +71,7 @@ Notes on a failing run:
 ## After
 
 1. Write `docs/reviews/<slug>-rehearsal.md` from `reports/<date>/<run>/report.json` using `tools/rbxtest/templates/report.md`: the table (id, result, numbers), the failures with what to do, what was simulated, what was not tested, the run time and the number of tool calls.
-2. Stop the receiver (by PID) and `python scripts/studio/studio-lock.py release <owner>`.
+2. Stop the receiver (by PID), make sure Studio is back in Edit with no device simulator set (`StopSimulationAsync()` if you used it) and `python scripts/studio/studio-lock.py release <owner>`; say in the report when you took and released the lock.
 
 ## Hazards
 
