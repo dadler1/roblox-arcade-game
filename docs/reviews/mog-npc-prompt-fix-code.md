@@ -54,3 +54,18 @@ Lessons applied: 2026-11-13 "an audit proves the interaction, not the prompt"; 2
 | Full `studio-rehearsal` run with `regulars_press` | needs Rojo in sync | same | rehearsal report |
 | Phone tap on 3 devices (phone landscape, portrait, tablet) | not run | same | Studio casual-mog step |
 | Busy-window prompt feedback (Minor 1) | design choice | same | Studio look at a walker 3 s after a match |
+
+## Re-review (pass 1 of 2), fix commit 55a5af9
+
+**Verdict: READY** for the fix diff. `lune run tests/run regulars`: 894 checks, 0 failed (spec 496, scenario 398). Full `scripts/check.sh` not run (told regulars only).
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Minor 1: prompt hidden while busy or held; no nil guard | fixed: prompt always on, text by state ("Aura battle", "In a challenge", "Catching their breath", "In the bracket"); nil guard in `showPrompt`; press in the rest window gets RESTING, bracket and busy keep their notices | RegularService.luau:39-45, 543-557, 982, 1098-1104 |
+| Minor 2: `regulars_prompts` existence-only | fixed: it now requires `promptsUsable == regulars` (on, no hold, reach, words, handler); SKILL row says `regulars_press` is the one that counts | RegularService.luau stats (promptsUsable); rehearsal.luau ~539; SKILL.md row 5c |
+| Minor 3: devPress honesty | fixed: HoldDuration is now checked (`ok` needs text "Aura battle" and hold 0); notes in rehearsal.luau and SKILL say the handler is called directly (no key, tap, pad, line of sight) | RegularService.luau devPress; rehearsal.luau ~760, ~799 |
+| Minor 4: Bob busy scenario passes on TOO_FAR | fixed: asserts `notes[1] == "They're busy right now."` and exactly one note; Cat's rest case asserts the breath notice | regulars.scenario.luau ~300-340 |
+| Minor 4b: no "after an aura change" case | fixed: new scenario settles real aura changes (asserts the total moved), waits 35 s, presses all 24 | regulars.scenario.luau ~335-360 |
+| Major: root cause unconfirmed | open by design (needs live Rojo sync, publish and Daniel's re-test); not counted against this diff. R-0021 stays `built`, not verified | n/a |
+
+**New findings: none.** A visible prompt on a busy, resting or bracketed walker only reaches `challenge`, which refuses on `npc.held`, the new `holdUntil` check, then `startRegular`'s busy, rings and gap checks, so no second challenge can start. The remote route is unchanged (type-checked and throttled `onChallenge`). The `Free` attribute is a display hint only. `devPress`'s 6 s wait is Studio-only behind DevCommands. Outstanding items from the first report stand (live press, full rehearsal run, 4-device tap).
