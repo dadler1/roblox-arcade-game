@@ -29,16 +29,21 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local AuraRules = require(Shared.AuraRules)
+local Catalog = require(Shared.Catalog)
+local ClashLayout = require(Shared.ClashLayout)
+local ClashScript = require(Shared.ClashScript)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local MogPedestals = require(Shared.MogPedestals)
 local MogScript = require(Shared.MogScript)
 local Net = require(Shared.Net)
 local CameraDirector = require(script.Parent.CameraDirector)
+local ClashMeter = require(script.Parent.ClashMeter)
 local MogSigns = require(script.Parent.MogSigns)
 local MogStage = require(script.Parent.MogStage)
 local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
+local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
 
 local MogCutscene = {}
@@ -46,6 +51,11 @@ local MogCutscene = {}
 -- When each shot started on this client against the time the server planned it (the stopwatch log for
 -- the MC4 timing check). Two clients' logs for the same beat should differ by well under 0.2 s.
 MogCutscene.beatLog = {} :: { { beat: string, at: number, planned: number } }
+
+-- The presentation of worn gear a Timing Clash plays (ClashShowcase entries, planned by ClashScript): each one is logged here when it
+-- is due, and handed to `MogCutscene.showcaseHandler` if one is set (the world effects of R-0043 P7 plug in there; none exists yet).
+MogCutscene.showcaseLog = {} :: { { beat: string, seat: number, slot: string, effect: string, at: number } }
+MogCutscene.showcaseHandler = nil :: ((any, any) -> ())?
 
 local player = Players.LocalPlayer
 local run: any = nil
@@ -379,6 +389,18 @@ execute = function(r: any, a: any)
 	elseif kind == "pip" then
 		r.signs:setPips(a.seat, a.wins, true)
 		Sfx.play(if a.seat == r.seat then "Point" else "Collect", 0.5, 1)
+	elseif kind == "clashPhase" then
+		if r.meter and a.phase == "waiting" then
+			r.meter:setWaiting()
+		end
+	elseif kind == "showcase" then
+		table.insert(MogCutscene.showcaseLog, { beat = a.beat, seat = a.seat, slot = a.slot, effect = a.entry.effect, at = serverNow() })
+		if #MogCutscene.showcaseLog > 60 then
+			table.remove(MogCutscene.showcaseLog, 1)
+		end
+		if MogCutscene.showcaseHandler then
+			MogCutscene.showcaseHandler(r, a)
+		end
 	end
 end
 
@@ -450,6 +472,66 @@ local function buildHud(r: any, canReport: boolean, openReport: (number) -> ())
 	r.hud = { gui = gui, skip = skip, report = report, leave = leave }
 end
 
+-- The gear a seat wears, as the showcase table reads it: { Hat = { id, rarity }, Back = ..., Pet = ... }. Only the local player's own
+-- profile is known to this client, so only the local seat has gear (the opponent's entrance plays when the server says what they wear).
+local function wornGear(r: any): { [number]: any }
+	local worn = {}
+	local profile = State.profile
+	if profile and profile.equipped then
+		local look = {}
+		local owned = ClashLayout.ownedWorn(profile.equipped, profile.inventory)
+		for _, slot in { "Hat", "Back", "Pet" } do
+			local id = owned[slot]
+			local item = id and Catalog.get(id)
+			if item and item.rarity then
+				look[slot] = { id = id, rarity = item.rarity }
+			end
+		end
+		worn[r.seat] = look
+	end
+	return worn
+end
+
+-- The saved emote of a mog slot as { id, rarity }, or nil (the free default plays no extra effect).
+local function emoteIn(slot: string): any
+	local id = State.profile and State.profile.mogSlots and State.profile.mogSlots[slot]
+	local item = id and Catalog.get(id)
+	if item and item.rarity then
+		return { id = id, rarity = item.rarity }
+	end
+	return nil
+end
+
+-- Round-win flourish slots: the winner's n-th round win plays slot n (Flex, Disrespect, Goofy); the finisher is the Signature.
+local ROUND_SLOTS = { "Aura", "Disrespect", "Goofy" }
+
+-- The HUD of a Timing Clash: the overlay (ClashMeter) owns Leave, Report, Skip, the score pill and the meter block.
+local function buildClashHud(r: any, msg: any, openReport: (number) -> ())
+	local comfort = MogScript.comfort(CameraDirector.getMode(), CameraDirector.reducedMotion())
+	local meter = ClashMeter.new({
+		serverNow = serverNow,
+		seat = msg.seat,
+		names = {},
+		canReport = msg.canReport == true,
+		tweens = comfort.tweens,
+		onLeave = function()
+			MogCutscene.leave()
+		end,
+		onReport = function()
+			openReport(r.oppId)
+		end,
+		onSkip = function()
+			skipPressed(r)
+		end,
+		widen = ClashLayout.wornWiden(State.profile and State.profile.equipped, State.profile and State.profile.inventory),
+		wornSet = function()
+			return ClashLayout.wornSetId(State.profile and State.profile.equipped, State.profile and State.profile.inventory) ~= nil
+		end,
+	})
+	r.meter = meter
+	r.hud = { gui = meter.gui, skip = meter.e.skip, report = meter.e.report, leave = meter.e.leave, meter = meter }
+end
+
 -- Drops what belongs to one match (a rematch starts another one on the same pad without ending the session).
 local function resetMatch(r: any)
 	for _, t in r.timers do
@@ -478,6 +560,9 @@ local function resetMatch(r: any)
 	if r.hud then
 		r.hud.skip.Visible = false
 	end
+	if r.meter then
+		r.meter:resetMatch()
+	end
 	r.contexts = {}
 end
 
@@ -500,6 +585,7 @@ local function initMatch(r: any, msg: any)
 	r.canRematch = false
 	r.rematchTakes = nil
 	r.contexts = {}
+	r.clash = msg.mode == "clash"
 
 	r.stageFolder = Instance.new("Folder")
 	r.stageFolder.Name = "MogStageLocal"
@@ -517,17 +603,27 @@ local function initMatch(r: any, msg: any)
 	local pedestalFolder = Instance.new("Folder")
 	pedestalFolder.Name = "Pedestals"
 	pedestalFolder.Parent = r.stageFolder
-	r.stage = MogStage.new({
-		folder = pedestalFolder,
-		tweens = r.comfort.tweens,
-		serverNow = serverNow,
-		onAction = function(action)
-			onStageAction(r, action)
-		end,
-	})
+	if not r.clash then
+		-- a clash has no pedestals: the meter replaces them
+		r.stage = MogStage.new({
+			folder = pedestalFolder,
+			tweens = r.comfort.tweens,
+			serverNow = serverNow,
+			onAction = function(action)
+				onStageAction(r, action)
+			end,
+		})
+	end
 	-- The session starts now (controls locked, watchdog running); the shots queue behind it.
 	CameraDirector.open()
-	local plan = MogScript.startPlan(msg)
+	local plan
+	if r.clash then
+		r.meter.deps.seat = r.seat
+		r.meter:setIntro()
+		plan = ClashScript.startPlan(msg, wornGear(r))
+	else
+		plan = MogScript.startPlan(msg)
+	end
 	r.setId = plan.set
 	schedule(r, plan.actions)
 	CameraDirector.touch(math.max(0, (msg.firstReadAt or serverNow()) - serverNow()))
@@ -547,6 +643,24 @@ function MogCutscene.start(msg: any, deps: { toast: ((string, number?) -> ())?, 
 	local r = run
 	if r then
 		resetMatch(r)
+		if (msg.mode == "clash") ~= (r.meter ~= nil) then
+			-- the flag changed between two matches of one session: swap the HUD
+			if r.hud then
+				pcall(function()
+					if r.hud.meter then
+						r.hud.meter:destroy()
+					else
+						r.hud.gui:Destroy()
+					end
+				end)
+			end
+			r.meter = nil
+			if msg.mode == "clash" then
+				buildClashHud(r, msg, deps.openReport)
+			else
+				buildHud(r, msg.canReport == true, deps.openReport)
+			end
+		end
 		initMatch(r, msg)
 		return
 	end
@@ -562,7 +676,11 @@ function MogCutscene.start(msg: any, deps: { toast: ((string, number?) -> ())?, 
 	r.oppId = msg.opponent.id
 	hideGuis(r)
 	Sprint.setSuspended(true) -- movement is locked, so the Sprint button would only be clutter
-	buildHud(r, msg.canReport == true, deps.openReport)
+	if msg.mode == "clash" then
+		buildClashHud(r, msg, deps.openReport)
+	else
+		buildHud(r, msg.canReport == true, deps.openReport)
+	end
 	initMatch(r, msg)
 end
 
@@ -576,6 +694,59 @@ local function touchFor(msg: any)
 	CameraDirector.touch(math.max(0, expected))
 end
 
+-- The messages of a Timing Clash: the overlay takes the round, the locks, the result and the aura line; the plan takes the camera,
+-- the poses and the presentation of worn gear.
+function MogCutscene.handleClash(r: any, msg: any)
+	local kind = msg.kind
+	local meter = r.meter
+	if kind == "round" then
+		meter:onRound(msg)
+		schedule(r, ClashScript.roundPlan(msg))
+	elseif kind == "stopped" then
+		meter:onStopped(msg)
+	elseif kind == "opponentStopped" then
+		meter:onOpponentStopped(msg)
+	elseif kind == "roundResult" then
+		meter:onRoundResult(msg)
+		local gear = wornGear(r)
+		local emotes = { finisher = emoteIn("Signature") }
+		-- the winner's n-th round win plays flourish n (the local player's own saved emote)
+		if msg.winnerSeat == r.seat then
+			emotes.round = emoteIn(ROUND_SLOTS[math.clamp(msg.wins[r.seat] or 1, 1, #ROUND_SLOTS)])
+		end
+		if msg.matchOver then
+			r.endingPlanned = true
+			local winnerSeat = MogScript.matchWinnerSeat(msg.wins)
+			meter:scheduleMatch(msg.winnerAt, winnerSeat, winnerSeat == nil, nil)
+		end
+		schedule(r, ClashScript.resultPlan(msg, { mySeat = r.seat, names = r.names, worn = gear, emotes = emotes }))
+	elseif kind == "over" then
+		r.canRematch = msg.canRematch == true
+		if not r.endingPlanned then
+			-- the mog ended without a deciding round (the other player left)
+			cancelGroups(r, { "intro", "pick1", "round", "read" })
+			r.signs:clearPlaques()
+			r.skipOpen = false
+			r.hud.skip.Visible = false
+			meter:scheduleMatch(msg.winnerAt, msg.winnerSeat, msg.drawn == true, msg.canRematch == true)
+		end
+		meter:setCanRematch(r.canRematch)
+		schedule(r, ClashScript.overPlan(msg, { mySeat = r.seat, names = r.names, endingPlanned = r.endingPlanned }))
+		r.endingPlanned = true
+	elseif kind == "aura" then
+		meter:onAura(msg)
+	elseif kind == "opponentRematch" then
+		if msg.yes and r.deps.toast then
+			r.deps.toast(MogScript.shortName(r.names[3 - r.seat]) .. " wants a rematch", 2)
+		end
+	elseif kind == "skipped" then
+		if msg.phase == "intro" then
+			cancelGroups(r, { "intro", "pick1" })
+			schedule(r, ClashScript.skipIntroPlan(msg))
+		end
+	end
+end
+
 function MogCutscene.handle(msg: any)
 	local r = run
 	if not r then
@@ -587,6 +758,11 @@ function MogCutscene.handle(msg: any)
 		return
 	elseif kind == "closed" then
 		MogCutscene.finish(msg.reason or "closed")
+		return
+	end
+	if r.clash then
+		MogCutscene.handleClash(r, msg)
+		touchFor(msg)
 		return
 	end
 	if kind == "read" then
@@ -676,7 +852,11 @@ function MogCutscene.finish(reason: string)
 	pcall(Sprint.setSuspended, false)
 	if r.hud then
 		pcall(function()
-			r.hud.gui:Destroy()
+			if r.hud.meter then
+				r.hud.meter:destroy()
+			else
+				r.hud.gui:Destroy()
+			end
 		end)
 	end
 	for gui, enabled in r.hidden do

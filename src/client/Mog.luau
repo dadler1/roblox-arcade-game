@@ -21,7 +21,9 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local AuraRules = require(Shared.AuraRules)
+local ClashLayout = require(Shared.ClashLayout)
 local CloseLayout = require(Shared.CloseLayout)
+local CosmeticSets = require(Shared.CosmeticSets)
 local CameraModeCopy = require(Shared.CameraModeCopy)
 local ListSnap = require(Shared.ListSnap)
 local Config = require(Shared.Config)
@@ -82,9 +84,16 @@ local CUTSCENE_KINDS = {
 	opponentSkip = true,
 	opponentRematch = true,
 	rematchTake = true,
+	-- the Timing Clash's messages (Config.AuraClash.Enabled)
+	round = true,
+	stopped = true,
+	opponentStopped = true,
+	roundResult = true,
 }
 
 local SLOT_LABELS = { Aura = "Flex", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }
+-- With the Timing Clash the four slots are the round-win flourishes and the match finisher (ClashShowcase).
+local CLASH_SLOT_LABELS = { Aura = "Round 1 win", Disrespect = "Round 2 win", Goofy = "Round 3 win", Signature = "Finisher" }
 
 -- On a wide, short screen (a phone in landscape) the bottom corners belong to
 -- the thumbstick and the jump button, so the bottom panels stay in the middle.
@@ -211,6 +220,31 @@ local function stakeLine(frame: Frame, text: string, y: number)
 	})
 end
 
+local BONUS_HEIGHT = 28 -- one 16 px line of the set bonus disclosure and its gap
+
+-- The set bonus line, only while the Timing Clash is on (it is the only battle that pays the bonus). Shown before a battle: on both
+-- challenge cards and in the Aura Battles menu; the result shows it again (ClashMeter).
+local function bonusDisclosure(): string?
+	if Config.AuraClash.Enabled ~= true then
+		return nil
+	end
+	return ClashLayout.setBonusLine()
+end
+
+local function bonusLabel(frame: Frame, line: string, y: number)
+	UI.label({
+		Name = "SetBonus",
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.new(1, 0, 0, 20),
+		Text = line,
+		Font = UI.BodyFont,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 16,
+		MinTextSize = 16,
+		Parent = frame,
+	})
+end
+
 local function showIncoming(msg: any)
 	Mog.closeMenu() -- a challenge card never lies over the open menu
 	local warp = Config.MogCutscene.WarpEnabled
@@ -220,7 +254,13 @@ local function showIncoming(msg: any)
 		Net.event("MogRespond"):FireServer(msg.from, false)
 		clearCard()
 	end
-	local frame = makeCard(msg.name .. " wants an aura battle", "", (if warp then 168 else 136) + (if stake then STAKE_HEIGHT else 0), decline)
+	local bonusLine = bonusDisclosure()
+	local frame = makeCard(
+		msg.name .. " wants an aura battle",
+		"",
+		(if warp then 168 else 136) + (if stake then STAKE_HEIGHT else 0) + (if bonusLine then BONUS_HEIGHT else 0),
+		decline
+	)
 	local line = frame:FindFirstChild("Line") :: TextLabel
 	countdown(line, msg.seconds, "Answer in %ds")
 	if warp then
@@ -239,6 +279,9 @@ local function showIncoming(msg: any)
 	end
 	if stake then
 		stakeLine(frame, stake, if warp then 102 else 70)
+	end
+	if bonusLine then
+		bonusLabel(frame, bonusLine, (if warp then 102 else 70) + (if stake then STAKE_HEIGHT else 0))
 	end
 	buttonRow(frame, {
 		{
@@ -264,10 +307,14 @@ local function showOutgoing(msg: any)
 		Net.event("MogLeave"):FireServer()
 		clearCard()
 	end
-	local frame = makeCard("Waiting for " .. msg.name, "", 136 + (if stake then STAKE_HEIGHT else 0), cancel)
+	local bonusLine = bonusDisclosure()
+	local frame = makeCard("Waiting for " .. msg.name, "", 136 + (if stake then STAKE_HEIGHT else 0) + (if bonusLine then BONUS_HEIGHT else 0), cancel)
 	countdown(frame:FindFirstChild("Line") :: TextLabel, msg.seconds, "%ds")
 	if stake then
 		stakeLine(frame, stake, 70)
+	end
+	if bonusLine then
+		bonusLabel(frame, bonusLine, 70 + (if stake then STAKE_HEIGHT else 0))
 	end
 	buttonRow(frame, {
 		{
@@ -856,6 +903,21 @@ buildMenu = function()
 			Parent = list,
 		})
 	end
+	local bonusText = bonusDisclosure()
+	if bonusText then
+		-- before any Challenge button: the worn set bonus and that it is never taken (policy PA-3 footnote)
+		UI.label({
+			Size = UDim2.new(1, 0, 0, 24),
+			Text = bonusText,
+			Font = UI.BodyFont,
+			TextWrapped = true,
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 16,
+			MinTextSize = 16,
+			LayoutOrder = 9,
+			Parent = list,
+		})
+	end
 	local others = 0
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
@@ -896,10 +958,11 @@ buildMenu = function()
 	end
 
 	-- The emote played for each move. Tap to cycle through the ones you own.
-	section(list, "Your moves", 100)
+	local clashOn = Config.AuraClash.Enabled == true
+	section(list, if clashOn then "Battle gear" else "Your moves", 100)
 	UI.label({
 		Size = UDim2.new(1, 0, 0, 40),
-		Text = "Emotes only change how a move looks, never who wins.",
+		Text = if clashOn then "Gear only changes how a stop looks, never who wins." else "Emotes only change how a move looks, never who wins.",
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		TextColor3 = UI.Colors.Muted,
@@ -911,7 +974,7 @@ buildMenu = function()
 		local r = row(list, 110 + i)
 		UI.label({
 			Size = UDim2.new(0.38, 0, 1, 0),
-			Text = SLOT_LABELS[slot],
+			Text = (if clashOn then CLASH_SLOT_LABELS else SLOT_LABELS)[slot],
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 20,
 			Parent = r,
@@ -941,6 +1004,44 @@ buildMenu = function()
 				Net.event("MogSlot"):FireServer(slot, nextId)
 			end,
 		})
+	end
+
+	-- Sets (the Timing Clash only): how many of each set's Hat, Back item and Pet are worn, and the bonus a full set earns. The
+	-- disclosure line is here too, next to the thing it is about.
+	if clashOn then
+		section(list, "Sets", 200)
+		UI.label({
+			Size = UDim2.new(1, 0, 0, 44),
+			Text = ClashLayout.Copy.SetBonusHow .. " " .. ClashLayout.setBonusLine(),
+			Font = UI.BodyFont,
+			TextWrapped = true,
+			TextColor3 = UI.Colors.Muted,
+			MaxTextSize = 16,
+			MinTextSize = 16,
+			LayoutOrder = 201,
+			Parent = list,
+		})
+		for i, set in CosmeticSets.List do
+			local worn = ClashLayout.setProgress(set.id, State.profile.equipped, State.profile.inventory)
+			local r = row(list, 210 + i)
+			UI.label({
+				Size = UDim2.new(0.6, 0, 1, 0),
+				Text = set.name,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MaxTextSize = 20,
+				Parent = r,
+			})
+			UI.label({
+				Size = UDim2.new(0.4, 0, 1, 0),
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Text = if worn >= 3 then ("Worn +%d%%"):format(ClashLayout.setBonusPercent()) else ClashLayout.Copy.SetProgress:format(worn),
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = if worn >= 3 then UI.Colors.Accent else UI.Colors.Muted,
+				MaxTextSize = 20,
+				Parent = r,
+			})
+		end
 	end
 end
 
@@ -985,6 +1086,9 @@ function Mog.start(toastFn: (string, number?) -> ())
 		local kind = msg.kind
 		if kind == "aura" or kind == "auraTick" then
 			AuraChip.onMessage(msg) -- the chip, the +N pulse and the aura toasts (client/AuraChip)
+			if kind == "aura" and MogCutscene.isActive() then
+				MogCutscene.handle(msg) -- a Timing Clash's result shows what the battle earned, the set bonus too
+			end
 		elseif kind == "devShot" then
 			-- Studio's dev command: play a camera shot, beat or whole set over the pad.
 			CameraDirector.playDev(msg)
@@ -1007,7 +1111,7 @@ function Mog.start(toastFn: (string, number?) -> ())
 			end
 			Mog.closeMenu()
 			clearCard()
-			if msg.tournament and Config.MogCutscene.LegacyPanelForStage then
+			if msg.tournament and Config.MogCutscene.LegacyPanelForStage and msg.mode ~= "clash" then
 				showPanel(msg)
 			else
 				clearPanel()

@@ -52,6 +52,11 @@ DrawnIcons.Kinds = {
 	"pretzel",
 	"cup",
 	"swap",
+	"lock",
+	"stop",
+	"diamond",
+	"disc",
+	"leave",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -266,6 +271,31 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		bar("BottomShaft", 10.5, 14, 14, 2.8)
 		bar("BottomHeadA", 5.1, 11.9, 6, 2.8, -45)
 		bar("BottomHeadB", 5.1, 16.1, 6, 2.8, 45)
+	elseif kind == "lock" then
+		-- a padlock: a shackle ring over a solid body with a keyhole in the accent colour
+		local accent = style and style.accent or color
+		ring("Shackle", 10, 7.4, 8.6, 2.6)
+		bar("Body", 10, 13.6, 13, 9.6, 0, true)
+		bar("Keyhole", 10, 13.6, 2.4, 4, 0, true, accent)
+	elseif kind == "stop" then
+		-- a stop sign: a regular octagon (four bars through the middle, turned 0, 45, 90 and 135 degrees) with a bar across it
+		local accent = style and style.accent or color
+		for i, angle in { 0, 45, 90, 135 } do
+			bar("Side" .. i, 10, 10, 18, 6.6, angle, false)
+		end
+		bar("Bar", 10, 10, 10, 3.2, 0, true, accent)
+	elseif kind == "diamond" then
+		-- a diamond (a square turned 45 degrees): the "you" marker of the clash plates
+		bar("Diamond", 10, 10, 12.7, 12.7, 45, false)
+	elseif kind == "disc" then
+		-- a solid disc: the "them" marker of the clash plates
+		bar("Disc", 10, 10, 17, 17, 0, true)
+	elseif kind == "leave" then
+		-- a door with an arrow going out of it
+		bar("Door", 6, 10, 8, 15, 0, false)
+		bar("Shaft", 13.6, 10, 9, 2.8)
+		bar("HeadUp", 16.4, 7.7, 5, 2.8, 45)
+		bar("HeadDown", 16.4, 12.3, 5, 2.8, -45)
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)
 		ring("Dial", 10, 11, 16, 2.2)

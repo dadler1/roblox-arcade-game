@@ -1532,6 +1532,40 @@ Config.AuraClash = {
 		FinisherSeconds = Config.MogCutscene.WinnerSeconds, -- the match finisher before the cannon
 		SweepDriftDistance = 1.6, -- studs the sweep camera rises over the stop window (about half a stud a second; height only, so the two-shot fit never changes)
 	},
+	-- The set bonus is shown to the player before a battle (the Aura Battles menu and the challenge cards) and in the match
+	-- result (ClashLayout.setBonusLine, R-0043 P6, policy PA-3 footnote). `Enabled` may be true only while this is true: a spec
+	-- scans the client for the line, so the bonus can never pay unseen (P5 hand-off, Backlog card "R-0043 P5 follow-ups").
+	DisclosureShown = true,
+	-- The battle overlay (ClashLayout, ClashMeter; docs/ui/aura-timing-clash-overlay.md). Design pixels: a tablet draws the overlay
+	-- at TabletScale, so a tablet pixel is that much bigger. Compact is the short screen (a phone held sideways), Roomy the rest.
+	UI = {
+		BlockWidth = 380, -- the meter block, centred; on a narrow screen it is the width less the side margins
+		SideMargin = 12,
+		Margin = 8, -- the block's distance from the bottom, and the top row's from the top
+		TopRow = 8,
+		StackedScoreRow = 60, -- a narrow screen puts the round pill on its own row under Leave and Report
+		StackWidth = 560, -- narrower than this (design px) stacks the top row
+		TabletMinSide = 600, -- a screen whose short side is at least this is a tablet: the overlay draws at TabletScale
+		TabletScale = 1.25,
+		Compact = { stop = 44, track = 22, bulb = 8, lamp = 24 },
+		Roomy = { stop = 56, track = 28, bulb = 10, lamp = 32 },
+		ClockGap = 4, -- clock bulbs to the track
+		StopGap = 8, -- the meter group to Stop
+		LampGap = 4, -- a lock lamp to the track's end
+		NeedleWidth = 10,
+		TrackPad = 8, -- the room at the track's ends: the needle never touches the ring
+		Bulbs = 20, -- the clock; lit = ceil(Bulbs x seconds left / the stop window), the last HotBulbs Coral
+		HotBulbs = 5,
+		ReadyLamps = 3, -- the start lamps of the ready state, lit one by one over GetReadySeconds
+		SideButton = Vector2.new(112, 44), -- Leave, Report and Skip
+		RibbonH = 44,
+		RibbonGap = 12, -- a ribbon's distance above the block
+		PerfectRibbonWidth = 200,
+		VerdictRibbonWidth = 240,
+		MaxBlockShare = 0.25, -- the block and its margin take at most this share of the view height on a phone held sideways
+		PlateSeconds = 0.25, -- result plates and ribbons pop in (Full mode; Calm and reduced motion cut)
+		LockedDim = 0.35, -- the clock and the track dim this much once you have locked
+	},
 }
 
 -- Private aura rings (docs/cards/aura-private-arena.md, src/shared/AuraRoomPlan, src/server/AuraRooms): a casual aura

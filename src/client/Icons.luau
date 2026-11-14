@@ -8,6 +8,13 @@
 -- as a white PNG, upload it to the group, and paste its rbxassetid here.
 
 return {
+	-- The Timing Clash overlay (R-0043 P6): drawn in code, no emoji.
+	stopSign = { drawn = "stop", color = "Text" },
+	padlock = { drawn = "lock", color = "Text" },
+	exitDoor = { drawn = "leave", color = "Text" },
+	reportFlag = { drawn = "flag", color = "Text" },
+	plateYou = { drawn = "diamond", color = "Cyan" },
+	plateThem = { drawn = "disc", color = "Pink" },
 	ticket = { drawn = "ticket", color = "Accent" }, -- drawn in code (DrawnIcons), tinted by UI.icon: no emoji, no text glyph
 	gift = { glyph = "🎁", id = nil },
 	check = { drawn = "tick", color = "Good" },
