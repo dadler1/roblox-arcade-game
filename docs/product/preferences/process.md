@@ -13,6 +13,7 @@ How Daniel wants work run: approvals, tokens, tasks for him, Studio, git. Read a
 - **Close-out:** every outstanding item becomes its own Backlog card before a session ends; Daniel's own tasks are `Daniel: <task>` cards with numbered steps and a "Done when" line in the first comment. Trello writes happen only under that rule or when Daniel asks.
 - **UI mockups pass a judge before Daniel sees them (2026-11-04).** The PO builds a rubric from his feedback (`docs/product/arcade-retro-rubric.md` for the arcade), an independent Haiku subagent scores every game 1 to 10 on every line, and design repeats until every line is 8 or more. The PO also renders every frame itself first. Daniel then reviews.
 - **Done means verified.** A requirement is `verified` only when the verifier lane attaches evidence; "a session said so" is `built`.
+- **A live bug starts with a sync check (2026-11-14, R-0021).** The published place can lag git: the 'E does nothing' report came from a place running an older MogService while every test on git passed. Before any investigation or verification of a live or playtester-reported bug, run `scripts/studio/studio-hashes.luau` (Edit datamodel) and `python scripts/studio/compare-hashes.py <file>` and expect `0 differ`; if Studio differs, sync with Rojo (Disconnect, Connect, Accept) and publish before anything else. Tell Daniel the place needs a Rojo accept and a publish after every build phase he wants live.
 
 ## Rules Daniel has stated (with dates)
 
