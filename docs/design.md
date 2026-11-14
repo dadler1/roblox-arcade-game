@@ -60,7 +60,7 @@ Daniel's playtest found the venue sparse: most attractions are decoration only. 
 - **First minute (S1 + ONB1, 2026-11-01):** one hint line, beam and arrow. Stage "cabinet" (new player, no match yet) shows the pitch for its first 6 seconds on screen, then points at the nearest free solo cabinet. After the first finished match, stage "arena" points at a tutorial regular (Pixel Pete, whose tell is the line) and gives up after 120 seconds on screen. The arena stage is offered in one session only (`onboarding.seen.ArenaOffered`), the x skips it, and a first mog (`FirstMogFinished`, the last onboarding funnel step) or any prize in the inventory ends it. Never forced, never paid, never against a real player. Values in `Config.FirstSteps`.
 - **Superseded review cards:** C2 → E1–E4, C3 → G1–G4, B5 → X1 (personal bests) and X2 (daily goals). B1–B4 are unchanged, except that S1 (first-session cue, 2026-10-31) replaces B2 and its "point them at the wheel" step moves to B3. X2 was re-specced on 2026-11-01 around return days, and its old "paid above 0" rule is replaced by "finished matches, losses included".
 
-## Games (10)
+## Games (11)
 All payouts are in `Config.Payouts`, and each game's tuning is in its own `Config.<Game>` table. Rules shown to players are in `src/client/HowToPlay.luau`.
 
 | Game | Players | Summary |
@@ -75,6 +75,7 @@ All payouts are in `Config.Payouts`, and each game's tuning is in its own `Confi
 | Basket Toss | 1 | Aim, hold to charge, release. 2 or 3 point spots, a "fire" streak, and a hoop that sways and wind later in the round. |
 | Run and Escape | 1 | An auto-running side-scroller set at closing time. Jump gaps, blast bots and collect tokens. |
 | Mountain Racers | 1–4 | A downhill race where you only steer. Tickets by finishing place. A solo practice run pays a little, up to a daily cap. |
+| Fizz Float | 1 | Original launch-and-float arcade cabinet: 3 launches, about a minute, replayed on the server from a seed. A bank of 3 on the Sports Court west wall north of Door B, with a bank sign and score boards. Decided 2026-11-13, R-0027, not built. It ships with scores and boards only; its ticket payout joins the progression system (R-0048). |
 
 ## Economy rules (decided 2026-10-30: fair-first)
 The original doc made ticket earning slow on purpose, so that Robux packs and boosts would feel worthwhile. **That rule is replaced.**
@@ -232,7 +233,7 @@ Products are granted only through `ProcessReceipt`, which removes duplicate rece
 - **Purpose:** replace the economy simulator's guesses (match lengths, scores, win rates, play mixes) with real numbers before B1. The data must never be used to target spending at young players.
 
 ## Legal and IP
-Every game uses public-domain rules or generic mechanics with original names and art. Avoid "Connect Four", "Pong" and close variants, "Breakout", "Brick Breaker", "Block Blast" and "Fable". Check the final names on Roblox and the app stores before launch.
+Every game uses public-domain rules or generic mechanics with original names and art. Avoid "Connect Four", "Pong" and close variants, "Breakout", "Brick Breaker", "Block Blast" and "Fable". Also avoid the name of the pitched slingshot minigame (it stays in the Trello card only; the original game is Fizz Float, decided 2026-11-13, R-0027). Check the final names on Roblox and the app stores before launch.
 
 ## Open questions
 - [x] Launch cosmetic catalog: how many items per kind and rarity, and the visual language for each rarity. *Decided 2026-10-30:* 40 items in the ticket pool (16/12/8/4), with 30 as the minimum to launch. A 12-item Season 1. The rarity look is the `cosmetic-catalog` table. See Cosmetics.
