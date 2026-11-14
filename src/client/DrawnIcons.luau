@@ -283,7 +283,7 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		for i, angle in { 0, 45, 90, 135 } do
 			bar("Side" .. i, 10, 10, 18, 6.6, angle, false)
 		end
-		bar("Bar", 10, 10, 10, 3.2, 0, true, accent)
+		bar("Bar", 10, 10, 11, 4.2, 0, true, accent)
 	elseif kind == "diamond" then
 		-- a diamond (a square turned 45 degrees): the "you" marker of the clash plates
 		bar("Diamond", 10, 10, 12.7, 12.7, 45, false)

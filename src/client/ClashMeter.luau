@@ -266,6 +266,12 @@ function ClashMeter:_build()
 	e.waitFace = face("StopWait", "secondary", COPY.Stop, "padlock", nil)
 	e.waitFace.Active = false
 	e.goFace = face("Stop", "primary", COPY.Stop, "stopSign", nil)
+	-- the sign's bar in the button's own colour, so the octagon reads as a stop sign and not as a dot
+	local stopIcon = e.goFace:FindFirstChild("Icon")
+	local stopBar = stopIcon and stopIcon:FindFirstChild("Bar")
+	if stopBar then
+		stopBar.BackgroundColor3 = CORAL
+	end
 	e.lockedFace = face("Locked", "secondary", COPY.Locked, "check", GREEN)
 	e.lockedFace.Active = false
 	e.goFace.InputBegan:Connect(function(input)
@@ -290,11 +296,13 @@ function ClashMeter:_build()
 		})
 		local mark = drawn(p, icon, 26, color, "Mark")
 		mark.LayoutOrder = 1
-		local label = text(p, "Number", { Size = UDim2.fromOffset(110, 30), Text = "0", MaxTextSize = 26, LayoutOrder = 2 })
+		local label = text(p, "Number", { Size = UDim2.fromOffset(58, 30), Text = "0", MaxTextSize = 26, LayoutOrder = 2 })
+		-- "off": the number is how far from the middle the stop was, so the lower one wins (shown beside every number, 16 px)
+		local unit = text(p, "Unit", { Size = UDim2.fromOffset(34, 22), Text = COPY.Off, MaxTextSize = 16, LayoutOrder = 3 })
 		local star = drawn(p, "star", 24, K.Ink, "Winner") -- dark on the gold winner face
-		star.LayoutOrder = 3
+		star.LayoutOrder = 4
 		star.Visible = false
-		return { frame = p, stroke = stroke, mark = mark, label = label, star = star, list = list }
+		return { frame = p, stroke = stroke, mark = mark, label = label, unit = unit, star = star, list = list }
 	end
 	e.plateYou = plate("PlateYou", "diamond", CYAN)
 	e.plateOpp = plate("PlateOpp", "disc", MAGENTA)
@@ -383,16 +391,22 @@ function ClashMeter:_build()
 	e.verdict = ribbon("VerdictRibbon")
 	e.verdict.left.Visible = false -- the verdict wears a trophy or a shield, not a star
 	e.verdict.right.Visible = false
-	e.setLine = text(root, "SetBonusLine", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromOffset(380, 22),
+	-- the disclosure sits on a dark chip so it reads on any scene
+	e.setLine = frame(
+		root,
+		"SetBonusLine",
+		{ AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(380, 28), BackgroundColor3 = K.Ink, BackgroundTransparency = 0.12, Visible = false }
+	)
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = e.setLine })
+	make("UIStroke", { Color = GOLD, Thickness = 2, Parent = e.setLine })
+	e.setLineText = text(e.setLine, "Text", {
+		Size = UDim2.new(1, -16, 1, 0),
+		Position = UDim2.fromOffset(8, 0),
 		Text = ClashLayout.setBonusLine(),
 		Font = UI.BodyFont,
 		TextColor3 = K.Text,
 		MaxTextSize = 16,
-		Visible = false,
 	})
-	e.setLine.Outline.Thickness = 2
 end
 
 -- The icon of a chunky button sits at the left end of the icon-and-words group. UI.chunkyButton places it from the button's
@@ -512,8 +526,9 @@ function ClashMeter:layout()
 	e.verdict.frame.AnchorPoint = Vector2.new(0.5, 0)
 	e.verdict.frame.Size = UDim2.fromOffset(vw, m.ribbonH)
 	e.verdict.frame.Position = UDim2.fromOffset(m.W / 2, m.ribbonY)
-	e.setLine.Position = UDim2.fromOffset(m.W / 2, m.ribbonY - 24)
-	e.setLine.Size = UDim2.fromOffset(math.min(m.BW, m.W - 24), 22)
+	-- above the ribbon with room for its tilt (it is turned 3 degrees, so a corner lifts about 6 px)
+	e.setLine.Position = UDim2.fromOffset(m.W / 2, m.ribbonY - 14 - 28)
+	e.setLine.Size = UDim2.fromOffset(math.min(m.BW, m.W - 24), 28)
 	self:render()
 end
 
@@ -562,9 +577,10 @@ function ClashMeter:render()
 		sock.star.Visible = on
 		sock.sock.BackgroundColor3 = if on then K.PanelLight else K.Ink
 	end
-	e.round.Text = COPY.Round:format(s.round or 1)
+	-- once the match is over the pill says Final (it would still read the last round number), and the speed chevrons go
+	e.round.Text = if finished then COPY.Final else COPY.Round:format(s.round or 1)
 	for i, chev in e.chevs do
-		UI.fadeIcon(chev, if i <= math.min(s.speedIndex or 1, 3) then 0 else 0.75)
+		UI.fadeIcon(chev, if finished then 1 elseif i <= math.min(s.speedIndex or 1, 3) then 0 else 0.75)
 	end
 
 	-- the clock and the meter group: hidden when the match is finished (the aura strip takes its place)
@@ -616,6 +632,7 @@ function ClashMeter:render()
 		for _, pair in { { e.plateYou, s.plates.you }, { e.plateOpp, s.plates.opp } } do
 			local p, d = pair[1], pair[2]
 			p.label.Text = d.text
+			p.unit.Visible = not d.missed
 			p.frame.BackgroundColor3 = if d.win then GOLD else K.Secondary
 			p.label.TextColor3 = K.White
 			p.star.Visible = d.win == true
@@ -683,6 +700,10 @@ function ClashMeter:resetMatch()
 	if self.matchThread then
 		pcall(task.cancel, self.matchThread)
 		self.matchThread = nil
+	end
+	if self.resultThread then
+		pcall(task.cancel, self.resultThread)
+		self.resultThread = nil
 	end
 	self.aura = nil
 	self.s = { phase = "intro", round = 1, speedIndex = 1, wins = { 0, 0 }, roundsToWin = Config.AuraClash.RoundsToWin }
@@ -781,7 +802,7 @@ function ClashMeter:onRoundResult(msg: any)
 	if self.deps.preview or delay <= 0 then
 		show()
 	else
-		task.delay(delay, show)
+		self.resultThread = task.delay(delay, show)
 	end
 end
 
@@ -892,6 +913,9 @@ end
 
 function ClashMeter:destroy()
 	self.destroyed = true
+	if self.resultThread then
+		pcall(task.cancel, self.resultThread)
+	end
 	if self.matchThread then
 		pcall(task.cancel, self.matchThread)
 	end

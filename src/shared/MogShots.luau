@@ -421,8 +421,10 @@ uprightVariant("revealPortrait", "reveal", { from = P("pair", 0, 3.5, 14), fov =
 uprightVariant("revealPunchPortrait", "revealPunch", { from = P("pair", 0, 3.5, 14), fov = { 66, 60 }, calm = "revealPortrait" })
 uprightVariant("revealHoldPortrait", "revealHold", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
 uprightVariant("clashPortrait", "clash", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
-uprightVariant("sweepPortrait", "sweep", { from = P("pair", 0, 3.5 - DRIFT / 2, 14), to = P("pair", 0, 3.5 + DRIFT / 2, 14), fov = { 66, 66 }, calm = "auto" })
+uprightVariant("sweepPortrait", "sweep", { from = P("pair", 0, 3.5 - DRIFT / 2, 14), to = P("pair", 0, 3.5 + DRIFT / 2, 14), fov = { 70, 70 }, calm = "auto" })
 uprightVariant("reactionWashPortrait", "reactionWash", { from = P("pair", 0, 2, 13), fov = { 62, 62 }, calm = "reactionWashPortrait" })
+-- the two-shot the other client sees when the match is decided: at 55 degrees an upright phone could not fit two contestants 18 apart
+uprightVariant("goodGamePortrait", "goodGame", { from = P("pair", 0, 4, 13), fov = { 70, 70 }, calm = "auto" })
 
 -- The short intro (after a player's first mog this session): one two-shot in place of beats 2 to 4.
 local introShort: Shot = {
@@ -908,11 +910,25 @@ export type Context = {
 	winnerSeat: number?,
 	spots: { [string]: CFrame }, -- CameraSpot_<name> frames (position and the way it looks)
 	double: Vector3?,
+	maxDistance: number?, -- the farthest the fit may pull back (nil: Config.MogCutscene.MaxPairDistance)
+	margin: number?, -- room either side of a chest for the fit (nil: PairMargin; a clash passes ClashPairMargin)
+	aspect: number?, -- the screen's width over height; the pair fit uses it (nil: 16:9 landscape, 401:778 for a portrait variant)
 }
 
 -- Builds the shot context. `marks` are the two floor marks (Vector3, seat 1
 -- then seat 2); `options` may carry `seat`, `winnerSeat`, `spots` and `double`.
-function MogShots.context(marks: { Vector3 }, options: { seat: number?, winnerSeat: number?, spots: { [string]: CFrame }?, double: Vector3? }?): Context
+function MogShots.context(
+	marks: { Vector3 },
+	options: {
+		seat: number?,
+		winnerSeat: number?,
+		spots: { [string]: CFrame }?,
+		double: Vector3?,
+		aspect: number?,
+		margin: number?,
+		maxDistance: number?,
+	}?
+): Context
 	local lift = Vector3.new(0, Config.MogCutscene.ChestHeight, 0)
 	local c1, c2 = marks[1] + lift, marks[2] + lift
 	local across = Vector3.new(c2.X - c1.X, 0, c2.Z - c1.Z)
@@ -927,6 +943,9 @@ function MogShots.context(marks: { Vector3 }, options: { seat: number?, winnerSe
 		winnerSeat = opt.winnerSeat,
 		spots = opt.spots or {},
 		double = opt.double,
+		aspect = opt.aspect,
+		margin = opt.margin,
+		maxDistance = opt.maxDistance,
 	}
 end
 
@@ -987,27 +1006,37 @@ export type Pose = { position: Vector3, look: Vector3, fov: number, shake: numbe
 MogShots.LandscapeAspect = 16 / 9
 MogShots.PortraitAspect = 401 / 778
 MogShots.PairMargin = 1.5
+-- The Timing Clash is the cosmetics showcase: a back item or a pet beside the body must stay in frame too (a Context's `margin`).
+MogShots.ClashPairMargin = Config.AuraClash.UI.PairMargin
+
+-- The fit margin of a clash for a screen's aspect (width over height).
+function MogShots.clashMargin(aspect: number?): number
+	if aspect ~= nil and aspect < 1 then
+		return Config.AuraClash.UI.PairMarginUpright
+	end
+	return MogShots.ClashPairMargin
+end
 
 -- Both avatars (a body's half width, PairMargin, either side of its chest) are inside the frame when the angle
 -- from the look direction to the farther edge of the avatar is at most half the horizontal field of view.
-local function fits(distance: number, span: number, half: number): boolean
-	local angle = math.atan2(span / 2, distance) + math.atan2(MogShots.PairMargin, math.sqrt(distance * distance + span * span / 4))
+local function fits(distance: number, span: number, half: number, margin: number?): boolean
+	local angle = math.atan2(span / 2, distance) + math.atan2(margin or MogShots.PairMargin, math.sqrt(distance * distance + span * span / 4))
 	return angle <= half
 end
 
-function MogShots.pairDistance(distance: number, fov: number, span: number, aspect: number): number
+function MogShots.pairDistance(distance: number, fov: number, span: number, aspect: number, margin: number?, cap: number?): number
 	local half = math.atan(math.tan(math.rad(fov) / 2) * aspect)
-	local limit = math.max(distance, Config.MogCutscene.MaxPairDistance)
-	if fits(distance, span, half) then
+	local limit = math.max(distance, cap or Config.MogCutscene.MaxPairDistance)
+	if fits(distance, span, half, margin) then
 		return distance
 	end
 	local lo, hi = distance, limit
-	if not fits(hi, span, half) then
+	if not fits(hi, span, half, margin) then
 		return limit -- too wide to fit even at the cap
 	end
 	for _ = 1, 24 do
 		local mid = (lo + hi) / 2
-		if fits(mid, span, half) then
+		if fits(mid, span, half, margin) then
 			hi = mid
 		else
 			lo = mid
@@ -1021,9 +1050,9 @@ local function fitted(ref: Ref, shot: Shot, ctx: Context): Ref
 		return ref
 	end
 	local span = (ctx.chest[2] - ctx.chest[1]).Magnitude
-	local aspect = if shot.variant == "portrait" then MogShots.PortraitAspect else MogShots.LandscapeAspect
+	local aspect = ctx.aspect or (if shot.variant == "portrait" then MogShots.PortraitAspect else MogShots.LandscapeAspect)
 	local fov = math.min(shot.fov[1], shot.fov[2]) - (if shot.ease[1] == "Back" then 2 else 0) -- a Back ease overshoots the field of view a little
-	local z = MogShots.pairDistance(ref.offset.Z, fov, span, aspect)
+	local z = MogShots.pairDistance(ref.offset.Z, fov, span, aspect, ctx.margin, ctx.maxDistance)
 	return if z == ref.offset.Z then ref else { anchor = ref.anchor, offset = Vector3.new(ref.offset.X, ref.offset.Y, z) }
 end
 

@@ -36,6 +36,7 @@ local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
 local MogPedestals = require(Shared.MogPedestals)
 local MogScript = require(Shared.MogScript)
+local MogShots = require(Shared.MogShots)
 local Net = require(Shared.Net)
 local CameraDirector = require(script.Parent.CameraDirector)
 local ClashMeter = require(script.Parent.ClashMeter)
@@ -163,10 +164,21 @@ end
 -- Cameras for the pedestals -------------------------------------------------------------------------------
 
 local function shotContext(r: any, winnerSeat: number?): any
-	local key = winnerSeat or 0
+	-- a context holds the screen's aspect, so a rotated device gets a new one
+	local camera = workspace.CurrentCamera
+	local key = (winnerSeat or 0) .. "@" .. (if camera then math.floor(camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y) * 100) else 0)
 	local ctx = r.contexts[key]
 	if not ctx then
-		ctx = CameraDirector.contextFrom({ marks = r.marks, seat = r.seat, winnerSeat = winnerSeat })
+		ctx = CameraDirector.contextFrom({
+			marks = r.marks,
+			seat = r.seat,
+			winnerSeat = winnerSeat,
+			margin = if r.clash and camera
+				then MogShots.clashMargin(camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y))
+				elseif r.clash then MogShots.ClashPairMargin
+				else nil,
+			maxDistance = if r.clash then Config.AuraClash.UI.MaxPairDistance else nil,
+		})
 		r.contexts[key] = ctx
 	end
 	return ctx

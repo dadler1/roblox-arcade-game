@@ -364,6 +364,16 @@ local function findSpots(): { [string]: CFrame }
 	return spots
 end
 
+-- The screen's width over height, so every two-shot is pulled back far enough for THIS screen (a tablet's 4:3 and a phone held
+-- upright need far more room than 16:9). Nil without a camera.
+local function viewportAspect(): number?
+	local camera = workspace.CurrentCamera
+	if camera and camera.ViewportSize.Y > 0 then
+		return camera.ViewportSize.X / camera.ViewportSize.Y
+	end
+	return nil
+end
+
 -- Builds a MogShots context from a server message: { marks = { CFrame | Vector3, ... },
 -- seat = 1 | 2, winnerSeat = 1 | 2 | nil, double = Vector3? }.
 function CameraDirector.contextFrom(msg: any): any
@@ -372,6 +382,9 @@ function CameraDirector.contextFrom(msg: any): any
 		winnerSeat = msg.winnerSeat,
 		spots = findSpots(),
 		double = msg.double,
+		aspect = viewportAspect(),
+		margin = msg.margin,
+		maxDistance = msg.maxDistance,
 	})
 end
 

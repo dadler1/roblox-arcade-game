@@ -60,3 +60,20 @@ Findings that are not the overlay (for P7 or the PO):
 - `UI.chunkyButton` places its icon from screen-pixel `AbsoluteSize` and `TextBounds` against design-pixel offsets, so inside a `UIScale` (the overlay's tablet scale 1.25) the icon landed on the words. `ClashMeter:_placeIcon` places it again from design pixels (deferred, after the button's own handlers). Any other UIScale parent will hit the same.
 - Plugin-context `require` in `execute_luau` is a different module state from the game's: flipping `Config.AuraClash.Enabled` or a camera mode that way does nothing. For a Studio check patch the `Config` script Source in the Edit datamodel (and put it back).
 - The meter is drawn from `ClashRules.position(serverNow - sweepAt)`, the same function the server scores; a tap sends only the round number. The pin of your own stop is drawn where your needle was; the server's positions in `roundResult` replace it.
+
+## Follow-up after the UI and code reviews (same ticket, one more commit)
+| Review finding | Fix |
+|---|---|
+| Blockers: avatars cropped or missing at 1375x1032, 401x778 and 1032x1375; the match-panel shot looked at empty floor | The pair fit takes the screen's own aspect (`Context.aspect`, from the camera's viewport in `CameraDirector.contextFrom`), a clash passes a wider margin (`Config.AuraClash.UI.PairMargin` 4.0 studs, a back item or a pet) and a longer pull-back (`MaxPairDistance` 60; the cutscene's 40 cannot fit an upright phone); new portrait variant `goodGamePortrait` (the other client's end shot had none); upright sweep and goodGame at fov 70. The contexts are cached per aspect. The read-based flow keeps its margin 1.5 and cap 40. |
+| Major: back item clipped at 750x381 | Same margin; the new spec `mogshotsaspect.spec` projects both avatars (outer 4.0, inner 1.8 studs, floor to hat) on 750x381, 401x778, 1375x1032, 1032x1375 and 16:9 in the ring, through the sweep, reveal, wash and end shots: whole avatar inside the frame, and (sweep) clear of Leave, Report, the pill and the block with 20 design px of give (the block's end lamp). |
+| Major: bare plate numbers | Every plate reads "N off" (16 px unit beside the number); lower wins |
+| Minor: stale "Round 2" pill | The pill reads "Final" after the match, chevrons off |
+| Minor: Stop icon reads as a dot | Octagon with a thicker coral bar (the bar takes the button's own colour) |
+| Minor: disclosure line | On a dark gold-ringed chip, 14 px above the tilted ribbon; 16 px text |
+| Code Minors | Spec pins the exact disclosure words and the Final and "off" copy; the round-result `task.delay` is stored and cancelled in `destroy` and `resetMatch` |
+| Out of scope (PO logs) | The "Aura battle!" toast (MogService) |
+
+Camera passes in Studio (three, each on all four devices, projecting every part and the pet): after the last one the sweeps and round results have both avatars with hat and back item fully in frame on 750x381, 401x778, 1375x1032 and 1032x1375 (401x778 needed an upright margin of 6.5 studs, camera 44 studs out, avatars about 14 percent of the view height), and every match panel shows both avatars with nothing visible behind the ribbon, strip, Rematch or Done. Because the winner close-up sat behind the ribbon, a clash now shows everyone the end two-shot (`ClashScript.twoShotEnding`; the winner loses the orbit, the cannon shot is unchanged). The landscape margin stays 4.0: 4.2 or more pushes the avatars into the block's lane at 750x381.
+Still open: the pet hops out of frame by 0.05 to 0.13 of the width at some moment on 750x381 and 1375x1032 (it is a hop, a sample per state); on 750x381 the opponent's feet ring touches the top of the Kept strip in the match panel; the pair sits a little left of centre in portrait; the filmstrips and beat lateness were recorded with the first camera and not repeated; the winner's end two-shot was seen live on one device only.
+
+Unverified here: the pet and back item extents are judged by eye and by the projected part boxes the verifier took in Studio (see the README in `docs/reviews/aura-timing-clash-p6-ui/`); the set bonus chip live (the test avatar wears no full set).

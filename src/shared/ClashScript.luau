@@ -32,6 +32,17 @@ local DROPPED = {
 	pip = true,
 }
 
+-- The winner's close-up orbit would sit behind the verdict ribbon and the aura strip and leave the other avatar out of frame: in a clash
+-- everyone sees the two-shot at the end (the "other" role), with both avatars at the screen edges.
+local function twoShotEnding(action: any): any
+	if action.kind == "shot" and action.beat == "winner" then
+		local copy = table.clone(action)
+		copy.role = "other"
+		return copy
+	end
+	return action
+end
+
 local function keep(action: any): boolean
 	if DROPPED[action.kind] then
 		return false
@@ -173,7 +184,7 @@ function ClashScript.resultPlan(msg: any, st: any): { any }
 			MogScript.endingPlan({ cannonAt = msg.cannonAt, winnerAt = msg.winnerAt, endsAt = msg.endsAt, winnerSeat = winnerSeat }, st.mySeat, st.names)
 		do
 			if keep(a) then
-				add(out, a)
+				add(out, twoShotEnding(a))
 			end
 		end
 		for _, a in ClashScript.showcasePlan("finisher", msg.winnerAt, ClashScript.withEmote(st.worn, winnerSeat, st.emotes and st.emotes.finisher), "ending") do
@@ -196,7 +207,7 @@ function ClashScript.overPlan(msg: any, st: any): { any }
 			)
 		do
 			if keep(a) then
-				add(out, a)
+				add(out, twoShotEnding(a))
 			end
 		end
 	end

@@ -1,0 +1,75 @@
+# filmstrip clash-entrance | t0=1794695857707 (epoch ms) | step 0.10 asked, 0.110 achieved, longest gap 0.119 | samples=84 | viewport=750x381
+# guis at start: AuraTags,ContextActionGui,Freecam,Game,Hud,Menus,Mog,MogFade,ProximityPrompts,Quests,Seat,Toasts,TouchGui,Tournament
+# avatars traced: BiggestBoy20001,Regular_PixelPete
+t=0.01 | cam=108.7,9.7,174.6 | yaw=91 | pit=-17 | fov=70.0 | type=Custom | subj=Humanoid:BiggestBoy20001 | ui: Block=- ScorePill=-
+t=1.33 | type=Scriptable
+t=1.53 | cam=6000.0,12.7,24.0 | yaw=0 | pit=-16 | fov=60.0
+t=2.40 | cam=6000.0,10.7,18.0 | fov=58.0
+t=2.51 | cam=6000.0,10.6,17.9 | fov=57.9
+t=2.61 | cam=6000.0,10.6,17.8 | fov=57.7
+t=2.71 | cam=6000.0,10.5,17.6 | fov=57.4
+t=2.83 | cam=6000.0,10.4,17.2 | fov=56.8
+t=2.93 | cam=6000.0,10.2,16.9 | fov=56.3
+t=3.05 | cam=6000.0,10.1,16.4 | fov=55.6
+t=3.16 | cam=6000.0,9.9,15.9 | fov=54.9
+t=3.26 | cam=6000.0,9.7,15.5 | fov=54.3
+t=3.36 | cam=6000.0,9.6,15.1 | fov=53.7
+t=3.48 | cam=6000.0,9.4,14.7 | fov=53.1
+t=3.58 | cam=6000.0,9.3,14.4 | fov=52.6
+t=3.70 | cam=6000.0,9.2,14.2 | fov=52.3
+t=3.80 | cam=6000.0,9.2,14.0 | pit=-15 | fov=52.1
+t=3.91 | pit=-14 | fov=52.0 | ui: Block@185,228 380x87 ScorePill@218,8 314x44
+t=4.03 | cam=6000.0,8.6,13.7 | pit=-8
+t=4.13 | cam=6000.0,7.7,13.2 | pit=-5
+t=4.23 | cam=6000.0,7.4,13.1 | pit=-4
+t=4.35 | cam=6000.0,7.5,13.1
+t=4.46 | cam=6000.0,7.4,13.1
+t=4.80 | cam=6000.0,7.5,13.1
+t=5.01 | cam=6000.0,7.6,13.1
+t=5.13 | pit=-5
+t=5.23 | cam=6000.0,7.5,13.1 | pit=-4
+t=5.35 | cam=6000.0,7.4,13.1
+t=5.56 | cam=6000.0,7.5,13.1
+t=5.80 | cam=6000.0,7.6,13.1
+t=5.90 | pit=-5
+t=6.01 | cam=6000.0,7.7,13.1
+t=6.11 | cam=6000.0,7.8,13.1
+t=6.23 | cam=6000.0,7.9,13.1 | pit=-6
+t=6.45 | cam=6000.0,8.0,13.1
+t=6.56 | cam=6000.0,8.1,13.1 | pit=-7
+t=6.68 | cam=6000.0,8.2,13.1
+t=6.78 | cam=6000.0,8.3,13.1 | pit=-8
+t=6.90 | cam=6000.0,8.4,13.1
+t=7.01 | cam=6000.0,8.5,13.1
+t=7.13 | cam=6000.0,8.6,13.1 | pit=-9
+t=7.23 | cam=6000.0,8.7,13.1
+t=7.45 | cam=6000.0,8.8,13.1 | pit=-10
+t=7.66 | cam=6000.0,8.9,13.1
+t=8.00 | cam=6000.0,9.0,13.1
+t=8.45 | cam=6000.0,8.9,13.1 | fov=51.9
+t=8.56 | cam=6000.0,8.5,13.4 | pit=-8 | fov=50.8
+t=8.66 | cam=6000.0,8.2,13.6 | pit=-7 | fov=50.1
+t=8.78 | fov=50.0
+t=8.88 | cam=6000.0,8.2,13.7 | fov=49.8
+t=9.00 | cam=6000.0,8.2,14.9 | pit=-6 | fov=46.9
+t=9.11 | cam=6000.0,8.2,15.3 | fov=45.4
+# events
+@0.00 +snd MallMurmur vol=0.05 at=11.73
+@0.01 +anim BiggestBoy20001:Animation1@108.93
+@0.01 +anim BiggestBoy20001:Animation1@1.41
+@0.01 +anim Regular_PixelPete:Animation@0.19
+@1.33 +anim Regular_PixelPete:Animation@0.12
+@1.33 +gui MogHud
+@1.33 -gui Menus
+@1.33 -gui Seat
+@1.33 -gui Hud
+@1.33 -gui Tournament
+@1.53 -anim Regular_PixelPete:Animation
+@1.65 +anim BiggestBoy20001:WalkAnim@0.02
+@1.65 +anim BiggestBoy20001:RunAnim@0.02
+@1.86 +anim BiggestBoy20001:Animation1@0.07
+@1.86 -anim BiggestBoy20001:Animation1
+@2.08 -anim BiggestBoy20001:WalkAnim
+@2.08 -anim BiggestBoy20001:RunAnim
+@5.10 +snd Collect vol=0.30 at=0.00
+@8.38 +snd Collect vol=0.50 at=0.00

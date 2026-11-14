@@ -202,7 +202,17 @@ return function(t)
 	t.check("the line states the bonus", string.find(line, "25%", 1, true) ~= nil)
 	t.check("the line says it is never taken", string.find(line:lower(), "never taken", 1, true) ~= nil)
 	t.equal("the percent comes from Config", ClashLayout.setBonusPercent(), math.floor(Config.AuraClash.SetBonus * 100 + 0.5))
+	t.equal("the disclosure reads exactly as the policy words say", line, "Worn set bonus +25% aura, never taken.")
+	t.check("the disclosure is not a bare switch: the line is long enough to mean something", #line >= 30 and #line <= 60)
 	t.check("the disclosure flag is on", Config.AuraClash.DisclosureShown == true)
+	-- the plates carry the unit that says lower wins, and the pill ends on Final
+	t.equal("a plate says off beside its number", ClashLayout.Copy.Off, "off")
+	t.equal("the pill says Final at the end", ClashLayout.Copy.Final, "Final")
+	t.check(
+		"the plate unit and the Final pill are drawn",
+		string.find(fs.readFile("src/client/ClashMeter.luau"), "COPY.Off", 1, true) ~= nil
+			and string.find(fs.readFile("src/client/ClashMeter.luau"), "COPY.Final", 1, true) ~= nil
+	)
 	-- The bonus can never pay unseen: the clash may be switched on only while the disclosure is built and mounted in the client.
 	if Config.AuraClash.Enabled then
 		t.check("Enabled needs DisclosureShown", Config.AuraClash.DisclosureShown == true)

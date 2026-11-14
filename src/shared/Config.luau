@@ -1564,6 +1564,9 @@ Config.AuraClash = {
 		VerdictRibbonWidth = 240,
 		MaxBlockShare = 0.25, -- the block and its margin take at most this share of the view height on a phone held sideways
 		PlateSeconds = 0.25, -- result plates and ribbons pop in (Full mode; Calm and reduced motion cut)
+		PairMargin = 4.0, -- studs either side of an avatar's chest that must stay in frame in a clash: a back item, a pet (it hops), a hat's brim
+		PairMarginUpright = 6.5, -- the same on a screen taller than wide, where a stand a stud off-centre costs a fifth of the width
+		MaxPairDistance = 60, -- a clash's two-shot may pull back this far (the cutscene's 40 is too short for an upright phone with the avatars 18 apart)
 		LockedDim = 0.35, -- the clock and the track dim this much once you have locked
 	},
 }

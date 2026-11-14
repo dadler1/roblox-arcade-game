@@ -186,6 +186,11 @@ return function(t)
 	end
 	t.equal("the cannon shot", seen.cannon, 121.7)
 	t.equal("the winner shot", seen.winner, 123.5)
+	for _, a2 in lp do
+		if a2.kind == "shot" and a2.beat == "winner" then
+			t.equal("everyone sees the end two-shot (no close-up behind the ribbon)", a2.role, "other")
+		end
+	end
 	t.check("no Skip in the result (Rematch and Done are on the overlay)", lk.skipOpen == nil and lk.skipClose == nil)
 	t.check("no end pedestals", lk.endRise == nil and lk.sink == nil and lk.rise == nil)
 	local finisher
