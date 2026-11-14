@@ -32,6 +32,7 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 | Lounge pit 2 (middle) | Social seating |
 | Sky Climb (north-middle) | Jumping puzzle up to the Sky Perch. **To be removed (Daniel, 2026-11-04), see below** |
 | Arcade floor (east) | Cabinets and machines: Snake, Brick Buddies, Snack Drop, Run and Escape, Basket Toss hoops, Mountain Racers rigs, 3 air hockey tables for Bagel Tennis |
+| Party Room | Brick Buddies ring, Buddy Lounge, **ball pit** (jump in, splash, bouncing balls; free play: no tickets, no rewards; decided 2026-11-13, R-0045, not built) |
 
 **Seating and stations:**
 - A player sits through a station's prompt.
@@ -49,7 +50,7 @@ Daniel decided to remove the Show Lounge (stage, DJ, dance floor, couch terrace)
 Daniel's playtest found the venue sparse: most attractions are decoration only. The new direction, grounded in `docs/research-2026-10-31.md`, with cards in `docs/cards-2026-10-31.md`:
 - **Zones with landmarks.** Every zone is a named venue with one tall landmark visible from spawn: Lobby and Prize Wheel, Arcade floor, Board game café, Snack bar and café, Stage and runway, Lounge with DJ booth and dance floor, Jam rooms (the old karaoke rooms), Sky Climb, Photo booth, Prize counter. Card E1 fixes the map and blockout; E2–E4 build it.
 - **Roleplay pillars:**
-  1. **Props and places, not rules.** Free props and reservable party booths (R7).
+  1. **Props and places, not rules.** Free props and reservable party booths (R7). The ball pit is a place with no rules or rewards (decided 2026-11-13, R-0045).
   2. **Named venues and jobs.** Optional café jobs (R3) that earn no tickets, so roleplay is never a ticket faucet.
   3. **Being seen.** A runway Show Time (R1), photos (R2), high-score boards (X1). Reactions are hearts and claps with no counts, ranks or star votes.
   4. **Predictable shared timers.** Show Time on a fixed server clock. Timers announce free activities only, never paid items.
@@ -97,6 +98,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
   - B1 is split (decided 2026-10-31): B1a (payouts, welcome grant, versus cap) is built in sprint 3 with the Racers and Run and Escape economy run; B1b (the daily gift) was built ahead of the Hangout Phone (2026-11-01) with its own HUD entry, and becomes a phone app later
 - **No tickets from exploring or roleplay** (decided 2026-10-31): secrets, the Sky Climb perch, Show Time and jobs give badges and cosmetics only. New ticket sources are play payouts, the X2 quest board (10 a day plus 30 a week, with its own ceiling) and the daily gift.
   - **X2 quest board** (re-specced and approved 2026-11-01; pack `docs/cards/x2-quest-board.md`): three daily slots paying 3, 3 and 4, refilled per slot at UTC midnight, and a weekly goal paying 30 for finishing a daily goal on 3 different days (pays once per UTC week, count resets on payment, unfinished days carry over). Unfinished goals pause and never expire. Finished matches count, losses included, but not forfeits or leaves (`forfeitWin` does not count). Quests never reward exploring, spending or spinning. Quest tickets sit outside the per-game, versus and arcade caps, with their own ceilings of 10 a day and 30 a week per account. **Economy re-run (2026-11-01, `docs/reviews/x2-quest-board-economy.md`):** with quests and the provisional daily gift a casual player earns about 52.8 tickets a day (59.2 with the gift) and a Basic spin every 0.84 days, and 80% of the catalog arrives 12 to 36% sooner. Daniel keeps the weekly at 30. Quests are 8.7 to 24.1% of daily tickets, under the 30% retune trigger. The economy simulator (`tests/lib/economy.luau`) now models quest and gift income and prints the quest share and the days to 50%, 80% and 100% of the 40-item catalog; `economy.spec` enforces the 30% trigger and the quest ceilings.
+- **Play attractions are never a ticket or reward source** (decided 2026-11-13, R-0045): the ball pit is free play with no tickets, no quests and no rewards.
 - **Ethics:** every reward change passes the `player-motivation` skill's checklist. No loss-framed pressure, no purchase prompts mid-match or after a loss, no near-miss wheel animations (the prize wheel's interleaved wedges are the exception Daniel asked for on 2026-11-02: no effect is added to the slowdown, the stop is decided before the spin and the odds are shown), and the odds are always shown.
 
 ## Arcade and launch direction (decided 2026-11-01)
