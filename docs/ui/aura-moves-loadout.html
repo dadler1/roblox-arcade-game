@@ -61,6 +61,8 @@ svg{display:block}
 .tile{position:relative;height:64px;display:flex;align-items:center;gap:calc(8px*var(--u,1));padding:0 12px 0 6px;min-width:0;border-radius:12px;border:3px solid var(--rc);background:linear-gradient(180deg,#42307a 0,#2f2158 22%,#251a4a 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 3px 0 rgba(0,0,0,.45);cursor:pointer;user-select:none;transition:transform .08s}
 .tw{position:relative;min-width:0}.tw .tk{right:-3px;top:-3px}.tw .ms{left:5px;bottom:5px}
 .tile:active{transform:scale(.94)}
+.tile.lk{border-style:dashed;background:#100a1f;box-shadow:none;cursor:default}.tile.lk .tn{color:var(--muted)}.tile.lk .tg{display:flex;align-items:center;justify-content:center}
+.more{height:28px;display:flex;align-items:center;justify-content:center;gap:calc(8px*var(--u,1));color:var(--muted);white-space:nowrap}
 .tile.free{border-style:dashed;background:#150d26;box-shadow:none}
 .tile.eq{box-shadow:0 0 0 3px var(--gold),0 0 14px rgba(255,196,64,.55),inset 0 2px 0 rgba(255,255,255,.2)}
 .tile.dis{opacity:.5;filter:saturate(.5);cursor:not-allowed}
@@ -205,13 +207,14 @@ function header(g,sel){const sw=(id,i,lab)=>`<div class="btn ${id===sel?"seconda
  return `<div class="tab" data-k="title">${ic("aura",24,"#fff")}<span class="wd t26 o">Battle gear</span></div>`+(g.two?`<div class="ab" style="left:0;right:0;top:52px;display:flex;gap:${g8(8)}">${pair}</div>`:`<div class="ab" style="right:52px;top:0;display:flex;gap:${g8(8)}">${pair}</div>`)+`<div class="x" data-k="close" data-tap></div>`}
 function tile(m,off){const free=!!m.free,rc=free?"#6d5aa8":RAR[m.r],art=free?freeGem(m.b,44):gem(m.r,m.b,44),lab=free?"Free move":m.n;
  return `<div class="tw"><div class="tile${m.eq?" eq":""}${free?" free":""}${off?" dis":""}" data-k="tile-${m.id}" data-tap style="--rc:${rc}"><span class="tg">${art}</span><span class="tn ${free?"wd ":""}t16 o">${lab}</span></div>${m.eq?`<span class="ab tk" data-layer>${ic("tick",24,C.green)}</span>`:""}${m.ms?`<span class="ab ms" data-layer>${ic("star",16,C.gold)}<span class="t16 o">${m.ms}</span></span>`:""}</div>`}
-function lanesHTML(g,L,off,pr){let h="",tot=0;
+function lockTile(i){return `<div class="tw"><div class="tile lk" data-k="tile-locked-${i}" style="--rc:#4a3a80"><span class="tg">${ic("lock",32,C.amber)}</span><span class="tn wd t16 o">Locked</span></div></div>`}
+function lanesHTML(g,L,off,pr){let h="",tot=0,lh=[];
  BEATS.forEach((b,i)=>{const T=L[b],rows=Math.ceil(T.length/g.cols),gh=rows*64+(rows-1)*8,eq=T.filter(m=>m.eq&&!m.free)[0],
-  grid=`<div style="display:grid;grid-template-columns:repeat(${g.cols},1fr);gap:${g8(8)};flex:1;min-width:0;align-content:start;padding-right:${pr||0}px">${T.map(m=>tile(m,off)).join("")}</div>`;
-  if(g.stack){h+=`<div style="display:flex;flex-direction:column;gap:${g8(4)}"><div class="lhr" data-k="lh-${b}">${eq?gem(eq.r,b,28):freeGem(b,28)}<span class="wd t20 o">${BW[b]}</span></div>${grid}</div>`;tot+=28+4+gh}
-  else{h+=`<div style="display:flex;gap:${g8(8)}"><div class="lh" data-k="lh-${b}" style="height:${gh}px">${eq?gem(eq.r,b,40):freeGem(b,40)}<span class="wd t16 o">${BW[b]}</span></div>${grid}</div>`;tot+=gh}
+  grid=`<div style="display:grid;grid-template-columns:repeat(${g.cols},1fr);gap:${g8(8)};flex:1;min-width:0;align-content:start;padding-right:${pr||0}px">${T.map(m=>tile(m,off)).join("")}${T.length>g.cols&&T.length%g.cols?Array.from({length:g.cols-T.length%g.cols},(_,j)=>lockTile(b+j)).join(""):""}</div>`;
+  if(g.stack){h+=`<div style="display:flex;flex-direction:column;gap:${g8(4)}"><div class="lhr" data-k="lh-${b}">${eq?gem(eq.r,b,28):freeGem(b,28)}<span class="wd t20 o">${BW[b]}</span></div>${grid}</div>`;tot+=28+4+gh;lh.push(28+4+gh)}
+  else{h+=`<div style="display:flex;gap:${g8(8)}"><div class="lh" data-k="lh-${b}" style="height:${gh}px">${eq?gem(eq.r,b,40):freeGem(b,40)}<span class="wd t16 o">${BW[b]}</span></div>${grid}</div>`;tot+=gh;lh.push(gh)}
   if(i<2)tot+=8});
- return {html:h,h:tot}}
+ return {html:h,h:tot,lanes:lh}}
 // ---------- starter offer and reveal ----------
 function oddsCard(g,b){const hd=g.stack?28:32,rows=ODDS[b].map((x,i)=>`<div class="orow" data-k="o-${b}-${i}" style="--rc:${RAR[x[1]]}"><i style="width:${x[2]}%"></i>${gem(x[1],b,20)}<span class="onm t16 o">${x[0]}</span><span class="op t16 o">${x[2]}%</span></div>`).join("");
  return `<div class="card oc" data-k="oc-${b}" style="height:${hd+112}px"><div class="oh" style="height:${hd}px">${ic(BI[b],g.stack?22:24)}<span class="wd t20 o">${BW[b]}</span></div><div class="orows">${rows}</div></div>`}
@@ -232,9 +235,12 @@ function gear(d,k){const g=geo(d);let pane="",nat=0,extra="",pr=0;
  if(k.indexOf("starter")===0){const r=starterPane(g,k);pane=r.html;nat=r.h}
  else{const L=k==="moves-full"?FULL:(k==="moves-free"?FREE1:DAY1),off=k==="moves-locked";if(k==="moves-full")pr=12;const r=lanesHTML(g,L,off,pr);pane=r.html;nat=r.h;
   if(off)extra=`<div class="ab lockpill" data-layer style="left:50%;top:50%;transform:translate(-50%,-50%)">${ic("lock",26,C.amber)}<span class="wd t20 o">Locked in battle</span></div>`;
-  if(k==="moves-full")extra=`<div class="ab" data-layer style="left:0;right:0;bottom:0;height:28px;background:linear-gradient(180deg,rgba(27,18,48,0),rgba(27,18,48,.96))"></div><div class="ab sbar" data-layer><i></i></div>`}
- const cap=Math.min(g.H*.88,d.tall?820:560),ph=Math.floor(Math.min(cap,24+g.hdr+8+nat)),pt=Math.max(8,Math.floor((g.H-ph)/2)),pl=Math.floor((g.W-g.pw)/2);
- return `<div class="ab" style="inset:0;background:rgba(6,3,14,.55)"></div><div class="win" data-k="panel" style="left:${pl}px;top:${pt}px;width:${g.pw}px;height:${ph}px"><div class="trim"></div><div class="ab" style="left:12px;top:12px;right:12px;bottom:12px">${header(g,"moves")}<div class="ab" data-scroll style="left:0;right:0;top:${g.hdr+8}px;bottom:0;overflow:${k==="moves-full"?"hidden":"visible"}"><div style="display:flex;flex-direction:column;gap:${g8(8)}">${pane}</div>${extra}</div></div></div>`}
+  if(k==="moves-full")extra=`<div class="ab sbar" data-layer><i></i></div>`}
+ const full=k==="moves-full",lg=full?12:8,cap=Math.min(g.H*(full?.94:.88),d.tall?820:560);let vis=0,more="";
+ if(full){const LN=lanesHTML(g,FULL,false,12).lanes,avail=cap-30-g.hdr-8-36-8;let n=1,cum=LN[0];while(n<LN.length&&cum+lg+LN[n]<=avail){cum+=lg+LN[n];n++}
+  vis=cum+8;nat=vis+42;more=`<div class="ab more" data-k="more" style="left:0;right:0;bottom:0"><span style="display:flex;transform:rotate(90deg)">${ic("chev",16,C.gold)}</span><span class="wd t16 o">More below: ${BEATS.slice(n).map(b=>BW[b]).join(", ")}</span></div>`}
+ const ph=Math.floor(Math.min(cap,24+g.hdr+8+nat)),pt=Math.max(8,Math.floor((g.H-ph)/2)),pl=Math.floor((g.W-g.pw)/2);
+ return `<div class="ab" style="inset:0;background:rgba(6,3,14,.55)"></div><div class="win" data-k="panel" style="left:${pl}px;top:${pt}px;width:${g.pw}px;height:${ph}px"><div class="trim"></div><div class="ab" style="left:12px;top:12px;right:12px;bottom:12px">${header(g,"moves")}<div class="ab" data-scroll style="left:0;right:0;top:${g.hdr+8}px;${full?`height:${vis}px`:"bottom:0"};overflow:${full?"hidden":"visible"}"><div style="display:flex;flex-direction:column;gap:${g8(lg)}">${pane}</div>${extra}</div>${more}</div></div>`}
 // ---------- world plaques (BillboardGui, over the real capture) ----------
 function plaque(x,y,m,o){const rc=RAR[m.r],pos=o.right!=null?`right:${o.fw-o.right}px;`:`left:${x}px;transform:translateX(-50%);`;
  return `<div class="wp" data-layer style="${pos}top:${y}px;--rc:${rc}"><span class="wg">${gem(m.r,m.b,38)}</span><span class="wt"><span class="t20 o">${m.n}</span><span class="t16 o" style="color:${rc}">${m.r}</span></span><i class="tail ${o.tail||"u"}"></i></div>`}

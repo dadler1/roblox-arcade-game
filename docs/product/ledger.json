@@ -723,7 +723,7 @@
         "docs/cards/idea-robloxian-slingshot.md"
       ],
       "evidence": [],
-      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon. 2026-11-13 decisions (Daniel): build the original Fizz Float, not the slingshot as pitched; it ships with scores and boards only and its ticket payout joins the progression design (R-0048), no own cap of 20 for now. 2026-11-13 Daniel approved the pack's design decisions (visual approval still open)."
+      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon. 2026-11-13 decisions (Daniel): build the original Fizz Float, not the slingshot as pitched; it ships with scores and boards only and its ticket payout joins the progression design (R-0048), no own cap of 20 for now. 2026-11-13 Daniel approved the pack's design decisions (visual approval still open). 2026-11-13 Daniel approved the Fizz Float visuals (pixel art mockup, judge v2 retro read 8)."
     },
     {
       "id": "R-0028",
@@ -1324,7 +1324,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report). 2026-11-13 Daniel approved the pack's design decisions (visual approval still open)."
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report). 2026-11-13 Daniel approved the pack's design decisions (visual approval still open). 2026-11-13 Daniel approved the visuals; keyboard Exit is X, never Space (jump key)."
     },
     {
       "id": "R-0045",
@@ -1404,7 +1404,7 @@
         "docs/reviews/aura-battle-revamp-po-review.md"
       ],
       "evidence": [],
-      "notes": "Brandon's ticket is four phases; this is slice A (his Phase 1 reshaped). Daniel's answers 2026-11-13: moves layer on the Timing Clash (not replace, not park); reuse tickets and the 10-rung aura title ladder (no Aura Coins, no 8-rank ladder); rename about 8 names to originals; slice A only, after the aura wave. Parked slices, each its own requirement later: B progression (XP, ranks reconciled with the title ladder), C Crowd Favor and combos, D matchmaking, leaderboards and events. Full review: docs/reviews/aura-battle-revamp-po-review.md. Reply to Brandon is Daniel's call. 2026-11-13 Daniel approved the pack's DM1 to DM10 as recommended: criteria 3 and 6 reworded (at most 3 starter rolls, one per beat; ten renames)."
+      "notes": "Brandon's ticket is four phases; this is slice A (his Phase 1 reshaped). Daniel's answers 2026-11-13: moves layer on the Timing Clash (not replace, not park); reuse tickets and the 10-rung aura title ladder (no Aura Coins, no 8-rank ladder); rename about 8 names to originals; slice A only, after the aura wave. Parked slices, each its own requirement later: B progression (XP, ranks reconciled with the title ladder), C Crowd Favor and combos, D matchmaking, leaderboards and events. Full review: docs/reviews/aura-battle-revamp-po-review.md. Reply to Brandon is Daniel's call. 2026-11-13 Daniel approved the pack's DM1 to DM10 as recommended: criteria 3 and 6 reworded (at most 3 starter rolls, one per beat; ten renames). 2026-11-13 Daniel approved the visuals; the grown-collection landscape layout is a builder item."
     },
     {
       "id": "R-0047",
@@ -1413,7 +1413,7 @@
       "verbatim": false,
       "source": "chat 2026-11-13 (Daniel: AskUserQuestion answers after the economy funnel report docs/reviews/economy-funnel-2026-11-13.md)",
       "lane": "economy",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Board wins pay Checkers 10, Mancala 10, Four in a Row 13 and Spell Volley 9 tickets (about +45 percent), all daily caps and the versus cap of 60 unchanged",
@@ -1428,12 +1428,14 @@
           "check": "the proposed docs/design.md edit shown to Daniel before it is made"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "progression-without-a-wall"
+      ],
       "supporting": [
         "docs/reviews/economy-funnel-2026-11-13.md"
       ],
       "evidence": [],
-      "notes": "From docs/reviews/economy-funnel-2026-11-13.md (a board gamer earns 34.5 tickets a day against 3 to 13 a minute at solo cabinets; the tested change lifts the board gamer to 49.5 a day). Risk high (payouts, TicketService); Opus review. The numbers are model outputs, not telemetry; the analyst did not run the spec on the scratch Config, so the card re-runs it. Candidate to fold its rates into R-0048 if the progression design changes payout structure."
+      "notes": "From docs/reviews/economy-funnel-2026-11-13.md (a board gamer earns 34.5 tickets a day against 3 to 13 a minute at solo cabinets; the tested change lifts the board gamer to 49.5 a day). Risk high (payouts, TicketService); Opus review. The numbers are model outputs, not telemetry; the analyst did not run the spec on the scratch Config, so the card re-runs it. Candidate to fold its rates into R-0048 if the progression design changes payout structure. 2026-11-13 ticketed as phase P1 of the progression-without-a-wall pack (its own commit, ships first)."
     },
     {
       "id": "R-0048",
@@ -1442,15 +1444,15 @@
       "verbatim": true,
       "source": "chat 2026-11-13 (Daniel: AskUserQuestion answers after the economy funnel report docs/reviews/economy-funnel-2026-11-13.md)",
       "lane": "economy",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Playing a lot never pays nothing: after the ticket caps, play still earns an uncapped per-game mastery track that pays prestige only (titles, badges, trails), with no tickets and no gameplay advantage",
           "check": "design pack with the numbers; economy-analyst model; spec that mastery pays no tickets or aura"
         },
         {
-          "text": "The daily ticket ceiling becomes a weekly pool at the same weekly total (or the soft taper fallback if the pool fails review), so a long session keeps paying at the normal rate until the pool is spent; no weekly total is higher than today's",
-          "check": "economy.spec weekly rows (7 x 90 solo ceiling not exceeded); farming and collusion scenarios"
+          "text": "The daily ticket ceiling becomes one shared daily pool of 90 tickets (630 a week, no weekly total higher than today's): the first 20 tickets in each game pay at the full rate, then half rate, never 0, so a long session keeps paying; the weekly pool was rejected by the economy-analyst (it pays on 3 of 7 days and reaches 1,260 over a rolling week)",
+          "check": "economy.spec daily-pool and taper rows (7 x 90 ceiling not exceeded, collusion and farm rows, UTC-day boundary); economy-analyst report docs/reviews/progression-without-a-wall-economy.md"
         },
         {
           "text": "A published pity rule: a player picks a target item, spins and play fill a meter, a full meter guarantees the item; the rule and odds are shown before every spin and it changes no match outcome",
@@ -1461,12 +1463,14 @@
           "check": "economy-analyst and policy review; code-reviewer on Opus for DataService and ProfileSchema changes"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "progression-without-a-wall"
+      ],
       "supporting": [
         "docs/reviews/economy-funnel-2026-11-13.md"
       ],
       "evidence": [],
-      "notes": "Daniel chose (2026-11-13): mastery track after the caps, weekly pool, soft taper as the fallback, and the pity rule folded in; NOT chosen: nothing more for rides (rides pay no tickets). Evidence: docs/reviews/economy-funnel-2026-11-13.md (a solo grinder is capped out at minute 36 and 70 percent of a 2-hour session pays 0; casual players never hit a cap; nobody feels a need to buy a pack; a named Epic costs about 17,600 tickets). Risk high (DataService, ProfileSchema, TicketService). Needs the design run (game-designer, economy-analyst) and the policy re-review before any build; separate from the aura wave."
+      "notes": "Daniel chose (2026-11-13): mastery track after the caps, weekly pool, soft taper as the fallback, and the pity rule folded in; NOT chosen: nothing more for rides (rides pay no tickets). Evidence: docs/reviews/economy-funnel-2026-11-13.md (a solo grinder is capped out at minute 36 and 70 percent of a 2-hour session pays 0; casual players never hit a cap; nobody feels a need to buy a pack; a named Epic costs about 17,600 tickets). Risk high (DataService, ProfileSchema, TicketService). Needs the design run (game-designer, economy-analyst) and the policy re-review before any build; separate from the aura wave. 2026-11-13 Daniel approved the pack's decisions: daily pool of 90 with soft taper (criterion 2 reworded), free play and spent tickets fill the Wishlist meter, serial order P0 to P5, other items as recommended."
     }
   ],
   "tickets": {
@@ -1780,6 +1784,14 @@
         "R-0046"
       ],
       "notes": "Slice A of Brandon's Trello card 196: moves layer on the Timing Clash. Risk high. Companion: aura-moves-loadout-spec.md, docs/ui/aura-moves-loadout.md and .html, docs/reviews/aura-moves-loadout-economy.md. Build only after R-0043 gate G. Pack not yet approved: DM1 to DM10 open (10 renames not 8; max 3 starter rolls conflicts with the criterion '2 to 4', to be reworded)."
+    },
+    "progression-without-a-wall": {
+      "pack": "docs/cards/progression-without-a-wall.md",
+      "requirements": [
+        "R-0048",
+        "R-0047"
+      ],
+      "notes": "Risk high, Opus on the payout, pool, Mastery and Wishlist phases. Serial phases: P0 policy gate (re-review docs/review-policy-odds.md before P5), P1 R-0047 board payouts (10/10/13/9), P2 shared daily pool and taper, P3 Mastery engine (one MasteryRules; aura titles as the Aura track), P4 UI, P5 Wishlist meter, P6 optional weekly window. Companion: docs/reviews/progression-without-a-wall-economy.md, docs/ui/progression-without-a-wall.md and .html. Not before the aura wave (AuraService, AuraLedger, MogService) is done; R-0027 Fizz Float payout joins P2."
     }
   }
 }

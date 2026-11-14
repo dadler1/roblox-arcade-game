@@ -19,19 +19,19 @@ Reference patterns (`docs/ui/references/README.md`): window-family sticker butto
 | Ticket stub (existing) | 168x48 at (12,12), all devices | none | ticket | stub | `docs/ui/hud-doors.md` |
 | Doors row (existing) | Spin! 68x78 / 96x112; others 56x64 / 80x92, right-aligned at y 8 (PP row 2 at y 94) | one word, one baseline | sticker | none | `docs/ui/hud-doors.md` |
 | Battle Leave (sibling, not on screen with the ride) | 112x44 | "Leave" 20 | 24 | radius 16, 3 px outline | `docs/ui/aura-timing-clash-overlay.md` |
-| **Exit (new)** | **112x44 touch and gamepad, 128x44 keyboard / 140x55 tablet touch / same as phone on desktop** | "Exit" 20, FredokaOne, outlined, centred in the box | `exit` 24 (touch), keycap "Space" (keyboard), B disc 28 (gamepad) | radius 16, 3 px outline, quiet face `#4A3A7A` | new |
+| **Exit (new)** | **112x44 on touch, keyboard and gamepad / 140x55 tablet touch / same as phone on desktop** | "Exit" 20, FredokaOne, outlined, centred in the box | `exit` 24 (touch), keycap "X" 34x34 (keyboard), B disc 28 (gamepad) | radius 16, 3 px outline, quiet face `#4A3A7A` | new |
 | Hint card (new, first ride only) | 182x96 touch, 262x96 gamepad, 346x96 keyboard (x1.25 on tablet) | none (wordless; key letters only) | stick 72, caps 34, car 64 | radius 16, 3 px outline, Lime 28 percent inner line, 1 px Cyan glow | new |
 | Set-down toast (new) | about 280x48 (x1.25 on tablet) | one line, 20 | car 32x28 | pill 999, same outline and glow as the hint | new |
-Differences and why: Exit is the same height and role as Leave (44, quiet, radius 16) so the two never look like different families; it is 128 wide on keyboard only because the "Space" keycap needs 56 px. It is quiet (violet) not red, because red is for closing a panel and coral is "go"; leaving a ride is a calm "other" action. Exit sits 8 below the ticket stub (the stub's bottom edge is Exit's top edge minus 8) in the same left column, so it reads as part of that cluster. The hint and toast use the same card family and the same slot, so they never appear together (hint is first ride only; toast only after a set-down).
+Differences and why: Exit is the same height and role as Leave (44, quiet, radius 16) so the two never look like different families; it stays 112 wide on keyboard because the single-letter "X" keycap (34) fits beside the label like the 28 px B disc. It is quiet (violet) not red, because red is for closing a panel and coral is "go"; leaving a ride is a calm "other" action. Exit sits 8 below the ticket stub (the stub's bottom edge is Exit's top edge minus 8) in the same left column, so it reads as part of that cluster. The hint and toast use the same card family and the same slot, so they never appear together (hint is first ride only; toast only after a set-down).
 
 **Numbers that must hold** (the reviewer turns these into checks; build them in a pure `BumperHudLayout` module in `src/shared` so a Lune spec can assert them)
 1. Exit is at least 44 px high and wide on every device, exactly 44 high at UI scale 1 (55 at tablet scale 1.25); width 112 (touch, gamepad) or 128 (keyboard); text 20 px; one word.
 2. Exit left edge 12 px from the safe area; top = ticket stub bottom + 8 (y 68 on PL, PP... see layout; y 166 on portrait, below doors row 2 bottom 158 + 8); never within 24 px of the engine thumbstick (140 px circle, 24 px margin, bottom-left) or jump button (88 px circle, 24 px margin, bottom-right): on PL the gap is 47 px, on PP over 340 px.
 3. Hint card: horizontally centred on the screen within 1 px, top = doors-row bottom + 8 (y 94 PL and desktop, 226 PP, 132 tablet), 96 high, 4.0 s on screen (`Config.BumperCars.HintSeconds`), shown once per session, never while a toast is up.
 4. Toast: one line, at most 6 words, 48 high, same slot as the hint (top = doors-row bottom + 8; on portrait y 166 because no Exit is up), 3 s, no X.
-5. All text 16 px or more (caps 16, "Space" 16, B 16, RT/LT 16, Exit 20, toast 20); all gaps 4, 8, 12, 16 or 24; no element overlaps another.
+5. All text 16 px or more (caps 16, "X" 16, B 16, RT/LT 16, Exit 20, toast 20); all gaps 4, 8, 12, 16 or 24; no element overlaps another.
 6. Nothing in the HUD flashes; the only loop is the stick knob nudge (2 s cycle, 0.5 Hz) while the hint is up; nothing animates when idle.
-7. Words visible while driving: 1 (Exit; 2 on keyboard counting the "Space" keycap). Hint: 0 words (key letters only). Toast: 5 words.
+7. Words visible while driving: 1 (Exit; 2 on keyboard counting the "X" keycap). Hint: 0 words (key letters only). Toast: 5 words.
 
 **Layout** (design px; usable height = screen minus the 58 px Roblox top bar; `ScreenGui.IgnoreGuiInset = false`, `ScreenInsets = CoreUISafeInsets` so side notches are respected)
 - Phone landscape 750x381 (323 usable, the binding layout): Exit at (12,68) under the ticket stub; hint or toast slot centred at y 94 (under the doors row, which ends at y 86); touch: engine thumbstick x 24..164, y 159..299, jump button x 638..726, y 211..299.
@@ -67,7 +67,7 @@ Intended overlaps: none among HUD elements. The HUD sits over the live 3D view a
 | error | None to show: leaving a seat cannot fail; if the server rejects, Exit simply returns to default |
 | locked, empty, loading | n/a (free ride, no shop, no list) |
 
-**Dismissal** — Exit is the control that dismisses the ride, and it is its own labelled exit (not a corner X: a "close X" on a driving HUD would be mistaken for closing a menu). Exceptions with reasons: the hint card clears itself in 4 s and has no action; the toast clears itself in 3 s with no action (both per the 4-second-notice rule in `hangout-ui-style`). Jump (Space, touch jump, gamepad A) and gamepad B also exit; they are the engine's, not extra UI.
+**Dismissal** — Exit is the control that dismisses the ride, and it is its own labelled exit (not a corner X: a "close X" on a driving HUD would be mistaken for closing a menu). Exceptions with reasons: the hint card clears itself in 4 s and has no action; the toast clears itself in 3 s with no action (both per the 4-second-notice rule in `hangout-ui-style`). Jump (Space, touch jump, gamepad A), the X key and gamepad B also exit; Jump is the engine's, not extra UI.
 
 **Feedback map**
 | Trigger | Visual | Sound (`Sfx`) | Motion and timing | Reduced motion |
@@ -81,7 +81,7 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 **Reward moment** — none (free ride by design).
 
 **Copy** (exact strings)
-- Exit button: `Exit`; keycap `Space` (keyboard), `B` (gamepad).
+- Exit button: `Exit`; keycap `X` (keyboard), `B` (gamepad).
 - Hint card: no words; key letters W A S D and RT LT on drawn caps; arrows are drawn triangles.
 - Toast (idle release, 60 s without movement): `Parked up. Hop back in!` (5 words, neutral, tells them what to do next).
 - Toast (three strikes, server put the car back): `Car back in its bay.` (5 words, states what happened, never says "you broke" or "too many").
@@ -92,7 +92,7 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 | Surface (state) | Words visible | Limit | Replaced by a picture |
 | --- | --- | --- | --- |
 | Driving, touch or gamepad | 1 (Exit) | 1 word per control | exit glyph, B disc |
-| Driving, keyboard | 2 (Exit, Space) | HUD at rest: one word | the keycap is the key's own picture |
+| Driving, keyboard | 2 (Exit, X) | HUD at rest: one word | the keycap is the key's own picture |
 | First-ride hint | 0 words, 2 to 10 key letters | no sentence | the whole control scheme as drawn stick, caps, car |
 | Toast | 5 | 6 | car icon |
 
@@ -101,7 +101,7 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 **Checks**
 - Accessibility: tap 44 px or more (Exit 44, tablet 55); text 16 px or more; contrast: label white with a dark outline on `#4A3A7A` (more than 7:1), cap letters `#F4EFFF` on `#3A2D63` (about 9:1), RT `#0B0914` on Lime (15.1), B white on `#C92F48` (5.5); colour is never the only signal (words, letters and shapes); every animation has a reduced-motion version; no chat, no social cue lives in the HUD; nothing flashes above 3 Hz.
 - Ethics (`player-motivation`): no rewards, no loss framing, no countdown, no counters; the toast never blames. Pass.
-- Usability U1-U12: U1 pass (Exit says what it does, the picture shows the controls); U2 pass (Exit is the one action); U3 pass (labelled, B and Space shown); U4 pass (44 px, 8 px or more apart, Exit is in the top-left corner clear of the thumbstick and jump zones); U5 pass (nothing under the safe area, nothing covers the engine controls); U6 pass (press pop within 0.1 s); U7 pass (all states above); U8 pass (Jump, B and Exit all leave); U9 pass (5 words max); U10 n/a; U11 pass (nothing costs anything); U12 n/a (leaving is free and instantly reversible by pressing the prompt again).
+- Usability U1-U12: U1 pass (Exit says what it does, the picture shows the controls); U2 pass (Exit is the one action); U3 pass (labelled, B and X shown); U4 pass (44 px, 8 px or more apart, Exit is in the top-left corner clear of the thumbstick and jump zones); U5 pass (nothing under the safe area, nothing covers the engine controls); U6 pass (press pop within 0.1 s); U7 pass (all states above); U8 pass (Jump, X, B and Exit all leave); U9 pass (5 words max); U10 n/a; U11 pass (nothing costs anything); U12 n/a (leaving is free and instantly reversible by pressing the prompt again).
 - Look and feel S1-S8: S1 tokens only (see New tokens); S2 `UI.chunkyButton` quiet; S3 matches `docs/ui/aura-timing-clash-overlay.md` Leave (112x44) and the HUD stub; S4 no default Roblox look, no emoji; S5 neon trim (Lime line, Cyan hairline); S6 shared language (`BrickPop`, press pop, reduced motion); S7 contrast above; S8 candy button polish.
 - Mockup audit: not run (no shell). Self-check by arithmetic: M1 none overlap (table above); M2 content centred by flex; M3 nothing cut (widest hint 346 on 750); M4 smallest text 16; M5 smallest tap 44 (Exit); M6 contrast above; M7 gaps 4, 8, 16 only (and 12 padding); M8 world layer is 100 percent of the frame.
 
@@ -118,7 +118,7 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 - [ ] Exit never overlaps the stub, doors, thumbstick or jump button; PL gap to the thumbstick is 47 px or more.
 - [ ] On the first ride of a session the hint for the active input type shows for 4 s (3.8 to 4.2) then disappears; it never shows again that session.
 - [ ] Toast shows the exact copy for each set-down reason for 3 s; no counter, score, timer or bump count is ever on screen.
-- [ ] Exit works the same on touch, keyboard and gamepad (press, release, Jump, B all unseat within 0.5 s).
+- [ ] Exit works the same on touch, keyboard and gamepad (press, release, Jump, X, B all unseat within 0.5 s).
 - [ ] Reduced motion turns every tween off; nothing flashes above 3 Hz; nothing animates when idle.
 - [ ] `node scripts/mockjudge/run.mjs docs/ui/bumper-cars.html` exits 0 (the PO runs it; not run here).
 
@@ -128,5 +128,5 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 
 **Open questions for Daniel / the main session**
 1. Does the ticket stub stay on screen during a ride? This design assumes yes (Exit sits under it). If the doors row is hidden while seated, Exit could move to the top-right.
-2. Keyboard exit key: the mockup shows "Space" (Jump) as the spec says; if a separate key such as E is wanted, only the keycap changes.
+2. Keyboard exit key: decided, X (Daniel, 2026-11-13: never Space, it is the jump key; Esc opens the Roblox menu). The mockup shows an "X" keycap.
 3. The benchmark is L only; run `market-researcher` for H/M ratings if needed.

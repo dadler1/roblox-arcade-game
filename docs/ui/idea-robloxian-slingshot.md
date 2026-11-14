@@ -30,15 +30,15 @@ Mockup `docs/ui/idea-robloxian-slingshot.html`: 11 landscape frames, 9 portrait,
 | Pads | keycap 111x84 (`PadKey`), PadL and PadR | action 111x84; steer = one 111x84 plate with two 54x48 keys and the word STEER | three controls need two thumbs; the steer plate keeps the silhouette family; **kit addition** |
 | Leave | 48x48 tab, 42 px key, 45 hit | 48x48 tab, 42 px key, whole tab (48) is the hit area, so every edge sits on the 3 px grid | `ArcadeShell` |
 | Cells (intro) | 117x60 | 120x66 / 105x66 / 216x132 | a cell holds a pictogram over the word SHAKE (5 letters, 90 px or 180 px on the tablet); the card is centred in the field |
-| Rack | none | 111x126 left column: ONE plate with three 36 px rows split by 3 px rules (no nested boxes); portrait and tablet: three separate slot plates | the launches are the objective; also the result strip |
+| Rack | none | 111x126 left column: ONE plate: word SNACK, then three 27 px rows split by 3 px rules (no nested boxes); a row is an outlined plate (empty), a pink outlined plate and ? (next), or the coloured plate with its snack and value (filled); portrait: one panel, SNACK left, three cells; tablet: three separate slot plates | the launches are the objective; also the result strip |
 | Tube | Basket Toss POWER meter (wide, deck) | 111x153 tube module, right column | charge then air in one place; wide on portrait and tablet (369x54, 516x84) |
 
 Differences with reason: pads steer/action split because a third control exists; rack and tube because the player must see charge, launches and plate reach without reading.
 
 **Numbers that must hold** (for `ui-reviewer` and a Lune spec in `ArcadeLayout`/`GameLayout` terms)
-1. Lit screen 708x311, 387x684 or 1333x962; field 450x270, 369x306 or 1080x648 (landscape and tablet 5:3 within 1 px; portrait is taller than 5:3 on purpose, the 450x270 world stretches in height); fill of the short side at least 85 percent on phones (86.8, 95.4), tablet 67 declared.
+1. Lit screen 708x311, 387x684 or 1333x962; field 450x270, 369x330 or 1080x648 (landscape and tablet 5:3 within 1 px; portrait is taller than 5:3 on purpose, the 450x270 world stretches in height); fill of the short side at least 85 percent on phones (86.8, 95.4), tablet 67 declared.
 2. Landscape: field centred, columns 129 | 450 | 129; every module 9 from its column edge and 9 from the field; left modules x 9, w 111, right x 588, w 111; steer and action both y 219, h 84.
-3. Tap targets: SHAKE/HOLD 111x84 (171x114, 390x180 on portrait, tablet); each steer key 54x48 or larger (93x78, 192x108); Leave key 42 inside a 48 px hit area; PLAY AGAIN 48 high; 3 px between the two steer keys, 9 px between every other pair.
+3. Tap targets: SHAKE/HOLD 111x84 (171x84, 390x180 on portrait, tablet); each steer key 54x48 or larger (93x48, 192x108); Leave key 42 inside a 48 px hit area; PLAY AGAIN 48 high; 3 px between the two steer keys, 9 px between every other pair.
 4. One text size per device: the Arcade 5x7 pixel font, 24 px on the phones (18 px a letter, 3 px art pixel), 48 px on the tablet (36 px a letter, 6 px art pixel), for every word and digit, in the world frame too (24 px); no text under 16.
 5. At most 3 bright modules a side on landscape (left: plaque, rack, steer; right: Leave, tube, action).
 6. Plates: exactly 6, labelled with their value (5, 5, 10, 20, 30, 50); at most 2 jelly pads; at most 12 arc dots; at most 3 rack slots.
@@ -53,11 +53,11 @@ Differences with reason: pads steer/action split because a third control exists;
 - **Text** is the **Arcade 5x7 pixel font** (a TrueType file built by `scripts/pixelfont.mjs` from a 5x7 bitmap table and embedded in the mockup): 5 AP wide, 7 AP tall, 1 AP between letters, 8 AP line box, so 24 px (phones) or 48 px (tablet). It is real text, so the judge still measures it; every text sits on a solid chip or plate (text over a sprite reads UNKNOWN).
 - **Palette** (25 swatches; the kit's 16 plus one-step shades; a sprite uses at most 3 hues, the screen at most 8): Void #07060F, Night #15123A, Plum #2B2468, Dim #3A3380, Lit #5B52C8, Steel #8A86A8, Paper #FFF4DC, Cyan #2EE6F5, Deep cyan #136F79, Lime #4CF06A, Sun #FFE23A, Orange #FF8A1F, Red #FF2E3E, Deep red #C8202F, **Pink #FF5FC8** (identity), Deep pink #B02E85, Violet #9B5CFF, Brown #A8541C, Tan #C98A4A, Wood #5A3414, Peach #FFC49A; world frame only: Mint #BFE9DD, Deep mint #8FC9BB, Plum-violet #4B2A8C, Deep plum #321C63.
 - **How sprites are authored.** A sprite is a list of strings, one letter per AP (`K` is the outline, `.` is empty, `~` is the tier colour), drawn as one rect per run of one colour (`spr`, `shape-rendering: crispEdges`, `image-rendering: pixelated`); big backdrop pieces (sign, cabinet bodies, jar wall, counter) are runs of divs so text on them still measures. Rounder shapes are made by integer rings, never by a curve: `bubRows(n)` (outline, ring, fill, highlight), `levels()` (outline 1 AP, edge n AP, body) for the sign and the three cabinet silhouettes, `canRows(w, h)` for any can size. The maps in the mockup are the drawing brief for the `rfizz` retro sheet (card, UI brief): cut them as they are, 8 to 16 AP, 6 px per AP in the sheet like the other retro sheets.
-- Sizes of the sprites (AP): can 7x10, bubble 18 (12 and 10 when refilled or on a key), head 8x8, plate 12x4, snacks 7x5 to 8x6, jelly pad 12x5, star/crown 7x7, ticket 9x7, chevron 9x11, tick 9x7, hand 8x8, dot 3x3, shard 3x3, cloud 10x5.
+- Sizes of the sprites (AP): can 7x10, bubble 18 (12 and 10 when refilled or on a key), head 10x10 in the game (8x8 on the venue sign), plate 12x4, empty plate outline 12x4, snacks 7x5 to 8x6, jelly pad 12x5, star/crown 7x7, ticket 9x7, chevron 9x11, tick 9x7, hand 8x8, dot 3x3, shard 3x3, cloud 10x5.
 
 **Layout** — Primary action on every state: the SHAKE/HOLD key (bottom right, under the right thumb). The field is the brightest region; sides are calm (frame art and dark plates).
 - Phone landscape (binding): `[left col 129] [field 450x270] [right col 129]`. Left: SCORE plaque (y 9-75), rack (84-210), STEER (219-303). Right: Leave tab (0-48), tube (57-210), SHAKE/HOLD (219-303). Field y 21-291. No bottom strip.
-- Phone portrait 387x684: Leave and SCORE row (0-48), title plate FIZZ FLOAT (57-111), field 369x306 (120-426), rack row 3x117x54 (435-489), tube 369x54 (498-552), STEER 189x114 and SHAKE/HOLD 171x114 (561-675).
+- Phone portrait 387x684: Leave and SCORE row (0-48), title plate FIZZ FLOAT (57-111), field 369x330 (120-450), rack panel 369x60 (459-519: SNACK label and three 87 px cells), tube 369x54 (528-582), STEER 189x84 and SHAKE/HOLD 171x84 (591-675; a thin tray, keys have a light top and a dark bottom pixel row, a pressed key sinks one AP and loses the light edge).
 - Tablet 1333x962, art pixel 6 px: SCORE row (12, 12, 360x60), title plate 504x84 at x 414, Leave tab 72 at x 1261, field 1080x648 at (126, 108) (108-756), centre column rack 516x84 (y 768, three slot plates 168 wide, 6 apart) and tube 516x84 (y 864), STEER 390x180 (x 12) and SHAKE/HOLD 390x180 (x 930) both y 768-948. The field cannot reach 85 percent on a landscape tablet (67.4): declared `data-min-fill 67` (the same holds for the Basket Toss anchor frame).
 - One art pixel (AP) = 3 px on the phones and the world frame, 6 px on the tablet; every size, position and gap is a whole number of AP (see Pixel rule); positions scale with the field, sprites do not.
 
@@ -67,10 +67,10 @@ Differences with reason: pads steer/action split because a third control exists;
 |---|---|---|---|---|---|
 | Field | centre, y 21 | 450x270 | screen | 9 to each column | `ArcadeLayout` rect |
 | SCORE plaque | top left | 111x66 | left column | 9 below to rack | rect |
-| Rack | left | 111x126, one plate, three 36 px rows with 3 px rules | left column | 9 to steer | rect + list |
+| Rack | left | 111x126, one plate: SNACK word row, three 27 px rows with 3 px rules | left column | 9 to steer | rect + list |
 | STEER plate | bottom left | 111x84: keys 54x48 + 3 + 54x48, word row 27 | left column | 9 | rect |
 | Leave tab | top right | 48x48 | screen | 9 to tube | `ArcadeShell` |
-| Tube | right | 111x153: 10 segments, hatch on the top 2, word label POWER or AIR, no pips | right column | 9 to action | rect |
+| Tube | right | 111x153: 10 segments, hatch on the top 2, word label POWER, or a bubble icon plus AIR, no pips | right column | 9 to action | rect |
 | SHAKE/HOLD | bottom right | 111x84 | right column | 9 | rect |
 
 States laid out on each device: intro, charge, tap above cap, float, steer, landing, jelly, strip, soft fail, results (no loading frame: the shell's existing waiting state; long text and big numbers: score plaque holds 3 digits, max score 110). Intended overlaps (all `data-layer`): the intro card and its dim layer over the field (reason: a how-to card over the stage, `IntendedOverlap = "intro card"`), the results card and dim layer (`"results card"`), the hand cue over the action key (`"first-launch cue"`). Everything else tiles: no-overlap check landscape: columns 9+111+9 = 129; field right edge 579 + 9 = 588; plaque 9-75, rack 84-210, steer 219-303 (gaps 9, 9, bottom 8); right 0-48, 57-210, 219-303; results card 33-279 inside field 21-291.
@@ -147,7 +147,7 @@ Text sizes: 24 only on the screens (A9). World: 40 sign, 26 marquee, 20 names (B
 
 **Acceptance criteria** ([ui], all three devices unless stated)
 - [ ] [ui] Judge v2: every `data-frame` passes M1-M8 (exit 0; WARNs only for the declared tablet `data-min-fill 67`, no `data-skip`), and the sampled frames score 8 or more on A1-A15 against the Snake and Basket Toss anchors.
-- [ ] [ui] Frames and fields: lit screen 708x311 / 387x684 / 1333x962; field 450x270 / 369x306 (min 369x222) / 1080x648; field fill at least 85 percent of the short side on both phones.
+- [ ] [ui] Frames and fields: lit screen 708x311 / 387x684 / 1333x962; field 450x270 / 369x330 (min 369x222) / 1080x648; field fill at least 85 percent of the short side on both phones.
 - [ ] [ui] Centres: landscape columns 129 | 450 | 129 equal within 1 px; steer and action keys share y and height; Leave tab flush top right.
 - [ ] [ui] Targets: SHAKE/HOLD at least 111x84; each steer key at least 54x48; Leave 48 px hit; PLAY AGAIN at least 44 high; gaps at least 9 between modules.
 - [ ] [ui] Text: every string 24 px, none under 16; at most 20 words on any frame; one text size per screen.

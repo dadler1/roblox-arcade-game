@@ -60,7 +60,7 @@ svg{display:block}
 .btn.quiet{--face:var(--quiet)}
 .btn.busy{--face:#3a2f5c;color:#d9d0f2;cursor:default}
 .btn span{white-space:nowrap}
-.exit{width:112px}.exit.keyboard{width:128px}
+.exit{width:112px}
 .cap{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:4px solid var(--outline);color:var(--text);font-weight:700;font-size:16px;line-height:1;
  background:linear-gradient(180deg,#5b4a96,#3a2d63);box-shadow:0 3px 0 rgba(0,0,0,.5)}
 .cap.sp{width:56px;height:28px;border-radius:7px}
@@ -137,7 +137,7 @@ function cars(d){const W=d.w,H=d.h,u=d.u,y0=58,cw=64*u,ch=56*u,m=24*u,sz=140*u,j
  return [[.30,.70,"#7a4fd0"],[.47,.84,"#ff3cc8"],[.62,.72,"#ff705c"],[.76,.80,"#3ce6ff"]].map(([a,b,c])=>{let x=a*W,y=b*H;
   blocks.forEach(([bx,by,bw,bh])=>{if(x<bx+bw+12&&x+cw>bx-12&&y<by+bh+12&&y+ch>by-12)y=by-ch-12});
   return `<div class="wcar" style="left:${x}px;top:${y}px">${carSvg(cw,ch,c)}</div>`}).join("")}
-function glyph(inp){return inp==="touch"?exitIcon:inp==="keyboard"?`<span class="cap sp" data-icon>Space</span>`:`<span class="bdisc" data-icon>B</span>`}
+function glyph(inp){return inp==="touch"?exitIcon:inp==="keyboard"?`<span class="cap" data-icon>X</span>`:`<span class="bdisc" data-icon>B</span>`}
 function exitBtn(inp,u,st){return `<div class="btn quiet exit ${inp} ${st==="busy"?"busy":""}" aria-label="Exit" data-center style="zoom:${u};--u:${u}">${glyph(inp)}<span class="o t20">Exit</span></div>`}
 function build(id,dev,inp,state){const d=DEV[dev],y0=58,touch=inp==="touch";
  let hud="";

@@ -31,7 +31,7 @@ Lessons applied: 2026-11-01 "The arcade machines and assets still look like basi
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: placement Sky Climb atrium; Sky Climb tower retired now as a first slice of R-0026; new zone row bumperRink (Lime, zone id stays SkyClimb); 6 cars; free-roll with a 60 s idle release, no bump counter; door name BUMPER CARS; ticket stub stays on screen; keyboard exit Space/Jump; the Slingshot area is the Sports Court south half; rides pay no tickets. Design approved; his look at the mockup (judged with judge v2, see docs/reviews/bumper-cars-mockup-judge.md) and the 4 proposed docs/design.md edits still open |
+| Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: placement Sky Climb atrium; Sky Climb tower retired now as a first slice of R-0026; new zone row bumperRink (Lime, zone id stays SkyClimb); 6 cars; free-roll with a 60 s idle release, no bump counter; door name BUMPER CARS; ticket stub stays on screen; keyboard exit X (never Space, see decisions); the Slingshot area is the Sports Court south half; rides pay no tickets. Design approved; his look at the mockup (judged with judge v2, see docs/reviews/bumper-cars-mockup-judge.md) and the 4 proposed docs/design.md edits still open |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/bumper-cars-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -50,14 +50,14 @@ Lessons applied: 2026-11-01 "The arcade machines and assets still look like basi
 Tags: [spec] from the game-designer, [ui] from the UI brief. [economy] none (see Economy check). Ledger criterion in brackets.
 - [ ] AC1 [spec] [1] Six cars stand in six bays, each with a Drive prompt. Firing every bay's prompt seats the player in that bay's car within 1 s. The prompt is off while the car is taken and on again once it is parked.
 - [ ] AC2 [spec] [1] Input maps to motion on keyboard (WASD, arrows), gamepad (RT/LT, left stick) and touch (thumbstick). `BumperRules.driveTarget`: full throttle = MaxSpeed, full steer = TurnRate. In play a car reaches at least 80% of MaxSpeed within 1.5 s on each of 4 devices.
-- [ ] AC3 [spec] [1] Exit works through Jump (Space, touch jump, gamepad A), the HUD Exit button and gamepad B. Every exit lands the player on the deck outside the rail within 0.5 s, never on the rink floor.
+- [ ] AC3 [spec] [1] Exit works through the X key, the HUD Exit button, gamepad B and Jump (Space, touch jump, gamepad A, which always unseats). Every exit lands the player on the deck outside the rail within 0.5 s, never on the rink floor.
 - [ ] AC4 [spec] [1] Real bumping: head-on at 10 studs/s or more, both cars' velocity along the contact normal reverses within 0.2 s; both stay upright (UpVector.Y at least 0.9), both drivers stay seated, no car exceeds MaxBumpSpeed.
 - [ ] AC5 [spec] [1] Cars never push or fling avatars: `BumperCars` does not collide with `Players` or `Regulars`. A walker cannot get onto the rink floor (keep-out top at 9 or more). An unseated avatar on the floor is moved to the deck within 1 s.
 - [ ] AC6 [spec] [1] A car outside the inset bounds, above floor +3, faster than MaxSpeed x SpeedSlack or tipped (UpVector.Y under 0.8) is put back on the next server tick. Three strikes in 20 s set the driver down on the deck.
 - [ ] AC7 [spec] [1] On exit, death, reset, leaving the server or being unseated by another service, the car is back in its bay within ParkDelay + ReturnSeconds (3.5 s or less) and its prompt is on. A destroyed car is rebuilt at its bay.
 - [ ] AC8 [spec] [1] A car that moves under 1 stud in IdleSeconds sets its driver down on the deck and parks.
 - [ ] AC9 [spec] [1] Each bump: the driver hears `BumperBump` (ID verified as Pro Sound Effects or Daily Sounds), one spark burst from the single pooled emitter, at most 4 bursts a second, no camera shake, nothing flashing faster than 3 Hz.
-- [ ] AC10 [spec] [ui] [1] While driving the HUD shows only the labelled Exit control and, on the first ride of a session, the input-type hint for 4 s. No counter, score or timer. Exit is a labelled button of 44 px or more on every device, 47 px clear of the touch thumbstick, same behaviour on every device (labelled 112x44 on phone landscape; 128 wide with a Space keycap on keyboard; B disc on gamepad). The set-down toasts read "Parked up. Hop back in!" (idle) and "Car back in its bay." (strikes). The mockup passes `node scripts/mockjudge/run.mjs docs/ui/bumper-cars.html` (M1 to M8, 19 frames) and the built HUD matches it on 4 devices.
+- [ ] AC10 [spec] [ui] [1] While driving the HUD shows only the labelled Exit control and, on the first ride of a session, the input-type hint for 4 s. No counter, score or timer. Exit is a labelled button of 44 px or more on every device, 47 px clear of the touch thumbstick, same behaviour on every device (labelled 112x44 on phone landscape; 112x44 with an X keycap on keyboard; B disc on gamepad). The set-down toasts read "Parked up. Hop back in!" (idle) and "Car back in its bay." (strikes). The mockup passes `node scripts/mockjudge/run.mjs docs/ui/bumper-cars.html` (M1 to M8, 19 frames) and the built HUD matches it on 4 devices.
 - [ ] AC11 [spec] [2] No ride module (`BumperRules`, `BumperRinkPlan`, `BumperHudLayout`, `BumperCarService`, `BumperRinkDress`, `BumperDrive`) calls `addTickets`; requires `DataService`, `TicketService`, `TicketWallet`, `PayoutRules`, `AuraService`, `AuraLedger`, `QuestService`, `GiftService`, `PerkService`, `ShopService`, `WheelService`; sets `InGame`; or adds a Net remote. `Config.Payouts`, `GameNames` and `SeatsRequired` have no BumperCars key. No car or bay is tagged `GameStation`. No Analytics event looks like a payout.
 - [ ] AC12 [spec] [2] A player who drives, bumps and exits 20 times ends with the same tickets, battle aura, quest progress, daily-gift state AND passive aura ledger (`auraPassive`, `auraPassiveToday`) as a player who stood still for the same real time.
 - [ ] AC13 [spec] [2] The code review of the diff confirms no reward path.
@@ -74,7 +74,7 @@ Tags: [spec] from the game-designer, [ui] from the UI brief. [economy] none (see
 |---|---|---|---|---|
 | AC1 bays seat a player | L2, L3 | `lune run tests/run --layer L2 bumpercars`; rehearsal row `bumper_prompts` (fires each prompt, checks Occupant) | `reports/<date>-bumper-cars/rehearsal.json` | todo |
 | AC2 input to motion | L1, L4 | `lune run tests/run bumperrules` (driveTarget); device run on 4 devices | `docs/reviews/bumper-cars-devices.md` | todo |
-| AC3 exit to the deck | L2, L4 | scenario `exit_to_deck`; device run (Space, touch jump, A, B, HUD Exit) | same | todo |
+| AC3 exit to the deck | L2, L4 | scenario `exit_to_deck`; device run (X, Space, touch jump, A, B, HUD Exit) | same | todo |
 | AC4 real bumping | L1, L3 | `bumperrules` (bounce, clampSpeed); rehearsal row `bumper_bounce` (two server-owned test cars head-on via a DevCommand) | rehearsal json | todo |
 | AC5 no avatar contact | L1, L3 | `bumperrink` (keep-out height, group matrix); rehearsal row `bumper_avatar` | rehearsal json | todo |
 | AC6 bounds and strikes | L1, L2 | `bumperrules` (inRink, strike); scenario `out_of_bounds` | `scripts/check.sh` output | todo |
@@ -117,7 +117,7 @@ Needs decisions: the design is complete and consistent across spec, UI brief and
 - [ ] 7. Confirm the Slingshot area is the Sports Court's south half (x -40..10, z -50..44), so the two cards never collide.
 - [ ] 8. Door name "BUMPER CARS" (recommended) or "BUMP RINK".
 - [ ] 9. Does the ticket stub stay on screen while riding? (UI assumed yes; the Exit button sits top-left under it. If the doors row hides while seated, Exit moves top-right.)
-- [ ] 10. Keyboard exit key is Jump (Space), as specced (recommended), or a separate key such as E.
+- [ ] 10. Keyboard exit key is X (decided, see decisions).
 - [ ] 11. The rink's rendered mockup (judge v2) and the 8 `docs/design.md` edits below.
 - Later cards, not this one (log as Backlog at close-out): a 12-wide door from the Retro Corner's west wall; two NPC "demo drivers" when the rink is empty.
 
@@ -139,10 +139,12 @@ No agent disagreed. Open items, recommendation first:
 
 **Decisions (recommendation first)**
 
+Exit key is X (Daniel, 2026-11-13: never Space, it is the jump key; Esc opens the Roblox menu).
+
 A. Cars and driving. A VehicleSeat used only for input and seating, on a single-body car with no wheels, driven by constraints on the driver's client.
 - Body: one generated MeshPart for the look; one collider, an upright Cylinder Part (puck) 5.6 across and 1.6 high, CustomPhysicalProperties Friction 0, Elasticity 0.6 (weight 100 each); the VehicleSeat with HeadsUpDisplay off and MaxSpeed and Torque 0; one Lime or tint Neon underglow strip.
 - Motion: a LinearVelocity in Plane mode (horizontal only) with a capped MaxForce, so collisions can still push a car; an AlignOrientation keeps it upright and sets yaw from steering (it can spin on the spot, and cannot tip).
-- Input comes from the engine's ControlModule through `VehicleSeat.ThrottleFloat` and `SteerFloat`: keyboard WASD and arrows; gamepad RT/LT throttle and left stick; touch the movement thumbstick for both. Exit is Jump (Space, touch jump, gamepad A).
+- Input comes from the engine's ControlModule through `VehicleSeat.ThrottleFloat` and `SteerFloat`: keyboard WASD and arrows; gamepad RT/LT throttle and left stick; touch the movement thumbstick for both. Exit is the HUD button, the X key or gamepad B; Jump (Space, touch jump, gamepad A) also unseats, as the engine does.
 - Two engine quirks to guard: throttle can stick after the Roblox menu opens, so treat input as 0 while `GuiService.MenuOpened` is active; never bind L2/R2 elsewhere while seated.
 - Rejected: a full constraint car with wheels and HingeConstraints (can tip, fiddly on phones, more parts); a custom input car without VehicleSeat (rebuilds touch and gamepad mapping plus an on-screen pad); a kinematic server-driven car (laggy steering, mushy bumps).
 
@@ -217,7 +219,7 @@ Venue parts 4,814 - about 85 (tower) + 87 = about 4,816 of 5,000. SurfaceGuis: 0
 
 ## UI brief
 Full brief `docs/ui/bumper-cars.md`, mockup `docs/ui/bumper-cars.html` (19 `data-frame` frames at 1:1: phone landscape touch driving, hint, exiting, idle and strikes toasts, keyboard and gamepad variants; phone portrait; tablet; desktop). Written by ui-designer; I did not run the judge.
-- Exit: a labelled 112x44 quiet-violet candy button, sibling to the battle Leave (128 wide with a "Space" keycap on keyboard, 140x55 on tablet, B disc on gamepad). Top-left under the ticket stub (the doors row takes the top-right), 47 px clear of the touch thumbstick; on portrait it moves to y 166, below the second doors row.
+- Exit: a labelled 112x44 quiet-violet candy button, sibling to the battle Leave (112 wide with an "X" keycap on keyboard, 140x55 on tablet, B disc on gamepad). Top-left under the ticket stub (the doors row takes the top-right), 47 px clear of the touch thumbstick; on portrait it moves to y 166, below the second doors row.
 - First-ride hint: a wordless 96-high card for 4 s showing the input type (stick; WASD and arrows; stick and RT/LT) and a Lime car, in the slot under the doors row. Set-down toasts share that slot and are neutral: "Parked up. Hop back in!" (idle) and "Car back in its bay." (strikes).
 - Sound: reuses only `BrickPop` on the Exit press; the toast and hint are silent. New for the build: DrawnIcons `exit`, `car`, `stick`; a pure `BumperHudLayout` module; `UI.keyCap`.
 - Quality score: Clarity 5, Feedback 4, Reward 4 (none by design), Visual 4, Motivation 5, Mobile 5, Polish 5, Immersion 4, Text load 5, Fun 4; nothing under 4. M1 to M8 checked by arithmetic only; `node scripts/mockjudge/run.mjs docs/ui/bumper-cars.html` still has to be run.

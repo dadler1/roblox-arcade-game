@@ -84,12 +84,12 @@ Kit parts: `UI.panel` (title tab, trim), `UI.chunkyButton` (switch, Claim, Done)
 | Tile grid | right | 562 wide | lane | 8 between tiles | `UIGridLayout` 3 columns, cell 182x64 |
 | Odds cards | pane top | 3 x 214x144 | pane | 12 | `UIGridLayout` 3 columns |
 | Claim row | below the cards | 320x44 centred | pane | 16 | `UIListLayout` vertical, centred |
-**Intended overlaps (layers):** scrim over the world (dims it; `IntendedOverlap = "scrim"`); tick sticker at a lit tile's top-right corner, `"equipped tick"`; mastery pill at a tile's bottom-left, `"mastery badge"`; Free tag at the Claim button's top-left corner, `"free tag"`; locked pill over the dimmed lanes, `"locked notice"`; scroll fade and bar, `"scroll cue"`; side marker (diamond / disc) on a result card's top border, `"side marker"`; world plaques over the world (BillboardGui, not UI); door badge, `"door badge"`; title tab overhang, `"tab"`.
+**Intended overlaps (layers):** scrim over the world (dims it; `IntendedOverlap = "scrim"`); tick sticker at a lit tile's top-right corner, `"equipped tick"`; mastery pill at a tile's bottom-left, `"mastery badge"`; Free tag at the Claim button's top-left corner, `"free tag"`; locked pill over the dimmed lanes, `"locked notice"`; scroll bar, `"scroll cue"`; side marker (diamond / disc) on a result card's top border, `"side marker"`; world plaques over the world (BillboardGui, not UI); door badge, `"door badge"`; title tab overhang, `"tab"`.
 **States on the layout:**
 | State | What changes | Size effect |
 | --- | --- | --- |
 | Day one (moves) | each lane: Free move + owned tiles, one lit | none (208 px) |
-| Grown collection (moves-full) | 2 rows per lane, pane scrolls, 12 px right pad for the bar | pane clips; only the pane scrolls, never the panel |
+| Grown collection (moves-full) | 2 rows per lane, pane scrolls, 12 px right pad for the bar | pane ends on a whole lane (Entrance, or Entrance and Round win in portrait) with an 8 px margin, lanes 12 px apart; a 28 px "More below: ..." strip with a chevron sits under the pane; a lane's last row is filled with dashed "Locked" tiles (lock icon, not tappable) so no grid cell is bare; only the pane scrolls, never the panel |
 | Empty slot (moves-free) | the Free move tile is lit; the lane head shows a dashed gem | none |
 | Locked in battle | tiles at 50 percent and not tappable, a pill "Locked in battle" over the pane | none |
 | Offer / reveal | 3 columns of 214x144, Claim or Done 16 below | none (same footprint) |
