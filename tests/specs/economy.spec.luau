@@ -145,6 +145,48 @@ return function(t)
 	t.check("two colluding accounts are held to twice the versus cap", ceilings.pairCapped <= 2 * versusCap)
 	t.check("an honest board gamer does not reach the versus cap on an average day", results.boardGamer.perDay[1] < versusCap)
 
+	-- Board wins (R-0047, decided 2026-11-13): wins raised about 45% so social games earn; draws, forfeit wins and every
+	-- cap stay as they were, so the new rates move no ceiling (docs/reviews/economy-board-payouts.md).
+	do
+		local P = Config.Payouts
+		t.equal("Checkers wins pay 10", P.Checkers.win, 10)
+		t.equal("Mancala wins pay 10", P.Mancala.win, 10)
+		t.equal("Four in a Row wins pay 13", P.FourInRow.win, 13)
+		t.equal("Bagel Tennis (SpellVolley) wins pay 9", P.SpellVolley.win, 9)
+		t.equal("Checkers forfeit win and draw are unchanged", P.Checkers.forfeitWin * 100 + P.Checkers.draw, 102)
+		t.equal("Mancala forfeit win and draw are unchanged", P.Mancala.forfeitWin * 100 + P.Mancala.draw, 102)
+		t.equal("Four in a Row forfeit win and draw are unchanged", P.FourInRow.forfeitWin * 100 + P.FourInRow.draw, 203)
+		t.equal("Bagel Tennis forfeit win is unchanged", P.SpellVolley.forfeitWin, 1)
+		for _, game in { "Checkers", "Mancala", "FourInRow", "SpellVolley" } do
+			t.check(game .. ": a forfeit win pays less than a played win", P[game].forfeitWin < P[game].win)
+			t.check(game .. ": a draw pays less than a win", (P[game].draw or 0) < P[game].win)
+			t.check(game .. ": one win fits under the versus cap", P[game].win <= versusCap)
+		end
+		-- No cap moved: the solo caps still add to 90, the versus cap is 60, the repeat-opponent steps are the same.
+		t.equal("the solo caps still add to 90", capTotal, 90)
+		t.equal("the versus cap is still 60", versusCap, 60)
+		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape" } do
+			t.equal(game .. " daily cap is still 20", P[game].dailyCap, 20)
+		end
+		t.equal("a fourth match against one opponent still pays half", Config.DiminishingReturns.Steps[2].multiplier, 0.5)
+		t.equal("a seventh match against one opponent still pays nothing", Config.DiminishingReturns.Steps[3].multiplier, 0)
+		-- Collusion gains nothing beyond the versus cap: a pair trading wins holds 120 a day, a hub account 60, whatever the rate.
+		t.equal("two colluding accounts hold 120 a day with the cap", ceilings.pairCapped, 2 * versusCap)
+		t.equal("one hub account holds 60 a day with the cap", ceilings.hubCapped, versusCap)
+		t.check("the cap, not the rate, sets the pair ceiling (uncapped pair is higher)", ceilings.pairUncapped > ceilings.pairCapped)
+		for day, tickets in results.colluders.perDay do
+			t.check(("the always-winning colluder holds at the cap on day %d"):format(day), tickets == versusCap)
+		end
+		for day, tickets in results.friendPair.perDay do
+			t.check(("two friends who only play each other stay under the cap on day %d"):format(day), tickets <= versusCap)
+		end
+		-- How long a board-only player plays before the cap (the funnel report: minute 54, was 80 at 7/7/9).
+		local perMinute = results.boardGamer.perDay[1] / Economy.PROFILES.boardGamer.minutesPerDay
+		local minutesToCap = versusCap / perMinute
+		print(("    Board-only play reaches the versus cap after %.0f minutes (%.2f tickets a minute)"):format(minutesToCap, perMinute))
+		t.check("a board-only player needs at least 50 minutes to reach the versus cap", minutesToCap >= 50)
+	end
+
 	-- Quests and the gift stay inside their own ceilings, whatever the play (X2).
 	local questCeilingWeek = 7 * Config.Quests.DailyCeiling + Config.Quests.Weekly.reward
 	local G = Config.DailyGift

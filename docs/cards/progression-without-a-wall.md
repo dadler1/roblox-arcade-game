@@ -50,6 +50,7 @@ Lessons applied (`docs/quality-lessons/card-pipeline.md`): 2026-11-01 "The arcad
 |---|---|
 | Designed (this pack) | [x] 2026-11-13 |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: daily shared pool of 90 with the soft taper (full rate for the first 20 tickets per game, then half, never 0) instead of the weekly pool; free play and spent tickets fill the Wishlist meter, no extra for Robux; build order serial as in the pack (P0 policy gate, P1 R-0047, P2 pool and taper, P3 Mastery, P4 UI, P5 Wishlist meter); other items as recommended (meter 10/20/40/80, play fill 1 a day, daily XP ceiling, versus daily at 60 outside the pool, one Mastery engine with the aura titles as the Aura track, UTC days, no Mastery titles on the aura plate). Visuals still need his look. |
+| P1 R-0047 board payouts built (commit "Raise board-game wins about 45 percent (R-0047)"; Opus review of the diff by the PO still to do; hand-off `docs/reviews/aura-board-payouts-build.md`, numbers `docs/reviews/economy-board-payouts.md`) | [x] 2026-11-14 |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/progression-without-a-wall-code.md; Opus on P2, P3, P5 and P6 if built) | [ ] |
 | Fixes re-reviewed | [ ] |
@@ -123,7 +124,7 @@ Layers by Lane and Risk (`docs/testing.md`): L1 and L2 (Standard), L4 device mat
 | Player-facing | playtest | `playtester`: pass the pool in Studio, check half-rate result line, set a target, dev-fill to one point short, spin, check grant and odds list | `docs/playtests/progression-without-a-wall.md` | todo |
 
 ## Hand-off
-- Done: (builder fills)
+- Done: P1 (R-0047) built 2026-11-14: board wins Checkers 10, Mancala 10, Four in a Row 13, Bagel Tennis 9 in `Config.Payouts`; caps, versus 60 and diminishing returns unchanged; `economy.spec` rows and `tickets.scenario` updated; `docs/design.md` corrected. P2 to P5 not started. New P2 baselines: casual 43.5 a day, board gamer 49.5 (not 38.5 and 34.5).
 - Unverified: (the mockup `docs/ui/progression-without-a-wall.html` was written but not rendered or run through `node scripts/mockjudge/run.mjs`; every economy figure is a model output from `Economy.ASSUMPTIONS`, not telemetry)
 - Files held: none (this pack's helper claims are released)
 - Next session needs: this pack, `docs/reviews/progression-without-a-wall-economy.md`, `docs/ui/progression-without-a-wall.md`

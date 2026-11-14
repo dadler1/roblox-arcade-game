@@ -25,6 +25,12 @@ return function(t)
 		return Game.lastResult(w, winner)
 	end
 
+	-- Clears the versus daily counter, so a test of repeat-opponent pay is not cut short by the 60-ticket cap
+	-- (board wins pay 9 to 13 since R-0047: five wins in a row reach it).
+	local function clearVersusCap(w, name: string)
+		Game.profile(w, name).versus = { t = 0, earned = 0 }
+	end
+
 	-- PayoutLimited analytics events logged so far, by reason.
 	local function limited(w, reason: string): number
 		local n = 0
@@ -75,6 +81,7 @@ return function(t)
 		for _ = 1, 5 do
 			win(w, station, "Ann", "Bea")
 		end
+		clearVersusCap(w, "Ann")
 		w:expectEqual("a new opponent pays in full", win(w, station, "Ann", "Cal").tickets, Config.Payouts.FourInRow.win)
 	end)
 
@@ -107,9 +114,11 @@ return function(t)
 		win(w, station, "Ann", "Bea")
 		-- The fourth match against Bea is at half pay; switch the boost on for it only.
 		Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 100
+		clearVersusCap(w, "Ann")
 		local fourth = win(w, station, "Ann", "Bea")
 		w:expectEqual("boosted and reduced: reduction first, then the boost", fourth.tickets, PayoutRules.amount(base, 0.5, true))
 		w:advance(200)
+		clearVersusCap(w, "Ann")
 		local unboosted = win(w, station, "Ann", "Bea")
 		w:expectEqual("after the boost ended", unboosted.tickets, PayoutRules.amount(base, 0.5, false))
 	end)

@@ -512,12 +512,13 @@ Config.BoardGames = {
 	CheckersDrawMoves = 40, -- turns in a row with no capture or crowning
 }
 
--- Ticket payouts. win / forfeitWin / draw are per player.
+-- Ticket payouts. win / forfeitWin / draw are per player. Board wins raised about 45% (R-0047, decided 2026-11-13: 7/7/9/6 to
+-- 10/10/13/9) so social games earn; forfeitWin, draw and every cap are unchanged (docs/reviews/economy-board-payouts.md).
 Config.Payouts = {
-	Checkers = { win = 7, forfeitWin = 1, draw = 2 },
-	Mancala = { win = 7, forfeitWin = 1, draw = 2 },
-	FourInRow = { win = 9, forfeitWin = 2, draw = 3 },
-	SpellVolley = { win = 6, forfeitWin = 1 },
+	Checkers = { win = 10, forfeitWin = 1, draw = 2 },
+	Mancala = { win = 10, forfeitWin = 1, draw = 2 },
+	FourInRow = { win = 13, forfeitWin = 2, draw = 3 },
+	SpellVolley = { win = 9, forfeitWin = 1 },
 	Snake = { fruitPerTicket = 2, dailyCap = 20 },
 	-- Paid per level cleared, so dying on level 1 pays nothing.
 	BrickBuddies = { perLevel = 2 },

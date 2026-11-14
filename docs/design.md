@@ -82,6 +82,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **A new player gets their first Basic Wheel spin in their first session.** The economy simulator (`tests/specs/economy.spec.luau`) asserts this.
 - **Free play gives steady progress.** A casual player who plays a few games a day reaches a basic spin every day or two. Big wheels are longer-term goals.
 - **Robux is a convenience, never a requirement.** It speeds up cosmetics only and never affects match outcomes. No pay-to-win.
+- **Board game wins** (decided 2026-11-13, R-0047): a win pays Checkers 10, Mancala 10, Four in a Row 13, Bagel Tennis 9 tickets (was 7, 7, 9, 6; about 45 percent more) so social games are a viable way to earn. Draws, forfeit wins, every daily cap and the versus cap of 60 are unchanged. A board gamer earns 49.5 tickets a day (was 34.5) and a board-only player reaches the versus cap after about 55 minutes (was about 78). Numbers: `docs/reviews/economy-board-payouts.md`.
 - **Anti-farming:**
   - daily caps on solo games
   - diminishing returns against the same opponent within 24 hours (`Config.DiminishingReturns`), counted per game
@@ -90,7 +91,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **Robux pricing** (decided 2026-10-30; cards A3a–A3d):
   - one flat rate for every ticket pack, 0.5 R$ per ticket, with no "best value" badges and no decoy tiers
   - pack sizes are whole Basic spins (multiples of the Basic Wheel cost), so there's no leftover that pushes a second purchase
-  - the largest single purchase is about 10–12 days of casual play; no whale tier
+  - the largest single purchase (300 tickets) is about 5.1 days of casual play with quests and the gift (7.8 days of play alone), and 100 tickets is 1.7 days (2.6 alone); no whale tier (measured in `docs/reviews/economy-funnel-2026-11-13.md`, corrected 2026-11-13: the old "10–12 days" was out of date)
   - nothing a player can win is sold only for Robux
 - **Rebalance and daily gift** (decided 2026-10-31, card B1; numbers in `docs/cards-2026-10-31.md#b1-numbers`):
   - new payouts that bring a new player's first Basic spin to about 14 minutes, a one-time welcome grant (`Config.StartingTickets` = 20), and a versus daily cap (`Config.Payouts.VersusDailyCap` = 60) against collusion between two accounts
