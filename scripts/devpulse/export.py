@@ -400,7 +400,10 @@ def build_facts(snap, led, rev, launch, live, tr, g, waiting, hub=None):
         f.update(hubReadOn=hub.get("readOn"), hubSource=hub.get("source"), hubWindow=hub.get("window"), hubVisits=hub.get("visits"),
                  hubD1=hub.get("day1Retention"), hubNewUsers=hub.get("newUsers"), hubPlaytime=hub.get("averagePlaytime"),
                  hubDau=hub.get("dailyActiveUsers"), hubAudience=hub.get("audienceReach"), hubAudienceNote=hub.get("audienceNote"),
-                 hubSmallData=hub.get("smallData"))
+                 hubSmallData=hub.get("smallData"), hubTitle=hub.get("hubTitle"))
+        sel = hub.get("select") or {}
+        f.update(selectEngaged=sel.get("engaged"), selectTarget=sel.get("target"), selectAsOf=sel.get("asOf"), selectSource=sel.get("source"),
+                 selectOpenSteps=sum(1 for x in sel.get("steps", []) if x.get("status") != "Complete"))
     f.update(waitingTotal=len(waiting), trelloReadOn=tr.get("readOn") if tr else None)
     f.update(waitingOldestDays=max([w["ageDays"] for w in waiting if w["ageDays"] is not None], default=None))
     return f
@@ -445,6 +448,7 @@ def export_project(reg, p):
     snap["live"] = live
     snap["reviews"] = rev
     snap["launch"] = launch
+    snap["select"] = hub.get("select") if hub else None
     snap["facts"] = build_facts(snap, led, rev, launch, live, tr, g, waiting, hub)
     snap["sections"] = {k: (v is not None and v != []) for k, v in {
         "git": g, "ledger": led, "packs": packs, "reviews": rev, "launch": launch, "progress": prog, "live": live, "waiting": waiting}.items()}
@@ -456,7 +460,7 @@ def export_project(reg, p):
 
 
 def write_projects(reg):
-    rows = [{"id": p["id"], "name": p["name"], "creatorHubUrl": p.get("creatorHubUrl"), "creatorHubExploreUrl": p.get("creatorHubExploreUrl"), "robloxUniverseId": p.get("robloxUniverseId"),
+    rows = [{"id": p["id"], "name": p["name"], "creatorHubUrl": p.get("creatorHubUrl"), "creatorHubExploreUrl": p.get("creatorHubExploreUrl"), "creatorHubAudienceUrl": p.get("creatorHubAudienceUrl"), "robloxUniverseId": p.get("robloxUniverseId"),
              "robloxPlaceId": p.get("robloxPlaceId"), "trelloBoard": (p.get("trello") or {}).get("board"), "notes": p.get("notes")} for p in reg["projects"]]
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "projects.json"), "w", encoding="utf-8", newline="\n") as f:

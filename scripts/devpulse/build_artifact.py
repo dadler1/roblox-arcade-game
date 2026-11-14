@@ -23,6 +23,7 @@ TABLES = {  # table id -> (title, description, JS path into the snapshot)
     "flight": ("Card packs in flight", "Packs that still serve an unverified request.", "(answer.inFlight && answer.inFlight.fromPacks) || []"),
     "progress": ("PO progress note: in flight", "Rows of the In flight table in the progress note.", "(answer.inFlight && answer.inFlight.fromProgress && answer.inFlight.fromProgress.rows) || []"),
     "reviews": ("Review reports", "Code and UI reviews with last verdict and finding counts.", "(answer.reviews && answer.reviews.items) || []"),
+    "select": ("Select steps", "Steps to reach players under 16 (Kids and Select), from Creator Hub, Manage audience.", "(answer.select && answer.select.steps) || []"),
     "gates": ("Launch gates", "Gate table from the launch checklist.", "(answer.launch && answer.launch.gates) || []"),
 }
 

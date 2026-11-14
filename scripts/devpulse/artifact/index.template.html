@@ -41,6 +41,9 @@
 .dp-chart .domain, .dp-chart .tick line { stroke: var(--cds-chart-axis); }
 .dp-tip { position: absolute; pointer-events: none; z-index: 5; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); color: var(--cds-text-secondary); border-radius: var(--cds-radius); padding: 6px 9px; font-size: var(--cds-font-size-caption); white-space: nowrap; display: none; }
 .dp-wrap { overflow-x: auto; }
+.dp-bar-track { background: var(--dp-soft); border-radius: 999px; height: 14px; margin: var(--cds-gap-sm) 0; overflow: hidden; position: relative; font-size: 0; }
+.dp-bar-fill { display: block; height: 100%; border-radius: 999px; min-width: 4px; }
+.dp-tile .dp-wrap table { font-size: 12px; }
 .dp-scroll { max-height: 300px; overflow-y: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 0 var(--cds-pad-md); margin: var(--cds-gap-xs) 0 var(--cds-gap-md); }
 .dp table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
 .dp th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
@@ -105,6 +108,14 @@
         <div class="lab"><span>Day-1 retention</span><span>G1</span></div>
         <div class="big" data-draw="fact" data-field="hubD1">—</div>
         <div class="ctx"><b data-draw="fact" data-field="hubVisits" data-fmt="int">—</b> visits, <b data-draw="fact" data-field="hubDau" data-fmt="int">—</b> daily user, <b data-draw="fact" data-field="hubPlaytime">—</b> average playtime. Too few players for rates to mean anything yet. D7 and D30: not available yet. Source: <span data-draw="fact" data-field="hubSource">—</span>. <a class="dp-link" data-draw="hublink" data-label="Open Creator Hub for" data-source="projects" href="#dp-top">—</a>.</div>
+      </div>
+      <div class="dp-tile" id="dp-t-sel">
+        <div class="lab"><span>Select progress</span><span>G1</span></div>
+        <div class="big"><span data-draw="fact" data-field="selectEngaged" data-fmt="int">—</span><span class="muted" style="font-size:1rem"> of </span><span data-draw="fact" data-field="selectTarget" data-fmt="int" style="font-size:1.4rem">—</span></div>
+        <div class="dp-bar-track" data-draw="selectbar" role="progressbar" aria-label="Engaged players toward the Select threshold">—</div>
+        <div class="ctx"><b>engaged players</b> needed before the game can reach players under 16. As of <span data-draw="fact" data-field="selectAsOf">—</span>. Open steps:</div>
+        <div data-draw="tbl" data-table="select" data-key="id" data-filter="status=Incomplete" data-cols="step|Step|text" data-empty="No open steps.">—</div>
+        <div class="ctx">Source: <a class="dp-link" data-draw="hublink" data-label="Manage audience for" data-field="creatorHubAudienceUrl" data-source="projects" href="#dp-top">—</a>, read-only.</div>
       </div>
     </div>
   </section>
@@ -211,7 +222,8 @@
       <thead><tr><th>Metric</th><th>Status</th><th>Where it comes from</th></tr></thead>
       <tbody>
         <tr><td><b>G1 Retention</b>: D1, D7, D30, session length, DAU/MAU, peak concurrent</td><td><span class="dp-pill warn">Partly: Creator Hub overview</span></td><td>Read <span data-draw="fact" data-field="hubReadOn" data-fmt="date">—</span> (<span data-draw="fact" data-field="hubWindow">—</span>): visits <b data-draw="fact" data-field="hubVisits" data-fmt="int">—</b>, day-1 retention <b data-draw="fact" data-field="hubD1">—</b>, new users <b data-draw="fact" data-field="hubNewUsers" data-fmt="int">—</b>, average playtime <b data-draw="fact" data-field="hubPlaytime">—</b>, daily active users <b data-draw="fact" data-field="hubDau" data-fmt="int">—</b>. <span data-draw="fact" data-field="hubSmallData">—</span> D7, D30, DAU/MAU and peak concurrent are not recorded yet. A recorded read, not live. <a class="dp-link" data-draw="hublink" data-label="Overview of" data-source="projects" href="#dp-top">—</a> · <a class="dp-link" data-draw="hublink" data-label="Explore" data-field="creatorHubExploreUrl" data-source="projects" href="#dp-top">—</a>.</td></tr>
-        <tr><td><b>Audience reach</b>: who Roblox lets play</td><td><span class="dp-pill bad">Needs your attention</span></td><td>Creator Hub says <b data-draw="fact" data-field="hubAudience">—</b>. <span data-draw="fact" data-field="hubAudienceNote">—</span></td></tr>
+        <tr><td><b>Audience reach</b>: who Roblox lets play</td><td><span class="dp-pill bad">Needs your attention</span></td><td>Creator Hub, Manage audience, says: <b data-draw="fact" data-field="hubAudience">—</b>. <span data-draw="fact" data-field="hubAudienceNote">—</span> In Creator Hub the game is titled <b data-draw="fact" data-field="hubTitle">—</b>. Steps to reach under-16 players (read <span data-draw="fact" data-field="selectAsOf">—</span>):
+          <div data-draw="tbl" data-table="select" data-key="id" data-cols="step|Step|text,status|Status|pill" data-empty="No steps recorded.">—</div></td></tr>
         <tr><td><b>G2 First session</b>: funnel and time to first spin against the 14 minute target</td><td><span class="dp-pill mute">Needs telemetry P1</span></td><td>Custom events from the telemetry card (session and first-action events).</td></tr>
         <tr><td><b>G3 Games</b>: plays per game per day, second-run rate</td><td><span class="dp-pill mute">Needs telemetry P1</span></td><td>Custom events per game and run number.</td></tr>
         <tr><td><b>G4 Economy</b>: tickets earned and spent, share hitting the daily pool, payer conversion, Robux packs per 100 DAU</td><td><span class="dp-pill mute">Needs telemetry P2</span></td><td>Economy events and Creator Hub monetization. Fair-first: monitor, never push.</td></tr>
@@ -235,7 +247,7 @@
       <p>Add an entry to <code>scripts/devpulse/projects.json</code> (id, name, repo path, and the paths of its ledger, progress note, card packs, reviews and launch checklist; leave out what it does not have), run the export, and ask Claude to add the project's snapshot to this page. The project then appears in the switcher at the top. A project without a ledger shows only the sections it has data for.</p>
     </details>
     <details><summary>What is real and what is not</summary>
-      <p class="muted">Real data from files and git: requests and their stages, packs, reviews, test totals, commits, the gate list. Recorded by hand and shown with their date: the sync check and the open “Daniel:” cards. Recorded by hand from Creator Hub (dated, tiny sample): the G1 overview numbers and the audience setting. Not available yet: D7, D30 and every other Game health number, mockup judge results, built dates, bug-to-fix time, launch gates done.</p>
+      <p class="muted">Real data from files and git: requests and their stages, packs, reviews, test totals, commits, the gate list. Recorded by hand and shown with their date: the sync check and the open “Daniel:” cards. Recorded by hand from Creator Hub (dated, tiny sample): the G1 overview numbers and the audience setting. Also recorded by hand: the Select steps from Manage audience. Not available yet: D7, D30 and every other Game health number, mockup judge results, built dates, bug-to-fix time, launch gates done.</p>
     </details>
   </section>
 </div>
@@ -276,7 +288,8 @@ function format(v, fmt) {
 }
 function pillClass(v) {
   const s = String(v);
-  if (/^(verified|READY|done)$/i.test(s)) return 'ok';
+  if (/^(verified|READY|done|Complete)$/i.test(s)) return 'ok';
+  if (/^Incomplete$/i.test(s)) return 'warn';
   if (/^(built|approval|decision|NEEDS FIXES)$/i.test(s)) return /NEEDS/.test(s) ? 'bad' : 'warn';
   if (/^Blocker/.test(s)) return 'bad';
   if (/^Before ads/.test(s)) return 'warn';
@@ -306,6 +319,20 @@ dash.draw('stage', (el) => {
   stamp(el, id, 'count', 'stage=' + st);
   const r = g.data.find((x) => x.stage === st);
   el.textContent = r ? String(r.count) : '—';
+});
+
+
+/* A progress bar toward a target (the Select threshold). */
+dash.draw('selectbar', (el) => {
+  const id = dsId('facts'); const g = dash.data(id);
+  if (!ok(g) || !g.data.length || g.data[0].selectTarget == null) { el.textContent = '—'; return; }
+  const f = g.data[0];
+  const pct = Math.max(0, Math.min(100, 100 * (f.selectEngaged || 0) / f.selectTarget));
+  const fill = document.createElement('span'); fill.className = 'dp-bar-fill';
+  fill.style.width = pct + '%'; fill.style.background = dash.colors[0];
+  el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', String(f.selectTarget)); el.setAttribute('aria-valuenow', String(f.selectEngaged || 0));
+  stamp(el, id, 'selectEngaged'); el.setAttribute('data-row', '0');
+  el.replaceChildren(fill);
 });
 
 /* The Creator Hub link for the active project. */

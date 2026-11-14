@@ -8,7 +8,7 @@ A private page (a Claude Artifact, title "Dev Pulse") that shows what work was d
 
 1. Refresh the two recorded inputs if they changed (they are not read from a live system):
    - `docs/product/trello-daniel.json`: the open "Daniel:" Trello cards. Re-read them (`trelloSearch`, query `Daniel:`, small limit, never a whole board) and edit the file.
-   - `docs/product/creator-hub.json`: the Creator Hub overview numbers (retention, visits, playtime, daily users, audience reach), read by hand from the experience Overview. No revenue or sales numbers go in it.
+   - `docs/product/creator-hub.json`: the Creator Hub numbers (retention, visits, playtime, daily users from the experience Overview; audience reach and the Select steps from Manage audience), read by hand. No revenue or sales numbers go in it.
    - `docs/product/live-sync.json`: edit after a Studio-versus-git sync check (date, result, published yes/no/not confirmed).
 2. Run the export:
 

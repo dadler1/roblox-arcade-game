@@ -1,5 +1,5 @@
 {
-	"about": "Recorded read of the Creator Hub experience Overview (read-only, in the built-in browser). Not live: edit by hand after the next read. No revenue or sales numbers are recorded here on purpose. The Dev Pulse dashboard shows these with the read date.",
+	"about": "Recorded reads of Creator Hub (read-only, in the built-in browser): the experience Overview and Manage audience. Not live: edit by hand after the next read. No revenue or sales numbers are recorded here on purpose. The Dev Pulse dashboard shows these with the read date.",
 	"readOn": "2026-11-14",
 	"source": "Creator Hub overview, read 2026-11-14, 7-day moving averages Nov 7 to Nov 13",
 	"window": "7-day moving averages, Nov 7 to Nov 13",
@@ -8,7 +8,22 @@
 	"newUsers": 0,
 	"averagePlaytime": "3.0 min",
 	"dailyActiveUsers": 1,
-	"audienceReach": "Ages 16+ and trusted friends",
-	"audienceNote": "The game's intended players are 13 to 15, so this needs Daniel's attention (a Backlog card exists).",
-	"smallData": "About one daily user, mostly playtesters: rates are not meaningful yet."
+	"hubTitle": "[RELEASE] Aura Arcade",
+	"audienceReach": "Available to players ages 16+, content maturity restrictions apply",
+	"audienceNote": "The game's intended players are 13 to 15. Reaching them needs Kids and Select, which needs 250 highly engaged players (see Select progress).",
+	"smallData": "About one daily user, mostly playtesters: rates are not meaningful yet.",
+	"select": {
+		"source": "Creator Hub, Manage audience, read 2026-11-14 (read-only)",
+		"asOf": "Nov 14, 2026, 10:00 AM",
+		"engaged": 0,
+		"target": 250,
+		"steps": [
+			{"id": "details", "step": "Improve game details", "status": "Incomplete"},
+			{"id": "engaged", "step": "Reach 250 highly engaged players", "status": "Incomplete"},
+			{"id": "rating", "step": "Review content rating", "status": "Complete"},
+			{"id": "identity", "step": "Verify owner identity", "status": "Complete"},
+			{"id": "twostep", "step": "2-step verification", "status": "Complete"},
+			{"id": "fee", "step": "Paid the Kids and Select publishing fee (refund due Jan 31, 2027)", "status": "Complete"}
+		]
+	}
 }
