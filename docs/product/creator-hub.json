@@ -1,0 +1,14 @@
+{
+	"about": "Recorded read of the Creator Hub experience Overview (read-only, in the built-in browser). Not live: edit by hand after the next read. No revenue or sales numbers are recorded here on purpose. The Dev Pulse dashboard shows these with the read date.",
+	"readOn": "2026-11-14",
+	"source": "Creator Hub overview, read 2026-11-14, 7-day moving averages Nov 7 to Nov 13",
+	"window": "7-day moving averages, Nov 7 to Nov 13",
+	"visits": 25,
+	"day1Retention": "0.00%",
+	"newUsers": 0,
+	"averagePlaytime": "3.0 min",
+	"dailyActiveUsers": 1,
+	"audienceReach": "Ages 16+ and trusted friends",
+	"audienceNote": "The game's intended players are 13 to 15, so this needs Daniel's attention (a Backlog card exists).",
+	"smallData": "About one daily user, mostly playtesters: rates are not meaningful yet."
+}

@@ -365,7 +365,7 @@ def launch_section(path):
     }
 
 
-def build_facts(snap, led, rev, launch, live, tr, g, waiting):
+def build_facts(snap, led, rev, launch, live, tr, g, waiting, hub=None):
     f = {"id": snap["project"]["id"], "projectName": snap["project"]["name"], "generatedAt": snap["generatedAt"], "generatedDate": snap["generatedAt"][:10]}
     if g:
         f.update(commitsTotal=g["commitsTotal"], head=g["head"], headDate=g["headDate"])
@@ -396,6 +396,11 @@ def build_facts(snap, led, rev, launch, live, tr, g, waiting):
     if live:
         f.update(syncCheckedOn=live.get("checkedOn"), syncResult=live.get("result"),
                  syncPublished={True: "yes", False: "no", None: "not confirmed"}[live.get("published")], syncNote=live.get("publishedNote") or live.get("how"))
+    if hub:
+        f.update(hubReadOn=hub.get("readOn"), hubSource=hub.get("source"), hubWindow=hub.get("window"), hubVisits=hub.get("visits"),
+                 hubD1=hub.get("day1Retention"), hubNewUsers=hub.get("newUsers"), hubPlaytime=hub.get("averagePlaytime"),
+                 hubDau=hub.get("dailyActiveUsers"), hubAudience=hub.get("audienceReach"), hubAudienceNote=hub.get("audienceNote"),
+                 hubSmallData=hub.get("smallData"))
     f.update(waitingTotal=len(waiting), trelloReadOn=tr.get("readOn") if tr else None)
     f.update(waitingOldestDays=max([w["ageDays"] for w in waiting if w["ageDays"] is not None], default=None))
     return f
@@ -419,6 +424,7 @@ def export_project(reg, p):
     prog = progress_table(rp("progress")) if p.get("progress") else None
     live = read_json(rp("liveSync")) if p.get("liveSync") else None
     tr = read_json(rp("trelloSnapshot")) if p.get("trelloSnapshot") else None
+    hub = read_json(rp("creatorHubSnapshot")) if p.get("creatorHubSnapshot") else None
 
     waiting = []
     if tr:
@@ -439,7 +445,7 @@ def export_project(reg, p):
     snap["live"] = live
     snap["reviews"] = rev
     snap["launch"] = launch
-    snap["facts"] = build_facts(snap, led, rev, launch, live, tr, g, waiting)
+    snap["facts"] = build_facts(snap, led, rev, launch, live, tr, g, waiting, hub)
     snap["sections"] = {k: (v is not None and v != []) for k, v in {
         "git": g, "ledger": led, "packs": packs, "reviews": rev, "launch": launch, "progress": prog, "live": live, "waiting": waiting}.items()}
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -450,7 +456,7 @@ def export_project(reg, p):
 
 
 def write_projects(reg):
-    rows = [{"id": p["id"], "name": p["name"], "creatorHubUrl": p.get("creatorHubUrl"), "robloxUniverseId": p.get("robloxUniverseId"),
+    rows = [{"id": p["id"], "name": p["name"], "creatorHubUrl": p.get("creatorHubUrl"), "creatorHubExploreUrl": p.get("creatorHubExploreUrl"), "robloxUniverseId": p.get("robloxUniverseId"),
              "robloxPlaceId": p.get("robloxPlaceId"), "trelloBoard": (p.get("trello") or {}).get("board"), "notes": p.get("notes")} for p in reg["projects"]]
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "projects.json"), "w", encoding="utf-8", newline="\n") as f:

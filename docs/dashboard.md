@@ -8,6 +8,7 @@ A private page (a Claude Artifact, title "Dev Pulse") that shows what work was d
 
 1. Refresh the two recorded inputs if they changed (they are not read from a live system):
    - `docs/product/trello-daniel.json`: the open "Daniel:" Trello cards. Re-read them (`trelloSearch`, query `Daniel:`, small limit, never a whole board) and edit the file.
+   - `docs/product/creator-hub.json`: the Creator Hub overview numbers (retention, visits, playtime, daily users, audience reach), read by hand from the experience Overview. No revenue or sales numbers go in it.
    - `docs/product/live-sync.json`: edit after a Studio-versus-git sync check (date, result, published yes/no/not confirmed).
 2. Run the export:
 
@@ -21,7 +22,7 @@ A private page (a Claude Artifact, title "Dev Pulse") that shows what work was d
 
 ## What is real and what is not
 
-Real (from files and git): requests and stages, built-not-verified, in-flight packs, review reports and their findings, the last test total found in a review, commits per week, the launch gate list. Recorded by hand and dated: the sync check and the Trello cards. Not available yet: retention and all Game health numbers (Creator Hub and telemetry), mockup judge results, built dates and time to restore (needs `builtOn` and `kind` on each ledger requirement), launch gates done (the checklist has no per-gate status), and any live check of the published place.
+Real (from files and git): requests and stages, built-not-verified, in-flight packs, review reports and their findings, the last test total found in a review, commits per week, the launch gate list. Recorded by hand and dated: the sync check and the Trello cards. Recorded by hand and dated: the Creator Hub overview numbers (about one daily user, so rates mean nothing yet) and the audience setting. Not available yet: D7, D30 and the other Game health numbers (Creator Hub and telemetry), mockup judge results, built dates and time to restore (needs `builtOn` and `kind` on each ledger requirement), launch gates done (the checklist has no per-gate status), and any live check of the published place.
 
 Heuristics to know: "came back" is guessed from words in ledger notes; findings are counted from every finding row in each review (not only open ones); the player sentences are written in `scripts/devpulse/player-notes.<project>.json` from the ledger words.
 

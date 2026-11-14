@@ -11,6 +11,7 @@
 			"reviewsDir": "docs/reviews",
 			"launchChecklist": "docs/launch-checklist.md",
 			"liveSync": "docs/product/live-sync.json",
+			"creatorHubSnapshot": "docs/product/creator-hub.json",
 			"trelloSnapshot": "docs/product/trello-daniel.json",
 			"playerNotes": "scripts/devpulse/player-notes.board-game-hangout.json",
 			"trello": {
@@ -20,6 +21,7 @@
 			"robloxUniverseId": 10352178433,
 			"robloxPlaceId": 138310403112781,
 			"creatorHubUrl": "https://create.roblox.com/dashboard/creations/experiences/10352178433/overview",
+			"creatorHubExploreUrl": "https://create.roblox.com/dashboard/creations/experiences/10352178433/analytics/explore",
 			"notes": "Group-owned place (Aether Sim Studio). Creator Hub analytics for a group place are visible to the group owner by default; Daniel needs access granted in the group's Roles tab."
 		}
 	]
