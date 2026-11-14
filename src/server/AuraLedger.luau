@@ -9,6 +9,9 @@
 --  * `Config.Aura.TakePercent = 0` is the kill switch: no take of any kind (players or regulars); the base awards, caps
 --    and titles go on working.
 --  * Nothing here sells aura or touches tickets, and no function takes a battle state: aura never decides a result.
+--  * The set bonus (R-0043 P5, Daniel D2 = A) goes to the PASSIVE ledger, so it is never taken, never on the hall of fame (that
+--    ranks `auraBestBattle`) and never the floor; it counts on the battle daily cap in exact milli-aura (`flexToday.bonus`,
+--    AuraRules.setBonusGrant), and is paid last in a battle (base, take, then bonus). A forfeit pays no bonus to either side.
 
 local Shared = game.ReplicatedStorage.Shared
 local AuraRules = require(Shared.AuraRules)
@@ -114,13 +117,26 @@ end
 -- Awards -------------------------------------------------------------------------------------------------------------
 
 -- The base aura for a finished battle against `key` ("win", "draw" or "loss"), against the battle cap. Counts the battle
--- for the repeat factor. Returns what was granted.
-function AuraLedger.finishBattle(p: Profile, key: string, outcome: string, now: number): number
+-- for the repeat factor. Returns what was granted and the award it was clipped from (the set bonus is a share of the award).
+function AuraLedger.finishBattle(p: Profile, key: string, outcome: string, now: number): (number, number)
 	local rec = pairRecord(p, key, now)
 	local base = AuraRules.battleAward(outcome, rec.n)
 	rec.n += 1
 	local granted = AuraRules.battleGrant(p.flexToday, now, base)
 	p.flex += granted
+	AuraLedger.noteBest(p)
+	return granted, base
+end
+
+-- The set bonus for a battle whose base award was `award` (after the repeat factor), when a complete set is worn: a share of
+-- it in milli-aura into the passive ledger, charged to the battle cap in exact milli-aura. Returns the milli-aura granted.
+function AuraLedger.setBonus(p: Profile, award: number, setWorn: boolean?, now: number): number
+	local wanted = AuraRules.setBonusMilli(award, setWorn)
+	if wanted <= 0 then
+		return 0
+	end
+	local granted = AuraRules.setBonusGrant(p.flexToday, now, wanted)
+	p.auraPassive += granted
 	AuraLedger.noteBest(p)
 	return granted
 end
@@ -188,19 +204,49 @@ end
 -- A finished casual battle between two players. `winnerId` is nil for a draw. `canTake` is the caller's verdict on every
 -- server check (friends, blocks, Battles off, cool-down, rate limit); a draw never takes. A leaver (`leaverId`) is paid no
 -- base. The winner's base comes first (it counts against the battle cap the take must fit in), then the take from the
--- loser's ledger as it stood before the battle, then the loser's base. Returns { aBase, bBase, taken }.
-function AuraLedger.settleBattle(a: Profile?, b: Profile?, aId: number, bId: number, winnerId: number?, canTake: boolean, leaverId: number?, now: number)
-	local result = { aBase = 0, bBase = 0, taken = 0 }
+-- loser's ledger as it stood before the battle, then the loser's base, then (last) each player's set bonus when `aSet` or `bSet`
+-- (a complete worn set) is true and nobody left. Returns { aBase, bBase, taken, aBonus, bBonus } (bonuses in milli-aura).
+function AuraLedger.settleBattle(
+	a: Profile?,
+	b: Profile?,
+	aId: number,
+	bId: number,
+	winnerId: number?,
+	canTake: boolean,
+	leaverId: number?,
+	now: number,
+	aSet: boolean?,
+	bSet: boolean?
+)
+	local result = { aBase = 0, bBase = 0, taken = 0, aBonus = 0, bBonus = 0 }
 	local aKey, bKey = tostring(aId), tostring(bId)
+	local aAward, bAward = 0, 0
 	local function pay(profile: Profile?, id: number, otherKey: string, outcome: string): number
 		if profile and leaverId ~= id then
-			return AuraLedger.finishBattle(profile, otherKey, outcome, now)
+			local granted, award = AuraLedger.finishBattle(profile, otherKey, outcome, now)
+			if id == aId then
+				aAward = award
+			else
+				bAward = award
+			end
+			return granted
 		end
 		return 0
+	end
+	local function bonuses()
+		if leaverId == nil then
+			if a then
+				result.aBonus = AuraLedger.setBonus(a, aAward, aSet, now)
+			end
+			if b then
+				result.bBonus = AuraLedger.setBonus(b, bAward, bSet, now)
+			end
+		end
 	end
 	if winnerId == nil then
 		result.aBase = pay(a, aId, bKey, "draw")
 		result.bBase = pay(b, bId, aKey, "draw")
+		bonuses()
 		return result
 	end
 	local aWon = winnerId == aId
@@ -222,13 +268,16 @@ function AuraLedger.settleBattle(a: Profile?, b: Profile?, aId: number, bId: num
 	else
 		result.aBase = pay(a, aId, bKey, "loss")
 	end
+	bonuses()
 	return result
 end
 
 -- A finished battle against a regular NPC. `outcome` is "win", "draw" or "loss" for the player. A win also takes from the
--- regular's server-only pool (never from a player, and a regular never takes). Returns { base, taken }.
-function AuraLedger.settleVsRegular(p: Profile, regularId: number, outcome: string, pool: any?, now: number)
-	local result = { base = AuraLedger.finishBattle(p, tostring(regularId), outcome, now), taken = 0 }
+-- regular's server-only pool (never from a player, and a regular never takes). A complete worn set (`setWorn`) adds its bonus
+-- last, after the take. Returns { base, taken, bonus } (bonus in milli-aura).
+function AuraLedger.settleVsRegular(p: Profile, regularId: number, outcome: string, pool: any?, now: number, setWorn: boolean?)
+	local base, award = AuraLedger.finishBattle(p, tostring(regularId), outcome, now)
+	local result = { base = base, taken = 0, bonus = 0 }
 	if outcome == "win" and pool and A.TakePercent > 0 then
 		local _, tookToday = AuraLedger.pairView(p, AuraLedger.NPC_KEY, now)
 		local amount = AuraRules.npcPoolTake(pool, now, tookToday, AuraLedger.battleRoom(p, now))
@@ -240,6 +289,7 @@ function AuraLedger.settleVsRegular(p: Profile, regularId: number, outcome: stri
 			result.taken = granted
 		end
 	end
+	result.bonus = AuraLedger.setBonus(p, award, setWorn, now)
 	return result
 end
 

@@ -885,4 +885,118 @@ return function(t)
 		)
 		w:expect("the setting payload is read as three booleans", string.find(mog, "setting.battlesOff, setting.hideAura, setting.boardOptIn", 1, true) ~= nil)
 	end)
+
+	-- The set bonus (R-0043 P5, AC11) ------------------------------------------------------------------------------------------------
+
+	scenario(
+		t,
+		"a worn complete set adds the set bonus to the passive ledger once the Timing Clash is on, and never on a forfeit or at the cap",
+		{ isStudio = true },
+		function(w)
+			local svc, Config = boot(w)
+			local A = Config.Aura
+			local ann = Game.join(w, "Ann", { userId = 1 })
+			local bob = Game.join(w, "Bob", { userId = 2 })
+			local pa, pb = Game.profile(w, ann), Game.profile(w, bob)
+			local function wear(p, hat: string?, back: string?, pet: string?)
+				for slot, id in { Hat = hat, Back = back, Pet = pet } do
+					p.inventory[id] = true
+				end
+				p.equipped.Hat, p.equipped.Back, p.equipped.Pet = hat, back, pet
+			end
+			local function fresh(p)
+				p.auraPairs = {}
+				p.flexToday = { t = 0, earned = 0 }
+			end
+			local function passive(p)
+				return p.auraPassive
+			end
+			wear(pa, "SnackBarCap", "PopcornPack", "PopcornBee")
+			wear(pb, "EspressoBeanie", "PopcornPack", "BobaFrog") -- two sets mixed: no set
+
+			-- Before the Timing Clash is on, nothing changes: the old battle, no bonus, nothing in the payload.
+			w:expectEqual("the Timing Clash ships off in this build", Config.AuraClash.Enabled, false)
+			fresh(pa)
+			local before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual("no set bonus while the Timing Clash is off", passive(pa) - before, 0)
+			w:expectEqual("and the payload carries none", last(w, ann, "aura").setBonus, nil)
+
+			Config.AuraClash.Enabled = true
+			w:expectEqual("PerksLive stays false", Config.AuraClash.Perk.PerksLive, false)
+
+			-- A casual win with a complete set: 25 percent of the 10 base, 2.5 aura, in the passive ledger.
+			fresh(pa)
+			fresh(pb)
+			before = passive(pa)
+			local flexBefore = pa.flex
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual("a win in a complete set adds 2.5 aura of bonus to the passive ledger", passive(pa) - before, 2500)
+			w:expectEqual("the battle ledger got the base only", pa.flex - flexBefore, A.WinBase)
+			w:expectEqual("the payload tells the player", last(w, ann, "aura").setBonus, 2.5)
+			w:expectEqual("the battle record holds the bonus in milli", pa.flexToday.bonus, 2500)
+			w:expectEqual("the opponent in a mixed outfit gets none", passive(pb), 0)
+			w:expectEqual("and hears of none", last(w, bob, "aura").setBonus, nil)
+			w:expectEqual("the hall of fame figure is the battle ledger", pa.auraBestBattle, pa.flex)
+
+			-- The same pair again: the repeat factor halves the base, and the bonus with it.
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual("a second win over the same player: 1.25", passive(pa) - before, 1250)
+
+			-- Two of three pieces give nothing.
+			fresh(pa)
+			pa.equipped.Back = nil
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual("two of three pieces give no bonus", passive(pa) - before, 0)
+			wear(pa, "SnackBarCap", "PopcornPack", "PopcornBee")
+
+			-- A set item that is worn but not owned gives nothing.
+			fresh(pa)
+			pa.inventory.PopcornBee = nil
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual("a piece that is not owned gives no bonus", passive(pa) - before, 0)
+			pa.inventory.PopcornBee = true
+
+			-- A forfeit pays no bonus to either side.
+			fresh(pa)
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, bob.UserId)
+			w:expectEqual("the stayer of a forfeit is paid the win base and no bonus", passive(pa) - before, 0)
+
+			-- A draw and a finished loss.
+			fresh(pa)
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, nil, false, nil)
+			w:expectEqual("a draw adds 0.75", passive(pa) - before, 750)
+			fresh(pa)
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, bob.UserId, false, nil)
+			w:expectEqual("a finished loss adds 0.5", passive(pa) - before, 500)
+
+			-- A battle against a regular: the same bonus, after the take.
+			fresh(pa)
+			before = passive(pa)
+			svc.AuraService.settleRegular(ann, -3, "win")
+			w:expectEqual("a win over a regular adds 2.5", passive(pa) - before, 2500)
+			w:expectEqual("and the payload says so", last(w, ann, "aura").setBonus, 2.5)
+
+			-- At the cap there is no room for base or bonus: the bonus is counted on the battle cap, not on top of it.
+			pa.flexToday = { t = os.time(), earned = A.BattleDailyCap, bonus = 0 }
+			pa.auraPairs = {}
+			before = passive(pa)
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual("at the battle cap a win pays no bonus either", passive(pa) - before, 0)
+			pa.flexToday = { t = os.time(), earned = A.BattleDailyCap - 10, bonus = 0 }
+			pa.auraPairs = {}
+			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+			w:expectEqual(
+				"with 10 of room the base takes it all, the bonus is left with none",
+				pa.flexToday.earned * 1000 + (pa.flexToday.bonus or 0),
+				A.BattleDailyCap * 1000
+			)
+		end
+	)
 end

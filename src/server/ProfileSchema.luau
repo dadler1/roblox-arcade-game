@@ -40,7 +40,7 @@ export type Profile = {
 	-- Aura (card aura-battles). `flex` is the BATTLE ledger: whole aura from battles, takes and tournament placings, the only
 	-- stakeable pool (the saved key keeps its old name). The passive ledger is separate, in whole milli-aura, never taken.
 	flex: number,
-	flexToday: { t: number, earned: number }, -- battle aura granted in the current daily window (the battle cap)
+	flexToday: { t: number, earned: number, bonus: number? }, -- battle aura granted in the current daily window (the battle cap); bonus = set bonus paid in it, milli-aura
 	auraTourneyToday: { t: number, earned: number }, -- the tournament part of that window (the tournament sub-cap)
 	auraPassive: number, -- passive ledger, milli-aura
 	auraPassiveToday: { t: number, earned: number }, -- milli-aura granted in the current window (the passive cap)
@@ -136,7 +136,13 @@ end
 -- user id (or "npc" for the regulars) and at most Config.Aura.MaxPairRecords of them (the newest stay). The bests only
 -- rise: never below what the ledgers hold now. A hidden player is not on the board.
 local function sanitizeAura(p: any)
+	-- The battle record also holds the set bonus paid in the window (whole milli-aura, R-0043 P5): kept across a save, a missing or
+	-- damaged one is 0 and never more than the cap itself, so a relog cannot clear it.
+	local bonus = if type(p.flexToday) == "table" then wholeOr(p.flexToday.bonus, 0) else 0
 	p.flexToday = cleanRecord(p.flexToday, "earned")
+	if bonus > 0 then
+		p.flexToday.bonus = math.min(bonus, Config.Aura.BattleDailyCap * Config.Aura.Passive.StoreScale)
+	end
 	p.auraTourneyToday = cleanRecord(p.auraTourneyToday, "earned")
 	p.auraPassiveToday = cleanRecord(p.auraPassiveToday, "earned")
 	p.auraLost = cleanRecord(p.auraLost, "n")

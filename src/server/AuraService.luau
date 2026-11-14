@@ -8,7 +8,9 @@
 --  * a finished casual battle: the base award and, between friends only, the bounded take (MogService passes its own
 --    friend, block and Battles-off verdict; draws, no-contests, early leavers and tournaments never take);
 --  * tournament placings through the same battle ledger, inside the tournament sub-cap;
---  * the regulars' server-only pools (never shown, never taking).
+--  * the regulars' server-only pools (never shown, never taking);
+--  * the set bonus (R-0043 P5): a complete worn set (one Hat, Back and Pet of one CosmeticSets set) adds a share of a casual
+--    battle's base to the passive ledger, counted on the battle cap in exact milli-aura (AuraLedger.setBonus).
 -- Aura is not a currency: nothing here calls DataService.addTickets, and aura never changes a battle result.
 
 local Players = game:GetService("Players")
@@ -18,6 +20,7 @@ local AuraRules = require(Shared.AuraRules)
 local AuraTitles = require(Shared.AuraTitles)
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
+local CosmeticSets = require(Shared.CosmeticSets)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local AuraLedger = require(script.Parent.AuraLedger)
@@ -127,6 +130,29 @@ local function rarityOf(p: any, slot: string): string?
 	return AuraRules.itemRarity(Catalog.get(id), slot)
 end
 
+-- Is a complete themed set worn now (one OWNED Hat, Back and Pet of the same set)? Read from the profile on the server only.
+function AuraService.wornSet(p: any): any?
+	local ids = {}
+	for _, slot in { "Hat", "Back", "Pet" } do
+		local id = p.equipped[slot]
+		if type(id) ~= "string" or p.inventory[id] ~= true then
+			return nil
+		end
+		local item = Catalog.get(id)
+		if item == nil or item.kind ~= slot then
+			return nil
+		end
+		ids[slot] = id
+	end
+	return CosmeticSets.completeFor(ids.Hat, ids.Back, ids.Pet)
+end
+
+-- Does a battle that finishes now earn the set bonus for this profile? Only while the Timing Clash is on: until then the old
+-- battle runs and nothing tells the player about a bonus (the disclosure is the client's, P6). P8 removes the `Enabled` test.
+local function setBonusFor(p: any): boolean
+	return Config.AuraClash.Enabled == true and AuraService.wornSet(p) ~= nil
+end
+
 -- One tick in milli-aura for what the profile has on now.
 function AuraService.tickFor(p: any): number
 	return AuraRules.tickMilli(rarityOf(p, "Pet"), rarityOf(p, "Hat"), rarityOf(p, "Back"))
@@ -229,7 +255,9 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 		and not DataService.isLeaving(b)
 	local roomA = if pa then AuraLedger.battleRoom(pa, now) else 0
 	local roomB = if pb then AuraLedger.battleRoom(pb, now) else 0
-	local result = AuraLedger.settleBattle(pa, pb, a.UserId, b.UserId, winnerId, canTake and keeps, leaverId, now)
+	local setA = pa ~= nil and setBonusFor(pa)
+	local setB = pb ~= nil and setBonusFor(pb)
+	local result = AuraLedger.settleBattle(pa, pb, a.UserId, b.UserId, winnerId, canTake and keeps, leaverId, now, setA, setB)
 	if result.taken > 0 then
 		local aWon = winnerId == a.UserId
 		local winner, loser = if aWon then a else b, if aWon then b else a
@@ -240,8 +268,8 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 		remember(winner.UserId, loser.UserId, result.taken, limited)
 		Analytics.custom(winner, "AuraTake", result.taken, if limited then "limited" else "full", "player", Analytics.bucket(winner))
 	end
-	for _, entry in { { a, pa, result.aBase, roomA }, { b, pb, result.bBase, roomB } } do
-		local player, profile, base, roomBefore = entry[1], entry[2], entry[3], entry[4]
+	for _, entry in { { a, pa, result.aBase, roomA, result.aBonus }, { b, pb, result.bBase, roomB, result.bBonus } } do
+		local player, profile, base, roomBefore, bonus = entry[1], entry[2], entry[3], entry[4], entry[5]
 		if profile then
 			local won = winnerId == player.UserId
 			publish(player)
@@ -251,6 +279,7 @@ function AuraService.settlePlayers(a: Player, b: Player, winnerId: number?, canT
 				kind = "aura",
 				outcome = if winnerId == nil then "draw" elseif won then "win" else "loss",
 				gained = base,
+				setBonus = if bonus > 0 then bonus / A.Passive.StoreScale else nil, -- aura, passive ledger; nil when none
 				took = if won then result.taken else nil,
 				kept = if winnerId ~= nil and not won and result.taken > 0 then profile.flex else nil,
 				shown = AuraLedger.shown(profile),
@@ -301,7 +330,7 @@ function AuraService.settleRegular(player: Player, regularId: number, outcome: s
 	end
 	local now = os.time()
 	local roomBefore = AuraLedger.battleRoom(p, now)
-	local result = AuraLedger.settleVsRegular(p, regularId, outcome, if outcome == "win" then poolFor(regularId, now) else nil, now)
+	local result = AuraLedger.settleVsRegular(p, regularId, outcome, if outcome == "win" then poolFor(regularId, now) else nil, now, setBonusFor(p))
 	if result.taken > 0 then
 		remember(player.UserId, regularId, result.taken, false)
 		Analytics.custom(player, "AuraTake", result.taken, "full", "regular", Analytics.bucket(player))
@@ -311,6 +340,7 @@ function AuraService.settleRegular(player: Player, regularId: number, outcome: s
 		kind = "aura",
 		outcome = outcome,
 		gained = result.base,
+		setBonus = if result.bonus > 0 then result.bonus / A.Passive.StoreScale else nil,
 		took = if result.taken > 0 then result.taken else nil,
 		shown = AuraLedger.shown(p),
 		best = p.auraBest,

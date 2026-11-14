@@ -532,6 +532,94 @@ return function(t)
 		end
 	end
 
+	-- The set bonus (R-0043 P5, AC11): a share of the base after the repeat factor, in exact milli-aura, only with a complete set.
+	do
+		local C = Config.AuraClash
+		t.equal("the bonus is a quarter of the base", C.SetBonus, 0.25)
+		t.equal("a win's bonus is 2.5 aura", AuraRules.setBonusMilli(AuraRules.battleAward("win", 0), true), 2500)
+		t.equal("a draw's bonus is 0.75", AuraRules.setBonusMilli(AuraRules.battleAward("draw", 0), true), 750)
+		t.equal("a finished loss's bonus is 0.5", AuraRules.setBonusMilli(AuraRules.battleAward("loss", 0), true), 500)
+		t.equal("after the repeat factor: a second win's base 5 gives 1.25", AuraRules.setBonusMilli(AuraRules.battleAward("win", 1), true), 1250)
+		t.equal("a third battle's base is 0 and so is its bonus", AuraRules.setBonusMilli(AuraRules.battleAward("win", 2), true), 0)
+		t.equal("no complete set, no bonus", AuraRules.setBonusMilli(10, false), 0)
+		t.equal("a nil set is no set", AuraRules.setBonusMilli(10, nil), 0)
+		t.equal("a forged truthy value is no set", AuraRules.setBonusMilli(10, "yes" :: any), 0)
+		t.equal("a nonsense base pays nothing", AuraRules.setBonusMilli(0 / 0, true), 0)
+		t.equal("a negative base pays nothing", AuraRules.setBonusMilli(-5, true), 0)
+		t.equal("an infinite base pays nothing", AuraRules.setBonusMilli(math.huge, true), 0)
+		t.check("the bonus is a whole number of milli-aura", AuraRules.setBonusMilli(3, true) % 1 == 0)
+		for _, outcome in { "win", "draw", "loss" } do
+			local pays = AuraRules.battleAward(outcome, 0)
+			t.check(outcome .. ": the bonus never exceeds a quarter of the base", AuraRules.setBonusMilli(pays, true) <= pays * 250)
+		end
+
+		-- Exact milli on the battle record: 100 aura of room is 100,000 milli, shared by whole-aura grants and the bonus.
+		local rec: any = { t = 1000, earned = 0 }
+		t.equal("a bonus is granted in full while there is room", AuraRules.setBonusGrant(rec, 1000, 750), 750)
+		t.equal("and held on the record in milli", rec.bonus, 750)
+		t.equal("a fraction of an aura already takes a whole one out of the room", AuraRules.remaining(rec, 1000, A.BattleDailyCap), 99)
+		t.equal("a base grant sees the same room", AuraRules.battleGrant(rec, 1000, 500), 99)
+		t.equal("which leaves 0.25 aura, not 1", 100000 - rec.earned * 1000 - rec.bonus, 250)
+		t.equal("the bonus is clipped to the exact milli left", AuraRules.setBonusGrant(rec, 1000, 500), 250)
+		t.equal("and then pays nothing", AuraRules.setBonusGrant(rec, 1000, 500), 0)
+		t.equal("the record is exactly full", rec.earned * 1000 + rec.bonus, 100000)
+		t.equal("no base fits any more", AuraRules.battleGrant(rec, 1000, 10), 0)
+		t.equal("a tournament placing sees no room either", AuraRules.tournamentGrant(rec, { t = 1000, earned = 0 }, 1000, 1), 0)
+		t.equal("the window rolling clears the bonus with the record", AuraRules.setBonusGrant(rec, 1000 + DAY, 2500), 2500)
+		t.equal("and the new window holds only the new bonus", rec.bonus, 2500)
+		t.equal("with the earned part back to 0", rec.earned, 0)
+		local bad = { t = 1000, earned = 0, bonus = 0 / 0 }
+		t.equal("a damaged bonus reads as 0", AuraRules.remaining(bad, 1000, A.BattleDailyCap), A.BattleDailyCap)
+		t.equal("a bonus asked for with nonsense pays nothing", AuraRules.setBonusGrant({ t = 1000, earned = 0 }, 1000, 0 / 0), 0)
+		t.equal("a negative ask pays nothing", AuraRules.setBonusGrant({ t = 1000, earned = 0 }, 1000, -5), 0)
+		local old = C.SetBonusCountsOnBattleCap
+		C.SetBonusCountsOnBattleCap = false
+		t.equal("off the cap (not shipped) the bonus is not charged", AuraRules.setBonusGrant({ t = 1000, earned = 100, bonus = 0 }, 1000, 2500), 2500)
+		C.SetBonusCountsOnBattleCap = old
+
+		-- The tick gradient (PA-3.6) is untouched: Legendary over Common stays 2.2.
+		t.equal(
+			"the Legendary tick over the Common tick is still 2.2",
+			AuraRules.tickMilli("Legendary", "Legendary", "Legendary") / AuraRules.tickMilli("Common", "Common", "Common"),
+			2.2
+		)
+	end
+
+	-- The perk (presentation only, D1 = A): never above 5 percent, 0 while PerksLive is false, never an input to a result.
+	do
+		local Perk = Config.AuraClash.Perk
+		local live = Perk.PerksLive
+		t.equal("PerksLive ships false", live, false)
+		t.equal("so the perk widens nothing", AuraRules.perfectWiden("Legendary", "Legendary", "Legendary"), 0)
+		Perk.PerksLive = true
+		t.equal("an all-Legendary outfit widens by the cap, 5 percent", AuraRules.perfectWiden("Legendary", "Legendary", "Legendary"), Perk.PerkCap)
+		t.equal("an all-Common outfit widens nothing", AuraRules.perfectWiden("Common", "Common", "Common"), 0)
+		t.equal("an empty outfit widens nothing", AuraRules.perfectWiden(nil, nil, nil), 0)
+		t.check("a Rare Hat alone widens by a ninth of the cap", math.abs(AuraRules.perfectWiden("Rare", nil, nil) - Perk.PerkCap / 9) < 1e-12)
+		t.check("one Legendary of three widens by a third of the cap", math.abs(AuraRules.perfectWiden(nil, "Legendary", nil) - Perk.PerkCap / 3) < 1e-12)
+		t.equal("an unknown rarity counts as Common", AuraRules.perfectWiden("Mythic", "Mythic", "Mythic"), 0)
+		t.equal("garbage counts as Common", AuraRules.perfectWiden(5 :: any, {} :: any, true :: any), 0)
+		local top = 0
+		for _, a in { "Common", "Rare", "Epic", "Legendary" } do
+			for _, b in { "Common", "Rare", "Epic", "Legendary" } do
+				for _, c in { "Common", "Rare", "Epic", "Legendary" } do
+					top = math.max(top, AuraRules.perfectWiden(a, b, c))
+				end
+			end
+		end
+		t.check("no outfit widens past the 5 percent cap", top <= 0.05)
+		local cap = Perk.PerkCap
+		Perk.PerkCap = 0.9
+		t.check("a changed cap still bounds it (the cap is the limit)", AuraRules.perfectWiden("Legendary", "Legendary", "Legendary") <= 0.9)
+		Perk.PerkCap = cap
+		Perk.PerksLive = live
+		-- The widened window shows a raw 3.5 as 3.675 at most; never the rounded-up 4 (ceil(3.15) = 4 would be a slip).
+		t.check(
+			"the widest displayed window stays under PerfectWindow + 0.5 times 1.05",
+			(Config.AuraClash.PerfectWindow + 0.5) * (1 + Perk.PerkCap) < Config.AuraClash.PerfectWindow + 1
+		)
+	end
+
 	-- Aura is never an input to a battle result: nothing in the module takes a battle state, and the module requires
 	-- only Config (no Rules/ or Sim/).
 	do

@@ -458,5 +458,288 @@ return function(t)
 		)
 	end
 
+	-- The set bonus (R-0043 P5, AC11 and E1) ---------------------------------------------------------------------------------
+	-- A complete worn set adds a quarter of the base (after the repeat factor) to the PASSIVE ledger in exact milli-aura, charged
+	-- to the battle cap; never taken, never on the hall of fame, never on a forfeit or a placing, always last.
+	do
+		local function milli(p) -- the bonus held on the battle record
+			return p.flexToday.bonus or 0
+		end
+		local w, l = profile(10), profile(10)
+		local r = AuraLedger.settleBattle(w, l, 1, 2, 1, true, nil, 1000, true, false)
+		t.equal("a win with a set: 2.5 aura of bonus", r.aBonus, 2500)
+		t.equal("the loser has no set and gets none", r.bBonus, 0)
+		t.equal("the bonus is in the passive ledger", w.auraPassive, 2500)
+		t.equal("and NOT in the battle ledger (the base and the start only)", w.flex, A.StartAura + A.WinBase + r.taken)
+		t.equal("the battle record holds it in milli", milli(w), 2500)
+		t.equal("the whole aura earned on the record is the base and the take, not the bonus", w.flexToday.earned, A.WinBase + r.taken)
+		t.equal("the shown aura counts it (whole)", AuraLedger.shown(w), w.flex + 2)
+		t.equal("the hall of fame figure (best battle aura) is the battle ledger, bonus-free", w.auraBestBattle, w.flex)
+
+		local d1, d2 = profile(10), profile(10)
+		local dr = AuraLedger.settleBattle(d1, d2, 1, 2, nil, true, nil, 1000, true, true)
+		t.equal("a draw's bonus is 0.75 for each wearer", dr.aBonus, 750)
+		t.equal("both sides", dr.bBonus, 750)
+		local l1, l2 = profile(10), profile(10)
+		local lr = AuraLedger.settleBattle(l1, l2, 1, 2, 2, true, nil, 1000, true, true)
+		t.equal("a finished loss's bonus is 0.5", lr.aBonus, 500)
+		t.equal("and the winner's bonus is 2.5", lr.bBonus, 2500)
+
+		-- The repeat factor comes first: the second win's base is 5, the third's 0.
+		local p, q = profile(10), profile(10)
+		AuraLedger.settleBattle(p, q, 1, 2, 1, false, nil, 1000, true, false)
+		local second = AuraLedger.settleBattle(p, q, 1, 2, 1, false, nil, 1100, true, false)
+		local third = AuraLedger.settleBattle(p, q, 1, 2, 1, false, nil, 1200, true, false)
+		t.equal("a second win against the same player: 1.25", second.aBonus, 1250)
+		t.equal("a third: no base, no bonus", third.aBonus, 0)
+		t.equal("the record holds 2.5 + 1.25", milli(p), 3750)
+
+		-- No set, no bonus; a forged flag is no set.
+		local n1, n2 = profile(10), profile(10)
+		local nr = AuraLedger.settleBattle(n1, n2, 1, 2, 1, true, nil, 1000, false, nil)
+		t.equal("no set: nothing", nr.aBonus + nr.bBonus, 0)
+		t.equal("no set: the record has no bonus", milli(n1), 0)
+		local f1, f2 = profile(10), profile(10)
+		local fr = AuraLedger.settleBattle(f1, f2, 1, 2, 1, true, nil, 1000, "yes" :: any, 1 :: any)
+		t.equal("a forged flag is no set", fr.aBonus + fr.bBonus, 0)
+
+		-- A forfeit pays no bonus to either side, the leaver no base either.
+		local s1, s2 = profile(10), profile(10)
+		local sr = AuraLedger.settleBattle(s1, s2, 1, 2, 1, true, 2, 1000, true, true)
+		t.equal("a forfeit: the stayer is paid the win base", sr.aBase, A.WinBase)
+		t.equal("a forfeit: no bonus for the stayer", sr.aBonus, 0)
+		t.equal("a forfeit: no bonus for the leaver", sr.bBonus, 0)
+		t.equal("a forfeit: nothing in either passive ledger", s1.auraPassive + s2.auraPassive, 0)
+		local s3, s4 = profile(10), profile(10)
+		local sr2 = AuraLedger.settleBattle(s3, s4, 1, 2, 1, true, 1, 1000, true, true)
+		t.equal("the winner leaving: no bonus either", sr2.aBonus + sr2.bBonus, 0)
+
+		-- Never on a placing.
+		local pl = profile(10)
+		AuraLedger.placing(pl, 1, 1000)
+		t.equal("a placing pays no bonus", milli(pl) + pl.auraPassive, 0)
+
+		-- Against a regular: base, take, then the bonus.
+		local g = profile(10)
+		local rr = AuraLedger.settleVsRegular(g, 3, "win", { aura = 300, max = 300, t = 1000 }, 1000, true)
+		t.equal("a win over a regular: 2.5 bonus", rr.bonus, 2500)
+		t.check("and the take still came from the pool", rr.taken > 0)
+		t.equal("the bonus is in the passive ledger", g.auraPassive, 2500)
+		t.equal("a draw with a regular: 0.75", AuraLedger.settleVsRegular(profile(10), 3, "draw", nil, 1000, true).bonus, 750)
+		t.equal("a loss to a regular: 0.5", AuraLedger.settleVsRegular(profile(10), 3, "loss", nil, 1000, true).bonus, 500)
+		t.equal("no set: no bonus against a regular", AuraLedger.settleVsRegular(profile(10), 3, "win", nil, 1000, false).bonus, 0)
+		t.equal("the default is no set", AuraLedger.settleVsRegular(profile(10), 3, "win", nil, 1000).bonus, 0)
+
+		-- Never taken: a take reads the loser's battle ledger only, so the passive ledger (and the bonus in it) is never touched.
+		local rich, taker = profile(300, 300), profile(10)
+		rich.auraPassive = 80000
+		local before = rich.auraPassive
+		local tr = AuraLedger.settleBattle(taker, rich, 1, 2, 1, true, nil, 1000, true, true)
+		t.check("the take happened", tr.taken > 0)
+		t.equal("a take never touches the loser's passive ledger: only their own 0.5 bonus was added", rich.auraPassive, before + 500)
+
+		-- The bonus holds back room: base, take and placings see ceil(bonus / 1000) aura less.
+		local near = profile(10)
+		near.flexToday = { t = 1000, earned = 90, bonus = 5500 }
+		t.equal("90 earned and 5.5 of bonus leave 4 whole aura of room", AuraLedger.battleRoom(near, 1000), 4)
+		t.equal("a win's base is clipped to it", AuraLedger.finishBattle(near, "9", "win", 1000), 4)
+		t.equal("and the bonus then gets only what exact milli is left: 0.5", AuraLedger.setBonus(near, 10, true, 1000), 500)
+		t.equal("the record is exactly at the cap", near.flexToday.earned * 1000 + near.flexToday.bonus, A.BattleDailyCap * 1000)
+		t.equal("no more bonus", AuraLedger.setBonus(near, 10, true, 1000), 0)
+		t.equal("a window that ran out clears the bonus", AuraLedger.setBonus(near, 10, true, 1000 + DAY), 2500)
+
+		-- The bonus survives a save and a reload (a relog is not a reset); a damaged one is 0 and never over the cap.
+		local saved = profile(10)
+		saved.flexToday = { t = 500, earned = 12, bonus = 7250 }
+		local loaded = ProfileSchema.reconcile(saved)
+		t.equal("the bonus is kept across a reload", loaded.flexToday.bonus, 7250)
+		t.equal("with the rest of the record", loaded.flexToday.earned, 12)
+		local noBonus = ProfileSchema.reconcile({ flexToday = { t = 500, earned = 12 } })
+		t.equal("an old save has no bonus and gets none", noBonus.flexToday.bonus, nil)
+		for _, junk in { -5, 0 / 0, math.huge, "x", {} } do
+			local hurt = ProfileSchema.reconcile({ flexToday = { t = 500, earned = 12, bonus = junk } })
+			t.check("a damaged bonus (" .. tostring(junk) .. ") is 0 or within the cap", (hurt.flexToday.bonus or 0) <= A.BattleDailyCap * 1000)
+		end
+		local huge = ProfileSchema.reconcile({ flexToday = { t = 500, earned = 12, bonus = 9e9 } })
+		t.equal("a huge bonus is held at the cap", huge.flexToday.bonus, A.BattleDailyCap * 1000)
+	end
+
+	-- Eight adversarial scripts, a day and a week (E1, E2, AC11). The main player wears a complete set AND a Legendary outfit (the
+	-- worst case for both, which no real player can do) and plays a loop that never rests. The caps are checked after every step in
+	-- exact milli: battle record (base, takes, placings AND the bonus) at most 100, tournament at most 60, tick record at most 100,
+	-- combined at most 200 for each window; the passive ledger may reach 120 (100 ticks plus up to 20 bonus) and a set at the cap
+	-- moves 20 aura from the battle ledger to the passive one (findings B2 and B3).
+	do
+		local LEGENDARY_TICK = AuraRules.tickMilli("Legendary", "Legendary", "Legendary")
+		local SCALE = A.Passive.StoreScale
+		local BATTLE_MILLI = A.BattleDailyCap * SCALE
+		local TICK_MILLI = A.Passive.DailyCap * SCALE
+
+		-- act(main, now, n, ctx): one loop of play. ctx.bonus collects the bonus paid, ctx.fresh() makes a fresh opponent.
+		local function simulate(name: string, seconds: number, step: number, act: (any, number, number, any) -> ())
+			local main = profile(10)
+			local startFlex = main.flex
+			local ctx = { bonus = 0, ticks = 0, serial = 100 }
+			function ctx.fresh(flex: number?)
+				ctx.serial += 1
+				return profile(flex or 5000, flex or 5000), ctx.serial
+			end
+			local flexWindows, passiveWindows, maxSide = {}, {}, 0
+			local ok, tourneyOk, tickOk, floorOk = true, true, true, true
+			local nextTick = 30
+			local t0 = 1000
+			local n = 0
+			local now = t0
+			while now < t0 + seconds do
+				n += 1
+				act(main, now, n, ctx)
+				while nextTick <= now - t0 do
+					ctx.ticks += AuraLedger.passive(main, LEGENDARY_TICK, t0 + nextTick)
+					nextTick += 30
+				end
+				local rec = main.flexToday
+				local side = rec.earned * SCALE + (rec.bonus or 0)
+				flexWindows[rec.t] = true
+				passiveWindows[main.auraPassiveToday.t] = true
+				maxSide = math.max(maxSide, side)
+				ok = ok and side <= BATTLE_MILLI
+				tourneyOk = tourneyOk and main.auraTourneyToday.earned <= A.TournamentDailyCap
+				tickOk = tickOk and main.auraPassiveToday.earned <= TICK_MILLI
+				floorOk = floorOk and main.flex >= 0
+				now += step
+			end
+			local fw, pw = 0, 0
+			for _ in flexWindows do
+				fw += 1
+			end
+			for _ in passiveWindows do
+				pw += 1
+			end
+			local flexGain = main.flex - startFlex
+			local label = name .. " (" .. (seconds / DAY) .. " d)"
+			t.check(label .. ": the battle record (base, takes, placings, bonus) never passed 100 in exact milli", ok)
+			t.check(label .. ": the tournament record never passed 60", tourneyOk)
+			t.check(label .. ": the tick record never passed 100", tickOk)
+			t.check(label .. ": the battle ledger never went negative", floorOk)
+			t.check(label .. ": battle ledger plus bonus stayed at 100 a window", flexGain * SCALE + ctx.bonus <= BATTLE_MILLI * fw)
+			t.check(label .. ": ticks stayed at 100 a window", ctx.ticks <= TICK_MILLI * pw)
+			t.check(
+				label .. ": the combined ceiling of 200 a window held",
+				flexGain * SCALE + ctx.bonus + ctx.ticks <= (BATTLE_MILLI + TICK_MILLI) * math.max(fw, pw)
+			)
+			t.equal(label .. ": the passive ledger holds exactly the ticks and the bonus", main.auraPassive, ctx.ticks + ctx.bonus)
+			t.check(
+				label .. ": the passive ledger gained at most 120 a window (100 ticks plus 20 bonus)",
+				main.auraPassive <= (TICK_MILLI + BATTLE_MILLI * 0.2) * math.max(fw, pw) + 1
+			)
+			t.check(
+				label .. ": the best battle aura follows the battle ledger, never the bonus",
+				main.auraBestBattle <= startFlex + flexGain + BATTLE_MILLI * fw / SCALE
+			)
+			return maxSide
+		end
+
+		local function bonusOf(ctx, result)
+			ctx.bonus += result.aBonus or result.bonus or 0
+		end
+
+		local scripts = {
+			{
+				"grind fresh alts, always win and take",
+				function(main, now, _, ctx)
+					local alt, id = ctx.fresh(5000)
+					bonusOf(ctx, AuraLedger.settleBattle(main, alt, 1, id, 1, true, nil, now, true, false))
+				end,
+				true,
+			},
+			{
+				"thirty friends trading wins",
+				function(main, now, n, ctx)
+					ctx.friends = ctx.friends or {}
+					local slot = (n % 30) + 1
+					ctx.friends[slot] = ctx.friends[slot] or profile(400, 400)
+					local friend, id = ctx.friends[slot], 1000 + slot
+					local mainWins = (n // 30) % 2 == 0
+					bonusOf(ctx, AuraLedger.settleBattle(main, friend, 1, id, if mainWins then 1 else id, true, nil, now, true, false))
+				end,
+				false,
+			},
+			{
+				"one pair trading wins non-stop",
+				function(main, now, n, ctx)
+					ctx.friend = ctx.friend or profile(400, 400)
+					bonusOf(ctx, AuraLedger.settleBattle(main, ctx.friend, 1, 2, if n % 2 == 0 then 1 else 2, true, nil, now, true, false))
+				end,
+				false,
+			},
+			{
+				"draw farm, a fresh alt each time",
+				function(main, now, _, ctx)
+					local alt, id = ctx.fresh(10)
+					bonusOf(ctx, AuraLedger.settleBattle(main, alt, 1, id, nil, true, nil, now, true, false))
+				end,
+				true,
+			},
+			{
+				"finished-loss farm, a fresh alt each time",
+				function(main, now, _, ctx)
+					local alt, id = ctx.fresh(10)
+					bonusOf(ctx, AuraLedger.settleBattle(main, alt, 1, id, id, true, nil, now, true, false))
+				end,
+				true,
+			},
+			{
+				"six regulars, always win",
+				function(main, now, n, ctx)
+					ctx.pools = ctx.pools or {}
+					local id = (n % 6) + 1
+					ctx.pools[id] = ctx.pools[id] or { aura = 300, max = 300, t = now }
+					bonusOf(ctx, AuraLedger.settleVsRegular(main, id, "win", ctx.pools[id], now, true))
+				end,
+				true,
+			},
+			{
+				"tournaments only, a champion placing every loop",
+				function(main, now, _, _)
+					AuraLedger.placing(main, 1, now)
+				end,
+				false,
+			},
+			{
+				"everything at once",
+				function(main, now, n, ctx)
+					ctx.pools = ctx.pools or {}
+					local kind = n % 5
+					if kind == 0 then
+						local alt, id = ctx.fresh(5000)
+						bonusOf(ctx, AuraLedger.settleBattle(main, alt, 1, id, 1, true, nil, now, true, false))
+					elseif kind == 1 then
+						local alt, id = ctx.fresh(10)
+						bonusOf(ctx, AuraLedger.settleBattle(main, alt, 1, id, nil, true, nil, now, true, false))
+					elseif kind == 2 then
+						local alt, id = ctx.fresh(10)
+						bonusOf(ctx, AuraLedger.settleBattle(main, alt, 1, id, id, true, nil, now, true, false))
+					elseif kind == 3 then
+						local id = (n % 6) + 1
+						ctx.pools[id] = ctx.pools[id] or { aura = 300, max = 300, t = now }
+						bonusOf(ctx, AuraLedger.settleVsRegular(main, id, "win", ctx.pools[id], now, true))
+					else
+						AuraLedger.placing(main, (n % 3) + 1, now)
+					end
+				end,
+				true,
+			},
+		}
+		for _, script in scripts do
+			local name, act, saturates = script[1], script[2], script[3]
+			-- A day at a 7 s loop, a week at a 31 s loop (the 30 s tick lands off the loop on purpose).
+			local maxDay = simulate(name, DAY, 7, act)
+			simulate(name, DAY * 7, 31, act)
+			if saturates then
+				t.equal(name .. ": the battle record fills to exactly 100.000 and no further", maxDay, BATTLE_MILLI)
+			end
+		end
+	end
+
 	A.TakeLive = gate
 end

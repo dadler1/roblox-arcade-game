@@ -32,24 +32,38 @@ end
 
 -- Daily records -------------------------------------------------------------------------------------------------
 
--- Grants up to `wanted` (whole) from a budget of `cap`, tracked in `rec` ({ t = window start, earned }). The window starts
--- at the first grant and renews after A.WindowSeconds; a damaged record starts a fresh window. Returns the amount granted.
-function AuraRules.grantCapped(rec: { t: number, earned: number }, now: number, wanted: number, cap: number): number
+-- A record's window starts at its first grant and renews after A.WindowSeconds; a damaged record starts a fresh window. The
+-- set bonus (`bonus`, whole milli-aura, only on the battle record) belongs to the same window, so it renews with it.
+local function rollWindow(rec: any, now: number)
 	if not finite(rec.t) or not finite(rec.earned) or rec.earned < 0 or now - rec.t >= A.WindowSeconds then
 		rec.t = now
 		rec.earned = 0
+		rec.bonus = nil
 	end
-	local amount = math.max(0, math.min(whole(wanted), whole(cap) - rec.earned))
+end
+
+-- Whole aura the record's set bonus holds back from its cap: ceil(bonus / 1000), so a fraction of an aura still takes a whole
+-- one out of the room left for base awards, takes and placings (they are whole). 0 on a record without a bonus.
+local function reserved(rec: any): number
+	return math.ceil(whole(rec.bonus) / A.Passive.StoreScale - 1e-9)
+end
+
+-- Grants up to `wanted` (whole) from a budget of `cap`, tracked in `rec` ({ t = window start, earned, bonus? }). The window
+-- starts at the first grant and renews after A.WindowSeconds; a damaged record starts a fresh window. A set bonus already paid
+-- in the window is reserved out of the room. Returns the amount granted.
+function AuraRules.grantCapped(rec: any, now: number, wanted: number, cap: number): number
+	rollWindow(rec, now)
+	local amount = math.max(0, math.min(whole(wanted), whole(cap) - rec.earned - reserved(rec)))
 	rec.earned += amount
 	return amount
 end
 
--- What is left in a record's window, without changing it.
-function AuraRules.remaining(rec: { t: number, earned: number }, now: number, cap: number): number
+-- What is left in a record's window, without changing it (the set bonus paid in the window already counts as spent).
+function AuraRules.remaining(rec: any, now: number, cap: number): number
 	if not finite(rec.t) or not finite(rec.earned) or rec.earned < 0 or now - rec.t >= A.WindowSeconds then
 		return whole(cap)
 	end
-	return math.max(0, whole(cap) - rec.earned)
+	return math.max(0, whole(cap) - rec.earned - reserved(rec))
 end
 
 -- Battle aura (base, takes, tournament placings) against the battle cap.
@@ -125,6 +139,47 @@ function AuraRules.battleAward(outcome: string, repeatCount: number): number
 	end
 	local factor = A.RepeatFactors[whole(repeatCount) + 1] or 0
 	return math.floor(base * factor + 1e-9)
+end
+
+-- The set bonus (R-0043, Daniel D2 = A): a complete worn set adds SetBonus of the battle's base award, in whole milli-aura, to
+-- the PASSIVE ledger. `base` is the award after the repeat factor (0 stays 0). It never reads a rarity, an outcome or a battle
+-- state, so a Legendary outfit and a Common set pay the same.
+function AuraRules.setBonusMilli(base: number, wornSetComplete: boolean?): number
+	if wornSetComplete ~= true or not finite(base) or base <= 0 or not (Config.AuraClash.SetBonus > 0) then
+		return 0
+	end
+	return math.floor(base * Config.AuraClash.SetBonus * A.Passive.StoreScale + 1e-9)
+end
+
+-- Pays a set bonus (`wantedMilli`, whole milli-aura) against the battle cap in EXACT milli-aura (economy finding B1): the
+-- window's room is cap x 1000 - earned x 1000 - bonus already paid, so a 0.5 or 0.75 bonus is never rounded down to a free 0.
+-- Counts on `rec` (the battle record), never on the passive record. Returns the milli-aura granted.
+function AuraRules.setBonusGrant(rec: any, now: number, wantedMilli: number): number
+	if not Config.AuraClash.SetBonusCountsOnBattleCap then
+		return whole(wantedMilli)
+	end
+	rollWindow(rec, now)
+	local scale = A.Passive.StoreScale
+	local room = math.max(0, whole(A.BattleDailyCap) * scale - rec.earned * scale - whole(rec.bonus))
+	local amount = math.min(whole(wantedMilli), room)
+	rec.bonus = whole(rec.bonus) + amount
+	return amount
+end
+
+-- The perfect-window perk (presentation only, D1 = A): how far the shown Perfect window widens for the worn Hat, Back and Pet,
+-- PerkCap x mean rank / 3 (an empty slot counts as Common). 0 while PerksLive is false; never above PerkCap. Nothing that
+-- scores a round may call this (Perk.ScoresOutcome = false).
+function AuraRules.perfectWiden(hatRarity: string?, backRarity: string?, petRarity: string?): number
+	local perk = Config.AuraClash.Perk
+	if perk.PerksLive ~= true then
+		return 0
+	end
+	local total = 0
+	for _, rarity in { hatRarity, backRarity, petRarity } do
+		local rank = if type(rarity) == "string" then perk.RarityRank[rarity] else nil
+		total += if finite(rank) then math.clamp(rank, 0, 3) else 0
+	end
+	return math.clamp(perk.PerkCap * (total / 3) / 3, 0, perk.PerkCap)
 end
 
 -- The least a take can leave a loser: max(FloorMin, half of the best battle aura ever).
