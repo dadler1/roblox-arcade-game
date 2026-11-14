@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 47,
+  "nextId": 49,
   "requirements": [
     {
       "id": "R-0001",
@@ -705,7 +705,7 @@
       "verbatim": true,
       "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The Robloxian Slingshot goes through the new-arcade-game kit to an approved pack (design, mockup judged with judge v2, economy check) and is built, replay contract and server authority as the other client-replay games",
@@ -716,12 +716,14 @@
           "check": "interaction audit and the stations rehearsal rows; `scripts/studio/venue-backup.luau` fingerprint"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "idea-robloxian-slingshot"
+      ],
       "supporting": [
         "docs/cards/idea-robloxian-slingshot.md"
       ],
       "evidence": [],
-      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon."
+      "notes": "Draft spec for one game (Fizz Float, untracked, not approved). The refresh card's new-game kit is the intended route. 2026-11-13: Daniel (relaying a playtester) asked again; old words kept here: \"More arcade games\" (verbatim false). Daniel chose the Robloxian Slingshot first (idea card docs/cards/idea-robloxian-slingshot.md, mockup docs/ui/idea-robloxian-slingshot.html, not yet approved) and a placement in the open area left of the Basket Toss area; he wants the backlog games added soon. 2026-11-13 decisions (Daniel): build the original Fizz Float, not the slingshot as pitched; it ships with scores and boards only and its ticket payout joins the progression design (R-0048), no own cap of 20 for now."
     },
     {
       "id": "R-0028",
@@ -1302,7 +1304,7 @@
       "verbatim": true,
       "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Drivable bumper cars in a rink: several cars, real bumping, an easy exit, working on keyboard, touch and gamepad",
@@ -1317,10 +1319,12 @@
           "check": "pack approval in chat; `docs/venue-aesthetic-map.md` zone check; design-review-lens"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "bumper-cars"
+      ],
       "supporting": [],
       "evidence": [],
-      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs."
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report)."
     },
     {
       "id": "R-0045",
@@ -1329,7 +1333,7 @@
       "verbatim": true,
       "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
       "lane": "venue",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "A ball pit players can jump into, with splash and sound effects and balls that bounce when you land; no throwing and no tickets (Daniel chose 'just jump in with effects')",
@@ -1344,10 +1348,12 @@
           "check": "pack approval in chat; zone check"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "ball-pit"
+      ],
       "supporting": [],
       "evidence": [],
-      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs."
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Party Room centre for the pit. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report)."
     },
     {
       "id": "R-0046",
@@ -1356,7 +1362,7 @@
       "verbatim": true,
       "source": "Trello card 196 'Aura Battle Revamp' (Brandon), https://trello.com/c/tPHlVaE7/196-aura-battle-revamp; scope decided by Daniel in chat 2026-11-13",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Moves are data in one registry (id, name, rarity Common to Mythic, type, description, animation or emote link); adding a move needs no combat code change",
@@ -1391,12 +1397,76 @@
           "check": "docs/product/progress.md ordering; review reports"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "aura-moves-loadout"
+      ],
       "supporting": [
         "docs/reviews/aura-battle-revamp-po-review.md"
       ],
       "evidence": [],
       "notes": "Brandon's ticket is four phases; this is slice A (his Phase 1 reshaped). Daniel's answers 2026-11-13: moves layer on the Timing Clash (not replace, not park); reuse tickets and the 10-rung aura title ladder (no Aura Coins, no 8-rank ladder); rename about 8 names to originals; slice A only, after the aura wave. Parked slices, each its own requirement later: B progression (XP, ranks reconciled with the title ladder), C Crowd Favor and combos, D matchmaking, leaderboards and events. Full review: docs/reviews/aura-battle-revamp-po-review.md. Reply to Brandon is Daniel's call."
+    },
+    {
+      "id": "R-0047",
+      "date": "2026-11-13",
+      "words": "Raise board-game wins by about 45 percent (paraphrase of Daniel's approval: 'Yes, as its own card' to the economy-analyst's tested change)",
+      "verbatim": false,
+      "source": "chat 2026-11-13 (Daniel: AskUserQuestion answers after the economy funnel report docs/reviews/economy-funnel-2026-11-13.md)",
+      "lane": "economy",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Board wins pay Checkers 10, Mancala 10, Four in a Row 13 and Spell Volley 9 tickets (about +45 percent), all daily caps and the versus cap of 60 unchanged",
+          "check": "tests/specs/economy.spec.luau with the new Config; PayoutRules and TicketService specs; the economy-analyst report"
+        },
+        {
+          "text": "The first Basic spin target and the farming ceilings still hold (solo 90, versus 60), and two-account collusion gains nothing",
+          "check": "economy.spec ENFORCE_FAIR_FIRST rows; a collusion scenario"
+        },
+        {
+          "text": "design.md's payout and 'largest pack 10 to 12 days' wording is corrected to the measured numbers",
+          "check": "the proposed docs/design.md edit shown to Daniel before it is made"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/economy-funnel-2026-11-13.md"
+      ],
+      "evidence": [],
+      "notes": "From docs/reviews/economy-funnel-2026-11-13.md (a board gamer earns 34.5 tickets a day against 3 to 13 a minute at solo cabinets; the tested change lifts the board gamer to 49.5 a day). Risk high (payouts, TicketService); Opus review. The numbers are model outputs, not telemetry; the analyst did not run the spec on the scratch Config, so the card re-runs it. Candidate to fold its rates into R-0048 if the progression design changes payout structure."
+    },
+    {
+      "id": "R-0048",
+      "date": "2026-11-13",
+      "words": "'help me brainstorm a system that wont penalize players for playing a game too much but will still make progression feel meaningful' and 'I would like to have a conversation around how we can keep people playing the game for longer periods of time and also incentivizing people to pay robux for tickets and other items' (Daniel, 2026-11-13)",
+      "verbatim": true,
+      "source": "chat 2026-11-13 (Daniel: AskUserQuestion answers after the economy funnel report docs/reviews/economy-funnel-2026-11-13.md)",
+      "lane": "economy",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Playing a lot never pays nothing: after the ticket caps, play still earns an uncapped per-game mastery track that pays prestige only (titles, badges, trails), with no tickets and no gameplay advantage",
+          "check": "design pack with the numbers; economy-analyst model; spec that mastery pays no tickets or aura"
+        },
+        {
+          "text": "The daily ticket ceiling becomes a weekly pool at the same weekly total (or the soft taper fallback if the pool fails review), so a long session keeps paying at the normal rate until the pool is spent; no weekly total is higher than today's",
+          "check": "economy.spec weekly rows (7 x 90 solo ceiling not exceeded); farming and collusion scenarios"
+        },
+        {
+          "text": "A published pity rule: a player picks a target item, spins and play fill a meter, a full meter guarantees the item; the rule and odds are shown before every spin and it changes no match outcome",
+          "check": "odds policy re-review (docs/review-policy-odds.md) before it is built; spec on the meter; UI shows the rule"
+        },
+        {
+          "text": "Fizz Float and any later game join the shared pool and the mastery track instead of owning a cap; any Robux sale stays inside the fair-first rules (convenience only, no pay-to-win, no hidden odds, nothing won is Robux-only)",
+          "check": "economy-analyst and policy review; code-reviewer on Opus for DataService and ProfileSchema changes"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/economy-funnel-2026-11-13.md"
+      ],
+      "evidence": [],
+      "notes": "Daniel chose (2026-11-13): mastery track after the caps, weekly pool, soft taper as the fallback, and the pity rule folded in; NOT chosen: nothing more for rides (rides pay no tickets). Evidence: docs/reviews/economy-funnel-2026-11-13.md (a solo grinder is capped out at minute 36 and 70 percent of a 2-hour session pays 0; casual players never hit a cap; nobody feels a need to buy a pack; a named Epic costs about 17,600 tickets). Risk high (DataService, ProfileSchema, TicketService). Needs the design run (game-designer, economy-analyst) and the policy re-review before any build; separate from the aura wave."
     }
   ],
   "tickets": {
@@ -1682,6 +1752,34 @@
         "R-0021"
       ],
       "notes": "Fix lane. Find why pressing E on mogging NPCs does nothing in the live venue and why the audit passed; extend regulars_prompts to fire the handler. Touches MogService and RegularService: goes before aura phase P5 or waits for the claim holder."
+    },
+    "idea-robloxian-slingshot": {
+      "pack": "docs/cards/idea-robloxian-slingshot.md",
+      "requirements": [
+        "R-0027"
+      ],
+      "notes": "Fizz Float, the original rewrite of the Robloxian Slingshot idea (Daniel chose it 2026-11-13). Risk high. Companion: idea-robloxian-slingshot-spec.md, docs/ui/idea-robloxian-slingshot.md and .html (pixel art mockup), docs/reviews/idea-robloxian-slingshot-economy.md and -mockup-judge.md. Pack not yet approved: placement, tickets FF-1 and FF-2, colour and the tablet fill exception still open."
+    },
+    "bumper-cars": {
+      "pack": "docs/cards/bumper-cars.md",
+      "requirements": [
+        "R-0044"
+      ],
+      "notes": "Ride for fun, no tickets. Placement chosen by Daniel 2026-11-13: Sky Climb atrium (needs the Sky Climb tower retired, a slice of R-0026). Companion: docs/ui/bumper-cars.md and .html, docs/reviews/bumper-cars-mockup-judge.md. Pack not yet approved: car count, free-roll, exit key, door name still open."
+    },
+    "ball-pit": {
+      "pack": "docs/cards/ball-pit.md",
+      "requirements": [
+        "R-0045"
+      ],
+      "notes": "Jump-in ball pit with effects, no tickets. Placement chosen by Daniel 2026-11-13: Party Room centre (200,-146), the Party Room hub is removed and the balloons re-hung. Pack not yet approved: sign, splash sound, regulars follow-up still open."
+    },
+    "aura-moves-loadout": {
+      "pack": "docs/cards/aura-moves-loadout.md",
+      "requirements": [
+        "R-0046"
+      ],
+      "notes": "Slice A of Brandon's Trello card 196: moves layer on the Timing Clash. Risk high. Companion: aura-moves-loadout-spec.md, docs/ui/aura-moves-loadout.md and .html, docs/reviews/aura-moves-loadout-economy.md. Build only after R-0043 gate G. Pack not yet approved: DM1 to DM10 open (10 renames not 8; max 3 starter rolls conflicts with the criterion '2 to 4', to be reworded)."
     }
   }
 }
