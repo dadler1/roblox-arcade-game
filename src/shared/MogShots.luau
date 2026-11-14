@@ -30,6 +30,10 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local MogShots = {}
 
+-- The beat the Timing Clash sweep plays in (one slow drift; see the "sweep" shot).
+MogShots.SweepBeat = "sweep"
+local DRIFT = Config.AuraClash.Showcase.SweepDriftDistance
+
 export type Ref = { anchor: string, offset: Vector3 }
 
 export type Shot = {
@@ -321,6 +325,20 @@ local casual: { Shot } = {
 		ease = { "Quad", "Out" },
 		calm = "reset",
 	},
+	-- 10b. Sweep (aura timing clash, R-0043 P4): a slow rise of the two-shot (a crane, so the pair-fit never moves) over the whole stop window while the
+	-- overlay stays fixed. The camera rises about 1.6 studs; it never pushes in or changes its field of view; Calm cuts to the still end pose, Off
+	-- never plays it (MogShots.sweepShot). Not in CasualBeats: only a Timing Clash plays it.
+	{
+		id = "sweep",
+		beat = MogShots.SweepBeat,
+		from = P("pair", 0, 3.5 - DRIFT / 2, 11),
+		to = P("pair", 0, 3.5 + DRIFT / 2, 11),
+		look = REVEAL_LOOK,
+		fov = { 52, 52 },
+		seconds = Config.AuraClash.StopWindowSeconds,
+		ease = { "Sine", "InOut" },
+		calm = "auto",
+	},
 	-- 11. Cannon: a static wide side shot; the double leaves the top of the frame, so no tracking.
 	{
 		id = "cannon",
@@ -403,6 +421,7 @@ uprightVariant("revealPortrait", "reveal", { from = P("pair", 0, 3.5, 14), fov =
 uprightVariant("revealPunchPortrait", "revealPunch", { from = P("pair", 0, 3.5, 14), fov = { 66, 60 }, calm = "revealPortrait" })
 uprightVariant("revealHoldPortrait", "revealHold", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
 uprightVariant("clashPortrait", "clash", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
+uprightVariant("sweepPortrait", "sweep", { from = P("pair", 0, 3.5 - DRIFT / 2, 14), to = P("pair", 0, 3.5 + DRIFT / 2, 14), fov = { 66, 66 }, calm = "auto" })
 uprightVariant("reactionWashPortrait", "reactionWash", { from = P("pair", 0, 2, 13), fov = { 62, 62 }, calm = "reactionWashPortrait" })
 
 -- The short intro (after a player's first mog this session): one two-shot in place of beats 2 to 4.
@@ -554,6 +573,20 @@ for _, shot in casual do
 			variant = "singles",
 			cut = true,
 		})
+	elseif beat == MogShots.SweepBeat then
+		-- In place the avatars are far apart: drift over my shoulder toward them, as the pick shot does.
+		single({
+			id = "sweep",
+			beat = MogShots.SweepBeat,
+			from = P("me", -5, 3, 2.5 - DRIFT / 2),
+			to = P("me", -5, 3, 2.5 + DRIFT / 2),
+			look = PICK_LOOK,
+			fov = { 62, 62 },
+			seconds = shot.seconds,
+			ease = shot.ease,
+			calm = "auto",
+			variant = "singles",
+		})
 	elseif beat == "cannon" then
 		single({
 			id = "cannon",
@@ -661,6 +694,8 @@ for _, id in
 		"reactionWash",
 		"reactionWashPortrait",
 		"reset",
+		"sweep",
+		"sweepPortrait",
 		"cannon",
 	}
 do
@@ -841,6 +876,19 @@ function MogShots.beats(setId: string): { string }
 		end
 	end
 	return out
+end
+
+-- The sweep shot a camera mode plays (R-0043 P4): Full drifts, Calm cuts to a still framing and Off plays nothing (the
+-- player's own camera stays). `options` is as for shotsFor.
+function MogShots.sweepShot(setId: string, mode: string, options: { portrait: boolean?, role: string? }?): Shot?
+	if mode == "Off" then
+		return nil
+	end
+	local drift = MogShots.shotsFor(setId, MogShots.SweepBeat, options)[1]
+	if drift == nil or mode == "Full" then
+		return drift
+	end
+	return MogShots.calmShot(setId, drift)
 end
 
 -- The still shot Calm mode cuts to for this shot, or nil for "hold".

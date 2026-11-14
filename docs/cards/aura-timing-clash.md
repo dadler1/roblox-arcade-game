@@ -20,7 +20,7 @@ Preferences: the designers read `docs/product/preferences/game-design.md` and `u
 |---|---|
 | Designed (this pack) | [x] 2026-11-12 |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-12: D1 to D3 and the lock lamp; the overlay mockup `docs/ui/aura-timing-clash-overlay.html` (visuals approved: real avatars with a light bottom overlay; Skip pill dropped from the result); the 8 starter sets (Snack Attack, Coffee Break, Ticket Rush, Retro Tunes, Space Trip, Beach Day, Cosy Nap, Pinball Party); the `docs/design.md` edits (made at build start P1). The earlier console mockup was rejected (see Correction). |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [ ] P1 to P4 committed; P4 (presentation data, sweep drift) in the commit named in `docs/reviews/aura-timing-clash-p4-build.md`; P5 to P8 todo |
 | Code review (docs/reviews/aura-timing-clash-code.md; Opus for MogService, AuraLedger, AuraService, then re-review) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (docs/reviews/aura-timing-clash-ui.md) | [ ] |
@@ -90,6 +90,8 @@ Each tagged by source; the R-0043 criterion number is in brackets. Full wording 
 
 ## Hand-off
 Filled by the builder before it ends (see `docs/product/ticket-template.md`).
+
+**P4 (aura-clash-p4, 2026-11-13):** `src/shared/ClashShowcase.luau` (table, `effectFor`, empty `ById` seam), `sweep` and `sweepPortrait` shots plus `MogShots.sweepShot` (Full drifts, Calm a still, Off nothing), `Config.AuraClash.Showcase`, `tests/specs/clashshowcase.spec.luau` (402 checks). Data only, no Studio. Detail and what is unverified: `docs/reviews/aura-timing-clash-p4-build.md`. P6/P7 wire it: play the `sweep` beat at sweep start; build the effects named in the table.
 
 ## Verdict
 Needs decisions: the design is complete and consistent, but three decisions (D1 to D3) and one conflict (lock lamp) need Daniel before building.

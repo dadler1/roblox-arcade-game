@@ -1523,6 +1523,14 @@ Config.AuraClash = {
 	},
 	FlagPerfectRate = 0.8, -- telemetry review flag (no automatic penalty) at this perfect rate ...
 	FlagRounds = 30, -- ... over this many rounds
+	-- Presentation beats (ClashShowcase, P4): an effect never outlasts the fixed beat it plays on, so richer gear never
+	-- lengthens anything. Nothing plays in the sweep.
+	Showcase = {
+		EntranceSeconds = Config.MogCutscene.CloseUpSeconds, -- an intro close-up (name plaque, back item, pet, set sign)
+		RoundResultSeconds = Config.Mog.MoveSeconds, -- the round-win flourish
+		FinisherSeconds = Config.MogCutscene.WinnerSeconds, -- the match finisher before the cannon
+		SweepDriftDistance = 1.6, -- studs the sweep camera rises over the stop window (about half a stud a second; height only, so the two-shot fit never changes)
+	},
 }
 
 -- Private aura rings (docs/cards/aura-private-arena.md, src/shared/AuraRoomPlan, src/server/AuraRooms): a casual aura
