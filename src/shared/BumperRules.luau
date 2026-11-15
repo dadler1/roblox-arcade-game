@@ -1,0 +1,269 @@
+--!nonstrict
+-- The pure rules of the bumper cars (card bumper-cars, R-0044): no instances, no engine types, plain numbers and tables, so
+-- Lune tests every rule and the server (BumperCarService) and the client (BumperDrive, a later phase) share one answer.
+-- The ride pays nothing: this module knows no ticket, aura or quest (tests/specs/bumpernoreward.spec.luau).
+--
+--   inRink / clampToRink      is a point inside the rink floor (less an inset), and the nearest inside point
+--   avatarOnRink              is a standing avatar over the rink (it is moved to the boarding deck)
+--   driveTarget / approach    input (throttle, steer in -1..1) to a target speed and yaw rate, and the acceleration step
+--   bounce / clampSpeed       the springy bump of one car (reflect, kick, wobble, cap) and the speed cap
+--   cooldownReady / sparkGate the 0.3 s pair cooldown and the 4-bursts-a-second spark cap
+--   violation / addStrike     what the server's 5 Hz check calls a strike; three in 20 s set the driver down
+--   idleStep                  a car that moves under 1 stud in IdleSeconds sets its driver down
+--   bayState / promptOn       free, taken or returning, and whether the Drive prompt shows
+--   exitSpotFor / nearestExit where a player is put on the boarding deck
+--
+-- `cfg` is Config.BumperCars; a `rect` is { minX, maxX, minZ, maxZ }; a `plan` is BumperRinkPlan. Speeds are studs/s.
+
+local BumperRules = {}
+
+local function finite(n: any): boolean
+	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+-- Input is never trusted: NaN, infinity and strings read as 0; everything is clamped to -1..1.
+function BumperRules.clampInput(v: any): number
+	if not finite(v) then
+		return 0
+	end
+	return math.clamp(v, -1, 1)
+end
+
+-- Rink bounds ------------------------------------------------------------------------------------------------------------------
+
+function BumperRules.inRink(x: number, z: number, rect, inset: number?): boolean
+	if not (finite(x) and finite(z)) then
+		return false
+	end
+	local i = inset or 0
+	return x >= rect.minX + i and x <= rect.maxX - i and z >= rect.minZ + i and z <= rect.maxZ - i
+end
+
+-- The nearest point inside the rink (less the inset). A non-finite coordinate falls back to the rink's centre.
+function BumperRules.clampToRink(x: number, z: number, rect, inset: number?): (number, number)
+	local i = inset or 0
+	local cx, cz = (rect.minX + rect.maxX) / 2, (rect.minZ + rect.maxZ) / 2
+	if not finite(x) then
+		x = cx
+	end
+	if not finite(z) then
+		z = cz
+	end
+	return math.clamp(x, rect.minX + i, rect.maxX - i), math.clamp(z, rect.minZ + i, rect.maxZ - i)
+end
+
+-- An avatar that stands over the rink (its outer rail included) and is not driving: the server puts it on the deck within a tick.
+-- y is the avatar's root height; anything from just under the floor to well above the keep-out panels counts.
+function BumperRules.avatarOnRink(x: number, y: number, z: number, plan): boolean
+	if not (finite(x) and finite(y) and finite(z)) then
+		return false
+	end
+	local o = plan.Outer
+	if x <= o.minX or x >= o.maxX or z <= o.minZ or z >= o.maxZ then
+		return false
+	end
+	return y >= plan.FloorY - 3 and y <= plan.FloorY + 40
+end
+
+-- Driving -------------------------------------------------------------------------------------------------------------------------
+
+-- Throttle and steer (-1..1, as the VehicleSeat reports them for keyboard, gamepad and touch alike) to the target the driver's
+-- client aims the car at. `turn` is a yaw rate in deg/s about +Y: steering right is negative (clockwise from above).
+-- Full throttle is MaxSpeed, full reverse ReverseSpeed, full steer TurnRate. Steering does not invert when reversing, and the
+-- car can spin on the spot.
+function BumperRules.driveTarget(throttle: any, steer: any, cfg)
+	local th = BumperRules.clampInput(throttle)
+	local st = BumperRules.clampInput(steer)
+	local speed = if th >= 0 then th * cfg.MaxSpeed else th * cfg.ReverseSpeed
+	return { speed = speed, turn = -st * cfg.TurnRate }
+end
+
+-- One acceleration step of a speed towards its target (Accel studs/s per second), never overshooting.
+function BumperRules.approach(current: number, target: number, accel: number, dt: number): number
+	local step = accel * dt
+	if current < target then
+		return math.min(current + step, target)
+	end
+	return math.max(current - step, target)
+end
+
+-- Bumping -----------------------------------------------------------------------------------------------------------------------
+
+function BumperRules.clampSpeed(vx: number, vz: number, max: number): (number, number)
+	if not (finite(vx) and finite(vz)) then
+		return 0, 0
+	end
+	local speed = math.sqrt(vx * vx + vz * vz)
+	if speed <= max or speed == 0 then
+		return vx, vz
+	end
+	local k = max / speed
+	return vx * k, vz * k
+end
+
+-- One car's side of a contact. (vx, vz) is its horizontal velocity and (nx, nz) the contact normal pointing from the other body
+-- (a car or the rail) towards this car. A car that is closing on the contact has its velocity reflected on the normal, gets
+-- BumpKick more along it and a yaw wobble of BumpSpin degrees spread over BumpSpinSeconds (`spinSign` picks the side), and is
+-- capped at MaxBumpSpeed; one that is already separating is left alone. Returns a table:
+--   bounced  whether the contact was a bump     vx, vz  the new velocity     closing  the closing speed (for the sound's volume)
+--   spin     the wobble as a yaw rate in deg/s (0 when not bounced)           spinSeconds  how long the wobble lasts
+function BumperRules.bounce(vx: number, vz: number, nx: number, nz: number, cfg, spinSign: number?)
+	local none = { bounced = false, vx = 0, vz = 0, closing = 0, spin = 0, spinSeconds = 0 }
+	if not (finite(vx) and finite(vz) and finite(nx) and finite(nz)) then
+		return none
+	end
+	local len = math.sqrt(nx * nx + nz * nz)
+	if len < 1e-6 then
+		none.vx, none.vz = BumperRules.clampSpeed(vx, vz, cfg.MaxBumpSpeed)
+		return none
+	end
+	nx, nz = nx / len, nz / len
+	local along = vx * nx + vz * nz
+	if along >= 0 then
+		none.vx, none.vz = BumperRules.clampSpeed(vx, vz, cfg.MaxBumpSpeed)
+		return none
+	end
+	local rx, rz = vx - 2 * along * nx, vz - 2 * along * nz
+	rx, rz = rx + cfg.BumpKick * nx, rz + cfg.BumpKick * nz
+	rx, rz = BumperRules.clampSpeed(rx, rz, cfg.MaxBumpSpeed)
+	local sign = if (spinSign or 1) >= 0 then 1 else -1
+	return {
+		bounced = true,
+		vx = rx,
+		vz = rz,
+		closing = -along,
+		spin = sign * cfg.BumpSpin / cfg.BumpSpinSeconds,
+		spinSeconds = cfg.BumpSpinSeconds,
+	}
+end
+
+-- A pair (or a car and the rail) may bump again once BumpCooldown has passed. `lastAt` is nil for a pair that never touched.
+function BumperRules.cooldownReady(lastAt: number?, now: number, cfg): boolean
+	return lastAt == nil or now - lastAt >= cfg.BumpCooldown
+end
+
+-- The volume of the bump thud: soft for a nudge, full at MaxBumpSpeed (never silent, never above 1).
+function BumperRules.bumpVolume(closing: number, cfg): number
+	local k = math.clamp(if finite(closing) then closing / cfg.MaxBumpSpeed else 0, 0, 1)
+	return 0.15 + 0.85 * k
+end
+
+-- The spark cap: `times` are the recent bursts (os.clock values). Returns whether one more may fire now and the list to keep
+-- (bursts of the last second, plus this one when allowed).
+function BumperRules.sparkGate(times: { number }, now: number, cfg): (boolean, { number })
+	local kept = {}
+	for _, at in times do
+		if now - at < 1 then
+			table.insert(kept, at)
+		end
+	end
+	if #kept >= cfg.SparkMaxPerSecond then
+		return false, kept
+	end
+	table.insert(kept, now)
+	return true, kept
+end
+
+-- The server's checks ----------------------------------------------------------------------------------------------------------
+
+-- Reads of a car taken by the 5 Hz loop: { x, y, z, speed (horizontal), upY (UpVector.Y) }. Returns the first thing wrong, or nil:
+--   "invalid" a non-finite number   "outside" past the rail less RinkInset   "height" above floor + FloorTolerance
+--   "speed" faster than MaxSpeed x SpeedSlack   "tipped" UpVector.Y under UprightMin
+function BumperRules.violation(s, rect, floorY: number, cfg): string?
+	if not (finite(s.x) and finite(s.y) and finite(s.z) and finite(s.speed) and finite(s.upY)) then
+		return "invalid"
+	end
+	if not BumperRules.inRink(s.x, s.z, rect, cfg.RinkInset) then
+		return "outside"
+	end
+	if s.y > floorY + cfg.FloorTolerance then
+		return "height"
+	end
+	if s.speed > cfg.MaxSpeed * cfg.SpeedSlack then
+		return "speed"
+	end
+	if s.upY < cfg.UprightMin then
+		return "tipped"
+	end
+	return nil
+end
+
+-- Records a strike: returns the history (times inside StrikeWindow, this one included) and whether it reached `Strikes`.
+-- The input list is not changed.
+function BumperRules.addStrike(history: { number }?, now: number, cfg): ({ number }, boolean)
+	local kept = {}
+	local list: { number } = history or {}
+	for _, at in list do
+		if now - at < cfg.StrikeWindow then
+			table.insert(kept, at)
+		end
+	end
+	table.insert(kept, now)
+	return kept, #kept >= cfg.Strikes
+end
+
+function BumperRules.strikesIn(history: { number }?, now: number, cfg): number
+	local n = 0
+	local list: { number } = history or {}
+	for _, at in list do
+		if now - at < cfg.StrikeWindow then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The idle release. `state` is nil for a car that has just been taken; keep the table it returns and pass it back on the next tick.
+-- The anchor is where the car was when it last moved IdleStuds; `released` is true once it has stayed within IdleStuds of the
+-- anchor for IdleSeconds.
+function BumperRules.idleStep(state, x: number, z: number, now: number, cfg)
+	if state == nil or not (finite(x) and finite(z)) then
+		return { x = if finite(x) then x else 0, z = if finite(z) then z else 0, since = now }, false
+	end
+	local dx, dz = x - state.x, z - state.z
+	if math.sqrt(dx * dx + dz * dz) >= cfg.IdleStuds then
+		return { x = x, z = z, since = now }, false
+	end
+	return state, now - state.since >= cfg.IdleSeconds
+end
+
+-- Bays -----------------------------------------------------------------------------------------------------------------------------
+
+-- A bay is "returning" from the moment its driver is out until the car is home, "taken" while someone drives, otherwise "free".
+function BumperRules.bayState(occupied: boolean, returning: boolean): string
+	if returning then
+		return "returning"
+	end
+	if occupied then
+		return "taken"
+	end
+	return "free"
+end
+
+-- The Drive prompt is on only for a free bay, and only while the ride is switched on.
+function BumperRules.promptOn(state: string, enabled: boolean): boolean
+	return enabled == true and state == "free"
+end
+
+-- The deck spot a player is put on when leaving bay `index` (a copy; an unknown index falls back to the nearest valid bay).
+function BumperRules.exitSpotFor(plan, index: any)
+	local bays = plan.Bays
+	local i = if finite(index) then math.clamp(math.floor(index), 1, #bays) else 1
+	local e = bays[i].exit
+	return { x = e.x, y = e.y, z = e.z }
+end
+
+-- The exit spot nearest to a point (an avatar found on the floor goes to the deck spot closest to where it stands).
+function BumperRules.nearestExit(plan, x: number, z: number)
+	local best, bestD
+	for _, bay in plan.Bays do
+		local dx, dz = bay.exit.x - (if finite(x) then x else 0), bay.exit.z - (if finite(z) then z else 0)
+		local d = dx * dx + dz * dz
+		if bestD == nil or d < bestD then
+			best, bestD = bay, d
+		end
+	end
+	return { x = best.exit.x, y = best.exit.y, z = best.exit.z }, best.index
+end
+
+return BumperRules

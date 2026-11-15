@@ -3,8 +3,9 @@
 -- plus tiny lookups, no instances, so Lune can test it and a builder, a sign dresser or a zone-grade script can ask
 -- "what does this zone look like?" instead of choosing for itself.
 --
---   Subs    the 15 sub-aesthetics: name, family, sign theme ("neon", or the reserved "cream": SignStyle's names), identity
+--   Subs    the 16 sub-aesthetics: name, family, sign theme ("neon", or the reserved "cream": SignStyle's names), identity
 --           colour (`accent`), palette token names (identity colour first), warmth hint, and a short mood
+--   Rooms   rooms inside a zone with a look of their own (the bumper rink): { zone, sub, grade }
 --   Zones   every zone of VenueLayout.get("redesign").zones -> { sub, grade }; `grade` is the VenueLayout grade name
 --           (the EntrancePlaza has no grade entry of its own and stays "dark" like the Arcade)
 --   Tokens  the palette token names a sub may use: the VenueStyle keys, the redesign's tokens (docs/arcade-redesign.md
@@ -138,6 +139,15 @@ ZoneAesthetics.Subs = {
 		palette = { "Lime", "Purple", "Wall", "Ink", "Pearl" },
 		warmth = "cool",
 	},
+	bumperRink = {
+		name = "Bumper Rink",
+		family = "night",
+		mood = "chunky, bouncy, friendly neon: a toy rink for friends",
+		signTheme = "neon",
+		accent = "Lime",
+		palette = { "Lime", "Steel", "Ink", "Wall", "Purple", "Magenta", "Orange", "Sun", "Pink", "Pearl" },
+		warmth = "cool",
+	},
 	backHall = {
 		name = "Back Hall",
 		family = "night",
@@ -196,10 +206,23 @@ ZoneAesthetics.OffVenue = {
 	AuraRings = { sub = "mogStage", grade = "keySpots" },
 }
 
+-- Rooms inside a zone that wear a look of their own (they are not zones: VenueLayout has no rectangle for them and the zone id
+-- stays). `zone` is the zone they sit in, `grade` that zone's grade (the client grades by zone). The bumper rink fills the Sky Climb
+-- atrium (docs/cards/bumper-cars.md, placement approved 2026-11-13) in its own Lime-and-steel look.
+ZoneAesthetics.Rooms = {
+	BumperRink = { zone = "SkyClimb", sub = "bumperRink", grade = "coolGreen" },
+}
+
 -- The sub-aesthetic id of a zone, or nil for a name the map does not know.
 function ZoneAesthetics.subFor(zone: string?): string?
 	local z = ZoneAesthetics.Zones[zone or ""]
 	return z and z.sub
+end
+
+-- The sub-aesthetic of a room inside a zone (see Rooms), or nil.
+function ZoneAesthetics.subForRoom(room: string?): string?
+	local r = ZoneAesthetics.Rooms[room or ""]
+	return r and r.sub
 end
 
 -- The sub-aesthetic's data (see Subs), or nil.

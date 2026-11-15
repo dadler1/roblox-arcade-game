@@ -2058,6 +2058,53 @@ Config.DailyGift = {
 	},
 }
 
+-- Bumper cars (card bumper-cars, R-0044): a free ride in the Sky Climb atrium. It pays nothing, so this block has no payout,
+-- ticket, aura or quest key on purpose (tests/specs/bumpernoreward.spec.luau keeps it that way). Speeds are studs/s, angles degrees.
+Config.BumperCars = {
+	Enabled = true, -- the removal switch: off, the prompts stay off and nobody can sit
+	Cars = 6, -- one bay each (a quarter of MaxPlayers)
+	MaxSpeed = 20, -- full throttle forward
+	ReverseSpeed = 10, -- full throttle back
+	Accel = 30,
+	TurnRate = 150, -- deg/s at full steer
+	BumpKick = 9, -- extra speed along the contact normal on a bump
+	BumpSpin = 20, -- plus or minus deg of yaw wobble after a bump...
+	BumpSpinSeconds = 0.25, -- ...spread over this long
+	BumpCooldown = 0.3, -- seconds between bumps of one pair
+	MaxBumpSpeed = 26, -- no car is ever faster than this
+	Elasticity = 0.6, -- the puck's CustomPhysicalProperties
+	SparkBurst = 8,
+	SparkMaxPerSecond = 4, -- bursts a second, one pooled emitter on the client
+	SparkRange = 80, -- spectators within this many studs see sparks
+	TickHz = 5, -- the server's check loop over occupied cars
+	SpeedSlack = 1.6, -- a car over MaxSpeed x this is a strike
+	UprightMin = 0.8, -- UpVector.Y under this is a strike
+	FloorTolerance = 3, -- a car this far above the floor is a strike
+	Strikes = 3, -- strikes in StrikeWindow set the driver down
+	StrikeWindow = 20,
+	StrikeHoldSeconds = 0.5, -- the server owns a struck car this long before the driver gets it back
+	IdleSeconds = 60, -- a car under 1 stud of travel in this long sets its driver down
+	IdleStuds = 1,
+	ParkDelay = 1.5, -- from the driver getting out to the car starting home
+	ReturnSeconds = 2, -- the ghosted glide home
+	GhostTransparency = 0.4,
+	PromptDistance = 8,
+	RinkInset = 1.5, -- the inside of the rail, for the bounds check
+	KeepOutHeight = 9, -- the invisible panel over the rail that only avatars collide with
+	HintSeconds = 4, -- the first-ride control hint on the client
+	NoticeSeconds = 4, -- how long the server leaves a set-down notice on the player (attribute NoticeAttribute)
+	PartCap = 120, -- venue budget for the whole rink
+	LightCap = 2,
+	-- Names shared by the server, the venue and the client (no Net remote: all of this is tags, attributes and the seat).
+	CarTag = "BumperCar",
+	BayTag = "BumperBay",
+	CollisionGroup = "BumperCars",
+	NoticeAttribute = "BumperNotice", -- set on the Player: "idle" or "strikes", then cleared; the client shows the toast
+	DriverAttribute = "BumperDriver", -- set on the car: the driver's UserId while taken
+	ExitKey = "X", -- the keyboard exit (never Space, it jumps; never Esc, it opens the Roblox menu)
+	Toasts = { idle = "Parked up. Hop back in!", strikes = "Car back in its bay." },
+}
+
 -- Developer products on the Creator Dashboard (owned by the group that owns
 -- the place). One flat rate of 0.5 R$ per ticket, and each pack is a whole
 -- number of Basic spins. `robux` is the price set on the dashboard: the
