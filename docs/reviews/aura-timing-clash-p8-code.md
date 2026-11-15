@@ -79,3 +79,45 @@ Nothing else was found. The checks behind that:
 | Crowd cue for `roundResult` on MogShow (spectators); drop the dead `reveal` cue | Not built | docs/cards/aura-timing-clash.md | crowdmotion spec case; L3 tournament on stage |
 | Practice-bot level mapping scenario case; fix the `RegularRules.levelOf` comment | Not built | docs/cards/aura-timing-clash.md | new scenario case passes |
 | Retire `MogShots` RPS beats, the ClashScript drop list and the `MogSigns` lantern/pip code; reword the read/pedestal comments in `Config.MogCutscene` and rehearsal.luau | Builder's items 2-4; out of P8 scope | docs/cards/aura-timing-clash.md | auranames scan extended; check.sh |
+
+## Re-review of the fixes (d991b03)
+Pass 2 of at most 2 · Lane: Build · Risk: high (fix diff is client-side plus comments, tests and the pack) · Trends brief: current (review again by 2026-12-31); no trend changed what was checked.
+**Verdict:** ready. No Blocker or Major is open. Major 1 is a decision for Daniel, recorded honestly in the pack (see below). It stays an outstanding item, not a code finding.
+**Checks:** `scripts/check.sh --summary`: 134412 checks, 0 failed, 145 spec files. All checks passed. (The file isn't executable in this checkout, so it was run with `bash scripts/check.sh`.)
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Major 1: P8 is the go-live | **fixed as a record** (needs Daniel) | docs/cards/aura-timing-clash.md:102, "GO-LIVE NOTE". It states that `Enabled` was false before P8, that every casual, regular and tournament battle now runs the clash, that the 25 percent set bonus pays, that there's no rollback switch, that Daniel's chat approval is needed, and that publishing is blocked on Gate G plus L3/L4. Nothing in the diff flips a flag (`PerksLive`, `TakeLive` and `TakePercent` are untouched) or publishes anything. |
+| Major 2: PA-2.4 rematch disclosure missing | **fixed** | src/client/MogCutscene.luau:584-594; src/shared/ClashLayout.luau:360-369; tests/specs/clashlayout.spec.luau:219-235 |
+| Minor: `levelOf` comment | fixed | src/server/RegularRules.luau:29-30 |
+| Minor: practice-bot level untested | fixed | tests/scenarios/mog.scenario.luau:356-369. win→Ace, lose→Rookie, random/nil→Regular; it passes. |
+| Minor: dead `reveal` crowd cue | fixed | src/shared/CrowdMotion.luau:100; src/client/ArenaCrowd.luau:154-157; tests/specs/crowd.spec.luau:230-235 |
+| Minor: stale read/pedestal comments in `Config.MogCutscene` | fixed | src/shared/Config.luau:1441-1452 |
+
+**How the Major 2 fix behaves (traced):**
+- *Only when Rematch is offered.* The server sends `rematchTake` only from `settleAura` when `m.ending.rematchUntil and not m.noRematch` (MogService.luau:814). That is the same `rematchOffered` that sets `over.canRematch`. It returns early for bots and regulars (795, 801-808), and `rematchTakes` returns nil with the take off. On the client, `rematchNotice` returns nil when `AuraRules.rematchHint` is nil (a non-boolean, or the stake line off: AuraRules.luau:268-272). So no toast against a regular or bot, with the take off, or for a forged value.
+- *Ordering.* `conclude` sends `over` to each part (MogService.luau:868-886) before `task.spawn(settleAura, ...)` (899). Both go out on the same MogState remote, so `over` always lands first. The client also checks `r.canRematch ~= false` inside the delayed callback, not when the message arrives, so even a reversed arrival would only matter if `rematchTake` came after `winnerAt` without an `over`. That can't happen on this path.
+- *Timing.* The delay targets `r.winnerAt`, set from `roundResult.matchOver` (566) and overwritten by `over.winnerAt` (572). That is the same server-time stamp `ClashMeter:scheduleMatch` uses to show the match panel with Rematch (ClashMeter.luau:826-836), so the toast and the button appear together. If `winnerAt` has already passed, the delay is 0.
+- *Once per battle, again after a rematch.* There is one `conclude` per match (`m.concluded` guard) and so one `rematchTake`. `MogCutscene.start` builds a new `r` table each run (MogCutscene.luau:78, `run = r` at 525). A callback left over from the previous battle fails `run == r` and stays silent, and the next battle's `conclude` sends a fresh answer.
+- *Wording.* `false` gives "Rematch (no take today)", the exact PA-2.4 string. `true` gives "Rematch: winner may take aura", the policy's "Rematch / Winner may take aura" in one line. Neither contains a PA-2.2 word ("take" isn't on the list).
+
+**Crowd cue:** spectators get `roundResult` through MogShow (`spectate(m, "roundResult")` MogService.luau:1242, tournament only, contestants excluded at 615). Contestants drop `roundResult` on MogState and react only through `ClashStage:reactCrowd` (MogCutscene.luau:329), so nobody reacts twice. Before this change contestants' `roundResult` had no cue at all, so nothing regresses.
+
+**New findings**
+
+| Severity | file:line | Problem | Failure scenario | Fix |
+|---|---|---|---|---|
+| Minor | docs/cards/aura-timing-clash.md:102 | The P8 line still says "Found, not fixed: the PA-2.4 rematch hint is not on the overlay's Rematch button", and the go-live note added in the same paragraph says it now shows as a toast. | A verifier reading the pack can't tell whether PA-2.4 is open. | Strike or reword the "Found, not fixed" sentence. |
+| Minor | docs/review-policy-aura.md:54; src/server/MogService.luau:812-813 | The policy's closure text and the `settleAura` comment still describe the deleted Rematch *pedestal* ("the pedestals rise"). The disclosure is now a 4-second toast when Rematch appears, and the Rematch window lasts 8 s (`RematchSeconds`), so the line isn't on the control the whole time it is offered. | The policy says "the card says" and "the pedestal reads", but a player who looks up 5 s later sees a bare Rematch button. This is a UX and policy-fidelity gap, not a value path. | Update the PA-2.4 status text to "toast when Rematch appears" (or move the line onto the button later). The ui-reviewer L4 look already listed in the pack decides it. |
+
+**Risk checks (fix diff):** value safety: no value path changed. The notice is display-only and the server sends it. Remote abuse: no new remote or handler on the server, and the client ignores a non-boolean `takes` (spec case "a forged answer shows nothing"). Persistence and receipts: not touched.
+
+**Test plan:** clashlayout.spec (rematchNotice: four cases plus the take-off case plus a source scan), crowd.spec (roundResult cue, reveal gone), mog.scenario (practice-bot levels). All exist and pass in check.sh. The source scan only checks that the strings are present, not the timing. Timing is L4 (toast together with the Rematch button), left to the Studio agents.
+
+**Outstanding items**
+
+| Item | Why not closed | Pack path | Check that closes it |
+|---|---|---|---|
+| Daniel's go-live approval for P8 in chat (date recorded); no publish before Gate G plus L3/L4 on this build | Needs Daniel | docs/cards/aura-timing-clash.md | Pack line with date and decision; L3 rehearsal and L4 tournament report |
+| ui-reviewer look at the rematch toast against the Rematch button on the four devices | Needs Studio | docs/cards/aura-timing-clash.md | L4 contact sheet |
+| Reword the PA-2.4 closure text, the `settleAura` comment and the stale "Found, not fixed" pack sentence | Doc-only Minors above | docs/review-policy-aura.md; docs/cards/aura-timing-clash.md | Read-through |
