@@ -66,7 +66,7 @@ return function(t)
 	local pace = {
 		{ "Casual (38.5)", results.casual.perDay[2] },
 		{ "Regular (78)", 78 },
-		{ "Arcade grinder (90)", results.arcadeGrinder.perDay[2] },
+		{ "Arcade grinder (110)", results.arcadeGrinder.perDay[2] },
 		{ "Heavy, all games (125)", 125 },
 		{ "Heavy, near the 150 ceiling (144)", 144 },
 	}
@@ -162,11 +162,12 @@ return function(t)
 			t.check(game .. ": a draw pays less than a win", (P[game].draw or 0) < P[game].win)
 			t.check(game .. ": one win fits under the versus cap", P[game].win <= versusCap)
 		end
-		-- No cap moved: the solo caps still add to 90, the versus cap is 60, the repeat-opponent steps are the same.
-		t.equal("the solo caps still add to 90", capTotal, 90)
+		-- Fizz Float (R-0027, FF-1) adds its own cap of 20: the solo caps add to 110 (were 90). The versus cap is 60 and the repeat-opponent
+		-- steps are the same. Until the shared arcade pool (progression P2) replaces the per-game records, 110 is the solo ceiling.
+		t.equal("the solo caps add to 110", capTotal, 110)
 		t.equal("the versus cap is still 60", versusCap, 60)
-		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape" } do
-			t.equal(game .. " daily cap is still 20", P[game].dailyCap, 20)
+		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat" } do
+			t.equal(game .. " daily cap is 20", P[game].dailyCap, 20)
 		end
 		t.equal("a fourth match against one opponent still pays half", Config.DiminishingReturns.Steps[2].multiplier, 0.5)
 		t.equal("a seventh match against one opponent still pays nothing", Config.DiminishingReturns.Steps[3].multiplier, 0)
@@ -222,10 +223,10 @@ return function(t)
 		end
 		-- The worst cases per account, with quests, the gift and the weekly goal (economy report 2026-11-01).
 		local base = capTotal + versusCap + Config.Quests.DailyCeiling
-		t.equal("a normal day tops out at 165", base + G.Rewards[1], 165)
-		t.equal("a stamp-7 day tops out at 175", base + G.DayCeiling, 175)
-		t.equal("a stamp-7 day with the weekly goal tops out at 205", base + G.DayCeiling + Config.Quests.Weekly.reward, 205)
-		t.equal("a week tops out at 1,195", 7 * base + G.CycleTotal + Config.Quests.WeeklyCeiling, 1195)
+		t.equal("a normal day tops out at 185", base + G.Rewards[1], 185)
+		t.equal("a stamp-7 day tops out at 195", base + G.DayCeiling, 195)
+		t.equal("a stamp-7 day with the weekly goal tops out at 225", base + G.DayCeiling + Config.Quests.Weekly.reward, 225)
+		t.equal("a week tops out at 1,335", 7 * base + G.CycleTotal + Config.Quests.WeeklyCeiling, 1335)
 	end
 	for _, key in { "casualQuests", "newPlayerQuests", "newPlayerSlowQuests", "arcadeGrinderQuests" } do
 		local r = results[key]

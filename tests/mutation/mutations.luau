@@ -190,4 +190,32 @@ return {
 		runs = "tickets.scenario",
 		caughtBy = "damaged cap records in a save are repaired and pay normally",
 	},
+	{
+		id = "fizz-idle-pays",
+		bug = "a Fizz Float round with no accepted input is no longer marked idle, so it counts for quests and the gift",
+		file = "src/server/Games/FizzFloat.luau",
+		find = [[	result.idle = #self.inputs == 0]],
+		replace = [[	result.idle = false]],
+		runs = "fizzfloat.scenario",
+		caughtBy = "an idle round pays 0 and does not count for quests or the gift",
+	},
+	{
+		id = "fizz-shares-basket-cap",
+		bug = "Fizz Float pays through Basket Toss's daily-cap record instead of its own",
+		file = "src/server/TicketService.luau",
+		find = [["fizzFloat", cfg.dailyCap, "Fizz Float", "FizzFloat")]],
+		replace = [["basketToss", cfg.dailyCap, "Fizz Float", "FizzFloat")]],
+		runs = "fizzfloat.scenario",
+		caughtBy = "the cap is its own record",
+	},
+	{
+		id = "fizz-future-inputs",
+		bug = "Fizz Float's server accepts events from any time in the future, so one far-future report shuts out every real one after it (the replay needs events in order)",
+		file = "src/server/Games/FizzFloat.luau",
+		find = [[				and tick <= now + AHEAD_TICKS
+]],
+		replace = "",
+		runs = "fizzfloat.scenario",
+		caughtBy = "a report from the far future is dropped",
+	},
 }

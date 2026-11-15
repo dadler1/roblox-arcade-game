@@ -146,9 +146,34 @@ local CONTRACT: { [string]: Entry } = {
 			["src/shared/Sim/SeedMix.luau"] = "f26a49e07a9365ec8ea2455e5d95c81b8b5434ab4f7c7eba4646564ba5e71bae",
 		},
 	},
+	FizzFloat = {
+		client = "src/client/Games/FizzFloat.luau",
+		server = "src/server/Games/FizzFloat.luau",
+		sims = { "FizzFloat", "SeedMix" },
+		configKeys = { "FizzFloat" },
+		markers = {
+			"local Sim = require(Shared.Sim.FizzFloat)",
+			"local SEND_EVERY = 0.25 -- seconds between reports of the held buttons",
+			"ctx.send({ forfeit = true })",
+			"local payload: any = { inputs = pending }",
+			"payload.done = true",
+			"ctx.send(payload)",
+			"local target = math.min(math.floor(t * C.TickRate), Sim.MaxTicks)",
+			"table.insert(pending, { s.tick + 1, bits })",
+			"for _, e in Sim.step(s, bits) do",
+			"state = Sim.new(seed)",
+		},
+		hashes = {
+			["Config.FizzFloat"] = "6b97750d18ed70db2425753b61efbb9bd4b048c1e4444b145cb483483a3fd551",
+			["Config.Payouts.FizzFloat"] = "b952385971342ce3eb551cd6d78b475f197f7be40371182597245a972be3d975",
+			["src/server/Games/FizzFloat.luau"] = "d610ba32d0354f1950d051928a7d09ce0440f7f89ffdbeb007cebefa8d9016c4",
+			["src/shared/Sim/FizzFloat.luau"] = "324419682efdcea20b828f448b9c2cfcee2d56a527d32b98ad512929c2b1ccc0",
+			["src/shared/Sim/SeedMix.luau"] = "f26a49e07a9365ec8ea2455e5d95c81b8b5434ab4f7c7eba4646564ba5e71bae",
+		},
+	},
 }
 
-local GAMES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers" }
+local GAMES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "FizzFloat" }
 
 local function normalise(text: string): string
 	return (string.gsub(text, "\r", ""))

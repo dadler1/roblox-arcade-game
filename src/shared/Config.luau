@@ -245,6 +245,7 @@ Config.GameNames = {
 	BasketToss = "Basket Toss",
 	RunEscape = "Run and Escape",
 	MountainRacers = "Mountain Racers",
+	FizzFloat = "Fizz Float",
 }
 
 -- Seats needed before a match starts.
@@ -259,6 +260,7 @@ Config.SeatsRequired = {
 	BasketToss = 1,
 	RunEscape = 1,
 	MountainRacers = 4, -- up to 4; the race starts after a join countdown (Config.LobbySeconds)
+	FizzFloat = 1,
 }
 
 -- Stations that start with whoever has sat down once a join countdown ends
@@ -525,6 +527,8 @@ Config.Payouts = {
 	SnackDrop = { pointsPerTicket = 50, dailyCap = 20 },
 	BasketToss = { pointsPerTicket = 3, dailyCap = 20 },
 	RunEscape = { pointsPerTicket = 6, dailyCap = 20 },
+	-- Fizz Float (R-0027, FF-1): its own daily record `fizzFloat` until the shared arcade pool (progression P2) takes it over.
+	FizzFloat = { pointsPerTicket = 8, dailyCap = 20 },
 	-- By finishing place; a solo practice run pays `practice` per finish, up to practiceDailyCap.
 	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1, practiceDailyCap = 10 },
 	-- Tickets one player can earn in a day from matches with other players:
@@ -536,8 +540,8 @@ Config.Payouts = {
 -- The cabinet high-score boards (server/BoardService, client/Boards). Scores
 -- are celebration only: they pay no tickets.
 Config.BestScores = {
-	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape" },
-	Units = { Snake = "fruit", SnackDrop = "points", BasketToss = "points", RunEscape = "points" },
+	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat" },
+	Units = { Snake = "fruit", SnackDrop = "points", BasketToss = "points", RunEscape = "points", FizzFloat = "points" },
 	TopCount = 10, -- rows kept and sent for each board
 	BoardRows = 5, -- rows drawn on a cabinet board: big enough to read from where players stand
 	RotateSeconds = 8, -- an untouched board flips between Today and All-time this often
@@ -741,6 +745,54 @@ Config.RunEscape = {
 		ReachMargin = 0.85, -- reachable() uses this share of a jump's distance
 		HeightMargin = 0.9, -- ...and this share of its height
 	},
+}
+
+-- Fizz Float (R-0027, FF-1): a one-seat cabinet. Shake a soda can, pop off in a bubble, hold to float, steer and land on snack plates.
+-- Units are world pixels of a 450 x 270 field (y down, 3 px = one art pixel), simulated in fixed ticks by Shared.Sim.FizzFloat, which
+-- the client predicts and the server replays from the match seed (inputs are { tick, bits }: 1 = shake/hold, 2 = left, 4 = right).
+Config.FizzFloat = {
+	Launches = 3,
+	IntroSeconds = 4, -- the shell's 3, 2, 1, Go over this long
+	TickRate = 60,
+	ShakeSeconds = 3, -- a shake phase ends by itself after this long
+	StopGapSeconds = 0.7, -- ...or this long after the last tap, once at least one tap counted
+	FlightMaxSeconds = 12,
+	ScoreSeconds = 1.5, -- the pause after a landing, before the next can
+	PowerPerTap = 0.05, -- charge added by one counted tap (20 taps fill the tube)
+	MaxTapsPerSecond = 7, -- counted taps in any one second; the rest add nothing
+	BubbleSeconds = 1.6, -- air in the bubble (hold spends it)
+	BounceBubbleSeconds = 0.6, -- air in the small bubble a jelly pad gives
+	MaxBounces = 2, -- jelly pad bounces in one launch
+	FloatArmSeconds = 0.3, -- after launch the bubble ignores the key, so tapping through the launch cannot pop it
+	PlateValues = { 5, 5, 10, 20, 30, 50 }, -- left to right; a plate pays once a run
+	FullTableBonus = 10, -- when all three launches land on a plate
+	MaxEvents = 600,
+	-- The world.
+	WorldW = 450,
+	WorldH = 270,
+	GroundY = 237, -- top of the counter
+	StartX = 36, -- where each can stands
+	PlateX = { 96, 156, 216, 318, 366, 414 },
+	PlateY = { 237, 237, 201, 237, 162, 111 }, -- the counter, or a shelf
+	PlateHalf = 18, -- half the width of the landing area of a plate (12 art pixels)
+	PlateRise = 12, -- how far above its base the plate is landed on
+	PadX = { 261, 366 }, -- jelly pads (the counter)
+	PadHalf = 18,
+	PadRise = 15,
+	JitterPlate = 6, -- the seed moves each plate by up to this many px left or right (whole art pixels)
+	JitterPad = 9,
+	WallMargin = 6,
+	CeilingY = 75, -- the highest the can may rise (its base): the top 36 px of the field hold the rack and the tube
+	-- The physics.
+	Gravity = 500,
+	SpeedMin = 40, -- launch speed with no charge
+	SpeedMax = 420, -- launch speed with a full tube
+	LaunchAngle = 65, -- degrees above the horizon
+	Lift = 0.9, -- share of gravity the bubble takes away
+	MaxFallInBubble = 60, -- the bubble never falls faster than this
+	Steer = 320, -- sideways acceleration while steering in a bubble
+	Drag = 1.2, -- per second, sideways, in a bubble
+	BounceSpeed = 230,
 }
 
 -- Mountain Racers: a downhill car race. Distances are track units: d along
@@ -1091,7 +1143,7 @@ Config.GameShell = {
 	TrailDots = 8, -- pooled trail dots per ball
 	PanelRadius = 16, -- the tablet's cabinet panel
 	DimTransparency = 0.3, -- the card of the side that is not on turn
-	HintLift = 0.4, -- the board games' hint text is Muted lifted this far towards Text: Muted alone reads 4.3:1 (4.5:1 is the minimum)
+	HintLift = 0.9, -- the board games' hint text is Muted lifted this far towards Text: Muted alone reads 4.3:1 (4.5:1 is the minimum)
 	-- The sizes the layout is drawn for (GameLayout); any other screen scales the whole panel to fit, between these limits.
 	Design = { short = Vector2.new(750, 323), narrow = Vector2.new(401, 720), wide = Vector2.new(1375, 974) },
 	MinScale = 0.5,
@@ -1244,6 +1296,7 @@ Config.ArcadeHud = {
 		MountainRacers = { near = "ALMOST!", score = "Collect" },
 		BrickBuddies = { near = "SAVED!", score = "BrickPop" },
 		SpellVolley = { near = "SMASH!", score = "PaddleHit" },
+		FizzFloat = { near = "BOING!", score = "Collect" },
 	},
 	-- Feel of the juice on the three client-replay games (card arcade-replay-2d). Presentation only: none of these is read by a sim,
 	-- a server module or a payout, and `replaycontract` does not hash this table.
@@ -1704,7 +1757,7 @@ Config.Aura = {
 		NamePadPx = 16, -- ... plus this
 		TitleText = 30, -- the title: large lettering on top, in the rung's colour, the most visible thing on the plate
 		TitleRow = 34,
-		TitleLift = 0.3, -- how far the title's colour is lifted towards white, so a dark rung still reads on a dark room
+		TitleLift = 0.9, -- how far the title's colour is lifted towards white, so a dark rung still reads on a dark room
 		NumberText = 22, -- the score sits below the title in its own text, smaller
 		NumberTextCompact = 20,
 		NumberRow = 26,
@@ -1783,7 +1836,7 @@ Config.MogStage = {
 	StarGapPixels = 8, -- clear space between the label stack and the star's sign
 	NumeralPixels = 80, -- px, the box of the 3-2-1 numerals, which sit beside the star
 	NumeralGapPixels = 8,
-	NumeralLift = 1.6, -- studs above the middle pedestal for the numerals when there is no star
+	NumeralLift = 0.9, -- studs above the middle pedestal for the numerals when there is no star
 	NumeralFromSeconds = 3, -- the numerals show for the last seconds of the window
 	RingSegments = 12, -- one goes out per third of a second over the 4 s window
 	TickVolume = 0.35, -- the per-second tick of the numerals
@@ -1994,7 +2047,7 @@ Config.Quests = {
 	Starter = { "playTwoGames", "scoreSnake", "finishMog" }, -- the first set, one per slot
 	StarterHeadStart = { playTwoGames = 1 }, -- progress a starter goal begins with
 	StarterNoDuels = "playWithPlayer", -- replaces finishMog for a player with Duels off
-	Arcade = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "BrickBuddies", "MountainRacers", "SpellVolley" },
+	Arcade = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "BrickBuddies", "MountainRacers", "SpellVolley", "FizzFloat" },
 	BoardGames = { "Checkers", "Mancala", "FourInRow" },
 	-- id, slot pool, kind, target, game (score goals), line shown to players (at most 4 words,
 	-- a game name counts as one), icon (src/client/Icons), needsDuels (never dealt with Duels off)

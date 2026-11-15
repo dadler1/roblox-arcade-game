@@ -32,6 +32,8 @@ Economy.ASSUMPTIONS = {
 	Snake = { minutes = 2, fruit = 12 },
 	SnackDrop = { minutes = 1.25, score = 400 },
 	BasketToss = { minutes = 1, score = 40 },
+	-- Fizz Float (R-0027, FF-1): a play is about a minute; a median run lands two plates for 40 points (docs/reviews/fizzfloat-economy.md).
+	FizzFloat = { minutes = 1, score = 40 },
 	-- Mountain Racers (S5): a race is the join countdown (Config.LobbySeconds),
 	-- the 3-2-1-GO intro, a clean run of Gen.TargetSeconds (about 70 s), plus
 	-- extra seconds for the crashes an average player has (a crash costs
@@ -133,7 +135,7 @@ Economy.PROFILES = {
 	arcadeGrinder = {
 		label = "Arcade grinder, 120 min a day, solo games",
 		minutesPerDay = 120,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
 	-- With the quest board and the provisional daily gift, playing every day.
 	casualQuests = {
@@ -165,13 +167,13 @@ Economy.PROFILES = {
 		minutesPerDay = 120,
 		quests = true,
 		gift = true,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
 	arcadeGrinderBoosted = {
 		label = "Arcade grinder with the 2x boost",
 		minutesPerDay = 120,
 		boost = true,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
 }
 
@@ -186,6 +188,8 @@ local function capFor(Config: any, game: string): number?
 		return P.BasketToss.dailyCap
 	elseif game == "RunEscape" then
 		return P.RunEscape.dailyCap
+	elseif game == "FizzFloat" then
+		return P.FizzFloat.dailyCap
 	elseif game == "MountainRacersPractice" then
 		return P.MountainRacers.practiceDailyCap
 	end
@@ -230,7 +234,7 @@ local function basePayout(Config: any, game: string, profile: any): number
 		return A.levels * P.BrickBuddies.perLevel
 	elseif game == "Snake" then
 		return math.floor(A.fruit * skill) // P.Snake.fruitPerTicket
-	elseif game == "SnackDrop" or game == "BasketToss" then
+	elseif game == "SnackDrop" or game == "BasketToss" or game == "FizzFloat" then
 		return math.floor(A.score * skill) // P[game].pointsPerTicket
 	elseif game == "RunEscape" then
 		local _, score = runEscapeRun(Config, skill)
@@ -443,7 +447,7 @@ end
 -- The most a solo player can earn in a day from capped games.
 function Economy.soloDailyCapTotal(Config: any): number
 	local sum = 0
-	for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice" } do
+	for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice", "FizzFloat" } do
 		sum += capFor(Config, game) or 0
 	end
 	return sum

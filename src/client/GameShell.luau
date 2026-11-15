@@ -20,7 +20,8 @@ export type Start = {
 }
 
 -- The seven arcade games take the retro shell; every other game (Checkers, Four in a Row, Mancala) is a table.
-local ARCADE = { Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true, SnackDrop = true }
+local ARCADE =
+	{ Snake = true, SpellVolley = true, BrickBuddies = true, BasketToss = true, RunEscape = true, MountainRacers = true, SnackDrop = true, FizzFloat = true }
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())
 	if ARCADE[start.gameType] then

@@ -49,13 +49,14 @@ GameCopy.arcade = {
 		mine = "YOU",
 		theirs = "THEM",
 	},
-	pads = { fire = "BLAST", jump = "JUMP", left = "LEFT", right = "RIGHT", move = "MOVE" },
+	pads = { fire = "BLAST", jump = "JUMP", left = "LEFT", right = "RIGHT", move = "MOVE", steer = "STEER", shake = "SHAKE" },
 	cells = {
 		RunEscape = { "REACH THE DOOR" },
 		MountainRacers = { "FINISH FIRST" },
 		BasketToss = { "AIM", "HOLD", "SHOOT" },
 		SpellVolley = { "FIRST TO 3" },
 		Snake = { "SWIPE", "EAT", "AVOID" },
+		FizzFloat = { "SHAKE", "FLOAT", "LAND" },
 	},
 	power = "POWER",
 }
@@ -123,6 +124,24 @@ GameCopy.basketToss = {
 	two = "+2",
 	three = "+3",
 	timeUp = "Time's up!",
+}
+
+-- Fizz Float (R-0027): the words are the verbs; everything else is a picture. Drawn in capitals like the flash words.
+GameCopy.fizzFloat = {
+	intro = "Shake and float",
+	shake = "Shake",
+	float = "Float",
+	land = "Land",
+	pop = "Pop!", -- the flash word when the can leaves
+	boing = "Boing!", -- a jelly pad
+	puff = "Puff!", -- the can lands on the counter: a soft puff, never a failure
+	topSpeed = "Top speed!", -- once a launch, when the taps come faster than the shake can count
+	hold = "Hold",
+	steer = "Steer",
+	fullTable = "Full table!",
+	tasty = "Tasty run!",
+	goodFizz = "Good fizz!",
+	ended = "Run ended",
 }
 
 GameCopy.runEscape = {
@@ -274,6 +293,8 @@ function GameCopy.pictos(gameType: string, device: string?, points: number?): { 
 		return { GameCopy.mountainRacers.steer }
 	elseif gameType == "SnackDrop" then
 		return { GameCopy.snackDrop.catch, GameCopy.snackDrop.dodge }
+	elseif gameType == "FizzFloat" then
+		return { GameCopy.fizzFloat.shake, GameCopy.fizzFloat.float, GameCopy.fizzFloat.land }
 	end
 	return {}
 end
@@ -338,6 +359,7 @@ function GameCopy.entries(): { { key: string, text: string, kind: string } }
 			"brickBuddies",
 			"basketToss",
 			"runEscape",
+			"fizzFloat",
 			"mountainRacers",
 			"snackDrop",
 			"results",

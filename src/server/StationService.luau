@@ -32,6 +32,7 @@ local GameModules: { [string]: any } = {
 	BasketToss = require(Games.BasketToss),
 	RunEscape = require(Games.RunEscape),
 	MountainRacers = require(Games.MountainRacers),
+	FizzFloat = require(Games.FizzFloat),
 }
 
 type Station = {
@@ -171,6 +172,21 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 			messages[1] = {
 				title = "Time's up!",
 				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
+				tickets = pay.tickets,
+				note = pay.note,
+				replay = true,
+			}
+		end
+	elseif gameType == "FizzFloat" then
+		local p = players[1]
+		if p then
+			-- A round with no accepted input pays nothing and is not a finished match for quests or the gift.
+			local pay = if result.idle then { tickets = 0 } else TicketService.payFizzFloat(p, result.score)
+			outcomes[1] = if result.idle then "idle" else "done"
+			scores[1] = if result.idle then nil else result.score
+			messages[1] = {
+				title = if result.idle then "Run ended" elseif result.landed >= 3 then "Full table!" elseif result.landed > 0 then "Tasty run!" else "Good fizz!",
+				detail = ("Score %d · %d of %d plates"):format(result.score, result.landed, result.launches),
 				tickets = pay.tickets,
 				note = pay.note,
 				replay = true,

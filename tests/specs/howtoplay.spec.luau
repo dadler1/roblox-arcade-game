@@ -21,8 +21,9 @@ return function(t)
 		BasketToss = "balls.hoop",
 		RunEscape = "runner.stand",
 		MountainRacers = "racers.carCoral",
+		FizzFloat = "common.bulbOn", -- placeholder tile art until the rfizz sheet is cut and uploaded
 	}
-	t.equal("ten guides", #HowToPlay, 10)
+	t.equal("eleven guides", #HowToPlay, 11)
 	local seen, seenArt = {}, {}
 	for _, guide in HowToPlay do
 		local label = guide.gameType .. ": "

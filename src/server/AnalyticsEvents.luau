@@ -69,7 +69,7 @@ end
 -- order. Fields never hold names, UserIds or item ids.
 AnalyticsEvents.FIELDS = {
 	MatchStarted = { GAME_TYPES, nil, BUCKETS },
-	MatchFinished = { GAME_TYPES, { "win", "loss", "draw", "forfeitWin", "forfeit", "left", "done", "dnf" }, BUCKETS },
+	MatchFinished = { GAME_TYPES, { "win", "loss", "draw", "forfeitWin", "forfeit", "left", "done", "dnf", "idle" }, BUCKETS },
 	MatchScore = { GAME_TYPES, nil, BUCKETS },
 	SeatWaited = { GAME_TYPES, { "started", "gaveUp" }, BUCKETS },
 	PayoutLimited = { GAME_TYPES, { "dailyCap", "repeatOpponent", "versusCap" }, BUCKETS },

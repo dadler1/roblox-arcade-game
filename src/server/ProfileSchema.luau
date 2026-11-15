@@ -29,6 +29,7 @@ export type Profile = {
 	snackDrop: { t: number, earned: number },
 	basketToss: { t: number, earned: number },
 	runEscape: { t: number, earned: number },
+	fizzFloat: { t: number, earned: number }, -- Fizz Float's own daily window until the shared arcade pool (progression P2)
 	racePractice: { t: number, earned: number },
 	bests: { [string]: number }, -- personal best score per cabinet game (X1)
 	versus: { t: number, earned: number }, -- tickets earned from matches with other players in the current daily window
@@ -68,6 +69,7 @@ function ProfileSchema.new(): Profile
 		snackDrop = { t = 0, earned = 0 },
 		basketToss = { t = 0, earned = 0 },
 		runEscape = { t = 0, earned = 0 },
+		fizzFloat = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
 		bests = {},
 		versus = { t = 0, earned = 0 },

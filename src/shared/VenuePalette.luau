@@ -202,6 +202,7 @@ VenuePalette.GameColors = {
 	BasketToss = "Orange",
 	MountainRacers = "Cyan", -- the racers keep cyan: their identity glow, a thin marquee line
 	SpellVolley = "Coral",
+	FizzFloat = "Pink", -- decision D6 (R-0027): Magenta is the Arcade and Lobby zone colour, so the bank wears Pink
 }
 
 -- The UI's colours, each one a token of this palette (src/client/UI.luau reads this table; docs/venue-palette.md, "UI").

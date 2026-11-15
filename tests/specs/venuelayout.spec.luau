@@ -443,8 +443,11 @@ return function(t)
 		end
 	end
 	t.check(("20 to 30 extra cabinets (got %d)"):format(added), added >= 20 and added <= 30)
+	-- Games whose cabinets are not in the layout yet: Fizz Float's bank (R-0027.2, ticket FF-2) is added by an Edit-mode Studio script
+	-- together with the saved place, so FF-1 ships the game first. Delete the row when FF-2 adds the stations.
+	local NO_STATIONS_YET = { FizzFloat = true }
 	for gameType in Config.GameNames do
-		t.check(gameType .. " has stations in the layout", expected[gameType] ~= nil)
+		t.check(gameType .. " has stations in the layout", expected[gameType] ~= nil or NO_STATIONS_YET[gameType] == true)
 	end
 
 	local all = {}

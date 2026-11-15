@@ -207,6 +207,25 @@ local guides: { Guide } = {
 			P.MountainRacers.practiceDailyCap
 		),
 	},
+	{
+		gameType = "FizzFloat",
+		art = { sheet = "common", sprite = "bulbOn" }, -- until the game's own rfizz sheet is cut and uploaded
+		icon = "star",
+		players = "1 player",
+		where = "Arcade · 1 player",
+		goal = "Float in a bubble onto snack plates.",
+		steps = {
+			"Tap SHAKE to charge the can. The dots show where it will fly. Stop tapping and it pops.",
+			"Hold to open the bubble and float. Let go and it pops, and you drop.",
+			"Steer left and right to line up with a plate.",
+			"A jelly pad bounces you up with a small bubble.",
+			"Higher plates are worth more. A plate pays once a run.",
+			"Landing on the counter just fizzles. Try again with the next can.",
+		},
+		win = "Three launches. Each plate pays once. Land all three: +10.",
+		controls = "Space or the SHAKE key to shake and hold; A/D or arrows to steer. On a phone, the two keys beside the screen.",
+		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.FizzFloat.pointsPerTicket, P.FizzFloat.dailyCap),
+	},
 }
 
 return guides

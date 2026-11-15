@@ -109,6 +109,20 @@ function BUILD.RunEscape(sw, sh, f, ops: Ops)
 	bevel(ops, "Violet", f)
 end
 
+-- Fizz Float: the diner round the field, flat rects only (the sheet `rfizz` is drawn in code, so the stage draws no sprite of it): a
+-- night wall with a plum jar shelf band, a neon rule, and the wooden counter, all on the grid.
+function BUILD.FizzFloat(sw, sh, f, ops: Ops)
+	table.insert(ops, { op = "rect", color = "Night", x = 0, y = 0, w = sw, h = sh })
+	local hz = snap(f.y + f.h - 3 * 9) -- the counter's top follows the field's floor line
+	for i = 0, 2 do
+		table.insert(ops, { op = "rect", color = "Plum", x = 0, y = snap(f.y + 12 + i * 39), w = sw, h = AP })
+	end
+	table.insert(ops, { op = "rect", color = "Pink", x = 0, y = hz - 3 * AP, w = sw, h = AP })
+	table.insert(ops, { op = "rect", color = "Brown", x = 0, y = hz, w = sw, h = sh - hz })
+	table.insert(ops, { op = "rect", color = "Peach", x = 0, y = hz, w = sw, h = AP })
+	bevel(ops, "Pink", f)
+end
+
 function BUILD.MountainRacers(sw, sh, f, ops: Ops)
 	local hz = 96
 	table.insert(ops, { op = "rect", color = { "Night", "Void", 0.55 }, x = 0, y = 0, w = sw, h = hz })

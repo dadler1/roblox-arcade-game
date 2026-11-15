@@ -48,6 +48,7 @@ local PICTOS = {
 		{ { "rhud", "iHeart" } },
 		{ { "rbricks", "brickRed" }, { "rbricks", "brickYellow" } },
 	},
+	FizzFloat = { { { "rhud", "hand" }, { "rhud", "padJump" } }, { { "rhud", "padMove" } }, { { "rhud", "iStar" } } },
 	SpellVolley = { { { "rbagel", "paddleCyanV" }, { "rbagel", "bagel" } }, { { "rbagel", "bagel" }, { "rbagel", "goalSlotR" } }, { { "rhud", "iPadCyan" } } },
 }
 
@@ -58,6 +59,7 @@ local CELL_PICTOS = {
 	SpellVolley = { 2 },
 	BasketToss = { 1, 2, 3 },
 	Snake = { 1, 2, 3 },
+	FizzFloat = { 1, 2, 3 },
 }
 
 -- Where addPill's icon names go.

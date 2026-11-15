@@ -130,6 +130,11 @@ function TicketService.payRunEscape(player: Player, score: number): Payout
 	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "runEscape", cfg.dailyCap, "Run and Escape", "RunEscape")
 end
 
+function TicketService.payFizzFloat(player: Player, score: number): Payout
+	local cfg = Config.Payouts.FizzFloat
+	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "fizzFloat", cfg.dailyCap, "Fizz Float", "FizzFloat")
+end
+
 function TicketService.payBasketToss(player: Player, score: number): Payout
 	local cfg = Config.Payouts.BasketToss
 	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "basketToss", cfg.dailyCap, "Basket Toss", "BasketToss")
