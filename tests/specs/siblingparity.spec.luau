@@ -37,8 +37,10 @@ return function(t)
 	t.check("the ticket readout's position is in Config.Doors.TicketPosition", K.TicketPosition ~= nil)
 	local ticket = K.TicketPosition or V2.new(12, 12)
 	t.equal("the aura chip's left edge is the ticket readout's", chip.Pos.X, ticket.X)
-	local gap = chip.Pos.Y - (ticket.Y + stub.h)
-	t.check("one scale gap (4 to 12 px) between the readout and the chip, not a lump of empty space (" .. gap .. ")", gap >= 4 and gap <= 12)
+	-- The earned-today bar (R-0048 P4) sits under the readout, one scale gap below it; the chip sits one scale gap under the bar.
+	local gap = chip.Pos.Y - (ticket.Y + stub.h + Config.UIKit.PoolBar.gap + stub.h)
+	t.check("one scale gap (4 to 12 px) between the earned-today bar and the chip, not a lump of empty space (" .. gap .. ")", gap >= 4 and gap <= 12)
+	t.check("one scale gap (4 to 12 px) between the readout and the earned-today bar", Config.UIKit.PoolBar.gap >= 4 and Config.UIKit.PoolBar.gap <= 12)
 	t.equal("the shop + is as tall as the ticket readout", K.PlusSize and K.PlusSize.Y, stub.h)
 
 	-- Labels ------------------------------------------------------------------------------------------------------------------

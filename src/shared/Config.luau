@@ -366,6 +366,10 @@ Config.UIKit.ListSnap = {
 -- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
 -- and How to Play. A short screen gets a 2x2 icon grid under the ticket counter, a
 -- narrow one an icon column, a wide one a captioned column. Nothing is scaled.
+-- The earned-today bar under the ticket readout (R-0048 P4, docs/ui/progression-without-a-wall.md): same size as the readout, `gap`
+-- under it, one continuous bar of `barH` beside the ticket icon. DoorLayout.readout places it and moves the aura +N slot below it.
+Config.UIKit.PoolBar = { gap = 8, icon = 28, iconTablet = 34, barH = 16, barHTablet = 20, pad = 8 }
+
 Config.Hud = {
 	DockOrder = { "Spin", "Customize", "Emotes", "HowToPlay" },
 	NarrowWidth = 600, -- px: narrower than this (and not short) is a phone held upright
@@ -569,6 +573,8 @@ Config.Mastery = {
 	DailyXpFull = 1500,
 	DailyXpFactor = 0.25,
 	MaxXp = 100000000, -- a saved track above this is a damaged save
+	MaxTitleId = 40, -- longest title id a client may send or a save may hold
+	MaxSavedTracks = 24, -- tracks kept from a save, known or not: a newer build's track (Fizz Float) survives an older server
 }
 
 -- The cabinet high-score boards (server/BoardService, client/Boards). Scores
@@ -1760,7 +1766,7 @@ Config.Aura = {
 	-- Where the +N pulse and the title popover rest (client/AuraChip): under the ticket readout. The chip itself is gone, the plate over
 	-- the head shows the aura (Daniel, 2026-11-03).
 	Chip = {
-		Pos = Vector2.new(12, 12 + Config.UIKit.Stubs.hud.h + 8), -- = Doors.TicketPosition, one 8 px gap under the readout
+		Pos = Vector2.new(12, 12 + Config.UIKit.Stubs.hud.h + Config.UIKit.PoolBar.gap + Config.UIKit.Stubs.hud.h + 8), -- = Doors.TicketPosition, under the readout and the earned-today bar (DoorLayout.readout), one 8 px gap each
 		MaxWidth = 220, -- px: a long title name stops here (it clears the top doors upright)
 	},
 	-- The "+N" pulse in the slot under the ticket readout: silent, whole aura only, once a minute at most.

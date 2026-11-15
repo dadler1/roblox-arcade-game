@@ -198,13 +198,13 @@ return function(t)
 		t.equal("a saved pool is kept, not seeded again", kept.arcadePool.earned, 30)
 		local bad = ProfileSchema.reconcile({ arcadePool = { day = "x", earned = 1e9, games = { Bogus = 5, Snake = -1 } } })
 		t.check(
-			"a damaged pool is cleaned",
-			bad.arcadePool.day == 0 and bad.arcadePool.earned == Config.Payouts.ArcadePool.Daily and next(bad.arcadePool.games) == nil
+			"a damaged pool is cleaned and, with no valid day, starts today empty",
+			bad.arcadePool.day == PayoutRules.utcDay(now) and bad.arcadePool.earned == 0 and next(bad.arcadePool.games) == nil
 		)
 		local round = ProfileSchema.reconcile(ProfileSchema.serialize(kept))
 		t.deepEqual("the pool survives serialize and reconcile", round.arcadePool, kept.arcadePool)
 		local m = ProfileSchema.reconcile({ mastery = { xp = { Snake = 450, Bogus = 5 }, day = 7, today = 20 }, titleShown = "Snake:10" })
-		t.check("Mastery is kept and cleaned", m.mastery.xp.Snake == 450 and m.mastery.xp.Bogus == nil and m.mastery.day == 7 and m.mastery.today == 20)
+		t.check("Mastery is kept and cleaned", m.mastery.xp.Snake == 450 and m.mastery.xp.Bogus == 5 and m.mastery.day == 7 and m.mastery.today == 20)
 		t.equal("the chosen title is kept (the server checks it is earned when it is shown)", m.titleShown, "Snake:10")
 	end
 end

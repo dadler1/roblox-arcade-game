@@ -27,8 +27,9 @@ export type Profile = {
 	equipped: { [string]: string },
 	boostUntil: number,
 	pairs: { [string]: { t: number, n: number } },
-	-- The per-game daily caps of before R-0048 P2. No longer written: arcadePool replaced them. Kept so an old save is read
-	-- (the pool is seeded from them) and an older server running at the same time still finds its fields.
+	-- The per-game daily caps of before R-0048 P2. Nothing in this build decides from them: arcadePool replaced them. They are kept
+	-- so an old save is read (the pool is seeded from them) and, while an older server may share the save, TicketService keeps them
+	-- in step with the pool (a mirror) so that server sees a spent cap.
 	snake: { t: number, earned: number },
 	snackDrop: { t: number, earned: number },
 	basketToss: { t: number, earned: number },
@@ -211,7 +212,7 @@ function ProfileSchema.reconcile(data: any): Profile
 		p.arcadePool = PayoutRules.seedPool(p, os.time())
 	end
 	p.mastery = MasteryRules.sanitize(p.mastery)
-	if #p.titleShown > 40 then
+	if #p.titleShown > Config.Mastery.MaxTitleId then
 		p.titleShown = ""
 	end
 	-- An older build may have spent tickets without knowing which were bought.

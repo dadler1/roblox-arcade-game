@@ -158,7 +158,12 @@ return function(t)
 		local C = Config.Aura.Chip
 		local stub = Config.UIKit.Stubs.hud
 		t.equal("the +N slot's left edge is the readout's", C.Pos.X, Config.Doors.TicketPosition.X)
-		t.equal("the +N slot sits one 8 px gap under the readout", C.Pos.Y, Config.Doors.TicketPosition.Y + stub.h + 8)
+		-- the earned-today bar (R-0048 P4) sits between the readout and the slot: readout, 8, bar, 8, slot
+		t.equal(
+			"the +N slot sits one 8 px gap under the earned-today bar under the readout",
+			C.Pos.Y,
+			Config.Doors.TicketPosition.Y + stub.h + Config.UIKit.PoolBar.gap + stub.h + 8
+		)
 		t.check("the +N slot starts left of the doors", C.Pos.X + 120 <= Config.Doors.LeftBound)
 	end
 

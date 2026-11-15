@@ -51,9 +51,13 @@ function MasteryRules.sanitize(state: any): State
 		return out
 	end
 	if type(state.xp) == "table" then
+		local kept = 0
 		for id, value in state.xp do
-			if type(id) == "string" and isTrack[id] and isFinite(value) and value > 0 then
+			-- A track this build does not know (a newer build's game) is kept as saved, so an older server never deletes its XP; it
+			-- shows nowhere and earns nothing here. Odd keys and too many are dropped.
+			if type(id) == "string" and id:match("^[%w_]+$") and #id <= 24 and isFinite(value) and value > 0 and kept < Config.Mastery.MaxSavedTracks then
 				out.xp[id] = math.min(math.floor(value), Config.Mastery.MaxXp)
+				kept += 1
 			end
 		end
 	end

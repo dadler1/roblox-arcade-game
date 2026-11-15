@@ -152,7 +152,16 @@ return function(t)
 			today = -4,
 		})
 		t.equal("XP is whole", clean.xp.Snake, 99)
-		t.check("an unknown track is dropped", clean.xp.Bogus == nil)
+		t.equal("a track this build does not know is kept (a newer build's game survives an older server)", clean.xp.Bogus, 5)
+		t.check(
+			"odd or over-long keys are dropped",
+			Rules.sanitize({ xp = { ["bad key"] = 5, [string.rep("x", 30)] = 5 } }).xp["bad key"] == nil
+				and next(Rules.sanitize({ xp = { [string.rep("x", 30)] = 5 } }).xp) == nil
+		)
+		t.check(
+			"an unknown track is not a track here",
+			not Rules.IsTrack.Bogus and Rules.grant(Rules.new(), DAY, "Bogus", { outcome = "done", seconds = 60 }) == nil
+		)
 		t.check("negative, NaN and infinite XP are dropped", clean.xp.Checkers == nil and clean.xp.Mancala == nil and clean.xp.SnackDrop == nil)
 		t.equal("an absurd XP is capped", clean.xp.BasketToss, M.MaxXp)
 		t.check("a bad day and today's XP are 0", clean.day == 0 and clean.today == 0)

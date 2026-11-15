@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 
 local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local MasteryAura = require(Shared.MasteryAura)
 local MasteryRules = require(Shared.MasteryRules)
 local Net = require(Shared.Net)
@@ -62,11 +63,13 @@ end
 -- reads the match count the ticket rules already keep (profile.pairs). Returns the grant for the results screen, or nil when the
 -- finish earns nothing. A failure here never touches the match.
 function MasteryService.onMatch(player: Player, info: any): any?
-	local p, state = stateOf(player)
-	if not p then
-		return nil
-	end
+	-- Everything runs inside one pcall: a fault here (a bad save, a change in the code it reads) must never stop a match from
+	-- ending, so StationService can always show the results and free the seats.
 	local ok, grant = pcall(function()
+		local p, state = stateOf(player)
+		if not p then
+			return nil
+		end
 		local count = 0
 		if type(info.opponents) == "table" then
 			for _, userId in info.opponents do
@@ -76,16 +79,16 @@ function MasteryService.onMatch(player: Player, info: any): any?
 				end
 			end
 		end
-		return MasteryRules.grant(state, DayClock.today(), info.game, info, count)
+		local made = MasteryRules.grant(state, DayClock.today(), info.game, info, count)
+		if made and made.gained > 0 then
+			send(player, p, state, made)
+		end
+		return made
 	end)
 	if not ok then
 		warn("[MasteryService] match failed:", grant)
 		return nil
 	end
-	if not grant or grant.gained <= 0 then
-		return grant
-	end
-	send(player, p, state, grant)
 	return grant
 end
 
@@ -122,7 +125,7 @@ local function onTitle(player: Player, id: any)
 	if not allow(player, "title", 0.4) then
 		return
 	end
-	if type(id) ~= "string" or #id > 40 then
+	if type(id) ~= "string" or #id > Config.Mastery.MaxTitleId then
 		return
 	end
 	local p, state = stateOf(player)

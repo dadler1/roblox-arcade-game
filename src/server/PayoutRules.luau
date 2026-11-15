@@ -154,6 +154,7 @@ function PayoutRules.sealLegacy(profile: any, now: number, cfg: any?)
 			rec = { t = now, earned = 0 }
 			profile[field] = rec
 		end
+		rec.t = now -- an older server's window now runs 24 hours from here, past UTC midnight too
 		rec.earned = math.max(rec.earned, pool.Share[game] or 0)
 	end
 end
@@ -162,8 +163,11 @@ end
 -- began today, UTC) that the pool does not show, so a rolling update or a rollback cannot hand out a second pool. Only ever raises.
 function PayoutRules.mergeLegacy(pool: Pool, profile: any, now: number, cfg: any?)
 	local cfgPool = cfg or Config.Payouts.ArcadePool
-	if pool.day ~= PayoutRules.utcDay(now) then
-		return
+	local today = PayoutRules.utcDay(now)
+	if pool.day ~= today then
+		-- The saved pool is from another day: today's starts empty (as takePooled would start it), so an older server's payments
+		-- today are still counted and a stale pool cannot hide them.
+		pool.day, pool.earned, pool.games = today, 0, {}
 	end
 	local total = 0
 	for field, game in PayoutRules.LegacyCapFields do

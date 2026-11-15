@@ -27,7 +27,8 @@ end
 
 -- The ticket readout and the shop "+" for a safe-area size (T5, UI-05): a phone keeps the 136 x 44 stub and the 44 px "+"; a tablet
 -- gets Stubs.hudTablet (170 x 55) and a 55 px "+". Returns { stub = the Config.UIKit.Stubs name, stubSize, pos (the readout's top-left),
--- plusPos, plusSize, plusText, chipPos (the aura +N slot, ChipGap under the readout), right (the "+"'s right edge), bottom (the readout's) }.
+-- plusPos, plusSize, plusText, poolPos / poolSize / poolBottom (the earned-today bar under the readout), chipPos (the aura +N slot, ChipGap
+-- under the bar), right (the "+"'s right edge), bottom (the readout's) }.
 function DoorLayout.readout(size: Vector2): any
 	local tablet = DoorLayout.device(size) == "tablet"
 	local stubName = if tablet then "hudTablet" else "hud"
@@ -35,14 +36,20 @@ function DoorLayout.readout(size: Vector2): any
 	local pos = Config.Doors.TicketPosition
 	local plusSize = if tablet then Config.Doors.TabletPlusSize else Config.Doors.PlusSize
 	local plusPos = Vector2.new(pos.X + stub.w + Config.Doors.PlusGap, pos.Y)
+	-- The earned-today bar (R-0048 P4): the readout's size, PoolBar.gap under it; the aura +N slot sits ChipGap under the bar.
+	local poolPos = Vector2.new(pos.X, pos.Y + stub.h + Config.UIKit.PoolBar.gap)
+	local poolBottom = poolPos.Y + stub.h
 	return {
+		poolPos = poolPos,
+		poolSize = Vector2.new(stub.w, stub.h),
+		poolBottom = poolBottom,
 		stub = stubName,
 		stubSize = Vector2.new(stub.w, stub.h),
 		pos = pos,
 		plusPos = plusPos,
 		plusSize = plusSize,
 		plusText = if tablet then Config.Doors.TabletPlusText else Config.Doors.PlusText,
-		chipPos = Vector2.new(pos.X, pos.Y + stub.h + Config.Doors.ChipGap),
+		chipPos = Vector2.new(pos.X, poolBottom + Config.Doors.ChipGap),
 		right = plusPos.X + plusSize.X,
 		bottom = pos.Y + stub.h,
 	}
@@ -74,7 +81,7 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	-- ticket readout would reach it and the shop "+" (LeftBound).
 	local readout = DoorLayout.readout(size)
 	local leftBound = math.max(Config.Doors.LeftBound, readout.right + 4) -- 206 on a phone, as before
-	local readoutBottom = math.max(Config.Doors.ReadoutBottom, readout.bottom + 8) -- 64 on a phone, as before
+	local readoutBottom = math.max(Config.Doors.ReadoutBottom, readout.poolBottom + 8) -- the readout and the earned-today bar: 116 on a phone
 	local top, x, rowBottom, inRow, lowest = d.top, right, d.top, 0, 0
 	for _, id in Config.Doors.Top do
 		if not present[id] then

@@ -329,14 +329,16 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 					table.insert(opponents, other.UserId)
 				end
 			end
-			local podium = gameType == "MountainRacers" and (result.count or 1) > 1 and scores[i] ~= nil and scores[i] <= 3
-			msg.xp = MasteryService.resultLine(MasteryService.onMatch(p, {
+			-- A podium place is one of the top three and never last, so a 2 or 3 player race does not give everyone the bonus.
+			local podium = gameType == "MountainRacers" and (result.count or 1) > 1 and scores[i] ~= nil and scores[i] <= math.min(3, result.count - 1)
+			local okXp, line = pcall(MasteryService.onMatch, p, {
 				game = gameType,
 				outcome = outcomes[i],
 				seconds = os.clock() - (station.startedAt or os.clock()),
 				bonus = outcomes[i] == "win" or podium or msg.best ~= nil,
 				opponents = opponents,
-			}))
+			})
+			msg.xp = if okXp then MasteryService.resultLine(line) else nil
 			msg.game = name
 			MatchResult:FireClient(p, msg)
 		end

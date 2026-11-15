@@ -260,7 +260,7 @@ return function(t)
 			for field, game in PayoutRules.LegacyCapFields do
 				t.equal(field .. " is sealed at its share", profile[field].earned, pool.Share[game])
 			end
-			t.equal("a record still inside its window keeps its start", profile.snake.t, now - 100)
+			t.equal("a sealed record's window runs from now, so an older server stays sealed past midnight", profile.snake.t, now)
 			local damaged: any = { snake = "x", snackDrop = { t = 0 / 0, earned = 1 } }
 			PayoutRules.sealLegacy(damaged, now)
 			t.check("damaged records are replaced and sealed", damaged.snake.earned == pool.Share.Snake and damaged.snackDrop.t == now)
@@ -277,7 +277,8 @@ return function(t)
 			t.check("a record from another UTC day adds nothing", more.games.RunEscape == nil)
 			local stale = { day = D - 1, earned = 3, games = {} }
 			PayoutRules.mergeLegacy(stale, { snake = { t = base + 5, earned = 20 } }, now)
-			t.equal("a pool that is not today's is left to renew", stale.earned, 3)
+			t.equal("a pool from another day starts today's from the old servers' payments", stale.earned, 20)
+			t.equal("and is today's", stale.day, D)
 			local capped = fresh()
 			PayoutRules.mergeLegacy(capped, { snake = { t = base, earned = 999 } }, now)
 			t.check("the merge never passes the share or the pool", capped.games.Snake == pool.Share.Snake and capped.earned <= pool.Daily)
