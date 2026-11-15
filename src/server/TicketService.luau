@@ -111,6 +111,9 @@ local function payPooled(player: Player, base: number, gameName: string, gameKey
 		end
 		DataService.addTickets(player, take.amount, AnalyticsEvents.play(gameKey))
 	end
+	if take.done then
+		PayoutRules.sealLegacy(p, os.time())
+	end
 	if take.taperLost > 0 then
 		Analytics.custom(player, "PayoutLimited", take.taperLost, gameKey, "taper", Analytics.bucket(player))
 	end

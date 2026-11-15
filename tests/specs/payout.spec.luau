@@ -252,6 +252,36 @@ return function(t)
 			t.equal("every old cap spent seeds a spent pool (90)", full.earned, pool.Daily)
 			t.equal("no old records seed an empty pool", PayoutRules.seedPool({}, now).earned, 0)
 		end
+		-- An older server sharing the save (rolling update or rollback): a spent pool seals the old records; a load takes today's
+		-- old payments into the pool; yesterday's never count.
+		do
+			local profile: any = { snake = { t = now - 100, earned = 5 } }
+			PayoutRules.sealLegacy(profile, now)
+			for field, game in PayoutRules.LegacyCapFields do
+				t.equal(field .. " is sealed at its share", profile[field].earned, pool.Share[game])
+			end
+			t.equal("a record still inside its window keeps its start", profile.snake.t, now - 100)
+			local damaged: any = { snake = "x", snackDrop = { t = 0 / 0, earned = 1 } }
+			PayoutRules.sealLegacy(damaged, now)
+			t.check("damaged records are replaced and sealed", damaged.snake.earned == pool.Share.Snake and damaged.snackDrop.t == now)
+			local live = fresh()
+			live.earned = 20
+			live.games.Snake = 20
+			PayoutRules.mergeLegacy(live, { basketToss = { t = base + 5, earned = 20 }, runEscape = { t = base - 90000, earned = 20 } }, now)
+			t.equal("what an older server paid today is added", live.games.BasketToss, 20)
+			t.equal("and counted in the pool (20 and 20)", live.earned, 20)
+			local more = fresh()
+			more.earned = 5
+			PayoutRules.mergeLegacy(more, { snake = { t = base + 5, earned = 20 }, snackDrop = { t = base + 6, earned = 20 } }, now)
+			t.equal("the pool rises to the old servers' total", more.earned, 40)
+			t.check("a record from another UTC day adds nothing", more.games.RunEscape == nil)
+			local stale = { day = D - 1, earned = 3, games = {} }
+			PayoutRules.mergeLegacy(stale, { snake = { t = base + 5, earned = 20 } }, now)
+			t.equal("a pool that is not today's is left to renew", stale.earned, 3)
+			local capped = fresh()
+			PayoutRules.mergeLegacy(capped, { snake = { t = base, earned = 999 } }, now)
+			t.check("the merge never passes the share or the pool", capped.games.Snake == pool.Share.Snake and capped.earned <= pool.Daily)
+		end
 		do
 			local view = PayoutRules.poolView({ day = D, earned = 40, games = { Snake = 20 } }, now)
 			t.check("the view shows today's earned and the daily total", view.earned == 40 and view.daily == pool.Daily and view.day == D)

@@ -206,6 +206,7 @@ function ProfileSchema.reconcile(data: any): Profile
 	-- (damaged fields start empty); one that is missing or not a table is seeded the same way.
 	if type(data.arcadePool) == "table" then
 		p.arcadePool = PayoutRules.cleanPool(p.arcadePool)
+		PayoutRules.mergeLegacy(p.arcadePool, p, os.time())
 	else
 		p.arcadePool = PayoutRules.seedPool(p, os.time())
 	end

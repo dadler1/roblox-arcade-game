@@ -235,6 +235,13 @@ return function(t)
 			w:expectEqual(game.method .. ": the old cap record shows the share used", rec.earned, Config.Payouts.ArcadePool.Share[game.key])
 			w:expect(game.method .. ": with a window start", rec.t > 0)
 		end
+		-- A spent pool seals every old record, so an older server has nothing left to pay (the games this build never touched too).
+		Game.profile(w, ann).arcadePool = PayoutRules.newPool()
+		Game.profile(w, ann).snake = { t = 0, earned = 0 }
+		Tickets.payBasketToss(ann, 10000)
+		w:expect("the pool is spent", Game.profile(w, ann).arcadePool.earned == Config.Payouts.ArcadePool.Daily)
+		w:expectEqual("Snake's old cap is sealed though Snake was never played", Game.profile(w, ann).snake.earned, Config.Payouts.ArcadePool.Share.Snake)
+		w:expectEqual("so is the practice cap", Game.profile(w, ann).racePractice.earned, Config.Payouts.ArcadePool.Share.MountainRacersPractice)
 		w:expect("no handler errors", #w.scheduler.errors == 0)
 	end)
 

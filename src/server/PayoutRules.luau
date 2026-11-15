@@ -143,6 +143,40 @@ function PayoutRules.seedPool(profile: any, now: number, cfg: any?): Pool
 	return out
 end
 
+-- When today's pool is spent, marks every old per-game cap record spent too, so an older server that still shares the save sees
+-- nothing left to pay (without this it would pay the games the new build did not touch: up to 90 more, the economy review's
+-- Major). A record whose window is over or damaged restarts at now. Nothing in this build reads these records.
+function PayoutRules.sealLegacy(profile: any, now: number, cfg: any?)
+	local pool = cfg or Config.Payouts.ArcadePool
+	for field, game in PayoutRules.LegacyCapFields do
+		local rec = profile[field]
+		if type(rec) ~= "table" or not isFinite(rec.t) or not isFinite(rec.earned) or now - rec.t >= Config.SnakeCapWindowSeconds then
+			rec = { t = now, earned = 0 }
+			profile[field] = rec
+		end
+		rec.earned = math.max(rec.earned, pool.Share[game] or 0)
+	end
+end
+
+-- On load, when the saved pool is today's: takes from the old per-game records anything an older server paid today (a window that
+-- began today, UTC) that the pool does not show, so a rolling update or a rollback cannot hand out a second pool. Only ever raises.
+function PayoutRules.mergeLegacy(pool: Pool, profile: any, now: number, cfg: any?)
+	local cfgPool = cfg or Config.Payouts.ArcadePool
+	if pool.day ~= PayoutRules.utcDay(now) then
+		return
+	end
+	local total = 0
+	for field, game in PayoutRules.LegacyCapFields do
+		local rec = profile[field]
+		if type(rec) == "table" and isFinite(rec.t) and isFinite(rec.earned) and rec.earned > 0 and PayoutRules.utcDay(rec.t) == pool.day then
+			local used = math.min(math.floor(rec.earned), cfgPool.Share[game] or 0)
+			pool.games[game] = math.max(pool.games[game] or 0, used)
+			total += used
+		end
+	end
+	pool.earned = math.min(math.max(pool.earned, total), cfgPool.Daily)
+end
+
 -- Takes the pay for one finished solo run from the pool and returns what to pay. `wanted` is the run's full-rate pay after
 -- the boost. The game pays full rate until its day's share is used, then TaperRate of the rest (rounded down, at least 1 for a
 -- paying run); the pool's Daily is the ceiling for the UTC day, so a player never earns more than 7 x Daily in a week.
