@@ -85,6 +85,9 @@ local function wadeStep(dt: number)
 	end
 	-- Far from the pit and holding nothing: nothing to do (the common case, one comparison a frame).
 	if not baseHip and sink == 0 and not BallPitPlan.inOuter(geometry, position.X, position.Z, 2) then
+		if player:GetAttribute("PitWade") ~= nil then
+			player:SetAttribute("PitWade", nil) -- an R6 avatar that was wading and then left far at once
+		end
 		return
 	end
 	local wade = BallPitPlan.wade(geometry, {
@@ -220,6 +223,14 @@ local function splashStep()
 		return
 	end
 	local now = os.clock()
+	-- Far from the pit and nothing hopping: nothing to watch (no landing there can be seen or heard).
+	local camera = workspace.CurrentCamera
+	if not visuals.active and camera then
+		local gap = camera.CFrame.Position - Vector3.new(geometry.x, cfg.SurfaceY, geometry.z)
+		if gap.Magnitude > cfg.FarRadius * 2 then
+			return
+		end
+	end
 	for _, other in Players:GetPlayers() do
 		local character = other.Character
 		local root = character and character.PrimaryPart
@@ -246,7 +257,6 @@ local function splashStep()
 	end
 	-- The balls: every frame near the pit, FarUpdateHz beyond FarRadius (a hop is never skipped, only stepped less often).
 	if visuals.active then
-		local camera = workspace.CurrentCamera
 		local distance = if camera then (camera.CFrame.Position - Vector3.new(geometry.x, cfg.SurfaceY, geometry.z)).Magnitude else 0
 		if now - lastBallStep >= BallPitSim.updateInterval(distance, cfg) then
 			lastBallStep = now

@@ -34,7 +34,7 @@ function BallPitSim.newTracker(cfg: any?): any
 			return nil
 		end
 		local s = last[id]
-		if not s then
+		if not s or now - s.t > 0.5 then -- new, or not seen for a while (streamed out, or the pit was far away): start afresh
 			last[id] = { y = y, t = now, peak = 0 }
 			return nil
 		end

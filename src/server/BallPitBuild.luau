@@ -24,15 +24,30 @@ local MATERIALS = {
 	Neon = Enum.Material.Neon,
 }
 
--- Takes the old Party Room hub out of a saved venue: ArcadeDress's Floor_partyHub group (its rug, poufs and balloon bunch).
--- A venue rebuilt from the floor plan has no such group. Returns how many groups it removed.
+-- Takes the old Party Room hub out of a saved venue. ArcadeFloorPlan put the pocket "PR_Hub" in three groups of ArcadeDress: the
+-- pouf and balloon meshes in Floor_partyHub, its rug in Floor_Rugs (PR_Hub_Rug) and its four invisible Sit seats in Floor_Seats
+-- (PR_Hub_NN_Seat). All of it goes (the seats would be ghost "Pouf" prompts over the pit), by the group and by the pocket's name
+-- prefix. A venue rebuilt from the floor plan has none of it. Returns how many instances it removed.
 function BallPitBuild.removeHub(venue: Instance): number
 	local removed = 0
 	local arcade = venue:FindFirstChild("Arcade")
 	local dress = arcade and arcade:FindFirstChild("ArcadeDress")
-	local hub = dress and dress:FindFirstChild("Floor_partyHub")
+	if not dress then
+		return 0
+	end
+	local hub = dress:FindFirstChild("Floor_partyHub")
 	if hub then
 		hub:Destroy()
+		removed += 1
+	end
+	local doomed = {}
+	for _, d in dress:GetDescendants() do
+		if string.sub(d.Name, 1, 7) == "PR_Hub_" then
+			table.insert(doomed, d)
+		end
+	end
+	for _, d in doomed do
+		d:Destroy()
 		removed += 1
 	end
 	return removed
@@ -70,6 +85,7 @@ local function build(entry: any, layout: any, find: ((string) -> Model?)?): Mode
 		shell.Name = "Balloons"
 	end
 	model.PrimaryPart = model:FindFirstChild("Bed")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the kerb and each client's local balls stream in and out together
 	return model
 end
 

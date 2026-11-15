@@ -84,14 +84,16 @@ function BallPitPlan.wade(g: any, input: any, cfg: any?): any
 	return { sink = sink, speed = BallPitPlan.speedAt(g, input.x, input.z, c), instant = false }
 end
 
--- Moves `current` towards `target` by at most SinkDepth / SinkTweenSeconds per second.
+-- Moves `current` towards `target` by at most SinkDepth / SinkTweenSeconds per second going in, and RiseFactor times that coming
+-- out: a wading avatar crosses the 1.5-stud shallow band in about 0.12 s, so the rise has to keep up with it or the avatar
+-- reaches the kerb still sunk and stalls stepping out.
 function BallPitPlan.stepSink(current: number, target: number, dt: number, cfg: any?): number
 	local c = cfg or Config.BallPit
 	local step = c.SinkDepth / c.SinkTweenSeconds * dt
 	if current < target then
 		return math.min(target, current + step)
 	end
-	return math.max(target, current - step)
+	return math.max(target, current - step * c.RiseFactor)
 end
 
 -- Park-Miller: small enough that the product stays exact in a double, so every client and the spec get the same sequence.

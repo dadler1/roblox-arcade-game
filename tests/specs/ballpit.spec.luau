@@ -153,6 +153,16 @@ return function(t)
 		end
 		t.near("the sink takes SinkTweenSeconds to deepen", down, cfg.SinkDepth, 1e-9)
 		t.equal("a step never overshoots", Plan.stepSink(1.5, 1.6, 1, cfg), 1.6)
+		-- wading out at 0.75 x walk speed must never leave the avatar sunk more than 0.3 stud below its target (the kerb is 0.9
+		-- high: a lag of more than that stalls the step out)
+		local speed = Config.Movement.WalkSpeed * cfg.WadeSpeedMultiplier
+		local x, current, worst = g.x + g.deepHalf, cfg.SinkDepth, 0
+		while x < g.x + g.innerHalf + 1 do
+			x += speed / 60
+			current = Plan.stepSink(current, Plan.sinkAt(g, x, g.z, cfg), 1 / 60, cfg)
+			worst = math.max(worst, current - Plan.sinkAt(g, x, g.z, cfg))
+		end
+		t.check(("walking out never lags the ramp by more than 0.3 stud (%.2f)"):format(worst), worst <= 0.3)
 	end)
 
 	-- The balls' homes (the server builds none) ------------------------------------------------------------------------------
@@ -287,6 +297,20 @@ return function(t)
 		local other = roblox.Instance.new("Model")
 		other.Name = "Floor_lounge"
 		other.Parent = dress
+		-- the pocket's rug and Sit seats live in other groups (ArcadeFloorPlan): by name, PR_Hub_*; another pocket's must stay
+		local rugs = roblox.Instance.new("Model")
+		rugs.Name = "Floor_Rugs"
+		rugs.Parent = dress
+		local seats = roblox.Instance.new("Model")
+		seats.Name = "Floor_Seats"
+		seats.Parent = dress
+		for _, spec in
+			{ { rugs, "PR_Hub_Rug" }, { rugs, "VA_Lounge_Rug" }, { seats, "PR_Hub_01_Seat" }, { seats, "PR_Hub_04_Seat" }, { seats, "VA_Lounge_01_Seat" } }
+		do
+			local piece = roblox.Instance.new("Part")
+			piece.Name = spec[2]
+			piece.Parent = spec[1]
+		end
 
 		local model = Build.ensure(venue, function()
 			return nil -- no ArcadeKit: no balloons, the rest still builds
@@ -294,6 +318,10 @@ return function(t)
 		t.check("the pit is built", model ~= nil and model.Name == "BallPit" and model.Parent == venue)
 		t.check("the old hub is gone", dress:FindFirstChild("Floor_partyHub") == nil)
 		t.check("another floor group stays", dress:FindFirstChild("Floor_lounge") ~= nil)
+		t.check("the hub's rug is gone", rugs:FindFirstChild("PR_Hub_Rug") == nil)
+		t.check("the hub's four ghost Sit seats are gone", seats:FindFirstChild("PR_Hub_01_Seat") == nil and seats:FindFirstChild("PR_Hub_04_Seat") == nil)
+		t.check("another pocket's rug and seat stay", rugs:FindFirstChild("VA_Lounge_Rug") ~= nil and seats:FindFirstChild("VA_Lounge_01_Seat") ~= nil)
+		t.equal("the pit streams in whole", model.ModelStreamingMode, roblox.Enum.ModelStreamingMode.Atomic)
 		local count, lights = 0, 0
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
@@ -459,6 +487,12 @@ return function(t)
 			end
 		end
 		t.equal("standing still is not a landing", stillHits, 0)
+		-- a character not seen for a while starts afresh: an old peak never makes a later stop a landing
+		local stale = Sim.newTracker(cfg)
+		stale.step(1, true, 10, 0)
+		stale.step(1, true, 9, 1 / 60) -- falling at 60 studs/s
+		t.check("no landing while falling", stale.step(1, true, 8, 2 / 60) == nil)
+		t.check("a stop after a long gap is no landing", stale.step(1, true, 8, 5) == nil and stale.step(1, true, 8, 5 + 1 / 60) == nil)
 		-- two characters at once, same maths: another player's landing is detected exactly like your own
 		local both = Sim.newTracker(cfg)
 		local mine, theirs = 0, 0

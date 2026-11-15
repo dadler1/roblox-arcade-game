@@ -224,6 +224,7 @@ Config.BallPit = {
 	SinkDepth = 1.6,
 	MinHipHeight = 0.5,
 	SinkTweenSeconds = 0.25,
+	RiseFactor = 3, -- the sink recovers this many times faster than it deepens, so wading out never stalls on the kerb
 	WadeSpeedMultiplier = 0.75,
 	RestoreTeleportStuds = 20, -- a move this long in one frame restores height and speed at once
 	LooseBalls = 36, -- per client; the server builds none
