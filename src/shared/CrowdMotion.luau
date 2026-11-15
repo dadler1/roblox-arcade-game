@@ -97,7 +97,7 @@ end
 -- MogShow broadcast (its `stage`) and the contestant's MogState (its `kind`); nothing new is sent.
 CrowdMotion.Cheers = {
 	start = { strength = 0.35, seconds = 1.6 }, -- the challenge is on: a ripple
-	reveal = { strength = 0.75, seconds = 2.2 }, -- the moves land
+	roundResult = { strength = 0.75, seconds = 2.2 }, -- a round result lands (spectators, from the public MogShow stage)
 	over = { strength = 1, seconds = 4.5 }, -- the winner: the big one
 	-- a Timing Clash round win (R-0043 P7, ClashFx.crowdFor): the more kinds of cosmetic the winner wears, the bigger the reaction
 	clap = { strength = 0.25, seconds = 1.2 },

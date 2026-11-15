@@ -301,9 +301,20 @@ return function(t)
 	t.equal("only the winner gets the emote", only[2].Emote ~= nil and only[1].Emote == nil, true)
 	t.equal("withEmote copies, never mutates", ClashScript.withEmote(worn, nil, nil)[1].Hat.rarity, "Rare")
 
-	-- the read script is untouched ---------------------------------------------------------------------------------------------------------------
-	local readPlan = MogScript.startPlan(start)
-	t.check("the old plan still rises the pedestals (a clash only filters its copy)", kinds(readPlan.actions).rise == 1)
+	-- the shared opening plan has no first-read part any more: no pedestals, status board or pick shot to filter out --------------------------------
+	local sharedPlan = MogScript.startPlan(start)
+	local sharedKinds = kinds(sharedPlan.actions)
+	t.check(
+		"the opening plan rises no pedestals and shows no status board",
+		sharedKinds.rise == nil and sharedKinds.status == nil and sharedKinds.thinking == nil
+	)
+	t.check("nor does it carry the old pick shots", sharedKinds.shot ~= nil)
+	for _, a in sharedPlan.actions do
+		t.check(
+			"no action of the opening is the old pick shot (" .. tostring(a.beat) .. ")",
+			not (a.kind == "shot" and (a.beat == "pick" or a.beat == "pickSetup"))
+		)
+	end
 
 	-- Nothing of the world's presentation lies in a sweep: every effect-bearing action (worn gear, the late entrance, the Perfect sign and the
 	-- crowd) of a whole plan stays outside [sweepAt, sweepAt + the stop window] of every round

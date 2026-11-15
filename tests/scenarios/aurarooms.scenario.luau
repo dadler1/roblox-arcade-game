@@ -1,6 +1,6 @@
 --!nonstrict
 -- Scenario 7: the private aura rings and the idle stand-in (docs/cards/aura-private-arena.md), on the virtual clock with
--- the real MogService, MogRules, MogTimeline, RegularService and AuraRooms behind it. A casual aura battle is played in a
+-- the real MogService, ClashRules, MogTimeline, RegularService and AuraRooms behind it. A casual aura battle is played in a
 -- ring far from the venue; the arena shows nobody; a stand-in idles where each player stood; and every way out
 -- (end, leave, disconnect, death, timeout, a fault) brings the player home and frees the ring. Nobody is ever trapped.
 
@@ -96,10 +96,7 @@ return function(t)
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bea = Game.join(w, "Bea", { userId = 2 })
 		local cal = Game.join(w, "Cal", { userId = 3 })
-		Game.autoPick(w, ann)
-		Game.autoPick(w, bea, function()
-			return "Goofy", false
-		end)
+		Game.winLose(w, bea, ann)
 		-- Ann's avatar wears things a stand-in must not copy.
 		local script = w.instances.new("LocalScript")
 		script.Name = "Animate"
@@ -208,7 +205,7 @@ return function(t)
 				beatLines += 1
 			end
 		end
-		w:expectEqual("the 'Aura battle!' beat line showed once on the way in, nothing on the way back", beatLines, 1)
+		w:expectEqual("no 'Aura battle!' toast on the way in or back (the overlay says it)", beatLines, 0)
 		w:expect("no error escaped", #w.scheduler.errors == 0)
 		w:expectEqual("no tickets were paid", Game.tickets(w, ann), Config.StartingTickets)
 	end)
@@ -218,7 +215,7 @@ return function(t)
 	scenario(t, "against a regular the real rig stays in the arcade and a clone of it fights in the ring", { isStudio = true }, function(w)
 		local svc, Config, Plan = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
-		Game.autoPick(w, ann)
+		Game.autoStop(w, ann, Game.crossing)
 		local def = w:require("src/shared/Regulars.luau").List[1]
 		local model = svc.RegularService.model(def.id)
 		place(ann, model.HumanoidRootPart.Position + Vector3.new(2, 0, 0))
@@ -441,10 +438,7 @@ return function(t)
 		local svc, Config, Plan = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bea = Game.join(w, "Bea", { userId = 2 })
-		Game.autoPick(w, ann)
-		Game.autoPick(w, bea, function()
-			return "Goofy", false
-		end)
+		Game.winLose(w, bea, ann)
 		place(ann, Vector3.new(30, 5, 30))
 		local annHome = rootPosition(ann)
 		start(w, ann, bea)

@@ -572,10 +572,8 @@ return function(t)
 		t.equal("a damaged bonus reads as 0", AuraRules.remaining(bad, 1000, A.BattleDailyCap), A.BattleDailyCap)
 		t.equal("a bonus asked for with nonsense pays nothing", AuraRules.setBonusGrant({ t = 1000, earned = 0 }, 1000, 0 / 0), 0)
 		t.equal("a negative ask pays nothing", AuraRules.setBonusGrant({ t = 1000, earned = 0 }, 1000, -5), 0)
-		local old = C.SetBonusCountsOnBattleCap
-		C.SetBonusCountsOnBattleCap = false
-		t.equal("off the cap (not shipped) the bonus is not charged", AuraRules.setBonusGrant({ t = 1000, earned = 100, bonus = 0 }, 1000, 2500), 2500)
-		C.SetBonusCountsOnBattleCap = old
+		-- There is no uncapped path: a player at the battle cap gets no bonus (P5 review Minor, economy M2).
+		t.equal("at the cap the bonus pays nothing", AuraRules.setBonusGrant({ t = 1000, earned = 100, bonus = 0 }, 1000, 2500), 0)
 
 		-- The tick gradient (PA-3.6) is untouched: Legendary over Common stays 2.2.
 		t.equal(

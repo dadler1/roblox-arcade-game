@@ -155,9 +155,6 @@ end
 -- window's room is cap x 1000 - earned x 1000 - bonus already paid, so a 0.5 or 0.75 bonus is never rounded down to a free 0.
 -- Counts on `rec` (the battle record), never on the passive record. Returns the milli-aura granted.
 function AuraRules.setBonusGrant(rec: any, now: number, wantedMilli: number): number
-	if not Config.AuraClash.SetBonusCountsOnBattleCap then
-		return whole(wantedMilli)
-	end
 	rollWindow(rec, now)
 	local scale = A.Passive.StoreScale
 	local room = math.max(0, whole(A.BattleDailyCap) * scale - rec.earned * scale - whole(rec.bonus))

@@ -1,8 +1,8 @@
 --!nonstrict
--- The server side of a mog (docs/arcade-plan.md section 3d): challenges and
--- accepts, the best-of-3 reads, the simultaneous reveal, the cartoon cannon and
--- the end of the mog. The rules are in MogFlow (who may challenge whom) and
--- MogRules (the match); this wires them to players, remotes and characters.
+-- The server side of an aura battle (docs/arcade-plan.md section 3d): challenges and
+-- accepts, the best-of-3 Timing Clash rounds, the simultaneous reveal, the cartoon cannon and
+-- the end of the battle. The rules are in MogFlow (who may challenge whom) and
+-- ClashRules (the match); this wires them to players, remotes and characters.
 --
 -- The mog is a directed cutscene (docs/mog-cutscene.md): MogTimeline decides when
 -- each beat happens, every message carries server times (GetServerTimeNow) so both
@@ -15,23 +15,21 @@
 -- Policy conditions (docs/review-policy-mog.md) kept here:
 --  * Opt-in every time: a challenge waits for an explicit accept; Duels off;
 --    the Roblox block list (reported by the client) and anyone reported.
---  * Picks are held in MogRules and revealed together; a pick outside the
+--  * Stops are held in ClashRules and revealed together; a stop outside the
 --    window is rejected; every remote is type-checked and throttled.
 --  * The loser's stunt double is a server clone launched from a cartoon cannon (no
---    damage, no impact effects); clones are capped (MogRules.canSpawnClone) and a
+--    damage, no impact effects); clones are capped (ClashRules.canSpawnClone) and a
 --    confetti pop shows instead at the cap. A real avatar is never flung or
 --    ragdolled: the only thing done to it is the consented move onto the pad and
 --    back (a placement with the velocity cleared).
 --  * A report ends the mog with no result for either player, and no cannon.
---  * MogShow (spectators) carries only public facts; a pick never reaches it before
+--  * MogShow (spectators) carries only public facts; a stop never reaches it before
 --    the reveal plays (MogTimeline.showMessage).
 --  * Only preset lines (MogMoves.Callouts); no free text; no tallies are kept,
 --    shown or saved; nothing pays tickets.
 --
--- Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md; behind Config.AuraClash.Enabled, off until P7): the reads are
--- replaced by best-of-3 rounds. The mode is fixed when a match starts (m.clash is a ClashRules match, m.rules is nil; with
--- the flag off m.rules is the old MogRules match and none of the clash code runs). The server decides every round from its
--- own clock:
+-- Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md): best-of-3 rounds (m.clash is a ClashRules match; the rock-paper-
+-- scissors reads were retired in P8). The server decides every round from its own clock:
 --  * A round opens at server time `now`; the sweep starts GetReadySeconds later (`S`) and the window runs StopWindowSeconds
 --    from there. The meter's phase comes only from `S`. Each human's ping is sampled at the open and again as a stop arrives
 --    (Player:GetNetworkPing, server-measured); the compensation is half the lower of the two.
@@ -41,7 +39,7 @@
 --    themselves (or when the round closes), so the lamp cannot say where the other stopped. Both stops are revealed
 --    together in `roundResult`. Spectators get only the opening and the result (no locks).
 --  * Leave is a forfeit, a report is no result, a late/early/duplicate/wrong-round/forged stop is rejected by ClashRules.
--- Everything after the last round (cannon, ledger, take, rematch) is the same `conclude` the old reads used.
+-- Everything after the last round is `conclude`: the cannon, the ledger, the take and the rematch.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -60,7 +58,6 @@ local QuestService = require(script.Parent.QuestService)
 local MogFlow = require(script.Parent.MogFlow)
 local MogPlacement = require(script.Parent.MogPlacement)
 local AuraRooms = require(script.Parent.AuraRooms)
-local MogRules = require(script.Parent.MogRules)
 local RegularRules = require(script.Parent.RegularRules)
 
 local MogService = {}
@@ -216,41 +213,6 @@ local function playAnimation(part: any, animationId: string?, seconds: number?)
 	end)
 end
 
--- The emote a player has equipped in a slot, if they still own it and it fits.
-local function slotItem(player: Player?, slot: string): any?
-	local p = player and DataService.get(player)
-	local id = p and p.mogSlots and p.mogSlots[slot]
-	local item = id and Catalog.get(id)
-	if item and p.inventory[id] == true and MogMoves.fitsSlot(slot, item) then
-		return item
-	end
-	return nil
-end
-
--- A regular's emotes come from its data (Regulars), checked against the same
--- slot rules as a player's, so no regular has an animation a player couldn't.
-local function regularSlotItem(part: any, slot: string): any?
-	local id = if slot == "Signature" then part.regular.signature else part.regular.moves[slot]
-	local item = id and Catalog.get(id)
-	if item and MogMoves.fitsSlot(slot, item) then
-		return item
-	end
-	return nil
-end
-
-local function animationOf(part: any, move: string, signature: boolean): string?
-	if part.regular then
-		if signature then
-			return MogMoves.signatureAnimation(regularSlotItem(part, "Signature"))
-		end
-		return MogMoves.animationFor(move, regularSlotItem(part, move))
-	end
-	if signature then
-		return MogMoves.signatureAnimation(slotItem(part.player, "Signature"))
-	end
-	return MogMoves.animationFor(move, slotItem(part.player, move))
-end
-
 local function getFolder(): Folder
 	local folder = clonesFolder
 	if not folder then
@@ -338,7 +300,7 @@ local function launchDouble(loser: any, winner: any)
 		return
 	end
 	local origin = root.Position
-	if not MogRules.canSpawnClone(activeClones) then
+	if not ClashRules.canSpawnClone(activeClones) then
 		popAt(origin + Vector3.new(0, 3, 0))
 		return
 	end
@@ -587,11 +549,8 @@ local function placeOnMark(m: any, part: any, i: number)
 	root.AssemblyAngularVelocity = Vector3.zero
 	if m.layout == "room" and part.player then
 		AuraRooms.followPet(part.player, character:GetPivot())
-		if not Config.AuraClash.Enabled then
-			-- the one beat line on the way in (nothing on the way back). The Timing Clash has none: this toast sat across the middle of
-			-- the screen over the left avatar's hat for the whole entrance, and the overlay's plaques and round pill say it already.
-			notice(part.player, "Aura battle!")
-		end
+		-- No "Aura battle!" toast on the way in: it sat across the middle of the screen over the left avatar's hat for the whole
+		-- entrance, and the overlay's plaques and round pill say it already.
 	end
 end
 
@@ -795,7 +754,7 @@ local function doRematch(m: any)
 	end
 	fresh.npc = m.npc
 	if m.npc then
-		runNpc(fresh, m.npc.player, m.npc.part, m.npc.chooser, m.npc.delayMin, m.npc.delayMax)
+		runNpc(fresh, m.npc.player, m.npc.part)
 	end
 end
 
@@ -835,7 +794,7 @@ local function settleAura(m: any, winnerId: number?, drawn: boolean, forfeit: bo
 		return
 	end
 	-- A forfeit counts only when someone left after the first reveal; an abort or a fault (no leaver) pays nothing.
-	if forfeit and (leaver == nil or (winnerId == nil and not drawn) or (if m.clash then m.clash.roundsPlayed else m.rules.readsPlayed) < 1) then
+	if forfeit and (leaver == nil or (winnerId == nil and not drawn) or m.clash.roundsPlayed < 1) then
 		return
 	end
 	local leaverId = if leaver then leaver.id else nil
@@ -850,8 +809,9 @@ local function settleAura(m: any, winnerId: number?, drawn: boolean, forfeit: bo
 	local pairOk = friendsCached(a.player, b.player) and not isBlockedPair(a.player, b.player) and not duelsOff(a.player) and not duelsOff(b.player)
 	local canTake = pairOk and winnerId ~= nil and not drawn
 	AuraService.settlePlayers(a.player, b.player, if drawn then nil else winnerId, canTake, leaverId)
-	-- Policy PA-2.4: the rematch pedestal says whether this pair's rematch could still move aura (either way: the loser may win
-	-- the rematch). It follows `over` at once, long before the pedestals rise, and is read from the ledgers just settled.
+	-- Policy PA-2.4: the Rematch notice (a toast, ClashLayout.rematchNotice) says whether this pair's rematch could still move aura
+	-- (either way: the loser may win the rematch). It follows `over` at once, long before the Rematch button appears, and is read
+	-- from the ledgers just settled.
 	if m.ending and m.ending.rematchUntil and not m.noRematch then
 		local takes = AuraService.rematchTakes(a.player, b.player, pairOk)
 		if takes ~= nil then
@@ -1026,21 +986,14 @@ local function forfeit(m: any, part: any, reason: string?)
 	end
 	m.ended = true
 	part.exitReason = reason or "left"
-	local rules = m.clash or m.rules
+	local rules = m.clash
 	if rules.phase == "over" then
-		-- The last read (or round) was decided and its reveal is still showing: the real
-		-- result stands, whoever leaves now.
+		-- The last round was decided and its reveal is still showing: the real result stands, whoever leaves now.
 		conclude(m, rules.matchWinner, rules.drawn, true, part)
 		return
 	end
-	local winnerId
-	if m.clash then
-		local result = m.clash:forfeit(part.id) -- no round is scored; the other side wins at once
-		winnerId = if result then result.matchWinner else nil
-	else
-		winnerId = rules:forfeit(part.id)
-	end
-	conclude(m, winnerId, false, true, part)
+	local result = rules:forfeit(part.id) -- no round is scored; the other side wins at once
+	conclude(m, if result then result.matchWinner else nil, false, true, part)
 end
 
 -- A report ends the mog with no result for anyone, no cannon, and nobody "wins" by it.
@@ -1073,143 +1026,8 @@ timeoutMatch = function(m: any)
 	conclude(m, nil, false, true, nil, nil, true, "timeout")
 end
 
-local function reveal(m: any, result: any, plan: any)
-	local lines = MogFlow.readLines(result, nameOf(m))
-	local picks = {}
-	local moves = {}
-	for i, part in m.parts do
-		local pick = result.picks[part.id]
-		if pick then
-			picks[i] = { userId = part.id, move = pick.move, signature = pick.signature, line = lines.moves[part.id] }
-			moves[i] = pick.move
-		else
-			picks[i] = { userId = part.id, missed = true }
-			moves[i] = ""
-		end
-	end
-	local winnerSeat = nil
-	if result.winner ~= nil then
-		winnerSeat = if m.parts[1].id == result.winner then 1 else 2
-	end
-	local wins = { [1] = result.wins[m.parts[1].id], [2] = result.wins[m.parts[2].id] }
-	local ending = nil
-	if result.matchOver then
-		ending = MogTimeline.afterMatch(plan.reactionEndsAt, {
-			winner = result.matchWinner ~= nil,
-			drawn = result.drawn,
-			tournament = m.tournament,
-			rematch = not m.tournament,
-		})
-	end
-	local message = {
-		kind = "reveal",
-		read = result.read,
-		picks = picks,
-		effect = lines.effect,
-		won = lines.won,
-		winner = result.winner,
-		wins = wins,
-		seconds = Config.Mog.RevealSeconds,
-		-- The cutscene's schedule, in server time.
-		moves = moves,
-		reason = result.reason,
-		winnerSeat = winnerSeat,
-		showAt = stamp(plan.showAt),
-		keyAt = stamp(plan.keyAt),
-		clashAt = if plan.clashAt then stamp(plan.clashAt) else nil,
-		reactionAt = stamp(plan.reactionAt),
-		reactionEndsAt = stamp(plan.reactionEndsAt),
-		nextAt = if plan.nextOpensAt then stamp(plan.nextOpensAt) else nil,
-		matchOver = result.matchOver,
-		cannonAt = if ending and ending.cannonAt then stamp(ending.cannonAt) else nil,
-		winnerAt = if ending then stamp(ending.winnerAt) else nil,
-		endsAt = if ending then stamp(ending.endsAt) else nil,
-	}
-	for _, part in m.parts do
-		send(part, message)
-	end
-	-- The moves play when the reveal shows (the server starts them, so spectators see them
-	-- through replication); the spectator broadcast goes out then too, never before.
-	local showClock = plan.showAt
-	task.delay(math.max(0, showClock - os.clock()), function()
-		if m.finished or m.cancelled or m.ended then
-			return
-		end
-		for _, part in m.parts do
-			local pick = result.picks[part.id]
-			if pick then
-				playAnimation(part, animationOf(part, pick.move, pick.signature))
-			end
-		end
-		spectate(m, "reveal", {
-			read = result.read,
-			wins = wins,
-			moves = moves,
-			reason = result.reason,
-			effect = lines.effect,
-			winnerSeat = winnerSeat,
-			showAt = stamp(showClock),
-			nextAt = if plan.nextOpensAt then stamp(plan.nextOpensAt) else nil,
-		}, stamp(showClock))
-	end)
-end
-
-local function readyFlags(m: any): { boolean }
-	return { m.rules.picks[m.parts[1].id] ~= nil, m.rules.picks[m.parts[2].id] ~= nil }
-end
-
-local function openRead(m: any, window: any)
-	local rules = m.rules
-	rules:openRead(window.opensAt)
-	m.window = window
-	m.bothPickedAt = nil
-	m.closeAt = nil
-	for _, part in m.parts do
-		local view = rules:view(part.id)
-		local other = opponentOf(m, part)
-		send(part, {
-			kind = "read",
-			read = view.read,
-			seconds = Config.Mog.PickSeconds,
-			mine = view.wins[part.id],
-			theirs = view.wins[other.id],
-			signatureAvailable = view.signatureAvailable,
-			opensAt = stamp(window.opensAt),
-			closesAt = stamp(window.closesAt),
-		})
-	end
-	local view = rules:view(m.parts[1].id)
-	spectate(m, "read", {
-		read = view.read,
-		wins = { rules.wins[m.parts[1].id], rules.wins[m.parts[2].id] },
-		ready = readyFlags(m),
-		opensAt = stamp(window.opensAt),
-		closesAt = stamp(window.closesAt),
-	})
-end
-
--- A pick landed: tell the spectators who is ready, and if that makes both, close the read soon.
-local function afterCommit(m: any)
-	local a, b = m.parts[1], m.parts[2]
-	local view = m.rules:view(a.id)
-	spectate(m, "read", {
-		read = view.read,
-		wins = { m.rules.wins[a.id], m.rules.wins[b.id] },
-		ready = readyFlags(m),
-		opensAt = stamp(m.window.opensAt),
-		closesAt = stamp(m.window.closesAt),
-	})
-	if m.rules.picks[a.id] and m.rules.picks[b.id] and not m.closeAt then
-		m.bothPickedAt = os.clock()
-		m.closeAt = MogTimeline.earlyClose(m.window, m.bothPickedAt)
-		for _, part in m.parts do
-			send(part, { kind = "closing", read = view.read, closesAt = stamp(m.closeAt) })
-		end
-	end
-end
-
--- The opening of a match (the old reads and the clash share it): the warp, the intro and Skip. Returns the clock time the
--- first read or round opens, or nil if the match ended on the way.
+-- The opening of a match: the warp, the intro and Skip. Returns the clock time the first round opens, or nil if the match
+-- ended on the way.
 local function runOpening(m: any): number?
 	-- On the pad the warp happens behind the fade, a moment into the first beat.
 	if MogTimeline.warps(m.layout) and m.intro.warpSeconds > 0 then
@@ -1238,58 +1056,6 @@ local function runOpening(m: any): number?
 	end
 	m.skip:close()
 	return m.introEndsClock + (if m.intro.kind == "none" then CS.FirstReadDelaySeconds else CS.PickSetupSeconds)
-end
-
-local function runLoop(m: any)
-	local rules = m.rules
-	local opens = runOpening(m)
-	if not opens then
-		return
-	end
-	while not m.ended do
-		sleepUntil(m, "ended", function()
-			return opens
-		end)
-		if m.ended then
-			return
-		end
-		local window = MogTimeline.window(opens)
-		openRead(m, window)
-		-- The read closes when the window runs out, or a moment after both have picked.
-		while not m.ended do
-			local t = os.clock()
-			if m.closeAt then
-				if t >= m.closeAt then
-					break
-				end
-			elseif t > rules:closesAt() then
-				break
-			end
-			-- Poll for a pick that closes the read early, but never sleep past the deadline: the reveal goes out as the
-			-- read resolves, so a fixed 30 ms nap here would delay it by up to 30 ms on top of the network.
-			task.wait(math.clamp((m.closeAt or rules:closesAt()) - t, 0.005, 0.03))
-		end
-		if m.ended then
-			return
-		end
-		local resolveAt = m.closeAt or window.resolveAt
-		local result = rules:resolve(os.clock(), function(info)
-			return MogFlow.flourishWinner(m.seed, info.read, info.players)
-		end)
-		local plan = MogTimeline.afterResolve(resolveAt, result.reason, result.matchOver)
-		reveal(m, result, plan)
-		sleepUntil(m, "ended", function()
-			return plan.reactionEndsAt
-		end)
-		if m.ended then
-			return
-		end
-		if result.matchOver then
-			conclude(m, result.matchWinner, result.drawn, false, nil, plan.reactionEndsAt)
-			return
-		end
-		opens = plan.nextOpensAt
-	end
 end
 
 -- Timing Clash ---------------------------------------------------------------------------------
@@ -1364,12 +1130,8 @@ local function scheduleNpcStop(m: any, round: number)
 	end
 	local c = m.clash
 	local part = npc.part
-	local plan = RegularRules.stopPlan(
-		RegularRules.levelOf(part.regular),
-		c.halfPeriod,
-		RegularRules.clashRng(npc.seed, round, part.id),
-		part.regular and part.regular.bias
-	)
+	local source = part.regular or part -- the practice bot carries its own `level`
+	local plan = RegularRules.stopPlan(RegularRules.levelOf(source), c.halfPeriod, RegularRules.clashRng(npc.seed, round, part.id), source.bias)
 	if plan.miss then
 		return
 	end
@@ -1498,7 +1260,7 @@ local function clashClosesClock(m: any): number
 	return MogTimeline.clashCloseAt(m.sweepAt, m.bothStoppedAt)
 end
 
-local function runClashLoop(m: any)
+local function runLoop(m: any)
 	local c = m.clash
 	local opens = runOpening(m)
 	if not opens then
@@ -1543,7 +1305,7 @@ end
 
 -- An error in the loop must never leave two players stuck in a mog.
 local function run(m: any)
-	local ok, err = pcall(if m.clash then runClashLoop else runLoop, m)
+	local ok, err = pcall(runLoop, m)
 	if not ok then
 		warn("[MogService] mog loop failed:", err)
 		m.ended = true
@@ -1558,14 +1320,12 @@ end
 -- `options.layout` and `options.marks` continues the same pair without a warp.
 startMatch = function(a: any, b: any, options: any?)
 	local opt = options or {}
-	local clashOn = Config.AuraClash.Enabled == true
 	nextMatchId += 1
 	local m = {
 		id = nextMatchId,
 		parts = { a, b },
 		byId = { [a.id] = a, [b.id] = b },
-		rules = if clashOn then nil else MogRules.new(a.id, b.id),
-		clash = if clashOn then ClashRules.new(a.id, b.id) else nil, -- the mode is fixed for the match (see the header)
+		clash = ClashRules.new(a.id, b.id),
 		seed = nextMatchId * 7919 + os.time() % 100003,
 		ended = false,
 		concluded = false,
@@ -1658,8 +1418,7 @@ startMatch = function(a: any, b: any, options: any?)
 			matchId = m.id,
 			you = part.id,
 			opponent = { id = other.id, name = other.name },
-			readsToWin = if m.clash then Config.AuraClash.RoundsToWin else Config.Mog.ReadsToWin,
-			mode = if m.clash then "clash" else "reads",
+			readsToWin = Config.AuraClash.RoundsToWin,
 			canReport = other.player ~= nil,
 			tournament = m.tournament,
 			-- The cutscene's plan, in server time.
@@ -1677,7 +1436,7 @@ startMatch = function(a: any, b: any, options: any?)
 			opponentKind = if other.player then "player" else "regular",
 		})
 	end
-	spectate(m, "start", { readsToWin = if m.clash then Config.AuraClash.RoundsToWin else Config.Mog.ReadsToWin })
+	spectate(m, "start", { readsToWin = Config.AuraClash.RoundsToWin })
 	task.spawn(run, m)
 	return m
 end
@@ -1834,37 +1593,18 @@ local function onStop(m: any, player: Player, round: any)
 	end
 	local ok, reason = commitStop(m, part, round, os.clock(), stopCompensation(m, player))
 	if not ok and reason == "TooEarly" then
-		flow.lastCall[player.UserId .. ":stop"] = nil -- tap again at once: the early stop was not spent
+		-- the early stop was not spent: tap again after a short floor (EarlyRetrySeconds), not never and not at once, so a client that
+		-- fires a thousand early stops during the get-ready beat costs a handful of rule checks, not a thousand
+		flow.lastCall[player.UserId .. ":stop"] = os.clock() - Config.AuraClash.StopGapSeconds + Config.AuraClash.EarlyRetrySeconds
 	end
 end
 
--- MogPick is the old rock-paper-scissors pick (move, signature, read) while Config.AuraClash.Enabled is off, and a Timing
--- Clash stop (round) when it is on. The mode is the match's, not read from the client.
-local function onPick(player: Player, move: any, signature: any, read: any)
+-- MogPick carries a Timing Clash stop: the round number and nothing else. The match is the server's own record of who is playing
+-- (matchOf), never read from the client.
+local function onPick(player: Player, round: any)
 	local m = matchOf[player]
-	if m and m.clash then
-		onStop(m, player, move) -- the first argument is the round; the rest are ignored
-		return
-	end
-	if not flow:allow(player.UserId, "pick", Config.Mog.PickGapSeconds, os.clock()) then
-		return
-	end
-	if not m or m.ended then
-		return
-	end
-	local part = m.byId[player.UserId]
-	-- A pick belongs to one read: a late one can't land in the next.
-	if type(read) ~= "number" or read ~= m.rules.readsPlayed + 1 then
-		send(part, { kind = "pickRejected", reason = "NoRead" })
-		return
-	end
-	local ok, reason = m.rules:commit(player.UserId, move, signature, os.clock())
-	if ok then
-		send(part, { kind = "picked" })
-		send(opponentOf(m, part), { kind = "opponentPicked" })
-		afterCommit(m)
-	elseif reason ~= "Already" then
-		send(part, { kind = "pickRejected", reason = reason })
+	if m then
+		onStop(m, player, round)
 	end
 end
 
@@ -1994,10 +1734,8 @@ local function onSlot(player: Player, slot: any, itemId: any)
 		p.mogSlots[slot] = nil
 	else
 		local item = Catalog.get(itemId)
-		-- The Timing Clash's slots are "Round 1/2/3 flourish": any emote with an animation goes in any of them (the family only decides a
-		-- slot while the rock-paper-scissors loop runs; P8 removes this test).
-		local fits = MogMoves.fitsSlot(slot, item) or (Config.AuraClash.Enabled and MogMoves.fitsSlot("Signature", item))
-		if not item or p.inventory[itemId] ~= true or not fits then
+		-- The slots are "Round 1/2/3 flourish" and "Finisher": any emote with an animation goes in any of them.
+		if not item or p.inventory[itemId] ~= true or not MogMoves.fitsSlot(slot, item) then
 			return
 		end
 		p.mogSlots[slot] = itemId
@@ -2084,59 +1822,16 @@ local function watchSpawns(player: Player)
 end
 
 -- NPC opponents --------------------------------------------------------------
--- A practice bot (Studio only) and the NPC regulars (RegularService) share one
--- seam: an NPC part has an id below zero and no player; `chooser(history, rules)`
--- returns its move and whether it spends its signature. The history is only the
--- reads already played, so an NPC can be read but never cheats (a regular's
--- chooser never sees the current pick; only the Studio practice bot does).
+-- A practice bot (Studio only) and the NPC regulars (RegularService) share one seam: an NPC part has an id below zero and no
+-- player. Its stop for each round comes from RegularRules.stopPlan, seeded by the match, the round and its id, from its level
+-- alone (scheduleNpcStop): it never sees the human's stop, so it can be beaten but never cheats.
 
--- The reads played so far as the NPC saw them, oldest first.
-local function historyFor(m: any, npcId: number, playerId: number): { any }
-	local out = {}
-	for _, r in m.rules.history do
-		local mine, theirs = r.picks[npcId], r.picks[playerId]
-		table.insert(out, {
-			mine = mine and mine.move,
-			theirs = theirs and theirs.move,
-			won = if r.winner == nil then nil else r.winner == npcId,
-		})
-	end
-	return out
+runNpc = function(m: any, player: Player, npc: any)
+	-- A fresh seed for each match, a rematch included.
+	m.npc = { player = player, part = npc, seed = Random.new():NextInteger(1, 2147483646) }
 end
 
-runNpc = function(m: any, player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number)
-	m.npc = { player = player, part = npc, chooser = chooser, delayMin = delayMin, delayMax = delayMax }
-	if m.clash then
-		-- Timing Clash (P3): the NPC stops from a seeded plan at each round's open (scheduleNpcStop, called by openClashRound),
-		-- from its level and nothing else. A fresh seed for each match, a rematch included.
-		m.npc.seed = Random.new():NextInteger(1, 2147483646)
-		return
-	end
-	task.spawn(function()
-		local rng = Random.new()
-		while not m.ended do
-			if m.rules.phase == "picking" and not m.rules.picks[npc.id] then
-				-- A moment to think, like a person; never past the pick window.
-				task.wait(delayMin + rng:NextNumber() * (delayMax - delayMin))
-				if m.ended then
-					return
-				end
-				if m.rules.phase == "picking" and not m.rules.picks[npc.id] then
-					-- Only the Studio practice bot is handed the rules (its dev cheat reads the live pick).
-					local move, signature = chooser(historyFor(m, npc.id, player.UserId), if npc.bot then m.rules else nil)
-					local ok = m.rules:commit(npc.id, move, signature == true, os.clock())
-					if ok then
-						send(m.parts[1], { kind = "opponentPicked" })
-						afterCommit(m)
-					end
-				end
-			end
-			task.wait(0.1)
-		end
-	end)
-end
-
-local function startNpc(player: Player, npc: any, chooser: (any, any) -> (string, boolean?), delayMin: number, delayMax: number): (boolean, string?)
+local function startNpc(player: Player, npc: any): (boolean, string?)
 	if ringsFull() then
 		return false, NOTICE.RingsFull
 	end
@@ -2144,55 +1839,30 @@ local function startNpc(player: Player, npc: any, chooser: (any, any) -> (string
 		return false, nil
 	end
 	local m = startMatch(partFor(player), npc)
-	runNpc(m, player, npc, chooser, delayMin, delayMax)
+	runNpc(m, player, npc)
 	return true, nil
 end
 
--- Studio only: a practice opponent, so a one-client playtest can run a whole
--- mog. `mode` is "win" or "lose" (the bot counters or loses to the player's
--- pick, read straight from the rules: a dev cheat) or "random".
+-- Studio only: a practice opponent, so a one-client playtest can run a whole battle. `mode` is the bot's own result: "win"
+-- (it is meant to win: an Ace), "lose" (it is meant to lose: a Rookie) or anything else (a Regular).
 function MogService.startPractice(player: Player, mode: string?)
-	assert(RunService:IsStudio(), "practice mogs are Studio only")
-	local rng = Random.new()
-	local bot = { id = -1, name = "Practice Bot", bot = true }
-	return startNpc(player, bot, function(_, rules)
-		local theirs = rules.picks[player.UserId]
-		local pick = MogMoves.Order[rng:NextInteger(1, 3)]
-		if theirs and mode == "lose" then
-			pick = MogMoves.Moves[theirs.move].beats
-		elseif theirs and mode == "win" then
-			for _, id in MogMoves.Order do
-				if MogMoves.beats(id, theirs.move) then
-					pick = id
-				end
-			end
-		end
-		return pick, false
-	end, 0.4, 1.6)
+	assert(RunService:IsStudio(), "practice battles are Studio only")
+	local level = if mode == "win" then "Ace" elseif mode == "lose" then "Rookie" else "Regular"
+	return startNpc(player, { id = -1, name = "Practice Bot", bot = true, level = level })
 end
 
--- Studio only (TournamentService auto mode): makes one pick for the player in the read that is open, through
--- onPick, the handler a client's pick reaches (same throttle, same read check). A random move, no signature.
--- Returns whether a pick was made.
+-- Studio only (TournamentService auto mode): makes one stop for the player in the round that is open, through onPick, the
+-- handler a client's stop reaches (the same throttle, the same round check). Returns whether a stop was made.
 function MogService.devPick(player: Player): boolean
 	if not RunService:IsStudio() then
 		return false
 	end
 	local m = matchOf[player]
-	if m and m.clash then
-		-- A stop for the open round, through the same handler a client's stop reaches (the same throttle, the same round check).
-		if m.ended or m.clash.phase ~= "sweep" or m.clash:hasStopped(player.UserId) then
-			return false
-		end
-		onPick(player, m.clash.round)
-		return m.clash:hasStopped(player.UserId)
-	end
-	if not m or m.ended or m.rules.phase ~= "picking" or m.rules.picks[player.UserId] then
+	if not m or m.ended or m.clash.phase ~= "sweep" or m.clash:hasStopped(player.UserId) then
 		return false
 	end
-	local before = m.rules.picks[player.UserId]
-	onPick(player, MogMoves.Order[Random.new():NextInteger(1, #MogMoves.Order)], false, m.rules.readsPlayed + 1)
-	return before == nil and m.rules.picks[player.UserId] ~= nil
+	onPick(player, m.clash.round)
+	return m.clash:hasStopped(player.UserId)
 end
 
 -- A mog against an NPC regular (docs/arcade-plan.md section 3c). The player
@@ -2214,11 +1884,8 @@ function MogService.startRegular(player: Player, regular: any, character: Model)
 	if not flow:allow(player.UserId, "regular", Config.Regulars.ChallengeGapSeconds, os.clock()) then
 		return false, NOTICE.Gap
 	end
-	local rng = Random.new()
 	local npc = { id = regular.id, name = regular.name, character = character, regular = regular }
-	local started, why = startNpc(player, npc, function(history)
-		return RegularRules.choose(regular, history, rng)
-	end, Config.Regulars.PickDelayMin, Config.Regulars.PickDelayMax)
+	local started, why = startNpc(player, npc)
 	if not started then
 		return false, why or NOTICE.Busy
 	end
@@ -2259,10 +1926,7 @@ function MogService.startTournament(specA: any, specB: any, onDone: (number?, bo
 	end
 	local m = startMatch(a, b, { tournament = true, onDone = onDone, marks = marks })
 	if b.regular then
-		local rng = Random.new()
-		runNpc(m, a.player, b, function(history)
-			return RegularRules.choose(b.regular, history, rng)
-		end, Config.Regulars.PickDelayMin, Config.Regulars.PickDelayMax)
+		runNpc(m, a.player, b)
 	end
 	return m
 end

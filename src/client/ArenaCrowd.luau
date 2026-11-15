@@ -151,7 +151,8 @@ function ArenaCrowd.start()
 		if msg.kind == "start" then
 			onStage = msg.layout == "stage"
 		end
-		if onStage then
+		-- a round result is left out: a contestant's own crowd reaction comes from the plan (ClashFx.crowdFor), not twice
+		if onStage and msg.kind ~= "roundResult" then
 			cheer(msg.kind)
 		end
 	end)

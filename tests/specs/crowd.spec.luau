@@ -227,8 +227,12 @@ return function(t)
 
 	-- The cheers the mog's own messages set off.
 	t.check("start is a ripple", CrowdMotion.cheerFor("start") ~= nil and CrowdMotion.cheerFor("start").strength < 0.5)
-	t.check("reveal is a cheer", CrowdMotion.cheerFor("reveal").strength > 0.5)
-	t.check("over is the big one", CrowdMotion.cheerFor("over").strength == 1 and CrowdMotion.cheerFor("over").seconds > CrowdMotion.cheerFor("reveal").seconds)
+	t.check("a round result is a cheer", CrowdMotion.cheerFor("roundResult").strength > 0.5)
+	t.equal("the retired reveal cue is gone", CrowdMotion.cheerFor("reveal"), nil)
+	t.check(
+		"over is the big one",
+		CrowdMotion.cheerFor("over").strength == 1 and CrowdMotion.cheerFor("over").seconds > CrowdMotion.cheerFor("roundResult").seconds
+	)
 	t.equal("a read does not cheer", CrowdMotion.cheerFor("read"), nil)
 	t.equal("neither does nothing", CrowdMotion.cheerFor(nil), nil)
 

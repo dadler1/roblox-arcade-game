@@ -1,7 +1,7 @@
 --!nonstrict
--- The script of a mog as the client plays it (docs/mog-cutscene.md sections 1 and 3),
--- kept pure so Lune can test it. Each function takes a MogState message from the
--- server (every time in it is server time) and returns the actions to run, each
+-- The shared parts of an aura battle's script as the client plays it (docs/mog-cutscene.md sections 1 and 3),
+-- kept pure so Lune can test it. ClashScript builds the round plans on top of these; each function takes a MogState
+-- message from the server (every time in it is server time) and returns the actions to run, each
 -- stamped with the server time it belongs at:
 --
 --   { at, kind = "shot", beat, winnerSeat?, role? }   a camera beat (CameraDirector)
@@ -11,9 +11,8 @@
 -- actions and plans the next ones again).
 --
 -- It also holds the other small rules the cutscene needs: the preset callouts (only
--- MogMoves.Callouts, move names and display names), which camera mode and which motion
--- applies, and which shot set a layout plays. (The pedestals, the pick state and the
--- vote on the end pedestals are in MogPedestals.)
+-- MogMoves.Callouts and display names), which camera mode and which motion applies, and
+-- which shot set a layout plays.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
@@ -95,42 +94,7 @@ end
 
 local C = MogMoves.Callouts
 
--- The move sign over each head at the reveal: the move's name, or "No move" for a pick that never came.
-function MogScript.moveSigns(msg: any): { { seat: number, text: string } }
-	local out = {}
-	for seat = 1, 2 do
-		local move = msg.moves and msg.moves[seat]
-		local text = if MogMoves.isMove(move) then C.Reveal:format(MogMoves.Moves[move].name) else C.NoMove
-		out[seat] = { seat = seat, text = text }
-	end
-	return out
-end
-
--- The one line that says why the read went the way it did, with where and when it shows:
--- "key" (the punch-in), "clash" (the clash beat) or "reaction". Nil for a forfeit.
-function MogScript.effectSign(msg: any): { text: string, seat: any, when: string }?
-	local reason = msg.reason
-	if reason == "cycle" and msg.winnerSeat then
-		return { text = C.Beats, seat = msg.winnerSeat, when = "key" }
-	elseif reason == "signature" and msg.winnerSeat then
-		return { text = C.Signature, seat = msg.winnerSeat, when = "clash" }
-	elseif reason == "flourish" then
-		return { text = C.Clash, seat = "pair", when = "clash" }
-	elseif reason == "wash" then
-		return { text = C.Wash, seat = "pair", when = "reaction" }
-	end
-	return nil
-end
-
--- "<name> takes the read", over the read's winner; nil for a wash.
-function MogScript.wonSign(msg: any, names: { string }): { seat: number, text: string }?
-	if msg.winnerSeat == nil then
-		return nil
-	end
-	return { seat = msg.winnerSeat, text = C.ReadWon:format(MogScript.shortName(names[msg.winnerSeat])) }
-end
-
--- The line over the pad when the mog is decided.
+-- The line over the pad when the battle is decided.
 function MogScript.matchSign(winnerSeat: number?, names: { string }): string
 	if winnerSeat == nil then
 		return C.MatchDrawn
@@ -163,21 +127,8 @@ function MogScript.sorted(actions: { any }): { any }
 	return out
 end
 
--- From the end of the intro: the over-the-shoulder shot, the lanterns and pips, the pedestals rising and the
--- first pick shot. Written separately so a Skip can plan it again for an earlier time.
-function MogScript.firstReadPlan(introEndsAt: number, firstReadAt: number): { any }
-	local out = {}
-	add(out, { at = introEndsAt, kind = "shot", beat = "pickSetup", group = "pick1" })
-	add(out, { at = introEndsAt, kind = "status", group = "pick1" })
-	add(out, { at = introEndsAt, kind = "pose", name = "ReadyIdle", seat = "both", group = "pick1" })
-	add(out, { at = introEndsAt, kind = "rise", group = "pick1" })
-	add(out, { at = firstReadAt, kind = "shot", beat = "pick", group = "pick1" })
-	add(out, { at = firstReadAt, kind = "thinking", group = "pick1" })
-	return out
-end
-
--- The opening: the fade and the walk onto the marks, the intro shots and name plaques, the Skip window,
--- then the first read. `msg` is the `start` message.
+-- The opening: the fade and the walk onto the marks, the intro shots and name plaques and the Skip window.
+-- `msg` is the `start` message.
 function MogScript.startPlan(msg: any): { set: string, actions: { any } }
 	local c = cs()
 	local out = {}
@@ -212,21 +163,7 @@ function MogScript.startPlan(msg: any): { set: string, actions: { any } }
 		add(out, { at = msg.skipFrom, kind = "skipOpen", untilAt = msg.introEndsAt, group = "intro" })
 		add(out, { at = msg.introEndsAt, kind = "skipClose", group = "intro" })
 	end
-	for _, a in MogScript.firstReadPlan(msg.introEndsAt, msg.firstReadAt) do
-		add(out, a)
-	end
 	return { set = MogScript.setFor(msg.layout, msg.intro, msg.rematch), actions = MogScript.sorted(out) }
-end
-
--- Both pressed Skip in the intro: the plans for the intro and the first read are replaced.
-function MogScript.skipIntroPlan(msg: any): { any }
-	local out = {}
-	add(out, { at = msg.introEndsAt, kind = "skipClose", group = "pick1" })
-	add(out, { at = msg.introEndsAt, kind = "clearPlaques", group = "pick1" })
-	for _, a in MogScript.firstReadPlan(msg.introEndsAt, msg.firstReadAt) do
-		add(out, a)
-	end
-	return MogScript.sorted(out)
 end
 
 -- The cannon, the winner moment and the Skip window. `info` = { cannonAt?, winnerAt, endsAt, winnerSeat?, drawn }.
@@ -252,106 +189,6 @@ function MogScript.endingPlan(info: any, mySeat: number, names: { string }): { a
 		add(out, { at = info.endsAt, kind = "skipClose", group = "ending" })
 	end
 	return out
-end
-
--- The end pedestals: from the end of the winner moment until the rematch window runs out.
-function MogScript.rematchPlan(endsAt: number, untilAt: number): { any }
-	local out = {}
-	add(out, { at = endsAt, kind = "shot", beat = "end", group = "end" })
-	add(out, { at = endsAt, kind = "clearSigns", group = "end" })
-	add(out, { at = endsAt, kind = "sign", seat = "pair", text = C.Consolation, tone = "good", persistent = true, group = "end" })
-	add(out, { at = endsAt, kind = "endRise", opensAt = endsAt, closesAt = untilAt, group = "end" })
-	return out
-end
-
--- Everything one read resolving sets going: suspense, reveal, the signs, the clash, the reaction, and then either
--- the next read or the end of the mog. `msg` is the `reveal` message; `st` = { mySeat, names }.
-function MogScript.revealPlan(msg: any, st: any): { any }
-	local c = cs()
-	local out = {}
-	local ws = msg.winnerSeat
-	local suspenseAt = msg.showAt - c.SuspenseSeconds
-	add(out, { at = suspenseAt, kind = "shot", beat = "suspense", group = "read" })
-	add(out, { at = suspenseAt, kind = "sink", group = "read" })
-	add(out, { at = suspenseAt, kind = "spin", seconds = c.SuspenseSeconds, group = "read" })
-	add(out, { at = msg.showAt, kind = "shot", beat = "reveal", group = "read" })
-	add(out, { at = msg.showAt, kind = "moveSigns", signs = MogScript.moveSigns(msg), group = "read" })
-	add(out, { at = msg.showAt, kind = "lanternsOff", group = "read" })
-	local effect = MogScript.effectSign(msg)
-	if effect then
-		local at = if effect.when == "key" then msg.keyAt elseif effect.when == "clash" then msg.clashAt or msg.keyAt else msg.reactionAt
-		add(
-			out,
-			{ at = at, kind = "sign", seat = effect.seat, text = effect.text, tone = if effect.when == "reaction" then "info" else "star", group = "read" }
-		)
-	end
-	if msg.clashAt then
-		add(out, { at = msg.clashAt, kind = "shot", beat = "clash", group = "read" })
-		add(out, { at = msg.clashAt, kind = "pose", name = "ClashBounce", seat = "both", group = "read" })
-	end
-	add(out, { at = msg.reactionAt, kind = "shot", beat = if ws then "reaction" else "reactionWash", winnerSeat = ws, group = "read" })
-	add(out, { at = msg.reactionAt, kind = "clearMoveSigns", group = "read" })
-	local won = MogScript.wonSign(msg, st.names)
-	if won then
-		add(out, { at = msg.reactionAt, kind = "sign", seat = won.seat, text = won.text, tone = "good", group = "read" })
-		add(out, { at = msg.reactionAt, kind = "pip", seat = ws, wins = msg.wins[ws], group = "read" })
-		add(out, { at = msg.reactionAt, kind = "pose", name = "ReadWin", seat = ws, group = "read" })
-		add(out, { at = msg.reactionAt, kind = "pose", name = "ReadShrug", seat = 3 - ws, group = "read" })
-	else
-		add(out, { at = msg.reactionAt, kind = "pose", name = "ReadShrug", seat = "both", group = "read" })
-	end
-	if msg.matchOver then
-		add(out, { at = msg.reactionEndsAt, kind = "clearSigns", group = "read" })
-		local winnerSeat = MogScript.matchWinnerSeat(msg.wins)
-		for _, a in
-			MogScript.endingPlan({ cannonAt = msg.cannonAt, winnerAt = msg.winnerAt, endsAt = msg.endsAt, winnerSeat = winnerSeat }, st.mySeat, st.names)
-		do
-			add(out, a)
-		end
-	elseif msg.nextAt then
-		add(out, { at = msg.reactionEndsAt, kind = "shot", beat = "reset", group = "read" })
-		add(out, { at = msg.reactionEndsAt, kind = "clearSigns", group = "read" })
-		add(out, { at = msg.nextAt - c.PickSetupSeconds, kind = "rise", group = "read" })
-		add(out, { at = msg.nextAt, kind = "shot", beat = "pick", group = "read" })
-		add(out, { at = msg.nextAt, kind = "thinking", group = "read" })
-	end
-	return MogScript.sorted(out)
-end
-
--- The `over` message: the cannon and winner moment if the reveal didn't already plan them (a forfeit), and the
--- end pedestals when a rematch is offered. `st.endingPlanned` says the reveal planned the ending.
-function MogScript.overPlan(msg: any, st: any): { any }
-	local out = {}
-	if not st.endingPlanned then
-		for _, a in
-			MogScript.endingPlan(
-				{ cannonAt = msg.cannonAt, winnerAt = msg.winnerAt, endsAt = msg.endsAt, winnerSeat = msg.winnerSeat, forfeit = msg.forfeit },
-				st.mySeat,
-				st.names
-			)
-		do
-			add(out, a)
-		end
-		add(out, { at = msg.winnerAt, kind = "sink", group = "ending" })
-	end
-	if msg.canRematch and msg.rematch and msg.rematch.open then
-		for _, a in MogScript.rematchPlan(msg.endsAt, msg.rematch.untilAt) do
-			add(out, a)
-		end
-	end
-	return MogScript.sorted(out)
-end
-
--- Both pressed Skip in the winner moment: the end comes sooner.
-function MogScript.skipWinnerPlan(msg: any, canRematch: boolean): { any }
-	local out = {}
-	add(out, { at = msg.endsAt, kind = "skipClose", group = "end" })
-	if canRematch and msg.rematchUntil then
-		for _, a in MogScript.rematchPlan(msg.endsAt, msg.rematchUntil) do
-			add(out, a)
-		end
-	end
-	return MogScript.sorted(out)
 end
 
 return MogScript

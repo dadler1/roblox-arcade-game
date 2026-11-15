@@ -1366,15 +1366,10 @@ Config.AnnounceRarities = { Legendary = true }
 -- asks for at least 4), e.g. 4.375% and 0.0625%.
 Config.OddsPlaces = 4
 
--- Mog duels (MogRules). A mog is first to ReadsToWin reads; a washed read
--- (dead even) is replayed up to MaxReads in total, then the leader wins or it is a draw.
+-- Aura battles (MogService, MogFlow; the match rules are Config.AuraClash). The challenge flow, the cartoon cannon, the warp and
+-- the cutscene lengths.
 Config.Mog = {
-	ReadsToWin = 2, -- best of 3
-	MaxReads = 5, -- washes included; then the leader wins, level is a draw
 	MoveSeconds = 1.5, -- every move animation is cut to this length, free or paid
-	KeyPoseSeconds = 0.45, -- when a move's key pose lands, from the moment the reveal shows
-	PickSeconds = 4, -- the pick window (closes early once both have picked, see MogCutscene.EarlyCloseSeconds)
-	PickGraceSeconds = 0.3, -- network allowance after the window; later picks are rejected
 	MaxClones = 6, -- stunt doubles alive at once, across the whole server
 	-- Challenges (MogFlow). Every mog is opt-in each time.
 	ChallengeSeconds = 15, -- how long a challenge waits for an answer
@@ -1390,15 +1385,12 @@ Config.Mog = {
 	ChallengeCallGapSeconds = 1, -- least gap between two challenge calls from one player
 	BlockedGapSeconds = 0.2, -- least gap between two block-list reports
 	-- Reveal and cartoon launch.
-	RevealSeconds = 2.5, -- the reveal stays up this long
-	BetweenReadsSeconds = 1,
 	CannonLoadSeconds = 0.6, -- the stunt double sits in the cannon this long
 	CloneSeconds = 0.9, -- then flies this long before it pops into confetti
 	CannonSpeed = 140, -- studs per second, straight up
 	CannonSideSpeed = 40, -- studs per second, away from the winner
 	CannonSpin = 8, -- radians per second of comic spin
 	-- Remote throttles: least seconds between two calls from one player.
-	PickGapSeconds = 0.1,
 	RespondGapSeconds = 0.3,
 	SettingGapSeconds = 0.5,
 	SkipGapSeconds = 0.3,
@@ -1446,22 +1438,20 @@ Config.MogCutscene = {
 	StageBackSeconds = 2, -- tournament: the reverse-angle opening
 	StageVersusSeconds = 1.2, -- tournament: the versus two-shot
 	StageCutscene = false, -- tournament matches use the stage opening (card MC6 turns this on)
-	FirstReadDelaySeconds = 1, -- a match with no intro (a tournament, for now) opens its first read this long after it starts
-	PickSetupSeconds = 0.4, -- before the first read: the camera settles and the pedestals rise
-	EarlyCloseSeconds = 0.4, -- a read closes this long after the second pick
-	SuspenseSeconds = 0.6,
-	RevealLeadSeconds = 0.15, -- the reveal message goes out when a read resolves; the suspense beat is planned this long after, so every client has the plan before the beat is due (a beat planned in the past can only start late)
-	RevealBeatSeconds = 1.5, -- the moves play (Config.Mog.MoveSeconds), then the reaction
-	ClashSeconds = 1.2, -- an extra beat when both played the same move (a signature or flourish decides)
-	ReactionSeconds = 1,
-	BackToPickSeconds = 0.6,
+	FirstReadDelaySeconds = 1, -- a match with no intro (a tournament, for now) opens its first round this long after it starts
+	PickSetupSeconds = 0.4, -- before the first round: the camera settles after the intro
+	EarlyCloseSeconds = 0.4, -- a round closes this long after the second stop (Config.AuraClash.EarlyCloseSeconds)
+	RevealLeadSeconds = 0.15, -- the round result goes out when a round resolves; its reveal beat is planned this long after, so every client has the plan before the beat is due (a beat planned in the past can only start late)
+	RevealBeatSeconds = 1.5, -- the reveal beat (Config.Mog.MoveSeconds); MogShots keeps a beat of this length
+	ReactionSeconds = 1, -- the length of MogShots' reaction beats
+	BackToPickSeconds = 0.6, -- the length of MogShots' reset beat
 	CannonSeconds = 1.8,
 	WinnerSeconds = 2.5,
 	StageWinnerSeconds = 4,
 	ForfeitEndSeconds = 2.5, -- the one who stayed after a leave
-	RematchSeconds = 8, -- the end pedestals stay up this long; both say yes or both go back
+	RematchSeconds = 8, -- the Rematch and Done buttons stay up this long; both say yes or both go back
 	SkipBlendSeconds = 0.3, -- a skip jumps to this long before the next beat
-	CeilingSeconds = 53, -- the longest a mog can run, intro to winner moment, over every run of up to five reads (mogtimeline.spec plays them all; the design doc's 50 s missed two washes between three clashes, and the reveal lead adds 0.15 s a read)
+	CeilingSeconds = 53, -- the longest a battle can run, intro to winner moment, over every run of up to MaxRounds rounds (mogtimeline.spec plays them all)
 	-- The warp onto the challenge pad (MogService).
 	WarpEnabled = true, -- false: casual mogs are played where the players stand (the in-place layout)
 	WarpBehindStuds = 3, -- both are placed this far behind their marks; the client walks them on
@@ -1469,7 +1459,6 @@ Config.MogCutscene = {
 	ReturnPendingSeconds = 15, -- a player who died or respawned is put back at their old spot if they spawn within this
 	PracticeBotDistance = 6, -- studs in front of the player where the practice bot's mark goes
 	-- The client's scripted mog (MogCutscene, MogStage).
-	LegacyPanelForStage = true, -- tournament matches keep the old pick panel until card MC6 gives them the cutscene; casual mogs never use it
 	HideGuis = { "Hud", "Tournament", "FirstHint", "Seat", "Menus" }, -- screens that step aside for a contestant during a mog (toasts stay: report receipts)
 	ExitFadeSeconds = 0.3, -- the fade out and in when the way home leaves a private aura ring (Full mode only; Calm and reduced motion cut)
 	WalkOnDelaySeconds = 0.1, -- after the warp, the client walks its own avatar onto its mark
@@ -1481,10 +1470,8 @@ Config.MogCutscene = {
 }
 
 -- The aura battle Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md; rules in ClashRules). A best-of-3 where both
--- players stop a sweeping meter as near the centre as they can. Nothing existing changes until P8: while `Enabled` is false
--- the server keeps running the rock-paper-scissors loop.
+-- players stop a sweeping meter as near the centre as they can. It replaced the rock-paper-scissors reads in P8.
 Config.AuraClash = {
-	Enabled = false, -- Timing Clash replaces rock-paper-scissors (true from P7, removed in P8)
 	RoundsToWin = 2, -- best of 3
 	MaxRounds = 5, -- washes included; then the leader wins, level is a draw
 	HalfPeriods = { 1.0, 0.85, 0.75 }, -- seconds per end-to-end pass for the 1st, 2nd and 3rd-and-later decided round (a wash replays the same speed)
@@ -1498,6 +1485,7 @@ Config.AuraClash = {
 	CentreBand = 15, -- the gold band, display only
 	MaxCompensationSeconds = 0.12, -- most latency the server takes off a stop (half the ping, clamped)
 	StopGapSeconds = 0.1, -- remote throttle between two stops from one player
+	EarlyRetrySeconds = 0.02, -- after a stop refused as too early (not spent) the next may come this soon, not at once
 	-- NPC timing error in seconds (RegularRules.stopPlan, P3): Normal(bias, sd), or a miss with probability `miss`.
 	Levels = {
 		Rookie = { sd = 0.085, bias = 0.015, miss = 0.04 },
@@ -1513,7 +1501,6 @@ Config.AuraClash = {
 		[3] = { "Sharp" },
 	},
 	SetBonus = 0.25, -- share of a casual battle's base aura added for a worn complete set (passive ledger, after the repeat factor)
-	SetBonusCountsOnBattleCap = true, -- the bonus is charged to the battle daily cap in exact milli-aura
 	-- The perfect-window perk. Presentation only (Daniel, D1 = A, 2026-11-12): it changes what is celebrated as Perfect, never a result.
 	Perk = {
 		PerksLive = false, -- true only after docs/review-policy-aura.md has a signed "Timing Clash perk" section
@@ -1535,8 +1522,8 @@ Config.AuraClash = {
 		SweepDriftDistance = 1.6, -- studs the sweep camera rises over the stop window (about half a stud a second; height only, so the two-shot fit never changes)
 	},
 	-- The set bonus is shown to the player before a battle (the Aura Battles menu and the challenge cards) and in the match
-	-- result (ClashLayout.setBonusLine, R-0043 P6, policy PA-3 footnote). `Enabled` may be true only while this is true: a spec
-	-- scans the client for the line, so the bonus can never pay unseen (P5 hand-off, Backlog card "R-0043 P5 follow-ups").
+	-- result (ClashLayout.setBonusLine, R-0043 P6, policy PA-3 footnote). This must stay true while the set bonus pays: a spec scans
+	-- the client for the line, so the bonus can never pay unseen (P5 hand-off, Backlog card "R-0043 P5 follow-ups").
 	DisclosureShown = true,
 	-- The battle overlay (ClashLayout, ClashMeter; docs/ui/aura-timing-clash-overlay.md). Design pixels: a tablet draws the overlay
 	-- at TabletScale, so a tablet pixel is that much bigger. Compact is the short screen (a phone held sideways), Roomy the rest.
@@ -1756,48 +1743,9 @@ Config.Aura = {
 	},
 }
 
--- The pick stage (MogStage, MogPedestals): three glowing pedestals in the world, built on the picker's client
--- only. Their places come from screen fractions projected onto the floor at the shot's end pose, so the layout
--- follows the framing; tests/specs/mogstage.spec.luau measures it on phone landscape, phone portrait and tablet.
+-- The world signs of an aura battle (MogSigns, MogPedestals): where they hang and the screen area they stay inside. (The pick
+-- pedestals that shared this table were retired with rock-paper-scissors in R-0043 P8.)
 Config.MogStage = {
-	PedestalScreenX = { 0.22, 0.5, 0.78 }, -- where the three pedestals sit across the screen (fraction of the width)
-	EndScreenX = { 0.36, 0.64 }, -- the two end pedestals (Rematch, Done)
-	PedestalScreenXPortrait = { 0.23, 0.5, 0.77 }, -- a phone held upright is narrow: the row spreads wider so 88 px hitboxes stay apart, but not so wide that the outer labels leave the screen
-	EndScreenXPortrait = { 0.3, 0.7 },
-	ScreenY = 0.72, -- how far down the screen the row is aimed (fraction of the height)
-	MaxScreenY = 0.9, -- the row never sits lower than this
-	ScreenYStep = 0.01,
-	ReachFraction = 0.85, -- the row stays this fraction of the way (by depth) to the opponent, so it is in front of them
-	FallbackSpacing = 3.4, -- studs between pedestals when the camera has no floor in view
-	FallbackDepth = 9, -- studs ahead of the camera for that row
-	MinHitPixels = 88, -- every hitbox covers at least this many pixels each way
-	HitboxMargin = 1.08, -- and is built a little larger than that
-	HitboxHeight = 3.2, -- studs
-	PlinthHeight = 0.9, -- the visible plinth
-	PlinthRatio = 0.72, -- its width against the hitbox
-	PlinthMin = 1.6,
-	PlinthMax = 3.2,
-	StarHitGap = 0.3, -- studs between the middle pedestal's hitbox and the star's hitbox above it
-	StackPixels = 132, -- the tallest label stack over a pedestal (key chip, icon, name, hint): the star's sign clears it
-	StarBillboard = { 120, 96 }, -- px, the star icon and its "Signature" label
-	StarGapPixels = 8, -- clear space between the label stack and the star's sign
-	NumeralPixels = 80, -- px, the box of the 3-2-1 numerals, which sit beside the star
-	NumeralGapPixels = 8,
-	NumeralLift = 1.6, -- studs above the middle pedestal for the numerals when there is no star
-	NumeralFromSeconds = 3, -- the numerals show for the last seconds of the window
-	RingSegments = 12, -- one goes out per third of a second over the 4 s window
-	TickVolume = 0.35, -- the per-second tick of the numerals
-	HintMogs = 3, -- the "beats <move>" hint shows under the pedestals in a player's first mogs of a session
-	RingRadiusZ = 1.8, -- studs, the ring's depth either side of the row
-	RingMargin = 1.6, -- studs the ring runs past the outer pedestals
-	RingThickness = 0.3,
-	RiseSeconds = 0.3,
-	SinkSeconds = 0.3,
-	RiseDepth = 1.6, -- studs below the floor a pedestal rises from
-	HoverScale = 1.08,
-	StickThreshold = 0.6, -- a gamepad stick past this steps the focus ring
-	GamepadStartIndex = 2, -- the focus ring starts on the middle pedestal
-	PickFlashSeconds = 0.25,
 	HeadTop = 5.8, -- studs above the floor mark: the sign block over a head (lantern and pips at the bottom, callouts above)
 	PlaqueHeight = 3.6, -- the name plaque sits low in the close-up
 	PairSignHeight = 9.4, -- signs that belong to both avatars hang over the pair (pinned under the top bar)
@@ -1837,9 +1785,6 @@ Config.Regulars = {
 	NameTagDistance = 35, -- studs it stays visible
 	ChallengeRange = 24,
 	ChallengeGapSeconds = 3,
-	-- A regular picks a moment after the pick window opens, like a person would.
-	PickDelayMin = 0.6,
-	PickDelayMax = 1.9,
 	-- Stock R15 animations (same placeholders as MogMoves) and the default face.
 	IdleAnimation = "rbxassetid://507766666",
 	WalkAnimation = "rbxassetid://507777826",

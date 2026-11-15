@@ -7,7 +7,7 @@
 -- the caller (TournamentService) passes the time and acts on the events `tick`
 -- returns.
 --
---  * Timing Clash (R-0043 P3, behind Config.AuraClash.Enabled): regulars fill seats at the levels of Config.AuraClash.TournamentFill
+--  * Timing Clash (R-0043): regulars fill seats at the levels of Config.AuraClash.TournamentFill
 --    (an Ace never fills a seat), and a match between two regulars is a seeded clash between their levels.
 --  * Nobody is forced in: sign-up is a join (and a leave) per player; the
 --    tournament runs only if at least Config.Tournament.MinEntrants joined.
@@ -26,8 +26,6 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local SeedMix = require(game.ReplicatedStorage.Shared.Sim.SeedMix)
 local ClashRules = require(game.ReplicatedStorage.Shared.ClashRules)
-local MogRules = require(script.Parent.MogRules)
-local MogFlow = require(script.Parent.MogFlow)
 local RegularRules = require(script.Parent.RegularRules)
 
 local TournamentRules = {}
@@ -55,9 +53,9 @@ function TournamentRules.clock(seconds: number): string
 	return ("%d:%02d"):format(s // 60, s % 60)
 end
 
--- Settles a match between two regulars with the Timing Clash: each one's stops come from RegularRules.stopPlan at its level (and
+-- Settles a match between two regulars without playing it, with the Timing Clash: each one's stops come from RegularRules.stopPlan at its level (and
 -- bias) from a seeded rng, through the same ClashRules a played match uses, with no latency compensation. Returns the winner's id.
-local function simulateClash(defA: any, defB: any, seed: number): number
+function TournamentRules.simulate(defA: any, defB: any, seed: number): number
 	local clash = ClashRules.new(defA.id, defB.id)
 	local guard = 0
 	while clash.phase ~= "over" and guard < Config.AuraClash.MaxRounds + 2 do
@@ -77,45 +75,6 @@ local function simulateClash(defA: any, defB: any, seed: number): number
 		return clash.matchWinner
 	end
 	-- A draw (five rounds, level): a seeded coin.
-	return if SeedMix.random(seed * 11 + 5):NextInteger(1, 2) == 1 then defA.id else defB.id
-end
-
--- Settles a match between two regulars without playing it. With the Timing Clash on it is a seeded clash between their levels;
--- otherwise their habits play a full mog against each other with a seeded flourish. Returns the winner's id.
-function TournamentRules.simulate(defA: any, defB: any, seed: number): number
-	if Config.AuraClash.Enabled == true then
-		return simulateClash(defA, defB, seed)
-	end
-	local rules = MogRules.new(defA.id, defB.id)
-	local rng = SeedMix.random(seed * 7 + 3)
-	local now = 0
-	local guard = 0
-	while rules.phase ~= "over" and guard < 12 do
-		guard += 1
-		now += 10
-		rules:openRead(now)
-		for _, pair in { { defA, defB }, { defB, defA } } do
-			local me, them = pair[1], pair[2]
-			local history = {}
-			for _, r in rules.history do
-				local mine, theirs = r.picks[me.id], r.picks[them.id]
-				table.insert(history, {
-					mine = mine and mine.move,
-					theirs = theirs and theirs.move,
-					won = if r.winner == nil then nil else r.winner == me.id,
-				})
-			end
-			local move, signature = RegularRules.choose(me, history, rng)
-			rules:commit(me.id, move, signature == true, now + 0.1)
-		end
-		rules:resolve(now + 0.2, function(info)
-			return MogFlow.flourishWinner(seed, info.read, info.players)
-		end)
-	end
-	if rules.matchWinner ~= nil then
-		return rules.matchWinner
-	end
-	-- A draw (only possible if the reads keep washing out): a seeded coin.
 	return if SeedMix.random(seed * 11 + 5):NextInteger(1, 2) == 1 then defA.id else defB.id
 end
 
@@ -288,12 +247,11 @@ end
 
 function T:_closeSignup(now: number)
 	local cfg = Config.Tournament
-	local clash = Config.AuraClash.Enabled == true
 	local real = self:_realCount()
 	local need = cfg.Size - #self.entrants
 	local free = {}
 	for _, r in self.pool do
-		if not self.byId[r.id] and not (clash and RegularRules.levelOf(r.regular) == "Ace") then
+		if not self.byId[r.id] and RegularRules.levelOf(r.regular) ~= "Ace" then
 			table.insert(free, r)
 		end
 	end
@@ -303,11 +261,9 @@ function T:_closeSignup(now: number)
 		self:_emit("signupCancelled", { reason = if real < cfg.MinEntrants then "NoEntrants" else "NoRegulars" })
 		return
 	end
-	local npcs = if clash
-		then TournamentRules.fillSeats(free, real, need, function(list)
-			return self:_shuffled(list)
-		end)
-		else self:_shuffled(free)
+	local npcs = TournamentRules.fillSeats(free, real, need, function(list)
+		return self:_shuffled(list)
+	end)
 	local fillOrder = {}
 	for i = 1, need do
 		local r = npcs[i]
@@ -321,13 +277,11 @@ function T:_closeSignup(now: number)
 	for _, e in self:_shuffled(self.entrants) do
 		table.insert(if e.npc then regulars else players, e)
 	end
-	if clash then
-		-- The regulars keep the order of the fill table, so a lone player meets the first Regular and the other semi is Regular
-		-- against Sharp.
-		table.sort(regulars, function(x, y)
-			return fillOrder[x.id] < fillOrder[y.id]
-		end)
-	end
+	-- The regulars keep the order of the fill table, so a lone player meets the first Regular and the other semi is Regular
+	-- against Sharp.
+	table.sort(regulars, function(x, y)
+		return fillOrder[x.id] < fillOrder[y.id]
+	end)
 	local seats = {}
 	for _, e in players do
 		table.insert(seats, e)

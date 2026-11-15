@@ -1,12 +1,11 @@
 --!nonstrict
--- The pure logic of the NPC regulars (see Regulars for who they are): what a
--- regular picks in a mog, which aisle route it walks, what it does next while
--- wandering, and which of them may animate at once. No players, instances or
--- clock, so Lune can test it; RegularService supplies positions and the time.
+-- The pure logic of the NPC regulars (see Regulars for who they are): when a
+-- regular stops in a Timing Clash round, which aisle route it walks, what it does
+-- next while wandering, and which of them may animate at once. No players,
+-- instances or clock, so Lune can test it; RegularService supplies positions and the time.
 --
---  * A pick uses only what a player at the table could see: the reads already
---    played in this mog. It never sees the current pick, so a regular can be
---    read but never cheats.
+--  * A stop comes from the regular's level and a seeded draw alone (stopPlan): it never
+--    sees the human's stop, so a regular can be beaten but never cheats.
 --  * Wandering is waypoint to waypoint along clear straight legs between aisle
 --    corners; it is not full pathfinding.
 --  * Every walker moves, whatever its distance from a player: its place is read from its plan and the shared clock
@@ -17,7 +16,6 @@
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local AisleWalkPlan = require(game.ReplicatedStorage.Shared.AisleWalkPlan)
-local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local NpcLooks = require(game.ReplicatedStorage.Shared.NpcLooks)
 local ClashRules = require(game.ReplicatedStorage.Shared.ClashRules)
 local SeedMix = require(game.ReplicatedStorage.Shared.Sim.SeedMix)
@@ -26,72 +24,10 @@ local Tuning = AisleWalkPlan.Tuning
 
 local RegularRules = {}
 
-local ORDER = MogMoves.Order
+-- The Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md section 3) ---------------------------------------------------
 
-local function counterOf(move: string): string
-	-- The move that beats `move`.
-	for _, id in ORDER do
-		if MogMoves.beats(id, move) then
-			return id
-		end
-	end
-	return move
-end
-
-local function randomMove(rng: any): string
-	return ORDER[rng:NextInteger(1, #ORDER)]
-end
-
-local function otherThan(move: string, rng: any): string
-	local others = {}
-	for _, id in ORDER do
-		if id ~= move then
-			table.insert(others, id)
-		end
-	end
-	return others[rng:NextInteger(1, #others)]
-end
-
--- A mog's history as the regular saw it: { { mine = move, theirs = move?,
--- won = true | false | nil }, ... } oldest first (won: nil is a wash).
--- Returns the move to play and whether to spend the signature this read.
-function RegularRules.choose(regular: any, history: { any }, rng: any): (string, boolean)
-	local habit = regular.habit
-	local last = history[#history]
-	local first = habit.first or randomMove(rng)
-	local move: string
-	if habit.kind == "opener" then
-		move = if last then randomMove(rng) else first
-	elseif habit.kind == "favourite" then
-		move = if rng:NextNumber() < (habit.weight or 0.6) then habit.move else otherThan(habit.move, rng)
-	elseif habit.kind == "cycle" then
-		local start = table.find(ORDER, first) or 1
-		move = ORDER[(start - 1 + #history) % #ORDER + 1]
-	elseif habit.kind == "winStay" then
-		if not last then
-			move = first
-		elseif last.won == true then
-			move = last.mine
-		elseif last.theirs then
-			move = counterOf(last.theirs)
-		else
-			move = randomMove(rng)
-		end
-	elseif habit.kind == "counter" then
-		move = if last and last.theirs then counterOf(last.theirs) else first
-	elseif habit.kind == "mirror" then
-		move = if last and last.theirs then last.theirs else first
-	else
-		move = randomMove(rng)
-	end
-	local signature = regular.signatureOn ~= nil and #history + 1 == regular.signatureOn
-	return move, signature
-end
-
--- Timing Clash (R-0043 P3, docs/cards/aura-timing-clash-spec.md section 3) ------------------------------------------------
-
--- The skill level a regular plays at (Config.AuraClash.Levels): its own `level`, or Regular for anyone without one (the Studio
--- practice bot, a hand-made entry).
+-- The skill level a regular plays at (Config.AuraClash.Levels): its own `level`, or Regular for anyone without one (a hand-made
+-- entry). The Studio practice bot carries its own `level` (MogService.startPractice).
 function RegularRules.levelOf(regular: any): string
 	local level = if type(regular) == "table" then regular.level else nil
 	if type(level) == "string" and Config.AuraClash.Levels[level] ~= nil then
@@ -103,7 +39,9 @@ end
 -- The seeded rng an NPC stop is drawn from: one stream per match seed, round number and NPC id, so a stop is fixed by those three
 -- alone (it cannot depend on anything a player did in the round) and neighbouring rounds or regulars are unrelated.
 function RegularRules.clashRng(seed: number, round: number, npcId: number): Random
-	return SeedMix.random(math.floor(seed) * 100000 + math.floor(round) * 1000 + math.abs(math.floor(npcId)) % 1000)
+	-- The seed is wrapped into 31 bits first so the packed number stays exact (a double holds whole numbers only up to 2^53): the
+	-- tournament passes seed * 31 + n, and a large seed would otherwise lose its low bits and let two rounds share a stream.
+	return SeedMix.random((math.floor(seed) % 2147483647) * 100000 + math.floor(round) * 1000 + math.abs(math.floor(npcId)) % 1000)
 end
 
 -- When an NPC stops in one round, from its level alone: it aims at the 1st or 2nd centre crossing (CrossingWeights) and lands

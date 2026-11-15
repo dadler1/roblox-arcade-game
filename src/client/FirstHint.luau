@@ -258,7 +258,6 @@ local function regularTarget(from): BasePart?
 			table.insert(candidates, {
 				key = def.key,
 				name = def.name,
-				tell = def.tell,
 				clashTell = def.clashTell,
 				x = p.X,
 				y = p.Y,

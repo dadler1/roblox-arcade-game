@@ -357,6 +357,17 @@ function ClashLayout.setBonusLine(): string
 	return ClashLayout.Copy.SetBonusLine:format(ClashLayout.setBonusPercent())
 end
 
+-- The rematch notice (policy PA-2.4): what the Rematch button says about aura, from the server's `rematchTake` answer. "Rematch
+-- (no take today)" when neither direction can move aura, "Rematch: the winner may take aura" when one could; nil (nothing shown)
+-- without an answer, with the take switched off, or for anything that is not a boolean.
+function ClashLayout.rematchNotice(takes: any): string?
+	local hint = AuraRules.rematchHint(takes)
+	if hint == nil then
+		return nil
+	end
+	return if takes == true then "Rematch: " .. string.lower(string.sub(hint, 1, 1)) .. string.sub(hint, 2) else "Rematch " .. hint
+end
+
 -- The result's aura strip for the finished match. `aura` is the server's `aura` message for this player (or nil if it has not
 -- arrived). Returns { primary, kept, setBonus, toGo, goal } where `primary` is the big number's text and `kept` says whether
 -- it reads "Kept N" (a finished loss, never a loss) instead of a gain.

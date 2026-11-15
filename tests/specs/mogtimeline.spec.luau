@@ -1,12 +1,10 @@
--- Mog cutscene timeline (MC2): the intro plans, the pick window and early close,
--- what follows a read, the end of the mog, the Skip and Rematch votes, the public
--- MogShow payload (a pick never reaches a spectator early), and the 5-read ceiling,
--- checked by playing every possible run of reads through the real MogRules.
+-- Aura battle timeline (MC2, R-0043): the intro plans, the end of a battle, the Skip and Rematch votes, the public MogShow
+-- payload (a stop never reaches a spectator early), the Timing Clash round times and the ceiling, checked by playing
+-- every possible run of rounds through the real ClashRules.
 
 return function(t)
 	local MogTimeline = t.load("src/shared/MogTimeline.luau")
 	local MogShots = t.load("src/shared/MogShots.luau")
-	local MogRules = t.load("src/server/MogRules.luau")
 	local Config = t.load("src/shared/Config.luau")
 
 	local cs = Config.MogCutscene
@@ -62,16 +60,11 @@ return function(t)
 	sameAsShots(short, "casualShort")
 	sameAsShots(MogTimeline.intro("full", { layout = "inPlace" }), "singles")
 	sameAsShots(MogTimeline.intro("stage", { layout = "stage" }), "stage")
-	t.check("pick setup", near(MogShots.beatSeconds("casual", "pickSetup"), cs.PickSetupSeconds))
-	t.check("the pick shot is the pick window", near(MogShots.beatSeconds("casual", "pick"), Config.Mog.PickSeconds))
-	t.check("suspense", near(MogShots.beatSeconds("casual", "suspense"), cs.SuspenseSeconds))
 	t.check("reveal", near(MogShots.beatSeconds("casual", "reveal"), cs.RevealBeatSeconds))
 	t.check("the reveal is as long as a move animation", near(cs.RevealBeatSeconds, Config.Mog.MoveSeconds))
-	t.check("the punch-in lands at the key pose", near(MogShots.get("casual", "reveal").seconds, Config.Mog.KeyPoseSeconds))
-	t.check("clash", near(MogShots.beatSeconds("casual", "clash"), cs.ClashSeconds))
 	t.check("reaction", near(MogShots.beatSeconds("casual", "reaction"), cs.ReactionSeconds))
 	t.check("a wash reaction", near(MogShots.beatSeconds("casual", "reactionWash"), cs.ReactionSeconds))
-	t.check("back to pick", near(MogShots.beatSeconds("casual", "reset"), cs.BackToPickSeconds))
+	t.check("back to ready", near(MogShots.beatSeconds("casual", "reset"), cs.BackToPickSeconds))
 	t.check("cannon", near(MogShots.beatSeconds("casual", "cannon"), cs.CannonSeconds))
 	t.check(
 		"winner moment, both clients",
@@ -80,50 +73,6 @@ return function(t)
 	)
 	t.check("stage winner moment", near(MogShots.beatSeconds("stage", "winner", { role = "winner" }), cs.StageWinnerSeconds))
 	t.check("the end pedestals wait as long as the rematch window", near(MogShots.beatSeconds("casual", "end"), cs.RematchSeconds))
-
-	-- The pick window and early close -------------------------------------------------------------
-	local w = MogTimeline.window(100)
-	t.check("the pick window is the config's", near(w.closesAt, 100 + Config.Mog.PickSeconds))
-	t.check("a pick may land a little after (grace) before the read must resolve", near(w.resolveAt, w.closesAt + Config.Mog.PickGraceSeconds))
-	t.check("both picked early: it closes 0.4 s after the second pick", near(MogTimeline.earlyClose(w, 101), 101 + cs.EarlyCloseSeconds))
-	t.check("both picked at the very start: still a moment after", near(MogTimeline.earlyClose(w, 100), 100 + cs.EarlyCloseSeconds))
-	t.check("both picked late: it never runs past the window", near(MogTimeline.earlyClose(w, w.closesAt - 0.1), w.closesAt))
-	t.check("a second pick at the last instant closes at the window", near(MogTimeline.earlyClose(w, w.closesAt), w.closesAt))
-	t.check("early close is never before the second pick", MogTimeline.earlyClose(w, 102.5) >= 102.5)
-	t.check("the window is longer than a pick plus its ring-out", Config.Mog.PickSeconds == 4)
-
-	-- A late pick is still rejected, early close or not (the rules own that).
-	local rules = MogRules.new(1, 2)
-	rules:openRead(100)
-	t.check("a pick inside the window is accepted", rules:commit(1, "Aura", false, 101))
-	t.check("the other player's pick lands", rules:commit(2, "Goofy", false, 101.2))
-	local closeAt = MogTimeline.earlyClose(w, 101.2)
-	t.check("after an early close both picks stand", rules:ready(closeAt))
-	local rules2 = MogRules.new(1, 2)
-	rules2:openRead(100)
-	local ok, why = rules2:commit(1, "Aura", false, w.resolveAt + 0.01)
-	t.check("a pick after the window and its grace is rejected", not ok and why == "TooLate")
-	local ok2, why2 = rules2:commit(2, "Aura", false, 99.9)
-	t.check("a pick before the window is rejected too", not ok2 and why2 == "TooEarly")
-
-	-- What follows a read -----------------------------------------------------------------------------------
-	local cycle = MogTimeline.afterResolve(200, "cycle", false)
-	t.check("the suspense beat is planned a reveal lead after the read resolves", near(cycle.suspenseAt, 200 + cs.RevealLeadSeconds))
-	t.check("the reveal shows after the suspense beat", near(cycle.showAt, 200 + cs.RevealLeadSeconds + cs.SuspenseSeconds))
-	t.check("the lead covers a 30 ms poll and a slow link but costs well under half a second", cs.RevealLeadSeconds >= 0.1 and cs.RevealLeadSeconds <= 0.25)
-	t.check("the key pose lands 0.45 s after the moves start", near(cycle.keyAt, cycle.showAt + Config.Mog.KeyPoseSeconds))
-	t.check("a cycle read has no clash beat", cycle.clashAt == nil and near(cycle.reactionAt, cycle.showAt + cs.RevealBeatSeconds))
-	t.check("the reaction lasts a second", near(cycle.reactionEndsAt, cycle.reactionAt + cs.ReactionSeconds))
-	t.check("the next read opens after the reset", near(cycle.nextOpensAt, cycle.reactionEndsAt + cs.BackToPickSeconds))
-	local clash = MogTimeline.afterResolve(200, "flourish", false)
-	t.check(
-		"a flourish adds the clash beat",
-		near(clash.clashAt, clash.showAt + cs.RevealBeatSeconds) and near(clash.reactionAt, clash.clashAt + cs.ClashSeconds)
-	)
-	t.check("a signature adds it too", MogTimeline.afterResolve(200, "signature", false).clashAt ~= nil)
-	t.check("a wash has no clash beat", MogTimeline.afterResolve(200, "wash", false).clashAt == nil)
-	t.check("a forfeit read has none either", MogTimeline.afterResolve(200, "forfeit", false).clashAt == nil)
-	t.check("the last read has no next read", MogTimeline.afterResolve(200, "cycle", true).nextOpensAt == nil)
 
 	-- After the match ------------------------------------------------------------------------------------------
 	local win = MogTimeline.afterMatch(300, { winner = true, rematch = true })
@@ -196,15 +145,17 @@ return function(t)
 		marks = { "m1", "m2" },
 		names = { "Ann", "Bo" },
 		readsToWin = 2,
-		read = 2,
+		round = 2,
 		wins = { 1, 0 },
-		ready = { true, false },
-		opensAt = 100,
+		halfPeriod = 0.85,
+		sweepAt = 101,
 		closesAt = 104,
-		picks = { { move = "Aura" }, { move = "Goofy" } }, -- the server knows; a spectator must not
-		moves = { "Aura", "Goofy" },
-		reason = "cycle",
-		effect = "Super effective!",
+		stops = { 1.2, 1.3 }, -- the server knows; a spectator must not, before the result
+		locks = { true, false },
+		offs = { 0, 10 },
+		positions = { 0.1, -0.2 },
+		missed = { false, false },
+		perfect = { true, false },
 		winnerSeat = 1,
 		showAt = 106,
 		nextAt = 110,
@@ -212,19 +163,26 @@ return function(t)
 		cannonAt = nil,
 		endsAt = 120,
 	}
-	for _, stage in { "start", "read", "over", "closed" } do
+	for _, stage in { "start", "round", "over", "closed" } do
 		local message = MogTimeline.showMessage(stage, facts, 101)
 		t.check(stage .. " builds", message ~= nil and message.stage == stage)
-		t.check(stage .. " never names a pick", message.picks == nil and message.moves == nil and message.reason == nil and message.effect == nil)
+		t.check(stage .. " never names a stop", message.stops == nil and message.locks == nil and message.offs == nil and message.positions == nil)
 	end
-	local readMessage = MogTimeline.showMessage("read", facts, 101)
-	t.check("a read shows only who is ready, not what they picked", readMessage.ready[1] == true and readMessage.ready[2] == false and readMessage.picks == nil)
-	t.check("a reveal before showAt is not built at all", MogTimeline.showMessage("reveal", facts, 105.99) == nil)
-	t.check("...even a long time before", MogTimeline.showMessage("reveal", facts, 100) == nil)
-	local reveal = MogTimeline.showMessage("reveal", facts, 106)
-	t.check("from showAt the two moves come through", reveal ~= nil and reveal.moves[1] == "Aura" and reveal.moves[2] == "Goofy")
-	t.check("...without the raw picks (signature flags and all)", reveal.picks == nil)
-	t.check("a reveal with no showAt is not built", MogTimeline.showMessage("reveal", { moves = { "Aura", "Goofy" } }, 999) == nil)
+	local roundMessage = MogTimeline.showMessage("round", facts, 101)
+	t.check(
+		"a round opening shows the score and the schedule, not a lock",
+		roundMessage.wins[1] == 1 and roundMessage.sweepAt == 101 and roundMessage.locks == nil
+	)
+	t.check("a result before showAt is not built at all", MogTimeline.showMessage("roundResult", facts, 105.99) == nil)
+	t.check("...even a long time before", MogTimeline.showMessage("roundResult", facts, 100) == nil)
+	local result = MogTimeline.showMessage("roundResult", facts, 106)
+	t.check("from showAt both stops come through together", result ~= nil and result.offs[1] == 0 and result.offs[2] == 10 and result.perfect[1] == true)
+	t.check("...without the lock list or the raw stop times", result.locks == nil and result.stops == nil)
+	t.check("a result with no showAt is not built", MogTimeline.showMessage("roundResult", { offs = { 0, 10 } }, 999) == nil)
+	t.check(
+		"the old read and reveal stages are gone",
+		MogTimeline.showMessage("read", facts, 200) == nil and MogTimeline.showMessage("reveal", facts, 200) == nil
+	)
 	t.check("an unknown stage builds nothing", MogTimeline.showMessage("secret", facts, 200) == nil)
 	for stage, allowed in MogTimeline.ShowFields do
 		local message = MogTimeline.showMessage(stage, facts, 1000)
@@ -233,12 +191,7 @@ return function(t)
 				t.check(("%s may carry %s"):format(stage, key), table.find(allowed, key) ~= nil)
 			end
 		end
-		if stage ~= "reveal" then
-			t.check(
-				stage .. " never lists moves, picks or reason as a field",
-				table.find(allowed, "moves") == nil and table.find(allowed, "picks") == nil and table.find(allowed, "reason") == nil
-			)
-		end
+		t.check(stage .. " never lists locks or raw stops as a field", table.find(allowed, "locks") == nil and table.find(allowed, "stops") == nil)
 	end
 	t.check("a spectator inside the range gets it", MogTimeline.inRange(cs.SpectatorRange - 1))
 	t.check("one outside does not", not MogTimeline.inRange(cs.SpectatorRange + 1))
@@ -256,101 +209,8 @@ return function(t)
 	end
 	t.check("Skip and rematch calls are throttled", Config.Mog.SkipGapSeconds > 0 and Config.Mog.RematchGapSeconds > 0)
 
-	-- Washes and the ceiling ---------------------------------------------------------------------------------------------
-	-- A read whose window ran out with nobody picking is a wash: no point, the same reads again.
-	local washRules = MogRules.new(1, 2)
-	washRules:openRead(0)
-	local washResult = washRules:resolve(Config.Mog.PickSeconds + Config.Mog.PickGraceSeconds + 1)
-	t.check("a read with no picks is a wash", washResult.reason == "wash" and washResult.winner == nil and not washResult.matchOver)
-	local washTimes = MogTimeline.afterResolve(0, "wash", false)
-	local cycleTimes = MogTimeline.afterResolve(0, "cycle", false)
-	t.check("a wash takes no longer than a decided read without a clash", near(washTimes.nextOpensAt, cycleTimes.nextOpensAt))
-	local noPick = MogTimeline.matchSeconds({ { reason = "wash" } }, { how = { drawn = true } })
-	t.check("a read nobody picks in runs the whole window and its grace", noPick.reads[1].suspenseAt > MogTimeline.window(0).closesAt)
-
-	-- Every run of reads MogRules allows, played through the real rules. Categories:
-	-- A or B takes the read by the cycle, by a flourish (a clash) or by the other missing; or a wash.
-	local picks = {
-		Acycle = { { "Aura" }, { "Disrespect" }, "cycle", 3.9 },
-		Bcycle = { { "Disrespect" }, { "Aura" }, "cycle", 3.9 },
-		Aflourish = { { "Aura" }, { "Aura" }, "flourish", 3.9, 1 },
-		Bflourish = { { "Aura" }, { "Aura" }, "flourish", 3.9, 2 },
-		Aforfeit = { { "Aura" }, nil, "forfeit", nil },
-		Bforfeit = { nil, { "Aura" }, "forfeit", nil },
-		wash = { nil, nil, "wash", nil },
-	}
-	local names = { "Acycle", "Bcycle", "Aflourish", "Bflourish", "Aforfeit", "Bforfeit", "wash" }
-	local A, B = 1, 2
-	local worst, worstPath, paths, longestRun = 0, "", 0, 0
-	local function play(path)
-		local rulesFor = MogRules.new(A, B)
-		local reads, result = {}, nil
-		for _, name in path do
-			local spec = picks[name]
-			rulesFor:openRead(0)
-			if spec[1] then
-				rulesFor:commit(A, spec[1][1], false, 1)
-			end
-			if spec[2] then
-				rulesFor:commit(B, spec[2][1], false, 1)
-			end
-			local winnerOfFlourish = if spec[5] == 1 then A elseif spec[5] == 2 then B else nil
-			result = rulesFor:resolve(10, function()
-				return winnerOfFlourish
-			end)
-			table.insert(reads, { reason = result.reason, bothPickedAfter = spec[4] })
-			if result.matchOver then
-				break
-			end
-		end
-		return reads, result
-	end
-	local function walk(path)
-		local reads, result = play(path)
-		if result.matchOver then
-			paths += 1
-			longestRun = math.max(longestRun, #reads)
-			local plan = MogTimeline.matchSeconds(reads, {
-				intro = "full",
-				layout = "pad",
-				how = { winner = result.matchWinner ~= nil, drawn = result.drawn, rematch = true },
-			})
-			if plan.seconds > worst then
-				worst, worstPath = plan.seconds, table.concat(path, ",")
-			end
-			return
-		end
-		for _, name in names do
-			local nextPath = table.clone(path)
-			table.insert(nextPath, name)
-			walk(nextPath)
-		end
-	end
-	for _, name in names do
-		walk({ name })
-	end
-	t.check("many runs of reads were tried", paths > 1000)
-	t.equal("no run is longer than the 5 reads", longestRun, Config.Mog.MaxReads)
-	t.check(("the longest mog (%.1f s: %s) fits the ceiling (%d s)"):format(worst, worstPath, cs.CeilingSeconds), worst <= cs.CeilingSeconds + EPS)
-	t.check("...and the ceiling is not loose (within 3 s of the worst case)", cs.CeilingSeconds - worst <= 3)
-
-	-- A casual mog: two reads, picks at about 2.5 s, no clash.
-	local casual = MogTimeline.matchSeconds(
-		{ { reason = "cycle", bothPickedAfter = 2.5 }, { reason = "cycle", bothPickedAfter = 2.5 } },
-		{ intro = "full", layout = "pad", how = { winner = true, rematch = true } }
-	)
-	t.check(("a quick two-read mog is about 25 s (got %.1f)"):format(casual.seconds), casual.seconds > 20 and casual.seconds < 32)
-	local shortCasual = MogTimeline.matchSeconds(
-		{ { reason = "cycle", bothPickedAfter = 2.5 }, { reason = "cycle", bothPickedAfter = 2.5 } },
-		{ intro = "short", layout = "pad", how = { winner = true, rematch = true } }
-	)
-	t.check("the short intro saves time", shortCasual.seconds < casual.seconds - 2)
-	t.check(
-		"each part of a match follows the one before",
-		casual.reads[2].showAt > casual.reads[1].nextOpensAt and casual.ending.cannonAt >= casual.reads[2].reactionEndsAt
-	)
-
-	-- Timing Clash rounds (R-0043 P2): the same checks for the new loop, with the real ClashRules -----------------------------
+	-- The ceiling ---------------------------------------------------------------------------------------------------------
+	-- Timing Clash rounds, with the real ClashRules -----------------------------
 	local ClashRules = t.load("src/shared/ClashRules.luau")
 	local ac = Config.AuraClash
 	local open = MogTimeline.clashOpen(10)

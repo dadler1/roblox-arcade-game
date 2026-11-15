@@ -1,11 +1,10 @@
 --!nonstrict
 -- Scenario: the aura battle Timing Clash on the server (R-0043 P2, docs/cards/aura-timing-clash-spec.md section 2), on the
--- virtual clock with the real MogService, ClashRules, MogTimeline, MogFlow and AuraService behind it, behind
--- Config.AuraClash.Enabled. Fake clients answer each `round` message with a stop (Game.autoStop). Covers a full best-of-3 in
+-- virtual clock with the real MogService, ClashRules, MogTimeline, MogFlow and AuraService behind it. Fake clients answer each `round` message with a stop (Game.autoStop). Covers a full best-of-3 in
 -- a private ring with the aura ledger, that the server judges every stop from its own clock (forged extra arguments change
 -- nothing, the packet carries only the round), early / late / duplicate / wrong-round / bad-payload / missing stops, the lock
 -- lamp rule, washes and the 5-round draw, forfeit mid-sweep, a report, a tournament match with a spectator, a regular, a
--- rematch, the latency compensation and its clamp counters, and the switch off (the old reads run).
+-- rematch and the latency compensation and its clamp counters.
 
 local fs = require("@lune/fs")
 local scenario = require("../../tools/rbxtest/lune/scenario")
@@ -17,11 +16,10 @@ return function(t)
 
 	local SERVICES = { "Analytics", "DataService", "QuestService", "StationService", "BoardService", "AuraService", "MogService", "RegularService" }
 
-	local function boot(w, enabled: boolean?)
+	local function boot(w)
 		Game.arena(w)
 		local svc = Game.start(w, SERVICES)
 		local Config = Game.config(w)
-		Config.AuraClash.Enabled = enabled ~= false
 		Config.Aura.TakeLive = true
 		return svc, Config
 	end
@@ -126,7 +124,7 @@ return function(t)
 		start(w, ann, bea)
 		local a, b = all(w, ann, "start")[1], all(w, bea, "start")[1]
 		w:expect("both got the start", a ~= nil and b ~= nil)
-		w:expectEqual("it is a clash", a.mode, "clash")
+		w:expect("it carries no mode: there is only the clash", a.mode == nil and a.readsToWin == Config.AuraClash.RoundsToWin)
 		w:expectEqual("best of three", a.readsToWin, Config.AuraClash.RoundsToWin)
 		w:expectEqual("in a private ring", a.layout, "room")
 		finish(w, Config, ann, bea)
@@ -261,7 +259,7 @@ return function(t)
 		w:advance(1)
 	end)
 
-	scenario(t, "the flourish slots take any emote while the clash is on, and only their family while it is off", { isStudio = false }, function(w)
+	scenario(t, "the flourish slots take any emote in any slot, and nothing that is not an emote", { isStudio = false }, function(w)
 		local _, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local profile = Game.profile(w, ann)
@@ -269,17 +267,21 @@ return function(t)
 		profile.inventory.BigWave = true -- a Goofy-family emote
 		w:fire(ann, "MogSlot", "Aura", "BigWave")
 		w:advance(3)
-		w:expectEqual("clash on: a Goofy emote goes in the Aura slot", Game.profile(w, ann).mogSlots.Aura, "BigWave")
+		w:expectEqual("a Goofy emote goes in the Aura slot", Game.profile(w, ann).mogSlots.Aura, "BigWave")
 		w:fire(ann, "MogSlot", "Goofy", "VictorySpin")
 		w:advance(3)
-		w:expectEqual("clash on: an Aura emote goes in the Goofy slot", Game.profile(w, ann).mogSlots.Goofy, "VictorySpin")
+		w:expectEqual("an Aura emote goes in the Goofy slot", Game.profile(w, ann).mogSlots.Goofy, "VictorySpin")
 		w:fire(ann, "MogSlot", "Disrespect", "NotAnItem")
 		w:advance(3)
 		w:expectEqual("an unknown item still fits nowhere", Game.profile(w, ann).mogSlots.Disrespect, nil)
-		Config.AuraClash.Enabled = false
-		w:fire(ann, "MogSlot", "Disrespect", "VictorySpin")
+		profile.inventory.SnackBarCap = true -- a Hat is not an emote
+		w:fire(ann, "MogSlot", "Signature", "SnackBarCap")
 		w:advance(3)
-		w:expectEqual("clash off: the family rule is back", Game.profile(w, ann).mogSlots.Disrespect, nil)
+		w:expectEqual("a hat fits no flourish slot", Game.profile(w, ann).mogSlots.Signature, nil)
+		profile.inventory.BigWave = nil
+		w:fire(ann, "MogSlot", "Goofy", "BigWave")
+		w:advance(3)
+		w:expectEqual("an emote that is not owned changes nothing", Game.profile(w, ann).mogSlots.Goofy, "VictorySpin")
 		w:expect("no error escaped", #w.scheduler.errors == 0)
 	end)
 
@@ -290,7 +292,7 @@ return function(t)
 			"onStop takes the match, the player and the round only",
 			string.find(source, "local function onStop(m: any, player: Player, round: any)", 1, true) ~= nil
 		)
-		w:expect("onPick hands it the first argument only", string.find(source, "onStop(m, player, move)", 1, true) ~= nil)
+		w:expect("onPick hands it the first argument only", string.find(source, "onStop(m, player, round)", 1, true) ~= nil)
 		local handler = string.match(source, "local function onStop%b()(.-)\nend\n")
 		w:expect("the handler was found", handler ~= nil)
 		w:expect(
@@ -625,10 +627,7 @@ return function(t)
 		w:fire(ann, "MogRematchVote", true)
 		w:fire(bea, "MogRematchVote", true)
 		w:advance(0.5)
-		w:expect(
-			"a second start, marked as a rematch",
-			count(w, ann, "start") == 2 and all(w, ann, "start")[2].rematch == true and all(w, ann, "start")[2].mode == "clash"
-		)
+		w:expect("a second start, marked as a rematch", count(w, ann, "start") == 2 and all(w, ann, "start")[2].rematch == true)
 		w:expect(
 			"a new round 1 opens",
 			until_(w, function()
@@ -663,29 +662,6 @@ return function(t)
 		local stats = svc.MogService.clashStats()
 		w:expectEqual("every sample was clamped", stats.compClamped, stats.compSamples)
 		w:expect("two samples were taken", stats.compSamples == 2 and r1.round == 1)
-		w:fire(ann, "MogLeave")
-		w:advance(1)
-	end)
-
-	scenario(t, "with the switch off the old reads run and a stop is not a thing", { isStudio = true }, function(w)
-		local svc, Config = boot(w, false)
-		local ann = Game.join(w, "Ann", { userId = 1 })
-		local bea = Game.join(w, "Bea", { userId = 2 })
-		start(w, ann, bea)
-		local started = all(w, ann, "start")[1]
-		w:expectEqual("it is the reads", started.mode, "reads")
-		w:expectEqual("best of three reads", started.readsToWin, Config.Mog.ReadsToWin)
-		w:expect(
-			"a read opens",
-			until_(w, function()
-				return count(w, ann, "read") >= 1
-			end, 30)
-		)
-		w:expect("and never a round", count(w, ann, "round") == 0)
-		w:fire(ann, "MogPick", 1) -- the old handler wants a move: a bare number is not a pick
-		w:advance(0.3)
-		w:expect("it is not a pick", count(w, ann, "picked") == 0)
-		w:expectEqual("no clash counters moved", svc.MogService.clashStats().rounds, 0)
 		w:fire(ann, "MogLeave")
 		w:advance(1)
 	end)
@@ -768,6 +744,29 @@ return function(t)
 		w:fire(ann, "MogLeave")
 		w:advance(1)
 	end)
+
+	scenario(
+		t,
+		"early stops are throttled to a floor: a hundred taps in the get-ready beat reach the rules a handful of times",
+		{ isStudio = false },
+		function(w)
+			local svc, Config = boot(w)
+			local ann, bea = pair(w)
+			start(w, ann, bea)
+			local r1 = nextRound(w, ann, 1)
+			w:advance(math.max(0, r1.sweepAt - 0.3 - w.workspace:GetServerTimeNow()))
+			for _ = 1, 100 do
+				w:fire(ann, "MogPick", 1)
+				w:advance(0.0005) -- 100 taps in 50 ms, all before the sweep
+			end
+			local early = svc.MogService.clashStats().rejected.TooEarly or 0
+			w:expect(("some early taps reached the rules (%d)"):format(early), early >= 1)
+			w:expect(("...but only a handful, one per EarlyRetrySeconds (%d)"):format(early), early <= math.ceil(0.05 / Config.AuraClash.EarlyRetrySeconds) + 1)
+			w:expectEqual("none of them locked a stop", count(w, ann, "stopped"), 0)
+			w:fire(ann, "MogLeave")
+			w:advance(1)
+		end
+	)
 
 	scenario(t, "someone leaving in the reveal lead: the spectators get the end and no stale round result after it", { isStudio = false }, function(w)
 		local svc, Config = boot(w)

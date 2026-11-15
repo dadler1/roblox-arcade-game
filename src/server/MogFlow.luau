@@ -12,12 +12,11 @@
 --    limit or inside the gap, or when either already has a challenge pending.
 --  * What the challenger is told never reveals a block, a decline or Duels
 --    off (publicReason): they all read as "Unavailable".
---  * Lines shown in a mog come only from MogMoves.Callouts; nothing names the
+--  * Lines shown in a battle come only from MogMoves.Callouts; nothing names the
 --    loser negatively.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
-local SeedMix = require(game.ReplicatedStorage.Shared.Sim.SeedMix)
 
 local MogFlow = {}
 MogFlow.__index = MogFlow
@@ -297,48 +296,11 @@ end
 
 local Callouts = MogMoves.Callouts
 
-local function moveName(pick: any): string
-	return MogMoves.Moves[pick.move].name
-end
-
--- The preset lines for one read. `nameOf(id)` gives a display name. Returns
--- { effect = <line or nil>, won = <line or nil> }; the two move names come
--- from the picks. Only MogMoves.Callouts are used.
-function MogFlow.readLines(result: any, nameOf: (any) -> string): { effect: string?, won: string?, moves: { [any]: string }, signature: { [any]: boolean } }
-	local moves, signature = {}, {}
-	for id, pick in result.picks do
-		if pick then
-			moves[id] = Callouts.Reveal:format(moveName(pick))
-			signature[id] = pick.signature == true
-		end
-	end
-	local effect = nil
-	if result.reason == "cycle" then
-		effect = Callouts.Beats
-	elseif result.reason == "signature" then
-		effect = Callouts.Signature
-	elseif result.reason == "flourish" then
-		effect = Callouts.Clash
-	elseif result.reason == "wash" then
-		effect = Callouts.Wash
-	end
-	local won = if result.winner ~= nil then Callouts.ReadWon:format(nameOf(result.winner)) else nil
-	return { effect = effect, won = won, moves = moves, signature = signature }
-end
-
 -- The closing lines of a mog: who took it (nil winner: a draw), and the friendly line
 -- for everyone. Nothing names the loser.
 function MogFlow.endLines(matchWinner: any?, nameOf: (any) -> string): { headline: string, consolation: string }
 	local headline = if matchWinner ~= nil then Callouts.MatchWon:format(nameOf(matchWinner)) else Callouts.MatchDrawn
 	return { headline = headline, consolation = Callouts.Consolation }
-end
-
--- Tie-break for a clash that the signature rule left open: a seeded draw, so
--- ping never decides it (and nothing cosmetic does). Same seed and read give
--- the same player.
-function MogFlow.flourishWinner(seed: number, read: number, players: { any }): any
-	local rng = SeedMix.random(seed * 31 + read)
-	return players[rng:NextInteger(1, 2)]
 end
 
 return MogFlow

@@ -1,9 +1,8 @@
--- The mog script (MC4): what the client does for each server message. The messages are built the way
--- MogService builds them (from MogTimeline), the plans run through MogScript, and the results are checked:
--- every shot lands exactly where the one before ends (no gaps, no overlaps), the pick shot is cut short by
--- the suspense when a read closes early, the ending follows the reveal, nobody's loser is ever in close-up,
--- both avatars stay in frame on an upright phone, the callouts are only the presets, the comfort modes
--- switch on the right things, and a Skip plans the first read again.
+-- The shared parts of the aura battle script (MC4; the round plans are in clashscript.spec): what the client does for the
+-- opening and the ending. The start message is built the way MogService builds it (from MogTimeline), the plans run through
+-- MogScript, and the results are checked: every shot lands exactly where the one before ends (no gaps, no overlaps), the
+-- ending follows the last round, nobody's loser is ever in close-up, both avatars stay in frame on an upright phone, the
+-- callouts are only the presets, and the comfort modes switch on the right things.
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -59,7 +58,7 @@ return function(t)
 	t.equal("...without splitting a character", MogScript.shortName("ééééééééééééééééé", 14), "éééééééééééééé")
 	t.equal("the config cap applies", #MogScript.shortName(string.rep("x", 40)), cs.NameMax)
 
-	-- Every string a sign can show is a preset from MogMoves.Callouts, filled with a move name or a display name.
+	-- Every string a sign can show is a preset from MogMoves.Callouts, filled with a display name.
 	local C = MogMoves.Callouts
 	local sampleNames = { "Ava", "Pixel Pete", "Sam" }
 	local allowed = {}
@@ -67,9 +66,6 @@ return function(t)
 		if string.find(template, "%%s") then
 			for _, name in sampleNames do
 				allowed[template:format(name)] = key
-			end
-			for _, move in MogMoves.Moves do
-				allowed[template:format(move.name)] = key
 			end
 		else
 			allowed[template] = key
@@ -79,48 +75,13 @@ return function(t)
 		t.check(label .. ": '" .. tostring(text) .. "' is a preset", text ~= nil and allowed[text] ~= nil)
 	end
 	local names = { "Ava", "Pixel Pete" }
-	for _, reason in { "cycle", "signature", "flourish", "wash", "forfeit" } do
-		for _, ws in { 1, 2, false } do
-			for _, a in MogMoves.Order do
-				for _, b in MogMoves.Order do
-					local msg = { reason = reason, winnerSeat = if ws then ws else nil, moves = { a, b }, wins = { 1, 0 } }
-					local label = ("%s winner %s %s v %s"):format(reason, tostring(ws), a, b)
-					for _, sign in MogScript.moveSigns(msg) do
-						onlyPresets(label, sign.text)
-					end
-					local effect = MogScript.effectSign(msg)
-					if effect then
-						onlyPresets(label, effect.text)
-					end
-					local won = MogScript.wonSign(msg, names)
-					if won then
-						onlyPresets(label, won.text)
-					end
-				end
-			end
-		end
-	end
 	for _, ws in { 1, 2, false } do
 		onlyPresets("match sign", MogScript.matchSign(if ws then ws else nil, names))
 	end
-	onlyPresets("hint", MogPedestals.hint("Aura"))
-	t.equal("Flex beats Disrespect", MogPedestals.hint("Aura"), "beats Disrespect")
-	t.equal("Disrespect beats Goofy", MogPedestals.hint("Disrespect"), "beats Goofy")
-	t.equal("Goofy beats Flex", MogPedestals.hint("Goofy"), "beats Flex")
-	t.check(
-		"the hint shows for the first mogs only",
-		MogPedestals.hintsOn(0) and MogPedestals.hintsOn(Config.MogStage.HintMogs - 1) and not MogPedestals.hintsOn(Config.MogStage.HintMogs)
-	)
-	t.equal("a missed pick reads No move", MogScript.moveSigns({ moves = { "Aura", "" } })[2].text, "No move")
-	t.equal("a move reads its name", MogScript.moveSigns({ moves = { "Goofy", "" } })[1].text, "Goofy!")
-	t.equal("a clean cycle read says Super effective over the winner", MogScript.effectSign({ reason = "cycle", winnerSeat = 2 }).seat, 2)
-	t.equal("a signature read says so when the clash beat plays", MogScript.effectSign({ reason = "signature", winnerSeat = 1 }).when, "clash")
-	t.equal("a flourish read hangs the line over the pair", MogScript.effectSign({ reason = "flourish", winnerSeat = 1 }).seat, "pair")
-	t.equal("a wash says dead even in the reaction", MogScript.effectSign({ reason = "wash" }).when, "reaction")
-	t.equal("a forfeit read has no effect line", MogScript.effectSign({ reason = "forfeit", winnerSeat = 1 }), nil)
-	t.equal("nobody wins a wash", MogScript.wonSign({ winnerSeat = nil }, names), nil)
-	t.equal("the winner's name goes in the sign", MogScript.wonSign({ winnerSeat = 2 }, names).text, "Pixel Pete takes the read")
 	t.equal("no negative line names a loser", MogScript.matchSign(1, names), "Ava wins the aura battle")
+	t.equal("a draw has its own line", MogScript.matchSign(nil, names), C.MatchDrawn)
+	t.check("the round-reading helpers of the old game are gone", MogScript.moveSigns == nil and MogScript.effectSign == nil and MogScript.wonSign == nil)
+	t.check("...and so are its read and reveal plans", MogScript.firstReadPlan == nil and MogScript.revealPlan == nil and MogScript.rematchPlan == nil)
 
 	-- Server messages, built the way MogService builds them -----------------------------------------------------------
 	local marks = { Vector3.new(137.4, 0.7, -20), Vector3.new(142.6, 0.7, -20) }
@@ -145,34 +106,6 @@ return function(t)
 			firstReadAt = introEnds + cs.PickSetupSeconds,
 		}
 	end
-	local function revealMessage(opensAt: number, reason: string, ws: number?, wins: { number }, over: boolean, bothPickedAfter: number?)
-		local window = MogTimeline.window(opensAt)
-		local resolveAt = if bothPickedAfter then MogTimeline.earlyClose(window, opensAt + bothPickedAfter) else window.resolveAt
-		local plan = MogTimeline.afterResolve(resolveAt, reason, over)
-		local ending = if over
-			then MogTimeline.afterMatch(plan.reactionEndsAt, { winner = wins[1] ~= wins[2], drawn = wins[1] == wins[2], rematch = true })
-			else nil
-		return {
-			kind = "reveal",
-			reason = reason,
-			winnerSeat = ws,
-			moves = { "Aura", "Disrespect" },
-			wins = wins,
-			showAt = plan.showAt,
-			keyAt = plan.keyAt,
-			clashAt = plan.clashAt,
-			reactionAt = plan.reactionAt,
-			reactionEndsAt = plan.reactionEndsAt,
-			nextAt = plan.nextOpensAt,
-			matchOver = over,
-			cannonAt = ending and ending.cannonAt,
-			winnerAt = ending and ending.winnerAt,
-			endsAt = ending and ending.endsAt,
-			resolveAt = resolveAt,
-		},
-			ending
-	end
-	local state = { mySeat = 1, names = names }
 
 	-- A beat's length from the shots it plays.
 	local function lengthOf(set: string, action, portrait: boolean?): number
@@ -198,7 +131,7 @@ return function(t)
 	for _, s in openingShots do
 		table.insert(names1, s.beat)
 	end
-	t.equal("the opening shots run warp, establish, two close-ups, pick setup, pick", table.concat(names1, ","), "warp,establish,introA,introB,pickSetup,pick")
+	t.equal("the opening shots run warp, establish and the two close-ups", table.concat(names1, ","), "warp,establish,introA,introB")
 	t.check("the warp shot waits for the fade to finish", near(openingShots[1].at, startMsg.warpAt))
 	t.check("the establishing shot starts when the beat does", near(openingShots[2].at, startMsg.introBeats[2].at))
 	for i = 2, #openingShots - 1 do
@@ -207,7 +140,6 @@ return function(t)
 			near(openingShots[i].at + lengthOf("casual", openingShots[i]), openingShots[i + 1].at)
 		)
 	end
-	t.check("the pick shot opens with the first read", near(openingShots[#openingShots].at, startMsg.firstReadAt))
 	local kinds = {}
 	for _, a in opening.actions do
 		kinds[a.kind] = (kinds[a.kind] or 0) + 1
@@ -221,15 +153,8 @@ return function(t)
 		end
 	end
 	t.check(
-		"the pedestals rise as the pick setup begins",
-		(function()
-			for _, a in opening.actions do
-				if a.kind == "rise" then
-					return near(a.at, startMsg.introEndsAt)
-				end
-			end
-			return false
-		end)()
+		"the opening plans no pedestals, status board, thinking lanterns or first-read shots (a clash has its own plan)",
+		kinds.rise == nil and kinds.status == nil and kinds.thinking == nil and kinds.pose == 3 -- two intro poses and the one ReadyIdle
 	)
 	local sorted = true
 	for i = 2, #opening.actions do
@@ -245,7 +170,7 @@ return function(t)
 	for _, s in shots(short.actions) do
 		table.insert(shortNames, s.beat)
 	end
-	t.equal("...one two-shot instead of three beats", table.concat(shortNames, ","), "warp,introShort,pickSetup,pick")
+	t.equal("...one two-shot instead of three beats", table.concat(shortNames, ","), "warp,introShort")
 	local rematchPlan = MogScript.startPlan(startMessage("short", "pad", true))
 	local rematchKinds = {}
 	for _, a in rematchPlan.actions do
@@ -261,152 +186,59 @@ return function(t)
 	t.equal("a busy pad plays singles", inPlace.set, "singles")
 	t.check("...and nobody is moved or faded", not inPlaceKinds.fadeOut and not inPlaceKinds.walkOn)
 
-	-- Skip -----------------------------------------------------------------------------------------------------------------
-	local skipMsg = { introEndsAt = startClock + 3, firstReadAt = startClock + 3 + cs.PickSetupSeconds }
-	local skipPlan = MogScript.skipIntroPlan(skipMsg)
-	local skipShots = shots(skipPlan)
-	t.equal("a Skip plans the pick setup and the pick again", skipShots[1].beat .. "," .. skipShots[2].beat, "pickSetup,pick")
-	t.check("...at the earlier times", near(skipShots[1].at, skipMsg.introEndsAt) and near(skipShots[2].at, skipMsg.firstReadAt))
-	local groups = {}
-	for _, a in opening.actions do
-		if a.kind == "shot" and (a.beat == "pickSetup" or a.beat == "pick") then
-			groups[a.group] = true
-		end
+	-- The ending -------------------------------------------------------------------------------------------------------------------
+	local function endingMessage(winnerSeat: number?, drawn: boolean)
+		local ending = MogTimeline.afterMatch(startClock + 40, { winner = winnerSeat ~= nil, drawn = drawn, rematch = true })
+		return { cannonAt = ending.cannonAt, winnerAt = ending.winnerAt, endsAt = ending.endsAt, winnerSeat = winnerSeat }, ending
 	end
-	t.check("...replacing the first read's group, which a Skip cancels", groups.pick1 == true)
-	for _, a in skipPlan do
-		t.check("a skip action belongs to the first read's group", a.group == "pick1")
+	local won, ending = endingMessage(1, false)
+	local winPlan = MogScript.endingPlan(won, 1, names)
+	local winShots = shots(winPlan)
+	local winNames = {}
+	for _, sh in winShots do
+		table.insert(winNames, sh.beat)
 	end
-
-	-- A read that closes early -----------------------------------------------------------------------------------------------
-	local opensAt = startMsg.firstReadAt
-	local cycle = revealMessage(opensAt, "cycle", 1, { 1, 0 }, false, 2.0)
-	local plan = MogScript.revealPlan(cycle, state)
-	local readShots = shots(plan)
-	local beatNames = {}
-	for _, s in readShots do
-		table.insert(beatNames, s.beat)
-	end
-	t.equal("a cycle read plays suspense, reveal, reaction, reset and the next pick", table.concat(beatNames, ","), "suspense,reveal,reaction,reset,pick")
-	t.check("the suspense cuts in when the read closes, before the pick shot would have ended", readShots[1].at < opensAt + Config.Mog.PickSeconds)
-	t.check("...exactly the suspense length before the reveal", near(readShots[2].at - readShots[1].at, cs.SuspenseSeconds))
-	for i = 1, #readShots - 1 do
-		t.check(
-			("%s ends exactly where %s begins"):format(readShots[i].beat, readShots[i + 1].beat),
-			near(readShots[i].at + lengthOf("casual", readShots[i]), readShots[i + 1].at)
-		)
-	end
-	t.check("the next pick opens when the server says the next read does", near(readShots[#readShots].at, cycle.nextAt))
-	t.check("the reaction is on the read's winner", readShots[3].winnerSeat == 1)
-	local sawSink, sawEffect, sawWon, sawPip = false, false, false, false
-	for _, a in plan do
-		if a.kind == "sink" then
-			sawSink = near(a.at, readShots[1].at)
-		elseif a.kind == "sign" and a.text == C.Beats then
-			sawEffect = near(a.at, cycle.keyAt) and a.seat == 1
-		elseif a.kind == "sign" and a.text == "Ava takes the read" then
-			sawWon = near(a.at, cycle.reactionAt)
-		elseif a.kind == "pip" then
-			sawPip = near(a.at, cycle.reactionAt) and a.seat == 1 and a.wins == 1
-		end
-	end
-	t.check("the pedestals sink at the suspense", sawSink)
-	t.check("Super effective! pops at the key pose over the winner", sawEffect)
-	t.check("the winner's sign and pip come with the reaction", sawWon and sawPip)
-	local riseAt = nil
-	for _, a in plan do
-		if a.kind == "rise" then
-			riseAt = a.at
-		end
-	end
-	t.check("the pedestals rise again before the next read opens", riseAt ~= nil and near(riseAt, cycle.nextAt - cs.PickSetupSeconds))
-
-	-- A clash, a wash -----------------------------------------------------------------------------------------------------------
-	local signature = revealMessage(opensAt, "signature", 2, { 0, 1 }, false, 1.0)
-	local clashShots = shots(MogScript.revealPlan(signature, state))
-	local clashNames = {}
-	for _, s in clashShots do
-		table.insert(clashNames, s.beat)
-	end
-	t.equal("a signature read adds the clash beat", table.concat(clashNames, ","), "suspense,reveal,clash,reaction,reset,pick")
-	for i = 1, #clashShots - 1 do
-		t.check(
-			("clash plan: %s ends exactly where %s begins"):format(clashShots[i].beat, clashShots[i + 1].beat),
-			near(clashShots[i].at + lengthOf("casual", clashShots[i]), clashShots[i + 1].at)
-		)
-	end
-	local wash = revealMessage(opensAt, "wash", nil, { 0, 0 }, false)
-	local washShots = shots(MogScript.revealPlan(wash, state))
-	t.equal("a wash shows both of them in a two-shot", washShots[3].beat, "reactionWash")
-	t.check("...with nobody the winner", washShots[3].winnerSeat == nil)
-	local washKinds = {}
-	for _, a in MogScript.revealPlan(wash, state) do
-		washKinds[a.kind] = true
-	end
-	t.check("a wash has no winner sign and no pip", not washKinds.pip)
-
-	-- The end of the mog -------------------------------------------------------------------------------------------------------------------
-	local last, ending = revealMessage(opensAt, "cycle", 1, { 2, 0 }, true, 2.0)
-	local lastPlan = MogScript.revealPlan(last, state)
-	local lastShots = shots(lastPlan)
-	local lastNames = {}
-	for _, s in lastShots do
-		table.insert(lastNames, s.beat)
-	end
-	t.equal("the deciding read ends with the cannon and the winner moment", table.concat(lastNames, ","), "suspense,reveal,reaction,cannon,winner")
-	t.check("the cannon opens when the server says", near(lastShots[4].at, ending.cannonAt))
-	t.check("the winner moment follows the cannon exactly", near(lastShots[4].at + lengthOf("casual", lastShots[4]), lastShots[5].at))
-	t.check("the cannon follows the reaction exactly", near(lastShots[3].at + lengthOf("casual", lastShots[3]), lastShots[4].at))
-	t.check("the winner moment fills the time to the end", near(lastShots[5].at + lengthOf("casual", lastShots[5]), ending.endsAt))
-	t.equal("the winner gets the orbit", lastShots[5].role, "winner")
-	local loserState = { mySeat = 2, names = names }
-	t.equal("the loser gets the good game two-shot", shots(MogScript.revealPlan(last, loserState))[5].role, "other")
-	local over = { canRematch = true, rematch = { open = true, untilAt = ending.rematchUntil }, endsAt = ending.endsAt, winnerSeat = 1 }
-	local overPlan = MogScript.overPlan(over, { mySeat = 1, names = names, endingPlanned = true })
-	local overShots = shots(overPlan)
-	t.equal("the end pedestals follow the winner moment", #overShots == 1 and overShots[1].beat, "end")
-	t.check("...exactly when it ends", near(overShots[1].at, ending.endsAt))
-	local hasRise, hasSign = false, false
-	for _, a in overPlan do
-		if a.kind == "endRise" then
-			hasRise = near(a.opensAt, ending.endsAt) and near(a.closesAt, ending.rematchUntil)
-		elseif a.kind == "sign" then
-			hasSign = a.text == C.Consolation
-		end
-	end
-	t.check("the end pedestals stay up for the rematch window", hasRise)
-	t.check("the sign asks 'Good game! Rematch?'", hasSign)
-	t.equal(
-		"no rematch offered: no end pedestals",
-		#shots(MogScript.overPlan({ canRematch = false, endsAt = ending.endsAt, winnerSeat = 1 }, { mySeat = 1, names = names, endingPlanned = true })),
-		0
+	t.equal("a decided battle ends with the cannon and the winner moment", table.concat(winNames, ","), "cannon,winner")
+	t.check("the cannon opens when the server says", near(winShots[1].at, ending.cannonAt))
+	t.check("the winner moment follows the cannon exactly", near(winShots[1].at + lengthOf("casual", winShots[1]), winShots[2].at))
+	t.check("the winner moment fills the time to the end", near(winShots[2].at + lengthOf("casual", winShots[2]), ending.endsAt))
+	t.equal("the winner gets the orbit", winShots[2].role, "winner")
+	t.equal("the loser gets the good game two-shot", shots(MogScript.endingPlan(won, 2, names))[2].role, "other")
+	t.check(
+		"the winner's sign is the preset",
+		(function()
+			for _, a in winPlan do
+				if a.kind == "sign" then
+					return a.text == "Ava wins the aura battle"
+				end
+			end
+			return false
+		end)()
 	)
-	local skippedWinner = MogScript.skipWinnerPlan({ endsAt = ending.winnerAt + 0.3, rematchUntil = ending.winnerAt + 0.3 + cs.RematchSeconds }, true)
-	t.check("skipping the winner moment moves the end pedestals up", near(shots(skippedWinner)[1].at, ending.winnerAt + 0.3))
+	local hasSkipOpen = false
+	for _, a in winPlan do
+		if a.kind == "skipOpen" then
+			hasSkipOpen = near(a.at, ending.winnerAt) and near(a.untilAt, ending.endsAt)
+		end
+	end
+	t.check("Skip opens for the winner moment", hasSkipOpen)
 
-	local forfeit = MogScript.overPlan(
-		{ forfeit = true, winnerSeat = 1, winnerAt = 200, endsAt = 202.5, canRematch = false },
-		{ mySeat = 1, names = names, endingPlanned = false }
-	)
-	local forfeitShots = shots(forfeit)
+	local forfeitPlan = MogScript.endingPlan({ forfeit = true, winnerSeat = 1, winnerAt = 200, endsAt = 202.5 }, 1, names)
+	local forfeitShots = shots(forfeitPlan)
 	t.equal("a forfeit goes straight to the winner moment with no cannon", #forfeitShots == 1 and forfeitShots[1].beat, "winner")
 	local hasSkip = false
-	for _, a in forfeit do
+	for _, a in forfeitPlan do
 		if a.kind == "skipOpen" then
 			hasSkip = true
 		end
 	end
 	t.check("...and offers no Skip", not hasSkip)
 
-	local draw, drawEnding = revealMessage(opensAt, "wash", nil, { 1, 1 }, true)
-	local drawShots = shots(MogScript.revealPlan(draw, state))
-	local drawNames = {}
-	for _, s in drawShots do
-		table.insert(drawNames, s.beat)
-	end
-	t.equal("a draw has no cannon", table.concat(drawNames, ","), "suspense,reveal,reactionWash,winner")
-	t.equal("...and both clients get the good game shot", drawShots[4].role, "other")
-	t.check("...which fills the time to the end", near(drawShots[4].at + lengthOf("casual", drawShots[4]), drawEnding.endsAt))
+	local drawMsg, drawEnding = endingMessage(nil, true)
+	local drawShots = shots(MogScript.endingPlan(drawMsg, 1, names))
+	t.equal("a draw has no cannon, only the winner moment", #drawShots == 1 and drawShots[1].beat, "winner")
+	t.equal("...and both clients get the good game shot", drawShots[1].role, "other")
+	t.check("...which fills the time to the end", near(drawShots[1].at + lengthOf("casual", drawShots[1]), drawEnding.endsAt))
 
 	-- Nobody's loser is ever in close-up ---------------------------------------------------------------------------------------------------------
 	for _, setId in { "casual", "casualShort" } do
@@ -556,8 +388,11 @@ return function(t)
 			and count(signsSource, "SetAttribute(") == count(signsSource, 'SetAttribute("SignKind"')
 	)
 	local cutscene = fs.readFile("src/client/MogCutscene.luau")
-	t.equal("a pick leaves the client in exactly one place", count(cutscene, 'Net.event("MogPick")'), 1)
-	t.equal("...and a rematch vote in exactly one", count(cutscene, 'Net.event("MogRematchVote")'), 1)
+	local meterSource = fs.readFile("src/client/ClashMeter.luau")
+	t.equal("a stop leaves the client in exactly one place", count(meterSource, 'Net.event("MogPick")'), 1)
+	t.equal("...and nothing else in the cutscene fires one", count(cutscene, 'Net.event("MogPick")'), 0)
+	t.equal("a rematch vote leaves the overlay as a yes and a no", count(meterSource, 'Net.event("MogRematchVote")'), 2)
+	t.equal("...and the cutscene votes for nobody", count(cutscene, 'Net.event("MogRematchVote")'), 0)
 	t.check("Leave tells the server", count(cutscene, 'Net.event("MogLeave"):FireServer()') >= 1)
 	t.check(
 		"a locked-in lantern changes shape and shows a star, not only colour",
@@ -568,20 +403,4 @@ return function(t)
 		count(cutscene, "Sprint.setSuspended(true)") == 1 and count(cutscene, "Sprint.setSuspended, false") == 1
 	)
 	t.check("the cutscene types no text: it has no TextBox", count(cutscene, "TextBox") == 0 and count(signsSource, "TextBox") == 0)
-
-	-- A whole mog's length ---------------------------------------------------------------------------------------------------------------------------------
-	-- Two reads, picks about 2.5 s in, a rematch window after: the model of the server's schedule.
-	local model = MogTimeline.matchSeconds(
-		{ { reason = "cycle", bothPickedAfter = 2.5 }, { reason = "cycle", bothPickedAfter = 2.5 } },
-		{ intro = "full", layout = "pad", how = { winner = true } }
-	)
-	t.check(
-		("a 2-read mog with the full intro takes %.1f s (target about 26 to 32 s with the rematch window excluded)"):format(model.seconds),
-		model.seconds > 20 and model.seconds <= cs.CeilingSeconds
-	)
-	local shortModel = MogTimeline.matchSeconds(
-		{ { reason = "cycle", bothPickedAfter = 2.5 }, { reason = "cycle", bothPickedAfter = 2.5 } },
-		{ intro = "short", layout = "pad", how = { winner = true } }
-	)
-	t.check("...and shorter with the short intro", shortModel.seconds < model.seconds)
 end

@@ -1,6 +1,5 @@
--- NPC regulars (NPC1): the data is valid, each habit is learnable and never
--- reads the current pick, the aisle graph and routes, the wander state machine
--- and the animation cap.
+-- NPC regulars (NPC1): the data is valid (outfit, tell, level), the aisle graph and routes, the wander state machine and the
+-- animation cap. How a regular stops in a Timing Clash is in clashnpc.spec.
 
 return function(t)
 	local Regulars = t.load("src/shared/Regulars.luau")
@@ -12,15 +11,18 @@ return function(t)
 
 	-- The data -------------------------------------------------------------
 	t.check("about six regulars", #Regulars.List == 6)
-	local names, seenHabit = {}, {}
+	local names = {}
 	for _, r in Regulars.List do
 		t.check(r.key .. " has a unique name", not names[r.name])
 		names[r.name] = true
 		t.check(r.key .. " id is negative (never a user id)", r.id < 0)
 		t.equal(r.key .. " is found by id", Regulars.get(r.id), r)
 		t.equal(r.key .. " is found by key", Regulars.byName(r.key), r)
-		t.check(r.key .. " has a tell line", type(r.tell) == "string" and r.tell ~= "")
-		seenHabit[r.habit.kind] = true
+		t.check(r.key .. " has a tell line", type(r.clashTell) == "string" and r.clashTell ~= "")
+		t.check(
+			r.key .. " keeps no rock-paper-scissors habit, signature read or per-move emotes",
+			r.habit == nil and r.signatureOn == nil and r.moves == nil and r.tell == nil
+		)
 		if r.hat then
 			local item = Catalog.get(r.hat)
 			t.check(r.key .. " hat is a catalog Hat", item ~= nil and item.kind == "Hat")
@@ -33,100 +35,9 @@ return function(t)
 		if r.signature then
 			t.check(r.key .. " signature fits the Signature slot", MogMoves.fitsSlot("Signature", Catalog.get(r.signature)))
 		end
-		for move, emote in r.moves do
-			t.check(r.key .. " " .. move .. " emote fits its slot", MogMoves.fitsSlot(move, Catalog.get(emote)))
-		end
-		local h = r.habit
-		t.check(r.key .. " habit starts with a real move", h.first == nil or MogMoves.isMove(h.first))
-		t.check(r.key .. " favourite is a real move", h.move == nil or MogMoves.isMove(h.move))
 	end
-	t.check(
-		"at least four different habits",
-		(function()
-			local n = 0
-			for _ in seenHabit do
-				n += 1
-			end
-			return n >= 4
-		end)()
-	)
-	t.equal("Pixel Pete opens with Disrespect", Regulars.byName("PixelPete").habit.first, "Disrespect")
-	t.equal("Jo's tell uses the new name of the move", Regulars.byName("JoystickJo").tell, "Loves to Flex.")
-	t.equal("Joystick Jo favours Flex (the Aura move)", Regulars.byName("JoystickJo").habit.move, "Aura")
-
-	-- Habits ---------------------------------------------------------------
-	local function beatenBy(move)
-		for _, id in MogMoves.Order do
-			if MogMoves.beats(id, move) then
-				return id
-			end
-		end
-	end
-	local rng = t.Random.new(7)
-
-	local pete = Regulars.byName("PixelPete")
-	for i = 1, 20 do
-		t.equal("Pete's first read is Disrespect " .. i, (RegularRules.choose(pete, {}, rng)), "Disrespect")
-	end
-	local sawOther = false
-	for _ = 1, 40 do
-		if RegularRules.choose(pete, { { mine = "Disrespect", theirs = "Aura", won = false } }, rng) ~= "Disrespect" then
-			sawOther = true
-		end
-	end
-	t.check("after the opener Pete varies", sawOther)
-
-	local jo = Regulars.byName("JoystickJo")
-	local aura = 0
-	for _ = 1, 400 do
-		if RegularRules.choose(jo, {}, rng) == "Aura" then
-			aura += 1
-		end
-	end
-	t.check("Jo plays Flex about 60% of the time", aura > 200 and aura < 280)
-
-	local tess = Regulars.byName("TicketTess")
-	local want = { "Goofy", "Aura", "Disrespect", "Goofy" }
-	for n = 0, 3 do
-		local history = {}
-		for _ = 1, n do
-			table.insert(history, { mine = "x", theirs = "Aura" })
-		end
-		t.equal("Tess cycles, read " .. (n + 1), (RegularRules.choose(tess, history, rng)), want[n + 1])
-	end
-
-	local carl = Regulars.byName("ComboCarl")
-	t.equal("Carl opens with Aura", (RegularRules.choose(carl, {}, rng)), "Aura")
-	t.equal("Carl repeats a winning move", (RegularRules.choose(carl, { { mine = "Goofy", theirs = "Aura", won = true } }, rng)), "Goofy")
-	t.equal("Carl answers after a loss", (RegularRules.choose(carl, { { mine = "Aura", theirs = "Goofy", won = false } }, rng)), beatenBy("Goofy"))
-
-	local rae = Regulars.byName("RetroRae")
-	t.equal("Rae opens with Goofy", (RegularRules.choose(rae, {}, rng)), "Goofy")
-	t.equal("Rae counters the last move", (RegularRules.choose(rae, { { mine = "Goofy", theirs = "Disrespect", won = false } }, rng)), beatenBy("Disrespect"))
-
-	local benny = Regulars.byName("BonusBenny")
-	t.equal("Benny mirrors the last move", (RegularRules.choose(benny, { { mine = "Goofy", theirs = "Aura", won = false } }, rng)), "Aura")
-
-	-- Every pick is a real move, the signature is spent only when due, and
-	-- only the history is ever read (the function takes no current pick).
-	for _, r in Regulars.List do
-		local sigReads = 0
-		local history = {}
-		for read = 1, 5 do
-			local move, signature = RegularRules.choose(r, history, rng)
-			t.check(r.key .. " picks a real move on read " .. read, MogMoves.isMove(move))
-			t.equal(r.key .. " signature only on its read " .. read, signature, r.signatureOn == read)
-			if signature then
-				sigReads += 1
-			end
-			table.insert(history, { mine = move, theirs = "Aura", won = false })
-		end
-		t.check(r.key .. " spends the signature at most once", sigReads <= 1)
-	end
-
-	-- A regular can be beaten by reading it: knowing Pete opens with Disrespect,
-	-- Aura Farm wins the first read every time.
-	t.check("a player who knows Pete's opener wins the first read", MogMoves.beats("Aura", (RegularRules.choose(pete, {}, rng))))
+	t.equal("Pixel Pete takes his time", Regulars.byName("PixelPete").clashTell, "Takes his time.")
+	t.equal("RegularRules no longer has a pick", RegularRules.choose, nil)
 
 	-- The aisle graph -----------------------------------------------------------
 	-- Corners on a line, 1-2-3 close together, 4 far off, 5 beside 4 but walled
@@ -534,15 +445,8 @@ return function(t)
 		seenIds[e.id] = true
 		t.check(e.key .. " has a name", type(e.name) == "string" and e.name ~= "")
 		t.check(e.key .. " is not a named regular's key", Regulars.byName(e.key) == nil)
-		-- Every walker can be challenged, so an extra needs what a mog asks of a regular: a habit, an emote table, no signature.
-		t.check(
-			e.key .. " has a habit that plays real moves",
-			e.habit ~= nil and (e.habit.first == nil or MogMoves.isMove(e.habit.first)) and (e.habit.move == nil or MogMoves.isMove(e.habit.move))
-		)
-		t.check(e.key .. " has an (empty) emote table and no signature", type(e.moves) == "table" and next(e.moves) == nil and e.signature == nil)
-		local rngE = t.Random.new(7)
-		local move, sig = RegularRules.choose(e, {}, rngE)
-		t.check(e.key .. " opens with a real move and spends no signature", MogMoves.isMove(move) and sig == false)
+		-- Every walker can be challenged, so an extra needs what a battle asks of a regular: a level and no signature.
+		t.check(e.key .. " has a level and a tell, and no signature", Config.AuraClash.Levels[e.level] ~= nil and e.clashTell ~= "" and e.signature == nil)
 	end
 	local rosterKeys = {}
 	for _, entry3 in Regulars.roster() do
@@ -567,5 +471,5 @@ return function(t)
 	for _, e in Regulars.Extras do
 		t.check(e.key .. " plays at a Rookie or Regular level", e.level == "Rookie" or e.level == "Regular")
 	end
-	t.equal("the old rock-paper-scissors habits and tells are untouched until P8", Regulars.byName("PixelPete").tell, "Always opens with Disrespect.")
+	t.equal("the old rock-paper-scissors habits and tells are gone", Regulars.byName("PixelPete").tell, nil)
 end

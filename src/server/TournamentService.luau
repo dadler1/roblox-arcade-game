@@ -400,9 +400,9 @@ end
 
 -- Start ------------------------------------------------------------------------------------------------------------
 
--- Auto mode (Studio only): the player's own matches are played by the server making their picks through
--- MogService.devPick, the same handler a client's pick reaches. Everything else is real: the sign-up, the
--- bracket, the regulars' picks, the cutscenes, the results and the Flex awards.
+-- Auto mode (Studio only): the player's own matches are played by the server making their stops through
+-- MogService.devPick, the same handler a client's stop reaches. Everything else is real: the sign-up, the
+-- bracket, the regulars' stops, the cutscenes, the results and the Flex awards.
 local autoRun = 0
 
 local function autoDrive(player: Player, run: number)

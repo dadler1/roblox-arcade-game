@@ -227,27 +227,7 @@ end
 
 -- The mog ----------------------------------------------------------------------------------------------
 
--- Makes a player's client answer every pick window: when a `read` message arrives, the client
--- sends MogPick for it after `delay` seconds. chooser(read) returns the move id and whether to
--- spend the signature (default: Aura, no signature).
-function Game.autoPick(w, playerOrName, chooser, delay: number?)
-	local player = w:player(playerOrName)
-	w.net:onClient(player, "MogState", function(message)
-		if message.kind == "read" then
-			w.scheduler:delay(delay or 0.3, function()
-				if player.Parent then
-					local move, signature = "Aura", false
-					if chooser then
-						move, signature = chooser(message.read)
-					end
-					w:fire(player, "MogPick", move, signature == true, message.read)
-				end
-			end)
-		end
-	end)
-end
-
--- The Timing Clash (Config.AuraClash.Enabled): makes a player's client answer each `round` message with a stop. `chooser(message)`
+-- The Timing Clash: makes a player's client answer each `round` message with a stop. `chooser(message)`
 -- returns the seconds after the sweep start at which the stop should LAND in true time (nil: never stop), or a table
 -- { at = seconds, extra = { ... } } to also send extra arguments (forged times, positions, scores). The fake client's packet
 -- arrives Game.ClashLatency (half the fake ping of 0.05 s) after the press, which the server's compensation takes off, so a
@@ -273,6 +253,24 @@ function Game.autoStop(w, playerOrName, chooser)
 			end
 		end)
 	end)
+end
+
+-- A chooser for Game.autoStop that stops dead on the first centre crossing (a perfect stop every round).
+function Game.crossing(message): number
+	return message.halfPeriod / 2
+end
+
+-- A chooser for Game.autoStop that stops `late` seconds after the first centre crossing (negative: before it).
+function Game.stopAfterCrossing(late: number)
+	return function(message): number
+		return message.halfPeriod / 2 + late
+	end
+end
+
+-- `winner` stops dead on the centre every round and `loser` a tenth of a second after it: the winner takes the match 2-0.
+function Game.winLose(w, winner, loser)
+	Game.autoStop(w, winner, Game.crossing)
+	Game.autoStop(w, loser, Game.stopAfterCrossing(0.1))
 end
 
 -- The kinds of MogState message a player has been sent, in order.

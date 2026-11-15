@@ -1,5 +1,5 @@
 --!nonstrict
--- When everything in a mog happens (docs/mog-cutscene.md sections 1 and 3).
+-- When everything in an aura battle happens (docs/mog-cutscene.md sections 1 and 3).
 -- Pure: it turns Config.MogCutscene lengths and events into scheduled times, with
 -- no players, remotes or clock, so Lune can test it. MogService supplies the
 -- times (it runs on os.clock and stamps outgoing messages with server time) and
@@ -7,13 +7,11 @@
 --
 -- Contents:
 --  * intro(kind, options)        the opening beats and the window Skip works in
---  * window / earlyClose         the pick window, and closing it once both have picked
---  * afterResolve                reveal, clash, reaction and the next read, from the moment a read resolves
+--  * clashOpen / clashCloseAt / clashAfterResolve / clashMatchSeconds   a Timing Clash round: when it opens, closes and reveals,
+--                                and a whole battle's length (Config.AuraClash)
 --  * afterMatch                  cannon, winner moment, end and the rematch window
---  * matchSeconds                a whole mog's length from a list of reads (the 50 s ceiling is checked with it)
---  * clashOpen / clashCloseAt / clashAfterResolve / clashMatchSeconds   the same for a Timing Clash round (Config.AuraClash)
 --  * newSkipVote / newRematchVote  the two votes that need both players (a regular always votes yes)
---  * showMessage                 the public MogShow payload, which can never carry a pick before the reveal
+--  * showMessage                 the public MogShow payload, which can never carry a stop before the reveal
 --
 -- Every function takes absolute times as plain numbers and returns absolute
 -- times, so the same maths works on any clock.
@@ -93,58 +91,7 @@ function MogTimeline.introKind(layout: string, seenIntro: boolean, rematch: bool
 	return "full"
 end
 
--- Reads -------------------------------------------------------------------------------------------
-
--- The pick window of a read that opens at `opensAt`: `closesAt` is where the ring
--- runs out, `resolveAt` is the latest it resolves (the network grace after that).
-function MogTimeline.window(opensAt: number)
-	local closes = opensAt + Config.Mog.PickSeconds
-	return { opensAt = opensAt, closesAt = closes, resolveAt = closes + Config.Mog.PickGraceSeconds }
-end
-
--- When a read closes once both players have picked at `bothPickedAt`: a moment
--- after, never later than the window, never before the second pick.
-function MogTimeline.earlyClose(window: any, bothPickedAt: number): number
-	local at = math.max(bothPickedAt, window.opensAt) + cs().EarlyCloseSeconds
-	return math.min(window.closesAt, math.max(at, bothPickedAt))
-end
-
--- Reasons that earn the clash beat (both players played the same move).
-local function hasClash(reason: string): boolean
-	return reason == "signature" or reason == "flourish"
-end
-
--- Everything after a read resolves at `resolveAt`. `reason` is the read's
--- reason ("cycle" | "signature" | "flourish" | "forfeit" | "wash"). Returns:
---   suspenseAt (= resolveAt + RevealLeadSeconds: the server cannot send the plan before the read resolves, so
---   the first beat is planned a little after, which lets it start on time on every client), showAt (moves play),
---   keyAt (key pose, the punch-in),
---   clashAt (nil when there is no clash beat), reactionAt, reactionEndsAt, and
---   nextOpensAt (the next read opens, or nil if `matchOver`).
-function MogTimeline.afterResolve(resolveAt: number, reason: string, matchOver: boolean?)
-	local c = cs()
-	local suspenseAt = resolveAt + c.RevealLeadSeconds
-	local showAt = suspenseAt + c.SuspenseSeconds
-	local revealEnds = showAt + c.RevealBeatSeconds
-	local clashAt = nil
-	local reactionAt = revealEnds
-	if hasClash(reason) then
-		clashAt = revealEnds
-		reactionAt = revealEnds + c.ClashSeconds
-	end
-	local reactionEnds = reactionAt + c.ReactionSeconds
-	return {
-		suspenseAt = suspenseAt,
-		showAt = showAt,
-		keyAt = showAt + Config.Mog.KeyPoseSeconds,
-		clashAt = clashAt,
-		reactionAt = reactionAt,
-		reactionEndsAt = reactionEnds,
-		nextOpensAt = if matchOver then nil else reactionEnds + c.BackToPickSeconds,
-	}
-end
-
--- Timing Clash rounds (R-0043, behind Config.AuraClash.Enabled) --------------------------------------------------------
+-- Timing Clash rounds (R-0043) --------------------------------------------------------
 
 -- A round the server opens at `openedAt` (its own clock): the sweep starts GetReadySeconds later and the stop window runs
 -- StopWindowSeconds from there. Every time is the server's; a client only draws them.
@@ -234,41 +181,6 @@ function MogTimeline.afterMatch(startAt: number, how: any)
 		rematchUntil = endsAt + c.RematchSeconds
 	end
 	return { cannonAt = cannonAt, winnerAt = winnerAt, endsAt = endsAt, rematchUntil = rematchUntil }
-end
-
--- A whole mog -------------------------------------------------------------------------------------------
-
--- The length of a mog from the first beat to the end of the winner moment (the
--- rematch window comes after). `reads` is a list of { reason, bothPickedAfter }
--- in order: `bothPickedAfter` is the seconds into the window by which both had
--- picked (nil: someone never did, so the window runs out). The last read ends the
--- mog. `options` = { intro = "full" | "short" | "stage" | "none", layout,
--- warp, how = <afterMatch's `how`> }.
--- Returns { seconds, introSeconds, reads = { <afterResolve> }, ending = <afterMatch> }.
-function MogTimeline.matchSeconds(reads: { any }, options: any?)
-	local opt = options or {}
-	local intro = MogTimeline.intro(opt.intro or "full", { layout = opt.layout, warp = opt.warp })
-	local opens = intro.seconds + cs().PickSetupSeconds
-	if intro.kind == "none" then
-		opens = cs().FirstReadDelaySeconds
-	end
-	local plans = {}
-	local lastEnd = opens
-	for i, read in reads do
-		local window = MogTimeline.window(opens)
-		local resolveAt
-		if read.bothPickedAfter ~= nil then
-			resolveAt = MogTimeline.earlyClose(window, opens + read.bothPickedAfter)
-		else
-			resolveAt = window.resolveAt
-		end
-		local plan = MogTimeline.afterResolve(resolveAt, read.reason, i == #reads)
-		table.insert(plans, plan)
-		lastEnd = plan.reactionEndsAt
-		opens = plan.nextOpensAt or opens
-	end
-	local ending = MogTimeline.afterMatch(lastEnd, opt.how or { winner = true })
-	return { seconds = ending.endsAt, introSeconds = intro.seconds, reads = plans, ending = ending }
 end
 
 -- Votes ---------------------------------------------------------------------------------------------------------
@@ -382,14 +294,12 @@ end
 
 -- The public MogShow payload -------------------------------------------------------------------------------------
 
--- The only fields a MogShow message may carry for each stage. Nothing here names a pick.
+-- The only fields a MogShow message may carry for each stage. Nothing here names a stop before its result.
 MogTimeline.ShowFields = {
 	start = { "stage", "matchId", "layout", "marks", "names", "readsToWin", "now" },
-	read = { "stage", "matchId", "layout", "marks", "names", "read", "wins", "ready", "opensAt", "closesAt", "now" },
-	reveal = { "stage", "matchId", "layout", "marks", "names", "read", "wins", "moves", "reason", "effect", "winnerSeat", "showAt", "nextAt", "now" },
 	over = { "stage", "matchId", "layout", "marks", "names", "winnerSeat", "drawn", "cannonAt", "winnerAt", "endsAt", "now" },
 	closed = { "stage", "matchId", "now" },
-	-- Timing Clash (Config.AuraClash.Enabled): a round opening carries the sweep schedule and the score, never a stop, a lock
+	-- A round opening carries the sweep schedule and the score, never a stop, a lock
 	-- or a time; a round result (built only from `showAt` on, like a reveal) carries both stops, revealed together.
 	round = { "stage", "matchId", "layout", "marks", "names", "round", "wins", "halfPeriod", "sweepAt", "closesAt", "now" },
 	roundResult = {
@@ -412,16 +322,16 @@ MogTimeline.ShowFields = {
 	},
 }
 
--- Builds the broadcast for spectators. `stage` is "start" | "read" | "reveal" | "over" |
--- "closed"; `facts` may carry anything the server knows (including picks); only the fields
--- listed in ShowFields come through, and the moves and the read's reason reach a
--- spectator only from `showAt` on: a "reveal" built earlier returns nil, so nothing sends it.
+-- Builds the broadcast for spectators. `stage` is "start" | "round" | "roundResult" | "over" |
+-- "closed"; `facts` may carry anything the server knows (including stops); only the fields
+-- listed in ShowFields come through, and the stops reach a spectator only from `showAt` on: a
+-- "roundResult" built earlier returns nil, so nothing sends it.
 function MogTimeline.showMessage(stage: string, facts: any, now: number): { [string]: any }?
 	local allowed = MogTimeline.ShowFields[stage]
 	if not allowed then
 		return nil
 	end
-	if (stage == "reveal" or stage == "roundResult") and (type(facts.showAt) ~= "number" or now < facts.showAt) then
+	if stage == "roundResult" and (type(facts.showAt) ~= "number" or now < facts.showAt) then
 		return nil
 	end
 	local out = {}

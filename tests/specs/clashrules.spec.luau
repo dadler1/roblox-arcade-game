@@ -73,12 +73,11 @@ return function(t)
 		end
 	end)
 
-	t.test("Config: the old game keeps running and the perk stays off", function()
-		t.equal("Enabled false until P7", C.Enabled, false)
+	t.test("Config: the perk stays off", function()
 		t.equal("PerksLive false until the signed policy section", C.Perk.PerksLive, false)
 		t.equal("the perk never scores", C.Perk.ScoresOutcome, false)
 		t.equal("the perk is compared on the raw score", C.Perk.DisplayCompare, "raw")
-		t.equal("the set bonus counts on the battle cap", C.SetBonusCountsOnBattleCap, true)
+		t.equal("no switch can take the set bonus off the battle cap", C.SetBonusCountsOnBattleCap, nil)
 	end)
 
 	t.test("meter: a triangle wave from the left end, constant speed", function()
@@ -304,7 +303,9 @@ return function(t)
 		t.equal("a negative compensation is 0 (no stop is moved later)", m2:resolve().offs[A], ClashRules.offAt(0.8, H1))
 	end)
 
-	t.test("stop: only the round number is read from a client (extra arguments are ignored)", function()
+	-- Documents the signature only: Luau drops trailing arguments by construction, so this cannot fail. The real guard that a client can
+	-- send nothing but the round is clash.scenario (the stop handler reads one number) and its source scan of onStop.
+	t.test("stop: the signature takes a round, a server time and a compensation, nothing a client sends", function()
 		local plain = ClashRules.new(A, B)
 		local noisy = ClashRules.new(A, B)
 		open(plain)
