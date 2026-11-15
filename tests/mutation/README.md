@@ -20,7 +20,7 @@ lune run tests/mutation/run shop         # only mutations whose id contains "sho
 2. Add an entry to `mutations.luau` with the smallest change that introduces it. Use long strings (`[[ ... ]]`) for several lines and keep the tabs.
 3. `lune run tests/mutation/run <id>`; the status must read `caught` and the first failing check should be the one you expect. A mutation that `SURVIVED` shows a scenario that does not test what it claims: fix the scenario, not the list.
 
-## Last run (18 mutations, all caught)
+## Last run (23 mutations, all caught)
 
 | Mutation | Bug injected | Caught by (first failing check) |
 |---|---|---|
@@ -42,5 +42,10 @@ lune run tests/mutation/run shop         # only mutations whose id contains "sho
 | `add-tickets-guard-removed` | DataService.addTickets accepts a NaN or infinite amount | tickets: "a refused change sends the client nothing (got 50, expected 1)" |
 | `board-inf-guard-removed` | BoardService.record accepts an infinite score | tickets: "+inf is not a personal best" |
 | `cap-record-check-removed` | a damaged saved daily-cap record is trusted | tickets: "paySnake does not throw on a damaged record" |
+| `bumper-no-deck` | a bumper car driver who gets out is left where the car was, not put on the deck | bumpercars: "the exit lands on bay 3's deck spot (x) (got -50, expected -74)" |
+| `bumper-prompt-stays-off` | a parked bumper car's Drive prompt is not switched back on | bumpercars: "a plain exit: the prompt is on" |
+| `bumper-strikes-never-trip` | three strikes in 20 s never set the driver down | bumpercars: "three strikes in 20 s set the driver down (got Humanoid, expected nil)" |
+| `bumper-taken-car-can-be-retaken` | the Drive handler does not check the bay is free | bumpercars: "a stale trigger on a returning car seats nobody" |
+| `bumper-wires-template` | a tagged car template in ServerStorage can be wired as a bay's car | bumpercars: "a tagged template in storage is never wired as a bay's car" |
 
 The same list is summarised in the mutation table of `docs/testing.md`. The runner never leaves a mutation applied in the working tree, and no mutation is ever committed.

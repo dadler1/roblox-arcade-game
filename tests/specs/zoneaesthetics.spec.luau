@@ -85,8 +85,29 @@ return function(t)
 			t.equal(name .. " signThemeFor agrees with its sub-aesthetic", Zones.signThemeFor(name), sub.signTheme)
 		end
 	end
+	-- A room inside a zone (the bumper rink) has a look of its own but no zone of its own: its zone exists, its sub is defined
+	-- and it grades like the zone it sits in.
+	for name, room in Zones.Rooms do
+		t.check("room " .. name .. " sits in a zone of the map", Zones.Zones[room.zone] ~= nil and layout.zones[room.zone] ~= nil)
+		t.check("room " .. name .. " names a defined sub-aesthetic (" .. tostring(room.sub) .. ")", Zones.Subs[room.sub] ~= nil)
+		t.check("room " .. name .. " is not also a zone", Zones.Zones[name] == nil and layout.zones[name] == nil)
+		t.equal("room " .. name .. " wears its zone's grade", room.grade, Zones.gradeFor(room.zone))
+		t.equal("subForRoom(" .. name .. ") agrees with the data", Zones.subForRoom(name), room.sub)
+		used[room.sub] = true
+	end
+	t.equal("an unknown room has no sub-aesthetic", Zones.subForRoom("NoSuchRoom"), nil)
+	t.equal(
+		"the bumper rink is a Lime room in the Sky Climb zone",
+		Zones.Rooms.BumperRink.zone .. "/" .. Zones.accentFor("SkyClimb") .. "/" .. Zones.Subs.bumperRink.accent,
+		"SkyClimb/Lime/Lime"
+	)
+	t.equal("the bumper rink is neon and in the night family", Zones.Subs.bumperRink.signTheme .. "/" .. Zones.Subs.bumperRink.family, "neon/night")
+	t.check(
+		"the bumper rink never lists Cyan (a glow line only), cream or Gold",
+		table.find(Zones.Subs.bumperRink.palette, "Cyan") == nil and table.find(Zones.Subs.bumperRink.palette, "Gold") == nil
+	)
 	for id in Zones.Subs do
-		t.check("sub-aesthetic " .. id .. " is used by at least one zone", used[id] == true)
+		t.check("sub-aesthetic " .. id .. " is used by at least one zone or room", used[id] == true)
 	end
 
 	-- No zone is cream: the cream theme is reserved (docs/venue-aesthetic-map.md section 8, Daniel 2026-11-02).

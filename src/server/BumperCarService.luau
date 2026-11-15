@@ -1,0 +1,748 @@
+--!nonstrict
+-- The bumper cars (card bumper-cars, R-0044): a free ride in the Sky Climb atrium. It pays nothing and touches no profile, shop,
+-- quest or aura code (tests/specs/bumpernoreward.spec.luau scans this file for that), and it adds no Net remote: driving is the
+-- VehicleSeat's input on the driver's client, getting out is a local Humanoid.Sit = false the server sees as an Occupant change,
+-- and the one thing the client must be told (a set-down notice) is an attribute on the Player.
+--
+-- The venue lives in the place file, so this wires what is there at run time (as SeatDress does): a Model tagged "BumperCar" with
+-- attribute Bay (1 to Config.BumperCars.Cars) holding a VehicleSeat "Seat" and a collider "Puck" (the PrimaryPart), and a part tagged
+-- "BumperBay" with the same Bay attribute: the post that carries the "Drive" prompt (made here if the venue has none). A car's home
+-- is where it stands when wired.
+--
+--   Drive prompt   a free bay's prompt seats the player in that bay's car; the prompt is off while the car is taken or returning
+--   Ownership      on sit the car is unanchored and the driver's client owns its physics; a parked car is anchored and the server's
+--   Getting out    Jump, the HUD, death, reset, leaving, or another service unseating the player: the player is put on the deck at
+--                  once, ParkDelay later the server takes the car, glides it home ghosted over ReturnSeconds and the prompt returns
+--   Server checks  a 5 Hz loop over taken cars (BumperRules.violation): outside the rink, too high, too fast or tipped is a strike
+--                  (the car is put back, the server owns it for StrikeHoldSeconds); three strikes in StrikeWindow set the driver down
+--                  with the notice "strikes". A car that moves under a stud in IdleSeconds sets its driver down with "idle".
+--   Avatars        cars do not collide with Players or Regulars; an avatar found standing over the rink is put on the deck
+--   Rebuild        a destroyed car is cloned from ServerStorage.BumperCarTemplate at its bay (the venue stores one)
+--
+-- Studio only: DevCommands "bumper" ("audit" as JSON, "drive" n) reads and drives this through BumperCarService.audit / dev.
+
+local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Shared = game.ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Rules = require(Shared.BumperRules)
+local Plan = require(Shared.BumperRinkPlan)
+
+local BumperCarService = {}
+
+local TEMPLATE_NAME = "BumperCarTemplate"
+local GLIDE_STEPS = 10 -- the home glide moves the car this many times (cheap: one ride ends about every few seconds)
+
+local started = false
+local bays = {} -- [index] = bay record (see newBay)
+local bayByCar = {} -- car Model -> bay index (a car wired once)
+local bayBySeat = {} -- VehicleSeat -> bay index
+local drivers = {} -- Player -> bay record, one car at a time
+local noticeToken = {} -- Player -> counter of the latest set-down notice
+local collisionReady = false
+local looping = false
+local globalConns = {} -- the tag and PlayerRemoving connections of start(), dropped by stop()
+
+local function settings()
+	return Config.BumperCars
+end
+
+local function newBay(index: number)
+	return {
+		index = index,
+		state = "free", -- Rules.bayState: "free", "taken" or "returning"
+		car = nil,
+		seat = nil,
+		puck = nil,
+		post = nil,
+		prompt = nil,
+		home = nil, -- the CFrame the car returns to
+		parent = nil, -- where a rebuilt car is parented
+		driver = nil,
+		humanoid = nil,
+		strikes = {},
+		idle = nil,
+		token = 0, -- bumped at every sit and every release: a delayed step that finds another token has been overtaken
+		hold = 0, -- bumped at every strike: the same idea for the server's short hold of a struck car
+		saved = nil, -- the ghosted glide's saved CanCollide and Transparency per part
+		conns = {}, -- connections of the current drive
+		postConns = {}, -- connections of the post's prompt
+		carConns = {}, -- connections of the car (seat, parts, destroying)
+		owner = nil, -- who owns the puck's physics (a Player), or nil for the server
+		lastStrike = nil, -- the latest strike's reason (BumperRules.violation), for the audit
+		pendingExit = nil, -- set by setDown so the exit is recorded as idle or strikes
+		lastExit = nil, -- why the last drive ended: "exit", "died", "reset", "left", "idle", "strikes" or "destroyed"
+		rides = 0,
+	}
+end
+
+local function bayAt(index: any)
+	local i = tonumber(index)
+	if not i or i ~= math.floor(i) or i < 1 or i > settings().Cars then
+		return nil
+	end
+	if not bays[i] then
+		bays[i] = newBay(i)
+	end
+	return bays[i]
+end
+
+local function disconnectAll(list)
+	for key, conn in list do
+		conn:Disconnect()
+		list[key] = nil
+	end
+end
+
+-- Collision: cars bump each other and the rail but never push an avatar or a regular. -----------------------------------------------
+local function setupCollision()
+	if collisionReady then
+		return
+	end
+	collisionReady = true
+	local group = settings().CollisionGroup
+	for _, name in { group, "Players", "Regulars" } do
+		pcall(function()
+			PhysicsService:RegisterCollisionGroup(name)
+		end)
+	end
+	local ok, err = pcall(function()
+		PhysicsService:CollisionGroupSetCollidable(group, group, true)
+		PhysicsService:CollisionGroupSetCollidable(group, "Players", false)
+		PhysicsService:CollisionGroupSetCollidable(group, "Regulars", false)
+	end)
+	if not ok then
+		warn("BumperCarService: collision groups: " .. tostring(err))
+	end
+end
+
+local function putInGroup(car: Instance)
+	local group = settings().CollisionGroup
+	for _, d in car:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = group
+		end
+	end
+end
+
+-- Small helpers over the engine ----------------------------------------------------------------------------------------------------------
+local function setOwner(bay, owner: Player?): boolean
+	local puck = bay.puck
+	if not puck or not puck.Parent then
+		return false
+	end
+	local ok = pcall(function()
+		puck:SetNetworkOwner(owner)
+	end)
+	if ok then
+		bay.owner = owner
+	end
+	return ok
+end
+
+local function humanoidOf(player: Player?)
+	local character = player and player.Character
+	return character and character:FindFirstChildOfClass("Humanoid"), character
+end
+
+local function rootOf(character: Model?)
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function putOnDeck(character: Model?, spot)
+	if character and character.Parent and spot then
+		character:PivotTo(CFrame.new(spot.x, spot.y, spot.z))
+	end
+end
+
+-- The Drive prompt is on only for a free, wired bay while the ride is switched on.
+local function refreshPrompt(bay)
+	local prompt = bay.prompt
+	if not prompt or not prompt.Parent then
+		return
+	end
+	local ready = bay.car ~= nil and bay.seat ~= nil and bay.puck ~= nil and bay.post ~= nil
+	prompt.Enabled = ready and Rules.promptOn(bay.state, settings().Enabled)
+end
+
+-- The notice a player gets when the server sets them down. It is an attribute (no remote) that clears itself.
+local function notify(player: Player, kind: string)
+	local cfg = settings()
+	local token = (noticeToken[player] or 0) + 1
+	noticeToken[player] = token
+	player:SetAttribute(cfg.NoticeAttribute, kind)
+	task.delay(cfg.NoticeSeconds, function()
+		if noticeToken[player] == token and player.Parent then
+			player:SetAttribute(cfg.NoticeAttribute, nil)
+		end
+	end)
+end
+
+-- Parking ---------------------------------------------------------------------------------------------------------------------------------
+local function ghost(bay)
+	local cfg = settings()
+	bay.saved = {}
+	for _, d in bay.car:GetDescendants() do
+		if d:IsA("BasePart") then
+			bay.saved[d] = { canCollide = d.CanCollide, transparency = d.Transparency }
+			d.CanCollide = false
+			if d.Transparency < cfg.GhostTransparency then
+				d.Transparency = cfg.GhostTransparency
+			end
+		end
+	end
+end
+
+local function unghost(bay)
+	for part, was in bay.saved or {} do
+		if part.Parent then
+			part.CanCollide = was.canCollide
+			part.Transparency = was.transparency
+		end
+	end
+	bay.saved = nil
+end
+
+local function stopMotion(bay)
+	if not bay.car then
+		return
+	end
+	for _, d in bay.car:GetDescendants() do
+		if d:IsA("LinearVelocity") then
+			d.VectorVelocity = Vector3.zero
+		elseif d:IsA("AngularVelocity") then
+			d.AngularVelocity = Vector3.zero
+		end
+	end
+end
+
+-- The car is home: anchored, upright, on its bay, solid again, and the prompt comes back.
+local function park(bay)
+	if not bay.car or not bay.puck then
+		return
+	end
+	unghost(bay)
+	bay.puck.Anchored = true -- an anchored part is the server's
+	bay.owner = nil
+	bay.puck.AssemblyLinearVelocity = Vector3.zero
+	bay.puck.AssemblyAngularVelocity = Vector3.zero
+	bay.car:PivotTo(bay.home)
+	bay.car:SetAttribute(settings().DriverAttribute, nil)
+	bay.strikes = {}
+	bay.idle = nil
+	bay.state = "free"
+	refreshPrompt(bay)
+end
+
+-- After the driver is out: wait ParkDelay, take the car, glide it home ghosted over ReturnSeconds, park. Every step checks the token, so
+-- a destroyed car, a restart or a new drive overtakes it. The whole thing takes ParkDelay + ReturnSeconds.
+local function scheduleHome(bay, token: number)
+	local cfg = settings()
+	task.delay(cfg.ParkDelay, function()
+		if bay.token ~= token or bay.state ~= "returning" or not bay.car then
+			return
+		end
+		stopMotion(bay)
+		setOwner(bay, nil)
+		bay.puck.Anchored = true
+		ghost(bay)
+		local start = bay.car:GetPivot()
+		for step = 1, GLIDE_STEPS - 1 do
+			task.delay(cfg.ReturnSeconds * step / GLIDE_STEPS, function()
+				if bay.token == token and bay.state == "returning" and bay.car then
+					local k = step / GLIDE_STEPS
+					bay.car:PivotTo(start:Lerp(bay.home, k * k * (3 - 2 * k)))
+				end
+			end)
+		end
+	end)
+	task.delay(cfg.ParkDelay + cfg.ReturnSeconds, function()
+		if bay.token == token and bay.state == "returning" then
+			park(bay)
+		end
+	end)
+end
+
+-- Getting out ---------------------------------------------------------------------------------------------------------------------------
+-- The drive is over, whatever the cause: the player is put on the bay's deck spot (unless they are dead, gone or being reset), the
+-- bay is "returning" and the car is on its way home. Safe to call twice.
+local function release(bay, reason: string)
+	if bay.state ~= "taken" then
+		return
+	end
+	local player, humanoid = bay.driver, bay.humanoid
+	bay.state = "returning"
+	bay.driver, bay.humanoid = nil, nil
+	bay.lastExit = bay.pendingExit or reason
+	bay.pendingExit = nil
+	bay.token += 1
+	disconnectAll(bay.conns)
+	if player then
+		drivers[player] = nil
+	end
+	if bay.car then
+		bay.car:SetAttribute(settings().DriverAttribute, nil)
+	end
+	if humanoid and humanoid.Parent and humanoid.Health > 0 and player and player.Parent then
+		if humanoid.SeatPart == bay.seat or humanoid.Sit then
+			humanoid.Sit = false
+		end
+		putOnDeck(humanoid.Parent, Rules.exitSpotFor(Plan, bay.index))
+	end
+	stopMotion(bay)
+	refreshPrompt(bay)
+	scheduleHome(bay, bay.token)
+end
+
+-- The server sets a driver down (idle, strikes): the notice first, then the seat is released and the normal exit does the rest.
+local function setDown(bay, kind: string)
+	local player, humanoid = bay.driver, bay.humanoid
+	if bay.state ~= "taken" or not player then
+		return
+	end
+	notify(player, kind)
+	bay.pendingExit = kind
+	if humanoid and humanoid.Parent then
+		humanoid.Sit = false -- the seat lets go on the next physics step, which fires the Occupant handler
+	else
+		release(bay, kind)
+	end
+end
+
+-- The bay's state read afresh (a closure that runs later must not trust what the type checker narrowed earlier).
+local function bayState(bay): string
+	return bay.state
+end
+
+-- Sitting -------------------------------------------------------------------------------------------------------------------------------
+local function onDrive(bay, player: Player)
+	local cfg = settings()
+	if not cfg.Enabled or bay.state ~= "free" or not bay.car or not bay.seat or not bay.seat.Parent or not bay.post or not bay.puck then
+		return false
+	end
+	if drivers[player] or bay.seat.Occupant ~= nil then
+		return false
+	end
+	local humanoid, character = humanoidOf(player)
+	local root = rootOf(character)
+	if not humanoid or not root or humanoid.Health <= 0 or humanoid.SeatPart ~= nil then
+		return false -- not alive, or already sitting somewhere (a game's seat, a couch)
+	end
+	-- The prompt only fires within its distance; this is the server's own look in case a stale event arrives late.
+	local reach = cfg.PromptDistance * 1.5 + 3
+	if (root.Position - bay.post.Position).Magnitude > reach then
+		return false
+	end
+
+	bay.state = "taken"
+	bay.driver, bay.humanoid = player, humanoid
+	bay.token += 1
+	bay.strikes, bay.idle = {}, nil
+	bay.rides += 1
+	drivers[player] = bay
+	refreshPrompt(bay)
+
+	bay.puck.Anchored = false
+	bay.seat:Sit(humanoid) -- the engine may seat on its next step, so the seat is checked SitCheckSeconds later, not now
+	local token = bay.token
+	if not setOwner(bay, player) then
+		-- Without the physics the driver could not steer: do not leave them in a dead car.
+		warn("BumperCarService: bay " .. bay.index .. " could not hand its car to " .. player.Name)
+		humanoid.Sit = false
+	end
+	bay.car:SetAttribute(cfg.DriverAttribute, player.UserId)
+	task.delay(cfg.SitCheckSeconds, function()
+		if bay.token == token and bayState(bay) == "taken" and bay.seat and bay.seat.Occupant ~= humanoid then
+			release(bay, "noseat") -- the seat never took the player: free the bay
+		end
+	end)
+	bay.conns.died = humanoid.Died:Connect(function()
+		if bay.token == token then
+			release(bay, "died")
+		end
+	end)
+	bay.conns.character = player.CharacterRemoving:Connect(function()
+		if bay.token == token then
+			release(bay, "reset")
+		end
+	end)
+	return true
+end
+
+-- Seat events: the driver getting out (Occupant nil) ends the drive; a stranger in a seat the ride did not give them is put out.
+local function onOccupant(bay)
+	local seat = bay.seat
+	if not seat then
+		return
+	end
+	local occupant = seat.Occupant
+	if occupant == nil then
+		if bay.state == "taken" then
+			release(bay, "exit")
+		end
+		return
+	end
+	if bay.state == "taken" and occupant == bay.humanoid then
+		return
+	end
+	-- Someone sat by another route (a touch, another script): the ride gives seats only through its own prompt.
+	occupant.Sit = false
+	local character = occupant.Parent
+	if character and character.Parent then
+		local root = rootOf(character)
+		local pos = root and root.Position
+		local spot = Rules.nearestExit(Plan, if pos then pos.X else 0, if pos then pos.Z else 0)
+		putOnDeck(character, spot)
+	end
+end
+
+-- The 5 Hz check -----------------------------------------------------------------------------------------------------------------------
+local function strike(bay, reason: string, reads, now: number)
+	local cfg = settings()
+	local history, tripped = Rules.addStrike(bay.strikes, now, cfg)
+	bay.strikes = history
+	bay.lastStrike = reason
+	if tripped then
+		setDown(bay, "strikes")
+		return
+	end
+	-- Put the car back at the nearest point inside, upright, still; the server owns it for a moment so the client cannot undo it.
+	local x, z = Rules.clampToRink(reads.x, reads.z, Plan.Inner, cfg.RinkInset * 2)
+	local look = bay.puck.CFrame.LookVector
+	local yaw = if look.X == look.X and look.Z == look.Z then math.atan2(-look.X, -look.Z) else 0
+	setOwner(bay, nil)
+	bay.car:PivotTo(CFrame.new(x, Plan.FloorY + bay.puck.Size.Y / 2, z) * CFrame.Angles(0, yaw, 0))
+	bay.puck.AssemblyLinearVelocity = Vector3.zero
+	bay.puck.AssemblyAngularVelocity = Vector3.zero
+	stopMotion(bay)
+	bay.hold += 1
+	local hold, token, driver = bay.hold, bay.token, bay.driver
+	task.delay(cfg.StrikeHoldSeconds, function()
+		if bay.hold == hold and bay.token == token and bay.state == "taken" and bay.driver == driver and driver and driver.Parent then
+			setOwner(bay, driver)
+		end
+	end)
+end
+
+local function checkCar(bay, now: number)
+	local puck = bay.puck
+	if not puck or not puck.Parent then
+		return
+	end
+	local cfg = settings()
+	local cf = puck.CFrame
+	local pos, vel = cf.Position, puck.AssemblyLinearVelocity
+	local reads = {
+		x = pos.X,
+		y = pos.Y,
+		z = pos.Z,
+		speed = math.sqrt(vel.X * vel.X + vel.Z * vel.Z),
+		upY = cf.UpVector.Y,
+	}
+	local reason = Rules.violation(reads, Plan.Inner, Plan.FloorY, cfg)
+	if reason then
+		strike(bay, reason, reads, now)
+		return
+	end
+	local idle, released = Rules.idleStep(bay.idle, reads.x, reads.z, now, cfg)
+	bay.idle = idle
+	if released then
+		setDown(bay, "idle")
+	end
+end
+
+-- An avatar that is not driving and stands over the rink (it got over the rail, or was dropped there) goes to the nearest deck spot.
+local function sweepAvatars()
+	for _, player in Players:GetPlayers() do
+		local humanoid, character = humanoidOf(player)
+		local root = rootOf(character)
+		if humanoid and root and not bayBySeat[humanoid.SeatPart] then
+			local p = root.Position
+			if Rules.avatarOnRink(p.X, p.Y, p.Z, Plan) then
+				putOnDeck(character, (Rules.nearestExit(Plan, p.X, p.Z)))
+			end
+		end
+	end
+end
+
+local function step()
+	local now = os.clock()
+	local any = false
+	for _, bay in bays do
+		if bay.car then
+			any = true
+			if bay.state == "taken" then
+				checkCar(bay, now)
+			end
+		end
+	end
+	if any then
+		sweepAvatars()
+	end
+end
+
+-- The 5 Hz loop runs only once a car is wired (a venue without the rink costs nothing).
+local function ensureLoop()
+	if looping or not started then
+		return
+	end
+	looping = true
+	task.spawn(function()
+		while started do
+			task.wait(1 / settings().TickHz)
+			if started then
+				local ok, err = pcall(step)
+				if not ok then
+					warn("BumperCarService: check loop: " .. tostring(err)) -- one bad read must not stop every later check
+				end
+			end
+		end
+		looping = false
+	end)
+end
+
+-- Wiring --------------------------------------------------------------------------------------------------------------------------------
+local function wirePost(post: Instance)
+	-- Only what stands in the world: a tagged template or a clone in storage is not a bay.
+	if not post:IsA("BasePart") or not post:IsDescendantOf(workspace) then
+		return
+	end
+	local bay = bayAt(post:GetAttribute("Bay"))
+	if not bay then
+		warn("BumperCarService: " .. post:GetFullName() .. " has no valid Bay attribute")
+		return
+	end
+	if bay.post == post then
+		return
+	end
+	local cfg = settings()
+	local prompt = post:FindFirstChild("DrivePrompt")
+	if not prompt or not prompt:IsA("ProximityPrompt") then
+		prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "DrivePrompt"
+		prompt.Parent = post
+	end
+	prompt.ActionText = "Drive"
+	prompt.ObjectText = "Bumper car"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = cfg.PromptDistance
+	prompt.RequiresLineOfSight = false
+	bay.post, bay.prompt = post, prompt
+	disconnectAll(bay.postConns)
+	table.insert(
+		bay.postConns,
+		prompt.Triggered:Connect(function(player)
+			onDrive(bay, player)
+		end)
+	)
+	refreshPrompt(bay)
+end
+
+local function wireCar(car: Instance)
+	if not car:IsA("Model") or not car:IsDescendantOf(workspace) or bayByCar[car] then
+		return
+	end
+	local bay = bayAt(car:GetAttribute("Bay"))
+	if not bay then
+		warn("BumperCarService: " .. car:GetFullName() .. " has no valid Bay attribute")
+		return
+	end
+	local seat = car:FindFirstChild("Seat")
+	local puck = car:FindFirstChild("Puck")
+	if not seat or not seat:IsA("VehicleSeat") or not puck or not puck:IsA("BasePart") then
+		warn("BumperCarService: " .. car:GetFullName() .. ' needs a VehicleSeat "Seat" and a part "Puck"')
+		return
+	end
+	if bay.car and bay.car.Parent then
+		warn("BumperCarService: bay " .. bay.index .. " already has a car; ignoring " .. car:GetFullName())
+		return
+	end
+	bayByCar[car] = bay.index
+	bayBySeat[seat] = bay.index
+	bay.car, bay.seat, bay.puck = car, seat, puck
+	bay.parent = car.Parent
+	if not bay.home then
+		bay.home = car:GetPivot()
+	end
+	pcall(function()
+		car.PrimaryPart = puck
+	end)
+	seat.CanTouch = false -- sitting on touch would seat anyone who brushed the car; the prompt is the only way in
+	bay.state = "free"
+	bay.driver, bay.humanoid = nil, nil
+	puck.Anchored = true
+	car:SetAttribute(settings().DriverAttribute, nil)
+	putInGroup(car)
+	disconnectAll(bay.carConns)
+	table.insert(
+		bay.carConns,
+		car.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") then
+				d.CollisionGroup = settings().CollisionGroup
+			end
+		end)
+	)
+	table.insert(
+		bay.carConns,
+		seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+			onOccupant(bay)
+		end)
+	)
+	table.insert(
+		bay.carConns,
+		car.Destroying:Connect(function()
+			BumperCarService._carGone(bay, car, seat)
+		end)
+	)
+	refreshPrompt(bay)
+	ensureLoop()
+end
+
+-- A car that is destroyed (a script, a void fall) frees its driver and is rebuilt at its bay from the template.
+function BumperCarService._carGone(bay, car, seat)
+	bayByCar[car] = nil
+	bayBySeat[seat] = nil
+	local wasTaken = bay.state == "taken"
+	if wasTaken then
+		bay.car = nil -- nothing to glide home
+		release(bay, "destroyed")
+	end
+	bay.car, bay.seat, bay.puck = nil, nil, nil
+	bay.state = "free"
+	bay.token += 1
+	bay.saved = nil
+	disconnectAll(bay.conns)
+	disconnectAll(bay.carConns)
+	refreshPrompt(bay)
+	task.defer(function()
+		if not started or bay.car then
+			return
+		end
+		local template = ServerStorage:FindFirstChild(TEMPLATE_NAME)
+		if not template or not bay.home then
+			warn(("BumperCarService: bay %d lost its car and there is no %s to rebuild it"):format(bay.index, TEMPLATE_NAME))
+			return
+		end
+		local fresh = template:Clone()
+		fresh.Name = car.Name
+		fresh:SetAttribute("Bay", bay.index)
+		fresh:PivotTo(bay.home)
+		fresh.Parent = if bay.parent and bay.parent.Parent then bay.parent else workspace
+		pcall(function()
+			CollectionService:AddTag(fresh, settings().CarTag)
+		end)
+		wireCar(fresh) -- a no-op if the tag signal already did
+	end)
+end
+
+-- Public ------------------------------------------------------------------------------------------------------------------------------------
+function BumperCarService.start()
+	if started then
+		return
+	end
+	started = true
+	local cfg = settings()
+	setupCollision()
+
+	for _, post in CollectionService:GetTagged(cfg.BayTag) do
+		wirePost(post)
+	end
+	for _, car in CollectionService:GetTagged(cfg.CarTag) do
+		wireCar(car)
+	end
+	table.insert(globalConns, CollectionService:GetInstanceAddedSignal(cfg.BayTag):Connect(wirePost))
+	table.insert(globalConns, CollectionService:GetInstanceAddedSignal(cfg.CarTag):Connect(wireCar))
+	table.insert(
+		globalConns,
+		Players.PlayerRemoving:Connect(function(player)
+			local bay = drivers[player]
+			if bay then
+				release(bay, "left")
+			end
+			noticeToken[player] = nil
+		end)
+	)
+end
+
+-- Stops the loop (tests, a hot reload); wired cars keep their state.
+function BumperCarService.stop()
+	started = false
+	for key, conn in globalConns do
+		conn:Disconnect()
+		globalConns[key] = nil
+	end
+end
+
+-- The current state of every bay and the problems found, as plain data (DevCommands encodes it as JSON for the rehearsal).
+function BumperCarService.audit()
+	local cfg = settings()
+	local problems = {}
+	local function problem(text: string)
+		table.insert(problems, text)
+	end
+	local rows = {}
+	local wiredCars = 0
+	for index = 1, cfg.Cars do
+		local bay = bays[index]
+		local row = { index = index, wired = bay ~= nil and bay.car ~= nil }
+		if bay and bay.car then
+			wiredCars += 1
+			row.state = bay.state
+			row.hasPost = bay.post ~= nil
+			row.promptEnabled = bay.prompt ~= nil and bay.prompt.Enabled
+			row.anchored = bay.puck.Anchored
+			row.driver = bay.driver and bay.driver.Name or nil
+			row.owner = if bay.owner then bay.owner.Name else "server"
+			row.group = bay.puck.CollisionGroup
+			row.rides = bay.rides
+			row.lastExit = bay.lastExit
+			row.lastStrike = bay.lastStrike
+			if not bay.post or not bay.prompt then
+				problem(("bay %d has no post or Drive prompt"):format(index))
+			end
+			if row.group ~= cfg.CollisionGroup then
+				problem(("car %d is in collision group %s, not %s"):format(index, tostring(row.group), cfg.CollisionGroup))
+			end
+			local shouldPrompt = Rules.promptOn(bay.state, cfg.Enabled)
+			if bay.prompt and bay.prompt.Enabled ~= shouldPrompt then
+				problem(("bay %d prompt is %s while the bay is %s"):format(index, tostring(bay.prompt.Enabled), bay.state))
+			end
+			if bay.state == "free" then
+				if not bay.puck.Anchored then
+					problem(("parked car %d is not anchored"):format(index))
+				end
+				if bay.home and (bay.puck.Position - bay.home.Position).Magnitude > 0.5 then
+					problem(("parked car %d is not at its bay"):format(index))
+				end
+			end
+		else
+			problem(("bay %d has no car"):format(index))
+		end
+		table.insert(rows, row)
+	end
+	return {
+		enabled = cfg.Enabled,
+		cars = wiredCars,
+		expected = cfg.Cars,
+		bays = rows,
+		problems = problems,
+		ok = #problems == 0,
+	}
+end
+
+-- Studio shortcuts: "drive" seats the player through the same handler the prompt calls (the interaction audit); "bay" reads one bay.
+function BumperCarService.dev(action: string, player: Player?, index: any)
+	if action == "drive" then
+		local bay = bayAt(index)
+		if not bay or not player then
+			return false
+		end
+		return onDrive(bay, player)
+	end
+	return nil
+end
+
+return BumperCarService

@@ -1,0 +1,230 @@
+--!nonstrict
+-- The pure rules of the bumper cars (src/shared/BumperRules.luau, card bumper-cars R-0044): input to motion (AC2), real bumping
+-- (AC4), bounds and strikes (AC6), the idle release (AC8), the spark cap (AC9), the bay state (AC1, AC7) and the exit spots (AC3).
+
+return function(t)
+	t.tag("bumper")
+
+	local Rules = t.load("src/shared/BumperRules.luau")
+	local Plan = t.load("src/shared/BumperRinkPlan.luau")
+	local cfg = t.load("src/shared/Config.luau").BumperCars
+	local rect = Plan.Inner
+
+	-- Config sanity ---------------------------------------------------------------------------------------------------------------
+	t.check("the ride is on by default", cfg.Enabled == true)
+	t.equal("six cars, one bay each", cfg.Cars, #Plan.Bays)
+	t.check("a legitimate bump (MaxBumpSpeed) never reads as a speed strike", cfg.MaxBumpSpeed <= cfg.MaxSpeed * cfg.SpeedSlack)
+	t.check("the speeds are ordered: reverse under forward under the bump cap", cfg.ReverseSpeed < cfg.MaxSpeed and cfg.MaxSpeed < cfg.MaxBumpSpeed)
+	t.check("the exit key is X, never Space (it jumps) or Escape (it opens the Roblox menu)", cfg.ExitKey == "X")
+
+	-- Input to motion (AC2) --------------------------------------------------------------------------------------------------------
+	local full = Rules.driveTarget(1, 1, cfg)
+	t.equal("full throttle is MaxSpeed", full.speed, cfg.MaxSpeed)
+	t.equal("full steer to the right is TurnRate, clockwise from above (negative yaw)", full.turn, -cfg.TurnRate)
+	t.equal("full steer to the left is the other way", Rules.driveTarget(0, -1, cfg).turn, cfg.TurnRate)
+	t.equal("full reverse is ReverseSpeed", Rules.driveTarget(-1, 0, cfg).speed, -cfg.ReverseSpeed)
+	t.equal("no input is a stop", Rules.driveTarget(0, 0, cfg).speed, 0)
+	t.near("half throttle is half speed", Rules.driveTarget(0.5, 0, cfg).speed, cfg.MaxSpeed / 2, 1e-9)
+	t.equal("a car can spin on the spot: steer with no throttle still turns", Rules.driveTarget(0, 1, cfg).turn, -cfg.TurnRate)
+	t.equal("throttle past 1 is clamped", Rules.driveTarget(5, 0, cfg).speed, cfg.MaxSpeed)
+	t.equal("steer past 1 is clamped", Rules.driveTarget(0, -9, cfg).turn, cfg.TurnRate)
+	for _, bad in { 0 / 0, math.huge, -math.huge, "up", {}, true } do
+		local target = Rules.driveTarget(bad, bad, cfg)
+		t.check("input " .. tostring(bad) .. " reads as no input", target.speed == 0 and target.turn == 0)
+	end
+
+	-- The 80%-in-1.5-s rule: from rest, at full throttle, stepping 60 times a second.
+	local speed, seconds = 0, 0
+	while speed < 0.8 * cfg.MaxSpeed and seconds < 10 do
+		speed = Rules.approach(speed, cfg.MaxSpeed, cfg.Accel, 1 / 60)
+		seconds += 1 / 60
+	end
+	t.check(("a car reaches 80%% of MaxSpeed within 1.5 s (took %.2f s)"):format(seconds), seconds <= 1.5)
+	t.equal("approach never overshoots upwards", Rules.approach(19.9, 20, 30, 1), 20)
+	t.equal("approach never overshoots downwards", Rules.approach(0.1, 0, 30, 1), 0)
+	t.equal("approach slows towards a reverse target", Rules.approach(0, -10, 30, 0.1), -3)
+
+	-- Bounds (AC5, AC6) ------------------------------------------------------------------------------------------------------------
+	t.check("the centre is inside", Rules.inRink(-70, -152, rect, cfg.RinkInset))
+	t.check("a point on the rail is outside once inset", not Rules.inRink(rect.minX + 1, -152, rect, cfg.RinkInset))
+	t.check("the same point is inside without the inset", Rules.inRink(rect.minX + 1, -152, rect))
+	t.check("past the rail is outside", not Rules.inRink(-200, -152, rect))
+	t.check("NaN is outside", not Rules.inRink(0 / 0, -152, rect))
+	t.check("infinity is outside", not Rules.inRink(-70, math.huge, rect))
+	local cx, cz = Rules.clampToRink(-300, 500, rect, cfg.RinkInset)
+	t.equal("clamp: x to the inset west edge", cx, rect.minX + cfg.RinkInset)
+	t.equal("clamp: z to the inset south edge", cz, rect.maxZ - cfg.RinkInset)
+	t.check("a clamped point is always inside", Rules.inRink(cx, cz, rect, cfg.RinkInset))
+	local nx, nz = Rules.clampToRink(0 / 0, math.huge, rect, cfg.RinkInset)
+	t.check("a non-finite point clamps to somewhere inside", Rules.inRink(nx, nz, rect, cfg.RinkInset))
+	t.check("a point already inside is not moved", select(1, Rules.clampToRink(-70, -152, rect, cfg.RinkInset)) == -70)
+
+	-- Avatars on the rink are moved to the deck (AC5).
+	t.check("an avatar over the rink floor is on the rink", Rules.avatarOnRink(-70, 3.5, -150, Plan))
+	t.check("an avatar on the rail's top is on the rink", Rules.avatarOnRink(-93, 6.5, -152, Plan))
+	t.check("an avatar on the deck is not", not Rules.avatarOnRink(-70, 3.5, -126, Plan))
+	t.check("an avatar in the walkway west of the rail is not", not Rules.avatarOnRink(-100, 3.5, -152, Plan))
+	t.check("an avatar on the far side of the Sky atrium is not", not Rules.avatarOnRink(-45, 3.5, -152, Plan))
+	t.check("NaN is not on the rink (the server handles it elsewhere)", not Rules.avatarOnRink(0 / 0, 3.5, -150, Plan))
+
+	-- Violations and strikes (AC6) ---------------------------------------------------------------------------------------------------
+	local ok = { x = -70, y = 0.8, z = -152, speed = 12, upY = 1 }
+	t.equal("a car driving normally has no violation", Rules.violation(ok, rect, Plan.FloorY, cfg), nil)
+	t.equal(
+		"a car at the bump cap has none either",
+		Rules.violation({ x = -70, y = 0.8, z = -152, speed = cfg.MaxBumpSpeed, upY = 1 }, rect, Plan.FloorY, cfg),
+		nil
+	)
+	t.equal("outside the inset bounds", Rules.violation({ x = -91.9, y = 0.8, z = -152, speed = 5, upY = 1 }, rect, Plan.FloorY, cfg), "outside")
+	t.equal("above floor + 3", Rules.violation({ x = -70, y = Plan.FloorY + 3.5, z = -152, speed = 5, upY = 1 }, rect, Plan.FloorY, cfg), "height")
+	t.equal("exactly floor + 3 is fine", Rules.violation({ x = -70, y = Plan.FloorY + 3, z = -152, speed = 5, upY = 1 }, rect, Plan.FloorY, cfg), nil)
+	t.equal(
+		"faster than MaxSpeed x SpeedSlack",
+		Rules.violation({ x = -70, y = 0.8, z = -152, speed = cfg.MaxSpeed * cfg.SpeedSlack + 1, upY = 1 }, rect, Plan.FloorY, cfg),
+		"speed"
+	)
+	t.equal("tipped over", Rules.violation({ x = -70, y = 0.8, z = -152, speed = 5, upY = 0.79 }, rect, Plan.FloorY, cfg), "tipped")
+	t.equal("just upright enough", Rules.violation({ x = -70, y = 0.8, z = -152, speed = 5, upY = 0.8 }, rect, Plan.FloorY, cfg), nil)
+	t.equal("NaN anywhere is invalid", Rules.violation({ x = 0 / 0, y = 0.8, z = -152, speed = 5, upY = 1 }, rect, Plan.FloorY, cfg), "invalid")
+	t.equal("a missing field is invalid", Rules.violation({ x = -70, y = 0.8, z = -152, speed = 5 }, rect, Plan.FloorY, cfg), "invalid")
+
+	local history, tripped = Rules.addStrike(nil, 100, cfg)
+	t.check("one strike does not set the driver down", #history == 1 and not tripped)
+	history, tripped = Rules.addStrike(history, 105, cfg)
+	t.check("two strikes do not either", #history == 2 and not tripped)
+	history, tripped = Rules.addStrike(history, 110, cfg)
+	t.check("three strikes in 20 s do", #history == 3 and tripped)
+	local old = { 100, 105 }
+	local kept, trippedLate = Rules.addStrike(old, 100 + cfg.StrikeWindow, cfg)
+	t.check("a strike older than StrikeWindow no longer counts", #kept == 2 and not trippedLate)
+	t.equal("addStrike leaves its input alone", #old, 2)
+	t.equal("strikesIn counts the window", Rules.strikesIn({ 90, 95, 105 }, 110, cfg), 2)
+	t.equal("strikesIn of nothing is 0", Rules.strikesIn(nil, 110, cfg), 0)
+
+	-- Bumping (AC4) ------------------------------------------------------------------------------------------------------------------
+	-- Head-on: car A drives +x at 10 and car B -x at 10. A's normal (from B towards A) is -x, B's is +x.
+	local a = Rules.bounce(10, 0, -1, 0, cfg, 1)
+	local b = Rules.bounce(-10, 0, 1, 0, cfg, -1)
+	t.check("head-on: both cars bounce", a.bounced and b.bounced)
+	t.check("head-on: car A's velocity along the normal reverses (it now moves away)", a.vx < 0)
+	t.check("head-on: car B's velocity along the normal reverses", b.vx > 0)
+	t.near("head-on: the bounce is symmetric", a.vx, -b.vx, 1e-9)
+	t.near("head-on at 10: reflected, plus the kick", a.vx, -(10 + cfg.BumpKick), 1e-9)
+	t.check("head-on at 10: every car stays at or under MaxBumpSpeed", math.abs(a.vx) <= cfg.MaxBumpSpeed and math.abs(b.vx) <= cfg.MaxBumpSpeed)
+	t.near("the closing speed is the approach speed", a.closing, 10, 1e-9)
+	t.equal("the wobble is BumpSpin over BumpSpinSeconds, signed by the side", a.spin, cfg.BumpSpin / cfg.BumpSpinSeconds)
+	t.equal("...and the other way for the other side", b.spin, -cfg.BumpSpin / cfg.BumpSpinSeconds)
+	t.equal("the wobble lasts BumpSpinSeconds", a.spinSeconds, cfg.BumpSpinSeconds)
+
+	-- Along the normal the result is exactly the mirrored speed plus the kick (before the cap).
+	local slow = Rules.bounce(5, 0, -1, 0, cfg)
+	t.near("a nudge at 5 comes back at 5 + the kick", -slow.vx, 5 + cfg.BumpKick, 1e-9)
+	local fast = Rules.bounce(25, 0, -1, 0, cfg)
+	t.near("a hit at 25 is capped at MaxBumpSpeed", -fast.vx, cfg.MaxBumpSpeed, 1e-9)
+	local glancing = Rules.bounce(10, 10, -1, 0, cfg)
+	t.check("a glancing hit keeps its sideways speed and reverses only the part along the normal", glancing.vz == 10 and glancing.vx < 0)
+	local sep = Rules.bounce(-6, 0, -1, 0, cfg)
+	t.check("a car already moving away is not bounced again", not sep.bounced and sep.vx == -6 and sep.spin == 0)
+	local still = Rules.bounce(0, 0, -1, 0, cfg)
+	t.check("a car at rest is not bounced (the other car's own bounce pushes it)", not still.bounced)
+	local zeroNormal = Rules.bounce(10, 0, 0, 0, cfg)
+	t.check("a zero normal changes nothing", not zeroNormal.bounced and zeroNormal.vx == 10)
+	local nan = Rules.bounce(0 / 0, 0, -1, 0, cfg)
+	t.check("a NaN velocity bounces nothing and returns a finite velocity", not nan.bounced and nan.vx == 0 and nan.vz == 0)
+	local unnormal = Rules.bounce(10, 0, -5, 0, cfg)
+	t.near("the normal is normalised (a long normal changes nothing)", unnormal.vx, a.vx, 1e-9)
+
+	t.equal("clampSpeed leaves a slow car alone", select(1, Rules.clampSpeed(3, 4, 10)), 3)
+	local cvx, cvz = Rules.clampSpeed(30, 40, 10)
+	t.near("clampSpeed scales a fast car to the cap", math.sqrt(cvx * cvx + cvz * cvz), 10, 1e-9)
+	t.near("...keeping its direction", cvx / cvz, 30 / 40, 1e-9)
+	local zx, zz = Rules.clampSpeed(0 / 0, 1, 10)
+	t.check("clampSpeed of NaN is a stop", zx == 0 and zz == 0)
+
+	-- Property: whatever the velocity and normal, a bounce stays finite and under the cap, and a closing car always ends up moving away.
+	t.forSeeds("random bounces keep every car finite, capped and moving away", 40, function(_, rng)
+		for _ = 1, 200 do
+			local vx, vz = rng:NextNumber(-40, 40), rng:NextNumber(-40, 40)
+			local angle = rng:NextNumber(0, 2 * math.pi)
+			local nxx, nzz = math.cos(angle), math.sin(angle)
+			local r = Rules.bounce(vx, vz, nxx, nzz, cfg, rng:NextNumber(-1, 1))
+			local speedAfter = math.sqrt(r.vx * r.vx + r.vz * r.vz)
+			t.check("a bounce stays finite", r.vx == r.vx and r.vz == r.vz and speedAfter < math.huge)
+			t.check("a bounce is capped at MaxBumpSpeed", speedAfter <= cfg.MaxBumpSpeed + 1e-6)
+			if r.bounced then
+				t.check("a bounced car moves away from the contact", r.vx * nxx + r.vz * nzz > -1e-6)
+			end
+		end
+	end)
+
+	-- Cooldown, volume and the spark cap (AC9) --------------------------------------------------------------------------------------
+	t.check("a pair that never touched may bump", Rules.cooldownReady(nil, 5, cfg))
+	t.check("a pair that bumped 0.1 s ago may not", not Rules.cooldownReady(4.9, 5, cfg))
+	t.check("a pair that bumped BumpCooldown ago may", Rules.cooldownReady(0, cfg.BumpCooldown, cfg))
+	t.check("the volume is never silent", Rules.bumpVolume(0, cfg) > 0.1)
+	t.equal("the volume is full at MaxBumpSpeed", Rules.bumpVolume(cfg.MaxBumpSpeed, cfg), 1)
+	t.equal("the volume never goes above 1", Rules.bumpVolume(1000, cfg), 1)
+	t.check("a harder hit is louder", Rules.bumpVolume(20, cfg) > Rules.bumpVolume(5, cfg))
+	t.check("a NaN closing speed is the quiet thud", Rules.bumpVolume(0 / 0, cfg) == Rules.bumpVolume(0, cfg))
+
+	local times, allowed = {}, nil
+	local fired = 0
+	for i = 0, 99 do
+		allowed, times = Rules.sparkGate(times, i * 0.01, cfg) -- 100 bursts asked in one second
+		if allowed then
+			fired += 1
+		end
+	end
+	t.equal("at most SparkMaxPerSecond bursts in one second", fired, cfg.SparkMaxPerSecond)
+	allowed, times = Rules.sparkGate(times, 1.5, cfg)
+	t.check("a second later bursts are allowed again", allowed)
+	t.check("the kept list holds only the last second", #times == 1)
+
+	-- The idle release (AC8) ---------------------------------------------------------------------------------------------------------
+	local idle, released = Rules.idleStep(nil, -70, -152, 0, cfg)
+	t.check("a car just taken starts the clock", not released and idle.since == 0)
+	idle, released = Rules.idleStep(idle, -70.2, -152.1, cfg.IdleSeconds - 1, cfg)
+	t.check("not released before IdleSeconds", not released)
+	idle, released = Rules.idleStep(idle, -70.2, -152.1, cfg.IdleSeconds, cfg)
+	t.check("released once it has not moved a stud in IdleSeconds", released)
+	local moving, movedRelease = Rules.idleStep({ x = -70, z = -152, since = 0 }, -65, -152, cfg.IdleSeconds + 5, cfg)
+	t.check("a car that moved a stud restarts the clock instead", not movedRelease and moving.since == cfg.IdleSeconds + 5 and moving.x == -65)
+	local crawl = { x = 0, z = 0, since = 0 }
+	local crawlRelease
+	for i = 1, 100 do
+		crawl, crawlRelease = Rules.idleStep(crawl, i * 0.5, 0, i, cfg) -- half a stud a second keeps resetting the anchor every 2 s
+	end
+	t.check("a car that keeps creeping is never idle", not crawlRelease)
+	local bad, badRelease = Rules.idleStep({ x = 0, z = 0, since = 0 }, 0 / 0, 0, 1000, cfg)
+	t.check("a non-finite position restarts the clock, never releases", not badRelease and bad.since == 1000)
+
+	-- Bays (AC1, AC7) ----------------------------------------------------------------------------------------------------------------------
+	t.equal("an empty parked bay is free", Rules.bayState(false, false), "free")
+	t.equal("a bay with a driver is taken", Rules.bayState(true, false), "taken")
+	t.equal("a car on its way home is returning, even with nobody in it", Rules.bayState(false, true), "returning")
+	t.equal("returning wins over occupied", Rules.bayState(true, true), "returning")
+	t.check("the prompt is on for a free bay", Rules.promptOn("free", true))
+	t.check("the prompt is off while taken", not Rules.promptOn("taken", true))
+	t.check("the prompt is off while returning", not Rules.promptOn("returning", true))
+	t.check("the prompt is off when the ride is switched off", not Rules.promptOn("free", false))
+
+	-- Exit spots (AC3) --------------------------------------------------------------------------------------------------------------------
+	for i, bay in Plan.Bays do
+		local spot = Rules.exitSpotFor(Plan, i)
+		t.check(
+			"bay " .. i .. " exit is on the deck",
+			spot.x >= Plan.Deck.minX and spot.x <= Plan.Deck.maxX and spot.z >= Plan.Deck.minZ and spot.z <= Plan.Deck.maxZ
+		)
+		t.check("bay " .. i .. " exit is outside the rail, never on the rink", not Rules.avatarOnRink(spot.x, spot.y, spot.z, Plan))
+		t.equal("bay " .. i .. " exit is the plan's", spot.x, bay.exit.x)
+	end
+	t.equal("an unknown bay falls back to a real one", Rules.exitSpotFor(Plan, 99).x, Plan.Bays[#Plan.Bays].exit.x)
+	t.equal("a NaN bay falls back to the first", Rules.exitSpotFor(Plan, 0 / 0).x, Plan.Bays[1].exit.x)
+	local copy = Rules.exitSpotFor(Plan, 1)
+	copy.x = 1e9
+	t.check("exitSpotFor returns a copy", Plan.Bays[1].exit.x ~= 1e9)
+	local near, nearBay = Rules.nearestExit(Plan, -51, -150)
+	t.equal("an avatar found at the east end is put at the east bay's spot", nearBay, 6)
+	t.equal("...on the deck", near.z, Plan.Bays[6].exit.z)
+	t.equal("nearestExit of a NaN point still answers", select(2, Rules.nearestExit(Plan, 0 / 0, 0 / 0)) ~= nil, true)
+end

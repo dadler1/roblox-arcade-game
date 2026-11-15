@@ -12,7 +12,8 @@
 --  * Signals run handlers immediately (see signal.luau).
 --  * AncestryChanged fires for the instance and its descendants, but not Changed on children.
 --  * Clone copies properties, attributes, tags and children but no connections; it ignores
---    Archivable.
+--    Archivable. A property that refers to an Instance (PrimaryPart) keeps pointing at the same
+--    Instance, or at its copy when that Instance is inside the cloned tree.
 --  * Tags live in the CollectionService fake (when one is attached); instances do not report
 --    "added to the data model" to tag signals, only AddTag does.
 --  * Destroyed instances keep readable properties, and reparenting them raises like the engine.
@@ -36,6 +37,7 @@ local PARENTS = {
 	Part = "BasePart",
 	MeshPart = "BasePart",
 	Seat = "BasePart",
+	VehicleSeat = "BasePart",
 	SpawnLocation = "BasePart",
 	WedgePart = "BasePart",
 	BasePart = "PVInstance",
@@ -485,7 +487,8 @@ function Instances.new(scheduler)
 		local cst = states[copy]
 		cst.name = st.name
 		for k, v in st.props do
-			cst.props[k] = clonePlain(v)
+			-- An Instance-valued property (PrimaryPart, an ObjectValue's Value) is a reference, never a copy.
+			cst.props[k] = if states[v] ~= nil then v else clonePlain(v)
 		end
 		for k, v in st.attrs do
 			cst.attrs[k] = v
@@ -499,6 +502,19 @@ function Instances.new(scheduler)
 			local c = child:Clone()
 			states[c].parent = nil
 			setParent(c, copy)
+		end
+		-- Like the engine, a reference to something inside the cloned tree points at its copy (a vehicle's PrimaryPart is the new body).
+		local map = { [self] = copy }
+		local originals, copies = self:GetDescendants(), copy:GetDescendants()
+		for i, original in originals do
+			map[original] = copies[i]
+		end
+		for _, node in map do
+			for k, v in states[node].props do
+				if type(v) == "table" and map[v] ~= nil then
+					states[node].props[k] = map[v]
+				end
+			end
 		end
 		return copy
 	end
@@ -624,6 +640,10 @@ function Instances.new(scheduler)
 				if root and root.CFrame then
 					return root.CFrame
 				end
+				local primary = st.props.PrimaryPart
+				if primary and primary.CFrame then
+					return primary.CFrame
+				end
 				return roblox.CFrame.new()
 			end,
 			PivotTo = function(self, cf)
@@ -633,6 +653,12 @@ function Instances.new(scheduler)
 				if root then
 					root.CFrame = cf
 					root.Position = cf.Position
+				end
+				-- A model with a PrimaryPart (a vehicle) moves that part; the other parts are not simulated.
+				local primary = st.props.PrimaryPart
+				if primary then
+					primary.CFrame = cf
+					primary.Position = cf.Position
 				end
 			end,
 			MoveTo = function(self, position)
@@ -653,6 +679,9 @@ function Instances.new(scheduler)
 			CanTouch = true,
 			CanCollide = true,
 			Transparency = 0,
+			CollisionGroup = "Default",
+			AssemblyLinearVelocity = roblox.Vector3.zero,
+			AssemblyAngularVelocity = roblox.Vector3.zero,
 		},
 		methods = {
 			GetPivot = function(self)
@@ -661,6 +690,20 @@ function Instances.new(scheduler)
 			PivotTo = function(self, cf)
 				self.CFrame = cf
 				self.Position = cf.Position
+			end,
+			-- Network ownership is only recorded (NetworkOwner: a Player, or nil for the server). Like the engine, an anchored part
+			-- cannot be given an owner: the call raises.
+			SetNetworkOwner = function(self, player)
+				if self.Anchored then
+					error("Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts.", 2)
+				end
+				self.NetworkOwner = player
+			end,
+			GetNetworkOwner = function(self)
+				return self.NetworkOwner
+			end,
+			SetNetworkOwnershipAuto = function(self)
+				self.NetworkOwner = nil
 			end,
 		},
 	})
