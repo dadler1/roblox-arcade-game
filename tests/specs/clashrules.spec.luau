@@ -77,7 +77,7 @@ return function(t)
 		t.equal("PerksLive false until the signed policy section", C.Perk.PerksLive, false)
 		t.equal("the perk never scores", C.Perk.ScoresOutcome, false)
 		t.equal("the perk is compared on the raw score", C.Perk.DisplayCompare, "raw")
-		t.equal("the set bonus counts on the battle cap", C.SetBonusCountsOnBattleCap, true)
+		t.equal("no switch can take the set bonus off the battle cap", C.SetBonusCountsOnBattleCap, nil)
 	end)
 
 	t.test("meter: a triangle wave from the left end, constant speed", function()

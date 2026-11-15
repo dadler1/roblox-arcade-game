@@ -1500,7 +1500,6 @@ Config.AuraClash = {
 		[3] = { "Sharp" },
 	},
 	SetBonus = 0.25, -- share of a casual battle's base aura added for a worn complete set (passive ledger, after the repeat factor)
-	SetBonusCountsOnBattleCap = true, -- the bonus is charged to the battle daily cap in exact milli-aura
 	-- The perfect-window perk. Presentation only (Daniel, D1 = A, 2026-11-12): it changes what is celebrated as Perfect, never a result.
 	Perk = {
 		PerksLive = false, -- true only after docs/review-policy-aura.md has a signed "Timing Clash perk" section
