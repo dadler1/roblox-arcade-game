@@ -161,6 +161,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("Score %d · %d snacks caught · stunned %d×"):format(result.score, result.caught, result.stuns),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -174,6 +176,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -195,6 +199,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 					detail = ("Time %s · %d crashes · %d boosts"):format(timeText(1), result.crashes[1], result.boosts[1]),
 					tickets = pay.tickets,
 					note = pay.note,
+					done = pay.done,
+					half = pay.half,
 				}
 			end
 		else
@@ -247,6 +253,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("Tokens %d/%d/%d/%d = %d · time bonus %d · score %d"):format(c[1], c[2], c[3], c[4], result.points, result.bonus, result.score),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -260,6 +268,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("You ate %d fruit."):format(result.fruit),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end

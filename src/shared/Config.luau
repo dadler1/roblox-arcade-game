@@ -574,6 +574,7 @@ Config.Mastery = {
 	DailyXpFactor = 0.25,
 	MaxXp = 100000000, -- a saved track above this is a damaged save
 	MaxTitleId = 40, -- longest title id a client may send or a save may hold
+	MaxTrackIdLength = 24,
 	MaxSavedTracks = 24, -- tracks kept from a save, known or not: a newer build's track (Fizz Float) survives an older server
 }
 

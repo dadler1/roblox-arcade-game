@@ -14,6 +14,7 @@ local AuraChip = require(script.Parent.AuraChip)
 local AuraTags = require(script.Parent.AuraTags)
 local Boards = require(script.Parent.Boards)
 local Doors = require(script.Parent.Doors)
+local Progress = require(script.Parent.Progress)
 local Results = require(script.Parent.Results)
 local WaitingPanel = require(script.Parent.WaitingPanel)
 local FirstHint = require(script.Parent.FirstHint)
@@ -158,6 +159,8 @@ local waitingPanel: Frame? = nil -- the seat or waiting panel, while it is up: i
 local heldCount: number? = nil -- the counter's value while a payout is still flying in
 local lastGain = { delta = 0, at = -math.huge } -- the last time the counter went up, and by how much
 Doors.start(hud)
+local progressGui: ScreenGui = UI.make("ScreenGui", { Name = "Progress", ResetOnSpawn = false, Parent = playerGui })
+Progress.start(hud, progressGui) -- the earned-today bar under the ticket readout, its card and the Mastery window
 Doors.add("spin", { name = "SpinButton", icon = "door_spin", onClick = Menus.openWheels })
 Doors.add("style", { name = "CustomizeButton", icon = "door_style", onClick = Menus.openCustomize })
 Doors.add("emotes", { name = "EmotesButton", icon = "door_emotes", onClick = Menus.openEmotes })
@@ -191,6 +194,9 @@ local hudAppliers = {
 	chip = function(on: boolean)
 		AuraChip.setVisible(on)
 	end,
+	pool = function(on: boolean)
+		Progress.setBarVisible(on)
+	end,
 }
 for _, element in HudStepAside.Elements do
 	assert(hudAppliers[element], "HUD element " .. element .. " has no applier in Main.client")
@@ -218,6 +224,9 @@ local function setHudVisible(visible: boolean)
 	hudShown = visible
 	applyHud()
 	Quests.setHudVisible(visible and not resultsOpen) -- Quests and the gift close their panels when the HUD hides
+	if not visible then
+		Progress.close() -- the earned-today card and the Mastery window close with it
+	end
 end
 
 -- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
@@ -452,6 +461,9 @@ end, toastGui)
 -- One panel at a time: opening one closes the others, and while any is open the tournament banner (and on a phone the
 -- ticket counter and the touch controls) step aside instead of lying over it.
 Modal.watch("menus", "Menus", Menus.close)
+Modal.watch("progress", "Progress", Progress.close, function(panel)
+	return panel.Name == "EarnedTodayCard" or panel.Name == "MasteryWindow"
+end)
 Modal.watch("quests", "Quests", Quests.closePanel, function(panel)
 	return panel.Name == "QuestPanel"
 end)

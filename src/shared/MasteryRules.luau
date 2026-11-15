@@ -52,10 +52,30 @@ function MasteryRules.sanitize(state: any): State
 	end
 	if type(state.xp) == "table" then
 		local kept = 0
-		for id, value in state.xp do
+		-- The games this build knows come first, so a crowd of odd keys can never push a real track out of the kept set.
+		local order = {}
+		for id in state.xp do
+			table.insert(order, id)
+		end
+		table.sort(order, function(a, b)
+			local ka, kb = type(a) == "string" and isTrack[a] == true, type(b) == "string" and isTrack[b] == true
+			if ka ~= kb then
+				return ka
+			end
+			return tostring(a) < tostring(b)
+		end)
+		for _, id in order do
+			local value = state.xp[id]
 			-- A track this build does not know (a newer build's game) is kept as saved, so an older server never deletes its XP; it
 			-- shows nowhere and earns nothing here. Odd keys and too many are dropped.
-			if type(id) == "string" and id:match("^[%w_]+$") and #id <= 24 and isFinite(value) and value > 0 and kept < Config.Mastery.MaxSavedTracks then
+			if
+				type(id) == "string"
+				and id:match("^[%w_]+$")
+				and #id <= Config.Mastery.MaxTrackIdLength
+				and isFinite(value)
+				and value > 0
+				and kept < Config.Mastery.MaxSavedTracks
+			then
 				out.xp[id] = math.min(math.floor(value), Config.Mastery.MaxXp)
 				kept += 1
 			end

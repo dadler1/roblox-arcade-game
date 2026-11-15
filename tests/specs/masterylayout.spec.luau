@@ -24,6 +24,15 @@ return function(t)
 			t.check(label .. ": the pane stack fits the body", Layout.paneNeeds() <= w.bodyH + 20)
 		end
 	end
+	-- Copy: short, kid-friendly, none of the banned words (the same list as the earned-today surfaces).
+	local Pool = t.load("src/shared/PoolLayout.luau")
+	for key, text in Layout.Copy do
+		local lowered = " " .. text:lower():gsub("[^%a']", " ") .. " "
+		for _, word in Pool.Banned do
+			t.check(("the Mastery copy %s (%q) never says %q"):format(key, text, word), lowered:find(" " .. word .. " ", 1, true) == nil)
+		end
+		t.check(("the Mastery copy %s is 8 words or fewer"):format(key), select(2, text:gsub("%S+", "")) <= 8)
+	end
 	local phone = Layout.window(V2.new(750, 323))
 	t.equal("phone landscape shows 4 rail rows (the rail scrolls)", phone.visibleRows, 4)
 	t.equal("a level over 99 reads 99+ on a narrow card", Layout.levelText(120, true), "99+")

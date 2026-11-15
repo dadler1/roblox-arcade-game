@@ -119,3 +119,54 @@ See Major 1. `stateOf` (`DataService.get` and `sanitize`) cannot throw. `grant.g
 | Forfeit-win XP, co-op bonus, podium in small races | criteria missing | same, AC1 | Daniel decision, then L2 rows |
 | Trail milestone grant through inventory | needs the P4 Catalog trail items | same, P3/P4 | spec: a trail is granted once at 25/60/120, not sold, not on the wheel |
 | Move counters in the prestige list | P4 | same, AC5 | mastery.spec prestige-list row |
+
+## Re-review of 10beb0d (re-review pass 1 of 2, for both P2 and P3)
+Lane: Economy + UI · Risk: high · Trends brief: current (review again by 2026-12-31). No trend changed what I checked: the brief's remote-validation and no-PII rows held, because no remote, analytics event or paid path changed.
+
+**Verdict**: ready. Every Major from the P2 re-review (3bf1df1) and the P3 review is fixed in code. I found no new Blocker or Major. There are 3 new Minors. The P2 release step is still an open documentation item.
+
+**Checks**: `bash scripts/check.sh --summary` gave 139,540 checks over 151 spec files, 0 failed, "All checks passed". This ran on the working tree, which also holds other sessions' uncommitted P4 edits (Main.client, Results, Progress, PoolLayout and others). `lune run tests/run mastery` gave 1,291 checks, 0 failed. `lune run tests/run payout` gave 123, 0 failed.
+
+Skills: the Skill tool is not available in this session. I ran the risk checks by hand. Quality lessons: none of the visual rows apply. The P4 layout files in this commit were skipped as asked, and nothing in them breaks the suite. Design-review lens: not run, because the commit makes no visible change in scope.
+
+| Previous finding | Status | file:line |
+| --- | --- | --- |
+| P2 Major: `mergeLegacy` returned early on a pool from another day | **fixed**. A stale pool is reset to `{today, 0, {}}`, as `takePooled` would reset it, and then merged. The spec rows "a pool from another day starts today's from the old servers' payments" and "and is today's" pass. | src/server/PayoutRules.luau:168-171; tests/specs/payout.spec.luau:278-281 |
+| P2 Minor: `sealLegacy` kept the old window start | **fixed** (narrowed as far as code can go). `rec.t = now` on every seal, and the spec row "a sealed record's window runs from now" passes. | src/server/PayoutRules.luau:157; tests/specs/payout.spec.luau:263 |
+| P2 Minor: the ProfileSchema comment said the fields are "No longer written" | **fixed** | src/server/ProfileSchema.luau:30-32 |
+| P2 Minor: the "Migrate to latest update" release step for P2 is not written | **not fixed**. docs/launch-checklist.md:256 is still the generic row, and the pack does not mention "Migrate". This is a docs and `Needs Human` item, not code. | docs/launch-checklist.md:256 |
+| P3 Major: a Mastery fault could freeze a station | **fixed**. All of `onMatch` (`stateOf`, the opponent count, `grant` and `send`) now runs inside one pcall, and StationService also calls it through `pcall`, setting `msg.xp = nil` on failure. The new L2 row (a profile whose `mastery` throws on read) checks that both players get results and both seats clear, and it passes. | src/server/MasteryService.luau:68-92; src/server/StationService.luau:344-351; tests/scenarios/mastery.scenario.luau:86-103 |
+| P3 Major: XP for unknown tracks was deleted on load | **fixed**. `sanitize` now keeps any key that matches `^[%w_]+$`, is 24 characters or fewer and has a finite value above 0, up to `MaxSavedTracks = 24` entries, each capped at `MaxXp`. The spec and L2 rows changed to match. | src/shared/MasteryRules.luau:54-62; tests/specs/mastery.spec.luau:155-164 |
+| P3 Minor: the Racers podium went to every finisher in a 2- or 3-player race | **fixed**. `place <= min(3, count - 1)` means 2 players give the bonus to 1st only, 3 players to the top 2 and 4 players to the top 3. A nil `count` short-circuits on `(result.count or 1) > 1`. | src/server/StationService.luau:343 |
+| P3 Minor: the title-id length 40 was written inline twice | **fixed**. Both places now use `Config.Mastery.MaxTitleId`. | src/server/MasteryService.luau:128; src/server/ProfileSchema.luau:215 |
+| P3 Minors: abuse rate, BrickBuddies bonus, a throttled `MasteryRequest` dropped silently | not touched (outside this fix; still outstanding items) | n/a |
+
+**Points checked as asked**
+- **Can the stale-pool reset only lower or equal what the new build pays?** Yes. With a stale pool, `takePooled` would start the day at `{today, 0, {}}` anyway (PayoutRules.luau `takePooled`, the day check). The merge then only raises `games[g]` and `earned` from records whose window began today (UTC). Each record is clamped to its `Share`, and the total is clamped to `Daily`. A record that today's mirror wrote is at most the pool's own full-rate use, since the mirror is capped at the share and the taper starts only after the share is used. With no record from today the pool is left empty, so pay is unchanged. A saved day in the future (clock skew) is reset to today, which is exactly what `takePooled` does.
+- **Does the seal now under-pay the new build after midnight?** No. A seal at 23:00 on day D stamps `t` = D, and `mergeLegacy` on D+1 ignores it because its window did not begin today. Only old servers stay blocked for longer. The remaining residual is the b69ccc1 mirror (`takeCapped`, a rolling window): on D+1 it records 0 into a window that was sealed on D, so if the pool is not spent on D+1, an old server still running when that window expires could pay what the mirror missed. That window is now at most from the seal time to midnight. It is the release-step residual already logged.
+- **Can unknown-track keys bloat a save, break serialisation or reach the client?** No, on all three counts.
+  - Size: at most 24 keys of 24 `[%w_]` characters, each with an integer of 1e8 or less. That is under 1 KB, and the keys are JSON-safe.
+  - Who writes them: no remote writes `xp`, and `grant` refuses an unknown track (MasteryRules.luau:167), which the spec checks.
+  - What reads them: `view`, `titles` and `totalLevels` iterate `Config.Mastery.Tracks` or `isTrack` only (MasteryRules.luau:117, :267, :314), so unknown keys never reach `MasteryState`. `canShow` goes through `titles`, so a title such as `"Bogus:10"` cannot be shown either.
+- **pcall coverage in StationService:** `onMatch` is now covered twice. Only `MasteryService.resultLine(line)` (StationService.luau:351) runs outside the pcall. It reads `grant.gained`, which `MasteryRules.grant` always sets to a number (MasteryRules.luau:188), so it cannot throw today. `BoardService.record` at :333 was outside the pcall before this change and is not part of this finding.
+
+**New findings**
+
+| Severity | file:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- |
+| Minor | src/shared/MasteryRules.luau:58 | The cut-off at `MaxSavedTracks` follows `pairs` order, and known tracks are not kept first. The key-length limit `24` is written inline, which breaks the rule that tunables go in `Config`. | A save with more than 24 valid-looking keys can lose a real track's XP, chosen by table order. That save would have to be damaged, or come from a future build with more than 24 tracks (10 today). It cannot happen through any remote. | Keep the `isTrack` keys first, then unknown keys up to the limit, and move `24` to `Config.Mastery.MaxTrackId`. |
+| Minor | src/server/PayoutRules.luau:162 | The header comment still says "On load, when the saved pool is today's", but the function now handles every saved day. | A later editor puts the early return back to match the comment, and the P2 Major returns. | Say: "On load: a saved pool from another day starts today's empty; then takes from the old records...". |
+| Minor | tests/scenarios/tickets.scenario.luau:394 | The repaired-pool assertion dropped `day == 0` and checks nothing in its place. There is still no L2 row for the order "old server paid today, saved pool from yesterday", only the L1 spec row. | A ProfileSchema change that skips `mergeLegacy` for a pool from another day would still pass L2. | Assert `loaded.day == utcDay(now)`. Add an L2 row: seed a pool from yesterday plus legacy records stamped today with their shares, join, and check that a run pays only the taper. |
+
+**Risk checks run**: value safety (merge and seal only lower what the new build pays or block old servers; no ticket path changed), persistence (unknown-track keys are bounded, serialisable and inert; old saves still load, and the L2 rows pass), remotes (unchanged; `MasteryTitle` now uses the Config bound) and receipts (not touched).
+
+**Outstanding items**
+
+| Item | Why not closed | Pack path | Check that closes it |
+| --- | --- | --- | --- |
+| P2 release step "Migrate to latest update" | Docs and human only | docs/cards/progression-without-a-wall.md; docs/launch-checklist.md | A pack ship note plus a checklist row naming R-0048 P2; a `Needs Human` card |
+| L2 row for a stale pool plus old-server payments today | Only L1 covers it | same | The tickets.scenario row above |
+| Known tracks first in `sanitize`, and the key length in Config | New Minor | same | A mastery.spec row with 30 keys, where the known tracks survive |
+| P3 Minors not addressed (abuse rate, BrickBuddies bonus, silent throttle) | Outside this fix | same | Economy-analyst note; AC1 change; P4 client keeps the last state |
+
+Pass 1 of at most 2 for 10beb0d. No Blocker or Major is open.

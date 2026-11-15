@@ -90,6 +90,22 @@ function PoolLayout.bar(size: Vector2): any
 	}
 end
 
+-- The results card's Mastery line from the server's `xp` ({ gained, level, levelUp, toNext, halved, ceiling }), or nil when the finish
+-- earned none: "+15 XP · Level 3 · 80 to go", and "+15 XP · Level 4!" on a level up. It is shown after the pool is spent too, so a
+-- finish never ends on "+0" (AC4). No loss words.
+function PoolLayout.xpLine(xp: any): string?
+	if type(xp) ~= "table" or not isFinite(xp.gained) or xp.gained <= 0 or not isFinite(xp.level) then
+		return nil
+	end
+	if xp.levelUp then
+		return ("+%d XP \u{B7} Level %d!"):format(xp.gained, xp.level)
+	end
+	if isFinite(xp.toNext) then
+		return ("+%d XP \u{B7} Level %d \u{B7} %d to go"):format(xp.gained, xp.level, xp.toNext)
+	end
+	return ("+%d XP \u{B7} Level %d"):format(xp.gained, xp.level)
+end
+
 -- The card's game tiles: one per cabinet with whether its next ticket pays full or half rate (a game that has used its share is half).
 function PoolLayout.tiles(games: { [string]: number }?): { { game: string, name: string, half: boolean } }
 	local out = {}

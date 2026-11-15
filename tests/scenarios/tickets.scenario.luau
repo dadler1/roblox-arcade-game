@@ -391,7 +391,10 @@ return function(t)
 		})
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local loaded = Game.profile(w, ann).arcadePool
-		w:expect("the saved pool is repaired on load", loaded.earned == 0 and type(loaded.games) == "table")
+		w:expect(
+			"the saved pool is repaired on load and is today's",
+			loaded.earned == 0 and type(loaded.games) == "table" and loaded.day == math.floor(w.scheduler:unixNow() / 86400)
+		)
 		-- Damage set in memory: NaN fields (the store would refuse to save them), a non-table, a bad games table.
 		local damage = {
 			function()

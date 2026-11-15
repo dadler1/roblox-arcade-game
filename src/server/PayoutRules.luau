@@ -159,7 +159,7 @@ function PayoutRules.sealLegacy(profile: any, now: number, cfg: any?)
 	end
 end
 
--- On load, when the saved pool is today's: takes from the old per-game records anything an older server paid today (a window that
+-- On load: a saved pool from another day first starts today's empty, then takes from the old per-game records anything an older server paid today (a window that
 -- began today, UTC) that the pool does not show, so a rolling update or a rollback cannot hand out a second pool. Only ever raises.
 function PayoutRules.mergeLegacy(pool: Pool, profile: any, now: number, cfg: any?)
 	local cfgPool = cfg or Config.Payouts.ArcadePool

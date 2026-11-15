@@ -158,6 +158,13 @@ return function(t)
 			Rules.sanitize({ xp = { ["bad key"] = 5, [string.rep("x", 30)] = 5 } }).xp["bad key"] == nil
 				and next(Rules.sanitize({ xp = { [string.rep("x", 30)] = 5 } }).xp) == nil
 		)
+		do
+			local crowd = { Snake = 10 }
+			for i = 1, 40 do
+				crowd["Aaa" .. i] = 5 -- sorts before "Snake"
+			end
+			t.equal("a real track is kept even among a crowd of odd keys", Rules.sanitize({ xp = crowd }).xp.Snake, 10)
+		end
 		t.check(
 			"an unknown track is not a track here",
 			not Rules.IsTrack.Bogus and Rules.grant(Rules.new(), DAY, "Bogus", { outcome = "done", seconds = 60 }) == nil

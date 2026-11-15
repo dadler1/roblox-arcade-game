@@ -16,6 +16,7 @@ local Config = require(Shared.Config)
 local GameCopy = require(Shared.GameCopy)
 local GameLayout = require(Shared.GameLayout)
 local Net = require(Shared.Net)
+local PoolLayout = require(Shared.PoolLayout)
 local GameStage = require(script.Parent.GameStage)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -45,9 +46,13 @@ function Results.show(opts: { [string]: any }): Frame
 	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
 	local bestLine = BestScores.bestLine(msg.best)
 	local note = GameCopy.shortNote(msg.note)
+	-- The Mastery line goes under the note, so a finish after the pool is spent still shows what it earned (R-0048 AC4).
+	local xpLine = PoolLayout.xpLine(msg.xp)
+	local noteText = if note and xpLine then note .. "\n" .. xpLine else note or xpLine
+	local spentToday = msg.done == true and msg.tickets <= 0 -- never a "+0": the stub says Done
 	local layout = GameLayout.results(stageParts.safe, {
 		gain = msg.tickets,
-		noteLines = if note then 1 else 0,
+		noteLines = (if note then 1 else 0) + (if xpLine then 1 else 0),
 		best = bestLine ~= nil,
 		replay = msg.replay == true,
 		header = true, -- the window family's title row: the lime tab with the game's name and the red X
@@ -173,6 +178,13 @@ function Results.show(opts: { [string]: any }): Frame
 
 	-- The count rolls up on the stub, the meter lights a dash at a time, then the tickets fly.
 	task.spawn(function()
+		if spentToday then
+			local value = stub.frame:FindFirstChild("Value")
+			if value then
+				value.Text = PoolLayout.Copy.doneStub
+			end
+			return
+		end
 		local steps = if UI.reducedMotion() then 1 else math.min(msg.tickets, 20)
 		for k = 1, steps do
 			if steps > 1 then
@@ -229,11 +241,11 @@ function Results.show(opts: { [string]: any }): Frame
 			TweenService:Create(bestPop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end
 	end
-	if note and by.Note then
+	if noteText and by.Note then
 		label(
 			"Note",
 			by.Note,
-			{ Text = note, TextColor3 = C.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 16, MinTextSize = Config.UIKit.MinText }
+			{ Text = noteText, TextColor3 = C.Muted, Font = UI.BodyFont, TextWrapped = true, MaxTextSize = 16, MinTextSize = Config.UIKit.MinText }
 		)
 	end
 

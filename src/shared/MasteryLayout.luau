@@ -19,6 +19,20 @@ MasteryLayout.Chip = 44 -- a title chip's height (it is a button)
 MasteryLayout.TrackW = 6 -- the rail's scroll track, drawn so the scroll is visible
 MasteryLayout.TitleBody = 52 -- WindowLayout.BodyTop: where the body starts under the title row
 
+-- Every string the Mastery window prints besides game names, level numbers and the title texts (fixed developer text from
+-- MasteryRules.titleName and AuraTitles). A spec scans them for the banned words and the length.
+MasteryLayout.Copy = {
+	title = "Mastery",
+	trophies = "Trophies",
+	aura = "Aura",
+	total = "Total",
+	level = "Level",
+	noTitle = "No title",
+	empty = "Finish a game to earn XP",
+	xp = "XP",
+	starter = "Aura Rookie",
+}
+
 -- The rail's entries in order: "Trophies", every game of Config.Mastery.Tracks, then "Aura".
 function MasteryLayout.rail(): { string }
 	local out = { "Trophies" }

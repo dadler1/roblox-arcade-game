@@ -5,11 +5,11 @@
 -- HUD element is added to the list and the spec fails until Main applies it.
 --
 -- Elements: "counter" the ticket readout, "plus" the shop plus beside it, "doors" the whole Doors group (Style, Emotes, Battle,
--- Help, Gift, Goals, Spin!), "chip" the Aura chip under the readout.
+-- Help, Gift, Goals, Spin!), "chip" the Aura chip under the readout, "pool" the earned-today bar between them (R-0048 P4).
 
 local HudStepAside = {}
 
-HudStepAside.Elements = { "counter", "plus", "doors", "chip" }
+HudStepAside.Elements = { "counter", "plus", "doors", "chip", "pool" }
 
 -- A window whose short side is under this is a phone: the engine's touch controls sit where a panel goes and step aside too.
 HudStepAside.PhoneShortSide = 600
@@ -20,7 +20,7 @@ HudStepAside.PhoneShortSide = 600
 --   panelOpen: a menu or panel is open (Modal.isOpen),
 --   seatPanelUp: the seat or waiting panel is up,
 --   shopOffered: the shop plus exists for this player }.
--- Returns { counter, plus, doors, chip } = whether each shows.
+-- Returns { counter, plus, doors, chip, pool } = whether each shows.
 function HudStepAside.visibility(state: { [string]: any }): { [string]: boolean }
 	local quiet = state.hudShown and not state.resultsOpen -- nothing but the world is on screen
 	local free = not state.panelOpen
@@ -29,6 +29,7 @@ function HudStepAside.visibility(state: { [string]: any }): { [string]: boolean 
 		plus = free and quiet and state.shopOffered == true,
 		doors = free and quiet and not state.seatPanelUp,
 		chip = free and quiet,
+		pool = free and quiet, -- under a results card the counter stays for the tickets to land; the bar waits with the doors
 	}
 end
 

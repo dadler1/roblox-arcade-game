@@ -253,7 +253,7 @@ Benchmark source: GameAnalytics Roblox report page, Aug 2025 to Jul 2026, 500+ g
 | Lever | What it does | Source |
 |---|---|---|
 | Revert the place to an earlier published version | Creator Hub, Experience, Places, the place's menu, **Version History** | `scripts/studio/README.md` (H) |
-| Shut down all servers / publish with "Migrate to latest update" | Gets players onto the new build; needed when the save format changes | `docs/design.md` Tech |
+| Shut down all servers / publish with "Migrate to latest update" | Gets players onto the new build; needed when the save format changes, **and for the R-0048 P2 arcade pool**: while an older and a newer server share a save an account can still earn up to 90 more tickets in a day (the code seals and mirrors the old caps but cannot reach an old server that keeps running past UTC midnight); roll back only with a full shutdown | `docs/design.md` Tech, `docs/reviews/progression-p2-economy.md` |
 | Venue backup (JSON in `backups/`, `.rbxm` and `.rbxl` filed by Daniel) | Rebuilds `Workspace.Venue` if the world is damaged | README |
 | `ShopService` closed gate and `PolicyService` restriction | Sells no packs, or hides Robux products per player | Repo (H) |
 | Turn a developer product off sale in the dashboard | Stops purchases without a publish. I did not read this page; check it | L |

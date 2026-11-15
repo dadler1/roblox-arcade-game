@@ -86,6 +86,21 @@ return function(t)
 	end
 	t.equal("the phone landscape card is 3 columns", Layout.card(V2.new(750, 323)).columns, 3)
 
+	-- The results line ---------------------------------------------------------------------------------------------------------
+	t.equal("a finish shows XP, level and how far to the next", Layout.xpLine({ gained = 15, level = 3, toNext = 80 }), "+15 XP \u{B7} Level 3 \u{B7} 80 to go")
+	t.equal("a level up shows the new level", Layout.xpLine({ gained = 15, level = 4, levelUp = true, toNext = 200 }), "+15 XP \u{B7} Level 4!")
+	t.equal("no XP, no line (a finish is never '+0')", Layout.xpLine({ gained = 0, level = 1 }), nil)
+	t.equal("no table, no line", Layout.xpLine(nil), nil)
+	t.equal("a bad number, no line", Layout.xpLine({ gained = 0 / 0, level = 1 }), nil)
+	t.check("the line never says +0", (Layout.xpLine({ gained = 1, level = 0, toNext = 99 }) or ""):find("+0", 1, true) == nil)
+	do
+		local line = Layout.xpLine({ gained = 99, level = 120, toNext = 600 }) or ""
+		local lowered = " " .. line:lower():gsub("[^%a']", " ") .. " "
+		for _, word in Layout.Banned do
+			t.check(("the XP line never says %q"):format(word), lowered:find(" " .. word .. " ", 1, true) == nil)
+		end
+	end
+
 	-- Copy ---------------------------------------------------------------------------------------------------------------------
 	for key, text in Layout.Copy do
 		local lower = text:lower()
