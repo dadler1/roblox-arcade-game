@@ -345,27 +345,26 @@ end
 local function socket(parent: Instance, name: string, reached: boolean, words: string)
 	local frame = UI.make("Frame", {
 		Name = name,
-		Size = UDim2.fromOffset(MasteryLayout.Socket, MasteryLayout.Socket),
+		Size = UDim2.fromOffset(MasteryLayout.SocketW, MasteryLayout.Socket),
 		BackgroundColor3 = if reached then C.Accent else C.PanelLight,
 		Parent = parent,
 	}, { UI.corner(12), UI.stroke(C.Outline, 2) })
+	-- The medal (a star when reached, a padlock when not) on the left and the level it stands for on the right, inside the socket.
+	local icon = UI.icon(if reached then "star" else "padlock", 24)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 8, 0.5, 0)
 	if reached then
-		local star = UI.icon("star", 26)
-		star.AnchorPoint = Vector2.new(0.5, 0.5)
-		star.Position = UDim2.fromScale(0.5, 0.5)
-		UI.tintIcon(star, C.OnAccent)
-		star.Parent = frame
-	else
-		local lock = UI.icon("padlock", 24)
-		lock.AnchorPoint = Vector2.new(0.5, 0.5)
-		lock.Position = UDim2.fromScale(0.5, 0.5)
-		lock.Parent = frame
+		UI.tintIcon(icon, C.OnAccent)
 	end
-	text(
-		parent,
-		name .. "Words",
-		{ Text = words, Size = UDim2.fromOffset(MasteryLayout.Socket, 18), MaxTextSize = 16, MinTextSize = Config.UIKit.MinText, TextColor3 = C.Muted }
-	)
+	icon.Parent = frame
+	text(frame, "Words", {
+		Text = words,
+		Position = UDim2.new(0, 34, 0, 0),
+		Size = UDim2.new(1, -38, 1, 0),
+		MaxTextSize = 20,
+		MinTextSize = Config.UIKit.MinText,
+		TextColor3 = if reached then C.OnAccent else C.Muted,
+	})
 	return frame
 end
 
@@ -376,9 +375,10 @@ end
 -- A title chip: tapping it shows that title in the list (a tick on the shown one); a locked one is dim with a padlock.
 local function titleChip(parent: Instance, order: number, id: string, words: string, earned: boolean, shown: boolean)
 	local chip = UI.chunkyButton(parent, {
-		role = if shown then "primary" else "secondary",
+		role = "secondary", -- one coral primary per surface: the selected rail row. The shown title carries a tick instead.
 		text = words,
-		size = UDim2.fromOffset(190, MasteryLayout.Chip),
+		icon = if shown then "check" else nil,
+		size = UDim2.new(0.5, -MasteryLayout.Gap / 2, 0, MasteryLayout.Chip),
 		maxTextSize = 20,
 		onClick = function()
 			if earned then
@@ -388,6 +388,7 @@ local function titleChip(parent: Instance, order: number, id: string, words: str
 		end,
 	})
 	chip.LayoutOrder = order
+	chip.TextWrapped = true -- "Mountain Racers Master" takes two lines rather than clipping
 	chip.Name = "Title_" .. id
 	if not earned then
 		UI.setButtonState(chip, "disabled")
@@ -396,11 +397,22 @@ local function titleChip(parent: Instance, order: number, id: string, words: str
 end
 
 local function renderPane()
-	if not masteryParts or not masteryView then
+	if not masteryParts then
 		return
 	end
 	local pane = masteryParts.pane
 	clear(pane)
+	if not masteryView then
+		-- Until the server answers: the pane says so instead of standing empty.
+		text(pane, "Loading", {
+			Text = MCOPY.loading,
+			Size = UDim2.new(1, 0, 0, MasteryLayout.PlateH),
+			MaxTextSize = 20,
+			MinTextSize = Config.UIKit.MinText,
+			TextColor3 = C.Muted,
+		})
+		return
+	end
 	local v = masteryView
 	local function row(order: number, height: number): Frame
 		local f = UI.make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1, Parent = pane })
@@ -431,7 +443,7 @@ local function renderPane()
 		if next > 0 then
 			bigBar(head, 2, v.total / next, ("%d / %d"):format(v.total, next)).Size = UDim2.new(1, -196, 0, MasteryLayout.BarH)
 		end
-		local trails = row(2, MasteryLayout.Socket + 20)
+		local trails = row(2, MasteryLayout.Socket)
 		for _, at in Config.Mastery.Trails do
 			socket(trails, "Trail" .. at, v.total >= at, tostring(at))
 		end
@@ -495,7 +507,7 @@ local function renderPane()
 		TextColor3 = C.Accent,
 	})
 	bigBar(pane, 2, entry.fraction, if entry.xp == 0 then MCOPY.empty else ("%d / %d %s"):format(entry.into, entry.cost, MCOPY.xp))
-	local sockets = row(3, MasteryLayout.Socket + 20)
+	local sockets = row(3, MasteryLayout.Socket)
 	for _, at in Config.Mastery.Badges do
 		socket(sockets, "Badge" .. at, entry.level >= at, tostring(at))
 	end
@@ -518,7 +530,7 @@ local function renderRail()
 		local button = UI.chunkyButton(rail, {
 			role = if isSelected then "primary" else "secondary",
 			text = nameOf(entry),
-			size = UDim2.new(1, -MasteryLayout.TrackW - 4, 0, MasteryLayout.RowH),
+			size = if masteryParts.narrow then UDim2.fromOffset(132, MasteryLayout.RowH) else UDim2.new(1, -MasteryLayout.TrackW - 4, 0, MasteryLayout.RowH),
 			maxTextSize = 20,
 			onClick = function()
 				selected = entry
@@ -540,28 +552,35 @@ function Progress.openMastery()
 	local panel, body, title = UI.window(gui, "MasteryWindow", Vector2.new(layout.w, layout.h), { color = UI.windowColor("Mastery"), onClose = closeMastery })
 	title.Text = MCOPY.title
 	mastery = panel
+	local narrow = layout.mode == "narrow"
+	-- Wide: the rail is a column at the left. Narrow (a phone upright): a strip of rows across the top, the pane under it.
 	local rail = UI.make("ScrollingFrame", {
 		Name = "Rail",
-		Size = UDim2.new(0, layout.railW, 1, 0),
+		Size = if narrow then UDim2.new(1, 0, 0, layout.railH) else UDim2.new(0, layout.railW, 1, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = MasteryLayout.TrackW,
 		ScrollBarImageColor3 = C.Accent,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = if narrow then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
 		Parent = body,
 	})
-	UI.make("UIListLayout", { Padding = UDim.new(0, MasteryLayout.Gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
+	UI.make("UIListLayout", {
+		FillDirection = if narrow then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
+		Padding = UDim.new(0, MasteryLayout.Gap),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = rail,
+	})
 	local pane = UI.make("Frame", {
 		Name = "Pane",
-		Position = UDim2.fromOffset(layout.railW + MasteryLayout.Margin, 0),
-		Size = UDim2.new(1, -(layout.railW + MasteryLayout.Margin), 1, 0),
+		Position = if narrow then UDim2.fromOffset(0, layout.railH + MasteryLayout.Gap) else UDim2.fromOffset(layout.railW + MasteryLayout.Margin, 0),
+		Size = if narrow then UDim2.new(1, 0, 1, -(layout.railH + MasteryLayout.Gap)) else UDim2.new(1, -(layout.railW + MasteryLayout.Margin), 1, 0),
 		BackgroundTransparency = 1,
 		Parent = body,
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, MasteryLayout.Gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = pane })
-	masteryParts = { rail = rail, pane = pane }
+	masteryParts = { rail = rail, pane = pane, narrow = narrow }
 	panel.Destroying:Connect(function()
 		if mastery == panel then
 			mastery = nil

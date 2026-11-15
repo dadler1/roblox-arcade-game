@@ -31,7 +31,7 @@ PoolLayout.Copy = {
 	mastery = "Mastery",
 	footnote = "Games still earn Mastery XP",
 	half = "Half",
-	doneStub = "Done today",
+	doneStub = "Done",
 }
 
 -- Words that never appear in the copy above or in the results lines (the brief's banned list; a spec asserts it).

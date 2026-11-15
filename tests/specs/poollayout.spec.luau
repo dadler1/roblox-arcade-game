@@ -101,6 +101,22 @@ return function(t)
 		end
 	end
 
+	-- The results card with a Mastery line: some variant of the fallback in client/Results always fits (note + line, line alone, no best).
+	do
+		local GameLayout = t.load("src/shared/GameLayout.luau")
+		for _, dev in { { "phone landscape", V2.new(750, 323) }, { "phone portrait", V2.new(401, 720) }, { "tablet", V2.new(1375, 974) } } do
+			local function lay(noteLines, best)
+				return GameLayout.results(
+					{ w = dev[2].X, h = dev[2].Y },
+					{ gain = 12, noteLines = noteLines, best = best, replay = true, header = true, scale = 1 }
+				)
+			end
+			local fits = lay(2, true).fits or lay(1, true).fits or lay(1, false).fits
+			t.check(dev[1] .. ": a results card with a Mastery line fits in one of the three variants", fits)
+			t.check(dev[1] .. ": the last variant (the line alone, no best) always fits", lay(1, false).fits)
+		end
+	end
+
 	-- Copy ---------------------------------------------------------------------------------------------------------------------
 	for key, text in Layout.Copy do
 		local lower = text:lower()

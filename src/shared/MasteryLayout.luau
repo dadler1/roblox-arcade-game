@@ -13,11 +13,14 @@ MasteryLayout.Gap = 8 -- between rows, tiles, sockets
 MasteryLayout.Margin = 12 -- round the body
 MasteryLayout.RailW = 176
 MasteryLayout.BarH = 28 -- the XP bar
-MasteryLayout.PlateH = 62 -- the header with the level plate
-MasteryLayout.Socket = 44 -- a medal socket (a square, never under the tap size)
-MasteryLayout.Chip = 44 -- a title chip's height (it is a button)
+MasteryLayout.PlateH = 44 -- the header row with the game name and level
+MasteryLayout.Socket = 44 -- a medal socket's height (a tap-size square; the level number sits beside the medal inside it)
+MasteryLayout.SocketW = 60 -- a socket's width: the medal icon and the level number
+MasteryLayout.Chip = 44 -- a title chip's height (it is a button; a long name wraps to two lines)
 MasteryLayout.TrackW = 6 -- the rail's scroll track, drawn so the scroll is visible
 MasteryLayout.TitleBody = 52 -- WindowLayout.BodyTop: where the body starts under the title row
+MasteryLayout.WindowPad = 12 -- UI.window's cabinet panel pads its content by this on every side
+MasteryLayout.NarrowBelow = 520 -- a window narrower than this puts the rail on top as a horizontal strip
 
 -- Every string the Mastery window prints besides game names, level numbers and the title texts (fixed developer text from
 -- MasteryRules.titleName and AuraTitles). A spec scans them for the banned words and the length.
@@ -31,6 +34,7 @@ MasteryLayout.Copy = {
 	empty = "Finish a game to earn XP",
 	xp = "XP",
 	starter = "Aura Rookie",
+	loading = "Loading",
 }
 
 -- The rail's entries in order: "Trophies", every game of Config.Mastery.Tracks, then "Aura".
@@ -43,22 +47,56 @@ function MasteryLayout.rail(): { string }
 	return out
 end
 
--- The window for a safe-area size: 92% x 88%, capped at 690 x 284 at its best (phone landscape is the binding case), and from it the
--- body, the rail, the pane and how many rail rows are visible at once.
+-- The window for a safe-area size: 92% of the width, at most 690, and from it the body (what is left under the title row and inside
+-- the window's own padding), the rail and the pane. A wide window (phone landscape, tablet) has the rail at the left and shows 4
+-- rows at 750x381 (it scrolls); a narrow one (phone upright) has the rail as a horizontal strip over the pane.
 function MasteryLayout.window(size: Vector2): any
 	local w = math.min(690, math.floor(size.X * 0.92))
 	local h = math.min(math.max(284, math.floor(size.Y * 0.5)), math.floor(size.Y * 0.88))
-	local bodyH = h - MasteryLayout.TitleBody - MasteryLayout.Margin
-	local railW = math.min(MasteryLayout.RailW, math.floor(w * 0.3))
-	local paneW = w - railW - MasteryLayout.Margin * 3
+	local bodyH = h - MasteryLayout.TitleBody - MasteryLayout.WindowPad * 2
+	local bodyW = w - MasteryLayout.WindowPad * 2
 	local step = MasteryLayout.RowH + MasteryLayout.Gap
+	if w < MasteryLayout.NarrowBelow then
+		local railH = MasteryLayout.RowH + MasteryLayout.TrackW
+		return {
+			mode = "narrow",
+			w = w,
+			h = h,
+			bodyW = bodyW,
+			bodyH = bodyH,
+			railW = bodyW,
+			railH = railH,
+			paneW = bodyW,
+			paneH = bodyH - railH - MasteryLayout.Gap,
+			visibleRows = 3,
+			step = step,
+		}
+	end
+	local railW = math.min(MasteryLayout.RailW, math.floor(bodyW * 0.3))
 	local visible = math.max(1, math.floor((bodyH + MasteryLayout.Gap) / step))
-	return { w = w, h = h, bodyH = bodyH, railW = railW, paneW = paneW, visibleRows = math.min(visible, #MasteryLayout.rail()), step = step }
+	return {
+		mode = "wide",
+		w = w,
+		h = h,
+		bodyW = bodyW,
+		bodyH = bodyH,
+		railW = railW,
+		railH = bodyH,
+		paneW = bodyW - railW - MasteryLayout.Margin,
+		paneH = bodyH,
+		visibleRows = math.min(visible, #MasteryLayout.rail()),
+		step = step,
+	}
 end
 
--- The pane's stacked heights (header, bar, sockets, chips, three gaps): what must fit in the body.
+-- The tallest pane (the Trophies pane: header, trails, the "No title" chip, the title chips, three gaps): what must fit in paneH.
 function MasteryLayout.paneNeeds(): number
-	return MasteryLayout.PlateH + MasteryLayout.BarH + MasteryLayout.Socket + MasteryLayout.Chip + MasteryLayout.Gap * 3
+	return MasteryLayout.PlateH + MasteryLayout.Socket + MasteryLayout.Chip * 2 + MasteryLayout.Gap * 3
+end
+
+-- The widest row of sockets: Config.Mastery.Badges of them, SocketW wide with a Gap between.
+function MasteryLayout.socketRowW(count: number): number
+	return count * MasteryLayout.SocketW + (count - 1) * MasteryLayout.Gap
 end
 
 -- Level text for a plate: the full number in the window, "99+" on a narrow card above 99.

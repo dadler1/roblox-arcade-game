@@ -48,16 +48,29 @@ function Results.show(opts: { [string]: any }): Frame
 	local note = GameCopy.shortNote(msg.note)
 	-- The Mastery line goes under the note, so a finish after the pool is spent still shows what it earned (R-0048 AC4).
 	local xpLine = PoolLayout.xpLine(msg.xp)
-	local noteText = if note and xpLine then note .. "\n" .. xpLine else note or xpLine
 	local spentToday = msg.done == true and msg.tickets <= 0 -- never a "+0": the stub says Done
-	local layout = GameLayout.results(stageParts.safe, {
-		gain = msg.tickets,
-		noteLines = (if note then 1 else 0) + (if xpLine then 1 else 0),
-		best = bestLine ~= nil,
-		replay = msg.replay == true,
-		header = true, -- the window family's title row: the lime tab with the game's name and the red X
-		scale = if fit then fit.Scale else 1, -- the stage is scaled to fit: the X and the buttons stay 44 px on the glass (V4)
-	})
+	local function lay(noteLines: number, withBest: boolean): any
+		return GameLayout.results(stageParts.safe, {
+			gain = msg.tickets,
+			noteLines = noteLines,
+			best = withBest,
+			replay = msg.replay == true,
+			header = true, -- the window family's title row: the lime tab with the game's name and the red X
+			scale = if fit then fit.Scale else 1, -- the stage is scaled to fit: the X and the buttons stay 44 px on the glass (V4)
+		})
+	end
+	-- What fits wins, in this order: the note and the Mastery line, then the Mastery line alone (what the finish earned matters
+	-- more than a repeat of the pay note), then without the best line too. The card never lets text lie over the buttons.
+	local noteText = if note and xpLine then note .. "\n" .. xpLine else note or xpLine
+	local layout = lay((if note then 1 else 0) + (if xpLine then 1 else 0), bestLine ~= nil)
+	if not layout.fits and note and xpLine then
+		noteText = xpLine
+		layout = lay(1, bestLine ~= nil)
+	end
+	if not layout.fits and bestLine ~= nil then
+		bestLine = nil
+		layout = lay(if noteText then 1 else 0, false)
+	end
 	local by, card = layout.by, layout.card
 
 	local panel = UI.cabinetPanel(stageParts.stage, "Results", Vector2.new(card.w, card.h), { trim = trimFor(opts.gameType) })
@@ -181,6 +194,9 @@ function Results.show(opts: { [string]: any }): Frame
 		if spentToday then
 			local value = stub.frame:FindFirstChild("Value")
 			if value then
+				-- The stub's box is sized for "+6": the word shrinks to fit it (never under 16 px) instead of spilling over the meter.
+				value.TextScaled = true
+				UI.make("UITextSizeConstraint", { MaxTextSize = value.TextSize, MinTextSize = Config.UIKit.MinText, Parent = value })
 				value.Text = PoolLayout.Copy.doneStub
 			end
 			return
