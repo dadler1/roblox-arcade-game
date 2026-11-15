@@ -1593,7 +1593,9 @@ local function onStop(m: any, player: Player, round: any)
 	end
 	local ok, reason = commitStop(m, part, round, os.clock(), stopCompensation(m, player))
 	if not ok and reason == "TooEarly" then
-		flow.lastCall[player.UserId .. ":stop"] = nil -- tap again at once: the early stop was not spent
+		-- the early stop was not spent: tap again after a short floor (EarlyRetrySeconds), not never and not at once, so a client that
+		-- fires a thousand early stops during the get-ready beat costs a handful of rule checks, not a thousand
+		flow.lastCall[player.UserId .. ":stop"] = os.clock() - Config.AuraClash.StopGapSeconds + Config.AuraClash.EarlyRetrySeconds
 	end
 end
 

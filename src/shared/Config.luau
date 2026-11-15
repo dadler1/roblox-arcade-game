@@ -1485,6 +1485,7 @@ Config.AuraClash = {
 	CentreBand = 15, -- the gold band, display only
 	MaxCompensationSeconds = 0.12, -- most latency the server takes off a stop (half the ping, clamped)
 	StopGapSeconds = 0.1, -- remote throttle between two stops from one player
+	EarlyRetrySeconds = 0.02, -- after a stop refused as too early (not spent) the next may come this soon, not at once
 	-- NPC timing error in seconds (RegularRules.stopPlan, P3): Normal(bias, sd), or a miss with probability `miss`.
 	Levels = {
 		Rookie = { sd = 0.085, bias = 0.015, miss = 0.04 },

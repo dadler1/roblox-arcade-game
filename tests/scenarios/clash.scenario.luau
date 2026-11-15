@@ -745,6 +745,29 @@ return function(t)
 		w:advance(1)
 	end)
 
+	scenario(
+		t,
+		"early stops are throttled to a floor: a hundred taps in the get-ready beat reach the rules a handful of times",
+		{ isStudio = false },
+		function(w)
+			local svc, Config = boot(w)
+			local ann, bea = pair(w)
+			start(w, ann, bea)
+			local r1 = nextRound(w, ann, 1)
+			w:advance(math.max(0, r1.sweepAt - 0.3 - w.workspace:GetServerTimeNow()))
+			for _ = 1, 100 do
+				w:fire(ann, "MogPick", 1)
+				w:advance(0.0005) -- 100 taps in 50 ms, all before the sweep
+			end
+			local early = svc.MogService.clashStats().rejected.TooEarly or 0
+			w:expect(("some early taps reached the rules (%d)"):format(early), early >= 1)
+			w:expect(("...but only a handful, one per EarlyRetrySeconds (%d)"):format(early), early <= math.ceil(0.05 / Config.AuraClash.EarlyRetrySeconds) + 1)
+			w:expectEqual("none of them locked a stop", count(w, ann, "stopped"), 0)
+			w:fire(ann, "MogLeave")
+			w:advance(1)
+		end
+	)
+
 	scenario(t, "someone leaving in the reveal lead: the spectators get the end and no stale round result after it", { isStudio = false }, function(w)
 		local svc, Config = boot(w)
 		local ann, bea = pair(w)
