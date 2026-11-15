@@ -16,6 +16,7 @@ local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
+local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
 local SeatRules = require(script.Parent.SeatRules)
@@ -160,6 +161,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("Score %d · %d snacks caught · stunned %d×"):format(result.score, result.caught, result.stuns),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -173,6 +176,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -194,6 +199,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 					detail = ("Time %s · %d crashes · %d boosts"):format(timeText(1), result.crashes[1], result.boosts[1]),
 					tickets = pay.tickets,
 					note = pay.note,
+					done = pay.done,
+					half = pay.half,
 				}
 			end
 		else
@@ -246,6 +253,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("Tokens %d/%d/%d/%d = %d · time bonus %d · score %d"):format(c[1], c[2], c[3], c[4], result.points, result.bonus, result.score),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -259,6 +268,8 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				detail = ("You ate %d fruit."):format(result.fruit),
 				tickets = pay.tickets,
 				note = pay.note,
+				done = pay.done,
+				half = pay.half,
 				replay = true,
 			}
 		end
@@ -321,6 +332,23 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 			if scores[i] then
 				msg.best = BoardService.record(p, gameType, scores[i])
 			end
+			-- Mastery XP (R-0048 P3): prestige only, from the server's own result. A win, a podium place or a new best is the bonus.
+			local opponents = {}
+			for j, other in players do
+				if j ~= i and other then
+					table.insert(opponents, other.UserId)
+				end
+			end
+			-- A podium place is one of the top three and never last, so a 2 or 3 player race does not give everyone the bonus.
+			local podium = gameType == "MountainRacers" and (result.count or 1) > 1 and scores[i] ~= nil and scores[i] <= math.min(3, result.count - 1)
+			local okXp, line = pcall(MasteryService.onMatch, p, {
+				game = gameType,
+				outcome = outcomes[i],
+				seconds = os.clock() - (station.startedAt or os.clock()),
+				bonus = outcomes[i] == "win" or podium or msg.best ~= nil,
+				opponents = opponents,
+			})
+			msg.xp = if okXp then MasteryService.resultLine(line) else nil
 			msg.game = name
 			MatchResult:FireClient(p, msg)
 		end

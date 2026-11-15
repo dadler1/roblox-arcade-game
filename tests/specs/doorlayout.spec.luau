@@ -231,7 +231,17 @@ return function(t)
 			t.equal(label .. ": readout wide", readout.stubSize.X, if dev[3] == "tablet" then hudT.w else hud.w)
 			t.equal(label .. ": + level with the readout, PlusGap right of it", readout.plusPos.X, readout.pos.X + readout.stubSize.X + Config.Doors.PlusGap)
 			t.equal(label .. ": + as tall as the readout", readout.plusSize.Y, readout.stubSize.Y)
-			t.equal(label .. ": aura +N slot ChipGap under the readout", readout.chipPos.Y, readout.pos.Y + readout.stubSize.Y + Config.Doors.ChipGap)
+			t.equal(label .. ": earned-today bar the readout's size", readout.poolSize, readout.stubSize)
+			t.equal(
+				label .. ": earned-today bar level with the readout, PoolBar.gap under it",
+				readout.poolPos,
+				readout.pos + V2.new(0, readout.stubSize.Y + Config.UIKit.PoolBar.gap)
+			)
+			t.equal(label .. ": aura +N slot ChipGap under the earned-today bar", readout.chipPos.Y, readout.poolBottom + Config.Doors.ChipGap)
+			t.check(
+				label .. ": the bar clears the + (it sits under the readout, the + beside it)",
+				readout.poolPos.X + readout.poolSize.X <= readout.plusPos.X + readout.plusSize.X and readout.poolPos.Y >= readout.bottom + 1
+			)
 			for id, s in r.slots do
 				t.check(label .. ": " .. id .. " clear of the readout and the +", s.pos.X >= readout.right + 4 or s.pos.Y >= readout.bottom)
 			end

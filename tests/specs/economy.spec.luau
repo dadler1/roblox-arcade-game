@@ -165,9 +165,12 @@ return function(t)
 		-- No cap moved: the solo caps still add to 90, the versus cap is 60, the repeat-opponent steps are the same.
 		t.equal("the solo caps still add to 90", capTotal, 90)
 		t.equal("the versus cap is still 60", versusCap, 60)
+		-- The per-game caps became one shared pool (R-0048 P2): same sum, same weekly total, a half-rate taper after each game's share.
+		local pool = P.ArcadePool
 		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape" } do
-			t.equal(game .. " daily cap is still 20", P[game].dailyCap, 20)
+			t.equal(game .. " full-rate share is still 20", pool.Share[game], 20)
 		end
+		t.equal("Mountain Racers practice share is still 10", pool.Share.MountainRacersPractice, 10)
 		t.equal("a fourth match against one opponent still pays half", Config.DiminishingReturns.Steps[2].multiplier, 0.5)
 		t.equal("a seventh match against one opponent still pays nothing", Config.DiminishingReturns.Steps[3].multiplier, 0)
 		-- Collusion gains nothing beyond the versus cap: a pair trading wins holds 120 a day, a hub account 60, whatever the rate.
@@ -185,6 +188,94 @@ return function(t)
 		local minutesToCap = versusCap / perMinute
 		print(("    Board-only play reaches the versus cap after %.0f minutes (%.2f tickets a minute)"):format(minutesToCap, perMinute))
 		t.check("a board-only player needs at least 50 minutes to reach the versus cap", minutesToCap >= 50)
+	end
+
+	-- The shared arcade pool (R-0048 P2, decided 2026-11-13): one pool of 90 tickets a UTC day for every solo cabinet, so the
+	-- week holds at most 7 x 90 = 630 (the old sum of the per-game caps), whatever the mix, the boost or the hour of play.
+	do
+		local pool = Config.Payouts.ArcadePool
+		t.equal("the pool is a daily pool", pool.Window, "day")
+		t.equal("the pool is 90 tickets a UTC day", pool.Daily, 90)
+		t.equal("a week of pools is 630, the old weekly ceiling", 7 * pool.Daily, 630)
+		t.equal("the solo ceiling is the pool", capTotal, pool.Daily)
+		t.equal("the taper is half rate", pool.TaperRate, 0.5)
+		t.check("the taper is never zero", pool.TaperRate > 0 and pool.TaperRate < 1)
+		local shares = 0
+		for game, share in pool.Share do
+			t.check(game .. " share is a whole, positive number inside the pool", share > 0 and share % 1 == 0 and share <= pool.Daily)
+			if game ~= "FizzFloat" then
+				shares += share
+			end
+		end
+		t.equal("the shares of the five shipped cabinets add to the old caps' sum (90)", shares, 90)
+		t.check("Fizz Float joins the pool with a share, not a cap of its own", pool.Share.FizzFloat == 20)
+		-- Every solo profile, including a script that plays all day, stays inside the pool, day by day and over the week.
+		for _, key in { "arcadeGrinder", "arcadeGrinderBoosted", "arcadeGrinderQuests", "newPlayerSolo", "scriptedFarm" } do
+			local weekTotal = 0
+			for day, tickets in results[key].perDay do
+				t.check(("%s day %d pays at most the pool"):format(key, day), tickets <= pool.Daily)
+				weekTotal += tickets
+			end
+			t.check(("%s earns at most 630 from the cabinets in a week"):format(key), weekTotal <= 7 * pool.Daily)
+		end
+		t.equal("a scripted farm that never stops holds at the pool every day", results.scriptedFarm.perDay[3], pool.Daily)
+		t.equal(
+			"and 630 over 7 days",
+			(function()
+				local sum = 0
+				for _, v in results.scriptedFarm.perDay do
+					sum += v
+				end
+				return sum
+			end)(),
+			630
+		)
+		-- A farm that plays right across the UTC midnight (the day boundary the old rolling window did not have) can hold two pools
+		-- in 24 hours but never more than 7 x Daily in any 7 UTC days, and never more than Daily in one UTC day.
+		do
+			local rec = PayoutRules.newPool()
+			local perDay, total = {}, 0
+			local start = 1_700_000_000 - 1_700_000_000 % 86400 + 22 * 3600 -- 22:00 UTC
+			for step = 0, 14 * 24 * 60 - 1 do -- two weeks, a play a minute
+				local now = start + step * 60
+				local take = PayoutRules.takePooled(rec, now, ({ "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice" })[step % 5 + 1], 3)
+				local day = PayoutRules.utcDay(now)
+				perDay[day] = (perDay[day] or 0) + take.amount
+				total += take.amount
+			end
+			local days = {}
+			for day in perDay do
+				table.insert(days, day)
+			end
+			table.sort(days)
+			local worstDay, worstWeek = 0, 0
+			for i, day in days do
+				worstDay = math.max(worstDay, perDay[day])
+				local window = 0
+				for k = i, math.min(i + 6, #days) do
+					if days[k] - day <= 6 then
+						window += perDay[days[k]]
+					end
+				end
+				worstWeek = math.max(worstWeek, window)
+			end
+			t.check("a two-week farm across midnight never exceeds the pool in a UTC day (" .. worstDay .. ")", worstDay <= pool.Daily)
+			t.check("and never exceeds 630 in any 7 UTC days (" .. worstWeek .. ")", worstWeek <= 7 * pool.Daily)
+		end
+		-- AC8: the casual and the board gamer earn what they earned before the pool (the pool binds only a heavy day), and every
+		-- newcomer first-spin minute is the same or earlier than before (Basic 13/7/16/13 minutes; the solo-hint Epic spin 19 to 15).
+		t.equal("a casual still earns 43.5 a day", results.casual.perDay[2], 43.5)
+		t.equal("a board gamer still earns 49.5 a day", results.boardGamer.perDay[2], 49.5)
+		t.check(
+			"the solo-hint newcomer reaches an Epic spin in 15 minutes or sooner",
+			(results.newPlayerSolo.reachedAt[Config.Wheels[2].id] or math.huge) <= 15
+		)
+		t.check("the mixed newcomer's Basic spin is no later than 13 minutes (rounded)", (results.newPlayer.reachedAt[basic.id] or math.huge) < 13.5)
+		t.check("the slow newcomer's Basic spin is no later than 16 minutes (rounded)", (results.newPlayerSlow.reachedAt[basic.id] or math.huge) < 16.5)
+		-- Collusion and a hub account are versus matters and stay where they were (the pool is not versus).
+		t.equal("two colluding accounts still hold 120 a day", ceilings.pairCapped, 120)
+		t.equal("one hub account still holds 60 a day", ceilings.hubCapped, 60)
+		t.check("the uncapped pair total stays under twice the cap plus the old gap (186 uncapped, 120 capped)", ceilings.pairUncapped == 186)
 	end
 
 	-- Quests and the gift stay inside their own ceilings, whatever the play (X2).

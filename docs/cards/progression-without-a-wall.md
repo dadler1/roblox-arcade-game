@@ -51,6 +51,10 @@ Lessons applied (`docs/quality-lessons/card-pipeline.md`): 2026-11-01 "The arcad
 | Designed (this pack) | [x] 2026-11-13 |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: daily shared pool of 90 with the soft taper (full rate for the first 20 tickets per game, then half, never 0) instead of the weekly pool; free play and spent tickets fill the Wishlist meter, no extra for Robux; build order serial as in the pack (P0 policy gate, P1 R-0047, P2 pool and taper, P3 Mastery, P4 UI, P5 Wishlist meter); other items as recommended (meter 10/20/40/80, play fill 1 a day, daily XP ceiling, versus daily at 60 outside the pool, one Mastery engine with the aura titles as the Aura track, UTC days, no Mastery titles on the aura plate). Visuals still need his look. |
 | P1 R-0047 board payouts built (commit "Raise board-game wins about 45 percent (R-0047)"; Opus review of the diff by the PO still to do; hand-off `docs/reviews/aura-board-payouts-build.md`, numbers `docs/reviews/economy-board-payouts.md`) | [x] 2026-11-14 |
+| P2 pool and taper built (cloud run 2026-11-15: baf9c84 plus review fixes b69ccc1 to 3bf1df1, 10beb0d) | [x] reviews `docs/reviews/progression-p2-economy.md`, `progression-p2-code.md`; launch step: publish with "Migrate to latest update" (`docs/launch-checklist.md` 6a) |
+| P3 Mastery engine built (9cc6e2f, fixes 10beb0d); no trail items granted (art pending), no Mastery title on the aura plate | [x] review `docs/reviews/progression-p3-code.md` |
+| P4 progress UI built in code (47b69a1), not seen on a device | [x] review `docs/reviews/progression-p4-ui.md`; Studio L4 measure and the ui-reviewer contact sheet still to do |
+| P5 Wishlist meter, telemetry | [ ] not started: waits for the owner's policy re-review (`docs/review-policy-odds.md`) |
 | Built (commit hash) | [ ] |
 | Code review (docs/reviews/progression-without-a-wall-code.md; Opus on P2, P3, P5 and P6 if built) | [ ] |
 | Fixes re-reviewed | [ ] |

@@ -45,6 +45,9 @@ Net.Events = {
 	"GiftRequest", -- client -> server: send my daily gift (no payload)
 	"GiftClaim", -- client -> server: claim today's gift (no payload; the server decides the amount)
 	"GiftState", -- server -> client: my gift calendar, and whether it just became ready or was just claimed
+	"MasteryRequest", -- client -> server: send my Mastery (no payload)
+	"MasteryTitle", -- client -> server: show this earned title in my Mastery list (an id, or "" for none; the server checks it is earned)
+	"MasteryState", -- server -> client: my Mastery list (levels, titles, today's XP) and, after a match, what it just earned
 }
 
 -- Unreliable events for high-rate arcade snapshots

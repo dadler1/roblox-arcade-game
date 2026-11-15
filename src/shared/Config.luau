@@ -366,6 +366,10 @@ Config.UIKit.ListSnap = {
 -- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
 -- and How to Play. A short screen gets a 2x2 icon grid under the ticket counter, a
 -- narrow one an icon column, a wide one a captioned column. Nothing is scaled.
+-- The earned-today bar under the ticket readout (R-0048 P4, docs/ui/progression-without-a-wall.md): same size as the readout, `gap`
+-- under it, one continuous bar of `barH` beside the ticket icon. DoorLayout.readout places it and moves the aura +N slot below it.
+Config.UIKit.PoolBar = { gap = 8, icon = 28, iconTablet = 34, barH = 16, barHTablet = 20, pad = 8 }
+
 Config.Hud = {
 	DockOrder = { "Spin", "Customize", "Emotes", "HowToPlay" },
 	NarrowWidth = 600, -- px: narrower than this (and not short) is a phone held upright
@@ -519,18 +523,59 @@ Config.Payouts = {
 	Mancala = { win = 10, forfeitWin = 1, draw = 2 },
 	FourInRow = { win = 13, forfeitWin = 2, draw = 3 },
 	SpellVolley = { win = 9, forfeitWin = 1 },
-	Snake = { fruitPerTicket = 2, dailyCap = 20 },
+	Snake = { fruitPerTicket = 2 },
 	-- Paid per level cleared, so dying on level 1 pays nothing.
 	BrickBuddies = { perLevel = 2 },
-	SnackDrop = { pointsPerTicket = 50, dailyCap = 20 },
-	BasketToss = { pointsPerTicket = 3, dailyCap = 20 },
-	RunEscape = { pointsPerTicket = 6, dailyCap = 20 },
-	-- By finishing place; a solo practice run pays `practice` per finish, up to practiceDailyCap.
-	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1, practiceDailyCap = 10 },
+	SnackDrop = { pointsPerTicket = 50 },
+	BasketToss = { pointsPerTicket = 3 },
+	RunEscape = { pointsPerTicket = 6 },
+	-- By finishing place; a solo practice run pays `practice` per finish (its daily share is ArcadePool.Share).
+	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1 },
 	-- Tickets one player can earn in a day from matches with other players:
 	-- board games, Mountain Racers races and Brick Buddies (the window starts
 	-- at the first payout). Stops two colluding accounts trading wins.
 	VersusDailyCap = 60,
+}
+
+-- Shared arcade pool (R-0048 P2, decided 2026-11-13; docs/reviews/progression-without-a-wall-economy.md). The solo cabinets
+-- (Snake, Snack Drop, Basket Toss, Run and Escape, Mountain Racers practice, Fizz Float when it ships) draw from ONE pool of
+-- `Daily` tickets per UTC day: 7 x 90 = 630 a week, the old sum of the per-game caps. Each game pays full rate for its first
+-- `Share` tickets of the day, then TaperRate of the wanted amount (rounded down, at least 1 per paying play, so play never
+-- pays 0 while the pool has room). Versus (VersusDailyCap) stays a separate daily cap outside the pool. Window "day" is the
+-- only mode; no weekly window exists. Edit these numbers only with an economy-analyst run (tests/specs/economy.spec).
+Config.Payouts.ArcadePool = {
+	Window = "day",
+	Daily = 90,
+	TaperRate = 0.5,
+	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20 },
+}
+
+-- Mastery (R-0048 P3, decided 2026-11-13; src/shared/MasteryRules, docs/cards/progression-without-a-wall.md): one uncapped
+-- level track per game, filled by XP from every counted finish. It pays prestige only: badges, titles and trail milestones.
+-- Never tickets, never aura, never sold, never a gameplay edge. XP is 10 a minute of match time (600 s counted at most),
+-- +5 for a win, a podium place or a personal best, halved from the 6th match against the same opponent in 24 h, and a daily
+-- ceiling (DailyXpFull, then DailyXpFactor of the rest, never 0) so a script cannot reach level 50 in two days.
+-- Level n costs min(LevelBase + LevelStep * (n - 1), LevelMaxCost) XP (level 3 = 450 XP in all, level 50 = 27,250). The Aura
+-- track is the aura title ladder read through MasteryAura; it is not stored here. Fizz Float joins Tracks when it ships.
+Config.Mastery = {
+	Tracks = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "Checkers", "Mancala", "FourInRow", "SpellVolley", "BrickBuddies" },
+	XpPerMinute = 10,
+	MaxCountedSeconds = 600,
+	BonusXp = 5,
+	RepeatAfter = 5,
+	RepeatFactor = 0.5,
+	LevelBase = 100,
+	LevelStep = 50,
+	LevelMaxCost = 600,
+	Badges = { 3, 10, 20, 35, 50 }, -- levels in a game that earn its badge
+	Titles = { { level = 10, word = "Ace" }, { level = 50, word = "Master" } }, -- "<Game> Ace", "<Game> Master": fixed developer text
+	Trails = { 25, 60, 120 }, -- milestones in total levels across every game
+	DailyXpFull = 1500,
+	DailyXpFactor = 0.25,
+	MaxXp = 100000000, -- a saved track above this is a damaged save
+	MaxTitleId = 40, -- longest title id a client may send or a save may hold
+	MaxTrackIdLength = 24,
+	MaxSavedTracks = 24, -- tracks kept from a save, known or not: a newer build's track (Fizz Float) survives an older server
 }
 
 -- The cabinet high-score boards (server/BoardService, client/Boards). Scores
@@ -1709,7 +1754,7 @@ Config.Aura = {
 	-- Where the +N pulse and the title popover rest (client/AuraChip): under the ticket readout. The chip itself is gone, the plate over
 	-- the head shows the aura (Daniel, 2026-11-03).
 	Chip = {
-		Pos = Vector2.new(12, 12 + Config.UIKit.Stubs.hud.h + 8), -- = Doors.TicketPosition, one 8 px gap under the readout
+		Pos = Vector2.new(12, 12 + Config.UIKit.Stubs.hud.h + Config.UIKit.PoolBar.gap + Config.UIKit.Stubs.hud.h + 8), -- = Doors.TicketPosition, under the readout and the earned-today bar (DoorLayout.readout), one 8 px gap each
 		MaxWidth = 220, -- px: a long title name stops here (it clears the top doors upright)
 	},
 	-- The "+N" pulse in the slot under the ticket readout: silent, whole aura only, once a minute at most.

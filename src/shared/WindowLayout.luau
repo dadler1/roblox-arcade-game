@@ -31,6 +31,7 @@ WindowLayout.Identity = {
 	Gift = "Pink", -- the palette's magenta
 	Aura = "Purple",
 	Results = "Green", -- the lime tab of the venue Results card
+	Mastery = "Cyan", -- the Mastery window (R-0048 P4)
 }
 
 -- The window's width and height on a screen `screenW` wide whose usable height is `usableH`, for a window that grows to at most

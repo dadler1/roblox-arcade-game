@@ -177,4 +177,34 @@ return function(t)
 			kept[tostring(A.MaxPairRecords + 10)] ~= nil and kept["1"] == nil and kept["10"] == nil and kept["11"] ~= nil
 		)
 	end
+	-- The arcade pool and Mastery fields (R-0048 P2, P3): additive, defaults on load, no version bump, damage repaired.
+	do
+		local PayoutRules = t.load("src/server/PayoutRules.luau")
+		t.equal("the schema version is unchanged by the pool and Mastery", ProfileSchema.VERSION, 2)
+		local fresh = ProfileSchema.new()
+		t.check("a new profile has an empty pool", fresh.arcadePool.earned == 0 and fresh.arcadePool.day == 0 and next(fresh.arcadePool.games) == nil)
+		t.check("and empty Mastery with no title", next(fresh.mastery.xp) == nil and fresh.mastery.today == 0 and fresh.titleShown == "")
+		local old = ProfileSchema.reconcile({ schemaVersion = 2, tickets = 40 })
+		t.check(
+			"a v2 save without the fields loads with them empty and loses nothing",
+			old.tickets == 40 and old.arcadePool.earned == 0 and next(old.mastery.xp) == nil
+		)
+		local now = os.time()
+		local seeded = ProfileSchema.reconcile({ tickets = 1, snake = { t = now - 60, earned = 12 } })
+		t.equal("a save from before the pool seeds it from the old caps", seeded.arcadePool.earned, 12)
+		t.equal("and counts the share used", seeded.arcadePool.games.Snake, 12)
+		local kept =
+			ProfileSchema.reconcile({ arcadePool = { day = PayoutRules.utcDay(now), earned = 30, games = { Snake = 20 } }, snake = { t = now, earned = 20 } })
+		t.equal("a saved pool is kept, not seeded again", kept.arcadePool.earned, 30)
+		local bad = ProfileSchema.reconcile({ arcadePool = { day = "x", earned = 1e9, games = { Bogus = 5, Snake = -1 } } })
+		t.check(
+			"a damaged pool is cleaned and, with no valid day, starts today empty",
+			bad.arcadePool.day == PayoutRules.utcDay(now) and bad.arcadePool.earned == 0 and next(bad.arcadePool.games) == nil
+		)
+		local round = ProfileSchema.reconcile(ProfileSchema.serialize(kept))
+		t.deepEqual("the pool survives serialize and reconcile", round.arcadePool, kept.arcadePool)
+		local m = ProfileSchema.reconcile({ mastery = { xp = { Snake = 450, Bogus = 5 }, day = 7, today = 20 }, titleShown = "Snake:10" })
+		t.check("Mastery is kept and cleaned", m.mastery.xp.Snake == 450 and m.mastery.xp.Bogus == 5 and m.mastery.day == 7 and m.mastery.today == 20)
+		t.equal("the chosen title is kept (the server checks it is earned when it is shown)", m.titleShown, "Snake:10")
+	end
 end

@@ -240,7 +240,8 @@ return function(t)
 		versusCap = "Daily limit reached: %d tickets a day from matches with other players.",
 		none = "No tickets: you've played this opponent a lot today.",
 		reduced = "Reduced to %d%%: you've played this opponent a lot today.",
-		gameCap = "Daily %s limit reached (%d tickets a day).",
+		half = "Half rate for %s today.",
+		done = "Today's play tickets are done.",
 	}
 	for id, format in formats do
 		t.check("TicketService still says (" .. id .. "): " .. format, ticketSource:find(format, 1, true) ~= nil)
@@ -260,15 +261,11 @@ return function(t)
 		end
 		local gameNames = { "Snake", "Snack Drop", "Basket Toss", "Run and Escape", "Mountain Racers practice" }
 		for _, name in gameNames do
-			for _, dailyCap in { 10, 20, 100 } do
-				local out = noteShort(("Daily %s limit reached (%d tickets a day)."):format(name, dailyCap))
-				t.equal("the daily game cap for " .. name, out, ("Daily %s limit reached"):format(name))
-				local exempt = table.clone(names)
-				table.insert(exempt, name)
-				t.check(("%q is 5 words or fewer once the game name is set aside"):format(out), words(out, exempt) <= 5)
-			end
+			t.equal("the half-rate note for " .. name, noteShort(("Half rate for %s today."):format(name)), "Half rate today")
 		end
-		t.check("a one-word game name makes a 4-word note", words(noteShort("Daily Snake limit reached (20 tickets a day)."), nil) == 4)
+		t.equal("the pool-spent note stays as written", noteShort("Today's play tickets are done."), "Today's play tickets are done.")
+		t.check("the pool-spent note is 5 words or fewer", words("Today's play tickets are done.", names) <= 5)
+		t.check("the half-rate note is 3 words", words(noteShort("Half rate for Snake today."), nil) == 3)
 		t.equal("no note, no text", noteShort(nil), nil)
 		t.equal("an empty note, no text", noteShort(""), nil)
 		t.equal("an unknown short note stays", noteShort("Nice one."), "Nice one.")
@@ -290,7 +287,7 @@ return function(t)
 				checked += 1
 				local note = fill(literal, 20, "Snake")
 				local out = noteShort(note)
-				local isFallback = out == note or out:sub(-#"…") == "…"
+				local isFallback = (out == note and words(note, names) > 5) or out:sub(-#"…") == "…" -- a note already within 5 words needs no mapping
 				t.check(("the server note %q maps to a known short form (%q)"):format(literal, out), not isFallback)
 				t.check(("the short form of %q is 5 words or fewer"):format(literal), words(out, names) <= 5)
 				known += 1
@@ -332,8 +329,8 @@ return function(t)
 			"Daily limit reached",
 			"No tickets: same opponent today",
 			"Reduced to 99%: same opponent today",
-			"Daily Mountain Racers practice limit reached",
-			"Daily Run and Escape limit reached",
+			"Half rate today",
+			"Today's play tickets are done.",
 		}
 		local devices =
 			{ { name = "phone landscape", w = 750, h = 323 }, { name = "phone portrait", w = 401, h = 720 }, { name = "tablet", w = 1375, h = 974 } }
