@@ -30,6 +30,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game.ReplicatedStorage.Shared
 local AuraRules = require(Shared.AuraRules)
 local Catalog = require(Shared.Catalog)
+local ClashFx = require(Shared.ClashFx)
 local ClashLayout = require(Shared.ClashLayout)
 local ClashScript = require(Shared.ClashScript)
 local Config = require(Shared.Config)
@@ -39,7 +40,9 @@ local MogScript = require(Shared.MogScript)
 local MogShots = require(Shared.MogShots)
 local Net = require(Shared.Net)
 local CameraDirector = require(script.Parent.CameraDirector)
+local ArenaCrowd = require(script.Parent.ArenaCrowd)
 local ClashMeter = require(script.Parent.ClashMeter)
+local ClashStage = require(script.Parent.ClashStage)
 local MogSigns = require(script.Parent.MogSigns)
 local MogStage = require(script.Parent.MogStage)
 local Sfx = require(script.Parent.Sfx)
@@ -177,6 +180,7 @@ local function shotContext(r: any, winnerSeat: number?): any
 				then MogShots.clashMargin(camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y))
 				elseif r.clash then MogShots.ClashPairMargin
 				else nil,
+			pet = if r.clash then MogShots.petBounds() else nil,
 			maxDistance = if r.clash then Config.AuraClash.UI.MaxPairDistance else nil,
 		})
 		r.contexts[key] = ctx
@@ -284,6 +288,7 @@ end
 -- Running a plan ---------------------------------------------------------------------------------------------------------
 
 local execute: (any, any) -> ()
+local wornGear: (any, boolean?) -> { [number]: any } -- defined with the clash hud below: what each seat wears (the showcase table's input)
 
 local function queueShot(r: any, a: any)
 	CameraDirector.play(r.setId, a.beat, shotContext(r, a.winnerSeat), a.at, { portrait = CameraDirector.isPortrait(), role = a.role })
@@ -413,6 +418,29 @@ execute = function(r: any, a: any)
 		if MogCutscene.showcaseHandler then
 			MogCutscene.showcaseHandler(r, a)
 		end
+		if r.fx then
+			r.fx:play(a, wornGear(r)[a.seat])
+		end
+	elseif kind == "showcaseLate" then
+		-- an entrance whose gear was not known at the plan: read it off the avatar now (the opponent's) and play each entry at its start
+		local worn = wornGear(r)
+		for _, item in ClashScript.showcaseEntries(a.beat, { [a.seat] = worn[a.seat] }) do
+			local planned =
+				{ kind = "showcase", beat = a.beat, seat = item.seat, slot = item.slot, entry = item.entry, piece = item.piece, at = a.at + item.entry.at }
+			task.delay(math.max(0, planned.at - serverNow()), function()
+				if run == r and r.alive then
+					pcall(execute, r, planned)
+				end
+			end)
+		end
+	elseif kind == "perfect" then
+		if r.fx then
+			r.fx:perfect(a.seat, wornGear(r)[a.seat])
+		end
+	elseif kind == "crowd" then
+		if r.fx then
+			r.fx:reactCrowd(ClashFx.crowdFor(wornGear(r)[a.seat]))
+		end
 	end
 end
 
@@ -486,7 +514,7 @@ end
 
 -- The gear a seat wears, as the showcase table reads it: { Hat = { id, rarity }, Back = ..., Pet = ... }. Only the local player's own
 -- profile is known to this client, so only the local seat has gear (the opponent's entrance plays when the server says what they wear).
-local function wornGear(r: any): { [number]: any }
+wornGear = function(r: any, ownOnly: boolean?): { [number]: any }
 	local worn = {}
 	local profile = State.profile
 	if profile and profile.equipped then
@@ -500,6 +528,11 @@ local function wornGear(r: any): { [number]: any }
 			end
 		end
 		worn[r.seat] = look
+	end
+	-- the opponent's gear is read off their avatar (the accessories and the pet carry their catalog id)
+	if r.fx and r.oppSeat and not ownOnly then
+		local character, name = r.fx.characterOf(r.oppSeat)
+		worn[r.oppSeat] = ClashStage.gearOf(character, name)
 	end
 	return worn
 end
@@ -553,6 +586,10 @@ local function resetMatch(r: any)
 	if r.stage then
 		r.stage:destroy()
 		r.stage = nil
+	end
+	if r.fx then
+		r.fx:destroy()
+		r.fx = nil
 	end
 	if r.signs then
 		r.signs:destroy()
@@ -632,7 +669,23 @@ local function initMatch(r: any, msg: any)
 	if r.clash then
 		r.meter.deps.seat = r.seat
 		r.meter:setIntro()
-		plan = ClashScript.startPlan(msg, wornGear(r))
+		r.oppSeat = 3 - r.seat
+		local fxFolder = Instance.new("Folder")
+		fxFolder.Name = "ClashFx"
+		fxFolder.Parent = r.stageFolder
+		r.fx = ClashStage.new({
+			folder = fxFolder,
+			marks = { positionOf(msg.marks[1]), positionOf(msg.marks[2]) },
+			seat = r.seat,
+			signs = r.signs,
+			layout = msg.layout,
+			tweens = r.comfort.tweens,
+			characterOf = function(seat)
+				return ClashStage.characterAt(seat, r.seat, r.oppId, positionOf(r.marks[seat]))
+			end,
+			crowd = ArenaCrowd,
+		})
+		plan = ClashScript.startPlan(msg, wornGear(r, true), r.oppSeat)
 	else
 		plan = MogScript.startPlan(msg)
 	end

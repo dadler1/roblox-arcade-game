@@ -98,6 +98,42 @@ return function(t)
 		t.check(a.slot .. " ends inside the first close-up", a.at + a.entry.seconds <= 103.8 + 1e-6)
 	end
 
+	-- the opponent's gear is not known at the plan: its entrances are resolved on the day (a showcaseLate action per close-up)
+	local latePlan = ClashScript.startPlan(start, worn, 2)
+	local late = {}
+	for _, a in latePlan.actions do
+		if a.kind == "showcaseLate" then
+			table.insert(late, a)
+		end
+	end
+	t.equal("one late entrance for the opponent's close-up", #late, 1)
+	t.equal("...for the opponent's seat", late[1].seat, 2)
+	t.equal("...at the start of their own close-up", late[1].at, 103.8)
+	t.equal("...on the entrance beat", late[1].beat, "entrance")
+	t.equal("no late entrance without an unknown seat", (kinds(plan.actions).showcaseLate or 0), 0)
+	-- the same plan for a short opening: one two-shot, so the opponent's entrance rides on it too
+	local short = ClashScript.startPlan({
+		kind = "start",
+		mode = "clash",
+		layout = "room",
+		intro = "short",
+		rematch = true,
+		startedAt = 100,
+		warpAt = 100,
+		introBeats = { { name = "introShort", at = 100.2, ends = 101.6 } },
+		introEndsAt = 101.6,
+		firstReadAt = 102,
+		seat = 1,
+	}, worn, 2)
+	local shortLate = 0
+	for _, a in short.actions do
+		if a.kind == "showcaseLate" then
+			shortLate += 1
+			t.equal("the short opening's late entrance is the opponent's", a.seat, 2)
+		end
+	end
+	t.equal("the short opening has one late entrance", shortLate, 1)
+
 	-- a Skip in the intro replans from the end of it
 	local skip = ClashScript.skipIntroPlan({ introEndsAt = 103, firstReadAt = 103.4 })
 	local sk = kinds(skip)
@@ -157,11 +193,32 @@ return function(t)
 	t.equal("...on the round-result beat", flourish[1].beat, "roundResult")
 	t.equal("...for the winner", flourish[1].seat, 1)
 	t.check("...inside the beat", flourish[1].at + flourish[1].entry.seconds <= result.showAt + Showcase.Beats.roundResult.seconds + 1e-6)
+	t.equal("the winner's outfit sets the crowd's reaction (one crowd action, at the reveal)", rk.crowd, 1)
+	for _, a in rr do
+		if a.kind == "crowd" then
+			t.equal("...for the winner's seat", a.seat, 1)
+			t.equal("...at the reveal", a.at, 110)
+		end
+	end
+	t.equal("no Perfect stop, no Perfect sign", rk.perfect, nil)
+	-- a Perfect stop by either player gets its sign (the server's flags, never a client's)
+	local perfect = ClashScript.resultPlan({ kind = "roundResult", round = 1, winnerSeat = 2, wins = { 0, 1 }, showAt = 110, perfect = { false, true } }, st)
+	local pk = {}
+	for _, a in perfect do
+		if a.kind == "perfect" then
+			table.insert(pk, a)
+		end
+	end
+	t.equal("one Perfect sign", #pk, 1)
+	t.equal("...for the player who stopped it", pk[1].seat, 2)
+	local both = ClashScript.resultPlan({ kind = "roundResult", round = 1, winnerSeat = 1, wins = { 1, 0 }, showAt = 110, perfect = { true, true } }, st)
+	t.equal("both perfect: two signs", kinds(both).perfect, 2)
 	-- a wash shrugs both and plays nothing
 	local wash = ClashScript.resultPlan({ kind = "roundResult", round = 1, winnerSeat = nil, wins = { 0, 0 }, showAt = 110, nextAt = 112 }, st)
 	local wk = kinds(wash)
 	t.equal("a wash: both shrug in one action", wk.pose, 1)
 	t.equal("a wash plays no flourish", wk.showcase, nil)
+	t.equal("a wash has no winner, so no crowd reaction", wk.crowd, nil)
 
 	-- the deciding round adds the cannon and the winner moment, never the Skip or the end pedestals
 	local last = {
@@ -247,4 +304,31 @@ return function(t)
 	-- the read script is untouched ---------------------------------------------------------------------------------------------------------------
 	local readPlan = MogScript.startPlan(start)
 	t.check("the old plan still rises the pedestals (a clash only filters its copy)", kinds(readPlan.actions).rise == 1)
+
+	-- Nothing of the world's presentation lies in a sweep: every effect-bearing action (worn gear, the late entrance, the Perfect sign and the
+	-- crowd) of a whole plan stays outside [sweepAt, sweepAt + the stop window] of every round
+	local roundMsg =
+		{ kind = "round", round = 1, opensAt = 106, sweepAt = 106 + clash.GetReadySeconds, closesAt = 106 + clash.GetReadySeconds + clash.StopWindowSeconds }
+	local from, to = ClashScript.sweepWindow(roundMsg)
+	local everything = {}
+	for _, list in
+		{
+			ClashScript.startPlan(start, worn, 2).actions,
+			ClashScript.resultPlan({ kind = "roundResult", round = 1, winnerSeat = 1, wins = { 1, 0 }, showAt = to + 0.2, perfect = { true, false } }, st),
+			ClashScript.resultPlan(last, st),
+		}
+	do
+		for _, a in list do
+			table.insert(everything, a)
+		end
+	end
+	local checkedFx = 0
+	for _, a in everything do
+		if a.kind == "showcase" or a.kind == "showcaseLate" or a.kind == "perfect" or a.kind == "crowd" then
+			checkedFx += 1
+			local length = if a.entry then a.entry.seconds else 0
+			t.check(a.kind .. " at " .. a.at .. " is not in the sweep", a.at + length <= from or a.at >= to or a.at < from - 100)
+		end
+	end
+	t.check("the sweep check covered the effect actions (" .. checkedFx .. ")", checkedFx >= 8)
 end

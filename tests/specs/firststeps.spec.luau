@@ -76,7 +76,7 @@ return function(t)
 	-- Tutorial regulars.
 	local function regular(key, x, free)
 		local def = Regulars.byName(key)
-		return { key = key, name = def.name, tell = def.tell, x = x, y = 0, z = 0, free = free }
+		return { key = key, name = def.name, tell = def.tell, clashTell = def.clashTell, x = x, y = 0, z = 0, free = free }
 	end
 	local pete = regular("PixelPete", 30, true)
 	t.equal("the tutorial regular is picked", FirstSteps.pickRegular({ regular("ComboCarl", 1, true), pete }, from), pete)
@@ -100,6 +100,17 @@ return function(t)
 		FirstSteps.arenaLine(pete):lower():find("mog", 1, true) == nil and FirstSteps.arenaLine(nil):lower():find("arena", 1, true) == nil
 	)
 	t.check("the arena line stays short enough for two lines", #FirstSteps.arenaLine(pete) <= 70)
+	-- with the Timing Clash on the tutorial line is the regular's clashTell, not the rock-paper-scissors habit
+	local wasEnabled = Config.AuraClash.Enabled
+	Config.AuraClash.Enabled = true
+	t.equal("with the clash on the arena line is the clash tell", FirstSteps.arenaLine(pete), "Pixel Pete takes his time. Tap for an aura battle!")
+	for _, key in Config.FirstSteps.TutorialRegulars do
+		local def = Regulars.byName(key)
+		t.check(key .. " has a clash tell for the tutorial", def ~= nil and type(def.clashTell) == "string" and def.clashTell ~= "")
+		t.check(key .. "'s clash line stays short enough for two lines", def ~= nil and #FirstSteps.arenaLine(regular(key, 1, true)) <= 70)
+	end
+	t.check("the clash line names no move or habit", FirstSteps.arenaLine(pete):find("Disrespect", 1, true) == nil)
+	Config.AuraClash.Enabled = wasEnabled
 
 	for _, key in Config.FirstSteps.TutorialRegulars do
 		local def = Regulars.byName(key)

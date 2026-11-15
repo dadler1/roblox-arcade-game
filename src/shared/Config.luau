@@ -1530,6 +1530,8 @@ Config.AuraClash = {
 		EntranceSeconds = Config.MogCutscene.CloseUpSeconds, -- an intro close-up (name plaque, back item, pet, set sign)
 		RoundResultSeconds = Config.Mog.MoveSeconds, -- the round-win flourish
 		FinisherSeconds = Config.MogCutscene.WinnerSeconds, -- the match finisher before the cannon
+		MaxBurst = 24, -- particles in one burst of a world effect (a confetti pop); a sustained emitter is held to CosmeticFx.MaxRate for its rarity
+		RimPulseSeconds = 1.2, -- the private ring's neon rim pulses this long on a round win (there is no crowd in a ring)
 		SweepDriftDistance = 1.6, -- studs the sweep camera rises over the stop window (about half a stud a second; height only, so the two-shot fit never changes)
 	},
 	-- The set bonus is shown to the player before a battle (the Aura Battles menu and the challenge cards) and in the match
@@ -1565,6 +1567,10 @@ Config.AuraClash = {
 		MaxBlockShare = 0.25, -- the block and its margin take at most this share of the view height on a phone held sideways
 		PlateSeconds = 0.25, -- result plates and ribbons pop in (Full mode; Calm and reduced motion cut)
 		PairMargin = 4.0, -- studs either side of an avatar's chest that must stay in frame in a clash: a back item, a pet (it hops), a hat's brim
+		SweepLookY = -0.2, -- studs above the pair centre the landscape sweep looks at (the reveal looks at 1.8): lifts the avatars clear of the meter block
+		PetSlackRadians = 0.025, -- the pet's fit keeps this much angle (about 1.4 degrees) inside the edge of the frame
+		PetHalfWidth = 1.5, -- studs: half the width of the widest pet body (the bunny), for the pair fit
+		PetWander = 0.9, -- studs a pet strays from its home on a hop, an Orbit lap or a trail (PetMotion.Tricks.Orbit.radius, Glide drift)
 		PairMarginUpright = 6.5, -- the same on a screen taller than wide, where a stand a stud off-centre costs a fifth of the width
 		MaxPairDistance = 60, -- a clash's two-shot may pull back this far (the cutscene's 40 is too short for an upright phone with the avatars 18 apart)
 		LockedDim = 0.35, -- the clock and the track dim this much once you have locked

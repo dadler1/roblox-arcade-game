@@ -120,6 +120,18 @@ function PetMotion.newState(seed: number?): State
 	}
 end
 
+-- Starts a named idle trick now (the Timing Clash's entrance asks a pet for a hop, a twirl or a lap). False for a trick PetMotion does
+-- not have. A trick already playing is replaced.
+function PetMotion.startTrick(state: State, name: string): boolean
+	if Config.PetMotion.Tricks[name] == nil then
+		return false
+	end
+	state.trick = name
+	state.trickStart = state.t
+	state.tricksPlayed += 1
+	return true
+end
+
 -- Advances `state` by `dt` seconds and returns the pose to put on the pet.
 function PetMotion.step(state: State, styleName: string?, dt: number, input: Input): Pose
 	local C = Config.PetMotion

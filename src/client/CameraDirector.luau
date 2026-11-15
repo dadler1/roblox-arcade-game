@@ -384,6 +384,7 @@ function CameraDirector.contextFrom(msg: any): any
 		double = msg.double,
 		aspect = viewportAspect(),
 		margin = msg.margin,
+		pet = msg.pet,
 		maxDistance = msg.maxDistance,
 	})
 end

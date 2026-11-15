@@ -81,7 +81,7 @@ function ClashScript.showcaseEntries(beat: string, worn: { [number]: any }?): { 
 				if piece and type(piece.rarity) == "string" then
 					local entry = ClashShowcase.effectFor(kind, piece.rarity, beat, piece.id)
 					if entry then
-						table.insert(out, { seat = seat, slot = kind, entry = entry })
+						table.insert(out, { seat = seat, slot = kind, entry = entry, piece = piece })
 					end
 				end
 			end
@@ -107,7 +107,16 @@ end
 function ClashScript.showcasePlan(beat: string, at: number, worn: { [number]: any }?, group: string?): { any }
 	local out = {}
 	for _, item in ClashScript.showcaseEntries(beat, worn) do
-		add(out, { at = at + item.entry.at, kind = "showcase", beat = beat, seat = item.seat, slot = item.slot, entry = item.entry, group = group })
+		add(out, {
+			at = at + item.entry.at,
+			kind = "showcase",
+			beat = beat,
+			seat = item.seat,
+			slot = item.slot,
+			entry = item.entry,
+			piece = item.piece,
+			group = group,
+		})
 	end
 	return out
 end
@@ -116,7 +125,9 @@ end
 
 -- The opening: the warp, the walk onto the marks, the intro shots, the plaques and the Skip window (the read script's, minus the
 -- pedestals), then the waiting state of the overlay and the held two-shot until the first round opens. `msg` is `start`.
-function ClashScript.startPlan(msg: any, worn: { [number]: any }?): { set: string, actions: { any } }
+-- `lateSeat` is a seat whose gear is not known when the plan is made (the opponent's: it is read off their avatar when their close-up
+-- plays): its entrances are `showcaseLate` actions that the client resolves on the day.
+function ClashScript.startPlan(msg: any, worn: { [number]: any }?, lateSeat: number?): { set: string, actions: { any } }
 	local plan = MogScript.startPlan(msg)
 	local out = {}
 	for _, a in plan.actions do
@@ -137,6 +148,9 @@ function ClashScript.startPlan(msg: any, worn: { [number]: any }?): { set: strin
 				if seat == nil or a.seat == seat then
 					add(out, a)
 				end
+			end
+			if lateSeat ~= nil and (seat == nil or seat == lateSeat) then
+				add(out, { at = beat.at, kind = "showcaseLate", beat = "entrance", seat = lateSeat, group = "intro" })
 			end
 		end
 	end
@@ -174,6 +188,15 @@ function ClashScript.resultPlan(msg: any, st: any): { any }
 		add(out, { at = msg.showAt, kind = "pose", name = "ReadShrug", seat = 3 - ws, group = "read" })
 	else
 		add(out, { at = msg.showAt, kind = "pose", name = "ReadShrug", seat = "both", group = "read" })
+	end
+	-- a Perfect stop (either player's) gets its world sign, and the winner's outfit sets the crowd's reaction (a wash has no winner)
+	for seat = 1, 2 do
+		if msg.perfect and msg.perfect[seat] == true then
+			add(out, { at = msg.showAt, kind = "perfect", seat = seat, group = "read" })
+		end
+	end
+	if ws then
+		add(out, { at = msg.showAt, kind = "crowd", seat = ws, group = "read" })
 	end
 	for _, a in ClashScript.showcasePlan("roundResult", msg.showAt, ClashScript.withEmote(st.worn, ws, st.emotes and st.emotes.round), "read") do
 		add(out, a)

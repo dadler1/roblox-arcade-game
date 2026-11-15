@@ -130,6 +130,13 @@ return function(t)
 		w:expectEqual("best of three", a.readsToWin, Config.AuraClash.RoundsToWin)
 		w:expectEqual("in a private ring", a.layout, "room")
 		finish(w, Config, ann, bea)
+		local beatLines = 0
+		for _, e in w:events(ann, "Notice") do
+			if e.args[1] == "Aura battle!" then
+				beatLines += 1
+			end
+		end
+		w:expectEqual("a clash sends no 'Aura battle!' toast (it sat over the avatar's hat in the entrance)", beatLines, 0)
 
 		local ra, rb = all(w, ann, "round"), all(w, bea, "round")
 		w:expectEqual("two rounds were opened", #ra, 2)
@@ -252,6 +259,28 @@ return function(t)
 		w:expect("the bad payloads were dropped before the rules", (rejected.Dropped or 0) >= 4)
 		w:fire(ann, "MogLeave")
 		w:advance(1)
+	end)
+
+	scenario(t, "the flourish slots take any emote while the clash is on, and only their family while it is off", { isStudio = false }, function(w)
+		local _, Config = boot(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local profile = Game.profile(w, ann)
+		profile.inventory.VictorySpin = true -- an Epic emote of the Aura family
+		profile.inventory.BigWave = true -- a Goofy-family emote
+		w:fire(ann, "MogSlot", "Aura", "BigWave")
+		w:advance(3)
+		w:expectEqual("clash on: a Goofy emote goes in the Aura slot", Game.profile(w, ann).mogSlots.Aura, "BigWave")
+		w:fire(ann, "MogSlot", "Goofy", "VictorySpin")
+		w:advance(3)
+		w:expectEqual("clash on: an Aura emote goes in the Goofy slot", Game.profile(w, ann).mogSlots.Goofy, "VictorySpin")
+		w:fire(ann, "MogSlot", "Disrespect", "NotAnItem")
+		w:advance(3)
+		w:expectEqual("an unknown item still fits nowhere", Game.profile(w, ann).mogSlots.Disrespect, nil)
+		Config.AuraClash.Enabled = false
+		w:fire(ann, "MogSlot", "Disrespect", "VictorySpin")
+		w:advance(3)
+		w:expectEqual("clash off: the family rule is back", Game.profile(w, ann).mogSlots.Disrespect, nil)
+		w:expect("no error escaped", #w.scheduler.errors == 0)
 	end)
 
 	scenario(t, "the stop handler reads the round number and nothing else the client sent", { isStudio = false }, function(w)

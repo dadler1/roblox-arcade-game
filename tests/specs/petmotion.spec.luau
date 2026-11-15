@@ -272,4 +272,23 @@ return function(t)
 			t.check("many tricks in 200 s", #ends >= 20)
 		end
 	end
+
+	-- A trick asked for by name (the Timing Clash entrance): it starts at once, runs its length and ends; an unknown name is refused.
+	do
+		for _, name in { "Hop", "Twirl", "Nuzzle", "Orbit" } do
+			local state = PetMotion.newState(7)
+			t.check(name .. " starts on request", PetMotion.startTrick(state, name) and state.trick == name)
+			local moved = false
+			for _ = 1, math.ceil(C.Tricks[name].dur * 60) + 3 do
+				local pose = PetMotion.step(state, "Float", 1 / 60, calm)
+				if math.abs(pose.x) > 0.05 or math.abs(pose.z) > 0.05 or math.abs(pose.yaw) > 0.3 or pose.y > 0.4 then
+					moved = true
+				end
+			end
+			t.check(name .. " moved the pet while it played", moved)
+			t.check(name .. " has finished after its length", state.trick == nil)
+		end
+		local state = PetMotion.newState(7)
+		t.check("an unknown trick is refused and starts nothing", not PetMotion.startTrick(state, "Backflip9000") and state.trick == nil)
+	end
 end

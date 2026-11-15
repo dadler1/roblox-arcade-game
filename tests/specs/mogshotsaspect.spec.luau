@@ -11,6 +11,7 @@ return function(t)
 	t.tag("ui", "aura")
 	local MogShots = t.load("src/shared/MogShots.luau")
 	local ClashLayout = t.load("src/shared/ClashLayout.luau")
+	local Config = t.load("src/shared/Config.luau")
 	local V2 = roblox.Vector2
 
 	-- The frames: the screen's own size (what the camera sees) and the overlay ScreenGui's size (the top bar, 58 px, taken off).
@@ -54,9 +55,25 @@ return function(t)
 		local tanV = math.tan(math.rad(pose.fov) / 2)
 		local tanH = tanV * view.X / view.Y
 		local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+		-- the body box (feet to hat, back item outside) and the pet's box: it hovers at PetMotion.Home (Z behind = outer, X toward the
+		-- audience = nearer the camera), a body wide and `PetWander` of hop either way, so it can stand outside the back item
+		local outerSign = if seat == 1 then -1 else 1
+		local petCentre = Config.PetMotion.Home.Z
+		local petHalf = Config.AuraClash.UI.PetHalfWidth + Config.AuraClash.UI.PetWander
+		local corners = {}
 		for _, dx in { if seat == 1 then -OUTER else -INNER, if seat == 1 then INNER else OUTER } do
 			for _, dy in { FEET, TOP } do
-				local rel = chest + Vector3.new(dx, dy, 0) - pose.position
+				table.insert(corners, Vector3.new(dx, dy, 0))
+			end
+		end
+		for _, dx in { outerSign * (petCentre + petHalf), outerSign * (petCentre - petHalf) } do
+			for _, dy in { Config.PetMotion.Home.Y - petHalf, Config.PetMotion.Home.Y + petHalf } do
+				table.insert(corners, Vector3.new(dx, dy, -outerSign * Config.PetMotion.Home.X)) -- seat 1's right is toward the camera, seat 2's away
+			end
+		end
+		for _, corner in corners do
+			do
+				local rel = chest + corner - pose.position
 				local depth = rel:Dot(forward)
 				if depth <= 0.1 then
 					return nil -- behind the camera
@@ -87,7 +104,8 @@ return function(t)
 		local aspect = frame.view.X / frame.view.Y
 		local boxes = overlayBoxes(frame)
 		for lname, marks in LAYOUTS do
-			local ctx = MogShots.context(marks, { seat = 1, aspect = aspect, margin = MogShots.clashMargin(aspect), maxDistance = 60 })
+			local ctx =
+				MogShots.context(marks, { seat = 1, aspect = aspect, margin = MogShots.clashMargin(aspect), pet = MogShots.petBounds(), maxDistance = 60 })
 			for _, want in SHOTS do
 				local shots = MogShots.shotsFor("casual", want.beat, { portrait = frame.upright, role = want.role })
 				for _, shot in shots do

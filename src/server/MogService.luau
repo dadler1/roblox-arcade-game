@@ -587,7 +587,11 @@ local function placeOnMark(m: any, part: any, i: number)
 	root.AssemblyAngularVelocity = Vector3.zero
 	if m.layout == "room" and part.player then
 		AuraRooms.followPet(part.player, character:GetPivot())
-		notice(part.player, "Aura battle!") -- the one beat line on the way in (nothing on the way back)
+		if not Config.AuraClash.Enabled then
+			-- the one beat line on the way in (nothing on the way back). The Timing Clash has none: this toast sat across the middle of
+			-- the screen over the left avatar's hat for the whole entrance, and the overlay's plaques and round pill say it already.
+			notice(part.player, "Aura battle!")
+		end
 	end
 end
 
@@ -1290,7 +1294,8 @@ end
 
 -- Timing Clash ---------------------------------------------------------------------------------
 
--- The server-measured ping of a player (seconds), or nil if it is not a finite number.
+-- The server-measured ping of a player in SECONDS (Player:GetNetworkPing; R-0043 P7 read 0.0002 to 0.0005 in a Studio playtest on a local
+-- server, i.e. 0.2 to 0.5 ms as seconds, where milliseconds would be under a microsecond; the Roblox docs say seconds too), or nil if it is not a finite number.
 local function samplePing(player: Player): number?
 	local ok, ping = pcall(function()
 		return player:GetNetworkPing()
@@ -1989,7 +1994,10 @@ local function onSlot(player: Player, slot: any, itemId: any)
 		p.mogSlots[slot] = nil
 	else
 		local item = Catalog.get(itemId)
-		if not item or p.inventory[itemId] ~= true or not MogMoves.fitsSlot(slot, item) then
+		-- The Timing Clash's slots are "Round 1/2/3 flourish": any emote with an animation goes in any of them (the family only decides a
+		-- slot while the rock-paper-scissors loop runs; P8 removes this test).
+		local fits = MogMoves.fitsSlot(slot, item) or (Config.AuraClash.Enabled and MogMoves.fitsSlot("Signature", item))
+		if not item or p.inventory[itemId] ~= true or not fits then
 			return
 		end
 		p.mogSlots[slot] = itemId

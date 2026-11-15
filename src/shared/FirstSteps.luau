@@ -22,7 +22,7 @@ export type ProfileView = {
 	offeredThisSession: boolean?, -- the arena stage was already sent in this session
 }
 export type Candidate = { name: string, gameType: string, x: number, y: number, z: number, free: boolean }
-export type RegularCandidate = { key: string, name: string, tell: string, x: number, y: number, z: number, free: boolean }
+export type RegularCandidate = { key: string, name: string, tell: string, clashTell: string?, x: number, y: number, z: number, free: boolean }
 
 -- "cabinet", "arena" or nil. A returning player (a prize in the inventory)
 -- and anyone who has finished a mog never see the hint.
@@ -114,12 +114,13 @@ function FirstSteps.line(target: Candidate?): string
 	return ("Try %s! Follow the arrow."):format(Config.GameNames[target.gameType] or target.gameType)
 end
 
--- The one line for the arena stage: the regular's habit as a plain-words tell.
+-- The one line for the arena stage: the regular's tell in plain words. With the Timing Clash on it is the regular's `clashTell`
+-- ("Takes his time."), never the rock-paper-scissors habit, which the clash does not have; `tell` stays until P8 retires it.
 function FirstSteps.arenaLine(regular: RegularCandidate?): string
 	if not regular then
 		return "Find someone to battle"
 	end
-	local tell = regular.tell
+	local tell = if Config.AuraClash.Enabled and regular.clashTell and regular.clashTell ~= "" then regular.clashTell else regular.tell
 	return ("%s %s%s Tap for an aura battle!"):format(regular.name, tell:sub(1, 1):lower(), tell:sub(2))
 end
 

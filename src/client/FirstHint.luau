@@ -255,7 +255,16 @@ local function regularTarget(from): BasePart?
 		if def and root and root:IsA("BasePart") then
 			local prompt = root:FindFirstChild("MogPrompt")
 			local p = root.Position
-			table.insert(candidates, { key = def.key, name = def.name, tell = def.tell, x = p.X, y = p.Y, z = p.Z, free = prompt ~= nil and prompt.Enabled })
+			table.insert(candidates, {
+				key = def.key,
+				name = def.name,
+				tell = def.tell,
+				clashTell = def.clashTell,
+				x = p.X,
+				y = p.Y,
+				z = p.Z,
+				free = prompt ~= nil and prompt.Enabled,
+			})
 			roots[def.key] = root
 		end
 	end

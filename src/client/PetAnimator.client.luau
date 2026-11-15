@@ -34,6 +34,7 @@ local current: Attachment? = nil
 local tricks: { string }? = nil
 local state = nil
 local wasJumping = false
+local lastClashTrick = nil -- the last value of the anchor's ClashTrick attribute that was played
 
 RunService.Heartbeat:Connect(function(dt)
 	local character = player.Character
@@ -48,6 +49,14 @@ RunService.Heartbeat:Connect(function(dt)
 		state = PetMotion.newState(player.UserId)
 		wasJumping = false
 		tricks = tricksFor(anchor)
+		lastClashTrick = nil
+	end
+
+	-- The Timing Clash asks for a trick on a showcase beat (ClashStage sets `ClashTrick` = "Name#counter"): play it once.
+	local ask = anchor:GetAttribute("ClashTrick")
+	if type(ask) == "string" and ask ~= lastClashTrick then
+		lastClashTrick = ask
+		PetMotion.startTrick(state, string.match(ask, "^[^#]+") or ask)
 	end
 
 	local velocity = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)

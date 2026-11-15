@@ -25,11 +25,13 @@ local ArenaCrowd = {}
 
 local cfg = Config.ArenaCrowd
 
-type Member = { part: BasePart, base: CFrame, size: Vector3, phase: number, wave: number, moving: boolean }
+type Member = { part: BasePart, base: CFrame, size: Vector3, color: Color3, phase: number, wave: number, moving: boolean }
 
 local members: { [BasePart]: Member } = {}
 local cheers: { { startAt: number, seconds: number, strength: number } } = {}
 local started = false
+local glow: { color: Color3, startAt: number, seconds: number }? = nil -- the glowsticks' colour after a Timing Clash round win
+local glowing = false
 
 local function register(inst: Instance)
 	if inst:IsA("BasePart") and not members[inst] then
@@ -37,6 +39,7 @@ local function register(inst: Instance)
 			part = inst,
 			base = inst.CFrame,
 			size = inst.Size,
+			color = inst.Color,
 			phase = inst:GetAttribute("Phase") or 0,
 			wave = inst:GetAttribute("Wave") or 0,
 			moving = false,
@@ -69,6 +72,40 @@ local function cheer(kind: string?)
 	local c = CrowdMotion.cheerFor(kind)
 	if c then
 		table.insert(cheers, { startAt = time(), seconds = c.seconds, strength = c.strength })
+	end
+end
+
+-- A Timing Clash round win in a tournament match on the stage (R-0043 P7, ClashFx.crowdFor): the crowd reacts by the winner's variety
+-- (a clap, a cheer, a roar) and the fans take the colour of the winner's highest worn rarity for the cheer (the glowsticks). Local only.
+function ArenaCrowd.react(reaction: { cheer: string, color: Color3 })
+	cheer(reaction.cheer)
+	local c = CrowdMotion.cheerFor(reaction.cheer)
+	if c then
+		glow = { color = reaction.color, startAt = time(), seconds = c.seconds + cfg.WaveSeconds }
+	end
+end
+
+-- Blends the fans toward the glow colour while it lasts (fading out), then puts every colour back.
+local function applyGlow(now: number)
+	if glow and now > glow.startAt + glow.seconds then
+		glow = nil
+	end
+	if glow then
+		local u = (now - glow.startAt) / glow.seconds
+		local k = 0.55 * math.clamp(math.min(u * 6, 1) * (1 - u), 0, 1)
+		for _, m in members do
+			if m.part.Parent then
+				m.part.Color = m.color:Lerp(glow.color, k)
+			end
+		end
+		glowing = true
+	elseif glowing then
+		glowing = false
+		for _, m in members do
+			if m.part.Parent then
+				m.part.Color = m.color
+			end
+		end
 	end
 end
 
@@ -121,6 +158,7 @@ function ArenaCrowd.start()
 		local camera = workspace.CurrentCamera
 		if camera then
 			ArenaCrowd.step(time(), camera.CFrame.Position)
+			applyGlow(time())
 		end
 	end)
 end

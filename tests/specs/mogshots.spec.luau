@@ -333,4 +333,38 @@ return function(t)
 	t.check("Calm-only stills are never played as a beat", #MogShots.shotsFor("casual", "") == 0)
 	t.check("the dolly in is longer than a cut", MogShots.get("casual", "establish").cut ~= true and MogShots.get("casual", "warp").cut == true)
 	t.check("get returns nil for an unknown shot", MogShots.get("casual", "nope") == nil and MogShots.get("nope", "warp") == nil)
+
+	-- A worn pet (R-0043 P7): the pair fit holds its reach in frame, standing nearer the camera than its owner -----------------------
+	local pet = MogShots.petBounds()
+	t.check("the pet reaches past a body's margin on the outer side", pet.reach > 3 and pet.reach < 7)
+	t.equal("the pet stands as near the camera as its home's X", pet.depth, Config.PetMotion.Home.X)
+	local frames = {
+		{ "16:9", 16 / 9 },
+		{ "phone 750x381", 750 / 381 },
+		{ "tablet 1375x1032", 1375 / 1032 },
+		{ "phone upright", 401 / 778 },
+		{ "tablet upright", 1032 / 1375 },
+	}
+	for _, f in frames do
+		local plain = MogShots.pairDistance(11, 52, 18, f[2], MogShots.clashMargin(f[2]), 60)
+		local withPet = MogShots.pairDistance(11, 52, 18, f[2], MogShots.clashMargin(f[2]), 60, pet)
+		t.check(f[1] .. ": a worn pet never brings the camera in", withPet >= plain)
+		t.check(f[1] .. ": the pet fit stays inside the cap", withPet <= 60 + 1e-6)
+	end
+	t.check(
+		"on a close shot the pet needs more room than the body alone",
+		MogShots.pairDistance(11, 52, 18, 16 / 9, MogShots.clashMargin(16 / 9), 60, pet)
+			> MogShots.pairDistance(11, 52, 18, 16 / 9, MogShots.clashMargin(16 / 9), 60)
+	)
+	-- a Context carries the pet, and the shot it fits is farther back than the one without
+	local ring = { Vector3.new(-9, 0, 0), Vector3.new(9, 0, 0) }
+	local shot = MogShots.get("casual", "sweep")
+	local without = MogShots.pose(shot, 0, MogShots.context(ring, { seat = 1, aspect = 750 / 381, margin = MogShots.clashMargin(750 / 381), maxDistance = 60 }))
+	local with =
+		MogShots.pose(shot, 0, MogShots.context(ring, { seat = 1, aspect = 750 / 381, margin = MogShots.clashMargin(750 / 381), pet = pet, maxDistance = 60 }))
+	t.check("a context with the pet's bounds pulls the sweep further back", (with.position - with.look).Magnitude > (without.position - without.look).Magnitude)
+	t.check(
+		"the sweep looks lower than the reveal so the avatars clear the meter block",
+		MogShots.get("casual", "sweep").look.offset.Y < MogShots.get("casual", "reveal").look.offset.Y
+	)
 end

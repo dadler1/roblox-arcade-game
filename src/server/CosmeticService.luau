@@ -73,6 +73,7 @@ local function applyPet(player: Player, character: Model, item: Catalog.Item?)
 		pet = part
 	end
 	pet.Name = player.Name .. "_Pet"
+	pet:SetAttribute("ItemId", item.id) -- the aura battle's entrance reads what an opponent wears (a public cosmetic id, no data)
 	-- A model can float higher (PetHover, studs) and pick how it moves
 	-- (PetStyle, see Config.PetMotion). The client's PetAnimator moves the
 	-- anchor around this home position.
@@ -189,6 +190,7 @@ local function applyAccessory(character: Model, slot: string, item: Catalog.Item
 	end
 	local acc = accessory :: Accessory
 	acc.Name = name
+	acc:SetAttribute("ItemId", item.id) -- as NpcRig does: the aura battle's entrance reads what an opponent wears
 	scaleToWearer(acc, slot, character, humanoid)
 	humanoid:AddAccessory(acc)
 end

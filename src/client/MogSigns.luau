@@ -103,6 +103,7 @@ function MogSigns.new(opts: any)
 	self.blocks = {} :: { [any]: any } -- seat 1, seat 2 and "pair": { gui, holder, layout, order }
 	self.status = {} :: { [number]: any }
 	self.plaques = {} :: { Instance }
+	self.plaqueStyle = {} :: { [number]: { color: Color3, thickness: number, gold: boolean? } } -- a worn hat's frame (ClashStage), per seat
 	self.heights = stage
 	self.dead = false
 	anchorCount += 1
@@ -384,11 +385,49 @@ function MogSigns:plaque(seat: number, name: string, seconds: number)
 	UI.label({ Size = UDim2.fromScale(1, 1), Text = name, TextColor3 = UI.Colors.Accent, MaxTextSize = 26, MinTextSize = 16, Parent = group })
 	pop(self, UI.make("UIScale", { Parent = group }))
 	table.insert(self.plaques, gui)
+	self:_dress(gui, seat)
 	task.delay(seconds, function()
 		if gui.Parent then
 			gui:Destroy()
 		end
 	end)
+end
+
+-- Puts the seat's plaque style (a worn hat's rarity frame) on one plaque: a stroke in the rarity colour, thicker for a better hat, and for
+-- the gold frame a second inner stroke. Cosmetic only; the plaque keeps its size and its words.
+function MogSigns:_dress(gui: Instance, seat: number)
+	local style = self.plaqueStyle[seat]
+	local group = gui:FindFirstChildOfClass("CanvasGroup")
+	if not style or not group then
+		return
+	end
+	local stroke = group:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = style.color
+		stroke.Thickness = style.thickness
+	end
+	if style.gold and not group:FindFirstChild("GoldInner") then
+		UI.make("Frame", {
+			Name = "GoldInner",
+			Size = UDim2.new(1, -10, 1, -10),
+			Position = UDim2.fromOffset(5, 5),
+			BackgroundTransparency = 1,
+			Parent = group,
+		}, { UI.corner(10), UI.make("UIStroke", { Color = style.color, Thickness = 2 }) })
+	end
+end
+
+-- Sets the plaque style of a seat (the plaque shows now or later; one already up is dressed at once).
+function MogSigns:setPlaqueStyle(seat: number, color: Color3, thickness: number, gold: boolean?)
+	if self.dead then
+		return
+	end
+	self.plaqueStyle[seat] = { color = color, thickness = thickness, gold = gold }
+	for _, gui in self.plaques do
+		if gui.Parent and gui.Adornee == self.anchors[seat] then
+			self:_dress(gui, seat)
+		end
+	end
 end
 
 function MogSigns:clearPlaques()

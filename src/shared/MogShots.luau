@@ -141,6 +141,9 @@ end
 -- the screen for the signs that hang over them (a lantern, pips and two callouts, about 140 px) to fit
 -- under the top bar on a phone held sideways (UI review of MC3/MC4).
 local REVEAL_LOOK = P("pair", 0, 1.8, 0)
+-- The sweep looks a little lower than the reveal: the meter block takes the bottom of a short landscape phone, so the avatars ride higher
+-- (feet above the block, heads still clear of Leave and Report) and the pet's reach no longer costs them the lane beside the block.
+local SWEEP_LOOK = P("pair", 0, Config.AuraClash.UI.SweepLookY, 0)
 
 -- Over-the-shoulder: 5 behind me, 2.5 to my right (the audience side), 3 up.
 local PICK_FROM = P("me", -5, 3, 2.5)
@@ -333,7 +336,7 @@ local casual: { Shot } = {
 		beat = MogShots.SweepBeat,
 		from = P("pair", 0, 3.5 - DRIFT / 2, 11),
 		to = P("pair", 0, 3.5 + DRIFT / 2, 11),
-		look = REVEAL_LOOK,
+		look = SWEEP_LOOK,
 		fov = { 52, 52 },
 		seconds = Config.AuraClash.StopWindowSeconds,
 		ease = { "Sine", "InOut" },
@@ -421,7 +424,11 @@ uprightVariant("revealPortrait", "reveal", { from = P("pair", 0, 3.5, 14), fov =
 uprightVariant("revealPunchPortrait", "revealPunch", { from = P("pair", 0, 3.5, 14), fov = { 66, 60 }, calm = "revealPortrait" })
 uprightVariant("revealHoldPortrait", "revealHold", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
 uprightVariant("clashPortrait", "clash", { from = P("pair", 0, 3.5, 14), fov = { 60, 60 }, calm = "revealPortrait" })
-uprightVariant("sweepPortrait", "sweep", { from = P("pair", 0, 3.5 - DRIFT / 2, 14), to = P("pair", 0, 3.5 + DRIFT / 2, 14), fov = { 70, 70 }, calm = "auto" })
+uprightVariant(
+	"sweepPortrait",
+	"sweep",
+	{ from = P("pair", 0, 3.5 - DRIFT / 2, 14), to = P("pair", 0, 3.5 + DRIFT / 2, 14), look = REVEAL_LOOK, fov = { 70, 70 }, calm = "auto" }
+)
 uprightVariant("reactionWashPortrait", "reactionWash", { from = P("pair", 0, 2, 13), fov = { 62, 62 }, calm = "reactionWashPortrait" })
 -- the two-shot the other client sees when the match is decided: at 55 degrees an upright phone could not fit two contestants 18 apart
 uprightVariant("goodGamePortrait", "goodGame", { from = P("pair", 0, 4, 13), fov = { 70, 70 }, calm = "auto" })
@@ -912,6 +919,7 @@ export type Context = {
 	double: Vector3?,
 	maxDistance: number?, -- the farthest the fit may pull back (nil: Config.MogCutscene.MaxPairDistance)
 	margin: number?, -- room either side of a chest for the fit (nil: PairMargin; a clash passes ClashPairMargin)
+	pet: { reach: number, depth: number }?, -- a worn pet's bounds (MogShots.petBounds), held in frame too; a clash passes them
 	aspect: number?, -- the screen's width over height; the pair fit uses it (nil: 16:9 landscape, 401:778 for a portrait variant)
 }
 
@@ -926,6 +934,7 @@ function MogShots.context(
 		double: Vector3?,
 		aspect: number?,
 		margin: number?,
+		pet: { reach: number, depth: number }?,
 		maxDistance: number?,
 	}?
 ): Context
@@ -945,6 +954,7 @@ function MogShots.context(
 		double = opt.double,
 		aspect = opt.aspect,
 		margin = opt.margin,
+		pet = opt.pet,
 		maxDistance = opt.maxDistance,
 	}
 end
@@ -1009,34 +1019,59 @@ MogShots.PairMargin = 1.5
 -- The Timing Clash is the cosmetics showcase: a back item or a pet beside the body must stay in frame too (a Context's `margin`).
 MogShots.ClashPairMargin = Config.AuraClash.UI.PairMargin
 
--- The fit margin of a clash for a screen's aspect (width over height).
+-- A worn pet, for the pair fit: it hovers at PetMotion.Home (X to its owner's right, Z behind: with the avatars facing each other
+-- behind is the outer side), is `PetHalfWidth` wide to each side and strays `PetWander` on a hop or a lap. `reach` is how far
+-- beyond its owner's chest its edge lies on the outer side; `depth` is how much nearer the camera it can stand than its owner (the
+-- right hand of the avatar on the camera's side), which is what pushes it out of the frame on a close shot.
+function MogShots.petBounds(): { reach: number, depth: number }
+	local ui = Config.AuraClash.UI
+	local home = if Config.PetMotion and Config.PetMotion.Home then Config.PetMotion.Home else Vector3.new(3, 1, 2)
+	return { reach = math.abs(home.Z) + ui.PetHalfWidth + ui.PetWander, depth = math.abs(home.X) }
+end
+
+-- The fit margin of a clash for a screen's aspect (width over height): the body's own margin (a back item, a hat's brim). A Context
+-- for a clash also carries the pet's bounds (`pet`), so the fit holds a hopping pet in frame too.
 function MogShots.clashMargin(aspect: number?): number
-	if aspect ~= nil and aspect < 1 then
-		return Config.AuraClash.UI.PairMarginUpright
-	end
-	return MogShots.ClashPairMargin
+	return if aspect ~= nil and aspect < 1 then Config.AuraClash.UI.PairMarginUpright else MogShots.ClashPairMargin
 end
 
 -- Both avatars (a body's half width, PairMargin, either side of its chest) are inside the frame when the angle
 -- from the look direction to the farther edge of the avatar is at most half the horizontal field of view.
-local function fits(distance: number, span: number, half: number, margin: number?): boolean
+local function fits(distance: number, span: number, half: number, margin: number?, pet: { reach: number, depth: number }?): boolean
 	local angle = math.atan2(span / 2, distance) + math.atan2(margin or MogShots.PairMargin, math.sqrt(distance * distance + span * span / 4))
-	return angle <= half
+	if angle > half then
+		return false
+	end
+	if pet then
+		-- the pet's outer edge, `pet.depth` nearer the camera than the chest line
+		local near = math.max(distance - pet.depth, 0.5)
+		-- (a little slack: the camera looks down at the pair, so the true depth along the view is a few percent shorter than the flat one)
+		return math.atan2(span / 2 + pet.reach, near) <= half - Config.AuraClash.UI.PetSlackRadians
+	end
+	return true
 end
 
-function MogShots.pairDistance(distance: number, fov: number, span: number, aspect: number, margin: number?, cap: number?): number
+function MogShots.pairDistance(
+	distance: number,
+	fov: number,
+	span: number,
+	aspect: number,
+	margin: number?,
+	cap: number?,
+	pet: { reach: number, depth: number }?
+): number
 	local half = math.atan(math.tan(math.rad(fov) / 2) * aspect)
 	local limit = math.max(distance, cap or Config.MogCutscene.MaxPairDistance)
-	if fits(distance, span, half, margin) then
+	if fits(distance, span, half, margin, pet) then
 		return distance
 	end
 	local lo, hi = distance, limit
-	if not fits(hi, span, half, margin) then
+	if not fits(hi, span, half, margin, pet) then
 		return limit -- too wide to fit even at the cap
 	end
 	for _ = 1, 24 do
 		local mid = (lo + hi) / 2
-		if fits(mid, span, half, margin) then
+		if fits(mid, span, half, margin, pet) then
 			hi = mid
 		else
 			lo = mid
@@ -1052,7 +1087,7 @@ local function fitted(ref: Ref, shot: Shot, ctx: Context): Ref
 	local span = (ctx.chest[2] - ctx.chest[1]).Magnitude
 	local aspect = ctx.aspect or (if shot.variant == "portrait" then MogShots.PortraitAspect else MogShots.LandscapeAspect)
 	local fov = math.min(shot.fov[1], shot.fov[2]) - (if shot.ease[1] == "Back" then 2 else 0) -- a Back ease overshoots the field of view a little
-	local z = MogShots.pairDistance(ref.offset.Z, fov, span, aspect, ctx.margin, ctx.maxDistance)
+	local z = MogShots.pairDistance(ref.offset.Z, fov, span, aspect, ctx.margin, ctx.maxDistance, ctx.pet)
 	return if z == ref.offset.Z then ref else { anchor = ref.anchor, offset = Vector3.new(ref.offset.X, ref.offset.Y, z) }
 end
 
