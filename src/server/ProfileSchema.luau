@@ -11,6 +11,7 @@
 local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
+local MasteryRules = require(game.ReplicatedStorage.Shared.MasteryRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
 local PayoutRules = require(script.Parent.PayoutRules)
@@ -34,6 +35,8 @@ export type Profile = {
 	runEscape: { t: number, earned: number },
 	racePractice: { t: number, earned: number },
 	arcadePool: { day: number, earned: number, games: { [string]: number } }, -- the shared solo-cabinet pool (PayoutRules.takePooled): UTC day, tickets earned that day, full-rate tickets used per game
+	mastery: { xp: { [string]: number }, day: number, today: number }, -- per-game Mastery XP and today's XP (MasteryRules): prestige only, pays no tickets or aura
+	titleShown: string, -- the Mastery title chosen for the Mastery list (an id from MasteryRules.titles; "" none)
 	bests: { [string]: number }, -- personal best score per cabinet game (X1)
 	versus: { t: number, earned: number }, -- tickets earned from matches with other players in the current daily window
 	receipts: { string },
@@ -74,6 +77,8 @@ function ProfileSchema.new(): Profile
 		runEscape = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
 		arcadePool = PayoutRules.newPool(),
+		mastery = MasteryRules.new(),
+		titleShown = "",
 		bests = {},
 		versus = { t = 0, earned = 0 },
 		receipts = {},
@@ -203,6 +208,10 @@ function ProfileSchema.reconcile(data: any): Profile
 		p.arcadePool = PayoutRules.cleanPool(p.arcadePool)
 	else
 		p.arcadePool = PayoutRules.seedPool(p, os.time())
+	end
+	p.mastery = MasteryRules.sanitize(p.mastery)
+	if #p.titleShown > 40 then
+		p.titleShown = ""
 	end
 	-- An older build may have spent tickets without knowing which were bought.
 	p.paidTickets = math.clamp(p.paidTickets, 0, math.max(0, p.tickets))

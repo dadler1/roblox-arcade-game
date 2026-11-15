@@ -16,6 +16,7 @@ local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
+local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
 local SeatRules = require(script.Parent.SeatRules)
@@ -321,6 +322,21 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 			if scores[i] then
 				msg.best = BoardService.record(p, gameType, scores[i])
 			end
+			-- Mastery XP (R-0048 P3): prestige only, from the server's own result. A win, a podium place or a new best is the bonus.
+			local opponents = {}
+			for j, other in players do
+				if j ~= i and other then
+					table.insert(opponents, other.UserId)
+				end
+			end
+			local podium = gameType == "MountainRacers" and (result.count or 1) > 1 and scores[i] ~= nil and scores[i] <= 3
+			msg.xp = MasteryService.resultLine(MasteryService.onMatch(p, {
+				game = gameType,
+				outcome = outcomes[i],
+				seconds = os.clock() - (station.startedAt or os.clock()),
+				bonus = outcomes[i] == "win" or podium or msg.best ~= nil,
+				opponents = opponents,
+			}))
 			msg.game = name
 			MatchResult:FireClient(p, msg)
 		end

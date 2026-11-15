@@ -546,6 +546,31 @@ Config.Payouts.ArcadePool = {
 	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20 },
 }
 
+-- Mastery (R-0048 P3, decided 2026-11-13; src/shared/MasteryRules, docs/cards/progression-without-a-wall.md): one uncapped
+-- level track per game, filled by XP from every counted finish. It pays prestige only: badges, titles and trail milestones.
+-- Never tickets, never aura, never sold, never a gameplay edge. XP is 10 a minute of match time (600 s counted at most),
+-- +5 for a win, a podium place or a personal best, halved from the 6th match against the same opponent in 24 h, and a daily
+-- ceiling (DailyXpFull, then DailyXpFactor of the rest, never 0) so a script cannot reach level 50 in two days.
+-- Level n costs min(LevelBase + LevelStep * (n - 1), LevelMaxCost) XP (level 3 = 450 XP in all, level 50 = 27,250). The Aura
+-- track is the aura title ladder read through MasteryAura; it is not stored here. Fizz Float joins Tracks when it ships.
+Config.Mastery = {
+	Tracks = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "Checkers", "Mancala", "FourInRow", "SpellVolley", "BrickBuddies" },
+	XpPerMinute = 10,
+	MaxCountedSeconds = 600,
+	BonusXp = 5,
+	RepeatAfter = 5,
+	RepeatFactor = 0.5,
+	LevelBase = 100,
+	LevelStep = 50,
+	LevelMaxCost = 600,
+	Badges = { 3, 10, 20, 35, 50 }, -- levels in a game that earn its badge
+	Titles = { { level = 10, word = "Ace" }, { level = 50, word = "Master" } }, -- "<Game> Ace", "<Game> Master": fixed developer text
+	Trails = { 25, 60, 120 }, -- milestones in total levels across every game
+	DailyXpFull = 1500,
+	DailyXpFactor = 0.25,
+	MaxXp = 100000000, -- a saved track above this is a damaged save
+}
+
 -- The cabinet high-score boards (server/BoardService, client/Boards). Scores
 -- are celebration only: they pay no tickets.
 Config.BestScores = {
