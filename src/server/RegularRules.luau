@@ -39,7 +39,9 @@ end
 -- The seeded rng an NPC stop is drawn from: one stream per match seed, round number and NPC id, so a stop is fixed by those three
 -- alone (it cannot depend on anything a player did in the round) and neighbouring rounds or regulars are unrelated.
 function RegularRules.clashRng(seed: number, round: number, npcId: number): Random
-	return SeedMix.random(math.floor(seed) * 100000 + math.floor(round) * 1000 + math.abs(math.floor(npcId)) % 1000)
+	-- The seed is wrapped into 31 bits first so the packed number stays exact (a double holds whole numbers only up to 2^53): the
+	-- tournament passes seed * 31 + n, and a large seed would otherwise lose its low bits and let two rounds share a stream.
+	return SeedMix.random((math.floor(seed) % 2147483647) * 100000 + math.floor(round) * 1000 + math.abs(math.floor(npcId)) % 1000)
 end
 
 -- When an NPC stops in one round, from its level alone: it aims at the 1st or 2nd centre crossing (CrossingWeights) and lands

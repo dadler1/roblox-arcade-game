@@ -293,6 +293,23 @@ return function(t)
 		t.check(("...and the economy report's 72.9 holds within 3 points: %.1f"):format(rate), t.singleSeed or math.abs(rate - 72.9) < 3)
 	end)
 
+	-- A large seed keeps its low bits (P3 review Minor): the packed number is exact, so neighbouring regulars still get their own stream.
+	do
+		local big = 200000000000 -- the tournament passes seed * 31 + n, which can be this large
+		local firsts = {}
+		local distinct = 0
+		for npc = -106, -101 do
+			local x = RegularRules.clashRng(big, 1, npc):NextNumber()
+			if not firsts[x] then
+				firsts[x] = true
+				distinct += 1
+			end
+		end
+		t.equal("six regulars, six streams, even from a seed above 2^53 / 100000", distinct, 6)
+		t.equal("rounds apart share nothing either", RegularRules.clashRng(big, 1, -101):NextNumber() ~= RegularRules.clashRng(big, 2, -101):NextNumber(), true)
+		t.equal("the same inputs give the same stream", RegularRules.clashRng(big, 3, -102):NextNumber(), RegularRules.clashRng(big, 3, -102):NextNumber())
+	end
+
 	-- Brackets ---------------------------------------------------------------------------------------------------------------------
 	local function withClash(fn)
 		fn()
