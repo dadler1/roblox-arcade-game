@@ -116,3 +116,68 @@ Not available in this session: the Skill tool (`roblox-security-economy` and `ro
 **Quality lessons applied:** 2026-11-09 V1 (the Game gui layers by Global ZIndex) found finding 2. 2026-11-04 "every station that has a score gets a board": `BestScores` includes FizzFloat, and the board waits on FF-2. 2026-11-14 "a test that passes on git says nothing about the published place": FF-1 must be synced and published before any verification.
 
 **Design review lens:** the layering, instance-count and can-drift findings above are the lens findings that can be seen in code. The zone look (Sports Court) belongs to FF-2. No capture was possible.
+
+## Code review: FF-1 Fizz Float, fix commit e15e722 (re-review pass 1 of 2)
+Lane: Risk high (Economy + UI + Venue) · Risk: high · Trends brief: current (review by 2026-12-31)
+
+**Verdict: fix first. The fixes add no new Major or Blocker.** Two Majors stay open, and both are decisions for Daniel, not builder bugs: the instance budget (about 350 against a criterion of 160, which the build note admits) and D3 (the ticket payout). Either Daniel raises or waives the [ui] 160 budget, or the screen needs a coarser art pass. If both are still open after pass 2, escalate to Daniel.
+
+**Checks.** `bash scripts/check.sh --summary`: "139646 checks, 0 failed, 149 spec files. All checks passed." `lune run tests/run fizzfloat`: 372/0 (spec 10.7 s); `economy`: 337/0.
+
+### Previous findings
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Major: three stray Config values | fixed. `git diff 510b6e5^ e15e722 -- src/shared/Config.luau` has no Lift line except Fizz Float's own `Lift = 0.9`. `git diff b491d09` removes only the three intended list lines (`Games`, `Units`, `Arcade`). | `Config.luau:1146`, `:1760`, `:1839` |
+| Major: ZIndex on drawn rects | fixed. Every run carries `p.ZIndex or 1`. FizzFloat is the only caller of `DrawnSprites.draw`, and nothing changes a root's ZIndex after creation, so the re-apply case does not arise. No spec was added (see the new Minor). | `DrawnSprites.luau:201`, `:228` |
+| Major: instance count (about 650 against 160) | **not fixed, consciously left.** Lazy builds (the tick, squash, puff, bubble12, bubble10, a mascot only on failure), one-pixel dots and a single chip face bring it to about 350 by the build note's count. That is still about 2.2 times the criterion. Needs a Studio count with `measure-ui.luau`. | `client/Games/FizzFloat.luau:126-241` |
+| Major (Daniel's call): D3 payout | **open, left to the owner** (the build note says so) | `StationService.luau:184-197` |
+| Minor: MaxEvents never reached | fixed for the inputs cap: the flood now reaches exactly 600. Proven: with the `#self.inputs >= C.MaxEvents` test removed in a scratch copy, the spec fails with "got 653, expected 600". The asked-for mutation entry was not added (`tests/mutation/mutations.luau` has only the three earlier `fizz-*` ids). | `fizzfloat.spec.luau:388-392` |
+| Minor: vacuous checks | fixed. The constant pass is deleted. Air is now `t.equal` to its value at the pop, and the gravity check is guarded by an explicit "still in flight" check instead of `or`. | `fizzfloat.spec.luau:187-196` |
+| Minor: X leaves without a flush | fixed for X: `flushNow()` comes before `forfeit`. The forward reference is sound because the key closure reads the upvalue, which is reassigned at :548 before any input can run (mount does not yield before then). Leave key: see the new Minor. | `client/Games/FizzFloat.luau:343`, `:282`, `:548` |
+| Minor: can drift | fixed. `canHome` is taken once, and a wiggle is skipped while another one runs. `wiggle` is only ever called with `can`, and nothing else moves `can`. | `:257-276`, `:479` |
+| Minor: Leave counted as a press | fixed. `overLeave` uses `shell.leaveButton` (`ArcadeShell.luau:244`, the keycap's hit), with the same coordinate test as `overPad`. | `:421-433` |
+| Minor: server walks the whole list | fixed. The loop stops after `MaxEvents` entries are examined. | `server/Games/FizzFloat.luau:47-52` |
+| Minor: publish FF-1 with FF-2 | open (release ordering) | none |
+| Nit: literal `>= 3` and literal titles | fixed (`result.launches`, `GameCopy.fizzFloat.*`) | `StationService.luau:189-193` |
+| Nit: tube rewritten every frame | fixed. Writes happen only when `lit` or `floating` changes, and the first frame writes because `shownLit = -1`. | `:592-597` |
+| Nit: trig ulp | open (optional) | `Sim/FizzFloat.luau:31-32` |
+
+### New findings in the fix diff
+
+| Severity | file:line | Problem | Failure scenario | Fix |
+|---|---|---|---|---|
+| Minor | `tests/specs/fizzfloat.spec.luau:393-399` | "A list of junk changes nothing" does not test the new `examined` cap. Junk is dropped by the type check whether or not the cap exists. | Proven: in a scratch copy with the line changed to `if #self.inputs >= C.MaxEvents then`, `fizzfloat.spec` still passes all 328 checks. A later edit that drops the bound goes unnoticed. | Count the entries examined (for example a list whose `__iter` or `__index` counts reads, or a junk list followed by one valid event at index `MaxEvents + 1`, then assert that event is not taken). Add a mutation id for both caps. |
+| Minor | `src/client/Main.client.luau:416` (via `GameShell.luau:28`, `ArcadeShell.luau:273`) | The flush was added to X only. The on-screen Leave keycap, which phones use, still fires `{ forfeit = true }` straight from `Main.client` and never drains Fizz Float's `pending`. | This is the same scenario as the earlier finding, now on touch: a button change in the last 0.25 s is replayed with the old bits held, so the result can differ from the screen (never above 110). | Let the game expose a `beforeLeave`/`flush` hook that `onForfeit` calls, or have Fizz Float wrap the shell's forfeit. |
+| Minor | `src/client/Games/FizzFloat.luau:173-174`, `:565` | The arc-preview dots shrank from the 3×3 `dot` sprite (2×2 white with a dark shadow, `DrawnSprites.luau:177`) to a single `P.Paper` art pixel. That pixel is still placed at `px - AP, py - AP`, so it now sits half a pixel up and left of the old centre and has no outline. | The arc preview is the game's main teaching aid. At AP 3 on a phone, a 3 px light dot with no outline on the plum jar wall and the shelf lines is much harder to read than before. | Use a 2×2 paper rect (one instance) at the same offset, or keep a one-pixel shadow. Confirm with one capture in Studio. |
+| Minor | `src/client/Games/FizzFloat.luau:189-216` | The mascot is now drawn only after `GetUserThumbnailAsync` fails or there is no userId, so the bubble is empty while the call is pending. The comment at :189 still says "the mascot until it loads". | If the thumbnail call stalls past the 4 s intro (a slow or throttled service), the first flight shows an empty bubble. This is rare and cosmetic. | Draw the mascot up front and `Destroy` it when the headshot arrives (it is still 25 instances only until then), or fix the comment. |
+| Minor | `tests/specs` (none) | The ZIndex fix has no spec, which the first review asked for. | A refactor of `draw` that drops `f.ZIndex` brings back the layering bug unseen. `DrawnSprites` is client code, but its `draw` only needs `Instance.new`, so the Lune loader shim can cover it. | Add a spec that every child of a drawn sprite has the root's ZIndex. |
+| Nit | `src/client/Games/FizzFloat.luau:157` | The chip text went from z 8/7 to z 9/8. It is now above the hero's bubble (z 8) and level with the headshot and mascot (z 9). | When the hero flies past a shelf chip, the chip number draws over the bubble, and over the head when they are level. | Lower the chip one step (root 5, face 6, text 7/8) so the hero (8/9) always draws above it. |
+
+### Checks of the fix code (read as the engine runs it)
+- **Lazy builds.** `puff`, `bubbleSmall`, `tubeBubble`, `pad.squash` and `p.tick` are each built under an `if not x` guard before first use, and every later write is guarded with `if x`. `showPuff` captures `mine`, so a delayed hide never indexes nil. `pad.squash` is always built before the 0.2 s delay that reads it. `p.tick` is built once a plate, because a plate pays once and `state` is created once in `onState`.
+- **`showMascot`.** It is called on no userId, on a failed pcall or an empty image, and only while `alive`. It is never called after a successful headshot.
+- **The `Sim.world` push.** With Config as it is, counter plates 1 and 2 are always at least 48 apart (more than 39) and plate 4 is far to the right, so the push never fires. It is deterministic anyway: array order and integer arithmetic. Order stays left to right because the push only moves right. Plates are checked before pads (`Sim:264-282`), so the new pad-and-plate overlap on the counter (pad 1 up to x 282+18 = 300, plate 4 from 300-18 = 282) lands on the plate. The "bot reaches every plate on 200 seeds" check and the 200-seed client/server agreement still pass at jitter 18/21. `replaycontract` hashes were updated and pass.
+- **The blind-script check is not vacuous.** With jitter put back to 6/9 in a scratch copy, it fails: average 85.4 of 110, and the full score repeats on 133 of 300 seeds.
+- **The economy spec additions.** The grinder ceiling, the boosted grinder and the first-steps checks pass, and they assert real values.
+
+### Risk checks (Risk high, fix diff only)
+- **Value safety.** Unchanged. The server change only stops reading earlier.
+- **Remote abuse.** `addInputs` CPU is now bounded at 600 entries a call.
+- **Persistence.** Not touched.
+- **Receipts.** Not touched.
+
+**Trend that changed what I checked:** none new. The analytics guidance was applied in pass 1.
+
+**Quality lessons applied:** V1, 2026-11-09 (Global ZIndex). It confirmed the rect fix and found the chip-text Nit.
+
+**Design review lens:** the dot readability and chip-over-bubble findings above. No Studio capture was possible.
+
+### Outstanding items (re-review)
+
+| Item | Why not closed | Pack path | Check that closes it |
+|---|---|---|---|
+| Instance budget (about 350 against 160) | design decision or a coarser art pass | `docs/cards/idea-robloxian-slingshot.md` | Daniel waives or raises the budget, or `measure-ui.luau` shows 160 or less |
+| D3 payout | needs Daniel | same | a recorded decision, and `payFizzFloat` matches it |
+| Leave-key flush, `examined` cap test, mutation ids, ZIndex spec, dot size | builder fixes | same | re-review pass 2 |
+| Ship FF-1 with FF-2 | release ordering | same | FF-2 merged |

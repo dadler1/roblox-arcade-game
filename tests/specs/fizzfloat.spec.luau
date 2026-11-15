@@ -397,6 +397,16 @@ return function(t)
 		local before = #game.inputs
 		game:addInputs(junk)
 		t.equal("a list of junk changes nothing", #game.inputs, before)
+		-- a list is read no further than MaxEvents entries: a good report after that many junk ones is never read
+		local reader = FizzFloatServer.new({ seed = 5, send = function() end, finish = function() end })
+		reader.startAt = t.clock.now - 60
+		local long = {}
+		for i = 1, C.MaxEvents do
+			long[i] = "junk"
+		end
+		table.insert(long, { 500, 1 })
+		reader:addInputs(long)
+		t.equal("a good report after MaxEvents junk entries is never read", #reader.inputs, 0)
 		game:input(1, { done = true })
 		t.check("done ends the run", finished ~= nil)
 		t.check(
@@ -413,6 +423,12 @@ return function(t)
 		second:addInputs({ { 1, 99 }, { "a", 1 } })
 		second:leave(1)
 		t.check("a round with nothing accepted is idle and scores 0", result ~= nil and result.idle == true and result.score == 0)
+	end
+
+	-- Every pixel rect of a drawn sprite carries the sprite's ZIndex (the Game gui layers globally, so a root-only ZIndex lets the stage cut through)
+	do
+		local source = fs.readFile("src/client/DrawnSprites.luau")
+		t.check("drawn rects are given the ZIndex", string.find(source, "f.ZIndex = zIndex", 1, true) ~= nil)
 	end
 
 	-- The drawn sprites ---------------------------------------------------------------------------------------------------------------------------

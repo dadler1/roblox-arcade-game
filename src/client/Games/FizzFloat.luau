@@ -181,14 +181,17 @@ return {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Size = UDim2.fromOffset(HEAD * AP, HEAD * AP),
 			Visible = false,
-			ZIndex = 8,
+			ZIndex = 11, -- above the value chips (9) and the rack
 			Parent = field,
 		})
-		local bubbleBig = GameArt.drawn(hero, SHEET, "bubble18", { ap = AP, Position = UDim2.fromOffset(-4 * AP, -4 * AP), ZIndex = 8 })
+		local bubbleBig = GameArt.drawn(hero, SHEET, "bubble18", { ap = AP, Position = UDim2.fromOffset(-4 * AP, -4 * AP), ZIndex = 11 })
 		local bubbleSmall = nil -- the small bubble (a jelly pad's) is built the first time it is needed
 		-- inside the bubble only the player's head: the avatar headshot, or the mascot until it loads (or if it never does)
+		local mascot = nil
 		local function showMascot()
-			GameArt.drawn(hero, SHEET, "mascot", { ap = AP, Position = UDim2.fromOffset(AP, AP), ZIndex = 9 })
+			if not mascot then
+				mascot = GameArt.drawn(hero, SHEET, "mascot", { ap = AP, Position = UDim2.fromOffset(AP, AP), ZIndex = 12 })
+			end
 		end
 		local headshot = UI.make("ImageLabel", {
 			Name = "Headshot",
@@ -196,7 +199,7 @@ return {
 			Size = UDim2.fromOffset(HEAD * AP, HEAD * AP),
 			ResampleMode = Enum.ResamplerMode.Pixelated,
 			Visible = false,
-			ZIndex = 9,
+			ZIndex = 12,
 			Parent = hero,
 		})
 		task.spawn(function()
@@ -211,6 +214,9 @@ return {
 			if ok and alive and type(image) == "string" and image ~= "" then
 				headshot.Image = image
 				headshot.Visible = true
+				if mascot then
+					mascot.Visible = false
+				end
 			elseif alive then
 				showMascot()
 			end
@@ -243,7 +249,7 @@ return {
 		end
 		local function showPuff(x: number, y: number)
 			if not puff then
-				puff = GameArt.drawn(field, SHEET, "cloud", { ap = AP, ZIndex = 9 })
+				puff = GameArt.drawn(field, SHEET, "cloud", { ap = AP, ZIndex = 13 })
 			end
 			local mine = puff
 			mine.Position = UDim2.fromOffset(px(x) - 5 * AP, py(y) - AP * 6)
@@ -599,10 +605,13 @@ return {
 			local showHero = s.phase == "flight" or s.phase == "score"
 			hero.Visible = showHero
 			if showHero then
+				if not headshot.Visible then
+					showMascot() -- the thumbnail has not come yet: the mascot stands in
+				end
 				hero.Position = UDim2.fromOffset(px(s.x), py(s.y))
 				local small = s.air <= C.BounceBubbleSeconds and s.bounces > 0
 				if small and not bubbleSmall then
-					bubbleSmall = GameArt.drawn(hero, SHEET, "bubble12", { ap = AP, Position = UDim2.fromOffset(-AP, -AP), ZIndex = 8 })
+					bubbleSmall = GameArt.drawn(hero, SHEET, "bubble12", { ap = AP, Position = UDim2.fromOffset(-AP, -AP), ZIndex = 11 })
 				end
 				bubbleBig.Visible = s.bubble and not small
 				if bubbleSmall then
