@@ -1,6 +1,6 @@
 -- The Party Room's ball pit (card ball-pit, R-0045): the layout entry and its room, the pit's geometry and wading rules, the part
--- budget and palette, the idempotent build, the visit counter, and "free play" (no tickets, no remote, no prompt). Each client's
--- balls, splash and crowd throttle are in the P2 half of this file.
+-- budget and palette, the idempotent build, the visit counter, and "free play" (no tickets, no remote, no prompt); then P2: landings,
+-- the splash, the balls' hops and the 24-character, 60-second crowd throttle simulation.
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -372,6 +372,288 @@ return function(t)
 		t.throws("a made-up bucket is refused", function()
 			AnalyticsEvents.custom("BallPitVisit", 1, "Daniel")
 		end, "unlisted")
+	end)
+
+	-- P2: landings, the splash, the balls' hops and the crowd throttle -------------------------------------------------------
+	local Sim = t.load("src/shared/BallPitSim.luau")
+	local GRAVITY = 196.2
+
+	-- A jump of `height` studs sampled at `fps`, as { y } per frame, from standing on the floor and for `tail` seconds after the
+	-- landing. Returns the list of heights and the frame delta.
+	local function jumpFrames(height: number, fps: number, tail: number)
+		local v0 = math.sqrt(2 * GRAVITY * height)
+		local frames, dt = {}, 1 / fps
+		local time, landed = 0, nil
+		while true do
+			local y = math.max(0, v0 * time - GRAVITY / 2 * time * time)
+			table.insert(frames, y)
+			if time > 0 and y == 0 and not landed then
+				landed = time
+			end
+			if landed and time - landed >= tail then
+				break
+			end
+			time += dt
+		end
+		return frames, dt
+	end
+
+	t.test("a landing is one fall of LandSpeed or more that ends inside the kerb", function()
+		for _, fps in { 30, 60, 144 } do
+			local frames, dt = jumpFrames(7.2, fps, 0.5)
+			local tracker = Sim.newTracker(cfg)
+			local landings, speed = 0, 0
+			for i, y in frames do
+				local s = tracker.step(1, true, y, i * dt)
+				if s then
+					landings += 1
+					speed = s
+				end
+			end
+			t.equal(("one landing for a 7.2 stud jump at %d fps"):format(fps), landings, 1)
+			t.check(("it lands at about 53 studs/s (%.1f) at %d fps"):format(speed, fps), speed > 40 and speed < 60)
+		end
+		-- a jump that lands outside the kerb is nobody's splash
+		local frames, dt = jumpFrames(7.2, 60, 0.5)
+		local outside = Sim.newTracker(cfg)
+		local hits = 0
+		for i, y in frames do
+			if outside.step(1, false, y, i * dt) then
+				hits += 1
+			end
+		end
+		t.equal("no landing outside the kerb", hits, 0)
+		-- a small hop (3 studs: about 34 studs/s) still splashes, a step-down and the sink ramp do not
+		local hop = Sim.newTracker(cfg)
+		local hopFrames, hopDt = jumpFrames(1.2, 60, 0.5) -- 21.7 studs/s: over LandSpeed
+		local hopHits = 0
+		for i, y in hopFrames do
+			if hop.step(1, true, y, i * hopDt) then
+				hopHits += 1
+			end
+		end
+		t.equal("a 1.2 stud hop lands (21.7 studs/s is over LandSpeed 16)", hopHits, 1)
+		local tiny = Sim.newTracker(cfg)
+		local tinyFrames, tinyDt = jumpFrames(0.3, 60, 0.5) -- 10.9 studs/s: a curb hop, not a landing
+		local tinyHits = 0
+		for i, y in tinyFrames do
+			if tiny.step(1, true, y, i * tinyDt) then
+				tinyHits += 1
+			end
+		end
+		t.equal("a 0.3 stud hop is not a landing", tinyHits, 0)
+		local ramp = Sim.newTracker(cfg)
+		local rampHits = 0
+		for i = 1, 60 do -- sinking 1.6 studs in 0.25 s is about 6.4 studs/s, then standing
+			local y = 3 - math.min(1.6, 6.4 * i / 60)
+			if ramp.step(1, true, y, i / 60) then
+				rampHits += 1
+			end
+		end
+		t.equal("sinking in is not a landing", rampHits, 0)
+		local still = Sim.newTracker(cfg)
+		local stillHits = 0
+		for i = 1, 120 do
+			if still.step(1, true, 3, i / 60) then
+				stillHits += 1
+			end
+		end
+		t.equal("standing still is not a landing", stillHits, 0)
+		-- two characters at once, same maths: another player's landing is detected exactly like your own
+		local both = Sim.newTracker(cfg)
+		local mine, theirs = 0, 0
+		for i, y in frames do
+			if both.step("me", true, y, i * dt) then
+				mine += 1
+			end
+			if both.step("them", true, y, i * dt) then
+				theirs += 1
+			end
+		end
+		t.check("every client sees the same landing for any character", mine == 1 and theirs == 1)
+	end)
+
+	t.test("the splash scales with the fall", function()
+		local small, full = Sim.splashFor(cfg.LandSpeed, cfg), Sim.splashFor(cfg.FullSplashSpeed, cfg)
+		t.equal("a landing at LandSpeed makes MinParticles", small.particles, cfg.MinParticles)
+		t.equal("a full splash makes ParticlesPerBurst", full.particles, cfg.ParticlesPerBurst)
+		t.equal("beyond the full speed nothing grows", Sim.splashFor(200, cfg).particles, cfg.ParticlesPerBurst)
+		t.near("a full splash lifts the balls BounceHeight", full.bounce, cfg.BounceHeight, 1e-9)
+		t.check("a small landing hops lower", small.bounce < full.bounce)
+		t.check("and is quieter", small.volume < full.volume and full.volume <= cfg.Volume)
+		local last = 0
+		for speed = cfg.LandSpeed, 70 do
+			local p = Sim.splashFor(speed, cfg).particles
+			t.check(
+				("%d studs/s: %d particles, at least the last and within the cap"):format(speed, p),
+				p >= last and p <= cfg.ParticlesPerBurst and p >= cfg.MinParticles
+			)
+			last = p
+		end
+	end)
+
+	t.test("every ball near a landing hops, and every ball is home by SettleSeconds + 0.1", function()
+		local homes = Plan.ballHomes(g, cfg)
+		for _, at in { { g.x, g.z }, { g.x + 4, g.z - 4 }, { g.x - 4.9, g.z + 4.9 } } do
+			local balls = Sim.newBalls(homes)
+			local near = 0
+			for _, h in homes do
+				if math.sqrt((h.x - at[1]) ^ 2 + (h.z - at[2]) ^ 2) <= cfg.SplashRadius then
+					near += 1
+				end
+			end
+			t.equal("every ball within SplashRadius is moved", Sim.splash(balls, at[1], at[2], cfg.BounceHeight, 10, cfg), near)
+			t.check("some balls are near any landing in the pit", near > 0)
+			local highest = 0
+			local moving = 0
+			for step = 0, 120 do -- 2 s at 60 fps
+				local now = 10 + step / 60
+				moving = Sim.step(balls, now, cfg)
+				for i, ball in balls do
+					local d = math.sqrt((homes[i].x - at[1]) ^ 2 + (homes[i].z - at[2]) ^ 2)
+					t.check("a ball past SplashRadius never moves", d <= cfg.SplashRadius or ball.offset == 0)
+					t.check("a hop is never below the bed", ball.offset >= 0)
+					highest = math.max(highest, ball.offset)
+				end
+				if now >= 10 + cfg.SettleSeconds + 0.1 then
+					t.equal(("every ball is back home at %.2f s"):format(now - 10), moving, 0)
+					for _, ball in balls do
+						t.check("at rest, offset 0, no hop pending", ball.offset == 0 and ball.t0 == nil)
+					end
+				end
+			end
+			t.check(("no ball rises past BounceHeight (%.2f)"):format(highest), highest <= cfg.BounceHeight + 1e-9)
+			t.check("the nearest ball does rise", highest > cfg.BounceHeight * 0.5)
+		end
+		-- the hop is two damped arcs and is exactly zero at its ends
+		t.equal("hop at age 0", Sim.bounceOffset(0, 2, cfg), 0)
+		t.equal("hop at SettleSeconds", Sim.bounceOffset(cfg.SettleSeconds, 2, cfg), 0)
+		t.near("the first arc peaks at the ball's peak", Sim.bounceOffset(cfg.SettleSeconds * 0.275, 2, cfg), 2, 1e-9)
+		-- a second landing on a hopping ball restarts it only if it is higher than what is left
+		local balls = Sim.newBalls({ { x = g.x, y = 1, z = g.z, colour = "Orange", index = 1 } })
+		Sim.splash(balls, g.x, g.z, cfg.BounceHeight, 0, cfg)
+		local before = balls[1].t0
+		t.equal("a weaker landing mid-hop leaves it", Sim.splash(balls, g.x, g.z, 0.2, 0.1, cfg), 0)
+		t.equal("and does not restart it", balls[1].t0, before)
+		t.equal("a stronger one restarts it", Sim.splash(balls, g.x, g.z, cfg.BounceHeight, cfg.SettleSeconds * 0.5 + 0.01, cfg), 1)
+	end)
+
+	t.test("one landing, one burst, one sound", function()
+		local throttle = Sim.newThrottle(cfg)
+		local r = throttle.request("a", 0, 12, true, true)
+		t.check("a lone landing bursts once and sounds once", r.burst and r.sound and r.particles == 12)
+		t.check("the same character again too soon: no second burst or sound", not throttle.request("a", cfg.CharacterCooldown - 0.01, 12, true, true).burst)
+		t.check("after the cooldown it splashes again", throttle.request("a", cfg.CharacterCooldown + 0.01, 12, true, true).burst)
+		local other = Sim.newThrottle(cfg)
+		local sounds = 0
+		local bursts = 0
+		for i = 1, 6 do
+			local result = other.request("c" .. i, 0, 12, true, true)
+			bursts += if result.burst then 1 else 0
+			sounds += if result.sound then 1 else 0
+		end
+		t.equal("six characters in one instant make MaxBurstsPerSecond bursts", bursts, cfg.MaxBurstsPerSecond)
+		t.equal("and MaxSoundsPerSecond sounds", sounds, cfg.MaxSoundsPerSecond)
+		t.check("a landing out of sight bursts nothing", not Sim.newThrottle(cfg).request("a", 0, 12, false, false).burst)
+		local seen = Sim.newThrottle(cfg).request("a", 0, 12, true, false)
+		t.check("a landing in sight but out of earshot bursts without a sound", seen.burst and not seen.sound)
+		t.equal("the reach of a landing next to you", Sim.reach(0, cfg).gain, 1)
+		t.check(
+			"past HearRadius it is silent, past FarRadius unseen",
+			not Sim.reach(cfg.HearRadius + 1, cfg).audible and not Sim.reach(cfg.FarRadius + 1, cfg).visible
+		)
+		t.check("the sound fades with distance", Sim.reach(10, cfg).gain > Sim.reach(40, cfg).gain)
+		t.equal("beyond FarRadius the balls step at FarUpdateHz", Sim.updateInterval(cfg.FarRadius + 1, cfg), 1 / cfg.FarUpdateHz)
+		t.equal("near the pit every frame", Sim.updateInterval(10, cfg), 0)
+	end)
+
+	t.test("24 characters landing every second for 60 seconds stay inside the throttle", function()
+		local count, seconds, dt = cfg.StormPlayers, 60, 1 / 60
+		t.equal("a crowd of 24", count, 24)
+		local throttle = Sim.newThrottle(cfg)
+		local burstTimes, soundTimes = {}, {}
+		local perChar: { [number]: { number } } = {}
+		local landings: { [number]: number } = {}
+		local maxLive = 0
+		local previous = 0
+		local steps = seconds * 60
+		for step = 1, steps do
+			local now = step * dt
+			for index = 1, count do
+				if Sim.stormDue(index, count, previous, now, 1) then
+					landings[index] = (landings[index] or 0) + 1
+					local fx = Sim.splashFor(cfg.FullSplashSpeed + 3, cfg)
+					local r = throttle.request(index, now, fx.particles, true, true)
+					if r.burst then
+						table.insert(burstTimes, now)
+						perChar[index] = perChar[index] or {}
+						table.insert(perChar[index], now)
+					end
+					if r.sound then
+						table.insert(soundTimes, now)
+					end
+					maxLive = math.max(maxLive, throttle.liveParticles(now))
+				end
+			end
+			previous = now
+		end
+		for index = 1, count do
+			t.check(
+				("lander %d landed once a second (%d)"):format(index, landings[index] or 0),
+				(landings[index] or 0) >= seconds - 1 and (landings[index] or 0) <= seconds
+			)
+		end
+		local function maxInWindow(times: { number }): number
+			local best, low = 0, 1
+			for high = 1, #times do
+				while times[high] - times[low] >= 1 do
+					low += 1
+				end
+				best = math.max(best, high - low + 1)
+			end
+			return best
+		end
+		t.check(
+			("at most %d bursts in any second (%d)"):format(cfg.MaxBurstsPerSecond, maxInWindow(burstTimes)),
+			maxInWindow(burstTimes) <= cfg.MaxBurstsPerSecond
+		)
+		t.check(
+			("at most %d sounds in any second (%d)"):format(cfg.MaxSoundsPerSecond, maxInWindow(soundTimes)),
+			maxInWindow(soundTimes) <= cfg.MaxSoundsPerSecond
+		)
+		t.check("nothing flashes faster than 3 a second", maxInWindow(burstTimes) <= 3)
+		for index, times in perChar do
+			for i = 2, #times do
+				t.check(
+					("lander %d: bursts are %.1f s apart or more"):format(index, cfg.CharacterCooldown),
+					times[i] - times[i - 1] >= cfg.CharacterCooldown - 1e-9
+				)
+			end
+		end
+		t.check(("never more than 48 live particles (%d)"):format(maxLive), maxLive <= 48 and maxLive <= cfg.MaxLiveParticles)
+		t.check(("the storm still looks alive: %d bursts in %d s"):format(#burstTimes, seconds), #burstTimes >= seconds * 2)
+		t.check("the sounds keep up with the bursts' limit", #soundTimes >= seconds * 2 and #soundTimes <= #burstTimes)
+	end)
+
+	t.test("the effects are plain and the sound already exists", function()
+		t.check("a burst never outlives a second", cfg.ParticleLifetime <= 1)
+		t.check("three full bursts fit under the live cap", cfg.MaxBurstsPerSecond * cfg.ParticlesPerBurst <= cfg.MaxLiveParticles)
+		t.check("MinParticles is under ParticlesPerBurst", cfg.MinParticles < cfg.ParticlesPerBurst)
+		local sfx = fs.readFile("src/client/Sfx.luau")
+		t.check(("Sfx has the sound %s the pit plays"):format(cfg.SoundName), string.find(sfx, "\n\t" .. cfg.SoundName .. " = ", 1, true) ~= nil)
+		t.check("the sound is played through Sfx.play", string.find(fs.readFile("src/client/BallPit.luau"), "Sfx.play(cfg.SoundName", 1, true) ~= nil)
+		local client = fs.readFile("src/client/BallPit.luau")
+		t.check(
+			"no light and no Neon in the effects",
+			not string.find(client, 'Instance.new("PointLight")', 1, true)
+				and not string.find(client, 'Instance.new("SpotLight")', 1, true)
+				and not string.find(client, 'Instance.new("SurfaceLight")', 1, true)
+				and not string.find(client, "Material.Neon", 1, true)
+				and string.find(client, "LightEmission = 0", 1, true) ~= nil
+		)
+		t.check("one ParticleEmitter", select(2, string.gsub(client, 'Instance.new%("ParticleEmitter"%)', "")) == 1)
+		t.check("no camera shake", not string.find(client, "CameraOffset", 1, true) and not string.find(client, "Shake", 1, true))
+		t.check("the storm hook is Studio only", string.find(client, 'RunService:IsStudio() and workspace:GetAttribute("BallPitStorm")', 1, true) ~= nil)
 	end)
 
 	-- Free play: no tickets, no remote, no prompt ----------------------------------------------------------------------------
