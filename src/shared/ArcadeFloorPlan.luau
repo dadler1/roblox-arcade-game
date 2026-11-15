@@ -45,7 +45,7 @@ ArcadeFloorPlan.TriCap = 90000 -- and the most triangles they may add to the pla
 --   { "rug", dx, dz, diameter }                        a round rug (a Cylinder part)
 --   { "seat", dx, dz, yawOffset, width, depth, y, label } an invisible Seat part with a Sit prompt: what makes a couch, a bench or a pouf really sittable
 -- Everything that looks like a seat is one (Daniel, 2026-11-03: cushions that cannot be sat on read as broken); everything that is not
--- (planters, a vending machine, a scoreboard) is plainly a fixture. `ring` puts n pieces on a circle of radius r facing the centre.
+-- (planters, a vending machine, a scoreboard) is plainly a fixture.
 local function rotate(yawDeg: number, dx: number, dz: number): (number, number)
 	local s, c = math.sin(math.rad(yawDeg)), math.cos(math.rad(yawDeg))
 	return dx * c + dz * s, -dx * s + dz * c
@@ -68,18 +68,6 @@ local function bench(list: { any }, dx: number, dz: number, yaw: number)
 	for i = -1, 1, 2 do
 		local ox, oz = rotate(yaw, i * 1.8, 0)
 		table.insert(list, { "seat", dx + ox, dz + oz, yaw, 2.6, 1.8, 1.8 - 0.25, "Bench" })
-	end
-end
-
-local function ring(list: { any }, template: string, n: number, r: number, first: number, seated: boolean?)
-	for i = 0, n - 1 do
-		local a = math.rad(first + i * 360 / n)
-		local x, z, yaw = math.sin(a) * r, math.cos(a) * r, math.deg(a) + 180
-		if seated then
-			seatedPiece(list, template, x, z, yaw)
-		else
-			table.insert(list, { template, x, z, yaw, 9.0, true })
-		end
 	end
 end
 
@@ -107,11 +95,6 @@ local function recipe(name: string): { any }
 		-- a standing scoreboard against a wall and a bench facing it (the watchers' bench; 2 seats)
 		table.insert(list, { "Scoreboard", 0, -1.4, 0, 10, true })
 		bench(list, 0, 6.8, 180)
-	elseif name == "partyHub" then
-		-- the Party Room's centrepiece: four poufs round a rug, facing a balloon bunch tied at the middle
-		table.insert(list, { "rug", 0, 0, 12.4 })
-		table.insert(list, { "BalloonCluster", 0, 0, 0, 9.0, true })
-		ring(list, "LoungePouf", 4, 4.6, 45, true)
 	elseif name == "loopBench" then
 		-- a bench on the loop's edge facing the walkers with a planter at its end: a place to wait for a friend
 		bench(list, -2.6, 0, 0)
@@ -126,7 +109,7 @@ end
 -- Where each pocket would like to stand: { id, recipe, zone, x, z, face = { x, z } or nil, rug = style }. One lounge or bench group
 -- to a room (no clusters of the same item); each thing sits where its room can use it (docs/venue-aesthetic-map.md): the Sports Court's
 -- scoreboard and watchers' bench at its side wall, the Raceway's planters at the pit end, the Video Alley's lounge and snack stop on the
--- spine's quiet side, the Party Room's circle where the Brick Buddies ring faces. The rug styles are ArcadeDress's: dark tints of the
+-- spine's quiet side, the Party Room's ball pit stands where the Brick Buddies ring faces (VenueLayout's ballPit). The rug styles are ArcadeDress's: dark tints of the
 -- room's own palette.
 ArcadeFloorPlan.Pockets = {
 	-- Sports Court: the floor south of the lanes' door was a 50 x 90 empty slab.
@@ -139,8 +122,8 @@ ArcadeFloorPlan.Pockets = {
 	-- Video Alley: the west side of the spine.
 	{ "VA_Lounge", "nook", "VideoAlley", 199, 25, { 214, 25 }, "rugViolet" },
 	{ "VA_Snack", "snack", "VideoAlley", 197, -96, { 214, -96 }, "rugViolet" },
-	-- Party Room: the ring of Brick Buddies faces this spot.
-	{ "PR_Hub", "partyHub", "PartyRoom", 194, -144, nil, "rugPlum" },
+	-- Party Room: no pocket. Its hub (a rug, four poufs, a balloon bunch) made way for the ball pit (R-0045, VenueLayout's ballPit;
+	-- server/BallPitBuild removes the saved venue's Floor_partyHub group and re-hangs the balloons over the pit).
 	-- The loop's north-west corner, on its outer edge.
 	{ "AR_Bench", "loopBench", "Arcade", 12, -106, { 30, -90 }, "rugTrim" },
 }

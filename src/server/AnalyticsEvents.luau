@@ -40,6 +40,8 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	DailyGift = true, -- the daily gift made ready or claimed (B1b)
 	AuraTake = true, -- aura moved in a casual win: the amount, whether it was clipped, from a player or a regular, playtime bucket (no ids)
 	AuraPassiveDay = true, -- the passive cap was reached in a window, with or without a battle in it, playtime bucket
+	BallPitVisit = true, -- a player first stood in the ball pit this session (R-0045): playtime bucket
+	BallPitSeconds = true, -- the value is the seconds they spent in the pit, logged as they leave: playtime bucket
 }
 
 local GAME_TYPES = {}
@@ -82,6 +84,8 @@ AnalyticsEvents.FIELDS = {
 	DailyGift = { { "ready", "claimed" }, GIFT_STEPS, BUCKETS },
 	AuraTake = { { "full", "limited" }, { "player", "regular" }, BUCKETS },
 	AuraPassiveDay = { { "capReached" }, { "battles", "noBattles" }, BUCKETS },
+	BallPitVisit = { BUCKETS },
+	BallPitSeconds = { BUCKETS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").

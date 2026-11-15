@@ -1210,4 +1210,29 @@ return function(t)
 		end
 		t.check(("the line to %s passes the colonnade %.1f from a column"):format(name, nearest), nearest >= 9.5)
 	end
+
+	-- The Party Room's ball pit (card ball-pit, D1; the geometry, wading and build are ballpit.spec's) ------------------------
+	do
+		local pit = layout.ballPit
+		t.check("the redesign layout holds the ball pit entry", pit ~= nil and pit.x == 200 and pit.z == -146 and pit.size == 12 and pit.zone == "PartyRoom")
+		t.check("the old layout has no ball pit", current.ballPit == nil)
+		t.equal("the pit adds no walk time target (the eleven stay; its four targets are the contract audit's)", #layout.walk.targets, 11)
+		t.equal("four ball pit walk targets", #pit.walkTargets, 4)
+		local room = layout.zones.PartyRoom
+		for _, target in pit.walkTargets do
+			t.check(target.name .. " is inside the Party Room", VenueLayout.inPolygon(room, target.at[1], target.at[2]))
+			-- one stud's lane clear of the pit's kerb, on the side it names
+			local dx, dz = math.abs(target.at[1] - pit.x), math.abs(target.at[2] - pit.z)
+			t.check(target.name .. " is 3 to 4.5 studs outside the kerb", math.max(dx, dz) - pit.size / 2 >= 3 and math.max(dx, dz) - pit.size / 2 <= 4.5)
+		end
+		-- the PartyWalk's end target stays clear of the pit's nearest corner by more than the target radius (4)
+		t.check(
+			"the Party Room aisle end (190, -158) stays clear of the pit corner",
+			dist({ 190, -158 }, { pit.x - pit.size / 2, pit.z - pit.size / 2 }) > 4 + 3
+		)
+		t.check(
+			"the pit is clear of every other zone's polygon",
+			not VenueLayout.inPolygon(layout.zones.Backstage, pit.x, pit.z) and not VenueLayout.inPolygon(layout.zones.VideoAlley, pit.x, pit.z)
+		)
+	end
 end

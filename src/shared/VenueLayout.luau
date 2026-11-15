@@ -1087,6 +1087,20 @@ local function buildRedesign()
 		aisles = aisles,
 		doors = { { 100, 130 }, { -40, 94 }, { -40, -58 }, { 214, 130 } }, -- aisle ends that open into a doorway
 		roomEnds = { { 12, -146 }, { 190, -158 }, { 214, -104 } }, -- aisle ends inside an alcove, on purpose
+		-- The Party Room's ball pit (card ball-pit, D1): a `size` x `size` square round (x, z), in `zone`; Shared/BallPitPlan reads it.
+		-- `walkTargets` are four points one outside each side (the reachability audit's targets: tests/adapters/contract.json).
+		ballPit = {
+			x = 200,
+			z = -146,
+			size = 12,
+			zone = "PartyRoom",
+			walkTargets = {
+				{ name = "BallPitNorth", at = { 200, -155.5 } },
+				{ name = "BallPitSouth", at = { 200, -136.5 } },
+				{ name = "BallPitWest", at = { 190.5, -146 } },
+				{ name = "BallPitEast", at = { 209.5, -146 } },
+			},
+		},
 		footprints = footprints,
 		stations = stations,
 		reserved = reserved,
