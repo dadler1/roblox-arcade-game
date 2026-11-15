@@ -92,3 +92,44 @@ Counts: **Blocker 7 · Major 13 · Minor 11**
 **Screens not opened:** all (HUD, Earned today card, Mastery window, Results card); kit regression pass (wheel, shop, results, quests, HUD) not run.
 **Checked on:** Part 1 only (code read at HEAD, not the diff; Studio, specs and renders unavailable). I could not claim this report file through `agent-claims.py` (no shell).
 **Lessons applied:** 2026-11-02 no overlap (computed rects), 2026-11-03 sibling parity and contact sheet (R1, NOT VERIFIED), 2026-11-03 mockup compare (R8 from the brief text), 2026-11-04 cartoon tick (R3 finding), 2026-11-04 big numbers and readout (bar parity), 2026-11-04 Style-menu rail (vertical rail present, portrait failure), 2026-11-03 X on every surface (both windows; the banner is missing).
+
+## Re-review of the P4 fixes (pass 1, code only)
+
+**Verdict: fix first. The visual gate stays NOT VERIFIED.** This run again had no shell and no Studio: I could not run `git show HEAD` or `lune run tests/run masterylayout` / `poollayout`. I read the fixed code at HEAD (MasteryLayout.luau, Progress.luau:320-593, Results.luau:41-203, UI.chunkyButton, UI.window, UIArcade.ticketStub, masterylayout.spec, the poollayout.spec fallback test) and worked the specs through by hand. The re-review rule says the builder's green run is not the last word, so the two specs need a real run before the card moves.
+
+Counts after the fix: **Blocker 3 open** (B3 partly, B4 partly, 1 new; B7 deferred by the owner) · **Major 13 open** (not in this diff) · Minor 11 + 1 new.
+
+**The fixed Blockers, line by line**
+| # | Status | Measured (from code) | Evidence |
+| --- | --- | --- | --- |
+| B1 pane height | closed (code) | `bodyH = h - 52 - 2x12`: 208 at L (h 284), 284 at P (h 360, pane 226 under a 50 px rail strip), 411 at T. Game pane 44 + 28 + 44 + 44 + 3x8 = 184. Trophies pane 44 + 44 + 44 + 44 + 24 = 200 = `paneNeeds()`. Both are at most 208. The word row is gone (the number is inside the socket). | MasteryLayout.luau:53-95; Progress.luau:428-519; spec:19-20 |
+| B2 medal row | closed (code) | Each socket is now one 60x44 frame, so `socketRowW(5)` = 5x60 + 4x8 = 332 against panes of 478 (L/T) and 344 (P); trails 196. | Progress.luau:345-369; MasteryLayout.luau:98 |
+| B3 portrait | partly open (Blocker) | The narrow mode is real: the rail is a 50 px horizontal strip (`ScrollingDirection.X`, `AutomaticCanvasSize.X`, a 6 px bar under 44 px rows, so no overlap) and the pane is 344 wide. The head fits (Name 194 + 8 + 140 = 342; Total 180 + 8 + bar 148). **But a narrow rail row is a fixed 132 px button with 10 + 10 padding, so 112 px for words**, and `chunkyButton` sets `TextScaled` without `TextWrapped` (one line, 16 px floor). "Mountain Racers" (about 135 px at 16, using the spec's own 9 px a character) and "Brick Buddies" (about 117) clip. The spec's rail-name check runs only in wide mode. | Progress.luau:533; UI.luau:463-469; spec:27 |
+| B4 long title chips | partly open (Blocker) | Chips are now half the pane (235 at L/T, 168 at P), 44 tall, `TextWrapped = true` on a TextButton (valid). Unshown chips fit in two lines everywhere. **The shown chip carries the `check` icon**: `iconPx` 22 + IconGap 8 makes the left padding 40, so at P the words get 168 - 40 - 10 = 118 px. "Mountain Racers" (about 135) cannot fit one line, so "Mountain Racers Master" wraps to three lines, about 57 px tall in a 38 px box, and clips at the 16 px floor. At L/T it is two lines in 185 px (fits, but tight: 2 x about 19 = 38). No spec runs over every `MasteryRules.titleName` as asked. | Progress.luau:376-392; UI.luau:448-469 |
+| B5 Done stub | closed (code) | The early-return path writes `PoolLayout.Copy.doneStub` ("Done", 4 characters) into `Value`, turns on `TextScaled` and adds a `UITextSizeConstraint` (max = the stub's 48, min 16). `Value` had no constraint before, so there is only one. "Done" now shrinks inside the box sized for "+0" and cannot reach the meter. `UI.make` with `Parent` in props is the normal signature. | Results.luau:194-202; UIArcade.luau:397-407 |
+| B6 note over buttons | closed (code) | `Results.show` now reads `layout.fits` (`spacer >= 4`) and falls back: note + XP, then XP alone, then XP without the best line. poollayout.spec:114-116 holds that the last variant always fits on the three devices. gamelayout.spec:1027 already holds that header + best + 2 lines does not fit at L, which is why the fallback is needed. | Results.luau:52-73; GameLayout.luau:1098 |
+| B7 AC12 banner + Rides | deferred, still open | Not built on purpose (Rides has no destination in the spec; the owner decides). It stays a Blocker on AC12 until Daniel writes the deferral into the pack. | |
+
+**New findings from the fix**
+| Severity | Type | Issue | Where | Rule | Suggested fix |
+| --- | --- | --- | --- | --- | --- |
+| Blocker | clipped text | The level number now sits inside the socket in a 22 px box (`Size = UDim2.new(1, -38, 1, 0)` on a 60 px socket, x 34). Two digits fit at 16 (about 18 px). **The Trophies trail "120"** (`Config.Mastery.Trails`) is about 27 px at the 16 px floor and clips on every device. A future badge level of 100 or more would clip the same way. | Progress.luau:360-367 (socket), :448 (trails) | clipped text (Blocker) | Make `SocketW` 68 (5 x 68 + 32 = 372, which no longer fits the 344 portrait pane, so drop the icon to 20 px instead), or drop the medal to 20 px and start the number at x 30 with a 30 px box. Add a spec: every `Badges` and `Trails` number fits `SocketW - 38` at 9 px a character. |
+| Minor | spacing | Inside a socket the medal's right edge is at x 32 and the number starts at x 34: a 2 px gap, which is not on the 4/8/12 scale. | Progress.luau:355, :362 | R4 spacing scale | 4 px gap (number at x 36) once the box is widened. |
+
+**Runtime check of the changed calls (asked for):** no new runtime error found. `UI.chunkyButton` takes `icon` (a name for `UI.icon`; `Icons.check` exists, drawn `tick`), `text`, `size`, `maxTextSize`, `role` and `onClick`, and returns a TextButton, so `chip.TextWrapped`, `chip.LayoutOrder` and `chip.Name` are valid. The ScrollingFrame properties (`ScrollBarThickness`, `ScrollBarImageColor3`, `ScrollingDirection`, `AutomaticCanvasSize`, `CanvasSize`) are real and take the enums given. `UI.window` returns (panel, body, title) and its body is `content - 52` inside the 12 px content padding, which matches `MasteryLayout.window`. The panel is `screen - 2x16` tall, capped at `h` by the cabinet panel, so the window is 284 at L as the layout assumes.
+
+**Specs (worked by hand; not run):** masterylayout.spec should pass: L w 690, h 284, body 208, needs 200, 4 visible rows, 176 + 478 + 12 = 666; P narrow, body 284 = 50 + 8 + 226; T body 411. The rail-name check (`railW >= 108`) still tests the wide rail only, so it misses the narrow 132 px rows. poollayout.spec: line 116 depends on `GameLayout.results` numbers I did not recompute. **`lune run tests/run masterylayout` and `lune run tests/run poollayout` were NOT RUN (no shell in this run).**
+
+**Rubric lines re-run:** R4 fail (the "120" socket, the 2 px medal gap); R9 number 6 (pane fit) pass from code; U5 Blocker still open in portrait (rail names and the shown long title clip). R8, R10 and the Majors are not in this diff and are unchanged.
+
+**Outstanding items (one Backlog card each):**
+| Item | Why not closed | Pack path | Check that closes it |
+| --- | --- | --- | --- |
+| B3 narrow rail rows clip "Mountain Racers" / "Brick Buddies" | 132 px rows, no wrap | docs/cards/progression-without-a-wall.md | rows sized from the longest name (or wrapped), plus a narrow-mode spec |
+| B4 shown long title chip clips at 401x778 | the tick takes 30 px | same | a spec over every `titleName`, shown and unshown, on 3 devices |
+| New: trail "120" clips in its socket | 22 px number box | same | a socket-number spec |
+| B7 AC12 banner and Rides | deferred by the owner | same | Daniel's written deferral in the pack, or the build |
+| masterylayout and poollayout specs not run | no shell | same | both green in a real run |
+| P4 visual gate NOT VERIFIED | no Studio | same | contact sheet, mockup compare, overlap-audit on 3 devices (Mastery narrow, the shown chip, Trophies, the spent results stub) |
+
+**Screens not opened:** all (no Studio). **Checked on:** Part 1 only, by reading the code at HEAD (not the diff, since there is no git shell). **Lessons applied:** 2026-11-02 no overlap (computed rects), 2026-11-03 sibling parity (socket and chip widths), the 16 px floor on every clip estimate.

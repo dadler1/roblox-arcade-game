@@ -37,6 +37,30 @@ return function(t)
 	t.equal("a level over 99 reads 99+ on a narrow card", Layout.levelText(120, true), "99+")
 	t.equal("and in full in the window", Layout.levelText(120, false), "120")
 
+	-- Every name that must fit one line in a rail row and every title that must fit two lines in a chip, at 16 px (0.55 em a letter).
+	do
+		local Rules = t.load("src/shared/MasteryRules.luau")
+		local function px(text, size)
+			return math.ceil(#text * size * 0.55)
+		end
+		local widest = 0
+		for _, track in Config.Mastery.Tracks do
+			widest = math.max(widest, px(Config.GameNames[track] or track, 16))
+		end
+		t.check("the longest game name fits a narrow strip row (" .. widest .. " of " .. Layout.StripRowW - 20 .. ")", widest <= Layout.StripRowW - 20)
+		local wideRow = Layout.window(V2.new(1375, 974)).railW - Layout.TrackW - 4 - 20
+		t.check("and a wide rail row (" .. widest .. " of " .. wideRow .. ")", widest <= wideRow)
+		local narrowChip = (Layout.window(V2.new(401, 720)).paneW - Layout.Gap) / 2 - 20
+		for _, track in Config.Mastery.Tracks do
+			for _, title in Config.Mastery.Titles do
+				local name = Rules.titleName(track, title.level)
+				t.check(name .. " fits two lines of a narrow chip", px(name, 16) <= 2 * narrowChip - 16)
+			end
+		end
+		t.check("three digits fit a socket's number box", px("120", 16) <= Layout.NumberBox)
+		t.check("the socket holds the medal and the number", 6 + 22 + 2 + Layout.NumberBox <= Layout.SocketW + 2)
+	end
+
 	-- Copy: short, kid-friendly, none of the banned words (the same list as the earned-today surfaces).
 	local Pool = t.load("src/shared/PoolLayout.luau")
 	for key, text in Layout.Copy do

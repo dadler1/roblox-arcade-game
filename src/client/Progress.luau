@@ -350,17 +350,17 @@ local function socket(parent: Instance, name: string, reached: boolean, words: s
 		Parent = parent,
 	}, { UI.corner(12), UI.stroke(C.Outline, 2) })
 	-- The medal (a star when reached, a padlock when not) on the left and the level it stands for on the right, inside the socket.
-	local icon = UI.icon(if reached then "star" else "padlock", 24)
+	local icon = UI.icon(if reached then "star" else "padlock", 22)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.new(0, 8, 0.5, 0)
+	icon.Position = UDim2.new(0, 6, 0.5, 0)
 	if reached then
 		UI.tintIcon(icon, C.OnAccent)
 	end
 	icon.Parent = frame
 	text(frame, "Words", {
 		Text = words,
-		Position = UDim2.new(0, 34, 0, 0),
-		Size = UDim2.new(1, -38, 1, 0),
+		Position = UDim2.new(0, 30, 0, 0),
+		Size = UDim2.new(1, -MasteryLayout.NumberBox - 2, 1, 0),
 		MaxTextSize = 20,
 		MinTextSize = Config.UIKit.MinText,
 		TextColor3 = if reached then C.OnAccent else C.Muted,
@@ -372,12 +372,11 @@ local function chooseTitle(id: string)
 	Net.event("MasteryTitle"):FireServer(id)
 end
 
--- A title chip: tapping it shows that title in the list (a tick on the shown one); a locked one is dim with a padlock.
+-- A title chip: tapping it shows that title in the list (a gold ring on the shown one); a locked one is dim with a padlock.
 local function titleChip(parent: Instance, order: number, id: string, words: string, earned: boolean, shown: boolean)
 	local chip = UI.chunkyButton(parent, {
 		role = "secondary", -- one coral primary per surface: the selected rail row. The shown title carries a tick instead.
 		text = words,
-		icon = if shown then "check" else nil,
 		size = UDim2.new(0.5, -MasteryLayout.Gap / 2, 0, MasteryLayout.Chip),
 		maxTextSize = 20,
 		onClick = function()
@@ -389,6 +388,9 @@ local function titleChip(parent: Instance, order: number, id: string, words: str
 	})
 	chip.LayoutOrder = order
 	chip.TextWrapped = true -- "Mountain Racers Master" takes two lines rather than clipping
+	if shown then
+		UI.stroke(C.Accent, 3).Parent = chip -- the shown title wears a gold ring (not a second coral button, not a word)
+	end
 	chip.Name = "Title_" .. id
 	if not earned then
 		UI.setButtonState(chip, "disabled")
@@ -530,7 +532,9 @@ local function renderRail()
 		local button = UI.chunkyButton(rail, {
 			role = if isSelected then "primary" else "secondary",
 			text = nameOf(entry),
-			size = if masteryParts.narrow then UDim2.fromOffset(132, MasteryLayout.RowH) else UDim2.new(1, -MasteryLayout.TrackW - 4, 0, MasteryLayout.RowH),
+			size = if masteryParts.narrow
+				then UDim2.fromOffset(MasteryLayout.StripRowW, MasteryLayout.RowH)
+				else UDim2.new(1, -MasteryLayout.TrackW - 4, 0, MasteryLayout.RowH),
 			maxTextSize = 20,
 			onClick = function()
 				selected = entry
