@@ -597,7 +597,7 @@ end
 		end
 		env.names.ZedBlast = "Zed Blast"
 		env.seats.ZedBlast = 1
-		env.payouts.ZedBlast = { pointsPerTicket = 10, dailyCap = 20 }
+		env.payouts.ZedBlast = { pointsPerTicket = 10 }
 		env.copy.zedBlast = { intro = "Blast the zeds", point = "Zap!" }
 		env.colors.ZedBlast = "Lime"
 		env.guides.ZedBlast = true

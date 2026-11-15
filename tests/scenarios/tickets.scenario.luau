@@ -223,6 +223,21 @@ return function(t)
 		)
 	end
 
+	scenario(t, "the old per-game cap record follows the pool, so an older server sharing the save sees a spent cap", { isStudio = true }, function(w)
+		local _, Config, PayoutRules = boot(w)
+		local Tickets = w:require("src/server/TicketService.luau")
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		for _, game in SOLO do
+			local field = PayoutRules.legacyFieldFor(game.key)
+			Game.profile(w, ann).arcadePool = PayoutRules.newPool() -- room for the whole share, whatever the others paid
+			Tickets[game.method](ann, 30 * game.unit)
+			local rec = Game.profile(w, ann)[field]
+			w:expectEqual(game.method .. ": the old cap record shows the share used", rec.earned, Config.Payouts.ArcadePool.Share[game.key])
+			w:expect(game.method .. ": with a window start", rec.t > 0)
+		end
+		w:expect("no handler errors", #w.scheduler.errors == 0)
+	end)
+
 	scenario(t, "one pool is shared by every cabinet, so a week never pays more than 630", { isStudio = true }, function(w)
 		local _, Config = boot(w)
 		local Tickets = w:require("src/server/TicketService.luau")

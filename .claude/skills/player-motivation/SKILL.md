@@ -13,7 +13,7 @@ Related skills: tune the numbers with `roblox-economy-balancing`, plan the first
 Read these before proposing changes. Numbers live in `src/shared/Config.luau`.
 - **Earning tickets:**
   - games pay tickets (`Config.Payouts`): wins and draws in board games, points converted to tickets in arcade games
-  - arcade games have daily caps (`dailyCap = 20`)
+  - arcade games share one daily pool of 90 tickets (`Config.Payouts.ArcadePool`; full rate for a game's first 20, then half)
   - repeat matches against the same opponent within 24 hours pay less (`Config.DiminishingReturns`)
 - **Spending tickets:** prize wheels (`Config.Wheels`: Basic 50, Epic 100, Super Epic 250 tickets) with published rarity odds, and cosmetics from `Catalog.luau`. Epic and Legendary wins are announced to the server (`Config.AnnounceRarities`).
 - **Robux:**

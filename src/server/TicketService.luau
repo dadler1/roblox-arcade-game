@@ -100,6 +100,15 @@ local function payPooled(player: Player, base: number, gameName: string, gameKey
 	local wanted = math.floor(boosted(player, base))
 	local take = PayoutRules.takePooled(rec, os.time(), gameKey, wanted)
 	if take.amount > 0 then
+		-- Keep the old per-game cap record in step while an older server may still read this save (a rolling update or a
+		-- rollback on the same UTC day): it would otherwise see an unspent cap and pay a second 90. Nothing here reads it.
+		local field = PayoutRules.legacyFieldFor(gameKey)
+		if field then
+			if type(p[field]) ~= "table" then
+				p[field] = { t = 0, earned = 0 }
+			end
+			PayoutRules.takeCapped(p[field], os.time(), take.amount, Config.Payouts.ArcadePool.Share[gameKey])
+		end
 		DataService.addTickets(player, take.amount, AnalyticsEvents.play(gameKey))
 	end
 	if take.taperLost > 0 then

@@ -5,7 +5,7 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local P = Config.Payouts
-local POOL = P.ArcadePool
+local POOL = P.ArcadePool -- Snake, Snack Drop, Basket Toss, Run and Escape and Racers practice share POOL.Daily tickets a day
 
 local function boardPay(gameType: string): string
 	local pay = (P :: any)[gameType]

@@ -88,6 +88,16 @@ PayoutRules.LegacyCapFields = {
 	racePractice = "MountainRacersPractice",
 }
 
+-- The old per-game cap field for a pool game key (nil for a game that never had one, e.g. Fizz Float).
+function PayoutRules.legacyFieldFor(game: string): string?
+	for field, key in PayoutRules.LegacyCapFields do
+		if key == game then
+			return field
+		end
+	end
+	return nil
+end
+
 function PayoutRules.newPool(): Pool
 	return { day = 0, earned = 0, games = {} }
 end

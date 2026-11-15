@@ -197,7 +197,8 @@ function ProfileSchema.reconcile(data: any): Profile
 		end
 	end
 	-- The arcade pool replaced the per-game caps: a save without one is from before it, so today's pool starts from what the
-	-- old caps had paid in the last 24 hours (no second set of caps on the day of the update). A damaged pool starts empty.
+	-- old caps had paid in the last 24 hours (no second set of caps on the day of the update). A pool that is a table is cleaned
+	-- (damaged fields start empty); one that is missing or not a table is seeded the same way.
 	if type(data.arcadePool) == "table" then
 		p.arcadePool = PayoutRules.cleanPool(p.arcadePool)
 	else
