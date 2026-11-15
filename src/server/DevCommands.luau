@@ -35,6 +35,7 @@
 --   dev:Invoke("regulars", "press", 8)    -- presses E on 8 walkers through the prompt's own handler; ("regulars", "pressResult") reads JSON rows
 --   dev:Invoke("regulars", "stats")       -- JSON: corners, dropped, spots per game, places, rigs, walking, animated, parts, looks matched
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
+--   dev:Invoke("bumper")                  -- JSON: every bumper bay (state, prompt, owner, group) and the problems; ("bumper", "drive", 3) seats you in car 3 through the prompt's own handler
 --   dev:Invoke("hint")                    -- JSON: the first-session hint's stage and the cabinet it should point at (the client's side is the FirstHintTarget attribute)
 --   dev:Invoke("redress")                 -- rebuilds the Prize Hall of Workspace.VenueV2 from the current code (then "cutover")
 --   dev:Invoke("preview")                 -- the cutover plus a fresh spawn, the tournament and the regulars pointed at the new world (runs by itself when PreviewRedesign is on)
@@ -55,6 +56,7 @@ local AuraRoomPlan = require(game.ReplicatedStorage.Shared.AuraRoomPlan)
 local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
+local BumperCarService = require(script.Parent.BumperCarService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DanceService = require(script.Parent.DanceService)
 local NpcRig = require(script.Parent.NpcRig)
@@ -524,6 +526,19 @@ function commands.audit()
 		problems = problems,
 		ok = #problems == 0,
 	})
+end
+
+-- ("bumper"): the bumper rink as the service sees it, as one JSON string (the rehearsal's input). ("bumper", "drive", n) seats the
+-- player in car n through the handler the bay's Drive prompt calls, so the interaction audit can fire every bay; it answers "true" or "false".
+function commands.bumper(action: any?, index: any?, ...)
+	if action == "drive" then
+		local player = pickPlayer(...)
+		if not player then
+			return "no player"
+		end
+		return tostring(BumperCarService.dev("drive", player, index))
+	end
+	return HttpService:JSONEncode(BumperCarService.audit())
 end
 
 -- ("hint"): the first-session hint as the server would aim it: the player's stage and the nearest free

@@ -193,7 +193,8 @@ return function(t)
 			end
 		end
 	end
-	t.check("at least the rules and the plan were scanned", scanned >= 2)
+	t.check("at least the rules, the plan and the server service were scanned", scanned >= 3)
+	t.check("the server service exists", fs.isFile("src/server/BumperCarService.luau"))
 	t.check("the rules module exists", fs.isFile("src/shared/BumperRules.luau"))
 	t.check("the plan module exists", fs.isFile("src/shared/BumperRinkPlan.luau"))
 

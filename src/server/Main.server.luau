@@ -18,6 +18,7 @@ local MogService = require(script.Parent.MogService)
 local RegularService = require(script.Parent.RegularService)
 local DanceService = require(script.Parent.DanceService)
 local SeatDress = require(script.Parent.SeatDress)
+local BumperCarService = require(script.Parent.BumperCarService)
 local TournamentService = require(script.Parent.TournamentService)
 local AuraService = require(script.Parent.AuraService)
 local QuestService = require(script.Parent.QuestService)
@@ -41,6 +42,7 @@ MogService.start()
 AuraService.start() -- the passive tick and the Aura attribute; battles and placings reach it through MogService and TournamentService
 RegularService.start()
 SeatDress.start() -- the "Sit" prompts on the couches and poufs
+BumperCarService.start() -- the free bumper cars of the Sky Climb atrium (R-0044): wires the tagged cars and bays, if the venue has them
 DanceService.start() -- the Show Lounge's DJ and dancers (the client moves their joints)
 TournamentService.start()
 QuestService.start()

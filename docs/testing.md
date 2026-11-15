@@ -280,6 +280,7 @@ Each layer's checks are trusted only after a deliberately injected bug makes the
 | L2 | RegularService ignores walls on an aisle leg | `regulars.scenario` | yes, Phase 1 |
 | L2 | remove the solo-game score guard in `TicketService` | `tickets.scenario`: "invalid scores pay nothing and leave the cap record valid" | yes, ticket-score guard |
 | L2 | remove the non-finite guard in `DataService.addTickets`; let `BoardService.record` store an infinite score; trust a damaged daily-cap record | `tickets.scenario`: "no ticket route can put NaN or infinity into a balance", "a leaderboard score that is not finite ...", "damaged cap records in a save are repaired ..." | yes, ticket-score guard |
+| L2 | a bumper car driver is not put on the deck; the Drive prompt stays off after a ride; strikes never set the driver down; a taken car can be retaken | `bumpercars.scenario` (also the `no_reward` comparison of twenty rides against a player who stood still) | yes, bumper cars P2 |
 | L3 | remove the `GameStation` tag at cutover | contract audit (`GameStation: expected 59, got 58`) and `stations_by_type` | yes, Phase 2 (in a playtest) |
 | L3 | exceed a part budget (400 parts added to the Arcade) | budget audit (`arcade_parts parts = 2157 (max 1900) OVER BUDGET`) | yes, Phase 2 |
 | L3 | unreachable seat (a wall enclosure around one seat) | reachability audit (`1 of 89 unreachable: Checkers_2.Seat1`) | yes, Phase 2 |

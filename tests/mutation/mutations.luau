@@ -190,4 +190,46 @@ return {
 		runs = "tickets.scenario",
 		caughtBy = "damaged cap records in a save are repaired and pay normally",
 	},
+	{
+		id = "bumper-no-deck",
+		bug = "a driver who gets out of a bumper car is left where the car was instead of being put on the deck",
+		file = "src/server/BumperCarService.luau",
+		find = [[		putOnDeck(humanoid.Parent, Rules.exitSpotFor(Plan, bay.index))
+]],
+		replace = "",
+		runs = "bumpercars.scenario",
+		caughtBy = "getting out puts the player on the deck within half a second",
+	},
+	{
+		id = "bumper-prompt-stays-off",
+		bug = "a parked bumper car's Drive prompt is not switched back on, so the bay is dead after one ride",
+		file = "src/server/BumperCarService.luau",
+		find = [[	bay.idle = nil
+	bay.state = "free"
+	refreshPrompt(bay)]],
+		replace = [[	bay.idle = nil
+	bay.state = "free"]],
+		runs = "bumpercars.scenario",
+		caughtBy = "however the drive ends, the car is home and the prompt is on",
+	},
+	{
+		id = "bumper-strikes-never-trip",
+		bug = "three strikes in 20 s never set the bumper car driver down",
+		file = "src/server/BumperCarService.luau",
+		find = [[	if tripped then
+		setDown(bay, "strikes")]],
+		replace = [[	if false then
+		setDown(bay, "strikes")]],
+		runs = "bumpercars.scenario",
+		caughtBy = "a car outside the bounds, too high, too fast or tipped is put back",
+	},
+	{
+		id = "bumper-taken-car-can-be-retaken",
+		bug = "the Drive handler does not check that the bay is free, so a stale trigger throws the sitting driver out",
+		file = "src/server/BumperCarService.luau",
+		find = [[bay.state ~= "free" or not bay.car]],
+		replace = [[not bay.car]],
+		runs = "bumpercars.scenario",
+		caughtBy = "every bay's Drive prompt seats its player in its own car",
+	},
 }

@@ -27,6 +27,7 @@ Game.ORDER = {
 	"TournamentService",
 	"QuestService",
 	"GiftService",
+	"BumperCarService",
 }
 
 -- Loads Net (which creates the fake remotes) and starts the named services in server order.
@@ -295,6 +296,153 @@ function Game.seated(w, playerOrName): boolean
 	local character = w:player(playerOrName).Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.SeatPart ~= nil
+end
+
+-- The bumper rink (card bumper-cars R-0044) ------------------------------------------------------------------------------------
+
+-- A PhysicsService that keeps the collision groups and which pairs collide (the engine's default is that everything collides).
+function Game.physics()
+	local physics = { groups = {}, collidable = {} }
+	function physics:RegisterCollisionGroup(name: string)
+		if self.groups[name] then
+			error("the collision group " .. name .. " is already registered")
+		end
+		self.groups[name] = true
+	end
+	function physics:CollisionGroupSetCollidable(a: string, b: string, value: boolean)
+		assert(self.groups[a] and self.groups[b], "an unregistered collision group")
+		self.collidable[a .. "|" .. b] = value
+		self.collidable[b .. "|" .. a] = value
+	end
+	function physics:CollisionGroupsAreCollidable(a: string, b: string): boolean
+		local value = self.collidable[a .. "|" .. b]
+		return value == nil or value
+	end
+	return physics
+end
+
+-- Builds what the venue holds for the bumper cars out of fake instances, at the plan's places: a Model tagged BumperCar per bay (a
+-- VehicleSeat "Seat", a collider "Puck" that is its PrimaryPart, a body, an underglow, a LinearVelocity), a part tagged BumperBay per bay
+-- (the service makes the Drive prompt), and the template in ServerStorage that rebuilds a destroyed car. Returns a handle:
+--   rink:car(i) / seat(i) / puck(i) / prompt(i)    the current instances of bay i (a rebuilt car is found again by its Bay attribute)
+--   rink.template                                   nil when options.template == false
+function Game.bumperRink(w, options)
+	local I = w.instances
+	local opts = options or {}
+	local Plan = w:require("src/shared/BumperRinkPlan.luau")
+	local folder = I.new("Folder")
+	folder.Name = "BumperRink"
+	folder.Parent = w.workspace
+	local rink = { folder = folder, Plan = Plan }
+
+	local function buildCar(bay)
+		local car = I.new("Model")
+		car.Name = "BumperCar" .. bay.index
+		car:SetAttribute("Bay", bay.index)
+		local cf = roblox.CFrame.new(bay.car.x, bay.car.y, bay.car.z)
+		local function part(className: string, name: string, size)
+			local p = I.new(className)
+			p.Name = name
+			p.Size = size
+			p.CFrame = cf
+			p.Position = cf.Position
+			p.Parent = car
+			return p
+		end
+		local puck = part("Part", "Puck", roblox.Vector3.new(5.6, 1.6, 5.6))
+		puck.Transparency = 1
+		puck.Anchored = true
+		part("MeshPart", "Body", roblox.Vector3.new(5, 2, 5))
+		part("Part", "Underglow", roblox.Vector3.new(4, 0.2, 4))
+		part("VehicleSeat", "Seat", roblox.Vector3.new(2, 1, 2))
+		local lv = I.new("LinearVelocity")
+		lv.Name = "Drive"
+		lv.VectorVelocity = roblox.Vector3.new(0, 0, 0)
+		lv.Parent = puck
+		car.PrimaryPart = puck
+		return car
+	end
+
+	for _, bay in Plan.Bays do
+		local car = buildCar(bay)
+		car.Parent = folder
+		w.collection:AddTag(car, "BumperCar")
+		local post = I.new("Part")
+		post.Name = "BayPost" .. bay.index
+		post.Position = roblox.Vector3.new(bay.post.x, bay.post.y + 1, bay.post.z)
+		post:SetAttribute("Bay", bay.index)
+		post.Parent = folder
+		w.collection:AddTag(post, "BumperBay")
+	end
+	if opts.template ~= false then
+		rink.template = buildCar(Plan.Bays[1])
+		rink.template.Name = "BumperCarTemplate"
+		rink.template.Parent = w.services.ServerStorage
+	end
+
+	function rink:car(i: number)
+		for _, child in folder:GetChildren() do
+			if child:IsA("Model") and child:GetAttribute("Bay") == i and child.Parent == folder then
+				return child
+			end
+		end
+		return nil
+	end
+	function rink:seat(i: number)
+		local car = self:car(i)
+		return car and car:FindFirstChild("Seat")
+	end
+	function rink:puck(i: number)
+		local car = self:car(i)
+		return car and car:FindFirstChild("Puck")
+	end
+	function rink:prompt(i: number)
+		for _, child in folder:GetChildren() do
+			if child:GetAttribute("Bay") == i and child.Name:sub(1, 7) == "BayPost" then
+				return child:FindFirstChild("DrivePrompt")
+			end
+		end
+		return nil
+	end
+	return rink
+end
+
+-- Puts a car's collider where the owning client's physics would have it: position, upright (or tilted by `tilt` radians about x) and
+-- a horizontal velocity. Nothing here simulates; the server only reads these.
+function Game.moveCar(rink, i: number, x: number, y: number, z: number, vx: number?, vz: number?, tilt: number?)
+	local puck = rink:puck(i)
+	local cf = roblox.CFrame.new(x, y, z) * roblox.CFrame.Angles(tilt or 0, 0, 0)
+	puck.CFrame = cf
+	puck.Position = cf.Position
+	puck.AssemblyLinearVelocity = roblox.Vector3.new(vx or 0, 0, vz or 0)
+end
+
+-- Puts a player's avatar at a place.
+function Game.standAt(w, playerOrName, x: number, y: number, z: number)
+	local player = w:player(playerOrName)
+	player.Character:PivotTo(roblox.CFrame.new(x, y, z))
+end
+
+function Game.humanoid(w, playerOrName)
+	local character = w:player(playerOrName).Character
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+-- Where a player's avatar is (its root part).
+function Game.position(w, playerOrName)
+	local character = w:player(playerOrName).Character
+	return character.HumanoidRootPart.Position
+end
+
+-- The player stands at the bay's deck spot and uses its Drive prompt, as in the world. Returns whether the prompt fired.
+function Game.drive(w, rink, playerOrName, i: number): boolean
+	local spot = rink.Plan.Bays[i].exit
+	Game.standAt(w, playerOrName, spot.x, spot.y, spot.z)
+	local prompt = rink:prompt(i)
+	assert(prompt, "bay " .. i .. " has no Drive prompt (is BumperCarService started?)")
+	local fired = prompt:_trigger(w:player(playerOrName))
+	w:advance(0)
+	return fired
 end
 
 return Game

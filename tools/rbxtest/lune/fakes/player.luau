@@ -10,7 +10,7 @@
 -- A Player has UserId, Name, DisplayName, AccountAge, Character (a Model with a Humanoid,
 -- HumanoidRootPart and Head), CharacterAdded / CharacterRemoving signals, Kick, LoadCharacter,
 -- IsFriendsWith, attributes, and a `leaderstats` folder helper (`players:leaderstats(player)`).
--- A Humanoid is seated by a Seat's :Sit(humanoid) and unseated by Sit = false.
+-- A Humanoid is seated by a Seat's or VehicleSeat's :Sit(humanoid) and unseated by Sit = false.
 --
 -- Known differences from the engine:
 --  * Characters appear instantly (no avatar loading, no spawn point), at (0, 5, 0).
@@ -131,21 +131,37 @@ local function defineClasses(instances, scheduler, players)
 	})
 	instances.define("HumanoidDescription")
 
+	local seatMethods = {
+		Sit = function(self, humanoid)
+			if self.Occupant ~= nil then
+				return
+			end
+			humanoid.SeatPart = self
+			humanoid.Sit = true
+			local weld = instances.new("Weld")
+			weld.Name = "SeatWeld"
+			weld.Parent = self
+			self.Occupant = humanoid
+		end,
+	}
 	instances.define("Seat", {
 		defaults = { Occupant = nil, Disabled = false },
-		methods = {
-			Sit = function(self, humanoid)
-				if self.Occupant ~= nil then
-					return
-				end
-				humanoid.SeatPart = self
-				humanoid.Sit = true
-				local weld = instances.new("Weld")
-				weld.Name = "SeatWeld"
-				weld.Parent = self
-				self.Occupant = humanoid
-			end,
+		methods = seatMethods,
+	})
+	-- A VehicleSeat seats like a Seat (it is not a Seat in the engine either: IsA("Seat") is false) and carries the driver's input.
+	instances.define("VehicleSeat", {
+		defaults = {
+			Occupant = nil,
+			Disabled = false,
+			ThrottleFloat = 0,
+			SteerFloat = 0,
+			Throttle = 0,
+			Steer = 0,
+			MaxSpeed = 0,
+			Torque = 0,
+			HeadsUpDisplay = true,
 		},
+		methods = seatMethods,
 	})
 
 	instances.define("Player", {
