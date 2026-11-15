@@ -1,20 +1,17 @@
 --!nonstrict
--- The player's side of a mog (docs/arcade-plan.md section 3d): the Mog menu
--- (Duels on/off, challenge a friend, the emote for each move, the camera), the
+-- The player's side of an aura battle (docs/arcade-plan.md section 3d): the Aura Battles
+-- menu (Duels on/off, challenge a friend, battle gear and sets, the camera), the
 -- incoming and outgoing challenge cards and the report sheet. These are the
 -- consent and safety screens, so they stay plain UI.
 --
--- The mog itself is a directed cutscene (docs/mog-cutscene.md): MogCutscene plays
--- it in the world, with the Leave pill and Report flag as its only screen UI. The
--- old pick panel and end card below are kept ONLY for tournament matches, behind
--- Config.MogCutscene.LegacyPanelForStage, until card MC6 gives the bracket the cutscene;
--- a casual mog never shows them.
+-- The battle itself is a directed cutscene (docs/mog-cutscene.md): MogCutscene plays
+-- it in the world, with the Timing Clash overlay (ClashMeter) as its only screen UI,
+-- for casual battles and tournament matches alike.
 --
--- Everything shown comes from the server: move names from MogMoves, lines from
--- MogMoves.Callouts. There is no text entry and no tally of wins or losses.
+-- Everything shown comes from the server; lines come from MogMoves.Callouts. There is
+-- no text entry and no tally of wins or losses.
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
@@ -40,43 +37,15 @@ local UI = require(script.Parent.UI)
 
 local Mog = {}
 
--- When each timed beat actually started on this client, in server time, against the time the server
--- planned it. Two clients' logs for the same beat should differ by well under 0.2 s (the MC2 check).
-Mog.beatLog = {} :: { { beat: string, read: number?, at: number, planned: number } }
-
-local function logBeat(beat: string, read: number?, planned: number?)
-	if type(planned) ~= "number" then
-		return
-	end
-	task.delay(math.max(0, planned - workspace:GetServerTimeNow()), function()
-		local at = workspace:GetServerTimeNow()
-		table.insert(Mog.beatLog, { beat = beat, read = read, at = at, planned = planned })
-		if #Mog.beatLog > 50 then
-			table.remove(Mog.beatLog, 1)
-		end
-		if RunService:IsStudio() then
-			print(("[Mog] %s %s at %.3f (planned %.3f)"):format(beat, tostring(read or "-"), at, planned))
-		end
-	end)
-end
-
 local player = Players.LocalPlayer
 local gui: ScreenGui
 local toast: ((string, number?) -> ())? = nil
 
 local card: Frame? = nil -- the challenge card or the end card
-local panel: Frame? = nil -- the legacy pick panel during a tournament match
 local menu: Frame? = nil -- the Mog menu
-local match: any = nil -- the mog in progress
 
--- The messages the cutscene plays once a casual mog has started.
+-- The messages the cutscene plays once a battle has started.
 local CUTSCENE_KINDS = {
-	read = true,
-	picked = true,
-	opponentPicked = true,
-	pickRejected = true,
-	closing = true,
-	reveal = true,
 	over = true,
 	closed = true,
 	exit = true,
@@ -84,16 +53,14 @@ local CUTSCENE_KINDS = {
 	opponentSkip = true,
 	opponentRematch = true,
 	rematchTake = true,
-	-- the Timing Clash's messages (Config.AuraClash.Enabled)
 	round = true,
 	stopped = true,
 	opponentStopped = true,
 	roundResult = true,
 }
 
-local SLOT_LABELS = { Aura = "Flex", Disrespect = "Disrespect", Goofy = "Goofy", Signature = "Signature" }
--- With the Timing Clash the four slots are the round-win flourishes and the match finisher (ClashShowcase).
-local CLASH_SLOT_LABELS = { Aura = "Round 1 win", Disrespect = "Round 2 win", Goofy = "Round 3 win", Signature = "Finisher" }
+-- The four slots are the round-win flourishes and the match finisher (ClashShowcase).
+local SLOT_LABELS = { Aura = "Round 1 win", Disrespect = "Round 2 win", Goofy = "Round 3 win", Signature = "Finisher" }
 
 -- On a wide, short screen (a phone in landscape) the bottom corners belong to
 -- the thumbstick and the jump button, so the bottom panels stay in the middle.
@@ -112,12 +79,6 @@ end
 local function clearCard()
 	clear(card)
 	card = nil
-end
-
-local function clearPanel()
-	clear(panel)
-	panel = nil
-	match = nil
 end
 
 -- A card sitting at the bottom centre: a heading, a line and a row of buttons.
@@ -222,12 +183,9 @@ end
 
 local BONUS_HEIGHT = 28 -- one 16 px line of the set bonus disclosure and its gap
 
--- The set bonus line, only while the Timing Clash is on (it is the only battle that pays the bonus). Shown before a battle: on both
--- challenge cards and in the Aura Battles menu; the result shows it again (ClashMeter).
+-- The set bonus line. Shown before a battle: on both challenge cards and in the Aura Battles menu; the result shows it again
+-- (ClashMeter). A spec scans for it (Config.AuraClash.DisclosureShown): the bonus never pays unseen.
 local function bonusDisclosure(): string?
-	if Config.AuraClash.Enabled ~= true then
-		return nil
-	end
 	return ClashLayout.setBonusLine()
 end
 
@@ -323,268 +281,6 @@ local function showOutgoing(msg: any)
 			onClick = cancel,
 		},
 	})
-end
-
--- The legacy pick panel (tournament matches only, until card MC6) -------------------------
-
-local function scoreText(): string
-	return ("Read %d   You %d - %d %s"):format(match.read, match.mine, match.theirs, match.oppName)
-end
-
-local function setScore()
-	if match and match.scoreLabel.Parent then
-		match.scoreLabel.Text = scoreText()
-	end
-end
-
-local function setPickable(on: boolean)
-	for move, button in match.moveButtons do
-		UI.setButtonState(button, if on then "default" else "disabled")
-		button.BackgroundColor3 = if match.chosen == move then UI.Colors.Primary else UI.Colors.PanelLight
-		button.TextColor3 = if match.chosen == move then UI.Colors.OnPrimary else UI.Colors.Text
-	end
-	local sig = match.signatureButton
-	UI.setButtonState(sig, if on and match.signatureAvailable then "default" else "disabled")
-	sig.BackgroundColor3 = if match.signatureOn then UI.Colors.Primary else UI.Colors.PanelLight
-	sig.TextColor3 = if match.signatureOn then UI.Colors.OnPrimary else UI.Colors.Text
-end
-
-local function startBar(seconds: number)
-	local fill = match.barFill
-	fill.Size = UDim2.fromScale(1, 1)
-	if UI.reducedMotion() then
-		-- The bar steps down once at the end instead of sliding.
-		task.delay(seconds, function()
-			if fill.Parent then
-				fill.Size = UDim2.fromScale(0, 1)
-			end
-		end)
-		return
-	end
-	TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
-end
-
-local function showPanel(msg: any)
-	clearCard()
-	clearPanel()
-	local frame = UI.make("Frame", {
-		Name = "MogPanel",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.new(bottomWidth(), 0, 0, 184),
-		BackgroundColor3 = UI.Colors.Panel,
-		Parent = gui,
-	}, { UI.corner(16), UI.stroke(UI.Colors.Border, 2), UI.padding(6), UI.make("UISizeConstraint", { MaxSize = Vector2.new(620, 400) }) })
-	panel = frame
-	match = {
-		you = msg.you,
-		oppId = msg.opponent.id,
-		oppName = msg.opponent.name,
-		read = 1,
-		mine = 0,
-		theirs = 0,
-		chosen = nil,
-		signatureOn = false,
-		signatureAvailable = true,
-		open = false,
-		moveButtons = {},
-	}
-	match.scoreLabel = UI.label({
-		Size = UDim2.new(0.5, 0, 0, 44),
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 22,
-		Parent = frame,
-	})
-	-- A way out at any time, and a report for the other player.
-	UI.chunkyButton(frame, {
-		role = "secondary",
-		text = "Leave",
-		anchorPoint = Vector2.new(1, 0),
-		position = UDim2.fromScale(1, 0),
-		size = UDim2.new(0.22, 0, 0, 44),
-		maxTextSize = 20,
-		onClick = function()
-			Net.event("MogLeave"):FireServer()
-		end,
-	})
-	if msg.canReport then
-		UI.chunkyButton(frame, {
-			role = "secondary",
-			text = "Report",
-			anchorPoint = Vector2.new(1, 0),
-			position = UDim2.fromScale(0.74, 0),
-			size = UDim2.new(0.22, 0, 0, 44),
-			maxTextSize = 20,
-			onClick = function()
-				Mog.openReport(match.oppId)
-			end,
-		})
-	end
-	local bar = UI.make(
-		"Frame",
-		{ Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = UI.Colors.PanelLight, Parent = frame },
-		{ UI.corner(3) }
-	)
-	match.barFill = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Accent, Parent = bar }, { UI.corner(3) })
-	match.reveal = UI.label({
-		Position = UDim2.fromOffset(0, 58),
-		Size = UDim2.new(1, 0, 0, 52),
-		Text = "Get ready…",
-		Font = UI.BodyFont,
-		TextWrapped = true,
-		MinTextSize = 16,
-		MaxTextSize = 20,
-		Parent = frame,
-	})
-	local row = UI.make("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 56),
-		BackgroundTransparency = 1,
-		Parent = frame,
-	})
-	UI.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = row,
-	})
-	for i, move in MogMoves.Order do
-		local button = UI.chunkyButton(row, {
-			role = "secondary",
-			text = MogMoves.Moves[move].name,
-			size = UDim2.new(0.25, -9, 1, 0),
-			maxTextSize = 20,
-			onClick = function()
-				if not match or not match.open or match.chosen then
-					return
-				end
-				match.chosen = move
-				if match.signatureOn then
-					match.signatureAvailable = false
-				end
-				Net.event("MogPick"):FireServer(move, match.signatureOn, match.read)
-				setPickable(false)
-				match.reveal.Text = "Locked in. Waiting…"
-			end,
-		})
-		button.LayoutOrder = i
-		match.moveButtons[move] = button
-	end
-	match.signatureButton = UI.chunkyButton(row, {
-		role = "secondary",
-		text = "Signature",
-		size = UDim2.new(0.25, -9, 1, 0),
-		maxTextSize = 20,
-		onClick = function()
-			if match and match.open and not match.chosen and match.signatureAvailable then
-				match.signatureOn = not match.signatureOn
-				setPickable(true)
-			end
-		end,
-	})
-	match.signatureButton.LayoutOrder = 4
-	setScore()
-	setPickable(false)
-	match.barFill.Size = UDim2.fromScale(0, 1)
-end
-
-local function onRead(msg: any)
-	if not match then
-		return
-	end
-	match.read = msg.read
-	match.mine = msg.mine
-	match.theirs = msg.theirs
-	match.chosen = nil
-	match.signatureOn = false
-	match.signatureAvailable = msg.signatureAvailable
-	match.open = true
-	setScore()
-	match.reveal.Text = "Pick a move!"
-	setPickable(true)
-	startBar(msg.seconds)
-	-- The window shuts for good a little after the bar ends.
-	task.delay(msg.seconds + Config.Mog.PickGraceSeconds, function()
-		if match and match.read == msg.read then
-			match.open = false
-			if not match.chosen then
-				setPickable(false)
-			end
-		end
-	end)
-end
-
-local function onReveal(msg: any)
-	if not match then
-		return
-	end
-	match.open = false
-	setPickable(false)
-	local parts = {}
-	for i, pick in msg.picks do
-		local who = if pick.userId == match.you then "You" else match.oppName:sub(1, 14)
-		table.insert(parts, ("%s: %s"):format(who, pick.line or "…"))
-		if pick.userId == match.you then
-			match.mine = msg.wins[i]
-		else
-			match.theirs = msg.wins[i]
-		end
-	end
-	local text = table.concat(parts, "   ")
-	if msg.effect then
-		text ..= "\n" .. msg.effect
-	end
-	if msg.won then
-		text ..= " " .. msg.won
-	end
-	match.reveal.Text = text
-	setScore()
-	Sfx.play(if msg.winner == match.you then "Point" else "Collect", 0.5, 1)
-end
-
--- The legacy end card (tournament matches only) ------------------------------------------
-
-local function showOver(msg: any)
-	local opponent = msg.opponent
-	clearPanel()
-	-- The Rematch below starts a casual challenge, which can move aura between friends: the stake line is on this card too.
-	local stake = if msg.canRematch then AuraRules.stakeLine() else nil
-	local frame = makeCard(msg.headline, msg.consolation, 144 + (if stake then STAKE_HEIGHT else 0))
-	if stake then
-		stakeLine(frame, stake, 70)
-	end
-	local specs = {}
-	-- A rematch is another challenge: it needs the other player to accept again.
-	if msg.canRematch then
-		table.insert(specs, {
-			role = "primary",
-			text = "Rematch",
-			onClick = function()
-				Net.event("MogChallenge"):FireServer(opponent.id)
-				clearCard()
-			end,
-		})
-	end
-	table.insert(specs, { role = if msg.canRematch then "secondary" else "primary", text = "Done", onClick = clearCard })
-	if msg.canReport then
-		-- in the button row, not in the card's top corner: that corner is the X's
-		table.insert(specs, {
-			role = "secondary",
-			text = "Report",
-			onClick = function()
-				Mog.openReport(opponent.id)
-			end,
-		})
-	end
-	buttonRow(frame, specs)
-	task.delay(25, function()
-		if card == frame then
-			clearCard()
-		end
-	end)
 end
 
 -- Report: preset reasons only ---------------------------------------------------------
@@ -957,12 +653,11 @@ buildMenu = function()
 		})
 	end
 
-	-- The emote played for each move. Tap to cycle through the ones you own.
-	local clashOn = Config.AuraClash.Enabled == true
-	section(list, if clashOn then "Battle gear" else "Your moves", 100)
+	-- The flourish played for each round win and the finisher. Tap to cycle through the emotes you own.
+	section(list, "Battle gear", 100)
 	UI.label({
 		Size = UDim2.new(1, 0, 0, 40),
-		Text = if clashOn then "Gear only changes how a stop looks, never who wins." else "Emotes only change how a move looks, never who wins.",
+		Text = "Gear only changes how a stop looks, never who wins.",
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		TextColor3 = UI.Colors.Muted,
@@ -974,7 +669,7 @@ buildMenu = function()
 		local r = row(list, 110 + i)
 		UI.label({
 			Size = UDim2.new(0.38, 0, 1, 0),
-			Text = (if clashOn then CLASH_SLOT_LABELS else SLOT_LABELS)[slot],
+			Text = SLOT_LABELS[slot],
 			TextXAlignment = Enum.TextXAlignment.Left,
 			MaxTextSize = 20,
 			Parent = r,
@@ -1006,42 +701,40 @@ buildMenu = function()
 		})
 	end
 
-	-- Sets (the Timing Clash only): how many of each set's Hat, Back item and Pet are worn, and the bonus a full set earns. The
+	-- Sets: how many of each set's Hat, Back item and Pet are worn, and the bonus a full set earns. The
 	-- disclosure line is here too, next to the thing it is about.
-	if clashOn then
-		section(list, "Sets", 200)
+	section(list, "Sets", 200)
+	UI.label({
+		Size = UDim2.new(1, 0, 0, 44),
+		Text = ClashLayout.Copy.SetBonusHow .. " " .. ClashLayout.setBonusLine(),
+		Font = UI.BodyFont,
+		TextWrapped = true,
+		TextColor3 = UI.Colors.Muted,
+		MaxTextSize = 16,
+		MinTextSize = 16,
+		LayoutOrder = 201,
+		Parent = list,
+	})
+	for i, set in CosmeticSets.List do
+		local worn = ClashLayout.setProgress(set.id, State.profile.equipped, State.profile.inventory)
+		local r = row(list, 210 + i)
 		UI.label({
-			Size = UDim2.new(1, 0, 0, 44),
-			Text = ClashLayout.Copy.SetBonusHow .. " " .. ClashLayout.setBonusLine(),
-			Font = UI.BodyFont,
-			TextWrapped = true,
-			TextColor3 = UI.Colors.Muted,
-			MaxTextSize = 16,
-			MinTextSize = 16,
-			LayoutOrder = 201,
-			Parent = list,
+			Size = UDim2.new(0.6, 0, 1, 0),
+			Text = set.name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 20,
+			Parent = r,
 		})
-		for i, set in CosmeticSets.List do
-			local worn = ClashLayout.setProgress(set.id, State.profile.equipped, State.profile.inventory)
-			local r = row(list, 210 + i)
-			UI.label({
-				Size = UDim2.new(0.6, 0, 1, 0),
-				Text = set.name,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				MaxTextSize = 20,
-				Parent = r,
-			})
-			UI.label({
-				Size = UDim2.new(0.4, 0, 1, 0),
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.fromScale(1, 0),
-				Text = if worn >= 3 then ("Worn +%d%%"):format(ClashLayout.setBonusPercent()) else ClashLayout.Copy.SetProgress:format(worn),
-				TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = if worn >= 3 then UI.Colors.Accent else UI.Colors.Muted,
-				MaxTextSize = 20,
-				Parent = r,
-			})
-		end
+		UI.label({
+			Size = UDim2.new(0.4, 0, 1, 0),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Text = if worn >= 3 then ("Worn +%d%%"):format(ClashLayout.setBonusPercent()) else ClashLayout.Copy.SetProgress:format(worn),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = if worn >= 3 then UI.Colors.Accent else UI.Colors.Muted,
+			MaxTextSize = 20,
+			Parent = r,
+		})
 	end
 end
 
@@ -1093,13 +786,13 @@ function Mog.start(toastFn: (string, number?) -> ())
 			-- Studio's dev command: play a camera shot, beat or whole set over the pad.
 			CameraDirector.playDev(msg)
 		elseif kind == "incoming" then
-			if not match and not MogCutscene.isActive() then
+			if not MogCutscene.isActive() then
 				showIncoming(msg)
 			end
 		elseif kind == "outgoing" then
 			showOutgoing(msg)
 		elseif kind == "challengeEnded" then
-			if not match and not MogCutscene.isActive() then
+			if not MogCutscene.isActive() then
 				clearCard()
 			end
 			if msg.message and toast then
@@ -1111,59 +804,16 @@ function Mog.start(toastFn: (string, number?) -> ())
 			end
 			Mog.closeMenu()
 			clearCard()
-			if msg.tournament and Config.MogCutscene.LegacyPanelForStage and msg.mode ~= "clash" then
-				showPanel(msg)
-			else
-				clearPanel()
-				MogCutscene.start(msg, { toast = toast, openReport = Mog.openReport })
-			end
-		elseif not match and MogCutscene.isActive() and CUTSCENE_KINDS[kind] then
-			-- A casual mog: the cutscene plays it (read, picks, reveal, over, skip, rematch, exit, closed).
-			if kind == "read" then
-				logBeat("read", msg.read, msg.opensAt)
-			elseif kind == "reveal" then
-				logBeat("reveal", msg.read, msg.showAt)
-			end
+			MogCutscene.start(msg, { toast = toast, openReport = Mog.openReport })
+		elseif MogCutscene.isActive() and CUTSCENE_KINDS[kind] then
+			-- The cutscene plays it (round, stops, result, over, skip, rematch, exit, closed).
 			MogCutscene.handle(msg)
-		elseif kind == "read" then
-			logBeat("read", msg.read, msg.opensAt)
-			onRead(msg)
-		elseif kind == "picked" then
-			if match then
-				match.reveal.Text = "Locked in. Waiting…"
-			end
-		elseif kind == "opponentPicked" then
-			if match and not match.chosen and match.open then
-				match.reveal.Text = match.oppName .. " is ready"
-			end
-		elseif kind == "pickRejected" then
-			if match then
-				match.chosen = nil
-				if msg.reason == "SignatureUsed" then
-					match.signatureAvailable = false
-				elseif msg.reason == "TooLate" or msg.reason == "NoRead" then
-					match.open = false
-				end
-				match.signatureOn = false
-				setPickable(match.open)
-				if match.open then
-					match.reveal.Text = "Pick a move!"
-				end
-			end
-		elseif kind == "reveal" then
-			logBeat("reveal", msg.read, msg.showAt)
-			onReveal(msg)
-		elseif kind == "over" then
-			if msg.tournament then
-				showOver(msg) -- the legacy end card; a casual mog's end is the cutscene's
-			end
 		elseif kind == "closed" then
 			if MogCutscene.isActive() then
 				MogCutscene.handle(msg)
 			else
 				CameraDirector.stop("closed")
 			end
-			clearPanel()
 		elseif kind == "fx" then
 			local camera = workspace.CurrentCamera
 			if camera and (camera.CFrame.Position - msg.position).Magnitude < 160 then

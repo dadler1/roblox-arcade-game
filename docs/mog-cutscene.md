@@ -1,5 +1,7 @@
 # The mog as a directed cutscene (draft, 2026-11-01)
 
+> **R-0043 P8 (2026-11-15):** the rock-paper-scissors reads, the pick pedestals and the legacy tournament panel described below are gone; the battle is the Timing Clash (`docs/cards/aura-timing-clash-spec.md`). The intro, the cannon, the winner moment, Skip and the rematch vote still work as described.
+
 Status: **approved by Daniel, 2026-11-01.** Answers: both players are **placed on the challenge pad** on accept (the pad's in-place layout when it is busy; Done takes them back; nothing flings or ragdolls a real avatar); the **pick window is 4 s** and closes early when both have picked; **movement is locked** during the cutscene with a Leave pill always one press away; the signature move is the star toggle; the Watch camera for spectators comes after the soft launch (the other questions in section 6 take the recommendations). Builds on MG1 (`MogService`, `MogFlow`, `MogRules`, `client/Mog.luau`), TN1 (`TournamentService`), NPC1 (`RegularService`) and the arena hooks in `Venue.buildMogArena`. Policy source: `docs/review-policy-mog.md`. Rules source: `docs/arcade-plan.md` 3c and 3d.
 
 **Daniel's words (2026-11-01):** "The mogging minigame right now shouldn't be a UI interface, it should be an interactive cutscene where the camera pans around and zooms in on the player at different moments with fun, interactive animations." **His input decision:** moves are picked with three large glowing pedestals in the world, not menus or panels.

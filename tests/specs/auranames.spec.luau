@@ -160,5 +160,47 @@ return function(t)
 		t.check(path .. " still has player text to rename (else remove it from PENDING)", #offenders(fs.readFile(path)) > 0)
 	end
 	t.check("the facade reads AURA ARCADE", string.find(fs.readFile("src/shared/ArcadeDressPlan.luau"), 'text = "AURA ARCADE"', 1, true) ~= nil)
-	t.check("the move keeps its saved id and shows as Flex", string.find(fs.readFile("src/shared/MogMoves.luau"), 'id = "Aura", name = "Flex"', 1, true) ~= nil)
+	-- The saved slot keys stay; what the player reads is the round-win flourish label.
+	local MogMoves = t.load("src/shared/MogMoves.luau")
+	t.equal("the saved slot keys are unchanged", table.concat(MogMoves.Slots, ","), "Aura,Disrespect,Goofy,Signature")
+	local mogSource = fs.readFile("src/client/Mog.luau")
+	t.check(
+		"the slots read as the round flourishes and the finisher",
+		string.find(mogSource, 'Aura = "Round 1 win", Disrespect = "Round 2 win", Goofy = "Round 3 win", Signature = "Finisher"', 1, true) ~= nil
+	)
+
+	-- AC16 (R-0043 P8): no rock-paper-scissors path is reachable. None of these names may appear in the shipped source, and the
+	-- switch that kept the old loop running is gone from Config.
+	local Config = t.load("src/shared/Config.luau")
+	t.equal("Config.AuraClash.Enabled is gone", Config.AuraClash.Enabled, nil)
+	for _, retired in { "PickSeconds", "PickGraceSeconds", "KeyPoseSeconds", "LegacyPanelForStage" } do
+		t.equal("Config.Mog and Config.MogCutscene no longer carry " .. retired, Config.Mog[retired] == nil and Config.MogCutscene[retired] == nil, true)
+	end
+	for _, retired in { "ClashSeconds", "SuspenseSeconds" } do
+		t.equal("Config.MogCutscene no longer carries " .. retired, Config.MogCutscene[retired], nil)
+	end
+	local DEAD = {
+		"MogRules",
+		"lowerErrorWins",
+		"flourishWinner",
+		"RegularRules.choose",
+		"signatureOn",
+		"AuraClash.Enabled",
+		"MogMoves.beats",
+		"MogMoves.Order",
+		"MogMoves.Moves",
+		"readsPlayed",
+		"PickGraceSeconds",
+		"LegacyPanelForStage",
+	}
+	local hits = {}
+	for _, path in files do
+		local source = fs.readFile(path)
+		for _, name in DEAD do
+			if string.find(source, name, 1, true) then
+				table.insert(hits, path .. " mentions the retired " .. name)
+			end
+		end
+	end
+	t.equal("no shipped file mentions a retired rock-paper-scissors name: " .. table.concat(hits, "; "), #hits, 0)
 end

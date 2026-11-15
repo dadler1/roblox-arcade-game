@@ -32,6 +32,17 @@ return function(t)
 		return out
 	end
 
+	-- The number of the latest Timing Clash round a player was told of (0: none yet).
+	local function roundOf(w2, player)
+		local round = 0
+		for _, e in w2:events(player, "MogState") do
+			if e.args[1].kind == "round" then
+				round = e.args[1].round
+			end
+		end
+		return round
+	end
+
 	local function until_(w, cond, maxSeconds: number): boolean
 		local waited = 0
 		while not cond() and waited < maxSeconds do
@@ -69,16 +80,6 @@ return function(t)
 		local itemId = Catalog.Items[1].id
 		local snackId = w:require("src/shared/Snacks.luau").list[1].id
 
-		local function readOf(w2, player)
-			local read = 0
-			for _, e in w2:events(player, "MogState") do
-				if e.args[1].kind == "read" then
-					read = e.args[1].read
-				end
-			end
-			return read
-		end
-
 		local valid = {
 			LeaveSeat = {},
 			PlayAgain = {},
@@ -94,7 +95,7 @@ return function(t)
 			MogChallenge = { 5 },
 			MogRespond = { 4, true },
 			MogPick = function(w2, player)
-				return { "Aura", false, readOf(w2, player) }
+				return { roundOf(w2, player) }
 			end,
 			MogLeave = {},
 			MogReport = { 5, "Rude" },
@@ -309,7 +310,7 @@ return function(t)
 		w:advance(2)
 		Fuzz.burst(w, ann, "MogReport", { 2, "Rude" }, 40)
 		w:expectEqual("no report without a mog together", #svc.MogService.reports, 0)
-		-- A pick burst inside a real read lands once. (Leave the tournament first: a signed-up player
+		-- A stop burst inside a real round lands once. (Leave the tournament first: a signed-up player
 		-- is busy and cannot be challenged.)
 		w:fire(ann, "TournamentJoin", false)
 		w:fire(ann, "MogSetting", false)
@@ -318,34 +319,31 @@ return function(t)
 		w:advance(1)
 		w:fire(bea, "MogRespond", 1, true)
 		w:expect(
-			"a read opens",
+			"a round opens",
 			until_(w, function()
-				for _, e in w:events(ann, "MogState") do
-					if e.args[1].kind == "read" then
-						return true
-					end
-				end
-				return false
+				return roundOf(w, ann) > 0
 			end, 60)
 		)
-		local read = 0
+		local round
 		for _, e in w:events(ann, "MogState") do
-			if e.args[1].kind == "read" then
-				read = e.args[1].read
+			if e.args[1].kind == "round" then
+				round = e.args[1]
 			end
 		end
-		local picked = Fuzz.burst(w, ann, "MogPick", { "Aura", false, read }, 80, {
+		-- The sweep has to be running: a stop before it starts is refused (and not spent).
+		w:advance(round.sweepAt + 0.5 - w.workspace:GetServerTimeNow())
+		local stopped = Fuzz.burst(w, ann, "MogPick", { round.round }, 80, {
 			measure = function()
 				local n = 0
 				for _, e in w:events(ann, "MogState") do
-					if e.args[1].kind == "picked" then
+					if e.args[1].kind == "stopped" then
 						n += 1
 					end
 				end
 				return n
 			end,
 		})
-		w:expectEqual("eighty picks for one read land once", picked, 1)
+		w:expectEqual("eighty stops for one round land once", stopped, 1)
 		-- Quest and gift requests answer at most once per gap.
 		w:advance(5)
 		local gifts = Fuzz.burst(w, ann, "GiftRequest", {}, 80, {

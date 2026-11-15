@@ -76,7 +76,7 @@ return function(t)
 	-- Tutorial regulars.
 	local function regular(key, x, free)
 		local def = Regulars.byName(key)
-		return { key = key, name = def.name, tell = def.tell, clashTell = def.clashTell, x = x, y = 0, z = 0, free = free }
+		return { key = key, name = def.name, clashTell = def.clashTell, x = x, y = 0, z = 0, free = free }
 	end
 	local pete = regular("PixelPete", 30, true)
 	t.equal("the tutorial regular is picked", FirstSteps.pickRegular({ regular("ComboCarl", 1, true), pete }, from), pete)
@@ -93,36 +93,27 @@ return function(t)
 	)
 	t.equal("a busy regular is never pointed at", FirstSteps.pickRegular({ regular("ComboCarl", 1, false) }, from), nil)
 	t.equal("no regulars gives nil", FirstSteps.pickRegular({}, from), nil)
-	t.equal("the arena line shows the habit", FirstSteps.arenaLine(pete), "Pixel Pete always opens with Disrespect. Tap for an aura battle!")
+	t.equal("the arena line shows the regular's tell", FirstSteps.arenaLine(pete), "Pixel Pete takes his time. Tap for an aura battle!")
 	t.equal("with nobody free the line says to find someone, and never names the arena or a mog", FirstSteps.arenaLine(nil), "Find someone to battle")
 	t.check(
 		"no hint line says mog or arena any more",
 		FirstSteps.arenaLine(pete):lower():find("mog", 1, true) == nil and FirstSteps.arenaLine(nil):lower():find("arena", 1, true) == nil
 	)
 	t.check("the arena line stays short enough for two lines", #FirstSteps.arenaLine(pete) <= 70)
-	-- with the Timing Clash on the tutorial line is the regular's clashTell, not the rock-paper-scissors habit
-	local wasEnabled = Config.AuraClash.Enabled
-	Config.AuraClash.Enabled = true
-	t.equal("with the clash on the arena line is the clash tell", FirstSteps.arenaLine(pete), "Pixel Pete takes his time. Tap for an aura battle!")
+	-- the tutorial line is the regular's clashTell: never a move or a habit
 	for _, key in Config.FirstSteps.TutorialRegulars do
 		local def = Regulars.byName(key)
 		t.check(key .. " has a clash tell for the tutorial", def ~= nil and type(def.clashTell) == "string" and def.clashTell ~= "")
 		t.check(key .. "'s clash line stays short enough for two lines", def ~= nil and #FirstSteps.arenaLine(regular(key, 1, true)) <= 70)
 	end
-	t.check("the clash line names no move or habit", FirstSteps.arenaLine(pete):find("Disrespect", 1, true) == nil)
-	Config.AuraClash.Enabled = wasEnabled
+	t.check("the line names no move or habit", FirstSteps.arenaLine(pete):find("Disrespect", 1, true) == nil)
 
 	for _, key in Config.FirstSteps.TutorialRegulars do
 		local def = Regulars.byName(key)
 		t.check(key .. " is a real regular", def ~= nil)
-		t.check(key .. " has a tell to show", def ~= nil and def.tell ~= "")
-		t.check(key .. " has a habit that can be read from the first move", def ~= nil and def.habit.kind == "opener")
-		t.check(key .. " opens with a real move", def ~= nil and MogMoves.isMove(def.habit.first))
+		t.check(key .. " has a level to play at", def ~= nil and Config.AuraClash.Levels[def.level] ~= nil)
 	end
 
-	-- A new player can mog at once: no equipped emote needed, every move has a free animation.
-	for _, move in MogMoves.Order do
-		t.check(move .. " has a free default for a new player", MogMoves.animationFor(move, nil) == MogMoves.Moves[move].defaultAnimation)
-	end
+	-- A new player can battle at once: no equipped emote needed, there is a free signature.
 	t.equal("a new player has a free signature", MogMoves.signatureAnimation(nil), MogMoves.DefaultSignatureAnimation)
 end

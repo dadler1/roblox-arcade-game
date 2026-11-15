@@ -1,11 +1,11 @@
 -- Mog flow (MG1): challenge and accept, Duels off, blocks, the cooldown after a
--- decline, the rate limit and gap, remote throttles, preset callouts, the
--- seeded tie-break and the move slots. Pure rules; MogService wires them up.
+-- decline, the rate limit and gap, remote throttles, preset callouts and the
+-- emote slots. Pure rules; MogService wires them up.
 
 return function(t)
 	local MogFlow = t.load("src/server/MogFlow.luau")
 	local MogMoves = t.load("src/shared/MogMoves.luau")
-	local MogRules = t.load("src/server/MogRules.luau")
+	local ClashRules = t.load("src/shared/ClashRules.luau")
 	local Config = t.load("src/shared/Config.luau")
 	local Catalog = t.load("src/shared/Catalog.luau")
 
@@ -192,25 +192,13 @@ return function(t)
 		end
 		return false
 	end
-	local linesChecked = 0
-	for _, ma in MogMoves.Order do
-		for _, mb in MogMoves.Order do
-			local match = MogRules.new(A, B)
-			match:openRead(0)
-			match:commit(A, ma, false, 0.5)
-			match:commit(B, mb, false, 0.5)
-			local result = match:resolve(1, function(info)
-				return MogFlow.flourishWinner(7, info.read, info.players)
-			end)
-			local lines = MogFlow.readLines(result, nameOf)
-			for _, line in { lines.effect, lines.won, lines.moves[A], lines.moves[B] } do
-				linesChecked += 1
-				t.check("read line is a preset: " .. line, fromTemplate(line))
-			end
-			t.check("a read line never names the loser", not (lines.won and result.loser and lines.won:find(names[result.loser], 1, true)))
+	t.equal("the battle's callouts are the five presets", #(function()
+		local list = {}
+		for key in MogMoves.Callouts do
+			table.insert(list, key)
 		end
-	end
-	t.check("lines were checked", linesChecked > 0)
+		return list
+	end)(), 5)
 	local over = MogFlow.endLines(A, nameOf)
 	t.check("the end headline is a preset", fromTemplate(over.headline) and fromTemplate(over.consolation))
 	t.check("the end headline names the winner only", over.headline:find("Ann", 1, true) and not over.headline:find("Bo", 1, true))
@@ -218,57 +206,29 @@ return function(t)
 	for _, template in MogMoves.Callouts do
 		local lower = template:lower()
 		for _, bad in { "lose", "lost", "loser", "fail", "dead", "die", "kill", "hit", "hurt", "bad", "noob", "trash" } do
-			-- "Dead even" is the wash line: a tie, about nobody.
-			if template ~= MogMoves.Callouts.Wash then
-				t.check(("callout %q has no negative word %q"):format(template, bad), not lower:find("%f[%a]" .. bad .. "%f[%A]"))
-			end
+			t.check(("callout %q has no negative word %q"):format(template, bad), not lower:find("%f[%a]" .. bad .. "%f[%A]"))
 		end
 	end
 
-	-- The tie-break is a seeded draw: repeatable, no ping, both sides can win.
-	local players = { A, B }
-	t.equal("same seed and read, same winner", MogFlow.flourishWinner(5, 1, players), MogFlow.flourishWinner(5, 1, players))
-	local seen = {}
-	t.forSeeds("flourish draw", 60, function(seed)
-		seen[MogFlow.flourishWinner(seed, 1, players)] = true
-	end)
-	t.check("either player can win the draw", t.singleSeed or (seen[A] and seen[B]))
-	local reads = {}
-	for read = 1, 30 do
-		reads[MogFlow.flourishWinner(5, read, players)] = true
-	end
-	t.check("different reads of one mog can differ", reads[A] and reads[B])
-
-	-- A clash with the flourish wired in still decides the read.
-	local m = MogRules.new(A, B)
-	m:openRead(0)
-	m:commit(A, "Aura", false, 0.5)
-	m:commit(B, "Aura", false, 0.5)
-	local clash = m:resolve(1, function(info)
-		return MogFlow.flourishWinner(11, info.read, info.players)
-	end)
-	t.equal("the flourish decides a clash", clash.reason, "flourish")
-	t.check("...for one of the two", clash.winner == A or clash.winner == B)
-
-	-- Move slots: emotes only, own family for a move, any family for the signature.
+	-- Emote slots: any emote with an animation fits any slot; the family an emote was made for no longer decides.
 	local wave = Catalog.get("BigWave") -- Goofy emote
 	local champ = Catalog.get("ArcadeChampion") -- Aura emote
 	local tapper = Catalog.get("FootTapper") -- an idle Animation tagged Disrespect
 	local pet = Catalog.get("DicePup")
 	t.check("an emote fits its own family slot", MogMoves.fitsSlot("Goofy", wave))
-	t.check("an emote does not fit another family slot", not MogMoves.fitsSlot("Aura", wave))
+	t.check("an emote fits another family slot too", MogMoves.fitsSlot("Aura", wave) and MogMoves.fitsSlot("Disrespect", champ))
 	t.check("any emote fits the signature slot", MogMoves.fitsSlot("Signature", wave) and MogMoves.fitsSlot("Signature", champ))
-	t.check("an idle animation is not a move skin", not MogMoves.fitsSlot("Disrespect", tapper))
+	t.check("an idle animation is not a flourish", not MogMoves.fitsSlot("Disrespect", tapper))
 	t.check("...nor a signature", not MogMoves.fitsSlot("Signature", tapper))
 	t.check("a pet fits nowhere", not MogMoves.fitsSlot("Signature", pet))
 	t.check("an unknown slot fits nothing", not MogMoves.fitsSlot("Mew", wave) and not MogMoves.fitsSlot(nil, wave) and not MogMoves.fitsSlot("Aura", nil))
 	t.equal("four slots", #MogMoves.Slots, 4)
 	for _, slot in MogMoves.Slots do
-		t.check("slot " .. slot .. " is a move or the signature", slot == "Signature" or MogMoves.isMove(slot))
+		t.check("slot " .. slot .. " is a saved key the profile schema knows", type(slot) == "string" and slot ~= "")
 	end
 	t.check("free default animations exist for the extras", MogMoves.ConsolationAnimation ~= nil and MogMoves.VictoryAnimation ~= nil)
 
-	-- The clone cap still comes from MogRules.
-	t.check("clones are allowed under the cap", MogRules.canSpawnClone(cfg.MaxClones - 1))
-	t.check("...and not at it", not MogRules.canSpawnClone(cfg.MaxClones))
+	-- The clone cap comes from ClashRules.
+	t.check("clones are allowed under the cap", ClashRules.canSpawnClone(cfg.MaxClones - 1))
+	t.check("...and not at it", not ClashRules.canSpawnClone(cfg.MaxClones))
 end

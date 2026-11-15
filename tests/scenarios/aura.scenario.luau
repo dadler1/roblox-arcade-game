@@ -63,7 +63,7 @@ return function(t)
 		w:advance(0.2)
 	end
 
-	-- Plays a battle to its end and waits for both to be home; the picks come from Game.autoPick.
+	-- Plays a battle to its end and waits for both to be home; the stops come from Game.autoStop.
 	local function fight(w, Config, from, to)
 		local exits = { count(w, from, "exit"), count(w, to, "exit") }
 		start(w, from, to)
@@ -95,14 +95,16 @@ return function(t)
 		error("no " .. rarity .. " " .. kind .. " in the catalog")
 	end
 
-	-- Two players, one always plays Flex and the other Disrespect: the first always wins.
+	-- Two players: the first stops dead on the centre every round and the other a tenth of a second after it, so the first always wins.
 	local function pickers(w, winner, loser)
-		Game.autoPick(w, winner, function()
-			return "Aura", false
-		end)
-		Game.autoPick(w, loser, function()
-			return "Disrespect", false
-		end)
+		Game.winLose(w, winner, loser)
+	end
+
+	-- A player who wins the rounds numbered in `wins` (a set of round numbers) and loses the others.
+	local function stopsFor(wins: { [number]: boolean })
+		return function(message)
+			return Game.stopAfterCrossing(if wins[message.round] then 0 else 0.1)(message)
+		end
 	end
 
 	-- The passive tick ----------------------------------------------------------------------------------------------------------
@@ -386,13 +388,9 @@ return function(t)
 		local cal = Game.join(w, "Cal", { userId = 3, friends = friends(2) })
 		local dan = Game.join(w, "Dan", { userId = 4, friends = friends(2) })
 		local eve = Game.join(w, "Eve", { userId = 5, friends = friends(2) })
-		Game.autoPick(w, bea, function()
-			return "Disrespect", false
-		end)
+		Game.autoStop(w, bea, Game.stopAfterCrossing(0.1))
 		for _, p in { ann, cal, dan, eve } do
-			Game.autoPick(w, p, function()
-				return "Aura", false
-			end)
+			Game.autoStop(w, p, Game.crossing)
 		end
 		setAura(w, "Bea", 400)
 		local pb = Game.profile(w, bea)
@@ -431,15 +429,11 @@ return function(t)
 		local pb2 = Game.profile(w, bea2)
 		w:expectEqual("the battle ledger came back", pb2.flex, flex)
 		w:expectEqual("so did the takes she has suffered", pb2.auraLost.n, lost)
-		Game.autoPick(w, bea2, function()
-			return "Disrespect", false
-		end)
+		Game.autoStop(w, bea2, Game.stopAfterCrossing(0.1))
 		w:advance(20)
 		local fred = Game.join(w, "Fred", { userId = 6, friends = friends(2) })
 		w.players._friends[2][6] = true
-		Game.autoPick(w, fred, function()
-			return "Aura", false
-		end)
+		Game.autoStop(w, fred, Game.crossing)
 		local pf = Game.profile(w, fred)
 		local before = pb2.flex
 		fight(w, Config, fred, bea2)
@@ -585,19 +579,15 @@ return function(t)
 	scenario(t, "a draw pays both the draw base and takes nothing", { isStudio = false }, function(w)
 		local svc, Config = boot(w)
 		local A = Config.Aura
-		-- Two reads in all: one each is level, so the battle is a draw.
-		Config.Mog.MaxReads = 2
+		-- Two rounds in all: one each is level, so the battle is a draw.
+		Config.AuraClash.MaxRounds = 2
 		local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
 		local bea = Game.join(w, "Bea", { userId = 2, friends = friends(1) })
 		setAura(w, "Ann", 300)
 		setAura(w, "Bea", 300)
 		local pa, pb = Game.profile(w, ann), Game.profile(w, bea)
-		Game.autoPick(w, ann, function(read)
-			return if read == 1 then "Aura" else "Disrespect", false
-		end)
-		Game.autoPick(w, bea, function(read)
-			return if read == 1 then "Disrespect" else "Aura", false
-		end)
+		Game.autoStop(w, ann, stopsFor({ [1] = true }))
+		Game.autoStop(w, bea, stopsFor({ [2] = true }))
 		fight(w, Config, ann, bea)
 		w:expect("it was a draw", last(w, ann, "over").drawn == true)
 		w:expect("a draw pays both the draw base", pa.flex == 300 + A.DrawBase and pb.flex == 300 + A.DrawBase)
@@ -608,7 +598,7 @@ return function(t)
 
 	scenario(
 		t,
-		"leaving before the first reveal pays and takes nothing; leaving after it loses the battle and the take stands",
+		"leaving before the first round result pays and takes nothing; leaving after it loses the battle and the take stands",
 		{ isStudio = false },
 		function(w)
 			local svc, Config = boot(w)
@@ -619,7 +609,7 @@ return function(t)
 			setAura(w, "Bea", 300)
 			local pa, pb = Game.profile(w, ann), Game.profile(w, bea)
 
-			-- Before the first reveal: Bea leaves the battle at once.
+			-- Before the first round result: Bea leaves the battle at once.
 			start(w, ann, bea)
 			w:fire(bea, "MogLeave")
 			w:advance(Config.MogCutscene.RematchSeconds + 30)
@@ -627,13 +617,13 @@ return function(t)
 			w:expectEqual("and takes nothing from the leaver", pb.flex, 300)
 			w:expectEqual("no aura message was sent", count(w, ann, "aura"), 0)
 
-			-- After the first reveal: Bea disconnects. The win stands, the take stands, the leaver gets no base.
+			-- After the first round result: Bea disconnects. The win stands, the take stands, the leaver gets no base.
 			w:advance(Config.Mog.DeclineCooldownSeconds)
 			start(w, ann, bea)
 			w:expect(
-				"a read was revealed",
+				"a round was revealed",
 				until_(w, function()
-					return count(w, ann, "reveal") > 0
+					return count(w, ann, "roundResult") > 0
 				end, 120)
 			)
 			Game.leave(w, "Bea", 3)
@@ -656,9 +646,9 @@ return function(t)
 		local pa = Game.profile(w, ann)
 		start(w, ann, bea)
 		w:expect(
-			"a read was revealed",
+			"a round was revealed",
 			until_(w, function()
-				return count(w, ann, "reveal") > 0
+				return count(w, ann, "roundResult") > 0
 			end, 120)
 		)
 		Game.leave(w, "Bea", 3)
@@ -669,7 +659,7 @@ return function(t)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
-	scenario(t, "a winner who leaves during the last reveal is paid no base and takes nothing", { isStudio = false }, function(w)
+	scenario(t, "a winner who leaves during the last round result is paid no base and takes nothing", { isStudio = false }, function(w)
 		local _, Config = boot(w)
 		local A = Config.Aura
 		local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
@@ -678,11 +668,11 @@ return function(t)
 		setAura(w, "Bea", 300)
 		local pb = Game.profile(w, bea)
 		start(w, ann, bea)
-		-- Ann has won both reads once the second reveal is out; she leaves while it shows.
+		-- Ann has won both rounds once the second result is out; she leaves while it shows.
 		w:expect(
-			"two reveals",
+			"two round results",
 			until_(w, function()
-				return count(w, bea, "reveal") >= 2
+				return count(w, bea, "roundResult") >= 2
 			end, 120)
 		)
 		Game.leave(w, "Ann", 3)
@@ -735,26 +725,22 @@ return function(t)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
-	scenario(t, "a draw forfeited in the last reveal pays the stayer the draw base and the leaver nothing", { isStudio = false }, function(w)
+	scenario(t, "a draw forfeited in the last round result pays the stayer the draw base and the leaver nothing", { isStudio = false }, function(w)
 		local _, Config = boot(w)
 		local A = Config.Aura
-		Config.Mog.MaxReads = 2
+		Config.AuraClash.MaxRounds = 2
 		local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
 		local bea = Game.join(w, "Bea", { userId = 2, friends = friends(1) })
 		setAura(w, "Ann", 300)
 		setAura(w, "Bea", 300)
 		local pa, pb = Game.profile(w, ann), Game.profile(w, bea)
-		Game.autoPick(w, ann, function(read)
-			return if read == 1 then "Aura" else "Disrespect", false
-		end)
-		Game.autoPick(w, bea, function(read)
-			return if read == 1 then "Disrespect" else "Aura", false
-		end)
+		Game.autoStop(w, ann, stopsFor({ [1] = true }))
+		Game.autoStop(w, bea, stopsFor({ [2] = true }))
 		start(w, ann, bea)
 		w:expect(
-			"both reads are revealed",
+			"both rounds are revealed",
 			until_(w, function()
-				return count(w, ann, "reveal") >= 2
+				return count(w, ann, "roundResult") >= 2
 			end, 120)
 		)
 		Game.leave(w, "Bea", 3)
@@ -767,30 +753,31 @@ return function(t)
 		local _, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
 		local bea = Game.join(w, "Bea", { userId = 2, friends = friends(1) })
-		local moves = { "Aura", "Disrespect" }
-		Game.autoPick(w, ann, function()
-			return moves[1], false
+		-- Who stops nearer the centre decides; the late stopper is whoever `late` names.
+		local late = { ann = false, bea = true }
+		Game.autoStop(w, ann, function(message)
+			return Game.stopAfterCrossing(if late.ann then 0.1 else 0)(message)
 		end)
-		Game.autoPick(w, bea, function()
-			return moves[2], false
+		Game.autoStop(w, bea, function(message)
+			return Game.stopAfterCrossing(if late.bea then 0.1 else 0)(message)
 		end)
-		local function result(annAura: number, beaAura: number, annMove: string, beaMove: string, hidden: boolean)
+		local function result(annAura: number, beaAura: number, annLate: boolean, hidden: boolean)
 			setAura(w, "Ann", annAura)
 			setAura(w, "Bea", beaAura)
 			Game.profile(w, ann).auraHidden = hidden
 			Game.profile(w, bea).auraHidden = not hidden
-			moves[1], moves[2] = annMove, beaMove
+			late.ann, late.bea = annLate, not annLate
 			local overs = count(w, ann, "over")
 			fight(w, Config, ann, bea)
 			w:advance(Config.Mog.DeclineCooldownSeconds)
 			w:expectEqual("one result per battle", count(w, ann, "over"), overs + 1)
 			return last(w, ann, "over").winner
 		end
-		-- The same moves give the same winner whoever has more aura, hides it or wears more.
-		w:expectEqual("high aura wins with the winning move", result(5000, 10, "Aura", "Disrespect", false), 1)
-		w:expectEqual("low aura wins with the winning move", result(10, 5000, "Aura", "Disrespect", true), 1)
-		w:expectEqual("high aura loses with the losing move", result(5000, 10, "Disrespect", "Aura", false), 2)
-		w:expectEqual("low aura loses with the losing move", result(10, 5000, "Disrespect", "Aura", true), 2)
+		-- The same stops give the same winner whoever has more aura, hides it or wears more.
+		w:expectEqual("high aura wins with the nearer stop", result(5000, 10, false, false), 1)
+		w:expectEqual("low aura wins with the nearer stop", result(10, 5000, false, true), 1)
+		w:expectEqual("high aura loses with the farther stop", result(5000, 10, true, false), 2)
+		w:expectEqual("low aura loses with the farther stop", result(10, 5000, true, true), 2)
 	end)
 
 	-- Regulars ----------------------------------------------------------------------------------------------------------------------
@@ -837,9 +824,7 @@ return function(t)
 		local svc, Config = boot(w)
 		local A = Config.Aura
 		local ann = Game.join(w, "Ann", { userId = 1 })
-		Game.autoPick(w, ann, function()
-			return "Aura", false
-		end)
+		Game.autoStop(w, ann, Game.crossing)
 		local pa = Game.profile(w, ann)
 		local def = w:require("src/shared/Regulars.luau").List[1]
 		local model = svc.RegularService.model(def.id)
@@ -888,115 +873,104 @@ return function(t)
 
 	-- The set bonus (R-0043 P5, AC11) ------------------------------------------------------------------------------------------------
 
-	scenario(
-		t,
-		"a worn complete set adds the set bonus to the passive ledger once the Timing Clash is on, and never on a forfeit or at the cap",
-		{ isStudio = true },
-		function(w)
-			local svc, Config = boot(w)
-			local A = Config.Aura
-			local ann = Game.join(w, "Ann", { userId = 1 })
-			local bob = Game.join(w, "Bob", { userId = 2 })
-			local pa, pb = Game.profile(w, ann), Game.profile(w, bob)
-			local function wear(p, hat: string?, back: string?, pet: string?)
-				for slot, id in { Hat = hat, Back = back, Pet = pet } do
-					p.inventory[id] = true
-				end
-				p.equipped.Hat, p.equipped.Back, p.equipped.Pet = hat, back, pet
+	scenario(t, "a worn complete set adds the set bonus to the passive ledger, and never on a forfeit or at the cap", { isStudio = true }, function(w)
+		local svc, Config = boot(w)
+		local A = Config.Aura
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local bob = Game.join(w, "Bob", { userId = 2 })
+		local pa, pb = Game.profile(w, ann), Game.profile(w, bob)
+		local function wear(p, hat: string?, back: string?, pet: string?)
+			for slot, id in { Hat = hat, Back = back, Pet = pet } do
+				p.inventory[id] = true
 			end
-			local function fresh(p)
-				p.auraPairs = {}
-				p.flexToday = { t = 0, earned = 0 }
-			end
-			local function passive(p)
-				return p.auraPassive
-			end
-			wear(pa, "SnackBarCap", "PopcornPack", "PopcornBee")
-			wear(pb, "EspressoBeanie", "PopcornPack", "BobaFrog") -- two sets mixed: no set
-
-			-- Before the Timing Clash is on, nothing changes: the old battle, no bonus, nothing in the payload.
-			w:expectEqual("the Timing Clash ships off in this build", Config.AuraClash.Enabled, false)
-			fresh(pa)
-			local before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual("no set bonus while the Timing Clash is off", passive(pa) - before, 0)
-			w:expectEqual("and the payload carries none", last(w, ann, "aura").setBonus, nil)
-
-			Config.AuraClash.Enabled = true
-			w:expectEqual("PerksLive stays false", Config.AuraClash.Perk.PerksLive, false)
-
-			-- A casual win with a complete set: 25 percent of the 10 base, 2.5 aura, in the passive ledger.
-			fresh(pa)
-			fresh(pb)
-			before = passive(pa)
-			local flexBefore = pa.flex
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual("a win in a complete set adds 2.5 aura of bonus to the passive ledger", passive(pa) - before, 2500)
-			w:expectEqual("the battle ledger got the base only", pa.flex - flexBefore, A.WinBase)
-			w:expectEqual("the payload tells the player", last(w, ann, "aura").setBonus, 2.5)
-			w:expectEqual("the battle record holds the bonus in milli", pa.flexToday.bonus, 2500)
-			w:expectEqual("the opponent in a mixed outfit gets none", passive(pb), 0)
-			w:expectEqual("and hears of none", last(w, bob, "aura").setBonus, nil)
-			w:expectEqual("the hall of fame figure is the battle ledger", pa.auraBestBattle, pa.flex)
-
-			-- The same pair again: the repeat factor halves the base, and the bonus with it.
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual("a second win over the same player: 1.25", passive(pa) - before, 1250)
-
-			-- Two of three pieces give nothing.
-			fresh(pa)
-			pa.equipped.Back = nil
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual("two of three pieces give no bonus", passive(pa) - before, 0)
-			wear(pa, "SnackBarCap", "PopcornPack", "PopcornBee")
-
-			-- A set item that is worn but not owned gives nothing.
-			fresh(pa)
-			pa.inventory.PopcornBee = nil
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual("a piece that is not owned gives no bonus", passive(pa) - before, 0)
-			pa.inventory.PopcornBee = true
-
-			-- A forfeit pays no bonus to either side.
-			fresh(pa)
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, bob.UserId)
-			w:expectEqual("the stayer of a forfeit is paid the win base and no bonus", passive(pa) - before, 0)
-
-			-- A draw and a finished loss.
-			fresh(pa)
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, nil, false, nil)
-			w:expectEqual("a draw adds 0.75", passive(pa) - before, 750)
-			fresh(pa)
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, bob.UserId, false, nil)
-			w:expectEqual("a finished loss adds 0.5", passive(pa) - before, 500)
-
-			-- A battle against a regular: the same bonus, after the take.
-			fresh(pa)
-			before = passive(pa)
-			svc.AuraService.settleRegular(ann, -3, "win")
-			w:expectEqual("a win over a regular adds 2.5", passive(pa) - before, 2500)
-			w:expectEqual("and the payload says so", last(w, ann, "aura").setBonus, 2.5)
-
-			-- At the cap there is no room for base or bonus: the bonus is counted on the battle cap, not on top of it.
-			pa.flexToday = { t = os.time(), earned = A.BattleDailyCap, bonus = 0 }
-			pa.auraPairs = {}
-			before = passive(pa)
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual("at the battle cap a win pays no bonus either", passive(pa) - before, 0)
-			pa.flexToday = { t = os.time(), earned = A.BattleDailyCap - 10, bonus = 0 }
-			pa.auraPairs = {}
-			svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
-			w:expectEqual(
-				"with 10 of room the base takes it all, the bonus is left with none",
-				pa.flexToday.earned * 1000 + (pa.flexToday.bonus or 0),
-				A.BattleDailyCap * 1000
-			)
+			p.equipped.Hat, p.equipped.Back, p.equipped.Pet = hat, back, pet
 		end
-	)
+		local function fresh(p)
+			p.auraPairs = {}
+			p.flexToday = { t = 0, earned = 0 }
+		end
+		local function passive(p)
+			return p.auraPassive
+		end
+		wear(pa, "SnackBarCap", "PopcornPack", "PopcornBee")
+		wear(pb, "EspressoBeanie", "PopcornPack", "BobaFrog") -- two sets mixed: no set
+
+		-- The set bonus is paid unconditionally, and the client shows the disclosure before it can pay.
+		w:expectEqual("the disclosure ships with the bonus", Config.AuraClash.DisclosureShown, true)
+		w:expectEqual("PerksLive stays false", Config.AuraClash.Perk.PerksLive, false)
+		w:expectEqual("the perk never scores a round", Config.AuraClash.Perk.ScoresOutcome, false)
+
+		-- A casual win with a complete set: 25 percent of the 10 base, 2.5 aura, in the passive ledger.
+		fresh(pa)
+		fresh(pb)
+		local before = passive(pa)
+		local flexBefore = pa.flex
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+		w:expectEqual("a win in a complete set adds 2.5 aura of bonus to the passive ledger", passive(pa) - before, 2500)
+		w:expectEqual("the battle ledger got the base only", pa.flex - flexBefore, A.WinBase)
+		w:expectEqual("the payload tells the player", last(w, ann, "aura").setBonus, 2.5)
+		w:expectEqual("the battle record holds the bonus in milli", pa.flexToday.bonus, 2500)
+		w:expectEqual("the opponent in a mixed outfit gets none", passive(pb), 0)
+		w:expectEqual("and hears of none", last(w, bob, "aura").setBonus, nil)
+		w:expectEqual("the hall of fame figure is the battle ledger", pa.auraBestBattle, pa.flex)
+
+		-- The same pair again: the repeat factor halves the base, and the bonus with it.
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+		w:expectEqual("a second win over the same player: 1.25", passive(pa) - before, 1250)
+
+		-- Two of three pieces give nothing.
+		fresh(pa)
+		pa.equipped.Back = nil
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+		w:expectEqual("two of three pieces give no bonus", passive(pa) - before, 0)
+		wear(pa, "SnackBarCap", "PopcornPack", "PopcornBee")
+
+		-- A set item that is worn but not owned gives nothing.
+		fresh(pa)
+		pa.inventory.PopcornBee = nil
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+		w:expectEqual("a piece that is not owned gives no bonus", passive(pa) - before, 0)
+		pa.inventory.PopcornBee = true
+
+		-- A forfeit pays no bonus to either side.
+		fresh(pa)
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, bob.UserId)
+		w:expectEqual("the stayer of a forfeit is paid the win base and no bonus", passive(pa) - before, 0)
+
+		-- A draw and a finished loss.
+		fresh(pa)
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, nil, false, nil)
+		w:expectEqual("a draw adds 0.75", passive(pa) - before, 750)
+		fresh(pa)
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, bob.UserId, false, nil)
+		w:expectEqual("a finished loss adds 0.5", passive(pa) - before, 500)
+
+		-- A battle against a regular: the same bonus, after the take.
+		fresh(pa)
+		before = passive(pa)
+		svc.AuraService.settleRegular(ann, -3, "win")
+		w:expectEqual("a win over a regular adds 2.5", passive(pa) - before, 2500)
+		w:expectEqual("and the payload says so", last(w, ann, "aura").setBonus, 2.5)
+
+		-- At the cap there is no room for base or bonus: the bonus is counted on the battle cap, not on top of it.
+		pa.flexToday = { t = os.time(), earned = A.BattleDailyCap, bonus = 0 }
+		pa.auraPairs = {}
+		before = passive(pa)
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+		w:expectEqual("at the battle cap a win pays no bonus either", passive(pa) - before, 0)
+		pa.flexToday = { t = os.time(), earned = A.BattleDailyCap - 10, bonus = 0 }
+		pa.auraPairs = {}
+		svc.AuraService.settlePlayers(ann, bob, ann.UserId, false, nil)
+		w:expectEqual(
+			"with 10 of room the base takes it all, the bonus is left with none",
+			pa.flexToday.earned * 1000 + (pa.flexToday.bonus or 0),
+			A.BattleDailyCap * 1000
+		)
+	end)
 end

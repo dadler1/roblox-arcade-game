@@ -34,7 +34,7 @@ lune run tests/mutation/run shop         # only mutations whose id contains "sho
 | `tournament-skips-final` | the second semi-final is treated as the final | tournament: "it was announced" |
 | `duels-off-at-signup` | a Duels-off player can sign up for the tournament | tournament: "Duels off cannot sign up" |
 | `remote-type-check` | MogChallenge no longer checks its argument is a number | fuzz: "no error escaped a handler: MogChallenge [idle / no arguments]" |
-| `pick-any-read` | a pick is accepted for any read number | mog: "a pick for the wrong read is rejected" |
+| `stop-any-round` | a stop is accepted for any round number | clash: "one early stop was refused by the rules (got 5, expected 1)" |
 | `session-lock` | another server's fresh lock is ignored | data: "still waiting, not kicked yet" |
 | `final-save-keeps-lock` | the final save keeps the session lock | data: "the lock was released" |
 | `aisle-walls-ignored` | an aisle leg ignores walls | regulars: "one warning names the dropped corners (got 0, expected 1)" |

@@ -1,7 +1,7 @@
 --!nonstrict
--- Scenario 6: MogService on the virtual clock, with the real MogRules, MogFlow, MogTimeline and
--- RegularService behind it. A mog is played by fake clients that answer each pick window. Covers
--- the beat order (start, read, picks, reveal, over, exit), the server-time schedule both players
+-- Scenario 6: MogService on the virtual clock, with the real ClashRules, MogFlow, MogTimeline and
+-- RegularService behind it. A battle is played by fake clients that stop each Timing Clash round. Covers
+-- the beat order (start, round, stops, round result, over, exit), the server-time schedule both players
 -- and spectators share, the ways out (leave, disconnect, death, sitting at a cabinet), reports,
 -- the opt-in rules of docs/review-policy-mog.md (accept each time, Duels off, blocks, friends,
 -- cooldowns, no reason given for a refusal) and a mog against a regular (negative id).
@@ -83,12 +83,7 @@ return function(t)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bea = Game.join(w, "Bea", { userId = 2 })
-		Game.autoPick(w, ann, function()
-			return "Aura", false
-		end)
-		Game.autoPick(w, bea, function()
-			return "Goofy", false
-		end)
+		Game.winLose(w, ann, bea)
 		local annHome, beaHome = ann.Character.HumanoidRootPart.Position, bea.Character.HumanoidRootPart.Position
 
 		w:fire(ann, "MogChallenge", bea.UserId)
@@ -106,7 +101,7 @@ return function(t)
 		w:expectEqual("the same match", a.matchId, b.matchId)
 		w:expect("they are told whose side they are", a.you == 1 and b.you == 2)
 		w:expectEqual("the opponent is named", a.opponent.name, "Bea")
-		w:expectEqual("best of three", a.readsToWin, Config.Mog.ReadsToWin)
+		w:expectEqual("best of three", a.readsToWin, Config.AuraClash.RoundsToWin)
 		w:expectEqual("a casual mog is in a private ring", a.layout, "room")
 		w:expect("with a schedule in server time", a.startedAt ~= nil and a.introEndsAt > a.startedAt and a.firstReadAt >= a.introEndsAt)
 		w:expectEqual("not a tournament", a.tournament, false)
@@ -120,31 +115,30 @@ return function(t)
 			end, 120)
 		)
 		local kinds = Game.mogKinds(w, ann)
-		local firstRead = indexOf(kinds, "read")
-		local firstReveal = indexOf(kinds, "reveal")
+		local firstRound = indexOf(kinds, "round")
+		local firstResult = indexOf(kinds, "roundResult")
 		local over = indexOf(kinds, "over")
 		local exit = indexOf(kinds, "exit")
 		local startAt = indexOf(kinds, "start")
-		w:expect("the start comes before the first read", startAt ~= nil and firstRead ~= nil and startAt < firstRead)
-		w:expect("a read opens before the first reveal", firstRead ~= nil and firstReveal ~= nil and firstRead < firstReveal)
-		w:expect("the result comes after the reveals", over ~= nil and over > firstReveal)
-		w:expect("exit is the last message of the mog", exit ~= nil and exit > over)
-		local reveals = 0
+		w:expect("the start comes before the first round", startAt ~= nil and firstRound ~= nil and startAt < firstRound)
+		w:expect("a round opens before the first result", firstRound ~= nil and firstResult ~= nil and firstRound < firstResult)
+		w:expect("the result comes after the round results", over ~= nil and over > firstResult)
+		w:expect("exit is the last message of the battle", exit ~= nil and exit > over)
+		local results = 0
 		for _, k in kinds do
-			if k == "reveal" then
-				reveals += 1
+			if k == "roundResult" then
+				results += 1
 			end
 		end
-		w:expect("two to five reads were played", reveals >= 2 and reveals <= Config.Mog.MaxReads)
-		w:expect("every read was picked by both before it closed", indexOf(kinds, "closing") ~= nil)
+		w:expect("two to five rounds were played", results >= 2 and results <= Config.AuraClash.MaxRounds)
+		w:expect("no message of the old reads was sent", indexOf(kinds, "read") == nil and indexOf(kinds, "reveal") == nil and indexOf(kinds, "picked") == nil)
 
 		-- Both players saw the same facts, on the same server clock.
-		local ra, rb = message(w, ann, "reveal"), message(w, bea, "reveal")
-		w:expectEqual("the same reveal time", ra.showAt, rb.showAt)
-		w:expectEqual("the same key pose time", ra.keyAt, rb.keyAt)
-		w:expectEqual("the same winner of the read", ra.winner, rb.winner)
-		w:expect("the beats are in order", ra.showAt <= ra.keyAt and ra.keyAt <= ra.reactionAt and ra.reactionAt <= ra.reactionEndsAt)
-		w:expect("picks revealed together", ra.picks[1].move == "Aura" and ra.picks[2].move == "Goofy")
+		local ra, rb = message(w, ann, "roundResult"), message(w, bea, "roundResult")
+		w:expectEqual("the same result time", ra.showAt, rb.showAt)
+		w:expectEqual("the same winner of the round", ra.winnerSeat, rb.winnerSeat)
+		w:expect("the beats are in order", ra.showAt <= ra.revealEndsAt and (ra.nextAt == nil or ra.revealEndsAt <= ra.nextAt))
+		w:expect("both stops are revealed together", ra.positions[1] ~= false and ra.positions[2] ~= false and ra.offs[1] < ra.offs[2])
 		local overA, overB = message(w, ann, "over"), message(w, bea, "over")
 		w:expectEqual("one winner for both", overA.winner, overB.winner)
 		w:expect("the winner is one of the two", overA.winner == 1 or overA.winner == 2)
@@ -152,7 +146,7 @@ return function(t)
 			"nobody's loss is spelled out in the headline",
 			string.find(string.lower(overA.headline or ""), "lose", 1, true) == nil and string.find(string.lower(overA.headline or ""), "lost", 1, true) == nil
 		)
-		w:expect("a rematch is offered after a casual mog", overA.canRematch == true)
+		w:expect("a rematch is offered after a casual battle", overA.canRematch == true)
 
 		-- Everyone goes home: back where they stood, free again.
 		w:advance(Config.MogCutscene.RematchSeconds + 20)
@@ -168,15 +162,12 @@ return function(t)
 	scenario(t, "a casual battle is private even when rings are off: nobody nearby is sent a MogShow", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		-- The rings' kill switch: the battle is played in place, and still nobody watches it (only a tournament is watched; the
-		-- MogShow whitelist that keeps a pick out of a spectator's view is in tests/specs/mogtimeline.spec.luau).
+		-- MogShow whitelist that keeps a stop out of a spectator's view is in tests/specs/mogtimeline.spec.luau).
 		Config.AuraRooms.Enabled = false
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bea = Game.join(w, "Bea", { userId = 2 })
 		local cal = Game.join(w, "Cal", { userId = 3 })
-		Game.autoPick(w, ann)
-		Game.autoPick(w, bea, function()
-			return "Disrespect", false
-		end)
+		Game.winLose(w, ann, bea)
 		-- Cal stands right beside the pair.
 		cal.Character:PivotTo(roblox.CFrame.new(ann.Character.HumanoidRootPart.Position + roblox.Vector3.new(6, 0, 0)))
 		start(w, ann, bea)
@@ -362,43 +353,10 @@ return function(t)
 		w:expectEqual("neither can challenge the other again", #w:events(bea, "MogState"), sent)
 	end)
 
-	scenario(t, "picks outside the window, for the wrong read or twice are rejected", { isStudio = true }, function(w)
-		local svc = boot(w)
-		local ann = Game.join(w, "Ann", { userId = 1 })
-		local bea = Game.join(w, "Bea", { userId = 2 })
-		start(w, ann, bea)
-		w:fire(ann, "MogPick", "Aura", false, 1) -- before the first read opens
-		w:advance(0.3)
-		local early = message(w, ann, "pickRejected")
-		w:expect("a pick before the read opens is rejected", early ~= nil)
-		w:expect("(the intro is still playing)", message(w, ann, "read") == nil)
-		w:expect(
-			"the first read opens",
-			until_(w, function()
-				return message(w, ann, "read") ~= nil
-			end, 30)
-		)
-		local read = message(w, ann, "read")
-		w:advance(0.5)
-		w:fire(ann, "MogPick", "Aura", false, read.read + 1)
-		w:advance(0.2)
-		w:expect("a pick for the wrong read is rejected", #w:events(ann, "MogState") > 0 and message(w, ann, "picked") == nil)
-		w:fire(ann, "MogPick", "NotAMove", false, read.read)
-		w:advance(0.2)
-		w:expect("an unknown move is rejected", message(w, ann, "picked") == nil)
-		w:fire(ann, "MogPick", "Aura", false, read.read)
-		w:advance(0.2)
-		w:expect("a real pick lands", message(w, ann, "picked") ~= nil)
-		w:expect("the opponent only learns that she picked", message(w, bea, "opponentPicked") ~= nil)
-		w:fire(ann, "MogPick", "Goofy", false, read.read)
-		w:advance(0.2)
-		w:expect("a second pick for the read does not replace the first", svc.MogService.matchOf(ann).rules.picks[1].move == "Aura")
-	end)
-
-	scenario(t, "a regular accepts at once, plays by its habit, and cannot be reported", { isStudio = true }, function(w)
+	scenario(t, "a regular accepts at once, plays by its level, and cannot be reported", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
-		Game.autoPick(w, ann)
+		Game.autoStop(w, ann, Game.crossing)
 		local def = w:require("src/shared/Regulars.luau").List[1]
 		w:expect("regulars have negative ids", def.id < 0)
 		local model = svc.RegularService.model(def.id)
@@ -426,7 +384,7 @@ return function(t)
 				return message(w, ann, "exit") ~= nil
 			end, 200)
 		)
-		w:expect("the regular made its picks (a result exists)", message(w, ann, "over") ~= nil)
+		w:expect("the regular made its stops (a result exists)", message(w, ann, "over") ~= nil)
 		w:fire(ann, "MogReport", def.id, "Rude")
 		w:expectEqual("a report against a regular is not filed", #svc.MogService.reports, 0)
 		w:advance(Config.MogCutscene.RematchSeconds + 20)

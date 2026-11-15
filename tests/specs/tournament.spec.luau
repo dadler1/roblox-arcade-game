@@ -439,15 +439,13 @@ return function(t)
 	t.check("the pitch line is in the config", string.find(cfg.Pitch, "aura", 1, true) ~= nil)
 	-- Timing Clash brackets (R-0043 P3, AC7): regulars fill seats at the levels of Config.AuraClash.TournamentFill, an Ace never
 	-- fills one, a lone player's semi is against a Regular and the other semi is Regular against Sharp, and a match between two
-	-- regulars is settled by a seeded clash. Everything above ran with the switch off and is unchanged.
+	-- regulars is settled by a seeded clash.
 	do
 		local clashCfg = Config.AuraClash
 		local levelOf = function(e)
 			return e.regular and e.regular.level
 		end
 		local humans = { P1, P2, P3, P4 }
-		local was = clashCfg.Enabled
-		clashCfg.Enabled = true
 		local ok, err = pcall(function()
 			for count = 1, 3 do
 				for seed = 1, 40 do
@@ -514,7 +512,6 @@ return function(t)
 				t.check("an NPC pair was settled by simulation", sims > 0)
 			end
 		end)
-		clashCfg.Enabled = was
 		assert(ok, err)
 	end
 end

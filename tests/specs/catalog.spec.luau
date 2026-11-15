@@ -48,11 +48,11 @@ return function(t)
 		end
 	end
 
-	-- Mog move families: every emote is tagged, and only with a real move id.
+	-- Mog move families: every emote is tagged (the family is saved data and no longer restricts a slot), and only with a real family id.
 	local MogMoves = t.load("src/shared/MogMoves.luau")
 	for _, item in Catalog.Items do
 		if item.moveFamily ~= nil then
-			t.check(item.id .. ": moveFamily is a mog move", MogMoves.isMove(item.moveFamily))
+			t.check(item.id .. ": moveFamily is a known family", table.find(MogMoves.Slots, item.moveFamily) ~= nil and item.moveFamily ~= "Signature")
 			t.check(item.id .. ": a move skin has an animation", type(item.animationId) == "string")
 		end
 		if item.kind == "Emote" then

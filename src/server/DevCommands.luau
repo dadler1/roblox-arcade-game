@@ -136,8 +136,8 @@ function commands.boardScore(game: string, score: number, ...)
 	return if best then ("new best %d (was %s)"):format(best.score, tostring(best.previous)) else "not a best"
 end
 
--- ("mog", "lose"): starts a mog against a practice bot. The mode is the
--- player's result: "win", "lose" or "random".
+-- ("mog", "lose"): starts an aura battle against a practice bot. The mode is the
+-- player's result: "win" (the bot plays at the Rookie level), "lose" (an Ace) or "random" (a Regular).
 function commands.mog(mode: string?, ...)
 	local player = pickPlayer(...)
 	if not player then

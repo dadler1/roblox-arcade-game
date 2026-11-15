@@ -73,8 +73,7 @@ return function(t)
 		end
 	end)
 
-	t.test("Config: the old game keeps running and the perk stays off", function()
-		t.equal("Enabled false until P7", C.Enabled, false)
+	t.test("Config: the perk stays off", function()
 		t.equal("PerksLive false until the signed policy section", C.Perk.PerksLive, false)
 		t.equal("the perk never scores", C.Perk.ScoresOutcome, false)
 		t.equal("the perk is compared on the raw score", C.Perk.DisplayCompare, "raw")

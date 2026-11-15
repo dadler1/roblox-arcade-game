@@ -209,13 +209,10 @@ return function(t)
 	-- challenge or show a refusal; never nothing.
 	local V3 = require("@lune/roblox").Vector3
 
-	local function bootRedesign(w, clash: boolean?)
+	local function bootRedesign(w)
 		w:gridWorld()
 		local Config = Game.config(w)
 		Config.Venue.Layout = "redesign"
-		if clash then
-			Config.AuraClash.Enabled = true
-		end
 		Game.arena(w)
 		w.workspace:FindFirstChild("Venue"):SetAttribute("LayoutVersion", w:require("src/shared/VenueLayout.luau").get("redesign").version)
 		return Game.start(w, { "Analytics", "DataService", "QuestService", "MogService", "RegularService" })
@@ -263,8 +260,8 @@ return function(t)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
-	scenario(t, "pressing E on every walker starts the challenge with the Timing Clash on", { isStudio = true }, function(w)
-		local svc = bootRedesign(w, true)
+	scenario(t, "pressing E on every walker starts the challenge", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
 		w:advance(2)
 		w:expectEqual("24 walkers", pressEveryone(w, svc, "clash"), 24)
 		w:expect("no error", #w.scheduler.errors == 0)
@@ -433,9 +430,7 @@ return function(t)
 		local rig = w.workspace:FindFirstChild("Regulars"):FindFirstChild("Walker_PinballPia")
 		local what, _, _, ann = press(w, svc, "Ann", rig)
 		w:expect("the challenge starts", what == "started")
-		Game.autoPick(w, ann, function()
-			return "Aura", false
-		end)
+		Game.autoStop(w, ann, Game.crossing)
 		w:advance(400)
 		w:expect("the match is over or its players are out: the walker is free", not svc.MogService.isBusy(-201))
 		w:expect("its prompt is back on", rig.HumanoidRootPart.MogPrompt.Enabled == true)

@@ -147,10 +147,10 @@ function AuraService.wornSet(p: any): any?
 	return CosmeticSets.completeFor(ids.Hat, ids.Back, ids.Pet)
 end
 
--- Does a battle that finishes now earn the set bonus for this profile? Only while the Timing Clash is on: until then the old
--- battle runs and nothing tells the player about a bonus (the disclosure is the client's, P6). P8 removes the `Enabled` test.
+-- Does a battle that finishes now earn the set bonus for this profile? Yes when a complete set is worn (the disclosure is the
+-- client's, P6).
 local function setBonusFor(p: any): boolean
-	return Config.AuraClash.Enabled == true and AuraService.wornSet(p) ~= nil
+	return AuraService.wornSet(p) ~= nil
 end
 
 -- One tick in milli-aura for what the profile has on now.

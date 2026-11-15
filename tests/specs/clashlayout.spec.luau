@@ -213,10 +213,9 @@ return function(t)
 		string.find(fs.readFile("src/client/ClashMeter.luau"), "COPY.Off", 1, true) ~= nil
 			and string.find(fs.readFile("src/client/ClashMeter.luau"), "COPY.Final", 1, true) ~= nil
 	)
-	-- The bonus can never pay unseen: the clash may be switched on only while the disclosure is built and mounted in the client.
-	if Config.AuraClash.Enabled then
-		t.check("Enabled needs DisclosureShown", Config.AuraClash.DisclosureShown == true)
-	end
+	-- The bonus can never pay unseen: it pays whenever a complete set is worn, so the disclosure must always be built and mounted
+	-- in the client (the scan below).
+	t.check("the set bonus pays unconditionally, so DisclosureShown must stay true", Config.AuraClash.DisclosureShown == true)
 	local mog = fs.readFile("src/client/Mog.luau")
 	local meter = fs.readFile("src/client/ClashMeter.luau")
 	t.check("the challenge cards and the menu mount the disclosure", select(2, string.gsub(mog, "bonusDisclosure%(%)", "")) >= 4)

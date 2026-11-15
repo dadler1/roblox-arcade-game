@@ -27,7 +27,7 @@ Net.Events = {
 	"BoardData", -- server -> client: the cabinet score boards (today and all-time top lists)
 	"MogChallenge", -- client -> server: challenge a player (their UserId)
 	"MogRespond", -- client -> server: answer a challenge (challenger UserId, accept)
-	"MogPick", -- client -> server: a secret pick (move id, signature flag, read); with Config.AuraClash.Enabled a Timing Clash stop: the round number only, never a time, position or score
+	"MogPick", -- client -> server: a Timing Clash stop: the round number only, never a time, position or score (the name is from the retired rock-paper-scissors pick)
 	"MogLeave", -- client -> server: leave the mog (or take back a challenge)
 	"MogReport", -- client -> server: report the other player (UserId, preset reason)
 	"MogSetting", -- client -> server: Battles off on or off (a boolean), or { battlesOff, hideAura, boardOptIn } switches
@@ -35,7 +35,7 @@ Net.Events = {
 	"MogBlocked", -- client -> server: the Roblox block list (UserIds)
 	"MogSkip", -- client -> server: press Skip during the intro or the winner moment (no payload; the server needs both players)
 	"MogRematchVote", -- client -> server: yes (true) or no (false) to a rematch while the end is showing
-	"MogShow", -- server -> nearby clients: the public view of a mog (names, read, who has locked in, the moves from the reveal on)
+	"MogShow", -- server -> nearby clients: the public view of a tournament battle (names, the score, the stops from the round result on)
 	"MogState", -- server -> client: challenge, read, reveal and end messages
 	"TournamentJoin", -- client -> server: join (true) or leave (false) the mog tournament
 	"TournamentState", -- server -> client: the tournament's phase, timer and this player's place in it

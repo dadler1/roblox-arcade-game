@@ -1,23 +1,23 @@
 --!nonstrict
--- The casual mog as a directed cutscene, on the player's own client
+-- The aura battle as a directed cutscene, on the player's own client
 -- (docs/mog-cutscene.md). The server stays the authority and stamps every message
--- with server times; MogScript turns each message into timed actions, and this
--- module runs them: camera beats through CameraDirector, the pedestals and the
--- star through MogStage, the lanterns, pips and callouts through MogSigns, plus the
--- warp fade, the walk onto the mark, the Leave / Report / Skip pills and the
--- clean-up on every way out.
+-- with server times; MogScript and ClashScript turn each message into timed actions,
+-- and this module runs them: camera beats through CameraDirector, the plaques and
+-- world signs through MogSigns, the presentation of worn gear through ClashStage,
+-- plus the warp fade, the walk onto the mark and the clean-up on every way out.
 --
--- The only screen UI during a mog is the Leave pill, the Report flag (against real
--- players) and, while it counts, a Skip pill. The challenge card, the Mog menu and
--- the report sheet stay plain UI in Mog.luau.
+-- The only screen UI during a battle is the Timing Clash overlay (ClashMeter): the
+-- meter, Leave, the Report flag (against real players), Skip while it counts, and
+-- Rematch / Done at the end. The challenge card, the Aura Battles menu and the report
+-- sheet stay plain UI in Mog.luau.
 --
 -- Policy conditions kept here (docs/review-policy-mog.md):
 --  * Leaving is one press (the pill, or B on a gamepad) in every beat, no confirmation:
 --    it tells the server and hands the camera and controls back at once.
 --  * A report path: the flag opens the preset-reason sheet; a report ends the mog.
---  * Only preset lines: every sign's text comes from MogScript (MogMoves.Callouts, move
---    names and display names). There is no text entry anywhere.
---  * A pick is shown only to its picker: the pedestals exist only on this client.
+--  * Only preset lines: every sign's text comes from MogScript (MogMoves.Callouts and
+--    display names). There is no text entry anywhere.
+--  * A stop is shown only to its stopper until the round result: the overlay exists only on this client.
 --  * Nothing is moved by this client but the player's own avatar, walking onto its mark
 --    after the server placed it there with the player's consent (the accept).
 --  * Every exit path - over, closed, Leave, Report, death, respawn, the InGame
@@ -28,14 +28,12 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
-local AuraRules = require(Shared.AuraRules)
 local Catalog = require(Shared.Catalog)
 local ClashFx = require(Shared.ClashFx)
 local ClashLayout = require(Shared.ClashLayout)
 local ClashScript = require(Shared.ClashScript)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
-local MogPedestals = require(Shared.MogPedestals)
 local MogScript = require(Shared.MogScript)
 local MogShots = require(Shared.MogShots)
 local Net = require(Shared.Net)
@@ -44,8 +42,6 @@ local ArenaCrowd = require(script.Parent.ArenaCrowd)
 local ClashMeter = require(script.Parent.ClashMeter)
 local ClashStage = require(script.Parent.ClashStage)
 local MogSigns = require(script.Parent.MogSigns)
-local MogStage = require(script.Parent.MogStage)
-local Sfx = require(script.Parent.Sfx)
 local Sprint = require(script.Parent.Sprint)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -63,7 +59,6 @@ MogCutscene.showcaseHandler = nil :: ((any, any) -> ())?
 
 local player = Players.LocalPlayer
 local run: any = nil
-local mogsPlayed = 0 -- mogs started this session: the "beats <move>" hints show for the first few
 local fadeGui: ScreenGui? = nil
 local fadeFrame: Frame? = nil
 local fadeToken = 0
@@ -176,44 +171,13 @@ local function shotContext(r: any, winnerSeat: number?): any
 			marks = r.marks,
 			seat = r.seat,
 			winnerSeat = winnerSeat,
-			margin = if r.clash and camera
-				then MogShots.clashMargin(camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y))
-				elseif r.clash then MogShots.ClashPairMargin
-				else nil,
-			pet = if r.clash then MogShots.petBounds() else nil,
-			maxDistance = if r.clash then Config.AuraClash.UI.MaxPairDistance else nil,
+			margin = if camera then MogShots.clashMargin(camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)) else MogShots.ClashPairMargin,
+			pet = MogShots.petBounds(),
+			maxDistance = Config.AuraClash.UI.MaxPairDistance,
 		})
 		r.contexts[key] = ctx
 	end
 	return ctx
-end
-
--- The camera the pedestals are laid out against: the end pose of the beat's shot (Calm: its still), or the
--- player's live camera when the cutscene leaves the camera alone (Off) or has no such shot.
-local function stageCamera(r: any, beat: string): any
-	local live = workspace.CurrentCamera
-	local viewport = if live then live.ViewportSize else Vector2.new(800, 600)
-	if r.mode ~= "Off" then
-		local position, look, fov = MogPedestals.endPose(r.setId, beat, r.mode, viewport.Y > viewport.X, shotContext(r))
-		if position then
-			return { cframe = CFrame.lookAt(position, look), fov = fov, viewport = viewport }
-		end
-	end
-	return { cframe = live.CFrame, fov = live.FieldOfView, viewport = viewport }
-end
-
-local function riseStage(r: any, kind: string)
-	local ctx = shotContext(r)
-	local floorY = positionOf(r.marks[r.seat]).Y
-	if kind == "pick" then
-		local heads = {}
-		for who = 1, 2 do
-			heads[who] = Vector3.new(ctx.chest[who].X, floorY + Config.MogStage.HeadTop, ctx.chest[who].Z)
-		end
-		r.stage:rise("pick", stageCamera(r, "pick"), floorY, ctx.chest[3 - r.seat], { hints = r.hints, starAvailable = r.pick.available, heads = heads })
-	else
-		r.stage:rise("end", stageCamera(r, "end"), floorY, ctx.pair.Position, { rematchHint = AuraRules.rematchHint(r.rematchTakes) })
-	end
 end
 
 -- Leaving ---------------------------------------------------------------------------------------------------------
@@ -242,47 +206,6 @@ local function skipPressed(r: any)
 	r.skipSent = true
 	Net.event("MogSkip"):FireServer()
 	setSkip(r, true)
-end
-
--- What the player did on the stage -----------------------------------------------------------------------------------
-
-local function onStageAction(r: any, action: any)
-	if run ~= r or not r.alive then
-		return
-	end
-	if action.kind == "leave" then
-		MogCutscene.leave()
-	elseif action.kind == "skip" then
-		skipPressed(r)
-	elseif action.kind == "star" then
-		if r.stage.kind == "pick" and r.pick:toggleStar() then
-			r.stage:setStar(if r.pick.charged then "charged" else "ready")
-			Sfx.play("BrickPop", 0.35, if r.pick.charged then 1.5 else 1)
-		end
-	elseif action.kind == "pick" then
-		if r.stage.kind == "pick" then
-			local payload = r.pick:pick(action.index)
-			if payload then
-				-- A pick is final. The same nod for every move, so nobody can read it off the avatar.
-				Net.event("MogPick"):FireServer(payload.move, payload.signature, payload.read)
-				r.stage:lock(action.index)
-				r.stage:setStar(if r.pick.available then "ready" else "spent")
-				r.stage:closeInput()
-				r.signs:setLantern(r.seat, "locked")
-				Sfx.play("Point", 0.5, 1)
-				playPose(r, "LockedIn")
-			end
-		elseif r.stage.kind == "end" then
-			local yes = r.vote:cast(action.index)
-			if yes ~= nil then
-				Net.event("MogRematchVote"):FireServer(yes)
-				r.stage:lock(action.index)
-				if yes then
-					r.signs:say(r.seat, MogMoves.Callouts.RematchWaiting:format(MogScript.shortName(r.names[3 - r.seat])), "info", "line")
-				end
-			end
-		end
-	end
 end
 
 -- Running a plan ---------------------------------------------------------------------------------------------------------
@@ -370,42 +293,6 @@ execute = function(r: any, a: any)
 	elseif kind == "skipClose" then
 		r.skipOpen = false
 		r.hud.skip.Visible = false
-	elseif kind == "status" then
-		r.signs:showStatus()
-	elseif kind == "statusHide" then
-		r.signs:hideStatus()
-	elseif kind == "thinking" then
-		r.signs:setLantern(1, "thinking")
-		r.signs:setLantern(2, "thinking")
-	elseif kind == "lanternsOff" then
-		r.signs:setLantern(1, "off")
-		r.signs:setLantern(2, "off")
-	elseif kind == "spin" then
-		r.signs:spin(a.seconds)
-	elseif kind == "rise" then
-		if not (r.stage.up and r.stage.kind == "pick") then
-			riseStage(r, "pick")
-		end
-	elseif kind == "sink" then
-		r.stage:sink()
-	elseif kind == "endRise" then
-		riseStage(r, "end")
-		r.vote:openNow()
-		r.stage:open(a.opensAt, a.closesAt)
-	elseif kind == "moveSigns" then
-		for _, sign in a.signs do
-			r.signs:say(sign.seat, sign.text, "info", "move")
-		end
-		Sfx.play("Collect", 0.45, 1)
-	elseif kind == "clearMoveSigns" then
-		r.signs:clear("move")
-	elseif kind == "clearSigns" then
-		r.signs:clear(nil)
-	elseif kind == "sign" then
-		r.signs:say(a.seat, a.text, a.tone, "line", if a.persistent or a.group == "ending" then nil else Config.MogCutscene.SignSeconds)
-	elseif kind == "pip" then
-		r.signs:setPips(a.seat, a.wins, true)
-		Sfx.play(if a.seat == r.seat then "Point" else "Collect", 0.5, 1)
 	elseif kind == "clashPhase" then
 		if r.meter and a.phase == "waiting" then
 			r.meter:setWaiting()
@@ -457,61 +344,6 @@ local function hideGuis(r: any)
 	end
 end
 
-local function buildHud(r: any, canReport: boolean, openReport: (number) -> ())
-	local gui = UI.make("ScreenGui", { Name = "MogHud", ResetOnSpawn = false, DisplayOrder = 11, Parent = player:WaitForChild("PlayerGui") })
-	local row = UI.make("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 8),
-		Size = UDim2.fromOffset(0, 44),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		Parent = gui,
-	})
-	UI.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = row,
-	})
-	local skip = UI.chunkyButton(row, {
-		role = "secondary",
-		text = "Skip",
-		size = UDim2.fromOffset(96, 44),
-		maxTextSize = 20,
-		onClick = function()
-			skipPressed(r)
-		end,
-	})
-	skip.LayoutOrder = 1
-	skip.Visible = false
-	local report = nil
-	if canReport then
-		report = UI.chunkyButton(row, {
-			role = "secondary",
-			icon = "flag",
-			text = "Report",
-			size = UDim2.fromOffset(124, 44),
-			maxTextSize = 20,
-			onClick = function()
-				openReport(r.oppId)
-			end,
-		})
-		report.LayoutOrder = 2
-	end
-	local leave = UI.chunkyButton(row, {
-		role = "secondary",
-		text = "Leave",
-		size = UDim2.fromOffset(96, 44),
-		maxTextSize = 20,
-		onClick = function()
-			MogCutscene.leave()
-		end,
-	})
-	leave.LayoutOrder = 3
-	r.hud = { gui = gui, skip = skip, report = report, leave = leave }
-end
-
 -- The gear a seat wears, as the showcase table reads it: { Hat = { id, rarity }, Back = ..., Pet = ... }. Only the local player's own
 -- profile is known to this client, so only the local seat has gear (the opponent's entrance plays when the server says what they wear).
 wornGear = function(r: any, ownOnly: boolean?): { [number]: any }
@@ -547,7 +379,7 @@ local function emoteIn(slot: string): any
 	return nil
 end
 
--- Round-win flourish slots: the winner's n-th round win plays slot n (Flex, Disrespect, Goofy); the finisher is the Signature.
+-- Round-win flourish slots: the winner's n-th round win plays slot n (Round 1, 2, 3); the finisher is the Signature.
 local ROUND_SLOTS = { "Aura", "Disrespect", "Goofy" }
 
 -- The HUD of a Timing Clash: the overlay (ClashMeter) owns Leave, Report, Skip, the score pill and the meter block.
@@ -583,10 +415,6 @@ local function resetMatch(r: any)
 		pcall(task.cancel, t.thread)
 	end
 	r.timers = {}
-	if r.stage then
-		r.stage:destroy()
-		r.stage = nil
-	end
 	if r.fx then
 		r.fx:destroy()
 		r.fx = nil
@@ -626,15 +454,9 @@ local function initMatch(r: any, msg: any)
 	r.layout = msg.layout
 	r.mode = CameraDirector.getMode()
 	r.comfort = MogScript.comfort(r.mode, CameraDirector.reducedMotion())
-	r.pick = MogPedestals.newPick()
-	r.vote = MogPedestals.newVote()
-	r.hints = MogPedestals.hintsOn(mogsPlayed)
-	mogsPlayed += 1
 	r.endingPlanned = false
 	r.canRematch = false
-	r.rematchTakes = nil
 	r.contexts = {}
-	r.clash = msg.mode == "clash"
 
 	r.stageFolder = Instance.new("Folder")
 	r.stageFolder.Name = "MogStageLocal"
@@ -649,46 +471,27 @@ local function initMatch(r: any, msg: any)
 		readsToWin = msg.readsToWin,
 		tweens = r.comfort.tweens,
 	})
-	local pedestalFolder = Instance.new("Folder")
-	pedestalFolder.Name = "Pedestals"
-	pedestalFolder.Parent = r.stageFolder
-	if not r.clash then
-		-- a clash has no pedestals: the meter replaces them
-		r.stage = MogStage.new({
-			folder = pedestalFolder,
-			tweens = r.comfort.tweens,
-			serverNow = serverNow,
-			onAction = function(action)
-				onStageAction(r, action)
-			end,
-		})
-	end
 	-- The session starts now (controls locked, watchdog running); the shots queue behind it.
 	CameraDirector.open()
-	local plan
-	if r.clash then
-		r.meter.deps.seat = r.seat
-		r.meter:setIntro()
-		r.oppSeat = 3 - r.seat
-		local fxFolder = Instance.new("Folder")
-		fxFolder.Name = "ClashFx"
-		fxFolder.Parent = r.stageFolder
-		r.fx = ClashStage.new({
-			folder = fxFolder,
-			marks = { positionOf(msg.marks[1]), positionOf(msg.marks[2]) },
-			seat = r.seat,
-			signs = r.signs,
-			layout = msg.layout,
-			tweens = r.comfort.tweens,
-			characterOf = function(seat)
-				return ClashStage.characterAt(seat, r.seat, r.oppId, positionOf(r.marks[seat]), r.names[3 - r.seat])
-			end,
-			crowd = ArenaCrowd,
-		})
-		plan = ClashScript.startPlan(msg, wornGear(r, true), r.oppSeat)
-	else
-		plan = MogScript.startPlan(msg)
-	end
+	r.meter.deps.seat = r.seat
+	r.meter:setIntro()
+	r.oppSeat = 3 - r.seat
+	local fxFolder = Instance.new("Folder")
+	fxFolder.Name = "ClashFx"
+	fxFolder.Parent = r.stageFolder
+	r.fx = ClashStage.new({
+		folder = fxFolder,
+		marks = { positionOf(msg.marks[1]), positionOf(msg.marks[2]) },
+		seat = r.seat,
+		signs = r.signs,
+		layout = msg.layout,
+		tweens = r.comfort.tweens,
+		characterOf = function(seat)
+			return ClashStage.characterAt(seat, r.seat, r.oppId, positionOf(r.marks[seat]), r.names[3 - r.seat])
+		end,
+		crowd = ArenaCrowd,
+	})
+	local plan = ClashScript.startPlan(msg, wornGear(r, true), r.oppSeat)
 	r.setId = plan.set
 	schedule(r, plan.actions)
 	CameraDirector.touch(math.max(0, (msg.firstReadAt or serverNow()) - serverNow()))
@@ -707,25 +510,7 @@ function MogCutscene.start(msg: any, deps: { toast: ((string, number?) -> ())?, 
 	end
 	local r = run
 	if r then
-		resetMatch(r)
-		if (msg.mode == "clash") ~= (r.meter ~= nil) then
-			-- the flag changed between two matches of one session: swap the HUD
-			if r.hud then
-				pcall(function()
-					if r.hud.meter then
-						r.hud.meter:destroy()
-					else
-						r.hud.gui:Destroy()
-					end
-				end)
-			end
-			r.meter = nil
-			if msg.mode == "clash" then
-				buildClashHud(r, msg, deps.openReport)
-			else
-				buildHud(r, msg.canReport == true, deps.openReport)
-			end
-		end
+		resetMatch(r) -- the overlay stays: a rematch plays on the same one
 		initMatch(r, msg)
 		return
 	end
@@ -741,11 +526,7 @@ function MogCutscene.start(msg: any, deps: { toast: ((string, number?) -> ())?, 
 	r.oppId = msg.opponent.id
 	hideGuis(r)
 	Sprint.setSuspended(true) -- movement is locked, so the Sprint button would only be clutter
-	if msg.mode == "clash" then
-		buildClashHud(r, msg, deps.openReport)
-	else
-		buildHud(r, msg.canReport == true, deps.openReport)
-	end
+	buildClashHud(r, msg, deps.openReport)
 	initMatch(r, msg)
 end
 
@@ -825,81 +606,7 @@ function MogCutscene.handle(msg: any)
 		MogCutscene.finish(msg.reason or "closed")
 		return
 	end
-	if r.clash then
-		MogCutscene.handleClash(r, msg)
-		touchFor(msg)
-		return
-	end
-	if kind == "read" then
-		r.pick:onRead(msg.read, msg.signatureAvailable)
-		if not r.stage.up then
-			riseStage(r, "pick")
-		end
-		r.stage:open(msg.opensAt, msg.closesAt)
-		r.stage:setStar(if r.pick.available then "ready" else "spent")
-		r.signs:showStatus()
-		r.signs:setLantern(1, "thinking")
-		r.signs:setLantern(2, "thinking")
-		r.signs:setPips(r.seat, msg.mine or 0, false)
-		r.signs:setPips(3 - r.seat, msg.theirs or 0, false)
-		-- The window shuts a moment after the ring runs out; a pick that never came greys the pedestals.
-		task.delay(math.max(0, msg.closesAt + Config.Mog.PickGraceSeconds - serverNow()), function()
-			if run == r and r.alive and r.pick.read == msg.read and r.pick.open then
-				r.pick:close()
-				if not r.pick.chosen then
-					r.stage:grey()
-				end
-			end
-		end)
-	elseif kind == "opponentPicked" then
-		r.signs:setLantern(3 - r.seat, "locked")
-		Sfx.play("Point", 0.3, 1.3)
-	elseif kind == "pickRejected" then
-		r.pick:onRejected(msg.reason)
-		r.signs:setLantern(r.seat, "thinking")
-		Sfx.play("Denied", 0.4, 1)
-		if r.pick.open then
-			r.stage:unlock()
-			r.stage:setStar(if r.pick.available then "ready" else "spent")
-		else
-			r.stage:grey()
-		end
-	elseif kind == "closing" then
-		r.stage:closeInput()
-	elseif kind == "reveal" then
-		r.pick:close()
-		if msg.matchOver then
-			r.endingPlanned = true
-		end
-		schedule(r, MogScript.revealPlan(msg, { mySeat = r.seat, names = r.names }))
-	elseif kind == "over" then
-		r.canRematch = msg.canRematch == true
-		if not r.endingPlanned then
-			-- The mog ended without a deciding read (the other player left): nothing planned for the next
-			-- read may still happen, and Skip has nothing left to skip.
-			cancelGroups(r, { "intro", "pick1", "read" })
-			r.signs:clearPlaques()
-			r.skipOpen = false
-			r.hud.skip.Visible = false
-		end
-		schedule(r, MogScript.overPlan(msg, { mySeat = r.seat, names = r.names, endingPlanned = r.endingPlanned }))
-		r.endingPlanned = true
-	elseif kind == "rematchTake" then
-		-- Policy PA-2.4: the server's answer to "could a rematch still move aura?"; the Rematch pedestal's second line.
-		r.rematchTakes = msg.takes
-	elseif kind == "opponentRematch" then
-		if msg.yes then
-			r.signs:say(3 - r.seat, MogMoves.Callouts.RematchYes, "good", "line")
-		end
-	elseif kind == "skipped" then
-		if msg.phase == "intro" then
-			cancelGroups(r, { "intro", "pick1" })
-			schedule(r, MogScript.skipIntroPlan(msg))
-		elseif msg.phase == "winner" then
-			cancelGroups(r, { "end" })
-			schedule(r, MogScript.skipWinnerPlan(msg, r.canRematch))
-		end
-	end
+	MogCutscene.handleClash(r, msg)
 	touchFor(msg)
 end
 
@@ -917,11 +624,7 @@ function MogCutscene.finish(reason: string)
 	pcall(Sprint.setSuspended, false)
 	if r.hud then
 		pcall(function()
-			if r.hud.meter then
-				r.hud.meter:destroy()
-			else
-				r.hud.gui:Destroy()
-			end
+			r.hud.meter:destroy()
 		end)
 	end
 	for gui, enabled in r.hidden do

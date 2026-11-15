@@ -295,11 +295,7 @@ return function(t)
 
 	-- Brackets ---------------------------------------------------------------------------------------------------------------------
 	local function withClash(fn)
-		local was = C.Enabled
-		C.Enabled = true
-		local ok, err = pcall(fn)
-		C.Enabled = was
-		assert(ok, err)
+		fn()
 	end
 
 	local function poolOf(list)
