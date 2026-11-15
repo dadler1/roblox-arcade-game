@@ -26,8 +26,8 @@ local RegularRules = {}
 
 -- The Timing Clash (R-0043, docs/cards/aura-timing-clash-spec.md section 3) ---------------------------------------------------
 
--- The skill level a regular plays at (Config.AuraClash.Levels): its own `level`, or Regular for anyone without one (the Studio
--- practice bot, a hand-made entry).
+-- The skill level a regular plays at (Config.AuraClash.Levels): its own `level`, or Regular for anyone without one (a hand-made
+-- entry). The Studio practice bot carries its own `level` (MogService.startPractice).
 function RegularRules.levelOf(regular: any): string
 	local level = if type(regular) == "table" then regular.level else nil
 	if type(level) == "string" and Config.AuraClash.Levels[level] ~= nil then

@@ -216,6 +216,23 @@ return function(t)
 	-- The bonus can never pay unseen: it pays whenever a complete set is worn, so the disclosure must always be built and mounted
 	-- in the client (the scan below).
 	t.check("the set bonus pays unconditionally, so DisclosureShown must stay true", Config.AuraClash.DisclosureShown == true)
+	-- The rematch notice (policy PA-2.4) is on the result: the server's `rematchTake` answer reaches the player as words, and only
+	-- while the take is on.
+	local wasLive = Config.Aura.TakeLive
+	Config.Aura.TakeLive = true
+	t.equal("no take today reads as the policy says", ClashLayout.rematchNotice(false), "Rematch (no take today)")
+	t.equal("a take that is still possible says so", ClashLayout.rematchNotice(true), "Rematch: winner may take aura")
+	t.equal("no answer shows nothing", ClashLayout.rematchNotice(nil), nil)
+	t.equal("a forged answer shows nothing", ClashLayout.rematchNotice("yes"), nil)
+	Config.Aura.TakeLive = false
+	t.equal("with the take switched off nothing is shown", ClashLayout.rematchNotice(false), nil)
+	Config.Aura.TakeLive = wasLive
+	local cutsceneSource = fs.readFile("src/client/MogCutscene.luau")
+	t.check(
+		"the cutscene turns a rematchTake message into the notice",
+		string.find(cutsceneSource, 'kind == "rematchTake"', 1, true) ~= nil
+			and string.find(cutsceneSource, "ClashLayout.rematchNotice(msg.takes)", 1, true) ~= nil
+	)
 	local mog = fs.readFile("src/client/Mog.luau")
 	local meter = fs.readFile("src/client/ClashMeter.luau")
 	t.check("the challenge cards and the menu mount the disclosure", select(2, string.gsub(mog, "bonusDisclosure%(%)", "")) >= 4)

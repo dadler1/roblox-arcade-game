@@ -79,7 +79,7 @@ return function(t)
 		return nil
 	end
 
-	scenario(t, "a mog runs in order: challenge, accept, reads, reveals, over, exit", { isStudio = true }, function(w)
+	scenario(t, "a battle runs in order: challenge, accept, rounds, results, over, exit", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bea = Game.join(w, "Bea", { userId = 2 })
@@ -351,6 +351,21 @@ return function(t)
 		w:fire(ann, "MogChallenge", 2)
 		w:fire(bea, "MogChallenge", 1)
 		w:expectEqual("neither can challenge the other again", #w:events(bea, "MogState"), sent)
+	end)
+
+	scenario(t, "the Studio practice bot plays at the level its mode names: win = Ace, lose = Rookie, else Regular", { isStudio = true }, function(w)
+		local svc, Config = boot(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		for _, case in { { "win", "Ace" }, { "lose", "Rookie" }, { "random", "Regular" }, { nil, "Regular" } } do
+			local started = svc.MogService.startPractice(ann, case[1])
+			w:expect("the practice battle starts (" .. tostring(case[1]) .. ")", started == true)
+			local match = svc.MogService.matchOf(ann)
+			w:expectEqual("the bot's level for " .. tostring(case[1]), match and match.npc and match.npc.part.level, case[2])
+			w:fire(ann, "MogLeave")
+			w:advance(Config.MogCutscene.RematchSeconds + 20)
+			w:expect("the battle is over before the next", svc.MogService.matchOf(ann) == nil)
+		end
+		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
 	scenario(t, "a regular accepts at once, plays by its level, and cannot be reported", { isStudio = true }, function(w)

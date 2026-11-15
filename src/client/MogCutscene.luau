@@ -563,11 +563,13 @@ function MogCutscene.handleClash(r: any, msg: any)
 		if msg.matchOver then
 			r.endingPlanned = true
 			local winnerSeat = MogScript.matchWinnerSeat(msg.wins)
+			r.winnerAt = msg.winnerAt
 			meter:scheduleMatch(msg.winnerAt, winnerSeat, winnerSeat == nil, nil)
 		end
 		schedule(r, ClashScript.resultPlan(msg, { mySeat = r.seat, names = r.names, worn = gear, emotes = emotes }))
 	elseif kind == "over" then
 		r.canRematch = msg.canRematch == true
+		r.winnerAt = msg.winnerAt
 		if not r.endingPlanned then
 			-- the mog ended without a deciding round (the other player left)
 			cancelGroups(r, { "intro", "pick1", "round", "read" })
@@ -579,6 +581,17 @@ function MogCutscene.handleClash(r: any, msg: any)
 		meter:setCanRematch(r.canRematch)
 		schedule(r, ClashScript.overPlan(msg, { mySeat = r.seat, names = r.names, endingPlanned = r.endingPlanned }))
 		r.endingPlanned = true
+	elseif kind == "rematchTake" then
+		-- Policy PA-2.4: the server's answer to "could a rematch still move aura?" (nil away from a pair of friends, or with the take
+		-- off). Said when the Rematch button appears, as a toast: the overlay has no room for a second line on the button.
+		local notice = ClashLayout.rematchNotice(msg.takes)
+		if notice and r.deps.toast then
+			task.delay(math.max(0, (r.winnerAt or serverNow()) - serverNow()), function()
+				if run == r and r.alive and r.canRematch ~= false then
+					r.deps.toast(notice, 4)
+				end
+			end)
+		end
 	elseif kind == "aura" then
 		meter:onAura(msg)
 	elseif kind == "opponentRematch" then

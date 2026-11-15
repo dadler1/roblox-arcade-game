@@ -34,7 +34,7 @@ Saved keys are unchanged: `profile.mogSlots` keys `Aura`, `Disrespect`, `Goofy`,
 
 Section 5 says the Rematch and Done pedestals of `MogStage` stay. They were unreachable already: since P6 the clash overlay (`ClashMeter`) owns Rematch and Done, `ClashScript.overPlan` never plans an `endRise`, and `MogCutscene` never created a `MogStage` in a clash. With the RPS plans gone nothing could reach it, so the file and `mogstage.spec` (whose cases were the pick-pedestal geometry) were deleted rather than left as dead code. Restore with `git checkout <P8 commit>^ -- src/client/MogStage.luau tests/specs/mogstage.spec.luau` if you want it back.
 
-## Found, not fixed (needs a decision or Studio)
+## Found (item 1 fixed in the review follow-up, see below)
 
 1. **PA-2.4 rematch hint is not on the overlay.** The server still sends `rematchTake` and `AuraRules.rematchHint` still exists, but the only consumer was the Rematch pedestal; `ClashMeter`'s Rematch button shows no "(no take today)". This gap dates from P6, it is not new. Needs a UI line on the Rematch button and a Studio look.
 2. `MogShots` still holds the RPS-only beats (`pickSetup`, `pick`, `suspense`, `reaction`, `reactionWash`, `reset`, `clash`) and their framing checks in `mogshots.spec`; nothing plays them. Not in section 5, so left.
@@ -63,3 +63,9 @@ Section 5 says the Rematch and Done pedestals of `MogStage` stay. They were unre
 ## Not verified (needs Studio)
 
 Every client path: the overlay on the four devices after the HUD swap code was removed, a tournament match start with no legacy panel, the rematch flow without the pedestal path, a practice-bot battle (`mog win` and `mog lose`) at the new levels, `RegularService` challenges, the contact sheets, the scripted rehearsal. Nothing here was run in the engine; the type checker and the Lune fakes are all that stand behind it.
+
+## Review follow-up (Opus review, docs/reviews/aura-timing-clash-p8-code.md)
+
+- **Major 2 (PA-2.4 rematch line) fixed in code:** `MogCutscene.handleClash` now handles `rematchTake` and shows `ClashLayout.rematchNotice(takes)` as a toast when the Rematch button appears ("Rematch (no take today)" or "Rematch: winner may take aura", nothing while the take is off). A toast, not a second button line, because the overlay layout could not be checked without Studio; a ui-reviewer look is still due. Specs: `clashlayout.spec`.
+- **Major 1 (this phase is the go-live) is not a code defect:** it needs Daniel. Recorded in the pack as a go-live note; nothing was published or flipped.
+- Minors fixed: the `levelOf` comment, a scenario for the practice-bot levels, the spectators' crowd cue (`reveal` became `roundResult`; contestants keep the plan's own reaction), the Config comments on the kept keys.
