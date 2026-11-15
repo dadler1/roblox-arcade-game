@@ -26,6 +26,9 @@ return function(t)
 	end
 	t.equal("every pocket finds a spot (none unplaced)", table.concat(unplaced, ", "), "")
 	t.equal("every pocket of the list is placed", #plan.pockets, #Floor.Pockets)
+	for _, pocket in Floor.Pockets do
+		t.check(pocket[1] .. " is not a Party Room pocket (the ball pit stands there; R-0045, D2)", pocket[3] ~= "PartyRoom")
+	end
 	local parts, tris = Floor.cost(plan)
 	t.check(("the pockets add at most %d parts (%d)"):format(Floor.PartCap, parts), parts <= Floor.PartCap)
 	t.check(("the pockets add at most %d triangles (%d)"):format(Floor.TriCap, tris), tris <= Floor.TriCap)

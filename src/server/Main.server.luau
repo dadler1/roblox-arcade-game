@@ -24,6 +24,7 @@ local QuestService = require(script.Parent.QuestService)
 local GiftService = require(script.Parent.GiftService)
 local PerkService = require(script.Parent.PerkService)
 local WheelShowcaseService = require(script.Parent.WheelShowcaseService)
+local BallPitService = require(script.Parent.BallPitService)
 local DevCommands = require(script.Parent.DevCommands)
 
 Players.CharacterAutoLoads = true
@@ -47,6 +48,7 @@ QuestService.start()
 GiftService.start()
 PerkService.start()
 WheelShowcaseService.start() -- the prize pedestals beside the Prize Hall wheel
+BallPitService.start() -- counts ball pit visits for analytics (the pit is built by Venue.ensure)
 
 -- Studio-only playtest shortcuts (see DevCommands.luau)
 DevCommands.start()

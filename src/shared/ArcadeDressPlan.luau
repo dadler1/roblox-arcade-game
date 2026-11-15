@@ -598,7 +598,7 @@ function ArcadeDressPlan.build(layout: any, ledDashes: any?, disabled: any?): an
 	addGold(plan, layout)
 	addMemphis(plan, layout)
 	local obstacles, taken = addProps(plan, layout)
-	ArcadeFloorPlan.add(plan, layout, obstacles, taken) -- the lounges, snack stops and the party hub (Shared/ArcadeFloorPlan)
+	ArcadeFloorPlan.add(plan, layout, obstacles, taken) -- the lounges and snack stops (Shared/ArcadeFloorPlan)
 	return plan
 end
 

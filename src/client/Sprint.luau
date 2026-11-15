@@ -37,7 +37,10 @@ local function apply()
 	-- A walk perk (server-decided: PerkService) adds a little speed in the hub only.
 	local perk = player:GetAttribute("PerkWalk")
 	local multiplier = if type(perk) == "number" and perk >= 1 then perk else 1
-	h.WalkSpeed = (if held and allowed then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed) * multiplier
+	-- Wading through the ball pit (client/BallPit sets PitWade, a fraction under 1) slows sprint and perk alike.
+	local wade = player:GetAttribute("PitWade")
+	local wadeMultiplier = if type(wade) == "number" and wade > 0 and wade < 1 then wade else 1
+	h.WalkSpeed = (if held and allowed then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed) * multiplier * wadeMultiplier
 	local button = if bound then ContextActionService:GetButton(ACTION) else nil
 	if button then
 		button.ImageColor3 = if held then Palette.Gold else UI.Colors.White
@@ -146,6 +149,7 @@ function Sprint.start()
 
 	player:GetAttributeChangedSignal("InGame"):Connect(apply)
 	player:GetAttributeChangedSignal("PerkWalk"):Connect(apply)
+	player:GetAttributeChangedSignal("PitWade"):Connect(apply)
 	local function onCharacter(character: Model)
 		held = false
 		local h = character:WaitForChild("Humanoid") :: Humanoid

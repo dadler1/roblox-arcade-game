@@ -63,7 +63,7 @@ ZoneAesthetics.Subs = {
 		mood = "open, glowing, festive",
 		signTheme = "neon",
 		accent = "Orange",
-		palette = { "Orange", "Sun", "Magenta", "Wall" },
+		palette = { "Orange", "Sun", "Magenta", "Lime", "Wall" }, -- Lime: the fourth ball colour of the ball pit (R-0045, D3)
 		warmth = "warm",
 	},
 	photoPop = {

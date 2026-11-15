@@ -208,6 +208,54 @@ Config.Movement = {
 	SprintButtonGap = 12, -- px between the touch Sprint button and the jump button below it
 }
 
+-- The Party Room's ball pit (card ball-pit, R-0045): free play, no tickets, no throwing, no remote. The geometry (centre, size) is
+-- VenueLayout's `ballPit`; the maths is Shared/BallPitPlan (the pit, wading) and Shared/BallPitSim (landings, bounce, throttle).
+-- The balls and the splash are built on each client only (client/BallPit). Colours are VenuePalette token names (partyBay + Lime).
+Config.BallPit = {
+	Enabled = true, -- one-line removal switch: false builds no pit, starts no service and no client code
+	Tag = "BallPit", -- on the Model Workspace.Venue.BallPit, so clients find it under streaming
+	KerbHeight = 1.0,
+	KerbWidth = 1.0,
+	SurfaceY = 0.8, -- the top of the bed: the opaque surface that hides a wading avatar's legs
+	CornerPadDiameter = 1.6,
+	BalloonHeight = 4.0, -- the re-hung balloon bunch (D2); hangs from the party room's ceiling, bottom at 15 or higher
+	SignBottomY = 15, -- the world sign (D4) is not built yet; nothing may hang lower than this over the pit
+	ShallowBand = 1.5, -- studs from the inner edge over which the sink ramps from 0 to SinkDepth
+	SinkDepth = 1.6,
+	MinHipHeight = 0.5,
+	SinkTweenSeconds = 0.25,
+	WadeSpeedMultiplier = 0.75,
+	RestoreTeleportStuds = 20, -- a move this long in one frame restores height and speed at once
+	LooseBalls = 36, -- per client; the server builds none
+	BallDiameter = 0.9,
+	Seed = 45,
+	LandSpeed = 16, -- studs/s of fall that count as a landing
+	SettleSpeed = 2,
+	FullSplashSpeed = 50,
+	SplashRadius = 4,
+	BounceHeight = 2.2,
+	SettleSeconds = 1.2,
+	CharacterCooldown = 0.6,
+	MaxBurstsPerSecond = 3,
+	MaxSoundsPerSecond = 3,
+	ParticlesPerBurst = 12,
+	MinParticles = 6,
+	ParticleLifetime = 0.6,
+	MaxLiveParticles = 48,
+	HearRadius = 45,
+	Volume = 0.5,
+	SoundName = "BrickPop", -- an existing Sfx name (D5 fallback: a cartoon pop, lower); a PitSplash sound is Daniel's to audition
+	SoundPitch = 0.7,
+	FarRadius = 120,
+	FarUpdateHz = 10,
+	Colours = { "Orange", "Sun", "Magenta", "Lime" }, -- palette token names; partyBay's palette plus Lime (D3)
+	KerbColour = "Wall",
+	KerbLineColour = "Orange",
+	MaxParts = 30, -- the whole Venue/BallPit model
+	VisitPollSeconds = 2, -- the server's analytics poll (BallPitVisit once per session, BallPitSeconds on leave)
+	StormPlayers = 24, -- the Studio storm hook (workspace attribute BallPitStorm): fake landers
+}
+
 -- A Play Again on the results panel only seats a player who is still next to
 -- that cabinet, and only for a short while after the result.
 Config.PlayAgain = {

@@ -25,6 +25,7 @@ local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.Re
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 local QuestBoardBuild = require(script.Parent.QuestBoardBuild)
+local BallPitBuild = require(script.Parent.BallPitBuild)
 
 local Venue = {}
 
@@ -1788,6 +1789,7 @@ function Venue.ensure()
 		-- The redesign arrives complete from VenueV2 at the VR9 cutover. The steps below are the old venue's upgrades (the AO
 		-- steps: SnackDrop, Bagel Tennis, hoops, Run and Escape, racers, an arena, the arcade dressing) and would add stations at
 		-- the OLD layout's places inside the new one (the first playtest after the cutover showed 73 stations, not 59).
+		BallPitBuild.ensure(venue) -- the Party Room's ball pit (R-0045): added to the saved redesign venue that lacks it
 		return
 	end
 	local lobby = venue:FindFirstChild("Lobby")
