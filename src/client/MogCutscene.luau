@@ -681,7 +681,7 @@ local function initMatch(r: any, msg: any)
 			layout = msg.layout,
 			tweens = r.comfort.tweens,
 			characterOf = function(seat)
-				return ClashStage.characterAt(seat, r.seat, r.oppId, positionOf(r.marks[seat]))
+				return ClashStage.characterAt(seat, r.seat, r.oppId, positionOf(r.marks[seat]), r.names[3 - r.seat])
 			end,
 			crowd = ArenaCrowd,
 		})

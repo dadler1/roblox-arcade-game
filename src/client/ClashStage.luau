@@ -22,6 +22,10 @@ local UI = require(script.Parent.UI)
 local ClashStage = {}
 ClashStage.__index = ClashStage
 
+-- Every pet trick request gets a number that never repeats on this client, so a second match's first request is never equal to the last
+-- value the animator saw in the first (review of P7, Major 3).
+local trickSerial = 0
+
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local DOT = "rbxasset://textures/particles/smoke_main.dds"
 
@@ -53,7 +57,7 @@ function ClashStage.gearOf(character: Model?, ownerName: string?): { [string]: a
 end
 
 -- The avatar standing at a seat's mark: the local player's own, a human opponent's, or a regular's rig clone in the ring.
-function ClashStage.characterAt(seat: number, mySeat: number, oppId: number?, mark: Vector3): (Model?, string?)
+function ClashStage.characterAt(seat: number, mySeat: number, oppId: number?, mark: Vector3, oppName: string?): (Model?, string?)
 	local me = Players.LocalPlayer
 	if seat == mySeat then
 		return me.Character, me.Name
@@ -62,16 +66,25 @@ function ClashStage.characterAt(seat: number, mySeat: number, oppId: number?, ma
 	if other and other.Character then
 		return other.Character, other.Name
 	end
+	-- a regular's rig: the nearest humanoid model at the mark that is not a player's avatar (a spectator or the other seat's player
+	-- standing there is never the opponent); the one named for the opponent wins when there are several
 	local params = OverlapParams.new()
 	params.FilterDescendantsInstances = if me.Character then { me.Character } else {}
 	params.FilterType = Enum.RaycastFilterType.Exclude
+	local best, bestDistance = nil, math.huge
 	for _, part in workspace:GetPartBoundsInRadius(mark, 6, params) do
 		local model = part:FindFirstAncestorOfClass("Model")
-		if model and model:FindFirstChildOfClass("Humanoid") then
-			return model, nil
+		if model and model:FindFirstChildOfClass("Humanoid") and not Players:GetPlayerFromCharacter(model) then
+			local distance = (part.Position - mark).Magnitude
+			if oppName ~= nil and model.Name == oppName then
+				return model, nil
+			end
+			if distance < bestDistance then
+				best, bestDistance = model, distance
+			end
 		end
 	end
-	return nil, nil
+	return best, nil
 end
 
 -- Building ----------------------------------------------------------------------------------------------------------------------------
@@ -90,7 +103,8 @@ function ClashStage.new(opts: any)
 	self.signed = {} :: { [number]: boolean }
 	self.undo = {} :: { () -> () }
 	self.dead = false
-	self.trickCounter = 0
+	self.limiter = ClashFx.newFlashLimiter() -- the 3 Hz limit across every flash of this stage
+	self.anchors = {} :: { Instance } -- the PetAnchors a trick was requested on (cleared at destroy)
 	return self
 end
 
@@ -109,6 +123,23 @@ function ClashStage:_anchor(position: Vector3, seconds: number): BasePart
 	part.Parent = self.folder
 	Debris:AddItem(part, seconds + 1)
 	return part
+end
+
+-- One flash (a burst, a ring, a pop) against the stage's 3 Hz limit: false means skip it.
+function ClashStage:_flash(n: number?): boolean
+	return ClashFx.takeFlash(self.limiter, os.clock(), n or 1)
+end
+
+-- Emitters live on avatars and pets, outside the folder: remember them so skip and leave stop and remove them.
+function ClashStage:_track(instance: Instance)
+	table.insert(self.undo, function()
+		if instance.Parent then
+			if instance:IsA("ParticleEmitter") then
+				instance.Enabled = false
+			end
+			instance:Destroy()
+		end
+	end)
 end
 
 local function tween(instance: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
@@ -132,6 +163,7 @@ function ClashStage:_burst(parent: Instance, count: number, color: Color3, life:
 	e.Parent = parent
 	e:Emit(if self.tweens then count else math.ceil(count / 2))
 	Debris:AddItem(e, life + 0.5)
+	self:_track(e)
 end
 
 -- A slow emitter (a sparkle on a back item, a pet's trail): `rate` a second for `seconds`, then off.
@@ -155,6 +187,7 @@ function ClashStage:_emitter(parent: Instance, rate: number, color: Color3, seco
 		end
 	end)
 	Debris:AddItem(e, seconds + 3)
+	self:_track(e)
 end
 
 -- The back item's handle, or the hat's.
@@ -219,12 +252,17 @@ function BUILD.BackFlare(self, c)
 	end
 	local size = handle.Size
 	local out = tween(handle, c.seconds * 0.4, { Size = size * 1.15 })
+	local back = nil
 	task.delay(c.seconds * 0.5, function()
-		if handle.Parent then
-			tween(handle, c.seconds * 0.4, { Size = size })
+		if handle.Parent and not self.dead then
+			back = tween(handle, c.seconds * 0.4, { Size = size })
 		end
 	end)
 	table.insert(self.undo, function()
+		out:Cancel()
+		if back then
+			back:Cancel()
+		end
 		if handle.Parent then
 			handle.Size = size
 		end
@@ -265,8 +303,9 @@ local function trick(self, c, name)
 	local r = root(c.character)
 	local anchor = r and r:FindFirstChild("PetAnchor")
 	if anchor then
-		self.trickCounter += 1
-		anchor:SetAttribute("ClashTrick", ("%s#%d"):format(name, self.trickCounter))
+		trickSerial += 1
+		table.insert(self.anchors, anchor)
+		anchor:SetAttribute("ClashTrick", ("%s#%d"):format(name, trickSerial))
 	end
 end
 
@@ -454,6 +493,10 @@ function ClashStage:play(action: any, look: { [string]: any }?)
 	local entry = action.entry
 	for _, id in ClashFx.layersOf(entry) do
 		local build = BUILD[id]
+		local flashes = ClashFx.Effects[id].flashes
+		if build and flashes > 0 and not self:_flash(flashes) then
+			build = nil -- over the 3 Hz limit right now: the flash is skipped, never the beat
+		end
 		if build then
 			local ok, err = pcall(build, self, {
 				character = character,
@@ -516,7 +559,7 @@ function ClashStage:perfect(seat: number, look: { [string]: any }?)
 		trick(self, { seat = seat, character = character }, "Hop")
 	end
 	local body = petBody(petOf(name))
-	if body and look and look.Pet then
+	if body and look and look.Pet and self:_flash(1) then
 		self:_burst(body, 6, Config.RarityColors[look.Pet.rarity] or UI.Colors.White, 0.8, 4, 0.5)
 	end
 	self:reactCrowd({ variety = 4, cheer = "roar", sign = false, flash = false, rarity = nil, color = Config.RarityColors.Legendary })
@@ -562,11 +605,24 @@ function ClashStage:_rimPulse(color: Color3)
 	if not neon then
 		return
 	end
-	local base = neon.Color
 	local seconds = Config.AuraClash.Showcase.RimPulseSeconds
+	if self.rimBase == nil then
+		-- the room's own neon colour, read once: a second pulse at the same moment (a Perfect and the round win) must not take the first
+		-- pulse's colour as its base, and the undo puts this colour back, never a pulse
+		self.rimBase = neon.Color
+		table.insert(self.undo, function()
+			if self.rimTween then
+				self.rimTween:Cancel()
+			end
+			if neon.Parent then
+				neon.Color = self.rimBase
+			end
+		end)
+	end
+	local base = self.rimBase
 	neon.Color = color
 	if self.tweens then
-		tween(neon, seconds, { Color = base })
+		self.rimTween = tween(neon, seconds, { Color = base })
 	else
 		task.delay(seconds, function()
 			if neon.Parent then
@@ -574,11 +630,6 @@ function ClashStage:_rimPulse(color: Color3)
 			end
 		end)
 	end
-	table.insert(self.undo, function()
-		if neon.Parent then
-			neon.Color = base
-		end
-	end)
 end
 
 -- Two or three quick pops of light over the marks (at most 3 a second): the roar's flash.
@@ -586,9 +637,9 @@ function ClashStage:_flashPops()
 	if not self.tweens then
 		return
 	end
-	for i = 1, 3 do
-		task.delay((i - 1) * 0.4, function()
-			if self.dead then
+	for i, at in ClashFx.PopTimes do
+		task.delay(at, function()
+			if self.dead or not self:_flash(1) then
 				return
 			end
 			local mark = self.marks[if i % 2 == 1 then 1 else 2]
@@ -609,6 +660,12 @@ function ClashStage:destroy()
 		pcall(undo)
 	end
 	self.undo = {}
+	for _, anchor in self.anchors do
+		if anchor.Parent then
+			anchor:SetAttribute("ClashTrick", nil)
+		end
+	end
+	self.anchors = {}
 	if self.folder and self.folder.Parent then
 		for _, child in self.folder:GetChildren() do
 			child:Destroy()

@@ -54,7 +54,9 @@ RunService.Heartbeat:Connect(function(dt)
 
 	-- The Timing Clash asks for a trick on a showcase beat (ClashStage sets `ClashTrick` = "Name#counter"): play it once.
 	local ask = anchor:GetAttribute("ClashTrick")
-	if type(ask) == "string" and ask ~= lastClashTrick then
+	if ask == nil then
+		lastClashTrick = nil -- ClashStage cleared it at the end of a match: the next request always plays
+	elseif type(ask) == "string" and ask ~= lastClashTrick then
 		lastClashTrick = ask
 		PetMotion.startTrick(state, string.match(ask, "^[^#]+") or ask)
 	end

@@ -112,11 +112,78 @@ return function(t)
 		last = c.strength
 	end
 
+	-- the 3 Hz limit holds across the stage: an entry's flashes, the roar's pops and a Perfect burst share one limiter
+	local function worst(times)
+		local most = 0
+		for _, t in times do
+			local n = 0
+			for _, u in times do
+				if u >= t and u < t + 1 then
+					n += 1
+				end
+			end
+			most = math.max(most, n)
+		end
+		return most
+	end
+	local lim = ClashFx.newFlashLimiter()
+	t.check("three flashes at once are taken", ClashFx.takeFlash(lim, 10, 3))
+	t.check("a fourth in the same second is refused", not ClashFx.takeFlash(lim, 10.4, 1))
+	t.check("a refused flash takes nothing", #lim.times == 3)
+	t.check("a second later a flash is taken again", ClashFx.takeFlash(lim, 11, 1))
+	t.check("an entry bigger than the limit is refused whole", not ClashFx.takeFlash(ClashFx.newFlashLimiter(), 0, 4))
+	for _, rarity in RARITIES do
+		for _, kind in ClashShowcase.Kinds do
+			for _, beat in ClashShowcase.BeatsFor[kind] do
+				local entry = ClashShowcase.effectFor(kind, rarity, beat)
+				-- worst case: the entry's flashes, the roar's pops, a Perfect burst and a second player's entry all in the same moment
+				local limiter, taken = ClashFx.newFlashLimiter(), {}
+				local function ask(now, n)
+					if ClashFx.takeFlash(limiter, now, n) then
+						for _ = 1, n do
+							table.insert(taken, now)
+						end
+					end
+				end
+				for _, id in ClashFx.layersOf(entry) do
+					if ClashFx.Effects[id].flashes > 0 then
+						ask(0, ClashFx.Effects[id].flashes)
+					end
+				end
+				ask(0, 1)
+				for _, at in ClashFx.PopTimes do
+					ask(at, 1)
+					ask(at + 0.1, 1)
+				end
+				t.check(
+					("%s %s %s with pops and a Perfect burst: at most 3 flashes in any second (%d)"):format(kind, beat, rarity, worst(taken)),
+					worst(taken) <= 3
+				)
+			end
+		end
+	end
+
 	-- the client builder: one builder per effect, the sweep never builds, and nothing reaches the server or the camera
 	local stage = fs.readFile("src/client/ClashStage.luau")
 	for id in ClashFx.Effects do
 		t.check("ClashStage builds " .. id, string.find(stage, "BUILD." .. id, 1, true) ~= nil or string.find(stage, 'BUILD["' .. id .. '"]', 1, true) ~= nil)
 	end
+	-- review fixes: flashes go through the limiter, the trick counter is module-wide (never restarts per match), the attribute is cleared
+	t.check("ClashStage asks the shared flash limiter", string.find(stage, "ClashFx.takeFlash", 1, true) ~= nil)
+	t.check(
+		"the pet trick serial is module-wide",
+		string.find(stage, "\nlocal trickSerial", 1, true) ~= nil and string.find(stage, "self.trickCounter", 1, true) == nil
+	)
+	t.check("destroy clears the ClashTrick attribute", string.find(stage, 'SetAttribute("ClashTrick", nil)', 1, true) ~= nil)
+	local animator = fs.readFile("src/client/PetAnimator.client.luau")
+	t.check(
+		"the animator forgets a cleared ClashTrick",
+		string.find(animator, "lastClashTrick = nil", 1, true) ~= nil and string.find(animator, "ask == nil", 1, true) ~= nil
+	)
+	t.check(
+		"the rim pulse reads the neon colour once and restores it",
+		string.find(stage, "self.rimBase == nil", 1, true) ~= nil and string.find(stage, "local base = neon.Color", 1, true) == nil
+	)
 	t.check("ClashStage sends nothing to the server", string.find(stage, "FireServer", 1, true) == nil and string.find(stage, "InvokeServer", 1, true) == nil)
 	t.check("ClashStage never moves the camera", string.find(stage, "CurrentCamera", 1, true) == nil)
 	t.check("ClashStage never touches Humanoid movement", string.find(stage, "WalkSpeed", 1, true) == nil and string.find(stage, "MoveTo", 1, true) == nil)

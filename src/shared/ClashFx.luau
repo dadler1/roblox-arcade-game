@@ -117,6 +117,35 @@ function ClashFx.flashesOf(entry: any): number
 	return total
 end
 
+-- The 3 Hz photosensitivity limit across the whole stage, not only inside one entry (review of P7, Major 2): every flash source
+-- (an entry's burst or ring, a Perfect hop's burst, the roar's pops) asks this limiter at the moment it would flash and is skipped when
+-- three flashes already started in the last second. Pure: `now` is passed in (the client gives os.clock()).
+ClashFx.MaxFlashesPerSecond = 3
+ClashFx.PopTimes = { 0, 0.4, 0.8 } -- seconds after the reaction: the roar's flash pops
+
+function ClashFx.newFlashLimiter(perSecond: number?)
+	return { max = perSecond or ClashFx.MaxFlashesPerSecond, times = {} :: { number } }
+end
+
+-- Takes `n` flashes at `now`; false (and nothing taken) when that would put more than `max` in the last second.
+function ClashFx.takeFlash(limiter: { max: number, times: { number } }, now: number, n: number?): boolean
+	local want = n or 1
+	local kept = {}
+	for _, t in limiter.times do
+		if now - t < 1 then
+			table.insert(kept, t)
+		end
+	end
+	limiter.times = kept
+	if #kept + want > limiter.max then
+		return false
+	end
+	for _ = 1, want do
+		table.insert(limiter.times, now)
+	end
+	return true
+end
+
 -- The variety of a worn outfit: how many of the four kinds (Hat, Back, Pet, and an Emote) are filled, 0 to 4.
 function ClashFx.variety(look: { [string]: any }?): number
 	local n = 0

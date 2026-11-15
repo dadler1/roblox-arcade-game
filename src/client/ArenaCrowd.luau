@@ -85,17 +85,24 @@ function ArenaCrowd.react(reaction: { cheer: string, color: Color3 })
 	end
 end
 
+local GLOW_STEP = 1 / 15
+local lastGlowWrite = -math.huge
+
 -- Blends the fans toward the glow colour while it lasts (fading out), then puts every colour back.
 local function applyGlow(now: number)
 	if glow and now > glow.startAt + glow.seconds then
 		glow = nil
 	end
 	if glow then
-		local u = (now - glow.startAt) / glow.seconds
-		local k = 0.55 * math.clamp(math.min(u * 6, 1) * (1 - u), 0, 1)
-		for _, m in members do
-			if m.part.Parent then
-				m.part.Color = m.color:Lerp(glow.color, k)
+		-- about 15 Hz is smooth enough for a slow tint and keeps a big crowd from writing a Color every frame
+		if now - lastGlowWrite >= GLOW_STEP then
+			lastGlowWrite = now
+			local u = (now - glow.startAt) / glow.seconds
+			local k = 0.55 * math.clamp(math.min(u * 6, 1) * (1 - u), 0, 1)
+			for _, m in members do
+				if m.part.Parent then
+					m.part.Color = m.color:Lerp(glow.color, k)
+				end
 			end
 		end
 		glowing = true

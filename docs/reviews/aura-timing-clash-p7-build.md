@@ -52,3 +52,15 @@ Lock taken `aura-clash-p7` 2026-11-14, released after the last stop (several str
 - **Pet tricks of other players** play on their own clients only (a pet's physics belong to its owner); the local sparkle, trail and glint effects play for everyone.
 - The preview checks do not cover the world frame at 1375x1032 live; the pure spec and the live 750x381 and 1032x1375 samples do.
 - Playtest profile was reset and re-granted (test data store only); `Config.AuraClash.Enabled` is false in git and in Studio.
+
+## Review fixes (aura-clash-p7, follow-up to docs/reviews/aura-timing-clash-p7-code.md)
+| Finding | Fix |
+|---|---|
+| Major 1: rim pulse base | `ClashStage:_rimPulse` reads the room's `RingNeon` colour once (`self.rimBase`), pulses and tweens back to it; one undo restores it and cancels the tween. A Perfect and a round win at the same moment can no longer leave the neon gold. |
+| Major 2: 3 Hz across the stage | `ClashFx.newFlashLimiter` / `takeFlash` (pure, sliding 1 s window, 3 flashes). Every flash source asks it when it would fire: entry layers with `flashes > 0` (skipped as a layer, never the beat), the Perfect hop burst, the roar's pops (`ClashFx.PopTimes`). Spec: the limiter, and every entry plus pops plus a Perfect burst stays at 3 or fewer in any second. |
+| Major 3: pet trick counter | The serial is module-wide (`trickSerial`, never restarts), `destroy()` clears `ClashTrick` on every anchor it set, and `PetAnimator` forgets `lastClashTrick` when the attribute is nil. |
+| Minor: emitters | Burst and sustained emitters are tracked in `undo` (disabled and destroyed at skip, leave or destroy). |
+| Minor: BackFlare | Both tweens are kept and cancelled in the undo before the size is put back. |
+| Minor: crowd glow | `ArenaCrowd.applyGlow` writes at most 15 times a second. |
+| Minor: `characterAt` | The regular's rig is a humanoid model at the mark that is not a player's avatar; the one named for the opponent wins (`MogCutscene` passes the opponent's name). |
+Specs: `clashfx.spec` (limiter and the source checks for the serial, attribute clear, rim base). Not re-run in Studio (the three Majors need a rim-colour and a two-match pet-hop trace, still open for L3).
