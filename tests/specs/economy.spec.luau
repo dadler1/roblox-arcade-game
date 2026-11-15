@@ -64,7 +64,7 @@ return function(t)
 	-- economy analyst's definitions (docs/reviews/x2-quest-board-economy.md), in
 	-- game tickets a day; the catalog is the design number, 40 items.
 	local pace = {
-		{ "Casual (38.5)", results.casual.perDay[2] },
+		{ ("Casual (%.1f)"):format(results.casual.perDay[2]), results.casual.perDay[2] },
 		{ "Regular (78)", 78 },
 		{ "Arcade grinder (90)", results.arcadeGrinder.perDay[2] },
 		{ "Heavy, all games (125)", 125 },
