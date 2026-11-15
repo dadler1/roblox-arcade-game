@@ -29,9 +29,9 @@ Design review lens: run on the spec (designer); run again on the built pit.
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat; record the date and the decisions D1 to D7) | [x] 2026-11-13 in chat: D1 Party Room centre (200,-146); D2 remove the Party Room hub and re-hang the balloons; D3 Lime in the party bay palette; D4 neon BALL PIT sign (after a short UI pass); D5 new PitSplash sound, Daniel auditions it (fallback BrickPop at lower pitch); D6 regulars in the pit as a follow-up card; D7 one card, two commits. Rides pay no tickets (confirmed 2026-11-13). Design approved; the sign mockup, if any, still needs his look. |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/ball-pit-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
+| Built (commit hash) | [x] cloud branch claude/sleepy-volta-srlo7b: b2dd34c (P1), e67bfe3 (P2), d5c36cb (review fixes); not seen in the world, see docs/reviews/ball-pit-build.md |
+| Code review (docs/reviews/ball-pit-code.md) | [x] 0 Blocker, 2 Major (fixed) |
+| Fixes re-reviewed | [x] ready |
 | UI checked, if UI lane (only if D4 sign approved) | [ ] |
 | Economy checked, if Economy lane (none: no economy change) | [x] n/a |
 | Playtested (docs/reviews/ball-pit-playtest.md) | [ ] |

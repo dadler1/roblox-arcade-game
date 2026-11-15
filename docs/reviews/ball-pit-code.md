@@ -74,3 +74,24 @@ A missing Test plan layer is a Major by the rule in my brief; I filed it as F6 (
 | Studio check of F2 (exit with jump disabled), F4 (streaming) and phone storm perf | engine only | docs/cards/ball-pit.md | `ballpit_walk`, `perf.luau` storm on/off |
 | World sign (D4) and PitSplash sound (D5) | deliberately not built | docs/cards/ball-pit.md | criterion 15 screenshots; Daniel auditions the sound |
 | Venue backup after hub removal | place file, not git | scripts/studio/README.md | fingerprint check |
+
+## Re-review (pass 1 of 2, commit d5c36cb)
+
+`scripts/check.sh --summary`: 170250 checks, 0 failed, 148 spec files; all checks passed.
+
+| Previous finding | Status | Where |
+|---|---|---|
+| F1 hub rug and seats | fixed (by group, then every `PR_Hub_` descendant of ArcadeDress; spec covers Floor_Rugs and Floor_Seats and keeps another pocket's) | BallPitBuild.luau removeHub |
+| F2 sink lag | fixed (RiseFactor 3 in Config; stepSink rises 3x faster; spec walks out and caps lag at 0.3) | BallPitPlan.luau:96, Config.luau:227 |
+| F3 PitWade on early return | fixed | BallPit.luau:88 |
+| F4 Atomic streaming | fixed (spec asserts the mode) | BallPitBuild.luau build() |
+| F5 idle splash step, stale tracker | fixed | BallPit.luau splashStep, BallPitSim.luau:37 |
+
+New findings: none at Blocker or Major.
+- 0.5 s reset vs a long hitch: a landing straddling a hitch over 0.5 s is dropped (peak reset), a cosmetic miss only. A far-camera early return for a landing that began before the camera left leaves a stale entry; the reset discards it on return. No false splash is possible.
+- removeHub: descendants of the already-destroyed Floor_partyHub are not in the later GetDescendants scan; a nested PR_Hub_ child of an already doomed PR_Hub_ parent is destroyed twice harmlessly (Destroy is idempotent). Minor: `removed` can over-count in that case.
+- No type or selene problems (check passed).
+
+Not fixed on purpose (F6, F7, F9): accepted, tracked in docs/reviews/ball-pit-build.md.
+
+**Verdict: ready.** Studio checks for F2 (exit with jump disabled) and F4 stay in Outstanding items.
