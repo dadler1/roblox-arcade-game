@@ -44,6 +44,7 @@ local drivers = {} -- Player -> bay record, one car at a time
 local noticeToken = {} -- Player -> counter of the latest set-down notice
 local collisionReady = false
 local looping = false
+local globalConns = {} -- the tag and PlayerRemoving connections of start(), dropped by stop()
 
 local function settings()
 	return Config.BumperCars
@@ -311,13 +312,18 @@ local function setDown(bay, kind: string)
 	end
 end
 
+-- The bay's state read afresh (a closure that runs later must not trust what the type checker narrowed earlier).
+local function bayState(bay): string
+	return bay.state
+end
+
 -- Sitting -------------------------------------------------------------------------------------------------------------------------------
 local function onDrive(bay, player: Player)
 	local cfg = settings()
 	if not cfg.Enabled or bay.state ~= "free" or not bay.car or not bay.seat or not bay.seat.Parent or not bay.post or not bay.puck then
 		return false
 	end
-	if drivers[player] then
+	if drivers[player] or bay.seat.Occupant ~= nil then
 		return false
 	end
 	local humanoid, character = humanoidOf(player)
@@ -340,20 +346,19 @@ local function onDrive(bay, player: Player)
 	refreshPrompt(bay)
 
 	bay.puck.Anchored = false
-	bay.seat:Sit(humanoid)
-	if bay.seat.Occupant ~= humanoid then
-		-- The seat refused (taken by something else, or the humanoid is mid-state): undo, nothing happened.
-		bay.state = "free"
-		bay.driver, bay.humanoid = nil, nil
-		drivers[player] = nil
-		bay.puck.Anchored = true
-		refreshPrompt(bay)
-		return false
-	end
-	setOwner(bay, player)
-	bay.car:SetAttribute(cfg.DriverAttribute, player.UserId)
-
+	bay.seat:Sit(humanoid) -- the engine may seat on its next step, so the seat is checked SitCheckSeconds later, not now
 	local token = bay.token
+	if not setOwner(bay, player) then
+		-- Without the physics the driver could not steer: do not leave them in a dead car.
+		warn("BumperCarService: bay " .. bay.index .. " could not hand its car to " .. player.Name)
+		humanoid.Sit = false
+	end
+	bay.car:SetAttribute(cfg.DriverAttribute, player.UserId)
+	task.delay(cfg.SitCheckSeconds, function()
+		if bay.token == token and bayState(bay) == "taken" and bay.seat and bay.seat.Occupant ~= humanoid then
+			release(bay, "noseat") -- the seat never took the player: free the bay
+		end
+	end)
 	bay.conns.died = humanoid.Died:Connect(function()
 		if bay.token == token then
 			release(bay, "died")
@@ -489,7 +494,10 @@ local function ensureLoop()
 		while started do
 			task.wait(1 / settings().TickHz)
 			if started then
-				step()
+				local ok, err = pcall(step)
+				if not ok then
+					warn("BumperCarService: check loop: " .. tostring(err)) -- one bad read must not stop every later check
+				end
 			end
 		end
 		looping = false
@@ -498,7 +506,8 @@ end
 
 -- Wiring --------------------------------------------------------------------------------------------------------------------------------
 local function wirePost(post: Instance)
-	if not post:IsA("BasePart") then
+	-- Only what stands in the world: a tagged template or a clone in storage is not a bay.
+	if not post:IsA("BasePart") or not post:IsDescendantOf(workspace) then
 		return
 	end
 	local bay = bayAt(post:GetAttribute("Bay"))
@@ -533,7 +542,7 @@ local function wirePost(post: Instance)
 end
 
 local function wireCar(car: Instance)
-	if not car:IsA("Model") or bayByCar[car] then
+	if not car:IsA("Model") or not car:IsDescendantOf(workspace) or bayByCar[car] then
 		return
 	end
 	local bay = bayAt(car:GetAttribute("Bay"))
@@ -644,21 +653,27 @@ function BumperCarService.start()
 	for _, car in CollectionService:GetTagged(cfg.CarTag) do
 		wireCar(car)
 	end
-	CollectionService:GetInstanceAddedSignal(cfg.BayTag):Connect(wirePost)
-	CollectionService:GetInstanceAddedSignal(cfg.CarTag):Connect(wireCar)
-
-	Players.PlayerRemoving:Connect(function(player)
-		local bay = drivers[player]
-		if bay then
-			release(bay, "left")
-		end
-		noticeToken[player] = nil
-	end)
+	table.insert(globalConns, CollectionService:GetInstanceAddedSignal(cfg.BayTag):Connect(wirePost))
+	table.insert(globalConns, CollectionService:GetInstanceAddedSignal(cfg.CarTag):Connect(wireCar))
+	table.insert(
+		globalConns,
+		Players.PlayerRemoving:Connect(function(player)
+			local bay = drivers[player]
+			if bay then
+				release(bay, "left")
+			end
+			noticeToken[player] = nil
+		end)
+	)
 end
 
 -- Stops the loop (tests, a hot reload); wired cars keep their state.
 function BumperCarService.stop()
 	started = false
+	for key, conn in globalConns do
+		conn:Disconnect()
+		globalConns[key] = nil
+	end
 end
 
 -- The current state of every bay and the problems found, as plain data (DevCommands encodes it as JSON for the rehearsal).

@@ -225,11 +225,20 @@ return {
 	},
 	{
 		id = "bumper-taken-car-can-be-retaken",
-		bug = "the Drive handler does not check that the bay is free, so a stale trigger throws the sitting driver out",
+		bug = "the Drive handler does not check that the bay is free, so a stale trigger sits a player in a car that is on its way home",
 		file = "src/server/BumperCarService.luau",
 		find = [[bay.state ~= "free" or not bay.car]],
 		replace = [[not bay.car]],
 		runs = "bumpercars.scenario",
-		caughtBy = "every bay's Drive prompt seats its player in its own car",
+		caughtBy = "getting out puts the player on the deck within half a second",
+	},
+	{
+		id = "bumper-wires-template",
+		bug = "a tagged bumper car template in ServerStorage can be wired as a bay's car",
+		file = "src/server/BumperCarService.luau",
+		find = [[if not car:IsA("Model") or not car:IsDescendantOf(workspace) or bayByCar[car] then]],
+		replace = [[if not car:IsA("Model") or bayByCar[car] then]],
+		runs = "bumpercars.scenario",
+		caughtBy = "a tagged template in storage is never wired",
 	},
 }

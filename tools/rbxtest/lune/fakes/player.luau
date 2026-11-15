@@ -131,17 +131,29 @@ local function defineClasses(instances, scheduler, players)
 	})
 	instances.define("HumanoidDescription")
 
+	-- A seat takes its sitter at once, unless it has the attribute FakeSitDelay (seconds): then Occupant, SeatPart and the weld arrive
+	-- that much later, as they do on the engine's next physics step, and nothing at all happens if the seat is taken by then.
+	local function takeSeat(seat, humanoid)
+		if seat.Occupant ~= nil then
+			return
+		end
+		humanoid.SeatPart = seat
+		humanoid.Sit = true
+		local weld = instances.new("Weld")
+		weld.Name = "SeatWeld"
+		weld.Parent = seat
+		seat.Occupant = humanoid
+	end
 	local seatMethods = {
 		Sit = function(self, humanoid)
-			if self.Occupant ~= nil then
+			local delay = self:GetAttribute("FakeSitDelay")
+			if type(delay) == "number" and delay > 0 then
+				scheduler:delay(delay, function()
+					takeSeat(self, humanoid)
+				end)
 				return
 			end
-			humanoid.SeatPart = self
-			humanoid.Sit = true
-			local weld = instances.new("Weld")
-			weld.Name = "SeatWeld"
-			weld.Parent = self
-			self.Occupant = humanoid
+			takeSeat(self, humanoid)
 		end,
 	}
 	instances.define("Seat", {

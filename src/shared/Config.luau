@@ -2087,6 +2087,7 @@ Config.BumperCars = {
 	IdleStuds = 1,
 	ParkDelay = 1.5, -- from the driver getting out to the car starting home
 	ReturnSeconds = 2, -- the ghosted glide home
+	SitCheckSeconds = 1, -- the server checks this long after Sit() that the seat really took the player
 	GhostTransparency = 0.4,
 	PromptDistance = 8,
 	RinkInset = 1.5, -- the inside of the rail, for the bounds check
