@@ -163,48 +163,125 @@ return function(t)
 		w:expectEqual("and her win is paid in full against the other opponent record", Game.profile(w, bea).versus.earned, Config.Payouts.FourInRow.win)
 	end)
 
-	-- The single-player caps, through TicketService with real profiles.
+	-- The single-player cabinets draw from one shared daily pool (R-0048 P2), through TicketService with real profiles.
 	local SOLO = {
-		{ method = "paySnake", unit = 2, cap = "dailyCap", payout = "Snake", field = "snake" },
-		{ method = "paySnackDrop", unit = 50, cap = "dailyCap", payout = "SnackDrop", field = "snackDrop" },
-		{ method = "payBasketToss", unit = 3, cap = "dailyCap", payout = "BasketToss", field = "basketToss" },
-		{ method = "payRunEscape", unit = 6, cap = "dailyCap", payout = "RunEscape", field = "runEscape" },
+		{ method = "paySnake", unit = 2, payout = "Snake", key = "Snake" },
+		{ method = "paySnackDrop", unit = 50, payout = "SnackDrop", key = "SnackDrop" },
+		{ method = "payBasketToss", unit = 3, payout = "BasketToss", key = "BasketToss" },
+		{ method = "payRunEscape", unit = 6, payout = "RunEscape", key = "RunEscape" },
 	}
 
+	-- Seconds from now to the next UTC midnight.
+	local function untilMidnight(w): number
+		local now = math.floor(w.scheduler:unixNow())
+		return 86400 - now % 86400
+	end
+
 	for _, game in SOLO do
-		scenario(t, game.method .. " pays up to its daily cap, then nothing, until the window ends", { isStudio = true }, function(w)
+		scenario(
+			t,
+			game.method .. " pays full rate to its share, then half, then nothing once the pool is spent, until the UTC day ends",
+			{ isStudio = true },
+			function(w)
+				local _, Config = boot(w)
+				local Tickets = w:require("src/server/TicketService.luau")
+				local ann = Game.join(w, "Ann", { userId = 1 })
+				local pool = Config.Payouts.ArcadePool
+				local share = pool.Share[game.key]
+				local start = Game.tickets(w, ann)
+				local first = Tickets[game.method](ann, (share - 5) * game.unit)
+				w:expectEqual("inside the share pays in full", first.tickets, share - 5)
+				w:expect("with no note", first.note == nil and not first.half)
+				-- 100 tickets wanted: 5 at full rate, the other 95 at half (47), still inside the pool.
+				local second = Tickets[game.method](ann, 100 * game.unit)
+				w:expectEqual("past the share pays 5 at full rate and half of the rest", second.tickets, 5 + 47)
+				w:expect(
+					"it is marked half and says Half rate",
+					second.half == true and second.note ~= nil and string.find(second.note, "Half rate", 1, true) ~= nil
+				)
+				local earned = share - 5 + 5 + 47
+				local third = Tickets[game.method](ann, 100 * game.unit)
+				w:expectEqual("another run pays half of 100 (50) until the pool runs out", third.tickets, pool.Daily - earned)
+				w:expect(
+					"the run that spends the pool says today's play tickets are done",
+					third.done == true and third.note == "Today's play tickets are done."
+				)
+				local fourth = Tickets[game.method](ann, 100 * game.unit)
+				w:expectEqual("nothing more today", fourth.tickets, 0)
+				w:expect("and it says so", fourth.done == true and fourth.note ~= nil)
+				w:expectEqual("the balance moved by exactly the pool", Game.tickets(w, ann), start + pool.Daily)
+				w:expectEqual("the profile counts it", Game.profile(w, ann).arcadePool.earned, pool.Daily)
+				w:expect("the taper was logged", limited(w, "taper") > 0)
+				w:expect("and the pool spent was logged", limited(w, "pool") > 0)
+				-- The pool renews at UTC midnight, not 24 hours after the first payout.
+				w:advance(untilMidnight(w) - 5)
+				w:expectEqual("still spent just before midnight UTC", Tickets[game.method](ann, 100 * game.unit).tickets, 0)
+				w:advance(10)
+				w:expectEqual("a new UTC day pays in full again", Tickets[game.method](ann, share * game.unit).tickets, share)
+				w:expectEqual("its pool starts from that run", Game.profile(w, ann).arcadePool.earned, share)
+			end
+		)
+	end
+
+	scenario(t, "one pool is shared by every cabinet, so a week never pays more than 630", { isStudio = true }, function(w)
+		local _, Config = boot(w)
+		local Tickets = w:require("src/server/TicketService.luau")
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local pool = Config.Payouts.ArcadePool
+		local start = Game.tickets(w, ann)
+		w:advance(untilMidnight(w) + 3600) -- start an hour into a UTC day
+		for day = 1, 7 do
+			local before = Game.tickets(w, ann)
+			for round = 1, 30 do
+				for _, game in SOLO do
+					Tickets[game.method](ann, 40 * game.unit)
+				end
+				Tickets.payRacePractice(ann)
+			end
+			w:expectEqual(("day %d: every cabinet together pays exactly the pool"):format(day), Game.tickets(w, ann) - before, pool.Daily)
+			w:advance(86400)
+		end
+		w:expectEqual("seven days pay 630", Game.tickets(w, ann) - start, 7 * pool.Daily)
+	end)
+
+	scenario(
+		t,
+		"a farm that plays across UTC midnight gets two pools in the hours around it but never more than one a UTC day",
+		{ isStudio = true },
+		function(w)
 			local _, Config = boot(w)
 			local Tickets = w:require("src/server/TicketService.luau")
 			local ann = Game.join(w, "Ann", { userId = 1 })
-			local cap = Config.Payouts[game.payout][game.cap]
-			local start = Game.tickets(w, ann)
-			local first = Tickets[game.method](ann, (cap - 5) * game.unit)
-			w:expectEqual("under the cap pays in full", first.tickets, cap - 5)
-			w:expect("with no note", first.note == nil)
-			local second = Tickets[game.method](ann, 100 * game.unit)
-			w:expectEqual("the rest of the cap", second.tickets, 5)
-			w:expect("and a note saying so", second.note ~= nil and string.find(second.note, "limit", 1, true) ~= nil)
-			local third = Tickets[game.method](ann, 100 * game.unit)
-			w:expectEqual("nothing more today", third.tickets, 0)
-			w:expectEqual("the balance moved by exactly the cap", Game.tickets(w, ann), start + cap)
-			w:expectEqual("the profile counts it", Game.profile(w, ann)[game.field].earned, cap)
-			w:expect("the limit was logged", limited(w, "dailyCap") > 0)
-			-- Not a day yet.
-			w:advance(Config.SnakeCapWindowSeconds - 100)
-			w:expectEqual("still capped just before the window ends", Tickets[game.method](ann, 100 * game.unit).tickets, 0)
-			w:advance(200)
-			w:expectEqual("a new window pays again", Tickets[game.method](ann, 100 * game.unit).tickets, cap)
-		end)
-	end
+			local pool = Config.Payouts.ArcadePool
+			w:advance(untilMidnight(w) - 1800) -- half an hour before midnight UTC
+			local before = Game.tickets(w, ann)
+			for _ = 1, 20 do
+				Tickets.paySnake(ann, 100)
+			end
+			w:expectEqual("the old day's pool is the most it can pay", Game.tickets(w, ann) - before, pool.Daily)
+			w:advance(1800 + 1)
+			local mid = Game.tickets(w, ann)
+			for _ = 1, 20 do
+				Tickets.paySnake(ann, 100)
+			end
+			w:expectEqual("the new UTC day pays its own pool", Game.tickets(w, ann) - mid, pool.Daily)
+			for _ = 1, 20 do
+				Tickets.paySnake(ann, 100)
+			end
+			w:expectEqual("and no more that day", Game.tickets(w, ann) - mid, pool.Daily)
+		end
+	)
 
-	scenario(t, "a boosted solo payout is doubled but still capped", { isStudio = true }, function(w)
+	scenario(t, "a boosted solo payout is doubled inside the pool, which still holds", { isStudio = true }, function(w)
 		local _, Config = boot(w)
 		local Tickets = w:require("src/server/TicketService.luau")
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 1000
-		local cap = Config.Payouts.Snake.dailyCap
+		local pool = Config.Payouts.ArcadePool
 		w:expectEqual("5 fruit-tickets boosted is 10", Tickets.paySnake(ann, 5 * Config.Payouts.Snake.fruitPerTicket).tickets, 10)
-		w:expectEqual("the cap still holds", Tickets.paySnake(ann, 100 * Config.Payouts.Snake.fruitPerTicket).tickets, cap - 10)
+		-- Boosted: 200 wanted, 10 at full rate, 95 at half, trimmed to what the pool has left.
+		w:expectEqual("the pool still holds", Tickets.paySnake(ann, 100 * Config.Payouts.Snake.fruitPerTicket).tickets, pool.Daily - 10)
+		w:expectEqual("and nothing more", Tickets.paySnake(ann, 100 * Config.Payouts.Snake.fruitPerTicket).tickets, 0)
 	end)
 
 	scenario(t, "zero, negative and odd scores pay nothing and change nothing", { isStudio = true }, function(w)
@@ -216,7 +293,7 @@ return function(t)
 			w:expectEqual("score " .. score .. " pays nothing", Tickets.paySnackDrop(ann, score).tickets, 0)
 		end
 		w:expectEqual("the balance is unchanged", Game.tickets(w, ann), before)
-		w:expectEqual("the cap record is unchanged", Game.profile(w, ann).snackDrop.earned, 0)
+		w:expectEqual("the pool is unchanged", Game.profile(w, ann).arcadePool.earned, 0)
 		-- A player without a profile is paid nothing, not an error.
 		local ghost = w.instances.new("Player")
 		ghost.UserId = 999
@@ -224,11 +301,12 @@ return function(t)
 		w:expect("and no error", #w.scheduler.errors == 0)
 	end)
 
-	scenario(t, "invalid scores pay nothing and leave the cap record valid", { isStudio = true }, function(w)
+	scenario(t, "invalid scores pay nothing and leave the pool record valid", { isStudio = true }, function(w)
 		local _, Config = boot(w)
 		local Tickets = w:require("src/server/TicketService.luau")
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local before = Game.tickets(w, ann)
+		local pool = Config.Payouts.ArcadePool
 		local invalid = {
 			{ "NaN", 0 / 0 },
 			{ "+inf", math.huge },
@@ -240,13 +318,12 @@ return function(t)
 			{ "nil", nil },
 		}
 		for _, game in SOLO do
-			-- The record is read again after every call: a paying call replaces or edits it, and a
-			-- stale reference would never see that. A new profile has t = 0 (no window started yet).
+			-- The record is read again after every call: a paying call edits it. A new profile has day = 0 (no day started yet).
 			local function untouched(label: string)
-				local rec = Game.profile(w, ann)[game.field]
+				local rec = Game.profile(w, ann).arcadePool
 				w:expectEqual(label .. ": nothing earned", rec.earned, 0)
 				w:expect(label .. ": earned is a number, not NaN", type(rec.earned) == "number" and rec.earned == rec.earned)
-				w:expectEqual(label .. ": the cap window did not start", rec.t, 0)
+				w:expectEqual(label .. ": the pool day did not start", rec.day, 0)
 			end
 			for _, case in invalid do
 				local label = game.method .. " with " .. case[1]
@@ -258,71 +335,116 @@ return function(t)
 			w:expectEqual(game.method .. ": no balance moved", Game.tickets(w, ann), before)
 			w:expect(game.method .. ": no handler errors", #w.scheduler.errors == 0)
 
-			-- Today's behaviour for a huge but finite score is kept: it pays the daily cap, no more,
-			-- unboosted or boosted (the boost doubles a number that is already far above the cap).
-			local cap = Config.Payouts[game.payout][game.cap]
-			w:expectEqual(game.method .. ": a huge finite score pays exactly the cap", Tickets[game.method](ann, 1e300).tickets, cap)
-			local rec = Game.profile(w, ann)[game.field]
-			w:expectEqual(game.method .. ": the record holds the cap", rec.earned, cap)
+			-- A huge but finite score pays the pool, no more, unboosted or boosted (the boost doubles a number that is already
+			-- far above it).
+			w:expectEqual(game.method .. ": a huge finite score pays exactly the pool", Tickets[game.method](ann, 1e300).tickets, pool.Daily)
+			local rec = Game.profile(w, ann).arcadePool
+			w:expectEqual(game.method .. ": the record holds the pool", rec.earned, pool.Daily)
 			w:expect(game.method .. ": the record is a finite number", rec.earned == rec.earned and rec.earned < math.huge)
-			w:expectEqual(game.method .. ": the balance moved by the cap", Game.tickets(w, ann), before + cap)
-			w:advance(Config.SnakeCapWindowSeconds + 1)
+			w:expectEqual(game.method .. ": the balance moved by the pool", Game.tickets(w, ann), before + pool.Daily)
+			w:advance(86401)
 			Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 1000
-			w:expectEqual(game.method .. ": a boosted huge score pays exactly the cap", Tickets[game.method](ann, 1e300).tickets, cap)
-			w:expectEqual(game.method .. ": the boosted record holds the cap", Game.profile(w, ann)[game.field].earned, cap)
-			w:expectEqual(game.method .. ": the balance moved by two caps", Game.tickets(w, ann), before + 2 * cap)
+			w:expectEqual(game.method .. ": a boosted huge score pays exactly the pool", Tickets[game.method](ann, 1e300).tickets, pool.Daily)
+			w:expectEqual(game.method .. ": the boosted record holds the pool", Game.profile(w, ann).arcadePool.earned, pool.Daily)
+			w:expectEqual(game.method .. ": the balance moved by two pools", Game.tickets(w, ann), before + 2 * pool.Daily)
 			Game.profile(w, ann).boostUntil = 0
-			before += 2 * cap
-			-- The next game starts from a fresh window for this one, so wait the window out first.
-			w:advance(Config.SnakeCapWindowSeconds + 1)
+			before += 2 * pool.Daily
+			-- The next game starts from a fresh pool, so wait the UTC day out first and reset the day marker.
+			w:advance(86401)
+			Game.profile(w, ann).arcadePool = { day = 0, earned = 0, games = {} }
 		end
 		w:expect("no handler errors at the end", #w.scheduler.errors == 0)
 	end)
 
-	scenario(t, "damaged cap records in a save are repaired and pay normally", { isStudio = true }, function(w)
+	scenario(t, "a damaged pool record in a save is repaired and pays normally", { isStudio = true }, function(w)
 		boot(w)
 		local Tickets = w:require("src/server/TicketService.luau")
 		local Config = Game.config(w)
-		-- Loaded from the data store: an empty record and one with a text window start.
+		local pool = Config.Payouts.ArcadePool
+		-- Loaded from the data store: an arcadePool with text fields and no games table.
 		w.datastore:seed("PlayerData_studio", "u_1", {
 			schemaVersion = 2,
 			tickets = 5,
-			snake = {},
-			snackDrop = { t = "x", earned = 0 },
+			arcadePool = { day = "x", earned = "lots", games = 5 },
 		})
 		local ann = Game.join(w, "Ann", { userId = 1 })
-		-- Damage set in memory: NaN fields (the store would refuse to save them) and a non-table.
-		local profile = Game.profile(w, ann)
-		profile.basketToss = { t = math.floor(w.scheduler:unixNow()), earned = 0 / 0 }
-		profile.runEscape = { t = 0 / 0, earned = 3 }
-		profile.racePractice = 7
-		local cases = {
-			{ method = "paySnake", unit = 2, field = "snake", payout = "Snake" },
-			{ method = "paySnackDrop", unit = 50, field = "snackDrop", payout = "SnackDrop" },
-			{ method = "payBasketToss", unit = 3, field = "basketToss", payout = "BasketToss" },
-			{ method = "payRunEscape", unit = 6, field = "runEscape", payout = "RunEscape" },
+		local loaded = Game.profile(w, ann).arcadePool
+		w:expect("the saved pool is repaired on load", loaded.earned == 0 and loaded.day == 0 and type(loaded.games) == "table")
+		-- Damage set in memory: NaN fields (the store would refuse to save them), a non-table, a bad games table.
+		local damage = {
+			function()
+				return { day = math.floor(w.scheduler:unixNow() / 86400), earned = 0 / 0, games = {} }
+			end,
+			function()
+				return { day = 0 / 0, earned = 3, games = {} }
+			end,
+			function()
+				return 7
+			end,
+			function()
+				return { day = math.floor(w.scheduler:unixNow() / 86400), earned = 3, games = "no" }
+			end,
 		}
 		local expectedBalance = Game.tickets(w, ann)
-		for _, case in cases do
-			local ok, pay = pcall(Tickets[case.method], ann, 4 * case.unit)
-			w:expect(case.method .. " does not throw on a damaged record", ok)
-			w:expectEqual(case.method .. " pays normally", if ok then pay.tickets else -1, 4)
-			expectedBalance += 4
-			local rec = Game.profile(w, ann)[case.field]
-			w:expectEqual(case.method .. ": the record is repaired", rec.earned, 4)
-			w:expect(case.method .. ": with a numeric window start", type(rec.t) == "number" and rec.t == rec.t and rec.t > 0)
-			-- The repaired record still enforces the cap.
-			local cap = Config.Payouts[case.payout].dailyCap
-			w:expectEqual(case.method .. ": and still stops at the cap", Tickets[case.method](ann, 1000 * case.unit).tickets, cap - 4)
-			expectedBalance += cap - 4
+		for i, make in damage do
+			for _, case in SOLO do
+				Game.profile(w, ann).arcadePool = make()
+				local ok, pay = pcall(Tickets[case.method], ann, 4 * case.unit)
+				w:expect(("damage %d: %s does not throw"):format(i, case.method), ok)
+				w:expectEqual(("damage %d: %s pays normally"):format(i, case.method), if ok then pay.tickets else -1, 4)
+				expectedBalance += 4
+				local rec = Game.profile(w, ann).arcadePool
+				w:expectEqual(("damage %d: %s: the record is repaired"):format(i, case.method), rec.earned, 4)
+				w:expect(("damage %d: %s: with a numeric day"):format(i, case.method), type(rec.day) == "number" and rec.day == rec.day and rec.day > 0)
+				-- The repaired record still holds the pool.
+				w:expectEqual(
+					("damage %d: %s: and still stops at the pool"):format(i, case.method),
+					Tickets[case.method](ann, 1000 * case.unit).tickets,
+					pool.Daily - 4
+				)
+				expectedBalance += pool.Daily - 4
+			end
 		end
+		Game.profile(w, ann).arcadePool = 7
 		local ok, pay = pcall(Tickets.payRacePractice, ann)
 		w:expect("payRacePractice does not throw on a non-table record", ok)
 		w:expectEqual("and pays the practice ticket", if ok then pay.tickets else -1, Config.Payouts.MountainRacers.practice)
 		expectedBalance += Config.Payouts.MountainRacers.practice
-		w:expectEqual("the record is a table again", Game.profile(w, ann).racePractice.earned, Config.Payouts.MountainRacers.practice)
+		w:expectEqual("the record is a table again", Game.profile(w, ann).arcadePool.earned, Config.Payouts.MountainRacers.practice)
 		w:expectEqual("the balance is exactly what was paid", Game.tickets(w, ann), expectedBalance)
 		w:expect("no handler errors", #w.scheduler.errors == 0)
+	end)
+
+	scenario(t, "a profile saved before the pool loads without loss and counts what the old caps paid", { isStudio = true }, function(w)
+		boot(w)
+		local Tickets = w:require("src/server/TicketService.luau")
+		local Config = Game.config(w)
+		local now = math.floor(w.scheduler:unixNow())
+		-- A v2 save from the build before R-0048: per-game cap records and no arcadePool.
+		w.datastore:seed("PlayerData_studio", "u_1", {
+			schemaVersion = 2,
+			tickets = 321,
+			snake = { t = now - 600, earned = 20 }, -- Snake's old cap, spent ten minutes ago
+			basketToss = { t = now - 600, earned = 8 },
+			snackDrop = { t = now - 3 * 86400, earned = 20 }, -- long expired
+		})
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local profile = Game.profile(w, ann)
+		w:expectEqual("no tickets lost", profile.tickets, 321)
+		w:expectEqual("today's pool counts what the old caps paid", profile.arcadePool.earned, 28)
+		w:expectEqual("Snake's share is used up", profile.arcadePool.games.Snake, Config.Payouts.ArcadePool.Share.Snake)
+		w:expectEqual("so Snake pays half rate now (10 fruit-tickets wanted: 5)", Tickets.paySnake(ann, 10 * Config.Payouts.Snake.fruitPerTicket).tickets, 5)
+		w:expectEqual(
+			"Snack Drop's expired cap counts for nothing: full rate",
+			Tickets.paySnackDrop(ann, 10 * Config.Payouts.SnackDrop.pointsPerTicket).tickets,
+			10
+		)
+		w:expect("the old fields are kept for an older server", profile.snake ~= nil and profile.snake.earned == 20)
+		w:expect("no handler errors", #w.scheduler.errors == 0)
+		-- A save without the old fields either (a brand-new key) starts with an empty pool.
+		w.datastore:seed("PlayerData_studio", "u_2", { schemaVersion = 2, tickets = 1 })
+		local bea = Game.join(w, "Bea", { userId = 2 })
+		w:expectEqual("a save with no caps seeds an empty pool", Game.profile(w, bea).arcadePool.earned, 0)
 	end)
 
 	-- Every route that credits tickets ends in DataService.addTickets, so one guard there keeps a NaN
@@ -393,16 +515,19 @@ return function(t)
 		w:expect("no handler errors", #w.scheduler.errors == 0)
 	end)
 
-	scenario(t, "Mountain Racers practice pays its small daily cap", { isStudio = true }, function(w)
+	scenario(t, "Mountain Racers practice pays its small share at full rate, then 1 a finish while the pool has room", { isStudio = true }, function(w)
 		local _, Config = boot(w)
 		local Tickets = w:require("src/server/TicketService.luau")
 		local ann = Game.join(w, "Ann", { userId = 1 })
-		local cfg = Config.Payouts.MountainRacers
-		local total = 0
-		for _ = 1, cfg.practiceDailyCap + 5 do
-			total += Tickets.payRacePractice(ann).tickets
+		local pool = Config.Payouts.ArcadePool
+		local total, halfSeen = 0, false
+		for _ = 1, pool.Share.MountainRacersPractice + 5 do
+			local pay = Tickets.payRacePractice(ann)
+			total += pay.tickets
+			halfSeen = halfSeen or pay.half == true
 		end
-		w:expectEqual("practice stops at the cap", total, cfg.practiceDailyCap)
+		w:expectEqual("a 1-ticket practice finish never tapers below 1", total, pool.Share.MountainRacersPractice + 5)
+		w:expect("a 1-ticket finish past the share is paid in full, so it is not marked half", not halfSeen)
 	end)
 
 	scenario(t, "old-format and expired pair records are dropped when a profile loads", { isStudio = true }, function(w)

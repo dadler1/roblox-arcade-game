@@ -74,7 +74,7 @@ All payouts are in `Config.Payouts`, and each game's tuning is in its own `Confi
 | Snack Drop | 1 | Catch falling snacks in 55 s. Dodge bowling balls and mowers. Golden snacks are worth extra. |
 | Basket Toss | 1 | Aim, hold to charge, release. 2 or 3 point spots, a "fire" streak, and a hoop that sways and wind later in the round. |
 | Run and Escape | 1 | An auto-running side-scroller set at closing time. Jump gaps, blast bots and collect tokens. |
-| Mountain Racers | 1–4 | A downhill race where you only steer. Tickets by finishing place. A solo practice run pays a little, up to a daily cap. |
+| Mountain Racers | 1–4 | A downhill race where you only steer. Tickets by finishing place. A solo practice run pays a little, from the shared daily arcade pool. |
 | Fizz Float | 1 | Original launch-and-float arcade cabinet: 3 launches, about a minute, replayed on the server from a seed. A bank of 3 on the Sports Court west wall north of Door B, with a bank sign and score boards. Decided 2026-11-13, R-0027, not built. It ships with scores and boards only; its ticket payout joins the progression system (R-0048). |
 
 ## Economy rules (decided 2026-10-30: fair-first)
@@ -84,9 +84,9 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **Robux is a convenience, never a requirement.** It speeds up cosmetics only and never affects match outcomes. No pay-to-win.
 - **Board game wins** (decided 2026-11-13, R-0047): a win pays Checkers 10, Mancala 10, Four in a Row 13, Bagel Tennis 9 tickets (was 7, 7, 9, 6; about 45 percent more) so social games are a viable way to earn. Draws, forfeit wins, every daily cap and the versus cap of 60 are unchanged. A board gamer earns 49.5 tickets a day (was 34.5) and a board-only player reaches the versus cap after about 55 minutes (was about 78). Numbers: `docs/reviews/economy-board-payouts.md`.
 - **Anti-farming:**
-  - daily caps on solo games
+  - a shared daily arcade pool of 90 tickets for the solo cabinets (UTC days, 7 x 90 = 630 a week, the old sum of the per-game caps): each game pays full rate for its first 20 tickets of the day (practice 10), then half rate, never 0 while the pool has room; the versus cap of 60 stays a separate daily cap outside the pool (R-0048 P2)
   - diminishing returns against the same opponent within 24 hours (`Config.DiminishingReturns`), counted per game
-  - any boost applies after diminishing returns and inside daily caps, so it never revives a 0 payout or lifts a cap (no boost is sold at launch, see Monetization)
+  - any boost applies after diminishing returns and inside the daily caps and the arcade pool, so it never revives a 0 payout or lifts a cap (no boost is sold at launch, see Monetization)
 - **Aura set bonus** (decided 2026-11-12, R-0043; pack `docs/cards/aura-timing-clash.md`): wearing one Hat, one Back item and one Pet of the same themed set (Common and Rare sets only, no stacking) when a casual aura battle ends adds 25 percent of that battle's base aura, after the repeat factor. It goes to the passive ledger (never taken, never on the hall of fame), is counted on the battle daily cap in exact milli-aura, and is never paid on tournament placings or a forfeit. It changes no result. Because it lands in the passive ledger, that ledger can grow up to 120 aura a day (100 from ticks plus up to 20 bonus); the passive tick record stays at 100, and at the battle cap a set moves about 20 aura from the battle ledger into the passive one (the combined 200 holds).
 - **Robux pricing** (decided 2026-10-30; cards A3a–A3d):
   - one flat rate for every ticket pack, 0.5 R$ per ticket, with no "best value" badges and no decoy tiers
@@ -109,7 +109,7 @@ Full plan, evidence and card list: `docs/arcade-plan.md`.
 - **Launch path:** soft launch early on the current games plus 2-3 quick new ones; expand the Arcade from real retention, session and age data. Ads are scaled only after the soft-launch gates pass.
 - **Public name (Daniel, 2026-11-01): "The Mog Arcade"**, open to suggestions. **Changed 2026-11-03: the game is "The Aura Arcade" and the duel is an aura battle** (player-facing text only, `a4d0155`; ids, remotes, tags, `Config` keys and saved keys keep "mog"/`Aura`, and the Studio place is still called "The Mog Arcade" until Daniel renames it). The new name is not yet checked on Roblox search, the stores or trademarks, and the ad-moderation note below now applies to "aura" instead of "mog"; the history below is kept as written. Before publishing: check it on Roblox search, the app stores and trademarks, and expect an ad-moderation check on "mog" (docs/launch-checklist.md section 3a; the fallback word is "Flex"). "Arcade Cafe" stays the internal place name.
 - **Audience:** 13-15 lead, younger players welcome. The public title and description do not use "Hangout" (that would classify the game as a 16+ social hangout).
-- **Arcade:** laid out like a real arcade (entrance attractors, genre clusters, a main loop, a prize hand-off), with a shared daily arcade ticket cap so more games add variety, not income. Eighteen games over three waves, built on a few shared engines.
+- **Arcade:** laid out like a real arcade (entrance attractors, genre clusters, a main loop, a prize hand-off), with a shared daily arcade pool so more games add variety, not income. Eighteen games over three waves, built on a few shared engines.
 - **"Mog / flex":** "mog" means outplaying a friend in an opt-in skill duel (a cartoon confetti pop, no damage); "Flex" is a score earned by play, and in a tournament it is paid only to players who finish their matches (decided 2026-11-01: walking out of a played match or letting it time out earns none). Cosmetics never add power, and nothing bought with Robux affects a duel. A cosmetic may change how a stop is celebrated, never how it is scored.
 - **Loop (decided 2026-11-01):** a persistent arcade where players play and chill as before, plus a Mog Arena in the middle that runs optional mog tournaments every 10-15 minutes (2-minute sign-up, 4-player brackets filled by NPC regulars, NPC spectators) and casual one-tap challenges, played in a private aura ring far from the venue while others see the player idling (decided 2026-11-03; the arena stage hosts tournaments only, and anyone can watch a tournament but not a private battle). An aura battle is a best-of-3 Timing Clash (R-0043, decided 2026-11-12, replacing rock-paper-scissors): both players stop a sweeping meter as close to the centre as they can; the closer stop wins the round (exact ties replayed, at most 5 rounds). Equipped emotes, hats, back items and pets give the entrance, finishers and crowd reaction; battle moves (R-0046 slice A, decided 2026-11-13, not built) are three equipped moves per player (Entrance, Round, Finisher) performed by their avatar at those fixed beats, with six rarities as a look only that never change a stop, a round or aura; a worn themed set adds a little battle aura inside the caps. The loser is launched by the booth cannon (a cartoon stunt double, no damage). Pitch: "Play arcade games, win style, mog your friends in the arena." See `docs/arcade-plan.md` sections 3c and 3d.
 
@@ -254,7 +254,7 @@ Every game uses public-domain rules or generic mechanics with original names and
 - [ ] Final name for Brick Buddies.
 
 **Decided:**
-- Snake has a daily cap.
+- Snake pays from the shared daily arcade pool.
 - Only Legendary wins are announced server-wide (changed 2026-10-30, card A3b).
 - Spell Volley is now Bagel Tennis.
 - The economy is fair-first.

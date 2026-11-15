@@ -368,7 +368,8 @@ local NOTE_WORDS = 5
 --   "Daily limit reached: 60 tickets a day from matches with other players."  to "Daily limit reached"
 --   "No tickets: you've played this opponent a lot today."                    to "No tickets: same opponent today"
 --   "Reduced to 50%: you've played this opponent a lot today."                to "Reduced to 50%: same opponent today"
---   "Daily Snake limit reached (20 tickets a day)."                           to "Daily Snake limit reached"
+--   "Half rate for Snake today."                                              to "Half rate today"
+--   "Today's play tickets are done."                                          stays (5 words)
 -- Anything else keeps its first 5 words (with an ellipsis when cut). nil and "" give nil.
 function GameCopy.shortNote(note: string?): string?
 	if type(note) ~= "string" or note == "" then
@@ -384,9 +385,8 @@ function GameCopy.shortNote(note: string?): string?
 	if percent then
 		return ("Reduced to %s%%: same opponent today"):format(percent)
 	end
-	local game = note:match("^Daily (.+) limit reached %(%d+ tickets a day%)%.$")
-	if game then
-		return ("Daily %s limit reached"):format(game)
+	if note:match("^Half rate for .+ today%.$") then
+		return "Half rate today"
 	end
 	local tokens = {}
 	for token in note:gmatch("%S+") do

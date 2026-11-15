@@ -13,6 +13,7 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
+local PayoutRules = require(script.Parent.PayoutRules)
 
 local ProfileSchema = {}
 
@@ -25,11 +26,14 @@ export type Profile = {
 	equipped: { [string]: string },
 	boostUntil: number,
 	pairs: { [string]: { t: number, n: number } },
+	-- The per-game daily caps of before R-0048 P2. No longer written: arcadePool replaced them. Kept so an old save is read
+	-- (the pool is seeded from them) and an older server running at the same time still finds its fields.
 	snake: { t: number, earned: number },
 	snackDrop: { t: number, earned: number },
 	basketToss: { t: number, earned: number },
 	runEscape: { t: number, earned: number },
 	racePractice: { t: number, earned: number },
+	arcadePool: { day: number, earned: number, games: { [string]: number } }, -- the shared solo-cabinet pool (PayoutRules.takePooled): UTC day, tickets earned that day, full-rate tickets used per game
 	bests: { [string]: number }, -- personal best score per cabinet game (X1)
 	versus: { t: number, earned: number }, -- tickets earned from matches with other players in the current daily window
 	receipts: { string },
@@ -69,6 +73,7 @@ function ProfileSchema.new(): Profile
 		basketToss = { t = 0, earned = 0 },
 		runEscape = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
+		arcadePool = PayoutRules.newPool(),
 		bests = {},
 		versus = { t = 0, earned = 0 },
 		receipts = {},
@@ -190,6 +195,13 @@ function ProfileSchema.reconcile(data: any): Profile
 		if (p :: any)[k] ~= nil and type(v) == type((p :: any)[k]) then
 			(p :: any)[k] = v
 		end
+	end
+	-- The arcade pool replaced the per-game caps: a save without one is from before it, so today's pool starts from what the
+	-- old caps had paid in the last 24 hours (no second set of caps on the day of the update). A damaged pool starts empty.
+	if type(data.arcadePool) == "table" then
+		p.arcadePool = PayoutRules.cleanPool(p.arcadePool)
+	else
+		p.arcadePool = PayoutRules.seedPool(p, os.time())
 	end
 	-- An older build may have spent tickets without knowing which were bought.
 	p.paidTickets = math.clamp(p.paidTickets, 0, math.max(0, p.tickets))

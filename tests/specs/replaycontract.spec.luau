@@ -23,6 +23,8 @@ type Entry = {
 	hashes: { [string]: string }, -- path or "Config.<key>" or "Config.Payouts.<game>" -> sha256
 }
 
+-- Refreshed for R-0048 P2 (progression without a wall): the per-game dailyCap / practiceDailyCap keys left each Config.Payouts row for
+-- Config.Payouts.ArcadePool (the shared daily pool); the score and payout rates are unchanged.
 -- To refresh after an approved X-card: run `lune run tests/run replaycontract`; each failing check prints the new value.
 local CONTRACT: { [string]: Entry } = {
 	Snake = {
@@ -44,7 +46,7 @@ local CONTRACT: { [string]: Entry } = {
 			"local newSim = Sim.new(data.seed)",
 		},
 		hashes = {
-			["Config.Payouts.Snake"] = "a823d5cf3ae670f51b872fdd23aeddaf418cae75548f8cbd8e553eb2e8174c3b",
+			["Config.Payouts.Snake"] = "49c2963dbc02f4644784783cfddc555ba588dcd2c692774869b821caf6db1f21",
 			["Config.Snake"] = "eded29135057222fda87d58b422da8b79866afd5d31b8e0347d52d230681f822",
 			["src/server/Games/Snake.luau"] = "11fe976122cf073f654dc160b9aca09706e3ee852aa040339fc6a3259fbfb544",
 			["src/shared/Sim/Snake.luau"] = "7cadbccd7dc33b74a29d8862a27eca1ca7c7e55caba97ad3ebb91af80207ffeb",
@@ -67,7 +69,7 @@ local CONTRACT: { [string]: Entry } = {
 			"local sched = Sim.schedule(data.seed)",
 		},
 		hashes = {
-			["Config.Payouts.SnackDrop"] = "f6c0aeb7083fa4b72368a41847fcc55a3369e6debb068f067f68db89cfb33a5e",
+			["Config.Payouts.SnackDrop"] = "f9d97abfc27d10719c612211164106d8ff8ff918036e4e119a641ebdeb1c85a0",
 			["Config.SnackDrop"] = "e439ae9ec439fe61bddf80822255211dc7ef15856e357780c45c2a6f4dc449cd",
 			["src/server/Games/SnackDrop.luau"] = "9844fed1ba3135f6afc33c9fbd55386af03238221e3aa40dcf9cd45de30b734e",
 			["src/shared/Sim/SnackDrop.luau"] = "a476ae12c69874d9af4af2893cddcd67b843803521c4740e39ce23e729bda364",
@@ -87,7 +89,7 @@ local CONTRACT: { [string]: Entry } = {
 		},
 		hashes = {
 			["Config.BasketToss"] = "e5df7e93098b4f89b90b036bcdc3eb893d77c58d47648c03a56a305f4a28a2cd",
-			["Config.Payouts.BasketToss"] = "642cc62dadb8a0efe130c6f226121851c33bea882dce6afc7eb742aeab4ddc16",
+			["Config.Payouts.BasketToss"] = "948ca1287d555cd9fae7fddc791efbcb6b0c32dac47056e3df168578a721bf31",
 			["src/server/Games/BasketToss.luau"] = "e3b963f175c27426c9af8f80f1e87b32f3d6cf1de988512844ea765f8a534c6c",
 			["src/shared/Sim/BasketToss.luau"] = "96dcf91b8ed2b903d133a032a4616a2b9bd73cdf785c805ff0bd33699e16ade1",
 		},
@@ -111,7 +113,7 @@ local CONTRACT: { [string]: Entry } = {
 			"state = Sim.new(level)",
 		},
 		hashes = {
-			["Config.Payouts.RunEscape"] = "c650fa8fc47ef20349e3fe8f7f0780d8b2909098d3efdcc50e0930418c0adc5e",
+			["Config.Payouts.RunEscape"] = "34579239d6a8f518fdd88a535a2ec844c4e4e38466ab4865f3c8f6dbfd79ff3d",
 			["Config.RunEscape"] = "a862caaff45661345dd3a8b46b1a4b87e259185688ea143d6e3565739a043d92",
 			["src/server/Games/RunEscape.luau"] = "17dd34254aa78cb661548886d1857e6b73dcaf404bd05de57a2e9d7c927d2b0b",
 			["src/shared/Sim/RunEscape.luau"] = "586608004d01d4122f572890e2ae26f2ef9f0cf855443259b0a9f598f263b19d",
@@ -138,7 +140,7 @@ local CONTRACT: { [string]: Entry } = {
 		},
 		hashes = {
 			["Config.MountainRacers"] = "d7dc223372109424306bdaf240f4a70e2a3d96fd0669ec95d62244d572de1662",
-			["Config.Payouts.MountainRacers"] = "ae8bc4802790885ead384aefbcb6dfb3763bd93e42b04a9412ba4de84b9af07f",
+			["Config.Payouts.MountainRacers"] = "6025011dd691110903da6332511bfb79422435a6ea9fe7c9d4b4f0549485230c",
 			["src/server/Games/MountainRacers.luau"] = "d2602e8f22ca209dbb37ff6328afeda62e66b5534de6a196cb915a8ad68f4b41",
 			["src/shared/Sim/Racer.luau"] = "49310f7fd66383f57979d54bd91f754513a09bdb85901feed2aff89e7d1738f2",
 			["src/shared/Sim/RacerTrack.luau"] = "69975c5704cdf1e3d2440183752e8bcbbdf6ac876999b91702790917f4f10f3d",

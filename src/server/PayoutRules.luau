@@ -7,6 +7,12 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local PayoutRules = {}
 
 export type PairRecord = { t: number, n: number }
+export type Pool = { day: number, earned: number, games: { [string]: number } }
+export type PoolTake = { amount: number, taperLost: number, poolLost: number, half: boolean, done: boolean }
+
+local function isFinite(value: any): boolean
+	return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
 
 -- Key for one opponent in one game, e.g. "Checkers:12345".
 function PayoutRules.pairKey(gameType: string, opponentUserId: number): string
@@ -50,10 +56,6 @@ function PayoutRules.amount(base: number, multiplier: number, boostActive: boole
 	return math.floor(value)
 end
 
-local function isFinite(value: any): boolean
-	return type(value) == "number" and math.abs(value) < math.huge
-end
-
 -- Takes up to `wanted` tickets from a daily budget of `cap`, tracked in
 -- `rec` ({ t = window start, earned }). The window starts at the first
 -- payout and renews after a day. Returns the tickets granted.
@@ -66,6 +68,116 @@ function PayoutRules.takeCapped(rec: { t: number, earned: number }, now: number,
 	local amount = math.max(0, math.min(wanted, cap - rec.earned))
 	rec.earned += amount
 	return amount
+end
+
+-- The shared arcade pool (Config.Payouts.ArcadePool, R-0048 P2) -----------------------------------------------------------
+
+local SECONDS_PER_DAY = 24 * 60 * 60
+
+-- The UTC day number of a Unix time. The pool renews when this changes.
+function PayoutRules.utcDay(now: number): number
+	return math.floor(now / SECONDS_PER_DAY)
+end
+
+-- Saved legacy cap record (profile field) to the pool's game key. Only the migration reads these.
+PayoutRules.LegacyCapFields = {
+	snake = "Snake",
+	snackDrop = "SnackDrop",
+	basketToss = "BasketToss",
+	runEscape = "RunEscape",
+	racePractice = "MountainRacersPractice",
+}
+
+function PayoutRules.newPool(): Pool
+	return { day = 0, earned = 0, games = {} }
+end
+
+-- A pool record that is safe to use: whole numbers, earned inside [0, Daily], only known games, each inside its share.
+-- Anything damaged becomes empty. A day number is kept as saved (takePooled renews it when it is not today).
+function PayoutRules.cleanPool(rec: any, cfg: any?): Pool
+	local pool = cfg or Config.Payouts.ArcadePool
+	if type(rec) ~= "table" then
+		return PayoutRules.newPool()
+	end
+	local out = PayoutRules.newPool()
+	out.day = if isFinite(rec.day) and rec.day >= 0 then math.floor(rec.day) else 0
+	out.earned = if isFinite(rec.earned) then math.clamp(math.floor(rec.earned), 0, pool.Daily) else 0
+	if type(rec.games) == "table" then
+		for game, share in pool.Share do
+			local used = rec.games[game]
+			if isFinite(used) and used > 0 then
+				out.games[game] = math.min(math.floor(used), share)
+			end
+		end
+	end
+	return out
+end
+
+-- Today's pool for a profile saved before the pool existed: whatever the old per-game cap windows had paid inside the last
+-- 24 hours is counted as paid today, so the day of the update is not a second set of caps. `profile` holds the legacy records
+-- (snake, snackDrop, basketToss, runEscape, racePractice: { t, earned }).
+function PayoutRules.seedPool(profile: any, now: number, cfg: any?): Pool
+	local pool = cfg or Config.Payouts.ArcadePool
+	local out = PayoutRules.newPool()
+	out.day = PayoutRules.utcDay(now)
+	local total = 0
+	for field, game in PayoutRules.LegacyCapFields do
+		local rec = profile[field]
+		if type(rec) == "table" and isFinite(rec.t) and isFinite(rec.earned) and rec.earned > 0 and now - rec.t < Config.SnakeCapWindowSeconds then
+			local used = math.min(math.floor(rec.earned), pool.Share[game] or 0)
+			out.games[game] = used
+			total += math.floor(rec.earned)
+		end
+	end
+	out.earned = math.min(total, pool.Daily)
+	return out
+end
+
+-- Takes the pay for one finished solo run from the pool and returns what to pay. `wanted` is the run's full-rate pay after
+-- the boost. The game pays full rate until its day's share is used, then TaperRate of the rest (rounded down, at least 1 for a
+-- paying run); the pool's Daily is the ceiling for the UTC day, so a player never earns more than 7 x Daily in a week.
+-- `rec` is changed in place. A damaged record starts a fresh day.
+function PayoutRules.takePooled(rec: any, now: number, game: string, wanted: number, cfg: any?): PoolTake
+	local pool = cfg or Config.Payouts.ArcadePool
+	local share = pool.Share[game]
+	assert(type(share) == "number", "no arcade share for " .. tostring(game))
+	local today = PayoutRules.utcDay(now)
+	if rec.day ~= today or not isFinite(rec.earned) or type(rec.games) ~= "table" then
+		rec.day, rec.earned, rec.games = today, 0, {}
+	end
+	rec.earned = math.clamp(math.floor(rec.earned), 0, pool.Daily)
+	local used = rec.games[game]
+	used = if isFinite(used) and used > 0 then math.min(math.floor(used), share) else 0
+	wanted = if isFinite(wanted) and wanted > 0 then math.floor(wanted) else 0
+
+	local fullPart = math.min(wanted, share - used)
+	local rest = wanted - fullPart
+	local taperPaid = if rest > 0 then math.max(1, math.floor(rest * math.clamp(pool.TaperRate, 0, 1))) else 0
+	local desired = fullPart + taperPaid
+	local room = pool.Daily - rec.earned
+	local amount = math.min(desired, room)
+
+	rec.earned += amount
+	rec.games[game] = used + math.min(fullPart, amount)
+	return {
+		amount = amount,
+		taperLost = wanted - desired,
+		poolLost = desired - amount,
+		half = desired < wanted and amount > fullPart, -- the taper held something back and some of the pay was at the half rate
+		done = rec.earned >= pool.Daily,
+	}
+end
+
+-- What a client needs to draw the pool: tickets earned today, the daily total and the day it is for. The client treats a
+-- day that is not its today as empty, so a bar left over from yesterday is never shown full.
+function PayoutRules.poolView(rec: any, now: number): { day: number, earned: number, daily: number, games: { [string]: number } }
+	local clean = PayoutRules.cleanPool(rec)
+	local today = PayoutRules.utcDay(now)
+	if clean.day ~= today then
+		clean = PayoutRules.newPool()
+		clean.day = today
+	end
+	return { day = clean.day, earned = clean.earned, daily = Config.Payouts.ArcadePool.Daily, games = clean.games }
 end
 
 -- Drops expired records and any saved in the old shared format (a bare

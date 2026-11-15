@@ -151,6 +151,7 @@ function DataService.push(player: Player)
 		auraBest = p.auraBest,
 		auraRest = AuraRules.remaining(p.auraPassiveToday, os.time(), Config.Aura.Passive.DailyCap * Config.Aura.Passive.StoreScale) <= 0,
 		mogSlots = p.mogSlots,
+		pool = PayoutRules.poolView(p.arcadePool, os.time()), -- today's shared arcade pool (HUD bar, Earned today card)
 		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena" or nil
 	})
 end

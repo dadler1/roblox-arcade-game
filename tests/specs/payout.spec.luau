@@ -100,8 +100,162 @@ return function(t)
 		local perTicket = Config.Payouts[game][field]
 		t.check(game .. "." .. field .. " is a positive, finite number", type(perTicket) == "number" and perTicket > 0 and perTicket < math.huge)
 	end
-	for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape" } do
-		local cap = Config.Payouts[game].dailyCap
-		t.check(game .. " dailyCap is a positive, finite number", type(cap) == "number" and cap > 0 and cap < math.huge)
+	-- The shared arcade pool (R-0048 P2): full rate to a game's share, then half rate, never 0 while the pool has room.
+	do
+		local pool = Config.Payouts.ArcadePool
+		local D = PayoutRules.utcDay(now)
+		local base = D * 86400
+		local function fresh()
+			local rec = PayoutRules.newPool()
+			rec.day = D -- today's, so what a test sets is not cleared as an old day
+			return rec
+		end
+		t.equal("a UTC day is a whole number of days", PayoutRules.utcDay(86400 * 5 + 3), 5)
+		t.equal("the last second of a UTC day belongs to it", PayoutRules.utcDay(86400 * 5 - 1), 4)
+		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice", "FizzFloat" } do
+			local share = pool.Share[game]
+			t.check(game .. " has a positive, finite share", type(share) == "number" and share > 0 and share < math.huge)
+		end
+		do
+			local rec = fresh()
+			local r = PayoutRules.takePooled(rec, base + 10, "Snake", 12)
+			t.equal("inside the share a run pays in full", r.amount, 12)
+			t.check("and is not marked half or done", not r.half and not r.done and r.taperLost == 0 and r.poolLost == 0)
+			local r2 = PayoutRules.takePooled(rec, base + 20, "Snake", 8)
+			t.equal("up to the share is still full rate", r2.amount, 8)
+			t.equal("the game has used its whole share", rec.games.Snake, pool.Share.Snake)
+			local r3 = PayoutRules.takePooled(rec, base + 30, "Snake", 10)
+			t.equal("past the share a run pays half", r3.amount, 5)
+			t.check("marked half, with what the taper held back", r3.half and r3.taperLost == 5 and not r3.done)
+			t.equal("full-rate use stops at the share", rec.games.Snake, pool.Share.Snake)
+			t.equal("the pool counts what was paid", rec.earned, 25)
+		end
+		do
+			local rec = fresh()
+			rec.games.Snake = 18
+			local r = PayoutRules.takePooled(rec, base, "Snake", 5)
+			t.equal("a run that straddles the share splits: 2 at full, 3 at half (1)", r.amount, 3)
+			t.check("and counts as half", r.half)
+		end
+		do
+			-- Never 0 while the pool has room, even for one ticket past the share.
+			local rec = fresh()
+			rec.games.BasketToss = pool.Share.BasketToss
+			t.equal("one ticket past the share still pays 1", PayoutRules.takePooled(rec, base, "BasketToss", 1).amount, 1)
+			t.equal("three past the share pay 1 (half rounded down)", PayoutRules.takePooled(rec, base, "BasketToss", 3).amount, 1)
+			t.equal("four past the share pay 2", PayoutRules.takePooled(rec, base, "BasketToss", 4).amount, 2)
+			t.equal("a run that wanted nothing pays nothing", PayoutRules.takePooled(rec, base, "BasketToss", 0).amount, 0)
+			local practice = fresh()
+			practice.games.MountainRacersPractice = pool.Share.MountainRacersPractice
+			t.equal("a 1-ticket practice run never tapers below 1", PayoutRules.takePooled(practice, base, "MountainRacersPractice", 1).amount, 1)
+		end
+		do
+			-- The pool is the ceiling for the day, whatever mix of games.
+			local rec = fresh()
+			local total, plays = 0, 0
+			for i = 1, 500 do
+				local game = ({ "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice" })[i % 5 + 1]
+				total += PayoutRules.takePooled(rec, base + i, game, 6).amount
+				plays += 1
+			end
+			t.equal("500 plays pay exactly the pool", total, pool.Daily)
+			t.equal("and the record agrees", rec.earned, pool.Daily)
+			local over = PayoutRules.takePooled(rec, base + 999, "Snake", 9)
+			t.equal("a spent pool pays nothing", over.amount, 0)
+			t.check("and says so", over.done and over.poolLost > 0)
+			local last = fresh()
+			last.earned = pool.Daily - 1
+			local trimmed = PayoutRules.takePooled(last, base, "Snake", 6)
+			t.equal("the last ticket of the pool is paid", trimmed.amount, 1)
+			t.check("the take that spends the pool is marked done", trimmed.done and trimmed.poolLost == 5)
+		end
+		do
+			-- UTC days: a new day is a new pool, a minute before midnight is still the old one.
+			local rec = fresh()
+			for i = 1, 40 do
+				PayoutRules.takePooled(rec, base + 86399 - i, "Snake", 9)
+			end
+			t.equal("late on a UTC day the pool is spent", rec.earned, pool.Daily)
+			t.equal("the last second of the day pays nothing", PayoutRules.takePooled(rec, base + 86399, "Snake", 9).amount, 0)
+			local r = PayoutRules.takePooled(rec, base + 86400, "Snake", 9)
+			t.equal("the first second of the next UTC day pays in full again", r.amount, 9)
+			t.equal("the new day's record starts over", rec.day, D + 1)
+			t.equal("and its shares start over", rec.games.Snake, 9)
+			-- Going back to an earlier day (a clock step) never stacks a second pool onto the later one.
+			local back = PayoutRules.takePooled(rec, base, "Snake", 9)
+			t.check("an earlier day is a fresh pool, not extra room (it replaces the record)", back.amount == 9 and rec.day == D)
+		end
+		do
+			-- Damaged records start a fresh day and never throw.
+			for label, broken in
+				{
+					["an empty table"] = {},
+					["a text day"] = { day = "x", earned = 3, games = {} },
+					["NaN earned"] = { day = D, earned = 0 / 0, games = {} },
+					["infinite earned"] = { day = D, earned = math.huge, games = {} },
+					["no games table"] = { day = D, earned = 3 },
+				}
+			do
+				local rec: any = broken
+				local ok, r = pcall(PayoutRules.takePooled, rec, base, "Snake", 5)
+				t.check(label .. " does not throw", ok)
+				t.equal(label .. " pays normally", if ok then r.amount else -1, 5)
+				t.check(label .. " is repaired", rec.day == D and rec.earned == 5 and type(rec.games) == "table")
+			end
+			local huge = fresh()
+			huge.day = D
+			huge.earned = 5
+			huge.games = { Snake = 1e300, SnackDrop = -4, BasketToss = 0 / 0 }
+			t.equal("an absurd saved share is capped to the share", PayoutRules.takePooled(huge, base, "Snake", 6).amount, 3)
+			t.equal("a negative share counts as unused", PayoutRules.takePooled(huge, base, "SnackDrop", 6).amount, 6)
+			t.equal("a NaN share counts as unused", PayoutRules.takePooled(huge, base, "BasketToss", 6).amount, 6)
+			t.equal(
+				"a NaN or negative wanted pays nothing",
+				PayoutRules.takePooled(fresh(), base, "Snake", 0 / 0).amount + PayoutRules.takePooled(fresh(), base, "Snake", -5).amount,
+				0
+			)
+			t.check("an unknown game is an error, never a free pass", not pcall(PayoutRules.takePooled, fresh(), base, "NoSuchGame", 5))
+		end
+		-- The saved shape: cleanPool keeps known games inside their shares and the pool inside Daily.
+		do
+			local clean = PayoutRules.cleanPool({ day = D, earned = 500, games = { Snake = 99, Bogus = 5, SnackDrop = -3, BasketToss = 2.9 } })
+			t.equal("earned is held inside the pool", clean.earned, pool.Daily)
+			t.equal("a share is held inside the share", clean.games.Snake, pool.Share.Snake)
+			t.check("an unknown game is dropped", clean.games.Bogus == nil)
+			t.check("a negative share is dropped", clean.games.SnackDrop == nil)
+			t.equal("a share is whole", clean.games.BasketToss, 2)
+			t.equal("not a table starts empty", PayoutRules.cleanPool("x").earned, 0)
+			t.equal("a negative day starts at 0", PayoutRules.cleanPool({ day = -4, earned = 1 }).day, 0)
+		end
+		-- A profile saved before the pool: the old caps' last 24 hours count as paid today.
+		do
+			local old = {
+				snake = { t = now - 3600, earned = 20 },
+				snackDrop = { t = now - DAY - 1, earned = 20 }, -- expired
+				basketToss = { t = now - 60, earned = 7 },
+				runEscape = { t = 0, earned = 0 },
+				racePractice = { t = "x", earned = 4 }, -- damaged
+			}
+			local seeded = PayoutRules.seedPool(old, now)
+			t.equal("the seeded pool is for today", seeded.day, D)
+			t.equal("an old cap paid in the window counts", seeded.games.Snake, 20)
+			t.equal("a partial old cap counts as used", seeded.games.BasketToss, 7)
+			t.check("an expired or damaged old record counts for nothing", seeded.games.SnackDrop == nil and seeded.games.MountainRacersPractice == nil)
+			t.equal("the seeded pool total is what was paid", seeded.earned, 27)
+			local full = PayoutRules.seedPool({
+				snake = { t = now, earned = 20 },
+				snackDrop = { t = now, earned = 20 },
+				basketToss = { t = now, earned = 20 },
+				runEscape = { t = now, earned = 20 },
+				racePractice = { t = now, earned = 10 },
+			}, now)
+			t.equal("every old cap spent seeds a spent pool (90)", full.earned, pool.Daily)
+			t.equal("no old records seed an empty pool", PayoutRules.seedPool({}, now).earned, 0)
+		end
+		do
+			local view = PayoutRules.poolView({ day = D, earned = 40, games = { Snake = 20 } }, now)
+			t.check("the view shows today's earned and the daily total", view.earned == 40 and view.daily == pool.Daily and view.day == D)
+			t.equal("yesterday's pool is shown empty today", PayoutRules.poolView({ day = D - 1, earned = 90, games = {} }, now).earned, 0)
+		end
 	end
 end

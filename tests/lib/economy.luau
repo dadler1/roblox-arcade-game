@@ -8,7 +8,7 @@
 -- Config.DailyGift. Economy.catalogPace turns daily income into
 -- the day each share of the cosmetic catalog is reached.
 --
--- Payout rules come from the game code. How long a match takes and how
+-- Solo cabinets draw from the shared arcade pool (PayoutRules.takePooled, R-0048 P2). Payout rules come from the game code. How long a match takes and how
 -- well a typical player scores are estimates (ASSUMPTIONS below); change them
 -- when analytics give real numbers.
 
@@ -135,6 +135,12 @@ Economy.PROFILES = {
 		minutesPerDay = 120,
 		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
 	},
+	-- A script that plays the solo cabinets round the clock (R-0048 P2): the pool must hold it to 90 a UTC day, 630 a week.
+	scriptedFarm = {
+		label = "Scripted farm, solo cabinets, 24 hours a day",
+		minutesPerDay = 24 * 60,
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+	},
 	-- With the quest board and the provisional daily gift, playing every day.
 	casualQuests = {
 		label = "Casual, 20 min a day, with quests and the daily gift",
@@ -175,21 +181,9 @@ Economy.PROFILES = {
 	},
 }
 
--- Daily cap fields, matching TicketService.
-local function capFor(Config: any, game: string): number?
-	local P = Config.Payouts
-	if game == "Snake" then
-		return P.Snake.dailyCap
-	elseif game == "SnackDrop" then
-		return P.SnackDrop.dailyCap
-	elseif game == "BasketToss" then
-		return P.BasketToss.dailyCap
-	elseif game == "RunEscape" then
-		return P.RunEscape.dailyCap
-	elseif game == "MountainRacersPractice" then
-		return P.MountainRacers.practiceDailyCap
-	end
-	return nil
+-- The solo games that draw from the shared arcade pool (Config.Payouts.ArcadePool.Share), as TicketService.payPooled.
+local function inPool(Config: any, game: string): boolean
+	return Config.Payouts.ArcadePool.Share[game] ~= nil
 end
 
 -- One Run and Escape run for an average player: seconds it lasts at the
@@ -278,7 +272,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 		local dayTickets, dayQuests, dayGift = 0, 0, 0
 		local dayMinutes, questsDone, giftDone = 0, false, false
 		local week = (day - 1) // 7 + 1
-		local capped: { [string]: number } = {}
+		local pool = PayoutRules.newPool() -- today's shared arcade pool (a UTC day: each simulated day starts at midnight)
 		local pairCounts: { [string]: number } = {}
 		local minutesLeft = profile.minutesPerDay
 		while true do
@@ -306,11 +300,9 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 				amount = PayoutRules.takeCapped(versus, now, amount, Config.Payouts.VersusDailyCap or math.huge)
 			else
 				local wanted = math.floor(base * (if profile.boost then Config.BoostMultiplier else 1))
-				local cap = capFor(Config, game)
-				if cap then
-					local earned = capped[game] or 0
-					wanted = math.min(wanted, math.max(0, cap - earned))
-					capped[game] = earned + wanted
+				if inPool(Config, game) then
+					local now = (day - 1) * 24 * 60 * 60 + (profile.minutesPerDay - minutesLeft) * 60
+					wanted = PayoutRules.takePooled(pool, now, game, wanted).amount
 				end
 				amount = wanted
 			end
@@ -440,13 +432,9 @@ function Economy.catalogPace(Config: any, opts: any)
 	return reached
 end
 
--- The most a solo player can earn in a day from capped games.
+-- The most a solo player can earn in a day from the cabinets: the shared pool's Daily.
 function Economy.soloDailyCapTotal(Config: any): number
-	local sum = 0
-	for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice" } do
-		sum += capFor(Config, game) or 0
-	end
-	return sum
+	return Config.Payouts.ArcadePool.Daily
 end
 
 -- What two colluding accounts can take from 2-player board games in a day,

@@ -1,7 +1,7 @@
 --!nonstrict
 -- Turns a game's base payout into the tickets a player actually receives:
 -- diminishing returns against the same opponent, then the 2x boost, then
--- rounding down. Snake has its own daily cap instead.
+-- rounding down. The solo cabinets draw from the shared daily arcade pool instead.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Analytics = require(script.Parent.Analytics)
@@ -11,7 +11,7 @@ local PayoutRules = require(script.Parent.PayoutRules)
 
 local TicketService = {}
 
-export type Payout = { tickets: number, note: string? }
+export type Payout = { tickets: number, note: string?, half: boolean?, done: boolean? } -- half: some of it paid at the half rate; done: today's pool is now spent
 
 local function boostActive(player: Player): boolean
 	local p = DataService.get(player)
@@ -80,9 +80,10 @@ local function unitsOf(score: any, perTicket: number): number
 	return score // perTicket
 end
 
--- Single-player games pay up to a daily cap, tracked per game in the
--- profile field `capField`. The cap window starts at the first payout.
-local function payCapped(player: Player, base: number, capField: string, dailyCap: number, gameName: string, gameKey: string): Payout
+-- Single-player games draw from one shared daily pool (Config.Payouts.ArcadePool, R-0048 P2): each game pays full rate for
+-- its first `Share` tickets of the UTC day, then half rate, never 0 while the pool has room; the pool's Daily is the ceiling.
+-- The server decides everything here; the client only sees the Payout and the pool view in the Profile push.
+local function payPooled(player: Player, base: number, gameName: string, gameKey: string): Payout
 	if base <= 0 then
 		return { tickets = 0 }
 	end
@@ -90,49 +91,55 @@ local function payCapped(player: Player, base: number, capField: string, dailyCa
 	if not p then
 		return { tickets = 0 }
 	end
-	-- takeCapped starts a fresh window for a record that is expired or damaged
-	-- (missing or non-numeric fields), so a bad save cannot throw here.
-	local rec = p[capField]
+	-- takePooled starts a fresh day for a record that is damaged or not today's, so a bad save cannot throw here.
+	local rec = p.arcadePool
 	if type(rec) ~= "table" then
-		rec = { t = 0, earned = 0 }
-		p[capField] = rec
+		rec = PayoutRules.newPool()
+		p.arcadePool = rec
 	end
 	local wanted = math.floor(boosted(player, base))
-	local amount = PayoutRules.takeCapped(rec, os.time(), wanted, dailyCap)
-	if amount > 0 then
-		DataService.addTickets(player, amount, AnalyticsEvents.play(gameKey))
+	local take = PayoutRules.takePooled(rec, os.time(), gameKey, wanted)
+	if take.amount > 0 then
+		DataService.addTickets(player, take.amount, AnalyticsEvents.play(gameKey))
+	end
+	if take.taperLost > 0 then
+		Analytics.custom(player, "PayoutLimited", take.taperLost, gameKey, "taper", Analytics.bucket(player))
+	end
+	if take.poolLost > 0 then
+		Analytics.custom(player, "PayoutLimited", take.poolLost, gameKey, "pool", Analytics.bucket(player))
 	end
 	local note = nil
-	if amount < wanted then
-		Analytics.custom(player, "PayoutLimited", wanted - amount, gameKey, "dailyCap", Analytics.bucket(player))
-		note = ("Daily %s limit reached (%d tickets a day)."):format(gameName, dailyCap)
+	if take.done then
+		note = "Today's play tickets are done."
+	elseif take.half then
+		note = ("Half rate for %s today."):format(gameName)
 	end
-	return { tickets = amount, note = note }
+	return { tickets = take.amount, note = note, half = take.half, done = take.done }
 end
 
 function TicketService.paySnake(player: Player, fruit: number): Payout
 	local cfg = Config.Payouts.Snake
-	return payCapped(player, unitsOf(fruit, cfg.fruitPerTicket), "snake", cfg.dailyCap, "Snake", "Snake")
+	return payPooled(player, unitsOf(fruit, cfg.fruitPerTicket), "Snake", "Snake")
 end
 
 function TicketService.paySnackDrop(player: Player, score: number): Payout
 	local cfg = Config.Payouts.SnackDrop
-	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "snackDrop", cfg.dailyCap, "Snack Drop", "SnackDrop")
+	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Snack Drop", "SnackDrop")
 end
 
 function TicketService.payRacePractice(player: Player): Payout
 	local cfg = Config.Payouts.MountainRacers
-	return payCapped(player, cfg.practice, "racePractice", cfg.practiceDailyCap, "Mountain Racers practice", "MountainRacersPractice")
+	return payPooled(player, cfg.practice, "Mountain Racers practice", "MountainRacersPractice")
 end
 
 function TicketService.payRunEscape(player: Player, score: number): Payout
 	local cfg = Config.Payouts.RunEscape
-	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "runEscape", cfg.dailyCap, "Run and Escape", "RunEscape")
+	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Run and Escape", "RunEscape")
 end
 
 function TicketService.payBasketToss(player: Player, score: number): Payout
 	local cfg = Config.Payouts.BasketToss
-	return payCapped(player, unitsOf(score, cfg.pointsPerTicket), "basketToss", cfg.dailyCap, "Basket Toss", "BasketToss")
+	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Basket Toss", "BasketToss")
 end
 
 return TicketService

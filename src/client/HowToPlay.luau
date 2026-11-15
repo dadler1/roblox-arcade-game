@@ -5,6 +5,7 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local P = Config.Payouts
+local POOL = P.ArcadePool
 
 local function boardPay(gameType: string): string
 	local pay = (P :: any)[gameType]
@@ -94,7 +95,7 @@ local guides: { Guide } = {
 		},
 		win = "There's no winning, just a high score. The game ends if you hit a wall or your own tail.",
 		controls = "Arrow keys or WASD. On touch screens, swipe.",
-		tickets = ("1 ticket per %d fruit, up to %d tickets a day."):format(P.Snake.fruitPerTicket, P.Snake.dailyCap),
+		tickets = ("1 ticket per %d fruit. Full rate for the first %d tickets a day, then half."):format(P.Snake.fruitPerTicket, POOL.Share.Snake),
 	},
 	{
 		gameType = "SpellVolley",
@@ -144,7 +145,7 @@ local guides: { Guide } = {
 		},
 		win = "Score as many points as you can before the timer runs out. It gets faster as the round goes on.",
 		controls = "WASD or arrow keys, a gamepad thumbstick, or the on-screen joystick.",
-		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.SnackDrop.pointsPerTicket, P.SnackDrop.dailyCap),
+		tickets = ("1 ticket per %d points. Full rate for the first %d tickets a day, then half."):format(P.SnackDrop.pointsPerTicket, POOL.Share.SnackDrop),
 	},
 	{
 		gameType = "BasketToss",
@@ -162,7 +163,7 @@ local guides: { Guide } = {
 		},
 		win = "Score as many points as you can before the timer runs out.",
 		controls = "Mouse or finger to aim, hold and release to shoot. Space charges too; W/S or arrows nudge the aim.",
-		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.BasketToss.pointsPerTicket, P.BasketToss.dailyCap),
+		tickets = ("1 ticket per %d points. Full rate for the first %d tickets a day, then half."):format(P.BasketToss.pointsPerTicket, POOL.Share.BasketToss),
 	},
 	{
 		gameType = "RunEscape",
@@ -180,7 +181,7 @@ local guides: { Guide } = {
 		},
 		win = "Points from tokens, plus 1 point for every second left when you reach the doors.",
 		controls = "Space/W/Up to jump, F/Ctrl/click to blast, A/D or arrows to slow down or speed up. On touch: Jump and Blast buttons.",
-		tickets = ("1 ticket per %d points, up to %d tickets a day."):format(P.RunEscape.pointsPerTicket, P.RunEscape.dailyCap),
+		tickets = ("1 ticket per %d points. Full rate for the first %d tickets a day, then half."):format(P.RunEscape.pointsPerTicket, POOL.Share.RunEscape),
 	},
 	{
 		gameType = "MountainRacers",
@@ -198,13 +199,13 @@ local guides: { Guide } = {
 		},
 		win = "First across the finish line wins. Everyone who finishes gets tickets by place.",
 		controls = "A/D or arrow keys, a gamepad stick, or the on-screen arrows.",
-		tickets = ("1st %d, 2nd %d, 3rd %d, 4th %d tickets. Practice: %d per finish, up to %d a day."):format(
+		tickets = ("1st %d, 2nd %d, 3rd %d, 4th %d tickets. Practice: %d per finish, full rate for the first %d tickets a day."):format(
 			P.MountainRacers.places[1],
 			P.MountainRacers.places[2],
 			P.MountainRacers.places[3],
 			P.MountainRacers.places[4],
 			P.MountainRacers.practice,
-			P.MountainRacers.practiceDailyCap
+			POOL.Share.MountainRacersPractice
 		),
 	},
 }

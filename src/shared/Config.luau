@@ -519,18 +519,31 @@ Config.Payouts = {
 	Mancala = { win = 10, forfeitWin = 1, draw = 2 },
 	FourInRow = { win = 13, forfeitWin = 2, draw = 3 },
 	SpellVolley = { win = 9, forfeitWin = 1 },
-	Snake = { fruitPerTicket = 2, dailyCap = 20 },
+	Snake = { fruitPerTicket = 2 },
 	-- Paid per level cleared, so dying on level 1 pays nothing.
 	BrickBuddies = { perLevel = 2 },
-	SnackDrop = { pointsPerTicket = 50, dailyCap = 20 },
-	BasketToss = { pointsPerTicket = 3, dailyCap = 20 },
-	RunEscape = { pointsPerTicket = 6, dailyCap = 20 },
-	-- By finishing place; a solo practice run pays `practice` per finish, up to practiceDailyCap.
-	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1, practiceDailyCap = 10 },
+	SnackDrop = { pointsPerTicket = 50 },
+	BasketToss = { pointsPerTicket = 3 },
+	RunEscape = { pointsPerTicket = 6 },
+	-- By finishing place; a solo practice run pays `practice` per finish (its daily share is ArcadePool.Share).
+	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1 },
 	-- Tickets one player can earn in a day from matches with other players:
 	-- board games, Mountain Racers races and Brick Buddies (the window starts
 	-- at the first payout). Stops two colluding accounts trading wins.
 	VersusDailyCap = 60,
+}
+
+-- Shared arcade pool (R-0048 P2, decided 2026-11-13; docs/reviews/progression-without-a-wall-economy.md). The solo cabinets
+-- (Snake, Snack Drop, Basket Toss, Run and Escape, Mountain Racers practice, Fizz Float when it ships) draw from ONE pool of
+-- `Daily` tickets per UTC day: 7 x 90 = 630 a week, the old sum of the per-game caps. Each game pays full rate for its first
+-- `Share` tickets of the day, then TaperRate of the wanted amount (rounded down, at least 1 per paying play, so play never
+-- pays 0 while the pool has room). Versus (VersusDailyCap) stays a separate daily cap outside the pool. Window "day" is the
+-- only mode; no weekly window exists. Edit these numbers only with an economy-analyst run (tests/specs/economy.spec).
+Config.Payouts.ArcadePool = {
+	Window = "day",
+	Daily = 90,
+	TaperRate = 0.5,
+	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20 },
 }
 
 -- The cabinet high-score boards (server/BoardService, client/Boards). Scores
