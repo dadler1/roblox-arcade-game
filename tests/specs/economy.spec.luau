@@ -165,6 +165,9 @@ return function(t)
 		-- Fizz Float (R-0027, FF-1) adds its own cap of 20: the solo caps add to 110 (were 90). The versus cap is 60 and the repeat-opponent
 		-- steps are the same. Until the shared arcade pool (progression P2) replaces the per-game records, 110 is the solo ceiling.
 		t.equal("the solo caps add to 110", capTotal, 110)
+		t.equal("the arcade grinder reaches the ceiling on day 1 (Fizz Float is in the mix)", results.arcadeGrinder.perDay[1], capTotal)
+		t.check("the boosted grinder stays at the ceiling or below", results.arcadeGrinderBoosted.perDay[1] <= capTotal)
+		t.check("Fizz Float is not in the first steps, so the first spin stays as it was", table.find(Config.FirstSteps.Games, "FizzFloat") == nil)
 		t.equal("the versus cap is still 60", versusCap, 60)
 		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat" } do
 			t.equal(game .. " daily cap is 20", P[game].dailyCap, 20)

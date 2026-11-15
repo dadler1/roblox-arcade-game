@@ -44,7 +44,7 @@ The pack's D3 was changed in chat on 2026-11-13: "no own cap of 20 for now, Fizz
 ## Needs Studio (nothing below was seen on a screen)
 
 - **The screen on 750x381, 401x778, 1375x1032 and 1032x1375** (`measure-ui.luau`, `overlap-audit.luau`, contact sheet, judge v2 on the built screen): field fill and positions of the rack, tube and plaque; the steer and shake keys (111x84 target); the 5:3 world on the portrait field (the world is stretched in height by position only, sprites are not); text is only the shell's and the value chips and rack digits (24 px Arcade font).
-- **Instance count:** estimated 250 to 300 live (backdrop 20, plates 6 x about 20, pads, can, 12 dots, hero about 60, rack, tube), above the brief's 160. Measure it; if it matters, draw the snacks as one rect each or pool the hero.
+- **Instance count:** the code review counted about 650 GUI instances in the first build; after the fixes (snacks, tick, small bubble, squashed pad, puff, tube bubble and mascot are built only when first needed; dots are one rect; chips are two frames) it is about 350 by the same count. The brief's limit is 160, so this is still over: measure it on a phone, and if it matters draw each snack and plate as one merged rect set or give the hero a pooled sprite.
 - **The feel:** how many taps feel right (the tube fills in 20 taps; plates need 6 to 9), the 0.7 s stop that launches, the bubble drag and steer strength, bounce height, whether a first-time player lands a plate without help, the arc dots on a phone, touching the field to shake while the thumbs rest on the keys.
 - **Sounds:** `BrickPop` (taps, launch, pop), `PaddleHit` (top speed), `WallBounce` (jelly), `Collect` (plate, from the shell), `LevelUp` (the 50 plate and a full table). `Fizz` and `Boing` do not exist as sounds; the brief's stand-ins are used.
 - **Keys:** X twice leaves; Space, W and Up shake; A, D and arrows steer; gamepad A and d-pad; no key binding clashes with the shell.
@@ -53,3 +53,13 @@ The pack's D3 was changed in chat on 2026-11-13: "no own cap of 20 for now, Fizz
 - **How to Play** with 11 tiles (the More button on a phone), and the Fizz Float tile.
 - **Reduced motion:** the can wiggle and pad squash skip; nothing tweens.
 - FF-2 (stations 59 to 62, `Config.Venue.Layout`, bank sign, board, Studio script, backup) is untouched.
+
+## Review fixes (after docs/reviews/fizzfloat-ff1-code.md and docs/reviews/fizzfloat-economy.md)
+
+- **Config:** my edit of `Lift` also hit three unrelated values (`GameShell.HintLift` 0.4, `Aura.Tag.TitleLift` 0.3, `MogStage.NumeralLift` 1.6, all set to 0.9). Reverted; a diff against the parent commit now shows only Fizz Float lines.
+- **Drawn sprites:** every pixel rect now carries the sprite's ZIndex (the Game gui layers globally), so the neon rule and counter edge no longer cut through the can, plates and pads.
+- **Plate jitter** raised to 18 px (pads 21 px), the economy review's tested numbers, so a recorded run no longer solves other seeds (a new spec: a perfect run replayed on 300 other seeds averages well under 50 points). Plates on the counter keep a gap of one art pixel (the later one steps right); shelf plates may overlap in x. Check the board layout on screen: pads and plates on the counter can now sit close.
+- **Server:** an input list is read no further than `MaxEvents` entries, junk or not. `StationService` uses `GameCopy.fizzFloat` for the card titles and `result.launches` for the full-table test.
+- **Client:** X flushes the pending button changes before leaving; the can wiggle returns to its home spot; a press on the Leave key is not a shake; the tube writes only on a change.
+- **Tests:** `MaxEvents` is now exercised (a flood reaches exactly 600; a list of junk changes nothing); constant and always-true checks in the bubble block replaced by real ones; economy spec asserts grinder day 1 equal to the ceiling, the boosted grinder at or under it, and Fizz Float out of the first steps.
+- **Left for Daniel (not decidable here):** the payout against the chat decision D3 (see "Payout and the daily pool"); the economy review also asks for a "N more points for a ticket" line on the results card (a 5-point run pays 0 tickets) and notes that a single tap defeats the idle check, so an AFK player who tapped once counts as a play for quests and the gift.

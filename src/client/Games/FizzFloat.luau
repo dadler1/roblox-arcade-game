@@ -141,35 +141,28 @@ return {
 			local snack = GameArt.drawn(holder, SHEET, snackName, { ap = AP, Position = UDim2.new(0, 0, 0, 0), ZIndex = 6 })
 			local sw, sh = snack.Size.X.Offset, snack.Size.Y.Offset
 			snack.Position = UDim2.fromOffset(-(math.floor(sw / AP / 2) * AP), -(sh - AP))
-			local tick = GameArt.drawn(holder, SHEET, "tick", { ap = AP, Position = UDim2.fromOffset(-4 * AP, -AP * 8), ZIndex = 6 })
-			tick.Visible = false
 			-- the value chip: a solid plate with a rim in the tier colour, the number in the one text size
 			local label = tostring(plate.v)
 			local chipW, chipH = (6 * #label + 4) * AP, 12 * AP
 			local chip = UI.make("Frame", {
 				Name = "Chip",
-				BackgroundColor3 = P.Void,
+				BackgroundColor3 = TIER_COLOR[plate.v], -- the rim: one art pixel of the tier colour round the dark plate
 				BorderSizePixel = 0,
 				Position = UDim2.fromOffset(-snap(chipW / 2), -AP * 22),
 				Size = UDim2.fromOffset(chipW, chipH),
 				ZIndex = 6,
 				Parent = holder,
 			})
-			rect("ChipRim", 0, 0, chipW, AP, TIER_COLOR[plate.v], 7, chip)
-			rect("ChipRim", 0, chipH - AP, chipW, AP, TIER_COLOR[plate.v], 7, chip)
-			rect("ChipRim", 0, 0, AP, chipH, TIER_COLOR[plate.v], 7, chip)
-			rect("ChipRim", chipW - AP, 0, AP, chipH, TIER_COLOR[plate.v], 7, chip)
+			rect("ChipFace", AP, AP, chipW - 2 * AP, chipH - 2 * AP, P.Void, 7, chip)
 			local text = GameHud.text(chip, label, { x = 0, y = 0, w = chipW, h = chipH }, TIER_COLOR[plate.v], "Center")
-			text.front.ZIndex, text.shadow.ZIndex = 8, 7
-			plates[i] = { holder = holder, plate = plateSprite, snack = snack, tick = tick, chip = chip, text = text, top = top, cx = cx }
+			text.front.ZIndex, text.shadow.ZIndex = 9, 8
+			plates[i] = { holder = holder, plate = plateSprite, snack = snack, tick = nil, chip = chip, text = text, top = top, cx = cx }
 		end
 		local pads = {}
 		for i, pad in world.pads do
 			local x, y = px(pad.x), groundPx
 			local flat = GameArt.drawn(field, SHEET, "jelly", { ap = AP, Position = UDim2.fromOffset(x - 6 * AP, y - AP * 5), ZIndex = 5 })
-			local squash = GameArt.drawn(field, SHEET, "jellySq", { ap = AP, Position = UDim2.fromOffset(x - 7 * AP, y - AP * 3), ZIndex = 5 })
-			squash.Visible = false
-			pads[i] = { flat = flat, squash = squash }
+			pads[i] = { flat = flat, squash = nil, x = x, y = y } -- the squashed look is built the first time it is needed
 		end
 
 		-- The can on the counter, the arc preview, the hero (head in its bubble), and a puff.
@@ -177,9 +170,10 @@ return {
 		local can = GameArt.drawn(field, SHEET, "can", { ap = AP, Position = UDim2.fromOffset(canX - snap(3.5 * AP), groundPx - AP * 10), ZIndex = 6 })
 		local dots = {}
 		for i = 1, 12 do
-			dots[i] = GameArt.drawn(field, SHEET, "dot", { ap = AP, ZIndex = 6, Visible = false })
+			dots[i] = rect("Dot", 0, 0, AP, AP, P.Paper, 6) -- one art pixel
+			dots[i].Visible = false
 		end
-		local puff = GameArt.drawn(field, SHEET, "cloud", { ap = AP, ZIndex = 9, Visible = false })
+		local puff = nil -- the cloud is built the first time it is needed
 
 		local hero = UI.make("Frame", {
 			Name = "Hero",
@@ -191,10 +185,11 @@ return {
 			Parent = field,
 		})
 		local bubbleBig = GameArt.drawn(hero, SHEET, "bubble18", { ap = AP, Position = UDim2.fromOffset(-4 * AP, -4 * AP), ZIndex = 8 })
-		local bubbleSmall = GameArt.drawn(hero, SHEET, "bubble12", { ap = AP, Position = UDim2.fromOffset(-AP, -AP), ZIndex = 8 })
-		bubbleSmall.Visible = false
+		local bubbleSmall = nil -- the small bubble (a jelly pad's) is built the first time it is needed
 		-- inside the bubble only the player's head: the avatar headshot, or the mascot until it loads (or if it never does)
-		local mascot = GameArt.drawn(hero, SHEET, "mascot", { ap = AP, Position = UDim2.fromOffset(AP, AP), ZIndex = 9 })
+		local function showMascot()
+			GameArt.drawn(hero, SHEET, "mascot", { ap = AP, Position = UDim2.fromOffset(AP, AP), ZIndex = 9 })
+		end
 		local headshot = UI.make("ImageLabel", {
 			Name = "Headshot",
 			BackgroundTransparency = 1,
@@ -207,6 +202,7 @@ return {
 		task.spawn(function()
 			local userId = shell.start.userIds and shell.start.userIds[shell.start.you]
 			if not userId then
+				showMascot()
 				return
 			end
 			local ok, image = pcall(function()
@@ -215,7 +211,8 @@ return {
 			if ok and alive and type(image) == "string" and image ~= "" then
 				headshot.Image = image
 				headshot.Visible = true
-				mascot.Visible = false
+			elseif alive then
+				showMascot()
 			end
 		end)
 
@@ -238,27 +235,33 @@ return {
 			segs[i] = rect("Seg" .. i, tubeX + (i - 1) * (segW + segGap), AP * 4, segW, AP * 5, P.Plum, 10)
 		end
 		local tubeIcon = GameArt.drawn(field, SHEET, "can", { ap = AP, Position = UDim2.fromOffset(tubeX - 9 * AP, AP * 1), ZIndex = 10 })
-		local tubeBubble = GameArt.drawn(field, SHEET, "bubble10", { ap = AP, Position = UDim2.fromOffset(tubeX - 11 * AP, AP * 1), ZIndex = 10 })
-		tubeBubble.Visible = false
+		local tubeBubble = nil -- built the first time the bubble is on
 
 		-- Presentation helpers -----------------------------------------------------------------------------------------------
 		local function panelAt(x: number, y: number): Vector2
 			return Vector2.new(px(x), py(y))
 		end
 		local function showPuff(x: number, y: number)
-			puff.Position = UDim2.fromOffset(px(x) - 5 * AP, py(y) - AP * 6)
-			puff.Visible = true
+			if not puff then
+				puff = GameArt.drawn(field, SHEET, "cloud", { ap = AP, ZIndex = 9 })
+			end
+			local mine = puff
+			mine.Position = UDim2.fromOffset(px(x) - 5 * AP, py(y) - AP * 6)
+			mine.Visible = true
 			task.delay(0.6, function()
 				if alive then
-					puff.Visible = false
+					mine.Visible = false
 				end
 			end)
 		end
+		local canHome = can.Position
+		local wiggling = false
 		local function wiggle(frame: GuiObject)
-			if UI.reducedMotion() then
+			if UI.reducedMotion() or wiggling then
 				return
 			end
-			local at = frame.Position
+			wiggling = true
+			local at = canHome
 			frame.Position = at + UDim2.fromOffset(AP, 0)
 			task.delay(0.06, function()
 				if alive and frame.Parent then
@@ -266,6 +269,7 @@ return {
 				end
 			end)
 			task.delay(0.12, function()
+				wiggling = false
 				if alive and frame.Parent then
 					frame.Position = at
 				end
@@ -275,6 +279,7 @@ return {
 		-- Input -----------------------------------------------------------------------------------------------------------------
 		-- Held sources: keys, the two pads and the field itself. The shake key also latches a press, so a tap shorter than one tick
 		-- still reaches the sim as one rising edge.
+		local flushNow = function() end -- set once the reporting below exists
 		local held = { action = 0, left = 0, right = 0 } -- how many sources hold each
 		local latch = false
 		local keyDown: { [Enum.KeyCode]: string } = {}
@@ -335,6 +340,7 @@ return {
 						)
 					elseif result == "fire" then
 						leaving = true
+						flushNow() -- the last changes to the held buttons go first, so the server replays what the screen showed
 						ctx.send({ forfeit = true })
 					end
 				end
@@ -412,11 +418,19 @@ return {
 			end
 			return false
 		end
+		local function overLeave(pos: Vector3): boolean
+			local hit = shell.leaveButton
+			if not hit then
+				return false
+			end
+			local a, b = hit.AbsolutePosition, hit.AbsolutePosition + hit.AbsoluteSize
+			return pos.X >= a.X and pos.X <= b.X and pos.Y >= a.Y and pos.Y <= b.Y
+		end
 		-- Touching or clicking the field itself shakes and holds too.
 		table.insert(
 			conns,
 			shell.panel.InputBegan:Connect(function(input)
-				if pointer[input] or steerSide[input] or overPad(input.Position) or not isPress(input) then
+				if pointer[input] or steerSide[input] or overPad(input.Position) or overLeave(input.Position) or not isPress(input) then
 					return
 				end
 				pointer[input] = "action"
@@ -483,6 +497,10 @@ return {
 				shell:flash(COPY.boing, P.Violet)
 				local pad = pads[e.pad]
 				if pad then
+					if not pad.squash then
+						pad.squash =
+							GameArt.drawn(field, SHEET, "jellySq", { ap = AP, Position = UDim2.fromOffset(pad.x - 7 * AP, pad.y - AP * 3), ZIndex = 5 })
+					end
 					pad.flat.Visible = false
 					pad.squash.Visible = true
 					task.delay(0.2, function()
@@ -495,7 +513,7 @@ return {
 			elseif e.kind == "plate" then
 				local p = plates[e.plate]
 				p.snack.Visible = false
-				p.tick.Visible = true
+				p.tick = GameArt.drawn(p.holder, SHEET, "tick", { ap = AP, Position = UDim2.fromOffset(-4 * AP, -AP * 8), ZIndex = 6 })
 				p.text.front.TextColor3 = P.Steel
 				shell:score(e.value, panelAt(e.x, e.y - 15), 0, 1)
 				if e.value >= 50 then
@@ -527,8 +545,13 @@ return {
 			end
 		end
 
+		flushNow = function()
+			flush(false)
+		end
+
 		-- Drawing ---------------------------------------------------------------------------------------------------------------
 		local shownTaps = -1
+		local shownLit, shownFloating = -1, false
 		local function render(s: any)
 			-- the arc preview: dots along the flight this charge would give, until the can is launched
 			local taps = if s.phase == "shake" then s.taps else 0
@@ -553,7 +576,12 @@ return {
 			-- the tube: charge in sun while shaking, air in cyan while floating
 			local floating = s.phase == "flight"
 			tubeIcon.Visible = not floating
-			tubeBubble.Visible = floating
+			if floating and not tubeBubble then
+				tubeBubble = GameArt.drawn(field, SHEET, "bubble10", { ap = AP, Position = UDim2.fromOffset(tubeX - 11 * AP, AP * 1), ZIndex = 10 })
+			end
+			if tubeBubble then
+				tubeBubble.Visible = floating
+			end
 			local lit = if floating
 				then math.ceil(s.air / C.BubbleSeconds * SEGMENTS - 1e-6)
 				elseif s.phase == "shake" then math.floor(s.power * SEGMENTS + 1e-6)
@@ -561,8 +589,11 @@ return {
 			if not s.bubble and floating then
 				lit = 0
 			end
-			for i, seg in segs do
-				seg.BackgroundColor3 = if i <= lit then (if floating then P.Cyan else P.Sun) else P.Plum
+			if lit ~= shownLit or floating ~= shownFloating then
+				shownLit, shownFloating = lit, floating
+				for i, seg in segs do
+					seg.BackgroundColor3 = if i <= lit then (if floating then P.Cyan else P.Sun) else P.Plum
+				end
 			end
 			-- the hero
 			local showHero = s.phase == "flight" or s.phase == "score"
@@ -570,8 +601,13 @@ return {
 			if showHero then
 				hero.Position = UDim2.fromOffset(px(s.x), py(s.y))
 				local small = s.air <= C.BounceBubbleSeconds and s.bounces > 0
+				if small and not bubbleSmall then
+					bubbleSmall = GameArt.drawn(hero, SHEET, "bubble12", { ap = AP, Position = UDim2.fromOffset(-AP, -AP), ZIndex = 8 })
+				end
 				bubbleBig.Visible = s.bubble and not small
-				bubbleSmall.Visible = s.bubble and small
+				if bubbleSmall then
+					bubbleSmall.Visible = s.bubble and small
+				end
 			end
 			-- the plaque
 			local total = s.points + (if s.done then Sim.bonus(s) else 0)

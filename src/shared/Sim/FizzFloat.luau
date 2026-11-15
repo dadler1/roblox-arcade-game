@@ -55,7 +55,14 @@ function Sim.world(seed: number): any
 	local plates, pads = {}, {}
 	for i, v in C.PlateValues do
 		local jitter = rand:NextInteger(-C.JitterPlate // 3, C.JitterPlate // 3) * 3
-		plates[i] = { x = C.PlateX[i] + jitter, y = C.PlateY[i], v = v }
+		local x = C.PlateX[i] + jitter
+		for j = 1, i - 1 do
+			-- two plates on the same level keep a gap of one art pixel at least: the later one steps right
+			if plates[j].y == C.PlateY[i] and x - plates[j].x < C.PlateHalf * 2 + 3 then
+				x = plates[j].x + C.PlateHalf * 2 + 3
+			end
+		end
+		plates[i] = { x = x, y = C.PlateY[i], v = v }
 	end
 	for i, x in C.PadX do
 		local jitter = rand:NextInteger(-C.JitterPad // 3, C.JitterPad // 3) * 3

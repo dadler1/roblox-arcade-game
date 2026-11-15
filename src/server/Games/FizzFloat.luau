@@ -44,9 +44,11 @@ function FizzFloat:addInputs(list: any)
 		return
 	end
 	local now = self:elapsedTicks()
+	local examined = 0
 	for _, e in list do
-		if #self.inputs >= C.MaxEvents then
-			return
+		examined += 1
+		if #self.inputs >= C.MaxEvents or examined > C.MaxEvents then
+			return -- a list is read no further than the most a run can use, junk or not
 		end
 		if type(e) == "table" and type(e[1]) == "number" and type(e[2]) == "number" then
 			local tick, bits = e[1], e[2]

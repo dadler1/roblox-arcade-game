@@ -779,8 +779,8 @@ Config.FizzFloat = {
 	PadX = { 261, 366 }, -- jelly pads (the counter)
 	PadHalf = 18,
 	PadRise = 15,
-	JitterPlate = 6, -- the seed moves each plate by up to this many px left or right (whole art pixels)
-	JitterPad = 9,
+	JitterPlate = 18, -- the seed moves each plate by up to this many px left or right (whole art pixels); big enough that a recorded run does not solve other seeds
+	JitterPad = 21,
 	WallMargin = 6,
 	CeilingY = 75, -- the highest the can may rise (its base): the top 36 px of the field hold the rack and the tube
 	-- The physics.
@@ -1143,7 +1143,7 @@ Config.GameShell = {
 	TrailDots = 8, -- pooled trail dots per ball
 	PanelRadius = 16, -- the tablet's cabinet panel
 	DimTransparency = 0.3, -- the card of the side that is not on turn
-	HintLift = 0.9, -- the board games' hint text is Muted lifted this far towards Text: Muted alone reads 4.3:1 (4.5:1 is the minimum)
+	HintLift = 0.4, -- the board games' hint text is Muted lifted this far towards Text: Muted alone reads 4.3:1 (4.5:1 is the minimum)
 	-- The sizes the layout is drawn for (GameLayout); any other screen scales the whole panel to fit, between these limits.
 	Design = { short = Vector2.new(750, 323), narrow = Vector2.new(401, 720), wide = Vector2.new(1375, 974) },
 	MinScale = 0.5,
@@ -1757,7 +1757,7 @@ Config.Aura = {
 		NamePadPx = 16, -- ... plus this
 		TitleText = 30, -- the title: large lettering on top, in the rung's colour, the most visible thing on the plate
 		TitleRow = 34,
-		TitleLift = 0.9, -- how far the title's colour is lifted towards white, so a dark rung still reads on a dark room
+		TitleLift = 0.3, -- how far the title's colour is lifted towards white, so a dark rung still reads on a dark room
 		NumberText = 22, -- the score sits below the title in its own text, smaller
 		NumberTextCompact = 20,
 		NumberRow = 26,
@@ -1836,7 +1836,7 @@ Config.MogStage = {
 	StarGapPixels = 8, -- clear space between the label stack and the star's sign
 	NumeralPixels = 80, -- px, the box of the 3-2-1 numerals, which sit beside the star
 	NumeralGapPixels = 8,
-	NumeralLift = 0.9, -- studs above the middle pedestal for the numerals when there is no star
+	NumeralLift = 1.6, -- studs above the middle pedestal for the numerals when there is no star
 	NumeralFromSeconds = 3, -- the numerals show for the last seconds of the window
 	RingSegments = 12, -- one goes out per third of a second over the 4 s window
 	TickVolume = 0.35, -- the per-second tick of the numerals

@@ -198,6 +198,7 @@ function DrawnSprites.draw(parent: Instance?, sheet: string, name: string, props
 	local p = props or {}
 	local ap = p.ap or 3
 	local remap = p.remap
+	local zIndex = p.ZIndex or 1 -- the Game gui layers by global ZIndex, so every rect carries it, not only the root
 	local w, h = #rows[1], #rows
 	local root = Instance.new("Frame")
 	root.Name = p.Name or name
@@ -224,6 +225,7 @@ function DrawnSprites.draw(parent: Instance?, sheet: string, name: string, props
 		local f = Instance.new("Frame")
 		f.BorderSizePixel = 0
 		f.BackgroundColor3 = c
+		f.ZIndex = zIndex
 		f.Position = UDim2.fromOffset(run.x * ap, run.y0 * ap)
 		f.Size = UDim2.fromOffset(run.len * ap, (run.y1 - run.y0 + 1) * ap)
 		f.Parent = root

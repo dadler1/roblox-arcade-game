@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local GameCopy = require(Shared.GameCopy)
 local Analytics = require(script.Parent.Analytics)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
@@ -185,7 +186,11 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 			outcomes[1] = if result.idle then "idle" else "done"
 			scores[1] = if result.idle then nil else result.score
 			messages[1] = {
-				title = if result.idle then "Run ended" elseif result.landed >= 3 then "Full table!" elseif result.landed > 0 then "Tasty run!" else "Good fizz!",
+				title = if result.idle
+					then GameCopy.fizzFloat.ended
+					elseif result.landed >= result.launches then GameCopy.fizzFloat.fullTable
+					elseif result.landed > 0 then GameCopy.fizzFloat.tasty
+					else GameCopy.fizzFloat.goodFizz,
 				detail = ("Score %d · %d of %d plates"):format(result.score, result.landed, result.launches),
 				tickets = pay.tickets,
 				note = pay.note,

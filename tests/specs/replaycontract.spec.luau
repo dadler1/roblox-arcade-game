@@ -164,10 +164,10 @@ local CONTRACT: { [string]: Entry } = {
 			"state = Sim.new(seed)",
 		},
 		hashes = {
-			["Config.FizzFloat"] = "6b97750d18ed70db2425753b61efbb9bd4b048c1e4444b145cb483483a3fd551",
+			["Config.FizzFloat"] = "2451bb0c4b2d8f7b758bffd3eaba6ffb7aae544fa60f50e65aaad7d2fbe17d46",
 			["Config.Payouts.FizzFloat"] = "b952385971342ce3eb551cd6d78b475f197f7be40371182597245a972be3d975",
-			["src/server/Games/FizzFloat.luau"] = "d610ba32d0354f1950d051928a7d09ce0440f7f89ffdbeb007cebefa8d9016c4",
-			["src/shared/Sim/FizzFloat.luau"] = "324419682efdcea20b828f448b9c2cfcee2d56a527d32b98ad512929c2b1ccc0",
+			["src/server/Games/FizzFloat.luau"] = "2437de3a1f04207e262a1605d7ec48bad9d677a9e392da7d7f633057e0035c0a",
+			["src/shared/Sim/FizzFloat.luau"] = "ba9776f9e16aadf006d8a192eb8effbf86e24531e297e15687e4013cae17d037",
 			["src/shared/Sim/SeedMix.luau"] = "f26a49e07a9365ec8ea2455e5d95c81b8b5434ab4f7c7eba4646564ba5e71bae",
 		},
 	},

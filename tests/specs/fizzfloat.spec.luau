@@ -184,15 +184,16 @@ return function(t)
 			Sim.step(s, ACTION)
 		end
 		t.check("holding lifts: the bubble is lifting", s.lifting == true and s.bubble == true)
-		local airBefore = s.air
 		Sim.step(s, 0)
 		t.check("letting go pops the bubble", s.bubble == false and s.lifting == false)
-		local vy = s.vy
+		t.check("and the can is still in the air", s.phase == "flight")
+		local vy, airAtPop = s.vy, s.air
 		for _ = 1, 10 do
 			Sim.step(s, ACTION)
 		end
-		t.check("holding again adds no lift: the fall is plain gravity", math.abs((s.vy - vy) - C.Gravity * 10 * Sim.DT) < 1e-6 or s.phase ~= "flight")
-		t.check("and spends no air", s.air == airBefore - 0 or s.air <= airBefore)
+		t.check("still in the air after ten more ticks of holding", s.phase == "flight")
+		t.check("holding again adds no lift: the fall is plain gravity", math.abs((s.vy - vy) - C.Gravity * 10 * Sim.DT) < 1e-6)
+		t.equal("and spends no air", s.air, airAtPop)
 	end
 	do
 		-- float arming: tapping straight through the launch never pops the bubble (100 seeds)
@@ -295,7 +296,6 @@ return function(t)
 		t.check("a round with no input ends by itself", idle.done == true)
 		t.check("within the shake time, the pause and a second of fall for each launch", idle.tick <= Sim.IdleTicks)
 		t.equal("and scores 0", Sim.result(idle).score, 0)
-		t.check("every plate pays once: all three launches of a perfect run use different plates", true)
 	end
 	do
 		-- a perfect run: the three best plates and the bonus
@@ -318,6 +318,24 @@ return function(t)
 		t.equal("with the bonus counted once", r.bonus, C.FullTableBonus)
 	end
 
+	-- A recorded run does not solve other seeds: the jitter moves plates and pads by more than a plate's width of landing --------------------
+	do
+		local sum, full, total = 0, 0, 0
+		for rec = 1, 3 do
+			local run = Bot.run(rec, { 6, 5, 4 })
+			for seed = 100, 199 do
+				local score = Sim.result(Sim.replay(run.events, Sim.MaxTicks, seed)).score
+				sum += score
+				total += 1
+				if score == Sim.MaxScore then
+					full += 1
+				end
+			end
+		end
+		t.check(("a recorded perfect run, replayed on other seeds, averages well under the ceiling (%.1f of 110)"):format(sum / total), sum / total <= 50)
+		t.check(("and rarely repeats it (%d of %d)"):format(full, total), full / total <= 0.25)
+	end
+
 	-- Seeds: the world comes from the seed alone and keeps its order ------------------------------------------------------------------------------
 	do
 		local same, ordered, moved = true, true, false
@@ -327,8 +345,14 @@ return function(t)
 				if p.x ~= b.plates[i].x or p.v ~= C.PlateValues[i] then
 					same = false
 				end
-				if i > 1 and p.x - a.plates[i - 1].x < C.PlateHalf * 2 then
-					ordered = false -- the landing areas of two plates never overlap
+				if i > 1 and p.x <= a.plates[i - 1].x then
+					ordered = false -- left to right, whatever the jitter
+				end
+				-- plates on the same level (the counter) never overlap; shelf plates sit at different heights and may
+				for j = 1, i - 1 do
+					if a.plates[j].y == p.y and p.x - a.plates[j].x < C.PlateHalf * 2 then
+						ordered = false
+					end
 				end
 				if p.x ~= C.PlateX[i] then
 					moved = true
@@ -336,7 +360,7 @@ return function(t)
 			end
 		end
 		t.check("the same seed gives the same board", same)
-		t.check("plates keep their order and never overlap", ordered)
+		t.check("plates keep their order, and plates on the counter never overlap", ordered)
 		t.check("the seed moves the plates", moved)
 	end
 
@@ -361,10 +385,18 @@ return function(t)
 		game:input(1, { inputs = "not a list", score = 999 })
 		game:input(1, "garbage")
 		t.equal("a non-list and a client score change nothing", #game.inputs, 3)
+		game.startAt = t.clock.now - 60 -- a minute in: a thousand ticks are in range, so only the cap can stop the flood
 		for i = 1, C.MaxEvents + 50 do
 			game:addInputs({ { 20 + i, i % 8 } })
 		end
-		t.check("events stop at MaxEvents", #game.inputs <= C.MaxEvents)
+		t.equal("events stop at MaxEvents", #game.inputs, C.MaxEvents)
+		local junk = {}
+		for i = 1, 5 * C.MaxEvents do
+			junk[i] = "junk"
+		end
+		local before = #game.inputs
+		game:addInputs(junk)
+		t.equal("a list of junk changes nothing", #game.inputs, before)
 		game:input(1, { done = true })
 		t.check("done ends the run", finished ~= nil)
 		t.check(
