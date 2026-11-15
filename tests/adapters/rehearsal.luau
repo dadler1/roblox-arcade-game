@@ -36,7 +36,7 @@ local EXPECT = {
 	wheelPrompt = "Open / Prize Wheels",
 	firstHintType = "Snake", -- the nearest free solo cabinet from the spawn
 	wheelIds = { "Basic", "Epic", "SuperEpic" },
-	soloTypes = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true },
+	soloTypes = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true, FizzFloat = true },
 	-- The zone grade (Daniel, 2026-11-02: the Prize Hall is dimmed to match the arcade). Before it, the hall was bright
 	-- (brightness 2.0, ambient 130/120/130, the venue's own) against the loop's 1.3 and (62, 52, 92). Now both are the
 	-- dark look; the hall is the same brightness within a tolerance and a touch warmer (more red against blue).

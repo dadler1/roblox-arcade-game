@@ -52,6 +52,7 @@ local GameUIs: { [string]: any } = {
 	BasketToss = require(script.Parent.Games.BasketToss),
 	RunEscape = require(script.Parent.Games.RunEscape),
 	MountainRacers = require(script.Parent.Games.MountainRacers),
+	FizzFloat = require(script.Parent.Games.FizzFloat),
 }
 
 -- HUD ---------------------------------------------------------------------------

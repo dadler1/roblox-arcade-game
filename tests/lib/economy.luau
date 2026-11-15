@@ -32,6 +32,8 @@ Economy.ASSUMPTIONS = {
 	Snake = { minutes = 2, fruit = 12 },
 	SnackDrop = { minutes = 1.25, score = 400 },
 	BasketToss = { minutes = 1, score = 40 },
+	-- Fizz Float (R-0027, FF-1): a play is about a minute; a median run lands two plates for 40 points (docs/reviews/fizzfloat-economy.md).
+	FizzFloat = { minutes = 1, score = 40 },
 	-- Mountain Racers (S5): a race is the join countdown (Config.LobbySeconds),
 	-- the 3-2-1-GO intro, a clean run of Gen.TargetSeconds (about 70 s), plus
 	-- extra seconds for the crashes an average player has (a crash costs
@@ -133,7 +135,7 @@ Economy.PROFILES = {
 	arcadeGrinder = {
 		label = "Arcade grinder, 120 min a day, solo games",
 		minutesPerDay = 120,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
 	-- A script that plays the solo cabinets round the clock (R-0048 P2): the pool must hold it to 90 a UTC day, 630 a week.
 	scriptedFarm = {
@@ -171,13 +173,13 @@ Economy.PROFILES = {
 		minutesPerDay = 120,
 		quests = true,
 		gift = true,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
 	arcadeGrinderBoosted = {
 		label = "Arcade grinder with the 2x boost",
 		minutesPerDay = 120,
 		boost = true,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
+		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
 }
 
@@ -224,7 +226,7 @@ local function basePayout(Config: any, game: string, profile: any): number
 		return A.levels * P.BrickBuddies.perLevel
 	elseif game == "Snake" then
 		return math.floor(A.fruit * skill) // P.Snake.fruitPerTicket
-	elseif game == "SnackDrop" or game == "BasketToss" then
+	elseif game == "SnackDrop" or game == "BasketToss" or game == "FizzFloat" then
 		return math.floor(A.score * skill) // P[game].pointsPerTicket
 	elseif game == "RunEscape" then
 		local _, score = runEscapeRun(Config, skill)

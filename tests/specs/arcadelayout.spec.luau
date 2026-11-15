@@ -39,7 +39,7 @@ return function(t)
 	t.equal("the hit area stays 45 and holds the key", H.KeyHit, 45)
 	t.equal("the chip slot keeps its 33 px height", H.ChipH, 33)
 
-	t.equal("seven arcade games are laid out", #Layout.games(), 7)
+	t.equal("eight arcade games are laid out", #Layout.games(), 8)
 	for _, dev in DEVICES do
 		for _, game in Layout.games() do
 			local tag = ("%s on %s: "):format(game, dev.name)
@@ -429,6 +429,11 @@ return function(t)
 				decided = "Daniel, 2026-11-07",
 				floor = 0.84,
 				why = "the LEVEL and BRICKS plaques need a 126 px column each side (BrickHud.plaqueAt): width 1080, so 810 of 960 px (84.4%)",
+			},
+			["FizzFloat@wide"] = {
+				decided = "Daniel, 2026-11-13 (R-0027 pack: the tablet fill exception, 67 percent in the mockup, accepted)",
+				floor = 0.82,
+				why = "the field is 1.67 wide against a 1.39 screen: width-limited, the same as Basket Toss (the 5:3 world cannot reach 85 percent on a landscape tablet)",
 			},
 			["RunEscape@short"] = {
 				decided = "Daniel, 2026-11-07",

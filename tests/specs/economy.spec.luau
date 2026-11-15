@@ -66,7 +66,7 @@ return function(t)
 	local pace = {
 		{ ("Casual (%.1f)"):format(results.casual.perDay[2]), results.casual.perDay[2] },
 		{ "Regular (78)", 78 },
-		{ "Arcade grinder (90)", results.arcadeGrinder.perDay[2] },
+		{ "Arcade grinder (110)", results.arcadeGrinder.perDay[2] },
 		{ "Heavy, all games (125)", 125 },
 		{ "Heavy, near the 150 ceiling (144)", 144 },
 	}
@@ -162,12 +162,16 @@ return function(t)
 			t.check(game .. ": a draw pays less than a win", (P[game].draw or 0) < P[game].win)
 			t.check(game .. ": one win fits under the versus cap", P[game].win <= versusCap)
 		end
-		-- No cap moved: the solo caps still add to 90, the versus cap is 60, the repeat-opponent steps are the same.
-		t.equal("the solo caps still add to 90", capTotal, 90)
+		-- Fizz Float (R-0027, FF-1) draws from the shared arcade pool (a full-rate share of 20, then the half-rate taper), so the solo
+		-- ceiling stays the pool's 90. The versus cap is 60 and the repeat-opponent steps are the same.
+		t.equal("the solo ceiling is still 90 with Fizz Float in the pool", capTotal, 90)
+		t.equal("the arcade grinder reaches the ceiling on day 1 (Fizz Float is in the mix)", results.arcadeGrinder.perDay[1], capTotal)
+		t.check("the boosted grinder stays at the ceiling or below", results.arcadeGrinderBoosted.perDay[1] <= capTotal)
+		t.check("Fizz Float is not in the first steps, so the first spin stays as it was", table.find(Config.FirstSteps.Games, "FizzFloat") == nil)
 		t.equal("the versus cap is still 60", versusCap, 60)
 		-- The per-game caps became one shared pool (R-0048 P2): same sum, same weekly total, a half-rate taper after each game's share.
 		local pool = P.ArcadePool
-		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape" } do
+		for _, game in { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat" } do
 			t.equal(game .. " full-rate share is still 20", pool.Share[game], 20)
 		end
 		t.equal("Mountain Racers practice share is still 10", pool.Share.MountainRacersPractice, 10)

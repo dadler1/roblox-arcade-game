@@ -28,6 +28,8 @@ def main():
         sid = ids["sheets"].get(name)
         out.append("\t\t%s = {" % name)
         out.append('\t\t\tid = %s,' % ('"%s"' % sid if sid else "nil"))
+        if info.get("drawn"):
+            out.append("\t\t\tdrawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image")
         out.append("\t\t\tsize = { %d, %d }," % tuple(info["size"]))
         out.append("\t\t\trects = {")
         for sprite, r in info["rects"].items():

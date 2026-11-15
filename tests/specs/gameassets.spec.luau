@@ -8,7 +8,11 @@ return function(t)
 	local Data = t.load("src/client/GameAssetData.luau")
 
 	for sheetName, sheet in Data.Sheets do
-		t.check(sheetName .. " sheet has an uploaded id", type(sheet.id) == "string" and string.match(sheet.id, "^rbxassetid://%d+$") ~= nil)
+		-- A `drawn` sheet (src/client/DrawnSprites.luau, Fizz Float's rfizz) is pixel art drawn in code: it has no image to upload.
+		t.check(
+			sheetName .. " sheet has an uploaded id",
+			sheet.drawn == true or (type(sheet.id) == "string" and string.match(sheet.id, "^rbxassetid://%d+$") ~= nil)
+		)
 		local inside = true
 		for _, r in sheet.rects do
 			if r[1] < 0 or r[2] < 0 or r[1] + r[3] > sheet.size[1] or r[2] + r[4] > sheet.size[2] then

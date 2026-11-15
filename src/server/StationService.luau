@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local GameCopy = require(Shared.GameCopy)
 local Analytics = require(script.Parent.Analytics)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
@@ -33,6 +34,7 @@ local GameModules: { [string]: any } = {
 	BasketToss = require(Games.BasketToss),
 	RunEscape = require(Games.RunEscape),
 	MountainRacers = require(Games.MountainRacers),
+	FizzFloat = require(Games.FizzFloat),
 }
 
 type Station = {
@@ -178,6 +180,25 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				note = pay.note,
 				done = pay.done,
 				half = pay.half,
+				replay = true,
+			}
+		end
+	elseif gameType == "FizzFloat" then
+		local p = players[1]
+		if p then
+			-- A round with no accepted input pays nothing and is not a finished match for quests or the gift.
+			local pay = if result.idle then { tickets = 0 } else TicketService.payFizzFloat(p, result.score)
+			outcomes[1] = if result.idle then "idle" else "done"
+			scores[1] = if result.idle then nil else result.score
+			messages[1] = {
+				title = if result.idle
+					then GameCopy.fizzFloat.ended
+					elseif result.landed >= result.launches then GameCopy.fizzFloat.fullTable
+					elseif result.landed > 0 then GameCopy.fizzFloat.tasty
+					else GameCopy.fizzFloat.goodFizz,
+				detail = ("Score %d · %d of %d plates"):format(result.score, result.landed, result.launches),
+				tickets = pay.tickets,
+				note = pay.note,
 				replay = true,
 			}
 		end

@@ -218,6 +218,14 @@ local GAMES = {
 		narrow = { w = 385, h = 241 },
 		wide = { w = 1000, h = 625 },
 	},
+	-- Fizz Float: this is the legacy (pre-retro) geometry, the same as Basket Toss; the screen is laid out by ArcadeLayout.Games.FizzFloat.
+	FizzFloat = {
+		family = "solo",
+		short = { left = 132, right = 132, w = 454, h = 272 },
+		narrow = { w = 385, h = 231 },
+		wide = { w = 1000, h = 600 },
+		pills = { "ScorePill", "TimePill" },
+	},
 	SnackDrop = { family = "world" },
 }
 
@@ -235,10 +243,11 @@ GameLayout.MinPlay = {
 	-- Snack Drop is full-bleed: its arena is fitted into the screen below the top bar and clear of the move keycap (Billboard.fitArena);
 	-- these are the least that region may be (tests/specs/billboard.spec).
 	SnackDrop = { short = { 454, 225 }, narrow = { 375, 231 }, wide = { 1000, 600 } },
+	FizzFloat = { short = { 454, 272 }, narrow = { 385, 231 }, wide = { 1000, 600 } },
 }
 
 -- Intro pictograms shown per game (up to 3 cells), unless opts.pictos says otherwise.
-local PICTOS = { Snake = 1, SpellVolley = 1, BrickBuddies = 1, BasketToss = 3, RunEscape = 3, MountainRacers = 1, SnackDrop = 2 }
+local PICTOS = { Snake = 1, SpellVolley = 1, BrickBuddies = 1, BasketToss = 3, RunEscape = 3, MountainRacers = 1, SnackDrop = 2, FizzFloat = 3 }
 
 type Safe = { w: number, h: number }
 type Rect = {

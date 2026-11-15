@@ -208,4 +208,32 @@ return {
 		runs = "tickets.scenario",
 		caughtBy = "a farm that plays across UTC midnight gets two pools in the hours around it but never more than one a UTC day",
 	},
+	{
+		id = "fizz-idle-pays",
+		bug = "a Fizz Float round with no accepted input is no longer marked idle, so it counts for quests and the gift",
+		file = "src/server/Games/FizzFloat.luau",
+		find = [[	result.idle = #self.inputs == 0]],
+		replace = [[	result.idle = false]],
+		runs = "fizzfloat.scenario",
+		caughtBy = "an idle round pays 0 and does not count for quests or the gift",
+	},
+	{
+		id = "fizz-shares-basket-cap",
+		bug = "Fizz Float draws from Basket Toss's full-rate share in the arcade pool instead of its own",
+		file = "src/server/TicketService.luau",
+		find = [["Fizz Float", "FizzFloat")]],
+		replace = [["Fizz Float", "BasketToss")]],
+		runs = "fizzfloat.scenario",
+		caughtBy = "its own full-rate share",
+	},
+	{
+		id = "fizz-future-inputs",
+		bug = "Fizz Float's server accepts events from any time in the future, so one far-future report shuts out every real one after it (the replay needs events in order)",
+		file = "src/server/Games/FizzFloat.luau",
+		find = [[				and tick <= now + AHEAD_TICKS
+]],
+		replace = "",
+		runs = "fizzfloat.scenario",
+		caughtBy = "a report from the far future is dropped",
+	},
 }

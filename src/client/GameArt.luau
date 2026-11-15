@@ -4,6 +4,7 @@
 -- frames are 9-sliced images tinted with the game's identity colour, and a missing image (not uploaded yet) becomes a plain
 -- coloured stand-in of the same size so the screen still plays. Motion goes through GameFx (reduced motion, flash limit).
 
+local DrawnSprites = require(script.Parent.DrawnSprites)
 local GameAssets = require(script.Parent.GameAssets)
 local GameFx = require(script.Parent.GameFx)
 local UI = require(script.Parent.UI)
@@ -28,6 +29,12 @@ function GameArt.sprite(parent: Instance?, sheet: string, name: string, props: {
 	GameArt.setSprite(label, sheet, name, props and props.fallback)
 	label.Parent = parent
 	return label
+end
+
+-- A sprite of a sheet drawn in code (a `drawn` sheet of GameAssetData, pixels from DrawnSprites): a Frame of crisp rects. props: ap (px
+-- per art pixel, default 3), remap (letter -> letter or Color3), Position, AnchorPoint, ZIndex, Name.
+function GameArt.drawn(parent: Instance?, sheet: string, name: string, props: { [string]: any }?): Frame
+	return DrawnSprites.draw(parent, sheet, name, props)
 end
 
 -- Points an existing ImageLabel at another sprite (a piece becoming a king, a runner changing pose).

@@ -93,6 +93,13 @@ local GAMES = {
 		pads = { { "PadL", "L", "padBolt", "fire" }, { "PadR", "R", "padJump", "jump" } },
 		band = { marquee = "cells", deck = "keys" },
 	},
+	FizzFloat = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 } },
+		br = { { "best", "iCrown", 3 } },
+		pads = { { "PadL", "L", "padMove", "steer" }, { "PadR", "R", "padJump", "shake" } },
+		band = { marquee = "cells", deck = "keys" },
+	},
 	MountainRacers = {
 		frame = "rig",
 		tl = { { "place", "iTrophy", 1 } },

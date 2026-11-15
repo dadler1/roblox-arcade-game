@@ -34,6 +34,7 @@ export type Profile = {
 	snackDrop: { t: number, earned: number },
 	basketToss: { t: number, earned: number },
 	runEscape: { t: number, earned: number },
+	fizzFloat: { t: number, earned: number }, -- Fizz Float's own daily window until the shared arcade pool (progression P2)
 	racePractice: { t: number, earned: number },
 	arcadePool: { day: number, earned: number, games: { [string]: number } }, -- the shared solo-cabinet pool (PayoutRules.takePooled): UTC day, tickets earned that day, full-rate tickets used per game
 	mastery: { xp: { [string]: number }, day: number, today: number }, -- per-game Mastery XP and today's XP (MasteryRules): prestige only, pays no tickets or aura
@@ -76,6 +77,7 @@ function ProfileSchema.new(): Profile
 		snackDrop = { t = 0, earned = 0 },
 		basketToss = { t = 0, earned = 0 },
 		runEscape = { t = 0, earned = 0 },
+		fizzFloat = { t = 0, earned = 0 },
 		racePractice = { t = 0, earned = 0 },
 		arcadePool = PayoutRules.newPool(),
 		mastery = MasteryRules.new(),

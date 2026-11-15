@@ -149,6 +149,11 @@ function TicketService.payRunEscape(player: Player, score: number): Payout
 	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Run and Escape", "RunEscape")
 end
 
+function TicketService.payFizzFloat(player: Player, score: number): Payout
+	local cfg = Config.Payouts.FizzFloat
+	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Fizz Float", "FizzFloat")
+end
+
 function TicketService.payBasketToss(player: Player, score: number): Payout
 	local cfg = Config.Payouts.BasketToss
 	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Basket Toss", "BasketToss")
