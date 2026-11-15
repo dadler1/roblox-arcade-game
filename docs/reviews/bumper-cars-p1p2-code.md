@@ -64,3 +64,26 @@ No ride module calls `DataService`, `TicketService`, `AuraService`, `QuestServic
 Engine seat timing (`Seat:Sit`, `Occupant`, SeatWeld lifetime); `Model:PivotTo` on a welded car with the puck anchored or unanchored; network ownership auto-assignment by VehicleSeat versus the explicit `SetNetworkOwner`; collision-group behaviour (`RegisterCollisionGroup` on already-registered groups, avatar parts in "Players"); whether the venue's car parts are all welded to the puck and unanchored with it; whether the template carries the tag; what is above the rink footprint.
 
 **Test plan.** The pack's Test plan is present. I ran the L1 (`bumperrules`, `bumperrink`, `bumpernoreward`) and L2 (`bumpercars`) rows: they exist and pass. L3 and L4 rows are left to the Studio agents.
+
+## Re-review (pass 2 of at most 2), fix diff 73ca317..10ef06a
+
+**Verdict: ready** for P1/P2 offline. No new Blocker or Major. Engine seat timing still needs Studio (`bumper_prompts` row), but the code no longer depends on it. `lune run tests/run --layer L2 bumpercars`: 355 checks, 0 failed. `lune run tests/mutation/run bumper`: 5 mutations, all caught by the right scenario.
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| M1 Occupant read straight after Sit | fixed. The bay stays `taken`; a delayed check (`SitCheckSeconds` = 1) frees it only if the seat still does not hold the humanoid. Token and state guard the delay, so a release or re-drive in between makes it a no-op. An occupied seat is refused up front. | BumperCarService.luau:329, 349-361 |
+| M2 template wired | fixed in `wireCar` and `wirePost` (`IsDescendantOf(workspace)`) | :509, :545 |
+| Loop pcall | fixed | :497-500 |
+| setOwner failure ignored | fixed: warn plus `Sit = false`; the 1 s check then releases | :349-353 |
+| stop() leaks connections | fixed (`globalConns`) | :47, :656-676 |
+
+Fake and tests: `FakeSitDelay` defers `takeSeat` and keeps the "taken seat refuses" rule. The new scenario covers a late seat (still driving) and a never-seating seat (`noseat`, car homes, prompt back on). The mutation `bumper-wires-template` is caught. I found no leftover issue with the test double.
+
+New findings (Minor only):
+| Sev | file:line | Problem | Fix |
+|---|---|---|---|
+| Minor | BumperCarService.luau:293 (via 359) | `release("noseat")` goes through `putOnDeck`, so a player whose seat never took them is teleported to the bay's deck spot up to 1 s after pressing, even if they walked away. The spot is next to the bay and they started within PromptDistance, so this is a small hop, not a trap. | Optional: skip `putOnDeck` when `reason == "noseat"` and the humanoid is not in the seat. |
+| Minor | BumperCarService.luau:349-353 | If `setOwner` fails the driver is stood up silently (only a server `warn`) and the bay frees 1 s later; no player-facing notice. | Optional: use the existing set-down notice. |
+| Minor | tests | No scenario makes `step()` raise (proves the pcall) and none covers `stop()` then `start()` not doubling handlers. | Add if cheap; not blocking. |
+
+Outstanding (for Backlog): confirm in Studio that `Seat:Sit` then `Occupant` arrives within 1 s, and that `PivotTo` on a welded sitter behaves (earlier Minor on weld, unchanged). Pack: docs/cards/bumper-cars.md. Closed by `dev:Invoke("bumper","drive",n)` and rehearsal rows `bumper_prompts`, `bumper_park`.
