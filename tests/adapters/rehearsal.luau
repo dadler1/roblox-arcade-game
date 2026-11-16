@@ -14,8 +14,9 @@
 -- Shared.Net from the plugin context re-creates the Remotes and hangs every later remote call.
 --
 -- What is simulated, and what is not:
---  * The cutover runs on the playtest copy only (VenueV2.cutover through DevCommands "cutover"), after
---    the Edit step set Config.Venue.Layout to "redesign" in the Studio copy of Config. Nothing is saved.
+--  * The baseline is the post-cutover place (since 2026-11-03): Config.Venue.Layout "redesign", Workspace.Venue at
+--    LayoutVersion 2, no VenueV2, ServerStorage.Venue_Retired present. prepare refuses any other place (Adapter.classifyBaseline),
+--    boot does not run the cutover again, and nothing is patched, so restore only compares the place with the snapshot.
 --  * The tournament is real except that the player's own picks are made by the server through
 --    MogService.devPick (the handler a client's pick reaches); regulars play their own picks.
 --  * Nobody clicks: the wheel is spun through the same remote the client uses, seats through StationService.
@@ -170,8 +171,66 @@ local function editSnapshot(): any
 	}
 end
 
-local LAYOUT_LINE_CURRENT = '\tLayout = "current",'
-local LAYOUT_LINE_REDESIGN = '\tLayout = "redesign",'
+-- The baseline (decided here, in plain Luau, so tests/specs/adapters.spec.luau can test it without Studio).
+-- Since the VR9 cutover (2026-11-03) the saved place is already the redesigned venue: Workspace.Venue is
+-- LayoutVersion 2, Workspace.VenueV2 is gone, ServerStorage.Venue_Retired holds the old venue and
+-- Config.Venue.Layout reads "redesign". That is the only state the rehearsal runs on; the cutover step of
+-- `boot` is skipped when the world is already past it, and nothing in Config is patched or put back.
+local BASELINE_LAYOUT = "redesign"
+
+-- snap is editSnapshot(): fingerprints ("absent" or "<count>:<hash>") and the layout word in Config.
+function Adapter.classifyBaseline(snap: any): { ok: boolean, mode: string, detail: string }
+	local detail = ("live Venue %s, staged VenueV2 %s, Venue_Retired %s, Config layout %s"):format(
+		tostring(snap.venue),
+		tostring(snap.staged),
+		tostring(snap.retired),
+		tostring(snap.layout)
+	)
+	local post = snap.venue ~= "absent" and snap.staged == "absent" and snap.retired ~= "absent" and snap.layout == BASELINE_LAYOUT
+	if post then
+		return { ok = true, mode = "post-cutover", detail = detail .. " (past the cutover: the baseline)" }
+	end
+	local pre = snap.staged ~= "absent" or snap.layout == "current"
+	return {
+		ok = false,
+		mode = if pre then "pre-cutover" else "unknown",
+		detail = detail
+			.. "; the rehearsal expects the post-cutover place (live Venue, no staged VenueV2, Venue_Retired present, Layout "
+			.. BASELINE_LAYOUT
+			.. ")"
+			.. (if pre then ": this place is before the cutover" else ""),
+	}
+end
+
+-- Temp instances an abandoned run or a build left behind. Venue_Retired is no leftover: it is part of the baseline.
+local LEFTOVER_STORAGE = { "VenueV2Temp", "KitTemp", "RegularService2" }
+local LEFTOVER_WORKSPACE = { "VenueV2Temp", "KitTemp", "Regulars" }
+
+function Adapter.leftovers(storageNames: { string }, workspaceNames: { string }): { string }
+	local out = {}
+	local function scan(where: string, names: { string }, bad: { string })
+		for _, name in bad do
+			if table.find(names, name) then
+				table.insert(out, where .. "." .. name)
+			end
+		end
+	end
+	scan("ServerStorage", storageNames, LEFTOVER_STORAGE)
+	scan("Workspace", workspaceNames, LEFTOVER_WORKSPACE)
+	return out
+end
+
+-- Keys of the Edit snapshot that differ between prepare and restore.
+function Adapter.differences(base: any, snap: any): { string }
+	local differs = {}
+	for key, value in base do
+		if snap[key] ~= value then
+			table.insert(differs, key)
+		end
+	end
+	table.sort(differs)
+	return differs
+end
 
 P.prepare = {
 	datamodel = "Edit",
@@ -213,47 +272,43 @@ P.prepare = {
 			end)(), differ = #differ }
 		)
 
-		-- 2. The place as it is now, to prove it is the same at the end.
-		local config = game.ReplicatedStorage.Shared.Config
+		-- 2. The place as it is now, to prove it is the same at the end. It must be the post-cutover place (see
+		-- Adapter.classifyBaseline); on any other place the run stops here, before anything is installed.
 		local snap = editSnapshot()
 		state.baseline = snap
 		local venue, staged = workspace:FindFirstChild("Venue"), workspace:FindFirstChild("VenueV2")
+		local verdict = Adapter.classifyBaseline(snap)
 		ctx.check(
 			"edit_baseline",
-			venue ~= nil and staged ~= nil and snap.layout == "current",
-			("live Venue %s, staged VenueV2 %s, Config layout %s"):format(snap.venue, snap.staged, tostring(snap.layout)),
+			verdict.ok,
+			verdict.detail,
 			{ liveDescendants = #(venue and venue:GetDescendants() or {}), stagedDescendants = #(staged and staged:GetDescendants() or {}) }
 		)
-		local leftovers = {}
-		for _, where in
-			{
-				{ service("ServerStorage"), { "VenueV2Temp", "KitTemp", "Venue_Retired", "RegularService2" } },
-				{ workspace, { "VenueV2Temp", "KitTemp", "Regulars" } },
-			}
-		do
-			for _, name in where[2] do
-				if where[1]:FindFirstChild(name) then
-					table.insert(leftovers, where[1].Name .. "." .. name)
-				end
-			end
+		local storageNames, workspaceNames = {}, {}
+		for _, c in service("ServerStorage"):GetChildren() do
+			table.insert(storageNames, c.Name)
 		end
+		for _, c in workspace:GetChildren() do
+			table.insert(workspaceNames, c.Name)
+		end
+		local leftovers = Adapter.leftovers(storageNames, workspaceNames)
 		ctx.check(
 			"edit_no_leftovers",
 			#leftovers == 0,
 			if #leftovers == 0 then "no temp instances" else "found " .. table.concat(leftovers, ", "),
 			{ leftovers = #leftovers }
 		)
-
-		-- 3. Config's layout to "redesign" in the Studio copy (restored by the restore phase).
-		local source = config.Source
-		local first = string.find(source, LAYOUT_LINE_CURRENT, 1, true)
-		local second = first and string.find(source, LAYOUT_LINE_CURRENT, first + 1, true)
-		if not first or second then
-			ctx.check("config_patched", false, "expected exactly one '" .. LAYOUT_LINE_CURRENT .. "' in Config (already patched?)")
+		if not verdict.ok then
+			state.baseline = nil
 			return
 		end
-		config.Source = string.sub(source, 1, first - 1) .. LAYOUT_LINE_REDESIGN .. string.sub(source, first + #LAYOUT_LINE_CURRENT)
-		ctx.check("config_patched", config.Source:find(LAYOUT_LINE_REDESIGN, 1, true) ~= nil, "Studio Config.Venue.Layout is redesign until restore")
+
+		-- 3. Config already says "redesign" (the cutover put it there): nothing is patched, so there is nothing to put back.
+		ctx.check(
+			"config_patched",
+			snap.layout == BASELINE_LAYOUT,
+			"Studio Config.Venue.Layout is " .. tostring(snap.layout) .. " as saved; the rehearsal does not patch it"
+		)
 
 		-- 4. The kit goes into ReplicatedStorage.RbxtestKit: loadstring is off in a playtest, ModuleScripts are not.
 		local installed = ctx.rt.installKit()
@@ -279,35 +334,22 @@ P.restore = {
 			return
 		end
 		ctx.rt.removeKit()
-		local config = game.ReplicatedStorage.Shared.Config
-		local source = config.Source
-		-- Put the one line back. The whole text is not restored from a copy: Rojo may have synced a newer Config
-		-- while the playtest ran, and an old copy would undo it.
-		local at = string.find(source, LAYOUT_LINE_REDESIGN, 1, true)
-		if at then
-			config.Source = string.sub(source, 1, at - 1) .. LAYOUT_LINE_CURRENT .. string.sub(source, at + #LAYOUT_LINE_REDESIGN)
-		end
+		-- Nothing in Config was patched (the place starts at Layout "redesign"), so nothing is put back: the check is that
+		-- the layout still reads like the baseline's, and that the place is what prepare saw.
 		local snap = editSnapshot()
 		local base = state.baseline
 		ctx.check(
 			"config_restored",
-			snap.layout == "current" and config.Source:find(LAYOUT_LINE_CURRENT, 1, true) ~= nil,
-			"Config.Venue.Layout is " .. tostring(snap.layout)
+			snap.layout == BASELINE_LAYOUT and (base == nil or snap.layout == base.layout),
+			"Config.Venue.Layout is " .. tostring(snap.layout) .. " (the post-cutover baseline: " .. BASELINE_LAYOUT .. ")"
 		)
-		local differs = {}
-		if base then
-			for key, value in base do
-				if snap[key] ~= value then
-					table.insert(differs, key)
-				end
-			end
-		end
+		local differs = if base then Adapter.differences(base, snap) else {}
 		ctx.check(
 			"edit_place_unchanged",
 			base ~= nil and #differs == 0,
 			if not base
-				then "no baseline (prepare ran in another Studio session)"
-				elseif #differs == 0 then ("live Venue %s, staged VenueV2 %s, workspace and storage unchanged"):format(snap.venue, snap.staged)
+				then "no baseline (prepare ran in another Studio session, or stopped on a place that is not the post-cutover one)"
+				elseif #differs == 0 then ("live Venue %s, Venue_Retired %s, workspace and storage unchanged"):format(snap.venue, snap.retired)
 				else "changed: " .. table.concat(differs, ", "),
 			{ differs = #differs }
 		)
@@ -366,38 +408,31 @@ P.boot = {
 			return
 		end
 
-		-- Before the cutover: the redesign is configured, the old venue is still the world.
+		-- The place is past the cutover already (Adapter.classifyBaseline): the redesign is configured and Workspace.Venue is
+		-- LayoutVersion 2. A place that still has its old venue and a staged VenueV2 is refused here as in prepare: the cutover
+		-- would be re-run on the wrong baseline, and this row says so.
 		local pre = decode(ctx, dev("audit"))
+		local past = pre ~= nil and pre.layout.configured == "redesign" and pre.layout.venueVersion == 2
+		local retired = service("ServerStorage"):FindFirstChild("Venue_Retired") ~= nil
 		ctx.check(
-			"boot_precutover",
-			pre ~= nil and pre.layout.configured == "redesign" and pre.layout.venueVersion ~= 2,
+			"boot_postcutover",
+			past and retired and workspace:FindFirstChild("VenueV2") == nil,
 			pre
-					and ("configured layout %s, venue layout %s, %d stations, %d regulars"):format(
+					and ("configured layout %s, venue layout %s, Venue_Retired %s, %d stations, %d regulars"):format(
 						tostring(pre.layout.configured),
 						tostring(pre.layout.venueVersion),
+						tostring(retired),
 						pre.stations.total,
 						pre.regulars.count
 					)
 				or "no audit",
 			{ stations = pre and pre.stations.total or 0, regulars = pre and pre.regulars.count or 0 }
 		)
-
-		-- The saved place's staged hall may have been built by older code (and a plugin rebuild keeps a cached Config):
-		-- rebuild the hall in this playtest from the current code, so the run tests what the repo says.
-		local redress = tostring(dev("redress"))
-		ctx.check("hall_redressed", redress == "hall redressed", redress)
-
-		-- The cutover (playtest copy only).
+		if not past then
+			return
+		end
+		-- The cutover marker still goes out: the console audit counts the lines after it.
 		print("[rbxtest] marker cutover")
-		local began = os.clock()
-		local message = tostring(dev("cutover"))
-		local moved = tonumber(message:match("(%d+) parts moved")) or 0
-		ctx.check(
-			"cutover",
-			message:find("^cutover:") ~= nil and moved > 1000,
-			message,
-			{ partsMoved = moved, seconds = math.floor((os.clock() - began) * 10 + 0.5) / 10 }
-		)
 
 		-- The services pick the new stations up from the tags.
 		local registered = ctx.waitFor(function()
@@ -1554,6 +1589,7 @@ P.client_console = {
 	end,
 }
 
+Adapter.baselineLayout = BASELINE_LAYOUT -- read by tests/specs/rehearsal-baseline.spec.luau
 Adapter.expect = EXPECT -- read by tests/specs/adapters.spec.luau, which keeps these numbers in step with the game's data
 
 return Adapter

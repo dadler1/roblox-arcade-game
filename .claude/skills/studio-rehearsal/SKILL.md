@@ -1,11 +1,13 @@
 ---
 name: studio-rehearsal
-description: Board Game Hangout's scripted Studio rehearsal (rbxtest L3). One run performs the venue cutover on the playtest copy, runs the audits (stations, seats, wheel, contract, budgets, reachability, assets, zone grade, regulars, first hint, a casual mog, a tournament to its champion, the console) and files a pass/fail table. Use before a venue stage, at the VR9 cutover, and for any card that touches the venue, stations, the wheel, the regulars or the mog arena.
+description: Board Game Hangout's scripted Studio rehearsal (rbxtest L3). One run on the post-cutover place (it does not re-run the cutover) runs the audits (stations, seats, wheel, contract, budgets, reachability, assets, zone grade, regulars, first hint, a casual mog, a tournament to its champion, the console) and files a pass/fail table. Use before a venue stage, at the VR9 cutover, and for any card that touches the venue, stations, the wheel, the regulars or the mog arena.
 ---
 
 # Studio rehearsal (this game)
 
 The generic procedure is `tools/rbxtest/skills/studio-rehearsal/SKILL.md`; this file is the game's exact sequence. The code is `tests/adapters/rehearsal.luau`; it never requires a server module (requiring `Shared.Net` from the plugin context re-creates the Remotes), it talks to the game through `game.ServerStorage.DevCommands`.
+
+**Baseline:** the place is already past the VR9 cutover (`Config.Venue.Layout = "redesign"`, `Workspace.Venue` at LayoutVersion 2, no `Workspace.VenueV2`, `ServerStorage.Venue_Retired` present); `prepare` fails `edit_baseline` on a pre-cutover place, and neither `prepare`, `boot` nor `restore` patches Config or re-runs the cutover.
 
 Read the `Testing in Studio` section of `CLAUDE.md` first. The run takes about 4 minutes and about 16 `execute_luau` and play calls (the manual rehearsal took about 40). Phase ids are in `code`.
 
@@ -33,9 +35,9 @@ The phase `refresh` (Server datamodel) installs the kit from the receiver again,
 
 | # | Phase | Datamodel | What it does |
 |---|---|---|---|
-| 1 | `prepare` | Edit | compares every Studio script with the repo (`/sync`; a difference stops the run), snapshots the place (live Venue, staged VenueV2, folders), then sets `Config.Venue.Layout` to `"redesign"` in the Studio copy of Config |
+| 1 | `prepare` | Edit | compares every Studio script with the repo (`/sync`; a difference stops the run), snapshots the place (live Venue, Venue_Retired, folders) and requires the post-cutover baseline above; Config is not patched |
 | 2 | start play | | `start_stop_play` with `is_start` true |
-| 3 | `boot` | Server | waits for DevCommands and the player, audits the pre-cutover world, prints the cutover marker, runs `("cutover")` with `retireOld`, waits for the stations to register, respawns at the new spawn, rebinds the tournament (`("tournament","rebind")`), restarts the regulars (`("regulars","restart")`) |
+| 3 | `boot` | Server | waits for DevCommands and the player, checks the world is already past the cutover (`boot_postcutover`), prints the cutover marker, waits for the stations to register, respawns at the new spawn, rebinds the tournament (`("tournament","rebind")`), restarts the regulars (`("regulars","restart")`) |
 | 4 | `world` | Server | `("audit")` (stations by type, seats, wheel, pad, regulars), the contract diff, budgets, reachability from the spawn to every seat, the wheel, the pad, the podium and the layout's doors and alcove ends; a fresh profile and the server's view of the first-session hint |
 | 5 | `client_world` | Client | the first-session hint beacon, the wheel by tag, assets, the zone grade (the Prize Hall and the loop are both the dark look: the hall within 0.2 of the loop's brightness and warmer), the wheel spun as Basic, Epic and SuperEpic, performance at three views |
 | 5b | `living` | Client | VR8's living venue after the cutover, in its own call (about 2 minutes: the client call tool times out near 60 s, so it is not part of `client_world`, and the result is filed even if the call times out: read `reports/<date>/<run>/living.json`): each graded zone's room tint at its own brightness (`zone_grades`), the attract screens (at most 6 guis, one per screen, the scene changing under 10 times a second), the arena scoreboard and ribbons showing the big screen's timer, a Memphis shape turning and the shafts and dust on in the plaza, the sound beds (at most 3 Sounds in one SoundGroup, every id loaded, none louder than 0.1), and nothing drawn 300 studs from everything |
@@ -49,14 +51,14 @@ The phase `refresh` (Server datamodel) installs the kit from the receiver again,
 | 10 | `tournament_wait` | Server | waits up to 120 s for the champion (a tournament takes 30 to 50 s); if it says "call tournament_wait again", do. Make this its own call, not one call with `tournament_start`: that once timed out |
 | 11 | `server_console`, `client_console` | Server, Client | the console budget against `tests/adapters/console-allowlist.json` |
 | 12 | stop play | | `start_stop_play` with `is_start` false |
-| 13 | `restore` | Edit | puts Config back to `"current"` and compares the place with the snapshot |
+| 13 | `restore` | Edit | compares the place and Config's `Layout` with the snapshot (nothing was patched, so nothing is put back) |
 | 14 | `finish` | Edit | the receiver merges the run; the answer is the PASS/FAIL line and every failing row |
 
 Notes on a failing run:
 - `prepare` fails on `sync` when Rojo has not synced: fix that first. Do not run the Server phases on stale scripts.
 - A phase that raised shows `FAIL <phase>/error` with the error; the other rows of that phase are still filed.
 - The console audit fails on any error or warning that is not on the allowlist. Add to the allowlist only with a reason (the spec `adapters.spec` insists), never to silence something new.
-- If the run is abandoned half way, still stop play and run `restore`: Config must read `Layout = "current"` again, and `restore` checks the place.
+- If the run is abandoned half way, still stop play and run `restore`: Config must still read `Layout = "redesign"`, and `restore` checks the place.
 
 ## Motion beats
 
@@ -64,7 +66,7 @@ The rehearsal proves the numbers of a beat (`mog_beats`: every beat within 25 ms
 
 ## What is simulated
 
-- The cutover happens in the playtest copy (`VenueV2.cutover` through `("cutover")`); nothing is saved.
+- The place is already cut over; the rehearsal does not run the cutover again (DevCommands `("cutover")` still exists for a pre-cutover copy but the rehearsal refuses that place). Nothing is saved.
 - The tournament is real except that the player's own picks are made by the server through `MogService.devPick`, the handler a client pick reaches. The regulars pick for themselves, the cutscenes, results and Flex awards are the real ones.
 - Seats are taken through `StationService`, the wheel is spun through the same remote as the client; nobody clicks a button.
 

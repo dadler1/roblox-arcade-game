@@ -19,7 +19,7 @@ Lessons: none specific. The verifier hit `edit_baseline`, `edit_no_leftovers` an
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 (PO, from the verifier finding; no mockup needed, see Verdict) |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-16: fix wave plan approved in chat (three Sonnet builders in group 1, tile ticket in group 2) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-16 (hash in the hand-off below) |
 | Code review (docs/reviews/fix-rehearsal-adapter-post-cutover-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
@@ -39,16 +39,16 @@ Lessons: none specific. The verifier hit `edit_baseline`, `edit_no_leftovers` an
 ## Test plan
 | Criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1, 2, 3 | L1 | no Lune spec covers the adapter today (`git ls-files tests | grep -i rehears` finds only `tests/adapters/rehearsal.luau`). If its `prepare` and `restore` logic can be split into a pure function, add a spec for it (`lune run tests/run rehearsal`); otherwise the criteria are checked by the verifier's engine run and by `scripts/check.sh` (type check and lint) | build report | [ ] |
-| 4 | review | diff | build report | [ ] |
+| 1, 2, 3 | L1 | `lune run tests/run rehearsal` (`tests/specs/rehearsal-baseline.spec.luau`, 19 checks; decisions split into pure functions) plus `scripts/check.sh` | `docs/reviews/fix-rehearsal-adapter-post-cutover-build.md` | [x] |
+| 4 | review | diff | build report | [x] (built; review pending) |
 | engine run | L3 | the scripted rehearsal on the playtest copy | `docs/reviews/` rehearsal table | [ ] (verifier) |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: `prepare` accepts the post-cutover place and refuses a pre-cutover one with the old message; `boot` skips the cutover and checks `boot_postcutover`; `restore` never patches Config; pure helpers + 19-check spec; skill names the baseline. Build report: `docs/reviews/fix-rehearsal-adapter-post-cutover-build.md`.
+- Unverified: the engine run (verifier): that `audit` reports venueVersion 2 and that the later phases pass on the current place.
+- Files held: none after release.
+- Next session needs: code review, then the verifier's scripted rehearsal on the playtest copy.
+- Outstanding items: none from this build.
 
 ## Verdict
 ready to approve. Finding 5 of `docs/reviews/overnight-merge-verify.md`. 1) Builder does not touch Studio. 2) It unblocks the R-0043 camera, rarity and tournament rows (card 270). 3) Low risk, tests only.
