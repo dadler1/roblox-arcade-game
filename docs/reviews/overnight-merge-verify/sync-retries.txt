@@ -1,0 +1,3 @@
+try 1 (before Rojo accept): repo=265 studio=249 differ=71 (51 DIFFERS, 2 EXTRA: client/MogStage server/MogRules, 18 MISSING incl. Fizz Float, Mastery, Bumper, BallPit)
+try 2 (after Connect click, PO message): identical to try 1: repo=265 studio=249 differ=71
+try 3 (after Rojo accept, Studio restarted, new studio_id d606f538-3499-40d8-ad7a-1f2dd855c3ec): repo=265 studio=265 differ=0. Receiver had died and was restarted (PID 19492). Compared with a Studio-side script against the report receiver's /sync (same hash as compare-hashes.py).
