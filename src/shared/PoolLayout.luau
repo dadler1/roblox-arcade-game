@@ -12,13 +12,14 @@ local DoorLayout = require(script.Parent.DoorLayout)
 local PoolLayout = {}
 
 -- The cabinets in the pool, in the order the card shows them, with the name the card prints.
-PoolLayout.Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice" }
+PoolLayout.Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice", "FizzFloat" }
 PoolLayout.GameNames = {
 	Snake = "Snake",
 	SnackDrop = "Snack Drop",
 	BasketToss = "Basket Toss",
 	RunEscape = "Run and Escape",
 	MountainRacersPractice = "Racers",
+	FizzFloat = "Fizz Float",
 }
 
 -- Every string the earned-today surfaces print (U9: short, kid-friendly, no loss words, no shop words).

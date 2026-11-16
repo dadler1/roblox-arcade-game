@@ -73,18 +73,47 @@ return function(t)
 
 	-- The tiles and the card ---------------------------------------------------------------------------------------------------
 	local tiles = Layout.tiles({ Snake = 20, BasketToss = 7, MountainRacersPractice = 10 })
-	t.equal("one tile per cabinet", #tiles, 5)
+	t.equal("one tile per cabinet", #tiles, 6)
 	t.check("a game that used its share is half", tiles[1].half and not tiles[3].half and tiles[5].half and not tiles[2].half)
-	t.equal("no data means every tile is full rate", #Layout.tiles(nil), 5)
+	t.equal("no data means every tile is full rate", #Layout.tiles(nil), 6)
 	for _, tile in Layout.tiles(nil) do
 		t.check(tile.game .. " has a share in the config", Config.Payouts.ArcadePool.Share[tile.game] ~= nil)
 	end
 	for _, dev in { { "phone landscape", V2.new(750, 323) }, { "phone portrait", V2.new(401, 720) }, { "tablet", V2.new(1375, 974) } } do
 		local card = Layout.card(dev[2])
 		t.check(dev[1] .. ": the card fits the safe area", card.wanted <= dev[2].Y - 32 and card.w <= dev[2].X - 16)
-		t.check(dev[1] .. ": the tiles fit the rows", card.columns * card.rows >= 5)
+		t.check(dev[1] .. ": the tiles fit the rows", card.columns * card.rows >= #Layout.Games)
 	end
 	t.equal("the phone landscape card is 3 columns", Layout.card(V2.new(750, 323)).columns, 3)
+
+	-- Fizz Float's tile (R-0048.4, R-0027): the card lists it by its name and reads its share from the config, and a game added to the
+	-- shared pool without a tile fails here (the verifier found Fizz Float paying through the pool with no tile).
+	t.check("the card lists Fizz Float", table.find(Layout.Games, "FizzFloat") ~= nil)
+	t.equal("Fizz Float's tile is named Fizz Float", Layout.GameNames.FizzFloat, "Fizz Float")
+	t.equal("Fizz Float's full-rate share is the config's", Config.Payouts.ArcadePool.Share.FizzFloat, 20)
+	do
+		local fizz = Layout.tiles({ FizzFloat = Config.Payouts.ArcadePool.Share.FizzFloat })
+		t.check("Fizz Float's tile turns half at its configured share", fizz[#fizz].game == "FizzFloat" and fizz[#fizz].half)
+		local under = Layout.tiles({ FizzFloat = Config.Payouts.ArcadePool.Share.FizzFloat - 1 })
+		t.check("and stays full rate one ticket under it", not under[#under].half)
+	end
+	for game in Config.Payouts.ArcadePool.Share do
+		t.check(game .. " pays through the pool, so the card has a tile for it", table.find(Layout.Games, game) ~= nil)
+	end
+	for _, game in Layout.Games do
+		t.check(game .. " has a display name and a share", type(Layout.GameNames[game]) == "string" and Config.Payouts.ArcadePool.Share[game] ~= nil)
+	end
+	-- Six tiles: the exact grid and card numbers on the binding devices (phone landscape 750 x 381 has 323 px usable).
+	do
+		local land = Layout.card(V2.new(750, 323))
+		t.check("phone landscape: 6 tiles in 3 columns make 2 rows of 56 (grid 120)", land.rows == 2 and land.tileH == 56 and land.gridH == 120)
+		t.equal("phone landscape: the card wants 284 px", land.wanted, 284)
+		t.check("phone landscape: 284 px fits the 323 px usable height with its 16 px margins", land.wanted <= 323 - 32 and land.h == land.wanted)
+		local portrait = Layout.card(V2.new(401, 778))
+		t.check("phone portrait: 6 tiles in 2 columns make 3 rows (grid 184)", portrait.columns == 2 and portrait.rows == 3 and portrait.gridH == 184)
+		t.equal("phone portrait: the card wants 348 px", portrait.wanted, 348)
+		t.check("phone portrait: the card fits 778 px", portrait.wanted <= 778 - 32 and portrait.w <= 401 - 16)
+	end
 
 	-- The results line ---------------------------------------------------------------------------------------------------------
 	t.equal("a finish shows XP, level and how far to the next", Layout.xpLine({ gained = 15, level = 3, toNext = 80 }), "+15 XP \u{B7} Level 3 \u{B7} 80 to go")

@@ -59,4 +59,11 @@ return function(t)
 	t.check("Progress builds buttons through the kit (" .. count .. ")", count >= 3)
 	t.check("both windows are UI.window (red Close, title tab)", select(2, code:gsub("UI%.window%(", "")) == 2)
 	t.check("a reduced-motion player gets no tween", code:find("UI.reducedMotion()", 1, true) ~= nil)
+
+	-- The card's tiles come from PoolLayout.tiles (one per pooled game, Fizz Float included), never a list typed into the card
+	-- (fix-fizz-float-pool-tile; R-0048.4). Both the build and the refresh must read the layout's list.
+	t.check("the card builds one tile per PoolLayout tile", code:find("PoolLayout.tiles(nil)", 1, true) ~= nil)
+	t.check("the card refreshes each tile's rate from PoolLayout.tiles", code:find("PoolLayout.tiles(v.games)", 1, true) ~= nil)
+	t.check("a tile is named after its PoolLayout name", code:find("Text = tile.name", 1, true) ~= nil)
+	t.check("no game name is typed into the card", code:find('"FizzFloat"', 1, true) == nil and code:find('"Snake"', 1, true) == nil)
 end
