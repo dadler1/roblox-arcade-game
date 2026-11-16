@@ -14,6 +14,23 @@ return function(t)
 	t.check("Main starts Progress with the HUD and its own gui", main:find("Progress.start(hud, progressGui)", 1, true) ~= nil)
 	t.check("Main steps the earned-today bar aside with the rest of the HUD", main:find("Progress.setBarVisible(on)", 1, true) ~= nil)
 	t.check("Main closes the progress windows when a game starts", main:find("Progress.close()", 1, true) ~= nil)
+	-- An aura battle (casual, tournament, practice bot: the server's one MogState "start") closes the card and the Mastery window
+	-- (fix-earned-card-over-battles; R-0043.3, R-0048). The block must listen to MogState, test for "start" and call Progress.close().
+	local mainLf = main:gsub("\r\n", "\n")
+	local battleBlock = mainLf:match('Net%.event%("MogState"%)%.OnClientEvent:Connect%(function%(msg%)\n(.-)\nend%)')
+	t.check("Main listens for the battle start (MogState)", battleBlock ~= nil)
+	t.check(
+		"a battle start closes the Earned-today card and the Mastery window",
+		battleBlock ~= nil and battleBlock:find('msg.kind == "start"', 1, true) ~= nil and battleBlock:find("Progress.close()", 1, true) ~= nil
+	)
+	local MogService = fs.readFile("src/server/MogService.luau")
+	t.check("the server sends one start message for every battle type", select(2, MogService:gsub('kind = "start"', "")) == 1)
+	-- The bar stays hidden for the whole battle because it lives in the Hud gui, which the cutscene hides until it finishes
+	-- (after the Final panel); HudStepAside's pool rule still applies on top.
+	local Config = t.load("src/shared/Config.luau")
+	t.check("the battle hides the Hud gui, so the earned-today bar", table.find(Config.MogCutscene.HideGuis, "Hud") ~= nil)
+	t.check("the bar is built inside the Hud gui", progress:find("Parent = hudGui,", 1, true) ~= nil)
+	t.check("the cutscene hands the guis back when it finishes", fs.readFile("src/client/MogCutscene.luau"):find("gui.Enabled = enabled", 1, true) ~= nil)
 	t.check("Modal watches the two progress windows", main:find('Modal.watch("progress", "Progress"', 1, true) ~= nil)
 	t.check("the results card shows the Mastery line", results:find("PoolLayout.xpLine(msg.xp)", 1, true) ~= nil)
 	t.check("a spent day shows Done, never +0", results:find("PoolLayout.Copy.doneStub", 1, true) ~= nil)

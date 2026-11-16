@@ -30,7 +30,7 @@ Lessons: 2026-11-03 HUD overlaps and "does not look like the mockup".
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 (PO, from the verifier finding; no mockup needed, see Verdict) |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-16: fix wave plan approved in chat (three Sonnet builders in group 1, tile ticket in group 2) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] see Hand-off / git log |
 | Code review (docs/reviews/fix-earned-card-over-battles-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -54,11 +54,11 @@ Lessons: 2026-11-03 HUD overlaps and "does not look like the mockup".
 | 3 | L4 | `scripts/studio/measure-ui.luau` on 750x381 and 401x778, a casual battle | `docs/reviews/overnight-merge-verify/phone750-battle-start-card-open.jpg` is the failing baseline | [ ] (verifier) |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: `Main.client.luau` closes the Earned-today card and the Mastery window on the battle's MogState start (casual, tournament, practice bot); the bar already hides with the Hud gui for the whole battle and returns when the cutscene finishes; spec cases in `progressui.spec` (mutation-checked). Report: `docs/reviews/fix-earned-card-over-battles-build.md`.
+- Unverified: criterion 3 (Leave, Stop and meter clear of any progress window on 750x381 and 401x778 at every beat), a Studio measurement for the verifier.
+- Files held: none after commit (claims released).
+- Next session needs: code review, then the verifier's `measure-ui.luau` run on a casual battle.
+- Outstanding items: none.
 
 ## Verdict
 ready to approve. Finding 1 of `docs/reviews/overnight-merge-verify.md`. 1) A small fix, one start-of-battle hook. 2) Builders do not use Studio; the verifier re-measures. 3) No mockup: nothing new is drawn, a window closes.

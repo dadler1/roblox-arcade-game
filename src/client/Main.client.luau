@@ -357,6 +357,13 @@ AuraChip.start(hud, {
 Perks.start(toastWhenFree)
 FriendPins.start()
 Mog.start(toastWhenFree)
+-- An aura battle (casual, tournament or practice bot: one "start" message) takes the screen. MogCutscene hides the Hud gui, and the
+-- earned-today bar with it; the card and the Mastery window live in the Progress gui, so they close here, as they do when a game starts.
+Net.event("MogState").OnClientEvent:Connect(function(msg)
+	if type(msg) == "table" and msg.kind == "start" then
+		Progress.close()
+	end
+end)
 Tournament.start()
 -- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
 FirstHint.start()
