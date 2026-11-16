@@ -19,7 +19,7 @@ Lessons: none specific. The verifier hit `edit_baseline`, `edit_no_leftovers` an
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 (PO, from the verifier finding; no mockup needed, see Verdict) |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-16: fix wave plan approved in chat (three Sonnet builders in group 1, tile ticket in group 2) |
-| Built (commit hash) | [x] 2026-11-16 (hash in the hand-off below) |
+| Built (commit hash) | [x] 2026-11-16 (commit 1421146) |
 | Code review (docs/reviews/fix-rehearsal-adapter-post-cutover-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
