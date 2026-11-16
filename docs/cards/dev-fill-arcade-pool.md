@@ -19,7 +19,7 @@ Lessons: none specific. Rule: DevCommands run only in Studio (see how `DevComman
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 (PO, from the verifier finding; no mockup needed, see Verdict) |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-16: fix wave plan approved in chat (three Sonnet builders in group 1, tile ticket in group 2) |
-| Built (commit hash) | [x] see the commit log: subject "Add the pool DevCommand" (2026-11-16) |
+| Built (commit hash) | [x] 63cc561 (2026-11-16) |
 | Code review (docs/reviews/dev-fill-arcade-pool-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
