@@ -1,0 +1,83 @@
+=== lune run tests/run economy
+PASS economy.spec.luau (411 checks)
+
+411 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: economy 0.1s
+=== lune run tests/run fizzfloat
+PASS fizzfloat.scenario.luau (45 checks)
+
+375 checks, 0 failed, 2 spec files
+suite 9.1s; slowest: fizzfloat 8.8s, fizzfloat.scenario 0.2s
+=== lune run tests/run replaycontract
+PASS replaycontract.spec.luau (89 checks)
+
+89 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: replaycontract 0.0s
+=== lune run tests/run aura
+PASS aurarooms.scenario.luau (136 checks)
+
+2001 checks, 0 failed, 10 spec files
+suite 7.3s (parallel); slowest: auraledger 7.2s, aurarules 1.8s, aura.scenario 1.7s, aurarooms.scenario 0.4s, auranames 0.2s, auratitles 0.1s, auratags 0.1s, auralayout 0.0s, auraroomplan 0.0s, aurastandin 0.0s
+=== lune run tests/run bumper
+PASS bumpercars.scenario.luau (355 checks)
+
+22060 checks, 0 failed, 4 spec files
+suite 0.3s (parallel); slowest: bumpercars.scenario 0.2s, bumpernoreward 0.0s, bumperrules 0.0s, bumperrink 0.0s
+=== lune run tests/run ballpit
+PASS ballpit.spec.luau (32636 checks)
+
+32636 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: ballpit 0.1s
+=== lune run tests/run mastery
+PASS mastery.scenario.luau (71 checks)
+
+1344 checks, 0 failed, 3 spec files
+suite 0.1s; slowest: mastery.scenario 0.1s, mastery 0.0s, masterylayout 0.0s
+=== lune run tests/run payout
+PASS payout.spec.luau (123 checks)
+
+123 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: payout 0.0s
+=== lune run tests/run arcadepool
+
+0 checks, 0 failed, 0 spec files
+suite 0.0s; slowest: 
+=== lune run tests/run wishlist
+
+0 checks, 0 failed, 0 spec files
+suite 0.0s; slowest: 
+=== lune run tests/run clash
+PASS clash.scenario.luau (242 checks)
+
+17182 checks, 0 failed, 7 spec files
+suite 1.4s (parallel); slowest: clashnpc 1.3s, clashrules 0.8s, clash.scenario 0.5s, clashlayout 0.0s, clashscript 0.0s, clashshowcase 0.0s, clashfx 0.0s
+=== lune run tests/run profileschema
+PASS profileschema.spec.luau (131 checks)
+
+131 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: profileschema 0.0s
+=== lune run tests/run auranames
+PASS auranames.spec.luau (21 checks)
+
+21 checks, 0 failed, 1 spec files
+suite 0.2s; slowest: auranames 0.2s
+=== lune run tests/run cosmeticsets
+PASS cosmeticsets.spec.luau (301 checks)
+
+301 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: cosmeticsets 0.0s
+=== lune run tests/run venuelayout
+PASS venuelayout.spec.luau (3517 checks)
+
+3517 checks, 0 failed, 1 spec files
+suite 0.8s; slowest: venuelayout 0.8s
+=== lune run tests/run ledger
+PASS ledger.spec.luau (1565 checks)
+
+1900 checks, 0 failed, 2 spec files
+suite 7.3s; slowest: auraledger 7.3s, ledger 0.1s
+PASS tickets.scenario.luau (703 checks)
+PASS tournament.scenario.luau (111 checks)
+
+2910 checks, 0 failed, 14 spec files
+suite 6.8s (parallel); slowest: fuzz.scenario 6.7s, tickets.scenario 4.9s, aura.scenario 1.8s, regulars.scenario 1.8s, tournament.scenario 1.1s, mog.scenario 0.5s, clash.scenario 0.5s, aurarooms.scenario 0.4s, bumpercars.scenario 0.3s, stations.scenario 0.2s, fizzfloat.scenario 0.2s, mastery.scenario 0.1s, shop.scenario 0.1s, data.scenario 0.1s
