@@ -40,6 +40,8 @@
 --   dev:Invoke("redress")                 -- rebuilds the Prize Hall of Workspace.VenueV2 from the current code (then "cutover")
 --   dev:Invoke("preview")                 -- the cutover plus a fresh spawn, the tournament and the regulars pointed at the new world (runs by itself when PreviewRedesign is on)
 --   dev:Invoke("cutover")                 -- VenueV2.cutover(Workspace.VenueV2, { retireOld = true }) on the playtest copy (the rehearsal)
+--   dev:Invoke("pool", 90)                -- sets today's shared arcade pool to 90 tickets earned (done: the Earned today card shows Mastery); ("pool", 0) empties it
+--   dev:Invoke("pool", 20, 0, "Snake")    -- ...with Snake's full-rate share used up (its next payout is half rate); ("pool", 90, -1) is a pool from yesterday (the next payout starts a new day)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -62,6 +64,7 @@ local DanceService = require(script.Parent.DanceService)
 local NpcRig = require(script.Parent.NpcRig)
 local WearScale = require(game.ReplicatedStorage.Shared.WearScale)
 local DataService = require(script.Parent.DataService)
+local PayoutRules = require(script.Parent.PayoutRules)
 local FirstSteps = require(game.ReplicatedStorage.Shared.FirstSteps)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local MogService = require(script.Parent.MogService)
@@ -607,6 +610,54 @@ function commands.gift(action: string?, a: any?, ...)
 	return result
 end
 
+-- ("pool", amount, dayOffset, games): sets the calling player's shared arcade pool (PayoutRules, R-0048) so a playtest can reach the
+-- full-pool state (the Earned today card's Mastery button) and the half-rate taper. `amount` is tickets earned today, clamped to
+-- 0..Config.Payouts.ArcadePool.Daily (default: the whole pool). `dayOffset` moves the record's UTC day (0 = today, -1 = yesterday:
+-- the next payout starts a new day). `games` is a game key ("Snake": its full-rate share used up) or a table { Snake = 20 }; with
+-- none the per-game counts are emptied. It writes the record only (never tickets or aura; the balance is untouched) and pushes the
+-- profile so the client redraws the bar.
+function DevCommands.poolRecord(amount: any, dayOffset: any, games: any, now: number): any
+	local cfg = Config.Payouts.ArcadePool
+	local used = {}
+	if type(games) == "string" then
+		used[games] = cfg.Share[games] -- an unknown key is dropped by cleanPool
+	elseif type(games) == "table" then
+		for game, n in games do
+			used[game] = n
+		end
+	end
+	local want = if type(amount) == "number" and amount == amount then amount else cfg.Daily
+	local raw = {
+		day = PayoutRules.utcDay(now) + (if type(dayOffset) == "number" and dayOffset == dayOffset then math.floor(dayOffset) else 0),
+		earned = want,
+		games = used,
+	}
+	local clean = PayoutRules.cleanPool(raw) -- whole numbers, inside [0, Daily], known games inside their share
+	local sum = 0
+	for _, n in clean.games do
+		sum += n
+	end
+	clean.earned = math.clamp(math.max(clean.earned, sum), 0, cfg.Daily) -- a game cannot have used more than the pool earned
+	return clean
+end
+
+function commands.pool(amount: any, dayOffset: any, games: any, ...)
+	local player = pickPlayer(amount, dayOffset, games, ...)
+	local p = player and DataService.get(player)
+	if not player or not p then
+		return "no player or profile"
+	end
+	p.arcadePool = DevCommands.poolRecord(amount, dayOffset, games, os.time())
+	DataService.push(player)
+	local rec = p.arcadePool
+	return ("pool earned %d of %d, day %d%s"):format(
+		rec.earned,
+		Config.Payouts.ArcadePool.Daily,
+		rec.day,
+		if PayoutRules.utcDay(os.time()) == rec.day then " (today)" else " (not today)"
+	)
+end
+
 function commands.seat(stationName: string, seatIndex: number?, ...)
 	local player = pickPlayer(...)
 	local station = findStation(stationName)
@@ -752,19 +803,25 @@ function commands.receipt(productKey: string, purchaseId: any, ...)
 	return ShopService.testReceipt(player, productKey, purchaseId or ("test-" .. os.time()))
 end
 
+-- Runs one command. Studio only: outside Studio every command is refused (and start() makes no hook), so a live server has no way in.
+function DevCommands.run(command: string, ...)
+	if not RunService:IsStudio() then
+		return "dev commands run in Studio only"
+	end
+	local fn = commands[command]
+	if not fn then
+		return "unknown command " .. tostring(command)
+	end
+	return fn(...)
+end
+
 function DevCommands.start()
 	if not RunService:IsStudio() then
 		return
 	end
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "DevCommands"
-	hook.OnInvoke = function(command: string, ...)
-		local fn = commands[command]
-		if not fn then
-			return "unknown command " .. tostring(command)
-		end
-		return fn(...)
-	end
+	hook.OnInvoke = DevCommands.run
 	hook.Parent = game:GetService("ServerStorage")
 	if game:GetService("ReplicatedStorage"):GetAttribute("PreviewRedesign") == true and Config.Venue.Layout == "redesign" then
 		task.spawn(function()

@@ -19,7 +19,7 @@ Lessons: none specific. Rule: DevCommands run only in Studio (see how `DevComman
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 (PO, from the verifier finding; no mockup needed, see Verdict) |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-16: fix wave plan approved in chat (three Sonnet builders in group 1, tile ticket in group 2) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] see the commit log: subject "Add the pool DevCommand" (2026-11-16) |
 | Code review (docs/reviews/dev-fill-arcade-pool-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
@@ -39,15 +39,15 @@ Lessons: none specific. Rule: DevCommands run only in Studio (see how `DevComman
 ## Test plan
 | Criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1, 2, 3 | L1/L2 | `lune run tests/run devcommands` and the `--layer L2` scenario for the pool | build report | [ ] |
-| 4 | review | diff | build report | [ ] |
+| 1, 2, 3 | L2 | `lune run tests/run devpool` (`tests/scenarios/devpool.scenario.luau`; a spec cannot load DevCommands without the fake world) | `docs/reviews/dev-fill-arcade-pool-build.md` | [x] 37 checks pass |
+| 4 | review | diff | build report | [x] line in `docs/studio-gotchas.md` |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: `commands.pool(amount, dayOffset, games)` in `src/server/DevCommands.luau`; `DevCommands.run` (the one Studio gate, used by the hook); scenario `tests/scenarios/devpool.scenario.luau`; one line in `docs/studio-gotchas.md`. Report: `docs/reviews/dev-fill-arcade-pool-build.md`.
+- Unverified: not run in Studio (not allowed for this ticket): the BindableFunction hook, the client redrawing the bar and the Mastery button from the pushed view (only `PoolLayout.view` on the pushed pool is checked).
+- Files held: none after the commit.
+- Next session needs: a Studio playtest: `("pool", 90)` then open the Earned today card; `("pool", 20, 0, "Snake")` then a Snake payout for the half rate.
+- Outstanding items: none.
 
 ## Verdict
 ready to approve. Finding 4 of `docs/reviews/overnight-merge-verify.md`. 1) Studio-only tool. 2) It unblocks seeing the Mastery window and P4's last fit fix. 3) No economy change; payout rules are untouched.
