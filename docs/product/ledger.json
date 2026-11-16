@@ -717,7 +717,8 @@
         }
       ],
       "tickets": [
-        "idea-robloxian-slingshot"
+        "idea-robloxian-slingshot",
+        "fix-fizz-float-pool-tile"
       ],
       "supporting": [
         "docs/cards/idea-robloxian-slingshot.md"
@@ -1291,7 +1292,9 @@
         }
       ],
       "tickets": [
-        "aura-timing-clash"
+        "aura-timing-clash",
+        "fix-earned-card-over-battles",
+        "fix-rehearsal-adapter-post-cutover"
       ],
       "supporting": [],
       "evidence": [],
@@ -1464,7 +1467,10 @@
         }
       ],
       "tickets": [
-        "progression-without-a-wall"
+        "progression-without-a-wall",
+        "fix-earned-card-over-battles",
+        "fix-fizz-float-pool-tile",
+        "dev-fill-arcade-pool"
       ],
       "supporting": [
         "docs/reviews/economy-funnel-2026-11-13.md"
@@ -1792,6 +1798,36 @@
         "R-0047"
       ],
       "notes": "Risk high, Opus on the payout, pool, Mastery and Wishlist phases. Serial phases: P0 policy gate (re-review docs/review-policy-odds.md before P5), P1 R-0047 board payouts (10/10/13/9), P2 shared daily pool and taper, P3 Mastery engine (one MasteryRules; aura titles as the Aura track), P4 UI, P5 Wishlist meter, P6 optional weekly window. Companion: docs/reviews/progression-without-a-wall-economy.md, docs/ui/progression-without-a-wall.md and .html. Not before the aura wave (AuraService, AuraLedger, MogService) is done; R-0027 Fizz Float payout joins P2."
+    },
+    "fix-earned-card-over-battles": {
+      "pack": "docs/cards/fix-earned-card-over-battles.md",
+      "requirements": [
+        "R-0043",
+        "R-0048"
+      ],
+      "notes": "Verifier finding 1 (overnight-merge-verify.md), Backlog 263. Group 1."
+    },
+    "dev-fill-arcade-pool": {
+      "pack": "docs/cards/dev-fill-arcade-pool.md",
+      "requirements": [
+        "R-0048"
+      ],
+      "notes": "Verifier finding 4, Backlog 266. Group 1. Studio-only DevCommand."
+    },
+    "fix-rehearsal-adapter-post-cutover": {
+      "pack": "docs/cards/fix-rehearsal-adapter-post-cutover.md",
+      "requirements": [
+        "R-0043"
+      ],
+      "notes": "Verifier finding 5, Backlog 267. Group 1. Tests tooling only."
+    },
+    "fix-fizz-float-pool-tile": {
+      "pack": "docs/cards/fix-fizz-float-pool-tile.md",
+      "requirements": [
+        "R-0048",
+        "R-0027"
+      ],
+      "notes": "Verifier finding 2, Backlog 264. Group 2, after fix-earned-card-over-battles (same Progress.luau)."
     }
   }
 }
