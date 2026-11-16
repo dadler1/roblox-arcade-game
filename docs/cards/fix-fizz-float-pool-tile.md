@@ -30,7 +30,7 @@ Lessons: 2026-11-04 "games share one art system"; 2026-11-13 Fizz Float mockups 
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 (PO, from the verifier finding; no mockup needed, see Verdict) |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-16: fix wave plan approved in chat (three Sonnet builders in group 1, tile ticket in group 2) |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] c8af2c2 (2026-11-16, owner fix-fizz-tile) |
 | Code review (docs/reviews/fix-fizz-float-pool-tile-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -54,11 +54,11 @@ Lessons: 2026-11-04 "games share one art system"; 2026-11-13 Fizz Float mockups 
 | 4 | L4 | `scripts/studio/measure-ui.luau` on three devices | `docs/reviews/overnight-merge-verify/phone750-earned-today-card.jpg` is the baseline | [ ] (verifier) |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: c8af2c2. `PoolLayout.Games` and `GameNames` list `FizzFloat` / "Fizz Float" (sixth tile); `Progress.luau` already builds tiles from `PoolLayout.tiles`, so it needed no edit. Specs: Fizz Float listed, named, share 20 read from config; every `ArcadePool.Share` game must be in `Games` (criterion 3); exact card numbers (750x381: 2 rows, 284 px of 323; 401x778: 2 columns, 3 rows, 348 px); `progressui` pins that the card takes its tiles from `PoolLayout.tiles`. `poollayout` 280, `progressui` 33, `economy` 411 checks pass; the commit hook ran the whole suite. Criteria 1, 2, 3 met. Report: `docs/reviews/fix-fizz-float-pool-tile-build.md`.
+- Unverified: criterion 4 (the Studio look on three devices, the tile after a Fizz Float run). Open question for the PO: criterion 4 says "drawn icon" and "used count", but the five existing tiles are text only (name plus "Full rate" / "Half rate", no icon, no count); Fizz Float matches them. No criterion was changed.
+- Files held: none after release.
+- Next session needs: code review, then the verifier's measure-ui pass.
+- Outstanding items: decision on icons and used counts for all six tiles (see Unverified).
 
 ## Verdict
 ready to approve. Finding 2 of `docs/reviews/overnight-merge-verify.md`. 1) Small data fix plus a guard spec. 2) Six tiles must still fit phone landscape. 3) Sequenced after the battle fix because both touch `Progress.luau`.
