@@ -3,7 +3,7 @@
 -- plus tiny lookups, no instances, so Lune can test it and a builder, a sign dresser or a zone-grade script can ask
 -- "what does this zone look like?" instead of choosing for itself.
 --
---   Subs    the 16 sub-aesthetics: name, family, sign theme ("neon", or the reserved "cream": SignStyle's names), identity
+--   Subs    the 15 sub-aesthetics: name, family, sign theme ("neon", or the reserved "cream": SignStyle's names), identity
 --           colour (`accent`), palette token names (identity colour first), warmth hint, and a short mood
 --   Rooms   rooms inside a zone with a look of their own (the bumper rink): { zone, sub, grade }
 --   Zones   every zone of VenueLayout.get("redesign").zones -> { sub, grade }; `grade` is the VenueLayout grade name
@@ -121,15 +121,6 @@ ZoneAesthetics.Subs = {
 		palette = { "Coral", "CoralDeep", "Pearl", "Lilac", "Violet", "Peach" },
 		warmth = "warm",
 	},
-	showJam = {
-		name = "Show Lounge and Jam Rooms",
-		family = "night",
-		mood = "glam, musical, spotlit",
-		signTheme = "neon",
-		accent = "Purple",
-		palette = { "Purple", "Magenta", "Plum", "Trim", "Ink" },
-		warmth = "cool",
-	},
 	skyClimb = {
 		name = "Sky Climb",
 		family = "night",
@@ -194,8 +185,11 @@ ZoneAesthetics.Zones = {
 	MogArena = { sub = "mogStage", grade = "keySpots" },
 	BoardCafe = { sub = "boardCafe", grade = "warm" },
 	FoodCourt = { sub = "diner", grade = "warm" },
-	ShowLounge = { sub = "showJam", grade = "dimPurple" },
-	JamRooms = { sub = "showJam", grade = "pinkCyan" },
+	-- R-0026: the old lounge's east half is the arcade annex, in the Sports Court's look; the west part and the Jam Rooms are sealed (they
+	-- keep their zone names, as SpellVolley and SkyClimb keep theirs) and wear the Back Hall's plain look
+	WestAnnex = { sub = "sportsCourt", grade = "cyan" },
+	ShowLounge = { sub = "backHall", grade = "none" },
+	JamRooms = { sub = "backHall", grade = "none" },
 	BackHall = { sub = "backHall", grade = "none" },
 	SkyClimb = { sub = "skyClimb", grade = "coolGreen" },
 }

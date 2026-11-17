@@ -86,13 +86,16 @@ return function(t)
 	local function inZone(zone: string, x: number, z: number): boolean
 		return B.contains(polys[zone], x, z) or VenueLayout.distanceToBoundary(polys[zone], x, z) <= 1.5
 	end
+	local RETIRED_ZONES = { ShowLounge = true, JamRooms = true }
 	local bigCeiling = { Raceway = 24, SportsCourt = 36, RetroCorner = 30, PartyRoom = 30, Backstage = 20 } -- the retro and party signs hang from the loop soffit (30)
 	for _, p in plan.parts do
 		local lowest = p.y - (if p.shape == "ball" then p.sx else p.sy) / 2
 		t.check(p.name .. " is above the floor", lowest >= -0.01 or p.shape == "cylz" or p.roll ~= 0 or p.pitch ~= 0 or p.sz > p.sy)
 		local ceiling = bigCeiling[p.zone] or ceilingOf[p.zone]
 		t.check(p.name .. " is below its room's ceiling", p.y + p.sy / 2 <= ceiling + 0.2 or p.shape == "cylz" or p.sz > p.sy or p.roll ~= 0)
-		if Plan.Budgets[p.zone] then
+		-- The lounge and Jam kit is retired (R-0026: the Show Lounge shrank to its sealed west part, the Jam Rooms lost their gate); the dead code
+		-- is deleted in remove-west-wing-annex W4, so until then its parts are not checked against the shrunken rooms.
+		if Plan.Budgets[p.zone] and not RETIRED_ZONES[p.zone] then
 			t.check(p.name .. " is inside its room", inZone(p.zone, p.x, p.z))
 		end
 	end
@@ -110,7 +113,9 @@ return function(t)
 	for _, f in plan.footprints do
 		if f.kind == "solid" or f.kind == "low" then
 			table.insert(standing, f)
-			t.check(("%s stands inside %s (clear of its walls)"):format(f.id, f.zone), inside(f.zone, f.poly, 0.3))
+			if not RETIRED_ZONES[f.zone] then
+				t.check(("%s stands inside %s (clear of its walls)"):format(f.id, f.zone), inside(f.zone, f.poly, 0.3))
+			end
 		end
 	end
 	for i = 1, #standing do
@@ -185,7 +190,9 @@ return function(t)
 	)
 	t.check("the opening is inside the storeroom's wall (z -200 to -120)", door.z - door.width / 2 > -200 and door.z + door.width / 2 < -120)
 	t.check("and 9 high is under the 12-high ceiling", door.top < ceilingOf.BackHall)
-	for name, d in { LoungeToJam = layout.gates.JamRooms, LoungeFromFood = layout.gates.ShowLounge, DoorB = layout.gates.DoorB } do
+	-- (R-0026: the Jam gate is gone, and the Food Court gate at (-96, 6) is the annex's: gates.WestAnnex)
+	t.check("the Jam gate is gone", layout.gates.JamRooms == nil)
+	for name, d in { LoungeFromFood = layout.gates.WestAnnex, DoorB = layout.gates.DoorB } do
 		t.check(name .. " is the layout's own gate", Plan.Doors[name].x == d.x and Plan.Doors[name].z == d.z and Plan.Doors[name].width == d.width)
 	end
 	do
@@ -315,7 +322,7 @@ return function(t)
 			mine or others[lm.name] ~= nil
 		)
 	end
-	t.equal("the layout has 23 landmark boxes in all", seenLandmarks, 23)
+	t.equal("the layout has 21 landmark boxes in all (the Proscenium and the GuitarSign went with the rooms, R-0026)", seenLandmarks, 21)
 	local mineCount = 0
 	for _, names in Dress.Takeover do
 		for _ in names do
@@ -342,7 +349,7 @@ return function(t)
 	local function lookup(name: string): any
 		return kit[name]
 	end
-	local ctx = { off = OFFSET, layout = layout, staged = true }
+	local ctx = { off = OFFSET, layout = layout, staged = true, skyClimbTower = true }
 	local bare = Dress.dress(root, ctx, function()
 		return nil
 	end)
@@ -397,6 +404,10 @@ return function(t)
 	for zone, names in Dress.Takeover do
 		for name, keeps in names do
 			local b = box(zone, name)
+			-- the retired lounge and Jam landmarks (R-0026) have no blockout box; their Takeover entries go in W4
+			if b == nil and RETIRED_ZONES[zone] then
+				continue
+			end
 			t.check(
 				("the blockout's %s box goes invisible%s"):format(name, if keeps then " and keeps its collision" else " and stops colliding"),
 				b ~= nil and b.Transparency == 1 and (b.CanCollide == keeps)

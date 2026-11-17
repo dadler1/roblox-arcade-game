@@ -67,11 +67,28 @@ return function(t)
 	t.equal("the sky climb has wind", Beds.zoneAt(layout, -80, -150), "SkyClimb")
 	t.check("and plays it", only(-80, -150).TowerWind == 1)
 	t.check("the back hall hums", (only(-135, -160).UtilityHum or 0) >= 0.5)
-	t.check("the jam rooms have their room tone", only(-190, -140).RoomTone ~= nil)
-	t.check("the show lounge has its audience", only(-100, -30).LoungeAudience == 1)
-	t.check("and its music on top at full (APM Music, approved by Daniel 2026-11-03)", only(-100, -30).LoungeMusic == 1)
-	t.check("a jam room has its muffled band", (only(-190, -140).JamMusic or 0) > 0.5 and Beds.Beds.JamMusic.muffled == true)
-	t.equal("the show lounge's zone has a music layer", Beds.musicOf("ShowLounge"), "LoungeMusic")
+	-- R-0026 (AC10): the lounge and jam beds and their music are gone; the annex hears only the Sports Court's bed
+	for _, id in { "LoungeAudience", "RoomTone", "LoungeMusic", "JamMusic" } do
+		t.check("AC10 there is no bed " .. id, Beds.Beds[id] == nil)
+	end
+	t.check("AC10 TowerWind stays (bumper-cars keeps the Sky Climb's wind)", Beds.Beds.TowerWind ~= nil)
+	t.equal("AC10 the annex's bed is the Sports Court's", Beds.bedOf("WestAnnex"), Beds.bedOf("SportsCourt"))
+	t.equal("AC10 ...the arcade hum", Beds.bedOf("WestAnnex"), "ArcadeHum")
+	t.equal("AC10 the annex is a zone of its own", Beds.zoneAt(layout, -80, -30), "WestAnnex")
+	for _, spot in { { -80, -30 }, { -112, -50 }, { -64, -20 } } do
+		local heard = only(spot[1], spot[2])
+		local ids = {}
+		for id in heard do
+			table.insert(ids, id)
+		end
+		t.deepEqual(("AC10 at %d, %d only the arcade hum plays"):format(spot[1], spot[2]), ids, { "ArcadeHum" })
+		t.equal(("AC10 ...at full at %d, %d"):format(spot[1], spot[2]), heard.ArcadeHum, 1)
+	end
+	for _, zone in { "ShowLounge", "JamRooms", "WestAnnex" } do
+		t.equal("AC10 no music layer in " .. zone, Beds.musicOf(zone), nil)
+	end
+	t.equal("the sealed old lounge has the arcade hum too (no bed edge inside the annex)", Beds.bedOf("ShowLounge"), "ArcadeHum")
+	t.equal("so do the sealed Jam Rooms", Beds.bedOf("JamRooms"), "ArcadeHum")
 	t.equal("the lobby has none", Beds.musicOf("Lobby"), nil)
 	t.check("the food court has its court", only(-90, 80).FoodCourt == 1)
 
@@ -155,8 +172,10 @@ return function(t)
 		end
 		_ = line
 	end
+	-- The ids of the retired lounge and jam beds stay in Sfx.luau until the dead-code phase (remove-west-wing-annex W4, after the publish).
+	local RETIRED_IDS = { LoungeAudience = true, RoomTone = true, LoungeMusic = true, JamMusic = true }
 	for id in string.gmatch(block, "\n\t(%w+) = %d+,") do
-		t.check("Sfx.Beds' " .. id .. " is a bed in AudioBeds", Beds.Beds[id] ~= nil)
+		t.check("Sfx.Beds' " .. id .. " is a bed in AudioBeds (or a retired one waiting for W4)", Beds.Beds[id] ~= nil or RETIRED_IDS[id] == true)
 	end
 	local doc = fs.readFile("docs/venue-audio.md")
 	for id, assetId in string.gmatch(block, "\n\t(%w+) = (%d+),") do

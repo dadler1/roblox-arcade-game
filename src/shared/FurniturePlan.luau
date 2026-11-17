@@ -3,7 +3,7 @@
 -- test them; src/server/FurnitureDress turns them into skins and stamps (the VenueKit.skin pattern: a station's seat or table keeps its
 -- name, tags, attributes, size and prompt, and the mesh is an anchored, non-colliding visual standing on it).
 --
--- Stage 2 (this file so far): the 69 cabinet stools (`ArcadeStool` in three looks), the six SnackStool seats (`DinerStool`) and the
+-- Stage 2 (this file so far): the 76 cabinet stools (`ArcadeStool` in three looks), the six SnackStool seats (`DinerStool`) and the
 -- lobby's eight benches (`BenchB`, in the mall palette; the Arcade, photo corner and Prize Hall keep their neon `Bench`).
 -- Later stages add the diner counter, the diner tables and the board tables and chairs.
 --
@@ -15,10 +15,10 @@ local LobbyPlan = require(script.Parent:FindFirstChild("LobbyPlan") or game.Repl
 
 local FurniturePlan = {}
 
--- The games whose stations have a plain stool seat (Venue.cabinet, racingRig, airHockeyTable, hoopGame): 69 seats in all.
+-- The games whose stations have a plain stool seat (Venue.cabinet, racingRig, airHockeyTable, hoopGame): 76 seats in all (R-0026: the west annex adds 3 Basket Toss and 2 Bagel Tennis stations).
 FurniturePlan.CabinetGames = { "Snake", "SnackDrop", "RunEscape", "BrickBuddies", "MountainRacers", "SpellVolley", "BasketToss" }
-FurniturePlan.SeatsPerGame = { Snake = 10, SnackDrop = 9, RunEscape = 13, BrickBuddies = 20, MountainRacers = 8, SpellVolley = 6, BasketToss = 3 }
-FurniturePlan.CabinetSeatCount = 69
+FurniturePlan.SeatsPerGame = { Snake = 10, SnackDrop = 9, RunEscape = 13, BrickBuddies = 20, MountainRacers = 8, SpellVolley = 10, BasketToss = 6 }
+FurniturePlan.CabinetSeatCount = 76
 
 -- Three looks, so a bank of stools is not a row of clones (quality lesson 12): the template names in ServerStorage.ArcadeKit.
 FurniturePlan.StoolLooks = { "ArcadeStool", "ArcadeStoolB", "ArcadeStoolC" }

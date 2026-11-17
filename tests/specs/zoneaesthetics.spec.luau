@@ -62,7 +62,7 @@ return function(t)
 		layoutZones += 1
 		t.check("zone " .. name .. " has a sub-aesthetic", Zones.Zones[name] ~= nil)
 	end
-	t.equal("the layout has 19 zones", layoutZones, 19)
+	t.equal("the layout has 20 zones (the west annex made it 20)", layoutZones, 20)
 	for name in Zones.Zones do
 		t.check("the map has no unknown zone: " .. name, layout.zones[name] ~= nil)
 	end
@@ -127,6 +127,32 @@ return function(t)
 	t.equal("the Prize Hall's grade is the dark-warm one", Zones.gradeFor("PrizeHall"), "darkWarm")
 	t.check("the Prize Hall's identity is a warm neon (coral)", Zones.accentFor("PrizeHall") == "Coral" and Zones.infoFor("PrizeHall").warmth == "warm")
 	t.equal("an unknown zone gets the arcade default, neon", Zones.signThemeFor("NoSuchZone"), "neon")
+
+	-- The west annex (R-0026, AC6): the old lounge's east half is the Sports Court's look; the sealed west part and the Jam Rooms are plain.
+	t.equal("AC6 WestAnnex wears the Sports Court's sub-aesthetic", Zones.subFor("WestAnnex"), "sportsCourt")
+	t.equal("AC6 ...and its grade (cyan, the Sports Court's)", Zones.gradeFor("WestAnnex"), Zones.gradeFor("SportsCourt"))
+	t.equal("AC6 ...so its identity colour is the Sports Court's Orange", Zones.accentFor("WestAnnex"), "Orange")
+	t.equal("AC6 the sealed ShowLounge is a backHall", Zones.subFor("ShowLounge"), "backHall")
+	t.equal("AC6 the sealed JamRooms is a backHall", Zones.subFor("JamRooms"), "backHall")
+	t.check("AC6 showJam is retired: no sub-aesthetic and no zone uses it", Zones.Subs.showJam == nil and (function()
+		for _, z in Zones.Zones do
+			if z.sub == "showJam" then
+				return false
+			end
+		end
+		return true
+	end)())
+	t.equal(
+		"fifteen sub-aesthetics are left",
+		(function()
+			local n = 0
+			for _ in Zones.Subs do
+				n += 1
+			end
+			return n
+		end)(),
+		15
+	)
 
 	-- SignStyle agrees (read only): its zone themes are the same names.
 	for name in Zones.Zones do
@@ -198,7 +224,7 @@ return function(t)
 				end
 			end
 		end
-		t.equal("the doc's zone map has 19 rows", docCount, 19)
+		t.equal("the doc's zone map has 20 rows", docCount, 20)
 		for name in Zones.Zones do
 			t.check("the doc maps zone " .. name, docZones[name] ~= nil)
 		end

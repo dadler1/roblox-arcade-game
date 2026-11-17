@@ -1211,8 +1211,7 @@ local LANDMARKS = {
 	},
 	{ zone = "BoardCafe", name = "StackedDice", shape = "box", w = 10, d = 10, h = 24, prefer = { -230, 40 } },
 	{ zone = "FoodCourt", name = "SoftServeCone", shape = "cylinder", w = 8, d = 8, h = 30, prefer = { -100, 60 } },
-	{ zone = "ShowLounge", name = "Proscenium", shape = "box", w = 3, d = 44, h = 30, y0 = 4, prefer = { -238.5, -28 }, fixed = true, anchor = "westEdge" },
-	{ zone = "JamRooms", name = "GuitarSign", shape = "box", w = 10, d = 2, h = 34, prefer = { -195, -120 } },
+	-- (R-0026: the Show Lounge's Proscenium and the Jam Rooms' GuitarSign went with the rooms; the SkyTower and its Beacon below stay until bumper-cars P0/P3 settle them)
 	{ zone = "BackHall", name = "Crates", shape = "box", w = 6, d = 6, h = 6, prefer = { -132, -190 } },
 	{ zone = "SkyClimb", name = "SkyTower", shape = "box", w = 10, d = 10, h = 62, prefer = { -78, -150 }, key = "SkyTower" },
 	{
@@ -1501,22 +1500,8 @@ end
 function VenueBlockout.extras(layout: any): any
 	local polys = VenueBlockout.zonePolygons(layout)
 	local boxes, ramps, stools = {}, {}, {}
-	local lounge, cafe, food = polys.ShowLounge, polys.BoardCafe, polys.FoodCourt
-	if lounge then
-		-- The Show Lounge stage on its west wall, a 1:4 ramp up to it.
-		local bb = VenueBlockout.bbox(lounge)
-		local cz = (bb.z0 + bb.z1) / 2
-		table.insert(boxes, { group = "ShowLounge", name = "StageDeck", x0 = bb.x0, x1 = bb.x0 + 30, z0 = cz - 22, z1 = cz + 22, y0 = 0, y1 = 4 })
-		table.insert(ramps, {
-			group = "ShowLounge",
-			name = "StageRamp",
-			from = { x = bb.x0 + 30 + 16, y = 0, z = cz },
-			to = { x = bb.x0 + 30, y = 4, z = cz },
-			width = 8,
-			thickness = 1,
-			kind = "floor",
-		})
-	end
+	local cafe, food = polys.BoardCafe, polys.FoodCourt
+	-- (R-0026: the Show Lounge's stage deck and ramp are gone: the old lounge's east half is the arcade annex, its west part is sealed)
 	if cafe then
 		-- Four party booths along the café's west wall.
 		local bb = VenueBlockout.bbox(cafe)

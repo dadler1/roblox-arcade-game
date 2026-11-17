@@ -528,7 +528,9 @@ local function buildRedesign()
 		MogArena = { { 72, -125 }, { 128, -125 }, { 167, -86 }, { 167, -30 }, { 128, 9 }, { 72, 9 }, { 33, -30 }, { 33, -86 } },
 		BoardCafe = { { -240, 34 }, { -156, 34 }, { -130, 60 }, { -130, 130 }, { -240, 130 } },
 		FoodCourt = { { -130, 130 }, { -40, 130 }, { -40, 30 }, { -64, 6 }, { -128, 6 }, { -156, 34 }, { -130, 60 } },
-		ShowLounge = { { -240, -90 }, { -40, -90 }, { -40, 30 }, { -64, 6 }, { -128, 6 }, { -156, 34 }, { -240, 34 } },
+		-- R-0026: the old Show Lounge's east half is the arcade annex; the west part keeps the name ShowLounge (as SpellVolley and SkyClimb keep theirs) but is sealed
+		WestAnnex = { { -128, 6 }, { -64, 6 }, { -40, 30 }, { -40, -90 }, { -128, -90 } },
+		ShowLounge = { { -240, -90 }, { -128, -90 }, { -128, 6 }, { -156, 34 }, { -240, 34 } },
 		JamRooms = { { -210, -200 }, { -150, -200 }, { -150, -90 }, { -240, -90 }, { -240, -170 } },
 		BackHall = { { -150, -200 }, { -118, -200 }, { -118, -120 }, { -150, -120 } },
 		SkyClimb = { { -118, -200 }, { -40, -200 }, { -40, -90 }, { -150, -90 }, { -150, -120 }, { -118, -120 } },
@@ -564,6 +566,7 @@ local function buildRedesign()
 		MogArena = 72,
 		BoardCafe = 36,
 		FoodCourt = 30,
+		WestAnnex = 34,
 		ShowLounge = 34,
 		JamRooms = 16,
 		BackHall = 12,
@@ -586,6 +589,7 @@ local function buildRedesign()
 			"Backstage",
 			"BoardCafe",
 			"FoodCourt",
+			"WestAnnex",
 			"ShowLounge",
 			"JamRooms",
 			"BackHall",
@@ -611,6 +615,11 @@ local function buildRedesign()
 		{ name = "PrizeWalk", width = 12, points = { { 100, 94 }, { -40, 94 } } },
 		{ name = "RaceApron", width = 10, points = { { 100, 40 }, { 146, 40 }, { 146, 72 }, { 124, 94 }, { 100, 94 } } },
 		{ name = "DoorB", width = 10, points = { { 24, -58 }, { -40, -58 } } },
+		-- R-0026 (D8): the annex's two route lanes, kept clear of every station, bench and sign. The spine runs from the Food Court gate
+		-- (-96, 6) to the Sky door; it stops at z -78 because an aisle polygon adds a half-width (12) cap, so its floor reaches the wall at z -90.
+		-- The lane from DoorB meets the spine at (-96, -58).
+		{ name = "AnnexSpine", width = 24, points = { { -96, 6 }, { -96, -78 } } },
+		{ name = "AnnexDoorB", width = 12, points = { { -40, -58 }, { -96, -58 } } },
 		{ name = "RetroWalk", width = 10, points = { { 46, -112 }, { 12, -146 } } },
 		{ name = "PartyWalk", width = 10, points = { { 149, -117 }, { 190, -158 } } },
 		{ name = "VideoDoor", width = 10, points = { { 176, -58 }, { 214, -58 } } },
@@ -700,6 +709,10 @@ local function buildRedesign()
 	-- Sports: the sawtooth rows step 10.4 and 12.7 in z, which is 9.0 across the 6-wide lanes at 60 and 45 degrees.
 	station("BasketToss", "SportsCourt", rowSlots({ -31, -98 }, { 0, 10.4 }, 3, 60))
 	station("SpellVolley", "SportsCourt", rowSlots({ -6, -99 }, { 0, 12.7 }, 3, 45))
+	-- West annex (R-0026, D2): three more Basket Toss lanes along the annex's west wall (the Sports Court's sawtooth, step 10.4) and two more
+	-- Bagel Tennis tables east of the spine (step 12.7), numbered on from the court's: BasketToss_4..6, SpellVolley_4..5.
+	station("BasketToss", "WestAnnex", rowSlots({ -119.4, -26 }, { 0, 10.4 }, 3, 60))
+	station("SpellVolley", "WestAnnex", rowSlots({ -66, -34 }, { 0, 12.7 }, 2, 45))
 	hold("BottleSplash", "SportsCourt", "1b", rowSlots({ -36, -44 }, { 0, 10 }, 2, 120))
 	hold("RampRoll", "SportsCourt", "1", rowSlots({ 29.27, 26.73 }, { -4.95, -4.95 }, 6, 135))
 	hold("Claw", "PrizeHall", "claw", arcSlots({ 4, 74 }, 24, { -60, -36, -12, 12, 36, 60 }))
@@ -916,8 +929,9 @@ local function buildRedesign()
 			{ "Lobby", "neutral" },
 			{ "BoardCafe", "warm" },
 			{ "FoodCourt", "warm" },
-			{ "ShowLounge", "dimPurple" },
-			{ "JamRooms", "pinkCyan" },
+			{ "ShowLounge", "none" }, -- sealed (R-0026): no tint, like the Back Hall
+			{ "JamRooms", "none" },
+			{ "WestAnnex", "cyan" }, -- the Sports Court's grade (docs/venue-aesthetic-map.md)
 			{ "BackHall", "none" },
 			{ "SkyClimb", "coolGreen" },
 			{ "Arcade", "dark" },
@@ -946,8 +960,7 @@ local function buildRedesign()
 		FoodCourt = { x = -85, z = 130, width = 40 },
 		BoardCafe = { x = -185, z = 130, width = 40 },
 		Photo = { x = 214, z = 130, width = 24 },
-		ShowLounge = { x = -96, z = 6, width = 24 }, -- the food court's north edge is now z 6
-		JamRooms = { x = -170, z = -90, width = 12 },
+		WestAnnex = { x = -96, z = 6, width = 24 }, -- the food court's north edge is z 6 (the old Show Lounge gate; the Jam gate at (-170, -90) is gone, R-0026)
 		RetroArch = { x = 26, z = -132, width = 16 },
 		PartyArch = { x = 164, z = -132, width = 14, top = 12 },
 		VideoLock = { x = 192, z = -58, width = 12 },
@@ -1001,6 +1014,8 @@ local function buildRedesign()
 		},
 		{ name = "CafeLoungeWall", points = { { -240, 34 }, { -156, 34 } }, h = 34, kind = "solid" },
 		{ name = "FoodLoungeWall", points = { { -156, 34 }, { -128, 6 }, { -64, 6 }, { -40, 30 } }, h = 30, kind = "solid" },
+		-- R-0026: seals the old lounge's west part (the annex stands east of it); the roof and the shell stay
+		{ name = "AnnexWest", points = { { -128, 6 }, { -128, -90 } }, h = 34, kind = "solid" },
 		{ name = "LoungeSouthOfJam", points = { { -240, -90 }, { -150, -90 } }, h = 16, kind = "solid" },
 		{ name = "LoungeSkyWall", points = { { -150, -90 }, { -40, -90 } }, h = 34, kind = "solid", openings = { { x = -95, z = -90, width = 16 } } },
 		{ name = "JamBackWall", points = { { -150, -200 }, { -150, -90 } }, h = 16, kind = "solid" },
@@ -1041,8 +1056,7 @@ local function buildRedesign()
 			{ name = "Snake", gameType = "Snake", via = { "Arcade" }, seconds = 6, main = true },
 			{ name = "ArenaMouth", at = { 100, 6 }, via = { "Arcade" }, seconds = 10, main = true },
 			{ name = "BoardCafe", at = { -185, 130 }, via = {}, seconds = 18, main = true },
-			{ name = "ShowLounge", at = { -96, 6 }, via = { "FoodCourt" }, seconds = 19, main = true },
-			{ name = "JamRooms", at = { -170, -90 }, via = { "FoodCourt", "ShowLounge" }, seconds = 27, sprintSeconds = 17 },
+			{ name = "WestAnnex", at = { -96, 6 }, via = { "FoodCourt" }, seconds = 19, main = true },
 			{ name = "PrizeWheels", at = { 4, 74 }, via = { "Arcade", { 100, 94 }, "PrizeEast" }, seconds = 11, main = true },
 			{ name = "Raceway", gameType = "MountainRacers", via = { "Arcade", { 115, 109 } }, seconds = 8, main = true },
 			{ name = "SportsCourt", gameType = "BasketToss", via = { "Arcade", { 100, 40 }, { 56, 6 }, { 24, -26 }, { 24, -58 } }, seconds = 19, main = true },
@@ -1072,7 +1086,7 @@ local function buildRedesign()
 
 	return {
 		name = "redesign",
-		version = 2,
+		version = 3, -- R-0026: the west annex (zone WestAnnex, AnnexWest wall, five stations); the saved venue's LayoutVersion is set by scripts/studio/west-annex.luau (W3)
 		bounds = rect(-240, 240, -200, 190),
 		shell = shell,
 		spawn = { x = 100, y = 3, z = 170, yaw = 0 }, -- facing -z, at the tunnel lip
@@ -1085,8 +1099,8 @@ local function buildRedesign()
 		walls = walls,
 		columns = columns,
 		aisles = aisles,
-		doors = { { 100, 130 }, { -40, 94 }, { -40, -58 }, { 214, 130 } }, -- aisle ends that open into a doorway
-		roomEnds = { { 12, -146 }, { 190, -158 }, { 214, -104 } }, -- aisle ends inside an alcove, on purpose
+		doors = { { 100, 130 }, { -40, 94 }, { -40, -58 }, { 214, 130 }, { -96, 6 } }, -- aisle ends that open into a doorway
+		roomEnds = { { 12, -146 }, { 190, -158 }, { 214, -104 }, { -96, -78 } }, -- aisle ends inside an alcove, on purpose (the last: the annex's Sky-door end)
 		-- The Party Room's ball pit (card ball-pit, D1): a `size` x `size` square round (x, z), in `zone`; Shared/BallPitPlan reads it.
 		-- `walkTargets` are four points one outside each side (the reachability audit's targets: tests/adapters/contract.json).
 		ballPit = {
@@ -1148,8 +1162,8 @@ local function buildRedesign()
 		arcadeExclude = {},
 		-- Every zone whose grade has a tint of its own (Config.ArcadeLook.RoomTints; docs/venue-aesthetic-map.md): the
 		-- Arcade's sub-rooms and the west wing's and cafe's rooms, which sit outside the Arcade's box. The Lobby, the Back
-		-- Hall (grade `none`), the plaza (`dark`) and the photo corner (dimmed with the Prize Hall, no tint of its own) are
-		-- not listed.
+		-- Hall (grade `none`), the sealed Show Lounge and Jam Rooms (`none` since R-0026), the plaza (`dark`) and the photo
+		-- corner (dimmed with the Prize Hall, no tint of its own) are not listed.
 		arcadeRooms = {
 			PrizeHall = zones.PrizeHall,
 			EntranceTunnel = zones.EntranceTunnel,
@@ -1160,8 +1174,7 @@ local function buildRedesign()
 			VideoAlley = zones.VideoAlley,
 			Backstage = zones.Backstage,
 			MogArena = zones.MogArena,
-			ShowLounge = zones.ShowLounge,
-			JamRooms = zones.JamRooms,
+			WestAnnex = zones.WestAnnex,
 			SkyClimb = zones.SkyClimb,
 			BoardCafe = zones.BoardCafe,
 			FoodCourt = zones.FoodCourt,

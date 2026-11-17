@@ -153,7 +153,7 @@ return function(t)
 		end
 	end
 	table.sort(zoneNames)
-	t.equal("every zone of layout v2 is listed", #zoneNames, 19)
+	t.equal("every zone of layout v2 is listed (the west annex made it 20)", #zoneNames, 20)
 	t.check("the tunnel and the Raceway are new zones", layout.zones.EntranceTunnel ~= nil and layout.zones.Raceway ~= nil)
 	local isChild = {}
 	for _, name in layout.arcadeChildren do
@@ -233,7 +233,7 @@ return function(t)
 			end
 			return n
 		end)(),
-		19
+		20
 	)
 	t.equal("the Retro Corner is low", layout.ceilingY.RetroCorner, 14)
 	t.equal("the plaza is an atrium", layout.ceilingY.EntrancePlaza, 40)
@@ -256,8 +256,9 @@ return function(t)
 			loop = aisle
 		end
 		t.check(
-			aisle.name .. " is at least 10 wide, and 10, 12, 16 or 20",
-			aisle.width >= 10 and (aisle.width == 10 or aisle.width == 12 or aisle.width == 16 or aisle.width == 20)
+			aisle.name .. " is at least 10 wide, and 10, 12, 16 or 20 (the annex spine, R-0026 D8, is 24)",
+			aisle.width >= 10
+				and (aisle.width == 10 or aisle.width == 12 or aisle.width == 16 or aisle.width == 20 or (aisle.name == "AnnexSpine" and aisle.width == 24))
 		)
 		local pts = aisle.points
 		local count = if aisle.closed then #pts else #pts - 2
@@ -349,7 +350,7 @@ return function(t)
 		isOpen[nodeIndex(door) or 0] = true
 		t.check(("the door at %g, %g is an aisle node"):format(door[1], door[2]), nodeIndex(door) ~= nil)
 	end
-	local roomZone = { RetroCorner = true, PartyRoom = true, VideoAlley = true }
+	local roomZone = { RetroCorner = true, PartyRoom = true, VideoAlley = true, WestAnnex = true }
 	for _, p in layout.roomEnds do
 		isOpen[nodeIndex(p) or 0] = true
 		t.check(("the room end at %g, %g is an aisle node"):format(p[1], p[2]), nodeIndex(p) ~= nil)
@@ -357,7 +358,7 @@ return function(t)
 		for name in roomZone do
 			inRoom = inRoom or VenueLayout.inPolygon(layout.zones[name], p[1], p[2])
 		end
-		t.check(("the room end at %g, %g is inside the Retro Corner, the Party Room or the Video Alley"):format(p[1], p[2]), inRoom)
+		t.check(("the room end at %g, %g is inside the Retro Corner, the Party Room, the Video Alley or the West Annex"):format(p[1], p[2]), inRoom)
 	end
 	for i, node in nodes do
 		local degree = 0
@@ -410,10 +411,10 @@ return function(t)
 		Mancala = 3,
 		FourInRow = 3,
 		Snake = 10,
-		SpellVolley = 3,
+		SpellVolley = 5, -- 3 in the Sports Court, 2 in the west annex (R-0026)
 		BrickBuddies = 10,
 		SnackDrop = 9,
-		BasketToss = 3,
+		BasketToss = 6, -- 3 in the Sports Court, 3 in the west annex (R-0026)
 		RunEscape = 13,
 		MountainRacers = 2,
 	}
@@ -432,14 +433,17 @@ return function(t)
 			t.equal(name .. " is in the slot list exactly once", found, 1)
 		end
 	end
-	t.equal("all 59 stations are listed", total, 59)
-	t.equal("and no others", #layout.stations, 59)
+	t.equal("all 64 stations are listed (59, and the west annex's five)", total, 64)
+	t.equal("and no others", #layout.stations, 64)
+	-- The west annex (R-0026, D2): BasketToss_4..6 and SpellVolley_4..5. They are not "added copies" of a section's cabinet game.
+	local annexExtra = { BasketToss = 3, SpellVolley = 2 }
 	local added = 0
 	for gameType, count in expected do
 		t.check(gameType .. " has at least as many cabinets as before", count >= original[gameType])
-		added += count - original[gameType]
 		if gameType ~= "Snake" and gameType ~= "SnackDrop" and gameType ~= "RunEscape" and gameType ~= "BrickBuddies" then
-			t.equal(gameType .. " is not given extra copies", count, original[gameType])
+			t.equal(gameType .. " is given no extra copies but the west annex's", count, original[gameType] + (annexExtra[gameType] or 0))
+		else
+			added += count - original[gameType]
 		end
 	end
 	t.check(("20 to 30 extra cabinets (got %d)"):format(added), added >= 20 and added <= 30)
@@ -648,7 +652,7 @@ return function(t)
 		roomArea += math.abs(VenueLayout.polygonArea(layout.zones[name]))
 		roomSlots += count
 	end
-	t.equal("78 slots stand in the Arcade (48, and 30 more copies)", arcadeSlots, 78)
+	t.equal("83 slots stand outside the cafe (48, 30 more copies and the west annex's 5)", arcadeSlots, 83)
 	local arcadeArea = math.abs(VenueLayout.polygonArea(layout.zones.Arcade))
 	t.check(("the Arcade floor is under 85,000 (got %d)"):format(arcadeArea), arcadeArea < 85000)
 	t.check(("the Arcade floor per slot is under 1,800 (got %d)"):format(arcadeArea / arcadeSlots), arcadeArea / arcadeSlots < 1800)
@@ -706,7 +710,7 @@ return function(t)
 	local addedNames = 0
 	for _, s in layout.stations do
 		local n = tonumber(s.name:match("(%d+)$"))
-		if n > original[s.gameType] then
+		if n > original[s.gameType] and cabinetGames[s.gameType] then
 			addedNames += 1
 			t.check(s.name .. " (an added copy) belongs to a section", inSection[s.name] ~= nil)
 		end
@@ -770,7 +774,7 @@ return function(t)
 		end
 		t.check(("%s holds a bank (%d of one game)"):format(zone, best), best >= 2)
 	end
-	t.equal("seven arcade rooms hold stations", rooms, 7)
+	t.equal("eight rooms hold stations (the west annex is the eighth)", rooms, 8)
 	for _, zone in { "EntrancePlaza", "RetroCorner", "VideoAlley", "PartyRoom", "PhotoRest" } do
 		local sectionHere = false
 		for _, sec in layout.sections do
@@ -826,7 +830,7 @@ return function(t)
 			t.check(("main zone %s is within 20 s (got %.1f)"):format(target.name, seconds), seconds <= 20)
 		end
 	end
-	t.equal("eleven walk targets", #layout.walk.targets, 11)
+	t.equal("ten walk targets (the Jam Rooms' went with its gate, R-0026)", #layout.walk.targets, 10)
 	t.check("the first solo cabinet is within 15 s", measured.Snake <= 15)
 	t.check("the racers are further than the plaza's cabinet (they moved off the axis)", measured.Raceway > 4)
 
@@ -1157,7 +1161,9 @@ return function(t)
 	t.equal("the photo corner wears the plain Arcade look (dimmed with the Prize Hall, no tint of its own)", ArcadeLook.room(nil, 215, 90), nil)
 	-- VR8: the west wing and the cafe grade themselves too, although they sit outside the Arcade's box
 	local inLounge, loungeRoom = ArcadeLook.state(false, nil, -100, -40)
-	t.check("the Show Lounge is a tinted room of its own", inLounge and loungeRoom == "ShowLounge")
+	t.check("the west annex is a tinted room of its own (the Sports Court's tint, R-0026)", inLounge and loungeRoom == "WestAnnex")
+	local inSealed, sealedRoom = ArcadeLook.state(false, nil, -170, -28)
+	t.check("the sealed old lounge (grade none) keeps the venue's lighting", not inSealed and sealedRoom == nil)
 	local inTower, towerRoom = ArcadeLook.state(false, nil, -78, -150)
 	t.check("the Sky Climb is a tinted room of its own", inTower and towerRoom == "SkyClimb")
 	local inCafe, cafeRoom = ArcadeLook.state(false, nil, -185, 80)
@@ -1216,7 +1222,7 @@ return function(t)
 		local pit = layout.ballPit
 		t.check("the redesign layout holds the ball pit entry", pit ~= nil and pit.x == 200 and pit.z == -146 and pit.size == 12 and pit.zone == "PartyRoom")
 		t.check("the old layout has no ball pit", current.ballPit == nil)
-		t.equal("the pit adds no walk time target (the eleven stay; its four targets are the contract audit's)", #layout.walk.targets, 11)
+		t.equal("the pit adds no walk time target (the ten stay; its four targets are the contract audit's)", #layout.walk.targets, 10)
 		t.equal("four ball pit walk targets", #pit.walkTargets, 4)
 		local room = layout.zones.PartyRoom
 		for _, target in pit.walkTargets do
@@ -1234,5 +1240,173 @@ return function(t)
 			"the pit is clear of every other zone's polygon",
 			not VenueLayout.inPolygon(layout.zones.Backstage, pit.x, pit.z) and not VenueLayout.inPolygon(layout.zones.VideoAlley, pit.x, pit.z)
 		)
+	end
+
+	-- The west annex (R-0026, remove-west-wing-annex): the Show Lounge's east half becomes a small arcade annex ----------------------
+	do
+		local annex = layout.zones.WestAnnex
+		-- AC1: the zone, its ceiling, the sealed west part, the new wall and the gates
+		t.deepEqual("AC1 WestAnnex is the old lounge's east half", annex, { { -128, 6 }, { -64, 6 }, { -40, 30 }, { -40, -90 }, { -128, -90 } })
+		t.equal("AC1 WestAnnex has a ceiling of 34", layout.ceilingY.WestAnnex, 34)
+		local lounge = VenueLayout.polygonBox(layout.zones.ShowLounge)
+		t.check("AC1 ShowLounge (the sealed west part) is x -240 to -128", lounge.x0 == -240 and lounge.x1 == -128)
+		t.deepEqual("AC1 JamRooms keeps its polygon", layout.zones.JamRooms, { { -210, -200 }, { -150, -200 }, { -150, -90 }, { -240, -90 }, { -240, -170 } })
+		t.check("AC1 ShowLounge and JamRooms have no gate", layout.gates.ShowLounge == nil and layout.gates.JamRooms == nil)
+		local oldJamGate = false
+		for _, g in layout.gates do
+			if math.abs(g.x + 170) < 1 and math.abs(g.z + 90) < 1 then
+				oldJamGate = true
+			end
+		end
+		t.check("AC1 no gate stands at the old Jam gate (-170, -90)", not oldJamGate)
+		local gate = layout.gates.WestAnnex
+		t.check("AC1 the Food Court gate (-96, 6) is the annex's, 24 wide", gate ~= nil and gate.x == -96 and gate.z == 6 and gate.width == 24)
+		local wallByName = {}
+		for _, w in layout.walls do
+			wallByName[w.name] = w
+		end
+		local aw = wallByName.AnnexWest
+		t.check(
+			"AC1 the solid wall AnnexWest (h 34) runs (-128, 6) to (-128, -90)",
+			aw ~= nil
+				and aw.kind == "solid"
+				and aw.h == 34
+				and aw.points[1][1] == -128
+				and aw.points[1][2] == 6
+				and aw.points[2][1] == -128
+				and aw.points[2][2] == -90
+		)
+		t.equal("the layout is version 3", layout.version, 3)
+		t.check(
+			"the annex has a grade (cyan, the Sports Court's) and the sealed zones none",
+			VenueLayout.gradeAt(layout, -60, -30) == "cyan"
+				and VenueLayout.gradeAt(layout, -180, -28) == "none"
+				and VenueLayout.gradeAt(layout, -190, -140) == "none"
+		)
+
+		-- AC2: the two lanes are clear, wide enough and connected; the walkers' graph reaches both ends from the Food Court gate
+		local spine, doorB
+		for _, a in layout.aisles do
+			if a.name == "AnnexSpine" then
+				spine = a
+			elseif a.name == "AnnexDoorB" then
+				doorB = a
+			end
+		end
+		t.check(
+			"AC2 the spine is 24 wide from the Food Court gate (-96, 6) north",
+			spine ~= nil and spine.width >= 24 and spine.points[1][1] == -96 and spine.points[1][2] == 6
+		)
+		t.check(
+			"AC2 the spine's floor reaches the Sky door's wall (z -90: its end plus the half-width cap)",
+			spine ~= nil and spine.points[2][1] == -96 and spine.points[2][2] - spine.width / 2 == -90
+		)
+		t.check(
+			"AC2 the DoorB lane is 12 wide from DoorB (-40, -58) to the spine",
+			doorB ~= nil and doorB.width >= 12 and doorB.points[1][1] == -40 and doorB.points[1][2] == -58 and doorB.points[2][1] == -96
+		)
+		local fromGate = RegularRules.reachable(graph, nodeIndex({ -96, 6 }) or 0)
+		t.check("AC2 a walker from the Food Court gate reaches DoorB (-40, -58)", fromGate[nodeIndex({ -40, -58 }) or 0] ~= nil)
+		t.check("AC2 ...and the Sky door's side (-96, -78)", fromGate[nodeIndex({ -96, -78 }) or 0] ~= nil)
+		local fromDoorB = RegularRules.reachable(graph, nodeIndex({ -40, -58 }) or 0)
+		t.check(
+			"AC2 from DoorB a walker reaches the Sky door's side and the Food Court gate",
+			fromDoorB[nodeIndex({ -96, -78 }) or 0] ~= nil and fromDoorB[nodeIndex({ -96, 6 }) or 0] ~= nil
+		)
+		local skyOpening = wallByName.LoungeSkyWall and wallByName.LoungeSkyWall.openings and wallByName.LoungeSkyWall.openings[1]
+		t.check(
+			"AC2 the Sky door's opening (x -95, 16 wide) is in the wall the spine ends at",
+			skyOpening ~= nil and skyOpening.x == -95 and skyOpening.z == -90 and skyOpening.width == 16
+		)
+		-- no station or reserved slot enters either lane
+		local laneCount = 0
+		for _, poly in polys do
+			if poly.aisle == "AnnexSpine" or poly.aisle == "AnnexDoorB" then
+				laneCount += 1
+				for _, list in { layout.stations, layout.reserved } do
+					for _, s in list do
+						t.check(("AC2 %s stands clear of the %s lane"):format(s.name, poly.name), not VenueLayout.slotOverlapsPolygon(layout, s, poly.corners))
+					end
+				end
+			end
+		end
+		t.equal("AC2 two lane polygons", laneCount, 2)
+
+		-- AC3: the old lounge's west part and the Jam Rooms are sealed: every edge of them is a solid wall, and no gate or opening is on one
+		local function wallNear(x: number, z: number): any
+			for _, w in layout.walls do
+				for i = 1, #w.points - 1 do
+					if VenueLayout.distanceToBoundary({ w.points[i], w.points[i + 1] }, x, z) <= 0.6 then
+						return w
+					end
+				end
+			end
+			return nil
+		end
+		for _, name in { "ShowLounge", "JamRooms" } do
+			local poly = layout.zones[name]
+			for i = 1, #poly do
+				local p, q = poly[i], poly[i % #poly + 1]
+				local steps = math.ceil(dist(p, q) / 2)
+				for k = 0, steps do
+					local x, z = p[1] + (q[1] - p[1]) * k / steps, p[2] + (q[2] - p[2]) * k / steps
+					local w = wallNear(x, z)
+					t.check(("AC3 %s's edge at %.0f, %.0f is a solid wall"):format(name, x, z), w ~= nil and w.kind == "solid")
+					local opened = false
+					for _, g in layout.gates do
+						opened = opened or (math.abs(x - g.x) <= g.width / 2 and math.abs(z - g.z) <= g.width / 2)
+					end
+					for _, wall in layout.walls do
+						for _, o in wall.openings or {} do
+							-- the Sky door (x -95) is east of the sealed part: it is the annex's
+							opened = opened or (x < -128 + 0.5 and math.abs(x - o.x) <= o.width / 2 and math.abs(z - o.z) <= o.width / 2)
+						end
+					end
+					t.check(("AC3 no gate or opening on %s's edge at %.0f, %.0f"):format(name, x, z), not opened)
+				end
+			end
+		end
+		for _, probe in { { -170, -28 }, { -222, -28 }, { -195, -140 } } do
+			t.check(("AC3 the probe %g, %g is not on an aisle"):format(probe[1], probe[2]), not walkable(probe[1], probe[2]))
+			t.check(
+				("AC3 the probe %g, %g is inside a sealed zone"):format(probe[1], probe[2]),
+				VenueLayout.inPolygon(layout.zones.ShowLounge, probe[1], probe[2]) or VenueLayout.inPolygon(layout.zones.JamRooms, probe[1], probe[2])
+			)
+		end
+
+		-- AC4 and AC5: the five stations, in the annex, in the Sports Court's step and clear of the lanes
+		local byGame = { BasketToss = {}, SpellVolley = {} }
+		for _, s in layout.stations do
+			if s.zone == "WestAnnex" then
+				table.insert(byGame[s.gameType], s)
+			end
+		end
+		t.equal("AC4 three Basket Toss lanes are in the annex", #byGame.BasketToss, 3)
+		t.equal("AC4 two Bagel Tennis tables (SpellVolley) are in the annex", #byGame.SpellVolley, 2)
+		for n = 4, 6 do
+			t.check(("AC4 BasketToss_%d is an annex station"):format(n), byName["BasketToss_" .. n] ~= nil and byName["BasketToss_" .. n].zone == "WestAnnex")
+		end
+		for n = 4, 5 do
+			t.check(
+				("AC4 SpellVolley_%d is an annex station"):format(n),
+				byName["SpellVolley_" .. n] ~= nil and byName["SpellVolley_" .. n].zone == "WestAnnex"
+			)
+		end
+		t.check(
+			"AC5 Basket Toss lanes step 10.4 in z",
+			math.abs(byGame.BasketToss[2].cf.z - byGame.BasketToss[1].cf.z - 10.4) < 0.01
+				and math.abs(byGame.BasketToss[3].cf.z - byGame.BasketToss[2].cf.z - 10.4) < 0.01
+		)
+		t.check("AC5 Bagel Tennis tables step 12.7 or more", byGame.SpellVolley[2].cf.z - byGame.SpellVolley[1].cf.z >= 12.7 - 0.01)
+		for _, s in layout.stations do
+			if s.zone == "WestAnnex" then
+				local seat = VenueLayout.seatPoint(layout, s)
+				t.check(s.name .. " seat is inside the annex", VenueLayout.insideShape(annex, seat[1], seat[2], 1))
+				t.check(s.name .. " seat is not in a lane", not walkable(seat[1], seat[2]))
+			end
+		end
+		for gname, g in layout.gates do
+			t.check(("AC5 gate %s is at least 8 wide"):format(gname), g.width >= 8)
+		end
 	end
 end

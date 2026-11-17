@@ -25,6 +25,9 @@ AudioBeds.Beds = {
 			"Raceway",
 			"PhotoRest",
 			"SportsCourt",
+			"WestAnnex", -- R-0026: the arcade annex hears the Sports Court's bed (the arcade hum) and no music
+			"ShowLounge", -- the old lounge's west part and the Jam Rooms are sealed (R-0026): nobody hears them, and no bed edge crosses the annex
+			"JamRooms",
 			"RetroCorner",
 			"PartyRoom",
 			"VideoAlley",
@@ -36,18 +39,11 @@ AudioBeds.Beds = {
 	},
 	PrizeChatter = { zones = { "PrizeHall" }, gainDb = -30, note = "prize hall: a warm indoor murmur with the odd laugh" },
 	FoodCourt = { zones = { "FoodCourt", "BoardCafe" }, gainDb = -28, note = "food court and cafe: a mall court with a fountain" },
-	LoungeAudience = {
-		zones = { "ShowLounge" },
-		gainDb = -30,
-		note = "show lounge: an audience waiting for the show (the music loop waits for Daniel's decision)",
-	},
-	RoomTone = { zones = { "JamRooms" }, gainDb = -34, note = "jam rooms: a muffled room tone (the muffled instruments wait for the music decision)" },
 	TowerWind = { zones = { "SkyClimb" }, gainDb = -30, note = "sky climb: a high, airy wind" },
 	UtilityHum = { zones = { "BackHall" }, gainDb = -34, note = "back hall: a deep air-conditioning hum" },
 	-- Music (APM Music, approved by Daniel 2026-11-03: the two-library rule gained it): a layer on top of its room's ambience bed,
-	-- ducked with it. `muffled` plays it through a low-pass, as heard through a practice-room door.
-	LoungeMusic = { zones = { "ShowLounge" }, gainDb = -30, kind = "music", note = "show lounge: an instrumental groove, a 31 s loop" },
-	JamMusic = { zones = { "JamRooms" }, gainDb = -32, kind = "music", muffled = true, note = "jam rooms: a band heard through the door, muffled, a 31 s loop" },
+	-- ducked with it. `muffled` plays it through a low-pass, as heard through a practice-room door. No room has a music layer since
+	-- R-0026 retired the lounge and jam music (the mechanism stays: `kind = "music"`, `musicOf`, `muffled`).
 }
 
 -- Names in a stable order.

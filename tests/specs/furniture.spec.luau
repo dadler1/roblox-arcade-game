@@ -27,7 +27,7 @@ return function(t)
 		t.check(g .. " is a game of the venue", Config.GameNames[g] ~= nil)
 		total += Plan.SeatsPerGame[g]
 	end
-	t.equal("the cabinet stools add up to 69", total, Plan.CabinetSeatCount)
+	t.equal("the cabinet stools add up to 76 (69, and the west annex's 7)", total, Plan.CabinetSeatCount)
 	t.equal("three looks of the arcade stool", #Plan.StoolLooks, 3)
 	local seen = {}
 	for i = 1, 10 do
@@ -112,7 +112,7 @@ return function(t)
 			before[d] = { d.Name, d.Size, d.CFrame.Position, d.CanCollide, d:GetAttribute("SnackStool"), d.Parent.Name, d.Parent:GetAttribute("GameType") }
 		end
 	end
-	t.equal("the staged venue has 93 seats: 69 cabinet stools, 18 board seats and 6 snack stools", seatCount, 93)
+	t.equal("the staged venue has 100 seats: 76 cabinet stools, 18 board seats and 6 snack stools", seatCount, 100)
 	local lobbyBefore, foodBefore = 0, 0
 	for _, d in root.Lobby:GetDescendants() do
 		lobbyBefore += if d:IsA("BasePart") then 1 else 0
@@ -138,7 +138,7 @@ return function(t)
 	)
 	local result = Dress.dress(root, ctx, lookup)
 	t.equal("only the seven stage 3 and 4 templates are missing", #result.missing, 7)
-	t.equal("69 cabinet stools are skinned", result.stools, Plan.CabinetSeatCount)
+	t.equal("76 cabinet stools are skinned", result.stools, Plan.CabinetSeatCount)
 	t.equal("6 snack-bar stools are skinned", result.snackStools, 6)
 	t.equal("8 lobby benches are swapped", result.benches, 8)
 	t.equal("the part-built snack stools' 24 pieces are removed", result.removed, 24)
@@ -177,11 +177,11 @@ return function(t)
 	end
 	t.equal("every seat is still where it was, as big as it was, as solid and with its attributes", moved, 0)
 	t.equal("and keeps its name and its station", renamed, 0)
-	t.equal("75 seats wear a skin", skinned, 75)
-	t.equal("and are invisible under it", hiddenSeats, 75)
-	t.equal("every skin's top is the seat's top", topOk, 75)
-	t.equal("every skin's foot is on the floor under it", onFloor, 75)
-	t.equal("every skin is anchored and inert", inert, 75)
+	t.equal("82 seats wear a skin", skinned, 82)
+	t.equal("and are invisible under it", hiddenSeats, 82)
+	t.equal("every skin's top is the seat's top", topOk, 82)
+	t.equal("every skin's foot is on the floor under it", onFloor, 82)
+	t.equal("every skin is anchored and inert", inert, 82)
 	t.check(("the widest skin is %.2f, inside a seat's 2.4 plus a hand"):format(widest), widest <= 2.6)
 
 	-- the lobby: the mall bench stands where the old one did, and the part count falls
@@ -368,10 +368,10 @@ return function(t)
 
 	-- a second dress replaces, never doubles
 	local again = Dress.dress(root, ctx, lookup)
-	t.equal("a second dress skins the same seats", again.stools, 69)
+	t.equal("a second dress skins the same seats", again.stools, 76)
 	local skins = 0
 	for _, d in root:GetDescendants() do
 		skins += if d:IsA("Model") and string.sub(d.Name, 1, 9) == "SeatSkin_" then 1 else 0
 	end
-	t.equal("and there are still 93 seat skins: the 75 stools and the 18 board chairs", skins, 93)
+	t.equal("and there are still 100 seat skins: the 82 stools and the 18 board chairs", skins, 100)
 end

@@ -36,8 +36,10 @@ DoorwayPlan.Names = {
 	MogArena = "AURA ARENA",
 	BoardCafe = "BOARD CAFE",
 	FoodCourt = "FOOD COURT",
-	ShowLounge = "SHOW LOUNGE",
-	JamRooms = "JAM ROOMS",
+	-- R-0026: the old lounge's east half is the arcade annex. Working copy (12 characters or fewer, says what is behind the door):
+	-- the ui-designer's word and Daniel's approval at the door-plate stage replace it. The sealed ShowLounge and JamRooms have no
+	-- door and no name. SkyClimb stays until bumper-cars P3 names the rink door; no plate is built for it (no Doorways entry).
+	WestAnnex = "SPORTS ANNEX",
 	SkyClimb = "SKY CLIMB",
 	BackHall = "BACK HALL",
 }
@@ -45,18 +47,16 @@ DoorwayPlan.Names = {
 -- One entry per doorway that needs work. `gate` is the layout gate (or `<wall>_opening<n>` for a wall's own opening); `frame` the zone
 -- it opens into when the gate has no tube frame yet (nil: it already has one); `signsIn` the zones that get a sign, each naming the
 -- zone on the other side. The gates that already have a sign on a face are left out of that face: the lobby's three storefronts and
--- the photo corner on the lobby side, the arcade's facade arch, the Retro Corner's and the Champions' boards, the Jam and Sky blades on
--- the lounge side, the STORE stencil.
+-- the photo corner on the lobby side, the arcade's facade arch, the Retro Corner's and the Champions' boards, the STORE stencil. The
+-- Sky door (LoungeSkyWall_opening1) has no entry while a wall panel closes it (R-0026, Option B): bumper-cars P3 opens the rink and adds its entry.
 DoorwayPlan.Doorways = {
 	{ gate = "PrizeEast", signsIn = { "EntrancePlaza", "PrizeHall" } },
 	{ gate = "DoorA", signsIn = { "PrizeHall", "FoodCourt" } },
-	{ gate = "DoorB", frame = "ShowLounge", signsIn = { "SportsCourt", "ShowLounge" } },
+	{ gate = "DoorB", frame = "WestAnnex", signsIn = { "SportsCourt", "WestAnnex" } },
 	{ gate = "PartyArch", frame = "PartyRoom", signsIn = { "Arcade", "PartyRoom" } },
 	{ gate = "VideoLock", frame = "VideoAlley", signsIn = { "Arcade", "VideoAlley" } },
 	{ gate = "VideoSouth", frame = "VideoAlley", signsIn = { "PhotoRest", "VideoAlley" } },
-	{ gate = "ShowLounge", frame = "ShowLounge", signsIn = { "FoodCourt", "ShowLounge" } },
-	{ gate = "JamRooms", frame = "JamRooms", signsIn = { "JamRooms" } },
-	{ gate = "LoungeSkyWall_opening1", frame = "SkyClimb", signsIn = { "SkyClimb" } },
+	{ gate = "WestAnnex", frame = "WestAnnex", signsIn = { "FoodCourt", "WestAnnex" } },
 	{ gate = "CafeFoodWall_opening1", signsIn = { "BoardCafe", "FoodCourt" } },
 	{ gate = "RetroArch", frame = "RetroCorner", signsIn = { "RetroCorner" } },
 	-- the way back to the lobby from the rooms that open off it
@@ -82,9 +82,9 @@ DoorwayPlan.StripAcross = 0.6 -- the lit threshold line across the floor of a ne
 DoorwayPlan.SignGap = 0.08 -- the plate stands this far off the wall's face
 -- Zones whose doorway colour is not their map accent (Daniel, 2026-11-03, "you decide the frame colour"): the Video Alley, the Show Lounge
 -- and the Jam Rooms all had the Show Lounge's purple, so from 30 studs their doors looked the same. The Video Alley takes Lime (black-light
--- green, one of its own palette colours) and the Jam Rooms Magenta (the other of the Show Lounge family's colours); both are tokens of the zone's
--- own palette in docs/venue-aesthetic-map.md. Frame and signs use the same colour, so a door and the plates naming its room match.
-DoorwayPlan.Accents = { VideoAlley = "Lime", JamRooms = "Magenta" }
+-- green, one of its own palette colours), a token of the zone's own palette in docs/venue-aesthetic-map.md. (The Jam Rooms' Magenta went with
+-- the room, R-0026.) Frame and signs use the same colour, so a door and the plates naming its room match.
+DoorwayPlan.Accents = { VideoAlley = "Lime" }
 
 -- The neon token that frames a doorway into `zone` and lights the signs that name it.
 function DoorwayPlan.accentFor(zone: string): string

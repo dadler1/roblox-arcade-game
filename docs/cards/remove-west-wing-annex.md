@@ -17,7 +17,7 @@ Why he sees none of it live: `Config.Venue.DressWestWing = false`, and nothing r
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 |
 | Approved by Daniel (in chat; record date and answers to decisions D1 to D10) | [x] 2026-11-16 in chat: D1 and D2 annex site and content as recommended (5 stations, 3 Basket Toss + 2 Bagel Tennis); D3 Orange sports look; D4 and D5 retire the DJ, dancers and lounge and jam music; D10 B, removal publishes first, Sky door panelled until bumper P3; D9 cost accepted. D6, D7, D8 taken as recommended (not asked separately: no Sky Climb achievement or saved data, corridor widths as written) |
-| Built (commit hashes per phase W1, W2, W3, W4) | [ ] |
+| Built (commit hashes per phase W1, W2, W3, W4) | [ ] W1 built 2026-11-16 (commit "Annex W1", note `docs/reviews/remove-west-wing-annex-w1-build.md`); W2, W3, W4 todo |
 | Code review (docs/reviews/remove-west-wing-annex-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked | n/a (no screen UI); design-review lens on the doorway plates and annex: [ ] |
@@ -76,22 +76,22 @@ Needs decisions: the design is complete and consistent, but Daniel must pick wha
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| AC1 zones, gates, wall | L1 | `lune run tests/run venuelayout` | check.sh output | todo |
-| AC2 routes (data) | L1 | `venuelayout` (lanes clear of footprints) | check.sh output | todo |
+| AC1 zones, gates, wall | L1 | `lune run tests/run venuelayout` | check.sh output | pass (W1) |
+| AC2 routes (data) | L1 | `venuelayout` (lanes clear of footprints) | check.sh output | pass (W1) |
 | AC2 routes (world, route audit) | L3 | rehearsal `reachability` with walk targets `annex@-96,-40`, `skyDoorSide@-95,-84`, `door@-40,-58` (Food Court to Sky, DoorB to Food Court, DoorB to Sky) | `reports/<date>-west-annex/rehearsal.json` | todo |
 | AC3 sealed | L3 | rehearsal row `west_sealed` (new, 3 probes must fail) | same | todo |
 | AC4 stations register and seat | L2 | `lune run tests/run --layer L2 westannex` (new scenario) | check.sh output | todo |
 | AC4 in the saved venue | L3 | rehearsal rows `stations_register`, `contract` (GameStation 64); each prompt fired, not only present | rehearsal.json | todo |
-| AC5 density, clearance | L1 | `arcadefloor`, `doorway`, `venuelayout` | check.sh output | todo |
+| AC5 density, clearance | L1 | `arcadefloor`, `doorway`, `venuelayout` | check.sh output | pass (W1) |
 | AC5 saved venue | L3 | `scripts/studio/door-clearance.luau` | `reports/<date>-west-annex/doors.json` | todo |
-| AC6 look | L1 | `lune run tests/run zoneaesthetics`; `venuepalette` | check.sh output | todo |
-| AC7 doorways | L1, L3 | `doorway` spec; rehearsal row `old_names` (new, plate text count 0) | rehearsal.json | todo |
-| AC8 scoreboards | L1 | `scoreboardplan` | check.sh output | todo |
+| AC6 look | L1 | `lune run tests/run zoneaesthetics`; `venuepalette` | check.sh output | pass (W1) |
+| AC7 doorways | L1, L3 | `doorway` spec; rehearsal row `old_names` (new, plate text count 0) | rehearsal.json | L1 pass (W1); L3 todo |
+| AC8 scoreboards | L1 | `scoreboardplan` | check.sh output | pass (W1; inventory row in the W1 build note) |
 | AC9 dancers off | L2 | `westannex` scenario (flag false: no Dancers folder) | check.sh output | todo |
-| AC10 music | L1 | `audiobeds` | check.sh output | todo |
+| AC10 music | L1 | `audiobeds` | check.sh output | pass (W1) |
 | AC11 stage budget audit | L3 | rehearsal `budgets` rows `venue_parts`, `venue_guis`, `westannex_parts`, `westannex_lights`, `streamed_showlounge_r160` | rehearsal.json | todo |
-| AC12 saved data | L1 | `lune run tests/run profileschema` (new fixture case) | check.sh output | todo |
-| AC13 economy | L1, L2 | `economy`, `payoutrules`; `westannex` scenario payout case | check.sh output | todo |
+| AC12 saved data | L1 | `lune run tests/run profileschema` (new fixture case) | check.sh output | pass (W1) |
+| AC13 economy | L1, L2 | `economy`, `payoutrules`; `westannex` scenario payout case | check.sh output | L1 pass (W1); L2 todo |
 | AC14 Sky door panel | L3 | rehearsal row `sky_panel` (removed by bumper P3) | rehearsal.json | todo |
 | AC15 live = git | L3, L6 | `studio-hashes.luau` + `compare-hashes.py`; venue backup | `backups/` fingerprint | todo |
 | AC16 dead code | L0, L1 | `scripts/check.sh` plus a grep step | check.sh output | todo |

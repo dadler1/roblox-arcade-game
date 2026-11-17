@@ -52,7 +52,6 @@ RoofPlan.Looks = {
 	prizeHall = { token = "Plum", material = "SmoothPlastic" },
 	boardCafe = { token = "Blush", material = "Fabric" }, -- acoustic tile
 	diner = { token = "Lilac", material = "SmoothPlastic" },
-	showJam = { token = "Plum", material = "Fabric" }, -- acoustic panels
 	skyClimb = { token = "Ink", material = "SmoothPlastic" },
 	backHall = { token = "Wall", material = "SmoothPlastic" }, -- concrete-look
 	lobby = { token = "LilacDeep", material = "SmoothPlastic" },

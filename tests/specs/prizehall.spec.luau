@@ -36,7 +36,9 @@ return function(t)
 		end
 		return n
 	end
-	local blockout = countParts(root.Arcade)
+	-- The west annex (R-0026) has its own budget rows (westannex_parts, westannex_lights); the Arcade's 1,900 excludes it, as it excludes the arena.
+	local annexFolder = root.Arcade:FindFirstChild("WestAnnex")
+	local blockout = countParts(root.Arcade) - (if annexFolder then countParts(annexFolder) else 0)
 	local arcadePlan = ArcadeDressPlan.build(layout, Upgrade.ledDashes, Config.ArcadeSigns.Disabled)
 	local mine = Plan.partCount(plan)
 	-- The neon restyle of 2026-11-02 added a known set of parts (the Arcade measured 1,765 -> 1,781 in Studio: +16 for the hall, the rest of
@@ -73,7 +75,10 @@ return function(t)
 		(planNames.Photo_DoorGlow and 1 or 0) + (planNames["Photo_SignEdge1"] and 1 or 0) + (planNames["Photo_SignEdge2"] and 1 or 0),
 		3
 	)
-	local stations = #layout.stations
+	local stations = 0
+	for _, slot in layout.stations do
+		stations += if slot.zone == "WestAnnex" then 0 else 1
+	end
 	t.check(("the plan has %d parts (budget %d)"):format(mine, Plan.PartBudget), mine <= Plan.PartBudget)
 	t.check(
 		("the blockout (%d), the Arcade's dressing (%d), 7 parts a station shell (6 mesh parts and its sign plate; the Studio count is below it) and this plan (%d) fit 1,900"):format(

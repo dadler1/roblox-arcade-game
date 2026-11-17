@@ -156,10 +156,15 @@ return function(t)
 			t.check(lm.name .. " stands clear of the aisles and stations", clear)
 		end
 	end
+	-- No landmark for the sealed Show Lounge and Jam Rooms (R-0026: no door, nothing to see) and none for the west annex, whose dressing
+	-- is real (WestAnnexBuild's stations, benches and bin), not a blockout stand-in.
+	local noLandmark = { ShowLounge = true, JamRooms = true, WestAnnex = true }
 	for _, zone in B.zoneNames(layout) do
-		t.check(zone .. " has a landmark", seen[zone] == true)
+		if not noLandmark[zone] then
+			t.check(zone .. " has a landmark", seen[zone] == true)
+		end
 	end
-	t.equal("every zone of the layout (19)", #B.zoneNames(layout), 19)
+	t.equal("every zone of the layout (20)", #B.zoneNames(layout), 20)
 	t.check("there is a strip for every aisle leg", #B.aisleStrips(layout) >= #layout.aisles)
 	for _, slot in layout.stations do
 		t.check(slot.name .. " is in a zone", B.zoneAt(layout, slot.cf.x, slot.cf.z) ~= nil)
@@ -304,7 +309,7 @@ return function(t)
 	for _, slot in layout.stations do
 		t.check(slot.name .. " has a path", pathSet[B.slotFolder(slot) .. "/" .. slot.name] == true)
 	end
-	t.equal("59 stations (29, and 30 more copies of the cabinet games)", #layout.stations, 59)
+	t.equal("64 stations (29, 30 more copies of the cabinet games and the west annex's 5)", #layout.stations, 64)
 
 	-- The build ---------------------------------------------------------------------------------------
 	local OFFSET = Config.Venue.StagedOffsetX
@@ -316,7 +321,7 @@ return function(t)
 	t.equal("nothing the plan names is missing", table.concat(VenueV2.missing(root), ", "), "")
 
 	local summary = VenueV2.summary(root)
-	t.equal("59 stations are built", summary.stations, 59)
+	t.equal("64 stations are built", summary.stations, 64)
 	t.equal("none carries the GameStation tag", summary.tagged, 0)
 	t.equal("there are no lights", summary.lights, 0)
 	t.equal("every reserved slot is a grey base", summary.reserved, #layout.reserved)
@@ -452,7 +457,7 @@ return function(t)
 			tagged += 1
 		end
 	end
-	t.equal("every station is tagged", tagged, 59)
+	t.equal("every station is tagged", tagged, 64)
 	t.check("the challenge pad is tagged", hasTag(pad, Config.Venue.ChallengePadTag))
 	local ok = pcall(VenueV2.cutover, root)
 	t.check("a venue that is already cut over cannot be cut over again", not ok)
@@ -469,7 +474,7 @@ return function(t)
 	local finished = VenueV2.build(roblox.Instance.new("Folder"), 0, false)
 	t.equal("an unstaged build is called Venue", finished.Name, "Venue")
 	t.equal("it has LayoutVersion 2 from the start", finished:GetAttribute("LayoutVersion"), layout.version)
-	t.equal("and its stations are tagged by the builder", VenueV2.summary(finished).tagged, 59)
+	t.equal("and its stations are tagged by the builder", VenueV2.summary(finished).tagged, 64)
 	t.check(
 		"its arena has the real name",
 		findPath(finished, "Arcade/MogArena/ChallengePad") ~= nil and hasTag(findPath(finished, "Arcade/MogArena/ChallengePad"), Config.Venue.ChallengePadTag)

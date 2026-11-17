@@ -26,25 +26,13 @@ return function(t)
 
 	-- Colour: the doors that used to share a colour are told apart ---------------------------------------------------------------
 	for zone, token in Plan.Accents do
-		t.check(
-			zone .. "'s own palette holds " .. token,
-			table.find(Zones.paletteFor(zone), token) ~= nil or table.find(Zones.paletteFor("ShowLounge"), token) ~= nil
-		)
+		t.check(zone .. "'s own palette holds " .. token, table.find(Zones.paletteFor(zone), token) ~= nil)
 	end
 	t.check(
-		"the Video Alley, Show Lounge and Jam Rooms doors are three different colours",
-		(function()
-			local seen = {}
-			for _, z in { "VideoAlley", "ShowLounge", "JamRooms" } do
-				seen[Plan.accentFor(z)] = true
-			end
-			local n = 0
-			for _ in seen do
-				n += 1
-			end
-			return n == 3
-		end)()
+		"the Video Alley and the west annex doors are different colours (the annex wears the Sports Court's Orange, R-0026)",
+		Plan.accentFor("VideoAlley") ~= Plan.accentFor("WestAnnex") and Plan.accentFor("WestAnnex") == "Orange"
 	)
+	t.check("the Jam Rooms have no door colour of their own any more", Plan.Accents.JamRooms == nil)
 
 	-- Names ----------------------------------------------------------------------------------------------------------------------
 	for zone, text in Plan.Names do
@@ -52,7 +40,8 @@ return function(t)
 		t.check(("the sign %q is upper case and 12 characters or fewer"):format(text), #text <= 12 and text == string.upper(text))
 	end
 	for zone in Zones.Zones do
-		if zone ~= "Raceway" and zone ~= "Backstage" and zone ~= "MogArena" and zone ~= "BackHall" then
+		-- the sealed Show Lounge and Jam Rooms (R-0026) have no door, so no name
+		if zone ~= "Raceway" and zone ~= "Backstage" and zone ~= "MogArena" and zone ~= "BackHall" and zone ~= "ShowLounge" and zone ~= "JamRooms" then
 			t.check(zone .. " has a sign name", Plan.Names[zone] ~= nil)
 		end
 	end
@@ -74,7 +63,7 @@ return function(t)
 		t.check(entry.gate .. " gets its signs", (signsByGate[entry.gate] or 0) == #entry.signsIn)
 		t.equal(entry.gate .. " gets a frame only when it asks for one", frames[entry.gate] ~= nil, entry.frame ~= nil)
 	end
-	t.equal("eight gates that had no frame on the wall get one", #plan.frames, 8)
+	t.equal("six gates that had no frame on the wall get one (the Jam and Sky doors' went with R-0026)", #plan.frames, 6)
 	t.check(("%d signs"):format(#plan.signs), #plan.signs >= 20)
 
 	local T = Plan.FrameTube
@@ -270,6 +259,39 @@ return function(t)
 	t.equal("a 20 stud pane gets 4 mullions, both ends included", #offsets, 4)
 	t.check("and they run from one end to the other", math.abs(offsets[1] + 10) < 1e-6 and math.abs(offsets[#offsets] - 10) < 1e-6)
 	t.equal("a short pane still gets both ends", #Glass.mullionOffsets(3, 8), 2)
+
+	-- The west annex's doorways (R-0026, AC7): the Food Court gate and DoorB carry the annex's Orange frame and plates; no plate says an old name ------
+	do
+		local f = frames.WestAnnex
+		t.check("AC7 the Food Court gate (-96, 6) has a tube frame in the annex's colour", f ~= nil and f.zone == "WestAnnex" and f.accent == "Orange")
+		t.equal("AC7 the Food Court gate has a plate on both faces", signsByGate.WestAnnex, 2)
+		t.check("AC7 DoorB's frame is the annex's too", frames.DoorB ~= nil and frames.DoorB.zone == "WestAnnex")
+		local namesAnnex, namesCourt = false, false
+		for _, s in plan.signs do
+			if s.gate == "DoorB" and s.beyond == "WestAnnex" then
+				namesAnnex = namesAnnex or s.text == Plan.Names.WestAnnex
+			end
+			if s.gate == "DoorB" and s.beyond == "SportsCourt" then
+				namesCourt = namesCourt or s.text == Plan.Names.SportsCourt
+			end
+		end
+		t.check("AC7 the DoorB plate on the Sports Court side names the annex", namesAnnex)
+		t.check("AC7 ...and the annex's plate names the Sports Court", namesCourt)
+		local old = { ["SHOW LOUNGE"] = true, ["JAM ROOMS"] = true, ["SKY CLIMB"] = true }
+		for _, s in plan.signs do
+			t.check(s.id .. " does not read an old name", not old[s.text])
+		end
+		for _, h in plan.headers do
+			for _, p in h.plates or {} do
+				t.check(h.id .. " does not read an old name", not old[p.text])
+			end
+		end
+		t.check(
+			"AC7 the Sky door has no plate in the plan while a panel closes it (bumper-cars P3 adds it)",
+			signsByGate.LoungeSkyWall_opening1 == nil and frames.LoungeSkyWall_opening1 == nil
+		)
+		t.check("AC7 the Jam gate and the old Show Lounge gate are gone from the plan", signsByGate.JamRooms == nil and signsByGate.ShowLounge == nil)
+	end
 
 	-- A rebuilt venue with the flags on matches the dresser run by hand ----------------------------------------------------------
 	Config.Venue.DressDoorways, Config.Venue.DressGlass = true, true

@@ -25,7 +25,7 @@ return function(t)
 	-- Plan basics ---------------------------------------------------------------------------------------------------
 	t.equal("no edge is left without a wall or a roof", #plan.problems, 0)
 	t.equal("nothing is left open by design", #RoofPlan.OpenByDesign, 0)
-	t.check("one slab per zone plus the Arcade's south flat", #plan.slabs == 19 + 1)
+	t.check("one slab per zone plus the Arcade's south flat (20 zones since the west annex, R-0026)", #plan.slabs == 20 + 1)
 	t.check("the same plan twice is the same", RoofPlan.build(layout).stats.parts == plan.stats.parts)
 	-- 176 old slabs and markers (the markers go: nothing looked them up by name); budget in section 5b
 	t.check("the roof is at most 200 parts", plan.stats.parts <= 200)

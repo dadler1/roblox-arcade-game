@@ -100,15 +100,17 @@ return function(t)
 			expectTarget(#layout.doors + i, "roomEnd", spot)
 		end
 
-		-- VR7: the extra targets (the DJ stage and the Back Hall) stand where the plan says, on the floor they name
+		-- VR7, R-0026: the extra targets stand where the plan says, on the floor they name: the annex's middle and the annex side of the Sky door
+		-- (remove-west-wing-annex, AC2; the DJ stage went with the lounge) and the Back Hall (shut behind the Sky door's panel until bumper-cars P3)
 		local extra = entry.extraWalkTargets or {}
 		t.equal(
-			"two extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbs it, scripts/studio/skyclimb-test.luau)",
+			"three extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbs it, scripts/studio/skyclimb-test.luau)",
 			#extra,
-			2
+			3
 		)
 		local expected = {
-			{ "djStage@-222,-28", -222, -28, 4 + ROOT_HEIGHT, "ShowLounge" },
+			{ "annex@-96,-40", -96, -40, ROOT_HEIGHT, "WestAnnex" },
+			{ "skyDoorSide@-95,-84", -95, -84, ROOT_HEIGHT, "WestAnnex" },
 			{ "backHall@-132,-150", -132, -150, ROOT_HEIGHT, "BackHall" },
 		}
 		for i, e in expected do

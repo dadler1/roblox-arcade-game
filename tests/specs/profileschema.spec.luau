@@ -207,4 +207,99 @@ return function(t)
 		t.check("Mastery is kept and cleaned", m.mastery.xp.Snake == 450 and m.mastery.xp.Bogus == 5 and m.mastery.day == 7 and m.mastery.today == 20)
 		t.equal("the chosen title is kept (the server checks it is earned when it is shown)", m.titleShown, "Snake:10")
 	end
+	-- The west annex (R-0026, AC12): nothing in saved player data is tied to the Show Lounge, the Jam Rooms, the dance floor or the Sky Climb, so a
+	-- profile saved before the change loads and saves back unchanged. The fixture is a save as the build before the annex wrote it (every key
+	-- the schema had, real-looking values); the window and pool times are old, so the loader's own seeding adds nothing to them.
+	do
+		t.equal("the schema version is unchanged by the annex", ProfileSchema.VERSION, 2)
+		for key in ProfileSchema.new() do
+			local lower = string.lower(key)
+			t.check(
+				("the saved key %s is not tied to the lounge, the Jam Rooms, dancing or the Sky Climb"):format(key),
+				not (
+						string.find(lower, "lounge", 1, true)
+						or string.find(lower, "jam", 1, true)
+						or string.find(lower, "danc", 1, true)
+						or string.find(lower, "sky", 1, true)
+					)
+			)
+		end
+		local today = t.load("src/server/PayoutRules.luau").utcDay(os.time()) -- a pool is only kept for its own UTC day
+		local fixture = {
+			schemaVersion = 2,
+			tickets = 412,
+			paidTickets = 40,
+			inventory = { PetCat = true, HatTop = true, EmoteWave = true },
+			equipped = { pet = "PetCat", hat = "HatTop" },
+			boostUntil = 0,
+			pairs = { ["12"] = { t = 1700000000, n = 3 } },
+			snake = { t = 1700000000, earned = 30 },
+			snackDrop = { t = 1700000000, earned = 12 },
+			basketToss = { t = 1700000000, earned = 20 },
+			runEscape = { t = 0, earned = 0 },
+			fizzFloat = { t = 0, earned = 0 },
+			racePractice = { t = 0, earned = 0 },
+			arcadePool = { day = today, earned = 52, games = { Snake = 20, BasketToss = 20, SnackDrop = 12 } },
+			mastery = { xp = { Snake = 450, BasketToss = 120 }, day = 19000, today = 40 },
+			titleShown = "",
+			bests = { Snake = 55, BasketToss = 14 },
+			versus = { t = 1700000000, earned = 6 },
+			receipts = { "r-1", "r-2" },
+			onboarding = { logged = 3, seen = { sit = 42, play = 120 } },
+			playSeconds = 5400,
+			duelsOff = false,
+			mogSlots = {},
+			flex = 340,
+			auraBest = 340,
+			auraBestBattle = 340,
+			auraPassive = 0,
+			auraHidden = false,
+			auraBoardOptIn = false,
+			session = nil,
+		}
+		-- A canonical text of a value (keys sorted), so two saves compare byte for byte.
+		local function canon(v: any): string
+			if type(v) ~= "table" then
+				return type(v) .. ":" .. tostring(v)
+			end
+			local keys = {}
+			for k in v do
+				table.insert(keys, tostring(k))
+			end
+			table.sort(keys)
+			local parts = {}
+			for _, k in keys do
+				local value = v[k]
+				if value == nil then
+					value = v[tonumber(k) :: any]
+				end
+				table.insert(parts, k .. "=" .. canon(value))
+			end
+			return "{" .. table.concat(parts, ",") .. "}"
+		end
+		local loaded = ProfileSchema.reconcile(fixture)
+		local saved = ProfileSchema.serialize(loaded)
+		t.equal("AC12 it saves back at the same schema version", saved.schemaVersion, 2)
+		for key, value in fixture do
+			if key ~= "session" then
+				t.equal(("AC12 %s loads and saves back unchanged"):format(key), canon(saved[key]), canon(value))
+			end
+		end
+		local extra = {}
+		for key in saved do
+			if fixture[key] == nil and key ~= "session" then
+				table.insert(extra, key)
+			end
+		end
+		-- A later build may add defaults (quests, gift, the aura windows); the annex adds none: no extra key is an annex, sky or dance key.
+		for _, key in extra do
+			local lower = string.lower(key)
+			t.check(
+				("AC12 the extra saved key %s is a schema default, not an annex key"):format(key),
+				not (string.find(lower, "annex", 1, true) or string.find(lower, "sky", 1, true) or string.find(lower, "danc", 1, true))
+			)
+		end
+		local again = ProfileSchema.reconcile(saved)
+		t.deepEqual("AC12 loading what was saved changes nothing (the round trip)", ProfileSchema.serialize(again), saved)
+	end
 end
