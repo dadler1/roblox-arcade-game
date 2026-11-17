@@ -691,12 +691,36 @@
       "verbatim": false,
       "source": "docs/cards/playtest-feedback-2026-11-04.md row 21",
       "lane": "venue",
-      "status": "new",
-      "criteria": [],
-      "tickets": [],
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "The Show Lounge, the Jam Rooms and the Sky Climb tower are gone from the saved venue and from the published game; nothing in the live place is named SHOW LOUNGE, JAM ROOMS or SKY CLIMB",
+          "check": "pack AC7, AC15; rehearsal rows `west_sealed`, `old_names`; compare-hashes.py 0 differ after Daniel's publish"
+        },
+        {
+          "text": "A small arcade annex (3 Basket Toss, 2 Bagel Tennis, benches, a bin) stands in the old lounge's east half, every station seats and starts a match, and it pays what its game pays elsewhere",
+          "check": "pack AC1, AC4, AC8, AC13; fire-each-prompt audit; economy.spec unchanged"
+        },
+        {
+          "text": "Routes keep working: Food Court gate to the annex, DoorB to the annex and the Sky door side, lanes at least 24 and 12 studs wide, nothing hangs below door clearance",
+          "check": "pack AC2, AC3, AC5; route audit; door-clearance.luau"
+        },
+        {
+          "text": "The DJ, the 10 dancers and the lounge and jam music are off, then their code is deleted after the publish; no saved player data is affected",
+          "check": "pack AC9, AC10, AC12, AC16; profile fixture test; scripts/check.sh"
+        },
+        {
+          "text": "The annex and doorway plates use the Sports Court look, stay inside the stage budget on phone and pass the design-review lens",
+          "check": "pack AC6, AC11; budgets rows westannex_parts and westannex_lights; docs/design-review-lens.md"
+        }
+      ],
+      "tickets": [
+        "bumper-cars",
+        "remove-west-wing-annex"
+      ],
       "supporting": [],
       "evidence": [],
-      "notes": "Daniel decided 2026-11-04 (queued behind the roof). Undecided: which annex, what happens to the DJ, dancers, music and the Sky Climb achievement. A `game-designer` card (what stays, moves, goes) and the cost to Daniel come first."
+      "notes": "Daniel decided 2026-11-04 (queued behind the roof). Undecided: which annex, what happens to the DJ, dancers, music and the Sky Climb achievement. A `game-designer` card (what stays, moves, goes) and the cost to Daniel come first. 2026-11-16 Daniel approved in chat: annex of 5 stations (3 Basket Toss, 2 Bagel Tennis) in the old lounge's east half, Sports Court look; DJ, dancers and lounge and jam music retired; removal publishes first and the Sky door stays panelled until the bumper rink (P3); cost accepted. D6 to D8 (no Sky Climb achievement or saved data to migrate; corridor widths) taken as the pack recommends. Pack docs/cards/remove-west-wing-annex.md. Bumper P0 retires the Sky Climb tower."
     },
     {
       "id": "R-0027",
@@ -1773,7 +1797,8 @@
     "bumper-cars": {
       "pack": "docs/cards/bumper-cars.md",
       "requirements": [
-        "R-0044"
+        "R-0044",
+        "R-0026"
       ],
       "notes": "Ride for fun, no tickets. Placement chosen by Daniel 2026-11-13: Sky Climb atrium (needs the Sky Climb tower retired, a slice of R-0026). Companion: docs/ui/bumper-cars.md and .html, docs/reviews/bumper-cars-mockup-judge.md. Pack not yet approved: car count, free-roll, exit key, door name still open."
     },
@@ -1828,6 +1853,13 @@
         "R-0027"
       ],
       "notes": "Verifier finding 2, Backlog 264. Group 2, after fix-earned-card-over-battles (same Progress.luau)."
+    },
+    "remove-west-wing-annex": {
+      "pack": "docs/cards/remove-west-wing-annex.md",
+      "requirements": [
+        "R-0026"
+      ],
+      "notes": "Phases W1 data and specs, W2 server and Venue.ensure, W3 Studio (about 13 min), W4 dead code after the publish and after bumper P3. Order: bumper P0, W1 to W3, publish, bumper P3 to P5, W4."
     }
   }
 }
