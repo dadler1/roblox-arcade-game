@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 49,
+  "nextId": 52,
   "requirements": [
     {
       "id": "R-0001",
@@ -668,21 +668,25 @@
     {
       "id": "R-0025",
       "date": "2026-11-04",
-      "words": "the aura battle screen is a messy, confusing interface for children",
+      "words": "the aura battle screen is a messy, confusing interface for children [2026-11-18, Daniel: the Aura battles 0/3 numbers are hidden behind other UI elements]",
       "verbatim": true,
       "source": "docs/cards/playtest-feedback-2026-11-04.md row 20",
       "lane": "ui",
-      "status": "new",
+      "status": "clarified",
       "criteria": [
         {
           "text": "A battle screen shows one decision per state, a clear clock and who is winning; the cover-the-words test passes",
           "check": "`ui-reviewer` rubric R4, R9, R10 on every state; contact sheet"
+        },
+        {
+          "text": "The aura battle round score (0/3, 1/3 and so on) is always visible and never covered by another element, at all three sizes",
+          "check": "measured overlap of the score against every other visible element in an L1 layout spec or `scripts/studio/measure-ui.luau`; contact sheet of every battle state opened by the builder, `ui-reviewer` (R12) and the PO"
         }
       ],
       "tickets": [],
       "supporting": [],
       "evidence": [],
-      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets. 2026-11-12: folded into R-0043 (the battle screen is rebuilt for the timing clash); do not ticket separately."
+      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets. 2026-11-12: folded into R-0043 (the battle screen is rebuilt for the timing clash); do not ticket separately. 2026-11-18: Daniel reported the round score (0/3) hidden behind other UI; added as a criterion and the requirement is clarified. Still built by R-0043's rebuilt battle screen (ticket aura-timing-clash) when that screen is live; if the hidden score is in a built screen, ticket a tiny fix for it."
     },
     {
       "id": "R-0026",
@@ -1501,6 +1505,83 @@
       ],
       "evidence": [],
       "notes": "Daniel chose (2026-11-13): mastery track after the caps, weekly pool, soft taper as the fallback, and the pity rule folded in; NOT chosen: nothing more for rides (rides pay no tickets). Evidence: docs/reviews/economy-funnel-2026-11-13.md (a solo grinder is capped out at minute 36 and 70 percent of a 2-hour session pays 0; casual players never hit a cap; nobody feels a need to buy a pack; a named Epic costs about 17,600 tickets). Risk high (DataService, ProfileSchema, TicketService). Needs the design run (game-designer, economy-analyst) and the policy re-review before any build; separate from the aura wave. 2026-11-13 Daniel approved the pack's decisions: daily pool of 90 with soft taper (criterion 2 reworded), free play and spent tickets fill the Wishlist meter, serial order P0 to P5, other items as recommended. 2026-11-16 verifier (overnight-merge): criteria 1, 2 and 4 pass offline (mastery specs and scenario, economy, payout, tickets.scenario, Fizz Float through payPooled). Earned-today bar and card clean on 750x381, 401x778 and 1032x1375. NOT verified: criterion 3 (Wishlist meter P5 not built); the Mastery window and results XP line (unreachable in a playtest, no DevCommand fills the pool); a real UTC-day roll. Findings: Fizz Float has no tile on the card; the card stays open over an aura battle. Evidence docs/reviews/overnight-merge-verify.md. 2026-11-16 verifier (fix-wave): UI: earned-today card closes over a battle and the bar returns after Final: PASS (750x381, 401x778). Pool DevCommand: PASS (fills to 90, client shows done and the Mastery button, clamps, creates no tickets or aura); the past-day payout roll was NOT driven in the engine (offline scenario devpool passes, 37 checks). Fizz Float tile: PASS on three devices (text tile like its five siblings; no icon or used count on any tile). Mastery window fit: PASS on 750x381, 401x778, 1032x1375 (centred, no clipping); FINDING: medal/badge order is alphabetical (120, 25, 60). Results XP line: PASS on 750x381 and 401x778, FAIL on 1032x1375 (second note line not shown, meter count clipped '20/5'). Evidence docs/reviews/fix-wave-verify.md. Status unchanged: not all criteria are built or verified."
+    },
+    {
+      "id": "R-0049",
+      "date": "2026-11-18",
+      "words": "there are a lot of issues with the UI having off-center elements. These things are easily detectible if you were to just review a screenshot of the game. [...] this happens on the general HUD",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-18 (PO session)",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Every HUD cluster, bar and button group is centred and evenly spaced on phone landscape (750x381), phone portrait (401x778) and tablet/desktop (1375x1032); no element is off-centre",
+          "check": "contact sheet of the HUD with every state, opened and described by the builder, `ui-reviewer` (R4 and R12) and the PO; `docs/workflow.md` Look before you present"
+        },
+        {
+          "text": "A script asserts the HUD centres and equal margins (panel centre against viewport centre, icon against label, left margin against right) so a regression fails offline",
+          "check": "L1 spec or `scripts/studio/measure-ui.luau` row; `scripts/check.sh`"
+        },
+        {
+          "text": "Every finding is fixed or put to Daniel as a decision, and the lessons row 2026-11-18 stays current",
+          "check": "`docs/reviews/<slug>-ui.md` with 'What I saw' lines; `docs/quality-lessons.md`"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Daniel named the general HUD as the first place (2026-11-18), more screens to follow. The workflow now says UI changes must be looked at before they are presented (commit 2fee4a9). Later passes cover each window family and game screen."
+    },
+    {
+      "id": "R-0050",
+      "date": "2026-11-18",
+      "words": "periodically i am seeing an empty UI popup in the middle of the screen [...] this is happening in studio play and seems to come up on its own. It looks like the same kind of UI element as the tab that pops up when the tournament is starting, but its just completely empty.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-18 (PO session)",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "No empty panel (a visible frame with no text, image or button) ever shows in the HUD or the middle of the screen during Play",
+          "check": "a run of the Studio Play watcher log (`_G.PopupWatch`) over a normal session shows none; rehearsal or `ui-reviewer` contact sheet at the times a tournament starts and ends"
+        },
+        {
+          "text": "The cause is named in a report and a check guards the fix",
+          "check": "`docs/reviews/<slug>-build.md`; an L1 or L2 spec, or a rehearsal row, that fails if the panel can show empty"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced."
+    },
+    {
+      "id": "R-0051",
+      "date": "2026-11-18",
+      "words": "in the spin menu, rewards should be flashing so they look more attractive to players",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-18 (PO session)",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "On the spin menu, every prize tile shimmers or pulses so it looks worth winning, stronger and livelier for rarer tiers (Daniel chose 'all prizes, rarer ones stronger', 2026-11-18)",
+          "check": "`ui-reviewer` motion review and contact sheet; a recorded motion beat, not one screenshot (lessons row 2026-11-14)"
+        },
+        {
+          "text": "The effect is flash-safe for children: at most 3 flashes a second, no full-area flash, and it stops with reduced motion on",
+          "check": "`ui-reviewer` motion review; `roblox-policy-compliance` note; a spec on the rate and the reduced-motion path"
+        },
+        {
+          "text": "Odds, costs and payouts are unchanged",
+          "check": "`lune run tests/run wheel` and `economy` unchanged"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Supersedes the rule 'a prize wheel never pulses' (docs/ui/hud-doors.md) for the prize tiles; Daniel already made an exception for the Spin button halo (R-0007). Related pack: docs/cards/wheel-engaging.md (A11 and the window work)."
     }
   ],
   "tickets": {
