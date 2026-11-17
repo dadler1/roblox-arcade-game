@@ -25,7 +25,7 @@ Lessons: 2026-11-18 "there are a lot of issues with the UI having off-center ele
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-18 in chat: Goals tick = a goal finished since Goals was last opened, outranks the "!" (no claim step, no payout change); Style "!" is session-only and bought items count too (no saved data, Risk normal); Spin! never has a mark |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 958d471 (code, spec); Studio captures pending (see docs/reviews/hud-corner-marks-build.md) |
 | Code review (docs/reviews/hud-corner-marks-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
