@@ -21,9 +21,10 @@ Goal: leave nothing only in a chat message, report or note, and tell Daniel the 
 4. **Lessons and backups.** Confirm each flaw Daniel flagged has its lessons row and its batch-pack row (rule 6 of `docs/quality-lessons.md`); if the wave changed the venue, confirm the export to `backups/` exists and the fingerprint matches (`scripts/studio/README.md`), else add the Backlog card. Daniel saves and publishes the place; that is a `Daniel:` card.
 5. **Update `docs/product/progress.md`:** what is in flight, what is next, open decisions, the Backlog card ids (also in the notes folder `trello-card-ids.md`). Keep it under 60 lines. Commit `docs/product/` through `commit-lock.py run po -- ... -- <paths>`.
 6. **One digest to Daniel,** in the chat, at most 20 lines, in this order:
-   - the table: requirement id, status before and after, evidence path or "not verified";
+   - the table: requirement id, status before and after, evidence path or "not verified", and **what is live**: built / pushed / published (`git log origin/main..main` for pushed; published is Daniel's, so say "unknown, needs publish" unless he told you);
+   - the stale line from `python scripts/ledger.py sweep` (requirements with no ticket after 3 days), if any;
    - what is not verified and why, in plain words;
-   - the decisions waiting for him (each with a recommendation);
+   - the decisions waiting for him, as **one batch** of at most 4 questions through AskUserQuestion, each with a recommended answer first, so he can clear them in minutes (open Needs Human decision cards too, not only this wave's);
    - the Backlog cards created (names and ids);
    - the suggested next wave and its cost;
    - whether to rotate: "this PO session has used about N tokens; start a fresh one with the prompt in `docs/product/README.md`" (rotate after every wave or at about 150k tokens).

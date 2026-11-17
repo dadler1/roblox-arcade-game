@@ -9,8 +9,10 @@ The `lune run tests/run ledger` spec checks the schema; this script only prints.
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
+STALE_DAYS = 3  # a requirement still new or clarified after this many days is flagged by `sweep`
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs" / "product" / "ledger.json"
 ORDER = ["new", "clarified", "ticketed", "built", "verified", "wontfix"]
@@ -33,6 +35,7 @@ def summary(data):
 def sweep(data):
     open_reqs = [r for r in data["requirements"] if r["status"] not in ("verified", "wontfix")]
     print(len(open_reqs), "requirements are not verified (no evidence from the verifier lane):")
+    stale = []
     for r in open_reqs:
         gaps = []
         if not r["criteria"]:
@@ -41,7 +44,21 @@ def sweep(data):
             gaps.append("no ticket")
         if r["status"] == "built":
             gaps.append("built, waiting for the verifier")
+        age = age_days(r)
+        if r["status"] in ("new", "clarified") and age is not None and age > STALE_DAYS:
+            gaps.append("STALE: %d days without a ticket" % age)
+            stale.append(r["id"])
         print("%s %-9s %-11s %s" % (r["id"], r["status"], r["lane"], "; ".join(gaps) or "in flight"))
+    if stale:
+        print("\nSTALE (new or clarified for more than %d days, so Daniel's request has no ticket): %s" % (STALE_DAYS, " ".join(stale)))
+        print("Ticket each one, or ask Daniel to park or drop it, before the next wave.")
+
+
+def age_days(r):
+    try:
+        return (date.today() - date.fromisoformat(r["date"])).days
+    except (KeyError, ValueError):
+        return None
 
 
 def line(r):
