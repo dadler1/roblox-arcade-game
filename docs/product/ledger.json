@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 53,
+  "nextId": 54,
   "requirements": [
     {
       "id": "R-0001",
@@ -1513,7 +1513,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Every HUD cluster, bar and button group is centred and evenly spaced on phone landscape (750x381), phone portrait (401x778) and tablet/desktop (1375x1032); no element is off-centre",
@@ -1528,7 +1528,9 @@
           "check": "`docs/reviews/<slug>-ui.md` with 'What I saw' lines; `docs/quality-lessons.md`"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "hud-centring-audit"
+      ],
       "supporting": [],
       "evidence": [],
       "notes": "Daniel named the general HUD as the first place (2026-11-18), more screens to follow. The workflow now says UI changes must be looked at before they are presented (commit 2fee4a9). Later passes cover each window family and game screen."
@@ -1563,7 +1565,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "On the spin menu, every prize tile shimmers or pulses so it looks worth winning, stronger and livelier for rarer tiers (Daniel chose 'all prizes, rarer ones stronger', 2026-11-18)",
@@ -1578,7 +1580,9 @@
           "check": "`lune run tests/run wheel` and `economy` unchanged"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "wheel-prize-shimmer"
+      ],
       "supporting": [],
       "evidence": [],
       "notes": "Supersedes the rule 'a prize wheel never pulses' (docs/ui/hud-doors.md) for the prize tiles; Daniel already made an exception for the Spin button halo (R-0007). Related pack: docs/cards/wheel-engaging.md (A11 and the window work)."
@@ -1590,7 +1594,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Spin! never shows a corner mark (the green tick is removed); it keeps its flash and ring chase when the first wheel is affordable",
@@ -1609,10 +1613,41 @@
           "check": "L1 spec on the goals badge state machine across a session; contact sheet of each state"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "hud-corner-marks"
+      ],
       "supporting": [],
       "evidence": [],
-      "notes": "Daniel first said gift, then corrected to cosmetic prize, then answered 'all of the above except spin' (so Gift, Style and Goals get marks; Spin none). Today's code: Gift `refreshEntry` in `src/client/Gift.luau` sets bang when ready and tick after claiming today; Goals `src/client/Quests.luau` sets bang (lines about 1174 and 1184) and clears on open; Spin! `refreshSpin` in `src/client/Main.client.luau` sets a tick when the ring is full; Style has no badge. The tick-outranks-bang order is the PO's assumption for the both-apply case. Touches `Main.client.luau` and `Door.luau`, which R-0049 (HUD centring) also touches: order them, never in parallel."
+      "notes": "Daniel first said gift, then corrected to cosmetic prize, then answered 'all of the above except spin' (so Gift, Style and Goals get marks; Spin none). Today's code: Gift `refreshEntry` in `src/client/Gift.luau` sets bang when ready and tick after claiming today; Goals `src/client/Quests.luau` sets bang (lines about 1174 and 1184) and clears on open; Spin! `refreshSpin` in `src/client/Main.client.luau` sets a tick when the ring is full; Style has no badge. The tick-outranks-bang order is the PO's assumption for the both-apply case. Touches `Main.client.luau` and `Door.luau`, which R-0049 (HUD centring) also touches: order them, never in parallel. 2026-11-18 decisions: Goals tick = a goal finished since Goals was last opened (no claim step); Style mark is session-only and bought items count."
+    },
+    {
+      "id": "R-0053",
+      "date": "2026-11-18",
+      "words": "the UI should look more satisfying and flashy when a player rolls for a gift (relayed by another PO session; Daniel confirmed in chat 2026-11-18 that it covers both the daily gift claim and the prize wheel's result moment)",
+      "verbatim": false,
+      "source": "Daniel in chat, 2026-11-18 (PO session); the original line reached the other PO session mid-turn",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Claiming the daily gift plays a satisfying, flashy reveal (a burst, a count-up, sound) that is clearly bigger than a plain toast",
+          "check": "`ui-reviewer` motion review and contact sheet of the claim; recorded motion beat (lessons row 2026-11-14)"
+        },
+        {
+          "text": "The prize wheel's result moment (the landed prize) is likewise bigger and flashier, without changing odds, costs or payouts",
+          "check": "`ui-reviewer` motion review; `lune run tests/run wheel` and `economy` unchanged"
+        },
+        {
+          "text": "Both are flash-safe for children (at most 3 flashes a second, no full-screen flash) and calm under reduced motion",
+          "check": "spec on the flash rate and the reduced-motion path; `roblox-policy-compliance` note"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/cards/daily-gift.md"
+      ],
+      "evidence": [],
+      "notes": "Daniel's exact words reached the other PO session, not this one; the scope (both screens) is his answer to this session's question. Related: R-0051 (shimmer on the prize tiles in the spin menu), R-0007 (Spin halo), docs/cards/daily-gift.md."
     }
   ],
   "tickets": {
@@ -1972,6 +2007,27 @@
         "R-0026"
       ],
       "notes": "Phases W1 data and specs, W2 server and Venue.ensure, W3 Studio (about 13 min), W4 dead code after the publish and after bumper P3. Order: bumper P0, W1 to W3, publish, bumper P3 to P5, W4."
+    },
+    "hud-corner-marks": {
+      "pack": "docs/cards/hud-corner-marks.md",
+      "requirements": [
+        "R-0052"
+      ],
+      "notes": "UI, Risk normal. Pure `CornerMarks` module plus spec; edits Gift, Quests, Main.client, Menus. Runs BEFORE hud-centring-audit (shared Main.client and Door)."
+    },
+    "hud-centring-audit": {
+      "pack": "docs/cards/hud-centring-audit.md",
+      "requirements": [
+        "R-0049"
+      ],
+      "notes": "UI, Risk normal. Phase 1 audit, stop and show Daniel the findings; phase 2 fixes plus hudcentring.spec. Runs AFTER hud-corner-marks (shared Main.client, Door, Config)."
+    },
+    "wheel-prize-shimmer": {
+      "pack": "docs/cards/wheel-prize-shimmer.md",
+      "requirements": [
+        "R-0051"
+      ],
+      "notes": "UI, Risk normal. PrizeShimmer, PrizeShimmerDriver, spec; edits WheelMenu and a new Config.PrizeShimmer table."
     }
   }
 }
