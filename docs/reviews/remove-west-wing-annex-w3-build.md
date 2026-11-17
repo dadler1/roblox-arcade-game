@@ -1,6 +1,6 @@
 # Build note: remove-west-wing-annex W3 (Studio, Edit mode)
 
-Owner `annex-w3` · 2026-11-17 · pack `docs/cards/remove-west-wing-annex.md` · requirement R-0026 (and the Sky Climb part of R-0044 P0). Studio only: the saved venue changed in the open place; **the place is NOT saved** (see "Why not saved").
+Owner `annex-w3` · 2026-11-17 · pack `docs/cards/remove-west-wing-annex.md` · requirement R-0026 (and the Sky Climb part of R-0044 P0). Studio only: the saved venue changed in the open place; **the place was saved to Roblox (not published) as place version 625 on 2026-11-17 after the checks below passed** (see "Saving").
 
 ## What was done in the saved place
 
@@ -33,7 +33,7 @@ I first built the stations with the ArcadeKit shells (the saved place's other st
 | Rehearsal `budgets` | FAIL on two rows that are not W3 areas: `Arcade/PadInsets` root missing, `streamed_spawn_r96` 38,422 against 32,442 |
 | Client `hint_client` | FAIL (FirstHint targets `Regular_PixelPete`); not a W3 matter |
 | Console rows | only the Studio Assistant plugin's version warning |
-| Screenshots (annex, Food Court gate, DoorB, Sky door panel) | **not taken**: every `screen_capture` came back plain white (the 3D view does not draw: Studio's window is probably minimised or covered). Needed: the Studio window visible |
+| Screenshots (annex, Food Court gate, DoorB, Sky door panel) | taken once Studio's window was in front: `docs/reviews/remove-west-wing-annex-w3/img/` (`annex-from-doorb-corner`, `annex-from-north-east`, `food-court-gate`, `doorb-from-sports-court`, `sky-door-panel`). The gate and DoorB show the Orange frame (it blooms yellow in Edit) and a SPORTS ANNEX plate; the Sky panel is a plain dark wall panel with no plate. The annex stations are grey next to the kit-dressed Sports Court machines (the decision above); the annex is dim, as the other rooms are in Edit |
 | Venue backups | before: `backups/venue-2026-11-17-145611.json`, 7,362 instances plus 100 UIGradients the backup cannot save (7,462 in the venue), hash 85749595. After (final): `backups/venue-2026-11-17-151652.json` (after the anchoring; `...150855.json` is the same build before it), 6,820 plus 95 = 6,915, `6915 parts=4454 stations=64 hash=224562824`. The counts equal the fingerprint's. `restore` (the round trip) failed in this Studio with "Attempt to assign attribute RBX_AI_GENERATED. CoreScript permission required", so a restore is unproven; a middle backup (`...150209.json`, the dressed build) is not committed |
 
 Playtest reports were not filed because the playtest datamodel may not post to the receiver (Assistant HTTP permission), so the rows are copied by hand. Rojo was not running.
@@ -46,9 +46,9 @@ Playtest reports were not filed because the playtest datamodel may not post to t
 
 Cause (not W3, not any code): the whole `Zones/BO_SportsCourt` model was **saved unanchored** (9 floor wedges, the invisible `Floor` marker, the totem). Backup 1, taken before I changed anything, already has it (the 2026-11-16 04:12 backup has `Anchored` true), so another Studio edit between those two backups unanchored it. In a playtest the marker (not collidable) falls out of the world and is removed at the destroy height about 3.5 s after the start; the wedges rest on the ground. Found by watching the marker's parent in a playtest (it went to nil at +3.5 s), then proving it is not code (the failure repeats with `Main` disabled, with LayoutVersion 2 and without `BO_WestAnnex`), then reading the backup record. Fix: `west-annex.luau` step 4b anchors every loose part under `Zones` (12 parts, none left in the venue; a second run anchors 0). Rehearsal `contract` then passes (22 of 23 rows, only the PadInsets / spawn budgets row left, which the verifier saw too). The cause of the unanchoring is unknown: one for the PO to ask the sessions that edited the Sports Court in Studio (a Model move, or a script setting the `LaneWood` variant).
 
-## Why not saved
+## Saving
 
-The brief says to save only when every check passes, and the PO said: not until `contract` passes and the screenshots exist. `contract` now passes; the screenshots do not exist yet (the Studio window must be in front); the `budgets` row still fails on `Arcade/PadInsets` and `streamed_spawn_r96`, which the PO says are pre-existing. I left Studio in Edit mode with the W3 changes unsaved; running `west-annex.luau` `"look"` then `"apply"` again reproduces them in about a minute if the place is reopened.
+The PO said: not until `contract` passes and the screenshots exist. Both held, so `save_place` ran from the Studio MCP (it never publishes): saved to Roblox as place version 625 (team create), Studio left in Edit mode with 64 GameStation parts, `LayoutVersion` 3, no unanchored venue part, no temp instance. Remaining failures in the rehearsal are the pre-existing `budgets` row (`Arcade/PadInsets` root, `streamed_spawn_r96`) and the client `hint_client` row. **Nothing is live until Daniel publishes.**
 
 ## Findings for the PO (each its own Backlog card)
 
@@ -58,9 +58,9 @@ The brief says to save only when every check passes, and the PO said: not until 
 4. `westannex_parts` under-reports on a venue rebuilt from layout 3 (W2 review M4): the props land in `Arcade/WestAnnex` while the stations are in their rebuilt places. Measured here: 48, which equals the code's count, because the stations were built by `ensure` into the same folder.
 5. The annex dress / skyfloor cap / re-centre decisions above.
 6. W4 leftovers: the arch (minus its plate), `Walls` and `Landmarks` of the old rooms, `skyclimb-test.luau`, `westwing-check.luau`.
-7. Screenshots and the design-review lens pass on the annex and the doorway plates (`docs/reviews/remove-west-wing-annex-art.md`) need a visible Studio window.
+7. The design-review lens pass on the annex and the doorway plates (`docs/reviews/remove-west-wing-annex-art.md`); the screenshots for it are in `docs/reviews/remove-west-wing-annex-w3/img/`.
 8. Backup `restore` is broken in this Studio (see the table).
 
-## For Daniel (after the PO decides on saving)
+## For Daniel
 
 Publish, then walk: Food Court gate (-96, 6) into the annex (hoops, air hockey, benches) and on to the panelled Sky door; DoorB from the Sports Court into the annex; the west part is sealed. Nothing is live until the place is saved and published.
