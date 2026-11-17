@@ -17,12 +17,12 @@ Why he sees none of it live: `Config.Venue.DressWestWing = false`, and nothing r
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 |
 | Approved by Daniel (in chat; record date and answers to decisions D1 to D10) | [x] 2026-11-16 in chat: D1 and D2 annex site and content as recommended (5 stations, 3 Basket Toss + 2 Bagel Tennis); D3 Orange sports look; D4 and D5 retire the DJ, dancers and lounge and jam music; D10 B, removal publishes first, Sky door panelled until bumper P3; D9 cost accepted. D6, D7, D8 taken as recommended (not asked separately: no Sky Climb achievement or saved data, corridor widths as written) |
-| Built (commit hashes per phase W1, W2, W3, W4) | [ ] W1 built 2026-11-16 (commit "Annex W1", note `docs/reviews/remove-west-wing-annex-w1-build.md`); W2 built 2026-11-16 (commit 3ee0f92, note `docs/reviews/remove-west-wing-annex-w2-build.md`); W3, W4 todo |
+| Built (commit hashes per phase W1, W2, W3, W4) | [ ] W1 built 2026-11-16 (commit "Annex W1", note `docs/reviews/remove-west-wing-annex-w1-build.md`); W2 built 2026-11-16 (commit 3ee0f92, note `docs/reviews/remove-west-wing-annex-w2-build.md`); W3 built in the open Studio place 2026-11-17, NOT saved (see the note `docs/reviews/remove-west-wing-annex-w3-build.md`: annex stations grey, two budget questions for the PO); W4 todo |
 | Code review (docs/reviews/remove-west-wing-annex-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked | n/a (no screen UI); design-review lens on the doorway plates and annex: [ ] |
 | Economy checked | n/a (confirmed by AC13) |
-| Venue backup exported and fingerprint checked after W3 | [ ] |
+| Venue backup exported and fingerprint checked after W3 | [x] 2026-11-17 `backups/venue-2026-11-17-150855.json`, 6915 instances (6820 saved + 95 UIGradients the backup cannot save), `6915 parts=4454 stations=64 hash=224562824`; before W3: `venue-2026-11-17-145611.json`, 7362 + 100 = 7462, hash 85749595 |
 | Daniel saved and published; `compare-hashes.py` 0 differ | [ ] |
 | Playtested (a walk through the annex and both routes) | [ ] |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
@@ -78,22 +78,22 @@ Needs decisions: the design is complete and consistent, but Daniel must pick wha
 |---|---|---|---|---|
 | AC1 zones, gates, wall | L1 | `lune run tests/run venuelayout` | check.sh output | pass (W1) |
 | AC2 routes (data) | L1 | `venuelayout` (lanes clear of footprints) | check.sh output | pass (W1) |
-| AC2 routes (world, route audit) | L3 | rehearsal `reachability` with walk targets `annex@-96,-40`, `skyDoorSide@-95,-84`, `door@-40,-58` (Food Court to Sky, DoorB to Food Court, DoorB to Sky) | `reports/<date>-west-annex/rehearsal.json` | todo |
-| AC3 sealed | L3 | rehearsal row `west_sealed` (new, 3 probes must fail) | same | row written and unit-tested (W2); runs at W3 |
+| AC2 routes (world, route audit) | L3 | rehearsal `reachability` with walk targets `annex@-96,-40`, `skyDoorSide@-95,-84`, `door@-40,-58` (Food Court to Sky, DoorB to Food Court, DoorB to Sky) | `reports/2026-11-17-west-annex/rehearsal.json` | pass (W3: Food Court gate to Sky door side, DoorB, 108 of 108 targets; `reachability_closed` holds) |
+| AC3 sealed | L3 | rehearsal row `west_sealed` (new, 3 probes must fail) | same | pass (W3: 3 probes west of x -128 fail) |
 | AC4 stations register and seat | L2 | `lune run tests/run --layer L2 westannex` (new scenario) | check.sh output | pass (W2) |
-| AC4 in the saved venue | L3 | rehearsal rows `stations_register`, `contract` (GameStation 64); each prompt fired, not only present | rehearsal.json | contract entry 3 and builder ready (W1, W2); runs at W3 |
+| AC4 in the saved venue | L3 | rehearsal rows `stations_register`, `contract` (GameStation 64); each prompt fired, not only present | rehearsal.json | pass for `stations_register` (94 of 94 seats) and GameStation 64; `contract` fails on `Zones/BO_SportsCourt/Floor` in the playtest only (present in Edit and in both backups; see the W3 note). Each annex prompt fired through DevCommands `seat` (the `StationService.sitAt` the prompt calls): 5 of 5 seated, in a game |
 | AC5 density, clearance | L1 | `arcadefloor`, `doorway`, `venuelayout` | check.sh output | pass (W1) |
-| AC5 saved venue | L3 | `scripts/studio/door-clearance.luau` | `reports/<date>-west-annex/doors.json` | todo |
+| AC5 saved venue | L3 | `scripts/studio/door-clearance.luau` | `reports/2026-11-17-west-annex/doors.json` | pass (0 offenders at 8.5) |
 | AC6 look | L1 | `lune run tests/run zoneaesthetics`; `venuepalette` | check.sh output | pass (W1) |
-| AC7 doorways | L1, L3 | `doorway` spec; rehearsal row `old_names` (new, plate text count 0) | rehearsal.json | L1 pass (W1); L3 row written (W2), runs at W3 |
+| AC7 doorways | L1, L3 | `doorway` spec; rehearsal row `old_names` (new, plate text count 0) | rehearsal.json | pass (W3: `old_names` 226 texts, none old; the doorways were dressed again from the layout: 6 frames, 22 plates) |
 | AC8 scoreboards | L1 | `scoreboardplan` | check.sh output | pass (W1; inventory row in the W1 build note) |
 | AC9 dancers off | L2 | `westannex` scenario (flag false: no Dancers folder) | check.sh output | pass (W2; client side see the W2 build note) |
 | AC10 music | L1 | `audiobeds` | check.sh output | pass (W1) |
-| AC11 stage budget audit | L3 | rehearsal `budgets` rows `venue_parts`, `venue_guis`, `westannex_parts`, `westannex_lights`, `streamed_showlounge_r160` | rehearsal.json | rows added and `arcade_parts` excludes the annex (W2); numbers measured at W3 |
+| AC11 stage budget audit | L3 | rehearsal `budgets` rows `venue_parts`, `venue_guis`, `westannex_parts`, `westannex_lights`, `streamed_showlounge_r160` | rehearsal.json | measured at W3: `venue_parts` 4,454, `venue_guis` 109, `westannex_parts` 48, `westannex_lights` 0, `streamed_showlounge_r160` 185,820 at the old centre; the re-centre on (-84, 5, -42) measures 356,236 and cannot hold 250,000 (PO decision). Baselines filled in `budgets.json` |
 | AC12 saved data | L1 | `lune run tests/run profileschema` (new fixture case) | check.sh output | pass (W1) |
 | AC13 economy | L1, L2 | `economy`, `payoutrules`; `westannex` scenario payout case | check.sh output | L1 pass (W1); L2 pass (W2) |
-| AC14 Sky door panel | L1, L3 | `westannex` spec (builder); rehearsal row `sky_panel` (removed by bumper P3) | check.sh output, rehearsal.json | L1 pass (W2); L3 row written, runs at W3 |
-| AC15 live = git | L3, L6 | `studio-hashes.luau` + `compare-hashes.py`; venue backup | `backups/` fingerprint | todo |
+| AC14 Sky door panel | L1, L3 | `westannex` spec (builder); rehearsal row `sky_panel` (removed by bumper P3) | check.sh output, rehearsal.json | pass (W2 L1; W3 `sky_panel`) |
+| AC15 live = git | L3, L6 | `studio-hashes.luau` + `compare-hashes.py`; venue backup | `backups/` fingerprint | fingerprint recorded (W3); 0 differ after Daniel's publish: todo |
 | AC16 dead code | L0, L1 | `scripts/check.sh` plus a grep step | check.sh output | todo |
 | Design lens, doorway plates and annex | review | `docs/design-review-lens.md`; top-down screenshot of the annex and one of each doorway face | `docs/reviews/remove-west-wing-annex-art.md` | todo |
 | Whole card | playtest | playtester walks Food Court to rink door and DoorB to both, plays each station once | `docs/reviews/remove-west-wing-annex-playtest.md` | todo |
