@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 52,
+  "nextId": 53,
   "requirements": [
     {
       "id": "R-0001",
@@ -1582,6 +1582,37 @@
       "supporting": [],
       "evidence": [],
       "notes": "Supersedes the rule 'a prize wheel never pulses' (docs/ui/hud-doors.md) for the prize tiles; Daniel already made an exception for the Spin button halo (R-0007). Related pack: docs/cards/wheel-engaging.md (A11 and the window work)."
+    },
+    {
+      "id": "R-0052",
+      "date": "2026-11-18",
+      "words": "any marks on the corner of the gift and goal buttons should disappear once the gift or goals have been seen or claimed depending on context [corrected: cosmetic prize, not gift]. Answers: all of the above except spin; spin should never have a tick at the corner, it should just flash like it is now once the player can afford it; goals should have an exclamation point if goals have not been viewed during this play session, and a tick if there is an unclaimed goals prize.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-18 (PO session)",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Spin! never shows a corner mark (the green tick is removed); it keeps its flash and ring chase when the first wheel is affordable",
+          "check": "L1 spec on the badge rules; `ui-reviewer` motion review that Spin! still pulses; `Doors.get(\"spin\")` has no badge in any state"
+        },
+        {
+          "text": "The Gift button shows \"!\" only while a gift is ready and nothing after it is claimed (the all-day tick is removed)",
+          "check": "L1 spec on `GiftRules.view` to badge; contact sheet before and after a claim"
+        },
+        {
+          "text": "The Style button shows \"!\" when the player has a cosmetic prize they have not seen, and it clears once the player has opened it",
+          "check": "L1 spec on the seen set; contact sheet; no data lost for existing profiles (a profile fixture test if saved data is added)"
+        },
+        {
+          "text": "The Goals button shows \"!\" if goals have not been viewed this play session and a tick if a goals prize is unclaimed; each clears when seen or claimed, and nothing shows otherwise (a tick outranks \"!\" when both apply)",
+          "check": "L1 spec on the goals badge state machine across a session; contact sheet of each state"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Daniel first said gift, then corrected to cosmetic prize, then answered 'all of the above except spin' (so Gift, Style and Goals get marks; Spin none). Today's code: Gift `refreshEntry` in `src/client/Gift.luau` sets bang when ready and tick after claiming today; Goals `src/client/Quests.luau` sets bang (lines about 1174 and 1184) and clears on open; Spin! `refreshSpin` in `src/client/Main.client.luau` sets a tick when the ring is full; Style has no badge. The tick-outranks-bang order is the PO's assumption for the both-apply case. Touches `Main.client.luau` and `Door.luau`, which R-0049 (HUD centring) also touches: order them, never in parallel."
     }
   ],
   "tickets": {
