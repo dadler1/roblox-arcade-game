@@ -1556,7 +1556,7 @@
       "tickets": [],
       "supporting": [],
       "evidence": [],
-      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced."
+      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced. 2026-11-18 LEAD: the corner-marks builder's capture docs/ui/hud-corner-marks-built-phone-landscape-gift-ready.png shows a wide empty dark bar at the top centre with the gift ready (over the Goals button). The Gift ready toast is built in `src/client/Gift.luau` `showReady` (kit.card(60) with icon, label, gain label), so the card showing without its content (a slide or fade-in frame, or a card built before its labels draw) is the first suspect; not yet confirmed as the bar Daniel sees."
     },
     {
       "id": "R-0051",
