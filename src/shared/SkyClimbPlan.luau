@@ -69,6 +69,65 @@ local function step(i: number): any
 	}
 end
 
+-- The tower is retired (R-0026 slice, bumper-cars phase P0; Daniel 2026-11-13 and 2026-11-16): the atrium is the bumper rink's room.
+-- `Config.Venue.SkyClimbTower` (false) keeps the dresser from building the tower, the climb and the plaza with the fountain; the plan
+-- above stays as data so the switch can be turned back on (and so the climb maths keeps its tests until the dead-code phase deletes it).
+-- The atrium's walls, clouds, stars and the STORE door word are not part of the tower and stay.
+SkyClimbPlan.TowerGroups = { Tower = true, Climb = true, Foot = true } -- WestWingPlan.addSky's groups: shaft, perch, beacon / pad, steps, chevrons / plaza, fountain
+
+-- Is the tower built? `override` (a dresser context's `skyClimbTower`) wins over the Config switch.
+function SkyClimbPlan.towerOn(override: boolean?): boolean
+	if override ~= nil then
+		return override
+	end
+	return Config.Venue.SkyClimbTower == true
+end
+
+-- A copy of a WestWingPlan.build plan without the tower's parts, meshes, lights hung on them, texts on them and footprints. Nothing else
+-- changes, so every count (partCount, lightCount) and every other room's rows are the same as in the whole plan.
+function SkyClimbPlan.withoutTower(plan: any): any
+	local function isTower(item: any): boolean
+		return item.zone == "SkyClimb" and SkyClimbPlan.TowerGroups[item.group] == true
+	end
+	local gone = {}
+	local out = table.clone(plan)
+	out.parts = {}
+	for _, p in plan.parts do
+		if isTower(p) then
+			gone[p.name] = true
+		else
+			table.insert(out.parts, p)
+		end
+	end
+	out.meshes = {}
+	for _, m in plan.meshes do
+		if isTower(m) then
+			gone[m.id] = true
+		else
+			table.insert(out.meshes, m)
+		end
+	end
+	out.lights = {}
+	for _, l in plan.lights do
+		if not gone[l.host] then
+			table.insert(out.lights, l)
+		end
+	end
+	out.texts = {}
+	for _, t in plan.texts do
+		if not gone[t.part] then
+			table.insert(out.texts, t)
+		end
+	end
+	out.footprints = {}
+	for _, f in plan.footprints do
+		if not gone[f.id] then
+			table.insert(out.footprints, f)
+		end
+	end
+	return out
+end
+
 -- Everything the dresser and the specs need.
 function SkyClimbPlan.build(): any
 	local C = SkyClimbPlan

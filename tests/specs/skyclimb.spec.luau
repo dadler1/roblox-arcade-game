@@ -4,12 +4,16 @@
 -- of the tower with the beacon above it and the 72-high ceiling over that. The engine numbers (JumpHeight 7.2, gravity 196.2) are read back from
 -- Studio by scripts/studio/westwing-check.luau, and the climb is walked by a scripted character in a playtest.
 
+local roblox = require("@lune/roblox")
+
 return function(t)
 	local Config = t.load("src/shared/Config.luau")
 	local VenueLayout = t.load("src/shared/VenueLayout.luau")
 	local VenueBlockout = t.load("src/shared/VenueBlockout.luau")
 	local Sky = t.load("src/shared/SkyClimbPlan.luau")
 	local Plan = t.load("src/shared/WestWingPlan.luau")
+	local Dress = t.load("src/server/WestWingDress.luau")
+	local VenueV2 = t.load("src/server/VenueV2.luau")
 
 	local layout = VenueLayout.get("redesign")
 	local polys = VenueBlockout.zonePolygons(layout)
@@ -117,4 +121,148 @@ return function(t)
 		byName.Perch ~= nil and byName.Perch.collide == true and math.abs(byName.Perch.y + byName.Perch.sy / 2 - 50) < 1e-9
 	)
 	t.check("the shaft and its belts collide", byName.TowerShaft.collide == true and byName.TowerBelt1.collide == true)
+
+	-- The tower is retired (R-0026 slice, bumper-cars P0) ------------------------------------------------------------------------------------------
+	-- The plan above is data and stays whole, so the climb maths keeps its rows; Config.Venue.SkyClimbTower (false) keeps the dresser from building
+	-- the tower, the climb and the plaza with the fountain, so the atrium is free for the bumper rink.
+	t.equal("the Sky Climb tower is retired by default", Config.Venue.SkyClimbTower, false)
+	t.equal("the Config switch decides when the context says nothing", Sky.towerOn(nil), false)
+	t.equal("a context can switch the tower on", Sky.towerOn(true), true)
+	t.equal("and off", Sky.towerOn(false), false)
+
+	local function sky(p: any): any
+		local parts, lights, meshes = {}, {}, {}
+		for _, x in p.parts do
+			if x.zone == "SkyClimb" then
+				parts[x.name] = x
+			end
+		end
+		for _, x in p.meshes do
+			if x.zone == "SkyClimb" then
+				meshes[x.id] = x
+			end
+		end
+		for _, x in p.lights do
+			if x.zone == "SkyClimb" then
+				lights[x.id] = x
+			end
+		end
+		return { parts = parts, lights = lights, meshes = meshes }
+	end
+	local whole, retired = sky(wing), sky(Sky.withoutTower(wing))
+	local function size(d: any): number
+		local n = 0
+		for _ in d do
+			n += 1
+		end
+		return n
+	end
+	t.check(
+		"the whole plan still has the tower, the climb and the fountain",
+		whole.parts.TowerShaft ~= nil and whole.parts.Perch ~= nil and whole.parts.Step24 ~= nil and whole.meshes.Fountain ~= nil
+	)
+	for _, name in
+		{
+			"TowerShaft",
+			"TowerFlare",
+			"TowerBelt1",
+			"TowerRing4",
+			"Perch",
+			"PerchRing",
+			"BeaconPost",
+			"BeaconBar1_2",
+			"BeaconDiag1_1",
+			"BeaconCore",
+			"StartPad",
+			"Step1",
+			"Step24",
+			"StepNose24",
+			"StartChevron3",
+			"TowerPlaza",
+			"TowerPlazaRing",
+			"FountainBasin",
+			"FountainWater",
+			"FountainRing",
+		}
+	do
+		t.check(name .. " goes with the tower", whole.parts[name] ~= nil and retired.parts[name] == nil)
+	end
+	t.check("the fountain mesh goes with it", retired.meshes.Fountain == nil)
+	t.equal("both of the atrium's lights hang on the tower and go", size(retired.lights), 0)
+	t.equal("...there were two", size(whole.lights), 2)
+	t.check("the atrium's walls stay", retired.parts.Wall_AtriumWest ~= nil and retired.parts.Wall_AtriumSouth ~= nil)
+	t.check("the clouds and the stars stay", retired.meshes.Cloud1 ~= nil and retired.parts.Star1 ~= nil)
+	local storeWord = false
+	for name in retired.parts do
+		storeWord = storeWord or string.find(name, "StoreDoorSign", 1, true) ~= nil
+	end
+	t.check("the store door's word stays", storeWord)
+	local goneParts = Plan.partCount(wing, "SkyClimb") - Plan.partCount(Sky.withoutTower(wing), "SkyClimb")
+	t.check(
+		("the retired plan frees the tower's parts (%d of the atrium's %d)"):format(goneParts, Plan.partCount(wing, "SkyClimb")),
+		goneParts >= 70 and goneParts < Plan.partCount(wing, "SkyClimb")
+	)
+	t.equal("no light is left on the atrium", Plan.lightCount(Sky.withoutTower(wing), "SkyClimb"), 0)
+	for _, zone in { "ShowLounge", "JamRooms", "BackHall", "Landmarks" } do
+		t.equal(zone .. " is untouched", Plan.partCount(Sky.withoutTower(wing), zone), Plan.partCount(wing, zone))
+	end
+	t.equal("the other rooms keep their lights", Plan.lightCount(Sky.withoutTower(wing)), Plan.lightCount(wing) - 2)
+	for _, fp in Sky.withoutTower(wing).footprints do
+		t.check("no footprint of the fountain is left (" .. fp.id .. ")", fp.id ~= "FountainBasin")
+	end
+	t.check("the whole plan is not changed by the filter", size(sky(wing).parts) == size(whole.parts) and sky(wing).parts.TowerShaft ~= nil)
+
+	-- The dresser follows the switch ---------------------------------------------------------------------------------------------------------------
+	local function fresh(ctxExtra: any?): any
+		local root = VenueV2.build(roblox.Instance.new("Folder"), Config.Venue.StagedOffsetX, true)
+		local kit = {}
+		for name, k in Plan.Kit do
+			local model = roblox.Instance.new("Model")
+			model.Name = name
+			local part = roblox.Instance.new("MeshPart")
+			part.Name = "body_geom"
+			part.TextureID = "rbxassetid://1"
+			part.Size = roblox.Vector3.new(k.w, k.h, k.d)
+			part.CFrame = roblox.CFrame.new(0, k.h / 2, 0)
+			part.Parent = model
+			kit[name] = model
+		end
+		local ctx = { off = Config.Venue.StagedOffsetX, layout = layout, staged = true }
+		for k, v in ctxExtra or {} do
+			ctx[k] = v
+		end
+		return { root = root, result = Dress.dress(root, ctx, function(name: string): any
+			return kit[name]
+		end) }
+	end
+	local off = fresh()
+	t.equal("the dresser leaves the tower out by default", off.result.towerOn, false)
+	local offDress = off.root.SkyClimb.SkyClimbDress
+	t.check(
+		"no Perch, StartPad or shaft in the dressed atrium",
+		offDress:FindFirstChild("Perch", true) == nil
+			and offDress:FindFirstChild("StartPad", true) == nil
+			and offDress:FindFirstChild("TowerShaft", true) == nil
+	)
+	local offSteps = 0
+	for _, d in offDress:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("Step") then
+			offSteps += 1
+		end
+	end
+	t.equal("no step of the climb is built", offSteps, 0)
+	t.equal("the dressed atrium holds exactly the retired plan's parts", off.result.parts.SkyClimb, Plan.partCount(Sky.withoutTower(wing), "SkyClimb"))
+	t.equal("and no light", off.result.lights.SkyClimb, 0)
+	t.check(
+		"the blockout's tower boxes still go invisible, so they never show or block the rink",
+		off.result.hidden ~= nil and table.find(off.result.hidden, "SkyTower") ~= nil
+	)
+	local on = fresh({ skyClimbTower = true })
+	t.equal("the context switches the tower back on", on.result.towerOn, true)
+	t.check(
+		"then the climb is there",
+		on.root.SkyClimb.SkyClimbDress:FindFirstChild("Perch", true) ~= nil and on.root.SkyClimb.SkyClimbDress:FindFirstChild("Step24", true) ~= nil
+	)
+	t.equal("and the atrium has its two lights", on.result.lights.SkyClimb, 2)
+	t.check("the retired atrium is smaller than the whole one", off.result.parts.SkyClimb < on.result.parts.SkyClimb)
 end

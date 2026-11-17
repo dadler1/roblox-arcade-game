@@ -18,6 +18,7 @@ local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Pare
 local SeatDress = require(script.Parent:FindFirstChild("SeatDress") or script.Parent.SeatDress)
 local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
+local SkyClimbPlan = require(script.Parent:FindFirstChild("SkyClimbPlan") or game.ReplicatedStorage.Shared.SkyClimbPlan)
 local SurfacePlan = require(script.Parent:FindFirstChild("SurfacePlan") or game.ReplicatedStorage.Shared.SurfacePlan)
 local WestWingPlan = require(script.Parent:FindFirstChild("WestWingPlan") or game.ReplicatedStorage.Shared.WestWingPlan)
 
@@ -78,7 +79,9 @@ local LIGHT_COLORS = {
 }
 WestWingDress.LightColors = LIGHT_COLORS
 
--- Boxes the plan replaces: zone -> landmark name -> whether the box keeps its collision (a totem the dressing stands on).
+-- Boxes the plan replaces: zone -> landmark name -> whether the box keeps its collision (a totem the dressing stands on). The SkyClimb entries
+-- stay while the tower is retired (Config.Venue.SkyClimbTower = false): the blockout's SkyTower and Beacon boxes must not show up or block the
+-- rink's room in a rebuilt venue (VenueBlockout drops them with the tower's landmark in the annex phase W1).
 WestWingDress.Takeover = {
 	ShowLounge = { Proscenium = false },
 	JamRooms = { GuitarSign = false },
@@ -221,11 +224,17 @@ local function findIn(root: Instance, path: { string }): Instance?
 end
 
 -- Dresses the venue `root` (the VenueV2 folder) with the plan for `ctx.layout`. `lookup` finds a template by name (default:
--- ServerStorage.ArcadeKit). Returns { parts = { zone = n }, lights = { zone = n }, guis, missing = { names }, planned, plan, byName, hidden }.
+-- ServerStorage.ArcadeKit). Returns { parts = { zone = n }, lights = { zone = n }, guis, missing = { names }, planned, plan, byName, hidden,
+-- towerOn }. The Sky Climb tower, its climb and the plaza with the fountain are left out unless Config.Venue.SkyClimbTower (or the
+-- context's `skyClimbTower`) is true: the atrium belongs to the bumper rink (bumper-cars P0, R-0026).
 function WestWingDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?)?): any
 	local find = lookup or VenueKit.template
 	local off = ctx.off
 	local plan = WestWingPlan.build(ctx.layout)
+	local towerOn = SkyClimbPlan.towerOn(ctx.skyClimbTower)
+	if not towerOn then
+		plan = SkyClimbPlan.withoutTower(plan)
+	end
 	local zones = {}
 	for _, z in WestWingPlan.Zones do
 		table.insert(zones, z)
@@ -368,6 +377,7 @@ function WestWingDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mode
 		plan = plan,
 		byName = byName,
 		hidden = hidden,
+		towerOn = towerOn,
 	}
 end
 
