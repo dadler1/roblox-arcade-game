@@ -27,6 +27,7 @@ local WheelLayout = require(Shared.WheelLayout)
 local WheelRules = require(Shared.WheelRules)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Perks = require(script.Parent.Perks)
+local PrizeShimmer = require(script.Parent.PrizeShimmerDriver)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -245,7 +246,8 @@ local function pips(parent: Instance, rarity: string, center: UDim2, anchor: Vec
 end
 
 -- A featured prize with its chance, one tap to the policy screen.
-local function prizeChip(parent: Instance, item: any?, rarity: string, percent: string?, S: any, onClick: (() -> ())?): TextButton
+-- `shimmer` hands the disc to the shimmer driver (card wheel-prize-shimmer): a real prize on a wheel that can be spun.
+local function prizeChip(parent: Instance, item: any?, rarity: string, percent: string?, S: any, onClick: (() -> ())?, shimmer: boolean?): TextButton
 	local button = UI.make("TextButton", {
 		Name = "Chip" .. rarity,
 		Size = UDim2.fromOffset(S.chipW, S.disc + 4 + (if percent then S.pct else 0)),
@@ -257,6 +259,9 @@ local function prizeChip(parent: Instance, item: any?, rarity: string, percent: 
 	button:SetAttribute("Label", (if item then item.name else rarity) .. (if percent then " " .. percent else ""))
 	local disc = itemDisc(button, item, rarity, S.disc, 3)
 	disc.Position = UDim2.fromOffset((S.chipW - S.disc) / 2, 0)
+	if shimmer and item then
+		PrizeShimmer.add(disc, rarity)
+	end
 	pips(button, rarity, UDim2.new(0.5, 0, 0, S.disc - 1))
 	if percent then
 		UI.label({
@@ -410,7 +415,8 @@ local function spinWheel(
 	featured: { [string]: any },
 	award: any?,
 	landing: number?,
-	rim: Color3?
+	rim: Color3?,
+	shimmer: boolean?
 ): any
 	local cfg = spin()
 	local holder = UI.make("Frame", { Name = "WheelLayer", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
@@ -499,6 +505,9 @@ local function spinWheel(
 			disc.Name = "FaceChip" .. w.rarity .. w.index
 			disc.AnchorPoint = Vector2.new(0.5, 0.5)
 			raise(disc, 4)
+			if shimmer and item then
+				PrizeShimmer.add(disc, w.rarity) -- after raise: the stars take the disc's ZIndex
+			end
 			table.insert(chips, { arc = w, disc = disc })
 		end
 	end
@@ -565,11 +574,11 @@ end
 -- WheelLayout.Finish.PegsFrom px (the phone's 96 and 92) is the odds pie with a neon rim in the tier colour, the ink band, a gold hub
 -- and a gloss sheen, all code shapes; the wide list's 240 px is the full reveal wheel (pegs, dividers, a featured prize on each wide
 -- arc). Returns the frame to place.
-local function listWheel(parent: Instance, size: number, wheel: any, tier: string, featured: { [string]: any }, arcs: { any }): Frame
+local function listWheel(parent: Instance, size: number, wheel: any, tier: string, featured: { [string]: any }, arcs: { any }, shimmer: boolean?): Frame
 	local F = WheelLayout.Finish
 	if WheelLayout.fullWheel(size) then
 		local wedges = WheelArt.layout(wheel.odds, spin().WedgeDegrees)
-		local full = spinWheel(parent, size, wedges, tier, featured, nil, nil, TIER_TRIM[tier])
+		local full = spinWheel(parent, size, wedges, tier, featured, nil, nil, TIER_TRIM[tier], shimmer)
 		return full.frame
 	end
 	local pie = oddsPie(parent, size, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06, vivid = true })
@@ -658,6 +667,10 @@ local function openPanel(host: any, title: string, opts: any)
 		end,
 	})
 	host.register(panel)
+	PrizeShimmer.pause(false) -- a spin pauses it after this; every panel starts live
+	panel.Destroying:Once(function()
+		PrizeShimmer.dropWithin(panel) -- only this panel's tiles: the next panel may already have added its own
+	end)
 	if not UI.reducedMotion() then
 		local scale = UI.make("UIScale", { Scale = 0.96, Parent = panel })
 		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -788,7 +801,7 @@ function WheelMenu.openList(host: any)
 				local count = pool[rarity] and #pool[rarity] or 0
 				local chip = prizeChip(row, if count > 0 then featured[rarity] else nil, rarity, tostring(wheel.odds[rarity]) .. "%", S, function()
 					host.openPrizes(wheel, rarity)
-				end)
+				end, available)
 				chip.LayoutOrder = i
 			end
 			return row
@@ -823,7 +836,7 @@ function WheelMenu.openList(host: any)
 			local pieRow = frame(cab, "PieRow", UDim2.new(1, 0, 0, S.pie))
 			pieRow.LayoutOrder = 1
 			list(pieRow, { h = Enum.HorizontalAlignment.Center })
-			listWheel(pieRow, S.pie, wheel, tier, featured, arcs)
+			listWheel(pieRow, S.pie, wheel, tier, featured, arcs, available)
 			local meta = nameAndCost(cab, 32)
 			meta.LayoutOrder = 2
 			list(meta, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
@@ -1049,6 +1062,7 @@ local function runSpin(host: any, result: any)
 	local S, mode = layout.sizes, layout.mode
 	local panel, body, _, parts = openPanel(host, wheelDef.name, { tickets = layout.mode ~= "narrow", live = false })
 	host.setBusy(true) -- after the panel is registered: opening it replaces the open window, which a busy wheel would refuse
+	PrizeShimmer.pause(true) -- still while the wheel turns and through the reveal; the next panel un-pauses it (no near-miss effect)
 	if parts.stub then
 		-- The profile already holds a duplicate's refund: show the wallet before it, so the stub does not give the prize away.
 		parts.stub.set(math.max(0, State.spinnable() - (result.refund or 0)))
@@ -1076,7 +1090,7 @@ local function runSpin(host: any, result: any)
 	local rng = Random.new()
 	local landing = WheelArt.pickWedgeLanding(wedges, rarity, rng, cfg.EdgeDegrees)
 	local final = WheelArt.finalRotation(0, landing, Config.WheelArt.Turns)
-	local wheel = spinWheel(wheelHolder, wheelRect.w, wedges, tierKey, featured, item, landing)
+	local wheel = spinWheel(wheelHolder, wheelRect.w, wedges, tierKey, featured, item, landing, nil, true)
 	local side = frame(wrap, "SideColumn", UDim2.fromOffset(sideRect.w, sideRect.h))
 	side.LayoutOrder = 2
 	list(side, { gap = WheelLayout.Space.cardGap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
@@ -1089,7 +1103,7 @@ local function runSpin(host: any, result: any)
 	for i, name in RARITIES do
 		if (wheelDef.odds[name] or 0) > 0 then
 			local count = pool[name] and #pool[name] or 0
-			local chip = prizeChip(strip, if count > 0 then featured[name] else nil, name, tostring(wheelDef.odds[name]) .. "%", stripS, nil)
+			local chip = prizeChip(strip, if count > 0 then featured[name] else nil, name, tostring(wheelDef.odds[name]) .. "%", stripS, nil, true)
 			chip.LayoutOrder = i
 			chip.Active = false
 		end

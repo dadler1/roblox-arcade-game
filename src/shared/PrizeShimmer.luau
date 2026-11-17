@@ -1,0 +1,86 @@
+--!nonstrict
+-- The maths of the prize tiles' shimmer in the spin menu (card wheel-prize-shimmer, R-0051), pure so Lune can test it; the
+-- client driver (client/PrizeShimmerDriver) draws it. Every prize tile breathes a little; rarer tiers add a glint that travels
+-- round the ring and drawn stars that twinkle. Nothing here knows a Roblox type: a sample is plain numbers.
+--   sample(rarity, t, phase) -> { ring = 0..peak, glint = 0..glintPeak, sweepAngle = degrees | nil, stars = { alpha, ... } }
+-- Flash safety (the spec asserts each): at most Config.PrizeShimmer.MaxFlashesPerSecond peaks a second per tile, a smooth rise
+-- (rest to peak takes at least RampMin of a cycle: the envelope is a raised cosine, half a cycle), ring and stars only.
+
+local Config = require(game.ReplicatedStorage.Shared.Config)
+
+local PrizeShimmer = {}
+
+local TAU = math.pi * 2
+local PHI = 0.6180339887498949
+
+local function cfg()
+	return Config.PrizeShimmer
+end
+
+function PrizeShimmer.maxFlashesPerSecond(): number
+	return cfg().MaxFlashesPerSecond
+end
+
+-- The tier's numbers (the Common tier's for a name it does not know, so a stray rarity still shimmers gently).
+function PrizeShimmer.params(rarity: string)
+	local tier = cfg().Tiers[rarity] or cfg().Tiers.Common
+	return {
+		period = tier.period,
+		peak = tier.peak,
+		sweep = tier.glint > 0,
+		glintPeak = tier.glint,
+		width = tier.width,
+		stars = #tier.stars,
+		starPeak = tier.starPeak,
+		calm = tier.period, -- the cycle the tile rests to its static look in
+	}
+end
+
+-- A tile's place in the cycle, spread with the golden ratio so neighbours never peak together (the same for a given index).
+function PrizeShimmer.phaseOf(index: number, count: number?): number
+	if (count or 2) <= 1 then
+		return 0
+	end
+	return ((index - 1) * PHI) % 1
+end
+
+-- 0 at rest, 1 at the top, a raised cosine over one cycle (u in cycles): rest to top takes half a cycle.
+local function envelope(u: number): number
+	return 0.5 - 0.5 * math.cos((u % 1) * TAU)
+end
+
+-- The look at time `t` seconds for a tile with `phase` (0..1). Pure and total: any t, any phase, any rarity.
+function PrizeShimmer.sample(rarity: string, t: number, phase: number)
+	local tier = cfg().Tiers[rarity] or cfg().Tiers.Common
+	local u = t / tier.period + phase
+	local sample = { ring = tier.peak * envelope(u), glint = 0, sweepAngle = nil, stars = {} }
+	if tier.glint > 0 then
+		-- the glint rides the ring's own cycle: a bright band crosses the ring, half a turn of the band is one pass
+		sample.glint = tier.glint * envelope(u)
+		sample.sweepAngle = (u % 1) * 180
+	end
+	for i, offset in tier.stars do
+		-- a star is a quick twinkle: the envelope to the power 1.5, so it is at its top only briefly (it still rises over half a cycle)
+		local e = envelope(u + offset)
+		sample.stars[i] = tier.starPeak * e ^ 1.5
+	end
+	return sample
+end
+
+-- Peaks a second for one tile: the ring breath, the glint and each star count one each, once a cycle.
+function PrizeShimmer.flashesPerSecond(rarity: string): number
+	local tier = cfg().Tiers[rarity] or cfg().Tiers.Common
+	local events = 1 + (if tier.glint > 0 then 1 else 0) + #tier.stars
+	return events / tier.period
+end
+
+-- The look a driver draws: the animated sample, or with `reduced` the static look (the tier colour ring at rest, no glint, no
+-- stars; `t` and `phase` are ignored, so nothing depends on time).
+function PrizeShimmer.resolve(rarity: string, reduced: boolean, t: number?, phase: number?)
+	if reduced then
+		return { ring = 0, glint = 0, sweepAngle = nil, stars = {} }
+	end
+	return PrizeShimmer.sample(rarity, t or 0, phase or 0)
+end
+
+return PrizeShimmer

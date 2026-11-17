@@ -80,7 +80,7 @@ Rarer is stronger in three ways at once (peak, number of events, shorter period)
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-18 in chat: shimmer pauses during the spin; Prizes and odds screen stays calm; sparkle stars on Epic and Legendary; ring glint on all tiles, rarer stronger |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] built 2026-11-17 by `prize-shimmer`; the commit that adds `docs/reviews/wheel-prize-shimmer-build.md` (`git log -1 -- src/client/PrizeShimmerDriver.luau`) |
 | Code review (docs/reviews/wheel-prize-shimmer-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -130,11 +130,11 @@ Rarer is stronger in three ways at once (peak, number of events, shorter period)
 Studio need: one short stretch (at most 5 minutes) after the build for the motion review only (U1 to U7), under `studio-lock.py`. No computer-use input: Daniel is gaming on the same machine; everything runs through `execute_luau` (open the panel with the dev command or the client module, set `DevReducedMotion`) and `screen_capture`, never mouse or keyboard control of the desktop. Run `scripts/check.sh` before the stretch.
 
 ## Hand-off
-- Done: (builder fills in)
-- Unverified: (builder fills in)
-- Files held: (builder fills in)
+- Done: `PrizeShimmer`, `PrizeShimmerDriver`, `Config.PrizeShimmer`, `prizeshimmer.spec`, `WheelMenu` edits; S1 to S5 pass; U3, U4, U5 checked in Studio; three captures in `docs/ui/wheel-prize-shimmer-built-*.png`. Detail and deviations: `docs/reviews/wheel-prize-shimmer-build.md`.
+- Unverified: U1 and U2 as a recorded strip, U6 (`measure-ui`), U7 fps, U8 policy note, code review. Open for the PO: no prize chips on the short list (750x381), and the spin screen never visibly shimmers (paused from wind-up).
+- Files held: none (claims released after the commit).
 - Next session needs: this pack; `src/client/WheelMenu.luau` `itemDisc`, `prizeChip`, `spinWheel`, `runSpin`; `docs/testing.md` "Filmstrips"
-- Outstanding items: none yet
+- Outstanding items: see the last section of the build note.
 
 ## Verdict
 Ready to approve with three small decisions: a safe, uniform shimmer on every prize tile, stronger on rarer tiers, built as one pure module plus one shared driver, with no change to odds, costs or payouts.

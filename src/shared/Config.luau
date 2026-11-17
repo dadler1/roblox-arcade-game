@@ -1182,6 +1182,42 @@ Config.RarityColors = {
 	Legendary = Palette.Semantic.Legendary,
 }
 
+-- The prize tiles' shimmer in the spin menu (card wheel-prize-shimmer, R-0051; shared/PrizeShimmer, client/PrizeShimmerDriver).
+-- Flash-safe by rule: at most MaxFlashesPerSecond (3) peaks a second per tile (ring breath, ring glint and each star count
+-- one each), ring and stars only, a rise from rest to peak of at least RampMin of a cycle, and a spec asserts it (prizeshimmer).
+-- Per tier: period (seconds a cycle), peak (ring breath towards cream, 0..RingPeakCap), glint (0 none, else the glint band's
+-- strength, 0..RingPeakCap), width (half the band, as a share of the gradient), stars (offsets in cycles), starPeak (alpha),
+-- glintColor (the band and the stars' tint; the ring breath goes to Cream).
+Config.PrizeShimmer = {
+	MaxFlashesPerSecond = 3,
+	ShippedCeiling = 2.5, -- the shipped tiers keep this margin under the 3
+	TickHz = 30,
+	MaxAnimated = 64, -- most tiles the driver animates at once: the wide list is 12 row chips and about 16 face chips a cabinet (the spin screen's are paused)
+	RampMin = 0.25, -- rest to peak takes at least this share of a cycle
+	RingPeakCap = 0.6,
+	StarPeakCap = 0.8,
+	StrokeBright = 0.7, -- the animated ring's base brightness, above any breath or glint so a gradient can only dim it
+	Cream = Color3.fromRGB(255, 246, 222),
+	StarSize = { Min = 8, Max = 14, Share = 0.34 }, -- a star's px: Share of the disc, between Min and Max
+	StarRadius = 0.8, -- of the disc's radius, from the centre
+	StarAngles = { 45, 225 }, -- degrees clockwise from the top
+	PollSeconds = 1, -- how often the driver re-reads reduced motion
+	Tiers = {
+		Common = { period = 4.0, peak = 0.10, glint = 0, width = 0, stars = {}, starPeak = 0, glintColor = Color3.fromRGB(255, 246, 222) },
+		Rare = { period = 3.2, peak = 0.25, glint = 0.45, width = 0.09, stars = {}, starPeak = 0, glintColor = Color3.fromRGB(226, 242, 255) },
+		Epic = { period = 2.4, peak = 0.45, glint = 0.55, width = 0.12, stars = { 0.5 }, starPeak = 0.7, glintColor = Color3.fromRGB(238, 228, 255) },
+		Legendary = {
+			period = 1.8,
+			peak = 0.6,
+			glint = 0.6,
+			width = 0.15,
+			stars = { 1 / 3, 2 / 3 },
+			starPeak = 0.8,
+			glintColor = Color3.fromRGB(255, 240, 190),
+		},
+	},
+}
+
 Config.DuplicateRefunds = {
 	Common = 5,
 	Rare = 15,
