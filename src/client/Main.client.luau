@@ -9,6 +9,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local ArcadeKit = require(Shared.ArcadeKit)
+local CornerMarks = require(Shared.CornerMarks)
 local ArcadeLook = require(script.Parent.ArcadeLook)
 local AuraChip = require(script.Parent.AuraChip)
 local AuraTags = require(script.Parent.AuraTags)
@@ -163,7 +164,31 @@ Doors.start(hud)
 local progressGui: ScreenGui = UI.make("ScreenGui", { Name = "Progress", ResetOnSpawn = false, Parent = playerGui })
 Progress.start(hud, progressGui) -- the earned-today bar under the ticket readout, its card and the Mastery window
 Doors.add("spin", { name = "SpinButton", icon = "door_spin", onClick = Menus.openWheels })
-Doors.add("style", { name = "CustomizeButton", icon = "door_style", onClick = Menus.openCustomize })
+local styleDoor = Doors.add("style", { name = "CustomizeButton", icon = "door_style", onClick = Menus.openCustomize })
+
+-- Style's "!" (R-0052): an item gained this session that the Style menu has not shown yet. Session-local, nothing saved: what the
+-- player owns when the profile first arrives counts as seen; anything that enters the inventory later (wheel, shop, gift) is unseen
+-- until Customize opens.
+local styleSeen: any = nil
+local function refreshStyleMark()
+	if styleSeen == nil then
+		return
+	end
+	styleDoor.setBadge(CornerMarks.style(#CornerMarks.unseen(State.profile.inventory, styleSeen)))
+end
+local function noteInventory()
+	if styleSeen == nil then
+		styleSeen = {}
+		CornerMarks.markAllSeen(State.profile.inventory, styleSeen)
+	end
+	refreshStyleMark()
+end
+Menus.styleOpened:Connect(function()
+	if styleSeen then
+		CornerMarks.markAllSeen(State.profile.inventory, styleSeen)
+	end
+	refreshStyleMark()
+end)
 Doors.add("emotes", { name = "EmotesButton", icon = "door_emotes", onClick = Menus.openEmotes })
 Doors.add("mog", { name = "MogButton", icon = "door_mog", onClick = Mog.openMenu })
 Doors.add("help", { name = "HowtoPlayButton", icon = "door_help", onClick = Menus.openHowToPlay })
@@ -243,7 +268,7 @@ local function refreshSpin(announce: boolean)
 	spinLit = lit
 	spinRing.setColor(if full then UI.Colors.Good else UI.PlaceColors.Wheel)
 	spinRing.set(lit)
-	Doors.get("spin").setBadge(if full then "tick" else nil)
+	Doors.get("spin").setBadge(CornerMarks.spin()) -- never a mark: the ring, its chase and the pulse say it (R-0052)
 	Doors.get("spin").setMeterText(("%d/%d"):format(math.min(math.max(0, p.tickets - (p.paidTickets or 0)), Config.Wheels[1].cost), Config.Wheels[1].cost))
 	if full and not wasFull and announce then
 		spinRing.chase()
@@ -274,6 +299,7 @@ State.changed:Connect(function()
 	end
 	refreshSpin(lastTickets ~= nil)
 	refreshPulse()
+	noteInventory()
 	lastTickets = tickets
 	refreshPlus()
 end)

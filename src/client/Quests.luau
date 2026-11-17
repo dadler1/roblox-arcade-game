@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local CornerMarks = require(Shared.CornerMarks)
 local Net = require(Shared.Net)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Doors = require(script.Parent.Doors)
@@ -170,6 +171,9 @@ end
 
 -- The Goals button -----------------------------------------------------------------------
 
+local viewedThisSession = false -- the panel has been opened once since joining
+local prizeWaiting = false -- a goal finished (its prize paid) since the panel was last opened
+
 local function refreshButton()
 	if not goalsButton then
 		return
@@ -178,6 +182,13 @@ local function refreshButton()
 	if view then
 		goalsButton.setTicks(doneToday())
 	end
+	-- The corner mark (R-0052, shared/CornerMarks): a tick for a goal finished since the panel was last opened, else a "!" until
+	-- it has been opened once this play session. Session-local; nothing is saved.
+	goalsButton.setBadge(CornerMarks.goals({
+		unlocked = view ~= nil and view.unlocked == true,
+		viewedThisSession = viewedThisSession,
+		prizeWaiting = prizeWaiting,
+	}))
 end
 
 -- Toasts -----------------------------------------------------------------------------------
@@ -1114,7 +1125,9 @@ openPanel = function()
 	swapMode = false
 	swapping = nil
 	loadToken = os.clock()
-	goalsButton.setBadge(nil)
+	viewedThisSession = true
+	prizeWaiting = false
+	refreshButton() -- the corner mark clears
 	-- The one window (UI.window): the tilted title tab in gold, the red Close, the body 52 px under the top.
 	local frame, bodyFrame, title = UI.window(panelGui, "QuestPanel", Q.PanelMax, { color = UI.windowColor("Quests"), onClose = closePanel })
 	title.Text = "Daily goals"
@@ -1171,7 +1184,6 @@ local function onState(msg: any)
 		if change.kind == "unlocked" and not wasUnlocked then
 			showNote("Goals unlocked!", "star")
 			Doors.setPresent("goals", true)
-			goalsButton.setBadge("bang")
 			Doors.attention({ "goals" })
 		elseif change.kind == "progress" and slot and not doneSlots[change.slot] and progressShown < Q.MaxProgressToasts then
 			progressShown += 1
@@ -1181,12 +1193,14 @@ local function onState(msg: any)
 				showNote("New goal: " .. slot.text, slot.icon)
 			end
 			if not panelOpen and not change.swapped and wasUnlocked then
-				goalsButton.setBadge("bang")
 				Doors.attention({ "goals" })
 			end
 		end
 	end
 	for _, payment in msg.payments or {} do
+		if not panelOpen and (payment.kind == "daily" or payment.kind == "weekly") then
+			prizeWaiting = true -- paid already; the tick says "see what you got" until the panel is opened
+		end
 		if payment.kind == "daily" and payment.slot then
 			local slot = view.slots[payment.slot]
 			if slot then
@@ -1200,6 +1214,9 @@ local function onState(msg: any)
 		showAllDone()
 	end
 	lastAllDone = view.allDone == true
+	if prizeWaiting then
+		refreshButton()
+	end
 
 	if panelOpen then
 		renderPanel()

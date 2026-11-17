@@ -1,6 +1,6 @@
 --!nonstrict
 -- The daily gift's client side (card B1b; docs/ui/daily-gift.md): a small gift
--- button (a dot when today's gift is ready, a check once it is stamped), a panel
+-- button (a "!" while today's gift is ready, no mark once it is stamped), a panel
 -- with the 7 stamps and one gold Claim button, and two cards in the quest toast
 -- queue ("Gift ready!" and the claim). Everything shown comes from the server
 -- (GiftState); the client only asks to see its gift and to claim it, and sends no
@@ -14,6 +14,7 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local CloseLayout = require(Shared.CloseLayout)
+local CornerMarks = require(Shared.CornerMarks)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local DrawnIcons = require(script.Parent.DrawnIcons)
@@ -57,8 +58,9 @@ local function refreshEntry()
 		return
 	end
 	Doors.setPresent("gift", view ~= nil and view.seen == true)
-	local ready = view ~= nil and view.ready == true and view.canSave ~= false
-	entry.setBadge(if ready then "bang" elseif view ~= nil and view.claimedToday == true then "tick" else nil)
+	local mark = CornerMarks.gift(view) -- "!" only while ready; nothing once claimed (R-0052)
+	local ready = mark == "bang"
+	entry.setBadge(mark)
 	if ready and not wasReady then
 		Doors.attention({ "gift" })
 	end
@@ -718,8 +720,8 @@ function Gift.start(_hud: ScreenGui, gui: ScreenGui, toastKit: any)
 	end
 	kit = toastKit
 	panelGui = gui
-	-- The Gift door: a gift-box sticker, a "!" badge when today's gift is ready and a tick once it is
-	-- claimed. It appears after the player's first counted match.
+	-- The Gift door: a gift-box sticker, a "!" badge only while today's gift is ready (none once it is
+	-- claimed). It appears after the player's first counted match.
 	entry = Doors.add("gift", {
 		name = "GiftButton",
 		icon = "door_gift",

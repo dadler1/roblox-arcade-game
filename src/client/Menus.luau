@@ -430,7 +430,11 @@ end
 
 local remembered = CustomizeFilter.newState()
 
+local styleOpenedEvent = Instance.new("BindableEvent")
+Menus.styleOpened = styleOpenedEvent.Event -- fires when the Style menu opens: Main clears the Style door's "!" (R-0052)
+
 function Menus.openCustomize()
+	styleOpenedEvent:Fire()
 	local screen = gui.AbsoluteSize
 	local layout = StyleMenuLayout.resolve(screen.X, screen.Y)
 	local compact = layout.compact
