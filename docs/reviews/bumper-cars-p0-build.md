@@ -1,6 +1,6 @@
 # Bumper cars P0 build note: the Sky Climb tower is retired (code and specs)
 
-Owner `bumper-p0`, 2026-11-16. Requirements R-0044 (bumper cars) and R-0026 (first slice). Pack: `docs/cards/bumper-cars.md`. No Studio, no saved-place change.
+Owner `bumper-p0`, 2026-11-16. Commits: `45bfe1d` (this phase) and `3e1378b` (the annex W1 commit, which carries the `SkyClimbTower = false` Config line and the `skyClimbTower = true` key in `westwing.spec`). Requirements R-0044 (bumper cars) and R-0026 (first slice). Pack: `docs/cards/bumper-cars.md`. No Studio, no saved-place change.
 
 ## What changed
 | File | Change |
