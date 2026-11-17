@@ -17,7 +17,7 @@ Why he sees none of it live: `Config.Venue.DressWestWing = false`, and nothing r
 |---|---|
 | Designed (this pack) | [x] 2026-11-16 |
 | Approved by Daniel (in chat; record date and answers to decisions D1 to D10) | [x] 2026-11-16 in chat: D1 and D2 annex site and content as recommended (5 stations, 3 Basket Toss + 2 Bagel Tennis); D3 Orange sports look; D4 and D5 retire the DJ, dancers and lounge and jam music; D10 B, removal publishes first, Sky door panelled until bumper P3; D9 cost accepted. D6, D7, D8 taken as recommended (not asked separately: no Sky Climb achievement or saved data, corridor widths as written) |
-| Built (commit hashes per phase W1, W2, W3, W4) | [ ] W1 built 2026-11-16 (commit "Annex W1", note `docs/reviews/remove-west-wing-annex-w1-build.md`); W2 built 2026-11-16 (commit "Annex W2", note `docs/reviews/remove-west-wing-annex-w2-build.md`); W3, W4 todo |
+| Built (commit hashes per phase W1, W2, W3, W4) | [ ] W1 built 2026-11-16 (commit "Annex W1", note `docs/reviews/remove-west-wing-annex-w1-build.md`); W2 built 2026-11-16 (commit 3ee0f92, note `docs/reviews/remove-west-wing-annex-w2-build.md`); W3, W4 todo |
 | Code review (docs/reviews/remove-west-wing-annex-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked | n/a (no screen UI); design-review lens on the doorway plates and annex: [ ] |

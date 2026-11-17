@@ -1,6 +1,6 @@
 # Build note: remove-west-wing-annex W2 (server side and `Venue.ensure` hook, L1 and L2, no Studio)
 
-Owner `annex-w2` · 2026-11-16 · pack `docs/cards/remove-west-wing-annex.md` · requirement R-0026 · one commit ("Annex W2"; hash in the last section).
+Owner `annex-w2` · 2026-11-16 · pack `docs/cards/remove-west-wing-annex.md` · requirement R-0026 · one commit (`3ee0f92`).
 
 ## What W2 changed
 
@@ -59,4 +59,4 @@ Owner `annex-w2` · 2026-11-16 · pack `docs/cards/remove-west-wing-annex.md` ·
 
 ## Commit
 
-Hash: see the next commit (recorded after the first, as for bumper-cars P0).
+`3ee0f92` ("Annex W2: server build, WestLounge off, rehearsal rows (R-0026)"); this note's hash line is the follow-up commit.
