@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 54,
+  "nextId": 55,
   "requirements": [
     {
       "id": "R-0001",
@@ -1647,7 +1647,40 @@
         "docs/cards/daily-gift.md"
       ],
       "evidence": [],
-      "notes": "Daniel's exact words reached the other PO session, not this one; the scope (both screens) is his answer to this session's question. Related: R-0051 (shimmer on the prize tiles in the spin menu), R-0007 (Spin halo), docs/cards/daily-gift.md."
+      "notes": "Daniel's exact words reached the other PO session, not this one; the scope (both screens) is his answer to this session's question. Related: R-0051 (shimmer on the prize tiles in the spin menu), R-0007 (Spin halo), docs/cards/daily-gift.md. PARKED 2026-11-18 (Daniel: finish the outgoing tasks before new major features): no ticket or pack until the open wave and the R-0026 chain are done; Daniel can lift the hold."
+    },
+    {
+      "id": "R-0054",
+      "date": "2026-11-18",
+      "words": "how can we give you more in depth capabilities so you can thoroughly playtest the game yourself? [...] unfortunately i do not have a second machine. if these changes will help you work more effectively and allow me to be more hands-off, you should work on those.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-18 (PO session)",
+      "lane": "process",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "A motion-capture tool records the Studio client at 10 frames a second or more for a set time and writes a frame strip and contact sheet that a reviewer can open, so shimmer, reveals, doors and toasts can be judged as motion, not one still",
+          "check": "`scripts/studio/` tool plus a recorded sample of a known animation filed under docs/reviews; the `ui-reviewer` rubric uses it for motion rows (lessons row 2026-11-14)"
+        },
+        {
+          "text": "A multi-client harness runs 2 to 4 players in Studio's local server from one command (join, sit at a station, play a match, results, leave, a tournament) and asserts server state, filing a pass/fail table (layer L5 of docs/testing.md)",
+          "check": "the harness run report; `docs/testing.md` L5 row changed from 'not yet' to a working layer"
+        },
+        {
+          "text": "A bot player plays whole loops hands-off (walk, sit, play, win, spin, goals, gift) across several seeds and reports errors, stuck or softlocked states, empty panels and off-centre elements in one file",
+          "check": "the bot run report over at least 5 seeds with zero crashes; the report lists each finding with a screenshot path"
+        },
+        {
+          "text": "All of the above run in one command, in Studio stretches of at most 5 minutes, at Studio BelowNormal priority and with no computer-use input, so Daniel can game on the same machine; each run writes a short report he can read",
+          "check": "the run scripts set priority and use only the Studio MCP and scripts; a sample run done while a game is open without a visible hitch (Daniel's word)"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/testing.md"
+      ],
+      "evidence": [],
+      "notes": "Daniel lifted his own hold ('finish outgoing tasks before new major features') for this tooling work on 2026-11-18, because it makes the PO more effective and him more hands-off. Without a second machine, so no live-place client and no 24/7 runs; those stay as a later idea (a second machine and a test account, a cloud machine). Live telemetry (error and funnel events from the published game) was offered as item 6 and not yet approved."
     }
   ],
   "tickets": {

@@ -4,6 +4,7 @@ How Daniel wants work run: approvals, tokens, tasks for him, Studio, git. Read a
 
 ## Brief slice
 
+- **Finish what is open before new major features (Daniel, 2026-11-18).** Do not ticket, dispatch or start a new major feature while approved tickets, a pending publish or a verifier wave are still open. New major requests are written to the ledger and parked (status stays `clarified`, note says why), and the PO tells Daniel what they wait behind. Small fixes (the tiny-fix lane) and bugs on things already built may still go in. Daniel can lift the hold in chat.
 - **Daniel is asked in the chat,** with options and a recommendation first, and the answer is recorded. Not in a card pack, a report or a checklist.
 - **Token cost matters a lot.** Fresh session per milestone or about 250k tokens (PO: 150k); batch tool calls; `studio-lock.py acquire --wait`, never a polling loop; Grep or line ranges, not whole big files; Sonnet by default, Opus only for Risk high; agents return at most 15 lines and write the rest to a file.
 - **One writer per file, one Studio user.** Claim before editing (`scripts/agent-claims.py`), commit through `commit-lock.py run <owner> -- ... -- <paths>`, stage by path, never `git add -A`, amend, stash, reset, rebase or push. `git ls-files | grep -i <name>` before creating a module.
@@ -36,3 +37,4 @@ How Daniel wants work run: approvals, tokens, tasks for him, Studio, git. Read a
 | Date | Correction | Change here | Req |
 | --- | --- | --- | --- |
 | 2026-11-04 | (seeded from memory notes and `docs/workflow.md`) | whole page | none |
+| 2026-11-18 | "let's prioritize finishing the outgoing tasks before we add new major features to the backlog" | Brief slice bullet "Finish what is open before new major features" | R-0053 parked |
