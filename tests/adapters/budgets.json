@@ -5,7 +5,9 @@
   "baselineTolerance": 0.05,
   "meshTriangles": 500,
   "budgets": [
-    { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena", "Arcade/PadInsets"], "metric": "parts", "max": 1900, "baseline": 1884 },
+    { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena", "Arcade/PadInsets", "Arcade/WestAnnex"], "metric": "parts", "max": 1900, "baseline": 1884 },
+    { "id": "westannex_parts", "path": "Arcade/WestAnnex", "metric": "parts", "max": 220, "baseline": 48, "todo": "W3: 48 is the code's count for the grey build (3 hoop lanes x 8, 2 tables x 6, 2 benches x 5, the bin 2), not a Studio number; re-measure after west-annex.luau builds the annex (the kit shells add parts) and set the measured baseline; the Arcade folder's arcade_parts row excludes this folder (AC11)." },
+    { "id": "westannex_lights", "path": "Arcade/WestAnnex", "metric": "lights", "max": 2, "baseline": 0, "todo": "W3: confirm 0 (the grey stations, benches and bin carry no light)." },
     { "id": "padinsets_parts", "path": "Arcade/PadInsets", "metric": "parts", "max": 30, "baseline": 0 },
     { "id": "arcade_lights", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "lights", "max": 18, "baseline": 17 },
     { "id": "venue_guis", "path": "", "metric": "guis", "max": 114, "baseline": 114 },
@@ -33,7 +35,7 @@
     { "id": "backhall_parts", "path": "BackHall", "metric": "parts", "max": 60, "baseline": 42 },
     { "id": "backhall_lights", "path": "BackHall", "metric": "lights", "max": 1, "baseline": 1 },
     { "id": "landmarks_parts", "path": "Landmarks", "metric": "parts", "max": 90, "baseline": 80 },
-    { "id": "streamed_showlounge_r160", "path": "", "metric": "meshTriangles", "around": [-166, 5, -28], "radius": 160, "max": 250000, "baseline": 233130 },
+    { "id": "streamed_showlounge_r160", "path": "", "metric": "meshTriangles", "around": [-166, 5, -28], "radius": 160, "max": 250000, "baseline": 233130, "todo": "W3 (AC11): re-centre on the annex (-84, 5, -42) and re-measure at 250,000 or fewer; needs the Studio Tris stamps, so W2 leaves the row as it is." },
     { "id": "streamed_jamroom_r160", "path": "", "metric": "meshTriangles", "around": [-214, 5, -143], "radius": 160, "max": 250000, "baseline": 75846 },
     { "id": "streamed_skyfloor_r160", "path": "", "metric": "meshTriangles", "around": [-78, 3, -125], "radius": 160, "max": 250000, "baseline": 246020, "todo": "W3: re-measure after the tower and the Fountain mesh are deleted (the bumper rink needs 250,000 or less with its cars; AC18 of docs/cards/bumper-cars.md). Not computed here: needs the Studio Tris stamps." },
     { "id": "streamed_backhall_r160", "path": "", "metric": "meshTriangles", "around": [-134, 5, -160], "radius": 160, "max": 250000, "baseline": 223512 }

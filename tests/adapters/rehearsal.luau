@@ -202,6 +202,68 @@ function Adapter.classifyBaseline(snap: any): { ok: boolean, mode: string, detai
 	}
 end
 
+-- R-0026 (remove-west-wing-annex, W2): the three rows that prove the west wing is closed up. Pure decisions, so Lune tests them.
+-- The probes lie west of the annex wall (x -128): the sealed lounge, the Jam Rooms. None may be reachable from the spawn.
+Adapter.sealedProbes = {
+	{ name = "lounge@-170,-28", x = -170, y = 3, z = -28 },
+	{ name = "loungeWest@-222,-28", x = -222, y = 3, z = -28 },
+	{ name = "jam@-195,-140", x = -195, y = 3, z = -140 },
+}
+-- Plate text that must be gone from the saved venue (AC7; the Sky door's plate itself is bumper-cars P3, until then its panel has none).
+Adapter.oldNames = { "SHOW LOUNGE", "JAM ROOMS", "SKY CLIMB" }
+-- The Sky door's panel (AC14): the lounge's Sky wall opening is 16 wide at x -95, z -90, 14 high (Config.Venue.Heights.Door).
+Adapter.skyPanel = { name = "SkyDoorPanel", x = -95, z = -90, width = 16, height = 14, tolerance = 1 }
+
+-- The texts (plate and sign labels) that read an old room name, case and spacing ignored.
+function Adapter.oldNameHits(texts: { string }): { string }
+	local out = {}
+	for _, text in texts do
+		local flat = string.upper((string.gsub(text, "%s+", " ")))
+		for _, name in Adapter.oldNames do
+			if string.find(flat, name, 1, true) then
+				table.insert(out, text)
+				break
+			end
+		end
+	end
+	return out
+end
+
+-- What is wrong with the Sky door's panel. `info` is { found, collide, x, z, width, height, guis } read from the part (nil when absent).
+function Adapter.skyPanelProblems(info: any): { string }
+	local want = Adapter.skyPanel
+	if not info or not info.found then
+		return { "no " .. want.name }
+	end
+	local out = {}
+	if not info.collide then
+		table.insert(out, "it does not collide, so it does not close the door")
+	end
+	if math.abs(info.x - want.x) > want.tolerance or math.abs(info.z - want.z) > want.tolerance then
+		table.insert(out, ("it stands at (%g, %g), not on the opening (%g, %g)"):format(info.x, info.z, want.x, want.z))
+	end
+	if info.width < want.width then
+		table.insert(out, ("it is %g wide, the opening is %g"):format(info.width, want.width))
+	end
+	if info.height < want.height then
+		table.insert(out, ("it is %g high, the opening is %g"):format(info.height, want.height))
+	end
+	if (info.guis or 0) > 0 then
+		table.insert(out, ("it carries %d plates or GUIs (it has none until the rink)"):format(info.guis))
+	end
+	return out
+end
+
+-- Splits the contract's extra walk targets into the ones the audit must reach and the ones that must be shut for now
+-- (`expectClosed`, a reason; a target behind the Sky door's panel until bumper-cars P3).
+function Adapter.splitTargets(list: { any }): ({ any }, { any })
+	local open, closed = {}, {}
+	for _, w in list do
+		table.insert(if w.expectClosed then closed else open, w)
+	end
+	return open, closed
+end
+
 -- Temp instances an abandoned run or a build left behind. Venue_Retired is no leftover: it is part of the baseline.
 local LEFTOVER_STORAGE = { "VenueV2Temp", "KitTemp", "RegularService2" }
 local LEFTOVER_WORKSPACE = { "VenueV2Temp", "KitTemp", "Regulars" }
@@ -412,7 +474,7 @@ P.boot = {
 		-- LayoutVersion 2. A place that still has its old venue and a staged VenueV2 is refused here as in prepare: the cutover
 		-- would be re-run on the wrong baseline, and this row says so.
 		local pre = decode(ctx, dev("audit"))
-		local past = pre ~= nil and pre.layout.configured == "redesign" and pre.layout.venueVersion == 2
+		local past = pre ~= nil and pre.layout.configured == "redesign" and (pre.layout.venueVersion == 2 or pre.layout.venueVersion == 3) -- 3 after W3 of R-0026 (the annex)
 		local retired = service("ServerStorage"):FindFirstChild("Venue_Retired") ~= nil
 		ctx.check(
 			"boot_postcutover",
@@ -493,7 +555,12 @@ P.world = {
 		local CollectionService = service("CollectionService")
 		local dev = devHook(ctx)
 		local contractJson = ctx.adapterJson("contract.json")
-		local layoutKey = "2"
+		-- The contract entry of the layout the saved venue is at: 2 before the west annex (R-0026, W3 sets LayoutVersion 3), 3 after.
+		local venueNow = workspace:FindFirstChild("Venue")
+		local layoutKey = tostring(venueNow and venueNow:GetAttribute("LayoutVersion") or 2)
+		if contractJson.layouts[layoutKey] == nil then
+			layoutKey = "2"
+		end
 		local expect = contractJson.layouts[layoutKey].tags.GameStation
 
 		-- The game's own audit: how the services see the world.
@@ -751,22 +818,107 @@ P.world = {
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
 			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage and the Back Hall (the Sky Climb's perch is climbed by scripts/studio/skyclimb-test.luau: the pathfinder cannot plan a jumping climb).
-			for _, w in contractJson.layouts[layoutKey].extraWalkTargets or {} do
+			-- R-0026: a target marked `expectClosed` (the Back Hall, behind the Sky door's panel until bumper-cars P3) is not walked to
+			-- here; the row `reachability_closed` below proves it is shut.
+			local openExtras, closedExtras = Adapter.splitTargets(contractJson.layouts[layoutKey].extraWalkTargets or {})
+			for _, w in openExtras do
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
 			local start = spawn.Position + Vector3.new(0, 3, 0)
-			ctx.add(
-				Nav.audit(
-					"reachability",
-					start,
-					targets,
-					{ agent = { AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, AgentCanClimb = false }, ringPoints = 8 },
-					{
-						pathfinding = service("PathfindingService"),
-						vector = Vector3.new,
-					}
+			local navOptions = { agent = { AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, AgentCanClimb = false }, ringPoints = 8 }
+			local navEnv = { pathfinding = service("PathfindingService"), vector = Vector3.new }
+			ctx.add(Nav.audit("reachability", start, targets, navOptions, navEnv))
+			if #closedExtras > 0 then
+				local shut = {}
+				for _, w in closedExtras do
+					table.insert(shut, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
+				end
+				local opened = {}
+				for _, row in Nav.reach(start, shut, navOptions, navEnv) do
+					if row.ok then
+						table.insert(opened, row.name)
+					end
+				end
+				ctx.check(
+					"reachability_closed",
+					#opened == 0,
+					if #opened == 0
+						then ("%d target(s) behind the Sky door's panel are shut, as expected until bumper-cars P3: %s"):format(
+							#closedExtras,
+							closedExtras[1].name
+						)
+						else "reachable although the contract expects them shut: "
+							.. table.concat(opened, ", ")
+							.. " (bumper-cars P3 opened the door: drop expectClosed and the panel row)",
+					{ shut = #closedExtras, opened = #opened }
 				)
-			)
+			end
+			if layoutKey == "3" then
+				-- AC3: the old lounge's west part and the Jam Rooms are sealed: no probe west of the annex wall is reachable.
+				local probes = {}
+				for _, p in Adapter.sealedProbes do
+					table.insert(probes, { name = p.name, pos = Vector3.new(p.x, p.y, p.z), radius = 0 })
+				end
+				local reached = {}
+				for _, row in Nav.reach(start, probes, navOptions, navEnv) do
+					if row.ok then
+						table.insert(reached, row.name)
+					end
+				end
+				ctx.check(
+					"west_sealed",
+					#reached == 0,
+					if #reached == 0
+						then ("none of the %d probes west of x -128 can be reached from the spawn"):format(#probes)
+						else "reachable from the spawn: " .. table.concat(reached, ", "),
+					{ probes = #probes, reached = #reached }
+				)
+				-- AC7: no plate in the saved venue reads an old room name.
+				local texts = {}
+				for _, d in venue:GetDescendants() do
+					if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+						table.insert(texts, d.Text)
+					end
+				end
+				local hits = Adapter.oldNameHits(texts)
+				ctx.check(
+					"old_names",
+					#hits == 0,
+					if #hits == 0
+						then ("%d texts read none of %s"):format(#texts, table.concat(Adapter.oldNames, ", "))
+						else ("%d text(s) still read an old name: %s"):format(#hits, table.concat(hits, "; ", 1, math.min(#hits, 5))),
+					{ texts = #texts, hits = #hits }
+				)
+				-- AC14: the Sky door is closed by a plain panel with no plate (bumper-cars P3 takes this row out with the panel).
+				local panel = venue:FindFirstChild(Adapter.skyPanel.name, true)
+				local info
+				if panel and panel:IsA("BasePart") then
+					local guis = 0
+					for _, d in panel:GetDescendants() do
+						if d:IsA("SurfaceGui") or d:IsA("BillboardGui") or d:IsA("TextLabel") then
+							guis += 1
+						end
+					end
+					info = {
+						found = true,
+						collide = panel.CanCollide,
+						x = panel.Position.X,
+						z = panel.Position.Z,
+						width = math.max(panel.Size.X, panel.Size.Z),
+						height = panel.Size.Y,
+						guis = guis,
+					}
+				end
+				local problems = Adapter.skyPanelProblems(info)
+				ctx.check(
+					"sky_panel",
+					#problems == 0,
+					if #problems == 0 then "SkyDoorPanel closes the 16-wide opening, solid, with no plate" else table.concat(problems, "; "),
+					{ problems = #problems }
+				)
+			else
+				ctx.note("west_sealed, old_names and sky_panel run on a layout 3 place only; this one is layout " .. layoutKey .. " (R-0026 W3 not run yet)")
+			end
 		else
 			ctx.check("reachability", false, "no Lobby/Spawn")
 		end

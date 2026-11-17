@@ -533,7 +533,8 @@
           "x": -132,
           "y": 3,
           "z": -150,
-          "radius": 4
+          "radius": 4,
+          "expectClosed": "until bumper-cars P3 opens the Sky door (remove-west-wing-annex, Option B: the door is panelled, so the Back Hall behind it is unreachable)"
         }
       ],
       "root": "Venue",

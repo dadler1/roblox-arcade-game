@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 
 require(game.ReplicatedStorage.Shared.Net) -- creates the remotes first
+local Config = require(game.ReplicatedStorage.Shared.Config)
 
 local Venue = require(script.Parent.Venue)
 local Analytics = require(script.Parent.Analytics)
@@ -45,7 +46,9 @@ AuraService.start() -- the passive tick and the Aura attribute; battles and plac
 RegularService.start()
 SeatDress.start() -- the "Sit" prompts on the couches and poufs
 BumperCarService.start() -- the free bumper cars of the Sky Climb atrium (R-0044): wires the tagged cars and bays, if the venue has them
-DanceService.start() -- the Show Lounge's DJ and dancers (the client moves their joints)
+if Config.Venue.WestLounge then
+	DanceService.start() -- the Show Lounge's DJ and dancers (the client moves their joints); retired by R-0026, so off (no Workspace.Dancers)
+end
 TournamentService.start()
 QuestService.start()
 MasteryService.start() -- Mastery levels from counted finishes (prestige only; no tickets, no aura)

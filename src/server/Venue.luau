@@ -26,6 +26,7 @@ local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.Rep
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 local QuestBoardBuild = require(script.Parent.QuestBoardBuild)
 local BallPitBuild = require(script.Parent.BallPitBuild)
+local WestAnnexBuild = require(script.Parent.WestAnnexBuild)
 
 local Venue = {}
 
@@ -1790,6 +1791,7 @@ function Venue.ensure()
 		-- steps: SnackDrop, Bagel Tennis, hoops, Run and Escape, racers, an arena, the arcade dressing) and would add stations at
 		-- the OLD layout's places inside the new one (the first playtest after the cutover showed 73 stations, not 59).
 		BallPitBuild.ensure(venue) -- the Party Room's ball pit (R-0045): added to the saved redesign venue that lacks it
+		WestAnnexBuild.ensure(venue, Venue) -- the west arcade annex (R-0026): its stations, wall, Jam gap fill and Sky door panel, added when missing
 		return
 	end
 	local lobby = venue:FindFirstChild("Lobby")

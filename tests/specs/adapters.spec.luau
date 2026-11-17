@@ -166,7 +166,15 @@ return function(t)
 		end
 		-- The numbers of docs/arcade-redesign.md section 5.
 		t.equal("Arcade parts without the arena", byId.arcade_parts.max, 1900)
-		t.deepEqual("...the arena and the pad insets are excluded", byId.arcade_parts.exclude, { "Arcade/MogArena", "Arcade/PadInsets" })
+		t.deepEqual(
+			"...the arena, the pad insets and the west annex (its own row) are excluded",
+			byId.arcade_parts.exclude,
+			{ "Arcade/MogArena", "Arcade/PadInsets", "Arcade/WestAnnex" }
+		)
+		t.equal("the west annex has its own parts row", byId.westannex_parts.path, "Arcade/WestAnnex")
+		t.equal("...capped at 220", byId.westannex_parts.max, 220)
+		t.equal("...and its own lights row", byId.westannex_lights.path, "Arcade/WestAnnex")
+		t.equal("...capped at 2", byId.westannex_lights.max, 2)
 		t.equal("the 28 reserved pads' lit insets have their own row", byId.padinsets_parts.path, "Arcade/PadInsets")
 		t.equal("...capped at 30", byId.padinsets_parts.max, 30)
 		t.equal("Arcade lights", byId.arcade_lights.max, 18)
