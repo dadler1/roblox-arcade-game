@@ -29,12 +29,12 @@ I first built the stations with the ArcadeKit shells (the saved place's other st
 | `door-clearance.luau` | 0 offenders at 8.5 |
 | Each annex station through `StationService.sitAt` (the Sit prompt's handler) | 5 of 5 seated and in a game |
 | `westannex_parts` 48 (max 220), `westannex_lights` 0 (max 2), `venue_parts` 4,454 (at most 4,814), `venue_guis` 109 (at most 114) | pass |
-| Rehearsal `contract` | FAIL: `Zones/BO_SportsCourt/Floor` is missing in the playtest copy only |
+| Rehearsal `contract` | pass after the fix below (it failed first on `Zones/BO_SportsCourt/Floor`, missing in the playtest copy only) |
 | Rehearsal `budgets` | FAIL on two rows that are not W3 areas: `Arcade/PadInsets` root missing, `streamed_spawn_r96` 38,422 against 32,442 |
 | Client `hint_client` | FAIL (FirstHint targets `Regular_PixelPete`); not a W3 matter |
 | Console rows | only the Studio Assistant plugin's version warning |
 | Screenshots (annex, Food Court gate, DoorB, Sky door panel) | **not taken**: every `screen_capture` came back plain white (the 3D view does not draw: Studio's window is probably minimised or covered). Needed: the Studio window visible |
-| Venue backups | before: `backups/venue-2026-11-17-145611.json`, 7,362 instances plus 100 UIGradients the backup cannot save (7,462 in the venue), hash 85749595. After (final): `backups/venue-2026-11-17-150855.json`, 6,820 plus 95 = 6,915, `6915 parts=4454 stations=64 hash=224562824`. The counts equal the fingerprint's. `restore` (the round trip) failed in this Studio with "Attempt to assign attribute RBX_AI_GENERATED. CoreScript permission required", so a restore is unproven; a middle backup (`...150209.json`, the dressed build) is not committed |
+| Venue backups | before: `backups/venue-2026-11-17-145611.json`, 7,362 instances plus 100 UIGradients the backup cannot save (7,462 in the venue), hash 85749595. After (final): `backups/venue-2026-11-17-151652.json` (after the anchoring; `...150855.json` is the same build before it), 6,820 plus 95 = 6,915, `6915 parts=4454 stations=64 hash=224562824`. The counts equal the fingerprint's. `restore` (the round trip) failed in this Studio with "Attempt to assign attribute RBX_AI_GENERATED. CoreScript permission required", so a restore is unproven; a middle backup (`...150209.json`, the dressed build) is not committed |
 
 Playtest reports were not filed because the playtest datamodel may not post to the receiver (Assistant HTTP permission), so the rows are copied by hand. Rojo was not running.
 
@@ -42,13 +42,17 @@ Playtest reports were not filed because the playtest datamodel may not post to t
 
 `tests/adapters/budgets.json`: baselines filled and the `todo` fields removed for `westannex_parts` 48, `westannex_lights` 0, `venue_parts` 4,454, `skyclimb_parts` 45, `skyclimb_lights` 0, `streamed_skyfloor_r160` 213,910, `streamed_showlounge_r160` 185,820; also lowered to the shell: `showlounge_parts` 29, `showlounge_lights` 0, `jamrooms_parts` 11, `jamrooms_lights` 0, `venue_guis` 109, `venue_triangles` 992,178. `adapters` and `westannex` specs pass. **AC11 not met as written:** the re-centre of `streamed_showlounge_r160` on (-84, 5, -42) measures 356,236 (the Sports Court, Retro Corner and Arcade are in that sphere), so the row stays at the old centre with a note. `streamed_jamroom_r160` and `streamed_backhall_r160` were not re-measured in the grey state (the dressed state read 41,836 and 227,856, both under their baselines).
 
+## The contract failure: cause and fix
+
+Cause (not W3, not any code): the whole `Zones/BO_SportsCourt` model was **saved unanchored** (9 floor wedges, the invisible `Floor` marker, the totem). Backup 1, taken before I changed anything, already has it (the 2026-11-16 04:12 backup has `Anchored` true), so another Studio edit between those two backups unanchored it. In a playtest the marker (not collidable) falls out of the world and is removed at the destroy height about 3.5 s after the start; the wedges rest on the ground. Found by watching the marker's parent in a playtest (it went to nil at +3.5 s), then proving it is not code (the failure repeats with `Main` disabled, with LayoutVersion 2 and without `BO_WestAnnex`), then reading the backup record. Fix: `west-annex.luau` step 4b anchors every loose part under `Zones` (12 parts, none left in the venue; a second run anchors 0). Rehearsal `contract` then passes (22 of 23 rows, only the PadInsets / spawn budgets row left, which the verifier saw too). The cause of the unanchoring is unknown: one for the PO to ask the sessions that edited the Sports Court in Studio (a Model move, or a script setting the `LaneWood` variant).
+
 ## Why not saved
 
-The brief says to save only when every check passes. Not met: the screenshots, the rehearsal's `contract` and `budgets` rows (none caused by W3 as far as I can show: the Sports Court marker is in Edit and in both backups, and nothing in this phase touches it or the spawn), and the two budget questions above. I left Studio in Edit mode with the W3 changes unsaved; running `west-annex.luau` `"look"` then `"apply"` again reproduces them in about a minute if the place is reopened.
+The brief says to save only when every check passes, and the PO said: not until `contract` passes and the screenshots exist. `contract` now passes; the screenshots do not exist yet (the Studio window must be in front); the `budgets` row still fails on `Arcade/PadInsets` and `streamed_spawn_r96`, which the PO says are pre-existing. I left Studio in Edit mode with the W3 changes unsaved; running `west-annex.luau` `"look"` then `"apply"` again reproduces them in about a minute if the place is reopened.
 
 ## Findings for the PO (each its own Backlog card)
 
-1. The Sports Court floor marker (`Zones/BO_SportsCourt/Floor`) is deleted at runtime in a playtest (cause not found). The contract and `DevCommands teleport` read it.
+1. Who unanchored `Zones/BO_SportsCourt` between the 2026-11-16 04:12 backup and this session (see above); fixed in the saved place by step 4b, but the cause may recur.
 2. Budget rows `padinsets_parts` and `streamed_spawn_r96` fail in the saved place (not W3).
 3. `SurfacePlan.FloorVariant` and `FloorTint` have no `WestAnnex` row, so a venue rebuilt from code gets carpet in Trim instead of the Sports Court's `LaneWood` (this place's annex floor was copied from the Sports Court by hand). One-line fix in a code phase.
 4. `westannex_parts` under-reports on a venue rebuilt from layout 3 (W2 review M4): the props land in `Arcade/WestAnnex` while the stations are in their rebuilt places. Measured here: 48, which equals the code's count, because the stations were built by `ensure` into the same folder.

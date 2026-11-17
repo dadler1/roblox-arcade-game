@@ -22,7 +22,7 @@ Why he sees none of it live: `Config.Venue.DressWestWing = false`, and nothing r
 | Fixes re-reviewed | [ ] |
 | UI checked | n/a (no screen UI); design-review lens on the doorway plates and annex: [ ] |
 | Economy checked | n/a (confirmed by AC13) |
-| Venue backup exported and fingerprint checked after W3 | [x] 2026-11-17 `backups/venue-2026-11-17-150855.json`, 6915 instances (6820 saved + 95 UIGradients the backup cannot save), `6915 parts=4454 stations=64 hash=224562824`; before W3: `venue-2026-11-17-145611.json`, 7362 + 100 = 7462, hash 85749595 |
+| Venue backup exported and fingerprint checked after W3 | [x] 2026-11-17 `backups/venue-2026-11-17-151652.json`, 6915 instances (6820 saved + 95 UIGradients the backup cannot save), `6915 parts=4454 stations=64 hash=224562824`; before W3: `venue-2026-11-17-145611.json`, 7362 + 100 = 7462, hash 85749595 |
 | Daniel saved and published; `compare-hashes.py` 0 differ | [ ] |
 | Playtested (a walk through the annex and both routes) | [ ] |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
@@ -81,7 +81,7 @@ Needs decisions: the design is complete and consistent, but Daniel must pick wha
 | AC2 routes (world, route audit) | L3 | rehearsal `reachability` with walk targets `annex@-96,-40`, `skyDoorSide@-95,-84`, `door@-40,-58` (Food Court to Sky, DoorB to Food Court, DoorB to Sky) | `reports/2026-11-17-west-annex/rehearsal.json` | pass (W3: Food Court gate to Sky door side, DoorB, 108 of 108 targets; `reachability_closed` holds) |
 | AC3 sealed | L3 | rehearsal row `west_sealed` (new, 3 probes must fail) | same | pass (W3: 3 probes west of x -128 fail) |
 | AC4 stations register and seat | L2 | `lune run tests/run --layer L2 westannex` (new scenario) | check.sh output | pass (W2) |
-| AC4 in the saved venue | L3 | rehearsal rows `stations_register`, `contract` (GameStation 64); each prompt fired, not only present | rehearsal.json | pass for `stations_register` (94 of 94 seats) and GameStation 64; `contract` fails on `Zones/BO_SportsCourt/Floor` in the playtest only (present in Edit and in both backups; see the W3 note). Each annex prompt fired through DevCommands `seat` (the `StationService.sitAt` the prompt calls): 5 of 5 seated, in a game |
+| AC4 in the saved venue | L3 | rehearsal rows `stations_register`, `contract` (GameStation 64); each prompt fired, not only present | rehearsal.json | pass for `stations_register` (94 of 94 seats) and GameStation 64; `contract` passes (it failed first on `Zones/BO_SportsCourt/Floor`: that zone was saved unanchored; `west-annex.luau` step 4b anchors it, see the W3 note). Each annex prompt fired through DevCommands `seat` (the `StationService.sitAt` the prompt calls): 5 of 5 seated, in a game |
 | AC5 density, clearance | L1 | `arcadefloor`, `doorway`, `venuelayout` | check.sh output | pass (W1) |
 | AC5 saved venue | L3 | `scripts/studio/door-clearance.luau` | `reports/2026-11-17-west-annex/doors.json` | pass (0 offenders at 8.5) |
 | AC6 look | L1 | `lune run tests/run zoneaesthetics`; `venuepalette` | check.sh output | pass (W1) |

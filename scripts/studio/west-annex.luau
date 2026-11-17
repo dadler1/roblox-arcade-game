@@ -496,6 +496,17 @@ local function apply()
 		say("4 DoorwayDress ok=%s %s: %d parts, %d plates", tostring(ok), if ok then "" else tostring(err), p, g)
 	end
 
+	-- 4b. zone floors that are not anchored (found at W3: the whole of Zones/BO_SportsCourt was saved unanchored, so in a playtest its invisible
+	-- Floor marker fell out of the world after about 3.5 s and the rehearsal's contract row failed on Zones/BO_SportsCourt/Floor)
+	local anchored = 0
+	for _, d in if zones then zones:GetDescendants() else {} do
+		if d:IsA("BasePart") and not d.Anchored then
+			d.Anchored = true
+			anchored += 1
+		end
+	end
+	say("4b anchored %d zone parts that were loose", anchored)
+
 	-- 5. the version
 	venue:SetAttribute("LayoutVersion", layout.version)
 	say("5 LayoutVersion = %s", tostring(venue:GetAttribute("LayoutVersion")))
