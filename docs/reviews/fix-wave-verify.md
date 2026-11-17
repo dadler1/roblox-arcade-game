@@ -1,0 +1,41 @@
+# Fix-wave verification, 2026-11-16 (verifier-fix-wave)
+
+Code under test: `main` at bad574d (local, not pushed): 0578140, 63cc561, 1421146, c8af2c2. Studio synced first: repo=265 studio=265 differ=0 (`fix-wave-verify/sync-check.md`). Fixes: none made. Details and measurements: `fix-wave-verify/studio-results.md`; the rehearsal: `fix-wave-verify/rehearsal-table.md`; images in `fix-wave-verify/img/`. No requirement was set `verified` (R-0027, R-0043 and R-0048 all still have unbuilt or unproven criteria); per-criterion notes went into the ledger.
+
+## Results
+| # | Check (pack, criterion) | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Earned-today card closes when an aura battle starts; Leave, Stop, meter clear of any progress window at start, round 1, Final; bar and card back after Final (fix-earned-card-over-battles, criterion 3; R-0043.3, R-0048 UI) | **pass** on 750x381 and 401x778 | `studio-results.md` check 1, `recorder-750.txt`, `recorder-401.txt`, `img/phone750-battle-*-card-closed.jpg`, `img/portrait401-battle-*.jpg`. Card gone within 0.03 s of the `MogState start` event; `hits=0` at every 0.1 s sample; bar visible again at Done and the card reopens on a click; the bar was invisible in every sample of the gap, so the card cannot reopen there |
+| 2 | Fizz Float tile on the Earned-today card (fix-fizz-float-pool-tile, criterion 4; R-0048.4, R-0027) | **pass** on 750x381, 401x778, 1032x1375 (six tiles fit, none clipped, label legible, centred, spaced like siblings); the pack's "drawn icon" and "used count" are not met by any of the six tiles (text only: name plus Full or Half rate) | `studio-results.md` check 2, `img/phone750-earned-today-card.jpg`, `img/portrait401-earned-today-card.jpg`, `img/tablet1032x1375-earned-today-card.jpg` |
+| 3a | `pool` DevCommand: fills to 90, client shows done and the Mastery button; 0 hides it; clamps; creates no tickets or aura (dev-fill-arcade-pool, criteria 1, 2) | **pass** | `studio-results.md` check 3 (profile before and after every step: tickets 20, flex 10, mastery.today 0 unchanged) |
+| 3b | "set to a past day, the next payout rolls it" (criterion 2) | **not verified in the engine**; the client shows a past-day pool as empty (fill 0, no badge), the roll itself is covered offline by `devpool.scenario` (37 checks, re-run: pass) | no DevCommand pays out; a real Snake or Basket Toss finish through a seat would close it |
+| 3c | Mastery window on three devices (P4 last fit fix, never seen before) | **pass** on fit and centring: 750x381 window 690x284 margins 30/30; 401x778 368x360 margins 16/17; 1032x1375 690x658 margins 171/171, no clipping, no overlap, no text overflow. Findings: medal order (below), rail needs scrolling on a phone upright, tablet pane mostly empty | `img/*mastery*.jpg`, `studio-results.md` |
+| 3d | Results XP line on three devices | **fail on 1032x1375**; pass on 750x381 and 401x778 | `img/*results-xp-line.jpg`; on the tablet the Note label (402x30) shrinks two lines to text size 8 and only the pay note shows, the "+15 XP · Level 3 · 80 to go" line is not visible and the meter count reads "20/5". The test message was fired by the server through the real `MatchResult` remote with a real-shaped `xp` table, not from a played game |
+| 4 | Scripted rehearsal on the post-cutover place (fix-rehearsal-adapter-post-cutover) | `prepare` and `restore` **pass** (the adapter now accepts the post-cutover baseline); 72 rows seen: 69 pass, **3 fail** (`budgets`, `mog_beats`, `console_client`) | `rehearsal-table.md` |
+
+## Failures and findings (not fixed; each is an outstanding item)
+1. **Results card on a tablet portrait (1032x1375) loses the Mastery XP line and clips the meter count** (R-0048 AC4 / UI): evidence `img/tablet1032x1375-results-xp-line.jpg`. Likely cause: `GameLayout.results` card sized for the unscaled stage and the 0.75 stage scale leaves two note lines in 30 px.
+2. **Medal and badge sockets are in alphabetical order** (Trophies: 120, 25, 60; Snake: 10, 20, 3, 35, 50) on all three devices: the sockets are named `Trail<n>` and `Badge<n>` inside a UIListLayout that sorts by Name (`Progress.luau`, `socket` and its two callers; no LayoutOrder). R-0048 UI.
+3. **Rehearsal `mog_beats` fails** (waits for an `end`/`exit` cutscene beat that the timing-clash flow never logs; also sweeps at +32/+33 ms against a 25 ms limit at Studio's 15 fps). It depends on the old pre-clash battle that closed itself after a rematch window. R-0043.
+4. **Rehearsal `budgets` fails**: root `Arcade/PadInsets` missing, `streamed_spawn_r96` 38,422 vs baseline 32,442, `showlounge_parts` 205 vs 157, other rows cut off. The baselines in `tests/adapters/budgets.json` predate the live venue; needs a re-baseline decision.
+5. **Rehearsal `console_client` fails** on the Studio assistant's own "execute_luau changed camera type" warning; needs an allowlist entry (with a reason) or the adapter must not run a client phase during a cutscene.
+6. **The rehearsal cannot file its reports from the playtest datamodels** (`REPORT NOT SAVED: Assistant HTTP permissions are not configured`, only `prepare` and `restore` reached the receiver), so `finish` says "PASS: 8 checks"; the table was assembled from call outputs. Also long failure text is cut at about 300 characters (the `budgets` rows are not all readable).
+7. Minor: on 401x778 the Tournament sign-up banner overlaps the results card's Close by 2 px while a sign-up is open. On 401x778 the Mastery rail shows 2 of 12 entries and scrolls sideways. On the tablet the Mastery pane is 582 px tall with 150 px of content.
+8. Tooling note: a `require(...Server.DataService)` from `execute_luau` re-created `ReplicatedStorage.Remotes` and hung the playtest (the documented hazard, my mistake); I restarted the playtest and re-ran the checks. Nothing from the broken session is in the results.
+
+## Not verified and why
+- Check 1 on 1032x1375 and 1375x1032 and for a tournament battle start; a battle started while only the Mastery window is open (the same `Progress.close()` closes both; the card was the one tested).
+- 3b above (payout roll in the engine).
+- The Fizz Float tile "after a Fizz Float run" (no Fizz Float station exists, `stations` had no row for it).
+- Landscape 1375x1032 for checks 2 and 3.
+- Offline: `lune run tests/run devpool progressui poollayout adapters ledger`: all pass (37, 33, 280, 596, 1625 checks).
+
+## Studio use
+Three lock stretches under owner `verifier-fix-wave` (sync + 750x381 and 401x778 battles; pool, Mastery, results and tablet; rehearsal and its rerun), each released. The first and second ran past 5 minutes because of the playtest restart and the three device changes. Device simulator reset with `StopSimulationAsync()`, play stopped, receiver (PID 34928) stopped by PID, Studio in Edit. Nothing saved.
+
+## Hand-off
+- Done: verification only, no code touched; this report, `docs/reviews/fix-wave-verify/` (sync check, Studio results, recorders, rehearsal table, 20 images), ledger notes for R-0043, R-0048, R-0027.
+- Unverified: payout roll of a past-day pool in the engine; check 1 on tablet and for a tournament start; the Fizz Float tile after a real run; the 1375x1032 landscape device.
+- Files held: none, released (`docs/product/ledger.json`, `docs/reviews/fix-wave-verify*`).
+- Next session needs: this file, `fix-wave-verify/studio-results.md`, `rehearsal-table.md`; findings 1 and 2 are small client fixes (`Results.luau` / `GameLayout.results`, `Progress.luau`), 3 to 6 are adapter or baseline work.
+- Outstanding items (for the PO to log as Backlog cards): (1) Results card drops the XP line and clips "20/50" on 1032x1375; (2) Mastery medal and badge order is alphabetical; (3) rehearsal `mog_beats` still expects the old cutscene end beat; (4) `budgets.json` baselines and the `Arcade/PadInsets` row are stale for the live venue; (5) add the camera-type warning of the Studio assistant to the console allowlist; (6) rehearsal report filing from the playtest datamodels and long failure lines; (7) engine check of the past-day pool roll (a real payout) and a Fizz Float tile run after a station exists; (8) minor: tournament banner 2 px over the results Close on 401x778, Mastery rail discoverability, tablet Mastery pane space.

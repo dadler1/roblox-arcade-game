@@ -1,0 +1,16 @@
+Client recorder, 750x381, casual aura battle vs practice bot ("mog","win"), Earned-today card open at t=0 (sampled every 0.1 s; a line is written when the state changes)
+[0.00] bar=false HudEn=true | EarnedTodayCard=85,19,665,303 | hits=0
+[1.07] EVENT MogState kind=start  barVisAtEvent=false
+[1.10] bar=false HudEn=false | hits=0          <- card gone, Hud gui disabled
+[1.10]   buttons: Tournament/''/Close 434,16,478,60 ; Tournament/'Join'/Join 362,16,426,60
+[6.47] EVENT MogState kind=auraTick
+[6.67] EVENT MogState kind=round
+[10.60] EVENT MogState kind=opponentStopped / roundResult
+[12.95] EVENT MogState kind=round
+[16.88] EVENT MogState kind=opponentStopped / roundResult
+[18.64] EVENT MogState kind=over
+(Done pressed)
+[30.92] bar=true HudEn=true | hits=0            <- bar visible again after Final
+[31.03] EVENT MogState kind=exit barVisAtEvent=true
+No sample between 1.10 and 30.92 shows bar=true, a card, or a window (the recorder reports a card/window rect only when one is visible).
+(Same recorder note: the 750 recorder only watched Mog/Game/Tournament/Seat buttons; Leave/Stop/meter were also checked by screenshot, see img/.)

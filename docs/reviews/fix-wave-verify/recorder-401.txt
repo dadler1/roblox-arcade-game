@@ -1,0 +1,16 @@
+Client recorder, 401x778, casual aura battle vs practice bot ("mog","win"), Earned-today card open at t=0
+[0.00] bar=false HudEn=true | EarnedTodayCard=8,186,393,534 | hits=0
+[0.08] EVENT MogState kind=start barVis=false
+[0.12] bar=false HudEn=false | hits=0          <- card gone
+[0.12]   buttons: MogHud/'Leave'/Leave 12,8,124,52
+[1.37]   buttons: ... MogHud/'Skip'/Skip 277,8,389,52
+[5.35]   buttons: MogHud/'Leave' 12,8,124,52 ; MogHud/'Stop'/StopWait 12,656,389,712
+[5.71] EVENT MogState kind=round
+[6.57]   Stop 12,656,389,712
+[9.65] EVENT opponentStopped / roundResult ; [12.00] round 2 ; [15.93] roundResult
+[17.69] EVENT MogState kind=over
+[19.51]   buttons: MogHud/'Rematch' 12,656,196,712 ; MogHud/'Done' 204,656,388,712
+(Done pressed)
+[30.01] bar=true HudEn=true | hits=0            <- bar visible again after Final
+[30.06] EVENT MogState kind=exit barVis=true
+hits=0 at every sample: no Leave, Skip, Stop, meter, Rematch or Done rect touches a progress window (none was on screen).
