@@ -23,6 +23,7 @@ Goal: leave nothing only in a chat message, report or note, and tell Daniel the 
 5. **Update `docs/product/progress.md`:** what is in flight, what is next, open decisions, the Backlog card ids (also in the notes folder `trello-card-ids.md`). Keep it under 60 lines. Commit `docs/product/` through `commit-lock.py run po -- ... -- <paths>`.
 6. **One digest to Daniel,** in the chat, at most 20 lines, in this order:
    - the table: requirement id, status before and after, evidence path or "not verified", and **what is live**: built / pushed / published (`git log origin/main..main` for pushed; published is Daniel's, so say "unknown, needs publish" unless he told you);
+   - **UI changes:** before the digest says a UI change is built, open its contact-sheet captures yourself (Read tool) and add one line of what you saw per screen (or "not looked at" with the reason). Never present a UI change you have not looked at; if captures are missing, ticket the capture run first.
    - the stale line from `python scripts/ledger.py sweep` (requirements with no ticket after 3 days), if any;
    - what is not verified and why, in plain words;
    - the decisions waiting for him, as **one batch** of at most 4 questions through AskUserQuestion, each with a recommended answer first, so he can clear them in minutes (open Needs Human decision cards too, not only this wave's);
