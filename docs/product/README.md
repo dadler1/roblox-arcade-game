@@ -36,7 +36,17 @@ Rule from Anthropic's harness: an agent flips the flag only after end-to-end tes
 4. **Verify**: one verifier session per wave (`verifier-brief.md`) runs each requirement's acceptance checks, in Studio where needed, and is the only role that sets `verified`.
 5. **Close-out** (`po-closeout`): evidence check against the ledger, every leftover becomes its own Backlog ticket (`docs/workflow.md`, Close-out rule), one digest to Daniel.
 
-Trello is a view (Backlog cards under the close-out rule); the ledger and card packs are the source of truth.
+The ledger and card packs are the source of truth; the Trello board mirrors the ledger through `scripts/trello-sync.py` (below). Daniel's decision cards (label `Needs Human`) stay manual.
+
+## Trello sync
+
+`python scripts/trello-sync.py` is a one-way sync, ledger to Trello (it never reads Trello back into the ledger). With no flags it prints a plan (cards to create, move, retitle, re-describe) and writes nothing; `--apply` performs it; `--selftest` runs offline checks.
+
+- One card per requirement, `R-0043 <short words>`, in the list for its status: new or clarified in "Requested", ticketed in "Ticketed", built in "Built, to verify", verified in "Verified"; wontfix cards are archived. The description (under 1,500 chars) holds Daniel's words, one line per criterion, the tickets with pack path and a one-line status, evidence paths and trimmed notes. Tickets are not separate cards.
+- The requirement-to-card map is `docs/product/trello-map.json`; re-runs change only what differs.
+- Missing lists are created only with `--create-lists`. `--only R-0043` limits a run; `--adopt R-0043=<short link>` links an existing hand-made card (the dry run lists likely title matches but never adopts one).
+- Hard rules: it never touches a card labelled `Needs Human` or `For Game Project`, nor any card not in the map; it never deletes (archive for wontfix only), never comments and never fetches the whole board's cards.
+- Credentials: Windows user variables `TRELLO_KEY` and `TRELLO_TOKEN_WRITE` (reads use `TRELLO_TOKEN_READ` if set). Without them the dry run is offline and `--apply` refuses.
 
 ## Rotation and the session-start routine
 

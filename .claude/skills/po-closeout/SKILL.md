@@ -18,6 +18,7 @@ Goal: leave nothing only in a chat message, report or note, and tell Daniel the 
    - keep descriptions short (every move echoes them); detail goes in a comment;
    - a failed criterion also reopens its requirement: status back to `ticketed` with the finding in `notes`.
    This is Daniel's standing request for Backlog cards only; do not move or close cards.
+   To refresh the requirement cards on the board, run `python scripts/trello-sync.py` (dry run, shows the plan) and, once Daniel has approved the first write, `python scripts/trello-sync.py --apply`; it mirrors the ledger one way and leaves `Needs Human` cards alone.
 4. **Lessons and backups.** Confirm each flaw Daniel flagged has its lessons row and its batch-pack row (rule 6 of `docs/quality-lessons.md`); if the wave changed the venue, confirm the export to `backups/` exists and the fingerprint matches (`scripts/studio/README.md`), else add the Backlog card. Daniel saves and publishes the place; that is a `Daniel:` card.
 5. **Update `docs/product/progress.md`:** what is in flight, what is next, open decisions, the Backlog card ids (also in the notes folder `trello-card-ids.md`). Keep it under 60 lines. Commit `docs/product/` through `commit-lock.py run po -- ... -- <paths>`.
 6. **One digest to Daniel,** in the chat, at most 20 lines, in this order:
