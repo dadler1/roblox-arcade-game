@@ -1594,7 +1594,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Spin! never shows a corner mark (the green tick is removed); it keeps its flash and ring chase when the first wheel is affordable",
@@ -1618,7 +1618,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Daniel first said gift, then corrected to cosmetic prize, then answered 'all of the above except spin' (so Gift, Style and Goals get marks; Spin none). Today's code: Gift `refreshEntry` in `src/client/Gift.luau` sets bang when ready and tick after claiming today; Goals `src/client/Quests.luau` sets bang (lines about 1174 and 1184) and clears on open; Spin! `refreshSpin` in `src/client/Main.client.luau` sets a tick when the ring is full; Style has no badge. The tick-outranks-bang order is the PO's assumption for the both-apply case. Touches `Main.client.luau` and `Door.luau`, which R-0049 (HUD centring) also touches: order them, never in parallel. 2026-11-18 decisions: Goals tick = a goal finished since Goals was last opened (no claim step); Style mark is session-only and bought items count."
+      "notes": "Daniel first said gift, then corrected to cosmetic prize, then answered 'all of the above except spin' (so Gift, Style and Goals get marks; Spin none). Today's code: Gift `refreshEntry` in `src/client/Gift.luau` sets bang when ready and tick after claiming today; Goals `src/client/Quests.luau` sets bang (lines about 1174 and 1184) and clears on open; Spin! `refreshSpin` in `src/client/Main.client.luau` sets a tick when the ring is full; Style has no badge. The tick-outranks-bang order is the PO's assumption for the both-apply case. Touches `Main.client.luau` and `Door.luau`, which R-0049 (HUD centring) also touches: order them, never in parallel. 2026-11-18 decisions: Goals tick = a goal finished since Goals was last opened (no claim step); Style mark is session-only and bought items count. Built 2026-11-18: commit 958d471 (+7c84448 captures and note); code review READY, 0 Major, 2 Minor (docs/reviews/hud-corner-marks-code.md). Not seen in the engine yet (verifier wave): Goals '!' clearing on opening the panel, Gift mark clearing after a real claim, no Style '!' for items owned at join."
     },
     {
       "id": "R-0053",
