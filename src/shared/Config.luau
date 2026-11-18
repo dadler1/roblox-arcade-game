@@ -2272,6 +2272,29 @@ Config.BumperCars = {
 	DriverAttribute = "BumperDriver", -- set on the car: the driver's UserId while taken
 	ExitKey = "X", -- the keyboard exit (never Space, it jumps; never Esc, it opens the Roblox menu)
 	Toasts = { idle = "Parked up. Hop back in!", strikes = "Car back in its bay." },
+	-- The client drive (P4): the driver's own car. Forces are per unit of the car's mass, so a heavier driver does not slow it.
+	ForceAccel = 60, -- studs/s^2 the drive may push the car with (twice Accel: a hit still shoves it)
+	AlignResponsiveness = 40, -- how hard the upright, heading-following AlignOrientation pulls
+	AlignTorque = 1000000,
+	BumpMinClosing = 2.5, -- a contact closing slower than this is a scrape, not a bump
+	BumpWallReach = 0.9, -- studs: a contact this near the rail's face (past the car's radius) is a rail bump
+	BumpHistory = 4, -- frames of velocity kept, so a bump is read from the speed BEFORE the engine's own bounce
+	ToastSeconds = 3,
+	ExitWidth = 112,
+	ExitHeight = 44,
+	HintHeight = 96,
+	HintWidth = { touch = 182, gamepad = 262, keyboard = 346 },
+	ToastHeight = 48,
+	ToastWidth = 300,
+	Margin = 12,
+	SlotGap = 8,
+	HintGap = 16, -- the hint under the Exit button on a phone held upright
+	StickMargin = 24, -- the engine's thumbstick and jump button
+	StickSize = 140,
+	JumpSize = 88,
+	TabletScale = 1.25, -- Exit, hint and toast on a tablet with touch controls
+	BusySeconds = 0.5, -- Exit dims this long after a press, then returns to default if the seat did not clear
+	BounceTestSpeed = 12, -- studs/s: the Studio head-on test
 }
 
 -- Developer products on the Creator Dashboard (owned by the group that owns

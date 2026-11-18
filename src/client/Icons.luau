@@ -12,6 +12,7 @@ return {
 	stopSign = { drawn = "stop", color = "Text" },
 	padlock = { drawn = "lock", color = "Text" },
 	exitDoor = { drawn = "leave", color = "Text" },
+	exit = { drawn = "exit", color = "Text" }, -- the bumper cars' Exit button (R-0044)
 	reportFlag = { drawn = "flag", color = "Text" },
 	plateYou = { drawn = "diamond", color = "Cyan" },
 	plateThem = { drawn = "disc", color = "Pink" },

@@ -28,6 +28,7 @@ local Modal = require(script.Parent.Modal)
 local Perks = require(script.Parent.Perks)
 local FriendPins = require(script.Parent.FriendPins)
 local Mog = require(script.Parent.Mog)
+local BumperDrive = require(script.Parent.BumperDrive)
 local Quests = require(script.Parent.Quests)
 local Tournament = require(script.Parent.Tournament)
 local Sfx = require(script.Parent.Sfx)
@@ -204,6 +205,7 @@ local function hudState()
 		panelOpen = Modal.isOpen(),
 		seatPanelUp = waitingPanel ~= nil,
 		shopOffered = shopOffered(),
+		riding = BumperDrive.isRiding(),
 	}
 end
 -- One applier per element in HudStepAside.Elements; the check under it fails the first run if one is missing.
@@ -514,6 +516,7 @@ Modal.watch("mog", "Mog", Mog.closeMenu, function(panel)
 end)
 Modal.hideWhileOpen(playerGui:WaitForChild("Tournament"))
 Modal.stepAside(applyHud)
+BumperDrive.start({ onRidingChanged = applyHud }) -- the free bumper cars (R-0044): the driver's physics, the Exit button, the first-ride hint; inert until a car is sat in
 require(script.Parent.UIKitGallery).start() -- Studio only: DevCommands("uikit")
 require(script.Parent.ArenaCrowd).start() -- animates the Mog Arena crowd once the redesigned arena is live (inert until then)
 require(script.Parent.ArcadeSigns).start() -- chases the Arcade signs' bulb borders once the redesigned venue is live (inert until then)

@@ -657,8 +657,19 @@ function Instances.new(scheduler)
 				-- A model with a PrimaryPart (a vehicle) moves that part; the other parts are not simulated.
 				local primary = st.props.PrimaryPart
 				if primary then
+					local before = primary.CFrame
 					primary.CFrame = cf
 					primary.Position = cf.Position
+					-- A vehicle's other parts are welded to its PrimaryPart in the engine, so they move with it (rigidly).
+					if before and not root then
+						local delta = cf * before:Inverse()
+						for _, d in self:GetDescendants() do
+							if d ~= primary and d:IsA("BasePart") and d.CFrame then
+								d.CFrame = delta * d.CFrame
+								d.Position = d.CFrame.Position
+							end
+						end
+					end
 				end
 			end,
 			MoveTo = function(self, position)

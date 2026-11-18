@@ -137,6 +137,31 @@ function BumperRules.bounce(vx: number, vz: number, nx: number, nz: number, cfg,
 	}
 end
 
+-- The rail's contact normal for a car centred at (x, z): it points from the nearest side of the rink into the rink. `reach` is how far
+-- the centre may be from that side and still count as touching it (the car's radius plus a little); returns nil, nil when no side is
+-- that near. A car in a corner meets two sides: the nearer one wins (a tie goes to the x side).
+function BumperRules.railNormal(x: number, z: number, rect, reach: number): (number?, number?)
+	if not (finite(x) and finite(z)) then
+		return nil, nil
+	end
+	local sides = {
+		{ d = x - rect.minX, nx = 1, nz = 0 },
+		{ d = rect.maxX - x, nx = -1, nz = 0 },
+		{ d = z - rect.minZ, nx = 0, nz = 1 },
+		{ d = rect.maxZ - z, nx = 0, nz = -1 },
+	}
+	local best
+	for _, side in sides do
+		if side.d <= reach and (best == nil or side.d < best.d) then
+			best = side
+		end
+	end
+	if best == nil then
+		return nil, nil
+	end
+	return best.nx, best.nz
+end
+
 -- A pair (or a car and the rail) may bump again once BumpCooldown has passed. `lastAt` is nil for a pair that never touched.
 function BumperRules.cooldownReady(lastAt: number?, now: number, cfg): boolean
 	return lastAt == nil or now - lastAt >= cfg.BumpCooldown

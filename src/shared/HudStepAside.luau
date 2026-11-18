@@ -19,7 +19,8 @@ HudStepAside.PhoneShortSide = 600
 --   resultsOpen: a results card is up (the doors wait; the counter stays for the tickets to land in),
 --   panelOpen: a menu or panel is open (Modal.isOpen),
 --   seatPanelUp: the seat or waiting panel is up,
---   shopOffered: the shop plus exists for this player }.
+--   shopOffered: the shop plus exists for this player,
+--   riding: the player drives a bumper car (R-0044): the Exit button takes the column under the counter, so the chip and the bar wait }.
 -- Returns { counter, plus, doors, chip, pool } = whether each shows.
 function HudStepAside.visibility(state: { [string]: any }): { [string]: boolean }
 	local quiet = state.hudShown and not state.resultsOpen -- nothing but the world is on screen
@@ -28,8 +29,8 @@ function HudStepAside.visibility(state: { [string]: any }): { [string]: boolean 
 		counter = free and (state.hudShown or state.resultsOpen),
 		plus = free and quiet and state.shopOffered == true,
 		doors = free and quiet and not state.seatPanelUp,
-		chip = free and quiet,
-		pool = free and quiet, -- under a results card the counter stays for the tickets to land; the bar waits with the doors
+		chip = free and quiet and not state.riding,
+		pool = free and quiet and not state.riding, -- under a results card the counter stays for the tickets to land; the bar waits with the doors
 	}
 end
 

@@ -430,6 +430,44 @@ function UI.fadeIcon(icon: GuiObject, transparency: number)
 	end
 end
 
+-- A key cap: the picture of a key (a letter, "RT", an arrow's triangle) on a raised violet square with a dark outline and a lip, the
+-- way the bumper cars' control hint and its Exit button show a key. opts: size (px square, default 34), width (default size, for a
+-- wide key), height, lime (a Lime cap with dark type, the right trigger), position, anchorPoint. Returns the cap Frame; its letter is the
+-- TextLabel "Letter" (none when `text` is nil, so the caller can put an icon inside).
+function UI.keyCap(parent: Instance?, text: string?, opts: { [string]: any }?): Frame
+	local o = opts or {}
+	local size = o.size or 34
+	local w, h = o.width or size, o.height or size
+	local lime = o.lime == true
+	local cap = UI.make("Frame", {
+		Name = "KeyCap",
+		AnchorPoint = o.anchorPoint,
+		Position = o.position,
+		Size = UDim2.fromOffset(w, h),
+		BackgroundColor3 = if lime then UI.Colors.Green else UI.Colors.Purple,
+		BorderSizePixel = 0,
+		Parent = parent,
+	}, { UI.corner(math.max(7, math.floor(math.min(w, h) * 0.24))), UI.stroke(UI.Colors.Outline, 3) })
+	UI.make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(UI.Colors.White, UI.Colors.White:Lerp(UI.Colors.Ink, 0.28)),
+		Parent = cap,
+	})
+	if text then
+		UI.make("TextLabel", {
+			Name = "Letter",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Font = UI.Font,
+			Text = text,
+			TextSize = Config.UIKit.MinText,
+			TextColor3 = if lime then UI.Colors.Ink else UI.Colors.Text,
+			Parent = cap,
+		})
+	end
+	return cap
+end
+
 local ROLES = {
 	primary = { bg = UI.Colors.Primary, text = UI.Colors.OnPrimary },
 	secondary = { bg = UI.Colors.Secondary, text = UI.Colors.White },

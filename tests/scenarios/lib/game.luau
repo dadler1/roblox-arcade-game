@@ -348,6 +348,7 @@ function Game.bumperRink(w, options)
 			return p
 		end
 		local puck = part("Part", "Puck", roblox.Vector3.new(5.6, 1.6, 5.6))
+		puck.CFrame = cf * roblox.CFrame.Angles(0, 0, math.pi / 2) -- built as in the world: the cylinder stands on its end, so its own UpVector is horizontal
 		puck.Transparency = 1
 		puck.Anchored = true
 		part("MeshPart", "Body", roblox.Vector3.new(5, 2, 5))
@@ -410,8 +411,13 @@ end
 function Game.moveCar(rink, i: number, x: number, y: number, z: number, vx: number?, vz: number?, tilt: number?)
 	local puck = rink:puck(i)
 	local cf = roblox.CFrame.new(x, y, z) * roblox.CFrame.Angles(tilt or 0, 0, 0)
-	puck.CFrame = cf
+	puck.CFrame = cf * roblox.CFrame.Angles(0, 0, math.pi / 2) -- the puck's built turn (see Game.bumperRink); the Seat carries the car's own up
 	puck.Position = cf.Position
+	local seat = rink:seat(i)
+	if seat then
+		seat.CFrame = cf
+		seat.Position = cf.Position
+	end
 	puck.AssemblyLinearVelocity = roblox.Vector3.new(vx or 0, 0, vz or 0)
 end
 

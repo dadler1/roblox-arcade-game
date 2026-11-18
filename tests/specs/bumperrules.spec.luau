@@ -220,6 +220,31 @@ return function(t)
 	end
 	t.equal("an unknown bay falls back to a real one", Rules.exitSpotFor(Plan, 99).x, Plan.Bays[#Plan.Bays].exit.x)
 	t.equal("a NaN bay falls back to the first", Rules.exitSpotFor(Plan, 0 / 0).x, Plan.Bays[1].exit.x)
+
+	-- The rail's contact normal (P4: the client's rail bump) ----------------------------------------------------------------------------
+	do
+		local r, reach = Plan.Inner, 3.7
+		local function n(x, z)
+			local nx, nz = Rules.railNormal(x, z, r, reach)
+			return nx, nz
+		end
+		local nx, nz = n(r.minX + 2.8, -150)
+		t.check("the west rail pushes east", nx == 1 and nz == 0)
+		nx, nz = n(r.maxX - 2.8, -150)
+		t.check("the east rail pushes west", nx == -1 and nz == 0)
+		nx, nz = n(-70, r.minZ + 2.8)
+		t.check("the north rail pushes south", nx == 0 and nz == 1)
+		nx, nz = n(-70, r.maxZ - 2.8)
+		t.check("the south rail pushes north", nx == 0 and nz == -1)
+		nx, nz = n(-70, -152)
+		t.check("the middle of the floor meets no rail", nx == nil and nz == nil)
+		nx, nz = n(r.minX + 3, r.minZ + 2)
+		t.check("in a corner the nearer side wins", nx == 0 and nz == 1)
+		nx, nz = n(r.minX + 2, r.minZ + 2)
+		t.check("a tie in a corner goes to the x side", nx == 1 and nz == 0)
+		nx, nz = Rules.railNormal(0 / 0, 0, r, reach)
+		t.check("a NaN position meets no rail", nx == nil and nz == nil)
+	end
 	local copy = Rules.exitSpotFor(Plan, 1)
 	copy.x = 1e9
 	t.check("exitSpotFor returns a copy", Plan.Bays[1].exit.x ~= 1e9)

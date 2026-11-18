@@ -428,6 +428,15 @@ local function onOccupant(bay)
 end
 
 -- The 5 Hz check -----------------------------------------------------------------------------------------------------------------------
+-- The puck's rotation relative to the Seat: a quarter turn about Z, so the cylinder stands on its end. The two are welded, so it never changes;
+-- a car put back by hand is turned to its heading (the Seat's) and then this is applied, never dropped.
+local function puckTurn(bay): CFrame
+	if not (bay.seat and bay.seat.Parent) then
+		return CFrame.new()
+	end
+	return bay.seat.CFrame.Rotation:Inverse() * bay.puck.CFrame.Rotation
+end
+
 local function strike(bay, reason: string, reads, now: number)
 	local cfg = settings()
 	local history, tripped = Rules.addStrike(bay.strikes, now, cfg)
@@ -439,10 +448,11 @@ local function strike(bay, reason: string, reads, now: number)
 	end
 	-- Put the car back at the nearest point inside, upright, still; the server owns it for a moment so the client cannot undo it.
 	local x, z = Rules.clampToRink(reads.x, reads.z, Plan.Inner, cfg.RinkInset * 2)
-	local look = bay.puck.CFrame.LookVector
+	-- the car's heading is the Seat's (upright, facing the way the car faces); the puck's own rotation is a quarter turn about Z and must be kept
+	local look = (if bay.seat and bay.seat.Parent then bay.seat else bay.puck).CFrame.LookVector
 	local yaw = if look.X == look.X and look.Z == look.Z then math.atan2(-look.X, -look.Z) else 0
 	setOwner(bay, nil)
-	bay.car:PivotTo(CFrame.new(x, Plan.FloorY + bay.puck.Size.Y / 2, z) * CFrame.Angles(0, yaw, 0))
+	bay.car:PivotTo(CFrame.new(x, bay.home.Position.Y, z) * CFrame.Angles(0, yaw, 0) * puckTurn(bay))
 	bay.puck.AssemblyLinearVelocity = Vector3.zero
 	bay.puck.AssemblyAngularVelocity = Vector3.zero
 	stopMotion(bay)
@@ -453,6 +463,13 @@ local function strike(bay, reason: string, reads, now: number)
 			setOwner(bay, driver)
 		end
 	end)
+end
+
+-- How upright the car is: the Seat's UpVector.Y. The Puck is the PrimaryPart but it is an upright cylinder built on its side (rotated a quarter
+-- turn about Z, so its axis points up), which makes its own UpVector horizontal: reading it would call every car "tipped".
+local function uprightOf(bay): number
+	local part = if bay.seat and bay.seat.Parent then bay.seat else bay.puck
+	return part.CFrame.UpVector.Y
 end
 
 local function checkCar(bay, now: number)
@@ -468,7 +485,7 @@ local function checkCar(bay, now: number)
 		y = pos.Y,
 		z = pos.Z,
 		speed = math.sqrt(vel.X * vel.X + vel.Z * vel.Z),
-		upY = cf.UpVector.Y,
+		upY = uprightOf(bay),
 	}
 	local reason = Rules.violation(reads, Plan.Inner, Plan.FloorY, cfg)
 	if reason then
@@ -633,6 +650,14 @@ end
 function BumperCarService._carGone(bay, car, seat)
 	bayByCar[car] = nil
 	bayBySeat[seat] = nil
+	local tints = {} -- the destroyed car's colours (the template is one car's: every rebuilt car would take its tint)
+	for _, name in { "Body", "Glow" } do
+		local part = car:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			tints[name] = part.Color
+		end
+	end
+	local tintAttribute = car:GetAttribute("Tint")
 	local wasTaken = bay.state == "taken"
 	if wasTaken then
 		bay.car = nil -- nothing to glide home
@@ -657,6 +682,13 @@ function BumperCarService._carGone(bay, car, seat)
 		local fresh = template:Clone()
 		fresh.Name = car.Name
 		fresh:SetAttribute("Bay", bay.index)
+		fresh:SetAttribute("Tint", tintAttribute)
+		for name, color in tints do
+			local part = fresh:FindFirstChild(name)
+			if part and part:IsA("BasePart") then
+				part.Color = color
+			end
+		end
 		fresh:PivotTo(bay.home)
 		fresh.Parent = if bay.parent and bay.parent.Parent then bay.parent else workspace
 		pcall(function()
@@ -771,7 +803,7 @@ local function bounceTest()
 	if not (a and b and a.car and b.car and a.state == "free" and b.state == "free") then
 		return { error = "bays 1 and 2 are not both wired and free" }
 	end
-	local speed = 12
+	local speed = cfg.BounceTestSpeed
 	local inner = Plan.Inner
 	local cx, cz = (inner.minX + inner.maxX) / 2, (inner.minZ + inner.maxZ) / 2
 	for _, bay in { a, b } do
@@ -780,8 +812,8 @@ local function bounceTest()
 		refreshPrompt(bay)
 	end
 	local y = a.home.Position.Y
-	a.car:PivotTo(CFrame.new(cx - 5, y, cz))
-	b.car:PivotTo(CFrame.new(cx + 5, y, cz))
+	a.car:PivotTo(CFrame.new(cx - 5, y, cz) * a.home.Rotation) -- the home rotation: a bare CFrame.new would lay the cylinder on its side
+	b.car:PivotTo(CFrame.new(cx + 5, y, cz) * b.home.Rotation)
 	a.puck.Anchored, b.puck.Anchored = false, false
 	setOwner(a, nil) -- the server drives this test, whoever last drove these cars
 	setOwner(b, nil)
@@ -792,6 +824,10 @@ local function bounceTest()
 	local start = os.clock()
 	for _ = 1, 20 do
 		task.wait(0.05)
+		if not (a.puck and a.puck.Parent and b.puck and b.puck.Parent) then
+			result.error = "a car was destroyed during the test" -- the bays are put back below (_carGone has rebuilt or will rebuild the car)
+			break
+		end
 		local va, vb = a.puck.AssemblyLinearVelocity, b.puck.AssemblyLinearVelocity
 		result.maxSpeed = math.max(result.maxSpeed, Vector3.new(va.X, 0, va.Z).Magnitude, Vector3.new(vb.X, 0, vb.Z).Magnitude)
 		result.upA = math.min(result.upA, a.puck.CFrame.UpVector.Y)
@@ -802,10 +838,12 @@ local function bounceTest()
 		end
 	end
 	for _, bay in { a, b } do
-		bay.puck.AssemblyLinearVelocity = Vector3.zero
-		bay.puck.AssemblyAngularVelocity = Vector3.zero
-		bay.puck.Anchored = true
-		bay.car:PivotTo(bay.home)
+		if bay.puck and bay.puck.Parent and bay.car then
+			bay.puck.AssemblyLinearVelocity = Vector3.zero
+			bay.puck.AssemblyAngularVelocity = Vector3.zero
+			bay.puck.Anchored = true
+			bay.car:PivotTo(bay.home)
+		end
 		bay.state = "free"
 		bay.token += 1
 		refreshPrompt(bay)

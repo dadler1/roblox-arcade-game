@@ -57,6 +57,9 @@ DrawnIcons.Kinds = {
 	"diamond",
 	"disc",
 	"leave",
+	"exit",
+	"car",
+	"stick",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -296,6 +299,45 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		bar("Shaft", 13.6, 10, 9, 2.8)
 		bar("HeadUp", 16.4, 7.7, 5, 2.8, 45)
 		bar("HeadDown", 16.4, 12.3, 5, 2.8, -45)
+	elseif kind == "exit" then
+		-- the bumper cars' Exit: an outlined door with a knob and a bold arrow leaving it (the filled "leave" door is the battle's)
+		make("Frame", {
+			Name = "Door",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(6.4 * u, 10 * u),
+			Size = UDim2.fromOffset(8.4 * u, 15 * u),
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = icon,
+		}, { make("UICorner", { CornerRadius = UDim.new(0, math.max(1, 1.2 * u)) }), make("UIStroke", { Color = color, Thickness = math.max(2, 1.9 * u) }) })
+		bar("Knob", 8.2, 10, 2.2, 2.2)
+		bar("Shaft", 14.6, 10, 8, 2.8)
+		bar("HeadUp", 17, 7.6, 5, 2.8, 45)
+		bar("HeadDown", 17, 12.4, 5, 2.8, -45)
+	elseif kind == "car" then
+		-- a bumper car from above: a rounded bumper ring in `color`, the body in `style.accent`, a windscreen and the rear pole
+		local accent = style and style.accent or color
+		make("Frame", {
+			Name = "Bumper",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(10 * u, 10.4 * u),
+			Size = UDim2.fromOffset(18 * u, 15.4 * u),
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = icon,
+		}, { make("UICorner", { CornerRadius = UDim.new(0.45, 0) }), make("UIStroke", { Color = color, Thickness = math.max(2, 2.2 * u) }) })
+		bar("Body", 10, 10.4, 11.6, 9.4, 0, true, accent)
+		bar("Screen", 10, 7.6, 6.4, 2.6, 0, true, color)
+		bar("Pole", 10, 16.6, 1.8, 4.6, 0, true)
+	elseif kind == "stick" then
+		-- a thumbstick: a ring, the knob in `style.accent` and four small arrow heads round it
+		local accent = style and style.accent or color
+		ring("Base", 10, 10, 15, 1.8)
+		bar("Knob", 10, 10, 6.2, 6.2, 0, true, accent)
+		bar("ArrowUp", 10, 2.4, 3, 3, 45, false)
+		bar("ArrowDown", 10, 17.6, 3, 3, 45, false)
+		bar("ArrowLeft", 2.4, 10, 3, 3, 45, false)
+		bar("ArrowRight", 17.6, 10, 3, 3, 45, false)
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)
 		ring("Dial", 10, 11, 16, 2.2)

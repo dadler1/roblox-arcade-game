@@ -16,7 +16,14 @@ local IDS = {
 	Stun = 96795857757261, -- Power Down (Daily Sounds)
 	LevelUp = 133564751966469, -- Platformer Jump (Daily Sounds)
 	Denied = 91501650514390, -- Error Buzz (Daily Sounds)
+	-- BumperBump (bumper cars): the id is chosen and verified in Studio (search_asset, Pro Sound Effects or Daily Sounds only); see BUMPER_BUMP below.
 }
+
+-- The bumper cars' soft rubbery thud (R-0044, AC9). Left out of IDS until an id is verified as Pro Sound Effects or Daily Sounds.
+local BUMPER_BUMP = nil
+if BUMPER_BUMP then
+	IDS.BumperBump = BUMPER_BUMP
+end
 
 -- Ambience beds and music layers (VR8; client/AmbientAudio plays them, Shared/AudioBeds says where and how loud). ALL are Pro Sound Effects
 -- ("Courtesy of Pro Sound Effects", a licensed library free on the Creator Store, the same source as the effects above); the
