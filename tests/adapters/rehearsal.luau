@@ -857,7 +857,7 @@ P.world = {
 			for _, w in contractJson.layouts[layoutKey].walkTargets or {} do
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
-			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage and the Back Hall (the Sky Climb's perch is climbed by scripts/studio/skyclimb-test.luau: the pathfinder cannot plan a jumping climb).
+			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage and the Back Hall (the Sky Climb's perch was climbed by a scripted character; that script went with the tower, R-0026 W4).
 			-- R-0026: a target marked `expectClosed` (the Back Hall, behind the Sky door's panel until bumper-cars P3) is not walked to
 			-- here; the row `reachability_closed` below proves it is shut.
 			local openExtras, closedExtras = Adapter.splitTargets(contractJson.layouts[layoutKey].extraWalkTargets or {})

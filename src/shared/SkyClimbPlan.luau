@@ -18,7 +18,7 @@ local Config = require(script.Parent:FindFirstChild("Config") or game.Replicated
 
 local SkyClimbPlan = {}
 
-SkyClimbPlan.Jump = { Height = 7.2, Gravity = 196.2 } -- the engine defaults (StarterPlayer.CharacterJumpHeight, Workspace.Gravity); Studio-checked by scripts/studio/westwing-check.luau
+SkyClimbPlan.Jump = { Height = 7.2, Gravity = 196.2 } -- the engine defaults (StarterPlayer.CharacterJumpHeight, Workspace.Gravity); Studio-checked by the (deleted, R-0026 W4) westwing-check script
 SkyClimbPlan.SafeGap = 0.5 -- the widest gap between two steps as a share of the jump's reach at that rise
 SkyClimbPlan.SafeRise = 0.5 -- the tallest rise as a share of the jump height
 SkyClimbPlan.HeadRoom = 9 -- studs of clear height above a step's top (the character is 5 tall and rises while it jumps)

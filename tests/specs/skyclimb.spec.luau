@@ -2,7 +2,7 @@
 -- the climb (the floor, the start pad, 24 steps, the perch) is checked against the jump's reach at that rise with a safety factor of two, no step
 -- hangs over another (head room), every step is inside the atrium clear of the shaft, and the perch is where the old climb's was in spirit: a deck on top
 -- of the tower with the beacon above it and the 72-high ceiling over that. The engine numbers (JumpHeight 7.2, gravity 196.2) are read back from
--- Studio by scripts/studio/westwing-check.luau, and the climb is walked by a scripted character in a playtest.
+-- Studio (the check script went in R-0026 W4), and the climb was walked by a scripted character in a playtest.
 
 local roblox = require("@lune/roblox")
 

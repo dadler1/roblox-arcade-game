@@ -16,8 +16,6 @@ local MaterialService = game:GetService("MaterialService")
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
 local SeatDress = require(script.Parent:FindFirstChild("SeatDress") or script.Parent.SeatDress)
-local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
-local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
 local SkyClimbPlan = require(script.Parent:FindFirstChild("SkyClimbPlan") or game.ReplicatedStorage.Shared.SkyClimbPlan)
 local SurfacePlan = require(script.Parent:FindFirstChild("SurfacePlan") or game.ReplicatedStorage.Shared.SurfacePlan)
 local WestWingPlan = require(script.Parent:FindFirstChild("WestWingPlan") or game.ReplicatedStorage.Shared.WestWingPlan)
@@ -83,8 +81,6 @@ WestWingDress.LightColors = LIGHT_COLORS
 -- stay while the tower is retired (Config.Venue.SkyClimbTower = false): the blockout's SkyTower and Beacon boxes must not show up or block the
 -- rink's room in a rebuilt venue (VenueBlockout drops them with the tower's landmark in the annex phase W1).
 WestWingDress.Takeover = {
-	ShowLounge = { Proscenium = false },
-	JamRooms = { GuitarSign = false },
 	BackHall = { Crates = false },
 	SkyClimb = { SkyTower = false, Beacon = false },
 	Raceway = { RacewayGantry = false },
@@ -170,29 +166,6 @@ local function buildPart(spec: any, parent: Instance, off: number): Part
 	return part
 end
 
--- A sign plate laid on the +Z ("Back") face of a plan part (a navy board): the neon plate SignStyle.Boards names.
-local function addSign(host: BasePart, spec: any): BasePart
-	local board = SignStyle.Boards[spec.board]
-	assert(board, "WestWingDress: unknown sign board " .. tostring(spec.board))
-	local area = { host.Size.X - 2 * board.frame, host.Size.Y - 2 * board.frame }
-	local gap = 0.03
-	local cf = host.CFrame * CFrame.new(0, 0, host.Size.Z / 2 + gap) * CFrame.Angles(0, math.pi, 0)
-	return SignPlate.make({
-		parent = host,
-		name = "SignPlate_" .. spec.face,
-		cf = cf,
-		area = area,
-		text = spec.text,
-		accent = SignStyle.Accents[board.accent],
-		areaColor = board.area,
-		round = board.round,
-		zone = board.zone,
-		inset = 0.02,
-		tint = board.tint,
-		fill = board.fill,
-	})
-end
-
 local function addLight(spec: any, host: BasePart): PointLight
 	local l = Instance.new("PointLight")
 	l.Name = spec.id
@@ -273,12 +246,6 @@ function WestWingDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mode
 
 	for _, spec in plan.parts do
 		byName[spec.name] = buildPart(spec, group(spec.zone, spec.group), off)
-	end
-	for _, spec in plan.texts do
-		local host = byName[spec.part]
-		if host then
-			addSign(host, spec)
-		end
 	end
 
 	local missing, seen = {}, {}

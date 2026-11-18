@@ -94,9 +94,6 @@ SignStyle.Boards = {
 	odds = { zone = "PrizeHall", area = SignStyle.NeonBase, accent = "peach", frame = 0.1, round = 0.3 },
 	cafe = { zone = "BoardCafe", area = SignStyle.NeonBase, accent = "amber", frame = 0.14, round = 0.3 }, -- VR6: the cafe's storefront and window signs
 	diner = { zone = "FoodCourt", area = SignStyle.NeonBase, accent = "dinerRed", frame = 0.14, round = 0.3 }, -- VR6: the food court's storefront, blade and snack-bar signs
-	lounge = { zone = "ShowLounge", area = SignStyle.NeonBase, accent = "purple", frame = 0.14, round = 0.3 }, -- VR7: the proscenium
-	jam = { zone = "JamRooms", area = SignStyle.NeonBase, accent = "pink", frame = 0.14, round = 0.3 }, -- VR7: the Jam Rooms' door blade
-	sky = { zone = "SkyClimb", area = SignStyle.NeonBase, accent = "lime", frame = 0.14, round = 0.3 }, -- VR7: the Sky Climb's door blade
 	photo = { zone = "PhotoRest", area = SignStyle.NeonBase, accent = "magenta", frame = 0.14, round = 0.3, tint = 0.3, fill = 0.9 }, -- the photo corner is the arcade side: neon; a deeper magenta plate and bigger letters so the sign never reads as a black rectangle
 }
 

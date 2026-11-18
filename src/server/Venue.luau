@@ -8,7 +8,7 @@
 --
 --   z 100..160  Lobby: spawn, prize wheel, prize display walls, directory
 --   west  x -200..-60   z  -20..100  Board game café (9 tables)
---                       z -160..-20  Karaoke rooms, lounge pit 1
+--                       z -160..-20  lounge pit 1
 --   mid   x  -60.. 60   z   20..100  Snack bar
 --                       z  -60.. 10  Lounge pit 2
 --                       z -160..-70  Jumping puzzle up to the Sky Perch
@@ -96,16 +96,6 @@ local function light(parent: BasePart, color: Color3, range: number, brightness:
 	l.Range = range
 	l.Brightness = brightness
 	l.Shadows = false
-	l.Parent = parent
-end
-
-local function spotlight(parent: BasePart, color: Color3, angle: number, range: number)
-	local l = Instance.new("SpotLight")
-	l.Color = color
-	l.Angle = angle
-	l.Range = range
-	l.Brightness = 4
-	l.Face = Enum.NormalId.Bottom
 	l.Parent = parent
 end
 
@@ -641,7 +631,7 @@ local function buildLobby(venue: Instance)
 
 	-- Zone signs over each opening in the lobby wall
 	sign(lobby, CFrame.new(-125, 19, 100), Vector3.new(36, 5, 0.4), "Board Game Café", Color3.fromRGB(255, 220, 170))
-	sign(lobby, CFrame.new(0, 19, 100), Vector3.new(44, 5, 0.4), "Snack Bar · Lounge · Sky Climb", Color3.fromRGB(150, 230, 255))
+	sign(lobby, CFrame.new(0, 19, 100), Vector3.new(44, 5, 0.4), "Snack Bar · Lounge", Color3.fromRGB(150, 230, 255))
 	sign(lobby, CFrame.new(125, 19, 100), Vector3.new(36, 5, 0.4), "ARCADE", NEON_PINK, Enum.Font.Arcade)
 
 	-- Directory board near the spawn
@@ -649,14 +639,14 @@ local function buildLobby(venue: Instance)
 	surfaceText(
 		board,
 		Enum.NormalId.Front,
-		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n↑ Karaoke · Sky Climb (back)\n→ Arcade\n\nPrize Wheels: just to your left!",
+		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n→ Arcade\n\nPrize Wheels: just to your left!",
 		Color3.fromRGB(255, 236, 200),
 		Enum.Font.GothamBold
 	)
 	surfaceText(
 		board,
 		Enum.NormalId.Back,
-		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n↑ Karaoke · Sky Climb (back)\n→ Arcade\n\nPrize Wheels: just to your left!",
+		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n→ Arcade\n\nPrize Wheels: just to your left!",
 		Color3.fromRGB(255, 236, 200),
 		Enum.Font.GothamBold
 	)
@@ -849,117 +839,6 @@ local function loungePit(parent: Instance, rect: { number }, name: string, couch
 	couch(pit, CFrame.new(x1 - 3, floorY, cz) * CFrame.Angles(0, math.rad(90), 0), couchColor, 3)
 	cylinder(pit, "CoffeeTable", 1.6, 6, CFrame.new(cx, floorY + 0.8, cz), DARK_WOOD, Enum.Material.Wood)
 	pit.Parent = parent
-end
-
--- Karaoke rooms ----------------------------------------------------------------------
-
-local function karaokeRoom(parent: Instance, name: string, x0: number, z0: number, accent: Color3)
-	local room = newFolder(name)
-	local size = 40
-	local cx, cz = x0 + size / 2, z0 + size / 2
-	local h = 18
-	box(room, "Floor", Vector3.new(size, 0.1, size), CFrame.new(cx, 0.08, cz), Color3.fromRGB(30, 20, 40), Enum.Material.Fabric)
-	local wallColor = Color3.fromRGB(40, 30, 60)
-	-- Walls on all sides; the south wall has a doorway
-	box(room, "Wall", Vector3.new(size, h, 1), CFrame.new(cx, h / 2, z0), wallColor)
-	box(room, "Wall", Vector3.new(1, h, size), CFrame.new(x0, h / 2, cz), wallColor)
-	box(room, "Wall", Vector3.new(1, h, size), CFrame.new(x0 + size, h / 2, cz), wallColor)
-	box(room, "Wall", Vector3.new(14, h, 1), CFrame.new(x0 + 7, h / 2, z0 + size), wallColor)
-	box(room, "Wall", Vector3.new(14, h, 1), CFrame.new(x0 + size - 7, h / 2, z0 + size), wallColor)
-	box(room, "Lintel", Vector3.new(12, h - 10, 1), CFrame.new(cx, 10 + (h - 10) / 2, z0 + size), wallColor)
-	box(room, "Roof", Vector3.new(size, 1, size), CFrame.new(cx, h + 0.5, cz), wallColor)
-	sign(room, CFrame.new(cx, h - 3, z0 + size + 0.8), Vector3.new(16, 4, 0.4), "KARAOKE", accent, Enum.Font.FredokaOne)
-	-- Stage along the north wall
-	box(room, "Stage", Vector3.new(24, 1.6, 10), CFrame.new(cx, 0.8, z0 + 6), Color3.fromRGB(60, 40, 30), Enum.Material.WoodPlanks)
-	deco(room, "StageEdge", Vector3.new(24, 0.3, 0.3), CFrame.new(cx, 1.6, z0 + 11), accent, Enum.Material.Neon)
-	-- Mic stand
-	box(room, "MicStand", Vector3.new(0.3, 5, 0.3), CFrame.new(cx, 4.1, z0 + 8), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
-	cylinder(room, "MicBase", 0.3, 1.6, CFrame.new(cx, 1.75, z0 + 8), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
-	deco(
-		room,
-		"Mic",
-		Vector3.new(0.5, 0.9, 0.5),
-		CFrame.new(cx, 6.9, z0 + 8) * CFrame.Angles(math.rad(-20), 0, 0),
-		Color3.fromRGB(30, 30, 30),
-		Enum.Material.Metal
-	)
-	-- Speakers
-	for _, dx in { -10, 10 } do
-		box(room, "Speaker", Vector3.new(3, 6, 3), CFrame.new(cx + dx, 4.6, z0 + 3), Color3.fromRGB(20, 20, 24))
-		deco(room, "Cone", Vector3.new(0.2, 2, 2), CFrame.new(cx + dx, 5, z0 + 4.6) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(70, 70, 80)).Shape =
-			Enum.PartType.Cylinder
-	end
-	-- Spotlights on the stage and a disco ball
-	for _, dx in { -6, 0, 6 } do
-		local can = deco(room, "SpotCan", Vector3.new(1.2, 1.4, 1.2), CFrame.new(cx + dx, h - 1, z0 + 14), Color3.fromRGB(30, 30, 30), Enum.Material.Metal)
-		spotlight(can, if dx == 0 then Color3.fromRGB(255, 240, 220) else accent, 40, 26)
-	end
-	local disco = deco(room, "DiscoBall", Vector3.new(2.4, 2.4, 2.4), CFrame.new(cx, h - 3, cz + 4), Color3.fromRGB(220, 220, 230), Enum.Material.Foil)
-	disco.Shape = Enum.PartType.Ball
-	light(disco, accent, 24, 1.5)
-	-- Audience couches
-	couch(room, CFrame.new(cx, 0, z0 + 30) * CFrame.Angles(0, 0, 0), Color3.fromRGB(120, 60, 140), 4)
-	couch(room, CFrame.new(x0 + 4, 0, cz + 6) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(120, 60, 140), 2)
-	room.Parent = parent
-end
-
--- Jumping puzzle (Sky Climb) ------------------------------------------------------------
-
-local function buildSkyClimb(venue: Instance)
-	local climb = newFolder("SkyClimb")
-	local base = Vector3.new(0, 0, -120)
-	box(climb, "Floor", Vector3.new(80, 0.1, 80), CFrame.new(base + Vector3.new(0, 0.05, 0)), Color3.fromRGB(40, 60, 90), Enum.Material.Fabric)
-	-- Soft landing mat around the tower, so a fall lands you back at the start
-	cylinder(climb, "Mat", 0.4, 52, CFrame.new(base + Vector3.new(0, 0.2, 0)), Color3.fromRGB(60, 140, 220), Enum.Material.Fabric)
-	box(climb, "Pillar", Vector3.new(8, 36, 8), CFrame.new(base + Vector3.new(0, 18, 0)), Color3.fromRGB(70, 60, 100))
-	box(climb, "StartPad", Vector3.new(8, 0.6, 8), CFrame.new(base + Vector3.new(0, 0.5, 30)), NEON_GREEN, Enum.Material.Neon)
-	sign(climb, CFrame.new(base + Vector3.new(0, 7, 35)), Vector3.new(18, 4, 0.4), "SKY CLIMB: jump to the top!", NEON_GREEN)
-
-	-- Platforms spiral around the pillar, 2 studs higher each time
-	local colors = { NEON_PINK, NEON_CYAN, NEON_ORANGE, NEON_PURPLE, NEON_GREEN }
-	local steps = 17
-	for i = 1, steps do
-		local angle = math.rad(90 + i * 26)
-		local radius = if i % 3 == 0 then 15 else 13
-		local y = 1 + i * 2
-		local size = if i % 4 == 0 then 4 else 5
-		local p = box(
-			climb,
-			"Platform",
-			Vector3.new(size, 1, size),
-			CFrame.new(base + Vector3.new(math.cos(angle) * radius, y, math.sin(angle) * radius)),
-			colors[(i - 1) % #colors + 1],
-			Enum.Material.Neon
-		)
-		p:SetAttribute("Step", i)
-	end
-	-- The Sky Perch on top of the pillar
-	local top = 36
-	box(climb, "Perch", Vector3.new(16, 1, 16), CFrame.new(base + Vector3.new(0, top + 0.5, 0)), Color3.fromRGB(240, 210, 90), Enum.Material.Metal)
-	for _, side in { { 0, -8, 16, 0.4 }, { 0, 8, 16, 0.4 }, { -8, 0, 0.4, 16 }, { 8, 0, 0.4, 16 } } do
-		deco(
-			climb,
-			"Rail",
-			Vector3.new(side[3], 0.3, side[4]),
-			CFrame.new(base + Vector3.new(side[1], top + 3, side[2])),
-			Color3.fromRGB(255, 255, 255),
-			Enum.Material.Neon
-		)
-	end
-	local trophyBase = box(climb, "TrophyBase", Vector3.new(2, 1, 2), CFrame.new(base + Vector3.new(0, top + 1.5, -4)), Color3.fromRGB(60, 40, 30))
-	deco(climb, "Trophy", Vector3.new(2, 3, 2), trophyBase.CFrame * CFrame.new(0, 2, 0), Color3.fromRGB(255, 200, 60), Enum.Material.Foil).Shape =
-		Enum.PartType.Cylinder
-	sign(climb, CFrame.new(base + Vector3.new(0, top + 6, -7.6)), Vector3.new(12, 2.4, 0.4), "SKY PERCH", Color3.fromRGB(255, 220, 120))
-	-- Seats on the perch facing out over the venue (south)
-	for _, dx in { -4, 0, 4 } do
-		plainSeat(
-			climb,
-			CFrame.new(base + Vector3.new(dx, top + 1.2, 5)) * CFrame.Angles(0, math.pi, 0),
-			Vector3.new(2.6, 0.4, 2.6),
-			Color3.fromRGB(200, 60, 120)
-		)
-	end
-	climb.Parent = venue
 end
 
 -- Arcade floor ---------------------------------------------------------------------
@@ -1684,15 +1563,13 @@ local function buildArcade(venue: Instance)
 	arcade.Parent = venue
 end
 
--- Back of the west wing: karaoke and lounge pit 1 ------------------------------------------
+-- Back of the west wing: lounge pit 1 ------------------------------------------
 
 local function buildBackWest(venue: Instance)
-	local back = newFolder("KaraokeAndLounge")
+	local back = newFolder("LoungeAndBooth")
 	floorWithHoles(back, "Floor", -200, -60, -160, -20, { PIT1 }, Color3.fromRGB(56, 44, 70), Enum.Material.Fabric, 0.1)
-	karaokeRoom(back, "KaraokeRoom1", -198, -158, NEON_PINK)
-	karaokeRoom(back, "KaraokeRoom2", -150, -158, NEON_CYAN)
 	loungePit(back, PIT1, "LoungePit1", Color3.fromRGB(70, 110, 160), "Board Game Hangout TV\nNow showing: Highlights!")
-	sign(back, CFrame.new(-130, 24, -40) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(30, 5, 0.4), "Karaoke & Lounge", NEON_PINK)
+	sign(back, CFrame.new(-130, 24, -40) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(30, 5, 0.4), "Lounge", NEON_PINK)
 	for _, p in { Vector3.new(-90, 0, -30), Vector3.new(-80, 0, -110) } do
 		plant(back, p, 1.3)
 	end
@@ -1769,7 +1646,7 @@ function Venue.build(): Folder
 	venue:SetAttribute("LayoutVersion", VenueLayout.get(Config.Venue.Layout).version)
 	venue.Parent = workspace
 	-- Each zone is built detached, then parented, to keep each insert small.
-	for _, build in { buildShell, buildLobby, buildCafe, buildSnackBar, buildMiddleLounge, buildBackWest, buildSkyClimb, buildArcade } do
+	for _, build in { buildShell, buildLobby, buildCafe, buildSnackBar, buildMiddleLounge, buildBackWest, buildArcade } do
 		build(venue)
 		task.wait()
 	end

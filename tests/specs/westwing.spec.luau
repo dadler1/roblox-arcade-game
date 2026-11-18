@@ -1,5 +1,5 @@
--- VR7, the Show Lounge, the Jam Rooms, the Sky Climb atrium and the Back Hall (and the last blockout landmarks): the placement plan
--- (Shared/WestWingPlan) stays inside the west wing's budgets (850 of its 1,400 parts and 9 of its 18 lights; the food court and the cafe hold
+-- VR7, the Sky Climb atrium and the Back Hall (and the last blockout landmarks; the Show Lounge and the Jam Rooms went in R-0026): the placement plan
+-- (Shared/WestWingPlan) stays inside the west wing's budgets (what is left of the 850 parts and 9 lights; the food court and the cafe hold
 -- the rest), uses at most 3 more SurfaceGuis, keeps every freestanding piece on clear floor inside its room, leaves every door and corridor
 -- open, is made only of palette tokens, lights its neon only in thin lines, and replaces every blockout landmark; the dresser
 -- (server/WestWingDress) builds exactly the planned parts from a template lookup. Fake templates stand in for the generated meshes (they live
@@ -31,7 +31,7 @@ return function(t)
 		t.check(("%s has %d lights (budget %d)"):format(zone, Plan.lightCount(plan, zone), b.lights), Plan.lightCount(plan, zone) <= b.lights)
 	end
 	t.check(
-		("the four rooms have %d parts and %d lights (their share of the west wing: %d and %d)"):format(
+		("the two rooms have %d parts and %d lights (their share of the west wing: %d and %d)"):format(
 			Plan.partCount(plan),
 			Plan.lightCount(plan),
 			Plan.WingBudget.parts,
@@ -86,16 +86,13 @@ return function(t)
 	local function inZone(zone: string, x: number, z: number): boolean
 		return B.contains(polys[zone], x, z) or VenueLayout.distanceToBoundary(polys[zone], x, z) <= 1.5
 	end
-	local RETIRED_ZONES = { ShowLounge = true, JamRooms = true }
 	local bigCeiling = { Raceway = 24, SportsCourt = 36, RetroCorner = 30, PartyRoom = 30, Backstage = 20 } -- the retro and party signs hang from the loop soffit (30)
 	for _, p in plan.parts do
 		local lowest = p.y - (if p.shape == "ball" then p.sx else p.sy) / 2
 		t.check(p.name .. " is above the floor", lowest >= -0.01 or p.shape == "cylz" or p.roll ~= 0 or p.pitch ~= 0 or p.sz > p.sy)
 		local ceiling = bigCeiling[p.zone] or ceilingOf[p.zone]
 		t.check(p.name .. " is below its room's ceiling", p.y + p.sy / 2 <= ceiling + 0.2 or p.shape == "cylz" or p.sz > p.sy or p.roll ~= 0)
-		-- The lounge and Jam kit is retired (R-0026: the Show Lounge shrank to its sealed west part, the Jam Rooms lost their gate); the dead code
-		-- is deleted in remove-west-wing-annex W4, so until then its parts are not checked against the shrunken rooms.
-		if Plan.Budgets[p.zone] and not RETIRED_ZONES[p.zone] then
+		if Plan.Budgets[p.zone] then
 			t.check(p.name .. " is inside its room", inZone(p.zone, p.x, p.z))
 		end
 	end
@@ -113,9 +110,7 @@ return function(t)
 	for _, f in plan.footprints do
 		if f.kind == "solid" or f.kind == "low" then
 			table.insert(standing, f)
-			if not RETIRED_ZONES[f.zone] then
-				t.check(("%s stands inside %s (clear of its walls)"):format(f.id, f.zone), inside(f.zone, f.poly, 0.3))
-			end
+			t.check(("%s stands inside %s (clear of its walls)"):format(f.id, f.zone), inside(f.zone, f.poly, 0.3))
 		end
 	end
 	for i = 1, #standing do
@@ -152,29 +147,6 @@ return function(t)
 	t.equal("three balloon clusters at the Party Room's arch", perTemplate.BalloonCluster, 3)
 	t.equal("two beanbags by the Retro Corner's CRT cluster", perTemplate.Beanbag, 2)
 	t.equal("four shelving units and six crate stacks in the Back Hall", perTemplate.ShelvingUnit * 10 + perTemplate.CrateStack, 46)
-	t.equal("three drum kits, one in each Jam Room", perTemplate.DrumKit, 3)
-	t.equal("one DJ booth, a hero", perTemplate.DJBooth, 1)
-
-	-- the stage: the DJ booth, the speakers and the amps stand on the deck (top 4), the PA stacks on the floor beside the arch
-	local S = Plan.Stage
-	for _, m in plan.meshes do
-		if string.sub(m.id, 1, 5) == "Stage" or m.id == "DJBooth" then
-			t.check(
-				m.id .. " stands on the stage deck's top",
-				m.y == Plan.StageTop and m.x - m.w / 2 >= S.x0 and m.x + m.w / 2 <= S.x1 and m.z >= S.z0 and m.z <= S.z1
-			)
-		end
-	end
-	local boothFacing = 0
-	for _, m in plan.meshes do
-		if m.id == "DJBooth" then
-			boothFacing = m.yaw
-		end
-	end
-	t.equal("the DJ booth faces the room (east)", boothFacing, 90)
-	-- the ramp, the terrace and the dance floor are where the blockout and the plan agree
-	t.check("the ramp's end meets the stage's front edge", Plan.Ramp.x0 == Plan.Stage.x1)
-
 	-- Doors: the storeroom has one now, the others are the layout's own -----------------------------------------------------------------------------
 	local backWall
 	for _, w in layout.walls do
@@ -245,31 +217,10 @@ return function(t)
 		neonArea / (neonArea + surfaceArea) < 0.1
 	)
 
-	-- Words and signs ---------------------------------------------------------------------------------------------------------------------------
-	local words = { ["SHOW LOUNGE"] = true, ["JAM ROOMS"] = true, ["SKY CLIMB"] = true }
-	local forbidden = { "claw", "soon", "jackpot", "coming", "reserve", "private", "mcdonald", "disney", "lego" }
-	t.equal("three SurfaceGui plates", #plan.texts, 3)
-	for _, tx in plan.texts do
-		t.check(("the text %q is one of the three"):format(tx.text), words[tx.text] == true)
-		for _, word in forbidden do
-			t.check(("the text %q has no %q"):format(tx.text, word), not string.find(string.lower(tx.text), word, 1, true))
-		end
-		local board = SignStyle.Boards[tx.board]
-		t.check(("the text %q names a board look the style knows"):format(tx.text), board ~= nil)
-		t.equal(("the text %q is neon (no zone is cream)"):format(tx.text), SignStyle.themeFor(board.zone), "neon")
-		t.equal(("the text %q's plate is the neon navy"):format(tx.text), board.area, SignStyle.NeonBase)
-		local host = byName[tx.part]
-		local w, h = SignStyle.fit(host.sx - 2 * board.frame, host.sy - 2 * board.frame, 0.02)
-		local tw, th = SignStyle.textArea(w, h, board.fill)
-		local _, line = SignStyle.fitText(tx.text, tw, th, SignStyle.fontFor("neon"))
-		t.check(("the text %q reads at 30 studs (%.1f px capitals)"):format(tx.text, SignStyle.capitalPixels(line, 30)), SignStyle.capitalPixels(line, 30) >= 8)
-		local mix = SignStyle.colors(SignStyle.Accents[board.accent], board.area, "neon", board.tint)
-		t.check(("the text %q passes contrast 4.5"):format(tx.text), SignStyle.contrast(mix.letter, mix.plateTop) >= SignStyle.MinContrast)
-		-- the plate sits in its zone's room (the plate's board zone is the room it stands in)
-		t.check(("the text %q's board belongs to a zone of this plan"):format(tx.text), Plan.Budgets[board.zone] ~= nil)
-	end
-	-- tube lettering: every glyph of every word is in the font, and a word is a few dozen strokes at most
-	for _, word in { "JAM 1", "JAM 2", "JAM 3", "STORE" } do
+	-- Words and signs: the lounge, Jam and Sky plates went with their rooms (R-0026; the doorways' plates are DoorwayPlan's) ------------------------
+	t.equal("no SurfaceGui plates", #plan.texts, 0)
+	-- tube lettering: every glyph of the word is in the font, and a word is a few dozen strokes at most
+	for _, word in { "STORE" } do
 		local ok = true
 		for i = 1, #word do
 			local ch = string.sub(word, i, i)
@@ -278,16 +229,6 @@ return function(t)
 		t.check(("the tube word %q only uses glyphs of the font"):format(word), ok)
 		t.check(("the tube word %q is %d strokes (at most 20)"):format(word, Plan.wordStrokes(word)), Plan.wordStrokes(word) <= 20)
 	end
-	local jamSigns = 0
-	for _, p in plan.parts do
-		if string.sub(p.name, 1, 7) == "JamSign" then
-			jamSigns += 1
-		end
-	end
-	t.check(
-		("the three JAM signs are %d tube strokes"):format(jamSigns),
-		jamSigns == Plan.wordStrokes("JAM 1") + Plan.wordStrokes("JAM 2") + Plan.wordStrokes("JAM 3")
-	)
 	-- the stencil is the dim, flat one: Violet on Neon, no icon
 	local stencils = 0
 	for _, p in plan.parts do
@@ -322,14 +263,14 @@ return function(t)
 			mine or others[lm.name] ~= nil
 		)
 	end
-	t.equal("the layout has 21 landmark boxes in all (the Proscenium and the GuitarSign went with the rooms, R-0026)", seenLandmarks, 21)
+	t.equal("the layout has 21 landmark boxes in all", seenLandmarks, 21)
 	local mineCount = 0
 	for _, names in Dress.Takeover do
 		for _ in names do
 			mineCount += 1
 		end
 	end
-	t.equal("this dressing replaces 12 of them (the five of the west wing, the other seven are listed)", mineCount, 12)
+	t.equal("this dressing replaces 10 of them (the others are listed above)", mineCount, 10)
 
 	-- The dresser, with fake templates in place of the generated meshes ---------------------------------------------------------------------------------
 	local OFFSET = Config.Venue.StagedOffsetX
@@ -404,10 +345,6 @@ return function(t)
 	for zone, names in Dress.Takeover do
 		for name, keeps in names do
 			local b = box(zone, name)
-			-- the retired lounge and Jam landmarks (R-0026) have no blockout box; their Takeover entries go in W4
-			if b == nil and RETIRED_ZONES[zone] then
-				continue
-			end
 			t.check(
 				("the blockout's %s box goes invisible%s"):format(name, if keeps then " and keeps its collision" else " and stops colliding"),
 				b ~= nil and b.Transparency == 1 and (b.CanCollide == keeps)

@@ -77,8 +77,9 @@ return function(t)
 			end
 		end
 	end
-	t.equal("the west wing stamps its couches", couches, 19)
-	t.check("the west wing stamps poufs", poufs >= 10)
+	-- The Show Lounge and Jam Rooms were the only places that stamped couches and poufs; they went in R-0026, so any left would still need seats.
+	t.equal("the west wing stamps no couches now", couches, 0)
+	t.equal("and no poufs", poufs, 0)
 	t.equal("every couch and pouf has the tall-avatar height", mismatched, 0)
 	local clash = nil
 	for i = 1, #all do

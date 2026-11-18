@@ -25,20 +25,14 @@ local SeatPlan = require(script.Parent:FindFirstChild("SeatPlan") or game.Replic
 
 local WestWingPlan = {}
 
-WestWingPlan.Zones = { "ShowLounge", "JamRooms", "SkyClimb", "BackHall" }
+WestWingPlan.Zones = { "SkyClimb", "BackHall" }
 WestWingPlan.LandmarkZones = { "Raceway", "SportsCourt", "VideoAlley", "RetroCorner", "PartyRoom", "Backstage" }
 -- The west wing's allowance is 1,400 parts and 18 lights (docs/arcade-redesign.md VR7); the food court and the cafe hold 250 + 300
 -- parts and 4 + 5 lights of it (LobbyPlan.Budgets), so these four rooms share 850 parts and 9 lights.
 WestWingPlan.Budgets = {
-	ShowLounge = { parts = 380, lights = 4 },
-	JamRooms = { parts = 200, lights = 2 },
 	SkyClimb = { parts = 210, lights = 2 },
 	BackHall = { parts = 60, lights = 1 },
 }
--- The dance floor's slab (layout coordinates) and the stage deck's top, read by DancePlan so the dancers stand on the floor the plan builds.
-WestWingPlan.DanceFloor = { x0 = -192, x1 = -140, z0 = -58, z1 = 2 }
-WestWingPlan.StageTop = 4 -- the deck's top (the DJ stands on it)
-WestWingPlan.DJBoothAt = { x = -231.2, z = -28 } -- the booth mesh's stamp point; it faces +x, into the room
 WestWingPlan.WingBudget = { parts = 850, lights = 9 }
 WestWingPlan.LandmarkBudget = { parts = 90, lights = 0 }
 WestWingPlan.GuiBudget = 3 -- SurfaceGuis (the venue was at 87 of 90)
@@ -46,13 +40,6 @@ WestWingPlan.GuiBudget = 3 -- SurfaceGuis (the venue was at 87 of 90)
 -- Native size of each template (W x H x D as generated, measured in Studio) and the BaseParts a stamp makes. A mesh is scaled
 -- uniformly to its `height`, so its footprint is the native width and depth times height / native height.
 WestWingPlan.Kit = {
-	DJBooth = { w = 7.35, h = 4.50, d = 3.46, parts = 1 },
-	SpeakerStack = { w = 1.86, h = 3.00, d = 2.00, parts = 1 },
-	Amp = { w = 1.86, h = 2.20, d = 1.27, parts = 1 },
-	Keytar = { w = 0.30, h = 0.27, d = 1.00, parts = 1 },
-	DrumKit = { w = 5.64, h = 4.00, d = 3.28, parts = 1 },
-	LoungeCouch = { w = 5.21, h = 2.40, d = 2.43, parts = 1 },
-	LoungePouf = { w = 1.88, h = 1.40, d = 1.88, parts = 1 },
 	Beanbag = { w = 1.63, h = 2.00, d = 1.64, parts = 1 },
 	CRTCluster = { w = 5.56, h = 6.00, d = 5.55, parts = 1 },
 	BalloonCluster = { w = 3.00, h = 5.31, d = 2.98, parts = 1 },
@@ -64,12 +51,6 @@ WestWingPlan.Kit = {
 }
 -- Which stamps collide (the whole template is one MeshPart: a Box collider keeps the player out of it); decor stays inert.
 WestWingPlan.Collide = {
-	DJBooth = true,
-	SpeakerStack = true,
-	Amp = true,
-	DrumKit = true,
-	LoungeCouch = true,
-	LoungePouf = true,
 	CrateStack = true,
 	ShelvingUnit = true,
 	BallRack = true,
@@ -78,10 +59,7 @@ WestWingPlan.Collide = {
 
 -- Geometry the plan and its specs share ------------------------------------------------------------------------------------
 
-WestWingPlan.Ceiling = { ShowLounge = 34, JamRooms = 16, SkyClimb = 72, BackHall = 12 }
-WestWingPlan.StageTop = 4
-WestWingPlan.Stage = { x0 = -240, x1 = -210, z0 = -50, z1 = -6 } -- the blockout's deck (VenueBlockout.extras)
-WestWingPlan.Ramp = { x0 = -210, x1 = -194, z0 = -32, z1 = -24 } -- the blockout's ramp up to it
+WestWingPlan.Ceiling = { SkyClimb = 72, BackHall = 12 }
 WestWingPlan.Doors = {
 	LoungeFromFood = { x = -96, z = 6, width = 24 },
 	LoungeToJam = { x = -170, z = -90, width = 12 },
@@ -104,7 +82,7 @@ WestWingPlan.Lanes = {
 
 -- Helpers ----------------------------------------------------------------------------------------------------------------------
 
-local curZone, curGroup = "ShowLounge", "Stage"
+local curZone, curGroup = "SkyClimb", "Tower"
 local function at(zone: string, group: string)
 	curZone, curGroup = zone, group
 end
@@ -172,26 +150,6 @@ end
 
 local function light(plan: any, id: string, host: string, color: string, brightness: number, range: number)
 	table.insert(plan.lights, { id = id, host = host, color = color, brightness = brightness, range = range, zone = curZone })
-end
-
--- A navy board with a neon tube frame and a plate that carries text (a SurfaceGui). Faces `yaw`; `x, z` is its centre, `y` its
--- middle; W wide and H tall. Returns the board's name.
-local function plateBoard(plan: any, id: string, x: number, y: number, z: number, yaw: number, W: number, H: number, tube: string, board: string, text: string)
-	local o = frame(x, z, yaw)
-	local bx, bz = o(0, 0)
-	part(plan, id .. "_Board", "navy", bx, y, bz, W, H, 0.8, { yaw = yaw })
-	for _, v in { H / 2 + 0.1, -(H / 2 + 0.1) } do
-		local tx, tz = o(0, 0.45)
-		part(plan, id .. (if v > 0 then "_TubeTop" else "_TubeBottom"), tube, tx, y + v, tz, W + 0.5, 0.28, 0.28, { yaw = yaw })
-	end
-	for side, u in { -(W / 2 + 0.1), W / 2 + 0.1 } do
-		local tx, tz = o(u, 0.45)
-		part(plan, id .. "_TubeSide" .. side, tube, tx, y, tz, 0.28, H + 0.5, 0.28, { yaw = yaw })
-	end
-	local px, pz = o(0, 0.45)
-	part(plan, id .. "_Plate", "navy", px, y, pz, W - 1.0, H - 1.0, 0.25, { yaw = yaw })
-	table.insert(plan.texts, { part = id .. "_Plate", face = "Back", text = text, board = board, zone = curZone })
-	return id .. "_Plate"
 end
 
 -- Tube lettering: a stroke font of thin Neon parts, so a word needs no SurfaceGui. A glyph lives in a 2 x 4 box (x across, y up).
@@ -350,319 +308,6 @@ local function inflate(poly: any, d: number): any
 		table.insert(out, { v[1] + dx / len * d, v[2] + dz / len * d })
 	end
 	return out
-end
-
--- The Show Lounge ----------------------------------------------------------------------------------------------------------------
-
-local function addLounge(plan: any)
-	local TOP = WestWingPlan.StageTop
-	-- The stage: velvet drapes on the west wall, a fan of neon rays behind the DJ booth, a lit lip, the booth, the speakers, amps and a keytar.
-	at("ShowLounge", "Stage")
-	for i = 0, 6 do
-		part(plan, "Drape" .. (i + 1), if i % 2 == 0 then "velvetPlum" else "velvetViolet", -238.3, TOP + 13, -46.9 + i * 6.3, 0.9, 26, 6.0)
-	end
-	do -- the rays: nine thin Neon bars fanning up from behind the booth, on the drapes
-		local o = frame(-237.5, -28, 90)
-		for i = 0, 8 do
-			local a = math.rad(-80 + i * 20) -- from straight up
-			local r1, r2 = 4.5, 13
-			local cu, cv = (math.sin(a) * (r1 + r2) / 2), 10.5 + math.cos(a) * (r1 + r2) / 2
-			local px, pz = o(cu, 0)
-			part(plan, "Ray" .. (i + 1), if i % 2 == 0 then "neonMagenta" else "neonPurple", px, cv, pz, 0.34, r2 - r1, 0.3, { yaw = 90, roll = -math.deg(a) })
-		end
-	end
-	part(plan, "StageLip", "neonPurple", -209.85, TOP + 0.05, -28, 0.3, 0.25, 44)
-	part(plan, "StageEdgeN", "neonPurple", -225, TOP + 0.05, -49.85, 30, 0.25, 0.3)
-	part(plan, "StageEdgeS", "neonPurple", -225, TOP + 0.05, -6.15, 30, 0.25, 0.3)
-	-- an equaliser on the booth's front: nine neon bars of different heights (the mesh's own front is a plain panel)
-	for i = 0, 8 do
-		local h = ({ 1.2, 2.0, 1.5, 2.6, 1.8, 2.4, 1.4, 2.1, 1.1 })[i + 1]
-		part(
-			plan,
-			"DJEqualiser" .. (i + 1),
-			({ "neonMagenta", "neonPink", "neonPurple" })[i % 3 + 1],
-			-228.5,
-			TOP + 0.75 + h / 2,
-			-28 + (i - 4) * 1.0,
-			0.22,
-			h,
-			0.55
-		)
-	end
-	part(plan, "DJUnderglow", "neonMagenta", -228.0, TOP + 0.1, -28, 0.3, 0.2, 11.2)
-	light(plan, "LoungeDJLight", "DJUnderglow", "magenta", 2.2, 34)
-	mesh(plan, "DJBooth", "DJBooth", -231.2, TOP, -28, 90, 6.6, { stage = true })
-	-- speakers: two flank the booth, two at the stage's front corners, two taller PA stacks on the floor beside the proscenium
-	mesh(plan, "StageSpeakerA", "SpeakerStack", -234.2, TOP, -43, 90, 6.4, { tint = "Chain" })
-	mesh(plan, "StageSpeakerB", "SpeakerStack", -234.2, TOP, -13, 90, 6.4, { tint = "Chain" })
-	mesh(plan, "StageSpeakerC", "SpeakerStack", -213.6, TOP, -46.5, 90, 6.4, { tint = "Chain" })
-	mesh(plan, "StageSpeakerD", "SpeakerStack", -213.6, TOP, -9.5, 90, 6.4, { tint = "Chain" })
-	mesh(plan, "PAStackA", "SpeakerStack", -205.5, 0, -57.5, 90, 8.2, { tint = "Chain" })
-	mesh(plan, "PAStackB", "SpeakerStack", -205.5, 0, 1.5, 90, 8.2, { tint = "Chain" })
-	mesh(plan, "StageAmpA", "Amp", -227, TOP, -41, 90, 2.8)
-	mesh(plan, "StageAmpB", "Amp", -227, TOP, -15, 90, 2.8)
-	do -- a keytar on a stand at the front of the stage
-		part(plan, "KeytarStandPole", "chain", -219, TOP + 1.6, -39, 0.3, 3.2, 0.3)
-		part(plan, "KeytarStandFoot", "chain", -219, TOP + 0.1, -39, 1.8, 0.2, 1.8)
-		mesh(plan, "KeytarOnStand", "Keytar", -219, TOP + 3.2, -39, 0, 0.8, { noFoot = true })
-	end
-	-- a lighting beam over the stage front with four spot cans
-	part(plan, "SpotBeam", "body", -215.5, 33.0, -28, 1, 1, 44)
-	for i = 1, 4 do
-		local z = -28 + (i - 2.5) * 11
-		part(plan, "SpotCan" .. i, "body", -215.5, 31.6, z, 1.7, 2, 1.7, { shape = "cyl" })
-		part(plan, "SpotLens" .. i, "neonPearl", -215.5, 30.55, z, 1.3, 0.12, 1.3, { shape = "cyl" })
-	end
-	light(plan, "LoungeSpotLight", "SpotLens2", "purple", 1.8, 40)
-
-	-- The proscenium: two pillars, a header with the room's name (a plate), a neon tube frame and a row of marquee bulbs.
-	at("ShowLounge", "Arch")
-	for side, z in { -55, -1 } do
-		part(plan, "ArchPlinth" .. side, "trim", -211, 0.6, z, 4.4, 1.2, 4.4)
-		part(plan, "ArchPillar" .. side, "trim", -211, 13.2, z, 3.2, 24, 3.2, { variant = "BrushedMetal" })
-		part(plan, "ArchCapital" .. side, "trim", -211, 26.9, z, 4.2, 1.4, 4.2)
-		part(plan, "ArchTube" .. side, "neonPurple", -209.3, 13.2, z, 0.28, 24, 0.28)
-	end
-	part(plan, "ArchHeader", "body", -211, 29.9, -28, 3.0, 4.6, 60)
-	part(plan, "ArchTubeLow", "neonMagenta", -209.4, 27.55, -28, 0.28, 0.28, 58)
-	part(plan, "ArchTubeHigh", "neonMagenta", -209.4, 32.25, -28, 0.28, 0.28, 58)
-	part(plan, "ArchPlateHost", "navy", -209.45, 29.9, -28, 36, 4.0, 0.1, { yaw = 90 })
-	table.insert(plan.texts, { part = "ArchPlateHost", face = "Back", text = "SHOW LOUNGE", board = "lounge", zone = "ShowLounge" })
-	for i = 0, 9 do
-		part(
-			plan,
-			"ArchBulb" .. (i + 1),
-			if i % 2 == 0 then "neonPeach" else "neonPink",
-			-210.4,
-			32.95,
-			-28 + (i - 4.5) * 5.6,
-			0.9,
-			0.9,
-			0.9,
-			{ shape = "ball" }
-		)
-	end
-
-	-- The dance floor: a slab with a 4 x 4 grid of pads, lit edges and a mirror ball.
-	at("ShowLounge", "DanceFloor")
-	local fx0, fx1, fz0, fz1 = WestWingPlan.DanceFloor.x0, WestWingPlan.DanceFloor.x1, WestWingPlan.DanceFloor.z0, WestWingPlan.DanceFloor.z1
-	part(plan, "DanceSlab", "stageBlack", (fx0 + fx1) / 2, 0.08, (fz0 + fz1) / 2, fx1 - fx0, 0.1, fz1 - fz0, { reflect = 0.03 })
-	local gap = 1.2
-	local pw, pd = (fx1 - fx0 - 5 * gap) / 4, (fz1 - fz0 - 5 * gap) / 4
-	for cx = 0, 3 do
-		for cz = 0, 3 do
-			part(
-				plan,
-				("DancePad_%d_%d"):format(cx + 1, cz + 1),
-				if (cx + cz) % 2 == 0 then "padA" else "padB",
-				fx0 + gap + pw / 2 + cx * (pw + gap),
-				0.17,
-				fz0 + gap + pd / 2 + cz * (pd + gap),
-				pw,
-				0.1,
-				pd,
-				{ reflect = 0.05 }
-			)
-		end
-	end
-	part(plan, "DanceEdgeW", "neonMagenta", fx0, 0.2, (fz0 + fz1) / 2, 0.3, 0.12, fz1 - fz0)
-	part(plan, "DanceEdgeE", "neonMagenta", fx1, 0.2, (fz0 + fz1) / 2, 0.3, 0.12, fz1 - fz0)
-	part(plan, "DanceEdgeN", "neonPurple", (fx0 + fx1) / 2, 0.2, fz0, fx1 - fx0, 0.12, 0.3)
-	part(plan, "DanceEdgeS", "neonPurple", (fx0 + fx1) / 2, 0.2, fz1, fx1 - fx0, 0.12, 0.3)
-	part(plan, "DiscoCable", "chain", -166, 30.2, -28, 0.15, 7.6, 0.15)
-	part(plan, "DiscoBall", "disco", -166, 24.4, -28, 5, 5, 5, { shape = "ball" })
-	part(plan, "DiscoCap", "chain", -166, 27.1, -28, 1.2, 0.5, 1.2, { shape = "cyl" })
-	light(plan, "LoungeDiscoLight", "DiscoBall", "pink", 2.0, 44)
-
-	-- The couch terrace: a raised deck (+4) beside the stage-facing floor, three steps, couches along the east wall facing the stage.
-	at("ShowLounge", "Terrace")
-	local tx0, tx1, tz0, tz1 = -80, -41.4, -46, -4
-	part(plan, "TerraceDeck", "violet", (tx0 + tx1) / 2, TOP / 2, (tz0 + tz1) / 2, tx1 - tx0, TOP, tz1 - tz0, { collide = true })
-	footprint(plan, "TerraceDeck", "deck", "ShowLounge", (tx0 + tx1) / 2, (tz0 + tz1) / 2, tx1 - tx0, tz1 - tz0, 0)
-	for k = 1, 3 do
-		part(plan, "TerraceStep" .. k, "trim", tx0 - 2 * (4 - k) - 1, k / 2, -25, 2, k, 14, { collide = true })
-	end
-	part(plan, "TerraceEdgeW", "neonMagenta", tx0 + 0.15, TOP + 0.05, (tz0 + tz1) / 2, 0.3, 0.2, tz1 - tz0)
-	part(plan, "TerraceEdgeN", "neonMagenta", (tx0 + tx1) / 2, TOP + 0.05, tz0 + 0.15, tx1 - tx0, 0.2, 0.3)
-	local cz0 = { -39, -30, -21, -12 }
-	for i, z in cz0 do
-		mesh(plan, "TerraceCouch" .. i, "LoungeCouch", -44.2, TOP, z, -90, 3.0, if i % 2 == 0 then { tint = "Violet" } else nil)
-	end
-	for i, z in { -34.5, -16.5 } do
-		part(plan, "TerraceTableTop" .. i, "velvetTrim", -51.5, TOP + 1.3, z, 3.6, 0.35, 3.6)
-		part(plan, "TerraceTableBase" .. i, "chain", -51.5, TOP + 0.65, z, 0.8, 1.3, 0.8, { shape = "cyl" })
-		footprint(plan, "TerraceTable" .. i, "low", "ShowLounge", -51.5, z, 3.6, 3.6, 0)
-	end
-	for i, p in { { -58, -40 }, { -66, -16.5 } } do
-		mesh(plan, "TerracePouf" .. i, "LoungePouf", p[1], TOP, p[2], i * 53 % 360, 1.7, { tint = if i % 2 == 0 then "Magenta" else nil })
-	end
-	part(plan, "TerraceLampPole", "chain", -74, TOP + 2.2, -8, 0.25, 4.4, 0.25)
-	part(plan, "TerraceLampGlow", "neonPink", -74, TOP + 4.6, -8, 1.1, 1.1, 1.1, { shape = "ball" })
-	light(plan, "LoungeTerraceLight", "TerraceLampGlow", "pink", 1.4, 28)
-
-	-- The lounge seating: couches along the north wall (between the doors) and a conversation set in the south-west bay.
-	at("ShowLounge", "Seating")
-	for i, x in { -152, -143, -134, -125 } do
-		mesh(plan, "VIPCouchE" .. i, "LoungeCouch", x, 0, -87.3, 0, 3.0, if i % 3 == 0 then { tint = "Violet" } else nil)
-	end
-	for i, x in { -232, -223, -214, -205 } do
-		mesh(plan, "VIPCouchW" .. i, "LoungeCouch", x, 0, -87.3, 0, 3.0, if i % 2 == 0 then { tint = "Violet" } else nil)
-	end
-	for i, p in { { -143, -80 }, { -208, -80 } } do
-		mesh(plan, "VIPPouf" .. i, "LoungePouf", p[1], 0, p[2], i * 41 % 360, 1.7, { tint = if i % 2 == 1 then "Magenta" else nil })
-	end
-	mesh(plan, "BayCouchA", "LoungeCouch", -210, 0, 12, 0, 3.0)
-	mesh(plan, "BayCouchB", "LoungeCouch", -210, 0, 28, 180, 3.0, { tint = "Violet" })
-	part(plan, "BayTableTop", "velvetTrim", -210, 1.3, 20, 4.4, 0.35, 3.0)
-	part(plan, "BayTableBase", "chain", -210, 0.65, 20, 0.9, 1.3, 0.9, { shape = "cyl" })
-	footprint(plan, "BayTable", "low", "ShowLounge", -210, 20, 4.4, 3.0, 0)
-	mesh(plan, "BayPoufA", "LoungePouf", -218, 0, 20, 20, 1.7)
-	mesh(plan, "BayPoufB", "LoungePouf", -202, 0, 20, 70, 1.7, { tint = "Magenta" })
-
-	-- The daylight rooms' walls (the cafe's and the food court's, pale plaster) face this room too: a dark veneer on the lounge side keeps the room
-	-- one dim purple look (docs/venue-aesthetic-map.md section 5, rule 3: a step, not a cut).
-	at("ShowLounge", "Walls")
-	local function veneer(name: string, x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, y0: number, y1: number)
-		local dx, dz = x1 - x0, z1 - z0
-		local len = math.sqrt(dx * dx + dz * dz)
-		part(
-			plan,
-			name,
-			"wallDark",
-			(x0 + x1) / 2 + nx * 1.2,
-			(y0 + y1) / 2,
-			(z0 + z1) / 2 + nz * 1.2,
-			len,
-			y1 - y0,
-			0.4,
-			{ yaw = math.deg(math.atan2(-dz, dx)), collide = false }
-		)
-	end
-	veneer("Wall_LoungeVeneerCafe", -240, 34, -156, 34, 0, -1, 0, 34)
-	veneer("Wall_LoungeVeneerDiagW", -156, 34, -128, 6, -0.7071, -0.7071, 0, 30)
-	veneer("Wall_LoungeVeneerFoodW", -128, 6, -108, 6, 0, -1, 0, 30)
-	veneer("Wall_LoungeVeneerFoodLintel", -108, 6, -84, 6, 0, -1, 14, 30)
-	veneer("Wall_LoungeVeneerFoodE", -84, 6, -64, 6, 0, -1, 0, 30)
-	veneer("Wall_LoungeVeneerDiagE", -64, 6, -40, 30, 0.7071, -0.7071, 0, 30)
-
-	-- Wayfinding blades on the lounge side of the two doors in the north wall (plates): the Jam Rooms and the Sky Climb.
-	at("ShowLounge", "Wayfinding")
-	plateBoard(plan, "JamBlade", -170, 17.9, -90, 0, 18, 4.4, "neonPink", "jam", "JAM ROOMS")
-	plateBoard(plan, "SkyBlade", -95, 18.0, -88.6, 0, 18, 4.4, "neonLime", "sky", "SKY CLIMB")
-	-- an up arrow over the Sky door so the sign has a second cue
-	iconCells(plan, "SkyArrow", "arrow", -95, 24.2, -88.7, 0, 0.8, { ["#"] = "neonLime" })
-end
-
--- The Jam Rooms ------------------------------------------------------------------------------------------------------------------
-
-WestWingPlan.JamRooms = {
-	{ n = 1, z0 = -91, z1 = -126 },
-	{ n = 2, z0 = -126, z1 = -160 },
-	{ n = 3, z0 = -160, z1 = -198 },
-}
-WestWingPlan.JamHallWallX = -189 -- the partition between the hall and the rooms (the hall is x -189 to -151)
-
-local function addJam(plan: any)
-	local WX = WestWingPlan.JamHallWallX
-	at("JamRooms", "Walls")
-	-- the hall wall: a low wall, a glass band and one lintel, with a doorway into every room
-	local doorC = {}
-	for _, room in WestWingPlan.JamRooms do
-		table.insert(doorC, (room.z0 + room.z1) / 2)
-	end
-	local zS, zN = -91, -198.5 -- south to north (the zone's outer faces)
-	local function seg(name: string, za: number, zb: number, y0: number, y1: number, style: string, extra: any?)
-		local zc, len = (za + zb) / 2, math.abs(zb - za)
-		if len < 0.05 then
-			return
-		end
-		local p = part(plan, name, style, WX, (y0 + y1) / 2, zc, 1, y1 - y0, len, extra)
-		return p
-	end
-	local cursor = zS
-	for i, c in doorC do
-		local d0, d1 = c + 5, c - 5 -- the doorway, 10 wide (south edge z0, north edge z1)
-		seg(("Wall_JamHallLow%d"):format(i), cursor, d0, 0, 4, "wallDark", { collide = true })
-		seg(("JamGlass%d"):format(i), cursor, d0, 4, 10, "glass", { alpha = 0.6, collide = true })
-		cursor = d1
-	end
-	seg("Wall_JamHallLowN", cursor, zN, 0, 4, "wallDark", { collide = true })
-	seg("JamGlassN", cursor, zN, 4, 10, "glass", { alpha = 0.6, collide = true })
-	seg("Wall_JamHallLintel", zS, zN, 10, 16, "wallDark", { collide = true })
-	-- the two partitions between the rooms
-	for i, z in { -126, -160 } do
-		part(plan, "Wall_JamPartition" .. i, "wallDark", -214, 8, z, 50, 16, 1, { collide = true })
-	end
-	for _, room in WestWingPlan.JamRooms do
-		local n = room.n
-		local cz = (room.z0 + room.z1) / 2
-		local zn = room.z1
-		at("JamRooms", "Room" .. n)
-		-- the sign over the doorway, on the hall face of the lintel: tube lettering "JAM n"
-		tubeWord(plan, "JamSign" .. n, "JAM " .. n, WX + 0.7, 13.1, cz, 90, 0.72, if n == 2 then "neonPink" else "neonMagenta", 0.3, 0.3)
-		-- the room: a rug, the kit, amps and speakers, a keytar, a mic, a couch, acoustic panels. Room 3 loses its north-west corner to the
-		-- chamfered shell (x >= -410 - z), so its kit stands further east.
-		local k = if n == 3
-			then { drums = -220, ampA = -216, ampB = -236, spkA = -213, spkB = -236, rug = -208, rugW = 20, rugD = 16 }
-			else { drums = -228, ampA = -236, ampB = -236, spkA = -235.8, spkB = -235.8, rug = -214, rugW = 24, rugD = 18 }
-		part(plan, "JamRug" .. n, "rug", k.rug, 0.07, cz, k.rugW, 0.1, k.rugD)
-		mesh(plan, "JamDrums" .. n, "DrumKit", k.drums, 0, cz, 90, 4.8)
-		mesh(plan, "JamAmpA" .. n, "Amp", k.ampA, 0, cz - 9, 90, 3.0)
-		mesh(plan, "JamAmpB" .. n, "Amp", k.ampB, 0, cz + 9, 90, 3.0)
-		mesh(plan, "JamSpeakerA" .. n, "SpeakerStack", k.spkA, 0, cz - 13, 90, 4.8, { tint = "Chain" })
-		mesh(plan, "JamSpeakerB" .. n, "SpeakerStack", k.spkB, 0, cz + 13, 90, 4.8, { tint = "Chain" })
-		part(plan, ("JamKeytarPole%d"):format(n), "chain", -207, 1.6, cz - 7, 0.3, 3.2, 0.3)
-		part(plan, ("JamKeytarFoot%d"):format(n), "chain", -207, 0.1, cz - 7, 1.8, 0.2, 1.8)
-		mesh(plan, "JamKeytar" .. n, "Keytar", -207, 3.2, cz - 7, 0, 0.8, { noFoot = true })
-		part(plan, ("JamMicBase%d"):format(n), "chain", -209, 0.1, cz + 7, 1.4, 0.2, 1.4, { shape = "cyl" })
-		part(plan, ("JamMicPole%d"):format(n), "chain", -209, 2.3, cz + 7, 0.18, 4.4, 0.18)
-		part(plan, ("JamMicHead%d"):format(n), "neonPink", -209, 4.7, cz + 7, 0.7, 0.7, 0.7, { shape = "ball" })
-		footprint(plan, ("JamMic%d"):format(n), "low", "JamRooms", -209, cz + 7, 1.4, 1.4, 0)
-		footprint(plan, ("JamKeytarStand%d"):format(n), "low", "JamRooms", -207, cz - 7, 1.8, 1.8, 0)
-		mesh(plan, "JamCouch" .. n, "LoungeCouch", -203, 0, zn + 3.4, 0, 3.0, { tint = if n == 2 then "Violet" else nil }) -- against the north partition, facing the kit
-		mesh(plan, "JamPouf" .. n, "LoungePouf", -195, 0, zn + 4.5, n * 67, 1.7)
-		-- acoustic panels (soundproofing foam in plum and violet): on the west wall of rooms 1 and 2, and on the north partition of every room
-		if n ~= 3 then
-			for i = 0, 4 do
-				part(plan, ("JamPanelW%d_%d"):format(n, i + 1), if i % 2 == 0 then "foamPlum" else "foamViolet", -238.5, 7.4, cz - 8 + i * 4, 0.6, 4.2, 3.4)
-			end
-		end
-		local pz = if n == 3 then -198.6 else zn + 0.8
-		for i = 0, if n == 3 then 2 else 3 do
-			part(
-				plan,
-				("JamPanelN%d_%d"):format(n, i + 1),
-				if i % 2 == 0 then "foamViolet" else "foamPlum",
-				(if n == 3 then -207 + i * 7 else -226 + i * 8),
-				7.4,
-				pz,
-				3.4,
-				4.2,
-				0.6
-			)
-		end
-	end
-	-- the hall: a runner from the door to the north wall, lit edges, waiting couches, the guitar sign, two speakers and a ceiling light
-	at("JamRooms", "Hall")
-	part(plan, "HallRunner", "rug", -170, 0.07, -144, 8, 0.1, 106)
-	part(plan, "HallEdgeW", "neonMagenta", -166, 0.12, -144, 0.28, 0.1, 106)
-	part(plan, "HallEdgeE", "neonMagenta", -174, 0.12, -144, 0.28, 0.1, 106)
-	for i, z in { -108, -124 } do
-		mesh(plan, "HallCouch" .. i, "LoungeCouch", -153.6, 0, z, -90, 3.0, if i == 2 then { tint = "Violet" } else nil)
-	end
-	mesh(plan, "HallPoufA", "LoungePouf", -158, 0, -116, 30, 1.7, { tint = "Magenta" })
-	mesh(plan, "HallSpeakerA", "SpeakerStack", -184, 0, -195, 180, 6.4, { tint = "Chain" })
-	mesh(plan, "HallSpeakerB", "SpeakerStack", -156, 0, -195, 180, 6.4, { tint = "Chain" })
-	part(plan, "HallSignBoard", "navy", -170, 9.6, -198.2, 14, 11, 0.7, { yaw = 0 })
-	part(plan, "HallSignFrameT", "neonPink", -170, 15.2, -197.7, 14.5, 0.28, 0.28)
-	part(plan, "HallSignFrameB", "neonPink", -170, 4.0, -197.7, 14.5, 0.28, 0.28)
-	part(plan, "HallSignFrameL", "neonPink", -177.3, 9.6, -197.7, 0.28, 11.5, 0.28)
-	part(plan, "HallSignFrameR", "neonPink", -162.7, 9.6, -197.7, 0.28, 11.5, 0.28)
-	iconCells(plan, "HallGuitar", "guitar", -170, 9.6, -197.6, 0, 1.0, { ["#"] = "neonMagenta" }, 0.3)
-	part(plan, "HallLightBox", "neonPearl", -170, 15.7, -144, 3, 0.3, 3)
-	light(plan, "JamHallLight", "HallLightBox", "pink", 1.4, 40)
-	part(plan, "JamCyanStrip", "neonCyan", -238.8, 11.5, -130, 0.3, 0.3, 74) -- the Jam Rooms' thin cyan glow line, high on the west wall
-	light(plan, "JamRoomLight", "JamCyanStrip", "cyan", 0.9, 30)
 end
 
 -- The Sky Climb ------------------------------------------------------------------------------------------------------------------
@@ -1034,8 +679,6 @@ end
 function WestWingPlan.build(layout: any): any
 	local plan = { parts = {}, meshes = {}, texts = {}, lights = {}, footprints = {}, unplaced = {} }
 	plan.sky = SkyClimbPlan.build()
-	addLounge(plan)
-	addJam(plan)
 	addSky(plan)
 	addBack(plan)
 	plan.obstacles = obstaclesOf(layout)

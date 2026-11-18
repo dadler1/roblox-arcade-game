@@ -105,7 +105,7 @@ return function(t)
 		-- bumper rink's boarding deck
 		local extra = entry.extraWalkTargets or {}
 		t.equal(
-			"four extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbs it, scripts/studio/skyclimb-test.luau)",
+			"four extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbed it; that script went with the tower, R-0026 W4)",
 			#extra,
 			4
 		)
