@@ -43,6 +43,7 @@ SurfacePlan.FloorVariant = {
 	VideoAlley = "BlackRubber",
 	MogArena = "BlackRubber",
 	SportsCourt = "LaneWood",
+	WestAnnex = "LaneWood", -- the annex plays like the Sports Court next door (R-0026): the same maple lanes, so a rebuilt venue matches the saved one
 }
 SurfacePlan.FloorTint = {
 	Lobby = "Pearl",
@@ -51,6 +52,7 @@ SurfacePlan.FloorTint = {
 	VideoAlley = "Chain",
 	MogArena = "Trim",
 	SportsCourt = "RosewoodLight", -- maple under the dark look: a warm wood that still reads as a court
+	WestAnnex = "RosewoodLight", -- the same tint as the Sports Court
 }
 SurfacePlan.GroundVariant, SurfacePlan.GroundTint = "ArcadeCarpet", "Ink"
 SurfacePlan.ColumnVariant, SurfacePlan.ColumnTint = "BrushedMetal", "Chain"
@@ -99,7 +101,6 @@ end
 -- Individual parts outside the floor / wall / column families that wear a variant: [parent name][part name] = { variant, tint }.
 SurfacePlan.Named = {
 	Stage = { DeckPiece = { "StageGloss", "Pearl" }, Thrust = { "StageGloss", "Pearl" } }, -- the arena stage
-	ShowLounge = { StageDeck = { "StageGloss", "Pearl" }, StageRamp = { "BlackRubber", "Chain" } }, -- (VR7: the ramp up to the stage was the blockout's plain slab)
 	Bowl = { MouthRamp = { "BlackRubber", "Chain" } },
 	TunnelTrench = { TrenchDown = { "BlackRubber", "Chain" }, TrenchUp = { "BlackRubber", "Chain" } },
 }
