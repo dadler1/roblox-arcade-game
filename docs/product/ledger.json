@@ -1656,14 +1656,14 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "process",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "A motion-capture tool records the Studio client at 10 frames a second or more for a set time and writes a frame strip and contact sheet that a reviewer can open, so shimmer, reveals, doors and toasts can be judged as motion, not one still",
           "check": "`scripts/studio/` tool plus a recorded sample of a known animation filed under docs/reviews; the `ui-reviewer` rubric uses it for motion rows (lessons row 2026-11-14)"
         },
         {
-          "text": "A multi-client harness runs 2 to 4 players in Studio's local server from one command (join, sit at a station, play a match, results, leave, a tournament) and asserts server state, filing a pass/fail table (layer L5 of docs/testing.md)",
+          "text": "Multi-player behaviour for 2 to 4 players (join, sit at a station, play a match, results, leave, a tournament) is tested hands-off by the Lune fakes (L2) plus one real Studio client, and a pass/fail table is filed (layer L5 of docs/testing.md); a real Studio local server with several clients stays a later step",
           "check": "the harness run report; `docs/testing.md` L5 row changed from 'not yet' to a working layer"
         },
         {
@@ -1675,12 +1675,14 @@
           "check": "the run scripts set priority and use only the Studio MCP and scripts; a sample run done while a game is open without a visible hitch (Daniel's word)"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "playtest-rig"
+      ],
       "supporting": [
         "docs/testing.md"
       ],
       "evidence": [],
-      "notes": "Daniel lifted his own hold ('finish outgoing tasks before new major features') for this tooling work on 2026-11-18, because it makes the PO more effective and him more hands-off. Without a second machine, so no live-place client and no 24/7 runs; those stay as a later idea (a second machine and a test account, a cloud machine). Live telemetry (error and funnel events from the published game) was offered as item 6 and not yet approved."
+      "notes": "Daniel lifted his own hold ('finish outgoing tasks before new major features') for this tooling work on 2026-11-18, because it makes the PO more effective and him more hands-off. Without a second machine, so no live-place client and no 24/7 runs; those stay as a later idea (a second machine and a test account, a cloud machine). Live telemetry (error and funnel events from the published game) was offered as item 6 and not yet approved. 2026-11-18 decisions (Daniel): 10 fps frames come from an in-game grab to the local receiver (dev-only); multi-player by fakes plus one real client, criterion 2 reworded accordingly; Studio stays on his second monitor at BelowNormal in stretches of at most 5 minutes."
     }
   ],
   "tickets": {
@@ -2061,6 +2063,13 @@
         "R-0051"
       ],
       "notes": "UI, Risk normal. PrizeShimmer, PrizeShimmerDriver, spec; edits WheelMenu and a new Config.PrizeShimmer table."
+    },
+    "playtest-rig": {
+      "pack": "docs/cards/playtest-rig.md",
+      "requirements": [
+        "R-0054"
+      ],
+      "notes": "Standard lane, process, Risk normal. P1 motion capture (in-game frame grab), P2 multi-client by fakes plus one real client, P3 bot player over seeds, P4 one-command runner and report, P5 docs. Dev-only hooks inside DevCommands behind the IsStudio gate. Shared files: docs/testing.md, DevCommands.luau, tests/adapters."
     }
   }
 }
