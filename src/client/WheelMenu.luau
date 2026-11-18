@@ -807,17 +807,43 @@ function WheelMenu.openList(host: any)
 			return row
 		end
 
+		-- The short cabinet's chips: a 2 x 2 grid (Common, Rare / Epic, Legendary), 44 px taps 8 px apart, centred in the room beside
+		-- the pie; no percentage under them.
+		local function buildChipGrid(parent: Instance)
+			local column = frame(parent, "ChipGrid", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
+			list(column, { gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
+			for r = 1, 2 do
+				local row = frame(column, "ChipRow" .. r, UDim2.new(0, 2 * S.chipW + WheelLayout.Gap, 0, S.disc + 4))
+				row.LayoutOrder = r
+				list(row, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
+				for c = 1, 2 do
+					local rarity = RARITIES[(r - 1) * 2 + c]
+					local count = pool[rarity] and #pool[rarity] or 0
+					local chip = prizeChip(row, if count > 0 then featured[rarity] else nil, rarity, nil, S, function()
+						host.openPrizes(wheel, rarity)
+					end, available)
+					chip.LayoutOrder = c
+				end
+			end
+			return column
+		end
+
 		if mode == "short" then
-			local top = frame(cab, "Top", UDim2.new(1, 0, 0, S.pie))
+			-- Phone held sideways (Daniel, 2026-11-18: the shimmer shows at every size): the name and cost on one row, under it the pie and
+			-- beside it the four prize chips in a 2 x 2 grid (no percentages: the odds are behind the Odds button), then the buttons.
+			local top = frame(cab, "Top", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h + WheelLayout.Space.chip + S.pie))
 			top.LayoutOrder = 1
-			list(top, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			listWheel(top, S.pie, wheel, tier, featured, arcs).LayoutOrder = 1
-			local meta = frame(top, "Meta", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
-			meta.LayoutOrder = 2
-			list(meta, { gap = 4, v = Enum.VerticalAlignment.Center })
-			buildName(meta, UDim.new(1, 0), 22, 1)
-			buildStub(meta, 2)
-			-- no chip row here: the odds are behind the Odds button (Daniel, 2026-11-08), shown before any spin
+			list(top, { gap = WheelLayout.Space.chip })
+			local head = frame(top, "Meta", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h))
+			head.LayoutOrder = 1
+			list(head, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
+			buildName(head, UDim.new(1, -(WheelLayout.MiniStub.w + WheelLayout.Gap)), WheelLayout.MiniStub.h, 1)
+			buildStub(head, 2)
+			local mid = frame(top, "PieRow", UDim2.new(1, 0, 0, S.pie))
+			mid.LayoutOrder = 2
+			list(mid, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
+			listWheel(mid, S.pie, wheel, tier, featured, arcs).LayoutOrder = 1
+			buildChipGrid(mid).LayoutOrder = 2
 		elseif mode == "narrow" then
 			local top = frame(cab, "Top", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h + S.gap + S.disc + 4 + S.pct))
 			top.LayoutOrder = 1
@@ -1062,7 +1088,8 @@ local function runSpin(host: any, result: any)
 	local S, mode = layout.sizes, layout.mode
 	local panel, body, _, parts = openPanel(host, wheelDef.name, { tickets = layout.mode ~= "narrow", live = false })
 	host.setBusy(true) -- after the panel is registered: opening it replaces the open window, which a busy wheel would refuse
-	PrizeShimmer.pause(true) -- still while the wheel turns and through the reveal; the next panel un-pauses it (no near-miss effect)
+	PrizeShimmer.pause(true) -- still while the wheel turns and through the reveal (no near-miss effect)
+	panel.Destroying:Once(PrizeShimmer.resumeIfIdle) -- after openPanel's own hook has dropped this panel's tiles: Done leaves nothing paused
 	if parts.stub then
 		-- The profile already holds a duplicate's refund: show the wallet before it, so the stub does not give the prize away.
 		parts.stub.set(math.max(0, State.spinnable() - (result.refund or 0)))

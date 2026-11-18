@@ -64,8 +64,9 @@ WheelLayout.Sizes = {
 
 -- The wheel list's finish at every size (ticket ui-art-and-content, R-0039, UI-14): a neon rim in the tier colour, the ink band, a hub
 -- and a gloss sheen, all drawn in code. Pegs, dividers and a featured prize on each wide arc only from `PegsFrom` px up (the wide list,
--- 240); the small pies stay clean. The rarity chips (with the odds) are on the cabinet only where `chipsShown` says so: the phone
--- held sideways has none, the odds are one tap away behind the Odds button and shown before any spin.
+-- 240); the small pies stay clean. The rarity chips are on every cabinet (Daniel, 2026-11-18: the shimmer shows at every size); the
+-- phone held sideways has them in a 2 x 2 grid beside the pie without the percentages, which are one tap away behind the Odds
+-- button and shown before any spin.
 WheelLayout.Finish = {
 	PegsFrom = 100, -- px: a wheel this big or bigger gets pegs, dividers and prize discs (the reveal wheel's look)
 	HubSize = 0.16, -- of the wheel: the gold hub (the reveal wheel's)
@@ -77,7 +78,11 @@ WheelLayout.Finish = {
 function WheelLayout.fullWheel(pie: number): boolean
 	return pie >= WheelLayout.Finish.PegsFrom
 end
-function WheelLayout.chipsShown(mode: string): boolean
+function WheelLayout.chipsShown(_mode: string): boolean
+	return true
+end
+-- The phone held sideways (short) carries no percentage under its chips: its chip is the disc and 4 px.
+function WheelLayout.chipPercent(mode: string): boolean
 	return mode ~= "short"
 end
 
@@ -199,8 +204,8 @@ function WheelLayout._list(rects, body, mode, S)
 	else
 		cabW = (body.w - 2 * gap) / 3
 		if mode == "short" then
-			-- pie, then the buttons: no chip row (the odds are behind the Odds button)
-			cabH = math.min(body.h, 2 * pad + S.pie + S.gap + S.spinH)
+			-- the name and cost row, the pie with its 2 x 2 chips, the buttons
+			cabH = math.min(body.h, 2 * pad + WheelLayout.MiniStub.h + WheelLayout.Space.chip + S.pie + S.gap + S.spinH)
 		else
 			cabH = math.min(body.h, S.pie + 8 + 32 + 8 + (S.disc + 4 + S.pct) + 8 + S.spinH + 2 * pad)
 		end
@@ -215,15 +220,13 @@ function WheelLayout._list(rects, body, mode, S)
 		local ix, iy, iw = cx + pad, cy + pad, cabW - 2 * pad
 		local row1H
 		if mode == "short" then
-			-- pie left, name over cost stub to its right; chips; buttons
-			add(rects, "Pie" .. i, cab, ix, iy, S.pie, S.pie, "image")
-			local mx = ix + S.pie + gap
+			-- name left and cost stub right on one row; under it the pie (left) and the 2 x 2 chips (right); buttons
 			local ms = WheelLayout.MiniStub
-			local metaH = 22 + 4 + ms.h
-			local my = iy + (S.pie - metaH) / 2 -- name over cost, centred beside the pie
-			add(rects, "Name" .. i, cab, mx, my, ix + iw - mx, 22, "text")
-			add(rects, "Stub" .. i, cab, mx, my + 22 + 4, ms.w, ms.h, "bg")
-			row1H = S.pie
+			add(rects, "Name" .. i, cab, ix, iy, iw - ms.w - gap, ms.h, "text")
+			add(rects, "Stub" .. i, cab, ix + iw - ms.w, iy, ms.w, ms.h, "bg")
+			local pieY = iy + ms.h + WheelLayout.Space.chip
+			add(rects, "Pie" .. i, cab, ix, pieY, S.pie, S.pie, "image")
+			row1H = ms.h + WheelLayout.Space.chip + S.pie
 		elseif mode == "narrow" then
 			add(rects, "Pie" .. i, cab, ix, iy, S.pie, S.pie, "image")
 			local mx = ix + S.pie + gap
@@ -250,24 +253,33 @@ function WheelLayout._list(rects, body, mode, S)
 			chipY = iy + row1H + S.gap
 		end
 		local spaceW = (rowW - 4 * S.chipW) / 3
-		local shown: { string } = if WheelLayout.chipsShown(mode) then RARITIES else {}
-		for k, rarity in shown do
-			local cx2 = chipX + (k - 1) * (S.chipW + spaceW)
+		for k, rarity in RARITIES do
+			local cx2, cy2, ch = chipX + (k - 1) * (S.chipW + spaceW), chipY, chipH
+			if mode == "short" then
+				-- the 2 x 2 grid, centred in the room right of the pie, its rows as tall as the pie together
+				local roomX = ix + S.pie + gap
+				local gridX = roomX + (iw - S.pie - gap - (2 * S.chipW + gap)) / 2
+				ch = S.disc + 4
+				cx2 = gridX + ((k - 1) % 2) * (S.chipW + gap)
+				cy2 = iy + WheelLayout.MiniStub.h + WheelLayout.Space.chip + ((k - 1) // 2) * (ch + gap)
+			end
 			local chip = "Chip" .. i .. rarity
-			add(rects, chip, cab, cx2, chipY, S.chipW, chipH, "button")
-			add(rects, chip .. "Disc", chip, cx2 + (S.chipW - S.disc) / 2, chipY, S.disc, S.disc, "image")
+			add(rects, chip, cab, cx2, cy2, S.chipW, ch, "button")
+			add(rects, chip .. "Disc", chip, cx2 + (S.chipW - S.disc) / 2, cy2, S.disc, S.disc, "image")
 			add(
 				rects,
 				chip .. "Pips",
 				chip,
 				cx2 + (S.chipW - WheelLayout.PipsSize.w) / 2,
-				chipY + S.disc - WheelLayout.PipsSize.h / 2,
+				cy2 + S.disc - WheelLayout.PipsSize.h / 2,
 				WheelLayout.PipsSize.w,
 				WheelLayout.PipsSize.h,
 				"image",
 				"rarity pips badge on the chip corner"
 			)
-			add(rects, chip .. "Pct", chip, cx2, chipY + S.disc + 4, S.chipW, S.pct, "text")
+			if WheelLayout.chipPercent(mode) then
+				add(rects, chip .. "Pct", chip, cx2, cy2 + S.disc + 4, S.chipW, S.pct, "text")
+			end
 		end
 		-- the button row
 		local by = cy + cabH - pad - S.spinH

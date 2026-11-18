@@ -44,3 +44,23 @@ Property trace (client, 401x778 list, one chip per tier, every 0.2 s; values are
 - Decide deviation 1 (chips on the short list) and deviation 2 (spin screen never shimmers).
 - Code review (`wheel-prize-shimmer-code.md`) and the policy note are not written.
 - Studio now holds the pushed scripts (Config, PrizeShimmer, PrizeShimmerDriver, WheelMenu) in the open place, pushed over HTTP because Rojo was not running; the place is not saved. Rojo, when it is next started, will overwrite them with the same files.
+
+## Fix round after the code review (FIX FIRST: 1 Major, 4 Minor), Daniel's decisions of 2026-11-18
+
+- **Chips on the phone-landscape list (the Major).** The short cabinet is now: name left and cost stub right on one row, under it the 96 px pie with the four prize chips in a 2 x 2 grid beside it (44 x 44 taps, 8 px apart, the disc 40, no percentage: the odds stay behind the Odds button), then the buttons. `WheelLayout.chipsShown` is true for every size and `chipPercent("short")` is false. The cabinet is 198 px tall in a 200 px body; the padding is 8 px all round and the grid is centred beside the pie. A phone narrower than about 748 px sideways would not fit the 200 px row; none is a project size.
+- **Measured with `execute_luau` at 750x381** (cabinet 216 x 198): name and stub y 8, x 8 and 120 to 208; pie 8 to 104; chip grid x 112 to 208, y 42 to 138, rows 42 and 94, chip centres x 134 and 186 (symmetric about 160), y 64 and 116 (symmetric about the pie's centre 90); buttons y 146 to 190 with bottom 8 and Odds right margin 8. All matches `WheelLayout`.
+- **Spec rows:** `wheellayout` (926 checks): short has four chips, taps at least 44, no percentage, 8 px gaps, the grid level with the pie, centred, margins 8 on all four sides, cabinet within the body. `prizeshimmer` (22,180 checks): a 62-tile case (28 Common, 17 Rare, 11 Epic, 6 Legendary; at most 15 at peak for the ring and for the stars) and a guard that every tier's breath and glint stay under `StrokeBright`.
+- **Minor, pause:** a spin panel that closes with no next panel now lifts the pause (`Driver.resumeIfIdle`, after `dropWithin` has dropped its tiles). Pack text updated to 64 handles and to 5 and 3 instances for Legendary and Epic.
+
+### What I saw in the three new captures (opened with Read; `docs/ui/wheel-prize-shimmer-built-<device>.png`)
+- **750x381:** three cabinets, each with the name and cost on one row, the pie at the left and four prize discs in two rows of two at the right, then Spin and Odds. Equal margins, nothing touching, the Epic and Legendary discs carry small white plus stars. The disc art is small but readable; the cabinets fill the panel body almost to its edge.
+- **401x778:** unchanged layout; four chips with their percentages per cabinet and stars on Epic and Legendary.
+- **1375x1032:** three full wheels with prizes on the face and four row chips each; stars on the Epic and Legendary chips; nothing overlaps.
+- The disc art differs from the first round (the Prize Hall pedestals pick the featured pets per session): not a change in the build.
+
+### Recorded motion beat (filmstrip): `docs/reviews/wheel-prize-shimmer-filmstrip-750x381.png` and `-trace.txt`
+The 750x381 list, 7.15 s, trace every 0.2 s of one chip per tier (the gradient's ring and band colour channel, band rotation, each star's alpha), eight frames 0.5 s apart on the sheet. `filmstrip.luau` itself follows camera, sounds and GUIs and not property values, so a small recorder in the same format was used (it is not committed; the numbers are in the trace file). The trace shows: Common ring 0.79 to 0.82 with no glint (a slow breath); Rare band 0.71 to 0.89 and the band turning through 0 to 180 degrees in a 3.2 s cycle; Epic ring 0.46 to 0.80 and one star 0.00 to 0.70 on a 2.4 s cycle; Legendary ring 0.81 to 0.97 and two stars (one 0.00 to 0.80, the other 0.00 to 0.80, offset a third of a cycle) on a 1.8 s cycle. The frames show the stars on Epic and Legendary appearing at different corners from frame to frame and nowhere else; the glint is too thin to see in a 627 px frame. What the strip cannot prove: how it feels (about 2 frames a second), the glint, anything faster than the 0.5 s gap. Peaks a second come from the spec, not the strip.
+
+### Still open for the PO
+- U6 `measure-ui.luau` and `overlap-audit.luau` (the layout rects and measured centres above stand in for it), U7 fps before and after, U8 policy note, and Daniel's own look at the motion (the stars are thin and small).
+- Studio holds the pushed scripts (Config, PrizeShimmer, WheelLayout, PrizeShimmerDriver, WheelMenu) in the open, unsaved place; the device simulator is reset.

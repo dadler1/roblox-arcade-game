@@ -1,0 +1,39 @@
+# filmstrip shimmer | t0=1794961607336 (epoch ms) | step 0.20 asked | samples=35 | viewport=750x381
+# guis at start: -
+# avatars traced: none
+t=0.00 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.81 band0.89 rot86 star-/- Epi ring0.74 band0.77 rot115 star0.05/- Leg ring0.84 band0.84 rot153 star0.14/0.80
+t=0.22 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.81 band0.89 rot97 star-/- Epi ring0.66 band0.68 rot130 star0.19/- Leg ring0.81 band0.81 rot173 star0.42/0.62
+t=0.42 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.80 band0.87 rot108 star-/- Epi ring0.57 band0.58 rot145 star0.39/- Leg ring0.82 band0.82 rot13 star0.71/0.30
+t=0.63 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.79 band0.84 rot122 star-/- Epi ring0.49 band0.49 rot162 star0.61/- Leg ring0.87 band0.86 rot36 star0.78/0.05
+t=0.85 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.77 band0.81 rot133 star-/- Epi ring0.46 band0.46 rot177 star0.70/- Leg ring0.92 band0.91 rot56 star0.57/0.00
+t=1.07 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.74 band0.77 rot146 star-/- Epi ring0.48 band0.49 rot15 star0.63/- Leg ring0.97 band0.95 rot80 star0.21/0.03
+t=1.28 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.73 band0.74 rot157 star-/- Epi ring0.55 band0.56 rot30 star0.45/- Leg ring0.97 band0.95 rot100 star0.03/0.22
+t=1.50 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.71 band0.72 rot170 star-/- Epi ring0.65 band0.67 rot47 star0.21/- Leg ring0.92 band0.91 rot123 star0.00/0.57
+t=1.72 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.71 band0.71 rot2 star-/- Epi ring0.73 band0.76 rot62 star0.07/- Leg ring0.87 band0.86 rot143 star0.05/0.79
+t=1.93 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.72 band0.72 rot15 star-/- Epi ring0.80 band0.82 rot80 star0.01/- Leg ring0.82 band0.82 rot166 star0.31/0.70
+t=2.13 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.73 band0.75 rot26 star-/- Epi ring0.80 band0.83 rot95 star0.00/- Leg ring0.81 band0.81 rot6 star0.62/0.41
+t=2.35 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.75 band0.78 rot37 star-/- Epi ring0.77 band0.79 rot110 star0.03/- Leg ring0.84 band0.84 rot26 star0.80/0.13
+t=2.55 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.77 band0.81 rot48 star-/- Epi ring0.69 band0.71 rot125 star0.13/- Leg ring0.90 band0.89 rot46 star0.70/0.01
+t=2.76 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.79 band0.85 rot61 star-/- Epi ring0.59 band0.60 rot142 star0.35/- Leg ring0.95 band0.94 rot70 star0.36/0.00
+t=2.97 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.81 band0.87 rot73 star-/- Epi ring0.51 band0.51 rot157 star0.55/- Leg ring0.97 band0.96 rot90 star0.10/0.10
+t=3.18 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.81 band0.89 rot84 star-/- Epi ring0.47 band0.47 rot172 star0.68/- Leg ring0.95 band0.94 rot110 star0.00/0.36
+t=3.40 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.81 band0.89 rot97 star-/- Epi ring0.47 band0.47 rot10 star0.67/- Leg ring0.89 band0.89 rot133 star0.01/0.71
+t=3.60 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.80 band0.87 rot108 star-/- Epi ring0.52 band0.53 rot25 star0.52/- Leg ring0.84 band0.84 rot153 star0.14/0.80
+t=3.80 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.79 band0.84 rot120 star-/- Epi ring0.60 band0.62 rot40 star0.31/- Leg ring0.81 band0.81 rot173 star0.42/0.62
+t=4.02 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.77 band0.81 rot131 star-/- Epi ring0.69 band0.71 rot55 star0.13/- Leg ring0.82 band0.82 rot13 star0.71/0.30
+t=4.22 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.75 band0.78 rot142 star-/- Epi ring0.77 band0.79 rot70 star0.03/- Leg ring0.86 band0.85 rot33 star0.80/0.07
+t=4.43 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.73 band0.74 rot155 star-/- Epi ring0.79 band0.82 rot87 star0.00/- Leg ring0.92 band0.91 rot56 star0.57/0.00
+t=4.65 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.72 band0.72 rot167 star-/- Epi ring0.79 band0.82 rot102 star0.01/- Leg ring0.96 band0.95 rot76 star0.25/0.02
+t=4.85 | ui: Com ring0.82 band0.82 rot0 star-/- Rar ring0.71 band0.71 rot178 star-/- Epi ring0.73 band0.75 rot117 star0.07/- Leg ring0.97 band0.95 rot96 star0.05/0.17
+t=5.06 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.72 band0.72 rot11 star-/- Epi ring0.63 band0.65 rot135 star0.25/- Leg ring0.93 band0.92 rot120 star0.00/0.52
+t=5.28 | ui: Com ring0.81 band0.81 rot0 star-/- Rar ring0.73 band0.74 rot22 star-/- Epi ring0.55 band0.55 rot150 star0.46/- Leg ring0.88 band0.87 rot140 star0.03/0.77
+t=5.48 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.74 band0.77 rot33 star-/- Epi ring0.48 band0.48 rot165 star0.63/- Leg ring0.83 band0.83 rot160 star0.22/0.76
+t=5.68 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.76 band0.80 rot45 star-/- Epi ring0.46 band0.46 rot0 star0.70/- Leg ring0.81 band0.81 rot0 star0.52/0.52
+t=5.90 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.79 band0.84 rot58 star-/- Epi ring0.49 band0.50 rot17 star0.61/- Leg ring0.84 band0.83 rot23 star0.79/0.17
+t=6.11 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.80 band0.87 rot69 star-/- Epi ring0.56 band0.57 rot32 star0.42/- Leg ring0.89 band0.88 rot43 star0.73/0.02
+t=6.31 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.81 band0.88 rot80 star-/- Epi ring0.65 band0.67 rot47 star0.21/- Leg ring0.94 band0.93 rot63 star0.46/0.00
+t=6.51 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.81 band0.89 rot92 star-/- Epi ring0.73 band0.76 rot62 star0.07/- Leg ring0.97 band0.96 rot83 star0.17/0.05
+t=6.72 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.81 band0.88 rot103 star-/- Epi ring0.79 band0.82 rot77 star0.01/- Leg ring0.96 band0.95 rot103 star0.02/0.26
+t=6.93 | ui: Com ring0.79 band0.79 rot0 star-/- Rar ring0.79 band0.85 rot116 star-/- Epi ring0.80 band0.83 rot95 star0.00/- Leg ring0.91 band0.90 rot126 star0.00/0.62
+t=7.15 | ui: Com ring0.80 band0.80 rot0 star-/- Rar ring0.78 band0.82 rot127 star-/- Epi ring0.77 band0.79 rot110 star0.03/- Leg ring0.86 band0.85 rot146 star0.07/0.80
+# events

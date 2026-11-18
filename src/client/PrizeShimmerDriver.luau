@@ -4,7 +4,7 @@
 -- rarity; the driver gives its UIStroke a UIGradient (a bright band that travels round the ring) and, for Epic and Legendary, drawn
 -- four-point stars at fixed points on the ring edge. Nothing else moves: no tile fill, frame or layout changes.
 --   Driver.add(disc, rarity, index?, count?) -> handle | nil   (nil past MaxAnimated: that tile stays at its static look)
---   Driver.remove(handle)    Driver.dropWithin(root)    Driver.pause(bool)    Driver.destroy()    Driver.stats()
+--   Driver.remove(handle)    Driver.dropWithin(root)    Driver.resumeIfIdle()    Driver.pause(bool)    Driver.destroy()    Driver.stats()
 -- Connected only while a handle exists, reduced motion is off and the driver is not paused (the wheel turning). Reduced motion is
 -- read on every add and once a second (one timer for the driver): on it every tile shows the static tier ring and Heartbeat is not
 -- connected. A disc that leaves the tree is dropped (its AncestryChanged). Instances are made once, when a tile first animates.
@@ -316,6 +316,14 @@ function Driver.dropWithin(root: Instance)
 		if handle.disc:IsDescendantOf(root) then
 			Driver.remove(handle)
 		end
+	end
+end
+
+-- A spin panel that closes with no next panel (Done) leaves the pause on; this lifts it when no tile is left, so it cannot outlive the
+-- panel. A next panel that already added tiles (and un-paused at its open) or a next spin (paused, with tiles) is left alone.
+function Driver.resumeIfIdle()
+	if count == 0 then
+		Driver.pause(false)
 	end
 end
 

@@ -47,6 +47,15 @@ return function(t)
 		t.check("Legendary is livelier than Common", PrizeShimmer.flashesPerSecond("Legendary") > 4 * PrizeShimmer.flashesPerSecond("Common"))
 	end
 
+	-- the driver draws the ring as a bright base the gradient can only dim: every breath and glint must stay under that base
+	t.check("the ring's base brightness is above the ring peak cap", cfg.StrokeBright > cfg.RingPeakCap)
+	for _, rarity in TIERS do
+		local tier = cfg.Tiers[rarity]
+		t.check(rarity .. " breath is under StrokeBright, so the gradient only dims", tier.peak < cfg.StrokeBright)
+		t.check(rarity .. " glint is under StrokeBright, so the gradient only dims", tier.glint < cfg.StrokeBright)
+		t.check(rarity .. " is within the ring peak cap", tier.peak <= cfg.RingPeakCap and tier.glint <= cfg.RingPeakCap and tier.starPeak <= cfg.StarPeakCap)
+	end
+
 	-- S3: reduced motion, purity, range ------------------------------------------------------------------
 	for _, rarity in TIERS do
 		local a = PrizeShimmer.resolve(rarity, true, 0, 0)
@@ -89,20 +98,21 @@ return function(t)
 	end
 
 	-- S4: desync and a smooth rise -------------------------------------------------------------------------
-	do
-		-- 24 tiles as on the spin screen (six of each tier, each tier's tiles spread by the golden ratio as the driver numbers them),
-		-- a sampled minute at the driver's rate. A tile is "at peak" at 95 percent of its own peak: the ring (with its glint) and the
-		-- stars are counted apart, and neither may have more than a quarter of the tiles at their top at once.
-		local tiles = {}
-		local nth = {}
-		for i = 1, 24 do
-			local rarity = TIERS[(i - 1) % 4 + 1]
-			nth[rarity] = (nth[rarity] or 0) + 1
-			table.insert(tiles, { rarity = rarity, phase = PrizeShimmer.phaseOf(nth[rarity], 6) })
+	-- The tiles of a mix, each tier's tiles spread by the golden ratio as the driver numbers them (the nth live tile of its tier), a
+	-- sampled minute at the driver's rate. A tile is "at peak" at 95 percent of its own peak: the ring (with its glint) and the stars
+	-- are counted apart, and neither may have more than a quarter of the tiles at its top at once.
+	local function worstShare(counts)
+		local tiles, nth = {}, {}
+		local total = 0
+		for _, rarity in TIERS do
+			for _ = 1, counts[rarity] do
+				nth[rarity] = (nth[rarity] or 0) + 1
+				total += 1
+				table.insert(tiles, { rarity = rarity, phase = PrizeShimmer.phaseOf(nth[rarity], counts[rarity]) })
+			end
 		end
 		local worstRing, worstStar = 0, 0
-		local steps = cfg.TickHz * 60
-		for step = 0, steps do
+		for step = 0, cfg.TickHz * 60 do
 			local now = step / cfg.TickHz
 			local ringsUp, starsUp = 0, 0
 			for _, tile in tiles do
@@ -121,8 +131,20 @@ return function(t)
 			worstRing = math.max(worstRing, ringsUp)
 			worstStar = math.max(worstStar, starsUp)
 		end
-		t.check(("at most 25 percent of 24 tiles have their ring at peak at once (worst %d of 24)"):format(worstRing), worstRing <= 6)
-		t.check(("at most 25 percent of 24 tiles have a star at peak at once (worst %d of 24)"):format(worstStar), worstStar <= 6)
+		return worstRing, worstStar, total
+	end
+	do
+		-- 24 tiles as on the spin screen: six of each tier
+		local ring, star, total = worstShare({ Common = 6, Rare = 6, Epic = 6, Legendary = 6 })
+		t.equal("the 24 tile mix has 24 tiles", total, 24)
+		t.check(("at most 25 percent of 24 tiles have their ring at peak at once (worst %d of 24)"):format(ring), ring <= 6)
+		t.check(("at most 25 percent of 24 tiles have a star at peak at once (worst %d of 24)"):format(star), star <= 6)
+		-- the wide list's 62 tiles (Config.PrizeShimmer.MaxAnimated is 64): 12 row chips (three of each tier) and 50 face chips, mostly Common
+		local ring62, star62, total62 = worstShare({ Common = 28, Rare = 17, Epic = 11, Legendary = 6 })
+		t.equal("the wide list mix has 62 tiles", total62, 62)
+		t.check("62 tiles fit the driver's cap", total62 <= cfg.MaxAnimated)
+		t.check(("at most 25 percent of 62 tiles have their ring at peak at once (worst %d of 62)"):format(ring62), ring62 <= 15)
+		t.check(("at most 25 percent of 62 tiles have a star at peak at once (worst %d of 62)"):format(star62), star62 <= 15)
 		-- phases are spread: distinct for every index, and the same twice
 		local seen = {}
 		for i = 1, 24 do

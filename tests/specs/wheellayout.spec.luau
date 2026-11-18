@@ -316,8 +316,13 @@ return function(t)
 		not WheelLayout.fullWheel(96) and WheelLayout.fullWheel(240) and not WheelLayout.fullWheel(92)
 	)
 	t.check(
-		"the odds chips are off the short cabinet and on the others",
-		not WheelLayout.chipsShown("short") and WheelLayout.chipsShown("narrow") and WheelLayout.chipsShown("wide")
+		"the prize chips are on every cabinet; only the short one has no percentage under them",
+		WheelLayout.chipsShown("short")
+			and WheelLayout.chipsShown("narrow")
+			and WheelLayout.chipsShown("wide")
+			and not WheelLayout.chipPercent("short")
+			and WheelLayout.chipPercent("narrow")
+			and WheelLayout.chipPercent("wide")
 	)
 	t.check(
 		"the finish has a hub and a sheen smaller than the wheel",
@@ -329,21 +334,75 @@ return function(t)
 		for _, r in list.rects do
 			names[r.name] = r
 		end
-		t.check("short: no chip rects", names.Chip1Common == nil and names.Chip1Legendary == nil)
 		t.check(
-			"short: the cabinet holds the pie, the name and cost, and the buttons",
-			names.Cab1 ~= nil and names.Pie1 ~= nil and names.Name1 ~= nil and names.Stub1 ~= nil and names.Spin1 ~= nil and names.Odds1 ~= nil
+			"short: the cabinet holds the name and cost, the pie, four chips and the buttons",
+			names.Cab1 ~= nil
+				and names.Pie1 ~= nil
+				and names.Name1 ~= nil
+				and names.Stub1 ~= nil
+				and names.Spin1 ~= nil
+				and names.Odds1 ~= nil
+				and names.Chip1Common ~= nil
+				and names.Chip1Rare ~= nil
+				and names.Chip1Epic ~= nil
+				and names.Chip1Legendary ~= nil
 		)
 		t.check("short: the pie is at least 8 px from the buttons", names.Spin1.y - (names.Pie1.y + names.Pie1.h) >= 8 - 1e-6)
 		t.check(
-			"short: the name and cost are centred beside the pie (within 1 px)",
-			math.abs((names.Name1.y + (names.Stub1.y + names.Stub1.h - names.Name1.y) / 2) - (names.Pie1.y + names.Pie1.h / 2)) <= 1
+			"short: the name and the cost stub share a row at the cabinet's top margin",
+			names.Name1.y == names.Stub1.y and names.Name1.y - names.Cab1.y == 8
 		)
-		t.check("short: the cost stub fits right of the pie", names.Stub1.x + names.Stub1.w <= names.Cab1.x + names.Cab1.w - 8 + 1e-6)
+		t.check(
+			"short: the cost stub fits right of the name and inside the cabinet",
+			names.Stub1.x >= names.Name1.x + names.Name1.w + 8 - 1e-6 and names.Stub1.x + names.Stub1.w <= names.Cab1.x + names.Cab1.w - 8 + 1e-6
+		)
+		-- R-0051 (Daniel, 2026-11-18): the prize chips on the phone held sideways, so the shimmer shows at every size
+		local order = { "Common", "Rare", "Epic", "Legendary" }
+		local grid = {}
+		for k, rarity in order do
+			local chip = names["Chip1" .. rarity]
+			grid[k] = chip
+			t.check("short: chip " .. rarity .. " is a tap of 44 x 44 or more", chip.w >= 44 and chip.h >= 44)
+			t.check("short: chip " .. rarity .. " carries no percentage", names["Chip1" .. rarity .. "Pct"] == nil)
+			t.check(
+				"short: chip " .. rarity .. " disc is 40 px and inside its chip",
+				names["Chip1" .. rarity .. "Disc"].w == 40 and inside(names["Chip1" .. rarity .. "Disc"], chip, 0.5)
+			)
+			t.check(
+				"short: chip " .. rarity .. " is inside the cabinet's margin (8 px)",
+				chip.x >= names.Cab1.x + 8 - 1e-6 and chip.x + chip.w <= names.Cab1.x + names.Cab1.w - 8 + 1e-6
+			)
+		end
+		t.check(
+			"short: the chips are a 2 x 2 grid, 8 px apart",
+			grid[2].x - (grid[1].x + grid[1].w) == 8
+				and grid[3].y - (grid[1].y + grid[1].h) == 8
+				and grid[1].x == grid[3].x
+				and grid[2].x == grid[4].x
+				and grid[1].y == grid[2].y
+		)
+		t.check(
+			"short: the chip grid is as tall as the pie and level with it",
+			grid[1].y == names.Pie1.y and grid[3].y + grid[3].h == names.Pie1.y + names.Pie1.h
+		)
+		t.check("short: the chips are 8 px right of the pie", grid[1].x - (names.Pie1.x + names.Pie1.w) >= 8 - 1e-6)
+		local roomL = names.Pie1.x + names.Pie1.w + 8
+		local roomR = names.Cab1.x + names.Cab1.w - 8
+		t.check(
+			"short: the chip grid is centred in the room beside the pie (within 1 px)",
+			math.abs((grid[1].x - roomL) - (roomR - (grid[2].x + grid[2].w))) <= 1
+		)
+		t.check(
+			"short: the cabinet's margins are equal: 8 px left, top, right and bottom",
+			math.abs(names.Pie1.x - names.Cab1.x - 8) < 1e-6
+				and math.abs(names.Cab1.y + names.Cab1.h - (names.Spin1.y + names.Spin1.h) - 8) < 1e-6
+				and math.abs(names.Odds1.x + names.Odds1.w - roomR) < 1e-6
+		)
+		t.check("short: the cabinet fits the body (an 8 px gap above the buttons)", names.Cab1.y + names.Cab1.h <= list.body.y + list.body.h + 1e-6)
 		t.check("short: the Odds button is 84 px or more and 44 tall", names.Odds1.w >= 84 and names.Odds1.h >= 44)
 	end
 
-	-- WheelMenu draws every list pie through listWheel (rim, hub, sheen; the full wheel from 100 px) and the short cabinet has no chip row
+	-- WheelMenu draws every list pie through listWheel (rim, hub, sheen; the full wheel from 100 px) and the short cabinet has a 2 x 2 chip grid
 	do
 		local fs = require("@lune/fs")
 		local menu = fs.readFile("src/client/WheelMenu.luau")
@@ -366,13 +425,16 @@ return function(t)
 			"the tier trims are cyan, purple and gold",
 			menu:find("local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent }", 1, true) ~= nil
 		)
-		-- the cabinets: the chip row is built on narrow and wide and not on short; every cabinet keeps its Odds button
+		-- the cabinets: the chip row is built on narrow and wide, the 2 x 2 grid on short; every cabinet keeps its Odds button
 		local shortFrom = menu:find('if mode == "short" then', 1, true)
 		local narrowFrom = menu:find('elseif mode == "narrow" then', shortFrom or 1, true)
 		local wideFrom = menu:find("local pieRow", narrowFrom or 1, true)
 		local shortBranch = if shortFrom and narrowFrom then menu:sub(shortFrom, narrowFrom) else ""
 		local narrowBranch = if narrowFrom and wideFrom then menu:sub(narrowFrom, wideFrom) else ""
-		t.check("the short cabinet does not build the chip row", shortBranch ~= "" and shortBranch:find("buildChips(", 1, true) == nil)
+		t.check(
+			"the short cabinet builds the chip grid, not the percentage row",
+			shortBranch ~= "" and shortBranch:find("buildChipGrid(", 1, true) ~= nil and shortBranch:find("buildChips(", 1, true) == nil
+		)
 		t.check("the narrow cabinet builds the chip row", narrowBranch:find("buildChips(", 1, true) ~= nil)
 		t.check("the wide cabinet builds the chip row", wideFrom ~= nil and menu:find("buildChips(cab)", wideFrom, true) ~= nil)
 		t.check(
