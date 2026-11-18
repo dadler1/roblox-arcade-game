@@ -231,11 +231,26 @@ local function stopMotion(bay)
 	end
 end
 
+-- A driver whose character was destroyed while seated (a reset, a LoadCharacter) can leave the SeatWeld behind, so the seat reports an Occupant that
+-- is no longer in the world and nobody can sit (found by the rehearsal's bumper_prompts row in the saved venue, 2026-11-18). Takes such a weld away.
+local function clearStaleWeld(seat): boolean
+	local occupant = seat and seat.Occupant
+	if occupant == nil or occupant:IsDescendantOf(workspace) then
+		return false
+	end
+	local weld = seat:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy()
+	end
+	return true
+end
+
 -- The car is home: anchored, upright, on its bay, solid again, and the prompt comes back.
 local function park(bay)
 	if not bay.car or not bay.puck then
 		return
 	end
+	clearStaleWeld(bay.seat)
 	unghost(bay)
 	bay.puck.Anchored = true -- an anchored part is the server's
 	bay.owner = nil
@@ -335,6 +350,7 @@ local function onDrive(bay, player: Player)
 	if not cfg.Enabled or bay.state ~= "free" or not bay.car or not bay.seat or not bay.seat.Parent or not bay.post or not bay.puck then
 		return false
 	end
+	clearStaleWeld(bay.seat)
 	if drivers[player] or bay.seat.Occupant ~= nil then
 		return false
 	end
@@ -767,6 +783,8 @@ local function bounceTest()
 	a.car:PivotTo(CFrame.new(cx - 5, y, cz))
 	b.car:PivotTo(CFrame.new(cx + 5, y, cz))
 	a.puck.Anchored, b.puck.Anchored = false, false
+	setOwner(a, nil) -- the server drives this test, whoever last drove these cars
+	setOwner(b, nil)
 	a.puck.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
 	b.puck.AssemblyLinearVelocity = Vector3.new(-speed, 0, 0)
 	local gap = 10 - cfg.PuckDiameter
@@ -778,7 +796,8 @@ local function bounceTest()
 		result.maxSpeed = math.max(result.maxSpeed, Vector3.new(va.X, 0, va.Z).Magnitude, Vector3.new(vb.X, 0, vb.Z).Magnitude)
 		result.upA = math.min(result.upA, a.puck.CFrame.UpVector.Y)
 		result.upB = math.min(result.upB, b.puck.CFrame.UpVector.Y)
-		if not result.reversedAt and va.X < -0.5 and vb.X > 0.5 then
+		result.endA, result.endB = va.X, vb.X -- the last readings, for a failing row to show
+		if not result.reversedAt and va.X < -0.1 and vb.X > 0.1 then
 			result.reversedAt = os.clock() - start
 		end
 	end

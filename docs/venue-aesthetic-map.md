@@ -136,7 +136,7 @@ The venue must never look stitched. Disney-style practice (finding 8) is to move
 | `arcadeNeon` | `partyBay` | the open archway with no door, orange tube frame |
 | `arcadeNeon` | `photoPop` | a pink tube arch off the Video Alley spine and plaza edge |
 | `arcadeNeon` | `mogStage` | the dome columns, stanchions and rope at the mouth; Backstage tunnel under the north loop |
-| `arcadeNeon` | `sportsCourt` (west annex) | door B on the Arcade's west edge: Orange tube frame, the Arcade carpet fading to the annex floor in the 6-stud strip. The Sky Climb door at the annex's north end is a plain wall panel until bumper-cars P3 opens the rink |
+| `arcadeNeon` | `sportsCourt` (west annex) | door B on the Arcade's west edge: Orange tube frame, the Arcade carpet fading to the annex floor in the 6-stud strip. The Sky Climb door at the annex's north end opens into the bumper rink (R-0044 P3, 2026-11-18): a Lime tube frame, BUMPER CARS on the annex face, SPORTS ANNEX on the rink face |
 
 ## 6. Do and don't (checkable)
 

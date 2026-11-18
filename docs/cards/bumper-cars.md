@@ -34,6 +34,10 @@ Lessons applied: 2026-11-01 "The arcade machines and assets still look like basi
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-13 in chat: placement Sky Climb atrium; Sky Climb tower retired now as a first slice of R-0026; new zone row bumperRink (Lime, zone id stays SkyClimb); 6 cars; free-roll with a 60 s idle release, no bump counter; door name BUMPER CARS; ticket stub stays on screen; keyboard exit X (never Space, see decisions); the Slingshot area is the Sports Court south half; rides pay no tickets. Design approved; his look at the mockup (judged with judge v2, see docs/reviews/bumper-cars-mockup-judge.md) and the 4 proposed docs/design.md edits still open |
 | Built (commit hash) | [ ] |
 | P0 built: Sky Climb tower retired behind `Config.Venue.SkyClimbTower = false` (commit hash in `docs/reviews/bumper-cars-p0-build.md`; saved place still holds the tower until W3) | [x] 2026-11-16 (bumper-p0) |
+| P1 built (rules, plan, Config, specs; commit a6b7fed) | [x] 2026-11-13 |
+| P2 built (server service, DevCommand audit, L2 scenario; commits 73ca317, 10ef06a) | [x] 2026-11-16 |
+| P3 built (the rink in the world: `BumperRinkDress`, `Venue.addBumperRink`, Sky door named and open, rehearsal, contract and budget rows; code commit b08bfb0; saved place version 656, not published; backup `backups/venue-2026-11-18-132239.json`; `docs/reviews/bumper-cars-p3-build.md`) | [x] 2026-11-18 (bumper-p3-world) |
+| P4 (client drive, feel, HUD) and P5 (playtester on 4 devices) | [ ] |
 | Code review (docs/reviews/bumper-cars-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -97,11 +101,11 @@ Tags: [spec] from the game-designer, [ui] from the UI brief. [economy] none (see
 | All, on 4 devices | playtest | playtester: drive, bump, exit four ways, 4 devices | `docs/reviews/bumper-cars-playtest.md` | todo |
 
 ## Hand-off
-- Done: (builder fills)
-- Unverified: (builder fills)
-- Files held: (builder fills)
-- Next session needs: this pack, `docs/ui/bumper-cars.md`, `docs/ui/bumper-cars.html`
-- Outstanding items: (builder fills)
+- Done (P3, 2026-11-18): the rink, deck, six posts and cars, canopy, pictogram, benches and bin are in the saved venue (97 parts, 2 lights); the Sky door is open and named BUMPER CARS; engine rows `bumper_prompts`, `bumper_bounce`, `bumper_avatar`, `bumper_park` pass in a playtest; backup and fingerprint filed. Details, captures and 12 findings: `docs/reviews/bumper-cars-p3-build.md`.
+- Unverified: driving (P4: `BumperDrive`, feel, HUD), 4 devices (P5), the full rehearsal (`sky_door_open`, `contract`, `reachability`, budgets), the four-angle look at the art (corner pad has no mesh), Daniel's look at the floor brightness and the lamp size.
+- Files held: none after the P3 commits (claims released).
+- Next session needs: this pack, `docs/ui/bumper-cars.md`, `docs/ui/bumper-cars.html`, `docs/reviews/bumper-cars-p3-build.md` (findings 1 to 4 are about the car's physics and the seat: read them before writing `BumperDrive`).
+- Outstanding items: the build note's "Findings for the PO".
 
 ## Verdict
 Needs decisions: the design is complete and consistent across spec, UI brief and economy check, but Daniel must pick the placement and answer 11 questions before anything is built.

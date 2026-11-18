@@ -12,12 +12,12 @@
     { "id": "bumperrink_lights", "path": "BumperRink", "metric": "lights", "max": 2, "baseline": 2, "note": "R-0044 P3: the two canopy lights (SurfaceLights, no shadows)." },
     { "id": "padinsets_parts", "path": "Arcade/PadInsets", "metric": "parts", "max": 30, "baseline": 0 },
     { "id": "arcade_lights", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "lights", "max": 18, "baseline": 17 },
-    { "id": "venue_guis", "path": "", "metric": "guis", "max": 114, "baseline": 109 },
-    { "id": "venue_parts", "path": "", "metric": "parts", "max": 5000, "baseline": 4454, "note": "W3 measured (was 4,814): the lounge, Jam and Sky Climb dressing is gone (403 parts), the annex adds 48 and the doorway dress 11 fewer. P3 then adds the rink (about 87, cap 120)." },
+    { "id": "venue_guis", "path": "", "metric": "guis", "max": 114, "baseline": 111, "note": "R-0044 P3 measured 111: the Sky door's two plates (BUMPER CARS, SPORTS ANNEX); the rink itself has none." },
+    { "id": "venue_parts", "path": "", "metric": "parts", "max": 5000, "baseline": 4556, "note": "R-0044 P3 measured 4,556: the rink 97 plus the Sky door's frame and plates (4,459 before the rink; the rest is the doorway dress run again). Before that: W3 measured 4,454 (was 4,814): the lounge, Jam and Sky Climb dressing is gone (403 parts), the annex adds 48 and the doorway dress 11 fewer. P3 then adds the rink (about 87, cap 120)." },
     { "id": "arena_parts", "path": "Arcade/MogArena", "exclude": ["Arcade/MogArena/Fans"], "metric": "parts", "max": 500, "baseline": 452 },
     { "id": "arena_lights", "path": "Arcade/MogArena", "exclude": ["Arcade/MogArena/Fans"], "metric": "lights", "max": 12, "baseline": 12 },
     { "id": "crowd_parts", "path": "Arcade/MogArena/Fans", "metric": "parts", "max": 160, "baseline": 159 },
-    { "id": "venue_triangles", "path": "", "metric": "meshTriangles", "max": 1100000, "baseline": 992178 },
+    { "id": "venue_triangles", "path": "", "metric": "meshTriangles", "max": 1100000, "baseline": 1001766, "note": "R-0044 P3: +9,588 (six car bodies 1,198 each, six posts 400 each, counted with EditableMesh:GetFaces and stamped as the Tris attribute)." },
     { "id": "streamed_spawn_r96", "path": "", "metric": "meshTriangles", "around": [100, 5, 170], "radius": 96, "max": 250000, "baseline": 32442 },
     { "id": "streamed_spawn_r160", "path": "", "metric": "meshTriangles", "around": [100, 5, 170], "radius": 160, "max": 250000, "baseline": 242832 },
     { "id": "streamed_plaza_r96", "path": "", "metric": "meshTriangles", "around": [100, 5, 50], "radius": 96, "max": 250000, "baseline": 241830 },
@@ -39,7 +39,7 @@
     { "id": "landmarks_parts", "path": "Landmarks", "metric": "parts", "max": 90, "baseline": 80 },
     { "id": "streamed_showlounge_r160", "path": "", "metric": "meshTriangles", "around": [-166, 5, -28], "radius": 160, "max": 250000, "baseline": 185820, "note": "W3 measured 185,820 at the old centre (was 233,130). The pack (AC11) asked to re-centre on the annex (-84, 5, -42): that sphere measures 356,236 with grey annex stations (410,778 with the kit shells), mostly the Sports Court, Retro Corner and Arcade, so the 250,000 cap cannot hold there; left at the old centre for a PO decision." },
     { "id": "streamed_jamroom_r160", "path": "", "metric": "meshTriangles", "around": [-214, 5, -143], "radius": 160, "max": 250000, "baseline": 75846 },
-    { "id": "streamed_skyfloor_r160", "path": "", "metric": "meshTriangles", "around": [-78, 3, -125], "radius": 160, "max": 250000, "baseline": 213910, "note": "W3 measured 213,910 (was 246,020) with grey annex stations; the kit shells would add 54,542 and give 268,452, over the cap. The bumper rink (P3) needs 250,000 or less with its cars: 36,090 triangles of room." },
+    { "id": "streamed_skyfloor_r160", "path": "", "metric": "meshTriangles", "around": [-78, 3, -125], "radius": 160, "max": 250000, "baseline": 223498, "note": "R-0044 P3: 213,910 plus the rink's 9,588 counted triangles = 223,498 (computed from the counted faces, not re-measured by the rehearsal's budgets row: run it once to confirm). W3 measured 213,910 (was 246,020) with grey annex stations; the kit shells would add 54,542 and give 268,452, over the cap. The bumper rink (P3) needs 250,000 or less with its cars: 36,090 triangles of room." },
     { "id": "streamed_backhall_r160", "path": "", "metric": "meshTriangles", "around": [-134, 5, -160], "radius": 160, "max": 250000, "baseline": 223512 }
   ]
 }

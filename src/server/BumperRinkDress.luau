@@ -111,6 +111,9 @@ local function placeMesh(
 	part.CFrame = CFrame.new(at.X, at.Y + part.Size.Y / 2, at.Z) * CFrame.Angles(0, math.rad(yaw), 0)
 	part.Color = Palette[token]
 	local opts = o or {}
+	if opts.untextured then
+		part.TextureID = "" -- a MeshPart ignores its Color while a texture is set: the car body is one plastic colour, tinted per car
+	end
 	part.Anchored = opts.anchored ~= false
 	part.CanCollide = opts.collide == true
 	part.CanQuery = part.CanCollide
@@ -377,7 +380,7 @@ local function buildCar(rink: Instance, find: any, bay: any): Model
 		bodyAt,
 		bay.car.yaw,
 		bay.tint,
-		{ anchored = false, massless = true }
+		{ anchored = false, massless = true, untextured = true }
 	)
 	if not body then
 		-- No generated mesh in the kit: a plain chunky disc stands in for the body.
@@ -406,9 +409,13 @@ local function buildCar(rink: Instance, find: any, bay: any): Model
 		part.Massless = true
 		part.CanCollide = false
 		part.CanTouch = false
-		local weld = Instance.new("WeldConstraint")
+		-- An explicit Weld, not a WeldConstraint: the constraint re-captured its offset when a seated driver joined the assembly, and the seat, the
+		-- body and the underglow collapsed onto the puck's height (found in the saved venue, 2026-11-18). A Weld keeps its C0.
+		local weld = Instance.new("Weld")
+		weld.Name = "CarWeld"
 		weld.Part0 = puck
 		weld.Part1 = part
+		weld.C0 = puck.CFrame:ToObjectSpace(part.CFrame)
 		weld.Parent = part
 	end
 	return car

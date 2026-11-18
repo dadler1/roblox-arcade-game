@@ -129,7 +129,7 @@ return function(t)
 				for _, part in { seat, body, glow } do
 					t.check(
 						part.Name .. " is weightless, soft and welded to the Puck",
-						part.Massless and not part.CanCollide and part:FindFirstChildOfClass("WeldConstraint") ~= nil
+						part.Massless and not part.CanCollide and part:FindFirstChildOfClass("Weld") ~= nil
 					)
 					t.check(part.Name .. " is not anchored itself (it rides the Puck's weld)", not part.Anchored)
 				end

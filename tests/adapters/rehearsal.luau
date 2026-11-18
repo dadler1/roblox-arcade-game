@@ -281,7 +281,7 @@ function Adapter.bounceProblems(reading: any, maxBumpSpeed: number): { string }
 	end
 	local out = {}
 	if not reading.reversedAt then
-		table.insert(out, "the two cars never reversed along x within 1 s")
+		table.insert(out, ("the two cars never reversed along x within 1 s (last x velocities %.1f and %.1f)"):format(reading.endA or 0, reading.endB or 0))
 	elseif reading.reversedAt > reading.contactAt + 0.2 + 0.1 then
 		table.insert(out, ("they reversed %.2f s after contact, not within 0.2 s"):format(reading.reversedAt - reading.contactAt))
 	end
@@ -1048,6 +1048,15 @@ local function bumperRows(ctx, dev, player, freshCharacter)
 	local function bay(a: any, n: number): any
 		return a and a.bays and a.bays[n]
 	end
+	-- A player who walked up to bay n stands on the deck by its post (the Drive prompt needs them within reach).
+	local function toBay(n: number)
+		local root = rootOf(player)
+		local spot = plan.Bays[n].exit
+		if root then
+			root.CFrame = CFrame.new(spot.x, spot.y, spot.z)
+		end
+		task.wait(0.2)
+	end
 	local pre = auditNow()
 	if not pre or pre.cars ~= cfg.Cars then
 		for _, id in { "bumper_prompts", "bumper_bounce", "bumper_avatar", "bumper_park" } do
@@ -1060,6 +1069,7 @@ local function bumperRows(ctx, dev, player, freshCharacter)
 	local problems = {}
 	for n = 1, cfg.Cars do
 		freshCharacter()
+		toBay(n)
 		local answer = tostring(dev("bumper", "drive", n))
 		local car = carOf(n)
 		local seat = car and car:FindFirstChild("Seat")
@@ -1186,11 +1196,16 @@ local function bumperRows(ctx, dev, player, freshCharacter)
 	end
 	local limit = cfg.ParkDelay + cfg.ReturnSeconds + 0.5
 	freshCharacter()
+	toBay(1)
 	dev("bumper", "drive", 1)
 	ctx.waitFor(function()
 		local h = humanoidOf()
 		return h ~= nil and h.SeatPart ~= nil
 	end, 1.5, 0.05)
+	local first = humanoidOf()
+	if not (first and first.SeatPart) then
+		table.insert(park, "the player never sat in car 1, so the reset proves nothing")
+	end
 	player:LoadCharacter() -- reset: the driver is gone
 	local ok1, t1 = parked(1)
 	if not ok1 or t1 > limit then
@@ -1200,12 +1215,17 @@ local function bumperRows(ctx, dev, player, freshCharacter)
 		return rootOf(player) ~= nil
 	end, 6, 0.1)
 	task.wait(0.5)
+	toBay(2)
 	dev("bumper", "drive", 2)
 	ctx.waitFor(function()
 		local h = humanoidOf()
 		return h ~= nil and h.SeatPart ~= nil
 	end, 1.5, 0.05)
+	task.wait(1.2) -- a rider drives for a moment before anything unseats them (an unseat inside the seat check's first second is a known race, see the P3 build note)
 	local h = humanoidOf()
+	if not (h and h.SeatPart) then
+		table.insert(park, "the player never sat in car 2, so the unseat proves nothing")
+	end
 	if h then
 		h.Sit = false -- another service unseating the player (the aura battle does this)
 	end
@@ -1984,6 +2004,7 @@ P.client_console = {
 	end,
 }
 
+Adapter.bumperRows = bumperRows -- the bumper rink rows, run alone by scripts/studio (P3 build note)
 Adapter.baselineLayout = BASELINE_LAYOUT -- read by tests/specs/rehearsal-baseline.spec.luau
 Adapter.expect = EXPECT -- read by tests/specs/adapters.spec.luau, which keeps these numbers in step with the game's data
 
