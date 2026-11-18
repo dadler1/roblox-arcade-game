@@ -1,0 +1,70 @@
+Rehearsal run 2026-11-18-230108 (verifier-annex-bumper), Studio place v662, scripts synced to HEAD 1e073ec first.
+Sync: first check 14 differ (5 Dance* scripts studio-only = W4 deletions, 9 scripts older); pushed through the receiver's /src route, deleted the 5 Dance* scripts in Studio (not saved); second check "0 differ (268 scripts)".
+prepare 5/5 ok (live Venue fingerprint 7079:895125479 = backup fingerprint 7079 parts=4556 stations=64 hash=895125479)
+boot 7/7 ok: 64 stations, 94 of 94 seats, 24 regulars
+world 21/22: stations_by_type ok(64), seats_registered ok(94/94), wheel ok, pad ok, regulars* ok, audit_problems ok, contract ok ("the world matches the contract"),
+  reachability ok ("all 110 targets reachable"), west_sealed ok ("none of the 3 probes west of x -128 can be reached from the spawn"),
+  old_names ok ("230 texts read none of SHOW LOUNGE, JAM ROOMS, SKY CLIMB"), sky_door_open ok ("no SkyDoorPanel, and the venue's SkyDoorOpen is true"), hint_server ok,
+  budgets FAIL (see below)
+budgets (re-read through the kit's Budgets.audit, 36 rows): FAIL padinsets_parts (root Arcade/PadInsets missing, known), FAIL streamed_spawn_r96 38422 vs baseline 32442 (known; cap 250000 fine),
+  FAIL streamed_showlounge_r160 195408 vs baseline 185820 GREW (NEW, cap 250000 fine); ok streamed_skyfloor_r160 223498 (cap 250000), venue_parts 4575 (max 5000, baseline 4556), venue_guis 111 (max 114),
+  westannex_parts 48 (max 220), westannex_lights 0, bumperrink_parts 97 (max 120), bumperrink_lights 2 (max 2), showlounge_parts 29, skyclimb_parts 45
+client_world 8/8 ok (assets 345 loaded, perf worst p95 18.2 ms)
+stations 13/14: 10 station types ok; bumper_prompts ok (all 6 bay prompts seat in <1 s, off while taken, back on); bumper_avatar ok (keep-out holds 3/6/8.5, floor avatar to deck in 0.23 s);
+  bumper_park ok (home within 4.0 s after reset and unseat, destroyed car rebuilt); bumper_bounce FAIL "a car tipped (UpVector.Y -0.03 and -0.02, at least 0.9 wanted)"
+bumper_bounce re-run through DevCommands bumper bounce, 5 more times: 4 of 5 reversed 0.23-0.25 s after the test start (contact computed at 0.183 s, so 0.05-0.07 s after contact), puck UpVector.Y -0.019..-0.027 (an upright cylinder puck has a horizontal UpVector: BumperCarService.luau:489 says so, :850-851 still reads it); the FIRST run after the stations phase had no reversal in 1 s (endA 12, endB -12) and UpVector.Y 0.000.
+server_console 2/2 ok, client_console 1/1 ok (0 errors, 1 warning each, on the allowlist)
+door-clearance.luau (Edit): "0 offenders at clearance 8.5"
+restore 3/3 ok (Venue fingerprint unchanged, scripts equal repo)
+NOT RUN this stretch (5-minute limit): mog_start, aura_checks, mog_beats, aura_return, tournament_start/wait (not in this task's row list)
+
+ANNEX PLAYTEST (stretch 2, 16:05 to about 16:08, play started once, stopped):
+- Teleported to (-96,4,16) (Food Court side of the gate at (-96,6)); character_navigation (Client, pathfinding) reached (-96,-30) through the gate: Success.
+- Reached (-95,-84) (the Sky door side): Success. Reached (-46,-58) and (-30,-58) (through DoorB at x -40): Success. From (-30,-58) back to (-95,-84): Success (DoorB to the Sky door side).
+- Sealed west part: navigation to (-170,-28) -> "Can not find a route to the destination".
+- Stations: DevCommands seat on BasketToss_4,5,6 and SpellVolley_4,5: each "seated", SeatPart is that station's Seat1, InGame true; stand worked after each.
+- Console: only the 3 known Rojo-plugin ContentId 203785492 lines and the 5 StationService "via dev" lines. No error, no warning otherwise. No Mog-battle ContentId warnings appeared (no battle was run).
+- img/annex-seat-view.jpg: the game view (player at the Sky door side facing a Bagel Tennis table; BUMPER sign neon at right edge, HUD counter 1,620 tickets, Battle/Emotes/Style, Help).
+
+BUMPER 750x381 (iPhone 17 Pro LandscapeLeft; stretch 3, lock 16:07 to 16:10; Studio attributes stand in for the input type)
+Measured with a Client helper (rect of RideHud Exit/Hint and RideToast card against every visible ScreenGui element outside them; 0 overlaps in every state):
+ touch hint:    Exit (12,64) 112x44; Hint (311,84) 128x80 centre x 375.0 = viewport centre 375.0; overlaps none
+ keyboard hint: Exit (12,64) 112x44; Hint (288,84) 174x80 centre x 375.0; overlaps none
+ gamepad hint:  Exit (12,64) 112x44; Hint (281,84) 188x80 centre x 375.0; overlaps none
+ idle toast:    Toast (275,79) 310x58 centre x 430 (55 px right of 375: Daniel's decision 2026-11-18, kept clear of the Goals and Gift column); overlaps none
+Captures opened: pl-touch-hint, pl-keyboard-hint, pl-gamepad-hint, pl-toast-idle (img/): Exit under the counter with its glyph (door, X keycap, red B disc); hint card centred, caps even; gamepad card clear of everything; toast pill reads "Parked up. Hop back in!" (Exit gone, hidden while the toast shows) and does not touch the doors row. Aura chip/Earned bar not in the HUD column (a world nameplate "11 AURA" is drawn above the hint).
+DRIVE (car 2, DevBumperThrottle 1, steer 0/0.6/0/-0.6 for 12 s): 8 bumps, last "Car2|rail closing 20.0 out (-0.1, 26.0)", max speed 25.6 studs/s (MaxBumpSpeed 26), seat UpVector.Y >= 1.00 all along, still seated.
+BOUND KEYS: ContextActionService "BumperExit" = X / ButtonB. CAS:CallFunction is not callable from execute_luau (lacking capability RobloxScript), InputObject cannot be created: X, B and the Exit button could NOT be pressed.
+EXIT by Jump (Humanoid.Jump set every frame, as the controls do): seat clear after 0.02 s, character on the deck at (-82.0, 4.5, -126.0), RideHud gone. (A single Jump=true did not unseat within 2 s.)
+IDLE RELEASE: the first car was left parked for roughly 1 to 3 minutes while captures were made: the player was found unseated on the deck (-82, 4.5, -126) with the seat nil (time not measured).
+STRIKES: car 4 lifted to floor+9 four times 1.2 s apart: put back each time (y 0.9), 3rd strike set the driver down at (-66.0, 4.5, -126.0), BumperNotice = strikes, car back within 5.7 studs of its bay.
+NO REWARD: tickets 1,620 in the HUD from the first annex screenshot to the end of the rides; DevCommands state tickets=1620.
+CARS 1 and 6: puck x -88.80 and -51.20 (rink inner x -92..-48), so 3.2 studs from the rail; cars 2..5 at -82, -74, -66, -58 (8 apart): the 1.2 stud move is in the saved place.
+
+BUMPER 401x778 (iPhone 17 Pro Portrait; stretch 4, lock 16:10 to about 16:12). Same helper; 0 overlaps in every state.
+ touch hint:    Exit (12,156) 112x44; Hint (118,216) 164x80 centre 200.0 (viewport 200.5)
+ keyboard hint: Exit (12,156); Hint (42,216) 316x80 centre 200.0
+ gamepad hint:  Exit (12,156); Hint (78,216) 244x80 centre 200.0
+ idle toast / strikes toast: Toast (45,151) 310x58 centre 200.0 (forced while still riding, so the Exit button is drawn under the pill in the capture; in the real flow the server has set the driver down and Exit is gone)
+Captures opened (img/pp-*.jpg): Exit under the door rows at the left with glyph (door / X cap / red B disc), hint card centred below it, caps legible; the world nameplate "Aura Rookie 12 AURA" shows behind Exit (a world billboard, known); toasts read "Parked up. Hop back in!" and "Car back in its bay." fully inside the pill, clear of the Emotes/Style/Help/Battle column; touch thumbstick and jump button clear at the bottom.
+
+BUMPER iPad Pro M5 PORTRAIT 1032x1375 (an extra: the orientation was left at Portrait from the phone run; kept as evidence, files tp-*.jpg; stretch 5, lock 16:11 to about 16:13)
+ touch hint:    Exit (12,75) 140x55 (tablet scale); Hint (413,116) 205x100 centre 516.0 = viewport centre 516.0; overlaps none
+ keyboard hint: Exit (12,75) 112x44; Hint (358,116) 316x80 centre 516.0; overlaps none
+ gamepad hint:  Exit (12,75) 112x44; Hint (394,116) 244x80 centre 516.0; overlaps none
+ idle toast:    Exit 140x55; Toast (323,111) 385x70 centre 516.0; overlaps none
+Captures opened (img/tp-*.jpg): Exit under the counter with its glyph, hint card centred in the open top area with even caps, toast pill centred; the touch thumbstick and jump button are clear; world nameplate "Aura Rookie 12 AURA" floats mid-screen, nothing of ours on it.
+
+BUMPER iPad Pro M5 LANDSCAPE 1375x1032 (stretch 6, lock 16:12). 0 overlaps in every state.
+ touch hint:    Exit (12,75) 140x55; Hint (584,116) 205x100 centre 687.0 (viewport centre 687.5)
+ keyboard hint: Exit (12,75) 112x44; Hint (529,116) 316x80 centre 687.0
+ gamepad hint:  Exit (12,75) 112x44; Hint (565,116) 244x80 centre 687.0
+ idle toast:    Exit 140x55; Toast (494,111) 385x70 centre 687.0
+Captures opened (img/t-*.jpg): Exit under the counter with glyph; hint card centred in the open top area; caps even; toast pill centred; thumbstick and jump button clear; the Spin halo and nameplate are the world's.
+Aura nameplate went 11 (first annex shot) -> 12 -> 13 over the whole session: passive standing accrual (the same for any player; AC12's offline scenario compares ride versus standing still).
+
+BUMPER "desktop" (device simulator stopped; the Studio viewport on Daniel's second monitor is only 604x744 here, so this is NOT a 1920x1080 desktop; stretch 7, lock 16:12 to about 16:16, over the 5 minutes because of the 60 s idle wait)
+ keyboard hint: not caught (the helper read it while the first-ride hint had faded; Exit (12,75) 112x44, no overlaps); gamepad hint: Exit (12,75) 112x44; Hint (180,220) 244x80 centre 302.0 = viewport centre 302.0; overlaps none
+ idle toast: Toast (147,215) 310x58 centre 302.0; overlaps none
+Captures opened (img/d-gamepad-hint.jpg, d-toast-idle.jpg): Exit with B disc / X cap under the counter; the hint card and toast sit under the world nameplate "Aura Rookie 13 AURA" with no overlap with it; the window is narrow so the Spin halo is at the bottom right.
+IDLE RELEASE MEASURED: car 3, seated and not moved: seat clear after 60.25 s (IdleSeconds 60), BumperNotice = idle, driver on the deck at (-74.0, 3.5, -126.0).
