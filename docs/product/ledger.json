@@ -695,7 +695,7 @@
       "verbatim": false,
       "source": "docs/cards/playtest-feedback-2026-11-04.md row 21",
       "lane": "venue",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The Show Lounge, the Jam Rooms and the Sky Climb tower are gone from the saved venue and from the published game; nothing in the live place is named SHOW LOUNGE, JAM ROOMS or SKY CLIMB",
@@ -724,7 +724,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Daniel decided 2026-11-04 (queued behind the roof). Undecided: which annex, what happens to the DJ, dancers, music and the Sky Climb achievement. A `game-designer` card (what stays, moves, goes) and the cost to Daniel come first. 2026-11-16 Daniel approved in chat: annex of 5 stations (3 Basket Toss, 2 Bagel Tennis) in the old lounge's east half, Sports Court look; DJ, dancers and lounge and jam music retired; removal publishes first and the Sky door stays panelled until the bumper rink (P3); cost accepted. D6 to D8 (no Sky Climb achievement or saved data to migrate; corridor widths) taken as the pack recommends. Pack docs/cards/remove-west-wing-annex.md. Bumper P0 retires the Sky Climb tower."
+      "notes": "Daniel decided 2026-11-04 (queued behind the roof). Undecided: which annex, what happens to the DJ, dancers, music and the Sky Climb achievement. A `game-designer` card (what stays, moves, goes) and the cost to Daniel come first. 2026-11-16 Daniel approved in chat: annex of 5 stations (3 Basket Toss, 2 Bagel Tennis) in the old lounge's east half, Sports Court look; DJ, dancers and lounge and jam music retired; removal publishes first and the Sky door stays panelled until the bumper rink (P3); cost accepted. D6 to D8 (no Sky Climb achievement or saved data to migrate; corridor widths) taken as the pack recommends. Pack docs/cards/remove-west-wing-annex.md. Bumper P0 retires the Sky Climb tower. BUILT 2026-11-18 (PO): annex W1 to W3 saved and published by Daniel (2026-11-18); W4 dead code built f946f03, 3b05e1f, e2b9924 (code review READY, docs/reviews/remove-west-wing-annex-w4-code.md). Not verified: AC15 compare-hashes 0 differ, full rehearsal rows west_sealed and old_names, Daniel's walk of the annex (Backlog 282), the playtest row."
     },
     {
       "id": "R-0027",
@@ -1335,7 +1335,7 @@
       "verbatim": true,
       "source": "chat 2026-11-13 (Daniel relaying a playtester; approved the read-back and answered AskUserQuestion)",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Drivable bumper cars in a rink: several cars, real bumping, an easy exit, working on keyboard, touch and gamepad",
@@ -1355,7 +1355,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report). 2026-11-13 Daniel approved the pack's design decisions (visual approval still open). 2026-11-13 Daniel approved the visuals; keyboard Exit is X, never Space (jump key). 2026-11-16 verifier (overnight-merge): offline pass for no-reward (bumpernoreward, bumpercars.scenario). NOT verified: DevCommands bumper shows 0 cars and 6 empty bays; rink, cars and prompts are not built (P3 to P5 open). Evidence docs/reviews/overnight-merge-verify.md."
+      "notes": "Same message as R-0021 and R-0027: A playtester tried the game and had some... (full text in the PO chat 2026-11-13). Order suggested: R-0021 fix first, then R-0027 Slingshot, then R-0044 and R-0045 designs. 2026-11-13 Daniel chose the Sky Climb atrium for the rink. Rides pay no tickets (Daniel confirmed 2026-11-13 after the economy report). 2026-11-13 Daniel approved the pack's design decisions (visual approval still open). 2026-11-13 Daniel approved the visuals; keyboard Exit is X, never Space (jump key). 2026-11-16 verifier (overnight-merge): offline pass for no-reward (bumpernoreward, bumpercars.scenario). NOT verified: DevCommands bumper shows 0 cars and 6 empty bays; rink, cars and prompts are not built (P3 to P5 open). Evidence docs/reviews/overnight-merge-verify.md. BUILT 2026-11-18 (PO): P3 world b08bfb0 + 3099ae3 (code review READY), P4 client drive and HUD ca6ca02, c7544ab, 060fbfe, 79dc9e9 + follow-up 127519b, 53fc626 (code review READY, UI review Part 1 FIX FIRST then re-review READY; Daniel decided 2026-11-18: hints centred, Aura chip and Earned-today bar hidden while riding, idle toast may stay 8 px right on phone landscape). Place saved version 662, NOT published. Not verified: the 4-device run (P5 folded into the verifier), real keyboard, gamepad and touch input, two real players bumping, the audible thud (stand-in sound, no approved id), the full rehearsal, Daniel's look."
     },
     {
       "id": "R-0045",
