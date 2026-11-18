@@ -172,10 +172,9 @@ return function(t)
 		end
 		_ = line
 	end
-	-- The ids of the retired lounge and jam beds stay in Sfx.luau until the dead-code phase (remove-west-wing-annex W4, after the publish).
-	local RETIRED_IDS = { LoungeAudience = true, RoomTone = true, LoungeMusic = true, JamMusic = true }
+	-- The ids of the retired lounge and jam beds are gone from Sfx.luau (remove-west-wing-annex W4): every Sfx bed is an AudioBeds bed.
 	for id in string.gmatch(block, "\n\t(%w+) = %d+,") do
-		t.check("Sfx.Beds' " .. id .. " is a bed in AudioBeds (or a retired one waiting for W4)", Beds.Beds[id] ~= nil or RETIRED_IDS[id] == true)
+		t.check("Sfx.Beds' " .. id .. " is a bed in AudioBeds", Beds.Beds[id] ~= nil)
 	end
 	local doc = fs.readFile("docs/venue-audio.md")
 	for id, assetId in string.gmatch(block, "\n\t(%w+) = (%d+),") do

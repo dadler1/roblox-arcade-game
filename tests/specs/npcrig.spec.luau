@@ -1,4 +1,4 @@
--- Scenery wearers' accessories (NpcRig): every walker, dancer and DJ gets a hat or back item through NpcRig.addAccessory, which fits it to
+-- Scenery wearers' accessories (NpcRig): every walker gets a hat or back item through NpcRig.addAccessory, which fits it to
 -- the head with WearScale like CosmeticService does for players; nothing else in the scenery code puts an accessory straight on a rig.
 -- (Studio proves the numbers: dev:Invoke("npchats") and scripts/studio/hat-audit.luau.)
 
@@ -10,7 +10,7 @@ return function(t)
 		"NpcRig fits a worn accessory with WearScale.factor as scenery",
 		string.find(rig, "WearScale.factor(slot, size, measureWearer(model, humanoid), true)", 1, true) ~= nil
 	)
-	for _, file in { "src/server/RegularService.luau", "src/server/DanceService.luau", "src/server/NpcRig.luau" } do
+	for _, file in { "src/server/RegularService.luau", "src/server/NpcRig.luau" } do
 		local source = fs.readFile(file)
 		local direct = 0
 		for _ in string.gmatch(source, ":AddAccessory%(") do

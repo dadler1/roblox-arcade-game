@@ -2,7 +2,7 @@
 -- Scenario: the west arcade annex (R-0026, remove-west-wing-annex W2). The five annex stations (BasketToss_4..6, SpellVolley_4..5) are
 -- registered like any other station: every seat gets a Sit prompt, firing it seats the player and starts a match (Basket Toss at once,
 -- Bagel Tennis when the second seat fills), an annex Basket Toss lane pays exactly what a Sports Court lane pays and the arcade pool stays
--- per player (AC4, AC13), and the retired DJ and dancers never appear (AC9).
+-- per player (AC4, AC13), (AC9 is a source check in westannex.spec: W4 deleted the dance code, so a scenario could not fail).
 
 local scenario = require("../../tools/rbxtest/lune/scenario")
 local Game = require("./lib/game")
@@ -147,12 +147,5 @@ return function(t)
 		w:expectEqual("Ann's pool holds her tickets", annPool, resultAnnex.tickets)
 		w:expectEqual("Bea's pool holds hers", beaPool, resultCourt.tickets)
 		w:expect("no handler raised", #w.scheduler.errors == 0)
-	end)
-
-	scenario(t, "the DJ and dancers are retired: no Dancers in the world once the services are up (AC9)", { isStudio = true }, function(w)
-		local _, Config = boot(w)
-		w:expectEqual("the switch is off", Config.Venue.WestLounge, false)
-		w:advance(5)
-		w:expect("no Workspace.Dancers", w.workspace:FindFirstChild("Dancers") == nil)
 	end)
 end

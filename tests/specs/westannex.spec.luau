@@ -1,5 +1,5 @@
 -- The west arcade annex's server side (R-0026, remove-west-wing-annex W2): the plan's numbers, the build (stations, benches, bin, the wall
--- that seals the old lounge, the Jam gap fill, the Sky door's panel), its idempotence, the removal switch for the DJ and dancers, and the
+-- that seals the old lounge, the Jam gap fill, the Sky door's panel), its idempotence, the dead-code check for the DJ and dancers (AC9, AC16), and the
 -- rehearsal's pure decisions (sealed probes, old plate names, the panel, the expected-closed target). The stations' seating and payout is
 -- tests/scenarios/westannex.scenario.luau; the saved venue is W3's (Studio).
 
@@ -189,6 +189,32 @@ return function(t)
 		t.equal("...and no instance at all", #venue:GetDescendants(), before)
 	end)
 
+	t.test("on a venue rebuilt from layout 3 the stations and the props share one Arcade/WestAnnex folder (W2 review M4)", function()
+		local VenueV2 = t.load("src/server/VenueV2.luau")
+		local root = VenueV2.build(roblox.Instance.new("Folder"), 0, false)
+		local arcade = root:FindFirstChild("Arcade")
+		local before = arcade:FindFirstChild("WestAnnex")
+		t.check(
+			"the rebuilt venue already holds the five stations in Arcade/WestAnnex",
+			before ~= nil and before:FindFirstChild("BasketToss_4") ~= nil and before:FindFirstChild("SpellVolley_5") ~= nil
+		)
+		local added = Build.ensure(root, fakeBuilders({}))
+		t.equal("it adds no station (they exist)", added.stations, 0)
+		t.equal("...and the three props", added.props, 3)
+		local folders = 0
+		for _, c in arcade:GetChildren() do
+			folders += if c.Name == "WestAnnex" then 1 else 0
+		end
+		t.equal("still one WestAnnex folder, so the budget row counts the stations and the props together", folders, 1)
+		local folder = arcade:FindFirstChild("WestAnnex")
+		t.check("the props are in it", folder:FindFirstChild("Bench_1") ~= nil and folder:FindFirstChild("Bin_1") ~= nil)
+		local parts = 0
+		for _, d in folder:GetDescendants() do
+			parts += if d:IsA("BasePart") then 1 else 0
+		end
+		t.check(("its %d parts include the stations' (more than the props' alone)"):format(parts), parts > 14)
+	end)
+
 	t.test("AnnexWest is a solid wall that seals x -128 from z 6 to z -90", function()
 		local venue, _, shell = venueWith()
 		Build.ensure(venue, fakeBuilders({}))
@@ -271,25 +297,36 @@ return function(t)
 	end)
 
 	-- The removal switch --------------------------------------------------------------------------------------------------------
-	t.test("the DJ and dancers are off (AC9)", function()
-		t.equal("Config.Venue.WestLounge is false", Config.Venue.WestLounge, false)
-		local main = fs.readFile("src/server/Main.server.luau")
-		t.check(
-			"Main.server starts DanceService only when the switch is on",
-			string.find(main, "if Config.Venue.WestLounge then\n\tDanceService.start()", 1, true) ~= nil
-		)
-		-- nothing else starts it
-		local starts = 0
-		for _ in string.gmatch(main, "DanceService%.start%(%)") do
-			starts += 1
+	t.test("the DJ and dancers are gone, code and switch (AC9, AC16)", function()
+		-- W4 deleted DanceService and the client dance loop, so there is nothing to switch: no file in src names them, and no Config key is left
+		for _, file in
+			{
+				"src/server/DanceService.luau",
+				"src/client/DanceFloor.luau",
+				"src/client/Dance.client.luau",
+				"src/shared/DancePlan.luau",
+				"src/shared/DanceMotion.luau",
+			}
+		do
+			t.check(file .. " is deleted", not fs.isFile(file))
 		end
-		t.equal("one start, behind the switch", starts, 1)
-		for _, name in fs.readDir("src/server") do
-			if name ~= "DanceService.luau" and name ~= "DevCommands.luau" and string.sub(name, -5) == "luau" then
-				local source = fs.readFile("src/server/" .. name)
-				t.check(name .. " does not start the dancers", string.find(source, "DanceService.start", 1, true) == nil)
+		t.check("Config.Venue has no WestLounge key", Config.Venue.WestLounge == nil)
+		local function walk(dir: string)
+			for _, name in fs.readDir(dir) do
+				local path = dir .. "/" .. name
+				if fs.isDir(path) then
+					walk(path)
+				elseif string.sub(name, -5) == "luau" then
+					local source = fs.readFile(path)
+					for _, word in
+						{ "DanceService", "DancePlan", "DanceFloor", "DanceMotion", "LoungeMusic", "JamMusic", "WestLounge", "buildSkyClimb", "karaokeRoom" }
+					do
+						t.check(path .. " does not mention " .. word, string.find(source, word, 1, true) == nil)
+					end
+				end
 			end
 		end
+		walk("src")
 	end)
 
 	t.test("Venue.ensure calls the annex build in the redesign branch, after the ball pit", function()

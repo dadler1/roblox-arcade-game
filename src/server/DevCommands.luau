@@ -30,8 +30,7 @@
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("tournament", "auto")      -- ...and plays your own matches to the champion with server-made picks ("result", "rebind")
 --   dev:Invoke("regulars", "restart")     -- rebuilds the regulars' aisle graph and rigs against the world as it is now
---   dev:Invoke("npchats")                 -- JSON: the worst hat width against its wearer's head over the walkers, dancers and DJ, and every hat over the limit
---   dev:Invoke("dance")                   -- JSON: the Show Lounge's DJ and dancers (rigs, parts, anchored, colliding); ("dance", "restart") builds them again
+--   dev:Invoke("npchats")                 -- JSON: the worst hat width against its wearer's head over the walkers, and every hat over the limit
 --   dev:Invoke("regulars", "press", 8)    -- presses E on 8 walkers through the prompt's own handler; ("regulars", "pressResult") reads JSON rows
 --   dev:Invoke("regulars", "stats")       -- JSON: corners, dropped, spots per game, places, rigs, walking, animated, parts, looks matched
 --   dev:Invoke("audit")                   -- one JSON string: stations, seats, tags, wheel, pad, regulars, layout and a list of problems
@@ -61,7 +60,6 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local BoardService = require(script.Parent.BoardService)
 local BumperCarService = require(script.Parent.BumperCarService)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
-local DanceService = require(script.Parent.DanceService)
 local NpcRig = require(script.Parent.NpcRig)
 local WearScale = require(game.ReplicatedStorage.Shared.WearScale)
 local DataService = require(script.Parent.DataService)
@@ -354,11 +352,11 @@ function commands.regulars(action: any?, ...)
 	return RegularService.describe()
 end
 
--- ("npchats"): how big the hats of the walkers, the dancers and the DJ are against their heads (ratio = hat width / head width), as JSON:
+-- ("npchats"): how big the hats of the walkers are against their heads (ratio = hat width / head width), as JSON:
 -- the worst ratio, the limit (WearScale.maxHatRatio) and every hat over it.
 function commands.npchats()
 	local all = {}
-	for _, name in { "Regulars", "Dancers" } do
+	for _, name in { "Regulars" } do
 		local folder = workspace:FindFirstChild(name)
 		if folder then
 			for _, r in NpcRig.hatRatios(folder) do
@@ -375,14 +373,6 @@ function commands.npchats()
 		end
 	end
 	return HttpService:JSONEncode({ hats = #all, worst = worst, limit = limit, over = over })
-end
-
--- ("dance"): JSON facts about the Show Lounge's DJ and dancers. ("dance", "restart"): builds them again.
-function commands.dance(action: any?)
-	if action == "restart" then
-		return DanceService.devRestart()
-	end
-	return HttpService:JSONEncode(DanceService.stats())
 end
 
 -- ("tournament", "go"): opens sign-up, joins you and closes it, so the bracket starts.
@@ -525,7 +515,6 @@ function commands.audit()
 		wheel = wheelInfo,
 		pad = padInfo,
 		regulars = { count = regulars, rigs = if folder then #folder:GetChildren() else 0, stats = RegularService.stats() },
-		dancers = DanceService.stats(),
 		tournament = TournamentService.dev("state", nil),
 		problems = problems,
 		ok = #problems == 0,
