@@ -74,6 +74,7 @@ local function newBay(index: number)
 		owner = nil, -- who owns the puck's physics (a Player), or nil for the server
 		lastStrike = nil, -- the latest strike's reason (BumperRules.violation), for the audit
 		lastReads = nil, -- the reads of that strike (x, y, z, speed, upY)
+		tints = nil, -- the car's Body and Glow colours when it was wired, so a rebuilt car keeps them
 		pendingExit = nil, -- set by setDown so the exit is recorded as idle or strikes
 		lastExit = nil, -- why the last drive ended: "exit", "died", "reset", "left", "idle", "strikes" or "destroyed"
 		rides = 0,
@@ -132,6 +133,18 @@ local function putInGroup(car: Instance)
 	for _, d in car:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CollisionGroup = group
+		end
+	end
+end
+
+-- The car's Body and Glow colours, kept on the bay (noted when the car is wired and at each drive) so a rebuilt car, cloned from the one
+-- template, gets this car's colours back.
+local function noteTints(bay, car: Instance)
+	bay.tints = {}
+	for _, name in { "Body", "Glow" } do
+		local part = car:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			bay.tints[name] = part.Color
 		end
 	end
 end
@@ -371,6 +384,7 @@ local function onDrive(bay, player: Player)
 	bay.token += 1
 	bay.strikes, bay.idle = {}, nil
 	bay.rides += 1
+	noteTints(bay, bay.car)
 	drivers[player] = bay
 	refreshPrompt(bay)
 
@@ -613,6 +627,7 @@ local function wireCar(car: Instance)
 		return
 	end
 	bayByCar[car] = bay.index
+	noteTints(bay, car)
 	bayBySeat[seat] = bay.index
 	bay.car, bay.seat, bay.puck = car, seat, puck
 	bay.parent = car.Parent
@@ -657,13 +672,7 @@ end
 function BumperCarService._carGone(bay, car, seat)
 	bayByCar[car] = nil
 	bayBySeat[seat] = nil
-	local tints = {} -- the destroyed car's colours (the template is one car's: every rebuilt car would take its tint)
-	for _, name in { "Body", "Glow" } do
-		local part = car:FindFirstChild(name)
-		if part and part:IsA("BasePart") then
-			tints[name] = part.Color
-		end
-	end
+	local tints = bay.tints or {} -- the destroyed car's colours, noted when it was wired (its children are already gone when Destroying fires)
 	local tintAttribute = car:GetAttribute("Tint")
 	local wasTaken = bay.state == "taken"
 	if wasTaken then

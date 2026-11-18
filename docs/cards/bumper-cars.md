@@ -37,7 +37,8 @@ Lessons applied: 2026-11-01 "The arcade machines and assets still look like basi
 | P1 built (rules, plan, Config, specs; commit a6b7fed) | [x] 2026-11-13 |
 | P2 built (server service, DevCommand audit, L2 scenario; commits 73ca317, 10ef06a) | [x] 2026-11-16 |
 | P3 built (the rink in the world: `BumperRinkDress`, `Venue.addBumperRink`, Sky door named and open, rehearsal, contract and budget rows; code commit b08bfb0; saved place version 656, not published; backup `backups/venue-2026-11-18-132239.json`; `docs/reviews/bumper-cars-p3-build.md`) | [x] 2026-11-18 (bumper-p3-world) |
-| P4 (client drive, feel, HUD) and P5 (playtester on 4 devices) | [ ] |
+| P4 built (client drive `BumperDrive`, `BumperHudLayout`, ride HUD, hint, toast, key caps and drawn icons; server fixes for P3 findings 4 and 7; code commits ca6ca02, c7544ab and the third named in the build note; saved place version 661, not published; backup `backups/venue-2026-11-18-154140.json`; `docs/reviews/bumper-cars-p4-build.md`; BumperBump is a stand-in sound, the PO picks the ID) | [x] 2026-11-18 (bumper-p4-drive) |
+| P5 (playtester on 4 devices) | [ ] |
 | Code review (docs/reviews/bumper-cars-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -101,8 +102,9 @@ Tags: [spec] from the game-designer, [ui] from the UI brief. [economy] none (see
 | All, on 4 devices | playtest | playtester: drive, bump, exit four ways, 4 devices | `docs/reviews/bumper-cars-playtest.md` | todo |
 
 ## Hand-off
+- Done (P4, 2026-11-18): the client drive (driver-owned velocity and heading from `BumperRules.driveTarget`, client bounce, sparks, exit by Jump, X, B and the HUD button), the ride HUD with the first-ride hint and the two toasts, measured at 750x381, 401x778 and 1375x1032; the strike false-positive (Seat:Sit dragged the car to the deck; end-bay cars overlapped the rail) fixed. Details, captures and 9 findings: `docs/reviews/bumper-cars-p4-build.md`.
 - Done (P3, 2026-11-18): the rink, deck, six posts and cars, canopy, pictogram, benches and bin are in the saved venue (97 parts, 2 lights); the Sky door is open and named BUMPER CARS; engine rows `bumper_prompts`, `bumper_bounce`, `bumper_avatar`, `bumper_park` pass in a playtest; backup and fingerprint filed. Details, captures and 12 findings: `docs/reviews/bumper-cars-p3-build.md`.
-- Unverified: driving (P4: `BumperDrive`, feel, HUD), 4 devices (P5), the full rehearsal (`sky_door_open`, `contract`, `reachability`, budgets), the four-angle look at the art (corner pad has no mesh), Daniel's look at the floor brightness and the lamp size.
+- Unverified (after P4): the engine's own throttle mapping on real keyboard, gamepad and touch (P4 drove with a Studio attribute), the Exit button and X/B key presses, two real players bumping, the thud (stand-in ID), the mockjudge run; 4 devices (P5), the full rehearsal (`sky_door_open`, `contract`, `reachability`, budgets), the four-angle look at the art (corner pad has no mesh), Daniel's look at the floor brightness and the lamp size.
 - Files held: none after the P3 commits (claims released).
 - Next session needs: this pack, `docs/ui/bumper-cars.md`, `docs/ui/bumper-cars.html`, `docs/reviews/bumper-cars-p3-build.md` (findings 1 to 4 are about the car's physics and the seat: read them before writing `BumperDrive`).
 - Outstanding items: the build note's "Findings for the PO".

@@ -292,6 +292,8 @@ return function(t)
 
 		-- A destroyed car frees its driver and is rebuilt at its bay from the template.
 		local bea = join(w, "Bea")
+		local tint = roblox.Color3.new(0.6, 0.4, 1) -- car 5's own colour; the template is car 1's
+		rink:car(5).Body.Color = tint
 		Game.drive(w, rink, bea, 5)
 		local old = rink:car(5)
 		old:Destroy()
@@ -299,6 +301,7 @@ return function(t)
 		local fresh = rink:car(5)
 		w:expect("a destroyed car is rebuilt", fresh ~= nil and fresh ~= old)
 		w:expectEqual("the driver of a destroyed car is on the deck", Game.position(w, bea).Z, plan.Bays[5].exit.z)
+		w:expect("the rebuilt car keeps the destroyed one's colour, not the template's", fresh.Body.Color == tint)
 		w:expectEqual("the rebuilt car is free", row(service, 5).state, "free")
 		w:expect("the rebuilt car's prompt is on", rink:prompt(5).Enabled == true)
 		w:expect(
