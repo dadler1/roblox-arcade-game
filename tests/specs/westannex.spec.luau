@@ -321,6 +321,30 @@ return function(t)
 		t.deepEqual("an empty venue has none", Rehearsal.oldNameHits({}), {})
 	end)
 
+	t.test("the Sky door row says what is wrong now the door is open (bumper-cars P3)", function()
+		t.deepEqual("open and said so", Rehearsal.skyDoorProblems({ panel = false, attribute = true }), {})
+		t.equal("a panel in the door", #Rehearsal.skyDoorProblems({ panel = true, attribute = true }), 1)
+		t.equal("no attribute: a rebuild would panel it again", #Rehearsal.skyDoorProblems({ panel = false, attribute = nil }), 1)
+		t.equal("both wrong", #Rehearsal.skyDoorProblems({ panel = true, attribute = false }), 2)
+		t.equal("no venue", #Rehearsal.skyDoorProblems(nil), 1)
+	end)
+
+	t.test("the bounce row says what is wrong (AC4)", function()
+		local good = { speed = 12, contactAt = 0.18, reversedAt = 0.3, maxSpeed = 14, upA = 1, upB = 0.99 }
+		t.deepEqual("a clean head-on bounce", Rehearsal.bounceProblems(good, 26), {})
+		local function with(k, v)
+			local copy = table.clone(good)
+			copy[k] = v
+			return copy
+		end
+		t.equal("never reversed", #Rehearsal.bounceProblems(with("reversedAt", nil), 26), 1)
+		t.equal("reversed too late", #Rehearsal.bounceProblems(with("reversedAt", 0.9), 26), 1)
+		t.equal("tipped", #Rehearsal.bounceProblems(with("upA", 0.6), 26), 1)
+		t.equal("too fast", #Rehearsal.bounceProblems(with("maxSpeed", 30), 26), 1)
+		t.equal("the service refused", #Rehearsal.bounceProblems({ error = "bays 1 and 2 are not both wired and free" }, 26), 1)
+		t.equal("no reading", #Rehearsal.bounceProblems(nil, 26), 1)
+	end)
+
 	t.test("the Sky panel row says what is wrong", function()
 		local good = { found = true, collide = true, x = -95, z = -90, width = 16.2, height = 14, guis = 0 }
 		t.deepEqual("a good panel", Rehearsal.skyPanelProblems(good), {})
@@ -337,14 +361,22 @@ return function(t)
 		t.equal("a plate on it", #Rehearsal.skyPanelProblems(with("guis", 1)), 1)
 	end)
 
-	t.test("the contract marks the Back Hall target shut until bumper-cars P3", function()
+	t.test("the contract walks to every extra target now that the rink's door is open (bumper-cars P3)", function()
 		local json = readJson("contract.json")
 		local entry = json.layouts["3"]
 		local open, closed = Rehearsal.splitTargets(entry.extraWalkTargets)
-		t.equal("two targets are walked to", #open, 2)
-		t.equal("one is expected shut", #closed, 1)
-		t.equal("the Back Hall", closed[1].name, "backHall@-132,-150")
-		t.check("it says why", type(closed[1].expectClosed) == "string" and string.find(closed[1].expectClosed, "bumper-cars P3", 1, true) ~= nil)
+		t.equal("four targets are walked to (the annex, the Sky door, the Back Hall, the rink's deck)", #open, 4)
+		t.equal("none is expected shut", #closed, 0)
+		local names = {}
+		for _, w in open do
+			names[w.name] = true
+		end
+		t.check("the Back Hall is walked to, through the Sky door", names["backHall@-132,-150"] == true)
+		t.check("and so is the rink's deck", names["bumperDeck@-70,-126"] == true)
+		local tags = entry.tags
+		t.equal("six cars are tagged", tags.BumperCar and tags.BumperCar.count, 6)
+		t.equal("six bays are tagged", tags.BumperBay and tags.BumperBay.count, 6)
+		t.equal("the rink is no GameStation", tags.GameStation.count, 64)
 		-- the old layout's entry has no such mark (its Back Hall is open)
 		local _, shut2 = Rehearsal.splitTargets(json.layouts["2"].extraWalkTargets)
 		t.equal("layout 2 expects nothing shut", #shut2, 0)

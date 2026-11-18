@@ -165,7 +165,7 @@ return function(t)
 	)
 
 	local parts, lights = Plan.totals()
-	t.equal("the props add up to the card's 87 parts", parts, 87)
+	t.equal("the props add up to the card's 87 parts plus the canopy's four posts and the benches' seats (P3 build)", parts, 97)
 	t.check("the parts stay under the cap (120)", parts <= cfg.PartCap)
 	t.equal("two lights", lights, 2)
 	t.check("the lights stay under the cap", lights <= cfg.LightCap)

@@ -535,6 +535,11 @@ end
 -- ("bumper"): the bumper rink as the service sees it, as one JSON string (the rehearsal's input). ("bumper", "drive", n) seats the
 -- player in car n through the handler the bay's Drive prompt calls, so the interaction audit can fire every bay; it answers "true" or "false".
 function commands.bumper(action: any?, index: any?, ...)
+	if action == "bounce" then
+		return HttpService:JSONEncode(BumperCarService.dev("bounce"))
+	elseif action == "destroy" then
+		return tostring(BumperCarService.dev("destroy", nil, index))
+	end
 	if action == "drive" then
 		local player = pickPlayer(...)
 		if not player then

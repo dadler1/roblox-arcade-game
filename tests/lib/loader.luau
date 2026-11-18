@@ -262,6 +262,7 @@ local function load(path: string): any
 		Vector3 = roblox.Vector3,
 		Color3 = roblox.Color3,
 		CFrame = roblox.CFrame,
+		PhysicalProperties = roblox.PhysicalProperties,
 		UDim = roblox.UDim,
 		UDim2 = roblox.UDim2,
 		ColorSequence = roblox.ColorSequence,

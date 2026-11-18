@@ -20,9 +20,19 @@ BumperRinkPlan.Inner = { minX = -92, maxX = -48, minZ = -170, maxZ = -134 } -- t
 BumperRinkPlan.Deck = { minX = -94, maxX = -46, minZ = -132, maxZ = -122 } -- the boarding deck, on the Sky door's side
 BumperRinkPlan.Rail = { thickness = 2, height = 2.5, topY = 4.5 }
 BumperRinkPlan.Pitch = 8
+BumperRinkPlan.CornerSize = 3 -- the quarter-round pad that fills each inside corner of the rail (a car never wedges)
+BumperRinkPlan.Truss = { y = 18, depth = 2, width = 1.4, hang = 0.8 } -- the canopy's beams are y .. y + depth; posts stand `hang` outside the rail
+BumperRinkPlan.Keys = { Car = "BumperCar", Bay = "BumperBay" } -- documentation only: the live names are Config.BumperCars.CarTag and BayTag
+BumperRinkPlan.Folder = "BumperRink" -- Workspace.Venue.BumperRink
+BumperRinkPlan.CarTemplate = "BumperCarTemplate" -- ServerStorage: what BumperCarService rebuilds a destroyed car from (no tag, no Bay)
+BumperRinkPlan.KitNames = { Car = "BumperCar", Post = "BumperPost", Corner = "BumperCorner" } -- ArcadeKit templates (generated meshes)
+BumperRinkPlan.SkyDoorOpenAttribute = "SkyDoorOpen" -- set on Workspace.Venue when the rink opens the Sky door (WestAnnexPlan.SkyOpenAttribute)
 
 -- The car's resting height: the puck is 1.6 high and stands on the floor.
-local CAR_Y = BumperRinkPlan.FloorY + 0.8
+BumperRinkPlan.FloorLift = 0.06 -- the DiamondPlate inset's top stands this far above the zone's floor, so the two never share a plane
+BumperRinkPlan.FloorThickness = 0.5
+BumperRinkPlan.DeckTop = 0.5 -- the boarding deck's top: one low step up from the lobby floor
+local CAR_Y = BumperRinkPlan.FloorY + BumperRinkPlan.FloorLift + 0.8 -- the puck is 1.6 high and stands on the inset
 local EXIT_Y = BumperRinkPlan.FloorY + 3.5 -- where an avatar's root sits, standing on the deck
 local POST_Z = -129 -- the bay post, on the deck three studs from the rail
 local CAR_Z = -137.5 -- a parked car, inside the rail and inside Config.BumperCars.RinkInset
@@ -126,31 +136,39 @@ BumperRinkPlan.Props = {
 		id = "Truss",
 		parts = 6,
 		lights = 2,
-		bottomY = 18,
+		bottomY = 17.4,
 		color = "Ink",
-		fn = "the canopy at y 18 to 20 that carries the two rink lights (no shadows); it replaces the tower's two lights",
+		fn = "the canopy at y 18 to 20 (two side beams and two cross beams) that carries the two rink lights (no shadows); it replaces the tower's two lights",
+	},
+	{
+		id = "TrussPosts",
+		parts = 4,
+		lights = 0,
+		rect = BumperRinkPlan.Outer,
+		color = "Ink",
+		fn = "four steel posts, one outside each rail corner, that stand the canopy up (nothing floats)",
 	},
 	{
 		id = "Pictogram",
 		parts = 14,
 		lights = 0,
-		bottomY = 10,
+		bottomY = 20,
 		color = "Lime",
-		fn = "a car drawn in neon tubes (no text, so no SurfaceGui): says what the room is without a word",
+		fn = "a car drawn in neon tubes (no text, so no SurfaceGui), standing on the canopy's south beam: says what the room is without a word",
 	},
 	{
 		id = "Benches",
-		parts = 8,
+		parts = 14,
 		lights = 0,
-		rect = { minX = -83, maxX = -57, minZ = -124, maxZ = -122 },
+		rect = { minX = -78.5, maxX = -61.5, minZ = -124.4, maxZ = -122 },
 		color = "Purple",
-		fn = "two benches with three real Seats each, so friends watch from the deck (CouchSeat Sit prompts)",
+		fn = "two benches (plank, back and two legs, then three real Seats each), so friends watch from the deck (CouchSeat Sit prompts)",
 	},
 	{
 		id = "Bin",
 		parts = 1,
 		lights = 0,
-		rect = { minX = -48, maxX = -46.5, minZ = -124, maxZ = -122 },
+		rect = { minX = -48.2, maxX = -46.4, minZ = -124.4, maxZ = -122.6 },
 		color = "Ink",
 		fn = "a litter bin at the deck's east end",
 	},

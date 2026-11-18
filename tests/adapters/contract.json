@@ -533,12 +533,24 @@
           "x": -132,
           "y": 3,
           "z": -150,
-          "radius": 4,
-          "expectClosed": "until bumper-cars P3 opens the Sky door (remove-west-wing-annex, Option B: the door is panelled, so the Back Hall behind it is unreachable)"
+          "radius": 4
+        },
+        {
+          "name": "bumperDeck@-70,-126",
+          "x": -70,
+          "y": 3,
+          "z": -126,
+          "radius": 4
         }
       ],
       "root": "Venue",
       "tags": {
+        "BumperBay": {
+          "count": 6
+        },
+        "BumperCar": {
+          "count": 6
+        },
         "GameStation": {
           "count": 64,
           "groupBy": "GameType",

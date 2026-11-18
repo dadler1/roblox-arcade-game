@@ -8,6 +8,8 @@
     { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena", "Arcade/PadInsets", "Arcade/WestAnnex"], "metric": "parts", "max": 1900, "baseline": 1884 },
     { "id": "westannex_parts", "path": "Arcade/WestAnnex", "metric": "parts", "max": 220, "baseline": 48, "note": "W3 measured 48 in the saved place (grey stations, 2 benches, the bin); the ArcadeKit shells would make it 84 and add 54,542 mesh triangles (see streamed_skyfloor_r160)." },
     { "id": "westannex_lights", "path": "Arcade/WestAnnex", "metric": "lights", "max": 2, "baseline": 0 },
+    { "id": "bumperrink_parts", "path": "BumperRink", "metric": "parts", "max": 120, "baseline": 97, "note": "R-0044 P3 (AC18): the rink is the plan's 97 parts (the card's 87 plus the canopy's four posts and the benches' six seats), cap 120." },
+    { "id": "bumperrink_lights", "path": "BumperRink", "metric": "lights", "max": 2, "baseline": 2, "note": "R-0044 P3: the two canopy lights (SurfaceLights, no shadows)." },
     { "id": "padinsets_parts", "path": "Arcade/PadInsets", "metric": "parts", "max": 30, "baseline": 0 },
     { "id": "arcade_lights", "path": "Arcade", "exclude": ["Arcade/MogArena"], "metric": "lights", "max": 18, "baseline": 17 },
     { "id": "venue_guis", "path": "", "metric": "guis", "max": 114, "baseline": 109 },

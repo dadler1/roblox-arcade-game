@@ -104,7 +104,8 @@ local function setupCollision()
 	end
 	collisionReady = true
 	local group = settings().CollisionGroup
-	for _, name in { group, "Players", "Regulars" } do
+	local keepOut = settings().KeepOutGroup
+	for _, name in { group, keepOut, "Players", "Regulars" } do
 		pcall(function()
 			PhysicsService:RegisterCollisionGroup(name)
 		end)
@@ -113,6 +114,12 @@ local function setupCollision()
 		PhysicsService:CollisionGroupSetCollidable(group, group, true)
 		PhysicsService:CollisionGroupSetCollidable(group, "Players", false)
 		PhysicsService:CollisionGroupSetCollidable(group, "Regulars", false)
+		-- The keep-out panels over the rail: only avatars collide with them (not cars, not the floor, not the regulars).
+		PhysicsService:CollisionGroupSetCollidable(keepOut, "Default", false)
+		PhysicsService:CollisionGroupSetCollidable(keepOut, keepOut, false)
+		PhysicsService:CollisionGroupSetCollidable(keepOut, group, false)
+		PhysicsService:CollisionGroupSetCollidable(keepOut, "Regulars", false)
+		PhysicsService:CollisionGroupSetCollidable(keepOut, "Players", true)
 	end)
 	if not ok then
 		warn("BumperCarService: collision groups: " .. tostring(err))
@@ -166,6 +173,11 @@ local function refreshPrompt(bay)
 	end
 	local ready = bay.car ~= nil and bay.seat ~= nil and bay.puck ~= nil and bay.post ~= nil
 	prompt.Enabled = ready and Rules.promptOn(bay.state, settings().Enabled)
+	-- The post's lamp cap glows while the bay is free and goes dull while the car is out (a steady change, never a blink).
+	local lamp = bay.post and bay.post.Parent and bay.post.Parent:FindFirstChild("Lamp")
+	if lamp and lamp:IsA("BasePart") then
+		lamp.Material = if prompt.Enabled then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
 end
 
 -- The notice a player gets when the server sets them down. It is an attribute (no remote) that clears itself.
@@ -733,8 +745,68 @@ function BumperCarService.audit()
 	}
 end
 
--- Studio shortcuts: "drive" seats the player through the same handler the prompt calls (the interaction audit); "bay" reads one bay.
+-- Studio only (the rehearsal's bumper_bounce row): cars 1 and 2 are stood in the rink's middle facing each other, 10 studs apart, and sent at each
+-- other at `speed` studs/s with the server owning both (the driver's LinearVelocity is the client's, P4). The engine's own bounce (the puck's
+-- elasticity) is what is measured here: when the velocities along x reverse, whether both cars stay upright and how fast the fastest was. The cars
+-- are then parked again. Returns plain data.
+local function bounceTest()
+	local cfg = settings()
+	local a, b = bays[1], bays[2]
+	if not (a and b and a.car and b.car and a.state == "free" and b.state == "free") then
+		return { error = "bays 1 and 2 are not both wired and free" }
+	end
+	local speed = 12
+	local inner = Plan.Inner
+	local cx, cz = (inner.minX + inner.maxX) / 2, (inner.minZ + inner.maxZ) / 2
+	for _, bay in { a, b } do
+		bay.state = "returning" -- out of the prompt and the 5 Hz loop while the test runs
+		bay.token += 1
+		refreshPrompt(bay)
+	end
+	local y = a.home.Position.Y
+	a.car:PivotTo(CFrame.new(cx - 5, y, cz))
+	b.car:PivotTo(CFrame.new(cx + 5, y, cz))
+	a.puck.Anchored, b.puck.Anchored = false, false
+	a.puck.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
+	b.puck.AssemblyLinearVelocity = Vector3.new(-speed, 0, 0)
+	local gap = 10 - cfg.PuckDiameter
+	local result: any = { speed = speed, contactAt = gap / (2 * speed), maxSpeed = 0, upA = 1, upB = 1 }
+	local start = os.clock()
+	for _ = 1, 20 do
+		task.wait(0.05)
+		local va, vb = a.puck.AssemblyLinearVelocity, b.puck.AssemblyLinearVelocity
+		result.maxSpeed = math.max(result.maxSpeed, Vector3.new(va.X, 0, va.Z).Magnitude, Vector3.new(vb.X, 0, vb.Z).Magnitude)
+		result.upA = math.min(result.upA, a.puck.CFrame.UpVector.Y)
+		result.upB = math.min(result.upB, b.puck.CFrame.UpVector.Y)
+		if not result.reversedAt and va.X < -0.5 and vb.X > 0.5 then
+			result.reversedAt = os.clock() - start
+		end
+	end
+	for _, bay in { a, b } do
+		bay.puck.AssemblyLinearVelocity = Vector3.zero
+		bay.puck.AssemblyAngularVelocity = Vector3.zero
+		bay.puck.Anchored = true
+		bay.car:PivotTo(bay.home)
+		bay.state = "free"
+		bay.token += 1
+		refreshPrompt(bay)
+	end
+	return result
+end
+
+-- Studio shortcuts: "drive" seats the player through the same handler the prompt calls (the interaction audit); "bounce" runs the head-on test
+-- above; "destroy" removes car n so the rebuild from the template can be seen.
 function BumperCarService.dev(action: string, player: Player?, index: any)
+	if action == "bounce" then
+		return bounceTest()
+	elseif action == "destroy" then
+		local bay = bayAt(index)
+		if not bay or not bay.car then
+			return false
+		end
+		bay.car:Destroy()
+		return true
+	end
 	if action == "drive" then
 		local bay = bayAt(index)
 		if not bay or not player then

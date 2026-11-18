@@ -254,8 +254,48 @@ function Adapter.skyPanelProblems(info: any): { string }
 	return out
 end
 
+-- What is wrong with the Sky door now that the bumper rink is behind it (bumper-cars P3). `info` is { panel, attribute }: whether a
+-- SkyDoorPanel still stands in the venue and the venue's SkyDoorOpen attribute.
+function Adapter.skyDoorProblems(info: any): { string }
+	if not info then
+		return { "no venue to read" }
+	end
+	local out = {}
+	if info.panel then
+		table.insert(out, "a SkyDoorPanel still closes the Sky door")
+	end
+	if info.attribute ~= true then
+		table.insert(out, "the venue's SkyDoorOpen attribute is not true, so a rebuild would put the panel back")
+	end
+	return out
+end
+
+-- What is wrong with the head-on test (BumperCarService.dev "bounce"): the reading is { speed, contactAt, reversedAt, maxSpeed, upA, upB } or { error }.
+-- AC4: both cars reverse within 0.2 s of contact (0.1 s of sampling slack), stay upright (UpVector.Y at least 0.9) and none passes MaxBumpSpeed.
+function Adapter.bounceProblems(reading: any, maxBumpSpeed: number): { string }
+	if type(reading) ~= "table" then
+		return { "no reading from DevCommands bumper bounce" }
+	end
+	if reading.error then
+		return { tostring(reading.error) }
+	end
+	local out = {}
+	if not reading.reversedAt then
+		table.insert(out, "the two cars never reversed along x within 1 s")
+	elseif reading.reversedAt > reading.contactAt + 0.2 + 0.1 then
+		table.insert(out, ("they reversed %.2f s after contact, not within 0.2 s"):format(reading.reversedAt - reading.contactAt))
+	end
+	if reading.upA < 0.9 or reading.upB < 0.9 then
+		table.insert(out, ("a car tipped (UpVector.Y %.2f and %.2f, at least 0.9 wanted)"):format(reading.upA, reading.upB))
+	end
+	if reading.maxSpeed > maxBumpSpeed then
+		table.insert(out, ("a car reached %.1f studs/s, over MaxBumpSpeed %g"):format(reading.maxSpeed, maxBumpSpeed))
+	end
+	return out
+end
+
 -- Splits the contract's extra walk targets into the ones the audit must reach and the ones that must be shut for now
--- (`expectClosed`, a reason; a target behind the Sky door's panel until bumper-cars P3).
+-- (`expectClosed`, a reason; none today: the Back Hall was one until bumper-cars P3 opened the Sky door).
 function Adapter.splitTargets(list: { any }): ({ any }, { any })
 	local open, closed = {}, {}
 	for _, w in list do
@@ -889,35 +929,24 @@ P.world = {
 						else ("%d text(s) still read an old name: %s"):format(#hits, table.concat(hits, "; ", 1, math.min(#hits, 5))),
 					{ texts = #texts, hits = #hits }
 				)
-				-- AC14: the Sky door is closed by a plain panel with no plate (bumper-cars P3 takes this row out with the panel).
-				local panel = venue:FindFirstChild(Adapter.skyPanel.name, true)
-				local info
-				if panel and panel:IsA("BasePart") then
-					local guis = 0
-					for _, d in panel:GetDescendants() do
-						if d:IsA("SurfaceGui") or d:IsA("BillboardGui") or d:IsA("TextLabel") then
-							guis += 1
-						end
-					end
-					info = {
-						found = true,
-						collide = panel.CanCollide,
-						x = panel.Position.X,
-						z = panel.Position.Z,
-						width = math.max(panel.Size.X, panel.Size.Z),
-						height = panel.Size.Y,
-						guis = guis,
-					}
-				end
-				local problems = Adapter.skyPanelProblems(info)
+				-- bumper-cars P3 (R-0044): the Sky door is open. The panel R-0026 W3 put in the opening is gone and the venue says so, which is
+				-- what keeps Venue.ensure (WestAnnexBuild) from putting it back. (Until P3 this row was `sky_panel`: AC14 of the annex pack.)
+				local doorProblems = Adapter.skyDoorProblems({
+					panel = venue:FindFirstChild(Adapter.skyPanel.name, true) ~= nil,
+					attribute = venue:GetAttribute("SkyDoorOpen"),
+				})
 				ctx.check(
-					"sky_panel",
-					#problems == 0,
-					if #problems == 0 then "SkyDoorPanel closes the 16-wide opening, solid, with no plate" else table.concat(problems, "; "),
-					{ problems = #problems }
+					"sky_door_open",
+					#doorProblems == 0,
+					if #doorProblems == 0
+						then "no SkyDoorPanel, and the venue's SkyDoorOpen is true: the rink's door is open"
+						else table.concat(doorProblems, "; "),
+					{ problems = #doorProblems }
 				)
 			else
-				ctx.note("west_sealed, old_names and sky_panel run on a layout 3 place only; this one is layout " .. layoutKey .. " (R-0026 W3 not run yet)")
+				ctx.note(
+					"west_sealed, old_names and sky_door_open run on a layout 3 place only; this one is layout " .. layoutKey .. " (R-0026 W3 not run yet)"
+				)
 			end
 		else
 			ctx.check("reachability", false, "no Lobby/Spawn")
@@ -994,6 +1023,219 @@ P.regulars_press = {
 	end,
 }
 
+-- The bumper rink's four rows (bumper-cars P3, R-0044). They run inside the stations phase (one player, DevCommands up): prompts seats the player in
+-- each bay's car through the Drive prompt's own handler, bounce sends two server-owned cars at each other, avatar checks the collision matrix, the
+-- keep-out and the sweep, park checks the car goes home (reset, another service unseating, a destroyed car rebuilt from its template).
+local function bumperRows(ctx, dev, player, freshCharacter)
+	local CollectionService = service("CollectionService")
+	local PhysicsService = service("PhysicsService")
+	local cfg = require(service("ReplicatedStorage").Shared.Config).BumperCars
+	local plan = require(service("ReplicatedStorage").Shared.BumperRinkPlan)
+	local function auditNow()
+		return decode(ctx, dev("bumper"))
+	end
+	local function carOf(n: number): Model?
+		for _, car in CollectionService:GetTagged(cfg.CarTag) do
+			if car:GetAttribute("Bay") == n and car:IsDescendantOf(workspace) then
+				return car
+			end
+		end
+		return nil
+	end
+	local function humanoidOf(): Humanoid?
+		return player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	end
+	local function bay(a: any, n: number): any
+		return a and a.bays and a.bays[n]
+	end
+	local pre = auditNow()
+	if not pre or pre.cars ~= cfg.Cars then
+		for _, id in { "bumper_prompts", "bumper_bounce", "bumper_avatar", "bumper_park" } do
+			ctx.check(id, false, ("the bumper audit sees %s of %d cars wired"):format(tostring(pre and pre.cars), cfg.Cars))
+		end
+		return
+	end
+
+	-- bumper_prompts (AC1): each bay's prompt seats the player in that bay's car within 1 s, and the prompt is off while it is taken.
+	local problems = {}
+	for n = 1, cfg.Cars do
+		freshCharacter()
+		local answer = tostring(dev("bumper", "drive", n))
+		local car = carOf(n)
+		local seat = car and car:FindFirstChild("Seat")
+		local started = os.clock()
+		local seated = ctx.waitFor(function()
+			local h = humanoidOf()
+			return h ~= nil and seat ~= nil and h.SeatPart == seat
+		end, 1.5, 0.05)
+		local took = os.clock() - started
+		local row = bay(auditNow(), n)
+		if answer ~= "true" or not seated or took > 1.05 then
+			table.insert(problems, ("bay %d: drive answered %s, seated %s after %.2f s"):format(n, answer, tostring(seated), took))
+		elseif not row or row.state ~= "taken" or row.promptEnabled then
+			table.insert(problems, ("bay %d: state %s, prompt %s while taken"):format(n, tostring(row and row.state), tostring(row and row.promptEnabled)))
+		end
+	end
+	freshCharacter()
+	ctx.waitFor(function()
+		local a = auditNow()
+		return a ~= nil and a.ok == true
+	end, cfg.ParkDelay + cfg.ReturnSeconds + 2, 0.25)
+	local after = auditNow()
+	if not after or not after.ok then
+		table.insert(problems, "after the last ride the audit lists: " .. table.concat(after and after.problems or { "nothing" }, "; "))
+	end
+	ctx.check(
+		"bumper_prompts",
+		#problems == 0,
+		if #problems == 0
+			then ("all %d bay prompts seated the player in under 1 s, were off while taken and back on after"):format(cfg.Cars)
+			else table.concat(problems, "; ", 1, math.min(#problems, 3)),
+		{ problems = #problems }
+	)
+
+	-- bumper_bounce (AC4): the engine's own head-on bounce between two parked cars.
+	local reading = decode(ctx, dev("bumper", "bounce"))
+	local bounceProblems = Adapter.bounceProblems(reading, cfg.MaxBumpSpeed)
+	ctx.check(
+		"bumper_bounce",
+		#bounceProblems == 0,
+		if #bounceProblems == 0
+			then ("head-on at %g studs/s each: reversed %.2f s after contact, upright (%.2f, %.2f), fastest %.1f studs/s"):format(
+				reading.speed,
+				reading.reversedAt - reading.contactAt,
+				reading.upA,
+				reading.upB,
+				reading.maxSpeed
+			)
+			else table.concat(bounceProblems, "; "),
+		{ problems = #bounceProblems }
+	)
+
+	-- bumper_avatar (AC5): cars never touch avatars or regulars; the keep-out stops avatars above the rail; an avatar on the floor goes to the deck.
+	local avatar = {}
+	local function collidable(a: string, b: string): boolean?
+		local ok, value = pcall(function()
+			return PhysicsService:CollisionGroupsAreCollidable(a, b)
+		end)
+		return if ok then value else nil
+	end
+	if collidable(cfg.CollisionGroup, "Players") ~= false then
+		table.insert(avatar, "cars collide with Players")
+	end
+	if collidable(cfg.CollisionGroup, "Regulars") ~= false then
+		table.insert(avatar, "cars collide with Regulars")
+	end
+	if collidable(cfg.KeepOutGroup, "Players") ~= true then
+		table.insert(avatar, "the keep-out does not collide with Players")
+	end
+	if collidable(cfg.KeepOutGroup, "Default") ~= false or collidable(cfg.KeepOutGroup, cfg.CollisionGroup) ~= false then
+		table.insert(avatar, "the keep-out collides with the floor or the cars")
+	end
+	local deckX, deckZ = (plan.Deck.minX + plan.Deck.maxX) / 2, plan.Deck.minZ + 3
+	for _, height in { 3, 6, 8.5 } do
+		local function cast(group: string)
+			local params = RaycastParams.new()
+			params.CollisionGroup = group
+			return workspace:Raycast(Vector3.new(deckX, height, deckZ), Vector3.new(0, 0, -10), params)
+		end
+		if cast("Players") == nil then
+			table.insert(avatar, ("an avatar walking at height %g from the deck meets nothing before the rink"):format(height))
+		end
+		if height > plan.Rail.height + 0.5 and cast(cfg.CollisionGroup) ~= nil then
+			table.insert(avatar, ("a car-height ray at %g meets something over the rail (the keep-out blocks cars)"):format(height))
+		end
+	end
+	freshCharacter()
+	local root = rootOf(player)
+	local floorAt = Vector3.new((plan.Inner.minX + plan.Inner.maxX) / 2, 5, (plan.Inner.minZ + plan.Inner.maxZ) / 2)
+	local moved = false
+	local took = 0
+	if root then
+		root.CFrame = CFrame.new(floorAt)
+		local started = os.clock()
+		moved = ctx.waitFor(function()
+			local r = rootOf(player)
+			return r ~= nil and r.Position.Z >= plan.Outer.maxZ
+		end, 2, 0.05)
+		took = os.clock() - started
+	end
+	if not moved or took > 1.1 then
+		table.insert(avatar, ("an avatar put on the rink floor was %s after %.2f s"):format(if moved then "moved to the deck" else "not moved", took))
+	end
+	ctx.check(
+		"bumper_avatar",
+		#avatar == 0,
+		if #avatar == 0
+			then ("cars ignore avatars and regulars, the keep-out holds at 3, 6 and 8.5 studs, and an avatar on the floor reached the deck in %.2f s"):format(
+				took
+			)
+			else table.concat(avatar, "; ", 1, math.min(#avatar, 3)),
+		{ problems = #avatar }
+	)
+
+	-- bumper_park (AC7): the car goes home after a reset, after another service unseats the driver, and a destroyed car is rebuilt.
+	local park = {}
+	local function parked(n: number): (boolean, number)
+		local started = os.clock()
+		local ok = ctx.waitFor(function()
+			local row = bay(auditNow(), n)
+			return row ~= nil and row.state == "free" and row.promptEnabled == true and row.anchored == true
+		end, cfg.ParkDelay + cfg.ReturnSeconds + 1.5, 0.1)
+		return ok, os.clock() - started
+	end
+	local limit = cfg.ParkDelay + cfg.ReturnSeconds + 0.5
+	freshCharacter()
+	dev("bumper", "drive", 1)
+	ctx.waitFor(function()
+		local h = humanoidOf()
+		return h ~= nil and h.SeatPart ~= nil
+	end, 1.5, 0.05)
+	player:LoadCharacter() -- reset: the driver is gone
+	local ok1, t1 = parked(1)
+	if not ok1 or t1 > limit then
+		table.insert(park, ("after a reset car 1 was %s after %.1f s (limit %.1f)"):format(if ok1 then "home" else "not home", t1, limit))
+	end
+	ctx.waitFor(function()
+		return rootOf(player) ~= nil
+	end, 6, 0.1)
+	task.wait(0.5)
+	dev("bumper", "drive", 2)
+	ctx.waitFor(function()
+		local h = humanoidOf()
+		return h ~= nil and h.SeatPart ~= nil
+	end, 1.5, 0.05)
+	local h = humanoidOf()
+	if h then
+		h.Sit = false -- another service unseating the player (the aura battle does this)
+	end
+	local ok2, t2 = parked(2)
+	if not ok2 or t2 > limit then
+		table.insert(park, ("after an unseat car 2 was %s after %.1f s (limit %.1f)"):format(if ok2 then "home" else "not home", t2, limit))
+	end
+	local destroyed = dev("bumper", "destroy", 3)
+	local rebuilt = ctx.waitFor(function()
+		local row = bay(auditNow(), 3)
+		return row ~= nil and row.wired == true and row.promptEnabled == true and carOf(3) ~= nil
+	end, 2, 0.1)
+	if tostring(destroyed) ~= "true" or not rebuilt then
+		table.insert(park, ("a destroyed car 3 was %s"):format(if rebuilt then "rebuilt" else "not rebuilt from the template"))
+	end
+	freshCharacter()
+	local final = auditNow()
+	if not final or not final.ok then
+		table.insert(park, "the final audit lists: " .. table.concat(final and final.problems or { "nothing" }, "; "))
+	end
+	ctx.check(
+		"bumper_park",
+		#park == 0,
+		if #park == 0
+			then ("home within %.1f s after a reset and after an unseat, and a destroyed car was rebuilt at its bay"):format(limit)
+			else table.concat(park, "; ", 1, math.min(#park, 3)),
+		{ problems = #park }
+	)
+end
+
 P.stations = {
 	datamodel = "Server",
 	run = function(ctx)
@@ -1055,6 +1297,7 @@ P.stations = {
 				{ seated = if seated then 1 else 0, started = if solo and playing then 1 else 0 }
 			)
 		end
+		bumperRows(ctx, dev, player, freshCharacter)
 		freshCharacter()
 	end,
 }

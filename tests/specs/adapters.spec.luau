@@ -101,17 +101,19 @@ return function(t)
 		end
 
 		-- VR7, R-0026: the extra targets stand where the plan says, on the floor they name: the annex's middle and the annex side of the Sky door
-		-- (remove-west-wing-annex, AC2; the DJ stage went with the lounge) and the Back Hall (shut behind the Sky door's panel until bumper-cars P3)
+		-- (remove-west-wing-annex, AC2; the DJ stage went with the lounge), the Back Hall (behind the Sky door, open since bumper-cars P3) and the
+		-- bumper rink's boarding deck
 		local extra = entry.extraWalkTargets or {}
 		t.equal(
-			"three extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbs it, scripts/studio/skyclimb-test.luau)",
+			"four extra walk targets (the perch is not one: the pathfinder cannot plan a jumping climb, so a scripted character climbs it, scripts/studio/skyclimb-test.luau)",
 			#extra,
-			3
+			4
 		)
 		local expected = {
 			{ "annex@-96,-40", -96, -40, ROOT_HEIGHT, "WestAnnex" },
 			{ "skyDoorSide@-95,-84", -95, -84, ROOT_HEIGHT, "WestAnnex" },
 			{ "backHall@-132,-150", -132, -150, ROOT_HEIGHT, "BackHall" },
+			{ "bumperDeck@-70,-126", -70, -126, ROOT_HEIGHT, "SkyClimb" },
 		}
 		for i, e in expected do
 			local w = extra[i]

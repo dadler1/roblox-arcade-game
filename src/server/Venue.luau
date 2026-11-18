@@ -27,6 +27,7 @@ local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 local QuestBoardBuild = require(script.Parent.QuestBoardBuild)
 local BallPitBuild = require(script.Parent.BallPitBuild)
 local WestAnnexBuild = require(script.Parent.WestAnnexBuild)
+local BumperRinkDress = require(script.Parent.BumperRinkDress)
 
 local Venue = {}
 
@@ -1144,6 +1145,12 @@ function Venue.addSnackDropCabinets(arcade: Instance)
 	deco(arcade, "SnackDropStrip", Vector3.new(44, 0.1, 0.5), CFrame.new(98, 0.12, -96), Color3.fromRGB(255, 210, 60), Enum.Material.Neon)
 end
 
+-- The bumper rink (R-0044): built into the Sky Climb atrium of a saved redesign venue that lacks it, and the Sky door's panel goes.
+-- Idempotent; nothing happens when Config.BumperCars.Enabled is false.
+function Venue.addBumperRink(venue: Instance): Instance?
+	return BumperRinkDress.ensure(venue)
+end
+
 -- Run and Escape: a row of 3 cabinets north of the air hockey tables, facing north.
 function Venue.addRunEscapeCabinets(arcade: Instance)
 	for n = 1, Config.CopiesPerGame do
@@ -1791,6 +1798,7 @@ function Venue.ensure()
 		-- steps: SnackDrop, Bagel Tennis, hoops, Run and Escape, racers, an arena, the arcade dressing) and would add stations at
 		-- the OLD layout's places inside the new one (the first playtest after the cutover showed 73 stations, not 59).
 		BallPitBuild.ensure(venue) -- the Party Room's ball pit (R-0045): added to the saved redesign venue that lacks it
+		Venue.addBumperRink(venue) -- the bumper rink (R-0044) in the Sky Climb atrium; before WestAnnexBuild, so the Sky door is open when it checks the panel
 		WestAnnexBuild.ensure(venue, Venue) -- the west arcade annex (R-0026): its stations, wall, Jam gap fill and Sky door panel, added when missing
 		return
 	end

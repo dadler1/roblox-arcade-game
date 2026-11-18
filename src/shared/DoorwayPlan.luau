@@ -38,9 +38,9 @@ DoorwayPlan.Names = {
 	FoodCourt = "FOOD COURT",
 	-- R-0026: the old lounge's east half is the arcade annex. Working copy (12 characters or fewer, says what is behind the door):
 	-- the ui-designer's word and Daniel's approval at the door-plate stage replace it. The sealed ShowLounge and JamRooms have no
-	-- door and no name. SkyClimb stays until bumper-cars P3 names the rink door; no plate is built for it (no Doorways entry).
+	-- door and no name. The Sky door opens into the bumper rink (R-0044, P3, Daniel's choice 2026-11-13): the plate naming it says BUMPER CARS.
 	WestAnnex = "SPORTS ANNEX",
-	SkyClimb = "SKY CLIMB",
+	SkyClimb = "BUMPER CARS",
 	BackHall = "BACK HALL",
 }
 
@@ -48,7 +48,7 @@ DoorwayPlan.Names = {
 -- it opens into when the gate has no tube frame yet (nil: it already has one); `signsIn` the zones that get a sign, each naming the
 -- zone on the other side. The gates that already have a sign on a face are left out of that face: the lobby's three storefronts and
 -- the photo corner on the lobby side, the arcade's facade arch, the Retro Corner's and the Champions' boards, the STORE stencil. The
--- Sky door (LoungeSkyWall_opening1) has no entry while a wall panel closes it (R-0026, Option B): bumper-cars P3 opens the rink and adds its entry.
+-- Sky door (LoungeSkyWall_opening1) had no entry while a wall panel closed it (R-0026, Option B); bumper-cars P3 opened the rink and added its entry.
 DoorwayPlan.Doorways = {
 	{ gate = "PrizeEast", signsIn = { "EntrancePlaza", "PrizeHall" } },
 	{ gate = "DoorA", signsIn = { "PrizeHall", "FoodCourt" } },
@@ -57,6 +57,7 @@ DoorwayPlan.Doorways = {
 	{ gate = "VideoLock", frame = "VideoAlley", signsIn = { "Arcade", "VideoAlley" } },
 	{ gate = "VideoSouth", frame = "VideoAlley", signsIn = { "PhotoRest", "VideoAlley" } },
 	{ gate = "WestAnnex", frame = "WestAnnex", signsIn = { "FoodCourt", "WestAnnex" } },
+	{ gate = "LoungeSkyWall_opening1", frame = "SkyClimb", signsIn = { "WestAnnex", "SkyClimb" } }, -- the Sky door: BUMPER CARS on the annex side, SPORTS ANNEX on the rink side
 	{ gate = "CafeFoodWall_opening1", signsIn = { "BoardCafe", "FoodCourt" } },
 	{ gate = "RetroArch", frame = "RetroCorner", signsIn = { "RetroCorner" } },
 	-- the way back to the lobby from the rooms that open off it

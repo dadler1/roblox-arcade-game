@@ -63,7 +63,11 @@ return function(t)
 		t.check(entry.gate .. " gets its signs", (signsByGate[entry.gate] or 0) == #entry.signsIn)
 		t.equal(entry.gate .. " gets a frame only when it asks for one", frames[entry.gate] ~= nil, entry.frame ~= nil)
 	end
-	t.equal("six gates that had no frame on the wall get one (the Jam and Sky doors' went with R-0026)", #plan.frames, 6)
+	t.equal(
+		"seven gates that had no frame on the wall get one (the Jam door's went with R-0026; the Sky door's came back with the bumper rink)",
+		#plan.frames,
+		7
+	)
 	t.check(("%d signs"):format(#plan.signs), #plan.signs >= 20)
 
 	local T = Plan.FrameTube
@@ -286,10 +290,21 @@ return function(t)
 				t.check(h.id .. " does not read an old name", not old[p.text])
 			end
 		end
-		t.check(
-			"AC7 the Sky door has no plate in the plan while a panel closes it (bumper-cars P3 adds it)",
-			signsByGate.LoungeSkyWall_opening1 == nil and frames.LoungeSkyWall_opening1 == nil
-		)
+		-- bumper-cars P3 (R-0044): the Sky door is open and named. Lime frame (the rink's identity colour), BUMPER CARS on the annex side.
+		local sky = frames.LoungeSkyWall_opening1
+		t.check("P3 the Sky door has a Lime frame into the rink", sky ~= nil and sky.zone == "SkyClimb" and sky.accent == "Lime")
+		t.equal("P3 the Sky door has a plate on both faces", signsByGate.LoungeSkyWall_opening1, 2)
+		local namesRink, namesAnnexBack = false, false
+		for _, s in plan.signs do
+			if s.gate == "LoungeSkyWall_opening1" and s.beyond == "SkyClimb" then
+				namesRink = namesRink or s.text == "BUMPER CARS"
+			end
+			if s.gate == "LoungeSkyWall_opening1" and s.beyond == "WestAnnex" then
+				namesAnnexBack = namesAnnexBack or s.text == Plan.Names.WestAnnex
+			end
+		end
+		t.check("P3 the annex-side plate reads BUMPER CARS", namesRink)
+		t.check("P3 ...and the rink-side plate reads SPORTS ANNEX", namesAnnexBack)
 		t.check("AC7 the Jam gate and the old Show Lounge gate are gone from the plan", signsByGate.JamRooms == nil and signsByGate.ShowLounge == nil)
 	end
 
