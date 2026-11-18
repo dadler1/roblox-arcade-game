@@ -1533,7 +1533,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Daniel named the general HUD as the first place (2026-11-18), more screens to follow. The workflow now says UI changes must be looked at before they are presented (commit 2fee4a9). Later passes cover each window family and game screen."
+      "notes": "Daniel named the general HUD as the first place (2026-11-18), more screens to follow. The workflow now says UI changes must be looked at before they are presented (commit 2fee4a9). Later passes cover each window family and game screen. Phase 1 audit done 2026-11-18 (174c0b2, 11 findings: 3 Major, 8 Minor). Daniel decided: centre coin and number; one shared axis for banner and hint; bar as wide as the cluster; leave findings 6 and 11 as designed. Phase 2 follows."
     },
     {
       "id": "R-0050",
@@ -1542,7 +1542,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "No empty panel (a visible frame with no text, image or button) ever shows in the HUD or the middle of the screen during Play",
@@ -1553,10 +1553,12 @@
           "check": "`docs/reviews/<slug>-build.md`; an L1 or L2 spec, or a rehearsal row, that fails if the panel can show empty"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "hud-centring-audit"
+      ],
       "supporting": [],
       "evidence": [],
-      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced. 2026-11-18 LEAD: the corner-marks builder's capture docs/ui/hud-corner-marks-built-phone-landscape-gift-ready.png shows a wide empty dark bar at the top centre with the gift ready (over the Goals button). The Gift ready toast is built in `src/client/Gift.luau` `showReady` (kit.card(60) with icon, label, gain label), so the card showing without its content (a slide or fade-in frame, or a card built before its labels draw) is the first suspect; not yet confirmed as the bar Daniel sees."
+      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced. 2026-11-18 LEAD: the corner-marks builder's capture docs/ui/hud-corner-marks-built-phone-landscape-gift-ready.png shows a wide empty dark bar at the top centre with the gift ready (over the Goals button). The Gift ready toast is built in `src/client/Gift.luau` `showReady` (kit.card(60) with icon, label, gain label), so the card showing without its content (a slide or fade-in frame, or a card built before its labels draw) is the first suspect; not yet confirmed as the bar Daniel sees. 2026-11-18 EVIDENCE: the centring audit (docs/reviews/hud-centring-audit-findings.md, findings 7 and 8; frames 750-05 and 401-02) caught the empty dark 440x60 rounded toast shell centred under the HUD for about a second after 'gift ready' or a quest unlock, seen twice in 5 trials, and two toasts drawn on top of each other. Probable cause: the toast panel appears before its text; the fix is in phase 2 of ticket hud-centring-audit."
     },
     {
       "id": "R-0051",
@@ -1656,7 +1658,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "process",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "A motion-capture tool records the Studio client at 10 frames a second or more for a set time and writes a frame strip and contact sheet that a reviewer can open, so shimmer, reveals, doors and toasts can be judged as motion, not one still",
@@ -1682,7 +1684,7 @@
         "docs/testing.md"
       ],
       "evidence": [],
-      "notes": "Daniel lifted his own hold ('finish outgoing tasks before new major features') for this tooling work on 2026-11-18, because it makes the PO more effective and him more hands-off. Without a second machine, so no live-place client and no 24/7 runs; those stay as a later idea (a second machine and a test account, a cloud machine). Live telemetry (error and funnel events from the published game) was offered as item 6 and not yet approved. 2026-11-18 decisions (Daniel): 10 fps frames come from an in-game grab to the local receiver (dev-only); multi-player by fakes plus one real client, criterion 2 reworded accordingly; Studio stays on his second monitor at BelowNormal in stretches of at most 5 minutes."
+      "notes": "Daniel lifted his own hold ('finish outgoing tasks before new major features') for this tooling work on 2026-11-18, because it makes the PO more effective and him more hands-off. Without a second machine, so no live-place client and no 24/7 runs; those stay as a later idea (a second machine and a test account, a cloud machine). Live telemetry (error and funnel events from the published game) was offered as item 6 and not yet approved. 2026-11-18 decisions (Daniel): 10 fps frames come from an in-game grab to the local receiver (dev-only); multi-player by fakes plus one real client, criterion 2 reworded accordingly; Studio stays on his second monitor at BelowNormal in stretches of at most 5 minutes. Built 2026-11-18: commits 1686f29, 66c960a, b3a5aba, 21ca42d; code review READY, 0 Blocker, 0 Major, 4 Minor (docs/reviews/playtest-rig-code.md). Honest status per criterion: motion capture MET (15.0 fps of real frames); multi-player MET as reworded (fakes plus one real client); bot PARTLY (5 seeds, 0 crashes, 3 findings, but the bot only teleports and plays noise and wins nothing); one command / low impact PARTLY (about 16 MCP calls plus the runner, so not one command; one slip briefly lowered a RobloxPlayerBeta process; Daniel's hitch-free word unproven). Follow-ups on the Backlog."
     }
   ],
   "tickets": {
@@ -2053,9 +2055,10 @@
     "hud-centring-audit": {
       "pack": "docs/cards/hud-centring-audit.md",
       "requirements": [
-        "R-0049"
+        "R-0049",
+        "R-0050"
       ],
-      "notes": "UI, Risk normal. Phase 1 audit, stop and show Daniel the findings; phase 2 fixes plus hudcentring.spec. Runs AFTER hud-corner-marks (shared Main.client, Door, Config)."
+      "notes": "UI, Risk normal. Phase 1 audit, stop and show Daniel the findings; phase 2 fixes plus hudcentring.spec. Runs AFTER hud-corner-marks (shared Main.client, Door, Config). Phase 1 done (174c0b2, 11 findings). Phase 2 also closes R-0050 (findings 7 and 8: the empty toast shell and overlapping toasts)."
     },
     "wheel-prize-shimmer": {
       "pack": "docs/cards/wheel-prize-shimmer.md",

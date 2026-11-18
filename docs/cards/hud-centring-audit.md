@@ -1,6 +1,6 @@
 # Card pack: HUD centring audit and fix
 Slug: hud-centring-audit · Trends brief: current (review by 2026-12-31) · Date: 2026-11-18
-Requirements: R-0049
+Requirements: R-0049, R-0050
 Lane: UI · Product lane: ui · Risk: normal (touches no DataService, ShopService, ProcessReceipt, Net remotes or payout code)
 
 ## Requirements covered
@@ -131,3 +131,15 @@ Criteria: all clusters, bars and groups centred within 1 px and evenly spaced; l
 Run after hud-corner-marks (shared Main.client, Door, Config).
 Studio: capture and verify only, at most 5 min stretches, no computer-use input.
 Pack: docs/cards/hud-centring-audit.md
+
+## Phase 2 scope (PO, 2026-11-18, after Daniel saw the phase 1 findings)
+
+Findings file: `docs/reviews/hud-centring-audit-findings.md` (11 findings, commit 174c0b2). Daniel's answers in chat 2026-11-18:
+- Finding 1 (ticket pill): centre the coin and number group in the pill.
+- Finding 4 (banner and hint): one shared axis and width at every size.
+- Finding 5 (earned-today bar): make the bar as wide as the whole pill-and-plus cluster.
+- Findings 6 (lone Spin! row) and 11 (10 px plus gap): leave as designed; note them as intended.
+- Findings 2, 3, 9 are clear-cut: fix them (the hint and toasts clear the bottom-left column; drop the stale 94 px menu column on the narrow banner; keep "1:37 · 0/4" on one line).
+- Findings 7 and 8 also close R-0050 (the empty dark toast shell, which Daniel has seen himself, and the two toasts drawn on top of each other): measure with the motion tool (`/playtest-rig` skill, 15 fps) whether the toast panel appears before its text; if so, fade the panel and its text together or build the content before showing the shell; one toast at a time at one spot ("the newest one wins" must also hide the older one). Name the cause in the build note and add a spec or rehearsal row that fails if a toast card can show with no content.
+- Finding 10 (banner over a results card) is out of scope for this pass (windows pass); it has its own Backlog card.
+Order: fixes in `DoorLayout`, `HudLayout`, `PoolLayout`, `TournamentLayout`, the toast kit; add `tests/specs/hudcentring.spec.luau` and a `measure-ui.luau` row; re-capture at 750x381, 401x778 and 1375x1032, open every capture and file 'What I saw' lines.
