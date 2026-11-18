@@ -1,0 +1,300 @@
+{
+ "format": "rbxtest-report-1",
+ "results": [
+  {
+   "id": "l5_hook",
+   "numbers": [],
+   "ok": true,
+   "detail": "DevCommands is up",
+   "phase": "l5_join"
+  },
+  {
+   "id": "l5_join_player",
+   "numbers": [],
+   "ok": true,
+   "detail": "a real client joined, with a character and a loaded profile",
+   "phase": "l5_join"
+  },
+  {
+   "id": "l5_players",
+   "numbers": [],
+   "ok": true,
+   "detail": "1 real player in this local server; more are on the fakes",
+   "phase": "l5_join"
+  },
+  {
+   "id": "l5_join_profile",
+   "numbers": {
+    "tickets": 20
+   },
+   "ok": true,
+   "detail": "profile reset to a new player: tickets 20",
+   "phase": "l5_join"
+  },
+  {
+   "id": "l5_join_free",
+   "numbers": [],
+   "ok": true,
+   "detail": "the player starts standing and not in a game",
+   "phase": "l5_join"
+  },
+  {
+   "id": "l5_sit_table_exists",
+   "numbers": [],
+   "ok": true,
+   "detail": "table FourInRow_1",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_sit_table",
+   "numbers": [],
+   "ok": true,
+   "detail": "FourInRow_1: seat answer seated, seated true",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_sit_prompt_off",
+   "numbers": [],
+   "ok": true,
+   "detail": "the taken seat's prompt is off while someone sits there",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_sit_other_prompt_on",
+   "numbers": [],
+   "ok": true,
+   "detail": "the free seat's prompt stays on",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_sit_no_match_alone",
+   "numbers": [],
+   "ok": true,
+   "detail": "one player at a two-seat table waits: InGame set, no match yet",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_sit_table_freed",
+   "numbers": [],
+   "ok": true,
+   "detail": "standing up frees the seat and turns the prompt back on",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_sit_cabinet_exists",
+   "numbers": [],
+   "ok": true,
+   "detail": "cabinet Snake_1",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_match_started",
+   "numbers": [],
+   "ok": true,
+   "detail": "Snake_1: seat answer seated, in game true",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_match_running",
+   "numbers": [],
+   "ok": true,
+   "detail": "still seated and in game 3 s later",
+   "phase": "l5_sit"
+  },
+  {
+   "id": "l5_leave_ready",
+   "numbers": [],
+   "ok": true,
+   "detail": "leaving Snake_1",
+   "phase": "l5_leave"
+  },
+  {
+   "id": "l5_leave_ingame_cleared",
+   "numbers": [],
+   "ok": true,
+   "detail": "InGame clears after the stand-up",
+   "phase": "l5_leave"
+  },
+  {
+   "id": "l5_leave_prompt_back",
+   "numbers": [],
+   "ok": true,
+   "detail": "the cabinet's prompt is on again (no orphan seat)",
+   "phase": "l5_leave"
+  },
+  {
+   "id": "l5_leave_free",
+   "numbers": [],
+   "ok": true,
+   "detail": "standing, out of game and can walk",
+   "phase": "l5_leave"
+  },
+  {
+   "id": "l5_leave_tickets",
+   "numbers": [],
+   "ok": true,
+   "detail": "a left cabinet pays nothing: tickets 20 then 20",
+   "phase": "l5_leave"
+  },
+  {
+   "id": "l5_results_listened",
+   "numbers": [],
+   "ok": true,
+   "detail": "listening since l5_listen",
+   "phase": "l5_results"
+  },
+  {
+   "id": "l5_client_station_states",
+   "numbers": [],
+   "ok": true,
+   "detail": "the client was told: waiting,none,playing",
+   "phase": "l5_results"
+  },
+  {
+   "id": "l5_client_station_cleared",
+   "numbers": [],
+   "ok": true,
+   "detail": "waiting was followed by none when the player stood up",
+   "phase": "l5_results"
+  },
+  {
+   "id": "l5_client_match_start",
+   "numbers": [],
+   "ok": true,
+   "detail": "MatchStart: Snake, seat 1",
+   "phase": "l5_results"
+  },
+  {
+   "id": "l5_client_match_result",
+   "numbers": [],
+   "ok": true,
+   "detail": "MatchResult: title Game over, tickets 0",
+   "phase": "l5_results"
+  },
+  {
+   "id": "l5_client_result_unpaid",
+   "numbers": [],
+   "ok": true,
+   "detail": "a left cabinet's result pays 0",
+   "phase": "l5_results"
+  },
+  {
+   "id": "tournament_start",
+   "numbers": [],
+   "ok": true,
+   "detail": "sign-up opened, joined and closed: auto; bracket 1/4",
+   "phase": "tournament_start"
+  },
+  {
+   "id": "tournament_bracket",
+   "numbers": {
+    "decided": 3,
+    "matches": 3
+   },
+   "ok": true,
+   "detail": "3 matches in the bracket, 3 decided",
+   "phase": "tournament_wait"
+  },
+  {
+   "id": "tournament_champion",
+   "numbers": {
+    "seconds": 26
+   },
+   "ok": true,
+   "detail": "champion Bonus Benny after 26 s",
+   "phase": "tournament_wait"
+  },
+  {
+   "id": "tournament_flex",
+   "numbers": [],
+   "ok": true,
+   "detail": "placed semi, +10 Flex",
+   "phase": "tournament_wait"
+  },
+  {
+   "id": "l5_console_state",
+   "numbers": [],
+   "ok": true,
+   "detail": "console captured since l5_join",
+   "phase": "l5_console"
+  },
+  {
+   "id": "l5_console_server",
+   "numbers": {
+    "errors": 0,
+    "lines": 4,
+    "warnings": 1,
+    "allowed": 1,
+    "unlisted": 0
+   },
+   "ok": true,
+   "detail": "0 errors and 1 warnings, all on the allowlist (1 lines)",
+   "phase": "l5_console"
+  },
+  {
+   "id": "l5_console_client",
+   "numbers": {
+    "errors": 0,
+    "lines": 9,
+    "warnings": 1,
+    "allowed": 1,
+    "unlisted": 0
+   },
+   "ok": true,
+   "detail": "0 errors and 1 warnings, all on the allowlist (1 lines)",
+   "phase": "l5_console_client"
+  }
+ ],
+ "phases": [
+  {
+   "phase": "l5_join",
+   "datamodel": "Server",
+   "seconds": 1.2
+  },
+  {
+   "phase": "l5_sit",
+   "datamodel": "Server",
+   "seconds": 4.3
+  },
+  {
+   "phase": "l5_leave",
+   "datamodel": "Server",
+   "seconds": 0.7
+  },
+  {
+   "phase": "l5_results",
+   "datamodel": "Client",
+   "seconds": 0
+  },
+  {
+   "phase": "tournament_start",
+   "datamodel": "Server",
+   "seconds": 2
+  },
+  {
+   "phase": "tournament_wait",
+   "datamodel": "Server",
+   "seconds": 24.1
+  },
+  {
+   "phase": "l5_console",
+   "datamodel": "Server",
+   "seconds": 0
+  },
+  {
+   "phase": "l5_console_client",
+   "datamodel": "Client",
+   "seconds": 0
+  }
+ ],
+ "summary": {
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "failedIds": [],
+  "ok": true,
+  "seconds": 32.3,
+  "wallSeconds": 45
+ },
+ "run": "2026-11-18-003512"
+}

@@ -1,0 +1,7 @@
+401x778 (iPhone 17 Pro portrait), Studio Play, stretch 3. Compact inline copy of the measure-ui HUD centring rows.
+STATE join (tickets 123K): ROW pass pill group centre '123K' diff=-0.5; coin vertical 0.0; bar left vs pill 0.0; bar right vs plus 0.0; plus vertical 0.0; door Art/Word centre rows=14 fails=0.
+ doors: Customize@333,12 Emotes@269,12 Mog@333,84 HowtoPlay@269,84 (2x2 grid, right margin 401-(333+56)=12), Goals@12,350 Gift@12,444 (left margin 12), Spin@281,408 (right margin 12).
+ badges: Goals bang, Gift bang (Gift ready at join in this profile); Spin none; Style none.
+STATE tournament banner open + bar full + gift ready: banner x8..393 w385 centre 200.5 = screen centre 200.5, margins L8 R8 (row pass). Hint not visible while banner up. toasts=0 at read time.
+Style: DicePup was already owned (granted in the previous Play, profile saved) and does NOT mark Style; a new grant (ClawCrab) in this Play marks Style 'bang' within 3 s (capture r52-401-03).
+ (Whether DicePup was in the profile at join is not read at join in this stretch; stretch 4 reads the server profile at join before any grant.)

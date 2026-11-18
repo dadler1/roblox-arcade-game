@@ -1,0 +1,120 @@
+{
+ "seeds": 5,
+ "crashes": 0,
+ "findings": 3,
+ "byKind": {
+  "console": 2,
+  "world": 1
+ },
+ "rows": [
+  {
+   "id": "bot-seed-1",
+   "numbers": {
+    "steps": 6,
+    "seconds": 26.21026329999586,
+    "findings": 1,
+    "seed": 1
+   },
+   "ok": true,
+   "detail": "seed 1 profile new, 6 steps, 1 findings, 26 s",
+   "phase": "bot_seed_1"
+  },
+  {
+   "ok": false,
+   "severity": "major",
+   "step": "console during seed 1",
+   "numbers": [],
+   "shot": {
+    "id": 818,
+    "ms": 1794987013771
+   },
+   "seed": 1,
+   "kind": "console",
+   "id": "bot-1-1",
+   "detail": "major console [console during seed 1]: Error: Maximum event re-entrancy depth exceeded for Object.TextBoundsChanged when calling fit on line 774 in Players.BiggestBoy20001.PlayerScripts.Client.UI",
+   "phase": "bot_seed_1",
+   "png": "bot/bot-1-1.png"
+  },
+  {
+   "id": "bot-seed-2",
+   "numbers": {
+    "steps": 8,
+    "seconds": 69.49768230000336,
+    "findings": 0,
+    "seed": 2
+   },
+   "ok": true,
+   "detail": "seed 2 profile mid, 8 steps, 0 findings, 69 s",
+   "phase": "bot_seed_2"
+  },
+  {
+   "id": "bot-seed-3",
+   "numbers": {
+    "steps": 6,
+    "seconds": 25.98265309999988,
+    "findings": 0,
+    "seed": 3
+   },
+   "ok": true,
+   "detail": "seed 3 profile rich, 6 steps, 0 findings, 26 s",
+   "phase": "bot_seed_3"
+  },
+  {
+   "id": "bot-seed-4",
+   "numbers": {
+    "steps": 8,
+    "seconds": 70.04790850000427,
+    "findings": 1,
+    "seed": 4
+   },
+   "ok": true,
+   "detail": "seed 4 profile new, 8 steps, 1 findings, 30 s",
+   "phase": "bot_seed_4"
+  },
+  {
+   "ok": false,
+   "severity": "major",
+   "step": "console during seed 4",
+   "numbers": [],
+   "shot": {
+    "id": 822,
+    "ms": 1794987179300
+   },
+   "seed": 4,
+   "kind": "console",
+   "id": "bot-4-1",
+   "detail": "major console [console during seed 4]: Error: Maximum event re-entrancy depth exceeded for Object.TextBoundsChanged when calling fit on line 774 in Players.BiggestBoy20001.PlayerScripts.Client.UI",
+   "phase": "bot_seed_4",
+   "png": "bot/bot-4-1.png"
+  },
+  {
+   "id": "bot-seed-5",
+   "numbers": {
+    "steps": 7,
+    "seconds": 29.53180560000328,
+    "findings": 1,
+    "seed": 5
+   },
+   "ok": true,
+   "detail": "seed 5 profile mid, 7 steps, 1 findings, 30 s",
+   "phase": "bot_seed_5"
+  },
+  {
+   "ok": false,
+   "severity": "major",
+   "step": "play FizzFloat",
+   "numbers": [],
+   "shot": {
+    "id": 824,
+    "ms": 1794987181366
+   },
+   "seed": 5,
+   "kind": "world",
+   "id": "bot-5-1",
+   "detail": "major world [play FizzFloat]: the server has no station of type FizzFloat",
+   "phase": "bot_seed_5",
+   "png": "bot/bot-5-1.png"
+  }
+ ],
+ "screenshots": 3
+}

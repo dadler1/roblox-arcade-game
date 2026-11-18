@@ -1,0 +1,7 @@
+1375x1032 (iPad Pro M5 13in landscape), Studio Play, stretch 4 (first start was the tablet's default 1032x1375 portrait: kept as a bonus capture r49-1032x1375-tablet-portrait-join-bonus.jpg).
+SERVER PROFILE AT JOIN (read 5 s after join, before any grant): inventory {"ClawCrab":true,"DicePup":true}; client badges at join: Goals bang, Gift bang, NO Style (Customize) badge -> items owned at join do not mark Style. R-0052 Style criterion, 'no Style ! for items owned at join': PASS (engine).
+Landscape 1375x1032, state banner open + bar full + gift ready:
+ROW pass pill group centre '123,484' diff=0.0; bar left vs pill 0.0; bar right vs plus 0.0; coin vertical 0.0 (join read, portrait run); door Art/Word rows=14 fails=0
+banner x477..897 w420 centre 687.0 vs screen centre 687.5; floating (undocked) banner. Hint not visible while banner is up.
+doors: Goals@250,698 104x124 and Gift@250,834 104x124 (left margin 250), Spin@975,794 150x164 (right edge 1125, margin 250): bottom row left margin = right margin = 250. Top row Customize@1283 80 wide: right margin 12. Pill left margin 8-12.
+Toast: after `quest match Snake done` and gift ready, the 'Gift ready! Tap to open +5' card shows text, gift icon, +5 and an X, 440x56ish, centred under the banner (capture r49-1375-02); Toasts ZIndexBehavior=Sibling; 1 toast at a time.

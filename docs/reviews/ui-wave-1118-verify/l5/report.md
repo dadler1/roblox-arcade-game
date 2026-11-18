@@ -1,0 +1,55 @@
+# Playtest rig report: l5 (2026-11-18-003512)
+
+Date: 2026-11-18 · Suite: l5 · Studio stretch: 1m20s of 5m00s · MCP/tool calls: 20 · Owner: verifier-ui-wave
+
+## Verdict
+
+PASS: 32 checks, 32 passed, 0 failed. fakes: PASS rig_l5.scenario.luau (163 checks).
+
+## Environment
+
+- Studio priority: `RobloxStudioBeta pid 33556: BelowNormal`
+- The stretch ran 1m20s against the 5-minute limit; no computer-use tool was used (the rig calls only the Studio MCP and scripts).
+
+## Results
+
+PASS: 32 checks, 32 passed, 0 failed, 32.3 s in the phases, 45 s wall clock
+
+| Id | Result | Detail | Numbers |
+|---|---|---|---|
+| l5_hook | pass | DevCommands is up |  |
+| l5_join_player | pass | a real client joined, with a character and a loaded profile |  |
+| l5_players | pass | 1 real player in this local server; more are on the fakes |  |
+| l5_join_profile | pass | profile reset to a new player: tickets 20 | tickets=20 |
+| l5_join_free | pass | the player starts standing and not in a game |  |
+| l5_sit_table_exists | pass | table FourInRow_1 |  |
+| l5_sit_table | pass | FourInRow_1: seat answer seated, seated true |  |
+| l5_sit_prompt_off | pass | the taken seat's prompt is off while someone sits there |  |
+| l5_sit_other_prompt_on | pass | the free seat's prompt stays on |  |
+| l5_sit_no_match_alone | pass | one player at a two-seat table waits: InGame set, no match yet |  |
+| l5_sit_table_freed | pass | standing up frees the seat and turns the prompt back on |  |
+| l5_sit_cabinet_exists | pass | cabinet Snake_1 |  |
+| l5_match_started | pass | Snake_1: seat answer seated, in game true |  |
+| l5_match_running | pass | still seated and in game 3 s later |  |
+| l5_leave_ready | pass | leaving Snake_1 |  |
+| l5_leave_ingame_cleared | pass | InGame clears after the stand-up |  |
+| l5_leave_prompt_back | pass | the cabinet's prompt is on again (no orphan seat) |  |
+| l5_leave_free | pass | standing, out of game and can walk |  |
+| l5_leave_tickets | pass | a left cabinet pays nothing: tickets 20 then 20 |  |
+| l5_results_listened | pass | listening since l5_listen |  |
+| l5_client_station_states | pass | the client was told: waiting,none,playing |  |
+| l5_client_station_cleared | pass | waiting was followed by none when the player stood up |  |
+| l5_client_match_start | pass | MatchStart: Snake, seat 1 |  |
+| l5_client_match_result | pass | MatchResult: title Game over, tickets 0 |  |
+| l5_client_result_unpaid | pass | a left cabinet's result pays 0 |  |
+| tournament_start | pass | sign-up opened, joined and closed: auto; bracket 1/4 |  |
+| tournament_bracket | pass | 3 matches in the bracket, 3 decided | decided=3, matches=3 |
+| tournament_champion | pass | champion Bonus Benny after 26 s | seconds=26 |
+| tournament_flex | pass | placed semi, +10 Flex |  |
+| l5_console_state | pass | console captured since l5_join |  |
+| ... | | 2 more rows in report.json | |
+
+## Not tested
+
+- more than one real client: the Studio MCP cannot start the Test tab's local server with 2 to 4 players (docs/studio-gotchas.md); 2 to 4 players run on the fakes (`lune run tests/run rig_l5`)
+- latency, replication timing and spectators between real clients

@@ -1,0 +1,10 @@
+R-0052 stretch 1, 750x381 (iPhone 17 Pro landscape), Studio Play, real wiring (DevCommands), badge Kind read from each door's Badge frame every 0.1 s.
+join (test profile, inventory 0, Tickets 123476): Goals bang only; Gift, Style, Spin! have no Badge frame at all (Spin! affordable, ring full 50/50)
+then: gift reset+ready, grant DicePup  -> Customize(Style) bang, Goals bang, Gift bang (spin none)
+timeline of the sampler (t seconds from sampler start; server script: claim at ~1, open Style at ~4, close ~6.5, quest Snake done ~8):
+0.0 Customize:bang Gift:bang Goals:bang
+3.2 Customize:bang Goals:bang      <- Gift cleared after the real server claim (claimedToday=true)
+6.3 Goals:bang                     <- Style cleared on opening Customize
+10.3 Goals:tick                    <- goal finished with panel unopened; tick replaces bang
+END
+Goals clear on OPENING the panel: NOT exercised. Studio MCP user_mouse_input returned Success but the mouse never moved (UserInputService mouse stayed 174,208), VirtualInputManager lacks capability, no QuestBoard exists in this venue so no ProximityPrompt path. See verify note.

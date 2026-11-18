@@ -1,0 +1,6 @@
+R-0050 toast stress, Studio Play (default window), per-frame sampler on RenderStepped over 22 s (1321 frames).
+Driver (server, DevCommands): gift reset, gift ready, quest Snake done, tournament open, gift reset+ready again, quest unlock, quest day +1, quest Snake done again, tournament close.
+A toast = a visible child of PlayerGui.Toasts with a background and width >= 100; "empty shell" = a toast whose panel is mostly opaque (BackgroundTransparency < 0.5) and has no visible text label with text.
+Result: frames=1321 maxToastsAtOnce=1 emptyShellFrames=0
+Timeline: 1.45 s QuestToast shown | 4.60 none | 10.37 QuestToast | 13.52 none | 13.58 QuestToast | 16.73 none | 16.82 QuestToast | 19.97 none
+(Toasts ZIndexBehavior was Sibling in every read this wave.)

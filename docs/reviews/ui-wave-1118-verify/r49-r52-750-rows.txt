@@ -1,0 +1,10 @@
+750x381 (iPhone 17 Pro landscape), Studio Play, stretch 2. Rows = the HUD centring rows of scripts/studio/measure-ui.luau, run as a compact inline copy (loadstring is unavailable in execute_luau).
+STATE join (tickets 123K, hint "Try Snake", Goals bang):
+ROW pass pill group centre '123K' diff=-0.5 | coin vertical 0.0 | bar left vs pill 0.0 | bar right vs plus 0.0 | plus vertical 0.0
+ROW pass 18 door Art/Word centre rows (Spin, Style, Emotes, Battle(Mog), Help, Goals, Gift), all diff=0.0
+top-row doors: left margin of leftmost door region measured 490 (that row is the 5 top doors docked right: right margin 12), vp 750. Toasts ZIndexBehavior=Sibling, toasts showing=0
+STATE tournament banner open + pool 90 (bar full) + gift ready:
+banner x210..482 y12 h52 centre 346.0 (docked between the + (right edge 202) and Help (left 490): room centre 346 = banner centre); pill '123K' -0.5 pass; bar left 0.0 pass; bar right 0.0 pass; 0 door fails; toasts=0 after the gift card ended.
+Hint line not visible while the banner is up (as designed); hint-vs-banner share-axis row NOT exercisable at 750 in this run (hint hidden).
+STATE Gift ready toast while the Goals panel was open (capture r49-750-02): QuestToast 440x60 at 289,84 hasText=true, 1 toast showing; it draws over the open Goals panel (over the 'Goal days' header and the Go button column). Not an empty panel; observation for the windows pass.
+R-0052: Goals tapped (user_mouse_input, coordinates = GUI centre + (62,20)): QuestPanel opened, Goals badge Visible=false (Kind stayed bang, hidden); after closing the panel the badge stays hidden, no tick. Gift badge bang vis=true afterwards.

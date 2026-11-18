@@ -1,0 +1,16 @@
+{
+ "run": "2026-11-18-003512",
+ "suite": "l5",
+ "all": false,
+ "owner": "verifier-ui-wave",
+ "seeds": "1-5",
+ "players": "2",
+ "beat": "beat",
+ "startedAt": 1794987312.814571,
+ "receiverPid": null,
+ "priority": [
+  "RobloxStudioBeta pid 33556: BelowNormal"
+ ],
+ "finished": true,
+ "seconds": 80
+}

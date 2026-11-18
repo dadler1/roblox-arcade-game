@@ -1,0 +1,48 @@
+## cornermarks
+
+38 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: cornermarks 0.0s
+## prizeshimmer
+
+22180 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: prizeshimmer 0.1s
+## wheel
+
+1235 checks, 0 failed, 5 spec files
+suite 0.3s (parallel); slowest: wheel 0.2s, wheelart 0.1s, wheellayout 0.0s, venuewheel 0.0s, wheelshowcase 0.0s
+## economy
+
+411 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: economy 0.1s
+## hudcentring
+
+955 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: hudcentring 0.0s
+## hudlayout
+
+177 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: hudlayout 0.0s
+## doorlayout
+
+919 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: doorlayout 0.0s
+## hudstepaside
+
+88 checks, 0 failed, 1 spec files
+suite 0.0s; slowest: hudstepaside 0.0s
+## doorway
+
+648 checks, 0 failed, 1 spec files
+suite 1.5s; slowest: doorway 1.5s
+## toast
+
+0 checks, 0 failed, 0 spec files
+suite 0.0s; slowest: 
+## rig
+
+354 checks, 0 failed, 3 spec files
+suite 0.4s; slowest: rig_l5.scenario 0.4s, rig 0.0s, npcrig 0.0s
+## devcommands_gate
+
+18 checks, 0 failed, 1 spec files
+suite 0.1s; slowest: devcommands_gate 0.1s
