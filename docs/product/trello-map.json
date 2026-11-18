@@ -1,5 +1,10 @@
 {
 	"board": "6ae29cf4c78dfc73c3e11d9a",
-	"cards": {},
+	"cards": {
+		"R-0044": {
+			"card": "6afd59568dc75a0416f7ff7d",
+			"short": "TcJU8qMZ"
+		}
+	},
 	"schema": 1
 }
