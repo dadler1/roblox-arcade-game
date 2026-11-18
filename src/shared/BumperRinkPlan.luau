@@ -37,6 +37,7 @@ local EXIT_Y = BumperRinkPlan.FloorY + 3.5 -- where an avatar's root sits, stand
 local POST_Z = -129 -- the bay post, on the deck three studs from the rail
 local CAR_Z = -137.5 -- a parked car, inside the rail and inside Config.BumperCars.RinkInset
 local EXIT_Z = -126
+local CAR_EDGE = 3.2 -- a parked car's centre is at least this far from the rail's inner face: the puck is 2.8 in radius (the end cars overlapped the rail and struck on their first ride, P4)
 
 -- One tint per car (VenuePalette tokens; never Cyan, which is a glow only, and never Gold, which is tickets).
 BumperRinkPlan.CarTints = { "Lime", "Orange", "Magenta", "Sun", "Purple", "Pink" }
@@ -48,7 +49,7 @@ for i = 1, 6 do
 		index = i,
 		x = x,
 		post = { x = x, y = BumperRinkPlan.FloorY, z = POST_Z }, -- the post that carries the Drive prompt
-		car = { x = x, y = CAR_Y, z = CAR_Z, yaw = 0 }, -- the car's home
+		car = { x = math.clamp(x, BumperRinkPlan.Inner.minX + CAR_EDGE, BumperRinkPlan.Inner.maxX - CAR_EDGE), y = CAR_Y, z = CAR_Z, yaw = 0 }, -- the car's home (the end bays' cars stand clear of the side rails)
 		exit = { x = x, y = EXIT_Y, z = EXIT_Z }, -- where the driver is put when they get out: the deck, outside the rail
 		tint = BumperRinkPlan.CarTints[i],
 	}

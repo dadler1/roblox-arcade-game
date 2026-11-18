@@ -16,14 +16,10 @@ local IDS = {
 	Stun = 96795857757261, -- Power Down (Daily Sounds)
 	LevelUp = 133564751966469, -- Platformer Jump (Daily Sounds)
 	Denied = 91501650514390, -- Error Buzz (Daily Sounds)
-	-- BumperBump (bumper cars): the id is chosen and verified in Studio (search_asset, Pro Sound Effects or Daily Sounds only); see BUMPER_BUMP below.
+	-- BumperBump (bumper cars, R-0044): a stand-in until the PO picks the soft rubbery thud. It is WallBounce's Pro Sound Effects clip, played
+	-- lower and slower by client/BumperDrive (pitch 0.6), so it already sits in the approved library.
+	BumperBump = 9117374754, -- Ping Pong Ball Bouncing On Wood Table 9 (Pro Sound Effects)
 }
-
--- The bumper cars' soft rubbery thud (R-0044, AC9). Left out of IDS until an id is verified as Pro Sound Effects or Daily Sounds.
-local BUMPER_BUMP = nil
-if BUMPER_BUMP then
-	IDS.BumperBump = BUMPER_BUMP
-end
 
 -- Ambience beds and music layers (VR8; client/AmbientAudio plays them, Shared/AudioBeds says where and how loud). ALL are Pro Sound Effects
 -- ("Courtesy of Pro Sound Effects", a licensed library free on the Creator Store, the same source as the effects above); the

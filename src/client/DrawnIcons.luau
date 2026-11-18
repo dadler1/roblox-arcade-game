@@ -330,14 +330,23 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		bar("Screen", 10, 7.6, 6.4, 2.6, 0, true, color)
 		bar("Pole", 10, 16.6, 1.8, 4.6, 0, true)
 	elseif kind == "stick" then
-		-- a thumbstick: a ring, the knob in `style.accent` and four small arrow heads round it
+		-- a thumbstick: a ring with the knob (`style.accent`) in it and four arrow heads round it (each two bars meeting at a point)
 		local accent = style and style.accent or color
-		ring("Base", 10, 10, 15, 1.8)
-		bar("Knob", 10, 10, 6.2, 6.2, 0, true, accent)
-		bar("ArrowUp", 10, 2.4, 3, 3, 45, false)
-		bar("ArrowDown", 10, 17.6, 3, 3, 45, false)
-		bar("ArrowLeft", 2.4, 10, 3, 3, 45, false)
-		bar("ArrowRight", 17.6, 10, 3, 3, 45, false)
+		ring("Base", 10, 10, 10, 2)
+		bar("Knob", 10, 10, 5.4, 5.4, 0, true, accent)
+		-- (centre x, centre y, the two arms as { dx, dy, rotation }): up "^", down "v", left "<", right ">"
+		local heads = {
+			Up = { 10, 2.4, { -1.4, 1, -45 }, { 1.4, 1, 45 } },
+			Down = { 10, 17.6, { -1.4, -1, 45 }, { 1.4, -1, -45 } },
+			Left = { 2.4, 10, { 1, -1.4, -45 }, { 1, 1.4, 45 } },
+			Right = { 17.6, 10, { -1, -1.4, 45 }, { -1, 1.4, -45 } },
+		}
+		for name, head in heads do
+			for i = 3, 4 do
+				local arm = head[i]
+				bar("Arrow" .. name .. (i - 2), head[1] + arm[1], head[2] + arm[2], 4, 1.9, arm[3])
+			end
+		end
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)
 		ring("Dial", 10, 11, 16, 2.2)

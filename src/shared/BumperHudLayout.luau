@@ -83,20 +83,45 @@ function BumperHudLayout.slotTop(size: Vector2, kind: string, withExit: boolean)
 	return DoorLayout.below(size, topDoors())
 end
 
--- The hint card: horizontally centred on the screen, HintHeight high (x scale), its width by input kind.
+-- The left edge for a slot box (w x h at `top`) that would be centred: moved right only as far as it takes to clear the bottom-left door
+-- column (Gift with Goals above it) when the box would cover it, as the wider keyboard and gamepad hints do on a phone held sideways.
+-- Both touch states of the door layout are tried: the doors move in from the edge on touch screens.
+local function clearOfDoors(size: Vector2, w: number, h: number, top: number): number
+	local c = cfg()
+	local centred = (size.X - w) / 2
+	local present = {}
+	for _, id in Config.Doors.Order do
+		present[id] = true
+	end
+	local x = centred
+	for _, onTouch in { true, false } do
+		local col = DoorLayout.leftColumn(size, present, onTouch)
+		if col and top + h > col.top - c.SlotGap and x < col.x1 + c.SlotGap and x + w > col.x0 - c.SlotGap then
+			x = col.x1 + c.SlotGap
+		end
+	end
+	if x + w > size.X - c.Margin then
+		return centred -- there is no room to move: stay centred
+	end
+	return x
+end
+
+-- The hint card: horizontally centred on the screen (or just clear of the bottom-left doors), HintHeight high (x scale), its width by input kind.
 function BumperHudLayout.hint(size: Vector2, kind: string)
 	local c = cfg()
 	local s = BumperHudLayout.scale(size, kind)
 	local w, h = c.HintWidth[kind] * s, c.HintHeight * s
-	return { pos = Vector2.new((size.X - w) / 2, BumperHudLayout.slotTop(size, kind, true)), size = Vector2.new(w, h), scale = s }
+	local top = BumperHudLayout.slotTop(size, kind, true)
+	return { pos = Vector2.new(clearOfDoors(size, w, h, top), top), size = Vector2.new(w, h), scale = s }
 end
 
--- The set-down toast: centred in the same slot; Exit is gone then, so on a phone held upright it takes the slot's first place.
+-- The set-down toast: centred in the same slot (clear of the doors the same way); Exit is gone then, so on a phone held upright it takes the slot's first place.
 function BumperHudLayout.toast(size: Vector2, kind: string)
 	local c = cfg()
 	local s = BumperHudLayout.scale(size, kind)
 	local w, h = c.ToastWidth * s, c.ToastHeight * s
-	return { pos = Vector2.new((size.X - w) / 2, BumperHudLayout.slotTop(size, kind, false)), size = Vector2.new(w, h), scale = s }
+	local top = BumperHudLayout.slotTop(size, kind, false)
+	return { pos = Vector2.new(clearOfDoors(size, w, h, top), top), size = Vector2.new(w, h), scale = s }
 end
 
 -- The engine's touch controls (the thumbstick bottom left, the jump button bottom right), which nothing of ours may cover.

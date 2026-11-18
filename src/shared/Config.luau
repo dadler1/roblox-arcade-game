@@ -2273,11 +2273,13 @@ Config.BumperCars = {
 	ExitKey = "X", -- the keyboard exit (never Space, it jumps; never Esc, it opens the Roblox menu)
 	Toasts = { idle = "Parked up. Hop back in!", strikes = "Car back in its bay." },
 	-- The client drive (P4): the driver's own car. Forces are per unit of the car's mass, so a heavier driver does not slow it.
+	SeatLift = 2.5, -- studs above the Seat the server puts the avatar just before sitting it (the weld must not move the car)
 	ForceAccel = 60, -- studs/s^2 the drive may push the car with (twice Accel: a hit still shoves it)
 	AlignResponsiveness = 40, -- how hard the upright, heading-following AlignOrientation pulls
 	AlignTorque = 1000000,
 	BumpMinClosing = 2.5, -- a contact closing slower than this is a scrape, not a bump
-	BumpWallReach = 0.9, -- studs: a contact this near the rail's face (past the car's radius) is a rail bump
+	BumpRailGap = 0.25, -- studs: a car whose edge is this near the rail's inside face is against it (the rail bump)
+	BumpPitch = 0.6, -- the thud's playback speed: lower and slower than the clip's own (a soft thud, not a ping)
 	BumpHistory = 4, -- frames of velocity kept, so a bump is read from the speed BEFORE the engine's own bounce
 	ToastSeconds = 3,
 	ExitWidth = 112,

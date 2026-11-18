@@ -73,6 +73,7 @@ local function newBay(index: number)
 		carConns = {}, -- connections of the car (seat, parts, destroying)
 		owner = nil, -- who owns the puck's physics (a Player), or nil for the server
 		lastStrike = nil, -- the latest strike's reason (BumperRules.violation), for the audit
+		lastReads = nil, -- the reads of that strike (x, y, z, speed, upY)
 		pendingExit = nil, -- set by setDown so the exit is recorded as idle or strikes
 		lastExit = nil, -- why the last drive ended: "exit", "died", "reset", "left", "idle", "strikes" or "destroyed"
 		rides = 0,
@@ -373,6 +374,11 @@ local function onDrive(bay, player: Player)
 	drivers[player] = bay
 	refreshPrompt(bay)
 
+	-- Seat the avatar from the seat, not from the deck: a Seat:Sit from outside the rink drags the whole car to the avatar (found by P4's first
+	-- real ride: the car jumped over the rail to the deck, and the 5 Hz check struck it back). The character is put on the seat first.
+	if character then
+		character:PivotTo(bay.seat.CFrame * CFrame.new(0, cfg.SeatLift, 0))
+	end
 	bay.puck.Anchored = false
 	bay.seat:Sit(humanoid) -- the engine may seat on its next step, so the seat is checked SitCheckSeconds later, not now
 	local token = bay.token
@@ -442,6 +448,7 @@ local function strike(bay, reason: string, reads, now: number)
 	local history, tripped = Rules.addStrike(bay.strikes, now, cfg)
 	bay.strikes = history
 	bay.lastStrike = reason
+	bay.lastReads = reads -- what the check saw (x, y, z, speed, upY), for the audit
 	if tripped then
 		setDown(bay, "strikes")
 		return
@@ -760,6 +767,7 @@ function BumperCarService.audit()
 			row.rides = bay.rides
 			row.lastExit = bay.lastExit
 			row.lastStrike = bay.lastStrike
+			row.lastReads = bay.lastReads
 			if not bay.post or not bay.prompt then
 				problem(("bay %d has no post or Drive prompt"):format(index))
 			end

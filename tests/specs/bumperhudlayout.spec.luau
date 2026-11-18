@@ -21,6 +21,19 @@ return function(t)
 	for _, id in Config.Doors.Top do
 		present[id] = true
 	end
+	local everyDoor = {}
+	for _, id in Config.Doors.Order do
+		everyDoor[id] = true
+	end
+
+	-- A slot box is centred within 1 px unless it would cover the bottom-left door column; then it sits 8 px right of that column.
+	local function centredOrClear(size, x, w)
+		if math.abs(x + w / 2 - size.X / 2) <= 1 then
+			return true
+		end
+		local column = DoorLayout.leftColumn(size, everyDoor, true)
+		return column ~= nil and math.abs(x - (column.x1 + C.SlotGap)) <= 1 and x + w <= size.X - C.Margin
+	end
 
 	t.test("the input kind comes from the engine's input type name", function()
 		t.equal("Touch is touch", Layout.inputKind("Touch"), "touch")
@@ -74,8 +87,9 @@ return function(t)
 
 	t.test("no element overlaps another or the doors, in every state, on every device and input", function()
 		for _, d in DEVICES do
-			local doors = DoorLayout.slots(d.size, present)
 			for _, kind in Layout.Kinds do
+				-- the doors as the real HUD places them: Gift and Goals bottom left, Spin! bottom right (on touch or not)
+				local doors = DoorLayout.slots(d.size, everyDoor, kind == "touch")
 				for _, state in { "driving", "hint", "toast" } do
 					local rects = Layout.rects(d.size, kind, state)
 					local label = d.name .. " " .. kind .. " " .. state
@@ -109,7 +123,7 @@ return function(t)
 			for _, kind in Layout.Kinds do
 				local h = Layout.hint(d.size, kind)
 				local label = d.name .. " " .. kind
-				t.check(label .. ": centred", math.abs(h.pos.X + h.size.X / 2 - d.size.X / 2) <= 1)
+				t.check(label .. ": centred, or moved just clear of the bottom-left doors", centredOrClear(d.size, h.pos.X, h.size.X))
 				t.equal(label .. ": height", h.size.Y, C.HintHeight * h.scale)
 				t.equal(label .. ": width by input", h.size.X, C.HintWidth[kind] * h.scale)
 				t.check(
@@ -118,10 +132,13 @@ return function(t)
 				)
 			end
 		end
-		-- the brief's centres: the keyboard hint on 750 is x 202 to 548
+		-- the brief's keyboard hint on 750 is x 202 to 548 centred; the real HUD has Goals and Gift at the bottom left (x 200 to 272, Goals from y 131),
+		-- so the hint, 96 high from y 84, moves right to 8 px clear of them
 		local kb = Layout.hint(V2.new(750, 323), "keyboard")
-		t.equal("keyboard hint left on a 750 screen", kb.pos.X, 202)
-		t.equal("keyboard hint right on a 750 screen", kb.pos.X + kb.size.X, 548)
+		t.equal("keyboard hint left on a 750 screen clears the Goals door by 8", kb.pos.X, 280)
+		t.equal("keyboard hint right on a 750 screen", kb.pos.X + kb.size.X, 626)
+		local touchHint = Layout.hint(V2.new(750, 323), "touch")
+		t.equal("the touch hint stays centred on 750 (x 284 to 466)", touchHint.pos.X, 284)
 	end)
 
 	t.test("the hint and toast top is 8 px under the doors row (the same slot), the toast 48 high and centred", function()
@@ -135,7 +152,7 @@ return function(t)
 			end
 			local tt = Layout.toast(d.size, "touch")
 			t.equal(d.name .. ": toast height", tt.size.Y, C.ToastHeight * tt.scale)
-			t.check(d.name .. ": toast centred", math.abs(tt.pos.X + tt.size.X / 2 - d.size.X / 2) <= 1)
+			t.check(d.name .. ": toast centred, or moved just clear of the bottom-left doors", centredOrClear(d.size, tt.pos.X, tt.size.X))
 		end
 		local pp = DEVICES[2].size
 		t.equal("portrait: the hint is 16 under Exit", Layout.hint(pp, "touch").pos.Y, Layout.exit(pp, "touch").pos.Y + 44 + C.HintGap)

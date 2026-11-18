@@ -139,79 +139,109 @@ local function preImpactVelocity(history, nx: number, nz: number, current: Vecto
 	return best
 end
 
--- A puck touched something. For the local driver's own car: bump (velocity, wobble, thud, sparks). For any other car in earshot: sparks.
+-- The local driver's car met a car or the rail: read the speed from before the contact, bump (BumperRules.bounce), and carry the drive on
+-- from the new velocity. `key` names the pair (the cooldown is per pair). Returns whether it was a bump.
+local function ownBump(key: string, nx: number, nz: number, point: Vector3): boolean
+	local c = cfg()
+	local now = os.clock()
+	local puck = ride.puck
+	if not Rules.cooldownReady(ride.lastBump[key], now, c) then
+		return false
+	end
+	local v = preImpactVelocity(ride.history, nx, nz, puck.AssemblyLinearVelocity)
+	local res = Rules.bounce(v.X, v.Z, nx, nz, c, if math.random() < 0.5 then -1 else 1)
+	if not res.bounced or res.closing < c.BumpMinClosing then
+		return false
+	end
+	ride.lastBump[key] = now
+	local current = puck.AssemblyLinearVelocity
+	puck.AssemblyLinearVelocity = Vector3.new(res.vx, current.Y, res.vz)
+	-- the drive carries on from the new velocity: its along-heading part is the speed, the rest a knock that fades
+	local fx, fz = ride.fwd.X, ride.fwd.Z
+	ride.speed = res.vx * fx + res.vz * fz
+	ride.knock = Vector2.new(res.vx - fx * ride.speed, res.vz - fz * ride.speed)
+	ride.wobble = { rate = res.spin, left = res.spinSeconds }
+	Sfx.play("BumperBump", Rules.bumpVolume(res.closing, c), c.BumpPitch)
+	if RunService:IsStudio() then
+		-- a check reads these: how many bumps, and the last one (closing speed, the velocity out, which side or car)
+		player:SetAttribute("DevBumpCount", (player:GetAttribute("DevBumpCount") or 0) + 1)
+		player:SetAttribute("DevBumpLast", string.format("%s closing %.1f out (%.1f, %.1f)", key, res.closing, res.vx, res.vz))
+	end
+	pairLast[key] = now
+	burst(point)
+	return true
+end
+
+-- A puck touched another car (the rail is read from the driver's position each frame: the venue's rail parts do not report touches).
+-- For the local driver's own car: bump. For any other car in earshot: sparks.
 local function onTouched(puck: BasePart, other: BasePart)
 	local c = cfg()
-	local mine = ride ~= nil and ride.puck == puck
-	local now = os.clock()
-	local radius = c.PuckDiameter / 2
-	local pos = puck.Position
 	local otherCar = carOfPart(other)
 	local myCar = puck.Parent
-	local nx, nz, point, key
-	if otherCar then
-		if otherCar == myCar then
-			return
-		end
-		local otherPuck = otherCar.PrimaryPart or otherCar:FindFirstChild("Puck")
-		if not otherPuck then
-			return
-		end
-		local d = pos - otherPuck.Position
-		local len = math.sqrt(d.X * d.X + d.Z * d.Z)
-		if len < 1e-3 then
-			return
-		end
-		nx, nz = d.X / len, d.Z / len
-		point = (pos + otherPuck.Position) / 2
-		local a, b = myCar.Name, otherCar.Name
-		key = if a < b then a .. "|" .. b else b .. "|" .. a
-	else
-		if not other.CanCollide or not other.Anchored then
-			return -- only the rail (anchored, solid) is a wall; a character's part or a loose one is not
-		end
-		nx, nz = Rules.railNormal(pos.X, pos.Z, Plan.Inner, radius + c.BumpWallReach)
-		if nx == nil then
-			return
-		end
-		point = pos - Vector3.new(nx, 0, nz) * radius
-		key = myCar.Name .. "|rail"
+	if not otherCar or otherCar == myCar then
+		return
 	end
-	if mine then
-		if not Rules.cooldownReady(ride.lastBump[key], now, c) then
-			return
+	local otherPuck = otherCar.PrimaryPart or otherCar:FindFirstChild("Puck")
+	if not otherPuck then
+		return
+	end
+	local pos = puck.Position
+	local d = pos - otherPuck.Position
+	local len = math.sqrt(d.X * d.X + d.Z * d.Z)
+	if len < 1e-3 then
+		return
+	end
+	local nx, nz = d.X / len, d.Z / len
+	local point = (pos + otherPuck.Position) / 2
+	local a, b = myCar.Name, otherCar.Name
+	local key = if a < b then a .. "|" .. b else b .. "|" .. a
+	if ride ~= nil and ride.puck == puck then
+		ownBump(key, nx, nz, point)
+		return
+	end
+	-- a car someone else drives (or one that was shoved): sparks only, near enough to see, once per pair per bump
+	local now = os.clock()
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - point).Magnitude > c.SparkRange then
+		return
+	end
+	if not Rules.cooldownReady(pairLast[key], now, c) then
+		return
+	end
+	local vx, vz = horizontal(puck.AssemblyLinearVelocity)
+	if math.sqrt(vx * vx + vz * vz) < c.BumpMinClosing then
+		return
+	end
+	pairLast[key] = now
+	burst(point)
+end
+
+-- The rail: every frame the car's centre is checked against the rink's inside edge (BumperRules.railNormal). The driver's own car bumps;
+-- other cars that arrive at speed make sparks.
+local railNear = {} -- puck -> whether it was against the rail on the last frame
+local function checkRails()
+	local c = cfg()
+	local radius = c.PuckDiameter / 2
+	for puck in watched do
+		if puck.Parent then
+			local pos = puck.Position
+			local nx, nz = Rules.railNormal(pos.X, pos.Z, Plan.Inner, radius + c.BumpRailGap)
+			local near = nx ~= nil
+			local mine = ride ~= nil and ride.puck == puck
+			if near and not railNear[puck] then
+				local point = pos - Vector3.new(nx, 0, nz) * radius
+				if mine then
+					ownBump(puck.Parent.Name .. "|rail", nx, nz, point)
+				else
+					local camera = workspace.CurrentCamera
+					local vx, vz = horizontal(puck.AssemblyLinearVelocity)
+					if (not camera or (camera.CFrame.Position - point).Magnitude <= c.SparkRange) and math.sqrt(vx * vx + vz * vz) >= c.BumpMinClosing then
+						burst(point)
+					end
+				end
+			end
+			railNear[puck] = near
 		end
-		local v = preImpactVelocity(ride.history, nx, nz, puck.AssemblyLinearVelocity)
-		local res = Rules.bounce(v.X, v.Z, nx, nz, c, if math.random() < 0.5 then -1 else 1)
-		if not res.bounced or res.closing < c.BumpMinClosing then
-			return
-		end
-		ride.lastBump[key] = now
-		local current = puck.AssemblyLinearVelocity
-		puck.AssemblyLinearVelocity = Vector3.new(res.vx, current.Y, res.vz)
-		-- the drive carries on from the new velocity: its along-heading part is the speed, the rest a knock that fades
-		local fx, fz = ride.fwd.X, ride.fwd.Z
-		ride.speed = res.vx * fx + res.vz * fz
-		ride.knock = Vector2.new(res.vx - fx * ride.speed, res.vz - fz * ride.speed)
-		ride.wobble = { rate = res.spin, left = res.spinSeconds }
-		Sfx.play("BumperBump", Rules.bumpVolume(res.closing, c))
-		pairLast[key] = now
-		burst(point)
-	else
-		-- a car someone else drives (or parked): sparks only, near enough to see, once per pair per bump
-		local camera = workspace.CurrentCamera
-		if camera and (camera.CFrame.Position - point).Magnitude > c.SparkRange then
-			return
-		end
-		if not Rules.cooldownReady(pairLast[key], now, c) then
-			return
-		end
-		local vx, vz = horizontal(puck.AssemblyLinearVelocity)
-		if math.sqrt(vx * vx + vz * vz) < c.BumpMinClosing then
-			return
-		end
-		pairLast[key] = now
-		burst(point)
 	end
 end
 
@@ -224,6 +254,7 @@ local function watchCar(car: Instance)
 		if not puck or not puck:IsA("BasePart") or watched[puck] then
 			return
 		end
+		puck.CanTouch = true -- the venue builds the puck untouchable; this client's own copy must report contacts (a local change, nothing replicates)
 		watched[puck] = puck.Touched:Connect(function(other)
 			onTouched(puck, other)
 		end)
@@ -264,7 +295,7 @@ end
 
 local function hairline(frame: GuiObject, radius: number)
 	-- the Cyan hairline: one pixel just outside the card's outline (the card is a CanvasGroup, which clips, so it is a sibling)
-	UI.make("Frame", {
+	local glow = UI.make("Frame", {
 		Name = "Glow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = frame.Position,
@@ -273,6 +304,9 @@ local function hairline(frame: GuiObject, radius: number)
 		Active = false,
 		Parent = frame.Parent,
 	}, { UI.corner(radius + 5), UI.make("UIStroke", { Color = K.Cyan, Thickness = 1, Transparency = 0.45 }) })
+	frame.Destroying:Once(function()
+		glow:Destroy() -- the hairline goes with its card
+	end)
 end
 
 -- The glyph beside the word on Exit: the drawn door (touch), the X key cap (keyboard) or the red B disc (gamepad).
@@ -638,6 +672,9 @@ local function stepRide(dt: number)
 		return
 	end
 	local throttle, steer = r.seat.ThrottleFloat, r.seat.SteerFloat
+	if RunService:IsStudio() and player:GetAttribute("DevBumperThrottle") ~= nil then
+		throttle, steer = player:GetAttribute("DevBumperThrottle"), player:GetAttribute("DevBumperSteer") or 0 -- Studio only: a check drives without a keyboard
+	end
 	if GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() ~= nil then
 		throttle, steer = 0, 0 -- the engine can leave a key held after the menu opens
 	end
@@ -821,6 +858,7 @@ function BumperDrive.start(callbacks)
 		watchCar(car)
 	end
 	CollectionService:GetInstanceAddedSignal(cfg().CarTag):Connect(watchCar)
+	RunService.PreSimulation:Connect(checkRails)
 	if player.Character then
 		task.spawn(watchCharacter, player.Character)
 	end
