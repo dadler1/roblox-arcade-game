@@ -51,6 +51,7 @@ tests/
   specs/               unit and data specs (layer L1)
   scenarios/           server-integration scenarios (layer L2)
   adapters/            contract.json, budgets.json, rehearsal.luau, fixtures/
+                       rig_common.luau, rig_l5.luau, rig_bot.luau (the playtest rig's adapters, scripts/rig/README.md)
 ```
 
 Only `tools/rbxtest/` is copied to a new game. Existing tools move into it one at a time, never in a big bang, so the commit checks stay green throughout.

@@ -29,3 +29,7 @@ A recording of 5.11 s, with the on-screen calibration clock switched on (the yel
 - Sound (not recorded), and the first 0.14 s of a recording (the first frame arrives then).
 - Frame times are the completion time minus 0.11 s; the true render time of each frame is not known, so a gap in the strip may be uneven capture, not an uneven game.
 - Studio's frame rate while it was recorded: the 3D view renders at Studio's rate; recording costs some of it (not measured), so a stutter in the strip may be the recorder's.
+
+## Second sample: the wheel spin and reveal (`wheel-reveal.sheet.png`)
+
+Recorded in the same session by the rig's own stretch (`scripts/rig/run.py start motion`, run 2026-11-17-183818): **135 frames in 8.92 s = 15.0 frames a second, longest gap 0.089 s**, beat `("wheelresult", "Epic", "ClawCrab", false, 0)`. The sheet (12 of the 135 frames, large) shows the HUD at rest, the Epic Wheel window opening between 0.82 and 1.58 s (not caught in a frame), the wheel turning from 1.58 to about 4.05 s and stopping at about 4.85 s, then a reveal card on the right that is **cut by the right edge of this 626 x 744 viewport** with two tiny buttons under it ("Do / ne"). The strip with every frame is 1.5 MB and stays in `reports/` (git-ignored); the sheet is the committed evidence. What it cannot prove: how the window opens (before 1.58 s), the exact easing of the spin (a turn per frame is larger than the 0.07 s gap), sound, feel. The numbers and the rest of the sample run: `docs/reviews/playtest-rig-sample-run.md`.

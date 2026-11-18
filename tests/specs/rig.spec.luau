@@ -92,6 +92,11 @@ return function(t)
 		t.equal("kind and severity", found[1].kind .. "/" .. found[1].severity, "empty-panel/major")
 		t.equal("a small chip is not a panel", #Rig.detectEmptyPanel({ name = "Chip", w = 60, h = 30, texts = 0, images = 0 }), 0)
 		t.equal(
+			"an empty banner of 440 x 75 is reported (the bot's first run showed one)",
+			#Rig.detectEmptyPanel({ name = "Hud/Banner", w = 440, h = 75, texts = 0, images = 0, buttons = 0 }),
+			1
+		)
+		t.equal(
 			"one element in a huge panel is a minor",
 			Rig.detectEmptyPanel({ name = "Help", w = 400, h = 300, texts = 1, images = 0, buttons = 0 })[1].severity,
 			"minor"

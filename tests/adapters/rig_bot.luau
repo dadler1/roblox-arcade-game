@@ -190,7 +190,7 @@ local function visibleChain(o: Instance, root: Instance): boolean
 end
 
 -- Reads the windows on screen: { panels = { { name, w, h, texts, images, buttons } }, rects = { { name, kind, cx, cy, ... } }, viewport }.
--- A window is a visible GuiObject child of an enabled ScreenGui that is at least 200 x 120 px, is not the full screen and is a Frame
+-- A window is a visible GuiObject child of an enabled ScreenGui that is at least 200 x 50 px (a banner counts), is not the full screen and is a Frame
 -- or ImageLabel (HUD chips and toasts are smaller or are TextLabels); only the ScreenGuis in `only` when given.
 local function scanUi(pg: Instance, viewport: Vector2, only: { string }?)
 	local panels, rects = {}, {}
@@ -199,7 +199,7 @@ local function scanUi(pg: Instance, viewport: Vector2, only: { string }?)
 			for _, win in gui:GetChildren() do
 				if win:IsA("GuiObject") and win.Visible and (win:IsA("ImageLabel") or (win:IsA("Frame") and win.BackgroundTransparency < 0.99)) then
 					local size = win.AbsoluteSize
-					if size.X >= 200 and size.Y >= 120 and not (size.X >= viewport.X - 4 and size.Y >= viewport.Y - 4) then
+					if size.X >= 200 and size.Y >= 50 and not (size.X >= viewport.X - 4 and size.Y >= viewport.Y - 4) then
 						local texts, images, buttons = 0, 0, 0
 						for _, d in win:GetDescendants() do
 							if d:IsA("GuiObject") and visibleChain(d, win) then

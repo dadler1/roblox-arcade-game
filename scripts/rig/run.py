@@ -315,7 +315,7 @@ def render_report(state, report, table, motion, bot, calls, seconds, lune):
         "",
     ]
     verdict = []
-    if s:
+    if s and s["total"] > 0:
         verdict.append("%s: %d checks, %d passed, %d failed" % ("PASS" if s["ok"] else "FAIL", s["total"], s["passed"], s["failed"]))
     if bot:
         verdict.append("bot: %d seeds, %d crashes, %d findings" % (bot["seeds"], bot["crashes"], bot["findings"]))
@@ -325,7 +325,7 @@ def render_report(state, report, table, motion, bot, calls, seconds, lune):
         verdict.append("fakes: " + lune)
     lines.append(". ".join(verdict) + "." if verdict else "no results were filed.")
     lines += ["", "## Environment", "", "- Studio priority: `%s`" % (state["priority"][-1].replace("\n", "` / `") if state.get("priority") else "not read"), "- The stretch ran %s against the 5-minute limit; no computer-use tool was used (the rig calls only the Studio MCP and scripts)." % mmss(seconds)]
-    if table:
+    if table and s and s["total"] > 0:
         failing = [ln for ln in table.splitlines() if "| FAIL |" in ln]
         lines += ["", "## Results", ""]
         head = table.splitlines()[:1]
@@ -388,26 +388,55 @@ def cmd_finish(args):
             print("suite `all`: next stretch is `python scripts/rig/run.py start %s` (after a pause: each suite is its own Studio stretch)" % nxt)
 
 
-def ingest_text(text):
-    """Files the `PART <run> <part> <json>` lines of a phase answer (tests/adapters/rig_common.luau, Rig.run) as the receiver's /report would.
+NAME_RE = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}"
 
-    The playtest datamodels cannot use HTTP in this Studio setup, so the answers carry the parts. Returns [(run, part, rows)].
+
+def ingest_text(text):
+    """Files the parts in the saved answers of phase calls, as the receiver's /report would have.
+
+    The playtest datamodels cannot use HTTP in this Studio setup, so an answer (tests/adapters/rig_common.luau, Rig.run) carries its part as
+    a `PART <run> <part> <json>` line (full rows, with numbers and screenshot ids). An answer saved without its PART line still files its
+    rows from the readable lines (`run=R phase=P datamodel=D ...` and one `ok   id: detail` or `FAIL id: detail` per row; no numbers).
+    Returns [(run, part, rows)].
     """
     out = []
+    seen = set()
     for line in text.splitlines():
         m = re.match(r"PART (\S+) (\S+) (\{.*\})\s*$", line)
         if not m:
             continue
         run, part, body = m.groups()
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}", run) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}", part):
+        if not re.fullmatch(NAME_RE, run) or not re.fullmatch(NAME_RE, part):
             continue
         doc = json.loads(body)
-        folder = os.path.join(REPORTS, run[:10], run)
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, part + ".json"), "w", encoding="utf-8") as handle:
-            json.dump(doc, handle)
+        write_part(run, part, doc)
+        seen.add((run, part))
         out.append((run, part, len(doc.get("results", []))))
+    current = None
+    parts_open = []
+    for line in text.splitlines():
+        head = re.match(r"run=(%s) phase=(%s) datamodel=(\w+) " % (NAME_RE, NAME_RE), line)
+        if head:
+            current = {"run": head.group(1), "part": head.group(2), "datamodel": head.group(3), "results": []}
+            parts_open.append(current)
+            continue
+        row = re.match(r"(ok  |FAIL) (%s): (.*)$" % NAME_RE, line)
+        if row and current:
+            current["results"].append({"id": row.group(2), "ok": row.group(1).strip() == "ok", "detail": row.group(3), "numbers": {}})
+    for part in parts_open:
+        if (part["run"], part["part"]) in seen or not part["results"]:
+            continue
+        doc = {"phase": part["part"], "datamodel": part["datamodel"], "run": part["run"], "seconds": 0, "results": part["results"], "format": "rbxtest-phase-1"}
+        write_part(part["run"], part["part"], doc)
+        out.append((part["run"], part["part"], len(doc["results"])))
     return out
+
+
+def write_part(run, part, doc):
+    folder = os.path.join(REPORTS, run[:10], run)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, part + ".json"), "w", encoding="utf-8") as handle:
+        json.dump(doc, handle)
 
 
 def cmd_ingest(args):

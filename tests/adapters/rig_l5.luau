@@ -247,7 +247,17 @@ P.l5_results = {
 			table.find(states, "waiting") ~= nil or table.find(states, "playing") ~= nil,
 			"the client was told: " .. table.concat(states, ",")
 		)
-		ctx.check("l5_client_station_cleared", states[#states] == "none", "the last StationState is 'none' (the player left)")
+		-- A left table sends StationState "none"; a finished match is closed by its MatchResult alone (StationService.endMatch), so the
+		-- cabinet's end is asserted below, not as a state.
+		local sawWaiting, noneAfterWaiting = false, false
+		for _, state in states do
+			if state == "waiting" then
+				sawWaiting = true
+			elseif state == "none" and sawWaiting then
+				noneAfterWaiting = true
+			end
+		end
+		ctx.check("l5_client_station_cleared", noneAfterWaiting, "the table's 'waiting' was followed by 'none' when the player stood up")
 		local start = got.matchStart[#got.matchStart]
 		ctx.check(
 			"l5_client_match_start",
@@ -274,7 +284,13 @@ P.l5_console = {
 		if not state then
 			return
 		end
-		ctx.add(Console.audit("l5_console_server", state.entries, ctx.adapterJson("console-allowlist.json")))
+		local own = {}
+		for _, e in state.entries do
+			if not string.find(e.message, "sabuiltin_Assistant", 1, true) then -- the Studio MCP's own plugin warnings, not the game's
+				table.insert(own, e)
+			end
+		end
+		ctx.add(Console.audit("l5_console_server", own, ctx.adapterJson("console-allowlist.json")))
 		if state.connection then
 			state.connection:Disconnect()
 		end
@@ -286,7 +302,12 @@ P.l5_console_client = {
 	datamodel = "Client",
 	run = function(ctx)
 		local Console = ctx.use("console")
-		local entries = Console.snapshot(service("LogService"))
+		local entries = {}
+		for _, e in Console.snapshot(service("LogService")) do
+			if not string.find(e.message, "sabuiltin_Assistant", 1, true) then -- the Studio MCP's own plugin warnings, not the game's
+				table.insert(entries, e)
+			end
+		end
 		ctx.add(Console.audit("l5_console_client", entries, ctx.adapterJson("console-allowlist.json")))
 	end,
 }

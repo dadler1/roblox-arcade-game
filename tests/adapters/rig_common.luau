@@ -128,7 +128,7 @@ end
 -- A visible window with nothing to read or see. panel = { name, w, h, texts, images, buttons }: how many visible, non-empty
 -- TextLabels/TextButtons, how many visible ImageLabels, how many visible buttons inside it.
 function Rig.detectEmptyPanel(panel: any)
-	if panel.w < 120 or panel.h < 80 then
+	if panel.w < 120 or panel.h < 50 then -- a banner is about 440 x 75: the first Studio run's empty banner was under the old 80 px floor
 		return {}
 	end
 	if (panel.texts or 0) == 0 and (panel.images or 0) == 0 then

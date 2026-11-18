@@ -1,6 +1,6 @@
 # Testing
 
-How this game is tested, layer by layer, and how to add a test. The plan behind it is the "rbxtest" testing framework: a reusable kit in `tools/rbxtest/` (no game names inside) plus this game's adapter in `tests/`. Phases 0 (the L1 upgrades), 1 (the L2 server-integration harness) and 2 (the L3 scripted Studio rehearsal) exist; rows marked **not yet** arrive with later phases.
+How this game is tested, layer by layer, and how to add a test. The plan behind it is the "rbxtest" testing framework: a reusable kit in `tools/rbxtest/` (no game names inside) plus this game's adapter in `tests/`. Phases 0 (the L1 upgrades), 1 (the L2 server-integration harness) and 2 (the L3 scripted Studio rehearsal) exist; the playtest rig (motion capture, L5, the bot) came with R-0054.
 
 ## Principles
 
@@ -19,7 +19,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L2 Server integration | Lune + fakes | remote validation, services, persistence, receipts, timers, tournaments | yes (Phase 1: `tests/scenarios/`, the kit in `tools/rbxtest/lune/`) |
 | L3 World and boot audit | Studio playtest, one scripted run | tags/names contract, reachability, budgets, console errors, services picking up the world | yes (Phase 2: `tools/rbxtest/studio/`, `tests/adapters/`, the `studio-rehearsal` skill) |
 | L4 Player simulation and devices | Studio playtest (UI driver) | real UI flows, first-session timings, device matrix (overlaps, clipping, text fit, style), FPS/memory | partly (`scripts/studio/measure-ui.luau`, `scripts/studio/overlap-audit.luau`; motion beats: the filmstrip, `scripts/studio/filmstrip.luau` and `filmstrip-sheet.mjs`, see "Filmstrips") |
-| L5 Multi-client | Studio Test tab, semi-manual | shared-state timing, spectators, joins/leaves | **not yet** |
+| L5 Multi-client | 2 to 4 fake players in Lune plus one real Studio client, hands-off | joins, sits, matches, results, leaves and a tournament with several players (server state); remotes really reaching a client | yes: `scripts/rig/run.py l5` (the playtest rig, "L5 and the playtest rig" below) |
 | L6 Release smoke | checklist, mostly manual | live-only items (publish, second account) | `docs/launch-checklist.md` ST-0 to ST-15 |
 
 ## How to run each layer today
@@ -31,7 +31,7 @@ How this game is tested, layer by layer, and how to add a test. The plan behind 
 | L2 | `lune run tests/run --layer L2` (all scenarios), or a file-name word such as `shop` or `tournament.scen`. Same flags as L1; `--seed N` reruns one seed of a seeded scenario. |
 | L3 | the `studio-rehearsal` skill (`.claude/skills/studio-rehearsal/SKILL.md`): about 16 `execute_luau` calls under the Studio lock (`python scripts/studio/studio-lock.py acquire <owner> <purpose>`), about 4 minutes of run time. The older one-off snippets stay in `scripts/studio/` (see its README). |
 | L4 | the device matrix: open every menu and every state of every screen the card touches, and run `scripts/studio/overlap-audit.luau` (overlaps, clipped and off-screen elements, text overflow, tap targets, contrast, default look, fonts and palette) and `scripts/studio/measure-ui.luau` on phone landscape (750x381), phone portrait (401x778) and tablet (1375x1032); zero unintended findings passes. A motion beat (entrance, camera move, bounce, toast, door) is recorded as a filmstrip ("Filmstrips" below). The `playtester` and `ui-reviewer` agents drive it |
-| L5 | not yet |
+| L5 | `lune run tests/run rig_l5` (2, 3 and 4 fake players, 163 checks) and `python scripts/rig/run.py start l5` (one real client, about 1.5 minutes of Studio; `.claude/skills/playtest-rig/SKILL.md`) |
 | L6 | `docs/launch-checklist.md` |
 
 `scripts/check.sh` (L0 and L1) runs before every commit through the commit hook. The Lune suite has a time budget of 90 seconds (`Testkit.SUITE_BUDGET_SECONDS`); the run fails if it goes over, and the summary lists the fifteen slowest specs. The budget is wall-clock time. `lune run tests/run` runs the files in parallel (6 child processes, `lune run tests/run --worker <file>`, heaviest first; `--jobs N` changes the count, `--serial` runs them one by one in one process, which is what to use when debugging a spec's own output). Parallel the suite takes about 11 s; serial it takes 45 to 100 s depending on machine load, so the serial time is the real cost of the specs. Keep new specs cheap (a bounding-box test before a polygon test, 50 to 100 seeds in a `forSeeds` loop rather than 1,000).
@@ -241,6 +241,24 @@ The filmstrip above sees about one frame a second. The motion capture (rig phase
 4. `node scripts/studio/motion-sheet.mjs reports/<date>/<run>/motion/<beat> <where>/<beat> --title "<beat>"`. **Open both PNGs** and say what you see, frame by frame, and what the strip cannot prove (anything under about 0.07 s, feel, sound, the first 0.14 s).
 
 Why not `screen_capture`: 1.2 frames a second and 0.58 s of lag. Why not an `EditableImage`: the engine refuses to turn a capture's `rbxtemp://` id into one, so the PNGs are copied by the host (`docs/studio-gotchas.md`, "Motion capture timing facts"). Whether a minimised or fully covered Studio window gives blank frames was not tried: look at the frames (the rig's first step is to open one).
+
+## L5 and the playtest rig
+
+The playtest rig (R-0054, `scripts/rig/README.md`, skill `playtest-rig`) is three suites behind one runner, `python scripts/rig/run.py start <motion|l5|bot|all>`, each run in one Studio stretch of at most 5 minutes with Studio at BelowNormal and no computer-use input. Python cannot call the Studio MCP, so "one command" is the runner plus the skill: the runner owns the lock, the receiver, the priority, the clock and the report, the session makes the 8 to 12 MCP calls the runner prints.
+
+| Suite | What it covers | Where | Measured (2026-11-17, `docs/reviews/playtest-rig-sample-run.md`) |
+| --- | --- | --- | --- |
+| `motion` | real frames of a beat at about 15 a second, strip and sheet | `scripts/studio/motion.luau`, `motion-sheet.mjs` ("Motion capture" above) | 15.0 to 15.1 fps, longest gap 0.09 s |
+| `l5` | 2 to 4 players: join, sit, match, results, leave, tournament, asserted on server state; and one real client: remotes reach it, a real seat, the tournament, the console | fakes: `tests/scenarios/rig_l5.scenario.luau`; engine: `tests/adapters/rig_l5.luau` | fakes 163 checks in 0.4 s; real client 32 checks, 56 s of Studio |
+| `bot` | a loop per seed (profile, 2 to 3 cabinets, spin, goals, gift, five menus, a battle on even seeds) with detectors for stuck, softlock, empty panel, off-centre and console errors; each finding takes a screenshot | `tests/adapters/rig_bot.luau`, `rig_common.luau` (seed model and detectors, `tests/specs/rig.spec.luau`) | 5 seeds, 0 crashes, 4 minutes 6 seconds of Studio |
+
+**What L5 does not cover.** The Studio MCP cannot start the Test tab's local server with 2 to 4 players (`start_stop_play` has only `is_start`; `StudioTestService` has no clients; the Test tab needs a click), so more than one *real* client is not possible hands-off: Daniel decided on 2026-11-18 that L5 is the fakes (the same server code with fake players, `docs/testing.md` "L2") plus one real client. Latency and replication between several real clients, and spectators, are not covered. Fakes differ from the engine as listed under L2.
+
+**The detectors** (all pure, `tests/adapters/rig_common.luau`; a planted fault of each kind is in `tests/specs/rig.spec.luau`): `stuck` (no progress for 20 s), `softlock` (seated or InGame after a stand-up, a dead or frozen character), `empty-panel` (a window of at least 200 by 50 px with no text and no image), `off-centre` (a window more than 8 px from the screen's centre, a label more than 8 px from its button's centre), `console` (errors and warnings not on `console-allowlist.json`). A finding is a lead: open its screenshot.
+
+**Dev hooks.** The rig adds one read-only command, `("botstate")`, to `src/server/DevCommands.luau`, behind the same `RunService:IsStudio()` gate as every command; `tests/specs/devcommands_gate.spec.luau` runs every command with `IsStudio` false and expects the refusal, and fails when a hook is defined outside the `commands` table. The bot's `RbxtestRig` RemoteFunction is made by the rig's own phase in the playtest copy, never by game code.
+
+**HTTP.** The playtest datamodels cannot use HTTP in this Studio setup (the Assistant HTTP permissions are not configured there, only Edit may call the receiver), so a phase's answer carries its report part (`PART <run> <part> <json>`) and `run.py ingest` files it.
 
 ## Testability rules for game code
 

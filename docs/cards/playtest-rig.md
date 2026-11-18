@@ -37,7 +37,7 @@ Lessons:
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-18 in chat: frames come from an in-game grab (EditableImage at about 10 fps posted to the local receiver, dev-only, gated off in the published game); multi-player is tested with the Lune fakes (L2) plus one real Studio client and criterion 2 is reworded to match (fully hands-off, no Start press); Studio stays on Daniel's second monitor at BelowNormal in stretches of at most 5 minutes, and the PO asks in chat before any heavier run |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 1686f29 (P1), 66c960a (P2, P3), b3a5aba (P4), and the P5 commit (docs, samples, last fixes); `docs/reviews/playtest-rig-build.md` |
 | Code review (docs/reviews/playtest-rig-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
@@ -124,11 +124,11 @@ Each is tagged [spec] (no UI or economy change here) and mapped to R-0054.
 | AC9 nothing else under `src/` changed | L0 | `git diff --stat -- src/` in the code review | `docs/reviews/playtest-rig-code.md` | todo |
 
 ## Hand-off
-- Done: (builder fills)
-- Unverified: (builder fills)
-- Files held: (builder fills)
+- Done: P1 motion capture at 15 fps of real frames (a third route: overlapped `CaptureService` calls plus a host-side copy of the engine's PNGs), P2 L5 on the fakes (2 to 4 players, 163 checks) and one real client (32 checks), P3 bot over seeds 1 to 5 (0 crashes, 3 findings with screenshots), P4 `scripts/rig/run.py` plus the skill and the one-page report, P5 docs. Sample runs in `docs/reviews/playtest-rig/` and `docs/reviews/playtest-rig-sample-run.md`.
+- Unverified: AC8 (Daniel's word on a hitch-free run while gaming); the playtest datamodels cannot use HTTP here, so phase answers are ingested by hand; the empty-panel detector's new 50 px floor and the last bot changes were not re-run in Studio; several real clients (decision 2: the fakes). Details: `docs/reviews/playtest-rig-build.md`.
+- Files held: none after the P5 commit.
 - Next session needs: this pack, `docs/studio-gotchas.md`, `scripts/studio/filmstrip.luau`, `tests/adapters/rehearsal.luau`
-- Outstanding items: (builder fills)
+- Outstanding items: allow `127.0.0.1:34891` for playtest datamodels (Daniel, optional); the empty banner and `UI.luau` line 774 re-entrancy error; no FizzFloat station on the server; the wheel reveal card cut at 626 x 744; AC8 hitch word. For the PO to log as cards.
 
 ## Verdict
 Needs decisions: the design is settled, but two unknowns (a 10 frames a second frame source and Studio's local server under the MCP) decide how much of criteria 1 and 2 can be met, and Daniel's gaming setup decides whether a host-side grab is safe.
