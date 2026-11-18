@@ -19,7 +19,8 @@
 -- bot_start (Client: starts the seeds in a thread; options.seeds = { 1, 2, 3 }), bot_read (Client: waits for them and says how they went),
 -- bot_console (Server: the server's console against the allowlist), bot_close (Server: removes the function).
 
-local Rig = require(script.Parent:FindFirstChild("rig_common") or error("rig_common is not installed"))
+local kit = game:GetService("ReplicatedStorage"):WaitForChild("RbxtestKit")
+local Rig = require(kit:WaitForChild("rig_common"):Clone())
 
 local Adapter = { phases = {} }
 local P = Adapter.phases
@@ -84,11 +85,21 @@ P.bot_open = {
 		end
 		local fn = Instance.new("RemoteFunction")
 		fn.Name = RIG_FUNCTION
-		fn.OnServerInvoke = function(caller, kind, command, ...)
+		fn.OnServerInvoke = function(_caller, kind, command, ...)
+			if kind == "stations" then -- the names of the stations of one game type, sorted (the client only has the ones streamed in)
+				local names = {}
+				for _, m in service("CollectionService"):GetTagged("GameStation") do
+					if m:GetAttribute("GameType") == command then
+						table.insert(names, m.Name)
+					end
+				end
+				table.sort(names)
+				return table.concat(names, ",")
+			end
 			if kind ~= "dev" or type(command) ~= "string" or not ALLOWED_DEV[command] then
 				return "refused " .. tostring(command)
 			end
-			local ok, answer = pcall(hook.Invoke, hook, command, ..., caller)
+			local ok, answer = pcall(hook.Invoke, hook, command, ...) -- the commands fall back to the first player: the only one
 			return if ok then tostring(answer) else "error: " .. tostring(answer)
 		end
 		fn.Parent = RS
@@ -114,7 +125,13 @@ P.bot_console = {
 		if not state then
 			return
 		end
-		ctx.add(Console.audit("console_server", state.entries, ctx.adapterJson("console-allowlist.json")))
+		local own = {}
+		for _, e in state.entries do
+			if not string.find(e.message, "sabuiltin_Assistant", 1, true) then -- the Studio MCP's own plugin warnings, not the game's
+				table.insert(own, e)
+			end
+		end
+		ctx.add(Console.audit("console_server", own, ctx.adapterJson("console-allowlist.json")))
 		if state.connection then
 			state.connection:Disconnect()
 		end
@@ -180,7 +197,7 @@ local function scanUi(pg: Instance, viewport: Vector2, only: { string }?)
 	for _, gui in pg:GetChildren() do
 		if gui:IsA("ScreenGui") and gui.Enabled and not string.find(gui.Name, "Rbxtest", 1, true) and (not only or table.find(only, gui.Name)) then
 			for _, win in gui:GetChildren() do
-				if win:IsA("GuiObject") and win.Visible and (win:IsA("Frame") or win:IsA("ImageLabel")) then
+				if win:IsA("GuiObject") and win.Visible and (win:IsA("ImageLabel") or (win:IsA("Frame") and win.BackgroundTransparency < 0.99)) then
 					local size = win.AbsoluteSize
 					if size.X >= 200 and size.Y >= 120 and not (size.X >= viewport.X - 4 and size.Y >= viewport.Y - 4) then
 						local texts, images, buttons = 0, 0, 0
@@ -222,7 +239,7 @@ local function scanUi(pg: Instance, viewport: Vector2, only: { string }?)
 								and visibleChain(d, win)
 							then
 								local lp, ls, bp, bs = d.AbsolutePosition, d.AbsoluteSize, d.Parent.AbsolutePosition, d.Parent.AbsoluteSize
-								if ls.X < bs.X * 0.95 then -- a label that fills its button cannot be off-centre by its box
+								if ls.X >= bs.X * 0.6 and ls.Y >= bs.Y * 0.6 then -- a small tag placed on purpose is not a label that should fill its button
 									table.insert(rects, {
 										name = d.Parent.Name .. "/" .. d.Name,
 										kind = "label",
@@ -245,7 +262,6 @@ end
 local function runSeeds(ctx, run: string, seeds: { number }, store: StringValue)
 	local Players = service("Players")
 	local RS = service("ReplicatedStorage")
-	local CollectionService = service("CollectionService")
 	local LogService = service("LogService")
 	local Audit = ctx.use("audit")
 	local Console = ctx.use("console")
@@ -330,6 +346,12 @@ local function runSeeds(ctx, run: string, seeds: { number }, store: StringValue)
 		end
 		local function freshStart()
 			dev("stand")
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.SeatPart then -- the client owns its character's physics: a server stand-up leaves the weld
+				humanoid.Sit = false
+				humanoid.Jump = true
+			end
 			dev("menu", "close")
 			task.wait(0.3)
 		end
@@ -354,25 +376,22 @@ local function runSeeds(ctx, run: string, seeds: { number }, store: StringValue)
 				local label = step.kind .. (if step.game then " " .. step.game else "")
 				progress()
 				if step.kind == "play" then
-					local models = {}
-					for _, m in CollectionService:GetTagged("GameStation") do
-						if m:GetAttribute("GameType") == step.game then
-							table.insert(models, m)
-						end
+					local names = {}
+					for name in string.gmatch(rigFunction:InvokeServer("stations", step.game), "[^,]+") do
+						table.insert(names, name)
 					end
-					table.sort(models, function(a, b)
-						return a.Name < b.Name
-					end)
-					if #models == 0 then
-						report({ { kind = "world", severity = "major", detail = "no station of type " .. step.game .. " on the client" } }, label)
+					if #names == 0 then
+						report({ { kind = "world", severity = "major", detail = "the server has no station of type " .. step.game } }, label)
 					else
-						local model = models[step.noise % #models + 1]
+						local model = { Name = names[step.noise % #names + 1] }
 						dev("teleport", model.Name)
 						task.wait(0.6)
-						dev("seat", model.Name)
-						if waitFor(function()
-							return player:GetAttribute("InGame") == true
-						end, 8, label .. ": sit and start") then
+						local seatAnswer = dev("seat", model.Name, 1)
+						if
+							waitFor(function()
+								return player:GetAttribute("InGame") == true
+							end, 8, label .. ": sit and start (seat answered " .. tostring(seatAnswer) .. ")")
+						then
 							local until_ = os.clock() + step.seconds
 							local n = 0
 							while os.clock() < until_ do
@@ -468,12 +487,12 @@ local function runSeeds(ctx, run: string, seeds: { number }, store: StringValue)
 						local reachedRing = false
 						waitFor(function()
 							local st = decode(ctx, dev("aura", "state"))
-							reachedRing = reachedRing or (st ~= nil and st.inRing == true)
+							reachedRing = reachedRing or (st ~= nil and st.inRing ~= nil and st.inRing ~= false)
 							return reachedRing
 						end, 12, label .. ": reach the ring")
 						waitFor(function()
 							local st = decode(ctx, dev("aura", "state"))
-							return st ~= nil and st.inRing ~= true
+							return st ~= nil and (st.inRing == nil or st.inRing == false)
 						end, 60, label .. ": back from the ring")
 						task.wait(2)
 						standing(label .. ": after the battle")
@@ -489,7 +508,13 @@ local function runSeeds(ctx, run: string, seeds: { number }, store: StringValue)
 		freshStart()
 		matchConnection:Disconnect()
 		connection:Disconnect()
-		report(Rig.detectConsole(sink, allowlist, Console.classify), "console during seed " .. seed)
+		local own = {}
+		for _, e in sink do
+			if not string.find(e.message, "sabuiltin_Assistant", 1, true) then -- the Studio MCP's own warning (camera type reset), not the game's
+				table.insert(own, e)
+			end
+		end
+		report(Rig.detectConsole(own, allowlist, Console.classify), "console during seed " .. seed)
 		table.insert(rows, 1, Rig.seedRow(seed, plan, findings, steps, os.clock() - began, crashed))
 		local doc = Audit.report({ phase = "bot_seed_" .. seed, datamodel = "Client", run = run }, rows, startedAt, ctx.rt.time())
 		doc.seconds = math.floor((os.clock() - began) * 10 + 0.5) / 10

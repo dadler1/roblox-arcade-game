@@ -238,6 +238,11 @@ end
 
 -- Runs one phase of an adapter ("rehearsal", "l5" or "bot") through the kit's phase runner. The bootstrap's `rt.adapter()` is
 -- replaced for the call, so the rehearsal's own phases keep working unchanged.
+--
+-- The playtest datamodels cannot use HTTP in this Studio setup (the Assistant HTTP permissions are not configured there, 2026-11-17: only
+-- Edit may call the receiver), so no phase can post its part. `rt.post` is wrapped: every part is kept in `rt.state.parts`, and the
+-- text this function returns ends with one `PART <run> <part> <json>` line per part filed since the last call. The session saves the
+-- answer to a file and `python scripts/rig/run.py ingest <file>` files the parts exactly as the receiver would have.
 function Rig.run(suite: string, phase: string, runId: string?, options: any?)
 	local kit = game:GetService("ReplicatedStorage"):WaitForChild("RbxtestKit")
 	local boot = require(kit.bootstrap:Clone())
@@ -249,7 +254,20 @@ function Rig.run(suite: string, phase: string, runId: string?, options: any?)
 	rt.adapter = function()
 		return require(kit:FindFirstChild(module):Clone())
 	end
-	return boot(phase, runId)
+	local original = rt.post
+	rt.post = function(run, part, value)
+		local ok, message = original(run, part, value)
+		rt.state.parts = rt.state.parts or {}
+		rt.state.parts[part] = { run = run, body = rt.json.encode(value) }
+		return ok, message
+	end
+	local text = boot(phase, runId)
+	local lines = { text }
+	for part, entry in rt.state.parts or {} do
+		table.insert(lines, ("PART %s %s %s"):format(entry.run, part, entry.body))
+	end
+	rt.state.parts = {}
+	return table.concat(lines, "\n")
 end
 
 return Rig
