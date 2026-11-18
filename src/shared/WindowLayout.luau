@@ -20,6 +20,7 @@ WindowLayout.TitlePadX = 16 -- px: space inside the tab on each side of the titl
 WindowLayout.TitleSize = 26 -- px: the title's type
 WindowLayout.TitleSizeSmall = 22 -- px: when 26 would crowd the right cluster; never smaller
 WindowLayout.TitleTilt = -2 -- degrees
+WindowLayout.TitleHysteresis = 8 -- px: a title that shrank to TitleSizeSmall grows back only with this much more room (stops the 26/22 flip-flop)
 WindowLayout.ClusterGap = 8 -- px: least space between the tab's end and whatever sits at the right (Close, a ticket pill)
 WindowLayout.BodyTop = 52 -- px: where the body starts under the content's top (the 44 px Close plus 8)
 WindowLayout.ContentInset = 12 -- px: the panel's padding all round
@@ -51,6 +52,16 @@ function WindowLayout.titleSize(titleW: number, contentW: number, titleInset: nu
 		return WindowLayout.TitleSize
 	end
 	return WindowLayout.TitleSizeSmall
+end
+
+-- One step of the title's fit (client/UI.titleTab). `current` is the title's TextSize now and `boundsX` its TextBounds.X at that size.
+-- Measuring at the small size and scaling up to 26 is off by a pixel or two, so a title right at the edge used to flip between 26 and 22
+-- on every TextBounds change until the engine stopped it ("Maximum event re-entrancy depth exceeded for TextBoundsChanged", bot
+-- findings 2026-11-18). A title that is small now needs TitleHysteresis more room to grow back, so the answer settles after one step.
+function WindowLayout.stepTitleSize(current: number, boundsX: number, contentW: number, titleInset: number?, extraRight: number?): number
+	local atFull = boundsX * WindowLayout.TitleSize / current
+	local extra = if current <= WindowLayout.TitleSizeSmall then WindowLayout.TitleHysteresis else 0
+	return WindowLayout.titleSize(atFull, contentW, titleInset, (extraRight or 0) + extra)
 end
 
 -- The window's pieces in the content box (x, y from its top-left): the tab at its start (width `titleW` at the title's size),

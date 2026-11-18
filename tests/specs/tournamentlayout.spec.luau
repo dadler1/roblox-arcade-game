@@ -95,6 +95,29 @@ return function(t)
 		t.equal("wide: docked at the top edge", r.banner.y, Config.Doors.TicketPosition.Y)
 	end
 
+	-- The unscaled Studio window (626x744, hud 626x686) is wide mode on a narrow screen: no docking strip, and the centred banner used to start
+	-- at x = 103, over the earned-today bar under the ticket pill (bot capture bot-5-1, ticket ui-wave-cheap-fixes).
+	do
+		local size = t.Vector2.new(626, 686)
+		local all = {}
+		for _, id in Config.Doors.Order do
+			all[id] = true
+		end
+		local belowDoors = math.max(DoorLayout.below(size, all), 70)
+		local readout = DoorLayout.readout(size)
+		for _, kind in { "card", "pill" } do
+			local r = TournamentLayout.compute({ w = size.X, h = size.Y }, belowDoors, kind, true, kind == "card")
+			local b = r.banner
+			t.check("626x744 " .. kind .. ": not docked", not r.docked)
+			t.check(
+				"626x744 " .. kind .. ": clear of the earned-today bar",
+				b.x >= readout.right + Config.Doors.NoticeGap or b.y >= readout.poolBottom + Config.Doors.NoticeGap
+			)
+			t.check("626x744 " .. kind .. ": on the screen, centred", b.x >= 0 and b.x + b.w <= size.X and math.abs(b.x + b.w / 2 - size.X / 2) < 0.01)
+			t.check("626x744 " .. kind .. ": the toasts drop below it", TournamentLayout.reserve(r, belowDoors) >= b.y + b.h - belowDoors)
+		end
+	end
+
 	-- Docked: the banner stays out of the readout and "+" (left), the doors' row (right), and every other HUD element, with all the
 	-- doors showing; and it is clear of the avatar and the aura tag, which stand in the middle of the screen (it ends in the top 30%).
 	for _, dev in { { w = 750, h = 323 }, { w = 750, h = 381 }, { w = 844, h = 390 }, { w = 1375, h = 974 }, { w = 1032, h = 1375 }, { w = 1920, h = 1080 } } do

@@ -771,13 +771,20 @@ function UI.titleTab(parent: GuiObject, text: string, color: Color3, opts: { ins
 		TextWrapped = false,
 		Parent = tab,
 	}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 3 }) })
+	local depth = 0
 	local function fit()
 		local bounds = heading.TextBounds.X
-		if bounds <= 0 or parent.AbsoluteSize.X <= 0 then
+		if bounds <= 0 or parent.AbsoluteSize.X <= 0 or depth >= 2 then
 			return
 		end
-		local atFull = bounds * WindowLayout.TitleSize / heading.TextSize
-		heading.TextSize = WindowLayout.titleSize(atFull, parent.AbsoluteSize.X, inset, opts and opts.rightReserve)
+		local size = WindowLayout.stepTitleSize(heading.TextSize, bounds, parent.AbsoluteSize.X, inset, opts and opts.rightReserve)
+		if size ~= heading.TextSize then
+			-- setting the size changes TextBounds, which calls fit again: the step has hysteresis so that answer is the same one, and the
+			-- depth guard keeps a future change from ever reaching the engine's re-entrancy limit
+			depth += 1
+			heading.TextSize = size
+			depth -= 1
+		end
 	end
 	heading:GetPropertyChangedSignal("TextBounds"):Connect(fit)
 	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

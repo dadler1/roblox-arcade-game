@@ -175,4 +175,15 @@ return function(t)
 		local slope = worst / (dt / period) -- peaks per cycle
 		t.check(("%s rises no faster than a peak per %.2f cycle (slope %.2f)"):format(rarity, cfg.RampMin, slope), slope <= 1 / cfg.RampMin + 1e-6)
 	end
+
+	-- The stars are declared overlaps (verifier 2026-11-18: the overlap audit listed 12 untagged ShimmerStar over disc art). The audit reads
+	-- the IntendedOverlap attribute on the star or an ancestor, and the Cross child sits inside its star, so one tag covers both.
+	t.test("every shimmer star is tagged as an intended overlap", function()
+		local source = require("@lune/fs").readFile("src/client/PrizeShimmerDriver.luau")
+		local from = source:find('tall.Name = "ShimmerStar"', 1, true)
+		t.check("the driver names its stars ShimmerStar", from ~= nil)
+		local block = source:sub(from or 1, (from or 1) + 900)
+		t.check("the star carries IntendedOverlap before it is parented", block:find('tall:SetAttribute("IntendedOverlap"', 1, true) ~= nil)
+		t.check("the Cross is a child of the tagged star", block:find("wide.Parent = tall", 1, true) ~= nil)
+	end)
 end

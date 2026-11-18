@@ -58,9 +58,24 @@ function TournamentLayout.strip(view: { w: number, h: number }): { x: number, w:
 	return { x = left, w = right - left }
 end
 
--- The banner's top edge: the doors' own top when it docks at the top edge, else `belowDoors` (Doors.below()).
+-- The banner's top edge: the doors' own top when it docks at the top edge, else `belowDoors` (Doors.below()). A banner that does not dock
+-- is centred under the doors; on a wide screen that is narrow (the unscaled 626 px Studio window) its left end would lie over the
+-- earned-today bar under the ticket pill, so it drops under the bar instead (bot finding, ticket ui-wave-cheap-fixes).
 function TournamentLayout.top(view: { w: number, h: number }, belowDoors: number): number
-	return if TournamentLayout.strip(view) then Config.Doors.TicketPosition.Y else belowDoors
+	if TournamentLayout.strip(view) then
+		return Config.Doors.TicketPosition.Y
+	end
+	local readout = DoorLayout.readout(Vector2.new(view.w, view.h))
+	local x = (view.w - math.min(view.w - 2 * TournamentLayout.Margin, TournamentLayout.MaxWidth)) / 2
+	-- (a narrow phone's Doors.below already counts the bar: DoorLayout.below)
+	if
+		HudLayout.mode(Vector2.new(view.w, view.h)) == "wide"
+		and belowDoors < readout.poolBottom + Config.Doors.NoticeGap
+		and x < readout.right + Config.Doors.NoticeGap
+	then
+		return readout.poolBottom + Config.Doors.NoticeGap
+	end
+	return belowDoors
 end
 
 -- How far the banner pushes the toasts and hints down (Doors.setTopExtra): what it covers below the doors' row plus a margin. A banner

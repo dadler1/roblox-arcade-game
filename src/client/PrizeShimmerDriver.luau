@@ -126,6 +126,7 @@ local function ensureParts(handle)
 		tall.BorderSizePixel = 0
 		tall.Active = false
 		tall.ZIndex = disc.ZIndex + 1
+		tall:SetAttribute("IntendedOverlap", "prize shimmer: the star glints over the disc art by design (the Cross child is covered too)")
 		tall.Parent = disc
 		local wide = Instance.new("Frame")
 		wide.Name = "Cross"

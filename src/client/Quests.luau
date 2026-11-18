@@ -17,6 +17,7 @@ local Net = require(Shared.Net)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Doors = require(script.Parent.Doors)
 local Gift = require(script.Parent.Gift)
+local Modal = require(script.Parent.Modal)
 local Pointer = require(script.Parent.Pointer)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -205,6 +206,24 @@ local function busy(): boolean
 	return ok and result == true
 end
 
+-- A window (the Goals panel, the gift, Style, Wheels, the Mog menu) is open: the toast spot lies over it, so a card waits to be drawn and a
+-- card already up is hidden until the window closes (R-0049, ticket ui-wave-cheap-fixes: a "Gift ready" card covered the Goals header).
+local function windowOpen(): boolean
+	local ok, result = pcall(Modal.isOpen)
+	return ok and result == true
+end
+
+-- Holds a card for `seconds` of time the player can see it: the clock stops while a window is open.
+local function holdCard(seconds: number)
+	local shown = 0
+	while shown < seconds do
+		local dt = task.wait(0.1)
+		if not windowOpen() then
+			shown += dt
+		end
+	end
+end
+
 local function removeToast()
 	local frame = currentToast
 	currentToast = nil
@@ -224,7 +243,7 @@ local function pump()
 	playing = true
 	task.spawn(function()
 		while #queue > 0 do
-			while busy() do
+			while busy() or windowOpen() do
 				task.wait(0.25)
 			end
 			local item = table.remove(queue, 1)
@@ -233,7 +252,7 @@ local function pump()
 				if not ok then
 					warn("[Quests] a toast failed to build:", seconds)
 				elseif type(seconds) == "number" then
-					task.wait(seconds)
+					holdCard(seconds)
 				end
 				removeToast()
 				task.wait(0.2)
@@ -1244,6 +1263,23 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	-- Quest cards live in the shared toast gui (above its notices) so the first-steps line waits for them too.
 	toastGui = toastParent
 		or UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
+
+	-- A window opening over a card that is up hides the card; it comes back when the last window closes (a replacing window closes and
+	-- opens in one frame, so the change is looked at next frame).
+	Modal.changed:Connect(function(open)
+		local frame = currentToast
+		if frame and frame.Parent then
+			frame.Visible = not open
+		end
+		if not open then
+			task.defer(function()
+				local now = currentToast
+				if now and now.Parent then
+					now.Visible = not windowOpen()
+				end
+			end)
+		end
+	end)
 
 	-- The Goals door (docs/ui/hud-doors.md): a clipboard sticker with a word, a tick for each goal done
 	-- today and a "!" badge for a new day's goals. It waits for the board to unlock.

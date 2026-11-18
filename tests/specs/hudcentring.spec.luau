@@ -19,6 +19,9 @@ return function(t)
 		{ name = "750x323", size = V2.new(750, 323) },
 		{ name = "401x720", size = V2.new(401, 720) },
 		{ name = "1375x974", size = V2.new(1375, 974) },
+		-- the unscaled Studio window (viewport 626x744, hud safe area 626x686): wide mode on a narrow screen; the bot found a notice squeezed
+		-- to 116 px here (four one-word lines, ticket ui-wave-cheap-fixes)
+		{ name = "626x744", size = V2.new(626, 686) },
 	}
 	local GAPS = { [4] = true, [8] = true, [12] = true, [16] = true, [24] = true }
 
@@ -205,7 +208,8 @@ return function(t)
 					local shared =
 						TournamentLayout.shared(dev.size.X, if rects then { x = rects.banner.x, w = rects.banner.w } else nil, Config.FirstSteps.MaxWidth)
 					if not rects then
-						shared.w = DoorLayout.noticeWidth(dev.size, top, shared.cx, Config.FirstSteps.PitchMaxWidth)
+						local axis = DoorLayout.noticeAxis(dev.size, top, shared.cx, Config.FirstSteps.PitchMaxWidth)
+						shared.cx, shared.w = axis.cx, axis.w
 					end
 					local room = DoorLayout.roomAbove(dev.size, p.present, true, shared.cx - shared.w / 2, shared.w, top)
 					local h = math.min(52, room)
@@ -219,6 +223,39 @@ return function(t)
 		local top = math.max(DoorLayout.below(V2.new(750, 323), all), 70)
 		local room = DoorLayout.roomAbove(V2.new(750, 323), all, true, 195, 360, top)
 		t.check("750x323: the hint line is cut to fit above Goals, not drawn over it", room < 52 and room >= Config.Doors.NoticeMinHeight)
+	end)
+
+	-- 5b. No notice is squeezed (ticket ui-wave-cheap-fixes, bot finding F1) ------------------------------------------------------------
+	-- At 626x744 the readout left a centred toast 116 px: four one-word lines beside its X. A toast or hint with no banner is never
+	-- narrower than Config.Doors.NoticeMinWidth (or its own width, if smaller) at any size or set of doors.
+	t.test("no toast or hint line is squeezed to a sliver", function()
+		local min = Config.Doors.NoticeMinWidth
+		for _, dev in SIZES do
+			for _, p in PRESENT do
+				local top = math.max(DoorLayout.below(dev.size, p.present), 70)
+				for _, spec in { { 520, 40 }, { 440, 52 }, { 440, 96 }, { 440, 150 } } do
+					local want = math.min(spec[1], dev.size.X * 0.8)
+					local span = DoorLayout.noticeSpan(dev.size, p.present, true, top, spec[2], want)
+					local label = ("%s %s toast %dx%d"):format(dev.name, p.name, spec[1], spec[2])
+					t.check(("%s: at least %d px wide (got %.0f)"):format(label, math.min(want, min), span.w), span.w >= math.min(want, min) - 0.01)
+					t.check(
+						label .. ": clear of the readout and on screen",
+						span.cx - span.w / 2 >= DoorLayout.readoutLimit(dev.size, top) - 0.01 and span.cx + span.w / 2 <= dev.size.X
+					)
+				end
+				local axis = DoorLayout.noticeAxis(dev.size, top, dev.size.X / 2, Config.FirstSteps.PitchMaxWidth)
+				t.check(
+					("%s %s hint: at least %d px wide (got %.0f)"):format(dev.name, p.name, min, axis.w),
+					axis.w >= math.min(Config.FirstSteps.PitchMaxWidth, min) - 0.01
+				)
+			end
+		end
+		-- the squeeze seen in the engine, pinned: 626x686, every door, the notice moves right of the readout
+		local size = V2.new(626, 686)
+		local top = math.max(DoorLayout.below(size, all), 70)
+		local span = DoorLayout.noticeSpan(size, all, true, top, 56, 440)
+		t.check("626x744: the notice is 240 px or wider, not 116", span.w >= 240)
+		t.check("626x744: the notice sits right of the pill and the +", span.cx - span.w / 2 >= DoorLayout.readout(size).right + Config.Doors.NoticeGap)
 	end)
 
 	-- 6. The banner's text keeps the time and the count on one line (finding 9) ---------------------------------------------------------
@@ -246,6 +283,20 @@ return function(t)
 				t.check(file .. ": the Toasts gui is Sibling ordered", statement:find("ZIndexBehavior = Enum.ZIndexBehavior.Sibling", 1, true) ~= nil)
 			end
 		end
+	end)
+
+	-- 7b. No card covers an open window (ticket ui-wave-cheap-fixes, the verifier's observation): a "Gift ready" card drew over the Goals header ----
+	-- The card queue waits while Modal says a window is open, a card already up is hidden, and its hold clock stops. The spots are in the
+	-- source because the queue is Instances (the engine rows are the captures in docs/reviews/ui-wave-cheap-fixes-build.md).
+	t.test("quest and gift cards wait for an open window", function()
+		local quests = fs.readFile("src/client/Quests.luau")
+		t.check("Quests reads Modal", quests:find("require(script.Parent.Modal)", 1, true) ~= nil)
+		t.check("the queue waits while a window is open", quests:find("while busy() or windowOpen() do", 1, true) ~= nil)
+		t.check(
+			"a card's hold clock stops while a window is open",
+			quests:find("holdCard(seconds)", 1, true) ~= nil and quests:find("if not windowOpen() then", 1, true) ~= nil
+		)
+		t.check("a card already up is hidden when a window opens", quests:find("frame.Visible = not open", 1, true) ~= nil)
 	end)
 
 	-- 8. One toast at a time, at one spot: the newest hides the older whichever kit drew it (finding 8) ------------------------------------

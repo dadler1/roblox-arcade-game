@@ -163,7 +163,9 @@ function Doors.hintRect(maxW: number, h: number): { top: number, cx: number, w: 
 	local s = hudSize()
 	local shared = TournamentLayout.shared(s.X, bannerSpan, maxW)
 	if not bannerSpan then
-		shared.w = DoorLayout.noticeWidth(s, top, shared.cx, shared.w) -- clear of the ticket pill, the + and the earned-today bar
+		-- clear of the ticket pill, the + and the earned-today bar; the band right of them when centred it would be a sliver
+		local axis = DoorLayout.noticeAxis(s, top, shared.cx, shared.w)
+		shared.cx, shared.w = axis.cx, axis.w
 	end
 	local room = DoorLayout.roomAbove(s, present, touch(), shared.cx - shared.w / 2, shared.w, top)
 	local height = math.min(h, room)

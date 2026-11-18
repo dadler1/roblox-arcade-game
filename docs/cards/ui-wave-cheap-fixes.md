@@ -17,7 +17,7 @@ Brief slice of `docs/product/preferences/ui.md` and `process.md` (read them). Le
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-18 in chat: next wave is "Finish R-0051 and the cheap fixes first" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] see the build note `docs/reviews/ui-wave-cheap-fixes-build.md` (hash in the commit log: subject "Build ui-wave-cheap-fixes"); criterion 1 official-source citation not met (no Roblox page found), PO to decide |
 | Code review (docs/reviews/ui-wave-cheap-fixes-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |

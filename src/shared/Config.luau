@@ -552,6 +552,7 @@ Config.Doors = {
 	TabletPlusText = 42,
 	NoticeGap = 8, -- px: a hint line or toast keeps this clear of the bottom-left column (DoorLayout.roomAbove)
 	NoticeMinHeight = 36, -- px: the least a hint line is drawn (two lines of 16 px text); under it the line waits
+	NoticeMinWidth = 240, -- px: the least a centred notice is drawn; narrower (a 626 px wide window beside the readout) it moves to the band right of the readout (DoorLayout.bandRight)
 	ChipGap = 8, -- px: the aura +N slot under the readout (Config.Aura.Chip.Pos is the phone value of this)
 	SpinOverBig = 1.3, -- Spin! is at least this much wider and taller than the Goals and Gift column on every device (it stays the main door)
 	TabletOverPhone = 1.25, -- every tablet door is at least this much bigger than its phone size, each way

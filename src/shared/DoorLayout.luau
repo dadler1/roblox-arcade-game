@@ -201,15 +201,37 @@ function DoorLayout.noticeWidth(size: Vector2, top: number, cx: number, w: numbe
 	return math.max(0, math.min(w, 2 * half))
 end
 
+-- The band right of the readout cluster: centred between the readout's limit (NoticeGap clear of the pill, the "+" and the bar, or the
+-- left margin once `top` is under them) and the right margin, at most `w` wide. A notice that the readout squeezes to a sliver when
+-- centred (a 626 px wide window: 116 px, four one-word lines) takes this band instead (R-0049, ticket ui-wave-cheap-fixes).
+function DoorLayout.bandRight(size: Vector2, top: number, w: number): { cx: number, w: number }
+	local left = DoorLayout.readoutLimit(size, top)
+	local right = size.X - Config.Doors.Margin
+	return { cx = (left + right) / 2, w = math.max(0, math.min(w, right - left)) }
+end
+
+-- The axis of a notice or hint line with no banner above it: centred on `cx` and `w` wide, cut clear of the readout; when that leaves
+-- less than Config.Doors.NoticeMinWidth (or `w`, if smaller) it moves to the band right of the readout instead of being squeezed.
+function DoorLayout.noticeAxis(size: Vector2, top: number, cx: number, w: number): { cx: number, w: number }
+	local centred = DoorLayout.noticeWidth(size, top, cx, w)
+	if centred < math.min(w, Config.Doors.NoticeMinWidth) then
+		local band = DoorLayout.bandRight(size, top, w)
+		if band.w > centred then
+			return band
+		end
+	end
+	return { cx = cx, w = centred }
+end
+
 -- Where a toast `w` wide and `h` tall, whose top edge is `top`, goes sideways: centred on the screen (narrower if it would touch the
--- readout cluster), unless that would put it over the bottom-left column, then centred in the band right of the column (still NoticeGap
--- clear of it and of the readout) and no wider than the band. Returns { cx = the centre x, w = the width }.
+-- readout cluster; in the band right of the readout when that would squeeze it under Config.Doors.NoticeMinWidth), unless that would
+-- put it over the bottom-left column, then centred in the band right of the column (still NoticeGap clear of it and of the readout)
+-- and no wider than the band. Returns { cx = the centre x, w = the width }.
 function DoorLayout.noticeSpan(size: Vector2, present: { [string]: boolean }, touch: boolean?, top: number, h: number, w: number): { cx: number, w: number }
 	w = math.min(w, size.X - 2 * Config.Doors.Margin)
-	local cx = size.X / 2
-	local centred = DoorLayout.noticeWidth(size, top, cx, w)
-	if DoorLayout.roomAbove(size, present, touch, cx - centred / 2, centred, top) >= h then
-		return { cx = cx, w = centred }
+	local axis = DoorLayout.noticeAxis(size, top, size.X / 2, w)
+	if DoorLayout.roomAbove(size, present, touch, axis.cx - axis.w / 2, axis.w, top) >= h then
+		return axis
 	end
 	local column = DoorLayout.leftColumn(size, present, touch)
 	local left = math.max(column.x1 + Config.Doors.NoticeGap, DoorLayout.readoutLimit(size, top))
