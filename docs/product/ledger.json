@@ -1654,15 +1654,11 @@
       "status": "clarified",
       "criteria": [
         {
-          "text": "Claiming the daily gift plays a satisfying, flashy reveal (a burst, a count-up, sound) that is clearly bigger than a plain toast",
-          "check": "`ui-reviewer` motion review and contact sheet of the claim; recorded motion beat (lessons row 2026-11-14)"
+          "text": "When the prize wheel lands a cosmetic prize (pet, hat, back item), the reveal is clearly bigger and flashier than today (burst, count or build-up, sound), without changing odds, costs or payouts",
+          "check": "`ui-reviewer` motion review and contact sheet; recorded motion beat (lessons row 2026-11-14); `lune run tests/run wheel` and `economy` unchanged"
         },
         {
-          "text": "The prize wheel's result moment (the landed prize) is likewise bigger and flashier, without changing odds, costs or payouts",
-          "check": "`ui-reviewer` motion review; `lune run tests/run wheel` and `economy` unchanged"
-        },
-        {
-          "text": "Both are flash-safe for children (at most 3 flashes a second, no full-screen flash) and calm under reduced motion",
+          "text": "Flash-safe for children (at most 3 flashes a second, no full-screen flash) and calm under reduced motion",
           "check": "spec on the flash rate and the reduced-motion path; `roblox-policy-compliance` note"
         }
       ],
@@ -1671,7 +1667,7 @@
         "docs/cards/daily-gift.md"
       ],
       "evidence": [],
-      "notes": "Daniel's exact words reached the other PO session, not this one; the scope (both screens) is his answer to this session's question. Related: R-0051 (shimmer on the prize tiles in the spin menu), R-0007 (Spin halo), docs/cards/daily-gift.md. PARKED 2026-11-18 (Daniel: finish the outgoing tasks before new major features): no ticket or pack until the open wave and the R-0026 chain are done; Daniel can lift the hold."
+      "notes": "Daniel's exact words reached the other PO session, not this one; the scope (both screens) is his answer to this session's question. Related: R-0051 (shimmer on the prize tiles in the spin menu), R-0007 (Spin halo), docs/cards/daily-gift.md. PARKED 2026-11-18 (Daniel: finish the outgoing tasks before new major features): no ticket or pack until the open wave and the R-0026 chain are done; Daniel can lift the hold. SCOPE NARROWED 2026-11-18 later (Daniel in chat, to the single PO session): the screen is the cosmetic prize reveal (wheel result for a pet, hat or back item), NOT the daily gift claim; the daily-gift criterion was removed. Still PARKED."
     },
     {
       "id": "R-0054",
