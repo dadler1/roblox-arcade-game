@@ -1,0 +1,16 @@
+Verifier verifier-1118, 2026-11-18, Studio at git HEAD (sync check 0 differ, 270 scripts, before stretches 1 and 2; before the bot stretch 2 differ: shared/BumperRinkPlan and shared/Config, both another session's uncommitted bumper-cars edits, not the code under test).
+
+== overlap audit (rbxtest kit overlap.audit on ScreenGui Menus, Prize Wheels list open, overlaps only) ==
+750x381 : wheels list: OK (155 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 74 intended) incl. intended x14: prize shimmer
+401x778 : wheels list: OK (169 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 77 intended) incl. intended x16: prize shimmer
+1375x1032: wheels list: OK (405 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 2133 intended) incl. intended x220: prize shimmer
+(before 11ae966 the 750x381 audit said FAIL: 12 overlaps, ShimmerStar over disc art)
+
+== HUD centring (inline copy of scripts/studio/hud-centring-audit.luau, same rows) ==
+750x381 (join, no goals yet): top band left TicketButton margin 12 | right CustomizeButton margin 12 | diff 0; pill group Disc x38-72 + Value x80-123 = centre 80.5 vs TicketButton centre 80.0 (+0.5); bar x12-202 = pill left to plus right; doors 5, max door Art/Word dx 0.0; FirstHint x210-540 centre 375.0 = screen 375.
+401x778 (gift ready): top band margins 12 / 12 diff 0; bottom band GiftButton margin 12 | SpinButton margin 12 diff 0; doors 6, max dx 0.0; bar x12-202; FirstHint x40-360 centre 200.0 (screen 200.5).
+1375x1032 (gift ready): top margins 12 / 12 diff 0; bottom GiftButton margin 250 | SpinButton margin 250 diff 0; doors 6, max dx 0.0; bar x12-247 = pill left to plus right; FirstHint x507-867 centre 687.0 (screen 687.5).
+
+== gift card against an open window (750x381, Help window, one Client sampler 10 Hz, epoch ms mod 1e6) ==
+server: ready 592038 | help opened 594054 | closed 598056
+client: 592104 card exists+visible | 594120 card hidden (66 ms after the window opened) | 598105 card visible again (49 ms after close) | 599320 card gone (1.2 s of hold left, the clock had stopped while the window was open)

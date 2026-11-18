@@ -1,0 +1,37 @@
+== lune run tests/run wheel
+PASS venuewheel.spec.luau (7 checks)
+PASS wheel.spec.luau (101 checks)
+PASS wheelart.spec.luau (124 checks)
+PASS wheellayout.spec.luau (926 checks)
+PASS wheelshowcase.spec.luau (77 checks)
+1235 checks, 0 failed, 5 spec files
+== lune run tests/run economy
+PASS economy.spec.luau (411 checks)
+411 checks, 0 failed, 1 spec files
+== lune run tests/run prizeshimmer
+PASS prizeshimmer.spec.luau (22183 checks)
+22183 checks, 0 failed, 1 spec files
+== lune run tests/run hudcentring
+PASS hudcentring.spec.luau (1477 checks)
+1477 checks, 0 failed, 1 spec files
+== lune run tests/run hudlayout
+PASS hudlayout.spec.luau (177 checks)
+177 checks, 0 failed, 1 spec files
+== lune run tests/run doorlayout
+PASS doorlayout.spec.luau (919 checks)
+919 checks, 0 failed, 1 spec files
+== lune run tests/run windowtitlefit
+PASS windowtitlefit.spec.luau (10 checks)
+10 checks, 0 failed, 1 spec files
+== lune run tests/run tournamentlayout
+PASS tournamentlayout.spec.luau (618 checks)
+618 checks, 0 failed, 1 spec files
+== lune run tests/run rig_l5
+PASS rig_l5.scenario.luau (163 checks)
+163 checks, 0 failed, 1 spec files
+== lune run tests/run hudstepaside
+PASS hudstepaside.spec.luau (88 checks)
+88 checks, 0 failed, 1 spec files
+== check.sh --summary
+219179 checks, 0 failed, 168 spec files
+All checks passed.
