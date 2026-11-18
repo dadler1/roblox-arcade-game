@@ -41,10 +41,63 @@ return function(t)
 			end
 			prev = { p = p, fps = fps }
 		end
-		t.check("Common has no glint and no stars", not PrizeShimmer.params("Common").sweep and PrizeShimmer.params("Common").stars == 0)
+		-- R-0051: Common and Rare shimmer visibly too, each with one faint star
+		t.check("Common has no glint", not PrizeShimmer.params("Common").sweep)
+		t.equal("Common has one star", PrizeShimmer.params("Common").stars, 1)
+		t.equal("Rare has one star", PrizeShimmer.params("Rare").stars, 1)
 		t.equal("Epic has one star", PrizeShimmer.params("Epic").stars, 1)
 		t.equal("Legendary has two stars", PrizeShimmer.params("Legendary").stars, 2)
-		t.check("Legendary is livelier than Common", PrizeShimmer.flashesPerSecond("Legendary") > 4 * PrizeShimmer.flashesPerSecond("Common"))
+		t.check("Legendary is livelier than Common", PrizeShimmer.flashesPerSecond("Legendary") > 3 * PrizeShimmer.flashesPerSecond("Common"))
+		-- rarer is strictly stronger on every measure that differs between tiers
+		local before
+		for _, rarity in TIERS do
+			local tier = cfg.Tiers[rarity]
+			local fps = PrizeShimmer.flashesPerSecond(rarity)
+			if before then
+				t.check(rarity .. " ring peak is above the tier before", tier.peak > before.tier.peak)
+				t.check(rarity .. " star peak is above the tier before", tier.starPeak > before.tier.starPeak)
+				t.check(rarity .. " flashes more often than the tier before", fps > before.fps)
+			end
+			before = { tier = tier, fps = fps }
+		end
+	end
+
+	-- S5: Common and Rare are visible (R-0051; verifier 2026-11-18 saw nothing move on them in the 15 fps strips) ------------
+	-- Measured on the samples the driver draws, at the rig's 15 frames a second: the lead twinkle's peak minus rest, the share of the
+	-- time it is on screen, an unbroken run of visible frames, and a fade (no frame jumps more than a third of the amplitude).
+	do
+		local v = cfg.Visible
+		t.equal("the visibility check samples at 15 fps", v.SampleHz, 15)
+		local before
+		for _, rarity in TIERS do
+			local vis = PrizeShimmer.visibility(rarity)
+			local label = ("%s (amplitude %.2f, share %.2f, run %d frames, step %.2f, strength %.3f)"):format(
+				rarity,
+				vis.amplitude,
+				vis.share,
+				vis.runFrames,
+				vis.maxStep,
+				vis.strength
+			)
+			t.check(label .. " rises and falls by at least the amplitude floor", vis.amplitude >= v.MinAmplitude)
+			t.check(label .. " is on screen at least the share floor of the time", vis.share >= v.MinShare)
+			t.check(label .. " stays visible for a run of frames", vis.runFrames >= v.MinRunFrames)
+			t.check(label .. " fades rather than pops at 15 fps", vis.maxStep <= v.MaxStepShare)
+			if before then
+				t.check(
+					rarity .. " is stronger than the tier before (" .. ("%.3f"):format(vis.strength) .. " against " .. ("%.3f"):format(before) .. ")",
+					vis.strength > before
+				)
+			end
+			before = vis.strength
+		end
+		-- a tier with no twinkle must fail the floors: the guard can see an invisible tile
+		local tier = cfg.Tiers.Common
+		local was = tier.starPeak
+		tier.starPeak = 0.05
+		local weak = PrizeShimmer.visibility("Common")
+		tier.starPeak = was
+		t.check("the guard sees a tuned tier that is too faint", weak.amplitude < v.MinAmplitude and weak.share < v.MinShare)
 	end
 
 	-- the driver draws the ring as a bright base the gradient can only dim: every breath and glint must stay under that base
@@ -153,6 +206,16 @@ return function(t)
 			t.check("a phase repeats for the same index", p == PrizeShimmer.phaseOf(i, 24))
 			t.check("phases are distinct", not seen[p])
 			seen[p] = true
+		end
+	end
+	-- The tiers' periods divide 14.4 s, so the venue's pattern repeats and the minute sampled above is every pattern there is
+	-- (this is what lets S4 hold at any start time, not only from t = 0).
+	for _, rarity in TIERS do
+		local tier = cfg.Tiers[rarity]
+		t.check(rarity .. " period divides 14.4 s", math.abs(14.4 / tier.period - math.floor(14.4 / tier.period + 0.5)) < 1e-9)
+		for _, at in { 0, 3.37, 9.1 } do
+			local a, b = PrizeShimmer.sample(rarity, at, 0.3), PrizeShimmer.sample(rarity, at + 14.4, 0.3)
+			t.check(rarity .. " repeats after 14.4 s", math.abs(a.ring - b.ring) < 1e-9 and math.abs((a.stars[1] or 0) - (b.stars[1] or 0)) < 1e-9)
 		end
 	end
 	for _, rarity in TIERS do

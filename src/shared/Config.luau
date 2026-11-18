@@ -1191,6 +1191,7 @@ Config.RarityColors = {
 -- Per tier: period (seconds a cycle), peak (ring breath towards cream, 0..RingPeakCap), glint (0 none, else the glint band's
 -- strength, 0..RingPeakCap), width (half the band, as a share of the gradient), stars (offsets in cycles), starPeak (alpha),
 -- glintColor (the band and the stars' tint; the ring breath goes to Cream).
+-- phaseShift (optional, cycles: offsets all of a tier's tiles so tiers do not peak together).
 Config.PrizeShimmer = {
 	MaxFlashesPerSecond = 3,
 	ShippedCeiling = 2.5, -- the shipped tiers keep this margin under the 3
@@ -1205,9 +1206,41 @@ Config.PrizeShimmer = {
 	StarRadius = 0.8, -- of the disc's radius, from the centre
 	StarAngles = { 45, 225 }, -- degrees clockwise from the top
 	PollSeconds = 1, -- how often the driver re-reads reduced motion
+	-- "Visible" as the spec measures it (PrizeShimmer.visibility): the tile's lead twinkle (its first star) sampled at SampleHz
+	-- frames a second, the rate the playtest rig films at. Every tier must clear these floors.
+	Visible = {
+		SampleHz = 15,
+		MinAlpha = 0.2, -- a star counts as visible on screen at or above this alpha
+		MinAmplitude = 0.35, -- peak minus rest of the lead twinkle
+		MinShare = 0.25, -- share of the time the lead twinkle is visible
+		MinRunFrames = 6, -- longest unbroken run of visible frames (at 15 fps: 0.4 s)
+		MaxStepShare = 0.35, -- most a frame may move, as a share of the amplitude: a fade, never a pop
+	},
 	Tiers = {
-		Common = { period = 4.0, peak = 0.10, glint = 0, width = 0, stars = {}, starPeak = 0, glintColor = Color3.fromRGB(255, 246, 222) },
-		Rare = { period = 3.2, peak = 0.25, glint = 0.45, width = 0.09, stars = {}, starPeak = 0, glintColor = Color3.fromRGB(226, 242, 255) },
+		-- R-0051 (verifier 2026-11-18): the ring alone was not visible on Common and Rare, so each now carries one faint star (a
+		-- lower peak and a slower cycle than Epic and Legendary, so rarer is still stronger) and a stronger ring breath. The four periods
+		-- (4.8, 3.6, 2.4, 1.8) are all multiples of 1.2 s, so the whole venue's pattern repeats every 14.4 s and the spec sees all of it;
+		-- phaseShift (cycles, optional, default 0) offsets a tier's tiles together so the tiers' peaks do not line up (spec S4).
+		Common = {
+			period = 4.8,
+			phaseShift = 1 / 12,
+			peak = 0.20,
+			glint = 0,
+			width = 0,
+			stars = { 0.5 },
+			starPeak = 0.4,
+			glintColor = Color3.fromRGB(255, 246, 222),
+		},
+		Rare = {
+			period = 3.6,
+			phaseShift = 1 / 12,
+			peak = 0.30,
+			glint = 0.45,
+			width = 0.09,
+			stars = { 0.5 },
+			starPeak = 0.55,
+			glintColor = Color3.fromRGB(226, 242, 255),
+		},
 		Epic = { period = 2.4, peak = 0.45, glint = 0.55, width = 0.12, stars = { 0.5 }, starPeak = 0.7, glintColor = Color3.fromRGB(238, 228, 255) },
 		Legendary = {
 			period = 1.8,
