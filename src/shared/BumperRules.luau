@@ -252,6 +252,19 @@ function BumperRules.idleStep(state, x: number, z: number, now: number, cfg)
 	return state, now - state.since >= cfg.IdleSeconds
 end
 
+-- What the client does when the local player's seat changes. `riding` is the car whose ride is running (nil for none) and `seated` the car
+-- whose seat the player now sits in (nil for none or a seat that is no car's): "start", "stop", "swap" (end this ride and start the new car's:
+-- a direct move from one car's seat to another's) or "none".
+function BumperRules.rideAction(riding: any, seated: any): string
+	if riding == nil then
+		return if seated == nil then "none" else "start"
+	end
+	if seated == nil then
+		return "stop"
+	end
+	return if seated == riding then "none" else "swap"
+end
+
 -- Bays -----------------------------------------------------------------------------------------------------------------------------
 
 -- A bay is "returning" from the moment its driver is out until the car is home, "taken" while someone drives, otherwise "free".

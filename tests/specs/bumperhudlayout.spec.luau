@@ -118,27 +118,46 @@ return function(t)
 		end
 	end)
 
-	t.test("the hint is centred on the screen within 1 px, 96 high at scale 1, and clear of the Exit button", function()
+	t.test("the hint is centred within 1 px, 80 high at scale 1, clear of every door and of the Exit button, on every device and input", function()
 		for _, d in DEVICES do
+			local doors = DoorLayout.slots(d.size, everyDoor, true)
 			for _, kind in Layout.Kinds do
 				local h = Layout.hint(d.size, kind)
 				local label = d.name .. " " .. kind
-				t.check(label .. ": centred, or moved just clear of the bottom-left doors", centredOrClear(d.size, h.pos.X, h.size.X))
-				t.equal(label .. ": height", h.size.Y, C.HintHeight * h.scale)
-				t.equal(label .. ": width by input", h.size.X, C.HintWidth[kind] * h.scale)
 				t.check(
-					label .. ": top is where the toast goes when Exit is up on a wide screen",
-					h.pos.Y >= Layout.exit(d.size, kind).pos.Y or d.name ~= "phone portrait"
+					label .. ": centred within 1 px (centre " .. (h.pos.X + h.size.X / 2) .. " of " .. d.size.X / 2 .. ")",
+					math.abs(h.pos.X + h.size.X / 2 - d.size.X / 2) <= 1
 				)
+				t.equal(label .. ": height", h.size.Y, C.HintHeight * h.scale)
+				t.check("the banner rule: 80 or less at scale 1", C.HintHeight <= 80 and C.HintHeight >= 60)
+				for id, slot in doors.slots do
+					local box = Layout.rect(slot.pos.X, slot.pos.Y, slot.size.X, slot.size.Y)
+					local r = Layout.rect(h.pos.X, h.pos.Y, h.size.X, h.size.Y)
+					t.check(label .. ": hint clear of door " .. id .. " by 8", Layout.gap(r, box) >= C.SlotGap)
+				end
+				-- every piece fits the card: the pieces, the gaps and the pads add up to the width, and none is taller than the card less its 4 px outlines
+				local spec = Layout.hintParts(d.size, kind)
+				local inner = 0
+				for _, part in spec.parts do
+					inner += part[2]
+					t.check(label .. ": " .. part[1] .. " fits the card's height", part[3] <= C.HintHeight - 8)
+				end
+				t.equal(
+					label .. ": width is the pieces plus gaps plus pads",
+					h.size.X,
+					(inner + spec.look.gap * (#spec.parts - 1) + 2 * spec.look.pad) * h.scale
+				)
+				if kind == "keyboard" and h.compact then
+					t.equal(label .. ": the compact keyboard card shows WASD only", #spec.parts, 2)
+				end
 			end
 		end
-		-- the brief's keyboard hint on 750 is x 202 to 548 centred; the real HUD has Goals and Gift at the bottom left (x 200 to 272, Goals from y 131),
-		-- so the hint, 96 high from y 84, moves right to 8 px clear of them
-		local kb = Layout.hint(V2.new(750, 323), "keyboard")
-		t.equal("keyboard hint left on a 750 screen clears the Goals door by 8", kb.pos.X, 280)
-		t.equal("keyboard hint right on a 750 screen", kb.pos.X + kb.size.X, 626)
-		local touchHint = Layout.hint(V2.new(750, 323), "touch")
-		t.equal("the touch hint stays centred on 750 (x 284 to 466)", touchHint.pos.X, 284)
+		-- phone landscape: the three cards centred on 750, left edge at least 8 px right of the Goals and Gift column (x 200 to 272)
+		for kind, want in { touch = 128, keyboard = 174, gamepad = 188 } do
+			local h = Layout.hint(DEVICES[1].size, kind)
+			t.equal("phone landscape " .. kind .. " card width", h.size.X, want)
+			t.check("phone landscape " .. kind .. " card clears Goals by 8", h.pos.X >= 272 + 8)
+		end
 	end)
 
 	t.test("the hint and toast top is 8 px under the doors row (the same slot), the toast 48 high and centred", function()

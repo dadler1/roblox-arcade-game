@@ -67,7 +67,7 @@ svg{display:block}
 .cap.rt{background:var(--lime);color:var(--ink)}
 .cap.trg{width:64px;height:30px;border-radius:12px 12px 8px 8px}
 .bdisc{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:3px solid var(--outline);background:var(--red);color:#fff;font-weight:700;font-size:16px;line-height:1}
-.hint{position:relative;height:96px;display:flex;align-items:center;justify-content:center;gap:calc(16px/var(--u,1));padding:0 12px;border-radius:16px;border:4px solid var(--outline);
+.hint{position:relative;height:80px;display:flex;align-items:center;justify-content:center;gap:calc(16px/var(--u,1));padding:0 12px;border-radius:16px;border:4px solid var(--outline);
  background:linear-gradient(180deg,rgba(42,29,77,.95),rgba(21,13,38,.95));box-shadow:0 0 0 2px rgba(60,230,255,.6),0 5px 0 rgba(0,0,0,.5),inset 0 0 0 3px rgba(80,255,140,.3)}
 .grid3{display:grid;grid-template-columns:repeat(3,34px);grid-auto-rows:34px;gap:4px}
 .toast{position:relative;height:48px;display:flex;align-items:center;justify-content:center;gap:calc(8px/var(--u,1));padding:0 16px;white-space:nowrap;border-radius:999px;border:4px solid var(--outline);color:var(--text);
@@ -102,10 +102,12 @@ const car=carSvg(64,56);
 const HINT={touch:stickSvg+car,keyboard:wasd+arrows+car,gamepad:stickSvg+trig+car};
 
 const DEV={
- PL:{w:750,h:381,u:1,exit:[12,68],hint:94,toast:94,id:"pl"},
- PP:{w:401,h:778,u:1,exit:[12,166],hint:226,toast:166,id:"pp"},
- T:{w:1375,h:1032,u:1.25,exit:[12,68],hint:132,toast:132,id:"t"},
- D:{w:1280,h:720,u:1,exit:[12,68],hint:94,toast:94,id:"d"}};
+ PL:{w:750,h:381,u:1,exit:[12,64],hint:84,toast:84,id:"pl"},
+ PP:{w:401,h:778,u:1,exit:[12,156],hint:216,toast:156,id:"pp"},
+ T:{w:1375,h:1032,u:1.25,exit:[12,75],hint:116,toast:116,id:"t"},
+ D:{w:1280,h:720,u:1,exit:[12,75],hint:116,toast:116,id:"d"}};
+// Built numbers (2026-11-18): the real counter is 136x44 (170x55 on a tablet and a desktop window), so Exit is 8 under it; the hint is 80 high and centred on every
+// device (on a phone held sideways its keyboard and gamepad cards are the compact 174 and 188 wide); the Earned-today bar and the Aura chip are hidden while riding.
 // The existing HUD, drawn as the real thing (hud-doors.md): sticker doors (icon + one word, no plate) and the gold ticket stub.
 const IO=(inner)=>`<svg viewBox="0 0 40 40" width="100%" height="100%">${inner}</svg>`;
 const S2=`stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
@@ -122,7 +124,7 @@ const ticketIcon=`<svg width="32" height="24" viewBox="0 0 32 24"><path d="M2 4H
 const doorEl=(id,x,y,w,h,ic,fs)=>`<div class="dr" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div style="width:${ic}px;height:${ic}px">${DOORICON[id]}</div><span class="o" style="font-size:${fs}px">${DWORD[id]}</span></div>`;
 function ghosts(d,touch){const y0=58,u=d.u;
  let s=`<div class="bar"><div class="lg"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2" transform="rotate(12 8 8)" fill="#fff"/><rect x="6" y="6" width="4" height="4" transform="rotate(12 8 8)" fill="#232527"/></svg></div><div class="pill"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 4.5H16M2 9H16M2 13.5H16" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2.5 3H15.5V12H8L4.5 15V12H2.5Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 11V9A6 6 0 0 1 15 9V11" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="2" y="10" width="3.4" height="5" rx="1.4" fill="#fff"/><rect x="12.6" y="10" width="3.4" height="5" rx="1.4" fill="#fff"/></svg></div></div>`;
- s+=`<div class="stub" style="left:12px;top:${y0+12}px;width:168px;height:48px">${ticketIcon}<span>1,240</span></div>`;
+ s+=`<div class="stub" style="left:12px;top:${y0+12}px;width:${d.u>1||d.id==="d"?170:136}px;height:${d.u>1||d.id==="d"?55:44}px">${ticketIcon}<span>1,240</span></div>`;
  const tab=u>1,sx=tab?80:56,sh=tab?92:64,px=tab?96:68,ph=tab?112:78,ic=tab?52:36,pic=tab?68:48,fs=tab?20:16,pfs=20;
  const std=(id,x,y)=>doorEl(id,x,y0+y,sx,sh,ic,fs),pri=(x,y)=>doorEl("spin",x,y0+y,px,ph,pic,pfs);
  const row=["style","emotes","gift","goals","mog","help"];

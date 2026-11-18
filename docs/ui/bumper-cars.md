@@ -16,27 +16,27 @@ Reference patterns (`docs/ui/references/README.md`): window-family sticker butto
 **Sibling table** — HUD surface during a ride (ticket stub, doors row, Roblox top bar and engine controls stay as they are; the mockup draws them as the real sticker doors, gold stub, thumbstick and jump button, as a layer).
 | Element | Size WxH (phone / tablet at UI scale 1.25 / desktop) | Label and baseline | Icon | Corner and outline | Source |
 | --- | --- | --- | --- | --- | --- |
-| Ticket stub (existing) | 168x48 at (12,12), all devices | none | ticket | stub | `docs/ui/hud-doors.md` |
+| Ticket stub (existing) | 136x44 at (12,12) on a phone, 170x55 on a tablet (the built counter; this brief first assumed 168x48) | none | ticket | stub | `docs/ui/hud-doors.md` |
 | Doors row (existing) | Spin! 68x78 / 96x112; others 56x64 / 80x92, right-aligned at y 8 (PP row 2 at y 94) | one word, one baseline | sticker | none | `docs/ui/hud-doors.md` |
 | Battle Leave (sibling, not on screen with the ride) | 112x44 | "Leave" 20 | 24 | radius 16, 3 px outline | `docs/ui/aura-timing-clash-overlay.md` |
-| **Exit (new)** | **112x44 on touch, keyboard and gamepad / 140x55 tablet touch / same as phone on desktop** | "Exit" 20, FredokaOne, outlined, centred in the box | `exit` 24 (touch), keycap "X" 34x34 (keyboard), B disc 28 (gamepad) | radius 16, 3 px outline, quiet face `#4A3A7A` | new |
-| Hint card (new, first ride only) | 182x96 touch, 262x96 gamepad, 346x96 keyboard (x1.25 on tablet) | none (wordless; key letters only) | stick 72, caps 34, car 64 | radius 16, 3 px outline, Lime 28 percent inner line, 1 px Cyan glow | new |
+| **Exit (new)** | **112x44 on touch, keyboard and gamepad (112 everywhere: the earlier 128 for the keyboard is dropped, AC10 says 112) / 140x55 tablet touch / same as phone on desktop** | "Exit" 20, FredokaOne, outlined, centred in the box | `exit` 24 (touch), keycap "X" 34x34 (keyboard), B disc 28 (gamepad) | radius 16, 3 px outline, quiet face `#4A3A7A` | new |
+| Hint card (new, first ride only) | 80 high (banner rule); on a phone held sideways 128 touch, 188 gamepad, 174 keyboard (WASD only); elsewhere 164 touch, 236 gamepad, 308 keyboard (WASD and arrows); x1.25 on a tablet with touch. Built numbers: `Config.BumperCars.HintLook`, summed by `BumperHudLayout.hint` | none (wordless; key letters only) | stick 72, caps 34, car 64 | radius 16, 3 px outline, Lime 28 percent inner line, 1 px Cyan glow | new |
 | Set-down toast (new) | about 280x48 (x1.25 on tablet) | one line, 20 | car 32x28 | pill 999, same outline and glow as the hint | new |
 Differences and why: Exit is the same height and role as Leave (44, quiet, radius 16) so the two never look like different families; it stays 112 wide on keyboard because the single-letter "X" keycap (34) fits beside the label like the 28 px B disc. It is quiet (violet) not red, because red is for closing a panel and coral is "go"; leaving a ride is a calm "other" action. Exit sits 8 below the ticket stub (the stub's bottom edge is Exit's top edge minus 8) in the same left column, so it reads as part of that cluster. The hint and toast use the same card family and the same slot, so they never appear together (hint is first ride only; toast only after a set-down).
 
 **Numbers that must hold** (the reviewer turns these into checks; build them in a pure `BumperHudLayout` module in `src/shared` so a Lune spec can assert them)
-1. Exit is at least 44 px high and wide on every device, exactly 44 high at UI scale 1 (55 at tablet scale 1.25); width 112 (touch, gamepad) or 128 (keyboard); text 20 px; one word.
-2. Exit left edge 12 px from the safe area; top = ticket stub bottom + 8 (y 68 on PL, PP... see layout; y 166 on portrait, below doors row 2 bottom 158 + 8); never within 24 px of the engine thumbstick (140 px circle, 24 px margin, bottom-left) or jump button (88 px circle, 24 px margin, bottom-right): on PL the gap is 47 px, on PP over 340 px.
-3. Hint card: horizontally centred on the screen within 1 px, top = doors-row bottom + 8 (y 94 PL and desktop, 226 PP, 132 tablet), 96 high, 4.0 s on screen (`Config.BumperCars.HintSeconds`), shown once per session, never while a toast is up.
-4. Toast: one line, at most 6 words, 48 high, same slot as the hint (top = doors-row bottom + 8; on portrait y 166 because no Exit is up), 3 s, no X.
+1. Exit is at least 44 px high and wide on every device, exactly 44 high at UI scale 1 (55 at tablet scale 1.25); width 112 on every input; text 20 px; one word.
+2. Exit left edge 12 px from the safe area; top = ticket stub bottom + 8 (y 64 on a phone held sideways, y 75 on a tablet; y 156 on a phone held upright, below the second door row's bottom 148 + 8); never within 24 px of the engine thumbstick (140 px circle, 24 px margin, bottom-left) or jump button (88 px circle, 24 px margin, bottom-right): on PL the gap is 47 px, on PP over 340 px.
+3. Hint card: horizontally centred on the screen within 1 px on every device and input (Daniel, 2026-11-18: "Centre the hints"), top = doors-row bottom + 8 (y 84 on a phone held sideways, 216 held upright, 116 tablet), 80 high, 4.0 s on screen (`Config.BumperCars.HintSeconds`), shown once per session, never while a toast is up.
+4. Toast: one line, at most 6 words, 48 high, same slot as the hint (top = doors-row bottom + 8; held upright y 156 because no Exit is up), 3 s, no X. On a phone held sideways it cannot be centred (300 wide, the Goals and Gift column stands at x 200 to 272 from y 131): it sits 8 px right of that column, x 280 to 580, its centre 55 px right of the screen's (Daniel allowed this, 2026-11-18).
 5. All text 16 px or more (caps 16, "X" 16, B 16, RT/LT 16, Exit 20, toast 20); all gaps 4, 8, 12, 16 or 24; no element overlaps another.
 6. Nothing in the HUD flashes; the only loop is the stick knob nudge (2 s cycle, 0.5 Hz) while the hint is up; nothing animates when idle.
 7. Words visible while driving: 1 (Exit; 2 on keyboard counting the "X" keycap). Hint: 0 words (key letters only). Toast: 5 words.
 
 **Layout** (design px; usable height = screen minus the 58 px Roblox top bar; `ScreenGui.IgnoreGuiInset = false`, `ScreenInsets = CoreUISafeInsets` so side notches are respected)
-- Phone landscape 750x381 (323 usable, the binding layout): Exit at (12,68) under the ticket stub; hint or toast slot centred at y 94 (under the doors row, which ends at y 86); touch: engine thumbstick x 24..164, y 159..299, jump button x 638..726, y 211..299.
-- Phone portrait 401x778 (720 usable): Exit at (12,166) below doors row 2 (ends y 158); hint at y 226; toast at y 166.
-- Tablet 1375x1032 (974 usable, scale 1.25): Exit 140x55 at (12,68); hint at y 132 (doors end y 124).
+- Phone landscape 750x381 (323 usable, the binding layout): Exit at (12,64) under the ticket stub (the Earned-today bar and the Aura chip are hidden while riding and return on exit: Daniel, 2026-11-18); hint slot centred at y 84 (under the doors row, which ends at y 76); touch: engine thumbstick x 24..164, y 159..299, jump button x 638..726, y 211..299.
+- Phone portrait 401x778 (720 usable): Exit at (12,156) below doors row 2 (ends y 148); hint at y 216; toast at y 156.
+- Tablet 1375x1032 (974 usable, scale 1.25): Exit 140x55 at (12,75); hint at y 116 (doors end y 108).
 - Desktop 1280x720: as phone landscape, doors shifted to the right edge.
 - One primary action: Exit (the ride is otherwise driving, which uses the engine controls).
 
@@ -109,7 +109,7 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 
 **New tokens/components** (the main session adds them; none inline)
 - `DrawnIcons` kinds: `exit` (door with an arrow out, 20 grid, outlined), `car` (top-down bumper car: white bumper ring, Lime body, dark windscreen, rear pole), `stick` (thumbstick ring, four arrows, Lime knob); these three are drawn in the mockup.
-- `Config.BumperCars`: `HintSeconds = 4`, `ToastSeconds = 3`, `ExitWidthTouch = 112`, `ExitWidthKeyboard = 128`, `ExitHeight = 44`, `HintHeight = 96`, `ToastHeight = 48`, `Margin = 12`, `SlotGap = 8`, `StickMargin = 24`.
+- `Config.BumperCars`: `HintSeconds = 4`, `ToastSeconds = 3`, `ExitWidth = 112`, `ExitHeight = 44`, `HintHeight = 80`, `HintLook` (roomy and compact), `ToastHeight = 48`, `Margin = 12`, `SlotGap = 8`, `StickMargin = 24`.
 - `src/shared/BumperHudLayout.luau` (pure): exit position, hint slot top per device, clearance to the engine controls, so `tests/specs/bumperhudlayout.spec.luau` asserts numbers 1 to 4.
 - `UI` helpers: a keycap (`UI.keyCap(parent, text)`), and the hint/toast card reuse `UI.make`. `Sfx`: no new sound.
 
@@ -125,6 +125,8 @@ Nothing flashes above 3 Hz (the knob cycle is 0.5 Hz); world lamps (not HUD) slo
 **Mockup** — `docs/ui/bumper-cars.html`. Frames (19, all 1:1): pl-touch-driving, pl-touch-hint, pl-keyboard-hint, pl-gamepad-hint, pl-keyboard-driving, pl-gamepad-driving, pl-touch-exiting, pl-toast-idle, pl-toast-strikes, pp-touch-hint, pp-touch-driving, pp-toast-idle, t-touch-hint, t-touch-driving, t-toast-strikes, d-keyboard-hint, d-keyboard-driving, d-gamepad-hint, d-toast-idle.
 
 **Design review lens and token plan** — Colour: Ink `#0B0914`, Quiet violet `#4A3A7A`, Lime `#50FF8C` (rink identity), Red `#C92F48` (B disc), Cyan `#3CE6FF` as a 1 px glow only. Type: FredokaOne 20 with a dark outline for the word, 16 bold for key letters. Layout: one corner control, one centred slot. Principle: the world is the hero and the HUD is a quiet tool; the one memorable piece is the control picture. Critique against the plan: the mockup keeps Lime in one place (inner line, knob, car, RT) and Cyan only as the hairline; one change, the busy state dims the face rather than scaling it so it never drops under 44 px.
+
+**Built-HUD notes (2026-11-18)** The numbers above were updated to the built HUD (counter 136x44, y 64 / 156 / 75 for Exit, hint 80 high and centred on every device, Exit 112 on every input). The Earned-today bar and the Aura chip wait while riding (decided). The mockup's hint pictures keep their drawn sizes; its frame positions were updated to the same numbers.
 
 **Open questions for Daniel / the main session**
 1. Does the ticket stub stay on screen during a ride? This design assumes yes (Exit sits under it). If the doors row is hidden while seated, Exit could move to the top-right.

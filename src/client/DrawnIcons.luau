@@ -321,12 +321,12 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 			Name = "Bumper",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(10 * u, 10.4 * u),
-			Size = UDim2.fromOffset(18 * u, 15.4 * u),
+			Size = UDim2.fromOffset(18 * u, 16 * u),
 			BackgroundTransparency = 1,
 			Active = false,
 			Parent = icon,
-		}, { make("UICorner", { CornerRadius = UDim.new(0.45, 0) }), make("UIStroke", { Color = color, Thickness = math.max(2, 2.2 * u) }) })
-		bar("Body", 10, 10.4, 11.6, 9.4, 0, true, accent)
+		}, { make("UICorner", { CornerRadius = UDim.new(0.45, 0) }), make("UIStroke", { Color = color, Thickness = math.max(2, 3 * u) }) })
+		bar("Body", 10, 10.4, 12.6, 10.6, 0, true, accent)
 		bar("Screen", 10, 7.6, 6.4, 2.6, 0, true, color)
 		bar("Pole", 10, 16.6, 1.8, 4.6, 0, true)
 	elseif kind == "stick" then

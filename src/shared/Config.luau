@@ -2284,8 +2284,14 @@ Config.BumperCars = {
 	ToastSeconds = 3,
 	ExitWidth = 112,
 	ExitHeight = 44,
-	HintHeight = 96,
-	HintWidth = { touch = 182, gamepad = 262, keyboard = 346 },
+	HintHeight = 80, -- the banner rule (60 to 80); a card's contents are at most HintHeight - 8 high
+	-- The hint's contents, in px, for a roomy screen and for a phone held sideways ("compact": the Goals and Gift column stands where a
+	-- centred card would be, so the card is narrower than the 190 px between it and the screen's middle). BumperHudLayout adds the pieces up.
+	HintLook = {
+		roomy = { stick = 60, car = 64, cap = 30, trigW = 64, trigH = 28, gap = 16, pad = 12, arrows = true },
+		compact = { stick = 52, car = 48, cap = 30, trigW = 52, trigH = 26, gap = 8, pad = 10, arrows = false },
+	},
+	CapGap = 4, -- between key caps
 	ToastHeight = 48,
 	ToastWidth = 300,
 	Margin = 12,

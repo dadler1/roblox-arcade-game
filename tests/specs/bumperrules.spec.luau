@@ -221,6 +221,16 @@ return function(t)
 	t.equal("an unknown bay falls back to a real one", Rules.exitSpotFor(Plan, 99).x, Plan.Bays[#Plan.Bays].exit.x)
 	t.equal("a NaN bay falls back to the first", Rules.exitSpotFor(Plan, 0 / 0).x, Plan.Bays[1].exit.x)
 
+	-- The client's seat changes (P4 follow-up: a direct seat swap between cars starts the new car's ride) -----------------------------------
+	do
+		local carA, carB = {}, {}
+		t.equal("nothing to do with no ride and no car seat", Rules.rideAction(nil, nil), "none")
+		t.equal("sitting in a car starts a ride", Rules.rideAction(nil, carA), "start")
+		t.equal("getting out stops it", Rules.rideAction(carA, nil), "stop")
+		t.equal("the same car changes nothing", Rules.rideAction(carA, carA), "none")
+		t.equal("moving from one car's seat to another's swaps the ride", Rules.rideAction(carA, carB), "swap")
+	end
+
 	-- The rail's contact normal (P4: the client's rail bump) ----------------------------------------------------------------------------
 	do
 		local r, reach = Plan.Inner, 3.7

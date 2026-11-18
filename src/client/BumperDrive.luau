@@ -386,6 +386,8 @@ end
 local function buildHint(parent: ScreenGui, kind: string)
 	local c = cfg()
 	local h = Layout.hint(parent.AbsoluteSize, kind)
+	local spec = Layout.hintParts(parent.AbsoluteSize, kind)
+	local look = spec.look
 	local frame = card(parent, "Hint", 16)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Size = UDim2.fromOffset(h.size.X, h.size.Y)
@@ -394,7 +396,7 @@ local function buildHint(parent: ScreenGui, kind: string)
 		Name = "Row",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(c.HintWidth[kind], c.HintHeight),
+		Size = UDim2.fromOffset(h.size.X / h.scale, c.HintHeight),
 		BackgroundTransparency = 1,
 		Active = false,
 		Parent = frame,
@@ -403,33 +405,23 @@ local function buildHint(parent: ScreenGui, kind: string)
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 16),
+			Padding = UDim.new(0, look.gap),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		UI.make("UIScale", { Scale = h.scale }),
 	})
-	local order = 0
 	local knob
-	local function nextOrder()
-		order += 1
-		return order
-	end
-	local function stick()
-		local icon = DrawnIcons.draw(row, "stick", 72, K.Text, { accent = K.Green })
-		icon.LayoutOrder = nextOrder()
-		knob = icon:FindFirstChild("Knob")
-	end
-	local function keyGrid(letters)
+	local function keyGrid(order: number, letters)
 		local grid = UI.make("Frame", {
 			Name = "Keys",
-			Size = UDim2.fromOffset(110, 72),
+			Size = UDim2.fromOffset(spec.parts[order][2], spec.parts[order][3]),
 			BackgroundTransparency = 1,
-			LayoutOrder = nextOrder(),
+			LayoutOrder = order,
 			Parent = row,
 		}, {
 			UI.make("UIGridLayout", {
-				CellSize = UDim2.fromOffset(34, 34),
-				CellPadding = UDim2.fromOffset(4, 4),
+				CellSize = UDim2.fromOffset(look.cap, look.cap),
+				CellPadding = UDim2.fromOffset(c.CapGap, c.CapGap),
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				VerticalAlignment = Enum.VerticalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
@@ -439,42 +431,58 @@ local function buildHint(parent: ScreenGui, kind: string)
 			if letter == "" then
 				UI.make("Frame", { Name = "Gap", BackgroundTransparency = 1, LayoutOrder = i, Parent = grid })
 			elseif string.sub(letter, 1, 1) == "#" then
-				local cap = UI.keyCap(grid, nil, {})
+				local cap = UI.keyCap(grid, nil, { size = look.cap })
 				cap.LayoutOrder = i
 				cap.Name = "Arrow"
 				local icon = DrawnIcons.draw(cap, string.sub(letter, 2), 20, K.Text)
 				icon.AnchorPoint = Vector2.new(0.5, 0.5)
 				icon.Position = UDim2.fromScale(0.5, 0.5)
 			else
-				UI.keyCap(grid, letter, {}).LayoutOrder = i
+				UI.keyCap(grid, letter, { size = look.cap }).LayoutOrder = i
 			end
 		end
 	end
-	local function triggers()
-		local col = UI.make(
-			"Frame",
-			{ Name = "Triggers", Size = UDim2.fromOffset(64, 68), BackgroundTransparency = 1, LayoutOrder = nextOrder(), Parent = row },
-			{
-				UI.make(
-					"UIListLayout",
-					{ Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center }
-				),
-			}
-		)
-		UI.keyCap(col, "RT", { width = 64, height = 30, lime = true })
-		UI.keyCap(col, "LT", { width = 64, height = 30 })
+	for order, part in spec.parts do
+		local name = part[1]
+		if name == "stick" then
+			local icon = DrawnIcons.draw(row, "stick", part[2], K.Text, { accent = K.Green })
+			icon.LayoutOrder = order
+			knob = icon:FindFirstChild("Knob")
+			if knob then
+				-- a ring round the knob: the finger that drags it (it moves with the knob's nudge)
+				UI.make("Frame", {
+					Name = "Finger",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.new(1.9, 0, 1.9, 0),
+					BackgroundTransparency = 1,
+					Active = false,
+					Parent = knob,
+				}, { UI.corner(999), UI.make("UIStroke", { Color = K.White, Thickness = 2, Transparency = 0.25 }) })
+			end
+		elseif name == "keys" then
+			keyGrid(order, { "", "W", "", "A", "S", "D" })
+		elseif name == "arrows" then
+			keyGrid(order, { "", "#up", "", "#left", "#down", "#right" })
+		elseif name == "triggers" then
+			local col = UI.make(
+				"Frame",
+				{ Name = "Triggers", Size = UDim2.fromOffset(part[2], part[3]), BackgroundTransparency = 1, LayoutOrder = order, Parent = row },
+				{
+					UI.make("UIListLayout", {
+						Padding = UDim.new(0, c.CapGap * 2),
+						HorizontalAlignment = Enum.HorizontalAlignment.Center,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+					}),
+				}
+			)
+			UI.keyCap(col, "RT", { width = look.trigW, height = look.trigH, lime = true })
+			UI.keyCap(col, "LT", { width = look.trigW, height = look.trigH })
+		else
+			local car = DrawnIcons.draw(row, "car", part[2], K.Text, { accent = K.Green })
+			car.LayoutOrder = order
+		end
 	end
-	if kind == "touch" then
-		stick()
-	elseif kind == "keyboard" then
-		keyGrid({ "", "W", "", "A", "S", "D" })
-		keyGrid({ "", "#up", "", "#left", "#down", "#right" })
-	else
-		stick()
-		triggers()
-	end
-	local car = DrawnIcons.draw(row, "car", 64, K.Text, { accent = K.Green })
-	car.LayoutOrder = nextOrder()
 	hairline(frame, 16)
 	return frame, knob
 end
@@ -826,10 +834,15 @@ local function watchCharacter(character: Model)
 	local function check()
 		local seatPart = humanoid.SeatPart
 		local car = carOfSeat(seatPart)
-		if car and not ride then
-			beginRide(car, seatPart, humanoid)
-		elseif ride and (not car or car ~= ride.car or ride.humanoid ~= humanoid) then
+		local action = Rules.rideAction(if ride then ride.car else nil, car)
+		if ride and ride.humanoid ~= humanoid then
+			action = if car then "swap" else "stop"
+		end
+		if action == "stop" or action == "swap" then
 			endRide()
+		end
+		if action == "start" or action == "swap" then
+			beginRide(car, seatPart, humanoid) -- an instant seat swap between two cars starts the new car's ride
 		end
 	end
 	humanoid:GetPropertyChangedSignal("SeatPart"):Connect(check)

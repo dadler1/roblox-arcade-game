@@ -86,9 +86,9 @@ end
 -- The left edge for a slot box (w x h at `top`) that would be centred: moved right only as far as it takes to clear the bottom-left door
 -- column (Gift with Goals above it) when the box would cover it, as the wider keyboard and gamepad hints do on a phone held sideways.
 -- Both touch states of the door layout are tried: the doors move in from the edge on touch screens.
-local function clearOfDoors(size: Vector2, w: number, h: number, top: number): number
+local function clearOfDoors(size: Vector2, w: number, h: number, top: number, wanted: number?): number
 	local c = cfg()
-	local centred = (size.X - w) / 2
+	local centred = wanted or (size.X - w) / 2
 	local present = {}
 	for _, id in Config.Doors.Order do
 		present[id] = true
@@ -106,13 +106,48 @@ local function clearOfDoors(size: Vector2, w: number, h: number, top: number): n
 	return x
 end
 
--- The hint card: horizontally centred on the screen (or just clear of the bottom-left doors), HintHeight high (x scale), its width by input kind.
+-- Whether a screen is a phone held sideways (the one layout where the Goals and Gift doors stand left of the middle).
+function BumperHudLayout.compact(size: Vector2): boolean
+	return HudLayout.mode(size) == "compact"
+end
+
+-- What the hint draws: { look = the Config.HintLook row, parts = { { name, w, h } ... in order } }. A key grid is 3 caps wide and 2 high.
+function BumperHudLayout.hintParts(size: Vector2, kind: string)
+	local c = cfg()
+	local look = if BumperHudLayout.compact(size) then c.HintLook.compact else c.HintLook.roomy
+	local gridW, gridH = 3 * look.cap + 2 * c.CapGap, 2 * look.cap + c.CapGap
+	local parts = {}
+	if kind == "touch" then
+		parts = { { "stick", look.stick, look.stick }, { "car", look.car, look.car } }
+	elseif kind == "keyboard" then
+		parts = { { "keys", gridW, gridH } }
+		if look.arrows then
+			table.insert(parts, { "arrows", gridW, gridH })
+		end
+		table.insert(parts, { "car", look.car, look.car })
+	else
+		parts = { { "stick", look.stick, look.stick }, { "triggers", look.trigW, 2 * look.trigH + c.CapGap * 2 }, { "car", look.car, look.car } }
+	end
+	return { look = look, parts = parts }
+end
+
+-- The hint card: horizontally centred on the screen, HintHeight high (x scale), as wide as its pieces (hintParts, one gap between them and a
+-- pad at each end). On a phone held sideways its pieces are the compact ones, so the card clears the Goals column while centred.
 function BumperHudLayout.hint(size: Vector2, kind: string)
 	local c = cfg()
 	local s = BumperHudLayout.scale(size, kind)
-	local w, h = c.HintWidth[kind] * s, c.HintHeight * s
+	local spec = BumperHudLayout.hintParts(size, kind)
+	local inner = 0
+	for _, part in spec.parts do
+		inner += part[2]
+	end
+	local w = (inner + spec.look.gap * (#spec.parts - 1) + 2 * spec.look.pad) * s
+	local h = c.HintHeight * s
 	local top = BumperHudLayout.slotTop(size, kind, true)
-	return { pos = Vector2.new(clearOfDoors(size, w, h, top), top), size = Vector2.new(w, h), scale = s }
+	local x = (size.X - w) / 2
+	-- a screen too narrow to keep it centred clear of the doors (not one of the four devices) moves it right, as the toast does
+	x = clearOfDoors(size, w, h, top, x)
+	return { pos = Vector2.new(x, top), size = Vector2.new(w, h), scale = s, compact = BumperHudLayout.compact(size) }
 end
 
 -- The set-down toast: centred in the same slot (clear of the doors the same way); Exit is gone then, so on a phone held upright it takes the slot's first place.

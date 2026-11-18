@@ -38,6 +38,7 @@ Lessons applied: 2026-11-01 "The arcade machines and assets still look like basi
 | P2 built (server service, DevCommand audit, L2 scenario; commits 73ca317, 10ef06a) | [x] 2026-11-16 |
 | P3 built (the rink in the world: `BumperRinkDress`, `Venue.addBumperRink`, Sky door named and open, rehearsal, contract and budget rows; code commit b08bfb0; saved place version 656, not published; backup `backups/venue-2026-11-18-132239.json`; `docs/reviews/bumper-cars-p3-build.md`) | [x] 2026-11-18 (bumper-p3-world) |
 | P4 built (client drive `BumperDrive`, `BumperHudLayout`, ride HUD, hint, toast, key caps and drawn icons; server fixes for P3 findings 4 and 7; code commits ca6ca02, c7544ab and 060fbfe; saved place version 661, not published; backup `backups/venue-2026-11-18-154140.json`; `docs/reviews/bumper-cars-p4-build.md`; BumperBump is a stand-in sound, the PO picks the ID) | [x] 2026-11-18 (bumper-p4-drive) |
+| P4 follow-up (Daniel's decisions in chat, 2026-11-18: "Centre the hints" and "Yes, hide them"): hint cards 80 high and centred within 1 px on every device and input (compact keyboard and gamepad cards on a phone held sideways); the idle toast stays 8 px right of the Goals column on a phone held sideways (it cannot centre: 300 wide); the Earned-today bar and the Aura chip stay hidden while riding and return on exit; brief and mockup numbers updated | [x] 2026-11-18 (bumper-p4-drive) |
 | P5 (playtester on 4 devices) | [ ] |
 | Code review (docs/reviews/bumper-cars-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
