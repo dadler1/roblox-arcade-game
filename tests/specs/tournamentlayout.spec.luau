@@ -78,11 +78,13 @@ return function(t)
 		end
 	end
 
-	-- A narrow screen (a phone held upright) has no free top strip: the banner sits under the doors' row, right of the menu column.
+	-- A narrow screen (a phone held upright) has no free top strip: the banner sits under the doors' row, centred between equal margins
+	-- (the old left menu column is gone, R-0049 finding 3).
 	do
 		local r = TournamentLayout.compute({ w = 401, h = 720 }, 70, "card", true, true)
-		t.check("narrow: the banner clears the menu column", r.banner.x >= TournamentLayout.MenuColumn)
+		t.equal("narrow: it starts 8 px from the left edge", r.banner.x, TournamentLayout.Margin)
 		t.equal("narrow: it ends 8 px from the right edge", r.banner.x + r.banner.w, 401 - TournamentLayout.Margin)
+		t.equal("narrow: it is centred on the screen", r.banner.x + r.banner.w / 2, 401 / 2)
 		t.equal("narrow: it sits right under the doors", r.banner.y, 70)
 	end
 	-- A wide screen centres it and caps its width.

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local DoorLayout = require(game.ReplicatedStorage.Shared.DoorLayout)
+local TournamentLayout = require(game.ReplicatedStorage.Shared.TournamentLayout)
 local Door = require(script.Parent.Door)
 local UI = require(script.Parent.UI)
 
@@ -21,6 +22,7 @@ local present: { [string]: boolean } = {} -- doors that exist for this player ri
 local groupVisible = true
 local lastHop: { [string]: number } = {}
 local listeners: { () -> () } = {}
+local bannerSpan: { x: number, w: number }? = nil -- the tournament banner on screen ({ x, w }): the hint line and toasts share its axis
 local topExtra = 0 -- px a banner at the top reserves, so toasts and hints drop under it (Doors.setTopExtra)
 
 local function size(): Vector2
@@ -99,6 +101,73 @@ function Doors.belowDoors(): number
 		return 70
 	end
 	return math.max(DoorLayout.below(size(), present), 70)
+end
+
+-- Calls every listener again (the banner appeared, moved or went: the hint line and toasts follow it).
+function Doors.changed()
+	for _, fn in listeners do
+		task.defer(fn)
+	end
+end
+
+-- The tournament banner on screen as { x, w } in the Hud's pixels, or nil when none shows (R-0049 finding 4: the hint line and the toasts
+-- take its centre and width, TournamentLayout.shared).
+function Doors.setBanner(span: { x: number, w: number }?)
+	local same = (span == nil and bannerSpan == nil) or (span ~= nil and bannerSpan ~= nil and span.x == bannerSpan.x and span.w == bannerSpan.w)
+	if not same then
+		bannerSpan = span
+		Doors.changed()
+	end
+end
+
+local function hudSize(): Vector2
+	if hud then
+		return hud.AbsoluteSize
+	end
+	local camera = workspace.CurrentCamera
+	return if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+end
+
+-- Where a toast goes (R-0049 finding 2): { top, cx, w } for a toast at most `maxW` wide (and 0.8 of the screen) and `h` tall: under the
+-- doors and the banner, centred on the screen, or in the band right of the bottom-left column when it would touch it.
+function Doors.toastRect(maxW: number, h: number): { top: number, cx: number, w: number }
+	local top = Doors.below()
+	local s = hudSize()
+	local span = DoorLayout.noticeSpan(s, present, touch(), top, h, math.min(maxW, s.X * 0.8))
+	return { top = top, cx = span.cx, w = span.w }
+end
+
+-- Puts a toast card where Doors.toastRect says. The card keeps its size limits as attributes, so a later call (a door appeared, the banner
+-- came) can move it without them; `positionOnly` leaves the size alone (a card that sizes itself).
+function Doors.placeToast(frame: GuiObject, maxW: number?, h: number?, positionOnly: boolean?)
+	if maxW then
+		frame:SetAttribute("NoticeMaxW", maxW)
+	end
+	if h then
+		frame:SetAttribute("NoticeH", h)
+	end
+	local height: number = (frame:GetAttribute("NoticeH") :: number?) or frame.AbsoluteSize.Y
+	local r = Doors.toastRect((frame:GetAttribute("NoticeMaxW") :: number?) or 440, height)
+	frame.AnchorPoint = Vector2.new(0.5, 0)
+	frame.Position = UDim2.new(0, r.cx, 0, r.top)
+	if not positionOnly then
+		frame.Size = UDim2.fromOffset(r.w, height)
+	end
+end
+
+-- Where the first-steps hint line goes: { top, cx, w, h, fits }. While the banner shows it takes the banner's axis and width, else it is
+-- centred at `maxW`; its height is cut to the room above the bottom-left column, and `fits` is false when that is under
+-- Config.Doors.NoticeMinHeight (the line waits rather than cover a door).
+function Doors.hintRect(maxW: number, h: number): { top: number, cx: number, w: number, h: number, fits: boolean }
+	local top = Doors.below()
+	local s = hudSize()
+	local shared = TournamentLayout.shared(s.X, bannerSpan, maxW)
+	if not bannerSpan then
+		shared.w = DoorLayout.noticeWidth(s, top, shared.cx, shared.w) -- clear of the ticket pill, the + and the earned-today bar
+	end
+	local room = DoorLayout.roomAbove(s, present, touch(), shared.cx - shared.w / 2, shared.w, top)
+	local height = math.min(h, room)
+	return { top = top, cx = shared.cx, w = shared.w, h = height, fits = height >= Config.Doors.NoticeMinHeight }
 end
 
 -- A banner at the top reserves its height so toasts and hints drop under it.

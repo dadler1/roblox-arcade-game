@@ -48,6 +48,8 @@ local SLIDE_SECONDS = 0.15
 -- The banner's top edge: on a wide or landscape screen it docks at the top edge between the readout and the doors' row (60 to 80 px,
 -- not over the avatar), else it sits right under the doors row (TournamentLayout.top). Toasts and the first-steps hint drop below the
 -- banner while it shows (Doors.setTopExtra), so nothing stacks on it.
+local bannerSpan = { x = 0, w = 0 } -- the banner's { x, w } on screen
+local bannerDocked = false -- the banner on screen sits in the top strip (its text splits in two lines)
 local bannerReserve = 0 -- px the banner on screen keeps for the toasts and hints under it (TournamentLayout.reserve)
 
 local function bannerTop(): number
@@ -77,6 +79,7 @@ local function clearBanner()
 	end
 	table.clear(chipLinks)
 	Doors.setTopExtra(0)
+	Doors.setBanner(nil)
 end
 
 local function send(join: boolean)
@@ -94,16 +97,13 @@ local function rewardText(reward: any): string?
 end
 
 -- The one-line text for the banner.
-local function lineFor(msg: any, card: boolean?): string
+local function lineFor(msg: any, card: boolean?, split: boolean?): string
 	if msg.phase == "signup" then
 		local left = clock(endAt - os.clock())
 		if card then
 			return ("%s · %d/%d in"):format(left, msg.count, msg.spots)
 		end
-		if msg.joined then
-			return ("In! %s · %d/%d"):format(left, msg.count, msg.spots)
-		end
-		return ("Tournament %s · %d/%d"):format(left, msg.count, msg.spots)
+		return TournamentLayout.pillLine(msg.joined == true, left, msg.count, msg.spots, split == true)
 	end
 	local text = msg.status or "The Aura Tournament is on!"
 	local reward = rewardText(msg.reward)
@@ -151,6 +151,7 @@ local function dismiss()
 	banner = nil
 	timerLabel = nil
 	Doors.setTopExtra(0)
+	Doors.setBanner(nil)
 	if UI.reducedMotion() then
 		leaving:Destroy()
 		return
@@ -211,6 +212,11 @@ local function stepAside()
 		local show = player.PlayerGui:FindFirstChild("MogCard", true) == nil
 		banner.Visible = show
 		Doors.setTopExtra(if show and not chipMode then bannerReserve else 0) -- hidden, or the chip, it keeps no space
+		if not show or chipMode then
+			Doors.setBanner(nil)
+		else
+			Doors.setBanner(bannerSpan)
+		end
 	end
 end
 
@@ -222,14 +228,10 @@ end
 -- The frame: the layout's banner rect (docked at the top edge, or a strip under the doors), with the X in its corner.
 local function frame(rects: any): Frame
 	local r = rects.banner
-	local narrow = not rects.docked and viewport().w < TournamentLayout.NarrowWidth
 	local f = UI.make("Frame", {
 		Name = "TournamentBanner",
-		AnchorPoint = if rects.docked then Vector2.zero elseif narrow then Vector2.new(1, 0) else Vector2.new(0.5, 0),
-		Position = if rects.docked
-			then UDim2.fromOffset(r.x, r.y)
-			elseif narrow then UDim2.new(1, -TournamentLayout.Margin, 0, r.y)
-			else UDim2.new(0.5, 0, 0, r.y),
+		AnchorPoint = if rects.docked then Vector2.zero else Vector2.new(0.5, 0),
+		Position = if rects.docked then UDim2.fromOffset(r.x, r.y) else UDim2.new(0.5, 0, 0, r.y),
 		Size = UDim2.fromOffset(r.w, r.h),
 		BackgroundColor3 = UI.Colors.Panel,
 		Active = true, -- takes the swipe, and a tap on it does not fall through to the world
@@ -245,6 +247,9 @@ local function frame(rects: any): Frame
 	end
 	bannerReserve = TournamentLayout.reserve(rects, Doors.belowDoors())
 	Doors.setTopExtra(bannerReserve) -- toasts and hints below the banner drop under it
+	bannerSpan = { x = r.x, w = r.w }
+	Doors.setBanner(bannerSpan) -- ...and take its axis and width
+	bannerDocked = rects.docked
 	return f
 end
 
@@ -372,7 +377,7 @@ local function render()
 	local pill = frame(rects)
 	local line = UI.label({
 		Name = "Line",
-		Text = lineFor(msg),
+		Text = lineFor(msg, false, rects.docked),
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		MaxTextSize = 18,
@@ -454,10 +459,10 @@ function Tournament.start()
 		-- a toast that was already up when the banner arrived (or went) moves to the slot below it
 		local toasts = player.PlayerGui:FindFirstChild("Toasts")
 		if toasts then
-			for _, name in { "Toast", "QuestToast" } do
+			for _, name in { "Toast", "QuestToast", "AuraToast" } do
 				local toast: any = toasts:FindFirstChild(name)
 				if toast then
-					toast.Position = UDim2.new(toast.Position.X.Scale, toast.Position.X.Offset, 0, Doors.below())
+					Doors.placeToast(toast, nil, nil, name == "AuraToast") -- the same spot rule as when it was made
 				end
 			end
 		end
@@ -502,7 +507,7 @@ function Tournament.start()
 						render()
 					end
 				elseif timerLabel and timerLabel.Parent then
-					timerLabel.Text = if chipMode then chipLine(state) else lineFor(state, expanded and not state.joined)
+					timerLabel.Text = if chipMode then chipLine(state) else lineFor(state, expanded and not state.joined, bannerDocked)
 				end
 			end
 		end

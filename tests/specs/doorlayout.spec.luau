@@ -231,7 +231,8 @@ return function(t)
 			t.equal(label .. ": readout wide", readout.stubSize.X, if dev[3] == "tablet" then hudT.w else hud.w)
 			t.equal(label .. ": + level with the readout, PlusGap right of it", readout.plusPos.X, readout.pos.X + readout.stubSize.X + Config.Doors.PlusGap)
 			t.equal(label .. ": + as tall as the readout", readout.plusSize.Y, readout.stubSize.Y)
-			t.equal(label .. ": earned-today bar the readout's size", readout.poolSize, readout.stubSize)
+			t.equal(label .. ": earned-today bar as wide as the pill and the +", readout.poolSize.X, readout.plusPos.X + readout.plusSize.X - readout.pos.X)
+			t.equal(label .. ": earned-today bar the readout's height", readout.poolSize.Y, readout.stubSize.Y)
 			t.equal(
 				label .. ": earned-today bar level with the readout, PoolBar.gap under it",
 				readout.poolPos,

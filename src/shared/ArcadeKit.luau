@@ -60,6 +60,16 @@ function ArcadeKit.stubGeometry(s: any, style: string, tearOff: boolean?)
 	return { pad = pad, numberX = numberX, perfX = perfX, box = perfX - numberX - 4 }
 end
 
+-- Where a chip stub's coin and number sit when they are centred as one group in the capsule (R-0049 phase 2, finding 1): the group
+-- is the coin disc, the gap and the number `textW` wide; its centre is the capsule's centre, and it never starts left of the pad.
+-- `g` is stubGeometry(s, "chip"). Returns { discX, numberX, groupW }.
+function ArcadeKit.stubGroup(s: any, g: any, textW: number): { discX: number, numberX: number, groupW: number }
+	local gap = g.numberX - g.pad - g.disc
+	local groupW = g.disc + gap + textW
+	local discX = math.max(g.pad, (s.w - groupW) / 2)
+	return { discX = discX, numberX = discX + g.disc + gap, groupW = groupW }
+end
+
 -- A number short enough for a small box: whole with commas below `wholeBelow` (default 100,000), then "123K" and "1.2M"
 -- (never rounds up a digit into the next unit: 999,999 stays "999K"). Under 100,000 it keeps a decimal (12,450 is "12.4K") unless
 -- `noDecimal` (a box too small for it).

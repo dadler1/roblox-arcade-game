@@ -373,9 +373,10 @@ return function(UI)
 			UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep), Parent = frame })
 		end
 		local icon
+		local disc
 		if chip then
 			-- the coin: a gold disc with the ticket glyph in it
-			local disc = UI.make("Frame", {
+			disc = UI.make("Frame", {
 				Name = "Disc",
 				Position = UDim2.fromOffset(pad, pad),
 				Size = UDim2.fromOffset(g.disc, g.disc),
@@ -441,6 +442,7 @@ return function(UI)
 		local scale = UI.make("UIScale", { Parent = frame })
 		local api = { frame = frame, value = 0 }
 		local boxWidth = g.box
+		local placeGroup: (() -> ())? = nil
 		function api.set(n: number)
 			api.value = n
 			-- The value keeps 2 px clear of the edge or perforation: the full number at the biggest size that fits the box, then
@@ -460,6 +462,31 @@ return function(UI)
 			end
 			label.Text = text
 			label.TextSize = size
+			if placeGroup then
+				placeGroup()
+			end
+		end
+		if chip and opts.centerGroup then
+			-- the coin and the number are one group centred in the capsule: it moves as the number grows, and again when the real text
+			-- width is known (the font may load after the first value is set, when only an estimate is available)
+			local lastW = -1
+			local function refit()
+				local textW = label.TextBounds.X
+				if textW <= 0 then
+					textW = ArcadeKit.textWidth(label.Text, label.TextSize)
+				end
+				if math.abs(textW - lastW) < 0.01 then
+					return
+				end
+				lastW = textW
+				local group = ArcadeKit.stubGroup(s, g, textW)
+				disc.Position = UDim2.fromOffset(group.discX, pad)
+				label.Position = UDim2.fromOffset(group.numberX, 0)
+				label.Size = UDim2.fromOffset(textW + 2, s.h)
+			end
+			placeGroup = refit
+			label:GetPropertyChangedSignal("TextBounds"):Connect(refit)
+			refit()
 		end
 		-- A quick swell when tickets land (nothing with reduced motion).
 		function api.pop()

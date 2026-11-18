@@ -6,7 +6,8 @@
 -- Where it goes (T5, UI-08): on a wide or landscape screen it DOCKS at the top edge, in the free strip between the HUD's two top
 -- clusters (the ticket readout and "+" at the left, the doors' row at the right), at the doors' own top (12 px); it never lies over
 -- the avatar, the aura tag or the Goals door. On a phone held upright that strip has no room (the doors wrap to two rows), so it sits
--- directly under the doors' row, right of the menu column, as before.
+-- directly under the doors' row, centred on the screen between equal margins (the old left menu column is gone, R-0049 finding 3).
+-- The hint line and the toasts share the banner's axis and width while it shows (TournamentLayout.shared).
 -- "card" is the first look of a new sign-up (heading, a line, the no-aura-taken note when the take is on); "pill" is the
 -- slim form (one line, plus Join or Leave when they apply). Both end in the X (CloseLayout). Pure numbers, no padding on
 -- the frame (UIPadding would move the X off the banner's own corner).
@@ -18,8 +19,6 @@ local HudLayout = require(script.Parent.HudLayout)
 
 local TournamentLayout = {}
 
-TournamentLayout.NarrowWidth = 600 -- px: a narrower screen (a phone held upright) keeps the banner right of the menu column
-TournamentLayout.MenuColumn = 94 -- px: the width that column takes at the left on a narrow screen
 TournamentLayout.MaxWidth = 420
 TournamentLayout.Margin = 8 -- px: from the screen's edge, and between the banner and what it sits beside or under
 TournamentLayout.Pad = 6 -- px: above and below the text inside the card (the card is 58 px of content, held to MinHeight)
@@ -78,14 +77,11 @@ function TournamentLayout.compute(view: { w: number, h: number }, top: number, k
 	local tap = Config.UIKit.MinTap
 	local m = TournamentLayout.Margin
 	local strip = TournamentLayout.strip(view)
-	local narrow = not strip and view.w < TournamentLayout.NarrowWidth
 	local w
 	if strip then
 		w = math.min(strip.w, view.w * 0.94, TournamentLayout.MaxWidth)
-	elseif narrow then
-		w = view.w - TournamentLayout.MenuColumn - m
 	else
-		w = math.min(view.w * 0.94, TournamentLayout.MaxWidth)
+		w = math.min(view.w - 2 * m, TournamentLayout.MaxWidth) -- equal margins each side on a narrow screen
 	end
 	local card = kind == "card"
 	local height
@@ -100,8 +96,6 @@ function TournamentLayout.compute(view: { w: number, h: number }, top: number, k
 	if strip then
 		-- centred on the screen where the strip allows it (it is the screen's own centre), else as near the centre as the strip lets it
 		x = math.min(math.max((view.w - w) / 2, strip.x), strip.x + strip.w - w)
-	elseif narrow then
-		x = view.w - m - w
 	else
 		x = (view.w - w) / 2
 	end
@@ -128,6 +122,23 @@ function TournamentLayout.compute(view: { w: number, h: number }, top: number, k
 		out.line = { x = left, y = m / 2, w = textW, h = height - m }
 	end
 	return out
+end
+
+-- The axis and width the hint line and the toasts share with the banner (R-0049 phase 2, finding 4): while a banner shows they take its
+-- centre and its width; without one the line is centred on the screen at `maxW` (never more than 0.8 of the screen). `banner` is the
+-- banner's screen-space { x, w }, or nil. Returns { cx, w }.
+function TournamentLayout.shared(viewW: number, banner: { x: number, w: number }?, maxW: number): { cx: number, w: number }
+	if banner then
+		return { cx = banner.x + banner.w / 2, w = banner.w }
+	end
+	return { cx = viewW / 2, w = math.min(viewW * 0.8, maxW) }
+end
+
+-- The sign-up line on the slim banner. `split` (the docked strip, where the text has about 130 px) breaks it after the word, so the time and
+-- the count stay together on the second line ("1:37 · 0/4" is never torn apart by the wrap, R-0049 finding 9).
+function TournamentLayout.pillLine(joined: boolean, clock: string, count: number, spots: number, split: boolean): string
+	local head = if joined then "In!" else "Tournament"
+	return ("%s%s%s \u{B7} %d/%d"):format(head, if split then "\n" else " ", clock, count, spots)
 end
 
 return TournamentLayout

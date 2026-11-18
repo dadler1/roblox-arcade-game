@@ -109,3 +109,18 @@ Findings 1, 4, 5, 6 and 11 are design choices; 2, 3, 7, 8, 9 are clear-cut fixes
 
 ## Phase 1 status
 Done: captures at three sizes, measured rows, 11 findings. Stopped. Phase 2 starts after Daniel has seen this file.
+
+## Phase 2 status (session `hud-centring-p2`, 2026-11-18; detail in `docs/reviews/hud-centring-audit-build.md`)
+| # | Status |
+|---|---|
+| 1 | Fixed: coin and number centred as one group (phase 2 commit) |
+| 2 | Fixed: hint cut to the room above Goals, toasts in the band right of the column, both clear of the pill and bar (phase 2 commit) |
+| 3 | Fixed: banner centred, menu column dropped (phase 2 commit) |
+| 4 | Fixed: hint and toasts share the banner's axis and width (phase 2 commit) |
+| 5 | Fixed: bar as wide as the pill-and-"+" cluster (phase 2 commit) |
+| 6 | Intended, left as designed (Daniel, 2026-11-18); asserted as intended in `hudcentring.spec` |
+| 7 | Fixed (R-0050): the quest cards' text drew under their own panel (Global ZIndex order); Toasts gui is Sibling now |
+| 8 | Fixed (R-0050): one toast at a time, the newest takes the spot from every kind |
+| 9 | Fixed: "1:43 · 0/4" stays on one line |
+| 10 | Out of scope (windows pass); its own Backlog card |
+| 11 | Intended, left as designed (Daniel); `Config.Doors.PlusGap` asserted |

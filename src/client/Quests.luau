@@ -249,21 +249,28 @@ local function enqueue(build: () -> number, soft: boolean?)
 	pump()
 end
 
-local function card(height: number, width: number?, accent: boolean?): Frame
-	local old = toastGui:FindFirstChild("QuestToast")
-	if old then
-		old:Destroy()
+-- One toast at a time at one spot (R-0050): a card takes the spot from whatever toast is on it, whichever kit drew it (a notice, an
+-- aura ribbon or an older card), and the other kits take it from a card through Quests.dropToast.
+local TOAST_NAMES = { "Toast", "QuestToast", "AuraToast" }
+local function clearSpot()
+	for _, name in TOAST_NAMES do
+		local old = toastGui:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
 	end
+end
+
+local function card(height: number, width: number?, accent: boolean?): Frame
+	clearSpot()
 	local frame = UI.make("Frame", {
 		Name = "QuestToast",
 		ZIndex = 5,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, Doors.below()), -- under the doors
-		Size = UDim2.new(0.8, 0, 0, height),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = toastGui,
 	}, { UI.corner(12), UI.stroke(if accent then UI.Colors.Accent else UI.Colors.PanelLight, 2), UI.padding(8) })
-	UI.make("UISizeConstraint", { MaxSize = Vector2.new(width or 440, height), Parent = frame })
+	Doors.placeToast(frame, width or 440, height) -- under the doors and the banner, clear of the bottom-left column
 	if not UI.reducedMotion() then
 		local slide = UI.make("UIScale", { Scale = 0.94, Parent = frame })
 		tween(slide, 0.15, { Scale = 1 })
@@ -1235,7 +1242,8 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	local playerGui = player:WaitForChild("PlayerGui")
 	panelGui = UI.make("ScreenGui", { Name = "Quests", ResetOnSpawn = false, DisplayOrder = 5, Parent = playerGui })
 	-- Quest cards live in the shared toast gui (above its notices) so the first-steps line waits for them too.
-	toastGui = toastParent or UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, Parent = playerGui })
+	toastGui = toastParent
+		or UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
 
 	-- The Goals door (docs/ui/hud-doors.md): a clipboard sticker with a word, a tick for each goal done
 	-- today and a "!" badge for a new day's goals. It waits for the board to unlock.
@@ -1268,6 +1276,16 @@ end
 
 -- True while a quest or gift card is up or waiting in the queue. FirstHint waits on this, so its line
 -- doesn't flash in the 0.05 s gap between two queued cards.
+-- Takes the toast spot from the card on it, at once (an aura ribbon or a notice is newer and wins): the card is gone this frame, not
+-- fading under the newer one.
+function Quests.dropToast()
+	local frame = currentToast
+	currentToast = nil
+	if frame then
+		frame:Destroy()
+	end
+end
+
 function Quests.pending(): boolean
 	return playing or #queue > 0 or currentToast ~= nil
 end

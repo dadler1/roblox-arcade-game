@@ -159,10 +159,11 @@ local function toast(text: string, icon: string, color: Color3, sfx: string?, sh
 		deps.dismissToast() -- the generic toast shares this spot
 	end
 	toastUntil = os.clock() + K.Seconds
+	local spot = if deps.toastRect then deps.toastRect(K.MaxWidth, K.Height) else nil -- clear of the bottom-left column
 	local frame = make("Frame", {
 		Name = "AuraToast",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, deps.toastTop()),
+		Position = if spot then UDim2.new(0, spot.cx, 0, spot.top) else UDim2.new(0.5, 0, 0, deps.toastTop()),
 		Size = UDim2.fromOffset(0, K.Height),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = UI.Colors.Panel,

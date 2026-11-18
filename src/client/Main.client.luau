@@ -98,7 +98,7 @@ local function buildReadout(r: any)
 		end
 	end
 	readoutKind = r.stub
-	ticketStub = UI.ticketStub(hud, { name = "TicketButton", size = r.stub, value = value, position = UDim2.fromOffset(r.pos.X, r.pos.Y) })
+	ticketStub = UI.ticketStub(hud, { name = "TicketButton", size = r.stub, value = value, centerGroup = true, position = UDim2.fromOffset(r.pos.X, r.pos.Y) })
 	ticketButton = ticketStub.frame
 	ticketButton.Active = false
 	ticketButton.Visible = counterShown
@@ -310,7 +310,11 @@ end)
 
 -- Toasts ------------------------------------------------------------------------
 
-local toastGui: ScreenGui = UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, Parent = playerGui })
+-- Sibling draw order (R-0050): a card's text and icons are children of its panel and must draw over it. The default Global order draws a
+-- child with a lower ZIndex than its parent UNDER the parent, so the quest cards (panel ZIndex 5, labels 1) showed as an empty dark
+-- shell for the whole time they were up.
+local toastGui: ScreenGui =
+	UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
 local toastToken = 0
 local function toast(text: string, seconds: number?)
 	toastToken += 1
@@ -323,11 +327,10 @@ local function toast(text: string, seconds: number?)
 	if auraToast then
 		auraToast:Destroy()
 	end
+	Quests.dropToast() -- ...and so does a quest or gift card
 	local t = UI.label({
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, Doors.below()), -- under the doors
-		Size = UDim2.new(0.8, 0, 0, if #text > 60 then 56 else 40),
 		BackgroundTransparency = 0.1,
 		BackgroundColor3 = UI.Colors.Panel,
 		Text = text,
@@ -336,7 +339,7 @@ local function toast(text: string, seconds: number?)
 		MaxTextSize = 20,
 		Parent = toastGui,
 	})
-	UI.make("UISizeConstraint", { MaxSize = Vector2.new(520, 56), Parent = t })
+	Doors.placeToast(t, 520, if #text > 60 then 56 else 40) -- under the doors and the banner, clear of the bottom-left column
 	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = t })
 	UI.corner(10).Parent = t
 	task.delay(seconds or 3, function()
@@ -373,11 +376,13 @@ AuraTags.start()
 AuraChip.start(hud, {
 	toastGui = toastGui,
 	toastTop = Doors.below,
+	toastRect = Doors.toastRect,
 	dismissToast = function()
 		local generic = toastGui:FindFirstChild("Toast")
 		if generic then
 			generic:Destroy()
 		end
+		Quests.dropToast() -- one toast at a time: the ribbon takes the spot from a quest or gift card too
 	end,
 })
 Perks.start(toastWhenFree)

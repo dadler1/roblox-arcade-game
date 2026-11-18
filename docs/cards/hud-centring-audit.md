@@ -28,7 +28,7 @@ Rubric lines: `ui-reviewer` R4 (icon, number and label within 1 px of the centre
 | Designed (this pack) | [x] 2026-11-18 |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-18 in chat: run after hud-corner-marks; two phases, stop after the audit so Daniel sees the findings count; Studio via MCP and scripts only, no input; margins equal within each row with the thumb-zone inset documented; always-on HUD first, windows and games in later passes; clear design-choice findings fixed, the rest asked in chat |
 | Phase 1 audit done (`docs/reviews/hud-centring-audit-findings.md`) | [x] 2026-11-18, session `hud-centring`: 11 findings (3 Major, 8 Minor); phase 2 waits for Daniel |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-11-18 phase 2, session `hud-centring-p2` (commit hash in the build note and the hand-off); `docs/reviews/hud-centring-audit-build.md`; NOT verified |
 | Code review (docs/reviews/hud-centring-audit-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (contact sheet, three sizes, R4 and R12) | [ ] |

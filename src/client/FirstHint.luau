@@ -44,7 +44,8 @@ local shownStage: string? = nil
 
 local gui: ScreenGui
 local textLabel: TextLabel
-local widthLimit: UISizeConstraint
+local line: Frame -- the panel
+local maxWidth = Config.FirstSteps.MaxWidth -- px: its width when no banner shows (while one does, it takes the banner's)
 local beam: Beam? = nil
 local pointerEnd: Attachment? = nil -- sits on the target part
 local arrow: BillboardGui? = nil
@@ -105,22 +106,29 @@ local function wanted(): boolean
 	return not Quests.pending()
 end
 
+-- Puts the line under the doors and the banner: on the banner's axis and width while it shows, else centred; cut to the room above the
+-- bottom-left column, and hidden when that is too little (R-0049 findings 2 and 4). The beam and arrow are not the line's.
+local function placeLine()
+	if not (line and line.Parent) then
+		return
+	end
+	local r = Doors.hintRect(maxWidth, 52)
+	line.AnchorPoint = Vector2.new(0.5, 0)
+	line.Position = UDim2.new(0, r.cx, 0, r.top)
+	line.Size = UDim2.fromOffset(r.w, r.h)
+	line.Visible = r.fits
+end
+
 local function buildLine()
 	gui = UI.make("ScreenGui", { Name = "FirstHint", ResetOnSpawn = false, DisplayOrder = 6, Enabled = false, Parent = playerGui })
 	local frame = UI.make("Frame", {
 		Name = "Line",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, Doors.below()), -- under the doors
-		Size = UDim2.new(0.8, 0, 0, 52),
 		BackgroundColor3 = UI.Colors.Panel,
 		Parent = gui,
 	}, { UI.corner(12), UI.stroke(UI.Colors.Frame, 2) })
-	widthLimit = UI.make("UISizeConstraint", { MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52), Parent = frame })
-	Doors.onChanged(function() -- stay under the doors when one appears or the screen turns
-		if frame.Parent then
-			frame.Position = UDim2.new(0.5, 0, 0, Doors.below())
-		end
-	end)
+	line = frame
+	placeLine()
+	Doors.onChanged(placeLine) -- stay under the doors and the banner when one appears or the screen turns
 	textLabel = UI.label({
 		Name = "Text",
 		Position = UDim2.fromOffset(12, 0),
@@ -227,7 +235,8 @@ local function cabinetTarget(from): BasePart?
 	local target = FirstSteps.pickTarget(candidates, from)
 	local pitch = FirstSteps.showPitch("cabinet", pitchShown)
 	textLabel.Text = if pitch then FirstSteps.pitchLine() else FirstSteps.line(target)
-	widthLimit.MaxSize = Vector2.new(if pitch then Config.FirstSteps.PitchMaxWidth else Config.FirstSteps.MaxWidth, 52)
+	maxWidth = if pitch then Config.FirstSteps.PitchMaxWidth else Config.FirstSteps.MaxWidth
+	placeLine()
 	return if target then seats[target.name] else nil
 end
 
@@ -269,7 +278,8 @@ local function regularTarget(from): BasePart?
 	end
 	local pick = FirstSteps.pickRegular(candidates, from)
 	textLabel.Text = FirstSteps.arenaLine(pick)
-	widthLimit.MaxSize = Vector2.new(Config.FirstSteps.MaxWidth, 52)
+	maxWidth = Config.FirstSteps.MaxWidth
+	placeLine()
 	return if pick then roots[pick.key] else nil
 end
 

@@ -46,7 +46,11 @@ return function(t)
 		local label, size = dev[1], dev[2]
 		local readout = DoorLayout.readout(size)
 		local bar = Layout.bar(size)
-		t.equal(label .. ": the bar is the readout's width and height", bar.size, readout.stubSize)
+		t.equal(
+			label .. ": the bar is as wide as the pill and the +, and as tall as the readout",
+			bar.size,
+			V2.new(readout.right - readout.pos.X, readout.stubSize.Y)
+		)
 		t.equal(label .. ": left edges equal", bar.pos.X, readout.pos.X)
 		t.equal(label .. ": top is the readout's bottom plus 8", bar.pos.Y, readout.pos.Y + readout.stubSize.Y + Config.UIKit.PoolBar.gap)
 		t.check(label .. ": clear of the plus box", bar.pos.Y >= readout.bottom + 8 and bar.pos.X + bar.size.X <= readout.right)

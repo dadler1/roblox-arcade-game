@@ -36,12 +36,14 @@ function DoorLayout.readout(size: Vector2): any
 	local pos = Config.Doors.TicketPosition
 	local plusSize = if tablet then Config.Doors.TabletPlusSize else Config.Doors.PlusSize
 	local plusPos = Vector2.new(pos.X + stub.w + Config.Doors.PlusGap, pos.Y)
-	-- The earned-today bar (R-0048 P4): the readout's size, PoolBar.gap under it; the aura +N slot sits ChipGap under the bar.
+	-- The earned-today bar (R-0048 P4, R-0049 phase 2): as wide as the whole pill-and-"+" cluster, stub height, PoolBar.gap under it; the
+	-- aura +N slot sits ChipGap under the bar.
 	local poolPos = Vector2.new(pos.X, pos.Y + stub.h + Config.UIKit.PoolBar.gap)
 	local poolBottom = poolPos.Y + stub.h
+	local clusterW = plusPos.X + plusSize.X - pos.X
 	return {
 		poolPos = poolPos,
-		poolSize = Vector2.new(stub.w, stub.h),
+		poolSize = Vector2.new(clusterW, stub.h),
 		poolBottom = poolBottom,
 		stub = stubName,
 		stubSize = Vector2.new(stub.w, stub.h),
@@ -142,8 +144,77 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 end
 
 -- The top edge, in pixels, for a toast, a hint line or a banner that must clear the doors.
+-- On a phone held upright the ticket pill, the "+" and the earned-today bar fill the width beside the doors, so a notice cannot sit beside
+-- them: it starts under the bar too (R-0049 phase 2).
 function DoorLayout.below(size: Vector2, present: { [string]: boolean }): number
-	return DoorLayout.slots(size, present).bottom
+	local bottom = DoorLayout.slots(size, present).bottom
+	if HudLayout.mode(size) == "narrow" then
+		return math.max(bottom, DoorLayout.readout(size).poolBottom + Config.Doors.NoticeGap)
+	end
+	return bottom
+end
+
+-- The bottom-left column (Gift with Goals above it) as { x0, x1, top, bottom } in the Hud's pixels, or nil when neither door shows.
+function DoorLayout.leftColumn(size: Vector2, present: { [string]: boolean }, touch: boolean?): { x0: number, x1: number, top: number, bottom: number }?
+	local result = DoorLayout.slots(size, present, touch)
+	local column = nil
+	for _, id in Config.Doors.BottomLeft do
+		local slot = result.slots[id]
+		if slot then
+			if not column then
+				column = { x0 = slot.pos.X, x1 = slot.pos.X + slot.size.X, top = slot.pos.Y, bottom = slot.pos.Y + slot.size.Y }
+			else
+				column.x0 = math.min(column.x0, slot.pos.X)
+				column.x1 = math.max(column.x1, slot.pos.X + slot.size.X)
+				column.top = math.min(column.top, slot.pos.Y)
+				column.bottom = math.max(column.bottom, slot.pos.Y + slot.size.Y)
+			end
+		end
+	end
+	return column
+end
+
+-- The height a hint line or toast spanning x to x + w has below `top` before it would touch the bottom-left column (Config.Doors.NoticeGap
+-- clear of it); math.huge when it does not reach the column sideways (R-0049 phase 2, finding 2).
+function DoorLayout.roomAbove(size: Vector2, present: { [string]: boolean }, touch: boolean?, x: number, w: number, top: number): number
+	local column = DoorLayout.leftColumn(size, present, touch)
+	local gap = Config.Doors.NoticeGap
+	if not column or x >= column.x1 + gap or x + w <= column.x0 - gap then
+		return math.huge
+	end
+	return column.top - gap - top
+end
+
+-- The left edge a hint line or toast whose top edge is `top` must keep to so it clears the ticket pill, the "+" and the earned-today bar
+-- above it: the cluster's right edge plus NoticeGap while `top` is still above the bar's bottom, else 0 (the notice is below it).
+function DoorLayout.readoutLimit(size: Vector2, top: number): number
+	local readout = DoorLayout.readout(size)
+	if top < readout.poolBottom + Config.Doors.NoticeGap then
+		return readout.right + Config.Doors.NoticeGap
+	end
+	return 0
+end
+
+-- The width a notice centred on `cx` can have without crossing the readout cluster's limit (at most `w`).
+function DoorLayout.noticeWidth(size: Vector2, top: number, cx: number, w: number): number
+	local half = math.min(cx - DoorLayout.readoutLimit(size, top), size.X - Config.Doors.Margin - cx)
+	return math.max(0, math.min(w, 2 * half))
+end
+
+-- Where a toast `w` wide and `h` tall, whose top edge is `top`, goes sideways: centred on the screen (narrower if it would touch the
+-- readout cluster), unless that would put it over the bottom-left column, then centred in the band right of the column (still NoticeGap
+-- clear of it and of the readout) and no wider than the band. Returns { cx = the centre x, w = the width }.
+function DoorLayout.noticeSpan(size: Vector2, present: { [string]: boolean }, touch: boolean?, top: number, h: number, w: number): { cx: number, w: number }
+	w = math.min(w, size.X - 2 * Config.Doors.Margin)
+	local cx = size.X / 2
+	local centred = DoorLayout.noticeWidth(size, top, cx, w)
+	if DoorLayout.roomAbove(size, present, touch, cx - centred / 2, centred, top) >= h then
+		return { cx = cx, w = centred }
+	end
+	local column = DoorLayout.leftColumn(size, present, touch)
+	local left = math.max(column.x1 + Config.Doors.NoticeGap, DoorLayout.readoutLimit(size, top))
+	local right = size.X - Config.Doors.Margin
+	return { cx = (left + right) / 2, w = math.min(w, right - left) }
 end
 
 return DoorLayout
