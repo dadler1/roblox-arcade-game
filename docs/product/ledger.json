@@ -1565,7 +1565,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "On the spin menu, every prize tile shimmers or pulses so it looks worth winning, stronger and livelier for rarer tiers (Daniel chose 'all prizes, rarer ones stronger', 2026-11-18)",
@@ -1585,7 +1585,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Supersedes the rule 'a prize wheel never pulses' (docs/ui/hud-doors.md) for the prize tiles; Daniel already made an exception for the Spin button halo (R-0007). Related pack: docs/cards/wheel-engaging.md (A11 and the window work)."
+      "notes": "Supersedes the rule 'a prize wheel never pulses' (docs/ui/hud-doors.md) for the prize tiles; Daniel already made an exception for the Spin button halo (R-0007). Related pack: docs/cards/wheel-engaging.md (A11 and the window work). Built 2026-11-18: commits 67f5b69 and 0637fc5 (review fixes: chips on the phone-landscape list per Daniel, 64 handles accepted, minors); code review FIX FIRST then re-review READY (docs/reviews/wheel-prize-shimmer-code.md). Not verified: measure-ui, overlap audit, fps before and after, policy note U8, the 401x778 and 1375x1032 captures re-opened by a reviewer, and Daniel's own look at the motion in Studio Play."
     },
     {
       "id": "R-0052",
