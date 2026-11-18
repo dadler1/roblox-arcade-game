@@ -24,6 +24,13 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 
 ## Next
 
+**Hand-over 2026-11-18 (rotation; read this first).** One PO session only: two ran in parallel and collided; Daniel's rule is a single PO, fresh at about 150k tokens.
+- R-0026: the place is saved (version 625), NOT published. Daniel publishes and walks the annex (Backlog 282). Then bumper P3 to P5 (cards 203, 204), then W4 dead code (283), review Minors (284). Follow-ups 285 to 288.
+- R-0053 (gift roll more satisfying and flashy) and R-0025 (hidden 0/3 aura score) are `clarified`, not ticketed. Ask Daniel which screen R-0053 means: he told one PO session the daily gift claim, but corrected R-0052 to cosmetic prize. R-0025 may ride on the R-0043 battle screen.
+- Verify R-0051 and R-0049 (HUD pass) in one verifier run using the playtest rig (skill `playtest-rig`, R-0054).
+- Standing rules: no computer-use input unless the PO asks Daniel first (he games on the same machine); Studio runs at BelowNormal priority (reset if Studio restarts); Studio lock for every stretch; UI changes are looked at before they are presented (`docs/workflow.md`).
+- Not pushed: `git log origin/main..main` (13 commits at this note); push only on Daniel's word. Archive the old PO sessions only on his yes.
+
 1. **Pilot wave: arcade games refresh.** Intake done (R-0024, R-0028, R-0029 `clarified`, now `ticketed`). Six tickets, packs `docs/cards/arcade-*.md`: `arcade-kit` and `arcade-art2` (group A, parallel), then `arcade-hud-juice` (B), `arcade-live-finish` (C), `arcade-replay-2d` (D, Risk high), `arcade-replay-3d` (E, Risk high). K2's designer brief is `docs/ui/arcade-hud-juice.md`. Build HELD until Daniel says go; dispatch plan shown in chat. R-0027 (more games) comes through the kit.
 2. **Verifier wave for the debt of 2026-11-04:** R-0004, R-0006, R-0020 (UI gate never run), R-0015 (`door-clearance.luau` on the saved venue), R-0021, R-0022 (rehearsal). One verifier session, one Studio stretch per group.
 3. `arena-crowd-diversity` (R-0013) is approved and not started.
