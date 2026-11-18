@@ -25,7 +25,7 @@ First PO session (pilot) is running; no wave has been dispatched. Intake of the 
 ## Next
 
 **Hand-over 2026-11-18 (rotation; read this first).** One PO session only: two ran in parallel and collided; Daniel's rule is a single PO, fresh at about 150k tokens.
-- R-0026: the place is saved (version 625), NOT published. Daniel publishes and walks the annex (Backlog 282). Then bumper P3 to P5 (cards 203, 204), then W4 dead code (283), review Minors (284). Follow-ups 285 to 288.
+- R-0026: Daniel said in chat on 2026-11-18 (later, to the single PO) that he saved and PUBLISHED the place (version after 625 not read). Open: AC15 `compare-hashes.py` 0 differ (a verifier stretch, Studio) and his walk of the annex (Backlog 282; he has not said he walked it). Then bumper P3 to P5 (203, 204) and W4, which deletes the DJ and dancer code (283). Then bumper P3 to P5 (cards 203, 204), then W4 dead code (283), review Minors (284). Follow-ups 285 to 288.
 - R-0053 (gift roll more satisfying and flashy) and R-0025 (hidden 0/3 aura score) are `clarified`, not ticketed. Ask Daniel which screen R-0053 means: he told one PO session the daily gift claim, but corrected R-0052 to cosmetic prize. R-0025 may ride on the R-0043 battle screen.
 - Verify R-0051 and R-0049 (HUD pass) in one verifier run using the playtest rig (skill `playtest-rig`, R-0054).
 - Standing rules: no computer-use input unless the PO asks Daniel first (he games on the same machine); Studio runs at BelowNormal priority (reset if Studio restarts); Studio lock for every stretch; UI changes are looked at before they are presented (`docs/workflow.md`).
