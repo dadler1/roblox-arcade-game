@@ -43,6 +43,7 @@
 --   dev:Invoke("pool", 90)                -- sets today's shared arcade pool to 90 tickets earned (done: the Earned today card shows Mastery); ("pool", 0) empties it
 --   dev:Invoke("pool", 20, 0, "Snake")    -- ...with Snake's full-rate share used up (its next payout is half rate); ("pool", 90, -1) is a pool from yesterday (the next payout starts a new day)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
+--   dev:Invoke("botstate")                -- JSON: seat, InGame, health, walk speed, tickets and position (the playtest rig's detectors)
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
 
@@ -801,6 +802,31 @@ function commands.receipt(productKey: string, purchaseId: any, ...)
 		purchaseId = nil
 	end
 	return ShopService.testReceipt(player, productKey, purchaseId or ("test-" .. os.time()))
+end
+
+-- ("botstate"): one JSON line of what the playtest rig's detectors read (tests/adapters/rig_bot.luau, R-0054): seat, InGame, health,
+-- walk speed, tickets and position. Read-only; like every command it is refused outside Studio.
+function commands.botstate(...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local seat = humanoid and humanoid.SeatPart
+	local profile = DataService.get(player)
+	return HttpService:JSONEncode({
+		player = player.Name,
+		tickets = profile and profile.tickets,
+		inGame = player:GetAttribute("InGame") == true,
+		seated = seat ~= nil,
+		seat = if seat then seat:GetFullName() else nil,
+		health = humanoid and humanoid.Health,
+		walkSpeed = humanoid and humanoid.WalkSpeed,
+		platformStand = humanoid ~= nil and humanoid.PlatformStand,
+		pos = if root then { math.floor(root.Position.X + 0.5), math.floor(root.Position.Y + 0.5), math.floor(root.Position.Z + 0.5) } else nil,
+	})
 end
 
 -- Runs one command. Studio only: outside Studio every command is refused (and start() makes no hook), so a live server has no way in.
