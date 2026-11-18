@@ -1533,7 +1533,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Daniel named the general HUD as the first place (2026-11-18), more screens to follow. The workflow now says UI changes must be looked at before they are presented (commit 2fee4a9). Later passes cover each window family and game screen. Phase 1 audit done 2026-11-18 (174c0b2, 11 findings: 3 Major, 8 Minor). Daniel decided: centre coin and number; one shared axis for banner and hint; bar as wide as the cluster; leave findings 6 and 11 as designed. Phase 2 follows."
+      "notes": "Daniel named the general HUD as the first place (2026-11-18), more screens to follow. The workflow now says UI changes must be looked at before they are presented (commit 2fee4a9). Later passes cover each window family and game screen. Phase 1 audit done 2026-11-18 (174c0b2, 11 findings: 3 Major, 8 Minor). Daniel decided: centre coin and number; one shared axis for banner and hint; bar as wide as the cluster; leave findings 6 and 11 as designed. Phase 2 follows. Phase 2 built 2026-11-18 (49836e2, review READY): findings 1,2,3,4,5,7,8,9 fixed, 6 and 11 left as designed, 10 on Backlog. Status stays ticketed: this covers the always-on HUD only; the windows and game screens are later passes (Backlog cards)."
     },
     {
       "id": "R-0050",
@@ -1542,7 +1542,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-18 (PO session)",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "No empty panel (a visible frame with no text, image or button) ever shows in the HUD or the middle of the screen during Play",
@@ -1558,7 +1558,7 @@
       ],
       "supporting": [],
       "evidence": [],
-      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced. 2026-11-18 LEAD: the corner-marks builder's capture docs/ui/hud-corner-marks-built-phone-landscape-gift-ready.png shows a wide empty dark bar at the top centre with the gift ready (over the Goals button). The Gift ready toast is built in `src/client/Gift.luau` `showReady` (kit.card(60) with icon, label, gain label), so the card showing without its content (a slide or fade-in frame, or a card built before its labels draw) is the first suspect; not yet confirmed as the bar Daniel sees. 2026-11-18 EVIDENCE: the centring audit (docs/reviews/hud-centring-audit-findings.md, findings 7 and 8; frames 750-05 and 401-02) caught the empty dark 440x60 rounded toast shell centred under the HUD for about a second after 'gift ready' or a quest unlock, seen twice in 5 trials, and two toasts drawn on top of each other. Probable cause: the toast panel appears before its text; the fix is in phase 2 of ticket hud-centring-audit."
+      "notes": "Bug. Studio Play only so far. Suspect: the tournament banner (`src/client/Tournament.luau`, Frame `TournamentBanner`, built by `frame()` in `render()`) or another window frame shown before its content exists. A runtime-only watcher was installed in Daniel's Play session on 2026-11-18 and logs the name, size and position of any empty visible panel. Not yet reproduced. 2026-11-18 LEAD: the corner-marks builder's capture docs/ui/hud-corner-marks-built-phone-landscape-gift-ready.png shows a wide empty dark bar at the top centre with the gift ready (over the Goals button). The Gift ready toast is built in `src/client/Gift.luau` `showReady` (kit.card(60) with icon, label, gain label), so the card showing without its content (a slide or fade-in frame, or a card built before its labels draw) is the first suspect; not yet confirmed as the bar Daniel sees. 2026-11-18 EVIDENCE: the centring audit (docs/reviews/hud-centring-audit-findings.md, findings 7 and 8; frames 750-05 and 401-02) caught the empty dark 440x60 rounded toast shell centred under the HUD for about a second after 'gift ready' or a quest unlock, seen twice in 5 trials, and two toasts drawn on top of each other. Probable cause: the toast panel appears before its text; the fix is in phase 2 of ticket hud-centring-audit. Built 2026-11-18: commit 49836e2. Cause proven: the Toasts ScreenGui used ZIndexBehavior Global, the card panel ZIndex 5 drew over its ZIndex 1 text; fixed to Sibling, plus one toast at a time. Code review READY (docs/reviews/hud-centring-audit-code.md). Not verified: Daniel's own look; no 15 fps strip of the toast (cause shown by trace and a forced old-order capture). Other code-built ScreenGuis still on Global order are a latent risk (Backlog card)."
     },
     {
       "id": "R-0051",
