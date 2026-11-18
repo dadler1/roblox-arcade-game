@@ -18,6 +18,10 @@ Routes (GET unless noted):
     POST /report?run=R&part=P       one phase's JSON -> reports/<date>/<R>/<P>.json
     /report/summary?run=R           merges the run's parts into reports/<date>/<R>/report.json and
                                     returns the Markdown table
+    /rig/<name>.luau                scripts/rig/<name>.luau            (the rig's Studio snippets, e.g. sync-check)
+    /motion/finish?run=R&beat=B&t0=&seconds=&frames=&firstId=&lastId=
+                                    copies a motion recording's frames from Studio's capture folder to
+                                    reports/<date>/<R>/motion/<B>/ (numbers from scripts/studio/motion.luau)
     /venue/latest, /venue/<file>    the venue backups (see scripts/studio/README.md)
     POST /venue?run=R&i=1&n=1       one part of a venue export; the last part writes backups/venue-<time>.json
 
@@ -38,6 +42,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 KIT_STUDIO = os.path.join(ROOT, "tools", "rbxtest", "studio")
 ADAPTERS = os.path.join(ROOT, "tests", "adapters")
 SCRIPTS = os.path.join(ROOT, "scripts", "studio")
+RIG = os.path.join(ROOT, "scripts", "rig")
 REPORTS = os.path.join(ROOT, "reports")
 BACKUPS = os.path.join(ROOT, "backups")
 # Script roots hashed by /sync: name used by the Studio side -> folder under the repo.
@@ -143,6 +148,76 @@ def run_dir(run):
     return os.path.join(REPORTS, run[:10], run)
 
 
+CAPTURE_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Roblox", "tmp-capture-storage")
+
+
+def pick_capture_files(files, frames, first_id, last_id):
+    """Matches the engine's capture files to the frames a motion recording made.
+
+    files: [(number, mtime_seconds, path)] from tmp-capture-storage (wob-<pid>000<number>); numbers follow the rbxtemp ids by
+    a constant offset, so the recording's frames are the contiguous run of `frames` numbers that ends at the newest file of
+    the window. Returns (picked, error): picked is the files in frame order, error a string or None.
+    """
+    if frames <= 0:
+        return [], "no frames in the recording"
+    if last_id - first_id + 1 != frames:
+        return [], "frame ids are not contiguous (%d..%d for %d frames): another capture ran during the recording" % (first_id, last_id, frames)
+    files = sorted(files)
+    numbers = [f[0] for f in files]
+    if len(numbers) < frames:
+        return [], "found %d capture files for %d frames" % (len(numbers), frames)
+    # the newest `frames` files of the window must be one contiguous run
+    tail = files[-frames:]
+    if tail[-1][0] - tail[0][0] != frames - 1:
+        return [], "capture files %d..%d are not contiguous for %d frames" % (tail[0][0], tail[-1][0], frames)
+    return tail, None
+
+
+def collect_motion(run, beat, t0_ms, seconds, frames, first_id, last_id, capture_dir=None):
+    """Copies a motion recording's frames to reports/<date>/<run>/motion/<beat>/ and writes frames.json.
+
+    The Studio side (scripts/studio/motion.luau) only records when each frame finished and its content id; the PNGs are the
+    engine's own capture files. Returns a one-line summary, or raises ValueError with the reason.
+    """
+    import shutil
+
+    folder = capture_dir or CAPTURE_DIR
+    start = t0_ms / 1000.0 - 2.0
+    end = t0_ms / 1000.0 + seconds + 4.0
+    found = []
+    for name in os.listdir(folder):
+        m = re.fullmatch(r"wob-\d+(\d{6})", name)  # wob-<studio pid><6-digit counter>
+        if not m:
+            continue
+        path = os.path.join(folder, name)
+        mtime = os.path.getmtime(path)
+        if start <= mtime <= end:
+            found.append((int(m.group(1)), mtime, path))
+    picked, error = pick_capture_files(found, frames, first_id, last_id)
+    if error:
+        raise ValueError(error)
+    out = os.path.join(run_dir(run), "motion", beat)
+    os.makedirs(out, exist_ok=True)
+    rows = []
+    for i, (number, mtime, path) in enumerate(picked, 1):
+        target = os.path.join(out, "frame-%04d.png" % i)
+        shutil.copyfile(path, target)
+        rows.append({"i": i, "file": os.path.basename(target), "t": round(mtime - t0_ms / 1000.0, 3), "source": os.path.basename(path)})
+    span = rows[-1]["t"] - rows[0]["t"] if len(rows) > 1 else 0
+    meta = {
+        "format": "rbxtest-motion-1",
+        "beat": beat,
+        "run": run,
+        "t0": t0_ms,
+        "seconds": seconds,
+        "frames": rows,
+        "fps": round((len(rows) - 1) / span, 1) if span > 0 else 0,
+    }
+    with open(os.path.join(out, "frames.json"), "w", encoding="utf-8") as handle:
+        json.dump(meta, handle, indent=1)
+    return "%d frames, %.1f fps, %s" % (len(rows), meta["fps"], os.path.relpath(out, ROOT).replace("\\", "/"))
+
+
 def newest():
     files = sorted(glob.glob(os.path.join(BACKUPS, "venue-*.json")), key=os.path.getmtime, reverse=True)
     return files[0] if files else None
@@ -182,6 +257,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._file(ADAPTERS, os.path.basename(path), (".luau", ".json"))
         elif path.startswith("/script/"):
             self._file(SCRIPTS, os.path.basename(path), (".luau",))
+        elif path.startswith("/rig/"):
+            self._file(RIG, os.path.basename(path), (".luau",))
         elif path.startswith("/src/"):
             rel = os.path.normpath(urllib.parse.unquote(path[len("/src/") :]))
             full = os.path.join(ROOT, "src", rel)
@@ -208,6 +285,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with open(os.path.join(folder, "report.json"), "w", encoding="utf-8") as handle:
                 json.dump(report, handle, indent=1)
             self._reply(200, render_table(report))
+        elif path == "/motion/finish":
+            # scripts/studio/motion.luau's header gives these numbers; the frames are copied from the engine's capture folder
+            try:
+                run = safe_name(query["run"][0])
+                beat = safe_name(query["beat"][0])
+                assert run and beat
+                summary = collect_motion(
+                    run,
+                    beat,
+                    int(query["t0"][0]),
+                    float(query["seconds"][0]),
+                    int(query["frames"][0]),
+                    int(query["firstId"][0]),
+                    int(query["lastId"][0]),
+                )
+            except (KeyError, AssertionError, ValueError, OSError) as e:
+                self._reply(400, "motion finish failed: %s" % e)
+                return
+            self._reply(200, summary)
         elif path.startswith("/venue/"):
             name = os.path.basename(path)
             full = newest() if name == "latest" else os.path.join(BACKUPS, name)

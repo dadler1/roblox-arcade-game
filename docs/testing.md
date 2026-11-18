@@ -224,6 +224,24 @@ A playtest through the Studio MCP reads state, presses keys and takes single scr
 
 **Example:** `docs/reviews/filmstrip-example/` holds a sheet and a trace of the casual mog (`("mog", "win")`) and of the shop window opening, with a note on what each showed and missed (`README.md` there).
 
+## Motion capture (layer L4: seeing motion at 10 frames a second or more)
+
+The filmstrip above sees about one frame a second. The motion capture (rig phase P1, R-0054) records **real frames of the game view at about 15 a second** (measured 15.1 fps, longest gap 0.076 s, `docs/reviews/playtest-rig-motion-sample/`), so a shimmer, a reveal, a door or a toast can be judged as motion. Use it for a beat that moves; keep the filmstrip when the beat also needs a camera, sound or animation trace (the two run together: both stamp `t0` in epoch ms).
+
+| Piece | What it does |
+| --- | --- |
+| `scripts/studio/motion.luau` | `execute_luau`, Client datamodel, during a playtest. Config block (`MODE`, `BEAT`, `DURATION`, `STEP`, `CLOCK`). MODE `start` records in a background thread and returns at once; MODE `read` returns a header (`t0`, `frames`, `fps`, `firstId`, `lastId`) and one line per frame; MODE `stop` ends it early. It asks `CaptureService:CaptureScreenshot` for a frame every 0.06 s without waiting for the one before |
+| `scripts/rig/motion-collect.py` (or `GET /motion/finish?...` on the receiver) | copies the engine's PNGs from `%LOCALAPPDATA%\Roblox\tmp-capture-storage` to `reports/<date>/<run>/motion/<beat>/frame-NNNN.png` and writes `frames.json` (each frame's time from its file's modification time). It refuses a recording another capture interrupted |
+| `scripts/studio/motion-sheet.mjs` | `<prefix>.strip.png` (every frame, ten to a row, time-labelled: read this as motion) and `<prefix>.sheet.png` (12 large frames, with a `--trace` from `filmstrip.luau` the UI state and events under each); `--selftest` checks the layout |
+
+**The loop** (about 5 calls, inside one Studio stretch; lock and sync check first):
+1. Start the playtest and put the game in the state the beat needs (dev commands, Server datamodel).
+2. `execute_luau` (Client) with `motion.luau`, `MODE = "start"`, `BEAT`, `DURATION` (the beat's length plus 2 s; the file in `reports/` is about 0.45 MB a frame, so keep it under 10 s); then, in the same message, the call that starts the beat. **Take no `screen_capture` while it records** (the collector refuses a recording another capture broke).
+3. `execute_luau` (Client) with `MODE = "read"`: the header line. `python scripts/rig/motion-collect.py <run> <beat> "<header line>"`.
+4. `node scripts/studio/motion-sheet.mjs reports/<date>/<run>/motion/<beat> <where>/<beat> --title "<beat>"`. **Open both PNGs** and say what you see, frame by frame, and what the strip cannot prove (anything under about 0.07 s, feel, sound, the first 0.14 s).
+
+Why not `screen_capture`: 1.2 frames a second and 0.58 s of lag. Why not an `EditableImage`: the engine refuses to turn a capture's `rbxtemp://` id into one, so the PNGs are copied by the host (`docs/studio-gotchas.md`, "Motion capture timing facts"). Whether a minimised or fully covered Studio window gives blank frames was not tried: look at the frames (the rig's first step is to open one).
+
 ## Testability rules for game code
 
 - Services reach engine services only through `game:GetService`, so a fake can stand in for them.
