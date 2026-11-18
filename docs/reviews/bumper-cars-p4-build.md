@@ -1,6 +1,6 @@
 # Build note: bumper-cars P4, the client drive, feel and HUD (R-0044)
 
-Owner `bumper-p4-drive` · 2026-11-18 · pack `docs/cards/bumper-cars.md` · UI brief `docs/ui/bumper-cars.md` · Sonnet. Commits: `ca6ca02` (offline half), `c7544ab` (Studio fixes), and a third (the tint fix, scenario line, this note, the pack rows). Place saved to Roblox as **version 661** (not published). Backup `backups/venue-2026-11-18-154140.json` (git-ignored), fingerprint `7079 parts=4556 stations=64 hash=895125479`, the same as P3's.
+Owner `bumper-p4-drive` · 2026-11-18 · pack `docs/cards/bumper-cars.md` · UI brief `docs/ui/bumper-cars.md` · Sonnet. Commits: `ca6ca02` (offline half), `c7544ab` (Studio fixes), and `060fbfe` (the tint fix, scenario line, this note, the pack rows). Place saved to Roblox as **version 661** (not published). Backup `backups/venue-2026-11-18-154140.json` (git-ignored), fingerprint `7079 parts=4556 stations=64 hash=895125479`, the same as P3's.
 
 ## What was built
 
