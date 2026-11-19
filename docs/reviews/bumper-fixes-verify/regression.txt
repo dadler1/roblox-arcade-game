@@ -1,0 +1,12 @@
+Regression stretch, verifier-bumper-fixes, 2026-11-18, run 2026-11-19-061209 (prepare 5/5, boot 7/7, then the creep, world, consoles, stop, restore 3/3). Studio scripts equal the repo (0 differ), venue 7080:1928315745 before and after.
+
+61 s CREEP (idle release by position only, 3bc4a7c, still holds after the 316 changes): player on the deck, ("bumper","drive",3) = true, the Client set the fake input DevBumperThrottle 0.05 / DevBumperSteer 0.5 and kept it. Server log of car 3's seat:
+ t=0.0 moved 0.88 occ=true state=taken | 10.2 moved 0.11 | 20.2 0.33 | 30.2 0.68 | 40.1 0.95 | 50.2 1.29 | 60.2 1.45 occ=true taken | 60.5 moved 1.48 occ=false state=returning lastExit=idle, driver on the deck (-74.0, 3.5, -126.0).
+ A steady fake throttle and steer crept 1.5 studs in 60 s and the car was released as "idle" at 60.5 s (IdleSeconds 60). PASS. The new guardSeat did not interfere with a taken bay.
+
+WORLD phase (run 061209), 21 of 22 ok in 48.4 s: stations_by_type 64 (contract 64), seats 94/94, wheel, pad, regulars rows (24 walkers, 412 parts of 480), audit_problems none, contract "the world matches the contract", budgets "36 budgets within limits" (36 of 36), reachability "all 110 targets reachable", west_sealed, old_names (230 texts), sky_door_open.
+ FAIL hint_server: "stage cabinet, nearest free cabinet SnackDrop_7 (SnackDrop) of 64". Cause is my ordering, not the game: the row assumes the player stands at the spawn (EXPECT.firstHintType Snake) and I had left the avatar on the bumper deck after the creep. Checked right after: ("hint") from the deck = SnackDrop_7; after moving the avatar to Lobby/Spawn (100, 4.5, 170) = {"target":"Snake_3","gameType":"Snake","stage":"cabinet"} = the expected type. So the row is fine from the spawn; it was not re-run as a row (a full world re-run is 48 s).
+
+CONSOLES: server_console 2/2 ok ("0 errors and 1 warnings, all on the allowlist (1 lines)", no cut-off after restart); client_console 1/1 ok (same). This playtest had no mog battle or tournament; the creep and the bumper rides ran in it. In the card 316 playtest the server console (get_console_output) held only the DataService line and 3 known ContentId lines: no "was still returning" warning.
+
+restore 3/3 ok: Config layout redesign, place unchanged 7080:1928315745 / 1847:173805308, scripts equal the repo. Nothing saved (venue unchanged); the open place's scripts are now at HEAD for the 4 pushed files but the saved version (665) still has the older sources.

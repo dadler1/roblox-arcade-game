@@ -1,0 +1,17 @@
+Card 314 (182058a) bumper_bounce after the stations phase, verifier-bumper-fixes, 2026-11-18. Studio at HEAD f6a5fbe + (b206822, a96c4aa, 182058a), place v665, venue 7080:1928315745.
+Sync: first check "4 differ: client/BumperDrive, server/BumperCarService, shared/BumperRules, shared/Config" (Rojo not running); the 4 scripts were pushed from git HEAD through the receiver's /src/<path> route (PO pre-authorised), nothing else touched; re-check "0 differ (268 scripts) | venue instances=7080 parts=4556".
+
+Three FRESH playtests (prepare, start, boot, stations phase = 14 rows including bumper_bounce, then two hand runs of DevCommands ("bumper","bounce") straight after the stations phase, stop, restore 3/3 each). Run ids 2026-11-19-060541, -060638, -060732.
+
+Run 1: stations row bumper_bounce ok "head-on at 12 studs/s each: reversed 0.03 s after contact, upright (1.00, 1.00), fastest 12.0 studs/s" (no "repeated" text); stations 14/14 ok.
+  hand 1: reversedAt 0.1986 (contact 0.1833), movedA 2.130, movedB 2.132, endA -5.04, endB 4.93, upA 0.9968, upB 0.9993, maxSpeed 12.0, relaunched nil
+  hand 2: reversedAt 0.2324, movedA 2.150, movedB 2.150, endA -3.85, endB 3.83, upA 0.9997, upB 0.9998, relaunched nil
+Run 2: stations row ok "reversed 0.07 s after contact", 14/14 ok, no repeat text.
+  hand 1: reversedAt 0.2497, movedA 2.350, movedB 2.350, endA -5.25, endB 4.89, up 0.9996/0.9982, relaunched nil
+  hand 2: reversedAt 0.2488, movedA 2.200, movedB 2.200, endA -3.65, endB 3.65, up 0.9998/0.9997, relaunched nil
+Run 3: stations row ok "reversed 0.03 s after contact", 14/14 ok, no repeat text.
+  hand 1: reversedAt 0.1834, movedA 2.098, movedB 2.098, endA -6.12, endB 5.64, up 0.9996/0.9989, relaunched nil
+  hand 2: reversedAt 0.2510, movedA 2.200, movedB 2.200, endA -5.27, endB 5.26, up 0.9996/0.9977, relaunched nil
+
+Result: 3 of 3 stations-phase rows pass (each also 14/14), and 6 of 6 hand bounces pass (reversal 0.00 to 0.07 s after contact 0.1833 s, cars upright, speed cap 12.0). In every one the FIRST launch took: no run needed the relaunch ("relaunched" absent, no "(the first launch did not take, repeated 1x)" in any row text).
+Reading: the failure of 1118 (the first bounce after the stations phase: no contact, endA 12 / endB -12) did NOT recur in 3 of 3 runs, and the new relaunch path never ran, so a pass here is not a pass by retry. What cannot be said: whether the 0.25 s settle (BounceTestSettleSeconds, unchanged order of the row: it still runs after bumper_prompts) or the pre-clear of ghost / weld / motion removed the fault, or whether the old fault was intermittent (the 1118 runs hit it 2 of 2 and a third time earlier; here 0 of 3). The root cause was not found by anyone; the evidence is only that the row now passes 3 of 3 runs. Marked as such.
