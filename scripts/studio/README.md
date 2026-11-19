@@ -7,6 +7,7 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `studio-hashes.luau` | Run in the Edit datamodel; lists a hash per script |
 | `compare-hashes.py` | Compares that list with `src/`; prints the scripts that differ |
 | `push-scripts.py` | Pushes changed files into Studio when Rojo is down |
+| `sync-to-head.py` | A verifier's first Studio step when Rojo is down: reads the `studio-hashes.luau` output, lists the scripts that differ from git HEAD and, with `--apply`, checks the receiver's `/src/<path>` route and prints the Luau push snippet (see "Before you trust a playtest") |
 | `venue-fingerprint.luau` | Run in the Edit datamodel; read-only count and hash of `Workspace.Venue` for backup checks |
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
 | `filmstrip.luau` | Run in the Client datamodel during a playtest, MODE `start` / `read` / `stop`: a text trace of one motion beat (camera, avatar tracks, sounds, ScreenGuis, named UI elements) sampled every 0.1 s in a background thread, to read next to `screen_capture` frames. Procedure and measured rates: `docs/testing.md`, "Filmstrips" |
@@ -61,7 +62,8 @@ Do all code edits first and restart the playtest once to verify; do not restart 
 1. `list_roblox_studios` (a restart gives a new `studio_id`).
 2. Is Rojo running? `tasklist | grep -i rojo`. If not: `rojo serve` in the background; the plugin needs a manual Connect click.
 3. Run `studio-hashes.luau` with `execute_luau` (Edit), save the output to a file, then `python scripts/studio/compare-hashes.py <file>`. Expect `0 differ`.
-4. If scripts differ and Rojo can't be reconnected, `python scripts/studio/push-scripts.py` (background, with `--seconds 300`), run the snippet it prints with `execute_luau` (Edit), then repeat step 3.
+4. **Verifier standing rule (2026-11-19): `python scripts/studio/sync-to-head.py <hashes file>`** (a dry run: the scripts that differ from git HEAD and the commands to re-check), then, with the receiver running (`python scripts/studio/backup-receiver.py`), the same with `--apply`, which checks that `/src/<path>` serves HEAD's bytes and prints a Luau snippet; run it with `execute_luau` (Edit). The snippet checks each script's hash before it assigns `Source`, touches nothing else and prints `ok` per script; then repeat step 3 (expect `0 differ`) and say in the report that Studio was brought to HEAD by a script push. The script refuses (exit 2) when a script exists only in Studio or only in git, a line is not under `shared/`, `server/` or `client/` (a venue or part line), more than `--max` (default 12) scripts differ, or a working copy is not HEAD (the receiver serves the working tree): those need the PO. `python scripts/studio/sync-to-head.py selftest` checks it offline; only a verifier run proves the push into a real place. Nothing is saved or published.
+5. If scripts differ and Rojo can't be reconnected, `python scripts/studio/push-scripts.py` (background, with `--seconds 300`), run the snippet it prints with `execute_luau` (Edit), then repeat step 3.
 
 ## Measuring UI on devices
 1. In the Edit datamodel: `StudioDeviceSimulatorService`: find the device by name in `GetDeviceListAsync()` / `GetDeviceInfoAsync(id).Name`, `SetDeviceAsync(id)`, wait 0.4 s, then `SetOrientationAsync(...)` (orientation only works after a device is set and only on phones and tablets).

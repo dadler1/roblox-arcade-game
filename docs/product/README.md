@@ -62,6 +62,10 @@ The routine (about 10k tokens): `docs/product/progress.md`; `python scripts/ledg
 - **Hand-off:** every ticket's pack has a "Hand-off" section (done, unverified, files held, what the next session needs, outstanding items with Backlog card names) that the builder fills before it ends; the verifier ends its report with the same block. Chat reports are hashes and a pointer.
 - **Studio queue:** `python scripts/studio/studio-lock.py status` shows holder, purpose, age and queue. A stretch is at most 5 minutes; a longer hold is flagged OVERLONG (never killed). The PO runs `status` before dispatching a Studio ticket and tells Daniel as soon as a hold passes 15 minutes.
 
+## Close-out drafts
+
+`python scripts/po/closeout-drafts.py docs/reviews/<wave>-verify.md` reads a verifier report's "Outstanding items" (and any finding they do not name) and prints one draft per item: short card name, steps, "Done when", report path, requirement ids, `Needs Human` (human-only) or builder/verifier, and a `[Game]` comment for each existing Backlog card the item names. It never calls Trello or writes a file; the PO confirms, searches the board and posts (`po-closeout` step 3).
+
 ## Limits
 
 - At most 2 to 3 writer sessions at once, none on the same files (claims enforce it, `docs/agent-coordination.md`); one Studio user; Sonnet by default, Opus only for Risk-high tickets; agents return at most 15 lines and write the rest to files.
