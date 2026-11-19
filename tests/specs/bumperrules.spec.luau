@@ -400,6 +400,181 @@ return function(t)
 		2
 	)
 
+	-- The spectator's whole pair check (BumperRules.newPairBook, pairsDue, sweepPairs; BumperDrive.checkCarPairs only feeds it the cars) ----
+	local function car(key: string, x: number, z: number, ghosted: boolean?)
+		return { key = key, x = x, z = z, ghosted = ghosted == true }
+	end
+	-- Runs checks every `step` seconds from `from` to `to`; `carsAt(now)` returns the list of cars. Returns the hits and the book.
+	local function sweep(carsAt, from: number, to: number, step: number, book)
+		book = book or Rules.newPairBook()
+		local hits, now = 0, from
+		while now <= to do
+			local cars = carsAt(now)
+			hits += Rules.sweepPairs(book, cars, #cars, now, cfg)
+			now += step
+		end
+		return hits, book
+	end
+	local function twoCars(distanceAt, ghostedAt)
+		return function(now: number)
+			return { car("A", 0, 0), car("B", distanceAt(now), 0, ghostedAt ~= nil and ghostedAt(now)) }
+		end
+	end
+	for _, step in { cfg.SparkCheckSeconds, 1 / 60, 0.05, 0.1 } do
+		t.equal(("sweepPairs: a head-on bounce checked every %.3f s makes one hit"):format(step), (sweep(twoCars(headOn), 0, 1.5, step)), 1)
+	end
+	t.equal("sweepPairs: two cars resting edge to edge make none", (sweep(
+		twoCars(function()
+			return gap
+		end),
+		0,
+		2,
+		cfg.SparkCheckSeconds
+	)), 0)
+
+	-- Prune: a pair whose car left the list (out of range, destroyed) is dropped, and the book does not grow
+	local book = Rules.newPairBook()
+	local cars3 = { car("A", 0, 0), car("B", 20, 0), car("C", 40, 0) }
+	Rules.sweepPairs(book, cars3, 3, 0, cfg)
+	t.equal("sweepPairs: three cars make three pairs", book.count, 3)
+	Rules.sweepPairs(book, { car("A", 0, 0), car("B", 20, 0) }, 2, 0.1, cfg)
+	t.equal("sweepPairs: a car that left takes its pairs with it", book.count, 1)
+	Rules.sweepPairs(book, { car("B", 20, 0), car("A", 0, 0) }, 2, 0.2, cfg)
+	t.equal("sweepPairs: the same two cars in the other order are still one pair", book.count, 1)
+	Rules.sweepPairs(book, { car("B", 20, 0) }, 1, 0.3, cfg)
+	t.equal("sweepPairs: one car alone has no pair", book.count, 0)
+	t.check("sweepPairs: and its rows are gone too", next(book.states) == nil)
+	Rules.sweepPairs(book, cars3, 3, 0.4, cfg)
+	Rules.pairsClear(book)
+	t.check("pairsClear: forgets every pair (nobody near enough to see a spark)", book.count == 0 and next(book.states) == nil)
+	Rules.pairsClear(book) -- and is safe on an empty book
+	-- many checks and many cars coming and going: the history arrays stay about SparkClosingWindow long and the count never exceeds the pairs
+	local longBook = Rules.newPairBook()
+	local widest = 0
+	for i = 0, 2000 do
+		local now = i * cfg.SparkCheckSeconds
+		local cars = { car("A", 0, 0), car("B", 20, 0) }
+		if i % 7 ~= 0 then
+			table.insert(cars, car("C" .. (i % 5), 40, 0))
+		end
+		Rules.sweepPairs(longBook, cars, #cars, now, cfg)
+		for _, row in longBook.states do
+			for _, state in row do
+				widest = math.max(widest, #state.ts)
+				assert(#state.ts == state.n and #state.ds == state.n, "history arrays hold only live samples")
+			end
+		end
+	end
+	t.check("sweepPairs: a pair's history stays about SparkClosingWindow long", widest <= math.ceil(cfg.SparkClosingWindow / cfg.SparkCheckSeconds) + 2)
+	t.check("sweepPairs: pairs never pile up (at most 2 + 1 of the 5 C cars at once)", longBook.count <= 3)
+	local hostile = Rules.newPairBook()
+	t.equal(
+		"sweepPairs: a NaN position makes no hit and no state worth keeping",
+		Rules.sweepPairs(hostile, { car("A", 0 / 0, 0), car("B", 1, 0) }, 2, 0, cfg),
+		0
+	)
+
+	-- Teleport: a car moved by the server (re-parked, snapped) is not a bump, however it lands
+	local jump = cfg.SparkTeleportJump
+	t.check("SparkTeleportJump is above one check of a real bounce and under the rink", jump > cfg.MaxBumpSpeed * 2 * cfg.SparkCheckSeconds * 3 and jump < 40)
+	t.equal("a car re-parked next to a resting neighbour makes no spark", (sweep(
+		twoCars(function(now: number)
+			return if now < 0.5 then 40 else gap
+		end),
+		0,
+		2,
+		cfg.SparkCheckSeconds
+	)), 0)
+	t.equal(
+		"a re-park to touching, then a real bounce a second later, still makes one",
+		(
+			sweep(
+				twoCars(function(now: number)
+					if now < 0.5 then
+						return 40
+					elseif now < 1 then
+						return gap
+					elseif now < 2 then
+						return 30 -- driven apart (and moved again), long enough that the pair is clearly not touching
+					end
+					return headOn(now - 2)
+				end),
+				0,
+				4,
+				cfg.SparkCheckSeconds
+			)
+		),
+		1
+	)
+	t.equal("a jump just under the limit is still read as a drive (the bounce is not hidden)", (sweep(
+		twoCars(function(now: number)
+			return if now < 0.5 then gap + jump - 0.5 else gap - 0.1
+		end),
+		0,
+		1,
+		cfg.SparkCheckSeconds
+	)), 1)
+
+	-- Ghost: a car gliding home passes through its neighbours, it does not bump them
+	local function glide(now: number): number -- B sweeps through A at 15 studs/s
+		return 15 - 15 * now
+	end
+	t.equal("a ghosted car gliding through a neighbour makes no spark", (sweep(
+		twoCars(glide, function()
+			return true
+		end),
+		0,
+		2,
+		cfg.SparkCheckSeconds
+	)), 0)
+	t.equal("the same glide with nobody ghosted would (it is the filter that stops it)", (sweep(twoCars(glide), 0, 0.9, cfg.SparkCheckSeconds)), 1)
+	t.equal("a car that is no longer ghosted and bumps a neighbour is a bump again", (sweep(
+		twoCars(headOn, function(now: number)
+			return now < 0.05
+		end),
+		0,
+		1.5,
+		cfg.SparkCheckSeconds
+	)), 1)
+
+	-- Throttle (about 30 Hz): a check runs once SparkCheckSeconds have passed since the last one that ran
+	local throttled = Rules.newPairBook()
+	t.check("pairsDue: the first check runs", Rules.pairsDue(throttled, 5, cfg))
+	t.check("pairsDue: one frame later (1/120 s) it does not", not Rules.pairsDue(throttled, 5 + 1 / 120, cfg))
+	t.check("pairsDue: a skipped check does not move the clock", Rules.pairsDue(throttled, 5 + cfg.SparkCheckSeconds, cfg))
+	local ran = 0
+	local clockBook = Rules.newPairBook()
+	for frame = 0, 599 do -- ten seconds of 60 Hz frames
+		if Rules.pairsDue(clockBook, frame / 60, cfg) then
+			ran += 1
+		end
+	end
+	t.check("pairsDue: 60 frames a second run the check 15 to 30 times a second", ran >= 150 and ran <= 300)
+
+	-- The spark cap on a crowd of bumps: ten cars in five pairs all bump on one check, the gate lets SparkMaxPerSecond through
+	local crowd, pairs5 = {}, 5
+	for i = 1, pairs5 do
+		table.insert(crowd, car("L" .. i, 0, i * 30))
+		table.insert(crowd, car("R" .. i, 10, i * 30))
+	end
+	local crowdBook = Rules.newPairBook()
+	Rules.sweepPairs(crowdBook, crowd, #crowd, 0, cfg)
+	for i = 1, pairs5 do
+		crowd[2 * i].x = gap -- all five pairs come together in 0.1 s (the first sweep put them 10 apart)
+	end
+	-- a jump of 10 is under the teleport limit and closes at about 40 studs/s
+	local hitCount = Rules.sweepPairs(crowdBook, crowd, #crowd, 0.25, cfg)
+	t.equal("five pairs that bump on one check are five hits", hitCount, pairs5)
+	local times, fired = {}, 0
+	for _ = 1, hitCount do
+		local allowed
+		allowed, times = Rules.sparkGate(times, 0.25, cfg)
+		if allowed then
+			fired += 1
+		end
+	end
+	t.equal("and the spark cap lets SparkMaxPerSecond of them burst", fired, cfg.SparkMaxPerSecond)
+
 	-- Bays (AC1, AC7) ----------------------------------------------------------------------------------------------------------------------
 	t.equal("an empty parked bay is free", Rules.bayState(false, false), "free")
 	t.equal("a bay with a driver is taken", Rules.bayState(true, false), "taken")

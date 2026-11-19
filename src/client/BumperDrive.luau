@@ -204,56 +204,57 @@ end
 -- the local driver's own (that one bumps through ownBump). A pair is a contact the frame it first comes within SparkPairGap of touching; the burst
 -- needs the pair to have been closing at BumpMinClosing or more (a scrape or a car shoved by nothing is not a bump), the point within SparkRange
 -- of the camera, the pair's BumpCooldown and the client's SparkMaxPerSecond.
-local pairState = {} -- pair key -> { near = whether the pair touched on the last check, history = recent distances (BumperRules.pairClosing) }
-local lastPairCheck = 0
+local pairBook = Rules.newPairBook() -- every pair's state, pruned by the sweep (BumperRules.sweepPairs)
+local sweepCars = {} -- reused each check: { key = puck, x, z, ghosted } per watched car, the first sweepN are live
+local sweepPucks = {}
 local function checkCarPairs()
 	local c = cfg()
 	local now = os.clock()
-	if now - lastPairCheck < c.SparkCheckSeconds then
+	if not Rules.pairsDue(pairBook, now, c) then
 		return
 	end
-	lastPairCheck = now
 	local camera = workspace.CurrentCamera
 	if camera then
-		-- nobody within SparkRange of any part of the rink sees a spark: skip the pairs altogether
+		-- nobody within SparkRange of any part of the rink sees a spark: skip the pairs altogether, and forget them
 		local inner = Plan.Inner
 		local cam = camera.CFrame.Position
 		local dx = math.max(inner.minX - cam.X, 0, cam.X - inner.maxX)
 		local dz = math.max(inner.minZ - cam.Z, 0, cam.Z - inner.maxZ)
 		if math.sqrt(dx * dx + dz * dz) > c.SparkRange then
+			Rules.pairsClear(pairBook)
 			return
 		end
 	end
-	local pucks = {}
+	local n = 0
 	for puck in watched do
 		if puck.Parent and not (ride ~= nil and ride.puck == puck) then
-			table.insert(pucks, puck)
+			n += 1
+			local row = sweepCars[n]
+			if not row then
+				row = {}
+				sweepCars[n] = row
+			end
+			local pos = puck.Position
+			row.key, row.x, row.z = puck, pos.X, pos.Z
+			row.ghosted = not puck.CanCollide -- the server ghosts a car on its glide home (CanCollide off): it passes through cars, it does not bump them
+			sweepPucks[n] = puck
 		end
 	end
-	for i = 1, #pucks - 1 do
-		for j = i + 1, #pucks do
-			local pa, pb = pucks[i], pucks[j]
-			local a, b = pa.Parent.Name, pb.Parent.Name
-			local key = if a < b then a .. "|" .. b else b .. "|" .. a
-			local posA, posB = pa.Position, pb.Position
-			local _, _, _, dist = Rules.carPairContact(posA.X, posA.Z, posB.X, posB.Z, c)
-			local state = pairState[key]
-			if not state then
-				state = { near = false, history = {} }
-				pairState[key] = state
-			end
-			local closing, nearest
-			closing, state.history, nearest = Rules.pairClosing(state.history, dist, now, c)
-			local near = Rules.touching(nearest, c) -- the nearest of the last SparkClosingWindow, so a contact between two checks still counts
-			if near and not state.near and closing >= c.BumpMinClosing and Rules.cooldownReady(pairLast[key], now, c) then
-				local point = (posA + posB) / 2
-				if not camera or (camera.CFrame.Position - point).Magnitude <= c.SparkRange then
-					if burst(point) then
-						pairLast[key] = now
-					end
+	for i = n + 1, #sweepPucks do -- a car that left the list is not kept alive by its old row
+		sweepPucks[i] = nil
+		sweepCars[i].key = nil
+	end
+	for hit = 1, Rules.sweepPairs(pairBook, sweepCars, n, now, c) do
+		local pa, pb = sweepPucks[pairBook.hitA[hit]], sweepPucks[pairBook.hitB[hit]]
+		local a, b = pa.Parent.Name, pb.Parent.Name
+		local key = if a < b then a .. "|" .. b else b .. "|" .. a -- built for a hit only
+		if Rules.cooldownReady(pairLast[key], now, c) then
+			local point = (pa.Position + pb.Position) / 2
+			if not camera or (camera.CFrame.Position - point).Magnitude <= c.SparkRange then
+				if burst(point) then
+					pairLast[key] = now
 				end
 			end
-			state.near = near
 		end
 	end
 end

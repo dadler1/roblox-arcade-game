@@ -9,6 +9,7 @@
 --   bounce / clampSpeed       the springy bump of one car (reflect, kick, wobble, cap) and the speed cap
 --   cooldownReady / sparkGate the 0.3 s pair cooldown and the 4-bursts-a-second spark cap
 --   carPairContact / pairClosing  two cars touching, read from their positions (a spectator's client gets no Touched for cars it does not simulate), and how fast they closed
+--   newPairBook / pairsDue / sweepPairs  the spectator's whole pair check: throttle, per-pair history, teleport and ghost filters, pruning
 --   violation / addStrike     what the server's 5 Hz check calls a strike; three in 20 s set the driver down
 --   idleStep                  a car that moves under 1 stud in IdleSeconds, or never gets IdleCreepStuds from where a window began, sets its driver down
 --   returnOverdue             a bay that has been "returning" too long (the safety net that parks it)
@@ -215,6 +216,135 @@ function BumperRules.pairClosing(history: { any }?, dist: number, now: number, c
 	end
 	table.insert(kept, { t = now, d = dist })
 	return best, kept, nearest
+end
+
+-- The spectator's pair book (BumperDrive.checkCarPairs, card 320) ------------------------------------------------------------------------
+-- One book holds the state of every pair of cars the client watches. It is plain tables and numbers, keyed by whatever the caller uses to name a
+-- car (the client uses the puck part), so Lune can test it. Nothing in a check allocates once the pairs exist: the history of a pair is two
+-- parallel arrays reused in place (ts times, ds distances, n of them live), and the lists a check fills are reused too.
+
+function BumperRules.newPairBook()
+	return { states = {}, count = 0, checkNo = 0, lastAt = nil, hitA = {}, hitB = {}, hits = 0 }
+end
+
+-- The throttle: true when a check is due (SparkCheckSeconds since the last one that ran), and the book remembers this one.
+function BumperRules.pairsDue(book, now: number, cfg): boolean
+	if book.lastAt ~= nil and now - book.lastAt < cfg.SparkCheckSeconds then
+		return false
+	end
+	book.lastAt = now
+	return true
+end
+
+-- Forget every pair (nobody is near enough to see a spark, or the rink was rebuilt). The next check starts each pair afresh.
+function BumperRules.pairsClear(book)
+	if book.count > 0 then
+		table.clear(book.states)
+		book.count = 0
+	end
+end
+
+local function pairState(book, ka, kb)
+	local row = book.states[ka]
+	local state = row and row[kb]
+	if state then
+		return state
+	end
+	row = book.states[kb]
+	state = row and row[ka]
+	if state then
+		return state
+	end
+	row = book.states[ka]
+	if not row then
+		row = {}
+		book.states[ka] = row
+	end
+	state = { near = false, n = 0, ts = {}, ds = {}, seen = 0 }
+	row[kb] = state
+	book.count += 1
+	return state
+end
+
+-- One pair, one check: reads how fast the two closed over the last SparkClosingWindow and whether they came into contact, and returns true when
+-- that is a bump worth a burst (touching now or between two checks, not touching on the check before, closing at BumpMinClosing or more).
+-- Two things are not bumps and only restart the pair's history (the pair is still marked touching if it is, so resting beside each other later
+-- makes nothing): a jump of SparkTeleportJump studs or more between two checks (a car re-parked or snapped, not driven) and a pair with a
+-- ghosted car (the glide home passes through other cars: ghosted cars do not collide).
+local function stepPair(state, dist: number, now: number, ghosted: boolean, cfg): boolean
+	if not (finite(dist) and finite(now)) then
+		state.n = 0
+		state.near = false
+		return false
+	end
+	local n = state.n
+	local ts, ds = state.ts, state.ds
+	local moved = false
+	if n > 0 and now - ts[n] <= cfg.SparkClosingWindow and math.abs(dist - ds[n]) >= cfg.SparkTeleportJump then
+		moved = true
+	end
+	if moved or ghosted then
+		n = 0
+	end
+	local keep, best, nearest = 0, 0, dist
+	for i = 1, n do
+		local age = now - ts[i]
+		if age >= 0 and age <= cfg.SparkClosingWindow then
+			keep += 1
+			ts[keep], ds[keep] = ts[i], ds[i]
+			nearest = math.min(nearest, ds[keep])
+			if age > 1e-3 then
+				best = math.max(best, (ds[keep] - dist) / age)
+			end
+		end
+	end
+	keep += 1
+	ts[keep], ds[keep] = now, dist
+	for i = keep + 1, #ts do -- drop the stale tail so the arrays stay as long as the live samples
+		ts[i], ds[i] = nil, nil
+	end
+	state.n = keep
+	local near = BumperRules.touching(nearest, cfg)
+	local fire = near and not state.near and not moved and not ghosted and best >= cfg.BumpMinClosing
+	state.near = near
+	return fire
+end
+
+-- The whole check over a list of cars. `cars[1..n]` are { key, x, z, ghosted }; every pair is stepped and the book's hit lists (hitA[1..hits],
+-- hitB[1..hits], indices into `cars`) name the pairs that made a bump this check. A pair not in this list is dropped from the book, so a car
+-- that left range or was destroyed leaves nothing behind. Returns the number of hits.
+function BumperRules.sweepPairs(book, cars, n: number, now: number, cfg): number
+	book.checkNo += 1
+	local checkNo = book.checkNo
+	book.hits = 0
+	for i = 1, n - 1 do
+		local a = cars[i]
+		for j = i + 1, n do
+			local b = cars[j]
+			local _, _, _, dist = BumperRules.carPairContact(a.x, a.z, b.x, b.z, cfg)
+			local state = pairState(book, a.key, b.key)
+			state.seen = checkNo
+			if stepPair(state, dist, now, a.ghosted or b.ghosted, cfg) then
+				local h = book.hits + 1
+				book.hits = h
+				book.hitA[h], book.hitB[h] = i, j
+			end
+		end
+	end
+	if book.count > 0 then
+		for ka, row in book.states do
+			for kb, state in row do
+				if state.seen ~= checkNo then
+					row[kb] = nil
+					book.count -= 1
+				end
+			end
+			if next(row) == nil then
+				book.states[ka] = nil
+			end
+		end
+	end
+	return book.hits
 end
 
 -- The volume of the bump thud: soft for a nudge, full at MaxBumpSpeed (never silent, never above 1).
