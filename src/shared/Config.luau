@@ -2246,6 +2246,7 @@ Config.BumperCars = {
 	SparkPairGap = 0.8, -- studs: two cars whose edges are this near (or nearer) are in contact for the spectator's sparks; read from positions, never from Touched
 	SparkCheckSeconds = 0.033, -- the spectator's car-to-car position check runs this often at most (about 30 Hz: 15 pairs of six cars)
 	SparkClosingWindow = 0.3, -- seconds of a pair's recent distances kept to read how fast the two were closing before the engine's bounce
+	SparkTeleportJump = 12, -- studs: a pair whose centres moved this far apart or together in one check was moved (a re-park, a snap), not driven: no spark, history restarts
 	TickHz = 5, -- the server's check loop over occupied cars
 	SpeedSlack = 1.6, -- a car over MaxSpeed x this is a strike
 	UprightMin = 0.8, -- UpVector.Y under this is a strike
