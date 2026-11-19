@@ -2254,6 +2254,8 @@ Config.BumperCars = {
 	IdleStuds = 1,
 	IdleCreepStuds = 6, -- ...and so does a car that never gets this far from where an IdleSeconds window began (a 1 stud a minute creep keeps no bay; input is never read)
 	ReturnSlackSeconds = 1.5, -- a bay still "returning" this long after ParkDelay + ReturnSeconds is parked by the 5 Hz check (a safety net)
+	FreeSitterSeconds = 0.6, -- somebody found in the seat of a bay that is not "taken" (the prompt was never used, the first Sit = false did not take) is put out after this long; a normal exit clears the seat well within it
+	HomeTolerance = 1, -- studs: a free, empty car further than this from its bay (a seat that dragged it) is parked again by the 5 Hz check
 	ParkDelay = 1.5, -- from the driver getting out to the car starting home
 	ReturnSeconds = 2, -- the ghosted glide home
 	SitCheckSeconds = 1, -- the server checks this long after Sit() that the seat really took the player

@@ -257,6 +257,38 @@ return function(t)
 	)
 	t.check("the slack is smaller than the 10 s the verifier saw", glide + cfg.ReturnSlackSeconds < 10)
 
+	-- A sitter in a bay that is not "taken", and a free car left away from its bay (Backlog 316, verifier rerun 1118) ----------------------
+	t.check(
+		"FreeSitterSeconds is longer than the 5 Hz tick and well under the glide, so a normal exit is never counted",
+		cfg.FreeSitterSeconds > 1 / cfg.TickHz and cfg.FreeSitterSeconds < glide
+	)
+	t.check("HomeTolerance is above the audit's 0.5 stud and below a drag", cfg.HomeTolerance > 0.5 and cfg.HomeTolerance < 5)
+	local since, evict = Rules.intruderStep(nil, false, 100, cfg)
+	t.check("intruderStep: an empty seat has no clock and nobody to put out", since == nil and evict == false)
+	since, evict = Rules.intruderStep(nil, true, 0, cfg)
+	t.check("intruderStep: the clock starts when the seat is first seen occupied, nobody is put out yet", since == 0 and evict == false)
+	since, evict = Rules.intruderStep(since, true, 0 + cfg.FreeSitterSeconds - 0.01, cfg)
+	t.check("intruderStep: still waiting just before FreeSitterSeconds", since == 0 and evict == false)
+	since, evict = Rules.intruderStep(since, true, 0 + cfg.FreeSitterSeconds, cfg)
+	t.check("intruderStep: put out at FreeSitterSeconds, and the clock restarts", evict == true and since == 0 + cfg.FreeSitterSeconds)
+	since, evict = Rules.intruderStep(since, true, 0 + cfg.FreeSitterSeconds + 0.2, cfg)
+	t.check("intruderStep: not again at once", evict == false)
+	since, evict = Rules.intruderStep(since, false, 200, cfg)
+	t.check("intruderStep: the seat emptied, the clock is dropped", since == nil and evict == false)
+	since, evict = Rules.intruderStep(0 / 0, true, 5, cfg)
+	t.check("intruderStep: a bad clock restarts rather than puts anybody out", since == 5 and evict == false)
+	since, evict = Rules.intruderStep(1, true, math.huge, cfg)
+	t.check("intruderStep: a bad now does nothing", since == nil and evict == false)
+	t.check("awayFromHome: at its bay and within the tolerance is home", not Rules.awayFromHome(0, cfg) and not Rules.awayFromHome(cfg.HomeTolerance, cfg))
+	t.check(
+		"awayFromHome: a dragged car (the 10 studs the verifier saw) is away",
+		Rules.awayFromHome(10, cfg) and Rules.awayFromHome(cfg.HomeTolerance + 0.01, cfg)
+	)
+	t.check(
+		"awayFromHome: a bad distance is not away",
+		not Rules.awayFromHome(0 / 0, cfg) and not Rules.awayFromHome(nil, cfg) and not Rules.awayFromHome(math.huge, cfg)
+	)
+
 	-- Bays (AC1, AC7) ----------------------------------------------------------------------------------------------------------------------
 	t.equal("an empty parked bay is free", Rules.bayState(false, false), "free")
 	t.equal("a bay with a driver is taken", Rules.bayState(true, false), "taken")

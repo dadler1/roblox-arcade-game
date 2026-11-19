@@ -11,6 +11,7 @@
 --   violation / addStrike     what the server's 5 Hz check calls a strike; three in 20 s set the driver down
 --   idleStep                  a car that moves under 1 stud in IdleSeconds, or never gets IdleCreepStuds from where a window began, sets its driver down
 --   returnOverdue             a bay that has been "returning" too long (the safety net that parks it)
+--   intruderStep / awayFromHome  somebody in the seat of a bay that is not "taken" (put out after FreeSitterSeconds), and a free car left away from its bay
 --   bayState / promptOn       free, taken or returning, and whether the Drive prompt shows
 --   exitSpotFor / nearestExit where a player is put on the boarding deck
 --
@@ -275,6 +276,29 @@ function BumperRules.returnOverdue(since: any, now: number, cfg): boolean
 		return false
 	end
 	return now - since > cfg.ParkDelay + cfg.ReturnSeconds + cfg.ReturnSlackSeconds
+end
+
+-- Somebody in the seat of a bay that is not "taken" (nothing seated them through the Drive prompt, or the first Sit = false did not take). The 5 Hz
+-- check calls this for every such bay: `since` is nil, or the os.clock() the seat was first seen occupied; `occupied` is whether it is now. It returns
+-- the new `since` and whether to put the sitter out now. Only the seat is read, nothing the client sends. After a put-out the clock restarts, so a
+-- sitter who is still there is put out again every FreeSitterSeconds; a normal exit leaves the seat before the first one is due.
+function BumperRules.intruderStep(since: any, occupied: boolean, now: number, cfg): (number?, boolean)
+	if not occupied or not finite(now) then
+		return nil, false
+	end
+	if not finite(since) then
+		return now, false
+	end
+	if now - since >= cfg.FreeSitterSeconds then
+		return now, true
+	end
+	return since, false
+end
+
+-- A free, empty car further than HomeTolerance from its bay (a Seat:Sit from outside drags the car to the sitter): the 5 Hz check parks it again.
+-- A bad distance is not "away", so one bad read does nothing.
+function BumperRules.awayFromHome(distance: any, cfg): boolean
+	return finite(distance) and distance > cfg.HomeTolerance
 end
 
 -- What the client does when the local player's seat changes. `riding` is the car whose ride is running (nil for none) and `seated` the car

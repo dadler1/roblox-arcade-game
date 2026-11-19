@@ -17,6 +17,9 @@
 --                  (the car is put back, the server owns it for StrikeHoldSeconds); three strikes in StrikeWindow set the driver down
 --                  with the notice "strikes". A car that moves under a stud in IdleSeconds, or never gets IdleCreepStuds
 --                  from where an IdleSeconds window began, sets its driver down with "idle". A bay stuck "returning" is parked.
+--   Free-bay seat  somebody found in the seat of a bay that is not "taken" (the one-shot unseat in onOccupant did not take, or the car was
+--                  sat in some other way) is put out by the 5 Hz check after FreeSitterSeconds, and again until the seat is empty; the car
+--                  is then parked if the sit dragged it. Only the seat and the car's position are read.
 --   Avatars        cars do not collide with Players or Regulars; an avatar found standing over the rink is put on the deck
 --   Rebuild        a destroyed car is cloned from ServerStorage.BumperCarTemplate at its bay (the venue stores one)
 --
@@ -79,6 +82,9 @@ local function newBay(index: number)
 		pendingExit = nil, -- set by setDown so the exit is recorded as idle or strikes
 		lastExit = nil, -- why the last drive ended: "exit", "died", "reset", "left", "idle", "strikes" or "destroyed"
 		returningAt = nil, -- os.clock() when the bay went "returning": the 5 Hz check parks a bay that stays so too long
+		intruderSince = nil, -- os.clock() when the seat of this not-taken bay was first seen occupied (BumperRules.intruderStep)
+		parkPending = false, -- the glide ended while somebody sat in the seat: the 5 Hz check parks the car once the seat is empty
+		evictions = 0, -- how many times the 5 Hz check put somebody out of this bay's seat (the audit shows it)
 		rides = 0,
 	}
 end
@@ -261,6 +267,12 @@ local function clearStaleWeld(seat): boolean
 	return true
 end
 
+-- Somebody (alive and in the world) is in the bay's seat. A stale weld of a character that is gone does not count: park clears it.
+local function seatTaken(bay): boolean
+	local occupant = bay.seat and bay.seat.Occupant
+	return occupant ~= nil and occupant:IsDescendantOf(workspace)
+end
+
 -- The car is home: anchored, upright, on its bay, solid again, and the prompt comes back.
 local function park(bay)
 	if not bay.car or not bay.puck then
@@ -275,6 +287,8 @@ local function park(bay)
 	bay.car:PivotTo(bay.home)
 	bay.car:SetAttribute(settings().DriverAttribute, nil)
 	bay.returningAt = nil
+	bay.parkPending = false
+	bay.intruderSince = nil
 	bay.strikes = {}
 	bay.idle = nil
 	bay.state = "free"
@@ -305,7 +319,11 @@ local function scheduleHome(bay, token: number)
 	end)
 	task.delay(cfg.ParkDelay + cfg.ReturnSeconds, function()
 		if bay.token == token and bay.state == "returning" then
-			park(bay)
+			if seatTaken(bay) then
+				bay.parkPending = true -- never park a car somebody sits in: the 5 Hz check puts them out, then parks it
+			else
+				park(bay)
+			end
 		end
 	end)
 end
@@ -324,6 +342,7 @@ local function release(bay, reason: string)
 	bay.lastExit = bay.pendingExit or reason
 	bay.pendingExit = nil
 	bay.token += 1
+	bay.parkPending = false
 	disconnectAll(bay.conns)
 	if player then
 		drivers[player] = nil
@@ -355,6 +374,54 @@ local function setDown(bay, kind: string)
 	else
 		release(bay, kind)
 	end
+end
+
+-- Somebody sits in a bay that is not "taken": the unseat the Occupant handler tried may not have taken (the engine seats on its next step, and a
+-- Seat:Sit from a script drags the car). Sit = false, the SeatWeld taken away (the engine's own way out), the avatar to the nearest deck spot.
+local function evictSitter(bay, occupant)
+	occupant.Sit = false
+	local weld = bay.seat and bay.seat:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy()
+	end
+	local character = occupant.Parent
+	if character and character.Parent then
+		local root = rootOf(character)
+		local pos = root and root.Position
+		putOnDeck(character, (Rules.nearestExit(Plan, if pos then pos.X else 0, if pos then pos.Z else 0)))
+	end
+	bay.evictions += 1
+end
+
+-- The seat of a bay that is not "taken" must be empty. Returns whether somebody is in it (then the car must not be moved or parked).
+local function guardSeat(bay, now: number): boolean
+	local seat = bay.seat
+	if not seat then
+		return false
+	end
+	if clearStaleWeld(seat) then
+		bay.intruderSince = nil -- the occupant was a stale weld of a character that is gone
+		return false
+	end
+	local occupant = seat.Occupant
+	local since, evict = Rules.intruderStep(bay.intruderSince, occupant ~= nil, now, settings())
+	bay.intruderSince = since
+	if evict and occupant then
+		evictSitter(bay, occupant)
+	end
+	return occupant ~= nil
+end
+
+-- An empty bay's car that must be parked now: a free car away from its bay (a sit from outside dragged it), or a returning one whose glide ended
+-- while somebody sat in the seat.
+local function bayNeedsPark(bay): boolean
+	if bay.state == "returning" then
+		return bay.parkPending
+	end
+	if bay.state == "free" and bay.puck and bay.puck.Parent and bay.home then
+		return Rules.awayFromHome((bay.puck.Position - bay.home.Position).Magnitude, settings())
+	end
+	return false
 end
 
 -- The bay's state read afresh (a closure that runs later must not trust what the type checker narrowed earlier).
@@ -545,18 +612,18 @@ local function step()
 		if bay.car then
 			any = true
 			if bay.state == "taken" then
+				bay.intruderSince = nil
 				checkCar(bay, now)
+			elseif guardSeat(bay, now) then
+				-- Somebody is in the seat of a bay that is not taken: the car is never moved or parked under them (not by the glide's tail, not by
+				-- the safety net below, not by the drift rule); guardSeat puts them out after FreeSitterSeconds and the next tick finds the seat empty.
+				continue
+			elseif bayNeedsPark(bay) then
+				-- Empty, and either free but not at its bay (a sit from outside dragged it) or at the end of a glide that waited for the seat to empty.
+				park(bay)
 			elseif bay.state == "returning" and Rules.returnOverdue(bay.returningAt, now, settings()) then
-				-- The delayed steps of release never parked this car (they were overtaken): do it now rather than leave the bay shut.
-				-- But never teleport a car somebody has sat in meanwhile: put them out first and park on the next tick.
-				local sitter = bay.seat and bay.seat.Occupant
-				if sitter and sitter:IsDescendantOf(workspace) then
-					sitter.Sit = false
-					local character = sitter.Parent
-					local root = rootOf(character)
-					putOnDeck(character, (Rules.nearestExit(Plan, if root then root.Position.X else 0, if root then root.Position.Z else 0)))
-					continue
-				end
+				-- The delayed steps of release never parked this car (they were overtaken): do it now rather than leave the bay shut. The seat is
+				-- known to be empty here (guardSeat above), so the car is never teleported under somebody.
 				warn(("BumperCarService: bay %d was still returning %.1f s after its driver left; parking it"):format(bay.index, now - bay.returningAt))
 				bay.token += 1 -- any step still waiting is overtaken
 				park(bay)
@@ -700,6 +767,7 @@ function BumperCarService._carGone(bay, car, seat)
 	bay.car, bay.seat, bay.puck = nil, nil, nil
 	bay.state = "free"
 	bay.returningAt = nil
+	bay.parkPending = false
 	bay.token += 1
 	bay.saved = nil
 	disconnectAll(bay.conns)
@@ -798,6 +866,7 @@ function BumperCarService.audit()
 			row.owner = if bay.owner then bay.owner.Name else "server"
 			row.group = bay.puck.CollisionGroup
 			row.rides = bay.rides
+			row.evictions = bay.evictions
 			row.lastExit = bay.lastExit
 			row.lastStrike = bay.lastStrike
 			row.lastReads = bay.lastReads

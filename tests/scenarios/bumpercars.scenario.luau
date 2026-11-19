@@ -550,6 +550,103 @@ return function(t)
 		w:expect("Bea's own weld is kept while she drives", rink:seat(1):FindFirstChild("SeatWeld") ~= nil)
 	end)
 
+	-- Backlog 316 (verifier rerun 1118): a sitter in a bay that is not "taken" ---------------------------------------------------------
+
+	scenario(t, "a sitter the first unseat did not release, in a free bay, is put out, the weld taken, the dragged car parked again", options(), function(w)
+		local rink, service, plan, _, cfg = boot(w)
+		local ann = join(w, "Ann")
+		local humanoid = Game.humanoid(w, ann)
+		local seat = rink:seat(1)
+		local home = rink:puck(1).Position
+		-- Forced as the engine showed it: a script sat Ann in a free bay's seat, the car was dragged to her, and the Occupant handler's Sit = false did
+		-- not take (the fake humanoid is not seated, so it is a no-op too): the seat still says she is in it.
+		local weld = w.instances.new("Weld")
+		weld.Name = "SeatWeld"
+		weld.Parent = seat
+		seat.Occupant = humanoid
+		Game.moveCar(rink, 1, home.X + 10, home.Y, home.Z, 0, 0)
+		w:advance(0.1)
+		local exit4 = plan.Bays[4].exit
+		Game.standAt(w, ann, exit4.x + 1, exit4.y, exit4.z) -- she is somewhere on the deck, not on the nearest exit spot
+		w:expectEqual("the bay is free (nothing seated her through the prompt)", row(service, 1).state, "free")
+		w:advance(cfg.FreeSitterSeconds * 0.4)
+		w:expectEqual("nobody is put out the instant the seat is seen occupied", row(service, 1).evictions, 0)
+		w:expect("the dragged car is not parked under her", (rink:puck(1).Position - home).Magnitude > 5)
+		w:advance(cfg.FreeSitterSeconds + 0.5)
+		w:expect("she was put out", row(service, 1).evictions >= 1)
+		w:expect("the SeatWeld was taken away (the engine's own way out of a seat)", seat:FindFirstChild("SeatWeld") == nil)
+		w:expect("her Sit is off", humanoid.Sit == false)
+		w:expectEqual("she is on the nearest deck spot", Game.position(w, ann).X, exit4.x)
+		w:expect("the car was not parked while she was still in the seat", (rink:puck(1).Position - home).Magnitude > 5)
+		seat.Occupant = nil -- the engine clears the Occupant when the weld goes; the fake does not
+		w:advance(0.5)
+		w:expectEqual("with the seat empty the dragged car is parked again", row(service, 1).state, "free")
+		w:expect("...at its bay", (rink:puck(1).Position - home).Magnitude < cfg.HomeTolerance)
+		w:expect("...anchored, with the prompt on", rink:puck(1).Anchored == true and rink:prompt(1).Enabled == true)
+		w:expect("the audit finds nothing wrong", service.audit().ok)
+		w:expect("the audit shows the put-out", row(service, 1).evictions >= 1)
+	end)
+
+	scenario(t, "a sitter that never leaves a returning bay is put out again and again, and the safety net never parks the occupied car", options(), function(w)
+		local rink, service, plan, _, cfg = boot(w)
+		local ann, bea = join(w, "Ann"), join(w, "Bea")
+		Game.drive(w, rink, ann, 1)
+		w:advance(0.2)
+		Game.humanoid(w, ann).Health = 0
+		w:advance(0.1)
+		service._bay(1).token += 100 -- the delayed steps are overtaken, so only the safety net can park this bay
+		local home = rink:puck(1).Position
+		Game.moveCar(rink, 1, home.X + 6, home.Y, home.Z, 0, 0)
+		Game.standAt(w, bea, plan.Bays[1].exit.x, plan.Bays[1].exit.y, plan.Bays[1].exit.z)
+		rink:seat(1).Occupant = Game.humanoid(w, bea) -- somebody sits and the seat does not let go
+		local overdue = cfg.ParkDelay + cfg.ReturnSeconds + cfg.ReturnSlackSeconds
+		w:advance(overdue + 1)
+		w:expectEqual("past the net's deadline the bay is still returning", row(service, 1).state, "returning")
+		w:expect("the occupied car was not parked", (rink:puck(1).Position - home).Magnitude > 5)
+		w:expect("the sitter was put out more than once (the clock restarts after each)", row(service, 1).evictions >= 2)
+		w:expectEqual("the net did not run its park", #w:warnings("still returning"), 0)
+		rink:seat(1).Occupant = nil
+		w:advance(0.5)
+		w:expectEqual("once the seat is empty the net parks it", row(service, 1).state, "free")
+		w:expectEqual("...and says so", #w:warnings("still returning"), 1)
+		w:expect("...at home", (rink:puck(1).Position - home).Magnitude < cfg.HomeTolerance)
+	end)
+
+	scenario(t, "a car whose glide ends with somebody in its seat waits for the seat to empty, then parks", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local ann, bea = join(w, "Ann"), join(w, "Bea")
+		Game.drive(w, rink, ann, 1)
+		w:advance(0.2)
+		Game.humanoid(w, ann).Sit = false
+		w:advance(cfg.ParkDelay - 0.5)
+		local bay = service._bay(1)
+		w:expectEqual("the car is on its way", bay.state, "returning")
+		rink:seat(1).Occupant = Game.humanoid(w, bea) -- somebody takes the seat during the glide, and stays
+		w:advance(cfg.ReturnSeconds + 0.7) -- the glide's own park step has run
+		w:expectEqual("the car is not parked under her", bay.state, "returning")
+		w:expect("...the glide's park is waiting for the seat", bay.parkPending == true)
+		rink:seat(1).Occupant = nil
+		w:advance(0.5)
+		w:expectEqual("the seat is empty: parked", bay.state, "free")
+		w:expect("...with nothing pending, the prompt on, the audit clean", bay.parkPending == false and rink:prompt(1).Enabled == true and service.audit().ok)
+	end)
+
+	scenario(t, "a driver is never put out of the seat she was given, and a normal exit is not counted as a put-out", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local ann = join(w, "Ann")
+		w:expect("Ann drives", Game.drive(w, rink, ann, 2))
+		for second = 1, 6 do
+			Game.moveCar(rink, 2, -80 + second * 3, 0.8, -150, 8, 0)
+			w:advance(1)
+		end
+		w:expectEqual("she is still in her seat", rink:seat(2).Occupant, Game.humanoid(w, ann))
+		w:expectEqual("...and the bay is still hers", row(service, 2).state, "taken")
+		Game.humanoid(w, ann).Sit = false
+		w:advance(cfg.ParkDelay + cfg.ReturnSeconds + 0.5)
+		w:expectEqual("the exit parked the car", row(service, 2).state, "free")
+		w:expectEqual("no put-out was needed", row(service, 2).evictions, 0)
+	end)
+
 	scenario(t, "the keep-out stops avatars only because RegularService puts characters in the Players group", options(), function(w)
 		local physics = w.services.PhysicsService
 		local rink = Game.bumperRink(w)
