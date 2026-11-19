@@ -1191,6 +1191,7 @@ Config.RarityColors = {
 -- strength, 0..RingPeakCap), width (half the band, as a share of the gradient), stars (offsets in cycles), starPeak (alpha),
 -- glintColor (the band and the stars' tint; the ring breath goes to Cream).
 -- phaseShift (optional, cycles: offsets all of a tier's tiles so tiers do not peak together).
+-- starScale (optional, default 1, at most StarScaleCap): the tier's stars are this much bigger than StarSize says (Common, card 310: its star was faint at 15 fps).
 Config.PrizeShimmer = {
 	MaxFlashesPerSecond = 3,
 	ShippedCeiling = 2.5, -- the shipped tiers keep this margin under the 3
@@ -1202,6 +1203,7 @@ Config.PrizeShimmer = {
 	StrokeBright = 0.7, -- the animated ring's base brightness, above any breath or glint so a gradient can only dim it
 	Cream = Color3.fromRGB(255, 246, 222),
 	StarSize = { Min = 8, Max = 14, Share = 0.34 }, -- a star's px: Share of the disc, between Min and Max
+	StarScaleCap = 1.5, -- a tier's starScale never goes over this (a star stays a glint, not a patch)
 	StarRadius = 0.8, -- of the disc's radius, from the centre
 	StarAngles = { 45, 225 }, -- degrees clockwise from the top
 	PollSeconds = 1, -- how often the driver re-reads reduced motion
@@ -1227,7 +1229,8 @@ Config.PrizeShimmer = {
 			glint = 0,
 			width = 0,
 			stars = { 0.5 },
-			starPeak = 0.4,
+			starPeak = 0.5, -- card 310 (verifier 2026-11-18): 0.40 at the base size was faint at 15 fps; a little under Rare's 0.55, a bigger star
+			starScale = 1.25,
 			glintColor = Color3.fromRGB(255, 246, 222),
 		},
 		Rare = {

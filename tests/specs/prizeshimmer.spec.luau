@@ -47,6 +47,14 @@ return function(t)
 		t.equal("Rare has one star", PrizeShimmer.params("Rare").stars, 1)
 		t.equal("Epic has one star", PrizeShimmer.params("Epic").stars, 1)
 		t.equal("Legendary has two stars", PrizeShimmer.params("Legendary").stars, 2)
+		-- card 310: Common's star is lifted (peak and size) to read at 15 fps, still below Rare's
+		t.check("Common's star peak is at least 0.5 (it was 0.40 and faint)", cfg.Tiers.Common.starPeak >= 0.5)
+		t.check("Common's star is bigger than the base size", PrizeShimmer.params("Common").starScale >= 1.25)
+		t.check("Common's star peak stays under Rare's", cfg.Tiers.Common.starPeak < cfg.Tiers.Rare.starPeak)
+		for _, rarity in TIERS do
+			local scale = PrizeShimmer.params(rarity).starScale
+			t.check(rarity .. " star scale is within 1 and the cap", scale >= 1 and scale <= cfg.StarScaleCap)
+		end
 		t.check("Legendary is livelier than Common", PrizeShimmer.flashesPerSecond("Legendary") > 3 * PrizeShimmer.flashesPerSecond("Common"))
 		-- rarer is strictly stronger on every measure that differs between tiers
 		local before

@@ -111,6 +111,7 @@ local function ensureParts(handle)
 	local disc = handle.disc
 	local size = disc.Size.X.Offset
 	local px = math.clamp(math.floor(size * cfg().StarSize.Share + 0.5), cfg().StarSize.Min, cfg().StarSize.Max)
+	px = math.floor(px * PrizeShimmer.params(handle.rarity).starScale + 0.5) -- the tier's own scale (Common's star is bigger, card 310)
 	local bar = math.max(2, math.floor(px / 6 + 0.5))
 	local tint = tier.glintColor:Lerp(UI.Colors.White, 0.4)
 	for i = 1, #tier.stars do

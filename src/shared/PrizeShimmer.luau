@@ -32,6 +32,7 @@ function PrizeShimmer.params(rarity: string)
 		width = tier.width,
 		stars = #tier.stars,
 		starPeak = tier.starPeak,
+		starScale = math.clamp(tier.starScale or 1, 1, cfg().StarScaleCap),
 		calm = tier.period, -- the cycle the tile rests to its static look in
 	}
 end
