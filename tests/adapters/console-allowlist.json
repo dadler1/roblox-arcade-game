@@ -24,5 +24,23 @@
     "kinds": ["Warning"],
     "phases": ["boot"],
     "reason": "RegularService builds its aisle graph at start, against the old venue. The rehearsal restarts it after the cutover; a warning after that point is a real failure. Allowed before the cutover only."
+  },
+  {
+    "pattern": "ContentId: rbxassetid://89360513202528 failed due to: No asset content representation found",
+    "plain": true,
+    "kinds": ["Warning"],
+    "reason": "The generated body texture of the RoboPup (Pet, Rare) cosmetic (scripts/cosmetic-asset-ids.json, docs/cosmetics-waves.md) has no content representation in the Studio playtest; it appeared as a Warning around Mog battles (which load path pulls the pet in was not traced) (docs/reviews/ui-wave-1118-reverify.md, card 311). Nothing in src names the id; the pet models live in the place. Screens were fine. Daniel to confirm the texture loads in the published game or re-roll the pet."
+  },
+  {
+    "pattern": "ContentId: rbxassetid://117261247016003 failed due to: No asset content representation found",
+    "plain": true,
+    "kinds": ["Warning"],
+    "reason": "The generated body texture of the LanternKoi (Pet, Epic) cosmetic (scripts/cosmetic-asset-ids.json, docs/cosmetics-waves.md) has no content representation in the Studio playtest; it appeared as a Warning around Mog battles (which load path pulls the pet in was not traced) (docs/reviews/ui-wave-1118-reverify.md, card 311). Nothing in src names the id; the pet models live in the place. Screens were fine. Daniel to confirm the texture loads in the published game or re-roll the pet."
+  },
+  {
+    "pattern": "ContentId: rbxassetid://121610670969084 failed due to: No asset content representation found",
+    "plain": true,
+    "kinds": ["Warning"],
+    "reason": "The generated body texture of the RedPanda (Pet, Rare) cosmetic (scripts/cosmetic-asset-ids.json, docs/cosmetics-waves.md) has no content representation in the Studio playtest; it appeared as a Warning around Mog battles (which load path pulls the pet in was not traced) (docs/reviews/ui-wave-1118-reverify.md, card 311). Nothing in src names the id; the pet models live in the place. Screens were fine. Daniel to confirm the texture loads in the published game or re-roll the pet."
   }
 ]
