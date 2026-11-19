@@ -75,22 +75,24 @@ Tags: [spec] from the game-designer, [ui] from the UI brief. [economy] none (see
 - [ ] AC18 [spec] [3] Budgets: 120 parts or fewer (about 87 planned), 2 lights, 0 new SurfaceGuis, 0 Beams, 1 client emitter; `streamed_skyfloor_r160` 250,000 or less (now 246,020); `venue_parts` 5,000 or less (now 4,814).
 - [ ] AC19 [spec] [3] Cars and props are original generated meshes with no text, logos or brand, inspected from front, back, side and 3/4; the design-review lens is run and its findings named.
 - [ ] AC20 [spec] [3] The venue backup is exported after the venue change and the fingerprint checked.
+- [ ] AC21 [spec] [1] A free bay is never held by a stranger (commit b206822, card 316). Somebody who sits in the seat of a bay that is not taken (a touch-sit or `Seat:Sit` into a parked car, or into a car mid-glide) is put out after `FreeSitterSeconds` (0.6 s) and the car is home with its prompt on within `ReturnSeconds` of that; the safety net never parks a car somebody sits in; a driver who got the seat through the prompt is never put out, and a normal exit counts 0 put-outs. Evidence: L2 scenarios 1 to 4 of `bumpercars.scenario` (`lune run tests/run bumpercars`); engine, `docs/reviews/bumper-fixes-verify.md` (card 316 table: put out at 0.78 s, mid-glide re-sit put out at 0.68 s, 18 forced re-sits with 0 parked samples occupied, clean exit 0 put-outs). Not covered: a real avatar touch-sitting past the keep-out (needs a real client).
+- [ ] AC22 [spec] [1] Spectators see bump sparks for other cars' bumps, read from positions (commit a96c4aa, card 315; the client gets no Touched for a car it does not simulate). One burst when two watched cars first come within `SparkPairGap` while closing at `BumpMinClosing` or more, within `SparkRange` of the camera, at most `SparkMaxPerSecond` a second and one per pair per `BumpCooldown`; none for cars resting or scraping, none for a car moved by the server (a jump of `SparkTeleportJump` studs between checks) and none for a ghosted car gliding home (card 320). Evidence: L1 `bumperrules` (pair check, prune, teleport, ghost, throttle and cap cases); engine, `docs/reviews/bumper-fixes-verify.md` (card 315: 3 bumps made 3 bursts, 0 bursts in 2 s of idle). Needs two real clients (Test tab, human) for the look and the remote driver's car.
 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| AC1 bays seat a player | L2, L3 | `lune run tests/run --layer L2 bumpercars`; rehearsal row `bumper_prompts` (fires each prompt, checks Occupant) | `reports/<date>-bumper-cars/rehearsal.json` | todo |
-| AC2 input to motion | L1, L4 | `lune run tests/run bumperrules` (driveTarget); device run on 4 devices | `docs/reviews/bumper-cars-devices.md` | todo |
-| AC3 exit to the deck | L2, L4 | scenario `exit_to_deck`; device run (X, Space, touch jump, A, B, HUD Exit) | same | todo |
-| AC4 real bumping | L1, L3 | `bumperrules` (bounce, clampSpeed); rehearsal row `bumper_bounce` (two server-owned test cars head-on via a DevCommand) | rehearsal json | todo |
-| AC5 no avatar contact | L1, L3 | `bumperrink` (keep-out height, group matrix); rehearsal row `bumper_avatar` | rehearsal json | todo |
-| AC6 bounds and strikes | L1, L2 | `bumperrules` (inRink, strike); scenario `out_of_bounds` | `scripts/check.sh` output | todo |
-| AC7 abandoned car parks | L2, L3 | scenario `park_on_leave` (exit, death, leave, unseat); rehearsal `bumper_park` | rehearsal json | todo |
-| AC8 idle release | L1, L2 | `bumperrules` (idle); scenario `idle_release` | check output | todo |
-| AC9 bump feedback | L1, L4 | `bumperrules` (burst rate cap); device run (sound ID verified, no shake) | devices review | todo |
+| AC1 bays seat a player | L2, L3 | `lune run tests/run --layer L2 bumpercars`; rehearsal row `bumper_prompts` (fires each prompt, checks Occupant) | `reports/<date>-bumper-cars/rehearsal.json` | L2 pass (check.sh 2026-11-19); engine `bumper_prompts` pass (P3 hand-off) |
+| AC2 input to motion | L1, L4 | `lune run tests/run bumperrules` (driveTarget); device run on 4 devices | `docs/reviews/bumper-cars-devices.md` | L1 pass (check.sh 2026-11-19); device run todo |
+| AC3 exit to the deck | L2, L4 | scenario `exit_to_deck`; device run (X, Space, touch jump, A, B, HUD Exit) | same | L2 pass (check.sh 2026-11-19); device run todo |
+| AC4 real bumping | L1, L3 | `bumperrules` (bounce, clampSpeed); rehearsal row `bumper_bounce` (two server-owned test cars head-on via a DevCommand) | rehearsal json | L1, L2 pass; engine `bumper_bounce` 3 of 3, 6 of 6 hand bounces (`docs/reviews/bumper-fixes-verify.md`, 2026-11-18) |
+| AC5 no avatar contact | L1, L3 | `bumperrink` (keep-out height, group matrix); rehearsal row `bumper_avatar` | rehearsal json | L1, L2 pass; engine `bumper_avatar` pass (P3 hand-off) |
+| AC6 bounds and strikes | L1, L2 | `bumperrules` (inRink, strike); scenario `out_of_bounds` | `scripts/check.sh` output | L1, L2 pass (check.sh 2026-11-19) |
+| AC7 abandoned car parks | L2, L3 | scenario `park_on_leave` (exit, death, leave, unseat); rehearsal `bumper_park` | rehearsal json | L2 pass; engine `bumper_park` pass and the 316 put-out checks (`bumper-fixes-verify.md`) |
+| AC8 idle release | L1, L2 | `bumperrules` (idle); scenario `idle_release` | check output | L1, L2 pass; engine 61 s creep released at 60.5 s (`bumper-fixes-verify.md`) |
+| AC9 bump feedback | L1, L4 | `bumperrules` (burst rate cap); device run (sound ID verified, no shake) | devices review | L1 pass (spark cap and the spectator replay); engine 3 bumps made 3 bursts; two real clients and the sound are todo |
 | AC10 HUD matches the mockup | L4 | `node scripts/mockjudge/run.mjs docs/ui/bumper-cars.html` (not yet run: the ui-designer had no shell); judge v2 pairwise; `measure-ui.luau` on 750x381, 401x778, 1375x1032 and desktop; mockup-versus-build compare; ui-reviewer contact sheet | `scripts/mockjudge/out/bumper-cars/audit.md`, `docs/reviews/bumper-cars-ui.md` | todo |
-| AC11 no reward path | L0, L1 | `lune run tests/run bumpernoreward` (source scan of requires and calls, Config keys, Net, `InGame`, QuestService.onMatch/onMog) | check output | todo |
-| AC12 no state change | L2 | scenario `no_reward` (tickets, aura, quests, gifts, passive ledger equal after 20 cycles) | check output | todo |
+| AC11 no reward path | L0, L1 | `lune run tests/run bumpernoreward` (source scan of requires and calls, Config keys, Net, `InGame`, QuestService.onMatch/onMog) | check output | L0, L1 pass (`bumpernoreward`, check.sh 2026-11-19) |
+| AC12 no state change | L2 | scenario `no_reward` (tickets, aura, quests, gifts, passive ledger equal after 20 cycles) | check output | L2 pass (scenario `twenty rides leave a rider exactly as a player who stood still`) |
 | AC13 code review | review | code-reviewer on the diff | `docs/reviews/bumper-cars-code.md` | todo |
 | P0 tower retired (switch, dresser, plan filter; part of AC16/AC18 groundwork) | L1 | `lune run tests/run skyclimb` (457 checks: switch default, `withoutTower` filter, dresser with and without the tower); `westwing` | `docs/reviews/bumper-cars-p0-build.md`; Studio baselines are TODO notes in `tests/adapters/budgets.json` for W3 | [x] L1 done 2026-11-16; Studio re-baseline todo (W3) |
 | AC14 placement approved | manual | chat approval recorded in this pack | `docs/cards/bumper-cars.md` | todo |
@@ -100,6 +102,8 @@ Tags: [spec] from the game-designer, [ui] from the UI brief. [economy] none (see
 | AC18 budgets | L1, L3 | `bumperrink` (plan counts); `budgets.json` rows `bumperrink_parts`, `bumperrink_lights`, `streamed_skyfloor_r160`, `venue_parts` | rehearsal json | todo |
 | AC19 original art and lens | L4, review | mesh-review captures (4 angles); `docs/design-review-lens.md` | `docs/reviews/bumper-cars-art.md` | todo |
 | AC20 backup | L3 | `venue-backup.luau` fingerprint | `backups/` | todo |
+| AC21 free bay never held | L2, engine | `lune run tests/run bumpercars` (scenarios on the free-bay sitter, the net, a driver never put out); engine run in `docs/reviews/bumper-fixes-verify.md` | `docs/reviews/bumper-fixes-verify.md` | L2 pass; engine pass 2026-11-18; real touch-sit todo |
+| AC22 spectator sparks | L1, L5 | `lune run tests/run bumper` (`bumperrules`: pair check, prune, teleport, ghost, throttle, cap); two clients on the Test tab | `docs/reviews/bumper-fixes-verify.md`, `docs/reviews/cleanup-320-build.md` | L1 pass; one engine probe pass; two-client run todo (human) |
 | All, on 4 devices | playtest | playtester: drive, bump, exit four ways, 4 devices | `docs/reviews/bumper-cars-playtest.md` | todo |
 
 ## Hand-off
