@@ -90,6 +90,7 @@ def merge_parts(parts):
 
     Each part is {"phase", "datamodel", "startedAt", "finishedAt", "seconds", "results": [{id, ok, detail, numbers}]}.
     Returns {"results", "summary": {total, passed, failed, failedIds, ok, seconds, wallSeconds}, "phases"}.
+    A row id filed twice keeps the newest row (a retried phase), so a later pass replaces an earlier "call again" FAIL.
     """
     parts = sorted(parts, key=lambda p: (p.get("startedAt", 0), p.get("phase", "")))
     results = []
@@ -101,7 +102,14 @@ def merge_parts(parts):
         for r in part.get("results", []):
             row = dict(r)
             row["phase"] = part.get("phase")
-            results.append(row)
+            # A phase called again ("call tournament_wait again", a mog_beats retry) files the same row id again: the latest
+            # call's row replaces the earlier one, in the earlier one's place.
+            for i, old in enumerate(results):
+                if old.get("id") == row.get("id"):
+                    results[i] = row
+                    break
+            else:
+                results.append(row)
     failed = [r["id"] for r in results if not r.get("ok")]
     starts = [p["startedAt"] for p in parts if "startedAt" in p]
     ends = [p["finishedAt"] for p in parts if "finishedAt" in p]
@@ -141,6 +149,13 @@ def render_table(report):
         numbers = ", ".join("%s=%s" % (k, v) for k, v in sorted((r.get("numbers") or {}).items()))
         detail = str(r.get("detail", "")).replace("|", "/").replace("\n", " ")
         lines.append("| %s | %s | %s | %s |" % (r.get("id"), "pass" if r.get("ok") else "FAIL", detail, numbers))
+    # The phases that filed a part: the adapter's finish phase reads this line to find the phases a stretch never filed.
+    names = []
+    for p in report.get("phases", []):
+        if p.get("phase") not in names:
+            names.append(p.get("phase"))
+    lines.append("")
+    lines.append("Phases filed: %s" % ", ".join(str(n) for n in names))
     return "\n".join(lines) + "\n"
 
 

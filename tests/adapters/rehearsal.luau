@@ -3,10 +3,9 @@
 -- (see .claude/skills/studio-rehearsal/SKILL.md for the order and the exact lines). It replaces the
 -- hand-driven cutover rehearsal of 2026-11-02 (vr-rehearsal-report.md).
 --
--- Order:  prepare (Edit) -> start play -> boot, world (Server) -> client_world (Client) -> stations
---         (Server) -> regulars_press (Server) -> mog_start, aura_checks (Server), mog_beats (Client), aura_return (Server)
---         -> tournament_start, tournament_wait
---         (Server) -> server_console (Server), client_console (Client) -> stop play -> restore, finish (Edit)
+-- Order:  four stretches, each prepare (Edit) -> start play -> boot (Server) -> its phases -> server_console, client_console -> stop play
+--         -> restore, finish (Edit); the plan, with the phases of each, is Adapter.stretches below (world and stations; living venue
+--         and regulars; casual mog; tournament). One stretch is one Studio lock of at most 5 minutes.
 --
 -- Loaded by the bootstrap with loadstring and served by tools/rbxtest/python/report-receiver.py, so it is
 -- one self-contained file. It never requires a game module: it talks to the running game through the
@@ -48,10 +47,240 @@ local EXPECT = {
 	beatToleranceMs = 25, -- every cutscene beat starts this close to its plan (the spread between clients must stay under 200 ms; the reveal lead gives the first beat of a read the same headroom as the others)
 	beatSteadyMs = 25, -- the beats counted as late in the report line
 	beatsMin = 5,
+	beatWaitSeconds = 45, -- one mog_beats call waits at most this long (the call tool gives up near 60 s and then files nothing)
+	beatFinal = { winner = true, ["end"] = true, exit = true }, -- the last beat of a battle: the winner moment (the Final panel then waits for Done, so no "end" beat follows)
 	registerSeconds = 40,
-	tournamentSeconds = 120, -- one tournament_wait call
+	tournamentSeconds = 50, -- one tournament_wait call (under the call tool's 60 s; "call again" continues the same wait)
 	perfSeconds = 3,
 }
+
+-- The phase plan ------------------------------------------------------------------------------------------------------
+-- The rehearsal is run as four stretches, each one a Studio lock of at most 5 minutes (docs/studio-gotchas.md): each is its own
+-- prepare .. restore with its own playtest. A step is a phase id, or "@start_play" / "@stop_play" for the play tool. `signature`
+-- is the first phase after boot that a stretch files: finish reads which stretch a run was from it and files a FAIL row for every
+-- phase of that stretch that left no part (a call that timed out). The seconds are the worst times in reports/ (phases) plus
+-- CALL_SECONDS of tool round trip per step; the first verifier run replaces them with its own clock.
+Adapter.stretchLimitSeconds = 300
+Adapter.stretchMarginSeconds = 30
+Adapter.callSeconds = 8
+Adapter.phaseSeconds = {
+	["@start_play"] = 15,
+	["@stop_play"] = 8,
+	prepare = 1,
+	boot = 4,
+	world = 32,
+	client_world = 67,
+	stations = 8,
+	living = 62,
+	regulars_press = 50,
+	mog_start = 1,
+	aura_checks = 1,
+	mog_beats = 45,
+	aura_return = 42,
+	tournament_start = 25,
+	tournament_wait = 50, -- per call; the plan lists the second call
+	server_console = 1,
+	client_console = 1,
+	restore = 1,
+	finish = 1,
+}
+Adapter.stretches = {
+	{
+		id = "world",
+		title = "world and stations",
+		signature = "world",
+		steps = {
+			"prepare",
+			"@start_play",
+			"boot",
+			"world",
+			"client_world",
+			"stations",
+			"server_console",
+			"client_console",
+			"@stop_play",
+			"restore",
+			"finish",
+		},
+	},
+	{
+		id = "living",
+		title = "living venue and regulars",
+		signature = "living",
+		steps = {
+			"prepare",
+			"@start_play",
+			"boot",
+			"living",
+			"regulars_press",
+			"server_console",
+			"client_console",
+			"@stop_play",
+			"restore",
+			"finish",
+		},
+	},
+	{
+		id = "mog",
+		title = "casual mog",
+		signature = "mog_start",
+		steps = {
+			"prepare",
+			"@start_play",
+			"boot",
+			"mog_start",
+			"aura_checks",
+			"mog_beats",
+			"aura_return",
+			"server_console",
+			"client_console",
+			"@stop_play",
+			"restore",
+			"finish",
+		},
+	},
+	{
+		id = "tournament",
+		title = "tournament",
+		signature = "tournament_start",
+		steps = {
+			"prepare",
+			"@start_play",
+			"boot",
+			"tournament_start",
+			"tournament_wait",
+			"tournament_wait",
+			"server_console",
+			"client_console",
+			"@stop_play",
+			"restore",
+			"finish",
+		},
+	},
+}
+-- The row to file when a phase left no part: the phase's headline row where it has one, else "<phase>/missing".
+Adapter.primaryRow = {
+	regulars_press = "regulars_press",
+	mog_start = "mog_start",
+	mog_beats = "mog_beats",
+	aura_return = "mog_return",
+	tournament_wait = "tournament_champion",
+	server_console = "console_server",
+	client_console = "console_client",
+}
+
+-- Estimated wall seconds of a stretch from the table above.
+function Adapter.estimateSeconds(stretch: any): number
+	local total = 0
+	for _, step in stretch.steps do
+		total += (Adapter.phaseSeconds[step] or 30) + Adapter.callSeconds
+	end
+	return total
+end
+
+-- The stretches a run belongs to: those whose signature phase it filed (a full old-style run matches all of them).
+function Adapter.stretchesFiled(filed: { string }): { any }
+	local set = {}
+	for _, id in filed do
+		set[id] = true
+	end
+	local out = {}
+	for _, stretch in Adapter.stretches do
+		if set[stretch.signature] then
+			table.insert(out, stretch)
+		end
+	end
+	return out
+end
+
+-- FAIL rows { id, ok = false, detail } for every phase of the run's stretch that filed no part. A phase that raised still
+-- filed its `<phase>/error` row, so it counts as filed; so does a phase whose call is asked again (the latest part wins).
+function Adapter.missingRows(filed: { string }): { any }
+	local set = {}
+	for _, id in filed do
+		set[id] = true
+	end
+	local rows, seen = {}, {}
+	for _, stretch in Adapter.stretchesFiled(filed) do
+		for _, step in stretch.steps do
+			if string.sub(step, 1, 1) ~= "@" and step ~= "finish" and not set[step] and not seen[step] then
+				seen[step] = true
+				table.insert(rows, {
+					id = Adapter.primaryRow[step] or (step .. "/missing"),
+					ok = false,
+					detail = ("phase %s of the %s stretch filed no part: its call timed out, was never made, or the report was not posted (rows copied by hand?): run it again"):format(
+						step,
+						stretch.id
+					),
+					numbers = {},
+				})
+			end
+		end
+	end
+	return rows
+end
+
+-- The mog_beats row from the client's [MogCutscene] lines. `beats` is a list of captures { name, at, planned, offsetMs } (strings)
+-- in log order; `waited` is the seconds the call waited. A battle that has not reached its last beat, or that logged nothing, is a
+-- FAIL with the reason (never no row).
+function Adapter.lastBeatRun(beats: { { string } }): { { string } }
+	-- a cutscene's planned times only grow: when one drops, a new battle began (a rematch, an earlier mog)
+	local first, previous = 1, -math.huge
+	for i, b in beats do
+		local planned = tonumber(b[3]) or previous
+		if planned < previous then
+			first = i
+		end
+		previous = planned
+	end
+	return table.move(beats, first, #beats, 1, {})
+end
+
+function Adapter.beatsVerdict(beats: { { string } }, waited: number): (boolean, string, { [string]: number })
+	local run = Adapter.lastBeatRun(beats)
+	local names, worst, late, steadyWorst = {}, 0, {}, 0
+	for _, b in run do
+		local ms = tonumber(b[4]) or 0
+		worst = math.max(worst, math.abs(ms))
+		if math.abs(ms) > EXPECT.beatSteadyMs then
+			table.insert(late, ("%s %+d"):format(b[1], ms))
+		else
+			steadyWorst = math.max(steadyWorst, math.abs(ms))
+		end
+		table.insert(names, b[1])
+	end
+	local last = run[#run] and run[#run][1]
+	local numbers = { beats = #run, worstMs = worst, steadyWorstMs = steadyWorst, overSteady = #late }
+	if #run == 0 then
+		numbers.pending = 1
+		return false,
+			("no [MogCutscene] beat line on the client in %d s: the battle sent no cutscene here, or the client log does not hold its lines (the beats are only printed in Studio)"):format(
+				math.floor(waited)
+			),
+			numbers
+	elseif not EXPECT.beatFinal[last] then
+		numbers.pending = 1
+		return false,
+			("cutscene still running after %d s: %d beats so far (last '%s'), the final beat 'winner' not reached; this call stops at %d s because the call tool times out near 60 s: call mog_beats again (the latest row counts)"):format(
+				math.floor(waited),
+				#run,
+				tostring(last),
+				EXPECT.beatWaitSeconds
+			),
+			numbers
+	end
+	local ok = #run >= EXPECT.beatsMin and worst <= EXPECT.beatToleranceMs
+	return ok,
+		("%d beats (%s), worst offset %d ms, %d over %d ms%s"):format(
+			#run,
+			table.concat(names, " "),
+			worst,
+			#late,
+			EXPECT.beatSteadyMs,
+			if #late > 0 then ": " .. table.concat(late, ", ") else ""
+		),
+		numbers
+end
 
 local function service(name: string): any
 	return game:GetService(name)
@@ -89,6 +318,9 @@ local function console(ctx): any
 		local logService = service("LogService")
 		local entries = Console.snapshot(logService)
 		state.console = { entries = entries, connection = Console.attach(logService, entries) }
+		if ctx.datamodel == "Client" then
+			print("[rbxtest] marker cutover") -- the console audit's boundary: lines before it are the boot's (the server prints its own in boot)
+		end
 	end
 	return state.console
 end
@@ -484,10 +716,26 @@ P.finish = {
 	datamodel = "Edit",
 	report = false,
 	run = function(ctx)
-		-- The receiver merges every part of the run into reports/<date>/<run>/report.json and answers with the table.
-		local table_ = ctx.get("/report/summary?run=" .. ctx.run)
+		-- The receiver merges every part of the run into reports/<date>/<run>/report.json and answers with the table and the list of
+		-- phases it holds. A phase of the run's stretch with no part (its call timed out, or was skipped) gets a FAIL row of its own,
+		-- filed as the part "finish", so the table never shows a silent gap.
+		local text = ctx.get("/report/summary?run=" .. ctx.run)
+		local filed = {}
+		for name in string.gmatch(string.match(text, "\nPhases filed: ([^\n]*)") or "", "[^, ]+") do
+			table.insert(filed, name)
+		end
+		local missing = Adapter.missingRows(filed)
+		if #missing > 0 then
+			local Audit = ctx.use("audit")
+			local now = ctx.rt.time()
+			local doc = Audit.report({ phase = "finish", datamodel = "Edit", run = ctx.run }, missing, now, now)
+			ctx.rt.post(ctx.run, "finish", Audit.sanitize(doc))
+			text = ctx.get("/report/summary?run=" .. ctx.run)
+		elseif #Adapter.stretchesFiled(filed) == 0 then
+			ctx.note("no stretch recognised in the phases filed (" .. table.concat(filed, ", ") .. "): the missing-phase check did not run")
+		end
 		local lines = {}
-		for line in string.gmatch(table_, "[^\n]+") do
+		for line in string.gmatch(text, "[^\n]+") do
 			if line:find("^PASS") or line:find("^FAIL") or line:find("| FAIL |", 1, true) then
 				table.insert(lines, line)
 			end
@@ -1531,8 +1779,7 @@ P.client_world = {
 		local Players = service("Players")
 		local CollectionService = service("CollectionService")
 		local player = Players.LocalPlayer
-		console(ctx)
-		print("[rbxtest] marker cutover")
+		console(ctx) -- prints the client's "marker cutover" the first time
 
 		-- The first-session hint points at the nearest free solo cabinet (a beacon the client sets in Studio).
 		local got = ctx.waitFor(function()
@@ -1931,8 +2178,9 @@ P.mog_beats = {
 	run = function(ctx)
 		local Console = ctx.use("console")
 		local logService = service("LogService")
+		console(ctx) -- the console audit of this stretch starts here when no earlier client phase attached it
 		local pattern = "%[MogCutscene%] (%S+) at ([%d%.]+) %(planned ([%d%.]+), ([%+%-]?%d+) ms%)"
-		local beats
+		local beats = {}
 		local function read()
 			local entries = Console.snapshot(logService)
 			local start = 1
@@ -1941,35 +2189,17 @@ P.mog_beats = {
 					start = i
 				end
 			end
-			beats = Console.extract(table.move(entries, start, #entries, 1, {}), pattern)
-			return #beats > 0 and (beats[#beats][1] == "end" or beats[#beats][1] == "exit")
+			beats = Adapter.lastBeatRun(Console.extract(table.move(entries, start, #entries, 1, {}), pattern))
+			local last = beats[#beats]
+			return last ~= nil and EXPECT.beatFinal[last[1]] == true
 		end
-		local finished = ctx.waitFor(read, 90, 1)
+		-- Bounded: the call tool gives up near 60 s and then no row is filed, so a battle that is still running gets a FAIL row with the
+		-- reason after beatWaitSeconds, and the call is made again.
+		local began = os.clock()
+		ctx.waitFor(read, EXPECT.beatWaitSeconds, 1)
 		read()
-		local worst, steadyWorst, late, names = 0, 0, {}, {}
-		for _, b in beats do
-			local ms = math.abs(tonumber(b[4]) or 0)
-			worst = math.max(worst, ms)
-			if ms > EXPECT.beatSteadyMs then
-				table.insert(late, ("%s %+d"):format(b[1], tonumber(b[4]) or 0))
-			else
-				steadyWorst = math.max(steadyWorst, ms)
-			end
-			table.insert(names, b[1])
-		end
-		ctx.check(
-			"mog_beats",
-			finished and #beats >= EXPECT.beatsMin and worst <= EXPECT.beatToleranceMs,
-			("%d beats (%s), worst offset %d ms, %d over %d ms%s"):format(
-				#beats,
-				table.concat(names, " "),
-				worst,
-				#late,
-				EXPECT.beatSteadyMs,
-				if #late > 0 then ": " .. table.concat(late, ", ") else ""
-			),
-			{ beats = #beats, worstMs = worst, steadyWorstMs = steadyWorst, overSteady = #late }
-		)
+		local ok, detail, numbers = Adapter.beatsVerdict(beats, os.clock() - began)
+		ctx.check("mog_beats", ok, detail, numbers)
 	end,
 }
 
