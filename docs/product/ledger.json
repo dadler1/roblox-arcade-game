@@ -686,7 +686,7 @@
       "tickets": [],
       "supporting": [],
       "evidence": [],
-      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets. 2026-11-12: folded into R-0043 (the battle screen is rebuilt for the timing clash); do not ticket separately. 2026-11-18: Daniel reported the round score (0/3) hidden behind other UI; added as a criterion and the requirement is clarified. Still built by R-0043's rebuilt battle screen (ticket aura-timing-clash) when that screen is live; if the hidden score is in a built screen, ticket a tiny fix for it. 2026-11-18 Daniel: check it in the next verifier wave, no new ticket (R-0043's rebuilt battle screen covers it; a tiny fix follows only if the 0/3 score is found covered)."
+      "notes": "Criteria proposed from the lessons row, not yet confirmed with Daniel. No card pack. Next card after the arcade cabinets. 2026-11-12: folded into R-0043 (the battle screen is rebuilt for the timing clash); do not ticket separately. 2026-11-18: Daniel reported the round score (0/3) hidden behind other UI; added as a criterion and the requirement is clarified. Still built by R-0043's rebuilt battle screen (ticket aura-timing-clash) when that screen is live; if the hidden score is in a built screen, ticket a tiny fix for it. 2026-11-18 Daniel: check it in the next verifier wave, no new ticket (R-0043's rebuilt battle screen covers it; a tiny fix follows only if the 0/3 score is found covered). PARKED 2026-11-18 (Daniel in chat, 'Park it behind R-0043'): ticket it together with the R-0043 client overlay phase (P6) because it probably rides on the aura battle screen; no separate ticket yet."
     },
     {
       "id": "R-0026",
