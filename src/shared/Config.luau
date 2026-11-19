@@ -2318,6 +2318,9 @@ Config.BumperCars = {
 	BounceTestGap = 10, -- studs between the two car centres at the start of the head-on test
 	BounceTestSamples = 20, -- how many times the test reads the two cars...
 	BounceTestStep = 0.05, -- ...this many seconds apart
+	BounceTestSettleSeconds = 0.25, -- after a car is unanchored and handed to the server, the test waits this long before it sets the speed (a car a client drove a moment ago does not take it at once)
+	BounceTestMinMove = 0.5, -- the share of the distance a car should have covered after the first sample (speed x step) for the launch to count as taken
+	BounceTestRelaunches = 1, -- a launch that did not take is repeated this many times; the reading says so
 }
 
 -- Developer products on the Creator Dashboard (owned by the group that owns

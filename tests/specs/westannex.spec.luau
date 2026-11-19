@@ -378,6 +378,27 @@ return function(t)
 		t.equal("reversed too late", #Rehearsal.bounceProblems(with("reversedAt", 0.9), 26), 1)
 		t.equal("tipped", #Rehearsal.bounceProblems(with("upA", 0.6), 26), 1)
 		t.equal("too fast", #Rehearsal.bounceProblems(with("maxSpeed", 30), 26), 1)
+		local frozen = Rehearsal.bounceProblems({
+			speed = 12,
+			contactAt = 0.18,
+			endA = 12,
+			endB = -12,
+			movedA = 0,
+			movedB = 0,
+			relaunched = 1,
+			noContact = "no cause found",
+			maxSpeed = 12,
+			upA = 1,
+			upB = 1,
+		}, 26)
+		t.equal("cars that never moved: one problem", #frozen, 1)
+		t.check(
+			"...it says how far they got, that the launch was repeated and the cause",
+			string.find(frozen[1], "moved 0.0 and 0.0", 1, true) ~= nil
+				and string.find(frozen[1], "launch repeated 1x", 1, true) ~= nil
+				and string.find(frozen[1], "no cause found", 1, true) ~= nil
+		)
+		t.equal("a launch that was repeated and then bounced is not a problem", #Rehearsal.bounceProblems(with("relaunched", 1), 26), 0)
 		t.equal("the service refused", #Rehearsal.bounceProblems({ error = "bays 1 and 2 are not both wired and free" }, 26), 1)
 		t.equal("no reading", #Rehearsal.bounceProblems(nil, 26), 1)
 	end)

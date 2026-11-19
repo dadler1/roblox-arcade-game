@@ -923,21 +923,50 @@ local function bounceTest()
 		refreshPrompt(bay)
 	end
 	local y = a.home.Position.Y
-	a.car:PivotTo(CFrame.new(cx - half, y, cz) * a.home.Rotation) -- the home rotation: a bare CFrame.new would lay the cylinder on its side
-	b.car:PivotTo(CFrame.new(cx + half, y, cz) * b.home.Rotation)
-	a.puck.Anchored, b.puck.Anchored = false, false
-	setOwner(a, nil) -- the server drives this test, whoever last drove these cars
-	setOwner(b, nil)
-	a.puck.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
-	b.puck.AssemblyLinearVelocity = Vector3.new(-speed, 0, 0)
+	local carA, carB = a.car, b.car -- a car destroyed meanwhile is rebuilt as a new Model, which the bay then points at
+	local function intact(): boolean
+		return a.car == carA and b.car == carB and a.puck ~= nil and a.puck.Parent ~= nil and b.puck ~= nil and b.puck.Parent ~= nil
+	end
+	-- Start from rest whatever the last ride left behind: a car still ghosted, a stale seat weld, a car still moving.
+	for _, bay in { a, b } do
+		unghost(bay)
+		clearStaleWeld(bay.seat)
+		stopMotion(bay)
+		bay.puck.AssemblyLinearVelocity = Vector3.zero
+		bay.puck.AssemblyAngularVelocity = Vector3.zero
+	end
 	local gap = cfg.BounceTestGap - cfg.PuckDiameter
 	local result: any = { speed = speed, contactAt = gap / (2 * speed), maxSpeed = 0, upA = 1, upB = 1 }
-	local start = os.clock()
-	local carA, carB = a.car, b.car -- a car destroyed meanwhile is rebuilt as a new Model, which the bay then points at
-	for _ = 1, cfg.BounceTestSamples do
+	local startA, startB = 0, 0
+	-- Puts the two cars face to face, hands them to the server, WAITS for that to settle and only then sends them at each other. Seen in the engine: the
+	-- first bounce after a player had ridden these cars showed two cars still at 12 and -12 studs/s with no contact (the second and later ones were
+	-- fine), so a speed set in the same breath as the unanchoring and the hand-over is not trusted. Returns false when a car was destroyed meanwhile.
+	local function launch(): boolean
+		a.car:PivotTo(CFrame.new(cx - half, y, cz) * a.home.Rotation) -- the home rotation: a bare CFrame.new would lay the cylinder on its side
+		b.car:PivotTo(CFrame.new(cx + half, y, cz) * b.home.Rotation)
+		a.puck.Anchored, b.puck.Anchored = false, false
+		setOwner(a, nil) -- the server drives this test, whoever last drove these cars
+		setOwner(b, nil)
+		task.wait(cfg.BounceTestSettleSeconds)
+		if not intact() then
+			return false
+		end
+		a.puck.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
+		b.puck.AssemblyLinearVelocity = Vector3.new(-speed, 0, 0)
+		startA, startB = a.puck.Position.X, b.puck.Position.X
+		return true
+	end
+	local destroyedText = "a car was destroyed during the test" -- the bays are put back below (_carGone has rebuilt or will rebuild the car)
+	local samples, relaunches = 0, 0
+	if not launch() then
+		result.error = destroyedText
+	end
+	local start = os.clock() -- the speed was set just now (after the settle): reversal times are counted from here
+	while not result.error and samples < cfg.BounceTestSamples do
+		samples += 1
 		task.wait(cfg.BounceTestStep)
-		if not (a.car == carA and b.car == carB and a.puck and a.puck.Parent and b.puck and b.puck.Parent) then
-			result.error = "a car was destroyed during the test" -- the bays are put back below (_carGone has rebuilt or will rebuild the car)
+		if not intact() then
+			result.error = destroyedText
 			break
 		end
 		local va, vb = a.puck.AssemblyLinearVelocity, b.puck.AssemblyLinearVelocity
@@ -945,6 +974,24 @@ local function bounceTest()
 		result.upA = math.min(result.upA, uprightOf(a)) -- the Seat's up, not the puck's (an upright cylinder built on its side: see uprightOf)
 		result.upB = math.min(result.upB, uprightOf(b))
 		result.endA, result.endB = va.X, vb.X -- the last readings, for a failing row to show
+		-- how far each car got toward the other at most (a velocity reading is no proof of movement: a car that never moved can still report the speed it was given)
+		result.movedA = math.max(result.movedA or 0, a.puck.Position.X - startA)
+		result.movedB = math.max(result.movedB or 0, startB - b.puck.Position.X)
+		if samples == 1 and relaunches < cfg.BounceTestRelaunches then
+			local wanted = speed * cfg.BounceTestStep * cfg.BounceTestMinMove
+			if result.movedA < wanted or result.movedB < wanted then
+				-- The launch did not take (a car that has not moved is not a car that bounced): do it again and say so.
+				relaunches += 1
+				result.relaunched = relaunches
+				if not launch() then
+					result.error = destroyedText
+					break
+				end
+				samples = 0
+				start = os.clock()
+				result.maxSpeed, result.upA, result.upB, result.movedA, result.movedB = 0, 1, 1, 0, 0
+			end
+		end
 		if not result.reversedAt and va.X < -0.1 and vb.X > 0.1 then
 			result.reversedAt = os.clock() - start
 		end
@@ -959,6 +1006,30 @@ local function bounceTest()
 				end
 				if bay.puck.CollisionGroup ~= cfg.CollisionGroup then
 					table.insert(why, name .. " puck is in group " .. tostring(bay.puck.CollisionGroup))
+				end
+				if bay.puck.Anchored then
+					table.insert(why, name .. " puck is anchored")
+				end
+				local root = bay.puck.AssemblyRootPart
+				if root and root.Anchored then
+					table.insert(why, name .. " is welded to an anchored part (" .. root:GetFullName() .. ")")
+				end
+				local okOwner, owner = pcall(function()
+					return bay.puck:GetNetworkOwner()
+				end)
+				if okOwner and owner then
+					table.insert(why, name .. " is owned by " .. owner.Name)
+				end
+				local okJoints, joints = pcall(function()
+					return bay.puck:GetConnectedParts(true)
+				end)
+				if okJoints then
+					for _, part in joints do
+						if not part:IsDescendantOf(bay.car) then
+							table.insert(why, name .. " is joined to " .. part:GetFullName())
+							break
+						end
+					end
 				end
 				for _, d in bay.car:GetDescendants() do
 					if d:IsA("BasePart") and d ~= bay.puck and d.Anchored then

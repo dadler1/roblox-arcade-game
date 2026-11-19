@@ -686,6 +686,96 @@ return function(t)
 		w:expect("the test's numbers come from Config", cfg.BounceTestGap > cfg.PuckDiameter and cfg.BounceTestSamples > 0)
 	end)
 
+	-- Backlog 314 (verifier rerun 1118): the head-on test after the cars have been ridden ------------------------------------------------------
+
+	-- A stand-in for the engine for cars 1 and 2: from `liveAt` seconds on (virtual clock) every unanchored puck moves with its velocity, and two
+	-- pucks closing on each other bounce (the velocities reverse and shrink). Before `liveAt` nothing moves, as a car whose launch was lost.
+	local function engine(w, rink, liveAt: number?)
+		local cfgBumper = Game.config(w).BumperCars
+		local began = w.scheduler:clock()
+		local last = began
+		local function step()
+			local now = w.scheduler:clock()
+			local dt = now - last
+			last = now
+			local a, b = rink:puck(1), rink:puck(2)
+			if not (a and b) or a.Anchored or b.Anchored or now - began < (liveAt or 0) then
+				return
+			end
+			local va, vb = a.AssemblyLinearVelocity, b.AssemblyLinearVelocity
+			local pa, pb = a.Position, b.Position
+			a.Position = pa + roblox.Vector3.new(va.X * dt, 0, 0)
+			b.Position = pb + roblox.Vector3.new(vb.X * dt, 0, 0)
+			if b.Position.X - a.Position.X <= cfgBumper.PuckDiameter and va.X > 0 and vb.X < 0 then
+				a.AssemblyLinearVelocity = roblox.Vector3.new(-cfgBumper.BumpKick * 0.6, 0, 0)
+				b.AssemblyLinearVelocity = roblox.Vector3.new(cfgBumper.BumpKick * 0.6, 0, 0)
+			end
+		end
+		for i = 1, 400 do
+			w.scheduler:delay(i * 0.01, step)
+		end
+	end
+
+	local function bounceOf(w, service)
+		return w:call(function()
+			return service.dev("bounce")
+		end)
+	end
+
+	scenario(t, "the head-on test reverses two cars that were ridden, and leaves both bays free and parked", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local ann = join(w, "Ann")
+		Game.drive(w, rink, ann, 1)
+		w:advance(0.5)
+		Game.humanoid(w, ann).Sit = false
+		w:advance(cfg.ParkDelay + cfg.ReturnSeconds + 0.5)
+		w:expectEqual("car 1 is home after the ride", row(service, 1).state, "free")
+		engine(w, rink)
+		local result = bounceOf(w, service)
+		w:expect("the test reports a reading, not an error", type(result) == "table" and result.error == nil)
+		w:expect("the cars reversed", result.reversedAt ~= nil)
+		w:expect("...after the contact the test computed", result.reversedAt > result.contactAt and result.reversedAt < result.contactAt + 0.3)
+		w:expect("the launch took the first time", result.relaunched == nil)
+		w:expect("both cars covered ground toward each other", result.movedA > 0 and result.movedB > 0)
+		w:expect("the speed cap held", result.maxSpeed <= cfg.BounceTestSpeed + 1e-6)
+		w:expectEqual("bay 1 is free again", row(service, 1).state, "free")
+		w:expectEqual("bay 2 is free again", row(service, 2).state, "free")
+		w:expect("both cars are anchored at their bays", rink:puck(1).Anchored and rink:puck(2).Anchored and service.audit().ok)
+	end)
+
+	scenario(t, "a launch that did not take is repeated once, and the reading says so", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		engine(w, rink, cfg.BounceTestSettleSeconds + cfg.BounceTestStep + 0.1) -- nothing moves until after the first sample: the first launch is lost
+		local result = bounceOf(w, service)
+		w:expectEqual("the launch was repeated once", result.relaunched, 1)
+		w:expect("the second launch bounced", result.reversedAt ~= nil and result.error == nil)
+		w:expect("the bays are put back", row(service, 1).state == "free" and row(service, 2).state == "free" and service.audit().ok)
+	end)
+
+	scenario(t, "cars that never move say so: how far they got, that the launch was repeated, and why they may not have touched", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		engine(w, rink, 99) -- the stand-in never lets a car move
+		local result = bounceOf(w, service)
+		w:expect("no reversal", result.reversedAt == nil and result.error == nil)
+		w:expectEqual("the launch was repeated once and no more (BounceTestRelaunches)", result.relaunched, cfg.BounceTestRelaunches)
+		w:expect("the reading has how far each car got (none)", result.movedA == 0 and result.movedB == 0)
+		w:expect("and a cause or the words 'no cause found'", type(result.noContact) == "string")
+		w:expect("the bays are still put back", row(service, 1).state == "free" and row(service, 2).state == "free" and service.audit().ok)
+	end)
+
+	scenario(t, "a ghosted car, a car still moving and a stale seat weld are cleared before the head-on test starts", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local puck = rink:puck(1)
+		local bay = service._bay(1)
+		bay.saved = { [puck] = { canCollide = true, transparency = 0 } } -- left ghosted: unghost restores it
+		puck.CanCollide = false
+		puck.AssemblyLinearVelocity = roblox.Vector3.new(7, 0, 0)
+		engine(w, rink)
+		local result = bounceOf(w, service)
+		w:expect("the car that was left ghosted is solid again and bounced", puck.CanCollide == true and result.reversedAt ~= nil)
+		w:expect("the test's numbers come from Config", cfg.BounceTestSettleSeconds > 0 and cfg.BounceTestRelaunches >= 0)
+	end)
+
 	-- Avatars and collisions ---------------------------------------------------------------------------------------------------------
 
 	scenario(t, "cars never collide with avatars or regulars, and every car part is in the car group", options(), function(w)

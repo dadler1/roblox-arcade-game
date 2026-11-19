@@ -284,9 +284,12 @@ function Adapter.bounceProblems(reading: any, maxBumpSpeed: number): { string }
 	if not reading.reversedAt then
 		table.insert(
 			out,
-			("the two cars never reversed along x within 1 s (last x velocities %.1f and %.1f)%s"):format(
+			("the two cars never reversed along x within 1 s (last x velocities %.1f and %.1f; moved %.1f and %.1f studs toward each other%s)%s"):format(
 				reading.endA or 0,
 				reading.endB or 0,
+				reading.movedA or 0,
+				reading.movedB or 0,
+				if reading.relaunched then ", launch repeated " .. tostring(reading.relaunched) .. "x" else "",
 				if reading.noContact then "; no contact: " .. tostring(reading.noContact) else ""
 			)
 		)
@@ -1119,12 +1122,13 @@ local function bumperRows(ctx, dev, player, freshCharacter)
 		"bumper_bounce",
 		#bounceProblems == 0,
 		if #bounceProblems == 0
-			then ("head-on at %g studs/s each: reversed %.2f s after contact, upright (%.2f, %.2f), fastest %.1f studs/s"):format(
+			then ("head-on at %g studs/s each: reversed %.2f s after contact, upright (%.2f, %.2f), fastest %.1f studs/s%s"):format(
 				reading.speed,
 				reading.reversedAt - reading.contactAt,
 				reading.upA,
 				reading.upB,
-				reading.maxSpeed
+				reading.maxSpeed,
+				if reading.relaunched then " (the first launch did not take, repeated " .. tostring(reading.relaunched) .. "x)" else ""
 			)
 			else table.concat(bounceProblems, "; "),
 		{ problems = #bounceProblems }
