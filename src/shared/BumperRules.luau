@@ -8,6 +8,7 @@
 --   driveTarget / approach    input (throttle, steer in -1..1) to a target speed and yaw rate, and the acceleration step
 --   bounce / clampSpeed       the springy bump of one car (reflect, kick, wobble, cap) and the speed cap
 --   cooldownReady / sparkGate the 0.3 s pair cooldown and the 4-bursts-a-second spark cap
+--   carPairContact / pairClosing  two cars touching, read from their positions (a spectator's client gets no Touched for cars it does not simulate), and how fast they closed
 --   violation / addStrike     what the server's 5 Hz check calls a strike; three in 20 s set the driver down
 --   idleStep                  a car that moves under 1 stud in IdleSeconds, or never gets IdleCreepStuds from where a window began, sets its driver down
 --   returnOverdue             a bay that has been "returning" too long (the safety net that parks it)
@@ -167,6 +168,53 @@ end
 -- A pair (or a car and the rail) may bump again once BumpCooldown has passed. `lastAt` is nil for a pair that never touched.
 function BumperRules.cooldownReady(lastAt: number?, now: number, cfg): boolean
 	return lastAt == nil or now - lastAt >= cfg.BumpCooldown
+end
+
+-- Two cars in contact, read from their centres (x, z): they are when their edges are within SparkPairGap (the pucks are PuckDiameter wide, so the
+-- centres are at least that far apart). Returns whether they are, the contact normal pointing from b to a, and the distance between the centres.
+-- Positions are all it reads: a spectator's client gets no Touched for a car it does not simulate, but it always has where the car is.
+function BumperRules.carPairContact(ax: number, az: number, bx: number, bz: number, cfg): (boolean, number, number, number)
+	if not (finite(ax) and finite(az) and finite(bx) and finite(bz)) then
+		return false, 0, 0, math.huge
+	end
+	local dx, dz = ax - bx, az - bz
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist < 1e-3 then
+		return false, 0, 0, dist -- on top of each other: no direction to bounce along
+	end
+	return BumperRules.touching(dist, cfg), dx / dist, dz / dist, dist
+end
+
+-- Whether two car centres `dist` apart are in contact for the spectator's sparks: the edges are within SparkPairGap of each other.
+function BumperRules.touching(dist: any, cfg): boolean
+	return finite(dist) and dist <= cfg.PuckDiameter + cfg.SparkPairGap
+end
+
+-- How fast a pair was closing, from the distances between their centres sampled over the last SparkClosingWindow seconds. `history` is a list of
+-- { t, d } (nil for none yet); `dist` is the distance now. Returns the fastest closing speed over the window (studs/s, never negative) and the
+-- list to keep, with this sample added. The fastest of the window is used, not the last step: the pair may already have bounced apart a little by
+-- the frame the contact is first seen, and a position that did not update this frame reads as no movement. The third result is the nearest the
+-- pair came in the window (this sample included): a contact between two checks is still seen when the cars have bounced apart by the next.
+function BumperRules.pairClosing(history: { any }?, dist: number, now: number, cfg): (number, { any }, number)
+	local kept = {}
+	local best = 0
+	if not (finite(dist) and finite(now)) then
+		return 0, kept, math.huge
+	end
+	local nearest = dist
+	local samples: { any } = history or {}
+	for _, sample in samples do
+		local age = now - sample.t
+		if age >= 0 and age <= cfg.SparkClosingWindow then
+			table.insert(kept, sample)
+			nearest = math.min(nearest, sample.d)
+			if age > 1e-3 then
+				best = math.max(best, (sample.d - dist) / age)
+			end
+		end
+	end
+	table.insert(kept, { t = now, d = dist })
+	return best, kept, nearest
 end
 
 -- The volume of the bump thud: soft for a nudge, full at MaxBumpSpeed (never silent, never above 1).

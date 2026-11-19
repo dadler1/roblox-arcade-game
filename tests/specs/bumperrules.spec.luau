@@ -289,6 +289,117 @@ return function(t)
 		not Rules.awayFromHome(0 / 0, cfg) and not Rules.awayFromHome(nil, cfg) and not Rules.awayFromHome(math.huge, cfg)
 	)
 
+	-- Spectator sparks read from positions (Backlog 315, verifier rerun 1118: a client gets no Touched for cars it does not simulate) -----------
+	t.check(
+		"the spark check is at most about 30 Hz and keeps well under a second of history",
+		cfg.SparkCheckSeconds >= 1 / 60 and cfg.SparkCheckSeconds <= 0.1 and cfg.SparkClosingWindow <= 0.5
+	)
+	t.check(
+		"the pair gap is a little over the rail's (the cars bounce away fast) and well under a car",
+		cfg.SparkPairGap >= cfg.BumpRailGap and cfg.SparkPairGap < cfg.PuckDiameter / 2
+	)
+	do
+		local touching, nx, nz, dist = Rules.carPairContact(0, 0, cfg.PuckDiameter, 0, cfg)
+		t.check("carPairContact: two cars edge to edge touch, the normal points from b to a", touching and nx == -1 and nz == 0 and dist == cfg.PuckDiameter)
+		touching, nx, nz = Rules.carPairContact(6, 8, 0, 0, cfg)
+		t.check(
+			"carPairContact: far apart is not a contact, the normal is still the unit vector from b to a",
+			not touching and math.abs(nx - 0.6) < 1e-9 and math.abs(nz - 0.8) < 1e-9
+		)
+		touching = Rules.carPairContact(0, 0, cfg.PuckDiameter + cfg.SparkPairGap, 0, cfg)
+		t.check("carPairContact: exactly SparkPairGap from touching still counts", touching)
+		touching = Rules.carPairContact(0, 0, cfg.PuckDiameter + cfg.SparkPairGap + 0.01, 0, cfg)
+		t.check("carPairContact: just past SparkPairGap does not", not touching)
+		touching, nx, nz = Rules.carPairContact(2, 2, 2, 2, cfg)
+		t.check("carPairContact: two cars on one spot have no direction, so no contact", not touching and nx == 0 and nz == 0)
+		for _, bad in { 0 / 0, math.huge, -math.huge } do
+			t.check(
+				"carPairContact: a non-finite position (" .. tostring(bad) .. ") is no contact",
+				not (Rules.carPairContact(bad, 0, 0, 0, cfg)) and not (Rules.carPairContact(0, 0, 0, bad, cfg))
+			)
+		end
+		t.check(
+			"touching: a bad distance is not touching",
+			not Rules.touching(nil, cfg) and not Rules.touching(0 / 0, cfg) and Rules.touching(cfg.PuckDiameter, cfg)
+		)
+	end
+	do
+		local closing, kept, nearest = Rules.pairClosing(nil, 10, 0, cfg)
+		t.check("pairClosing: a first sample has nothing to compare", closing == 0 and #kept == 1 and nearest == 10)
+		closing, kept, nearest = Rules.pairClosing(kept, 9, 0.1, cfg)
+		t.near("pairClosing: ten studs a second of closing is read", closing, 10, 1e-9)
+		t.check("pairClosing: the nearest is this sample's", nearest == 9 and #kept == 2)
+		closing, kept = Rules.pairClosing(kept, 9.5, 0.2, cfg)
+		t.near("pairClosing: the fastest of the window counts, not the last step (the pair already moved apart)", closing, (10 - 9.5) / 0.2, 1e-9)
+		closing, kept = Rules.pairClosing(kept, 12, 0.2 + cfg.SparkClosingWindow + 0.01, cfg)
+		t.check("pairClosing: samples older than the window are dropped, and a pair moving apart is not closing", closing == 0 and #kept == 1)
+		closing = Rules.pairClosing({ { t = 1, d = 5 } }, 8, 1.1, cfg)
+		t.check("pairClosing: a pair moving apart reads 0, never a negative speed", closing == 0)
+		closing, kept = Rules.pairClosing({ { t = 5, d = 5 } }, 4, 5, cfg)
+		t.check("pairClosing: a sample from the same instant is not divided by zero", closing == 0 and #kept == 2)
+		closing, kept = Rules.pairClosing({ { t = 1, d = 5 } }, 0 / 0, 1.1, cfg)
+		t.check("pairClosing: a bad distance reads nothing and keeps nothing", closing == 0 and #kept == 0)
+	end
+
+	-- The whole position-based reading the spectator's client does each check, on a head-on bounce seen only through positions: two cars 10 studs
+	-- apart close at 12 studs/s each and rebound at BumpKick; exactly one burst, at the first contact, however the checks fall against the bounce.
+	local function spectate(distanceAt, from, to, step)
+		local history, wasNear, bursts, lastBurst = {}, false, 0, nil
+		local now = from
+		while now <= to do
+			local dist = distanceAt(now)
+			local closing, nearest
+			closing, history, nearest = Rules.pairClosing(history, dist, now, cfg)
+			local near = Rules.touching(nearest, cfg)
+			if near and not wasNear and closing >= cfg.BumpMinClosing and Rules.cooldownReady(lastBurst, now, cfg) then
+				bursts += 1
+				lastBurst = now
+			end
+			wasNear = near
+			now += step
+		end
+		return bursts
+	end
+	local gap = cfg.PuckDiameter
+	local function headOn(now: number): number -- 10 studs apart, closing 24 studs/s, contact at 0.1833 s, rebound at BumpKick
+		local contact = (10 - gap) / 24
+		if now < contact then
+			return 10 - 24 * now
+		end
+		return gap + cfg.BumpKick * (now - contact)
+	end
+	for _, step in { cfg.SparkCheckSeconds, 1 / 60, 0.05, 0.1 } do
+		t.equal(("a head-on bounce sampled every %.3f s makes one burst"):format(step), spectate(headOn, 0, 1.5, step), 1)
+	end
+	t.equal(
+		"two cars resting edge to edge make none",
+		spectate(function()
+			return gap
+		end, 0, 2, cfg.SparkCheckSeconds),
+		0
+	)
+	t.equal(
+		"a scrape (closing under BumpMinClosing) makes none",
+		spectate(function(now: number)
+			return 7 - (cfg.BumpMinClosing - 0.5) * now
+		end, 0, 1.2, cfg.SparkCheckSeconds),
+		0
+	)
+	t.equal(
+		"cars that never come near make none",
+		spectate(function(now: number)
+			return 30 - 5 * now
+		end, 0, 2, cfg.SparkCheckSeconds),
+		0
+	)
+	t.equal(
+		"a pair that bumps again two seconds later makes a second burst",
+		spectate(function(now: number)
+			return headOn(now % 2)
+		end, 0, 4, cfg.SparkCheckSeconds),
+		2
+	)
+
 	-- Bays (AC1, AC7) ----------------------------------------------------------------------------------------------------------------------
 	t.equal("an empty parked bay is free", Rules.bayState(false, false), "free")
 	t.equal("a bay with a driver is taken", Rules.bayState(true, false), "taken")

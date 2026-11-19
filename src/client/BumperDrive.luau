@@ -172,10 +172,12 @@ local function ownBump(key: string, nx: number, nz: number, point: Vector3): boo
 	return true
 end
 
--- A puck touched another car (the rail is read from the driver's position each frame: the venue's rail parts do not report touches).
--- For the local driver's own car: bump. For any other car in earshot: sparks.
+-- The local driver's car touched another car: bump. (The rail is read from the car's position each frame: the venue's rail parts do not report
+-- touches. Other cars' sparks are read from positions too, see checkCarPairs: a client gets no Touched for a car it does not simulate.)
 local function onTouched(puck: BasePart, other: BasePart)
-	local c = cfg()
+	if ride == nil or ride.puck ~= puck then
+		return
+	end
 	local otherCar = carOfPart(other)
 	local myCar = puck.Parent
 	if not otherCar or otherCar == myCar then
@@ -194,26 +196,66 @@ local function onTouched(puck: BasePart, other: BasePart)
 	local nx, nz = d.X / len, d.Z / len
 	local point = (pos + otherPuck.Position) / 2
 	local a, b = myCar.Name, otherCar.Name
-	local key = if a < b then a .. "|" .. b else b .. "|" .. a
-	if ride ~= nil and ride.puck == puck then
-		ownBump(key, nx, nz, point)
-		return
-	end
-	-- a car someone else drives (or one that was shoved): sparks only, near enough to see, once per pair per bump
+	ownBump(if a < b then a .. "|" .. b else b .. "|" .. a, nx, nz, point)
+end
+
+-- Sparks for cars this client does not drive, read from where the cars are (Touched is never raised for a car another machine or the server
+-- simulates: seen in the engine, 0 events in 3 head-on bounces). Runs about SparkCheckSeconds apart over every pair of watched cars that is not
+-- the local driver's own (that one bumps through ownBump). A pair is a contact the frame it first comes within SparkPairGap of touching; the burst
+-- needs the pair to have been closing at BumpMinClosing or more (a scrape or a car shoved by nothing is not a bump), the point within SparkRange
+-- of the camera, the pair's BumpCooldown and the client's SparkMaxPerSecond.
+local pairState = {} -- pair key -> { near = whether the pair touched on the last check, history = recent distances (BumperRules.pairClosing) }
+local lastPairCheck = 0
+local function checkCarPairs()
+	local c = cfg()
 	local now = os.clock()
+	if now - lastPairCheck < c.SparkCheckSeconds then
+		return
+	end
+	lastPairCheck = now
 	local camera = workspace.CurrentCamera
-	if camera and (camera.CFrame.Position - point).Magnitude > c.SparkRange then
-		return
+	if camera then
+		-- nobody within SparkRange of any part of the rink sees a spark: skip the pairs altogether
+		local inner = Plan.Inner
+		local cam = camera.CFrame.Position
+		local dx = math.max(inner.minX - cam.X, 0, cam.X - inner.maxX)
+		local dz = math.max(inner.minZ - cam.Z, 0, cam.Z - inner.maxZ)
+		if math.sqrt(dx * dx + dz * dz) > c.SparkRange then
+			return
+		end
 	end
-	if not Rules.cooldownReady(pairLast[key], now, c) then
-		return
+	local pucks = {}
+	for puck in watched do
+		if puck.Parent and not (ride ~= nil and ride.puck == puck) then
+			table.insert(pucks, puck)
+		end
 	end
-	local vx, vz = horizontal(puck.AssemblyLinearVelocity)
-	if math.sqrt(vx * vx + vz * vz) < c.BumpMinClosing then
-		return
+	for i = 1, #pucks - 1 do
+		for j = i + 1, #pucks do
+			local pa, pb = pucks[i], pucks[j]
+			local a, b = pa.Parent.Name, pb.Parent.Name
+			local key = if a < b then a .. "|" .. b else b .. "|" .. a
+			local posA, posB = pa.Position, pb.Position
+			local _, _, _, dist = Rules.carPairContact(posA.X, posA.Z, posB.X, posB.Z, c)
+			local state = pairState[key]
+			if not state then
+				state = { near = false, history = {} }
+				pairState[key] = state
+			end
+			local closing, nearest
+			closing, state.history, nearest = Rules.pairClosing(state.history, dist, now, c)
+			local near = Rules.touching(nearest, c) -- the nearest of the last SparkClosingWindow, so a contact between two checks still counts
+			if near and not state.near and closing >= c.BumpMinClosing and Rules.cooldownReady(pairLast[key], now, c) then
+				local point = (posA + posB) / 2
+				if not camera or (camera.CFrame.Position - point).Magnitude <= c.SparkRange then
+					if burst(point) then
+						pairLast[key] = now
+					end
+				end
+			end
+			state.near = near
+		end
 	end
-	pairLast[key] = now
-	burst(point)
 end
 
 -- The rail: every frame the car's centre is checked against the rink's inside edge (BumperRules.railNormal). The driver's own car bumps;
@@ -872,6 +914,7 @@ function BumperDrive.start(callbacks)
 	end
 	CollectionService:GetInstanceAddedSignal(cfg().CarTag):Connect(watchCar)
 	RunService.PreSimulation:Connect(checkRails)
+	RunService.PreSimulation:Connect(checkCarPairs)
 	if player.Character then
 		task.spawn(watchCharacter, player.Character)
 	end
