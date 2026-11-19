@@ -15,7 +15,8 @@
 --                  once, ParkDelay later the server takes the car, glides it home ghosted over ReturnSeconds and the prompt returns
 --   Server checks  a 5 Hz loop over taken cars (BumperRules.violation): outside the rink, too high, too fast or tipped is a strike
 --                  (the car is put back, the server owns it for StrikeHoldSeconds); three strikes in StrikeWindow set the driver down
---                  with the notice "strikes". A car that moves under a stud in IdleSeconds sets its driver down with "idle".
+--                  with the notice "strikes". A car that moves under a stud in IdleSeconds, or is not steered for IdleSeconds and
+--                  creeps under IdleCreepStuds in that time, sets its driver down with "idle". A bay stuck "returning" is parked.
 --   Avatars        cars do not collide with Players or Regulars; an avatar found standing over the rink is put on the deck
 --   Rebuild        a destroyed car is cloned from ServerStorage.BumperCarTemplate at its bay (the venue stores one)
 --
@@ -77,6 +78,7 @@ local function newBay(index: number)
 		tints = nil, -- the car's Body and Glow colours when it was wired, so a rebuilt car keeps them
 		pendingExit = nil, -- set by setDown so the exit is recorded as idle or strikes
 		lastExit = nil, -- why the last drive ended: "exit", "died", "reset", "left", "idle", "strikes" or "destroyed"
+		returningAt = nil, -- os.clock() when the bay went "returning": the 5 Hz check parks a bay that stays so too long
 		rides = 0,
 	}
 end
@@ -272,6 +274,7 @@ local function park(bay)
 	bay.puck.AssemblyAngularVelocity = Vector3.zero
 	bay.car:PivotTo(bay.home)
 	bay.car:SetAttribute(settings().DriverAttribute, nil)
+	bay.returningAt = nil
 	bay.strikes = {}
 	bay.idle = nil
 	bay.state = "free"
@@ -316,6 +319,7 @@ local function release(bay, reason: string)
 	end
 	local player, humanoid = bay.driver, bay.humanoid
 	bay.state = "returning"
+	bay.returningAt = os.clock()
 	bay.driver, bay.humanoid = nil, nil
 	bay.lastExit = bay.pendingExit or reason
 	bay.pendingExit = nil
@@ -513,7 +517,9 @@ local function checkCar(bay, now: number)
 		strike(bay, reason, reads, now)
 		return
 	end
-	local idle, released = Rules.idleStep(bay.idle, reads.x, reads.z, now, cfg)
+	local seat = bay.seat
+	local steering = seat ~= nil and seat.Parent ~= nil and Rules.hasInput(seat.ThrottleFloat, seat.SteerFloat, cfg)
+	local idle, released = Rules.idleStep(bay.idle, reads.x, reads.z, now, cfg, steering)
 	bay.idle = idle
 	if released then
 		setDown(bay, "idle")
@@ -542,6 +548,11 @@ local function step()
 			any = true
 			if bay.state == "taken" then
 				checkCar(bay, now)
+			elseif bay.state == "returning" and Rules.returnOverdue(bay.returningAt, now, settings()) then
+				-- The delayed steps of release never parked this car (they were overtaken): do it now rather than leave the bay shut.
+				warn(("BumperCarService: bay %d was still returning %.1f s after its driver left; parking it"):format(bay.index, now - bay.returningAt))
+				bay.token += 1 -- any step still waiting is overtaken
+				park(bay)
 			end
 		end
 	end
@@ -681,6 +692,7 @@ function BumperCarService._carGone(bay, car, seat)
 	end
 	bay.car, bay.seat, bay.puck = nil, nil, nil
 	bay.state = "free"
+	bay.returningAt = nil
 	bay.token += 1
 	bay.saved = nil
 	disconnectAll(bay.conns)
@@ -715,6 +727,11 @@ function BumperCarService._carGone(bay, car, seat)
 end
 
 -- Public ------------------------------------------------------------------------------------------------------------------------------------
+-- Tests only: a bay's record (the scenario overtakes a bay's delayed steps by changing its token).
+function BumperCarService._bay(index: number)
+	return bays[index]
+end
+
 function BumperCarService.start()
 	if started then
 		return
@@ -823,45 +840,68 @@ local function bounceTest()
 	local speed = cfg.BounceTestSpeed
 	local inner = Plan.Inner
 	local cx, cz = (inner.minX + inner.maxX) / 2, (inner.minZ + inner.maxZ) / 2
+	local half = cfg.BounceTestGap / 2
 	for _, bay in { a, b } do
 		bay.state = "returning" -- out of the prompt and the 5 Hz loop while the test runs
 		bay.token += 1
 		refreshPrompt(bay)
 	end
 	local y = a.home.Position.Y
-	a.car:PivotTo(CFrame.new(cx - 5, y, cz) * a.home.Rotation) -- the home rotation: a bare CFrame.new would lay the cylinder on its side
-	b.car:PivotTo(CFrame.new(cx + 5, y, cz) * b.home.Rotation)
+	a.car:PivotTo(CFrame.new(cx - half, y, cz) * a.home.Rotation) -- the home rotation: a bare CFrame.new would lay the cylinder on its side
+	b.car:PivotTo(CFrame.new(cx + half, y, cz) * b.home.Rotation)
 	a.puck.Anchored, b.puck.Anchored = false, false
 	setOwner(a, nil) -- the server drives this test, whoever last drove these cars
 	setOwner(b, nil)
 	a.puck.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
 	b.puck.AssemblyLinearVelocity = Vector3.new(-speed, 0, 0)
-	local gap = 10 - cfg.PuckDiameter
+	local gap = cfg.BounceTestGap - cfg.PuckDiameter
 	local result: any = { speed = speed, contactAt = gap / (2 * speed), maxSpeed = 0, upA = 1, upB = 1 }
 	local start = os.clock()
-	for _ = 1, 20 do
-		task.wait(0.05)
-		if not (a.puck and a.puck.Parent and b.puck and b.puck.Parent) then
+	local carA, carB = a.car, b.car -- a car destroyed meanwhile is rebuilt as a new Model, which the bay then points at
+	for _ = 1, cfg.BounceTestSamples do
+		task.wait(cfg.BounceTestStep)
+		if not (a.car == carA and b.car == carB and a.puck and a.puck.Parent and b.puck and b.puck.Parent) then
 			result.error = "a car was destroyed during the test" -- the bays are put back below (_carGone has rebuilt or will rebuild the car)
 			break
 		end
 		local va, vb = a.puck.AssemblyLinearVelocity, b.puck.AssemblyLinearVelocity
 		result.maxSpeed = math.max(result.maxSpeed, Vector3.new(va.X, 0, va.Z).Magnitude, Vector3.new(vb.X, 0, vb.Z).Magnitude)
-		result.upA = math.min(result.upA, a.puck.CFrame.UpVector.Y)
-		result.upB = math.min(result.upB, b.puck.CFrame.UpVector.Y)
+		result.upA = math.min(result.upA, uprightOf(a)) -- the Seat's up, not the puck's (an upright cylinder built on its side: see uprightOf)
+		result.upB = math.min(result.upB, uprightOf(b))
 		result.endA, result.endB = va.X, vb.X -- the last readings, for a failing row to show
 		if not result.reversedAt and va.X < -0.1 and vb.X > 0.1 then
 			result.reversedAt = os.clock() - start
 		end
 	end
-	for _, bay in { a, b } do
-		if bay.puck and bay.puck.Parent and bay.car then
+	if not result.reversedAt and not result.error then
+		-- Two cars that passed through each other: say what could have stopped them touching, so the row names it (seen once, right after a car was rebuilt).
+		local why = {}
+		for name, bay in { A = a, B = b } do
+			if bay.puck and bay.puck.Parent then
+				if not bay.puck.CanCollide then
+					table.insert(why, name .. " puck CanCollide is off")
+				end
+				if bay.puck.CollisionGroup ~= cfg.CollisionGroup then
+					table.insert(why, name .. " puck is in group " .. tostring(bay.puck.CollisionGroup))
+				end
+				for _, d in bay.car:GetDescendants() do
+					if d:IsA("BasePart") and d ~= bay.puck and d.Anchored then
+						table.insert(why, name .. " " .. d.Name .. " is anchored")
+						break
+					end
+				end
+			end
+		end
+		result.noContact = if #why > 0 then table.concat(why, ", ") else "no cause found"
+	end
+	for i, bay in { a, b } do
+		if bay.car == (if i == 1 then carA else carB) and bay.puck and bay.puck.Parent then
 			bay.puck.AssemblyLinearVelocity = Vector3.zero
 			bay.puck.AssemblyAngularVelocity = Vector3.zero
 			bay.puck.Anchored = true
 			bay.car:PivotTo(bay.home)
 		end
-		bay.state = "free"
+		bay.state = "free" -- (a destroyed car's bay was already freed by _carGone; a rebuilt car is already parked)
 		bay.token += 1
 		refreshPrompt(bay)
 	end

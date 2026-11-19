@@ -2249,6 +2249,9 @@ Config.BumperCars = {
 	StrikeHoldSeconds = 0.5, -- the server owns a struck car this long before the driver gets it back
 	IdleSeconds = 60, -- a car under 1 stud of travel in this long sets its driver down
 	IdleStuds = 1,
+	IdleCreepStuds = 6, -- ...and so does a car that has not been steered for IdleSeconds and moved under this far in that time (a 1 stud a minute creep keeps no bay)
+	IdleInputDeadzone = 0.1, -- |throttle| or |steer| over this counts as the driver steering
+	ReturnSlackSeconds = 1.5, -- a bay still "returning" this long after ParkDelay + ReturnSeconds is parked by the 5 Hz check (a safety net)
 	ParkDelay = 1.5, -- from the driver getting out to the car starting home
 	ReturnSeconds = 2, -- the ghosted glide home
 	SitCheckSeconds = 1, -- the server checks this long after Sit() that the seat really took the player
@@ -2256,6 +2259,8 @@ Config.BumperCars = {
 	PromptDistance = 8,
 	RinkInset = 1.5, -- the inside of the rail, for the bounds check
 	KeepOutHeight = 9, -- the invisible panel over the rail that only avatars collide with
+	BenchSpots = { { x = -76, z = -123.2 }, { x = -64, z = -123.2 } }, -- the two deck benches (BumperRinkDress)
+	BinSpot = { x = -47.3, z = -123.5 }, -- the deck bin
 	HintSeconds = 4, -- the first-ride control hint on the client
 	NoticeSeconds = 4, -- how long the server leaves a set-down notice on the player (attribute NoticeAttribute)
 	PartCap = 120, -- venue budget for the whole rink
@@ -2303,6 +2308,9 @@ Config.BumperCars = {
 	TabletScale = 1.25, -- Exit, hint and toast on a tablet with touch controls
 	BusySeconds = 0.5, -- Exit dims this long after a press, then returns to default if the seat did not clear
 	BounceTestSpeed = 12, -- studs/s: the Studio head-on test
+	BounceTestGap = 10, -- studs between the two car centres at the start of the head-on test
+	BounceTestSamples = 20, -- how many times the test reads the two cars...
+	BounceTestStep = 0.05, -- ...this many seconds apart
 }
 
 -- Developer products on the Creator Dashboard (owned by the group that owns

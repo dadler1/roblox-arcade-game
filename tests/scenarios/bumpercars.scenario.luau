@@ -426,6 +426,143 @@ return function(t)
 		w:expect("Ann can hop back in", Game.drive(w, rink, ann, 1) and rink:seat(1).Occupant == Game.humanoid(w, ann))
 	end)
 
+	scenario(t, "a car crept a stud a minute with no input is set down, and one whose driver keeps steering is not", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local ann, bea = join(w, "Ann"), join(w, "Bea")
+		Game.drive(w, rink, ann, 1)
+		Game.drive(w, rink, bea, 6)
+		local x1, x6 = -80, -60
+		Game.moveCar(rink, 1, x1, 0.8, -150, 0, 0)
+		Game.moveCar(rink, 6, x6, 0.8, -150, 0, 0)
+		for _ = 1, 3 do
+			w:advance(cfg.IdleSeconds - 1)
+			x1 += cfg.IdleStuds * 1.1 -- Ann's car creeps just over a stud a minute (it resets the stand-still anchor each time)
+			x6 += cfg.IdleStuds * 1.1
+			Game.moveCar(rink, 1, x1, 0.8, -150, 0, 0)
+			Game.moveCar(rink, 6, x6, 0.8, -150, 0, 0)
+			rink:seat(6).ThrottleFloat = 0.6 -- Bea is on the throttle; Ann's hands are off
+			w:advance(1)
+			rink:seat(6).ThrottleFloat = 0
+		end
+		w:expectEqual("Ann (no input, creeping) is out", rink:seat(1).Occupant, nil)
+		w:expectEqual("the exit is recorded as idle", row(service, 1).lastExit, "idle")
+		w:expectEqual("Bea, whose throttle was pressed once a minute, is not set down by the creep rule", rink:seat(6).Occupant, Game.humanoid(w, bea))
+	end)
+
+	-- An unseat in the same moment as the sit, and a bay that is somehow still "returning" ----------------------------------------------
+	scenario(t, "a player who dies or leaves before the seat takes them never leaves the bay shut", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local glide = cfg.ParkDelay + cfg.ReturnSeconds
+		local ann, bea, cy = join(w, "Ann"), join(w, "Bea"), join(w, "Cy")
+		rink:seat(1):SetAttribute("FakeSitDelay", 0.3)
+		rink:seat(2):SetAttribute("FakeSitDelay", 0.3)
+		rink:seat(3):SetAttribute("FakeSitDelay", 0.3)
+		Game.drive(w, rink, ann, 1)
+		Game.drive(w, rink, bea, 2)
+		Game.drive(w, rink, cy, 3)
+		w:advance(0.1)
+		Game.humanoid(w, ann).Health = 0 -- dies before the seat took her
+		w:leave("Cy") -- leaves before the seat took him
+		w:advance(0.21) -- the seats take whoever is still there (the dead and the gone are taken too: nothing stops a late seat)
+		Game.humanoid(w, bea).Sit = false -- Bea jumps out the moment after she is seated
+		w:advance(0)
+		w:advance(glide + cfg.ReturnSlackSeconds + 0.5)
+		for i = 1, 3 do
+			w:expectEqual(("bay %d is free again within the glide and its slack"):format(i), row(service, i).state, "free")
+			w:expect(("bay %d's prompt is back on"):format(i), rink:prompt(i).Enabled == true)
+		end
+		w:expect("the audit finds nothing wrong", service.audit().ok)
+		w:advance(cfg.ReturnSeconds + 6) -- Ann respawns
+		w:expect("Bea can take her car again", Game.drive(w, rink, bea, 2))
+		w:advance(0.4) -- seat 2 still takes its sitter 0.3 s late
+		w:expectEqual("...and the seat took her", rink:seat(2).Occupant, Game.humanoid(w, bea))
+	end)
+
+	scenario(t, "a bay whose delayed park never ran is parked by the 5 Hz check and says so", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local ann = join(w, "Ann")
+		Game.drive(w, rink, ann, 1)
+		w:advance(0.2)
+		Game.humanoid(w, ann).Health = 0
+		w:advance(0.1)
+		w:expectEqual("the bay is returning", row(service, 1).state, "returning")
+		-- The two delayed steps (the glide and the park) are overtaken: a changed token is how they are cancelled, so the bay is left "returning".
+		service._bay(1).token += 100
+		w:advance(cfg.ParkDelay + cfg.ReturnSeconds + 0.5)
+		w:expectEqual("with the steps overtaken the bay is still returning", row(service, 1).state, "returning")
+		w:advance(cfg.ReturnSlackSeconds + 0.5)
+		w:expectEqual("the 5 Hz check parks it", row(service, 1).state, "free")
+		w:expect("...with the prompt on", rink:prompt(1).Enabled == true)
+		w:expectEqual("...and says so", #w:warnings("still returning"), 1)
+	end)
+
+	scenario(t, "a stale SeatWeld left by a reset is cleared when the bay parks, and does not shut the bay", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		local ann = join(w, "Ann")
+		Game.drive(w, rink, ann, 1)
+		w:expect("Ann's seat has its weld", rink:seat(1):FindFirstChild("SeatWeld") ~= nil)
+		-- The reset: her character is destroyed while seated, and the weld stays behind pointing at a humanoid that is no longer in the world.
+		local gone = Game.humanoid(w, ann)
+		ann:LoadCharacter()
+		w:advance(0.1)
+		w:expect("the old humanoid is out of the world", not gone:IsDescendantOf(w.workspace))
+		w:expectEqual("the bay is returning", row(service, 1).state, "returning")
+		local weld = rink:seat(1):FindFirstChild("SeatWeld")
+		if not weld then
+			weld = w.instances.new("Weld")
+			weld.Name = "SeatWeld"
+			weld.Parent = rink:seat(1)
+		end
+		rink:seat(1).Occupant = gone -- the engine's own Occupant is read off the weld
+		w:advance(cfg.ParkDelay + cfg.ReturnSeconds + 0.5)
+		w:expectEqual("the bay is parked", row(service, 1).state, "free")
+		w:expect("the stale weld was taken away by park", rink:seat(1):FindFirstChild("SeatWeld") == nil)
+		-- And a live occupant's weld is never taken.
+		local bea = join(w, "Bea")
+		rink:seat(1).Occupant = nil
+		w:expect("Bea drives", Game.drive(w, rink, bea, 1))
+		w:expect("Bea's own weld is kept while she drives", rink:seat(1):FindFirstChild("SeatWeld") ~= nil)
+	end)
+
+	scenario(t, "the keep-out stops avatars only because RegularService puts characters in the Players group", options(), function(w)
+		local physics = w.services.PhysicsService
+		local rink = Game.bumperRink(w)
+		Game.start(w, { "RegularService", "BumperCarService" })
+		w:advance(0.1)
+		local ann = join(w, "Ann")
+		w:advance(0.1)
+		local cfg = Game.config(w).BumperCars
+		local character = ann.Character
+		local parts = 0
+		for _, d in character:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+				w:expectEqual("a character part is in Players", d.CollisionGroup, "Players")
+			end
+		end
+		w:expect("the character has parts to check", parts > 0)
+		w:expect("Players collide with the keep-out panels", physics:CollisionGroupsAreCollidable("Players", cfg.KeepOutGroup) == true)
+		w:expect("the rink is in the world", rink.folder.Parent ~= nil)
+	end)
+
+	scenario(t, "the Studio head-on test survives a car destroyed while it runs, and leaves both bays free", options(), function(w)
+		local rink, service, _, _, cfg = boot(w)
+		w.scheduler:delay(0.12, function()
+			service.dev("destroy", nil, 1)
+		end)
+		local result = w:call(function()
+			return service.dev("bounce")
+		end)
+		w:expect("the test reports the destroyed car", type(result) == "table" and type(result.error) == "string")
+		w:advance(0.2)
+		w:expectEqual("bay 1 is free again", row(service, 1).state, "free")
+		w:expectEqual("bay 2 is free again", row(service, 2).state, "free")
+		w:expect("car 1 was rebuilt", rink:car(1) ~= nil and rink:puck(1) ~= nil)
+		w:expect("both prompts are on", rink:prompt(1).Enabled == true and rink:prompt(2).Enabled == true)
+		w:expect("the audit finds nothing wrong", service.audit().ok)
+		w:expect("the test's numbers come from Config", cfg.BounceTestGap > cfg.PuckDiameter and cfg.BounceTestSamples > 0)
+	end)
+
 	-- Avatars and collisions ---------------------------------------------------------------------------------------------------------
 
 	scenario(t, "cars never collide with avatars or regulars, and every car part is in the car group", options(), function(w)

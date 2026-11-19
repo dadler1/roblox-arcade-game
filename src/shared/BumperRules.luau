@@ -9,7 +9,8 @@
 --   bounce / clampSpeed       the springy bump of one car (reflect, kick, wobble, cap) and the speed cap
 --   cooldownReady / sparkGate the 0.3 s pair cooldown and the 4-bursts-a-second spark cap
 --   violation / addStrike     what the server's 5 Hz check calls a strike; three in 20 s set the driver down
---   idleStep                  a car that moves under 1 stud in IdleSeconds sets its driver down
+--   idleStep / hasInput       a car that moves under 1 stud in IdleSeconds, or is not steered and creeps under IdleCreepStuds, sets its driver down
+--   returnOverdue             a bay that has been "returning" too long (the safety net that parks it)
 --   bayState / promptOn       free, taken or returning, and whether the Drive prompt shows
 --   exitSpotFor / nearestExit where a player is put on the boarding deck
 --
@@ -238,18 +239,50 @@ function BumperRules.strikesIn(history: { number }?, now: number, cfg): number
 	return n
 end
 
--- The idle release. `state` is nil for a car that has just been taken; keep the table it returns and pass it back on the next tick.
--- The anchor is where the car was when it last moved IdleStuds; `released` is true once it has stayed within IdleStuds of the
--- anchor for IdleSeconds.
-function BumperRules.idleStep(state, x: number, z: number, now: number, cfg)
+-- Is the driver steering? The seat's throttle and steer (-1..1) over the dead zone. The server reads them off the VehicleSeat.
+function BumperRules.hasInput(throttle: any, steer: any, cfg): boolean
+	local dead = cfg.IdleInputDeadzone
+	return math.abs(BumperRules.clampInput(throttle)) > dead or math.abs(BumperRules.clampInput(steer)) > dead
+end
+
+-- The idle release. `state` is nil for a car that has just been taken; keep the table it returns (it is updated in place) and pass it back on
+-- the next tick. `steering` is whether the driver is giving input this tick (nil counts as no).
+-- Two ways to be idle, both after IdleSeconds: (1) the car stayed within IdleStuds of its anchor (where it was when it last moved
+-- IdleStuds); (2) the driver gave no input for IdleSeconds and the car moved under IdleCreepStuds over the last IdleSeconds window, so a car
+-- that is crept a stud a minute does not keep a bay. A driver who is steering is never released by (2); a car that is really driven covers
+-- far more than IdleCreepStuds a minute, so (2) still works if the input never reaches the server.
+function BumperRules.idleStep(state, x: number, z: number, now: number, cfg, steering: boolean?)
 	if state == nil or not (finite(x) and finite(z)) then
-		return { x = if finite(x) then x else 0, z = if finite(z) then z else 0, since = now }, false
+		local px, pz = if finite(x) then x else 0, if finite(z) then z else 0
+		return { x = px, z = pz, since = now, wx = px, wz = pz, wsince = now, inputAt = now }, false
+	end
+	if state.wx == nil then -- a state from before the window existed
+		state.wx, state.wz, state.wsince, state.inputAt = state.x, state.z, state.since, state.since
+	end
+	if steering then
+		state.inputAt = now
 	end
 	local dx, dz = x - state.x, z - state.z
 	if math.sqrt(dx * dx + dz * dz) >= cfg.IdleStuds then
-		return { x = x, z = z, since = now }, false
+		state.x, state.z, state.since = x, z, now
+	end
+	if now - state.wsince >= cfg.IdleSeconds then
+		local wx, wz = x - state.wx, z - state.wz
+		if math.sqrt(wx * wx + wz * wz) < cfg.IdleCreepStuds and now - state.inputAt >= cfg.IdleSeconds then
+			return state, true
+		end
+		state.wx, state.wz, state.wsince = x, z, now
 	end
 	return state, now - state.since >= cfg.IdleSeconds
+end
+
+-- A bay went "returning" at `since` (os.clock). The glide home takes ParkDelay + ReturnSeconds; a bay still returning ReturnSlackSeconds after
+-- that has lost its delayed steps (a race nobody has pinned down) and the 5 Hz check parks it. A nil or non-numeric `since` is never overdue.
+function BumperRules.returnOverdue(since: any, now: number, cfg): boolean
+	if not (finite(since) and finite(now)) then
+		return false
+	end
+	return now - since > cfg.ParkDelay + cfg.ReturnSeconds + cfg.ReturnSlackSeconds
 end
 
 -- What the client does when the local player's seat changes. `riding` is the car whose ride is running (nil for none) and `seated` the car

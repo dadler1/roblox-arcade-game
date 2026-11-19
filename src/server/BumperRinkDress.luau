@@ -27,9 +27,6 @@ local BumperRinkDress = {}
 local SMOOTH, NEON, FABRIC, PLATE = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Fabric, Enum.Material.DiamondPlate
 local SEAT_TAG = "CouchSeat" -- SeatDress wires every seat with this tag and its "Sit" prompt at run time
 local CORNER_YAW = { NW = 0, NE = -90, SE = 180, SW = 90 } -- the generated corner pad's fillet faces the inside of the rink at these yaws
-local BENCH_SPOTS = { { x = -76, z = -123.2 }, { x = -64, z = -123.2 } }
-local BIN_SPOT = { x = -47.3, z = -123.5 }
-local KEEPOUT_HEIGHT = 9
 
 -- Parts --------------------------------------------------------------------------------------------------------------------------------
 
@@ -239,7 +236,7 @@ local function buildRink(rink: Instance, find: any)
 	-- The keep-out: one invisible wall over each straight, to KeepOutHeight, that only avatars collide with, so nobody climbs the rail. It is
 	-- queryable (the rehearsal's rays see it) and still invisible: the camera and prompts pass through a fully transparent part.
 	local group = registerKeepOutGroup()
-	local keepH = math.max(Config.BumperCars.KeepOutHeight, KEEPOUT_HEIGHT)
+	local keepH = Config.BumperCars.KeepOutHeight
 	local panels = {
 		{ "KeepOutN", Vector3.new(length, keepH, 0.4), CFrame.new(cx, keepH / 2, O.minZ + t / 2) },
 		{ "KeepOutS", Vector3.new(length, keepH, 0.4), CFrame.new(cx, keepH / 2, O.maxZ - t / 2) },
@@ -515,10 +512,11 @@ function BumperRinkDress.build(parent: Instance, find: ((string) -> Instance?)?)
 	rink.Name = Plan.Folder
 	buildRink(rink, find)
 	buildDeck(rink, find)
-	for i, spot in BENCH_SPOTS do
+	for i, spot in Config.BumperCars.BenchSpots do
 		buildBench(rink, i, spot)
 	end
-	make(rink, "Bin", "Bin", Vector3.new(1.8, 2.8, 1.8), CFrame.new(BIN_SPOT.x, Plan.DeckTop + 1.4, BIN_SPOT.z), "Ink", { collide = true })
+	local bin = Config.BumperCars.BinSpot
+	make(rink, "Bin", "Bin", Vector3.new(1.8, 2.8, 1.8), CFrame.new(bin.x, Plan.DeckTop + 1.4, bin.z), "Ink", { collide = true })
 	for _, bay in Plan.Bays do
 		local car = buildCar(rink, find, bay)
 		car:SetAttribute("Bay", bay.index)

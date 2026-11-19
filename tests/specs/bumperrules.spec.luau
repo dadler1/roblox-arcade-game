@@ -187,8 +187,11 @@ return function(t)
 	t.check("not released before IdleSeconds", not released)
 	idle, released = Rules.idleStep(idle, -70.2, -152.1, cfg.IdleSeconds, cfg)
 	t.check("released once it has not moved a stud in IdleSeconds", released)
-	local moving, movedRelease = Rules.idleStep({ x = -70, z = -152, since = 0 }, -65, -152, cfg.IdleSeconds + 5, cfg)
-	t.check("a car that moved a stud restarts the clock instead", not movedRelease and moving.since == cfg.IdleSeconds + 5 and moving.x == -65)
+	local moving, movedRelease = Rules.idleStep({ x = -70, z = -152, since = 0 }, -55, -152, cfg.IdleSeconds + 5, cfg)
+	t.check(
+		"a car that moved well over IdleCreepStuds restarts the clock instead",
+		not movedRelease and moving.since == cfg.IdleSeconds + 5 and moving.x == -55
+	)
 	local crawl = { x = 0, z = 0, since = 0 }
 	local crawlRelease
 	for i = 1, 100 do
@@ -197,6 +200,62 @@ return function(t)
 	t.check("a car that keeps creeping is never idle", not crawlRelease)
 	local bad, badRelease = Rules.idleStep({ x = 0, z = 0, since = 0 }, 0 / 0, 0, 1000, cfg)
 	t.check("a non-finite position restarts the clock, never releases", not badRelease and bad.since == 1000)
+
+	-- A car crept one stud a minute resets the old anchor every time, so it keeps its bay forever (verifier card 304): the no-input window ends that.
+	local creep, creepReleased, creepAt = nil, false, nil
+	for second = 0, cfg.IdleSeconds * 3 do
+		local x = -70 + math.floor(second / cfg.IdleSeconds) * cfg.IdleStuds * 1.1 -- 1.1 studs once a minute
+		creep, creepReleased = Rules.idleStep(creep, x, -152, second, cfg, false)
+		if creepReleased then
+			creepAt = second
+			break
+		end
+	end
+	t.check("a car crept a stud a minute with no input is released", creepReleased)
+	t.check("...at the first full window after the last input, not later", creepAt ~= nil and creepAt <= cfg.IdleSeconds * 2)
+	local steered, steeredReleased = nil, false
+	for second = 0, cfg.IdleSeconds * 3 do
+		steered, steeredReleased = Rules.idleStep(steered, -70 + math.floor(second / cfg.IdleSeconds) * 1.1, -152, second, cfg, second % 20 == 0)
+		if steeredReleased then
+			break
+		end
+	end
+	t.check("...but not while the driver keeps steering (a pressed key every 20 s)", not steeredReleased)
+	local drove, droveReleased = nil, false
+	for second = 0, cfg.IdleSeconds * 3 do
+		drove, droveReleased = Rules.idleStep(drove, -70 + second * 0.5, -152, second, cfg, false)
+		if droveReleased then
+			break
+		end
+	end
+	t.check("a car really moving (half a stud a second) is not released even if the input never reaches the server", not droveReleased)
+	local held, heldReleased = nil, false
+	for second = 0, cfg.IdleSeconds + 2 do
+		held, heldReleased = Rules.idleStep(held, -70, -152, second, cfg, true) -- throttle held against the rail
+		if heldReleased then
+			break
+		end
+	end
+	t.check("a car held against the rail with the key down is still released by the stand-still rule", heldReleased)
+	local oldState: any = { x = 0, z = 0, since = 0 } -- a state from before the window and input fields existed
+	local _, oldReleased = Rules.idleStep(oldState, 0, 0, cfg.IdleSeconds, cfg)
+	t.check("a state without the window fields still works", oldReleased and oldState.wsince == 0)
+	t.check("hasInput: nothing is no input", not Rules.hasInput(0, 0, cfg) and not Rules.hasInput(nil, nil, cfg) and not Rules.hasInput("x", 0 / 0, cfg))
+	t.check("hasInput: a dead-zone nudge is no input", not Rules.hasInput(cfg.IdleInputDeadzone, 0, cfg))
+	t.check("hasInput: throttle or steer over the dead zone is input", Rules.hasInput(0.5, 0, cfg) and Rules.hasInput(0, -1, cfg) and Rules.hasInput(5, 0, cfg))
+
+	-- A bay that stays "returning" (verifier card 303) ---------------------------------------------------------------------------------
+	local glide = cfg.ParkDelay + cfg.ReturnSeconds
+	t.check(
+		"returnOverdue: not during the glide or the slack",
+		not Rules.returnOverdue(10, 10 + glide, cfg) and not Rules.returnOverdue(10, 10 + glide + cfg.ReturnSlackSeconds, cfg)
+	)
+	t.check("returnOverdue: once the slack has passed", Rules.returnOverdue(10, 10 + glide + cfg.ReturnSlackSeconds + 0.01, cfg))
+	t.check(
+		"returnOverdue: never for a bay that was not marked, or a bad clock",
+		not Rules.returnOverdue(nil, 1000, cfg) and not Rules.returnOverdue(0 / 0, 1000, cfg) and not Rules.returnOverdue(0, math.huge, cfg)
+	)
+	t.check("the slack is smaller than the 10 s the verifier saw", glide + cfg.ReturnSlackSeconds < 10)
 
 	-- Bays (AC1, AC7) ----------------------------------------------------------------------------------------------------------------------
 	t.equal("an empty parked bay is free", Rules.bayState(false, false), "free")

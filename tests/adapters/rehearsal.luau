@@ -270,7 +270,8 @@ function Adapter.skyDoorProblems(info: any): { string }
 	return out
 end
 
--- What is wrong with the head-on test (BumperCarService.dev "bounce"): the reading is { speed, contactAt, reversedAt, maxSpeed, upA, upB } or { error }.
+-- What is wrong with the head-on test (BumperCarService.dev "bounce"): the reading is { speed, contactAt, reversedAt, maxSpeed, upA, upB, noContact? } or { error }.
+-- upA and upB are the Seat's UpVector.Y (the puck is an upright cylinder on its side, so its own UpVector is horizontal and always reads about 0).
 -- AC4: both cars reverse within 0.2 s of contact (0.1 s of sampling slack), stay upright (UpVector.Y at least 0.9) and none passes MaxBumpSpeed.
 function Adapter.bounceProblems(reading: any, maxBumpSpeed: number): { string }
 	if type(reading) ~= "table" then
@@ -281,7 +282,14 @@ function Adapter.bounceProblems(reading: any, maxBumpSpeed: number): { string }
 	end
 	local out = {}
 	if not reading.reversedAt then
-		table.insert(out, ("the two cars never reversed along x within 1 s (last x velocities %.1f and %.1f)"):format(reading.endA or 0, reading.endB or 0))
+		table.insert(
+			out,
+			("the two cars never reversed along x within 1 s (last x velocities %.1f and %.1f)%s"):format(
+				reading.endA or 0,
+				reading.endB or 0,
+				if reading.noContact then "; no contact: " .. tostring(reading.noContact) else ""
+			)
+		)
 	elseif reading.reversedAt > reading.contactAt + 0.2 + 0.1 then
 		table.insert(out, ("they reversed %.2f s after contact, not within 0.2 s"):format(reading.reversedAt - reading.contactAt))
 	end
