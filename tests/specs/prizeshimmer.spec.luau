@@ -25,6 +25,100 @@ return function(t)
 		t.check("the guard sees a tuned tier over 3 a second", fps > cfg.MaxFlashesPerSecond)
 	end
 
+	-- S6: flash rate measured on the drawn samples, and reduced motion has no moving flash (card 318, R-0051) -------------
+	-- Source of the limit: WCAG 2.1 SC 2.3.1 (docs/cards/wheel-prize-shimmer.md, "Flash safety"): at most three flashes in any one
+	-- second. Independent of PrizeShimmer.flashesPerSecond (which only divides events by the period): this samples `sample` itself
+	-- at 240 Hz over 28.8 s (two repeats of the venue pattern), takes each signal's peaks (ring, glint, each star; one peak is one
+	-- flash, a rise and a fall), merges peaks within three samples of each other (the ring and glint share an envelope, so they are
+	-- one event), then finds the most events in any closed one second window.
+	do
+		local DT = 1 / 240
+		local STEPS = math.floor(28.8 / DT + 0.5)
+		local function peakTimes(values)
+			local times = {}
+			for i = 1, STEPS - 1 do
+				if values[i] > values[i - 1] and values[i] >= values[i + 1] and values[i] > 0 then
+					table.insert(times, i * DT)
+				end
+			end
+			return times
+		end
+		local function worstFlashesInOneSecond(rarity, phase)
+			local signals = {}
+			for step = 0, STEPS do
+				local s = PrizeShimmer.sample(rarity, step * DT, phase)
+				local list = { s.ring, s.glint }
+				for _, alpha in s.stars do
+					table.insert(list, alpha)
+				end
+				for k, value in list do
+					signals[k] = signals[k] or {}
+					signals[k][step] = value
+				end
+			end
+			local all = {}
+			for _, values in signals do
+				for _, at in peakTimes(values) do
+					table.insert(all, at)
+				end
+			end
+			table.sort(all)
+			local events = {}
+			for _, at in all do
+				if #events == 0 or at - events[#events] > 3 * DT then
+					table.insert(events, at)
+				end
+			end
+			local worst = 0
+			for i = 1, #events do
+				local n = 0
+				for j = i, #events do
+					if events[j] <= events[i] + 1 + 1e-9 then
+						n += 1
+					else
+						break
+					end
+				end
+				worst = math.max(worst, n)
+			end
+			return worst, #events
+		end
+		for _, rarity in TIERS do
+			local worst, events = worstFlashesInOneSecond(rarity, 0)
+			t.check(("%s has flashes to count (%d events in 28.8 s)"):format(rarity, events), events > 0)
+			t.check(("%s has at most 3 flashes in any one second (WCAG 2.3.1; worst window %d)"):format(rarity, worst), worst <= cfg.MaxFlashesPerSecond)
+			t.check(("%s keeps the shipped margin: at most 2.5 in any one second (worst window %d)"):format(rarity, worst), worst <= cfg.ShippedCeiling)
+			local shifted = worstFlashesInOneSecond(rarity, 0.37)
+			t.equal(rarity .. " worst window does not depend on the tile's phase", shifted, worst)
+		end
+		-- the guard sees a tuned tier over the limit: Legendary at 0.9 s has events 0.3 s apart, so four fall in one second
+		do
+			local tier = cfg.Tiers.Legendary
+			local was = tier.period
+			tier.period = 0.9
+			local worst = worstFlashesInOneSecond("Legendary", 0)
+			tier.period = was
+			t.check(("the measured guard sees a tuned tier over 3 a second (worst window %d)"):format(worst), worst > cfg.MaxFlashesPerSecond)
+		end
+		-- reduced motion: sampled over the same run and several phases, nothing moves, so there is no flash at all
+		for _, rarity in TIERS do
+			local moving = false
+			for _, phase in { 0, 0.37, 0.9 } do
+				local ring, glint = {}, {}
+				for step = 0, STEPS do
+					local r = PrizeShimmer.resolve(rarity, true, step * DT, phase)
+					ring[step], glint[step] = r.ring, r.glint
+					if r.ring ~= 0 or r.glint ~= 0 or #r.stars ~= 0 or r.sweepAngle ~= nil then
+						moving = true
+					end
+				end
+				t.equal(rarity .. " reduced motion: no ring peaks in 28.8 s", #peakTimes(ring), 0)
+				t.equal(rarity .. " reduced motion: no glint peaks in 28.8 s", #peakTimes(glint), 0)
+			end
+			t.check(rarity .. " reduced motion: nothing moves over 28.8 s at any phase (no moving flash)", not moving)
+		end
+	end
+
 	-- S2: stronger with rarity -------------------------------------------------------------------------
 	do
 		local prev

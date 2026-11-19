@@ -3,6 +3,7 @@
 -- client driver (client/PrizeShimmerDriver) draws it. Every prize tile breathes a little and carries a twinkling star (faint on
 -- Common and Rare, R-0051); rarer tiers are stronger and add a glint that travels round the ring (Rare up) and a second star (Legendary). Nothing here knows a Roblox type: a sample is plain numbers.
 --   sample(rarity, t, phase) -> { ring = 0..peak, glint = 0..glintPeak, sweepAngle = degrees | nil, stars = { alpha, ... } }
+-- Flash limit source: WCAG 2.1 SC 2.3.1 (w3.org/TR/WCAG21/#three-flashes-or-below-threshold), at most 3 flashes in any 1 s; no Roblox rule found (docs/cards/wheel-prize-shimmer.md, "Flash safety").
 -- Flash safety (the spec asserts each): at most Config.PrizeShimmer.MaxFlashesPerSecond peaks a second per tile, a smooth rise
 -- (rest to peak takes at least RampMin of a cycle: the envelope is a raised cosine, half a cycle), ring and stars only.
 
