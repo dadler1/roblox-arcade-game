@@ -1,0 +1,6 @@
+Stretch 1 (verifier-1118-rerun, lock 20:07:15 to 20:07:56 by the shell clock, 2026-11-18), Studio place "The Mog Arcade", saved version 662 before.
+1. Sync check (rig sync-check.luau = same hash as studio-hashes.luau + compare-hashes.py): first run "7 differ": client/PrizeShimmerDriver, server/BumperCarService, server/BumperRinkDress, shared/BumperRules, shared/Config, shared/PrizeShimmer, shared/WestWingPlan. Rojo not running.
+2. PO said "push" (chat message 2026-11-18): those 7 scripts pushed from git HEAD through the receiver's /src/<path>.luau route into the open place (Source assigned, nothing else touched). Re-check: "0 differ (268 scripts)". Studio was brought to HEAD by a script push, NOT a Rojo accept.
+3. pad-insets-folder.luau (Edit): "created the empty Folder Workspace.Venue.Arcade.PadInsets". Venue fingerprint before "7079 parts=4556 stations=64 hash=895125479", after "7080 parts=4556 stations=64 hash=1928315745" (+1 instance, parts and stations unchanged).
+4. save_place: {"location":"TeamCreate","status":"Saved","version":665,"message":"Saved to Roblox."} (saved version 665; nothing published by me).
+5. Venue backup export: saved venue-2026-11-18-200744.json; 6959 instances, 2880156 bytes in 5 part(s); hash=261628037 skipped=115 unencoded=0; "hash" mode right after = same 6959 instances hash=261628037.

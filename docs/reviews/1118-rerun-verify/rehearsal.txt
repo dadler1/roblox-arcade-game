@@ -1,0 +1,35 @@
+Rehearsal run 2026-11-19-030806 (verifier-1118-rerun), lock 20:08:01 to 20:13:09 shell clock (5 min 8 s: stopped at the limit, tournament and console phases moved to stretch 3). Studio place v665 (saved after PadInsets), scripts at HEAD (7 pushed by script, not Rojo).
+The playtest datamodels cannot post parts ("REPORT NOT SAVED: Assistant HTTP permissions are not configured"), so the rows below are copied from the phase answers.
+
+prepare 5/5 ok: sync equal the repo; live Venue 7080:1928315745 (the PadInsets folder is in), staged VenueV2 absent, Venue_Retired 1847:173805308, Config layout redesign.
+boot 7/7 ok: 64 stations, 94 of 94 seats, 24 regulars, spawn 3.1 studs from Lobby/Spawn.
+world 22/22 ok (48.3 s): stations_by_type, seats_registered 94/94, wheel, pad, regulars*, audit_problems, contract ("the world matches the contract"), budgets ("36 budgets within limits"), reachability ("all 110 targets reachable"), west_sealed, old_names ("230 texts read none of SHOW LOUNGE, JAM ROOMS, SKY CLIMB"), sky_door_open, hint_server.
+client_world 8/8 ok (27.3 s): hint, wheel, assets 345 loaded, zone_grade, wheel_Basic/Epic/SuperEpic, perf worst p95 18.9 ms.
+stations 13/14 (25.9 s): the 10 station types ok; bumper_prompts ok (all 6 bay prompts seat in under 1 s, off while taken, back on); bumper_avatar ok (keep-out 3/6/8.5, floor avatar to deck in 0.05 s); bumper_park ok (home within 4.0 s after reset and unseat, destroyed car rebuilt at its bay);
+  FAIL bumper_bounce: "the two cars never reversed along x within 1 s (last x velocities 2.2 and 9.6); no contact: no cause found"
+bumper_bounce re-run by hand through DevCommands ("bumper","bounce"), same playtest, straight after the stations phase:
+  1: noContact, upA 1, upB 1, maxSpeed 12, endA 12, endB -12 (no reversal)
+  2: reversedAt 0.1849 (contact 0.1833), upA 0.9972, upB 0.9993, endA -4.77, endB 4.66, maxSpeed 12.0
+  3: reversedAt 0.2333, upA 0.9997, upB 0.9996, endA -5.73, endB 6.12
+  4: reversedAt 0.2332, upA 0.9991, upB 0.9996, endA -4.70, endB 4.19
+  5: reversedAt 0.2343, upA 0.9987, upB 0.9997, endA -5.70, endB 6.09
+  then two more without any rebuild: reversedAt 0.1981 and 0.2326, upA 0.9973 and 0.9997, upB 0.9985 and 0.9992 (endA -4.93, -4.96; endB 4.92, 5.00)
+  then ("bumper","destroy",3), 6 s, bounce twice: reversedAt 0.2337 and 0.2325, upA 0.9995 and 0.9994 (a rebuild of car 3 does not cause the no-contact case)
+  So 8 of 9 hand runs reversed 0.00 to 0.05 s after contact (0.1833) with both cars upright (UpVector.Y 0.997 to 0.9997) and the 12.0 speed cap held; the probe fault is fixed. The FIRST bounce after the stations phase (the phase's own run, and my run 1) shows no contact (endA 12, endB -12, speed 12): 2 of 2, same as the previous verifier's "first run after the stations phase".
+mog_start 1/1 ok (casual battle in ring 1); aura_checks 3/3 ok (arena_empty, standin_present, ring_budget 62 parts of 70, 2 lights, 0 guis, 5900 studs away); aura_return 1/1 ok (back 0.0 studs, 0 stand-ins, 0 rings held).
+mog_beats: the call TIMED OUT twice (client call tool limit); no row filed. NOT RUN: tournament_start, tournament_wait, server_console, client_console (this run).
+restore 3/3 ok: Config layout redesign, place unchanged 7080:1928315745 / 1847:173805308, scripts equal the repo.
+
+==== STRETCH 3 (lock 20:13:43 to 20:16:31): budgets numbers, second rehearsal run 2026-11-19-031347 for the phases the first run did not reach ====
+BUDGETS (Edit datamodel, the kit's Budgets.evaluate on Workspace.Venue with tests/adapters/budgets.json, after the PadInsets step): 36 rows, all ok.
+  padinsets_parts parts value=0 max=30 base=0 ok (the Arcade/PadInsets root now exists)
+  streamed_spawn_r96 meshTriangles value=38422 max=250000 base=38422 ok
+  streamed_showlounge_r160 195408 (max 250000, base 195408) ok; streamed_skyfloor_r160 223498 (max 250000) ok; venue_parts 4556 (max 5000); venue_guis 111 (max 114); westannex_parts 48; bumperrink_parts 97 (max 120); bumperrink_lights 2 (max 2); streamed_jamroom_r160 26262 (base 75846); streamed_backhall_r160 182902 (base 223512)
+  (the world phase of run 030806 also filed "budgets: 36 budgets within limits")
+run 2026-11-19-031347: prepare 5/5 ok; boot 7/7 ok.
+FRESH PLAYTEST bumper_bounce (the first thing after boot, no stations phase before it): run 1 reversedAt 0.2004 (contact 0.1833), upA 0.9985, upB 0.9989, endA -5.13, endB 5.13, maxSpeed 12.0; run 2 reversedAt 0.2330, upA 0.9998, upB 0.9996. Both reverse and stay upright. So the no-contact bounce seen right after the stations phase (2 of 2 earlier in run 030806) does not happen in a fresh playtest.
+mog_start ok (ring 1). mog_beats: Client call TIMED OUT (third time over two runs; no row). aura_return 1/1 ok (back 0.0 studs, 0 stand-ins, 0 rings held).
+tournament_start ok; tournament_wait 3/3 ok: 3 matches in the bracket, 3 decided; champion Joystick Jo after 26 s; placed semi, +10 Flex.
+server_console 2/2 ok: 0 errors and 1 warning, all on the allowlist (1 line), no cut-off warning after the restart. client_console 1/1 ok: 0 errors and 1 warning, all on the allowlist (1 line). (A mog battle and a tournament had run, and no Mog ContentId warning appeared.)
+Attempted creep in the same playtest: ("bumper","drive",3) answered false after the tournament (player at 79, 6, -76, far from the rink: the handler refuses; not a game fault). Stopped; creep and race get their own stretch with a teleport to the deck first.
+restore 3/3 ok; final sync 0 differ (268 scripts); kit left false.
