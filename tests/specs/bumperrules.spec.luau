@@ -205,44 +205,44 @@ return function(t)
 	local creep, creepReleased, creepAt = nil, false, nil
 	for second = 0, cfg.IdleSeconds * 3 do
 		local x = -70 + math.floor(second / cfg.IdleSeconds) * cfg.IdleStuds * 1.1 -- 1.1 studs once a minute
-		creep, creepReleased = Rules.idleStep(creep, x, -152, second, cfg, false)
+		creep, creepReleased = Rules.idleStep(creep, x, -152, second, cfg)
 		if creepReleased then
 			creepAt = second
 			break
 		end
 	end
-	t.check("a car crept a stud a minute with no input is released", creepReleased)
-	t.check("...at the first full window after the last input, not later", creepAt ~= nil and creepAt <= cfg.IdleSeconds * 2)
-	local steered, steeredReleased = nil, false
-	for second = 0, cfg.IdleSeconds * 3 do
-		steered, steeredReleased = Rules.idleStep(steered, -70 + math.floor(second / cfg.IdleSeconds) * 1.1, -152, second, cfg, second % 20 == 0)
-		if steeredReleased then
-			break
-		end
-	end
-	t.check("...but not while the driver keeps steering (a pressed key every 20 s)", not steeredReleased)
+	t.check("a car crept a stud a minute is released", creepReleased)
+	t.check("...at the end of its second window at the latest", creepAt ~= nil and creepAt <= cfg.IdleSeconds * 2)
+	-- A client that sends throttle 0.2 while creeping must not hold the bay: idleStep takes no input at all (card 304, code review).
+	t.equal("idleStep reads no input argument: five parameters at most", debug.info(Rules.idleStep, "a"), 5)
 	local drove, droveReleased = nil, false
 	for second = 0, cfg.IdleSeconds * 3 do
-		drove, droveReleased = Rules.idleStep(drove, -70 + second * 0.5, -152, second, cfg, false)
+		drove, droveReleased = Rules.idleStep(drove, -70 + second * 0.5, -152, second, cfg)
 		if droveReleased then
 			break
 		end
 	end
-	t.check("a car really moving (half a stud a second) is not released even if the input never reaches the server", not droveReleased)
+	t.check("a car really moving (half a stud a second) is not released", not droveReleased)
+	local circling, circlingReleased = nil, false
+	for second = 0, cfg.IdleSeconds * 3 do
+		local angle = second / 6 -- a lap about every 38 s, radius 20: back near the start at times, never within IdleCreepStuds all window
+		circling, circlingReleased = Rules.idleStep(circling, -70 + 20 * math.cos(angle), -152 + 20 * math.sin(angle), second, cfg)
+		if circlingReleased then
+			break
+		end
+	end
+	t.check("a car driven in circles is not released just because it passes its start", not circlingReleased)
 	local held, heldReleased = nil, false
 	for second = 0, cfg.IdleSeconds + 2 do
-		held, heldReleased = Rules.idleStep(held, -70, -152, second, cfg, true) -- throttle held against the rail
+		held, heldReleased = Rules.idleStep(held, -70, -152, second, cfg) -- pinned on the rail whatever the pedal does
 		if heldReleased then
 			break
 		end
 	end
-	t.check("a car held against the rail with the key down is still released by the stand-still rule", heldReleased)
-	local oldState: any = { x = 0, z = 0, since = 0 } -- a state from before the window and input fields existed
+	t.check("a car pinned against the rail for IdleSeconds is released", heldReleased)
+	local oldState: any = { x = 0, z = 0, since = 0 } -- a state from before the window fields existed
 	local _, oldReleased = Rules.idleStep(oldState, 0, 0, cfg.IdleSeconds, cfg)
 	t.check("a state without the window fields still works", oldReleased and oldState.wsince == 0)
-	t.check("hasInput: nothing is no input", not Rules.hasInput(0, 0, cfg) and not Rules.hasInput(nil, nil, cfg) and not Rules.hasInput("x", 0 / 0, cfg))
-	t.check("hasInput: a dead-zone nudge is no input", not Rules.hasInput(cfg.IdleInputDeadzone, 0, cfg))
-	t.check("hasInput: throttle or steer over the dead zone is input", Rules.hasInput(0.5, 0, cfg) and Rules.hasInput(0, -1, cfg) and Rules.hasInput(5, 0, cfg))
 
 	-- A bay that stays "returning" (verifier card 303) ---------------------------------------------------------------------------------
 	local glide = cfg.ParkDelay + cfg.ReturnSeconds

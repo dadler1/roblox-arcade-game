@@ -15,8 +15,8 @@
 --                  once, ParkDelay later the server takes the car, glides it home ghosted over ReturnSeconds and the prompt returns
 --   Server checks  a 5 Hz loop over taken cars (BumperRules.violation): outside the rink, too high, too fast or tipped is a strike
 --                  (the car is put back, the server owns it for StrikeHoldSeconds); three strikes in StrikeWindow set the driver down
---                  with the notice "strikes". A car that moves under a stud in IdleSeconds, or is not steered for IdleSeconds and
---                  creeps under IdleCreepStuds in that time, sets its driver down with "idle". A bay stuck "returning" is parked.
+--                  with the notice "strikes". A car that moves under a stud in IdleSeconds, or never gets IdleCreepStuds
+--                  from where an IdleSeconds window began, sets its driver down with "idle". A bay stuck "returning" is parked.
 --   Avatars        cars do not collide with Players or Regulars; an avatar found standing over the rink is put on the deck
 --   Rebuild        a destroyed car is cloned from ServerStorage.BumperCarTemplate at its bay (the venue stores one)
 --
@@ -517,9 +517,7 @@ local function checkCar(bay, now: number)
 		strike(bay, reason, reads, now)
 		return
 	end
-	local seat = bay.seat
-	local steering = seat ~= nil and seat.Parent ~= nil and Rules.hasInput(seat.ThrottleFloat, seat.SteerFloat, cfg)
-	local idle, released = Rules.idleStep(bay.idle, reads.x, reads.z, now, cfg, steering)
+	local idle, released = Rules.idleStep(bay.idle, reads.x, reads.z, now, cfg) -- position only: nothing the client sends can hold a bay
 	bay.idle = idle
 	if released then
 		setDown(bay, "idle")
@@ -550,6 +548,15 @@ local function step()
 				checkCar(bay, now)
 			elseif bay.state == "returning" and Rules.returnOverdue(bay.returningAt, now, settings()) then
 				-- The delayed steps of release never parked this car (they were overtaken): do it now rather than leave the bay shut.
+				-- But never teleport a car somebody has sat in meanwhile: put them out first and park on the next tick.
+				local sitter = bay.seat and bay.seat.Occupant
+				if sitter and sitter:IsDescendantOf(workspace) then
+					sitter.Sit = false
+					local character = sitter.Parent
+					local root = rootOf(character)
+					putOnDeck(character, (Rules.nearestExit(Plan, if root then root.Position.X else 0, if root then root.Position.Z else 0)))
+					continue
+				end
 				warn(("BumperCarService: bay %d was still returning %.1f s after its driver left; parking it"):format(bay.index, now - bay.returningAt))
 				bay.token += 1 -- any step still waiting is overtaken
 				park(bay)

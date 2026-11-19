@@ -426,27 +426,33 @@ return function(t)
 		w:expect("Ann can hop back in", Game.drive(w, rink, ann, 1) and rink:seat(1).Occupant == Game.humanoid(w, ann))
 	end)
 
-	scenario(t, "a car crept a stud a minute with no input is set down, and one whose driver keeps steering is not", options(), function(w)
+	scenario(t, "a car crept a stud a minute is set down whatever the driver's pedal says, and one that is really driven is not", options(), function(w)
 		local rink, service, _, _, cfg = boot(w)
-		local ann, bea = join(w, "Ann"), join(w, "Bea")
+		local ann, bea, cy = join(w, "Ann"), join(w, "Bea"), join(w, "Cy")
 		Game.drive(w, rink, ann, 1)
-		Game.drive(w, rink, bea, 6)
-		local x1, x6 = -80, -60
+		Game.drive(w, rink, bea, 5)
+		Game.drive(w, rink, cy, 6)
+		local x1, x5, x6 = -80, -70, -60
 		Game.moveCar(rink, 1, x1, 0.8, -150, 0, 0)
+		Game.moveCar(rink, 5, x5, 0.8, -150, 0, 0)
 		Game.moveCar(rink, 6, x6, 0.8, -150, 0, 0)
-		for _ = 1, 3 do
+		rink:seat(5).ThrottleFloat = 0.2 -- Bea's client claims a little throttle all the time: the server must not believe it
+		rink:seat(5).SteerFloat = 0.2
+		for round = 1, 3 do
 			w:advance(cfg.IdleSeconds - 1)
-			x1 += cfg.IdleStuds * 1.1 -- Ann's car creeps just over a stud a minute (it resets the stand-still anchor each time)
-			x6 += cfg.IdleStuds * 1.1
+			x1 += cfg.IdleStuds * 1.1 -- Ann and Bea creep just over a stud a minute (it resets the stand-still anchor each time)
+			x5 += cfg.IdleStuds * 1.1
+			x6 = -60 + (round % 2) * 10 -- Cy really drives: ten studs one way, then back (inside the rink)
 			Game.moveCar(rink, 1, x1, 0.8, -150, 0, 0)
+			Game.moveCar(rink, 5, x5, 0.8, -150, 0, 0)
 			Game.moveCar(rink, 6, x6, 0.8, -150, 0, 0)
-			rink:seat(6).ThrottleFloat = 0.6 -- Bea is on the throttle; Ann's hands are off
 			w:advance(1)
-			rink:seat(6).ThrottleFloat = 0
 		end
-		w:expectEqual("Ann (no input, creeping) is out", rink:seat(1).Occupant, nil)
+		w:expectEqual("Ann (creeping) is out", rink:seat(1).Occupant, nil)
 		w:expectEqual("the exit is recorded as idle", row(service, 1).lastExit, "idle")
-		w:expectEqual("Bea, whose throttle was pressed once a minute, is not set down by the creep rule", rink:seat(6).Occupant, Game.humanoid(w, bea))
+		w:expectEqual("Bea (creeping with a claimed 0.2 throttle) is out too", rink:seat(5).Occupant, nil)
+		w:expectEqual("...as idle", row(service, 5).lastExit, "idle")
+		w:expectEqual("Cy, who is driving ten studs a minute, is still in", rink:seat(6).Occupant, Game.humanoid(w, cy))
 	end)
 
 	-- An unseat in the same moment as the sit, and a bay that is somehow still "returning" ----------------------------------------------
@@ -494,6 +500,26 @@ return function(t)
 		w:expectEqual("the 5 Hz check parks it", row(service, 1).state, "free")
 		w:expect("...with the prompt on", rink:prompt(1).Enabled == true)
 		w:expectEqual("...and says so", #w:warnings("still returning"), 1)
+	end)
+
+	scenario(t, "the safety net never parks a car somebody has sat in meanwhile: it puts them out first", options(), function(w)
+		local rink, service, plan, _, cfg = boot(w)
+		local ann, bea = join(w, "Ann"), join(w, "Bea")
+		Game.drive(w, rink, ann, 1)
+		w:advance(0.2)
+		Game.humanoid(w, ann).Health = 0
+		w:advance(0.1)
+		service._bay(1).token += 100 -- the delayed steps are overtaken, so only the safety net can park it
+		local home = rink:puck(1).Position
+		Game.moveCar(rink, 1, home.X + 6, home.Y, home.Z, 0, 0) -- the car is out on the floor
+		Game.standAt(w, bea, plan.Bays[1].exit.x, plan.Bays[1].exit.y, plan.Bays[1].exit.z)
+		rink:seat(1).Occupant = Game.humanoid(w, bea) -- Bea is somehow in the seat (the fake does not let go of her on Sit = false)
+		w:advance(cfg.ParkDelay + cfg.ReturnSeconds + cfg.ReturnSlackSeconds + 1)
+		w:expect("the car was not teleported home under Bea", (rink:puck(1).Position - home).Magnitude > 5)
+		w:expectEqual("the bay is still returning", row(service, 1).state, "returning")
+		rink:seat(1).Occupant = nil
+		w:advance(1)
+		w:expectEqual("once the seat is empty the net parks it", row(service, 1).state, "free")
 	end)
 
 	scenario(t, "a stale SeatWeld left by a reset is cleared when the bay parks, and does not shut the bay", options(), function(w)

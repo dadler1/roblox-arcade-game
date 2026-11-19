@@ -9,7 +9,7 @@
 --   bounce / clampSpeed       the springy bump of one car (reflect, kick, wobble, cap) and the speed cap
 --   cooldownReady / sparkGate the 0.3 s pair cooldown and the 4-bursts-a-second spark cap
 --   violation / addStrike     what the server's 5 Hz check calls a strike; three in 20 s set the driver down
---   idleStep / hasInput       a car that moves under 1 stud in IdleSeconds, or is not steered and creeps under IdleCreepStuds, sets its driver down
+--   idleStep                  a car that moves under 1 stud in IdleSeconds, or never gets IdleCreepStuds from where a window began, sets its driver down
 --   returnOverdue             a bay that has been "returning" too long (the safety net that parks it)
 --   bayState / promptOn       free, taken or returning, and whether the Drive prompt shows
 --   exitSpotFor / nearestExit where a player is put on the boarding deck
@@ -239,39 +239,31 @@ function BumperRules.strikesIn(history: { number }?, now: number, cfg): number
 	return n
 end
 
--- Is the driver steering? The seat's throttle and steer (-1..1) over the dead zone. The server reads them off the VehicleSeat.
-function BumperRules.hasInput(throttle: any, steer: any, cfg): boolean
-	local dead = cfg.IdleInputDeadzone
-	return math.abs(BumperRules.clampInput(throttle)) > dead or math.abs(BumperRules.clampInput(steer)) > dead
-end
-
 -- The idle release. `state` is nil for a car that has just been taken; keep the table it returns (it is updated in place) and pass it back on
--- the next tick. `steering` is whether the driver is giving input this tick (nil counts as no).
--- Two ways to be idle, both after IdleSeconds: (1) the car stayed within IdleStuds of its anchor (where it was when it last moved
--- IdleStuds); (2) the driver gave no input for IdleSeconds and the car moved under IdleCreepStuds over the last IdleSeconds window, so a car
--- that is crept a stud a minute does not keep a bay. A driver who is steering is never released by (2); a car that is really driven covers
--- far more than IdleCreepStuds a minute, so (2) still works if the input never reaches the server.
-function BumperRules.idleStep(state, x: number, z: number, now: number, cfg, steering: boolean?)
+-- the next tick. Only the car's position counts: no client-controlled value (input, throttle) is read, so nothing the driver sends can hold a bay.
+-- Two ways to be idle, both measured over IdleSeconds: (1) the car stayed within IdleStuds of its anchor (where it was when it last moved
+-- IdleStuds); (2) over a whole IdleSeconds window the car never got IdleCreepStuds away from where the window began, so a car crept a stud a
+-- minute (which keeps resetting the anchor in (1)) is set down at the end of its first such window. The widest excursion in the window is used,
+-- not the net, so a driver who circles back to the start is not idle. A car that is driven covers far more than IdleCreepStuds a minute.
+function BumperRules.idleStep(state, x: number, z: number, now: number, cfg)
 	if state == nil or not (finite(x) and finite(z)) then
 		local px, pz = if finite(x) then x else 0, if finite(z) then z else 0
-		return { x = px, z = pz, since = now, wx = px, wz = pz, wsince = now, inputAt = now }, false
+		return { x = px, z = pz, since = now, wx = px, wz = pz, wsince = now, wmax = 0 }, false
 	end
 	if state.wx == nil then -- a state from before the window existed
-		state.wx, state.wz, state.wsince, state.inputAt = state.x, state.z, state.since, state.since
-	end
-	if steering then
-		state.inputAt = now
+		state.wx, state.wz, state.wsince, state.wmax = state.x, state.z, state.since, 0
 	end
 	local dx, dz = x - state.x, z - state.z
 	if math.sqrt(dx * dx + dz * dz) >= cfg.IdleStuds then
 		state.x, state.z, state.since = x, z, now
 	end
+	local wx, wz = x - state.wx, z - state.wz
+	state.wmax = math.max(state.wmax, math.sqrt(wx * wx + wz * wz))
 	if now - state.wsince >= cfg.IdleSeconds then
-		local wx, wz = x - state.wx, z - state.wz
-		if math.sqrt(wx * wx + wz * wz) < cfg.IdleCreepStuds and now - state.inputAt >= cfg.IdleSeconds then
+		if state.wmax < cfg.IdleCreepStuds then
 			return state, true
 		end
-		state.wx, state.wz, state.wsince = x, z, now
+		state.wx, state.wz, state.wsince, state.wmax = x, z, now, 0
 	end
 	return state, now - state.since >= cfg.IdleSeconds
 end
