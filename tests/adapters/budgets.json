@@ -18,7 +18,7 @@
     { "id": "arena_lights", "path": "Arcade/MogArena", "exclude": ["Arcade/MogArena/Fans"], "metric": "lights", "max": 12, "baseline": 12 },
     { "id": "crowd_parts", "path": "Arcade/MogArena/Fans", "metric": "parts", "max": 160, "baseline": 159 },
     { "id": "venue_triangles", "path": "", "metric": "meshTriangles", "max": 1100000, "baseline": 1001766, "note": "R-0044 P3: +9,588 (six car bodies 1,198 each, six posts 400 each, counted with EditableMesh:GetFaces and stamped as the Tris attribute)." },
-    { "id": "streamed_spawn_r96", "path": "", "metric": "meshTriangles", "around": [100, 5, 170], "radius": 96, "max": 250000, "baseline": 32442 },
+    { "id": "streamed_spawn_r96", "path": "", "metric": "meshTriangles", "around": [100, 5, 170], "radius": 96, "max": 250000, "baseline": 38422, "note": "Re-baselined 2026-11-18 (Daniel, chat) from 32,442 (set 2026-11-02) to 38,422 measured in the annex-bumper verify rehearsal; the cap 250,000 stays. The growth is +5,980 triangles of mesh near the lobby since 2026-11-02 (the 2026-11-03 mesh batches 2 and 3 and arcade floor pockets; not bisected to one part)." },
     { "id": "streamed_spawn_r160", "path": "", "metric": "meshTriangles", "around": [100, 5, 170], "radius": 160, "max": 250000, "baseline": 242832 },
     { "id": "streamed_plaza_r96", "path": "", "metric": "meshTriangles", "around": [100, 5, 50], "radius": 96, "max": 250000, "baseline": 241830 },
     { "id": "streamed_arenamouth_r96", "path": "", "metric": "meshTriangles", "around": [100, 5, -2], "radius": 96, "max": 300000, "baseline": 293394 },
