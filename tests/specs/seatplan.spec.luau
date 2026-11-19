@@ -80,6 +80,15 @@ return function(t)
 	-- The Show Lounge and Jam Rooms were the only places that stamped couches and poufs; they went in R-0026, so any left would still need seats.
 	t.equal("the west wing stamps no couches now", couches, 0)
 	t.equal("and no poufs", poufs, 0)
+	-- The annex's two benches are the west wing's seating now; this fails if the plan loses them (they seat through SeatDress, not SeatPlan).
+	local AnnexPlan = t.load("src/shared/WestAnnexPlan.luau")
+	local benches = 0
+	for _, prop in AnnexPlan.Props do
+		if prop.kind == "bench" then
+			benches += 1
+		end
+	end
+	t.equal("the annex plan keeps its two benches", benches, 2)
 	t.equal("every couch and pouf has the tall-avatar height", mismatched, 0)
 	local clash = nil
 	for i = 1, #all do

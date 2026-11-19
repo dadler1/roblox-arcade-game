@@ -75,8 +75,8 @@ zones = {
 | Party Room | 0 | 20, glowing panel ceiling | |
 | Backstage | 0 | 20 | tunnel floor dips to -3 under the north loop |
 | Board Café / Food Court | 0 | 36 / 30 | |
-| Show Lounge | 0; dance floor -1.2; couch terrace +4 | 34, light battens | |
-| Jam Rooms / Back Hall / Sky Climb | 0 | 16 / 12 / 72 | |
+| Show Lounge (REMOVED (R-0026, 2026-11-18): the west annex stands in its east half) | 0; dance floor -1.2; couch terrace +4 | 34, light battens | zone kept in the layout, sealed |
+| Jam Rooms (REMOVED (R-0026, 2026-11-18)) / Back Hall / Sky Climb (the bumper rink's atrium, R-0044) | 0 | 16 / 12 / 72 | |
 
 Regulars stay on floors of 1.2 or lower: `RegularService.legClear` blockcasts y 1.5..5.5, so the Prize Hall's +1.2 does not block a leg. No aisle node is in the pit, on the stage, on a ramp or on the balcony.
 
@@ -571,6 +571,8 @@ Built in the staged copy behind `Config.Venue.DressLobby` (`src/shared/LobbyPlan
 **Blockout fixes found on the way:** `VenueV2.buildRisers` built every riser 90 degrees off (a 40-long bar along z at the Prize Hall's lobby door instead of a 2.5-deep step across it); the part is now `(d, top, w)`. The riser parts of the hall's lobby door and Door A are the hall's plum.
 
 ## 20. The west wing's back rooms and the last landmarks (VR7, 2026-11-03)
+
+> **REMOVED (R-0026, 2026-11-18): the Show Lounge (stage, DJ booth, dance floor, couch terrace), the Jam Rooms and the Sky Climb tower are gone from the saved venue and from the code.** A small arcade annex (3 Basket Toss, 2 Bagel Tennis, two benches, a bin; zone `WestAnnex`, `WestAnnexPlan`) stands in the lounge's east half, and the bumper rink (R-0044, `BumperRinkPlan`) fills the Sky Climb atrium. The rows for those rooms in the table below, the DJ, the dancers and the lounge and Jam music describe what was built on 2026-11-03 and no longer exists; the zone polygons stay in the layout (sealed) until a layout version bump. The Back Hall and the landmark stand-ins are unchanged.
 
 Built in the staged copy behind `Config.Venue.DressWestWing` (`src/shared/WestWingPlan.luau` and `SkyClimbPlan.luau` are the placement plans, `src/server/WestWingDress.luau` builds them, `tests/specs/westwing.spec.luau` and `skyclimb.spec.luau` test them, `scripts/studio/westwing-check.luau` prints the Studio numbers and `scripts/studio/skyclimb-test.luau` walks the climb with a scripted character). Coordinates are layout coordinates. Each room's dressing is one Model in its folder (`ShowLounge/ShowLoungeDress`, `JamRooms/JamRoomsDress`, `SkyClimb/SkyClimbDress`, `BackHall/BackHallDress`); the nine landmark stand-ins of other rooms are in `Landmarks/<Zone>Landmarks`. Sub-aesthetics: `showJam` (Show Lounge, Jam Rooms), `skyClimb`, `backHall`; no cream, no Gold.
 

@@ -44,11 +44,13 @@ Players play a game and earn tickets. They spend the tickets on a wheel spin, wi
 - Players can hold Shift to sprint around the venue.
 
 ### Decision 2026-11-04: remove the Show Lounge, the Jam Rooms and Sky Climb
+**Done (R-0026, 2026-11-18):** the Show Lounge, the Jam Rooms (and the DJ, dancers, lounge and Jam music) and the Sky Climb tower are removed; a five-station arcade annex (3 Basket Toss, 2 Bagel Tennis) stands in the lounge's east half and the bumper rink (R-0044) in the Sky Climb atrium. The paragraph below is the original decision, kept for the record.
+
 Daniel decided to remove the Show Lounge (stage, DJ, dance floor, couch terrace), the Jam Rooms and Sky Climb from the redesigned venue and to put a small arcade annex in their place, built like the other annexes. It is queued behind the full-roof work and has no card yet. Open: which annexes and which games go there; what happens to the DJ, the 10 dancers, the 67 west-wing seats and the lounge music (`41c4089`, `4c1dc63`); the Sky Climb achievement and its tests; the budgets `showlounge_parts`, `jamrooms_parts` and the Sky Climb rows in `tests/adapters/budgets.json` and the rehearsal. The zone rows above and `docs/arcade-redesign.md` stay as written until the card is approved and built. Needs a `card-pipeline` run and Daniel's approval of the cost first. The Sky Climb's place goes to the bumper rink (R-0044, decided 2026-11-13, not built); the Show Lounge stays the route to it until the annex card.
 
 ### Venue and roleplay vision (decided 2026-10-31)
 Daniel's playtest found the venue sparse: most attractions are decoration only. The new direction, grounded in `docs/research-2026-10-31.md`, with cards in `docs/cards-2026-10-31.md`:
-- **Zones with landmarks.** Every zone is a named venue with one tall landmark visible from spawn: Lobby and Prize Wheel, Arcade floor, Board game café, Snack bar and café, Stage and runway, Lounge with DJ booth and dance floor, Jam rooms (the old karaoke rooms), Sky Climb, Photo booth, Prize counter. Card E1 fixes the map and blockout; E2–E4 build it.
+- **Zones with landmarks.** Every zone is a named venue with one tall landmark visible from spawn: Lobby and Prize Wheel, Arcade floor, Board game café, Snack bar and café, Stage and runway, Lounge with DJ booth and dance floor (removed, R-0026), Jam rooms (the old karaoke rooms; removed, R-0026), Sky Climb (now the bumper rink, R-0044), Photo booth, Prize counter. Card E1 fixes the map and blockout; E2–E4 build it.
 - **Roleplay pillars:**
   1. **Props and places, not rules.** Free props and reservable party booths (R7). The ball pit is a place with no rules or rewards (decided 2026-11-13, R-0045).
   2. **Named venues and jobs.** Optional café jobs (R3) that earn no tickets, so roleplay is never a ticket faucet.

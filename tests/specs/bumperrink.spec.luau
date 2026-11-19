@@ -203,14 +203,14 @@ return function(t)
 	for _, id in Plan.SupersededLanes do
 		superseded[id] = true
 	end
-	local seenLane = false
+	local lanesChecked = 0
 	for _, lane in WestWing.Lanes do
 		local lr = laneRect(lane)
 		if superseded[lane.id] then
 			t.check("superseded lane " .. lane.id .. " is a Sky Climb lane (the tower's)", lane.zone == "SkyClimb")
 			t.check("superseded lane " .. lane.id .. " really runs through the rink (else it is not superseded)", overlap(lr, outer) or overlap(lr, deck))
 		else
-			seenLane = true
+			lanesChecked += 1
 			for _, prop in Plan.Props do
 				if prop.rect and not (prop.bottomY and prop.bottomY >= Config.Venue.DoorClearance) then
 					t.check(("lane %s stays clear of %s"):format(lane.id, prop.id), not overlap(lr, prop.rect))
@@ -220,7 +220,8 @@ return function(t)
 			t.check(("lane %s stays clear of the deck"):format(lane.id), not overlap(lr, deck))
 		end
 	end
-	t.check("the lanes of the west wing were checked", seenLane)
+	-- DoorB, SkyDoor, BackHallDoor and BackHallDoorIn: the lounge, Jam and stage lanes left with R-0026 (2026-11-18), SkyToStart is superseded.
+	t.equal("the four lanes of the west wing were checked", lanesChecked, 4)
 	local backHallLane
 	local skyDoorLane
 	for _, lane in WestWing.Lanes do

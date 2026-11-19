@@ -69,11 +69,7 @@ WestWingPlan.Doors = {
 }
 -- Corridors the furniture must leave open.
 WestWingPlan.Lanes = {
-	{ id = "FoodDoorToLounge", zone = "ShowLounge", cx = -96, cz = -41, w = 26, d = 98, yaw = 0 },
-	{ id = "JamDoor", zone = "ShowLounge", cx = -170, cz = -79, w = 16, d = 22, yaw = 0 },
 	{ id = "DoorB", zone = "ShowLounge", cx = -66, cz = -58, w = 48, d = 16, yaw = 0 },
-	{ id = "StageApproach", zone = "ShowLounge", cx = -178, cz = -28, w = 66, d = 14, yaw = 0 },
-	{ id = "JamHall", zone = "JamRooms", cx = -170, cz = -100, w = 16, d = 20, yaw = 0 },
 	{ id = "SkyDoor", zone = "SkyClimb", cx = -95, cz = -100, w = 20, d = 20, yaw = 0 },
 	{ id = "SkyToStart", zone = "SkyClimb", cx = -85, cz = -122, w = 22, d = 36, yaw = 0 },
 	{ id = "BackHallDoor", zone = "SkyClimb", cx = -108, cz = -150, w = 20, d = 12, yaw = 0 },
