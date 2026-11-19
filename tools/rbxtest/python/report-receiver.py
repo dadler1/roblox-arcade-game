@@ -402,7 +402,32 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def selftest():
+    """`python report-receiver.py selftest`: the pure merge and table helpers (run by tests/specs/rehearsal-stretches.spec)."""
+
+    def part(phase, start, rows):
+        return {"phase": phase, "datamodel": "Server", "startedAt": start, "finishedAt": start + 1, "seconds": 1, "results": rows}
+
+    fail = {"id": "mog_beats", "ok": False, "detail": "cutscene still running"}
+    good = {"id": "mog_beats", "ok": True, "detail": "14 beats"}
+    other = {"id": "mog_start", "ok": True, "detail": "started"}
+    # a retried phase: the later row replaces the earlier FAIL, in its place
+    report = merge_parts([part("mog_start", 0, [other]), part("mog_beats", 1, [fail]), part("mog_beats", 5, [good])])
+    assert [r["id"] for r in report["results"]] == ["mog_start", "mog_beats"], report["results"]
+    assert report["summary"]["ok"] and report["summary"]["failed"] == 0, report["summary"]
+    # a retry that failed again keeps the FAIL; a row of another id is never dropped
+    report = merge_parts([part("mog_beats", 1, [good]), part("mog_beats", 5, [fail]), part("mog_start", 6, [other])])
+    assert report["summary"]["failedIds"] == ["mog_beats"] and report["summary"]["total"] == 2, report["summary"]
+    # the table ends with the phases that filed, once each, in order of filing
+    table = render_table(merge_parts([part("boot", 0, [other]), part("boot", 1, [other]), part("mog_start", 2, [good])]))
+    assert table.rstrip().endswith("Phases filed: boot, mog_start"), table
+    print("selftest passed")
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "selftest":
+        selftest()
+        return
     server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler, bind_and_activate=False)
     server.allow_reuse_address = False  # a second copy must fail, not share the port
     server.server_bind()

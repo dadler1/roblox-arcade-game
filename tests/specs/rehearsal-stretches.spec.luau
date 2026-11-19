@@ -4,6 +4,7 @@
 -- reached its last beat), and a phase that left no part gets a FAIL row at finish. Pure logic; the engine run is the verifier's.
 
 local fs = require("@lune/fs")
+local process = require("@lune/process")
 
 local Audit = require("../../tools/rbxtest/studio/audit")
 local Core = require("../../tools/rbxtest/studio/rehearsal_core")
@@ -50,7 +51,16 @@ return function(t)
 			t.equal(stretch.id .. " ends with finish", steps[#steps], "finish")
 			t.equal(stretch.id .. " restores before finish", steps[#steps - 1], "restore")
 			t.equal(stretch.id .. " stops play before restore", steps[#steps - 2], "@stop_play")
-			t.check(stretch.id .. " names its signature phase right after boot", steps[4] == stretch.signature)
+			t.equal(stretch.id .. " attaches the client console right after boot", steps[4], "client_attach")
+			t.check(stretch.id .. " names its signature phase next", steps[5] == stretch.signature)
+			local firstClient
+			for i, step in steps do
+				local phase = Rehearsal.phases[step]
+				if phase and phase.datamodel == "Client" and firstClient == nil then
+					firstClient = step
+				end
+			end
+			t.equal(stretch.id .. " the first client phase is client_attach (the console window starts at the stretch's start)", firstClient, "client_attach")
 			for _, step in steps do
 				local isPlay = step == "@start_play" or step == "@stop_play"
 				t.check(stretch.id .. " step " .. step .. " exists", isPlay or Rehearsal.phases[step] ~= nil)
@@ -156,7 +166,7 @@ return function(t)
 	end)
 
 	t.test("finish: a phase of the run's stretch with no part is a FAIL row", function()
-		local filed = { "prepare", "boot", "mog_start", "aura_checks", "aura_return", "server_console", "client_console", "restore" }
+		local filed = { "prepare", "boot", "client_attach", "mog_start", "aura_checks", "aura_return", "server_console", "client_console", "restore" }
 		local rows = Rehearsal.missingRows(filed)
 		t.equal("one row", #rows, 1)
 		t.equal("the row is mog_beats", rows[1].id, "mog_beats")
@@ -174,7 +184,7 @@ return function(t)
 			end
 			t.equal(stretch.id .. " complete", #Rehearsal.missingRows(filed), 0)
 		end
-		t.equal("no signature phase filed", #Rehearsal.missingRows({ "prepare", "boot" }), 0)
+		t.equal("a stretch's own phases are listed once, without the shared steps", #Rehearsal.ownPhases(Rehearsal.stretches[3]), 4)
 	end)
 
 	t.test("finish: missing rows use the headline row of the phase", function()
@@ -244,7 +254,7 @@ return function(t)
 				local failing = if #posted > 0 then "| mog_beats | FAIL | phase mog_beats of the mog stretch filed no part |\n" else ""
 				return "FAIL: 7 checks\n\n| Id | Result |\n"
 					.. failing
-					.. "\nPhases filed: prepare, boot, mog_start, aura_checks, aura_return, server_console, client_console, restore\n"
+					.. "\nPhases filed: prepare, boot, client_attach, mog_start, aura_checks, aura_return, server_console, client_console, restore\n"
 			end,
 			post = function(run, part, doc)
 				table.insert(posted, { run = run, part = part, doc = doc })
@@ -258,5 +268,57 @@ return function(t)
 		t.equal("the mog_beats row", posted[1].doc.results[1].id, "mog_beats")
 		t.check("the summary was read again", summaries == 2)
 		t.check("the answer shows the failing row", answer:find("mog_beats", 1, true) ~= nil)
+	end)
+	t.test("finish: a stretch is recognised by any of its own phases, so a timed-out signature phase is still a FAIL row", function()
+		for _, stretch in Rehearsal.stretches do
+			local own = Rehearsal.ownPhases(stretch)
+			for _, gone in own do
+				-- everything of the stretch filed except `gone` (a call that timed out)
+				local filed = {}
+				for _, step in stretch.steps do
+					if string.sub(step, 1, 1) ~= "@" and step ~= "finish" and step ~= gone then
+						table.insert(filed, step)
+					end
+				end
+				local rows = Rehearsal.missingRows(filed)
+				t.equal(stretch.id .. " without " .. gone .. ": one row", #rows, 1)
+				t.equal(stretch.id .. " without " .. gone .. ": its own row", rows[1].id, Rehearsal.primaryRow[gone] or (gone .. "/missing"))
+				t.check(stretch.id .. " without " .. gone .. ": a FAIL", rows[1].ok == false)
+			end
+		end
+	end)
+
+	t.test("finish: the signature phase missing and the others missing too still names the stretch's phases", function()
+		-- stretch 1 with only client_world filed: world and stations are gaps
+		local rows = Rehearsal.missingRows({ "prepare", "boot", "client_attach", "client_world", "server_console", "client_console", "restore" })
+		local ids = {}
+		for _, row in rows do
+			ids[row.id] = true
+		end
+		t.check("world and stations are gaps", ids["world/missing"] == true and ids["stations/missing"] == true and #rows == 2)
+	end)
+
+	t.test("finish: a run in which no phase of any stretch filed is one FAIL row, never a note only", function()
+		local rows = Rehearsal.missingRows({ "prepare", "boot", "client_attach", "server_console" })
+		t.equal("one row", #rows, 1)
+		t.equal("its id", rows[1].id, "finish/stretch_unknown")
+		t.check("a FAIL that lists what did file", rows[1].ok == false and rows[1].detail:find("prepare, boot, client_attach, server_console", 1, true) ~= nil)
+		t.equal("nothing at all", Rehearsal.missingRows({})[1].id, "finish/stretch_unknown")
+	end)
+
+	t.test("the client console must have been attached before client_console", function()
+		t.check("attached by client_attach: no row", Rehearsal.consoleWindowRow("client_attach") == nil)
+		t.check("attached by the first client phase: no row", Rehearsal.consoleWindowRow("client_world") == nil)
+		local row = Rehearsal.consoleWindowRow("client_console")
+		t.check("attached by client_console itself: a FAIL console_client row", row ~= nil and row.ok == false and row.id == "console_client")
+		t.check("it says to run client_attach", row.detail:find("client_attach", 1, true) ~= nil)
+	end)
+
+	t.test("the receiver's merge and table helpers pass their own selftest (newest row of an id wins, phases filed line)", function()
+		local ok, res = pcall(process.exec, "python", { "tools/rbxtest/python/report-receiver.py", "selftest" })
+		t.check("python ran", ok)
+		if ok then
+			t.check("selftest: " .. string.sub(res.stdout .. res.stderr, 1, 300), res.ok and string.find(res.stdout, "selftest passed", 1, true) ~= nil)
+		end
 	end)
 end

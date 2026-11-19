@@ -61,16 +61,17 @@ local EXPECT = {
 -- phase of that stretch that left no part (a call that timed out). The seconds are the worst times in reports/ (phases) plus
 -- CALL_SECONDS of tool round trip per step; the first verifier run replaces them with its own clock.
 Adapter.stretchLimitSeconds = 300
-Adapter.stretchMarginSeconds = 30
+Adapter.stretchMarginSeconds = 45
 Adapter.callSeconds = 8
 Adapter.phaseSeconds = {
 	["@start_play"] = 15,
 	["@stop_play"] = 8,
-	prepare = 1,
-	boot = 4,
-	world = 32,
-	client_world = 67,
-	stations = 8,
+	prepare = 5, -- compares every script with the repo and snapshots the place: unmeasured, booked generously
+	boot = 5,
+	client_attach = 1,
+	world = 48, -- 48.3 s in the last run (docs/reviews/1118-rerun-verify/rehearsal.txt)
+	client_world = 30, -- 27.3 s last run, 27 s typical (one run took 67 s)
+	stations = 26, -- 25.9 s last run
 	living = 62,
 	regulars_press = 50,
 	mog_start = 1,
@@ -78,12 +79,17 @@ Adapter.phaseSeconds = {
 	mog_beats = 45,
 	aura_return = 42,
 	tournament_start = 25,
-	tournament_wait = 50, -- per call; the plan lists the second call
+	tournament_wait = 50, -- the first call; a second call is booked at repeatSeconds
 	server_console = 1,
 	client_console = 1,
 	restore = 1,
 	finish = 1,
 }
+-- A phase listed twice in a stretch is a "call it again": the second call is booked at this, not at the full bound (a tournament takes
+-- 25 to 55 s in all, so the first call's 50 s leaves a few seconds).
+Adapter.repeatSeconds = { tournament_wait = 25 }
+-- The steps every stretch has: they do not say which stretch a run was. A stretch is recognised by its own phases.
+local COMMON = { prepare = true, boot = true, client_attach = true, server_console = true, client_console = true, restore = true, finish = true }
 Adapter.stretches = {
 	{
 		id = "world",
@@ -93,6 +99,7 @@ Adapter.stretches = {
 			"prepare",
 			"@start_play",
 			"boot",
+			"client_attach",
 			"world",
 			"client_world",
 			"stations",
@@ -111,6 +118,7 @@ Adapter.stretches = {
 			"prepare",
 			"@start_play",
 			"boot",
+			"client_attach",
 			"living",
 			"regulars_press",
 			"server_console",
@@ -128,6 +136,7 @@ Adapter.stretches = {
 			"prepare",
 			"@start_play",
 			"boot",
+			"client_attach",
 			"mog_start",
 			"aura_checks",
 			"mog_beats",
@@ -147,6 +156,7 @@ Adapter.stretches = {
 			"prepare",
 			"@start_play",
 			"boot",
+			"client_attach",
 			"tournament_start",
 			"tournament_wait",
 			"tournament_wait",
@@ -171,14 +181,31 @@ Adapter.primaryRow = {
 
 -- Estimated wall seconds of a stretch from the table above.
 function Adapter.estimateSeconds(stretch: any): number
-	local total = 0
+	local total, seen = 0, {}
 	for _, step in stretch.steps do
-		total += (Adapter.phaseSeconds[step] or 30) + Adapter.callSeconds
+		local seconds = Adapter.phaseSeconds[step] or 30
+		if seen[step] then
+			seconds = Adapter.repeatSeconds[step] or seconds
+		end
+		seen[step] = true
+		total += seconds + Adapter.callSeconds
 	end
 	return total
 end
 
--- The stretches a run belongs to: those whose signature phase it filed (a full old-style run matches all of them).
+-- The phases only this stretch has (a stretch's own phases: the ones that say what the run was).
+function Adapter.ownPhases(stretch: any): { string }
+	local out = {}
+	for _, step in stretch.steps do
+		if string.sub(step, 1, 1) ~= "@" and not COMMON[step] and not table.find(out, step) then
+			table.insert(out, step)
+		end
+	end
+	return out
+end
+
+-- The stretches a run belongs to: those of which it filed ANY own phase (so a signature call that timed out does not hide the
+-- stretch). A full old-style run matches all of them.
 function Adapter.stretchesFiled(filed: { string }): { any }
 	local set = {}
 	for _, id in filed do
@@ -186,8 +213,11 @@ function Adapter.stretchesFiled(filed: { string }): { any }
 	end
 	local out = {}
 	for _, stretch in Adapter.stretches do
-		if set[stretch.signature] then
-			table.insert(out, stretch)
+		for _, phase in Adapter.ownPhases(stretch) do
+			if set[phase] then
+				table.insert(out, stretch)
+				break
+			end
 		end
 	end
 	return out
@@ -195,13 +225,28 @@ end
 
 -- FAIL rows { id, ok = false, detail } for every phase of the run's stretch that filed no part. A phase that raised still
 -- filed its `<phase>/error` row, so it counts as filed; so does a phase whose call is asked again (the latest part wins).
+-- A run in which no phase of any stretch filed (every call after boot timed out, or it is not one of the stretches) is one FAIL
+-- row `finish/stretch_unknown`: never a note only.
 function Adapter.missingRows(filed: { string }): { any }
 	local set = {}
 	for _, id in filed do
 		set[id] = true
 	end
 	local rows, seen = {}, {}
-	for _, stretch in Adapter.stretchesFiled(filed) do
+	local stretches = Adapter.stretchesFiled(filed)
+	if #stretches == 0 then
+		return {
+			{
+				id = "finish/stretch_unknown",
+				ok = false,
+				detail = ("no phase of any stretch filed a part (only: %s): every call after boot timed out or was never made, or the report was not posted; the stretch cannot be told, run it again"):format(
+					if #filed > 0 then table.concat(filed, ", ") else "nothing"
+				),
+				numbers = {},
+			},
+		}
+	end
+	for _, stretch in stretches do
 		for _, step in stretch.steps do
 			if string.sub(step, 1, 1) ~= "@" and step ~= "finish" and not set[step] and not seen[step] then
 				seen[step] = true
@@ -218,6 +263,20 @@ function Adapter.missingRows(filed: { string }): { any }
 		end
 	end
 	return rows
+end
+
+-- The client console is audited from the moment it is attached. When client_console itself had to attach it (no client phase ran
+-- before it, so client_attach was skipped), the window is empty and a pass would mean nothing: that is a FAIL row.
+function Adapter.consoleWindowRow(attachedBy: string?): any?
+	if attachedBy == "client_console" then
+		return {
+			id = "console_client",
+			ok = false,
+			detail = "the client console was first attached by client_console itself, so it audited an empty window: run client_attach right after boot, before the stretch's other phases",
+			numbers = {},
+		}
+	end
+	return nil
 end
 
 -- The mog_beats row from the client's [MogCutscene] lines. `beats` is a list of captures { name, at, planned, offsetMs } (strings)
@@ -317,7 +376,7 @@ local function console(ctx): any
 		local Console = ctx.use("console")
 		local logService = service("LogService")
 		local entries = Console.snapshot(logService)
-		state.console = { entries = entries, connection = Console.attach(logService, entries) }
+		state.console = { entries = entries, connection = Console.attach(logService, entries), attachedBy = ctx.phase }
 		if ctx.datamodel == "Client" then
 			print("[rbxtest] marker cutover") -- the console audit's boundary: lines before it are the boot's (the server prints its own in boot)
 		end
@@ -731,8 +790,6 @@ P.finish = {
 			local doc = Audit.report({ phase = "finish", datamodel = "Edit", run = ctx.run }, missing, now, now)
 			ctx.rt.post(ctx.run, "finish", Audit.sanitize(doc))
 			text = ctx.get("/report/summary?run=" .. ctx.run)
-		elseif #Adapter.stretchesFiled(filed) == 0 then
-			ctx.note("no stretch recognised in the phases filed (" .. table.concat(filed, ", ") .. "): the missing-phase check did not run")
 		end
 		local lines = {}
 		for line in string.gmatch(text, "[^\n]+") do
@@ -2231,13 +2288,33 @@ P.aura_return = {
 	end,
 }
 
+-- Attaches the client console right after boot, so console_client audits the whole stretch (the first client phase used to do it, and a
+-- stretch whose first client phase is its last had nothing to audit).
+P.client_attach = {
+	datamodel = "Client",
+	run = function(ctx)
+		console(ctx)
+		ctx.check(
+			"client_attached",
+			ctx.state.console ~= nil,
+			"client console attached right after boot (marker cutover printed): console_client audits from here"
+		)
+	end,
+}
+
 P.client_console = {
 	datamodel = "Client",
 	run = function(ctx)
 		local Console = ctx.use("console")
-		local entries = console(ctx).entries
-		Console.markPhases(entries, "[rbxtest] marker cutover", { "boot", "run" })
-		ctx.add(Console.audit("console_client", entries, ctx.adapterJson("console-allowlist.json")))
+		local state = console(ctx)
+		local entries = state.entries
+		local windowRow = Adapter.consoleWindowRow(state.attachedBy)
+		if windowRow then
+			ctx.add(windowRow)
+		else
+			Console.markPhases(entries, "[rbxtest] marker cutover", { "boot", "run" })
+			ctx.add(Console.audit("console_client", entries, ctx.adapterJson("console-allowlist.json")))
+		end
 		local connection = ctx.state.console.connection
 		if connection then
 			connection:Disconnect()
