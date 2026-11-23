@@ -63,7 +63,7 @@ I updated the lessons rows (b), (i), (h) and (k) and the open item 3 in the pack
 | --- | --- | --- |
 | Run `door-clearance.luau` on the saved venue | Needs Studio (verifier, lesson (h)) | The output is in the pack and shows no sign below 8.5 studs |
 | First run of the back-item part of `hat-audit.luau` | Needs Studio (verifier, lesson (k)) | The output line "back items: ..." names no item over the limit, or the limit changes by decision |
-| The snack Tool tooltip repeats its label | Found by the tooltip lister (`src/server/SnackService.luau`, `tool.ToolTip = snack.name`). It is a game-code change. | A builder card drops the tooltip or makes it say more. Then remove the `REVIEWED` entry in `tooltips.spec`. |
+| The snack Tool tooltip repeats its label | Found by the tooltip lister (`src/server/SnackService.luau`, `tool.ToolTip = snack.name`). It is a game-code change. | Done 2026-11-23 (Backlog 331): the tooltip is dropped (`Tool.Name` already shows the snack and its uses left), the `REVIEWED` entry is gone, and `tooltips.spec` now asserts that `SnackService` sets no `ToolTip`. |
 | Crowd presentation data | No crowd declares a presentation. The mix cannot be counted. | `arena-crowd-diversity` builds the field. Then remove the names from `UNMEASURED` in `crowdmix.spec` |
 | Delete `docs/cards/progression-without-a-wall-spec.md` | Not needed (card 2) | The PO or Daniel deletes the file |
 | Arcade rubric calibration with planted defects | Known open item in the pack `ui-judge-v2` | A calibration round on an arcade frame |

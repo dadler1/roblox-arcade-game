@@ -11,11 +11,7 @@ local fs = require("@lune/fs")
 
 -- Files that may name a tooltip in code, each with why. A new file needs a line here, so a reviewer sees it and asks whether the tooltip
 -- says more than the label.
-local REVIEWED: { [string]: string } = {
-	-- UNREVIEWED against the lesson: Tool.Name is "<snack> (<uses>)" and ToolTip is "<snack>", so the hover text repeats the label without
-	-- the count. Open item in docs/reviews/offline-tooling-docs-build.md; a builder card drops it or makes it say more (what the snack does).
-	["src/server/SnackService.luau"] = "Backpack hover text of a snack Tool (repeats the name: open item)",
-}
+local REVIEWED: { [string]: string } = {}
 
 local function read(path: string): string
 	return (string.gsub(fs.readFile(path), "\r\n", "\n"))
@@ -120,12 +116,12 @@ return function(t)
 		t.check("the lister reads the source (src has Luau files)", #files > 100)
 	end)
 
-	t.test("a Tool tooltip is set from one place", function()
+	t.test("a snack Tool has no tooltip that only repeats its name (Backlog 331)", function()
 		local tool = read("src/server/SnackService.luau")
 		local count = 0
 		for _ in string.gmatch(tool, "%.ToolTip%s*=") do
 			count += 1
 		end
-		t.equal("SnackService sets ToolTip once", count, 1)
+		t.equal("SnackService sets no ToolTip: Tool.Name already shows the snack and its uses", count, 0)
 	end)
 end

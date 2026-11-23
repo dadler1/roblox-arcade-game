@@ -26,10 +26,9 @@ end
 
 local function buildTool(snack: Snacks.Snack): Tool
 	local tool = Instance.new("Tool")
-	tool.Name = ("%s (%d)"):format(snack.name, snack.uses)
+	tool.Name = ("%s (%d)"):format(snack.name, snack.uses) -- the backpack shows the name and the uses left; a ToolTip would only repeat it (Backlog 331)
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.ToolTip = snack.name
 	tool:SetAttribute("SnackId", snack.id)
 	tool:SetAttribute("Uses", snack.uses)
 	tool.GripPos = Vector3.new(0, -0.2, 0)
