@@ -17,6 +17,7 @@ local serde = require("@lune/serde")
 type Entry = {
 	client: string,
 	server: string,
+	base: string?, -- a shared server base the game extends (src/server/SoloReplay.luau): its checksum is pinned for the game too
 	sims: { string },
 	configKeys: { string }, -- Config.<key> tables the sim and the server module read
 	markers: { string },
@@ -25,11 +26,14 @@ type Entry = {
 
 -- Refreshed for R-0048 P2 (progression without a wall): the per-game dailyCap / practiceDailyCap keys left each Config.Payouts row for
 -- Config.Payouts.ArcadePool (the shared daily pool); the score and payout rates are unchanged.
+-- Refreshed for AR1 (game registry and SoloReplay): the five solo server modules now extend src/server/SoloReplay.luau (the same
+-- replay, the same payout input); the base's checksum is pinned for each of them too.
 -- To refresh after an approved X-card: run `lune run tests/run replaycontract`; each failing check prints the new value.
 local CONTRACT: { [string]: Entry } = {
 	Snake = {
 		client = "src/client/Games/Snake.luau",
 		server = "src/server/Games/Snake.luau",
+		base = "src/server/SoloReplay.luau",
 		sims = { "Snake" },
 		configKeys = { "Snake" },
 		markers = {
@@ -48,13 +52,15 @@ local CONTRACT: { [string]: Entry } = {
 		hashes = {
 			["Config.Payouts.Snake"] = "49c2963dbc02f4644784783cfddc555ba588dcd2c692774869b821caf6db1f21",
 			["Config.Snake"] = "eded29135057222fda87d58b422da8b79866afd5d31b8e0347d52d230681f822",
-			["src/server/Games/Snake.luau"] = "11fe976122cf073f654dc160b9aca09706e3ee852aa040339fc6a3259fbfb544",
+			["src/server/Games/Snake.luau"] = "b090df166e8ddc0f906071cd4343dc1a0899f8e785a468e88bff1307c39cc0ee",
+			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
 			["src/shared/Sim/Snake.luau"] = "7cadbccd7dc33b74a29d8862a27eca1ca7c7e55caba97ad3ebb91af80207ffeb",
 		},
 	},
 	SnackDrop = {
 		client = "src/client/Games/SnackDrop.luau",
 		server = "src/server/Games/SnackDrop.luau",
+		base = "src/server/SoloReplay.luau",
 		sims = { "SnackDrop" },
 		configKeys = { "SnackDrop" },
 		markers = {
@@ -71,13 +77,15 @@ local CONTRACT: { [string]: Entry } = {
 		hashes = {
 			["Config.Payouts.SnackDrop"] = "f9d97abfc27d10719c612211164106d8ff8ff918036e4e119a641ebdeb1c85a0",
 			["Config.SnackDrop"] = "e439ae9ec439fe61bddf80822255211dc7ef15856e357780c45c2a6f4dc449cd",
-			["src/server/Games/SnackDrop.luau"] = "9844fed1ba3135f6afc33c9fbd55386af03238221e3aa40dcf9cd45de30b734e",
+			["src/server/Games/SnackDrop.luau"] = "3ff83898e3d011febfc198414f24c83716dceca0e7484ee8e884109019f41b0a",
+			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
 			["src/shared/Sim/SnackDrop.luau"] = "a476ae12c69874d9af4af2893cddcd67b843803521c4740e39ce23e729bda364",
 		},
 	},
 	BasketToss = {
 		client = "src/client/Games/BasketToss.luau",
 		server = "src/server/Games/BasketToss.luau",
+		base = "src/server/SoloReplay.luau",
 		sims = { "BasketToss" },
 		configKeys = { "BasketToss" },
 		markers = {
@@ -90,13 +98,15 @@ local CONTRACT: { [string]: Entry } = {
 		hashes = {
 			["Config.BasketToss"] = "e5df7e93098b4f89b90b036bcdc3eb893d77c58d47648c03a56a305f4a28a2cd",
 			["Config.Payouts.BasketToss"] = "948ca1287d555cd9fae7fddc791efbcb6b0c32dac47056e3df168578a721bf31",
-			["src/server/Games/BasketToss.luau"] = "e3b963f175c27426c9af8f80f1e87b32f3d6cf1de988512844ea765f8a534c6c",
+			["src/server/Games/BasketToss.luau"] = "abdc7806be27a19c676764c869deaf5afecf533aba201dd5b34497022c5b038b",
+			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
 			["src/shared/Sim/BasketToss.luau"] = "96dcf91b8ed2b903d133a032a4616a2b9bd73cdf785c805ff0bd33699e16ade1",
 		},
 	},
 	RunEscape = {
 		client = "src/client/Games/RunEscape.luau",
 		server = "src/server/Games/RunEscape.luau",
+		base = "src/server/SoloReplay.luau",
 		sims = { "RunEscape", "RunEscapeGen", "RunEscapeLevel", "SeedMix" },
 		configKeys = { "RunEscape" },
 		markers = {
@@ -115,7 +125,8 @@ local CONTRACT: { [string]: Entry } = {
 		hashes = {
 			["Config.Payouts.RunEscape"] = "34579239d6a8f518fdd88a535a2ec844c4e4e38466ab4865f3c8f6dbfd79ff3d",
 			["Config.RunEscape"] = "a862caaff45661345dd3a8b46b1a4b87e259185688ea143d6e3565739a043d92",
-			["src/server/Games/RunEscape.luau"] = "17dd34254aa78cb661548886d1857e6b73dcaf404bd05de57a2e9d7c927d2b0b",
+			["src/server/Games/RunEscape.luau"] = "c9fbfa1212f269dd16e96503c7b46b58b7e8d434d04f8be32f75849a6f28a0f3",
+			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
 			["src/shared/Sim/RunEscape.luau"] = "586608004d01d4122f572890e2ae26f2ef9f0cf855443259b0a9f598f263b19d",
 			["src/shared/Sim/RunEscapeGen.luau"] = "1a59d1c6c3ffc5fb1ac0a4a82870c5fd3b19f8a11625df1ae1e6d723c4cf1b04",
 			["src/shared/Sim/RunEscapeLevel.luau"] = "7aca7d7787e6eb219b5885628ad4ac7379946615c069308c660d774f59be169c",
@@ -151,6 +162,7 @@ local CONTRACT: { [string]: Entry } = {
 	FizzFloat = {
 		client = "src/client/Games/FizzFloat.luau",
 		server = "src/server/Games/FizzFloat.luau",
+		base = "src/server/SoloReplay.luau",
 		sims = { "FizzFloat", "SeedMix" },
 		configKeys = { "FizzFloat" },
 		markers = {
@@ -168,7 +180,8 @@ local CONTRACT: { [string]: Entry } = {
 		hashes = {
 			["Config.FizzFloat"] = "2451bb0c4b2d8f7b758bffd3eaba6ffb7aae544fa60f50e65aaad7d2fbe17d46",
 			["Config.Payouts.FizzFloat"] = "d25887aadd94e8d55f8388ddeeb168496efc6f2ccede28a8c45868b873737c9c",
-			["src/server/Games/FizzFloat.luau"] = "2437de3a1f04207e262a1605d7ec48bad9d677a9e392da7d7f633057e0035c0a",
+			["src/server/Games/FizzFloat.luau"] = "9991758f4296da889cc090d29a8933dc40a5310773f07ad066d882b1eaaae9c6",
+			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
 			["src/shared/Sim/FizzFloat.luau"] = "ba9776f9e16aadf006d8a192eb8effbf86e24531e297e15687e4013cae17d037",
 			["src/shared/Sim/SeedMix.luau"] = "f26a49e07a9365ec8ea2455e5d95c81b8b5434ab4f7c7eba4646564ba5e71bae",
 		},
@@ -257,6 +270,9 @@ return function(t)
 		local entry = CONTRACT[game]
 		local hashes = {}
 		hashes[entry.server] = checksum(fs.readFile(entry.server))
+		if entry.base then
+			hashes[entry.base] = checksum(fs.readFile(entry.base))
+		end
 		for _, sim in entry.sims do
 			local path = "src/shared/Sim/" .. sim .. ".luau"
 			hashes[path] = checksum(fs.readFile(path))

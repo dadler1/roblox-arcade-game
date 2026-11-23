@@ -6,18 +6,16 @@
 
 local Shared = game.ReplicatedStorage.Shared
 local Sim = require(Shared.Sim.Snake)
+local SoloReplay = require(script.Parent.Parent.SoloReplay)
 
 local COUNTDOWN = 1.5
 local TIME_TOLERANCE = 1.5 -- seconds of slack for network delay
 local IDLE_TIMEOUT = 12 -- seconds without any message ends the game
 
-local Snake = {}
-Snake.__index = Snake
+local Snake = SoloReplay.extend()
 
 function Snake.new(ctx: any)
-	local self = setmetatable({}, Snake)
-	self.ctx = ctx
-	self.alive = true
+	local self = SoloReplay.init(setmetatable({}, Snake), ctx)
 	self.seed = math.random(1, 2 ^ 30)
 	self.sim = Sim.new(self.seed)
 	self.turns = {} :: { [number]: string }
@@ -80,21 +78,9 @@ function Snake:input(_index: number, payload: any)
 	end
 end
 
-function Snake:finish()
-	if not self.alive then
-		return
-	end
-	self.alive = false
+function Snake:result()
 	-- Pays for the fruit the server's replay counted, whatever the client says.
-	self.ctx.finish({ fruit = self.sim.fruit })
-end
-
-function Snake:leave(_index: number)
-	self:finish()
-end
-
-function Snake:destroy()
-	self.alive = false
+	return { fruit = self.sim.fruit }
 end
 
 return Snake

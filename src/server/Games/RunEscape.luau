@@ -8,20 +8,17 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Gen = require(Shared.Sim.RunEscapeGen)
 local Sim = require(Shared.Sim.RunEscape)
+local SoloReplay = require(script.Parent.Parent.SoloReplay)
 
 local C = Config.RunEscape
 local AHEAD_TICKS = C.TickRate -- inputs may arrive this far ahead of the server clock
 local GRACE_TICKS = C.TickRate // 2 -- extra ticks replayed for inputs still in flight
 
-local RunEscape = {}
-RunEscape.__index = RunEscape
+local RunEscape = SoloReplay.extend()
 
 function RunEscape.new(ctx: any)
-	local self = setmetatable({}, RunEscape)
-	self.ctx = ctx
+	local self = SoloReplay.init(setmetatable({}, RunEscape), ctx)
 	self.level = Gen.generate(ctx.seed or 1) -- the client builds the same course from the same seed
-	self.alive = true
-	self.startAt = 0
 	self.inputs = {} :: { { number } }
 	return self
 end
@@ -30,12 +27,10 @@ function RunEscape:elapsedTicks(): number
 	return math.floor((workspace:GetServerTimeNow() - self.startAt) * C.TickRate)
 end
 
-function RunEscape:start()
-	self.startAt = workspace:GetServerTimeNow() + C.IntroSeconds
-	self.ctx.send(nil, { startAt = self.startAt, checksum = Gen.checksum(self.level) })
-	task.delay(C.IntroSeconds + C.RoundSeconds + 1.5, function()
-		self:finish()
-	end)
+RunEscape.intro = C.IntroSeconds
+
+function RunEscape:plan()
+	return { startAt = self.startAt, checksum = Gen.checksum(self.level) }, C.IntroSeconds + C.RoundSeconds + 1.5
 end
 
 -- Accepts { tick, bits } changes in order. Out-of-order, future or
@@ -59,33 +54,15 @@ function RunEscape:addInputs(list: any)
 	end
 end
 
-function RunEscape:input(_index: number, payload: any)
-	if not self.alive then
-		return
-	end
+function RunEscape:accept(payload: any)
 	if payload.inputs then
 		self:addInputs(payload.inputs)
 	end
-	if payload.forfeit == true or payload.done == true then
-		self:finish()
-	end
 end
 
-function RunEscape:finish()
-	if not self.alive then
-		return
-	end
-	self.alive = false
+function RunEscape:result()
 	local played = Sim.replay(self.inputs, math.max(0, self:elapsedTicks() + GRACE_TICKS), self.level)
-	self.ctx.finish(Sim.result(played))
-end
-
-function RunEscape:leave(_index: number)
-	self:finish()
-end
-
-function RunEscape:destroy()
-	self.alive = false
+	return Sim.result(played)
 end
 
 return RunEscape

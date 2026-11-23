@@ -6,20 +6,17 @@
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Sim = require(Shared.Sim.BasketToss)
+local SoloReplay = require(script.Parent.Parent.SoloReplay)
 
 local C = Config.BasketToss
 local TIME_SLACK = 1.0 -- shots may arrive this far ahead of the server clock
 
-local BasketToss = {}
-BasketToss.__index = BasketToss
+local BasketToss = SoloReplay.extend()
 
 function BasketToss.new(ctx: any)
-	local self = setmetatable({}, BasketToss)
-	self.ctx = ctx
-	self.alive = true
+	local self = SoloReplay.init(setmetatable({}, BasketToss), ctx)
 	self.seed = math.random(1, 2 ^ 30)
 	self.game = Sim.newGame(self.seed)
-	self.startAt = 0
 	return self
 end
 
@@ -27,12 +24,10 @@ function BasketToss:roundTime(): number
 	return workspace:GetServerTimeNow() - self.startAt
 end
 
-function BasketToss:start()
-	self.startAt = workspace:GetServerTimeNow() + C.IntroSeconds
-	self.ctx.send(nil, { seed = self.seed, startAt = self.startAt })
-	task.delay(C.IntroSeconds + C.RoundSeconds + Sim.MAX_FLIGHT + 1, function()
-		self:finish()
-	end)
+BasketToss.intro = C.IntroSeconds
+
+function BasketToss:plan()
+	return { seed = self.seed, startAt = self.startAt }, C.IntroSeconds + C.RoundSeconds + Sim.MAX_FLIGHT + 1
 end
 
 -- Shots from the future are dropped; Sim.shoot rejects the rest of the
@@ -47,33 +42,15 @@ function BasketToss:addShot(shot: any)
 	Sim.shoot(self.game, shot[1], shot[2], shot[3])
 end
 
-function BasketToss:input(_index: number, payload: any)
-	if not self.alive then
-		return
-	end
+function BasketToss:accept(payload: any)
 	if payload.shot then
 		self:addShot(payload.shot)
 	end
-	if payload.forfeit == true or payload.done == true then
-		self:finish()
-	end
 end
 
-function BasketToss:finish()
-	if not self.alive then
-		return
-	end
-	self.alive = false
+function BasketToss:result()
 	local g = self.game
-	self.ctx.finish({ score = g.score, baskets = g.baskets, shots = #g.shots })
-end
-
-function BasketToss:leave(_index: number)
-	self:finish()
-end
-
-function BasketToss:destroy()
-	self.alive = false
+	return { score = g.score, baskets = g.baskets, shots = #g.shots }
 end
 
 return BasketToss

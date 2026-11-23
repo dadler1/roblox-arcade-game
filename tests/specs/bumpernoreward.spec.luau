@@ -99,6 +99,7 @@ local REWARD_MODULES = {
 	"src/server/ShopService.luau",
 	"src/server/WheelService.luau",
 	"src/server/StationService.luau",
+	"src/server/GamePayouts.luau",
 	"src/server/ProfileSchema.luau",
 	"src/server/ReceiptRules.luau",
 }

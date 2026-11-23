@@ -7,6 +7,7 @@
 local fs = require("@lune/fs")
 
 local STATION = "src/server/StationService.luau"
+local PAYOUTS = "src/server/GamePayouts.luau" -- the solo cabinets' results cards moved here from StationService (AR1)
 local TICKETS = "src/server/TicketService.luau"
 
 -- Characters a game string may hold: printable ASCII, the middle dot and the ellipsis (the project's rule).
@@ -235,7 +236,7 @@ return function(t)
 
 	-- Results notes: the server's strings, mapped ----------------------------------------------------------------------------
 	local ticketSource = fs.readFile(TICKETS)
-	local stationSource = fs.readFile(STATION)
+	local stationSource = fs.readFile(STATION) .. "\n" .. fs.readFile(PAYOUTS)
 	local formats = {
 		versusCap = "Daily limit reached: %d tickets a day from matches with other players.",
 		none = "No tickets: you've played this opponent a lot today.",

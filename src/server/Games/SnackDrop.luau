@@ -7,22 +7,19 @@
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Sim = require(Shared.Sim.SnackDrop)
+local SoloReplay = require(script.Parent.Parent.SoloReplay)
 
 local C = Config.SnackDrop
 local SPEED_SLACK = 1.1 -- allowed speed over PlayerSpeed, for frame timing
 local TIME_SLACK = 1.0 -- samples may arrive this far ahead of the server clock
 local MAX_SAMPLES = 2000
 
-local SnackDrop = {}
-SnackDrop.__index = SnackDrop
+local SnackDrop = SoloReplay.extend()
 
 function SnackDrop.new(ctx: any)
-	local self = setmetatable({}, SnackDrop)
-	self.ctx = ctx
-	self.alive = true
+	local self = SoloReplay.init(setmetatable({}, SnackDrop), ctx)
 	self.seed = math.random(1, 2 ^ 30)
 	self.schedule = Sim.schedule(self.seed)
-	self.startAt = 0
 	-- Accepted path: times and positions, starting where the player spawns.
 	self.times = { 0 } :: { number }
 	self.points = { Vector2.new(0, C.StartZ) } :: { Vector2 }
@@ -77,31 +74,19 @@ function SnackDrop:addSamples(samples: any)
 	end
 end
 
-function SnackDrop:start()
-	self.startAt = workspace:GetServerTimeNow() + C.IntroSeconds
-	self.ctx.send(nil, { seed = self.seed, startAt = self.startAt })
-	task.delay(C.IntroSeconds + C.RoundSeconds + 1.5, function()
-		self:finish()
-	end)
+SnackDrop.intro = C.IntroSeconds
+
+function SnackDrop:plan()
+	return { seed = self.seed, startAt = self.startAt }, C.IntroSeconds + C.RoundSeconds + 1.5
 end
 
-function SnackDrop:input(_index: number, payload: any)
-	if not self.alive then
-		return
-	end
+function SnackDrop:accept(payload: any)
 	if payload.samples then
 		self:addSamples(payload.samples)
 	end
-	if payload.forfeit == true or payload.done == true then
-		self:finish()
-	end
 end
 
-function SnackDrop:finish()
-	if not self.alive then
-		return
-	end
-	self.alive = false
+function SnackDrop:result()
 	-- Score only the part of the round that has actually been played.
 	local upTo = math.clamp(self:roundTime(), 0, C.RoundSeconds)
 	local evaluator = Sim.evaluator(self.schedule, function(t)
@@ -109,15 +94,7 @@ function SnackDrop:finish()
 	end)
 	evaluator:advance(upTo)
 	local r = evaluator.result
-	self.ctx.finish({ score = r.score, caught = r.caught, stuns = r.stuns })
-end
-
-function SnackDrop:leave(_index: number)
-	self:finish()
-end
-
-function SnackDrop:destroy()
-	self.alive = false
+	return { score = r.score, caught = r.caught, stuns = r.stuns }
 end
 
 return SnackDrop

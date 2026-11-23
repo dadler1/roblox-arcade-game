@@ -23,6 +23,10 @@ Read with: `docs/ui/arcade-game-style.md` (the look), `docs/ui/games-ui-overhaul
 | A11 | Every sprite the file names exists, and the file draws from its own sheet. The sheet may be a string literal or a `local SHEET = "<sheet>"` constant (the spec resolves it); any other form is a miss | `GameArt.sprite`, `GameHud.sprite`, `GameHud.setSprite` or `GameAssets.*(..., "<sheet>", "<rect>")` | `sprites-exist` |
 | A12 | Sounds: at least three different sounds: `Sfx.play("<Name>")` and `GameFx.sound("<Name>")` events in the file (every name one that `Sfx.luau` has or `Config.ArcadeHud.NewSounds` stands in for), plus the sound the shell plays for each of `shell:score`, `shell:nearMiss` and `shell:streak` the file calls | `src/client/Sfx.luau` (new sounds: Pro Sound Effects or Daily Sounds only) | `sfx-names` |
 
+**Game registry (AR1).** `src/shared/GameRegistry.luau` has one row for each game (its kind and how it pays). `tests/specs/gameregistry.spec.luau` fails when a game has no row or when the row disagrees with Config.
+
+A new solo cabinet needs three files. The first is a server module that extends `src/server/SoloReplay.luau`. The base gives `finish`, `leave` and `destroy`. You write `plan`, `accept` and `result`. The other two files are a client screen and a Sim module. It also needs a registry row with payout `pooled` and an entry in `src/server/GamePayouts.luau`. `StationService` needs no new payout branch.
+
 A game file in `src/client/Games` or `src/server/Games` whose name is not in `Config.GameNames` also fails the spec.
 
 ## B. Source rules (spec items, read from the client file; comments are ignored)

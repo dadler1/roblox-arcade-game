@@ -13,10 +13,11 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
-local GameCopy = require(Shared.GameCopy)
+local GameRegistry = require(Shared.GameRegistry)
 local Analytics = require(script.Parent.Analytics)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
+local GamePayouts = require(script.Parent.GamePayouts)
 local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
@@ -154,56 +155,16 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 	local outcomes: { [number]: string } = {}
 	local scores: { [number]: number } = {}
 
-	if gameType == "SnackDrop" then
+	local row = GameRegistry.get(gameType)
+	local settle = if row and row.payout == "pooled" then GamePayouts.solo[gameType] else nil
+
+	if settle then
+		-- A solo cabinet: the pool pays, GamePayouts says how (shared/GameRegistry gives the payout kind).
 		local p = players[1]
 		if p then
-			local pay = TicketService.paySnackDrop(p, result.score)
-			outcomes[1], scores[1] = "done", result.score
-			messages[1] = {
-				title = "Time's up!",
-				detail = ("Score %d · %d snacks caught · stunned %d×"):format(result.score, result.caught, result.stuns),
-				tickets = pay.tickets,
-				note = pay.note,
-				done = pay.done,
-				half = pay.half,
-				replay = true,
-			}
+			outcomes[1], scores[1], messages[1] = settle(p, result, TicketService)
 		end
-	elseif gameType == "BasketToss" then
-		local p = players[1]
-		if p then
-			local pay = TicketService.payBasketToss(p, result.score)
-			outcomes[1], scores[1] = "done", result.score
-			messages[1] = {
-				title = "Time's up!",
-				detail = ("Score %d · %d baskets from %d shots"):format(result.score, result.baskets, result.shots),
-				tickets = pay.tickets,
-				note = pay.note,
-				done = pay.done,
-				half = pay.half,
-				replay = true,
-			}
-		end
-	elseif gameType == "FizzFloat" then
-		local p = players[1]
-		if p then
-			-- A round with no accepted input pays nothing and is not a finished match for quests or the gift.
-			local pay = if result.idle then { tickets = 0 } else TicketService.payFizzFloat(p, result.score)
-			outcomes[1] = if result.idle then "idle" else "done"
-			scores[1] = if result.idle then nil else result.score
-			messages[1] = {
-				title = if result.idle
-					then GameCopy.fizzFloat.ended
-					elseif result.landed >= result.launches then GameCopy.fizzFloat.fullTable
-					elseif result.landed > 0 then GameCopy.fizzFloat.tasty
-					else GameCopy.fizzFloat.goodFizz,
-				detail = ("Score %d · %d of %d plates"):format(result.score, result.landed, result.launches),
-				tickets = pay.tickets,
-				note = pay.note,
-				replay = true,
-			}
-		end
-	elseif gameType == "MountainRacers" then
+	elseif row and row.payout == "places" then
 		local function ordinal(n: number): string
 			return ({ "1st", "2nd", "3rd", "4th" })[n] or (n .. "th")
 		end
@@ -264,38 +225,7 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 				end
 			end
 		end
-	elseif gameType == "RunEscape" then
-		local p = players[1]
-		if p then
-			local pay = TicketService.payRunEscape(p, result.score)
-			outcomes[1], scores[1] = "done", result.score
-			local c = result.counts
-			messages[1] = {
-				title = if result.escaped then "You escaped!" else "Locked in!",
-				detail = ("Tokens %d/%d/%d/%d = %d · time bonus %d · score %d"):format(c[1], c[2], c[3], c[4], result.points, result.bonus, result.score),
-				tickets = pay.tickets,
-				note = pay.note,
-				done = pay.done,
-				half = pay.half,
-				replay = true,
-			}
-		end
-	elseif gameType == "Snake" then
-		local p = players[1]
-		if p then
-			local pay = TicketService.paySnake(p, result.fruit)
-			outcomes[1], scores[1] = "done", result.fruit
-			messages[1] = {
-				title = "Game over",
-				detail = ("You ate %d fruit."):format(result.fruit),
-				tickets = pay.tickets,
-				note = pay.note,
-				done = pay.done,
-				half = pay.half,
-				replay = true,
-			}
-		end
-	elseif gameType == "BrickBuddies" then
+	elseif row and row.payout == "levels" then
 		local a, b = players[1], players[2]
 		local m1, m2 = 1, 1
 		if a and b then
