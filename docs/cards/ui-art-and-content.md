@@ -30,7 +30,7 @@ Lessons rows, by date and quote:
 - 2026-11-02 "The signs don't really look stylized ... They just feel like text on a rectangle": How to Play tiles get a big icon of the game, not text on a rectangle (UI-20).
 - 2026-11-02 "Ask for approvals in the chat": the Verdict questions go to Daniel in chat before the build.
 - 2026-11-04 "the arcade games feel bland and look unprofessional, and the art is not consistent": tile art comes from the same sprite sheets the game screens use (`GameAssets`), one art system.
-- 2026-11-04 rule "Menu categories live in a vertical rail; no sideways scrolling": conflicts with "Style filter chips stay on one scrolling row" (see Question 3).
+- 2026-11-04 rule "Menu categories live in a vertical rail; no sideways scrolling": conflicted with "Style filter chips stay on one scrolling row". Daniel settled this on 2026-11-08: the chips never scroll. As built they are one row of six (no scroll) where six 84 px chips fit, else two rows of three.
 - 2026-11-04 rule "A tooltip says something the label does not": the Shop footer is cut to what the player needs (UI-21).
 - 2026-11-02 "no UI element may overlap another unless the design says so" and the negative-space pass: Numbers that must hold.
 
@@ -60,7 +60,7 @@ Decisions by Daniel, chat 2026-11-08:
 
 ## Files this ticket will touch
 - `src/client/HowToPlay.luau` (add an `art` key per guide: sheet, sprite name, tint), `src/client/Menus.luau` (How to Play tiles, Snack Bar list, Shop footer and buttons, Style chip row; **shared with `ui-fix-sizes-and-overflows` and `ui-window-family`: not parallel**).
-- `src/client/WheelMenu.luau` and `src/client/VenueWheel.luau` (list cabinet uses the spin-wheel builder at small size; check `VenueWheel` for any copy of the same flat pie), `src/shared/WheelLayout.luau` (pie sizes and the rim/hub fractions, kept in `Sizes` and `Ring`), `src/shared/StyleMenuLayout.luau` (`chipRows` is always 1; the chip row is a horizontal scroller).
+- `src/client/WheelMenu.luau` and `src/client/VenueWheel.luau` (list cabinet uses the spin-wheel builder at small size; check `VenueWheel` for any copy of the same flat pie), `src/shared/WheelLayout.luau` (pie sizes and the rim/hub fractions, kept in `Sizes` and `Ring`), `src/shared/StyleMenuLayout.luau` (`chipLayout` puts the six Style chips in one row of six, with no scroll, when six 84 px chips fit the column, else in two rows of three; the chips never scroll).
 - `src/client/Mog.luau` (the Aura Battles menu is built here, `buildMenu`, not in `Menus.luau`; two-column switches on short screens).
 - `src/shared/Config.luau` (shared file: new `Config.UIKit.ListSnap` and `Config.HowToPlayUI` tunables: tile sizes, row gap, art size, chip height). Name the keys before editing; claim the file.
 - New client module `src/client/ListSettle.luau` (release-settle for scrolling lists; added by the builder, used by Menus and Mog).
@@ -100,7 +100,7 @@ Each tagged and mapped to R-0039 criterion 1 (C1) or 2 (C2).
 | How to Play | plate, grid; tile = art plate, text block | none |
 | Wheel list | plate; cabinet = pie, name and cost, chip row, buttons | rim, hub and sheen on the pie (one object); pips badge on a chip |
 | Snack Bar, Aura Battles | plate, caption, list viewport | none |
-| Style | rail, chip row, grid | right-edge fade on the chip row (no tap target under it) |
+| Style | rail, chip rows, grid | none: the chips do not scroll (one row of six, or two rows of three), so there is no fade edge |
 | Shop | plate, rows, footer | none |
 
 **Numbers that must hold**
@@ -155,7 +155,7 @@ Needs decisions: the design is ready, five questions for Daniel in chat before t
 
 1. **Tile art source.** Recommended: use the existing game sprites (A1, no upload, one art system, ready now). Alternative: paint a new 10-icon cabinet-badge sheet (A2), nicer silhouettes but needs drawing and an upload. Which?
 2. **Wheel list at small size.** Recommended: rim, hub and sheen only below 100 px, pegs and prize discs only on wide, so the chip row below keeps showing the prizes without crowding. Alternative: add the featured prize discs at every size (cluttered at 68 px). OK?
-3. **Style chips.** R-0039 and the approved report say one scrolling row, but the 2026-11-04 rule says "no sideways scrolling" for menu categories. Recommended: build as approved (chips are filters, the category rail stays vertical, with a fade edge) . Alternative: two balanced rows of 3 with no scrolling. Which?
+3. **Style chips.** Answered by Daniel on 2026-11-08: the chips never scroll. As built they are one row of six (no scroll) where six 84 px chips fit, else two rows of three. The earlier text "one scrolling row" is not valid. The 2026-11-04 rule "no sideways scrolling" holds.
 4. **Aura Battles on landscape.** Recommended: two columns for the two switches on 750x381 only. Alternative: keep one column with shorter rows (52 high, below the 64 of the other lists). Which?
 5. **Shop hero.** The report notes two near-identical rows with no hero. Recommended: leave as is (copy and colour only, as the ticket says). Alternative: mark the larger pack "Best value" with a ribbon (a small extra build). Which?
 
