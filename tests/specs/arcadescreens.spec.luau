@@ -604,6 +604,46 @@ return function(t)
 			string.find(toss, "deckMeter.segs[k]", 1, true) ~= nil and string.find(toss, "seg.BackgroundColor3", 1, true) ~= nil
 		)
 		t.check("the arcade shell's meter is built from the layout's Meter rect", string.find(shell, "self.layout.by.Meter", 1, true) ~= nil)
+		t.check("Basket Toss asks the shell for the deck meter", string.find(toss, "shell:powerMeter(", 1, true) ~= nil)
+	end
+
+	-- The deck's POWER meter carries its word (R-0041): the shell's meter is built here for real on a fake panel (client modules load
+	-- under Lune once Sfx finds a SoundService instance) and the word must be a drawn label on the plate, on the upright phone.
+	do
+		local roblox = require("@lune/roblox")
+		t.loader.install({
+			services = { SoundService = roblox.Instance.new("Folder") },
+			game = {},
+			env = {
+				-- UI.make and GameHud pass a parent to Instance.new; Lune wants a real instance, so the stub services are skipped
+				Instance = {
+					new = function(class, parent)
+						local made = roblox.Instance.new(class)
+						if typeof(parent) == "Instance" then
+							made.Parent = parent
+						end
+						return made
+					end,
+				},
+			},
+		})
+		local ok, err = pcall(function()
+			local Shell = t.load("src/client/ArcadeShell.luau")
+			local Layout = t.load("src/shared/ArcadeLayout.luau")
+			local Copy = t.load("src/shared/GameCopy.luau")
+			t.equal("the POWER word is POWER", Copy.arcade.power, "POWER")
+			local panel = roblox.Instance.new("Frame")
+			local layout = Layout.compute("BasketToss", { w = 401, h = 720 })
+			local meter = Shell.powerMeter({ layout = layout, panel = panel }, 10)
+			t.check("the deck meter is built on the upright phone", meter ~= nil and #meter.segs == 10)
+			local plate = panel:FindFirstChild("PowerMeter")
+			local word = plate and plate:FindFirstChild("Word")
+			t.check("the meter plate holds a drawn Word label", word ~= nil and word:IsA("TextLabel"))
+			t.equal("the word drawn on the deck meter reads POWER", word and word.Text, "POWER")
+			t.check("the word is a visible label with a size", word ~= nil and word.Visible and word.TextTransparency < 1 and word.Size.X.Offset > 0)
+		end)
+		t.loader.uninstall()
+		t.check("the deck meter builds without an error" .. (if ok then "" else ": " .. tostring(err)), ok)
 	end
 	t.equal("a plaque is 120 wide where the column allows", t.load("src/shared/BrickHud.luau").PlaqueWMax, 120)
 end
