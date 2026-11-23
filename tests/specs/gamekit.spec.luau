@@ -160,7 +160,9 @@ type Env = {
 	minText: number,
 }
 
-local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
+-- An item returns true when the game meets it; on a miss it may also return a second value, a plain sentence that names what is
+-- missing (the sprites-exist item names the game, the sheet and the rect), which the real-game failure message prints.
+local ITEMS: { { id: string, check: (g: string, env: Env) -> (boolean, string?) } } = {
 	{
 		id = "server-module",
 		check = function(g, env)
@@ -268,12 +270,20 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 			local own = false
 			for _, call in spriteCalls(source) do
 				local s = call.sheet and env.sheets[call.sheet]
-				if not s or not s.rects[call.name] then
-					return false -- an unknown sheet, an unknown rect, or a sheet name the audit cannot resolve
+				if not call.sheet then
+					-- a sheet name the audit cannot resolve
+					return false, ("%s: the call for rect %q names a sheet that is neither a string literal nor a local constant"):format(g, call.name)
+				elseif not s then
+					return false, ("%s: sheet %q is not in the sheet data (rect %q)"):format(g, call.sheet, call.name)
+				elseif not s.rects[call.name] then
+					return false, ("%s: sheet %q has no rect %q"):format(g, call.sheet, call.name)
 				end
 				own = own or call.sheet == lowerFirst(g) or call.sheet == env.retro[g]
 			end
-			return own -- the game draws from its own sheet at least once
+			if not own then
+				return false, ("%s: no sprite call draws from the game's own sheet %q"):format(g, env.retro[g] or lowerFirst(g))
+			end
+			return true -- the game draws from its own sheet at least once
 		end,
 	},
 	{
@@ -389,14 +399,17 @@ local ITEMS: { { id: string, check: (g: string, env: Env) -> boolean } } = {
 	},
 }
 
-local function audit(g: string, env: Env): { string }
-	local missing = {}
+-- Returns the ids of the kit items the game misses and, as a second value, the sentence an item gave for each miss (by id).
+local function audit(g: string, env: Env): ({ string }, { [string]: string })
+	local missing, why = {}, {}
 	for _, item in ITEMS do
-		if not item.check(g, env) then
+		local ok, detail = item.check(g, env)
+		if not ok then
 			table.insert(missing, item.id)
+			why[item.id] = detail
 		end
 	end
-	return missing
+	return missing, why
 end
 
 -- Item ids that appear in the checklist, so the doc and the spec cannot drift apart.
@@ -512,11 +525,19 @@ return function(t)
 		end
 
 		for _, g in arcade do
-			local missing = audit(g, real)
+			local missing, why = audit(g, real)
 			local allowed = set(ALLOW[g] or {})
 			local found = set(missing)
 			for _, id in missing do
-				t.check(("%s misses kit item '%s' (%s)"):format(g, id, HINTS[id] or "docs/ui/new-arcade-game-checklist.md"), allowed[id] == true)
+				t.check(
+					("%s misses kit item '%s' (%s)%s"):format(
+						g,
+						id,
+						HINTS[id] or "docs/ui/new-arcade-game-checklist.md",
+						if why[id] then ": " .. why[id] else ""
+					),
+					allowed[id] == true
+				)
 			end
 			for id in allowed do
 				t.check(("%s now meets '%s': delete it from its ALLOW row (the list only shrinks)"):format(g, id), found[id] == true)
@@ -725,6 +746,35 @@ end
 		local noOwn = fixture()
 		noOwn.files[CLIENT_PATH] = (string.gsub(GOOD_CLIENT, 'GameArt%.sprite%(field, SHEET, "hero"%)', 'GameArt.sprite(field, "common", "star")'))
 		t.deepEqual("drawing only from the shared sheet is a miss", audit("ZedBlast", noOwn), { "sprites-exist" })
+	end)
+
+	t.test("a sprites-exist miss names the game, the sheet and the rect", function()
+		local function whyOf(env)
+			local _, why = audit("ZedBlast", env)
+			return why["sprites-exist"] or ""
+		end
+		local typo = fixture()
+		typo.files[CLIENT_PATH] = GOOD_CLIENT .. '\nGameArt.sprite(field, "zedBlast", "ghost")\n'
+		local rectWhy = whyOf(typo)
+		t.check("a missing rect: the message names the game", contains(rectWhy, "ZedBlast"))
+		t.check("a missing rect: the message names the sheet", contains(rectWhy, '"zedBlast"'))
+		t.check("a missing rect: the message names the rect", contains(rectWhy, '"ghost"'))
+		local noSheet = fixture()
+		noSheet.files[CLIENT_PATH] = GOOD_CLIENT .. '\nGameArt.sprite(field, "noSuchSheet", "hero")\n'
+		local sheetWhy = whyOf(noSheet)
+		t.check(
+			"an unknown sheet: the message names the game, the sheet and the rect",
+			contains(sheetWhy, "ZedBlast") and contains(sheetWhy, '"noSuchSheet"') and contains(sheetWhy, '"hero"')
+		)
+		local unknown = fixture()
+		unknown.files[CLIENT_PATH] = GOOD_CLIENT .. '\nGameArt.sprite(field, OTHER_SHEET, "hero")\n'
+		local constWhy = whyOf(unknown)
+		t.check("an unresolved sheet name: the message names the game and the rect", contains(constWhy, "ZedBlast") and contains(constWhy, '"hero"'))
+		local noOwn = fixture()
+		noOwn.files[CLIENT_PATH] = (string.gsub(GOOD_CLIENT, 'GameArt%.sprite%(field, SHEET, "hero"%)', 'GameArt.sprite(field, "common", "star")'))
+		local ownWhy = whyOf(noOwn)
+		t.check("no own sheet: the message names the game and its sheet", contains(ownWhy, "ZedBlast") and contains(ownWhy, '"zedBlast"'))
+		t.equal("a game that meets the item gives no message", whyOf(fixture()), "")
 	end)
 
 	t.test("the source rules read code, not comments, and allow a COLORS table", function()
