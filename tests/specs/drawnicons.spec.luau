@@ -66,6 +66,27 @@ return function(t)
 		local line = icons:match("\n\t" .. name .. " = ([^\n]*)") or ""
 		t.check("Icons." .. name .. " keeps no glyph fallback", line:find("glyph", 1, true) == nil)
 	end
+	-- Card a8a7b4: every icon a quest goal or a perk names (Config.Quests.Pool, Config.Perks.Kinds) resolves to a drawn kind in Icons.luau, so
+	-- the "Goal done!" tile and the goal rows never fall back to a glyph that renders as a black tile with a white triangle.
+	do
+		local Config = t.load("src/shared/Config.luau")
+		local names = {}
+		for _, goal in Config.Quests.Pool do
+			names[goal.icon] = "goal " .. goal.id
+		end
+		for kindName, perk in Config.Perks.Kinds do
+			if perk.icon then
+				names[perk.icon] = "perk " .. kindName
+			end
+		end
+		local count = 0
+		for name, who in names do
+			count += 1
+			local drawn = icons:match("\n\t" .. name .. ' = { drawn = "(%w+)"')
+			t.check(who .. " uses the icon " .. name .. ", which Icons.luau draws", drawn ~= nil and seen[drawn] == true)
+		end
+		t.check("the scan found the goal and perk icons (" .. count .. ")", count >= 14)
+	end
 	local gift = fs.readFile("src/client/Gift.luau")
 	t.check("Gift draws the gift beside its captions", select(2, gift:gsub('UI%.icon%("gift", 20%)', "")) >= 1)
 	t.check("Quests draws the padlock beside the locked note", fs.readFile("src/client/Quests.luau"):find('UI.icon("lock", 64)', 1, true) ~= nil)

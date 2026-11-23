@@ -66,6 +66,13 @@ DrawnIcons.Kinds = {
 	"bagel",
 	"slush",
 	"cola",
+	"footprints",
+	"pin",
+	"emote",
+	"hanger",
+	"frame",
+	"note",
+	"heart",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -395,6 +402,53 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		bar("Bottom", 10, 17.8, 10.4, 2.6, 0, true)
 		bar("Band", 10, 11, 9, 5.2, 0, false, accent)
 		bar("Pull", 11.8, 2.6, 3.2, 1.8, 0, true)
+	elseif kind == "footprints" then
+		-- two prints, one up and right of the other: each a sole and three toes
+		for i, at in { { 6.4, 12.4 }, { 13.6, 6.4 } } do
+			bar("Sole" .. i, at[1], at[2] + 1.4, 5.6, 7.4, 0, true)
+			for j, dx in { -1.9, 0, 1.9 } do
+				bar("Toe" .. i .. j, at[1] + dx, at[2] - 3.6 + math.abs(dx) * 0.4, 2, 2.2, 0, true)
+			end
+		end
+	elseif kind == "pin" then
+		-- a map pin: a round head over a pointed tip, with a hole in `style.accent`
+		local accent = style and style.accent or color
+		bar("Head", 10, 7.4, 12.4, 12.4, 0, true)
+		bar("Tip", 10, 13.4, 8, 8, 45, false)
+		bar("Hole", 10, 7.4, 4.6, 4.6, 0, true, accent)
+	elseif kind == "emote" then
+		-- a smiling face: a disc with two eyes and a mouth in `style.accent`
+		local accent = style and style.accent or color
+		bar("Face", 10, 10, 17.6, 17.6, 0, true)
+		bar("EyeL", 7, 8, 2.6, 3.6, 0, true, accent)
+		bar("EyeR", 13, 8, 2.6, 3.6, 0, true, accent)
+		bar("Mouth", 10, 13.4, 7.4, 2.6, 0, true, accent)
+	elseif kind == "hanger" then
+		-- a clothes hanger: a hook on a short neck over two sloping arms and a bar
+		ring("Hook", 10, 4.2, 4.6, 2)
+		bar("Neck", 10, 7.2, 2.6, 3)
+		bar("ArmL", 6.3, 11.4, 11, 2.6, -47)
+		bar("ArmR", 13.7, 11.4, 11, 2.6, 47)
+		bar("Rail", 10, 16.6, 16.4, 2.8)
+	elseif kind == "frame" then
+		-- a picture frame: four bars round a picture of a hill and a sun in `style.accent`
+		local accent = style and style.accent or color
+		bar("Top", 10, 3.4, 17.6, 2.8)
+		bar("Bottom", 10, 16.6, 17.6, 2.8)
+		bar("Left", 2.7, 10, 2.8, 15.4)
+		bar("Right", 17.3, 10, 2.8, 15.4)
+		bar("Hill", 8, 14, 5.6, 5.6, 45, false, accent)
+		bar("Sun", 13.6, 7.6, 3.4, 3.4, 0, true, accent)
+	elseif kind == "note" then
+		-- a music note: a round head, a tall stem and a flag
+		bar("Head", 7, 15, 6.6, 5.2, -20, true)
+		bar("Stem", 9.8, 8.6, 2.4, 12.4, 0, false)
+		bar("Flag", 13.2, 5, 6.6, 2.8, 35, true)
+	elseif kind == "heart" then
+		-- two round lobes over a point (a square turned 45 degrees)
+		bar("LobeL", 6.6, 7.2, 8.4, 8.4, 0, true)
+		bar("LobeR", 13.4, 7.2, 8.4, 8.4, 0, true)
+		bar("Point", 10, 11.4, 11.6, 11.6, 45, false)
 	elseif kind == "spinner" then
 		-- eight dots round a circle, each a little smaller than the one before it (a loading mark; it does not turn by itself)
 		for i = 0, 7 do

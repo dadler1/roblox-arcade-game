@@ -20,7 +20,7 @@ return {
 	gift = { drawn = "gift", color = "Pink", accent = "Accent" }, -- drawn in code (card d656dd): a wrapped box with a gold ribbon
 	check = { drawn = "tick", color = "Good" },
 	stamp = { drawn = "tick", color = "Good" }, -- the daily gift's ink mark
-	heart = { glyph = "❤", id = nil },
+	heart = { drawn = "heart", color = "Primary" }, -- a quest goal icon (card a8a7b4)
 	star = { drawn = "star", color = "Accent" },
 	timer = { glyph = "⏱", id = nil },
 	trophy = { drawn = "trophy", color = "Accent" },
@@ -32,7 +32,7 @@ return {
 	down = { drawn = "down", color = "Text" }, -- How to Play's More games (it had no entry and fell back to the help glyph)
 	sound = { glyph = "🔊", id = nil },
 	help = { glyph = "❓", id = nil },
-	flag = { glyph = "🏁", id = nil },
+	flag = { drawn = "flag", color = "Text" },
 	flame = { drawn = "flame", color = "Orange", accent = "Accent" }, -- drawn in code (card d656dd)
 	crown = { glyph = "♛", id = nil },
 	mog = { glyph = "✨", id = nil },
@@ -41,16 +41,16 @@ return {
 	spring = { glyph = "🌀", id = nil }, -- and a spring squiggle
 	spinner = { drawn = "spinner", color = "Text" }, -- the loading mark of a button (UI.setButtonState)
 	customize = { glyph = "👤", id = nil }, -- the HUD dock
-	emote = { glyph = "💃", id = nil },
+	emote = { drawn = "emote", color = "Accent", accent = "Ink" },
 	-- Perk kinds (Config.Perks.Kinds[kind].icon). Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
-	footprints = { glyph = "👣", id = nil },
-	pin = { glyph = "📍", id = nil },
+	footprints = { drawn = "footprints", color = "Cyan" },
+	pin = { drawn = "pin", color = "Primary", accent = "Ink" },
 	swap = { drawn = "swap", color = "Text" },
-	hanger = { glyph = "👕", id = nil },
-	bolt = { glyph = "⚡", id = nil },
-	frame = { glyph = "🖼", id = nil },
-	shield = { glyph = "🛡", id = nil },
-	note = { glyph = "🎵", id = nil },
+	hanger = { drawn = "hanger", color = "Pink" },
+	bolt = { drawn = "bolt", color = "Accent" },
+	frame = { drawn = "frame", color = "Orange", accent = "Cyan" },
+	shield = { drawn = "shield", color = "Cyan" },
+	note = { drawn = "note", color = "Pink" },
 	wheel = { glyph = "🎡", id = nil },
 	-- The prize wheel menu (docs/ui/wheel-engaging.md): a prize's kind when its picture is missing, the Odds
 	-- button and the way back. Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
