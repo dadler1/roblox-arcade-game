@@ -402,4 +402,41 @@ return function(t)
 		t.check("GameShell has no " .. banned, string.find(gs, banned, 1, true) == nil)
 	end
 	t.check("GameShell routes the board games to the table shell", string.find(gs, "TableShell.new(parent, start, onForfeit)", 1, true) ~= nil)
+
+	-- The Mancala result banner (review ui-board-games-arcade-family, Minor: widening it to 0.5 passed every spec): it sits in the middle
+	-- of the board, 0.36 wide and 0.14 high (5 percent of the board, over the rows of pits for the moment the score shows), hidden while
+	-- it has no text, and carries a reason for the overlap audit. The call site cannot run under Lune, so the numbers are read from it.
+	do
+		local src = (string.gsub(fs.readFile("src/client/Games/Mancala.luau"), "\r", ""))
+		local start = string.find(src, "local banner = UI.label({", 1, true)
+		local stop = start and string.find(src, "\n\t\t})", start, true)
+		t.check("the Mancala banner call is found", start ~= nil and stop ~= nil)
+		if start and stop then
+			local block = string.sub(src, start, stop)
+			local w, h = string.match(block, "Size = UDim2%.fromScale%(([%d%.]+),%s*([%d%.]+)%)")
+			t.equal("the banner is 0.36 of the board wide", tonumber(w), 0.36)
+			t.equal("the banner is 0.14 of the board high", tonumber(h), 0.14)
+			t.check("the banner is under 6 percent of the board", (tonumber(w) or 1) * (tonumber(h) or 1) < 0.06)
+			t.check(
+				"the banner is centred on the board",
+				string.find(block, "Position = UDim2.fromScale(0.5, 0.5)", 1, true) ~= nil
+					and string.find(block, "AnchorPoint = Vector2.new(0.5, 0.5)", 1, true) ~= nil
+			)
+		end
+		t.check("the banner shows only while it has text", string.find(src, 'banner%.Visible%s*=%s*banner%.Text%s*~=%s*""') ~= nil)
+		t.check("the banner names its overlap for the audit", string.find(src, 'banner:SetAttribute%("IntendedOverlap",%s*"[^"]+"%)') ~= nil)
+	end
+
+	-- The mockup's device table says the same Mancala board size as the build (its 1032x1375 row said 1008x600 while the build and the
+	-- mockup's own size data say 1008x720).
+	do
+		local html = (string.gsub(fs.readFile("docs/ui/ui-board-games-arcade-family.html"), "\r", ""))
+		local row = string.match(html, "<tr><td>1032x1375[^\n]*</tr>")
+		t.check("the mockup has a 1032x1375 row", row ~= nil)
+		if row then
+			local board = BOARDS.Mancala.tall
+			t.equal("that board is 1008x720", board[1] * 10000 + board[2], 1008 * 10000 + 720)
+			t.check("the 1032x1375 row names the Mancala board the build draws", string.find(row, ("%dx%d (pit"):format(board[1], board[2]), 1, true) ~= nil)
+		end
+	end
 end
