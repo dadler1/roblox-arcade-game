@@ -136,4 +136,32 @@ return function(t)
 	early:input(1, { shot = { 30, 45, 0.5 } })
 	early:input(1, { done = true })
 	t.equal("a shot from the future isn't counted", result2.shots, 0)
+
+	-- Card 6bc424: two client lines of src/client/Games/BasketToss.luau that no other spec pinned (review arcade-polish-live-code). The
+	-- release handler must (1) refuse a shot before the round's ready time and (2) send the meter's power once, as Sim.meter gives it
+	-- (a doubled power would be clamped by the server, but the on-screen shot and the paid shot would differ). The replay contract's
+	-- MARKER_PATTERNS are not touched; these are source pins in this spec.
+	do
+		local fs = require("@lune/fs")
+		local source = fs.readFile("src/client/Games/BasketToss.luau"):gsub("\r\n", "\n")
+		local function at(text: string, from: number?): number?
+			return (source:find(text, from or 1, true))
+		end
+		t.check(
+			"ready(t) allows a shot only inside the round and after the ready time",
+			at("return g ~= nil and t >= 0 and t <= C.RoundSeconds and t >= g.readyAt") ~= nil
+		)
+		local guard = at("if not ready(t) then\n\t\t\t\treturn\n\t\t\tend\n\t\t\tlocal power = Sim.meter(os.clock() - from)")
+		t.check("the release returns before it reads the meter when ready(t) is false", guard ~= nil)
+		local shoot = at("local shot = Sim.shoot(g, t, aim, power)", guard)
+		t.check("the shot is built from that power, after the guard", guard ~= nil and shoot ~= nil)
+		t.check("the sent power is the meter's, unscaled", at("local power = Sim.meter(os.clock() - from)\n") ~= nil)
+		t.check("the shot line sends the shot's own angle and power", at("ctx.send({ shot = { t, shot.angle, shot.power } })") ~= nil)
+		local uses = 0
+		for _ in source:gmatch("Sim%.meter%(") do
+			uses += 1
+		end
+		t.equal("the client reads Sim.meter twice: the shot's power and the meter display", uses, 2)
+		t.check("the display lights the segments from the meter alone", at("local lit = math.floor(power * METER_SEGMENTS + 0.5)") ~= nil)
+	end
 end
