@@ -73,15 +73,19 @@ p.n{color:var(--muted);margin:0 0 10px;max-width:900px;font-size:14px}
 .cost.low{color:#ffb8af}
 .odds{display:grid;gap:3px}
 .key{display:flex;gap:6px;margin-left:auto;margin-right:12px}.key .chip{height:32px;padding:0 10px;font-size:16px}
-.chip.bl{box-shadow:inset 9px 0 0 var(--bar),inset 0 2px 0 #ffffff33,inset 0 -3px 0 #0005;padding-left:9px}
-.chip.bb{box-shadow:inset 0 -7px 0 var(--bar),inset 0 2px 0 #ffffff33;padding-bottom:7px}
-.odds.g2{grid-template-columns:1fr;gap:4px}
-.odds.g4{grid-template-columns:repeat(4,1fr);gap:4px}
+.odds.g2{grid-template-columns:repeat(2,44px);gap:8px;justify-content:center;align-content:center}
+.odds.g4{grid-template-columns:repeat(4,1fr);justify-items:center;gap:8px}
 .chip{min-width:0;padding:0;border-radius:8px;border:2px solid var(--ink);background:linear-gradient(#352d6c,#1f1a46);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;line-height:1.1;color:#fff;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink);box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0005}
-.odds.g2 .chip{height:27px;flex-direction:row;gap:6px;white-space:nowrap}
+/* prize chips (as built, card 8ba094): a prize disc in its rarity colour, the rarity pips on its bottom edge and the percent under it; the short screen shows the disc only */
+.pchip{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;gap:4px}
+.pchip .pd{position:relative;display:grid;place-items:center;border-radius:50%;border:3px solid var(--bar);background:radial-gradient(#fff,#d9d2ef)}
+.pchip .pips{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:0;height:6px}
+.pchip .pips b{display:block;width:6px;height:6px;border-radius:1px;background:var(--bar);border:1px solid var(--ink);box-sizing:border-box}
+.pchip .pc{font-size:16px;line-height:16px;font-weight:600;color:#fff;text-shadow:0 1px 0 var(--ink)}
+.cab .nr{display:flex;gap:8px;align-items:flex-start}.cab .nr .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.cab .nr .top{height:30px}
 .cab .mid{display:flex;gap:8px;align-items:center}.cab .mid .odds{flex:1}
 .cab .top{display:flex;align-items:center;justify-content:space-between;height:26px}
-.odds.g4 .chip{height:46px;flex-direction:column}
 .cab .acts{display:flex;gap:8px}
 .wh{position:relative;flex:none;border-radius:50%;filter:drop-shadow(0 0 8px #ffffff55)}
 .wh .rim,.wh .ink,.wh .pie,.wh .sheen{position:absolute;border-radius:50%}
@@ -236,15 +240,16 @@ function buildWheel(el){
 function pct(v){return (v%1?v:v)+"%";}
 function cabinet(key,size,mode,off){
  var t=TIERS[key];
- var chips=t.w.map(function(x){
-  var c=CHIP[x[2]];
-  return '<span class="chip '+(mode==="g2"?"bl":"bb")+'" style="--bar:'+c[0]+'">'+pct(x[0])+'<span>'+x[2]+'</span></span>';}).join("");
+ var D={g2:[40,44],g4:[42,50],wide:[58,60]}[mode],FP=[["snacks","donutGolden"],["common","crown"],["common","heart"],["common","bolt"]],PIPS={Common:1,Rare:2,Epic:3,Legend:4};
+ var chips=t.w.map(function(x,i){
+  var c=CHIP[x[2]],pips="";for(var k=0;k<PIPS[x[2]];k++)pips+="<b></b>";
+  return '<span class="pchip" style="--bar:'+c[0]+';width:'+D[1]+'px"><span class="pd" style="width:'+D[0]+'px;height:'+D[0]+'px">'+spr(FP[i][0],FP[i][1],Math.round(D[0]*.62))+'<span class="pips" data-layer style="bottom:-4px">'+pips+'</span></span>'+(mode==="g2"?"":'<span class="pc">'+pct(x[0])+'</span>')+'</span>';}).join("");
  var cost='<div class="cost'+(off?' low':'')+'">'+spr("common","coin",22)+t.cost+'</div>';
- var acts='<div class="acts"><span class="btn coral tap'+(off?' off':'')+'" style="flex:1">'+(off?'Need '+t.cost:'Spin')+'</span><span class="btn purple tap" style="width:84px">Odds</span></div>';
- if(mode==="g2")return '<div class="cab" style="--tier:'+t.rim+'"><div class="top"><div class="nm">'+t.name+'</div>'+cost.replace('margin-top:2px','')+'</div><div class="mid"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="odds g2">'+chips+'</div></div>'+acts+'</div>';
- var head=mode==="wide"?'<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div class="nm">'+t.name+'</div>'+cost+'</div>'
-  :'<div class="hd"><div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div><div><div class="nm">'+t.name+'</div>'+cost+'</div></div>';
- return '<div class="cab'+(mode==="wide"?" wide":"")+'" style="--tier:'+t.rim+'">'+head+'<div class="odds g4">'+chips+'</div>'+acts+'</div>';
+ var acts='<div class="acts"><span class="btn coral tap'+(off?' off':'')+'" style="flex:1">'+(off?'Need '+t.cost:'Spin')+'</span><span class="btn purple tap" style="width:'+(mode==="wide"?96:(mode==="g2"?84:90))+'px">Odds</span></div>';
+ var wheel='<div class="wh" data-wheel="1" data-s="'+size+'" data-tier="'+key+'"></div>';
+ if(mode==="g2")return '<div class="cab" style="--tier:'+t.rim+'"><div class="top"><div class="nm">'+t.name+'</div>'+cost.replace('margin-top:2px','')+'</div><div class="mid">'+wheel+'<div class="odds g2">'+chips+'</div></div>'+acts+'</div>';
+ if(mode==="g4")return '<div class="cab" style="--tier:'+t.rim+'"><div class="nr">'+wheel+'<div class="rt"><div class="top"><div class="nm">'+t.name+'</div>'+cost.replace('margin-top:2px','')+'</div><div class="odds g4">'+chips+'</div></div></div>'+acts+'</div>';
+ return '<div class="cab wide" style="--tier:'+t.rim+'"><div style="display:flex;flex-direction:column;align-items:center;gap:8px">'+wheel+'<div class="nm">'+t.name+'</div>'+cost+'</div><div class="odds g4">'+chips+'</div>'+acts+'</div>';
 }
 function keyChips(){return '<span class="key">'+["Common","Rare","Epic","Legend"].map(function(n){var c=CHIP[n];return '<span class="chip" style="background:linear-gradient('+c[0]+','+c[1]+');color:'+c[2]+';'+(c[2]==="#fff"?'':'text-shadow:0 1px 0 #ffffff77')+'">'+n+'</span>';}).join("")+'</span>';}
 function wheelList(size,mode,cols,gap){
@@ -290,9 +295,9 @@ var FR=[
  {id:"f-htp-land2",w:750,h:381,b:function(){return htpLand(true)},c:"750x381, page 2 (scrolled one page, snapped on a row top): rows 3 and 4, Run Escape shown in its pressed state (pop 0.94, darker), Back to top button."},
  {id:"f-htp-port",w:401,h:778,b:htpPort,c:"401x778: 2 columns of 160x110, art plate 52 (sprite 40) stacked over the name and the player count, 5 whole rows = all 10 games."},
  {id:"f-htp-wide",w:1375,h:1032,scale:.5,b:function(){return htpLand(false,true)},c:"1375x1032 (shown at half size; the same layout at 1032x1375): window 686 wide, 4 columns, 3 whole rows, nothing to scroll, so no More button."},
- {s:"2. Prize wheel list",id:"f-wl-land",w:750,h:323,b:function(){return wheelList(80,"g2","1fr 1fr 1fr",8)},c:"750x381 (323 usable): pie 80 (pack says 68; bigger so the wheel stays the hero) with neon tier rim, ink ring, hub and sheen (no pegs or prize discs below 100 px). Name and cost on top, then the pie with the odds as four two-line chips (percent over rarity word) beside it; Super Epic shows the can't-afford state (cost in red, Spin greyed)."},
- {id:"f-wl-port",w:401,h:778,b:function(){return wheelList(92,"g4","1fr",8)},c:"401x778: stacked cabinets, pie 92, odds as four two-line chips (percent over tier word)."},
- {id:"f-wl-wide",w:1375,h:1032,scale:.5,b:function(){return wheelList(240,"wide","1fr 1fr 1fr",12)},c:"1375x1032 (half size; same layout at 1032x1375): pie 240 is the full reveal wheel: rim, 16 pegs, hub, a featured prize on each wide arc."},
+ {s:"2. Prize wheel list",id:"f-wl-land",w:750,h:323,b:function(){return wheelList(96,"g2","1fr 1fr 1fr",8)},c:"750x381 (323 usable), as built: pie 96 with neon tier rim, ink ring, hub and sheen (no pegs or prize discs below 100 px). Name and cost on top, then the pie with the four prize chips as a 2 x 2 grid of 40 px discs (no percentages here) beside it; the full odds are behind the Odds button. Super Epic shows the can't-afford state (cost in red, Spin greyed)."},
+ {id:"f-wl-port",w:401,h:778,b:function(){return wheelList(92,"g4","1fr",8)},c:"401x778, as built: stacked cabinets; pie 92 at the left, name and cost on top of the four prize chips (42 px discs with their rarity pips, percent under each) at its right; Spin and Odds under both. The full odds are behind the Odds button."},
+ {id:"f-wl-wide",w:1375,h:1032,scale:.5,b:function(){return wheelList(240,"wide","1fr 1fr 1fr",12)},c:"1375x1032 (half size; same layout at 1032x1375): pie 240 is the full reveal wheel: rim, 16 pegs, hub, a featured prize on each wide arc. Under it the four prize chips (58 px discs, pips, percent) in one row, then Spin and Odds."},
  {s:"3. Lists snap to whole rows (Snack Bar, Aura Battles)",id:"f-snack",w:750,h:323,b:function(){return snack(false)},c:"Viewport = n x 72 - 8, n = floor((available + 8) / 72): 2 rows = 136 px, no cut row at rest. Buy buttons say Buy."},
  {id:"f-snack2",w:750,h:323,b:function(){return snack(true)},c:"Scrolled one page (snapped on a row top): Pizza is the can't-afford state (Buy greyed, 'Need 5 more tickets' in red)."},
  {id:"f-snack-port",w:401,h:778,b:function(){return snack(false,{w:377,all:1,bw:108,gap:8})},c:"401x778 (reduced: four rows, so no thumb): the same rows with the Buy button narrowed to 108 and gaps of 8; the caption wraps to two lines."},
