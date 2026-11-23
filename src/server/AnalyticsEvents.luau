@@ -62,7 +62,7 @@ local GIFT_STEPS = {}
 for step = 1, Config.DailyGift.Steps do
 	table.insert(GIFT_STEPS, tostring(step))
 end
-local WHEELS = { "Seasonal" }
+local WHEELS = { Config.Season.id }
 for _, wheel in Config.Wheels do
 	table.insert(WHEELS, wheel.id)
 end
@@ -150,6 +150,7 @@ function AnalyticsEvents.allSkus(): { string }
 	for _, wheel in Config.Wheels do
 		add(AnalyticsEvents.wheel(wheel.id))
 	end
+	add(AnalyticsEvents.wheel(Config.Season.id))
 	for _, snack in Snacks.list do
 		add(AnalyticsEvents.snack(snack.id))
 	end

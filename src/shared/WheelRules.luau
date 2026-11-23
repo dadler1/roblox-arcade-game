@@ -43,6 +43,29 @@ function WheelRules.roll(pool: Pool, odds: { [string]: number }, rng: Random): a
 	return nil
 end
 
+-- The seasonal wheel as a wheel table: a ticket wheel with its own price and odds that rolls from the season's pool
+-- (Catalog.pool(Config.Season.id)), not the ticket pool. `season` marks it.
+function WheelRules.seasonWheel(): any
+	local season = Config.Season
+	return { id = season.id, name = season.name, cost = season.cost, odds = season.odds, season = true }
+end
+
+-- A wheel by id: a ticket wheel (Config.Wheels), or the seasonal wheel under Config.Season.id. nil for any other id.
+function WheelRules.find(id: any): any?
+	if type(id) ~= "string" then
+		return nil
+	end
+	for _, wheel in Config.Wheels do
+		if wheel.id == id then
+			return wheel
+		end
+	end
+	if id == Config.Season.id and type(Config.Season.cost) == "number" then
+		return WheelRules.seasonWheel()
+	end
+	return nil
+end
+
 function WheelRules.hasPrizes(pool: Pool): boolean
 	for _, rarity in Config.Rarities do
 		if #pool[rarity] > 0 then

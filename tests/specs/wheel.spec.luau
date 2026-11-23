@@ -73,7 +73,7 @@ return function(t)
 	end
 
 	local wheels = table.clone(Config.Wheels)
-	table.insert(wheels, { id = "Seasonal", odds = Config.Season.odds })
+	table.insert(wheels, WheelRules.seasonWheel())
 	for i, wheel in wheels do
 		local byRarity, byItem = rollMany(full, wheel.odds, 1000 + i)
 		checkOdds(wheel.id, byRarity, sharesOf(wheel.odds))
@@ -120,6 +120,28 @@ return function(t)
 			sum += wheel.odds[rarity] or 0
 		end
 		t.check(wheel.id .. " odds add up to 100", math.abs(sum - 100) < 1e-9)
+	end
+
+	-- The seasonal wheel is a ticket wheel with its own price, odds and pool (card A3c).
+	do
+		local season = WheelRules.seasonWheel()
+		t.equal("the season wheel has the season id", season.id, Config.Season.id)
+		t.equal("the season wheel has the season price", season.cost, Config.Season.cost)
+		t.equal("the season wheel has the season odds", season.odds, Config.Season.odds)
+		t.equal("the season wheel is marked", season.season, true)
+		t.equal("find: a ticket wheel", WheelRules.find(Config.Wheels[2].id), Config.Wheels[2])
+		t.equal("find: the season wheel by the season id", WheelRules.find(Config.Season.id).season, true)
+		t.equal("find: an unknown id", WheelRules.find("Season99"), nil)
+		t.equal("find: a number", WheelRules.find(5), nil)
+		t.equal("find: nil", WheelRules.find(nil), nil)
+		for _, wheel in Config.Wheels do
+			t.check("the season id is not the id of " .. wheel.id, wheel.id ~= Config.Season.id)
+			t.check("find does not return the season wheel for " .. wheel.id, not WheelRules.find(wheel.id).season)
+		end
+		-- The season wheel opens only with a prize in every rarity it gives odds to.
+		t.check("an empty season pool keeps it shut", not WheelRules.available(makePool({}), season.odds))
+		t.check("a season pool with no Legendary keeps it shut", not WheelRules.available(makePool({ Common = 1, Rare = 1, Epic = 1 }), season.odds))
+		t.check("a complete season pool opens it", WheelRules.available(makePool({ Common = 1, Rare = 1, Epic = 1, Legendary = 1 }), season.odds))
 	end
 
 	do

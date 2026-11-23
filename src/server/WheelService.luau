@@ -19,15 +19,6 @@ local spinning: { [Player]: boolean } = {}
 local lastVenueTurn: number? = nil -- when the lobby wheel last turned
 local forced: { [Player]: string } = {} -- Studio dev command: the next spin's rarity
 
-local function wheelById(id: string): any?
-	for _, w in Config.Wheels do
-		if w.id == id then
-			return w
-		end
-	end
-	return nil
-end
-
 local rng = Random.new()
 
 local function roll(odds: { [string]: number }, season: string?): Catalog.Item?
@@ -85,10 +76,13 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 	if player:GetAttribute("InGame") then
 		return false, "Finish your game first."
 	end
-	local wheel = wheelById(wheelId)
+	local wheel = WheelRules.find(wheelId)
 	if not wheel then
 		return false, "Unknown wheel."
 	end
+	-- A ticket wheel rolls from the ticket pool, the seasonal wheel from its season's pool.
+	local seasonId = if wheel.season then Config.Season.id else nil
+	local pool = Catalog.pool(seasonId)
 	if spinning[player] then
 		return false, "Already spinning."
 	end
@@ -100,7 +94,7 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 		return false, "Saving is down right now, so the wheels are paused. Try again later."
 	end
 	-- An empty rarity would quietly change the published odds.
-	if not WheelRules.available(Catalog.pool(nil), wheel.odds) then
+	if not WheelRules.available(pool, wheel.odds) then
 		return false, "This wheel is coming soon."
 	end
 	if p.tickets < wheel.cost then
@@ -112,9 +106,9 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 	if restricted and TicketWallet.earned(p.tickets, p.paidTickets) < wheel.cost then
 		return false, "Only tickets you earn by playing can be spun here. Play a game to earn more!"
 	end
-	local item = roll(wheel.odds, nil)
+	local item = roll(wheel.odds, seasonId)
 	if force then
-		local items = Catalog.pool(nil)[force]
+		local items = pool[force]
 		item = if items and #items > 0 then items[rng:NextInteger(1, #items)] else item
 	end
 	if not item then
