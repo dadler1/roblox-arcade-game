@@ -247,7 +247,17 @@ end
 
 -- A featured prize with its chance, one tap to the policy screen.
 -- `shimmer` hands the disc to the shimmer driver (card wheel-prize-shimmer): a real prize on a wheel that can be spun.
-local function prizeChip(parent: Instance, item: any?, rarity: string, percent: string?, S: any, onClick: (() -> ())?, shimmer: boolean?): TextButton
+local function prizeChip(
+	parent: Instance,
+	item: any?,
+	rarity: string,
+	percent: string?,
+	S: any,
+	onClick: (() -> ())?,
+	shimmer: boolean?,
+	shimmerIndex: number?,
+	shimmerTiles: number?
+): TextButton
 	local button = UI.make("TextButton", {
 		Name = "Chip" .. rarity,
 		Size = UDim2.fromOffset(S.chipW, S.disc + 4 + (if percent then S.pct else 0)),
@@ -260,7 +270,7 @@ local function prizeChip(parent: Instance, item: any?, rarity: string, percent: 
 	local disc = itemDisc(button, item, rarity, S.disc, 3)
 	disc.Position = UDim2.fromOffset((S.chipW - S.disc) / 2, 0)
 	if shimmer and item then
-		PrizeShimmer.add(disc, rarity)
+		PrizeShimmer.add(disc, rarity, shimmerIndex, shimmerTiles) -- the tile's place and the tile count spread the phases (PrizeShimmer.phaseOf)
 	end
 	pips(button, rarity, UDim2.new(0.5, 0, 0, S.disc - 1))
 	if percent then
@@ -481,6 +491,13 @@ local function spinWheel(
 	local chipSize = round(size * WheelLayout.Ring.chipSize) -- one size; neighbours on an 18 degree wedge do not touch (wheellayout.spec)
 	local chips = {}
 	local byRarity = {}
+	local shimmerTiles = 0 -- the wedges that get a chip: the shimmer spreads its phases over them
+	for _, w in wedges do
+		if w.to - w.from >= cfg.ChipMinDegrees then
+			shimmerTiles += 1
+		end
+	end
+	local shimmerIndex = 0
 	for _, rarity in RARITIES do
 		local items = table.clone(Catalog.pool(nil)[rarity] or {})
 		table.sort(items, function(a, b)
@@ -506,7 +523,8 @@ local function spinWheel(
 			disc.AnchorPoint = Vector2.new(0.5, 0.5)
 			raise(disc, 4)
 			if shimmer and item then
-				PrizeShimmer.add(disc, w.rarity) -- after raise: the stars take the disc's ZIndex
+				shimmerIndex += 1
+				PrizeShimmer.add(disc, w.rarity, shimmerIndex, shimmerTiles) -- after raise: the stars take the disc's ZIndex
 			end
 			table.insert(chips, { arc = w, disc = disc })
 		end
@@ -1158,10 +1176,27 @@ local function runSpin(host: any, result: any)
 	list(strip, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center })
 	local stripS = { chipW = S.stripW, disc = S.stripDisc, pct = S.pct }
 	local pool = Catalog.pool(nil)
+	local stripTiles, stripIndex = 0, 0
+	for _, name in RARITIES do
+		if (wheelDef.odds[name] or 0) > 0 then
+			stripTiles += 1
+		end
+	end
 	for i, name in RARITIES do
 		if (wheelDef.odds[name] or 0) > 0 then
 			local count = pool[name] and #pool[name] or 0
-			local chip = prizeChip(strip, if count > 0 then featured[name] else nil, name, tostring(wheelDef.odds[name]) .. "%", stripS, nil, true)
+			stripIndex += 1
+			local chip = prizeChip(
+				strip,
+				if count > 0 then featured[name] else nil,
+				name,
+				tostring(wheelDef.odds[name]) .. "%",
+				stripS,
+				nil,
+				true,
+				stripIndex,
+				stripTiles
+			)
 			chip.LayoutOrder = i
 			chip.Active = false
 		end

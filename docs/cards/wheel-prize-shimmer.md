@@ -101,6 +101,10 @@ Rarer is stronger in three ways at once (peak, number of events, shorter period)
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
 
+Decision on the 604x744 window (card 59b1f8, 2026-11-23): 604x744 is the unscaled Studio window, not a device. The three device shapes (750x381, 401x778, 1032x1375) decide the layout. The verifier records one Common strip at 604x744 as a spot check only. A fault found there only is a Minor.
+
+Per-tile phase (card 59b1f8): the wheel menu passes each tile's place and the tile count to `PrizeShimmer.add`, so the face chips and the strip spread their phases (`prizeshimmer.spec`, source check).
+
 ## Files this ticket will touch
 - New: `src/shared/PrizeShimmer.luau`, `src/client/PrizeShimmerDriver.luau`, `tests/specs/prizeshimmer.spec.luau` (check names with `git ls-files` before writing).
 - Edit: `src/client/WheelMenu.luau` (register discs from `itemDisc` callers: `prizeChip` and the `FaceChip` loop; pause and resume around `runSpin`; remove handles when the panel closes), `src/shared/Config.luau` (new `Config.PrizeShimmer` table only; shared file, claim it, 64 KB so edit by range).

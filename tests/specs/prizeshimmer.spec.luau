@@ -351,4 +351,27 @@ return function(t)
 		t.check("the star carries IntendedOverlap before it is parented", block:find('tall:SetAttribute("IntendedOverlap"', 1, true) ~= nil)
 		t.check("the Cross is a child of the tagged star", block:find("wide.Parent = tall", 1, true) ~= nil)
 	end)
+	-- Every tile has its own phase (card 59b1f8): the wheel menu hands the driver each tile's place and the tile count. Without them the driver
+	-- counts tiles of the same rarity, so the face chips (one per wedge) would peak together.
+	t.test("the wheel menu gives every shimmer tile its index and the tile count", function()
+		local source = require("@lune/fs").readFile("src/client/WheelMenu.luau")
+		local calls = 0
+		for call in source:gmatch("PrizeShimmer%.add%(([^%)]*)%)") do
+			calls += 1
+			t.check("a call passes the index and the count: " .. call, call:find("Index", 1, true) ~= nil and call:find("Tiles", 1, true) ~= nil)
+		end
+		t.equal("the chip, the face chip and nothing else add a tile", calls, 2)
+		t.check("the strip counts its own tiles", source:find("stripIndex,", 1, true) ~= nil and source:find("stripTiles", 1, true) ~= nil)
+		-- the phases over 20 tiles (a 5 degree wedge each) are all different, so no two neighbours peak together
+		local seen, distinct = {}, 0
+		for n = 1, 20 do
+			local p = PrizeShimmer.phaseOf(n, 20)
+			local key = math.floor(p * 1e6)
+			if not seen[key] then
+				seen[key] = true
+				distinct += 1
+			end
+		end
+		t.equal("twenty tiles, twenty phases", distinct, 20)
+	end)
 end
