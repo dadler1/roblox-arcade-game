@@ -1,4 +1,5 @@
 {
+  "outputStyle": "STE",
   "hooks": {
     "SessionStart": [
       {

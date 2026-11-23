@@ -20,7 +20,7 @@ The PO starts one verifier session per batch of waves, after the builders have c
 
 **Owner id and claims.** `verifier-<wave>`; claim `docs/product/ledger.json` and `docs/reviews/<wave>-verify*`; commit them with `commit-lock.py run`.
 
-**Report (at most 15 lines).** Commit hash first; then a table of requirement id, result (verified, failed, blocked), evidence path; then the failures and what stayed unverified and why. Long detail goes in `docs/reviews/<wave>-verify.md`.
+**Report (at most 15 lines, in ASD-STE100 style: `docs/ste-style.md`).** Commit hash first; then a table of requirement id, result (verified, failed, blocked), evidence path; then the failures and what stayed unverified and why. Long detail goes in `docs/reviews/<wave>-verify.md`.
 
 **Hand-off.** End `docs/reviews/<wave>-verify.md` with the five-line Hand-off block of `docs/product/ticket-template.md` (done, unverified, files held, what the next session needs, outstanding items with Backlog card names); the report in chat points to it. Report to the PO only.
 

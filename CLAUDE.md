@@ -105,3 +105,6 @@ A session's cost is its context length times its number of turns; a day-long ses
 - **Subagents:** each loads CLAUDE.md and its skills. Give a brief that names files, not pasted text; ask for 15 lines back with the report in a file; Sonnet unless the pack says Risk high; one review per diff.
 - Scripts with quotes go through the Write tool, not a bash heredoc.
 
+## Writing for Daniel (ASD-STE100)
+
+Daniel asked on 2026-11-23 for all text he reads in Simplified Technical English (ASD-STE100). This covers chat updates, the final report of every session (the PO relays it), Trello text, and the prose of reports, progress notes and card packs. The rules are in `docs/ste-style.md`. Short version: one idea in a sentence (at most 20 words in a step, 25 in other sentences); active voice; simple tenses only; "can", "must", "will" (no "should" or "may"); no contractions, no "e.g.", no semicolons; the same word for the same thing; keep code, commands, paths and identifiers exact; put the result first. Before you commit a report, run `python scripts/ste-lint.py <report.md>` and fix each flag. No official dictionary is available, so do not claim certification.
