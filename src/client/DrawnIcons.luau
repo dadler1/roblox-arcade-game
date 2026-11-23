@@ -60,6 +60,9 @@ DrawnIcons.Kinds = {
 	"exit",
 	"car",
 	"stick",
+	"gift",
+	"flame",
+	"spinner",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -350,6 +353,28 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 				local arm = head[i]
 				bar("Arrow" .. name .. (i - 2), head[1] + arm[1], head[2] + arm[2], 4, 1.9, arm[3])
 			end
+		end
+	elseif kind == "gift" then
+		-- a wrapped box: a lid over a body, a ribbon down the middle and a bow of two loops (the ribbon and bow take `style.accent`)
+		local accent = style and style.accent or color
+		bar("Body", 10, 13.6, 14, 8.6, 0, true)
+		bar("Lid", 10, 9, 17, 4.4, 0, true)
+		bar("Ribbon", 10, 12.4, 3, 13, 0, false, accent)
+		bar("BowL", 7.4, 4.6, 5.4, 2.8, -30, true, accent)
+		bar("BowR", 12.6, 4.6, 5.4, 2.8, 30, true, accent)
+	elseif kind == "flame" then
+		-- a flame: a round belly under a pointed tip, with a smaller core in `style.accent`
+		local accent = style and style.accent or color
+		bar("Belly", 10, 12.4, 12.8, 12.8, 0, true)
+		bar("Tip", 10, 6.4, 8.4, 8.4, 45, false)
+		bar("Core", 10, 14.2, 6.4, 6.4, 0, true, accent)
+		bar("CoreTip", 10, 11, 3.8, 3.8, 45, false, accent)
+	elseif kind == "spinner" then
+		-- eight dots round a circle, each a little smaller than the one before it (a loading mark; it does not turn by itself)
+		for i = 0, 7 do
+			local angle = math.rad(i * 45 - 90)
+			local d = 4 - i * 0.25
+			bar("Dot" .. i, 10 + math.cos(angle) * 7, 10 + math.sin(angle) * 7, d, d, 0, true)
 		end
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)

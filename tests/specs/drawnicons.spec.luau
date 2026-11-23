@@ -50,6 +50,19 @@ return function(t)
 		t.check("Icons." .. name .. " is the drawn " .. kind, entry == kind)
 		t.check("the drawn kind " .. kind .. " of Icons." .. name .. " exists", seen[kind] == true)
 	end
+	-- Card d656dd: the gift, flame, lock and spinner are drawn kinds in Icons.luau (each its own kind, no glyph fallback), and the gift and
+	-- lock shown in Gift and Quests are drawn beside their words, not typed into the string.
+	for name, kind in { gift = "gift", flame = "flame", lock = "lock", spinner = "spinner" } do
+		local entry = icons:match("\n\t" .. name .. ' = { drawn = "(%w+)"')
+		t.check("Icons." .. name .. " is the drawn " .. kind, entry == kind)
+		t.check("the drawn kind " .. kind .. " of Icons." .. name .. " exists", seen[kind] == true)
+		local line = icons:match("\n\t" .. name .. " = ([^\n]*)") or ""
+		t.check("Icons." .. name .. " keeps no glyph fallback", line:find("glyph", 1, true) == nil)
+	end
+	local gift = fs.readFile("src/client/Gift.luau")
+	t.check("Gift draws the gift beside its captions", select(2, gift:gsub('UI%.icon%("gift", 20%)', "")) >= 1)
+	t.check("Quests draws the padlock beside the locked note", fs.readFile("src/client/Quests.luau"):find('UI.icon("lock", 64)', 1, true) ~= nil)
+	t.check("a locked door's badge draws the padlock", fs.readFile("src/client/Door.luau"):find('DrawnIcons.draw(badge, "lock"', 1, true) ~= nil)
 	local menus = fs.readFile("src/client/Menus.luau")
 	t.check("More games asks for the down icon", menus:find('moreButton("More", "down", "More games"', 1, true) ~= nil)
 	t.check("Back to top asks for the up icon", menus:find('moreButton("BackToTop", "up", "Back to top"', 1, true) ~= nil)

@@ -9,7 +9,6 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local DrawnIcons = require(script.Parent.DrawnIcons)
-local Icons = require(script.Parent.Icons)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -100,7 +99,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 	-- time a door needs one, so a door without a badge costs nothing.
 	local badge: any, badgeScale: any, badgeText: any = nil, nil, nil
 	local ticks: { Frame } = {} -- Goals: the three drawn checks (see setTicks)
-	local badgeTick: any = nil -- the drawn tick of a "tick" badge (a bold check, not a text glyph)
+	local badgeTick: any = nil -- the drawn tick of a "tick" badge, or the drawn padlock of a "lock" badge (never a text glyph)
 	-- The art box, the sticker, the word box height and the word size for this door's kind at a device's sizes.
 	local function dims(d: any): (number, number, number, number)
 		if kind == "primary" then
@@ -129,6 +128,18 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 				for _, part in badgeTick:GetDescendants() do
 					if part:IsA("GuiObject") then
 						part.ZIndex = 6 -- the HUD's ZIndexBehavior is Global: the bars must sit above the badge (5)
+					end
+				end
+			end
+			if badge:GetAttribute("Kind") == "lock" then
+				local px = math.floor(spec.badge * Config.Doors.TickShare + 0.5)
+				badgeTick = DrawnIcons.draw(badge, "lock", px, C.White, { accent = C.Ink })
+				badgeTick.AnchorPoint = Vector2.new(0.5, 0.5)
+				badgeTick.Position = UDim2.fromScale(0.5, 0.5)
+				badgeTick.ZIndex = 6
+				for _, part in badgeTick:GetDescendants() do
+					if part:IsA("GuiObject") then
+						part.ZIndex = 6
 					end
 				end
 			end
@@ -290,7 +301,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			badgeText.Text = ""
 		elseif badgeKind == "lock" then
 			badge.BackgroundColor3 = C.Ink
-			badgeText.Text = Icons.lock.glyph
+			badgeText.Text = "" -- the padlock is drawn (placeBadge)
 			badgeText.TextColor3 = C.White
 		else
 			badge.BackgroundColor3 = C.Badge

@@ -975,14 +975,36 @@ local function drawBoard(gui: SurfaceGui)
 		end
 	end
 	if not unlocked then
-		UI.label({
+		-- the lock is drawn beside the words (card d656dd): a padlock in the text colour, never an emoji in the string
+		local lockRow = UI.make("Frame", {
+			Name = "LockedNote",
 			Position = UDim2.fromOffset(40, 220),
 			Size = UDim2.fromOffset(720, 150),
-			Text = if view then "🔒 Play 1 game to unlock" else "Loading goals…",
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = back,
+		})
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 16),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = lockRow,
+		})
+		if view then
+			local lockIcon = UI.icon("lock", 64)
+			lockIcon.LayoutOrder = 1
+			lockIcon.Parent = lockRow
+		end
+		UI.label({
+			LayoutOrder = 2,
+			Size = if view then UDim2.fromOffset(620, 150) else UDim2.fromScale(1, 1),
+			Text = if view then "Play 1 game to unlock" else "Loading goals…",
 			TextColor3 = UI.Colors.Text,
 			MaxTextSize = 56,
 			ZIndex = 3,
-			Parent = back,
+			Parent = lockRow,
 		})
 	else
 		UI.label({
@@ -1078,7 +1100,7 @@ renderPanel = function()
 		UI.label({
 			Size = UDim2.new(1, 0, 0, 40),
 			Position = UDim2.fromOffset(0, 40),
-			Text = if errored then "Couldn't load goals." else "⏳ Loading goals…",
+			Text = if errored then "Couldn't load goals." else "Loading goals…",
 			MaxTextSize = 26,
 			Parent = body,
 		})

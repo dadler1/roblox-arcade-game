@@ -379,7 +379,11 @@ function UI.icon(name: string, size: number?): GuiObject
 	local px = size or 24
 	local entry = Icons[name] or Icons.help
 	if entry.drawn then
-		local drawn = DrawnIcons.draw(nil, entry.drawn, px, UI.Colors[entry.color or "Text"], entry.style)
+		local style = entry.style
+		if entry.accent then
+			style = { accent = UI.Colors[entry.accent] } -- the kind's second colour, named by a token
+		end
+		local drawn = DrawnIcons.draw(nil, entry.drawn, px, UI.Colors[entry.color or "Text"], style)
 		drawn.Name = "Icon"
 		return drawn
 	end
@@ -585,15 +589,36 @@ function UI.setButtonState(button: TextButton, state: string)
 		button:SetAttribute("Label", original)
 	end
 	local role = ROLES[button:GetAttribute("Role") or "secondary"]
+	-- Loading shows the drawn spinner at the button's centre in place of the words (card d656dd; it was a text glyph and dots). The
+	-- spinner is a child of the padded box, so its position undoes the padding (WindowLayout.shine does the same for the gloss).
+	local spinner = button:FindFirstChild("Spinner")
 	if state == "loading" then
-		button.Text = Icons.spinner.glyph .. " …"
+		button.Text = ""
+		if not spinner then
+			local pad = button:FindFirstChildOfClass("UIPadding")
+			local left = if pad then pad.PaddingLeft.Offset else 0
+			local right = if pad then pad.PaddingRight.Offset else 0
+			local top = if pad then pad.PaddingTop.Offset else 0
+			local bottom = if pad then pad.PaddingBottom.Offset else 0
+			local px = math.clamp(math.floor(button.AbsoluteSize.Y * 0.5 + 0.5), 20, 32)
+			spinner = UI.icon("spinner", px)
+			spinner.Name = "Spinner"
+			spinner.AnchorPoint = Vector2.new(0.5, 0.5)
+			spinner.Position = UDim2.new(0.5, (right - left) / 2, 0.5, (bottom - top) / 2)
+			UI.tintIcon(spinner, role.text)
+			spinner.Parent = button
+		end
+		spinner.Visible = true
 	else
 		button.Text = original
+		if spinner then
+			spinner.Visible = false
+		end
 	end
 	local off = state ~= "default"
 	local icon = button:FindFirstChild("Icon")
 	if icon then
-		UI.fadeIcon(icon, if off then 0.5 else 0)
+		UI.fadeIcon(icon, if state == "loading" then 1 elseif off then 0.5 else 0)
 	end
 	button.Active = not off
 	button.TextColor3 = role.text

@@ -286,7 +286,8 @@ return function(t)
 	)
 
 	-- No emoji or text glyph as an icon anywhere in the client's code, nor in the snack list (A11). Comments are left out.
-	local GLYPHS = { "🎟", "⭐", "🏆", "▶", "←", "→", "✓", "🍟", "🌽", "🍕", "🥨", "🥤", "🥯", "🍧", "🔄" }
+	local GLYPHS =
+		{ "🎟", "⭐", "🏆", "▶", "←", "→", "✓", "🍟", "🌽", "🍕", "🥨", "🥤", "🥯", "🍧", "🔄", "🎁", "🔥", "🔒", "⏳" }
 	local files = { "src/shared/Snacks.luau" }
 	local function walk(dir: string)
 		for _, name in fs.readDir(dir) do

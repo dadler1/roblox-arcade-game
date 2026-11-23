@@ -367,6 +367,46 @@ local function stampedStatus(body: Frame, y: number, size: UDim2)
 	})
 end
 
+-- A caption that ends in the gift and its reward ("3 more to [gift] +50"): the gift is drawn beside the words, never an emoji in the
+-- string (card d656dd). props: words (before the gift), reward, position, size, color, left (align left; default centred), name.
+local function giftCaption(parent: Instance, props: { [string]: any })
+	local row = UI.make("Frame", {
+		Name = props.name or "Caption",
+		Position = props.position,
+		Size = props.size,
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	UI.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = if props.left then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = row,
+	})
+	local function words(order: number, text: string)
+		UI.label({
+			Name = "Words" .. order,
+			LayoutOrder = order,
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = text,
+			Font = UI.BodyFont,
+			TextColor3 = props.color or UI.Colors.Muted,
+			TextScaled = false,
+			TextSize = 16,
+			Parent = row,
+		})
+	end
+	words(1, props.words)
+	local gift = UI.icon("gift", 20)
+	gift.LayoutOrder = 2
+	gift.Parent = row
+	words(3, ("+%d"):format(props.reward))
+	return row
+end
+
 local function caption(body: Frame, text: string, y: number, height: number, color: Color3?)
 	UI.label({
 		Name = "Caption",
@@ -418,7 +458,7 @@ local function renderLoading(body: Frame, narrow: boolean, compact: boolean, foo
 	end
 	local y = stripH + 12
 	if os.clock() - loadToken <= G.LoadTimeoutSeconds then
-		statusLabel(body, "⏳ Loading your gift…", UI.Colors.Muted, y, UDim2.new(1, 0, 0, footerH))
+		statusLabel(body, "Loading your gift…", UI.Colors.Muted, y, UDim2.new(1, 0, 0, footerH))
 	elseif narrow then
 		tryAgain(body, UDim2.new(0.5, 0, 0, y), Vector2.new(0.5, 0))
 		caption(body, "Couldn't load your gift", y + 52, 20, UI.Colors.Text)
@@ -491,14 +531,31 @@ renderPanel = function()
 		elseif view.next == view.steps then
 			text = "Today: the big stamp!"
 		elseif view.filled == 0 then
-			text = ("New card! %d more to 🎁 +%d"):format(view.steps - view.filled, lastReward)
+			giftCaption(body, {
+				words = ("New card! %d more to"):format(view.steps - view.filled),
+				reward = lastReward,
+				position = UDim2.fromOffset(0, captionY),
+				size = UDim2.new(1, 0, 0, captionH),
+			})
 		else
-			text = ("%d more to 🎁 +%d"):format(view.steps - view.filled, lastReward)
+			giftCaption(body, {
+				words = ("%d more to"):format(view.steps - view.filled),
+				reward = lastReward,
+				position = UDim2.fromOffset(0, captionY),
+				size = UDim2.new(1, 0, 0, captionH),
+			})
 		end
-		caption(body, text, captionY, captionH, if errorNote then UI.Colors.Text else nil)
+		if text then
+			caption(body, text, captionY, captionH, if errorNote then UI.Colors.Text else nil)
+		end
 	elseif state == "stamped" then
 		stampedStatus(body, y, UDim2.new(1, 0, 0, footerH))
-		caption(body, ("Next stamp tomorrow. %d more to 🎁 +%d"):format(view.steps - view.filled, lastReward), captionY, captionH)
+		giftCaption(body, {
+			words = ("Next stamp tomorrow. %d more to"):format(view.steps - view.filled),
+			reward = lastReward,
+			position = UDim2.fromOffset(0, captionY),
+			size = UDim2.new(1, 0, 0, captionH),
+		})
 	elseif state == "full" then
 		statusLabel(body, "Full card!", UI.Colors.Accent, y, UDim2.new(1, 0, 0, footerH))
 		caption(body, "New card tomorrow.", captionY, captionH)
@@ -624,17 +681,27 @@ showClaimed = function(step: number, reward: number)
 			MaxTextSize = if lastStamp then 26 else 20,
 			Parent = frame,
 		})
-		UI.label({
-			Position = UDim2.new(0, 0, 1, -22),
-			Size = UDim2.new(1, -120, 0, 20),
-			Text = if lastStamp then "New card tomorrow" else ("%d more to 🎁 +%d"):format(steps - step, G.Rewards[steps]),
-			Font = UI.BodyFont,
-			TextColor3 = UI.Colors.Muted,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			MinTextSize = 16,
-			MaxTextSize = 16,
-			Parent = frame,
-		})
+		if lastStamp then
+			UI.label({
+				Position = UDim2.new(0, 0, 1, -22),
+				Size = UDim2.new(1, -120, 0, 20),
+				Text = "New card tomorrow",
+				Font = UI.BodyFont,
+				TextColor3 = UI.Colors.Muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				MinTextSize = 16,
+				MaxTextSize = 16,
+				Parent = frame,
+			})
+		else
+			giftCaption(frame, {
+				words = ("%d more to"):format(steps - step),
+				reward = G.Rewards[steps],
+				position = UDim2.new(0, 0, 1, -22),
+				size = UDim2.new(1, -120, 0, 20),
+				left = true,
+			})
+		end
 		local gain = gainLabel(
 			frame,
 			{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(110, if lastStamp then 56 else 44) },

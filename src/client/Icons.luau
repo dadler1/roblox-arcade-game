@@ -17,7 +17,7 @@ return {
 	plateYou = { drawn = "diamond", color = "Cyan" },
 	plateThem = { drawn = "disc", color = "Pink" },
 	ticket = { drawn = "ticket", color = "Accent" }, -- drawn in code (DrawnIcons), tinted by UI.icon: no emoji, no text glyph
-	gift = { glyph = "🎁", id = nil },
+	gift = { drawn = "gift", color = "Pink", accent = "Accent" }, -- drawn in code (card d656dd): a wrapped box with a gold ribbon
 	check = { drawn = "tick", color = "Good" },
 	stamp = { drawn = "tick", color = "Good" }, -- the daily gift's ink mark
 	heart = { glyph = "❤", id = nil },
@@ -33,13 +33,13 @@ return {
 	sound = { glyph = "🔊", id = nil },
 	help = { glyph = "❓", id = nil },
 	flag = { glyph = "🏁", id = nil },
-	flame = { glyph = "🔥", id = nil },
+	flame = { drawn = "flame", color = "Orange", accent = "Accent" }, -- drawn in code (card d656dd)
 	crown = { glyph = "♛", id = nil },
 	mog = { glyph = "✨", id = nil },
 	aura = { glyph = "💫", id = nil }, -- the pick pedestals (docs/mog-cutscene.md section 2): a halo,
 	zap = { glyph = "⚡", id = nil }, -- a lightning zap,
 	spring = { glyph = "🌀", id = nil }, -- and a spring squiggle
-	spinner = { glyph = "⏳", id = nil },
+	spinner = { drawn = "spinner", color = "Text" }, -- the loading mark of a button (UI.setButtonState)
 	customize = { glyph = "👤", id = nil }, -- the HUD dock
 	emote = { glyph = "💃", id = nil },
 	-- Perk kinds (Config.Perks.Kinds[kind].icon). Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
@@ -65,11 +65,11 @@ return {
 	-- Decals (2026-11-02). `id` is the Decal's underlying Image id (a Decal id itself does not load in an
 	-- ImageLabel) and `white` is a white silhouette of each for the disabled and pressed tint. The glyphs are the
 	-- fallback.
-	lock = { glyph = "🔒", id = nil, white = nil }, -- a badge on a locked door (art: a white lock, ICON1)
+	lock = { drawn = "lock", color = "Text", accent = "Ink" }, -- a badge on a locked door, and the locked Goals card (card d656dd)
 	door_spin = { glyph = "🎡", id = "rbxassetid://87406242103197", white = "rbxassetid://83220759133373" },
 	door_style = { glyph = "👕", id = "rbxassetid://104028042211673", white = "rbxassetid://110541604724060" },
 	door_emotes = { glyph = "💃", id = "rbxassetid://77807563940253", white = "rbxassetid://107109266729738" },
-	door_gift = { glyph = "🎁", id = "rbxassetid://92412737016541", white = "rbxassetid://133500927046048" },
+	door_gift = { id = "rbxassetid://92412737016541", white = "rbxassetid://133500927046048" },
 	door_goals = { glyph = "📋", id = "rbxassetid://78795723699252", white = "rbxassetid://87849704394431" },
 	door_mog = { glyph = "👑", id = "rbxassetid://76246324258112", white = "rbxassetid://87982418470114" },
 	door_help = { glyph = "❓", id = "rbxassetid://116726520299186", white = "rbxassetid://133702671030523" },
