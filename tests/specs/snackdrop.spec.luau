@@ -91,6 +91,94 @@ return function(t)
 	local early = serverScore(samples, 10)
 	t.check("leaving at 10s counts only the first 10s", early.caught < client.caught)
 
+	-- Forged samples (card 0562b6): the server keeps only samples it can trust. Every stored
+	-- point must be a finite spot on the floor, and every stored time must rise and not be in
+	-- the future. A session is built by hand so the test can read what was kept.
+	local function session(playedSeconds)
+		local g = Game.new({ send = function() end, finish = function() end })
+		g.seed = seed
+		g.schedule = Sim.schedule(seed)
+		g.startAt = t.clock.now - playedSeconds
+		return g
+	end
+	-- The 1.0 below is TIME_SLACK in the server file.
+	local function onFloor(g)
+		local ok = #g.times == #g.points
+		for i, p in g.points do
+			local x, z = p.X, p.Y
+			if not (x == x and z == z and math.abs(x) <= C.HalfWidth and math.abs(z) <= C.HalfDepth) then
+				ok = false
+			end
+			if i > 1 and not (g.times[i] > g.times[i - 1] and g.times[i] <= g:roundTime() + 1.0) then
+				ok = false
+			end
+		end
+		return ok
+	end
+	local nan, inf = 0 / 0, math.huge
+
+	local g = session(20)
+	g:addSamples({ { 1, nan, 0 }, { 2, 0, nan }, { 3, nan, nan } })
+	t.equal("NaN positions are dropped", #g.times, 1)
+
+	g = session(20)
+	g:addSamples({ { nan, 1, 1 }, { inf, 1, 1 }, { -inf, 1, 1 }, { 1e300, 1, 1 } })
+	t.equal("NaN, infinite and huge times are dropped", #g.times, 1)
+
+	g = session(20)
+	g:addSamples({ { 1, inf, -inf }, { 2, 1e300, -1e300 }, { 3, -inf, inf } })
+	t.check("infinite and huge positions are kept on the floor", #g.times > 1 and onFloor(g))
+
+	g = session(20)
+	g:addSamples({ "x", 7, true, {}, { 1 }, { 1, 2 }, { "1", 2, 3 }, { 1, "2", 3 }, { 1, 2, "3" }, { 1, nil, 3 }, { x = 1, y = 2, z = 3 } })
+	t.equal("samples that are not three numbers are dropped", #g.times, 1)
+
+	for _, bad in { "text", 5, true, nan } do
+		g = session(20)
+		g:addSamples(bad)
+		t.equal("a samples value of type " .. type(bad) .. " (" .. tostring(bad) .. ") is ignored", #g.times, 1)
+	end
+	g = session(20)
+	g:addSamples(nil)
+	t.equal("a nil samples value is ignored", #g.times, 1)
+
+	g = session(20)
+	g:addSamples({ { 5, 0, 0 }, { 4, 1, 1 }, { 5, 2, 2 }, { 3, 3, 3 }, { 6, 0, 0 } })
+	t.deepEqual("out-of-order and repeated times are dropped", g.times, { 0, 5, 6 })
+
+	g = session(10)
+	g:addSamples({ { 5, 0, 0 }, { 11.5, 1, 1 }, { 30, 2, 2 }, { 54, 3, 3 } })
+	t.deepEqual("a time ahead of the server clock is dropped", g.times, { 0, 5 })
+
+	g = session(100)
+	g:addSamples({ { C.RoundSeconds + 5, 0, 0 }, { 400, 0, 0 } })
+	t.equal("a time past the end of the round is dropped", #g.times, 1)
+
+	g = session(20)
+	g:addSamples({ { 1, 100, 100 }, { 2, -100, -100 } })
+	t.check("off-floor positions are clamped to the floor", #g.times == 3 and onFloor(g))
+	t.check("and the run speed still limits the move", (g.points[2] - g.points[1]).Magnitude <= C.PlayerSpeed * 1.1 * 1 + 0.31)
+
+	-- More samples than the cap: the extra ones are ignored, the cap is exact.
+	local flood = {}
+	for i = 1, 5000 do
+		flood[i] = { i * 0.01, 0, 0 }
+	end
+	g = session(55)
+	g:addSamples(flood)
+	t.equal("a flood stops at the sample cap", #g.times, 2000)
+	g:addSamples({ { 54, 1, 1 } })
+	t.equal("and later batches add nothing", #g.times, 2000)
+
+	-- A forger cannot beat the honest score by any of these tricks.
+	local forged = { { 1, nan, nan }, { 2, inf, inf }, { 1e300, 0, 0 } }
+	for _, s in schedule.snacks do
+		table.insert(forged, { Sim.landTime(s.t, s.speed) - 0.01, s.x * 1e6, s.z * 1e6 })
+	end
+	local forgedResult = serverScore(forged, C.RoundSeconds + 1)
+	t.check("forged samples never score more than the honest run", forgedResult.score <= server.score)
+	t.check("forged samples give a finite score", forgedResult.score == forgedResult.score and forgedResult.score < inf)
+
 	-- A missed snack rests on the floor for the grace period and can still be picked up
 	local function groundPickup(arriveAfterLanding)
 		local snack = { t = 0, x = 10, z = 0, speed = 10, golden = false, kind = 1 }
