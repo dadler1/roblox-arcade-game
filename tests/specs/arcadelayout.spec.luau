@@ -38,6 +38,15 @@ return function(t)
 	t.equal("the key is 42 (R-0041, UI-40: near 44)", H.LeaveKey, 42)
 	t.equal("the hit area stays 45 and holds the key", H.KeyHit, 45)
 	t.equal("the chip slot keeps its 33 px height", H.ChipH, 33)
+	-- The phone-upright band numbers are pinned to the mockup's literals, never to Config itself (review ui-arcade-followups: SegW 21,
+	-- PlateH 45, PurposeMin 0.10, CellW 90 and WordGap 0 all passed while the spec compared Config to Config). Retuning one means editing here too.
+	t.equal("a power segment is 24 px wide", H.Band.SegW, 24)
+	t.equal("a power segment is 30 px tall", H.Band.SegH, 30)
+	t.equal("a marquee title plate is 54 px tall", H.Band.PlateH, 54)
+	t.equal("a how-to cell is 117 px wide", H.Band.CellW, 117)
+	t.equal("the gap between a stat's word and its number is 6 px", H.WordGap, 6)
+	t.equal("a letter of a word takes 18 px", H.WordW, 18)
+	t.equal("the purpose share floor is 0.40", H.Band.PurposeMin, 0.40)
 
 	t.equal("eight arcade games are laid out", #Layout.games(), 8)
 	for _, dev in DEVICES do
@@ -674,7 +683,7 @@ return function(t)
 			local tag = ("%s on %s: "):format(game, dev.name)
 			t.check(tag .. "the bands carry content (share " .. string.format("%.3f", L.purpose or 0) .. ")", L.purpose ~= nil)
 			if dev.mode == "narrow" then
-				t.check(tag .. "the share of marquee plus deck is at least PurposeMin", (L.purpose or 0) >= H.Band.PurposeMin)
+				t.check(tag .. "the share of marquee plus deck is at least PurposeMin", (L.purpose or 0) >= 0.40)
 			end
 			local panels = {}
 			for _, r in L.rects do
@@ -698,7 +707,7 @@ return function(t)
 		local meter = L.by.Meter
 		t.check(
 			"the POWER meter plate holds 10 segments of 24 px, 3 px apart, and its word",
-			meter ~= nil and meter.w >= 21 + 10 * (H.Band.SegW + 3) + 6 and meter.h >= 48 + H.Band.SegH
+			meter ~= nil and meter.w >= 21 + 10 * (24 + 3) + 6 and meter.h >= 48 + 30
 		)
 	end
 
