@@ -18,6 +18,7 @@ The builder finished all seven cards. Each card has its own commit. No game code
 
 1. The block starts at `Name = "Count"` and ends at the close of the `UI.label` call. A second check finds the Size and Text lines in the block. A reformat cannot make the spec pass with an empty block.
 2. `Modal` loads under Lune with a fake `Players`, a fake `Instance.new` for the `BindableEvent`, and a fake camera. Test 1: every HUD element hides under a panel and returns after it. Test 2: the phone touch controls switch off and on. A gui that Modal did not switch off stays off. Test 3: a second panel closes the first with no HUD flash. 
+
    `Main.client.luau` cannot run under Lune. Its checks stay as source pins. They now ignore spaces and comments. The runtime assert in Main stays the real guard.
 3. The board games part of this card was already done in commit ce5463c (the `tablelayout.spec` literals). I checked that `Rim`, `Gap`, `TextGap` and `PhoneBottomBand` are literals there. Only the arcade numbers were open.
 4. Client modules load under Lune when `Sfx` finds a real `SoundService` instance and `Instance.new` skips stub parents. This is a useful pattern for other client specs.
