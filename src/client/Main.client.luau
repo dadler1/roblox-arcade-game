@@ -444,7 +444,15 @@ Net.event("MatchStart").OnClientEvent:Connect(function(start)
 	setHudVisible(false)
 	local matchId = start.matchId
 	local shell = GameShell.new(gameGui, start, function()
-		Net.event("MatchInput"):FireServer(matchId, { forfeit = true })
+		-- A game that reports its own path (Snack Drop) hands over what it has not sent yet, so it rides with the forfeit: the
+		-- server finishes the run the moment the forfeit arrives and would replay that last stretch as standing still.
+		local payload: any = { forfeit = true }
+		local controller = if current and current.matchId == matchId then current.controller else nil
+		local pending = if controller and controller.takePending then controller.takePending() else nil
+		if pending then
+			payload.samples = pending
+		end
+		Net.event("MatchInput"):FireServer(matchId, payload)
 	end)
 	local controller = GameUIs[start.gameType].mount(shell, {
 		you = start.you,

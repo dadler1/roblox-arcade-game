@@ -159,6 +159,19 @@ return function(t)
 	t.check("off-floor positions are clamped to the floor", #g.times == 3 and onFloor(g))
 	t.check("and the run speed still limits the move", (g.points[2] - g.points[1]).Magnitude <= C.PlayerSpeed * 1.1 * 1 + 0.31)
 
+	-- Many samples a hair apart cannot move the player: the slack for a sample shrinks with the gap (review of card 0562b6).
+	local tiny = {}
+	for i = 1, 1450 do
+		tiny[i] = { i * 1e-6, 18, -11 }
+	end
+	g = session(20)
+	g:addSamples(tiny)
+	t.check("1450 samples 1e-6 s apart move the player under 1 stud", (g.points[#g.points] - g.points[1]).Magnitude < 1)
+	-- ...and the same samples at the client's own gap (0.1 s) still get the full slack each.
+	g = session(20)
+	g:addSamples({ { 0.1, 18, -11 } })
+	t.near("a sample 0.1 s on may move run speed plus the full slack", (g.points[2] - g.points[1]).Magnitude, C.PlayerSpeed * 1.1 * 0.1 + 0.3, 1e-6)
+
 	-- More samples than the cap: the extra ones are ignored, the cap is exact.
 	local flood = {}
 	for i = 1, 5000 do

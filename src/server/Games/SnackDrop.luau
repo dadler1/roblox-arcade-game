@@ -13,6 +13,8 @@ local C = Config.SnackDrop
 local SPEED_SLACK = 1.1 -- allowed speed over PlayerSpeed, for frame timing
 local TIME_SLACK = 1.0 -- samples may arrive this far ahead of the server clock
 local MAX_SAMPLES = 2000
+local POS_SLACK = 0.3 -- extra studs allowed for a sample that is at least SLACK_FULL_DT after the last one
+local SLACK_FULL_DT = 0.1 -- the client samples every 0.1 s (SAMPLE_EVERY); closer samples get a share of POS_SLACK, so a burst of tiny steps cannot teleport
 
 local SnackDrop = SoloReplay.extend()
 
@@ -62,7 +64,7 @@ function SnackDrop:addSamples(samples: any)
 			if t > lastT and t <= now + TIME_SLACK and t <= C.RoundSeconds + 0.5 and x == x and z == z then
 				local last = self.points[#self.points]
 				local want = Sim.clampToFloor(Vector2.new(x, z))
-				local maxStep = C.PlayerSpeed * SPEED_SLACK * (t - lastT) + 0.3
+				local maxStep = C.PlayerSpeed * SPEED_SLACK * (t - lastT) + POS_SLACK * math.min(1, (t - lastT) / SLACK_FULL_DT)
 				local delta = want - last
 				if delta.Magnitude > maxStep then
 					want = last + delta.Unit * maxStep

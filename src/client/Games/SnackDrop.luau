@@ -829,6 +829,15 @@ return {
 				-- the intro card counts 3, 2, 1, Go over the server's IntroSeconds
 				shell:intro({ device = device })
 			end,
+			-- The samples not sent yet, for the forfeit (Main sends them with it). Nothing once the round is over.
+			takePending = function()
+				if finished or #pending == 0 then
+					return nil
+				end
+				local out = pending
+				pending = {}
+				return out
+			end,
 			destroy = function()
 				alive = false
 				conn:Disconnect()
