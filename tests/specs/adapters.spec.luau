@@ -236,6 +236,14 @@ return function(t)
 		t.check("Venue still warns with the allowlisted words", venue:find("is layout %s but this build expects layout", 1, true) ~= nil)
 		local regular = fs.readFile("src/server/RegularService.luau")
 		t.check("RegularService still warns with the allowlisted words", regular:find("aisle corners are cut off and were dropped", 1, true) ~= nil)
+		-- The CandyUfo texture warning of a first load (batch 322 finding 4) is allowed, and only that asset's, only as a Warning.
+		local line = "ContentId: rbxassetid://128534018977593 failed due to: Asset content representation is being generated"
+		local ufo = Console.classify({ { kind = "Warning", phase = "run", message = line } }, allow)
+		t.equal("the CandyUfo first-load warning is allowed", #ufo.unlisted, 0)
+		local other = Console.classify({ { kind = "Warning", phase = "run", message = line:gsub("128534018977593", "1") } }, allow)
+		t.equal("another asset's warning is not", #other.unlisted, 1)
+		local asError = Console.classify({ { kind = "Error", phase = "run", message = line } }, allow)
+		t.equal("the same text as an Error is not", #asError.unlisted, 1)
 	end)
 
 	-- rehearsal.luau -------------------------------------------------------------------------------------------------------------

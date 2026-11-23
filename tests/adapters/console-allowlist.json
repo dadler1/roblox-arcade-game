@@ -42,5 +42,11 @@
     "plain": true,
     "kinds": ["Warning"],
     "reason": "The generated body texture of the RedPanda (Pet, Rare) cosmetic (scripts/cosmetic-asset-ids.json, docs/cosmetics-waves.md) has no content representation in the Studio playtest; it appeared as a Warning around Mog battles (which load path pulls the pet in was not traced) (docs/reviews/ui-wave-1118-reverify.md, card 311). Nothing in src names the id; the pet models live in the place. Screens were fine. Daniel to confirm the texture loads in the published game or re-roll the pet."
+  },
+  {
+    "pattern": "ContentId: rbxassetid://128534018977593 failed due to: Asset content representation is being generated",
+    "plain": true,
+    "kinds": ["Warning"],
+    "reason": "The body texture of the CandyUfo (Pet) cosmetic (scripts/cosmetic-asset-ids.json) is new on the first load of a Studio playtest. Roblox still generates its content representation and prints this warning once. It failed console_server and console_client in stretch 1 of batch 322 (docs/reviews/batch-322-verify.md, finding 4). Later stretches had no warning. The text says the asset is being generated, not that it is missing, so it is no game fault. If it repeats after the first load, treat it as a real failure."
   }
 ]
