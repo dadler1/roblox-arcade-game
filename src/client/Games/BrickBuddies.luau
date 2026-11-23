@@ -56,6 +56,7 @@ local MAX_SHARDS = 12 -- the most shards one server update makes
 local FEEDBACK_GAP = 2.5 -- seconds between two "Saved!" or two "High five!" words
 local FALL_GAP = 0.5 -- a ball seen falling twice within this is one fall
 local SAVE_EDGE = 0.35 -- "caught at a paddle's edge": more than this share of the paddle's width from its middle
+local SEND_GAP = 1 / Config.GameShell.ArcadeSendHz -- seconds: the paddle goes out at most ArcadeSendHz times a second
 local BALL_PICTURE = 1.3 -- the ball is drawn this much bigger than its hit size
 
 type Predicted = {
@@ -104,6 +105,7 @@ return {
 			ZIndex = 3,
 			Parent = shell.body,
 		})
+		local alive = true -- false once the screen is destroyed: the delayed clean-ups then have nothing left to do
 		local function pxPerUnit(): (number, number)
 			return court.AbsoluteSize.X / C.Width, court.AbsoluteSize.Y / C.Height
 		end
@@ -224,7 +226,9 @@ return {
 					{ Position = UDim2.fromOffset(center.X * ux + math.cos(angle) * 24, center.Y * uy + math.sin(angle) * 24 + 9), ImageTransparency = 1 }
 				)
 				task.delay(0.35, function()
-					shard:Destroy()
+					if alive then
+						shard:Destroy()
+					end
 				end)
 			end
 			return made
@@ -242,7 +246,9 @@ return {
 			}, math.max(1, math.floor(3 * C.Width / layout.cols * ux / 45 + 0.5)))
 			star:SetAttribute("IntendedOverlap", "blast star over the bricks")
 			task.delay(0.2, function()
-				star:Destroy()
+				if alive then
+					star:Destroy()
+				end
 			end)
 			GameFx.nudge(shell.body, 0, 1)
 			Sfx.play("Explosion", 0.5)
@@ -348,7 +354,7 @@ return {
 			end
 		end
 		sizeArt()
-		court:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeArt)
+		local resizeConn = court:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeArt)
 
 		local function ballFrame(): ImageLabel
 			local frame = GameHud.sprite(court, SHEET, "ball", { Name = "Ball", AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6 })
@@ -419,7 +425,7 @@ return {
 			local target = control.value
 			paddleX[you] = math.clamp(Arcade.approach(paddleX[you], target, C.PaddleSpeed, dt), lo, hi)
 			sendAcc += dt
-			if sendAcc >= 1 / 30 and target ~= lastSent then
+			if sendAcc >= SEND_GAP and target ~= lastSent then
 				sendAcc = 0
 				lastSent = target
 				ctx.sendArcade({ x = target })
@@ -593,6 +599,8 @@ return {
 				end
 			end,
 			destroy = function()
+				alive = false
+				resizeConn:Disconnect()
 				conn:Disconnect()
 				control.destroy()
 			end,

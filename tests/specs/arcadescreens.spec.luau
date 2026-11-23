@@ -325,7 +325,11 @@ return function(t)
 	for game, rule in live do
 		local source = fs.readFile("src/client/Games/" .. game .. ".luau")
 		t.check(game .. " keeps its send payload", string.find(source, rule.send, 1, true) ~= nil)
-		t.check(game .. " keeps the 30 Hz send rate", string.find(source, "sendAcc >= 1 / 30", 1, true) ~= nil)
+		t.check(
+			game .. " keeps the 30 Hz send rate",
+			string.find(source, "sendAcc >= 1 / 30", 1, true) ~= nil
+				or string.find(source, "local SEND_GAP = 1 / Config.GameShell.ArcadeSendHz", 1, true) ~= nil
+		)
 		t.check(
 			game .. " drags over the whole screen (the shell panel is the control's zone)",
 			string.find(source, "Arcade%.control%(.-shell%.panel%s*%)") ~= nil

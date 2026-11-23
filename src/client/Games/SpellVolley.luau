@@ -98,7 +98,7 @@ return {
 			end
 		end
 		sizeArt()
-		court:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeArt)
+		local resizeConn = court:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeArt)
 
 		-- Both score tabs start at 0.
 		shell:setStat("mine", 0)
@@ -314,6 +314,7 @@ return {
 			end,
 			destroy = function()
 				alive = false
+				resizeConn:Disconnect()
 				conn:Disconnect()
 				control.destroy()
 			end,
