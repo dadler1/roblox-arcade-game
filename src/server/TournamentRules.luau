@@ -83,7 +83,12 @@ function TournamentRules.flexFor(place: string?): number
 	return Config.Tournament.Flex[place or ""] or 0
 end
 
+-- The seed is wrapped into 31 bits (os.time() is already under this until 2038) so every product below (seed * 31, * 17, and the clash
+-- stream's packing in RegularRules.clashRng) stays an exact whole number: a double holds whole numbers only up to 2^53.
+local SEED_WRAP = 2147483647
+
 function TournamentRules.new(seed: number)
+	seed = math.floor(seed) % SEED_WRAP
 	return setmetatable({
 		seed = seed,
 		rng = SeedMix.random(seed),

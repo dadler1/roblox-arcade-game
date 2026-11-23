@@ -316,6 +316,18 @@ return function(t)
 		t.equal("the same inputs give the same stream", RegularRules.clashRng(big, 3, -102):NextNumber(), RegularRules.clashRng(big, 3, -102):NextNumber())
 	end
 
+	-- The tournament's own seed is bounded too (efad3a): its products (seed * 31 + n, seed * 17 + n) stay exact whatever seed is passed.
+	do
+		local now = 1790000000 -- an os.time() value: unchanged by the bound
+		t.equal("a real os.time seed is kept as it is", TournamentRules.new(now).seed, now)
+		local huge = 2 ^ 60 + 12345
+		local bounded = TournamentRules.new(huge)
+		t.check("a huge seed is wrapped under 2^31", bounded.seed >= 0 and bounded.seed < 2147483647)
+		t.check("so seed * 31 stays exact (an integer under 2^53)", (bounded.seed * 31 + 7 * 7 + 3) % 1 == 0 and bounded.seed * 31 < 2 ^ 53)
+		t.equal("the wrap is the same as passing the wrapped number", TournamentRules.new(huge).seed, TournamentRules.new(huge % 2147483647).seed)
+		t.check("two huge seeds that differ in their doubles stay different", TournamentRules.new(huge).seed ~= TournamentRules.new(huge + 512).seed)
+	end
+
 	-- Brackets ---------------------------------------------------------------------------------------------------------------------
 	local function withClash(fn)
 		fn()
