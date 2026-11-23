@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 if [ "${1:-}" = "--summary" ]; then
 	if output=$(bash "$0" 2>&1); then
-		printf '%s\n' "$output" | grep -E '^[0-9]+ checks,' || true
+		printf '%s\n' "$output" | grep -E '^[0-9]+ checks,|^skipped:' || true
 		echo "All checks passed."
 		exit 0
 	fi

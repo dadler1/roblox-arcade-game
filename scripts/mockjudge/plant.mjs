@@ -71,7 +71,7 @@ function variantHtml(good, defects, frameName) {
 }
 
 function runAudit(page, outDir) {
-	const r = spawnSync(process.execPath, [RUN, page, "--out", outDir], { encoding: "utf8", timeout: 180000 });
+	const r = spawnSync(process.execPath, [RUN, page, "--out", outDir], { encoding: "utf8", timeout: process.argv.includes("--quick") ? 60000 : 180000 });
 	let json = null;
 	try {
 		json = JSON.parse(readFileSync(path.join(outDir, "audit.json"), "utf8"));

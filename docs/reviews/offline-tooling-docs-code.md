@@ -30,3 +30,9 @@ New specs can fail: crowdmix has negative cases (90/10 crowd, a lone value, an e
 **Outstanding items** - none.
 
 Lessons applied: crowd presentation mix and tooltip lessons (specs exist and can fail).
+
+## Decisions (card 333, 2026-11-23, builder d-batch)
+
+- Minor 1 (check.sh retry wait): fixed. The `--quick` audit in `scripts/mockjudge/plant.mjs` now times out after 60 s (it was 180 s), so a frozen Chrome costs at most about 2 minutes with the retry.
+- Minor 2 (a skip is a silent pass): fixed. `scripts/check.sh --summary` now prints the `skipped:` line.
+- Minor 3 (the `(daniel)` cue in closeout-drafts): no change. The PO confirms each draft.
