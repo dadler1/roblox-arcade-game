@@ -157,6 +157,28 @@ return function(t)
 		)
 	end
 
+	-- Card 33e268: on a phone narrower than 401 px (320, 360, 375 wide) the 401 px design is scaled down to fit, so the Leave key and the
+	-- Done pad must hold 44 px on the glass (their hit areas grow in design px), and still sit inside the design. (A board cell cannot:
+	-- eight Checkers cells at 44 px need 352 px of glass plus the table's rim, so the 320 and 360 px phones keep smaller cells.)
+	do
+		local PHONES = { { w = 320, h = 640 }, { w = 360, h = 640 }, { w = 375, h = 667 } }
+		for _, phone in PHONES do
+			local safe = { w = 401, h = 720 }
+			local scale = math.min(phone.w / safe.w, phone.h / safe.h)
+			for _, game in TableLayout.games() do
+				local L = TableLayout.compute(game, safe, scale)
+				for _, e in L.items do
+					if e.kind == "key" or e.kind == "pad" then
+						local r = L.hitOf(e)
+						local label = ("%s on a %d px phone: %s is %.1f x %.1f on the glass"):format(game, phone.w, e.name, r.w * scale, r.h * scale)
+						t.check(label, math.max(r.w, e.w) * scale >= Config.UIKit.MinTap - 1e-9 and math.max(r.h, e.h) * scale >= Config.UIKit.MinTap - 1e-9)
+						t.check(label .. " and inside the design", r.x >= -0.51 and r.y >= -6.51 and r.x + r.w <= safe.w + 0.51 and r.y + r.h <= safe.h + 0.51)
+					end
+				end
+			end
+		end
+	end
+
 	-- A wide desktop window keeps the board's size and the notches in the corners.
 	do
 		local safe = { w = 1829, h = 973 }

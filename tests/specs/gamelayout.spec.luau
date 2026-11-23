@@ -1354,4 +1354,80 @@ return function(t)
 		end
 		t.check("Mancala keeps no literal count width", mancala:find("fromScale(1.4", 1, true) == nil)
 	end
+
+	-- Cards 33e268 and f8d527: the stage is drawn for a design (401 x 720 upright) and scaled to fit, so on a phone narrower than 401 px
+	-- (320, 360, 375 wide) Leave is smaller on the glass than in design px. `scale` grows it until it is MinTap px on the glass; the bar
+	-- grows with it (a 52 px bar cannot hold a 59 px Leave) and the tournament chip's slot is placed under Leave's REAL rectangle, not under
+	-- a 44 px one. Scales: 320x640 (0.80), 360x640 (0.89), 375x667 (0.93), a tablet at 0.75, and the smallest the stage allows (0.5).
+	do
+		local SCALES = {
+			{ name = "phone 320 wide", w = 320, h = 640, safe = { w = 401, h = 720 } },
+			{ name = "phone 360 wide", w = 360, h = 640, safe = { w = 401, h = 720 } },
+			{ name = "phone 375 wide", w = 375, h = 667, safe = { w = 401, h = 720 } },
+			{ name = "phone sideways 640 wide", w = 640, h = 280, safe = { w = 750, h = 323 } },
+			{ name = "tablet upright at 0.75", w = 1032, h = 730, safe = { w = 1375, h = 974 } },
+		}
+		local function fitScale(dev)
+			return math.min(dev.w / dev.safe.w, dev.h / dev.safe.h)
+		end
+		local TAP = Config.UIKit.MinTap
+		local scaled = 0
+		for _, dev in SCALES do
+			local scale = fitScale(dev)
+			for _, game in games do
+				for _, view in { "play", "confirm" } do
+					local label = ("%s, %s, %s"):format(dev.name, game, view)
+					local plain = GameLayout.compute(dev.safe, game, view)
+					local r = GameLayout.compute(dev.safe, game, view, { scale = scale })
+					local leave = r.by.Leave
+					scaled += 1
+					t.check(
+						("%s: Leave is %d x %d on the glass at scale %.2f"):format(label, leave.w * scale, leave.h * scale, scale),
+						leave.w * scale >= TAP - 1e-9 and leave.h * scale >= TAP - 1e-9
+					)
+					t.check(label .. ": Leave keeps its right edge", near(leave.x + leave.w, plain.by.Leave.x + plain.by.Leave.w))
+					t.check(label .. ": Leave is inside the safe area", inside(leave, { x = 0, y = 0, w = dev.safe.w, h = dev.safe.h }, 0.51))
+					for _, name in
+						{ "Marquee", "Card", "Card1", "Card2", "LevelPill", "Pills", "Hint", "Done", "TournamentChipSlot", "Score", "Timer", "Stick" }
+					do
+						local other = r.by[name]
+						if other then
+							t.check(label .. ": Leave is clear of " .. name, gapBetween(leave, other) >= -1e-6)
+						end
+					end
+					if r.mode == "narrow" and r.by.Bar then
+						t.check(label .. ": the bar holds Leave", inside(leave, r.by.Bar, 0.51))
+					end
+					if r.by.TournamentChipSlot and game ~= "SnackDrop" and r.mode == "short" then
+						local chip = r.by.TournamentChipSlot
+						t.check(label .. ": the chip slot is 8 px under Leave", near(chip.y - (leave.y + leave.h), C.Gap))
+						for _, name in { "Hint", "Done" } do
+							local other = r.by[name]
+							if other then
+								t.check(label .. ": the chip slot is clear of " .. name, gapBetween(chip, other) >= -1e-6)
+							end
+						end
+					end
+				end
+			end
+		end
+		t.check("the scaled Leave was checked on every game and device", scaled >= #SCALES * 11 * 2)
+		-- at the stage's smallest scale (0.5) Leave is 88 design px; the portrait bar grows to hold it and nothing overlaps it
+		local half = GameLayout.compute({ w = 401, h = 720 }, "Checkers", "play", { scale = Config.GameShell.MinScale })
+		t.equal("at scale 0.5 Leave is 88 design px high", half.by.Leave.h, 88)
+		t.check("at scale 0.5 the bar is taller than Leave", half.by.Bar.h >= half.by.Leave.h)
+		t.check("at scale 0.5 Leave does not overlap the marquee", gapBetween(half.by.Leave, half.by.Marquee) >= 0)
+		t.check("at scale 1 the bar is the designed 52 px", GameLayout.compute({ w = 401, h = 720 }, "Checkers", "play").by.Bar.h == C.Bar.h)
+		-- f8d527: the chip slot follows Leave's height (the old slot used C.Leave.h whatever the scale)
+		local flat = GameLayout.compute({ w = 750, h = 323 }, "Checkers", "play")
+		for _, scale in { 1, 0.9, 0.75, 0.6, 0.5 } do
+			local r = GameLayout.compute({ w = 750, h = 323 }, "Checkers", "play", { scale = scale })
+			t.check(
+				("scale %.2f: the chip slot sits 8 px under the real Leave (%d high)"):format(scale, r.by.Leave.h),
+				near(r.by.TournamentChipSlot.y, r.by.Leave.y + r.by.Leave.h + C.Gap)
+			)
+			t.check(("scale %.2f: the chip slot and Leave do not overlap"):format(scale), gapBetween(r.by.TournamentChipSlot, r.by.Leave) >= C.Gap - 1e-6)
+		end
+		t.equal("at scale 1 the chip slot is where the brief put it", flat.by.TournamentChipSlot.y, 60)
+	end
 end

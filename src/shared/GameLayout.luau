@@ -592,6 +592,15 @@ local function pillWidth(opts: { [string]: any }, fallback: number, maxW: number
 	return math.min(opts.pillW or fallback, maxW)
 end
 
+-- The Leave button's size for a stage drawn at `scale` (the stage's UIScale, 1 when unknown): grown from `baseW` x C.Leave.h until both
+-- sides are Config.UIKit.MinTap px on the glass (GameLayout.tapRect's rule). The callers keep its top and right edges where the unscaled
+-- button had them (it grows down and to the left), so the margins and the rail or bar it sits in keep their room.
+local function leaveSize(baseW: number, scale: number?): (number, number)
+	local grown = GameLayout.tapRect({ x = 0, y = 0, w = baseW, h = C.Leave.h }, scale)
+	return grown.w, grown.h
+end
+GameLayout.leaveSize = leaveSize
+
 -- Phone landscape: a left rail, the play area, a right rail; margins 8; Leave at the top of the right rail.
 local function shortLayout(list: { Rect }, gameType: string, safe: Safe, opts: { [string]: any }, you: number): Rect
 	local g = GAMES[gameType]
@@ -606,7 +615,8 @@ local function shortLayout(list: { Rect }, gameType: string, safe: Safe, opts: {
 	put(list, "RightRail", "GamePanel", rx, top, S.right, railH, nil)
 	local play = put(list, "Play", "GamePanel", px, py, S.w, S.h, "bg")
 	playParts(list, play, gameType)
-	local leave = put(list, "Leave", "RightRail", safe.w - m - C.Leave.w, top, C.Leave.w, C.Leave.h, "button")
+	local leaveW, leaveH = leaveSize(C.Leave.w, opts.scale)
+	local leave = put(list, "Leave", "RightRail", safe.w - m - leaveW, top, leaveW, leaveH, "button")
 	local bottom = top + railH
 	local fam = g.family
 	if fam == "board" then
@@ -617,9 +627,9 @@ local function shortLayout(list: { Rect }, gameType: string, safe: Safe, opts: {
 		cardParts(list, c1, variant, "short", you == 1)
 		cardParts(list, c2, variant, "short", you == 2)
 		put(list, "Hint", "RightRail", rx, g.hintShort.y, S.right, g.hintShort.h, "text")
-		-- the tournament chip's slot: the right rail's free stretch just under Leave
+		-- the tournament chip's slot: the right rail's free stretch just under Leave's real rectangle (Leave grows on a scaled-down stage)
 		local chipW = math.min(C.Chip.w, S.right)
-		put(list, "TournamentChipSlot", "RightRail", safe.w - m - chipW, top + C.Leave.h + gap, chipW, C.Chip.h)
+		put(list, "TournamentChipSlot", "RightRail", safe.w - m - chipW, leave.y + leave.h + gap, chipW, C.Chip.h)
 		if g.done and opts.context ~= false then
 			put(
 				list,
@@ -684,7 +694,9 @@ local function narrowLayout(list: { Rect }, gameType: string, safe: Safe, opts: 
 	local m, gap = C.Margin.narrow, C.Gap
 	local cw = safe.w - 2 * m
 	local S = g.narrow
-	local leaveW = C.Leave.wNarrow
+	local leaveW, leaveH = leaveSize(C.Leave.wNarrow, opts.scale)
+	-- the bar is as tall as Leave needs (a stage scaled to 0.75 grows Leave to 59 px, which does not fit the 52 px bar)
+	local barH = math.max(C.Bar.h, leaveH + C.BarLeaveInset)
 	local fam = g.family
 	local hasDeck = g.deck or fam == "duel"
 	local items = {}
@@ -693,18 +705,18 @@ local function narrowLayout(list: { Rect }, gameType: string, safe: Safe, opts: 
 		table.insert(items, { h = h, build = build })
 	end
 	-- the bar: marquee (and a level pill on Brick Buddies) and Leave
-	item(C.Bar.h, function(y)
-		put(list, "Bar", "GamePanel", m, y, cw, C.Bar.h, nil)
+	item(barH, function(y)
+		put(list, "Bar", "GamePanel", m, y, cw, barH, nil)
 		local marqueeW = cw - gap - leaveW
 		if gameType == "BrickBuddies" then
 			local pw = pillWidth(opts, C.Pill.smallW, marqueeW)
 			marqueeW -= gap + pw
-			put(list, "Marquee", "Bar", m, y, marqueeW, C.Bar.h, "bg")
-			put(list, "LevelPill", "Bar", m + marqueeW + gap, y + (C.Bar.h - C.Pill.h) / 2, pw, C.Pill.h, "bg")
+			put(list, "Marquee", "Bar", m, y, marqueeW, barH, "bg")
+			put(list, "LevelPill", "Bar", m + marqueeW + gap, y + (barH - C.Pill.h) / 2, pw, C.Pill.h, "bg")
 		else
-			put(list, "Marquee", "Bar", m, y, marqueeW, C.Bar.h, "bg")
+			put(list, "Marquee", "Bar", m, y, marqueeW, barH, "bg")
 		end
-		leave = put(list, "Leave", "Bar", m + cw - leaveW, y + C.BarLeaveInset, leaveW, C.Leave.h, "button")
+		leave = put(list, "Leave", "Bar", m + cw - leaveW, y + C.BarLeaveInset, leaveW, leaveH, "button")
 	end)
 	if fam == "board" then
 		item(C.Card.turnH, function(y)
@@ -805,8 +817,9 @@ local function wideLayout(list: { Rect }, gameType: string, safe: Safe, opts: { 
 	local H = C.Header.h
 	local fam = g.family
 	put(list, "Header", "GamePanel", cx, cy, cw, H, nil)
-	local leaveW = C.Leave.w
-	local leave = put(list, "Leave", "Header", cx + cw - leaveW, cy + (H - C.Leave.h) / 2, leaveW, C.Leave.h, "button")
+	local leaveW, leaveH = leaveSize(C.Leave.w, opts.scale)
+	leaveH = math.min(leaveH, H) -- the header holds it down to a stage scale of about 0.6
+	local leave = put(list, "Leave", "Header", cx + cw - leaveW, cy + (H - leaveH) / 2, leaveW, leaveH, "button")
 	local cardW, marqueeW = C.Header.card, C.Header.marquee
 	if fam == "board" or fam == "duel" then
 		local c1 = put(list, "Card1", "Header", cx, cy, cardW, H, "bg")
@@ -882,14 +895,14 @@ local function wideLayout(list: { Rect }, gameType: string, safe: Safe, opts: { 
 end
 
 -- Snack Drop draws no frame: score, timer, Leave and the stick sit over the 3D view.
-local function worldLayout(list: { Rect }, safe: Safe, mode: string): Rect
+local function worldLayout(list: { Rect }, safe: Safe, mode: string, opts: { [string]: any }): Rect
 	local W = C.World[mode]
 	local m = C.Margin[mode]
 	put(list, "Play", nil, 0, 0, safe.w, safe.h, nil)
 	put(list, "Score", nil, W.score[1], W.score[2], W.score[3], W.score[4], "bg")
 	put(list, "Timer", nil, W.timer[1], W.timer[2], W.timer[3], W.timer[4], "bg")
-	local leaveW = if mode == "narrow" then C.Leave.wNarrow else C.Leave.w
-	local leave = put(list, "Leave", nil, safe.w - m - leaveW, m, leaveW, C.Leave.h, "button")
+	local leaveW, leaveH = leaveSize(if mode == "narrow" then C.Leave.wNarrow else C.Leave.w, opts.scale)
+	local leave = put(list, "Leave", nil, safe.w - m - leaveW, m, leaveW, leaveH, "button")
 	put(list, "Stick", nil, W.stick[1], W.stick[2], W.stick[3], W.stick[4], "image", nil, { live = true })
 	return leave
 end
@@ -936,7 +949,8 @@ end
 -- compute --------------------------------------------------------------------------------------------------------
 
 -- `opts`: you (your seat, 1 or 2; boards default 2, duels 1), players (racers, 1 to 4), context (Checkers' Done slot;
--- default shown), pictos (intro cells, 1 to 3), pillW (the pills' width), flashW (the flash word's width).
+-- default shown), pictos (intro cells, 1 to 3), pillW (the pills' width), flashW (the flash word's width), scale (the stage's UIScale,
+-- default 1: Leave grows until it is MinTap px on the glass and what sits under or beside it follows its real rectangle).
 -- Returns { mode, family, view, rects, by (name to rect), play, leave, panel }.
 function GameLayout.compute(safe: Safe, gameType: string, viewIn: string?, optsIn: { [string]: any }?)
 	local opts = optsIn or {}
@@ -953,7 +967,7 @@ function GameLayout.compute(safe: Safe, gameType: string, viewIn: string?, optsI
 	local list: { Rect } = {}
 	local leave
 	if g.family == "world" then
-		leave = worldLayout(list, safe, mode)
+		leave = worldLayout(list, safe, mode, opts)
 	else
 		if mode ~= "wide" then
 			put(list, "GamePanel", nil, 0, 0, safe.w, safe.h, "bg")
