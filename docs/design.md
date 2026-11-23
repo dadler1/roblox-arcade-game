@@ -93,7 +93,7 @@ The original doc made ticket earning slow on purpose, so that Robux packs and bo
 - **Robux pricing** (decided 2026-10-30; cards A3a–A3d):
   - one flat rate for every ticket pack, 0.5 R$ per ticket, with no "best value" badges and no decoy tiers
   - pack sizes are whole Basic spins (multiples of the Basic Wheel cost), so there's no leftover that pushes a second purchase
-  - the largest single purchase (300 tickets) is about 5.1 days of casual play with quests and the gift (7.8 days of play alone), and 100 tickets is 1.7 days (2.6 alone); no whale tier (measured in `docs/reviews/economy-funnel-2026-11-13.md`, corrected 2026-11-13: the old "10–12 days" was out of date)
+  - the largest single purchase (300 tickets) is about 4.7 days of casual play with quests and the gift (6.9 days of play alone), and 100 tickets is about 1.6 days (2.3 alone); no whale tier (at the casual rate after R-0047, 43.5 tickets a day, or 64.2 with quests and the gift; `docs/reviews/economy-funnel-2026-11-13.md` measured 5.1 / 7.8 and 1.7 / 2.6 days at the old rate of 38.5, and the old "10–12 days" was out of date)
   - nothing a player can win is sold only for Robux
 - **Rebalance and daily gift** (decided 2026-10-31, card B1; numbers in `docs/cards-2026-10-31.md#b1-numbers`):
   - new payouts that bring a new player's first Basic spin to about 14 minutes, a one-time welcome grant (`Config.StartingTickets` = 20), and a versus daily cap (`Config.Payouts.VersusDailyCap` = 60) against collusion between two accounts

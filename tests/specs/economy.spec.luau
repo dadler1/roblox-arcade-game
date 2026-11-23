@@ -192,6 +192,9 @@ return function(t)
 		local minutesToCap = versusCap / perMinute
 		print(("    Board-only play reaches the versus cap after %.0f minutes (%.2f tickets a minute)"):format(minutesToCap, perMinute))
 		t.check("a board-only player needs at least 50 minutes to reach the versus cap", minutesToCap >= 50)
+		-- Upper bound (R-0047 review Minor): a rate drop back toward the old 7/7/9 (about 78 minutes) must fail a behaviour row, not only
+		-- the four pins above. Measured: 55 minutes, so 60 leaves about 9 percent of room.
+		t.check(("a board-only player reaches the versus cap within 60 minutes (the old rates took about 78): %.1f"):format(minutesToCap), minutesToCap <= 60)
 	end
 
 	-- The shared arcade pool (R-0048 P2, decided 2026-11-13): one pool of 90 tickets a UTC day for every solo cabinet, so the

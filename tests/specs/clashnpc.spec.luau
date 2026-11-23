@@ -80,7 +80,13 @@ return function(t)
 		end)
 	end)
 
-	t.test("AC5: the NPC's stop is the same whatever the human does", function()
+	t.test("AC5 (L1 part, weak): the NPC plan has no input from a human; clash.scenario is the real evidence", function()
+		-- Honest label (P3 review Minor): `stopPlan` takes no player argument, so the loop below cannot fail by itself. The two
+		-- arity checks can: a new parameter (a human's stop or position) would break them. The real proof that the server never
+		-- lets a human stop change the NPC's stop is the L2 case "a player who never stops loses ... its first stop does not depend
+		-- on the player's" in tests/scenarios/clash.scenario.luau.
+		t.equal("stopPlan reads level, half period, rng and bias only", debug.info(RegularRules.stopPlan, "a"), 4)
+		t.equal("clashRng reads seed, round and NPC id only", debug.info(RegularRules.clashRng, "a"), 3)
 		-- A match against an NPC where the human's stop varies (early, late, none) and the NPC's plan is drawn at each round's
 		-- open from the seed, the round and its id, as the server does. Its round 1 stop never changes; nor does any later round
 		-- played at the same speed.

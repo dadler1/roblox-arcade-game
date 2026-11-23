@@ -295,28 +295,27 @@ return function(t)
 		-- a caller that passes 5 s of compensation gets 0.12: the stop is at S + 0.8 - 0.12, not before the start
 		t.check("accepted", (match:stop(A, 1, S + 0.8, 5)))
 		local result = match:resolve()
-		local expected = ClashRules.offAt(0.8 - 0.12, H1)
-		t.equal("scored at the clamped compensation", result.offs[A], expected)
+		-- Hand-worked oracle (not offAt): round 1 at 0.68 s is x = -1 + 2 * 0.68 = 0.36, so 36 points off.
+		t.equal("scored at the clamped compensation (0.68 s is 36 points off)", result.offs[A], 36)
 		local m2 = ClashRules.new(A, B)
 		open(m2)
 		m2:stop(A, 1, S + 0.8, -5)
-		t.equal("a negative compensation is 0 (no stop is moved later)", m2:resolve().offs[A], ClashRules.offAt(0.8, H1))
+		-- Hand-worked oracle: 0.8 s is x = -1 + 2 * 0.8 = 0.6, so 60 points off.
+		t.equal("a negative compensation is 0 (no stop is moved later): 0.8 s is 60 points off", m2:resolve().offs[A], 60)
 	end)
 
-	-- Documents the signature only: Luau drops trailing arguments by construction, so this cannot fail. The real guard that a client can
+	-- Luau drops trailing arguments by construction, so passing forged extras to `stop` proves nothing. This test pins the signature
+	-- instead, so it fails if a client-supplied value (a position, a score) ever becomes a parameter. The real guard that a client can
 	-- send nothing but the round is clash.scenario (the stop handler reads one number) and its source scan of onStop.
-	t.test("stop: the signature takes a round, a server time and a compensation, nothing a client sends", function()
-		local plain = ClashRules.new(A, B)
-		local noisy = ClashRules.new(A, B)
-		open(plain)
-		open(noisy)
-		-- a forged time, position and score trailing the call change nothing
-		local ok, reason = noisy:stop(A, 1, S + 0.9, 0, S + H1 / 2, 0, 0, { off = 0 })
-		local okPlain, reasonPlain = plain:stop(A, 1, S + 0.9, 0)
-		t.equal("same acceptance", ok, okPlain)
-		t.equal("same reason", reason, reasonPlain)
-		t.equal("same score", noisy:resolve().offs[A], plain:resolve().offs[A])
-		t.equal("the score is the server time's, not the forged one's", plain.history[1].offs[A], ClashRules.offAt(0.9, H1))
+	t.test("stop: the signature takes an id, a round, a server time and a compensation, nothing a client sends", function()
+		local match = ClashRules.new(A, B)
+		local params, vararg = debug.info(match.stop, "a")
+		t.equal("self, id, round, serverNow and comp: five parameters", params, 5)
+		t.equal("and no varargs", vararg, false)
+		open(match)
+		-- The score comes from the server time alone; hand-worked oracle: 0.9 s is x = -1 + 2 * 0.9 = 0.8, so 80 points off.
+		match:stop(A, 1, S + 0.9, 0)
+		t.equal("the score is the server time's: 0.9 s is 80 points off", match:resolve().offs[A], 80)
 	end)
 
 	t.test("the closes-at time: the window, or 0.4 s after the second stop", function()
@@ -675,14 +674,16 @@ return function(t)
 		return ClashRules.crossingAt(h, 1) + normal(rng, 0, sd) + (jitter > 0 and normal(rng, 0, jitter) or 0)
 	end
 
-	-- Plays `n` matches between a player of timing sd `sdA` and one of `sdB` and returns player A's win rate (draws count half).
-	local function simulate(rng, n, sdA, sdB, jitter)
+	-- Plays `n` matches between a player of timing sd `sdA` and one of `sdB` and returns player A's score in matches (draws count half).
+	-- `jitter` is the network jitter sd added to A's stops (and to B's, unless `jitterB` says otherwise).
+	local function simulate(rng, n, sdA, sdB, jitter, jitterB)
+		jitterB = jitterB or jitter
 		local score = 0
 		for _ = 1, n do
 			local match = ClashRules.new(A, B)
 			while match.phase ~= "over" do
 				local h = ClashRules.halfPeriod(match.decided + 1)
-				play(match, humanStop(rng, h, sdA, jitter), humanStop(rng, h, sdB, jitter))
+				play(match, humanStop(rng, h, sdA, jitter), humanStop(rng, h, sdB, jitterB))
 			end
 			if match.matchWinner == A then
 				score += 1
@@ -729,6 +730,21 @@ return function(t)
 		end)
 		local rate = wins / matches
 		t.check(("top skill still beats average at least 70 percent with 20 ms jitter: %.1f"):format(rate * 100), t.singleSeed or rate >= 0.70)
+	end)
+
+	-- Economy report J1: the 70 percent line is not robust to jitter on both players at 30 ms, so the mildest arrangement is not the only
+	-- one pinned. Jitter on the top player alone (top on a phone, average on a wired desktop) is the worst seating for the claim
+	-- "skill wins": measured 72.9 percent at 200,000 matches (clashnpc.spec measured 72.5). The 70 line and a 3 point window on the
+	-- measured value both hold, so a rules change that lets jitter erase skill fails here.
+	t.test("skill decides with 20 ms of phone jitter on the top player only", function()
+		local wins, matches = 0, 0
+		t.forSeeds("top only jitter sim", 100, function(_, rng)
+			wins += simulate(rng, 100, 0.026, 0.055, 0.02, 0)
+			matches += 100
+		end)
+		local rate = wins / matches * 100
+		t.check(("top skill with 20 ms jitter on it alone still beats average at least 70 percent: %.1f"):format(rate), t.singleSeed or rate >= 70)
+		t.check(("...and stays within 4 points of the economy report's 72.9: %.1f"):format(rate), t.singleSeed or math.abs(rate - 72.9) < 4)
 	end)
 
 	t.test("the average human's Perfect rate is about a fifth of rounds", function()
