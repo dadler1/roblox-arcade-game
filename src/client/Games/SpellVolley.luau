@@ -208,7 +208,7 @@ return {
 			end)
 		end
 
-		-- The intro card holds IntroHoldSeconds, the same 1.2 s as the server's first ServeDelay, and the client mounts one network trip after
+		-- The intro card holds the server's first ServeDelay (the `hold` passed to the intro, not a second number), and the client mounts one network trip after
 		-- the server started: the bagel stays hidden (no trail) until the card is gone, so the first serve is never played under it.
 		local introCard: Instance? = nil
 		local function introUp(): boolean
@@ -268,6 +268,7 @@ return {
 			device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys",
 			points = C.PointsToWin,
 			digits = false,
+			hold = C.ServeDelay, -- the card is up exactly as long as the server waits before its first serve
 		})
 
 		return {

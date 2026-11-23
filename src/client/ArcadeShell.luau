@@ -428,8 +428,8 @@ end
 
 -- The shared intro: the notched card with the game's name, up to three pictograms with their captions, bulbs that chase at 1.25 Hz,
 -- then "3, 2, 1, Go!" in a ribbon under the card; then `onDone`. opts: points (Bagel Tennis target), device ("touch" or "keys"),
--- digits (false: no countdown, the card holds for IntroHoldSeconds). Reduced motion holds the lit bulbs and shows the digits plainly.
-function ArcadeShell:intro(options: { points: number?, device: string?, digits: boolean? }?, onDone: (() -> ())?)
+-- digits (false: no countdown, the card holds for `hold` seconds, default IntroHoldSeconds). Reduced motion holds the lit bulbs and shows the digits plainly.
+function ArcadeShell:intro(options: { points: number?, device: string?, digits: boolean?, hold: number? }?, onDone: (() -> ())?)
 	local opts: any = options or {}
 	local start = self.start
 	local captions = GameCopy.pictos(start.gameType, opts.device or "touch", opts.points)
@@ -484,7 +484,7 @@ function ArcadeShell:intro(options: { points: number?, device: string?, digits: 
 		end
 	end)
 	if opts.digits == false then
-		task.delay(Config.GameShell.IntroHoldSeconds, function()
+		task.delay(opts.hold or Config.GameShell.IntroHoldSeconds, function()
 			run:finish()
 		end)
 		return layer

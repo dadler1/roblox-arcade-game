@@ -62,6 +62,22 @@ return function(t)
 	local destroyAt = string.find(source, "function ArcadeShell:destroy()", 1, true)
 	t.check("destroy cancels the intro run", destroyAt ~= nil and string.find(source, "self.introRun:cancel()", destroyAt, true) ~= nil)
 	t.check("the countdown checks the run is alive", string.find(source, "run:alive()", 1, true) ~= nil)
-	t.check("the digits-off path finishes through the run", string.find(source, "task.delay(Config.GameShell.IntroHoldSeconds, function()", 1, true) ~= nil)
+	t.check(
+		"the digits-off path finishes through the run",
+		string.find(source, "task.delay(opts.hold or Config.GameShell.IntroHoldSeconds, function()", 1, true) ~= nil
+	)
 	t.check("the chase's stop is registered with the run", string.find(source, "run:onEnd(stopChase)", 1, true) ~= nil)
+
+	-- Card d725f4: Bagel Tennis holds its card for the server's ServeDelay, passed as the intro's `hold`, so the two cannot drift apart.
+	local bagel = fs.readFile("src/client/Games/SpellVolley.luau")
+	t.check("Bagel Tennis passes ServeDelay as the intro hold", string.find(bagel, "hold = C.ServeDelay", 1, true) ~= nil)
+	t.check("Bagel Tennis's intro runs without digits (the hold is the whole card)", string.find(bagel, "digits = false", 1, true) ~= nil)
+	t.check(
+		"the server's first serve waits ServeDelay",
+		string.find(fs.readFile("src/server/Games/SpellVolley.luau"), "self.serveAt = os.clock() + C.ServeDelay", 1, true) ~= nil
+	)
+	t.check(
+		"the shell takes the hold from the game's options",
+		string.find(source, "options: { points: number?, device: string?, digits: boolean?, hold: number? }?", 1, true) ~= nil
+	)
 end
