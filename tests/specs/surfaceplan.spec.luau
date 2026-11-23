@@ -83,6 +83,20 @@ return function(t)
 	t.equal("a column is brushed metal", Plan.classify("DomeColumn_1", "Columns").variant, "BrushedMetal")
 	t.equal("the annex floor wears the Sports Court's lane wood (R-0026)", Plan.FloorVariant.WestAnnex, Plan.FloorVariant.SportsCourt)
 	t.equal("...in the same tint", Plan.FloorTint.WestAnnex, Plan.FloorTint.SportsCourt)
+	-- The room grade too (R-0026 review of W1, card 8ca707): the annex repeats the Sports Court's numbers, so a retune of one must move the other.
+	do
+		local tints = Config.ArcadeLook.RoomTints
+		local court, annex = tints.SportsCourt, tints.WestAnnex
+		t.check("the annex and the Sports Court both have a room tint", court ~= nil and annex ~= nil)
+		t.check(
+			"the annex grade is the Sports Court's (ambient, outdoor ambient, brightness)",
+			court ~= nil
+				and annex ~= nil
+				and court.Ambient == annex.Ambient
+				and court.OutdoorAmbient == annex.OutdoorAmbient
+				and court.Brightness == annex.Brightness
+		)
+	end
 	t.equal("the arena's stage deck is stage gloss", Plan.classify("DeckPiece", "Stage").variant, "StageGloss")
 	t.equal("the arena's mouth ramp is rubber", Plan.classify("MouthRamp", "Bowl").variant, "BlackRubber")
 	t.equal("a chair is not a surface", Plan.classify("SeatBase", "Checkers_1"), nil)

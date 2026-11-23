@@ -1332,6 +1332,72 @@ return function(t)
 		end
 		t.equal("AC2 two lane polygons", laneCount, 2)
 
+		-- The walks above can also pass through the arcade (DoorB and the Sky door's side are reachable from the Food Court by other aisles; R-0026
+		-- review of W1, card 8ca707). So walk again with every link that leaves the annex box cut: the two lanes alone must join the gate, DoorB and
+		-- the Sky door's side, and a layout without the two lanes must not.
+		local function annexOnlyReaches(from: { number }, targets: { { number } }, withLanes: boolean): boolean
+			local copy = table.clone(layout)
+			if not withLanes then
+				copy.aisles = {}
+				for _, a in layout.aisles do
+					if a.name ~= "AnnexSpine" and a.name ~= "AnnexDoorB" then
+						table.insert(copy.aisles, a)
+					end
+				end
+			end
+			local ns = VenueLayout.aisleNodes(copy, LINK)
+			local ps = VenueLayout.aislePolygons(copy)
+			local function inBox(p: any): boolean
+				return p[1] >= -128 and p[1] <= -40 and p[2] >= -92 and p[2] <= 8
+			end
+			local g = RegularRules.buildGraph(ns, LINK, function(i, j)
+				local a, c = ns[i], ns[j]
+				if not (inBox(a) and inBox(c)) then
+					return false
+				end
+				local steps = math.max(1, math.ceil(dist(a, c) / 2))
+				for s = 0, steps do
+					local x, z = a[1] + (c[1] - a[1]) * s / steps, a[2] + (c[2] - a[2]) * s / steps
+					local on = false
+					for _, poly in ps do
+						if VenueLayout.inPolygon(poly.corners, x, z) then
+							on = true
+							break
+						end
+					end
+					if not on then
+						return false
+					end
+				end
+				return true
+			end)
+			local function indexOf(p: any): number?
+				for i, n in ns do
+					if math.abs(n[1] - p[1]) < 0.01 and math.abs(n[2] - p[2]) < 0.01 then
+						return i
+					end
+				end
+				return nil
+			end
+			local start = indexOf(from)
+			if not start then
+				return false
+			end
+			local seen = RegularRules.reachable(g, start)
+			for _, target in targets do
+				local k = indexOf(target)
+				if not k or seen[k] == nil then
+					return false
+				end
+			end
+			return true
+		end
+		t.check("AC2 inside the annex alone the gate reaches DoorB and the Sky door's side", annexOnlyReaches({ -96, 6 }, { { -40, -58 }, { -96, -78 } }, true))
+		t.check(
+			"AC2 ...and without the two lanes it does not (so the walk checks above need the lanes)",
+			not annexOnlyReaches({ -96, 6 }, { { -40, -58 }, { -96, -78 } }, false)
+		)
+
 		-- AC3: the old lounge's west part and the Jam Rooms are sealed: every edge of them is a solid wall, and no gate or opening is on one
 		local function wallNear(x: number, z: number): any
 			for _, w in layout.walls do

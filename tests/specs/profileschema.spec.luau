@@ -212,18 +212,22 @@ return function(t)
 	-- the schema had, real-looking values); the window and pool times are old, so the loader's own seeding adds nothing to them.
 	do
 		t.equal("the schema version is unchanged by the annex", ProfileSchema.VERSION, 2)
+		-- Exact keys of the retired features (R-0026 review, card 8ca707): a substring scan would false-fail a later key such as `skyBest`.
+		local retiredKeys =
+			{ "lounge", "loungeSeen", "jam", "jamRooms", "jamBest", "dance", "danceMoves", "danceScore", "skyClimb", "skyClimbBest", "skyClimbHeight" }
 		for key in ProfileSchema.new() do
-			local lower = string.lower(key)
-			t.check(
-				("the saved key %s is not tied to the lounge, the Jam Rooms, dancing or the Sky Climb"):format(key),
-				not (
-						string.find(lower, "lounge", 1, true)
-						or string.find(lower, "jam", 1, true)
-						or string.find(lower, "danc", 1, true)
-						or string.find(lower, "sky", 1, true)
-					)
-			)
+			t.check(("the saved key %s is not a key of the retired lounge, Jam Rooms, dancing or Sky Climb"):format(key), table.find(retiredKeys, key) == nil)
 		end
+		-- The scan can fail: a schema that gained one of those keys is caught.
+		local withRetired = ProfileSchema.new()
+		withRetired.skyClimbBest = 3
+		local caught = false
+		for key in withRetired do
+			if table.find(retiredKeys, key) ~= nil then
+				caught = true
+			end
+		end
+		t.check("the scan names a retired key when a schema has one", caught)
 		local today = t.load("src/server/PayoutRules.luau").utcDay(os.time()) -- a pool is only kept for its own UTC day
 		local fixture = {
 			schemaVersion = 2,
@@ -276,8 +280,25 @@ return function(t)
 			end
 			return "{" .. table.concat(parts, ",") .. "}"
 		end
-		local loaded = ProfileSchema.reconcile(fixture)
+		-- reconcile keeps nested tables by reference, so it works on a deep copy: the fixture stays as written and the comparison below is
+		-- between two different tables (comparing a table with itself could never fail).
+		local function deepCopy(v: any): any
+			if type(v) ~= "table" then
+				return v
+			end
+			local out = {}
+			for k, x in v do
+				out[k] = deepCopy(x)
+			end
+			return out
+		end
+		local loaded = ProfileSchema.reconcile(deepCopy(fixture))
 		local saved = ProfileSchema.serialize(loaded)
+		t.check("the loaded profile holds copies, not the fixture's own tables", loaded.mastery ~= fixture.mastery and saved.mastery ~= fixture.mastery)
+		-- The comparison can fail: one changed number in the saved copy is seen.
+		local tampered = deepCopy(saved)
+		tampered.mastery.xp.Snake += 1
+		t.check("a changed nested value reads as different", canon(tampered.mastery) ~= canon(fixture.mastery))
 		t.equal("AC12 it saves back at the same schema version", saved.schemaVersion, 2)
 		for key, value in fixture do
 			if key ~= "session" then

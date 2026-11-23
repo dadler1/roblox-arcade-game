@@ -175,6 +175,12 @@ return function(t)
 		)
 		t.equal("the west annex has its own parts row", byId.westannex_parts.path, "Arcade/WestAnnex")
 		t.equal("...capped at 220", byId.westannex_parts.max, 220)
+		local WestAnnexPlan = t.load("src/shared/WestAnnexPlan.luau")
+		t.check(
+			"...whose baseline holds at least the planned props (the folder holds props as well as stations)",
+			byId.westannex_parts.baseline >= #WestAnnexPlan.Props and byId.westannex_parts.baseline <= byId.westannex_parts.max
+		)
+		t.check("...and the folder name is the plan's", byId.westannex_parts.path == "Arcade/" .. WestAnnexPlan.Folder)
 		t.equal("...and its own lights row", byId.westannex_lights.path, "Arcade/WestAnnex")
 		t.equal("...capped at 2", byId.westannex_lights.max, 2)
 		t.equal("the 28 reserved pads' lit insets have their own row", byId.padinsets_parts.path, "Arcade/PadInsets")
