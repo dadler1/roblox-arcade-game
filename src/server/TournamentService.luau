@@ -55,8 +55,9 @@ local function notice(player: Player, text: string)
 	Net.event("Notice"):FireClient(player, text)
 end
 
+-- The icon is an Icons key ("trophy"), never an emoji: the client draws it in its toast (card f55135).
 local function announce(text: string)
-	Net.event("Announce"):FireAllClients(text, nil, "🏆")
+	Net.event("Announce"):FireAllClients(text, nil, "trophy")
 end
 
 local function playerOf(entrant: any): Player?

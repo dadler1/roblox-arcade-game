@@ -34,6 +34,14 @@ function HudStepAside.visibility(state: { [string]: any }): { [string]: boolean 
 	}
 end
 
+-- Whether the ticket readout must be built again (card 38d8ab). The readout is built for a screen class (DoorLayout.readout: "hud" on a
+-- phone, "hudTablet" on a tablet). `built` is the class it was built at (nil before the first build), `wanted` the class of the screen
+-- now. It is built again when the class changed, never while a results card is up (the tickets are flying to the counter, and closing the
+-- card asks again with the same arguments, now with `resultsOpen` false).
+function HudStepAside.shouldRebuildReadout(built: string?, wanted: string, resultsOpen: boolean): boolean
+	return built ~= wanted and not resultsOpen
+end
+
 -- A window whose short side is under PhoneShortSide.
 function HudStepAside.isPhone(viewport: Vector2): boolean
 	return math.min(viewport.X, viewport.Y) < HudStepAside.PhoneShortSide

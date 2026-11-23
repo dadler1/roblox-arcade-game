@@ -285,6 +285,40 @@ return function(t)
 		end)
 	end)
 
+	-- Card 38d8ab: the decision "build the readout again" is a pure function, so a behaviour test fails when it breaks (the hudlayout spec
+	-- used to pin the source text of refreshReadout). Replays a session: a phone, a tablet window, a results card, the card closing, the
+	-- window back to a phone, and counts the builds.
+	t.test("the readout is rebuilt when the screen class changes and never under a results card", function()
+		local DoorLayout = t.load("src/shared/DoorLayout.luau")
+		t.check("the same class is not rebuilt", not Step.shouldRebuildReadout("hud", "hud", false))
+		t.check("a new class is rebuilt", Step.shouldRebuildReadout("hud", "hudTablet", false))
+		t.check("the first build (nothing built yet) is rebuilt", Step.shouldRebuildReadout(nil, "hud", false))
+		t.check("a new class waits under a results card", not Step.shouldRebuildReadout("hud", "hudTablet", true))
+		t.check("the same class under a results card is not rebuilt either", not Step.shouldRebuildReadout("hud", "hud", true))
+		local built, builds, resultsOpen = nil, 0, false
+		local function resize(size)
+			local wanted = DoorLayout.readout(size).stub
+			if Step.shouldRebuildReadout(built, wanted, resultsOpen) then
+				built, builds = wanted, builds + 1
+			end
+		end
+		resize(V2.new(750, 323)) -- first build: a phone
+		resize(V2.new(750, 323))
+		t.equal("one build for a phone", builds, 1)
+		t.equal("built as a phone readout", built, "hud")
+		resize(V2.new(1375, 974)) -- the window is made a tablet
+		t.equal("a second build for the tablet", builds, 2)
+		t.equal("built as a tablet readout", built, "hudTablet")
+		resultsOpen = true
+		resize(V2.new(401, 720)) -- back to a phone while a results card is up: no build
+		t.equal("no build under the results card", builds, 2)
+		t.equal("the tablet readout stays for the tickets to land in", built, "hudTablet")
+		resultsOpen = false
+		resize(V2.new(401, 720)) -- the card closes and asks again
+		t.equal("the card closing builds the phone readout", builds, 3)
+		t.equal("built as a phone readout again", built, "hud")
+	end)
+
 	-- Main.client cannot run under Lune, so these stay source pins, written to survive a reformat (spaces and comments do not matter).
 	-- The real guard is Main's own assert over HudStepAside.Elements, which fails the first run if an applier is missing.
 	t.test("source pins: Main applies every element, every door is in the Doors group", function()
@@ -297,6 +331,13 @@ return function(t)
 		t.check("the doors group is the one switch for every door", sourceOf("src/client/Doors.luau"):find("Door.new(group,", 1, true) ~= nil)
 		local plus = main:find('name = "ShopPlus"', 1, true)
 		t.check("the plus is the element the rules name", plus ~= nil and main:find("plusAction%.Visible%s*=%s*on") ~= nil)
+		-- card 38d8ab: the counter's visibility is written in one place (its applier), and the rebuild decision is the pure function's
+		local _, counterWrites = main:gsub("ticketButton%.Visible%s*=", "")
+		t.equal("ticketButton.Visible is written only by the counter applier", counterWrites, 1)
+		t.check(
+			"Main asks the pure rule when to rebuild the readout",
+			main:find("HudStepAside.shouldRebuildReadout(readoutKind, r.stub, resultsOpen)", 1, true) ~= nil
+		)
 		-- a door registered anywhere is one of the doors the group holds, so the rule above hides it: none outside Config.Doors.Order
 		local known = {}
 		for _, id in Config.Doors.Order do

@@ -25,6 +25,7 @@ local DoorLayout = require(Shared.DoorLayout)
 local HudStepAside = require(Shared.HudStepAside)
 local Menus = require(script.Parent.Menus)
 local Modal = require(script.Parent.Modal)
+local Icons = require(script.Parent.Icons)
 local Perks = require(script.Parent.Perks)
 local FriendPins = require(script.Parent.FriendPins)
 local Mog = require(script.Parent.Mog)
@@ -89,7 +90,6 @@ local applyHud -- (below) puts every HUD element's visibility back from the whol
 
 local function buildReadout(r: any)
 	local value = if ticketStub then ticketStub.value else 0
-	local counterShown = if ticketButton then ticketButton.Visible else true
 	local plusShown = if plusAction then plusAction.Visible else false
 	for _, old in { ticketButton, plusAction } do
 		if old then
@@ -100,7 +100,6 @@ local function buildReadout(r: any)
 	ticketStub = UI.ticketStub(hud, { name = "TicketButton", size = r.stub, value = value, centerGroup = true, position = UDim2.fromOffset(r.pos.X, r.pos.Y) })
 	ticketButton = ticketStub.frame
 	ticketButton.Active = false
-	ticketButton.Visible = counterShown
 
 	-- The shop "+": the wheel list's gold round button with a big white heavy-font plus on a dark outline, docked just right of the
 	-- readout (PlusGap px clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered.
@@ -134,6 +133,10 @@ local function buildReadout(r: any)
 	plusAction.Activated:Connect(function()
 		Menus.openShop()
 	end)
+	-- the new counter takes its visibility from the whole HUD state (its applier is the one place that writes it, card 38d8ab)
+	if applyHud then
+		applyHud()
+	end
 end
 buildReadout(DoorLayout.readout(hud.AbsoluteSize))
 
@@ -224,7 +227,7 @@ end
 -- closeResults asks again).
 local function refreshReadout()
 	local r = DoorLayout.readout(hud.AbsoluteSize)
-	if r.stub ~= readoutKind and not resultsOpen then
+	if HudStepAside.shouldRebuildReadout(readoutKind, r.stub, resultsOpen) then
 		buildReadout(r)
 	end
 end
@@ -300,7 +303,7 @@ end)
 local toastGui: ScreenGui =
 	UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
 local toastToken = 0
-local function toast(text: string, seconds: number?)
+local function toast(text: string, seconds: number?, iconName: string?)
 	toastToken += 1
 	local token = toastToken
 	local existing = toastGui:FindFirstChild("Toast")
@@ -324,7 +327,15 @@ local function toast(text: string, seconds: number?)
 		Parent = toastGui,
 	})
 	Doors.placeToast(t, 520, if #text > 60 then 56 else 40) -- under the doors and the banner, clear of the bottom-left column
-	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = t })
+	local padLeft = if iconName then 8 + 28 + 8 else 8
+	UI.make("UIPadding", { PaddingLeft = UDim.new(0, padLeft), PaddingRight = UDim.new(0, 8), Parent = t })
+	if iconName then
+		-- a drawn icon at the left of the toast (card f55135): the padding moves the children, so the icon undoes it
+		local icon = UI.icon(iconName, 28)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, -(padLeft - 8), 0.5, 0)
+		icon.Parent = t
+	end
 	UI.corner(10).Parent = t
 	task.delay(seconds or 3, function()
 		if token == toastToken then
@@ -334,13 +345,13 @@ local function toast(text: string, seconds: number?)
 end
 -- A notice nobody asked for waits while a panel is open (it would lie over the panel); the latest one shows when the
 -- panel closes. A panel's own feedback ("Not enough tickets") goes through `toast` straight away.
-local heldToast: { text: string, seconds: number? }? = nil
-local function toastWhenFree(text: string, seconds: number?)
+local heldToast: { text: string, seconds: number?, icon: string? }? = nil
+local function toastWhenFree(text: string, seconds: number?, iconName: string?)
 	if Modal.isOpen() then
-		heldToast = { text = text, seconds = seconds }
+		heldToast = { text = text, seconds = seconds, icon = iconName }
 		return
 	end
-	toast(text, seconds)
+	toast(text, seconds, iconName)
 end
 Modal.changed:Connect(function(open)
 	if not open and heldToast then
@@ -349,7 +360,7 @@ Modal.changed:Connect(function(open)
 			if heldToast and not Modal.isOpen() then
 				local held = heldToast
 				heldToast = nil
-				toast(held.text, held.seconds)
+				toast(held.text, held.seconds, held.icon)
 			end
 		end)
 	end
@@ -551,7 +562,8 @@ Net.event("MatchResult").OnClientEvent:Connect(function(msg)
 	before = math.max(0, before)
 	heldCount = if msg.tickets > 0 then before else nil
 	ticketStub.set(before)
-	ticketButton.Visible = not Modal.isOpen() -- the counter stays up under the card so the tickets have somewhere to land (not under an open menu)
+	resultsOpen = true -- the counter stays up under the card so the tickets have somewhere to land (not under an open menu): applyHud decides
+	applyHud()
 	local total = before + msg.tickets
 	resultsPanel = Results.show({
 		parent = seatGui,
@@ -660,7 +672,11 @@ Net.event("Announce").OnClientEvent:Connect(function(text, rarity, icon)
 	local general = channels and channels:FindFirstChild("RBXGeneral")
 	if general and general:IsA("TextChannel") then
 		local color = Config.RarityColors[rarity] or UI.Colors.Accent
-		general:DisplaySystemMessage(('<font color="#%s">%s %s</font>'):format(color:ToHex(), if type(icon) == "string" then icon else "🎡", text))
+		general:DisplaySystemMessage(('<font color="#%s">%s</font>'):format(color:ToHex(), text)) -- no icon text in chat (card f55135)
+	end
+	-- an announcement with an Icons key (the tournament's "trophy") also shows as a toast with the drawn icon
+	if type(icon) == "string" and Icons[icon] then
+		toastWhenFree(text, 5, icon)
 	end
 end)
 
