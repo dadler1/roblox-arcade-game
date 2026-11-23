@@ -432,6 +432,23 @@ return function(t)
 		cfg.SparkCheckSeconds
 	)), 0)
 
+	-- A watcher who comes into range part way through an approach (R-0044, sparks-320 run B: the first bump after a watcher entered range made no
+	-- burst in the engine). The pair book is empty then (BumperRules.pairsClear ran on every check while out of range). Whenever the first check
+	-- falls before the cars touch, with two or more samples of the approach, that bump is read: one hit. Entering at the very frame of contact
+	-- gives one sample and no closing speed: no hit, by design (the bump is already over when it is first seen).
+	local contactAt = (10 - gap) / 24
+	for _, enterAt in { 0, 0.03, 0.06, 0.09, 0.12, contactAt - 0.07 } do
+		local book = Rules.newPairBook()
+		sweep(twoCars(headOn), 0, enterAt - 0.001, 0.033, book) -- watched earlier
+		Rules.pairsClear(book) -- ...then out of range (every check cleared the book)...
+		local hits = sweep(twoCars(headOn), enterAt, 1.5, cfg.SparkCheckSeconds, book) -- ...and back in range at enterAt
+		t.equal(("sweepPairs: a watcher entering range at %.3f s (contact at %.3f s) still sees the first bump"):format(enterAt, contactAt), hits, 1)
+	end
+	do
+		local _, late = sweep(twoCars(headOn), contactAt + 0.05, contactAt + 0.05, cfg.SparkCheckSeconds)
+		t.equal("sweepPairs: a pair first seen after contact has one sample and no hit", late.hits, 0)
+	end
+
 	-- Prune: a pair whose car left the list (out of range, destroyed) is dropped, and the book does not grow
 	local book = Rules.newPairBook()
 	local cars3 = { car("A", 0, 0), car("B", 20, 0), car("C", 40, 0) }

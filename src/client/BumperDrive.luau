@@ -225,6 +225,7 @@ local function checkCarPairs()
 			return
 		end
 	end
+	ensureSparks() -- the pooled part exists before the first burst, so a first burst moves it like every later one (a probe that watches the part's Position missed the first)
 	local n = 0
 	for puck in watched do
 		if puck.Parent and not (ride ~= nil and ride.puck == puck) then
