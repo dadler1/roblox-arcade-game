@@ -28,7 +28,9 @@ DEFAULT_MAP = os.path.join(ROOT, "docs", "product", "trello-map.json")
 MAX_TITLE = 60
 GENERIC = {"finding", "findings", "rehearsal", "stretch", "console", "studio", "report", "phase", "client", "server", "second", "needed", "prepare", "tournament"}
 
-HUMAN_START = re.compile(r"^(optional:\s*)?(daniel|brandon)\b|^real (keyboard|gamepad|touch)", re.I)
+# Decision (2026-11-23): human-only detection stays a wording heuristic. The PO confirms every draft, so a
+# wrong guess costs one edit. A name at the start, or in a closing "(Daniel)" or "(human)", counts as human-only.
+HUMAN_START = re.compile(r"^(optional:\s*)?(daniel|brandon)\b|^real (keyboard|gamepad|touch)|\((daniel|brandon)\)\s*\.?$", re.I)
 HUMAN_CUE = re.compile(r"\bhuman\)|\ba human\b|\bdaniel (saves|publishes|walks|looks|decides)\b", re.I)
 BUILDER_CUE = re.compile(r"\b(fix|make|investigate|move|release|block|stand|give|add|cover|replace|cite|spec|clean ?up|filter|polish)\b", re.I)
 VERIFIER_CUE = re.compile(r"\b(re-?run|verify|verifier|check in studio|re-?check)\b", re.I)
@@ -346,6 +348,8 @@ def selftest():
     check("no Outstanding items section: None", build_drafts("# t\n\n## Result\n\n| a |\n|---|\n| b |\n", "x.md", {}) is None)
     check("title cut", short_title("Daniel publishes the place so published equals git, then `compare-hashes.py` 0 differ (R-0026 AC15; Backlog 300).") == "Daniel publishes the place so published equals git")
     check("classify: spec work is builder, a re-run is verifier", classify("Add a spec for it") == "builder" and classify("Re-run the phase in a fresh stretch") == "verifier")
+
+    check("classify: a closing (Daniel) or (human) marks a human-only item", classify("Publish the place (Daniel)") == "human-only" and classify("Publish the place") == "builder")
 
     print("selftest FAILED: " + ", ".join(failures) if failures else "selftest passed")
     return 1 if failures else 0

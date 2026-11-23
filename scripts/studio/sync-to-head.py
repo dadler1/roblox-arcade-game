@@ -93,7 +93,8 @@ def git(root, *args, data=None):
 
 def head_scripts(root):
     """{script name: (repo-relative path, hash of git HEAD's bytes)} for every .luau under src/{shared,server,client}."""
-    paths = git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", "src").decode().split()
+    # -z: NUL-separated and unquoted, so a path with a space (or a non-ASCII name) stays one path.
+    paths = git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", "src").decode("utf-8").split("\0")
     paths = [p for p in paths if p.endswith(".luau") and p.split("/")[1:2] and p.split("/")[1] in ROOTS]
     request = "".join("HEAD:%s\n" % p for p in paths).encode()
     out = git(root, "cat-file", "--batch", data=request)
@@ -337,6 +338,7 @@ def selftest():
         "src/server/B.luau": b"return 2\r\n",
         "src/server/Main.server.luau": b"print(1)\r\n",
         "src/client/Games/C.luau": b"return 3\r\n",
+        "src/shared/Odd Name.luau": b"return 4\r\n",
     }
     for rel, data in files.items():
         full = os.path.join(repo, rel)
@@ -347,7 +349,10 @@ def selftest():
     for cmd in (["init", "-q"], ["add", "."], ["-c", "core.autocrlf=false", "commit", "-q", "-m", "x"]):
         subprocess.run(["git", *cmd], cwd=repo, env=env, check=True, capture_output=True)
     head = head_scripts(repo)
-    check("head_scripts finds 4 scripts with the studio names", sorted(head) == ["client/Games/C", "server/B", "server/Main", "shared/A"])
+    check(
+        "head_scripts finds 5 scripts with the studio names (one path has a space)",
+        sorted(head) == ["client/Games/C", "server/B", "server/Main", "shared/A", "shared/Odd Name"] and head["shared/Odd Name"][0] == "src/shared/Odd Name.luau",
+    )
 
     def hashes(overrides=None, drop=(), extra=None):
         table = {name: value[1] for name, value in head.items()}
