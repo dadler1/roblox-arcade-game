@@ -233,6 +233,27 @@ return function(t)
 			end
 		end
 	end
+	-- Card d778fc: every gap of the Results card is on the 4/8/12/16/24 scale, Again and Leave are 16 px apart, and the rows under the header
+	-- are K.gap apart in the computed layout (it was 2 px).
+	local SCALE = { [4] = true, [8] = true, [12] = true, [16] = true, [24] = true }
+	for name, value in { gap = K.gap, heroGap = K.heroGap, stubGap = K.stubGap, meterGap = K.meterGap, buttonGap = K.buttonGap, pad = K.pad } do
+		t.check("Results " .. name .. " (" .. value .. ") is on the spacing scale", SCALE[value] == true)
+	end
+	t.equal("Again and Leave are 16 px apart", K.buttonGap, 16)
+	for _, dev in DEVICES do
+		if dev.w ~= 1032 then
+			local r = GameLayout.results({ w = dev.w, h = dev.h }, { gain = 7, replay = true, header = true })
+			t.equal(dev.name .. ": the title is K.gap under the header", r.by.Title.y - (r.by.Header.y + r.by.Header.h), K.gap)
+			t.equal(dev.name .. ": the detail is K.gap under the title", r.by.Detail.y - (r.by.Title.y + r.by.Title.h), K.gap)
+			t.equal(dev.name .. ": Again and Leave are K.buttonGap apart", r.by.Leave.x - (r.by.Again.x + r.by.Again.w), K.buttonGap)
+		end
+	end
+	-- the loading state of a button is the drawn spinner, never a text glyph (card d778fc)
+	local uiSource = code("src/client/UI.luau")
+	local setFrom = uiSource:find("function UI.setButtonState", 1, true) or 1
+	local setState = uiSource:sub(setFrom, uiSource:find("-- Tints a game panel", setFrom, true) or -1)
+	t.check("setButtonState draws the spinner for loading", setState:find('UI.icon("spinner"', 1, true) ~= nil)
+	t.check("setButtonState does not type a glyph into the button", setState:find("Icons.spinner", 1, true) == nil and setState:find("⏳", 1, true) == nil)
 	t.equal("Done, Again and Leave are one width", K.doneW * 1000000 + K.againW * 1000 + K.leaveW, K.doneW * 1000000 + K.doneW * 1000 + K.doneW)
 
 	-- The button family: Done, Leave, Back, Again, Wheels and Claim are chunky buttons with a face, never the flat "quiet" role.
