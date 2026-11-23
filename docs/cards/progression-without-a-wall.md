@@ -123,6 +123,7 @@ Layers by Lane and Risk (`docs/testing.md`): L1 and L2 (Standard), L4 device mat
 | AC15 | L1 | `wheel.spec` 10,000-seed comparison with and without a meter | code review file | todo |
 | AC17, AC19 | L1 | doc and source scan inside `wishlist.spec` (policy row present; no product sells points) | code review file | todo |
 | AC18 | L1 | `economy.spec` and `gamekit` rows when Fizz Float lands | code review file | todo |
+| R-0047 (P1) | L1 + Economy | `lune run tests/run economy` (board wins 10, 10, 13 and 9; forfeit wins and draws unchanged; one win fits under the versus cap 60; the board gamer stays under the cap on an average day) | `docs/reviews/economy-board-payouts.md`, `docs/reviews/aura-board-payouts-code.md` | done 2026-11-14 |
 | Risk high: receipts and data | L2 | purchase and `ProcessReceipt` scenarios still green after P2 and P5; `lune run tests/run --layer L2` | code review file | todo |
 | Risk high: re-run | L1 + L2 | full `scripts/check.sh` and the L2 layer re-run after the Opus review fixes of each Opus phase | `docs/reviews/progression-without-a-wall-code.md` re-review section | todo |
 | Player-facing | playtest | `playtester`: pass the pool in Studio, check half-rate result line, set a target, dev-fill to one point short, spin, check grant and odds list | `docs/playtests/progression-without-a-wall.md` | todo |
