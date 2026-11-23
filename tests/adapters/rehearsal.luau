@@ -1253,6 +1253,11 @@ P.world = {
 			end,
 		}))
 
+		-- Every part under Workspace.Venue.Zones is anchored (the Sports Court was saved unanchored once and its Floor marker fell out of the world, card 7a7693).
+		ctx.add(
+			Contract.anchoredAudit("zones_anchored", workspace:FindFirstChild("Venue") and workspace.Venue:FindFirstChild("Zones"), "Workspace.Venue.Zones")
+		)
+
 		-- Budgets.
 		local Budgets = ctx.use("budgets")
 		local venue = workspace:FindFirstChild("Venue")

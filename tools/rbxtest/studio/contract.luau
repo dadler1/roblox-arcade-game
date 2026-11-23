@@ -147,4 +147,50 @@ function Contract.audit(id: string, contract: any, env: any, fallbackKey: string
 	}
 end
 
+-- The parts under `root` that are not anchored, as paths relative to it ("BO_SportsCourt/Floor"), sorted. A floor, a marker or a zone
+-- part that is saved unanchored falls out of the world in a playtest (the Sports Court at annex W3, card 7a7693). A node counts as a part
+-- when it has a boolean `Anchored`; `root` itself is not counted.
+function Contract.unanchored(root: any): { string }
+	local out = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Anchored ~= true then
+			local names = { d.Name }
+			local cursor = d.Parent
+			while cursor and cursor ~= root do
+				table.insert(names, 1, cursor.Name)
+				cursor = cursor.Parent
+			end
+			table.insert(out, table.concat(names, "/"))
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- The audit row for it: every part under `root` (a node, or nil when the world has none) must be anchored. `label` names the root in the text.
+function Contract.anchoredAudit(id: string, root: any?, label: string)
+	if not root then
+		return { id = id, ok = false, detail = "no " .. label, numbers = { loose = 0 } }
+	end
+	local loose = Contract.unanchored(root)
+	local shown = {}
+	for i = 1, math.min(#loose, 6) do
+		table.insert(shown, loose[i])
+	end
+	local more = if #loose > 6 then (" and %d more"):format(#loose - 6) else ""
+	return {
+		id = id,
+		ok = #loose == 0,
+		detail = if #loose == 0
+			then "every part under " .. label .. " is anchored"
+			else ("%d unanchored under %s: %s%s (a saved zone part must be anchored: it falls out of the world in a playtest)"):format(
+				#loose,
+				label,
+				table.concat(shown, ", "),
+				more
+			),
+		numbers = { loose = #loose },
+	}
+end
+
 return Contract

@@ -216,6 +216,43 @@ return function(t)
 		t.check("a missing step", Contract.findPath(venue, "Zone/C/Stage") == nil)
 	end)
 
+	t.test("contract: a loose part under the zones is found, and the row fails on it (card 7a7693)", function()
+		local zones = node("Folder", "Zones")
+		local court = zones:add(node("Model", "BO_SportsCourt"))
+		court:add(node("Part", "Floor", { Anchored = true }))
+		court:add(node("Part", "Wedge1", { Anchored = true }))
+		zones:add(node("Folder", "BO_Lobby")):add(node("Part", "Floor", { Anchored = true }))
+		local clean = Contract.anchoredAudit("zones_anchored", zones, "Zones")
+		t.check("all anchored passes", clean.ok and clean.numbers.loose == 0)
+		t.deepEqual("none listed", Contract.unanchored(zones), {})
+		-- the Sports Court saved unanchored: the marker and a wedge
+		court:FindFirstChild("Floor").Anchored = false
+		court:add(node("Part", "Totem", { Anchored = false }))
+		zones:FindFirstChild("BO_Lobby"):add(node("Model", "Deep")):add(node("Part", "Bit", { Anchored = false }))
+		t.deepEqual(
+			"the loose parts are named from the root",
+			Contract.unanchored(zones),
+			{ "BO_Lobby/Deep/Bit", "BO_SportsCourt/Floor", "BO_SportsCourt/Totem" }
+		)
+		local bad = Contract.anchoredAudit("zones_anchored", zones, "Zones")
+		t.check("the row fails", not bad.ok and bad.numbers.loose == 3)
+		t.check(
+			"and names the first parts",
+			bad.detail:find("BO_SportsCourt/Floor", 1, true) ~= nil and bad.detail:find("3 unanchored under Zones", 1, true) ~= nil
+		)
+		t.check("a missing Zones folder fails too", not Contract.anchoredAudit("zones_anchored", nil, "Zones").ok)
+		-- a part with no Anchored value at all is not anchored either (the saved record omits the default)
+		local bare = node("Folder", "Zones")
+		bare:add(node("Part", "Floor"))
+		t.equal("a part without Anchored counts as loose", #Contract.unanchored(bare), 1)
+		-- a long list is cut to six names and a count
+		local many = node("Folder", "Zones")
+		for i = 1, 9 do
+			many:add(node("Part", "P" .. i, { Anchored = false }))
+		end
+		t.check("nine loose parts: six shown and the rest counted", Contract.anchoredAudit("z", many, "Zones").detail:find("and 3 more", 1, true) ~= nil)
+	end)
+
 	t.test("contract: faults are named", function()
 		-- A station that lost its tag.
 		local _, _, tagged, env = world()
@@ -260,6 +297,40 @@ return function(t)
 	end)
 
 	-- Budgets ----------------------------------------------------------------------------------------------------
+	t.test("budgets: props and stations in an excluded folder are counted by that folder's own row (card 8ca707)", function()
+		-- Arcade/WestAnnex holds the annex's props (the benches and the bin) next to its stations. The Arcade row leaves the whole folder out and
+		-- the annex row counts all of it, so nothing is lost (the review of W2 feared the annex row counted props only).
+		local ws = node("Folder", "Workspace")
+		local arcade = ws:add(node("Folder", "Venue")):add(node("Folder", "Arcade"))
+		for i = 1, 4 do
+			arcade:add(node("Part", "Cab" .. i))
+		end
+		local annex = arcade:add(node("Folder", "WestAnnex"))
+		for i = 1, 3 do
+			annex:add(node("Part", "Prop" .. i))
+		end
+		local station = annex:add(node("Model", "BasketToss_4"))
+		station:add(node("Part", "Body"))
+		station:add(node("Part", "Seat1"))
+		local spec = {
+			tolerance = 0,
+			budgets = {
+				{ id = "arcade_parts", path = "Venue/Arcade", exclude = { "Venue/Arcade/WestAnnex" }, metric = "parts", max = 4 },
+				{ id = "westannex_parts", path = "Venue/Arcade/WestAnnex", metric = "parts", max = 5 },
+			},
+		}
+		local rows = Budgets.evaluate(ws, spec)
+		t.check("the Arcade row counts its own 4 parts and none of the annex", rows[1].ok and rows[1].value == 4)
+		t.check("the annex row counts its 3 props and the station's 2 parts", rows[2].ok and rows[2].value == 5)
+		annex:add(node("Part", "ExtraProp"))
+		rows = Budgets.evaluate(ws, spec)
+		t.check("a sixth annex part fails the annex row", not rows[2].ok and rows[2].value == 6)
+		t.check("...and does not touch the Arcade row", rows[1].ok and rows[1].value == 4)
+		-- the exclusion must be exact: without it the Arcade row would count the annex too
+		spec.budgets[1].exclude = nil
+		t.check("without the exclusion the Arcade row over-counts and fails", not Budgets.evaluate(ws, spec)[1].ok)
+	end)
+
 	t.test("budgets: counts, exclusions and limits", function()
 		local ws, venue = world()
 		local zone = venue:FindFirstChild("Zone")
