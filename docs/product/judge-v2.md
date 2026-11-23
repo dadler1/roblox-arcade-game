@@ -99,6 +99,15 @@ node scripts/mockjudge/plant.mjs        # the script half: writes scripts/mockju
 
 Rerun the calibration whenever the rubric, the checklist, the prompt or the judge model changes.
 
+## 4b. Mockup tooling: `scripts/pixelfont.mjs`
+
+```bash
+node scripts/pixelfont.mjs out.ttf     # writes the font file
+node scripts/pixelfont.mjs             # no path: prints the font as base64 on stdout, ready to embed in a mockup
+```
+
+The script builds "Arcade5x7", a 5x7 pixel font, as a TrueType file. A pixel-art mockup uses it so that its text is real text that `run.mjs` can measure (M4 and M6 read real font sizes and colours). One art pixel (AP) is 100 font units. A letter is 5 AP wide with 1 AP of space, and a capital is 7 AP tall. At font size 24 px one AP is 3 px (phones). At 48 px one AP is 6 px (tablets). Every outline is a rectangle on the grid, so the text stays sharp. The set holds A to Z (lower case maps to the capitals), 0 to 9 and the marks `+ ! . : - ' ? /`. To add a mark, add its 5x7 bitmap row to the table `G` in the script. The Fizz Float mockup (`docs/ui/idea-robloxian-slingshot.html`) embeds this font. `docs/ui/idea-robloxian-slingshot.md` lists the sizes. Use a 3 px grid for such a mockup (`--gap-scale 3,6,9,12,18,24` or the `mockjudge-gap-scale` meta tag, see M7).
+
 ## 5. Known limits
 
 - A frame is judged from its PNG: motion, sound, a pressed state that is not drawn, and anything the mockup does not show are not judged. Judging a built screen (a Studio capture) uses the same protocol with a screenshot as the frame and facts from `execute_luau` measurements instead of `audit.json`.

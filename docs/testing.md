@@ -134,7 +134,7 @@ None were needed in Phase 1: every service already reaches the engine through `g
 
 ## L3: the scripted Studio rehearsal
 
-One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtest it performs the cutover on the playtest copy, runs the audits and files a machine-readable pass/fail table. Studio cannot write files and scripts cannot call the MCP, so the run is Luau executed through `execute_luau`, one **phase** per call, by an agent following the `studio-rehearsal` skill. Each phase posts its rows to a localhost receiver (`tools/rbxtest/python/report-receiver.py`), which files them in `reports/<date>/<run>/` (git-ignored) and merges them into `report.json` and a Markdown table.
+One run replaces the hand-driven cutover rehearsal of 2026-11-02: it starts from the saved place after the VR9 cutover (`Config.Venue.Layout = "redesign"`, `Workspace.Venue` at LayoutVersion 2, no `Workspace.VenueV2`, `ServerStorage.Venue_Retired` present), runs the audits in a playtest and files a machine-readable pass/fail table. It does not run the cutover. A place from before the cutover fails the `edit_baseline` row. Studio cannot write files and scripts cannot call the MCP, so the run is Luau executed through `execute_luau`, one **phase** per call, by an agent following the `studio-rehearsal` skill. Each phase posts its rows to a localhost receiver (`tools/rbxtest/python/report-receiver.py`), which files them in `reports/<date>/<run>/` (git-ignored) and merges them into `report.json` and a Markdown table.
 
 ### Pieces
 
@@ -148,7 +148,7 @@ One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtes
 
 ### The phases
 
-`prepare` (Edit: compares every Studio script with the repo, snapshots the place, sets `Config.Venue.Layout` to `"redesign"` in the Studio copy and installs the kit as ModuleScripts in `ReplicatedStorage.RbxtestKit`), then in the playtest `boot` (cutover, respawn, tournament rebind, regulars restart), `world` (the game's audit, contract, budgets, reachability, the server's view of the hint), `client_world` (hint beacon, wheel by tag, assets, zone grade, three wheel spins, perf at three views), `stations`, `mog_start` and `mog_beats`, `tournament_start` and `tournament_wait`, `server_console` and `client_console` (the phases are split into four stretches, see the skill; a phase that waits is bounded under the call tool's 60 s and files a FAIL row with the reason, and `finish` files a FAIL row for a phase that left no part); then stop and `restore` (Config back, the place compared with its snapshot) and `finish`.
+`prepare` (Edit: compares every Studio script with the repo, snapshots the place, requires the post-cutover baseline above and installs the kit as ModuleScripts in `ReplicatedStorage.RbxtestKit`; Config is not patched), then in the playtest `boot` (the `boot_postcutover` row confirms the baseline, then respawn, tournament rebind, regulars restart), `world` (the game's audit, contract, budgets, reachability, the server's view of the hint), `client_world` (hint beacon, wheel by tag, assets, zone grade, three wheel spins, perf at three views), `stations`, `mog_start` and `mog_beats`, `tournament_start` and `tournament_wait`, `server_console` and `client_console` (the phases are split into four stretches, see the skill; a phase that waits is bounded under the call tool's 60 s and files a FAIL row with the reason, and `finish` files a FAIL row for a phase that left no part); then stop and `restore` (the place and Config's `Layout` compared with the snapshot; nothing was patched, so `restore` never writes Config) and `finish`.
 
 ### What each audit covers
 
@@ -164,7 +164,7 @@ One run replaces the hand-driven cutover rehearsal of 2026-11-02: from a playtes
 
 ### What is simulated
 
-- The cutover is `VenueV2.cutover` on the playtest copy; nothing is saved. Config's layout is changed in Studio and put back by `restore`, which puts back only that one line (an old copy of the file could undo a change Rojo synced during the run).
+- The run does not perform the cutover and does not redress the hall: it tests the saved post-cutover hall as it is, and nothing is saved. Config is never changed, so an old copy of the file cannot undo a change that Rojo synced during the run. The `("cutover")` hook stays in `DevCommands` for the VR9 cutover itself.
 - The tournament is real except that the player's picks are made by the server through `MogService.devPick`, the handler a client pick reaches. The regulars pick for themselves.
 - Nobody clicks: seats are taken through `StationService`, the wheel is spun through the client's remote.
 
