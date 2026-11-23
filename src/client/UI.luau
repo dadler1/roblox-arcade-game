@@ -741,7 +741,7 @@ function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
 	end
 	local armLength = math.floor(side * 0.5)
 	for i, angle in { 45, -45 } do
-		UI.make("Frame", {
+		local arm = UI.make("Frame", {
 			Name = "Arm" .. i,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -752,6 +752,7 @@ function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
 			Active = false,
 			Parent = button,
 		}, { UI.corner(3) })
+		arm:SetAttribute("IntendedOverlap", "the two bars of the X cross by design")
 	end
 	button.Activated:Connect(function()
 		if button.Active then

@@ -428,6 +428,7 @@ return function(UI)
 					Active = false,
 					Parent = frame,
 				}, { UI.corner(notch) })
+				notches[y + 1]:SetAttribute("IntendedOverlap", "notch punched out of the stub's edge")
 			end
 			plus = UI.make("TextLabel", {
 				Name = "Plus",
@@ -689,6 +690,9 @@ return function(UI)
 			BorderSizePixel = 0,
 			Parent = frame,
 		}, { UI.corner(size) })
+		-- the notches, eyes and mouth are laid on the ticket by design; the mark covers only what is inside it
+		frame:SetAttribute("IntendedOverlap", "Tix: the face and notches are drawn on the ticket")
+		frame:SetAttribute("IntendedScope", "inside")
 		local api = { frame = frame }
 		function api.setMood(name: string)
 			local m = MOODS[name] or MOODS.idle
@@ -847,6 +851,9 @@ return function(UI)
 		if not px then
 			UI.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = frame })
 		end
+		-- the disc, rim, bulbs, hub and pointer are layers of one wheel by design; a card laid over the wheel is still found
+		frame:SetAttribute("IntendedOverlap", "wheel art: the disc, rim, bulbs, hub and pointer are layered by design")
+		frame:SetAttribute("IntendedScope", "inside")
 		UI.make("Frame", {
 			Name = "Disc",
 			AnchorPoint = Vector2.new(0.5, 0.5),

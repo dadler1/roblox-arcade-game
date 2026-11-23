@@ -7,6 +7,7 @@
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
+local LayerReasons = require(game.ReplicatedStorage.Shared.LayerReasons)
 local GameHud = require(script.Parent.GameHud)
 local UI = require(script.Parent.UI)
 
@@ -22,7 +23,7 @@ end
 
 -- One filled rectangle, in px from `parent`'s corner.
 local function box(parent: Instance, x: number, y: number, w: number, h: number, color: Color3, z: number, name: string?, transparency: number?): Frame
-	return UI.make("Frame", {
+	local part = UI.make("Frame", {
 		Name = name or "Block",
 		BackgroundColor3 = color,
 		BackgroundTransparency = transparency or 0,
@@ -33,6 +34,9 @@ local function box(parent: Instance, x: number, y: number, w: number, h: number,
 		ZIndex = z,
 		Parent = parent,
 	})
+	-- the rectangles of one drawn object lie over each other on purpose; each part says why (shared/LayerReasons, card e5454e)
+	part:SetAttribute("IntendedOverlap", LayerReasons.reasonFor(name or "Block"))
+	return part
 end
 TableArt.box = box
 

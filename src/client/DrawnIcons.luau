@@ -69,6 +69,10 @@ DrawnIcons.Kinds = {
 -- body; with no accent they draw in `color` alone.
 function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: Color3, style: { outline: Color3?, sparkle: boolean?, accent: Color3? }?): Frame
 	local icon = make("Frame", { Name = "Icon_" .. kind, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Active = false, Parent = parent })
+	-- the bars, rings and discs of one drawn shape lie over each other on purpose; the mark covers only the parts inside the icon, so
+	-- something laid over the icon is still found by the overlap audit (card e5454e, verifier V6)
+	icon:SetAttribute("IntendedOverlap", "drawn icon: the bars and rings of one shape")
+	icon:SetAttribute("IntendedScope", "inside")
 	local u = size / 20
 	local function bar(name: string, cx: number, cy: number, w: number, h: number, rotation: number?, round: boolean?, tint: Color3?)
 		make("Frame", {
