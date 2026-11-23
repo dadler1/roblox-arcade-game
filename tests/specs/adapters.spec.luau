@@ -244,6 +244,14 @@ return function(t)
 		t.equal("another asset's warning is not", #other.unlisted, 1)
 		local asError = Console.classify({ { kind = "Error", phase = "run", message = line } }, allow)
 		t.equal("the same text as an Error is not", #asError.unlisted, 1)
+		-- The Studio assistant's camera-type warning (fix-wave-verify finding 5) is allowed as a Warning only, and only that wording.
+		local cam = "[Roblox][sabuiltin_Assistant.ExecuteLuauActions] The execute_luau changed camera type. Resetting from Custom back to Scriptable"
+		local camWarn = Console.classify({ { kind = "Warning", phase = "run", message = cam } }, allow)
+		t.equal("the Studio assistant's camera-type warning is allowed", #camWarn.unlisted, 0)
+		local camError = Console.classify({ { kind = "Error", phase = "run", message = cam } }, allow)
+		t.equal("the same text as an Error is not", #camError.unlisted, 1)
+		local camOther = Console.classify({ { kind = "Warning", phase = "run", message = "The camera type changed to Fixed" } }, allow)
+		t.equal("a different camera warning is not", #camOther.unlisted, 1)
 	end)
 
 	-- rehearsal.luau -------------------------------------------------------------------------------------------------------------

@@ -44,6 +44,12 @@
     "reason": "The generated body texture of the RedPanda (Pet, Rare) cosmetic (scripts/cosmetic-asset-ids.json, docs/cosmetics-waves.md) has no content representation in the Studio playtest; it appeared as a Warning around Mog battles (which load path pulls the pet in was not traced) (docs/reviews/ui-wave-1118-reverify.md, card 311). Nothing in src names the id; the pet models live in the place. Screens were fine. Daniel to confirm the texture loads in the published game or re-roll the pet."
   },
   {
+    "pattern": "The execute_luau changed camera type. Resetting from",
+    "plain": true,
+    "kinds": ["Warning"],
+    "reason": "The Studio assistant's own execute_luau wrapper prints this Warning when a phase runs while a cutscene holds the camera at Scriptable (the mog_beats phase during a battle). The text starts with the tag [Roblox][sabuiltin_Assistant...ExecuteLuauActions]. It is Studio output, not game output (docs/reviews/fix-wave-verify.md, finding 5). Only the Warning kind is allowed; the same words as an Error stay a failure."
+  },
+  {
     "pattern": "ContentId: rbxassetid://128534018977593 failed due to: Asset content representation is being generated",
     "plain": true,
     "kinds": ["Warning"],
