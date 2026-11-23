@@ -218,7 +218,19 @@ return function(t)
 				and source:find("TextSize = countSize", 1, true) ~= nil
 				and source:find("local countSize = WheelLayout.ShelfTextSize", 1, true) ~= nil
 		)
-		t.check("WheelMenu's count label no longer sizes itself to its text", source:find("AutomaticSize = if tight", 1, true) == nil)
+		-- The Count block runs from its Name to the close of the UI.label call. Any AutomaticSize in it brings back the UI-12 cause.
+		local flat = source:gsub("\r", "")
+		local countStart = flat:find('Name = "Count"', 1, true)
+		local countEnd = countStart and flat:find("\n\t})", countStart, true)
+		t.check("the Count label block is found in WheelMenu", countStart ~= nil and countEnd ~= nil)
+		if countStart and countEnd then
+			local block = flat:sub(countStart, countEnd)
+			t.check(
+				"the Count block holds its Size and Text lines (the block is the whole call)",
+				block:find("Size = UDim2.new(", 1, true) ~= nil and block:find("Text = ", 1, true) ~= nil
+			)
+			t.check("WheelMenu's count label sets no AutomaticSize of any kind", block:find("AutomaticSize", 1, true) == nil)
+		end
 		t.equal("the measured line: 'Pets 0/58' is 81 px at 20", WheelLayout.shelfTextWidth("Pets 0/58", 20), 81)
 		for _, dev in DEVICES do
 			local shelf
