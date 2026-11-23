@@ -184,7 +184,7 @@ return function(t)
 		t.check(dev.name .. ": the list has a plus", plus ~= nil)
 		t.check(dev.name .. ": the plus is a full tap target", plus.w >= WheelLayout.Tap and plus.h >= WheelLayout.Tap)
 		t.check(dev.name .. ": the plus sits left of the stub and right of the title", plus.x + plus.w <= stub.x and title.x + title.w <= plus.x)
-		t.check(dev.name .. ": the plus is on the plate", plus.y >= list.plate.y and plus.y + plus.h <= list.plate.y + list.plate.h)
+		t.check(dev.name .. ": the plus is in the header", plus.y >= list.header.y and plus.y + plus.h <= list.header.y + list.header.h)
 		t.check(dev.name .. ": no plus when purchases are off", find(WheelLayout.compute(safe, "list", { plus = false }), "Plus") == nil)
 		t.check(dev.name .. ": no plus without a balance", find(WheelLayout.compute(safe, "list", { tickets = false }), "Plus") == nil)
 		t.check(dev.name .. ": no plus on the spin", find(WheelLayout.compute(safe, "spin"), "Plus") == nil)
@@ -423,7 +423,7 @@ return function(t)
 		t.check("the old flat pie call is gone from the list", menu:find("rimWidth = 0.06 })", 1, true) == nil)
 		-- the list wheel's own function (the reveal wheel has a hub too, so the whole file proves nothing)
 		local from = menu:find("local function listWheel(", 1, true)
-		local to = menu:find("-- The plate ---", 1, true)
+		local to = menu:find("-- The title tab ---", 1, true)
 		local listWheel = if from and to then menu:sub(from, to) else ""
 		t.check(
 			"the list wheel draws a hub, a sheen and the rim in the tier colour",
@@ -493,6 +493,55 @@ return function(t)
 			fn:find("WindowLayout.rim(pad)", 1, true) ~= nil
 				and fn:find("WindowLayout.shine(pad)", 1, true) ~= nil
 				and fn:find("PaddingLeft.Offset", 1, true) ~= nil
+		)
+	end
+
+	-- The wheels window is UI.window (card dc8431): tab, stub, plus and Close in one header row 52 px high, the body under it, the window
+	-- sized by WindowLayout.size, and the source builds it with UI.window, not UI.cabinetPanel.
+	do
+		local WindowLayout = t.load("src/shared/WindowLayout.luau")
+		local fs = require("@lune/fs")
+		for _, dev in DEVICES do
+			local result = WheelLayout.compute({ w = dev.w, h = dev.h }, "list")
+			local byName = {}
+			for _, r in result.rects do
+				byName[r.name] = r
+			end
+			local w, h = WindowLayout.size(dev.w, dev.h, WheelLayout.Panel.maxW, WheelLayout.Panel.maxH)
+			t.equal(dev.name .. ": the panel is the window family's size", byName.Panel.w .. "x" .. byName.Panel.h, w .. "x" .. h)
+			t.equal(dev.name .. ": the header is the body top", byName.Header.h, WindowLayout.BodyTop)
+			t.equal(dev.name .. ": the body starts at the header's bottom", byName.Body.y, byName.Header.y + byName.Header.h)
+			t.equal(dev.name .. ": the X is in the content's top-right corner", byName.Close.x + byName.Close.w, byName.Header.x + byName.Header.w)
+			t.equal(dev.name .. ": the X is at the header's top", byName.Close.y, byName.Header.y)
+			t.equal(dev.name .. ": the stub is 8 px left of the plus", byName.Plus.x - (byName.Stub.x + byName.Stub.w) <= -WheelLayout.Gap, true)
+			t.equal(dev.name .. ": the stub is 8 px left of the X", byName.Close.x - (byName.Stub.x + byName.Stub.w), WheelLayout.Gap)
+			t.equal(dev.name .. ": the tab sits at the window's title position", byName.Title.x - byName.Header.x, WindowLayout.TitleX)
+			t.equal(dev.name .. ": the tab is the window's tab height", byName.Title.h, WindowLayout.TitleHeight)
+			t.check(dev.name .. ": there is no plate and no marquee", byName.Plate == nil and byName.Marquee == nil)
+			-- the width UI.window keeps free is the stub and the plus with their gaps; the tab takes what is left less the cluster gap
+			local reserve = WheelLayout.rightReserve(true, true)
+			t.equal(dev.name .. ": the reserve is stub + plus + two gaps", reserve, WheelLayout.StubSize.w + WheelLayout.Tap + 2 * WheelLayout.Gap)
+			t.equal(dev.name .. ": the tab's room agrees with the layout", WheelLayout.tabMax(byName.Header.w, reserve), byName.Title.w)
+		end
+		local source = fs.readFile("src/client/WheelMenu.luau")
+		t.check("openPanel builds the window with UI.window", source:find("UI.window(host.gui, title,", 1, true) ~= nil)
+		t.check("the wheels window no longer uses UI.cabinetPanel", source:find("UI.cabinetPanel", 1, true) == nil)
+		-- a refusal in the tab is the longest form that fits beside the stub and the plus, and a short one when little fits
+		local long = { "Need more tickets", "Need tickets", "No tickets", "Tickets" }
+		t.equal("a wide tab takes the long words", WheelLayout.fitMessage(long, 400), "Need more tickets")
+		t.equal("a narrow tab takes a shorter form", WheelLayout.fitMessage(long, 135), "No tickets")
+		t.equal("a tab with no room takes the shortest", WheelLayout.fitMessage(long, 10), "Tickets")
+		local phone = WheelLayout.compute({ w = 401, h = 720 }, "list")
+		local tab = 0
+		for _, r in phone.rects do
+			if r.name == "Title" then
+				tab = r.w
+			end
+		end
+		local fits = WheelLayout.fitMessage(long, tab)
+		t.check(
+			"on the upright phone with the plus, every refusal fits the tab (" .. fits .. ")",
+			WheelLayout.shelfTextWidth(fits, WindowLayout.TitleSizeSmall) + WindowLayout.TitlePadX * 2 <= tab
 		)
 	end
 end

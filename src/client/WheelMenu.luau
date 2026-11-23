@@ -609,63 +609,94 @@ local function listWheel(parent: Instance, size: number, wheel: any, tier: strin
 	return root
 end
 
--- The plate ------------------------------------------------------------------------------------
+-- The title tab --------------------------------------------------------------------------------
 
--- A short message in the plate where the title is (errors, notices), for a few seconds; nothing is laid over the panel.
--- The server's refusals are sentences ("Only tickets you earn by playing can be spun here..."); the plate has room for
--- about 17 characters, so they become a few fixed words.
-local function shortMessage(text: string): string
+-- A short message in the title tab (errors, notices), for a few seconds; nothing is laid over the panel.
+-- The server's refusals are sentences ("Only tickets you earn by playing can be spun here..."); the tab has room for
+-- a few words, so each becomes fixed words, from a longer form to a shorter one, and `WheelLayout.fitMessage` takes the longest
+-- that fits the tab beside the stub and the plus.
+local function messageVariants(text: string): { string }
 	local lower = text:lower()
 	if lower:find("need") or lower:find("only tickets") then
-		return "Need more tickets"
+		return { "Need more tickets", "Need tickets", "No tickets", "Tickets" }
 	elseif lower:find("finish your game") then
-		return "Finish your game"
+		return { "Finish your game", "Busy playing", "Busy" }
 	elseif lower:find("already") or lower:find("wait") then
-		return "Wait for the wheel"
+		return { "Wait for the wheel", "Wheel is busy", "Wait" }
 	elseif lower:find("paused") or lower:find("down") then
-		return "Spins are paused"
+		return { "Spins are paused", "Paused" }
 	elseif lower:find("soon") then
-		return "Coming soon"
+		return { "Coming soon", "Soon" }
 	end
-	return "Can't spin now"
+	return { "Can't spin now", "Busy" }
 end
 
-local function plateMessage(parts: any, text: string, good: boolean?)
+local function plateMessage(parts: any, text: string)
 	local title = parts.title
 	if not title then
 		return
 	end
-	text = shortMessage(text)
+	local variants = messageVariants(text)
+	text = WheelLayout.fitMessage(variants, WheelLayout.tabMax(if parts.content then parts.content.AbsoluteSize.X else 0, parts.rightReserve or 0))
 	local token = (parts.messageToken or 0) + 1
 	parts.messageToken = token
 	parts.titleText = parts.titleText or title.Text
 	title.Text = text
-	title.TextColor3 = if good then UI.Colors.Good else UI.Colors.Bad:Lerp(UI.Colors.White, 0.35) -- Bad itself is 3.8:1 on the plate
 	task.delay(spin().MessageSeconds, function()
 		if parts.messageToken == token and title.Parent then
 			title.Text = parts.titleText
-			title.TextColor3 = UI.Colors.Text
 		end
 	end)
 end
 
 local function openPanel(host: any, title: string, opts: any)
-	local panel, body, plate, parts = UI.cabinetPanel(host.gui, "Prize Wheels", Vector2.new(WheelLayout.Panel.maxW, WheelLayout.Panel.maxH), {
-		title = title,
-		tickets = if opts.tickets == false then nil else State.spinnable(),
-		plus = if opts.plus and host.shopAllowed()
-			then function()
-				host.openShop()
-			end
-			else nil,
-		trim = UI.PlaceColors.Wheel,
-		back = opts.back,
+	local showStub = opts.tickets ~= false
+	local showPlus = showStub and opts.plus == true and host.shopAllowed()
+	local reserve = WheelLayout.rightReserve(showStub, showPlus)
+	-- the one window (UI.window, card dc8431): the tilted title tab in the wheel's pink, the red Close, the ticket stub and the plus
+	-- beside it, the body WindowLayout.BodyTop under the top
+	local panel, body, heading = UI.window(host.gui, title, Vector2.new(WheelLayout.Panel.maxW, WheelLayout.Panel.maxH), {
+		color = UI.PlaceColors.Wheel,
+		rightReserve = reserve,
 		onClose = function()
 			if not host.isBusy() then
 				host.close()
 			end
 		end,
 	})
+	local content = body.Parent
+	local parts: { [string]: any } = { title = heading, rightReserve = reserve, content = content }
+	for _, child in content:GetChildren() do
+		if child:GetAttribute("CloseButton") then
+			parts.close = child -- the wheel turning disables it (UI.setArcadeEnabled)
+		end
+	end
+	local rightEdge = WheelLayout.CloseSize + WheelLayout.Gap
+	if showStub then
+		local st = WheelLayout.StubSize
+		parts.stub = UI.ticketStub(content, {
+			size = "title",
+			value = State.spinnable(),
+			name = "TicketStub",
+			anchorPoint = Vector2.new(1, 0),
+			position = UDim2.new(1, -rightEdge, 0, (WheelLayout.CloseSize - st.h) / 2),
+		})
+		rightEdge += st.w + WheelLayout.Gap
+		if showPlus then
+			-- a "+" beside the balance that buys more: the way to the Robux ticket shop
+			parts.plus = UI.arcadeButton(content, {
+				name = "Plus",
+				icon = "plus",
+				size = WheelLayout.Tap,
+				role = "primary",
+				anchorPoint = Vector2.new(1, 0),
+				position = UDim2.new(1, -rightEdge, 0, 0),
+				onClick = function()
+					host.openShop()
+				end,
+			})
+		end
+	end
 	host.register(panel)
 	PrizeShimmer.pause(false) -- a spin pauses it after this; every panel starts live
 	panel.Destroying:Once(function()
@@ -684,7 +715,7 @@ local function openPanel(host: any, title: string, opts: any)
 			conn:Disconnect()
 		end)
 	end
-	return panel, body, plate, parts
+	return panel, body, heading, parts
 end
 
 -- The wheels list ------------------------------------------------------------------------------
@@ -733,7 +764,7 @@ function WheelMenu.openList(host: any)
 	local plus = host.shopAllowed()
 	local layout = layoutOf(host, "list", { plus = plus })
 	local S, mode = layout.sizes, layout.mode
-	-- the plus beside the balance leaves a phone held upright little room: the plate says "Wheels" there
+	-- the plus beside the balance leaves a phone held upright little room: the tab says "Wheels" there
 	local panel, body, _, parts = openPanel(host, if plus and mode == "narrow" then "Wheels" else "Prize Wheels", { plus = plus })
 	local cabinets = frame(body, "Cabinets", UDim2.fromScale(1, 1))
 	list(cabinets, {

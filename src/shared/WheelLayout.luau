@@ -9,6 +9,8 @@
 -- Views: "list" (three wheel cabinets), "spin" (the wheel turning, with the featured strip) and "reveal" (the
 -- prize card beside or under the wheel, and the way out).
 
+local WindowLayout = require(script.Parent.WindowLayout)
+
 local WheelLayout = {}
 
 local RARITIES = { "Common", "Rare", "Epic", "Legendary" }
@@ -94,14 +96,16 @@ WheelLayout.Space = { chip = 4, region = 8, card = 12, cardGap = 12, wheelGap = 
 -- as a wheel, with the chips clear of the pegs (0.465, on the dark rim band that is 0.07 wide) and of each other (an 18 degree wedge at this radius is 0.118 wide).
 WheelLayout.Ring = { chipRadius = 0.345, chipSize = 0.084, pegRadius = 0.465, rimWidth = 0.07 }
 
-WheelLayout.Panel = { maxW = 960, maxH = 640, fracW = 0.92, fracH = 0.88 }
+WheelLayout.Panel = { maxW = 960, maxH = 640 } -- the window's cap; its size is WindowLayout.size (the screen less 8 px at the sides, 16 above and below)
 WheelLayout.Pad = 12 -- panel padding
-WheelLayout.PlateH = 52 -- the title plate = Config.UIKit.PlateHeight = CloseLayout.plateHeight() (44 px X plus 4 px above and below)
-WheelLayout.CloseInset = 4 -- px: the X from the plate's top, right and bottom edges (CloseLayout.Inset)
+-- The wheel window is UI.window (card dc8431): the tilted title tab, the ticket stub and the plus beside the red Close, and the body
+-- WindowLayout.BodyTop under the top of the content. The old title plate and its marquee bulbs are gone.
+WheelLayout.HeaderH = WindowLayout.BodyTop -- the header row: the 44 px Close and 8 px under it
+WheelLayout.CloseInset = 0 -- px: the X sits in the content's own corner (UI.window passes inset 0; the panel already pads 12)
 WheelLayout.Gap = 8 -- between regions
 WheelLayout.Tap = 44 -- the smallest tap target
 WheelLayout.CloseSize = 44
-WheelLayout.StubSize = { w = 112, h = 36 } -- the plate's ticket stub (title size)
+WheelLayout.StubSize = { w = 112, h = 36 } -- the header's ticket stub (title size)
 -- The reveal's shelf line ("Pets 0/58"): a kind glyph, a gap and the count label, which takes the rest of the row. `ShelfCharEm` is a
 -- character's width in text sizes, measured from the review (81 px for "Pets 0/58" at 20 px); `ShelfLongest` is the longest line.
 WheelLayout.ShelfGlyph = 20
@@ -135,52 +139,75 @@ local function add(list: { Rect }, name: string, parent: string?, x: number, y: 
 	return list[#list]
 end
 
--- The panel and its three standing regions.
+-- The panel and its standing regions: the header row (tab, stub, plus, Close) and the body under it.
 function WheelLayout.frame(safe: { w: number, h: number })
 	local P = WheelLayout.Panel
-	local w = math.min(safe.w * P.fracW, P.maxW)
-	local h = math.min(safe.h * P.fracH, P.maxH)
+	local w, h = WindowLayout.size(safe.w, safe.h, P.maxW, P.maxH)
 	local panel = { x = (safe.w - w) / 2, y = (safe.h - h) / 2, w = w, h = h }
 	local pad = WheelLayout.Pad
-	local plate = { x = panel.x + pad, y = panel.y + pad, w = w - 2 * pad, h = WheelLayout.PlateH }
-	local body = {
-		x = plate.x,
-		y = plate.y + plate.h + WheelLayout.Gap,
-		w = plate.w,
-		h = h - 2 * pad - plate.h - WheelLayout.Gap,
-	}
-	return panel, plate, body
+	local header = { x = panel.x + pad, y = panel.y + pad, w = w - 2 * pad, h = WheelLayout.HeaderH }
+	local body = { x = header.x, y = header.y + header.h, w = header.w, h = h - 2 * pad - header.h }
+	return panel, header, body
 end
 
--- `opts`: tickets (a stub on the plate; default true: the plate drops it on a phone held upright while the wheel
+-- The width the header leaves for the title tab, and the width UI.window must keep free at the right (`rightReserve`): the stub and the
+-- plus beside Close, each with its gap. `headerW` is the header's width.
+function WheelLayout.rightReserve(showStub: boolean, showPlus: boolean): number
+	local reserve = 0
+	if showStub then
+		reserve += WheelLayout.StubSize.w + WheelLayout.Gap
+		if showPlus then
+			reserve += WheelLayout.Tap + WheelLayout.Gap
+		end
+	end
+	return reserve
+end
+
+function WheelLayout.tabMax(headerW: number, rightReserve: number): number
+	return headerW - WheelLayout.CloseSize - WheelLayout.Gap - rightReserve - WindowLayout.TitleX - WindowLayout.ClusterGap
+end
+
+-- A message in the title tab (a refusal) as the words that fit the tab at its smallest type: `variants` run from the long form to the short one
+-- and the answer is the first whose tab (text plus both pads at TitleSizeSmall) is no wider than `maxTabW`; the last one when none fits.
+function WheelLayout.fitMessage(variants: { string }, maxTabW: number): string
+	for _, text in variants do
+		if WheelLayout.shelfTextWidth(text, WindowLayout.TitleSizeSmall) + WindowLayout.TitlePadX * 2 <= maxTabW then
+			return text
+		end
+	end
+	return variants[#variants]
+end
+
+-- `opts`: tickets (a stub in the header; default true: the header drops it on a phone held upright while the wheel
 -- turns so the wheel's name fits), perk (the reveal card shows a perk line), short names are the spec's concern.
 function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts: any?)
 	opts = opts or {}
 	local mode = WheelLayout.mode(safe)
 	local S = WheelLayout.Sizes[mode]
 	local gap = WheelLayout.Gap
-	local panel, plate, body = WheelLayout.frame(safe)
+	local panel, header, body = WheelLayout.frame(safe)
 	local rects: { Rect } = {}
 	add(rects, "Panel", nil, panel.x, panel.y, panel.w, panel.h, "bg")
-	local plateRect = add(rects, "Plate", "Panel", plate.x, plate.y, plate.w, plate.h, "bg")
-	add(rects, "Marquee", "Plate", plate.x, plate.y, plate.w, plate.h, "image", "marquee bulbs on the plate edge")
+	local headerRect = add(rects, "Header", "Panel", header.x, header.y, header.w, header.h, nil)
 	local close = WheelLayout.CloseSize
-	add(rects, "Close", "Plate", plate.x + plate.w - WheelLayout.CloseInset - close, plate.y + (plate.h - close) / 2, close, close, "button")
-	local right = plate.x + plate.w - WheelLayout.CloseInset - close - gap
+	add(rects, "Close", "Header", header.x + header.w - WheelLayout.CloseInset - close, header.y + WheelLayout.CloseInset, close, close, "button")
+	local right = header.x + header.w - WheelLayout.CloseInset - close - gap
 	local showStub = opts.tickets ~= false and not (mode == "narrow" and view ~= "list")
 	if showStub then
 		local st = WheelLayout.StubSize
-		add(rects, "Stub", "Plate", right - st.w, plate.y + (plate.h - st.h) / 2, st.w, st.h, "bg")
+		add(rects, "Stub", "Header", right - st.w, header.y + (close - st.h) / 2, st.w, st.h, "bg")
 		right -= st.w + gap
 		-- The plus beside the balance: opens the Robux ticket shop (the wheel list only: a spin in progress and a prize reveal
 		-- carry none, so a paid-random win never leads straight to the shop). Hidden for players whose purchases are restricted.
 		if view == "list" and opts.plus ~= false then
 			local size = WheelLayout.Tap
-			add(rects, "Plus", "Plate", right - size, plate.y + (plate.h - size) / 2, size, size, "button")
+			add(rects, "Plus", "Header", right - size, header.y + (close - size) / 2, size, size, "button")
 			right -= size + gap
 		end
 	end
-	add(rects, "Title", "Plate", plate.x + gap, plate.y + 6, right - plate.x - 2 * gap, plate.h - 12, "text")
+	-- the tilted title tab: as wide as the space before the cluster at the right, less the cluster gap (UI.titleTab shrinks its type to fit)
+	local tabX = header.x + WindowLayout.TitleX
+	add(rects, "Title", "Header", tabX, header.y + WindowLayout.TitleY, right - WindowLayout.ClusterGap - tabX, WindowLayout.TitleHeight, "bg")
 	add(rects, "Body", "Panel", body.x, body.y, body.w, body.h, nil)
 	rects[#rects].kind = nil
 
@@ -189,7 +216,7 @@ function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts:
 	else
 		WheelLayout._spin(rects, body, mode, S, view == "reveal", opts)
 	end
-	return { mode = mode, sizes = S, panel = panel, plate = plateRect, body = body, rects = rects }
+	return { mode = mode, sizes = S, panel = panel, header = headerRect, body = body, rects = rects }
 end
 
 -- Three cabinets: side by side on a phone held sideways and on a tablet, stacked on a phone held upright.

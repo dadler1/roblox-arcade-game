@@ -117,8 +117,10 @@ return function(t)
 		-- the numbers every plate is built from agree: the arcade kit, the wheels layout, and the code that places the X
 		t.equal("Config.UIKit.PlateHeight is the plate height", kit.PlateHeight, plateH)
 		local WheelLayout = t.load("src/shared/WheelLayout.luau")
-		t.equal("the wheels plate is the plate height", WheelLayout.PlateH, plateH)
-		t.equal("the wheels X is Inset from the plate's right edge", WheelLayout.CloseInset, CloseLayout.Inset)
+		-- the wheels window is UI.window now (card dc8431): its header row is WindowLayout.BodyTop and its X sits in the content's corner
+		local WindowLayout = t.load("src/shared/WindowLayout.luau")
+		t.equal("the wheels header is the window's body top", WheelLayout.HeaderH, WindowLayout.BodyTop)
+		t.equal("the wheels X sits in the content's corner like UI.window's", WheelLayout.CloseInset, 0)
 		local fs = require("@lune/fs")
 		local arcade = fs.readFile("src/client/UIArcade.luau")
 		t.check("cabinetPanel places the X with the default inset", arcade:find("UI.closeButton(plate, { onClick = close })", 1, true) ~= nil)
