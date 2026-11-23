@@ -221,7 +221,7 @@ return function(t)
 		-- The Count block runs from its Name to the close of the UI.label call. Any AutomaticSize in it brings back the UI-12 cause.
 		local flat = source:gsub("\r", "")
 		local countStart = flat:find('Name = "Count"', 1, true)
-		local countEnd = countStart and flat:find("\n\t})", countStart, true)
+		local countEnd = countStart and flat:find("\n%s*}%)", countStart) -- the close of the call at any indent (a reformat keeps it)
 		t.check("the Count label block is found in WheelMenu", countStart ~= nil and countEnd ~= nil)
 		if countStart and countEnd then
 			local block = flat:sub(countStart, countEnd)

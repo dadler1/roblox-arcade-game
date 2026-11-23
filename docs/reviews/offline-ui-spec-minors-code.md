@@ -30,3 +30,9 @@ Lane: Fix · Risk: low · Trends brief: current (review by 2026-12-31). No trend
 **Outstanding items** - None.
 
 STE note: the build report and this report use short active sentences. I did not run `scripts/ste-lint.py` on the build report.
+
+## Decisions (card 332, 2026-11-23, builder d-batch)
+
+- Minor 1 (wheellayout Count block end): fixed. The spec now finds the close of the call with a pattern that accepts any indent.
+- Minor 2 (hudstepaside source pins): accepted. Main's own assert is the real guard, as the spec comment says.
+- Minor 3 (tablelayout Mancala numbers from a source grep): accepted. A changed call style fails the spec loudly.
