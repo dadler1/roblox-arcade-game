@@ -312,6 +312,63 @@ return function(t)
 		w:expect("no error escaped", #w.scheduler.errors == 0)
 	end)
 
+	-- Plays until round 2 is on screen for `player`, so one round has been scored.
+	local function untilSecondRound(w, player)
+		for _ = 1, 80 do
+			local last
+			for _, e in w:events(player, "MogState") do
+				if e.args[1].kind == "round" then
+					last = e.args[1]
+				end
+			end
+			if last and last.round >= 2 then
+				return last
+			end
+			w:advance(0.5)
+		end
+		return nil
+	end
+
+	scenario(t, "a report from the player who is losing does not end the mog", { isStudio = true }, function(w)
+		local svc, Config = boot(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local bea = Game.join(w, "Bea", { userId = 2 })
+		Game.winLose(w, ann, bea)
+		start(w, ann, bea)
+		local round = untilSecondRound(w, bea)
+		w:expect("round 1 was scored: Bea is behind 0 to 1", round ~= nil and round.mine == 0 and round.theirs == 1)
+		w:fire(bea, "MogReport", 1, "Rude")
+		w:advance(0.5)
+		w:expectEqual("the report is filed", #svc.MogService.reports, 1)
+		w:expect("it is marked as not ending the mog", svc.MogService.reports[1].endedMog == false)
+		w:expect("the mog is still on for both", svc.MogService.matchOf(ann) ~= nil and svc.MogService.matchOf(bea) ~= nil)
+		w:expect("the reporter is told it carries on", string.find(lastNotice(w, bea) or "", "carries on", 1, true) ~= nil)
+		w:expect("nobody was closed out", message(w, ann, "closed") == nil and message(w, bea, "closed") == nil)
+		-- The battle plays on to its result and the winner is the leader, as if no report was made.
+		w:advance(40)
+		w:expect("the battle reached a result", message(w, ann, "over") ~= nil)
+		w:expectEqual("Ann won", message(w, ann, "over").winnerSeat, 1)
+		-- The pair is still kept apart for the rest of the visit.
+		w:advance(Config.Mog.ChallengeGapSeconds + 1)
+		local sent = #w:events(bea, "MogState")
+		w:fire(ann, "MogChallenge", bea.UserId)
+		w:advance(0.5)
+		w:expect("the reported pair cannot be matched again", message(w, bea, "incoming", sent + 1) == nil)
+	end)
+
+	scenario(t, "a report from the player who is leading still ends the mog", { isStudio = true }, function(w)
+		local svc = boot(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local bea = Game.join(w, "Bea", { userId = 2 })
+		Game.winLose(w, ann, bea)
+		start(w, ann, bea)
+		w:expect("round 2 is reached", untilSecondRound(w, ann) ~= nil)
+		w:fire(ann, "MogReport", 2, "Rude")
+		w:advance(0.5)
+		w:expectEqual("the report is filed", #svc.MogService.reports, 1)
+		w:expect("it ended the mog", svc.MogService.reports[1].endedMog == true and svc.MogService.matchOf(ann) == nil)
+	end)
+
 	scenario(t, "a report ends the mog with no result and keeps the pair apart", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })

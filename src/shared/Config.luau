@@ -1307,6 +1307,8 @@ Config.WheelSpin = {
 Config.RemoteGuard = {
 	MatchInput = { PerSecond = 30, Burst = 120 }, -- reliable inputs: a turn, a samples batch (4 to 10 a second), a forfeit. The burst covers a 10 s network stall, when queued messages arrive together
 	ArcadeInput = { PerSecond = 45, Burst = 60 }, -- live paddle input: the client sends 30 a second (GameShell.ArcadeSendHz)
+	Equip = { PerSecond = 4, Burst = 8 }, -- Equip toggles an item and rebuilds it on the character: a tap, not a stream
+	EquipAnalytics = { PerSecond = 0.1, Burst = 3 }, -- the equip events a player can log: 3 at once, then one every 10 s (the custom-event budget is shared)
 	MaxPayloadValues = 1200, -- a MatchInput or ArcadeInput table holds at most this many values in all, nested ones too
 	MaxPayloadDepth = 4, -- and nests at most this deep
 }

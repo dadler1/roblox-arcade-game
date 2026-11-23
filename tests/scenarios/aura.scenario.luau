@@ -504,6 +504,39 @@ return function(t)
 		w:expect("no error", #w.scheduler.errors == 0)
 	end)
 
+	scenario(t, "a loser who reports mid-battle still suffers the take, and the pair is kept apart afterwards", { isStudio = false }, function(w)
+		local svc, Config = boot(w)
+		local A = Config.Aura
+		local ann = Game.join(w, "Ann", { userId = 1, friends = friends(2) })
+		local bea = Game.join(w, "Bea", { userId = 2, friends = friends(1) })
+		pickers(w, ann, bea)
+		setAura(w, "Bea", 300)
+		local pa, pb = Game.profile(w, ann), Game.profile(w, bea)
+		start(w, ann, bea)
+		w:expect(
+			"round 1 is scored: Bea is behind",
+			until_(w, function()
+				local round = last(w, bea, "round")
+				return round ~= nil and round.round >= 2
+			end, 120)
+		)
+		w:fire(bea, "MogReport", 1, "Rude")
+		w:advance(0.5)
+		w:expect("the report is filed and the battle goes on", #svc.MogService.reports == 1 and svc.MogService.matchOf(bea) ~= nil)
+		w:expect(
+			"the battle ends",
+			until_(w, function()
+				return count(w, ann, "exit") > 0 and count(w, bea, "exit") > 0
+			end, 200)
+		)
+		w:advance(Config.MogCutscene.RematchSeconds + 20)
+		w:expectEqual("Ann took 10% of Bea's 300 despite the report", pa.flex, A.StartAura + A.WinBase + 30)
+		w:expectEqual("Bea paid it", pb.flex, 300 - 30 + A.LossBase)
+		w:expect("no rematch was offered to the reported pair", last(w, ann, "rematchTake") == nil)
+		w:expect("they cannot be matched again this visit", svc.MogService.isBlockedPair(ann, bea))
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
+
 	scenario(t, "a friendship that ended before the cache ran out is re-asked at the end", { isStudio = false }, function(w)
 		local svc, Config = boot(w)
 		local A = Config.Aura

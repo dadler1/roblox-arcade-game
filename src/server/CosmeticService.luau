@@ -16,6 +16,7 @@ local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local EquipRules = require(script.Parent.EquipRules)
 local PerkService = require(script.Parent.PerkService)
+local RemoteGuard = require(script.Parent.RemoteGuard)
 
 local CosmeticService = {}
 
@@ -291,8 +292,16 @@ local function watchWearerSize(player: Player, character: Model)
 	end
 end
 
+-- Equip is a tap, not a stream: one player cannot make the server rebuild accessories and push the whole profile in a loop
+-- (security audit M1). Calls past the bucket are dropped before any work.
+local equipLimiter = RemoteGuard.limiter(Config.RemoteGuard.Equip)
+local equipLogLimiter = RemoteGuard.limiter(Config.RemoteGuard.EquipAnalytics)
+
 local function onEquip(player: Player, itemId: any)
 	if type(itemId) ~= "string" then
+		return
+	end
+	if not equipLimiter:allow(player, os.clock()) then
 		return
 	end
 	local p = DataService.get(player)
@@ -304,11 +313,14 @@ local function onEquip(player: Player, itemId: any)
 	if result == "equipped" then
 		applySlot(player, slot :: string, item)
 		local equippedItem = item :: Catalog.Item
-		Analytics.custom(player, "CosmeticEquipped", 1, equippedItem.kind, equippedItem.rarity, Analytics.bucket(player))
 		Analytics.step(player, "FirstEquip")
-		if equippedItem.perk then
-			-- The kind and slot only, never an item id.
-			Analytics.custom(player, "PerkEquipped", 1, equippedItem.perk, equippedItem.kind, Analytics.bucket(player))
+		-- Equip events share the custom-event budget with every other event, so a player who toggles in a loop logs only a few.
+		if equipLogLimiter:allow(player, os.clock()) then
+			Analytics.custom(player, "CosmeticEquipped", 1, equippedItem.kind, equippedItem.rarity, Analytics.bucket(player))
+			if equippedItem.perk then
+				-- The kind and slot only, never an item id.
+				Analytics.custom(player, "PerkEquipped", 1, equippedItem.perk, equippedItem.kind, Analytics.bucket(player))
+			end
 		end
 	elseif result == "unequipped" then
 		applySlot(player, slot :: string, nil)
@@ -349,7 +361,11 @@ function CosmeticService.start()
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)
 	end
-	Players.PlayerRemoving:Connect(clearPet)
+	Players.PlayerRemoving:Connect(function(player)
+		clearPet(player)
+		equipLimiter:clear(player)
+		equipLogLimiter:clear(player)
+	end)
 end
 
 return CosmeticService

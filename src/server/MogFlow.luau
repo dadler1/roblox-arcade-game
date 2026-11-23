@@ -266,6 +266,13 @@ function MogFlow:allow(id: number, name: string, gap: number, now: number): bool
 	return true
 end
 
+-- A report ends a mog that is still running, unless the reporter is losing it (security audit M3). A player who is
+-- behind could otherwise report to dodge the loss and the aura take. The report is still filed and the pair is still kept
+-- apart; the mog just carries on. A tie or a lead has nothing to dodge, so there the report ends the mog.
+function MogFlow.reportEndsMog(reporterWins: number, reportedWins: number): boolean
+	return reporterWins >= reportedWins
+end
+
 -- Block lists --------------------------------------------------------------
 
 -- Cleans a block list a client reports: numbers only, whole, positive, unique,

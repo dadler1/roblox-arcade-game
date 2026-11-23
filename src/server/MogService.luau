@@ -783,6 +783,17 @@ local function runEnding(m: any)
 	exitMatch(m, "end")
 end
 
+-- A report made while the reporter was losing keeps the pair apart from the end of the mog on, not before: the report block
+-- would otherwise switch the aura take off at the final settlement, and a losing player could report to dodge it (security audit M3).
+local function applyDeferredReports(m: any)
+	local list = m.deferredReports
+	m.deferredReports = nil
+	for _, r in list or {} do
+		reportedBy[r.reporter] = reportedBy[r.reporter] or {}
+		reportedBy[r.reporter][r.reported] = true
+	end
+end
+
 -- Aura for a finished casual battle (card aura-battles; AuraService does the maths). A no-contest, a tournament match, a
 -- practice bot and a leaver before the first reveal pay nothing and take nothing. Between two players the take also needs
 -- every server check to hold now, at the end: friends (the Studio skip is Studio only), no block or report between them,
@@ -897,7 +908,15 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 		end
 	end
 	if not noResult and not m.tournament then
-		task.spawn(settleAura, m, winnerId, drawn, forfeit, leaver)
+		task.spawn(function()
+			local ok, err = pcall(settleAura, m, winnerId, drawn, forfeit, leaver)
+			if not ok then
+				warn("[Mog] settleAura failed:", err)
+			end
+			applyDeferredReports(m)
+		end)
+	else
+		applyDeferredReports(m)
 	end
 	if not noResult then
 		spectate(m, "over", {
@@ -1769,11 +1788,34 @@ local function onReport(player: Player, userId: any, reason: any)
 	if not valid then
 		return
 	end
+	-- A report from the player who is losing the mog is filed but does not end it (security audit M3).
+	local ends = true
+	if m and m.clash then
+		local reporterWins = m.clash.wins[player.UserId] or 0
+		local reportedWins = m.clash.wins[userId] or 0
+		ends = MogFlow.reportEndsMog(reporterWins, reportedWins)
+	end
+	if m and not ends then
+		-- The same player reporting the same opponent again in this mog adds nothing.
+		for _, r in m.deferredReports or {} do
+			if r.reporter == player and r.reported == userId then
+				return
+			end
+		end
+	end
 	if #MogService.reports >= 200 then
 		table.remove(MogService.reports, 1)
 	end
-	table.insert(MogService.reports, { reporter = player.UserId, reported = userId, reason = reason, at = os.time() })
+	table.insert(MogService.reports, { reporter = player.UserId, reported = userId, reason = reason, at = os.time(), endedMog = m ~= nil and ends })
 	warn(("[Mog] report: %d reported %d (%s)"):format(player.UserId, userId, reason))
+	if m and not ends then
+		-- The pair is kept apart once this mog is over (applyDeferredReports); a rematch is not offered.
+		m.deferredReports = m.deferredReports or {}
+		table.insert(m.deferredReports, { reporter = player, reported = userId })
+		m.noRematch = true
+		notice(player, "Thanks. We got your report, and you won't be matched with them. This battle carries on.")
+		return
+	end
 	reportedBy[player] = reportedBy[player] or {}
 	reportedBy[player][userId] = true -- no more mogs between them this visit
 	notice(player, "Thanks. We got your report, and you won't be matched with them.")

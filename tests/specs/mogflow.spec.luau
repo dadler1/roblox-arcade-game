@@ -231,4 +231,10 @@ return function(t)
 	-- The clone cap comes from ClashRules.
 	t.check("clones are allowed under the cap", ClashRules.canSpawnClone(cfg.MaxClones - 1))
 	t.check("...and not at it", not ClashRules.canSpawnClone(cfg.MaxClones))
+
+	-- A report ends a mog, unless the reporter is the one losing it (security audit M3).
+	t.check("a report on a tied mog ends it", MogFlow.reportEndsMog(0, 0))
+	t.check("a report from the leader ends it", MogFlow.reportEndsMog(1, 0))
+	t.check("a report from the player who is behind does not end it", not MogFlow.reportEndsMog(0, 1))
+	t.check("nor does one from the player behind 1 to 2", not MogFlow.reportEndsMog(1, 2))
 end
