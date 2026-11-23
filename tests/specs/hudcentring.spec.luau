@@ -314,4 +314,60 @@ return function(t)
 		t.check("an aura ribbon drops a quest or gift card", ribbon:find("Quests.dropToast()", 1, true) ~= nil)
 		t.check("an aura ribbon drops a notice", ribbon:find('FindFirstChild("Toast")', 1, true) ~= nil)
 	end)
+
+	-- 9. Every code-built ScreenGui is Sibling ordered or on the reviewed list (card 71a58a) -------------------------------------------------------
+	-- The default ZIndexBehavior, Global, draws a child whose ZIndex is lower than its parent's UNDER the parent (the quest cards were an empty
+	-- dark shell). A gui that sets no ZIndexBehavior must be on this list with the reason it is safe, or a known issue with its follow-up. A new
+	-- ScreenGui fails here until somebody reads it. Switching a listed gui to Sibling needs a Studio capture (docs/reviews/A1-ui-build.md).
+	t.test("every ScreenGui is Sibling ordered or reviewed", function()
+		local REVIEWED = {
+			["Menus.luau#Menus"] = "Global by design: every window is UI.window and WheelMenu raises an object's parts with it (raise), its burst layer is z 21; read",
+			["AuraTags.luau#AuraTags"] = "the plates' content is raised above its plate (Content 2 over plate 1): child never below parent; read",
+			["BumperDrive.luau#name"] = "no ZIndex is set anywhere in BumperDrive: every object draws in tree order; read",
+			["ClashMeter.luau#MogHud"] = "no ZIndex is set anywhere in ClashMeter: tree order; read",
+			["FirstHint.luau#FirstHint"] = "no ZIndex is set anywhere in FirstHint: tree order; read",
+			["FriendPins.luau#FriendPins"] = "no ZIndex is set anywhere in FriendPins: tree order; read",
+			["MogCutscene.luau#MogFade"] = "no ZIndex is set anywhere in MogCutscene: one fade frame; read",
+			["Main.client.luau#Hud"] = "Global by design: Door raises each part above the part it sits on (badge 5, tick and word 6, pill 8); the door parts were read, the other HUD files set no ZIndex",
+			["Main.client.luau#Progress"] = "Progress sets no ZIndex: tree order; read",
+			["Main.client.luau#Seat"] = "no ZIndex is set in the seat panel code (Main.client sets none): tree order; read",
+			["Main.client.luau#Game"] = "Global by design: GameHud, ArcadeShell and TableShell number their layers (z + n) from the back; grepped and spot read, a Studio capture proves it",
+			["Mog.luau#Mog"] = "KNOWN: the report card (MogReport, z 5) raises its words and buttons by hand, but a chunky button's gloss and rim children stay at z 1 under it; Backlog: switch to Sibling with a capture",
+			["Quests.luau#Quests"] = "Global by design: the window is UI.window; the z 3 labels sit on the board face (a SurfaceGui) and the toast cards live in the Sibling Toasts gui; read",
+			["Tournament.luau#Tournament"] = "Global by design: the pixel plate parts are z 1 and the chip line z 2 above them; read",
+			["UIArcade.luau#TicketFly"] = "the flying tickets are plain frames with no children above or below; read",
+			["UIKitGallery.luau#UIKitGallery"] = "dev only gallery; one z 3 ring over its pill; read",
+		}
+		local used = {}
+		local found = 0
+		local function walk(dir: string)
+			for _, name in fs.readDir(dir) do
+				local path = dir .. "/" .. name
+				if fs.isDir(path) then
+					walk(path)
+				elseif string.sub(name, -5) == ".luau" then
+					local text = fs.readFile(path)
+					for block in string.gmatch(text, '"ScreenGui",%s*{(.-)}') do
+						found += 1
+						local guiName = block:match('Name = "([%w]+)"') or (if block:find("Name = name", 1, true) then "name" else "?")
+						local key = name .. "#" .. guiName
+						if block:find("ZIndexBehavior = Enum.ZIndexBehavior.Sibling", 1, true) then
+							continue
+						end
+						used[key] = true
+						t.check(
+							path .. ": the ScreenGui " .. guiName .. " is Sibling ordered or on the reviewed list (add it with a reason)",
+							REVIEWED[key] ~= nil
+						)
+					end
+				end
+			end
+		end
+		walk("src/client")
+		t.check("the scan found the code-built ScreenGuis (" .. found .. ")", found >= 18)
+		for key, reason in REVIEWED do
+			t.check("the reviewed entry " .. key .. " still matches a ScreenGui", used[key] == true)
+			t.check("the reviewed entry " .. key .. " gives a reason", #reason >= 20)
+		end
+	end)
 end
