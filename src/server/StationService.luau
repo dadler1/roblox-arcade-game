@@ -21,6 +21,7 @@ local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
 local SeatRules = require(script.Parent.SeatRules)
+local RemoteGuard = require(script.Parent.RemoteGuard)
 
 local Games = script.Parent.Games
 local GameModules: { [string]: any } = {
@@ -761,6 +762,21 @@ local function register(model: Instance)
 	setPrompts(station)
 end
 
+-- Per-player token buckets for the two input remotes (security audit M1 and M2). A call with no token left
+-- is dropped before any game code runs; so is a payload that is not a table or that holds too many values.
+local matchLimiter = RemoteGuard.limiter(Config.RemoteGuard.MatchInput)
+local arcadeLimiter = RemoteGuard.limiter(Config.RemoteGuard.ArcadeInput)
+
+local function inputAllowed(limiter: any, player: Player, payload: any): boolean
+	if type(payload) ~= "table" then
+		return false
+	end
+	if not limiter:allow(player, os.clock()) then
+		return false
+	end
+	return RemoteGuard.withinSize(payload, Config.RemoteGuard.MaxPayloadValues, Config.RemoteGuard.MaxPayloadDepth)
+end
+
 function StationService.start()
 	for _, model in CollectionService:GetTagged("GameStation") do
 		task.spawn(register, model)
@@ -791,7 +807,7 @@ function StationService.start()
 		if not entry or entry.station.matchId ~= matchId or not entry.station.match then
 			return
 		end
-		if type(payload) ~= "table" then
+		if not inputAllowed(matchLimiter, player, payload) then
 			return
 		end
 		local station = entry.station
@@ -804,7 +820,7 @@ function StationService.start()
 			return
 		end
 		local match = entry.station.match
-		if match.arcadeInput and type(payload) == "table" then
+		if match.arcadeInput and inputAllowed(arcadeLimiter, player, payload) then
 			local station = entry.station
 			match:arcadeInput(if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index, payload)
 		end
@@ -813,6 +829,8 @@ function StationService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		StationService.leave(player)
 		lastSolo[player] = nil
+		matchLimiter:clear(player)
+		arcadeLimiter:clear(player)
 	end)
 
 	-- Dying (or respawning) while seated also leaves the seat.

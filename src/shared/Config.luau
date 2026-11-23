@@ -1302,13 +1302,22 @@ Config.WheelSpin = {
 	MessageSeconds = 3, -- a notice in the title plate stays this long
 }
 
+-- Limits on remotes a client fires (server/RemoteGuard; security audit M1 and M2, cards 6bf58e and dea276).
+-- A bucket starts full, holds Burst calls and refills PerSecond calls each second. A call with no token left is dropped.
+Config.RemoteGuard = {
+	MatchInput = { PerSecond = 30, Burst = 120 }, -- reliable inputs: a turn, a samples batch (4 to 10 a second), a forfeit. The burst covers a 10 s network stall, when queued messages arrive together
+	ArcadeInput = { PerSecond = 45, Burst = 60 }, -- live paddle input: the client sends 30 a second (GameShell.ArcadeSendHz)
+	MaxPayloadValues = 1200, -- a MatchInput or ArcadeInput table holds at most this many values in all, nested ones too
+	MaxPayloadDepth = 4, -- and nests at most this deep
+}
+
 -- The game shell (client/GameShell, shared/GameLayout, shared/LeaveConfirm; card games-ui-overhaul, slice GS0).
 Config.GameShell = {
 	ConfirmSeconds = 3, -- Leave, once tapped, waits this long for a second tap (D4: two taps)
 	ConfirmGuard = 0.4, -- a second tap sooner than this is ignored: a double tap is not a confirm
 	UrgentSeconds = 5, -- the turn ring goes red and ticks in the last seconds of your own turn
 	MaxFlashHz = 3, -- nothing on a game screen blinks faster (WCAG 2.3.1)
-	ArcadeSendHz = 30, -- live arcade input (ctx.sendArcade) goes out at most this often; the server does not enforce it yet
+	ArcadeSendHz = 30, -- live arcade input (ctx.sendArcade) goes out at most this often; the server allows more (RemoteGuard.ArcadeInput)
 	TurnBulbs = 10, -- bulbs in a turn ring
 	TrailDots = 8, -- pooled trail dots per ball
 	PanelRadius = 16, -- the tablet's cabinet panel
