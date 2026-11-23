@@ -228,10 +228,12 @@ return function(t)
 				local tag = ("%s on %s: chip "):format(game, dev.name)
 				local L = Layout.compute(game, dev.safe, dev.scale)
 				local chip = L.chip
-				-- (Snack Drop on the phone upright: SCORE, TIME and the Leave tab fill the 387 px strip and the field is the whole screen, so the
-				-- chip has no row; the banner stays away until the game closes, as Tournament.luau does for any layout with no slot)
-				local noRow = L.fullBleed and L.mode == "narrow"
-				t.check(tag .. "exists" .. (if noRow then " or has no row on this full-bleed strip" else ""), chip ~= nil or noRow)
+				-- (Snack Drop on the phone upright: SCORE, TIME and the Leave tab fill the 387 px strip, so the chip takes a row of its own under it
+				-- and the arena starts under that row: card d15574)
+				t.check(tag .. "exists", chip ~= nil)
+				if L.fullBleed and chip and chip.y > L.screen.y + 3 then
+					t.check(tag .. "pushes the arena (safeTop) under its own row", L.safeTop >= chip.y + chip.h + H.Gap)
+				end
 				if chip then
 					t.check(tag .. "is at least " .. H.ChipMinW .. " px wide and at most " .. H.ChipMaxW, chip.w >= H.ChipMinW and chip.w <= H.ChipMaxW)
 					t.check(tag .. "is inside the screen", inside(chip, L.screen))

@@ -714,6 +714,14 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 	if not chip and not g.full then -- under the word that hangs from a top tab (Mountain Racers on the phone sideways)
 		chip = chipIn(oy + BAR + 3 + 24 + GAP)
 	end
+	if not chip and g.full then
+		-- A full-bleed game whose top strip is full (Snack Drop on the phone upright: SCORE, TIME and the Leave tab) takes a chip row of its
+		-- own under the strip; the arena starts under that row (`safeTop`), so the chip never lies on the play (card d15574).
+		chip = chipIn(oy + BAR + GAP)
+		if chip then
+			safeTop = BAR + GAP + CHIP_H + GAP
+		end
+	end
 
 	local by_name = {}
 	for _, r in rects do
