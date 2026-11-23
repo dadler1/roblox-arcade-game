@@ -1574,9 +1574,12 @@ Config.Wheels = {
 -- The current season. Its items are catalog entries with
 -- season = Config.Season.id. Change both when a season rotates. There is no
 -- seasonal wheel until A3c brings it back as a ticket wheel.
+-- cost is in tickets. 150 sits between the Epic and Super Epic wheels
+-- (docs/reviews/season-wheel-price-economy.md). Daniel must confirm the price.
 Config.Season = {
 	id = "Season1",
 	name = "Season 1 Wheel",
+	cost = 150,
 	odds = { Common = 40, Rare = 35, Epic = 20, Legendary = 5 },
 }
 

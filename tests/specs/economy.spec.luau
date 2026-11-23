@@ -116,6 +116,39 @@ return function(t)
 		end
 		t.check("seasonal wheel odds add up to 100%", math.abs(sum - 100) < 1e-6)
 	end
+	-- The seasonal wheel price (card 8820ab). Daniel must confirm the number.
+	do
+		local epic, super
+		for _, wheel in Config.Wheels do
+			if wheel.id == "Epic" then
+				epic = wheel
+			elseif wheel.id == "SuperEpic" then
+				super = wheel
+			end
+		end
+		-- Ticket cost for each ticket of expected duplicate refund value: the seasonal wheel must sit between the
+		-- Epic and the Super Epic wheel, so neither neighbour beats it on every measure.
+		local function ratio(odds: { [string]: number }, cost: number): number
+			local value = 0
+			for _, rarity in Config.Rarities do
+				value += (odds[rarity] or 0) / 100 * (Config.DuplicateRefunds[rarity] or 0)
+			end
+			return cost / value
+		end
+		-- By this ratio the price can lie from about 114 to 150 tickets (150 is the ceiling). A higher price needs a new decision.
+		local cost = Config.Season.cost
+		t.check("the Epic and Super Epic wheels exist", epic ~= nil and super ~= nil)
+		t.check("the seasonal wheel has a ticket price", type(cost) == "number" and cost > 0)
+		if type(cost) == "number" and epic and super then
+			t.check("the seasonal wheel costs more than the Epic wheel", cost > epic.cost)
+			t.check("the seasonal wheel costs less than the Super Epic wheel", cost < super.cost)
+			local r = ratio(Config.Season.odds, cost)
+			t.check(
+				("the seasonal price per refund value (%.2f) sits between Epic and Super Epic"):format(r),
+				r >= ratio(epic.odds, epic.cost) - 1e-9 and r <= ratio(super.odds, super.cost) + 1e-9
+			)
+		end
+	end
 
 	t.check("solo games never pay past their daily caps", results.arcadeGrinder.perDay[1] <= capTotal)
 	t.check("the boost never lifts solo earnings past the caps", results.arcadeGrinderBoosted.perDay[1] <= capTotal)
@@ -380,6 +413,13 @@ return function(t)
 	t.check("the solo new-player profile plays the games the first-step hint points at", sameGames)
 
 	-- Fair-first targets ---------------------------------------------------------
+	-- The steady daily income (days 2 on) of the casual player who plays with quests and the gift.
+	local questIncome = 0
+	for day = 2, DAYS do
+		local r = results.casualQuests
+		questIncome += r.perDay[day] + r.perDayQuests[day] + r.perDayGift[day]
+	end
+	questIncome /= (DAYS - 1)
 	local targets = {
 		{
 			label = ("a new player reaches a Basic spin within their first %d minutes"):format(Economy.TARGETS.firstSessionMinutes),
@@ -414,6 +454,10 @@ return function(t)
 		{
 			label = ("a casual player earns a Basic spin at least every %d days"):format(Economy.TARGETS.casualDaysPerBasicSpin),
 			ok = results.casual.perDay[2] * Economy.TARGETS.casualDaysPerBasicSpin >= basic.cost,
+		},
+		{
+			label = ("a casual player with quests earns a Season spin at least every %d days"):format(Economy.TARGETS.casualDaysPerSeasonSpin),
+			ok = questIncome * Economy.TARGETS.casualDaysPerSeasonSpin >= (Config.Season.cost or math.huge),
 		},
 	}
 	for _, target in targets do

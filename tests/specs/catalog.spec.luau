@@ -69,9 +69,14 @@ return function(t)
 		t.check("ticket pool has 2+ " .. rarity .. " prizes", #pool[rarity] >= 2)
 	end
 
-	-- A ticket-priced season wheel (A3c) needs a prize in every rarity.
-	if Config.Season.cost then
-		local season = Catalog.pool(Config.Season.id)
+	-- A ticket-priced season wheel (A3c) needs a prize in every rarity. The wheel stays hidden while the season pool is empty,
+	-- so a pool that exists must be complete. Before A4h and A4i add items, the pool is empty and nothing is checked.
+	local season = Catalog.pool(Config.Season.id)
+	local seasonStarted = false
+	for _, rarity in Config.Rarities do
+		seasonStarted = seasonStarted or #season[rarity] > 0
+	end
+	if seasonStarted then
 		for _, rarity in Config.Rarities do
 			t.check("season pool has a " .. rarity .. " prize", #season[rarity] >= 1)
 		end

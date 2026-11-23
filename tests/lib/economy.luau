@@ -75,6 +75,7 @@ end
 Economy.TARGETS = {
 	firstSessionMinutes = 20, -- the first visit of a new player
 	casualDaysPerBasicSpin = 2, -- a casual player earns a Basic spin at least this often
+	casualDaysPerSeasonSpin = 3, -- a casual player with quests earns a Season spin at least this often
 	slowSkill = 0.6, -- a weaker new player (a child, first time at the keyboard) scores this share of average
 }
 

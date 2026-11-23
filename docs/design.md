@@ -125,7 +125,7 @@ Full plan, evidence and card list: `docs/arcade-plan.md`.
 ## Prize wheels
 - **Ticket wheels** (`Config.Wheels`): Basic, Epic and Super Epic. Pricier wheels weight rarer tiers more heavily.
 - **Seasonal wheel** (`Config.Season`): rotates about every 3 months. *Decided 2026-10-30, built by card A3c (today it is still a Robux spin):*
-  - paid in tickets (`Config.Season.cost`), never Robux
+  - paid in tickets (`Config.Season.cost`, 150 tickets), never Robux. **Daniel must confirm the price.** The ticket wheels cost 50, 100 and 250 tickets, so the season wheel sits between the Epic and Super Epic wheels. The analysis is in `docs/reviews/season-wheel-price-economy.md`. The fallback price is 125
   - season items are "season-first", not exclusive forever: they debut on the seasonal wheel and join the ticket wheels when the season ends, so nothing can be missed for good
   - no countdown or end date on the wheel. The copy says the prizes join the main wheels later
   - Season 1 opens 3–4 weeks after launch, not at launch
