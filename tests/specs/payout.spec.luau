@@ -39,12 +39,10 @@ return function(t)
 		t.equal("resets 24h after the first match", PayoutRules.record(pairs, key, now + DAY), 1)
 	end
 
-	t.equal("full payout", PayoutRules.amount(4, 1, false), 4)
-	t.equal("half payout", PayoutRules.amount(4, 0.5, false), 2)
-	t.equal("half payout rounds down", PayoutRules.amount(1, 0.5, false), 0)
-	t.equal("boost doubles after the reduction", PayoutRules.amount(1, 0.5, true), 1)
-	t.equal("boost never revives 0%", PayoutRules.amount(6, 0, true), 0)
-	t.equal("boost on a full payout", PayoutRules.amount(6, 1, true), 12)
+	t.equal("full payout", PayoutRules.amount(4, 1), 4)
+	t.equal("half payout", PayoutRules.amount(4, 0.5), 2)
+	t.equal("half payout rounds down", PayoutRules.amount(1, 0.5), 0)
+	t.equal("a 0% payout stays 0", PayoutRules.amount(6, 0), 0)
 
 	do
 		local pairs: any = {

@@ -231,7 +231,6 @@ return function(t)
 			paidTickets = 40,
 			inventory = { PetCat = true, HatTop = true, EmoteWave = true },
 			equipped = { pet = "PetCat", hat = "HatTop" },
-			boostUntil = 0,
 			pairs = { ["12"] = { t = 1700000000, n = 3 } },
 			snake = { t = 1700000000, earned = 30 },
 			snackDrop = { t = 1700000000, earned = 12 },

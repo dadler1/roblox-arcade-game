@@ -9,7 +9,6 @@ State.profile = {
 	paidTickets = 0,
 	inventory = {} :: { [string]: boolean },
 	equipped = {} :: { [string]: string },
-	boostUntil = 0,
 }
 
 local changed = Instance.new("BindableEvent")

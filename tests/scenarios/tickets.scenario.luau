@@ -51,7 +51,7 @@ return function(t)
 		local total = Config.StartingTickets
 		for n = 1, 8 do
 			local result = win(w, station, "Ann", "Bea")
-			local expected = PayoutRules.amount(base, PayoutRules.multiplierFor(n - 1), false)
+			local expected = PayoutRules.amount(base, PayoutRules.multiplierFor(n - 1))
 			w:expectEqual(("match %d pays %d"):format(n, expected), result.tickets, expected)
 			total += expected
 			w:expectEqual(("balance after match %d"):format(n), Game.tickets(w, ann), total)
@@ -95,32 +95,10 @@ return function(t)
 			Game.seatPair(w, station, "Ann", "Bea")
 			w:fire("Bea", "LeaveSeat")
 			w:advance(0)
-			local expected = PayoutRules.amount(base, PayoutRules.multiplierFor(n - 1), false)
+			local expected = PayoutRules.amount(base, PayoutRules.multiplierFor(n - 1))
 			w:expectEqual(("forfeit %d pays %d"):format(n, expected), Game.lastResult(w, "Ann").tickets, expected)
 			w:expectEqual("the forfeiter gets nothing", Game.lastResult(w, "Bea").tickets, 0)
 		end
-	end)
-
-	scenario(t, "the boost doubles a payout, applies after the reduction, and ends on time", { isStudio = true }, function(w)
-		local _, Config, PayoutRules = boot(w)
-		local station = Game.station(w, "FourInRow")
-		local ann = Game.join(w, "Ann", { userId = 1 })
-		Game.join(w, "Bea", { userId = 2 })
-		local base = Config.Payouts.FourInRow.win
-		Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 100
-		w:expectEqual("a boosted win is doubled", win(w, station, "Ann", "Bea").tickets, base * Config.BoostMultiplier)
-		Game.profile(w, ann).boostUntil = 0
-		win(w, station, "Ann", "Bea")
-		win(w, station, "Ann", "Bea")
-		-- The fourth match against Bea is at half pay; switch the boost on for it only.
-		Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 100
-		clearVersusCap(w, "Ann")
-		local fourth = win(w, station, "Ann", "Bea")
-		w:expectEqual("boosted and reduced: reduction first, then the boost", fourth.tickets, PayoutRules.amount(base, 0.5, true))
-		w:advance(200)
-		clearVersusCap(w, "Ann")
-		local unboosted = win(w, station, "Ann", "Bea")
-		w:expectEqual("after the boost ended", unboosted.tickets, PayoutRules.amount(base, 0.5, false))
 	end)
 
 	scenario(t, "versus tickets stop at the daily cap and come back after a day", { isStudio = true }, function(w)
@@ -294,18 +272,6 @@ return function(t)
 		end
 	)
 
-	scenario(t, "a boosted solo payout is doubled inside the pool, which still holds", { isStudio = true }, function(w)
-		local _, Config = boot(w)
-		local Tickets = w:require("src/server/TicketService.luau")
-		local ann = Game.join(w, "Ann", { userId = 1 })
-		Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 1000
-		local pool = Config.Payouts.ArcadePool
-		w:expectEqual("5 fruit-tickets boosted is 10", Tickets.paySnake(ann, 5 * Config.Payouts.Snake.fruitPerTicket).tickets, 10)
-		-- Boosted: 200 wanted, 10 at full rate, 95 at half, trimmed to what the pool has left.
-		w:expectEqual("the pool still holds", Tickets.paySnake(ann, 100 * Config.Payouts.Snake.fruitPerTicket).tickets, pool.Daily - 10)
-		w:expectEqual("and nothing more", Tickets.paySnake(ann, 100 * Config.Payouts.Snake.fruitPerTicket).tickets, 0)
-	end)
-
 	scenario(t, "zero, negative and odd scores pay nothing and change nothing", { isStudio = true }, function(w)
 		local _, Config = boot(w)
 		local Tickets = w:require("src/server/TicketService.luau")
@@ -357,20 +323,13 @@ return function(t)
 			w:expectEqual(game.method .. ": no balance moved", Game.tickets(w, ann), before)
 			w:expect(game.method .. ": no handler errors", #w.scheduler.errors == 0)
 
-			-- A huge but finite score pays the pool, no more, unboosted or boosted (the boost doubles a number that is already
-			-- far above it).
+			-- A huge but finite score pays the pool, no more.
 			w:expectEqual(game.method .. ": a huge finite score pays exactly the pool", Tickets[game.method](ann, 1e300).tickets, pool.Daily)
 			local rec = Game.profile(w, ann).arcadePool
 			w:expectEqual(game.method .. ": the record holds the pool", rec.earned, pool.Daily)
 			w:expect(game.method .. ": the record is a finite number", rec.earned == rec.earned and rec.earned < math.huge)
 			w:expectEqual(game.method .. ": the balance moved by the pool", Game.tickets(w, ann), before + pool.Daily)
-			w:advance(86401)
-			Game.profile(w, ann).boostUntil = math.floor(w.scheduler:unixNow()) + 1000
-			w:expectEqual(game.method .. ": a boosted huge score pays exactly the pool", Tickets[game.method](ann, 1e300).tickets, pool.Daily)
-			w:expectEqual(game.method .. ": the boosted record holds the pool", Game.profile(w, ann).arcadePool.earned, pool.Daily)
-			w:expectEqual(game.method .. ": the balance moved by two pools", Game.tickets(w, ann), before + 2 * pool.Daily)
-			Game.profile(w, ann).boostUntil = 0
-			before += 2 * pool.Daily
+			before += pool.Daily
 			-- The next game starts from a fresh pool, so wait the UTC day out first and reset the day marker.
 			w:advance(86401)
 			Game.profile(w, ann).arcadePool = { day = 0, earned = 0, games = {} }

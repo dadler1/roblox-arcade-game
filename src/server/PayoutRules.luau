@@ -43,17 +43,12 @@ function PayoutRules.record(pairs: { [string]: PairRecord }, key: string, now: n
 	return mult
 end
 
--- Final ticket amount: the reduction first, then the boost, then rounding
--- down. A 0% payout stays 0 even with the boost.
-function PayoutRules.amount(base: number, multiplier: number, boostActive: boolean): number
+-- Final ticket amount: the reduction, then rounding down. A 0% payout stays 0.
+function PayoutRules.amount(base: number, multiplier: number): number
 	if base <= 0 or multiplier <= 0 then
 		return 0
 	end
-	local value = base * multiplier
-	if boostActive then
-		value *= Config.BoostMultiplier
-	end
-	return math.floor(value)
+	return math.floor(base * multiplier)
 end
 
 -- Takes up to `wanted` tickets from a daily budget of `cap`, tracked in
@@ -181,8 +176,7 @@ function PayoutRules.mergeLegacy(pool: Pool, profile: any, now: number, cfg: any
 	pool.earned = math.min(math.max(pool.earned, total), cfgPool.Daily)
 end
 
--- Takes the pay for one finished solo run from the pool and returns what to pay. `wanted` is the run's full-rate pay after
--- the boost. The game pays full rate until its day's share is used, then TaperRate of the rest (rounded down, at least 1 for a
+-- Takes the pay for one finished solo run from the pool and returns what to pay. `wanted` is the run's full-rate pay. The game pays full rate until its day's share is used, then TaperRate of the rest (rounded down, at least 1 for a
 -- paying run); the pool's Daily is the ceiling for the UTC day, so a player never earns more than 7 x Daily in a week.
 -- `rec` is changed in place. A damaged record starts a fresh day.
 function PayoutRules.takePooled(rec: any, now: number, game: string, wanted: number, cfg: any?): PoolTake

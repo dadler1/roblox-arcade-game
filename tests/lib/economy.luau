@@ -1,6 +1,6 @@
 -- Ticket economy simulator. Plays simulated players through the games using
--- the real payout rates, caps, diminishing returns, versus cap, welcome grant
--- and boost from Config and PayoutRules, and reports how fast they earn
+-- the real payout rates, caps, diminishing returns, versus cap and welcome grant
+-- from Config and PayoutRules, and reports how fast they earn
 -- tickets and reach each wheel.
 --
 -- Quest board income (card X2) and the daily gift (card B1b) are modelled for
@@ -176,12 +176,6 @@ Economy.PROFILES = {
 		gift = true,
 		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
 	},
-	arcadeGrinderBoosted = {
-		label = "Arcade grinder with the 2x boost",
-		minutesPerDay = 120,
-		boost = true,
-		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice", "FizzFloat" },
-	},
 }
 
 -- The solo games that draw from the shared arcade pool (Config.Payouts.ArcadePool.Share), as TicketService.payPooled.
@@ -216,7 +210,7 @@ local function minutesFor(Config: any, game: string, skill: number): number
 	return A.minutes
 end
 
--- Expected base tickets for one play, before reductions, boost and caps.
+-- Expected base tickets for one play, before reductions and caps.
 -- Fractional (an average), so a 50% win rate on a 4-ticket win is 2.
 local function basePayout(Config: any, game: string, profile: any): number
 	local P, A = Config.Payouts, Economy.ASSUMPTIONS[game]
@@ -298,11 +292,11 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 					pairCounts[game] = n + 1
 				end
 				-- PayoutRules.amount floors whole matches; keep the average here.
-				amount = base * multiplier * (if profile.boost then Config.BoostMultiplier else 1)
+				amount = base * multiplier
 				local now = (day - 1) * Config.SnakeCapWindowSeconds + (profile.minutesPerDay - minutesLeft) * 60
 				amount = PayoutRules.takeCapped(versus, now, amount, Config.Payouts.VersusDailyCap or math.huge)
 			else
-				local wanted = math.floor(base * (if profile.boost then Config.BoostMultiplier else 1))
+				local wanted = math.floor(base)
 				if inPool(Config, game) then
 					local now = (day - 1) * 24 * 60 * 60 + (profile.minutesPerDay - minutesLeft) * 60
 					wanted = PayoutRules.takePooled(pool, now, game, wanted).amount
@@ -454,7 +448,7 @@ function Economy.collusionPairTotal(Config: any, PayoutRules: any): number
 			if multiplier <= 0 then
 				break
 			end
-			sum += PayoutRules.amount(Config.Payouts[game].win, multiplier, false)
+			sum += PayoutRules.amount(Config.Payouts[game].win, multiplier)
 			n += 1
 		end
 	end

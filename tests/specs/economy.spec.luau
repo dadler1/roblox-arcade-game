@@ -1,5 +1,5 @@
 -- Ticket economy: simulated players earning tickets with the real payout
--- rules, caps, versus cap, welcome grant and boost. Prints a report every
+-- rules, caps, versus cap, welcome grant. Prints a report every
 -- run. The fair-first targets (docs/design.md, Economy rules) fail the run
 -- when ENFORCE_FAIR_FIRST is true (set once the B1a rebalance landed).
 
@@ -151,7 +151,6 @@ return function(t)
 	end
 
 	t.check("solo games never pay past their daily caps", results.arcadeGrinder.perDay[1] <= capTotal)
-	t.check("the boost never lifts solo earnings past the caps", results.arcadeGrinderBoosted.perDay[1] <= capTotal)
 	t.check("friends who only play each other earn less than with varied opponents", results.friendPair.perDay[1] < Economy.simulate(Config, PayoutRules, {
 		minutesPerDay = Economy.PROFILES.friendPair.minutesPerDay,
 		mix = Economy.PROFILES.friendPair.mix,
@@ -199,7 +198,6 @@ return function(t)
 		-- ceiling stays the pool's 90. The versus cap is 60 and the repeat-opponent steps are the same.
 		t.equal("the solo ceiling is still 90 with Fizz Float in the pool", capTotal, 90)
 		t.equal("the arcade grinder reaches the ceiling on day 1 (Fizz Float is in the mix)", results.arcadeGrinder.perDay[1], capTotal)
-		t.check("the boosted grinder stays at the ceiling or below", results.arcadeGrinderBoosted.perDay[1] <= capTotal)
 		t.check("Fizz Float is not in the first steps, so the first spin stays as it was", table.find(Config.FirstSteps.Games, "FizzFloat") == nil)
 		t.equal("the versus cap is still 60", versusCap, 60)
 		-- The per-game caps became one shared pool (R-0048 P2): same sum, same weekly total, a half-rate taper after each game's share.
@@ -231,7 +229,7 @@ return function(t)
 	end
 
 	-- The shared arcade pool (R-0048 P2, decided 2026-11-13): one pool of 90 tickets a UTC day for every solo cabinet, so the
-	-- week holds at most 7 x 90 = 630 (the old sum of the per-game caps), whatever the mix, the boost or the hour of play.
+	-- week holds at most 7 x 90 = 630 (the old sum of the per-game caps), whatever the mix or the hour of play.
 	do
 		local pool = Config.Payouts.ArcadePool
 		t.equal("the pool is a daily pool", pool.Window, "day")
@@ -250,7 +248,7 @@ return function(t)
 		t.equal("the shares of the five shipped cabinets add to the old caps' sum (90)", shares, 90)
 		t.check("Fizz Float joins the pool with a share, not a cap of its own", pool.Share.FizzFloat == 20)
 		-- Every solo profile, including a script that plays all day, stays inside the pool, day by day and over the week.
-		for _, key in { "arcadeGrinder", "arcadeGrinderBoosted", "arcadeGrinderQuests", "newPlayerSolo", "scriptedFarm" } do
+		for _, key in { "arcadeGrinder", "arcadeGrinderQuests", "newPlayerSolo", "scriptedFarm" } do
 			local weekTotal = 0
 			for day, tickets in results[key].perDay do
 				t.check(("%s day %d pays at most the pool"):format(key, day), tickets <= pool.Daily)

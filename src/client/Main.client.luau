@@ -79,11 +79,10 @@ end
 
 -- The ticket readout: a gold stub showing the count. It is not a button. With the shop "+" docked on its end it is one cluster whose
 -- size follows the screen class (DoorLayout.readout: 136x44 and a 44 px "+" on a phone, 170x55 and 55 px on a tablet, T5 UI-05).
--- buildReadout makes both again when the class changes (a window resize, a device switch); it keeps the count, the boost tag and
+-- buildReadout makes both again when the class changes (a window resize, a device switch); it keeps the count and
 -- whether the "+" shows; refreshReadout (below) decides when, and waits while a results card has tickets flying to the counter.
 local ticketStub: any
 local ticketButton: Frame
-local boostBadge: TextLabel
 local plusAction: any
 local readoutKind: string? = nil -- the Config.UIKit.Stubs name the readout was built at ("hud" or "hudTablet")
 local applyHud -- (below) puts every HUD element's visibility back from the whole state
@@ -91,7 +90,6 @@ local applyHud -- (below) puts every HUD element's visibility back from the whol
 local function buildReadout(r: any)
 	local value = if ticketStub then ticketStub.value else 0
 	local counterShown = if ticketButton then ticketButton.Visible else true
-	local boostShown = if boostBadge then boostBadge.Visible else false
 	local plusShown = if plusAction then plusAction.Visible else false
 	for _, old in { ticketButton, plusAction } do
 		if old then
@@ -103,21 +101,6 @@ local function buildReadout(r: any)
 	ticketButton = ticketStub.frame
 	ticketButton.Active = false
 	ticketButton.Visible = counterShown
-	-- the 2x boost tag sits right of the shop "+", vertically centred on the readout
-	boostBadge = UI.label({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(1, Config.Doors.PlusGap + r.plusSize.X + 6, 0.5, 0),
-		Size = UDim2.fromOffset(46, 22),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = UI.Colors.Good,
-		Text = "2×",
-		TextColor3 = UI.Colors.OnGood,
-		Visible = boostShown,
-		MaxTextSize = 16,
-		ZIndex = 3,
-		Parent = ticketButton,
-	})
-	UI.corner(8).Parent = boostBadge
 
 	-- The shop "+": the wheel list's gold round button with a big white heavy-font plus on a dark outline, docked just right of the
 	-- readout (PlusGap px clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered.
@@ -292,7 +275,6 @@ end
 State.changed:Connect(function()
 	local tickets = State.profile.tickets
 	ticketStub.set(heldCount or tickets)
-	boostBadge.Visible = State.profile.boostUntil > os.time()
 	if lastTickets and tickets > lastTickets then
 		lastGain = { delta = tickets - lastTickets, at = os.clock() }
 	end

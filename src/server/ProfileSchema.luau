@@ -25,7 +25,6 @@ export type Profile = {
 	paidTickets: number, -- how many of `tickets` were bought with Robux (TicketWallet)
 	inventory: { [string]: boolean },
 	equipped: { [string]: string },
-	boostUntil: number,
 	pairs: { [string]: { t: number, n: number } },
 	-- The per-game daily caps of before R-0048 P2. Nothing in this build decides from them: arcadePool replaced them. They are kept
 	-- so an old save is read (the pool is seeded from them) and, while an older server may share the save, TicketService keeps them
@@ -71,7 +70,6 @@ function ProfileSchema.new(): Profile
 		paidTickets = 0,
 		inventory = {},
 		equipped = {},
-		boostUntil = 0,
 		pairs = {},
 		snake = { t = 0, earned = 0 },
 		snackDrop = { t = 0, earned = 0 },

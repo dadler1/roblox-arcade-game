@@ -51,9 +51,13 @@ return function(t)
 		local v1 = v1Save()
 		local same = true
 		for k, v in v1 do
-			same = same and deepEqual(p[k], v)
+			-- boostUntil is the retired 2x boost (card A3d): it is not loaded, and an old save that has it still loads.
+			same = same and (k == "boostUntil" or deepEqual(p[k], v))
 		end
 		t.check("every v1 field survives migration", same)
+		t.equal("the retired boost field is not part of a profile", p.boostUntil, nil)
+		t.equal("a save that still holds the retired boost field keeps its tickets", p.tickets, 321)
+		t.equal("the retired boost field is kept as an extra, not lost", ProfileSchema.extras(data).boostUntil, 0)
 		t.equal("new fields get defaults", p.playSeconds, 0)
 		local written = ProfileSchema.serialize(p, nil)
 		t.equal("next save writes version 2", written.schemaVersion, 2)

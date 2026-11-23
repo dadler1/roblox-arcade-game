@@ -1,6 +1,6 @@
 --!nonstrict
 -- Loads and saves each player's profile: tickets, owned items, equipped
--- items, boost timer, opponent history, daily caps and processed receipts.
+-- items, opponent history, daily caps and processed receipts.
 --
 -- Each save is locked to one server (SessionLock). A joining server waits for
 -- the previous one to release the lock, and a server whose lock was taken
@@ -142,7 +142,6 @@ function DataService.push(player: Player)
 		paidTickets = p.paidTickets,
 		inventory = p.inventory,
 		equipped = p.equipped,
-		boostUntil = p.boostUntil,
 		bests = p.bests,
 		duelsOff = p.duelsOff,
 		auraHidden = p.auraHidden, -- the aura settings rows (Hide aura, On board)

@@ -1,7 +1,6 @@
 --!nonstrict
 -- Turns a game's base payout into the tickets a player actually receives:
--- diminishing returns against the same opponent, then the 2x boost, then
--- rounding down. The solo cabinets draw from the shared daily arcade pool instead.
+-- diminishing returns against the same opponent, then rounding down. The solo cabinets draw from the shared daily arcade pool instead.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Analytics = require(script.Parent.Analytics)
@@ -12,15 +11,6 @@ local PayoutRules = require(script.Parent.PayoutRules)
 local TicketService = {}
 
 export type Payout = { tickets: number, note: string?, half: boolean?, done: boolean? } -- half: some of it paid at the half rate; done: today's pool is now spent
-
-local function boostActive(player: Player): boolean
-	local p = DataService.get(player)
-	return p ~= nil and p.boostUntil > os.time()
-end
-
-local function boosted(player: Player, amount: number): number
-	return if boostActive(player) then amount * Config.BoostMultiplier else amount
-end
 
 -- Records that a match of `gameType` between a and b finished. Each game
 -- keeps its own count per opponent. Returns each player's payout multiplier
@@ -42,7 +32,7 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 	if base <= 0 then
 		return { tickets = 0 }
 	end
-	local wanted = PayoutRules.amount(base, multiplier, boostActive(player))
+	local wanted = PayoutRules.amount(base, multiplier)
 	local amount = wanted
 	local profile = DataService.get(player) :: any
 	if profile and wanted > 0 then
@@ -51,7 +41,7 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 	if amount > 0 then
 		DataService.addTickets(player, amount, AnalyticsEvents.play(gameType))
 	end
-	local full = PayoutRules.amount(base, 1, boostActive(player))
+	local full = PayoutRules.amount(base, 1)
 	if full > wanted then
 		Analytics.custom(player, "PayoutLimited", full - wanted, gameType, "repeatOpponent", Analytics.bucket(player))
 	end
@@ -97,7 +87,7 @@ local function payPooled(player: Player, base: number, gameName: string, gameKey
 		rec = PayoutRules.newPool()
 		p.arcadePool = rec
 	end
-	local wanted = math.floor(boosted(player, base))
+	local wanted = math.floor(base)
 	local take = PayoutRules.takePooled(rec, os.time(), gameKey, wanted)
 	if take.amount > 0 then
 		-- Keep the old per-game cap record in step while an older server may still read this save (a rolling update or a
