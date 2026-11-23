@@ -1,0 +1,10 @@
+Re-check after the script push (execute_luau, Edit, 2026-11-23, receiver started 13:07, same process):
+sync-check.luau (receiver /sync route, same hash as studio-hashes.luau): 0 differ (268 scripts)
+studio-hashes.luau raw lines: 268; the 4 pushed lines read:
+shared/Config 1456823415:131130
+shared/PrizeShimmer 65191695:5468
+shared/BumperRules 1508547827:23552
+client/BumperDrive 1712014650:33182
+All 4 equal HEAD hashes in sync-apply-output.txt.
+Note: studio-hashes-before.txt was built as the repo hashes of all 268 scripts with the 4 differing lines replaced by the Studio values
+returned by studio-hashes.luau (the raw 268-line answer was not saved byte for byte; the 4 values equal the first sync-check answer).

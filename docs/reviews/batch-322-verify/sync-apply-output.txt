@@ -1,0 +1,49 @@
+4 scripts differ from git HEAD a0186c8:
+  client/BumperDrive  (src/client/BumperDrive.luau)  Studio 488731685:33137 -> HEAD 1712014650:33182
+  shared/BumperRules  (src/shared/BumperRules.luau)  Studio 288155347:18796 -> HEAD 1508547827:23552
+  shared/Config  (src/shared/Config.luau)  Studio 291932402:130958 -> HEAD 1456823415:131130
+  shared/PrizeShimmer  (src/shared/PrizeShimmer.luau)  Studio 406999779:5269 -> HEAD 65191695:5468
+Receiver on port 34891 serves git HEAD's bytes for all 4. Run this with execute_luau (datamodel_type Edit):
+
+local HttpService = game:GetService("HttpService")
+local roots = { shared = game.ReplicatedStorage.Shared, server = game.ServerScriptService.Server, client = game.StarterPlayer.StarterPlayerScripts.Client }
+local function hash(src)
+	src = src:gsub("\r\n", "\n")
+	local h = 0
+	for i = 1, #src do h = (h * 31 + string.byte(src, i)) % 2147483629 end
+	return h .. ":" .. #src
+end
+local jobs = {
+	{ "client/BumperDrive", "client/BumperDrive.luau", "1712014650:33182" },
+	{ "shared/BumperRules", "shared/BumperRules.luau", "1508547827:23552" },
+	{ "shared/Config", "shared/Config.luau", "1456823415:131130" },
+	{ "shared/PrizeShimmer", "shared/PrizeShimmer.luau", "65191695:5468" },
+}
+local out = {}
+for _, job in jobs do
+	local parts = string.split(job[1], "/")
+	local inst = roots[parts[1]]
+	for i = 2, #parts do inst = inst and inst:FindFirstChild(parts[i]) end
+	if not (inst and inst:IsA("LuaSourceContainer")) then
+		out[#out + 1] = job[1] .. " MISSING (not touched)"
+	else
+		local ok, body = pcall(function() return HttpService:GetAsync("http://127.0.0.1:34891/src/" .. job[2]) end)
+		if not ok then
+			out[#out + 1] = job[1] .. " GET FAILED " .. tostring(body)
+		elseif hash(body) ~= job[3] then
+			out[#out + 1] = job[1] .. " HASH MISMATCH (not assigned) got " .. hash(body)
+		else
+			inst.Source = (body:gsub("\r\n", "\n"))
+			out[#out + 1] = job[1] .. " ok " .. job[3]
+		end
+	end
+end
+return table.concat(out, "\n")
+
+Every line must end ok; a MISSING / MISMATCH / FAILED line means stop and tell the PO.
+Then re-check:
+  execute_luau (Edit): scripts/studio/studio-hashes.luau   > save the output to a file, e.g. <notes>/hashes-after.txt
+  python scripts/studio/compare-hashes.py <notes>/hashes-after.txt     (expect: 0 differ)
+  python scripts/studio/sync-to-head.py <notes>/hashes-after.txt        (expect: 0 differ, nothing to push)
+Put this in the report once the re-check says 0 differ:
+  Studio was brought to HEAD by a script push of 4 scripts: client/BumperDrive, shared/BumperRules, shared/Config, shared/PrizeShimmer (Rojo not running; nothing but Source was assigned; re-check: 0 differ). The place is not saved or published.

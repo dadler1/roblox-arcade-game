@@ -1,0 +1,15 @@
+Common chip (top-left chip of the Basic card): trough frame 12 vs peak frame 52, and frame 1 vs 52
+System.Drawing.Bitmap vs System.Drawing.Bitmap box 158,152 36x32: max luma change 177 of 255, pixels over 30: 39, over 60: 38
+System.Drawing.Bitmap vs System.Drawing.Bitmap box 158,152 36x32: max luma change 124 of 255, pixels over 30: 39, over 60: 33
+Rare chip (top-right chip of the Basic card): frame 52 vs the frame with the star (frame 11)
+System.Drawing.Bitmap vs System.Drawing.Bitmap box 198,152 36x32: max luma change 141 of 255, pixels over 30: 18, over 60: 16
+Same chip, a frame without a star vs peak: 86 vs 52 (Common) 
+System.Drawing.Bitmap vs System.Drawing.Bitmap box 158,152 36x32: max luma change 179 of 255, pixels over 30: 39, over 60: 38
+
+Note: the label of each line above prints "System.Drawing.Bitmap" because PowerShell variable names are case-insensitive ($A hid $a). The frame pairs are, in order:
+  Common chip, frame 12 vs frame 52: max luma change 177 of 255, 38 pixels over 60
+  Common chip, frame 1 vs frame 52: max luma change 124, 33 pixels over 60
+  Rare chip, frame 52 vs frame 11: max luma change 141, 16 pixels over 60
+  Common chip, frame 86 vs frame 52: max luma change 179, 38 pixels over 60
+Source frames: reports/batch322-r/batch322-r0051/motion/shimmer-commons-750 (121 PNG, 627x288 each, not copied: reports/ is git-ignored; the strip and sheet PNGs in this folder show them).
+Config.luau:1232 gives Common starPeak = 0.5 (Rare 0.55, Epic 0.7, Legendary 0.8).

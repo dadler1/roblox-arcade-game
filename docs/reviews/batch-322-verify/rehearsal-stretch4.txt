@@ -1,0 +1,7 @@
+Rehearsal stretch 4 (tournament), run 2026-11-23-201613, verifier-batch322. Lock 13:16:13 to about 13:18 (under 2 min). 10 calls.
+Rows copied by hand (playtest cannot post parts); finish answered the same stretch_unknown FAIL.
+prepare 5/5 ok. boot 7/7 ok. client_attach ok.
+tournament_start ok (2.0 s): sign-up opened, joined and closed: auto; bracket 1/4 Semi 1
+tournament_wait 3/3 ok (26.1 s, one call): tournament_bracket 3 matches in the bracket, 3 decided; tournament_champion Bonus Benny after 26 s; tournament_flex placed semi, +10 Flex
+server_console 2/2 ok; client_console 1/1 ok (0 errors, 1 warning, allowlisted).
+restore 3/3 ok (see answer in the report).

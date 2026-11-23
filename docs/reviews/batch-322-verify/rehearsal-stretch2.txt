@@ -1,0 +1,13 @@
+Rehearsal stretch 2 (living venue and regulars), run 2026-11-23-201113, verifier-batch322. Lock 13:11:13 to about 13:13:39 (2.4 min, release 13:13:39). 11 calls.
+Rows copied by hand (playtest cannot post parts); finish answered the same stretch_unknown FAIL as stretch 1 (harness limit).
+prepare 5/5 ok. boot 7/7 ok. client_attach ok.
+living 5/6 (59.9 s, the call returned just under the 60 s limit):
+  FAIL zone_grades: 13 rooms checked, each at its own brightness   (no room off its brightness; the adapter line tests.adapters/rehearsal.luau:2014 requires seen == 14, so 13 rooms fails the count, see report)
+  ok attract_active: 6 attract guis (pool 6), one per screen, scene changes 6.0 times a second (limit 10)
+  ok mirrors_active: 10 mirror guis (budget 10), 10 show the big screen's timer
+  ok ambience_active: Memphis bar moved 0.29 studs; 9 of 11 beams and 2 of 2 emitters on in the plaza
+  ok audio_beds: spawn mall bed plays; arcade gate 2 beds (budget 3) in 1 SoundGroup, 2 of 2 loaded, none louder than 0.1
+  ok living_range: 0 attract or mirror guis and 0 beams or emitters 300 studs above the spawn
+regulars_press 1/1 ok (48.8 s): handler run on 6 walkers (4 extras): 6 started a challenge
+server_console 2/2 ok: 0 errors and 1 warnings, all on the allowlist. client_console 1/1 ok: same.
+restore 3/3 ok (config_restored, edit_place_unchanged, sync_after).

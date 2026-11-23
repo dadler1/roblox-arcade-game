@@ -1,0 +1,9 @@
+Spark check after card 320 (7ca95f3, f48684d), verifier-batch322, 2026-11-23, in the playtest of rehearsal stretch 3 (run 2026-11-23-201343), HEAD c9888b6.
+Method: same as docs/reviews/bumper-fixes-verify/sparks-315.txt. The two server-owned cars of DevCommands ("bumper","bounce") bump head-on at the contact point (-70, 0.9, -152). One real client watches. A client probe watches the Part `BumperSparks` that BumperDrive makes; it moves the part to y = -500 after each burst, so each burst shows as one change. SparkRange is 80 studs.
+
+Run A (watcher out of range): the client stood at (100, 4.5, 174), about 378 studs from the contact point. 3 bounces gave 0 bursts and no BumperSparks part (correct: nobody within SparkRange).
+Run B (watcher moved to (-58, 4, -114), camera (-58, 8.6, -102), about 52 studs from the contact, 1.5 s after the move): 3 bounces 2 s apart gave 2 bursts (t = 27.78 and 31.28, 3.5 s apart, at (-69.9, 0.9, -152.0)). The FIRST bump after the watcher came into range made no burst. One pooled BumperSparks part. After the last bounce, 2 s of idle: 0 new bursts.
+Run C (same place, warm: the pair already known to the client): 3 single bounces, each followed by a probe read: bursts 3, 4 and 5 at t = 56.16, 59.56 and 63.01 at (-70.2 to -70.0, 0.8, -152.0). 3 bumps gave 3 bursts.
+Result: 3 bumps give 3 bursts once the pair is known to the client (run C). The first bump after a watcher enters range gave none (run B, one case; cause not investigated; a lead is the pair state that the range check forgets and the new teleport filter restarts).
+Not covered (human, two real clients on the Test tab): a remote player's car as the spectator sees it, the look and the sound of the burst, a re-parked car beside another, the spark cap (SparkMaxPerSecond), a scrape, a six-car pile-up.
+The bounce rows of the rehearsal (stretch 1, stations): bumper_bounce ok, reversed 0.07 s after contact, upright 1.00 / 1.00.

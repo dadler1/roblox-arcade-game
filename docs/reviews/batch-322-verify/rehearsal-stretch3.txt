@@ -1,0 +1,10 @@
+Rehearsal stretch 3 (casual mog) plus the spark check, run 2026-11-23-201343, verifier-batch322. Lock 13:13:39 to about 13:16:10 (2.5 min). 13 rehearsal calls plus 12 for the spark check.
+Rows copied by hand (playtest cannot post parts); finish answered the same stretch_unknown FAIL.
+prepare 5/5 ok. boot 7/7 ok. client_attach ok.
+mog_start ok: casual aura battle against the practice bot started; layout room, in ring 1
+aura_checks 3/3 ok: arena_empty (0 people within 12 studs), standin_present (0.0 studs, 0 loose parts, 0 scripts, name tag), ring_budget (1 ring, 62 parts of 70, 2 lights, 0 guis, 5900 studs from the arena)
+mog_beats FAIL (17.2 s, filed well inside 45 s): 13 beats (warp establish introA introB sweep sweep sweep reveal sweep sweep reveal cannon winner), worst offset 33 ms, 2 over 25 ms: sweep +32, sweep +33
+  Context: Studio at BelowNormal priority (Daniel's rule) and a Roblox player client (pid 105484) was running on the same machine.
+aura_return ok (8.1 s): back 0.0 studs from where they stood, 0 stand-ins, 0 rings held
+server_console 2/2 ok; client_console 1/1 ok (0 errors, 1 warning, allowlisted).
+restore 3/3 ok.

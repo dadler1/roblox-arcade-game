@@ -1,0 +1,14 @@
+Rehearsal stretch 1 (world and stations), run 2026-11-23-200841, verifier-batch322. Lock 13:08:40 to about 13:11:40 (3 min). 12 calls.
+The playtest datamodels cannot post parts ("REPORT NOT SAVED: Assistant HTTP permissions are not configured"), so the rows below are copied by hand from each call's answer.
+finish answered: FAIL: 9 checks, 8 passed, 1 failed | finish/stretch_unknown | no phase of any stretch filed a part (only: prepare, restore)  (harness limit, not a game fault)
+prepare 5/5 ok: sync equal repo, edit_baseline (live Venue 7080:1928315745), edit_no_leftovers, config_patched (layout redesign), kit_installed
+boot 7/7 ok: boot_hook, boot_player, boot_postcutover (64 stations, 24 regulars), stations_register (94 of 94 seats), respawn_at_spawn, tournament_rebind, regulars_restart
+client_attach 1/1 ok
+world 22/22 ok (48.5 s): stations_by_type 64, seats_registered 94/94, wheel, pad, regulars 24, regulars_stats, regulars_parts 412 (budget 480), regulars_prompts, regulars_looks 24/24, regulars_far_moves, regulars_tiers, regulars_facing, regulars_collide, regulars_keepout, audit_problems none, contract ok, budgets 36 within limits, reachability all 110 reachable, west_sealed (3 probes unreachable), old_names (230 texts, none of SHOW LOUNGE, JAM ROOMS, SKY CLIMB), sky_door_open, hint_server
+client_world 8/8 ok (27.8 s): hint_client, wheel_client, assets (345 distinct, 1216 instances, all loaded), zone_grade (hall 1.40 vs loop 1.30), wheel_Basic, wheel_Epic, wheel_SuperEpic spin true, perf worst p95 18.4 ms
+stations 14/14 ok (26.5 s): station_BasketToss_1, BrickBuddies_1, Checkers_1, FourInRow_1, Mancala_1, MountainRacers_1, RunEscape_1, SnackDrop_1, Snake_1, SpellVolley_1 seated (solo ones in game), bumper_prompts (6 bays), bumper_bounce (reversed 0.07 s after contact, upright 1.00/1.00), bumper_avatar, bumper_park
+server_console: FAIL console_server: 1 unlisted: [Warning] ContentId: rbxassetid://128534018977593 failed due to: Asset content representation is being generated
+                ok   regulars_no_cutoff
+client_console: FAIL console_client: 1 unlisted: the same warning
+  (asset 128534018977593 is the CandyUfo texture in docs/cosmetics-batch-1.md and scripts/cosmetic-asset-ids.json; the warning is new and not on tests/adapters/console-allowlist.json)
+restore 3/3 ok: config_restored, edit_place_unchanged, sync_after equal repo
