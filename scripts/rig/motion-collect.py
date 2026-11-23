@@ -6,6 +6,8 @@ The header looks like
     # motion shop | t0=1794964261165 (epoch ms) | seconds=5.11 | requested=76 | frames=76 | fps=15.1 | ... | firstId=305 | lastId=380 | ...
 Copies the engine's capture PNGs to reports/<date>/<run>/motion/<beat>/frame-NNNN.png and writes frames.json there.
 Same code as the receiver's /motion/finish route (tools/rbxtest/python/report-receiver.py).
+It accepts up to MAX_SKIPPED_NUMBERS skipped capture file numbers and ignores a capture taken after the recording ends (the selftest of
+the receiver covers both: `python tools/rbxtest/python/report-receiver.py selftest`).
 """
 
 import importlib.util

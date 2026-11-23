@@ -166,25 +166,52 @@ def run_dir(run):
 CAPTURE_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Roblox", "tmp-capture-storage")
 
 
-def pick_capture_files(files, frames, first_id, last_id):
+# The window of a recording in the engine's capture folder: files from CAPTURE_LEAD_SECONDS before t0 to CAPTURE_TAIL_SECONDS after the
+# recording's last second. The tail is short on purpose: a `screen_capture` that the session takes after the recording belongs to no frame
+# (the lag of a frame is about 0.11 s, `docs/reviews/playtest-rig-build.md`).
+CAPTURE_LEAD_SECONDS = 2.0
+CAPTURE_TAIL_SECONDS = 1.0
+# The engine sometimes skips a capture file number (121 frames in files 1 to 122, `docs/reviews/ui-wave-1118-reverify.md`). The collector
+# accepts this many missing numbers inside the run of a recording's files; more means another capture broke it.
+MAX_SKIPPED_NUMBERS = 3
+
+
+def find_capture_files(folder, t0_ms, seconds):
+    """The engine's capture files (wob-<studio pid><6-digit counter>) that fall inside a recording's window: [(number, mtime, path)]."""
+    start = t0_ms / 1000.0 - CAPTURE_LEAD_SECONDS
+    end = t0_ms / 1000.0 + seconds + CAPTURE_TAIL_SECONDS
+    found = []
+    for name in os.listdir(folder):
+        m = re.fullmatch(r"wob-\d+(\d{6})", name)
+        if not m:
+            continue
+        path = os.path.join(folder, name)
+        mtime = os.path.getmtime(path)
+        if start <= mtime <= end:
+            found.append((int(m.group(1)), mtime, path))
+    return found
+
+
+def pick_capture_files(files, frames, first_id, last_id, max_skipped=MAX_SKIPPED_NUMBERS):
     """Matches the engine's capture files to the frames a motion recording made.
 
     files: [(number, mtime_seconds, path)] from tmp-capture-storage (wob-<pid>000<number>); numbers follow the rbxtemp ids by
-    a constant offset, so the recording's frames are the contiguous run of `frames` numbers that ends at the newest file of
-    the window. Returns (picked, error): picked is the files in frame order, error a string or None.
+    a constant offset, so the recording's frames are the newest `frames` files of the window, in one run of numbers. The run may
+    have up to `max_skipped` missing numbers (the engine skips one now and then). An older stray file (a capture taken before the
+    recording) is left out because only the newest `frames` files count. Returns (picked, error): picked is the files in frame
+    order, error a string or None.
     """
     if frames <= 0:
         return [], "no frames in the recording"
     if last_id - first_id + 1 != frames:
         return [], "frame ids are not contiguous (%d..%d for %d frames): another capture ran during the recording" % (first_id, last_id, frames)
     files = sorted(files)
-    numbers = [f[0] for f in files]
-    if len(numbers) < frames:
-        return [], "found %d capture files for %d frames" % (len(numbers), frames)
-    # the newest `frames` files of the window must be one contiguous run
+    if len(files) < frames:
+        return [], "found %d capture files for %d frames" % (len(files), frames)
     tail = files[-frames:]
-    if tail[-1][0] - tail[0][0] != frames - 1:
-        return [], "capture files %d..%d are not contiguous for %d frames" % (tail[0][0], tail[-1][0], frames)
+    skipped = tail[-1][0] - tail[0][0] - (frames - 1)
+    if skipped > max_skipped:
+        return [], "capture files %d..%d are not contiguous for %d frames (%d numbers missing, at most %d allowed)" % (tail[0][0], tail[-1][0], frames, skipped, max_skipped)
     return tail, None
 
 
@@ -196,18 +223,7 @@ def collect_motion(run, beat, t0_ms, seconds, frames, first_id, last_id, capture
     """
     import shutil
 
-    folder = capture_dir or CAPTURE_DIR
-    start = t0_ms / 1000.0 - 2.0
-    end = t0_ms / 1000.0 + seconds + 4.0
-    found = []
-    for name in os.listdir(folder):
-        m = re.fullmatch(r"wob-\d+(\d{6})", name)  # wob-<studio pid><6-digit counter>
-        if not m:
-            continue
-        path = os.path.join(folder, name)
-        mtime = os.path.getmtime(path)
-        if start <= mtime <= end:
-            found.append((int(m.group(1)), mtime, path))
+    found = find_capture_files(capture_dir or CAPTURE_DIR, t0_ms, seconds)
     picked, error = pick_capture_files(found, frames, first_id, last_id)
     if error:
         raise ValueError(error)
@@ -421,6 +437,36 @@ def selftest():
     # the table ends with the phases that filed, once each, in order of filing
     table = render_table(merge_parts([part("boot", 0, [other]), part("boot", 1, [other]), part("mog_start", 2, [good])]))
     assert table.rstrip().endswith("Phases filed: boot, mog_start"), table
+    # motion capture files: a hole in the numbers is accepted, a capture taken after the recording is left out, a bigger break is refused
+    import tempfile
+
+    def files_of(numbers):
+        return [(n, 100.0 + n * 0.066, "wob-%d" % n) for n in numbers]
+
+    picked, error = pick_capture_files(files_of(list(range(1, 73)) + list(range(74, 124))), 121, 1, 121)
+    assert error is None and len(picked) == 121 and picked[0][0] == 2, (error, len(picked))
+    picked, error = pick_capture_files(files_of(range(1, 122)), 121, 1, 121)
+    assert error is None and len(picked) == 121, error
+    picked, error = pick_capture_files(files_of(list(range(1, 120)) + [125]), 120, 1, 120)
+    assert error and "missing" in error, error
+    picked, error = pick_capture_files(files_of(range(1, 100)), 121, 1, 121)
+    assert error and "found 99" in error, error
+    picked, error = pick_capture_files(files_of(range(1, 122)), 121, 1, 130)
+    assert error and "not contiguous" in error, error
+    with tempfile.TemporaryDirectory() as folder:
+        t0 = 1_700_000_000_000
+        recording = [(n, t0 / 1000.0 + (n - 1) * 0.066) for n in range(1, 31) if n != 12]  # 29 files: number 12 was skipped
+        stray_after = (31, t0 / 1000.0 + 2.0 + 3.0)  # a screen_capture 3 s after a 2 s recording
+        stray_name = "screen_capture_1.png"  # not an engine capture file at all
+        for number, when in recording + [stray_after]:
+            path = os.path.join(folder, "wob-4242%06d" % number)
+            open(path, "wb").close()
+            os.utime(path, (when, when))
+        open(os.path.join(folder, stray_name), "wb").close()
+        found = find_capture_files(folder, t0, 2.0)
+        assert len(found) == 29 and all(f[0] != 31 for f in found), [f[0] for f in found]
+        picked, error = pick_capture_files(found, 29, 1, 29)
+        assert error is None and len(picked) == 29, error
     print("selftest passed")
 
 

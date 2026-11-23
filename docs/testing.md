@@ -232,7 +232,7 @@ The filmstrip above sees about one frame a second. The motion capture (rig phase
 | Piece | What it does |
 | --- | --- |
 | `scripts/studio/motion.luau` | `execute_luau`, Client datamodel, during a playtest. Config block (`MODE`, `BEAT`, `DURATION`, `STEP`, `CLOCK`). MODE `start` records in a background thread and returns at once; MODE `read` returns a header (`t0`, `frames`, `fps`, `firstId`, `lastId`) and one line per frame; MODE `stop` ends it early. It asks `CaptureService:CaptureScreenshot` for a frame every 0.06 s without waiting for the one before |
-| `scripts/rig/motion-collect.py` (or `GET /motion/finish?...` on the receiver) | copies the engine's PNGs from `%LOCALAPPDATA%\Roblox\tmp-capture-storage` to `reports/<date>/<run>/motion/<beat>/frame-NNNN.png` and writes `frames.json` (each frame's time from its file's modification time). It refuses a recording another capture interrupted |
+| `scripts/rig/motion-collect.py` (or `GET /motion/finish?...` on the receiver) | copies the engine's PNGs from `%LOCALAPPDATA%\Roblox\tmp-capture-storage` to `reports/<date>/<run>/motion/<beat>/frame-NNNN.png` and writes `frames.json` (each frame's time from its file's modification time). It accepts up to 3 skipped capture file numbers (the engine skips one now and then) and leaves out a capture taken more than 1 s after the recording ends; it refuses a recording another capture interrupted |
 | `scripts/studio/motion-sheet.mjs` | `<prefix>.strip.png` (every frame, ten to a row, time-labelled: read this as motion) and `<prefix>.sheet.png` (12 large frames, with a `--trace` from `filmstrip.luau` the UI state and events under each); `--selftest` checks the layout |
 
 **The loop** (about 5 calls, inside one Studio stretch; lock and sync check first):
