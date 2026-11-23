@@ -264,7 +264,10 @@ function Rig.run(suite: string, phase: string, runId: string?, options: any?)
 	local text = boot(phase, runId)
 	local lines = { text }
 	for part, entry in rt.state.parts or {} do
-		table.insert(lines, ("PART %s %s %s"):format(entry.run, part, entry.body))
+		-- The kit's phase runner already ends a playtest answer with the PART line of its own part; add one only when it did not.
+		if not string.find(text, ("PART %s %s "):format(entry.run, part), 1, true) then
+			table.insert(lines, ("PART %s %s %s"):format(entry.run, part, entry.body))
+		end
 	end
 	rt.state.parts = {}
 	return table.concat(lines, "\n")

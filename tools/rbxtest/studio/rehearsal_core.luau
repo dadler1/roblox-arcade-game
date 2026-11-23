@@ -28,7 +28,11 @@
 
 local Core = {}
 
-local MAX_LINE = 200
+-- A line of the answer is at most this wide; a longer one is split on a space into continuation lines (no text is cut off).
+local LINE_WIDTH = 300
+local CONTINUE = "     | "
+-- How far back from the width limit the splitter looks for a space.
+local SPLIT_LOOKBACK = 60
 
 -- "2026-11-02-153012": a run id from an epoch time (UTC), sortable and safe as a folder name.
 function Core.runId(epoch: number, dateFn: ((string, number) -> string)?): string
@@ -36,12 +40,44 @@ function Core.runId(epoch: number, dateFn: ((string, number) -> string)?): strin
 	return fmt("!%Y-%m-%d-%H%M%S", epoch)
 end
 
-local function clip(text: string): string
+-- One text as one or more lines, each at most `width` characters (continuation lines start with CONTINUE and are within
+-- `width` too). Line breaks inside the text become spaces. A break falls on a space when one is near the limit. Joining the
+-- lines again (the continuation prefix removed, a single space for each break) gives back the text.
+function Core.splitLine(text: string, width: number?): { string }
+	local limit = width or LINE_WIDTH
 	text = string.gsub(text, "[\r\n]+", " ")
-	if #text > MAX_LINE then
-		return string.sub(text, 1, MAX_LINE) .. "..."
+	local lines = {}
+	local first = true
+	local rest = text
+	while true do
+		local room = if first then limit else limit - #CONTINUE
+		if #rest <= room then
+			table.insert(lines, (if first then "" else CONTINUE) .. rest)
+			break
+		end
+		local cut = room
+		local from = math.max(1, room - SPLIT_LOOKBACK)
+		for i = room, from, -1 do
+			if string.sub(rest, i, i) == " " then
+				cut = i
+				break
+			end
+		end
+		local piece = string.sub(rest, 1, cut)
+		rest = string.sub(rest, cut + 1)
+		if cut < room or string.sub(piece, -1) == " " then
+			piece = string.gsub(piece, " +$", "")
+		end
+		table.insert(lines, (if first then "" else CONTINUE) .. piece)
+		first = false
 	end
-	return text
+	return lines
+end
+
+-- The line that carries a whole part in the answer: `PART <run> <part> <json>`. `python scripts/rig/run.py ingest <file>` files it
+-- as the receiver would have (the playtest datamodels cannot use HTTP in this Studio setup).
+function Core.partLine(run: string, part: string, body: string): string
+	return ("PART %s %s %s"):format(run, part, body)
 end
 
 -- Runs one phase. Returns the text for the agent.
@@ -127,14 +163,23 @@ function Core.run(rt: any, phaseId: string, runId: string?): string
 			doc.summary.passed,
 			doc.summary.total,
 			doc.seconds,
-			if posted then "" else " (REPORT NOT SAVED: " .. tostring(message) .. ")"
+			if posted then "" else " (REPORT NOT SAVED: " .. tostring(message) .. "; the PART line below carries it)"
 		),
 	}
 	for _, r in results do
-		table.insert(lines, clip(("%s %s: %s"):format(if r.ok then "ok  " else "FAIL", r.id, r.detail or "")))
+		for _, piece in Core.splitLine(("%s %s: %s"):format(if r.ok then "ok  " else "FAIL", r.id, r.detail or "")) do
+			table.insert(lines, piece)
+		end
 	end
 	for _, n in notes do
-		table.insert(lines, clip("note: " .. n))
+		for _, piece in Core.splitLine("note: " .. n) do
+			table.insert(lines, piece)
+		end
+	end
+	-- A playtest datamodel cannot reach the receiver: a Client part goes through a relay that the Server datamodel then posts over
+	-- HTTP, and that post fails here too. So the answer carries the part itself, and the session files it with `run.py ingest`.
+	if phase.report ~= false and dm ~= "Edit" and (dm == "Client" or not posted) and rt.json and rt.json.encode then
+		table.insert(lines, Core.partLine(run, phaseId, rt.json.encode(Audit.sanitize(doc))))
 	end
 	return table.concat(lines, "\n")
 end

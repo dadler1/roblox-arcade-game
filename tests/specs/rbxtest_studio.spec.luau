@@ -615,6 +615,106 @@ return function(t)
 		t.equal("run ids are sortable dates", Core.runId(0), "1970-01-01-000000")
 	end)
 
+	t.test("core: a long failure line is split, never cut off", function()
+		-- A short text stays one line; line breaks inside it become spaces.
+		t.deepEqual("a short line is one line", Core.splitLine("FAIL a: short", 40), { "FAIL a: short" })
+		t.deepEqual("line breaks become spaces", Core.splitLine("one\ntwo\r\nthree", 40), { "one two three" })
+		t.deepEqual("a line of exactly the width is one line", Core.splitLine(string.rep("x", 40), 40), { string.rep("x", 40) })
+		-- A long detail: 40 words of 7 characters. Every word must come back, in order, and no line is over the width.
+		local words = {}
+		for i = 1, 40 do
+			table.insert(words, ("word%03d"):format(i))
+		end
+		local text = "FAIL id: " .. table.concat(words, " ")
+		local lines = Core.splitLine(text, 100)
+		t.check("a 340 character line becomes several", #lines >= 4)
+		local widest = 0
+		for _, line in lines do
+			widest = math.max(widest, #line)
+		end
+		t.check("no line is wider than the width", widest <= 100)
+		t.check("continuation lines start with the marker", lines[2]:sub(1, 7) == "     | " and lines[1]:sub(1, 7) ~= "     | ")
+		local joined = {}
+		for i, line in lines do
+			table.insert(joined, if i == 1 then line else line:sub(8))
+		end
+		t.equal("joining the lines gives back the whole text", table.concat(joined, " "), text)
+		-- No space to break on: the line is cut at the width, still with every character kept.
+		local solid = string.rep("y", 250)
+		local pieces = Core.splitLine(solid, 100)
+		local count = 0
+		for i, line in pieces do
+			count += #(if i == 1 then line else line:sub(8))
+		end
+		t.check("an unbroken run is kept whole", count == 250 and #pieces == 3)
+		-- The default width is above the old 200 character cut and a 700 character detail loses nothing.
+		local long = string.rep("abcdef ", 100)
+		local all = 0
+		for i, line in Core.splitLine(long) do
+			all += #(if i == 1 then line else line:sub(8))
+		end
+		t.check("a 700 character detail keeps its text", all >= 695)
+	end)
+
+	t.test("core: a playtest answer carries its part when the receiver cannot be reached", function()
+		local function rtFor(datamodel: string, postOk: boolean)
+			return {
+				datamodel = function()
+					return datamodel
+				end,
+				time = function()
+					return 1730000000
+				end,
+				clock = function()
+					return 0
+				end,
+				wait = function() end,
+				state = {},
+				json = {
+					encode = function(value)
+						return '{"phase":"' .. tostring(value.phase) .. '","n":' .. tostring(#value.results) .. "}"
+					end,
+				},
+				get = function()
+					return ""
+				end,
+				adapterJson = function()
+					return {}
+				end,
+				module = function()
+					return Audit
+				end,
+				adapter = function()
+					return {
+						phases = {
+							p = {
+								datamodel = datamodel,
+								run = function(ctx)
+									ctx.check("a", true, "fine")
+									ctx.check("b", false, string.rep("long detail ", 60))
+								end,
+							},
+						},
+					}
+				end,
+				post = function()
+					return postOk, if postOk then "saved" else "Assistant HTTP permissions are not configured"
+				end,
+			}
+		end
+		local failed = Core.run(rtFor("Server", false), "p", "R9")
+		t.check("a Server phase whose post failed ends with its PART line", failed:find("\nPART R9 p {", 1, true) ~= nil)
+		t.check("the header says the report was not saved", failed:find("REPORT NOT SAVED", 1, true) ~= nil)
+		t.check("the whole failure text is in the answer", select(2, failed:gsub("detail", "")) == 60)
+		local saved = Core.run(rtFor("Server", true), "p", "R9")
+		t.check("a Server phase that posted adds no PART line", saved:find("PART R9", 1, true) == nil)
+		local client = Core.run(rtFor("Client", true), "p", "R9")
+		t.check("a Client phase always carries its part (the relay's post can fail unseen)", client:find("\nPART R9 p {", 1, true) ~= nil)
+		local edit = Core.run(rtFor("Edit", false), "p", "R9")
+		t.check("an Edit phase adds none (it reaches the receiver itself)", edit:find("PART R9", 1, true) == nil)
+		t.equal("the line builder", Core.partLine("R1", "world", "{}"), "PART R1 world {}")
+	end)
+
 	-- Mutation sanity at the logic level: each injected fault must fail its audit -----------------------------------------------------
 	t.test("mutations: every injected fault is caught by its audit", function()
 		-- A station loses its tag: the contract fails.
