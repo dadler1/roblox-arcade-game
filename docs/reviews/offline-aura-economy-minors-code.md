@@ -25,3 +25,9 @@ Lane: economy, tests and docs · Risk: medium · Trends brief: current (review b
 **Test plan** — The commit changes tests only. The listed specs exist and pass.
 
 **Outstanding items** — None.
+
+## Decisions (card 334, 2026-11-23, builder d-batch)
+
+- Minor 1 (clashrules 72.9 pin): accepted. The comment in the spec says it is a measured pin.
+- Minor 2 (clashnpc arity check): accepted. The label says "weak" and names the L2 case that covers the rest.
+- Minor 3 (economy 60-minute bound): no change. It is plain arithmetic.
