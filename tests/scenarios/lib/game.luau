@@ -14,6 +14,7 @@ local Game = {}
 -- The order of Main.server.luau (Venue.ensure and DevCommands are left out).
 Game.ORDER = {
 	"Analytics",
+	"Telemetry",
 	"DataService",
 	"StationService",
 	"WheelService",

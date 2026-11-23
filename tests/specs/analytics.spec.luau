@@ -142,6 +142,37 @@ return function(t)
 		t.equal("a season spin has its own sku", seasonSpin.sku, "Wheel_" .. Config.Season.id)
 	end
 
+	-- Live telemetry events (card live-telemetry P1): fixed words only, never a name, an id or free text.
+	do
+		-- MatchStarted carries the run number in field 2.
+		t.check("MatchStarted takes run1", pcall(AnalyticsEvents.custom, "MatchStarted", 1, "Snake", "run1", "under20m"))
+		t.check("MatchStarted takes run3plus", pcall(AnalyticsEvents.custom, "MatchStarted", 2, "Checkers", "run3plus", "5hPlus"))
+		t.check("MatchStarted refuses run4", not pcall(AnalyticsEvents.custom, "MatchStarted", 1, "Snake", "run4", "under20m"))
+		t.check("SessionEnd is logged with minutes, a device and a games word", pcall(AnalyticsEvents.custom, "SessionEnd", 12, "unknown", "g2to4", "under20m"))
+		t.check("SessionEnd refuses a game count that is not a word", not pcall(AnalyticsEvents.custom, "SessionEnd", 12, "unknown", "3", "under20m"))
+		t.check("SessionEnd refuses a device model", not pcall(AnalyticsEvents.custom, "SessionEnd", 12, "iPhone 15", "g1", "under20m"))
+		t.check("PerfPing is logged in a game", pcall(AnalyticsEvents.custom, "PerfPing", 48, "Snake", "unknown", "under80"))
+		t.check(
+			"PerfPing is logged in the lobby and the mog",
+			pcall(AnalyticsEvents.custom, "PerfPing", 90, "lobby", "unknown", "under150")
+				and pcall(AnalyticsEvents.custom, "PerfPing", 90, "mog", "unknown", "300plus")
+		)
+		t.check("PerfPing refuses a name as context", not pcall(AnalyticsEvents.custom, "PerfPing", 48, "Pixel Pete", "unknown", "under80"))
+		t.check("PerfPing refuses a UserId", not pcall(AnalyticsEvents.custom, "PerfPing", 48, "lobby", "unknown", "12345"))
+		-- The words of every telemetry field are letters and digits and never a bare number (so no id fits).
+		for _, name in { "SessionEnd", "PerfPing" } do
+			for i, values in AnalyticsEvents.FIELDS[name] do
+				for _, v in values do
+					t.check(("%s field %d word %s is a fixed word"):format(name, i, v), v:match("^%w+$") ~= nil and v:match("^%d+$") == nil)
+				end
+			end
+		end
+		for _, v in AnalyticsEvents.FIELDS.MatchStarted[2] do
+			t.check("MatchStarted run word " .. v, v:match("^run%d?%a*$") ~= nil)
+		end
+		t.check("both events are in the plan", AnalyticsEvents.CUSTOM_EVENTS.SessionEnd == true and AnalyticsEvents.CUSTOM_EVENTS.PerfPing == true)
+	end
+
 	-- AnalyticsService limits.
 	do
 		local skus = AnalyticsEvents.allSkus()

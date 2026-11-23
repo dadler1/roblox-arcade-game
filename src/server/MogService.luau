@@ -52,6 +52,7 @@ local MogMoves = require(Shared.MogMoves)
 local MogTimeline = require(Shared.MogTimeline)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
+local Telemetry = require(script.Parent.Telemetry)
 local AuraService = require(script.Parent.AuraService)
 local DataService = require(script.Parent.DataService)
 local QuestService = require(script.Parent.QuestService)
@@ -2075,6 +2076,10 @@ function MogService.activeClones(): number
 end
 
 function MogService.start()
+	-- Telemetry asks where a player is: "mog" while they are in a battle (read only).
+	Telemetry.addContext(function(player)
+		return if matchOf[player] then "mog" else nil
+	end)
 	Net.event("MogChallenge").OnServerEvent:Connect(onChallenge)
 	Net.event("MogRespond").OnServerEvent:Connect(onRespond)
 	Net.event("MogPick").OnServerEvent:Connect(onPick)

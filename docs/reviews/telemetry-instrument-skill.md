@@ -21,7 +21,7 @@ Roblox's built-in funnel and economy types already carry what the game logs for 
 | Economy | Economy: top sinks, top sources, average wallet | 10 resource types; after 20 transaction types and 100 item SKUs, values group as "Other" | yes: `Analytics.onTickets` (Tickets, 4 transaction types, about 70 SKUs) |
 | Funnel | Funnels: onboarding, progression, shop drop-off | 10 funnels, 100 steps each | yes: 8 onboarding steps |
 | Journey | Journey: branching stages and paths | none listed | no |
-| Custom | Custom: adoption, behaviour, core loop | 100 event names, 3 fields per event, after 8,000 field values the rest group as "Other" | yes: 16 event names today |
+| Custom | Custom: adoption, behaviour, core loop | 100 event names, 3 fields per event, after 8,000 field values the rest group as "Other" | yes: 18 event names after P1 |
 
 Shared limit for Economy, Funnel and Custom together: 120 + 20 x CCU requests a minute. Limits reset daily. Charts lag up to 24 hours.
 

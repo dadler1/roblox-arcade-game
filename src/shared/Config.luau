@@ -565,6 +565,25 @@ Config.Analytics = {
 	PlaytimeBuckets = { 20 * 60, 60 * 60, 5 * 60 * 60 }, -- seconds: under20m / under1h / under5h / 5hPlus
 }
 
+-- Live telemetry (card live-telemetry, docs/cards/live-telemetry.md). P1 is server only: the run number in MatchStarted, SessionEnd and
+-- PerfPing. Every flag is OFF until Daniel turns it on. Fields are fixed words only (see AnalyticsEvents.FIELDS and TelemetryRules).
+Config.Telemetry = {
+	Enabled = false, -- master switch: false logs no telemetry event and sets no player attribute
+	SamplePercent = 1, -- UserId % 100 < this selects a player for PerfPing (and, in P2, the perf report); the id is never logged
+	DevicePercent = 1, -- P2: the share that sends the one-time device report
+	ClientReports = false, -- P2: the sampled client report. Stays false until Daniel signs docs/review-policy-telemetry.md
+	SampleSeconds = 60, -- least seconds between two PerfPing events for one player
+	MinGapSeconds = 50, -- P2: least seconds between two client perf reports
+	MaxReportsPerSession = 180, -- P2: reports the server accepts from one player in one session
+	MaxKeys = 6, -- P2: keys in one report
+	PingMaxMs = 2000, -- PerfPing values are clamped to 0 to this
+	FpsBands = { 20, 30, 45 }, -- P2: under20 / under30 / under45 / 45plus
+	MemoryBandsMb = { 700, 1200, 2000 }, -- P2: under700 / under1200 / under2000 / 2000plus
+	PingBandsMs = { 80, 150, 300 }, -- under80 / under150 / under300 / 300plus
+	ScreenBands = { 400, 600, 800, 1100 }, -- P2: under400 / under600 / under800 / under1100 / 1100plus
+	GamesBands = { 1, 2, 5 }, -- games started in a session: g0 / g1 / g2to4 / g5plus
+}
+
 Config.BoardGames = {
 	TurnSeconds = 30,
 	TimeoutsToForfeit = 2,

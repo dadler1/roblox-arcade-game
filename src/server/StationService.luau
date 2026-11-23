@@ -15,6 +15,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local GameRegistry = require(Shared.GameRegistry)
 local Analytics = require(script.Parent.Analytics)
+local Telemetry = require(script.Parent.Telemetry)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
 local GamePayouts = require(script.Parent.GamePayouts)
@@ -497,7 +498,7 @@ local function startMatch(station: Station)
 	local key = analyticsKey(station.gameType, #roster)
 	for _, p in roster do
 		local bucket = Analytics.bucket(p)
-		Analytics.custom(p, "MatchStarted", #roster, key, nil, bucket)
+		Analytics.custom(p, "MatchStarted", #roster, key, Telemetry.runWord(p, key), bucket)
 		if satAt[p] then
 			Analytics.custom(p, "SeatWaited", math.floor(os.clock() - satAt[p]), station.gameType, "started", bucket)
 			satAt[p] = nil
@@ -708,6 +709,11 @@ local function inputAllowed(limiter: any, player: Player, payload: any): boolean
 end
 
 function StationService.start()
+	-- Telemetry asks where a player is: the game type of the station they sit at (read only).
+	Telemetry.addContext(function(player)
+		local entry = seatedAt[player]
+		return if entry then entry.station.gameType else nil
+	end)
 	for _, model in CollectionService:GetTagged("GameStation") do
 		task.spawn(register, model)
 	end

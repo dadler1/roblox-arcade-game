@@ -42,6 +42,8 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	AuraPassiveDay = true, -- the passive cap was reached in a window, with or without a battle in it, playtime bucket
 	BallPitVisit = true, -- a player first stood in the ball pit this session (R-0045): playtime bucket
 	BallPitSeconds = true, -- the value is the seconds they spent in the pit, logged as they leave: playtime bucket
+	SessionEnd = true, -- live telemetry P1: a session ended; the value is whole minutes; device class, games-played word, playtime bucket
+	PerfPing = true, -- live telemetry P1: the server-measured ping of a sampled player in ms; context, device class, ping word
 }
 
 local GAME_TYPES = {}
@@ -51,6 +53,19 @@ end
 table.insert(GAME_TYPES, "MountainRacersPractice")
 table.sort(GAME_TYPES)
 local BUCKETS = { "under20m", "under1h", "under5h", "5hPlus" }
+local RUN_WORDS = { "run1", "run2", "run3plus" }
+-- Live telemetry words (TelemetryRules makes them from Config.Telemetry). DEV is the device class: P1 has no device report, so "unknown".
+local DEVICE_WORDS = { "phone", "tablet", "desktop", "console", "unknown" }
+local GAMES_WORDS = { "g0", "g1", "g2to4", "g5plus" }
+local PING_WORDS = {}
+for _, limit in Config.Telemetry.PingBandsMs do
+	table.insert(PING_WORDS, "under" .. limit)
+end
+table.insert(PING_WORDS, Config.Telemetry.PingBandsMs[#Config.Telemetry.PingBandsMs] .. "plus")
+local CONTEXTS = { "lobby", "mog" } -- where a sampled player is: the lobby, a mog, or one of the games below
+for _, gameType in GAME_TYPES do
+	table.insert(CONTEXTS, gameType)
+end
 local QUEST_KINDS = { "weekly" }
 for _, goal in Config.Quests.Pool do
 	if not table.find(QUEST_KINDS, goal.kind) then
@@ -70,7 +85,7 @@ end
 -- The values each custom event's fields may take (CustomField01-03), in
 -- order. Fields never hold names, UserIds or item ids.
 AnalyticsEvents.FIELDS = {
-	MatchStarted = { GAME_TYPES, nil, BUCKETS },
+	MatchStarted = { GAME_TYPES, RUN_WORDS, BUCKETS }, -- F2 is the game's run number in the session; set only while Config.Telemetry.Enabled (Telemetry.runWord)
 	MatchFinished = { GAME_TYPES, { "win", "loss", "draw", "forfeitWin", "forfeit", "left", "done", "dnf", "idle" }, BUCKETS },
 	MatchScore = { GAME_TYPES, nil, BUCKETS },
 	SeatWaited = { GAME_TYPES, { "started", "gaveUp" }, BUCKETS },
@@ -86,6 +101,8 @@ AnalyticsEvents.FIELDS = {
 	AuraPassiveDay = { { "capReached" }, { "battles", "noBattles" }, BUCKETS },
 	BallPitVisit = { BUCKETS },
 	BallPitSeconds = { BUCKETS },
+	SessionEnd = { DEVICE_WORDS, GAMES_WORDS, BUCKETS },
+	PerfPing = { CONTEXTS, DEVICE_WORDS, PING_WORDS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").

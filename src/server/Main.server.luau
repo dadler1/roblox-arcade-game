@@ -7,6 +7,7 @@ require(game.ReplicatedStorage.Shared.Net) -- creates the remotes first
 
 local Venue = require(script.Parent.Venue)
 local Analytics = require(script.Parent.Analytics)
+local Telemetry = require(script.Parent.Telemetry)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
 local WheelService = require(script.Parent.WheelService)
@@ -32,6 +33,7 @@ Players.CharacterAutoLoads = true
 
 Venue.ensure()
 Analytics.start() -- before DataService, so it sees every profile load
+Telemetry.start() -- before DataService too: its leave handler runs while the profile still exists (off unless Config.Telemetry.Enabled)
 DataService.start()
 StationService.start()
 WheelService.start()
