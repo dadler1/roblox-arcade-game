@@ -71,3 +71,7 @@ Lessons: 2026-11-04 "UI mockups pass a judge before Daniel sees them" (this tick
 
 ## Verdict
 ready to approve (approved). After the build the PO re-judges the four mockups with v2 (docs/ui/ui-window-family.html, ui-art-and-content.html, ui-board-games-arcade-family.html, ui-arcade-followups.html).
+
+## Offline wave 2026-11-23 (owner offline-tools; report docs/reviews/offline-tooling-docs-build.md)
+- Done: M4 and M6 read svg text and field text; M9 sibling parity (H3 is now [M] M9); identical `data-skip` marks count once, pinned in `selftest.mjs`; `plant.mjs` plants 17 defects (svg and field text, sibling parity) and probes the SIGINT and SIGTERM cleanup; `scripts/check.sh` runs `plant.mjs --quick` on every commit; `aggregate.json` regenerated for passScore 6.
+- Still open: a calibration round for the arcade rubric; the pass gate for [J] lines; the lean `mockjudge` agent cost is not measured.

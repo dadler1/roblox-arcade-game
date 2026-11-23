@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// mockjudge run: export every frame of an HTML mockup as a 1:1 PNG and audit it (rules M1 to M8) from the browser's own layout numbers.
+// mockjudge run: export every frame of an HTML mockup as a 1:1 PNG and audit it (rules M1 to M9) from the browser's own layout numbers.
 // Judge v2 (R-0042, docs/product/judge-v2.md): measured rubric lines are decided HERE, by script; a model only judges what is left.
 //
 //   node scripts/mockjudge/run.mjs <mockup.html> [--out DIR] [--only TEXT] [--frames CSS] [--gap-scale 4,8,12,16,24]
@@ -15,7 +15,8 @@
 // otherwise the whole page is one frame.
 // Marks the page may carry: data-layer (a declared overlay, exempt from M1), data-skip (ignore this subtree), data-scroll (clipping is
 // by design), data-tap (a tap target), data-center (check this box's content is centred; ="x" or "y" for one axis), data-screen and
-// data-field (M8), data-min-share / data-min-fill (a declared lower limit), data-hit (an enlarged tap area), aria-label (a label).
+// data-field (M8), data-min-share / data-min-fill (a declared lower limit), data-hit (an enlarged tap area), data-size (a declared size difference for M9),
+// aria-label (a label).
 
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -37,7 +38,16 @@ export const RULES = {
 	M6: "contrast under 4.5:1 (UNKNOWN over an image or sprite)",
 	M7: "gap between siblings off the scale (0, 4, 8, 12, 16, 24)",
 	M8: "screen share of the view and field share of the shorter side under 85 percent (data-screen, data-field)",
+	M9: "sibling parity: controls (and chips, pills, doors) that share a row or a column differ by more than 10 percent in size (data-size declares a difference)",
 };
+
+// M4 and M6 also read text that is not a DOM text node: svg <text>, and the value, placeholder or selected option of an input, a textarea
+// and a select. (A field's rect is its whole box; M1 to M3 do not see these texts.)
+// How many different data-skip elements a page uses: identical marks (same element description and text) count ONCE, however many there are.
+export function countSkipMarks(exemptions) {
+	return new Set(exemptions.filter((x) => x.attr === "data-skip").map((x) => x.element + "|" + x.text)).size;
+}
+export const SKIP_LIMIT = 5;
 
 // ------------------------------------------------------------------------------------------------------------------------------
 // The audit that runs inside the page. It is serialised with toString(), so it must not use anything from this file.
@@ -50,7 +60,7 @@ function pageAudit(frame, cfg) {
 	const fr = frame.getBoundingClientRect();
 	const k = frame.offsetWidth ? fr.width / frame.offsetWidth : 1;
 	const rules = {};
-	for (const id of ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"]) rules[id] = { status: "PASS", findings: [], checked: 0, unknown: 0 };
+	for (const id of ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]) rules[id] = { status: "PASS", findings: [], checked: 0, unknown: 0 };
 	const hints = [];
 	const bad = (id, msg, extra) => {
 		rules[id].findings.push(Object.assign({ msg }, extra || {}));
@@ -132,6 +142,24 @@ function pageAudit(frame, cfg) {
 		if (e.matches(CTL)) boxes.push({ kind: "ctl", el: e, rect: R(e), name: `control ${desc(e)} "${label(e)}"` });
 	}
 	for (const b of boxes) b.v = clipRect(b.el, b.rect);
+	// Text that is not a DOM text node: svg <text>, and the value, placeholder or chosen option of a field. Only M4 and M6 read these.
+	const extraText = [];
+	for (const e of frame.querySelectorAll("svg text")) {
+		const s = (e.textContent || "").replace(/\s+/g, " ").trim();
+		if (!s || e.closest("[data-skip]") || !visible(e)) continue;
+		extraText.push({ kind: "text", svg: true, el: e, rect: R(e), text: s.slice(0, 28), name: `svg text "${s.slice(0, 28)}"` });
+	}
+	for (const e of frame.querySelectorAll("input,textarea,select")) {
+		if (e.closest("[data-skip]") || !visible(e) || ["checkbox", "radio", "range", "color", "file", "hidden", "button", "submit", "reset", "image"].includes(e.type)) continue;
+		let s = e.tagName === "SELECT" ? (e.selectedOptions[0] ? e.selectedOptions[0].textContent : "") : e.value;
+		let placeholder = false;
+		if (!String(s).trim() && e.placeholder) { s = e.placeholder; placeholder = true; }
+		s = String(s).replace(/\s+/g, " ").trim();
+		if (s) extraText.push({ kind: "text", field: true, placeholder, el: e, rect: R(e), text: s.slice(0, 28), name: `field text "${s.slice(0, 28)}"` });
+	}
+	for (const b of extraText) b.v = clipRect(b.el, b.rect);
+	// An svg's on-screen scale (user units to frame px): font sizes and stroke widths inside it are in user units.
+	const svgScale = (e) => { const m = e.getScreenCTM && e.getScreenCTM(); return m ? Math.hypot(m.a, m.b) / k : 1; };
 	const layered = (e) => !!e.closest("[data-layer]");
 	// A text box is its font's content area; shrink it a tenth top and bottom so two tight lines do not count as touching.
 	const ov = (b) => (b.v ? (b.kind === "text" ? { l: b.v.l, r: b.v.r, t: b.v.t + (b.v.b - b.v.t) * 0.1, b: b.v.b - (b.v.b - b.v.t) * 0.1 } : b.v) : null);
@@ -212,10 +240,10 @@ function pageAudit(frame, cfg) {
 	// M4 text size ----------------------------------------------------------------------------------------------------------------
 	let minPx = 999;
 	const textFacts = [];
-	for (const b of boxes) {
+	for (const b of [...boxes, ...extraText]) {
 		if (b.kind !== "text") continue;
 		rules.M4.checked++;
-		const px = fontPx(b.el);
+		const px = b.svg ? parseFloat(getComputedStyle(b.el).fontSize) * svgScale(b.el) : fontPx(b.el);
 		minPx = Math.min(minPx, px);
 		textFacts.push({ text: b.text, px: rnd(px), rect: where(b.rect) });
 		if (px < 15.95) bad("M4", `${b.name} is ${rnd(px)} px (16 px needed) ${where(b.rect)}`);
@@ -283,14 +311,27 @@ function pageAudit(frame, cfg) {
 		for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
 		return o;
 	};
-	const backdrop = (el, x, y) => {
+	// root: for svg text, the outermost svg. The glyph itself may not be hit at the sample point, so the layers are the svg, everything under it
+	// and the svg shapes drawn before the text (each shape's fill is its colour; a gradient, a pattern or an <image> fill is UNKNOWN).
+	const backdrop = (el, x, y, root) => {
 		const stack = document.elementsFromPoint(x, y);
-		const i = stack.indexOf(el);
+		const i = stack.indexOf(root || el);
 		if (i < 0) return { skip: true };
 		let alts = [[255, 255, 255]];
-		for (const L of stack.slice(i).reverse()) {
+		let layers = stack.slice(i).reverse();
+		if (root) layers = layers.concat(stack.slice(0, i).filter((L) => L !== el && !L.contains(el) && !L.matches("text,tspan") && el.compareDocumentPosition(L) & Node.DOCUMENT_POSITION_PRECEDING).reverse());
+		for (const L of layers) {
+			if (root && L !== root && L instanceof SVGElement) {
+				const sc = getComputedStyle(L);
+				if (L.tagName === "image") return { unknown: "an image under the text: " + desc(L) };
+				if (/url\(/.test(sc.fill)) return { unknown: "a gradient or pattern fill under the text: " + desc(L) };
+				const f = parseCol(sc.fill);
+				if (!f && sc.fill && sc.fill !== "none") return { unknown: "a colour this audit cannot read (" + sc.fill.slice(0, 30) + ") under the text: " + desc(L) };
+				if (f && f.a > 0) alts = alts.map((a) => over({ c: f.c, a: f.a * (parseFloat(sc.fillOpacity) || 1) * opac(L) }, a));
+				continue;
+			}
 			const cs = getComputedStyle(L);
-			if (["IMG", "CANVAS", "VIDEO", "svg", "SVG", "PICTURE"].includes(L.tagName) && L !== el) return { unknown: "an image or drawing under the text: " + desc(L) };
+			if (["IMG", "CANVAS", "VIDEO", "svg", "SVG", "PICTURE"].includes(L.tagName) && L !== el && L !== root) return { unknown: "an image or drawing under the text: " + desc(L) };
 			const bi = cs.backgroundImage;
 			const bcRaw = cs.backgroundColor;
 			const bc = parseCol(bcRaw);
@@ -310,28 +351,31 @@ function pageAudit(frame, cfg) {
 		}
 		return { alts };
 	};
-	for (const b of boxes) {
+	const svgRootOf = (e) => { let s = e.closest("svg"); while (s && s.parentElement && s.parentElement.closest("svg")) s = s.parentElement.closest("svg"); return s; };
+	for (const b of [...boxes, ...extraText]) {
 		if (b.kind !== "text") continue;
 		if (!b.v) continue; // scrolled out of sight: nothing to read
 		const cs = getComputedStyle(b.el);
-		const fg0 = parseCol(cs.color);
-		if (!fg0 && cs.color && !/^(transparent)$/.test(cs.color)) {
+		// The text colour: `color` for DOM text, `fill` for svg text, the ::placeholder colour for a field that shows its placeholder.
+		const colour = b.svg ? cs.fill : b.placeholder ? getComputedStyle(b.el, "::placeholder").color : cs.color;
+		const fg0 = parseCol(colour);
+		if (!fg0 && colour && !/^(transparent|none)$/.test(colour)) {
 			rules.M6.checked++;
 			rules.M6.unknown++;
-			rules.M6.findings.push({ msg: `UNKNOWN ${b.name}: a text colour this audit cannot read (${cs.color.slice(0, 30)})`, unknown: true });
+			rules.M6.findings.push({ msg: `UNKNOWN ${b.name}: a text colour this audit cannot read (${colour.slice(0, 30)})`, unknown: true });
 			continue;
 		}
 		if (!fg0 || fg0.a === 0) continue;
-		const fg = { c: fg0.c, a: fg0.a * opac(b.el) }; // faint text (opacity under 1) is read at its real strength
+		const fg = { c: fg0.c, a: fg0.a * (b.svg ? parseFloat(cs.fillOpacity) || 1 : 1) * opac(b.el) }; // faint text (opacity under 1) is read at its real strength
 		rules.M6.checked++;
-		const strokeW = parseFloat(cs.webkitTextStrokeWidth) || 0;
-		const strokeCol = strokeW >= 2 ? parseCol(cs.webkitTextStrokeColor) : null;
+		const strokeW = b.svg ? (parseFloat(cs.strokeWidth) || 0) * svgScale(b.el) : parseFloat(cs.webkitTextStrokeWidth) || 0;
+		const strokeCol = strokeW >= 2 ? parseCol(b.svg ? cs.stroke : cs.webkitTextStrokeColor) : null;
 		const tr = { l: b.rect.l * k + fr.left, t: b.rect.t * k + fr.top, r: b.rect.r * k + fr.left, b: b.rect.b * k + fr.top };
 		const pts = [[0.5, 0.5], [0.2, 0.3], [0.8, 0.3], [0.2, 0.7], [0.8, 0.7]].map(([u, v]) => [tr.l + (tr.r - tr.l) * u, tr.t + (tr.b - tr.t) * v]);
 		let worst = 99, unk = null, got = 0;
 		for (const [x, y] of pts) {
 			// A heavy outline (2 px or more) is the backdrop the letters are read against.
-			const bd = strokeCol && strokeCol.a > 0.9 ? { alts: [strokeCol.c] } : backdrop(b.el, x, y);
+			const bd = strokeCol && strokeCol.a > 0.9 ? { alts: [strokeCol.c] } : backdrop(b.el, x, y, b.svg ? svgRootOf(b.el) : null);
 			if (bd.skip) continue;
 			if (bd.unknown) { unk = bd.unknown; continue; }
 			got++;
@@ -375,6 +419,38 @@ function pageAudit(frame, cfg) {
 			}
 		}
 	}
+	// M9 sibling parity ----------------------------------------------------------------------------------------------------------------
+	// In-flow siblings of the same tag and class that share a row or a column. A control (a tap target) must be within 10 percent of its
+	// mates in width and height; a chip, pill or door (text-sized) only across the shared axis (the heights of a row, the widths of a
+	// column), because its length follows its word. `data-size` on either one declares a difference (the main action larger); it is listed.
+	const SIB = CTL + ",.chip,.pill,.door,[data-sibling]";
+	const close = (a, b) => Math.abs(a - b) <= Math.max(1, 0.1 * Math.max(a, b));
+	for (const p of [frame, ...all]) {
+		const kids = [...p.children].filter((c) => c.matches(SIB) && !c.matches("input,select,textarea") && !c.closest("[data-skip]") && !c.hasAttribute("data-layer") && visible(c) && !inSvg(c) && !["absolute", "fixed"].includes(getComputedStyle(c).position));
+		if (kids.length < 2) continue;
+		const groups = new Map();
+		for (const c of kids) {
+			const key = c.tagName + "." + (typeof c.className === "string" ? c.className.trim().split(/\s+/).filter(Boolean).sort().join(".") : "");
+			if (!groups.has(key)) groups.set(key, []);
+			groups.get(key).push(c);
+		}
+		for (const g of groups.values()) {
+			for (let i = 0; i < g.length; i++) {
+				for (let j = i + 1; j < g.length; j++) {
+					const a = R(g[i]), b = R(g[j]);
+					const rowShare = Math.min(a.b, b.b) - Math.max(a.t, b.t) >= Math.min(a.h, b.h) * 0.5;
+					const colShare = Math.min(a.r, b.r) - Math.max(a.l, b.l) >= Math.min(a.w, b.w) * 0.5;
+					if (!rowShare && !colShare) continue;
+					if (g[i].hasAttribute("data-size") || g[j].hasAttribute("data-size")) continue;
+					rules.M9.checked++;
+					const isCtl = g[i].matches(CTL);
+					const wDiffers = !close(a.w, b.w), hDiffers = !close(a.h, b.h);
+					const bad9 = isCtl ? wDiffers || hDiffers : (rowShare && hDiffers) || (colShare && !rowShare && wDiffers);
+					if (bad9) bad("M9", `${desc(g[j])} "${label(g[j])}" ${where(b)} is ${rnd(b.w)}x${rnd(b.h)} but its sibling ${desc(g[i])} "${label(g[i])}" ${where(a)} is ${rnd(a.w)}x${rnd(a.h)}: more than 10 percent apart in ${wDiffers && hDiffers ? "width and height" : wDiffers ? "width" : "height"}`);
+				}
+			}
+		}
+	}
 	// M8 screen and field share --------------------------------------------------------------------------------------------------------
 	const scr = frame.querySelector("[data-screen]"), fld = frame.querySelector("[data-field]");
 	const m8 = { screenShare: null, fieldShare: null };
@@ -398,8 +474,8 @@ function pageAudit(frame, cfg) {
 	// Exemptions: every mark in the mockup that switches a check off or lowers it. The page being audited chose them, so the report lists
 	// them all, and WARNs about the ones that look like tuning the audit (a data-skip over real UI text, a share limit under 85).
 	const exemptions = [], warnings = [];
-	const EX = ["data-layer", "data-skip", "data-scroll", "data-min-share", "data-min-fill", "data-hit"];
-	for (const e of frame.querySelectorAll("[data-layer],[data-skip],[data-scroll],[data-min-share],[data-min-fill],[data-hit],.hit")) {
+	const EX = ["data-layer", "data-skip", "data-scroll", "data-min-share", "data-min-fill", "data-hit", "data-size"];
+	for (const e of frame.querySelectorAll("[data-layer],[data-skip],[data-scroll],[data-min-share],[data-min-fill],[data-hit],[data-size],.hit")) {
 		for (const a of EX) if (e.hasAttribute(a)) exemptions.push({ attr: a, element: desc(e), text: label(e).slice(0, 24), value: e.getAttribute(a) });
 		if (e.matches(".hit") && !e.hasAttribute("data-hit")) exemptions.push({ attr: ".hit", element: desc(e), text: "", value: "" });
 	}
@@ -609,6 +685,12 @@ async function main() {
 	await new Promise((res, rej) => { ws.addEventListener("open", res); ws.addEventListener("error", () => rej(new Error("DevTools websocket failed"))); });
 	const cdp = new Cdp(ws);
 	const version = await cdp.send("Browser.getVersion");
+	// Test hook (plant.mjs, "signal cleanup"): deliver the named signal to this process's own handlers once Chrome is up, as a Ctrl-C does.
+	// Node on Windows cannot send a catchable signal to a child process, so the test cannot send one from outside.
+	if (process.env.MOCKJUDGE_TEST_SIGNAL) {
+		console.log("mockjudge test: chrome pid " + chrome.pid + ", profile " + profile);
+		process.emit(process.env.MOCKJUDGE_TEST_SIGNAL);
+	}
 	const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
 	const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
 	const S = (m, p) => cdp.send(m, p, sessionId);
@@ -732,8 +814,8 @@ async function main() {
 		for (const w of r.warnings) warnMap.set(w, (warnMap.get(w) || 0) + 1);
 	}
 	const exemptions = [...exMap.values()];
-	const skipEls = new Set(exemptions.filter((x) => x.attr === "data-skip").map((x) => x.element + "|" + x.text));
-	if (skipEls.size > 5) warnMap.set(`the mockup uses data-skip on ${skipEls.size} different elements (more than 5): check each one is an annotation, not UI`, results.length);
+	const skipCount = countSkipMarks(exemptions);
+	if (skipCount > SKIP_LIMIT) warnMap.set(`the mockup uses data-skip on ${skipCount} different elements (more than ${SKIP_LIMIT}): check each one is an annotation, not UI`, results.length);
 	if (probe.dfIgnored) warnMap.set(`data-frame on ${probe.dfIgnored} element(s) is ignored: the ${probe.adapter} adapter drives this page's states (surfaces, devices, turns), which data-frame cannot express`, results.length);
 	for (const f of fontBad) warnMap.set(`font "${f}" failed to load: the measurements use a fallback font`, results.length);
 	const warnings = [...warnMap.entries()].map(([msg, frames]) => ({ msg, frames }));

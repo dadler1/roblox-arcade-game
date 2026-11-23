@@ -1,5 +1,5 @@
 -- Judge v2 (R-0042, docs/product/judge-v2.md): every line of both UI rubrics says how it is decided. A line is tagged [M] (measured by a rule of
--- scripts/mockjudge/run.mjs, named M1 to M8) or [J] (judged pairwise against an anchor; it needs a checklist in scripts/mockjudge/checklist.json).
+-- scripts/mockjudge/run.mjs, named M1 to M9) or [J] (judged pairwise against an anchor; it needs a checklist in scripts/mockjudge/checklist.json).
 -- This spec only reads files (no browser, no Chrome), so it stays fast; the script itself is exercised by `node scripts/mockjudge/plant.mjs`.
 
 local fs = require("@lune/fs")
@@ -10,7 +10,7 @@ local RUBRICS = {
 	{ name = "hangout", file = "docs/product/hangout-ui-rubric.md", prefix = "H", count = 12 },
 	{ name = "arcade", file = "docs/product/arcade-retro-rubric.md", prefix = "A", count = 15 },
 }
-local RULE_IDS = { "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8" }
+local RULE_IDS = { "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9" }
 
 local function read(path: string): string
 	return (string.gsub(fs.readFile(path), "\r\n", "\n"))
@@ -40,8 +40,8 @@ return function(t)
 	local run = read("scripts/mockjudge/run.mjs")
 	local checklist = serde.decode("json", fs.readFile("scripts/mockjudge/checklist.json"))
 
-	-- run.mjs implements M1 to M8 -----------------------------------------------------------------------------------------
-	t.test("run.mjs implements every rule M1 to M8", function()
+	-- run.mjs implements M1 to M9 -----------------------------------------------------------------------------------------
+	t.test("run.mjs implements every rule M1 to M9", function()
 		for _, rule in RULE_IDS do
 			t.check(rule .. " is in the RULES table", string.find(run, "\n\t" .. rule .. ': "', 1, true) ~= nil)
 			t.check(rule .. " has a section in the in-page audit", string.find(run, "// " .. rule .. " ", 1, true) ~= nil)
@@ -143,12 +143,29 @@ return function(t)
 				"tap-just-under-44",
 				"self-exempt-share",
 				"skip-hides-text",
+				"svg-small-text",
+				"svg-dim-text",
+				"input-dim-text",
+				"sibling-parity",
 			}
 		do
 			t.check("plant.mjs plants " .. defect, string.find(plant, 'name: "' .. defect .. '"', 1, true) ~= nil)
 		end
 		local cal = read("docs/reviews/judge-v2-calibration.md")
 		t.check("the calibration record has a caught/missed table", string.find(cal, "CAUGHT", 1, true) ~= nil and string.find(cal, "false", 1, true) ~= nil)
+	end)
+
+	-- the planted-defect check runs on every commit (scripts/check.sh) and the signal cleanup is probed ------------------------------
+	t.test("check.sh runs the planted-defect page and plant.mjs probes the signal cleanup", function()
+		local checkSh = read("scripts/check.sh")
+		t.check("check.sh runs plant.mjs --quick", string.find(checkSh, "scripts/mockjudge/plant.mjs --quick", 1, true) ~= nil)
+		t.check(
+			"a planted defect that is not reported fails check.sh",
+			string.find(checkSh, "planted-defect", 1, true) ~= nil and string.find(checkSh, "failed=1", 1, true) ~= nil
+		)
+		local plant = read("scripts/mockjudge/plant.mjs")
+		t.check("plant.mjs probes SIGINT and SIGTERM cleanup", string.find(plant, '"SIGINT", "SIGTERM"', 1, true) ~= nil)
+		t.check("plant.mjs has the quick mode", string.find(plant, '"--quick"', 1, true) ~= nil)
 	end)
 
 	-- the browserless self-test of the judge tooling (aggregate majority, brief anchors and note, sample ties, out folder ownership)

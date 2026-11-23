@@ -27,13 +27,6 @@
   "hangout": {
    "file": "docs/product/hangout-ui-rubric.md",
    "lines": {
-    "H3": {
-     "title": "Sibling parity",
-     "questions": [
-      "Name each group of buttons, chips, tiles or pills that sit in one row, column or cluster (use the CONTROLS table for their sizes). Is any member more than 10 percent wider or taller than its group mates with no obvious reason (the main action may be larger)? Quote both sizes and the box of the odd one.",
-      "Do cards or rows that are alike have equal margins and heights? Quote the box of any that differ."
-     ]
-    },
     "H4": {
      "title": "One family",
      "questions": [

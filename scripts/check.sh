@@ -59,6 +59,27 @@ stylua --check src tests tools >/dev/null 2>&1 && echo "ok" || { echo "Some file
 step "Tests (Lune)"
 lune run tests/run || failed=1
 
+step "Judge v2 planted-defect check (Chrome, Node 22+)"
+# R-0042: run.mjs must still report every planted defect (the all-defects page) and must not fail the known-good page. Two audits, a few
+# seconds. The check is skipped (not failed) when Node or Chrome is missing (plant.mjs exits 2); one retry covers a Chrome start-up glitch.
+if command -v node >/dev/null 2>&1; then
+	plant_out="scripts/mockjudge/out/check-$$"
+	node scripts/mockjudge/plant.mjs --quick --out "$plant_out"
+	plant_code=$?
+	if [ "$plant_code" -ne 0 ] && [ "$plant_code" -ne 2 ]; then
+		node scripts/mockjudge/plant.mjs --quick --out "$plant_out"
+		plant_code=$?
+	fi
+	rm -rf "$plant_out"
+	if [ "$plant_code" -eq 2 ]; then
+		echo "skipped: the audit could not run (no Chrome, or Node older than 22)"
+	elif [ "$plant_code" -ne 0 ]; then
+		failed=1
+	fi
+else
+	echo "skipped: node not found"
+fi
+
 if [ "$failed" -ne 0 ]; then
 	printf '\nSome checks failed.\n'
 	exit 1

@@ -4,7 +4,7 @@ Judge v2 tooling (R-0042). The protocol is `docs/product/judge-v2.md`; this file
 
 | File | What it does |
 | --- | --- |
-| `run.mjs` | Exports every frame of an HTML mockup as a 1:1 PNG and audits rules M1 to M8 (`audit.md`, `audit.json`). Exit 0 pass, 1 FAIL, 2 could not run. |
+| `run.mjs` | Exports every frame of an HTML mockup as a 1:1 PNG and audits rules M1 to M9 (`audit.md`, `audit.json`). Exit 0 pass, 1 FAIL, 2 could not run. |
 | `plant.mjs` | Calibration, script half: plants one defect per variant on `fixtures/good.html`, runs `run.mjs` on each, passes when all measurable defects are caught and the good page is not failed. |
 | `brief.mjs` | Builds the judges' prompts (3 judges x 2 orders) for one frame, with the audit numbers as facts. |
 | `aggregate.mjs` | Reads the judges' JSON answers and prints the per-line result (median, defect votes, pass). |
@@ -41,6 +41,8 @@ Sizes are in the frame's own pixels: the audit divides a frame's display scale o
 | `data-center`, `data-center="x"`/`"y"` | check this box's content is centred in it (M2); controls are checked when they centre their content |
 | `data-screen`, `data-field` | the lit screen and the play field, for M8; `data-min-share` / `data-min-fill` declare an allowed lower limit |
 | `data-gaps` on a parent | include absolutely placed children in M7 |
+| `data-size` | a declared size difference between siblings (the main action larger): M9 skips the pair and lists the mark under Exemptions |
+| `data-sibling` | treat this element as a chip-like sibling for M9 (heights of a row, widths of a column) |
 | `aria-label` / `title` | a name for an icon-only control (stops the X1 hint) |
 | `<meta name="mockjudge-gap-scale" content="3,6,9,12,18,24">` | the M7 scale for this page (the 3 px arcade grid) |
 

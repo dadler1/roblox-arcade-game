@@ -9,13 +9,17 @@
 //     the judged protocol, so the script marks them "judged" and writes the frames the judges must look at;
 //   - the all-defects page fails and names every planted defect.
 //
-//   node scripts/mockjudge/plant.mjs [--out DIR]       (default scripts/mockjudge/out/calibration)
+//   node scripts/mockjudge/plant.mjs [--out DIR] [--quick]       (default scripts/mockjudge/out/calibration)
+//
+// --quick is the check scripts/check.sh runs on every commit (R-0042): the good page and the all-defects page only (two audits, a few seconds). It
+// exits 1 when the good page fails or any planted defect is not named, 2 when the audit cannot run (no Chrome or Node 22+), 0 otherwise.
 //
 // Writes <out>/planted/<name>.html, <out>/audits/<name>/ (PNG + audit.json + audit.md from run.mjs), <out>/calibration-script.json and
 // <out>/calibration-script.md. Exit 0 when the script half of the calibration passes, 1 when a defect is missed or the good page fails.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -41,6 +45,10 @@ export const DEFECTS = [
 	{ name: "own-text-vs-icon", frame: "good", patch: [['<div class="win">', '<div id="own-text" style="position:absolute;left:300px;top:3px;font-size:16px;line-height:18px;color:#fff">parent text<i data-icon style="position:absolute;left:0;top:0;width:14px;height:14px;background:#fff"></i></div><div class="win">']], css: "", expect: { kind: "rule", rule: "M1", find: /parent text.*overlaps icon/ }, note: "review probe: a parent's own words under a child icon" },
 	{ name: "self-exempt-share", frame: "good-game", inAll: false, css: "#g-screen{width:600px;height:300px}", patch: [['id="g-screen" data-screen', 'id="g-screen" data-screen data-min-share="40"']], expect: { kind: "warn", attr: "data-min-share", rule: "M8", find: /data-min-share="40"/ }, note: "review probe: the page lowers its own screen-share limit to 40 and passes M8; the audit must WARN and list it" },
 	{ name: "skip-hides-text", frame: "good", inAll: false, css: "#q1-title{color:#2a2142}", patch: [['<div class="title" id="q1-title">', '<div class="title" id="q1-title" data-skip>']], expect: { kind: "warn", attr: "data-skip", rule: "M6", find: /data-skip.*Play 2 different/ }, note: "review probe: a 20 px dim title hidden from the audit with data-skip; the audit must WARN and list it" },
+	{ name: "svg-small-text", frame: "good", patch: [['<div class="win">', '<svg id="svg-small" style="position:absolute;left:450px;top:3px" width="110" height="20" viewBox="0 0 110 20"><text x="0" y="15" font-size="12" fill="#fff">svg tiny</text></svg><div class="win">']], css: "", expect: { kind: "rule", rule: "M4", find: /svg text "svg tiny" is 12/ }, note: "review probe: text drawn inside an svg at 12 px (a DOM-only audit never saw it)" },
+	{ name: "svg-dim-text", frame: "good", patch: [['<div class="win">', '<svg id="svg-dim" style="position:absolute;left:570px;top:3px" width="110" height="20" viewBox="0 0 110 20"><text x="0" y="16" font-size="18" fill="#4a3f6b">svg dim</text></svg><div class="win">']], css: "", expect: { kind: "rule", rule: "M6", find: /svg text "svg dim" contrast/ }, note: "review probe: dim purple text inside an svg on the dark frame" },
+	{ name: "input-dim-text", frame: "good", patch: [['<div class="tab" id="tab">Daily goals</div>', '<div class="tab" id="tab">Daily goals</div><input id="field-dim" aria-label="Name" value="Typed text" style="position:absolute;left:260px;top:8px;width:200px;height:44px;padding:0 8px;border:2px solid #4a3786;border-radius:8px;font:20px Arial;color:#4a3f6b;background:#1a0d33">']], css: "", expect: { kind: "rule", rule: "M6", find: /field text "Typed text" contrast/ }, note: "review probe: the typed value of a field in dim purple on a dark field" },
+	{ name: "sibling-parity", frame: "good", patch: [['<button class="btn" id="q1-go" data-tap>', '<button class="btn" id="q1-alt" data-tap style="width:140px"><span>Alt</span></button><button class="btn" id="q1-go" data-tap>']], css: "", expect: { kind: "rule", rule: "M9", find: /q1-go.*sibling button#q1-alt.*width/ }, note: "review probe: a second button of the same family in the row is 140 px wide beside a 104 px one" },
 	{ name: "screen-share-63", frame: "good-game", css: "#g-screen{width:600px;height:300px}", expect: { kind: "rule", rule: "M8", find: /screen/ }, note: "extra: the lit screen shrinks to 63 percent of the view" },
 ];
 // The all-defects page needs each defect on its own element: these are already distinct (q1-count, q1-icon, q1-note, q3-go, q2-go, q1-go,
@@ -100,6 +108,7 @@ for (const sub of ["planted", "audits"]) rmSync(path.join(out, sub), { recursive
 mkdirSync(path.join(out, "planted"), { recursive: true });
 const good = readFileSync(GOOD, "utf8");
 const results = [];
+const QUICK = process.argv.includes("--quick");
 
 // 1. the good page itself
 const g = runAudit(GOOD, path.join(out, "audits", "good-page"));
@@ -111,7 +120,7 @@ if (g.exit === 2 || !g.json) {
 }
 
 // 2. one variant per defect
-for (const d of DEFECTS) {
+for (const d of QUICK ? [] : DEFECTS) {
 	const page = path.join(out, "planted", d.name + ".html");
 	writeFileSync(page, variantHtml(good, [d], d.frame === "good" ? d.name : null));
 	const a = runAudit(page, path.join(out, "audits", d.name));
@@ -122,12 +131,23 @@ for (const d of DEFECTS) {
 const allPage = path.join(out, "planted", "all-defects.html");
 writeFileSync(allPage, variantHtml(good, DEFECTS.filter((d) => d.inAll !== false)));
 const all = runAudit(allPage, path.join(out, "audits", "all-defects"));
+if (all.exit === 2 || !all.json) {
+	console.error("plant: run.mjs could not audit the all-defects page: " + all.stderr);
+	process.exit(2);
+}
 const allNamed = DEFECTS.filter((d) => d.inAll !== false).map((d) => {
 	const f = frameOf(all.json, d.frame);
 	if (!f) return { name: d.name, named: false };
 	if (d.expect.kind === "rule") return { name: d.name, named: f.rules[d.expect.rule].findings.some((x) => !x.unknown && d.expect.find.test(x.msg)) };
 	return { name: d.name, named: f.hints.some((h) => h.id === d.expect.id && d.expect.find.test(h.msg)), hint: true };
 });
+
+if (QUICK) {
+	const missed = DEFECTS.filter((d) => d.inAll !== false).map((d, i) => (allNamed[i].named ? null : d.name)).filter(Boolean);
+	const quickOk = !goodFalseFail && all.exit === 1 && missed.length === 0;
+	console.log(`judge v2 planted defects (quick): good page ${goodFalseFail ? "FALSE FAIL" : "ok"}, all-defects page exit ${all.exit} (1 expected), ${allNamed.length - missed.length} of ${allNamed.length} planted defects named${missed.length ? ", NOT REPORTED: " + missed.join(", ") : ""}: ${quickOk ? "PASS" : "FAIL"}`);
+	process.exit(quickOk ? 0 : 1);
+}
 
 // 3b. behaviour probes for the tool bugs the judge-v2 operators found (each failed or misbehaved before the fix)
 const behaviours = [];
@@ -147,6 +167,20 @@ const behaviours = [];
 	writeFileSync(path.join(own, "keep.txt"), "mine");
 	const r = spawnSync(process.execPath, [RUN, GOOD, "--out", own, "--owner", "operator-b"], { encoding: "utf8", timeout: 60000 });
 	behaviours.push({ name: "an out folder owned by another operator is refused, files kept", ok: r.status === 2 && /belongs to/.test(r.stderr || "") && readFileSync(path.join(own, "keep.txt"), "utf8") === "mine", detail: `exit ${r.status}; ${(r.stderr || "").trim().slice(0, 90)}` });
+	// Signal cleanup: Ctrl-C or a kill must not leave Chrome or its temp profile behind. Node on Windows cannot send a catchable signal to a
+	// child process, so run.mjs delivers the signal to its own handlers (MOCKJUDGE_TEST_SIGNAL) once Chrome is up. The temp folder is private to the probe.
+	for (const sig of ["SIGINT", "SIGTERM"]) {
+		const priv = mkdtempSync(path.join(tmpdir(), "mockjudge-signal-test-"));
+		const sr = spawnSync(process.execPath, [RUN, GOOD, "--out", path.join(priv, "out"), "--no-png"], { encoding: "utf8", timeout: 60000, env: { ...process.env, MOCKJUDGE_TEST_SIGNAL: sig, TEMP: priv, TMP: priv, TMPDIR: priv } });
+		const m = /chrome pid (\d+), profile (.+)/.exec(sr.stdout || "");
+		let alive = true;
+		if (m) {
+			try { process.kill(Number(m[1]), 0); } catch (_) { alive = false; }
+		}
+		const profileGone = m ? !existsSync(m[2].trim()) : false;
+		behaviours.push({ name: `${sig} stops Chrome and removes its temp profile (exit 130)`, ok: !!m && sr.status === 130 && !alive && profileGone, detail: m ? `exit ${sr.status}; chrome ${alive ? "STILL RUNNING" : "stopped"}; profile ${profileGone ? "removed" : "LEFT BEHIND"}` : `no test line from run.mjs (exit ${sr.status}): ${(sr.stderr || "").trim().slice(0, 80)}` });
+		rmSync(priv, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+	}
 }
 
 // 4. report

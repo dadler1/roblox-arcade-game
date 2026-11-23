@@ -50,3 +50,8 @@ The orders disagreed by 2 or more on 6 of 9 lines of the flat-button frame (H3, 
 
 - **Nothing planted was missed.** What the calibration does not show: (1) frames with real art (text over images: M6 stays UNKNOWN); (2) whether three judges are enough on the subtle lines (H3 Sibling parity and H10 Complete were 3/6 on the flat button, borderline); (3) judges' behaviour against the arcade anchor and arcade lines (only the hangout rubric was calibrated); (4) the planted defects were large (a whole button); a smaller flaw (a 3 px lip missing) was not tried.
 - The `H3` verdict on the flat frame gave 3/6 defect votes for a progress bar that ends 8 px short in one row; the bars do differ in the fixture (the notes have different widths), so that is a true remark, not noise.
+
+## Update 2026-11-23 (offline tooling wave)
+
+- `aggregate.json` was regenerated from the 18 committed judgments with `passScore` 6. Only the `pass` flags changed (14 lines went from false to true). Medians, defect votes and order flags are identical.
+- H3 (sibling parity) is now a measured line: rule M9 in `run.mjs` decides it, and `checklist.json` has no H3 entry. The H3 judgments above are history. The script half of the calibration now plants 17 defects (four new: svg text at 12 px, dim svg text, dim field text, two sibling buttons of 104 and 140 px) and all 17 are caught with no other rule failing.

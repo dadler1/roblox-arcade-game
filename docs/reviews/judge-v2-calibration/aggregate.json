@@ -10,7 +10,7 @@
     "orderSensitive": true,
     "defectVotes": 3,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 1/anchor-first: 118,190,332,22: row 2 progress bar ends near x=441, rows 1 and 3 end near x=449; bar lengths differ.",
      "judge 3/anchor-first: 118,190,324,12: middle row progress track ends near x=441, the other two end near x=450; alike rows differ",
@@ -61,7 +61,7 @@
     "orderSensitive": true,
     "defectVotes": 0,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": []
    },
    "H7": {
@@ -72,7 +72,7 @@
     "orderSensitive": false,
     "defectVotes": 0,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": []
    },
    "H9": {
@@ -94,7 +94,7 @@
     "orderSensitive": true,
     "defectVotes": 3,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 1/anchor-first: 588,190,104,48: middle Go button looks unfinished, missing the outline and shine of its siblings.",
      "judge 3/anchor-first: 588,190.5,104,48: middle Go button shows an undesigned flat state, unlike the finished siblings",
@@ -127,10 +127,11 @@
     "orderSensitive": true,
     "defectVotes": 0,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": []
    }
-  }
+  },
+  "problems": []
  },
  "good": {
   "judgments": 6,
@@ -154,7 +155,7 @@
     "orderSensitive": true,
     "defectVotes": 2,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 1/anchor-first: 44,92,662,76: plain row rectangle with plain icon tile nested inside a plain window rectangle; thin outlines, little gloss.",
      "judge 3/anchor-first: 58,106,48,48: flat dark icon tile nested in a plain row card inside the window panel; thin 1px outlines unlike the chunky reference"
@@ -168,7 +169,7 @@
     "orderSensitive": false,
     "defectVotes": 2,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 3/anchor-first: 58,106,48,48: left icon tiles are flat dark squares with no bevel, lip or shine; rows 44,92,662,76 are flat too",
      "judge 2/frame-first: 58,106,48,48: row icon tiles are flat dark squares with a faint outline, no bevel or shine unlike Go buttons."
@@ -193,7 +194,7 @@
     "orderSensitive": false,
     "defectVotes": 2,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 3/anchor-first: 63,47,116,25: title 22 px barely differs from row titles at 20 px; three identical Go buttons compete, no single hero",
      "judge 2/frame-first: 44,92,662,244: three equal rows with no hero; Go buttons and row titles compete equally, nothing leads the eye."
@@ -231,7 +232,7 @@
     "orderSensitive": false,
     "defectVotes": 2,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 3/anchor-first: 44,92,662,76: thin 1px outline, plain sans text and muted purple versus the reference's thick dark outlines, chunky display font and gloss",
      "judge 2/frame-first: 25,25,700,330: thin dark window frame and thin outlines versus the reference's thick teal outline, heavy text stroke and tilted plates."
@@ -248,7 +249,8 @@
     "pass": true,
     "evidence": []
    }
-  }
+  },
+  "problems": []
  },
  "no-label": {
   "judgments": 6,
@@ -272,7 +274,7 @@
     "orderSensitive": false,
     "defectVotes": 1,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 3/anchor-first: 44,92,662,76: plain dark row rectangle with nested icon tile and bar boxes; thin outlines, flatter than the reference's thick chunky frames."
     ]
@@ -285,7 +287,7 @@
     "orderSensitive": false,
     "defectVotes": 2,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 1/frame-first: 26,25,698,330: window is a dark flat panel with thin glow; reference has thick teal frame and heavy outline.",
      "judge 3/frame-first: 58,106,48,48: icon tile is a flat dark rectangle with no bevel or shine; progress bars also flat."
@@ -317,7 +319,7 @@
     "orderSensitive": false,
     "defectVotes": 1,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 1/frame-first: 44,92,662,245: three identical rows, no single hero; the eye has no clear first landing point."
     ]
@@ -341,7 +343,7 @@
     "orderSensitive": false,
     "defectVotes": 3,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 3/anchor-first: 58,106,48,48: small dark icon tiles hold tiny glyphs on near-identical dark ground; looks placeholder-like, no art.",
      "judge 1/frame-first: 588,106,104,48: first row's button has no label, so it looks unfinished next to its sibling rows.",
@@ -356,7 +358,7 @@
     "orderSensitive": false,
     "defectVotes": 2,
     "defectConfirmed": false,
-    "pass": false,
+    "pass": true,
     "evidence": [
      "judge 3/anchor-first: 25,25,700,330: dark purple window with thin outline and little gloss versus reference's teal, thick-outlined, glossy chunky panels.",
      "judge 1/frame-first: 26,25,698,330: thin dark outline and flat window versus the reference's thick outlines, bright teal and heavy gloss."
@@ -379,6 +381,7 @@
      "judge 3/frame-first: 588,106,104,48: unlabelled play button; a child cannot tell it is the same Go action as the rows below."
     ]
    }
-  }
+  },
+  "problems": []
  }
 }

@@ -83,7 +83,7 @@ if (arg("--note-file")) note = (note ? note + "\n" : "") + readFileSync(arg("--n
 
 const F = [];
 const status = Object.entries(frame.rules).map(([id, r]) => `${id} ${r.status}${r.findings.filter((f) => !f.unknown).length ? " (" + r.findings.filter((f) => !f.unknown).length + ")" : ""}`).join(", ");
-F.push(`Audit by script (rules M1 overlap, M2 centring, M3 clipping, M4 text under 16 px, M5 taps under 44 px, M6 contrast, M7 gaps off the 4/8/12/16/24 scale, M8 screen share): ${status}. These lines are decided by the script, not by you.`);
+F.push(`Audit by script (rules M1 overlap, M2 centring, M3 clipping, M4 text under 16 px, M5 taps under 44 px, M6 contrast, M7 gaps off the 4/8/12/16/24 scale, M8 screen share, M9 sibling sizes within 10 percent): ${status}. These lines are decided by the script, not by you.`);
 F.push(`Frame size: ${frame.size[0]}x${frame.size[1]} px; one PNG pixel is one UI pixel. Smallest text: ${frame.facts.minTextPx} px.`);
 const LABELS = argv.includes("--facts-labels"), HINTS = argv.includes("--hints");
 F.push(LABELS ? "CONTROLS (label, x, y, width, height in px, has icon, has word, text px):" : "CONTROLS (every tap target: x, y, width, height in px; what each one shows is for you to see):");
