@@ -28,8 +28,15 @@ return function(t)
 	t.check("no raw colour in DrawnIcons", not string.find(source, "Color3.", 1, true))
 	-- Snack art is drawn (card ui-window-family, A7): every snack's icon is a drawn kind, none is an emoji.
 	local Snacks = t.load("src/shared/Snacks.luau")
+	local snackIcons = {}
 	for _, snack in Snacks.list do
 		t.check(snack.id .. "'s icon is a drawn kind (" .. snack.icon .. ")", seen[snack.icon] == true)
+		-- card c8e2fb: each snack has its own picture (BagelBites was a pizza, the Slush and the Cola were both a cup)
+		t.check(snack.id .. "'s icon " .. snack.icon .. " is used by no other snack", snackIcons[snack.icon] == nil)
+		snackIcons[snack.icon] = snack.id
+	end
+	for _, kind in { "bagel", "slush", "cola" } do
+		t.check("DrawnIcons has the snack kind " .. kind, seen[kind] == true)
 	end
 	for _, kind in { "play", "trophy", "fries", "corn", "pizza", "pretzel", "cup", "swap" } do
 		t.check("DrawnIcons has the new kind " .. kind, seen[kind] == true)

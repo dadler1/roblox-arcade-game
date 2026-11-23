@@ -1200,14 +1200,16 @@ function Menus.closeSnackBar()
 	snackPanel = nil
 end
 
--- A snack's picture: its drawn kind (DrawnIcons: fries, corn, pizza, pretzel, cup) in a round tile. The two colours are the body and the
+-- A snack's picture: its drawn kind (DrawnIcons: fries, corn, pizza, bagel, slush, pretzel, cola) in a round tile. The two colours are the body and the
 -- filling (a snack's `icon` is the kind's name, in shared/Snacks).
 local SNACK_COLORS = {
-	RainbowSlush = { "Cyan", "Pink" },
 	fries = { "Accent", "Primary" },
 	corn = { "Accent", "Good" },
 	pizza = { "Orange", "Accent" },
+	bagel = { "Orange", "Accent" },
 	pretzel = { "Orange", "Orange" },
+	slush = { "Cyan", "Pink" },
+	cola = { "Primary", "White" },
 	cup = { "Primary", "White" },
 }
 

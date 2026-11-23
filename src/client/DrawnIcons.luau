@@ -63,6 +63,9 @@ DrawnIcons.Kinds = {
 	"gift",
 	"flame",
 	"spinner",
+	"bagel",
+	"slush",
+	"cola",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -369,6 +372,29 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		bar("Tip", 10, 6.4, 8.4, 8.4, 45, false)
 		bar("Core", 10, 14.2, 6.4, 6.4, 0, true, accent)
 		bar("CoreTip", 10, 11, 3.8, 3.8, 45, false, accent)
+	elseif kind == "bagel" then
+		-- a pizza bagel bite: a thick ring of dough with a hole, a patch of cheese in `style.accent` and two pepperoni on it
+		local accent = style and style.accent or color
+		ring("Dough", 10, 10, 15.4, 5.4)
+		bar("Cheese", 6.4, 6.2, 4.6, 3.2, -40, true, accent)
+		bar("CheeseR", 14.2, 12.8, 4.6, 3.2, -40, true, accent)
+		bar("Pepperoni", 13.8, 6.4, 2.8, 2.8, 0, true, accent)
+		bar("PepperoniL", 6.2, 13.8, 2.8, 2.8, 0, true, accent)
+	elseif kind == "slush" then
+		-- a slush cup: a cup under a swirled dome of slush in `style.accent`, with a long bent straw
+		local accent = style and style.accent or color
+		bar("Straw", 13.4, 3.6, 2, 9, 18, true, accent)
+		bar("Dome", 10, 8, 12.4, 8.4, 0, true, accent)
+		bar("Cup", 10, 14.2, 10, 8, 0, false)
+		bar("Rim", 10, 10.6, 12.4, 2.4, 0, true)
+	elseif kind == "cola" then
+		-- a can: a body between a top and a bottom rim, a band of `style.accent` round the middle and a ring-pull
+		local accent = style and style.accent or color
+		bar("Can", 10, 11, 9, 14, 0, false)
+		bar("Top", 10, 4.2, 10.4, 2.6, 0, true)
+		bar("Bottom", 10, 17.8, 10.4, 2.6, 0, true)
+		bar("Band", 10, 11, 9, 5.2, 0, false, accent)
+		bar("Pull", 11.8, 2.6, 3.2, 1.8, 0, true)
 	elseif kind == "spinner" then
 		-- eight dots round a circle, each a little smaller than the one before it (a loading mark; it does not turn by itself)
 		for i = 0, 7 do

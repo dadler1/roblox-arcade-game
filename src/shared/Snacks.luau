@@ -10,7 +10,7 @@ export type SnackPart = { size: Vector3, offset: Vector3?, color: Color3, materi
 export type Snack = {
 	id: string,
 	name: string,
-	icon: string, -- a drawn icon kind (client/DrawnIcons: fries, corn, pizza, pretzel, cup); the menu draws it, no emoji
+	icon: string, -- a drawn icon kind (client/DrawnIcons: fries, corn, pizza, bagel, slush, pretzel, cola); one kind per snack; the menu draws it, no emoji
 	price: number,
 	uses: number,
 	kind: string, -- "food" or "drink"
@@ -64,7 +64,7 @@ local Snacks: { Snack } = {
 	{
 		id = "BagelBites",
 		name = "Bagel Bites",
-		icon = "pizza",
+		icon = "bagel",
 		price = 6,
 		uses = 6,
 		kind = "food",
@@ -76,7 +76,7 @@ local Snacks: { Snack } = {
 	{
 		id = "RainbowSlush",
 		name = "Rainbow Slush",
-		icon = "cup",
+		icon = "slush",
 		price = 5,
 		uses = 6,
 		kind = "drink",
@@ -107,7 +107,7 @@ local Snacks: { Snack } = {
 	{
 		id = "FizzyCola",
 		name = "Fizzy Cola",
-		icon = "cup",
+		icon = "cola",
 		price = 5,
 		uses = 8,
 		kind = "drink",
