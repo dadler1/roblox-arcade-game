@@ -636,6 +636,96 @@ function Adapter.differences(base: any, snap: any): { string }
 	return differs
 end
 
+-- The saved hall against the repo's plan (row `hall_redressed`). The place file holds the Prize Hall, not git, so a hall built by older
+-- code can sit in the saved place while the repo moved on. The old rehearsal rebuilt the hall from current code (redress) and so
+-- caught it; the post-cutover rehearsal no longer rebuilds anything. It now compares: every part of Shared/PrizeHallPlan (name,
+-- centre, size) must stand in the saved hall. This costs one pass over about 300 parts, with no rebuild and no cutover.
+local HALL_TOLERANCE = 0.05 -- studs: the place file keeps float32
+
+-- The size a plan part has once PrizeHallDress.buildPart made it (a cylinder's axis is its X, so its size is turned).
+local function hallSize(p: any): (number, number, number)
+	if p.shape == "ball" then
+		return p.sx, p.sx, p.sx
+	elseif p.shape == "cyl" then
+		return p.sy, p.sx, p.sx
+	elseif p.shape == "cylx" then
+		return p.sx, p.sy, p.sy
+	elseif p.shape == "cylz" then
+		return p.sz, p.sx, p.sx
+	end
+	return p.sx, p.sy, p.sz
+end
+
+-- `plan` is PrizeHallPlan.build(layout); `off` is the venue's OffsetX (0 once live). Returns { name, x, y, z, a, b, c } for each part.
+function Adapter.hallExpected(plan: any, off: number): { any }
+	local out = {}
+	for _, p in plan.parts do
+		local a, b, c = hallSize(p)
+		table.insert(out, { name = p.name, x = p.x + off, y = p.y, z = p.z, a = a, b = b, c = c })
+	end
+	return out
+end
+
+-- Compares the expected list with what the saved hall holds (same row shape). A part is `missing` when no saved part has its name,
+-- and `moved` when a part of that name exists but none is within HALL_TOLERANCE of it (position and size). Extra saved parts do not
+-- count: the wheel's own parts and the sign plates are not in the plan.
+function Adapter.hallProblems(expected: { any }, observed: { any }): { missing: { string }, moved: { string }, matched: number }
+	local byName: { [string]: { any } } = {}
+	for _, o in observed do
+		byName[o.name] = byName[o.name] or {}
+		table.insert(byName[o.name], o)
+	end
+	local missing, moved, matched = {}, {}, 0
+	for _, e in expected do
+		local list = byName[e.name]
+		local hit = nil
+		if list then
+			for i, o in list do
+				if
+					math.abs(o.x - e.x) <= HALL_TOLERANCE
+					and math.abs(o.y - e.y) <= HALL_TOLERANCE
+					and math.abs(o.z - e.z) <= HALL_TOLERANCE
+					and math.abs(o.a - e.a) <= HALL_TOLERANCE
+					and math.abs(o.b - e.b) <= HALL_TOLERANCE
+					and math.abs(o.c - e.c) <= HALL_TOLERANCE
+				then
+					hit = i
+					break
+				end
+			end
+		end
+		if hit then
+			table.remove(list, hit) -- one saved part answers one planned part
+			matched += 1
+		elseif list and #list > 0 then
+			table.insert(moved, e.name)
+		else
+			table.insert(missing, e.name)
+		end
+	end
+	return { missing = missing, moved = moved, matched = matched }
+end
+
+-- Engine side: the parts of the saved hall as { name, x, y, z, a, b, c } (PrizeHallDress's model and the wheel's PrizeCorner).
+local function hallObserved(venue: Instance?): { any }
+	local out = {}
+	local arcade = venue and (venue:FindFirstChild("Arcade") or venue)
+	if not arcade then
+		return out
+	end
+	for _, rootName in { "PrizeHallDress", "PrizeHall" } do
+		local root = arcade:FindFirstChild(rootName)
+		if root then
+			for _, d in root:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(out, { name = d.Name, x = d.Position.X, y = d.Position.Y, z = d.Position.Z, a = d.Size.X, b = d.Size.Y, c = d.Size.Z })
+				end
+			end
+		end
+	end
+	return out
+end
+
 P.prepare = {
 	datamodel = "Edit",
 	run = function(ctx)
@@ -849,6 +939,38 @@ P.boot = {
 		if not past then
 			return
 		end
+		-- The saved hall must be what the current code would build (the place file is not in git: see hallProblems). One pass over the
+		-- plan's parts, no rebuild, so it fits the stretch.
+		do
+			local venue = workspace:FindFirstChild("Venue")
+			local ok, plan = pcall(function()
+				local Shared = game.ReplicatedStorage.Shared
+				return require(Shared.PrizeHallPlan).build(require(Shared.VenueLayout).get(BASELINE_LAYOUT))
+			end)
+			if ok and venue then
+				local expected = Adapter.hallExpected(plan, venue:GetAttribute("OffsetX") or 0)
+				local found = Adapter.hallProblems(expected, hallObserved(venue))
+				local bad = #found.missing + #found.moved
+				ctx.check(
+					"hall_redressed",
+					#expected > 0 and bad == 0,
+					if #expected == 0
+						then "the plan has no hall parts"
+						elseif bad == 0 then ("all %d planned hall parts stand in the saved hall, in place and at size"):format(found.matched)
+						else ("the saved hall differs from the repo's plan (built by older code?): %d of %d parts missing (%s), %d moved or resized (%s); rebuild the hall from current code and save the place"):format(
+							#found.missing,
+							#expected,
+							table.concat(found.missing, ", ", 1, math.min(#found.missing, 6)),
+							#found.moved,
+							table.concat(found.moved, ", ", 1, math.min(#found.moved, 6))
+						),
+					{ expected = #expected, matched = found.matched, missing = #found.missing, moved = #found.moved }
+				)
+			else
+				ctx.check("hall_redressed", false, if venue then "no hall plan: " .. tostring(plan) else "no Workspace.Venue")
+			end
+		end
+
 		-- The cutover marker still goes out: the console audit counts the lines after it.
 		print("[rbxtest] marker cutover")
 
