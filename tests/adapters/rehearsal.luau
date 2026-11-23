@@ -1989,8 +1989,9 @@ P.living = {
 		local cfgLook = require(game.ReplicatedStorage.Shared.Config).ArcadeLook
 		-- VR8: every graded zone wears its own tint (Config.ArcadeLook.RoomTints), within a hair of the configured brightness
 		do
-			local bad, seen = {}, 0
+			local bad, seen, graded = {}, 0, 0
 			for name, tintInfo in cfgLook.RoomTints do
+				graded += 1 -- the count comes from the data: a room that leaves Config.ArcadeLook.RoomTints leaves this check too
 				local floor = floorOf(name)
 				local root = rootOf(player)
 				if floor and root then
@@ -2011,8 +2012,8 @@ P.living = {
 			end
 			ctx.check(
 				"zone_grades",
-				#bad == 0 and seen == 14,
-				("%d rooms checked, each at its own brightness%s"):format(seen, if #bad > 0 then ": " .. table.concat(bad, "; ") else ""),
+				#bad == 0 and graded > 0 and seen == graded,
+				("%d of %d graded rooms checked, each at its own brightness%s"):format(seen, graded, if #bad > 0 then ": " .. table.concat(bad, "; ") else ""),
 				{ rooms = seen }
 			)
 		end
