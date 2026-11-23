@@ -55,3 +55,41 @@ The orders disagreed by 2 or more on 6 of 9 lines of the flat-button frame (H3, 
 
 - `aggregate.json` was regenerated from the 18 committed judgments with `passScore` 6. Only the `pass` flags changed (14 lines went from false to true). Medians, defect votes and order flags are identical.
 - H3 (sibling parity) is now a measured line: rule M9 in `run.mjs` decides it, and `checklist.json` has no H3 entry. The H3 judgments above are history. The script half of the calibration now plants 17 defects (four new: svg text at 12 px, dim svg text, dim field text, two sibling buttons of 104 and 140 px) and all 17 are caught with no other rule failing.
+
+## Update 2026-11-23: arcade rubric calibration (card 8b6022)
+
+Result: **the judges confirmed 13 of 13 planted arcade lines.** A strict majority of the 6 judgments reported a defect with a pixel box. The known-good fixture also got defect votes on 7 of the 13 lines. So only 8 lines show a clear difference between the good and the planted frame. Details follow.
+
+Setup:
+- New fixture `scripts/mockjudge/fixtures/good-arcade.html`: one 750x381 arcade frame (night cabinet, lit screen, green field, two plates, two keycaps). It passes the audit rules M1 to M9.
+- New script `scripts/mockjudge/plant-arcade.mjs` writes four planted frames. Each frame has defects on different lines: forms (A1, A2, A3, A9), content (A4, A10, A11, A15), layout (A6, A7, A13) and family (A5, A14). The plan is in `docs/reviews/judge-v2-calibration-arcade/plan.json`.
+- Anchor: `scripts/mockjudge/anchors/arcade-snake-750x381.png`. Rubric: `arcade`. The `mockjudge` agent (Sonnet, lean) ran 6 judgments per frame, 36 in all with the family rerun. Each cost about 18k tokens and about 15 s. That is about 650k tokens.
+- Evidence: `docs/reviews/judge-v2-calibration-arcade/` (the five frames as PNG, `judgments/*.json`, `aggregate-*.json`, `plan.json`).
+
+Catch rate (defect votes of 6; 4 or more confirm):
+
+| Frame | Line planted | Votes | Confirmed |
+| --- | --- | --- | --- |
+| forms | A1 smooth rounded plate | 6 | yes |
+| forms | A2 round Pause | 6 | yes |
+| forms | A3 flat Leave | 6 | yes |
+| forms | A9 two value sizes | 6 | yes |
+| content | A4 name and portrait box | 6 | yes |
+| content | A10 score twice | 6 | yes |
+| content | A11 octagon Pause | 6 | yes |
+| content | A15 unexplained codes | 6 | yes |
+| layout | A6 small field, empty screen | 6 | yes |
+| layout | A7 huge BONUS banner | 6 | yes |
+| layout | A13 crowded plates | 5 | yes |
+| family | A5 HUD over the field | 5 (one box dropped by the aggregator) | yes |
+| family | A14 pastel palette | 6 | yes |
+
+The judges quoted the planted box on every confirmed line (for example A9: the 24 px Score value against the 16 px Time value).
+
+What this does not prove:
+- **The good fixture is not clean.** It got 4 or more defect votes on A1, A2, A3, A5, A6, A14 and A15. A plain CSS frame next to a hand-drawn pixel anchor looks weak. It had 0 of 6 votes on A4, A7, A9, A10, A11 and A13. So A1, A5, A6, A14 and A15 do not separate good from planted: the median was the same or one point apart. A2 (6 against 4), A3 (6 against 4), A4, A7, A9, A10, A11 and A13 do separate them.
+- Order bias showed again. On the good frame 4 of 13 lines differ by 2 or more between the two orders (A1, A2, A6, A14).
+- Two defects did not show in the first run. A CSS rule lost against an inline style. I added `!important` and ran the family frame again. The first family run is in `scripts/mockjudge/out/arcade-calibration/briefs-v1/` (git-ignored).
+- All planted defects are large. A 3 px bevel missing was not tried.
+
+Follow-up: give the fixture pixel art, such as a textured field and a drawn snake. Then run the good frame again. The goal is no defect votes on A1, A5, A6, A14 and A15.

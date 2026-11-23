@@ -1,0 +1,15 @@
+{"judge": 3, "order": "anchor-first", "frame": "arcade-content", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon PAUSE and flat cyan outlines; no pixel art, reads as a first Roblox game"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "18,18,81,72: nested rectangle stat panels; PAUSE octagon at 660,18,72,45"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,75,72,45: LEAVE has only a slight shadow; PAUSE 660,18,72,45 flat, no pressed state"},
+"A4": {"verdict": "worse", "defect": true, "evidence": "18,186,81,81: DANIEL own-name box with portrait square, which the reference omits"},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "660,300,72,36: lone 120 floats in an empty right column below 3F"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "660,140,72,70: empty right gap; HUD scattered across both side columns"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "660,75,72,45: bright red LEAVE pulls the eye from the field"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "worse", "defect": true, "evidence": "674,309,43,27: unlabelled 120 duplicates the SCORE 120 at 36,52"},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon PAUSE beside rectangular LEAVE, a one-off shape"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "108,18,534,344: plain flat grid field with no sprites or pixel decor; reference is textured"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,210,80,60: KQ-7 3F is cryptic; unlabelled 120 at 674,309"}
+}}

@@ -1,0 +1,15 @@
+{"judge": 1, "order": "frame-first", "frame": "arcade-good", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "110,20,530,340: flat green grid with plain squares; no pixel art, reads as prototype next to reference"},
+"A2": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,72: stat boxes are outlined rectangles, the default panel look; no distinct shapes"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: PAUSE and LEAVE have only a thin shadow, no pressed state shown"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "18,170,80,190: empty left column below TIME; layout unbalanced against reference"},
+"A6": {"verdict": "worse", "defect": true, "evidence": "110,20,530,340: field has no walls, scenery or snake body detail; large empty plain area"},
+"A7": {"verdict": "equal", "defect": false, "evidence": ""},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: cyan frame and flat blocks differ from reference's ornate frame and pixel art palette"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "192,102,21,21: red squares not clearly food; snake is plain blocks"}
+}}

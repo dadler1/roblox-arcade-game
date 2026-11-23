@@ -1,0 +1,15 @@
+{"judge": 2, "order": "anchor-first", "frame": "arcade-content", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon PAUSE and flat boxes; no pixel art, reads as first Roblox game"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "18,18,80,72: stat panels are rectangles nested in rectangles; PAUSE octagon 660,18,72,45"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: PAUSE is flat with no bevel or pressed state"},
+"A4": {"verdict": "worse", "defect": true, "evidence": "18,186,80,80: own-name box with portrait swatch and DANIEL label"},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "660,300,72,36: lone 120 floats in empty right column below KQ-7 box"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "660,130,72,80: empty gap in right column; HUD scattered across both sides"},
+"A7": {"verdict": "equal", "defect": false, "evidence": ""},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "worse", "defect": true, "evidence": "674,309,43,27: second 120 duplicates SCORE 120 at 36,52"},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon PAUSE beside rectangular LEAVE at 660,75,72,45"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: cyan frame and navy panels differ from reference purple pixel frame"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,210,72,70: KQ-7 3F code is unexplained to a child"}
+}}

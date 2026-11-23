@@ -1,0 +1,15 @@
+{"judge": 1, "order": "anchor-first", "frame": "arcade-content", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "108,18,534,344: flat green grid with plain squares, no pixel art sprites or texture; reads as a prototype"},
+"A2": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,72: stat boxes are plain rectangles with outlines; the octagon Pause at 660,18,72,45 is a one-off"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: Pause octagon is flat with no bevel or shadow, no pressed state shown"},
+"A4": {"verdict": "worse", "defect": true, "evidence": "18,186,80,80: own-name box with portrait swatch and DANIEL label"},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "660,300,72,40: lone 120 floats under the code box in an empty right column"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "660,150,72,60: empty gap in the right column; HUD is scattered in two columns"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "660,75,72,45: saturated red LEAVE button pulls the eye from the field"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "worse", "defect": true, "evidence": "674,309,43,27: second 120 duplicates the SCORE 120 at 36,52,43,27 with no label"},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon Pause next to rectangular red LEAVE; mixed silhouettes"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "108,18,534,344: flat grid field and cyan frame differ from the reference's ornate framed field"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,210,72,70: KQ-7 and 3F code box is unexplained"}
+}}

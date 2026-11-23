@@ -1,0 +1,15 @@
+{"judge": 2, "order": "frame-first", "frame": "arcade-family", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "129,297,72x45: smooth rounded gradient-like buttons and pastel flat panels; reads as first Roblox game, not pixel arcade"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "129,297,72x45: rounded pill-like buttons; score plates 129,33,80x70 are rectangles with borders"},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72x45: only buttons have shadow; no pressed state shown; score plates flat"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "250,180,80x80: snake small in large empty field; sparse centre"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "420,100,200,190: large empty region right of snake; no walls or decoration"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72x45: saturated blue and red buttons pull eye from the small snake"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "slightly_worse", "defect": true, "evidence": "192,102,20x20: red food square sits under the SCORE plate, looks like stray filler"},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "slightly_worse", "defect": true, "evidence": "192,102,20x20: food touches SCORE plate bottom edge, no clear space"},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: light pastel beige frame and green field differ from the dark reference palette and strip"},
+"A15": {"verdict": "slightly_worse", "defect": false, "evidence": ""}
+}}

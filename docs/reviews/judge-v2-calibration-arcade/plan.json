@@ -1,0 +1,90 @@
+{
+  "good": "arcade-good",
+  "frames": [
+    {
+      "name": "arcade-forms",
+      "defects": [
+        {
+          "line": "A1",
+          "what": "the Score plate is a smooth gradient with rounded vector corners, not a pixel plate",
+          "box": "18,18,81,72"
+        },
+        {
+          "line": "A2",
+          "what": "the Pause control is a circle",
+          "box": "673,18,45,45"
+        },
+        {
+          "line": "A3",
+          "what": "the Leave key is flat: no bevel, no drop edge",
+          "box": "660,75,72,45"
+        },
+        {
+          "line": "A9",
+          "what": "the Time value is 16 px, the Score value 24 px (one plate type, two sizes)",
+          "box": "18,102,81,72"
+        }
+      ]
+    },
+    {
+      "name": "arcade-content",
+      "defects": [
+        {
+          "line": "A11",
+          "what": "the Pause control is an octagon, a one-off shape beside the Leave keycap",
+          "box": "660,18,72,45"
+        },
+        {
+          "line": "A4",
+          "what": "an own-name and portrait box (DANIEL) under the plates",
+          "box": "18,186,81,81"
+        },
+        {
+          "line": "A10",
+          "what": "the score is shown a second time under the keys (120 twice)",
+          "box": "660,309,72,27"
+        },
+        {
+          "line": "A15",
+          "what": "an unexplained plate with codes (KQ-7, 3F) that a child cannot read",
+          "box": "660,209,81,72"
+        }
+      ]
+    },
+    {
+      "name": "arcade-layout",
+      "defects": [
+        {
+          "line": "A13",
+          "what": "four more plates stacked 3 px apart in the left column: a crowded cluster",
+          "box": "18,18,81,300"
+        },
+        {
+          "line": "A6",
+          "what": "the field is a small box in the top left; the right and bottom of the screen are empty",
+          "box": "108,18,300,200"
+        },
+        {
+          "line": "A7",
+          "what": "a huge bright BONUS banner over the field pulls the eye from the play",
+          "box": "159,159,432,72"
+        }
+      ]
+    },
+    {
+      "name": "arcade-family",
+      "defects": [
+        {
+          "line": "A5",
+          "what": "the HUD lies over the play field (plates in the field's corners, keys on its edge) instead of the cabinet columns",
+          "box": "108,18,534,345"
+        },
+        {
+          "line": "A14",
+          "what": "a pastel palette, a sans-serif font and rounded wooden plates: it does not belong to the arcade family",
+          "box": "0,0,750,381"
+        }
+      ]
+    }
+  ]
+}

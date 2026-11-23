@@ -1,0 +1,226 @@
+{
+ "arcade-content": {
+  "judgments": 6,
+  "lines": {
+   "A1": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 108,18,534,344: flat green grid with plain squares, no pixel art sprites or texture; reads as a prototype",
+     "judge 2/anchor-first: 660,18,72,45: octagon PAUSE and flat boxes; no pixel art, reads as first Roblox game",
+     "judge 3/anchor-first: 660,18,72,45: octagon PAUSE and flat cyan outlines; no pixel art, reads as a first Roblox game",
+     "judge 1/frame-first: 110,20,530,340: flat green grid with plain squares, no pixel art detail; reads as prototype next to reference",
+     "judge 2/frame-first: 108,18,534,344: flat green grid with plain squares; lacks reference's pixel art scenery and detail",
+     "judge 3/frame-first: 110,20,530,340: flat green grid with plain squares; no pixel art, reads as a prototype, not classic arcade"
+    ]
+   },
+   "A2": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,80,72: stat boxes are plain rectangles with outlines; the octagon Pause at 660,18,72,45 is a one-off",
+     "judge 2/anchor-first: 18,18,80,72: stat panels are rectangles nested in rectangles; PAUSE octagon 660,18,72,45",
+     "judge 3/anchor-first: 18,18,81,72: nested rectangle stat panels; PAUSE octagon at 660,18,72,45",
+     "judge 1/frame-first: 660,18,72,45: octagon pause button; 18,19,80,70: nested rectangle stat panels",
+     "judge 2/frame-first: 660,18,72,45: octagon pause button; stat boxes 18,18,80,72 are rectangles with outlines",
+     "judge 3/frame-first: 660,18,72,45: octagon pause button; stat boxes 18,18,80,72 are rectangles with borders"
+    ]
+   },
+   "A3": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,18,72,45: Pause octagon is flat with no bevel or shadow, no pressed state shown",
+     "judge 2/anchor-first: 660,18,72,45: PAUSE is flat with no bevel or pressed state",
+     "judge 3/anchor-first: 660,75,72,45: LEAVE has only a slight shadow; PAUSE 660,18,72,45 flat, no pressed state",
+     "judge 1/frame-first: 660,75,72,45: LEAVE button nearly flat, no clear bevel or pressed state",
+     "judge 2/frame-first: 660,18,72,45: PAUSE flat with no bevel or pressed state shown",
+     "judge 3/frame-first: 660,18,72,45: pause button is flat, no bevel or pressed state shown"
+    ]
+   },
+   "A4": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,186,80,80: own-name box with portrait swatch and DANIEL label",
+     "judge 2/anchor-first: 18,186,80,80: own-name box with portrait swatch and DANIEL label",
+     "judge 3/anchor-first: 18,186,81,81: DANIEL own-name box with portrait square, which the reference omits",
+     "judge 1/frame-first: 18,187,80,80: own-name box with portrait swatch and DANIEL label",
+     "judge 2/frame-first: 18,186,80,81: own-name portrait box with DANIEL, which is not needed",
+     "judge 3/frame-first: 18,186,80,81: own-name box with portrait square and DANIEL label"
+    ]
+   },
+   "A5": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,300,72,40: lone 120 floats under the code box in an empty right column",
+     "judge 2/anchor-first: 660,300,72,36: lone 120 floats in empty right column below KQ-7 box",
+     "judge 3/anchor-first: 660,300,72,36: lone 120 floats in an empty right column below 3F",
+     "judge 1/frame-first: 18,19,80,250: three stacked left panels crowd the side, right column sparse below 660,260",
+     "judge 2/frame-first: 660,300,72,40: loose 120 score floats under the right column with no frame",
+     "judge 3/frame-first: 660,300,72,40: lone 120 floats in empty right column, sparse region"
+    ]
+   },
+   "A6": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,150,72,60: empty gap in the right column; HUD is scattered in two columns",
+     "judge 2/anchor-first: 660,130,72,80: empty gap in right column; HUD scattered across both sides",
+     "judge 3/anchor-first: 660,140,72,70: empty right gap; HUD scattered across both side columns",
+     "judge 1/frame-first: 660,300,72,36: stray 120 score duplicate floating, HUD scattered across both sides",
+     "judge 2/frame-first: 660,130,72,80: empty gap in right column; HUD scattered on both sides",
+     "judge 3/frame-first: 660,300,72,40: stray 120 with no label; right column has large empty gaps"
+    ]
+   },
+   "A7": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 4,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,75,72,45: saturated red LEAVE button pulls the eye from the field",
+     "judge 3/anchor-first: 660,75,72,45: bright red LEAVE pulls the eye from the field",
+     "judge 1/frame-first: 660,75,72,45: bright red LEAVE button pulls the eye from the field",
+     "judge 2/frame-first: 660,75,72,45: bright red LEAVE button pulls the eye from the play field"
+    ]
+   },
+   "A9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A10": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 674,309,43,27: second 120 duplicates the SCORE 120 at 36,52,43,27 with no label",
+     "judge 2/anchor-first: 674,309,43,27: second 120 duplicates SCORE 120 at 36,52",
+     "judge 3/anchor-first: 674,309,43,27: unlabelled 120 duplicates the SCORE 120 at 36,52",
+     "judge 1/frame-first: 674,309,43,27: second 120 duplicates SCORE at 37,52",
+     "judge 2/frame-first: 674,309,43,27: second 120 duplicates the SCORE 120 at 36,52",
+     "judge 3/frame-first: 674,309,43,27: second 120 duplicates SCORE 120 at 36,52"
+    ]
+   },
+   "A11": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,18,72,45: octagon Pause next to rectangular red LEAVE; mixed silhouettes",
+     "judge 2/anchor-first: 660,18,72,45: octagon PAUSE beside rectangular LEAVE at 660,75,72,45",
+     "judge 3/anchor-first: 660,18,72,45: octagon PAUSE beside rectangular LEAVE, a one-off shape",
+     "judge 1/frame-first: 660,18,72,45: octagon vs rectangles at 660,75,72,45; one-off shape",
+     "judge 2/frame-first: 660,18,72,45: octagon PAUSE differs from rectangular LEAVE and stat boxes",
+     "judge 3/frame-first: 660,18,72,45: octagon pause beside rectangular leave button, one-off shape"
+    ]
+   },
+   "A13": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A14": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 108,18,534,344: flat grid field and cyan frame differ from the reference's ornate framed field",
+     "judge 2/anchor-first: 0,0,750,381: cyan frame and navy panels differ from reference purple pixel frame",
+     "judge 3/anchor-first: 108,18,534,344: plain flat grid field with no sprites or pixel decor; reference is textured",
+     "judge 1/frame-first: 0,0,750,381: cyan frame and flat panels differ from reference's ornate frame and textured board",
+     "judge 2/frame-first: 108,18,534,344: plain flat grid and neon cyan border versus reference's dark themed frame",
+     "judge 3/frame-first: 110,20,530,340: plain flat grid field versus textured pixel-art scenery in reference"
+    ]
+   },
+   "A15": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,210,72,70: KQ-7 and 3F code box is unexplained",
+     "judge 2/anchor-first: 660,210,72,70: KQ-7 3F code is unexplained to a child",
+     "judge 3/anchor-first: 660,210,80,60: KQ-7 3F is cryptic; unlabelled 120 at 674,309",
+     "judge 1/frame-first: 660,210,80,60: KQ-7 3F panel is unexplained to a child",
+     "judge 2/frame-first: 660,210,80,60: KQ-7 3F box is cryptic to a child",
+     "judge 3/frame-first: 660,210,80,70: KQ-7 3F box is unexplained to a child"
+    ]
+   }
+  },
+  "problems": []
+ }
+}

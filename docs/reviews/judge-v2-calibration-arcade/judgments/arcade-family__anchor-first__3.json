@@ -1,0 +1,15 @@
+{"judge": 3, "order": "anchor-first", "frame": "arcade-family", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: flat pastel, smooth rounded buttons, no pixel art; reads as first Roblox game"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "129,297,72,45 and 540,297,72,45: rounded pill buttons; stat plates 129,33,80,70 are nested rectangles"},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72,45: PAUSE has small shadow but no pressed state shown; plates 540,33,80,70 flat"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "worse", "defect": true, "evidence": "110,110,530,180: large sparse empty field; snake and apples tiny, off the reference layout"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "110,110,530,180: large empty region in the middle; no walls or decoration"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72,45: saturated blue and red buttons pull the eye from the small snake"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: cream border and pastel palette differ from the dark pixel frame of the reference"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "192,102,20,20: stray red square on the SCORE plate corner reads as unclear"}
+}}

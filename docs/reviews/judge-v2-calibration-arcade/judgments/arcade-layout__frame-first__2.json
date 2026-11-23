@@ -1,0 +1,15 @@
+{"judge": 2, "order": "frame-first", "frame": "arcade-layout", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "109,19,299,198: flat green grid with no pixel art, no sprites; reads as a prototype"},
+"A2": {"verdict": "slightly_worse", "defect": true, "evidence": "18,19,81,78: stat boxes are rectangles with an inner border, nested-rectangle panels"},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,72,45: PAUSE has a slight shadow but no pressed state shown"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "worse", "defect": true, "evidence": "408,19,250,200: large empty region right of the small field; field is not centred"},
+"A6": {"verdict": "worse", "defect": true, "evidence": "408,220,340,150: large empty bottom right; snake pieces cut off under banner"},
+"A7": {"verdict": "worse", "defect": true, "evidence": "159,159,432,72: yellow BONUS banner dominates and covers the play field"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "slightly_worse", "defect": true, "evidence": "18,19,81,338: six stat boxes, many are filler (LEVEL, LIVES, BEST) crowding the left"},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "slightly_worse", "defect": true, "evidence": "18,19,81,338: six stat boxes stacked with 8 px gaps, crowded column"},
+"A14": {"verdict": "worse", "defect": true, "evidence": "109,19,299,198: plain green grid and blue boxes differ from the reference's full-bleed themed field"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "159,159,432,72: BONUS!!! banner hides the field; objective is unclear"}
+}}

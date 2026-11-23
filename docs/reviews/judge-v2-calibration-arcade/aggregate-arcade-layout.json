@@ -1,0 +1,223 @@
+{
+ "arcade-layout": {
+  "judgments": 6,
+  "lines": {
+   "A1": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 108,18,300,200: flat green rectangle grid, no pixel art; reads as a first Roblox prototype",
+     "judge 2/anchor-first: 0,0,750,381: flat vector rectangles, serif font, no pixel art or textured field; reads as first Roblox game",
+     "judge 3/anchor-first: 108,18,300,200: flat vector green grid, no pixel art, generic web look",
+     "judge 1/frame-first: 108,18,300,200: flat green grid with no pixel art detail; reads as a first Roblox prototype, not a classic arcade",
+     "judge 2/frame-first: 109,19,299,198: flat green grid with no pixel art, no sprites; reads as a prototype",
+     "judge 3/frame-first: 108,18,300,200: flat green grid with no pixel art, no sprites or palette depth; reads as a prototype"
+    ]
+   },
+   "A2": {
+    "n": 6,
+    "median": 5,
+    "frameFirst": 4,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,81,339: six stat boxes are rectangles nested in a rectangle frame; no distinct role shapes",
+     "judge 2/anchor-first: 18,18,80,338: stat tiles are outlined rectangles nested in a framed screen; all same shape",
+     "judge 3/anchor-first: 18,18,80,338: six outlined rectangles stacked as default stat panels",
+     "judge 1/frame-first: 18,18,80,52: stat boxes are plain nested rectangles; PAUSE and LEAVE share one rectangle shape",
+     "judge 2/frame-first: 18,19,81,78: stat boxes are rectangles with an inner border, nested-rectangle panels",
+     "judge 3/frame-first: 18,18,80,50: stat boxes are plain outlined rectangles, all the same shape; buttons are plain rectangles too"
+    ]
+   },
+   "A3": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,18,72,45: PAUSE and LEAVE have only a small drop shadow, no bevel or pressed state",
+     "judge 2/anchor-first: 660,18,72,45: PAUSE has only small shadow, no pressed state shown; stat tiles flat",
+     "judge 3/anchor-first: 660,18,72,45: flat buttons with only a small shadow, no pressed state shown",
+     "judge 1/frame-first: 660,18,72,45: PAUSE and LEAVE have only a small shadow and no pressed state shown",
+     "judge 2/frame-first: 660,18,72,45: PAUSE has a slight shadow but no pressed state shown",
+     "judge 3/frame-first: 660,18,72,45: PAUSE and LEAVE have a small shadow only, no pressed state shown; stat boxes flat"
+    ]
+   },
+   "A4": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,81,339: six stat labels need reading; combo, level and lives need explaining",
+     "judge 1/frame-first: 18,18,80,338: six stat boxes need reading; COMBO, LEVEL and LIVES add clutter"
+    ]
+   },
+   "A5": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 408,18,240,340: large empty navy region right of the field; field is small and off-centre",
+     "judge 2/anchor-first: 108,18,300,200: play field small and left, empty right area 410-650 wide; reference field is centred and large",
+     "judge 3/anchor-first: 108,18,300,200: play field small and off-centre, large empty area at right",
+     "judge 1/frame-first: 408,18,250,340: large empty area right of the field; field is small and off-centre",
+     "judge 2/frame-first: 408,19,250,200: large empty region right of the small field; field is not centred",
+     "judge 3/frame-first: 408,18,252,340: large empty navy area right of the field; field is small and off centre"
+    ]
+   },
+   "A6": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 108,218,300,140: play field lower area empty and covered by banner; large empty region",
+     "judge 2/anchor-first: 410,18,240,340: large empty region right of the field; field cut off by banner",
+     "judge 3/anchor-first: 408,230,240,140: large empty region; snake and field cut off by banner",
+     "judge 1/frame-first: 108,218,300,140: play field ends abruptly and the lower area is empty; snake and food are barely visible",
+     "judge 2/frame-first: 408,220,340,150: large empty bottom right; snake pieces cut off under banner",
+     "judge 3/frame-first: 108,218,300,140: bottom of the play field is empty; field cut off, snake mostly missing"
+    ]
+   },
+   "A7": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 159,159,432,72: yellow BONUS banner covers the play field and pulls the eye",
+     "judge 2/anchor-first: 159,159,432,72: yellow BONUS banner covers the field and dominates the eye",
+     "judge 3/anchor-first: 159,159,432,72: giant yellow BONUS banner covers the play field and pulls the eye",
+     "judge 1/frame-first: 159,159,432,72: BONUS!!! banner covers the field and pulls the eye away",
+     "judge 2/frame-first: 159,159,432,72: yellow BONUS banner dominates and covers the play field",
+     "judge 3/frame-first: 159,159,432,72: yellow BONUS banner covers the play field and pulls the eye"
+    ]
+   },
+   "A9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A10": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,81,339: six stats is too many; BEST, LEVEL and LIVES are filler for a snake game",
+     "judge 2/anchor-first: 18,18,80,338: six stat tiles is much HUD; some like LEVEL and LIVES are filler",
+     "judge 3/anchor-first: 18,18,80,338: six stat boxes, too many for one small game",
+     "judge 1/frame-first: 18,18,80,338: six stat boxes, some duplicate or filler, compete with the single score in the reference",
+     "judge 2/frame-first: 18,19,81,338: six stat boxes, many are filler (LEVEL, LIVES, BEST) crowding the left",
+     "judge 3/frame-first: 18,18,80,340: six stat boxes (time, best, combo, level, lives) crowd the left and add filler"
+    ]
+   },
+   "A11": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A13": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,81,339: stat boxes stacked with 6 px gaps, crowded column",
+     "judge 2/anchor-first: 18,18,80,338: six stacked tiles with 8 px gaps fill the left strip",
+     "judge 3/anchor-first: 18,18,80,338: stat boxes stacked with tiny gaps, crowded left column",
+     "judge 2/frame-first: 18,19,81,338: six stat boxes stacked with 8 px gaps, crowded column",
+     "judge 3/frame-first: 18,18,80,340: six stat boxes stacked in a tight column with 8 px gaps"
+    ]
+   },
+   "A14": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 0,0,750,381: cyan border and navy flat palette differ from the reference's purple frame and pixel scenery",
+     "judge 2/anchor-first: 0,0,750,381: navy flat frame, serif type and cyan border differ from reference pixel frame and palette",
+     "judge 3/anchor-first: 0,0,750,381: flat navy and cyan frame differs from the reference dark pixel-art frame",
+     "judge 1/frame-first: 18,18,80,338: stat column, plain palette and serif text differ from the reference frame logic",
+     "judge 2/frame-first: 109,19,299,198: plain green grid and blue boxes differ from the reference's full-bleed themed field",
+     "judge 3/frame-first: 0,0,750,381: bright cyan frame and navy flat fill differ from the reference's dark pixel-art frame"
+    ]
+   },
+   "A15": {
+    "n": 6,
+    "median": 5,
+    "frameFirst": 4,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 159,159,432,72: BONUS!!! banner hides the snake; the objective is not clear",
+     "judge 2/anchor-first: 159,159,432,72: BONUS banner hides the snake; objective unclear",
+     "judge 3/anchor-first: 18,18,80,338: many labelled stats need reading to understand",
+     "judge 1/frame-first: 159,159,432,72: BONUS!!! banner hides the field; the objective is unclear",
+     "judge 2/frame-first: 159,159,432,72: BONUS!!! banner hides the field; objective is unclear",
+     "judge 3/frame-first: 159,159,432,72: BONUS!!! banner hides the field; objective unclear"
+    ]
+   }
+  },
+  "problems": []
+ }
+}

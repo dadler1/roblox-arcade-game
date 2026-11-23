@@ -1,0 +1,15 @@
+{"judge": 1, "order": "anchor-first", "frame": "arcade-good", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "110,20,532,342: flat plain green grid, no pixel art, no texture; reads as a basic prototype"},
+"A2": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,72: stat plates are plain rectangles with an outline, nested-box look"},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,72,45: buttons have only a thin shadow and no pressed state shown"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "18,180,80,180: large empty left column below the TIME plate"},
+"A6": {"verdict": "worse", "defect": true, "evidence": "18,180,80,180: empty region; field has no decor or border detail"},
+"A7": {"verdict": "equal", "defect": false, "evidence": ""},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: palette, frame and type differ strongly from the reference's dark purple pixel style"},
+"A15": {"verdict": "equal", "defect": false, "evidence": ""}
+}}

@@ -1,0 +1,237 @@
+{
+ "arcade-family": {
+  "judgments": 6,
+  "lines": {
+   "A1": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 0,0,750,381: pastel flat vector look, rounded buttons, no pixel art or dark arcade palette",
+     "judge 2/anchor-first: 0,0,750,381: pastel flat vector look with rounded buttons, no pixel art; reads as first Roblox game",
+     "judge 3/anchor-first: 0,0,750,381: flat pastel, smooth rounded buttons, no pixel art; reads as first Roblox game",
+     "judge 1/frame-first: 129,297,72,45: smooth rounded vector buttons with flat saturated colours; reads as a first Roblox game, not pixel art",
+     "judge 3/frame-first: 129,297,72,45: smooth rounded gradient-like buttons; flat pastel look, not pixel art, reads first-Roblox"
+    ]
+   },
+   "A2": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 129,297,72,45: rounded pill buttons; HUD boxes 129,33,80,70 are nested rectangles in a frame",
+     "judge 2/anchor-first: 129,297,72,45: rounded pill buttons PAUSE and LEAVE; stat plates are nested rectangles at 129,33,80,70",
+     "judge 3/anchor-first: 129,297,72,45 and 540,297,72,45: rounded pill buttons; stat plates 129,33,80,70 are nested rectangles",
+     "judge 1/frame-first: 129,33,80,70: HUD plates are nested rectangles; PAUSE/LEAVE at 129,297,72,45 are rounded pills",
+     "judge 3/frame-first: 129,297,72,45: rounded pill-like buttons; HUD plates 129,33,80,70 are nested rectangles"
+    ]
+   },
+   "A3": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 129,33,80,70: SCORE and TIME plates flat with no depth or pressed state",
+     "judge 2/anchor-first: 129,297,72,45: buttons have small shadow but no pressed state shown; plates flat",
+     "judge 3/anchor-first: 129,297,72,45: PAUSE has small shadow but no pressed state shown; plates 540,33,80,70 flat",
+     "judge 1/frame-first: 129,33,80,70: score and time plates are flat, no depth or pressed state shown",
+     "judge 3/frame-first: 129,33,80,70: SCORE and TIME plates flat, no bevel; no pressed state shown"
+    ]
+   },
+   "A4": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A5": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 250,120,170,130: large empty field, snake small, sparse versus the reference",
+     "judge 2/anchor-first: 110,110,530,180: large empty field with tiny snake; sparse, no border walls or decor",
+     "judge 3/anchor-first: 110,110,530,180: large sparse empty field; snake and apples tiny, off the reference layout",
+     "judge 1/frame-first: 250,120,250,150: sparse play field with tiny snake and few items; empty green space",
+     "judge 3/frame-first: 111,110,528,180: large sparse empty field; reference fills play area with grid and decor"
+    ]
+   },
+   "A6": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 4,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 112,105,525,85: large empty region; stray red food at 192,102,20,20 touches the SCORE plate",
+     "judge 2/anchor-first: 110,110,530,180: large empty region; HUD sparse at the corners",
+     "judge 3/anchor-first: 110,110,530,180: large empty region in the middle; no walls or decoration",
+     "judge 1/frame-first: 110,20,530,340: large empty field, no grid or walls, no scenery, looks unfinished",
+     "judge 2/frame-first: 420,100,200,190: large empty region right of snake; no walls or decoration",
+     "judge 3/frame-first: 111,110,528,180: large empty green region; field lacks walls, grid, scenery"
+    ]
+   },
+   "A7": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 540,297,72,45: saturated red LEAVE and blue PAUSE buttons pull the eye from the small snake",
+     "judge 2/anchor-first: 129,297,72,45: saturated blue and red buttons pull the eye from the small snake",
+     "judge 3/anchor-first: 129,297,72,45: saturated blue and red buttons pull the eye from the small snake",
+     "judge 1/frame-first: 129,297,72,45: saturated blue and red buttons pull the eye from the small snake",
+     "judge 3/frame-first: 129,297,72,45: saturated blue and red buttons pull the eye from the small snake"
+    ]
+   },
+   "A9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A10": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 8,
+    "orderSensitive": true,
+    "defectVotes": 3,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": [
+     "judge 2/anchor-first: 192,102,20,20: stray red food square overlaps the SCORE plate corner, looks like filler",
+     "judge 1/frame-first: 192,102,20,20: stray red food square touching the SCORE plate looks like filler",
+     "judge 3/frame-first: 192,102,20,20: stray red food square overlapping the score plate looks like filler"
+    ]
+   },
+   "A11": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 2,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": [
+     "judge 1/anchor-first: 129,297,72,45: pill buttons differ from the square-cornered plates at 129,33,80,70",
+     "judge 1/frame-first: 129,33,80,70: cream plates with square corners differ from the rounded buttons"
+    ]
+   },
+   "A13": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 6,
+    "anchorFirst": 8,
+    "orderSensitive": true,
+    "defectVotes": 1,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": [
+     "judge 3/frame-first: 129,33,80,70: plate crowds the corner and the food square touches its edge"
+    ]
+   },
+   "A14": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 0,0,750,381: cream and green palette and frame differ strongly from the dark navy pixel reference",
+     "judge 2/anchor-first: 0,0,750,381: pastel cream frame and rounded type differ from the dark pixel frame of the reference",
+     "judge 3/anchor-first: 0,0,750,381: cream border and pastel palette differ from the dark pixel frame of the reference",
+     "judge 1/frame-first: 0,0,750,381: light pastel frame and palette versus the dark pixel-art reference",
+     "judge 2/frame-first: 0,0,750,381: light pastel beige frame and green field differ from the dark reference palette and strip",
+     "judge 3/frame-first: 0,0,750,381: light peach frame and pastel field differ from the dark pixel frame of the reference"
+    ]
+   },
+   "A15": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 3,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": [
+     "judge 2/anchor-first: 129,33,80,70: SCORE and TIME need reading; no icons such as star or clock",
+     "judge 3/anchor-first: 192,102,20,20: stray red square on the SCORE plate corner reads as unclear",
+     "judge 1/frame-first: 129,297,72,45: PAUSE and LEAVE are text only, with no icons"
+    ]
+   }
+  },
+  "problems": [
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A1: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   },
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A2: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   },
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A3: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   },
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A5: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   },
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A7: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   },
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A10: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   },
+   {
+    "kind": "warn",
+    "msg": "judge 2/frame-first/arcade-family A13: defect claimed without a pixel box (x,y,w,h) in the evidence: not counted"
+   }
+  ]
+ }
+}

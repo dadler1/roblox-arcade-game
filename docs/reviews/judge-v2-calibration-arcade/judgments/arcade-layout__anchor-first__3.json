@@ -1,0 +1,15 @@
+{"judge": 3, "order": "anchor-first", "frame": "arcade-layout", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "108,18,300,200: flat vector green grid, no pixel art, generic web look"},
+"A2": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,338: six outlined rectangles stacked as default stat panels"},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,72,45: flat buttons with only a small shadow, no pressed state shown"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "worse", "defect": true, "evidence": "108,18,300,200: play field small and off-centre, large empty area at right"},
+"A6": {"verdict": "worse", "defect": true, "evidence": "408,230,240,140: large empty region; snake and field cut off by banner"},
+"A7": {"verdict": "worse", "defect": true, "evidence": "159,159,432,72: giant yellow BONUS banner covers the play field and pulls the eye"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,338: six stat boxes, too many for one small game"},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,338: stat boxes stacked with tiny gaps, crowded left column"},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: flat navy and cyan frame differs from the reference dark pixel-art frame"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,338: many labelled stats need reading to understand"}
+}}

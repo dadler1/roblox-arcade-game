@@ -1,0 +1,15 @@
+{"judge": 1, "order": "frame-first", "frame": "arcade-forms", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "18,18,81,72: smooth gradient rounded score panel; 660,18,45,45 round vector button"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "660,18,45,45: round PAUSE button; 18,18,81,72 rounded pill-like panel"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,75,72,45: flat red LEAVE rectangle with no bevel or shadow"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "18,102,81,72: TIME box floats with empty space below it; no decor beside field"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "18,180,81,180: large empty region under HUD on left"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "660,75,72,45: saturated red LEAVE block pulls the eye from the field"},
+"A9": {"verdict": "slightly_worse", "defect": true, "evidence": "36,52,43,27 score value 24px vs 48,141,19,18 time value 16px"},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,45,45 circle vs 660,75,72,45 rectangle: one-off shapes"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: flat green grid and mixed panel styles lack reference frame art and icons"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,45,45: PAUSE text spills over round button and arc"}
+}}

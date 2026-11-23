@@ -1,0 +1,15 @@
+{"judge": 2, "order": "frame-first", "frame": "arcade-content", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "108,18,534,344: flat green grid with plain squares; lacks reference's pixel art scenery and detail"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon pause button; stat boxes 18,18,80,72 are rectangles with outlines"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: PAUSE flat with no bevel or pressed state shown"},
+"A4": {"verdict": "worse", "defect": true, "evidence": "18,186,80,81: own-name portrait box with DANIEL, which is not needed"},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "660,300,72,40: loose 120 score floats under the right column with no frame"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "660,130,72,80: empty gap in right column; HUD scattered on both sides"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "660,75,72,45: bright red LEAVE button pulls the eye from the play field"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "worse", "defect": true, "evidence": "674,309,43,27: second 120 duplicates the SCORE 120 at 36,52"},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,72,45: octagon PAUSE differs from rectangular LEAVE and stat boxes"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "108,18,534,344: plain flat grid and neon cyan border versus reference's dark themed frame"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,210,80,60: KQ-7 3F box is cryptic to a child"}
+}}

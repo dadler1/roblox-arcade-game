@@ -1,0 +1,15 @@
+{"judge": 2, "order": "frame-first", "frame": "arcade-good", "lines": {
+"A1": {"verdict": "slightly_worse", "defect": true, "evidence": "108,18,534,345: flat green grid with plain squares; no pixel art, sparse palette, less rich than reference"},
+"A2": {"verdict": "equal", "defect": false, "evidence": ""},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,72,45: PAUSE and LEAVE show only a thin shadow, no pressed state visible"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,156: HUD side columns leave empty space below at 18,180,80,180"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "18,180,80,180: large empty region under the stat boxes; snake tiny in field"},
+"A7": {"verdict": "equal", "defect": false, "evidence": ""},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "slightly_worse", "defect": true, "evidence": "108,18,534,345: plain green grid and bright cyan frame differ from reference's themed field and border"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,80,156: SCORE and TIME need reading; reference uses icons"}
+}}

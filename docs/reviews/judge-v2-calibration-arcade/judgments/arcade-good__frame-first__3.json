@@ -1,0 +1,15 @@
+{"judge": 3, "order": "frame-first", "frame": "arcade-good", "lines": {
+"A1": {"verdict": "slightly_worse", "defect": true, "evidence": "110,20,530,340: flat green grid with plain squares; lacks reference's pixel-art scenery and detail"},
+"A2": {"verdict": "equal", "defect": false, "evidence": ""},
+"A3": {"verdict": "equal", "defect": false, "evidence": ""},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "equal", "defect": false, "evidence": ""},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "18,175,92,185: large empty dark region under the HUD panels"},
+"A7": {"verdict": "equal", "defect": false, "evidence": ""},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "slightly_worse", "defect": true, "evidence": "110,20,530,340: plain green field and side panels differ from reference's themed framing"},
+"A15": {"verdict": "equal", "defect": false, "evidence": ""}
+}}

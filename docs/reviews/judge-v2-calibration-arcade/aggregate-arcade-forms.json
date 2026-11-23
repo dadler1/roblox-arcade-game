@@ -1,0 +1,220 @@
+{
+ "arcade-forms": {
+  "judgments": 6,
+  "lines": {
+   "A1": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,81,72: smooth gradient rounded score plate; 660,18,45,45 round pause; reads as first Roblox game",
+     "judge 2/anchor-first: 18,18,81,72: smooth gradient rounded score panel; 660,18,45,45 round pause button; not pixel art",
+     "judge 3/anchor-first: 18,18,81,72: smooth gradient rounded score plate; 660,18,45,45 round button; not pixel art",
+     "judge 1/frame-first: 18,18,81,72: smooth gradient rounded score panel; 660,18,45,45 round vector button",
+     "judge 2/frame-first: 18,18,81,72: smooth gradient rounded score panel and round PAUSE button; no pixel art",
+     "judge 3/frame-first: 18,18,81,72: smooth gradient rounded score panel and round pause button; not pixel art"
+    ]
+   },
+   "A2": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,18,45,45: round pause button; 18,18,81,72 pill-like rounded score plate",
+     "judge 2/anchor-first: 660,18,45,45: round pause button used as a control; 18,102,81,72 nested rectangle panel",
+     "judge 3/anchor-first: 660,18,45,45: round pause button; 18,18,81,72 pill-like rounded plate",
+     "judge 1/frame-first: 660,18,45,45: round PAUSE button; 18,18,81,72 rounded pill-like panel",
+     "judge 2/frame-first: 660,18,45,45: round PAUSE button; score panel 18,18,81,72 is rounded pill-like",
+     "judge 3/frame-first: 660,18,45,45: round PAUSE button used as a control; score panel is rounded pill-like"
+    ]
+   },
+   "A3": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,75,72,45: flat red LEAVE rectangle, no bevel, shadow or pressed state",
+     "judge 2/anchor-first: 660,75,72,45: flat red LEAVE block, no bevel, shadow or pressed state",
+     "judge 3/anchor-first: 660,75,72,45: flat red LEAVE rectangle, no bevel or shadow",
+     "judge 1/frame-first: 660,75,72,45: flat red LEAVE rectangle with no bevel or shadow",
+     "judge 2/frame-first: 660,75,72,45: LEAVE is a flat red rectangle with no bevel or shadow",
+     "judge 3/frame-first: 660,75,72,45: LEAVE is flat red rectangle with no bevel or shadow"
+    ]
+   },
+   "A4": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A5": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,175,90,190: large empty left column below TIME; right column sparse below LEAVE",
+     "judge 2/anchor-first: 108,18,534,345: plain flat grid with no scenery; right column 645,125,100,230 empty",
+     "judge 3/anchor-first: 18,102,81,72: empty left column and plain field; lacks reference scenery and framing",
+     "judge 1/frame-first: 18,102,81,72: TIME box floats with empty space below it; no decor beside field",
+     "judge 2/frame-first: 110,20,530,342: plain grid field lacks the reference's scenery and side framing",
+     "judge 3/frame-first: 18,18,81,155: left HUD stacked in column with empty space below; reference uses corner strips"
+    ]
+   },
+   "A6": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,130,80,230: large empty region right of field; no decoration around field",
+     "judge 2/anchor-first: 108,18,534,345: bare field without decor; HUD scattered left and right at 18,18,81,156 and 660,18,72,102",
+     "judge 3/anchor-first: 110,20,530,342: field is bare, no apples/scenery depth, snake tiny and plain",
+     "judge 1/frame-first: 18,180,81,180: large empty region under HUD on left",
+     "judge 2/frame-first: 110,20,530,342: field is nearly empty, no obstacles or decor; HUD split left and right",
+     "judge 3/frame-first: 18,180,81,180: large empty region below TIME panel on the left"
+    ]
+   },
+   "A7": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,81,72: bright gradient score plate and 660,75,72,45 red block pull the eye",
+     "judge 2/anchor-first: 660,75,72,45: saturated red LEAVE block pulls the eye from the field",
+     "judge 3/anchor-first: 18,18,81,72: bright gradient score plate pulls the eye from the field",
+     "judge 1/frame-first: 660,75,72,45: saturated red LEAVE block pulls the eye from the field",
+     "judge 3/frame-first: 660,75,72,45: saturated red LEAVE block pulls the eye from the field"
+    ]
+   },
+   "A9": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 36,52,43,27 score 24 px vs 48,141,19,18 time value 16 px: same stat type, two sizes",
+     "judge 2/anchor-first: 36,52,43,27 score 24px versus 48,141,19,18 time value 16px",
+     "judge 3/anchor-first: 36,52,43,27 score 24px vs 48,141,19,18 time value 16px",
+     "judge 1/frame-first: 36,52,43,27 score value 24px vs 48,141,19,18 time value 16px",
+     "judge 2/frame-first: 36,52,43,27 and 48,141,19,18: score 24 px but time value 16 px",
+     "judge 3/frame-first: 36,52,43,27: score 24 px while TIME value 45 is 16 px at 36,141"
+    ]
+   },
+   "A10": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A11": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,18,45,45 circle vs 660,75,72,45 rectangle: pause and leave differ in shape",
+     "judge 2/anchor-first: 660,18,45,45 circle versus 660,75,72,45 rectangle: no shared silhouette family",
+     "judge 3/anchor-first: 660,18,45,45 circle vs 660,75,72,45 rectangle: one-off shapes",
+     "judge 1/frame-first: 660,18,45,45 circle vs 660,75,72,45 rectangle: one-off shapes",
+     "judge 2/frame-first: 660,18,45,45: round PAUSE next to rectangular LEAVE 660,75,72,45; panels differ too",
+     "judge 3/frame-first: 660,18,45,45: circle PAUSE next to rectangle LEAVE at 660,75; mixed silhouettes"
+    ]
+   },
+   "A13": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A14": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 4,
+    "anchorFirst": 4,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 0,0,750,381: cyan border, navy bg and plain grid differ from reference frame and palette",
+     "judge 2/anchor-first: 0,0,750,381: cyan border, mixed rounded shapes and fonts, unlike reference dark pixel frame",
+     "judge 3/anchor-first: 0,0,750,381: neon cyan frame and mixed plates differ from reference palette and frame",
+     "judge 1/frame-first: 0,0,750,381: flat green grid and mixed panel styles lack reference frame art and icons",
+     "judge 2/frame-first: 18,18,81,156: bright cyan, purple and red palette and serif type differ from the reference",
+     "judge 3/frame-first: 108,18,534,345: plain green grid and white border; reference has themed scenery and pixel frame"
+    ]
+   },
+   "A15": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,102,81,72: TIME 45 box ambiguous; text labels needed to read HUD",
+     "judge 2/anchor-first: 660,18,45,45: pause circle text overflows the shape and is hard to read",
+     "judge 3/anchor-first: 660,18,45,45: pause text overflows round button, unclear",
+     "judge 1/frame-first: 660,18,45,45: PAUSE text spills over round button and arc",
+     "judge 2/frame-first: 192,102,21,21: red squares are unclear food; snake is plain blocks",
+     "judge 3/frame-first: 660,18,45,45: PAUSE label is clipped by the circle and hard to read"
+    ]
+   }
+  },
+  "problems": []
+ }
+}

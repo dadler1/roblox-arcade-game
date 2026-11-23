@@ -1,0 +1,15 @@
+{"judge": 1, "order": "anchor-first", "frame": "arcade-family", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: pastel flat vector look, rounded buttons, no pixel art or dark arcade palette"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "129,297,72,45: rounded pill buttons; HUD boxes 129,33,80,70 are nested rectangles in a frame"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "129,33,80,70: SCORE and TIME plates flat with no depth or pressed state"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "250,120,170,130: large empty field, snake small, sparse versus the reference"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "112,105,525,85: large empty region; stray red food at 192,102,20,20 touches the SCORE plate"},
+"A7": {"verdict": "worse", "defect": true, "evidence": "540,297,72,45: saturated red LEAVE and blue PAUSE buttons pull the eye from the small snake"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72,45: pill buttons differ from the square-cornered plates at 129,33,80,70"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: cream and green palette and frame differ strongly from the dark navy pixel reference"},
+"A15": {"verdict": "slightly_worse", "defect": false, "evidence": ""}
+}}

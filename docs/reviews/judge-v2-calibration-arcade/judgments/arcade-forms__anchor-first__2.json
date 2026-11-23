@@ -1,0 +1,15 @@
+{"judge": 2, "order": "anchor-first", "frame": "arcade-forms", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "18,18,81,72: smooth gradient rounded score panel; 660,18,45,45 round pause button; not pixel art"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "660,18,45,45: round pause button used as a control; 18,102,81,72 nested rectangle panel"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,75,72,45: flat red LEAVE block, no bevel, shadow or pressed state"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "108,18,534,345: plain flat grid with no scenery; right column 645,125,100,230 empty"},
+"A6": {"verdict": "worse", "defect": true, "evidence": "108,18,534,345: bare field without decor; HUD scattered left and right at 18,18,81,156 and 660,18,72,102"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "660,75,72,45: saturated red LEAVE block pulls the eye from the field"},
+"A9": {"verdict": "slightly_worse", "defect": true, "evidence": "36,52,43,27 score 24px versus 48,141,19,18 time value 16px"},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,45,45 circle versus 660,75,72,45 rectangle: no shared silhouette family"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: cyan border, mixed rounded shapes and fonts, unlike reference dark pixel frame"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,45,45: pause circle text overflows the shape and is hard to read"}
+}}

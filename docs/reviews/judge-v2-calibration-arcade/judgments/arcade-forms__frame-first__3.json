@@ -1,0 +1,15 @@
+{"judge": 3, "order": "frame-first", "frame": "arcade-forms", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "18,18,81,72: smooth gradient rounded score panel and round pause button; not pixel art"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "660,18,45,45: round PAUSE button used as a control; score panel is rounded pill-like"},
+"A3": {"verdict": "worse", "defect": true, "evidence": "660,75,72,45: LEAVE is flat red rectangle with no bevel or shadow"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "slightly_worse", "defect": true, "evidence": "18,18,81,155: left HUD stacked in column with empty space below; reference uses corner strips"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "18,180,81,180: large empty region below TIME panel on the left"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "660,75,72,45: saturated red LEAVE block pulls the eye from the field"},
+"A9": {"verdict": "slightly_worse", "defect": true, "evidence": "36,52,43,27: score 24 px while TIME value 45 is 16 px at 36,141"},
+"A10": {"verdict": "equal", "defect": false, "evidence": ""},
+"A11": {"verdict": "worse", "defect": true, "evidence": "660,18,45,45: circle PAUSE next to rectangle LEAVE at 660,75; mixed silhouettes"},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "108,18,534,345: plain green grid and white border; reference has themed scenery and pixel frame"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "660,18,45,45: PAUSE label is clipped by the circle and hard to read"}
+}}

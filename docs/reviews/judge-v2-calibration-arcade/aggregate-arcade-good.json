@@ -1,0 +1,194 @@
+{
+ "arcade-good": {
+  "judgments": 6,
+  "lines": {
+   "A1": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 6,
+    "anchorFirst": 4,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 110,20,532,342: flat plain green grid, no pixel art, no texture; reads as a basic prototype",
+     "judge 2/anchor-first: 108,18,534,345: flat green grid with plain squares, no pixel art or texture; reads as a prototype",
+     "judge 3/anchor-first: 108,18,534,345: flat green grid, no pixel art sprites, scenery or texture; reads as a prototype",
+     "judge 1/frame-first: 110,20,530,340: flat green grid with plain squares; no pixel art, reads as prototype next to reference",
+     "judge 2/frame-first: 108,18,534,345: flat green grid with plain squares; no pixel art, sparse palette, less rich than reference",
+     "judge 3/frame-first: 110,20,530,340: flat green grid with plain squares; lacks reference's pixel-art scenery and detail"
+    ]
+   },
+   "A2": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 8,
+    "anchorFirst": 6,
+    "orderSensitive": true,
+    "defectVotes": 4,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,18,80,72: stat plates are plain rectangles with an outline, nested-box look",
+     "judge 2/anchor-first: 18,18,80,72: stat panels are rectangle-in-rectangle borders; same shape for both stats",
+     "judge 3/anchor-first: 18,18,80,72: stat plates are rectangle-in-rectangle bordered boxes, same as the buttons",
+     "judge 1/frame-first: 18,18,80,72: stat boxes are outlined rectangles, the default panel look; no distinct shapes"
+    ]
+   },
+   "A3": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 660,18,72,45: buttons have only a thin shadow and no pressed state shown",
+     "judge 2/anchor-first: 660,18,72,45: PAUSE and LEAVE have a small shadow but no pressed state shown",
+     "judge 3/anchor-first: 660,18,72,45: PAUSE has a small shadow but no pressed state shown; LEAVE 660,75,72,45 same",
+     "judge 1/frame-first: 660,18,72,45: PAUSE and LEAVE have only a thin shadow, no pressed state shown",
+     "judge 2/frame-first: 660,18,72,45: PAUSE and LEAVE show only a thin shadow, no pressed state visible"
+    ]
+   },
+   "A4": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A5": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 5,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,180,80,180: large empty left column below the TIME plate",
+     "judge 2/anchor-first: 18,180,80,180: empty left column below TIME; reference overlays the HUD on the field",
+     "judge 3/anchor-first: 18,180,80,180: empty left column below TIME; layout unbalanced against reference",
+     "judge 1/frame-first: 18,170,80,190: empty left column below TIME; layout unbalanced against reference",
+     "judge 2/frame-first: 18,18,80,156: HUD side columns leave empty space below at 18,180,80,180"
+    ]
+   },
+   "A6": {
+    "n": 6,
+    "median": 4,
+    "frameFirst": 6,
+    "anchorFirst": 4,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 18,180,80,180: empty region; field has no decor or border detail",
+     "judge 2/anchor-first: 108,18,534,345: field has no decor or walls; snake is tiny; empty left and right columns",
+     "judge 3/anchor-first: 18,180,80,180: large empty region; field has no scenery or border detail",
+     "judge 1/frame-first: 110,20,530,340: field has no walls, scenery or snake body detail; large empty plain area",
+     "judge 2/frame-first: 18,180,80,180: large empty region under the stat boxes; snake tiny in field",
+     "judge 3/frame-first: 18,175,92,185: large empty dark region under the HUD panels"
+    ]
+   },
+   "A7": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A9": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A10": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A11": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A13": {
+    "n": 6,
+    "median": 8,
+    "frameFirst": 8,
+    "anchorFirst": 8,
+    "orderSensitive": false,
+    "defectVotes": 0,
+    "defectConfirmed": false,
+    "pass": true,
+    "evidence": []
+   },
+   "A14": {
+    "n": 6,
+    "median": 5,
+    "frameFirst": 6,
+    "anchorFirst": 4,
+    "orderSensitive": true,
+    "defectVotes": 6,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 1/anchor-first: 0,0,750,381: palette, frame and type differ strongly from the reference's dark purple pixel style",
+     "judge 2/anchor-first: 0,0,750,381: side-column HUD and flat palette differ from the reference's overlaid HUD and themed art",
+     "judge 3/anchor-first: 0,0,750,381: bright cyan frame and flat palette differ from the reference dark ornate frame",
+     "judge 1/frame-first: 0,0,750,381: cyan frame and flat blocks differ from reference's ornate frame and pixel art palette",
+     "judge 2/frame-first: 108,18,534,345: plain green grid and bright cyan frame differ from reference's themed field and border",
+     "judge 3/frame-first: 110,20,530,340: plain green field and side panels differ from reference's themed framing"
+    ]
+   },
+   "A15": {
+    "n": 6,
+    "median": 6,
+    "frameFirst": 6,
+    "anchorFirst": 6,
+    "orderSensitive": false,
+    "defectVotes": 4,
+    "defectConfirmed": true,
+    "pass": false,
+    "evidence": [
+     "judge 2/anchor-first: 192,102,22,22: red square apple is hard to read as food without pixel art",
+     "judge 3/anchor-first: 192,102,22,22: red square food is abstract; snake is plain squares, less readable than apples",
+     "judge 1/frame-first: 192,102,21,21: red squares not clearly food; snake is plain blocks",
+     "judge 2/frame-first: 18,18,80,156: SCORE and TIME need reading; reference uses icons"
+    ]
+   }
+  },
+  "problems": []
+ }
+}

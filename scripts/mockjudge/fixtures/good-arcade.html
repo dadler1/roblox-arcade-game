@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="mockjudge-gap-scale" content="3,6,9,12,18,24">
+<title>mockjudge arcade fixture: known-good arcade frame</title>
+<!--
+  Known-good arcade frame for the arcade calibration of judge v2 (card 8b6022, scripts/mockjudge/plant-arcade.mjs).
+  One 750x381 frame in the retro pass v9 look: a night cabinet, a cyan-edged lit screen (data-screen) holding a green field (data-field), two
+  HUD plates in the left column (Score, Time) and two keycaps in the right column (Pause, Leave). Hard edges, 3 px steps, the 16-colour palette,
+  one text size for plate words (16 px) and one for plate values (24 px), one keycap family. It passes the audit rules M1 to M9 with the 3 px
+  gap scale. System fonts only, so the render is the same on every run.
+  The ids (score, time, pause, leave, field, hud-left, hud-right) are the hooks plant-arcade.mjs plants defects on.
+-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07060F;font-family:"Courier New",Courier,monospace;font-weight:700;color:#FFF4DC}
+.frame{position:relative;width:750px;height:381px;overflow:hidden;margin:0 0 24px 0;background:#07060F}
+.screen{position:absolute;left:9px;top:9px;width:732px;height:363px;background:#15123A;outline:3px solid #2EE6F5}
+.field{position:absolute;left:99px;top:9px;width:534px;height:345px;background:#1E9A3C;background-image:linear-gradient(#17802F 3px,transparent 3px),linear-gradient(90deg,#17802F 3px,transparent 3px);background-size:27px 27px;border:3px solid #FFF4DC}
+.sq{position:absolute;width:24px;height:24px;background:#4CF06A;border:3px solid #1E9A3C}
+.apple{position:absolute;width:21px;height:21px;background:#FF2E3E;border:3px solid #FFF4DC}
+.plate{position:absolute;width:81px;height:72px;background:#2B3BFF;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.plate>div{position:absolute;left:3px;top:3px;right:3px;bottom:3px;background:#15123A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.plate .w{font-size:16px;line-height:18px;color:#2EE6F5}
+.plate .v{font-size:24px;line-height:27px;color:#FFE23A}
+.key{position:absolute;width:72px;height:45px;display:flex;align-items:center;justify-content:center;font:inherit;font-size:16px;line-height:18px;color:#FFF4DC;border:3px solid;border-color:#FFF4DC #07060F #07060F #FFF4DC;box-shadow:0 3px 0 #07060F;padding:0}
+.key.pause{background:#2B3BFF}
+.key.leave{background:#FF2E3E;color:#07060F}
+</style>
+</head>
+<body>
+<div class="frame" data-frame="arcade-good">
+ <div class="screen" id="g-screen" data-screen>
+  <div id="hud-left">
+   <div class="plate" id="score" style="left:9px;top:9px"><div><span class="w">SCORE</span><span class="v">120</span></div></div>
+   <div class="plate" id="time" style="left:9px;top:93px"><div><span class="w">TIME</span><span class="v">45</span></div></div>
+  </div>
+  <div class="field" id="field" data-field>
+   <i class="sq" style="left:135px;top:162px"></i><i class="sq" style="left:162px;top:162px"></i><i class="sq" style="left:189px;top:162px"></i><i class="sq" style="left:189px;top:189px"></i><i class="sq" style="left:189px;top:216px"></i>
+   <i class="apple" style="left:297px;top:162px"></i><i class="apple" style="left:81px;top:81px"></i>
+  </div>
+  <div id="hud-right">
+   <button class="key pause" id="pause" data-tap style="left:651px;top:9px">PAUSE</button>
+   <button class="key leave" id="leave" data-tap style="left:651px;top:66px">LEAVE</button>
+  </div>
+ </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{"judge": 2, "order": "anchor-first", "frame": "arcade-family", "lines": {
+"A1": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: pastel flat vector look with rounded buttons, no pixel art; reads as first Roblox game"},
+"A2": {"verdict": "worse", "defect": true, "evidence": "129,297,72,45: rounded pill buttons PAUSE and LEAVE; stat plates are nested rectangles at 129,33,80,70"},
+"A3": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72,45: buttons have small shadow but no pressed state shown; plates flat"},
+"A4": {"verdict": "equal", "defect": false, "evidence": ""},
+"A5": {"verdict": "worse", "defect": true, "evidence": "110,110,530,180: large empty field with tiny snake; sparse, no border walls or decor"},
+"A6": {"verdict": "slightly_worse", "defect": true, "evidence": "110,110,530,180: large empty region; HUD sparse at the corners"},
+"A7": {"verdict": "slightly_worse", "defect": true, "evidence": "129,297,72,45: saturated blue and red buttons pull the eye from the small snake"},
+"A9": {"verdict": "equal", "defect": false, "evidence": ""},
+"A10": {"verdict": "slightly_worse", "defect": true, "evidence": "192,102,20,20: stray red food square overlaps the SCORE plate corner, looks like filler"},
+"A11": {"verdict": "equal", "defect": false, "evidence": ""},
+"A13": {"verdict": "equal", "defect": false, "evidence": ""},
+"A14": {"verdict": "worse", "defect": true, "evidence": "0,0,750,381: pastel cream frame and rounded type differ from the dark pixel frame of the reference"},
+"A15": {"verdict": "slightly_worse", "defect": true, "evidence": "129,33,80,70: SCORE and TIME need reading; no icons such as star or clock"}
+}}
