@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 55,
+  "nextId": 56,
   "requirements": [
     {
       "id": "R-0001",
@@ -1703,6 +1703,38 @@
       ],
       "evidence": [],
       "notes": "Daniel lifted his own hold ('finish outgoing tasks before new major features') for this tooling work on 2026-11-18, because it makes the PO more effective and him more hands-off. Without a second machine, so no live-place client and no 24/7 runs; those stay as a later idea (a second machine and a test account, a cloud machine). Live telemetry (error and funnel events from the published game) was offered as item 6 and not yet approved. 2026-11-18 decisions (Daniel): 10 fps frames come from an in-game grab to the local receiver (dev-only); multi-player by fakes plus one real client, criterion 2 reworded accordingly; Studio stays on his second monitor at BelowNormal in stretches of at most 5 minutes. Built 2026-11-18: commits 1686f29, 66c960a, b3a5aba, 21ca42d; code review READY, 0 Blocker, 0 Major, 4 Minor (docs/reviews/playtest-rig-code.md). Honest status per criterion: motion capture MET (15.0 fps of real frames); multi-player MET as reworded (fakes plus one real client); bot PARTLY (5 seeds, 0 crashes, 3 findings, but the bot only teleports and plays noise and wins nothing); one command / low impact PARTLY (about 16 MCP calls plus the runner, so not one command; one slip briefly lowered a RobloxPlayerBeta process; Daniel's hitch-free word unproven). Follow-ups on the Backlog. VERIFIER 2026-11-18 (ui-wave-1118): criteria 1 (15.0 fps strips and sheets opened) and 2 (L5 32 of 32 plus 163 fake checks) pass; 3 (bot: 5 seeds, 0 crashes, 3 findings, but it only teleports and wins nothing) and 4 (about 20 to 40 MCP calls, not one command; hitch-free unproven) partial, so it stays built."
+    },
+    {
+      "id": "R-0055",
+      "date": "2026-11-24",
+      "words": "how can we improve your ability to review the aesthetics of the game before pushing out new updates? [...] make the cards and please mark them as high priority. I want these implemented as soon as possible.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-24 (PO 2 session)",
+      "lane": "process",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "A fixed golden shot list (about 25 shots: key screens at 750x381, 401x778, 1375x1032 and 8 venue views) is captured from Studio with one command and compared with the last baseline; unchanged code gives 0 changed shots and a planted change is found",
+          "check": "docs/reviews/visual-release-gate-* run report with the baseline, the second set and the planted change"
+        },
+        {
+          "text": "Judge v2 scores Studio captures (measured rects for [M] lines, pairwise anchors for [J] lines), not only HTML mockups",
+          "check": "verdict files for the changed shots; a planted off-centre panel fails"
+        },
+        {
+          "text": "Before a publish Daniel gets one page with each changed shot before and after, the diff and the verdict",
+          "check": "a sample review page published as a private Artifact; launch checklist and workflow Ship step name the gate"
+        }
+      ],
+      "tickets": [
+        "visual-release-gate"
+      ],
+      "supporting": [
+        "docs/cards/visual-release-gate.md",
+        "docs/product/judge-v2.md"
+      ],
+      "evidence": [],
+      "notes": "Priority HIGH on Daniel's word. Item 3 of the proposal (Daniel rates about 20 captures as anchors) waits for VG1 shots."
     }
   ],
   "tickets": {
@@ -2099,6 +2131,13 @@
         "R-0049"
       ],
       "notes": "Fix lane, Risk normal. Backlog 294 to 297 in one session: tag ShimmerStar overlaps and re-run the audits and the policy note; notice squeezed at 626x744; UI.window title fit re-entrancy; no toast over an open window."
+    },
+    "visual-release-gate": {
+      "pack": "docs/cards/visual-release-gate.md",
+      "requirements": [
+        "R-0055"
+      ],
+      "notes": "Process lane, Risk normal, priority HIGH. VG1 golden shots and diff, VG2 judge v2 on captures, VG3 pre-publish page."
     }
   }
 }
