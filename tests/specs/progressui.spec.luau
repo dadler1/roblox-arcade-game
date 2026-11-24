@@ -66,4 +66,34 @@ return function(t)
 	t.check("the card refreshes each tile's rate from PoolLayout.tiles", code:find("PoolLayout.tiles(v.games)", 1, true) ~= nil)
 	t.check("a tile is named after its PoolLayout name", code:find("Text = tile.name", 1, true) ~= nil)
 	t.check("no game name is typed into the card", code:find('"FizzFloat"', 1, true) == nil and code:find('"Snake"', 1, true) == nil)
+
+	-- Card 294c30: the medal and trail sockets sort by their place in the row, not by name ("Trail120" sorts before "Trail25").
+	do
+		local Mastery = Config.Mastery
+		for _, list in { Mastery.Trails, Mastery.Badges } do
+			local ascending = true
+			for i = 2, #list do
+				ascending = ascending and list[i] > list[i - 1]
+			end
+			t.check("the milestone list is ascending", ascending)
+		end
+		local names = {}
+		for _, at in Mastery.Trails do
+			table.insert(names, "Trail" .. at)
+		end
+		table.sort(names)
+		t.check(
+			"sorting the trail sockets by name would put them out of order (that is why they carry a LayoutOrder)",
+			names[1] ~= "Trail" .. Mastery.Trails[1]
+		)
+		local flat = progress:gsub("\r\n", "\n")
+		t.check("socket takes its index", flat:find("name: string, index: number, reached: boolean, words: string)", 1, true) ~= nil)
+		t.check("socket sets its index as LayoutOrder", flat:find("\t\tLayoutOrder = index,", 1, true) ~= nil)
+		t.check("the trail sockets pass their index", flat:find('socket(trails, "Trail" .. at, i, v.total >= at, tostring(at))', 1, true) ~= nil)
+		t.check("the badge sockets pass their index", flat:find('socket(sockets, "Badge" .. at, i, entry.level >= at, tostring(at))', 1, true) ~= nil)
+		t.check(
+			"the socket rows sort by LayoutOrder",
+			flat:find("FillDirection = Enum.FillDirection.Horizontal,\n\t\t\tSortOrder = Enum.SortOrder.LayoutOrder,", 1, true) ~= nil
+		)
+	end
 end

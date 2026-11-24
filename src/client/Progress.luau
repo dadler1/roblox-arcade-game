@@ -341,10 +341,12 @@ local function bigBar(parent: Instance, order: number, fraction: number, words: 
 	return holder
 end
 
--- One socket in a row: lit with the level when reached, a padlock when not.
-local function socket(parent: Instance, name: string, reached: boolean, words: string)
+-- One socket in a row: lit with the level when reached, a padlock when not. `index` is its place in the row (1 is the lowest level):
+-- the row sorts by LayoutOrder, because sorting by Name would put Trail120 before Trail25.
+local function socket(parent: Instance, name: string, index: number, reached: boolean, words: string)
 	local frame = UI.make("Frame", {
 		Name = name,
+		LayoutOrder = index,
 		Size = UDim2.fromOffset(MasteryLayout.SocketW, MasteryLayout.Socket),
 		BackgroundColor3 = if reached then C.Accent else C.PanelLight,
 		Parent = parent,
@@ -420,6 +422,7 @@ local function renderPane()
 		local f = UI.make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1, Parent = pane })
 		UI.make("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, MasteryLayout.Gap),
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			Parent = f,
@@ -446,8 +449,8 @@ local function renderPane()
 			bigBar(head, 2, v.total / next, ("%d / %d"):format(v.total, next)).Size = UDim2.new(1, -196, 0, MasteryLayout.BarH)
 		end
 		local trails = row(2, MasteryLayout.Socket)
-		for _, at in Config.Mastery.Trails do
-			socket(trails, "Trail" .. at, v.total >= at, tostring(at))
+		for i, at in Config.Mastery.Trails do
+			socket(trails, "Trail" .. at, i, v.total >= at, tostring(at))
 		end
 		local none = titleChip(pane, 3, "", MCOPY.noTitle, true, v.titleShown == "")
 		none.Name = "NoTitle"
@@ -510,8 +513,8 @@ local function renderPane()
 	})
 	bigBar(pane, 2, entry.fraction, if entry.xp == 0 then MCOPY.empty else ("%d / %d %s"):format(entry.into, entry.cost, MCOPY.xp))
 	local sockets = row(3, MasteryLayout.Socket)
-	for _, at in Config.Mastery.Badges do
-		socket(sockets, "Badge" .. at, entry.level >= at, tostring(at))
+	for i, at in Config.Mastery.Badges do
+		socket(sockets, "Badge" .. at, i, entry.level >= at, tostring(at))
 	end
 	local chips = UI.make("Frame", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, MasteryLayout.Chip), BackgroundTransparency = 1, Parent = pane })
 	UI.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, MasteryLayout.Gap), Parent = chips })
