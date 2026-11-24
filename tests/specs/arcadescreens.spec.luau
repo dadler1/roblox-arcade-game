@@ -120,7 +120,8 @@ return function(t)
 		local r = Data.Sheets[sheet].rects[name]
 		return r[3], r[4]
 	end
-	for _, dev in { { 750, 323 }, { 401, 720 }, { 1375, 974 } } do
+	local Billboard = t.load("src/shared/Billboard.luau")
+	for _, dev in { { 750, 323 }, { 401, 720 }, { 1375, 974 }, { 1032, 1317 } } do
 		for _, game in Layout.games() do
 			local L = Layout.compute(game, { w = dev[1], h = dev[2] })
 			local f = { x = L.field.x - L.screen.x, y = L.field.y - L.screen.y, w = L.field.w, h = L.field.h }
@@ -128,6 +129,12 @@ return function(t)
 			local count = Scenery.count(plan)
 			local tag = ("%s %dx%d"):format(game, dev[1], dev[2])
 			t.check(tag .. ": the stage makes " .. count .. " instances, at most " .. H.StageBudget, count <= H.StageBudget)
+			-- Snack Drop's shelves (card 05a4d7) are built outside the scenery plan, under the arena: the plan plus the most they ever make
+			-- must stay inside the same budget (60 to 80 instances on a tall screen).
+			if game == "SnackDrop" then
+				local shelves = Billboard.shelfInstancesMax(L.field.w)
+				t.check(("%s: the plan (%d) plus the shelves (%d) is at most %d"):format(tag, count, shelves, H.StageBudget), count + shelves <= H.StageBudget)
+			end
 			local hidden = 0
 			for _, e in plan do
 				if e.op == "tile" and game ~= "SpellVolley" and e.x >= f.x and e.y >= f.y and e.x + e.w <= f.x + f.w and e.y + e.h <= f.y + f.h then

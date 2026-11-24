@@ -71,6 +71,28 @@ function Billboard.snackRegion(layout, tuning)
 	return { x = left, y = top, w = math.floor((right - left) / 3) * 3, h = math.floor((bottom - top) / 3) * 3 }
 end
 
+-- Snack Drop's snack counter (card 05a4d7): wooden shelves of the game's own snacks fill the floor a tall screen leaves under the arena.
+-- One row per RowPx of room, MaxRows at most, a shelf and its lip (Parts = 2 instances) and a snack every StepPx across the field less
+-- SideMargin at each side. The game builds exactly these (client/Games/SnackDrop), and the stage budget counts them (arcadescreens.spec),
+-- so the 60 to 80 instances on a tall screen are no longer outside the budget.
+Billboard.Shelf = { MaxRows = 3, RowPx = 60, StepPx = 54, SideMargin = 12, Parts = 2 }
+
+-- The shelves between `top` and `bottom` (field px) on a field `fieldW` wide: { rows, count (snacks a row), x0 (the first snack's x),
+-- instances (every frame and sprite they make) }.
+function Billboard.shelfPlan(top: number, bottom: number, fieldW: number)
+	local S = Billboard.Shelf
+	local rows = math.max(0, math.min(S.MaxRows, (bottom - top) // S.RowPx))
+	local count = math.max(0, (fieldW - 2 * S.SideMargin) // S.StepPx)
+	local x0 = math.floor((fieldW - count * S.StepPx + 30) / 6) * 3
+	return { rows = rows, count = count, x0 = x0, instances = rows * (S.Parts + count) }
+end
+
+-- The most instances the shelves ever make on a field `fieldW` wide (all MaxRows rows).
+function Billboard.shelfInstancesMax(fieldW: number): number
+	local S = Billboard.Shelf
+	return Billboard.shelfPlan(0, S.MaxRows * S.RowPx, fieldW).instances
+end
+
 -- The basis of a camera looking toward -z and down by `pitchDeg` (Snack Drop's fixed view): right, up, look.
 function Billboard.downBasis(pitchDeg: number)
 	local p = math.rad(pitchDeg)

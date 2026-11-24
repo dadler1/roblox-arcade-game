@@ -251,18 +251,17 @@ return {
 			local pad = layout.by.PadL
 			local top = math.floor(((frontY or 0) + viewY + 36) / 3) * 3
 			local bottom = (if pad then pad.y - layout.field.y else fieldH - Config.ArcadeHud.Bar) - 12
-			local rows = math.min(3, (bottom - top) // 60)
+			local plan = Billboard.shelfPlan(top, bottom, fieldW)
+			local rows, count, x0 = plan.rows, plan.count, plan.x0
 			local snacks = { "donut", "cupcake", "cookie", "pizza", "icecream" }
-			local count = (fieldW - 24) // 54
-			local x0 = math.floor((fieldW - count * 54 + 30) / 6) * 3
 			for row = 0, rows - 1 do
 				local y = math.floor((top + row * (bottom - top) / rows) / 3) * 3
 				UI.make("Frame", {
 					Name = "Shelf",
 					BackgroundColor3 = P.Brown,
 					BorderSizePixel = 0,
-					Position = UDim2.fromOffset(12, y + 24),
-					Size = UDim2.fromOffset(fieldW - 24, 12),
+					Position = UDim2.fromOffset(Billboard.Shelf.SideMargin, y + 24),
+					Size = UDim2.fromOffset(fieldW - 2 * Billboard.Shelf.SideMargin, 12),
 					ZIndex = 2,
 					Parent = field,
 				})
@@ -270,8 +269,8 @@ return {
 					Name = "ShelfLip",
 					BackgroundColor3 = P.mix("Brown", "Paper", 0.3),
 					BorderSizePixel = 0,
-					Position = UDim2.fromOffset(12, y + 24),
-					Size = UDim2.fromOffset(fieldW - 24, 3),
+					Position = UDim2.fromOffset(Billboard.Shelf.SideMargin, y + 24),
+					Size = UDim2.fromOffset(fieldW - 2 * Billboard.Shelf.SideMargin, 3),
 					ZIndex = 2,
 					Parent = field,
 				})
@@ -280,7 +279,7 @@ return {
 						field,
 						SHEET,
 						snacks[(i + row) % #snacks + 1],
-						{ Name = "ShelfSnack", Position = UDim2.fromOffset(x0 + i * 54, y), ZIndex = 2 }
+						{ Name = "ShelfSnack", Position = UDim2.fromOffset(x0 + i * Billboard.Shelf.StepPx, y), ZIndex = 2 }
 					)
 				end
 			end

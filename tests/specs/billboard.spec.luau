@@ -96,4 +96,25 @@ return function(t)
 		local far = { { -1e6, 0, 0 }, { 1e6, 0, 0 } }
 		t.equal("a huge spread does not fit a small view", Billboard.fitArena(100, 100, 48, 44.5, far, 3), nil)
 	end)
+
+	-- Card 05a4d7: the shelf plan is pure, and Snack Drop builds from it (no second copy of the numbers).
+	do
+		local S = Billboard.Shelf
+		local plan = Billboard.shelfPlan(0, 200, 401)
+		t.equal("200 px of room is 3 rows (one per 60 px)", plan.rows, 3)
+		t.equal("a 401 px field holds 6 snacks a row", plan.count, 6)
+		t.equal("instances are rows times (shelf, lip and the snacks)", plan.instances, 3 * (S.Parts + 6))
+		t.equal("119 px of room is 1 row", Billboard.shelfPlan(0, 119, 401).rows, 1)
+		t.equal("no room is no shelves", Billboard.shelfPlan(100, 100, 401).instances, 0)
+		t.equal("a negative room is no shelves", Billboard.shelfPlan(200, 100, 401).rows, 0)
+		t.equal("never more than MaxRows", Billboard.shelfPlan(0, 5000, 401).rows, S.MaxRows)
+		t.equal("the most a 1032 px field makes", Billboard.shelfInstancesMax(1032), S.MaxRows * (S.Parts + (1032 - 24) // 54))
+		t.check("a 1375 px field makes 60 to 90 shelf instances", Billboard.shelfInstancesMax(1375) >= 60 and Billboard.shelfInstancesMax(1375) <= 90)
+		local game = require("@lune/fs").readFile("src/client/Games/SnackDrop.luau")
+		t.check("Snack Drop builds its shelves from the plan", game:find("Billboard.shelfPlan(top, bottom, fieldW)", 1, true) ~= nil)
+		t.check(
+			"Snack Drop keeps no literal shelf step",
+			game:find("i * 54", 1, true) == nil and game:find("// 54", 1, true) == nil and game:find("// 60", 1, true) == nil
+		)
+	end
 end
