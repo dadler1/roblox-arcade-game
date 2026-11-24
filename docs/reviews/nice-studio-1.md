@@ -93,3 +93,34 @@ Each of three stretches ran much longer than 5 minutes (the clash filmstrips, th
 - Unverified: see "Not tested".
 - Files held: none after the commit.
 - Next session needs: this report and `numbers.txt`. For fix card 4, read `DevCommands.botseat` and `StationService.seatBot`.
+
+## Batch 2 (2026-11-24, from PO 2)
+
+Result: 4 of 5 rows pass. 1 row fails: the `CollisionFidelity` restore fix does not work. I set no requirement to `verified`. I did not save, publish or push the place. I wrote no game code.
+
+Code state: Studio held git HEAD at every stretch (`0 differ (278 scripts)` before each stretch and at the end). A scratch restore of the venue ran in the open place and I deleted it. The live venue has 7080 descendants, as before.
+
+| Row | Commit | Result | Numbers |
+| --- | --- | --- | --- |
+| Tournament banner steps aside at 1032x1375 | 47dd752 | pass | Clash HUD (`MogHud`) was on in 123 of 139 samples. The banner (255,12) 401x52 showed in 16 samples. Both at once: 0 samples. 0 px2 overlap. The pill (`Skip` 140x55 at (876,10)) is clear. |
+| `PadR` clear of the jump rect, 1032x1375 | 08c6927 | pass | Jump rect (862,1107) 120x120. Run and Escape `PadR` (777,996) 240x102. Mountain Racers `PadR` the same. Overlap 0 px2. Gap 9 px. |
+| `PadR` clear of the jump rect, 1375x1032 | 08c6927 | pass | Jump rect (1205,764) 120x120. Run and Escape `PadR` (1083,838) 111x84, gap 11 px. Mountain Racers `PadR` (1089,856) 105x60, gap 16 px. Overlap 0 px2. |
+| Mountain Racers driver bot finishes a race | 9979245 | pass | The plan finished at tick 4018 with 0 crashes. The server result: "Practice run done! Time 67.0s, 0 crashes, 5 boosts", +1 ticket. 115 inputs sent. |
+| HUD score equals Results score (Mountain Racers) | 9979245 | not comparable | The race HUD shows PLACE and SPEED words only. It shows no score. The Results card shows the time. The car on the client screen did not follow the bot (it showed "CRASH!"), as the build note says. |
+| Snack Drop real round, no false refusal | 744c398 | pass | Real A and D keys for about 50 s at 1375x1032. The Results card said "Score 20, 2 snacks caught, stunned 5x", "New best! 20". The score is the same on the card and in the best record. +0 tickets is right: 20 points at 50 points a ticket is 0. Console: no refusal line. |
+| `CollisionFidelity` restore on a scratch copy | a3330f7 | fail | See below. |
+
+### Fail: the `CollisionFidelity` fix is incomplete (fix card)
+
+- Export: 7080 instances, hash 962894825, 0 skipped, 0 unencoded. Restore into `Workspace.VenueRestored`: 7080 instances. The restore ran past the MCP time-out, so I lost the restore message (`CollisionFidelity set: N of M`). The restore finished in the background.
+- Fingerprint of the copy: 292266118. It is the same value as the LS7 copy. `diff`: 50 differ. `CollisionFidelity` differs on 49 of 1056 `MeshPart` in my path check. The live value is `Box` and the restored value is `Default`.
+- An assignment after the parent exists works: I set `Box` on one restored part and it stayed.
+- Cause, from `scripts/studio/venue-backup.luau`: `local collision = {}` (line 536) has readers at lines 597 and 619, but no line inserts into it. The loop over `r.props` still assigns `CollisionFidelity` before the part has a parent. So the second pass has nothing to set.
+- Fix card: "venue-backup: in the props loop, skip `CollisionFidelity` for a `MeshPart` and `table.insert(collision, { inst = inst, value = decode(p[2]) })`. Then run the round trip again: the two hashes must match." Blocks a new player in 5 minutes: no.
+- Run each step in its own call. The restore needs about 40 s.
+
+### Other notes
+
+- Mountain Racers Results card showed the spin counter as "50/5" in the screenshot at 1032x1375. I did not check if the text is cut off. Low card: "check the spin counter text on the Mountain Racers Results card". Blocks a new player in 5 minutes: no.
+- The driver bot needs `MODE start` before the player sits. I pasted `scripts/studio/racer-driver.luau` with `MODE = "start"` and removed the comments.
+- Studio is in Edit. I reset the simulator, stopped the receiver and released the lock.
