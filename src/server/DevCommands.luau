@@ -780,10 +780,17 @@ function commands.gate(action: string?, ...)
 					d.Sit = false
 					local venue = workspace:FindFirstChild("Venue") or workspace:FindFirstChild(Config.Venue.StagedFolder)
 					local zone = venue and venue:FindFirstChild(GATE_ZONE, true)
-					local floor = zone and zone:FindFirstChild("Floor", true)
-					if floor and floor:IsA("BasePart") then
+					-- stand on the lowest point at the middle of the zone's parts (a zone is a Folder; its Floor can be a Model)
+					local mn, mx = nil, nil
+					for _, p in if zone then zone:GetDescendants() else {} do
+						if p:IsA("BasePart") then
+							mn = if mn then mn:Min(p.Position) else p.Position
+							mx = if mx then mx:Max(p.Position) else p.Position
+						end
+					end
+					if mn and mx then
 						gateFreeze(model, false)
-						model:PivotTo(CFrame.new(floor.Position + Vector3.new(0, floor.Size.Y / 2 + 3, 0)))
+						model:PivotTo(CFrame.new((mn.X + mx.X) / 2, mn.Y + 4, (mn.Z + mx.Z) / 2))
 						local root = model:FindFirstChild("HumanoidRootPart")
 						if root and root:IsA("BasePart") then
 							root.AssemblyLinearVelocity = Vector3.zero

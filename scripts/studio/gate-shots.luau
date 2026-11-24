@@ -30,9 +30,15 @@ if not zone then
 	return "no zone named " .. ZONE
 end
 -- a zone is a Folder or a Model: stand on its Floor part when it has one, else on the lowest point of its parts
-local floor = zone:FindFirstChild("Floor", true)
+local floor = nil
+for _, f in zone:GetDescendants() do
+	if f.Name == "Floor" and f:IsA("BasePart") then -- not a Model named Floor (LobbyDress has one)
+		floor = f
+		break
+	end
+end
 local base: Vector3
-if floor and floor:IsA("BasePart") then
+if floor then
 	base = Vector3.new(floor.Position.X, floor.Position.Y + floor.Size.Y / 2, floor.Position.Z)
 else
 	local mn, mx
