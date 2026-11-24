@@ -3,7 +3,7 @@
 
     python scripts/visual-gate.py collect <label> <shot id> <picture file> [--rects <rects json>] [--viewport W H]
     python scripts/visual-gate.py compact <label> <shot id>   (compact rect lines on stdin)
-    python scripts/visual-gate.py review  <label> [--title TEXT] [--no-inline]
+    python scripts/visual-gate.py review  <label> [--title TEXT] [--inline]
     python scripts/visual-gate.py selftest
 
 A release folder is docs/releases/<label>/ (docs/releases/README.md has the whole flow):
@@ -16,8 +16,8 @@ A release folder is docs/releases/<label>/ (docs/releases/README.md has the whol
 
 `collect` files one capture: it copies the picture into shots/ and, with --rects, writes the rects file with the "scale"
 that maps the viewport to the picture. `review` writes review.html from whatever the folder holds: each changed shot before
-and after with the diff image and the verdict, the [M] failures, and a contact sheet of every shot. Pictures are embedded
-in the page (a single file, so it can be published as an Artifact) unless --no-inline is given.
+and after with the diff image and the verdict, the [M] failures, and a contact sheet of every shot. Pictures are linked as files next to the page
+(relative paths, so the page stays small: under 200 KB for 24 shots) unless --inline embeds them.
 """
 
 import argparse
@@ -156,7 +156,7 @@ ul.find{margin:8px 0 0;padding-left:20px;font-size:14px}table{border-collapse:co
 M_NAMES = {"M1": "overlap", "M2": "off-centre", "M3": "outside the screen", "M4": "text under 16 px", "M5": "tap target under 44 px", "M6": "contrast", "M7": "gap", "M8": "screen share", "M9": "sibling size"}
 
 
-def build_review(label, title=None, inline=True):
+def build_review(label, title=None, inline=False):
     rel = os.path.join(RELEASES, label)
     if not os.path.isdir(rel):
         raise SystemExit("visual-gate: no folder " + rel)
@@ -308,15 +308,17 @@ def selftest():
                 json.dump({"viewport": [60, 40], "rects": []}, f)
             collect("new", "rect-shot", src_png, rects=os.path.join(tmp, "r.json"))
             check("collect writes the scale", read_json(os.path.join(tmp, "new", "rects", "rect-shot.rects.json"))["scale"] == 2.0)
-            path, info = build_review("new")
+            path, info = build_review("new", inline=True)
             page = open(path, encoding="utf-8").read()
             check("review.html is written", os.path.isfile(path) and page.startswith("<!doctype html>"))
             check("exactly the moved shot is in the look list", info["look"] == 1 and ('id="%s"' % ids[1]) in page, info)
             check("the banner says one shot changed", "1 shot(s) changed" in page)
             check("before, after and diff pictures are embedded", page.count("data:image/png;base64") >= 3 + 3)
             check("the contact sheet lists every shot", page.count('<a class="') == info["shots"])
-            _p, info2 = build_review("new", inline=False)
-            check("no-inline links the pictures", 'src="shots/' in open(path, encoding="utf-8").read() and info2["bytes"] < info["bytes"])
+            _p, info2 = build_review("new")
+            linked = open(path, encoding="utf-8").read()
+            check("the default links the pictures as relative files and stays small", 'src="shots/' in linked and "data:image" not in linked and info2["bytes"] < info["bytes"])
+            check("a baseline picture is linked next to the page, not embedded", 'src="../base/shots/' in linked, linked.count("src="))
         finally:
             RELEASES = old
     if fails:
@@ -343,7 +345,7 @@ def main():
     r = sub.add_parser("review")
     r.add_argument("label")
     r.add_argument("--title")
-    r.add_argument("--no-inline", action="store_true")
+    r.add_argument("--inline", action="store_true", help="embed the pictures (a single big file); the default links them as files next to the page")
     sub.add_parser("selftest")
     a = ap.parse_args()
     if a.cmd == "selftest":
@@ -354,7 +356,7 @@ def main():
     if a.cmd == "collect":
         print(collect(a.label, a.shot, a.picture, a.rects, a.viewport))
         return 0
-    path, info = build_review(a.label, a.title, not a.no_inline)
+    path, info = build_review(a.label, a.title, a.inline)
     print("visual-gate: %s (%d shots, %d to look at, %.1f MB)" % (path.replace("\\", "/"), info["shots"], info["look"], info["bytes"] / 1048576.0))
     return 0
 

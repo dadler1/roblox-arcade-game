@@ -80,3 +80,9 @@ What to fix before "0 changed" is reachable (follow-up, not done):
 Moved button: the diff catches it and the judge does not (see `docs/releases/README.md`).
 
 Studio use: three stretches of more than 5 minutes each (the first was about 7 minutes by the lock clock). The lock showed OVERLONG. I put the measuring module in the Edit datamodel for a while and removed it at the end (`removed 2 kit instances`). I did not save the place.
+
+## Page size (follow-up 2)
+
+`review.html` now links the pictures as relative files (`shots/<id>.jpg`, `diff/<id>.png`, and `../<baseline>/shots/<id>.jpg` for the "before" picture). It is 10.7 KB for the baseline set and 23.4 KB for the self-diff set (the old embedded pages were 5.5 MB and 27 MB). `--inline` gives the old single-file page. The selftest checks the default.
+
+Not done in this step: the gate mode for the capture (fixed avatar, hidden toasts, frozen crowd, stopped wheel disc) and the two new captures that show 0 changed. The session that wrote this report had a long history, so a fresh session does that Studio work (the build report's list of five fixes is the brief).

@@ -25,7 +25,7 @@ The shot list is `tests/golden-shots.json` (ids, device, setup steps, anchor kin
 6. Measure: `node scripts/mockjudge/studio-audit.mjs audit --shots docs/releases/<label>/shots --rects docs/releases/<label>/rects --out docs/releases/<label>/audit`
 7. Brief the judges for the changed shots: `node scripts/mockjudge/studio-audit.mjs plan --audit docs/releases/<label>/audit --diff docs/releases/<label>/diff.json --judge docs/releases/<label>/judge`. Hand each task in `judge/tasks.json` to a `mockjudge` agent (waves of at most 8).
 8. Write the verdicts: `node scripts/mockjudge/studio-audit.mjs verdicts --audit docs/releases/<label>/audit --judge docs/releases/<label>/judge --out docs/releases/<label>/verdicts`
-9. Write the page: `python scripts/visual-gate.py review <label>`. The PO publishes `review.html` as a private Artifact and sends Daniel the link.
+9. Write the page: `python scripts/visual-gate.py review <label>`. The page links the pictures as files next to it (relative paths) and stays under 200 KB (23 KB for 23 shots). Publish it with its `shots/` and `diff/` folders, and the baseline `shots/` folder when a diff exists. `--inline` embeds the pictures in one big file instead. The PO publishes the page as a private Artifact and sends Daniel the link.
 
 The first set is the baseline: skip steps 5, 7 and 8 and run `review` on it (the page says that no baseline was compared).
 
