@@ -140,7 +140,10 @@ return function(t)
 		-- extra arguments may still spend (the extras are ignored): it must never earn.
 		-- A match that ends during the run pays through its own, legitimate path: a rise for a
 		-- player who was just sent a MatchResult is the game working, not the fuzz call.
-		-- The same goes for aura: a battle that ends pays its base through AuraService, which tells the player ("aura").
+		-- The same goes for aura: a battle that ends pays its base through AuraService, which tells the player ("aura"), and a
+		-- tournament placing pays through AuraService.awardPlacing and is shown in the player's TournamentState (`reward`). That is
+		-- the whole of card 76ec66: a "Flex changed 10 -> 20" (the start aura plus a 10 Flex semi-finalist placing, or a battle win)
+		-- was this legitimate payout inside the window; every Flex write is in AuraLedger (tests/specs/fuzzpaidpaths).
 		local resultsSeen = {}
 		local function invariant(before, after, call)
 			local paid = {}
@@ -148,6 +151,11 @@ return function(t)
 				local count = #w:events(player, "MatchResult")
 				for _, event in w:events(player, "MogState") do
 					if event.args[1].kind == "aura" then
+						count += 1
+					end
+				end
+				for _, event in w:events(player, "TournamentState") do
+					if event.args[1].reward ~= nil then
 						count += 1
 					end
 				end
