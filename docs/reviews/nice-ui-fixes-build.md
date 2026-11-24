@@ -33,7 +33,7 @@ The Trello triage text said "not fixed" for 5 of these cards. The triage read co
 
 ## Batch 2
 
-Result: 2 cards built (2 commits). 1 card was already done. 2 cards stay open and need a Studio check or a design step. Source: `docs/reviews/nice-studio-1.md`.
+Result: 3 cards built (3 commits). 1 card was already done. 2 cards stay open and need a Studio check or a design step. Source: `docs/reviews/nice-studio-1.md`.
 
 | Card | State | Commit | Spec |
 | --- | --- | --- | --- |
@@ -42,9 +42,11 @@ Result: 2 cards built (2 commits). 1 card was already done. 2 cards stay open an
 | 6af5dc3a Close X accessible name | Open. The engine has no `AccessibleName` member in this Studio build (pcall error). The attribute and the 94 percent transparent `Close` label are the only mechanism now. A new mechanism needs a Studio check of what the screen reader reads. | none | none |
 | 6af5dc10 Wheels plate on `UI.window` | Already done in `77b6409`. `WheelMenu.openPanel` calls `UI.window` now. The triage row read old code. | `77b6409` | `wheellayout`, `windowlayout` |
 | 6af5dc12 Quests and Aura layouts re-flowed to the mockup | Open. It is more than 1 hour of work: two windows, mockup frames, a mockjudge run and a Studio audit. It needs its own card pack. | none | none |
+| Results spin counter showed "50/5" on Mountain Racers (nice-studio-1) | Built. The cause is a text fit: the count box was 48 px and held "50/50" with no margin. The heavy digits are about 0.66 em, so the last digit wrapped off the box. The box is now 60 px, the label never wraps, and the stub gives up 7 px on the phone upright. | `a3970cf` | `gamelayout` |
 
 ### What Studio must still check
 
 1. Prizes list at 1032x1375: no text under 15.5 px. The prize tile art must show "Moves" for animations.
 2. Run the Game gui image count again for Bagel Tennis, Brick Buddies and Fizz Float. They have no count yet.
 3. Close X: find out if the engine screen reader reads the transparent `Close` label.
+4. Mountain Racers Results card with a full meter: the count must read "50/50" on one line at 1032x1375.
