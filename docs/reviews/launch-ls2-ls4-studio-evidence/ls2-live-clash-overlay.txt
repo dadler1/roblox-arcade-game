@@ -1,0 +1,44 @@
+LS2 live clash overlay (R-0043), Studio at git 54e13ae (0 differ, 278 scripts)
+Tool: ClashSampler thread (client, 0.12 s poll) + scripts/studio/clash-overlay-check.luau MODE live, run once per new state.
+Battle: DevCommands ("mog", "win") against the practice bot. Player wore the Beach Day set (SunVisor, PoolFloatRing, BathDuck).
+A line starting "!!" is a failed check. No "!!" line came up in any state on any device.
+
+== 750x381 (gui 750x323, top inset 58, UI scale 1.00)
+block 380x87 at 185,228; centre off by 0.00 px; bottom margin 8.0 px; share of view height 22.8 percent
+Leave 112x44 at 12,8   Skip 112x44 at 626,8   ScorePill 314x44 at 218,8
+Perfect ribbon 200x44 at 275,172   Verdict ribbon 240x44 at 255,172 'You win!'
+SetBonusLine 380x28 at 185,130 'Worn set bonus +25% aura, never taken.'
+States seen: Leave | Leave,Skip | StopWait | Stop | Locked | Plates | Perfect ribbon | Done,Rematch,ScorePill,SetBonusLine,VerdictRibbon
+Real mouse: user_mouse_input click on Stop gave a Touch input with gp=true and the Locked state (3 real-click battles lost: 'Good match').
+Win: a client thread fired Net MogPick at the centre crossing (same remote as the Stop tap). Screenshot: ls2-750x381-win-panel.jpg
+
+== 401x778 (gui 401x720, UI scale 1.00)
+block 377x108 at 12,604; centre off by 0.00 px; bottom margin 8.0 px; share of view height 13.9 percent
+Leave 112x44 at 12,8   Skip 112x44 at 277,8
+Perfect ribbon 200x44 at 100,548   Verdict 240x44 at 80,548 'You win!'   SetBonusLine 377x28 at 12,506
+Screenshot: ls2-401x778-win-panel.jpg
+
+== 1032x1375 (gui 1032x1317, UI scale 1.25)
+block 475x135 at 277.5,1171.2; centre off by -1.00 px; bottom margin 10.8 px; share of view height 9.8 percent
+Leave 140x55 at 15,10   Skip 140x55 at 876.2,10
+Perfect ribbon 250x55 at 390,1101   Verdict 300x55 at 365,1101 'You win!'   SetBonusLine 475x35 at 278,1049
+Screenshot: ls2-1032x1375-win-panel.jpg
+
+== 1375x1032 (gui 1375x974, UI scale 1.25)
+block 475x135 at 450,828.8; centre off by 0.00 px; bottom margin 10.2 px; share of view height 13.1 percent
+Perfect ribbon 250x55 at 562,759   Verdict 300x55 at 538,759 'You win!'   SetBonusLine 475x35 at 450,706
+measure-ui.luau on the final panel: 2 WRAPPED lines for Rematch (text 122x34 in 232x70) and Done (72x34 in 232x70). The screenshot shows one line each: a false alarm of the audit (text height 34 px, one line).
+Screenshots: ls2-1375x1032-win-panel.jpg, ls2-1375x1032-round-reveal.jpg
+
+== Safe area
+ScreenGui ScreenInsets = CoreUISafeInsets on every device. GuiInset top-left 0,58 and bottom-right 0,0. No named control lay outside the gui rectangle in any state (outside-gui: none).
+The simulator reports no cutout, so a real notch is not tested.
+
+== Camera (client sampler, camera position and field of view at each state)
+Start: CameraType Custom at the pad (about 102,9,179 fov 70). Then Scriptable, then the ring at x=6000 (13,24 fov 60).
+Field of view by state: intro 60 to 59, get ready and Stop 70 (52 on the tablet), round reveal 65 to 66 (50 on the tablet), final panel 70 (55 on the tablet).
+After Done: CameraType Custom at the pad again (about 114,9,166).
+
+== Not run
+Report button (the practice bot has no Report, so Report and Leave were not both on screen live; the preview run of run 2 covered it).
+Calm and Off camera modes (needs the Battle menu setting).

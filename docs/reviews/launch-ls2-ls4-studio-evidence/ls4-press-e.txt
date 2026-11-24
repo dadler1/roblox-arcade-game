@@ -1,0 +1,33 @@
+LS4 press E on the mogging NPCs (R-0021). Studio at git 54e13ae.
+Method: 24 prompts named MogPrompt (6 regulars and 18 walkers, reach 12 studs, hold 0, text 'Aura battle').
+A server thread glued the player 2.5 studs from the NPC (walkers move at about 10 studs/s, so a fixed spot leaves the 12 stud reach in 1 s).
+Keys: user_keyboard_input keyPress E every 1.2 to 1.8 s. Match started = the player stands at x > 2000 (the aura ring).
+After each NPC the server respawned the player (forfeit), parked the player 600 studs up for 4.5 s (first run) or 12 s (later runs).
+The ProximityPromptService client event TRIGGERED and the server Notice remote were logged on the client.
+
+== 1032x1375, 16 of 24 NPCs, 4.5 s gap
+1 Pixel Pete STARTED 0.9 s | 2 Joystick Jo STARTED 0.5 s | 3 Ticket Tess NOT STARTED 25 s | 4 Combo Carl STARTED 1.0 s
+5 Retro Rae STARTED 0.6 s | 6 Bonus Benny NOT STARTED 25 s | 7 Pinball Pia STARTED 1.4 s | 8 Gumdrop Gus STARTED 0.5 s
+9 Turbo Tam NOT STARTED 25 s | 10 Neon Nico STARTED 6.8 s | 11 Bubble Bea STARTED 0.5 s | 12 Joypad Jay NOT STARTED 25 s
+13 Sprinkle Sam STARTED 11.4 s | 14 High Score Hana STARTED 0.6 s | 15 Bounce Bo NOT STARTED 25 s | 16 Comet Cleo STARTED 1.3 s
+Every third NPC (3, 6, 9, 12, 15) did not start. NPCs 17 to 24 (Glitch Gil to Beep Bix) were not run.
+Client notices in the failed windows: 'One moment before the next challenge.' (gap rule) and 'Finish what you're doing first.' (busy). The client TRIGGERED event named another NPC (for example Bubble Bea or Marquee Max) in several windows.
+
+== 1032x1375, retest of 5 NPCs, 12 s gap
+Ticket Tess STARTED after 10.9 s | Bonus Benny STARTED 0.9 s | Turbo Tam NOT STARTED 25 s (no client TRIGGERED for Tam at all) | Joypad Jay STARTED 2.4 s | Bounce Bo not reached.
+Client facts: the model of Tam existed on the client and held a MogPrompt.
+
+== 750x381 (3 NPCs, 12 s gap)
+Pixel Pete STARTED (11.1 s from the first key) | Bonus Benny STARTED 1.4 s | Retro Rae NOT STARTED 25 s.
+The client TRIGGERED Marquee Max with the notice 'Finish what you're doing first.' in the Rae window.
+Prompt button on the client: 176x72 (billboard 176x72).
+
+== 401x778 (3 NPCs, 12 s gap)
+Pixel Pete STARTED (12.4 s) | Bonus Benny STARTED 1.2 s | Retro Rae NOT STARTED 25 s. Same Marquee Max notice. Prompt button 176x72.
+
+== 1375x1032
+Not run.
+
+== Reading
+The prompt shows and E triggers it on every NPC tested. The third challenge in a row did not start on three runs (and every third NPC in the long run).
+The cause is open: the forced respawn of this method, a cooldown rule, or a real fault. The test needs a method with no forced respawn before it can fail R-0021.

@@ -1,0 +1,35 @@
+LS3 arcade scores and past-day pool (Studio at git 54e13ae, tablet 1375x1032 unless noted)
+Input: user_keyboard_input (Space down and up for Basket Toss, A and D for Mountain Racers) and user_mouse_input (tap on the earned-today bar).
+HUD digits are sprites, so the HUD score was read from the sprite rect of Stat:score (d0 at x=747, 21 px apart).
+
+== Basket Toss rounds (real Space key)
+Round 1 (new profile): HUD score 4. Results 'Score 4 · 2 baskets from 7 shots', +1 ticket, 'New best! 4'. Equal.
+Round 2: Results 'Score 2 · 1 baskets from 11 shots', +0. HUD not read.
+Round 3: HUD 0 all round. Results 'Score 0 · 0 baskets from 12 shots', +0. Equal.
+Round 4 (after pool 90 -1): HUD 4 at the last sample (t=44 s). Results 'Score 4 · 2 baskets from 13 shots', +1 ticket, '+8 XP · Level 0 · 63 to go'. Equal.
+Screenshots: ls3-basket-toss-results-1375x1032.jpg, ls3-basket-toss-paid-results-1375x1032.jpg
+
+== Mountain Racers (real A and D keys, solo)
+Race ran 100 s. Results 'Out of time', 'Time DNF · 18 crashes · 0 boosts', +0 tickets. HUD place stat = 1, speed 0 to 78. No finish, so no payout.
+Screenshot: ls3-mountain-racers-dnf-results-1375x1032.jpg
+
+== Past-day pool
+DevCommands ("pool", 90, -1): 'pool earned 90 of 90, day 20780 (not today)'.
+Earned-today bar before the finish: 'Today 0/90' (bar hidden while in a game).
+After the paid round (+1 ticket): 'Today 1/90'. The payout was 1 ticket, not a share of the old pool of 90. Tickets 121 to 122.
+Card opened by a real tap on the bar (touch input gp=true):
+- 1375x1032: card 580x284 at 397,345 (centred), count '1 / 90', six tiles 'Full rate', legend, close X 44x44. Screenshot ls3-earned-today-card-1375x1032.jpg
+- 1032x1375: card 580x284 at 226,516 (centred), count '2 / 90'. Screenshot ls3-earned-today-card-1032x1375.jpg
+Note: the count read 1/90 in the first playtest and 2/90 after the next playtest started, with tickets unchanged at 122.
+
+== Tournament battle start (1032x1375, DevCommands ("tournament", "go"))
+State at the battle start (client sampler):
+ TournamentBanner 401x52 at 255,12
+ ScorePill 392x55 at 318,10
+ Leave 140x55 at 15,10 (the clash Leave)
+ Leave 64x44 at 536,16 (inside the tournament banner)
+ Block 475x135 at 277,1171
+ !! overlap TournamentBanner / ScorePill
+ !! overlap Leave (banner) / ScorePill
+The earned-today bar and card were hidden during the battle (no overlap with them). After the battle the bar showed again at 12,75 (235x55).
+Not run: the tournament battle start at 1375x1032, and the Fizz Float tile (no station).
