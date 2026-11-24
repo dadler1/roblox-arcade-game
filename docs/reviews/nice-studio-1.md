@@ -124,3 +124,32 @@ Code state: Studio held git HEAD at every stretch (`0 differ (278 scripts)` befo
 - Mountain Racers Results card showed the spin counter as "50/5" in the screenshot at 1032x1375. I did not check if the text is cut off. Low card: "check the spin counter text on the Mountain Racers Results card". Blocks a new player in 5 minutes: no.
 - The driver bot needs `MODE start` before the player sits. I pasted `scripts/studio/racer-driver.luau` with `MODE = "start"` and removed the comments.
 - Studio is in Edit. I reset the simulator, stopped the receiver and released the lock.
+
+## Batch 3 (2026-11-24, from PO 2)
+
+Result: 3 of 4 rows pass. 1 row fails: the `CollisionFidelity` restore still gives a different fingerprint. I set no requirement to `verified`. I did not save, publish or push the place. I wrote no game code.
+
+Code state: git HEAD `c13e82e` plus later docs commits. The first check showed 2 differences (`client/Results`, `shared/GameLayout`). I pushed both with the sync snippet and the re-check gave `0 differ (278 scripts)`. At the end a builder had changed `server/DevCommands`. None of my checks use that change.
+
+| Row | Commit | Result | Numbers |
+| --- | --- | --- | --- |
+| `CollisionFidelity` restore gives the live fingerprint | 8bf4da5 | fail | Live `962894825`. Copy `292266118`. Same drifted value as LS7 and batch 2. 50 of 1056 `MeshPart` differ. |
+| Racers Results spin counter reads "50/50" whole, 750x381 | a3970cf | pass | Counter box 60x24, text 39x16, `TextWrapped` false, one line. |
+| Racers Results spin counter reads "50/50" whole, 1375x1032 | a3970cf | pass | Counter box 60x24, text 39x16, one line. Card 560x320. |
+| Prizes tile word "Moves" fits | 31d091c | pass | Customize tile at 1375x1032 and 750x381: `Moves` 18 px, box 50x22, text 50x18. The Odds list at 1375x1032: `Moves` text 46x16 in a 72x72 box, 182 texts, 0 under 15.5 px. Not measured: the Odds list at 750x381. |
+| Snake and Run and Escape images stay under the budget | 40e5d45 | pass | At 1375x1032 the whole Game gui holds Snake 654 and Run and Escape 609, under `GuiImageBudget` 700. The stage alone (`ArcadeStage`) holds Snake 556 and Run and Escape 441, under `StageBudget` 600. Other games: Basket Toss 329, Mountain Racers 534, Snack Drop 97. |
+
+### Fail: the `CollisionFidelity` restore (fix card)
+
+- Export: 7080 instances, hash `962894825`. Restore: 7080 instances, 0 failed, `references set: 51 of 51`, `CollisionFidelity set: 1006 of 1006 (records: 1006)`. The fill site of 8bf4da5 works: the list now has 1006 records.
+- The copy still differs on 50 parts. Example: `Arcade/ArcadeDress/Floor_loopBench/AR_Bench_01_BenchB/body_geom`, live `Box`, copy `Default`.
+- Cause: the export leaves out a property that equals a fresh instance. A fresh `MeshPart` has `CollisionFidelity` = `Box`. So the 50 live `Box` parts have no `CollisionFidelity` in the file (1006 of 1056 records have it, all `Default`). The restore then builds those 50 parts with the fallback `or Enum.CollisionFidelity.Default` (line 499 of `scripts/studio/venue-backup.luau`).
+- Fix card: "venue-backup: when a `MeshPart` record has no `CollisionFidelity`, the restore must use the fresh-instance value (`Box`), not `Default`. Change the fallback at line 499 and add the part to the second pass. Run the round trip again: the two hashes must match." Blocks a new player in 5 minutes: no.
+- The restore needs about 25 s. Run it in a background thread (`task.spawn`) and read the message from an attribute. A direct call times out and loses the message.
+- I deleted `Workspace.VenueRestored`. The live venue has 7080 descendants.
+
+### Other notes
+
+- A `Moves` label of 50 px in a 50 px box has no spare width. The text fits now. A longer word will not fit.
+- An `execute_luau` call longer than about 60 s times out, also with `task.wait` in the Server datamodel. Use a background thread and a short read.
+- Studio is in Edit. I reset the simulator, stopped the receiver and released the lock.
