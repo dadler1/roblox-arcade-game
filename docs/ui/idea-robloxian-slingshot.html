@@ -37,18 +37,19 @@ p.n{margin:3px 0 8px;color:#9a94c4;max-width:1100px}
 .chip{background:var(--K);border:var(--ap) solid var(--W);display:flex;align-items:center;justify-content:center;text-shadow:none}
 .call{background:var(--K);border:var(--ap) solid var(--P);display:flex;align-items:center;justify-content:center;text-shadow:none}
 .pop{display:flex;align-items:center;justify-content:center}
-.mod{background:var(--K);border:var(--ap) solid var(--D);box-shadow:inset 0 var(--ap) 0 var(--L)}
+/* SNACK and AIR panels: one flat lighter fill, the border is the fill colour (it only keeps the layout box), no lip, no nested outline */
+.mod{background:var(--N);border:var(--ap) solid var(--N)}
 .slot{background:var(--N);border:var(--ap) solid var(--D);display:flex;align-items:center;justify-content:center;gap:calc(var(--ap)*2)}
 .slot.act{box-shadow:inset 0 var(--ap) 0 var(--L)}
-.row3{display:flex;align-items:center;justify-content:center;gap:calc(var(--ap)*2);background:var(--N)}
+.row3{display:flex;align-items:center;justify-content:center;gap:calc(var(--ap)*2);background:transparent}
 .row3.act{background:var(--U)}
 .div{background:var(--D)}
 .cell,.chipr{background:var(--N);border:var(--ap) solid var(--D);box-shadow:inset 0 var(--ap) 0 var(--L);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--ap)*2)}
 .chipr{flex-direction:row}
-.tube{background:var(--K);border:var(--ap) solid var(--D)}
+.tube{background:var(--K);border:var(--ap) solid var(--K)}
 .seg{background:var(--N)}
 .pad{background:var(--c);border:var(--ap) solid var(--K);box-shadow:inset 0 var(--ap) 0 var(--C),inset 0 calc(-1*var(--ap)) 0 var(--N);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--ap)*2)}
-.pad.dim{background:var(--N);border-color:var(--K);box-shadow:inset 0 var(--ap) 0 var(--L),inset 0 calc(-1*var(--ap)) 0 var(--K);color:var(--g);text-shadow:none}
+.pad.dim{background:var(--N);border-color:var(--K);box-shadow:inset 0 var(--ap) 0 var(--L),inset 0 calc(-1*var(--ap)) 0 var(--K);color:var(--W);text-shadow:none}
 .pad.prs{background:var(--c);box-shadow:inset 0 var(--ap) 0 var(--N);transform:translate(var(--ap),var(--ap))}
 .padw{background:var(--K)}
 .wd{display:flex;align-items:center;justify-content:center}
@@ -140,7 +141,7 @@ var DEV={
   fld:{x:129,y:21,w:450,h:270},score:{x:9,y:9,w:111,h:66},rack:{x:9,y:84,w:111,h:126,v:1},steer:{x:9,y:219,w:111,h:84},leave:{x:660,y:0},
   meter:{x:588,y:57,w:111,h:153,v:1},act:{x:588,y:219,w:111,h:84},cw:40,introY:66,fill:85},
  port:{key:'ph-port',name:'phone portrait 401x778 (lit screen 387x684)',W:387,H:684,cp:'18px 7px',ps:3,mode:'stack',
-  fld:{x:9,y:120,w:369,h:330},score:{x:9,y:9,w:180,h:30},title:{x:9,y:57,w:369,h:54},rack:{x:9,y:459,w:369,h:60,lab:1},meter:{x:9,y:528,w:369,h:54},steer:{x:9,y:591,w:189,h:84},act:{x:207,y:591,w:171,h:84},leave:{x:339,y:0},
+  fld:{x:9,y:120,w:369,h:330},score:{x:9,y:9,w:180,h:30},title:{x:9,y:66,w:369,h:42},rack:{x:9,y:459,w:369,h:60,lab:1},meter:{x:9,y:528,w:369,h:54},steer:{x:9,y:591,w:189,h:84},act:{x:207,y:591,w:171,h:84},leave:{x:339,y:0},
   cw:35,introY:42,fill:85},
  tab:{key:'tablet',name:'tablet 1375x1032 (lit screen 1333x962, art pixel 6 px)',W:1333,H:962,cp:'6px 21px',ps:6,mode:'stack',t:1,
   fld:{x:126,y:108,w:1080,h:648},score:{x:12,y:12,w:360,h:60},title:{x:414,y:12,w:504,h:84},rack:{x:408,y:768,w:516,h:84,g:6},meter:{x:408,y:864,w:516,h:84},steer:{x:12,y:768,w:390,h:180},act:{x:930,y:768,w:390,h:180},leave:{x:1261,y:0},
@@ -227,7 +228,7 @@ function plaque(R,A,word,val){return el('plaque cr',R.x,R.y,R.w,R.h,'<b style="f
 function statRow(R,A,word,val){return el('stat',R.x,R.y,R.w,R.h,ic(R_STAR,A)+'<span>'+word+'</span><span>'+val+'</span>')}
 function slotBorder(s){return s.s==='act'?PAL.P:(s.s==='d'?PAL[TIER[s.v]]:PAL.D)}
 function icL(sp,A){return '<span class="ic" data-icon style="width:'+sp.w*A+'px;height:'+sp.h*A+'px">'+sprL(sp.layers,sp.w,sp.h,A)+'</span>'}
-function slotInner(s,A){if(s.s==='e')return ic(R_PLATE_O,A,{W:'g'});if(s.s==='act')return ic(R_PLATE_O,A,{W:'P'})+'<span style="color:'+PAL.P+';text-shadow:none">?</span>';if(s.s==='z')return ic(R_PLATE_O,A,{W:'R'})+'<span style="color:'+PAL.g+';text-shadow:none">0</span>';return icL(dishSp2(SNV[s.v],TIER[s.v]),A)+'<span>'+s.v+'</span>'}
+function slotInner(s,A){if(s.s==='e')return ic(R_PLATE_O,A,{W:'g'});if(s.s==='act')return ic(R_PLATE_O,A,{W:'P'})+'<span style="color:'+PAL.W+'">?</span>';if(s.s==='z')return ic(R_PLATE_O,A,{W:'R'})+'<span style="color:'+PAL.g+';text-shadow:none">0</span>';return icL(dishSp2(SNV[s.v],TIER[s.v]),A)+'<span>'+s.v+'</span>'}
 function rack(R,A,slots){var h='',i,w,g,iw=R.w-2*A,s_;
  if(R.v){h+=el('wd',0,A,iw,8*A,'SNACK')+el('div',0,9*A,iw,A,'');
   for(i=0;i<3;i++){s_=slots[i];var yy=10*A+i*10*A;h+=el('row3'+(s_.s==='act'?' act':''),0,yy,iw,9*A,slotInner(s_,A));

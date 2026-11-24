@@ -13,3 +13,10 @@ Round 3 (pixel-art redraw; land-ph-land, steer-ph-land, fail-ph-port): A1 retro 
 Round 4 (steer-ph-land, fail-ph-port): A1 8 on both; medians 6 on every flagged line (pass score 6). Remaining 2 of 3 or 3 of 3 votes: portrait A13 (title, score and close stacked tightly at the top), A15 (SHAKE and the '?' snack need reading), landscape A2 (the bubble ring and the SNACK and AIR panels read as rectangle-in-rectangle), A7 (SNACK panel and AIR gauge heavy), A15 (SNACK list and AIR gauge unclear to a child).
 
 Result: the style complaint is resolved; the readability items above go to the builder as polish and to Daniel's look. Further rounds find new nits each time (judge noise); stopped here.
+
+## Round 5 (2026-11-23, card 429778, builder nits applied)
+Changes: SNACK and AIR panels use one flat lighter fill (border in the fill colour, no lip, no nested outline, rows no longer have their own fill, tube border in the fill colour); portrait title plate is 42 high at y 66 (was 54 at y 57) for more space below the Leave key and the score; the dim SHAKE key text and the active snack '?' are now cream (were grey and pink). Audit after the change: 30 of 30 frames PASS, no UNKNOWN.
+
+Judged (steer-ph-land and fail-ph-port, arcade rubric, mode 3, anchors `arcade-snake-750x381.png` and `-401x778.png`): A1 8 on both. Landscape medians: A2 6 (3 of 3 votes, arrow pads and the AIR panel), A7 6 (3 of 3, AIR and side panels), A15 6 (3 of 3, AIR gauge and HOLD purpose). Portrait medians: A13 6 (2 of 3, bottom rows tight), A15 6 (3 of 3, the '?' slot and the 0 count). Judges also raised new lines this run (A5, A14, A10) that earlier rounds did not.
+
+Result: the targeted nits are still voted as defects at median 6, which equals the pass score of 6. The judge is noisy between rounds and judges see the anchor's sparser HUD each time. No more rounds run. The visual call is Daniel's.
