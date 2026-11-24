@@ -304,6 +304,14 @@ local Catalog = {}
 
 Catalog.Items = items
 
+-- The word a prize tile's placeholder art shows for an item's kind while its icon loads: the word the wheels already use for animations
+-- ("Moves"), and short enough to fit the 72 px art at 16 px (the raw kind "Animation" scaled down to 15.0 px; card 6af5dc44).
+Catalog.KindWords = { Pet = "Pet", Hat = "Hat", Back = "Back", Animation = "Moves", Emote = "Emote" }
+
+function Catalog.kindWord(kind: string): string
+	return Catalog.KindWords[kind] or kind
+end
+
 function Catalog.get(id: string): Item?
 	return byId[id]
 end

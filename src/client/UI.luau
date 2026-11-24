@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local CloseLayout = require(game.ReplicatedStorage.Shared.CloseLayout)
 local Icons = require(script.Parent.Icons)
 local DrawnIcons = require(script.Parent.DrawnIcons)
@@ -292,10 +293,11 @@ function UI.itemArt(item: any, rarityColor: Color3, size: number): Frame
 	}, { UI.corner(12) })
 	local placeholder = UI.label({
 		Size = UDim2.fromScale(1, 1),
-		Text = item.kind,
+		Text = Catalog.kindWord(item.kind),
 		TextColor3 = UI.Colors.Text,
 		Font = UI.BodyFont,
 		MaxTextSize = 16,
+		MinTextSize = Config.UIKit.MinText,
 		Parent = art,
 	})
 	if item.icon then

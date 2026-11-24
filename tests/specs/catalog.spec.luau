@@ -82,6 +82,20 @@ return function(t)
 		end
 	end
 
+	-- Card 6af5dc44: a tile's placeholder art names the kind in a word that fits the 72 px art at 16 px (7 letters of the body font are
+	-- about 63 px); the raw kind "Animation" scaled down to 15.0 px in studio, under the 15.5 px floor.
+	local fs = require("@lune/fs")
+	t.equal("an animation's placeholder says Moves, as the wheels do", Catalog.kindWord("Animation"), "Moves")
+	t.equal("an unknown kind falls back to itself", Catalog.kindWord("Zzz"), "Zzz")
+	for _, rarity in Config.Rarities do
+		for _, item in Catalog.pool(nil)[rarity] do
+			t.check(item.id .. ": the kind word '" .. Catalog.kindWord(item.kind) .. "' is 7 letters or fewer", #Catalog.kindWord(item.kind) <= 7)
+		end
+	end
+	local ui = fs.readFile("src/client/UI.luau"):gsub("\r\n", "\n")
+	t.check("the placeholder shows the kind word", ui:find("Text = Catalog.kindWord(item.kind),", 1, true) ~= nil)
+	t.check("and holds the 16 px floor", ui:find("MinTextSize = Config.UIKit.MinText,\n\t\tParent = art,", 1, true) ~= nil)
+
 	for _, id in RELEASED do
 		t.check("released id still exists: " .. id, Catalog.get(id) ~= nil)
 	end
