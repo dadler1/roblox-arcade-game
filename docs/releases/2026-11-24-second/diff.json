@@ -1,0 +1,91 @@
+{
+ "baseline": "docs/releases/2026-11-24-baseline/shots",
+ "new": "docs/releases/2026-11-24-second/shots",
+ "pixelThreshold": 24,
+ "minShare": 0.0005,
+ "summary": {
+  "same": 4,
+  "changed": 1,
+  "new": 0,
+  "removed": 0,
+  "size-changed": 0
+ },
+ "shots": [
+  {
+   "id": "hud-land",
+   "label": "HUD at rest",
+   "status": "same",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 0,
+   "share": 0.0,
+   "maxDelta": 0,
+   "bbox": null
+  },
+  {
+   "id": "wheel-menu-land",
+   "label": "Prize wheels menu",
+   "status": "same",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 0,
+   "share": 0.0,
+   "maxDelta": 0,
+   "bbox": null
+  },
+  {
+   "id": "wheel-reveal-land",
+   "label": "Wheel reveal (Epic, new item)",
+   "status": "same",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 5,
+   "share": 2.8e-05,
+   "maxDelta": 181,
+   "bbox": [
+    180,
+    259,
+    20,
+    1
+   ]
+  },
+  {
+   "id": "shop-land",
+   "label": "Shop",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 948,
+   "share": 0.00525,
+   "maxDelta": 223,
+   "bbox": [
+    459,
+    75,
+    42,
+    34
+   ],
+   "diffImage": "diff/shop-land.png"
+  },
+  {
+   "id": "venue-lobby",
+   "label": "Lobby, the first view",
+   "status": "same",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 0,
+   "share": 0.0,
+   "maxDelta": 0,
+   "bbox": null
+  }
+ ]
+}

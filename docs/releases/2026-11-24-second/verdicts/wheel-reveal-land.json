@@ -1,0 +1,46 @@
+{
+ "shot": "wheel-reveal-land",
+ "M": {
+  "M1": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M2": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M3": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M4": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M5": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M6": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M7": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M8": {
+   "status": "UNMEASURED",
+   "findings": []
+  },
+  "M9": {
+   "status": "UNMEASURED",
+   "findings": []
+  }
+ },
+ "J": {},
+ "judged": false,
+ "pass": null,
+ "failedM": [],
+ "failedJ": []
+}

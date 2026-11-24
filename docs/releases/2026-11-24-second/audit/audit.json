@@ -1,0 +1,536 @@
+{
+ "page": "studio capture docs/releases/2026-11-24-second/shots",
+ "adapter": "studio-rects",
+ "chrome": null,
+ "gapScale": [
+  4,
+  8,
+  12,
+  16,
+  24
+ ],
+ "fonts": "",
+ "exemptions": [],
+ "warnings": [],
+ "pageErrors": [],
+ "summary": {
+  "frames": 5,
+  "fail": 0,
+  "unmeasured": 4,
+  "unknown": 1,
+  "pass": 0
+ },
+ "rules": {
+  "M1": "overlap: boxes of text, icons and controls that intersect and are not nested or a declared layer",
+  "M2": "off-centre: a rect marked `center` more than 1 px from the centre of its container (default: the viewport)",
+  "M3": "outside the viewport: a rect beyond the screen edge",
+  "M4": "text under 16 px (real on-screen px)",
+  "M5": "tap target under 44 px on either axis",
+  "M6": "contrast: not measured from a capture (UNKNOWN for text; the judges look)",
+  "M7": "gaps between sibling controls that share a row or a column off the 4/8/12/16/24 scale",
+  "M8": "screen share: not measured from a capture (N/A)",
+  "M9": "sibling parity: controls of one group that share a row or column differ by more than 10 percent"
+ },
+ "frames": [
+  {
+   "name": "hud-land",
+   "file": "hud-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-second/shots/hud-land.jpg",
+   "sha256": "5f19b1db4631eaee",
+   "size": [
+    627,
+    288
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "shop-land",
+   "file": "shop-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-second/shots/shop-land.jpg",
+   "sha256": "517e3488c56293ea",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 45,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 9,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 3,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 9
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "Close",
+      "x": 494.1,
+      "y": 71.9,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Buy R$ 50",
+      "x": 377.7,
+      "y": 122.1,
+      "w": 136.4,
+      "h": 46.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "Buy R$ 150",
+      "x": 377.7,
+      "y": 192.3,
+      "w": 136.4,
+      "h": 46.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Shop",
+      "px": 26,
+      "rect": "[121.2,80.3 44.3x21.7]"
+     },
+     {
+      "text": "Ticket Pack (Small)",
+      "px": 24,
+      "rect": "[169.7,123.7 158.8x20.1]"
+     },
+     {
+      "text": "+100 tickets",
+      "px": 16,
+      "rect": "[169.7,150.5 69.4x13.4]"
+     },
+     {
+      "text": "Best value",
+      "px": 16,
+      "rect": "[252.5,150.5 60.2x13.4]"
+     },
+     {
+      "text": "Ticket Pack (Medium)",
+      "px": 24,
+      "rect": "[169.7,194 178.1x20.1]"
+     },
+     {
+      "text": "+300 tickets",
+      "px": 16,
+      "rect": "[169.7,220.7 71.9x13.4]"
+     },
+     {
+      "text": "Spend tickets on prize wheels. You can e",
+      "px": 16,
+      "rect": "[111.6,270 403.8x13.4]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "venue-lobby",
+   "file": "venue-lobby.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-second/shots/venue-lobby.jpg",
+   "sha256": "80c043cb12871125",
+   "size": [
+    627,
+    288
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "wheel-menu-land",
+   "file": "wheel-menu-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-second/shots/wheel-menu-land.jpg",
+   "sha256": "9684e2931a344eae",
+   "size": [
+    627,
+    288
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "wheel-reveal-land",
+   "file": "wheel-reveal-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-second/shots/wheel-reveal-land.jpg",
+   "sha256": "85c8a17ec26edfa6",
+   "size": [
+    627,
+    288
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNMEASURED"
+  }
+ ]
+}

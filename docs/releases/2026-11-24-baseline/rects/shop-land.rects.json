@@ -1,0 +1,124 @@
+{
+ "offset": [
+  0,
+  0
+ ],
+ "shot": "shop-land",
+ "viewport": [
+  750,
+  381
+ ],
+ "scale": 0.836,
+ "rects": [
+  {
+   "y": 96,
+   "x": 145,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "Shop",
+   "w": 53,
+   "name": "Title"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "Menus.Shop.Content",
+   "w": 44,
+   "y": 86,
+   "h": 44,
+   "name": "Close",
+   "x": 579,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 148,
+   "x": 203,
+   "k": "text",
+   "h": 24,
+   "px": 24,
+   "text": "Ticket Pack (Small)",
+   "w": 190,
+   "name": "TextLabel"
+  },
+  {
+   "y": 180,
+   "x": 203,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "+100 tickets",
+   "w": 83,
+   "name": "Tickets"
+  },
+  {
+   "y": 180,
+   "x": 302,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "Best value",
+   "w": 72,
+   "name": "TextLabel"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 32,
+   "text": "Buy R$ 50",
+   "w": 163.2,
+   "y": 146,
+   "h": 56,
+   "name": "BuyTicketsSmall",
+   "group": "Menus.Shop.Content.Body.Frame.PackTicketsSmall",
+   "x": 451.8,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 232,
+   "x": 203,
+   "k": "text",
+   "h": 24,
+   "px": 24,
+   "text": "Ticket Pack (Medium)",
+   "w": 213,
+   "name": "TextLabel"
+  },
+  {
+   "y": 264,
+   "x": 203,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "+300 tickets",
+   "w": 86,
+   "name": "Tickets"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 32,
+   "text": "Buy R$ 150",
+   "w": 163.2,
+   "y": 230,
+   "h": 56,
+   "name": "BuyTicketsMedium",
+   "group": "Menus.Shop.Content.Body.Frame.PackTicketsMedium",
+   "x": 451.8,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 323,
+   "x": 133.5,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "Spend tickets on prize wheels. You can e",
+   "w": 483,
+   "name": "Footer"
+  }
+ ]
+}

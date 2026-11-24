@@ -1,0 +1,139 @@
+{
+ "shot": "shop-land",
+ "M": {
+  "M1": {
+   "status": "PASS",
+   "findings": []
+  },
+  "M2": {
+   "status": "N/A",
+   "findings": []
+  },
+  "M3": {
+   "status": "PASS",
+   "findings": []
+  },
+  "M4": {
+   "status": "PASS",
+   "findings": []
+  },
+  "M5": {
+   "status": "PASS",
+   "findings": []
+  },
+  "M6": {
+   "status": "UNKNOWN",
+   "findings": []
+  },
+  "M7": {
+   "status": "N/A",
+   "findings": []
+  },
+  "M8": {
+   "status": "N/A",
+   "findings": []
+  },
+  "M9": {
+   "status": "N/A",
+   "findings": []
+  }
+ },
+ "J": {
+  "H4": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 8,
+   "anchorFirst": 7,
+   "orderSensitive": false,
+   "defectVotes": 1,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": [
+    "judge 3/anchor-first: 135,115,380,125: rows are plain dark rectangles nested in a dark panel, thin outlines, weak gloss"
+   ]
+  },
+  "H5": {
+   "n": 3,
+   "median": 6,
+   "frameFirst": 8,
+   "anchorFirst": 6,
+   "orderSensitive": true,
+   "defectVotes": 0,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": []
+  },
+  "H6": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 8,
+   "anchorFirst": 8,
+   "orderSensitive": false,
+   "defectVotes": 0,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": []
+  },
+  "H7": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 8,
+   "anchorFirst": 8,
+   "orderSensitive": false,
+   "defectVotes": 0,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": []
+  },
+  "H9": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 8,
+   "anchorFirst": 8,
+   "orderSensitive": false,
+   "defectVotes": 0,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": []
+  },
+  "H10": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 6,
+   "anchorFirst": 8,
+   "orderSensitive": true,
+   "defectVotes": 0,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": []
+  },
+  "H11": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 8,
+   "anchorFirst": 7,
+   "orderSensitive": false,
+   "defectVotes": 1,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": [
+    "judge 3/anchor-first: 135,115,380,125: flatter dark rows and thinner outlines than the glossy wheel reveal reference"
+   ]
+  },
+  "H12": {
+   "n": 3,
+   "median": 8,
+   "frameFirst": 8,
+   "anchorFirst": 8,
+   "orderSensitive": false,
+   "defectVotes": 0,
+   "defectConfirmed": false,
+   "pass": true,
+   "evidence": []
+  }
+ },
+ "judged": true,
+ "pass": true,
+ "failedM": [],
+ "failedJ": []
+}
