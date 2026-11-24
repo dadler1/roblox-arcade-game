@@ -534,6 +534,17 @@ local function restore(name: string?): string
 	local reservedSkipped, refsSet = 0, 0
 	local pending: { { inst: Instance, name: string, target: number } } = {} -- references, set after every instance exists
 	local collision: { { inst: Instance, value: any } } = {} -- CollisionFidelity, set once the part has a parent
+	-- Counted from the records, apart from the list above: a list that stays empty must show as a failure, not as "0 of 0".
+	local collisionExpected = 0
+	for _, r in data.records do
+		if r.class == "MeshPart" then
+			for _, p in r.props do
+				if p[1] == "CollisionFidelity" then
+					collisionExpected += 1
+				end
+			end
+		end
+	end
 	for _, r in data.records do
 		local inst, how = createInstance(r)
 		if how == "asset" then
@@ -548,6 +559,12 @@ local function restore(name: string?): string
 			for _, p in r.props do
 				if type(p[2]) == "table" and p[2][1] == "I" then
 					table.insert(pending, { inst = inst, name = p[1], target = p[2][2] })
+					continue
+				end
+				if r.class == "MeshPart" and p[1] == "CollisionFidelity" then
+					-- The engine drops this value when it is set before the part has a parent
+					-- (50 of 1056 meshes came back as Default). The second pass sets it.
+					table.insert(collision, { inst = inst, value = decode(p[2]) })
 					continue
 				end
 				-- A MeshId that is already right (the part was built from it) needs no assignment.
@@ -594,6 +611,9 @@ local function restore(name: string?): string
 	-- Second pass, part two: CollisionFidelity, now that every part has a parent. Read each value
 	-- back, because a value that does not stay is the fault this pass exists to fix.
 	local collisionSet = 0
+	if #collision ~= collisionExpected then
+		failed += math.abs(collisionExpected - #collision)
+	end
 	for _, c in collision do
 		local part = c.inst :: any
 		pcall(function()
@@ -607,7 +627,7 @@ local function restore(name: string?): string
 	end
 	return (
 		"restored %d instances into Workspace.VenueRestored (%d failed; meshes built from the asset: %d, mesh failures: %d; "
-		.. "references set: %d of %d; CollisionFidelity set: %d of %d; reserved RBX_ attributes skipped: %d); %s"
+		.. "references set: %d of %d; CollisionFidelity set: %d of %d (records: %d); reserved RBX_ attributes skipped: %d); %s"
 	):format(
 		#data.records,
 		failed,
@@ -617,6 +637,7 @@ local function restore(name: string?): string
 		#pending,
 		collisionSet,
 		#collision,
+		collisionExpected,
 		reservedSkipped,
 		fingerprint(root)
 	)

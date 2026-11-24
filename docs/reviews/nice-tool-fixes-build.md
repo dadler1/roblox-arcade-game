@@ -73,3 +73,11 @@ Per card:
 ## Commit notes
 
 - The commit hook failed once for a spec of another agent (`SnackDrop`, `golden-shots.json`). I waited and committed again after the other agent fixed it. I did not touch those files.
+
+## Fix of 2026-11-24 (PO 2 message): the collision list was never filled
+
+- Fault: in a3330f7 the `collision` list was declared and read in pass 2, but nothing filled it. My edit script replaced the fill block in silence when the text did not match. Studio batch 2 showed the same fingerprint and 50 differences.
+- Fix: pass 1 now adds each MeshPart `CollisionFidelity` value to the list and does not assign it. Pass 2 sets it after the part has a parent and the venue is in the workspace, then reads it back.
+- A list that stays empty now counts as a failure: the restore counts the records with this property apart (`records: R`) and adds the difference to `failed`.
+- New spec `tests/specs/venuebackup.spec.luau` reads the source and fails when the fill site is missing, comes after the parent line, or the apply loop is missing.
+- Unverified: the next Studio batch must show `CollisionFidelity set: 50 of 50` or more in the message and equal fingerprints.

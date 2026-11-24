@@ -62,7 +62,7 @@ Round trip on a scratch copy (a Studio session does this, not the venue itself):
 ### Change of 2026-11-24 (nice-tools): `CollisionFidelity` in the second pass, not yet run in Studio
 - **Fault (LS7, `docs/reviews/launch-ls7-backup.md`, "The drift"):** the restore set `CollisionFidelity` before the part had a parent. The engine dropped the value on 50 of 1056 `MeshPart` (live `Box`, restored `Default`). The fingerprints differed by this one property.
 - **Change:** the restore now keeps each `CollisionFidelity` value apart. It sets the value after `VenueRestored` is in `Workspace`, reads it back, and counts each value that did not stay as one failure.
-- **Restore message:** it now adds `CollisionFidelity set: N of M`. `N` must equal `M`.
+- **Restore message:** it now adds `CollisionFidelity set: N of M (records: R)`. `N`, `M` and `R` must be equal.
 - **Round trip step 3 and 4 change:** `0 failed` now also covers this pass, and `"hash"` against `"hash", "VenueRestored"` must now give the same fingerprint. A Studio session must prove this. The encoder has no Lune coverage (it needs the engine), so no spec exists.
 
 Not yet proved (wave LS7): the whole round trip above. A restored `Weld` can move an unanchored part by a tiny amount when its `Part0` is set, so the fingerprint can differ on a `CFrame` even when the structure is right. Two siblings with the same name make a reference path ambiguous: the fingerprint would not notice a swap.
