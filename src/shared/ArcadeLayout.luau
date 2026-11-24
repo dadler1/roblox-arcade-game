@@ -659,6 +659,14 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 			r.word = GameCopy.arcade.pads[p[4]]
 			table.insert(padList, r)
 		end
+		-- the left pad went up: its partner follows to the same top edge, so the pair stays level (where there is room for it)
+		if #padList == 2 and padList[1].y < padList[2].y then
+			local other = padList[2]
+			local level = { x = other.x, y = padList[1].y, w = other.w, h = other.h }
+			if usable(level, other) then
+				other.y = level.y
+			end
+		end
 	end
 
 	-- the intro card and the flash ribbon, centred on the field

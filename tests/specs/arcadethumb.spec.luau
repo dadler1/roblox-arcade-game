@@ -81,6 +81,9 @@ return function(t)
 				end
 				t.equal(tag .. "overlap with the Leave key's hit area", overlap(pad, L.leave.hit), 0)
 			end
+			if #L.pads == 2 then
+				t.equal(("%s %s: the two pads share one top edge"):format(dev.name, game), L.pads[1].y, L.pads[2].y)
+			end
 		end
 	end
 	t.check("pads were checked on every device", checked >= 4 * 4)
