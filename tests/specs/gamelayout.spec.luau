@@ -1253,10 +1253,29 @@ return function(t)
 		end
 		local plain = GameLayout.waiting({ w = 1375, h = 974 })
 		t.check("with no scale Leave stays 112x44", plain.by.Leave.w == 112 and plain.by.Leave.h == 44)
+		-- LB2 (studio run 2, finding 2): the word Leave is one line at every size. The word is capped under the audit's wrap line
+		-- (a line over 30 px reads as a wrap), is never under the smallest text, and fits the button's text box at 0.6 em a letter
+		-- (a wide face; Fredoka measures about 0.54) with the chunky button's 10 px padding each side.
+		do
+			local K = GameLayout.C.Waiting
+			local word = t.load("src/shared/GameCopy.luau").waiting.leave
+			t.check("the Leave word is at least the smallest text size", K.leaveText >= Config.UIKit.MinText)
+			t.check("the Leave word is under the audit's 30 px wrap line", K.leaveText < 30)
+			for _, dev in devices do
+				local w = GameLayout.waiting({ w = dev.w, h = dev.h }, { seats = 2, scale = dev.scale })
+				local room = w.by.Leave.w - 20
+				t.check(
+					("%s: Leave (%d px of text box) holds the word at %d px on one line"):format(dev.name, room, K.leaveText),
+					#word * 0.6 * K.leaveText <= room and K.leaveText + 6 <= w.by.Leave.h
+				)
+			end
+		end
 		local panelSource = fs.readFile("src/client/WaitingPanel.luau")
 		for _, pin in
 			{
 				"{ seats = seats, scale = if fit then fit.Scale else 1 }",
+				"maxTextSize = GameLayout.C.Waiting.leaveText",
+				"leave.TextWrapped = false",
 				'fit:GetPropertyChangedSignal("Scale")',
 				"leave.Size = UDim2.fromOffset(r.w, r.h)",
 			}

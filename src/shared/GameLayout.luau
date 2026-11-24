@@ -74,6 +74,9 @@ local C = {
 		pad = 12,
 		row = 44,
 		leaveW = 112,
+		-- The word on Leave is one line at every size (LB2). A TextScaled word grows to the button's height: 32 px in a 44 px button, and
+		-- the audit reads a line over 30 px as a wrap (scripts/studio/measure-ui.luau). 24 px is one clear line, 16 or more.
+		leaveText = 24,
 		infoName = 24,
 		infoStatus = 20,
 		bulbH = 6,

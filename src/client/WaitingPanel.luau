@@ -75,8 +75,14 @@ function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Fra
 	status.TextXAlignment = Enum.TextXAlignment.Left
 	place(status, "Status")
 
-	local leave =
-		UI.chunkyButton(panel, { role = "secondary", text = GameCopy.waiting.leave, size = UDim2.fromOffset(by.Leave.w, by.Leave.h), onClick = onLeave })
+	local leave = UI.chunkyButton(panel, {
+		role = "secondary",
+		text = GameCopy.waiting.leave,
+		size = UDim2.fromOffset(by.Leave.w, by.Leave.h),
+		maxTextSize = GameLayout.C.Waiting.leaveText, -- one line, not the button's full height (LB2)
+		onClick = onLeave,
+	})
+	leave.TextWrapped = false
 	leave.Name = "Leave"
 	place(leave, "Leave")
 	if fit then
