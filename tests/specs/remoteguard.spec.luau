@@ -102,6 +102,23 @@ return function(t)
 	RemoteGuard.withinSize(counted, 100, 3)
 	t.check("the walk stops soon after the limit", visited <= 150)
 
+	-- Every limiter a service makes is cleared when its player leaves (card 336), or the bucket table grows for ever. The services need
+	-- the engine, so this reads their source: each limiter name must appear in a :clear(player) call inside a PlayerRemoving handler.
+	local fs = require("@lune/fs")
+	local limiterNames = {
+		["src/server/StationService.luau"] = { "matchLimiter", "arcadeLimiter" },
+		["src/server/CosmeticService.luau"] = { "equipLimiter", "equipLogLimiter" },
+	}
+	for file, names in limiterNames do
+		local source = fs.readFile(file)
+		local at = source:find("PlayerRemoving:Connect(function(player)", 1, true)
+		local removing = if at then source:sub(at, at + 400) else ""
+		t.check(file .. " has a PlayerRemoving handler", removing ~= "")
+		for _, name in names do
+			t.check(file .. ": " .. name .. " is cleared on PlayerRemoving", removing:find(name .. ":clear(player)", 1, true) ~= nil)
+		end
+	end
+
 	-- Config sanity: the legit payloads are far below the cap.
 	t.check("the value cap leaves room for a 60-sample Snack Drop batch", Config.MaxPayloadValues >= 60 * 4 + 10)
 end

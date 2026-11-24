@@ -130,7 +130,11 @@ return function(t)
 		t.equal("the season wheel has the season odds", season.odds, Config.Season.odds)
 		t.equal("the season wheel is marked", season.season, true)
 		t.equal("find: a ticket wheel", WheelRules.find(Config.Wheels[2].id), Config.Wheels[2])
-		t.equal("find: the season wheel by the season id", WheelRules.find(Config.Season.id).season, true)
+		t.equal("find: the season wheel is closed by default", Config.Season.Open, false)
+		t.equal("find: a closed season has no wheel", WheelRules.find(Config.Season.id), nil)
+		Config.Season.Open = true
+		t.equal("find: the season wheel by the season id once the season is open", WheelRules.find(Config.Season.id).season, true)
+		Config.Season.Open = false
 		t.equal("find: an unknown id", WheelRules.find("Season99"), nil)
 		t.equal("find: a number", WheelRules.find(5), nil)
 		t.equal("find: nil", WheelRules.find(nil), nil)

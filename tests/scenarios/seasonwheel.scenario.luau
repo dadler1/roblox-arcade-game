@@ -14,6 +14,7 @@ return function(t)
 	local function boot(w)
 		Game.start(w, { "Analytics", "DataService", "WheelService" })
 		local Config = Game.config(w)
+		Config.Season.Open = true -- the season is closed in the shipped Config; the scenarios here test an open one
 		local Catalog = w:require("src/shared/Catalog.luau")
 		return Config, Catalog
 	end
@@ -48,6 +49,18 @@ return function(t)
 	end
 
 	local ALL = { "Common", "Rare", "Epic", "Legendary" }
+
+	scenario(t, "a closed season has no wheel, whatever the pool holds (card 336)", { isStudio = true }, function(w)
+		local Config, Catalog = boot(w)
+		addSeasonItems(Config, Catalog, ALL)
+		Config.Season.Open = false
+		local ann = Game.join(w, "Ann")
+		Game.profile(w, ann).tickets = 1000
+		local ok, message = spin(w, "Ann", Config.Season.id)
+		w:expectEqual("the spin is refused", ok, false)
+		w:expectEqual("it is an unknown wheel", message, "Unknown wheel.")
+		w:expectEqual("no ticket is taken", Game.tickets(w, ann), 1000)
+	end)
 
 	scenario(t, "the seasonal wheel is shut while the season has no items", { isStudio = true }, function(w)
 		local Config = boot(w)

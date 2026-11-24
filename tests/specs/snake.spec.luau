@@ -79,4 +79,14 @@ return function(t)
 	cheat:start()
 	cheat:input(1, { done = 300 })
 	t.equal("instant 300-step claim pays 0", paid2, 0)
+
+	-- A turn needs a whole step number (security audit M2, card 336): 2.5, NaN and infinity are dropped, 5 is kept.
+	local strict = Game.new({ send = function() end, finish = function() end })
+	strict:start()
+	strict:input(1, { turn = { step = 2.5, dir = "U" } })
+	strict:input(1, { turn = { step = 0 / 0, dir = "U" } })
+	strict:input(1, { turn = { step = math.huge, dir = "U" } })
+	t.equal("a fractional, NaN or infinite turn step is dropped", next(strict.turns), nil)
+	strict:input(1, { turn = { step = 5, dir = "U" } })
+	t.equal("a whole turn step is kept", strict.turns[5], "U")
 end

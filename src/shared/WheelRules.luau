@@ -50,7 +50,8 @@ function WheelRules.seasonWheel(): any
 	return { id = season.id, name = season.name, cost = season.cost, odds = season.odds, season = true }
 end
 
--- A wheel by id: a ticket wheel (Config.Wheels), or the seasonal wheel under Config.Season.id. nil for any other id.
+-- A wheel by id: a ticket wheel (Config.Wheels), or the seasonal wheel under Config.Season.id once Config.Season.Open is true.
+-- nil for any other id, and for the season id while the season is closed.
 function WheelRules.find(id: any): any?
 	if type(id) ~= "string" then
 		return nil
@@ -60,7 +61,7 @@ function WheelRules.find(id: any): any?
 			return wheel
 		end
 	end
-	if id == Config.Season.id and type(Config.Season.cost) == "number" then
+	if Config.Season.Open == true and id == Config.Season.id and type(Config.Season.cost) == "number" then
 		return WheelRules.seasonWheel()
 	end
 	return nil

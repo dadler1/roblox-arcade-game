@@ -699,8 +699,6 @@ Config.DiminishingReturns = {
 }
 
 Config.SnakeCapWindowSeconds = 24 * 60 * 60
-Config.BoostMultiplier = 2
-Config.BoostSeconds = 7 * 24 * 60 * 60
 
 Config.Snake = {
 	GridSize = 15, -- 75% of the original 20
@@ -1613,6 +1611,9 @@ Config.Season = {
 	name = "Season 1 Wheel",
 	cost = 150,
 	odds = { Common = 40, Rare = 35, Epic = 20, Legendary = 5 },
+	-- The season is closed until Daniel decides where its cabinet stands. WheelRules.find returns the season wheel only when
+	-- this is true, so a client cannot fire SpinWheel with the season id before the season opens.
+	Open = false,
 }
 
 -- Wins announced to the whole server. Only Legendary: Epic wins are common

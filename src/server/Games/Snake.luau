@@ -60,7 +60,7 @@ function Snake:input(_index: number, payload: any)
 		return
 	end
 	local turn = payload.turn
-	if type(turn) == "table" and type(turn.step) == "number" and type(turn.dir) == "string" and Sim.DIRS[turn.dir] then
+	if type(turn) == "table" and type(turn.step) == "number" and turn.step % 1 == 0 and type(turn.dir) == "string" and Sim.DIRS[turn.dir] then
 		-- Only steps the replay hasn't reached yet can still be changed.
 		if turn.step > self.sim.step and turn.step < self.sim.step + 10000 then
 			self.turns[turn.step] = turn.dir

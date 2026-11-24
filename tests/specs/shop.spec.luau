@@ -94,6 +94,9 @@ return function(t)
 		for _, gone in { "TicketsLarge", "Boost", "SeasonalSpin" } do
 			t.equal(gone .. " is gone", Config.Products[gone], nil)
 		end
+		-- The ticket boost is gone (card remove-ticket-boost, card 336): nothing reads these two keys. The racer keys live in Config.MountainRacers.
+		t.equal("Config.BoostMultiplier is gone", Config.BoostMultiplier, nil)
+		t.equal("Config.BoostSeconds is gone", Config.BoostSeconds, nil)
 	end
 
 	-- Ticket ui-art-and-content (R-0039, UI-21): the Shop footer is under 12 words, the Buy buttons are the coral primary, the Medium pack
