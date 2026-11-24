@@ -70,4 +70,49 @@ return function(t)
 		end
 		t.check(("the Mastery copy %s is 8 words or fewer"):format(key), select(2, text:gsub("%S+", "")) <= 8)
 	end
+
+	-- Card ca56e6: the narrow strip says there is more to the right, and a tall wide window is as tall as its content.
+	do
+		local fs = require("@lune/fs")
+		local narrow = Layout.window(V2.new(401, 720))
+		t.check("the 401 px strip shows only a few of the 12 rows (" .. narrow.stripShown .. ")", narrow.stripShown < #rail)
+		t.check("so the strip carries a scroll cue", narrow.cue == true)
+		t.check("the cue is narrower than a row, so it never hides a whole row", Layout.CueW < Layout.StripRowW)
+		t.check("the cue shows at the start of the strip", Layout.cueVisible(0, 12 * (Layout.StripRowW + Layout.Gap), narrow.railW))
+		t.check("the cue shows part way along", Layout.cueVisible(300, 12 * (Layout.StripRowW + Layout.Gap), narrow.railW))
+		t.check(
+			"the cue goes at the end of the strip",
+			not Layout.cueVisible(12 * (Layout.StripRowW + Layout.Gap) - narrow.railW, 12 * (Layout.StripRowW + Layout.Gap), narrow.railW)
+		)
+		t.check("no cue when everything fits", not Layout.cueVisible(0, 300, 344))
+		local progress = fs.readFile("src/client/Progress.luau"):gsub("\r\n", "\n")
+		t.check(
+			"Progress draws the cue from the layout and updates it on scroll",
+			progress:find("if narrow and layout.cue then", 1, true) ~= nil and progress:find("MasteryLayout.cueVisible(rail.CanvasPosition.X", 1, true) ~= nil
+		)
+		t.check("the cue is a marked overlap", progress:find('cue:SetAttribute("IntendedOverlap"', 1, true) ~= nil)
+		t.check(
+			"the cue's chevron is a drawn icon the icon table knows",
+			fs.readFile("src/client/Icons.luau"):find('right = { drawn = "right"', 1, true) ~= nil
+		)
+
+		-- the tablet held upright: the window follows its content, not half the screen
+		local tall = Layout.window(V2.new(1032, 1317))
+		local was = math.min(math.max(284, math.floor(1317 * 0.5)), math.floor(1317 * 0.88)) - Layout.TitleBody - 2 * Layout.WindowPad
+		t.check("the tablet's pane is " .. tall.paneH .. " px, down from " .. was, tall.paneH < was)
+		t.check(
+			"it is not taller than " .. Layout.RailRowsWanted .. " rail rows",
+			tall.bodyH <= Layout.RailRowsWanted * tall.step - Layout.Gap or tall.bodyH <= Layout.paneNeeds()
+		)
+		t.check("it still holds the tallest pane", tall.paneH >= Layout.paneNeeds())
+		t.check("and at least 7 of the 12 rail rows (not 2)", tall.visibleRows >= Layout.RailRowsWanted)
+		for _, dev in { V2.new(750, 323), V2.new(401, 720), V2.new(1375, 974) } do
+			local w = Layout.window(dev)
+			t.check(
+				("%dx%d: the window is no taller than before the change"):format(dev.X, dev.Y),
+				w.h <= math.min(math.max(284, math.floor(dev.Y * 0.5)), math.floor(dev.Y * 0.88))
+			)
+		end
+		t.equal("phone landscape keeps its 284 px window", Layout.window(V2.new(750, 323)).h, 284)
+	end
 end

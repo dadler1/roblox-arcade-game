@@ -23,6 +23,8 @@ MasteryLayout.TrackW = 6 -- the rail's scroll track, drawn so the scroll is visi
 MasteryLayout.TitleBody = 52 -- WindowLayout.BodyTop: where the body starts under the title row
 MasteryLayout.WindowPad = 12 -- UI.window's cabinet panel pads its content by this on every side
 MasteryLayout.NarrowBelow = 520 -- a window narrower than this puts the rail on top as a horizontal strip
+MasteryLayout.RailRowsWanted = 7 -- a tall wide window is sized for this many rail rows (the rest scroll), not for the whole screen
+MasteryLayout.CueW = 32 -- the narrow strip's scroll cue: a fade and a chevron over its right end while there is more to the right
 
 -- Every string the Mastery window prints besides game names, level numbers and the title texts (fixed developer text from
 -- MasteryRules.titleName and AuraTitles). A spec scans them for the banned words and the length.
@@ -55,9 +57,17 @@ end
 function MasteryLayout.window(size: Vector2): any
 	local w = math.min(690, math.floor(size.X * 0.92))
 	local h = math.min(math.max(284, math.floor(size.Y * 0.5)), math.floor(size.Y * 0.88))
+	local step = MasteryLayout.RowH + MasteryLayout.Gap
+	if w >= MasteryLayout.NarrowBelow then
+		-- A tall screen (a tablet held upright, 1032 x 1375) used to get a window half the screen high, a 582 px pane round 200 px of
+		-- content. The window is as tall as its content wants (the tallest pane, or RailRowsWanted rail rows) and never taller than before.
+		local want = MasteryLayout.TitleBody
+			+ 2 * MasteryLayout.WindowPad
+			+ math.max(MasteryLayout.paneNeeds(), MasteryLayout.RailRowsWanted * step - MasteryLayout.Gap)
+		h = math.min(h, math.max(284, want))
+	end
 	local bodyH = h - MasteryLayout.TitleBody - MasteryLayout.WindowPad * 2
 	local bodyW = w - MasteryLayout.WindowPad * 2
-	local step = MasteryLayout.RowH + MasteryLayout.Gap
 	if w < MasteryLayout.NarrowBelow then
 		local railH = MasteryLayout.RowH + MasteryLayout.TrackW
 		return {
@@ -71,6 +81,8 @@ function MasteryLayout.window(size: Vector2): any
 			paneW = bodyW,
 			paneH = bodyH - railH - MasteryLayout.Gap,
 			visibleRows = 3,
+			stripShown = MasteryLayout.stripShown(bodyW),
+			cue = MasteryLayout.stripShown(bodyW) < #MasteryLayout.rail(),
 			step = step,
 		}
 	end
@@ -89,6 +101,17 @@ function MasteryLayout.window(size: Vector2): any
 		visibleRows = math.min(visible, #MasteryLayout.rail()),
 		step = step,
 	}
+end
+
+-- How many strip rows (a fraction: the last one peeks in) show across a strip `railW` px wide.
+function MasteryLayout.stripShown(railW: number): number
+	return (railW + MasteryLayout.Gap) / (MasteryLayout.StripRowW + MasteryLayout.Gap)
+end
+
+-- Whether the strip still has rows beyond its right edge (the cue shows): `canvasX` is how far it is scrolled, `canvasW` the width of all
+-- its rows and `viewW` the width of the strip.
+function MasteryLayout.cueVisible(canvasX: number, canvasW: number, viewW: number): boolean
+	return canvasW - viewW - canvasX > 1
 end
 
 -- The tallest pane (the Trophies pane: header, trails, the "No title" chip, the title chips, three gaps): what must fit in paneH.

@@ -588,6 +588,36 @@ function Progress.openMastery()
 	})
 	UI.make("UIListLayout", { Padding = UDim.new(0, MasteryLayout.Gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = pane })
 	masteryParts = { rail = rail, pane = pane, narrow = narrow }
+	if narrow and layout.cue then
+		-- The strip shows only a few of its rows: a fade and a chevron over its right end say there is more, until it is scrolled to the end.
+		local cue = UI.make("Frame", {
+			Name = "RailCue",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.fromOffset(MasteryLayout.CueW, layout.railH - MasteryLayout.TrackW),
+			BackgroundColor3 = C.Panel,
+			BorderSizePixel = 0,
+			Active = false,
+			ZIndex = 5,
+			Parent = body,
+		}, {
+			UI.make("UIGradient", {
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) }),
+			}),
+		})
+		cue:SetAttribute("IntendedOverlap", "scroll cue over the strip's right end")
+		local chevron = UI.icon("right", 20)
+		chevron.AnchorPoint = Vector2.new(1, 0.5)
+		chevron.Position = UDim2.new(1, -2, 0.5, 0)
+		chevron.ZIndex = 6
+		chevron.Parent = cue
+		local function updateCue()
+			cue.Visible = MasteryLayout.cueVisible(rail.CanvasPosition.X, rail.AbsoluteCanvasSize.X, rail.AbsoluteWindowSize.X)
+		end
+		rail:GetPropertyChangedSignal("CanvasPosition"):Connect(updateCue)
+		rail:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(updateCue)
+		updateCue()
+	end
 	panel.Destroying:Connect(function()
 		if mastery == panel then
 			mastery = nil
