@@ -6,7 +6,8 @@
 --   fit    makes the item readable: hats are brought up to about
 --          Config.Wear.HatFootprint head widths wide (never taller than
 --          HatHeight head heights), back items up to BackLongest studs on
---          their longest side. Items already big enough are left alone.
+--          their longest side, and down to Config.Wear.BackMaxLongest (the
+--          audit limit is 1.49 torso heights). Items in between are left alone.
 --   body   how big this wearer's head or torso is, at scale 1, compared with
 --          the default R15 avatar. A big-head or Rthro avatar has a bigger
 --          Head part than a default one even with HeadScale = 1.
@@ -67,6 +68,12 @@ function WearScale.fit(kind: string, size: any, scenery: boolean?): number
 		return clamp(math.min(toWidth, toHeight), W.HatFitMin, W.HatFitMax)
 	end
 	local longest = math.max(size.x, size.y, size.z)
+	if longest > W.BackSaneLongest then
+		return 1 -- not a believable back item (a stray part, a mesh at the wrong scale): do not shrink it to a speck; the audit names it
+	end
+	if longest > W.BackMaxLongest then
+		return math.max(W.BackMaxLongest / longest, W.BackFitMin)
+	end
 	return clamp(W.BackLongest / longest, 1, W.BackFitMax)
 end
 

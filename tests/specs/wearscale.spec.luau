@@ -37,12 +37,53 @@ return function(t)
 		near("the wider of x and z counts", WearScale.fit("Hat", size(1, 1, 1.4)), 1.2)
 	end
 
-	-- Back fit: boosted up to a longest side, never shrunk.
+	-- Back fit: boosted up to a longest side, brought down above BackMaxLongest, left alone in between.
 	do
 		near("small back item is boosted", WearScale.fit("Back", size(1, 1, 0.5)), 1.4)
 		near("back item boost has a ceiling", WearScale.fit("Back", size(0.5, 0.5, 0.5)), W.BackFitMax)
-		near("big back item is left alone", WearScale.fit("Back", size(2.63, 1.36, 0.78)), 1)
+		near("a back item at the boost target is left alone", WearScale.fit("Back", size(1.7, 1, 0.5)), 1)
+		near("a mid-size back item is left alone", WearScale.fit("Back", size(2.2, 1.36, 0.78)), 1)
 		near("the longest side counts", WearScale.fit("Back", size(1, 1.9, 1)), 1)
+		near("a back item at the shrink limit is left alone", WearScale.fit("Back", size(W.BackMaxLongest, 1, 1)), 1)
+	end
+
+	-- Back items over the limit (card 6aeacd1a; hat-audit.luau limit 1.49 torso heights = BackLongest * BackFitMax / DefaultTorsoHeight).
+	-- On a default wearer the worn longest side over the torso height is size * fit / torso, so it is checked here for the whole range.
+	do
+		local backLimit = W.BackLongest * W.BackFitMax / W.DefaultTorsoHeight
+		t.check("the shrink target is under the audit limit with a margin", W.BackMaxLongest / W.DefaultTorsoHeight <= backLimit * 0.97)
+		t.check("the shrink target is not below the boost target", W.BackMaxLongest >= W.BackLongest)
+		-- The measured catalog sizes: PaddleWings 1.66, CrystalWings 1.52, RainbowWings 1.49 torso heights (stretch 5 of the LS1 run).
+		for _, found in { { "PaddleWings", 1.66 }, { "CrystalWings", 1.52 }, { "RainbowWings", 1.4875 } } do
+			local longest = found[2] * W.DefaultTorsoHeight
+			local ratio = longest * WearScale.fit("Back", size(longest, longest * 0.6, longest * 0.1)) / W.DefaultTorsoHeight
+			t.check(("%s (%.2f torso heights) ends under the limit (got %.3f)"):format(found[1], found[2], ratio), ratio <= backLimit * 0.97)
+			t.check(found[1] .. " is shrunk, not boosted", WearScale.fit("Back", size(longest, 1, 1)) < 1)
+		end
+		-- Every longest side up to the point where the floor stops the shrink ends under the limit, on a default wearer and on others.
+		local worst, floorAt = 0, W.BackMaxLongest / W.BackFitMin
+		local wearers = { default, with({ torsoHeight = 1.2 }), with({ torsoHeight = 2.4 }), with({ torsoHeight = 1.9, heightScale = 1.19 }) }
+		for _, wearer in wearers do
+			for longest = 0.2, floorAt, 0.05 do
+				local worn = longest * WearScale.factor("Back", size(longest, longest * 0.5, longest * 0.2), wearer)
+				worst = math.max(worst, worn / wearer.torsoHeight * (wearer.heightScale or 1))
+			end
+		end
+		t.check(
+			("every back item up to %.1f studs ends under %.2f torso heights (worst %.3f)"):format(floorAt, backLimit, worst),
+			worst <= backLimit * 0.97 + 1e-6
+		)
+		-- The shrink has a floor and a sanity ceiling.
+		near("the shrink stops at the floor", WearScale.fit("Back", size(floorAt * 1.2, 1, 1)), W.BackFitMin)
+		near("an absurd size (a stray part) is left at 1, not shrunk to a speck", WearScale.fit("Back", size(64, 1, 1)), 1)
+		near("just under the sanity ceiling is still shrunk to the floor", WearScale.fit("Back", size(W.BackSaneLongest, 1, 1)), W.BackFitMin)
+		-- Items that already fit, and hats, are unchanged.
+		for _, longest in { 0.5, 1, 1.5, 1.7, 1.9, 2.1, 2.25 } do
+			local expected = math.min(W.BackFitMax, math.max(1, W.BackLongest / longest))
+			near(("a %.2f stud back item keeps its fit"):format(longest), WearScale.fit("Back", size(longest, 0.4, 0.4)), expected)
+		end
+		near("a hat is unchanged by the back rule", WearScale.fit("Hat", size(3, 3, 3)), math.max(W.HatFitMin, math.min(W.HatFitMax, 1.4 * 1.2 / 3)))
+		near("a back item size does not change a hat", WearScale.fit("Hat", size(1.2, 1.2, 1.2)), 1.4)
 	end
 
 	-- A default wearer changes nothing beyond the fit.

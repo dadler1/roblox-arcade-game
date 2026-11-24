@@ -988,6 +988,9 @@ Config.Wear = {
 	HatFitMax = 1.6,
 	BackLongest = 1.7, -- a back item is brought up to this many studs on its longest side
 	BackFitMax = 1.4,
+	BackMaxLongest = 2.25, -- a back item longer than this many studs is scaled DOWN to it (1.41 torso heights; the audit limit is BackLongest * BackFitMax / DefaultTorsoHeight = 1.49)
+	BackFitMin = 0.5, -- the shrink never goes below this
+	BackSaneLongest = 8, -- a longest side above this many studs is a bad measurement or asset (a stray part): the item stays at 1 and the audit names it
 	PrimitiveHat = Vector3.new(1.7, 0.9, 1.7), -- fallback shapes, before WearScale
 	PrimitiveBack = Vector3.new(1.4, 1.6, 0.5),
 	RefitDelay = 0.15, -- seconds to wait after a scale change before re-fitting

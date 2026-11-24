@@ -7,11 +7,13 @@
 -- Back items (lesson (k), docs/quality-lessons.md 2026-11-04 "the NPC hats are way too big"): the same run also puts every catalog Back item on
 -- the smallest walker body (NpcLooks.Heights.low, the narrowest width) and appends "back items: ...": how many, the worst ratio of the worn
 -- item's longest side to the wearer's torso height, and every item over BACK_LIMIT. BACK_LIMIT is derived from Config.Wear (BackLongest
--- times BackFitMax, over the default torso height, about 1.49 torso heights): WearScale only brings a small back item UP to that size and leaves
--- a big one alone, so an item modelled large is the case to find. Written 2026-11-23 offline, NOT RUN yet: a verifier runs it in Studio (SERVER
+-- times BackFitMax, over the default torso height, about 1.49 torso heights): WearScale brings a small back item UP to that size and a big one
+-- DOWN to Config.Wear.BackMaxLongest (card 6aeacd1a, 2026-11-23; a longest side above BackSaneLongest is left alone and named
+-- here with its furthest part), so an item still over the limit is a real asset fault. Written 2026-11-23 offline, NOT RUN since the fit change: a verifier runs it in Studio (SERVER
 -- datamodel, a playtest) and records the output in the lessons row (k); the limit is a proposal that Daniel or the PO confirms.
 local SSS = game:GetService("ServerScriptService")
 local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local NpcRig = require(SSS.Server.NpcRig)
 local NpcLooks = require(RS.Shared.NpcLooks)
 local Catalog = require(RS.Shared.Catalog)
@@ -21,7 +23,18 @@ local Config = require(RS.Shared.Config)
 
 local limit = WearScale.maxHatRatio()
 local head = math.min(table.unpack(NpcLooks.Heads))
-local look = { key = "audit", index = 1, skin = Color3.fromRGB(240, 190, 150), height = 1, width = 1, head = head, walkSpeed = 8, top = "Orange", bottom = "Steel", shoes = "Pearl" }
+local look = {
+	key = "audit",
+	index = 1,
+	skin = Color3.fromRGB(240, 190, 150),
+	height = 1,
+	width = 1,
+	head = head,
+	walkSpeed = 8,
+	top = "Orange",
+	bottom = "Steel",
+	shoes = "Pearl",
+}
 local colors = NpcLooks.partColors
 local ok0 = pcall(function()
 	colors(look)
@@ -110,6 +123,40 @@ local function backRatio(model: Model): number?
 	return math.max(size.X, size.Y, size.Z) / math.max(torso.Size.Y, 0.01)
 end
 
+-- Names the part that makes a back item huge: the part furthest from the Handle (a stray part, an invisible part, a mesh at the wrong scale,
+-- or a part a legacy Weld has not moved yet), with its size and its distance from the Handle. Used only for items over the limit.
+local function culprit(model: Model): string
+	local back = model:FindFirstChild("Cosmetic_Back")
+	local handle = back and back:FindFirstChild("Handle")
+	if not (back and handle and handle:IsA("BasePart")) then
+		return "no Handle"
+	end
+	local far, farDistance = nil, -1
+	local parts = 0
+	for _, d in back:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+			local distance = (d.Position - handle.Position).Magnitude + d.Size.Magnitude / 2
+			if distance > farDistance then
+				far, farDistance = d, distance
+			end
+		end
+	end
+	if not far then
+		return "no parts"
+	end
+	return ("%d parts; furthest %s size %.1f x %.1f x %.1f, %.1f studs from the Handle (transparency %.2f, %s)"):format(
+		parts,
+		far:GetFullName():gsub("^.*Cosmetic_Back%.?", ""),
+		far.Size.X,
+		far.Size.Y,
+		far.Size.Z,
+		(far.Position - handle.Position).Magnitude,
+		far.Transparency,
+		far.ClassName
+	)
+end
+
 local backCount, backWorst, backOver, backMissing = 0, 0, {}, {}
 for _, item in Catalog.Items do
 	if item.kind == "Back" and item.model then
@@ -117,12 +164,16 @@ for _, item in Catalog.Items do
 		if rig then
 			rig.model.Parent = folder
 			NpcRig.addAccessory(rig.humanoid, item.id, "Back")
+			-- Let the welds settle before measuring: a part joined by a legacy Weld sits at its stored position until the next physics step, which
+			-- reads as a huge item (the LS1 run read JoystickJetpack at 39.93 torso heights).
+			RunService.Heartbeat:Wait()
+			RunService.Heartbeat:Wait()
 			local ratio = backRatio(rig.model)
 			if ratio then
 				backCount += 1
 				backWorst = math.max(backWorst, ratio)
 				if ratio > BACK_LIMIT then
-					table.insert(backOver, ("%s %.2f"):format(item.id, ratio))
+					table.insert(backOver, ("%s %.3f [%s]"):format(item.id, ratio, culprit(rig.model)))
 				end
 			else
 				table.insert(backMissing, item.id)
