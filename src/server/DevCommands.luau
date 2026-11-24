@@ -708,6 +708,99 @@ function commands.teleport(zoneName: string, ...)
 	return "ok"
 end
 
+-- ("gate", "on" | "pose" | "off"): the visual release gate's capture mode (R-0055). "on" and "pose" put the player at one fixed place, still
+-- and hidden, and freeze and hide every other rig (regulars, crowd) so two captures of one build match; "off" gives it all back.
+-- Client side (toasts, idle spins) is scripts/studio/gate-mode.luau. Studio only (DevCommands.run refuses elsewhere).
+local GATE_ZONE = "Lobby"
+local GATE_ATTR = "GateOrigT"
+
+local function gateHide(model: Instance, hide: boolean)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			if hide then
+				if d:GetAttribute(GATE_ATTR) == nil then
+					d:SetAttribute(GATE_ATTR, d.Transparency)
+				end
+				d.Transparency = 1
+			else
+				local orig = d:GetAttribute(GATE_ATTR)
+				if orig ~= nil then
+					d.Transparency = orig
+					d:SetAttribute(GATE_ATTR, nil)
+				end
+			end
+		elseif d:IsA("BillboardGui") then
+			d.Enabled = not hide
+		end
+	end
+end
+
+local function gateFreeze(model: Model, freeze: boolean)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if animator and freeze then
+			for _, track in animator:GetPlayingAnimationTracks() do
+				track:Stop(0)
+			end
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			if freeze then
+				if d:GetAttribute("GateOrigA") == nil then
+					d:SetAttribute("GateOrigA", d.Anchored)
+				end
+				d.Anchored = true
+			else
+				local orig = d:GetAttribute("GateOrigA")
+				if orig ~= nil then
+					d.Anchored = orig
+					d:SetAttribute("GateOrigA", nil)
+				end
+			end
+		end
+	end
+end
+
+function commands.gate(action: string?, ...)
+	local on = action ~= "off"
+	local player = pickPlayer(...)
+	if on and not player then
+		return "no player"
+	end
+	local count = 0
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("Humanoid") and d.Parent and d.Parent:IsA("Model") then
+			local model = d.Parent :: Model
+			local owner = Players:GetPlayerFromCharacter(model)
+			if owner == nil or owner == player then
+				if owner ~= nil and on then
+					StationService.leave(owner)
+					d.Sit = false
+					local venue = workspace:FindFirstChild("Venue") or workspace:FindFirstChild(Config.Venue.StagedFolder)
+					local zone = venue and venue:FindFirstChild(GATE_ZONE, true)
+					local floor = zone and zone:FindFirstChild("Floor", true)
+					if floor and floor:IsA("BasePart") then
+						gateFreeze(model, false)
+						model:PivotTo(CFrame.new(floor.Position + Vector3.new(0, floor.Size.Y / 2 + 3, 0)))
+						local root = model:FindFirstChild("HumanoidRootPart")
+						if root and root:IsA("BasePart") then
+							root.AssemblyLinearVelocity = Vector3.zero
+							root.AssemblyAngularVelocity = Vector3.zero
+						end
+					end
+				end
+				gateFreeze(model, on)
+				gateHide(model, on)
+				count += 1
+			end
+		end
+	end
+	game:GetService("ReplicatedStorage"):SetAttribute("GateMode", if on then true else nil)
+	return ("gate %s: %d rigs"):format(if on then "on" else "off", count)
+end
+
 function commands.state(...)
 	local player = pickPlayer(...)
 	if not player then
