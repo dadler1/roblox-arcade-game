@@ -666,7 +666,8 @@ return function(t)
 		-- the phone sideways: the pad is up in the side column with the decal and the tab stacked under it, 9 px apart
 		local run = Layout.compute("RunEscape", { w = 750, h = 323 })
 		t.equal("Run and Escape sideways: the pad is 111 x 84", run.pads[1].w * 1000 + run.pads[1].h, 111 * 1000 + 84)
-		t.equal("Run and Escape sideways: 9 px between the pad and the COMBO decal", run.by["Decal:streak"].y - (run.pads[1].y + run.pads[1].h), 9)
+		-- (LB2: the pad is raised clear of the engine thumbstick, so it sits 9 px or more over the decal, resting on the keep-out; see arcadethumb.spec)
+		t.check("Run and Escape sideways: 9 px or more between the pad and the COMBO decal", run.by["Decal:streak"].y - (run.pads[1].y + run.pads[1].h) >= 9)
 		t.equal("Run and Escape sideways: 9 px between the field and the pad", run.field.x - (run.pads[1].x + run.pads[1].w), 9)
 		-- upright: two big thumb keys in the deck
 		local up = Layout.compute("RunEscape", { w = 401, h = 720 })

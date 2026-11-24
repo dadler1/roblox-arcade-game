@@ -286,6 +286,21 @@ local function device(mode: string, safe, kind: string)
 	}
 end
 
+-- Where the engine draws its touch thumbstick, in px from the safe area's top-left (LB2): bottom left, 74 px (148 on a big screen),
+-- Config.ArcadeHud.Thumb. `safe` is the arcade design's safe area (the viewport less the 58 px top bar).
+function ArcadeLayout.thumbstick(safe)
+	local K = Config.ArcadeHud.Thumb
+	local s = if math.min(safe.w, safe.h + GameLayout.C.TopBar) >= K.BigFrom then 2 else 1
+	local size = K.Size * s
+	return { x = K.Left * s, y = safe.h - K.Bottom * s - size, w = size, h = size }
+end
+
+-- The thumbstick and the Margin round it: the keep-out no pad may enter.
+function ArcadeLayout.keepOut(safe)
+	local t, m = ArcadeLayout.thumbstick(safe), Config.ArcadeHud.Thumb.Margin
+	return { x = t.x - m, y = t.y - m, w = t.w + 2 * m, h = t.h + 2 * m }
+end
+
 -- The Leave key's hit area is KeyHit on the design grid, but the stage is scaled to fit (GameStage): on a screen that scales it down the
 -- hit must still be MinTap px on the glass. `scale` is the stage's UIScale (1 when unknown); the hit grows in design px to cover it.
 function ArcadeLayout.hitSize(scale: number?): number
@@ -577,6 +592,43 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 		end
 	end
 
+	-- A pad never lies in the engine's touch thumbstick or the margin round it (LB2, card 6af5dc0e; Config.ArcadeHud.Thumb). A pad that
+	-- does is raised until it rests on the keep-out; where that puts it on the field, the strips or another element (the tablet's deck
+	-- row under the field) it moves right to the keep-out's edge instead. Both moves keep the 3 px grid and the pad's own size.
+	local keep = ArcadeLayout.keepOut(safe)
+	local SOLID =
+		{ bar = true, tabL = true, tabR = true, key = true, stat = true, plaque = true, decal = true, cell = true, meter = true, plate = true, pad = true }
+	local function usable(c, self): boolean
+		if c.x < ox or c.y < oy + BAR + GAP or c.x + c.w > ox + sw or c.y + c.h > oy + sh then
+			return false
+		end
+		if (not g.full and ArcadeLayout.intersects(c, field)) or ArcadeLayout.intersects(c, leave.hit) then
+			return false
+		end
+		for _, o in rects do
+			if o ~= self and SOLID[o.kind] and ArcadeLayout.intersects(c, o) then
+				return false
+			end
+		end
+		return true
+	end
+	local function clearOfThumbstick(r)
+		if not ArcadeLayout.intersects(r, keep) then
+			return
+		end
+		local up = math.ceil((r.y + r.h - keep.y) / AP) * AP
+		local raised = { x = r.x, y = r.y - up, w = r.w, h = r.h }
+		if usable(raised, r) then
+			r.y = raised.y
+			return
+		end
+		local right = math.ceil((keep.x + keep.w - r.x) / AP) * AP
+		local moved = { x = r.x + right, y = r.y, w = r.w, h = r.h }
+		if usable(moved, r) then
+			r.x = moved.x
+		end
+	end
+
 	-- pads: they name themselves. Beside the field on the phone held sideways (up in the side column, their word inside and the stat's
 	-- decal under them), big thumb keys in the deck on an upright screen, at the edge of a full-bleed field, else a row under the field
 	local padList = {}
@@ -601,6 +653,7 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 				local ph = if tallEnough then PK.H else Config.ArcadeHud.PadH
 				r = add(p[1], if left then Config.ArcadeHud.PadInset else sw - Config.ArcadeHud.PadInset - pw, by - 6 - ph, pw, ph, "pad")
 			end
+			clearOfThumbstick(r)
 			r.icon = p[3]
 			r.side = p[2]
 			r.word = GameCopy.arcade.pads[p[4]]

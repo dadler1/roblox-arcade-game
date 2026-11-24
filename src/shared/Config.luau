@@ -1439,6 +1439,10 @@ Config.ArcadeHud = {
 	PadW = 105, -- every move or action pad is one keycap size
 	PadH = 60,
 	PadInset = 6,
+	-- The engine's touch thumbstick (LB2, card 6af5dc0e, studio run 2: 74 x 74 at 29,230 on 750 x 381 and 148 x 148 at 58,788 on 1375 x 1032),
+	-- measured from the safe area's left and bottom edges: it is drawn 2 x as big on a screen whose shorter side is BigFrom px or more. No
+	-- pad, and no word on a pad, lies inside it or inside the Margin around it (shared/ArcadeLayout.keepOut). It is a control of its own.
+	Thumb = { Left = 29, Bottom = 19, Size = 74, Margin = 9, BigFrom = 700 },
 	MaxDigits = 3, -- a stat shows at most 3 characters, no leading zeros
 	TextSize = 24, -- the one text size (Arcade font, 21 px glyph) of every word on an arcade screen
 	TextShadow = 3, -- the hard shadow of a word or digit
