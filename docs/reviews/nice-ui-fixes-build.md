@@ -30,3 +30,21 @@ The Trello triage text said "not fixed" for 5 of these cards. The triage read co
 2. 1375x1032 and 1032x1375: open Run and Escape and Mountain Racers. `PadR` must be clear of the jump rect (run `ls5-probe.luau`).
 3. 1375x1032: look at the pad pair in Mountain Racers. `PadR` sits 120 px left of its old place. Decide if the look is good.
 4. Capture the Results card, the Goal done toast and the Mastery window at 750x381, 401x778 and 1032x1375. Earlier commits only had offline checks.
+
+## Batch 2
+
+Result: 2 cards built (2 commits). 1 card was already done. 2 cards stay open and need a Studio check or a design step. Source: `docs/reviews/nice-studio-1.md`.
+
+| Card | State | Commit | Spec |
+| --- | --- | --- | --- |
+| 6af5dc86 Stage image count over 600 | Built. Studio counted the whole Game gui (stage plus HUD). The stage plan stays under 600 (Snake 564, Run and Escape 448 at 1375x974). `Config.ArcadeHud.GuiImageBudget` = 700 now bounds the whole gui. The 20 counts from Studio are pinned under it. | `40e5d45` | `arcadescreens` |
+| 6af5dc44 Prizes list `Animation` text 15.0 px | Built. The cause is the placeholder art of a prize tile. It showed the raw kind "Animation" in 72 px of art. `Catalog.kindWord` now gives "Moves", the word the wheels use. The label keeps the 16 px floor. | `31d091c` | `catalog` |
+| 6af5dc3a Close X accessible name | Open. The engine has no `AccessibleName` member in this Studio build (pcall error). The attribute and the 94 percent transparent `Close` label are the only mechanism now. A new mechanism needs a Studio check of what the screen reader reads. | none | none |
+| 6af5dc10 Wheels plate on `UI.window` | Already done in `77b6409`. `WheelMenu.openPanel` calls `UI.window` now. The triage row read old code. | `77b6409` | `wheellayout`, `windowlayout` |
+| 6af5dc12 Quests and Aura layouts re-flowed to the mockup | Open. It is more than 1 hour of work: two windows, mockup frames, a mockjudge run and a Studio audit. It needs its own card pack. | none | none |
+
+### What Studio must still check
+
+1. Prizes list at 1032x1375: no text under 15.5 px. The prize tile art must show "Moves" for animations.
+2. Run the Game gui image count again for Bagel Tennis, Brick Buddies and Fizz Float. They have no count yet.
+3. Close X: find out if the engine screen reader reads the transparent `Close` label.
