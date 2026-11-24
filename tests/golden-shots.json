@@ -1,0 +1,37 @@
+{
+	"version": 1,
+	"note": "The golden shot list of the visual release gate (R-0055, docs/cards/visual-release-gate.md). 24 shots: 16 screens at the device sizes of hangout-ui-style and 8 venue views at player height. scripts/studio/gate-shots.luau and docs/releases/README.md say how each field is used. A shot id is its file name (shots/<id>.jpg), so never rename one: a rename looks like a removed and a new shot.",
+	"devices": {
+		"land": { "label": "phone landscape", "device": "iPhone 17 Pro", "orientation": "LandscapeLeft", "viewport": [750, 381] },
+		"port": { "label": "phone portrait", "device": "iPhone 17 Pro", "orientation": "Portrait", "viewport": [401, 778] },
+		"tab": { "label": "tablet", "device": "iPad Pro 13", "orientation": "LandscapeLeft", "viewport": [1375, 1032] },
+		"desk": { "label": "desktop (the Studio viewport as it is)", "device": null, "orientation": null, "viewport": null }
+	},
+	"anchorKinds": ["hud", "window", "arcade", "board", "venue"],
+	"shots": [
+		{ "id": "hud-land", "kind": "screen", "anchor": "hud", "device": "land", "label": "HUD at rest", "setup": [{ "dev": ["tickets", 500] }, { "dev": ["stand"] }, { "dev": ["menu", "close"] }, { "wait": 1.0 }] },
+		{ "id": "hud-port", "kind": "screen", "anchor": "hud", "device": "port", "label": "HUD at rest", "setup": [{ "dev": ["menu", "close"] }, { "wait": 1.0 }] },
+		{ "id": "hud-tab", "kind": "screen", "anchor": "hud", "device": "tab", "label": "HUD at rest", "setup": [{ "dev": ["menu", "close"] }, { "wait": 1.0 }] },
+		{ "id": "results-land", "kind": "screen", "anchor": "window", "device": "land", "label": "Results panel after a match", "setup": [{ "dev": ["quest", "match", "Snake", "done"] }, { "wait": 1.5 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "results-tab", "kind": "screen", "anchor": "window", "device": "tab", "label": "Results panel after a match", "setup": [{ "dev": ["quest", "match", "Snake", "done"] }, { "wait": 1.5 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "wheel-menu-land", "kind": "screen", "anchor": "window", "device": "land", "label": "Prize wheels menu", "setup": [{ "dev": ["menu", "wheels"] }, { "wait": 1.0 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "wheel-reveal-land", "kind": "screen", "anchor": "window", "device": "land", "label": "Wheel reveal (Epic, new item)", "setup": [{ "dev": ["wheelresult", "Epic", "ClawCrab", false, 0] }, { "wait": 3.2 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "wheel-reveal-tab", "kind": "screen", "anchor": "window", "device": "tab", "label": "Wheel reveal (Epic, new item)", "setup": [{ "dev": ["wheelresult", "Epic", "ClawCrab", false, 0] }, { "wait": 3.2 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "shop-land", "kind": "screen", "anchor": "window", "device": "land", "label": "Shop", "setup": [{ "dev": ["menu", "shop"] }, { "wait": 1.0 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "shop-port", "kind": "screen", "anchor": "window", "device": "port", "label": "Shop", "setup": [{ "dev": ["menu", "shop"] }, { "wait": 1.0 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "shop-tab", "kind": "screen", "anchor": "window", "device": "tab", "label": "Shop", "setup": [{ "dev": ["menu", "shop"] }, { "wait": 1.0 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "goals-land", "kind": "screen", "anchor": "window", "device": "land", "label": "Goals door open", "setup": [{ "dev": ["quest", "reset"] }, { "click": "Hud.Doors.Goals" }, { "wait": 1.0 }], "teardown": [{ "dev": ["menu", "close"] }] },
+		{ "id": "board-land", "kind": "screen", "anchor": "board", "device": "land", "label": "Board game in play (Checkers against the bot)", "setup": [{ "dev": ["seat", "Checkers_1"] }, { "dev": ["botseat"] }, { "wait": 3.0 }], "teardown": [{ "dev": ["stand"] }] },
+		{ "id": "arcade-land", "kind": "screen", "anchor": "arcade", "device": "land", "label": "Arcade game in play (Snake)", "setup": [{ "dev": ["seat", "Snake_1"] }, { "wait": 3.5 }], "teardown": [{ "dev": ["stand"] }] },
+		{ "id": "arcade-port", "kind": "screen", "anchor": "arcade", "device": "port", "label": "Arcade game in play (Snake)", "setup": [{ "dev": ["seat", "Snake_1"] }, { "wait": 3.5 }], "teardown": [{ "dev": ["stand"] }] },
+		{ "id": "clash-land", "kind": "screen", "anchor": "window", "device": "land", "label": "Clash panel (aura battle)", "setup": [{ "dev": ["mog", "win"] }, { "wait": 4.0 }], "teardown": [{ "dev": ["stand"] }], "optional": true },
+		{ "id": "venue-lobby", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Lobby, the first view", "zone": "Lobby", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-arcade", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Arcade floor", "zone": "Arcade", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-raceway", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Raceway", "zone": "Raceway", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-prizehall", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Prize Hall", "zone": "PrizeHall", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-boardcafe", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Board Cafe", "zone": "BoardCafe", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-foodcourt", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Food Court", "zone": "FoodCourt", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-partyroom", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Party Room", "zone": "PartyRoom", "eye": [0, 5.5, 0], "look": [0, 5, -40] },
+		{ "id": "venue-videoalley", "kind": "venue", "anchor": "venue", "device": "desk", "label": "Video Alley", "zone": "VideoAlley", "eye": [0, 5.5, 0], "look": [0, 5, -40] }
+	]
+}
