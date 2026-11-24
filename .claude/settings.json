@@ -54,6 +54,16 @@
             "timeout": 300
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*__trelloWriteCard",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"${CLAUDE_PROJECT_DIR}/scripts/hooks/needs-human-guard.py\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
