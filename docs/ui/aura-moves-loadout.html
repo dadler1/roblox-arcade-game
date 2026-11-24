@@ -212,7 +212,7 @@ function lanesHTML(g,L,off,pr){let h="",tot=0,lh=[];
  BEATS.forEach((b,i)=>{const T=L[b],rows=Math.ceil(T.length/g.cols),gh=rows*64+(rows-1)*8,eq=T.filter(m=>m.eq&&!m.free)[0],
   grid=`<div style="display:grid;grid-template-columns:repeat(${g.cols},1fr);gap:${g8(8)};flex:1;min-width:0;align-content:start;padding-right:${pr||0}px">${T.map(m=>tile(m,off)).join("")}${T.length>g.cols&&T.length%g.cols?Array.from({length:g.cols-T.length%g.cols},(_,j)=>lockTile(b+j)).join(""):""}</div>`;
   if(g.stack){h+=`<div style="display:flex;flex-direction:column;gap:${g8(4)}"><div class="lhr" data-k="lh-${b}">${eq?gem(eq.r,b,28):freeGem(b,28)}<span class="wd t20 o">${BW[b]}</span></div>${grid}</div>`;tot+=28+4+gh;lh.push(28+4+gh)}
-  else{h+=`<div style="display:flex;gap:${g8(8)}"><div class="lh" data-k="lh-${b}" style="height:${gh}px">${eq?gem(eq.r,b,40):freeGem(b,40)}<span class="wd t16 o">${BW[b]}</span></div>${grid}</div>`;tot+=gh;lh.push(gh)}
+  else{h+=`<div style="display:flex;gap:${g8(8)}"><div class="lh" data-k="lh-${b}" style="height:${Math.min(gh,64)}px;align-self:flex-start">${eq?gem(eq.r,b,40):freeGem(b,40)}<span class="wd t16 o">${BW[b]}</span></div>${grid}</div>`;tot+=gh;lh.push(gh)}
   if(i<2)tot+=8});
  return {html:h,h:tot,lanes:lh}}
 // ---------- starter offer and reveal ----------
