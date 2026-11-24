@@ -80,11 +80,18 @@ return function(t)
 			local _ = boot(w)
 			local arcade = spy(w, "src/server/Games/SpellVolley.luau", "arcadeInput")
 			local ann, _, annMatch = joinPair(w, "SpellVolley")
+			-- The match can end on its own near 10 s (a seed decides): count only the calls sent while it runs.
+			local sent = 0
 			for i = 1, hz * 10 do
 				w:advance(1 / hz)
+				if Game.lastResult(w, ann) then
+					break
+				end
 				w:fire(ann, "ArcadeInput", annMatch, { y = 20 + (i % 10) })
+				sent += 1
 			end
-			w:expectEqual(("%d calls at %d Hz all reach the game"):format(hz * 10, hz), arcade.calls, hz * 10)
+			w:expect(("at least 5 s of calls were sent at %d Hz"):format(hz), sent >= hz * 5)
+			w:expectEqual(("%d calls at %d Hz all reach the game"):format(sent, hz), arcade.calls, sent)
 		end)
 	end
 
@@ -140,11 +147,17 @@ return function(t)
 		-- Honest play at 10 Hz for 5 s is never cut.
 		w:advance(4.5)
 		local before = input.calls
+		local sent = 0
 		for i = 1, 50 do
 			w:advance(0.1)
+			if Game.lastResult(w, ann) then
+				break -- the match ended on its own (a seed decides): later calls have no match to reach
+			end
 			w:fire(ann, "MatchInput", annMatch, { note = i })
+			sent += 1
 		end
-		w:expectEqual("50 batches at 10 Hz all reach the game", input.calls - before, 50)
+		w:expect("at least 2.5 s of batches were sent", sent >= 25)
+		w:expectEqual(("%d batches at 10 Hz all reach the game"):format(sent), input.calls - before, sent)
 	end)
 
 	scenario(t, "normal play still scores after a flood", { isStudio = true }, function(w)
