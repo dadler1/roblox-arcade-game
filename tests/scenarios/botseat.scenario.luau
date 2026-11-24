@@ -164,10 +164,8 @@ return function(t)
 				result ~= nil and result.title ~= "You forfeited" and not string.find(result.detail or "", "forfeit", 1, true)
 			)
 			w:expect("no timeout was counted for either seat", latest(w, ann).timeouts[1] == 0 and latest(w, ann).timeouts[2] == 0)
-			for _, name in paid do
-				w:expectEqual("every ticket change was for Ann", name, "Ann")
-			end
-			w:expect("Ann got the normal board payout or nothing", Game.tickets(w, ann) >= before)
+			w:expectEqual("no ticket change happened at all, win or loss (LB1 minor)", #paid, 0)
+			w:expectEqual("Ann's tickets did not move", Game.tickets(w, ann), before)
 			w:expect("Ann is back on her feet", not Game.seated(w, ann))
 			w:expect("the seats are free again", station.Seat1.SitPrompt.Enabled and station.Seat2.SitPrompt.Enabled)
 		end)

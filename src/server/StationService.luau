@@ -148,8 +148,8 @@ local function displayName(player: Player?): string
 end
 
 -- Pays each player and shows their results. Returns each player's outcome
--- and score for analytics.
-local function payout(station: Station, result: any, players: { Player? }): ({ [number]: string }, { [number]: number })
+-- and score for analytics. `botMatch` (Studio only, the bot seat) pays nothing: a human cannot farm tickets from the bot.
+local function payout(station: Station, result: any, players: { Player? }, botMatch: boolean?): ({ [number]: string }, { [number]: number })
 	local gameType = station.gameType
 	local cfg = (Config.Payouts :: any)[gameType]
 	local name = Config.GameNames[gameType]
@@ -273,7 +273,7 @@ local function payout(station: Station, result: any, players: { Player? }): ({ [
 					title = if result.forfeit then "You forfeited" else "You lose"
 					detail = if result.forfeit then "Forfeits pay nothing." else displayName(players[3 - i]) .. " wins."
 				end
-				local pay = TicketService.payMatch(p, base, mults[i], gameType)
+				local pay = if botMatch then { tickets = 0, note = nil } else TicketService.payMatch(p, base, mults[i], gameType)
 				messages[i] = { title = title, detail = detail, tickets = pay.tickets, note = if base > 0 then pay.note else nil }
 			end
 		end
@@ -356,6 +356,7 @@ local function endMatch(station: Station, result: any)
 		return
 	end
 	station.ending = true
+	local botMatch = station.botSeat ~= nil -- read before the seat is freed: the payout below needs it
 	station.botSeat = nil
 	local match = station.match
 	finishBoard(station, result)
@@ -375,7 +376,7 @@ local function endMatch(station: Station, result: any)
 	end
 	station.roster = nil
 	station.rosterIndex = nil
-	local outcomes, scores = payout(station, result, players)
+	local outcomes, scores = payout(station, result, players, botMatch)
 	local key = analyticsKey(station.gameType, #roster)
 	local seconds = math.floor(os.clock() - (station.startedAt or os.clock()))
 	local humans = 0 -- players still here at the end: a "together" quest needs another one
