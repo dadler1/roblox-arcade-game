@@ -76,7 +76,8 @@ def collect(label, sid, picture, rects=None, viewport=None):
     os.makedirs(shots, exist_ok=True)
     ext = os.path.splitext(picture)[1].lower() or ".jpg"
     dest = os.path.join(shots, sid + ext)
-    shutil.copyfile(picture, dest)
+    if not (os.path.exists(dest) and os.path.samefile(picture, dest)):  # filing a picture that is already in place only adds its rects
+        shutil.copyfile(picture, dest)
     size = image_size(dest)
     out = [dest.replace("\\", "/") + (" %dx%d" % size if size else "")]
     if rects:

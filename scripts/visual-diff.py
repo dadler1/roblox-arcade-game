@@ -13,7 +13,7 @@ changed shot (the new picture dimmed, changed pixels red, the box around them ye
 A pixel counts as changed when any colour channel moves by more than --pixel-threshold (24 of 255: it stays quiet on
 JPEG noise). A shot counts as changed when the changed pixels are at least --min-share of the picture (0.05 percent by
 default: a moved 44 px button on a 1566x753 view is about 0.16 percent). A shot in the shot list can carry `mask`
-(a list of [x, y, w, h] boxes in the picture's pixels) for a part that moves by design (a clock, a crowd); masked
+(a list of [x, y, w, h] boxes in the picture's pixels) or `maskRel` (the same as fractions of the picture's width and height) for a part that moves by design (a clock, a crowd); masked
 pixels are never compared. A shot can also carry `minShare` to lift the share limit for its own picture.
 
 Images: PNG decodes in pure Python; JPEG decodes through Pillow when it is installed, otherwise through Windows
@@ -283,7 +283,9 @@ def run_diff(base_dir, new_dir, out_dir, shots_file=None, threshold=24, min_shar
         if (a.w, a.h) != (b.w, b.h):
             rows.append({"id": sid, "label": label, "status": "size-changed", "baselineSize": [a.w, a.h], "newSize": [b.w, b.h]})
             continue
-        masks = spec.get(sid, {}).get("mask", [])
+        masks = list(spec.get(sid, {}).get("mask", []))
+        for m in spec.get(sid, {}).get("maskRel", []):  # fractions of the picture: the pane size can change between runs
+            masks.append([int(m[0] * a.w), int(m[1] * a.h), int(m[2] * a.w + 1), int(m[3] * a.h + 1)])
         limit = spec.get(sid, {}).get("minShare", min_share)
         n, box, maxd, pts = compare(a, b, threshold, masks)
         share = n / float(a.w * a.h)
