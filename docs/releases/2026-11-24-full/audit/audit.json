@@ -1,0 +1,3471 @@
+{
+ "page": "studio capture docs/releases/2026-11-24-full/shots",
+ "adapter": "studio-rects",
+ "chrome": null,
+ "gapScale": [
+  4,
+  8,
+  12,
+  16,
+  24
+ ],
+ "fonts": "",
+ "exemptions": [],
+ "warnings": [],
+ "pageErrors": [],
+ "summary": {
+  "frames": 23,
+  "fail": 4,
+  "unmeasured": 8,
+  "unknown": 11,
+  "pass": 0
+ },
+ "rules": {
+  "M1": "overlap: boxes of text, icons and controls that intersect and are not nested or a declared layer",
+  "M2": "off-centre: a rect marked `center` more than 1 px from the centre of its container (default: the viewport)",
+  "M3": "outside the viewport: a rect beyond the screen edge",
+  "M4": "text under 16 px (real on-screen px)",
+  "M5": "tap target under 44 px on either axis",
+  "M6": "contrast: not measured from a capture (UNKNOWN for text; the judges look)",
+  "M7": "gaps between sibling controls that share a row or a column off the 4/8/12/16/24 scale",
+  "M8": "screen share: not measured from a capture (N/A)",
+  "M9": "sibling parity: controls of one group that share a row or column differ by more than 10 percent"
+ },
+ "frames": [
+  {
+   "name": "arcade-land",
+   "file": "arcade-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/arcade-land.jpg",
+   "sha256": "046fb8de4a208bd9",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 15,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 6,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 5,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 5
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 570.2,
+      "y": 55.2,
+      "w": 37.6,
+      "h": 37.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "Game over",
+      "px": 26,
+      "rect": "[341.5,107.8 97.8x21.7]"
+     },
+     {
+      "text": "You ate 1 frui",
+      "px": 16,
+      "rect": "[349,135.4 82.8x13.4]"
+     },
+     {
+      "text": "New best! 1",
+      "px": 16,
+      "rect": "[358.6,225.7 63.5x13.4]"
+     },
+     {
+      "text": "SCORE",
+      "px": 24,
+      "rect": "[73.6,132.1 58.5x20.1]"
+     },
+     {
+      "text": "BEST",
+      "px": 24,
+      "rect": "[79.4,197.3 46.8x20.1]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "arcade-port",
+   "file": "arcade-port.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/arcade-port.jpg",
+   "sha256": "744c6e79bbf0c808",
+   "size": [
+    288,
+    627
+   ],
+   "k": 0.7182,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 66,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 12,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 4,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 10
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 242,
+      "y": 186.7,
+      "w": 31.6,
+      "h": 31.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Again",
+      "x": 15.8,
+      "y": 379.2,
+      "w": 122.1,
+      "h": 34.5,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "Leave",
+      "x": 149.4,
+      "y": 379.2,
+      "w": 122.1,
+      "h": 34.5,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "(no label)",
+      "x": 249.2,
+      "y": 51,
+      "w": 32.3,
+      "h": 32.3,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "Snake",
+      "px": 26,
+      "rect": "[27.3,193.9 46x18.7]"
+     },
+     {
+      "text": "Game over",
+      "px": 26,
+      "rect": "[102,223.4 84x18.7]"
+     },
+     {
+      "text": "You ate 0 frui",
+      "px": 16,
+      "rect": "[107,247.1 74x11.5]"
+     },
+     {
+      "text": "SCORE",
+      "px": 24,
+      "rect": "[40.2,58.9 50.3x17.2]"
+     },
+     {
+      "text": "BEST",
+      "px": 24,
+      "rect": "[191.8,522.1 40.2x17.2]"
+     },
+     {
+      "text": "SWIPE",
+      "px": 24,
+      "rect": "[30.5,481.2 50.3x17.2]"
+     },
+     {
+      "text": "EAT",
+      "px": 24,
+      "rect": "[131.1,481.2 30.2x17.2]"
+     },
+     {
+      "text": "AVOID",
+      "px": 24,
+      "rect": "[211.5,481.2 50.3x17.2]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    288,
+    627
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "board-land",
+   "file": "board-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/board-land.jpg",
+   "sha256": "2b40c68d2e682479",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "FAIL",
+     "findings": [
+      {
+       "msg": "control \"\" [231,76 288x288] overlaps control \"\" [227,252 44x44] by 40x44 px",
+       "rect": [
+        231,
+        76,
+        288,
+        288
+       ]
+      }
+     ],
+     "checked": 78,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 14,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 6,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 6
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "FAIL",
+     "findings": [
+      {
+       "msg": "control \"\" [681,64 45x45] and control \"\" [633,309 105x60] in 6 differ by more than 10 percent",
+       "rect": [
+        681,
+        64,
+        45,
+        45
+       ]
+      }
+     ],
+     "checked": 1,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 18,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 193.1,
+      "y": 63.5,
+      "w": 240.8,
+      "h": 240.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 189.8,
+      "y": 210.7,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 250,
+      "y": 210.7,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 310.2,
+      "y": 210.7,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 370.3,
+      "y": 210.7,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 569.3,
+      "y": 53.5,
+      "w": 37.6,
+      "h": 37.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 529.2,
+      "y": 258.3,
+      "w": 87.8,
+      "h": 50.2,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "26s",
+      "px": 18,
+      "rect": "[18.8,72.3 25.1x15]"
+     },
+     {
+      "text": "YOUR TURN",
+      "px": 24,
+      "rect": "[12.5,111.2 46.8x40.1]"
+     },
+     {
+      "text": "PRACTICE BOT",
+      "px": 24,
+      "rect": "[12.5,290.9 140.4x20.1]"
+     },
+     {
+      "text": "LEAVE",
+      "px": 24,
+      "rect": "[561,101.2 58.5x20.1]"
+     },
+     {
+      "text": "TAP A PIECE",
+      "px": 24,
+      "rect": "[446.4,213.2 152.2x40.1]"
+     },
+     {
+      "text": "DONE",
+      "px": 24,
+      "rect": "[561.8,270.9 46.8x20.1]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "FAIL"
+  },
+  {
+   "name": "clash-land",
+   "file": "clash-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/clash-land.jpg",
+   "sha256": "76d40c6cf8532a8e",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 2,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 2,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 2
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 20,
+    "controls": [
+     {
+      "label": "Leave",
+      "x": 10,
+      "y": 55.2,
+      "w": 93.6,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 20
+     }
+    ],
+    "texts": [
+     {
+      "text": "Round 1",
+      "px": 20,
+      "rect": "[263.3,65.2 53.5x16.7]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "hud-land",
+   "file": "hud-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/hud-land.jpg",
+   "sha256": "a44074a6f67a5430",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 210,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 21,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 11,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 11
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 11,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "FAIL",
+     "findings": [
+      {
+       "msg": "control \"\" [442,247 108x122] and control \"\" [490,70 56x64] in 1 differ by more than 10 percent",
+       "rect": [
+        442,
+        247,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [442,247 108x122] and control \"\" [200,189 72x86] in 1 differ by more than 10 percent",
+       "rect": [
+        442,
+        247,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [442,247 108x122] and control \"\" [200,283 72x86] in 1 differ by more than 10 percent",
+       "rect": [
+        442,
+        247,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [158,70 44x44] and control \"\" [12,122 190x44] in 2 differ by more than 10 percent",
+       "rect": [
+        158,
+        70,
+        44,
+        44
+       ]
+      }
+     ],
+     "checked": 11,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 369.5,
+      "y": 206.5,
+      "w": 90.3,
+      "h": 102,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 570.2,
+      "y": 58.5,
+      "w": 46.8,
+      "h": 53.5,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 516.6,
+      "y": 58.5,
+      "w": 46.8,
+      "h": 53.5,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 463.1,
+      "y": 58.5,
+      "w": 46.8,
+      "h": 53.5,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 409.6,
+      "y": 58.5,
+      "w": 46.8,
+      "h": 53.5,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 167.2,
+      "y": 158,
+      "w": 60.2,
+      "h": 71.9,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 167.2,
+      "y": 236.6,
+      "w": 60.2,
+      "h": 71.9,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 132.1,
+      "y": 58.5,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 10,
+      "y": 102,
+      "w": 158.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 411.3,
+      "y": 122.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "Spin!",
+      "px": 20,
+      "rect": "[397.9,290.9 33.4x16.7]"
+     },
+     {
+      "text": "50/50",
+      "px": 16,
+      "rect": "[398.4,268.4 32.6x13.4]"
+     },
+     {
+      "text": "Style",
+      "px": 16,
+      "rect": "[579.3,97.8 28.4x13.4]"
+     },
+     {
+      "text": "Emotes",
+      "px": 16,
+      "rect": "[519.2,97.8 41.8x13.4]"
+     },
+     {
+      "text": "Battle",
+      "px": 16,
+      "rect": "[469.8,97.8 33.4x13.4]"
+     },
+     {
+      "text": "Help",
+      "px": 16,
+      "rect": "[420.1,97.8 25.9x13.4]"
+     },
+     {
+      "text": "Goals",
+      "px": 20,
+      "rect": "[178.1,213.2 38.5x16.7]"
+     },
+     {
+      "text": "Gift",
+      "px": 20,
+      "rect": "[184.8,291.8 25.1x16.7]"
+     },
+     {
+      "text": "520",
+      "px": 26,
+      "rect": "[67.7,66 33.4x21.7]"
+     },
+     {
+      "text": "Today 0/90",
+      "px": 16,
+      "rect": "[71.9,113.7 65.2x13.4]"
+     },
+     {
+      "text": "Try Snake! Fol",
+      "px": 16,
+      "rect": "[185.6,128.3 159.7x13.4]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "FAIL"
+  },
+  {
+   "name": "hud-port",
+   "file": "hud-port.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/hud-port.jpg",
+   "sha256": "330c907d7e1784cb",
+   "size": [
+    288,
+    627
+   ],
+   "k": 0.7182,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 190,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 20,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 10
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 12,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "FAIL",
+     "findings": [
+      {
+       "msg": "control \"\" [281,466 108x122] and control \"\" [333,70 56x64] in 1 differ by more than 10 percent",
+       "rect": [
+        281,
+        466,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [281,466 108x122] and control \"\" [269,70 56x64] in 1 differ by more than 10 percent",
+       "rect": [
+        281,
+        466,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [281,466 108x122] and control \"\" [333,142 56x64] in 1 differ by more than 10 percent",
+       "rect": [
+        281,
+        466,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [281,466 108x122] and control \"\" [269,142 56x64] in 1 differ by more than 10 percent",
+       "rect": [
+        281,
+        466,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [281,466 108x122] and control \"\" [12,408 72x86] in 1 differ by more than 10 percent",
+       "rect": [
+        281,
+        466,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [281,466 108x122] and control \"\" [12,502 72x86] in 1 differ by more than 10 percent",
+       "rect": [
+        281,
+        466,
+        108,
+        122
+       ]
+      },
+      {
+       "msg": "control \"\" [158,70 44x44] and control \"\" [12,122 190x44] in 2 differ by more than 10 percent",
+       "rect": [
+        158,
+        70,
+        44,
+        44
+       ]
+      }
+     ],
+     "checked": 12,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 201.8,
+      "y": 334.7,
+      "w": 77.6,
+      "h": 87.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 239.2,
+      "y": 50.3,
+      "w": 40.2,
+      "h": 46,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 193.2,
+      "y": 50.3,
+      "w": 40.2,
+      "h": 46,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 239.2,
+      "y": 102,
+      "w": 40.2,
+      "h": 46,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 193.2,
+      "y": 102,
+      "w": 40.2,
+      "h": 46,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 8.6,
+      "y": 293,
+      "w": 51.7,
+      "h": 61.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 8.6,
+      "y": 360.5,
+      "w": 51.7,
+      "h": 61.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 113.5,
+      "y": 50.3,
+      "w": 31.6,
+      "h": 31.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 8.6,
+      "y": 87.6,
+      "w": 136.5,
+      "h": 31.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 224.1,
+      "y": 156.6,
+      "w": 31.6,
+      "h": 31.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "Spin!",
+      "px": 20,
+      "rect": "[226.2,407.2 28.7x14.4]"
+     },
+     {
+      "text": "Style",
+      "px": 16,
+      "rect": "[247.1,84 24.4x11.5]"
+     },
+     {
+      "text": "Emotes",
+      "px": 16,
+      "rect": "[195.4,84 35.9x11.5]"
+     },
+     {
+      "text": "Battle",
+      "px": 16,
+      "rect": "[244.9,135.7 28.7x11.5]"
+     },
+     {
+      "text": "Help",
+      "px": 16,
+      "rect": "[202.2,135.7 22.3x11.5]"
+     },
+     {
+      "text": "Goals",
+      "px": 20,
+      "rect": "[18,340.4 33x14.4]"
+     },
+     {
+      "text": "Gift",
+      "px": 20,
+      "rect": "[23.7,407.9 21.5x14.4]"
+     },
+     {
+      "text": "520",
+      "px": 26,
+      "rect": "[58.2,56.7 28.7x18.7]"
+     },
+     {
+      "text": "Today 0/90",
+      "px": 16,
+      "rect": "[61.8,97.7 56x11.5]"
+     },
+     {
+      "text": "Play, win, aur",
+      "px": 16,
+      "rect": "[37.3,166.6 89.1x11.5]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    288,
+    627
+   ],
+   "status": "FAIL"
+  },
+  {
+   "name": "hud-tab",
+   "file": "hud-tab.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/hud-tab.jpg",
+   "sha256": "f0ef5f89de4253f4",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 0.8335,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 105,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 15,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 8,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 7
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 9,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "FAIL",
+     "findings": [
+      {
+       "msg": "control \"\" [192,70 55x55] and control \"\" [12,133 235x55] in 1 differ by more than 10 percent",
+       "rect": [
+        192,
+        70,
+        55,
+        55
+       ]
+      },
+      {
+       "msg": "control \"\" [975,852 150x164] and control \"\" [1099,70 80x92] in 2 differ by more than 10 percent",
+       "rect": [
+        975,
+        852,
+        150,
+        164
+       ]
+      },
+      {
+       "msg": "control \"\" [975,852 150x164] and control \"\" [1007,70 80x92] in 2 differ by more than 10 percent",
+       "rect": [
+        975,
+        852,
+        150,
+        164
+       ]
+      }
+     ],
+     "checked": 9,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 160,
+      "y": 58.3,
+      "w": 45.8,
+      "h": 45.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 812.7,
+      "y": 710.1,
+      "w": 125,
+      "h": 136.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 1069.4,
+      "y": 58.3,
+      "w": 66.7,
+      "h": 76.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 992.7,
+      "y": 58.3,
+      "w": 66.7,
+      "h": 76.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 916,
+      "y": 58.3,
+      "w": 66.7,
+      "h": 76.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 839.3,
+      "y": 58.3,
+      "w": 66.7,
+      "h": 76.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 10,
+      "y": 110.9,
+      "w": 195.9,
+      "h": 45.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 732.6,
+      "y": 148.4,
+      "w": 36.7,
+      "h": 36.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "Spin!",
+      "px": 26,
+      "rect": "[853.5,824.3 43.3x21.7]"
+     },
+     {
+      "text": "Style",
+      "px": 20,
+      "rect": "[1084.8,116.7 35.8x16.7]"
+     },
+     {
+      "text": "Emotes",
+      "px": 20,
+      "rect": "[1000.6,116.7 50.8x16.7]"
+     },
+     {
+      "text": "Battle",
+      "px": 20,
+      "rect": "[928.5,116.7 41.7x16.7]"
+     },
+     {
+      "text": "Help",
+      "px": 20,
+      "rect": "[856.8,116.7 31.7x16.7]"
+     },
+     {
+      "text": "Today 0/90",
+      "px": 18,
+      "rect": "[89.2,125.9 72.5x15]"
+     },
+     {
+      "text": "Play, win, aur",
+      "px": 16,
+      "rect": "[382.6,160 103.4x13.3]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "FAIL"
+  },
+  {
+   "name": "results-land",
+   "file": "results-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/results-land.jpg",
+   "sha256": "c68cbfe9a2c0c215",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 21,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 6,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 2,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 6
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 573.5,
+      "y": 65.2,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Done",
+      "x": 319.4,
+      "y": 261.7,
+      "w": 142.1,
+      "h": 40.1,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Checkers",
+      "px": 26,
+      "rect": "[185.6,73.6 82.8x21.7]"
+     },
+     {
+      "text": "You forfeited",
+      "px": 26,
+      "rect": "[330.2,107.8 120.4x21.7]"
+     },
+     {
+      "text": "Forfeits pay n",
+      "px": 16,
+      "rect": "[327.7,135.4 125.4x13.4]"
+     },
+     {
+      "text": "+0",
+      "px": 48,
+      "rect": "[219,170.5 38.5x40.1]"
+     },
+     {
+      "text": "50/50",
+      "px": 16,
+      "rect": "[408,183.9 32.6x13.4]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "results-tab",
+   "file": "results-tab.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/results-tab.jpg",
+   "sha256": "83aaa13dc0b2d1c7",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 0.8335,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 21,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 6,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 2,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 6
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 759.3,
+      "y": 330.9,
+      "w": 36.7,
+      "h": 36.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Done",
+      "x": 501.8,
+      "y": 537.6,
+      "w": 141.7,
+      "h": 40,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Checkers",
+      "px": 26,
+      "rect": "[364.2,339.2 82.5x21.7]"
+     },
+     {
+      "text": "You forfeited",
+      "px": 26,
+      "rect": "[512.6,373.4 120x21.7]"
+     },
+     {
+      "text": "Forfeits pay n",
+      "px": 16,
+      "rect": "[510.1,400.9 125x13.3]"
+     },
+     {
+      "text": "+0",
+      "px": 48,
+      "rect": "[397.6,435.9 38.3x40]"
+     },
+     {
+      "text": "50/50",
+      "px": 16,
+      "rect": "[586,449.3 32.5x13.3]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "shop-land",
+   "file": "shop-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/shop-land.jpg",
+   "sha256": "09d52c830f90f971",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 45,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 9,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 3,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 9
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 484,
+      "y": 71.9,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Buy R$ 50",
+      "x": 377.7,
+      "y": 122.1,
+      "w": 136.4,
+      "h": 46.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "Buy R$ 150",
+      "x": 377.7,
+      "y": 192.3,
+      "w": 136.4,
+      "h": 46.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Shop",
+      "px": 26,
+      "rect": "[121.2,80.3 44.3x21.7]"
+     },
+     {
+      "text": "Ticket Pack (S",
+      "px": 24,
+      "rect": "[169.7,123.7 158.8x20.1]"
+     },
+     {
+      "text": "+100 tickets",
+      "px": 16,
+      "rect": "[169.7,150.5 69.4x13.4]"
+     },
+     {
+      "text": "Best value",
+      "px": 16,
+      "rect": "[252.5,150.5 60.2x13.4]"
+     },
+     {
+      "text": "Ticket Pack (M",
+      "px": 24,
+      "rect": "[169.7,194 178.1x20.1]"
+     },
+     {
+      "text": "+300 tickets",
+      "px": 16,
+      "rect": "[169.7,220.7 71.9x13.4]"
+     },
+     {
+      "text": "Spend tickets ",
+      "px": 16,
+      "rect": "[111.6,270 403.8x13.4]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "shop-port",
+   "file": "shop-port.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/shop-port.jpg",
+   "sha256": "3d854954d8e58eae",
+   "size": [
+    288,
+    627
+   ],
+   "k": 0.7182,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 45,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 9,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 3,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 9
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 242,
+      "y": 165.2,
+      "w": 31.6,
+      "h": 31.6,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Buy R$ 50",
+      "x": 183.6,
+      "y": 218.3,
+      "w": 84.2,
+      "h": 40.2,
+      "icon": false,
+      "text": true,
+      "fontPx": 50
+     },
+     {
+      "label": "Buy R$ 150",
+      "x": 183.6,
+      "y": 288.7,
+      "w": 84.2,
+      "h": 40.2,
+      "icon": false,
+      "text": true,
+      "fontPx": 50
+     }
+    ],
+    "texts": [
+     {
+      "text": "Shop",
+      "px": 26,
+      "rect": "[27.3,172.4 38.1x18.7]"
+     },
+     {
+      "text": "Ticket Pack (S",
+      "px": 16,
+      "rect": "[68.9,212.6 92.6x11.5]"
+     },
+     {
+      "text": "+100 tickets",
+      "px": 16,
+      "rect": "[68.9,232.7 59.6x11.5]"
+     },
+     {
+      "text": "Best value",
+      "px": 16,
+      "rect": "[74.7,252.8 51.7x11.5]"
+     },
+     {
+      "text": "Ticket Pack (M",
+      "px": 16,
+      "rect": "[68.9,293 56x11.5]"
+     },
+     {
+      "text": "+300 tickets",
+      "px": 16,
+      "rect": "[68.9,313.1 61.8x11.5]"
+     },
+     {
+      "text": "Spend tickets ",
+      "px": 32,
+      "rect": "[29.8,407.9 228.4x23]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    288,
+    627
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "shop-tab",
+   "file": "shop-tab.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/shop-tab.jpg",
+   "sha256": "f2ddbd0b5952ce6d",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 0.8335,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 45,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 10,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 9,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 3,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 9
+    },
+    "M7": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 16,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 743.1,
+      "y": 297.6,
+      "w": 36.7,
+      "h": 36.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Buy R$ 50",
+      "x": 637,
+      "y": 347.6,
+      "w": 136,
+      "h": 46.7,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "Buy R$ 150",
+      "x": 637,
+      "y": 417.6,
+      "w": 136,
+      "h": 46.7,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Shop",
+      "px": 26,
+      "rect": "[381.3,305.9 44.2x21.7]"
+     },
+     {
+      "text": "Ticket Pack (S",
+      "px": 24,
+      "rect": "[429.7,349.2 158.4x20]"
+     },
+     {
+      "text": "+100 tickets",
+      "px": 16,
+      "rect": "[429.7,375.9 69.2x13.3]"
+     },
+     {
+      "text": "Best value",
+      "px": 16,
+      "rect": "[512.2,375.9 60x13.3]"
+     },
+     {
+      "text": "Ticket Pack (M",
+      "px": 24,
+      "rect": "[429.7,419.3 177.5x20]"
+     },
+     {
+      "text": "+300 tickets",
+      "px": 16,
+      "rect": "[429.7,445.9 71.7x13.3]"
+     },
+     {
+      "text": "Spend tickets ",
+      "px": 16,
+      "rect": "[371.7,586 402.6x13.3]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "venue-arcade",
+   "file": "venue-arcade.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-arcade.jpg",
+   "sha256": "75202cb19e2b4001",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-boardcafe",
+   "file": "venue-boardcafe.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-boardcafe.jpg",
+   "sha256": "3b2d5ee6bdfb32dd",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-foodcourt",
+   "file": "venue-foodcourt.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-foodcourt.jpg",
+   "sha256": "c3bce0d336f55d62",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-lobby",
+   "file": "venue-lobby.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-lobby.jpg",
+   "sha256": "afb56f0b4224d7be",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-partyroom",
+   "file": "venue-partyroom.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-partyroom.jpg",
+   "sha256": "e072f5bc76b39383",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-prizehall",
+   "file": "venue-prizehall.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-prizehall.jpg",
+   "sha256": "0f1b476b845d3056",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-raceway",
+   "file": "venue-raceway.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-raceway.jpg",
+   "sha256": "3e0b14c91d66d637",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "venue-videoalley",
+   "file": "venue-videoalley.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/venue-videoalley.jpg",
+   "sha256": "4d87c8a12f243759",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 1,
+   "measured": false,
+   "rules": {
+    "M1": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M7": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "UNMEASURED",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [
+    "no rects file: the [M] lines are not decided for this shot"
+   ],
+   "facts": {
+    "minTextPx": null,
+    "controls": [],
+    "texts": [],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNMEASURED"
+  },
+  {
+   "name": "wheel-menu-land",
+   "file": "wheel-menu-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/wheel-menu-land.jpg",
+   "sha256": "fa9366044668e93f",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 378,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 28,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 14,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 20,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 14
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 18,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 573.5,
+      "y": 71.9,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 117,
+      "y": 157.6,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 160.5,
+      "y": 157.6,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 117,
+      "y": 201.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 160.5,
+      "y": 201.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Spin",
+      "x": 23.8,
+      "y": 244.5,
+      "w": 102.8,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 24
+     },
+     {
+      "label": "Odds",
+      "x": 133.3,
+      "y": 244.5,
+      "w": 70.2,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 20
+     },
+     {
+      "label": "(no label)",
+      "x": 316.8,
+      "y": 157.6,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 360.3,
+      "y": 157.6,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 316.8,
+      "y": 201.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 360.3,
+      "y": 201.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Spin",
+      "x": 223.6,
+      "y": 244.5,
+      "w": 102.8,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 24
+     },
+     {
+      "label": "Odds",
+      "x": 333.1,
+      "y": 244.5,
+      "w": 70.2,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 20
+     },
+     {
+      "label": "(no label)",
+      "x": 516.6,
+      "y": 157.6,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 560.1,
+      "y": 157.6,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 516.6,
+      "y": 201.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "(no label)",
+      "x": 560.1,
+      "y": 201.1,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Spin",
+      "x": 423.4,
+      "y": 244.5,
+      "w": 102.8,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 24
+     },
+     {
+      "label": "Odds",
+      "x": 532.9,
+      "y": 244.5,
+      "w": 70.2,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 20
+     },
+     {
+      "label": "(no label)",
+      "x": 429.7,
+      "y": 71.9,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     }
+    ],
+    "texts": [
+     {
+      "text": "Prize Wheels",
+      "px": 26,
+      "rect": "[31.8,80.3 117.9x21.7]"
+     },
+     {
+      "text": "Basic",
+      "px": 20,
+      "rect": "[23.8,133.3 35.1x16.7]"
+     },
+     {
+      "text": "50",
+      "px": 18,
+      "rect": "[158.4,134.2 15x15]"
+     },
+     {
+      "text": "Epic",
+      "px": 20,
+      "rect": "[223.6,133.3 28.4x16.7]"
+     },
+     {
+      "text": "100",
+      "px": 18,
+      "rect": "[358.2,134.2 21.7x15]"
+     },
+     {
+      "text": "Super Epic",
+      "px": 20,
+      "rect": "[423.4,133.3 72.7x16.7]"
+     },
+     {
+      "text": "250",
+      "px": 18,
+      "rect": "[558,134.2 23.4x15]"
+     },
+     {
+      "text": "520",
+      "px": 22,
+      "rect": "[506.6,81.1 28.4x18.4]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "wheel-reveal-land",
+   "file": "wheel-reveal-land.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/wheel-reveal-land.jpg",
+   "sha256": "a96fe3840178794d",
+   "size": [
+    627,
+    288
+   ],
+   "k": 0.836,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 28,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 8,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 3,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 7
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 20,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 573.5,
+      "y": 71.9,
+      "w": 36.8,
+      "h": 36.8,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Done",
+      "x": 267.5,
+      "y": 240.4,
+      "w": 134.6,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "Wheels",
+      "x": 408.8,
+      "y": 240.4,
+      "w": 134.6,
+      "h": 36.8,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Epic Wheel",
+      "px": 26,
+      "rect": "[31.8,80.3 100.3x21.7]"
+     },
+     {
+      "text": "EPIC",
+      "px": 20,
+      "rect": "[389.6,146.7 31.8x16.7]"
+     },
+     {
+      "text": "Claw Crab",
+      "px": 26,
+      "rect": "[364.5,170.1 92x21.7]"
+     },
+     {
+      "text": "Pets 0/58",
+      "px": 20,
+      "rect": "[387.9,199.4 68.6x16.7]"
+     },
+     {
+      "text": "520",
+      "px": 22,
+      "rect": "[506.6,81.1 28.4x18.4]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    627,
+    288
+   ],
+   "status": "UNKNOWN"
+  },
+  {
+   "name": "wheel-reveal-tab",
+   "file": "wheel-reveal-tab.png",
+   "png": "C:/Users/danie/dev/roblox-game/docs/releases/2026-11-24-full/shots/wheel-reveal-tab.jpg",
+   "sha256": "752215e4b241ee77",
+   "size": [
+    1146,
+    860
+   ],
+   "k": 0.8335,
+   "measured": true,
+   "rules": {
+    "M1": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 28,
+     "unknown": 0
+    },
+    "M2": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M3": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 8,
+     "unknown": 0
+    },
+    "M4": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 7,
+     "unknown": 0
+    },
+    "M5": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 3,
+     "unknown": 0
+    },
+    "M6": {
+     "status": "UNKNOWN",
+     "findings": [],
+     "checked": 0,
+     "unknown": 7
+    },
+    "M7": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    },
+    "M8": {
+     "status": "N/A",
+     "findings": [],
+     "checked": 0,
+     "unknown": 0
+    },
+    "M9": {
+     "status": "PASS",
+     "findings": [],
+     "checked": 1,
+     "unknown": 0
+    }
+   },
+   "hints": [],
+   "exemptions": [],
+   "warnings": [],
+   "facts": {
+    "minTextPx": 20,
+    "controls": [
+     {
+      "label": "(no label)",
+      "x": 926.4,
+      "y": 197.5,
+      "w": 36.7,
+      "h": 36.7,
+      "icon": false,
+      "text": false,
+      "fontPx": null
+     },
+     {
+      "label": "Done",
+      "x": 579.7,
+      "y": 531.8,
+      "w": 180,
+      "h": 43.3,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     },
+     {
+      "label": "Wheels",
+      "x": 766.4,
+      "y": 531.8,
+      "w": 180,
+      "h": 43.3,
+      "icon": false,
+      "text": true,
+      "fontPx": 32
+     }
+    ],
+    "texts": [
+     {
+      "text": "Epic Wheel",
+      "px": 26,
+      "rect": "[198,205.9 100x21.7]"
+     },
+     {
+      "text": "EPIC",
+      "px": 20,
+      "rect": "[749.7,410.9 31.7x16.7]"
+     },
+     {
+      "text": "Claw Crab",
+      "px": 34,
+      "rect": "[724.7,434.3 118.4x28.3]"
+     },
+     {
+      "text": "Pets 0/58",
+      "px": 20,
+      "rect": "[748.1,470.1 68.3x16.7]"
+     },
+     {
+      "text": "520",
+      "px": 22,
+      "rect": "[859.8,206.7 28.3x18.3]"
+     }
+    ],
+    "share": {
+     "screenShare": null,
+     "fieldShare": null
+    }
+   },
+   "pngSize": [
+    1146,
+    860
+   ],
+   "status": "UNKNOWN"
+  }
+ ]
+}

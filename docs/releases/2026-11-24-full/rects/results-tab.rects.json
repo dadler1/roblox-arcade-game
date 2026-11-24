@@ -1,0 +1,85 @@
+{
+ "shot": "results-tab",
+ "viewport": [
+  1375.0,
+  1032.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.8335,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Checkers",
+   "x": 437.0,
+   "y": 407.0,
+   "w": 99.0,
+   "h": 26.0,
+   "px": 26.0,
+   "text": "Checkers"
+  },
+  {
+   "k": "control",
+   "name": "",
+   "x": 911.0,
+   "y": 397.0,
+   "w": 44.0,
+   "h": 44.0,
+   "group": "1"
+  },
+  {
+   "k": "text",
+   "name": "You forfeited",
+   "x": 615.0,
+   "y": 448.0,
+   "w": 144.0,
+   "h": 26.0,
+   "px": 26.0,
+   "text": "You forfeited"
+  },
+  {
+   "k": "text",
+   "name": "Forfeits pay n",
+   "x": 612.0,
+   "y": 481.0,
+   "w": 150.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "Forfeits pay n"
+  },
+  {
+   "k": "text",
+   "name": "+0",
+   "x": 477.0,
+   "y": 523.0,
+   "w": 46.0,
+   "h": 48.0,
+   "px": 48.0,
+   "text": "+0"
+  },
+  {
+   "k": "text",
+   "name": "50/50",
+   "x": 703.0,
+   "y": 539.0,
+   "w": 39.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "50/50"
+  },
+  {
+   "k": "control",
+   "name": "Done",
+   "x": 602.0,
+   "y": 645.0,
+   "w": 170.0,
+   "h": 48.0,
+   "px": 32.0,
+   "text": "Done",
+   "word": true,
+   "group": "2"
+  }
+ ]
+}

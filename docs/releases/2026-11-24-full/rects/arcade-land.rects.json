@@ -1,0 +1,73 @@
+{
+ "shot": "arcade-land",
+ "viewport": [
+  750.0,
+  381.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.836,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Game over",
+   "x": 408.5,
+   "y": 129.0,
+   "w": 117.0,
+   "h": 26.0,
+   "px": 26.0,
+   "text": "Game over"
+  },
+  {
+   "k": "text",
+   "name": "You ate 1 frui",
+   "x": 417.5,
+   "y": 162.0,
+   "w": 99.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "You ate 1 frui"
+  },
+  {
+   "k": "text",
+   "name": "New best! 1",
+   "x": 429.0,
+   "y": 270.0,
+   "w": 76.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "New best! 1"
+  },
+  {
+   "k": "control",
+   "name": "",
+   "x": 682.0,
+   "y": 66.0,
+   "w": 45.0,
+   "h": 45.0,
+   "group": "3"
+  },
+  {
+   "k": "text",
+   "name": "SCORE",
+   "x": 88.0,
+   "y": 158.0,
+   "w": 70.0,
+   "h": 24.0,
+   "px": 24.0,
+   "text": "SCORE"
+  },
+  {
+   "k": "text",
+   "name": "BEST",
+   "x": 95.0,
+   "y": 236.0,
+   "w": 56.0,
+   "h": 24.0,
+   "px": 24.0,
+   "text": "BEST"
+  }
+ ]
+}

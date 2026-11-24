@@ -2,6 +2,7 @@
 """Visual release gate: the folder and page tools (R-0055, ticket VG3).
 
     python scripts/visual-gate.py collect <label> <shot id> <picture file> [--rects <rects json>] [--viewport W H]
+    python scripts/visual-gate.py compact <label> <shot id>   (compact rect lines on stdin)
     python scripts/visual-gate.py review  <label> [--title TEXT] [--no-inline]
     python scripts/visual-gate.py selftest
 
@@ -92,6 +93,39 @@ def collect(label, sid, picture, rects=None, viewport=None):
             json.dump(doc, f, indent=1)
         out.append("rects scale " + str(doc.get("scale")))
     return "; ".join(out)
+
+
+def from_compact(label, sid, text):
+    """Writes rects/<id>.rects.json from the compact lines of the GateCompact module (scripts/studio/gate-measure.luau)."""
+    rects, groups, vp = [], [], [750, 381]
+    kinds = {"t": "text", "c": "control", "i": "icon", "p": "panel", "l": "layer"}
+    for line in text.strip().splitlines():
+        f = line.strip().split("|")
+        if f[0] == "V":
+            vp = [float(f[1]), float(f[2])]
+        elif f[0] == "G":
+            groups = f[1:]
+        elif f[0] in kinds and len(f) >= 9:
+            r = {"k": kinds[f[0]], "name": f[6], "x": float(f[1]), "y": float(f[2]), "w": float(f[3]), "h": float(f[4])}
+            if f[5]:
+                r["px"] = float(f[5])
+            if f[6]:
+                r["text"] = f[6]
+                if r["k"] == "control":
+                    r["word"] = True
+            if f[7]:
+                r["group"] = groups[int(f[7]) - 1] if groups and int(f[7]) <= len(groups) else f[7]
+            if f[8]:
+                r["chip"] = True
+            rects.append(r)
+    doc = {"shot": sid, "viewport": vp, "offset": [0, 0], "scale": 1, "rects": rects}
+    tmp = os.path.join(tempfile.gettempdir(), "gate-rects-%s.json" % sid)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh)
+    pic = find_shot(os.path.join(RELEASES, label, "shots"), sid)
+    if not pic:
+        raise SystemExit("visual-gate: no picture for " + sid + " in " + label)
+    return collect(label, sid, pic, rects=tmp)
 
 
 # ---------------------------------------------------------------------------------------------------- review page
@@ -303,6 +337,9 @@ def main():
     c.add_argument("picture")
     c.add_argument("--rects")
     c.add_argument("--viewport", nargs=2, type=float)
+    k = sub.add_parser("compact")
+    k.add_argument("label")
+    k.add_argument("shot")
     r = sub.add_parser("review")
     r.add_argument("label")
     r.add_argument("--title")
@@ -311,6 +348,9 @@ def main():
     a = ap.parse_args()
     if a.cmd == "selftest":
         return selftest()
+    if a.cmd == "compact":
+        print(from_compact(a.label, a.shot, sys.stdin.read()))
+        return 0
     if a.cmd == "collect":
         print(collect(a.label, a.shot, a.picture, a.rects, a.viewport))
         return 0

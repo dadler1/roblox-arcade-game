@@ -42,3 +42,10 @@ Studio shows one device at a time, so group the shots by device (`land`, `port`,
 7. File the picture: `python scripts/visual-gate.py collect <label> <id> <jpg> --rects <rects json>`.
 
 Never save or publish the place. Never change the venue. A `Needs Human` shot is a shot that cannot be driven by script: mark it missing in the report and do not invent it.
+
+## What each part can and cannot see
+
+- **The diff sees a moved button. The judge does not.** A 12 px move of one button changed 948 pixels, and only `visual-diff.py` flagged it. The measured lines did not flag it and 3 judges passed the shop on every line. Do not trust a clean judge verdict as proof that no layout changed. Read the diff first.
+- **The measured lines (M) see only what the rects hold.** M6 (contrast) is UNKNOWN and M8 is N/A on a capture. Rects of the 3D venue views do not exist, so those shots have no M result.
+- **Two captures of the same build are not equal yet.** The run `2026-11-24-full` against `2026-11-24-fullB` gave 23 changed shots of 23. The causes: the avatar and the camera stand in a slightly different place, toasts come and go, the crowd walks, and the wheel disc turns. `maskRel` hides a box but cannot hide a whole 3D background. Until the build report's fixes are done, read a changed screen shot by eye with the diff image. Do not treat "0 changed" as reachable.
+- **Captured size.** Screen shots are the Studio pane (627x288 for the phone, 1146x860 for the tablet), not the device size. The rects file carries the scale. The venue views were taken at tablet size.

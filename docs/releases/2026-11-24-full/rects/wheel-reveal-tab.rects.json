@@ -1,0 +1,97 @@
+{
+ "shot": "wheel-reveal-tab",
+ "viewport": [
+  1375.0,
+  1032.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.8335,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Epic Wheel",
+   "x": 237.5,
+   "y": 247.0,
+   "w": 120.0,
+   "h": 26.0,
+   "px": 26.0,
+   "text": "Epic Wheel"
+  },
+  {
+   "k": "control",
+   "name": "",
+   "x": 1111.5,
+   "y": 237.0,
+   "w": 44.0,
+   "h": 44.0,
+   "group": "1"
+  },
+  {
+   "k": "text",
+   "name": "EPIC",
+   "x": 899.5,
+   "y": 493.0,
+   "w": 38.0,
+   "h": 20.0,
+   "px": 20.0,
+   "text": "EPIC"
+  },
+  {
+   "k": "text",
+   "name": "Claw Crab",
+   "x": 869.5,
+   "y": 521.0,
+   "w": 142.0,
+   "h": 34.0,
+   "px": 34.0,
+   "text": "Claw Crab"
+  },
+  {
+   "k": "text",
+   "name": "Pets 0/58",
+   "x": 897.5,
+   "y": 564.0,
+   "w": 82.0,
+   "h": 20.0,
+   "px": 20.0,
+   "text": "Pets 0/58"
+  },
+  {
+   "k": "control",
+   "name": "Done",
+   "x": 695.5,
+   "y": 638.0,
+   "w": 216.0,
+   "h": 52.0,
+   "px": 32.0,
+   "text": "Done",
+   "word": true,
+   "group": "2"
+  },
+  {
+   "k": "control",
+   "name": "Wheels",
+   "x": 919.5,
+   "y": 638.0,
+   "w": 216.0,
+   "h": 52.0,
+   "px": 32.0,
+   "text": "Wheels",
+   "word": true,
+   "group": "2"
+  },
+  {
+   "k": "text",
+   "name": "520",
+   "x": 1031.5,
+   "y": 248.0,
+   "w": 34.0,
+   "h": 22.0,
+   "px": 22.0,
+   "text": "520"
+  }
+ ]
+}

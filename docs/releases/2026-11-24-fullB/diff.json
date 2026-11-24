@@ -1,0 +1,452 @@
+{
+ "baseline": "docs/releases/2026-11-24-full/shots",
+ "new": "docs/releases/2026-11-24-fullB/shots",
+ "pixelThreshold": 24,
+ "minShare": 0.0005,
+ "summary": {
+  "same": 0,
+  "changed": 23,
+  "new": 0,
+  "removed": 0,
+  "size-changed": 0
+ },
+ "shots": [
+  {
+   "id": "hud-land",
+   "label": "HUD at rest",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 68976,
+   "share": 0.381978,
+   "maxDelta": 249,
+   "bbox": [
+    0,
+    6,
+    627,
+    282
+   ],
+   "diffImage": "diff/hud-land.png"
+  },
+  {
+   "id": "hud-port",
+   "label": "HUD at rest",
+   "status": "changed",
+   "size": [
+    288,
+    627
+   ],
+   "changedPixels": 73441,
+   "share": 0.406704,
+   "maxDelta": 250,
+   "bbox": [
+    0,
+    46,
+    288,
+    581
+   ],
+   "diffImage": "diff/hud-port.png"
+  },
+  {
+   "id": "hud-tab",
+   "label": "HUD at rest",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 418686,
+   "share": 0.42482,
+   "maxDelta": 251,
+   "bbox": [
+    0,
+    82,
+    1146,
+    778
+   ],
+   "diffImage": "diff/hud-tab.png"
+  },
+  {
+   "id": "results-land",
+   "label": "Results panel after a match",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 9563,
+   "share": 0.052958,
+   "maxDelta": 239,
+   "bbox": [
+    0,
+    0,
+    627,
+    288
+   ],
+   "diffImage": "diff/results-land.png"
+  },
+  {
+   "id": "results-tab",
+   "label": "Results panel after a match",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 48888,
+   "share": 0.049604,
+   "maxDelta": 197,
+   "bbox": [
+    0,
+    0,
+    1146,
+    860
+   ],
+   "diffImage": "diff/results-tab.png"
+  },
+  {
+   "id": "wheel-menu-land",
+   "label": "Prize wheels menu",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 30978,
+   "share": 0.171551,
+   "maxDelta": 248,
+   "bbox": [
+    0,
+    6,
+    627,
+    282
+   ],
+   "diffImage": "diff/wheel-menu-land.png"
+  },
+  {
+   "id": "wheel-reveal-land",
+   "label": "Wheel reveal (Epic, new item)",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 35155,
+   "share": 0.194683,
+   "maxDelta": 248,
+   "bbox": [
+    0,
+    6,
+    627,
+    282
+   ],
+   "diffImage": "diff/wheel-reveal-land.png"
+  },
+  {
+   "id": "wheel-reveal-tab",
+   "label": "Wheel reveal (Epic, new item)",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 324690,
+   "share": 0.329447,
+   "maxDelta": 255,
+   "bbox": [
+    0,
+    83,
+    1146,
+    777
+   ],
+   "diffImage": "diff/wheel-reveal-tab.png"
+  },
+  {
+   "id": "shop-land",
+   "label": "Shop",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 45226,
+   "share": 0.250454,
+   "maxDelta": 248,
+   "bbox": [
+    0,
+    6,
+    627,
+    282
+   ],
+   "diffImage": "diff/shop-land.png"
+  },
+  {
+   "id": "shop-port",
+   "label": "Shop",
+   "status": "changed",
+   "size": [
+    288,
+    627
+   ],
+   "changedPixels": 48987,
+   "share": 0.271282,
+   "maxDelta": 251,
+   "bbox": [
+    0,
+    46,
+    288,
+    581
+   ],
+   "diffImage": "diff/shop-port.png"
+  },
+  {
+   "id": "shop-tab",
+   "label": "Shop",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 397507,
+   "share": 0.403331,
+   "maxDelta": 252,
+   "bbox": [
+    0,
+    83,
+    1146,
+    777
+   ],
+   "diffImage": "diff/shop-tab.png"
+  },
+  {
+   "id": "board-land",
+   "label": "Board game in play (Checkers against the bot)",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 3556,
+   "share": 0.019693,
+   "maxDelta": 191,
+   "bbox": [
+    0,
+    0,
+    627,
+    288
+   ],
+   "diffImage": "diff/board-land.png"
+  },
+  {
+   "id": "arcade-land",
+   "label": "Arcade game in play (Snake)",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 3947,
+   "share": 0.021858,
+   "maxDelta": 251,
+   "bbox": [
+    0,
+    0,
+    625,
+    287
+   ],
+   "diffImage": "diff/arcade-land.png"
+  },
+  {
+   "id": "arcade-port",
+   "label": "Arcade game in play (Snake)",
+   "status": "changed",
+   "size": [
+    288,
+    627
+   ],
+   "changedPixels": 3142,
+   "share": 0.0174,
+   "maxDelta": 235,
+   "bbox": [
+    0,
+    0,
+    284,
+    627
+   ],
+   "diffImage": "diff/arcade-port.png"
+  },
+  {
+   "id": "clash-land",
+   "label": "Clash panel (aura battle)",
+   "status": "changed",
+   "size": [
+    627,
+    288
+   ],
+   "changedPixels": 1002,
+   "share": 0.005549,
+   "maxDelta": 205,
+   "bbox": [
+    0,
+    87,
+    627,
+    201
+   ],
+   "diffImage": "diff/clash-land.png"
+  },
+  {
+   "id": "venue-lobby",
+   "label": "Lobby, the first view",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 5818,
+   "share": 0.005903,
+   "maxDelta": 221,
+   "bbox": [
+    384,
+    277,
+    624,
+    539
+   ],
+   "diffImage": "diff/venue-lobby.png"
+  },
+  {
+   "id": "venue-arcade",
+   "label": "Arcade floor",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 49359,
+   "share": 0.050082,
+   "maxDelta": 249,
+   "bbox": [
+    0,
+    0,
+    1146,
+    860
+   ],
+   "diffImage": "diff/venue-arcade.png"
+  },
+  {
+   "id": "venue-raceway",
+   "label": "Raceway",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 43915,
+   "share": 0.044558,
+   "maxDelta": 249,
+   "bbox": [
+    0,
+    32,
+    938,
+    794
+   ],
+   "diffImage": "diff/venue-raceway.png"
+  },
+  {
+   "id": "venue-prizehall",
+   "label": "Prize Hall",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 49634,
+   "share": 0.050361,
+   "maxDelta": 255,
+   "bbox": [
+    0,
+    0,
+    1146,
+    632
+   ],
+   "diffImage": "diff/venue-prizehall.png"
+  },
+  {
+   "id": "venue-boardcafe",
+   "label": "Board Cafe",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 29980,
+   "share": 0.030419,
+   "maxDelta": 255,
+   "bbox": [
+    0,
+    281,
+    1146,
+    579
+   ],
+   "diffImage": "diff/venue-boardcafe.png"
+  },
+  {
+   "id": "venue-foodcourt",
+   "label": "Food Court",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 21943,
+   "share": 0.022264,
+   "maxDelta": 211,
+   "bbox": [
+    465,
+    283,
+    599,
+    543
+   ],
+   "diffImage": "diff/venue-foodcourt.png"
+  },
+  {
+   "id": "venue-partyroom",
+   "label": "Party Room",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 44658,
+   "share": 0.045312,
+   "maxDelta": 226,
+   "bbox": [
+    0,
+    167,
+    1100,
+    640
+   ],
+   "diffImage": "diff/venue-partyroom.png"
+  },
+  {
+   "id": "venue-videoalley",
+   "label": "Video Alley",
+   "status": "changed",
+   "size": [
+    1146,
+    860
+   ],
+   "changedPixels": 194739,
+   "share": 0.197592,
+   "maxDelta": 235,
+   "bbox": [
+    166,
+    141,
+    980,
+    719
+   ],
+   "diffImage": "diff/venue-videoalley.png"
+  }
+ ]
+}

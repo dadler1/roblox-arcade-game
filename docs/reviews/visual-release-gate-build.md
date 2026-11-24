@@ -49,3 +49,34 @@ Evidence: `docs/releases/2026-11-24-second/` (`diff.json`, `audit/`, `rects/`, `
 - Capture the other 19 shots in a second run (a `Needs Human` card is not needed: a script can drive all of them, except maybe `click` and the clash).
 - Daniel rates about 20 captures to become anchors (`Needs Human`, after the full baseline).
 - Hide the idle avatar with a Studio-only dev command to remove most masks.
+
+## Full run 2026-11-24-full (follow-up from PO 2)
+
+Result: I captured 23 of 24 shots. The self-diff gave 0 same and 23 changed of 23, so the gate does not give "0 changed" yet. Pages: `docs/releases/2026-11-24-full/review.html` (the contact sheet, 5.5 MB) and `docs/releases/2026-11-24-fullB/review.html` (the self-diff, 27 MB). Git ignores both.
+
+| Step | Result |
+| --- | --- |
+| Sync | Studio differed in 3 scripts (`client/UI`, `shared/Catalog`, `shared/Config`). I pushed them from the receiver and the check said `0 differ (278 scripts)`. |
+| Capture | Set A `2026-11-24-full`, set B `2026-11-24-fullB`. Phone landscape 8 of 9, phone portrait 3 of 3, tablet 4 of 4, venue 8 of 8. Each set came from a fresh play with `resetProfile` and 500 tickets. |
+| Missing shot | `goals-land`. The Goals button did not open. Two tries with `user_mouse_input` (by instance path, then by x and y) gave no menu. Studio probably needs the window in focus for a mouse click. The game has no dev command that opens Goals. |
+| `mog` setup | It works: the clash HUD showed. The picture shows the Stop bar of the battle, and the state moves fast, so this shot is timing dependent. |
+| Results setup | The `quest match` dev command gives a gift toast, not a Results panel. A Checkers match with `botseat` and then `stand` gives the Results panel ("You forfeited"). I used that. |
+| M lines | `audit` ran on 23 shots: 4 FAIL, 8 UNMEASURED (the venue views), 11 UNKNOWN. The 4 FAIL are not real faults: 3 are M9 on the HUD (the Spin door is bigger than the other doors in one parent frame, by design) and 1 is M1 on the Checkers board (the tile list I filed is trimmed). Icons are left out of the rects, so M1 does not test icons. |
+| Self-diff | 23 of 23 changed (0.55 to 42 percent of the picture). The biggest causes are the 3D background (the avatar and the camera stand in a new place after each play), toasts, the moving crowd and the wheel disc. |
+
+Findings about the game that the run showed (not fixed here):
+- Phone portrait Shop: the second pack title shows "Ticket Pack" and loses "(Medium)", and both Buy buttons wrap to two lines ("Buy R$" and "50").
+- Checkers Results: a toast ("The Aura Tournament is open!") covered the "You forfeited" title once in set A.
+- The board screen draws each label twice (a shadow copy): "YOUR TURN", "LEAVE", "PRACTICE BOT".
+- A text label "▼" of 47 px sits at the top-left of every screen (6.9, 0.2). I did not find its owner.
+
+What to fix before "0 changed" is reachable (follow-up, not done):
+1. Use the same camera and character spot for every screen shot, and hide the avatar (a Studio-only dev command).
+2. Look at a plain wall or the sky for menu shots, so the 3D background is flat.
+3. Close the toasts and stop the crowd before a shot, or mask their boxes.
+4. Open Goals with a dev command in `DevCommands` (Studio only) so a script can set it up.
+5. Mark intended size differences (`GateSize`) so M9 does not flag the Spin door.
+
+Moved button: the diff catches it and the judge does not (see `docs/releases/README.md`).
+
+Studio use: three stretches of more than 5 minutes each (the first was about 7 minutes by the lock clock). The lock showed OVERLONG. I put the measuring module in the Edit datamodel for a while and removed it at the end (`removed 2 kit instances`). I did not save the place.

@@ -1,0 +1,117 @@
+{
+ "shot": "shop-port",
+ "viewport": [
+  401.0,
+  778.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.7182,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Shop",
+   "x": 38.0,
+   "y": 240.0,
+   "w": 53.0,
+   "h": 26.0,
+   "px": 26.0,
+   "text": "Shop"
+  },
+  {
+   "k": "control",
+   "name": "",
+   "x": 337.0,
+   "y": 230.0,
+   "w": 44.0,
+   "h": 44.0,
+   "group": "1"
+  },
+  {
+   "k": "text",
+   "name": "Ticket Pack (S",
+   "x": 96.0,
+   "y": 296.0,
+   "w": 129.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "Ticket Pack (S"
+  },
+  {
+   "k": "text",
+   "name": "+100 tickets",
+   "x": 96.0,
+   "y": 324.0,
+   "w": 83.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "+100 tickets"
+  },
+  {
+   "k": "text",
+   "name": "Best value",
+   "x": 104.0,
+   "y": 352.0,
+   "w": 72.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "Best value"
+  },
+  {
+   "k": "control",
+   "name": "Buy R$ 50",
+   "x": 255.7,
+   "y": 304.0,
+   "w": 117.3,
+   "h": 56.0,
+   "px": 50.0,
+   "text": "Buy R$ 50",
+   "word": true,
+   "group": "2"
+  },
+  {
+   "k": "text",
+   "name": "Ticket Pack (M",
+   "x": 96.0,
+   "y": 408.0,
+   "w": 78.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "Ticket Pack (M"
+  },
+  {
+   "k": "text",
+   "name": "+300 tickets",
+   "x": 96.0,
+   "y": 436.0,
+   "w": 86.0,
+   "h": 16.0,
+   "px": 16.0,
+   "text": "+300 tickets"
+  },
+  {
+   "k": "control",
+   "name": "Buy R$ 150",
+   "x": 255.7,
+   "y": 402.0,
+   "w": 117.3,
+   "h": 56.0,
+   "px": 50.0,
+   "text": "Buy R$ 150",
+   "word": true,
+   "group": "3"
+  },
+  {
+   "k": "text",
+   "name": "Spend tickets ",
+   "x": 41.5,
+   "y": 568.0,
+   "w": 318.0,
+   "h": 32.0,
+   "px": 32.0,
+   "text": "Spend tickets "
+  }
+ ]
+}
