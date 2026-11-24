@@ -1,0 +1,81 @@
+Stretch 1: world and stations. Run 2026-11-24-023114. Lock 19:31:03 to 19:33:31 (2.5 min).
+Studio code = git HEAD 71c7ad6 (sync 0 differ, 278 scripts, receiver served a git archive of HEAD).
+The playtest cannot post (Assistant HTTP permissions are not configured), so the PART lines were not ingested. These are the answer lines.
+
+== prepare (Edit) 5/5 ok
+ok   sync: Studio scripts equal the repo
+ok   edit_baseline: live Venue 7080:1928315745, staged VenueV2 absent, Venue_Retired 1847:173805308, Config layout redesign
+ok   edit_no_leftovers: no temp instances
+ok   config_patched: Studio Config.Venue.Layout is redesign as saved
+ok   kit_installed: 13 kit modules installed
+
+== boot (Server) 8/8 ok, 2.4 s
+ok   boot_hook: DevCommands is up
+ok   boot_player: player, character and profile are ready
+ok   boot_postcutover: configured layout redesign, venue layout 3, Venue_Retired true, 64 stations, 24 regulars
+ok   hall_redressed: all 138 planned hall parts stand in the saved hall, in place and at size
+ok   stations_register: 64 stations, 94 of 94 seats registered after the cutover
+ok   respawn_at_spawn: spawned 3.1 studs from Lobby/Spawn at y 4.5
+ok   tournament_rebind: TournamentService found the new arena
+ok   regulars_restart: restart restarted, 24 regulars (expected 24)
+
+== client_attach (Client) 1/1 ok
+ok   client_attached: client console attached right after boot (marker cutover printed)
+
+== world (Server) 23/23 ok, 48.0 s
+ok   stations_by_type: 64 stations (contract 64)
+ok   seats_registered: 94 seats, 94 registered, 0 flagged
+ok   wheel: wheel Workspace.Venue.Arcade.PrizeHall.PrizeCorner, prompt 'Open / Prize Wheels'
+ok   pad: pad Workspace.Venue.Arcade.MogArena.ChallengePad, ring true
+ok   regulars: 24 regulars, 24 rigs
+ok   regulars_stats: 42 corners, 0 dropped, spots BrickBuddies=2 RunEscape=7 SnackDrop=1 Snake=8, places hangout=24 watch=4 wheel=2
+ok   regulars_parts: 412 BaseParts in Workspace.Regulars (budget 480)
+ok   regulars_prompts: 24 prompts (every walker), 24 usable
+ok   regulars_looks: 24 of 24 rigs wear their look
+ok   regulars_far_moves: 21 walkers far, 11 on a trip, 10 trips planned in 15 s, 0 moved by the stuck rule
+ok   regulars_tiers: at most 5 walk (cap 8) and 13 animate (cap 16)
+ok   regulars_facing: 8 walkers sampled, worst 0.0 degrees off (limit 3)
+ok   regulars_collide: 0 standing rigs off their floor
+ok   regulars_keepout: no walker stood still in a keep-out shape for 4 s
+ok   audit_problems: the game's audit lists no problems
+ok   contract: the world matches the contract (173 paths required, 0 missing, 0 tag mismatches)
+ok   zones_anchored: every part under Workspace.Venue.Zones is anchored
+ok   budgets: 36 budgets within limits (venue_parts 4575 of 5000, arcade_parts 1888 of 1900, venue_triangles 1000566 of 1100000, streamed_spawn_r160 244832 of 250000)
+ok   reachability: all 110 targets reachable (shortest 40.1, longest 443.1)
+ok   west_sealed: none of the 3 probes west of x -128 can be reached from the spawn
+ok   old_names: 230 texts read none of SHOW LOUNGE, JAM ROOMS, SKY CLIMB
+ok   sky_door_open: no SkyDoorPanel, and the venue's SkyDoorOpen is true
+ok   hint_server: stage cabinet, nearest free cabinet Snake_3 (Snake) of 64
+
+== client_world (Client) 8/8 ok, 27.6 s
+ok   hint_client: FirstHint targets 'Snake_3' (Snake)
+ok   wheel_client: found at 4, 11.3, 79.4
+ok   assets: 345 distinct assets in 1216 instances, all loaded (0 failed)
+ok   zone_grade: Prize Hall brightness 1.40 (0.24 warmer than the loop), arcade loop 1.30: both dark
+ok   wheel_Basic: spin returned true
+ok   wheel_Epic: spin returned true
+ok   wheel_SuperEpic: spin returned true
+ok   perf: 3 views sampled, worst p95 18.0 ms (spawn 18.0, plaza 18.0, arena_wide 18.0; max 34.9 ms)
+
+== stations (Server) 14/14 ok, 26.4 s
+ok   station_BasketToss, station_RunEscape, station_SnackDrop, station_Snake: seated and in game
+ok   station_BrickBuddies, Checkers, FourInRow, Mancala, MountainRacers, SpellVolley: seated (need a second seat to start)
+ok   bumper_prompts: all 6 bay prompts seated the player in under 1 s
+ok   bumper_bounce: head-on at 12 studs/s each: reversed 0.07 s after contact
+ok   bumper_avatar: cars ignore avatars and regulars, keep-out holds at 3, 6 and 8.5 studs
+ok   bumper_park: home within 4.0 s after a reset and after an unseat
+
+== server_console (Server) 2/2 ok
+ok   console_server: 0 errors and 1 warnings, all on the allowlist (1 lines)
+ok   regulars_no_cutoff: no cut-off warning after the restart
+BALLPIT: 1 Workspace.Venue.BallPit (Model)   (the runtime pit stood in the playtest)
+
+== client_console (Client) 1/1 ok
+ok   console_client: 0 errors and 1 warnings, all on the allowlist (1 lines)
+
+== restore (Edit) 2/3
+ok   config_restored: Config.Venue.Layout is redesign
+ok   edit_place_unchanged: live Venue 7080:1928315745, Venue_Retired 1847:173805308
+FAIL sync_after: server/DevCommands, server/Games/TurnGame, server/StationService, shared/Config
+     (cause: a builder session changed these four files in the working tree during the stretch, uncommitted;
+      Studio still held HEAD 71c7ad6. Not a fault of the run.)

@@ -1,0 +1,28 @@
+Stretch 5: door-clearance, hat-audit, measure-ui at 750x381. Lock 19:39:56 to 19:41:07 (1.2 min).
+Studio code = git HEAD 71c7ad6 (sync 0 differ after). Device: iPhone 17 Pro, LandscapeLeft (viewport 750x381, touch true). Studio BelowNormal.
+Method: a temporary Folder ReplicatedStorage.UIAudit held the three scripts as ModuleScripts (fetched in Edit from the receiver). Removed at the end (0 leftovers). Simulator stopped, orientation back to LandscapeLeft. Nothing saved.
+A require of a ModuleScript is cached: later measure calls used require(module:Clone()).
+
+== door-clearance (Server datamodel of the playtest, saved venue + runtime ball pit)
+0 offenders at clearance 8.5
+
+== hat-audit (Server datamodel)
+limit 1.40; 49 hats; worst fitted 1.15; worst unfitted 1.75; over the limit: none;
+back items: limit 1.49 torso heights; 38 measured; worst 39.93; over the limit: JoystickJetpack 39.93, PaddleWings 1.66, CrystalWings 1.52, RainbowWings 1.49; not measured: none
+(Same four items as run 2. The script prints two decimals, so RainbowWings 1.49 is at the limit within rounding.)
+
+== measure-ui, HUD at rest (750x381)
+Buttons: 108x122, 56x64 x4, 44x44, 190x44: none under 44 px, none wrapped, none off-screen.
+SMALL-TEXT 'AURA' 13 px (Word).
+All 16 HUD centring rows: ROW pass (largest diff 0.5 px, tolerance 1.0). One toast at a time: pass.
+Aura plate (BillboardGui Players.<name>.PlayerGui.AuraTags.AuraPlate, 136x44): 'Label' TextSize 30, number TextSize 22, 'AURA' word TextSize 13 (abs 32x26).
+
+== measure-ui, Style menu (DevCommands menu customize, 750x381)
+Buttons: 44x44 close at 679,18; 5 side tabs 124x50; filters All/Common/Rare/Epic/Legend/Perks 87x44; Spin 124x44.
+No button under 44 px, no wrapped, no off-screen, no gap under 8 px. Only small text: 'AURA' 13 px (the HUD word).
+
+== measure-ui, Snack Drop game HUD with its score/time/best and the scoreboard tabs (DevCommands seat SnackDrop_1)
+Screenshot: snackdrop-750x381.jpg (SCORE 0, TIME 48, BEST 0, MOVE pad, close X: all readable, nothing over the board).
+Audit flags that the screenshot does not show: 'Snack Drop' title 14 px and OFFSCREEN at 72,-10 (62x72); 'Button' 12 px text;
+the tab row You / Today / All-time (158x64 each, text 32 px tall) listed 7 times at the same place (gap -64, WRAPPED). These are hidden stacked leaderboard pages; the player cannot see them.
+Also from the rehearsal: `living` mirrors_active passed (10 mirror guis show the big screen's timer), so the arena scoreboard follows the big screen.

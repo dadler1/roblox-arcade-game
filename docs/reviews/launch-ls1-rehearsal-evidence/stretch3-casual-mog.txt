@@ -1,0 +1,33 @@
+Stretch 3: casual mog. Run 2026-11-24-023649. Lock 19:36:46 to 19:38:36 (1.8 min).
+Studio code = git HEAD 71c7ad6 (sync 0 differ before and after).
+Priority: Studio at NORMAL (priority.ps1 -Reset) for battles 1 and 2, then BelowNormal (priority.ps1) for battle 3 as a control. Now BelowNormal again.
+No player client, no computer-use input. PART lines not ingested (the playtest cannot post).
+
+prepare 5/5 ok. boot 8/8 ok (hall_redressed 138 of 138). client_attach 1/1 ok.
+
+== Battle 1 (Normal priority)
+ok   mog_start: casual aura battle against the practice bot: started; layout room, in ring 1
+ok   arena_empty: 0 people within 12 studs of the stage or pad marks
+ok   standin_present: stand-in true, 0.0 studs from where the player stood, 0 loose parts, 0 scripts, name tag present
+ok   ring_budget: 1 ring(s): 62 parts (most in one 62 of 70), 2 lights, 0 guis, 0 inside the venue, 5900 studs from the arena
+FAIL mog_beats: 13 beats, worst offset 81 ms, 3 over 25 ms: warp +81, sweep +33, sweep +33
+ok   mog_return: back 0.0 studs from where they stood, 0 stand-ins, 0 rings held
+
+== Battle 2 (Normal priority), mog_start then mog_beats again
+FAIL mog_beats: 24 beats (both battles), 5 over 25 ms: battle 2 adds sweep +28, sweep +33 (its warp is +14 ms)
+ok   mog_return
+
+== Battle 3 (BelowNormal, control)
+FAIL mog_beats: 35 beats, 7 over 25 ms: battle 3 adds sweep +32, sweep +33 (its warp is +15 ms)
+
+Per battle, offsets over 25 ms (from the client console, [MogCutscene] lines):
+  Battle 1 Normal:       warp +81, sweep +33 (2nd sweep of the opening group), sweep +33 (1st sweep after the first reveal)
+  Battle 2 Normal:       sweep +28 (2nd sweep), sweep +33 (first sweep after the reveal)
+  Battle 3 BelowNormal:  sweep +32 (2nd sweep), sweep +33 (first sweep after the reveal)
+All other beats: 0 to 17 ms. The same two sweep beats are late by 28 to 33 ms in every battle, at both priorities.
+So the lateness is not caused by the priority. The warp +81 ms happened once (battle 1, the first ring build of the playtest).
+
+== server_console 2/2 ok, client_console 1/1 ok (0 errors, 1 allowlisted warning)
+Console (get_console_output): only the known ContentId 203785492 noise (3 times), the markers and the MogCutscene lines. No CandyUfo warning, no error.
+
+== restore 3/3 ok (sync_after: Studio scripts equal the repo)

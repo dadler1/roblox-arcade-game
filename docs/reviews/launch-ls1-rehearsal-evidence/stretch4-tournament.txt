@@ -1,0 +1,13 @@
+Stretch 4: tournament to its champion. Run 2026-11-24-023848. Lock 19:38:46 to 19:39:36 (0.8 min).
+Studio code = git HEAD 71c7ad6 (sync 0 differ before and after). Studio at BelowNormal.
+PART lines not ingested (the playtest cannot post).
+
+prepare 5/5 ok. boot 8/8 ok (hall_redressed 138 of 138). client_attach 1/1 ok.
+ok   tournament_start: sign-up opened, joined and closed: auto; bracket 1/4 Semi 1[waiting ...
+ok   tournament_bracket: 3 matches in the bracket, 3 decided
+ok   tournament_champion: champion Bonus Benny after 26 s
+ok   tournament_flex: placed semi, +10 Flex
+ok   console_server: 0 errors and 1 warnings, all on the allowlist (1 lines)
+ok   regulars_no_cutoff: no cut-off warning after the restart
+ok   console_client: 0 errors and 1 warnings, all on the allowlist (1 lines)
+restore 3/3 ok (sync_after: Studio scripts equal the repo)

@@ -1,0 +1,32 @@
+Stretch 2: living venue and regulars. Run 2026-11-24-023421. Lock 19:34:19 to 19:36:38 (2.3 min).
+Studio code = git HEAD 71c7ad6 (sync 0 differ before and after).
+PART lines not ingested (the playtest cannot post). These are the answer lines.
+
+prepare 5/5 ok. boot 8/8 ok (hall_redressed: all 138 planned hall parts stand; 94 of 94 seats registered; spawn 2.5 studs from Lobby/Spawn).
+client_attach 1/1 ok.
+
+== living (Client) 6/6 ok, 59.8 s
+ok   zone_grades: 13 of 13 graded rooms checked, each at its own brightness
+ok   attract_active: 6 attract guis (pool 6), one per screen: true, the scene changes 6.3 times a second (limit 10)
+ok   mirrors_active: 10 mirror guis (budget 10), 10 show the big screen's timer '1:12'
+ok   ambience_active: a Memphis bar moved; 9 of 11 beams and 2 of 2 emitters are on in the plaza (budgets 12 beams, 2 emitters)
+ok   audio_beds: 2 beds (budget 3) in 1 SoundGroup, 2 of 2 loaded, none louder than 0.1: MallMurmur=0.026, ArcadeHum=0.019
+ok   living_range: 0 attract or mirror guis and 0 beams or emitters on 300 studs above the spawn
+
+== regulars_press (Server) 1/1 ok, 46.7 s
+ok   regulars_press: handler of the prompt run directly on 6 walkers (4 extras; not a real key, tap or pad press): 6 started a challenge
+
+== server_console 2/2 ok
+ok   console_server: 0 errors and 1 warnings, all on the allowlist (1 lines)
+ok   regulars_no_cutoff: no cut-off warning after the restart
+== client_console 1/1 ok
+ok   console_client: 0 errors and 1 warnings, all on the allowlist (1 lines)
+
+Console read before stop (get_console_output, whole playtest):
+  [DataService] using data store PlayerData_studio
+  ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type   (3 times: the known Rojo plugin noise)
+  [rbxtest] marker cutover / regulars / cutover
+  [MogCutscene] warp at ... (+16 ms), (+17 ms)
+  No CandyUfo warning. No error line.
+
+== restore (Edit) 3/3 ok (config_restored, edit_place_unchanged, sync_after: Studio scripts equal the repo)
