@@ -173,6 +173,32 @@ return function(t)
 		t.check("both events are in the plan", AnalyticsEvents.CUSTOM_EVENTS.SessionEnd == true and AnalyticsEvents.CUSTOM_EVENTS.PerfPing == true)
 	end
 
+	-- Mog and tournament events (card 76c422): fixed words, the slot name and the playtime bucket; never a name, an item id or a UserId.
+	do
+		t.check("TournamentSignup signedUp", pcall(AnalyticsEvents.custom, "TournamentSignup", 1, "signedUp", nil, "under20m"))
+		t.check("TournamentSignup withdrew", pcall(AnalyticsEvents.custom, "TournamentSignup", 1, "withdrew", nil, "5hPlus"))
+		t.check("TournamentSignup refuses a name", not pcall(AnalyticsEvents.custom, "TournamentSignup", 1, "Pixel Pete", nil, "under20m"))
+		t.check("MogStarted casual new", pcall(AnalyticsEvents.custom, "MogStarted", 1, "casual", "new", "under1h"))
+		t.check("MogStarted tournament rematch", pcall(AnalyticsEvents.custom, "MogStarted", 1, "tournament", "rematch", "under1h"))
+		t.check("MogStarted refuses an unlisted kind", not pcall(AnalyticsEvents.custom, "MogStarted", 1, "duel", "new", "under1h"))
+		t.check("MogFinished win", pcall(AnalyticsEvents.custom, "MogFinished", 40, "regular", "win", "under5h"))
+		t.check("MogFinished noResult", pcall(AnalyticsEvents.custom, "MogFinished", 5, "casual", "noResult", "under5h"))
+		t.check("MogFinished refuses an opponent id", not pcall(AnalyticsEvents.custom, "MogFinished", 40, "casual", "12345", "under5h"))
+		t.check("MogRematch timeout", pcall(AnalyticsEvents.custom, "MogRematch", 1, "timeout", nil, "under20m"))
+		t.check("MogRematch refuses an unlisted answer", not pcall(AnalyticsEvents.custom, "MogRematch", 1, "maybe", nil, "under20m"))
+		t.check(
+			"MogMoveSet takes every slot",
+			pcall(AnalyticsEvents.custom, "MogMoveSet", 1, "Signature", "set", "under20m")
+				and pcall(AnalyticsEvents.custom, "MogMoveSet", 1, "Aura", "cleared", "under20m")
+		)
+		t.check("MogMoveSet refuses an item id", not pcall(AnalyticsEvents.custom, "MogMoveSet", 1, "BigWave", "set", "under20m"))
+		t.check("ArenaVisit takes a bucket", pcall(AnalyticsEvents.custom, "ArenaVisit", 1, "under20m"))
+		t.check("ArenaVisit refuses a name", not pcall(AnalyticsEvents.custom, "ArenaVisit", 1, "Ann"))
+		for _, name in { "TournamentSignup", "MogStarted", "MogFinished", "MogRematch", "MogMoveSet", "ArenaVisit" } do
+			t.check(name .. " is in the plan", AnalyticsEvents.CUSTOM_EVENTS[name] == true and AnalyticsEvents.FIELDS[name] ~= nil)
+		end
+	end
+
 	-- AnalyticsService limits.
 	do
 		local skus = AnalyticsEvents.allSkus()

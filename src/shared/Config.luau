@@ -200,7 +200,9 @@ Config.ScreenMirrors = {
 	MinQuality = 4,
 }
 
-Config.MaxPlayers = 24
+-- Soft-launch cap (card 76c422; docs/arcade-plan.md 3c: "launch cap of 12"). Daniel sets the same number as Max Players in the place
+-- settings (card 108). The code reads this value only in plans and docs. Raise it after the soft-launch gates pass.
+Config.MaxPlayers = 12
 Config.CopiesPerGame = 3
 
 Config.Movement = {
@@ -1649,6 +1651,7 @@ Config.Mog = {
 	-- Remote throttles: least seconds between two calls from one player.
 	RespondGapSeconds = 0.3,
 	SettingGapSeconds = 0.5,
+	MoveSetLogGapSeconds = 10, -- least gap between two MogMoveSet analytics events from one player (the shared 120 + 20 x CCU a minute budget)
 	SkipGapSeconds = 0.3,
 	RematchGapSeconds = 0.3,
 	-- Reports: preset reasons only (no free text), for someone from the last mog.
@@ -2262,7 +2265,7 @@ Config.DailyGift = {
 -- ticket, aura or quest key on purpose (tests/specs/bumpernoreward.spec.luau keeps it that way). Speeds are studs/s, angles degrees.
 Config.BumperCars = {
 	Enabled = true, -- the removal switch: off, the prompts stay off and nobody can sit
-	Cars = 6, -- one bay each (a quarter of MaxPlayers)
+	Cars = 6, -- one bay each (half of the soft-launch MaxPlayers of 12)
 	MaxSpeed = 20, -- full throttle forward
 	ReverseSpeed = 10, -- full throttle back
 	Accel = 30,

@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Analytics = require(script.Parent.Analytics)
 local AuraService = require(script.Parent.AuraService)
 local DataService = require(script.Parent.DataService)
 local MogService = require(script.Parent.MogService)
@@ -203,12 +204,18 @@ local function join(player: Player)
 		return
 	end
 	MogService.clearChallenges(player) -- a waiting challenge is withdrawn: the bracket comes first
+	pcall(function()
+		Analytics.custom(player, "TournamentSignup", 1, "signedUp", nil, Analytics.bucket(player))
+	end)
 	notice(player, "You're in! Regulars fill any empty seats.")
 	pushAll()
 end
 
 local function leaveTournament(player: Player)
 	if rules:leave(player.UserId) then
+		pcall(function()
+			Analytics.custom(player, "TournamentSignup", 1, "withdrew", nil, Analytics.bucket(player))
+		end)
 		notice(player, "You left the tournament.")
 		MogService.leaveMatch(player) -- a mog in progress ends; a waiting match is given away
 		pushAll()

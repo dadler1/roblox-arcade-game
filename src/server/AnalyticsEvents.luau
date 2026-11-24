@@ -6,6 +6,7 @@
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Snacks = require(Shared.Snacks)
+local MogMoves = require(Shared.MogMoves)
 
 local AnalyticsEvents = {}
 
@@ -42,6 +43,12 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	AuraPassiveDay = true, -- the passive cap was reached in a window, with or without a battle in it, playtime bucket
 	BallPitVisit = true, -- a player first stood in the ball pit this session (R-0045): playtime bucket
 	BallPitSeconds = true, -- the value is the seconds they spent in the pit, logged as they leave: playtime bucket
+	TournamentSignup = true, -- a player signed up for or left a tournament sign-up (card 76c422): which, playtime bucket
+	MogStarted = true, -- a battle started: kind (casual, tournament, regular, practice), new or rematch, playtime bucket
+	MogFinished = true, -- a battle ended for a player; the value is seconds: kind, win/loss/draw/left/noResult, playtime bucket
+	MogRematch = true, -- the rematch window closed: accepted, declined or timed out, playtime bucket
+	MogMoveSet = true, -- a player set or cleared a battle move slot: the slot, set or cleared, playtime bucket (no item id)
+	ArenaVisit = true, -- a player first stood in the arena rotunda this session: playtime bucket
 	SessionEnd = true, -- live telemetry P1: a session ended; the value is whole minutes; device class, games-played word, playtime bucket
 	PerfPing = true, -- live telemetry P1: the server-measured ping of a sampled player in ms; context, device class, ping word
 }
@@ -53,6 +60,7 @@ end
 table.insert(GAME_TYPES, "MountainRacersPractice")
 table.sort(GAME_TYPES)
 local BUCKETS = { "under20m", "under1h", "under5h", "5hPlus" }
+local MOG_KINDS = { "casual", "tournament", "regular", "practice" }
 local RUN_WORDS = { "run1", "run2", "run3plus" }
 -- Live telemetry words (TelemetryRules makes them from Config.Telemetry). DEV is the device class: P1 has no device report, so "unknown".
 local DEVICE_WORDS = { "phone", "tablet", "desktop", "console", "unknown" }
@@ -101,6 +109,12 @@ AnalyticsEvents.FIELDS = {
 	AuraPassiveDay = { { "capReached" }, { "battles", "noBattles" }, BUCKETS },
 	BallPitVisit = { BUCKETS },
 	BallPitSeconds = { BUCKETS },
+	TournamentSignup = { { "signedUp", "withdrew" }, nil, BUCKETS },
+	MogStarted = { MOG_KINDS, { "new", "rematch" }, BUCKETS },
+	MogFinished = { MOG_KINDS, { "win", "loss", "draw", "left", "noResult" }, BUCKETS },
+	MogRematch = { { "accepted", "declined", "timeout" }, nil, BUCKETS },
+	MogMoveSet = { MogMoves.Slots, { "set", "cleared" }, BUCKETS },
+	ArenaVisit = { BUCKETS },
 	SessionEnd = { DEVICE_WORDS, GAMES_WORDS, BUCKETS },
 	PerfPing = { CONTEXTS, DEVICE_WORDS, PING_WORDS },
 } :: { [string]: any }

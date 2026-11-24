@@ -49,6 +49,7 @@ local Catalog = require(Shared.Catalog)
 local ClashRules = require(Shared.ClashRules)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
+local VenueLayout = require(Shared.VenueLayout)
 local MogTimeline = require(Shared.MogTimeline)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
@@ -759,6 +760,52 @@ local function doRematch(m: any)
 	end
 end
 
+-- Analytics (card 76c422): fixed words and the playtime bucket, never a name or an id. Analytics can never break a battle.
+local function mogKind(m: any): string
+	if m.tournament then
+		return "tournament"
+	end
+	for _, part in m.parts do
+		if part.regular then
+			return "regular"
+		elseif part.bot then
+			return "practice"
+		end
+	end
+	return "casual"
+end
+
+local function logMog(part: any, name: string, value: number, f1: string?, f2: string?)
+	if part.player then
+		pcall(function()
+			Analytics.custom(part.player, name, value, f1, f2, Analytics.bucket(part.player))
+		end)
+	end
+end
+
+-- ArenaVisit: once a session, the first time a player stands inside the arena rotunda (the rim polygon). One pass a second from start().
+local arenaVisited: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local arenaRim: any = nil -- the rim polygon, or false when the layout has no arena
+local function arenaVisitPass()
+	if arenaRim == nil then
+		local ok, layout = pcall(VenueLayout.get, Config.Venue.Layout)
+		arenaRim = if ok and layout and layout.arena and layout.arena.rimPoly then layout.arena.rimPoly else false
+	end
+	if not arenaRim then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		if not arenaVisited[player] then
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if root and VenueLayout.inPolygon(arenaRim, root.Position.X, root.Position.Z) then
+				arenaVisited[player] = true
+				Analytics.custom(player, "ArenaVisit", 1, Analytics.bucket(player))
+			end
+		end
+	end
+end
+
 -- After the result: the cannon, the winner moment and (casual) the rematch window, then everyone goes home.
 local function runEnding(m: any)
 	sleepUntil(m, "finished", function()
@@ -774,8 +821,16 @@ local function runEnding(m: any)
 	while not m.finished do
 		local result = m.rematch:expire(os.clock())
 		if m.noRematch or result == "declined" or result == "timeout" then
+			if not m.noRematch then
+				for _, part in m.parts do
+					logMog(part, "MogRematch", 1, result)
+				end
+			end
 			break
 		elseif result == "start" then
+			for _, part in m.parts do
+				logMog(part, "MogRematch", 1, "accepted")
+			end
 			doRematch(m)
 			return
 		end
@@ -841,6 +896,18 @@ local function conclude(m: any, winnerId: number?, drawn: boolean, forfeit: bool
 	m.concluded = true
 	m.ended = true
 	local from = startClock or os.clock()
+	do
+		local kind, seconds = mogKind(m), math.max(0, math.floor(os.clock() - (m.startClock or os.clock())))
+		for _, part in m.parts do
+			local outcome = if noResult
+				then "noResult"
+				elseif part == leaver then "left"
+				elseif drawn then "draw"
+				elseif winnerId == part.id then "win"
+				else "loss"
+			logMog(part, "MogFinished", seconds, kind, outcome)
+		end
+	end
 	local lines = MogFlow.endLines(winnerId, nameOf(m))
 	local winner = if winnerId then m.byId[winnerId] else nil
 	local loser = if winner then opponentOf(m, winner) else nil
@@ -1397,6 +1464,7 @@ startMatch = function(a: any, b: any, options: any?)
 	end
 
 	for _, part in m.parts do
+		logMog(part, "MogStarted", 1, mogKind(m), if opt.rematch then "rematch" else "new")
 		if part.player then
 			matchOf[part.player] = m
 			-- Sitting down at a game cabinet leaves the mog, and so does losing the avatar.
@@ -1750,6 +1818,7 @@ local function onSlot(player: Player, slot: any, itemId: any)
 	if not p then
 		return
 	end
+	local before = p.mogSlots[slot]
 	if itemId == nil then
 		p.mogSlots[slot] = nil
 	else
@@ -1759,6 +1828,12 @@ local function onSlot(player: Player, slot: any, itemId: any)
 			return
 		end
 		p.mogSlots[slot] = itemId
+	end
+	-- Analytics: only a real change, and at most one event per MoveSetLogGapSeconds for a player (the shared request budget).
+	if p.mogSlots[slot] ~= before and flow:allow(player.UserId, "analytics:slot", Config.Mog.MoveSetLogGapSeconds, os.clock()) then
+		pcall(function()
+			Analytics.custom(player, "MogMoveSet", 1, slot, if itemId == nil then "cleared" else "set", Analytics.bucket(player))
+		end)
 	end
 	DataService.push(player)
 end
@@ -2108,6 +2183,10 @@ function MogService.start()
 				endChallenge(e.from, e.to, "No answer.")
 			end
 			flow:prune(now)
+			local visitOk, visitErr = pcall(arenaVisitPass)
+			if not visitOk then
+				warn("[Mog] arena visit pass failed:", visitErr)
+			end
 			for key, entry in friendCache do
 				if now - entry.at > Config.Mog.FriendCacheSeconds then
 					friendCache[key] = nil
