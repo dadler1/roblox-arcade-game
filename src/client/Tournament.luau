@@ -211,7 +211,11 @@ end
 -- steps aside while either is up rather than lie under it (TournamentChipRules.steppedAside; card ed225d).
 local function stepAside()
 	if banner then
-		local show = not TournamentChipRules.steppedAside(player.PlayerGui:FindFirstChild("MogCard", true) ~= nil, Results.isOpen())
+		local show = not TournamentChipRules.steppedAside(
+			player.PlayerGui:FindFirstChild("MogCard", true) ~= nil,
+			Results.isOpen(),
+			player.PlayerGui:FindFirstChild("MogHud") ~= nil
+		)
 		banner.Visible = show
 		Doors.setTopExtra(if show and not chipMode then bannerReserve else 0) -- hidden, or the chip, it keeps no space
 		if not show or chipMode then
@@ -470,6 +474,18 @@ function Tournament.start()
 		end
 	end)
 	Results.changed:Connect(stepAside) -- the card opens or closes: the banner follows at once, not at the next half-second tick
+	-- The clash overlay opens or closes: the banner follows at once too.
+	local playerGui = player:WaitForChild("PlayerGui")
+	playerGui.ChildAdded:Connect(function(child)
+		if child.Name == "MogHud" then
+			stepAside()
+		end
+	end)
+	playerGui.ChildRemoved:Connect(function(child)
+		if child.Name == "MogHud" then
+			stepAside()
+		end
+	end)
 	Net.event("TournamentState").OnClientEvent:Connect(onState)
 	-- An arcade game opens (its shell adds the reserved corner) or closes (the corner goes): the banner turns into the chip or back.
 	task.spawn(function()

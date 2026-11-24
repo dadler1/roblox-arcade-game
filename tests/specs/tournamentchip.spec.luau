@@ -113,12 +113,20 @@ return function(t)
 	t.equal("a challenge card up: the banner steps aside", Rules.steppedAside(true, false), true)
 	t.equal("the results card up: the banner steps aside", Rules.steppedAside(false, true), true)
 	t.equal("both up: the banner steps aside", Rules.steppedAside(true, true), true)
+	-- The clash overlay (MogHud) has its own Leave and the round pill at the top centre: the banner steps aside there too.
+	t.equal("the clash overlay up: the banner steps aside", Rules.steppedAside(false, false, true), true)
+	t.equal("the clash overlay gone: the banner shows", Rules.steppedAside(false, false, false), false)
 	do
 		local results = fs.readFile("src/client/Results.luau"):gsub("\r\n", "\n")
 		local source = fs.readFile("src/client/Tournament.luau"):gsub("\r\n", "\n")
 		t.check(
 			"Tournament reads the rule with the results card's state",
 			source:find("TournamentChipRules.steppedAside(", 1, true) ~= nil and source:find("Results.isOpen()", 1, true) ~= nil
+		)
+		t.check("Tournament reads the clash overlay's presence", source:find('FindFirstChild("MogHud")', 1, true) ~= nil)
+		t.check(
+			"Tournament follows the clash overlay's opening and closing at once",
+			source:find("playerGui.ChildAdded:Connect", 1, true) ~= nil and source:find("playerGui.ChildRemoved:Connect", 1, true) ~= nil
 		)
 		t.check("Tournament follows the card's opening and closing at once", source:find("Results.changed:Connect(stepAside)", 1, true) ~= nil)
 		t.check("Results counts its open cards", results:find("openCards += 1", 1, true) ~= nil and results:find("openCards -= 1", 1, true) ~= nil)

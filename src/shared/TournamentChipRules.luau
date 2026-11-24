@@ -20,9 +20,10 @@ end
 
 -- Whether the banner must step aside: a challenge card (client/Mog) is a decision with a clock on it, and the results card is the
 -- screen's one thing to read (card ed225d: the banner used to draw over it, and 2 px over its Close at 401x778). Either one hides the
--- banner and the chip until it is gone.
-function TournamentChipRules.steppedAside(challengeCard: boolean, resultsCard: boolean): boolean
-	return challengeCard or resultsCard
+-- banner and the chip until it is gone. The clash overlay (MogHud) is a third: its round pill sits at the top centre and its own Leave
+-- at the top left, so the banner (and its second Leave) lay over them at 1032x1375 (launch-ls2-ls4-studio finding 2).
+function TournamentChipRules.steppedAside(challengeCard: boolean, resultsCard: boolean, clashHud: boolean?): boolean
+	return challengeCard or resultsCard or clashHud == true
 end
 
 -- The chip's one line: short, because the corner is about 100 px wide. `left` is the clock text ("24:50").
