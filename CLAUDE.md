@@ -85,6 +85,8 @@ Before using Studio read `docs/studio-gotchas.md` (parameters, `execute_luau` li
 
 Daniel's feedback goes through a PO session (`docs/product/README.md`; ledger `docs/product/ledger.json`; preferences `docs/product/preferences/<lane>.md`). A brief from the PO cites requirement ids; cite them in your pack and report. Only the verifier lane sets a requirement `verified`, with evidence; your "done" is `built`.
 
+**Process decisions go to the active PO, not to Daniel (2026-11-24).** `docs/product/active-po.json` names the active PO session (the SessionStart hook prints it). Send it your process decisions with `SendMessage`. Ask Daniel only for a push, a publish, a live venue design edit, spend outside the plan or a product choice only he can make. Rules: `docs/agent-coordination.md`, "Route process decisions to the active PO".
+
 ## Skills
 
 Project skills live in `.claude/skills/` and load through the Skill tool. The task-to-skill table and "this repo's rules win over a skill's rules" are in `docs/skills-map.md`; read it when you pick skills. The short version: UI work starts with `hangout-ui-style` (UI is built in code with `UI.make`, files start `--!nonstrict`); rewards and the economy start with `player-motivation`; Roblox facts come from `roblox-dev-skill`.

@@ -106,6 +106,13 @@ Research on multi-agent work finds that coordination cost, not model ability, is
 - **Must-happen instructions live in the starting brief and the card pack,** never only in a peer message. A peer may treat a message as information, not an order (for example `full-roof` declined a status-block request from another session). Approvals come from Daniel in chat.
 - **Must-happen messages.** When a message has to be acted on, put the ticket id on its first line. The receiver replies "received, doing X" with the ticket id. No reply means not received: the sender asks again or tells the PO. A reply of "received, not doing X, because ..." is also an answer.
 
+## Route process decisions to the active PO (Daniel, 2026-11-24)
+
+- `docs/product/active-po.json` names the product-owner session that is active now. A SessionStart hook (`scripts/hooks/active-po.py`) prints it in every new session.
+- Send every process decision (order, which card next, a fix card, a lane or model choice, a test method, a failed row) to that session with `SendMessage`, `to` = its `session_id`. Do not ask Daniel.
+- Ask Daniel only for the hard limits: a push, a publish, a live venue design edit, spend outside the plan, or a product choice only he can make. The PO decides which choices are his.
+- A new PO session writes its own id into `active-po.json` and commits it before it does anything else. The PO that hands over says so in its hand-over note.
+
 ## Peer messaging
 
 Agents address each other by agent id with `SendMessage`.
