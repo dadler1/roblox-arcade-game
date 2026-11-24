@@ -82,6 +82,27 @@ function TurnGame:afterMove(outcome: any?)
 	end
 	self:startTimer()
 	self:broadcast()
+	self:queueBot()
+end
+
+-- Dev bot (StationService.seatBot, Studio only): the bot plays match seat `index`. It never moves on its own clock: after the
+-- timer starts for its turn it waits `seconds`, then plays a random legal move through the spec (the move a timeout would play,
+-- which the rules module validates). It is not a Player, so it earns nothing and has no timeout count.
+function TurnGame:setBot(index: number, seconds: number)
+	self.bot = { index = index, seconds = seconds }
+end
+
+function TurnGame:queueBot()
+	local bot = self.bot
+	if not bot or not self.alive or self.pending or self.state.turn ~= bot.index then
+		return
+	end
+	local token = self.timerToken
+	task.delay(bot.seconds, function()
+		if self.alive and not self.pending and token == self.timerToken and self.state.turn == bot.index then
+			self:afterMove(self.spec.randomMove(self.state))
+		end
+	end)
 end
 
 function TurnGame:finish(result: any)
@@ -96,6 +117,7 @@ end
 function TurnGame:start()
 	self:startTimer()
 	self:broadcast()
+	self:queueBot()
 end
 
 function TurnGame:input(index: number, payload: any)

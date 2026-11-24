@@ -7,6 +7,7 @@
 --   dev:Invoke("tickets", 500)              -- give the first player tickets
 --   dev:Invoke("seat", "SnackDrop_1")       -- sit them at a station (seat 1)
 --   dev:Invoke("seat", "Checkers_2", 2)     -- ...or at a given seat
+--   dev:Invoke("botseat")                   -- fills the empty seat of the Checkers, Four in a Row or Mancala table you sit at with a bot (random legal moves, 0.8 s apart, never paid) and starts the match; leaving or forfeiting ends it as usual
 --   dev:Invoke("stand")                     -- leave any seat or game
 --   dev:Invoke("teleport", "SnackBar")      -- teleport into a venue zone (or "BO_Lobby", a staged VenueV2 zone)
 --   dev:Invoke("state")                     -- a one-line status summary
@@ -662,6 +663,15 @@ function commands.seat(stationName: string, seatIndex: number?, ...)
 	end
 	StationService.leave(player)
 	return StationService.sitAt(station, seatIndex or 1, player)
+end
+
+-- ("botseat"): the empty seat of the board-game station the player sits at gets a scripted bot, through StationService's own match start (LB1).
+function commands.botseat(...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	return StationService.seatBot(player)
 end
 
 function commands.stand(...)

@@ -55,6 +55,7 @@ type Station = {
 	startedAt: number?, -- os.clock() when the current match started
 	published: { [string]: boolean }?, -- the attributes ctx.publish put on the model (the live match board)
 	boardToken: number?, -- bumps when a match publishes or ends, so a late clear of the board is skipped
+	botSeat: number?, -- Studio only (seatBot): the seat a scripted bot holds until the match ends
 }
 
 local StationService = {}
@@ -355,6 +356,7 @@ local function endMatch(station: Station, result: any)
 		return
 	end
 	station.ending = true
+	station.botSeat = nil
 	local match = station.match
 	finishBoard(station, result)
 	station.match = nil
@@ -481,6 +483,11 @@ local function startMatch(station: Station)
 		names[i] = p.DisplayName
 		userIds[i] = p.UserId
 	end
+	local botIndex = if station.botSeat then #roster + 1 else nil -- the bot is the last match seat; it is not in the roster, so it is never paid
+	if botIndex then
+		names[botIndex] = Config.DevBot.Name
+		userIds[botIndex] = 0
+	end
 	for i, p in roster do
 		p:SetAttribute("InGame", true)
 		StationState:FireClient(p, { state = "playing" })
@@ -507,6 +514,9 @@ local function startMatch(station: Station)
 	end
 	local match = GameModules[station.gameType].new(ctx)
 	station.match = match
+	if botIndex and match.setBot then
+		match:setBot(botIndex, Config.DevBot.MoveSeconds)
+	end
 	setPrompts(station)
 	match:start()
 end
@@ -516,7 +526,7 @@ local function checkStart(station: Station)
 		return
 	end
 	for i = 1, seatCount(station) do
-		if not station.occupants[i] then
+		if not station.occupants[i] and station.botSeat ~= i then
 			return
 		end
 	end
@@ -624,6 +634,45 @@ function StationService.sitAt(model: Model, index: number, player: Player): stri
 	end
 	sit(station, index, player, "dev")
 	return if seatedAt[player] then "seated" else "could not sit (seat taken or match running?)"
+end
+
+-- Studio only (DevCommands "botseat"): fills the empty seat of the board-game station the player sits at with a scripted bot and
+-- starts the match through the normal path (startMatch). The bot is not a Player: it has no seat model, no profile and no payout.
+-- It plays through TurnGame (setBot). Leaving or forfeiting ends the match as with a human; endMatch frees the bot seat.
+function StationService.seatBot(player: Player): string
+	if not RunService:IsStudio() then
+		return "bot seats run in Studio only"
+	end
+	local entry = seatedAt[player]
+	if not entry then
+		return "sit at a board game first"
+	end
+	local station = entry.station
+	if not (Config.DevBot.Games :: any)[station.gameType] then
+		return "no bot for " .. station.gameType
+	end
+	if station.match or station.ending or station.botSeat then
+		return "a match is already running here"
+	end
+	local free = nil
+	for i = 1, seatCount(station) do
+		if not station.occupants[i] then
+			if free then
+				return "more than one free seat"
+			end
+			free = i
+		end
+	end
+	if not free then
+		return "no free seat"
+	end
+	station.botSeat = free
+	checkStart(station)
+	if not station.match then
+		station.botSeat = nil
+		return "the match did not start"
+	end
+	return ("bot seated at %s seat %d"):format(station.model.Name, free)
 end
 
 local function register(model: Instance)

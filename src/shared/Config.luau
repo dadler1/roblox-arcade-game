@@ -605,6 +605,13 @@ Config.BoardGames = {
 	CheckersDrawMoves = 40, -- turns in a row with no capture or crowning
 }
 
+-- Studio-only bot seat (LB1, DevCommands "botseat"): a scripted opponent for solo tests of the turn-based board games.
+Config.DevBot = {
+	MoveSeconds = 0.8, -- the bot waits this long before each move
+	Name = "Practice Bot",
+	Games = { Checkers = true, FourInRow = true, Mancala = true }, -- the TurnGame games
+}
+
 -- Ticket payouts. win / forfeitWin / draw are per player. Board wins raised about 45% (R-0047, decided 2026-11-13: 7/7/9/6 to
 -- 10/10/13/9) so social games earn; forfeitWin, draw and every cap are unchanged (docs/reviews/economy-board-payouts.md).
 Config.Payouts = {
