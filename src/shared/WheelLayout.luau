@@ -9,6 +9,7 @@
 -- Views: "list" (three wheel cabinets), "spin" (the wheel turning, with the featured strip) and "reveal" (the
 -- prize card beside or under the wheel, and the way out).
 
+local Config = require(script.Parent.Config)
 local WindowLayout = require(script.Parent.WindowLayout)
 
 local WheelLayout = {}
@@ -23,6 +24,7 @@ WheelLayout.Sizes = {
 		chipW = 44,
 		pct = 16,
 		spinH = 44,
+		spinText = 24, -- the word Spin: one line (a 44 px button scales a TextScaled word to 32 px, which the audit reads as a wrap)
 		odds = 84,
 		wheel = 204,
 		stripDisc = 48,
@@ -38,6 +40,7 @@ WheelLayout.Sizes = {
 		chipW = 50,
 		pct = 16,
 		spinH = 44,
+		spinText = 24,
 		odds = 90,
 		wheel = 280,
 		stripDisc = 52,
@@ -53,6 +56,7 @@ WheelLayout.Sizes = {
 		chipW = 60,
 		pct = 20,
 		spinH = 52,
+		spinText = 28,
 		odds = 96,
 		wheel = 440,
 		stripDisc = 72,
@@ -118,6 +122,20 @@ function WheelLayout.shelfLabelWidth(rowW: number): number
 end
 function WheelLayout.shelfTextWidth(text: string, size: number?): number
 	return #text * WheelLayout.ShelfCharEm * (size or WheelLayout.ShelfTextSize)
+end
+
+-- The goal bar of a wheel you cannot afford yet (a ticket and "N more"), in the slot where Spin would be (LB2, studio run 2 finding 3).
+-- The label gets a box as wide as its text needs (`em` text sizes a character, a wide estimate: Fredoka measures about 0.54), so the
+-- text is never wider than its box; its size steps down from `size` to the smallest text size when the slot is narrow.
+WheelLayout.Goal = { icon = 20, gap = 6, edge = 4, em = 0.55, h = 24, size = 20 }
+function WheelLayout.goalLabel(slotW: number, text: string): (number, number)
+	local G = WheelLayout.Goal
+	local room = slotW - G.icon - G.gap - 2 * G.edge
+	local size = G.size
+	while size > Config.UIKit.MinText and math.ceil(#text * G.em * size) + 2 > room do
+		size -= 1
+	end
+	return size, math.ceil(#text * G.em * size) + 2
 end
 
 WheelLayout.MiniStub = { w = 88, h = 30 } -- a cabinet's cost stub

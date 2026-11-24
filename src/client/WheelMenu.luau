@@ -738,7 +738,7 @@ end
 
 -- The wheels list ------------------------------------------------------------------------------
 
-local function goalBar(parent: Instance, need: number, ratio: number, S: any, size: UDim2): Frame
+local function goalBar(parent: Instance, need: number, ratio: number, slotW: number, size: UDim2): Frame
 	local bar = UI.make("TextButton", {
 		Name = "Goal",
 		Size = size,
@@ -758,20 +758,22 @@ local function goalBar(parent: Instance, need: number, ratio: number, S: any, si
 	fill:SetAttribute("IntendedOverlap", "goal bar fill under its label")
 	local row = frame(bar, "Label", UDim2.fromScale(1, 1), { ZIndex = 2 })
 	list(row, { fill = Enum.FillDirection.Horizontal, gap = 6, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
-	local ticket = UI.icon("ticket", 20)
+	local ticket = UI.icon("ticket", WheelLayout.Goal.icon)
 	ticket.LayoutOrder = 1
 	ticket.ZIndex = 2
 	ticket.Parent = row
+	local text = ("%s more"):format(UI.formatNumber(need))
+	-- a box as wide as the text needs, not an automatic one that the slot can squeeze under the text (LB2, run 2 finding 3)
+	local textSize, textWidth = WheelLayout.goalLabel(slotW, text)
 	UI.label({
 		Name = "More",
 		LayoutOrder = 2,
-		Size = UDim2.new(0, 0, 0, 24),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Text = ("%s more"):format(UI.formatNumber(need)),
-		MaxTextSize = S.name,
+		Size = UDim2.fromOffset(textWidth, WheelLayout.Goal.h),
+		Text = text,
+		MaxTextSize = textSize,
 		MinTextSize = Config.UIKit.MinText,
 		TextScaled = false,
-		TextSize = 20,
+		TextSize = textSize,
 		ZIndex = 2,
 		Parent = row,
 	})
@@ -819,7 +821,7 @@ function WheelMenu.openList(host: any)
 		}, { UI.corner(12), UI.stroke(TIER_TRIM[tier], WheelLayout.Finish.RimEdge), UI.padding(8) })
 		cab:SetAttribute("LayoutRegion", "Cabinet")
 		list(cab, { gap = S.gap, h = Enum.HorizontalAlignment.Center })
-		local entry = { wheel = wheel }
+		local entry = { wheel = wheel, slotW = rectNamed(layout, "Spin" .. order).w }
 		table.insert(entries, entry)
 
 		local function nameAndCost(parent: Instance, height: number)
@@ -966,6 +968,7 @@ function WheelMenu.openList(host: any)
 					role = "primary",
 					text = "Spin",
 					size = UDim2.fromScale(1, 1),
+					maxTextSize = S.spinText, -- one line, not the button's full height (LB2)
 					onClick = function()
 						if host.isBusy() then
 							plateMessage(parts, "Wait for the wheel to stop.")
@@ -990,7 +993,7 @@ function WheelMenu.openList(host: any)
 				e.spin = button
 			else
 				local need = wheel.cost - spinnable
-				local bar = goalBar(e.slot, need, spinnable / wheel.cost, S, UDim2.fromScale(1, 1))
+				local bar = goalBar(e.slot, need, spinnable / wheel.cost, e.slotW, UDim2.fromScale(1, 1))
 				bar.Activated:Connect(function()
 					Sfx.play("Denied", 0.3)
 					if not UI.reducedMotion() then

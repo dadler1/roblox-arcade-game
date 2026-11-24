@@ -544,4 +544,37 @@ return function(t)
 			WheelLayout.shelfTextWidth(fits, WindowLayout.TitleSizeSmall) + WindowLayout.TitlePadX * 2 <= tab
 		)
 	end
+
+	-- LB2 (studio run 2, finding 3): in the wheels menu list the Spin word and the goal bar's "N more" fit their slot at every size.
+	-- Studio run 2 read 75 x 20 px of text in a 71 x 24 box (the label's automatic width, squeezed by the slot at 750 x 381) and the word
+	-- Spin at 32 px in a 44 px button, which the audit reads as a wrap. The pure side: the sizes are capped under 30 px, the label's box
+	-- is as wide as its text (at a wide 0.55 em a letter) and the ticket, the gap and the box fit the slot, from "9 more" to "999 more" and the dearest wheel's whole price.
+	do
+		local MinText = Config.UIKit.MinText
+		local G = WheelLayout.Goal
+		for _, dev in DEVICES do
+			local layout = WheelLayout.compute({ w = dev.w, h = dev.h }, "list")
+			local S = layout.sizes
+			local slot
+			for _, r in layout.rects do
+				if r.name == "Spin1" then
+					slot = r
+				end
+			end
+			local label = dev.name .. ": "
+			t.check(label .. "the Spin word is 16 px or more and under the audit's 30 px wrap line", S.spinText >= MinText and S.spinText < 30)
+			t.check(
+				label .. "the Spin word fits one line of its button (10 px padding a side, 0.6 em a letter)",
+				#"Spin" * 0.6 * S.spinText <= slot.w - 20 and S.spinText + 6 <= S.spinH
+			)
+			for _, text in { "9 more", "99 more", "999 more", Config.Wheels[3].cost .. " more" } do
+				local size, width = WheelLayout.goalLabel(slot.w, text)
+				local tag = ('%s"%s" (%d px, box %d, slot %d): '):format(label, text, size, width, slot.w)
+				t.check(tag .. "the text is 16 px or more", size >= MinText and size <= G.size)
+				t.check(tag .. "the box holds the text", width >= #text * G.em * size)
+				t.check(tag .. "the box is as tall as the text needs", G.h >= size + 4)
+				t.check(tag .. "the ticket, the gap and the box fit the slot", G.icon + G.gap + width + 2 * G.edge <= slot.w)
+			end
+		end
+	end
 end
