@@ -107,4 +107,24 @@ return function(t)
 		string.find(shell, 'cap.face:SetAttribute("IntendedOverlap"', 1, true) == nil
 			and string.find(shell, '.face:SetAttribute("IntendedOverlap"', 1, true) == nil
 	)
+
+	-- Card ed225d: the banner steps aside while the results card is open (it drew over the card, and 2 px over its Close at 401x778).
+	t.equal("nothing up: the banner shows", Rules.steppedAside(false, false), false)
+	t.equal("a challenge card up: the banner steps aside", Rules.steppedAside(true, false), true)
+	t.equal("the results card up: the banner steps aside", Rules.steppedAside(false, true), true)
+	t.equal("both up: the banner steps aside", Rules.steppedAside(true, true), true)
+	do
+		local results = fs.readFile("src/client/Results.luau"):gsub("\r\n", "\n")
+		local source = fs.readFile("src/client/Tournament.luau"):gsub("\r\n", "\n")
+		t.check(
+			"Tournament reads the rule with the results card's state",
+			source:find("TournamentChipRules.steppedAside(", 1, true) ~= nil and source:find("Results.isOpen()", 1, true) ~= nil
+		)
+		t.check("Tournament follows the card's opening and closing at once", source:find("Results.changed:Connect(stepAside)", 1, true) ~= nil)
+		t.check("Results counts its open cards", results:find("openCards += 1", 1, true) ~= nil and results:find("openCards -= 1", 1, true) ~= nil)
+		t.check("Results tells when a card opens and closes", select(2, results:gsub("changedEvent:Fire%(", "")) == 2)
+		t.check("Results.isOpen says whether a card is up", results:find("function Results.isOpen(): boolean\n\treturn openCards > 0\nend", 1, true) ~= nil)
+		-- the count goes down when the panel is destroyed, however the card is removed
+		t.check("the count goes down when the panel is destroyed", results:find("panel.Destroying:Once(function()\n\t\topenCards -= 1", 1, true) ~= nil)
+	end
 end

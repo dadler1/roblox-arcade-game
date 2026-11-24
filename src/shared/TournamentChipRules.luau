@@ -18,6 +18,13 @@ function TournamentChipRules.mode(slotLive: boolean, slotVisible: boolean, phase
 	return "chip"
 end
 
+-- Whether the banner must step aside: a challenge card (client/Mog) is a decision with a clock on it, and the results card is the
+-- screen's one thing to read (card ed225d: the banner used to draw over it, and 2 px over its Close at 401x778). Either one hides the
+-- banner and the chip until it is gone.
+function TournamentChipRules.steppedAside(challengeCard: boolean, resultsCard: boolean): boolean
+	return challengeCard or resultsCard
+end
+
 -- The chip's one line: short, because the corner is about 100 px wide. `left` is the clock text ("24:50").
 function TournamentChipRules.line(phase: string, joined: boolean, left: string, status: string?): string
 	if phase == "signup" then

@@ -21,6 +21,7 @@ local ArcadePalette = require(Shared.ArcadePalette)
 local TournamentChipRules = require(Shared.TournamentChipRules)
 local TournamentLayout = require(Shared.TournamentLayout)
 local Doors = require(script.Parent.Doors)
+local Results = require(script.Parent.Results)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -206,10 +207,11 @@ local function enableSwipe(frame: Frame)
 	end)
 end
 
--- A challenge card (client/Mog) is a decision with a clock on it: the banner steps aside while it is up rather than lie under it.
+-- A challenge card (client/Mog) is a decision with a clock on it, and the results card is what the player came to read: the banner
+-- steps aside while either is up rather than lie under it (TournamentChipRules.steppedAside; card ed225d).
 local function stepAside()
 	if banner then
-		local show = player.PlayerGui:FindFirstChild("MogCard", true) == nil
+		local show = not TournamentChipRules.steppedAside(player.PlayerGui:FindFirstChild("MogCard", true) ~= nil, Results.isOpen())
 		banner.Visible = show
 		Doors.setTopExtra(if show and not chipMode then bannerReserve else 0) -- hidden, or the chip, it keeps no space
 		if not show or chipMode then
@@ -467,6 +469,7 @@ function Tournament.start()
 			end
 		end
 	end)
+	Results.changed:Connect(stepAside) -- the card opens or closes: the banner follows at once, not at the next half-second tick
 	Net.event("TournamentState").OnClientEvent:Connect(onState)
 	-- An arcade game opens (its shell adds the reserved corner) or closes (the corner goes): the banner turns into the chip or back.
 	task.spawn(function()

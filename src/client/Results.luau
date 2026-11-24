@@ -23,6 +23,15 @@ local UI = require(script.Parent.UI)
 
 local Results = {}
 
+-- How many results cards are up (one at a time in play), so the tournament banner can step aside while one is (card ed225d).
+local openCards = 0
+local changedEvent = Instance.new("BindableEvent")
+Results.changed = changedEvent.Event
+
+function Results.isOpen(): boolean
+	return openCards > 0
+end
+
 local C = UI.Colors
 
 -- The panel's trim: an arcade game's identity colour, or the wood rim of a board game.
@@ -83,6 +92,12 @@ function Results.show(opts: { [string]: any }): Frame
 	panel.Position = UDim2.fromOffset(card.x, card.y)
 	panel.Size = UDim2.fromOffset(card.w, card.h)
 	panel.Destroying:Connect(stageParts.destroy) -- the stage goes with the card, however the card is removed
+	openCards += 1
+	changedEvent:Fire(true)
+	panel.Destroying:Once(function()
+		openCards -= 1
+		changedEvent:Fire(openCards > 0)
+	end)
 	local closed = false
 	local settled = false
 	-- The payout is settled once: on the last landing, when the card closes early, or at once.
