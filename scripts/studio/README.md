@@ -8,6 +8,7 @@ Used from a Claude session with the Studio MCP (`execute_luau`, `start_stop_play
 | `compare-hashes.py` | Compares that list with `src/`; prints the scripts that differ |
 | `push-scripts.py` | Pushes changed files into Studio when Rojo is down |
 | `sync-to-head.py` | A verifier's first Studio step when Rojo is down: reads the `studio-hashes.luau` output, lists the scripts that differ from git HEAD and, with `--apply`, checks the receiver's `/src/<path>` route and prints the Luau push snippet (see "Before you trust a playtest") |
+| `published-sync.py` | Sync check for the PUBLISHED place, with no Studio: runs `studio-hashes.luau` through the Open Cloud Luau Execution API and compares the result with `src/` (see "Published-place sync check"). Needs `ROBLOX_OPEN_CLOUD_KEY`. `python scripts/studio/published-sync.py selftest` checks it offline |
 | `venue-fingerprint.luau` | Run in the Edit datamodel; read-only count and hash of `Workspace.Venue` for backup checks |
 | `measure-ui.luau` | Run in the Client datamodel during a playtest; measures buttons, text, overlaps |
 | `filmstrip.luau` | Run in the Client datamodel during a playtest, MODE `start` / `read` / `stop`: a text trace of one motion beat (camera, avatar tracks, sounds, ScreenGuis, named UI elements) sampled every 0.1 s in a background thread, to read next to `screen_capture` frames. Procedure and measured rates: `docs/testing.md`, "Filmstrips" |
@@ -57,6 +58,18 @@ Restore test: open a copy of the `.rbxl` (or **Insert from File...** the `.rbxm`
 3. One `execute_luau` (Server) that does everything to reach the screen: `DevCommands:Invoke("resetProfile")`, `("tickets", n)`, `("menu", "<name>")`, a `task.wait`; in the same message call `screen_capture` for it, and run an `execute_luau` (Client) that returns the measured centres and rects as one string. Prefer the numbers; take one screenshot per state, not one per tweak.
 4. Stop the playtest, `StopSimulationAsync()`, `studio-lock.py release <owner>`.
 Do all code edits first and restart the playtest once to verify; do not restart per edit. Hold the lock for one stretch of at most 5 minutes.
+
+## Published-place sync check (no Studio)
+
+Use it when a live bug needs the answer to one question: does the published place run the code that is in git? Roblox Studio is not needed.
+
+1. Make an Open Cloud API key in Creator Hub with the permission Luau Execution (write) for the experience. Put it in the environment variable `ROBLOX_OPEN_CLOUD_KEY`. Never write the key in a file, a chat or a report.
+2. Find the Universe ID of the experience in Creator Hub. The default place id is 138310403112781.
+3. Run `python scripts/studio/published-sync.py --universe <universeId>`. Add `--save hashes.txt` to keep the hash list.
+4. Read the answer. Exit 0 and `0 differ` mean the published place matches git. Exit 1 lists each script that differs. Exit 2 means the check could not run, and the message says why (no key, HTTP error, task failed, timeout).
+5. If scripts differ, ask Daniel to publish from a Studio that holds the current Rojo sync. Run the check again after the publish.
+
+Status: the script and its offline self-test are done. The live proof run is not done. It waits for card 228 (the key). The request shapes follow the Roblox documentation and are not yet proved against the live service. The first live run must confirm the task path, the `state` words and the `output.results` list. Fix `create_task` and `read_task` in the script if the service answers in another shape.
 
 ## Before you trust a playtest: sync check
 1. `list_roblox_studios` (a restart gives a new `studio_id`).

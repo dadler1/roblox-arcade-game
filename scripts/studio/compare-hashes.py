@@ -23,15 +23,19 @@ def repo_hash(path):
     return "%d:%d" % (h, len(data))
 
 
-def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
+def parse(text):
+    """Turns the studio-hashes.luau output ("<root>/<path> <hash>:<length>" per line) into {name: value}."""
     studio = {}
-    for line in open(sys.argv[1], encoding="utf-8"):
+    for line in text.splitlines():
         line = line.strip()
         if " " in line:
             name, value = line.rsplit(" ", 1)
             studio[name] = value
+    return studio
+
+
+def differences(studio):
+    """The scripts whose Studio hash is not the repo's: a sorted list of (name, studio hash or None, repo hash)."""
     differ = []
     for root in ("shared", "server", "client"):
         base = os.path.join(ROOT, "src", root)
@@ -45,7 +49,15 @@ def main():
                 mine = repo_hash(full)
                 if studio.get(name) != mine:
                     differ.append((name, studio.get(name), mine))
-    for item in sorted(differ):
+    return sorted(differ)
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    studio = parse(open(sys.argv[1], encoding="utf-8").read())
+    differ = differences(studio)
+    for item in differ:
         print(item)
     print(len(differ), "differ")
 
