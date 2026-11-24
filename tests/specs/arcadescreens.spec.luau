@@ -144,6 +144,27 @@ return function(t)
 			t.equal(tag .. ": no tile region lies wholly under the field", hidden, 0)
 		end
 	end
+	-- Card 6af5dc86: the studio count (nice-studio-1) is the whole Game gui, the stage plus the HUD, pads and the game's own parts, over
+	-- the first 5 s of a run. StageBudget above bounds the stage's own plan; GuiImageBudget bounds the whole gui. At 1375x1032 Snake
+	-- measured 654 (its plan makes 564) and Run and Escape 608 (plan 448): over StageBudget but inside the gui's budget.
+	-- Not measured yet: Bagel Tennis, Brick Buddies, Fizz Float.
+	local MEASURED = {
+		{ dev = "1375x1032", Snake = 654, SnackDrop = 97, BasketToss = 329, RunEscape = 608, MountainRacers = 540 },
+		{ dev = "750x381", Snake = 232, SnackDrop = 97, BasketToss = 165, RunEscape = 270, MountainRacers = 195 },
+		{ dev = "401x778", Snake = 243, SnackDrop = 103, BasketToss = 284, RunEscape = 444, MountainRacers = 373 },
+		{ dev = "1032x1375", Snake = 479, SnackDrop = 151, BasketToss = 144, RunEscape = 201, MountainRacers = 130 },
+	}
+	t.check("the whole-gui budget is above the stage budget", H.GuiImageBudget > H.StageBudget)
+	for _, row in MEASURED do
+		for game, count in row do
+			if game ~= "dev" then
+				t.check(
+					("%s %s: studio counted %d images in the Game gui, at most %d"):format(game, row.dev, count, H.GuiImageBudget),
+					count <= H.GuiImageBudget
+				)
+			end
+		end
+	end
 	local bagel = Layout.compute("SpellVolley", { w = 750, h = 323 })
 	local bagelPlan = Scenery.plan(
 		"SpellVolley",

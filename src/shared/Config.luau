@@ -1466,6 +1466,7 @@ Config.ArcadeHud = {
 	NudgeSeconds = 0.12,
 	IntroBulbHz = 1.25, -- the intro card's bulbs chase at this rate (under MaxFlashHz)
 	StageBudget = 600, -- the most instances one stage may make (a checkered tile loses its alternate cells beyond this)
+	GuiImageBudget = 700, -- the most ImageLabel and ImageButton instances the whole Game gui holds (stage plus HUD, pads, field); studio measured 654 at most (card 6af5dc86)
 	PressDrop = 6, -- a pressed keycap's face drops 2 AP
 	-- The board games' table (card ui-board-games-arcade-family, R-0040; shared/TableLayout, client/TableShell; mockup
 	-- docs/ui/ui-board-games-arcade-family.html). A wooden table rim round a felt, the lit board in the middle, the same keys, ring and
