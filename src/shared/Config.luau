@@ -1684,6 +1684,8 @@ Config.Mog = {
 	-- Reports: preset reasons only (no free text), for someone from the last mog.
 	ReportWindowSeconds = 180,
 	ReportGapSeconds = 5,
+	ReportVoidsPerWindow = 2, -- reports from one player that may end a mog with no result in one window (security audit M3, LB4); a later report is still filed, the mog carries on
+	ReportVoidWindowSeconds = 86400, -- one day
 	ReportReasons = { "Rude", "Cheating", "Other" },
 }
 

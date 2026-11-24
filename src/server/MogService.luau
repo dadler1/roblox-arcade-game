@@ -93,6 +93,8 @@ local clashStats = {
 
 -- Reports are kept for review; there is no tally per player.
 MogService.reports = {} :: { { reporter: number, reported: number, reason: string, at: number } }
+-- When each reporter's reports ended a mog (UserId to times from os.clock): the limit on voids (MogFlow.reportVoidAllowed).
+local reportVoids: { [number]: { number } } = {}
 
 local NOTICE = {
 	Unavailable = "They can't have an aura battle right now.",
@@ -1870,6 +1872,17 @@ local function onReport(player: Player, userId: any, reason: any)
 		local reporterWins = m.clash.wins[player.UserId] or 0
 		local reportedWins = m.clash.wins[userId] or 0
 		ends = MogFlow.reportEndsMog(reporterWins, reportedWins)
+	end
+	-- A player whose reports have already ended Config.Mog.ReportVoidsPerWindow mogs files the report and the mog carries on (security audit M3).
+	if m and ends then
+		local allowed, kept =
+			MogFlow.reportVoidAllowed(reportVoids[player.UserId] or {}, os.clock(), Config.Mog.ReportVoidsPerWindow, Config.Mog.ReportVoidWindowSeconds)
+		reportVoids[player.UserId] = kept
+		if allowed then
+			table.insert(kept, os.clock())
+		else
+			ends = false
+		end
 	end
 	if m and not ends then
 		-- The same player reporting the same opponent again in this mog adds nothing.

@@ -273,6 +273,19 @@ function MogFlow.reportEndsMog(reporterWins: number, reportedWins: number): bool
 	return reporterWins >= reportedWins
 end
 
+-- A report that ends a mog voids it for both players. One player cannot do that without limit (security audit M3): a
+-- griefer would end every mog they join. `times` holds the times (seconds) of this reporter's earlier voids. Returns
+-- whether one more is allowed at `now`, and the list without the voids older than `window`.
+function MogFlow.reportVoidAllowed(times: { number }, now: number, limit: number, window: number): (boolean, { number })
+	local kept = {}
+	for _, at in times do
+		if now - at < window then
+			table.insert(kept, at)
+		end
+	end
+	return #kept < limit, kept
+end
+
 -- Block lists --------------------------------------------------------------
 
 -- Cleans a block list a client reports: numbers only, whole, positive, unique,

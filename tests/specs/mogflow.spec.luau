@@ -237,4 +237,18 @@ return function(t)
 	t.check("a report from the leader ends it", MogFlow.reportEndsMog(1, 0))
 	t.check("a report from the player who is behind does not end it", not MogFlow.reportEndsMog(0, 1))
 	t.check("nor does one from the player behind 1 to 2", not MogFlow.reportEndsMog(1, 2))
+
+	-- A player can void only a few mogs by reports in a window (security audit M3, LB4).
+	local day = 86400
+	t.check("a first report may void", (MogFlow.reportVoidAllowed({}, 100, 2, day)))
+	t.check("a second report may void", (MogFlow.reportVoidAllowed({ 100 }, 200, 2, day)))
+	t.check("a third report within the window may not", not (MogFlow.reportVoidAllowed({ 100, 200 }, 300, 2, day)))
+	t.check("with a limit of 0 none may", not (MogFlow.reportVoidAllowed({}, 100, 0, day)))
+	local allowedLater, kept = MogFlow.reportVoidAllowed({ 100, 200 }, 100 + day, 2, day)
+	t.check("a void older than the window no longer counts", allowedLater)
+	t.equal("and it is dropped from the list", #kept, 1)
+	t.check(
+		"the configured limit is at least 1 and the window at least an hour",
+		Config.Mog.ReportVoidsPerWindow >= 1 and Config.Mog.ReportVoidWindowSeconds >= 3600
+	)
 end

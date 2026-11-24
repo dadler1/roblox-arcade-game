@@ -410,6 +410,44 @@ return function(t)
 		w:expectEqual("neither can challenge the other again", #w:events(bea, "MogState"), sent)
 	end)
 
+	scenario(
+		t,
+		"one player's reports end only Config.Mog.ReportVoidsPerWindow mogs; later ones are filed and the mog carries on",
+		{ isStudio = true },
+		function(w)
+			local svc, Config = boot(w)
+			local ann = Game.join(w, "Ann", { userId = 1 })
+			local others = {}
+			for i = 2, Config.Mog.ReportVoidsPerWindow + 2 do
+				others[i] = Game.join(w, "P" .. i, { userId = i })
+			end
+			for i = 2, Config.Mog.ReportVoidsPerWindow + 1 do
+				start(w, ann, others[i])
+				w:advance(3)
+				w:fire(ann, "MogReport", i, "Rude")
+				w:advance(Config.Mog.ReportGapSeconds + 0.1)
+				w:expect(("report %d ended the mog"):format(i - 1), svc.MogService.matchOf(ann) == nil)
+				w:advance(Config.Mog.ChallengeGapSeconds + 1)
+			end
+			local last = Config.Mog.ReportVoidsPerWindow + 2
+			start(w, ann, others[last])
+			w:advance(3)
+			w:expect("a new mog is on", svc.MogService.matchOf(ann) ~= nil)
+			local filed = #svc.MogService.reports
+			w:fire(ann, "MogReport", last, "Rude")
+			w:advance(0.5)
+			w:expectEqual("the report over the limit is filed", #svc.MogService.reports, filed + 1)
+			w:expect("it did not end the mog", svc.MogService.reports[filed + 1].endedMog == false and svc.MogService.matchOf(ann) ~= nil)
+			w:expect("the opponent is still in it", svc.MogService.matchOf(others[last]) ~= nil)
+			w:expect("the reporter is told it carries on", string.find(lastNotice(w, ann) or "", "carries on", 1, true) ~= nil)
+			-- Another player's reports are not counted against Ann: her limit is her own.
+			w:advance(Config.Mog.ReportGapSeconds + 0.1)
+			w:fire(others[last], "MogReport", 1, "Rude")
+			w:advance(0.5)
+			w:expect("the other player's first report still ends the mog", svc.MogService.matchOf(ann) == nil)
+		end
+	)
+
 	scenario(t, "the Studio practice bot plays at the level its mode names: win = Ace, lose = Rookie, else Regular", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
