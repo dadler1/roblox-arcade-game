@@ -1977,7 +1977,7 @@ Config.Aura = {
 		NumberText = 22, -- the score sits below the title in its own text, smaller
 		NumberTextCompact = 20,
 		NumberRow = 26,
-		Word = { Text = 13, Tilt = 5 }, -- the small cartoon word "AURA" after the score: size and lean in degrees
+		Word = { Text = 16, Tilt = 5 }, -- the small cartoon word "AURA" after the score: size (16 is the smallest text, UIKit.MinText; it was 13: LB2, studio run 2) and lean in degrees
 		Icon = 20, -- the drawn aura sparkle before the score (px); IconCompact on the compact plate
 		IconCompact = 15,
 		Outline = 2, -- px of dark outline on the title, the score and the word

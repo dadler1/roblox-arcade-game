@@ -36,6 +36,18 @@ return function(t)
 		t.equal("an NPC or a stand-in never has a title row", names(AuraLayout.shapesFor(10, true, false, 381, true)), "plain,compact")
 	end
 
+	-- The word AURA after the score is the smallest text size or more (LB2, studio run 2: 13 px) and the row still fits the plain plate:
+	-- the sparkle, a 4 px gap, a score of up to 5 digits (0.55 em a digit, a wide estimate), a 4 px gap and the word (4 capitals at 0.6 em)
+	-- stay inside the plate's 136 px, and the word is no taller than the row. The compact plate hides the word.
+	do
+		local W = T.Word
+		t.check("the word AURA is 16 px or more", W.Text >= Config.UIKit.MinText)
+		local plain = AuraLayout.shape("plain")
+		local row = T.Icon + 4 + 5 * 0.55 * T.NumberText + 4 + 4 * 0.6 * W.Text
+		t.check(("the plain plate holds the sparkle, five digits and the word (%d of %d px)"):format(row, plain.w), row <= plain.w)
+		t.check("the word fits the score row's height", W.Text + 4 <= T.NumberRow)
+	end
+
 	-- Which number a tag shows (AC26) -------------------------------------------------------------------------------------------
 	do
 		t.equal("a model's AuraValue wins over the player's attribute", AuraLayout.valueFor(120, 999, true), 120)
