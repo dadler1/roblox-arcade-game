@@ -26,6 +26,7 @@ Owner `nice-server` · 2026-11-24 · server only, no Studio, no change to the li
 - If the code goes to version 4 before the place has attribute 4, `layoutMatches` in `Venue.luau` returns "older". Then `Venue.ensure` skips the ball pit, bumper rink and annex steps. `RegularService.start` waits for ever (`status ~= "ok"`) and the regulars never walk. `DevCommands.audit` reports a problem. This breaks the venue until a Studio session sets attribute 4.
 - Also, a real bump changes shared layout data (remove the leftover wall entries in `VenueLayout`, `VenueBlockout`), `tests/adapters/contract.json` (`LayoutVersion`), and the venue specs. That is outside `src/server` and the task limits.
 - Proposal, for the PO to approve: make the bump part of the Studio card `6afe33a5`. One builder does these in one change. Set `version = 4`, remove the wall data, and update `contract.json` and the specs. In the same Studio stretch, delete the old walls and set `LayoutVersion` 4 (the script `scripts/studio/west-annex.luau` already sets the attribute at its step 5). Nothing publishes between the code commit and the place save.
+- **Decision (2026-11-24, in chat):** the bump goes inside card `6afe33a5`, in one change with the Studio session. No code change now.
 - Option B (code only, more work): `Venue.ensure` gets a one-step migration table (`[3] = function(venue)` deletes the named old wall instances and sets `LayoutVersion` 4). It needs the exact instance names from the saved place, which only a Studio read gives.
 
 ## Item 3: `reportVoids`
