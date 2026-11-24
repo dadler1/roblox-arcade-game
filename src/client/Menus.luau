@@ -20,6 +20,7 @@ local ListSnap = require(Shared.ListSnap)
 local CategoryIcons = require(script.Parent.CategoryIcons)
 local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
+local AuraHintBadge = require(script.Parent.AuraHintBadge)
 local Snacks = require(Shared.Snacks)
 local StyleMenuLayout = require(Shared.StyleMenuLayout)
 local WindowLayout = require(Shared.WindowLayout)
@@ -832,6 +833,7 @@ function Menus.openCustomize()
 			tile.LayoutOrder = i
 			tile.Parent = grid
 			Perks.markTile(tile, item)
+			AuraHintBadge.markTile(tile, item, equipped, Perks.kindOf(item) ~= nil) -- "Adds aura" on Pet, Hat and Back only (AC27)
 			-- The whole tile is the button; it dims while pressed.
 			local press = UI.make("TextButton", {
 				Name = "Equip",
