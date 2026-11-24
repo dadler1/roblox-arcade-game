@@ -42,3 +42,9 @@ Lane: Fix (test tooling) · Risk: normal · Trends brief: current (review by 202
 | Item | Why not closed | Pack path | Check that closes it |
 | --- | --- | --- | --- |
 | Live `hall_redressed` green on the saved hall | Needs the Studio engine | none | Rehearsal `boot` phase, row `hall_redressed` |
+
+## Decisions (card 335, offline part, 2026-11-23, builder d-batch)
+
+- Minor 1 (hall row layout against the spec): fixed. `tests/specs/rehearsal-hall.spec.luau` now builds its plan from `Rehearsal.baselineLayout` (the word the boot row uses). One check ties that word to `Config.Venue.Layout`, and one source check shows the boot row still builds from `BASELINE_LAYOUT`. `rehearsal-baseline.spec` already ties the two for the baseline test.
+- Minors 2 and 3: no change, as the review says.
+- Left for the engine (a verifier): the hall row on a place saved with another layout word.

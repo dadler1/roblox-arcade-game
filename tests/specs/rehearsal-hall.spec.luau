@@ -12,7 +12,13 @@ return function(t)
 	local VenueLayout = t.load("src/shared/VenueLayout.luau")
 	local PrizeHallPlan = t.load("src/shared/PrizeHallPlan.luau")
 	local Config = t.load("src/shared/Config.luau")
-	local plan = PrizeHallPlan.build(VenueLayout.get(Config.Venue.Layout))
+	-- The boot row builds its plan from the adapter's baseline layout, this spec from Config: they must be the same word (R-0043 review Minor, 335).
+	t.test("the boot row and this spec read the same layout", function()
+		t.equal("the adapter's baseline layout is the one Config ships", Rehearsal.baselineLayout, Config.Venue.Layout)
+		local source = fs.readFile("tests/adapters/rehearsal.luau")
+		t.check("the boot row builds its plan from the baseline layout", source:find("VenueLayout).get(BASELINE_LAYOUT)", 1, true) ~= nil)
+	end)
+	local plan = PrizeHallPlan.build(VenueLayout.get(Rehearsal.baselineLayout))
 
 	-- what the saved hall holds when it was built by the current code: every plan part, plus extras (the wheel, the sign plates)
 	local function saved(): { any }
