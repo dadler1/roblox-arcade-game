@@ -1,0 +1,43 @@
+LS4b press E on the mogging NPCs (R-0021). Studio at git HEAD 806f657 code (src equals 55e9c41; 806f657 adds only a test and a note).
+Method: a client thread puts the real character 2.5 studs beside the NPC's client-side MogPrompt part (every frame, until the match starts). Real E key presses (user_keyboard_input) every 2.5 s.
+NO forced respawn. Each match ended by itself (about 27 to 34 s). The thread went on 3 s after the character was back outside the ring (x < 2000). Match started = character at x > 2000.
+The thread logs the ProximityPromptService.PromptTriggered event (which NPC's prompt got the E) and the server Notice texts.
+
+== 1032x1375, run 1 (12 NPCs in a row, prompt looked up once at the start)
+1 Pixel Pete STARTED 7.1 s (E at 6.7 s) trig Pixel Pete
+2 Joystick Jo STARTED 12.5 s trig Joystick Jo (notice after the match: They're catching their breath.)
+3 Ticket Tess STARTED 1.2 s, trig named Bonus Benny (E went to another NPC)
+4 Combo Carl STARTED 0.8 s trig Combo Carl
+5 Retro Rae STARTED 1.1 s trig Retro Rae
+6 Bonus Benny STARTED 3.3 s trig Bonus Benny
+7 Pinball Pia STARTED 1.2 s trig Pinball Pia
+8 Gumdrop Gus STARTED 8.6 s trig Gumdrop Gus
+9 Turbo Tam STARTED 7.8 s, trig named Pinball Pia (E went to another NPC)
+10 Neon Nico STARTED 1.2 s trig Neon Nico
+11 Bubble Bea STARTED 1.5 s trig Bubble Bea
+12 Joypad Jay STARTED 6.7 s, trig named Sprinkle Sam (E went to another NPC)
+Result: 12 of 12 presses started a match. 9 of 12 on the targeted NPC. In 3 windows (3rd, 9th, 12th) the prompt that took the E belonged to a neighbour.
+Cause of those 3: the driver kept the prompt instance from its start. With StreamingEnabled a far walker streams out and back in as a new instance, so the stored part was stale and the character stood at an old position. A fresh look-up fixed it (run 2).
+Streaming fact: a probe found only 4 of the 24 MogPrompts on the client at one time. Turbo Tam's prompt was NOT on the client until the character came near it (0.0 s: target not on the client; 1.5 s: present at 2.2 studs).
+
+== 1032x1375, run 2 (prompt looked up again every frame)
+1 Turbo Tam STARTED 4.3 s trig Turbo Tam (own prompt)
+2 Ticket Tess STARTED 1.2 s trig Ticket Tess (own prompt)
+3 Joypad Jay STARTED 1.1 s trig Joypad Jay (own prompt)
+Neighbour probe: with the character 2.5 studs from the target, no other MogPrompt was within 14 studs in most samples. Where one was (Popcorn Poppy and Neon Nico near Turbo Tam) it was 6.1 studs or more away.
+Total at 1032x1375: 15 presses, 15 matches started, 15 on the targeted NPC when the target prompt was on the client. No forced respawn. The "every third NPC" pattern of the first LS4 run did not come back.
+
+== 1375x1032 (3 NPCs, prompt looked up every frame, no forced respawn)
+1 Turbo Tam STARTED 1.4 s trig Turbo Tam (own prompt), match 30 s
+2 Retro Rae STARTED 1.2 s trig Retro Rae (own prompt), match 27 s
+3 Bounce Bo STARTED 1.1 s trig Bounce Bo (own prompt), match 27 s
+Result: 3 of 3 started.
+
+== Earned-today count (R-0021 item 4 of the LS4 report)
+Clean test profile (resetProfile): arcadePool.earned 0, all five legacy per-game records 0/0.
+Dev pool 1: arcadePool.earned=1 day=20781. After a full playtest restart: arcadePool.earned=1 (unchanged), legacy records 0/0, tickets 120 (unchanged).
+So the count did not rise from 1 to 2 on a restart with no legacy record. This agrees with the code reading in docs/reviews/ls4-press-e-code.md: PayoutRules.mergeLegacy only raises the count from an old per-game cap record that began today. A paid Basket Toss round with 0 baskets paid 0 tickets and did not change the pool (my throws scored nothing).
+The first LS3 report saw 1 then 2: the profile then held a legacy record from earlier tests. Not proved by this run; not reproduced.
+
+== Console (Studio output after the whole run)
+No error lines. Lines present: the known rojo plugin noise (ContentId rbxassetid://203785492, 3 times), [DataService] store line, [MogCutscene] timing lines (+0 to +34 ms).

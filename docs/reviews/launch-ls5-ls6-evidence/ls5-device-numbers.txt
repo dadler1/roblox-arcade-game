@@ -1,0 +1,57 @@
+LS5 device numbers. Studio at git HEAD 55e9c41 (4 scripts pushed: MogFlow, MogService, Config, WearScale; re-check 0 differ, 278 scripts).
+Probe: scripts/studio/ls5-probe.luau (installed as ReplicatedStorage.LS5Probe in the open place, removed at the end). All rects are screen px (top inset 58 added).
+Mouse tool offset: tool x,y = input position + (62,20) at 750x381 (calibrated with a logged touch).
+
+== 750x381 phone landscape (iPhone 17 Pro, LandscapeLeft)
+Engine thumbstick (ThumbstickStart) 74x74 at 29,288 (y 288-362). Jump 70x70 at 655,291 (hidden in a game).
+Run and Escape: PadL 111x84 at 27,194 (y 194-278). PadR 111x84 at 612,194. PadL to thumbstick: overlap 0 px2, gap 10 px. PadR to jump: overlap 0, gap 13 px. Margins 27 / 27. Tops 194 / 194.
+Snack Drop: PadL 111x84 at 27,194. overlap 0, gap 10 px. No PadR (as designed). Jump gap 13 px.
+Mountain Racers: PadL and PadR 111x84 at 27,194 and 612,194. overlap 0 / 0, gap 10 px. Leave in the waiting panel 112x44 at 451,285, text 41x16 (one line).
+Text probe on all three game screens: problems none (no overflow, no off-screen, no button under 44 px).
+Wheels menu (new player, 20 tickets): Spin 123x44, text 42x24 (24 or less: pass), 3 cabinets. Odds 84x44. More labels '30 more' box 80x24 text 68x20 fits; '80 more' 80x24 text 67x20 fits; '230 more' 86x24 text 74x19 fits. Problems none.
+Customize (Prizes tiles): tiles 104x158 (2 Equip, 1 ToFind), chips 87x44 text 16 px, tabs 124x50. Problems none.
+Doors (Hud): SpinButton 108x122 at 442,189; GiftButton 72x86 at 200,225; GoalsButton 72x86 at 200,131. Thumbstick x 29-103 is clear of both (x 200 and up).
+Gift panel (real tap): GiftPanel 640x291 at 55,74 (screen), centre 375.0,219.5 = usable centre 375.0,219.5 (screen 750x381, top 58). Claim +5 260x56. Close 44x44. Problems none.
+Goals panel (real tap): QuestPanel 640x291 at 55,74, centre 375.0,219.5. Go 80x44 x3, Swap a goal 196x44. Problems none.
+Note: a stray tap opened the Earned today card (580x284); it covers the door column. Close 44x44.
+
+== 401x778 phone portrait (iPhone 17 Pro, Portrait)
+Mouse tool offset: input = tool x, tool y - 62 (calibrated).
+Engine thumbstick 74x74 at 29,685 (y 685-759; bottom gap 19 px from the 778 edge). This is the size the rule assumed (74 px, 19 from the bottom). Jump 70x70 at 306,688 (hidden in a game).
+Snack Drop: PadL 111x84 at 13,592 (y 592-676). Overlap with thumbstick 0 px2, gap 9 px. Jump gap 12 px.
+Run and Escape: PadL 180x102 at 16,574 (y 574-676), PadR 180x102 at 205,574. overlap 0 / 0, gap 9 px to the thumbstick, 12 px to the jump. Margins 16 / 16, tops equal.
+Mountain Racers: same pad numbers as Run and Escape. Gap 9 px.
+Game gui: Backdrop and Stage 401x720 at 0,58, centre 200.5,418.0 = usable centre (x 200.5, y 418.0). Text probe: problems none on all three games.
+Wheels (new player): Odds 90x44. '30 more' box 80x24 text 68x20; '80 more' 80x24 text 67x20; '230 more' 90x24 text 79x20 (all fit). With 500 tickets: Spin 247x44 text 42x24 (24 or less).
+Customize (Prizes tiles): Equip tiles 102x158 at 144,266 and 254,266 (right edge 356 of 401), ToFind 102x158 at 144,432. Tabs 116x101 at x 20. Close 44x44. Problems none.
+Doors: GoalsButton 72x86 at 12,350; GiftButton 72x86 at 12,444; Spin 108x122 at 281,408. Thumbstick (y 685+) is 97 px below the Gift door bottom (screen 588).
+Gift panel (real tap): 385x366 at 8,235 (screen), centre 200.5,418.0 = usable centre. Claim +5 361x56. Problems none.
+Goals panel (real tap): QuestPanel 385x600 at 8,118, centre 200.5,418.0. Go 80x44 x3, Swap a goal 361x44. Problems none.
+AURA word on the plate: TextSize 16, bounds 40x16 in a 40x26 box (one line).
+
+== 1032x1375 tablet portrait (iPad Pro M5 13in, Portrait)
+Mouse tool offset: identity (input = tool x,y).
+Engine thumbstick 148x148 at 58,1189 (y 1189-1337; bottom gap 38 px = 19 x 2). The rule (74 px, doubled from a 700 px short side) holds. Jump 120x120 at 862,1165, Visible=false while seated in a game.
+Snack Drop: PadL 111x84 at 12,1096 (y 1096-1180). Overlap with thumbstick 0 px2, gap 9 px.
+Run and Escape and Mountain Racers: PadL 240x102 at 15,1078 (y 1078-1180), PadR 240x102 at 777,1078. Thumbstick overlap 0 / 0, gap 9 px. Margins 15 / 15. Tops equal.
+PadR against the jump button rect (hidden in a game): overlap 1800 px2 (120 wide, 15 high) if the jump button shows. It is Visible=false in all three games here.
+Game gui Stage 1032x1317 at 0,58, centre 516.0,716.5 = usable centre (x 516.0, y 716.5). Text probe: problems none on all three games.
+Wheels (new player): Odds 96x52. More labels '30 more' 80x24 text 68x20, '80 more' text 67x20, '230 more' 90x24 text 79x20 (fit). With 500 tickets: Spin 186x52, text 49x28 (28 or less on a tablet).
+Customize: Style panel 820x640 at 106,396, centre 516.0,716.5. Equip tiles 102x158 at 253,512 and 363,512, ToFind at 473,512. Tabs 127x103. Close 44x44. Problems none.
+Doors: SpinButton 150x164 at 632,1137; GoalsButton 104x124 at 250,1041; GiftButton 104x124 at 250,1177 (gui px). The thumbstick x 58-206 is left of both (x 250).
+Gift panel (real tap): 640x296 at 196,568 (screen), centre 516.0,716.5. Claim 300x60. Problems none.
+Goals panel (real tap): QuestPanel 640x600 at 196,416, centre 516.0,716.5. Go 80x44 x3, Swap a goal 616x44. Problems none.
+
+== 1375x1032 tablet landscape (iPad Pro M5 13in, LandscapeLeft)
+Mouse tool offset: identity.
+Engine thumbstick 148x148 at 58,846 (y 846-994; bottom gap 38 px). Jump 120x120 at 1205,822, Visible=false while seated in a game.
+Snack Drop: PadL 111x84 at 27,752 (y 752-836). Thumbstick overlap 0 px2, gap 10 px above it.
+Run and Escape: PadL 111x84 at 216,896 (right of the thumbstick: gap 10 px to its right edge 206), PadR 111x84 at 1236,896. Overlap 0 / 0. Margins 216 / 28. Tops equal.
+Mountain Racers: PadL 105x60 at 216,914, PadR 105x60 at 1242,914. Overlap with the thumbstick 0, gap 10 px.
+PadR against the jump rect (hidden in a game): overlap 4094 px2 (Run and Escape) and 2324 px2 (Mountain Racers) if the jump button showed. It is Visible=false while seated.
+Game gui Stage 1375x974 at 0,58, centre 687.5,545.0 = usable centre (x 687.5, y 545.0). Text probe: problems none on all three games.
+Wheels (new player): Odds 96x52, More labels '30 more' 80x24 text 68x20, '80 more' text 67x20, '230 more' 90x24 text 79x20 (fit). With 500 tickets: Spin 186x52, text 49x28 (28 or less).
+Customize: Style panel 820x640 at 277,225, centre 687.5,545.0. Equip tiles 102x158 at 424,341 and 534,341, ToFind 644,341. Tabs 127x103. Close 44x44. Problems none.
+Doors: SpinButton 150x164 at 975,794; GoalsButton 104x124 at 250,698; GiftButton 104x124 at 250,834. The thumbstick (y 846+) is left of x 250 (right edge 206).
+Gift panel (real tap): 640x296 at 367,397, centre 687.5,545.0. Claim 300x60. Problems none.
+Goals panel (real tap): QuestPanel 640x600 at 367,245, centre 687.5,545.0. Go 80x44 x3, Swap a goal 616x44. Problems none.

@@ -1,0 +1,18 @@
+LS5 row 4: scripts/studio/hat-audit.luau (installed as ServerScript module, run in the Server datamodel of a playtest, Studio at HEAD 55e9c41 with fix-back-items fe42831)
+Output:
+limit 1.40; 49 hats; worst fitted 1.15; worst unfitted 1.75; over the limit: none; back items: limit 1.49 torso heights; 38 measured; worst 39.93; over the limit: JoystickJetpack 39.927 [2 parts; furthest Glow size 0.9 x 0.1 x 0.3, 59.2 studs from the Handle (transparency 0.00, Part)]; not measured: none
+Cause check (Server datamodel, my own character, bare Humanoid:AddAccessory of a clone of ServerStorage.Assets.Cosmetics.JoystickJetpack, read after 1.5 s):
+  model: Handle MeshPart at (0,60,0), Glow Part (0.90 x 0.10 x 0.35) at (0,59.14,0), one WeldConstraint Handle -> Glow, no other joints.
+  worn: Handle (100.46, 4.63, 171.67) follows the torso (0.94 studs). Glow at (0.19, 58.00, -0.48): it did NOT follow. Handle to Glow 206.26 studs.
+  So the fault is real and is in the asset: the Glow part stays where the asset sat in the world. WeldConstraint Handle -> Glow does not carry Glow when AddAccessory moves the Handle.
+  The other 37 back items measure at or under 1.49. WearScale fix works (no other item over).
+
+LS6 board games with the bot seat, 750x381, real touch taps (mouse tool offset +62,+20 calibrated by a logged touch).
+Checkers_1 (seat, botseat): screen shows YOUR TURN, PRACTICE BOT, LEAVE, hint 'TAP A PIECE, THEN A SQUARE', DONE pad (DoneHit 105x60 at 633,309 screen). A real move (tap 249,216 then 285,180) was accepted.
+  THEIR TURN: client log 260.0 THEIR TURN, 260.8 YOUR TURN (0.8 s = Config.DevBot.MoveSeconds).
+  Leave: tap 1 shows 'Sure?' and the player stays seated (inGame=true). Two taps 0.7 s apart: inGame=nil, seat none, tickets 520 before and after (no payout for a forfeit).
+FourInRow_1: columns 48x288, move tap on column 4 accepted. THEIR TURN 305.7 to 306.6 (0.9 s). Leave: tap 1 'Sure?', still seated; two taps: inGame=nil, tickets 520.
+Mancala_1: Pit3 (4 stones) ends in the store, so the turn stays YOUR TURN (extra turn rule, not a fault). Pit1 move: THEIR TURN 352.9, YOUR TURN 353.7 (0.8 s). Leave: tap 1 'Sure?', still seated; two taps: inGame=nil.
+  The bot name label shows 'PRA...' (95x24 box, truncated) on Mancala. It shows 'PRACTICE BOT' on Checkers (207 wide) and Four in a Row (183 wide). Bot only exists in Studio.
+Done lights: the DONE pad exists in Checkers only (Four in a Row and Mancala have none). Dim state at the start of a turn: not measured by colour. Lit state (a jump chain mid-way) NOT reached: the bot plays random moves and no double jump came up. Not run.
+Odds (wheels menu, Odds button 84x44 at 159,292): one real tap opens the list: Common 70% 60 prizes (each 1.1667%), Rare 25% 45 (0.55556%), Epic 4.5% 30 (0.15%), Legendary 0.5% 15 (0.033333%), the rounding note and 'Duplicates refund tickets...' line. Back button 96x44 and 'Spin 50' 536x44 show. One tap. Pass.
