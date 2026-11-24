@@ -30,6 +30,7 @@ type Entry = {
 -- replay, the same payout input); the base's checksum is pinned for each of them too.
 -- Card a5a6c5 (Snack Drop): the server's per-sample slack now shrinks with the gap between samples (a burst of tiny steps was a
 -- teleport); honest 0.1 s samples keep the full slack. The client markers did not change: the flush rides in Main's forfeit message.
+-- Card 6af5dc6c (Snack Drop): the server module now reads at most 100 entries of one samples message (MAX_BATCH); honest play sends about 3 per 0.25 s, so the score is the same. The client markers did not change.
 -- Card 336 (security audit M2): the Snake server module drops a turn whose step is not a whole number (2.5, NaN, infinity); the client markers did not change.
 -- To refresh after an approved X-card: run `lune run tests/run replaycontract`; each failing check prints the new value.
 local CONTRACT: { [string]: Entry } = {
@@ -80,7 +81,7 @@ local CONTRACT: { [string]: Entry } = {
 		hashes = {
 			["Config.Payouts.SnackDrop"] = "f9d97abfc27d10719c612211164106d8ff8ff918036e4e119a641ebdeb1c85a0",
 			["Config.SnackDrop"] = "e439ae9ec439fe61bddf80822255211dc7ef15856e357780c45c2a6f4dc449cd",
-			["src/server/Games/SnackDrop.luau"] = "9964057810df58096d1d87f5616f4cd490b8d34fd3321dee7bb060ffabfaa3f0",
+			["src/server/Games/SnackDrop.luau"] = "ae24cb087da89643b7a63b6114e678dc00e8312a29ced0f11a127bbe67e2c859",
 			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
 			["src/shared/Sim/SnackDrop.luau"] = "a476ae12c69874d9af4af2893cddcd67b843803521c4740e39ce23e729bda364",
 		},

@@ -65,7 +65,10 @@ return function(t)
 		g.seed = seed
 		g.schedule = Sim.schedule(seed)
 		g.startAt = t.clock.now - playedSeconds
-		g:addSamples(samples)
+		-- The client sends a few samples every 0.25 s; the server reads at most 100 entries of one message.
+		for i = 1, #samples, 100 do
+			g:addSamples(table.move(samples, i, math.min(i + 99, #samples), 1, {}))
+		end
 		g:finish()
 		return result
 	end
@@ -178,10 +181,33 @@ return function(t)
 		flood[i] = { i * 0.01, 0, 0 }
 	end
 	g = session(55)
-	g:addSamples(flood)
-	t.equal("a flood stops at the sample cap", #g.times, 2000)
+	for i = 1, #flood, 100 do
+		g:addSamples(table.move(flood, i, math.min(i + 99, #flood), 1, {}))
+	end
+	t.equal("a flood sent in batches stops at the sample cap", #g.times, 2000)
 	g:addSamples({ { 54, 1, 1 } })
 	t.equal("and later batches add nothing", #g.times, 2000)
+
+	-- One message reads at most 100 entries (card 6af5dc6c): a table of junk or of samples cannot cost a full scan.
+	g = session(55)
+	g:addSamples(table.move(flood, 1, 5000, 1, {}))
+	t.equal("one message of 5000 samples keeps at most 100", #g.times, 101)
+	local junk = {}
+	for i = 1, 500 do
+		junk[i] = "junk"
+	end
+	junk[501] = { 1, 2, 3 }
+	g = session(20)
+	g:addSamples(junk)
+	t.equal("a valid sample after 500 junk entries is not read", #g.times, 1)
+	g = session(20)
+	g:addSamples(table.move(junk, 402, 501, 1, {}))
+	t.equal("a valid sample as the 100th entry is read", #g.times, 2)
+	-- A forfeit carries its samples like any batch, so it has the same cap.
+	g = session(55)
+	g:input(1, { forfeit = true, samples = table.move(flood, 1, 5000, 1, {}) })
+	t.equal("a forfeit message is held to the same cap", #g.times, 101)
+	t.equal("and the forfeit still ends the run", g.alive, false)
 
 	-- A forger cannot beat the honest score by any of these tricks.
 	local forged = { { 1, nan, nan }, { 2, inf, inf }, { 1e300, 0, 0 } }

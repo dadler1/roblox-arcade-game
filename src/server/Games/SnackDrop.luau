@@ -13,6 +13,7 @@ local C = Config.SnackDrop
 local SPEED_SLACK = 1.1 -- allowed speed over PlayerSpeed, for frame timing
 local TIME_SLACK = 1.0 -- samples may arrive this far ahead of the server clock
 local MAX_SAMPLES = 2000
+local MAX_BATCH = 100 -- entries read from one message; the client sends about 3 every 0.25 s, so 100 is over 30 s of play
 local POS_SLACK = 0.3 -- extra studs allowed for a sample that is at least SLACK_FULL_DT after the last one
 local SLACK_FULL_DT = 0.1 -- the client samples every 0.1 s (SAMPLE_EVERY); closer samples get a share of POS_SLACK, so a burst of tiny steps cannot teleport
 
@@ -54,8 +55,11 @@ function SnackDrop:addSamples(samples: any)
 		return
 	end
 	local now = self:roundTime()
+	local looked = 0
 	for _, s in samples do
-		if #self.times >= MAX_SAMPLES then
+		-- Count every entry, good or bad: a huge table of junk must not cost a full scan.
+		looked += 1
+		if looked > MAX_BATCH or #self.times >= MAX_SAMPLES then
 			return
 		end
 		if type(s) == "table" and type(s[1]) == "number" and type(s[2]) == "number" and type(s[3]) == "number" then
