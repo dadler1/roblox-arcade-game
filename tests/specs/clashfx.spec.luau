@@ -184,6 +184,23 @@ return function(t)
 		"the rim pulse reads the neon colour once and restores it",
 		string.find(stage, "self.rimBase == nil", 1, true) ~= nil and string.find(stage, "local base = neon.Color", 1, true) == nil
 	)
+	-- The cannon trail (card 94a379): the double's name is the server clone's, the trail is the winner's colour, short-lived and not in Calm.
+	do
+		local gold = Config.RarityColors.Legendary
+		local spec = ClashFx.cannonTrail(gold, true)
+		t.check("a trail is built in the colour it was given", spec ~= nil and spec.color == gold)
+		t.check("...it lives under the particle lifetime cap", spec ~= nil and spec.lifetime > 0 and spec.lifetime <= Config.CosmeticFx.MaxLifetime)
+		t.equal("Calm and Reduced Motion get no trail", ClashFx.cannonTrail(gold, false), nil)
+		t.equal("no colour, no trail", ClashFx.cannonTrail(nil, true), nil)
+		t.equal("the colour is not a string or a number", ClashFx.cannonTrail("gold" :: any, true), nil)
+		local server = fs.readFile("src/server/MogService.luau")
+		t.check("the server names its clone as the trail looks for it", string.find(server, 'clone.Name = "' .. ClashFx.StuntDoubleName .. '"', 1, true) ~= nil)
+		t.check(
+			"ClashStage builds the trail from ClashFx.cannonTrail",
+			string.find(stage, "ClashFx.cannonTrail(self.cannonColor, self.tweens)", 1, true) ~= nil
+		)
+		t.check("...and stops watching the workspace at destroy", string.find(stage, "self.cannonWatch:Disconnect()", 1, true) ~= nil)
+	end
 	t.check("ClashStage sends nothing to the server", string.find(stage, "FireServer", 1, true) == nil and string.find(stage, "InvokeServer", 1, true) == nil)
 	t.check("ClashStage never moves the camera", string.find(stage, "CurrentCamera", 1, true) == nil)
 	t.check("ClashStage never touches Humanoid movement", string.find(stage, "WalkSpeed", 1, true) == nil and string.find(stage, "MoveTo", 1, true) == nil)

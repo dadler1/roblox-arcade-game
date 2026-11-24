@@ -476,9 +476,60 @@ function BUILD.SpotlightSweep(self, c)
 	end
 end
 
+-- A trail on the stunt double's root in `self.cannonColor` (ClashFx.cannonTrail; none in Calm or with Reduced Motion).
+function ClashStage:_trailOn(double: Instance)
+	local spec = ClashFx.cannonTrail(self.cannonColor, self.tweens)
+	local rootPart = double:FindFirstChild("HumanoidRootPart")
+	if self.dead or not spec or not rootPart or not rootPart:IsA("BasePart") or rootPart:FindFirstChild("ClashCannonTrail") then
+		return
+	end
+	local top = Instance.new("Attachment")
+	top.Name = "ClashCannonTrailTop"
+	top.Position = Vector3.new(0, spec.lift, 0)
+	top.Parent = rootPart
+	local bottom = Instance.new("Attachment")
+	bottom.Name = "ClashCannonTrailBottom"
+	bottom.Position = Vector3.new(0, -spec.lift, 0)
+	bottom.Parent = rootPart
+	local trail = Instance.new("Trail")
+	trail.Name = "ClashCannonTrail"
+	trail.Attachment0, trail.Attachment1 = top, bottom
+	trail.Color = ColorSequence.new(spec.color)
+	trail.Lifetime = spec.lifetime
+	trail.MinLength = spec.minLength
+	trail.LightEmission = spec.lightEmission
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	trail.WidthScale = NumberSequence.new(spec.width)
+	trail.Parent = rootPart
+	self:_track(trail)
+	self:_track(top)
+	self:_track(bottom)
+end
+
 function BUILD.CannonTrailColour(self, c)
 	-- the loser's stunt double is a server clone launched from the cannon: it leaves in the winner's confetti colour (local look only)
 	self.cannonColor = c.color
+	if self.cannonWatch then
+		return
+	end
+	local function onChild(child: Instance)
+		if child.Name == ClashFx.StuntDoubleName and child:IsA("Model") then
+			task.spawn(function()
+				child:WaitForChild("HumanoidRootPart", 3) -- the clone arrives whole; the wait only covers a streamed-in part
+				self:_trailOn(child)
+			end)
+		end
+	end
+	self.cannonWatch = workspace.ChildAdded:Connect(onChild)
+	table.insert(self.undo, function()
+		if self.cannonWatch then
+			self.cannonWatch:Disconnect()
+			self.cannonWatch = nil
+		end
+	end)
+	for _, child in workspace:GetChildren() do
+		onChild(child) -- a double that is already in flight
+	end
 end
 
 -- Playing a showcase action -------------------------------------------------------------------------------------------------------------

@@ -97,6 +97,29 @@ function ClashFx.trickFor(effectId: string, ownTricks: { string }?): string?
 	return effect.trick
 end
 
+-- The cannon trail (card 94a379): the loser's stunt double is a server clone named `StuntDoubleName` (MogService.launchDouble); each client
+-- adds a Trail to its root in the winner's colour (local look only; the clone and its trail are gone with CloneSeconds). The numbers
+-- keep to the rules above: the trail lives under CosmeticFx.MaxLifetime and does not flash (it fades, it never blinks).
+ClashFx.StuntDoubleName = "StuntDouble"
+ClashFx.CannonTrail = { Lifetime = 0.7, Width = 1.2, Lift = 0.9, LightEmission = 0.5, MinLength = 0.05 }
+
+-- What a cannon trail is built as for a colour, or nil when nothing should be built (`tweens` false is Calm or Reduced Motion: the double
+-- still flies, but it leaves no moving trail).
+function ClashFx.cannonTrail(color: Color3?, tweens: boolean): any?
+	if not tweens or typeof(color) ~= "Color3" then
+		return nil
+	end
+	local t = ClashFx.CannonTrail
+	return {
+		color = color,
+		lifetime = math.min(t.Lifetime, Config.CosmeticFx.MaxLifetime),
+		width = t.Width,
+		lift = t.Lift,
+		lightEmission = t.LightEmission,
+		minLength = t.MinLength,
+	}
+end
+
 -- The effect ids of a showcase entry's layers that this module knows (an unknown id builds nothing).
 function ClashFx.layersOf(entry: any): { string }
 	local out = {}
