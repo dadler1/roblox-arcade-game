@@ -199,7 +199,17 @@ return function(t)
 			"ClashStage builds the trail from ClashFx.cannonTrail",
 			string.find(stage, "ClashFx.cannonTrail(self.cannonColor, self.tweens)", 1, true) ~= nil
 		)
-		t.check("...and stops watching the workspace at destroy", string.find(stage, "self.cannonWatch:Disconnect()", 1, true) ~= nil)
+		t.check("...and disconnects what it watches at destroy", string.find(stage, "connection:Disconnect()", 1, true) ~= nil)
+		-- the double lives in the server's clone folder, not in Workspace itself (review of 94a379: the first build watched the wrong place)
+		t.check(
+			"the server keeps its clones in the folder the trail watches",
+			string.find(server, 'folder.Name = "' .. ClashFx.CloneFolderName .. '"', 1, true) ~= nil
+		)
+		t.check(
+			"ClashStage watches that folder and not workspace children for the double",
+			string.find(stage, "workspace:FindFirstChild(ClashFx.CloneFolderName)", 1, true) ~= nil
+		)
+		t.check("...and leaves another match's double alone (the range check)", string.find(stage, "ClashFx.CannonTrailRange", 1, true) ~= nil)
 	end
 	t.check("ClashStage sends nothing to the server", string.find(stage, "FireServer", 1, true) == nil and string.find(stage, "InvokeServer", 1, true) == nil)
 	t.check("ClashStage never moves the camera", string.find(stage, "CurrentCamera", 1, true) == nil)

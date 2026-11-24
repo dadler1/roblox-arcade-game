@@ -512,24 +512,53 @@ function BUILD.CannonTrailColour(self, c)
 	if self.cannonWatch then
 		return
 	end
-	local function onChild(child: Instance)
+	local function onDouble(child: Instance)
 		if child.Name == ClashFx.StuntDoubleName and child:IsA("Model") then
 			task.spawn(function()
-				child:WaitForChild("HumanoidRootPart", 3) -- the clone arrives whole; the wait only covers a streamed-in part
-				self:_trailOn(child)
+				local rootPart = child:WaitForChild("HumanoidRootPart", 3) -- the clone arrives whole; the wait only covers a streamed-in part
+				if not (rootPart and rootPart:IsA("BasePart")) then
+					return
+				end
+				-- another match's double (the server holds every ring's clones in one folder) starts far from our marks
+				local near = false
+				for _, mark in self.marks or {} do
+					if (rootPart.Position - mark).Magnitude <= ClashFx.CannonTrailRange then
+						near = true
+					end
+				end
+				if near then
+					self:_trailOn(child)
+				end
 			end)
 		end
 	end
-	self.cannonWatch = workspace.ChildAdded:Connect(onChild)
-	table.insert(self.undo, function()
-		if self.cannonWatch then
-			self.cannonWatch:Disconnect()
-			self.cannonWatch = nil
+	local connections = {}
+	local function watchFolder(folder: Instance)
+		table.insert(connections, folder.ChildAdded:Connect(onDouble))
+		for _, child in folder:GetChildren() do
+			onDouble(child) -- a double that is already in flight
 		end
-	end)
-	for _, child in workspace:GetChildren() do
-		onChild(child) -- a double that is already in flight
 	end
+	local existing = workspace:FindFirstChild(ClashFx.CloneFolderName)
+	if existing then
+		watchFolder(existing)
+	end
+	-- the server makes the folder with its first clone
+	table.insert(
+		connections,
+		workspace.ChildAdded:Connect(function(child)
+			if child.Name == ClashFx.CloneFolderName then
+				watchFolder(child)
+			end
+		end)
+	)
+	self.cannonWatch = connections
+	table.insert(self.undo, function()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		self.cannonWatch = nil
+	end)
 end
 
 -- Playing a showcase action -------------------------------------------------------------------------------------------------------------

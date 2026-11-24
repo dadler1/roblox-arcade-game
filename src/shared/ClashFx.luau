@@ -101,6 +101,8 @@ end
 -- adds a Trail to its root in the winner's colour (local look only; the clone and its trail are gone with CloneSeconds). The numbers
 -- keep to the rules above: the trail lives under CosmeticFx.MaxLifetime and does not flash (it fades, it never blinks).
 ClashFx.StuntDoubleName = "StuntDouble"
+ClashFx.CloneFolderName = "MogClones" -- where the server keeps its clones (MogService.getFolder): the double is not a child of Workspace itself
+ClashFx.CannonTrailRange = 60 -- studs: a double that starts farther than this from the ring marks is another match's, not tinted
 ClashFx.CannonTrail = { Lifetime = 0.7, Width = 1.2, Lift = 0.9, LightEmission = 0.5, MinLength = 0.05 }
 
 -- What a cannon trail is built as for a colour, or nil when nothing should be built (`tweens` false is Calm or Reduced Motion: the double
