@@ -511,4 +511,49 @@ return function(t)
 		w:expect("(control) the free cabinet was visited", sawFree)
 		w:expect("no walker was ever sent to the taken cabinet", not sawTaken)
 	end)
+
+	-- R-0021, LS4 Studio run: one player pressing E on walker after walker. The third challenge in a row did not start (Tess, Tam,
+	-- Bo ...). The earlier scenarios use a new player for every press, so none saw state that one player carries from match to match.
+	scenario(t, "one player pressing E on walker after walker: every challenge starts, however many in a row", { isStudio = true }, function(w)
+		local svc = bootRedesign(w)
+		w:advance(2)
+		local Config = Game.config(w)
+		local ann = Game.join(w, "Ann")
+		local notices = {}
+		w.net:onClient(ann, "Notice", function(text)
+			table.insert(notices, text)
+		end)
+		local rigs = w.workspace:FindFirstChild("Regulars"):GetChildren()
+		local home = ann.Character.HumanoidRootPart.Position
+		for i = 1, 9 do
+			local rig = rigs[i]
+			local root = rig:FindFirstChild("HumanoidRootPart")
+			local prompt = root:FindFirstChild("MogPrompt")
+			-- E is pressed every 1.5 s until the match starts (the Studio run: up to 25 s).
+			local started, tried = false, 0
+			notices = {}
+			while not started and tried < 16 do
+				tried += 1
+				ann.Character.HumanoidRootPart.Position = root.Position + V3.new(3, 0, 0)
+				prompt:_trigger(ann)
+				w:advance(0.1)
+				started = svc.MogService.matchOf(ann) ~= nil
+				if not started then
+					w:advance(1.4)
+				end
+			end
+			w:expect(
+				("challenge %d (%s): the match starts after %d presses (notices: %s)"):format(i, rig.Name, tried, table.concat(notices, " | ")),
+				started and tried == 1
+			)
+			w:advance(1)
+			-- The harness way out: the avatar is lost, the match is forfeited and the player respawns, then waits 4.5 s.
+			ann.Character:FindFirstChildOfClass("Humanoid").Health = 0
+			w:advance(0.5)
+			ann:LoadCharacter()
+			w:advance(4)
+			ann.Character.HumanoidRootPart.Position = home
+		end
+		w:expect("no error", #w.scheduler.errors == 0)
+	end)
 end
