@@ -17,7 +17,7 @@
 --   dev:Invoke("restricted", true)          -- pretend paid random items are restricted
 --   dev:Invoke("clearInventory")            -- empty the inventory (saved to the test store)
 --   dev:Invoke("forceRarity", "Legendary")  -- the next wheel spin lands on this rarity
---   dev:Invoke("menu", "wheels")           -- opens a menu on the client through the real Menus ("wheels", "shop", "customize", "emotes", "help", "snack", "close")
+--   dev:Invoke("menu", "wheels")           -- opens a menu on the client through the real Menus ("wheels", "shop", "customize", "emotes", "help", "snack", "goals", "close")
 --   dev:Invoke("wheelresult", "Epic", "ClawCrab", false, 0) -- plays the wheel spin and reveal for a made-up result (wheel, item id, duplicate, refund; nothing is granted)
 --   dev:Invoke("cosmetics")                 -- asset contract problems for every catalog model
 --   dev:Invoke("grant", "DicePup")          -- add a prize to the inventory (saved to the test store)

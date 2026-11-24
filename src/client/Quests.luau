@@ -1327,6 +1327,11 @@ function Quests.start(hud: ScreenGui, busyCheck: (() -> boolean)?, toastParent: 
 	end)
 end
 
+-- Opens the goals panel. Studio only caller: DevCommands("menu", "goals") through Main.client (visual release gate, R-0055).
+function Quests.open()
+	openPanel()
+end
+
 -- Closes the goals panel (Modal: one panel at a time).
 function Quests.closePanel()
 	closePanel()

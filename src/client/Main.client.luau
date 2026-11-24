@@ -650,6 +650,7 @@ if game:GetService("RunService"):IsStudio() then
 		emotes = Menus.openEmotes,
 		help = Menus.openHowToPlay,
 		snack = Menus.openSnackBar,
+		goals = Quests.open,
 		close = Menus.close,
 	}
 	player:GetAttributeChangedSignal("DevOpenMenu"):Connect(function()
