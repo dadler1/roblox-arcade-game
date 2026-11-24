@@ -113,3 +113,13 @@ What the run taught:
 - A clash battle ends only with the Leave taps (two taps 0.9 s apart) and then Done. Take the clash shot last.
 
 Not verified: `goals-land` (no way to open Goals). A real change inside a mask is not seen, for example a changed neon sign. The masks hide most of `clash-land` and `wheel-reveal-tab`. The M lines and the judge did not run on these sets, because I filed no rects. I held the Studio lock for about 40 minutes in long stretches, and the lock said OVERLONG. Five minute stretches were not possible for 46 pictures.
+
+## Final run (R-0055, follow-up 4)
+
+Result: all 24 shots are in the set, and two captures of one build give 0 changed of 24 (`2026-11-24-finalA` against `2026-11-24-finalB`). Page: `docs/releases/2026-11-24-finalB/review.html` (relative links, Git ignores it). I did not save, publish or push anything.
+
+- Goals: `DevCommands("menu", "goals")` opens the Goals panel. The hook is `Quests.open` and a `goals` entry in the Studio-only menu table of `Main.client`. The shot list uses it. The picture shows "Play 1 game to unlock goals", because the board stays locked until one game. That is the real state of a new player.
+- Third capture: the first diff of the new pair gave 7 of 24 changed. Five were venue views and two were the Snake apple. The venue camera sat in a different place in the pair (the world streams in around the player, so I moved the player to each zone first). I widened the masks for the moving parts and for the apple. The masks now come from this pair too, so this pair does not prove them alone.
+- Cross-check: the new masks also give 0 changed of 23 on the earlier pair (`2026-11-24-gateA` against `2026-11-24-gateB`). The earlier masks did not need a change for the screens, so the screens are stable over three captures.
+- Not proven: a fourth capture would prove the venue masks. A real change inside a mask is not seen.
+- Not done: the M lines and the judge did not run (no rects filed).
