@@ -70,6 +70,23 @@ return function(t)
 	t.check("the match rate is at least twice the fastest honest sender", Config.MatchInput.PerSecond >= 2 * fastestHonestHz)
 	t.check("the match burst covers a 10 second stall of the fastest sender", Config.MatchInput.Burst >= 10 * fastestHonestHz)
 
+	-- Honest play at the configured numbers is never refused, for 10 s (LB4): the arcade bucket at 30 Hz (the client's send
+	-- rate) and at 60 Hz (a sender with no cap on a 60 frame a second client), the match bucket at 30 Hz.
+	local function refusedAt(spec, hz: number, seconds: number): number
+		local limiter = RemoteGuard.limiter(spec)
+		local dropped = 0
+		for i = 1, hz * seconds do
+			if not limiter:allow("p", i / hz) then
+				dropped += 1
+			end
+		end
+		return dropped
+	end
+	t.equal("ArcadeInput at 30 Hz for 10 s drops nothing", refusedAt(Config.ArcadeInput, 30, 10), 0)
+	t.equal("ArcadeInput at 60 Hz for 10 s drops nothing", refusedAt(Config.ArcadeInput, 60, 10), 0)
+	t.equal("MatchInput at 30 Hz for 10 s drops nothing", refusedAt(Config.MatchInput, 30, 10), 0)
+	t.check("ArcadeInput at 200 Hz does drop calls", refusedAt(Config.ArcadeInput, 200, 10) > 0)
+
 	-- Size -----------------------------------------------------------------------------------------
 	t.check("an empty table is within limits", RemoteGuard.withinSize({}, 10, 3))
 	t.check("a flat table at the limit passes", RemoteGuard.withinSize({ 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 10, 3))

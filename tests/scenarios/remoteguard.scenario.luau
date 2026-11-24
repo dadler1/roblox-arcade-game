@@ -74,6 +74,20 @@ return function(t)
 		w:expectEqual("150 calls at 30 Hz all reach the game", arcade.calls - before, 150)
 	end)
 
+	-- LB4: honest arcade play for 10 s at 30 Hz (GameShell.ArcadeSendHz) and at 60 Hz loses no input.
+	for _, hz in { 30, 60 } do
+		scenario(t, ("ArcadeInput at %d Hz for 10 s loses nothing"):format(hz), { isStudio = true }, function(w)
+			local _ = boot(w)
+			local arcade = spy(w, "src/server/Games/SpellVolley.luau", "arcadeInput")
+			local ann, _, annMatch = joinPair(w, "SpellVolley")
+			for i = 1, hz * 10 do
+				w:advance(1 / hz)
+				w:fire(ann, "ArcadeInput", annMatch, { y = 20 + (i % 10) })
+			end
+			w:expectEqual(("%d calls at %d Hz all reach the game"):format(hz * 10, hz), arcade.calls, hz * 10)
+		end)
+	end
+
 	scenario(t, "a flood of MatchInput is cut to the bucket and a huge table is dropped", { isStudio = true }, function(w)
 		local _, Config = boot(w)
 		local input = spy(w, "src/server/Games/SpellVolley.luau", "input")
