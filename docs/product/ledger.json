@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 56,
+  "nextId": 57,
   "requirements": [
     {
       "id": "R-0001",
@@ -1735,6 +1735,34 @@
       ],
       "evidence": [],
       "notes": "Priority HIGH on Daniel's word. Item 3 of the proposal (Daniel rates about 20 captures as anchors) waits for VG1 shots."
+    },
+    {
+      "id": "R-0056",
+      "date": "2026-11-24",
+      "words": "1. Its a 4th cabinet [...] 150 tickets",
+      "verbatim": true,
+      "source": "Daniel on Trello card #34 (A3c), relayed by Dev Pulse handoff #371, 2026-11-24",
+      "lane": "venue",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "The season wheel is a 4th wheel cabinet in the prize hall, next to the three existing cabinets; it does not replace the Basic cabinet",
+          "check": "Studio capture of the prize hall with 4 cabinets; Venue.ensure adds it to a saved place"
+        },
+        {
+          "text": "A season spin costs 150 tickets and the cabinet shows a shut state while a rarity is missing",
+          "check": "spec on Config.Season cost and the shut state; Studio capture of the shut and open cabinet"
+        }
+      ],
+      "tickets": [
+        "season-wheel-cabinet"
+      ],
+      "supporting": [
+        "docs/cards/season-ticket-wheel.md",
+        "docs/cards/season-wheel-cabinet.md"
+      ],
+      "evidence": [],
+      "notes": "Server side exists (59e8c12). Layout card written by card-pipeline on 2026-11-24. Pack written 2026-11-24 (card-pipeline). PO decided Q2 (landscape pie 72), Q3 (picture-only chips), Q4 (magenta FF3CC8) as recommended. Q1 (list only or also a Prize Hall plinth) asked to Daniel."
     }
   ],
   "tickets": {
@@ -2138,6 +2166,13 @@
         "R-0055"
       ],
       "notes": "Process lane, Risk normal, priority HIGH. VG1 golden shots and diff, VG2 judge v2 on captures, VG3 pre-publish page."
+    },
+    "season-wheel-cabinet": {
+      "pack": "docs/cards/season-wheel-cabinet.md",
+      "requirements": [
+        "R-0056"
+      ],
+      "notes": "UI and Economy lane, Risk high. 150 tickets fits the caps (about 2.3 days)."
     }
   }
 }

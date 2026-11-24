@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Season wheel cabinet (R-0056)</title>
+<style>
+:root{--ink:#0E0A1E;--wall:#1A1430;--plum:#2A1630;--panel:#241C42;--card:#2E2552;--border:#503E82;--text:#FFF3E2;--muted:#B5A8D8;
+--coral:#FF705C;--coralDeep:#C8484C;--peach:#FFAC70;--sun:#FFD23C;--gold:#FFC440;--season:#FF3CC8;--cyan:#3CE6FF;--purple:#A064FF;
+--common:#AAB2BD;--rare:#409CFF;--epic:#B05CFF;--legendary:#FFB830;--red:#E5384F;--violet:#6B52B8;
+--font:"Fredoka One","Fredoka","Arial Rounded MT Bold","Nunito","Trebuchet MS",ui-rounded,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0A0714;color:var(--text);font:600 16px/1.2 var(--font);padding:24px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:28px 0 8px}
+p.note{margin:0 0 12px;color:var(--muted);max-width:900px}
+table.n{border-collapse:collapse;margin:8px 0 16px}table.n td,table.n th{border:1px solid var(--border);padding:4px 10px;text-align:left}
+.wrap{position:relative;display:inline-block;margin:0 24px 24px 0;vertical-align:top}
+.meta{position:absolute;right:6px;top:6px;z-index:50;background:#000b;color:#9fe;font:12px/1.3 monospace;padding:3px 6px;border-radius:6px;pointer-events:none;white-space:pre}
+.frame{position:relative;overflow:hidden;border:1px solid #000;background:radial-gradient(ellipse at 50% 30%,#2b1d4d,#120b24 70%)}
+.topbar{position:absolute;left:0;right:0;top:0;height:58px;background:linear-gradient(#0008,#0000)}
+.panel{position:absolute;background:var(--panel);border-radius:16px;padding:12px;box-shadow:inset 0 0 0 3px var(--border),0 0 0 2px var(--ink),0 0 24px #FF3CC833}
+.hdr{position:relative;height:44px}
+.tab{position:absolute;left:2px;top:4px;height:38px;padding:0 16px;display:flex;align-items:center;background:var(--coral);border:3px solid var(--ink);border-radius:12px;transform:rotate(-2deg);font-size:26px;color:#fff;text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 3px 0 var(--ink)}
+.tab.s{font-size:22px}
+.hr{position:absolute;right:0;top:0;height:44px;display:flex;gap:8px;align-items:center}
+.x,.plus{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center}
+.x{background:var(--red);box-shadow:inset 0 3px 0 #ff9aa6,0 3px 0 #7a1224}
+.plus{background:var(--coral);box-shadow:inset 0 3px 0 #ffb0a4,0 3px 0 var(--coralDeep)}
+.body{position:absolute;left:12px;right:12px;top:64px;bottom:12px}
+.body.scroll{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.body.scroll::-webkit-scrollbar{display:none}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;height:100%}
+.col{display:flex;flex-direction:column;gap:8px}
+.stub{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--ink);border:2px solid var(--gold);border-radius:999px;color:var(--text);font-size:20px;white-space:nowrap}
+.stub svg{flex:none}
+.cab{position:relative;flex:none;background:var(--card);box-shadow:inset 0 0 0 3px var(--trim);border-radius:12px;padding:8px;display:flex;flex-direction:column}
+.cab.shut{background:#2E255280;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--trim) 50%,transparent)}
+.cab.shut .art{opacity:.6}
+.nm{display:flex;align-items:center;gap:4px;font-size:20px;white-space:nowrap;overflow:hidden;text-shadow:0 2px 0 var(--ink)}
+.pie{position:relative;border-radius:50%;flex:none;background:var(--ink);box-shadow:0 0 0 3px var(--trim),0 0 14px color-mix(in srgb,var(--trim) 60%,transparent)}
+.pie:before{content:"";position:absolute;inset:7%;border-radius:50%;background:conic-gradient(var(--common) 0 var(--a),var(--rare) var(--a) var(--b),var(--epic) var(--b) var(--c),var(--legendary) var(--c) 100%);box-shadow:inset 0 0 0 2px #0006}
+.pie i{position:absolute;left:50%;top:50%;width:16%;height:16%;transform:translate(-50%,-50%);border-radius:50%;background:var(--gold);border:2px solid var(--ink)}
+.pie b{position:absolute;left:16%;top:14%;width:40%;height:14%;border-radius:50%;background:#fff;opacity:.22}
+.lock{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--muted);display:grid;place-items:center}
+.chip{position:relative;flex:none;text-align:center}
+.disc{position:relative;margin:0 auto;border-radius:50%;background:#1d1636;border:3px solid var(--rc);display:grid;place-items:center;box-shadow:inset 0 0 8px #0008}
+.disc.empty{border-style:dashed}
+.pips{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);width:23px;height:6px;display:flex;gap:1px;background:var(--ink);border-radius:3px;padding:1px}
+.pips u{flex:1;border-radius:2px;background:#ffffff30}.pips u.on{background:var(--rc)}
+.pct{font-size:16px;margin-top:6px;text-shadow:0 2px 0 var(--ink)}.pct.w{font-size:20px}
+.btn{display:flex;align-items:center;justify-content:center;border:3px solid var(--ink);border-radius:16px;color:#fff;cursor:pointer;text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink);transition:transform .08s}
+.btn:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+.btn.go{background:linear-gradient(#FF9A88,var(--coral) 45%,#F0584A);box-shadow:inset 0 3px 0 #ffd0c8,0 4px 0 var(--coralDeep)}
+.btn.o{background:linear-gradient(#8E74DE,var(--violet) 50%,#5A43A3);box-shadow:inset 0 3px 0 #b9a6f2,0 4px 0 #3b2a73}
+.goal{position:relative;display:flex;align-items:center;justify-content:center;border:3px solid var(--ink);border-radius:16px;background:#2E2552;overflow:hidden;font-size:16px}
+.goal u{position:absolute;left:0;top:0;bottom:0;background:var(--gold);opacity:.3}
+.goal span{position:relative;display:flex;align-items:center;gap:6px}
+.soon{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);line-height:1.1;font-size:16px}
+.slot{flex:1;min-width:0}
+.sceneW{width:560px;height:320px;border-radius:16px;overflow:hidden;border:1px solid #000}
+.tag{display:inline-block;background:var(--coral);color:#fff;border:3px solid var(--ink);border-radius:8px;padding:2px 10px;transform:rotate(-3deg);font-size:16px;margin-left:8px;text-shadow:0 2px 0 var(--ink)}
+</style></head><body>
+<h1>Season wheel as the 4th cabinet <span class="tag">R-0056</span></h1>
+<p class="note">Six frames: phone landscape 750x381, phone portrait 401x778 and tablet 1375x1032, each shut (today) and open. The corner box is measured from the rendered page. Press Spin or Odds to see the 0.08 s pop (off with reduced motion). Balance in open frames: 120 tickets. Colours are close to the palette tokens; the build reads the real ones.</p>
+<table class="n"><tr><th>Device</th><th>Body</th><th>Cabinet</th><th>Gap</th><th>Pie</th><th>Spin / Odds</th></tr>
+<tr><td>Landscape</td><td>710x215</td><td>171.5x198</td><td>8</td><td>72</td><td>83.5x44 / 64x44</td></tr>
+<tr><td>Portrait</td><td>361x612 (scroll 696)</td><td>361x168</td><td>8</td><td>92</td><td>247x44 / 90x44</td></tr>
+<tr><td>Tablet</td><td>936x564</td><td>228x410</td><td>8</td><td>208</td><td>116x52 / 88x52</td></tr></table>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="ticket" viewBox="0 0 20 20"><path d="M2 5h16v3a2 2 0 0 0 0 4v3H2v-3a2 2 0 0 0 0-4z" fill="#FFC440" stroke="#0E0A1E" stroke-width="2" stroke-linejoin="round"/><path d="M13 6v8" stroke="#D99A1E" stroke-width="2" stroke-dasharray="2 2"/></symbol>
+<symbol id="star" viewBox="0 0 20 20"><path d="M10 1.5l2.6 5.6 6 .7-4.5 4.1 1.3 6L10 14.9 4.6 17.9l1.3-6L1.4 7.8l6-.7z" fill="#FF3CC8" stroke="#0E0A1E" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="lock" viewBox="0 0 20 20"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="#B5A8D8" stroke-width="2.6" stroke-linecap="round"/><rect x="3.5" y="9" width="13" height="9" rx="2.5" fill="#B5A8D8" stroke="#0E0A1E" stroke-width="1.6"/><circle cx="10" cy="13.4" r="1.6" fill="#0E0A1E"/></symbol>
+<symbol id="x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="#0E0A1E" stroke-width="6" stroke-linecap="round"/><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></symbol>
+<symbol id="plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="#0E0A1E" stroke-width="6" stroke-linecap="round"/><path d="M10 4v12M4 10h12" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></symbol>
+<symbol id="p-common" viewBox="0 0 20 20"><circle cx="10" cy="11" r="6" fill="#AAB2BD" stroke="#0E0A1E" stroke-width="1.6"/><path d="M5 7l1-4 3 3M15 7l-1-4-3 3" fill="#AAB2BD" stroke="#0E0A1E" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="10.5" r="1" fill="#0E0A1E"/><circle cx="12" cy="10.5" r="1" fill="#0E0A1E"/></symbol>
+<symbol id="p-rare" viewBox="0 0 20 20"><path d="M3 15h14l-2-3-1-7H6L5 12z" fill="#409CFF" stroke="#0E0A1E" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="p-epic" viewBox="0 0 20 20"><path d="M10 2l2 5 5 .5-4 3.5 1.3 5.500L10 14l-4.300 2.500L7 11 3 7.500 8 7z" fill="#B05CFF" stroke="#0E0A1E" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="p-legendary" viewBox="0 0 20 20"><path d="M3 15l-1-9 5 4 3-6 3 6 5-4-1 9z" fill="#FFB830" stroke="#0E0A1E" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div id="stage"></div>
+<h2>World piece: Prize Hall plinth and sign <span class="tag" style="background:#6B52B8">pending Q1</span></h2>
+<p class="note">Option B only. Prize Hall look: plum floor, coral, peach and honey neon, no cream. Season magenta shows only as small Pink gems. The sign has one word and a number. A tap or prompt opens the same Prize Wheels list. Left: shut (today). Right: open.</p>
+<div id="world"></div>
+<p class="note" id="lens" style="margin-top:16px"></p>
+<script>
+const RC={Common:'var(--common)',Rare:'var(--rare)',Epic:'var(--epic)',Legendary:'var(--legendary)'};
+const SYM={Common:'p-common',Rare:'p-rare',Epic:'p-epic',Legendary:'p-legendary'};
+const PIPS={Common:1,Rare:2,Epic:3,Legendary:4};
+const RAR=['Common','Rare','Epic','Legendary'];
+const W=[
+ {n:'Basic',cost:50,trim:'var(--cyan)',odds:[60,30,9,1]},
+ {n:'Epic',cost:100,trim:'var(--purple)',odds:[40,40,17,3]},
+ {n:'Super Epic',cost:250,trim:'var(--gold)',odds:[10,40,38,12]},
+ {n:'Season 1',cost:150,trim:'var(--season)',odds:[40,35,20,5],season:true}];
+const BAL=120;
+const S={
+ short:{cabW:171.5,cabH:198,pie:72,disc:32,chipW:32,pct:0,spinH:44,odds:64,stub:[76,28]},
+ narrow:{cabW:361,cabH:168,pie:92,disc:42,chipW:50,pct:16,spinH:44,odds:90,stub:[88,30]},
+ wide:{cabW:228,cabH:410,pie:208,disc:42,chipW:46,pct:20,spinH:52,odds:88,stub:[88,30]}};
+const tk=s=>`<svg width="${s}" height="${s}"><use href="#ticket"/></svg>`;
+function pie(w,size,shut){const a=w.odds[0],b=a+w.odds[1],c=b+w.odds[2];
+ return `<div class="pie art" style="--trim:${w.trim};width:${size}px;height:${size}px;--a:${a}%;--b:${b}%;--c:${c}%"><i></i><b></b>${shut?`<div class="lock"><svg width="18" height="18"><use href="#lock"/></svg></div>`:''}</div>`}
+function chip(w,k,m,shut){const r=RAR[k],d=m.disc;
+ return `<div class="chip" style="width:${m.chipW}px;--rc:${RC[r]}"><div class="disc ${shut?'empty':''}" style="width:${d}px;height:${d}px">${shut?'':`<svg width="${Math.round(d*.62)}" height="${Math.round(d*.62)}"><use href="#${SYM[r]}"/></svg>`}<div class="pips">${[1,2,3,4].map(i=>`<u class="${i<=PIPS[r]?'on':''}"></u>`).join('')}</div></div>${m.pct?`<div class="pct ${m.pct==20?'w':''}">${w.odds[k]}%</div>`:''}</div>`}
+function chips(w,m,shut){return RAR.map((r,k)=>chip(w,k,m,shut)).join('')}
+function slot(w,m,shut,mode){
+ if(shut)return `<div class="slot soon" style="height:${m.spinH}px">Coming soon</div>`;
+ const need=w.cost-BAL;
+ if(need>0){const lab=mode==='short'?`${need}`:`${need} more`;
+  return `<div class="slot goal" style="height:${m.spinH}px"><u style="width:${Math.max(4,BAL/w.cost*100)}%"></u><span>${tk(20)}${lab}</span></div>`}
+ return `<div class="slot btn go" style="height:${m.spinH}px;font-size:${mode==='wide'?28:24}px">Spin</div>`}
+function buttons(w,m,shut,mode){return `<div style="display:flex;gap:8px;height:${m.spinH}px">${slot(w,m,shut,mode)}<div class="btn o" style="width:${m.odds}px;height:${m.spinH}px;font-size:16px">Odds</div></div>`}
+function name(w){return `<div class="nm">${w.season?'<svg width="20" height="20"><use href="#star"/></svg>':''}${w.n}</div>`}
+function stub(w,m){return `<div class="stub" style="width:${m.stub[0]}px;height:${m.stub[1]}px">${tk(20)}${w.cost}</div>`}
+function cab(w,mode,shut){const m=S[mode];shut=shut&&w.season;let inner='';
+ if(mode==='short'){
+  inner=`<div style="height:24px;display:flex;align-items:center;justify-content:center">${name(w)}</div>
+  <div style="height:100px;margin-top:6px;display:flex;gap:8px;align-items:center">${pie(w,m.pie,shut)}
+   <div style="width:75.5px;display:flex;flex-direction:column;gap:4px;align-items:center">${stub(w,m)}<div style="display:grid;grid-template-columns:32px 32px;gap:4px;height:68px">${chips(w,m,shut)}</div></div></div>
+  <div style="margin-top:8px">${buttons(w,m,shut,mode)}</div>`;
+ }else if(mode==='narrow'){
+  inner=`<div style="display:flex;gap:8px;height:100px"><div style="width:92px;height:92px">${pie(w,92,shut)}</div>
+   <div style="width:245px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:8px;align-items:center;height:30px"><div style="width:149px">${name(w)}</div>${stub(w,m)}</div>
+   <div style="display:flex;justify-content:space-between;height:62px">${chips(w,m,shut)}</div></div></div>
+   <div style="margin-top:8px">${buttons(w,m,shut,mode)}</div>`;
+ }else{
+  inner=`<div style="display:flex;justify-content:center">${pie(w,208,shut)}</div>
+   <div style="display:flex;gap:8px;align-items:center;height:32px;margin-top:12px"><div style="width:116px">${name(w)}</div>${stub(w,m)}</div>
+   <div style="display:flex;justify-content:space-between;height:66px;margin-top:12px">${chips(w,m,shut)}</div>
+   <div style="margin-top:12px">${buttons(w,m,shut,mode)}</div>`;
+ }
+ return `<div class="cab ${shut?'shut':''}" style="--trim:${w.trim};width:${m.cabW}px;height:${m.cabH}px">${inner}</div>`}
+const DEV={
+ short:{w:750,h:381,safeH:323,pw:734,ph:291,title:'Prize Wheels'},
+ narrow:{w:401,h:778,safeH:720,pw:385,ph:688,title:'Wheels'},
+ wide:{w:1375,h:1032,safeH:974,pw:960,ph:640,title:'Prize Wheels'}};
+function frame(mode,shut){const d=DEV[mode];
+ const px=(d.w-d.pw)/2,py=58+(d.safeH-d.ph)/2;
+ const row=mode==='narrow'?`<div class="col" style="width:361px">${W.map(w=>cab(w,mode,shut)).join('')}</div>`:`<div class="row">${W.map(w=>cab(w,mode,shut)).join('')}</div>`;
+ const hdr=`<div class="hdr"><div class="tab ${mode==='narrow'?'s':''}">${d.title}</div><div class="hr"><div class="stub" style="width:112px;height:36px">${tk(24)}${BAL}</div><div class="plus"><svg width="26" height="26"><use href="#plus"/></svg></div><div class="x"><svg width="26" height="26"><use href="#x"/></svg></div></div></div>`;
+ return `<div class="wrap"><div class="meta"></div><div class="frame" data-mode="${mode}" style="width:${d.w}px;height:${d.h}px"><div class="topbar"></div>
+ <div class="panel" style="left:${px}px;top:${py}px;width:${d.pw}px;height:${d.ph}px">${hdr}<div class="body ${mode==='narrow'?'scroll':''}">${row}</div></div></div></div>`}
+let html='';
+for(const [mode,label] of [['short','Phone landscape 750x381'],['narrow','Phone portrait 401x778'],['wide','Tablet 1375x1032']]){
+ html+=`<h2>${label}: shut (today), then open</h2><div style="display:flex;flex-wrap:wrap;align-items:flex-start">`+frame(mode,true)+frame(mode,false)+`</div>`}
+document.getElementById('stage').innerHTML=html;
+const R=e=>e.getBoundingClientRect();
+document.querySelectorAll('.frame').forEach(f=>{
+ const mode=f.dataset.mode,cabs=[...f.querySelectorAll('.cab')],b=R(f.querySelector('.body'));
+ const v=mode==='narrow';
+ const g=+(v?R(cabs[1]).top-R(cabs[0]).bottom:R(cabs[1]).left-R(cabs[0]).right).toFixed(1);
+ const tot=cabs.reduce((s,c)=>s+(v?R(c).height:R(c).width),0)+8*3;
+ const taps=[...f.querySelectorAll('.btn,.goal,.soon')].map(R);
+ const minTap=Math.min(...taps.map(x=>Math.min(x.width,x.height)));
+ const words=(f.innerText.replace(/[0-9%]+/g,' ').match(/[A-Za-z]+/g)||[]).filter(t=>!['Basic','Epic','Super','Season'].includes(t)).length;
+ f.parentElement.querySelector('.meta').textContent=`cab ${R(cabs[0]).width.toFixed(1)}x${R(cabs[0]).height.toFixed(1)}  gap ${g}\nbody ${b.width.toFixed(0)}x${b.height.toFixed(0)}  content ${tot.toFixed(1)}${v?' (scrolls)':''}\nmin tap ${minTap.toFixed(1)}  words ${words}`});
+function sign(lit){const c=lit?'#FF705C':'#5a3a48',p=lit?'#FFAC70':'#6a4a50',h=lit?'#FFD23C':'#6a5a50',gl=lit?'filter="url(#glow)"':'';
+ return `<g ${gl}><rect x="150" y="26" width="260" height="84" rx="22" fill="#1a0f24" stroke="${c}" stroke-width="6"/><rect x="162" y="38" width="236" height="60" rx="14" fill="none" stroke="${p}" stroke-width="3"/>
+ <path d="M10 1.5l2.6 5.6 6 .7-4.5 4.1 1.3 6L10 14.9 4.6 17.9l1.3-6L1.4 7.8l6-.7z" transform="translate(172 54) scale(1.2)" fill="${h}" stroke="${c}" stroke-width="1.6"/>
+ <text x="304" y="80" font-family="Fredoka One,Arial Rounded MT Bold,sans-serif" font-size="32" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round" text-anchor="middle">Season 1</text><text x="304" y="80" font-family="Fredoka One,Arial Rounded MT Bold,sans-serif" font-size="32" fill="${lit?'#fff':'#8a6a70'}" text-anchor="middle">Season 1</text></g>`}
+function wedge(a0,a1,col){const x=a=>280+44*Math.sin(a),y=a=>162-44*Math.cos(a);return `<path d="M280 162L${x(a0)} ${y(a0)}A44 44 0 ${a1-a0>Math.PI?1:0} 1 ${x(a1)} ${y(a1)}z" fill="${col}"/>`}
+function plinth(lit){const op=lit?1:.55,T=Math.PI*2;
+ return `<svg width="560" height="320" viewBox="0 0 560 320"><defs><filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+ <rect width="560" height="320" fill="#2A1630"/><rect width="560" height="190" fill="#34193a"/><rect y="190" width="560" height="130" fill="#241228"/>
+ <path d="M0 190h560" stroke="${lit?'#FFAC70':'#5a4050'}" stroke-width="3" opacity=".7"/>
+ ${lit?'<ellipse cx="280" cy="262" rx="150" ry="30" fill="#FF705C" opacity=".18"/>':''}
+ ${sign(lit)}<path d="M230 110v34M330 110v34" stroke="#6b4a60" stroke-width="3"/>
+ <ellipse cx="280" cy="288" rx="98" ry="14" fill="#1a0e20"/><rect x="190" y="236" width="180" height="48" rx="8" fill="#3c2240" stroke="#0E0A1E" stroke-width="3"/>
+ <rect x="190" y="236" width="180" height="9" rx="4" fill="${lit?'#FF705C':'#6a4a50'}"/>
+ <rect x="206" y="198" width="148" height="42" rx="6" fill="#4a2a4e" stroke="#0E0A1E" stroke-width="3"/>
+ <g opacity="${op}"><circle cx="280" cy="162" r="52" fill="#0E0A1E" stroke="#FF78BE" stroke-width="4"/>
+ ${wedge(0,.4*T,'#AAB2BD')}${wedge(.4*T,.75*T,'#409CFF')}${wedge(.75*T,.95*T,'#B05CFF')}${wedge(.95*T,T-.001,'#FFB830')}
+ <circle cx="280" cy="162" r="9" fill="#FFC440" stroke="#0E0A1E" stroke-width="2"/></g>
+ <circle cx="206" cy="222" r="7" fill="#FF78BE" stroke="#0E0A1E" stroke-width="2" opacity="${op}"/><circle cx="354" cy="222" r="7" fill="#FF78BE" stroke="#0E0A1E" stroke-width="2" opacity="${op}"/>
+ ${lit?'':'<g transform="translate(262 144)"><circle cx="18" cy="18" r="22" fill="#0E0A1E" opacity=".75"/><use href="#lock" width="30" height="30" x="3" y="3"/></g>'}</svg>`}
+document.getElementById('world').innerHTML=`<div style="display:flex;gap:24px;flex-wrap:wrap">`+[[false,'Shut (today): tubes dark, pie dim, lock'],[true,'Open: tubes lit, pie bright']].map(([l,t])=>`<div><div class="sceneW">${plinth(l)}</div><p class="note">${t}. Words on the sign: 2.</p></div>`).join('')+`</div>`;
+document.getElementById('lens').innerHTML='<b>Design review lens, findings on this mockup.</b> (1) Landscape: chips at 44 px taps cannot sit beside a pie in 155.5 px; they are pictures and the pie is 72. (2) The 83.5 px slot cannot hold "N more"; the number shows alone. (3) Tablet pie 208 instead of 240 keeps four chips on one row. (4) Magenta trim sits 46 degrees or more from Epic, Purple and Coral. (5) The shut cabinet reads as closed on purpose: half fill, lock badge, a word, and Odds still works. (6) The plinth uses Prize Hall neon, with Pink gems for the season. (7) The one memorable element is the dark cabinet at the end of a lit row. (8) Portrait: the fourth cabinet peeks 84 px so the list reads as scrollable.';
+</script></body></html>
