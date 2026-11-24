@@ -46,6 +46,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"${CLAUDE_PROJECT_DIR}/scripts/hooks/ste-reply-check.py\"",
+            "timeout": 15,
+            "statusMessage": "Checking the reply against the STE rules"
+          }
+        ]
+      }
     ]
   }
 }
