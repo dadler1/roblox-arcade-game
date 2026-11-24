@@ -61,7 +61,7 @@
    **Order:** the offline agents (`code-reviewer`, `economy-analyst`, `ui-reviewer` Part 1) run in parallel. Then the Studio agents run one at a time under the Studio lock: `ui-reviewer` Part 2, then `playtester` when the card is player-facing. Run `ui-reviewer` right after the screen change (not batched at sprint end), with measurements for phone landscape, phone portrait and tablet.
 
    **Fix loop:** fix what they find, then run `code-reviewer` and `ui-reviewer` in re-review mode on the fix diff (fix diff only; the builder's own check is not the last word). Each does at most two passes; anything still open after the second goes to Daniel. Tick the pack's status table as each step finishes, then put the summaries and the pack and report paths in the card comment. A project hook (`.claude/settings.json` → `scripts/hooks/check-before-commit.sh`) runs `scripts/check.sh` before every `git commit` and blocks the commit if it fails.
-5. **Ship.** Before publishing, run `roblox-release-operations` and `roblox-policy-compliance`.
+5. **Ship.** Before publishing, run `roblox-release-operations` and `roblox-policy-compliance`. Before a publish, run the visual release gate and open the page (`docs/releases/README.md`; R-0055).
 6. **Measure.** `rbx-instrument-analytics` events and `rbx-configs-experimentation` feed the next Discover.
 
 **Economy guard:** `tests/specs/economy.spec.luau` prints the simulator report on every check run. The fair-first targets are warnings until the rebalance card lands. After that, set `ENFORCE_FAIR_FIRST = true` so they fail the checks.

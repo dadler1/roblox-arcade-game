@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Visual release gate: the folder and page tools (R-0055, ticket VG3).
+
+    python scripts/visual-gate.py collect <label> <shot id> <picture file> [--rects <rects json>] [--viewport W H]
+    python scripts/visual-gate.py review  <label> [--title TEXT] [--no-inline]
+    python scripts/visual-gate.py selftest
+
+A release folder is docs/releases/<label>/ (docs/releases/README.md has the whole flow):
+    shots/<id>.jpg           the golden shots of this set (tests/golden-shots.json lists the ids)
+    rects/<id>.rects.json    the measured rects of each screen shot (scripts/studio/gate-measure.luau)
+    audit/audit.json         the [M] audit (scripts/mockjudge/studio-audit.mjs audit)
+    diff.json, diff/<id>.png the pixel diff against the baseline (scripts/visual-diff.py diff)
+    verdicts/<id>.json       the judge verdict per shot (scripts/mockjudge/studio-audit.mjs verdicts)
+    review.html              the page this tool writes
+
+`collect` files one capture: it copies the picture into shots/ and, with --rects, writes the rects file with the "scale"
+that maps the viewport to the picture. `review` writes review.html from whatever the folder holds: each changed shot before
+and after with the diff image and the verdict, the [M] failures, and a contact sheet of every shot. Pictures are embedded
+in the page (a single file, so it can be published as an Artifact) unless --no-inline is given.
+"""
+
+import argparse
+import base64
+import html
+import json
+import os
+import shutil
+import struct
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+RELEASES = os.path.join(ROOT, "docs", "releases")
+SHOTS = os.path.join(ROOT, "tests", "golden-shots.json")
+EXTS = (".jpg", ".jpeg", ".png")
+
+
+def read_json(path, default=None):
+    if not os.path.isfile(path):
+        return default
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def image_size(path):
+    with open(path, "rb") as f:
+        b = f.read(65536)
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return struct.unpack(">II", b[16:24])
+    if b[:2] == b"\xff\xd8":
+        p = 2
+        while p + 9 < len(b):
+            if b[p] != 0xFF:
+                p += 1
+                continue
+            m = b[p + 1]
+            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+                h, w = struct.unpack(">HH", b[p + 5 : p + 9])
+                return w, h
+            p += 2 + struct.unpack(">H", b[p + 2 : p + 4])[0]
+    return None
+
+
+def find_shot(folder, sid):
+    for ext in EXTS:
+        p = os.path.join(folder, sid + ext)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------- collect
+def collect(label, sid, picture, rects=None, viewport=None):
+    shots = os.path.join(RELEASES, label, "shots")
+    os.makedirs(shots, exist_ok=True)
+    ext = os.path.splitext(picture)[1].lower() or ".jpg"
+    dest = os.path.join(shots, sid + ext)
+    shutil.copyfile(picture, dest)
+    size = image_size(dest)
+    out = [dest.replace("\\", "/") + (" %dx%d" % size if size else "")]
+    if rects:
+        doc = read_json(rects)
+        vp = viewport or doc.get("viewport")
+        if size and vp and vp[0]:
+            doc["scale"] = round(size[0] / float(vp[0]), 4)
+        doc["shot"] = sid
+        rdir = os.path.join(RELEASES, label, "rects")
+        os.makedirs(rdir, exist_ok=True)
+        with open(os.path.join(rdir, sid + ".rects.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(doc, f, indent=1)
+        out.append("rects scale " + str(doc.get("scale")))
+    return "; ".join(out)
+
+
+# ---------------------------------------------------------------------------------------------------- review page
+def data_uri(path):
+    mime = "image/png" if path.lower().endswith(".png") else "image/jpeg"
+    with open(path, "rb") as f:
+        return "data:%s;base64,%s" % (mime, base64.b64encode(f.read()).decode("ascii"))
+
+
+CSS = """
+:root{color-scheme:dark;--bg:#14121f;--card:#1f1c30;--line:#352f52;--ink:#f1eefc;--dim:#a9a2c8;--ok:#5be0a0;--warn:#ffc24b;--bad:#ff6b7a;--acc:#9d7bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 18px 60px}h1{margin:0 0 4px;font-size:28px}h2{margin:34px 0 10px;font-size:21px}
+.sub{color:var(--dim);margin:0 0 18px}.banner{border-radius:12px;padding:16px 18px;font-size:19px;font-weight:600;border:2px solid}
+.banner.ok{border-color:var(--ok);background:#12302a}.banner.warn{border-color:var(--warn);background:#33290f}.banner.bad{border-color:var(--bad);background:#3a1620}
+.counts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.counts div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.counts b{display:block;font-size:24px}.shot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0}
+.shot h3{margin:0 0 2px;font-size:18px}.meta{color:var(--dim);font-size:14px;margin-bottom:10px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.trio figure{margin:0}.trio img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#000}
+.trio figcaption{font-size:13px;color:var(--dim);margin-top:3px}.tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700;margin-right:6px}
+.tag.ok{background:#12302a;color:var(--ok)}.tag.warn{background:#33290f;color:var(--warn)}.tag.bad{background:#3a1620;color:var(--bad)}.tag.dim{background:#2a2540;color:var(--dim)}
+ul.find{margin:8px 0 0;padding-left:20px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.sheet a{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}
+.sheet img{width:100%;height:120px;object-fit:contain;background:#000;border-radius:6px}.sheet span{display:block;font-size:13px;margin-top:4px}.sheet .c{border-color:var(--warn)}.sheet .f{border-color:var(--bad)}
+@media(max-width:760px){.trio{grid-template-columns:1fr}}
+"""
+
+M_NAMES = {"M1": "overlap", "M2": "off-centre", "M3": "outside the screen", "M4": "text under 16 px", "M5": "tap target under 44 px", "M6": "contrast", "M7": "gap", "M8": "screen share", "M9": "sibling size"}
+
+
+def build_review(label, title=None, inline=True):
+    rel = os.path.join(RELEASES, label)
+    if not os.path.isdir(rel):
+        raise SystemExit("visual-gate: no folder " + rel)
+    spec = {s["id"]: s for s in read_json(SHOTS, {"shots": []})["shots"]}
+    diff = read_json(os.path.join(rel, "diff.json"))
+    audit = read_json(os.path.join(rel, "audit", "audit.json"))
+    frames = {f["name"]: f for f in (audit or {}).get("frames", [])}
+    verdicts = {}
+    vdir = os.path.join(rel, "verdicts")
+    if os.path.isdir(vdir):
+        for n in os.listdir(vdir):
+            if n.endswith(".json"):
+                verdicts[n[:-5]] = read_json(os.path.join(vdir, n))
+    shots_dir = os.path.join(rel, "shots")
+    ids = sorted({os.path.splitext(n)[0] for n in os.listdir(shots_dir)} if os.path.isdir(shots_dir) else set(), key=lambda i: (list(spec).index(i) if i in spec else 10**6, i))
+    rows = {r["id"]: r for r in (diff or {}).get("shots", [])}
+    base_dir = None
+    if diff:
+        b = diff["baseline"]
+        base_dir = b if os.path.isabs(b) else os.path.join(ROOT, b)
+
+    def src(path):
+        if not path or not os.path.isfile(path):
+            return None
+        return data_uri(path) if inline else os.path.relpath(path, rel).replace("\\", "/")
+
+    def img(path, cap):
+        s = src(path)
+        return '<figure><img loading="lazy" src="%s" alt="%s"><figcaption>%s</figcaption></figure>' % (s, html.escape(cap), html.escape(cap)) if s else '<figure><div class="meta">No picture.</div><figcaption>%s</figcaption></figure>' % html.escape(cap)
+
+    changed = [i for i in ids if rows.get(i, {}).get("status") in ("changed", "size-changed")] + [i for i, r in rows.items() if r["status"] in ("new", "removed") and i not in ids]
+    new_removed = [i for i, r in rows.items() if r["status"] in ("new", "removed")]
+    m_fail = [i for i in ids if i in frames and frames[i]["status"] == "FAIL"]
+    j_fail = [i for i, v in verdicts.items() if v.get("judged") and v.get("failedJ")]
+    unmeasured = [i for i in ids if i in frames and frames[i]["status"] == "UNMEASURED"]
+    look = [i for i in ids if i in changed or i in m_fail or i in j_fail]
+
+    if not diff:
+        kind, head = "warn", "No baseline was compared. This page shows the shots only."
+    elif m_fail or j_fail:
+        kind, head = "bad", "Look before you publish: %d shot(s) fail the measured or the judged lines." % len(set(m_fail + j_fail))
+    elif changed:
+        kind, head = "warn", "%d shot(s) changed since the baseline. Look at each one. No measured line failed." % len(changed)
+    else:
+        kind, head = "ok", "No shot changed since the baseline and no measured line failed."
+
+    s = (diff or {}).get("summary", {})
+    out = ["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>%s</title><style>%s</style></head><body><main>" % (html.escape(title or "Visual release gate: " + label), CSS)]
+    out.append("<h1>%s</h1>" % html.escape(title or "Visual release gate: " + label))
+    out.append('<p class="sub">Set <b>%s</b>%s. %d shots. Each changed shot is shown before and after.</p>' % (html.escape(label), (" against baseline <b>%s</b>" % html.escape(os.path.basename(base_dir.rstrip("/\\")) if os.path.basename(base_dir.rstrip("/\\")) != "shots" else os.path.basename(os.path.dirname(base_dir.rstrip("/\\"))))) if base_dir else "", len(ids)))
+    out.append('<div class="banner %s">%s</div>' % (kind, html.escape(head)))
+    out.append('<div class="counts">' + "".join('<div><b>%s</b>%s</div>' % (v, k) for k, v in (("%d" % len(ids), "shots"), ("%s" % s.get("changed", "-"), "changed"), ("%d" % len(new_removed), "new or removed"), ("%d" % len(m_fail), "measured fails"), ("%d" % len(j_fail), "judge fails"), ("%d" % len(unmeasured), "not measured"))) + "</div>")
+
+    out.append("<h2>Look at these first (%d)</h2>" % len(look))
+    if not look:
+        out.append('<p class="sub">Nothing to look at.</p>')
+    for i in look:
+        r, f, v, sp = rows.get(i, {}), frames.get(i), verdicts.get(i), spec.get(i, {})
+        tags = []
+        st = r.get("status")
+        if st:
+            tags.append('<span class="tag %s">%s</span>' % ("ok" if st == "same" else "warn", html.escape(st)))
+        if f and f["status"] == "FAIL":
+            tags.append('<span class="tag bad">measured FAIL</span>')
+        if v and v.get("judged"):
+            tags.append('<span class="tag %s">judge %s</span>' % ("ok" if not v.get("failedJ") else "bad", "pass" if not v.get("failedJ") else "fail " + ",".join(v["failedJ"])))
+        elif v is None and i in rows and sp.get("anchor") == "venue":
+            tags.append('<span class="tag dim">venue view: diff only</span>')
+        out.append('<section class="shot" id="%s"><h3>%s</h3><div class="meta">%s &middot; %s &middot; %s</div>%s' % (html.escape(i), html.escape(sp.get("label", i)), html.escape(i), html.escape(str(r.get("size") or (f or {}).get("pngSize") or "")), "".join(tags), ""))
+        if st == "changed":
+            out.append("<div class=\"meta\">%d pixels changed (%.2f percent), in the box %s.</div>" % (r["changedPixels"], r["share"] * 100, html.escape(str(r["bbox"]))))
+        trio = []
+        trio.append(img(find_shot(base_dir, i) if base_dir else None, "Before (baseline)"))
+        trio.append(img(find_shot(shots_dir, i), "After (this set)"))
+        trio.append(img(os.path.join(rel, r["diffImage"]) if r.get("diffImage") else None, "Difference (red = changed)"))
+        out.append('<div class="trio">%s</div>' % "".join(trio))
+        finds = [(rid, x["msg"]) for rid, rr in (f or {}).get("rules", {}).items() for x in rr["findings"]]
+        if finds:
+            out.append('<ul class="find">%s</ul>' % "".join("<li><b>%s %s:</b> %s</li>" % (rid, M_NAMES.get(rid, ""), html.escape(m)) for rid, m in finds))
+        if v and v.get("judged") and v.get("J"):
+            rows_j = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (html.escape(k), l["median"], "defect" if l["defectConfirmed"] else ("pass" if l["pass"] else "below the anchor"), html.escape((l["evidence"][0] if l["evidence"] else "")[:140])) for k, l in v["J"].items())
+            out.append("<table><tr><th>Line</th><th>Median</th><th>Result</th><th>Evidence</th></tr>%s</table>" % rows_j)
+        out.append("</section>")
+
+    out.append("<h2>All shots (%d)</h2>" % len(ids))
+    out.append('<div class="sheet">')
+    for i in ids:
+        cls = "f" if (i in m_fail or i in j_fail) else ("c" if i in changed else "")
+        sp = spec.get(i, {})
+        out.append('<a class="%s" href="#%s"><img loading="lazy" src="%s" alt=""><span>%s</span></a>' % (cls, html.escape(i) if i in look else "", src(find_shot(shots_dir, i)) or "", html.escape(sp.get("label", i))))
+    out.append("</div>")
+    notes = []
+    if unmeasured:
+        notes.append("These shots have no measured rects, so the measured lines did not run: " + ", ".join(unmeasured) + ".")
+    notes.append("The measured lines M6 (contrast) and M8 (screen share) are not measured from a capture. The judge looks at them. Venue views have no anchor, so only the diff checks them.")
+    out.append("<h2>What this page cannot show</h2><p class=\"sub\">%s</p>" % html.escape(" ".join(notes)))
+    out.append("</main></body></html>")
+    page = "\n".join(out)
+    path = os.path.join(rel, "review.html")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(page)
+    return path, {"shots": len(ids), "look": len(look), "changed": len(changed), "mFail": len(m_fail), "jFail": len(j_fail), "bytes": len(page.encode("utf-8"))}
+
+
+# ---------------------------------------------------------------------------------------------------- selftest
+def selftest():
+    global RELEASES
+    sys.path.insert(0, HERE)
+    import importlib.util
+
+    sp = importlib.util.spec_from_file_location("visual_diff", os.path.join(HERE, "visual-diff.py"))
+    vd = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(vd)
+    fails = []
+
+    def check(n, ok, d=""):
+        if not ok:
+            fails.append(n + (": " + str(d) if d else ""))
+
+    old = RELEASES
+    with tempfile.TemporaryDirectory() as tmp:
+        RELEASES = tmp
+        try:
+            def scene(x):
+                im = vd.Image(120, 80, bytearray(b"\x1e\x1e\x3c" * 9600))
+                for y in range(30, 70):
+                    for xx in range(x, x + 40):
+                        i = (y * 120 + xx) * 3
+                        im.rgb[i : i + 3] = b"\xfa\xc8\x28"
+                return im
+
+            os.makedirs(os.path.join(tmp, "base", "shots"))
+            os.makedirs(os.path.join(tmp, "new", "shots"))
+            ids = [s["id"] for s in read_json(SHOTS)["shots"]][:3]
+            for i in ids:
+                for lab in ("base", "new"):
+                    with open(os.path.join(tmp, lab, "shots", i + ".png"), "wb") as f:
+                        f.write(vd.encode_png(scene(30)))
+            with open(os.path.join(tmp, "new", "shots", ids[1] + ".png"), "wb") as f:
+                f.write(vd.encode_png(scene(50)))
+            vd.run_diff(os.path.join(tmp, "base", "shots"), os.path.join(tmp, "new", "shots"), os.path.join(tmp, "new"), SHOTS)
+            # a 1x1 stand-in picture file made by collect
+            src_png = os.path.join(tmp, "x.png")
+            with open(src_png, "wb") as f:
+                f.write(vd.encode_png(scene(30)))
+            msg = collect("new", "extra-shot", src_png)
+            check("collect copies the picture and names its size", os.path.isfile(os.path.join(tmp, "new", "shots", "extra-shot.png")) and "120x80" in msg, msg)
+            with open(os.path.join(tmp, "r.json"), "w") as f:
+                json.dump({"viewport": [60, 40], "rects": []}, f)
+            collect("new", "rect-shot", src_png, rects=os.path.join(tmp, "r.json"))
+            check("collect writes the scale", read_json(os.path.join(tmp, "new", "rects", "rect-shot.rects.json"))["scale"] == 2.0)
+            path, info = build_review("new")
+            page = open(path, encoding="utf-8").read()
+            check("review.html is written", os.path.isfile(path) and page.startswith("<!doctype html>"))
+            check("exactly the moved shot is in the look list", info["look"] == 1 and ('id="%s"' % ids[1]) in page, info)
+            check("the banner says one shot changed", "1 shot(s) changed" in page)
+            check("before, after and diff pictures are embedded", page.count("data:image/png;base64") >= 3 + 3)
+            check("the contact sheet lists every shot", page.count('<a class="') == info["shots"])
+            _p, info2 = build_review("new", inline=False)
+            check("no-inline links the pictures", 'src="shots/' in open(path, encoding="utf-8").read() and info2["bytes"] < info["bytes"])
+        finally:
+            RELEASES = old
+    if fails:
+        print("visual-gate selftest FAILED:")
+        for f in fails:
+            print("  " + f)
+        return 1
+    print("visual-gate selftest passed")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("collect")
+    c.add_argument("label")
+    c.add_argument("shot")
+    c.add_argument("picture")
+    c.add_argument("--rects")
+    c.add_argument("--viewport", nargs=2, type=float)
+    r = sub.add_parser("review")
+    r.add_argument("label")
+    r.add_argument("--title")
+    r.add_argument("--no-inline", action="store_true")
+    sub.add_parser("selftest")
+    a = ap.parse_args()
+    if a.cmd == "selftest":
+        return selftest()
+    if a.cmd == "collect":
+        print(collect(a.label, a.shot, a.picture, a.rects, a.viewport))
+        return 0
+    path, info = build_review(a.label, a.title, not a.no_inline)
+    print("visual-gate: %s (%d shots, %d to look at, %.1f MB)" % (path.replace("\\", "/"), info["shots"], info["look"], info["bytes"] / 1048576.0))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -32,3 +32,9 @@ scripts/devpulse/artifact/store/
 
 # Handoff poller state (scripts/handoff-poll.ps1)
 scripts/.handoff-poll.log
+
+# Visual release gate (R-0055): the pictures are made again by the commands in docs/releases/README.md
+docs/releases/*/shots/
+docs/releases/*/diff/
+docs/releases/*/judge/
+docs/releases/*/review.html

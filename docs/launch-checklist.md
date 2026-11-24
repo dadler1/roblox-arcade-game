@@ -172,6 +172,8 @@ I found no tag field documented on the pages I read. Search relevance comes from
 
 From `.claude/agents/playtester.md`, `scripts/studio/README.md`, `docs/review-policy-mog.md`, `docs/review-policy-odds.md`, `docs/mog-cutscene.md` section 7 and the `CLAUDE.md` Studio rules. Claude cannot save or publish the place; Daniel does the publish steps.
 
+**Before a publish, run the visual release gate and open the page** (`docs/releases/README.md`, R-0055). It captures the 24 golden shots, compares them with the last baseline, runs the measured and the judged lines on the changed shots and writes `docs/releases/<label>/review.html`. Daniel looks at that page before he publishes the place.
+
 ### 4a. Before any Studio step
 
 | ID | Check | Pass |
