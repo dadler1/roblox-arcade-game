@@ -301,6 +301,23 @@ function ArcadeLayout.keepOut(safe)
 	return { x = t.x - m, y = t.y - m, w = t.w + 2 * m, h = t.h + 2 * m }
 end
 
+-- Where the engine draws its touch jump button, in px from the safe area's top-left (LB5 finding 2): bottom right, 70 px (120 on a big
+-- screen), Config.ArcadeHud.Jump. It is hidden while a player sits in a game, but a pad never lies in it.
+function ArcadeLayout.jumpButton(safe)
+	local K = Config.ArcadeHud.Jump
+	local big = math.min(safe.w, safe.h + GameLayout.C.TopBar) >= Config.ArcadeHud.Thumb.BigFrom
+	local size = if big then K.BigSize else K.Size
+	local right = if big then K.BigRight else K.Right
+	local bottom = if big then K.BigBottom else K.Bottom
+	return { x = safe.w - right - size, y = safe.h - bottom - size, w = size, h = size }
+end
+
+-- The jump button and the Margin round it: the second keep-out no pad may enter.
+function ArcadeLayout.jumpKeepOut(safe)
+	local j, m = ArcadeLayout.jumpButton(safe), Config.ArcadeHud.Jump.Margin
+	return { x = j.x - m, y = j.y - m, w = j.w + 2 * m, h = j.h + 2 * m }
+end
+
 -- The Leave key's hit area is KeyHit on the design grid, but the stage is scaled to fit (GameStage): on a screen that scales it down the
 -- hit must still be MinTap px on the glass. `scale` is the stage's UIScale (1 when unknown); the hit grows in design px to cover it.
 function ArcadeLayout.hitSize(scale: number?): number
@@ -612,21 +629,32 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 		end
 		return true
 	end
-	local function clearOfThumbstick(r)
-		if not ArcadeLayout.intersects(r, keep) then
+	local keepJump = ArcadeLayout.jumpKeepOut(safe)
+	-- a candidate place that is usable and clear of both keep-outs
+	local function free(c, self): boolean
+		return usable(c, self) and not ArcadeLayout.intersects(c, keep) and not ArcadeLayout.intersects(c, keepJump)
+	end
+	-- Raise `r` until it rests on the keep-out `k`; where that is not free, move it sideways out of `k`: right for the thumbstick (the
+	-- pad is on the left), left for the jump button (the pad is on the right).
+	local function clearOf(r, k, sideways: number)
+		if not ArcadeLayout.intersects(r, k) then
 			return
 		end
-		local up = math.ceil((r.y + r.h - keep.y) / AP) * AP
+		local up = math.ceil((r.y + r.h - k.y) / AP) * AP
 		local raised = { x = r.x, y = r.y - up, w = r.w, h = r.h }
-		if usable(raised, r) then
+		if free(raised, r) then
 			r.y = raised.y
 			return
 		end
-		local right = math.ceil((keep.x + keep.w - r.x) / AP) * AP
-		local moved = { x = r.x + right, y = r.y, w = r.w, h = r.h }
-		if usable(moved, r) then
+		local dx = if sideways > 0 then math.ceil((k.x + k.w - r.x) / AP) * AP else -math.ceil((r.x + r.w - k.x) / AP) * AP
+		local moved = { x = r.x + dx, y = r.y, w = r.w, h = r.h }
+		if free(moved, r) then
 			r.x = moved.x
 		end
+	end
+	local function clearOfThumbstick(r)
+		clearOf(r, keep, 1)
+		clearOf(r, keepJump, -1)
 	end
 
 	-- pads: they name themselves. Beside the field on the phone held sideways (up in the side column, their word inside and the stat's
@@ -659,12 +687,15 @@ function ArcadeLayout.compute(gameType: string, safe, scale: number?)
 			r.word = GameCopy.arcade.pads[p[4]]
 			table.insert(padList, r)
 		end
-		-- the left pad went up: its partner follows to the same top edge, so the pair stays level (where there is room for it)
-		if #padList == 2 and padList[1].y < padList[2].y then
-			local other = padList[2]
-			local level = { x = other.x, y = padList[1].y, w = other.w, h = other.h }
-			if usable(level, other) then
-				other.y = level.y
+		-- a pad went up: its partner follows to the same top edge, so the pair stays level (where there is room for it)
+		if #padList == 2 and padList[1].y ~= padList[2].y then
+			local high, low = padList[1], padList[2]
+			if low.y < high.y then
+				high, low = low, high
+			end
+			local level = { x = low.x, y = high.y, w = low.w, h = low.h }
+			if free(level, low) then
+				low.y = level.y
 			end
 		end
 	end
