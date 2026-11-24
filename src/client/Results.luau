@@ -199,6 +199,7 @@ function Results.show(opts: { [string]: any }): Frame
 	local count = label("MeterCount", by.MeterCount, {
 		Text = ("%d/%d"):format(math.min(earnedAfter, cost), cost),
 		TextColor3 = C.Muted,
+		TextWrapped = false, -- a count that is a hair too wide must never drop its last digit to a second line ("50/5")
 		MaxTextSize = GameLayout.C.Results.meterCountText,
 		MinTextSize = Config.UIKit.MinText,
 	})

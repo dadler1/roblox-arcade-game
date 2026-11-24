@@ -1016,8 +1016,9 @@ return function(t)
 		local P = GameLayout.results({ w = 401, h = 720 }, { gain = 1234567, noteLines = 2, best = true, replay = true })
 		t.equal("P worst case spacer", P.spacer, 22)
 		t.equal("P content is 361x316", P.content.w * 1000 + P.content.h, 361 * 1000 + 316)
-		t.near("P stub for 1,234,567 steps to 26 and is about 224 wide", P.stub.w, 224, 2)
-		t.equal("P hero row at worst fills 361", P.by.MeterCount.x + P.by.MeterCount.w - P.by.Stub.x, 361 - (361 - (P.stub.w + 132)))
+		-- (the count box grew from 48 to 60 px so "50/50" never wraps: the brief's 224 is now 217)
+		t.near("P stub for 1,234,567 steps to 26 and is about 217 wide", P.stub.w, 217, 2)
+		t.equal("P hero row at worst fills 361", P.by.MeterCount.x + P.by.MeterCount.w - P.by.Stub.x, P.stub.w + 144)
 		local T = GameLayout.results({ w = 1375, h = 974 }, { gain = 1234567, noteLines = 2, best = true, replay = true })
 		t.equal("T worst case spacer", T.spacer, 24)
 		t.near("L stub for 1,234,567 is about 336 wide", L.stub.w, 336, 4)
@@ -1466,6 +1467,8 @@ return function(t)
 				t.check(label .. ": the buttons are below the note", r.by.Buttons.y >= r.by.Note.y + r.by.Note.h)
 				local count = r.by.MeterCount
 				t.check(label .. ": the count 20/50 fits its box", 5 * K.meterCountEm * K.meterCountText <= count.w and K.meterCountText * 1.2 <= count.h)
+				-- a full meter reads "50/50": five glyphs, each as wide as the widest digit, with 4 px to spare, so the text never wraps
+				t.check(label .. ": the count 50/50 fits its box with room", 5 * K.meterCountEm * K.meterCountText + 4 <= count.w)
 			end
 		end
 		t.check("the count's text is at least 16 px", K.meterCountText >= Config.UIKit.MinText)
@@ -1475,6 +1478,8 @@ return function(t)
 		local sideways = GameLayout.results({ w = 750, h = 323 }, { gain = 1234, noteLines = 2, best = true, replay = true, header = true })
 		t.check("the phone held sideways has no room to grow", not sideways.fits)
 		local results = fs.readFile("src/client/Results.luau")
+		local plainResults = results:gsub("\r\n", "\n")
+		t.check("Results never wraps the count", plainResults:find("TextWrapped = false, -- a count that is a hair too wide", 1, true) ~= nil)
 		t.check("Results sizes the count from the layout", results:find("MaxTextSize = GameLayout.C.Results.meterCountText,", 1, true) ~= nil)
 	end
 end
