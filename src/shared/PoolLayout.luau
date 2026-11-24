@@ -71,6 +71,12 @@ function PoolLayout.fillWidth(earned: number, daily: number, innerWidth: number)
 	return math.max(1, math.floor(innerWidth * earned / daily + 0.5))
 end
 
+-- The words on the bar (LB2, studio run 2 finding 4: the bar is a button, and a button with no words says nothing about what it
+-- does): "Today 45/90". It is the name of the card the tap opens, with the count the fill shows.
+function PoolLayout.barLabel(v: { earned: number, daily: number }): string
+	return ("%s %d/%d"):format(PoolLayout.Copy.titleFull, v.earned, v.daily)
+end
+
 -- The bar on the HUD for a safe-area size: the box (the readout's size, under it), the ticket roll icon at the left and the track
 -- (the 16 px bar) filling the rest of the row, centred on the box's vertical axis. All offsets are relative to the box.
 function PoolLayout.bar(size: Vector2): any
@@ -87,6 +93,7 @@ function PoolLayout.bar(size: Vector2): any
 		size = box,
 		icon = { x = K.pad, y = (box.Y - iconSize) / 2, size = iconSize },
 		track = { x = trackX, y = (box.Y - barH) / 2, w = trackW, h = barH },
+		text = if tablet then K.textTablet else K.text, -- the size of the words on the track (barLabel)
 		bottom = readout.poolBottom,
 	}
 end

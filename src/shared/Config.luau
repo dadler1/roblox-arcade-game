@@ -422,7 +422,8 @@ Config.UIKit.ListSnap = {
 -- narrow one an icon column, a wide one a captioned column. Nothing is scaled.
 -- The earned-today bar under the ticket readout (R-0048 P4, docs/ui/progression-without-a-wall.md): same size as the readout, `gap`
 -- under it, one continuous bar of `barH` beside the ticket icon. DoorLayout.readout places it and moves the aura +N slot below it.
-Config.UIKit.PoolBar = { gap = 8, icon = 28, iconTablet = 34, barH = 16, barHTablet = 20, pad = 8 }
+-- LB2 (studio run 2 finding 4): the track carries its words ("Today 45/90"), so it is 24 px (28 on a tablet) and the text is `text` px.
+Config.UIKit.PoolBar = { gap = 8, icon = 28, iconTablet = 34, barH = 24, barHTablet = 28, pad = 8, text = 16, textTablet = 18 }
 
 Config.Hud = {
 	DockOrder = { "Spin", "Customize", "Emotes", "HowToPlay" },

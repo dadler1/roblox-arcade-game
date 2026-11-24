@@ -75,6 +75,29 @@ return function(t)
 		end
 	end
 
+	-- The bar carries its words (LB2, studio run 2 finding 4): the bar is a button, and the audit flagged it MAJOR on every screen as a
+	-- button with no text or image. The label is "Today 45/90"; its size is the smallest text size or more, fits the track in height,
+	-- and its width (0.55 em a letter, a wide estimate) fits the track at the largest count on the three devices.
+	do
+		t.equal("the bar's words are Today and the count", Layout.barLabel({ earned = 45, daily = 90 }), "Today 45/90")
+		t.equal("a day done shows the whole count", Layout.barLabel({ earned = 90, daily = 90 }), "Today 90/90")
+		for _, banned in Layout.Banned do
+			t.check("the bar's words never use the banned word " .. banned, not Layout.barLabel({ earned = 5, daily = 90 }):lower():find(banned, 1, true))
+		end
+		local widest = Layout.barLabel({ earned = Config.Payouts.ArcadePool.Daily, daily = Config.Payouts.ArcadePool.Daily })
+		for _, dev in { { "phone landscape", V2.new(750, 323) }, { "phone portrait", V2.new(401, 720) }, { "tablet", V2.new(1375, 974) } } do
+			local label, bar = dev[1], Layout.bar(dev[2])
+			t.check(label .. ": the bar's words are at least the smallest text size", bar.text >= Config.UIKit.MinText)
+			t.check(label .. ": the words fit the track's height (" .. bar.track.h .. " px)", bar.track.h >= bar.text + 4)
+			t.check(label .. ": the widest words (" .. widest .. ") fit the track's width", #widest * 0.55 * bar.text + 8 <= bar.track.w)
+		end
+		local source = fs.readFile("src/client/Progress.luau")
+		t.check(
+			"the HUD bar builds its words and keeps them current",
+			source:find("PoolLayout.barLabel(view())", 1, true) ~= nil and source:find("bar.words.Text = PoolLayout.barLabel(v)", 1, true) ~= nil
+		)
+	end
+
 	-- The tiles and the card ---------------------------------------------------------------------------------------------------
 	local tiles = Layout.tiles({ Snake = 20, BasketToss = 7, MountainRacersPractice = 10 })
 	t.equal("one tile per cabinet", #tiles, 6)

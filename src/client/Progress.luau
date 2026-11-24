@@ -85,6 +85,22 @@ local function buildBar()
 		Active = false,
 		Parent = frame,
 	}, { UI.corner(layout.track.h), UI.stroke(C.Outline, 2) })
+	-- The words on the track ("Today 45/90"): the button says what it is and what it opens (LB2, studio run 2 finding 4).
+	local words = UI.make("TextLabel", {
+		Name = "Label",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		Text = PoolLayout.barLabel(view()),
+		TextSize = layout.text,
+		TextColor3 = C.White,
+		TextWrapped = false,
+		ZIndex = 3,
+		Active = false,
+		Parent = track,
+	}, {
+		UI.make("UIStroke", { Color = C.Outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, LineJoinMode = Enum.LineJoinMode.Round }),
+	})
 	local fill = UI.make("Frame", {
 		Name = "Fill",
 		Size = UDim2.fromOffset(0, layout.track.h),
@@ -104,7 +120,7 @@ local function buildBar()
 		Sfx.play("BrickPop")
 		Progress.openCard()
 	end)
-	bar = { frame = frame, fill = fill, badge = badge, track = layout.track }
+	bar = { frame = frame, fill = fill, badge = badge, track = layout.track, words = words }
 	frame.Visible = hudVisible
 	barFraction = -1
 end
@@ -125,6 +141,7 @@ local function refreshBar()
 		barFraction = v.fraction
 	end
 	bar.badge.Visible = v.done
+	bar.words.Text = PoolLayout.barLabel(v)
 end
 
 -- The Earned today card ----------------------------------------------------------------------------------------------------------
