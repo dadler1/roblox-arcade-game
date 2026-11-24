@@ -17,8 +17,8 @@ Lessons: 2026-11-02 "Ask for approvals in the chat" (every decision below is put
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat; record the date and the decisions) | [x] 2026-11-14 in chat: split P1 server-only first, then P2 sampled client report; P2 only after a policy re-review (ClientReports flag off until it passes, then 1 percent for a week, then 10 percent); no player opt-out toggle if the policy passes. How the numbers are read is open: Daniel asked whether to use Creator Hub dashboards or build our own (see the PO dashboard proposal). |
-| Built (commit hash) | [x] P1 built 2026-11-23 by c2-batch (cards d698f5 and ae35dd, one commit: the log subject starts "Telemetry P1"). P2 is card 14d2cf. |
-| Code review (docs/reviews/live-telemetry-code.md; Opus plus re-review, Risk high) | [x] P1: docs/reviews/live-telemetry-p1-code.md (1 Major fixed, Minors fixed or listed there). P2: not yet. |
+| Built (commit hash) | [x] P1 built 2026-11-23 by c2-batch (cards d698f5 and ae35dd, one commit: the log subject starts "Telemetry P1"). P2 (card 14d2cf) built 2026-11-23: the log subject starts "Telemetry P2". `ClientReports` stays false. |
+| Code review (docs/reviews/live-telemetry-code.md; Opus plus re-review, Risk high) | [x] P1: docs/reviews/live-telemetry-p1-code.md (1 Major fixed, Minors fixed or listed there). P2: docs/reviews/telemetry-p2-code.md (2 Majors fixed: device report waits for a real screen size; dev command `telemetry` shows the drop counters). |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a (no player-facing UI) |
 | Economy checked, if Economy lane | n/a (no economy change; existing payout scenarios re-run with telemetry on) |
@@ -55,12 +55,12 @@ P1 = server only, no remote. P2 = sampled client report, one new remote.
 | PerfPing sampled and gapped | L2 | scenario `ping_gap` (fake clock, fake `GetNetworkPing`) | check output | todo |
 | Deterministic 1 percent sample | L1 | `telemetryrules.spec` `sampled` | check output | todo |
 | Whitelist, 100 names, 8,000 combos | L0, L1 | `scripts/check.sh`; `analytics.spec` (extended) | check output | todo |
-| Device classification table | L1 | `telemetryrules.spec` `classify` | check output | todo |
-| Drops bad, rate and size reports | L1, L2 | `telemetryrules.spec` `validate`; scenario `poison` | check output | todo |
-| Clamps out-of-range values | L1 | `telemetryrules.spec` `clamp` | check output | todo |
+| Device classification table | L1 | `telemetryrules.spec` (the device class block) | check output | built, passes |
+| Drops bad, rate and size reports, drop counters | L1, L2 | `telemetryrules.spec` (validate block); `telemetryreport.scenario` (`junk`, `flood_and_cap`, `device`, `unsampled_and_device_only`, `flag_off`); dev command `telemetry` shows the counters | check output | built, passes |
+| Clamps out-of-range values | L1, L2 | `telemetryrules.spec` (validate block); scenario `junk` | check output | built, passes |
 | Client fires only when sampled, max once per interval | L4 | Studio playtest, `SamplePercent` 100 then 0; count fires (one Studio user, lock) | `reports/2026-11-14-live-telemetry/fires.json` | todo |
 | Economy and matches unchanged | L2 | existing payout and match scenarios with `Enabled = true` | check output | todo |
-| Risk high: receiver and remote safety | review | `code-reviewer` on Opus, then re-review after fixes | `docs/reviews/live-telemetry-code.md` | todo |
+| Risk high: receiver and remote safety | review | `code-reviewer` on Opus, then re-review after fixes | `docs/reviews/telemetry-p2-code.md` | done: 2 Majors fixed |
 | Policy review signed off | review | `roblox-policy-compliance` | `docs/review-policy-telemetry.md` | todo |
 | Live: events arrive, studio matches git | L6 | `compare-hashes.py` shows `0 differ`; Creator Hub custom events page shows the new names after about 24 h | Daniel screenshot or CSV, path in ledger | todo |
 

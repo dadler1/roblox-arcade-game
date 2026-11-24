@@ -52,6 +52,7 @@ local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 
 local Analytics = require(script.Parent.Analytics)
+local Telemetry = require(script.Parent.Telemetry)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local AuraRooms = require(script.Parent.AuraRooms)
 local AuraRoomPlan = require(game.ReplicatedStorage.Shared.AuraRoomPlan)
@@ -785,6 +786,11 @@ end
 
 function commands.events()
 	return HttpService:JSONEncode(Analytics.recent())
+end
+
+-- Live telemetry P2: the client reports the server dropped (by reason) and accepted (by kind) since the server started.
+function commands.telemetry()
+	return HttpService:JSONEncode({ drops = Telemetry.drops(), accepted = Telemetry.acceptedCounts() })
 end
 
 function commands.receipt(productKey: string, purchaseId: any, ...)

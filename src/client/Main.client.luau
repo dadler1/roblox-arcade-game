@@ -43,6 +43,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 Sprint.start()
 ArcadeLook.start()
+require(script.Parent.TelemetryCollector).start() -- live telemetry P2: sends nothing unless the server picked this player and Config.Telemetry.ClientReports is true
 
 local GameUIs: { [string]: any } = {
 	Checkers = require(script.Parent.Games.Checkers),

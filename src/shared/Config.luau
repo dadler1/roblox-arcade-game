@@ -584,6 +584,19 @@ Config.Telemetry = {
 	PingBandsMs = { 80, 150, 300 }, -- under80 / under150 / under300 / 300plus
 	ScreenBands = { 400, 600, 800, 1100 }, -- P2: under400 / under600 / under800 / under1100 / 1100plus
 	GamesBands = { 1, 2, 5 }, -- games started in a session: g0 / g1 / g2to4 / g5plus
+	-- P2: the server clamps what a client reports to these ranges and still logs it (a lie inside them cannot be told from the truth)
+	FpsMin = 1,
+	FpsMax = 240,
+	MemMinMb = 50,
+	MemMaxMb = 16000,
+	SizeMin = 200, -- a screen width or height in px
+	SizeMax = 8000,
+	-- P2: the client counts every frame into one of these buckets (upper edges in ms; the last bucket is slower than the last edge), then the
+	-- slowest LowShare of frames gives the "low" fps. FrameCapMs stands for the frames in the last bucket.
+	FrameEdgesMs = { 17, 20, 25, 34, 50, 100 },
+	FrameCapMs = 200,
+	LowShare = 0.05,
+	ViewportWaitSeconds = 10, -- the client waits this long for a real screen size before it sends its one device report (a client starts with a 1 x 1 view)
 }
 
 Config.BoardGames = {
@@ -1330,6 +1343,7 @@ Config.RemoteGuard = {
 	EquipAnalytics = { PerSecond = 0.1, Burst = 3 }, -- the equip events a player can log: 3 at once, then one every 10 s (the custom-event budget is shared)
 	MaxPayloadValues = 1200, -- a MatchInput or ArcadeInput table holds at most this many values in all, nested ones too
 	MaxPayloadDepth = 4, -- and nests at most this deep
+	TelemetryReport = { PerSecond = 0.2, Burst = 4 }, -- a sampled client sends 1 report a minute (live telemetry P2); this cheap bucket runs after the flag and sample checks and before the shape checks
 }
 
 -- The game shell (client/GameShell, shared/GameLayout, shared/LeaveConfirm; card games-ui-overhaul, slice GS0).

@@ -51,6 +51,9 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	ArenaVisit = true, -- a player first stood in the arena rotunda this session: playtime bucket
 	SessionEnd = true, -- live telemetry P1: a session ended; the value is whole minutes; device class, games-played word, playtime bucket
 	PerfPing = true, -- live telemetry P1: the server-measured ping of a sampled player in ms; context, device class, ping word
+	DeviceInfo = true, -- live telemetry P2: the one device report of a sampled session: the short side in px; device class, input, screen word
+	PerfFps = true, -- live telemetry P2: average fps of a sampled player; context, device class, low-fps word
+	PerfMemory = true, -- live telemetry P2: client memory in MB of a sampled player; context, device class, memory word
 }
 
 local GAME_TYPES = {}
@@ -65,11 +68,23 @@ local RUN_WORDS = { "run1", "run2", "run3plus" }
 -- Live telemetry words (TelemetryRules makes them from Config.Telemetry). DEV is the device class: P1 has no device report, so "unknown".
 local DEVICE_WORDS = { "phone", "tablet", "desktop", "console", "unknown" }
 local GAMES_WORDS = { "g0", "g1", "g2to4", "g5plus" }
+local INPUT_WORDS = { "touch", "keyboard", "gamepad" }
 local PING_WORDS = {}
 for _, limit in Config.Telemetry.PingBandsMs do
 	table.insert(PING_WORDS, "under" .. limit)
 end
 table.insert(PING_WORDS, Config.Telemetry.PingBandsMs[#Config.Telemetry.PingBandsMs] .. "plus")
+local function bandWords(bands: { number }): { string }
+	local words = {}
+	for _, limit in bands do
+		table.insert(words, "under" .. limit)
+	end
+	table.insert(words, bands[#bands] .. "plus")
+	return words
+end
+local FPS_WORDS = bandWords(Config.Telemetry.FpsBands)
+local MEMORY_WORDS = bandWords(Config.Telemetry.MemoryBandsMb)
+local SCREEN_WORDS = bandWords(Config.Telemetry.ScreenBands)
 local CONTEXTS = { "lobby", "mog" } -- where a sampled player is: the lobby, a mog, or one of the games below
 for _, gameType in GAME_TYPES do
 	table.insert(CONTEXTS, gameType)
@@ -117,6 +132,9 @@ AnalyticsEvents.FIELDS = {
 	ArenaVisit = { BUCKETS },
 	SessionEnd = { DEVICE_WORDS, GAMES_WORDS, BUCKETS },
 	PerfPing = { CONTEXTS, DEVICE_WORDS, PING_WORDS },
+	DeviceInfo = { DEVICE_WORDS, INPUT_WORDS, SCREEN_WORDS },
+	PerfFps = { CONTEXTS, DEVICE_WORDS, FPS_WORDS },
+	PerfMemory = { CONTEXTS, DEVICE_WORDS, MEMORY_WORDS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").
