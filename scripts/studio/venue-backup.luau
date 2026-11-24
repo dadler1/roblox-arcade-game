@@ -533,6 +533,7 @@ local function restore(name: string?): string
 	local meshViaAsset, meshFailed = 0, 0
 	local reservedSkipped, refsSet = 0, 0
 	local pending: { { inst: Instance, name: string, target: number } } = {} -- references, set after every instance exists
+	local collision: { { inst: Instance, value: any } } = {} -- CollisionFidelity, set once the part has a parent
 	for _, r in data.records do
 		local inst, how = createInstance(r)
 		if how == "asset" then
@@ -590,10 +591,35 @@ local function restore(name: string?): string
 		end
 	end
 	root.Parent = workspace
+	-- Second pass, part two: CollisionFidelity, now that every part has a parent. Read each value
+	-- back, because a value that does not stay is the fault this pass exists to fix.
+	local collisionSet = 0
+	for _, c in collision do
+		local part = c.inst :: any
+		pcall(function()
+			part.CollisionFidelity = c.value
+		end)
+		if part.CollisionFidelity == c.value then
+			collisionSet += 1
+		else
+			failed += 1
+		end
+	end
 	return (
 		"restored %d instances into Workspace.VenueRestored (%d failed; meshes built from the asset: %d, mesh failures: %d; "
-		.. "references set: %d of %d; reserved RBX_ attributes skipped: %d); %s"
-	):format(#data.records, failed, meshViaAsset, meshFailed, refsSet, #pending, reservedSkipped, fingerprint(root))
+		.. "references set: %d of %d; CollisionFidelity set: %d of %d; reserved RBX_ attributes skipped: %d); %s"
+	):format(
+		#data.records,
+		failed,
+		meshViaAsset,
+		meshFailed,
+		refsSet,
+		#pending,
+		collisionSet,
+		#collision,
+		reservedSkipped,
+		fingerprint(root)
+	)
 end
 
 local function classes(): string
