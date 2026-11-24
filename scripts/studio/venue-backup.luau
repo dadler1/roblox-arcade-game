@@ -283,6 +283,19 @@ local function isReserved(name: string): boolean
 end
 
 -- Defaults, to leave out properties that haven't changed.
+-- Whether a property goes into the export. A value equal to a fresh instance's is left out to keep the file small, except Size and CFrame
+-- and a MeshPart's CollisionFidelity: a fresh MeshPart reads Box, and the restore builds a mesh with Default, so a Box part with no value
+-- in the file came back as Default (50 parts, batch 3 of 2026-11-24). Pure: tests/specs/venuebackup.spec.luau runs it.
+local function keepProp(class: string, name: string, matchesDefault: boolean): boolean
+	if name == "Size" or name == "CFrame" then
+		return true
+	end
+	if class == "MeshPart" and name == "CollisionFidelity" then
+		return true
+	end
+	return not matchesDefault
+end
+
 local defaults: { [string]: Instance? } = {}
 local function defaultOf(class: string): Instance?
 	if defaults[class] == nil then
@@ -335,14 +348,14 @@ local function serialize(root: Instance)
 				if e == nil then
 					unencoded += 1
 				else
-					local keep = true
-					if default and name ~= "Size" and name ~= "CFrame" then
+					local matchesDefault = false
+					if default then
 						local okd, dv = pcall(function()
 							return (default :: any)[name]
 						end)
-						keep = not (okd and same(e, encode(dv)))
+						matchesDefault = okd and same(e, encode(dv))
 					end
-					if keep then
+					if keepProp(class, name, matchesDefault) then
 						table.insert(props, { name, e })
 					end
 				end

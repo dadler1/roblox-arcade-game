@@ -81,3 +81,10 @@ Per card:
 - A list that stays empty now counts as a failure: the restore counts the records with this property apart (`records: R`) and adds the difference to `failed`.
 - New spec `tests/specs/venuebackup.spec.luau` reads the source and fails when the fill site is missing, comes after the parent line, or the apply loop is missing.
 - Unverified: the next Studio batch must show `CollisionFidelity set: 50 of 50` or more in the message and equal fingerprints.
+
+## Fix 2 of 2026-11-24 (PO 2 message, batch 3): the export left out the Box value
+
+- Fault: the export drops a value that equals a fresh instance. A fresh `MeshPart` reads `Box`, so the 50 `Box` parts had no `CollisionFidelity` in the file. The restore then used `Default`.
+- Fix: a new pure rule `keepProp` in `scripts/studio/venue-backup.luau`. It keeps `CollisionFidelity` for every `MeshPart`, also when the value equals the default. `Size` and `CFrame` stay always kept.
+- Spec: `tests/specs/venuebackup.spec.luau` runs `keepProp` and fails when a `Box` part (equal to a fresh part) loses its value.
+- Unverified: the next Studio batch must export again. The export then holds 1056 `CollisionFidelity` values, and the restore message must show `CollisionFidelity set: 1056 of 1056 (records: 1056)`. The older backup files still lack the 50 values.
