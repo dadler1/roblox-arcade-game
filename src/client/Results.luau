@@ -184,7 +184,7 @@ function Results.show(opts: { [string]: any }): Frame
 	local count = label("MeterCount", by.MeterCount, {
 		Text = ("%d/%d"):format(math.min(earnedAfter, cost), cost),
 		TextColor3 = C.Muted,
-		MaxTextSize = 20,
+		MaxTextSize = GameLayout.C.Results.meterCountText,
 		MinTextSize = Config.UIKit.MinText,
 	})
 	count.TextXAlignment = Enum.TextXAlignment.Left

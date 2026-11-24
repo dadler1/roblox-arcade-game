@@ -105,6 +105,8 @@ local C = {
 		meter = 64,
 		meterGap = 8,
 		meterCount = 48,
+		meterCountText = 16, -- the count's text size (the caption size): "20/50" is about 42 px of it, so it fits the 48 px box; at 20 px it was clipped
+		meterCountEm = 0.6, -- the widest glyph's width in ems, for the fit check in the spec
 		meterCountH = 24,
 		buttonH = 48,
 		againW = 170, -- Again, Leave and Done are one size (the window family's chunky buttons)
@@ -1037,7 +1039,8 @@ end
 -- replay (Again and Leave instead of Done), detailLines (1 or 2; default the worst the brief sized the card for), header (the window
 -- family's title row, 44 px, in place of the game line: the lime tab with the game's name and the red X; client/Results), scale (the
 -- stage's UIScale, default 1: the stage is scaled to fit the screen, so on a screen that scales it down the red X and the buttons grow in
--- design px until they are still TapMin on the glass; the card grows with them; verifier V4, R-0037).
+-- design px until they are still TapMin on the glass; the card grows with them; verifier V4, R-0037). grown (internal): extra card height
+-- in design px, set when the lines did not fit and the screen has room.
 -- Returns { mode, card, content, rects, by, stub = {w, size, text}, spacer, fits, hud, tap (the least design px a tap target has) }.
 function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local opts = optsIn or {}
@@ -1048,7 +1051,7 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local headerH = if opts.header then math.max(K.header, tap) else K.header
 	local buttonH = math.max(K.buttonH, tap)
 	-- the red X and the buttons grow to `tap`; the card is as much taller as they are
-	local size = { w = base.w, h = base.h + (if opts.header then headerH - K.header else 0) + (buttonH - K.buttonH) }
+	local size = { w = base.w, h = base.h + (if opts.header then headerH - K.header else 0) + (buttonH - K.buttonH) + (opts.grown or 0) }
 	local m = C.Margin[mode]
 	-- the card sits at the right on a phone held sideways (the HUD counter keeps the left), centred otherwise
 	local x = if mode == "short" then safe.w - m - size.w else (safe.w - size.w) / 2
@@ -1096,6 +1099,16 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	end
 	local buttonsY = cy + ch - buttonH
 	local spacer = buttonsY - cursor
+	-- Not enough room for the lines (a note and the Mastery line with the best line): the card grows by the shortfall, as far as the
+	-- screen allows, so both lines keep their 16 px text instead of one being dropped (card 3252cc). The phone held sideways has no room.
+	if spacer < K.spacerMin and not opts.grown then
+		local need = K.spacerMin - spacer
+		if size.h + need <= safe.h - 2 * m then
+			local again = table.clone(opts)
+			again.grown = need
+			return GameLayout.results(safe, again)
+		end
+	end
 	put(list, "Spacer", "ResultsCard", cx, cursor, cw, math.max(spacer, 0), nil)
 	put(list, "Buttons", "ResultsCard", cx, buttonsY, cw, buttonH, nil)
 	if opts.replay then

@@ -1430,4 +1430,32 @@ return function(t)
 		end
 		t.equal("at scale 1 the chip slot is where the brief put it", flat.by.TournamentChipSlot.y, 60)
 	end
+
+	-- Card 3252cc: on a stage scaled down to 0.75 (a tablet held upright: 1032 x 1375) the Results card keeps both its lines, a pay note
+	-- and the Mastery line, with the best line, and the meter count "20/50" fits its box. The card grows by the shortfall when the screen
+	-- has room (the phone held sideways has none), so no line is dropped and none shrinks under 16 px.
+	do
+		local K = C.Results
+		for _, dev in { { "tablet", { w = 1375, h = 974 } }, { "phone upright", { w = 401, h = 720 } } } do
+			for _, scale in { 1, 0.9, 0.75 } do
+				local label = ("%s at scale %.2f"):format(dev[1], scale)
+				local r = GameLayout.results(dev[2], { gain = 1234, noteLines = 2, best = true, replay = true, header = true, scale = scale })
+				t.check(label .. ": a pay note, the Mastery line and the best line all fit", r.fits)
+				t.check(label .. ": the note box holds two lines of 16 px text", r.by.Note ~= nil and r.by.Note.h >= 2 * Config.UIKit.MinText)
+				t.check(label .. ": the best line is shown", r.by.Best ~= nil)
+				t.check(label .. ": the card stays on the screen", r.card.y >= 0 and r.card.y + r.card.h <= dev[2].h)
+				t.check(label .. ": the buttons are below the note", r.by.Buttons.y >= r.by.Note.y + r.by.Note.h)
+				local count = r.by.MeterCount
+				t.check(label .. ": the count 20/50 fits its box", 5 * K.meterCountEm * K.meterCountText <= count.w and K.meterCountText * 1.2 <= count.h)
+			end
+		end
+		t.check("the count's text is at least 16 px", K.meterCountText >= Config.UIKit.MinText)
+		-- a card that fits at its base height is not grown, and the phone held sideways (no room) keeps its base height
+		local plain = GameLayout.results({ w = 1375, h = 974 }, { gain = 1234, noteLines = 1, replay = true, header = true })
+		t.equal("a card that fits keeps the designed height", plain.card.h, K.card.wide.h)
+		local sideways = GameLayout.results({ w = 750, h = 323 }, { gain = 1234, noteLines = 2, best = true, replay = true, header = true })
+		t.check("the phone held sideways has no room to grow", not sideways.fits)
+		local results = fs.readFile("src/client/Results.luau")
+		t.check("Results sizes the count from the layout", results:find("MaxTextSize = GameLayout.C.Results.meterCountText,", 1, true) ~= nil)
+	end
 end
