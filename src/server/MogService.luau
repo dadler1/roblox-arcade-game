@@ -1928,6 +1928,8 @@ local function onRemoving(player: Player)
 	recent[player] = nil
 	pendingReturn[player] = nil
 	AuraRooms.remove(player.UserId)
+	-- A leaver's recent voids stay (a rejoin must not reset the limit); lists with nothing in the window are dropped.
+	MogFlow.pruneVoids(reportVoids, os.clock(), Config.Mog.ReportVoidWindowSeconds)
 end
 
 -- A player who died or reset in a mog is put back at their old spot when they spawn again.
@@ -2151,6 +2153,15 @@ end
 
 function MogService.matchOf(player: Player): any?
 	return matchOf[player]
+end
+
+-- How many reporters have a void list now (the spec reads it to see that old lists are dropped).
+function MogService.voidListCount(): number
+	local n = 0
+	for _ in reportVoids do
+		n += 1
+	end
+	return n
 end
 
 -- Timing Clash counters since the server started: rounds opened, ping samples, samples clamped by MaxCompensationSeconds,

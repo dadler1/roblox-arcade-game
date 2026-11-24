@@ -286,6 +286,26 @@ function MogFlow.reportVoidAllowed(times: { number }, now: number, limit: number
 	return #kept < limit, kept
 end
 
+-- Drops from `lists` (UserId to void times) every void older than `window`, and every list left empty. Returns how many lists it
+-- removed. MogService calls it when a player leaves, so the table cannot grow for the life of the server (LB4 minor).
+function MogFlow.pruneVoids(lists: { [number]: { number } }, now: number, window: number): number
+	local removed = 0
+	for userId, times in lists do
+		local live = false
+		for _, at in times do
+			if now - at < window then
+				live = true
+				break
+			end
+		end
+		if not live then
+			lists[userId] = nil
+			removed += 1
+		end
+	end
+	return removed
+end
+
 -- Block lists --------------------------------------------------------------
 
 -- Cleans a block list a client reports: numbers only, whole, positive, unique,

@@ -247,6 +247,13 @@ return function(t)
 	local allowedLater, kept = MogFlow.reportVoidAllowed({ 100, 200 }, 100 + day, 2, day)
 	t.check("a void older than the window no longer counts", allowedLater)
 	t.equal("and it is dropped from the list", #kept, 1)
+	-- pruneVoids drops lists with nothing inside the window and keeps the others (LB4 minor).
+	local lists = { [1] = { 100 }, [2] = { 100, day + 50 }, [3] = {}, [4] = { day + 99 } }
+	t.equal("pruneVoids removes the old and the empty lists", MogFlow.pruneVoids(lists, day + 100, day), 2)
+	t.check("a list with a void in the window is kept", lists[2] ~= nil and lists[4] ~= nil)
+	t.check("a list with only old voids or none is gone", lists[1] == nil and lists[3] == nil)
+	t.equal("pruning again removes nothing", MogFlow.pruneVoids(lists, day + 100, day), 0)
+	t.equal("a void exactly one window old no longer counts", MogFlow.pruneVoids({ [9] = { 5 } }, 5 + day, day), 1)
 	t.check(
 		"the configured limit is at least 1 and the window at least an hour",
 		Config.Mog.ReportVoidsPerWindow >= 1 and Config.Mog.ReportVoidWindowSeconds >= 3600
