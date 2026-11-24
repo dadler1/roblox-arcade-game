@@ -20,6 +20,15 @@
 -- "hash" Venue. Only the properties listed below are saved; anything else is
 -- reported as skipped (classes) or not compared (properties).
 --
+-- Instance references (Weld.Part0, Weld.Part1, WeldConstraint, Model.PrimaryPart) are saved
+-- as {"I", record id} of the target, which must be inside the exported venue (a target
+-- outside it counts as "unencoded"). Restore sets them in a second pass, after every
+-- instance exists. The fingerprint compares them by the target's path.
+-- Attributes whose name starts with "RBX_" (the Studio assistant's RBX_AI_GENERATED and
+-- friends) are saved in the export, but a script cannot set them ("CoreScript permission
+-- required"), so restore skips them and the fingerprint ignores them.
+-- VehicleSeat, Weld, WeldConstraint and UIGradient are saved since 2026-11-23 (LB3).
+--
 -- MeshPart (MeshId, TextureID, CollisionFidelity, RenderFidelity), SurfaceAppearance
 -- and each part's MaterialVariant name are saved. MeshId can't be assigned to a
 -- MeshPart made with Instance.new in some contexts, so restore first tries to set
@@ -37,12 +46,56 @@ local CHUNK = 700000 -- bytes per POST, under Roblox's request size limit
 
 -- Properties by class --------------------------------------------------------------
 local PART = {
-	"Anchored", "CanCollide", "CanQuery", "CanTouch", "CastShadow", "Color", "Material", "Transparency",
-	"Reflectance", "Size", "CFrame", "Massless", "Locked", "TopSurface", "BottomSurface", "LeftSurface",
-	"RightSurface", "FrontSurface", "BackSurface", "MaterialVariant",
+	"Anchored",
+	"CanCollide",
+	"CanQuery",
+	"CanTouch",
+	"CastShadow",
+	"Color",
+	"Material",
+	"Transparency",
+	"Reflectance",
+	"Size",
+	"CFrame",
+	"Massless",
+	"Locked",
+	"TopSurface",
+	"BottomSurface",
+	"LeftSurface",
+	"RightSurface",
+	"FrontSurface",
+	"BackSurface",
+	"MaterialVariant",
+	"CustomPhysicalProperties", -- the bumper cars' Puck; nil (the default) is left out
 }
-local GUI = { "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "BorderSizePixel", "Position", "Size", "Visible", "ZIndex", "LayoutOrder", "Rotation", "ClipsDescendants" }
-local TEXT = { "Text", "TextColor3", "TextSize", "TextScaled", "TextWrapped", "TextTransparency", "TextStrokeTransparency", "TextStrokeColor3", "Font", "TextXAlignment", "TextYAlignment", "RichText", "LineHeight" }
+local GUI = {
+	"AnchorPoint",
+	"BackgroundColor3",
+	"BackgroundTransparency",
+	"BorderSizePixel",
+	"Position",
+	"Size",
+	"Visible",
+	"ZIndex",
+	"LayoutOrder",
+	"Rotation",
+	"ClipsDescendants",
+}
+local TEXT = {
+	"Text",
+	"TextColor3",
+	"TextSize",
+	"TextScaled",
+	"TextWrapped",
+	"TextTransparency",
+	"TextStrokeTransparency",
+	"TextStrokeColor3",
+	"Font",
+	"TextXAlignment",
+	"TextYAlignment",
+	"RichText",
+	"LineHeight",
+}
 
 local function join(...)
 	local out = {}
@@ -62,8 +115,12 @@ local PROPS = {
 	CornerWedgePart = PART,
 	TrussPart = PART,
 	Seat = join(PART, { "Disabled" }),
+	VehicleSeat = join(PART, { "Disabled", "MaxSpeed", "Torque", "TurnSpeed", "HeadsUpDisplay" }),
+	Weld = { "C0", "C1", "Enabled", "Part0", "Part1" },
+	WeldConstraint = { "Enabled", "Part0", "Part1" },
+	UIGradient = { "Color", "Enabled", "Offset", "Rotation", "Transparency" },
 	SpawnLocation = join({ "Shape" }, PART, { "Neutral", "Duration", "AllowTeamChangeOnTouch", "Enabled" }),
-	Model = {},
+	Model = { "PrimaryPart" },
 	Folder = {},
 	SpecialMesh = { "MeshType", "MeshId", "TextureId", "Scale", "Offset", "VertexColor" },
 	Decal = { "Texture", "Face", "Transparency", "Color3", "ZIndex" },
@@ -71,7 +128,18 @@ local PROPS = {
 	PointLight = { "Color", "Brightness", "Range", "Shadows", "Enabled" },
 	SpotLight = { "Color", "Brightness", "Range", "Shadows", "Enabled", "Angle", "Face" },
 	SurfaceLight = { "Color", "Brightness", "Range", "Shadows", "Enabled", "Angle", "Face" },
-	SurfaceGui = { "Face", "SizingMode", "PixelsPerStud", "LightInfluence", "AlwaysOnTop", "Brightness", "Enabled", "ClipsDescendants", "CanvasSize", "ZIndexBehavior" },
+	SurfaceGui = {
+		"Face",
+		"SizingMode",
+		"PixelsPerStud",
+		"LightInfluence",
+		"AlwaysOnTop",
+		"Brightness",
+		"Enabled",
+		"ClipsDescendants",
+		"CanvasSize",
+		"ZIndexBehavior",
+	},
 	BillboardGui = { "Size", "StudsOffset", "ExtentsOffset", "MaxDistance", "AlwaysOnTop", "LightInfluence", "Enabled", "ClipsDescendants" },
 	Frame = GUI,
 	TextLabel = join(GUI, TEXT),
@@ -89,7 +157,21 @@ local PROPS = {
 	BoolValue = { "Value" },
 	NumberValue = { "Value" },
 	IntValue = { "Value" },
-	ParticleEmitter = { "Color", "Size", "Transparency", "Lifetime", "Rate", "Speed", "SpreadAngle", "LightEmission", "Texture", "Enabled", "Rotation", "RotSpeed", "Acceleration" },
+	ParticleEmitter = {
+		"Color",
+		"Size",
+		"Transparency",
+		"Lifetime",
+		"Rate",
+		"Speed",
+		"SpreadAngle",
+		"LightEmission",
+		"Texture",
+		"Enabled",
+		"Rotation",
+		"RotSpeed",
+		"Acceleration",
+	},
 	Script = { "Source", "Enabled" },
 	LocalScript = { "Source", "Enabled" },
 	ModuleScript = { "Source" },
@@ -99,6 +181,11 @@ local PROPS = {
 -- Numbers are kept exactly as Studio reports them (float32 widened to double). Rounding
 -- them looks tidier but moves a value by one step now and then on the way back
 -- (Part.Color is 8-bit, rotation matrices are renormalised), which would break the fingerprint.
+
+-- Record id of every instance serialize() will write, so an Instance property can be saved as
+-- the target's id. serialize() fills it before it encodes anything.
+local refIds: { [Instance]: number } = {}
+
 local function r4(n: number): number
 	return if n == 0 then 0 else n -- also turns -0 into 0, which a rebuilt CFrame loses
 end
@@ -135,6 +222,11 @@ local function encode(v: any): any
 			table.insert(out, { r4(k.Time), r4(k.Value), r4(k.Envelope) })
 		end
 		return out
+	elseif t == "Instance" then
+		local id = refIds[v]
+		return if id then { "I", id } else nil -- a target outside the export can't be saved
+	elseif t == "PhysicalProperties" then
+		return { "PP", v.Density, v.Friction, v.Elasticity, v.FrictionWeight, v.ElasticityWeight }
 	elseif t == "ColorSequence" then
 		local out = { "CS" }
 		for _, k in v.Keypoints do
@@ -172,6 +264,8 @@ local function decode(e: any): any
 			table.insert(keys, NumberSequenceKeypoint.new(e[i][1], e[i][2], e[i][3]))
 		end
 		return NumberSequence.new(keys)
+	elseif k == "PP" then
+		return PhysicalProperties.new(e[2], e[3], e[4], e[5], e[6])
 	elseif k == "CS" then
 		local keys = {}
 		for i = 2, #e do
@@ -179,7 +273,13 @@ local function decode(e: any): any
 		end
 		return ColorSequence.new(keys)
 	end
-	return nil
+	return nil -- an "I" (instance reference) is resolved by restore() once every instance exists
+end
+
+-- Attributes Roblox reserves for itself; a script can't set them.
+local RESERVED_ATTRIBUTE_PREFIX = "RBX_"
+local function isReserved(name: string): boolean
+	return string.sub(name, 1, #RESERVED_ATTRIBUTE_PREFIX) == RESERVED_ATTRIBUTE_PREFIX
 end
 
 -- Defaults, to leave out properties that haven't changed.
@@ -201,6 +301,22 @@ end
 -- property values it couldn't encode.
 local function serialize(root: Instance)
 	local records, skipped, unencoded = {}, {}, 0
+	-- Pre-pass: the id each instance will get (same order as the visit below).
+	refIds = {}
+	local nextId = 0
+	local function assign(inst: Instance)
+		if not PROPS[inst.ClassName] then
+			return
+		end
+		nextId += 1
+		refIds[inst] = nextId
+		for _, child in inst:GetChildren() do
+			assign(child)
+		end
+	end
+	for _, child in root:GetChildren() do
+		assign(child)
+	end
 	local function visit(inst: Instance, parentId: number)
 		local class = inst.ClassName
 		local list = PROPS[class]
@@ -214,7 +330,7 @@ local function serialize(root: Instance)
 			local ok, value = pcall(function()
 				return (inst :: any)[name]
 			end)
-			if ok then
+			if ok and value ~= nil then -- nil: an unset reference or physics setting, the default
 				local e = encode(value)
 				if e == nil then
 					unencoded += 1
@@ -268,10 +384,28 @@ end
 local function linesOf(root: Instance)
 	local records, skipped, unencoded = serialize(root)
 	local paths = {}
-	local lines = {}
 	for _, r in records do
 		paths[r.id] = (if r.parent == 0 then "" else paths[r.parent]) .. "/" .. r.name
-		table.insert(lines, paths[r.id] .. "|" .. r.class .. "|" .. HttpService:JSONEncode({ r.props, r.attrs, r.tags }))
+	end
+	local lines = {}
+	for _, r in records do
+		-- A reference is compared by the target's path (ids depend on child order); reserved
+		-- attributes are left out because restore can't set them.
+		local props = {}
+		for _, p in r.props do
+			local v = p[2]
+			if type(v) == "table" and v[1] == "I" then
+				v = { "I", paths[v[2]] }
+			end
+			table.insert(props, { p[1], v })
+		end
+		local attrs = {}
+		for _, a in r.attrs do
+			if not isReserved(a[1]) then
+				table.insert(attrs, a)
+			end
+		end
+		table.insert(lines, paths[r.id] .. "|" .. r.class .. "|" .. HttpService:JSONEncode({ props, attrs, r.tags }))
 	end
 	table.sort(lines)
 	return lines, records, skipped, unencoded
@@ -311,7 +445,15 @@ local function export(): string
 		return "no Workspace.Venue"
 	end
 	local records, skipped, unencoded = serialize(venue)
-	local data = { format = "venue-export-1", count = #records, exportedAt = os.time(), skipped = skipped, unencoded = unencoded, fingerprint = fingerprint(venue), records = records }
+	local data = {
+		format = "venue-export-1",
+		count = #records,
+		exportedAt = os.time(),
+		skipped = skipped,
+		unencoded = unencoded,
+		fingerprint = fingerprint(venue),
+		records = records,
+	}
 	local json = HttpService:JSONEncode(data)
 	local run = tostring(os.time())
 	local n = math.ceil(#json / CHUNK)
@@ -358,7 +500,7 @@ local function createInstance(r: any): (Instance?, string)
 		RenderFidelity = propOf(r, "RenderFidelity") or Enum.RenderFidelity.Automatic,
 	}
 	local made
-	for _, source in { meshId, if (Content :: any) then (Content :: any).fromUri(meshId) else nil } do
+	for _, source in { meshId, if Content :: any then (Content :: any).fromUri(meshId) else nil } do
 		local built, result = pcall(function()
 			return AssetService:CreateMeshPartAsync(source, options)
 		end)
@@ -389,6 +531,8 @@ local function restore(name: string?): string
 	local made: { [number]: Instance } = {}
 	local failed = 0
 	local meshViaAsset, meshFailed = 0, 0
+	local reservedSkipped, refsSet = 0, 0
+	local pending: { { inst: Instance, name: string, target: number } } = {} -- references, set after every instance exists
 	for _, r in data.records do
 		local inst, how = createInstance(r)
 		if how == "asset" then
@@ -401,6 +545,10 @@ local function restore(name: string?): string
 		else
 			inst.Name = r.name
 			for _, p in r.props do
+				if type(p[2]) == "table" and p[2][1] == "I" then
+					table.insert(pending, { inst = inst, name = p[1], target = p[2][2] })
+					continue
+				end
 				-- A MeshId that is already right (the part was built from it) needs no assignment.
 				local skip = r.class == "MeshPart" and p[1] == "MeshId" and inst.MeshId == decode(p[2])
 				local pok = skip or pcall(function()
@@ -411,7 +559,16 @@ local function restore(name: string?): string
 				end
 			end
 			for _, a in r.attrs do
-				inst:SetAttribute(a[1], decode(a[2]))
+				if isReserved(a[1]) then
+					reservedSkipped += 1 -- RBX_AI_GENERATED and friends: "CoreScript permission required"
+				else
+					local aok = pcall(function()
+						inst:SetAttribute(a[1], decode(a[2]))
+					end)
+					if not aok then
+						failed += 1
+					end
+				end
 			end
 			for _, tag in r.tags do
 				CollectionService:AddTag(inst, tag)
@@ -420,14 +577,23 @@ local function restore(name: string?): string
 			made[r.id] = inst
 		end
 	end
+	-- Second pass: references (Weld parts, Model.PrimaryPart), now that every target exists.
+	for _, ref in pending do
+		local target = made[ref.target]
+		local rok = target ~= nil and pcall(function()
+			(ref.inst :: any)[ref.name] = target
+		end)
+		if rok then
+			refsSet += 1
+		else
+			failed += 1
+		end
+	end
 	root.Parent = workspace
-	return ("restored %d instances into Workspace.VenueRestored (%d failed; meshes built from the asset: %d, mesh failures: %d); %s"):format(
-		#data.records,
-		failed,
-		meshViaAsset,
-		meshFailed,
-		fingerprint(root)
-	)
+	return (
+		"restored %d instances into Workspace.VenueRestored (%d failed; meshes built from the asset: %d, mesh failures: %d; "
+		.. "references set: %d of %d; reserved RBX_ attributes skipped: %d); %s"
+	):format(#data.records, failed, meshViaAsset, meshFailed, refsSet, #pending, reservedSkipped, fingerprint(root))
 end
 
 local function classes(): string

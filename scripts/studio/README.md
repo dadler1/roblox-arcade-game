@@ -39,8 +39,26 @@ Claude can back up and restore the venue without Daniel saving anything. Studio 
    `return loadstring(HttpService:GetAsync("http://127.0.0.1:34891/script/venue-backup.luau"))("export")`
    It answers with the file name, the instance count and a fingerprint.
 3. Check a backup: `"restore"` rebuilds the newest one as `Workspace.VenueRestored` beside the live venue (replacing nothing); `"hash"` and `"hash", "VenueRestored"` must give the same fingerprint, `"diff"` lists any differences. Delete `Workspace.VenueRestored` afterwards. To bring a backup back for real: restore it, delete or rename `Workspace.Venue`, move the restored children under a Folder named `Venue`, then save the place.
-4. `"classes"` lists the classes in the venue and any this script can't save (none on 2026-11-01: Part, Seat, SpawnLocation, Model, Folder, lights, SurfaceGui, BillboardGui, TextLabel). Properties saved are listed at the top of `venue-backup.luau`; a venue with other classes (meshes, particles, constraints) needs them added first.
+4. `"classes"` lists the classes in the venue and any this script can't save. Properties saved are listed at the top of `venue-backup.luau`; a venue with other classes needs them added first. The export file also names the skipped classes (`skipped` in the JSON) and the count of values it could not encode (`unencoded`).
 Tested 2026-11-01: export, restore and fingerprint match exactly (2144 instances, 0 failures, 0 differences). Not covered: scripts in `ServerScriptService` and the rest of the place (those are in git); lighting and terrain (rebuilt by `Venue.build()`); a full restore into a brand-new place.
+
+### Changes of 2026-11-23 (LB3, cards 6afe339c and 6afcd345): offline only, not yet run in Studio
+- **New classes.** The export now saves `VehicleSeat`, `Weld`, `WeldConstraint` and `UIGradient`. Before this change the backup `backups/venue-2026-11-18-200744.json` skipped 6 `VehicleSeat`, 12 `Weld` and 97 `UIGradient` (115 instances). The 6 `VehicleSeat` hid their 6 `CarWeld` children. So the bumper rink cars were missing.
+- **Instance references.** `Weld.Part0`, `Weld.Part1`, `WeldConstraint.Part0` and `.Part1` and `Model.PrimaryPart` are saved as `["I", <record id>]`. The restore sets them in a second pass, after all instances exist. A target outside the venue counts as `unencoded`. The bumper cars need both (`CarWeld`, and `PrimaryPart` = `Puck`).
+- **Physics.** `CustomPhysicalProperties` is saved for parts (the car `Puck` uses density, friction and elasticity). An unset value (nil) is left out.
+- **`RBX_` attributes.** The Studio assistant puts `RBX_AI_GENERATED`, `RBX_AI_GENERATION_ID`, `RBX_AI_GENERATION_TYPE` and `RBX_AI_MODEL_FLOW` on 120 parts each. A script cannot set them ("CoreScript permission required"), and this stopped every restore. The export still keeps them in the JSON. The restore skips each attribute that starts with `RBX_` and counts it in its message. The fingerprint ignores them. Any other attribute that fails to set now counts as one failure, and the restore goes on.
+- **Fingerprint.** The numbers in the old reports (for example `6959` and hash `261628037`) do not match the new code, because new classes and properties are in. Make a new export and use its fingerprint. A reference is compared by the path of its target.
+- **Restore message.** It now adds `references set: N of M` and `reserved RBX_ attributes skipped: K`. `N` must equal `M`.
+
+Round trip on a scratch copy (a Studio session does this, not the venue itself):
+1. Take the Studio lock. Open a copy of the place, not the live one. Start `python scripts/studio/backup-receiver.py`.
+2. Export: `execute_luau` (Edit) with `"export"`. Note the instance count, `skipped` (must be 0 or only classes you accept) and `unencoded` (must be 0).
+3. Restore: `"restore"`. Read the message: `0 failed`, `mesh failures: 0`, `references set: N of N`.
+4. Compare: `"hash"` and `"hash", "VenueRestored"` must give the same fingerprint. If they differ, run `"diff"`.
+5. Check the rink: `Workspace.VenueRestored` must hold 6 cars, each with a `VehicleSeat` named `Seat`, three `CarWeld` and `PrimaryPart` = `Puck`.
+6. Delete `Workspace.VenueRestored`. Release the lock.
+
+Not yet proved (wave LS7): the whole round trip above. A restored `Weld` can move an unanchored part by a tiny amount when its `Part0` is set, so the fingerprint can differ on a `CFrame` even when the structure is right. Two siblings with the same name make a reference path ambiguous: the fingerprint would not notice a swap.
 
 ## Backing up the venue and the place
 The venue exists only in the saved place, not in git. Saving a file from Studio needs a person (the Studio MCP can't write files), so Daniel does the Studio steps; Claude can run the rest.
