@@ -1,0 +1,49 @@
+Raw numbers of nice-studio-1 (2026-11-24). Studio "[RELEASE] Aura Arcade", studio id da0db000. All rects are GUI px.
+Code state: git HEAD 04b2b93 (8 scripts pushed by the sync snippet: client/Tournament, server/Games/SnackDrop, server/MogFlow, server/MogService, server/StationService, shared/ArcadeLayout, shared/Config, shared/TournamentChipRules). Re-check: 0 differ (278 scripts), before and after every device.
+
+== Card 6af5dc86: image instances (ImageLabel + ImageButton) under PlayerGui.Game, maximum over the first 5 s of a run. Config.ArcadeHud.StageBudget = 600.
+device        Snake  SnackDrop  BasketToss  RunEscape  MountainRacers
+1375x1032     654    97         329         608        540
+750x381       232    97         165         270        195
+401x778       243    103        284         444        373
+1032x1375     479    151        144         201        130
+Not measured: Bagel Tennis, Brick Buddies (two seats, no bot), Fizz Float (no station).
+The count is the whole Game gui (stage plus HUD). Over 600: Snake 654 and Run and Escape 608, both at 1375x1032.
+
+== Card 6af5dc44: text under 15.5 px (TextSize, or TextBounds.Y when TextScaled), 6 menus at each device
+customize, wheels, shop, emotes, help, snack: 0 under 15.5 at 1375x1032, 750x381, 401x778, 1032x1375.
+Prizes list (Odds of the Epic wheel) at 1032x1375: 182 texts, 2 under 15.5: TextLabel 'Animation' 15.0 (two rows).
+
+== Card 6af5dc46: Gift stamps (Stamp1 to Stamp7), GUI px
+1375x1032: Stamp1-6 76x96, Stamp7 106x114
+750x381:   Stamp1-6 76x84, Stamp7 106x99
+401x778:   Stamp1-6 84x80, Stamp7 176x80
+1032x1375: Stamp1-6 76x96, Stamp7 106x114
+QuestToast against the Goals sticker (poll every 0.25 s while a quest toast showed): 0 px2 overlap at all 4 devices.
+ 1375x1032 toast (467,116) 439x63, Goals (250,698) 104x124
+ 750x381   toast (289,84) 440x64, Goals (200,131) 72x86
+ 401x778   toast (40,216) 320x64, Goals (12,350) 72x86
+ 1032x1375 toast (296,116) 440x64, Goals (250,1041) 104x124
+
+== Card 6af5dc48: tournament banner against the arcade Results card (sign-up open, Snake game over, poll every 0.25 s)
+No OVERLAP line at any device. The banner steps aside while the Results card shows (the banner 401x52 at (255,12) on 1032x1375 and 385x52 at (8,156) on 401x778 lie where the card is, so the step-aside is what keeps them apart).
+Results card: 1375x1032 566x323 at (407,327); 750x381 571x319 at (192,8); 401x778 399x352 at (8,190); 1032x1375 429x265 at (305,529).
+
+== Card 6af5dc32: reveal duplicate row at 750x381 (wheelresult Epic, ClawCrab, duplicate, refund 40)
+Card (320,102) 330x116. Shelf row (436,178) 202x24 holds Duplicate 86x24 and Refund 88x24. Right edge 638 of card edge 650 (12 px). Bottom 202 of 218 (16 px). Fits.
+
+== Card 6af5dc3a: Close X
+Button 44x44. Attribute AccessibleName = Close. Properties AccessibleName, AccessibleRole, AccessibleDescription, AccessibilityProperties: not members of the button in this Studio build (pcall error). Child AccessibleLabel: TextLabel 44x44, TextTransparency 0.94, Text "Close". Selectable = true.
+
+== Card 6af5dc97: tournament chip on exits (sign-up open, tablet 1375x1032, real taps through user_mouse_input)
+In game: TournamentChip 156x33 at (1140,10) visible, text "In! 1:27", beside the Leave X (45x45 at (1306,8)).
+Finish (Snack Drop timer ends): Results card shows, banner hidden; Leave on the card: TournamentBanner 420x52 at (477,12) visible. Pass.
+Forfeit (two taps, 0.9 s apart, on LeaveHit): the game closes, a Results card "Time's up!" shows (score 0), banner hidden; Leave on the card: banner visible. Pass.
+Forfeit in bracket phase after my match was lost: the game closes, no banner (not joined to a live match). Not a restore case.
+Chip text after leaving a match: "You left your match. Watch the rest..." on two lines inside the 33 px chip.
+Heart and flame (card 6af5dc92): flame icon in Snake: Icon 21x21 at (219,16) inside row 162x21 at (216,16): centred. The heart tab lives in Brick Buddies only and needs two players: no bot there (DevCommands botseat: "no bot for BrickBuddies").
+
+== Tap calibration (user_mouse_input, Touch position seen by the game)
+1375x1032: sent (700,400) arrives (700,400). No offset. instance_path works. The "+58" rule of the task text does NOT hold here.
+750x381:   sent (300,200) arrives (238,180). Offset (-62,-20). Send target + (62,20). instance_path misses.
+401x778:   sent (200,300) arrives (200,238). Offset (0,-62). Send target + (0,62).
