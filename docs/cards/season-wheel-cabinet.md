@@ -57,17 +57,17 @@ The Prize Wheels list gets a fourth cabinet for the season wheel, after Basic (5
 | Open state (A4h, A4i) | L4 | Studio capture with `Open = true` | not run | blocked until a season item exists |
 
 ## Verdict
-Ready to approve once Daniel answers Q1 and the three UI trade-offs.
+Approved 2026-11-24. Daniel chose Q1 = A in chat. The PO approved the three UI trade-offs under the autonomy rule. AC17 drops out.
 1. The season wheel is shut today. No season item exists, so Daniel sees a "Coming soon" cabinet.
 2. Phone landscape pays for four cabinets: pie 72 (was 96) and picture-only chips.
 3. The three existing cabinets are menu cards, not world models. The world has one prize wheel.
 
 ## Daniel to approve
-- [ ] Q1: Where is the 4th cabinet? Recommend A (wheel list only). B adds a plinth and sign in the Prize Hall that open the same list.
-- [ ] Phone landscape pie shrinks from 96 to 72. Recommend yes.
-- [ ] Landscape chips are pictures only. Odds button and pie open the same prize list. Recommend yes.
-- [ ] Season colour is magenta (FF3CC8). Recommend yes. The alternative is lime.
-- [ ] 150 tickets (decided; 125 is the fallback if season spins take over 50% of all spins).
+- [x] Q1: Where is the 4th cabinet? Daniel: A, the wheel list only (chat, 2026-11-24). No world change.
+- [x] Phone landscape pie shrinks from 96 to 72. PO: yes.
+- [x] Landscape chips are pictures only. Odds button and pie open the same prize list. PO: yes.
+- [x] Season colour is magenta (FF3CC8). PO: yes.
+- [x] 150 tickets (decided; 125 is the fallback if season spins take over 50% of all spins).
 
 ## Conflicts for Daniel
 - Request and ledger say "in the prize hall". The game-designer read "4th cabinet" as the wheel list (`docs/reviews/C1-economy-build.md:42`). The agents did not settle this. See Q1. The PO must correct R-0056 wording to match the answer.

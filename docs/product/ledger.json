@@ -1746,8 +1746,8 @@
       "status": "ticketed",
       "criteria": [
         {
-          "text": "The season wheel is a 4th wheel cabinet in the prize hall, next to the three existing cabinets; it does not replace the Basic cabinet",
-          "check": "Studio capture of the prize hall with 4 cabinets; Venue.ensure adds it to a saved place"
+          "text": "The season wheel is a 4th wheel cabinet in the prize wheels list (Daniel chose the wheel list only, 2026-11-24); it does not replace the Basic cabinet",
+          "check": "Studio capture of the prize wheels menu with 4 cabinets on phone, tablet and desktop"
         },
         {
           "text": "A season spin costs 150 tickets and the cabinet shows a shut state while a rarity is missing",
