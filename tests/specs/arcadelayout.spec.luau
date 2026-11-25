@@ -336,6 +336,39 @@ return function(t)
 		local d2, s2 = Layout.designFor(1920, 600)
 		t.check("a short wide window scales the design down to fit its height", d2.h * s2 <= 601 and s2 < 1 and Layout.modeOf(d2) ~= "short")
 	end
+	-- R-0062: the frame is drawn FrameMargin px inside the screen, so all four borders show, 8 px or more from the edge on the glass,
+	-- on each of the three devices; the keys stay MinTap px (hitSize grows with the scale).
+	for _, dev in { { 750, 323 }, { 401, 720 }, { 1375, 974 } } do
+		local d = Layout.designFor(dev[1], dev[2])
+		local stage = Layout.stageFor(d)
+		local scale = math.min(dev[1] / stage.w, dev[2] / stage.h)
+		local m = Layout.FrameMargin
+		local left = (dev[1] - stage.w * scale) / 2 + m * scale
+		local top = (dev[2] - stage.h * scale) / 2 + m * scale
+		local label = dev[1] .. "x" .. dev[2]
+		t.check(label .. ": the frame is 8 px or more inside left and right", left >= 8 and left + d.w * scale <= dev[1] - 8 + 1e-9)
+		t.check(label .. ": the frame is 8 px or more inside top and bottom", top >= 8 and top + d.h * scale <= dev[2] - 8 + 1e-9)
+		t.check(label .. ": a 24 px word is 16 px or more on screen", 24 * scale >= 16)
+		t.check(label .. ": the Leave hit is 44 px or more on screen", Layout.hitSize(scale) * scale >= 44)
+	end
+	do
+		for _, path in { "src/client/ArcadeShell.luau", "src/client/TableShell.luau" } do
+			local src = (require("@lune/fs").readFile(path))
+			t.check(path .. " puts the panel on the larger stage", string.find(src, "design = ArcadeLayout.stageFor(design)", 1, true) ~= nil)
+			t.check(
+				path .. " offsets the panel by the margin",
+				string.find(src, "Position = UDim2.fromOffset(ArcadeLayout.FrameMargin, ArcadeLayout.FrameMargin)", 1, true) ~= nil
+			)
+		end
+		local copy = t.load("src/shared/GameCopy.luau")
+		for game, cells in copy.arcade.cells do
+			for _, text in cells do
+				-- "FIRST TO 3" is two words and a number
+				t.check(game .. ": a how-to cell is at most 2 words: " .. text, copy.words(text) <= 2)
+			end
+		end
+	end
+
 	t.equal("a wide tall screen is the tall mode", Layout.modeOf({ w = 1032, h = 1317 }), "tall")
 	t.equal("a wide landscape screen is the wide mode", Layout.modeOf({ w = 1375, h = 974 }), "wide")
 	t.equal("a phone upright is the narrow mode (never tall)", Layout.modeOf({ w = 401, h = 1200 }), "narrow")

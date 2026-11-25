@@ -26,6 +26,8 @@ local MIN_HIT = Config.UIKit.MinTap -- the smallest tap target
 return {
 	mount = function(shell: any, ctx: any)
 		local you = ctx.you
+		-- in design px, grown so a target is still MinTap px on the glass when the stage is scaled down (TableLayout.hitSize)
+		MIN_HIT = math.max(Config.UIKit.MinTap, if shell.tableLayout then shell.tableLayout.hitSize else 0)
 		-- The board fills the shell's Play rectangle (the table's board, TableLayout: whole-pixel cells), and it does not clip: a 44 px hit
 		-- area on a cell smaller than 44 px reaches past the board's edge onto the felt, and the bottom row's hit and ring stay fully visible.
 		local board = UI.make("Frame", {
@@ -269,6 +271,9 @@ return {
 					doneButton.set(chain)
 				end
 				shell:setTurn(turn, data.deadline)
+				if shell.setTaken then
+					shell:setTaken(TableLayout.taken(view.board, 3 - you), TableLayout.taken(view.board, you))
+				end
 				shell:setFooter(if chain then GameCopy.checkers.chain else GameCopy.checkers.hint)
 				refresh()
 				animateLast()

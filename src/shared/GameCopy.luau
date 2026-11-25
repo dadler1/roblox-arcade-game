@@ -18,19 +18,21 @@ GameCopy.shell = {
 	sure = "Sure?", -- Leave, armed
 }
 
--- The board games' table (client/TableShell, shared/TableLayout): the arcade's upper-case words, one text size. The opponent's
--- name is plain text; your own is never shown. Hints are what the shell shows (a game's own hint text is ignored except Checkers'
--- chain line, which is `GameCopy.checkers.chain` in this case).
+-- The board games' table (client/TableShell, shared/TableLayout): the arcade font at one text size. Titles of one or two words are in
+-- capitals; help text is in sentence case and at most 2 words (card gate-game-screens, R-0062). The opponent's name is plain text;
+-- your own is never shown. Hints are what the shell shows (a game's own hint text is ignored except Checkers' chain line, which is
+-- `GameCopy.checkers.chain` in this case).
 GameCopy.table = {
 	yourTurn = "YOUR TURN",
 	theirTurn = "THEIR TURN",
-	wait = "PLEASE WAIT",
+	wait = "Please wait",
 	done = "DONE",
 	leave = "LEAVE",
 	vs = "VS",
 	seconds = "s", -- "18s"
-	chain = "JUMP AGAIN OR TAP DONE",
-	hints = { Checkers = "TAP A PIECE, THEN A SQUARE", FourInRow = "TAP A COLUMN TO DROP", Mancala = "PICK A PIT" },
+	chain = "Jump again",
+	taken = "TAKEN", -- Checkers' captured tally
+	hints = { Checkers = "Tap piece", FourInRow = "Tap column", Mancala = "Tap pit" },
 }
 
 -- The arcade screens' words on their status icons, pads and how-to cells (card ui-arcade-followups, R-0041): upper case, the one text
@@ -51,7 +53,7 @@ GameCopy.arcade = {
 	},
 	pads = { fire = "BLAST", jump = "JUMP", left = "LEFT", right = "RIGHT", move = "MOVE", steer = "STEER", shake = "SHAKE" },
 	cells = {
-		RunEscape = { "REACH THE DOOR" },
+		RunEscape = { "GET OUT" },
 		MountainRacers = { "FINISH FIRST" },
 		BasketToss = { "AIM", "HOLD", "SHOOT" },
 		SpellVolley = { "FIRST TO 3" },

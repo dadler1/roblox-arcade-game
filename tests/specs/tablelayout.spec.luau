@@ -26,7 +26,7 @@ return function(t)
 		FourInRow = { short = { 336, 288 }, narrow = { 378, 324 }, wide = { 903, 774 }, tall = { 882, 756 } },
 		Mancala = { short = { 512, 288 }, narrow = { 384, 264 }, wide = { 1176, 588 }, tall = { 1008, 720 } },
 	}
-	local HINTS = { Checkers = "TAP A PIECE, THEN A SQUARE", FourInRow = "TAP A COLUMN TO DROP", Mancala = "PICK A PIT" }
+	local HINTS = { Checkers = "Tap piece", FourInRow = "Tap column", Mancala = "Tap pit" }
 	local LONG_NAME = "ABCDEFGHIJ" -- ten characters: the longest plain name the table shows
 
 	t.equal("three board games", #TableLayout.games(), 3)
@@ -212,7 +212,7 @@ return function(t)
 	t.equal("their turn", TableLayout.textFor(L, "TurnText", { yours = false }), "THEIR\nTURN")
 	t.equal("the name is plain text", TableLayout.textFor(L, "Vs", { yours = true, opponent = "Sam" }), "SAM")
 	t.equal("a solo or waiting table shows no name", TableLayout.textFor(L, "Vs", { yours = true }), "")
-	t.equal("PLEASE WAIT on their turn", TableLayout.textFor(L, "Hint", { yours = false, hint = "X" }), "PLEASE WAIT")
+	t.equal("Please wait on their turn", TableLayout.textFor(L, "Hint", { yours = false, hint = "X" }), "Please wait")
 	local U = TableLayout.compute("FourInRow", { w = 401, h = 720 })
 	t.equal("upright the turn words are one line", TableLayout.textFor(U, "TurnText", { yours = true }), "YOUR TURN")
 	t.equal("upright the name has VS", TableLayout.textFor(U, "Vs", { yours = true, opponent = "Sam" }), "VS SAM")
@@ -257,13 +257,14 @@ return function(t)
 	t.equal("the Leave word", W.leave, "LEAVE")
 	t.equal("your turn", W.yourTurn, "YOUR TURN")
 	t.equal("their turn", W.theirTurn, "THEIR TURN")
-	t.equal("please wait", W.wait, "PLEASE WAIT")
+	t.equal("please wait", W.wait, "Please wait")
 	t.equal("the opponent's name is introduced by VS", W.vs, "VS")
 	t.equal("the seconds carry an s", W.seconds, "s")
-	t.equal("the Checkers hint", W.hints.Checkers, "TAP A PIECE, THEN A SQUARE")
-	t.equal("the Four in a Row hint", W.hints.FourInRow, "TAP A COLUMN TO DROP")
-	t.equal("the Mancala hint", W.hints.Mancala, "PICK A PIT")
-	t.equal("the Checkers chain hint", W.chain, "JUMP AGAIN OR TAP DONE")
+	t.equal("the Checkers hint", W.hints.Checkers, "Tap piece")
+	t.equal("the Four in a Row hint", W.hints.FourInRow, "Tap column")
+	t.equal("the Mancala hint", W.hints.Mancala, "Tap pit")
+	t.equal("the Checkers chain hint", W.chain, "Jump again")
+	t.equal("the tally's word", W.taken, "TAKEN")
 	t.equal("the Leave word on the table", TableLayout.textFor(TableLayout.compute("Mancala", { w = 750, h = 323 }), "LeaveWord", {}), "LEAVE")
 	do
 		local shellSrc = fs.readFile("src/client/TableShell.luau")
@@ -447,6 +448,81 @@ return function(t)
 		end
 		t.check("the banner shows only while it has text", string.find(src, 'banner%.Visible%s*=%s*banner%.Text%s*~=%s*""') ~= nil)
 		t.check("the banner names its overlap for the audit", string.find(src, 'banner:SetAttribute%("IntendedOverlap",%s*"[^"]+"%)') ~= nil)
+	end
+
+	-- Help text (R-0062): at most 2 words, in sentence case (never capitals only), at the one size (24 px, so 16 px or more on screen
+	-- down to a stage scale of 0.67), and each fits the hint's box on every device.
+	do
+		local help = { W.wait, W.chain, W.hints.Checkers, W.hints.FourInRow, W.hints.Mancala }
+		for _, text in help do
+			t.check("help text is at most 2 words: " .. text, GameCopy.words(text) <= 2)
+			t.check("help text is not all capitals: " .. text, text ~= string.upper(text))
+		end
+		for _, game in TableLayout.games() do
+			for _, dev in DEVICES do
+				local L = TableLayout.compute(game, dev.safe)
+				local a = TableLayout.audit(L, { yours = true, hint = HINTS[game] })
+				t.check(game .. " " .. dev.name .. ": the hint fits its box", not table.find(a.tooWide, "Hint"))
+			end
+		end
+		local shellSrc = fs.readFile("src/client/TableShell.luau")
+		t.check("the help line is drawn in sentence case as given", string.find(shellSrc, "string.upper(GameCopy.table", 1, true) == nil)
+	end
+
+	-- The captured tally (R-0062): the old tray of spare pieces read as "6 and 6 taken" at the start of a match, so no board game draws
+	-- one, and Checkers counts what each side has lost.
+	do
+		local Checkers = t.load("src/shared/Rules/Checkers.luau")
+		local start = Checkers.new().board
+		t.equal("nothing is taken before the first state", TableLayout.taken(nil, 1), 0)
+		t.equal("nothing of seat 1 is taken at the start", TableLayout.taken(start, 1), 0)
+		t.equal("nothing of seat 2 is taken at the start", TableLayout.taken(start, 2), 0)
+		local board = table.clone(start)
+		local first, king
+		for i = 1, 64 do
+			if Checkers.owner(board[i]) == 1 then
+				if not first then
+					first = i
+				else
+					king = i
+				end
+			end
+		end
+		board[first] = 0
+		board[king] = 3 -- a king counts as one piece
+		t.equal("one piece of seat 1 taken, a king counting once", TableLayout.taken(board, 1), 1)
+		t.equal("seat 2 is untouched", TableLayout.taken(board, 2), 0)
+		t.equal("all twelve taken on an empty board", TableLayout.taken(table.create(64, 0), 2), 12)
+
+		for _, dev in DEVICES do
+			local L = TableLayout.compute("Checkers", dev.safe)
+			local r = TableLayout.tally(L)
+			t.check(dev.name .. ": the tally has a place", r ~= nil)
+			if r then
+				local home = if r.plaque then L.by.Plaque else L.free[r.gap]
+				t.near(dev.name .. ": the tally is centred across", r.x + r.w / 2, home.x + home.w / 2, 3)
+				t.near(dev.name .. ": the tally is centred down", r.y + r.h / 2, home.y + home.h / 2, 3)
+				t.check(dev.name .. ": the tally is inside the screen", r.x >= 0 and r.y >= 0 and r.x + r.w <= dev.safe.w and r.y + r.h <= dev.safe.h)
+				t.check(dev.name .. ": the tally is 9 px clear of the board", TableLayout.gap(r, L.board) >= 9)
+				for _, e in L.items do
+					if e.name ~= "Plaque" then
+						t.check(dev.name .. ": the tally is 9 px clear of " .. e.name, TableLayout.gap(r, L.hitOf(e)) >= 9)
+					end
+				end
+				for _, z in { L.zones and L.zones[1], L.zones and L.zones[2] } do
+					t.check(dev.name .. ": the tally is outside the touch zones", not TableLayout.intersects(r, z))
+				end
+			end
+		end
+		t.check("only Checkers has a tally", TableLayout.tally(TableLayout.compute("Mancala", { w = 750, h = 323 })) == nil)
+		local artSrc = fs.readFile("src/client/TableArt.luau")
+		local shellSrc = fs.readFile("src/client/TableShell.luau")
+		t.check("no tray is drawn", string.find(artSrc, "TableArt.tray", 1, true) == nil and string.find(shellSrc, "TableArt.tray", 1, true) == nil)
+		local checkersSrc = fs.readFile("src/client/Games/Checkers.luau")
+		t.check(
+			"Checkers sends the opponent's losses first and yours second",
+			string.find(checkersSrc, "shell:setTaken(TableLayout.taken(view.board, 3 - you), TableLayout.taken(view.board, you))", 1, true) ~= nil
+		)
 	end
 
 	-- The mockup's device table says the same Mancala board size as the build (its 1032x1375 row said 1008x600 while the build and the

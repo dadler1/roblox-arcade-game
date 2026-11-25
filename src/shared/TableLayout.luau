@@ -14,6 +14,7 @@
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local ArcadeLayout = require(game.ReplicatedStorage.Shared.ArcadeLayout)
 local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
+local Checkers = require(game.ReplicatedStorage.Shared.Rules.Checkers)
 
 local TableLayout = {}
 
@@ -147,6 +148,53 @@ end
 -- opponent's turn, outside a chain and before the first state it is dim and takes no taps (the server accepts `endTurn` mid-chain only).
 function TableLayout.doneLit(turn: number?, you: number, lock: number?): boolean
 	return turn ~= nil and turn == you and lock ~= nil
+end
+
+-- How many pieces of seat `side` are off the Checkers board (card gate-game-screens): 12 less the ones still on it, a king counting
+-- once. 0 before the first state (no board yet).
+local PIECES = 12
+function TableLayout.taken(board: { number }?, side: number): number
+	if not board then
+		return 0
+	end
+	local left = 0
+	for i = 1, 64 do
+		if Checkers.owner(board[i] or 0) == side then
+			left += 1
+		end
+	end
+	return PIECES - left
+end
+
+-- The Checkers captured tally ("TAKEN" and a count for each colour): shape "wide" (two pairs in a row) or "tall" (stacked).
+TableLayout.TallyShapes = { wide = { w = 156, h = 66 }, tall = { w = 78, h = 96 } }
+
+-- Where the tally goes on a computed Checkers table: centred in the first free gap that holds the wide shape, else the first that holds
+-- the tall one, else in the plaque's place. Returns { x, y, w, h, shape, gap (index in L.free), plaque } or nil.
+function TableLayout.tally(L)
+	if L.gameType ~= "Checkers" then
+		return nil
+	end
+	local function centred(r, shape: string)
+		local s = TableLayout.TallyShapes[shape]
+		return { x = r.x + snap3((r.w - s.w) / 2), y = r.y + snap3((r.h - s.h) / 2), w = s.w, h = s.h, shape = shape }
+	end
+	for _, shape in { "wide", "tall" } do
+		local s = TableLayout.TallyShapes[shape]
+		for i, gap in L.free do
+			if gap.w >= s.w and gap.h >= s.h then
+				local r = centred(gap, shape)
+				r.gap = i
+				return r
+			end
+		end
+	end
+	if L.by.Plaque then
+		local r = centred(L.by.Plaque, "wide")
+		r.plaque = true
+		return r
+	end
+	return nil
 end
 
 -- The text each text item shows. `ctx`: yours (your turn), opponent (the name, nil for a solo or waiting table), hint (the game's hint

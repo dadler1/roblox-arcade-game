@@ -79,23 +79,25 @@ function ArcadeShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	-- the design is as tall as the screen is (ArcadeLayout.designFor): a taller phone or a tablet held upright gets a layout of its own
 	local size = (parent :: any).AbsoluteSize
 	local design = ArcadeLayout.designFor(size.X, size.Y)
-	local stageParts = GameStage.make(parent :: any, { backdrop = true, design = design })
+	local stageParts = GameStage.make(parent :: any, { backdrop = true, design = ArcadeLayout.stageFor(design) })
 	self.stageParts = stageParts
 	self.stage = stageParts.stage
-	self.safe = stageParts.safe
+	self.safe = design
 	-- the stage is scaled to fit the screen: the Leave hit grows so it is still 44 px on the glass (ArcadeLayout.hitSize)
 	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
-	local layout = ArcadeLayout.compute(start.gameType, stageParts.safe, if fit then fit.Scale else 1)
+	local layout = ArcadeLayout.compute(start.gameType, design, if fit then fit.Scale else 1)
 	self.layout = layout
 	local screen, field = layout.screen, layout.field
 
-	-- The panel is the whole safe area: the station's frame, the stage, the field, the strips and the keys all sit in it.
+	-- The panel is the design, FrameMargin in from the stage's edge: the station's frame, the stage, the field, the strips and the keys
+	-- all sit in it.
 	local panel = UI.make("Frame", {
 		Name = "GamePanel",
 		BackgroundColor3 = P.Void,
 		BorderSizePixel = 0,
 		ClipsDescendants = true, -- the portrait frame image is wider than the view; its extra body is clipped here
 		Active = true, -- taps stop here and never reach the world behind
+		Position = UDim2.fromOffset(ArcadeLayout.FrameMargin, ArcadeLayout.FrameMargin),
 		Size = UDim2.fromOffset(layout.safe.w, layout.safe.h),
 		ZIndex = 1,
 		Parent = self.stage,

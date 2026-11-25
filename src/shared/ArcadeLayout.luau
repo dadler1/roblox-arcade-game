@@ -197,6 +197,16 @@ function ArcadeLayout.designFor(w: number, h: number): ({ w: number, h: number }
 	return { w = math.floor(w / scale), h = math.floor(h / scale) }, scale
 end
 
+-- The table or cabinet is drawn FrameMargin px inside the screen on every side, so all four borders show (card gate-game-screens,
+-- R-0062; docs/ui/gate-game-screens.md). The shells lay the game out on `design` and put it on a stage this much larger, which the
+-- stage's UIScale fits to the screen.
+ArcadeLayout.FrameMargin = 9
+
+function ArcadeLayout.stageFor(design: { w: number, h: number }): { w: number, h: number }
+	local m = ArcadeLayout.FrameMargin
+	return { w = design.w + 2 * m, h = design.h + 2 * m }
+end
+
 function ArcadeLayout.games(): { string }
 	local out = {}
 	for name in GAMES do

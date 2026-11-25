@@ -1,13 +1,14 @@
 --!nonstrict
 -- The art of the board games' table, drawn in code (card ui-board-games-arcade-family, R-0040; Daniel, 2026-11-08: "art is drawn in code,
 -- no outside assets"): glossy keys (Leave, Done), the square turn ring with its bulbs, seconds and hourglass, the plaque, the top strip
--- and the table props (a piece tray, a seed dish, a pair of dice). Everything is a rectangle on the 3 px grid in the arcade palette:
+-- the table props (a seed dish, a pair of dice) and Checkers' captured tally. Everything is a rectangle on the 3 px grid in the arcade palette:
 -- stepped corners, a lit top and left edge, a shaded bottom and right edge, no round shapes, no rounded corners or engine outlines, no pictures.
 -- client/TableShell places these from shared/TableLayout; this file only BUILDS (motion is the shell's: press, ring updates).
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local ArcadePalette = require(game.ReplicatedStorage.Shared.ArcadePalette)
 local LayerReasons = require(game.ReplicatedStorage.Shared.LayerReasons)
+local GameArt = require(script.Parent.GameArt)
 local GameHud = require(script.Parent.GameHud)
 local UI = require(script.Parent.UI)
 
@@ -312,26 +313,53 @@ local function well(parent: Instance, x: number, y: number, w: number, h: number
 	box(parent, x + w - 3, y, 3, h, P.Peach, z + 1, "WellLip", 0.7)
 end
 
--- The piece tray: a well holding two piles of spare pieces seen from above (3, 2, 1 discs each), in the game's two colours.
--- Returns false when the gap is too small.
-function TableArt.tray(parent: Instance, rect: any, colors: { { Color3 } }, z: number): boolean
-	local pitch = snap3(math.min((rect.w - 12) / 7, (rect.h - 15) / 3, 33))
-	local u = pitch - 3
-	if u < 6 then
-		return false
+-- Checkers' captured tally (card gate-game-screens, R-0062): a well with the word and, for each colour, the board's own piece on a
+-- light square and the number of those pieces taken. `rect` is TableLayout.tally's; the first pair is the opponent's colour (you took
+-- them), the second yours. Returns { set(theirs, yours) }.
+function TableArt.tally(parent: Instance, rect: any, you: number, label: string, z: number)
+	local holder = UI.make("Frame", {
+		Name = "CapturedTally",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(rect.x, rect.y),
+		Size = UDim2.fromOffset(rect.w, rect.h),
+		ZIndex = z,
+		Parent = parent,
+	})
+	holder:SetAttribute("IntendedOverlap", "the captured tally: its word, discs and numbers on their well")
+	well(holder, 0, 0, rect.w, rect.h, z)
+	local word = GameHud.text(holder, label, { x = 0, y = 6, w = rect.w, h = H.TextSize }, P.Paper, "Center")
+	word.front.ZIndex, word.shadow.ZIndex = z + 6, z + 5
+	local wide = rect.shape == "wide"
+	local numbers = {}
+	for i, seat in { 3 - you, you } do
+		local x = if wide then (i - 1) * 78 + 6 else 6
+		local y = if wide then 36 else 36 + (i - 1) * 30
+		local piece = if seat == 1 then "manRed" else "manDark"
+		GameArt.sprite(
+			holder,
+			"boards",
+			"tileLight",
+			{ Name = "Square" .. i, Position = UDim2.fromOffset(x, y - 3), Size = UDim2.fromOffset(27, 27), ZIndex = z + 2 }
+		)
+		GameArt.sprite(holder, "boards", piece, { Name = "Taken" .. i, Position = UDim2.fromOffset(x, y - 3), Size = UDim2.fromOffset(27, 27), ZIndex = z + 5 })
+		local digits = GameHud.digits(holder, x + 30, y - 3, 2)
+		digits.frame.ZIndex = z + 5
+		for _, slot in digits.slots do
+			slot.ZIndex = z + 5
+		end
+		numbers[i] = { digits = digits, x = x + 30, y = y - 3 }
 	end
-	local tw, th = 7 * pitch - 6 + 18, 3 * pitch - 3 + 18
-	local x, y = rect.x + snap3((rect.w - tw) / 2), rect.y + snap3((rect.h - th) / 2)
-	well(parent, x, y, tw, th, z)
-	for pile = 0, 1 do
-		local c = colors[pile + 1]
-		for row, n in { 3, 2, 1 } do
-			for i = 0, n - 1 do
-				TableArt.disc(parent, x + 9 + pile * 4 * pitch + (3 - n) * pitch / 2 + i * pitch, y + 9 + (row - 1) * pitch, u, c[1], c[2], z + 2, 0.18)
-			end
+	local tally = {}
+	function tally.set(theirs: number, yours: number)
+		for i, count in { theirs, yours } do
+			local n = numbers[i]
+			-- centred in its 36 px box: one digit is 18 px wide
+			n.digits.frame.Position = UDim2.fromOffset(n.x + (36 - #tostring(count) * 18) / 2, n.y)
+			GameHud.setDigits(n.digits, count)
 		end
 	end
-	return true
+	tally.set(0, 0)
+	return tally
 end
 
 -- The seed dish (Mancala): a stepped Brown bowl with a heap of seeds in the board's four colours.

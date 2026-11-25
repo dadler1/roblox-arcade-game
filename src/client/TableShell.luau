@@ -2,7 +2,7 @@
 -- The shell of the three board games (Checkers, Four in a Row, Mancala; card ui-board-games-arcade-family, R-0040; mockup
 -- docs/ui/ui-board-games-arcade-family.html). A board game is a TABLE, not a cabinet: a wooden rim (stepped, 6 px, Brown and Peach)
 -- round a Night felt, the board lit in the middle as the one bright thing, the arcade's keys, square turn ring and one text size, and
--- calm props (a piece tray, a seed dish, dice) where the layout leaves room. There is no name-and-portrait box and no face in the ring
+-- calm props (a seed dish, dice) where the layout leaves room, and Checkers' captured tally. There is no name-and-portrait box and no face in the ring
 -- (Daniel, 2026-11-07): the opponent's name is plain text, your own is never shown. Geometry is the pure shared/TableLayout (tablets
 -- are notched round the engine's thumbstick and jump zones); the art is client/TableArt, drawn in code. GameShell.new hands the three
 -- board games to this file.
@@ -39,13 +39,6 @@ local Z = { scenery = 1, felt = 4, body = 10, bevel = 11, strip = 12, art = 13, 
 
 local FELT_STRIPE = P.mix("Night", "Plum", 0.14)
 
--- Piece colours of the tray props: { body, edge } per side, the game's own two colours.
-local TRAY_COLORS = {
-	Checkers = { { P.Violet, P.Plum }, { P.Red, P.mix("Red", "Void", 0.5) } },
-	FourInRow = { { P.Red, P.mix("Red", "Void", 0.5) }, { P.Sun, P.Orange } },
-	Mancala = { { P.Cyan, P.Void }, { P.Lime, P.Forest } },
-}
-
 -- A word in the arcade font at the one size: front and its hard shadow, both on layer `z`.
 local function word(parent: Instance, text: string, rect: any, color: Color3, align: string, z: number, top: boolean?)
 	local t = GameHud.text(parent, text, rect, color, align, true)
@@ -69,10 +62,10 @@ function TableShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	-- the design is as tall as the screen is (ArcadeLayout.designFor), like the arcade's stage
 	local size = (parent :: any).AbsoluteSize
 	local design = ArcadeLayout.designFor(size.X, size.Y)
-	local stageParts = GameStage.make(parent :: any, { backdrop = true, design = design })
+	local stageParts = GameStage.make(parent :: any, { backdrop = true, design = ArcadeLayout.stageFor(design) })
 	self.stageParts = stageParts
 	self.stage = stageParts.stage
-	local safe = stageParts.safe
+	local safe = design
 	self.safe = safe
 	-- the stage is scaled to fit the screen: the Leave hit grows so it is still 44 px on the glass (TableLayout, ArcadeLayout.hitSize)
 	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
@@ -88,6 +81,7 @@ function TableShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		Active = true, -- taps stop here and never reach the world behind
+		Position = UDim2.fromOffset(ArcadeLayout.FrameMargin, ArcadeLayout.FrameMargin),
 		Size = UDim2.fromOffset(safe.w, safe.h),
 		ZIndex = 1,
 		Parent = self.stage,
@@ -98,7 +92,11 @@ function TableShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		backdrop:SetAttribute("IntendedOverlap", "ink fill behind the stage")
 	end
 
-	self:_scenery(L)
+	local tally = TableLayout.tally(L)
+	self:_scenery(L, tally)
+	if tally then
+		self.tally = TableArt.tally(panel, tally, start.you, GameCopy.table.taken, Z.art)
+	end
 
 	-- the board's field: the game draws into this
 	local body = UI.make("Frame", {
@@ -138,7 +136,7 @@ function TableShell.new(parent: Instance, start: any, onForfeit: () -> ())
 		local strip = TableArt.strip(panel, L.strip, Z.strip)
 		strip:SetAttribute("IntendedOverlap", "the top strip: the opponent's name and Leave sit on it")
 	end
-	if L.by.Plaque then
+	if L.by.Plaque and not (tally and tally.plaque) then
 		TableArt.plaque(panel, L.by.Plaque, string.upper(start.gameName or ""), Z.art)
 	end
 
@@ -184,7 +182,7 @@ end
 
 -- The table: the cafe floor (seen in the notches), the rim (Brown outside, Peach inside), the felt with calm stripes, the board's lip and
 -- shadow and the props. All of it is scenery in layers behind the board and the keys, so it is marked intended.
-function TableShell:_scenery(L)
+function TableShell:_scenery(L, tally)
 	local safe = self.safe
 	local scenery = UI.make("Frame", {
 		Name = "TableScenery",
@@ -255,20 +253,17 @@ function TableShell:_scenery(L)
 		box(scenery, r.x, r.y, r.w, r.h, P.Peach, 7, "BoardLip")
 	end
 
-	-- the props: a tray of spare pieces, a seed dish or a pair of dice in each free gap
-	local kinds = if self.start.gameType == "Mancala" then { "dish", "dice" } else { "tray", "dice" }
+	-- the props: dice (on Mancala a seed dish too) in free gaps the tally does not use; nothing that could read as a count
+	local kinds = if self.start.gameType == "Mancala" then { "dish", "dice" } else { "dice", "dice" }
+	local placed = 0
 	for i, gap in L.free do
-		local kind = kinds[(i - 1) % #kinds + 1]
-		local ok
-		if kind == "tray" then
-			ok = TableArt.tray(scenery, gap, TRAY_COLORS[self.start.gameType], 8)
-		elseif kind == "dish" then
-			ok = TableArt.dish(scenery, gap, 8)
-		else
-			ok = TableArt.dice(scenery, gap, 8)
+		local kind = kinds[placed + 1]
+		if not kind or (tally and tally.gap == i) then
+			continue
 		end
-		if not ok then -- too small for that prop: try the others
-			ok = TableArt.dice(scenery, gap, 8) or TableArt.tray(scenery, gap, TRAY_COLORS[self.start.gameType], 8)
+		local ok = if kind == "dish" then TableArt.dish(scenery, gap, 8) or TableArt.dice(scenery, gap, 8) else TableArt.dice(scenery, gap, 8)
+		if ok then
+			placed += 1
 		end
 	end
 end
@@ -385,6 +380,13 @@ function TableShell:doneKey(onTap: () -> ()): { set: (boolean) -> () }?
 	pad.set(false)
 	self.donePad = pad
 	return pad
+end
+
+-- Checkers' captured tally: the opponent's pieces you took, then your pieces the opponent took.
+function TableShell:setTaken(theirs: number, yours: number)
+	if self.tally then
+		self.tally.set(theirs, yours)
+	end
 end
 
 -- The old shell's contextual button: board games use `doneKey`.
