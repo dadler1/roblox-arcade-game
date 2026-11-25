@@ -10,7 +10,7 @@ Project skills live in `.claude/skills/` (see `SOURCES.md` there for where each 
 | Wheel prizes and cosmetics | `cosmetic-catalog` |
 | Save data, purchases, exploits | `roblox-datastore-persistence`, `roblox-security-economy` |
 | Publishing and release | `roblox-release-operations`, `roblox-publishing-discovery`, `roblox-policy-compliance` |
-| Any UI: screens, HUD, shop, wheel, toasts | `hangout-ui-style` first (the brief needs its sibling table and numbers that must hold; the review is the rubric R1 to R10 in `.claude/agents/ui-reviewer.md`), then `roblox-ui` and `game-ui-ux` for layout, `roblox-game-ux` for flow and onboarding, `roblox-ui-implementation` for building, and `rbx-device-simulator-lua` to check phone, tablet and desktop |
+| Any UI: screens, HUD, shop, wheel, toasts | `hangout-ui-style` first (the brief needs its sibling table, numbers that must hold and the rule ids of `docs/ui/principles.md`; the review is the rubric R1 to R10 in `.claude/agents/ui-reviewer.md`), then `roblox-ui` and `game-ui-ux` for layout, `roblox-game-ux` for flow and onboarding, `roblox-ui-implementation` for building, and `rbx-device-simulator-lua` to check phone, tablet and desktop |
 | Rewards, payouts, wheels, streaks, daily goals, shop offers | `player-motivation` first, then `roblox-economy-balancing`, `roblox-retention-monetization`, `roblox-quest-progression-systems`, `roblox-social-systems`, and `roblox-policy-compliance` for anything random or paid |
 | Feel and juice: hits, wins, reward moments, sound | `game-feel`, `roblox-animation-audio-feedback`, `audio-design` |
 | Venue layout and new areas | `roblox-world-level-design`, `level-design` |

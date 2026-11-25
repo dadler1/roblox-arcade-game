@@ -24,11 +24,12 @@ Read `docs/product/preferences/process.md`, section "Brief slice". The binding p
 - Claim before you edit. Commit through `scripts/commit-lock.py`. No push and no publish.
 
 Lessons: 2026-11-25 (`docs/quality-lessons.md`): "Before any build reaches Daniel, Claude reviews every gate shot itself against the eyes-on checklist".
-Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md`.
+Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md` P01 to P25. Measured checks: P06, P11, P12, P24.
 
 ## Notes
 
 - Each checklist line cites a rule id of `docs/ui/principles.md` or a row of `docs/reviews/gate-shots-po-eyes-2026-11-25.md`.
+- P24 has no source and no calibration. Calibrate it: `venue-partyroom` must fail and `venue-arcade` must pass.
 - The reviewer opens the picture. A measured line that passes does not close a line found by eye.
 - Keep the cost low: one Sonnet agent for each group of shots, 4 agents for one set.
 - The brightness check reads the picture file. Use the Python standard library, as `visual-diff.py` does.

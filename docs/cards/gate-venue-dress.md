@@ -24,7 +24,7 @@ Read `docs/product/preferences/venue.md`, section "Brief slice", before the desi
 - The venue lives in the place file. Export the backup after each change.
 
 Lessons: 2026-11-25 (`docs/quality-lessons.md`): "Before any build reaches Daniel, Claude reviews every gate shot itself against the eyes-on checklist".
-Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md`.
+Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md` P22, P23, P24, P25.
 
 ## Notes
 

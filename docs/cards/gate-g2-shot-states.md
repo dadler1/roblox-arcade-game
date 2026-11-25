@@ -23,7 +23,7 @@ Read `docs/product/preferences/process.md`, section "Brief slice". The binding p
 - Claim before you edit. Commit through `scripts/commit-lock.py`. No push and no publish.
 
 Lessons: 2026-11-25 (`docs/quality-lessons.md`): "Before any build reaches Daniel, Claude reviews every gate shot itself against the eyes-on checklist".
-Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md`.
+Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md` P01, P07, P22.
 
 ## Findings covered
 

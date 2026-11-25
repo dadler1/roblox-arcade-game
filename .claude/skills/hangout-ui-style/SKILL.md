@@ -10,6 +10,13 @@ All UI is built in code with `UI.make` and the helpers in `src/client/UI.luau` (
 ## Look
 A warm arcade at night: deep navy-purple panels, cream text, one gold accent for whatever matters most, soft rounded shapes to match the cartoon 3D models. Neon is only for a game's identity colour (its cabinet glow) and for places a player can walk to (pink prize wheel, cyan arena, orange Snack Bar), never for general chrome. **No plates on the HUD:** doors are filled, outlined stickers of the thing itself with a word under them, not tiles, discs or plates. HUD icons hop only on an event, never as a loop; a prize wheel never pulses. Chunky: thick dark outlines, big radii, thick button lips, heavy rounded type with an outline (`docs/ui/references/README.md` has the eight patterns to copy).
 
+## Principles with one screenshot test each (R-0059)
+`docs/ui/principles.md` has rules P01 to P25 with sources. Use them with the rules on this page. If the two disagree, this page wins.
+- **Brief:** name the rule ids that the screen must pass.
+- **Build:** run the test of each named rule on your own screenshots on 3 devices before you report.
+- **Review:** report each failed test with its rule id and the screenshot. The eyes-on pass on the gate shots uses the same ids.
+- **Most missed (2026-11-25):** P01 real state in the shot, P06 full frame on screen, P11 no large empty band, P12 glyph centred in its shape, P15 true value claim, P10 each number has a meaning.
+
 ## Text budget and immersion (the one budget; players are 9 to 15, on phones, often without chat)
 - Words visible at once, not counting item or player names and numbers: **HUD at rest: no sentences, one word under each door and no other text** (the word count equals the door count; a door never grows a second word); **toast or banner: 6 words at most**; button: 1 word or an icon; menu title: 3 words or fewer; whole menu or panel: 20; no sentence over 8 words in play; at most 3 text sizes per surface. Over budget means cut copy or use a picture, never a smaller font.
 - Every row has a visual (icon, art, thumbnail, bar, pips). No column of text-only rows, no paragraphs in panels.

@@ -24,7 +24,7 @@ Read `docs/product/preferences/ui.md`, section "Brief slice", before the design 
 - UI is built in code with `UI.make`. Use `hangout-ui-style` and `docs/ui/principles.md`.
 
 Lessons: 2026-11-25 (`docs/quality-lessons.md`): "Before any build reaches Daniel, Claude reviews every gate shot itself against the eyes-on checklist".
-Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md`.
+Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/principles.md` P11, P14, P15, P21.
 
 ## Notes
 
