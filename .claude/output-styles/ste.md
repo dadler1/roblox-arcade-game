@@ -25,4 +25,6 @@ Rules:
 
 Do not apply these rules to code, commands, file paths, identifiers, requirement ids, commit hashes, numbers in data tables or quotes. Keep those exact.
 
+Check a long reply before you send it. The Stop hook runs after Daniel sees a reply, so a blocked reply reaches him twice. When a reply has more than 6 sentences, write the draft to a scratch file and run `python scripts/ste-lint.py <file>`. Fix each flag, then send the reply once. Watch for the two most common flags: a step over 20 words, and a comma with "and", "but" or "so" before a new subject.
+
 The questions you ask Daniel must stay short and end with the choice, in one sentence. Keep every other instruction in the project and the system as it is.
