@@ -1743,7 +1743,7 @@
       "verbatim": true,
       "source": "Daniel on Trello card #34 (A3c), relayed by Dev Pulse handoff #371, 2026-11-24",
       "lane": "venue",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The season wheel is a 4th wheel cabinet in the prize wheels list (Daniel chose the wheel list only, 2026-11-24); it does not replace the Basic cabinet",
@@ -1762,7 +1762,7 @@
         "docs/cards/season-wheel-cabinet.md"
       ],
       "evidence": [],
-      "notes": "Server side exists (59e8c12). Layout card written by card-pipeline on 2026-11-24. Pack written 2026-11-24 (card-pipeline). PO decided Q2 (landscape pie 72), Q3 (picture-only chips), Q4 (magenta FF3CC8) as recommended. Q1 (list only or also a Prize Hall plinth) asked to Daniel."
+      "notes": "Server side exists (59e8c12). Layout card written by card-pipeline on 2026-11-24. Pack written 2026-11-24 (card-pipeline). PO decided Q2 (landscape pie 72), Q3 (picture-only chips), Q4 (magenta FF3CC8) as recommended. Q1 (list only or also a Prize Hall plinth) asked to Daniel. Built in f73d79b (2026-11-24): 4th cabinet in the wheel list, shut until season content. Studio check by the verifier is open. 2 Minor review findings stay open (docs/reviews/season-wheel-cabinet-code.md)."
     }
   ],
   "tickets": {
