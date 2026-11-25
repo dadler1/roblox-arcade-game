@@ -23,7 +23,9 @@ Trial (3 turns): set TOKEN_GUARD_MAX_TURNS=3 and TOKEN_GUARD_DRY_RUN=0 in the
 environment of one test session, run a 3-turn /goal, and see whether the
 loop ends. TOKEN_GUARD_DRY_RUN=1 only writes the note and the log line and
 prints nothing, so the hook can be tested with no effect on the session.
-Not confirmed yet: that "continue": false ends a /goal loop.
+Wired in .claude/settings.json (Stop) on 2026-11-24. A live run on a real
+transcript with TOKEN_GUARD_MAX_TURNS=1 printed the stop and wrote the note.
+Not confirmed yet: that "continue": false ends a /goal loop (first real run).
 
 Self-test: python scripts/hooks/token-guard.py --selftest
 """
