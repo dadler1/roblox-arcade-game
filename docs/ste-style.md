@@ -55,4 +55,4 @@ After: "The verifier stopped. Studio is behind git. The verifier asks: can it pu
 
 ## Check a report
 
-Run `python scripts/ste-lint.py <file.md>` on a report before you commit it. Fix each flag, or add `ste-ignore` to a line that must keep its wording. The linter checks sentence length, paragraph length, modal words, contractions, Latin abbreviations, semicolons, and likely passive and progressive forms. It does not check the dictionary or the meaning.
+Run `python scripts/ste-lint.py <file.md>` on a report before you commit it. Fix each flag, or add `ste-ignore` to a line that must keep its wording. The linter checks sentence length, paragraph length, modal words, contractions, Latin abbreviations, semicolons, and likely passive and progressive forms. It also flags two ideas in one sentence: a comma, then "and", "but" or "so", then a new subject such as "it" or "you". It skips text in code spans and in double quotes. It does not check the dictionary or the meaning.

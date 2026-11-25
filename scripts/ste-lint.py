@@ -5,8 +5,10 @@ Usage: python scripts/ste-lint.py <file.md> [...]    ("-" reads stdin)
        python scripts/ste-lint.py --selftest
 Exit 0: no flags. Exit 1: flags found (printed as path:line: message).
 It checks sentence length, paragraph length, modal words, contractions, Latin
-abbreviations, semicolons, and likely passive and progressive forms. It does not
-check the dictionary or the meaning. A line with "ste-ignore" is skipped.
+abbreviations, semicolons, likely passive and progressive forms, and two clauses
+joined by a comma and "and", "but" or "so". Text in code spans and double quotes
+is exempt. It does not check the dictionary or the meaning. A line with
+"ste-ignore" is skipped.
 """
 import re
 import sys
@@ -25,12 +27,17 @@ PASSIVE = re.compile(
     r"sent|found|left|put|read|chosen|known|gone)\b",
     re.I,
 )
+TWO_IDEAS = re.compile(
+    r",\s+(and|but|so)\s+(it|you|i|we|they|he|she|this|that|there)\b",
+    re.I,
+)
 WORD = re.compile(r"[A-Za-z0-9_'’-]+")
 
 
 def clean(text):
-    """Remove spans the rules do not cover: code, links, URLs, emphasis marks."""
+    """Remove spans the rules do not cover: code, quotes, links, URLs, emphasis marks."""
     text = re.sub(r"`[^`]*`", "X", text)
+    text = re.sub(r"\"[^\"\n]*\"|“[^”\n]*”", "X", text)
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"https?://\S+", "X", text)
     text = re.sub(r"[*_]{1,3}", "", text)
@@ -101,6 +108,7 @@ def lint_text(text, name="<text>"):
             (LATIN, "Latin abbreviation or ampersand"),
             (PROGRESSIVE, "progressive form (use the simple tense)"),
             (PASSIVE, "likely passive voice (name who does the action)"),
+            (TWO_IDEAS, "two ideas in one sentence (make two sentences)"),
         ):
             for m in rx.finditer(body):
                 flags.append((first, f"{msg}: '{m.group(0)}'"))
@@ -125,6 +133,18 @@ def selftest():
     assert lint_text(skip) == [], "ste-ignore"
     code = "Run `python don't.py` now.\n"
     assert lint_text(code) == [], lint_text(code)
+    for two in (
+        "It uses the Windows voice, so it costs nothing.\n",
+        "Windows changes your speech into text, and you send it.\n",
+        "It needs a key, but it has no context.\n",
+    ):
+        assert any("two ideas" in g for g in lint_text(two)), f"two ideas: {two}"
+    one = "The hook checks words, length and the passive voice.\n"
+    assert lint_text(one) == [], lint_text(one)
+    quoted = 'Daniel wrote "you should do it now" in chat.\n'
+    assert lint_text(quoted) == [], lint_text(quoted)
+    curly = "The old reply said “we should wait” here.\n"
+    assert lint_text(curly) == [], lint_text(curly)
     print("selftest ok")
 
 
