@@ -54,6 +54,8 @@ One PO session per wave, or at about 150k tokens (`get_usage`). The PO is dispos
 
 > You are the product owner for Board Game Hangout. Read `.claude/agents/product-owner.md` and follow its session-start routine. Then ask me what is on my mind.
 
+**A PO session is always top level (Daniel, 2026-11-25).** The old PO that starts the next PO with `start_session` calls `detach_session` on the new session id right after the start. The new PO also checks itself at step 0 and calls `detach_session` "self" if it still has a parent. A nested PO is archived together with the old PO, and the old PO gets its turn notes.
+
 The routine (about 10k tokens): `docs/product/progress.md`; `python scripts/ledger.py summary` and `sweep`; the **Brief slice** of the preference pages for the lanes in play (not the whole pages); `python scripts/agent-claims.py status`.
 
 ## Hub and spoke, hand-off and the Studio queue
