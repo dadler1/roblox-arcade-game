@@ -36,7 +36,7 @@ The Spin meter text is set in `src/client/Door.luau` (`setMeterText`). Read `doc
 | Designed (this pack) | [x] brief `docs/ui/gate-hud-fixes.md`; the builder session approved it |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
 | Built (commit hash) | [x] 53fde9e |
-| Code review (docs/reviews/gate-hud-fixes-code.md) | [ ] |
+| Code review (docs/reviews/gate-hud-fixes-code.md) | [x] fix first; fixes open |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
@@ -71,7 +71,7 @@ The Spin meter text is set in `src/client/Door.luau` (`setMeterText`). Read `doc
 - What I saw, tablet 1375x1032 (`tab-ready.jpg`): Spin! sits on the Jump bottom line beside Jump. All HUD rects match the brief. The ticket icon on the dark disc reads on the gold fill.
 - Unverified: `measure-ui.luau` (own measure script only), overlap audit, `uicheck`, tablet and portrait after a press, hidden Gift and Goals in Studio, 123,456 tickets, motion of the ticket swell and the ring.
 - Files held: none.
-- Next session needs: read `docs/reviews/gate-hud-fixes-code.md` (the reviewer was still at work at the hand-over) and `-ui.md`. UI verdict "fix first", 3 Major: F1 Spin! centre sits left of the Battle door, F2 the done tick on the full Today bar is thin and close to the plus, F3 portrait hint covers the aura plate (the card did not change the hint). Decide F1 to F3, fix, re-review at most once.
+- Next session needs: read `docs/reviews/gate-hud-fixes-code.md` and `-ui.md`. Code verdict "fix first", 1 Major: in `DoorLayout.slots` the Spin! slot depends on the doors that show, at sizes that are not the 3 target devices. 5 Minor. UI verdict "fix first", 3 Major: F1 Spin! centre sits left of the Battle door, F2 the done tick on the full Today bar is thin and close to the plus, F3 portrait hint covers the aura plate (the card did not change the hint). Decide F1 to F3, fix, re-review at most once.
 - Outstanding items (Backlog cards NOT yet logged): `Results.luau` still shows "x/50"; `uicheck.luau` rule for the drawn plus; PRIZES sign under the top icons on the tablet lobby view; the UI review findings that stay open.
 
 ## Verdict
