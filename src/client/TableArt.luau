@@ -330,32 +330,36 @@ function TableArt.tally(parent: Instance, rect: any, you: number, label: string,
 	local word = GameHud.text(holder, label, { x = 0, y = 6, w = rect.w, h = H.TextSize }, P.Paper, "Center")
 	word.front.ZIndex, word.shadow.ZIndex = z + 6, z + 5
 	local wide = rect.shape == "wide"
-	local numbers = {}
+	local pairsShown = {}
 	for i, seat in { 3 - you, you } do
-		local x = if wide then (i - 1) * 78 + 6 else 6
-		local y = if wide then 36 else 36 + (i - 1) * 30
 		local piece = if seat == 1 then "manRed" else "manDark"
-		GameArt.sprite(
-			holder,
-			"boards",
-			"tileLight",
-			{ Name = "Square" .. i, Position = UDim2.fromOffset(x, y - 3), Size = UDim2.fromOffset(27, 27), ZIndex = z + 2 }
-		)
-		GameArt.sprite(holder, "boards", piece, { Name = "Taken" .. i, Position = UDim2.fromOffset(x, y - 3), Size = UDim2.fromOffset(27, 27), ZIndex = z + 5 })
-		local digits = GameHud.digits(holder, x + 30, y - 3, 2)
+		local function sprite(name: string, art: string, layer: number)
+			return GameArt.sprite(holder, "boards", art, { Name = name .. i, Size = UDim2.fromOffset(27, 27), ZIndex = layer })
+		end
+		local digits = GameHud.digits(holder, 0, 0, 2)
 		digits.frame.ZIndex = z + 5
 		for _, slot in digits.slots do
 			slot.ZIndex = z + 5
 		end
-		numbers[i] = { digits = digits, x = x + 30, y = y - 3 }
+		pairsShown[i] = { square = sprite("Square", "tileLight", z + 2), piece = sprite("Taken", piece, z + 5), digits = digits }
 	end
 	local tally = {}
 	function tally.set(theirs: number, yours: number)
-		for i, count in { theirs, yours } do
-			local n = numbers[i]
-			-- centred in its 36 px box: one digit is 18 px wide
-			n.digits.frame.Position = UDim2.fromOffset(n.x + (36 - #tostring(count) * 18) / 2, n.y)
-			GameHud.setDigits(n.digits, count)
+		local counts = { theirs, yours }
+		-- each pair is the piece (27), 6 px and its digits (18 each); what is drawn is centred in the well, side by side or in two rows
+		local widths = {}
+		for i, count in counts do
+			widths[i] = 33 + #tostring(count) * 18
+		end
+		local x = math.floor((rect.w - widths[1] - 18 - widths[2]) / 2)
+		for i, pair in pairsShown do
+			local px = if wide then x else math.floor((rect.w - widths[i]) / 2)
+			local py = if wide then 33 else 34 + (i - 1) * 30
+			pair.square.Position = UDim2.fromOffset(px, py)
+			pair.piece.Position = UDim2.fromOffset(px, py)
+			pair.digits.frame.Position = UDim2.fromOffset(px + 33, py + 1)
+			GameHud.setDigits(pair.digits, counts[i])
+			x += widths[i] + 18
 		end
 	end
 	tally.set(0, 0)

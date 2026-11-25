@@ -2,7 +2,7 @@
 -- The shell of the three board games (Checkers, Four in a Row, Mancala; card ui-board-games-arcade-family, R-0040; mockup
 -- docs/ui/ui-board-games-arcade-family.html). A board game is a TABLE, not a cabinet: a wooden rim (stepped, 6 px, Brown and Peach)
 -- round a Night felt, the board lit in the middle as the one bright thing, the arcade's keys, square turn ring and one text size, and
--- calm props (a seed dish, dice) where the layout leaves room, and Checkers' captured tally. There is no name-and-portrait box and no face in the ring
+-- calm props (a seed dish, dice) on Mancala and Four in a Row, and Checkers' captured tally. There is no name-and-portrait box and no face in the ring
 -- (Daniel, 2026-11-07): the opponent's name is plain text, your own is never shown. Geometry is the pure shared/TableLayout (tablets
 -- are notched round the engine's thumbstick and jump zones); the art is client/TableArt, drawn in code. GameShell.new hands the three
 -- board games to this file.
@@ -93,7 +93,7 @@ function TableShell.new(parent: Instance, start: any, onForfeit: () -> ())
 	end
 
 	local tally = TableLayout.tally(L)
-	self:_scenery(L, tally)
+	self:_scenery(L)
 	if tally then
 		self.tally = TableArt.tally(panel, tally, start.you, GameCopy.table.taken, Z.art)
 	end
@@ -182,7 +182,7 @@ end
 
 -- The table: the cafe floor (seen in the notches), the rim (Brown outside, Peach inside), the felt with calm stripes, the board's lip and
 -- shadow and the props. All of it is scenery in layers behind the board and the keys, so it is marked intended.
-function TableShell:_scenery(L, tally)
+function TableShell:_scenery(L)
 	local safe = self.safe
 	local scenery = UI.make("Frame", {
 		Name = "TableScenery",
@@ -195,26 +195,17 @@ function TableShell:_scenery(L, tally)
 	scenery:SetAttribute("IntendedOverlap", "table scenery: the floor, rim, felt, lip and props are layers behind the board, the words and the keys")
 	local box = TableArt.box
 
-	-- the floor shows only where the table is notched: 48 px tiles, Night and Void
+	-- Where the table is notched round the engine's touch controls, the corner is a recessed apron inside the same Brown and Peach
+	-- rim, so the table reads as one whole rectangle (nothing is laid out there).
 	if L.notch then
-		for _, n in { L.notch.l, L.notch.r } do
-			local holder = UI.make("Frame", {
-				Name = "Floor",
-				BackgroundColor3 = P.Void,
-				BorderSizePixel = 0,
-				ClipsDescendants = true,
-				Position = UDim2.fromOffset(n.x, n.y),
-				Size = UDim2.fromOffset(n.w, n.h),
-				ZIndex = 1,
-				Parent = scenery,
-			})
-			for ty = 0, math.ceil(n.h / 48) - 1 do
-				for tx = 0, math.ceil(n.w / 48) - 1 do
-					if (tx + ty) % 2 == 0 then
-						box(holder, tx * 48, ty * 48, 48, 48, P.Night, 1, "Tile", 0.35)
-					end
-				end
-			end
+		for i, n in { L.notch.l, L.notch.r } do
+			local side = if i == 1 then n.x else n.x + n.w - 3
+			local inner = if i == 1 then n.x + 3 else n.x + n.w - 6
+			box(scenery, n.x, n.y, n.w, n.h, P.mix("Night", "Void", 0.5), 1, "Floor")
+			box(scenery, side, n.y, 3, n.h, P.Brown, 2, "Rim")
+			box(scenery, inner, n.y, 3, n.h - 3, P.Peach, 3, "Rim")
+			box(scenery, n.x, n.y + n.h - 3, n.w, 3, P.Brown, 4, "Rim")
+			box(scenery, if i == 1 then n.x + 3 else n.x, n.y + n.h - 6, n.w - 3, 3, P.Peach, 3, "Rim")
 		end
 	end
 
@@ -253,13 +244,13 @@ function TableShell:_scenery(L, tally)
 		box(scenery, r.x, r.y, r.w, r.h, P.Peach, 7, "BoardLip")
 	end
 
-	-- the props: dice (on Mancala a seed dish too) in free gaps the tally does not use; nothing that could read as a count
-	local kinds = if self.start.gameType == "Mancala" then { "dish", "dice" } else { "dice", "dice" }
+	-- the props: one pair of dice on Four in a Row, a seed dish and dice on Mancala, none on Checkers (its gap holds the tally)
+	local kinds = ({ FourInRow = { "dice" }, Mancala = { "dish", "dice" } })[self.start.gameType] or {}
 	local placed = 0
-	for i, gap in L.free do
+	for _, gap in L.free do
 		local kind = kinds[placed + 1]
-		if not kind or (tally and tally.gap == i) then
-			continue
+		if not kind then
+			break
 		end
 		local ok = if kind == "dish" then TableArt.dish(scenery, gap, 8) or TableArt.dice(scenery, gap, 8) else TableArt.dice(scenery, gap, 8)
 		if ok then

@@ -212,8 +212,9 @@ function TableLayout.textFor(L, name: string, ctx: any): string
 			return ""
 		end
 		local box = L.by.Vs.w
-		if L.col then
-			return copy.vs .. " " .. GameCopy.tableName(ctx.opponent, TableLayout.chars(box) - #copy.vs - 1)
+		-- upright the name carries VS only where both fit: a name is never cut to make room for it ("PRACTICE BOT")
+		if L.col and #copy.vs + 1 + #ctx.opponent <= TableLayout.chars(box) then
+			return copy.vs .. " " .. GameCopy.tableName(ctx.opponent, #ctx.opponent)
 		end
 		return GameCopy.tableName(ctx.opponent, TableLayout.chars(box))
 	elseif name == "LeaveWord" then

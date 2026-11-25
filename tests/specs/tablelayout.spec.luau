@@ -216,6 +216,7 @@ return function(t)
 	local U = TableLayout.compute("FourInRow", { w = 401, h = 720 })
 	t.equal("upright the turn words are one line", TableLayout.textFor(U, "TurnText", { yours = true }), "YOUR TURN")
 	t.equal("upright the name has VS", TableLayout.textFor(U, "Vs", { yours = true, opponent = "Sam" }), "VS SAM")
+	t.equal("upright a name that fits only without VS shows in full", TableLayout.textFor(U, "Vs", { yours = true, opponent = "Practice Bot" }), "PRACTICE BOT")
 	t.check(
 		"upright a long name is cut with dots",
 		string.find(TableLayout.textFor(U, "Vs", { yours = true, opponent = "Maximilian12345" }), "...", 1, true) ~= nil
