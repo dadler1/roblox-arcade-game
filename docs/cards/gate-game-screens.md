@@ -32,14 +32,14 @@ Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/princ
 ## Status
 | Step | Done |
 |---|---|
-| Designed (this pack) | [ ] |
+| Designed (this pack) | [x] `docs/ui/gate-game-screens.md` |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/gate-game-screens-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| Built (commit hash) | [x] `025c73b`, fixes `adc53dd` |
+| Code review (docs/reviews/gate-game-screens-code.md) | [x] ready |
+| Fixes re-reviewed | [x] both reviews, pass 1 |
+| UI checked, if UI lane | [ ] Part 1 only. Visual gate NOT VERIFIED |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [x] 12 cards |
 
 ## Files this ticket will touch
 - `src/client/TableShell.luau`, `TableArt.luau`, `ArcadeShell.luau`, `Games/Checkers.luau`
@@ -54,16 +54,17 @@ Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/princ
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L1 | `tablelayout` and `arcadelayout` specs and captures of G1 and G2 | to be set by the builder | open |
-| A2 | L4 | ui-designer type line and capture of G1 | to be set by the builder | open |
-| A3 | L1 | `checkers` spec case and capture of G1 | to be set by the builder | open |
+| A1 | L1 | `tablelayout` and `arcadelayout` specs and captures of G1 and G2 | `docs/reviews/gate-game-screens-shots/` | built |
+| A2 | L4 | ui-designer type line and capture of G1 | `docs/ui/gate-game-screens.md`, `docs/reviews/gate-game-screens-shots/` | built |
+| A3 | L1 | tally cases in `tablelayout.spec` (no `checkers` spec exists) and capture of G1 | `tests/specs/tablelayout.spec.luau`, `docs/reviews/gate-game-screens-shots/` | built |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: frames 9 px inside the screen, help text of 2 words in sentence case, a captured tally that starts at 0 and 0. The old "6 and 6" box was a decoration. Commits `025c73b` and `adc53dd`.
+- Evidence at 750x381: `GamePanel` 19.8,8.5, size 710.4x306 on G1 and G2. The bottom rim shows in the pixel rows 278 to 280 of the 288 px capture.
+- Unverified: Four in a Row, Mancala, Run and Escape, "Jump again", a tally above 0, the overlap audit, tap sizes.
+- Files held: none.
+- Next session needs: Rojo Connect. Studio got the changed scripts through a script push.
+- Outstanding items: 12 Backlog cards, titles start with "Game screens", "Board", "Checkers tally", "Tablet" or "Snake".
 
 ## Verdict
 Ready to build. Check the captured count first. It can be a real defect.
