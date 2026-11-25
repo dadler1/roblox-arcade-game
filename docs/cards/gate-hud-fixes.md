@@ -33,9 +33,9 @@ The Spin meter text is set in `src/client/Door.luau` (`setMeterText`). Read `doc
 ## Status
 | Step | Done |
 |---|---|
-| Designed (this pack) | [ ] |
+| Designed (this pack) | [x] brief `docs/ui/gate-hud-fixes.md`; the builder session approved it |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 53fde9e |
 | Code review (docs/reviews/gate-hud-fixes-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -65,11 +65,14 @@ The Spin meter text is set in `src/client/Door.luau` (`setMeterText`). Read `doc
 | A5 | L1 | `doorlayout` spec | to be set by the builder | open |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: build 53fde9e. `scripts/check.sh` passed in the commit hook. Captures and numbers: `reports/2026-11-25/gate-hud-fixes/` (local, not in git).
+- What I saw, phone landscape 750x381 (`land-ready.jpg`): the plus is centred, the Today bar spans the pill and the plus, "Ready!" shows, Goals and Gift stand in one column. The Goals badge sits 4 px under the hint line.
+- What I saw, phone portrait 401x778 (`port-earn.jpg`): the icons read Help, Battle, then Emotes, Style. "Earn 18" fits. The hint covers part of the aura plate in the world.
+- What I saw, tablet 1375x1032 (`tab-ready.jpg`): Spin! sits on the Jump bottom line beside Jump. All HUD rects match the brief. The ticket icon on the dark disc reads on the gold fill.
+- Unverified: `measure-ui.luau` (own measure script only), overlap audit, `uicheck`, tablet and portrait after a press, hidden Gift and Goals in Studio, 123,456 tickets, motion of the ticket swell and the ring.
+- Files held: none.
+- Next session needs: read `docs/reviews/gate-hud-fixes-code.md` (the reviewer was still at work at the hand-over) and `-ui.md`. UI verdict "fix first", 3 Major: F1 Spin! centre sits left of the Battle door, F2 the done tick on the full Today bar is thin and close to the plus, F3 portrait hint covers the aura plate (the card did not change the hint). Decide F1 to F3, fix, re-review at most once.
+- Outstanding items (Backlog cards NOT yet logged): `Results.luau` still shows "x/50"; `uicheck.luau` rule for the drawn plus; PRIZES sign under the top icons on the tablet lobby view; the UI review findings that stay open.
 
 ## Verdict
 Ready to build. Needs a ui-designer run before the build.
