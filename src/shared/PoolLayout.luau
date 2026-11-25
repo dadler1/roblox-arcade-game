@@ -77,23 +77,21 @@ function PoolLayout.barLabel(v: { earned: number, daily: number }): string
 	return ("%s %d/%d"):format(PoolLayout.Copy.titleFull, v.earned, v.daily)
 end
 
--- The bar on the HUD for a safe-area size: the box (the readout's size, under it), the ticket roll icon at the left and the track
--- (the 16 px bar) filling the rest of the row, centred on the box's vertical axis. All offsets are relative to the box.
+-- The bar on the HUD for a safe-area size: the box (the readout cluster's width, under it), the fill's track `inset` px inside it
+-- and the ticket icon and words as one group, `iconGap` apart, centred on the box (R-0060). All offsets are relative to the box.
 function PoolLayout.bar(size: Vector2): any
 	local readout = DoorLayout.readout(size)
 	local tablet = DoorLayout.device(size) == "tablet"
 	local K = Config.UIKit.PoolBar
-	local iconSize = if tablet then K.iconTablet else K.icon
-	local barH = if tablet then K.barHTablet else K.barH
 	local box = readout.poolSize
-	local trackX = K.pad + iconSize + K.pad
-	local trackW = box.X - trackX - K.pad
 	return {
 		pos = readout.poolPos,
 		size = box,
-		icon = { x = K.pad, y = (box.Y - iconSize) / 2, size = iconSize },
-		track = { x = trackX, y = (box.Y - barH) / 2, w = trackW, h = barH },
-		text = if tablet then K.textTablet else K.text, -- the size of the words on the track (barLabel)
+		icon = { size = if tablet then K.iconTablet else K.icon, gap = K.iconGap },
+		track = { x = K.inset, y = K.inset, w = box.X - 2 * K.inset, h = box.Y - 2 * K.inset },
+		radius = K.radius,
+		fillRadius = K.fillRadius,
+		text = if tablet then K.textTablet else K.text, -- the size of the words on the bar (barLabel)
 		bottom = readout.poolBottom,
 	}
 end

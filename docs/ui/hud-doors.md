@@ -343,3 +343,14 @@ These are the built numbers (`Config.Doors.Phone`, `Config.Doors.Tablet`, `Confi
 - **One axis for the notices:** while the tournament banner shows, the hint line takes its centre and width (`TournamentLayout.shared`); on a phone held upright the banner is centred between 8 px margins (no left menu column). Toasts share the axis where nothing is in the way.
 - **Clear of the doors:** a hint line or toast never covers the bottom-left column (`DoorLayout.roomAbove`, `noticeSpan`; `Config.Doors.NoticeGap` 8): the hint is cut to the room above Goals (hidden under `Config.Doors.NoticeMinHeight` 36), a toast moves to the band right of the column. Both stay right of the ticket pill, "+" and bar while they are beside them (`DoorLayout.readoutLimit`); on a phone held upright notices start under the bar (`DoorLayout.below`).
 - **Toast cards draw over their panel:** the `Toasts` gui is `ZIndexBehavior.Sibling`, so a card's text can never hide behind its own panel (R-0050). One toast at a time: a new notice, ribbon or card takes the spot from the older one.
+
+## HUD fixes (2026-11-25, R-0060; supersedes the numbers above where they differ)
+
+Brief and numbers: `docs/ui/gate-hud-fixes.md`. `tests/specs/doorlayout.spec.luau` asserts them. The door sizes in "Declared sizes" do not change.
+
+- **Plus.** Four drawn bars, all centred on the button (`DoorLayout.plusBars`, `Config.Doors.PlusMark`). The text plus is gone.
+- **Ticket cluster.** One gap of 8 px (`Config.Doors.PlusGap` = `Config.UIKit.PoolBar.gap`). The ticket swell is 1.08.
+- **Today bar.** Corner 12, dark outline, no inner track box. The gold fill sits 4 px inside. The ticket icon and the words are one centred group.
+- **Spin!.** On a wide touch screen its right edge is the Battle door's right edge. It keeps one rect when Gift and Goals hide. On a tablet the bottom doors use the Jump button's bottom line (90 px).
+- **Meter.** "Earn 38" with a ticket icon, or "Ready!" on green. The tag hides when bought tickets already pay for the wheel (`DoorLayout.spinTag`).
+- **Top doors.** Help, Battle, Emotes, Style, left to right and then top to bottom, on every device.

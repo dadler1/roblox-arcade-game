@@ -102,9 +102,9 @@ local function buildReadout(r: any)
 	ticketButton = ticketStub.frame
 	ticketButton.Active = false
 
-	-- The shop "+": the wheel list's gold round button with a big white heavy-font plus on a dark outline, docked just right of the
-	-- readout (PlusGap px clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered.
-	-- Never badged, never animated.
+	-- The shop "+": a gold round button with a drawn white plus on a dark outline, docked just right of the readout (PlusGap px
+	-- clear: it overlapped the capsule's end and looked odd, Daniel 2026-11-03). Only when the shop is offered. Never badged,
+	-- never animated.
 	plusAction = UI.arcadeButton(hud, {
 		name = "ShopPlus",
 		icon = "plus",
@@ -113,22 +113,27 @@ local function buildReadout(r: any)
 		position = UDim2.fromOffset(r.plusPos.X, r.plusPos.Y),
 	})
 	do
-		-- the heavy font's own plus, big, instead of the thin flat icon; text, so the button says what it is to the audit and a reader
-		local flat = plusAction:FindFirstChild("Icon")
-		if flat then
-			flat:Destroy()
+		-- drawn bars, not the font's "+" (it sat off centre in the circle, R-0060): every bar is centred on the button
+		local old = plusAction:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
 		end
-		UI.make("TextLabel", {
-			Name = "Icon",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Font = UI.Font,
-			Text = "+",
-			TextSize = r.plusText,
-			TextColor3 = UI.Colors.White,
-			Active = false,
-			Parent = plusAction,
-		}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = Config.Doors.PlusStroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
+		local mark = UI.make("Frame", { Name = "Icon", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, Parent = plusAction })
+		mark:SetAttribute("IntendedOverlap", "drawn icon: the bars of one plus")
+		mark:SetAttribute("IntendedScope", "inside")
+		for _, bar in DoorLayout.plusBars(r.plusSize.X) do
+			UI.make("Frame", {
+				Name = if bar.white then "Bar" else "OutlineBar",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(bar.w, bar.h),
+				BackgroundColor3 = if bar.white then UI.Colors.White else UI.Colors.Outline,
+				BorderSizePixel = 0,
+				ZIndex = bar.z,
+				Active = false,
+				Parent = mark,
+			}, { UI.corner(bar.corner) })
+		end
 	end
 	plusAction.Visible = plusShown
 	plusAction.Activated:Connect(function()
@@ -244,8 +249,8 @@ local function setHudVisible(visible: boolean)
 	end
 end
 
--- The ticket count pops when it changes. The Spin! ring counts tickets earned (never bought
--- ones) toward the Basic Wheel; when it fills it turns Good with a tick and runs one lap, once.
+-- The ticket count pops when it changes. The Spin! ring and its tag count tickets earned (never bought
+-- ones) toward the Basic Wheel; when it fills it turns Good, the tag says it is ready and the ring runs one lap, once.
 local lastTickets: number? = nil
 local spinRing = Doors.get("spin").ring
 local spinLit = 0
@@ -258,7 +263,7 @@ local function refreshSpin(announce: boolean)
 	spinRing.setColor(if full then UI.Colors.Good else UI.PlaceColors.Wheel)
 	spinRing.set(lit)
 	Doors.get("spin").setBadge(CornerMarks.spin()) -- never a mark: the ring, its chase and the pulse say it (R-0052)
-	Doors.get("spin").setMeterText(("%d/%d"):format(math.min(math.max(0, p.tickets - (p.paidTickets or 0)), Config.Wheels[1].cost), Config.Wheels[1].cost))
+	Doors.get("spin").setMeter(DoorLayout.spinTag(math.max(0, p.tickets - (p.paidTickets or 0)), Config.Wheels[1].cost, p.tickets))
 	if full and not wasFull and announce then
 		spinRing.chase()
 	end

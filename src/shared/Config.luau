@@ -357,7 +357,7 @@ Config.UIKit = {
 	TicketsPerStub = 3, -- one stub per this many tickets earned
 	HeroMinShare = 0.2, -- a surface's hero covers at least this share of its panel
 	CountUpSeconds = 0.4, -- a counter counting to a new value
-	SwellScale = 1.12, -- a ticket stub swells to this when tickets land...
+	SwellScale = 1.08, -- a ticket stub swells to this when tickets land (R-0060: at 1.08 it never reaches the + beside it)...
 	SwellSeconds = 0.18, -- ...and settles in this long
 	RaysSeconds = 1.2, -- a reveal's rays fade out over this long
 	PlateHeight = 52, -- px: a cabinet panel's marquee title plate = CloseLayout.plateHeight() (the 44 px X plus 4 px above and below; was 48, X 2 px from the top)
@@ -424,7 +424,9 @@ Config.UIKit.ListSnap = {
 -- The earned-today bar under the ticket readout (R-0048 P4, docs/ui/progression-without-a-wall.md): same size as the readout, `gap`
 -- under it, one continuous bar of `barH` beside the ticket icon. DoorLayout.readout places it and moves the aura +N slot below it.
 -- LB2 (studio run 2 finding 4): the track carries its words ("Today 45/90"), so it is 24 px (28 on a tablet) and the text is `text` px.
-Config.UIKit.PoolBar = { gap = 8, icon = 28, iconTablet = 34, barH = 24, barHTablet = 28, pad = 8, text = 16, textTablet = 18 }
+-- The bar (R-0060, docs/ui/gate-hud-fixes.md): gap is the one gap of the ticket cluster (pill to "+", pill to bar); the fill sits
+-- `inset` px inside the bar with no inner track box, and the icon and words are one centred group `iconGap` apart.
+Config.UIKit.PoolBar = { gap = 8, inset = 4, radius = 12, fillRadius = 8, icon = 24, iconTablet = 28, iconGap = 8, text = 20, textTablet = 26 }
 
 Config.Hud = {
 	DockOrder = { "Spin", "Customize", "Emotes", "HowToPlay" },
@@ -487,6 +489,9 @@ Config.Doors = {
 		ringRadius = 40,
 		dashW = 6,
 		dashL = 12,
+		tagH = 24, -- the Spin! meter tag: height, icon and text size
+		tagIcon = 16,
+		tagText = 16,
 		badge = 24,
 		gap = 8,
 		top = 12, -- = the ticket readout's top (TicketPosition.Y)
@@ -515,11 +520,15 @@ Config.Doors = {
 		ringRadius = 54,
 		dashW = 7,
 		dashL = 16,
+		tagH = 28,
+		tagIcon = 20,
+		tagText = 20,
 		badge = 28,
 		gap = 12,
 		top = 12,
-		inset = 250,
+		inset = 245, -- = the ticket cluster's right edge, so Gift and Goals start on it (R-0060)
 		bottomMargin = 16,
+		touchBottomMargin = 90, -- on a touch screen with the big jump button (ArcadeHud.Thumb.BigFrom): the doors' bottom is the Jump's
 	},
 	-- Spin!'s halo while a spin is affordable: a disc behind the wheel that grows from PulseSmall to PulseBig of the art box and fades
 	-- (PulseFaint to PulseSoft transparency) and back every PulseSeconds (0.6 Hz: calm, nothing quick). Never with reduced motion.
@@ -544,15 +553,20 @@ Config.Doors = {
 	HopCooldownSeconds = 120, -- each of Gift and Goals hops (3 times, 6 px) at most this often
 	TicketPosition = Vector2.new(12, 12), -- the ticket readout
 	PlusSize = Vector2.new(44, 44), -- the shop "+": a gold cap as tall as the readout, docked just right of it
-	PlusGap = 10, -- px between the readout and the + (the readout swells 12% when tickets land: about 8 px each side)
-	PlusPosition = Vector2.new(12 + Config.UIKit.Stubs.hud.w + 10, 12), -- = TicketPosition.X + Stubs.hud.w + PlusGap
-	PlusStroke = 3, -- px: the dark outline of the white plus
-	PlusText = 34, -- px: the + in the heavy font (an icon, not a word)
+	PlusGap = Config.UIKit.PoolBar.gap, -- px between the readout and the +, the same gap as under the readout (R-0060)
+	PlusPosition = Vector2.new(12 + Config.UIKit.Stubs.hud.w + Config.UIKit.PoolBar.gap, 12), -- = TicketPosition.X + Stubs.hud.w + PlusGap
+	-- The + is drawn (two crossed bars, each with a dark outline bar behind), centred on its button by construction (R-0060: the font's
+	-- "+" sat off centre). length x thickness of a white bar; the outline bar is `outline` px bigger on every side.
+	PlusMark = {
+		phone = { length = 22, thickness = 8, corner = 3, outline = 3, outlineCorner = 6 },
+		tablet = { length = 27, thickness = 9, corner = 3, outline = 3, outlineCorner = 6 },
+	},
+	-- The Spin! meter tag (R-0060: "50/50" meant nothing): what is still to EARN for the Basic Wheel, or that it is ready.
+	SpinTag = { Earn = "Earn %d", Ready = "Ready!", Gap = 4, Pad = 8, AboveWord = 4 },
 	-- On a tablet the readout and the "+" are bigger, as the doors are (T5, UI-05, docs/ui/hud-doors.md "Declared sizes"): the readout is
 	-- Stubs.hudTablet (170 x 55 = hud x 1.25), the "+" is as tall as it (55 x 55) with a 42 px plus. Phone numbers above never change.
 	TabletReadoutScale = 1.25, -- the least a tablet readout grows against the phone one (spec: hudTablet is at least this)
 	TabletPlusSize = Vector2.new(55, 55),
-	TabletPlusText = 42,
 	NoticeGap = 8, -- px: a hint line or toast keeps this clear of the bottom-left column (DoorLayout.roomAbove)
 	NoticeMinHeight = 36, -- px: the least a hint line is drawn (two lines of 16 px text); under it the line waits
 	NoticeMinWidth = 240, -- px: the least a centred notice is drawn; narrower (a 626 px wide window beside the readout) it moves to the band right of the readout (DoorLayout.bandRight)

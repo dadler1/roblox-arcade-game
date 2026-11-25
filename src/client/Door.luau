@@ -8,6 +8,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local DoorLayout = require(game.ReplicatedStorage.Shared.DoorLayout)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -276,8 +277,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 			api.drawTicks()
 		end
 		if api.meterTag then
-			api.meterTag.Visible = api.meterTag.Text ~= ""
-			api.meterTag.Position = UDim2.new(0.5, 0, 0, box - 18)
+			api.placeMeter()
 		end
 	end
 	api.layout({ pos = Vector2.zero, size = Vector2.new(spec.w, spec.h) }, spec)
@@ -389,26 +389,77 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		end
 	end
 
-	-- Spin!: "38/50" on the wheel's lower edge, inside the art, so the word under the door stays on the shared baseline.
-	function api.setMeterText(text: string)
+	-- Spin!: the meter tag on the wheel's lower edge, inside the art, so the word under the door stays on the shared baseline.
+	-- It says what is still to earn (with a ticket icon) or that the spin is ready (DoorLayout.spinTag, R-0060).
+	local meter: any = nil -- what the tag shows ({ text, ready }), nil when it hides
+	function api.placeMeter()
+		local tag = api.meterTag
+		tag.Visible = meter ~= nil
+		if not meter then
+			return
+		end
+		tag.Size = UDim2.fromOffset(0, spec.tagH)
+		tag.Position = UDim2.new(0.5, 0, 0, DoorLayout.spinTagY(spec))
+		tag.BackgroundColor3 = if meter.ready then C.Good else C.Ink
+		local old = tag:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
+		end
+		if not meter.ready then
+			local icon = UI.icon("ticket", spec.tagIcon)
+			icon.Name = "Icon"
+			icon.LayoutOrder = 1
+			icon.ZIndex = 5
+			for _, part in icon:GetDescendants() do
+				if part:IsA("GuiObject") then
+					part.ZIndex = 5 -- the HUD's ZIndexBehavior is Global
+				end
+			end
+			icon.Parent = tag
+		end
+		tag.Label.Text = meter.text
+		tag.Label.TextSize = spec.tagText
+		tag.Label.Size = UDim2.fromOffset(0, spec.tagH)
+		tag.Label.TextColor3 = if meter.ready then C.OnGood else C.Text
+	end
+	function api.setMeter(view: { text: string, ready: boolean }?)
+		meter = view
 		if not api.meterTag then
-			api.meterTag = UI.make("TextLabel", {
+			if not view then
+				return
+			end
+			local pad = UDim.new(0, D.SpinTag.Pad)
+			api.meterTag = UI.make("Frame", {
 				Name = "MeterTag",
 				AnchorPoint = Vector2.new(0.5, 0),
-				Size = UDim2.fromOffset(0, 20),
 				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundColor3 = C.Ink,
-				Font = UI.BodyFont,
-				TextSize = Config.UIKit.MinText,
-				TextColor3 = C.Text,
 				ZIndex = 4,
 				Active = false,
 				Parent = hit,
-			}, { UI.corner(10), UI.stroke(C.Outline, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+			}, {
+				UI.corner(999),
+				UI.stroke(C.Outline, 2),
+				UI.make("UIPadding", { PaddingLeft = pad, PaddingRight = pad }),
+				UI.make("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, D.SpinTag.Gap),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
+				UI.make("TextLabel", {
+					Name = "Label",
+					LayoutOrder = 2,
+					AutomaticSize = Enum.AutomaticSize.X,
+					BackgroundTransparency = 1,
+					Font = UI.Font,
+					ZIndex = 5,
+					Active = false,
+				}),
+			})
 			api.meterTag:SetAttribute("IntendedOverlap", "the count sits on the wheel's lower edge")
 		end
-		api.meterTag.Text = text
-		api.layout({ pos = Vector2.new(hit.Position.X.Offset, hit.Position.Y.Offset), size = Vector2.new(hit.Size.X.Offset, hit.Size.Y.Offset) }, spec)
+		api.placeMeter()
 	end
 
 	function api.setEnabled(on: boolean)

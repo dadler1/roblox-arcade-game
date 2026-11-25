@@ -84,10 +84,12 @@ return function(t)
 			near(label .. ": the bar is a pill's height", bar.size.Y, r.stubSize.Y, 0.01)
 			near(label .. ": the plus is level with the pill", r.plusPos.Y + r.plusSize.Y / 2, r.pos.Y + r.stubSize.Y / 2, 0.01)
 			t.check(label .. ": the bar sits a scale step under the pill", GAPS[bar.pos.Y - (r.pos.Y + r.stubSize.Y)] == true)
-			-- the icon and the track are centred on the bar's own vertical axis, the track fills the rest of the row evenly
-			near(label .. ": the icon is centred in the bar", bar.icon.y + bar.icon.size / 2, bar.size.Y / 2, 0.01)
+			-- the fill's track is the inside of the bar, the same inset on all four sides (R-0060; the icon and words are one
+			-- centred group, which a list layout places)
 			near(label .. ": the track is centred in the bar", bar.track.y + bar.track.h / 2, bar.size.Y / 2, 0.01)
-			near(label .. ": the track's right margin is the icon's left margin", bar.size.X - (bar.track.x + bar.track.w), bar.icon.x, 0.01)
+			near(label .. ": the track's right inset is its left inset", bar.size.X - (bar.track.x + bar.track.w), bar.track.x, 0.01)
+			near(label .. ": the track's side inset is its top inset", bar.track.x, bar.track.y, 0.01)
+			t.equal(label .. ": one gap in the cluster", Config.Doors.PlusGap, bar.pos.Y - (r.pos.Y + r.stubSize.Y))
 			-- finding 11, intended: the pill and the plus sit PlusGap apart so the swelling counter never covers it
 			t.equal(
 				label .. ": the pill and plus gap is the documented one (intended, finding 11)",
@@ -120,8 +122,15 @@ return function(t)
 					end
 					if p.present.goals or p.present.gift then
 						if p.present.spin then
-							-- Goals/Gift at the left and Spin! at the right: one inset each side (the thumb zone), equal
-							near(label .. ": bottom row, left margin equals right margin", bottomLeft, dev.size.X - bottomRight, 0.01)
+							local d = DoorLayout.spec(dev.size)
+							local column = dev.size.X - Config.Doors.Margin - 2 * (d.w + d.gap) -- Battle's right edge
+							if touch and dev.size.X >= Config.Hud.NarrowWidth and math.abs(bottomRight - column) < 0.01 then
+								-- R-0060: on a wide touch screen each side keeps a grid line instead of equal margins
+								near(label .. ": Goals and Gift start on the cluster's right edge", bottomLeft, DoorLayout.readout(dev.size).right, 0.01)
+							else
+								-- a mouse, a phone held upright or a window too narrow for the grid line: equal margins
+								near(label .. ": bottom row, left margin equals right margin", bottomLeft, dev.size.X - bottomRight, 0.01)
+							end
 						end
 					elseif p.present.spin then
 						-- finding 6, intended: Spin! alone has no counterweight; its own margin is the inset, the left stays free

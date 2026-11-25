@@ -66,29 +66,67 @@ local function buildBar()
 		AutoButtonColor = false,
 		Position = UDim2.fromOffset(layout.pos.X, layout.pos.Y),
 		Size = UDim2.fromOffset(layout.size.X, layout.size.Y),
-		BackgroundColor3 = C.PanelLight,
+		BackgroundColor3 = C.White, -- under the gradient
 		Parent = hudGui,
 	}, {
-		UI.corner(layout.size.Y),
-		UI.stroke(C.Accent, 2),
+		UI.corner(layout.radius),
+		-- a meter, not a balance: a dark outline, and gold only as the fill (R-0060)
+		UI.make("UIStroke", { Color = C.Outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
 		UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.PanelLight, C.Ink) }),
 	})
-	local icon = UI.icon("ticket", layout.icon.size)
-	icon.Position = UDim2.fromOffset(layout.icon.x, layout.icon.y)
-	icon.Parent = frame
 	local track = UI.make("Frame", {
 		Name = "Track",
 		Position = UDim2.fromOffset(layout.track.x, layout.track.y),
 		Size = UDim2.fromOffset(layout.track.w, layout.track.h),
-		BackgroundColor3 = C.Ink,
-		BorderSizePixel = 0,
+		BackgroundTransparency = 1, -- no box inside the box: the track is the inside of the bar
 		Active = false,
 		Parent = frame,
-	}, { UI.corner(layout.track.h), UI.stroke(C.Outline, 2) })
-	-- The words on the track ("Today 45/90"): the button says what it is and what it opens (LB2, studio run 2 finding 4).
+	})
+	-- The ticket icon and the words ("Today 45/90"), one group centred on the bar over the fill: the button says what it is and
+	-- what it opens (LB2, studio run 2 finding 4; R-0060).
+	local group = UI.make("Frame", {
+		Name = "Words",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Active = false,
+		Parent = frame,
+	}, {
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, layout.icon.gap),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	group:SetAttribute("IntendedOverlap", "the words sit on the fill")
+	-- the ticket on a dark disc: a gold glyph alone vanished on the gold fill (R-0060 capture)
+	local disc = UI.make("Frame", {
+		Name = "Disc",
+		LayoutOrder = 1,
+		Size = UDim2.fromOffset(layout.icon.size, layout.icon.size),
+		BackgroundColor3 = C.Ink,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Active = false,
+		Parent = group,
+	}, { UI.corner(layout.icon.size), UI.stroke(C.Outline, 2) })
+	local icon = UI.icon("ticket", math.floor(layout.icon.size * 0.75 + 0.5))
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.ZIndex = 4
+	for _, part in icon:GetDescendants() do
+		if part:IsA("GuiObject") then
+			part.ZIndex = 4 -- the HUD's ZIndexBehavior is Global
+		end
+	end
+	icon.Parent = disc
 	local words = UI.make("TextLabel", {
 		Name = "Label",
-		Size = UDim2.fromScale(1, 1),
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(0, layout.size.Y),
+		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Font = UI.Font,
 		Text = PoolLayout.barLabel(view()),
@@ -97,18 +135,18 @@ local function buildBar()
 		TextWrapped = false,
 		ZIndex = 3,
 		Active = false,
-		Parent = track,
+		Parent = group,
 	}, {
 		UI.make("UIStroke", { Color = C.Outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, LineJoinMode = Enum.LineJoinMode.Round }),
 	})
 	local fill = UI.make("Frame", {
 		Name = "Fill",
 		Size = UDim2.fromOffset(0, layout.track.h),
-		BackgroundColor3 = C.Accent,
+		BackgroundColor3 = C.White,
 		BorderSizePixel = 0,
 		Active = false,
 		Parent = track,
-	}, { UI.corner(layout.track.h) })
+	}, { UI.corner(layout.fillRadius), UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep) }) })
 	-- The done tick on the bar's top-right corner: a badge (an intended overlap), shown once today's tickets are done.
 	local badge = UI.icon("check", 22)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)

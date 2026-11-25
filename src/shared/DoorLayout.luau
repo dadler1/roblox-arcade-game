@@ -2,8 +2,9 @@
 -- Where the HUD doors go (docs/ui/hud-doors.md). Pure, so Lune can test it at the three
 -- device sizes; client/Doors applies it. Two groups:
 --   top      Style, Emotes, Arena and Help in the top-right corner, from the corner inward (Config.Doors.Top)
---   bottom   the doors worth a tap: Gift with Goals stacked above it at the bottom left, Spin! at the bottom right, each
---            group just inside the engine's thumbstick and jump zones (Config.Doors.BottomLeft / BottomRight)
+--   bottom   the doors worth a tap: Gift with Goals stacked above it at the bottom left, just inside the thumbstick zone,
+--            and Spin! at the bottom right on the right edge of the third top door from the corner, clear of the jump button
+--            (Config.Doors.BottomLeft / BottomRight). The top doors read Help, Battle, Emotes, Style on every screen.
 -- A hidden door is skipped and the rest close up.
 --
 --   compact (phone landscape)  top: one row. bottom: left and right of the thumb zones
@@ -27,7 +28,7 @@ end
 
 -- The ticket readout and the shop "+" for a safe-area size (T5, UI-05): a phone keeps the 136 x 44 stub and the 44 px "+"; a tablet
 -- gets Stubs.hudTablet (170 x 55) and a 55 px "+". Returns { stub = the Config.UIKit.Stubs name, stubSize, pos (the readout's top-left),
--- plusPos, plusSize, plusText, poolPos / poolSize / poolBottom (the earned-today bar under the readout), chipPos (the aura +N slot, ChipGap
+-- plusPos, plusSize, poolPos / poolSize / poolBottom (the earned-today bar under the readout), chipPos (the aura +N slot, ChipGap
 -- under the bar), right (the "+"'s right edge), bottom (the readout's) }.
 function DoorLayout.readout(size: Vector2): any
 	local tablet = DoorLayout.device(size) == "tablet"
@@ -50,11 +51,50 @@ function DoorLayout.readout(size: Vector2): any
 		pos = pos,
 		plusPos = plusPos,
 		plusSize = plusSize,
-		plusText = if tablet then Config.Doors.TabletPlusText else Config.Doors.PlusText,
 		chipPos = Vector2.new(pos.X, poolBottom + Config.Doors.ChipGap),
 		right = plusPos.X + plusSize.X,
 		bottom = pos.Y + stub.h,
 	}
+end
+
+-- The bars of the drawn + on a button `size` across: the two outline bars (z 2) then the two white ones (z 3), each
+-- { w, h, corner, white, z, x, y } with x, y the top-left in the button. All are centred on the button (R-0060).
+function DoorLayout.plusBars(size: number): { any }
+	local mark = Config.Doors.PlusMark[if size > Config.Doors.PlusSize.X then "tablet" else "phone"]
+	local bars = {}
+	for _, white in { false, true } do
+		local grow = if white then 0 else 2 * mark.outline
+		local long, short = mark.length + grow, mark.thickness + grow
+		for _, dim in { { long, short }, { short, long } } do
+			table.insert(bars, {
+				w = dim[1],
+				h = dim[2],
+				x = (size - dim[1]) / 2,
+				y = (size - dim[2]) / 2,
+				corner = if white then mark.corner else mark.outlineCorner,
+				white = white,
+				z = if white then 3 else 2,
+			})
+		end
+	end
+	return bars
+end
+
+-- What the Spin! meter says (R-0060): `earned` tickets toward a wheel of `cost`, `tickets` the whole balance. Nil hides the tag:
+-- bought tickets already pay for the wheel, so "Earn N" would claim the player cannot spin.
+function DoorLayout.spinTag(earned: number, cost: number, tickets: number): { text: string, ready: boolean }?
+	if earned >= cost then
+		return { text = Config.Doors.SpinTag.Ready, ready = true }
+	end
+	if tickets >= cost then
+		return nil
+	end
+	return { text = Config.Doors.SpinTag.Earn:format(cost - math.max(0, earned)), ready = false }
+end
+
+-- Where the meter tag's top sits in the Spin! door at a device's sizes: AboveWord px over the word.
+function DoorLayout.spinTagY(d: any): number
+	return d.ph - d.pWordH - d.tagH - Config.Doors.SpinTag.AboveWord
 end
 
 -- The hit box of a door at a device's sizes: Spin! is the primary door, Gift and Goals the big ones.
@@ -84,25 +124,40 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	local readout = DoorLayout.readout(size)
 	local leftBound = math.max(Config.Doors.LeftBound, readout.right + 4) -- 206 on a phone, as before
 	local readoutBottom = math.max(Config.Doors.ReadoutBottom, readout.poolBottom + 8) -- the readout and the earned-today bar: 116 on a phone
-	local top, x, rowBottom, inRow, lowest = d.top, right, d.top, 0, 0
-	for _, id in Config.Doors.Top do
-		if not present[id] then
-			continue
+	-- Config.Doors.Top is listed from the corner inward; the screen reads it the other way, left to right then top to
+	-- bottom, on every device (R-0060). So each row takes the next doors of the reading list that fit and places them from
+	-- the corner, the last one first.
+	local reading = {}
+	for i = #Config.Doors.Top, 1, -1 do
+		if present[Config.Doors.Top[i]] then
+			table.insert(reading, Config.Doors.Top[i])
 		end
-		local box = DoorLayout.boxOf(id, d)
-		local full = (mode == "narrow" and inRow == 2)
-			or (inRow > 0 and top < readoutBottom and x - box.X < leftBound)
-			or (inRow > 0 and x - box.X < Config.Doors.Margin)
-		if full then
-			top = rowBottom + d.gap
-			x, rowBottom, inRow = right, top, 0
+	end
+	local top, lowest, first = d.top, 0, 1
+	while first <= #reading do
+		local x, last = right, first
+		x -= DoorLayout.boxOf(reading[first], d).X + d.gap
+		while last < #reading do
+			local box = DoorLayout.boxOf(reading[last + 1], d)
+			local full = (mode == "narrow" and last - first + 1 == 2) or (top < readoutBottom and x - box.X < leftBound) or x - box.X < Config.Doors.Margin
+			if full then
+				break
+			end
+			x -= box.X + d.gap
+			last += 1
 		end
-		x -= box.X
-		slots[id] = { pos = Vector2.new(x, top), size = box }
-		x -= d.gap
-		rowBottom = math.max(rowBottom, top + box.Y)
-		lowest = math.max(lowest, rowBottom)
-		inRow += 1
+		x = right
+		local rowBottom = top
+		for i = last, first, -1 do
+			local box = DoorLayout.boxOf(reading[i], d)
+			x -= box.X
+			slots[reading[i]] = { pos = Vector2.new(x, top), size = box }
+			x -= d.gap
+			rowBottom = math.max(rowBottom, top + box.Y)
+		end
+		lowest = rowBottom
+		top = rowBottom + d.gap
+		first = last + 1
 	end
 
 	-- The bottom doors share one bottom edge, so their words sit on one baseline. On a touch screen they stay inside the
@@ -122,7 +177,11 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	-- a narrow window cannot keep the full inset on both sides: the groups move in until they just fit
 	local inset = if onTouch and mode ~= "narrow" then d.inset else Config.Doors.Margin
 	inset = math.max(Config.Doors.Margin, math.min(inset, (size.X - leftW - rightW - between) // 2))
-	local bottom = size.Y - (if onTouch and mode == "narrow" then Config.Hud.TouchBottomReserve else d.bottomMargin)
+	local bottomMargin = d.bottomMargin
+	if onTouch and mode == "wide" and d.touchBottomMargin and math.min(size.X, size.Y) >= Config.ArcadeHud.Thumb.BigFrom then
+		bottomMargin = d.touchBottomMargin
+	end
+	local bottom = size.Y - (if onTouch and mode == "narrow" then Config.Hud.TouchBottomReserve else bottomMargin)
 	local up = bottom -- the left column grows upward: Gift on the bottom edge, Goals above it
 	for _, id in Config.Doors.BottomLeft do
 		if present[id] then
@@ -132,6 +191,14 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 		end
 	end
 	local rightEdge = size.X - inset
+	if onTouch and mode ~= "narrow" then
+		-- Spin! ends on the right edge of the third top door from the corner (Battle's column), whichever doors show; a
+		-- window too narrow to keep it a gap right of the left column keeps the thumb-zone inset.
+		local column = right - 2 * (d.w + d.gap)
+		if column - d.pw >= inset + d.bw + d.gap then
+			rightEdge = column
+		end
+	end
 	for _, id in Config.Doors.BottomRight do
 		if present[id] then
 			local box = DoorLayout.boxOf(id, d)

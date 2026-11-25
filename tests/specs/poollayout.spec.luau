@@ -55,14 +55,9 @@ return function(t)
 		t.equal(label .. ": top is the readout's bottom plus 8", bar.pos.Y, readout.pos.Y + readout.stubSize.Y + Config.UIKit.PoolBar.gap)
 		t.check(label .. ": clear of the plus box", bar.pos.Y >= readout.bottom + 8 and bar.pos.X + bar.size.X <= readout.right)
 		t.equal(label .. ": the aura slot is 8 under the bar", readout.chipPos.Y, bar.bottom + Config.Doors.ChipGap)
-		t.check(
-			label .. ": icon and track are centred on the bar's axis",
-			bar.icon.y * 2 + bar.icon.size == bar.size.Y and bar.track.y * 2 + bar.track.h == bar.size.Y
-		)
-		t.check(
-			label .. ": the track is clear of the icon and inside the box",
-			bar.track.x >= bar.icon.x + bar.icon.size + 4 and bar.track.x + bar.track.w <= bar.size.X
-		)
+		t.check(label .. ": the track is centred on the bar's axis", bar.track.y * 2 + bar.track.h == bar.size.Y)
+		t.check(label .. ": the track is inside the box, the same inset each side", bar.track.x * 2 + bar.track.w == bar.size.X and bar.track.x == bar.track.y)
+		t.check(label .. ": the icon fits the track's height", bar.icon.size <= bar.track.h)
 		t.check(label .. ": a 6-ticket payout is 5 px or more of the track", Layout.fillWidth(6, 90, bar.track.w) >= 5)
 		-- No top door sits in the bar's column.
 		local present = {}
@@ -89,7 +84,10 @@ return function(t)
 			local label, bar = dev[1], Layout.bar(dev[2])
 			t.check(label .. ": the bar's words are at least the smallest text size", bar.text >= Config.UIKit.MinText)
 			t.check(label .. ": the words fit the track's height (" .. bar.track.h .. " px)", bar.track.h >= bar.text + 4)
-			t.check(label .. ": the widest words (" .. widest .. ") fit the track's width", #widest * 0.55 * bar.text + 8 <= bar.track.w)
+			t.check(
+				label .. ": the icon and the widest words (" .. widest .. ") fit the track's width",
+				bar.icon.size + bar.icon.gap + #widest * 0.55 * bar.text <= bar.track.w
+			)
 		end
 		local source = fs.readFile("src/client/Progress.luau")
 		t.check(

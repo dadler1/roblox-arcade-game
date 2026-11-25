@@ -37,7 +37,7 @@ return function(t)
 			help = { 490, 546, 12, 76 },
 			gift = { 200, 272, 225, 311 },
 			goals = { 200, 272, 131, 217 },
-			spin = { 442, 550, 189, 311 },
+			spin = { 502, 610, 189, 311 },
 		})
 		t.equal("PL: toasts start under the top row with a gap", r.bottom, 84)
 		t.check("PL: the top row clears the ticket readout and the + (x 12-182)", r.slots.help.pos.X >= Config.Doors.LeftBound)
@@ -48,10 +48,10 @@ return function(t)
 	do
 		local r = DoorLayout.slots(V2.new(401, 720), all)
 		expect("PP", r, {
-			style = { 333, 389, 12, 76 },
-			emotes = { 269, 325, 12, 76 },
-			mog = { 333, 389, 84, 148 },
-			help = { 269, 325, 84, 148 },
+			style = { 333, 389, 84, 148 },
+			emotes = { 269, 325, 84, 148 },
+			mog = { 333, 389, 12, 76 },
+			help = { 269, 325, 12, 76 },
 			gift = { 12, 84, 444, 530 },
 			goals = { 12, 84, 350, 436 },
 			spin = { 281, 389, 408, 530 },
@@ -59,7 +59,8 @@ return function(t)
 		t.equal("PP: toasts start under row 2", r.bottom, 156)
 	end
 
-	-- Tablet 1375x974: larger doors, top right edge 1363 and top 12; the bottom doors 16 above the bottom, 250 in.
+	-- Tablet 1375x974: larger doors, top right edge 1363 and top 12; the bottom doors on the Jump button's bottom (90 up),
+	-- Gift and Goals 245 in (the ticket cluster's right edge) and Spin! on Battle's right edge.
 	do
 		local r = DoorLayout.slots(V2.new(1375, 974), all)
 		expect("T", r, {
@@ -67,9 +68,9 @@ return function(t)
 			emotes = { 1191, 1271, 12, 104 },
 			mog = { 1099, 1179, 12, 104 },
 			help = { 1007, 1087, 12, 104 },
-			gift = { 250, 354, 834, 958 },
-			goals = { 250, 354, 698, 822 },
-			spin = { 975, 1125, 794, 958 },
+			gift = { 245, 349, 760, 884 },
+			goals = { 245, 349, 624, 748 },
+			spin = { 1029, 1179, 720, 884 },
 		})
 		-- a mouse has no thumb zones: the bottom doors go to the corners
 		local m = DoorLayout.slots(V2.new(1375, 974), all, false)
@@ -103,14 +104,97 @@ return function(t)
 		)
 		t.equal("the shop + is as tall as the readout and level with it", Config.Doors.PlusSize.Y, Config.UIKit.Stubs.hud.h)
 		t.check("the shop + ends left of the top doors", Config.Doors.PlusPosition.X + Config.Doors.PlusSize.X <= Config.Doors.LeftBound)
+		t.equal("one gap in the ticket cluster: the + gap is the bar's gap", Config.Doors.PlusGap, Config.UIKit.PoolBar.gap)
 	end
 
-	-- The bottom doors keep out of the thumbstick (left) and jump (right) zones on a touch screen in landscape.
+	-- The drawn + (R-0060): every bar is centred on the button, the white pair inside its outline pair.
+	for _, size in { Config.Doors.PlusSize.X, Config.Doors.TabletPlusSize.X } do
+		local bars = DoorLayout.plusBars(size)
+		t.equal(("+ %d: two outline bars and two white bars"):format(size), #bars, 4)
+		for i, bar in bars do
+			t.equal(("+ %d: bar %d is centred across"):format(size, i), bar.x + bar.w / 2, size / 2)
+			t.equal(("+ %d: bar %d is centred down"):format(size, i), bar.y + bar.h / 2, size / 2)
+			t.check(("+ %d: bar %d stays inside the button"):format(size, i), bar.x >= 0 and bar.y >= 0)
+			t.equal(("+ %d: bar %d draws over its outline"):format(size, i), bar.z, if bar.white then 3 else 2)
+		end
+		t.check(("+ %d: the outline is wider than the white bar"):format(size), bars[1].w > bars[3].w and bars[1].h > bars[3].h)
+	end
+
+	-- The top doors read Help, Battle, Emotes, Style left to right, then top to bottom, on every screen (R-0060).
+	for _, size in { V2.new(750, 323), V2.new(401, 720), V2.new(1375, 974), V2.new(360, 640), V2.new(568, 280) } do
+		for _, present in { all, { help = true, mog = true, style = true, spin = true } } do
+			local r = DoorLayout.slots(size, present)
+			local seen = {}
+			for _, id in Config.Doors.Top do
+				if r.slots[id] then
+					table.insert(seen, id)
+				end
+			end
+			table.sort(seen, function(a, b)
+				local p, q = r.slots[a].pos, r.slots[b].pos
+				if p.Y ~= q.Y then
+					return p.Y < q.Y
+				end
+				return p.X < q.X
+			end)
+			local want = {}
+			for _, id in { "help", "mog", "emotes", "style" } do
+				if present[id] then
+					table.insert(want, id)
+				end
+			end
+			t.equal(("%dx%d: top doors read in one order"):format(size.X, size.Y), table.concat(seen, " "), table.concat(want, " "))
+		end
+	end
+
+	-- Spin! keeps one rect whether Gift and Goals show or not, shares an edge with the other doors and stays clear of the
+	-- engine's jump button (R-0060).
+	do
+		local lone = { spin = true, style = true, emotes = true, mog = true, help = true }
+		local jump = Config.ArcadeHud.Jump
+		for _, size in { V2.new(750, 323), V2.new(401, 720), V2.new(1375, 974), V2.new(844, 390), V2.new(1920, 1080), V2.new(1032, 1317) } do
+			local label = ("%dx%d"):format(size.X, size.Y)
+			local with, without = DoorLayout.slots(size, all).slots.spin, DoorLayout.slots(size, lone).slots
+			t.equal(label .. ": Spin! does not move when Gift and Goals hide", without.spin.pos, with.pos)
+			local right = with.pos.X + with.size.X
+			local column = if size.X < Config.Hud.NarrowWidth then without.style else without.mog
+			t.equal(label .. ": Spin! ends on a top door column's right edge", right, column.pos.X + column.size.X)
+			local big = math.min(size.X, size.Y) >= Config.ArcadeHud.Thumb.BigFrom
+			local jumpLeft = size.X - (if big then jump.BigRight + jump.BigSize else jump.Right + jump.Size)
+			local jumpTop = size.Y - (if big then jump.BigBottom + jump.BigSize else jump.Bottom + jump.Size)
+			t.check(label .. ": Spin! is clear of the jump button", jumpLeft - right >= jump.Margin or jumpTop - (with.pos.Y + with.size.Y) >= jump.Margin)
+		end
+		local r = DoorLayout.slots(V2.new(1375, 974), all).slots
+		t.equal("T: Spin! sits on the Jump button's bottom line", r.spin.pos.Y + r.spin.size.Y, 974 - jump.BigBottom)
+		for _, size in { V2.new(750, 323), V2.new(1375, 974) } do
+			local slots = DoorLayout.slots(size, all).slots
+			t.equal(("%dx%d: Gift starts on the ticket cluster's right edge"):format(size.X, size.Y), slots.gift.pos.X, DoorLayout.readout(size).right)
+		end
+	end
+
+	-- The Spin! meter says what to earn, never "50/50" (R-0060).
+	do
+		local cost = 50
+		t.equal("nothing earned", DoorLayout.spinTag(0, cost, 0).text, "Earn 50")
+		t.equal("some earned", DoorLayout.spinTag(12, cost, 12).text, "Earn 38")
+		local ready = DoorLayout.spinTag(50, cost, 50)
+		t.check("earned the cost: ready", ready.ready and ready.text == "Ready!")
+		t.check("more than the cost is still ready", DoorLayout.spinTag(520, cost, 520).ready)
+		t.equal("bought tickets cover the wheel: no tag", DoorLayout.spinTag(10, cost, 60), nil)
+		for _, d in { Config.Doors.Phone, Config.Doors.Tablet } do
+			local y = DoorLayout.spinTagY(d)
+			t.check("the tag sits above the word, inside the art", y >= 0 and y + d.tagH <= d.ph - d.pWordH and y + d.tagH <= d.pArt + 8)
+			t.check("the tag's text is at least the smallest text size", d.tagText >= Config.UIKit.MinText and d.tagH >= d.tagText + 4)
+			local widest = ("%s"):format(Config.Doors.SpinTag.Earn:format(Config.Wheels[1].cost))
+			t.check("the widest tag fits the door", #widest * 0.55 * d.tagText + d.tagIcon + Config.Doors.SpinTag.Gap + 2 * Config.Doors.SpinTag.Pad <= d.pw)
+		end
+	end
+
+	-- The left column keeps out of the thumbstick zone on a touch screen in landscape (Spin! against the jump button is below).
 	for _, size in { V2.new(750, 323), V2.new(844, 390), V2.new(1375, 974), V2.new(1920, 1080) } do
 		local r = DoorLayout.slots(size, all)
 		local d = DoorLayout.spec(size)
 		t.check(("%dx%d: Gift starts right of the thumbstick zone"):format(size.X, size.Y), r.slots.gift.pos.X >= d.inset)
-		t.check(("%dx%d: Spin! ends left of the jump zone"):format(size.X, size.Y), r.slots.spin.pos.X + r.slots.spin.size.X <= size.X - d.inset)
 	end
 	-- ...and above the bottom 190 px on a phone held upright.
 	for _, size in { V2.new(401, 720), V2.new(390, 780), V2.new(360, 640) } do
