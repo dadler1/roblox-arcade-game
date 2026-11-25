@@ -151,7 +151,41 @@ ul.find{margin:8px 0 0;padding-left:20px;font-size:14px}table{border-collapse:co
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.sheet a{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}
 .sheet img{width:100%;height:120px;object-fit:contain;background:#000;border-radius:6px}.sheet span{display:block;font-size:13px;margin-top:4px}.sheet .c{border-color:var(--warn)}.sheet .f{border-color:var(--bad)}
 @media(max-width:760px){.trio{grid-template-columns:1fr}}
+main img{cursor:zoom-in}.hint{color:var(--dim);font-size:14px;margin:4px 0 0}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(8,6,16,.96);display:none;flex-direction:column}#lb.on{display:flex}
+#lb .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#lb .bar b{flex:1;min-width:160px;font-size:15px}#lb button,#lb a{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+#lb .stage{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;cursor:zoom-in}#lb .stage.z{display:block;cursor:grab}#lb .stage.z.drag{cursor:grabbing}
+#lb .stage img{max-width:100%;max-height:100%;object-fit:contain;cursor:inherit;image-rendering:auto}#lb .stage.z img{max-width:none;max-height:none}
 """
+
+VIEWER = """<div id="lb" role="dialog" aria-modal="true" aria-label="Shot viewer"><div class="bar"><b id="lbt"></b>
+<button id="lbp" title="Previous (left arrow)">&#8592; Prev</button><button id="lbn" title="Next (right arrow)">Next &#8594;</button>
+<button id="lbm" title="Zoom out (-)">&minus;</button><button id="lbf" title="Fit (0)">Fit</button><button id="lb1" title="Actual size (1)">100%</button><button id="lbz" title="Zoom in (+)">+</button>
+<a id="lbo" target="_blank" rel="noopener">Open full size</a><button id="lbc" title="Close (Esc)">Close</button></div><div class="stage" id="lbs"><img id="lbi" alt=""></div></div>
+<script>
+(function(){var L=[].slice.call(document.querySelectorAll('main img')).filter(function(i){return i.getAttribute('src')}),k=0,s=0,
+lb=document.getElementById('lb'),st=document.getElementById('lbs'),im=document.getElementById('lbi'),t=document.getElementById('lbt'),o=document.getElementById('lbo');
+function cap(i){var f=i.closest('figure'),a=i.closest('a'),x=i.closest('.shot');var c=f?f.querySelector('figcaption').textContent:(a?a.querySelector('span').textContent:'');
+return (x?x.querySelector('h3').textContent+' - ':'')+c}
+function show(n){k=(n+L.length)%L.length;var i=L[k];im.src=i.src;o.href=i.src;t.textContent=cap(i)+'  ('+(k+1)+' of '+L.length+')';fit();lb.classList.add('on');document.body.style.overflow='hidden'}
+function fit(){s=0;st.classList.remove('z');im.style.width=''}
+function zoom(f,cx,cy){var w=im.naturalWidth||im.width;if(!s){s=Math.min(st.clientWidth/w,st.clientHeight/(im.naturalHeight||im.height),1)}
+var r=st.getBoundingClientRect(),px=(cx==null?r.width/2:cx-r.left),py=(cy==null?r.height/2:cy-r.top),ox=(st.scrollLeft+px)/(w*s),oy=(st.scrollTop+py)/((im.naturalHeight||im.height)*s);
+s=Math.max(.1,Math.min(8,f==='1'?1:s*f));st.classList.add('z');im.style.width=(w*s)+'px';st.scrollLeft=ox*w*s-px;st.scrollTop=oy*(im.naturalHeight||im.height)*s-py}
+function close(){lb.classList.remove('on');document.body.style.overflow=''}
+L.forEach(function(i,n){i.addEventListener('click',function(e){e.preventDefault();show(n)})});
+document.getElementById('lbp').onclick=function(){show(k-1)};document.getElementById('lbn').onclick=function(){show(k+1)};
+document.getElementById('lbz').onclick=function(){zoom(1.5)};document.getElementById('lbm').onclick=function(){zoom(1/1.5)};
+document.getElementById('lbf').onclick=fit;document.getElementById('lb1').onclick=function(){zoom('1')};document.getElementById('lbc').onclick=close;
+var d=null,moved=0;st.addEventListener('mousedown',function(e){if(!s)return;d=[e.clientX,e.clientY,st.scrollLeft,st.scrollTop];moved=0;st.classList.add('drag')});
+addEventListener('mousemove',function(e){if(!d)return;moved+=Math.abs(e.movementX)+Math.abs(e.movementY);st.scrollLeft=d[2]-(e.clientX-d[0]);st.scrollTop=d[3]-(e.clientY-d[1])});
+addEventListener('mouseup',function(){d=null;st.classList.remove('drag')});
+st.addEventListener('click',function(e){if(e.target===st&&!s){close();return}if(moved>4)return;if(!s)zoom(2,e.clientX,e.clientY);else zoom(1.5,e.clientX,e.clientY)});
+st.addEventListener('wheel',function(e){e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;var m={Escape:close,ArrowLeft:function(){show(k-1)},ArrowRight:function(){show(k+1)},'+':function(){zoom(1.5)},'=':function(){zoom(1.5)},'-':function(){zoom(1/1.5)},'0':fit,'1':function(){zoom('1')}}[e.key];if(m){e.preventDefault();m()}});
+})();
+</script>"""
 
 M_NAMES = {"M1": "overlap", "M2": "off-centre", "M3": "outside the screen", "M4": "text under 16 px", "M5": "tap target under 44 px", "M6": "contrast", "M7": "gap", "M8": "screen share", "M9": "sibling size"}
 
@@ -208,6 +242,7 @@ def build_review(label, title=None, inline=False):
     out.append("<h1>%s</h1>" % html.escape(title or "Visual release gate: " + label))
     out.append('<p class="sub">Set <b>%s</b>%s. %d shots. Each changed shot is shown before and after.</p>' % (html.escape(label), (" against baseline <b>%s</b>" % html.escape(os.path.basename(base_dir.rstrip("/\\")) if os.path.basename(base_dir.rstrip("/\\")) != "shots" else os.path.basename(os.path.dirname(base_dir.rstrip("/\\"))))) if base_dir else "", len(ids)))
     out.append('<div class="banner %s">%s</div>' % (kind, html.escape(head)))
+    out.append('<p class="hint">Click a picture to open it large. Click or scroll on it to zoom, drag to move, and use the arrow keys for the next shot.</p>')
     out.append('<div class="counts">' + "".join('<div><b>%s</b>%s</div>' % (v, k) for k, v in (("%d" % len(ids), "shots"), ("%s" % s.get("changed", "-"), "changed"), ("%d" % len(new_removed), "new or removed"), ("%d" % len(m_fail), "measured fails"), ("%d" % len(j_fail), "judge fails"), ("%d" % len(unmeasured), "not measured"))) + "</div>")
 
     out.append("<h2>Look at these first (%d)</h2>" % len(look))
@@ -253,7 +288,7 @@ def build_review(label, title=None, inline=False):
         notes.append("These shots have no measured rects, so the measured lines did not run: " + ", ".join(unmeasured) + ".")
     notes.append("The measured lines M6 (contrast) and M8 (screen share) are not measured from a capture. The judge looks at them. Venue views have no anchor, so only the diff checks them.")
     out.append("<h2>What this page cannot show</h2><p class=\"sub\">%s</p>" % html.escape(" ".join(notes)))
-    out.append("</main></body></html>")
+    out.append("</main>" + VIEWER + "</body></html>")
     page = "\n".join(out)
     path = os.path.join(rel, "review.html")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
