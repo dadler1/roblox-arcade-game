@@ -39,12 +39,12 @@ A new shot gets the next free number in its group. A code is never used again.
 |---|---|
 | Designed (this pack) | [ ] |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/gate-g1-shot-codes-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| Built (commit hash) | [x] `2494f13`, review fixes `7ca6962` |
+| Code review (docs/reviews/gate-g1-shot-codes-code.md) | [x] ready, 3 minor findings |
+| Fixes re-reviewed | [x] ready, no new findings |
+| UI checked, if UI lane | not applicable (Standard lane). The builder opened the screenshots. |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [x] |
 
 ## Files this ticket will touch
 - `tests/golden-shots.json` (new fields `code`, `group`)
@@ -60,16 +60,17 @@ A new shot gets the next free number in its group. A code is never used again.
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L1 | `lune run tests/run visualgate` fails on a missing or double code | to be set by the builder | open |
-| A2 | L4 | `python scripts/visual-gate.py selftest` and a screenshot of the page | to be set by the builder | open |
-| A3 | L4 | screenshot of the page and the viewer | to be set by the builder | open |
+| A1 | L1 | `lune run tests/run visualgate` fails on a missing or double code | `tests/specs/visualgate.spec.luau` (37 checks, 0 failed) | built |
+| A2 | L4 | `python scripts/visual-gate.py selftest` and a screenshot of the page | <notes>/gate-g1-shot-codes/review.png, sheet.png, sheet-narrow.png | built |
+| A3 | L4 | screenshot of the page and the viewer | <notes>/gate-g1-shot-codes/sheet.png, viewer.png | built |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: R-0057 has the state `built`. Each of the 24 shots has a code and a group. The page shows the code, group and device in a bar on the top edge of each picture. The bar covers no pixels. The bar drops the text in brackets from the device label.
+- Evidence folder (`<notes>`): `C:\Users\danie\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_1e421b44-6b2a-411f-b8fc-49e889a17639`. The screenshots use copies of the sets `2026-11-24-finalA` and `2026-11-24-baseline`.
+- Unverified: no verifier run. No published Artifact page. The screenshots (also `sheet-narrow.png`, 500 px wide) come from headless Edge, and a script opened the viewer. Nobody clicked it by hand.
+- Files held: none after the pack commit.
+- Next session needs: G2 and G3 can claim the 4 files. A new shot needs a `code` and a `group`.
+- Outstanding items: 3 Backlog notes. "Gate review page: count tiles show the number large" (https://trello.com/c/vhMkEXIl). "Gate review page: show removed shots" (https://trello.com/c/aHIWJhSH). The verifier check is a comment on https://trello.com/c/oKxrFQyS.
 
 ## Verdict
-Ready to build. Do this card first. G2 and G3 edit the same files.
+Built. The verifier lane must check R-0057.
