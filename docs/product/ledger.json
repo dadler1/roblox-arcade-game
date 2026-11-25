@@ -1771,7 +1771,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
       "lane": "process",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Each golden shot has a unique short code and a group. Groups are HUD (H), Panels (P), Games (G) and Venue (V). Ids do not change",
@@ -1794,7 +1794,7 @@
         "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
       ],
       "evidence": [],
-      "notes": "Do this card first. G2 and G3 edit the same files."
+      "notes": "Do this card first. G2 and G3 edit the same files. Built 2026-11-25: 2494f13, 7ca6962, 64b5973; code review ready (docs/reviews/gate-g1-shot-codes-code.md)."
     },
     {
       "id": "R-0058",
