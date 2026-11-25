@@ -390,9 +390,11 @@ def selftest():
             linked = open(path, encoding="utf-8").read()
             check("the default links the pictures as relative files and stays small", 'src="shots/' in linked and "data:image" not in linked and info2["bytes"] < info["bytes"])
             check("a baseline picture is linked next to the page, not embedded", 'src="../base/shots/' in linked, linked.count("src="))
+            trio_titles = re.findall(r'<figure>.*?data-title="([^"]+)"', linked)
+            check("the before, after and difference titles start with the code", len(trio_titles) == 3 and all(x.startswith("H2 - ") for x in trio_titles), trio_titles)
             # shot codes (R-0057): one shot of each group, from a shot list in reverse order
             real = read_json(SHOTS)
-            picks = ["venue-lobby", "board-land", "shop-port", "shop-land", "hud-tab"]
+            picks = ["venue-lobby", "board-land", "shop-port", "shop-land", "wheel-menu-land", "hud-tab"]  # by id, P3 sorts after P7
             SHOTS = os.path.join(tmp, "reversed.json")
             with open(SHOTS, "w", encoding="utf-8") as f:
                 json.dump(dict(real, shots=list(reversed(real["shots"]))), f)
@@ -402,8 +404,8 @@ def selftest():
                     f.write(vd.encode_png(scene(30)))
             coded = open(build_review("codes")[0], encoding="utf-8").read()
             tabs = re.findall(r'<b class="code">([^<]+)</b><span>([^<]+)</span></div><img [^>]*src="shots/([a-z-]+)\.png" alt="" data-title="([^"]+)"', coded)
-            check("the page orders the shots by group, then code number", [x[0] for x in tabs] == ["H3", "P6", "P7", "G1", "V1"], tabs)
-            check("each picture shows its own code, group and device", [x[2] for x in tabs] == ["hud-tab", "shop-land", "shop-port", "board-land", "venue-lobby"] and tabs[1][1] == "Panels &middot; phone landscape", tabs)
+            check("the page orders the shots by group, then code number", [x[0] for x in tabs] == ["H3", "P3", "P6", "P7", "G1", "V1"], tabs)
+            check("each picture shows its own code, group and device", [x[2] for x in tabs] == ["hud-tab", "wheel-menu-land", "shop-land", "shop-port", "board-land", "venue-lobby"] and tabs[1][1] == "Panels &middot; phone landscape", tabs)
             check("the viewer title starts with the code of the picture", all(x[3].startswith(x[0] + " - ") for x in tabs), tabs)
             check("each group has a heading, in order", re.findall(r'<h3 class="group">([A-Za-z]+)', coded) == ["HUD", "Panels", "Games", "Venue"])
             check("the code is large", ".tab b{display:block;font-size:30px" in coded)
