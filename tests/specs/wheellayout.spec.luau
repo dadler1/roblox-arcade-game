@@ -12,10 +12,22 @@ local DEVICES = {
 	{ name = "tablet", w = 1375, h = 974 },
 }
 
+-- Sizes between the three (R-0056 review): four cabinets must fit these in the wheel list. The spin and reveal views are
+-- not audited here.
+local LIST_ONLY = {
+	{ name = "tablet upright", w = 768, h = 966, pie = 92 },
+	{ name = "small tablet upright", w = 744, h = 1075, pie = 92 },
+	{ name = "tablet window", w = 920, h = 700, pie = 92 },
+	{ name = "low tablet", w = 1024, h = 450, pie = 140 },
+	{ name = "small phone landscape", w = 667, h = 317, pie = 58 },
+	{ name = "smallest phone landscape", w = 640, h = 302, pie = 56 },
+}
+
 local VIEWS = {
 	{ "list", {} },
 	{ "list", { tickets = false } },
 	{ "list", { plus = false } },
+	{ "list", { shut = { [4] = true } } },
 	{ "spin", {} },
 	{ "reveal", {} },
 	{ "reveal", { perk = true } },
@@ -45,6 +57,7 @@ local function toAudit(result)
 			text = if k == "text" or k == "button" then "x" else "",
 			button = k == "button",
 			intended = r.intended,
+			scroll = r.scroll,
 		}
 		if k == "button" and not r.intended then
 			out[i].bg = false -- a chip is a hit area: its disc, pips and label are the painting
@@ -76,9 +89,17 @@ return function(t)
 	t.tag("ui")
 	local WheelLayout = t.load("src/shared/WheelLayout.luau")
 
-	for _, dev in DEVICES do
+	local LIST_DEVICES = table.clone(DEVICES)
+	for _, dev in LIST_ONLY do
+		table.insert(LIST_DEVICES, dev)
+	end
+
+	for _, dev in LIST_DEVICES do
 		for _, v in VIEWS do
 			local view, opts = v[1], v[2]
+			if dev.pie and view ~= "list" then
+				continue
+			end
 			local label = ("%s %s%s"):format(dev.name, view, if opts.perk then " +perk" elseif opts.tickets == false then " no stub" else "")
 			local result = WheelLayout.compute({ w = dev.w, h = dev.h }, view, opts)
 			local rects = toAudit(result)
@@ -95,7 +116,11 @@ return function(t)
 			-- their own box only by the pointer's few px, which stay inside the wheel's box here).
 			local outside = {}
 			for _, r in result.rects do
-				if r.parent and not inside(r, byName[r.parent], 0.5) then
+				local parent = r.parent and byName[r.parent]
+				if parent and parent.scroll then
+					parent = { x = parent.x, y = parent.y, w = parent.w, h = parent.contentH } -- the scrolled content
+				end
+				if parent and not inside(r, parent, 0.5) then
 					table.insert(outside, r.name)
 				end
 			end
@@ -121,7 +146,7 @@ return function(t)
 			end
 		end
 
-		-- Each list cabinet: the same size, three of them, none touching (gap 8).
+		-- Each list cabinet: the same size, four of them, none touching (gap 8).
 		local list = WheelLayout.compute({ w = dev.w, h = dev.h }, "list")
 		local cabs = {}
 		for _, r in list.rects do
@@ -129,9 +154,20 @@ return function(t)
 				table.insert(cabs, r)
 			end
 		end
-		t.equal(dev.name .. ": three cabinets", #cabs, 3)
-		t.check(dev.name .. ": the cabinets are the same size", cabs[1].w == cabs[2].w and cabs[2].w == cabs[3].w and cabs[1].h == cabs[3].h)
-		t.check(dev.name .. ": the cabinets are 8 px apart", gapBetween(cabs[1], cabs[2]) >= 8 - 1e-6 and gapBetween(cabs[2], cabs[3]) >= 8 - 1e-6)
+		t.equal(dev.name .. ": four cabinets", #cabs, 4)
+		for i = 2, #cabs do
+			t.check(dev.name .. ": cabinet " .. i .. " is the same size as the first", cabs[i].w == cabs[1].w and cabs[i].h == cabs[1].h)
+			t.check(dev.name .. ": cabinet " .. i .. " is 8 px from the one before", gapBetween(cabs[i - 1], cabs[i]) >= 8 - 1e-6)
+		end
+		for i = 1, #cabs do
+			for _, rarity in { "Common", "Rare", "Epic", "Legendary" } do
+				local found = false
+				for _, r in list.rects do
+					found = found or r.name == "Chip" .. i .. rarity
+				end
+				t.check(dev.name .. ": cabinet " .. i .. " has the " .. rarity .. " chip", found)
+			end
+		end
 		-- The chips of one wheel are all the same size.
 		local sizes = {}
 		for _, r in list.rects do
@@ -143,13 +179,9 @@ return function(t)
 		for _ in sizes do
 			count += 1
 		end
-		t.equal(
-			dev.name .. ": every chip is the same size (none on a phone held sideways)",
-			count,
-			if WheelLayout.chipsShown(WheelLayout.mode({ w = dev.w, h = dev.h })) then 1 else 0
-		)
-		-- the pie: 96 px on the phone held sideways (Daniel, 2026-11-08), 92 upright, 240 wide; it and its cabinet fit
-		local pieSize = WheelLayout.Sizes[WheelLayout.mode({ w = dev.w, h = dev.h })].pie
+		t.equal(dev.name .. ": every chip is the same size", count, if WheelLayout.chipsShown(WheelLayout.mode({ w = dev.w, h = dev.h })) then 1 else 0)
+		-- the pie: 72 px on the phone held sideways (R-0056), 92 upright, 208 wide; it and its cabinet fit
+		local pieSize = dev.pie or WheelLayout.Sizes[WheelLayout.mode({ w = dev.w, h = dev.h })].pie
 		for _, r in list.rects do
 			if r.name:find("^Pie%d$") then
 				t.equal(dev.name .. ": " .. r.name .. " is " .. pieSize .. " px square", r.w .. "x" .. r.h, pieSize .. "x" .. pieSize)
@@ -320,12 +352,12 @@ return function(t)
 	end
 
 	-- ticket ui-art-and-content (R-0039, UI-14): the list wheel's finish and the sizes it is drawn at
-	t.equal("phone held sideways: pie 96", WheelLayout.Sizes.short.pie, 96)
+	t.equal("phone held sideways: pie 72", WheelLayout.Sizes.short.pie, 72)
 	t.equal("phone held upright: pie 92", WheelLayout.Sizes.narrow.pie, 92)
-	t.equal("wide: pie 240", WheelLayout.Sizes.wide.pie, 240)
+	t.equal("wide: pie 208", WheelLayout.Sizes.wide.pie, 208)
 	t.check(
-		"pegs and prize discs only from 100 px up: 96 is clean, 240 is the full wheel",
-		not WheelLayout.fullWheel(96) and WheelLayout.fullWheel(240) and not WheelLayout.fullWheel(92)
+		"pegs and prize discs only from 100 px up: 72 and 92 are clean, 208 is the full wheel",
+		not WheelLayout.fullWheel(72) and WheelLayout.fullWheel(208) and not WheelLayout.fullWheel(92)
 	)
 	t.check(
 		"the prize chips are on every cabinet; only the short one has no percentage under them",
@@ -341,77 +373,104 @@ return function(t)
 		WheelLayout.Finish.HubSize > 0 and WheelLayout.Finish.HubSize < 0.3 and WheelLayout.Finish.SheenSize < 1
 	)
 	do
-		local list = WheelLayout.compute({ w = 750, h = 323 }, "list")
-		local names = {}
-		for _, r in list.rects do
-			names[r.name] = r
+		local function named(result)
+			local names = {}
+			for _, r in result.rects do
+				names[r.name] = r
+			end
+			return names
 		end
+		local function size(r)
+			return r.w .. "x" .. r.h
+		end
+		local list = WheelLayout.compute({ w = 750, h = 323 }, "list")
+		local names = named(list)
+		t.equal("short: the body", size(list.body), "710x215")
+		t.equal("short: a cabinet", size(names.Cab1), "171.5x198")
+		t.equal("short: four cabinets and three gaps fill the body", names.Cab4.x + names.Cab4.w - names.Cab1.x, list.body.w)
+		t.check("short: no scroll", not names.Cabinets.scroll)
+		t.check("short: the cabinets are at least 8 px from the body's top and bottom", names.Cab1.y - list.body.y >= 8)
+		t.equal("short: the pie", size(names.Pie1), "72x72")
+		t.equal("short: the cost stub", size(names.Stub1), "75.5x28")
+		t.equal("short: the Spin slot", size(names.Spin1), "83.5x44")
+		t.equal("short: the Odds button", size(names.Odds1), "64x44")
 		t.check(
-			"short: the cabinet holds the name and cost, the pie, four chips and the buttons",
-			names.Cab1 ~= nil
-				and names.Pie1 ~= nil
-				and names.Name1 ~= nil
-				and names.Stub1 ~= nil
-				and names.Spin1 ~= nil
-				and names.Odds1 ~= nil
-				and names.Chip1Common ~= nil
-				and names.Chip1Rare ~= nil
-				and names.Chip1Epic ~= nil
-				and names.Chip1Legendary ~= nil
+			"short: the name has its own row at the cabinet's top margin",
+			names.Name1.y - names.Cab1.y == 8 and names.Name1.w == names.Cab1.w - 16 and names.Name1.h == 24
 		)
+		t.check("short: the cost stub is 6 px under the name", names.Stub1.y - (names.Name1.y + names.Name1.h) == 6)
+		t.check("short: the pie is centred in the 100 px block", names.Pie1.y - (names.Name1.y + names.Name1.h + 6) == 14)
 		t.check("short: the pie is at least 8 px from the buttons", names.Spin1.y - (names.Pie1.y + names.Pie1.h) >= 8 - 1e-6)
-		t.check(
-			"short: the name and the cost stub share a row at the cabinet's top margin",
-			names.Name1.y == names.Stub1.y and names.Name1.y - names.Cab1.y == 8
-		)
-		t.check(
-			"short: the cost stub fits right of the name and inside the cabinet",
-			names.Stub1.x >= names.Name1.x + names.Name1.w + 8 - 1e-6 and names.Stub1.x + names.Stub1.w <= names.Cab1.x + names.Cab1.w - 8 + 1e-6
-		)
-		-- R-0051 (Daniel, 2026-11-18): the prize chips on the phone held sideways, so the shimmer shows at every size
-		local order = { "Common", "Rare", "Epic", "Legendary" }
+		t.check("short: the cost stub is 8 px right of the pie", names.Stub1.x - (names.Pie1.x + names.Pie1.w) == 8)
+		-- R-0056: the four chips are pictures in a 2 x 2 grid under the cost stub, 32 px with 4 px between them
 		local grid = {}
-		for k, rarity in order do
+		for k, rarity in { "Common", "Rare", "Epic", "Legendary" } do
 			local chip = names["Chip1" .. rarity]
 			grid[k] = chip
-			t.check("short: chip " .. rarity .. " is a tap of 44 x 44 or more", chip.w >= 44 and chip.h >= 44)
+			t.equal("short: chip " .. rarity .. " is a 32 px picture", size(chip), "32x32")
+			t.check("short: chip " .. rarity .. " is not a tap", chip.kind == "image")
 			t.check("short: chip " .. rarity .. " carries no percentage", names["Chip1" .. rarity .. "Pct"] == nil)
-			t.check(
-				"short: chip " .. rarity .. " disc is 40 px and inside its chip",
-				names["Chip1" .. rarity .. "Disc"].w == 40 and inside(names["Chip1" .. rarity .. "Disc"], chip, 0.5)
-			)
-			t.check(
-				"short: chip " .. rarity .. " is inside the cabinet's margin (8 px)",
-				chip.x >= names.Cab1.x + 8 - 1e-6 and chip.x + chip.w <= names.Cab1.x + names.Cab1.w - 8 + 1e-6
-			)
+			t.check("short: chip " .. rarity .. "'s pips are inside it", inside(names["Chip1" .. rarity .. "Pips"], chip, 0.5))
 		end
 		t.check(
-			"short: the chips are a 2 x 2 grid, 8 px apart",
-			grid[2].x - (grid[1].x + grid[1].w) == 8
-				and grid[3].y - (grid[1].y + grid[1].h) == 8
+			"short: the chips are a 2 x 2 grid, 4 px apart",
+			grid[2].x - (grid[1].x + grid[1].w) == 4
+				and grid[3].y - (grid[1].y + grid[1].h) == 4
 				and grid[1].x == grid[3].x
 				and grid[2].x == grid[4].x
 				and grid[1].y == grid[2].y
 		)
 		t.check(
-			"short: the chip grid is as tall as the pie and level with it",
-			grid[1].y == names.Pie1.y and grid[3].y + grid[3].h == names.Pie1.y + names.Pie1.h
-		)
-		t.check("short: the chips are 8 px right of the pie", grid[1].x - (names.Pie1.x + names.Pie1.w) >= 8 - 1e-6)
-		local roomL = names.Pie1.x + names.Pie1.w + 8
-		local roomR = names.Cab1.x + names.Cab1.w - 8
-		t.check(
-			"short: the chip grid is centred in the room beside the pie (within 1 px)",
-			math.abs((grid[1].x - roomL) - (roomR - (grid[2].x + grid[2].w))) <= 1
+			"short: the grid is 4 px under the stub and ends with the block",
+			grid[1].y - (names.Stub1.y + names.Stub1.h) == 4 and grid[3].y + 32 == names.Name1.y + 24 + 6 + 100
 		)
 		t.check(
-			"short: the cabinet's margins are equal: 8 px left, top, right and bottom",
+			"short: the grid is centred under the cost stub",
+			math.abs((grid[1].x - names.Stub1.x) - ((names.Stub1.x + names.Stub1.w) - (grid[2].x + grid[2].w))) <= 1e-6
+		)
+		t.check(
+			"short: the cabinet's margins are equal: 8 px left, bottom and right",
 			math.abs(names.Pie1.x - names.Cab1.x - 8) < 1e-6
 				and math.abs(names.Cab1.y + names.Cab1.h - (names.Spin1.y + names.Spin1.h) - 8) < 1e-6
-				and math.abs(names.Odds1.x + names.Odds1.w - roomR) < 1e-6
+				and math.abs(names.Odds1.x + names.Odds1.w - (names.Cab1.x + names.Cab1.w - 8)) < 1e-6
 		)
-		t.check("short: the cabinet fits the body (an 8 px gap above the buttons)", names.Cab1.y + names.Cab1.h <= list.body.y + list.body.h + 1e-6)
-		t.check("short: the Odds button is 84 px or more and 44 tall", names.Odds1.w >= 84 and names.Odds1.h >= 44)
+
+		local upright = WheelLayout.compute({ w = 401, h = 720 }, "list")
+		names = named(upright)
+		t.equal("upright: a cabinet", size(names.Cab1), "361x168")
+		t.equal("upright: the body", size(upright.body), "361x612")
+		t.check("upright: the list scrolls", names.Cabinets.scroll == true)
+		t.equal("upright: the content is four cabinets and three gaps", names.Cabinets.contentH, 696)
+		t.equal("upright: the first cabinet is at the top", names.Cab1.y, upright.body.y)
+		t.equal("upright: the fourth cabinet shows 84 px", upright.body.y + upright.body.h - names.Cab4.y, 84)
+		t.check("upright: no cabinet extends sideways", names.Cab4.x == upright.body.x and names.Cab4.w == upright.body.w)
+		t.equal("upright: the pie", size(names.Pie1), "92x92")
+		t.equal("upright: the Spin slot", size(names.Spin1), "247x44")
+		t.equal("upright: the Odds button", size(names.Odds1), "90x44")
+
+		local tablet = WheelLayout.compute({ w = 1375, h = 974 }, "list")
+		names = named(tablet)
+		t.equal("tablet: the body", size(tablet.body), "936x564")
+		t.equal("tablet: a cabinet", size(names.Cab1), "228x410")
+		t.check("tablet: no scroll", not names.Cabinets.scroll)
+		t.equal("tablet: the pie", size(names.Pie1), "208x208")
+		t.equal("tablet: the Spin slot", size(names.Spin1), "116x52")
+		t.equal("tablet: the Odds button", size(names.Odds1), "88x52")
+		t.equal("tablet: a chip", size(names.Chip1Common), "46x66")
+		t.check("tablet: the chips are 8 px above the buttons or more", names.Spin1.y - (names.Chip1Common.y + names.Chip1Common.h) >= 8)
+
+		-- the shut cabinet (today the season's): no Spin, a "Coming soon" slot in its place, a lock badge on the pie
+		for _, dev in LIST_DEVICES do
+			local shut = named(WheelLayout.compute({ w = dev.w, h = dev.h }, "list", { shut = { [4] = true } }))
+			t.check(dev.name .. " shut: no Spin and no goal on the fourth cabinet", shut.Spin4 == nil and shut.Goal4 == nil)
+			t.check(dev.name .. " shut: the pie, the chips and Odds stay", shut.Pie4 ~= nil and shut.Chip4Legendary ~= nil and shut.Odds4 ~= nil)
+			t.check(dev.name .. " shut: the slot is a 44 px target", shut.Soon4 ~= nil and shut.Soon4.w >= 44 and shut.Soon4.h >= 44)
+			t.check(dev.name .. " shut: a lock badge on the pie", shut.Lock4 ~= nil and inside(shut.Lock4, shut.Pie4, 0.5))
+			t.check(dev.name .. " shut: the other cabinets keep Spin", shut.Spin1 ~= nil and shut.Lock1 == nil)
+		end
+
+		local WheelRules = t.load("src/shared/WheelRules.luau")
+		t.equal("one cabinet for each listed wheel", WheelLayout.Cabinets, #WheelRules.listed())
 	end
 
 	-- WheelMenu draws every list pie through listWheel (rim, hub, sheen; the full wheel from 100 px) and the short cabinet has a 2 x 2 chip grid
@@ -434,8 +493,9 @@ return function(t)
 		t.check("the wide list is the full reveal wheel", listWheel:find("WheelLayout.fullWheel(size)", 1, true) ~= nil)
 		-- the tiers: blue, purple, gold, one each (the mockup's cabinet edge)
 		t.check(
-			"the tier trims are cyan, purple and gold",
-			menu:find("local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent }", 1, true) ~= nil
+			"the tier trims are cyan, purple, gold and the season colour",
+			menu:find("local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent, season = UI.Colors.Season }", 1, true)
+				~= nil
 		)
 		-- the cabinets: the chip row is built on narrow and wide, the 2 x 2 grid on short; every cabinet keeps its Odds button
 		local shortFrom = menu:find('if mode == "short" then', 1, true)
@@ -452,7 +512,8 @@ return function(t)
 		t.check(
 			"every cabinet has an Odds button that opens the odds",
 			menu:find('text = "Odds",', 1, true) ~= nil
-				and menu:find("host.openPrizes(wheel)", 1, true) ~= nil
+				and menu:find("host.openPrizes(wheel, rarity)", 1, true) ~= nil
+				and menu:find("pieTap(pie, wheel.name, openOdds)", 1, true) ~= nil
 				and menu:find('odds.Name = "Odds" .. wheel.id', 1, true) ~= nil
 		)
 	end
@@ -507,7 +568,7 @@ return function(t)
 			for _, r in result.rects do
 				byName[r.name] = r
 			end
-			local w, h = WindowLayout.size(dev.w, dev.h, WheelLayout.Panel.maxW, WheelLayout.Panel.maxH)
+			local w, h = WindowLayout.size(dev.w, dev.h, WheelLayout.panelMax({ w = dev.w, h = dev.h }))
 			t.equal(dev.name .. ": the panel is the window family's size", byName.Panel.w .. "x" .. byName.Panel.h, w .. "x" .. h)
 			t.equal(dev.name .. ": the header is the body top", byName.Header.h, WindowLayout.BodyTop)
 			t.equal(dev.name .. ": the body starts at the header's bottom", byName.Body.y, byName.Header.y + byName.Header.h)
@@ -552,7 +613,7 @@ return function(t)
 	do
 		local MinText = Config.UIKit.MinText
 		local G = WheelLayout.Goal
-		for _, dev in DEVICES do
+		for _, dev in LIST_DEVICES do
 			local layout = WheelLayout.compute({ w = dev.w, h = dev.h }, "list")
 			local S = layout.sizes
 			local slot
@@ -567,8 +628,13 @@ return function(t)
 				label .. "the Spin word fits one line of its button (10 px padding a side, 0.6 em a letter)",
 				#"Spin" * 0.6 * S.spinText <= slot.w - 20 and S.spinText + 6 <= S.spinH
 			)
-			for _, text in { "9 more", "99 more", "999 more", Config.Wheels[3].cost .. " more" } do
-				local size, width = WheelLayout.goalLabel(slot.w, text)
+			for _, asked in { "9 more", "99 more", "999 more", Config.Wheels[3].cost .. " more", Config.Season.cost .. " more" } do
+				local size, width, text = WheelLayout.goalLabel(slot.w, asked)
+				if layout.mode == "short" and #asked > 6 then
+					t.equal(label .. '"' .. asked .. '" shows the number alone', text, (asked:gsub(" more", "")))
+				elseif layout.mode ~= "short" then
+					t.equal(label .. '"' .. asked .. '" keeps the word', text, asked)
+				end
 				local tag = ('%s"%s" (%d px, box %d, slot %d): '):format(label, text, size, width, slot.w)
 				t.check(tag .. "the text is 16 px or more", size >= MinText and size <= G.size)
 				t.check(tag .. "the box holds the text", width >= #text * G.em * size)

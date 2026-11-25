@@ -251,7 +251,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 
 	local columns = tileColumns(560)
 
-	local pool = Catalog.pool(nil)
+	local pool = Catalog.pool(WheelRules.poolId(wheel)) -- each wheel lists its own prizes only (R-0056)
 	-- A one-word legend for the perk token (up to three of the kinds in this wheel's pool), only when the pool has a
 	-- perk item.
 	do
@@ -295,7 +295,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 			})
 		end
 	end
-	local available = WheelRules.available(pool, wheel.odds)
+	local available = not WheelRules.shut(wheel) -- the season wheel is also shut until its season opens
 	for i, r in WheelRules.prizeOdds(pool, wheel.odds) do
 		if r.odds > 0 then
 			UI.label({

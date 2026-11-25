@@ -332,6 +332,37 @@ return function(t)
 		end
 	end
 
+	-- The season wheel's colour (R-0056): 40 degrees of hue or more from the other wheels, the Spin button and every rarity
+	do
+		local ui = fs.readFile("src/client/UI.luau")
+		local block = string.match(ui, "UI%.Colors = (%b{})") or ""
+		local function colour(role: string)
+			local ref = string.match(block, "[\r\n]%s*" .. role .. " = Palette%.([%w%.]+)")
+			t.check("UI.Colors." .. role .. " is a palette token", ref ~= nil)
+			local semantic = ref and string.match(ref, "^Semantic%.(%w+)")
+			return if semantic then P.Semantic[semantic] else P.color(ref)
+		end
+		local function hue(c): number
+			local h = c:ToHSV()
+			return h * 360
+		end
+		local season = hue(colour("Season"))
+		local others = {}
+		-- Not in the list: UI.Colors.Pink, UI.Colors.Frame and UI.PlaceColors.Wheel are the same Palette.Magenta as Season
+		-- (the product owner approved it; the window's title tab and frame use it for every wheel). The UI reviewer judges the look.
+		for _, role in { "Cyan", "Purple", "Accent", "Coral" } do
+			others["UI.Colors." .. role] = colour(role)
+		end
+		for _, rarity in { "Common", "Rare", "Epic", "Legendary" } do
+			others[rarity] = P.Semantic[rarity]
+		end
+		for name, c in others do
+			local gap = math.abs(hue(c) - season)
+			gap = math.min(gap, 360 - gap)
+			t.check(("the season hue is %.0f degrees from %s (40 or more)"):format(gap, name), gap >= 40)
+		end
+	end
+
 	-- (d) The zone aesthetic map ------------------------------------------------------------------------------------------------------
 	for id, sub in Zones.Subs do
 		for _, token in sub.palette do

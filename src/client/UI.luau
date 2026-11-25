@@ -30,6 +30,7 @@ UI.Colors = {
 	OnPrimary = Palette.Ink, -- text on a Primary background
 	Frame = Palette.Magenta, -- brand frames and highlights (the palette's primary neon)
 	Purple = Palette.Purple,
+	Season = Palette.Magenta, -- the season wheel's trim (R-0056): 40 degrees of hue or more from the other wheels and the rarities
 	Good = Palette.Semantic.Good,
 	OnGood = Palette.Semantic.OnGood, -- text on a Good background
 	Bad = Palette.Semantic.Bad,

@@ -12,7 +12,7 @@ The seasonal wheel is a ticket wheel. It costs `Config.Season.cost` tickets, nev
 - [x] AC4 The ticket wheels never drop a season item. The season wheel never drops a ticket-pool item.
 - [x] AC5 A duplicate refunds by rarity (`Config.DuplicateRefunds`). A restricted account can spend only earned tickets.
 - [x] AC6 The wheel analytics list takes the season id. Other ids stay "Unknown wheel."
-- [ ] AC7 [ui] The wheel list shows a season row only while the season pool is complete. It has a "Prizes & odds" list and a season colour (`UI.Colors.Season`). NOT BUILT: see Not built.
+- AC7 [ui] REPLACED by card `docs/cards/season-wheel-cabinet.md` (R-0056). The season cabinet is always in the wheel list. It is shut while the season pool misses a rarity or the season is closed.
 
 ## Not built (AC7)
 The wheel list (`WheelMenu`, `WheelLayout`) has a fixed layout of three cabinets (`Cab1` to `Cab3`). A fourth cabinet needs a new layout on phone landscape, portrait and tablet. It also needs a Studio check on each size, and `UI.luau` for the colour. No season item exists yet (cards A4h and A4i), so the row would stay hidden today. The UI work is a separate ui-designer card. The server side is ready for it: `WheelRules.find`, `WheelRules.seasonWheel` and `WheelRules.available(Catalog.pool(Config.Season.id), Config.Season.odds)` decide the row.

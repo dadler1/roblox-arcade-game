@@ -1,6 +1,6 @@
 --!nonstrict
--- The prize wheel menus (card wheel-engaging, docs/ui/wheel-engaging.md): the wheels list (three cabinets, each
--- an odds pie with its prizes and chances), the spin (the wheel's face is its odds, pegs tick past a pointer, the
+-- The prize wheel menus (card wheel-engaging, docs/ui/wheel-engaging.md): the wheels list (four cabinets, the
+-- season wheel last and shut until it opens, docs/ui/season-wheel-cabinet.md; each an odds pie with its prizes and chances), the spin (the wheel's face is its odds, pegs tick past a pointer, the
 -- stop is computed to sit inside the rolled rarity's arc) and the reveal. Menus owns the window; this module
 -- builds what goes in it through a small `host`:
 --   host.gui         the Menus ScreenGui (its AbsoluteSize is the safe area)
@@ -38,8 +38,8 @@ local RARITIES = Config.Rarities
 local PIPS = { Common = 1, Rare = 2, Epic = 3, Legendary = 4 }
 local KIND_WORD = { Pet = "Pets", Hat = "Hats", Back = "Backs", Animation = "Moves", Emote = "Emotes" }
 local KIND_ICON = { Pet = "paw", Hat = "hat", Back = "wings", Animation = "footprints", Emote = "emote" }
-local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent } -- the cabinet edge and the rim: blue, purple, gold (the mockup's tiers)
-local TIER_OF = { Basic = "basic", Epic = "epic", SuperEpic = "super" }
+local TIER_TRIM = { basic = UI.Colors.Cyan, epic = UI.Colors.Purple, super = UI.Colors.Accent, season = UI.Colors.Season } -- the cabinet edge and the rim: blue, purple, gold (the mockup's tiers), magenta for the season
+local TIER_OF = { Basic = "basic", Epic = "epic", SuperEpic = "super", [Config.Season.id] = "season" }
 
 -- The arc colours: each rarity colour pulled towards the dark so item art reads on top of it.
 local function fillOf(rarity: string, lit: boolean?, vivid: boolean?, shade: number?): Color3
@@ -146,20 +146,20 @@ end
 
 -- Featured prizes ------------------------------------------------------------------------
 
--- One real prize per rarity to show on the cabinets: the four pedestals in the Prize Hall (one server-set attribute),
--- else the first pet with an icon of each rarity.
-local function featuredItems(): { [string]: any }
+-- One real prize per rarity to show on a cabinet, from that wheel's own pool: the four pedestals in the Prize Hall (one
+-- server-set attribute) when they belong to it, else the first pet with an icon of each rarity.
+local function featuredItems(poolId: string?): { [string]: any }
 	local out = {}
 	local attr = ReplicatedStorage:GetAttribute("WheelShowcase")
 	if type(attr) == "string" then
 		for id in attr:gmatch("[^,]+") do
 			local item = Catalog.get(id)
-			if item and not out[item.rarity] then
+			if item and item.season == poolId and not out[item.rarity] then
 				out[item.rarity] = item
 			end
 		end
 	end
-	local pool = Catalog.pool(nil)
+	local pool = Catalog.pool(poolId)
 	for _, rarity in RARITIES do
 		if not out[rarity] then
 			local items = table.clone(pool[rarity] or {})
@@ -245,6 +245,39 @@ local function pips(parent: Instance, rarity: string, center: UDim2, anchor: Vec
 	end
 end
 
+-- A chip's art: the prize disc centred in the chip with its pips on the lower edge (`pipsY`). `shimmer` hands the disc to the
+-- shimmer driver.
+local function chipArt(
+	chip: GuiObject,
+	item: any?,
+	rarity: string,
+	S: any,
+	ring: number,
+	pipsY: number,
+	shimmer: boolean?,
+	shimmerIndex: number?,
+	shimmerTiles: number?
+)
+	local disc = itemDisc(chip, item, rarity, S.disc, ring)
+	disc.Position = UDim2.fromOffset((S.chipW - S.disc) / 2, 0)
+	if shimmer and item then
+		PrizeShimmer.add(disc, rarity, shimmerIndex, shimmerTiles) -- the tile's place and the tile count spread the phases (PrizeShimmer.phaseOf)
+	end
+	pips(chip, rarity, UDim2.new(0.5, 0, 0, pipsY))
+end
+
+-- A prize as a picture, not a tap: the phone held sideways (R-0056). Its pips end at the disc's lower edge.
+local function pictureChip(parent: Instance, item: any?, rarity: string, S: any, shimmer: boolean?): Frame
+	local chip = UI.make("Frame", {
+		Name = "Chip" .. rarity,
+		Size = UDim2.fromOffset(S.chipW, S.disc),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	chipArt(chip, item, rarity, S, 2, S.disc - WheelLayout.PipsSize.h / 2, shimmer)
+	return chip
+end
+
 -- A featured prize with its chance, one tap to the policy screen.
 -- `shimmer` hands the disc to the shimmer driver (card wheel-prize-shimmer): a real prize on a wheel that can be spun.
 local function prizeChip(
@@ -267,12 +300,7 @@ local function prizeChip(
 		Parent = parent,
 	})
 	button:SetAttribute("Label", (if item then item.name else rarity) .. (if percent then " " .. percent else ""))
-	local disc = itemDisc(button, item, rarity, S.disc, 3)
-	disc.Position = UDim2.fromOffset((S.chipW - S.disc) / 2, 0)
-	if shimmer and item then
-		PrizeShimmer.add(disc, rarity, shimmerIndex, shimmerTiles) -- the tile's place and the tile count spread the phases (PrizeShimmer.phaseOf)
-	end
-	pips(button, rarity, UDim2.new(0.5, 0, 0, S.disc - 1))
+	chipArt(button, item, rarity, S, 3, S.disc - 1, shimmer, shimmerIndex, shimmerTiles)
 	if percent then
 		UI.label({
 			Name = "Pct",
@@ -426,7 +454,8 @@ local function spinWheel(
 	award: any?,
 	landing: number?,
 	rim: Color3?,
-	shimmer: boolean?
+	shimmer: boolean?,
+	poolId: string?
 ): any
 	local cfg = spin()
 	local holder = UI.make("Frame", { Name = "WheelLayer", Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
@@ -499,7 +528,7 @@ local function spinWheel(
 	end
 	local shimmerIndex = 0
 	for _, rarity in RARITIES do
-		local items = table.clone(Catalog.pool(nil)[rarity] or {})
+		local items = table.clone(Catalog.pool(poolId)[rarity] or {})
 		table.sort(items, function(a, b)
 			if (a.icon ~= nil) ~= (b.icon ~= nil) then
 				return a.icon ~= nil
@@ -589,14 +618,14 @@ local function spinWheel(
 end
 
 -- The list's wheel (ticket ui-art-and-content, R-0039, UI-14): the reveal wheel's finish at the cabinet's size. A pie under
--- WheelLayout.Finish.PegsFrom px (the phone's 96 and 92) is the odds pie with a neon rim in the tier colour, the ink band, a gold hub
--- and a gloss sheen, all code shapes; the wide list's 240 px is the full reveal wheel (pegs, dividers, a featured prize on each wide
+-- WheelLayout.Finish.PegsFrom px (the phone's 72 and 92) is the odds pie with a neon rim in the tier colour, the ink band, a gold hub
+-- and a gloss sheen, all code shapes; the wide list's 208 px is the full reveal wheel (pegs, dividers, a featured prize on each wide
 -- arc). Returns the frame to place.
 local function listWheel(parent: Instance, size: number, wheel: any, tier: string, featured: { [string]: any }, arcs: { any }, shimmer: boolean?): Frame
 	local F = WheelLayout.Finish
 	if WheelLayout.fullWheel(size) then
 		local wedges = WheelArt.layout(wheel.odds, spin().WedgeDegrees)
-		local full = spinWheel(parent, size, wedges, tier, featured, nil, nil, TIER_TRIM[tier], shimmer)
+		local full = spinWheel(parent, size, wedges, tier, featured, nil, nil, TIER_TRIM[tier], shimmer, WheelRules.poolId(wheel))
 		return full.frame
 	end
 	local pie = oddsPie(parent, size, arcs, { rim = TIER_TRIM[tier], rimFill = UI.Colors.Outline, rimWidth = 0.06, vivid = true })
@@ -625,6 +654,59 @@ local function listWheel(parent: Instance, size: number, wheel: any, tier: strin
 		Parent = root,
 	}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
 	return root
+end
+
+-- A shut cabinet's art: a round veil dims a pie or a prize disc.
+local function veil(parent: Instance, size: number)
+	UI.make("Frame", {
+		Name = "Veil",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = UI.Colors.Ink,
+		BackgroundTransparency = WheelLayout.Shut.veil,
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = 8,
+		Parent = parent,
+	}, { UI.corner(999) })
+end
+
+-- The lock badge on a shut wheel's top-right corner.
+local function lockBadge(pie: Frame)
+	local size = WheelLayout.Shut.lock
+	local badge = UI.make("Frame", {
+		Name = "Lock",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = UI.Colors.Panel,
+		ZIndex = 9,
+		Parent = pie,
+	}, { UI.corner(999), UI.stroke(UI.Colors.Text, 2) })
+	badge:SetAttribute("IntendedOverlap", "lock badge on the pie corner")
+	local icon = DrawnIcons.draw(badge, "lock", round(size * 0.7), UI.Colors.Text, { accent = UI.Colors.Panel })
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	raise(icon, 9)
+end
+
+-- The whole pie opens the prize list, shut or open, as the Odds button does.
+local function pieTap(pie: Frame, name: string, onClick: () -> ())
+	local tap = UI.make("TextButton", {
+		Name = "PieTap",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 10,
+		Parent = pie,
+	})
+	tap:SetAttribute("Label", name .. " prizes")
+	tap.Activated:Connect(function()
+		Sfx.play("BrickPop", 0.25)
+		onClick()
+	end)
 end
 
 -- The title tab --------------------------------------------------------------------------------
@@ -673,7 +755,9 @@ local function openPanel(host: any, title: string, opts: any)
 	local reserve = WheelLayout.rightReserve(showStub, showPlus)
 	-- the one window (UI.window, card dc8431): the tilted title tab in the wheel's pink, the red Close, the ticket stub and the plus
 	-- beside it, the body WindowLayout.BodyTop under the top
-	local panel, body, heading = UI.window(host.gui, title, Vector2.new(WheelLayout.Panel.maxW, WheelLayout.Panel.maxH), {
+	local safe = host.gui.AbsoluteSize
+	local maxW, maxH = WheelLayout.panelMax({ w = safe.X, h = safe.Y })
+	local panel, body, heading = UI.window(host.gui, title, Vector2.new(maxW, maxH), {
 		color = UI.PlaceColors.Wheel,
 		rightReserve = reserve,
 		onClose = function()
@@ -738,6 +822,18 @@ end
 
 -- The wheels list ------------------------------------------------------------------------------
 
+-- A tap that cannot spin: the sound and a small bump.
+local function denied(target: GuiObject)
+	Sfx.play("Denied", 0.3)
+	if not UI.reducedMotion() then
+		local scale = UI.make("UIScale", { Scale = 1, Parent = target })
+		TweenService:Create(scale, TweenInfo.new(0.075, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale = 1.04 }):Play()
+		task.delay(0.2, function()
+			scale:Destroy()
+		end)
+	end
+end
+
 local function goalBar(parent: Instance, need: number, ratio: number, slotW: number, size: UDim2): Frame
 	local bar = UI.make("TextButton", {
 		Name = "Goal",
@@ -762,9 +858,8 @@ local function goalBar(parent: Instance, need: number, ratio: number, slotW: num
 	ticket.LayoutOrder = 1
 	ticket.ZIndex = 2
 	ticket.Parent = row
-	local text = ("%s more"):format(UI.formatNumber(need))
 	-- a box as wide as the text needs, not an automatic one that the slot can squeeze under the text (LB2, run 2 finding 3)
-	local textSize, textWidth = WheelLayout.goalLabel(slotW, text)
+	local textSize, textWidth, text = WheelLayout.goalLabel(slotW, ("%s more"):format(UI.formatNumber(need)))
 	UI.label({
 		Name = "More",
 		LayoutOrder = 2,
@@ -782,19 +877,42 @@ end
 
 function WheelMenu.openList(host: any)
 	local plus = host.shopAllowed()
-	local layout = layoutOf(host, "list", { plus = plus })
+	local listed = WheelRules.listed()
+	local shutAt = {}
+	for order, item in listed do
+		shutAt[order] = item.shut
+	end
+	local layout = layoutOf(host, "list", { plus = plus, shut = shutAt })
 	local S, mode = layout.sizes, layout.mode
 	-- the plus beside the balance leaves a phone held upright little room: the tab says "Wheels" there
-	local panel, body, _, parts = openPanel(host, if plus and mode == "narrow" then "Wheels" else "Prize Wheels", { plus = plus })
-	local cabinets = frame(body, "Cabinets", UDim2.fromScale(1, 1))
+	local panel, body, _, parts = openPanel(host, if plus and layout.frameMode == "narrow" then "Wheels" else "Prize Wheels", { plus = plus })
+	local view = rectNamed(layout, "Cabinets")
+	local cabinets
+	if view.scroll then
+		-- Stacked cabinets scroll up and down only. The frame starts a rim above and beside the body, so the cabinets'
+		-- edges are not cut and the padding puts the first cabinet on the body's top (the layout's rects).
+		local rim = WheelLayout.Finish.RimEdge
+		cabinets = UI.make("ScrollingFrame", {
+			Name = "Cabinets",
+			Position = UDim2.fromOffset(-rim, -rim),
+			Size = UDim2.new(1, 2 * rim, 1, rim),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 0,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			CanvasSize = UDim2.fromOffset(0, view.contentH + 2 * rim),
+			Parent = body,
+		}, { UI.padding(rim) })
+		cabinets:SetAttribute("LayoutRegion", "Cabinets")
+	else
+		cabinets = frame(body, "Cabinets", UDim2.fromScale(1, 1))
+	end
 	list(cabinets, {
 		fill = if mode == "narrow" then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
 		gap = WheelLayout.Gap,
 		h = Enum.HorizontalAlignment.Center,
-		v = Enum.VerticalAlignment.Center,
+		v = if view.scroll then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center,
 	})
-	local featured = featuredItems()
-	local pool = Catalog.pool(nil)
 	local entries = {}
 	local busy = false
 
@@ -807,120 +925,150 @@ function WheelMenu.openList(host: any)
 		end
 	end
 
-	for order, wheel in Config.Wheels do
+	for order, listing in listed do
+		local wheel, shut = listing.wheel, listing.shut
 		local arcs = WheelArt.arcs(wheel.odds)
-		local available = WheelRules.available(pool, wheel.odds)
+		local pool = Catalog.pool(listing.poolId)
+		local featured = featuredItems(listing.poolId)
 		local tier = TIER_OF[wheel.id] or "basic"
 		local cabRect = rectNamed(layout, "Cab" .. order)
+		local trim = UI.stroke(TIER_TRIM[tier], WheelLayout.Finish.RimEdge)
 		local cab = UI.make("Frame", {
 			Name = "Cabinet" .. wheel.id,
 			Size = UDim2.fromOffset(cabRect.w, cabRect.h),
 			BackgroundColor3 = UI.Colors.PanelLight,
 			LayoutOrder = order,
 			Parent = cabinets,
-		}, { UI.corner(12), UI.stroke(TIER_TRIM[tier], WheelLayout.Finish.RimEdge), UI.padding(8) })
+		}, { UI.corner(12), trim, UI.padding(S.cabPad) })
 		cab:SetAttribute("LayoutRegion", "Cabinet")
-		list(cab, { gap = S.gap, h = Enum.HorizontalAlignment.Center })
-		local entry = { wheel = wheel, slotW = rectNamed(layout, "Spin" .. order).w }
+		list(cab, { gap = S.cabGap, h = Enum.HorizontalAlignment.Center })
+		local entry = { wheel = wheel, shut = shut, slotW = rectNamed(layout, (if shut then "Soon" else "Spin") .. order).w }
 		table.insert(entries, entry)
 
-		local function nameAndCost(parent: Instance, height: number)
-			local row = frame(parent, "Meta", UDim2.new(1, 0, 0, height))
-			return row
+		local function openOdds(rarity: string?)
+			host.openPrizes(wheel, rarity)
 		end
-		local function buildName(parent: Instance, width: UDim, height: number, order2: number)
-			return UI.label({
+		local function featuredOf(rarity: string): any?
+			local count = pool[rarity] and #pool[rarity] or 0
+			return if count > 0 then featured[rarity] else nil
+		end
+		-- The name, with the star before it on the season cabinet. `centred` is the phone held sideways, where the name has
+		-- its own row; elsewhere it shares the row with the cost stub.
+		local function buildName(parent: Instance, height: number, centred: boolean)
+			local text = wheel.name:gsub(" Wheel", "")
+			local size = S.listName or S.name
+			local taken = if centred then 0 else WheelLayout.MiniStub.w + WheelLayout.Gap
+			if wheel.season then
+				local star = drawIcon(parent, "star", WheelLayout.StarIcon, TIER_TRIM[tier])
+				star.LayoutOrder = 0
+				if not centred then
+					taken += WheelLayout.StarIcon + WheelLayout.Gap
+				end
+			end
+			UI.label({
 				Name = "Name",
-				LayoutOrder = order2,
-				Size = UDim2.new(width.Scale, width.Offset, 0, height),
-				Text = wheel.name:gsub(" Wheel", ""),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				MaxTextSize = S.name,
+				LayoutOrder = 1,
+				Size = if centred and wheel.season then UDim2.fromOffset(WheelLayout.nameWidth(text, size), height) else UDim2.new(1, -taken, 0, height),
+				Text = text,
+				TextXAlignment = if centred then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
+				MaxTextSize = size,
 				MinTextSize = Config.UIKit.MinText,
 				Parent = parent,
 			})
 		end
-		local function buildStub(parent: Instance, order2: number)
-			local stub = UI.ticketStub(parent, { size = "mini", value = wheel.cost, name = "Cost" })
-			stub.frame.LayoutOrder = order2
-			return stub
+		local function nameAndCost(parent: Instance, height: number): Frame
+			local row = frame(parent, "Meta", UDim2.new(1, 0, 0, height))
+			list(row, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
+			buildName(row, height, false)
+			local stub = UI.ticketStub(row, { size = "mini", value = wheel.cost, name = "Cost" })
+			stub.frame.LayoutOrder = 2
+			return row
 		end
 		local function buildChips(parent: Instance)
 			local row = frame(parent, "ChipRow", UDim2.new(1, 0, 0, S.disc + 4 + S.pct))
 			list(row, { fill = Enum.FillDirection.Horizontal, flex = Enum.UIFlexAlignment.SpaceBetween, v = Enum.VerticalAlignment.Top })
 			for i, rarity in RARITIES do
-				local count = pool[rarity] and #pool[rarity] or 0
-				local chip = prizeChip(row, if count > 0 then featured[rarity] else nil, rarity, tostring(wheel.odds[rarity]) .. "%", S, function()
-					host.openPrizes(wheel, rarity)
-				end, available)
+				local chip = prizeChip(row, featuredOf(rarity), rarity, tostring(wheel.odds[rarity]) .. "%", S, function()
+					openOdds(rarity)
+				end, not shut)
 				chip.LayoutOrder = i
+				if shut then
+					veil(chip:FindFirstChild("Disc"), S.disc + 6)
+				end
 			end
 			return row
 		end
 
-		-- The short cabinet's chips: a 2 x 2 grid (Common, Rare / Epic, Legendary), 44 px taps 8 px apart, centred in the room beside
-		-- the pie; no percentage under them.
-		local function buildChipGrid(parent: Instance)
-			local column = frame(parent, "ChipGrid", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
-			list(column, { gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
+		-- The short cabinet's chips: pictures in a 2 x 2 grid (Common, Rare / Epic, Legendary), no percentage and no tap.
+		local function buildChipGrid(parent: Instance): Frame
+			local side = 2 * S.chipW + S.chipGap
+			local grid = frame(parent, "ChipGrid", UDim2.fromOffset(side, 2 * S.disc + S.chipGap))
+			list(grid, { gap = S.chipGap })
 			for r = 1, 2 do
-				local row = frame(column, "ChipRow" .. r, UDim2.new(0, 2 * S.chipW + WheelLayout.Gap, 0, S.disc + 4))
+				local row = frame(grid, "ChipRow" .. r, UDim2.fromOffset(side, S.disc))
 				row.LayoutOrder = r
-				list(row, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
+				list(row, { fill = Enum.FillDirection.Horizontal, gap = S.chipGap })
 				for c = 1, 2 do
 					local rarity = RARITIES[(r - 1) * 2 + c]
-					local count = pool[rarity] and #pool[rarity] or 0
-					local chip = prizeChip(row, if count > 0 then featured[rarity] else nil, rarity, nil, S, function()
-						host.openPrizes(wheel, rarity)
-					end, available)
+					local chip = pictureChip(row, featuredOf(rarity), rarity, S, not shut)
 					chip.LayoutOrder = c
+					if shut then
+						veil(chip:FindFirstChild("Disc"), S.disc + 4)
+					end
 				end
 			end
-			return column
+			return grid
 		end
 
+		local pie: Frame
 		if mode == "short" then
-			-- Phone held sideways (Daniel, 2026-11-18: the shimmer shows at every size): the name and cost on one row, under it the pie and
-			-- beside it the four prize chips in a 2 x 2 grid (no percentages: the odds are behind the Odds button), then the buttons.
-			local top = frame(cab, "Top", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h + WheelLayout.Space.chip + S.pie))
+			-- Phone held sideways: the name on its own row; under it the pie and, beside it, the cost and the four prize
+			-- pictures (no percentages: the odds are behind the pie and the Odds button); then the buttons.
+			local short = WheelLayout.Short
+			local top = frame(cab, "Top", UDim2.new(1, 0, 0, short.nameH + S.nameGap + short.block))
 			top.LayoutOrder = 1
-			list(top, { gap = WheelLayout.Space.chip })
-			local head = frame(top, "Meta", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h))
+			list(top, { gap = S.nameGap })
+			local head = frame(top, "Meta", UDim2.new(1, 0, 0, short.nameH))
 			head.LayoutOrder = 1
-			list(head, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
-			buildName(head, UDim.new(1, -(WheelLayout.MiniStub.w + WheelLayout.Gap)), WheelLayout.MiniStub.h, 1)
-			buildStub(head, 2)
-			local mid = frame(top, "PieRow", UDim2.new(1, 0, 0, S.pie))
+			list(head, {
+				fill = Enum.FillDirection.Horizontal,
+				gap = 4,
+				h = Enum.HorizontalAlignment.Center,
+				v = Enum.VerticalAlignment.Center,
+			})
+			buildName(head, short.nameH, true)
+			local mid = frame(top, "PieRow", UDim2.new(1, 0, 0, short.block))
 			mid.LayoutOrder = 2
-			list(mid, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			listWheel(mid, S.pie, wheel, tier, featured, arcs).LayoutOrder = 1
-			buildChipGrid(mid).LayoutOrder = 2
+			list(mid, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
+			pie = listWheel(mid, S.pie, wheel, tier, featured, arcs)
+			pie.LayoutOrder = 1
+			local column = frame(mid, "Column", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
+			column.LayoutOrder = 2
+			list(column, { gap = short.stubGap, h = Enum.HorizontalAlignment.Center })
+			local width = math.floor(rectNamed(layout, "Stub" .. order).w)
+			local stub = UI.ticketStub(column, { size = "micro", width = width, value = wheel.cost, name = "Cost", centerGroup = true })
+			stub.frame.LayoutOrder = 1
+			buildChipGrid(column).LayoutOrder = 2
 		elseif mode == "narrow" then
 			local top = frame(cab, "Top", UDim2.new(1, 0, 0, WheelLayout.MiniStub.h + S.gap + S.disc + 4 + S.pct))
 			top.LayoutOrder = 1
 			list(top, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap })
-			listWheel(top, S.pie, wheel, tier, featured, arcs).LayoutOrder = 1
+			pie = listWheel(top, S.pie, wheel, tier, featured, arcs)
+			pie.LayoutOrder = 1
 			local right = frame(top, "Right", UDim2.new(1, -(S.pie + WheelLayout.Gap), 1, 0))
 			right.LayoutOrder = 2
 			list(right, { gap = S.gap })
-			local meta = nameAndCost(right, WheelLayout.MiniStub.h)
-			meta.LayoutOrder = 1
-			list(meta, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
-			buildName(meta, UDim.new(1, -(WheelLayout.MiniStub.w + WheelLayout.Gap)), WheelLayout.MiniStub.h, 1)
-			buildStub(meta, 2)
+			nameAndCost(right, WheelLayout.MiniStub.h).LayoutOrder = 1
 			buildChips(right).LayoutOrder = 2
 		else
 			local pieRow = frame(cab, "PieRow", UDim2.new(1, 0, 0, S.pie))
 			pieRow.LayoutOrder = 1
 			list(pieRow, { h = Enum.HorizontalAlignment.Center })
-			listWheel(pieRow, S.pie, wheel, tier, featured, arcs, available)
-			local meta = nameAndCost(cab, 32)
-			meta.LayoutOrder = 2
-			list(meta, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, v = Enum.VerticalAlignment.Center })
-			buildName(meta, UDim.new(1, -(WheelLayout.MiniStub.w + WheelLayout.Gap)), 32, 1)
-			buildStub(meta, 2)
+			pie = listWheel(pieRow, S.pie, wheel, tier, featured, arcs, not shut)
+			nameAndCost(cab, WheelLayout.NameRow).LayoutOrder = 2
 			buildChips(cab).LayoutOrder = 3
 		end
+		pieTap(pie, wheel.name, openOdds)
 
 		-- The button row: Spin (or the goal bar, or "Coming soon") and Odds.
 		local buttons = frame(cab, "Buttons", UDim2.new(1, 0, 0, S.spinH))
@@ -932,16 +1080,22 @@ function WheelMenu.openList(host: any)
 			role = "secondary",
 			text = "Odds",
 			size = UDim2.fromOffset(S.odds, S.spinH),
+			maxTextSize = S.oddsText,
 			onClick = function()
-				host.openPrizes(wheel)
+				openOdds()
 			end,
 		})
-		withIcon(odds, "list", UI.Colors.Text, 16)
+		if mode ~= "short" then
+			withIcon(odds, "list", UI.Colors.Text, 16)
+		end
 		odds.Name = "Odds" .. wheel.id
 		odds.LayoutOrder = 2
-		entry.slot, entry.available = slot, available
-		if not available then
-			cab.BackgroundTransparency = 0.5
+		entry.slot = slot
+		if shut then
+			cab.BackgroundTransparency = WheelLayout.Shut.fill
+			trim.Transparency = WheelLayout.Shut.trim
+			veil(pie, S.pie)
+			lockBadge(pie)
 		end
 	end
 
@@ -953,16 +1107,24 @@ function WheelMenu.openList(host: any)
 			end
 			e.spin = nil
 			local wheel = e.wheel
-			if not e.available then
-				UI.label({
+			if e.shut then
+				-- No spin here: a tap only bumps the words.
+				local soon = UI.make("TextButton", {
 					Name = "Soon",
 					Size = UDim2.fromScale(1, 1),
-					Text = "Coming soon",
+					BackgroundTransparency = 1,
+					AutoButtonColor = false,
+					Font = UI.Font,
+					Text = if mode == "short" then "Coming\nsoon" else "Coming soon",
 					TextColor3 = UI.Colors.Muted,
-					MaxTextSize = 20,
-					MinTextSize = Config.UIKit.MinText,
+					TextSize = S.soonText,
+					TextWrapped = true, -- the tablet's 116 px slot can take two lines
 					Parent = e.slot,
 				})
+				soon:SetAttribute("Label", "Coming soon")
+				soon.Activated:Connect(function()
+					denied(soon)
+				end)
 			elseif spinnable >= wheel.cost then
 				local button = UI.chunkyButton(e.slot, {
 					role = "primary",
@@ -995,14 +1157,7 @@ function WheelMenu.openList(host: any)
 				local need = wheel.cost - spinnable
 				local bar = goalBar(e.slot, need, spinnable / wheel.cost, e.slotW, UDim2.fromScale(1, 1))
 				bar.Activated:Connect(function()
-					Sfx.play("Denied", 0.3)
-					if not UI.reducedMotion() then
-						local scale = UI.make("UIScale", { Scale = 1, Parent = bar })
-						TweenService:Create(scale, TweenInfo.new(0.075, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Scale = 1.04 }):Play()
-						task.delay(0.2, function()
-							scale:Destroy()
-						end)
-					end
+					denied(bar)
 				end)
 			end
 		end
@@ -1126,13 +1281,9 @@ end
 
 -- Spins the wheel to the rolled rarity and shows the prize. `result` is the server's WheelResult.
 local function runSpin(host: any, result: any)
-	local wheelDef
-	for _, w in Config.Wheels do
-		if w.id == result.wheel then
-			wheelDef = w
-		end
-	end
-	wheelDef = wheelDef or Config.Wheels[1]
+	local wheelDef = WheelRules.find(result.wheel)
+	assert(wheelDef, "no wheel " .. tostring(result.wheel)) -- showSpin reports it: never another wheel's odds
+	local poolId = WheelRules.poolId(wheelDef)
 	local item = Catalog.get(result.itemId)
 	local wedges = WheelArt.layout(wheelDef.odds, spin().WedgeDegrees) -- the wedges of each rarity are spread round the wheel, mixed with the others
 	local cfg = spin()
@@ -1151,7 +1302,7 @@ local function runSpin(host: any, result: any)
 		UI.setArcadeEnabled(closeButton, false)
 	end
 	local tierKey = TIER_OF[wheelDef.id] or "basic"
-	local featured = featuredItems()
+	local featured = featuredItems(poolId)
 
 	local wheelRect = rectNamed(layout, "Wheel")
 	local sideRect = rectNamed(layout, "SideColumn")
@@ -1169,7 +1320,7 @@ local function runSpin(host: any, result: any)
 	local rng = Random.new()
 	local landing = WheelArt.pickWedgeLanding(wedges, rarity, rng, cfg.EdgeDegrees)
 	local final = WheelArt.finalRotation(0, landing, Config.WheelArt.Turns)
-	local wheel = spinWheel(wheelHolder, wheelRect.w, wedges, tierKey, featured, item, landing, nil, true)
+	local wheel = spinWheel(wheelHolder, wheelRect.w, wedges, tierKey, featured, item, landing, nil, true, poolId)
 	local side = frame(wrap, "SideColumn", UDim2.fromOffset(sideRect.w, sideRect.h))
 	side.LayoutOrder = 2
 	list(side, { gap = WheelLayout.Space.cardGap, h = Enum.HorizontalAlignment.Center, v = Enum.VerticalAlignment.Center })
@@ -1178,7 +1329,7 @@ local function runSpin(host: any, result: any)
 	strip.LayoutOrder = 1
 	list(strip, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Gap, h = Enum.HorizontalAlignment.Center })
 	local stripS = { chipW = S.stripW, disc = S.stripDisc, pct = S.pct }
-	local pool = Catalog.pool(nil)
+	local pool = Catalog.pool(poolId)
 	local stripTiles, stripIndex = 0, 0
 	for _, name in RARITIES do
 		if (wheelDef.odds[name] or 0) > 0 then

@@ -1,7 +1,13 @@
 ## UI brief: Season wheel as the 4th cabinet in the Prize Wheels list
 Card: season-wheel-cabinet (R-0056, Daniel 2026-11-24) · Trends brief: current (last run 2026-11-01, review by 2026-12-31)
 
-Owner: ui-designer. Mockup: `docs/ui/season-wheel-cabinet.html`. Status: design only, not built.
+Owner: ui-designer. Mockup: `docs/ui/season-wheel-cabinet.html`. Status: built (wheel list only, no world piece), not verified in Studio.
+
+Build notes:
+- The phone-portrait window cap is 720 px (`WheelLayout.NarrowMaxH`). The old cap of 640 px gave a body of 564 px, not 612 px.
+- The cost number on the landscape stub is 18 px, not 20 px. The 76 px stub has no room for 20 px.
+- The shut dim is a veil circle over the pie and each prize disc.
+- Option B (the plinth and the sign) is out. Daniel chose the list only.
 
 **Player goal & moment** — A player opens Prize Wheels with tickets in hand. In 10 seconds they want to see which wheel they can afford and tap Spin. Today there are three cabinets. The season wheel adds a fourth, at 150 tickets. While `Config.Season.Open` is false, or the season pool misses a rarity, the fourth cabinet is shut. It shows what is coming (pie and odds) and says "Coming soon". The player must not feel tricked: no Spin, no goal bar, no countdown.
 

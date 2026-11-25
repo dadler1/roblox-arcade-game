@@ -117,6 +117,7 @@ The walking NPCs (the named regulars and the extras) are dressed from the palett
 | Muted and disabled text | `Mist` | AAA4C8 | 7.5 on the panel |
 | Primary button | `Coral` with `Ink` text | FF705C | **new**: it was gold; 7.3 for the text |
 | Frame, highlight | `Magenta` | FF3CC8 | brand frames |
+| Season wheel trim (`UI.Colors.Season`) | `Magenta` | FF3CC8 | the fourth wheel cabinet (R-0056); 40 degrees of hue or more from the other wheels and the rarities |
 | Tickets and rewards | `Gold` | FFC440 | the ticket colour in the world and the UI; `Accent` stays gold |
 | Rarity | semantic group | see section 2 | contrast 4.9 to 10.2 on the panel |
 | Game bezels | `GameColors` | per game | one table for the cabinets and the UI (see below) |

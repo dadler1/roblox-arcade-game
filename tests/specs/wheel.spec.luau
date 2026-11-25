@@ -148,6 +148,91 @@ return function(t)
 		t.check("a complete season pool opens it", WheelRules.available(makePool({ Common = 1, Rare = 1, Epic = 1, Legendary = 1 }), season.odds))
 	end
 
+	-- The wheel list (R-0056): the three ticket wheels, then the season wheel, shut until it opens with a complete pool.
+	do
+		local complete = makePool({ Common = 1, Rare = 1, Epic = 1, Legendary = 1 })
+		local noLegendary = makePool({ Common = 1, Rare = 1, Epic = 1 })
+		local asked = {}
+		local function pools(seasonPool)
+			return function(id)
+				asked[id or "tickets"] = true
+				return if id == Config.Season.id then seasonPool else complete
+			end
+		end
+		local listed = WheelRules.listed(pools(complete))
+		local ids = {}
+		for _, entry in listed do
+			table.insert(ids, entry.wheel.id)
+		end
+		t.equal("the list order", table.concat(ids, ","), "Basic,Epic,SuperEpic," .. Config.Season.id)
+		t.equal("the season price", listed[4].wheel.cost, 150)
+		t.equal("the season price is the Config price", listed[4].wheel.cost, Config.Season.cost)
+		for i, cost in { 50, 100, 250 } do
+			t.equal(listed[i].wheel.id .. " keeps its price", listed[i].wheel.cost, cost)
+			t.equal(listed[i].wheel.id .. " keeps its own table", listed[i].wheel, Config.Wheels[i])
+			t.equal(listed[i].wheel.id .. " rolls the ticket pool", listed[i].poolId, nil)
+			t.equal(listed[i].wheel.id .. " is open with a full pool", listed[i].shut, false)
+		end
+		t.equal("the season wheel rolls the season pool", listed[4].poolId, Config.Season.id)
+		t.check("the list asked for the ticket pool", asked.tickets)
+		t.equal("closed season, full pool: shut", listed[4].shut, true)
+		-- Config is shared with the later specs: the season closes again even if a call throws
+		Config.Season.Open = true
+		local ran, err = pcall(function()
+			t.equal("open season, full pool: open", WheelRules.listed(pools(complete))[4].shut, false)
+			t.check("an open season asks for the season pool", asked[Config.Season.id])
+			t.equal("open season, empty pool: shut", WheelRules.listed(pools(makePool({})))[4].shut, true)
+			t.equal("open season, no Legendary: shut", WheelRules.listed(pools(noLegendary))[4].shut, true)
+		end)
+		Config.Season.Open = false
+		t.check("the open season checks ran: " .. tostring(err), ran)
+		t.equal(
+			"a ticket wheel with no Legendary is shut",
+			WheelRules.listed(function()
+				return noLegendary
+			end)[1].shut,
+			true
+		)
+		-- the menu builds Spin only after the shut branch, so a shut cabinet has none
+		local menu = require("@lune/fs").readFile("src/client/WheelMenu.luau")
+		local slots = menu:match('local function renderSlots.-text = "Spin"') or ""
+		t.check(
+			"renderSlots takes the shut branch before it builds Spin",
+			slots:find("if e.shut then", 1, true) ~= nil and slots:find("elseif spinnable >= wheel.cost then", 1, true) ~= nil
+		)
+		-- the real catalogue: no season item yet, and no ticket pool holds a season item
+		t.equal("today the season cabinet is shut", WheelRules.listed()[4].shut, true)
+		local Catalog = t.load("src/shared/Catalog.luau")
+		for _, items in Catalog.pool(nil) do
+			for _, item in items do
+				t.check(item.id .. " in the ticket pool has no season", item.season == nil)
+			end
+		end
+	end
+
+	-- The menus use each wheel's own pool and its own definition (R-0056), and promise no date or scarcity.
+	do
+		local fs = require("@lune/fs")
+		local menu = fs.readFile("src/client/WheelMenu.luau")
+		local menus = fs.readFile("src/client/Menus.luau")
+		t.check("WheelMenu never asks for the ticket pool by name", menu:find("Catalog.pool(nil)", 1, true) == nil)
+		local from = menus:find("function Menus.openPrizes", 1, true)
+		local to = menus:find("function Menus.showSpin", 1, true)
+		local prizes = menus:sub(from, to)
+		t.check("Prizes & odds uses the wheel's pool", prizes:find("Catalog.pool(WheelRules.poolId(wheel))", 1, true) ~= nil)
+		t.check("Prizes & odds does not use the ticket pool", prizes:find("Catalog.pool(nil)", 1, true) == nil)
+		t.check("the spin finds its wheel by id", menu:find("WheelRules.find(result.wheel)", 1, true) ~= nil)
+		t.check("the spin has no first-wheel fallback", menu:find("Config.Wheels[1]", 1, true) == nil)
+		for _, source in { menu, prizes } do
+			for text in source:gmatch('"([^"\n]*)"') do
+				local lower = " " .. text:lower() .. " "
+				for _, word in { "limited", "last chance", "ends" } do
+					t.check(("%q has no %q"):format(text, word), lower:find("%f[%a]" .. word .. "%f[%A]") == nil)
+				end
+			end
+		end
+	end
+
 	do
 		local empty = makePool({})
 		t.equal("empty pool rolls nothing", WheelRules.roll(empty, Config.Wheels[1].odds, Random.new(1)), nil)

@@ -9,10 +9,10 @@ Requirement: R-0056. Daniel, 2026-11-24, Trello #34 (A3c): "1. Its a 4th cabinet
 | Step | Done |
 |---|---|
 | Designed (this pack) | [x] |
-| Approved by Daniel | [ ] |
-| Built | [ ] |
-| Code review (docs/reviews/season-wheel-cabinet-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
+| Approved by Daniel | [x] |
+| Built | [x] |
+| Code review (docs/reviews/season-wheel-cabinet-code.md) | [x] |
+| Fixes re-reviewed | [x] |
 | UI checked, if UI lane | [ ] |
 | Economy checked after build, if Economy lane | [ ] |
 | Playtested, if player-facing | [ ] |
@@ -43,18 +43,44 @@ The Prize Wheels list gets a fourth cabinet for the season wheel, after Basic (5
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| AC1, AC2, AC9, AC11 | L1 | `lune run tests/run wheel` (new `listed` cases, `Open` flag swapped, pool per entry) | `docs/reviews/season-wheel-cabinet-code.md` | todo |
-| AC3, AC4, AC5, AC6 | L1 | `lune run tests/run wheellayout` (four-cabinet overlap audit, three devices) | same | todo |
-| AC10 | L0/L1 | `scripts/check.sh` plus a spec that reads `WheelMenu.luau` for the fallback | same | todo |
-| AC12 | L1 | new spec: hue gap of `UI.Colors.Season` | same | todo |
-| AC15 | L2 | `lune run tests/run --layer L2 seasonwheel` (existing; must stay green) | same | todo |
+| AC1, AC2, AC9, AC11 | L1 | `lune run tests/run wheel` (new `listed` cases, `Open` flag swapped, pool per entry) | `docs/reviews/season-wheel-cabinet-code.md` | pass |
+| AC3, AC4, AC5, AC6 | L1 | `lune run tests/run wheellayout` (four-cabinet overlap audit, three devices) | same | pass |
+| AC10 | L0/L1 | `scripts/check.sh` plus a spec that reads `WheelMenu.luau` for the fallback | same | pass |
+| AC12 | L1 | new spec: hue gap of `UI.Colors.Season` | same | pass |
+| AC15 | L2 | `lune run tests/run --layer L2 seasonwheel` (existing; must stay green) | same | pass |
 | AC16 | economy | `lune run tests/run economy` simulator report | `docs/reviews/season-wheel-price-economy.md` | pass (before build) |
-| AC5, AC7 | L4 | `scripts/studio/measure-ui.luau` at 750x381, 401x778, 1375x1032 | `docs/reviews/season-wheel-cabinet-ui.md` | todo |
-| AC8, AC13 | L4 | Studio: open the list, tap the shut season cabinet, contact sheet, copy pass | same | todo |
-| AC14 | L3 | rehearsal row `wheel_list_four` (fire prompt handler, count `Cabinet*`) | `docs/reviews/season-wheel-cabinet-ui.md` | todo |
+| AC5, AC7 | L4 | `scripts/studio/measure-ui.luau` at 750x381, 401x778, 1375x1032 | `docs/reviews/season-wheel-cabinet-ui.md` | not run |
+| AC8, AC13 | L4 | Studio: open the list, tap the shut season cabinet, contact sheet, copy pass | same | not run |
+| AC14 | L3 | rehearsal row `wheel_list_four` (fire prompt handler, count `Cabinet*`) | `docs/reviews/season-wheel-cabinet-ui.md` | not written |
 | AC17 | L3 | `Venue.ensure()` adds the piece once; backup fingerprint | `backups/` | todo (Q1 B only) |
-| Risk high | review | `code-reviewer` on Opus, then re-review after fixes | `docs/reviews/season-wheel-cabinet-code.md` | todo |
+| Risk high | review | `code-reviewer` on Opus, then re-review after fixes | `docs/reviews/season-wheel-cabinet-code.md` | pass (re-review: ready, 2 new Minor) |
 | Open state (A4h, A4i) | L4 | Studio capture with `Open = true` | not run | blocked until a season item exists |
+
+## Hand-off
+The build and the review fixes are complete. `scripts/check.sh` passed with 229210 checks and 0 failures. No Studio run, push or publish occurred.
+
+Changes after the first review:
+- The wheel list sizes the art from the cabinet (`WheelLayout.listFit`).
+- A tablet narrower than four tap chips for each cabinet shows stacked cabinets that scroll.
+- A phone screen under 750 px wide uses a smaller pie, a narrower Odds button and a smaller Spin word.
+- The spec checks the list at 5 more screen sizes.
+
+Differences from the brief: the cost digits are 18 px (not 20 px). The stub is 75.5 px wide (not 76 px). A phone held upright uses a 720 px window cap.
+
+Verifier work in Studio:
+1. Measure AC5, AC7, AC8 and AC13 at the three project sizes.
+2. Measure the list at 768x1024, 667x375 and 640x360.
+3. Measure the spin and reveal views on a phone held upright.
+4. Judge the magenta season trim on the contact sheet.
+5. Write and run the rehearsal row `wheel_list_four` (AC14).
+
+Outstanding items (each one needs a Backlog card):
+| Item | Check that closes it |
+|---|---|
+| The Spin word is smaller than 16 px on a phone screen 617 px wide or less. | `wheellayout.spec` at 568 px passes. |
+| At 768x966 only 36 px of the season cabinet shows before a scroll. | The UI reviewer accepts the list or the window cap grows. |
+| The spin and reveal views overflow at 768x966 and 640x302. | `wheellayout.spec` audits these views at these sizes. |
+| The rehearsal row `wheel_list_four` does not exist. | `studio-rehearsal` runs the row. |
 
 ## Verdict
 Approved 2026-11-24. Daniel chose Q1 = A in chat. The PO approved the three UI trade-offs under the autonomy rule. AC17 drops out.

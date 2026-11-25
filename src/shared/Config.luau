@@ -367,6 +367,7 @@ Config.UIKit = {
 		hudTablet = { w = 170, h = 55, font = 32, icon = 32 }, -- the same readout on a tablet: hud x Doors.TabletReadoutScale (1.25), rounded (T5, UI-05)
 		title = { w = 112, h = 36, font = 22, icon = 22 },
 		mini = { w = 88, h = 30, font = 18, icon = 18 },
+		micro = { w = 76, h = 28, font = 18, icon = 18 }, -- a wheel cabinet's cost on a phone held sideways (R-0056: four cabinets)
 		big = { w = 200, h = 72, font = 48, icon = 40 },
 	},
 }

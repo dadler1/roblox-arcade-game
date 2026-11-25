@@ -1,15 +1,17 @@
 --!nonstrict
 -- Prize wheel rules shared by the server (rolling) and the client (the
--- prize list): rolls, empty pools, duplicate refunds, availability and the
--- published odds. Pure, so Lune can
--- test it; pools come from Catalog.pool and the rng is a Random.
+-- prize list): rolls, empty pools, duplicate refunds, availability, the
+-- wheel list and the published odds. Pure, so Lune can test it; pools come
+-- from Catalog.pool and the rng is a Random.
 
+local Catalog = require(script.Parent.Catalog)
 local Config = require(script.Parent.Config)
 
 local WheelRules = {}
 
 export type Pool = { [string]: { any } }
 export type Resolution = { duplicate: boolean, refund: number }
+export type Listed = { wheel: any, poolId: string?, shut: boolean }
 
 -- Picks a rarity by `odds`, skipping rarities with no items, then an item of
 -- that rarity uniformly. Floating point leftovers land on the last available
@@ -101,6 +103,32 @@ function WheelRules.available(pool: Pool, odds: { [string]: number }): boolean
 		end
 	end
 	return any
+end
+
+-- The Catalog.pool id a wheel rolls from: nil for the ticket wheels, the season id for the season wheel.
+function WheelRules.poolId(wheel: any): string?
+	return if wheel.season then wheel.id else nil
+end
+
+-- A wheel is shut (no spin, "Coming soon") when its pool misses a rarity it gives odds to. The season wheel is also shut until
+-- Config.Season.Open is true. `poolOf` replaces Catalog.pool in tests.
+function WheelRules.shut(wheel: any, poolOf: ((string?) -> Pool)?): boolean
+	if wheel.season and Config.Season.Open ~= true then
+		return true
+	end
+	local source: (string?) -> any = poolOf or Catalog.pool
+	return not WheelRules.available(source(WheelRules.poolId(wheel)), wheel.odds)
+end
+
+-- The wheel list in order: the ticket wheels, then the season wheel, which is listed even while it is shut.
+function WheelRules.listed(poolOf: ((string?) -> Pool)?): { Listed }
+	local wheels = table.clone(Config.Wheels)
+	table.insert(wheels, WheelRules.seasonWheel())
+	local out = {}
+	for _, wheel in wheels do
+		table.insert(out, { wheel = wheel, poolId = WheelRules.poolId(wheel), shut = WheelRules.shut(wheel, poolOf) })
+	end
+	return out
 end
 
 export type RarityOdds = { rarity: string, odds: number, count: number, each: number }
