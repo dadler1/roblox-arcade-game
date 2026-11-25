@@ -13,7 +13,20 @@ A release folder is `docs/releases/<label>/` (label: the date, for example `2026
 | The judge verdicts ([J] lines) | `verdicts/<id>.json` | `studio-audit.mjs plan`, the `mockjudge` agents, `studio-audit.mjs verdicts` |
 | The page for Daniel | `review.html` | `scripts/visual-gate.py review` |
 
-The shot list is `tests/golden-shots.json` (ids, device, setup steps, anchor kind). Never rename an id: a rename looks like one removed and one new shot.
+The shot list is `tests/golden-shots.json` (ids, codes, groups, device, setup steps, anchor kind). Never rename an id: a rename looks like one removed and one new shot.
+
+## Shot codes (R-0057)
+
+Each shot has a short code and a group. Use the code to name a picture in a review or a chat. The review page shows the code large above each picture, with the group and the device. The viewer title starts with the same code. The page orders the shots by group, then by code number.
+
+| Group | Codes in order |
+| --- | --- |
+| HUD (H) | H1 hud-land, H2 hud-port, H3 hud-tab |
+| Panels (P) | P1 results-land, P2 results-tab, P3 wheel-menu-land, P4 wheel-reveal-land, P5 wheel-reveal-tab, P6 shop-land, P7 shop-port, P8 shop-tab, P9 goals-land |
+| Games (G) | G1 board-land, G2 arcade-land, G3 arcade-port, G4 clash-land |
+| Venue (V) | V1 lobby, V2 arcade, V3 raceway, V4 prizehall, V5 boardcafe, V6 foodcourt, V7 partyroom, V8 videoalley (ids `venue-<name>`) |
+
+A new shot gets the next free number in its group. Never use a code again. The code `G1` is a shot code, not the card name "Gate G1". `lune run tests/run visualgate` fails on a missing or double code.
 
 ## The steps
 

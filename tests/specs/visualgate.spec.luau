@@ -6,12 +6,98 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
+local serde = require("@lune/serde")
+
 local function read(path: string): string
 	return (string.gsub(fs.readFile(path), "\r\n", "\n"))
 end
 
+-- Shot codes (R-0057): the table of docs/cards/gate-g1-shot-codes.md. Ids and codes never change; a new shot
+-- gets the next free number in its group.
+local GROUPS = { HUD = "H", Panels = "P", Games = "G", Venue = "V" }
+local CODES = {
+	H = { "hud-land", "hud-port", "hud-tab" },
+	P = {
+		"results-land",
+		"results-tab",
+		"wheel-menu-land",
+		"wheel-reveal-land",
+		"wheel-reveal-tab",
+		"shop-land",
+		"shop-port",
+		"shop-tab",
+		"goals-land",
+	},
+	G = { "board-land", "arcade-land", "arcade-port", "clash-land" },
+	V = {
+		"venue-lobby",
+		"venue-arcade",
+		"venue-raceway",
+		"venue-prizehall",
+		"venue-boardcafe",
+		"venue-foodcourt",
+		"venue-partyroom",
+		"venue-videoalley",
+	},
+}
+
+-- Every problem with the codes of a shot list; empty when each shot has its own code in its group.
+local function codeProblems(shots): { string }
+	local problems, holder = {}, {}
+	for _, shot in shots do
+		local letter = GROUPS[shot.group]
+		if not letter then
+			table.insert(problems, `{shot.id}: missing or unknown group`)
+		end
+		if type(shot.code) ~= "string" then
+			table.insert(problems, `{shot.id}: missing code`)
+			continue
+		end
+		if letter and not string.match(shot.code, `^{letter}[1-9]%d*$`) then
+			table.insert(problems, `{shot.id}: code {shot.code} is not {letter} and a number`)
+		end
+		if holder[shot.code] then
+			table.insert(problems, `{shot.id}: double code {shot.code}, also on {holder[shot.code]}`)
+		end
+		holder[shot.code] = shot.id
+	end
+	return problems
+end
+
 return function(t)
 	t.tag("docs", "process")
+
+	local doc = serde.decode("json", fs.readFile("tests/golden-shots.json"))
+
+	t.test("each golden shot has a unique code and a group", function()
+		t.check(table.concat(codeProblems(doc.shots), "; "), #codeProblems(doc.shots) == 0)
+		local listed = {}
+		for _, group in doc.groups do
+			table.insert(listed, `{group.letter}={group.name}`)
+		end
+		t.check("the groups are listed in page order", table.concat(listed, " ") == "H=HUD P=Panels G=Games V=Venue")
+	end)
+
+	t.test("ids and codes match the card table", function()
+		local byId = {}
+		for _, shot in doc.shots do
+			byId[shot.id] = shot.code
+		end
+		for letter, ids in CODES do
+			for n, id in ids do
+				t.check(`{id} keeps its id and has the code {letter}{n}`, byId[id] == letter .. n)
+			end
+		end
+	end)
+
+	t.test("the code check fails on a missing or double code", function()
+		local good = { id = "a", code = "H1", group = "HUD" }
+		t.check("a good list passes", #codeProblems({ good }) == 0)
+		t.check("a missing code fails", #codeProblems({ good, { id = "b", group = "HUD" } }) == 1)
+		t.check("a double code fails", #codeProblems({ good, { id = "b", code = "H1", group = "HUD" } }) == 1)
+		t.check("a missing group fails", #codeProblems({ { id = "b", code = "H2" } }) == 1)
+		t.check("a wrong letter fails", #codeProblems({ { id = "b", code = "P2", group = "HUD" } }) == 1)
+	end)
 
 	t.check("scripts/visual-gate.py exists", fs.isFile("scripts/visual-gate.py"))
 	t.test("visual-gate selftest passes", function()

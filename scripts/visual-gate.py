@@ -16,15 +16,18 @@ A release folder is docs/releases/<label>/ (docs/releases/README.md has the whol
 
 `collect` files one capture: it copies the picture into shots/ and, with --rects, writes the rects file with the "scale"
 that maps the viewport to the picture. `review` writes review.html from whatever the folder holds: each changed shot before
-and after with the diff image and the verdict, the [M] failures, and a contact sheet of every shot. Pictures are linked as files next to the page
+and after with the diff image and the verdict, the [M] failures, and a contact sheet of every shot. Each picture carries
+its shot code, group and device (tests/golden-shots.json), and the shots are ordered by group, then code number. Pictures are linked as files next to the page
 (relative paths, so the page stays small: under 200 KB for 24 shots) unless --inline embeds them.
 """
 
 import argparse
 import base64
 import html
+import itertools
 import json
 import os
+import re
 import shutil
 import struct
 import sys
@@ -150,6 +153,9 @@ main{max-width:1180px;margin:0 auto;padding:24px 18px 60px}h1{margin:0 0 4px;fon
 ul.find{margin:8px 0 0;padding-left:20px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.sheet a{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}
 .sheet img{width:100%;height:120px;object-fit:contain;background:#000;border-radius:6px}.sheet span{display:block;font-size:13px;margin-top:4px}.sheet .c{border-color:var(--warn)}.sheet .f{border-color:var(--bad)}
+.tab{background:#ffd84d;color:#161225;border-radius:8px 8px 0 0;padding:3px 10px}
+.tab b{display:block;font-size:30px;line-height:1.15;font-weight:800}.tab span,.sheet .tab span{display:block;margin:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab+img{border-radius:0 0 8px 8px!important}.shot h3 b,.group b{color:#ffd84d}.group{margin:18px 0 8px;font-size:18px}
 @media(max-width:760px){.trio{grid-template-columns:1fr}}
 main img{cursor:zoom-in}.hint{color:var(--dim);font-size:14px;margin:4px 0 0}
 #lb{position:fixed;inset:0;z-index:9;background:rgba(8,6,16,.96);display:none;flex-direction:column}#lb.on{display:flex}
@@ -166,8 +172,7 @@ VIEWER = """<div id="lb" role="dialog" aria-modal="true" aria-label="Shot viewer
 <script>
 (function(){var L=[].slice.call(document.querySelectorAll('main img')).filter(function(i){return i.getAttribute('src')}),k=0,s=0,
 lb=document.getElementById('lb'),st=document.getElementById('lbs'),im=document.getElementById('lbi'),t=document.getElementById('lbt'),o=document.getElementById('lbo');
-function cap(i){var f=i.closest('figure'),a=i.closest('a'),x=i.closest('.shot');var c=f?f.querySelector('figcaption').textContent:(a?a.querySelector('span').textContent:'');
-return (x?x.querySelector('h3').textContent+' - ':'')+c}
+function cap(i){return i.getAttribute('data-title')||''}
 function show(n){k=(n+L.length)%L.length;var i=L[k];im.src=i.src;o.href=i.src;t.textContent=cap(i)+'  ('+(k+1)+' of '+L.length+')';fit();lb.classList.add('on');document.body.style.overflow='hidden'}
 function fit(){s=0;st.classList.remove('z');im.style.width=''}
 function zoom(f,cx,cy){var w=im.naturalWidth||im.width;if(!s){s=Math.min(st.clientWidth/w,st.clientHeight/(im.naturalHeight||im.height),1)}
@@ -190,11 +195,26 @@ addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;va
 M_NAMES = {"M1": "overlap", "M2": "off-centre", "M3": "outside the screen", "M4": "text under 16 px", "M5": "tap target under 44 px", "M6": "contrast", "M7": "gap", "M8": "screen share", "M9": "sibling size"}
 
 
+def shot_order(doc):
+    """Sort key of a shot id: the group's place in "groups", then the code number. A shot with no code goes last."""
+    groups = [g["name"] for g in doc.get("groups", [])]
+    spec = {s["id"]: s for s in doc.get("shots", [])}
+
+    def key(sid):
+        sp = spec.get(sid, {})
+        num = sp.get("code", "")[1:]
+        return (groups.index(sp["group"]) if sp.get("group") in groups else len(groups), int(num) if num.isdigit() else 10**6, sid)
+
+    return key
+
+
 def build_review(label, title=None, inline=False):
     rel = os.path.join(RELEASES, label)
     if not os.path.isdir(rel):
         raise SystemExit("visual-gate: no folder " + rel)
-    spec = {s["id"]: s for s in read_json(SHOTS, {"shots": []})["shots"]}
+    doc = read_json(SHOTS, {"shots": []})
+    spec = {s["id"]: s for s in doc["shots"]}
+    devices = doc.get("devices", {})
     diff = read_json(os.path.join(rel, "diff.json"))
     audit = read_json(os.path.join(rel, "audit", "audit.json"))
     frames = {f["name"]: f for f in (audit or {}).get("frames", [])}
@@ -205,7 +225,7 @@ def build_review(label, title=None, inline=False):
             if n.endswith(".json"):
                 verdicts[n[:-5]] = read_json(os.path.join(vdir, n))
     shots_dir = os.path.join(rel, "shots")
-    ids = sorted({os.path.splitext(n)[0] for n in os.listdir(shots_dir)} if os.path.isdir(shots_dir) else set(), key=lambda i: (list(spec).index(i) if i in spec else 10**6, i))
+    ids = sorted({os.path.splitext(n)[0] for n in os.listdir(shots_dir)} if os.path.isdir(shots_dir) else set(), key=shot_order(doc))
     rows = {r["id"]: r for r in (diff or {}).get("shots", [])}
     base_dir = None
     if diff:
@@ -217,9 +237,23 @@ def build_review(label, title=None, inline=False):
             return None
         return data_uri(path) if inline else os.path.relpath(path, rel).replace("\\", "/")
 
-    def img(path, cap):
+    def about(i):
+        """(code, group, device label) of a shot id. A shot that is not in the list shows "?"."""
+        sp = spec.get(i, {})
+        return sp.get("code", "?"), sp.get("group", "Other"), devices.get(sp.get("device"), {}).get("label", "unknown device").split(" (")[0]
+
+    def tab(i):
+        code, group, device = about(i)
+        return '<div class="tab"><b class="code">%s</b><span>%s &middot; %s</span></div>' % (html.escape(code), html.escape(group), html.escape(device))
+
+    def viewer_title(i, cap=None):
+        code, group, device = about(i)
+        return html.escape(" - ".join(x for x in (code, group, device, spec.get(i, {}).get("label", i), cap) if x))
+
+    def img(i, path, cap):
         s = src(path)
-        return '<figure><img loading="lazy" src="%s" alt="%s"><figcaption>%s</figcaption></figure>' % (s, html.escape(cap), html.escape(cap)) if s else '<figure><div class="meta">No picture.</div><figcaption>%s</figcaption></figure>' % html.escape(cap)
+        body = '<img loading="lazy" src="%s" alt="%s" data-title="%s">' % (s, html.escape(cap), viewer_title(i, cap)) if s else '<div class="meta">No picture.</div>'
+        return "<figure>%s%s<figcaption>%s</figcaption></figure>" % (tab(i), body, html.escape(cap))
 
     changed = [i for i in ids if rows.get(i, {}).get("status") in ("changed", "size-changed")] + [i for i, r in rows.items() if r["status"] in ("new", "removed") and i not in ids]
     new_removed = [i for i, r in rows.items() if r["status"] in ("new", "removed")]
@@ -260,13 +294,13 @@ def build_review(label, title=None, inline=False):
             tags.append('<span class="tag %s">judge %s</span>' % ("ok" if not v.get("failedJ") else "bad", "pass" if not v.get("failedJ") else "fail " + ",".join(v["failedJ"])))
         elif v is None and i in rows and sp.get("anchor") == "venue":
             tags.append('<span class="tag dim">venue view: diff only</span>')
-        out.append('<section class="shot" id="%s"><h3>%s</h3><div class="meta">%s &middot; %s &middot; %s</div>%s' % (html.escape(i), html.escape(sp.get("label", i)), html.escape(i), html.escape(str(r.get("size") or (f or {}).get("pngSize") or "")), "".join(tags), ""))
+        out.append('<section class="shot" id="%s"><h3><b>%s</b> %s</h3><div class="meta">%s &middot; %s &middot; %s</div>' % (html.escape(i), html.escape(about(i)[0]), html.escape(sp.get("label", i)), html.escape(i), html.escape(str(r.get("size") or (f or {}).get("pngSize") or "")), "".join(tags)))
         if st == "changed":
             out.append("<div class=\"meta\">%d pixels changed (%.2f percent), in the box %s.</div>" % (r["changedPixels"], r["share"] * 100, html.escape(str(r["bbox"]))))
         trio = []
-        trio.append(img(find_shot(base_dir, i) if base_dir else None, "Before (baseline)"))
-        trio.append(img(find_shot(shots_dir, i), "After (this set)"))
-        trio.append(img(os.path.join(rel, r["diffImage"]) if r.get("diffImage") else None, "Difference (red = changed)"))
+        trio.append(img(i, find_shot(base_dir, i) if base_dir else None, "Before (baseline)"))
+        trio.append(img(i, find_shot(shots_dir, i), "After (this set)"))
+        trio.append(img(i, os.path.join(rel, r["diffImage"]) if r.get("diffImage") else None, "Difference (red = changed)"))
         out.append('<div class="trio">%s</div>' % "".join(trio))
         finds = [(rid, x["msg"]) for rid, rr in (f or {}).get("rules", {}).items() for x in rr["findings"]]
         if finds:
@@ -277,15 +311,17 @@ def build_review(label, title=None, inline=False):
         out.append("</section>")
 
     out.append("<h2>All shots (%d)</h2>" % len(ids))
-    out.append('<div class="sheet">')
-    for i in ids:
-        cls = "f" if (i in m_fail or i in j_fail) else ("c" if i in changed else "")
-        sp = spec.get(i, {})
-        out.append('<a class="%s" href="#%s"><img loading="lazy" src="%s" alt=""><span>%s</span></a>' % (cls, html.escape(i) if i in look else "", src(find_shot(shots_dir, i)) or "", html.escape(sp.get("label", i))))
-    out.append("</div>")
+    letters = {g["name"]: g["letter"] for g in doc.get("groups", [])}
+    for group, members in itertools.groupby(ids, key=lambda i: about(i)[1]):
+        out.append('<h3 class="group">%s%s</h3><div class="sheet">' % (html.escape(group), " <b>(%s)</b>" % html.escape(letters[group]) if group in letters else ""))
+        for i in members:
+            cls = "f" if (i in m_fail or i in j_fail) else ("c" if i in changed else "")
+            sp = spec.get(i, {})
+            out.append('<a class="%s" href="#%s">%s<img loading="lazy" src="%s" alt="" data-title="%s"><span>%s</span></a>' % (cls, html.escape(i) if i in look else "", tab(i), src(find_shot(shots_dir, i)) or "", viewer_title(i), html.escape(sp.get("label", i))))
+        out.append("</div>")
     notes = []
     if unmeasured:
-        notes.append("These shots have no measured rects, so the measured lines did not run: " + ", ".join(unmeasured) + ".")
+        notes.append("These shots have no measured rects, so the measured lines did not run: " + ", ".join("%s %s" % (about(i)[0], i) for i in unmeasured) + ".")
     notes.append("The measured lines M6 (contrast) and M8 (screen share) are not measured from a capture. The judge looks at them. Venue views have no anchor, so only the diff checks them.")
     out.append("<h2>What this page cannot show</h2><p class=\"sub\">%s</p>" % html.escape(" ".join(notes)))
     out.append("</main>" + VIEWER + "</body></html>")
@@ -298,7 +334,7 @@ def build_review(label, title=None, inline=False):
 
 # ---------------------------------------------------------------------------------------------------- selftest
 def selftest():
-    global RELEASES
+    global RELEASES, SHOTS
     sys.path.insert(0, HERE)
     import importlib.util
 
@@ -311,7 +347,7 @@ def selftest():
         if not ok:
             fails.append(n + (": " + str(d) if d else ""))
 
-    old = RELEASES
+    old, old_shots = RELEASES, SHOTS
     with tempfile.TemporaryDirectory() as tmp:
         RELEASES = tmp
         try:
@@ -354,8 +390,27 @@ def selftest():
             linked = open(path, encoding="utf-8").read()
             check("the default links the pictures as relative files and stays small", 'src="shots/' in linked and "data:image" not in linked and info2["bytes"] < info["bytes"])
             check("a baseline picture is linked next to the page, not embedded", 'src="../base/shots/' in linked, linked.count("src="))
+            # shot codes (R-0057): one shot of each group, from a shot list in reverse order
+            real = read_json(SHOTS)
+            picks = ["venue-lobby", "board-land", "shop-port", "shop-land", "hud-tab"]
+            SHOTS = os.path.join(tmp, "reversed.json")
+            with open(SHOTS, "w", encoding="utf-8") as f:
+                json.dump(dict(real, shots=list(reversed(real["shots"]))), f)
+            os.makedirs(os.path.join(tmp, "codes", "shots"))
+            for i in picks:
+                with open(os.path.join(tmp, "codes", "shots", i + ".png"), "wb") as f:
+                    f.write(vd.encode_png(scene(30)))
+            coded = open(build_review("codes")[0], encoding="utf-8").read()
+            tabs = re.findall(r'<b class="code">([^<]+)</b><span>([^<]+)</span></div><img [^>]*src="shots/([a-z-]+)\.png" alt="" data-title="([^"]+)"', coded)
+            check("the page orders the shots by group, then code number", [x[0] for x in tabs] == ["H3", "P6", "P7", "G1", "V1"], tabs)
+            check("each picture shows its own code, group and device", [x[2] for x in tabs] == ["hud-tab", "shop-land", "shop-port", "board-land", "venue-lobby"] and tabs[1][1] == "Panels &middot; phone landscape", tabs)
+            check("the viewer title starts with the code of the picture", all(x[3].startswith(x[0] + " - ") for x in tabs), tabs)
+            check("each group has a heading, in order", re.findall(r'<h3 class="group">([A-Za-z]+)', coded) == ["HUD", "Panels", "Games", "Venue"])
+            check("the code is large", ".tab b{display:block;font-size:30px" in coded)
+            check("the viewer takes its title from the picture", "getAttribute('data-title')" in coded)
         finally:
             RELEASES = old
+            SHOTS = old_shots
     if fails:
         print("visual-gate selftest FAILED:")
         for f in fails:
