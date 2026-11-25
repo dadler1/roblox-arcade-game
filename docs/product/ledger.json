@@ -1975,7 +1975,7 @@
       "verbatim": false,
       "source": "PO eyes-on review, docs/reviews/gate-shots-po-eyes-2026-11-25.md; plan approved by Daniel on 2026-11-25",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The board and arcade frames are inside the screen on 750x381, with the bottom border visible",
@@ -1998,7 +1998,7 @@
         "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
       ],
       "evidence": [],
-      "notes": "Check the captured count first. It can be a real defect."
+      "notes": "Built 2026-11-25: 025c73b, adc53dd, 63884b5; code and UI re-reviews closed the Blockers and Majors; visual gate NOT VERIFIED (Studio pass left to the verifier). Check the captured count first. It can be a real defect."
     },
     {
       "id": "R-0063",
