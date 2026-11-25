@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 57,
+  "nextId": 64,
   "requirements": [
     {
       "id": "R-0001",
@@ -1763,6 +1763,282 @@
       ],
       "evidence": [],
       "notes": "Server side exists (59e8c12). Layout card written by card-pipeline on 2026-11-24. Pack written 2026-11-24 (card-pipeline). PO decided Q2 (landscape pie 72), Q3 (picture-only chips), Q4 (magenta FF3CC8) as recommended. Q1 (list only or also a Prize Hall plinth) asked to Daniel. Built in f73d79b (2026-11-24): 4th cabinet in the wheel list, shut until season content. Studio check by the verifier is open. 2 Minor review findings stay open (docs/reviews/season-wheel-cabinet-code.md). verifier-b4 2026-11-25 (docs/reviews/verify-batch-4.md): criterion 1 passed (captures on phone, tablet and desktop). Criterion 2: the cost spec and the shut-state capture passed. The open-cabinet capture is blocked, because no season item exists. Status stays built."
+    },
+    {
+      "id": "R-0057",
+      "date": "2026-11-25",
+      "words": "\"I want to come up with a plan to make sure that you review these yourself with these things in mind before sending me new versions in the future.\"",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
+      "lane": "process",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Each golden shot has a unique short code and a group. Groups are HUD (H), Panels (P), Games (G) and Venue (V). Ids do not change",
+          "check": "`lune run tests/run visualgate` fails on a missing or double code"
+        },
+        {
+          "text": "The review page shows the code large on each picture, with the group and the device",
+          "check": "`python scripts/visual-gate.py selftest` and a screenshot of the page"
+        },
+        {
+          "text": "The page orders the shots by group. A shot code in the viewer title matches the picture",
+          "check": "screenshot of the page and the viewer"
+        }
+      ],
+      "tickets": [
+        "gate-g1-shot-codes"
+      ],
+      "supporting": [
+        "docs/cards/gate-g1-shot-codes.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Do this card first. G2 and G3 edit the same files."
+    },
+    {
+      "id": "R-0058",
+      "date": "2026-11-25",
+      "words": "\"I want to come up with a plan to make sure that you review these yourself with these things in mind before sending me new versions in the future.\"",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
+      "lane": "process",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "The results shots show a win with a ticket payout above 0",
+          "check": "capture of P1 and P2"
+        },
+        {
+          "text": "The arcade shots show a game in play with a score above 0. The clash shot shows the clash panel, the opponent and the aura",
+          "check": "capture of G2, G3 and G4"
+        },
+        {
+          "text": "The goals shot shows 3 goals. The wheel menu shot shows 4 wheels",
+          "check": "capture of P9 and P3"
+        },
+        {
+          "text": "Each venue camera has a written reason from `docs/design-review-lens.md`: the zone hero and a prop that shows what to do",
+          "check": "one table row for each of the 8 views in the build report"
+        },
+        {
+          "text": "No venue camera is inside a model. No HUD control covers a venue hero or a neon sign text",
+          "check": "captures of V1 to V8 and the hud shots"
+        },
+        {
+          "text": "Two captures of one build give 0 changed shots",
+          "check": "`python scripts/visual-diff.py diff` on 2 sets"
+        }
+      ],
+      "tickets": [
+        "gate-g2-shot-states"
+      ],
+      "supporting": [
+        "docs/cards/gate-g2-shot-states.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Run after G1. This card adds Studio-only commands and does not change live play."
+    },
+    {
+      "id": "R-0059",
+      "date": "2026-11-25",
+      "words": "\"I want to come up with a plan to make sure that you review these yourself with these things in mind before sending me new versions in the future.\"",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
+      "lane": "process",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "A reviewer agent checks each shot against a checklist from the findings file and `docs/ui/principles.md`. It writes one JSON file for each shot",
+          "check": "34 findings replayed on the set `2026-11-24-finalB`: the report names the caught and the missed findings. At most 4 misses"
+        },
+        {
+          "text": "New measured check: a glyph centre is within 1 px of the centre of its circle",
+          "check": "planted off-centre Plus fails the audit"
+        },
+        {
+          "text": "New measured check: panel fill ratio. The empty band under the last element is within the limit in the principles file",
+          "check": "the shop-tab shot of `finalB` fails"
+        },
+        {
+          "text": "New measured check: each panel frame is inside the screen, not only the content rects",
+          "check": "the board-land shot of `finalB` fails"
+        },
+        {
+          "text": "New measured check: the audit flags a venue view below a mean brightness limit as dark",
+          "check": "the audit flags the partyroom shot of `finalB` and not the arcade shot"
+        },
+        {
+          "text": "The review page shows the findings for each shot under its code",
+          "check": "screenshot of the page"
+        },
+        {
+          "text": "The gate refuses \"ready for Daniel\" while a finding has no fix and no listed reason",
+          "check": "`visualgate.spec` case with one open finding"
+        }
+      ],
+      "tickets": [
+        "gate-g3-eyes-on-pass"
+      ],
+      "supporting": [
+        "docs/cards/gate-g3-eyes-on-pass.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Run after G1 and G2. It needs the final shot list."
+    },
+    {
+      "id": "R-0060",
+      "date": "2026-11-25",
+      "words": "\"The Today 0/90 widget ... looks awkward in its positioning\"; \"The Plus next to the 520 tickets ... is off-center from the circle it's in\"; \"The spin button at the bottom of the screen is awkwardly positioned\"",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "The Plus glyph centre is within 1 px of the centre of its circle on 3 devices",
+          "check": "`measure-ui.luau` numbers and captures of H1 to H3"
+        },
+        {
+          "text": "The Today chip sits on the same grid as the ticket readout, with one shared edge and one shared gap",
+          "check": "`hudlayout` or `poollayout` spec and captures"
+        },
+        {
+          "text": "The Spin button shares an edge or a baseline with the other doors. It stays in thumb reach and clear of the Jump button",
+          "check": "`doorlayout` spec and captures"
+        },
+        {
+          "text": "A new player understands the Spin meter. Replace \"50/50\" with a text or a mark that says what it counts",
+          "check": "ui-designer copy line and captures"
+        },
+        {
+          "text": "The top-right icons have the same order in portrait and landscape",
+          "check": "`doorlayout` spec"
+        }
+      ],
+      "tickets": [
+        "gate-hud-fixes"
+      ],
+      "supporting": [
+        "docs/cards/gate-hud-fixes.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Needs a ui-designer run before the build."
+    },
+    {
+      "id": "R-0061",
+      "date": "2026-11-25",
+      "words": "PO finding: large empty space in the Results, Shop, wheel reveal and Goals panels; \"Best value\" on the Small pack is not true; \"Buy R$ 50\" wraps on a portrait phone and the Medium pack loses its name.",
+      "verbatim": false,
+      "source": "PO eyes-on review, docs/reviews/gate-shots-po-eyes-2026-11-25.md; plan approved by Daniel on 2026-11-25",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Each of Results, Shop, wheel reveal and Goals fits its content on 3 devices. The empty band is within the limit in the principles file",
+          "check": "layout specs and captures of P1 to P9"
+        },
+        {
+          "text": "The wheel does not touch the panel bottom on the wheel reveal",
+          "check": "`wheellayout` spec and capture of P4"
+        },
+        {
+          "text": "No \"Best value\" badge shows when the packs give the same tickets for each Robux. The badge shows only on a pack that gives more",
+          "check": "`shop` spec with equal and unequal packs"
+        },
+        {
+          "text": "\"Buy R$ 50\" is on one line and both pack names show in full on 401x778",
+          "check": "capture of P7"
+        },
+        {
+          "text": "The Goals panel shows an action when it is empty",
+          "check": "capture of the locked state"
+        }
+      ],
+      "tickets": [
+        "gate-panel-fixes"
+      ],
+      "supporting": [
+        "docs/cards/gate-panel-fixes.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Needs a ui-designer run before the build. A price change is not in this card."
+    },
+    {
+      "id": "R-0062",
+      "date": "2026-11-25",
+      "words": "PO finding: the board and Snake frames run off the bottom of the phone screen; the all-capitals pixel help text is hard to read; the captured box shows 6 and 6 pieces at the start of a match.",
+      "verbatim": false,
+      "source": "PO eyes-on review, docs/reviews/gate-shots-po-eyes-2026-11-25.md; plan approved by Daniel on 2026-11-25",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "The board and arcade frames are inside the screen on 750x381, with the bottom border visible",
+          "check": "`tablelayout` and `arcadelayout` specs and captures of G1 and G2"
+        },
+        {
+          "text": "A player can read help text of more than 3 words at 16 px or more. It does not use capitals only in the pixel font",
+          "check": "ui-designer type line and capture of G1"
+        },
+        {
+          "text": "The captured box shows what each side took. It shows 0 at the start of a match, or its label says what it counts",
+          "check": "`checkers` spec case and capture of G1"
+        }
+      ],
+      "tickets": [
+        "gate-game-screens"
+      ],
+      "supporting": [
+        "docs/cards/gate-game-screens.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Check the captured count first. It can be a real defect."
+    },
+    {
+      "id": "R-0063",
+      "date": "2026-11-25",
+      "words": "\"The tables with board games on them are empty\"",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
+      "lane": "venue",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "Each game table in the Board Cafe shows its board and pieces. A player sees which game each table has",
+          "check": "capture of V5 and a count of tables against boards"
+        },
+        {
+          "text": "The Party Room and the Video Alley have light and props. The audit flags no view as dark. Cabinets or props fill the near and middle view",
+          "check": "captures of V7 and V8"
+        },
+        {
+          "text": "The Food Court shows food stalls and finished walls",
+          "check": "capture of V6"
+        },
+        {
+          "text": "The Board Cafe sign shows a real icon. The giant die and the neon shape are not cut",
+          "check": "captures of V5 and V7"
+        },
+        {
+          "text": "The venue audits pass after the change. The builder exports the backup",
+          "check": "`studio-rehearsal` and `venue-backup.luau` fingerprint"
+        }
+      ],
+      "tickets": [
+        "gate-venue-dress"
+      ],
+      "supporting": [
+        "docs/cards/gate-venue-dress.md",
+        "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
+      ],
+      "evidence": [],
+      "notes": "Daniel must see the zone plan before a live venue edit."
     }
   ],
   "tickets": {
@@ -2173,6 +2449,55 @@
         "R-0056"
       ],
       "notes": "UI and Economy lane, Risk high. 150 tickets fits the caps (about 2.3 days)."
+    },
+    "gate-g1-shot-codes": {
+      "pack": "docs/cards/gate-g1-shot-codes.md",
+      "requirements": [
+        "R-0057"
+      ],
+      "notes": "Standard lane, Risk normal. Do this card first. G2 and G3 edit the same files."
+    },
+    "gate-g2-shot-states": {
+      "pack": "docs/cards/gate-g2-shot-states.md",
+      "requirements": [
+        "R-0058"
+      ],
+      "notes": "Standard lane, Risk normal. Run after G1. This card adds Studio-only commands and does not change live play."
+    },
+    "gate-g3-eyes-on-pass": {
+      "pack": "docs/cards/gate-g3-eyes-on-pass.md",
+      "requirements": [
+        "R-0059"
+      ],
+      "notes": "Standard lane, Risk normal. Run after G1 and G2. It needs the final shot list."
+    },
+    "gate-hud-fixes": {
+      "pack": "docs/cards/gate-hud-fixes.md",
+      "requirements": [
+        "R-0060"
+      ],
+      "notes": "UI lane, Risk normal. Needs a ui-designer run before the build."
+    },
+    "gate-panel-fixes": {
+      "pack": "docs/cards/gate-panel-fixes.md",
+      "requirements": [
+        "R-0061"
+      ],
+      "notes": "UI lane, Risk normal. Needs a ui-designer run before the build. A price change is not in this card."
+    },
+    "gate-game-screens": {
+      "pack": "docs/cards/gate-game-screens.md",
+      "requirements": [
+        "R-0062"
+      ],
+      "notes": "UI lane, Risk normal. Check the captured count first. It can be a real defect."
+    },
+    "gate-venue-dress": {
+      "pack": "docs/cards/gate-venue-dress.md",
+      "requirements": [
+        "R-0063"
+      ],
+      "notes": "UI lane, Risk normal. Daniel must see the zone plan before a live venue edit."
     }
   }
 }
