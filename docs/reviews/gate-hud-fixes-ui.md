@@ -114,3 +114,17 @@ The main session logs each item as a Backlog card.
 **Checked on:** Part 1 only. I opened the 4 builder captures and the 3 old captures. I did not use Studio. I did not run `ste-lint.py` and I did not commit this report, because this run had no shell tool.
 
 **Lessons applied:** 2026-11-02 (plus button, overlap, negative space), 2026-11-03 (HUD set, mockup compare, X), 2026-11-04 (balance readout, door labels, tick outline), 2026-11-25 (eyes-on review).
+
+## Re-review (commit e869553)
+
+**Verdict: ready** for F1 and F2. The review found 0 new faults in the code and the captures. The Studio gate stays NOT VERIFIED.
+
+The `ui-reviewer` subagent returned this section inline, and the builder session filed it.
+
+- F1 is closed. The Spin! centre is the Battle centre (582) on the phone in landscape and the Help centre (1047) on the tablet. The gap to Jump is 19 px and 83 px.
+- F2 is closed. A white outlined tick sits on a green disc (24 px and 28 px), clear of the plus.
+- What I saw, `land-ready.jpg`: Spin! stands under Battle and shares the Gift word line. The tick reads clearly. The Goals badge stays close to the hint (F7).
+- What I saw, `port-earn.jpg`: "Earn 18" fits. Spin! reads as one column with Sprint and Jump. The hint still covers the aura plate (F3).
+- What I saw, `tab-ready.jpg`: Spin! stands under Help on the Jump bottom line. The Today tick is clean. Gift and Goals are hidden. Sprint stays small (F8).
+- Logged as Backlog cards: F3, F4, F5, F7, F8 and F9. The brief records F6.
+- NOT VERIFIED: overlap audit, `measure-ui.luau`, `uicheck.luau`, press feedback, motion, Today 0/90, bought tickets, 123,456 tickets, hidden doors in landscape, Gift and Goals on the tablet and in portrait, "Earn N" in landscape and on the tablet, "Ready!" in portrait.

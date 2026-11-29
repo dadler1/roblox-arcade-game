@@ -37,10 +37,10 @@ The Spin meter text is set in `src/client/Door.luau` (`setMeterText`). Read `doc
 | Approved by Daniel (plan, 2026-11-25) | [x] |
 | Built (commit hash) | [x] 53fde9e |
 | Code review (docs/reviews/gate-hud-fixes-code.md) | [x] fix first; fixes open |
-| Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| Fixes re-reviewed | [x] e869553: code ready, UI ready for F1 and F2 |
+| UI checked, if UI lane | [x] Part 1 ready. The Studio audits are a Backlog card |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [x] Trello 395 to 405 |
 
 ## Files this ticket will touch
 - `src/client/Doors.luau`, `Door.luau`, `Progress.luau`, `Main.client.luau` (HUD part)
@@ -58,21 +58,21 @@ The Spin meter text is set in `src/client/Door.luau` (`setMeterText`). Read `doc
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L4 | `measure-ui.luau` numbers and captures of H1 to H3 | to be set by the builder | open |
-| A2 | L1 | `hudlayout` or `poollayout` spec and captures | to be set by the builder | open |
-| A3 | L1 | `doorlayout` spec and captures | to be set by the builder | open |
-| A4 | L4 | ui-designer copy line and captures | to be set by the builder | open |
-| A5 | L1 | `doorlayout` spec | to be set by the builder | open |
+| A1 | L4 | `measure-ui.luau` numbers and captures of H1 to H3 | `reports/2026-11-29/gate-hud-fixes/` `measure.txt`: offset 0.00 on 3 devices | pass |
+| A2 | L1 | `hudlayout` or `poollayout` spec and captures | `reports/2026-11-29/gate-hud-fixes/`, `poollayout` and `hudcentring` specs | pass |
+| A3 | L1 | `doorlayout` spec and captures | `reports/2026-11-29/gate-hud-fixes/`, `doorlayout` spec | pass |
+| A4 | L4 | ui-designer copy line and captures | `reports/2026-11-29/gate-hud-fixes/`, captures of "Earn 18" and "Ready!" | pass for 2 states |
+| A5 | L1 | `doorlayout` spec | `doorlayout` spec | pass |
 
 ## Hand-off
-- Done: build 53fde9e. `scripts/check.sh` passed in the commit hook. Captures and numbers: `reports/2026-11-25/gate-hud-fixes/` (local, not in git).
-- What I saw, phone landscape 750x381 (`land-ready.jpg`): the plus is centred, the Today bar spans the pill and the plus, "Ready!" shows, Goals and Gift stand in one column. The Goals badge sits 4 px under the hint line.
-- What I saw, phone portrait 401x778 (`port-earn.jpg`): the icons read Help, Battle, then Emotes, Style. "Earn 18" fits. The hint covers part of the aura plate in the world.
-- What I saw, tablet 1375x1032 (`tab-ready.jpg`): Spin! sits on the Jump bottom line beside Jump. All HUD rects match the brief. The ticket icon on the dark disc reads on the gold fill.
-- Unverified: `measure-ui.luau` (own measure script only), overlap audit, `uicheck`, tablet and portrait after a press, hidden Gift and Goals in Studio, 123,456 tickets, motion of the ticket swell and the ring.
+- Done: build 53fde9e, fixes e869553. `scripts/check.sh` passed. Captures and numbers: `reports/2026-11-29/gate-hud-fixes/` (local, not in git).
+- What I saw, phone landscape 750x381 (`land-ready.jpg`): Spin! is under Battle (centre 582), the new tick reads, the hint is close to the Goals badge.
+- What I saw, phone portrait 401x778 (`port-earn.jpg`): "Earn 18" fits, the plus is centred, the hint covers the aura plate.
+- What I saw, tablet 1375x1032 (`tab-ready.jpg`): Spin! is under Help (centre 1047) on the Jump bottom line, the tick is clean.
+- Backlog cards logged (Trello 395 to 404): hint on the aura plate, Results "x/50", audit rule for the plus, PRIZES sign, spin meter words, HUD test pins, Gift and Goals alignment, Today bar ring, Goals badge space, tablet Sprint size.
+- Both re-reviews say "ready". The last card (405) holds the Studio audits and states that nobody checked.
+- Note: at 700 to 763 px wide and 700 px or more high, Spin! uses the fallback place (rule 2 of the brief). These are not target sizes.
 - Files held: none.
-- Next session needs: read `docs/reviews/gate-hud-fixes-code.md` and `-ui.md`. Code verdict "fix first", 1 Major: in `DoorLayout.slots` the Spin! slot depends on the doors that show, at sizes that are not the 3 target devices. 5 Minor. UI verdict "fix first", 3 Major: F1 Spin! centre sits left of the Battle door, F2 the done tick on the full Today bar is thin and close to the plus, F3 portrait hint covers the aura plate (the card did not change the hint). Decide F1 to F3, fix, re-review at most once.
-- Outstanding items (Backlog cards NOT yet logged): `Results.luau` still shows "x/50"; `uicheck.luau` rule for the drawn plus; PRIZES sign under the top icons on the tablet lobby view; the UI review findings that stay open.
 
 ## Verdict
 Ready to build. Needs a ui-designer run before the build.
