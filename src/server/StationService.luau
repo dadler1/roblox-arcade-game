@@ -24,6 +24,7 @@ local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
 local SeatRules = require(script.Parent.SeatRules)
 local RemoteGuard = require(script.Parent.RemoteGuard)
+local ZonePropDress = require(script.Parent.ZonePropDress)
 
 local Games = script.Parent.Games
 local GameModules: { [string]: any } = {
@@ -362,6 +363,7 @@ local function endMatch(station: Station, result: any)
 	finishBoard(station, result)
 	station.match = nil
 	station.matchId = nil
+	ZonePropDress.setDisplay(station.model, true) -- a board table's idle pieces come back (R-0063)
 	if match and match.destroy then
 		match:destroy()
 	end
@@ -515,6 +517,7 @@ local function startMatch(station: Station)
 	end
 	local match = GameModules[station.gameType].new(ctx)
 	station.match = match
+	ZonePropDress.setDisplay(station.model, false) -- a board table's idle pieces hide while its match runs (R-0063)
 	if botIndex and match.setBot then
 		match:setBot(botIndex, Config.DevBot.MoveSeconds)
 	end

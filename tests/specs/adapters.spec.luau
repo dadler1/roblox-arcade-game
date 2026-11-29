@@ -167,7 +167,7 @@ return function(t)
 			t.check(b.id .. " has a path", type(b.path) == "string")
 		end
 		-- The numbers of docs/arcade-redesign.md section 5.
-		t.equal("Arcade parts without the arena", byId.arcade_parts.max, 1900)
+		t.equal("Arcade parts without the arena (R-0063 raised it for the room props)", byId.arcade_parts.max, 2326)
 		t.deepEqual(
 			"...the arena, the pad insets and the west annex (its own row) are excluded",
 			byId.arcade_parts.exclude,
@@ -185,9 +185,9 @@ return function(t)
 		t.equal("...capped at 2", byId.westannex_lights.max, 2)
 		t.equal("the 28 reserved pads' lit insets have their own row", byId.padinsets_parts.path, "Arcade/PadInsets")
 		t.equal("...capped at 30", byId.padinsets_parts.max, 30)
-		t.equal("Arcade lights", byId.arcade_lights.max, 18)
+		t.equal("Arcade lights (R-0063: 6 in the Party Room, 6 in the Video Alley)", byId.arcade_lights.max, 29)
 		t.equal("SurfaceGuis venue-wide", byId.venue_guis.max, 114)
-		t.equal("venue parts", byId.venue_parts.max, 5000)
+		t.equal("venue parts (R-0063 raised it for the board pieces and props)", byId.venue_parts.max, 5908)
 		t.equal("arena parts", byId.arena_parts.max, 500)
 		t.equal("arena lights", byId.arena_lights.max, 12)
 		t.equal("the crowd is its own budget, as in Config", byId.crowd_parts.max, Config.ArenaCrowd.Budget)

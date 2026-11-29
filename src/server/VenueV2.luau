@@ -45,6 +45,7 @@ local SurfaceDress = require(script.Parent:FindFirstChild("SurfaceDress") or scr
 local FurnitureDress = require(script.Parent:FindFirstChild("FurnitureDress") or script.Parent.FurnitureDress)
 local DoorwayDress = require(script.Parent:FindFirstChild("DoorwayDress") or script.Parent.DoorwayDress)
 local GlassDress = require(script.Parent:FindFirstChild("GlassDress") or script.Parent.GlassDress)
+local ZonePropDress = require(script.Parent:FindFirstChild("ZonePropDress") or script.Parent.ZonePropDress)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
 local RoofPlan = require(script.Parent:FindFirstChild("RoofPlan") or game.ReplicatedStorage.Shared.RoofPlan)
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
@@ -1080,6 +1081,8 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 		-- Wayfinding polish (2026-11-03): a neon frame on the gates that had none and a neon sign over each doorway naming the room beyond.
 		DoorwayDress.dress(root, ctx)
 	end
+	-- The zone dress of R-0063: board pieces on the tables, the cafe icon, the food stalls and the party and video props.
+	ZonePropDress.dress(root, ctx, { lobby = Config.Venue.DressLobby, arcade = Config.Venue.DressArcade })
 
 	root.Parent = parent
 	if Config.Venue.DressStations then
