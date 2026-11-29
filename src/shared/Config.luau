@@ -421,9 +421,9 @@ Config.UIKit.ListSnap = {
 -- The HUD's menu dock (HudLayout, client/Main; card HUD1): Spin!, Customize, Emotes
 -- and How to Play. A short screen gets a 2x2 icon grid under the ticket counter, a
 -- narrow one an icon column, a wide one a captioned column. Nothing is scaled.
--- The earned-today bar under the ticket readout (R-0048 P4, docs/ui/progression-without-a-wall.md): same size as the readout, `gap`
--- under it, one continuous bar of `barH` beside the ticket icon. DoorLayout.readout places it and moves the aura +N slot below it.
--- LB2 (studio run 2 finding 4): the track carries its words ("Today 45/90"), so it is 24 px (28 on a tablet) and the text is `text` px.
+-- The earned-today bar under the ticket readout (R-0048 P4, docs/ui/progression-without-a-wall.md): as wide as the pill and the "+",
+-- as tall as the readout, `gap` under it. DoorLayout.readout places it and moves the aura +N slot below it. The words
+-- ("Today 45/90") are `text` px; the ticket disc beside them (the done tick once today is full) is `icon` px (LB2).
 -- The bar (R-0060, docs/ui/gate-hud-fixes.md): gap is the one gap of the ticket cluster (pill to "+", pill to bar); the fill sits
 -- `inset` px inside the bar with no inner track box, and the icon and words are one centred group `iconGap` apart.
 Config.UIKit.PoolBar = { gap = 8, inset = 4, radius = 12, fillRadius = 8, icon = 24, iconTablet = 28, iconGap = 8, text = 20, textTablet = 26 }
@@ -455,7 +455,7 @@ Config.Doors = {
 	Kind = { spin = "primary", gift = "big", goals = "big" }, -- the other doors are top-row size
 	Margin = 12, -- px from the right edge
 	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
-	LeftBound = 206, -- px: a top door never starts left of this (the ticket readout and the shop + end at 202)
+	LeftBound = 206, -- px: a top door never starts left of this (the ticket readout and the shop + end at 200)
 	-- The word under every door (Daniel, 2026-11-03: some had one and some did not). It sits at the bottom of the door's box.
 	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Battle", help = "Help" }, -- "Battle" (Daniel, 2026-11-03): "Arena" was ambiguous
 	-- The name a door shows on hover and press-and-hold, only where it says more than the word under the door (Daniel, 2026-11-03:
@@ -465,7 +465,8 @@ Config.Doors = {
 	-- Per device: hit box w x h, art box and sticker px, word box height and font (the word is the box's last line, so
 	-- doors sharing an edge share a baseline); the big doors (Gift, Goals: bw x bh, bArt, bSticker, bWordH, bFont); Spin!
 	-- the primary door (pw x ph, pArt, pSticker, pWordH, pFont, dash ring radius and dash size); badge px; gap and top of the
-	-- top row; inset = how far the bottom doors stay in from each side on a touch screen (the thumbstick and jump zones),
+	-- top row; inset = how far Gift and Goals stay in from the left on a touch screen (the thumbstick zone; also Spin!'s
+	-- fallback from the right on a window too narrow for a door column),
 	-- bottomMargin = their gap above the bottom edge.
 	Phone = {
 		w = 56,

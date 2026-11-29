@@ -3,7 +3,7 @@
 -- device sizes; client/Doors applies it. Two groups:
 --   top      Style, Emotes, Arena and Help in the top-right corner, from the corner inward (Config.Doors.Top)
 --   bottom   the doors worth a tap: Gift with Goals stacked above it at the bottom left, just inside the thumbstick zone,
---            and Spin! at the bottom right on the right edge of the third top door from the corner, clear of the jump button
+--            and Spin! at the bottom right, centred under a top door column that is clear of the jump button
 --            (Config.Doors.BottomLeft / BottomRight). The top doors read Help, Battle, Emotes, Style on every screen.
 -- A hidden door is skipped and the rest close up.
 --
@@ -108,6 +108,27 @@ function DoorLayout.boxOf(id: string, d: any): Vector2
 	return Vector2.new(d.w, d.h)
 end
 
+-- Spin!'s right edge on a touch screen that is not narrow: centred on the column of the third top door from the corner
+-- (Battle), or of the fourth (Help) when the third runs into the jump button. It is worked out from the full door sizes,
+-- never from the doors that show, so Spin! keeps one place. A window too narrow for either column and the left column
+-- keeps the thumb-zone inset.
+local function spinRight(size: Vector2, d: any, bottom: number): number
+	local inset = math.max(Config.Doors.Margin, math.min(d.inset, (size.X - d.bw - d.pw - d.gap) // 2))
+	local jump = Config.ArcadeHud.Jump
+	local big = math.min(size.X, size.Y) >= Config.ArcadeHud.Thumb.BigFrom
+	local jumpLeft = size.X - (if big then jump.BigRight + jump.BigSize else jump.Right + jump.Size)
+	local jumpTop = size.Y - (if big then jump.BigBottom + jump.BigSize else jump.Bottom + jump.Size)
+	for column = 3, 4 do
+		local centre = size.X - Config.Doors.Margin - (column - 1) * (d.w + d.gap) - d.w / 2
+		local right = math.floor(centre + d.pw / 2)
+		local clearsJump = right <= jumpLeft - jump.Margin or bottom <= jumpTop - jump.Margin
+		if clearsJump and right - d.pw >= inset + d.bw + d.gap then
+			return right
+		end
+	end
+	return size.X - inset
+end
+
 -- Slots for the doors in `present` (a set of door ids that are showing) at a safe-area size. `touch` (default true)
 -- says the engine's thumbstick and jump button are on screen, so the bottom doors keep clear of their corners.
 -- Returns { slots = { [id] = { pos = top-left Vector2, size = hit-box Vector2 } }, bottom = y 8 px (a gap) under
@@ -192,12 +213,7 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	end
 	local rightEdge = size.X - inset
 	if onTouch and mode ~= "narrow" then
-		-- Spin! ends on the right edge of the third top door from the corner (Battle's column), whichever doors show; a
-		-- window too narrow to keep it a gap right of the left column keeps the thumb-zone inset.
-		local column = right - 2 * (d.w + d.gap)
-		if column - d.pw >= inset + d.bw + d.gap then
-			rightEdge = column
-		end
+		rightEdge = spinRight(size, d, bottom)
 	end
 	for _, id in Config.Doors.BottomRight do
 		if present[id] then

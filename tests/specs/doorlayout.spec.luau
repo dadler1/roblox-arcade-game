@@ -37,7 +37,7 @@ return function(t)
 			help = { 490, 546, 12, 76 },
 			gift = { 200, 272, 225, 311 },
 			goals = { 200, 272, 131, 217 },
-			spin = { 502, 610, 189, 311 },
+			spin = { 528, 636, 189, 311 },
 		})
 		t.equal("PL: toasts start under the top row with a gap", r.bottom, 84)
 		t.check("PL: the top row clears the ticket readout and the + (x 12-182)", r.slots.help.pos.X >= Config.Doors.LeftBound)
@@ -60,7 +60,7 @@ return function(t)
 	end
 
 	-- Tablet 1375x974: larger doors, top right edge 1363 and top 12; the bottom doors on the Jump button's bottom (90 up),
-	-- Gift and Goals 245 in (the ticket cluster's right edge) and Spin! on Battle's right edge.
+	-- Gift and Goals 245 in (the ticket cluster's right edge) and Spin! centred under Help (under Battle it meets Jump).
 	do
 		local r = DoorLayout.slots(V2.new(1375, 974), all)
 		expect("T", r, {
@@ -70,7 +70,7 @@ return function(t)
 			help = { 1007, 1087, 12, 104 },
 			gift = { 245, 349, 760, 884 },
 			goals = { 245, 349, 624, 748 },
-			spin = { 1029, 1179, 720, 884 },
+			spin = { 972, 1122, 720, 884 },
 		})
 		-- a mouse has no thumb zones: the bottom doors go to the corners
 		local m = DoorLayout.slots(V2.new(1375, 974), all, false)
@@ -147,23 +147,61 @@ return function(t)
 		end
 	end
 
-	-- Spin! keeps one rect whether Gift and Goals show or not, shares an edge with the other doors and stays clear of the
-	-- engine's jump button (R-0060).
+	-- Spin! keeps one rect whatever doors show, lines up with the other doors and stays clear of the engine's jump button
+	-- (R-0060). On a touch screen in landscape or on a tablet it is centred under a top door; held upright it shares the
+	-- right edge. 673x800 and 500x320 are not target devices: Spin! moved there when Gift appeared.
 	do
 		local lone = { spin = true, style = true, emotes = true, mog = true, help = true }
 		local jump = Config.ArcadeHud.Jump
-		for _, size in { V2.new(750, 323), V2.new(401, 720), V2.new(1375, 974), V2.new(844, 390), V2.new(1920, 1080), V2.new(1032, 1317) } do
-			local label = ("%dx%d"):format(size.X, size.Y)
-			local with, without = DoorLayout.slots(size, all).slots.spin, DoorLayout.slots(size, lone).slots
-			t.equal(label .. ": Spin! does not move when Gift and Goals hide", without.spin.pos, with.pos)
-			local right = with.pos.X + with.size.X
-			local column = if size.X < Config.Hud.NarrowWidth then without.style else without.mog
-			t.equal(label .. ": Spin! ends on a top door column's right edge", right, column.pos.X + column.size.X)
+		local function jumpClear(size, spin)
 			local big = math.min(size.X, size.Y) >= Config.ArcadeHud.Thumb.BigFrom
 			local jumpLeft = size.X - (if big then jump.BigRight + jump.BigSize else jump.Right + jump.Size)
 			local jumpTop = size.Y - (if big then jump.BigBottom + jump.BigSize else jump.Bottom + jump.Size)
-			t.check(label .. ": Spin! is clear of the jump button", jumpLeft - right >= jump.Margin or jumpTop - (with.pos.Y + with.size.Y) >= jump.Margin)
+			return jumpLeft - (spin.pos.X + spin.size.X) >= jump.Margin or jumpTop - (spin.pos.Y + spin.size.Y) >= jump.Margin
 		end
+		local function centre(slot)
+			return slot.pos.X + slot.size.X / 2
+		end
+		local sizes = {
+			{ V2.new(750, 323), "mog" },
+			{ V2.new(844, 390), "mog" },
+			{ V2.new(1375, 974), "help" },
+			{ V2.new(1920, 1080), "help" },
+			{ V2.new(1032, 1317), "help" },
+			{ V2.new(673, 800), "mog" },
+			{ V2.new(401, 720), false },
+		}
+		for _, case in sizes do
+			local size, column = case[1], case[2]
+			local label = ("%dx%d"):format(size.X, size.Y)
+			local with, without = DoorLayout.slots(size, all).slots, DoorLayout.slots(size, lone).slots
+			t.equal(label .. ": Spin! does not move when Gift and Goals hide", without.spin.pos, with.spin.pos)
+			if column then
+				t.equal(label .. ": Spin! is centred under " .. column, centre(with.spin), centre(with[column]))
+			else
+				t.equal(label .. ": Spin! ends on the Style column's right edge", with.spin.pos.X + with.spin.size.X, with.style.pos.X + with.style.size.X)
+			end
+			t.check(label .. ": Spin! is clear of the jump button", jumpClear(size, with.spin))
+		end
+		-- every window width, with any set of the bottom doors: one place for Spin!
+		local sets = { all, lone, { spin = true, gift = true }, { spin = true } }
+		for _, height in { 320, 390, 720, 800, 1080 } do
+			for width = 320, 1400 do
+				local size = V2.new(width, height)
+				local first = DoorLayout.slots(size, sets[1]).slots.spin.pos
+				for i = 2, #sets do
+					local pos = DoorLayout.slots(size, sets[i]).slots.spin.pos
+					if pos ~= first then
+						t.equal(("%dx%d, door set %d: Spin! keeps one place"):format(width, height, i), pos, first)
+					end
+				end
+			end
+		end
+		t.equal(
+			"500x320: Spin! does not move when Gift hides",
+			DoorLayout.slots(V2.new(500, 320), lone).slots.spin.pos,
+			DoorLayout.slots(V2.new(500, 320), all).slots.spin.pos
+		)
 		local r = DoorLayout.slots(V2.new(1375, 974), all).slots
 		t.equal("T: Spin! sits on the Jump button's bottom line", r.spin.pos.Y + r.spin.size.Y, 974 - jump.BigBottom)
 		for _, size in { V2.new(750, 323), V2.new(1375, 974) } do

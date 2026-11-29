@@ -15,6 +15,7 @@ local MasteryLayout = require(Shared.MasteryLayout)
 local MasteryRules = require(Shared.MasteryRules)
 local Net = require(Shared.Net)
 local PoolLayout = require(Shared.PoolLayout)
+local DrawnIcons = require(script.Parent.DrawnIcons)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -26,7 +27,7 @@ local COPY = PoolLayout.Copy
 local MCOPY = MasteryLayout.Copy
 local gui: ScreenGui
 local hudGui: ScreenGui
-local bar: any = nil -- the HUD bar: { frame, fill, badge, track }
+local bar: any = nil -- the HUD bar: { frame, fill, disc, done, track, words }
 local barKind: string? = nil -- the class the bar was built for ("hud" or "hudTablet")
 local barFraction = -1
 local card: Frame? = nil
@@ -122,6 +123,29 @@ local function buildBar()
 		end
 	end
 	icon.Parent = disc
+	-- Once today's tickets are done a tick takes the ticket's place: a white outlined check on a green disc, full icon
+	-- size and clear of the shop "+" (the old tick on the bar's corner was a thin line 1 px from it; R-0060).
+	local done = UI.make("Frame", {
+		Name = "DoneDisc",
+		LayoutOrder = 1,
+		Size = disc.Size,
+		BackgroundColor3 = C.Good,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 3,
+		Active = false,
+		Parent = group,
+	}, { UI.corner(layout.icon.size), UI.stroke(C.Outline, 2) })
+	local tick = DrawnIcons.draw(nil, "tick", math.floor(layout.icon.size * 0.75 + 0.5), C.White, { outline = C.Outline })
+	tick.AnchorPoint = Vector2.new(0.5, 0.5)
+	tick.Position = UDim2.fromScale(0.5, 0.5)
+	tick.ZIndex = 4
+	for _, part in tick:GetDescendants() do
+		if part:IsA("GuiObject") then
+			part.ZIndex = if part.Name:find("Outline") then 4 else 5
+		end
+	end
+	tick.Parent = done
 	local words = UI.make("TextLabel", {
 		Name = "Label",
 		LayoutOrder = 2,
@@ -147,18 +171,11 @@ local function buildBar()
 		Active = false,
 		Parent = track,
 	}, { UI.corner(layout.fillRadius), UI.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.Accent, C.AccentDeep) }) })
-	-- The done tick on the bar's top-right corner: a badge (an intended overlap), shown once today's tickets are done.
-	local badge = UI.icon("check", 22)
-	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	badge.Position = UDim2.new(1, -6, 0, 4)
-	badge.Visible = false
-	badge:SetAttribute("IntendedOverlap", "done badge")
-	badge.Parent = frame
 	frame.Activated:Connect(function()
 		Sfx.play("BrickPop")
 		Progress.openCard()
 	end)
-	bar = { frame = frame, fill = fill, badge = badge, track = layout.track, words = words }
+	bar = { frame = frame, fill = fill, disc = disc, done = done, track = layout.track, words = words }
 	frame.Visible = hudVisible
 	barFraction = -1
 end
@@ -178,7 +195,8 @@ local function refreshBar()
 		end
 		barFraction = v.fraction
 	end
-	bar.badge.Visible = v.done
+	bar.disc.Visible = not v.done
+	bar.done.Visible = v.done
 	bar.words.Text = PoolLayout.barLabel(v)
 end
 

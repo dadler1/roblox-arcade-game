@@ -122,13 +122,24 @@ return function(t)
 					end
 					if p.present.goals or p.present.gift then
 						if p.present.spin then
-							local d = DoorLayout.spec(dev.size)
-							local column = dev.size.X - Config.Doors.Margin - 2 * (d.w + d.gap) -- Battle's right edge
-							if touch and dev.size.X >= Config.Hud.NarrowWidth and math.abs(bottomRight - column) < 0.01 then
+							if touch and dev.size.X >= Config.Hud.NarrowWidth then
 								-- R-0060: on a wide touch screen each side keeps a grid line instead of equal margins
-								near(label .. ": Goals and Gift start on the cluster's right edge", bottomLeft, DoorLayout.readout(dev.size).right, 0.01)
+								local d = DoorLayout.spec(dev.size)
+								local fits = (dev.size.X - d.bw - d.pw - d.gap) // 2
+								near(
+									label .. ": Goals and Gift start on the cluster's right edge, or further left on a narrow window",
+									bottomLeft,
+									math.min(DoorLayout.readout(dev.size).right, fits),
+									0.01
+								)
+								local spin = r.slots.spin
+								local centre = spin.pos.X + spin.size.X / 2
+								local function column(k)
+									return dev.size.X - Config.Doors.Margin - (k - 1) * (d.w + d.gap) - d.w / 2
+								end
+								t.check(label .. ": Spin! is centred under Battle or Help", centre == column(3) or centre == column(4))
 							else
-								-- a mouse, a phone held upright or a window too narrow for the grid line: equal margins
+								-- a mouse or a phone held upright: equal margins
 								near(label .. ": bottom row, left margin equals right margin", bottomLeft, dev.size.X - bottomRight, 0.01)
 							end
 						end

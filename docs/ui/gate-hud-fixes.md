@@ -8,7 +8,7 @@ Mockup: `docs/ui/gate-hud-fixes.html`. All numbers are px in the HUD safe area: 
 | --- | --- |
 | A1 | Draw the plus with 2 outlined rounded frames, centred on the button by construction. The error is 0 px. |
 | A2 | One gap of 8 between the pill, the plus and the Today bar. The bar has no inner track box. Its icon and words are one centred group. |
-| A3 | The right edge of Spin! is the right edge of the Battle door column. Gift and Goals start on the right edge of the ticket cluster. On a tablet, the bottom row sits on the bottom line of the Jump button. |
+| A3 | Spin! is centred under a top door column that is clear of Jump: Battle on a phone, Help on a tablet (review F1). Gift and Goals start on the right edge of the ticket cluster. On a tablet, the bottom row sits on the bottom line of the Jump button. |
 | A4 | The meter shows "Earn 38" with a ticket icon. At 50 it shows "Ready!". |
 | A5 | All devices read Help, Battle, Emotes, Style. |
 | Tablet sign | No HUD change. See "The PRIZES sign". |
@@ -63,6 +63,7 @@ Quality lesson rows applied (by date): 2026-11-02 plus button, overlap, negative
 
 Differences, each with a reason:
 - The Today bar has a 12 corner and a dark outline. It is a meter, not a balance. Gold shows only as progress.
+- The Today ticket sits on a dark disc, not on the gold coin of the pill. The coin marks the balance (review F6).
 - The Today bar is wider than the pill. It spans the pill and the plus, so both outer edges match.
 - Spin! is bigger than the other doors. It is the primary action (no change).
 
@@ -97,7 +98,7 @@ Differences, each with a reason:
 - Fill: gold gradient, corner 8, from the left. Keep `fillWidth` (6 of 90 gives 12 px on a phone).
 - Words: a `Frame` the size of the bar, with a horizontal `UIListLayout`, centred on both axes, padding 8. It holds the ticket icon and the label (`AutomaticSize` X). `ZIndex` 3. Do not put the list layout in the track, because it moves the fill.
 - Set `IntendedOverlap = "the words sit on the fill"` on the word frame.
-- The done tick keeps its place on the top right corner.
+- At 90/90 a tick takes the place of the ticket (review F2): a white outlined tick on a green disc (24 / 28). It keeps clear of the plus.
 - The full 188x44 bar stays the tap target.
 
 #### A3: Spin!, Gift and Goals
@@ -105,22 +106,22 @@ Rects are x, y, w, h. "All" and "hidden" mean Gift and Goals shown or hidden.
 
 | Door | PL | PP | T |
 | --- | --- | --- | --- |
-| Spin! (all) | 502, 189, 108, 122 | 281, 408, 108, 122 | 1029, 720, 150, 164 |
-| Spin! (hidden) | 502, 189, 108, 122 | 281, 408, 108, 122 | 1029, 720, 150, 164 |
+| Spin! (all) | 528, 189, 108, 122 | 281, 408, 108, 122 | 972, 720, 150, 164 |
+| Spin! (hidden) | 528, 189, 108, 122 | 281, 408, 108, 122 | 972, 720, 150, 164 |
 | Gift (all) | 200, 225, 72, 86 | 12, 444, 72, 86 | 245, 760, 104, 124 |
 | Goals (all) | 200, 131, 72, 86 | 12, 350, 72, 86 | 245, 624, 104, 124 |
 | Gift or Goals (hidden) | no slot | no slot | no slot |
 
 | Shared line | PL | PP | T |
 | --- | --- | --- | --- |
-| Spin! right edge | 610 = Battle right | 389 = Style and Battle right, 12 margin | 1179 = Battle right |
+| Spin! line | centre 582 = Battle centre | right 389 = Style and Battle right, 12 margin | centre 1047 = Help centre |
 | Gift and Goals left edge | 200 = cluster right | 12 = pill left | 245 = cluster right |
 | Bottom line | 311 = 12 margin (Jump bottom is 303) | 530 = thumb reserve line | 884 = Jump bottom |
-| Gap to Jump button | 45 across (button x 655) | 100 down (button y 630) | 26 across (button x 1205) |
+| Gap to Jump button | 19 across (button x 655) | 100 down (button y 630) | 83 across (button x 1205) |
 
 Rules for `DoorLayout.slots`:
-1. On touch, not narrow: `spinRight = width - Margin - 2 * (d.w + d.gap)`. This is the right edge of the third top door from the corner. It does not depend on which doors show.
-2. If `spinRight - d.pw` is less than the left column right edge plus `d.gap`, use the old value (`width - inset`). This covers narrow desktop windows.
+1. On touch, not narrow: centre Spin! on the third top door column from the corner (Battle). If it is not 9 px clear of Jump, use the fourth column (Help). Use the full door sizes, so the doors that show do not change the rect.
+2. If neither column keeps Spin! a gap right of the left column, use `width - inset`. `inset` comes from the full widths of Gift and Spin!.
 3. Narrow screens and mouse screens keep their current rule.
 4. Set `Config.Doors.Tablet.inset` to 245 (was 250).
 5. Add `Config.Doors.Tablet.touchBottomMargin = 90`. Use it only on touch in wide mode. The shorter side must be 700 or more (`BigFrom`).
@@ -131,9 +132,9 @@ Clear space (touch, keep-out 9 round each engine control):
 
 | Device | Thumbstick rect and gap to Gift | Sprint (above Jump, gap 12) and Spin! |
 | --- | --- | --- |
-| PL | x 29 to 103. Gift starts at 200: 97 | Sprint x 655 or more. Spin! ends at 610: 45 or more |
+| PL | x 29 to 103. Gift starts at 200: 97 | Sprint x 655 or more. Spin! ends at 636: 19 or more |
 | PP | y 627 to 701. Gift ends at 530: 97 | Sprint y 573 or more. Spin! ends at 530: 43 or more |
-| T | x 58 to 206. Gift starts at 245: 39 | Sprint x 1205 or more. Spin! ends at 1179: 26 or more |
+| T | x 58 to 206. Gift starts at 245: 39 | Sprint x 1205 or more. Spin! ends at 1122: 83 or more |
 
 The Sprint size comes from the engine. The reviewer must measure it in Studio. The Spin! halo (106 at most on a phone) stays inside the 108 box.
 
@@ -181,7 +182,6 @@ Intended overlaps:
 
 - The plus bars (one drawn mark).
 - The Today words on the fill.
-- The done tick on the bar corner.
 - The meter tag, the ring and the halo on the wheel.
 - The door badges.
 
@@ -191,7 +191,7 @@ No other overlap is permitted.
 | --- | --- | --- | --- |
 | All doors | pass: Help 490, cluster 200 | pass: Help 269, cluster 200, 69 apart | pass: Help 1007, cluster 245 |
 | Goals above bar column | pass: top 131, bar bottom 108 | pass: top 350 | pass: top 624, bar bottom 130 |
-| Gift to Spin! | pass: 272 to 502 | pass: 84 to 281 | pass: 349 to 1029 |
+| Gift to Spin! | pass: 272 to 528 | pass: 84 to 281 | pass: 349 to 972 |
 | Meter long text | pass: 98 of 108 | pass: 98 of 108 | pass: 117 of 150 |
 | 123,456 tickets | pass: "123K" in the pill | pass | pass |
 | Today 90/90 | pass: group 153 of 180 | pass: 153 of 180 | pass: group 193 of 225 |
@@ -272,8 +272,8 @@ The player earns tickets. The number in "Earn N" drops. At 0 the tag shows "Read
 2. Cluster: pill x = bar x = 12. Bar right = plus right = 200 / 200 / 245. `PlusGap` = `PoolBar.gap` = 8. Swell growth on one side is 8 at most.
 3. Gift and Goals x = cluster right (PL 200, T 245). On PP x = pill x = 12.
 4. Spin! rects are exactly as in A3, for each set of present doors.
-5. Spin! right edge = Battle right edge on PL and T (610, 1179). PP right = 389. Gift bottom = Spin! bottom (311, 530, 884). T bottom = Jump bottom.
-6. Spin! to the Jump rect: 9 px or more (45 / 100 / 26).
+5. Spin! centre = Battle centre on PL (582) and Help centre on T (1047). PP right = 389. Gift bottom = Spin! bottom (311, 530, 884). T bottom = Jump bottom.
+6. Spin! to the Jump rect: 9 px or more (19 / 100 / 83).
 7. Meter tag: height 24 / 28, door y 72 / 104, width 108 / 150 at most, text 16 / 20.
 8. Top doors sorted by y, then x, read help, mog, emotes, style on 3 devices.
 

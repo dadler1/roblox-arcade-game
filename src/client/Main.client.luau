@@ -298,7 +298,9 @@ State.changed:Connect(function()
 end)
 player:GetAttributeChangedSignal("ShopRestricted"):Connect(function()
 	refreshPlus()
-	refreshSpin(false)
+	if lastTickets then -- before the first profile the tickets are a placeholder 0: no meter tag yet
+		refreshSpin(false)
+	end
 end)
 
 -- Toasts ------------------------------------------------------------------------
