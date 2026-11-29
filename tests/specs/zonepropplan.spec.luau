@@ -89,6 +89,19 @@ return function(t)
 	t.check("no two layers share a plane", math.abs(skin[1].x - skin[2].x) >= 0.05)
 	t.equal("a door header gets the upper wall only", #Plan.wallSkin({ x = -85, y = 22, z = 130, thick = 2, height = 16, len = 40, nx = 0, nz = -1 }), 1)
 
+	-- no bunting flag reaches into an arch balloon
+	local dressed = Plan.party({})
+	local flagsClear = true
+	for _, f in dressed do
+		for _, b in dressed do
+			if f.name == "BuntingFlag" and b.name == "ArchBalloon" then
+				local d = math.sqrt((f.x - b.x) ^ 2 + (f.y - b.y) ^ 2 + (f.z - b.z) ^ 2)
+				flagsClear = flagsClear and d >= b.sx / 2 + f.sx / 2
+			end
+		end
+	end
+	t.check("the bunting flags clear the arch", flagsClear)
+
 	-- Party Room and Video Alley: what hangs over the floor stays above the door clearance; nothing pokes through the roof
 	local party = Plan.party({ { x = 180, z = -131 }, { x = 190, z = -131 } })
 	local video = Plan.video({ { x = 223, z = -12 } })
@@ -133,12 +146,62 @@ return function(t)
 	-- The builder on a fresh venue
 	local layout = VenueLayout.get("redesign")
 	local world = roblox.Instance.new("Folder")
-	local root = VenueV2.build(world, 0, true, layout)
+	local wasLobby, wasArcade = Config.Venue.DressLobby, Config.Venue.DressArcade
+	Config.Venue.DressLobby, Config.Venue.DressArcade = true, true
+	local root = VenueV2.build(world, 0, true, layout) -- the build runs the dress once
+	Config.Venue.DressLobby, Config.Venue.DressArcade = wasLobby, wasArcade
+
+	local function measure(): (number, number, number, Vector3, Vector3, number)
+		local parts, folders, lights = 0, 0, 0
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+			elseif d:IsA("PointLight") then
+				lights += 1
+			elseif d.Name == "ZonePropDress" then
+				folders += 1
+			end
+		end
+		local die = root:FindFirstChild("Die1", true)
+		local collider = root:FindFirstChild(Plan.DiceCollider, true)
+		local cable = root:FindFirstChild(Plan.Party.LowerShapes.prefix .. "Cable", true)
+		return parts, folders, lights, die.CFrame.Position, collider.CFrame.Position, cable.Size.Y
+	end
+	local parts1, folders1, lights1, die1, collider1, cable1 = measure()
 	local result = Dress.dress(root, { off = 0 })
+	local parts2, folders2, lights2, die2, collider2, cable2 = measure()
+	t.equal("a second run adds no part", parts2, parts1)
+	t.equal("and no light", lights2, lights1)
+	t.equal("one dress folder per zone: cafe, food, party, alley", folders2, 4)
+	t.equal("also after the first run", folders1, 4)
+	t.check("the die does not move twice", (die2 - die1).Magnitude < 0.001)
+	t.check("nor its collider", (collider2 - collider1).Magnitude < 0.001)
+	t.equal("the lowered shape's cable grows once", cable2, cable1)
+	t.check("the die and its collider stand together", math.abs(die1.X - collider1.X) < 3 and math.abs(die1.Z - collider1.Z) < 3)
+	-- the collider is clear of every cafe table set
+	local collider = root:FindFirstChild(Plan.DiceCollider, true)
+	local clearSets = true
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and string.find(d:GetFullName(), "TableSet", 1, true) then
+			local away = d.CFrame.Position - collider.CFrame.Position
+			if math.abs(away.X) < collider.Size.X / 2 and math.abs(away.Z) < collider.Size.Z / 2 then
+				clearSets = false
+			end
+		end
+	end
+	t.check("no table set stands in the die", clearSets)
+	local seats = 0
+	for _, d in root:GetDescendants() do
+		if d.Name == "PartySeat" then
+			seats += 1
+			t.check("a party chair never sits a player by touch", d.CanTouch == false and d:FindFirstChild("SitPrompt") ~= nil)
+		end
+	end
+	t.equal("eight party chairs", seats, 8)
 	t.equal("all nine board tables are dressed", result.tables, 9)
 	t.equal("the party dress finds the Brick Buddies cabinets", result.partyCabinets > 0, true)
 	t.check("and the alley's stools", result.videoStools > 0)
-	local boards, displays, duplicates = 0, 0, 0
+	local boards, displays = 0, 0
 	local first
 	for _, m in root:GetDescendants() do
 		if m.Name == "BoardDisplay" then
@@ -146,15 +209,20 @@ return function(t)
 			first = first or m.Parent
 		elseif m.Name == "TableTent" then
 			boards += 1
-		elseif m.Name == "ZonePropDress" then
-			duplicates += 1
 		end
 	end
 	t.equal("one display per table after a second run", displays, 9)
 	t.equal("one tent per table", boards, 9)
-	t.check("a second run replaces its folders", duplicates <= 4)
 	Dress.setDisplay(first, false)
-	local piece = first:FindFirstChild("BoardDisplay"):GetChildren()[1]
+	local piece, board
+	for _, p in first:FindFirstChild("BoardDisplay"):GetChildren() do
+		if Plan.PieceNames[p.Name] then
+			piece = p
+		else
+			board = p
+		end
+	end
+	t.equal("the board stays during a match", board.Transparency, 0)
 	t.equal("a match hides the pieces", piece.Transparency, 1)
 	t.equal("but not the tent", first:FindFirstChild("TableTent"):GetChildren()[1].Transparency, 0)
 	Dress.setDisplay(first, true)

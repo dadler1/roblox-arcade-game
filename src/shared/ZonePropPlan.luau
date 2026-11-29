@@ -143,6 +143,9 @@ end
 
 local BOARDS = { Checkers = checkers, Mancala = mancala, FourInRow = fourInRow }
 
+-- The parts a running match hides: the pieces and beads. The boards, frames, squares, pits and holes stay.
+ZonePropPlan.PieceNames = { PieceA = true, PieceB = true, PieceRim = true, Bead = true, PieceDisc = true, SpareDisc = true }
+
 function ZonePropPlan.board(gameType: string): { any }
 	local make = BOARDS[gameType]
 	assert(make, "no board for " .. tostring(gameType))
@@ -182,7 +185,10 @@ end
 
 -- The window sign's icon: a die with a Coral pip face over a Sun disc, in the sign's left panel (layout studs).
 ZonePropPlan.CafeIcon = { x = -194.5, y = 17, z = 36.05, disc = 3.8 }
-ZonePropPlan.DiceShift = { x = 6, z = 8 } -- the die sculpture moves into the room, so the whole die is in view
+-- The die sculpture and its collider move into the room, so the whole die is in view and clear of the table sets and shelves
+-- (studs from where LobbyPlan builds it).
+ZonePropPlan.DiceShift = { x = 14, z = 2 }
+ZonePropPlan.DiceCollider = "Landmark_StackedDice"
 ZonePropPlan.CafeLamp = { color = { 255, 196, 120 }, brightness = 1.4, range = 36 }
 
 function ZonePropPlan.cafeIcon(): { any }
@@ -253,7 +259,7 @@ local function stallLocal(): { any }
 		part(list, "StallAwning", (i - 4) * stripe, 8.75, 1.9, stripe, 0.4, 2.8, if i % 2 == 1 then "Coral" else "Pearl", { rx = 16 })
 		part(list, "StallValance", (i - 4) * stripe, 8.0, 3.25, stripe - 0.05, 0.6, 0.15, if i % 2 == 1 then "Pearl" else "Coral")
 	end
-	part(list, "StallNeon", 0, 7.55, 2.9, W - 1.2, 0.2, 0.2, "Coral", { mat = "neon" })
+	part(list, "StallNeon", 0, 7.65, 3.1, W - 1.2, 0.2, 0.2, "Coral", { mat = "neon" })
 	-- the menu board: a cone, a cup and fries, no text
 	part(list, "MenuBoard", 0, 5.8, 0.6, 9, 2.8, 0.2, "Violet")
 	local z = 0.8
@@ -316,11 +322,14 @@ end
 
 ZonePropPlan.Party = {
 	Ceiling = 20,
-	Balloons = { { 170, -171 }, { 209, -170 }, { 161, -141 }, { 227, -146 }, { 196.5, -173.5 }, { 221.5, -141 } },
+	Balloons = { { 172, -170 }, { 219, -134 }, { 161, -141 }, { 227, -146 }, { 196.5, -173.5 }, { 221.5, -141 } },
 	Arch = { from = { 195.5, -170.5 }, to = { 219.5, -144.5 }, base = 10, top = 17.5, balls = 17 },
-	Tables = { { 178, -158 }, { 186, -168 } },
-	Bunting = { { z = -164, x0 = 172, x1 = 204 }, { z = -142, x0 = 162, x1 = 222 } },
+	Tables = { { 178, -160 }, { 186, -168 } },
+	-- `x1` is where the string is tied (a wall, or an arch balloon); flags stop at `flags`.
+	Bunting = { { z = -164, x0 = 156.5, x1 = 200.8, flags = 199 }, { z = -142, x0 = 156.5, x1 = 231.5, flags = 231 } },
 	BuntingY = 15.4,
+	RingDia = 6.4,
+	RingForward = 1.2, -- studs from the middle of a cabinet's seats, away from the cabinet
 	LightColor = { 255, 160, 60 },
 	ArcColor = { 255, 214, 102 },
 	LowerShapes = { prefix = "Memphis_PartyRoom_03_", by = 3.5 }, -- the hanging shape the camera cut at the top
@@ -367,9 +376,9 @@ function ZonePropPlan.party(cabinets: { any }): { any }
 	end
 	for _, b in P.Bunting do
 		beam(list, "BuntingString", { b.x0, P.BuntingY + 0.7, b.z }, { b.x1, P.BuntingY + 0.7, b.z }, 0.1, "Pearl")
-		local n = math.floor((b.x1 - b.x0) / 3)
+		local n = math.floor((b.flags - b.x0) / 3)
 		for i = 1, n do
-			local x = b.x0 + (i - 0.5) * (b.x1 - b.x0) / n
+			local x = b.x0 + (i - 0.5) * (b.flags - b.x0) / n
 			part(list, "BuntingFlag", x, P.BuntingY, b.z, 0.95, 0.95, 0.12, PARTY_COLORS[i % #PARTY_COLORS + 1], { rz = 45 })
 		end
 	end
@@ -377,7 +386,7 @@ function ZonePropPlan.party(cabinets: { any }): { any }
 		append(list, partyTable(t[1], t[2]))
 	end
 	for _, c in cabinets do
-		append(list, ZonePropPlan.ring("CabinetRing", c.x, c.z, 7, 8, "Orange"))
+		append(list, ZonePropPlan.ring("CabinetRing", c.x, c.z, ZonePropPlan.Party.RingDia, 8, "Orange"))
 	end
 	return list
 end
@@ -401,9 +410,10 @@ ZonePropPlan.Video = {
 	WallWest = 193.05, -- the inner faces of the alley's side walls
 	WallEast = 230.95,
 	TapeStep = 20,
+	TapeClear = 4.8, -- no tape within this many studs (along the wall) of a cabinet's seat
 	TapeZ = { -104, 28 },
 	LightLock = { z0 = -64, z1 = -52, x = 204.4, top = 9.6 },
-	Chevrons = { x = 212, z0 = 22, z1 = -104, step = 12 },
+	Chevrons = { x = 214, z0 = 22, z1 = -104, step = 12 }, -- x: the alley aisle's centre
 	Panels = { { "W", -92 }, { "E", -73 }, { "W", -34 }, { "E", -26 }, { "W", 8 }, { "E", 17 } },
 	LightColor = { 150, 60, 255 },
 	LightZ = { -100, -76, -52, -28, -4, 20 },
@@ -434,7 +444,11 @@ function ZonePropPlan.video(stools: { any }): { any }
 	for z = V.TapeZ[1], V.TapeZ[2], V.TapeStep do
 		for _, side in { { V.WallWest + 0.05, "W" }, { V.WallEast - 0.05, "E" } } do
 			-- the west wall opens at the light-lock: no tape in the gap
-			if side[2] == "E" or z < L.z0 or z > L.z1 then
+			local blocked = false
+			for _, s in stools do
+				blocked = blocked or (math.abs(s.x - side[1]) < 12 and math.abs(s.z - z) < V.TapeClear)
+			end
+			if not blocked and (side[2] == "E" or z < L.z0 or z > L.z1) then
 				part(list, "GlowTape", side[1], 6, z, 0.1, 4, 0.3, "Purple", { mat = "neon" })
 			end
 		end

@@ -5,6 +5,8 @@
 -- and on the saved place (scripts/studio/zone-dress.luau). Safe to run again: it replaces what it made before.
 -- StationService calls setDisplay: the idle pieces hide while a match runs at their table.
 
+local CollectionService = game:GetService("CollectionService")
+
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local ZonePropPlan = require(script.Parent:FindFirstChild("ZonePropPlan") or game.ReplicatedStorage.Shared.ZonePropPlan)
 
@@ -36,7 +38,7 @@ local function make(parent: Instance, spec: any, frame: CFrame): BasePart
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
-	p.CanTouch = spec.seat == true -- a seat sits a player down by touch
+	p.CanTouch = false
 	p.CastShadow = false
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
@@ -50,6 +52,20 @@ local function make(parent: Instance, spec: any, frame: CFrame): BasePart
 	p.Color = Palette[spec.color]
 	p.Material = MATERIALS[spec.mat or "smooth"]
 	p.Transparency = spec.alpha or 0
+	if spec.seat then
+		-- a decor seat, as server/ArcadeDress makes them: it never sits a player by touch; SeatDress wires every "CouchSeat" prompt
+		p:SetAttribute("DecorSeat", true)
+		p:SetAttribute("CouchSeat", true)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SitPrompt"
+		prompt.ActionText = "Sit"
+		prompt.ObjectText = "Party chair"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = p
+		CollectionService:AddTag(p, "CouchSeat")
+	end
 	p.Parent = parent
 	return p
 end
@@ -78,7 +94,7 @@ local function addLights(parent: Instance, specs: { any }, off: number)
 end
 
 -- The spot in front of each station of `gameType` under `folder` (the middle of its seats), or every seat with `each`.
-local function seatSpots(folder: Instance, gameType: string, off: number, each: boolean): { any }
+local function seatSpots(folder: Instance, gameType: string, off: number, each: boolean, forward: number?): { any }
 	local spots = {}
 	local models = {}
 	for _, m in folder:GetChildren() do
@@ -101,20 +117,28 @@ local function seatSpots(folder: Instance, gameType: string, off: number, each: 
 			end
 		end
 		if not each and n > 0 then
-			table.insert(spots, { x = sum.X / n - off, z = sum.Z / n })
+			local mid = sum / n
+			local body = m:FindFirstChild("Body")
+			if body and forward then
+				local away = (mid - body.CFrame.Position) * Vector3.new(1, 0, 1)
+				if away.Magnitude > 0.01 then
+					mid += away.Unit * forward
+				end
+			end
+			table.insert(spots, { x = mid.X - off, z = mid.Z })
 		end
 	end
 	return spots
 end
 
--- Hides or shows the idle board and pieces of a table (the tent stays).
+-- Hides or shows the idle pieces of a table (the board and the tent stay).
 function ZonePropDress.setDisplay(model: Instance, visible: boolean)
 	local display = model:FindFirstChild(DISPLAY)
 	if not display then
 		return
 	end
 	for _, p in display:GetChildren() do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and ZonePropPlan.PieceNames[p.Name] then
 			p.Transparency = if visible then 0 else 1
 		end
 	end
@@ -141,6 +165,18 @@ local function dressTables(root: Instance): number
 	return #tables
 end
 
+-- Moves `parts` to the planned die shift, remembering on `holder` how far they have moved. A venue dressed by the first
+-- version of this module carries only `ZoneShifted`: its die stood (6, 8) from the built place, its collider had not moved.
+local function shiftTo(holder: Instance, parts: { any }, legacy: Vector3)
+	local target = Vector3.new(ZonePropPlan.DiceShift.x, 0, ZonePropPlan.DiceShift.z)
+	local moved = holder:GetAttribute("ZoneShift") or (if holder:GetAttribute("ZoneShifted") then legacy else Vector3.zero)
+	for _, p in parts do
+		p.CFrame += target - moved
+	end
+	holder:SetAttribute("ZoneShift", target)
+	holder:SetAttribute("ZoneShifted", nil)
+end
+
 local function dressCafe(root: Instance, off: number): boolean
 	local dress = root:FindFirstChild("BoardCafeDress", true)
 	if not dress then
@@ -162,14 +198,18 @@ local function dressCafe(root: Instance, off: number): boolean
 		d:Destroy()
 	end
 	local dice = dress:FindFirstChild("Dice")
-	if dice and not dice:GetAttribute("ZoneShifted") then
-		local shift = Vector3.new(ZonePropPlan.DiceShift.x, 0, ZonePropPlan.DiceShift.z)
+	if dice then
+		local parts = {}
 		for _, d in dice:GetDescendants() do
 			if d:IsA("BasePart") then
-				d.CFrame += shift
+				table.insert(parts, d)
 			end
 		end
-		dice:SetAttribute("ZoneShifted", true)
+		shiftTo(dice, parts, Vector3.new(6, 0, 8))
+	end
+	local collider = root:FindFirstChild(ZonePropPlan.DiceCollider, true)
+	if collider and collider:IsA("BasePart") then
+		shiftTo(collider, { collider }, Vector3.zero)
 	end
 	makeAll(group(FOLDER, zone), ZonePropPlan.cafeIcon(), CFrame.new(off, 0, 0))
 	return true
@@ -256,7 +296,7 @@ function ZonePropDress.dress(root: Instance, ctx: any, parts: { lobby: boolean?,
 	local party = arcade and arcade:FindFirstChild("PartyRoom")
 	local frame = CFrame.new(off, 0, 0)
 	if party then
-		local cabinets = seatSpots(party, "BrickBuddies", off, false)
+		local cabinets = seatSpots(party, "BrickBuddies", off, false, ZonePropPlan.Party.RingForward)
 		local folder = group(FOLDER, party)
 		makeAll(folder, ZonePropPlan.party(cabinets), frame)
 		addLights(folder, ZonePropPlan.partyLights(), off)
