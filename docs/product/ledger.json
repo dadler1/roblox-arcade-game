@@ -1895,7 +1895,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The Plus glyph centre is within 1 px of the centre of its circle on 3 devices",
@@ -1926,7 +1926,7 @@
         "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
       ],
       "evidence": [],
-      "notes": "Needs a ui-designer run before the build."
+      "notes": "Needs a ui-designer run before the build. Built 2026-11-29: 53fde9e, e869553, a496175; code and UI re-reviews ready. Open checks in Backlog cards 395 to 405."
     },
     {
       "id": "R-0061",
@@ -2007,7 +2007,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-25 (PO 2 session); plan approved by Daniel on 2026-11-25",
       "lane": "venue",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Each game table in the Board Cafe shows its board and pieces. A player sees which game each table has",
@@ -2038,7 +2038,7 @@
         "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
       ],
       "evidence": [],
-      "notes": "Daniel must see the zone plan before a live venue edit."
+      "notes": "Daniel must see the zone plan before a live venue edit. Built 2026-11-29: eb72853, d53b092, 61f53ef; backup venue-2026-11-29-150835.json. Studio drew the 3D view white, so V5 to V8 captures are unverified; rehearsal stretches 2 to 4 did not run. Place saved v714. Apply script scripts/studio/zone-dress.luau."
     },
     {
       "id": "R-0064",
