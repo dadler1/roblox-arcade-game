@@ -4,7 +4,7 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 ## State
 
-- Ledger: 63 requirements. 12 `verified`, 32 `built`, 17 `ticketed`, 2 `clarified` (R-0025, R-0053). Run `python scripts/ledger.py summary`.
+- Ledger: 63 requirements. 12 `verified`, 32 `built`, see the summary command, 2 `clarified` (R-0025, R-0053). Run `python scripts/ledger.py summary`.
 - No session pushed or published. Publishing stays Daniel's.
 - PO 2 closed the launch blockers. R-0056 season wheel is `built` (`f73d79b`). Verify batch 4 (`32789ec`) passed the backup export. The open season cabinet waits for season content.
 - Backlog sort (PO 2): 15 cards to Done, 2 to Cancelled, 87 left.
@@ -13,30 +13,33 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 ## In flight (gate wave)
 
-Group A started 2026-11-25 under Daniel's standing order to clear the backlog quickly. Sonnet builders, shared tree, disjoint files.
+Started under Daniel's standing order to clear the backlog quickly (2026-11-25, and "lets continue knocking out this backlog" on 2026-11-29). Sonnet builders, shared tree, disjoint files.
 
-| Ticket | Req | Session | Studio | Note |
-| --- | --- | --- | --- | --- |
-| `gate-g1-shot-codes` | R-0057 | `local_7c28f768-033e-4719-be78-b3d27f3efa23` | none | first of G1, G2, G3 (same files) |
-| `gate-hud-fixes` | R-0060 | `local_4bf3b889-6320-4c3c-ab0f-c9ebb97a3b5e` | captures | holds `Config.luau` |
-| `gate-game-screens` | R-0062 | `local_98e77817-c226-44ba-ab9e-3111bbf6e1c4` | captures | no Config |
-| `gate-venue-dress` zone plan | R-0063 | PO subagent (game-designer) | none | plan to `docs/cards/gate-venue-dress-zone-plan.md`, then Daniel's yes before a live venue edit |
+| Ticket | Req | State | Note |
+| --- | --- | --- | --- |
+| `gate-g1-shot-codes` | R-0057 | `built` (2494f13, 7ca6962, 64b5973) | review ready |
+| `gate-game-screens` | R-0062 | `built` (025c73b, adc53dd, 63884b5) | re-reviews closed Blockers and Majors; 12 Backlog cards |
+| `gate-hud-fixes` | R-0060 | fix session `local_7493f8a7-6a51-4044-9ebd-43c58b15b7fe` | build 53fde9e; PO decided F1 and F2 fix, F3 to Backlog |
+| `gate-venue-dress` | R-0063 | builder `local_22810db6-6fb6-4da6-8be7-3b28f39f44cd` | plan 3123534 approved by Daniel; PO chose light option A (64-light limit kept) |
 
 ## Next (in order)
 
-1. Group B: `gate-panel-fixes` (R-0061) after `gate-hud-fixes` commits (shared `Config.luau`). `gate-g2-shot-states` (R-0058) after G1.
-2. Show Daniel the venue zone plan. On his yes, start `gate-venue-dress`. G2 does the venue cameras again after it.
-3. Group C: `gate-g3-eyes-on-pass` (R-0059) after G2.
-4. One verifier session for R-0057 to R-0063 (`docs/product/verifier-brief.md`).
-5. Decide the 10 routine decision cards: 118, 119, 200, 265, 302, 337, 339, 343, and 258 decisions 1, 2, 4.
-6. Ask Daniel one batch: public name (cards 79, 108), ad budget and whose Robux (card 108).
-7. R-0055: set `built`. Add "run the gate before a publish" to `docs/launch-checklist.md` if VG3 did not.
-8. Low priority: R4 (Dev Pulse #373) ledger entry and pack. Card 6af5dc12 Quests and Aura layouts pack.
+1. `gate-panel-fixes` (R-0061) after `gate-hud-fixes` closes (shared `Config.luau`).
+2. `gate-g2-shot-states` (R-0058) after `gate-venue-dress` (G2 sets the venue cameras again).
+3. `gate-g3-eyes-on-pass` (R-0059) after G2. It also adds "run the gate before a publish" to `docs/launch-checklist.md`.
+4. `aura-arcade-name` (R-0064, pack `docs/cards/aura-arcade-name.md`) after the HUD and panel fixes (shared Menus, Quests, Doors).
+5. One verifier session for R-0057 to R-0064 (`docs/product/verifier-brief.md`).
+6. Door colours (card 119, PO decision) after `gate-hud-fixes`.
+7. Low priority: R4 (Dev Pulse #373) ledger entry and pack. Card 6af5dc12 Quests and Aura layouts pack.
+
+## Decisions 2026-11-29
+
+- PO decided cards 118, 119, 200, 265, 302, 339, 343 and 258 (1, 2, 4). Table and reasons: the PO 3 notes folder, `decision-cards-2026-11-29.md`. Comments are on the cards.
+- Daniel: card 337 option (a), a report at a 0-0 tie ends the battle. Public name "Aura Arcade" (R-0064), and player text says "aura battle", not "mog". Ads: stage 1 at launch (100,000 Robux over 7 days). Whose Robux: ask Oblivonize before the campaign. Card 79 cancelled.
+- R-0055 `built` (63f9c36).
 
 ## Open decisions (ask Daniel in chat)
 
-- The venue zone plan for R-0063 (live venue design edit).
-- Public name and ad budget (cards 79, 108).
 - R-0025 aura battle UI criteria and R-0053 (parked by "finish what is open first") stay `clarified`.
 
 ## Standing answers from Daniel
