@@ -1711,7 +1711,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-24 (PO 2 session)",
       "lane": "process",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "A fixed golden shot list (about 25 shots: key screens at 750x381, 401x778, 1375x1032 and 8 venue views) is captured from Studio with one command and compared with the last baseline; unchanged code gives 0 changed shots and a planted change is found",
@@ -1734,7 +1734,7 @@
         "docs/product/judge-v2.md"
       ],
       "evidence": [],
-      "notes": "Priority HIGH on Daniel's word. Item 3 of the proposal (Daniel rates about 20 captures as anchors) waits for VG1 shots."
+      "notes": "Built: ca6382c, fe3c8a0, a9294e6, df0c012, e31ea14 (report docs/reviews/visual-release-gate-build.md). The launch checklist line comes with gate-g3-eyes-on-pass (it edits docs/launch-checklist.md). Priority HIGH on Daniel's word. Item 3 of the proposal (Daniel rates about 20 captures as anchors) waits for VG1 shots."
     },
     {
       "id": "R-0056",
