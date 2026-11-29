@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 64,
+  "nextId": 65,
   "requirements": [
     {
       "id": "R-0001",
@@ -2039,6 +2039,38 @@
       ],
       "evidence": [],
       "notes": "Daniel must see the zone plan before a live venue edit."
+    },
+    {
+      "id": "R-0064",
+      "date": "2026-11-29",
+      "words": "Public name for launch: \"Aura Arcade\". Player text with \"mog\": \"Yes, change it (Recommended)\" (change it to \"aura battle\").",
+      "verbatim": false,
+      "source": "Daniel in chat, 2026-11-29 (PO 3 session), answers to two AskUserQuestion questions; he typed \"Aura Arcade\" as his own option",
+      "lane": "ui",
+      "status": "ticketed",
+      "criteria": [
+        {
+          "text": "No player-facing text in the game says \"mog\" or \"Mog Arcade\". Aura battles say \"aura battle\" (signs, menus, goals, hints, How to play, toasts). Internal names (`Mog.luau`, `MogService`, saved data keys, door id) do not change",
+          "check": "a Lune spec that scans player-facing strings for the word mog; `lune run tests/run` passes"
+        },
+        {
+          "text": "Where the game shows its own name, it says \"Aura Arcade\"",
+          "check": "grep of `src/` and a capture of each changed screen"
+        },
+        {
+          "text": "Daniel renames the place to \"Aura Arcade\" in Creator Hub at publish (a Needs Human card)",
+          "check": "the Trello card is Done"
+        }
+      ],
+      "tickets": [
+        "aura-arcade-name"
+      ],
+      "supporting": [
+        "docs/cards/aura-arcade-name.md",
+        "docs/launch-checklist.md"
+      ],
+      "evidence": [],
+      "notes": "Replaces \"The Mog Arcade\" (chosen 2026-11-01) because of the looks-ranking slang risk. Run the G15 name search for \"Aura Arcade\" before the first ad spend. Build after gate-hud-fixes and gate-panel-fixes (shared Menus, Quests, Doors files)."
     }
   ],
   "tickets": {
@@ -2498,6 +2530,13 @@
         "R-0063"
       ],
       "notes": "UI lane, Risk normal. Daniel must see the zone plan before a live venue edit."
+    },
+    "aura-arcade-name": {
+      "pack": "docs/cards/aura-arcade-name.md",
+      "requirements": [
+        "R-0064"
+      ],
+      "notes": "UI lane, Risk normal. Text only, no layout change. Run after gate-hud-fixes and gate-panel-fixes."
     }
   }
 }
