@@ -1,6 +1,6 @@
 # PO progress note
 
-The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-29 by PO 3 (`local_1e421b44-6b2a-411f-b8fc-49e889a17639`). The long note before this date is in git history (`c7ccda7`).
+The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-30 by PO 3 (`local_1e421b44-6b2a-411f-b8fc-49e889a17639`). The long note before this date is in git history (`c7ccda7`).
 
 ## State
 
@@ -10,6 +10,16 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 - Backlog sort (PO 2): 15 cards to Done, 2 to Cancelled, 87 left.
 - Gate eyes-on plan: R-0057 to R-0063 `ticketed`, packs `docs/cards/gate-*.md`, rules `docs/ui/principles.md`, findings `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Trello cards 374 to 380.
 - A PO session is always top level (Daniel, 2026-11-25, `ddcf476`).
+
+## Launch mode (Daniel, 2026-11-30: live within 48 hours)
+
+Plan: `C:\Users\danie\.claude\plans\temporal-tumbling-raven-of-8b48d498-e93b-4f7d-b2de-e068ae8e0f62.md`, approved by Daniel.
+- Feature freeze. Only a bug that a new player meets in the first 5 minutes on a phone can block.
+- One builder session and one Studio user at a time. Code review only for `DataService`, `ShopService`, `ProcessReceipt` or remotes. No UI re-review loop and no verifier before launch.
+- Parked until after launch: G2 (R-0058), G3 (R-0059), the verifier for R-0057 to R-0065, cards 440 and 447.
+- Daniel 2026-11-30: the shop opens at launch. Bumper cars are off for launch.
+- Claude: C1 sign (card 424), C2 shop audit, C3 report log (G21), C4 bumper cars off, C5 smoke rehearsal, C6 backup and `save_place`, C7 digest.
+- Daniel: D1 questionnaire, D2 store page, D3 Max Players 12, D4 private publish, D5 two-player test with one Small pack purchase. Then go public.
 
 ## In flight (gate wave)
 

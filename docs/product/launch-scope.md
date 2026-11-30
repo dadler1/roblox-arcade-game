@@ -4,6 +4,8 @@ Result: 4 offline builders and 7 Studio items block the launch. You do 8 tasks y
 
 Status: Daniel approved on 2026-11-23, in chat: all LAUNCH-BLOCKER rows, the order, builders B1 to B4 and wave A. He chose rule (a) for the tablet device class (touch plus screen size, card `6b04e3bb`). No session has started yet. Dispatch is next. No push, no save and no publish without a new word from Daniel. Author: PO session `po-launch`, child of session `local_7697a3cd-f421-4b5c-8bc4-26f795918d4e`.
 
+Status 2026-11-30 (PO 3): LB1 to LB4 done. LS2, LS3, LS5 and LS6 pass. LS1, LS4 and LS7 mostly pass. None of the Daniel-only tasks started. Launch mode replaces this plan for the last 48 hours: see `docs/product/progress.md`, section "Launch mode".
+
 Sources:
 
 - `docs/launch-checklist.md` (gates G1 to G25) and `docs/product/progress.md`.
