@@ -18,6 +18,24 @@ return function(t)
 		t.check("it sets the GateMode attribute", string.find(dev, '"GateMode"', 1, true) ~= nil)
 	end)
 
+	t.test("the idle motions and the arena clock stand still in gate mode (R-0058)", function()
+		local clock = fs.readFile("src/shared/GateClock.luau")
+		t.check("GateClock reads the GateMode attribute", string.find(clock, '"GateMode"', 1, true) ~= nil)
+		for path, call in
+			{
+				["src/client/ArcadeAttract.luau"] = "ArcadeAttract.step(GateClock.now()",
+				["src/client/ArcadeSigns.luau"] = "ArcadeSigns.step(GateClock.now()",
+				["src/client/ArenaCrowd.luau"] = "ArenaCrowd.step(GateClock.now()",
+				["src/client/CeilingDrift.luau"] = "Drift.step(GateClock.now()",
+				["src/client/Door.luau"] = "if GateClock.frozen() then",
+				["src/client/LightShafts.luau"] = "not GateClock.frozen()",
+				["src/server/TournamentService.luau"] = "GateClock.countdown(lines.timer)",
+			}
+		do
+			t.check(path .. " uses the still clock", string.find(fs.readFile(path), call, 1, true) ~= nil)
+		end
+	end)
+
 	t.test("the client script covers toasts, the wheel, the crowd and the camera", function()
 		for _, word in { "Toast", "WheelShowcaseModel", "Regulars", "CurrentCamera", "restore" } do
 			t.check("gate-mode.luau mentions " .. word, string.find(client, word, 1, true) ~= nil)

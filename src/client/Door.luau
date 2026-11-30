@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local DoorLayout = require(game.ReplicatedStorage.Shared.DoorLayout)
+local GateClock = require(game.ReplicatedStorage.Shared.GateClock)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -521,6 +522,12 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		task.spawn(function()
 			while token == pulseToken and hit:IsDescendantOf(game) do
 				local inBox = dims(spec)
+				if GateClock.frozen() then -- a capture: the halo rests at its small size
+					halo.Size = UDim2.fromOffset(inBox * D.PulseSmall, inBox * D.PulseSmall)
+					halo.BackgroundTransparency = D.PulseFaint
+					task.wait(D.PulseSeconds / 2)
+					continue
+				end
 				tween(halo, D.PulseSeconds / 2, {
 					Size = UDim2.fromOffset(inBox * D.PulseBig, inBox * D.PulseBig),
 					BackgroundTransparency = D.PulseSoft,

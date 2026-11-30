@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local GateClock = require(game.ReplicatedStorage.Shared.GateClock)
 local SignMotion = require(game.ReplicatedStorage.Shared.SignMotion)
 
 local ArcadeSigns = {}
@@ -74,7 +75,7 @@ function ArcadeSigns.start()
 		elapsed = 0
 		local camera = workspace.CurrentCamera
 		if camera then
-			ArcadeSigns.step(time(), camera.CFrame.Position)
+			ArcadeSigns.step(GateClock.now(), camera.CFrame.Position)
 		end
 	end)
 end

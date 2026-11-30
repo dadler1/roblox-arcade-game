@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local CrowdMotion = require(game.ReplicatedStorage.Shared.CrowdMotion)
+local GateClock = require(game.ReplicatedStorage.Shared.GateClock)
 local Net = require(game.ReplicatedStorage.Shared.Net)
 
 local ArenaCrowd = {}
@@ -165,8 +166,8 @@ function ArenaCrowd.start()
 		elapsed = 0
 		local camera = workspace.CurrentCamera
 		if camera then
-			ArenaCrowd.step(time(), camera.CFrame.Position)
-			applyGlow(time())
+			ArenaCrowd.step(GateClock.now(), camera.CFrame.Position)
+			applyGlow(GateClock.now())
 		end
 	end)
 end

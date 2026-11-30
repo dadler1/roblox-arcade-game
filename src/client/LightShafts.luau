@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local GateClock = require(Shared.GateClock)
 local ShaftPlan = require(Shared.ShaftPlan)
 local VenueLayout = require(Shared.VenueLayout)
 local VenuePalette = require(Shared.VenuePalette)
@@ -135,7 +136,7 @@ local function makeDust(parent: Instance, spec: any): Item
 			return math.max(cfg.NearFadeEnd, out.Magnitude)
 		end,
 		set = function(level)
-			e.Enabled = level > 0
+			e.Enabled = level > 0 and not GateClock.frozen() -- dust is random, so gate mode shows none
 		end,
 	}
 end

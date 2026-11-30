@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local AttractPlan = require(Shared.AttractPlan)
 local Config = require(Shared.Config)
+local GateClock = require(Shared.GateClock)
 local VenuePalette = require(Shared.VenuePalette)
 
 local ArcadeAttract = {}
@@ -237,7 +238,7 @@ function ArcadeAttract.start()
 		local camera = workspace.CurrentCamera
 		if camera then
 			local level = qualityLevel()
-			ArcadeAttract.step(time(), camera.CFrame.Position, level == 0 or level >= cfg.MinQuality)
+			ArcadeAttract.step(GateClock.now(), camera.CFrame.Position, level == 0 or level >= cfg.MinQuality)
 		end
 	end)
 end

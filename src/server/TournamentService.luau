@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local GateClock = require(Shared.GateClock)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local AuraService = require(script.Parent.AuraService)
@@ -153,7 +154,7 @@ local function updateScreen(t: number)
 	local lines = TournamentRules.screenLines(rules:view(t))
 	setLabel("Title", lines.title)
 	setLabel("TimerHeader", lines.timerHeader)
-	setLabel("Timer", lines.timer)
+	setLabel("Timer", GateClock.countdown(lines.timer))
 	for i, text in lines.bracket do
 		setLabel("Bracket" .. i, text)
 	end

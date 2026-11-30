@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local CeilingDrift = require(Shared.CeilingDrift)
 local Config = require(Shared.Config)
+local GateClock = require(Shared.GateClock)
 local VenuePalette = require(Shared.VenuePalette)
 
 local Drift = {}
@@ -121,7 +122,7 @@ function Drift.start()
 		local camera = workspace.CurrentCamera
 		if camera then
 			local level = qualityLevel()
-			Drift.step(time(), camera.CFrame.Position, level == 0 or level >= cfg.MinQuality)
+			Drift.step(GateClock.now(), camera.CFrame.Position, level == 0 or level >= cfg.MinQuality)
 		end
 	end)
 end
