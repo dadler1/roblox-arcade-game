@@ -445,6 +445,10 @@ return function(t)
 		lo > layout.gates.Arcade.x - layout.gates.Arcade.width / 2 and hi < layout.gates.Arcade.x + layout.gates.Arcade.width / 2
 	)
 	t.equal("a sign band reading the venue's name", plan.texts[#plan.texts].text, "AURA ARCADE")
+	local band = Plan.Facade
+	local bandTop, bandBottom = band.bandY + band.bandHeight / 2 + 0.25, band.bandY - band.bandHeight / 2 - 0.25
+	t.check("a lobby player sees the whole name: the band is under the lobby ceiling", bandTop < layout.ceilingY.Lobby)
+	t.check("the band is above the tunnel's mouth", bandBottom >= layout.gates.Arcade.top)
 
 	-- Sightline from spawn to the main screen (section 12) against every plan part and mesh ------------------------------------------
 	local eye = { layout.spawn.x, 5, layout.spawn.z }

@@ -142,10 +142,12 @@ ArcadeDressPlan.Facade = {
 	rise = 14, -- the curve's height above the spring line
 	segments = 20, -- bars per tube
 	tubes = { { "neonMagenta", 1.2 }, { "neonCoral", 0 }, { "neonPurple", -1.2 } }, -- style and offset from the middle tube
-	bandY = 35, -- the sign band's centre (the FacadeMarquee landmark: 72 x 10, y 30 to 40, z 131.1 to 134.1)
+	-- The sign band hangs inside the arch, under the lobby ceiling (y 32) that hid it at y 30 to 40 (card 424). It is the
+	-- FacadeMarquee landmark: 30 x 6.6, y 18.9 to 25.5, z 131.1 to 134.1, above the tunnel's 18-high mouth.
+	bandY = 22.2,
 	bandZ = 134.1,
-	bandWidth = 72,
-	bandHeight = 10,
+	bandWidth = 30,
+	bandHeight = 6.6,
 }
 
 local function addFacade(plan: any)
@@ -171,8 +173,8 @@ local function addFacade(plan: any)
 		box(plan, "Arch_Plinth" .. side, "Facade", "panel", f.x + sx * f.halfWidth, 0.6, f.z, 6, 1.2, 3.4)
 	end
 	-- The sign band: the blockout's FacadeMarquee box (recoloured by the dresser) carries a dark panel with the name.
-	box(plan, "Facade_Board", "Facade", "panel", f.x, f.bandY, f.bandZ + 0.1, f.bandWidth - 4, f.bandHeight - 1.6, 0.14)
-	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "AURA ARCADE", accent = "magenta", font = "Arcade", fill = 0.62 })
+	box(plan, "Facade_Board", "Facade", "panel", f.x, f.bandY, f.bandZ + 0.1, f.bandWidth - 2, f.bandHeight - 1.2, 0.14)
+	table.insert(plan.texts, { part = "Facade_Board", face = "Back", text = "AURA ARCADE", accent = "magenta", font = "Arcade", fill = 0.8 })
 	local half = f.bandWidth / 2
 	box(plan, "Facade_FrameTop", "Facade", "neonCoral", f.x, f.bandY + f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)
 	box(plan, "Facade_FrameBottom", "Facade", "neonCoral", f.x, f.bandY - f.bandHeight / 2, f.bandZ + 0.1, f.bandWidth, 0.5, 0.6)

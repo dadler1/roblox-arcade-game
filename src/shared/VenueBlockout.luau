@@ -1122,7 +1122,7 @@ VenueBlockout.floorObstacles = floorObstacles
 -- `fixed` ones go exactly where they are given. `anchor = "westEdge"` puts it on the zone's west wall.
 local LANDMARKS = {
 	{ zone = "Lobby", name = "PalmPlanter", shape = "cylinder", w = 6, d = 6, h = 14, prefer = { 40, 160 } },
-	{ zone = "Arcade", name = "FacadeMarquee", shape = "box", w = 72, d = 3, h = 10, y0 = 30, prefer = { 100, 132.6 }, overhead = true, fixed = true },
+	{ zone = "Arcade", name = "FacadeMarquee", shape = "box", w = 30, d = 3, h = 6.6, y0 = 18.9, prefer = { 100, 132.6 }, overhead = true, fixed = true },
 	{ zone = "EntranceTunnel", name = "TunnelTotem", shape = "box", w = 3, d = 3, h = 10, prefer = { 82, 121 } },
 	{ zone = "EntrancePlaza", name = "Joystick", shape = "cylinder", w = 12, d = 12, h = 36, prefer = { 124, 60 }, key = "Joystick" },
 	{ zone = "EntrancePlaza", name = "TicketMascot", shape = "box", w = 8, d = 8, h = 14, prefer = { 118, 80 }, key = "TicketMascot" },
