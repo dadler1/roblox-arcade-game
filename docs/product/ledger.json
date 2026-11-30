@@ -2145,7 +2145,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-30 (PO 3 session); goal text from PO 3 brief to PO 4; first sentence verbatim from the transcript search, the start of his message is cut off",
       "lane": "economy",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Pets give aura over time on the server; a rarer pet gives more aura",
@@ -2173,10 +2173,11 @@
         "src/server/ProfileSchema.luau",
         "docs/cards/pet-aura.md",
         "docs/reviews/pet-aura-economy.md",
-        "docs/ui/pet-aura.md"
+        "docs/ui/pet-aura.md",
+        "docs/reviews/pet-aura-code.md"
       ],
       "evidence": [],
-      "notes": "Launch mode, Part 3. Daniel's choice overrides the launch-window ban on save schema work for this one change. Today a worn pet already adds Config.Aura.Passive.Pet per 30 s tick (cap 100 a day). The pack decides what changes. Daniel approves the design in chat; Opus builder and Opus review. Daniel approved 2026-11-30 in chat: option B (collection counts), free starter pet DicePup, lower title ladder. No save schema field change; data change is a DicePup grant and equip."
+      "notes": "Launch mode, Part 3. Daniel's choice overrides the launch-window ban on save schema work for this one change. Today a worn pet already adds Config.Aura.Passive.Pet per 30 s tick (cap 100 a day). The pack decides what changes. Daniel approves the design in chat; Opus builder and Opus review. Daniel approved 2026-11-30 in chat: option B (collection counts), free starter pet DicePup, lower title ladder. No save schema field change; data change is a DicePup grant and equip. Built 2026-11-30 in d2ce9f6 and 845dbd6; Opus review ready (0 Blocker, 0 Major, 6 Minor, 2 Nit). Studio checks go into the C5 run."
     }
   ],
   "tickets": {
