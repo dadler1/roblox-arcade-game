@@ -66,25 +66,26 @@ Each shot must show a state that a player sees often. These Studio-only steps ma
 | P3 | The wheel menu with 4 wheels (the season wheel shows while it is shut) | `dev menu wheels` |
 | P9 | 3 goals | `dev quest reset`, then `dev quest unlock Snake` |
 | G2, G3 | Snake in play with 1 fruit eaten. A real match with a chosen seed. | `gate armsnake`, then `dev snakepose Snake_1` |
-| G4 | An aura battle against a regular while the meter sweeps | `dev aurapose PixelPete`, then `gate freeze MogHud` |
+| G4 | An aura battle against a regular while the meter sweeps | `gate armclash`, then `dev aurapose PixelPete` |
 
 1. Run `gate thaw` after a frozen shot. The step `teardown` has it.
 2. Do not run `gate-mode.luau` with `MODE = "on"` during an aura battle. It turns the aura particles off.
 3. Wait 20 s after G4. The battle must end before the next shot.
+4. Run `dev gate pose` after the wait, because G4 shows the player again. The step `teardown` has it.
 
 ## Venue cameras (R-0058)
 
-Each camera has a fixed anchor in `tests/golden-shots.json`, so a new prop does not move it. The values come from the layout data. Nobody checked them in Studio yet. The questions are the numbers in `docs/design-review-lens.md`.
+Each camera has a fixed anchor in `tests/golden-shots.json`, so a new prop does not move it. The values come from the layout data. Nobody checked them in Studio yet. A ray test on the venue backup `venue-2026-11-29-150835.json` set the V2, V3 and V7 eyes. The questions are the numbers in `docs/design-review-lens.md`.
 
 | View | Eye (x, y, z) | Hero | Prop that shows what to do | Lens question |
 | --- | --- | --- | --- | --- |
 | V1 lobby | 100, 9, 188 | The compass inlay and the tunnel mouth | The lit tunnel mouth shows where to walk in | 2 (one hero), 12 (says what it does) |
-| V2 arcade | 100, 12, -2 | The aura arena stage and its screen | The stage and its two marks show where a battle happens | 2 (one hero), 13 (every object has a reason) |
-| V3 raceway | 145, 7, 82 | The Racers rigs | The rigs face the camera with their seats and wheels | 2 (one hero), 13 (every object has a reason) |
+| V2 arcade | 100, 12, -16 | The aura arena stage and its screen | The stage and its two marks show where a battle happens | 2 (one hero), 13 (every object has a reason) |
+| V3 raceway | 153, 7, 82 | The Racers rigs | The rigs face the camera with their seats and wheels | 2 (one hero), 13 (every object has a reason) |
 | V4 prizehall | -4, 11.2, 112 | The prize wheel with its prizes | The wheel on its dais and the prize counter show where to spend tickets | 2 (one hero), 12 (says what it does) |
 | V5 boardcafe | -134, 11, 108 | The rugs of 3 game tables under their lamps | The boards and pieces on each table show the games | 1 (the subject), 12 (says what it does) |
 | V6 foodcourt | -78, 9, 94 | The curved snack counter with the soft-serve machine | The counter stools show where to sit for a snack | 2 (one hero), 13 (every object has a reason) |
-| V7 partyroom | 175, 8, -132 | The Brick Buddies arc under the balloon arch | The Orange floor rings show where to sit | 2 (one hero), 12 (says what it does) |
+| V7 partyroom | 192, 8, -148 | The Brick Buddies arc under the balloon arch | The Orange floor rings show where to sit | 2 (one hero), 12 (says what it does) |
 | V8 videoalley | 199, 8, -34 | The Run and Escape arc under violet light | The Lime chevrons and rings lead to the cabinets | 2 (one hero), 12 (says what it does) |
 
 ## What each part can and cannot see

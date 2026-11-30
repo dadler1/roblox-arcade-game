@@ -120,6 +120,36 @@ return function(t)
 		w:expectEqual("the wheel menu lists 4 wheels", #WheelRules.listed(), 4)
 	end)
 
+	scenario(t, "in gate mode the aura pose shows the regular's ring clone and hides the real rig again (R-0058)", { isStudio = true }, function(w)
+		Game.arena(w)
+		local svc = Game.start(w, { "Analytics", "DataService", "QuestService", "StationService", "BoardService", "MogService", "RegularService" })
+		local dev = w:require(PATH)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local def = w:require("src/shared/Regulars.luau").byName("PixelPete")
+		local source = svc.RegularService.model(def.id)
+		local body = source:FindFirstChild("Head") or source.HumanoidRootPart
+		local seen = body.Transparency
+		-- the fake Animator cannot list its tracks, and gate mode only stops them
+		for _, d in w.workspace:GetDescendants() do
+			if d:IsA("Animator") then
+				d:Destroy()
+			end
+		end
+		dev.run("gate", "on", w:player(ann))
+		w:expectEqual("gate mode hides the regular", body.Transparency, 1)
+
+		local answer = w:call(function()
+			return dev.run("aurapose", "PixelPete", w:player(ann))
+		end)
+		w:expect("the meter sweeps (" .. tostring(answer) .. ")", string.find(tostring(answer), "aura pose: the meter sweeps", 1, true) == 1)
+		local clone = w.workspace.AuraRooms.AuraRoom1:FindFirstChild(source.Name .. "_Ring")
+		w:expect("a clone of the regular stands in the ring", clone ~= nil)
+		w:expectEqual("the ring clone is visible", clone:FindFirstChild(body.Name).Transparency, seen)
+		w:expectEqual("the real rig is hidden again", body.Transparency, 1)
+		local match = svc.MogService.matchOf(ann)
+		w:expect("the round is still open when it answers", match ~= nil and match.clash.phase == "sweep")
+	end)
+
 	scenario(t, "in Studio the same commands answer (the refusal test is not vacuous), and botstate is read-only JSON", { isStudio = true }, function(w)
 		local dev = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })

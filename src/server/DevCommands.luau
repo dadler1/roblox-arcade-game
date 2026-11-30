@@ -45,7 +45,7 @@
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
 --   dev:Invoke("results", "win")          -- shows a Results card for a won board match with its payout (made up, nothing is granted; shots P1 and P2)
 --   dev:Invoke("snakepose", "Snake_1")    -- sits you at a Snake cabinet with a seed whose first fruit lies straight ahead (a real match; shots G2, G3)
---   dev:Invoke("aurapose", "PixelPete")   -- starts an aura battle with that regular, waits for the meter to sweep and shows both contestants (shot G4)
+--   dev:Invoke("aurapose", "PixelPete")   -- starts an aura battle with that regular, shows both contestants and answers when the meter sweeps (shot G4)
 --   dev:Invoke("botstate")                -- JSON: seat, InGame, health, walk speed, tickets and position (the playtest rig's detectors)
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -69,6 +69,7 @@ local NpcRig = require(script.Parent.NpcRig)
 local WearScale = require(game.ReplicatedStorage.Shared.WearScale)
 local DataService = require(script.Parent.DataService)
 local PayoutRules = require(script.Parent.PayoutRules)
+local Regulars = require(game.ReplicatedStorage.Shared.Regulars)
 local FirstSteps = require(game.ReplicatedStorage.Shared.FirstSteps)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local SnakeSim = require(game.ReplicatedStorage.Shared.Sim.Snake)
@@ -884,7 +885,9 @@ function commands.snakepose(stationName: any, ...)
 end
 
 -- ("aurapose", "PixelPete"): an aura battle against a regular (a practice bot has no body to show). It answers when the first meter
--- sweeps. Gate mode hid every rig before the battle, so the two contestants are shown again.
+-- sweeps; scripts/studio/gate-mode.luau "armclash", run before it, freezes the meter on the client. Gate mode hid every rig, and the
+-- ring clone copies the regular's rig, so that rig is shown before the battle starts and hidden again once the clone stands in the
+-- ring. The player is shown when the round opens (the "gate pose" teardown step hides them again).
 local AURA_POSE_WAIT = 20 -- seconds: the intro camera and the first round open well inside this
 
 function commands.aurapose(which: any, ...)
@@ -892,27 +895,53 @@ function commands.aurapose(which: any, ...)
 	if not player then
 		return "no player"
 	end
-	local started = RegularService.devStart(player, if type(which) == "string" or type(which) == "number" then which else nil)
+	local who = if type(which) == "string" or type(which) == "number" then which else nil
+	local def = Regulars.byName(who or 1)
+	local source = def and RegularService.model(def.id)
+	local gated = game:GetService("ReplicatedStorage"):GetAttribute("GateMode") == true
+	if gated and source then
+		gateHide(source, false)
+	end
+	local started = RegularService.devStart(player, who)
 	local deadline = os.clock() + AURA_POSE_WAIT
-	while true do
+	local shown = false
+	local answer = nil
+	while not answer do
 		local match = MogService.matchOf(player)
 		if not match then
-			return "aura pose: no battle (" .. started .. ")"
-		end
-		if match.clash and match.clash.phase == "sweep" then
-			for _, part in match.parts do
-				local character = part.character or (part.player and part.player.Character)
-				if character then
-					gateHide(character, false)
+			answer = "aura pose: no battle (" .. started .. ")"
+		else
+			if match.clash and match.clash.phase == "sweep" then
+				if not shown then
+					shown = true
+					local sourceFights = false
+					for _, part in match.parts do
+						local character = part.character or (part.player and part.player.Character)
+						if character then
+							gateHide(character, false)
+							sourceFights = sourceFights or character == source
+						end
+					end
+					if gated and source and not sourceFights then
+						gateHide(source, true)
+					end
+				end
+				if os.clock() >= match.sweepAt then
+					answer = "aura pose: the meter sweeps (" .. started .. ")"
 				end
 			end
-			return "aura pose: the meter sweeps (" .. started .. ")"
+			if not answer and os.clock() >= deadline then
+				answer = "aura pose: the meter did not sweep in time (" .. started .. ")"
+			end
 		end
-		if os.clock() >= deadline then
-			return "aura pose: the meter did not sweep in time (" .. started .. ")"
+		if not answer then
+			task.wait(0.1)
 		end
-		task.wait(0.1)
 	end
+	if gated and source and not shown then
+		gateHide(source, true)
+	end
+	return answer
 end
 
 function commands.state(...)

@@ -6,14 +6,14 @@
 -- MODE "restore" gives everything back. Studio only: it changes the playtest copy, never the place.
 --
 -- Shot states (R-0058). A screen that moves by itself is frozen: a still copy of its ScreenGui takes its place until "thaw".
---   "freeze"    freezes the ScreenGui named GUI now (shot G4: "MogHud", after DevCommands "aurapose" answered).
+--   "armclash"  run BEFORE DevCommands "aurapose": a listener waits for the first round, then freezes "MogHud" at a fixed time after
+--               the meter starts to sweep, so each run stops the needle at the same place (G4).
 --   "armsnake"  run BEFORE DevCommands "snakepose": a thread waits for the first fruit to be eaten, then freezes the game (G2, G3).
 --   "thaw"      removes every frozen copy and shows the live screens again.
 -- These three modes do nothing else: running "on" again during a battle would turn the aura's particles off.
 
 -- CONFIG ----------------------------------------------------------------------------------------------------------------
-local MODE = "on" -- "on" | "restore" | "freeze" | "armsnake" | "thaw"
-local GUI = "MogHud" -- "freeze" only: the ScreenGui to freeze
+local MODE = "on" -- "on" | "restore" | "armclash" | "armsnake" | "thaw"
 -- ----------------------------------------------------------------------------------------------------------------------
 
 local Players = game:GetService("Players")
@@ -26,6 +26,8 @@ local on = MODE ~= "restore"
 local FROZEN = "_GateFrozen"
 local SNAKE_SETTLE = 0.5 -- seconds after the eat: the +1 pop ends; the wall is still more than half a second away
 local SNAKE_WAIT = 20 -- seconds the armed thread waits for the game and for the fruit
+local CLASH_FREEZE_AFTER = 0.5 -- seconds of sweep before the freeze: the needle is near the middle, well before the window shuts
+local CLASH_WAIT = 30 -- seconds the armed listener waits for the first round
 
 local function freeze(name: string): boolean
 	local source = playerGui:FindFirstChild(name)
@@ -39,8 +41,31 @@ local function freeze(name: string): boolean
 	return true
 end
 
-if MODE == "freeze" then
-	return if freeze(GUI) then "gate: froze " .. GUI else "gate: no ScreenGui named " .. GUI
+if MODE == "armclash" then
+	local remote = game:GetService("ReplicatedStorage"):FindFirstChild("MogState", true)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return "gate: no MogState remote"
+	end
+	local connection
+	connection = remote.OnClientEvent:Connect(function(msg)
+		if type(msg) ~= "table" or msg.kind ~= "round" then
+			return
+		end
+		connection:Disconnect()
+		while workspace:GetServerTimeNow() < msg.sweepAt + CLASH_FREEZE_AFTER do
+			task.wait()
+		end
+		if not freeze("MogHud") then
+			warn("[gate-mode] armclash: no MogHud gui to freeze")
+		end
+	end)
+	task.delay(CLASH_WAIT, function()
+		if connection.Connected then
+			connection:Disconnect()
+			warn("[gate-mode] armclash: no clash round started")
+		end
+	end)
+	return "gate: clash freeze armed"
 elseif MODE == "thaw" then
 	local n = 0
 	for _, g in playerGui:GetChildren() do
