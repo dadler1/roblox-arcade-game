@@ -1,6 +1,6 @@
 # PO progress note
 
-The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-25 by PO 3 (`local_1e421b44-6b2a-411f-b8fc-49e889a17639`). The long note before this date is in git history (`c7ccda7`).
+The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-29 by PO 3 (`local_1e421b44-6b2a-411f-b8fc-49e889a17639`). The long note before this date is in git history (`c7ccda7`).
 
 ## State
 
@@ -17,26 +17,30 @@ Started under Daniel's standing order to clear the backlog quickly (2026-11-25, 
 
 | Ticket | Req | State | Note |
 | --- | --- | --- | --- |
-| `gate-g1-shot-codes` | R-0057 | `built` (2494f13, 7ca6962, 64b5973) | review ready |
-| `gate-game-screens` | R-0062 | `built` (025c73b, adc53dd, 63884b5) | re-reviews closed Blockers and Majors; 12 Backlog cards |
-| `gate-hud-fixes` | R-0060 | fix session `local_7493f8a7-6a51-4044-9ebd-43c58b15b7fe` | build 53fde9e; PO decided F1 and F2 fix, F3 to Backlog |
-| `gate-venue-dress` | R-0063 | builder `local_22810db6-6fb6-4da6-8be7-3b28f39f44cd` | plan 3123534 approved by Daniel; PO chose light option A (64-light limit kept) |
+| `gate-g1-shot-codes` | R-0057 | `built` | review ready |
+| `gate-game-screens` | R-0062 | `built` | 12 Backlog cards |
+| `gate-hud-fixes` | R-0060 | `built` (e70d8b1) | cards 395 to 405 |
+| `gate-venue-dress` | R-0063 | `built` | V2, V5 to V8 captures in 2b85003; rehearsal stretches 3 and 4 not run |
+| `gate-panel-fixes` | R-0061 | `built` (716c2a2) | UI gate not verified; cards 416 to 423 |
+| `aura-arcade-name` | R-0064 | `built` (655b654) | card 424 (lobby ceiling hides the name sign) must be fixed before a publish; cards 424 to 434 |
+| `medium-pack-bonus` | R-0065 | `built` (263673d) | 350 tickets for 150 Robux, tag `+50 bonus` |
+| `gate-g2-shot-states` | R-0058 | open | A6: 22 of 24 match on 9058aa7. Cards 447 (wheel pictures), 440 (party lamps). Proposal "Finish gate G2: wheel pictures, party lamps, last captures" waits for Daniel's click; it captures 6 shots only (token care) |
 
 ## Next (in order)
 
-1. `gate-panel-fixes` (R-0061) after `gate-hud-fixes` closes (shared `Config.luau`).
-2. `gate-g2-shot-states` (R-0058) after `gate-venue-dress` (G2 sets the venue cameras again).
-3. `gate-g3-eyes-on-pass` (R-0059) after G2. It also adds "run the gate before a publish" to `docs/launch-checklist.md`.
-4. `aura-arcade-name` (R-0064, pack `docs/cards/aura-arcade-name.md`) after the HUD and panel fixes (shared Menus, Quests, Doors).
-5. One verifier session for R-0057 to R-0064 (`docs/product/verifier-brief.md`).
-6. Door colours (card 119, PO decision) after `gate-hud-fixes`.
-7. Low priority: R4 (Dev Pulse #373) ledger entry and pack. Card 6af5dc12 Quests and Aura layouts pack.
+1. Finish G2 (the proposal above).
+2. `gate-g3-eyes-on-pass` (R-0059) after G2 A6 passes. It also adds "run the gate before a publish" to `docs/launch-checklist.md`. V6, H1 and H3 (card 445) go to G3.
+3. One verifier session for R-0057 to R-0065 (`docs/product/verifier-brief.md`).
+4. Door colours (card 119, PO decision).
+5. Low priority: R4 (Dev Pulse #373) ledger entry and pack. Card 6af5dc12 Quests and Aura layouts pack.
+6. Rotate PO 3 at the next session start (about 150k tokens used). The next PO must be top level.
 
 ## Decisions 2026-11-29
 
 - PO decided cards 118, 119, 200, 265, 302, 339, 343 and 258 (1, 2, 4). Table and reasons: the PO 3 notes folder, `decision-cards-2026-11-29.md`. Comments are on the cards.
 - Daniel: card 337 option (a), a report at a 0-0 tie ends the battle. Public name "Aura Arcade" (R-0064), and player text says "aura battle", not "mog". Ads: stage 1 at launch (100,000 Robux over 7 days). Whose Robux: ask Oblivonize before the campaign. Card 79 cancelled.
 - R-0055 `built` (63f9c36).
+- Daniel: "Give Medium a bonus" (R-0065). PO accepted 350 tickets at 150 Robux.
 
 ## Open decisions (ask Daniel in chat)
 
