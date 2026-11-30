@@ -33,9 +33,14 @@ Game.ORDER = {
 
 -- Loads Net (which creates the fake remotes) and starts the named services in server order.
 -- `names` is a list; nil starts all of them. The modules are kept in w.svc.
-function Game.start(w, names)
+-- Aura battles are hidden for launch (R-0066: Config.AuraBattles.Live = false). The battle scenarios run with the switch on, as a
+-- post-launch build would; `opts.battlesOff = true` keeps the shipped value, for the scenario that checks the refusals.
+function Game.start(w, names, opts)
 	w.svc = w.svc or {}
 	w:require("src/shared/Net.luau")
+	if not (opts and opts.battlesOff) then
+		w:require("src/shared/Config.luau").AuraBattles.Live = true
+	end
 	local wanted = {}
 	for _, name in names or Game.ORDER do
 		wanted[name] = true

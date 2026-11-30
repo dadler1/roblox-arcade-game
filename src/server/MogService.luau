@@ -1555,7 +1555,15 @@ local function castRematch(m: any, player: Player, yes: boolean)
 	end
 end
 
+-- R-0066: with Config.AuraBattles.Live off, every request that starts or accepts a battle is dropped without a word.
+local function battlesLive(): boolean
+	return Config.AuraBattles.Live == true
+end
+
 local function onChallenge(player: Player, targetUserId: any)
+	if not battlesLive() then
+		return
+	end
 	if type(targetUserId) ~= "number" or not flow:allow(player.UserId, "challenge", Config.Mog.ChallengeCallGapSeconds, os.clock()) then
 		return
 	end
@@ -1620,7 +1628,7 @@ local function onChallenge(player: Player, targetUserId: any)
 end
 
 local function onRespond(player: Player, fromUserId: any, accept: any)
-	if type(fromUserId) ~= "number" or type(accept) ~= "boolean" then
+	if not battlesLive() or type(fromUserId) ~= "number" or type(accept) ~= "boolean" then
 		return
 	end
 	if not flow:allow(player.UserId, "respond", Config.Mog.RespondGapSeconds, os.clock()) then
@@ -1738,7 +1746,7 @@ local function onSkip(player: Player)
 end
 
 local function onRematchVote(player: Player, yes: any)
-	if type(yes) ~= "boolean" or not flow:allow(player.UserId, "rematch", Config.Mog.RematchGapSeconds, os.clock()) then
+	if not battlesLive() or type(yes) ~= "boolean" or not flow:allow(player.UserId, "rematch", Config.Mog.RematchGapSeconds, os.clock()) then
 		return
 	end
 	local m = matchOf[player]
@@ -1973,6 +1981,9 @@ runNpc = function(m: any, player: Player, npc: any)
 end
 
 local function startNpc(player: Player, npc: any): (boolean, string?)
+	if not battlesLive() then
+		return false, nil -- R-0066
+	end
 	if ringsFull() then
 		return false, NOTICE.RingsFull
 	end
@@ -2040,6 +2051,9 @@ end
 -- mog ends. `stageMarks` are the two floor positions they stand on (spec 1, spec 2).
 -- Returns the match handle, or nil and why ("busy" | "npc").
 function MogService.startTournament(specA: any, specB: any, onDone: (number?, boolean?, number?) -> (), stageMarks: { Vector3 }?): (any?, string?)
+	if not battlesLive() then
+		return nil, "off" -- R-0066
+	end
 	local function partOf(spec: any): any
 		if spec.player then
 			return partFor(spec.player)
@@ -2182,7 +2196,36 @@ function MogService.activeClones(): number
 	return activeClones
 end
 
+-- R-0066: with battles hidden the arena's main entrance (the mouth, where the ramp goes down into the pit) gets an invisible wall at
+-- run time, so nobody walks into an arena with nothing to do. It is a plain part made from the layout; the saved place does not change.
+function MogService.closeArena(): Part?
+	if battlesLive() then
+		return nil
+	end
+	local ok, layout = pcall(VenueLayout.get, Config.Venue.Layout)
+	local mouth = if ok and layout and layout.arena then layout.arena.mouth else nil
+	if not mouth then
+		return nil
+	end
+	local old = workspace:FindFirstChild("AuraArenaClosed")
+	if old then
+		old:Destroy()
+	end
+	local wall = Instance.new("Part")
+	wall.Name = "AuraArenaClosed"
+	wall.Anchored = true
+	wall.CanCollide = true
+	wall.CanQuery = false
+	wall.CanTouch = false
+	wall.Transparency = 1
+	wall.Size = Vector3.new(mouth.x1 - mouth.x0, 14, 1)
+	wall.Position = Vector3.new((mouth.x0 + mouth.x1) / 2, 7, mouth.z)
+	wall.Parent = workspace
+	return wall
+end
+
 function MogService.start()
+	MogService.closeArena()
 	-- Telemetry asks where a player is: "mog" while they are in a battle (read only).
 	Telemetry.addContext(function(player)
 		return if matchOf[player] then "mog" else nil

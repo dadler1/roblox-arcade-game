@@ -739,6 +739,9 @@ buildMenu = function()
 end
 
 function Mog.openMenu()
+	if Config.AuraBattles.Live ~= true then
+		return -- R-0066: no battle menu while battles are hidden
+	end
 	if menu then
 		Mog.closeMenu()
 		return

@@ -355,6 +355,22 @@ local function counts(t: any): string
 	return table.concat(out, " ")
 end
 
+-- R-0066: with Config.AuraBattles.Live off (launch) aura battles and the tournament are hidden. The battle and tournament phases
+-- file their rows as passed with "skipped (R-0066)" and do nothing else, so a launch build shows no false failure.
+local function battlesHidden(): boolean
+	return require(service("ReplicatedStorage").Shared.Config).AuraBattles.Live ~= true
+end
+
+local function skipBattleRows(ctx, ids: { string }): boolean
+	if not battlesHidden() then
+		return false
+	end
+	for _, id in ids do
+		ctx.check(id, true, "skipped (R-0066)")
+	end
+	return true
+end
+
 local function decode(ctx, text: any): any
 	local ok, value = pcall(ctx.json.decode, tostring(text))
 	return if ok then value else nil
@@ -1010,7 +1026,11 @@ P.boot = {
 		)
 
 		-- The services that cache the world get it again.
-		ctx.check("tournament_rebind", dev("tournament", "rebind") == "rebound", "TournamentService found the new arena")
+		if battlesHidden() then
+			ctx.check("tournament_rebind", true, "skipped (R-0066)")
+		else
+			ctx.check("tournament_rebind", dev("tournament", "rebind") == "rebound", "TournamentService found the new arena")
+		end
 		local restart = dev("regulars", "restart")
 		local built = ctx.waitFor(function()
 			local b = decode(ctx, dev("audit"))
@@ -1118,8 +1138,8 @@ P.world = {
 				"regulars_prompts",
 				st.rigs.named == EXPECT.regularsNamed
 					and st.rigs.extras == EXPECT.regulars - EXPECT.regularsNamed
-					and st.prompts == EXPECT.regulars
-					and st.promptsUsable == EXPECT.regulars
+					and st.prompts == (if battlesHidden() then 0 else EXPECT.regulars) -- R-0066: no battle prompt while battles are hidden
+					and st.promptsUsable == (if battlesHidden() then 0 else EXPECT.regulars)
 					and st.tags == EXPECT.regularsNamed
 					and st.atomic == EXPECT.regulars,
 				("%d named and %d extras; %d prompts (every walker), %d usable (on, no hold, reach, words, handler: it does not press E, regulars_press does), %d name tags (named only); %d rigs stream atomically"):format(
@@ -1436,6 +1456,9 @@ P.world = {
 P.regulars_press = {
 	datamodel = "Server",
 	run = function(ctx)
+		if skipBattleRows(ctx, { "regulars_press" }) then
+			return
+		end
 		local dev = devHook(ctx)
 		if not ctx.state.pressStarted then
 			dev("stand")
@@ -1792,6 +1815,9 @@ P.stations = {
 P.mog_start = {
 	datamodel = "Server",
 	run = function(ctx)
+		if skipBattleRows(ctx, { "mog_start" }) then
+			return
+		end
 		local dev = devHook(ctx)
 		dev("stand")
 		task.wait(0.5)
@@ -1830,6 +1856,9 @@ end
 P.aura_checks = {
 	datamodel = "Server",
 	run = function(ctx)
+		if skipBattleRows(ctx, { "arena_empty", "standin_present", "ring_budget" }) then
+			return
+		end
 		local dev = devHook(ctx)
 		local state = decode(ctx, dev("aura", "state"))
 		local tournament = tostring(dev("tournament", "state"))
@@ -1895,6 +1924,9 @@ P.aura_checks = {
 P.tournament_start = {
 	datamodel = "Server",
 	run = function(ctx)
+		if skipBattleRows(ctx, { "tournament_start" }) then
+			return
+		end
 		local dev = devHook(ctx)
 		dev("stand")
 		-- The casual mog just before keeps the player busy through its 8 s rematch window, and a busy player cannot join
@@ -1913,6 +1945,9 @@ P.tournament_start = {
 P.tournament_wait = {
 	datamodel = "Server",
 	run = function(ctx)
+		if skipBattleRows(ctx, { "tournament_bracket", "tournament_champion", "tournament_flex" }) then
+			return
+		end
 		local dev = devHook(ctx)
 		local last
 		local done = ctx.waitFor(function()
@@ -2384,6 +2419,9 @@ P.mog_beats = {
 		local Console = ctx.use("console")
 		local logService = service("LogService")
 		console(ctx) -- the console audit of this stretch starts here when no earlier client phase attached it
+		if skipBattleRows(ctx, { "mog_beats" }) then
+			return
+		end
 		local pattern = "%[MogCutscene%] (%S+) at ([%d%.]+) %(planned ([%d%.]+), ([%+%-]?%d+) ms%)"
 		local beats = {}
 		local function read()
@@ -2411,6 +2449,9 @@ P.mog_beats = {
 P.aura_return = {
 	datamodel = "Server",
 	run = function(ctx)
+		if skipBattleRows(ctx, { "mog_return" }) then
+			return
+		end
 		local dev = devHook(ctx)
 		local state
 		local home = ctx.waitFor(function()

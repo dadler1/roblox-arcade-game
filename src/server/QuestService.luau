@@ -56,7 +56,7 @@ end
 
 local function rulesContext(p: any): any
 	return {
-		duelsOff = p.duelsOff == true,
+		duelsOff = p.duelsOff == true or Config.AuraBattles.Live ~= true, -- R-0066: no battle goal while battles are hidden (the Duels-off path)
 		pick = function(n: number): number
 			return math.random(1, n)
 		end,

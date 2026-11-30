@@ -522,21 +522,24 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 	}
 
 	-- Every walker accepts a challenge, the extras too (Daniel could not challenge the walkers he sees).
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "MogPrompt"
-	prompt.ActionText = PROMPT_TEXT.ready
-	prompt:SetAttribute("Free", true)
-	prompt.ObjectText = def.name
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = Config.Regulars.PromptDistance
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = root
-	npc.prompt = prompt
-	-- The handler is kept on the walker so the Studio press audit (devPress) calls the very function the prompt calls.
+	-- R-0066: with Config.AuraBattles.Live off the walkers have no battle prompt; they stay as venue life.
 	npc.press = function(player: Player)
 		RegularService.challenge(player, def.id)
 	end
-	prompt.Triggered:Connect(npc.press)
+	if Config.AuraBattles.Live == true then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "MogPrompt"
+		prompt.ActionText = PROMPT_TEXT.ready
+		prompt:SetAttribute("Free", true)
+		prompt.ObjectText = def.name
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = Config.Regulars.PromptDistance
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = root
+		npc.prompt = prompt
+		-- The handler is kept on the walker so the Studio press audit (devPress) calls the very function the prompt calls.
+		prompt.Triggered:Connect(npc.press)
+	end
 	return npc
 end
 
@@ -1089,6 +1092,9 @@ end
 -- A tap on a regular, or the rematch button (which challenges its id). The
 -- regular always accepts; the player has to be close. The extras accept too, with a plain habit (Regulars.Extras).
 function RegularService.challenge(player: Player, id: number)
+	if Config.AuraBattles.Live ~= true then
+		return -- R-0066: battles are hidden for launch; a stray call is dropped with no notice
+	end
 	-- A press is always answered: it starts the challenge or says why not (R-0021: "if i hit e on them nothing happens").
 	local npc = byId[id]
 	if not npc then

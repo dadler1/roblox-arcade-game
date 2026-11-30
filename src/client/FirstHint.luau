@@ -68,6 +68,9 @@ local function currentStage(): string?
 	if stage == "cabinet" and matchDone then
 		return nil
 	end
+	if stage == "arena" and Config.AuraBattles.Live ~= true then
+		return nil -- R-0066: the arena hint points at a regular to battle; there is none while battles are hidden
+	end
 	return stage
 end
 

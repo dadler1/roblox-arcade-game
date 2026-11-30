@@ -1684,6 +1684,14 @@ Config.AnnounceRarities = { Legendary = true }
 -- asks for at least 4), e.g. 4.375% and 0.0625%.
 Config.OddsPlaces = 4
 
+-- R-0066: the launch switch for aura battles. false hides every way into a battle (the HUD door, the Challenge button, the
+-- regulars' battle prompt, the tournament sign-up, the battle quest goal, the battle hints and the How to play page). The
+-- server refuses every remote and entry function that starts or accepts a battle. All battle code stays; set true to bring
+-- battles back. The aura score, the aura chip and the pet's passive aura do not depend on it.
+Config.AuraBattles = {
+	Live = false,
+}
+
 -- Aura battles (MogService, MogFlow; the match rules are Config.AuraClash). The challenge flow, the cartoon cannon, the warp and
 -- the cutscene lengths.
 Config.Mog = {

@@ -183,7 +183,8 @@ Menus.styleOpened:Connect(function()
 	refreshStyleMark()
 end)
 Doors.add("emotes", { name = "EmotesButton", icon = "door_emotes", onClick = Menus.openEmotes })
-Doors.add("mog", { name = "MogButton", icon = "door_mog", onClick = Mog.openMenu })
+-- R-0066: the Arena door stays out of the HUD while Config.AuraBattles.Live is off (the layout skips a door that is not present).
+Doors.add("mog", { name = "MogButton", icon = "door_mog", onClick = Mog.openMenu, present = Config.AuraBattles.Live == true })
 Doors.add("help", { name = "HowtoPlayButton", icon = "door_help", onClick = Menus.openHowToPlay })
 
 local refreshPulse -- Spin! breathes while a spin is affordable and nothing covers the HUD

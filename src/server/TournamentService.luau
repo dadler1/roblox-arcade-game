@@ -224,6 +224,9 @@ local function leaveTournament(player: Player)
 end
 
 local function onJoin(player: Player, want: any)
+	if Config.AuraBattles.Live ~= true then
+		return -- R-0066: no tournament sign-up while battles are hidden
+	end
 	if type(want) ~= "boolean" or not rules then
 		return
 	end
@@ -553,6 +556,12 @@ function TournamentService.devRebind(): string
 end
 
 function TournamentService.start()
+	if Config.AuraBattles.Live ~= true then
+		-- R-0066: no sign-up window ever opens, so there is no banner, no podium prompt and no bracket. The remote stays
+		-- unconnected; onJoin also checks the switch for a test that calls it.
+		Net.event("TournamentJoin").OnServerEvent:Connect(onJoin)
+		return
+	end
 	if not bindWorld() then
 		return
 	end
