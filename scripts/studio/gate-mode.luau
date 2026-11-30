@@ -4,9 +4,16 @@
 -- It hides toasts (and keeps new ones hidden), hides the turning wheel showcase prizes and the walkers (a client glide moves them),
 -- stops particle emitters (shimmer, sparks) and the camera stays where scripts/studio/gate-shots.luau put it.
 -- MODE "restore" gives everything back. Studio only: it changes the playtest copy, never the place.
+--
+-- Shot states (R-0058). A screen that moves by itself is frozen: a still copy of its ScreenGui takes its place until "thaw".
+--   "freeze"    freezes the ScreenGui named GUI now (shot G4: "MogHud", after DevCommands "aurapose" answered).
+--   "armsnake"  run BEFORE DevCommands "snakepose": a thread waits for the first fruit to be eaten, then freezes the game (G2, G3).
+--   "thaw"      removes every frozen copy and shows the live screens again.
+-- These three modes do nothing else: running "on" again during a battle would turn the aura's particles off.
 
 -- CONFIG ----------------------------------------------------------------------------------------------------------------
-local MODE = "on" -- "on" | "restore"
+local MODE = "on" -- "on" | "restore" | "freeze" | "armsnake" | "thaw"
+local GUI = "MogHud" -- "freeze" only: the ScreenGui to freeze
 -- ----------------------------------------------------------------------------------------------------------------------
 
 local Players = game:GetService("Players")
@@ -15,6 +22,64 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local cam = workspace.CurrentCamera
 local on = MODE ~= "restore"
+
+local FROZEN = "_GateFrozen"
+local SNAKE_SETTLE = 0.5 -- seconds after the eat: the +1 pop ends; the wall is still more than half a second away
+local SNAKE_WAIT = 20 -- seconds the armed thread waits for the game and for the fruit
+
+local function freeze(name: string): boolean
+	local source = playerGui:FindFirstChild(name)
+	if not source or not source:IsA("ScreenGui") then
+		return false
+	end
+	local copy = source:Clone() -- the picture only: the scripts' connections stay with the live screen
+	copy.Name = name .. FROZEN
+	copy.Parent = playerGui
+	source.Enabled = false
+	return true
+end
+
+if MODE == "freeze" then
+	return if freeze(GUI) then "gate: froze " .. GUI else "gate: no ScreenGui named " .. GUI
+elseif MODE == "thaw" then
+	local n = 0
+	for _, g in playerGui:GetChildren() do
+		if g:IsA("ScreenGui") and string.sub(g.Name, -#FROZEN) == FROZEN then
+			local live = playerGui:FindFirstChild(string.sub(g.Name, 1, -#FROZEN - 1))
+			if live and live:IsA("ScreenGui") then
+				live.Enabled = true
+			end
+			g:Destroy()
+			n += 1
+		end
+	end
+	return "gate: thawed " .. n
+elseif MODE == "armsnake" then
+	task.spawn(function()
+		local deadline = os.clock() + SNAKE_WAIT
+		local fruit = nil
+		while not fruit and os.clock() < deadline do
+			task.wait()
+			local game_ = playerGui:FindFirstChild("Game")
+			local found = game_ and game_:FindFirstChild("Fruit", true)
+			fruit = if found and found:IsA("ImageLabel") and found.Visible then found else nil
+		end
+		if not fruit then
+			warn("[gate-mode] armsnake: no Snake fruit appeared")
+			return
+		end
+		-- the eaten fruit's label shows the next fruit's sprite
+		local image, offset = fruit.Image, fruit.ImageRectOffset
+		while fruit.Image == image and fruit.ImageRectOffset == offset and os.clock() < deadline do
+			task.wait()
+		end
+		task.wait(SNAKE_SETTLE)
+		if not freeze("Game") then
+			warn("[gate-mode] armsnake: no Game gui to freeze")
+		end
+	end)
+	return "gate: snake freeze armed"
+end
 
 local function hideModel(model: Instance, hide: boolean)
 	for _, d in model:GetDescendants() do

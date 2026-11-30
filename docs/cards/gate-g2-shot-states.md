@@ -37,7 +37,7 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 |---|---|
 | Designed (this pack) | [ ] |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] offline parts only, see git log "R-0058" |
 | Code review (docs/reviews/gate-g2-shot-states-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -71,11 +71,12 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 | A6 | L1 | `python scripts/visual-diff.py diff` on 2 sets | to be set by the builder | open |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: the offline parts. The new DevCommands `results`, `snakepose` and `aurapose` make the states. The goals shot unlocks 3 goals. `gate-mode.luau` has the modes `freeze`, `armsnake` and `thaw`. Each venue camera has a fixed anchor (comment on Trello card 375) and a reason row in `docs/releases/README.md`, section "Venue cameras". The old venue masks are gone, except the common mask.
+- Tests: `scripts/check.sh --fix` passed (230904 checks, 0 failed) before the commit. `devcommands_gate.spec` covers the win payout, the Snake seed, 3 goals and 4 wheels. `visualgate.spec` makes sure that each eye is in its zone and outside each station.
+- Unverified: all criteria in Studio. On 2026-11-29 Studio drew the 3D view white, so the builder made no capture. Nobody ran `gate-mode.luau`, `aurapose` with a real regular, or the 8 cameras. There are no "What I saw" lines and no visual diff. The spec checks only stations, not props, so a camera can still be inside a model.
+- Files held: none after the commit.
+- Next session needs: a Studio window that draws. Capture 2 sets, run `python scripts/visual-diff.py diff`, open each shot and write 1 "What I saw" line. Tune the cameras and add masks only where the 2 sets differ.
+- Outstanding items: see the Backlog cards.
 
 ## Verdict
 Ready to build. Run after G1. This card adds Studio-only commands and does not change live play.

@@ -74,6 +74,52 @@ return function(t)
 		w:expect("start makes no hook", w.serverStorage == nil or w.serverStorage:FindFirstChild("DevCommands") == nil)
 	end)
 
+	scenario(t, "the shot states: a won result with a payout, Snake with a fruit straight ahead, 3 goals (R-0058)", { isStudio = true }, function(w)
+		local dev = boot(w)
+		local Config = Game.config(w)
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local profile = Game.profile(w, ann)
+		local ticketsBefore = profile.tickets
+
+		dev.run("results", "win", w:player(ann))
+		local result = Game.lastResult(w, ann)
+		w:expect("a result was sent", result ~= nil)
+		w:expectEqual("it is a win", result.title, "You win!")
+		w:expect("its payout is above 0", result.tickets > 0)
+		w:expectEqual("the payout is the Checkers win", result.tickets, Config.Payouts.Checkers.win)
+		w:expectEqual("nothing was granted", profile.tickets, ticketsBefore)
+
+		Game.station(w, "Snake", "Snake_1")
+		local answer = dev.run("snakepose", "Snake_1", w:player(ann))
+		w:advance(0.1)
+		local seed = tonumber(string.match(answer, "seed (%d+)"))
+		w:expect("the pose started (" .. answer .. ")", seed ~= nil)
+		local state = w:lastEvent(ann, "MatchState")
+		w:expect("the client got that seed", state ~= nil and state.args[2].seed == seed)
+		local Sim = w:require("src/shared/Sim/Snake.luau")
+		local sim = Sim.new(seed)
+		local ateAt = nil
+		while not sim.dead do
+			if Sim.step(sim) then
+				ateAt = ateAt or sim.step
+			end
+		end
+		w:expect("with no turn the snake eats a fruit at step 3 to 5", ateAt ~= nil and ateAt >= 3 and ateAt <= 5)
+		local SnakeGame = w:require("src/server/Games/Snake.luau")
+		local fresh = SnakeGame.new({ players = {} })
+		w:expect("the game module has its own constructor again", fresh.seed ~= seed)
+
+		local pose = dev.run("aurapose", "PixelPete", w:player(ann))
+		w:expect("without a walking regular the aura pose says there is no battle", string.find(pose, "aura pose: no battle", 1, true) == 1)
+
+		dev.run("quest", "reset", w:player(ann))
+		local goals = dev.run("quest", "unlock", "Snake", w:player(ann))
+		local list = string.match(goals, "%[(.-)%]") or ""
+		w:expectEqual("3 goals", select(2, string.gsub(list, "%d+/%d+", "")), 3)
+		local WheelRules = w:require("src/shared/WheelRules.luau")
+		w:expectEqual("the wheel menu lists 4 wheels", #WheelRules.listed(), 4)
+	end)
+
 	scenario(t, "in Studio the same commands answer (the refusal test is not vacuous), and botstate is read-only JSON", { isStudio = true }, function(w)
 		local dev = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })

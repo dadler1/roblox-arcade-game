@@ -99,6 +99,33 @@ return function(t)
 		t.check("a wrong letter fails", #codeProblems({ { id = "b", code = "P2", group = "HUD" } }) == 1)
 	end)
 
+	-- Venue cameras (R-0058): a fixed anchor in the shot's own room and a written reason (the zone hero and a prop that shows what to do).
+	t.test("each venue camera has an anchor inside its zone and a reason", function()
+		local VenueLayout = t.load("src/shared/VenueLayout.luau")
+		local Layout = VenueLayout.get("redesign")
+		local count = 0
+		for _, shot in doc.shots do
+			if shot.kind ~= "venue" then
+				continue
+			end
+			count += 1
+			local zone = Layout.zones[shot.zone]
+			t.check(`{shot.id}: its zone is in the layout`, zone ~= nil)
+			t.check(`{shot.id}: has a base, an eye and a look`, shot.base ~= nil and shot.eye ~= nil and shot.look ~= nil)
+			if zone and shot.base then
+				local x, z = shot.base[1] + shot.eye[1], shot.base[3] + shot.eye[3]
+				t.check(`{shot.id}: the eye stands inside the zone`, VenueLayout.inPolygon(VenueLayout.toPolygon(zone), x, z))
+				t.check(`{shot.id}: the base is on the zone's floor`, math.abs(shot.base[2] - VenueLayout.floorY(Layout, shot.zone)) < 0.01)
+				for _, slot in Layout.stations do
+					t.check(`{shot.id}: the eye is outside the station {slot.name}`, not VenueLayout.inPolygon(VenueLayout.slotCorners(Layout, slot), x, z))
+				end
+			end
+			t.check(`{shot.id}: names its hero`, type(shot.hero) == "string" and #shot.hero > 0)
+			t.check(`{shot.id}: names the prop that shows what to do`, type(shot.cue) == "string" and #shot.cue > 0)
+		end
+		t.check("there are 8 venue cameras", count == 8)
+	end)
+
 	t.check("scripts/visual-gate.py exists", fs.isFile("scripts/visual-gate.py"))
 	t.test("visual-gate selftest passes", function()
 		local ok, res = pcall(process.exec, "python", { "scripts/visual-gate.py", "selftest" })

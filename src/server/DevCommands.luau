@@ -43,6 +43,9 @@
 --   dev:Invoke("pool", 90)                -- sets today's shared arcade pool to 90 tickets earned (done: the Earned today card shows Mastery); ("pool", 0) empties it
 --   dev:Invoke("pool", 20, 0, "Snake")    -- ...with Snake's full-rate share used up (its next payout is half rate); ("pool", 90, -1) is a pool from yesterday (the next payout starts a new day)
 --   dev:Invoke("receipt", "TicketsSmall", "test-1") -- process a fake receipt
+--   dev:Invoke("results", "win")          -- shows a Results card for a won board match with its payout (made up, nothing is granted; shots P1 and P2)
+--   dev:Invoke("snakepose", "Snake_1")    -- sits you at a Snake cabinet with a seed whose first fruit lies straight ahead (a real match; shots G2, G3)
+--   dev:Invoke("aurapose", "PixelPete")   -- starts an aura battle with that regular, waits for the meter to sweep and shows both contestants (shot G4)
 --   dev:Invoke("botstate")                -- JSON: seat, InGame, health, walk speed, tickets and position (the playtest rig's detectors)
 -- Every command takes an optional Player as its last argument; otherwise it
 -- uses the first player in the server.
@@ -68,6 +71,8 @@ local DataService = require(script.Parent.DataService)
 local PayoutRules = require(script.Parent.PayoutRules)
 local FirstSteps = require(game.ReplicatedStorage.Shared.FirstSteps)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
+local SnakeSim = require(game.ReplicatedStorage.Shared.Sim.Snake)
+local SnakeGame = require(script.Parent.Games.Snake)
 local MogService = require(script.Parent.MogService)
 local MogShots = require(game.ReplicatedStorage.Shared.MogShots)
 local Net = require(game.ReplicatedStorage.Shared.Net)
@@ -806,6 +811,108 @@ function commands.gate(action: string?, ...)
 	end
 	game:GetService("ReplicatedStorage"):SetAttribute("GateMode", if on then true else nil)
 	return ("gate %s: %d rigs"):format(if on then "on" else "off", count)
+end
+
+-- The shot states of the visual release gate (R-0058, docs/releases/README.md). Each one drives the real client screen to a state a
+-- player sees often. Studio only, like every command.
+
+-- ("results", "win"): the Results card of a won board match. The message is made up and nothing is granted, as with "wheelresult", so
+-- every capture shows the same card.
+function commands.results(...)
+	local player = pickPlayer(...)
+	if not player then
+		return "no player"
+	end
+	local tickets = Config.Payouts.Checkers.win
+	Net.event("MatchResult"):FireClient(player, {
+		title = "You win!",
+		detail = "You beat Pixel Pete.",
+		tickets = tickets,
+		game = Config.GameNames.Checkers,
+	})
+	return "results: win, " .. tickets .. " tickets"
+end
+
+-- A Snake seed whose first fruit lies on the starting row, 3 to 5 steps ahead: with no turn the snake eats it, then has more than a
+-- second before the wall. Returns the seed and the step of that fruit.
+local SNAKE_POSE = { FirstStep = 3, LastStep = 5, Tries = 5000, Spread = 104729 } -- the seeds tried: Spread, 2 x Spread and on
+
+local function snakeSeed(): (number?, number?)
+	for i = 1, SNAKE_POSE.Tries do
+		local seed = i * SNAKE_POSE.Spread
+		local sim = SnakeSim.new(seed)
+		while sim.step < SNAKE_POSE.LastStep do
+			if SnakeSim.step(sim) then
+				if sim.step >= SNAKE_POSE.FirstStep then
+					return seed, sim.step
+				end
+				break
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- ("snakepose", "Snake_1"): a real Snake match (the server replays it as always) that starts with that seed. The seed is set on the one
+-- match this command starts; the game module gets its own constructor back at once.
+function commands.snakepose(stationName: any, ...)
+	local player = pickPlayer(stationName, ...)
+	local station = findStation(if type(stationName) == "string" then stationName else "Snake_1")
+	if not player or not station or station:GetAttribute("GameType") ~= "Snake" then
+		return "no player or no Snake station named " .. tostring(stationName)
+	end
+	local seed, step = snakeSeed()
+	if not seed then
+		return "no seed with a fruit ahead"
+	end
+	local original = SnakeGame.new
+	local used = false
+	SnakeGame.new = function(ctx)
+		SnakeGame.new = original
+		used = true
+		local match = original(ctx)
+		match.seed = seed
+		match.sim = SnakeSim.new(seed)
+		return match
+	end
+	local ok, answer = pcall(StationService.sitAt, station, 1, player)
+	SnakeGame.new = original
+	if not ok or not used then
+		return "snake pose did not start: " .. tostring(answer)
+	end
+	return ("snake pose: seed %d, first fruit at step %d"):format(seed, step :: number)
+end
+
+-- ("aurapose", "PixelPete"): an aura battle against a regular (a practice bot has no body to show). It answers when the first meter
+-- sweeps. Gate mode hid every rig before the battle, so the two contestants are shown again.
+local AURA_POSE_WAIT = 20 -- seconds: the intro camera and the first round open well inside this
+
+function commands.aurapose(which: any, ...)
+	local player = pickPlayer(which, ...)
+	if not player then
+		return "no player"
+	end
+	local started = RegularService.devStart(player, if type(which) == "string" or type(which) == "number" then which else nil)
+	local deadline = os.clock() + AURA_POSE_WAIT
+	while true do
+		local match = MogService.matchOf(player)
+		if not match then
+			return "aura pose: no battle (" .. started .. ")"
+		end
+		if match.clash and match.clash.phase == "sweep" then
+			for _, part in match.parts do
+				local character = part.character or (part.player and part.player.Character)
+				if character then
+					gateHide(character, false)
+				end
+			end
+			return "aura pose: the meter sweeps (" .. started .. ")"
+		end
+		if os.clock() >= deadline then
+			return "aura pose: the meter did not sweep in time (" .. started .. ")"
+		end
+		task.wait(0.1)
+	end
 end
 
 function commands.state(...)
