@@ -9,6 +9,7 @@
 -- there is nothing to show. Nothing here forces or pays anything.
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 
 local FirstSteps = {}
 
@@ -24,7 +25,21 @@ export type ProfileView = {
 export type Candidate = { name: string, gameType: string, x: number, y: number, z: number, free: boolean }
 export type RegularCandidate = { key: string, name: string, clashTell: string, x: number, y: number, z: number, free: boolean }
 
--- "cabinet", "arena" or nil. A returning player (a prize in the inventory)
+-- True when the inventory holds an item that is not the free starter pet (Catalog `starter = true`).
+function FirstSteps.hasPrize(inventory: { [string]: boolean }?): boolean
+	if inventory == nil then
+		return false
+	end
+	for id in inventory do
+		local item = Catalog.get(id)
+		if not (item and item.starter == true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- "cabinet", "arena" or nil. A returning player (a prize in the inventory, not the starter pet)
 -- and anyone who has finished a mog never see the hint.
 function FirstSteps.stage(view: ProfileView?): string?
 	if not view then
@@ -34,7 +49,7 @@ function FirstSteps.stage(view: ProfileView?): string?
 	if seen and seen.FirstMogFinished ~= nil then
 		return nil
 	end
-	if view.inventory ~= nil and next(view.inventory) ~= nil then
+	if FirstSteps.hasPrize(view.inventory) then
 		return nil
 	end
 	if seen and seen.FirstMatchFinished ~= nil then
