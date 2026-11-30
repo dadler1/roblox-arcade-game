@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 65,
+  "nextId": 66,
   "requirements": [
     {
       "id": "R-0001",
@@ -2071,6 +2071,35 @@
       ],
       "evidence": [],
       "notes": "Replaces \"The Mog Arcade\" (chosen 2026-11-01) because of the looks-ranking slang risk. Run the G15 name search for \"Aura Arcade\" before the first ad spend. Build after gate-hud-fixes and gate-panel-fixes (shared Menus, Quests, Doors files)."
+    },
+    {
+      "id": "R-0065",
+      "date": "2026-11-29",
+      "words": "Ticket packs: both give 2 tickets for each Robux. Daniel chose \"Give Medium a bonus\".",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-29 (PO 3 session), answer to the wrap-up question; the gate-panel-fixes builder found the equal rate",
+      "lane": "economy",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The Medium ticket pack gives more tickets for each Robux than the Small pack. The economy-analyst sets the number",
+          "check": "`Config.luau` Products values and an economy spec; economy-analyst report in `docs/reviews/`"
+        },
+        {
+          "text": "The Shop shows the bonus amount on the Medium pack without a fake-urgency badge",
+          "check": "capture of the Shop at 750x381, 401x778 and 1375x1032"
+        },
+        {
+          "text": "The developer product price on the dashboard matches `Config.luau` (Daniel, Needs Human card if the Robux price changes)",
+          "check": "the Trello card is Done or not needed"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "src/shared/Config.luau"
+      ],
+      "evidence": [],
+      "notes": "Today: Small 100 tickets for 50 Robux, Medium 300 for 150 Robux. Build after gate-panel-fixes closes (shared Shop and Config files). Touches ShopService pricing data, so the builder uses Opus."
     }
   ],
   "tickets": {
