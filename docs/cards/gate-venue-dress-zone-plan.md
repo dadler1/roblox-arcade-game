@@ -216,3 +216,8 @@ Daniel answered in chat on 2026-11-25. The PO decided the routine items.
 ## Checks not run
 
 - Studio was not opened. All coordinates come from `VenueLayout.luau` and `Venue.luau`. The builder must check each position against the live venue.
+
+## Build notes (2026-11-29, PO answers)
+- The builder put the 3 food stalls on the south walls (x -118, x -74 and the diagonal wall), not on the north wall. The north wall is a doorway 40 studs wide. The doorway stays clear.
+- The live venue has 7 Brick Buddies stations and 13 Run and Escape stations, not 3 and 3. The builder dressed around them and moved none.
+
