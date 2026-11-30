@@ -2079,7 +2079,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-29 (PO 3 session), answer to the wrap-up question; the gate-panel-fixes builder found the equal rate",
       "lane": "economy",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The Medium ticket pack gives more tickets for each Robux than the Small pack. The economy-analyst sets the number",
@@ -2103,7 +2103,7 @@
         "src/shared/Config.luau"
       ],
       "evidence": [],
-      "notes": "Today: Small 100 tickets for 50 Robux, Medium 300 for 150 Robux. Build after gate-panel-fixes closes (shared Shop and Config files). Touches ShopService pricing data, so the builder uses Opus. PO accepted the economy-analyst value: 350 tickets at 150 Robux, tag \"+50 bonus\" (2026-11-29). Build after aura-arcade-name."
+      "notes": "Today: Small 100 tickets for 50 Robux, Medium 300 for 150 Robux. Build after gate-panel-fixes closes (shared Shop and Config files). Touches ShopService pricing data, so the builder uses Opus. PO accepted the economy-analyst value: 350 tickets at 150 Robux, tag \"+50 bonus\" (2026-11-29). Build after aura-arcade-name. Built 2026-11-29: 139feaa, close-out 6e5ed95. Both reviews ready, Shop captures at 3 sizes pass."
     }
   ],
   "tickets": {
