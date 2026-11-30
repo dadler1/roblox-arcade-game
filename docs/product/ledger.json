@@ -2047,7 +2047,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-29 (PO 3 session), answers to two AskUserQuestion questions; he typed \"Aura Arcade\" as his own option",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "No player-facing text in the game says \"mog\" or \"Mog Arcade\". Aura battles say \"aura battle\" (signs, menus, goals, hints, How to play, toasts). Internal names (`Mog.luau`, `MogService`, saved data keys, door id) do not change",
@@ -2070,7 +2070,7 @@
         "docs/launch-checklist.md"
       ],
       "evidence": [],
-      "notes": "Replaces \"The Mog Arcade\" (chosen 2026-11-01) because of the looks-ranking slang risk. Run the G15 name search for \"Aura Arcade\" before the first ad spend. Build after gate-hud-fixes and gate-panel-fixes (shared Menus, Quests, Doors files)."
+      "notes": "Replaces \"The Mog Arcade\" (chosen 2026-11-01) because of the looks-ranking slang risk. Run the G15 name search for \"Aura Arcade\" before the first ad spend. Build after gate-hud-fixes and gate-panel-fixes (shared Menus, Quests, Doors files). Built 2026-11-29: 693195f, close-out f7d3374. Re-review ready. UI gate not verified. Card 424 (lobby ceiling hides the name sign, older problem) must be fixed before publish. Backlog cards 424 to 434."
     },
     {
       "id": "R-0065",
