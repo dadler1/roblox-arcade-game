@@ -838,7 +838,7 @@ local function weeklyCard(parent: Instance, height: number)
 		MaxTextSize = 20,
 		Parent = stack,
 	})
-	local pips = makePips(stack, weekly.target, 28, 12)
+	local pips = makePips(stack, weekly.target, 28, 8) -- 8 apart, so the reward is clear of the third circle in the 196 px column
 	pips.frame.Position = UDim2.fromOffset(0, 32)
 	pips.set(if paid then weekly.target else weekly.days)
 	rewardLabel(stack, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 30), Size = UDim2.fromOffset(80, 32) }, weekly.reward, paid, 26)
