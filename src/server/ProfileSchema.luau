@@ -99,7 +99,8 @@ function ProfileSchema.grantStarterPet(p: any): boolean
 	p.inventory[id] = true
 	-- The profile owned no pet a moment ago, so whatever the slot holds is not an owned pet: an empty or stale slot takes the starter.
 	local worn = p.equipped.Pet
-	if type(worn) ~= "string" or worn == "" or p.inventory[worn] ~= true then
+	local wornItem = if type(worn) == "string" then Catalog.get(worn) else nil
+	if not (wornItem and wornItem.kind == "Pet" and p.inventory[worn] == true) then
 		p.equipped.Pet = id
 	end
 	return true

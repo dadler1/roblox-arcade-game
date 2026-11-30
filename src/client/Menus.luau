@@ -506,7 +506,7 @@ function Menus.openCustomize()
 		Net.event("MogSetting"):FireServer({ hideAura = State.profile.auraHidden ~= true })
 		-- a dropped tap (the server's rate limit pushes the profile back anyway) never leaves the chip spinning
 		task.delay(Config.Aura.HideChip.TimeoutSeconds, function()
-			if hideWaiting and hideChip.Parent then
+			if hideWaiting and hideChip:IsDescendantOf(game) then
 				showHidden()
 			end
 		end)

@@ -415,6 +415,8 @@ return function(t)
 		local junk = ProfileSchema.reconcile({ inventory = { DicePup = false }, equipped = { Pet = "" } })
 		t.equal("a false inventory entry is not owned: it becomes true", junk.inventory[STARTER], true)
 		t.equal("an empty-string slot takes the starter", junk.equipped.Pet, STARTER)
+		local wrongKind = ProfileSchema.reconcile({ inventory = { HatTop = true }, equipped = { Pet = "HatTop" } })
+		t.equal("a Pet slot holding an owned non-pet takes the starter", wrongKind.equipped.Pet, STARTER)
 		t.equal("the defaults alone (no save) are not changed", ProfileSchema.reconcile(nil).inventory[STARTER], nil)
 
 		-- Fuzz: any mix of owned items and slots: at most one entry added, the Pet slot changes only when no pet was owned, and a
