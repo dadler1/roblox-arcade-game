@@ -1,6 +1,6 @@
 ## UI review: Results, Shop, wheel reveal, Daily goals (card gate-panel-fixes, R-0061, commit 12dc292)
 
-**Verdict: fix first.** Part 1 only (code and saved captures). 1 Blocker, 4 Major, 7 Minor. The Studio part is NOT VERIFIED, so this card cannot be ticked done.
+**Verdict: fix first.** Part 1 only (code and saved captures). 1 Blocker, 4 Major, 7 Minor. The Studio part is NOT VERIFIED. Do not tick this card as done.
 
 The white background is a known Studio draw fault of this day. It is not a finding. HUD and venue are out of scope.
 
@@ -22,7 +22,7 @@ The white background is a known Studio draw fault of this day. It is not a findi
 | Minor | test | The fitted Results spec uses only gain 1234. No fitted case holds the 1,234,567 gain. | `tests/specs/windowlayout.spec.luau:350` | U7 | Add the large gain to the fitted loop. |
 
 ### Eyes on each capture
-All paths are in `reports/2026-11-29/gate-panel-fixes/`. All 16 files were opened.
+All paths are in `reports/2026-11-29/gate-panel-fixes/`. The reviewer opened all 16 files.
 
 | Device | State | Image | What it shows |
 |---|---|---|---|
@@ -76,7 +76,9 @@ No mockup PNG files exist. The compare used the source of `docs/ui/gate-panel-fi
 | A1-A15 retro | n/a | | |
 | RM motion | n/a for this layout card | entrance motion did not get a recording | |
 
-Brief numbers, estimated from the image scale (about 3 px error): (1) margins about 14 and no band over 20%: pass. (2) Shop 288 / 400 / 288: pass. (3) Results 278 / 300 / 278: pass. (4) wheel bottom about 26 px (24 or more): pass. Narrow buttons about 13 px (12, tolerance 1): needs Studio. (5) no badge with today's packs: pass in captures and code. (6) one-line Buy and full names: pass. (7) locked sizes: pass. (8) tag uses `DoorLayout.spinTag`, no "x/50": pass in code.
+Brief numbers, estimated from the image scale (about 3 px error): (1) margins about 14 and no band over 20%: pass. (2) Shop 288 / 400 / 288: pass. (3) Results 278 / 300 / 278: pass.
+
+(4) wheel bottom about 26 px (24 or more): pass. Narrow buttons about 13 px (12, tolerance 1): needs Studio. (5) no badge with today's packs: pass in captures and code. (6) one-line Buy and full names: pass. (7) locked sizes: pass. (8) tag uses `DoorLayout.spinTag`, no "x/50": pass in code.
 
 ### Principles named by the card
 | Rule | Result |
@@ -130,8 +132,71 @@ Not run (no Studio in this part). All screens, states and devices are not audite
 | Go beam | draw fault | same | Studio capture |
 | Mockup renders | no PNG files | same | render and compare |
 
-**Screens not opened:** wheel spin view, wheel list, quests swap mode, HUD at rest as a review subject. No UI kit file was examined for a regression pass.
+**Screens not opened:** wheel spin view, wheel list, quests swap mode, HUD at rest as a review subject. The reviewer did not examine a UI kit file for a regression pass.
 
-**Checked on:** Part 1 only. I had no shell, so I did not read `git show`, run specs, or run `ste-lint.py`. I read the current source by line range. I did not claim or commit this report. All pixel values are estimates from the images or arithmetic from the code.
+**Checked on:** Part 1 only. I had no shell. I did not read `git show`, run specs, or run `ste-lint.py`. I read the current source by line range. I did not claim or commit this report. All pixel values are estimates from the images or arithmetic from the code.
 
-**Lessons applied:** 11-02 overlap, usability rubric, negative space; 11-03 X, siblings; 11-04 large numbers, labels; 11-25 eyes-on gate shots. Trends brief is current (review again by 2026-12-31).
+**Lessons applied:** 11-02 overlap, usability rubric, negative space. 11-03 X, siblings. 11-04 large numbers, labels. 11-25 eyes-on gate shots. Trends brief is current (review again by 2026-12-31).
+
+## Re-review 1 (commits 3943c61 and f4273c6)
+
+**Verdict: NOT VERIFIED.** Part 1 finds no open Blocker or Major that belongs to this fix. Studio did not run. Do not tick this card as done. Two Major findings stay open as Backlog cards.
+
+I opened `rr-goals-open-land.jpg`, `rr-goals-open-port.jpg`, `rr-goals-open-tab.jpg`, `rr-results-land.jpg`, `rr-results-tab.jpg` and `rr-results-earn-land.jpg`.
+
+| Capture | What it shows |
+|---|---|
+| Goals, land | Two columns fit. The right column is short and clear. The circles are clear of the reward. |
+| Goals, portrait | The weekly card is centred and has space around the circles. Long titles wrap on two lines. |
+| Goals, tablet | "Regulars count" is inside its row. Its progress bar is higher than the bars in the other rows. |
+| Results, land and tablet | The card is complete. "+10" is still left of centre. |
+| Results, earn state | The "Earn 20" tag has a ticket icon. The icon and text are centred in the tag. |
+
+### Earlier findings
+| Finding | State | Evidence |
+|---|---|---|
+| Blocker "Regulars count" | Closed | Boxes at a 72 px inner height: title 0 to 32, bar 33 to 55, note 56 to 72. The tablet capture shows about 8 px below the text. The spec holds this. |
+| Major "+10" off centre | Open, Backlog card (`UIArcade.luau`) | Results captures. Not counted. |
+| Major emoji shelf glyph | Open, Backlog card (`Icons.luau`) | The reveal did not change. Not counted. |
+| Major "Any 3 days" | Closed | The line is gone. The portrait card has about 26 px below the circles. |
+| Major word count | Closed | See the count below. |
+| Minor reveal edges | Open | No new reveal capture. |
+| Minor title size | Open | Portrait: the long titles are smaller than "Snake: 10 fruit". |
+| Minor note only on large layout | Open | `Quests.luau:704` |
+| Minor Shop loading row | Open | `Menus.luau:1013` |
+| Minor no coral button | Open | Goals captures |
+| Minor wedge line | Open | No new capture. |
+| Minor large gain spec | Not examined again | A loop at spec line 204 holds 1,234,567. I did not confirm that it uses the fitted layout. |
+
+### Word count, first-time state
+| Layout | Without goal names | With goal names | Budget |
+|---|---|---|---|
+| Phone | 10 | 18 | 20 |
+| Tablet | 12 | 20 | 20 |
+
+Numbers are not in these counts. With "Swap used" and "Back tomorrow", add 1 word. The tablet then has 21 words with goal names. The budget excludes names, so each state passes.
+
+### New findings
+| Severity | Issue | Where | Suggested fix |
+|---|---|---|---|
+| Minor | The row with the note puts its bar 11 px higher than the sibling rows (33 against 44). Its title is 1 px above the bar box. | `WindowLayout.luau:205-214`; tablet | Use the same bar position in all large rows. |
+| Minor | "3 goal days" does not say what the player must do. A first-time player also sees no word that the swap is free. | `Quests.luau:836`, `Quests.luau:881` | PO confirms the copy, or adds a swap count badge. |
+| Minor | The compact weekly card is 130 high and holds 60. About half of the card is empty. | `WindowLayout.luau:248`; land | Accept in the brief, or make the circles and reward larger. |
+| Minor (risk, not seen) | In the 196 px column, the reward box overlaps the box of the circles by 8 px. In the paid state, the tick and "+30" can touch the third circle. | `Quests.luau:841-844` | Capture the paid state on a landscape phone. If they touch, it is a Blocker. |
+
+### Rubric lines that failed before
+| Line | Result now |
+|---|---|
+| R4 | The two card faults pass. The stub fault stays in its Backlog card. |
+| R10 | Pass |
+| R12 by eye | The card faults pass. The stub fault stays in its Backlog card. |
+| U5, U9 | Pass |
+| R3, R8, S4, S7 | Still fail only for the two Backlog findings |
+
+### Not verified
+- The Studio gate, overlap audit and `measure-ui`.
+- The phone sizes. From the 640 px Goals panel, I calculate that the phone captures are about 874x402 and 402x874. They are not 750x381 and 401x778. This also applies to the first review. The binding layout needs a capture.
+- The paid, swap, "Swap used", done, loading and error states of Goals.
+- The low-screen Results and reveal changes, and the Shop resize from commit 3943c61.
+- The results captures look staged: the earn capture shows 20 tickets after "+10". A real match must confirm the balance.
+- I did not read the diff, run specs or run `ste-lint.py` (no shell). I did not commit.

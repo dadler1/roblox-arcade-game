@@ -37,12 +37,12 @@ Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/princ
 |---|---|
 | Designed (this pack) | [x] `docs/ui/gate-panel-fixes.md`, approved by the builder |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [x] `12dc292` |
-| Code review (docs/reviews/gate-panel-fixes-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| Built (commit hash) | [x] `12dc292`, review fixes `3943c61` and `f4273c6` |
+| Code review (docs/reviews/gate-panel-fixes-code.md) | [x] The first review found 5 Major. The builder fixed them in `3943c61`. |
+| Fixes re-reviewed | [x] The code re-review of `3943c61` says ready (0 Blocker, 0 Major, 1 new Minor). |
+| UI checked, if UI lane | [ ] UI re-review Part 1: not verified, because Studio did not run. |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [x] Trello cards 416 to 423 |
 
 ## Files this ticket will touch
 - `src/client/Menus.luau`, `Quests.luau`, `WheelMenu.luau`, `Results.luau`
@@ -84,4 +84,4 @@ Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/princ
 - Outstanding items (not yet Backlog cards): the out-of-file findings above; product question for Daniel: both packs give 2 tickets for each Robux, so Medium has no advantage (price or amount change in a later card); process notes for the PO: the Shop keeps 2 coral buttons (P02), and Go points to a cabinet and does not seat the player.
 
 ## Verdict
-Built (`12dc292`). Review fixes are open. A price change is not in this card.
+Built (`12dc292`). The review fixes are in `3943c61` and `f4273c6`. The code re-review says ready. The UI verdict is not verified. The open items are Trello cards 416 to 423. A price change is not in this card.
