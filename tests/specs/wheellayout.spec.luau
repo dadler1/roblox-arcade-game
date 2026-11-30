@@ -677,6 +677,23 @@ return function(t)
 				end
 			end
 		end
+		-- low and narrow tablet screens: the card and the buttons stay in the panel, the art in the card
+		for _, screen in { { 640, 442 }, { 800, 500 }, { 800, 535 }, { 700, 600 }, { 640, 640 } } do
+			for _, perk in { false, true } do
+				local result = WheelLayout.compute({ w = screen[1], h = screen[2] }, "reveal", { perk = perk })
+				local by = {}
+				for _, rect in result.rects do
+					by[rect.name] = rect
+				end
+				local label = ("%dx%d reveal%s"):format(screen[1], screen[2], if perk then " +perk" else "")
+				local bottom = by.Panel.y + by.Panel.h
+				t.check(label .. ": the buttons end inside the panel", by.Done.y + by.Done.h <= bottom and by.Wheels.y + by.Wheels.h <= bottom)
+				t.check(label .. ": the art is 96 px or more", by.Art.w >= 96)
+				t.check(label .. ": the art is inside the card", by.Art.x >= by.Card.x and by.Art.x + by.Art.w <= by.Card.x + by.Card.w)
+				local last = by.Perk or by.Shelf
+				t.check(label .. ": the words end inside the card", last.y + last.h <= by.Card.y + by.Card.h)
+			end
+		end
 		local function size(w, h, perk)
 			local ww, hh = WheelLayout.spinPanel({ w = w, h = h }, { perk = perk })
 			return ww .. "x" .. hh

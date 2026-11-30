@@ -982,6 +982,20 @@ function Menus.openShop()
 	local safe = gui.AbsoluteSize
 	local fit = WindowLayout.shop(safe.X, safe.Y, "list", #SHOP_ORDER)
 	local panel, body = window("Shop", Vector2.new(fit.w, fit.h), UI.Colors.Primary)
+	-- a turned or resized screen needs other rows: the window is drawn again for the new size
+	local resized = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local now = WindowLayout.shop(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, "list", #SHOP_ORDER)
+		if now.stacked ~= fit.stacked or now.rowH ~= fit.rowH or now.h ~= fit.h then
+			task.defer(function()
+				if open == panel then
+					Menus.openShop()
+				end
+			end)
+		end
+	end)
+	panel.Destroying:Connect(function()
+		resized:Disconnect()
+	end)
 	local list = UI.make("Frame", { Name = "Packs", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	local footer = UI.label({

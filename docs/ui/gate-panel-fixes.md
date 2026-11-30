@@ -240,6 +240,16 @@ Principles: P01 (capture a win for Results, not a forfeit), P06, P08, P10, P11, 
 - [ ] The locked Goals "Go" closes the panel and shows the beam to a one-player cabinet.
 - [ ] The Results tag reads the same words as the HUD Spin tag.
 
+## Changes after the reviews (2026-11-29)
+These points replace the numbers above.
+- Unlocked Goals: the portrait window is 534 high and the tablet window is 558 high. The weekly card is 112 high (130 with two columns).
+- The weekly card shows "3 goal days", the circles and the reward. It shows "New one next week" only after the payment. The stack is centred.
+- Footer copy: "Swap", "No rush!", "1 free swap", "Back tomorrow", "Pick a goal".
+- A goal row with a note has fixed boxes: title, bar and note end inside the 72 px inner height (`WindowLayout.goalRow`).
+- Results: if the lines do not fit, the card can take half of each margin (319 high on a 323 px design).
+- Wheel reveal on a low or narrow wide screen: the prize art shrinks (96 px or more), so the card and the buttons stay in the panel.
+- Shop: the window is drawn again when the screen size changes the layout.
+
 ## Open items
 1. Daniel: with equal packs the Medium pack has no advantage. Keep this, or give it more tickets in a later card (price or amount change)? Recommendation: keep for this card.
 2. PO: P02 wants one coral button; the shop has two (R-0039). Recommendation: keep both and record the exception.

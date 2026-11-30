@@ -200,6 +200,21 @@ function WindowLayout.shop(safeW: number, safeH: number, state: string, packs: n
 	return { w = M.ShopMaxW, h = h, stacked = stacked, rowH = rowH }
 end
 
+-- The words of one goal row, `innerH` px high inside its padding: the title, the progress bar's row and, when `tagged`, the
+-- note under them. Returns { title, bar, tag? } as { y, h }; every box ends inside the row.
+function WindowLayout.goalRow(innerH: number, tagged: boolean): any
+	local barH = WindowLayout.GoalBarH
+	if tagged then
+		local tagH = WindowLayout.GoalTagH
+		local titleH = innerH - barH - tagH - 2
+		return { title = { y = 0, h = titleH }, bar = { y = titleH + 1, h = barH }, tag = { y = innerH - tagH, h = tagH } }
+	end
+	local barY = math.min(math.floor(innerH * 0.62), innerH - barH)
+	return { title = { y = 0, h = math.min(math.floor(innerH * 0.55), barY) }, bar = { y = barY, h = barH } }
+end
+WindowLayout.GoalBarH = 22
+WindowLayout.GoalTagH = 16
+
 -- The Goals window on a screen `safeW` by `safeH`. `state` is "unlocked" or anything else (locked, loading, error), `slots`
 -- the daily goals. Returns w and h (the window's cap), compact (two columns: a short screen), big, rowH, weeklyH, icon and
 -- wide.
@@ -229,7 +244,8 @@ function WindowLayout.goals(safeW: number, safeH: number, state: string, slots: 
 	local big = not compact and math.min(maxW, safeW - WindowLayout.MarginX * 2) >= 560
 	-- a phone held upright takes 80 px rows, so a long goal wraps to two lines instead of being cut
 	local rowH = if big then 88 elseif compact then 64 else 80
-	local weeklyH = if compact then 130 elseif big then 140 else 120
+	-- the two-column card is as high as the three rows beside it; the stacked card holds its content (title, pips, paid line)
+	local weeklyH = if compact then 130 else 112
 	local rows = slots * rowH + math.max(0, slots - 1) * 8
 	local bodyH
 	if compact then

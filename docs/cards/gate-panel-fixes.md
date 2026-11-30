@@ -35,9 +35,9 @@ Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/princ
 ## Status
 | Step | Done |
 |---|---|
-| Designed (this pack) | [ ] |
+| Designed (this pack) | [x] `docs/ui/gate-panel-fixes.md`, approved by the builder |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] `12dc292` |
 | Code review (docs/reviews/gate-panel-fixes-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -60,18 +60,28 @@ Findings: `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Rules: `docs/ui/princ
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L1 | layout specs and captures of P1 to P9 | to be set by the builder | open |
-| A2 | L1 | `wheellayout` spec and capture of P4 | to be set by the builder | open |
-| A3 | L1 | `shop` spec with equal and unequal packs | to be set by the builder | open |
-| A4 | L4 | capture of P7 | to be set by the builder | open |
-| A5 | L4 | capture of the locked state | to be set by the builder | open |
+| A1 | L1 | layout specs and captures of P1 to P9 | `windowlayout`, `wheellayout`, `menulayout` specs; `reports/2026-11-29/gate-panel-fixes/` | built |
+| A2 | L1 | `wheellayout` spec and capture of P4 | `reveal-land.jpg` | built |
+| A3 | L1 | `shop` spec with equal and unequal packs | `tests/specs/shop.spec.luau` | built |
+| A4 | L4 | capture of P7 | `shop-port.jpg` | built |
+| A5 | L4 | capture of the locked state | `goals-locked-land.jpg`, `-port`, `-tab`; `goals-go-pressed-port.jpg` | built |
 
 ## Hand-off
-- Done:
-- Unverified:
-- Files held:
-- Next session needs:
-- Outstanding items:
+- Done: build in commit `12dc292`. `scripts/check.sh` passed (231257 checks, 0 failed). Captures at 750x381, 401x778 and 1375x1032 in `reports/2026-11-29/gate-panel-fixes/`. The 3D view is white (Studio draw fault). The panels show correctly.
+- What I saw:
+  - Results: the card fits its content on 3 sizes. The meter shows "Ready!". The ring is smaller so that the tag does not cover it.
+  - Shop: no badge. Both names show in full. Each Buy label is on one line.
+  - Wheel reveal: the wheel is clear of the bottom. The shelf line showed "..." on the tablet. I fixed it and captured it again.
+  - Goals locked: lock, reason and Go. A tap on Go closed the panel and put the pointer on a Snake seat (portrait).
+  - Goals unlocked: long goals were cut on portrait. The portrait rows are now 80 px and the text wraps.
+- Deviations from the brief: Results ring box 48 px with radius 21. Portrait goal rows 80 px (window 542 px). Go text up to 26 px.
+- Reviews: UI Part 1 says "fix first" (`docs/reviews/gate-panel-fixes-ui.md`: 1 Blocker, 4 Major, 7 Minor). The code review (`docs/reviews/gate-panel-fixes-code.md`) was still in progress at the handover. No review fix is in the code.
+- Code review result (`docs/reviews/gate-panel-fixes-code.md`): fix first, 0 Blocker, 5 Major, 4 Minor. M1 `Results.luau:230` the ticket icon in the meter tag draws under the tag. M2 `WheelLayout.luau` the wide reveal overflows at safe height 442 to about 503. M3 `GameLayout.luau:1076` low screens drop the best line or pay note. M4 `Quests.luau` set the size cap before the destroy loop. M5 `Menus.luau` the Shop layout does not follow a screen rotation.
+- Open from the UI review: (B) "Regulars count" overruns the tablet goal row (`Quests.luau:738-748`). (M) the "+10" in the stub is left of centre (`Results.luau:167`, `UIArcade.luau` is not in this card's files). (M) the shelf glyph is an unreadable emoji (`Icons.luau` is not in this card's files). (M) portrait "Any 3 days" touches the goal circles. (M) unlocked Goals has about 30 words against a limit of 20.
+- Unverified: overlap audit and `measure-ui`; restricted, unavailable and error states; a rematch, best line and note on Results; a reveal with a perk and a duplicate; screens below 317 px usable height; UI review Part 2.
+- Files held: none.
+- Next session needs: read both reviews, fix the Blocker and the Major findings in the card's files, run one re-review, tick Status, commit the review reports and this pack.
+- Outstanding items (not yet Backlog cards): the out-of-file findings above; product question for Daniel: both packs give 2 tickets for each Robux, so Medium has no advantage (price or amount change in a later card); process notes for the PO: the Shop keeps 2 coral buttons (P02), and Go points to a cabinet and does not seat the player.
 
 ## Verdict
-Ready to build. Needs a ui-designer run before the build. A price change is not in this card.
+Built (`12dc292`). Review fixes are open. A price change is not in this card.

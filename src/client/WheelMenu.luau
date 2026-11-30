@@ -1442,7 +1442,6 @@ local function runSpin(host: any, result: any)
 	-- The reveal replaces the strip: the prize on a neutral disc in a rarity ring, its rarity and name, then one line.
 	strip:Destroy()
 	local rlayout = layoutOf(host, "reveal", { perk = perk })
-	local R = rlayout.sizes
 	local onTop = mode == "wide" -- the art on top of the words, everything centred
 	local sideReveal = rectNamed(rlayout, "SideColumn")
 	side.Size = UDim2.fromOffset(sideReveal.w, sideReveal.h)
@@ -1459,12 +1458,13 @@ local function runSpin(host: any, result: any)
 		h = if onTop then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left,
 		v = Enum.VerticalAlignment.Center,
 	})
-	local artBox = frame(card, "Art", UDim2.fromOffset(R.art, R.art))
+	local artSize = rectNamed(rlayout, "Art").w -- smaller than the mode's size on a low tablet screen
+	local artBox = frame(card, "Art", UDim2.fromOffset(artSize, artSize))
 	artBox.LayoutOrder = 1
-	local disc = itemDisc(artBox, item, rarity, R.art, 4)
+	local disc = itemDisc(artBox, item, rarity, artSize, 4)
 	disc.Name = "ArtDisc"
 	local text =
-		frame(card, "Text", if onTop then UDim2.new(1, 0, 1, -(R.art + WheelLayout.Space.card)) else UDim2.new(1, -(R.art + WheelLayout.Space.card), 1, 0))
+		frame(card, "Text", if onTop then UDim2.new(1, 0, 1, -(artSize + WheelLayout.Space.card)) else UDim2.new(1, -(artSize + WheelLayout.Space.card), 1, 0))
 	text.LayoutOrder = 2
 	local textAlign = if onTop then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
 	list(text, { gap = 4, h = textAlign, v = Enum.VerticalAlignment.Center })

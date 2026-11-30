@@ -1074,6 +1074,12 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		local content = K.pad * 2 + top + K.gap + K.title + K.gap + detailLines * K.detailLine + C.Gap + K.hero + K.heroGap
 		content += (if opts.best then K.best else 0) + noteLines * K.noteLine + K.fitSpacer + buttonH
 		size.h = math.min(content, safe.h - 2 * m)
+		-- A low or scaled phone: before a line is dropped, the card takes half of each margin (the least spacer stays).
+		-- It stays centred, so m / 4 or more is clear above and below it.
+		local least = content - K.fitSpacer + K.spacerMin
+		if least > size.h then
+			size.h = math.min(least, safe.h - m / 2)
+		end
 	end
 	-- the card sits at the right on a phone held sideways (the HUD counter keeps the left), centred otherwise
 	local x = if mode == "short" then safe.w - m - size.w else (safe.w - size.w) / 2

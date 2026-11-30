@@ -228,6 +228,11 @@ function Results.show(opts: { [string]: any }): Frame
 			local icon = UI.icon("ticket", GameLayout.C.Results.meterCountText)
 			icon.LayoutOrder = 1
 			icon.ZIndex = 3
+			for _, part in icon:GetDescendants() do
+				if part:IsA("GuiObject") then
+					part.ZIndex = 3 -- the Seat gui's ZIndexBehavior is Global: the drawn bars must be over the opaque tag
+				end
+			end
 			icon.Parent = tag
 		end
 		UI.label({

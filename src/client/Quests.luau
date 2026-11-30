@@ -701,6 +701,8 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 	local rewardWidth = Config.MenuLayout.QuestRewardColumn -- the reward and the status ("Done!", "1 / 2") are separate columns with a gap between
 	local statusGap = Config.MenuLayout.QuestStatusGap
 	local textLeft = tileSize + 8
+	local tagged = slot.tag ~= nil and not slot.done and big
+	local parts = WindowLayout.goalRow(rowHeight - 16, tagged) -- 16: the row's padding
 	local textBlock = UI.make("Frame", {
 		Position = UDim2.fromOffset(textLeft, 0),
 		Size = UDim2.new(1, -(textLeft + rewardWidth + statusGap + actionWidth + (if hasAction then 8 else 0)), 1, 0),
@@ -708,7 +710,7 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 		Parent = row,
 	})
 	UI.label({
-		Size = UDim2.new(1, 0, 0.55, 0),
+		Size = UDim2.new(1, 0, 0, parts.title.h),
 		Text = slot.text,
 		TextColor3 = if slot.done then UI.Colors.Muted else UI.Colors.Text,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -717,7 +719,10 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 		MinTextSize = 16,
 		Parent = textBlock,
 	})
-	local barRow = UI.make("Frame", { Position = UDim2.fromScale(0, 0.62), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Parent = textBlock })
+	local barRow = UI.make(
+		"Frame",
+		{ Position = UDim2.fromOffset(0, parts.bar.y), Size = UDim2.new(1, 0, 0, parts.bar.h), BackgroundTransparency = 1, Parent = textBlock }
+	)
 	local barHolder = UI.make(
 		"Frame",
 		{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(1, -72, 0, 10), BackgroundTransparency = 1, Parent = barRow }
@@ -735,10 +740,10 @@ local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boo
 		MaxTextSize = 16,
 		Parent = barRow,
 	})
-	if slot.tag and not slot.done and big then
+	if tagged then
 		UI.label({
-			Position = UDim2.new(0, 0, 0.9, 0),
-			Size = UDim2.new(1, 0, 0, 16),
+			Position = UDim2.fromOffset(0, parts.tag.y),
+			Size = UDim2.new(1, 0, 0, parts.tag.h),
 			Text = slot.tag,
 			Font = UI.BodyFont,
 			TextColor3 = UI.Colors.Muted,
@@ -816,50 +821,46 @@ local function weeklyCard(parent: Instance, height: number)
 	if weekly.paidThisWeek then
 		UI.stroke(UI.Colors.Good, 2).Parent = cardFrame
 	end
-	UI.label({
-		Size = UDim2.new(1, 0, 0, 18),
-		Text = "GOAL DAYS",
-		TextColor3 = UI.Colors.Muted,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 16,
+	local paid = weekly.paidThisWeek
+	-- the title, 8, the pips and the reward, then (once paid) 8 and one line: centred up and down in the card
+	local stack = UI.make("Frame", {
+		Name = "Stack",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.new(1, 0, 0, if paid then 86 else 60),
+		BackgroundTransparency = 1,
 		Parent = cardFrame,
 	})
 	UI.label({
-		Position = UDim2.fromOffset(0, 20),
 		Size = UDim2.new(1, 0, 0, 24),
-		Text = ("Goals on %d days"):format(weekly.target),
+		Text = ("%d goal days"):format(weekly.target),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		MaxTextSize = 20,
-		Parent = cardFrame,
+		Parent = stack,
 	})
-	local pips = makePips(cardFrame, weekly.target, 28, 12)
-	pips.frame.Position = UDim2.fromOffset(0, 50)
-	pips.set(if weekly.paidThisWeek then weekly.target else weekly.days)
-	rewardLabel(
-		cardFrame,
-		{ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 48), Size = UDim2.fromOffset(80, 32) },
-		weekly.reward,
-		weekly.paidThisWeek,
-		26
-	)
-	UI.label({
-		Position = UDim2.new(0, 0, 1, -18),
-		AnchorPoint = Vector2.new(0, 0),
-		Size = UDim2.new(1, 0, 0, 18),
-		Text = if weekly.paidThisWeek then "New one next week" else "Any 3 days",
-		Font = UI.BodyFont,
-		TextColor3 = UI.Colors.Muted,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 16,
-		Parent = cardFrame,
-	})
+	local pips = makePips(stack, weekly.target, 28, 12)
+	pips.frame.Position = UDim2.fromOffset(0, 32)
+	pips.set(if paid then weekly.target else weekly.days)
+	rewardLabel(stack, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 30), Size = UDim2.fromOffset(80, 32) }, weekly.reward, paid, 26)
+	if paid then
+		UI.label({
+			Position = UDim2.fromOffset(0, 68),
+			Size = UDim2.new(1, 0, 0, 18),
+			Text = "New one next week",
+			Font = UI.BodyFont,
+			TextColor3 = UI.Colors.Muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 16,
+			Parent = stack,
+		})
+	end
 end
 
 local function swapFooter(parent: Instance, compact: boolean)
 	local button = UI.chunkyButton(parent, {
 		role = "secondary",
 		icon = if swapMode then "cross" else "swap",
-		text = if swapMode then "Cancel" else if view.swapUsed then "Swap used" else "Swap a goal",
+		text = if swapMode then "Cancel" else if view.swapUsed then "Swap used" else "Swap",
 		size = UDim2.new(1, 0, 0, 44),
 		maxTextSize = 20,
 		onClick = function()
@@ -877,11 +878,7 @@ local function swapFooter(parent: Instance, compact: boolean)
 	end
 	-- The first-time line shows until the player has finished a goal on any day (a goal day counts).
 	local firstTimer = view.slots[1] and doneToday() == 0 and view.weekly.days == 0 and not view.weekly.paidThisWeek
-	local captionText = if swapMode
-		then "Pick a goal to swap"
-		elseif view.swapUsed then "New swap tomorrow"
-		elseif firstTimer then "Goals wait for you. No rush!"
-		else "1 free swap a day"
+	local captionText = if swapMode then "Pick a goal" elseif view.swapUsed then "Back tomorrow" elseif firstTimer then "No rush!" else "1 free swap"
 	local caption = UI.label({
 		LayoutOrder = 11,
 		Size = UDim2.new(1, 0, 0, if compact then 18 else 22),
@@ -1141,9 +1138,6 @@ renderPanel = function()
 	if not panel or not panelBody then
 		return
 	end
-	for _, child in panelBody:GetChildren() do
-		child:Destroy()
-	end
 	local body = panelBody
 	-- The window is as high as this state's content (the cap changes; the window itself stays the screen less its margins).
 	local screen = panelGui.AbsoluteSize
@@ -1152,6 +1146,10 @@ renderPanel = function()
 	local constraint = panel:FindFirstChildOfClass("UISizeConstraint")
 	if constraint then
 		constraint.MaxSize = Vector2.new(fit.w, fit.h)
+	end
+	-- Clear after the resize: a render that the resize starts at once is cleared here too, so the rows exist once.
+	for _, child in body:GetChildren() do
+		child:Destroy()
 	end
 	local title = panel:FindFirstChild("Title", true)
 	if title then

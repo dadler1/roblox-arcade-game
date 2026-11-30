@@ -213,15 +213,15 @@ local function add(list: { Rect }, name: string, parent: string?, x: number, y: 
 	return list[#list]
 end
 
--- The reveal card's height at a card padding `pad`, with or without the perk line.
-function WheelLayout.cardHeight(mode: string, perk: boolean?, pad: number?): number
+-- The reveal card's height at a card padding `pad`, with or without the perk line; `art` replaces the mode's art size.
+function WheelLayout.cardHeight(mode: string, perk: boolean?, pad: number?, art: number?): number
 	local S = WheelLayout.Sizes[mode]
 	local p = pad or WheelLayout.Space.card
 	local lineH = if mode == "wide" then 34 else 24
 	local nameH = if mode == "wide" then 40 else 32
 	local textH = 22 + 4 + nameH + 4 + lineH + (if perk then 4 + 28 else 0) -- rarity, name, shelf and the 28 px perk pill
 	if mode == "wide" then
-		return S.art + WheelLayout.Space.card + textH + 2 * p -- the art on top of the words
+		return (art or S.art) + WheelLayout.Space.card + textH + 2 * p -- the art on top of the words
 	end
 	return math.max(S.art, textH) + 2 * p
 end
@@ -559,13 +559,18 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts): number
 	local stacked = mode == "narrow"
 	local buttonsH = buttonsHeight(mode)
 	local cardPad = WheelLayout.Space.card
-	if WheelLayout.cardHeight(mode, opts.perk) + WheelLayout.Space.cardGap + buttonsH > side.h then
+	local art = S.art
+	if mode == "wide" then
+		-- a low tablet screen shrinks the prize art (never the words or the buttons)
+		local rest = WheelLayout.cardHeight(mode, opts.perk, cardPad, 0) + WheelLayout.Space.cardGap + buttonsH
+		art = math.min(S.art, side.h - rest, side.w - 2 * cardPad)
+	elseif WheelLayout.cardHeight(mode, opts.perk) + WheelLayout.Space.cardGap + buttonsH > side.h then
 		cardPad = WheelLayout.RevealPad
 	end
 	local lineH = if mode == "wide" then 34 else 24
 	local nameH = if mode == "wide" then 40 else 32
 	local rarH = 22
-	local cardH = WheelLayout.cardHeight(mode, opts.perk, cardPad)
+	local cardH = WheelLayout.cardHeight(mode, opts.perk, cardPad, art)
 	local blockH = cardH + WheelLayout.Space.cardGap + buttonsH
 	local top = side.y + math.max(0, (side.h - blockH) / 2)
 	local card = add(rects, "Card", "SideColumn", side.x, top, side.w, cardH, "bg")
@@ -573,9 +578,9 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts): number
 	local tx, tw
 	if mode == "wide" then
 		-- the art centred on top, the words across the card under it
-		add(rects, "Art", "Card", card.x + (card.w - S.art) / 2, ay, S.art, S.art, "image")
+		add(rects, "Art", "Card", card.x + (card.w - art) / 2, ay, art, art, "image")
 		tx, tw = ax, card.w - 2 * cardPad
-		ay += S.art + WheelLayout.Space.card
+		ay += art + WheelLayout.Space.card
 	else
 		add(rects, "Art", "Card", ax, ay, S.art, S.art, "image")
 		tx = ax + S.art + WheelLayout.Space.card

@@ -384,6 +384,10 @@ return function(t)
 		t.check("Results asks for the fitted card", results:find("fit = true,", 1, true) ~= nil)
 		t.check("Results uses the HUD meter's words", results:find("DoorLayout.spinTag(earnedAfter, cost, before + msg.tickets)", 1, true) ~= nil)
 		t.check("Results shows no x of y count", results:find('("%d/%d")', 1, true) == nil)
+		t.check("the tag's drawn ticket is raised over the tag, part by part", results:find("part.ZIndex = 3", 1, true) ~= nil)
+		local menus = fs.readFile("src/client/Menus.luau")
+		t.check("the Shop is drawn again on a new screen size", menus:find('gui:GetPropertyChangedSignal("AbsoluteSize")', 1, true) ~= nil)
+		t.check("the Shop drops its resize connection", menus:find("resized:Disconnect()", 1, true) ~= nil)
 
 		for _, dev in devices do
 			local locked = WindowLayout.goals(dev.w, dev.h, "locked", 0)
@@ -398,11 +402,40 @@ return function(t)
 		t.equal("short locked Goals", WindowLayout.goals(750, 323, "locked", 0).h, 248)
 		t.equal("tablet locked Goals", WindowLayout.goals(1375, 974, "locked", 0).h, 286)
 		t.equal("short Goals", WindowLayout.goals(750, 323, "unlocked", 3).h, 284)
-		t.equal("portrait Goals", WindowLayout.goals(401, 720, "unlocked", 3).h, 542)
-		t.equal("tablet Goals", WindowLayout.goals(1375, 974, "unlocked", 3).h, 586)
+		t.equal("portrait Goals", WindowLayout.goals(401, 720, "unlocked", 3).h, 534)
+		t.equal("tablet Goals", WindowLayout.goals(1375, 974, "unlocked", 3).h, 558)
+		for _, innerH in { 48, 64, 72 } do
+			for _, tagged in { false, true } do
+				if not tagged or innerH == 72 then -- only the large rows (88 px) carry the note
+					local row = WindowLayout.goalRow(innerH, tagged)
+					local label = ("goal row %d%s"):format(innerH, if tagged then " with a note" else "")
+					t.check(label .. ": the title ends above the bar", row.title.y + row.title.h <= row.bar.y)
+					t.check(label .. ": the title holds one line", row.title.h >= 26)
+					t.check(label .. ": the bar ends inside the row", row.bar.y + row.bar.h <= innerH)
+					if row.tag then
+						t.check(label .. ": the note is under the bar", row.bar.y + row.bar.h <= row.tag.y)
+						t.check(label .. ": the note ends inside the row", row.tag.y + row.tag.h <= innerH)
+					end
+				end
+			end
+		end
+		for _, dev in devices do
+			-- the weekly card (12 px padding) holds its paid stack of 86 px
+			t.check(dev.name .. ": the weekly card holds its content", WindowLayout.goals(dev.w, dev.h, "unlocked", 3).weeklyH - 24 >= 86)
+		end
+		-- a low or scaled phone keeps one note and the best line: { stage scale, notes, best }
+		for _, case in { { 0.8893, 1, true }, { 0.8893, 2, false }, { 0.8533, 1, true }, { 0.8533, 2, false }, { 0.7573, 1, false } } do
+			local r = GameLayout.results(devices[1], { gain = 10, noteLines = case[2], best = case[3], header = true, fit = true, scale = case[1] })
+			local label = ("fitted results at scale %s, %d notes%s"):format(tostring(case[1]), case[2], if case[3] then ", best" else "")
+			t.check(label .. ": fits", r.fits)
+			t.check(label .. ": inside the screen", r.card.y >= 0 and r.card.y + r.card.h <= devices[1].h)
+		end
 		local quests = fs.readFile("src/client/Quests.luau")
 		t.check("Goals sizes its window from the layout", quests:find("WindowLayout.goals(screen.X, screen.Y", 1, true) ~= nil)
 		t.check("the locked Goals panel has a Go button", quests:find('{ name = "Go", text = "Go", icon = "play", onClick = goPlay }', 1, true) ~= nil)
+		local sized = quests:find("constraint.MaxSize = Vector2.new(fit.w, fit.h)", 1, true)
+		local cleared = quests:find("for _, child in body:GetChildren() do", 1, true)
+		t.check("Goals resizes before it clears the old rows", sized ~= nil and cleared ~= nil and sized < cleared)
 		t.check("Go points at a one-player cabinet", quests:find("Config.SeatsRequired[gameType] == 1", 1, true) ~= nil)
 		t.check("the Config the specs read has the empty Goals sizes", Config.MenuLayout.GoalsEmpty.w == 420)
 	end
