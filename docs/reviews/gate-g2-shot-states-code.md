@@ -98,3 +98,50 @@ Lane: Standard · Risk: normal · Trends brief: current (review again by 2026-12
 **Camera method**: ray test on the saved parts of `venue-2026-11-29-150835.json`. A mesh counts as its box. Runtime objects are not in the file.
 
 **Trends and lessons**: no trend changed a check. Lesson applied: 2026-11-25 (hero framing and right state). The commit builds no UI. I did not use the `frontend-design` skill.
+
+## Review of 1dc4f67
+
+Lane: Standard · Risk: normal · Trends brief: current (review again by 2026-12-31)
+
+**Verdict**: ready for the code of this commit. There is no Blocker and no Major in the diff. There are 4 Minors. The card G2 stays open, because A4, A5 and A6 are not met.
+
+**Checks**: `scripts/check.sh --summary` passed (231446 checks, 0 failed, 201 spec files). It ran on the working tree, which has other changes in 4 Studio scripts. `lune run tests/run gatemode` passed (18 checks). I did not use Studio.
+
+| Severity | file:line | Problem | Failure scenario | Fix |
+|---|---|---|---|---|
+| Minor | `src/client/LightShafts.luau:139`, `:175` | The dust reads the gate flag only when its level changes. The motion does not resume when the gate goes off. | The camera comes into range in gate mode, so `set(1)` turns the emitter off. After `gate off`, the level stays 1 and the emitter stays off until the camera leaves the range and comes back. The restore step of `gate-mode.luau` can also put back the value off. Also, if only the server half runs, dust that is on stays on. This occurs only in a Studio playtest. | Keep the last frozen value on each item. In `step`, call `set` when the level or the frozen value changes. |
+| Minor | `src/shared/GateClock.luau:13` | `frozen()` does not check `RunService:IsStudio()`. | A person sets `GateMode` in the Edit datamodel and saves the place. Then live play shows still motions and a tournament clock of 2:00. No game code does this, so the risk is small. | Return false when `RunService:IsStudio()` is false. |
+| Minor | `tests/specs/gatemode.spec.luau:21` | The new test finds text in the source files only. | The test passes with the dust defect above. It also passes if `countdown` gives a wrong value or if `now` returns 0 in live play. | Load `GateClock` in Lune with a fake attribute. Test `now` and `countdown` with the gate on and off. |
+| Minor | `docs/releases/README.md:95` | The gate mode text does not name the still clock. | A person who compares two sets does not know that the motions, the dust and the arena clock stop. | Add one sentence about `GateClock`. |
+
+**Checked and found correct**
+- Live play: without the attribute, `now()` returns `time()` and `countdown()` returns its input. The dust and the Spin halo keep their old behaviour. The cost is one attribute read for each update.
+- Server authority: only `commands.gate` in `DevCommands` sets the attribute, and `DevCommands` refuses outside Studio. A client change of the attribute does not replicate. No remote is new.
+- `TournamentService`: only the text of the `Timer` label changes. The tournament rules, the timing, the rewards and the state that clients get use the live time. The text pattern agrees with `TournamentRules.clock`. The label changes back on the first tick after the gate goes off.
+- Resume: the signs, the cabinet screens, the ceiling shapes and the crowd move again. Each one compares the new step or pose with the last one. The halo loop starts its tween again.
+- `ArenaCrowd`: cheers use live start times and `now` is 0 in gate mode, so no cheer shows. The cheer list empties after the gate goes off. If the gate goes on during a glow, the fans keep the tint until the gate goes off. This has no effect on live play.
+
+**Acceptance criteria (this commit)**
+
+| Criterion | Status | Where |
+|---|---|---|
+| A1 to A3 | not changed by this commit | captures of sets g2a and g2b |
+| A4, A5 | not met for V6 | `docs/releases/2026-11-29-g2d/what-i-saw.md` |
+| A6 two captures give 0 changed shots | not met (8 of 8 venue shots change) | same. The idle motion stopped. The remaining cause is probably the Studio graphics quality, but this is not proven. |
+
+**Missing or untestable criteria**: no criterion says that the venue motions start again after the gate goes off.
+
+**Risk checks**: not applicable (risk normal).
+
+**Test plan**: the A6 row exists and records a fail. `gatemode.spec` exists and passes. It has no row in the pack. I did not run the L4 rows.
+
+**Trends and lessons**: no trend changed a check. Lessons applied: 2026-11-04 (motion must not stop for a visible thing, which holds in live play) and 2026-11-25 (gate shots in the right state). This commit changes no UI design or art. I did not use the `frontend-design` skill.
+
+**Outstanding items**
+
+| Item | Why not closed | Pack path | Check that closes it |
+|---|---|---|---|
+| A6, shots differ between playtests | Studio render differs | `docs/cards/gate-g2-shot-states.md` | `python scripts/visual-diff.py diff` gives 0 changed |
+| V6 camera and HUD cover (A4, A5) | capture fails | same | V6 capture passes |
+| Dust does not resume after gate off | Minor above | same | A spec turns the gate on and off |
+| 16 screen shots not captured on `1dc4f67` | not done | same | A set with 24 shots |
