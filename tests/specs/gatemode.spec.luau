@@ -37,7 +37,7 @@ return function(t)
 	end)
 
 	t.test("the client script covers toasts, the wheel, the crowd and the camera", function()
-		for _, word in { "Toast", "WheelShowcaseModel", "Regulars", "CurrentCamera", "restore" } do
+		for _, word in { "Toast", "WheelShowcaseModel", "Regulars", "CurrentCamera", "restore", "FirstHintBeam", "AuraTags", "GateCamera" } do
 			t.check("gate-mode.luau mentions " .. word, string.find(client, word, 1, true) ~= nil)
 		end
 		t.check("it starts with --!nonstrict", string.sub(client, 1, 12) == "--!nonstrict")

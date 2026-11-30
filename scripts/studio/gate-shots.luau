@@ -16,7 +16,11 @@ local EYE = Vector3.new(0, 9, 0)
 local LOOK = Vector3.new(0, 4, -50)
 -- ----------------------------------------------------------------------------------------------------------------------
 
+local CAMERA_STEP = "GateCamera" -- the render step that pins the camera (gate-mode.luau "restore" removes it too)
+
+local RunService = game:GetService("RunService")
 local cam = workspace.CurrentCamera
+RunService:UnbindFromRenderStep(CAMERA_STEP)
 
 if MODE == "restore" then
 	cam.CameraType = Enum.CameraType.Custom
@@ -31,7 +35,13 @@ end
 if not zone then
 	return "no zone named " .. ZONE
 end
-cam.CameraType = Enum.CameraType.Scriptable
-cam.CFrame = CFrame.lookAt(BASE + EYE, BASE + LOOK)
-cam.FieldOfView = 70
+local target = CFrame.lookAt(BASE + EYE, BASE + LOOK)
+-- the game gives the camera back to Custom after a capture or a move, so a render step holds it until the next call
+local function pin()
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = target
+	cam.FieldOfView = 70
+end
+pin()
+RunService:BindToRenderStep(CAMERA_STEP, Enum.RenderPriority.Camera.Value + 1, pin)
 return ("camera at %s looking at %s"):format(tostring(BASE + EYE), tostring(BASE + LOOK))

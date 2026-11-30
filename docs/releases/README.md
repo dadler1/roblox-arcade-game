@@ -31,6 +31,7 @@ A new shot gets the next free number in its group. Never use a code again. The c
 ## The steps
 
 1. Take the Studio lock: `python scripts/studio/studio-lock.py acquire visual-gate --wait 900 "visual gate capture"`. One stretch is at most 5 minutes.
+   Then run `scripts/studio/gate-render.luau` in the Edit datamodel with `MODE = "fix"`. It holds the render quality at one level. Run it with `MODE = "restore"` before you release the lock.
 2. Bring Studio to git HEAD: `python scripts/studio/sync-to-head.py`.
 3. Capture the shots (the section "Capture a set" below). File each picture: `python scripts/visual-gate.py collect <label> <id> <picture> --rects <rects json>`.
 4. Release the lock: `python scripts/studio/studio-lock.py release visual-gate`.
@@ -47,10 +48,11 @@ The first set is the baseline: skip steps 5, 7 and 8 and run `review` on it (the
 Studio shows one device at a time, so group the shots by device (`land`, `port`, `tab`, then `desk` for the venue views). For each group:
 
 1. In the Edit datamodel, set the device with the device simulator (`docs/studio-gotchas.md`, "Device simulator"). Do this before play. Then start play.
+   Make sure that the Studio window draws the 3D view: a minimized window gives a white picture. Run `dev resetProfile`, then `dev gate on`, then `gate on` at the start of each playtest.
 2. For each shot of the group, read its `setup` in `tests/golden-shots.json`. A `dev` step is `game.ServerStorage.DevCommands:Invoke(...)` in the Server datamodel. A `gate` step runs `scripts/studio/gate-mode.luau` in the Client datamodel: its value is `MODE`. A `click` step presses the named button. A `wait` step waits that many seconds.
 3. Take the picture with `screen_capture`. The result names the JPG file on disk.
 4. For a screen shot, run `scripts/studio/gate-measure.luau` in the Client datamodel with `SHOT` set to the id. Save the answer with the Write tool as the rects file.
-5. For a venue view, run `scripts/studio/gate-shots.luau` in the Client datamodel with `ZONE` and with `BASE`, `EYE` and `LOOK` from the shot. It puts the camera at its fixed anchor. Run it with `MODE = "restore"` when the group ends.
+5. Pin the camera before each picture: run `scripts/studio/gate-shots.luau` in the Client datamodel with `ZONE`, `BASE`, `EYE` and `LOOK`. A venue view uses its own values. A screen shot uses the values of V1. The camera stays pinned until the next run. Run it with `MODE = "restore"` before G4 and when the group ends.
 6. Run the `teardown` steps of the shot.
 7. File the picture: `python scripts/visual-gate.py collect <label> <id> <jpg> --rects <rects json>`.
 
@@ -92,5 +94,6 @@ Each camera has a fixed anchor in `tests/golden-shots.json`, so a new prop does 
 
 - **The diff sees a moved button. The judge does not.** A 12 px move of one button changed 948 pixels, and only `visual-diff.py` flagged it. The measured lines did not flag it and 3 judges passed the shop on every line. Do not trust a clean judge verdict as proof that no layout changed. Read the diff first.
 - **The measured lines (M) see only what the rects hold.** M6 (contrast) is UNKNOWN and M8 is N/A on a capture. Rects of the 3D venue views do not exist, so those shots have no M result.
-- **Gate mode makes two captures of one build equal (R-0055).** Before the first shot, run `game.ServerStorage.DevCommands:Invoke("gate", "on")` in the Server datamodel. It puts the player at one fixed place, still and hidden, and freezes and hides the other rigs. Then run `scripts/studio/gate-mode.luau` in the Client datamodel: it hides toasts, the wheel showcase prizes, the walkers and the particles. Keep three more things hidden in a loop (the first hint line and its beam, the tournament chip, the name plates): see `docs/reviews/visual-release-gate-build.md`, "Gate mode run". The run `2026-11-24-gateA` against `2026-11-24-gateB` gave 0 changed of 23 shots (see the build report for the masks and the missing `goals-land`). Open a menu from a clean state: a Results card stays on screen until the wheel reveal opens, so take the wheel reveal before the shop and the wheel menu, and wait 6 s for the reveal. For a venue view, move the player to the zone first (the world streams in around the player), then set the camera, then take the picture.
+- **Gate mode holds the idle motions and the arena clock still (R-0058, `src/shared/GateClock.luau`).**
+- **Gate mode makes two captures of one build equal (R-0055).** Before the first shot, run `game.ServerStorage.DevCommands:Invoke("gate", "on")` in the Server datamodel. It puts the player at one fixed place, still and hidden, and freezes and hides the other rigs. Then run `scripts/studio/gate-mode.luau` in the Client datamodel: it hides toasts, the wheel showcase prizes, the walkers and the particles. It also keeps the first hint, the tournament chip and the aura name plates hidden. The run `2026-11-24-gateA` against `2026-11-24-gateB` gave 0 changed of 23 shots (see the build report for the masks and the missing `goals-land`). Open a menu from a clean state: a Results card stays on screen until the wheel reveal opens, so take the wheel reveal before the shop and the wheel menu, and wait 6 s for the reveal. For a venue view, move the player to the zone first (the world streams in around the player), then set the camera, then take the picture.
 - **Captured size.** Screen shots are the Studio pane (627x288 for the phone, 1146x860 for the tablet), not the device size. The rects file carries the scale. The venue views were taken at tablet size.

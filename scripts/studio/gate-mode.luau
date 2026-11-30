@@ -2,7 +2,9 @@
 -- Visual release gate (R-0055): the CLIENT half of gate mode. Run with execute_luau, datamodel_type "Client", during a playtest, after
 -- the server half: game.ServerStorage.DevCommands:Invoke("gate", "on") in the Server datamodel (fixed avatar, frozen and hidden rigs).
 -- It hides toasts (and keeps new ones hidden), hides the turning wheel showcase prizes and the walkers (a client glide moves them),
--- stops particle emitters (shimmer, sparks) and the camera stays where scripts/studio/gate-shots.luau put it.
+-- stops particle emitters (shimmer, sparks) and the camera stays where scripts/studio/gate-shots.luau put it (a render step pins it).
+-- It also hides the parts that come and go on their own clock: the first hint (line, arrow, beam), the tournament banner and chip and
+-- the aura name plates. A render step does it after the game's own scripts and before the frame, so no script can win the race.
 -- MODE "restore" gives everything back. Studio only: it changes the playtest copy, never the place.
 --
 -- Shot states (R-0058). A screen that moves by itself is frozen: a still copy of its ScreenGui takes its place until "thaw".
@@ -24,6 +26,8 @@ local cam = workspace.CurrentCamera
 local on = MODE ~= "restore"
 
 local FROZEN = "_GateFrozen"
+local HIDE_STEP = "GateHide" -- the render step that keeps the self-moving parts hidden
+local CAMERA_STEP = "GateCamera" -- the render step of gate-shots.luau
 local SNAKE_SETTLE = 0.5 -- seconds after the eat: the +1 pop ends; the wall is still more than half a second away
 local SNAKE_WAIT = 20 -- seconds the armed thread waits for the game and for the fruit
 local CLASH_FREEZE_AFTER = 0.5 -- seconds of sweep before the freeze: the needle is near the middle, well before the window shuts
@@ -122,6 +126,38 @@ local function toastGuis()
 		end
 	end
 	return list
+end
+
+local function setEnabled(instance: any, value: boolean)
+	if instance and instance.Enabled ~= value then
+		instance.Enabled = value
+	end
+end
+
+-- The parts a game script shows again by itself.
+local function hideSelfShown()
+	for _, name in { "FirstHint", "Tournament", "FirstHintArrow" } do
+		setEnabled(playerGui:FindFirstChild(name), false)
+	end
+	local tags = playerGui:FindFirstChild("AuraTags")
+	for _, plate in if tags then tags:GetChildren() else {} do
+		if plate:IsA("BillboardGui") then
+			setEnabled(plate, false)
+		end
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	setEnabled(root and root:FindFirstChild("FirstHintBeam"), false)
+end
+
+local RunService = game:GetService("RunService")
+RunService:UnbindFromRenderStep(HIDE_STEP) -- "on" twice binds once
+if on then
+	RunService:BindToRenderStep(HIDE_STEP, Enum.RenderPriority.Last.Value + 1, hideSelfShown)
+else
+	RunService:UnbindFromRenderStep(CAMERA_STEP)
+	-- the game sets the other parts again when it next needs them
+	setEnabled(playerGui:FindFirstChild("Tournament"), true)
 end
 
 local count = { toasts = 0, showcase = 0, walkers = 0, emitters = 0 }
