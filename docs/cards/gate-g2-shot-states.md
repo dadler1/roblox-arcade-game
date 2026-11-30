@@ -71,7 +71,7 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 | A6 | L1 | `python scripts/visual-diff.py diff` on 2 sets | to be set by the builder | open |
 
 ## Hand-off
-- Done: the offline parts. The new DevCommands `results`, `snakepose` and `aurapose` make the states. The goals shot unlocks 3 goals. `gate-mode.luau` has the modes `freeze`, `armsnake` and `thaw`. Each venue camera has a fixed anchor (comment on Trello card 375) and a reason row in `docs/releases/README.md`, section "Venue cameras". The old venue masks are gone, except the common mask.
+- Done: the offline parts. The new DevCommands `results`, `snakepose` and `aurapose` make the states. The goals shot unlocks 3 goals. `gate-mode.luau` has the modes `armclash`, `armsnake` and `thaw`. Each venue camera has a fixed anchor (comment on Trello card 375) and a reason row in `docs/releases/README.md`, section "Venue cameras". The old venue masks are gone, except the common mask.
 - Tests: `scripts/check.sh --fix` passed (230904 checks, 0 failed) before the commit. `devcommands_gate.spec` covers the win payout, the Snake seed, 3 goals and 4 wheels. `visualgate.spec` makes sure that each eye is in its zone and outside each station.
 - Unverified: all criteria in Studio. On 2026-11-29 Studio drew the 3D view white, so the builder made no capture. Nobody ran `gate-mode.luau`, `aurapose` with a real regular, or the 8 cameras. There are no "What I saw" lines and no visual diff. The spec checks only stations, not props, so a camera can still be inside a model.
 - Files held: none after the commit.

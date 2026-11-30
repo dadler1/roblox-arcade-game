@@ -47,7 +47,7 @@ The first set is the baseline: skip steps 5, 7 and 8 and run `review` on it (the
 Studio shows one device at a time, so group the shots by device (`land`, `port`, `tab`, then `desk` for the venue views). For each group:
 
 1. In the Edit datamodel, set the device with the device simulator (`docs/studio-gotchas.md`, "Device simulator"). Do this before play. Then start play.
-2. For each shot of the group, read its `setup` in `tests/golden-shots.json`. A `dev` step is `game.ServerStorage.DevCommands:Invoke(...)` in the Server datamodel. A `gate` step runs `scripts/studio/gate-mode.luau` in the Client datamodel: the first value is `MODE`, the second value is `GUI`. A `click` step presses the named button. A `wait` step waits that many seconds.
+2. For each shot of the group, read its `setup` in `tests/golden-shots.json`. A `dev` step is `game.ServerStorage.DevCommands:Invoke(...)` in the Server datamodel. A `gate` step runs `scripts/studio/gate-mode.luau` in the Client datamodel: its value is `MODE`. A `click` step presses the named button. A `wait` step waits that many seconds.
 3. Take the picture with `screen_capture`. The result names the JPG file on disk.
 4. For a screen shot, run `scripts/studio/gate-measure.luau` in the Client datamodel with `SHOT` set to the id. Save the answer with the Write tool as the rects file.
 5. For a venue view, run `scripts/studio/gate-shots.luau` in the Client datamodel with `ZONE` and with `BASE`, `EYE` and `LOOK` from the shot. It puts the camera at its fixed anchor. Run it with `MODE = "restore"` when the group ends.

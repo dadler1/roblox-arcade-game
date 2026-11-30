@@ -64,3 +64,37 @@ Lane: Standard · Risk: normal · Trends brief: current (review again by 2026-12
 | Move the V7 camera | Major 1 | same | V7 capture shows 3 cabinets |
 | Time the G4 freeze | Major 2 | same | 2 captures show the sweep |
 | Capture 2 sets and run the diff | Studio drew white | same | `python scripts/visual-diff.py diff` gives 0 changed |
+
+## Re-review: commit cf0c8a5 (re-review pass 1 of 2)
+
+Lane: Standard · Risk: normal · Trends brief: current (review again by 2026-12-31)
+
+**Verdict**: ready. This commit closes the 2 Blockers and the 2 Majors. There are 2 new Minors.
+
+**Checks**: `devcommands_gate.spec` passed (38 checks). `visualgate.spec` passed (598 checks). I did not run the full suite, as the caller told me. The commit hook ran it. I did not use Studio.
+
+| Previous finding | Result | Evidence |
+|---|---|---|
+| Blocker 1, opponent invisible | fixed | `src/server/DevCommands.luau:902` shows the source rig before `devStart` (line 905). Lines 925 and 941 hide it again. `tests/specs/devcommands_gate.spec.luau:123` shows that the ring clone is visible and the real rig is hidden. The client gate mode uses `LocalTransparencyModifier` only on the `Regulars` folder, so it does not change the clone. |
+| Blocker 2, V2 behind the ribbon | fixed | `tests/golden-shots.json:29` puts the eye at (100, 12, -16), past the ribbon. In my ray test, 0 percent of the `Display` samples are covered. The screen is in the picture. No saved part is nearer than 16 studs. |
+| Major 1, balloon cluster on the V7 arc | fixed | `tests/golden-shots.json:35` puts the eye at (192, 8, -148). `BrickBuddies_1` to `_3` are in the picture, with 1 sample or less covered in each. The balloon arch is above them. `Bench_12` is not in the picture. |
+| Major 2, early and manual freeze | fixed, needs Studio | `scripts/studio/gate-mode.luau:44` arms a listener that freezes `MogHud` 0.5 s after `msg.sweepAt`. `src/server/DevCommands.luau:929` answers at `match.sweepAt`. `ClashMeter` does not set `Enabled`, so it does not show the live screen again. |
+| Minor, results card wait | fixed | `tests/golden-shots.json:16` and `:17` use 1.5 s. |
+| Minor, benches in V3 and V7 | fixed | `Bench_05` and `Bench_12` are not near the camera in the ray test. |
+| Minor, V4 prizes hidden | open on purpose | The caller left it open. |
+| Minor, no sight-line spec | open on purpose | The caller left it open. |
+
+| Severity | file:line | Problem | Failure scenario | Fix |
+|---|---|---|---|---|
+| Minor | `docs/releases/README.md:50`, `docs/cards/gate-g2-shot-states.md:74` | The text is old. It names a second `gate` value `GUI` and a mode `freeze`. The commit removed both. | A person who runs the shots looks for a setting that does not exist. | Remove `GUI`. Name the mode `armclash`. |
+| Minor | `tests/golden-shots.json:35` | The balloon cluster is very near the new V7 eye (center at about 7 studs). Its mesh box covers about 9 percent of the picture at the right edge. | A large near object can take attention from the arc. The mesh box is larger than the balloons. | Look at the V7 capture. Move the eye if necessary. |
+
+**Still needs Studio**:
+
+1. Examine the G4 capture for the opponent, the aura and the needle position. Compare 2 captures.
+2. Make sure that the listener continues after `execute_luau` returns.
+3. Examine the V2, V3 and V7 pictures.
+
+**Camera method**: ray test on the saved parts of `venue-2026-11-29-150835.json`. A mesh counts as its box. Runtime objects are not in the file.
+
+**Trends and lessons**: no trend changed a check. Lesson applied: 2026-11-25 (hero framing and right state). The commit builds no UI. I did not use the `frontend-design` skill.
