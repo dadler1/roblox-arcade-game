@@ -2079,7 +2079,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-29 (PO 3 session), answer to the wrap-up question; the gate-panel-fixes builder found the equal rate",
       "lane": "economy",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The Medium ticket pack gives more tickets for each Robux than the Small pack. The economy-analyst sets the number",
@@ -2094,12 +2094,16 @@
           "check": "the Trello card is Done or not needed"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "medium-pack-bonus"
+      ],
       "supporting": [
+        "docs/cards/medium-pack-bonus.md",
+        "docs/reviews/r0065-medium-bonus-economy.md",
         "src/shared/Config.luau"
       ],
       "evidence": [],
-      "notes": "Today: Small 100 tickets for 50 Robux, Medium 300 for 150 Robux. Build after gate-panel-fixes closes (shared Shop and Config files). Touches ShopService pricing data, so the builder uses Opus."
+      "notes": "Today: Small 100 tickets for 50 Robux, Medium 300 for 150 Robux. Build after gate-panel-fixes closes (shared Shop and Config files). Touches ShopService pricing data, so the builder uses Opus. PO accepted the economy-analyst value: 350 tickets at 150 Robux, tag \"+50 bonus\" (2026-11-29). Build after aura-arcade-name."
     }
   ],
   "tickets": {
@@ -2566,6 +2570,13 @@
         "R-0064"
       ],
       "notes": "UI lane, Risk normal. Text only, no layout change. Run after gate-hud-fixes and gate-panel-fixes."
+    },
+    "medium-pack-bonus": {
+      "pack": "docs/cards/medium-pack-bonus.md",
+      "requirements": [
+        "R-0065"
+      ],
+      "notes": "Economy lane, Risk high (grant amount). Opus builder. Run after aura-arcade-name (shared Config and Shop)."
     }
   }
 }
