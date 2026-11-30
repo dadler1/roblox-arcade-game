@@ -84,3 +84,18 @@ Rojo (started by me, still not connected to Studio: Daniel has to click Connect)
 ## Not tested
 
 Mog and tournament stretches (skipped, R-0066). A real tap on Hide aura. The 3D look of the sign. Multi-client.
+
+## F1 re-check
+
+Fix commit 6a1e193: `FirstSteps.hasPrize` ignores items marked `starter = true` in Catalog. Spec `firststeps`: 66 checks, 0 failed (new rows: DicePup alone gives "cabinet"; DicePup plus a prize gives nil).
+
+Setup: Rojo not connected. I pushed `FirstSteps` with the receiver's `/src/` route. Sync check in `prepare`: "Studio scripts equal the repo". Run id `2026-11-30-204724`. The `restore` phase repeated the sync check: ok.
+
+| Phase | Row | Result |
+|---|---|---|
+| world | `hint_server` | PASS: "stage cabinet, nearest free cabinet Snake_3 (Snake) of 64" (phase 24/24) |
+| client_world | `hint_client` | PASS: "FirstHint targets 'Snake_3' (Snake)" (phase 8/8) |
+
+Also: boot 8/8, client_attach 1/1, restore 3/3 (venue fingerprint 8193:504987907 unchanged). The R-0066 arena stage stays hidden: the gate is in `FirstHint.luau` line 71 and was not changed. F1 is fixed.
+
+`save_place`: Saved to Roblox, place version 728. It is not published.
