@@ -65,7 +65,7 @@ An unrated game is restricted for everyone (content maturity page, H), so finish
 | G18 | Ad standards read; "mog" copy and imagery checked | Before ads | The page was unreachable in P0-5 and again now | `docs/review-policy-mog.md` finding 6 | L (not read) | Daniel or a later session re-reads |
 | G19 | Ad payment source decided and permissions in place (group ad credit needs "Manage and spend group revenue"; personal credit conversion is permanent) | Before ads | Payment method cannot change after a campaign is published | [Ads Manager](https://create.roblox.com/docs/en-us/production/promotion/ads-manager) | H | Section 7 |
 | G20 | At least three thumbnails and the icon approved by moderation | Before ads | Campaigns take up to 24 h to moderate, library uploads up to 48 h | Ads Manager | H | Upload a week early |
-| G21 | Mog reports are readable: today `MogService.onReport` only calls `warn` (server log) | Before ads | Reports must be seen and answered at launch volume | `src/server/MogService.luau:1484` | H | A small card: a daily read of the log, or an event |
+| G21 | Mog reports are readable: `server/ReportLog` saves each filed report to the DataStore `PlayerReports` (Studio: `PlayerReports_studio`), one key per UTC day | Before ads | Reports must be seen and answered at launch volume | `src/server/ReportLog.luau` | H | Daniel reads it each day: Creator Hub, Data Stores Manager, store `PlayerReports`, key `YYYY-MM-DD`. Each row has `reporter`, `reported` (user ids), `reason`, `at`, `endedMog` |
 | G22 | Server size decided (`Config.MaxPlayers` is 12 in code; the place setting is Daniel's, card 108) | Before ads | Empty servers hurt co-play and first-minute feel | Config; `docs/arcade-plan.md` 3c | H | Section 7 |
 | G23 | First update planned (Season 1 after 3-4 weeks, catalog drop around day 35) | Before ads | Players need a reason to return on separate days | `docs/design.md` | H | Roadmap |
 | G24 | Thumbnails from the current venue will date after the venue redesign cutover | Nice | Icon and thumbnails should match the first minute | `docs/arcade-redesign.md` | M | Re-shoot after VR cutover |
@@ -277,7 +277,7 @@ Benchmark source: GameAnalytics Roblox report page, Aug 2025 to Jul 2026, 500+ g
 | 2. Economy exploit | A cap bypass or farming pair | Revert or hot-fix caps; stop ads | Review `PayoutLimited` reasons; remember the quest ceilings (10 a day, 30 a week) |
 | 3. Policy or moderation | A flagged emote, the label changed, a takedown notice | Remove the asset or feature by publish; keep the game on its current audience | Retake the questionnaire if the content changed |
 | 4. Crash or performance | Errors on join, mobile frame rate | Revert the version | Fix, sync check, re-test |
-| 5. Player-safety reports | Mog harassment reports | Read the server log lines (`[Mog] report: ...`), turn the arena off by a publish if needed | G21 gives a better path |
+| 5. Player-safety reports | Mog harassment reports | Read the DataStore `PlayerReports` (G21) and the server log lines (`[Mog] report: ...`), turn the arena off by a publish if needed | Daily read |
 
 **Manual make-good.** A live admin tool does not exist: `DevCommands` is Studio-only and Studio uses a separate test store. Options for a grant or data fix, none rehearsed: Open Cloud Data Stores from outside, or a one-off publish carrying a server script (L; needs a card and a drill before ads).
 

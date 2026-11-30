@@ -58,6 +58,7 @@ local AuraService = require(script.Parent.AuraService)
 local DataService = require(script.Parent.DataService)
 local QuestService = require(script.Parent.QuestService)
 local MogFlow = require(script.Parent.MogFlow)
+local ReportLog = require(script.Parent.ReportLog)
 local MogPlacement = require(script.Parent.MogPlacement)
 local AuraRooms = require(script.Parent.AuraRooms)
 local RegularRules = require(script.Parent.RegularRules)
@@ -1892,10 +1893,17 @@ local function onReport(player: Player, userId: any, reason: any)
 			end
 		end
 	end
+	-- After the mog, a repeat of a report already filed this visit is thanked and not filed again (the saved log has a daily limit).
+	if not m and reportedBy[player] and reportedBy[player][userId] then
+		notice(player, "Thanks. We got your report, and you won't be matched with them.")
+		return
+	end
 	if #MogService.reports >= 200 then
 		table.remove(MogService.reports, 1)
 	end
-	table.insert(MogService.reports, { reporter = player.UserId, reported = userId, reason = reason, at = os.time(), endedMog = m ~= nil and ends })
+	local row = { reporter = player.UserId, reported = userId, reason = reason, at = os.time(), endedMog = m ~= nil and ends }
+	table.insert(MogService.reports, row)
+	ReportLog.add(row)
 	warn(("[Mog] report: %d reported %d (%s)"):format(player.UserId, userId, reason))
 	if m and not ends then
 		-- The pair is kept apart once this mog is over (applyDeferredReports); a rematch is not offered.

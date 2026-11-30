@@ -1720,6 +1720,8 @@ Config.Mog = {
 	ReportVoidsPerWindow = 2, -- reports from one player that may end a mog with no result in one window (security audit M3, LB4); a later report is still filed, the mog carries on
 	ReportVoidWindowSeconds = 86400, -- one day
 	ReportReasons = { "Rude", "Cheating", "Other" },
+	-- server/ReportLog (gate G21): filed reports go to this DataStore, one key per UTC day, so they can be read later.
+	ReportLog = { Store = "PlayerReports", MaxPerDay = 500, WriteGapSeconds = 7, RetrySeconds = 60, ShutdownSeconds = 10 },
 }
 
 -- The mog as a directed cutscene (docs/mog-cutscene.md): the camera comfort

@@ -369,6 +369,24 @@ return function(t)
 		w:expect("it ended the mog", svc.MogService.reports[1].endedMog == true and svc.MogService.matchOf(ann) == nil)
 	end)
 
+	scenario(t, "a report that cannot be saved is kept and saved later, after the ones that arrive meanwhile", { isStudio = true }, function(w)
+		local _, Config = boot(w)
+		local ReportLog = w:require("src/server/ReportLog.luau")
+		local log = Config.Mog.ReportLog
+		local name = log.Store .. Config.Data.StudioStoreSuffix
+		local at = os.time()
+		w.datastore:failNext("UpdateAsync", 1)
+		ReportLog.add({ reporter = 1, reported = 2, reason = "Rude", at = at })
+		w:advance(1)
+		ReportLog.add({ reporter = 3, reported = 4, reason = "Other", at = at })
+		w:expectEqual("nothing is saved while the store fails", w.datastore:peek(name, os.date("!%Y-%m-%d", at)), nil)
+		w:advance(log.RetrySeconds + 1)
+		local saved = w.datastore:peek(name, os.date("!%Y-%m-%d", at))
+		w:expect("both are saved once, in order", saved ~= nil and #saved == 2 and saved[1].reporter == 1 and saved[2].reporter == 3)
+		w:advance(log.WriteGapSeconds * 2)
+		w:expectEqual("nothing is written twice", #w.datastore:peek(name, os.date("!%Y-%m-%d", at)), 2)
+	end)
+
 	scenario(t, "a report ends the mog with no result and keeps the pair apart", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
 		local ann = Game.join(w, "Ann", { userId = 1 })
@@ -392,6 +410,10 @@ return function(t)
 			svc.MogService.reports[1].reporter == 1 and svc.MogService.reports[1].reported == 2 and svc.MogService.reports[1].reason == "Rude"
 		)
 		w:expect("the reporter is thanked", string.find(lastNotice(w, ann) or "", "Thanks", 1, true) ~= nil)
+		local log = Config.Mog.ReportLog
+		local name = log.Store .. Config.Data.StudioStoreSuffix
+		local saved = w.datastore:peek(name, os.date("!%Y-%m-%d", svc.MogService.reports[1].at))
+		w:expect("the report is saved in its own store", saved ~= nil and #saved == 1 and saved[1].reported == 2 and saved[1].reason == "Rude")
 		local closedA, closedB = message(w, ann, "closed"), message(w, bea, "closed")
 		w:expect(
 			"both are closed out with the reason 'report'",
@@ -402,6 +424,9 @@ return function(t)
 		-- Reports are throttled: a second one straight away is not filed.
 		w:fire(ann, "MogReport", 2, "Rude")
 		w:expectEqual("a second report inside the gap is not filed", #svc.MogService.reports, 1)
+		w:advance(Config.Mog.ReportGapSeconds + 0.1)
+		w:fire(ann, "MogReport", 2, "Rude")
+		w:expectEqual("a repeat after the mog is not filed again", #svc.MogService.reports, 1)
 		-- They cannot be matched again this visit, and the refusal does not say why.
 		w:advance(Config.Mog.ChallengeGapSeconds + 1)
 		local sent = #w:events(bea, "MogState")
