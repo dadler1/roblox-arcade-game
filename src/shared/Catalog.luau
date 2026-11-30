@@ -21,6 +21,9 @@
 -- `perk` (Pet, Hat and Back only) is a key of Config.Perks.Kinds: a small perk the item gives while worn, the same
 -- size at every rarity (PerkRules). Items without one are purely cosmetic.
 --
+-- `starter = true` (R-0067) marks the free starter pet (Config.Aura.Passive.StarterPet): every profile with no pet gets it, so no
+-- wheel drops it (a spin would only roll a duplicate). It is never sold or gifted: there is no item trade.
+--
 -- `test = true` marks a placeholder; the shop's release gate stays closed
 -- while any ticket-wheel item is one. Ids never change once released, and
 -- items are never removed (saved inventories reference them).
@@ -41,6 +44,7 @@ export type Item = {
 	model: string?,
 	icon: string?,
 	perk: string?,
+	starter: boolean?,
 }
 
 local items: { Item } = {}
@@ -54,7 +58,7 @@ end
 -- that owns the place (Aether Sim Studio), so every player sees them.
 
 -- Pets
-add({ id = "DicePup", name = "Dice Pup", kind = "Pet", rarity = "Common", model = "DicePup", icon = "rbxassetid://127797389901263" })
+add({ id = "DicePup", name = "Dice Pup", kind = "Pet", rarity = "Common", model = "DicePup", icon = "rbxassetid://127797389901263", starter = true })
 add({ id = "GumballSnail", name = "Gumball Snail", kind = "Pet", rarity = "Rare", model = "GumballSnail", icon = "rbxassetid://100900632108125" })
 add({ id = "ClawCrab", name = "Claw Crab", kind = "Pet", rarity = "Epic", model = "ClawCrab", icon = "rbxassetid://93532495837019" })
 add({ id = "ArcadeDragon", name = "Arcade Dragon", kind = "Pet", rarity = "Legendary", model = "ArcadeDragon", icon = "rbxassetid://127136571007158" })
@@ -316,11 +320,11 @@ function Catalog.get(id: string): Item?
 	return byId[id]
 end
 
--- Items a wheel can drop, grouped by rarity. season = nil for ticket wheels.
+-- Items a wheel can drop, grouped by rarity. season = nil for ticket wheels. The starter pet is never in a pool (R-0067).
 function Catalog.pool(season: string?): { [string]: { Item } }
 	local pool: { [string]: { Item } } = { Common = {}, Rare = {}, Epic = {}, Legendary = {} }
 	for _, item in items do
-		if item.season == season and pool[item.rarity] then
+		if item.season == season and pool[item.rarity] and item.starter ~= true then
 			table.insert(pool[item.rarity], item)
 		end
 	end

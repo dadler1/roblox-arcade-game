@@ -57,6 +57,19 @@ return function(t)
 		Config.Aura.HintSlots = saved
 	end)
 
+	t.test("R-0067 AC14: a worn item adds aura, an owned pet that is not worn adds a little", function()
+		t.equal("the owned words", AuraHint.LabelOwned, "Adds a little")
+		t.equal("a worn pet", AuraHint.labelFor({ kind = "Pet" }, true), "Adds aura")
+		t.equal("an owned pet not worn", AuraHint.labelFor({ kind = "Pet" }, false), "Adds a little")
+		t.equal("a hat not worn keeps its words", AuraHint.labelFor({ kind = "Hat" }, false), "Adds aura")
+		t.equal("a worn back", AuraHint.labelFor({ kind = "Back" }, true), "Adds aura")
+		t.equal("an emote gets nothing", AuraHint.labelFor({ kind = "Emote" }, true), nil)
+		t.equal("nil gets nothing", AuraHint.labelFor(nil, false), nil)
+		local badge = read("src/client/AuraHintBadge.luau")
+		t.check("the badge reads its words from labelFor", badge:find("AuraHint.labelFor(item, worn)", 1, true) ~= nil)
+		t.check("the badge never types the owned words", badge:find('"Adds a little"', 1, true) == nil)
+	end)
+
 	t.test("the badge is mounted from Customize only", function()
 		local files = {}
 		luauFiles("src", files)

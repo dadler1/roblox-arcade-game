@@ -9,6 +9,7 @@
 -- does need one: bump VERSION and add a step to migrate().
 
 local BestScores = require(game.ReplicatedStorage.Shared.BestScores)
+local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MasteryRules = require(game.ReplicatedStorage.Shared.MasteryRules)
@@ -64,6 +65,46 @@ export type Profile = {
 
 export type Status = "new" | "current" | "migrated" | "newer"
 
+-- The starter pet (R-0067): a profile that owns no pet gets Config.Aura.Passive.StarterPet, worn when its Pet slot is empty, so aura
+-- grows from minute one. No field is added, removed or renamed: it is one inventory entry and, maybe, the Pet slot. It never takes
+-- or replaces a pet the player owns or wears, and once any pet is owned it does nothing, so it runs on every load (idempotent).
+
+-- Does the profile own a pet the Catalog knows?
+function ProfileSchema.ownsPet(p: any): boolean
+	if type(p) ~= "table" or type(p.inventory) ~= "table" then
+		return false
+	end
+	for id, owned in p.inventory do
+		if owned == true and type(id) == "string" then
+			local item = Catalog.get(id)
+			if item and item.kind == "Pet" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Gives the starter pet to a profile that owns no pet, and wears it when the Pet slot holds no owned pet. Returns true when it
+-- changed the profile. A second call changes nothing.
+function ProfileSchema.grantStarterPet(p: any): boolean
+	local id = Config.Aura.Passive.StarterPet
+	local item = if type(id) == "string" then Catalog.get(id) else nil
+	if not item or item.kind ~= "Pet" or type(p) ~= "table" or type(p.inventory) ~= "table" or type(p.equipped) ~= "table" then
+		return false
+	end
+	if ProfileSchema.ownsPet(p) then
+		return false
+	end
+	p.inventory[id] = true
+	-- The profile owned no pet a moment ago, so whatever the slot holds is not an owned pet: an empty or stale slot takes the starter.
+	local worn = p.equipped.Pet
+	if type(worn) ~= "string" or worn == "" or p.inventory[worn] ~= true then
+		p.equipped.Pet = id
+	end
+	return true
+end
+
 function ProfileSchema.new(): Profile
 	return {
 		tickets = 0,
@@ -113,12 +154,14 @@ function ProfileSchema.resetInPlace(profile: any, startingTickets: number?)
 		profile[k] = v
 	end
 	profile.tickets = startingTickets or 0
+	ProfileSchema.grantStarterPet(profile)
 end
 
 -- A brand-new player's profile: the defaults plus the one-time welcome grant.
 function ProfileSchema.newPlayer(startingTickets: number): Profile
 	local p = ProfileSchema.new()
 	p.tickets = startingTickets
+	ProfileSchema.grantStarterPet(p)
 	return p
 end
 
@@ -235,6 +278,13 @@ function ProfileSchema.reconcile(data: any): Profile
 	sanitizeAura(p)
 	p.quests = QuestRules.sanitize(p.quests)
 	p.gift = GiftRules.sanitize(p.gift)
+	-- An old save with no pet gets the starter pet (R-0067). Not for reconcile(nil): that is the defaults, and a new player gets
+	-- the pet through newPlayer. The two tables are copies first, so the stored data passed in is never changed.
+	if not ProfileSchema.ownsPet(p) then
+		p.inventory = table.clone(p.inventory)
+		p.equipped = table.clone(p.equipped)
+		ProfileSchema.grantStarterPet(p)
+	end
 	return p
 end
 

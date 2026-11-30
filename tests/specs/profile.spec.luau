@@ -28,8 +28,8 @@ return function(t)
 	local function v1Save()
 		return {
 			tickets = 321,
-			inventory = { TestPetRare = true },
-			equipped = { Pet = "TestPetRare" },
+			inventory = { GumballSnail = true }, -- a real Catalog pet, so the starter pet (R-0067) is not added
+			equipped = { Pet = "GumballSnail" },
 			boostUntil = 0,
 			pairs = { ["Checkers:42"] = { t = 1_000_000, n = 2 } },
 			snake = { t = 1_000_000, earned = 12 },
@@ -94,7 +94,12 @@ return function(t)
 		stored.inventory = 5
 		local p = ProfileSchema.reconcile(stored)
 		t.equal("wrong-type tickets falls back to 0", p.tickets, 0)
-		t.check("wrong-type inventory falls back to empty", type(p.inventory) == "table" and next(p.inventory) == nil)
+		-- R-0067: an inventory that falls back to empty owns no pet, so it gets the starter pet and nothing else.
+		local only = {}
+		for id in p.inventory do
+			table.insert(only, id)
+		end
+		t.deepEqual("wrong-type inventory falls back to the starter pet only", only, { "DicePup" })
 		t.equal("other fields kept", p.snake.earned, 12)
 	end
 

@@ -44,8 +44,12 @@ return function(t)
 		t.equal("passive cap 100", A.Passive.DailyCap, 100)
 		t.equal("tick every 30 s", A.Passive.TickSeconds, 30)
 		t.equal("base tick 0.2", A.Passive.Base, 0.2)
-		t.deepEqual("pet ticks", A.Passive.Pet, { Common = 0.2, Rare = 0.3, Epic = 0.4, Legendary = 0.6 })
-		t.deepEqual("gear ticks", A.Passive.Gear, { Common = 0.05, Rare = 0.075, Epic = 0.10, Legendary = 0.15 })
+		-- R-0067, economy option E (docs/reviews/pet-aura-economy.md).
+		t.deepEqual("pet ticks", A.Passive.Pet, { Common = 0.4, Rare = 0.5, Epic = 0.6, Legendary = 0.7 })
+		t.deepEqual("gear ticks", A.Passive.Gear, { Common = 0.05, Rare = 0.05, Epic = 0.05, Legendary = 0.05 })
+		t.deepEqual("collection ticks", A.Passive.Collection, { Common = 0.01, Rare = 0.01, Epic = 0.01, Legendary = 0.01 })
+		t.equal("the collection stops at 0.1 a tick", A.Passive.CollectionMax, 0.1)
+		t.equal("the starter pet", A.Passive.StarterPet, "DicePup")
 		t.equal("milli-aura storage", A.Passive.StoreScale, 1000)
 		t.equal("the combined ceiling is battle plus passive", AuraRules.dailyCeiling(), 200)
 		t.check("the tournament sub-cap sits inside the battle cap", A.TournamentDailyCap <= A.BattleDailyCap)
@@ -60,43 +64,59 @@ return function(t)
 		t.deepEqual("tier thresholds", tierMins, { 0, 100, 500, 2000, 10000 })
 	end
 
-	-- The passive tick: pet of any rarity, Hat and Back only, nil items allowed.
+	-- The passive tick: pet of any rarity, Hat and Back only, nil items allowed (R-0067 AC1, AC2).
 	do
 		t.equal("nothing worn is the base", AuraRules.tickValue(nil, nil, nil), 0.2)
-		t.equal("nothing worn in milli", AuraRules.tickMilli(nil, nil, nil), 200)
-		t.equal("a Common pet", AuraRules.tickMilli("Common", nil, nil), 400)
-		t.equal("a Rare pet", AuraRules.tickMilli("Rare", nil, nil), 500)
-		t.equal("an Epic pet", AuraRules.tickMilli("Epic", nil, nil), 600)
-		t.equal("a Legendary pet", AuraRules.tickMilli("Legendary", nil, nil), 800)
+		t.equal("AC1: nothing worn, no pets is 200", AuraRules.tickMilli(nil, nil, nil), 200)
+		t.equal("AC1: the starter Common pet alone is 600", AuraRules.tickMilli("Common", nil, nil), 600)
+		t.equal("a Rare pet", AuraRules.tickMilli("Rare", nil, nil), 700)
+		t.equal("an Epic pet", AuraRules.tickMilli("Epic", nil, nil), 800)
+		t.equal("AC1: a Legendary pet alone is 900", AuraRules.tickMilli("Legendary", nil, nil), 900)
 		t.equal("a Common hat", AuraRules.tickMilli(nil, "Common", nil), 250)
-		t.equal("a Rare hat", AuraRules.tickMilli(nil, "Rare", nil), 275)
-		t.equal("an Epic back", AuraRules.tickMilli(nil, nil, "Epic"), 300)
-		t.equal("a Legendary back", AuraRules.tickMilli(nil, nil, "Legendary"), 350)
-		t.equal("all Common", AuraRules.tickMilli("Common", "Common", "Common"), 500)
-		t.equal("all Legendary", AuraRules.tickMilli("Legendary", "Legendary", "Legendary"), 1100)
-		t.near("all Common in aura", AuraRules.tickValue("Common", "Common", "Common"), 0.5, 1e-12)
-		t.near("all Legendary in aura", AuraRules.tickValue("Legendary", "Legendary", "Legendary"), 1.1, 1e-12)
-		t.equal("a mixed set", AuraRules.tickMilli("Rare", "Epic", "Common"), 200 + 300 + 100 + 50)
+		t.equal("a Rare hat", AuraRules.tickMilli(nil, "Rare", nil), 250)
+		t.equal("an Epic back", AuraRules.tickMilli(nil, nil, "Epic"), 250)
+		t.equal("a Legendary back", AuraRules.tickMilli(nil, nil, "Legendary"), 250)
+		t.equal("all Common", AuraRules.tickMilli("Common", "Common", "Common"), 700)
+		t.equal("all Legendary, no collection", AuraRules.tickMilli("Legendary", "Legendary", "Legendary"), 1000)
+		t.near("all Common in aura", AuraRules.tickValue("Common", "Common", "Common"), 0.7, 1e-12)
+		t.near("all Legendary in aura", AuraRules.tickValue("Legendary", "Legendary", "Legendary"), 1.0, 1e-12)
+		t.equal("a mixed set", AuraRules.tickMilli("Rare", "Epic", "Common"), 200 + 500 + 50 + 50)
 		t.equal("an unknown pet rarity adds nothing", AuraRules.tickMilli("Mythic", nil, nil), 200)
 		t.equal("a non-string rarity adds nothing", AuraRules.tickMilli(5, {}, true), 200)
 		t.equal("an unknown hat rarity adds nothing", AuraRules.tickMilli(nil, "Mythic", "common"), 200)
-		-- Per hour: no gear 24, all Common 60, all Legendary 132 (120 ticks an hour).
+		-- AC2: each other owned pet adds 10 milli (any rarity), the collection stops at 100.
+		t.equal("no other pets add nothing", AuraRules.collectionMilli({}), 0)
+		t.equal("a nil list adds nothing", AuraRules.collectionMilli(nil), 0)
+		t.equal("one other Common pet adds 10", AuraRules.collectionMilli({ "Common" }), 10)
+		t.equal("one other Legendary pet adds 10", AuraRules.collectionMilli({ "Legendary" }), 10)
+		t.equal("four other pets of each rarity add 40", AuraRules.collectionMilli({ "Common", "Rare", "Epic", "Legendary" }), 40)
+		local many = {}
+		for i = 1, 50 do
+			many[i] = Config.Rarities[(i % 4) + 1]
+		end
+		t.equal("50 other pets stop at 100", AuraRules.collectionMilli(many), 100)
+		local ten = table.move(many, 1, 10, 1, {})
+		t.equal("10 other pets are exactly the cap", AuraRules.collectionMilli(ten), 100)
+		t.equal("unknown and non-string rarities add nothing", AuraRules.collectionMilli({ "Mythic", 5, true, "common" }), 0)
+		t.equal("AC1: the maximum is 1,100", AuraRules.tickMilli("Legendary", "Common", "Common", many), 1100)
+		t.near("the maximum in aura is 1.1", AuraRules.tickValue("Legendary", "Legendary", "Legendary", many), 1.1, 1e-12)
+		t.equal("the starter pet worn with one other pet", AuraRules.tickMilli("Common", nil, nil, { "Rare" }), 610)
+		-- Per hour (120 ticks): bare 24, starter 72, the maximum 132.
 		t.equal("no gear is 24 an hour", AuraRules.tickMilli() * 120 / 1000, 24)
-		t.equal("all Common is 60 an hour", AuraRules.tickMilli("Common", "Common", "Common") * 120 / 1000, 60)
-		t.equal("all Legendary is 132 an hour", AuraRules.tickMilli("Legendary", "Legendary", "Legendary") * 120 / 1000, 132)
-		-- The gradient: Legendary is at most 3x Common per kind, and the whole Legendary set at most 2.2x the Common set.
-		for _, kind in { "Pet", "Gear" } do
+		t.equal("the starter pet is 72 an hour", AuraRules.tickMilli("Common") * 120 / 1000, 72)
+		t.equal("the maximum is 132 an hour", AuraRules.tickMilli("Legendary", "Legendary", "Legendary", many) * 120 / 1000, 132)
+		-- The gradient (AC15): the maximum over the starter pet tick at most 1.84 (the economy report's 1.83x).
+		local ratio = AuraRules.tickMilli("Legendary", "Legendary", "Legendary", many) / AuraRules.tickMilli("Common")
+		t.check("the maximum is at most 1.84x the starter pet", ratio <= 1.84)
+		for _, kind in { "Pet", "Gear", "Collection" } do
 			local table_ = A.Passive[kind]
 			t.check(kind .. " Legendary is at most 3x Common", table_.Legendary <= 3 * table_.Common + 1e-12)
 		end
-		local ratio = AuraRules.tickMilli("Legendary", "Legendary", "Legendary") / AuraRules.tickMilli("Common", "Common", "Common")
-		t.near("the Legendary set is 2.2x the Common set", ratio, 2.2, 1e-9)
-		t.check("never over 2.2x", ratio <= 2.2 + 1e-9)
 		-- Ticks are whole milli-aura however they are combined.
 		for _, pet in { "Common", "Rare", "Epic", "Legendary" } do
 			for _, hat in { "Common", "Rare", "Epic", "Legendary" } do
 				for _, back in { "Common", "Rare", "Epic", "Legendary" } do
-					local m = AuraRules.tickMilli(pet, hat, back)
+					local m = AuraRules.tickMilli(pet, hat, back, { pet, hat })
 					t.equal("whole milli " .. pet .. hat .. back, m, math.floor(m))
 				end
 			end
@@ -158,8 +178,8 @@ return function(t)
 		for i = 1, 100 do
 			sum += AuraRules.passiveGrant(small, i * 30, AuraRules.tickMilli("Common", "Rare", nil))
 		end
-		t.equal("a hundred ticks add up exactly", sum, 100 * 475)
-		t.equal("the shown value of that", AuraRules.shownAura(0, sum), 47)
+		t.equal("a hundred ticks add up exactly", sum, 100 * 650)
+		t.equal("the shown value of that", AuraRules.shownAura(0, sum), 65)
 
 		-- The battle cap and the tournament sub-cap.
 		local battle, tourney = { t = 0, earned = 0 }, { t = 0, earned = 0 }
@@ -575,11 +595,10 @@ return function(t)
 		-- There is no uncapped path: a player at the battle cap gets no bonus (P5 review Minor, economy M2).
 		t.equal("at the cap the bonus pays nothing", AuraRules.setBonusGrant({ t = 1000, earned = 100, bonus = 0 }, 1000, 2500), 0)
 
-		-- The tick gradient (PA-3.6) is untouched: Legendary over Common stays 2.2.
-		t.equal(
-			"the Legendary tick over the Common tick is still 2.2",
-			AuraRules.tickMilli("Legendary", "Legendary", "Legendary") / AuraRules.tickMilli("Common", "Common", "Common"),
-			2.2
+		-- The tick gradient (PA-3.6, R-0067 option E): the full Legendary outfit over the full Common outfit stays under 1.5.
+		t.check(
+			"the Legendary outfit over the Common outfit is under 1.5",
+			AuraRules.tickMilli("Legendary", "Legendary", "Legendary") / AuraRules.tickMilli("Common", "Common", "Common") < 1.5
 		)
 	end
 

@@ -101,10 +101,26 @@ function AuraRules.itemRarity(item: any, slot: string): string?
 	return nil
 end
 
--- One tick in whole milli-aura: the base, the worn pet (any rarity), the worn Hat and the worn Back (one each). A nil or
--- unknown rarity adds nothing.
-function AuraRules.tickMilli(petRarity: string?, hatRarity: string?, backRarity: string?): number
-	local total = milli(A.Passive.Base)
+-- The collection part of a tick (R-0067, option B) in whole milli-aura: Collection[rarity] for each owned pet that is NOT worn
+-- (the caller leaves the worn one out), at most CollectionMax in all. `rarities` is a list of rarity names; a nil list, a
+-- non-string or an unknown rarity adds nothing.
+function AuraRules.collectionMilli(rarities: { any }?): number
+	if type(rarities) ~= "table" then
+		return 0
+	end
+	local total = 0
+	for _, rarity in rarities do
+		if type(rarity) == "string" and finite(A.Passive.Collection[rarity]) then
+			total += milli(A.Passive.Collection[rarity])
+		end
+	end
+	return math.min(total, milli(A.Passive.CollectionMax))
+end
+
+-- One tick in whole milli-aura: the base, the worn pet (any rarity), the worn Hat and the worn Back (one each), and the capped
+-- collection bonus of the other owned pets (`otherPets`, their rarities; see collectionMilli). A nil or unknown rarity adds nothing.
+function AuraRules.tickMilli(petRarity: string?, hatRarity: string?, backRarity: string?, otherPets: { any }?): number
+	local total = milli(A.Passive.Base) + AuraRules.collectionMilli(otherPets)
 	if type(petRarity) == "string" and A.Passive.Pet[petRarity] then
 		total += milli(A.Passive.Pet[petRarity])
 	end
@@ -118,8 +134,8 @@ function AuraRules.tickMilli(petRarity: string?, hatRarity: string?, backRarity:
 end
 
 -- The same tick in aura (0.2 with nothing worn).
-function AuraRules.tickValue(petRarity: string?, hatRarity: string?, backRarity: string?): number
-	return AuraRules.tickMilli(petRarity, hatRarity, backRarity) / A.Passive.StoreScale
+function AuraRules.tickValue(petRarity: string?, hatRarity: string?, backRarity: string?, otherPets: { any }?): number
+	return AuraRules.tickMilli(petRarity, hatRarity, backRarity, otherPets) / A.Passive.StoreScale
 end
 
 -- Battle awards and the take ---------------------------------------------------------------------------------------

@@ -28,8 +28,9 @@ end
 
 -- The ticket readout and the shop "+" for a safe-area size (T5, UI-05): a phone keeps the 136 x 44 stub and the 44 px "+"; a tablet
 -- gets Stubs.hudTablet (170 x 55) and a 55 px "+". Returns { stub = the Config.UIKit.Stubs name, stubSize, pos (the readout's top-left),
--- plusPos, plusSize, poolPos / poolSize / poolBottom (the earned-today bar under the readout), chipPos (the aura +N slot, ChipGap
--- under the bar), right (the "+"'s right edge), bottom (the readout's) }.
+-- plusPos, plusSize, poolPos / poolSize / poolBottom (the earned-today bar under the readout), chipPos (the resting aura pill and its +N
+-- pulse, ChipGap under the bar), pillBottom (the aura pill's bottom: it is the readout's stub size, R-0067), right (the "+"'s right
+-- edge), bottom (the readout's) }.
 function DoorLayout.readout(size: Vector2): any
 	local tablet = DoorLayout.device(size) == "tablet"
 	local stubName = if tablet then "hudTablet" else "hud"
@@ -52,6 +53,7 @@ function DoorLayout.readout(size: Vector2): any
 		plusPos = plusPos,
 		plusSize = plusSize,
 		chipPos = Vector2.new(pos.X, poolBottom + Config.Doors.ChipGap),
+		pillBottom = poolBottom + Config.Doors.ChipGap + stub.h,
 		right = plusPos.X + plusSize.X,
 		bottom = pos.Y + stub.h,
 	}
@@ -145,6 +147,9 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	local readout = DoorLayout.readout(size)
 	local leftBound = math.max(Config.Doors.LeftBound, readout.right + 4) -- 206 on a phone, as before
 	local readoutBottom = math.max(Config.Doors.ReadoutBottom, readout.poolBottom + 8) -- the readout and the earned-today bar: 116 on a phone
+	-- The resting aura pill under the bar (R-0067) is only the readout's width: a row beside it keeps 8 px clear of its right edge.
+	local pillBottom = readout.pillBottom + 8
+	local pillBound = readout.chipPos.X + readout.stubSize.X + 8
 	-- Config.Doors.Top is listed from the corner inward; the screen reads it the other way, left to right then top to
 	-- bottom, on every device (R-0060). So each row takes the next doors of the reading list that fit and places them from
 	-- the corner, the last one first.
@@ -160,7 +165,10 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 		x -= DoorLayout.boxOf(reading[first], d).X + d.gap
 		while last < #reading do
 			local box = DoorLayout.boxOf(reading[last + 1], d)
-			local full = (mode == "narrow" and last - first + 1 == 2) or (top < readoutBottom and x - box.X < leftBound) or x - box.X < Config.Doors.Margin
+			local full = (mode == "narrow" and last - first + 1 == 2)
+				or (top < readoutBottom and x - box.X < leftBound)
+				or (top < pillBottom and x - box.X < pillBound)
+				or x - box.X < Config.Doors.Margin
 			if full then
 				break
 			end
@@ -204,10 +212,22 @@ function DoorLayout.slots(size: Vector2, present: { [string]: boolean }, touch: 
 	end
 	local bottom = size.Y - (if onTouch and mode == "narrow" then Config.Hud.TouchBottomReserve else bottomMargin)
 	local up = bottom -- the left column grows upward: Gift on the bottom edge, Goals above it
+	-- A column that would reach up beside the resting aura pill (R-0067: a short window with no thumbstick inset) moves right of it;
+	-- the right group moves in by the same amount, so the row keeps equal margins.
+	local columnH = 0
+	for _, id in Config.Doors.BottomLeft do
+		if present[id] then
+			columnH += DoorLayout.boxOf(id, d).Y + (if columnH > 0 then d.gap else 0)
+		end
+	end
+	if columnH > 0 and bottom - columnH < pillBottom and inset < pillBound then
+		inset = math.min(pillBound, math.max(inset, (size.X - leftW - rightW - between) // 2))
+	end
+	local leftX = inset
 	for _, id in Config.Doors.BottomLeft do
 		if present[id] then
 			local box = DoorLayout.boxOf(id, d)
-			slots[id] = { pos = Vector2.new(inset, up - box.Y), size = box }
+			slots[id] = { pos = Vector2.new(leftX, up - box.Y), size = box }
 			up -= box.Y + d.gap
 		end
 	end
@@ -228,11 +248,11 @@ end
 
 -- The top edge, in pixels, for a toast, a hint line or a banner that must clear the doors.
 -- On a phone held upright the ticket pill, the "+" and the earned-today bar fill the width beside the doors, so a notice cannot sit beside
--- them: it starts under the bar too (R-0049 phase 2).
+-- them: it starts under the bar and the resting aura pill too (R-0049 phase 2, R-0067).
 function DoorLayout.below(size: Vector2, present: { [string]: boolean }): number
 	local bottom = DoorLayout.slots(size, present).bottom
 	if HudLayout.mode(size) == "narrow" then
-		return math.max(bottom, DoorLayout.readout(size).poolBottom + Config.Doors.NoticeGap)
+		return math.max(bottom, DoorLayout.readout(size).pillBottom + Config.Doors.NoticeGap) -- under the aura pill too (R-0067)
 	end
 	return bottom
 end
@@ -268,12 +288,15 @@ function DoorLayout.roomAbove(size: Vector2, present: { [string]: boolean }, tou
 	return column.top - gap - top
 end
 
--- The left edge a hint line or toast whose top edge is `top` must keep to so it clears the ticket pill, the "+" and the earned-today bar
--- above it: the cluster's right edge plus NoticeGap while `top` is still above the bar's bottom, else 0 (the notice is below it).
+-- The left edge a hint line or toast whose top edge is `top` must keep to so it clears the ticket pill, the "+", the earned-today bar
+-- and the resting aura pill under it (R-0067): the cluster's right edge plus NoticeGap while `top` is still above the bar's bottom,
+-- the aura pill's right edge plus NoticeGap while it is still above the pill's bottom, else 0 (the notice is below them).
 function DoorLayout.readoutLimit(size: Vector2, top: number): number
 	local readout = DoorLayout.readout(size)
 	if top < readout.poolBottom + Config.Doors.NoticeGap then
 		return readout.right + Config.Doors.NoticeGap
+	elseif top < readout.pillBottom + Config.Doors.NoticeGap then
+		return readout.chipPos.X + readout.stubSize.X + Config.Doors.NoticeGap
 	end
 	return 0
 end

@@ -16,12 +16,14 @@ return function(t)
 	local profile = ProfileSchema.new()
 	local inventory = profile.inventory
 	profile.tickets = 90
-	profile.inventory.DicePup = true
+	profile.inventory.ArcadeDragon = true
 	profile.onboarding.logged = 4
 	profile.unknown = 1
 	ProfileSchema.resetInPlace(profile)
 	t.equal("reset keeps no tickets", profile.tickets, 0)
-	t.check("reset empties the inventory", next(profile.inventory) == nil)
+	-- a reset is a new player: only the starter pet is owned and worn (R-0067)
+	t.check("reset empties the inventory but for the starter pet", profile.inventory.ArcadeDragon == nil and profile.inventory.DicePup == true)
+	t.equal("reset wears the starter pet", profile.equipped.Pet, "DicePup")
 	t.check("reset gives the inventory a new table", profile.inventory ~= inventory)
 	t.equal("reset puts onboarding at step 0", profile.onboarding.logged, 0)
 	t.equal("reset drops unknown keys", profile.unknown, nil)

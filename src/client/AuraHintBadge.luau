@@ -13,10 +13,12 @@ local AuraHintBadge = {}
 local FLAME = 22 -- px: the flame token on a perk tile
 local ROW_HEIGHT = 20 -- the caption row, the same height as the perk line
 
--- Adds the badge to a tile from UI.itemTile. `worn`: the item is worn now (lit: the cyan of the aura plate; otherwise muted).
+-- Adds the badge to a tile from UI.itemTile. `worn`: the item is worn now (lit: the cyan of the aura plate; otherwise muted). An owned pet
+-- that is not worn gets AuraHint.LabelOwned (R-0067: the collection bonus); the words differ, so colour is not the only signal.
 -- `hasPerkLine`: the tile already shows a perk line in the caption row (Perks.markTile).
 function AuraHintBadge.markTile(tile: Frame, item: any, worn: boolean, hasPerkLine: boolean)
-	if not AuraHint.shows(item) then
+	local label = AuraHint.labelFor(item, worn)
+	if not label then
 		return
 	end
 	local color = if worn then UI.Colors.Cyan else UI.Colors.Muted
@@ -31,7 +33,7 @@ function AuraHintBadge.markTile(tile: Frame, item: any, worn: boolean, hasPerkLi
 			Active = false,
 			Parent = tile,
 		}, { UI.corner(FLAME / 2), UI.stroke(color, 2) })
-		token:SetAttribute("Label", AuraHint.Label)
+		token:SetAttribute("Label", label)
 		local flame = UI.icon("flame", FLAME - 8)
 		flame.AnchorPoint = Vector2.new(0.5, 0.5)
 		flame.Position = UDim2.fromScale(0.5, 0.5)
@@ -47,7 +49,7 @@ function AuraHintBadge.markTile(tile: Frame, item: any, worn: boolean, hasPerkLi
 		Active = false,
 		Parent = tile,
 	})
-	row:SetAttribute("Label", AuraHint.Label)
+	row:SetAttribute("Label", label)
 	local flame = UI.icon("flame", ROW_HEIGHT - 2)
 	flame.AnchorPoint = Vector2.new(0, 0.5)
 	flame.Position = UDim2.new(0, 0, 0.5, 0)
@@ -57,7 +59,7 @@ function AuraHintBadge.markTile(tile: Frame, item: any, worn: boolean, hasPerkLi
 		Name = "Text",
 		Position = UDim2.fromOffset(ROW_HEIGHT + 2, 0),
 		Size = UDim2.new(1, -(ROW_HEIGHT + 2), 1, 0),
-		Text = AuraHint.Label,
+		Text = label,
 		Font = UI.BodyFont,
 		TextColor3 = color,
 		TextScaled = false,

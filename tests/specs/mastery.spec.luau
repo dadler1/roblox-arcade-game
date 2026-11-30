@@ -178,13 +178,13 @@ return function(t)
 
 	-- The prestige list: one source, aura rungs included (AC5) ---------------------------------------------------------------------
 	do
-		local aura = Aura.track(2500) -- rungs at 500, 1000, 2000 reached
+		local aura = Aura.track(1000) -- rungs at 200, 400, 800 reached (R-0067 ladder)
 		t.equal("the Aura track has the ladder's rungs", #aura.rungs, #AuraTitles.Rungs)
-		t.equal("three rungs reached at 2,500", aura.level, 3)
+		t.equal("three rungs reached at 1,000", aura.level, 3)
 		for i, rung in AuraTitles.Rungs do
 			t.check("aura rung " .. i .. " keeps its name and threshold", aura.rungs[i].name == rung.name and aura.rungs[i].at == rung.at)
 		end
-		t.equal("the progress is the title ladder's own", aura.fraction, AuraTitles.progress(2500))
+		t.equal("the progress is the title ladder's own", aura.fraction, AuraTitles.progress(1000))
 		t.equal("below the first rung nothing is reached", Aura.track(100).level, 0)
 		t.equal("a bad value reads as none", Aura.track(0 / 0).level, 0)
 		local s = Rules.new()

@@ -124,13 +124,15 @@ return function(t)
 				return p.auraPassive > 0
 			end, 40)
 		)
-		w:expectEqual("with nothing worn a tick is the base", p.auraPassive, 200)
+		-- R-0067: a new player wears the free Common starter pet, so a tick is 0.2 + 0.4.
+		w:expectEqual("a new player wears the starter pet", p.equipped.Pet, A.Passive.StarterPet)
+		w:expectEqual("with the starter pet a tick is 0.6", p.auraPassive, 600)
 		for i = 1, 3 do
 			local before = p.auraPassive
 			w:advance(A.Passive.TickSeconds - 5)
 			w:expectEqual("no tick in between (" .. i .. ")", p.auraPassive, before)
 			w:advance(5.5)
-			w:expectEqual("one tick every 30 s (" .. i .. ")", p.auraPassive, before + 200)
+			w:expectEqual("one tick every 30 s (" .. i .. ")", p.auraPassive, before + 600)
 		end
 
 		-- Worn items: a Legendary pet, hat and back (owned and worn), and an item worn but not owned adds nothing.
@@ -139,16 +141,18 @@ return function(t)
 		p.equipped.Pet, p.equipped.Hat, p.equipped.Back = pet.id, hat.id, back.id
 		local before = p.auraPassive
 		w:advance(A.Passive.TickSeconds + 1)
-		w:expectEqual("a full Legendary set ticks 0.2 + 0.6 + 0.15 + 0.15", p.auraPassive - before, 1100)
+		-- the starter pet is now owned and not worn: it adds the collection 0.01
+		w:expectEqual("a full Legendary set ticks 0.2 + 0.7 + 0.05 + 0.05 + 0.01", p.auraPassive - before, 1010)
 		p.inventory[hat.id] = nil
 		before = p.auraPassive
 		w:advance(A.Passive.TickSeconds + 1)
-		w:expectEqual("a hat that is not owned adds nothing", p.auraPassive - before, 950)
+		w:expectEqual("a hat that is not owned adds nothing", p.auraPassive - before, 960)
 		p.equipped.Pet = hat.id -- a Hat offered as the pet
 		p.inventory[hat.id] = true
 		before = p.auraPassive
 		w:advance(A.Passive.TickSeconds + 1)
-		w:expectEqual("the wrong kind in a slot adds nothing", p.auraPassive - before, 200 + 150 + 150)
+		-- the two owned pets now both count for the collection (0.01 each)
+		w:expectEqual("the wrong kind in a slot adds nothing", p.auraPassive - before, 200 + 50 + 50 + 20)
 		p.equipped.Pet, p.equipped.Hat, p.equipped.Back = nil, nil, nil
 
 		-- A forged attribute is not read and is overwritten by the next publish.
@@ -188,7 +192,7 @@ return function(t)
 		local p = Game.profile(w, ann)
 		-- No input at all for ten intervals (nothing moves, nothing is said): the ticks still come, one per interval.
 		w:advance(A.Passive.TickSeconds * 10)
-		local ticks = p.auraPassive / 200
+		local ticks = p.auraPassive / 600 -- the starter pet is worn (R-0067)
 		w:expect("ten idle intervals pay nine or ten ticks, none extra", ticks >= 9 and ticks <= 10)
 	end)
 

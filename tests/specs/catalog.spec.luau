@@ -99,4 +99,27 @@ return function(t)
 	for _, id in RELEASED do
 		t.check("released id still exists: " .. id, Catalog.get(id) ~= nil)
 	end
+
+	-- R-0067: the starter pet exists, is a Common pet and no wheel can drop it (every profile with no pet already has it).
+	local starter = Catalog.get(Config.Aura.Passive.StarterPet)
+	t.check(
+		"the starter pet is a Common Pet marked starter",
+		starter ~= nil and starter.kind == "Pet" and starter.rarity == "Common" and starter.starter == true
+	)
+	local starters = 0
+	for _, item in Catalog.Items do
+		if item.starter == true then
+			starters += 1
+		end
+	end
+	t.equal("only one item is a starter", starters, 1)
+	for _, poolId in { nil, Config.Season.id } do
+		for _, list in Catalog.pool(poolId) do
+			for _, item in list do
+				if item.starter == true then
+					t.check("no wheel pool holds the starter pet: " .. item.id, false)
+				end
+			end
+		end
+	end
 end

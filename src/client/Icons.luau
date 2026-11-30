@@ -51,6 +51,7 @@ return {
 	bolt = { drawn = "bolt", color = "Accent" },
 	frame = { drawn = "frame", color = "Orange", accent = "Cyan" },
 	shield = { drawn = "shield", color = "Cyan" },
+	eyeOff = { drawn = "eyeOff", color = "Text" }, -- Hide aura (R-0067: the chip in the Customize header)
 	note = { drawn = "note", color = "Pink" },
 	wheel = { glyph = "🎡", id = nil },
 	-- The prize wheel menu (docs/ui/wheel-engaging.md): a prize's kind when its picture is missing, the Odds

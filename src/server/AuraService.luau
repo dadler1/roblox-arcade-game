@@ -63,7 +63,8 @@ local function publish(player: Player)
 	if player:GetAttribute("AuraRung") ~= rungIndex then
 		player:SetAttribute("AuraRung", rungIndex)
 	end
-	local shield = if value ~= nil and p and p.duelsOff == true then true else nil
+	-- R-0067 AC9: no shield while battles are hidden (R-0066): nobody can challenge anyone, so a shield would mean nothing.
+	local shield = if value ~= nil and p and p.duelsOff == true and Config.AuraBattles.Live == true then true else nil
 	if player:GetAttribute("AuraShield") ~= shield then
 		player:SetAttribute("AuraShield", shield)
 	end
@@ -153,9 +154,25 @@ local function setBonusFor(p: any): boolean
 	return AuraService.wornSet(p) ~= nil
 end
 
--- One tick in milli-aura for what the profile has on now.
+-- The rarities of the OWNED pets the player does not wear (the collection bonus, R-0067). The worn pet counts once, as the worn
+-- pet; ids the Catalog does not know and items of other kinds count for nothing. Read from the saved profile only.
+function AuraService.otherPets(p: any): { string }
+	local worn = p.equipped.Pet
+	local out = {}
+	for id, owned in p.inventory do
+		if owned == true and id ~= worn then
+			local rarity = AuraRules.itemRarity(Catalog.get(id), "Pet")
+			if rarity then
+				table.insert(out, rarity)
+			end
+		end
+	end
+	return out
+end
+
+-- One tick in milli-aura for what the profile has on now, plus the capped collection bonus of the other owned pets.
 function AuraService.tickFor(p: any): number
-	return AuraRules.tickMilli(rarityOf(p, "Pet"), rarityOf(p, "Hat"), rarityOf(p, "Back"))
+	return AuraRules.tickMilli(rarityOf(p, "Pet"), rarityOf(p, "Hat"), rarityOf(p, "Back"), AuraService.otherPets(p))
 end
 
 local function tick(player: Player)

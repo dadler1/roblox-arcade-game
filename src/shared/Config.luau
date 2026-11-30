@@ -1969,18 +1969,23 @@ Config.Aura = {
 	TournamentDailyCap = 60, -- the tournament part of the battle cap
 	MaxPairRecords = 64, -- per-opponent records kept in a profile (the newest stay)
 	Placings = { 25, 15, 10 }, -- champion, finalist, semi-finalist
-	-- Passive tick for the worn pet, Hat and Back, by rarity (Animation and Emote add nothing).
+	-- Passive tick for the worn pet, Hat and Back, by rarity (Animation and Emote add nothing). R-0067 (pets earn the aura, economy
+	-- option E, docs/reviews/pet-aura-economy.md): the worn pet earns most; each OTHER owned pet adds Collection by rarity, at most
+	-- CollectionMax a tick in all. Ticks: 0.2 bare, 0.6 starter pet worn, 0.9 Legendary worn, 1.1 at the most.
 	Passive = {
 		TickSeconds = 30,
 		Base = 0.2,
-		Pet = { Common = 0.2, Rare = 0.3, Epic = 0.4, Legendary = 0.6 },
-		Gear = { Common = 0.05, Rare = 0.075, Epic = 0.10, Legendary = 0.15 }, -- Hat and Back, one each
+		Pet = { Common = 0.4, Rare = 0.5, Epic = 0.6, Legendary = 0.7 },
+		Gear = { Common = 0.05, Rare = 0.05, Epic = 0.05, Legendary = 0.05 }, -- Hat and Back, one each
+		Collection = { Common = 0.01, Rare = 0.01, Epic = 0.01, Legendary = 0.01 }, -- each owned pet that is not worn
+		CollectionMax = 0.1, -- the collection part of one tick stops here
+		StarterPet = "DicePup", -- every profile that owns no pet gets this one, worn when its Pet slot is empty (ProfileSchema)
 		DailyCap = 100,
 		StoreScale = 1000, -- milli-aura per aura: the saved passive ledger is an integer
 	},
 	-- A regular NPC's pool: a server-only number, never shown. Regulars never take.
 	Regulars = { PoolMin = 100, PoolMax = 300, Floor = 50, RefillAmount = 10, RefillSeconds = 600, TakesPerDay = 3 },
-	Titles = { 500, 1000, 2000, 3500, 6000, 10000, 23000, 38000, 60000, 100000 }, -- AuraTitles keys these to auraBest
+	Titles = { 200, 400, 800, 1400, 2400, 4000, 9200, 15200, 24000, 40000 }, -- AuraTitles keys these to auraBest (R-0067: lowered while battles are off, Daniel 2026-11-30)
 	Tiers = { -- the plate colour and flame size by shown aura (index 1 to 5)
 		{ min = 0, name = "Mist" },
 		{ min = 100, name = "Cyan" },
@@ -2043,6 +2048,11 @@ Config.Aura = {
 		Pos = Vector2.new(12, 12 + Config.UIKit.Stubs.hud.h + Config.UIKit.PoolBar.gap + Config.UIKit.Stubs.hud.h + 8), -- = Doors.TicketPosition, under the readout and the earned-today bar (DoorLayout.readout), one 8 px gap each
 		MaxWidth = 220, -- px: a long title name stops here (it clears the top doors upright)
 	},
+	-- The resting aura pill under the earned-today bar (R-0067, docs/ui/pet-aura.md): the ticket readout's stub size (DoorLayout.readout), a
+	-- cyan outline, the flame and the number as one centred group. AuraLayout.restPill places it; the +N pulse drops into it.
+	RestPill = { Gap = 6, Flame = 22, FlameTablet = 28, Text = 20, TextTablet = 26 },
+	-- The Hide aura chip in the Customize (Style) header (R-0067): words from this content width, else the eyeOff icon alone (44 px).
+	HideChip = { WideFrom = 560, Width = 150, Off = "Hide aura", On = "Hidden", TimeoutSeconds = 3 },
 	-- The "+N" pulse in the slot under the ticket readout: silent, whole aura only, once a minute at most.
 	Pulse = {
 		MinSeconds = 60,

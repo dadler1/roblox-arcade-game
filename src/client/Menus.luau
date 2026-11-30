@@ -452,15 +452,78 @@ function Menus.openCustomize()
 	local colX = layout.chips.x
 	local state = remembered
 
-	-- the collection readout in the title row, beside the Close: a star and "37 of 150"
+	-- the title row's right group, beside the Close: the Hide aura chip, then the collection readout (one row, laid out by construction)
+	local headerRight = UI.make("Frame", {
+		Name = "HeaderRight",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -(Config.UIKit.MinTap + GAP), 0, 0),
+		Size = UDim2.fromOffset(0, Config.UIKit.MinTap),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Parent = content,
+	}, {
+		UI.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, GAP),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+
+	-- Hide aura (R-0067, docs/ui/pet-aura.md): with battles hidden the Mog menu is closed, so the switch also lives here, beside the
+	-- pets that make the aura: HUD Style door, then this chip (2 taps). The same MogSetting switch as the Mog row; the server answers
+	-- with a profile push, and the chip shows loading until then. On: a cyan icon and "Hidden". A narrow window shows the icon alone.
+	local hideWide = layout.content.w >= Config.Aura.HideChip.WideFrom
+	local hideChip = UI.chunkyButton(headerRight, {
+		role = "secondary",
+		icon = "eyeOff",
+		text = if hideWide then Config.Aura.HideChip.Off else nil,
+		size = UDim2.fromOffset(if hideWide then Config.Aura.HideChip.Width else Config.UIKit.MinTap, Config.UIKit.MinTap),
+	})
+	hideChip.Name = "HideAura"
+	hideChip.LayoutOrder = 1
+	local hideWaiting = false
+	local function showHidden()
+		local hidden = State.profile.auraHidden == true
+		if hideWide then
+			hideChip:SetAttribute("Label", if hidden then Config.Aura.HideChip.On else Config.Aura.HideChip.Off)
+		end
+		UI.setButtonState(hideChip, "default")
+		local icon = hideChip:FindFirstChild("Icon")
+		if icon then
+			UI.tintIcon(icon, if hidden then UI.Colors.Cyan else UI.Colors.White) -- lit cyan while hidden (the words change too)
+		end
+		hideWaiting = false
+	end
+	showHidden()
+	hideChip.MouseButton1Click:Connect(function()
+		if hideWaiting then
+			return
+		end
+		hideWaiting = true
+		UI.setButtonState(hideChip, "loading")
+		Net.event("MogSetting"):FireServer({ hideAura = State.profile.auraHidden ~= true })
+		-- a dropped tap (the server's rate limit pushes the profile back anyway) never leaves the chip spinning
+		task.delay(Config.Aura.HideChip.TimeoutSeconds, function()
+			if hideWaiting and hideChip.Parent then
+				showHidden()
+			end
+		end)
+	end)
+	local hideConn = State.changed:Connect(showHidden)
+	hideChip.Destroying:Connect(function()
+		hideConn:Disconnect()
+	end)
+
+	-- the collection readout: a star and "37 of 150"
 	local summary = UI.make("Frame", {
 		Name = "Collection",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -(Config.UIKit.MinTap + GAP), 0, 4),
+		LayoutOrder = 2,
 		Size = UDim2.fromOffset(0, 36),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = UI.Colors.PanelLight,
-		Parent = content,
+		Parent = headerRight,
 	}, {
 		UI.corner(999),
 		UI.stroke(UI.Colors.Border, 2),

@@ -3,9 +3,11 @@
 --  * the plate shapes and the stack heights (plate, 4 px gap, the default name tag's own height);
 --  * the greedy declutter that decides which plates show, name tags first, so a plate never covers another name;
 --  * which number a tag shows (a model's `AuraValue` wins; only a Player's character reads the live Player attribute);
---  * the rule for the "+N" pulse (once a minute at most, whole aura only).
+--  * the rule for the "+N" pulse (once a minute at most, whole aura only);
+--  * the resting aura pill under the earned-today bar (R-0067): its rect and its content sizes per screen class.
 
 local Config = require(script.Parent.Config)
+local DoorLayout = require(script.Parent.DoorLayout)
 
 local T = Config.Aura.Tag
 
@@ -165,6 +167,24 @@ function AuraLayout.titleTier(rung: number): number
 		return 4
 	end
 	return 5
+end
+
+-- The resting pill (R-0067, docs/ui/pet-aura.md) ------------------------------------------------------------------------
+
+-- The resting aura pill for a safe-area size: the ticket readout's stub size (136 x 44 phone, 170 x 55 tablet), its top-left at
+-- DoorLayout.readout(size).chipPos (ChipGap under the earned-today bar, flush with the readout's left edge). Returns
+-- { pos, size, flame, text, gap } with the flame square and the number's text size for that screen class.
+function AuraLayout.restPill(size: Vector2): { pos: Vector2, size: Vector2, flame: number, text: number, gap: number }
+	local R = Config.Aura.RestPill
+	local readout = DoorLayout.readout(size)
+	local tablet = readout.stub == "hudTablet"
+	return {
+		pos = readout.chipPos,
+		size = readout.stubSize,
+		flame = if tablet then R.FlameTablet else R.Flame,
+		text = if tablet then R.TextTablet else R.Text,
+		gap = R.Gap,
+	}
 end
 
 -- The "+N" pulse -----------------------------------------------------------------------------------------------------------
