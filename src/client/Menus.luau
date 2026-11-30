@@ -975,8 +975,9 @@ end
 local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
 local SHOP_FOOTER = "Spend tickets on prize wheels. You can earn everything by playing." -- 11 words (ticket ui-art-and-content: under 12)
 
--- Ticket packs. The Buy buttons are the coral primary (the one action of this window). A pack is marked "Best value" only when
--- it gives strictly more tickets for each Robux than every other pack (WindowLayout.bestValue). The window is as high as its
+-- Ticket packs. The Buy buttons are the coral primary (the one action of this window). A pack is marked only when it gives
+-- strictly more tickets for each Robux than every other pack (WindowLayout.bestValue). The tag names the exact bonus, "+50 bonus"
+-- (WindowLayout.bonusTickets, R-0065), or says "Best value" when the bonus is under 1 ticket. The window is as high as its
 -- content (WindowLayout.shop, R-0061). The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
 	local safe = gui.AbsoluteSize
@@ -1047,6 +1048,7 @@ function Menus.openShop()
 
 	-- the hero: the one pack that really gives more for each Robux (none on a tie)
 	local bestKey = WindowLayout.bestValue(shop.products, SHOP_ORDER)
+	local bonus = bestKey and WindowLayout.bonusTickets(shop.products, SHOP_ORDER, bestKey)
 	local buttons: { [string]: TextButton } = {}
 	local labels: { [string]: string } = {}
 	local pending = false
@@ -1150,7 +1152,7 @@ function Menus.openShop()
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 1,
 					Font = UI.Font,
-					Text = "Best value",
+					Text = if bonus then ("+%s bonus"):format(UI.formatNumber(bonus)) else "Best value",
 					TextSize = Config.UIKit.MinText,
 					TextColor3 = UI.Colors.OnPrimary,
 					Parent = tag,

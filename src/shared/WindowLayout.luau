@@ -182,6 +182,25 @@ function WindowLayout.bestValue(products: { [string]: any }, order: { string }):
 	return nil
 end
 
+-- The extra tickets the pack `key` gives over the best rate of every other pack on sale (R-0065): Medium 350 for 150 R$
+-- against Small at 2 tickets a Robux gives 50. Rounded down, so the tag never claims more than the player gets. nil when
+-- the pack is not the best value or the bonus is under 1 ticket: then the Shop shows no number.
+function WindowLayout.bonusTickets(products: { [string]: any }, order: { string }, key: string): number?
+	if WindowLayout.bestValue(products, order) ~= key then
+		return nil
+	end
+	local p = products[key]
+	local rate = 0
+	for _, other in order do
+		local o = products[other]
+		if other ~= key and o and o.enabled and (o.price or 0) > 0 and (o.tickets or 0) > 0 then
+			rate = math.max(rate, o.tickets / o.price)
+		end
+	end
+	local bonus = math.floor(p.tickets - p.price * rate + 1e-9)
+	return if bonus >= 1 then bonus else nil
+end
+
 -- The Shop window on a screen `safeW` by `safeH`. `state` is "list" (also while loading) or "message" (restricted or
 -- unavailable: one block of words). Returns w (the window's cap), h, stacked (Buy under the name) and rowH.
 function WindowLayout.shop(safeW: number, safeH: number, state: string, packs: number)

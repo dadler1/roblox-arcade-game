@@ -102,7 +102,7 @@ Reconciled with the economy report (numbers in brackets show where it changed th
 - [ ] AC16 [ui] (R-0048.3) The rule, the target and the fill are visible on the wheel screen before every spin, beside "Prizes & odds"; no shop link or buy control sits on the meter; Spin! stays unobstructed.
 - [ ] AC17 [spec] (R-0048.3) The odds-policy re-review row for the Wishlist meter exists in `docs/review-policy-odds.md` before the P5 commit.
 - [ ] AC18 [spec] (R-0048.4) Fizz Float (when built) pays from the shared pool with share 20 and has a Mastery track; bumper cars and the ball pit pay no tickets and have no track.
-- [ ] AC19 [spec] (R-0048.4) No developer product, pass or prompt sells XP, levels, titles, trails, meter points or targets (source scan of `Config.Products` and `ShopService`); flat 0.5 R$ a ticket, no decoy, nothing won is Robux-only.
+- [ ] AC19 [spec] (R-0048.4) No developer product, pass or prompt sells XP, levels, titles, trails, meter points or targets (source scan of `Config.Products` and `ShopService`); Small at 0.5 R$ a ticket and Medium 350 tickets for 150 R$ (R-0065, 2026-11-29: the PO accepts that bought tickets fill the meter 16.7% more for each Robux on Medium), no decoy, nothing won is Robux-only.
 - [ ] AC20 [ui] (R-0048, all) Phone landscape 750x381 first, then 401x778 and 1375x1032: pool bar, results line, meter and Mastery strip fit with no overlap of the ticket plus button or Spin!, no text under the minimums in the brief.
 
 ## Test plan

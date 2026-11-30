@@ -2423,13 +2423,15 @@ Config.BumperCars = {
 }
 
 -- Developer products on the Creator Dashboard (owned by the group that owns
--- the place). One flat rate of 0.5 R$ per ticket, and each pack is a whole
+-- the place). Small is 0.5 R$ a ticket. Medium gives 350 tickets for 150 R$,
+-- a bonus of 50 tickets (one Basic spin) over that rate (R-0065,
+-- docs/reviews/r0065-medium-bonus-economy.md). Each pack is a whole
 -- number of Basic spins. `robux` is the price set on the dashboard: the
 -- server warns at startup if the live price differs. A product with id 0 is
 -- shown as "Coming soon".
 Config.Products = {
 	TicketsSmall = { id = 3724359636, name = "Ticket Pack (Small)", tickets = 100, robux = 50 },
-	TicketsMedium = { id = 3724360225, name = "Ticket Pack (Medium)", tickets = 300, robux = 150 },
+	TicketsMedium = { id = 3724360225, name = "Ticket Pack (Medium)", tickets = 350, robux = 150 },
 }
 
 return Config

@@ -43,6 +43,28 @@ return function(t)
 		w:expectEqual("the Profile push has the paid count", pushed and pushed.args[1].paidTickets, small.tickets)
 	end)
 
+	-- R-0065: the Medium pack grants its 350 tickets (300 plus a bonus of 50) through DataService.addTickets.
+	scenario(t, "a Medium purchase grants 350 tickets through addTickets", { isStudio = true }, function(w)
+		local _, medium = boot(w)
+		w:expectEqual("the Medium pack is 350 tickets", medium.tickets, 350)
+		local bob = Game.join(w, "Bob")
+		local data = Game.data(w)
+		local calls = {}
+		local real = data.addTickets
+		data.addTickets = function(player, amount, ...)
+			table.insert(calls, amount)
+			return real(player, amount, ...)
+		end
+		local decision = w:deliverReceipt(bob, medium.id, "m1")
+		data.addTickets = real
+		w:expect("the receipt is granted", w.market.isGranted(decision))
+		w:expectEqual("addTickets was called once", #calls, 1)
+		w:expectEqual("addTickets got 350", calls[1], 350)
+		w:expectEqual("350 tickets arrive", Game.tickets(w, bob), 20 + 350)
+		w:expectEqual("the 350 count as bought", Game.profile(w, bob).paidTickets, 350)
+		w:expectEqual("the save holds the new balance", Game.stored(w, bob).tickets, 20 + 350)
+	end)
+
 	scenario(t, "a duplicate delivery of a granted purchase grants nothing more", { isStudio = true }, function(w)
 		local small = boot(w)
 		local ann = Game.join(w, "Ann")

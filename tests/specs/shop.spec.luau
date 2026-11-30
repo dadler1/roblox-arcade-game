@@ -78,8 +78,8 @@ return function(t)
 		t.equal("same PurchaseId twice adds once", p.tickets, 100)
 	end
 
-	-- The real products (A3a): a flat 0.5 R$ per ticket, whole Basic spins,
-	-- and nothing but the two packs.
+	-- The real products (A3a; R-0065): Small at 0.5 R$ a ticket, Medium with a bonus of at most 25%
+	-- (at least 0.4 R$ a ticket), whole Basic spins, and nothing but the two packs.
 	do
 		local Config = t.load("src/shared/Config.luau")
 		local basic = Config.Wheels[1].cost
@@ -87,10 +87,17 @@ return function(t)
 		for key, product in Config.Products do
 			count += 1
 			t.equal(key .. " is whole Basic spins", product.tickets % basic, 0)
-			t.equal(key .. " costs 0.5 R$ a ticket", product.robux / product.tickets, 0.5)
+			local rate = product.robux / product.tickets
+			if key == "TicketsSmall" then
+				t.equal(key .. " costs 0.5 R$ a ticket", rate, 0.5)
+			else
+				t.check(key .. " costs under 0.5 R$ a ticket and at least 0.4 (" .. rate .. ")", rate < 0.5 and rate >= 0.4)
+			end
 			t.check(key .. " has a dashboard id", type(product.id) == "number" and product.id > 0)
 		end
 		t.equal("exactly two products", count, 2)
+		t.equal("Small is 100 tickets for 50 R$", Config.Products.TicketsSmall.tickets .. "/" .. Config.Products.TicketsSmall.robux, "100/50")
+		t.equal("Medium is 350 tickets for 150 R$ (R-0065)", Config.Products.TicketsMedium.tickets .. "/" .. Config.Products.TicketsMedium.robux, "350/150")
 		for _, gone in { "TicketsLarge", "Boost", "SeasonalSpin" } do
 			t.equal(gone .. " is gone", Config.Products[gone], nil)
 		end
@@ -117,7 +124,9 @@ return function(t)
 		local shop = menus:sub(menus:find("function Menus.openShop()", 1, true), (menus:find("-- Snack bar ---", 1, true)))
 		t.check("the Buy buttons are chunky primary (coral)", shop:find('role = "primary",', 1, true) ~= nil)
 		t.check("no purple Secondary Buy button is left", shop:find("BackgroundColor3 = UI.Colors.Secondary,", 1, true) == nil)
-		t.check("the best-value pack is marked", shop:find('Text = "Best value"', 1, true) ~= nil and shop:find("bestKey", 1, true) ~= nil)
+		t.check("the best-value pack is marked", shop:find('"Best value"', 1, true) ~= nil and shop:find("bestKey", 1, true) ~= nil)
+		t.check("the tag names the bonus (R-0065)", shop:find('("+%s bonus"):format(UI.formatNumber(bonus))', 1, true) ~= nil)
+		t.check("the bonus comes from the layout", shop:find("WindowLayout.bonusTickets(shop.products, SHOP_ORDER, bestKey)", 1, true) ~= nil)
 		t.check("the purchase call is unchanged", shop:find('Net.func("BuyProduct"):InvokeServer(key)', 1, true) ~= nil)
 		t.check(
 			"the restricted and unavailable messages are unchanged",
@@ -149,7 +158,17 @@ return function(t)
 		for key, product in Config.Products do
 			live[key] = pack(product.tickets, product.robux)
 		end
-		t.equal("today's two packs have no badge", WindowLayout.bestValue(live, { "TicketsSmall", "TicketsMedium" }), nil)
+		local liveOrder = { "TicketsSmall", "TicketsMedium" }
+		t.equal("today's Medium pack has the badge (R-0065)", WindowLayout.bestValue(live, liveOrder), "TicketsMedium")
+		t.equal("today's Medium bonus is 50 tickets", WindowLayout.bonusTickets(live, liveOrder, "TicketsMedium"), 50)
+		t.equal("today's Small pack has no bonus", WindowLayout.bonusTickets(live, liveOrder, "TicketsSmall"), nil)
+		t.equal("equal packs have no bonus", WindowLayout.bonusTickets(packs(pack(100, 50), pack(300, 150)), order, "Medium"), nil)
+		t.equal("a bonus is rounded down", WindowLayout.bonusTickets(packs(pack(100, 30), pack(301, 90)), order, "Medium"), 1)
+		t.equal("a bonus under 1 ticket shows no number", WindowLayout.bonusTickets(packs(pack(100, 30), pack(300.5, 90)), order, "Medium"), nil)
+		t.equal("a pack off sale is not the base", WindowLayout.bonusTickets(packs(pack(200, 50, false), pack(350, 150)), order, "Medium"), nil)
+		t.equal("the best rate of the others is the base", WindowLayout.bonusTickets(tie, three, "Large"), nil)
+		local ladder = { Small = pack(100, 50), Medium = pack(330, 150), Large = pack(700, 300) }
+		t.equal("the base is the next best rate, not the worst", WindowLayout.bonusTickets(ladder, three, "Large"), 40)
 		local menus = require("@lune/fs").readFile("src/client/Menus.luau")
 		t.check("the Shop asks the layout for the badge", menus:find("WindowLayout.bestValue(shop.products, SHOP_ORDER)", 1, true) ~= nil)
 	end

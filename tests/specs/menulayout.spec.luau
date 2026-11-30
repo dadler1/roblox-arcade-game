@@ -243,7 +243,7 @@ return function(t)
 		local WindowLayout = t.load("src/shared/WindowLayout.luau")
 		local CHAR = 8
 		local ticketsW = #"+1,000 tickets" * CHAR
-		local tagW = #"Best value" * CHAR + 16
+		local tagW = math.max(#"Best value", #"+50 bonus") * CHAR + 16
 		local textLeft = 56 + 12
 		for _, dev in
 			{
