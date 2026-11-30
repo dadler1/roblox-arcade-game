@@ -2112,7 +2112,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-30 (PO 3 session); goal text from PO 3 brief to PO 4",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "A new player cannot start or receive an aura battle: no arena door, no Challenge button, no battle NPC, no battle goal, no battle hint and no battle text in How to play",
@@ -2132,10 +2132,11 @@
       ],
       "supporting": [
         "src/server/MogService.luau",
-        "src/shared/Config.luau"
+        "src/shared/Config.luau",
+        "docs/reviews/hide-aura-battles-code.md"
       ],
       "evidence": [],
-      "notes": "Launch mode, Part 2. Build after the launch-fixes session releases MogService.luau and Config.luau. Sonnet builder; code review only if remotes change."
+      "notes": "Launch mode, Part 2. Build after the launch-fixes session releases MogService.luau and Config.luau. Sonnet builder; code review only if remotes change. Built 2026-11-30 in 204f5f1 (switch Config.AuraBattles.Live = false); review e6a0e9f READY, 2 Minor. Open: Studio walk to confirm no other route into the arena; 750x381 capture in the C5 run."
     },
     {
       "id": "R-0067",
@@ -2144,7 +2145,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-30 (PO 3 session); goal text from PO 3 brief to PO 4; first sentence verbatim from the transcript search, the start of his message is cut off",
       "lane": "economy",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Pets give aura over time on the server; a rarer pet gives more aura",
@@ -2163,14 +2164,19 @@
           "check": "economy report in docs/reviews/"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "pet-aura"
+      ],
       "supporting": [
         "src/server/AuraService.luau",
         "src/shared/Config.luau",
-        "src/server/ProfileSchema.luau"
+        "src/server/ProfileSchema.luau",
+        "docs/cards/pet-aura.md",
+        "docs/reviews/pet-aura-economy.md",
+        "docs/ui/pet-aura.md"
       ],
       "evidence": [],
-      "notes": "Launch mode, Part 3. Daniel's choice overrides the launch-window ban on save schema work for this one change. Today a worn pet already adds Config.Aura.Passive.Pet per 30 s tick (cap 100 a day). The pack decides what changes. Daniel approves the design in chat; Opus builder and Opus review."
+      "notes": "Launch mode, Part 3. Daniel's choice overrides the launch-window ban on save schema work for this one change. Today a worn pet already adds Config.Aura.Passive.Pet per 30 s tick (cap 100 a day). The pack decides what changes. Daniel approves the design in chat; Opus builder and Opus review. Daniel approved 2026-11-30 in chat: option B (collection counts), free starter pet DicePup, lower title ladder. No save schema field change; data change is a DicePup grant and equip."
     }
   ],
   "tickets": {
@@ -2651,6 +2657,13 @@
         "R-0066"
       ],
       "notes": "Launch mode Part 2. Sonnet builder after launch-fixes releases MogService.luau and Config.luau. Short code review (remotes)."
+    },
+    "pet-aura": {
+      "pack": "docs/cards/pet-aura.md",
+      "requirements": [
+        "R-0067"
+      ],
+      "notes": "Launch mode Part 3. Risk high. Opus builder, Opus code review of the ProfileSchema and AuraService change."
     }
   }
 }
