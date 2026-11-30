@@ -98,7 +98,9 @@ Common to A to C: the game must still earn about 250 unique engaged plays from a
 
 ### 3a. Title options (none contain "Hangout")
 
-**Decided by Daniel, 2026-11-01: the experience is called "The Mog Arcade"** (open to suggestions). The table below was written before that and recommends keeping "mog" out of the first publish; treat its risks as checks to run on the day: ad moderation of the title and thumbnail, search clashes, and the tagline A/B with "Flex" as the fallback word. Nothing here is a blocker for the name itself except G15.
+**Decided by Daniel, 2026-11-29 (R-0064): the experience is called "Aura Arcade".** No public text says "mog". Rename the place in Creator Hub at publish, then run G15 on this name. The text and table below are history.
+
+**Earlier, 2026-11-01: the experience is called "The Mog Arcade"** (open to suggestions). The table below was written before that and recommends keeping "mog" out of the first publish; treat its risks as checks to run on the day: ad moderation of the title and thumbnail, search clashes, and the tagline A/B with "Flex" as the fallback word. Nothing here is a blocker for the name itself except G15.
 
 Roblox's name guidance: keep it consistent, avoid repeated words, use decorations sparingly (H, publish page). The internal place is called "Arcade Cafe". "Arcade", "Cafe" and "Neon" are crowded words on Roblox search; check uniqueness on the day.
 
@@ -121,7 +123,7 @@ Check each against: no brand names or close variants ("Connect Four", "Pong", "B
 >
 > Earn tickets, spin the prize wheels and wear what you win: pets, hats, back items, animations and emotes. Every wheel lists every prize and its odds before you spin. Everything can be earned by playing. Robux is an optional shortcut and never helps you win a game.
 >
-> Ready for a duel? Step into the arena for a quick best-of-3 "mog" against a friend or one of the arcade regulars. It is a silly, cartoon skill game played with emotes, so no chat is needed. [Alt, if "mog" is held back: "...a quick best-of-3 duel..."]
+> Ready for a duel? Step into the arena for a quick best-of-3 aura battle against a friend or one of the arcade regulars. It is a silly, cartoon skill game played with emotes, so no chat is needed.
 >
 > Fresh goals every day.
 
@@ -149,7 +151,7 @@ Make at least three for the ad test so Ads Manager can split them (arcade-plan s
 |---|---|---|---|
 | T1 | The arcade floor at night from the entrance | Neon cabinets in rows, 2-3 players mid-game, tickets popping | Empty room; chat text; player names |
 | T2 | Prize wheel reveal | A Rare or Epic pet being unveiled with confetti, ticket count visible | Odds shown as "lucky", Robux icons, countdowns, a Legendary shown as typical |
-| T3 | Mog arena moment | Spotlight on the winner, confetti, crowd of regulars, the emote reveal | The loser mid-launch in a way that looks like an attack (`docs/review-policy-mog.md` finding 6) |
+| T3 | Aura arena moment | Spotlight on the winner, confetti, crowd of regulars, the emote reveal | The loser mid-launch in a way that looks like an attack (`docs/review-policy-mog.md` finding 6) |
 | T4 | Game collage (optional) | Three cabinet screens: Snake, Basket Toss, Mountain Racers | Third-party game UIs |
 | T5 | Friends at a table (optional) | Two avatars playing Checkers or Four in a Row | Any text in chat bubbles |
 
@@ -296,7 +298,7 @@ Error spikes; purchase and grant failures; `DataSession` tempProfile, kicked and
 5. **Audience before Select:** (a) soft launch with a quiet 16+ audience to learn and fill the 250 trial plays, with no ads until gates read; (b) wait for Select before any ads; (c) ads to 16-17 and 18+ as the trial and a retention read. This changes what the gates mean. **Daniel's answer (2026-11-01): (c) ads to 16-17 and adults.** So the stage-1 gates read a 16+ cohort, not the 13-15 target. Set the campaign's age targeting to 16 and over, read D1/D7 and session as "16+ results", and treat any pass as a pass for that cohort only. Those plays also count toward the Select trial. Start the Select route (decision 2) in parallel so 13-15 players are not waiting on it.
 6. **Soft-launch server size:** `Config.MaxPlayers` is now 12 (arcade plan). Daniel sets the same number in the place settings (card 108), or says to use 24.
 7. **Voice and private-feeling rooms:** spatial voice on or off; keep karaoke rooms, party booths and the photo booth in the soft launch or defer (trends open question 3).
-8. **"Mog" in public copy:** in the description and title now, held for an A/B test, or "duel" only. Also whether the live Small-pack purchase test (ST-11) is done and by whom.
+8. **"Mog" in public copy: closed.** Daniel removed it on 2026-11-29 (R-0064). Still open: whether the live Small-pack purchase test (ST-11) is done and by whom.
 
 ## 8. Re-check on the day
 

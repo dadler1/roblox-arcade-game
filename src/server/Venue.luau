@@ -21,6 +21,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
+local VenueText = require(game.ReplicatedStorage.Shared.VenueText)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
@@ -627,7 +628,7 @@ local function buildLobby(venue: Instance)
 	for _, x in { -8, 8 } do
 		deco(lobby, "Door", Vector3.new(14, 14, 0.4), CFrame.new(x, 7, 159.6), Color3.fromRGB(160, 210, 230), Enum.Material.Glass).Transparency = 0.4
 	end
-	sign(lobby, CFrame.new(0, 22, 158.8), Vector3.new(60, 8, 0.4), "Board Game Hangout", Color3.fromRGB(255, 210, 90))
+	sign(lobby, CFrame.new(0, 22, 158.8), Vector3.new(60, 8, 0.4), "Aura Arcade", Color3.fromRGB(255, 210, 90))
 
 	-- Zone signs over each opening in the lobby wall
 	sign(lobby, CFrame.new(-125, 19, 100), Vector3.new(36, 5, 0.4), "Board Game Café", Color3.fromRGB(255, 220, 170))
@@ -1568,7 +1569,7 @@ end
 local function buildBackWest(venue: Instance)
 	local back = newFolder("LoungeAndBooth")
 	floorWithHoles(back, "Floor", -200, -60, -160, -20, { PIT1 }, Color3.fromRGB(56, 44, 70), Enum.Material.Fabric, 0.1)
-	loungePit(back, PIT1, "LoungePit1", Color3.fromRGB(70, 110, 160), "Board Game Hangout TV\nNow showing: Highlights!")
+	loungePit(back, PIT1, "LoungePit1", Color3.fromRGB(70, 110, 160), "Aura Arcade TV\nNow showing: Highlights!")
 	sign(back, CFrame.new(-130, 24, -40) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(30, 5, 0.4), "Lounge", NEON_PINK)
 	for _, p in { Vector3.new(-90, 0, -30), Vector3.new(-80, 0, -110) } do
 		plant(back, p, 1.3)
@@ -1582,7 +1583,7 @@ end
 
 local function buildMiddleLounge(venue: Instance)
 	local mid = newFolder("CenterLounge")
-	loungePit(mid, PIT2, "LoungePit2", Color3.fromRGB(150, 80, 110), "Board Game Hangout TV\nTonight: Bagel Tennis finals")
+	loungePit(mid, PIT2, "LoungePit2", Color3.fromRGB(150, 80, 110), "Aura Arcade TV\nTonight: Bagel Tennis finals")
 	for _, p in { Vector3.new(-32, 0, -4), Vector3.new(32, 0, -4), Vector3.new(-32, 0, -52), Vector3.new(32, 0, -52) } do
 		plant(mid, p, 1.2)
 	end
@@ -1667,6 +1668,7 @@ function Venue.ensure()
 		return
 	end
 	Venue.tagLandmarks(venue)
+	VenueText.refresh(venue) -- signs saved before the Aura Arcade name (R-0064)
 	if not layoutMatches(venue) then
 		return -- the steps below add stations at the old layout's places
 	end

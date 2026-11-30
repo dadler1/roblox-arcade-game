@@ -8,6 +8,9 @@ local fs = require("@lune/fs")
 -- the commit that renames its text. A pending file that is already clean fails the spec ("remove it from PENDING"), so the list cannot go stale.
 local PENDING = {}
 
+-- Holds the retired sign words as lookup keys, to rewrite signs in a saved venue; playertext_nomog.spec checks its values.
+local RETIRED_WORDS = "src/shared/VenueText.luau"
+
 -- Lines that are log or assert text for developers, not player text.
 local DEV_CALLS = { "warn(", "print(", "assert(", "error(" }
 
@@ -149,7 +152,7 @@ return function(t)
 		pending[path] = true
 	end
 	for _, path in files do
-		if not pending[path] then
+		if not pending[path] and path ~= RETIRED_WORDS then
 			local found = offenders(fs.readFile(path))
 			for _, o in found do
 				t.check(('%s:%d reads aura, not mog: "%s"'):format(path, o.line, o.text), false)
