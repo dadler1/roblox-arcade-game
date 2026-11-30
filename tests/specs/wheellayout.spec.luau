@@ -643,4 +643,50 @@ return function(t)
 			end
 		end
 	end
+
+	-- The spin and reveal window is the size of its content (R-0061): one size for both, the wheel clear of the panel's
+	-- bottom, and no full-width empty band over 20% of the height.
+	do
+		local fs = require("@lune/fs")
+		for _, dev in DEVICES do
+			for _, perk in { false, true } do
+				local safe = { w = dev.w, h = dev.h }
+				local spin = WheelLayout.compute(safe, "spin", { perk = perk })
+				local reveal = WheelLayout.compute(safe, "reveal", { perk = perk })
+				local label = dev.name .. (if perk then " +perk" else "")
+				t.equal(label .. ": the spin and the reveal are one size", spin.panel.w .. "x" .. spin.panel.h, reveal.panel.w .. "x" .. reveal.panel.h)
+				for _, result in { spin, reveal } do
+					local by = {}
+					for _, rect in result.rects do
+						by[rect.name] = rect
+					end
+					local bottom = by.Panel.y + by.Panel.h
+					local lowest = by.Wheel.y + by.Wheel.h
+					if result.mode == "narrow" then
+						if by.Done then
+							lowest = math.max(by.Done.y + by.Done.h, by.Wheels.y + by.Wheels.h)
+							t.near(label .. ": the buttons are 12 px from the bottom", bottom - lowest, 12, 1)
+						end
+					else
+						t.check(label .. ": the wheel is 24 px or more from the panel bottom (" .. bottom - lowest .. ")", bottom - lowest >= 24)
+						if by.Done then
+							lowest = math.max(lowest, by.Done.y + by.Done.h)
+						end
+						t.check(label .. ": the band under the content is 20% or less", bottom - lowest <= 0.2 * by.Panel.h)
+					end
+				end
+			end
+		end
+		local function size(w, h, perk)
+			local ww, hh = WheelLayout.spinPanel({ w = w, h = h }, { perk = perk })
+			return ww .. "x" .. hh
+		end
+		t.equal("the short window", size(750, 323), "594x288")
+		t.equal("the portrait window", size(401, 720), "385x600")
+		t.equal("the portrait window with a perk", size(401, 720, true), "385x622")
+		t.equal("the tablet window", size(1375, 974), "864x528")
+		local source = fs.readFile("src/client/WheelMenu.luau")
+		t.check("the spin opens at the content's size", source:find("size = Vector2.new(layout.panel.w, layout.panel.h)", 1, true) ~= nil)
+		t.check("the card takes the layout's padding", source:find("UI.padding(rlayout.cardPad)", 1, true) ~= nil)
+	end
 end

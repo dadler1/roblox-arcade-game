@@ -974,28 +974,29 @@ end
 
 local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
 local SHOP_FOOTER = "Spend tickets on prize wheels. You can earn everything by playing." -- 11 words (ticket ui-art-and-content: under 12)
-local SHOP_ROW = 72 -- px: a pack row (the art plate is 56)
 
--- Ticket packs. The Buy buttons are the coral primary (the one action of this window); the pack with the most tickets for its price
--- is marked "Best value". The game never opens this by itself: only the ticket counter does.
+-- Ticket packs. The Buy buttons are the coral primary (the one action of this window). A pack is marked "Best value" only when
+-- it gives strictly more tickets for each Robux than every other pack (WindowLayout.bestValue). The window is as high as its
+-- content (WindowLayout.shop, R-0061). The game never opens this by itself: only the ticket counter does.
 function Menus.openShop()
-	local panel, body = window("Shop", Vector2.new(520, 400), UI.Colors.Primary)
-	local list = UI.make("Frame", { Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1, Parent = body })
+	local safe = gui.AbsoluteSize
+	local fit = WindowLayout.shop(safe.X, safe.Y, "list", #SHOP_ORDER)
+	local panel, body = window("Shop", Vector2.new(fit.w, fit.h), UI.Colors.Primary)
+	local list = UI.make("Frame", { Name = "Packs", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body })
 	UI.make("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	UI.label({
+	local footer = UI.label({
 		Name = "Footer",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 44),
+		LayoutOrder = 100,
+		Size = UDim2.new(1, 0, 0, Config.MenuLayout.ShopFooterH),
 		Text = SHOP_FOOTER,
 		TextColor3 = UI.Colors.Muted,
 		Font = UI.BodyFont,
 		TextWrapped = true,
 		MaxTextSize = Config.UIKit.MinText,
 		MinTextSize = Config.UIKit.MinText,
-		Parent = body,
+		Parent = list,
 	})
-	local loading = UI.label({ Size = UDim2.new(1, 0, 0, 40), Text = "Loading…", TextColor3 = UI.Colors.Muted, Parent = list })
+	local loading = UI.label({ Size = UDim2.new(1, 0, 0, fit.rowH), Text = "Loading…", TextColor3 = UI.Colors.Muted, Parent = list })
 	local ok, shop = pcall(function()
 		return Net.func("GetShop"):InvokeServer()
 	end)
@@ -1004,8 +1005,15 @@ function Menus.openShop()
 	end
 	loading:Destroy()
 	local function message(text: string)
+		-- one block of words: the window shrinks to it
+		local constraint = panel:FindFirstChildOfClass("UISizeConstraint")
+		if constraint then
+			local small = WindowLayout.shop(safe.X, safe.Y, "message", #SHOP_ORDER)
+			constraint.MaxSize = Vector2.new(small.w, small.h)
+		end
+		footer:Destroy()
 		UI.label({
-			Size = UDim2.new(1, 0, 0, 60),
+			Size = UDim2.new(1, 0, 0, Config.MenuLayout.ShopMessageH),
 			Text = text,
 			TextColor3 = UI.Colors.Muted,
 			Font = UI.BodyFont,
@@ -1023,14 +1031,8 @@ function Menus.openShop()
 		return
 	end
 
-	-- the hero: the enabled pack that gives the most tickets for its price
-	local bestKey, bestRatio = nil, 0
-	for _, key in SHOP_ORDER do
-		local product = shop.products[key]
-		if product and product.enabled and product.price and product.price > 0 and (product.tickets or 0) / product.price > bestRatio then
-			bestKey, bestRatio = key, (product.tickets or 0) / product.price
-		end
-	end
+	-- the hero: the one pack that really gives more for each Robux (none on a tie)
+	local bestKey = WindowLayout.bestValue(shop.products, SHOP_ORDER)
 	local buttons: { [string]: TextButton } = {}
 	local labels: { [string]: string } = {}
 	local pending = false
@@ -1045,13 +1047,12 @@ function Menus.openShop()
 		local product = shop.products[key]
 		if product then
 			local hero = key == bestKey
-			-- On a narrow screen the text column (0.66 of the row less the art and the gap to Buy) cannot hold the ticket count and the badge
-			-- side by side: the badge ran under the Buy button (V5). There the pack row is taller and the badge has its own line.
-			local stacked = hero and gui.AbsoluteSize.X < Config.MenuLayout.ShopStackBelow
-			local lines = if stacked then 3 else 2
+			local stacked = fit.stacked -- a narrow screen: Buy goes under the name, across the row, so the name keeps one line
+			local inner = (if stacked then Config.MenuLayout.ShopRow else fit.rowH) - 16 -- the art and the two lines of words
+			local art = math.min(56, inner)
 			local row = UI.make("Frame", {
 				Name = "Pack" .. key,
-				Size = UDim2.new(1, 0, 0, SHOP_ROW + (if stacked then Config.MenuLayout.ShopTagRow else 0)),
+				Size = UDim2.new(1, 0, 0, fit.rowH),
 				BackgroundColor3 = UI.Colors.White,
 				LayoutOrder = order,
 				Parent = list,
@@ -1064,9 +1065,8 @@ function Menus.openShop()
 			-- the art: a dark plate with the drawn ticket, two for the bigger pack, side by side and never overlapping
 			local plate = UI.make("Frame", {
 				Name = "Art",
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromScale(0, 0.5),
-				Size = UDim2.fromOffset(56, 56),
+				Position = UDim2.fromOffset(0, (inner - art) / 2),
+				Size = UDim2.fromOffset(art, art),
 				BackgroundColor3 = UI.Colors.Ink,
 				Parent = row,
 			}, { UI.corner(10), UI.stroke(UI.Colors.Outline, 2) })
@@ -1078,20 +1078,27 @@ function Menus.openShop()
 				ticket.Rotation = if i % 2 == 1 then -6 else 6
 			end
 			local textLeft = 56 + 12
+			local textRight = if stacked then 0 else Config.MenuLayout.ShopBuyW + 8
+			local subH = math.min(24, math.floor(inner / 2))
+			local nameH = math.min(28, inner - subH)
 			local name = UI.label({
+				Name = "PackName",
 				Position = UDim2.fromOffset(textLeft, 0),
-				Size = UDim2.new(0.6, -textLeft, 1 / lines, 0),
+				Size = UDim2.new(1, -(textLeft + textRight), 0, nameH),
 				Text = product.name,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				MaxTextSize = 24,
+				TextScaled = false,
+				TextSize = 20,
+				TextWrapped = false,
+				MaxTextSize = 20,
 				MinTextSize = Config.UIKit.MinText,
 				Parent = row,
 			})
 			UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, Parent = name })
 			local sub = UI.make("Frame", {
 				Name = "Sub",
-				Position = UDim2.new(0, textLeft, 1 / lines, 0),
-				Size = UDim2.new(0.6, -textLeft, 1 / lines, 0),
+				Position = UDim2.fromOffset(textLeft, inner - subH),
+				Size = UDim2.new(1, -(textLeft + textRight), 0, subH),
 				BackgroundTransparency = 1,
 				Parent = row,
 			}, {
@@ -1119,15 +1126,13 @@ function Menus.openShop()
 				local tag = UI.make("Frame", {
 					Name = "BestValue",
 					LayoutOrder = 2,
-					AnchorPoint = if stacked then Vector2.new(0, 0.5) else Vector2.zero,
-					Position = if stacked then UDim2.new(0, textLeft, 5 / 6, 0) else UDim2.new(), -- the third line's middle
-					Size = UDim2.fromOffset(0, 24),
+					Size = UDim2.fromOffset(0, subH),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundColor3 = UI.Colors.Accent,
-					Parent = if stacked then row else sub,
+					Parent = sub,
 				}, { UI.corner(6), UI.stroke(UI.Colors.Outline, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
 				UI.make("TextLabel", {
-					Size = UDim2.fromOffset(0, 24),
+					Size = UDim2.fromOffset(0, subH),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 1,
 					Font = UI.Font,
@@ -1142,11 +1147,16 @@ function Menus.openShop()
 			local b = UI.chunkyButton(row, {
 				role = "primary",
 				text = label,
-				anchorPoint = Vector2.new(1, 0.5),
-				position = UDim2.fromScale(1, 0.5),
-				size = UDim2.new(0.34, 0, 0, 56),
+				anchorPoint = if stacked then Vector2.new(0, 1) else Vector2.new(1, 0.5),
+				position = if stacked then UDim2.fromScale(0, 1) else UDim2.fromScale(1, 0.5),
+				size = if stacked then UDim2.new(1, 0, 0, 48) else UDim2.fromOffset(Config.MenuLayout.ShopBuyW, math.min(56, inner)),
+				maxTextSize = 20,
 			})
 			b.Name = "Buy" .. key
+			-- the price is always on one line, at 20 px (a TextScaled button without wrapping drew at the 16 px floor)
+			b.TextScaled = false
+			b.TextSize = 20
+			b.TextWrapped = false
 			if not product.enabled then
 				UI.setButtonState(b, "disabled")
 				b.Active = false

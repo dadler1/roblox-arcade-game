@@ -16,6 +16,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage.Shared
@@ -757,6 +758,9 @@ local function openPanel(host: any, title: string, opts: any)
 	-- beside it, the body WindowLayout.BodyTop under the top
 	local safe = host.gui.AbsoluteSize
 	local maxW, maxH = WheelLayout.panelMax({ w = safe.X, h = safe.Y })
+	if opts.size then -- the spin and the reveal: as big as their content (WheelLayout.spinPanel, R-0061)
+		maxW, maxH = opts.size.X, opts.size.Y
+	end
 	local panel, body, heading = UI.window(host.gui, title, Vector2.new(maxW, maxH), {
 		color = UI.PlaceColors.Wheel,
 		rightReserve = reserve,
@@ -1215,10 +1219,15 @@ end
 -- The count label has a fixed width (the row less the glyph and its gap, WheelLayout.shelfLabelWidth) instead of sizing itself to the
 -- text: an automatic width measured 77 px for 81 px of text in the review (UI-12), and the spec can check a fixed width against the
 -- longest line ("Emotes 12/40").
-local function shelfLine(parent: Instance, item: any, result: any, plateStub: any)
+local function shelfLine(parent: Instance, item: any, result: any, plateStub: any, centred: boolean?)
 	local row = frame(parent, "Shelf", UDim2.new(1, 0, 0, 24))
 	row.LayoutOrder = 3
-	list(row, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.ShelfGap, v = Enum.VerticalAlignment.Center })
+	list(row, {
+		fill = Enum.FillDirection.Horizontal,
+		gap = WheelLayout.ShelfGap,
+		h = if centred then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left,
+		v = Enum.VerticalAlignment.Center,
+	})
 	if result.duplicate then
 		UI.label({
 			Name = "Duplicate",
@@ -1262,7 +1271,7 @@ local function shelfLine(parent: Instance, item: any, result: any, plateStub: an
 	glyph.LayoutOrder = 1
 	glyph.Parent = row
 	local countSize = WheelLayout.ShelfTextSize
-	UI.label({
+	local count = UI.label({
 		Name = "Count",
 		LayoutOrder = 2,
 		Size = UDim2.new(1, -(WheelLayout.ShelfGlyph + WheelLayout.ShelfGap), 0, 24),
@@ -1277,6 +1286,12 @@ local function shelfLine(parent: Instance, item: any, result: any, plateStub: an
 		TextScaled = false,
 		Parent = row,
 	})
+	if centred then
+		-- The row is as wide as the glyph and the words, so the group sits in the middle of the card. The width comes from the
+		-- text service: TextBounds is read while the card is still popping in (scaled), and a row cut to it showed only "...".
+		local words = TextService:GetTextSize(count.Text, countSize, UI.BodyFont, Vector2.new(1000, 24)).X
+		row.Size = UDim2.fromOffset(WheelLayout.ShelfGlyph + WheelLayout.ShelfGap + math.ceil(words) + 4, 24)
+	end
 end
 
 -- Spins the wheel to the rolled rarity and shows the prize. `result` is the server's WheelResult.
@@ -1287,9 +1302,15 @@ local function runSpin(host: any, result: any)
 	local item = Catalog.get(result.itemId)
 	local wedges = WheelArt.layout(wheelDef.odds, spin().WedgeDegrees) -- the wedges of each rarity are spread round the wheel, mixed with the others
 	local cfg = spin()
-	local layout = layoutOf(host, "spin")
+	-- The prize is already known, so its perk line is made now and the window has the reveal's size from the start.
+	local safe = host.gui.AbsoluteSize
+	local deviceMode = WheelLayout.mode({ w = safe.X, h = safe.Y })
+	local perkLine = if item then Perks.revealLine(item, deviceMode ~= "wide") else nil -- what a pet, hat or back item does (nil when it has no perk)
+	local perk = perkLine ~= nil
+	local layout = layoutOf(host, "spin", { perk = perk })
 	local S, mode = layout.sizes, layout.mode
-	local panel, body, _, parts = openPanel(host, wheelDef.name, { tickets = layout.mode ~= "narrow", live = false })
+	local panel, body, _, parts =
+		openPanel(host, wheelDef.name, { tickets = layout.mode ~= "narrow", live = false, size = Vector2.new(layout.panel.w, layout.panel.h) })
 	host.setBusy(true) -- after the panel is registered: opening it replaces the open window, which a busy wheel would refuse
 	PrizeShimmer.pause(true) -- still while the wheel turns and through the reveal (no near-miss effect)
 	panel.Destroying:Once(PrizeShimmer.resumeIfIdle) -- after openPanel's own hook has dropped this panel's tiles: Done leaves nothing paused
@@ -1311,7 +1332,7 @@ local function runSpin(host: any, result: any)
 		fill = if mode == "narrow" then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
 		gap = WheelLayout.Space.wheelGap,
 		h = Enum.HorizontalAlignment.Center,
-		v = if mode == "narrow" then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center,
+		v = Enum.VerticalAlignment.Top, -- the wheel keeps the clear room under it (WheelLayout.RevealClear)
 	})
 	local wheelHolder = frame(wrap, "WheelBox", UDim2.fromOffset(wheelRect.w, wheelRect.h))
 	wheelHolder.LayoutOrder = 1
@@ -1420,27 +1441,36 @@ local function runSpin(host: any, result: any)
 
 	-- The reveal replaces the strip: the prize on a neutral disc in a rarity ring, its rarity and name, then one line.
 	strip:Destroy()
-	local perkLine = if item then Perks.revealLine(item, mode ~= "wide") else nil -- what a pet, hat or back item does (nil when it has no perk)
-	local rlayout = layoutOf(host, "reveal", { perk = perkLine ~= nil })
+	local rlayout = layoutOf(host, "reveal", { perk = perk })
 	local R = rlayout.sizes
+	local onTop = mode == "wide" -- the art on top of the words, everything centred
+	local sideReveal = rectNamed(rlayout, "SideColumn")
+	side.Size = UDim2.fromOffset(sideReveal.w, sideReveal.h)
 	local card = UI.make("Frame", {
 		Name = "Card",
 		LayoutOrder = 1,
 		Size = UDim2.new(1, 0, 0, rectNamed(rlayout, "Card").h),
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = side,
-	}, { UI.corner(12), UI.stroke(Config.RarityColors[rarity], 3), UI.padding(WheelLayout.Space.card) })
-	list(card, { fill = Enum.FillDirection.Horizontal, gap = WheelLayout.Space.card, v = Enum.VerticalAlignment.Center })
+	}, { UI.corner(12), UI.stroke(Config.RarityColors[rarity], 3), UI.padding(rlayout.cardPad) })
+	list(card, {
+		fill = if onTop then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
+		gap = WheelLayout.Space.card,
+		h = if onTop then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left,
+		v = Enum.VerticalAlignment.Center,
+	})
 	local artBox = frame(card, "Art", UDim2.fromOffset(R.art, R.art))
 	artBox.LayoutOrder = 1
 	local disc = itemDisc(artBox, item, rarity, R.art, 4)
 	disc.Name = "ArtDisc"
-	local text = frame(card, "Text", UDim2.new(1, -(R.art + WheelLayout.Space.card), 1, 0))
+	local text =
+		frame(card, "Text", if onTop then UDim2.new(1, 0, 1, -(R.art + WheelLayout.Space.card)) else UDim2.new(1, -(R.art + WheelLayout.Space.card), 1, 0))
 	text.LayoutOrder = 2
-	list(text, { gap = 4, v = Enum.VerticalAlignment.Center })
+	local textAlign = if onTop then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+	list(text, { gap = 4, h = textAlign, v = Enum.VerticalAlignment.Center })
 	local wordRow = frame(text, "Rarity", UDim2.new(1, 0, 0, 22))
 	wordRow.LayoutOrder = 1
-	list(wordRow, { fill = Enum.FillDirection.Horizontal, gap = 6, v = Enum.VerticalAlignment.Center })
+	list(wordRow, { fill = Enum.FillDirection.Horizontal, gap = 6, h = textAlign, v = Enum.VerticalAlignment.Center })
 	if item then
 		local pipBox = frame(wordRow, "PipBox", UDim2.fromOffset(PIPS[rarity] * 8, 8))
 		pipBox.LayoutOrder = 1
@@ -1455,7 +1485,7 @@ local function runSpin(host: any, result: any)
 				Parent = pipBox,
 			}, { UI.corner(999) })
 		end
-		UI.label({
+		local word = UI.label({
 			Name = "Word",
 			LayoutOrder = 2,
 			Size = UDim2.new(1, -(PIPS[rarity] * 8 + 6), 1, 0),
@@ -1466,18 +1496,24 @@ local function runSpin(host: any, result: any)
 			MinTextSize = Config.UIKit.MinText,
 			Parent = wordRow,
 		})
+		if onTop then -- as wide as the word, so the pips and the word are one centred group
+			word.TextScaled = false
+			word.TextSize = 20
+			word.Size = UDim2.new(0, 0, 1, 0)
+			word.AutomaticSize = Enum.AutomaticSize.X
+		end
 		UI.label({
 			Name = "ItemName",
 			LayoutOrder = 2,
 			Size = UDim2.new(1, 0, 0, if mode == "wide" then 40 else 32),
 			Text = item.name,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			TextXAlignment = if onTop then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 			TextWrapped = true,
 			MaxTextSize = if mode == "wide" then 34 else 26,
 			MinTextSize = Config.UIKit.MinText,
 			Parent = text,
 		})
-		shelfLine(text, item, result, parts.stub)
+		shelfLine(text, item, result, parts.stub, onTop)
 		if perkLine then
 			perkLine.LayoutOrder = 4
 			perkLine.Parent = text

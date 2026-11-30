@@ -21,6 +21,7 @@ local Modal = require(script.Parent.Modal)
 local Pointer = require(script.Parent.Pointer)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
+local WindowLayout = require(Shared.WindowLayout)
 
 local Quests = {}
 
@@ -642,6 +643,32 @@ local function showMeTarget(goal: any): BasePart?
 	end)
 end
 
+-- Points at a place to play and says what happened. `isMog` picks the note when no regular is free.
+local function pointAt(target: BasePart?, isMog: boolean)
+	local result = if target then Pointer.show(target, Q.ShowMeSeconds) else nil
+	if result == "ok" then
+		Sfx.play("Point", 0.5)
+	elseif result == "here" then
+		showNote("You're right here!", "flag")
+	elseif isMog then
+		showNote("Try an aura battle", "help") -- no regular is free to point at
+	else
+		showNote("Nothing free to show right now", "help")
+	end
+end
+
+-- The locked panel's Go: closes the panel and points at the nearest free cabinet a player can play alone, because one game
+-- unlocks the goals (R-0061). It never moves or seats the player.
+local function goPlay()
+	closePanel()
+	pointAt(
+		nearestSeat(function(gameType)
+			return inList(Q.Arcade, gameType) and Config.SeatsRequired[gameType] == 1
+		end),
+		false
+	)
+end
+
 -- The row's Show me button: closes the panel and points at where to play.
 local function showMe(slot: any)
 	local goal
@@ -651,17 +678,7 @@ local function showMe(slot: any)
 		end
 	end
 	closePanel()
-	local target = if goal then showMeTarget(goal) else nil
-	local result = if target then Pointer.show(target, Q.ShowMeSeconds) else nil
-	if result == "ok" then
-		Sfx.play("Point", 0.5)
-	elseif result == "here" then
-		showNote("You're right here!", "flag")
-	elseif goal and goal.kind == "mog" then
-		showNote("Try an aura battle", "help") -- no regular is free to point at
-	else
-		showNote("Nothing free to show right now", "help")
-	end
+	pointAt(if goal then showMeTarget(goal) else nil, goal ~= nil and goal.kind == "mog")
 end
 
 local function dailyRow(parent: Instance, slot: any, rowHeight: number, big: boolean)
@@ -1083,8 +1100,41 @@ local function watchBoards()
 	end)
 end
 
-local function lockedBody(body: Frame)
-	UI.label({ Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0, 0.3), Text = "Play 1 game to unlock goals", MaxTextSize = 26, Parent = body })
+-- The locked, loading and error states are one block (R-0061, WindowLayout.goals): the lock, one line and the one thing to do
+-- about it. Without a button (loading) the block is centred in the body.
+local function emptyBody(body: Frame, fit: any, line: string, action: any?)
+	local top = if action then 0 else math.floor((16 + 52) / 2)
+	local lockIcon = UI.icon("lock", fit.icon)
+	lockIcon.Name = "Lock"
+	lockIcon.AnchorPoint = Vector2.new(0.5, 0)
+	lockIcon.Position = UDim2.new(0.5, 0, 0, top)
+	lockIcon.Parent = body
+	UI.label({
+		Name = "Line",
+		Position = UDim2.fromOffset(0, top + fit.icon + 12),
+		Size = UDim2.new(1, 0, 0, fit.line),
+		Text = line,
+		MaxTextSize = if fit.wide then 26 else 20,
+		MinTextSize = Config.UIKit.MinText,
+		Parent = body,
+	})
+	if action then
+		local button = UI.chunkyButton(body, {
+			role = "primary",
+			icon = action.icon,
+			text = action.text,
+			anchorPoint = Vector2.new(0.5, 0),
+			position = UDim2.new(0.5, 0, 0, fit.icon + 12 + fit.line + 16),
+			size = UDim2.fromOffset(160, 52),
+			maxTextSize = 26,
+			onClick = action.onClick,
+		})
+		button.Name = action.name
+		local drawn = button:FindFirstChild("Icon")
+		if drawn then
+			UI.tintIcon(drawn, UI.Colors.White) -- white like the word beside it, not the dark role tint
+		end
+	end
 end
 
 renderPanel = function()
@@ -1095,45 +1145,48 @@ renderPanel = function()
 		child:Destroy()
 	end
 	local body = panelBody
+	-- The window is as high as this state's content (the cap changes; the window itself stays the screen less its margins).
+	local screen = panelGui.AbsoluteSize
+	local unlocked = view ~= nil and view.unlocked == true
+	local fit = WindowLayout.goals(screen.X, screen.Y, if unlocked then "unlocked" else "locked", if unlocked then #view.slots else 0)
+	local constraint = panel:FindFirstChildOfClass("UISizeConstraint")
+	if constraint then
+		constraint.MaxSize = Vector2.new(fit.w, fit.h)
+	end
+	local title = panel:FindFirstChild("Title", true)
+	if title then
+		title.Text = if unlocked and view.allDone then "All done today!" else "Daily goals"
+	end
 	if not view then
 		local errored = os.clock() - loadToken > Q.LoadTimeoutSeconds
-		UI.label({
-			Size = UDim2.new(1, 0, 0, 40),
-			Position = UDim2.fromOffset(0, 40),
-			Text = if errored then "Couldn't load goals." else "Loading goals…",
-			MaxTextSize = 26,
-			Parent = body,
-		})
-		if errored then
-			UI.chunkyButton(body, {
-				role = "secondary",
-				text = "Try again",
-				anchorPoint = Vector2.new(0.5, 0),
-				position = UDim2.new(0.5, 0, 0, 100),
-				size = UDim2.fromOffset(160, 44),
-				maxTextSize = 20,
-				onClick = function()
-					loadToken = os.clock()
-					Net.event("QuestRequest"):FireServer()
-					renderPanel()
-					task.delay(Q.LoadTimeoutSeconds + 0.2, function()
-						if panelOpen and not view then
-							renderPanel()
-						end
-					end)
-				end,
-			})
-		end
+		emptyBody(
+			body,
+			fit,
+			if errored then "Couldn't load goals." else "Loading goals…",
+			if errored
+				then {
+					name = "TryAgain",
+					text = "Try again",
+					onClick = function()
+						loadToken = os.clock()
+						Net.event("QuestRequest"):FireServer()
+						renderPanel()
+						task.delay(Q.LoadTimeoutSeconds + 0.2, function()
+							if panelOpen and not view then
+								renderPanel()
+							end
+						end)
+					end,
+				}
+				else nil
+		)
 		return
 	end
 	if not view.unlocked then
-		lockedBody(body)
+		emptyBody(body, fit, "Play 1 game to unlock goals", { name = "Go", text = "Go", icon = "play", onClick = goPlay })
 		return
 	end
-	local size = panel.AbsoluteSize
-	local compact = size.Y < Q.CompactBelow
-	local big = size.X >= 560 and not compact
-	local rowHeight = if big then 88 elseif compact then 64 else 72
+	local compact, big, rowHeight = fit.compact, fit.big, fit.rowH
 	if compact then
 		local left = UI.make("Frame", { Size = UDim2.new(1, -208, 1, 0), BackgroundTransparency = 1, Parent = body })
 		UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = left })
@@ -1145,7 +1198,7 @@ renderPanel = function()
 			{ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 196, 1, 0), BackgroundTransparency = 1, Parent = body }
 		)
 		UI.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = right })
-		weeklyCard(right, 130)
+		weeklyCard(right, fit.weeklyH)
 		swapFooter(right, true)
 	else
 		local column = UI.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body })
@@ -1153,14 +1206,9 @@ renderPanel = function()
 		for _, slot in view.slots do
 			dailyRow(column, slot, rowHeight, big)
 		end
-		local cardHolder =
-			UI.make("Frame", { LayoutOrder = 8, Size = UDim2.new(1, 0, 0, if big then 140 else 120), BackgroundTransparency = 1, Parent = column })
-		weeklyCard(cardHolder, if big then 140 else 120)
+		local cardHolder = UI.make("Frame", { LayoutOrder = 8, Size = UDim2.new(1, 0, 0, fit.weeklyH), BackgroundTransparency = 1, Parent = column })
+		weeklyCard(cardHolder, fit.weeklyH)
 		swapFooter(column, false)
-	end
-	local title = panel:FindFirstChild("Title", true)
-	if title then
-		title.Text = if view.allDone then "All done today!" else "Daily goals"
 	end
 end
 

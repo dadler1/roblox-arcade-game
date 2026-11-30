@@ -30,7 +30,7 @@ WheelLayout.Sizes = {
 		odds = 64,
 		oddsText = 16, -- the word alone: no icon in 64 px
 		soonText = 16,
-		wheel = 204,
+		wheel = 200,
 		stripDisc = 48,
 		stripW = 56,
 		art = 92,
@@ -69,11 +69,11 @@ WheelLayout.Sizes = {
 		wheel = 440,
 		stripDisc = 72,
 		stripW = 80,
-		art = 150,
+		art = 200, -- centred on top of the reveal card (R-0061): spare tablet room goes to the prize
 		name = 26,
 		listName = 20, -- the cabinet's name beside the cost stub in a 212 px row
 		gap = 8,
-		sideMax = 440,
+		sideMax = 360,
 	},
 }
 
@@ -132,6 +132,10 @@ function WheelLayout.panelMax(safe: { w: number, h: number }): (number, number)
 	return P.maxW, if WheelLayout.mode(safe) == "narrow" then WheelLayout.NarrowMaxH else P.maxH
 end
 WheelLayout.Pad = 12 -- panel padding
+-- The spin and reveal window takes the size of its content (R-0061; docs/ui/gate-panel-fixes.md): `RevealClear` is the room
+-- kept inside the body around the wheel and under the last button.
+WheelLayout.RevealClear = 12
+WheelLayout.RevealPad = 8 -- px: the card's padding on a screen too low for the usual 12
 -- The wheel window is UI.window (card dc8431): the tilted title tab, the ticket stub and the plus beside the red Close, and the body
 -- WindowLayout.BodyTop under the top of the content. The old title plate and its marquee bulbs are gone.
 WheelLayout.HeaderH = WindowLayout.BodyTop -- the header row: the 44 px Close and 8 px under it
@@ -209,9 +213,49 @@ local function add(list: { Rect }, name: string, parent: string?, x: number, y: 
 	return list[#list]
 end
 
--- The panel and its standing regions: the header row (tab, stub, plus, Close) and the body under it.
-function WheelLayout.frame(safe: { w: number, h: number })
+-- The reveal card's height at a card padding `pad`, with or without the perk line.
+function WheelLayout.cardHeight(mode: string, perk: boolean?, pad: number?): number
+	local S = WheelLayout.Sizes[mode]
+	local p = pad or WheelLayout.Space.card
+	local lineH = if mode == "wide" then 34 else 24
+	local nameH = if mode == "wide" then 40 else 32
+	local textH = 22 + 4 + nameH + 4 + lineH + (if perk then 4 + 28 else 0) -- rarity, name, shelf and the 28 px perk pill
+	if mode == "wide" then
+		return S.art + WheelLayout.Space.card + textH + 2 * p -- the art on top of the words
+	end
+	return math.max(S.art, textH) + 2 * p
+end
+
+local function buttonsHeight(mode: string): number
+	if mode == "narrow" then
+		return 2 * WheelLayout.Tap + WheelLayout.Gap
+	end
+	return if mode == "wide" then WheelLayout.Sizes.wide.spinH else WheelLayout.Tap
+end
+
+-- The window of the spin and the reveal (one size for both, so it never resizes): the wheel beside the column, or above it on
+-- a phone held upright, with `opts.perk` when the prize has a perk line. Returns w and h.
+function WheelLayout.spinPanel(safe: { w: number, h: number }, opts: any?): (number, number)
+	local mode = WheelLayout.mode(safe)
+	local S = WheelLayout.Sizes[mode]
+	local availW, availH = WindowLayout.size(safe.w, safe.h, WheelLayout.panelMax(safe))
+	local pad, clear = WheelLayout.Pad, WheelLayout.RevealClear
+	local chrome = 2 * pad + WindowLayout.BodyTop
+	if mode == "narrow" then
+		local below = WheelLayout.Space.wheelGap + WheelLayout.cardHeight(mode, opts and opts.perk) + WheelLayout.Space.cardGap
+		return availW, math.min(availH, chrome + S.wheel + below + buttonsHeight(mode))
+	end
+	local w = 2 * (pad + clear) + S.wheel + WheelLayout.Space.wheelGap + S.sideMax
+	return math.min(availW, w), math.min(availH, chrome + S.wheel + clear)
+end
+
+-- The panel and its standing regions: the header row (tab, stub, plus, Close) and the body under it. `view` "spin" or
+-- "reveal" takes the content's size; the list takes the window family's.
+function WheelLayout.frame(safe: { w: number, h: number }, view: string?, opts: any?)
 	local w, h = WindowLayout.size(safe.w, safe.h, WheelLayout.panelMax(safe))
+	if view == "spin" or view == "reveal" then
+		w, h = WheelLayout.spinPanel(safe, opts)
+	end
 	local panel = { x = (safe.w - w) / 2, y = (safe.h - h) / 2, w = w, h = h }
 	local pad = WheelLayout.Pad
 	local header = { x = panel.x + pad, y = panel.y + pad, w = w - 2 * pad, h = WheelLayout.HeaderH }
@@ -254,7 +298,7 @@ function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts:
 	opts = opts or {}
 	local frameMode = WheelLayout.mode(safe) -- the device's mode: it sizes the panel and the header
 	local gap = WheelLayout.Gap
-	local panel, header, body = WheelLayout.frame(safe)
+	local panel, header, body = WheelLayout.frame(safe, view, opts)
 	local mode, S = frameMode, WheelLayout.Sizes[frameMode]
 	if view == "list" then
 		mode, S = WheelLayout.listFit(frameMode, body) -- the list may take another mode than the device's
@@ -284,12 +328,13 @@ function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts:
 	add(rects, "Body", "Panel", body.x, body.y, body.w, body.h, nil)
 	rects[#rects].kind = nil
 
+	local cardPad = WheelLayout.Space.card
 	if view == "list" then
 		WheelLayout._list(rects, body, mode, S, opts.shut or {})
 	else
-		WheelLayout._spin(rects, body, mode, S, view == "reveal", opts)
+		cardPad = WheelLayout._spin(rects, body, mode, S, view == "reveal", opts)
 	end
-	return { mode = mode, frameMode = frameMode, sizes = S, panel = panel, header = headerRect, body = body, rects = rects }
+	return { mode = mode, frameMode = frameMode, sizes = S, panel = panel, header = headerRect, body = body, rects = rects, cardPad = cardPad }
 end
 
 -- The width the word Spin needs in its button at a text size (10 px padding a side).
@@ -448,9 +493,16 @@ function WheelLayout._list(rects, body, mode, S, shut)
 end
 
 -- The wheel and, beside or under it, the featured strip (spin) or the prize card with the way out (reveal).
-function WheelLayout._spin(rects, body, mode, S, reveal, opts)
+function WheelLayout._spin(rects, body, mode, S, reveal, opts): number
 	local gap = WheelLayout.Gap
-	local wheel = math.min(S.wheel, body.h, body.w)
+	local clear = WheelLayout.RevealClear
+	local wheel
+	if mode == "narrow" then
+		local below = WheelLayout.Space.wheelGap + WheelLayout.cardHeight(mode, opts.perk) + WheelLayout.Space.cardGap + buttonsHeight(mode)
+		wheel = math.min(S.wheel, body.w, body.h - below)
+	else
+		wheel = math.min(S.wheel, body.h - clear, body.w)
+	end
 	-- The wheel and its column are one group, centred in the body with equal margins either side (a phone held upright
 	-- stacks them, centred across). The column is only as wide as its content needs: a card 450 px wide would leave the
 	-- wheel stranded at one edge with a lonely gap.
@@ -464,8 +516,14 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 		local sideW = math.min(S.sideMax, body.w - wheel - gapWheel)
 		local groupW = wheel + gapWheel + sideW
 		local left = body.x + (body.w - groupW) / 2
-		wx, wy = left, body.y + (body.h - wheel) / 2
-		side = { x = left + wheel + gapWheel, y = body.y, w = sideW, h = body.h }
+		wx, wy = left, body.y
+		local sideH = wheel
+		if reveal then
+			-- a perk card on a very low screen may be a little higher than the wheel: the column takes the clear room under it
+			local block = WheelLayout.cardHeight(mode, opts.perk) + WheelLayout.Space.cardGap + buttonsHeight(mode)
+			sideH = math.max(wheel, math.min(block, body.h))
+		end
+		side = { x = left + wheel + gapWheel, y = body.y, w = sideW, h = sideH }
 	end
 	add(rects, "Wheel", "Body", wx, wy, wheel, wheel, "image")
 	add(rects, "Pointer", "Wheel", wx + wheel / 2 - 10, wy, 20, 26, "image", "wheel art: parts of one object")
@@ -494,26 +552,35 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 			)
 			add(rects, chip .. "Pct", chip, cx, sy + S.stripDisc + 4, S.stripW, S.pct, "text")
 		end
-		return
+		return WheelLayout.Space.card
 	end
 	-- Reveal: the card and the way out are one block, centred in the column, with a 12 px gap between them.
 	local tap = if mode == "wide" then S.spinH else WheelLayout.Tap
 	local stacked = mode == "narrow"
-	local buttonsH = if stacked then 2 * tap + gap else tap
+	local buttonsH = buttonsHeight(mode)
 	local cardPad = WheelLayout.Space.card
+	if WheelLayout.cardHeight(mode, opts.perk) + WheelLayout.Space.cardGap + buttonsH > side.h then
+		cardPad = WheelLayout.RevealPad
+	end
 	local lineH = if mode == "wide" then 34 else 24
 	local nameH = if mode == "wide" then 40 else 32
 	local rarH = 22
-	local perkH = if opts.perk then 4 + 28 else 0 -- the perk pill (Perks.revealLine) is 28 tall
-	local textH = rarH + 4 + nameH + 4 + lineH + perkH
-	local cardH = math.max(S.art, textH) + 2 * cardPad
+	local cardH = WheelLayout.cardHeight(mode, opts.perk, cardPad)
 	local blockH = cardH + WheelLayout.Space.cardGap + buttonsH
 	local top = side.y + math.max(0, (side.h - blockH) / 2)
 	local card = add(rects, "Card", "SideColumn", side.x, top, side.w, cardH, "bg")
 	local ax, ay = card.x + cardPad, card.y + cardPad
-	add(rects, "Art", "Card", ax, ay, S.art, S.art, "image")
-	local tx = ax + S.art + WheelLayout.Space.card
-	local tw = card.x + card.w - cardPad - tx
+	local tx, tw
+	if mode == "wide" then
+		-- the art centred on top, the words across the card under it
+		add(rects, "Art", "Card", card.x + (card.w - S.art) / 2, ay, S.art, S.art, "image")
+		tx, tw = ax, card.w - 2 * cardPad
+		ay += S.art + WheelLayout.Space.card
+	else
+		add(rects, "Art", "Card", ax, ay, S.art, S.art, "image")
+		tx = ax + S.art + WheelLayout.Space.card
+		tw = card.x + card.w - cardPad - tx
+	end
 	add(rects, "Rarity", "Card", tx, ay, tw, rarH, "text")
 	add(rects, "ItemName", "Card", tx, ay + rarH + 4, tw, nameH, "text")
 	add(rects, "Shelf", "Card", tx, ay + rarH + 4 + nameH + 4, tw, lineH, "text")
@@ -522,9 +589,9 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 		add(rects, "Wheels", "SideColumn", side.x, by, side.w, tap, "button")
 		add(rects, "Done", "SideColumn", side.x, by + tap + gap, side.w, tap, "button")
 	else
-		local usable = side.w - gap
-		add(rects, "Done", "SideColumn", side.x, by, usable * 0.4, tap, "button")
-		add(rects, "Wheels", "SideColumn", side.x + usable * 0.4 + gap, by, usable * 0.6, tap, "button")
+		local half = (side.w - gap) / 2
+		add(rects, "Done", "SideColumn", side.x, by, half, tap, "button")
+		add(rects, "Wheels", "SideColumn", side.x + half + gap, by, half, tap, "button")
 	end
 	-- The burst covers the body for a moment (declared, transient, only in this view).
 	add(rects, "FxLayer", "Body", body.x, body.y, body.w, body.h, "image", "reveal burst over the wheel and card")
@@ -532,6 +599,7 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts)
 		-- a perk line under the shelf row, still inside the card's text column
 		add(rects, "Perk", "Card", tx, ay + rarH + 4 + nameH + 4 + lineH + 4, tw, 28, "text")
 	end
+	return cardPad
 end
 
 return WheelLayout

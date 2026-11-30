@@ -2,7 +2,7 @@
 -- The results card (cards HUD3b and games-ui-overhaul GS1; docs/ui/games-ui-overhaul.md "Results"): a cabinet panel in the game's
 -- identity colour with marquee bulbs along its top edge. Every rectangle comes from the pure shared/GameLayout.results, drawn
 -- for three sizes and scaled to fit any screen (GameStage). In order: the game name, the title, the server's detail line, the hero
--- (a big gold ticket stub with "+6" beside a mini Spin! meter and its count), a line for a new best, a short note, and the buttons:
+-- (a big gold ticket stub with "+6" beside a mini Spin! meter and its tag, "Earn 44" or "Ready!"), a line for a new best, a short note, and the buttons:
 -- "Again" (primary) beside "Leave" (secondary) when a rematch is offered, otherwise "Done" (primary): chunky buttons, never ghost text. The
 -- title row is the window family's (UI.titleTab, UI.closeButton). Earned tickets fly from the stub into the HUD's counter, and the
 -- meter lights a dash for every five earned. There is no plus or shop link here (a gain, not a balance; decision D7).
@@ -13,6 +13,7 @@ local Shared = game.ReplicatedStorage.Shared
 local ArcadeKit = require(Shared.ArcadeKit)
 local BestScores = require(Shared.BestScores)
 local Config = require(Shared.Config)
+local DoorLayout = require(Shared.DoorLayout)
 local GameCopy = require(Shared.GameCopy)
 local GameLayout = require(Shared.GameLayout)
 local Net = require(Shared.Net)
@@ -65,6 +66,7 @@ function Results.show(opts: { [string]: any }): Frame
 			best = withBest,
 			replay = msg.replay == true,
 			header = true, -- the window family's title row: the lime tab with the game's name and the red X
+			fit = true, -- as high as its content, with the meter's tag under the ring (R-0061)
 			scale = if fit then fit.Scale else 1, -- the stage is scaled to fit: the X and the buttons stay 44 px on the glass (V4)
 		})
 	end
@@ -166,7 +168,7 @@ function Results.show(opts: { [string]: any }): Frame
 	placeIn(stub.frame, by.Stub, card)
 	stub.frame:SetAttribute("IntendedOverlap", GameLayout.Reasons.stub)
 
-	-- The mini meter: the Spin! sticker in a ring of ten dashes, one per 5 earned tickets, with the count toward the Basic Wheel.
+	-- The mini meter: the Spin! sticker in a ring of ten dashes, one per 5 earned tickets, with the HUD meter's tag under it.
 	local before = opts.before or 0
 	local paid = if opts.paid then opts.paid else 0
 	local cost = Config.Wheels[1].cost
@@ -175,18 +177,18 @@ function Results.show(opts: { [string]: any }): Frame
 	local meter = UI.make("Frame", { Name = "Meter", BackgroundTransparency = 1, Active = false, Parent = panel })
 	placeIn(meter, by.Meter, card)
 	meter:SetAttribute("IntendedOverlap", GameLayout.Reasons.meter)
-	local wheel = UI.icon("door_spin", 36)
+	local wheel = UI.icon("door_spin", GameLayout.C.Results.ringIcon)
 	wheel.AnchorPoint = Vector2.new(0.5, 0.5)
 	wheel.Position = UDim2.fromScale(0.5, 0.5)
 	if wheel:IsA("TextLabel") then
-		wheel.TextSize = 32
+		wheel.TextSize = GameLayout.C.Results.ringIcon - 4
 	end
 	wheel.Parent = meter
 	local ring = UI.bulbs(meter, {
 		name = "MeterDash",
 		count = Config.Hud.SpinBulbs,
 		shape = "ring",
-		radius = 27,
+		radius = GameLayout.C.Results.ringRadius,
 		dash = Vector2.new(4, 8),
 		startDegrees = Config.Doors.RingDegrees,
 		litColor = UI.PlaceColors.Wheel,
@@ -196,14 +198,54 @@ function Results.show(opts: { [string]: any }): Frame
 	})
 	ring.set(litBefore)
 	local earnedAfter = math.max(0, before + msg.tickets - paid)
-	local count = label("MeterCount", by.MeterCount, {
-		Text = ("%d/%d"):format(math.min(earnedAfter, cost), cost),
-		TextColor3 = C.Muted,
-		TextWrapped = false, -- a count that is a hair too wide must never drop its last digit to a second line ("50/5")
-		MaxTextSize = GameLayout.C.Results.meterCountText,
-		MinTextSize = Config.UIKit.MinText,
-	})
-	count.TextXAlignment = Enum.TextXAlignment.Left
+	-- The tag says the same words as the HUD's Spin! meter (DoorLayout.spinTag): what is still to earn, or that the spin is
+	-- ready; it hides when the player can spin with bought tickets.
+	local view = DoorLayout.spinTag(earnedAfter, cost, before + msg.tickets)
+	if view then
+		local spec = Config.Doors.SpinTag
+		local pad = UDim.new(0, spec.Pad)
+		local tag = UI.make("Frame", {
+			Name = "MeterTag",
+			BackgroundColor3 = if view.ready then C.Good else C.Ink,
+			ZIndex = 2,
+			Active = false,
+			Parent = panel,
+		}, {
+			UI.corner(999),
+			UI.stroke(C.Outline, 2),
+			UI.make("UIPadding", { PaddingLeft = pad, PaddingRight = pad }),
+			UI.make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, spec.Gap),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		placeIn(tag, by.MeterCount, card)
+		tag:SetAttribute("IntendedOverlap", GameLayout.Reasons.meterTag)
+		if not view.ready then
+			local icon = UI.icon("ticket", GameLayout.C.Results.meterCountText)
+			icon.LayoutOrder = 1
+			icon.ZIndex = 3
+			icon.Parent = tag
+		end
+		UI.label({
+			Name = "MeterCount",
+			LayoutOrder = 2,
+			Size = UDim2.fromOffset(0, by.MeterCount.h),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = view.text,
+			TextColor3 = if view.ready then C.OnGood else C.Text,
+			TextScaled = false,
+			TextSize = GameLayout.C.Results.meterCountText,
+			TextWrapped = false, -- a count that is a hair too wide must never drop its last digit to a second line ("50/5")
+			MaxTextSize = GameLayout.C.Results.meterCountText,
+			MinTextSize = Config.UIKit.MinText,
+			ZIndex = 3,
+			Parent = tag,
+		})
+	end
 
 	-- The count rolls up on the stub, the meter lights a dash at a time, then the tickets fly.
 	task.spawn(function()

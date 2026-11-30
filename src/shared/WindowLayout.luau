@@ -148,4 +148,106 @@ function WindowLayout.faceOffsetAfter(
 	return left + width / 2 - buttonW / 2, top + height / 2 - buttonH / 2
 end
 
+-- Windows that take the height of their content (card gate-panel-fixes, R-0061; docs/ui/gate-panel-fixes.md) ----------------
+
+-- A window's height for a body `bodyH` high: the padding above, the title row, the body, the padding below.
+function WindowLayout.fitHeight(bodyH: number): number
+	return WindowLayout.ContentInset * 2 + WindowLayout.BodyTop + bodyH
+end
+
+-- The pack that earns the "Best value" tag: the one that gives strictly more tickets for each Robux than EVERY other pack on
+-- sale. nil on a tie, and with fewer than two packs on sale: a tag with nothing to compare is not a true claim.
+function WindowLayout.bestValue(products: { [string]: any }, order: { string }): string?
+	local sold = {}
+	for _, key in order do
+		local p = products[key]
+		if p and p.enabled and (p.price or 0) > 0 and (p.tickets or 0) > 0 then
+			table.insert(sold, { key = key, tickets = p.tickets, price = p.price })
+		end
+	end
+	if #sold < 2 then
+		return nil
+	end
+	for _, a in sold do
+		local best = true
+		for _, b in sold do
+			if a ~= b and a.tickets * b.price <= b.tickets * a.price then
+				best = false
+			end
+		end
+		if best then
+			return a.key
+		end
+	end
+	return nil
+end
+
+-- The Shop window on a screen `safeW` by `safeH`. `state` is "list" (also while loading) or "message" (restricted or
+-- unavailable: one block of words). Returns w (the window's cap), h, stacked (Buy under the name) and rowH.
+function WindowLayout.shop(safeW: number, safeH: number, state: string, packs: number)
+	local M = Config.MenuLayout
+	local stacked = safeW < M.ShopStackBelow
+	if state == "message" then
+		return { w = M.ShopMaxW, h = WindowLayout.fitHeight(M.ShopMessageH), stacked = stacked, rowH = 0 }
+	end
+	local gap = 12
+	local rowH = M.ShopRowStacked
+	if not stacked then
+		local room = safeH - WindowLayout.MarginY * 2 - WindowLayout.fitHeight(M.ShopFooterH + packs * gap)
+		rowH = math.clamp(math.floor(room / packs), M.ShopRowMin, M.ShopRow)
+	end
+	local h = WindowLayout.fitHeight(packs * (rowH + gap) + M.ShopFooterH)
+	return { w = M.ShopMaxW, h = h, stacked = stacked, rowH = rowH }
+end
+
+-- The Goals window on a screen `safeW` by `safeH`. `state` is "unlocked" or anything else (locked, loading, error), `slots`
+-- the daily goals. Returns w and h (the window's cap), compact (two columns: a short screen), big, rowH, weeklyH, icon and
+-- wide.
+function WindowLayout.goals(safeW: number, safeH: number, state: string, slots: number)
+	local Q = Config.Quests
+	local E = Config.MenuLayout.GoalsEmpty
+	local short = safeH < Config.UIKit.CompactHeight - 58
+	local wide = not short and safeW >= 600
+	if state ~= "unlocked" then
+		local icon = if wide then E.wideIcon else E.icon
+		-- the icon, 12, the line, 16, the button
+		local line = if wide then 34 else 28
+		return {
+			w = if wide then E.wideW else E.w,
+			h = WindowLayout.fitHeight(icon + 12 + line + 16 + 52),
+			compact = false,
+			big = false,
+			rowH = 0,
+			weeklyH = 0,
+			icon = icon,
+			line = line,
+			wide = wide,
+		}
+	end
+	local maxW = Q.PanelMax.X
+	local compact = safeH - WindowLayout.MarginY * 2 < Q.CompactBelow
+	local big = not compact and math.min(maxW, safeW - WindowLayout.MarginX * 2) >= 560
+	-- a phone held upright takes 80 px rows, so a long goal wraps to two lines instead of being cut
+	local rowH = if big then 88 elseif compact then 64 else 80
+	local weeklyH = if compact then 130 elseif big then 140 else 120
+	local rows = slots * rowH + math.max(0, slots - 1) * 8
+	local bodyH
+	if compact then
+		bodyH = math.max(rows, weeklyH + 8 + 44 + 8 + 18) -- the rows beside the weekly card, the swap button and its caption
+	else
+		bodyH = rows + 8 + weeklyH + 8 + 44 + 8 + 22
+	end
+	return {
+		w = maxW,
+		h = math.min(Q.PanelMax.Y, WindowLayout.fitHeight(bodyH)),
+		compact = compact,
+		big = big,
+		rowH = rowH,
+		weeklyH = weeklyH,
+		icon = 0,
+		line = 0,
+		wide = wide,
+	}
+end
+
 return WindowLayout

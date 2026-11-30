@@ -378,8 +378,17 @@ Config.UIKit = {
 Config.MenuLayout = {
 	BackWidth = 96, -- px: the Prizes screen's Back button (height is the title row, MinTap)
 	PerkLegendToken = 26, -- px: the perk legend disc; its glyph label is floor(26 * 0.64) = 16 px, the glyph's own text size
-	ShopStackBelow = 500, -- px: a screen narrower than this stacks the Shop's Best value badge under the ticket count (beside it the badge ran under Buy; V5)
-	ShopTagRow = 28, -- px: the extra height of that stacked pack row for the badge's own line
+	-- The Shop and the Goals window take the height of their content (R-0061; docs/ui/gate-panel-fixes.md, shared/WindowLayout).
+	ShopStackBelow = 500, -- px: a screen narrower than this puts the Buy button under the pack's name, across the row
+	ShopMaxW = 520, -- px: the Shop window's largest width
+	ShopRow = 72, -- px: a pack row with Buy at the right
+	ShopRowStacked = 128, -- px: a pack row with Buy under the name
+	ShopRowMin = 60, -- px: the least a row shrinks to on a very short screen
+	ShopBuyW = 144, -- px: Buy beside the name ("Buy R$ 150" on one line)
+	ShopFooterH = 44, -- px: the footer line
+	ShopMessageH = 60, -- px: the message of a restricted or unavailable shop
+	-- The locked, loading and error Goals window: its width and its icon (the "wide" numbers are for a tablet or desktop).
+	GoalsEmpty = { w = 420, wideW = 480, icon = 64, wideIcon = 96 },
 	PerkLegendRow = 28, -- px: the legend row (the disc and the word "Perks")
 	SnackRowHeight = 64, -- px: a Snack Bar row; with 8 px padding the Buy button is 48 px tall
 	SnackRowPad = 8, -- px

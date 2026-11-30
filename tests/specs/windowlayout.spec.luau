@@ -332,4 +332,78 @@ return function(t)
 		end
 		t.check(path .. " has none of the icon glyphs" .. (if found then " (found " .. found .. ")" else ""), found == nil)
 	end
+
+	-- Panels that hug their content (R-0061): the largest empty band is at most 20% of the panel's height.
+	do
+		local Config = t.load("src/shared/Config.luau")
+		local GameLayout = t.load("src/shared/GameLayout.luau")
+		local fs = require("@lune/fs")
+		local devices = {
+			{ name = "750x381", w = 750, h = 323 },
+			{ name = "401x778", w = 401, h = 720 },
+			{ name = "1375x1032", w = 1375, h = 974 },
+		}
+		for _, dev in devices do
+			for _, best in { false, true } do
+				for notes = 0, 2 do
+					for _, replay in { false, true } do
+						local opts = { gain = 1234, noteLines = notes, best = best, replay = replay, header = true, fit = true }
+						local r = GameLayout.results(dev, opts)
+						local label = ("%s fitted results, %d notes%s%s"):format(
+							dev.name,
+							notes,
+							if best then ", best" else "",
+							if replay then ", replay" else ""
+						)
+						-- the client drops the best line when the lines do not fit (a phone held sideways, best and two notes)
+						local dropped = dev.h == 323 and best and notes == 2
+						t.equal(label .. ": fits", r.fits, not dropped)
+						if not dropped then
+							t.check(label .. ": the band over the buttons is 20% or less", r.spacer <= 0.2 * r.card.h)
+							t.check(
+								label .. ": the card is inside the screen",
+								r.card.y >= 0 and r.card.y + r.card.h <= dev.h and r.card.x >= 0 and r.card.x + r.card.w <= dev.w
+							)
+							t.near(label .. ": the card is centred up and down", r.card.y, (dev.h - r.card.h) / 2, 0.5)
+							local by = r.by
+							local left = by.Stub.x - r.card.x
+							local right = r.card.x + r.card.w - (by.MeterCount.x + by.MeterCount.w)
+							t.near(label .. ": the hero row is centred", left, right, 0.5)
+							t.near(label .. ": the ring is centred over its tag", by.Meter.x + by.Meter.w / 2, by.MeterCount.x + by.MeterCount.w / 2, 0.5)
+							t.equal(label .. ": the tag sits on the ring's lower edge", by.MeterCount.y + by.MeterCount.h, by.Stub.y + by.Stub.h)
+							t.check(label .. ": the stub and the tag are 12 apart", math.abs(by.MeterCount.x - (by.Stub.x + by.Stub.w) - 12) < 0.5)
+						end
+					end
+				end
+			end
+		end
+		t.equal("the short card with no extra line is 278 high", GameLayout.results(devices[1], { header = true, fit = true }).card.h, 278)
+		t.equal("the portrait card is 300 high", GameLayout.results(devices[2], { header = true, fit = true }).card.h, 300)
+		t.equal("the tablet card is 278 high", GameLayout.results(devices[3], { header = true, fit = true }).card.h, 278)
+		local results = fs.readFile("src/client/Results.luau")
+		t.check("Results asks for the fitted card", results:find("fit = true,", 1, true) ~= nil)
+		t.check("Results uses the HUD meter's words", results:find("DoorLayout.spinTag(earnedAfter, cost, before + msg.tickets)", 1, true) ~= nil)
+		t.check("Results shows no x of y count", results:find('("%d/%d")', 1, true) == nil)
+
+		for _, dev in devices do
+			local locked = WindowLayout.goals(dev.w, dev.h, "locked", 0)
+			local w, h = WindowLayout.size(dev.w, dev.h, locked.w, locked.h)
+			-- the lock, 12, the line, 16, the button fill the body: only the padding under them is empty
+			t.equal(dev.name .. ": the locked Goals content fills the body", locked.icon + 12 + locked.line + 16 + 52, h - 24 - WindowLayout.BodyTop)
+			t.check(dev.name .. ": the locked Goals window is inside the screen", w <= dev.w and h <= dev.h)
+			local open = WindowLayout.goals(dev.w, dev.h, "unlocked", 3)
+			local _, openH = WindowLayout.size(dev.w, dev.h, open.w, open.h)
+			t.equal(dev.name .. ": the unlocked Goals window keeps its whole height", openH, open.h)
+		end
+		t.equal("short locked Goals", WindowLayout.goals(750, 323, "locked", 0).h, 248)
+		t.equal("tablet locked Goals", WindowLayout.goals(1375, 974, "locked", 0).h, 286)
+		t.equal("short Goals", WindowLayout.goals(750, 323, "unlocked", 3).h, 284)
+		t.equal("portrait Goals", WindowLayout.goals(401, 720, "unlocked", 3).h, 542)
+		t.equal("tablet Goals", WindowLayout.goals(1375, 974, "unlocked", 3).h, 586)
+		local quests = fs.readFile("src/client/Quests.luau")
+		t.check("Goals sizes its window from the layout", quests:find("WindowLayout.goals(screen.X, screen.Y", 1, true) ~= nil)
+		t.check("the locked Goals panel has a Go button", quests:find('{ name = "Go", text = "Go", icon = "play", onClick = goPlay }', 1, true) ~= nil)
+		t.check("Go points at a one-player cabinet", quests:find("Config.SeatsRequired[gameType] == 1", 1, true) ~= nil)
+		t.check("the Config the specs read has the empty Goals sizes", Config.MenuLayout.GoalsEmpty.w == 420)
+	end
 end

@@ -125,4 +125,32 @@ return function(t)
 				and shop:find("The shop is unavailable right now. Your tickets are safe.", 1, true) ~= nil
 		)
 	end
+
+	-- "Best value" (R-0061): only the pack that gives strictly more tickets for each Robux than every other pack on sale.
+	do
+		local WindowLayout = t.load("src/shared/WindowLayout.luau")
+		local Config = t.load("src/shared/Config.luau")
+		local order = { "Small", "Medium" }
+		local function packs(a, b)
+			return { Small = a, Medium = b }
+		end
+		local function pack(tickets: number, price: number?, enabled: boolean?)
+			return { tickets = tickets, price = price, enabled = enabled ~= false }
+		end
+		t.equal("equal packs have no badge", WindowLayout.bestValue(packs(pack(100, 50), pack(300, 150)), order), nil)
+		t.equal("a better big pack has the badge", WindowLayout.bestValue(packs(pack(100, 50), pack(350, 150)), order), "Medium")
+		t.equal("a better small pack has the badge", WindowLayout.bestValue(packs(pack(110, 50), pack(300, 150)), order), "Small")
+		t.equal("one pack on sale has no badge", WindowLayout.bestValue(packs(pack(100, 50), pack(350, 150, false)), order), nil)
+		t.equal("a pack with no price is not compared", WindowLayout.bestValue(packs(pack(100, 50), pack(350, nil)), order), nil)
+		local three = { "Small", "Medium", "Large" }
+		local tie = { Small = pack(100, 50), Medium = pack(330, 150), Large = pack(660, 300) }
+		t.equal("a tie at the top has no badge", WindowLayout.bestValue(tie, three), nil)
+		local live = {}
+		for key, product in Config.Products do
+			live[key] = pack(product.tickets, product.robux)
+		end
+		t.equal("today's two packs have no badge", WindowLayout.bestValue(live, { "TicketsSmall", "TicketsMedium" }), nil)
+		local menus = require("@lune/fs").readFile("src/client/Menus.luau")
+		t.check("the Shop asks the layout for the badge", menus:find("WindowLayout.bestValue(shop.products, SHOP_ORDER)", 1, true) ~= nil)
+	end
 end

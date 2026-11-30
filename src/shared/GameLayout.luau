@@ -117,6 +117,14 @@ local C = {
 		doneW = 170,
 		buttonGap = 16,
 		spacerMin = 4,
+		-- `opts.fit` (R-0061): the card takes the height of its content, and the Spin! meter's tag sits on the ring's lower edge
+		fitSpacer = 16, -- px between the last line and the buttons
+		tagW = 96,
+		tagH = 24,
+		ringInset = 16, -- px: the ring's left edge from the tag's left edge (centres the 64 px ring over the 96 px tag)
+		ringH = 48, -- px: the ring's box in the fitted card, over the tag...
+		ringRadius = 21, -- ...with a smaller ring and icon, so the tag does not cover the Spin! sticker
+		ringIcon = 28,
 		stubMin = 200,
 		stubExtra = 91, -- the stub's art around the value (notches, perforation, padding)
 		stubBig = 48,
@@ -147,6 +155,7 @@ GameLayout.Reasons = {
 	bulbs = "marquee bulbs on the plate edge",
 	stub = "ticket stub art: notches, perforation and value are one object",
 	meter = "meter dashes around the spin sticker",
+	meterTag = "the count sits on the wheel's lower edge",
 	status = "status line over the top of the play area, until the game shows its own pills",
 	backdrop = "ink fill behind the stage",
 	rail = "the rail's skin sits under its cards, the hint and the buttons",
@@ -1043,7 +1052,9 @@ end
 -- family's title row, 44 px, in place of the game line: the lime tab with the game's name and the red X; client/Results), scale (the
 -- stage's UIScale, default 1: the stage is scaled to fit the screen, so on a screen that scales it down the red X and the buttons grow in
 -- design px until they are still TapMin on the glass; the card grows with them; verifier V4, R-0037). grown (internal): extra card height
--- in design px, set when the lines did not fit and the screen has room.
+-- in design px, set when the lines did not fit and the screen has room. fit (R-0061; docs/ui/gate-panel-fixes.md): the card
+-- is as high as its content and centred up and down, the hero row (stub and meter) is centred across, and MeterCount is the
+-- meter's tag under the ring.
 -- Returns { mode, card, content, rects, by, stub = {w, size, text}, spacer, fits, hud, tap (the least design px a tap target has) }.
 function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local opts = optsIn or {}
@@ -1056,15 +1067,21 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	-- the red X and the buttons grow to `tap`; the card is as much taller as they are
 	local size = { w = base.w, h = base.h + (if opts.header then headerH - K.header else 0) + (buttonH - K.buttonH) + (opts.grown or 0) }
 	local m = C.Margin[mode]
+	local detailLines = clamp(opts.detailLines or K.detailLines[mode], 1, 2)
+	local noteLines = clamp(opts.noteLines or 0, 0, 2)
+	if opts.fit then
+		local top = if opts.header then headerH else K.game
+		local content = K.pad * 2 + top + K.gap + K.title + K.gap + detailLines * K.detailLine + C.Gap + K.hero + K.heroGap
+		content += (if opts.best then K.best else 0) + noteLines * K.noteLine + K.fitSpacer + buttonH
+		size.h = math.min(content, safe.h - 2 * m)
+	end
 	-- the card sits at the right on a phone held sideways (the HUD counter keeps the left), centred otherwise
 	local x = if mode == "short" then safe.w - m - size.w else (safe.w - size.w) / 2
-	local y = if mode == "short" then m else (safe.h - size.h) / 2
+	local y = if mode == "short" and not opts.fit then m else (safe.h - size.h) / 2
 	local list: { Rect } = {}
 	local card = put(list, "ResultsCard", nil, x, y, size.w, size.h, "bg")
 	put(list, "ResultsBulbs", "ResultsCard", x + K.pad, y + K.bulbInset, size.w - 2 * K.pad, K.bulbH, "image", R.bulbs)
 	local cx, cy, cw, ch = x + K.pad, y + K.pad, size.w - 2 * K.pad, size.h - 2 * K.pad
-	local detailLines = clamp(opts.detailLines or K.detailLines[mode], 1, 2)
-	local noteLines = clamp(opts.noteLines or 0, 0, 2)
 	local cursor = cy
 	if opts.header then
 		put(list, "Header", "ResultsCard", cx, cursor, cw, headerH, nil)
@@ -1079,7 +1096,9 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	cursor += detailLines * K.detailLine + C.Gap
 	-- the hero row: stub, meter and its count
 	local text = "+" .. commas(opts.gain or 0)
-	local maxW = cw - (K.stubGap + K.meter + K.meterGap + K.meterCount) -- the content less the meter and its count
+	-- the content less what stands beside the stub: the meter's tag column (`fit`), or the meter and its count
+	local beside = if opts.fit then K.stubGap + K.tagW else K.stubGap + K.meter + K.meterGap + K.meterCount
+	local maxW = cw - beside
 	local stubSize = K.stubBig
 	local stubW = clamp(valueWidth(text, stubSize) + K.stubExtra, K.stubMin, maxW)
 	if valueWidth(text, stubSize) + K.stubExtra > maxW then
@@ -1087,10 +1106,16 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		stubW = clamp(valueWidth(text, stubSize) + K.stubExtra, K.stubMin, maxW)
 	end
 	put(list, "Hero", "ResultsCard", cx, cursor, cw, K.hero, nil)
-	put(list, "Stub", "Hero", cx, cursor, stubW, K.hero, "image", R.stub, { scope = "inside" })
-	local mx = cx + stubW + K.stubGap
-	put(list, "Meter", "Hero", mx, cursor + (K.hero - K.meter) / 2, K.meter, K.meter, "image", R.meter, { scope = "inside" })
-	put(list, "MeterCount", "Hero", mx + K.meter + K.meterGap, cursor + (K.hero - K.meterCountH) / 2, K.meterCount, K.meterCountH, "text")
+	local stubX = if opts.fit then x + (size.w - (stubW + beside)) / 2 else cx
+	put(list, "Stub", "Hero", stubX, cursor, stubW, K.hero, "image", R.stub, { scope = "inside" })
+	local mx = stubX + stubW + K.stubGap
+	if opts.fit then
+		put(list, "Meter", "Hero", mx + K.ringInset, cursor, K.meter, K.ringH, "image", R.meter, { scope = "inside" })
+		put(list, "MeterCount", "Hero", mx, cursor + K.hero - K.tagH, K.tagW, K.tagH, "text", R.meterTag, { scope = "inside" })
+	else
+		put(list, "Meter", "Hero", mx, cursor + (K.hero - K.meter) / 2, K.meter, K.meter, "image", R.meter, { scope = "inside" })
+		put(list, "MeterCount", "Hero", mx + K.meter + K.meterGap, cursor + (K.hero - K.meterCountH) / 2, K.meterCount, K.meterCountH, "text")
+	end
 	cursor += K.hero + K.heroGap
 	if opts.best then
 		put(list, "Best", "ResultsCard", cx, cursor, cw, K.best, "text")
@@ -1104,7 +1129,7 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local spacer = buttonsY - cursor
 	-- Not enough room for the lines (a note and the Mastery line with the best line): the card grows by the shortfall, as far as the
 	-- screen allows, so both lines keep their 16 px text instead of one being dropped (card 3252cc). The phone held sideways has no room.
-	if spacer < K.spacerMin and not opts.grown then
+	if spacer < K.spacerMin and not opts.grown and not opts.fit then -- a fitted card is already as high as it can be
 		local need = K.spacerMin - spacer
 		if size.h + need <= safe.h - 2 * m then
 			local again = table.clone(opts)

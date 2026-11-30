@@ -236,39 +236,15 @@ return function(t)
 		t.check(dev.name .. ": the title stops before the close button", win.title.x + win.title.w <= win.close.x)
 	end
 
-	-- V5 (verifier, R-0039): on 401x778 the Shop's Best value badge ran under the Buy button (358 px2 undeclared). A pack row is
-	-- 8 px padding round the art (56), a text column (the name, the ticket count, the badge) and Buy (0.34 of the row, right-anchored).
-	-- The model measures the text with 8 px a character, a little over the arcade font's width at the 16 px the labels use.
+	-- The Shop (V5, R-0039; R-0061): a pack row is 8 px padding round the art (56), the name over the count and the badge, and Buy:
+	-- at the right of the words, or under them across the row on a narrow screen. The rows come from WindowLayout.shop, and the
+	-- model measures the text with 8 px a character, a little over the font's width at the 16 px the count and the badge use.
 	do
+		local WindowLayout = t.load("src/shared/WindowLayout.luau")
 		local CHAR = 8
 		local ticketsW = #"+1,000 tickets" * CHAR
 		local tagW = #"Best value" * CHAR + 16
 		local textLeft = 56 + 12
-		local function shopRow(dev, stacked)
-			local screen = { x = 0, y = 0, w = dev.w, h = dev.h }
-			local panel = Overlap.layout(screen, { size = { 1, -16, 1, -32 }, maxSize = { 520, 400 }, pos = { 0.5, 0, 0.5, 0 }, anchor = { 0.5, 0.5 } })
-			local content = Overlap.inset(panel, 12)
-			local body = Overlap.layout(content, { size = { 1, 0, 1, -(PLATE + 8) }, pos = { 0, 0, 0, PLATE + 8 } })
-			local list = Overlap.layout(body, { size = { 1, 0, 1, -52 } })
-			local rowH = 72 + (if stacked then menu.ShopTagRow else 0)
-			local row = Overlap.layout(list, { size = { 1, 0, 0, rowH } })
-			local inner = Overlap.inset(row, 8)
-			local lines = if stacked then 3 else 2
-			local sub = Overlap.layout(inner, { size = { 0.6, -textLeft, 1 / lines, 0 }, pos = { 0, textLeft, 1 / lines, 0 } })
-			local tickets = { x = sub.x, y = sub.y, w = ticketsW, h = sub.h }
-			local tag
-			if stacked then
-				tag = Overlap.layout(inner, { size = { 0, tagW, 0, 24 }, pos = { 0, textLeft, 5 / 6, 0 }, anchor = { 0, 0.5 } })
-			else
-				tag = { x = tickets.x + tickets.w + 8, y = sub.y + (sub.h - 24) / 2, w = tagW, h = 24 } -- beside the count in Sub's list
-			end
-			local buy = Overlap.layout(inner, { size = { 0.34, 0, 0, 56 }, pos = { 1, 0, 0.5, 0 }, anchor = { 1, 0.5 } })
-			return { row = row, inner = inner, list = list, tickets = tickets, tag = tag, buy = buy, rowH = rowH }
-		end
-		local function hit(a, b)
-			return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
-		end
-		t.check("the Shop stacks its badge below 480 px wide and not on the phone held sideways", menu.ShopStackBelow > 401 and menu.ShopStackBelow <= 750)
 		for _, dev in
 			{
 				{ name = "401x778", w = 401, h = 720 },
@@ -277,26 +253,41 @@ return function(t)
 				{ name = "500 wide", w = 500, h = 720 },
 				{ name = "750x381", w = 750, h = 323 },
 				{ name = "1375x1032", w = 1375, h = 974 },
+				{ name = "640x360", w = 640, h = 302 },
 			}
 		do
-			local stacked = dev.w < menu.ShopStackBelow
-			local m = shopRow(dev, stacked)
-			local label = "Shop " .. dev.name .. (if stacked then " (badge on its own line)" else " (badge beside the count)")
-			t.check(label .. ": the badge is clear of Buy", not hit(m.tag, m.buy))
-			t.check(label .. ": the badge keeps 8 px from Buy", m.tag.x + m.tag.w + 8 <= m.buy.x)
-			t.check(label .. ": the count is clear of Buy", not hit(m.tickets, m.buy))
-			t.check(label .. ": the badge is clear of the count", not hit(m.tag, m.tickets))
-			t.check(label .. ": the badge is inside its row", m.tag.y >= m.inner.y and m.tag.y + m.tag.h <= m.inner.y + m.inner.h)
-			-- the two rows (the hero and the plain one) and the 12 px between them fit the list
-			t.check(label .. ": both rows fit the list (" .. m.rowH + 12 + 72 .. " of " .. m.list.h .. ")", m.rowH + 12 + 72 <= m.list.h)
+			local label = "Shop " .. dev.name
+			local fit = WindowLayout.shop(dev.w, dev.h, "list", 2)
+			local panelW, panelH = WindowLayout.size(dev.w, dev.h, fit.w, fit.h)
+			local rowW = panelW - 24
+			local inner = { w = rowW - 16, h = fit.rowH - 16 }
+			t.check(label .. ": the window keeps its whole height (" .. panelH .. ")", panelH == fit.h)
+			-- the two rows, the footer and the 12 px between them fill the body exactly: no empty band
+			local body = panelH - 24 - WindowLayout.BodyTop
+			t.equal(label .. ": the rows and the footer fill the body", 2 * fit.rowH + 2 * 12 + menu.ShopFooterH, body)
+			local textRight = if fit.stacked then 0 else menu.ShopBuyW + 8
+			local words = inner.w - textLeft - textRight
+			t.check(label .. ": the count and the badge fit the words column (" .. words .. ")", ticketsW + 8 + tagW <= words)
+			if fit.stacked then
+				t.equal(label .. ": the stacked row is " .. menu.ShopRowStacked, fit.rowH, menu.ShopRowStacked)
+				t.check(label .. ": Buy under the words is clear of the art", inner.h - 48 >= 56 + 8)
+				t.check(label .. ": the name box is 224 px or more", words >= 224)
+			else
+				t.check(label .. ": the row is between the least and the full height", fit.rowH >= menu.ShopRowMin and fit.rowH <= menu.ShopRow)
+				t.check(label .. ": Buy is 44 px or more tall", math.min(56, inner.h) >= Config.UIKit.MinTap)
+			end
 		end
-		-- the spec can fail: the old row, with the badge beside the count at 401 px, ran under Buy
-		local old = shopRow({ name = "401x778", w = 401, h = 720 }, false)
-		t.check("the old inline row at 401 px put the badge under Buy (so this spec can fail)", hit(old.tag, old.buy))
+		t.check("the Shop stacks Buy below 500 px wide and not on the phone held sideways", menu.ShopStackBelow > 401 and menu.ShopStackBelow <= 750)
+		t.equal("the short Shop is 288 high", WindowLayout.shop(750, 323, "list", 2).h, 288)
+		t.equal("the portrait Shop is 400 high", WindowLayout.shop(401, 720, "list", 2).h, 400)
+		t.equal("the tablet Shop is 288 high", WindowLayout.shop(1375, 974, "list", 2).h, 288)
+		t.equal("a restricted or unavailable Shop is 136 high", WindowLayout.shop(750, 323, "message", 2).h, 136)
 		-- call sites
 		local shopSrc = source:match("function Menus%.openShop.-\nend\n") or ""
-		t.check("openShop stacks the badge on a narrow screen", shopSrc:find("gui.AbsoluteSize.X < Config.MenuLayout.ShopStackBelow", 1, true) ~= nil)
-		t.check("the stacked badge is a child of the row, not of the count's list", shopSrc:find("Parent = if stacked then row else sub,", 1, true) ~= nil)
-		t.check("the stacked pack row is ShopTagRow taller", shopSrc:find("SHOP_ROW + (if stacked then Config.MenuLayout.ShopTagRow else 0)", 1, true) ~= nil)
+		t.check("openShop sizes the window from the layout", shopSrc:find('WindowLayout.shop(safe.X, safe.Y, "list", #SHOP_ORDER)', 1, true) ~= nil)
+		t.check("openShop shrinks the window for a message", shopSrc:find('WindowLayout.shop(safe.X, safe.Y, "message", #SHOP_ORDER)', 1, true) ~= nil)
+		t.check("Buy never wraps", shopSrc:find("b.TextWrapped = false", 1, true) ~= nil)
+		t.check("the pack name never wraps", shopSrc:find("TextWrapped = false,", 1, true) ~= nil)
+		t.check("the badge sits beside the count", shopSrc:find("Parent = sub,", 1, true) ~= nil)
 	end
 end
