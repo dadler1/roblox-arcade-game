@@ -1303,7 +1303,16 @@ P.world = {
 			-- VR7: more places a player must reach that are no door or alcove end: the DJ stage and the Back Hall (the Sky Climb's perch was climbed by a scripted character; that script went with the tower, R-0026 W4).
 			-- R-0026: a target marked `expectClosed` (the Back Hall, behind the Sky door's panel until bumper-cars P3) is not walked to
 			-- here; the row `reachability_closed` below proves it is shut.
-			local openExtras, closedExtras = Adapter.splitTargets(contractJson.layouts[layoutKey].extraWalkTargets or {})
+			-- With the bumper ride off (launch) the Sky door is shut, so the targets behind it are expected shut.
+			local rideOn = require(service("ReplicatedStorage").Shared.Config).BumperCars.Enabled
+			local extras = {}
+			for _, w in contractJson.layouts[layoutKey].extraWalkTargets or {} do
+				local behind = not rideOn and (w.name == "backHall@-132,-150" or w.name == "bumperDeck@-70,-126")
+				local copy = table.clone(w)
+				copy.expectClosed = w.expectClosed or if behind then "the bumper ride is off" else nil
+				table.insert(extras, copy)
+			end
+			local openExtras, closedExtras = Adapter.splitTargets(extras)
 			for _, w in openExtras do
 				table.insert(targets, { name = w.name, pos = Vector3.new(w.x, w.y, w.z), radius = w.radius or 0 })
 			end
@@ -1326,13 +1335,10 @@ P.world = {
 					"reachability_closed",
 					#opened == 0,
 					if #opened == 0
-						then ("%d target(s) behind the Sky door's panel are shut, as expected until bumper-cars P3: %s"):format(
-							#closedExtras,
-							closedExtras[1].name
-						)
+						then ("%d target(s) behind the Sky door's panel are shut, as expected: %s"):format(#closedExtras, closedExtras[1].name)
 						else "reachable although the contract expects them shut: "
 							.. table.concat(opened, ", ")
-							.. " (bumper-cars P3 opened the door: drop expectClosed and the panel row)",
+							.. " (the Sky door must be shut while the ride is off)",
 					{ shut = #closedExtras, opened = #opened }
 				)
 			end
@@ -1378,11 +1384,15 @@ P.world = {
 					panel = venue:FindFirstChild(Adapter.skyPanel.name, true) ~= nil,
 					attribute = venue:GetAttribute("SkyDoorOpen"),
 				})
+				if not require(service("ReplicatedStorage").Shared.Config).BumperCars.Enabled then
+					local shut = venue:FindFirstChild(Adapter.skyPanel.name, true) ~= nil and venue:GetAttribute("SkyDoorOpen") ~= true
+					doorProblems = if shut then {} else { "the ride is off but no SkyDoorPanel shuts the Sky door" }
+				end
 				ctx.check(
 					"sky_door_open",
 					#doorProblems == 0,
 					if #doorProblems == 0
-						then "no SkyDoorPanel, and the venue's SkyDoorOpen is true: the rink's door is open"
+						then "the Sky door matches Config.BumperCars.Enabled (open with the ride, panelled without it)"
 						else table.concat(doorProblems, "; "),
 					{ problems = #doorProblems }
 				)
@@ -1501,6 +1511,16 @@ local function bumperRows(ctx, dev, player, freshCharacter)
 		task.wait(0.2)
 	end
 	local pre = auditNow()
+	if not cfg.Enabled then
+		local open = 0
+		for _, row in pre and pre.bays or {} do
+			open += if row.promptEnabled then 1 else 0
+		end
+		for _, id in { "bumper_prompts", "bumper_bounce", "bumper_avatar", "bumper_park" } do
+			ctx.check(id, pre ~= nil and open == 0, ("the ride is off for launch: %d Drive prompt(s) on"):format(open))
+		end
+		return
+	end
 	if not pre or pre.cars ~= cfg.Cars then
 		for _, id in { "bumper_prompts", "bumper_bounce", "bumper_avatar", "bumper_park" } do
 			ctx.check(id, false, ("the bumper audit sees %s of %d cars wired"):format(tostring(pre and pre.cars), cfg.Cars))

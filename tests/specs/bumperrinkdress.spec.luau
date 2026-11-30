@@ -16,6 +16,7 @@ return function(t)
 	local Palette = t.load("src/shared/VenuePalette.luau")
 	local Dress = t.load("src/server/BumperRinkDress.luau")
 	local cfg = Config.BumperCars
+	cfg.Enabled = true -- off for launch; this spec builds the rink, so it switches the ride on
 
 	local function venueWithPanel()
 		local venue = roblox.Instance.new("Folder")
@@ -260,13 +261,24 @@ return function(t)
 		t.equal("the attribute is the one WestAnnexBuild reads", Plan.SkyDoorOpenAttribute, t.load("src/shared/WestAnnexPlan.luau").SkyOpenAttribute)
 	end)
 
-	t.test("the ride switch builds nothing", function()
+	t.test("the ride switch builds nothing and shuts the Sky door", function()
 		local v, shell = venueWithPanel()
+		v:SetAttribute(Plan.SkyDoorOpenAttribute, true) -- a saved venue with the door open
+		local doorways = roblox.Instance.new("Folder")
+		doorways.Name = "Doorways"
+		doorways.Parent = v
+		for _, name in { "Frame_LoungeSkyWall_opening1", "Sign_LoungeSkyWall_opening1_WestAnnex", "Sign_DoorB_SportsCourt" } do
+			local model = roblox.Instance.new("Model")
+			model.Name = name
+			model.Parent = doorways
+		end
 		cfg.Enabled = false
 		local ok, result = pcall(Dress.ensure, v, noKit, roblox.Instance.new("Folder"))
 		cfg.Enabled = true
 		t.check("ensure did not error", ok)
 		t.check("no rink, the panel stays", result == nil and v:FindFirstChild(Plan.Folder) == nil and shell:FindFirstChild("SkyDoorPanel") ~= nil)
+		t.equal("the door is not open, so WestAnnexBuild panels it", v:GetAttribute(Plan.SkyDoorOpenAttribute), nil)
+		t.equal("the Sky door's frame and plate are gone, the other doors keep theirs", #doorways:GetChildren(), 1)
 	end)
 
 	t.test("with the kit's meshes the rink uses them and counts the same", function()

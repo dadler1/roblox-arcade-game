@@ -6,8 +6,16 @@
 -- nothing a player owns (AC12). Physics is not simulated: a test puts the collider where the owning client's physics would have it.
 
 local roblox = require("@lune/roblox")
-local scenario = require("../../tools/rbxtest/lune/scenario")
+local realScenario = require("../../tools/rbxtest/lune/scenario")
 local Game = require("./lib/game")
+
+-- The ride is off for launch (Config.BumperCars.Enabled); these scenarios test the ride, so each world switches it on first.
+local function scenario(t, name: string, options: any, run: (any) -> ())
+	realScenario(t, name, options, function(w)
+		Game.config(w).BumperCars.Enabled = true
+		run(w)
+	end)
+end
 
 return function(t)
 	t.layer("L2")

@@ -11,7 +11,7 @@ return function(t)
 	local rect = Plan.Inner
 
 	-- Config sanity ---------------------------------------------------------------------------------------------------------------
-	t.check("the ride is on by default", cfg.Enabled == true)
+	t.check("the ride is off for launch", cfg.Enabled == false)
 	t.equal("six cars, one bay each", cfg.Cars, #Plan.Bays)
 	t.check("a legitimate bump (MaxBumpSpeed) never reads as a speed strike", cfg.MaxBumpSpeed <= cfg.MaxSpeed * cfg.SpeedSlack)
 	t.check("the speeds are ordered: reverse under forward under the bump cap", cfg.ReverseSpeed < cfg.MaxSpeed and cfg.MaxSpeed < cfg.MaxBumpSpeed)

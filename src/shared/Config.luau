@@ -2326,7 +2326,7 @@ Config.DailyGift = {
 -- Bumper cars (card bumper-cars, R-0044): a free ride in the Sky Climb atrium. It pays nothing, so this block has no payout,
 -- ticket, aura or quest key on purpose (tests/specs/bumpernoreward.spec.luau keeps it that way). Speeds are studs/s, angles degrees.
 Config.BumperCars = {
-	Enabled = true, -- the removal switch: off, the prompts stay off and nobody can sit
+	Enabled = false, -- off for launch (Daniel, 2026-11-30): the Sky door stays shut, the prompts stay off and nobody can sit
 	Cars = 6, -- one bay each (half of the soft-launch MaxPlayers of 12)
 	MaxSpeed = 20, -- full throttle forward
 	ReverseSpeed = 10, -- full throttle back

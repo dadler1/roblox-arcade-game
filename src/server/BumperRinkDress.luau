@@ -569,10 +569,23 @@ function BumperRinkDress.openSkyDoor(venue: Instance): boolean
 	return false
 end
 
--- Adds the rink to `venue` when it is missing (and opens the Sky door). Returns the model, or nil when the ride is switched off or the
--- venue has no Sky Climb zone to put it in.
+-- The switched-off ride: no way in and no sign that names it. Clears the open-door attribute (WestAnnexBuild then panels the Sky
+-- door) and removes the door's frame and plates. Runs on each server's copy of the venue, so the saved place keeps them.
+function BumperRinkDress.closeSkyDoor(venue: Instance)
+	venue:SetAttribute(Plan.SkyDoorOpenAttribute, nil)
+	local doorways = venue:FindFirstChild("Doorways")
+	for _, child in if doorways then doorways:GetChildren() else {} do
+		if string.find(child.Name, "LoungeSkyWall_opening1", 1, true) then
+			child:Destroy()
+		end
+	end
+end
+
+-- Adds the rink to `venue` when it is missing (and opens the Sky door). Returns the model, or nil when the ride is switched off (the
+-- Sky door is then closed) or the venue has no Sky Climb zone to put it in.
 function BumperRinkDress.ensure(venue: Instance, find: ((string) -> Instance?)?, storage: Instance?): Model?
 	if not Config.BumperCars.Enabled then
+		BumperRinkDress.closeSkyDoor(venue)
 		return nil
 	end
 	local existing = venue:FindFirstChild(Plan.Folder)
