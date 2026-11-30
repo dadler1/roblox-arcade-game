@@ -1935,7 +1935,7 @@
       "verbatim": false,
       "source": "PO eyes-on review, docs/reviews/gate-shots-po-eyes-2026-11-25.md; plan approved by Daniel on 2026-11-25",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Each of Results, Shop, wheel reveal and Goals fits its content on 3 devices. The empty band is within the limit in the principles file",
@@ -1966,7 +1966,7 @@
         "docs/reviews/gate-shots-po-eyes-2026-11-25.md"
       ],
       "evidence": [],
-      "notes": "Needs a ui-designer run before the build. A price change is not in this card."
+      "notes": "Needs a ui-designer run before the build. A price change is not in this card. Built 2026-11-29: 12dc292, fixes 3943c61 and f4273c6, close-out 6bbf52f. Code re-review ready; UI re-review Part 1 'not verified' (no Studio gate). Backlog cards 416 to 423."
     },
     {
       "id": "R-0062",
