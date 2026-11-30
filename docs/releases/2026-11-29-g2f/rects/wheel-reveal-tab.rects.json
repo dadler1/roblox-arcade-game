@@ -1,0 +1,337 @@
+{
+ "viewport": [
+  1375.0,
+  1032.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.8335,
+ "count": 35,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 285.5,
+   "y": 303.0,
+   "w": 120.0,
+   "h": 26.0,
+   "text": "Epic Wheel",
+   "px": 26.0
+  },
+  {
+   "k": "control",
+   "name": "Close",
+   "x": 1063.5,
+   "y": 293.0,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Epic Wheel.Content"
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 382.3,
+   "y": 438.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 428.3,
+   "y": 409.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 481.3,
+   "y": 398.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 533.3,
+   "y": 406.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 580.3,
+   "y": 433.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 627.3,
+   "y": 500.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 635.3,
+   "y": 553.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 624.3,
+   "y": 605.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 595.3,
+   "y": 651.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 552.3,
+   "y": 684.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 500.3,
+   "y": 699.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 447.3,
+   "y": 696.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 398.3,
+   "y": 673.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 360.3,
+   "y": 635.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 337.3,
+   "y": 586.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 334.3,
+   "y": 533.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 349.3,
+   "y": 481.8,
+   "w": 30.3,
+   "h": 30.3
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 833.5,
+   "y": 393.0,
+   "w": 164.0,
+   "h": 164.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 911.5,
+   "y": 593.0,
+   "w": 38.0,
+   "h": 20.0,
+   "text": "EPIC",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "ItemName",
+   "x": 844.5,
+   "y": 621.0,
+   "w": 142.0,
+   "h": 34.0,
+   "text": "Claw Crab",
+   "px": 34.0
+  },
+  {
+   "k": "text",
+   "name": "TextLabel",
+   "x": 861.5,
+   "y": 666.0,
+   "w": 14.0,
+   "h": 16.0,
+   "text": "\ud83d\udc3e",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "Count",
+   "x": 886.5,
+   "y": 664.0,
+   "w": 82.0,
+   "h": 20.0,
+   "text": "Pets 0/58",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "Done",
+   "x": 735.5,
+   "y": 715.0,
+   "w": 176.0,
+   "h": 52.0,
+   "text": "Done",
+   "px": 32.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Epic Wheel.Content.Body.Spin.SideColumn.ResultButtons"
+  },
+  {
+   "k": "control",
+   "name": "BackToWheels",
+   "x": 919.5,
+   "y": 715.0,
+   "w": 176.0,
+   "h": 52.0,
+   "text": "Wheels",
+   "px": 32.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Epic Wheel.Content.Body.Spin.SideColumn.ResultButtons"
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 983.5,
+   "y": 304.0,
+   "w": 34.0,
+   "h": 22.0,
+   "text": "520",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 67.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 70.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "ContextActionButton",
+   "x": 1242.5,
+   "y": 765.0,
+   "w": 45.0,
+   "h": 45.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "ContextActionGui.ContextButtonFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ActionIcon",
+   "x": 1250.4,
+   "y": 772.9,
+   "w": 29.2,
+   "h": 29.2
+  },
+  {
+   "k": "text",
+   "name": "ActionTitle",
+   "x": 1244.0,
+   "y": 778.5,
+   "w": 42.0,
+   "h": 18.0,
+   "text": "Sprint",
+   "px": 18.0
+  },
+  {
+   "k": "control",
+   "name": "JumpButton",
+   "x": 1205.0,
+   "y": 822.0,
+   "w": 120.0,
+   "h": 120.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "TouchGui.TouchControlFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickStart",
+   "x": 58.0,
+   "y": 846.0,
+   "w": 148.0,
+   "h": 148.0
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickEnd",
+   "x": 96.0,
+   "y": 884.0,
+   "w": 72.0,
+   "h": 72.0
+  }
+ ],
+ "shot": "wheel-reveal-tab"
+}

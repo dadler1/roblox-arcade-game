@@ -1,0 +1,203 @@
+{
+ "viewport": [
+  1375.0,
+  1032.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.8335,
+ "count": 18,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 457.5,
+   "y": 423.0,
+   "w": 53.0,
+   "h": 26.0,
+   "text": "Shop",
+   "px": 26.0
+  },
+  {
+   "k": "control",
+   "name": "Close",
+   "x": 891.5,
+   "y": 413.0,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content"
+  },
+  {
+   "k": "text",
+   "name": "Footer",
+   "x": 446.0,
+   "y": 647.0,
+   "w": 483.0,
+   "h": 16.0,
+   "text": "Spend tickets on prize wheels. You can e",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "PackName",
+   "x": 515.5,
+   "y": 477.0,
+   "w": 160.0,
+   "h": 20.0,
+   "text": "Ticket Pack (Small)",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Tickets",
+   "x": 515.5,
+   "y": 509.0,
+   "w": 83.0,
+   "h": 16.0,
+   "text": "+100 tickets",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "BuyTicketsSmall",
+   "x": 783.5,
+   "y": 473.0,
+   "w": 144.0,
+   "h": 56.0,
+   "text": "Buy R$ 50",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsSmall"
+  },
+  {
+   "k": "text",
+   "name": "PackName",
+   "x": 515.5,
+   "y": 561.0,
+   "w": 179.0,
+   "h": 20.0,
+   "text": "Ticket Pack (Medium)",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Tickets",
+   "x": 515.5,
+   "y": 593.0,
+   "w": 85.0,
+   "h": 16.0,
+   "text": "+350 tickets",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "TextLabel",
+   "x": 616.5,
+   "y": 593.0,
+   "w": 68.0,
+   "h": 16.0,
+   "text": "+50 bonus",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "BuyTicketsMedium",
+   "x": 783.5,
+   "y": 557.0,
+   "w": 144.0,
+   "h": 56.0,
+   "text": "Buy R$ 150",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsMedium"
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 67.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 70.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "ContextActionButton",
+   "x": 1242.5,
+   "y": 765.0,
+   "w": 45.0,
+   "h": 45.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "ContextActionGui.ContextButtonFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ActionIcon",
+   "x": 1250.4,
+   "y": 772.9,
+   "w": 29.2,
+   "h": 29.2
+  },
+  {
+   "k": "text",
+   "name": "ActionTitle",
+   "x": 1244.0,
+   "y": 778.5,
+   "w": 42.0,
+   "h": 18.0,
+   "text": "Sprint",
+   "px": 18.0
+  },
+  {
+   "k": "control",
+   "name": "JumpButton",
+   "x": 1205.0,
+   "y": 822.0,
+   "w": 120.0,
+   "h": 120.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "TouchGui.TouchControlFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickStart",
+   "x": 58.0,
+   "y": 846.0,
+   "w": 148.0,
+   "h": 148.0
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickEnd",
+   "x": 96.0,
+   "y": 884.0,
+   "w": 72.0,
+   "h": 72.0
+  }
+ ],
+ "shot": "shop-tab"
+}

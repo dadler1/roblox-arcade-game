@@ -1,0 +1,73 @@
+{
+ "offset": [
+  0,
+  0
+ ],
+ "shot": "clash-land",
+ "viewport": [
+  750,
+  381
+ ],
+ "rects": [
+  {
+   "y": 67,
+   "x": -18,
+   "k": "text",
+   "h": 22,
+   "px": 22,
+   "text": "11",
+   "w": 16,
+   "name": "Number"
+  },
+  {
+   "y": 70,
+   "x": 2,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "AURA",
+   "w": 40,
+   "name": "Word"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Leave",
+   "w": 112,
+   "y": 66,
+   "h": 44,
+   "name": "Leave",
+   "group": "MogHud_GateFrozen.Root",
+   "x": 12,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 78,
+   "x": 315,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "Round 1",
+   "w": 64,
+   "name": "RoundLabel"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 26,
+   "text": "Stop",
+   "w": 380,
+   "y": 329,
+   "h": 44,
+   "name": "Stop",
+   "group": "MogHud_GateFrozen.Root.Block",
+   "x": 185,
+   "icon": false,
+   "k": "control"
+  }
+ ],
+ "count": 5,
+ "scale": 0.836
+}

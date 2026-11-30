@@ -1,0 +1,187 @@
+{
+ "offset": [
+  0,
+  0
+ ],
+ "shot": "results-land",
+ "viewport": [
+  750,
+  381
+ ],
+ "rects": [
+  {
+   "y": 79,
+   "x": 81,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "520",
+   "w": 40,
+   "name": "Value"
+  },
+  {
+   "y": 67,
+   "x": -20,
+   "k": "text",
+   "h": 22,
+   "px": 22,
+   "text": "10",
+   "w": 20,
+   "name": "Number"
+  },
+  {
+   "y": 70,
+   "x": 4,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "AURA",
+   "w": 40,
+   "name": "Word"
+  },
+  {
+   "y": 102,
+   "x": 222,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "Checkers",
+   "w": 99,
+   "name": "Title"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "Seat.Stage.Results.Header",
+   "w": 44,
+   "y": 92,
+   "h": 44,
+   "name": "Close",
+   "x": 686,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 143,
+   "x": 422,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "You win!",
+   "w": 90,
+   "name": "Title"
+  },
+  {
+   "y": 176,
+   "x": 396.5,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "You beat Pixel Pete.",
+   "w": 141,
+   "name": "Detail"
+  },
+  {
+   "y": 218,
+   "x": 371,
+   "k": "text",
+   "h": 48,
+   "px": 48,
+   "text": "+10",
+   "w": 62,
+   "name": "Value"
+  },
+  {
+   "y": 216,
+   "x": 559,
+   "k": "icon",
+   "h": 28,
+   "w": 28,
+   "name": "ImageLabel"
+  },
+  {
+   "y": 258,
+   "x": 550.5,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "Ready!",
+   "w": 45,
+   "name": "MeterCount"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 32,
+   "text": "Done",
+   "w": 170,
+   "y": 298,
+   "h": 48,
+   "name": "Done",
+   "group": "Seat.Stage.Results",
+   "x": 382,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "ContextActionGui.ContextButtonFrame",
+   "w": 45,
+   "y": 233.5,
+   "h": 45,
+   "name": "ContextActionButton",
+   "x": 667,
+   "icon": true,
+   "k": "control"
+  },
+  {
+   "y": 241.4,
+   "x": 674.9,
+   "k": "icon",
+   "h": 29.2,
+   "w": 29.2,
+   "name": "ActionIcon"
+  },
+  {
+   "y": 247,
+   "x": 668.5,
+   "k": "text",
+   "h": 18,
+   "px": 18,
+   "text": "Sprint",
+   "w": 42,
+   "name": "ActionTitle"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "TouchGui.TouchControlFrame",
+   "w": 70,
+   "y": 291,
+   "h": 70,
+   "name": "JumpButton",
+   "x": 655,
+   "icon": true,
+   "k": "control"
+  },
+  {
+   "y": 288,
+   "x": 29,
+   "k": "icon",
+   "h": 74,
+   "w": 74,
+   "name": "ThumbstickStart"
+  },
+  {
+   "y": 307,
+   "x": 48,
+   "k": "icon",
+   "h": 36,
+   "w": 36,
+   "name": "ThumbstickEnd"
+  }
+ ],
+ "count": 17,
+ "scale": 0.836
+}

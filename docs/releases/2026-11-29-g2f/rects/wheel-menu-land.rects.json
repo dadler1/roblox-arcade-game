@@ -1,0 +1,423 @@
+{
+ "viewport": [
+  750.0,
+  381.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.836,
+ "count": 39,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 38.0,
+   "y": 96.0,
+   "w": 141.0,
+   "h": 26.0,
+   "text": "Prize Wheels",
+   "px": 26.0
+  },
+  {
+   "k": "control",
+   "name": "Close",
+   "x": 686.0,
+   "y": 86.0,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content"
+  },
+  {
+   "k": "text",
+   "name": "Name",
+   "x": 85.5,
+   "y": 156.5,
+   "w": 42.0,
+   "h": 20.0,
+   "text": "Basic",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "PieTap",
+   "x": 29.0,
+   "y": 198.5,
+   "w": 72.0,
+   "h": 72.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetBasic.Top.PieRow.Pie"
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 152.0,
+   "y": 189.5,
+   "w": 18.0,
+   "h": 18.0,
+   "text": "50",
+   "px": 18.0
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 115.4,
+   "y": 219.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 151.4,
+   "y": 219.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 115.4,
+   "y": 255.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 151.4,
+   "y": 255.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "control",
+   "name": "SpinBasic",
+   "x": 29.0,
+   "y": 292.5,
+   "w": 83.0,
+   "h": 44.0,
+   "text": "Spin",
+   "px": 24.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetBasic.Buttons.Slot"
+  },
+  {
+   "k": "control",
+   "name": "OddsBasic",
+   "x": 120.0,
+   "y": 292.5,
+   "w": 64.0,
+   "h": 44.0,
+   "text": "Odds",
+   "px": 16.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetBasic.Buttons"
+  },
+  {
+   "k": "text",
+   "name": "Name",
+   "x": 268.5,
+   "y": 156.5,
+   "w": 34.0,
+   "h": 20.0,
+   "text": "Epic",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "PieTap",
+   "x": 208.0,
+   "y": 198.5,
+   "w": 72.0,
+   "h": 72.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetEpic.Top.PieRow.Pie"
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 328.0,
+   "y": 190.0,
+   "w": 24.0,
+   "h": 17.0,
+   "text": "100",
+   "px": 17.0
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 294.4,
+   "y": 219.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 330.4,
+   "y": 219.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 294.4,
+   "y": 255.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 330.4,
+   "y": 255.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "control",
+   "name": "SpinEpic",
+   "x": 208.0,
+   "y": 292.5,
+   "w": 83.0,
+   "h": 44.0,
+   "text": "Spin",
+   "px": 24.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetEpic.Buttons.Slot"
+  },
+  {
+   "k": "control",
+   "name": "OddsEpic",
+   "x": 299.0,
+   "y": 292.5,
+   "w": 64.0,
+   "h": 44.0,
+   "text": "Odds",
+   "px": 16.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetEpic.Buttons"
+  },
+  {
+   "k": "text",
+   "name": "Name",
+   "x": 421.0,
+   "y": 156.5,
+   "w": 87.0,
+   "h": 20.0,
+   "text": "Super Epic",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "PieTap",
+   "x": 387.0,
+   "y": 198.5,
+   "w": 72.0,
+   "h": 72.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetSuperEpic.Top.PieRow.Pie"
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 506.0,
+   "y": 190.0,
+   "w": 26.0,
+   "h": 17.0,
+   "text": "250",
+   "px": 17.0
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 473.4,
+   "y": 219.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 509.4,
+   "y": 219.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 473.4,
+   "y": 255.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "icon",
+   "name": "Art",
+   "x": 509.4,
+   "y": 255.4,
+   "w": 26.2,
+   "h": 26.2
+  },
+  {
+   "k": "control",
+   "name": "SpinSuperEpic",
+   "x": 387.0,
+   "y": 292.5,
+   "w": 83.0,
+   "h": 44.0,
+   "text": "Spin",
+   "px": 24.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetSuperEpic.Buttons.Slot"
+  },
+  {
+   "k": "control",
+   "name": "OddsSuperEpic",
+   "x": 478.0,
+   "y": 292.5,
+   "w": 64.0,
+   "h": 44.0,
+   "text": "Odds",
+   "px": 16.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetSuperEpic.Buttons"
+  },
+  {
+   "k": "text",
+   "name": "Name",
+   "x": 620.5,
+   "y": 156.5,
+   "w": 70.0,
+   "h": 20.0,
+   "text": "Season 1",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "PieTap",
+   "x": 566.0,
+   "y": 198.5,
+   "w": 72.0,
+   "h": 72.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetSeason1.Top.PieRow.Pie"
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 687.0,
+   "y": 190.0,
+   "w": 23.0,
+   "h": 17.0,
+   "text": "150",
+   "px": 17.0
+  },
+  {
+   "k": "control",
+   "name": "Soon",
+   "x": 566.0,
+   "y": 292.5,
+   "w": 83.0,
+   "h": 44.0,
+   "text": "Coming soon",
+   "px": 16.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetSeason1.Buttons.Slot"
+  },
+  {
+   "k": "control",
+   "name": "OddsSeason1",
+   "x": 657.0,
+   "y": 292.5,
+   "w": 64.0,
+   "h": 44.0,
+   "text": "Odds",
+   "px": 16.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content.Body.Cabinets.CabinetSeason1.Buttons"
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 606.0,
+   "y": 97.0,
+   "w": 34.0,
+   "h": 22.0,
+   "text": "520",
+   "px": 22.0
+  },
+  {
+   "k": "control",
+   "name": "Plus",
+   "x": 514.0,
+   "y": 86.0,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Menus.Prize Wheels.Content"
+  },
+  {
+   "k": "icon",
+   "name": "Icon",
+   "x": 526.0,
+   "y": 98.0,
+   "w": 20.0,
+   "h": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 67.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 70.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  }
+ ],
+ "shot": "wheel-menu-land"
+}

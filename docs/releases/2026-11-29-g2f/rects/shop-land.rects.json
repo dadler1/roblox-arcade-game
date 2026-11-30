@@ -1,0 +1,145 @@
+{
+ "viewport": [
+  750.0,
+  381.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.836,
+ "count": 12,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 145.0,
+   "y": 97.5,
+   "w": 53.0,
+   "h": 26.0,
+   "text": "Shop",
+   "px": 26.0
+  },
+  {
+   "k": "control",
+   "name": "Close",
+   "x": 579.0,
+   "y": 87.5,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content"
+  },
+  {
+   "k": "text",
+   "name": "Footer",
+   "x": 133.5,
+   "y": 321.5,
+   "w": 483.0,
+   "h": 16.0,
+   "text": "Spend tickets on prize wheels. You can e",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "PackName",
+   "x": 203.0,
+   "y": 151.5,
+   "w": 160.0,
+   "h": 20.0,
+   "text": "Ticket Pack (Small)",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Tickets",
+   "x": 203.0,
+   "y": 183.5,
+   "w": 83.0,
+   "h": 16.0,
+   "text": "+100 tickets",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "BuyTicketsSmall",
+   "x": 471.0,
+   "y": 147.5,
+   "w": 144.0,
+   "h": 56.0,
+   "text": "Buy R$ 50",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsSmall"
+  },
+  {
+   "k": "text",
+   "name": "PackName",
+   "x": 203.0,
+   "y": 235.5,
+   "w": 179.0,
+   "h": 20.0,
+   "text": "Ticket Pack (Medium)",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Tickets",
+   "x": 203.0,
+   "y": 267.5,
+   "w": 85.0,
+   "h": 16.0,
+   "text": "+350 tickets",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "TextLabel",
+   "x": 304.0,
+   "y": 267.5,
+   "w": 68.0,
+   "h": 16.0,
+   "text": "+50 bonus",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "BuyTicketsMedium",
+   "x": 471.0,
+   "y": 231.5,
+   "w": 144.0,
+   "h": 56.0,
+   "text": "Buy R$ 150",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsMedium"
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 67.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 70.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  }
+ ],
+ "shot": "shop-land"
+}

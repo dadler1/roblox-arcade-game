@@ -1,0 +1,187 @@
+{
+ "viewport": [
+  750.0,
+  381.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.836,
+ "count": 17,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 81.0,
+   "y": 79.0,
+   "w": 40.0,
+   "h": 26.0,
+   "text": "520",
+   "px": 26.0
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 67.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 70.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 222.0,
+   "y": 102.0,
+   "w": 99.0,
+   "h": 26.0,
+   "text": "Checkers",
+   "px": 26.0
+  },
+  {
+   "k": "control",
+   "name": "Close",
+   "x": 686.0,
+   "y": 92.0,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Seat.Stage.Results.Header"
+  },
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 422.0,
+   "y": 143.0,
+   "w": 90.0,
+   "h": 26.0,
+   "text": "You win!",
+   "px": 26.0
+  },
+  {
+   "k": "text",
+   "name": "Detail",
+   "x": 396.5,
+   "y": 176.0,
+   "w": 141.0,
+   "h": 16.0,
+   "text": "You beat Pixel Pete.",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 371.0,
+   "y": 218.0,
+   "w": 62.0,
+   "h": 48.0,
+   "text": "+10",
+   "px": 48.0
+  },
+  {
+   "k": "icon",
+   "name": "ImageLabel",
+   "x": 559.0,
+   "y": 216.0,
+   "w": 28.0,
+   "h": 28.0
+  },
+  {
+   "k": "text",
+   "name": "MeterCount",
+   "x": 550.5,
+   "y": 258.0,
+   "w": 45.0,
+   "h": 16.0,
+   "text": "Ready!",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "Done",
+   "x": 382.0,
+   "y": 298.0,
+   "w": 170.0,
+   "h": 48.0,
+   "text": "Done",
+   "px": 32.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Seat.Stage.Results"
+  },
+  {
+   "k": "control",
+   "name": "ContextActionButton",
+   "x": 667.0,
+   "y": 233.5,
+   "w": 45.0,
+   "h": 45.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "ContextActionGui.ContextButtonFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ActionIcon",
+   "x": 674.9,
+   "y": 241.4,
+   "w": 29.2,
+   "h": 29.2
+  },
+  {
+   "k": "text",
+   "name": "ActionTitle",
+   "x": 668.5,
+   "y": 247.0,
+   "w": 42.0,
+   "h": 18.0,
+   "text": "Sprint",
+   "px": 18.0
+  },
+  {
+   "k": "control",
+   "name": "JumpButton",
+   "x": 655.0,
+   "y": 291.0,
+   "w": 70.0,
+   "h": 70.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "TouchGui.TouchControlFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickStart",
+   "x": 29.0,
+   "y": 288.0,
+   "w": 74.0,
+   "h": 74.0
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickEnd",
+   "x": 48.0,
+   "y": 307.0,
+   "w": 36.0,
+   "h": 36.0
+  }
+ ],
+ "shot": "results-land"
+}

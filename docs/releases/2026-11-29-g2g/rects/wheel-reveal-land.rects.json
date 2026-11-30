@@ -1,0 +1,279 @@
+{
+ "offset": [
+  0,
+  0
+ ],
+ "shot": "wheel-reveal-land",
+ "viewport": [
+  750,
+  381
+ ],
+ "rects": [
+  {
+   "y": 97.5,
+   "x": 108,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "Epic Wheel",
+   "w": 120,
+   "name": "Title"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "Menus.Epic Wheel.Content",
+   "w": 44,
+   "y": 87.5,
+   "h": 44,
+   "name": "Close",
+   "x": 616,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 204.5,
+   "x": 257,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 228.5,
+   "x": 263,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 252.5,
+   "x": 261,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 273.5,
+   "x": 249,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 290.5,
+   "x": 231,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 300.5,
+   "x": 195,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 296.5,
+   "x": 172,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 284.5,
+   "x": 151,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 265.5,
+   "x": 135,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 242.5,
+   "x": 127,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 218.5,
+   "x": 128,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 195.5,
+   "x": 137,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 177.5,
+   "x": 154,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 166.5,
+   "x": 176,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 164.5,
+   "x": 200,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 170.5,
+   "x": 223,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 184.5,
+   "x": 244,
+   "k": "icon",
+   "h": 13.9,
+   "w": 13.9,
+   "name": "Art"
+  },
+  {
+   "y": 173.8,
+   "x": 338.3,
+   "k": "icon",
+   "h": 75.4,
+   "w": 75.4,
+   "name": "Art"
+  },
+  {
+   "y": 169.5,
+   "x": 464,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "EPIC",
+   "w": 38,
+   "name": "Word"
+  },
+  {
+   "y": 197.5,
+   "x": 434,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "Claw Crab",
+   "w": 110,
+   "name": "ItemName"
+  },
+  {
+   "y": 234.5,
+   "x": 437,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "\ud83d\udc3e",
+   "w": 14,
+   "name": "TextLabel"
+  },
+  {
+   "y": 232.5,
+   "x": 462,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "Pets 0/58",
+   "w": 82,
+   "name": "Count"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 32,
+   "text": "Done",
+   "w": 161,
+   "y": 281.5,
+   "h": 44,
+   "name": "Done",
+   "group": "Menus.Epic Wheel.Content.Body.Spin.SideColumn.ResultButtons",
+   "x": 318,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 32,
+   "text": "Wheels",
+   "w": 161,
+   "y": 281.5,
+   "h": 44,
+   "name": "BackToWheels",
+   "group": "Menus.Epic Wheel.Content.Body.Spin.SideColumn.ResultButtons",
+   "x": 487,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 98.5,
+   "x": 536,
+   "k": "text",
+   "h": 22,
+   "px": 22,
+   "text": "520",
+   "w": 34,
+   "name": "Value"
+  },
+  {
+   "y": 67,
+   "x": -18,
+   "k": "text",
+   "h": 22,
+   "px": 22,
+   "text": "11",
+   "w": 16,
+   "name": "Number"
+  },
+  {
+   "y": 70,
+   "x": 2,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "AURA",
+   "w": 40,
+   "name": "Word"
+  }
+ ],
+ "count": 29,
+ "scale": 0.836
+}

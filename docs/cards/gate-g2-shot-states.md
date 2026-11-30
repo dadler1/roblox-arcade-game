@@ -37,9 +37,9 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [x] `a3b547b`, `cf0c8a5`, `1dc4f67`. A4, A5 and A6 are not all met |
+| Built (commit hash) | [x] `a3b547b`, `cf0c8a5`, `1dc4f67`, `4b23a76`, `9058aa7`. A4, A5 and A6 are not all met |
 | Code review (docs/reviews/gate-g2-shot-states-code.md) | [x] |
-| Fixes re-reviewed | [x] `cf0c8a5` ready. `1dc4f67` has no review |
+| Fixes re-reviewed | [x] `cf0c8a5` ready. `1dc4f67` ready (4 Minors). `9058aa7` code ready (4 Minors). The 1 evidence Major is A6 |
 | UI checked, if UI lane | not UI lane |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [x] |
@@ -66,15 +66,15 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 | A1 | L4 | capture of P1 and P2 | `docs/releases/2026-11-29-g2b/what-i-saw.md` | pass |
 | A2 | L4 | capture of G2, G3 and G4 | `docs/releases/2026-11-29-g2b/what-i-saw.md` | pass |
 | A3 | L4 | capture of P9 and P3 | `docs/releases/2026-11-29-g2b/what-i-saw.md` | pass |
-| A4 | L4 | one table row for each of the 8 views in the build report | `docs/releases/2026-11-29-g2d/what-i-saw.md` | fail: V6 |
+| A4 | L4 | one table row for each of the 8 views in the build report | `docs/releases/2026-11-29-g2d/what-i-saw.md` | fail: V6 (see `docs/releases/2026-11-29-g2h/what-i-saw.md`) |
 | A5 | L4 | captures of V1 to V8 and the hud shots | `docs/releases/2026-11-29-g2d/what-i-saw.md`, `docs/releases/2026-11-29-g2b/what-i-saw.md` | fail: V6, H1, H3 |
-| A6 | L1 | `python scripts/visual-diff.py diff` on 2 sets | `docs/releases/2026-11-29-g2d/diff.json` | fail: 8 of 8 venue shots change |
+| A6 | L1 | `python scripts/visual-diff.py diff` on 2 sets | `docs/releases/2026-11-29-g2h/diff.json` | fail: 22 same, 2 changed (`wheel-menu-land`, `venue-partyroom`) |
 
 ## Hand-off
-- Done: the offline parts, the review fixes (`cf0c8a5`) and the still clock for gate mode (`1dc4f67`).
-- Tests: the full suite passed before `1dc4f67` (231446 checks, 0 failed).
-- Studio: 2 captures of 24 shots on `2b85003`/`6bbf52f`, then 3 venue sets on `1dc4f67`. The venue sets used the current cameras. The first venue sets used old cameras.
-- Open: A6 fails because the Studio render differs between playtests. See `docs/releases/2026-11-29-g2d/what-i-saw.md`.
+- Done: the review of `1dc4f67`, the capture steps (`4b23a76`), the fixed render level and the still motions (`9058aa7`).
+- Tests: the full suite passed on `9058aa7` (231451 checks, 0 failed).
+- Studio: 2 capture pairs of 24 shots. Pair g2e and g2f gave 23 same and 1 changed. Pair g2g and g2h gave 22 same and 2 changed.
+- Open: A6 fails. The Basic wheel prize pictures change and the Party Room lamps were dark in 1 set. A4 fails for V6. A5 fails for V6, H1 and H3.
 - Gate G3 (R-0059) must not start: G2 is not closed.
 - Outstanding items: see the Backlog cards.
 

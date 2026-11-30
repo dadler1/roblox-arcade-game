@@ -1,0 +1,242 @@
+{
+ "offset": [
+  0,
+  0
+ ],
+ "shot": "goals-land",
+ "viewport": [
+  750,
+  381
+ ],
+ "rects": [
+  {
+   "y": 67,
+   "x": -20,
+   "k": "text",
+   "h": 22,
+   "px": 22,
+   "text": "10",
+   "w": 20,
+   "name": "Number"
+  },
+  {
+   "y": 70,
+   "x": 4,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "AURA",
+   "w": 40,
+   "name": "Word"
+  },
+  {
+   "y": 77.5,
+   "x": 55,
+   "k": "panel",
+   "center": "xy",
+   "h": 284,
+   "w": 640,
+   "name": "QuestPanel"
+  },
+  {
+   "y": 99.5,
+   "x": 85,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "Daily goals",
+   "w": 117,
+   "name": "Title"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "Quests.QuestPanel.Content",
+   "w": 44,
+   "y": 89.5,
+   "h": 44,
+   "name": "Close",
+   "x": 639,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 153.5,
+   "x": 131,
+   "k": "text",
+   "h": 18,
+   "px": 18,
+   "text": "Play 2 different games",
+   "w": 170,
+   "name": "TextLabel"
+  },
+  {
+   "y": 178.5,
+   "x": 273,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "1 / 2",
+   "w": 30,
+   "name": "TextLabel"
+  },
+  {
+   "y": 163.5,
+   "x": 368,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "3",
+   "w": 11,
+   "name": "Number"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Go",
+   "w": 80,
+   "y": 151.5,
+   "h": 44,
+   "name": "ShowMe",
+   "group": "Quests.QuestPanel.Content.Body.Frame.Frame",
+   "x": 387,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 224.5,
+   "x": 131,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "Snake: 10 fruit",
+   "w": 119,
+   "name": "TextLabel"
+  },
+  {
+   "y": 250.5,
+   "x": 264,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "0 / 10",
+   "w": 39,
+   "name": "TextLabel"
+  },
+  {
+   "y": 235.5,
+   "x": 368,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "3",
+   "w": 11,
+   "name": "Number"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Go",
+   "w": 80,
+   "y": 223.5,
+   "h": 44,
+   "name": "ShowMe",
+   "group": "Quests.QuestPanel.Content.Body.Frame.Frame",
+   "x": 387,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 296.5,
+   "x": 131,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "Finish 1 aura battle",
+   "w": 155,
+   "name": "TextLabel"
+  },
+  {
+   "y": 322.5,
+   "x": 273,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "0 / 1",
+   "w": 30,
+   "name": "TextLabel"
+  },
+  {
+   "y": 307.5,
+   "x": 369,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "4",
+   "w": 10,
+   "name": "Number"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Go",
+   "w": 80,
+   "y": 295.5,
+   "h": 44,
+   "name": "ShowMe",
+   "group": "Quests.QuestPanel.Content.Body.Frame.Frame",
+   "x": 387,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 178.5,
+   "x": 499,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "3 goal days",
+   "w": 93,
+   "name": "TextLabel"
+  },
+  {
+   "y": 209.5,
+   "x": 643,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "30",
+   "w": 28,
+   "name": "Number"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Swap",
+   "w": 196,
+   "y": 279.5,
+   "h": 44,
+   "name": "TextButton",
+   "group": "Quests.QuestPanel.Content.Body.Frame",
+   "x": 487,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 332.5,
+   "x": 555,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "No rush!",
+   "w": 60,
+   "name": "Caption"
+  }
+ ],
+ "count": 21,
+ "scale": 0.836
+}

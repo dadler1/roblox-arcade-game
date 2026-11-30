@@ -1,0 +1,73 @@
+{
+ "viewport": [
+  750.0,
+  381.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.836,
+ "count": 5,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 67.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 70.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "Leave",
+   "x": 12.0,
+   "y": 66.0,
+   "w": 112.0,
+   "h": 44.0,
+   "text": "Leave",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "MogHud_GateFrozen.Root"
+  },
+  {
+   "k": "text",
+   "name": "RoundLabel",
+   "x": 315.0,
+   "y": 78.0,
+   "w": 64.0,
+   "h": 20.0,
+   "text": "Round 1",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "Stop",
+   "x": 185.0,
+   "y": 329.0,
+   "w": 380.0,
+   "h": 44.0,
+   "text": "Stop",
+   "px": 26.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "MogHud_GateFrozen.Root.Block"
+  }
+ ],
+ "shot": "clash-land"
+}

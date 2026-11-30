@@ -1,0 +1,347 @@
+{
+ "viewport": [
+  1375.0,
+  1032.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.8335,
+ "count": 33,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Value",
+   "x": 97.0,
+   "y": 81.5,
+   "w": 48.0,
+   "h": 32.0,
+   "text": "520",
+   "px": 32.0
+  },
+  {
+   "k": "control",
+   "name": "ShopPlus",
+   "x": 190.0,
+   "y": 70.0,
+   "w": 55.0,
+   "h": 55.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Hud"
+  },
+  {
+   "k": "control",
+   "name": "SpinButton",
+   "x": 972.0,
+   "y": 778.0,
+   "w": 150.0,
+   "h": 164.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Hud.Doors"
+  },
+  {
+   "k": "icon",
+   "name": "Sticker",
+   "x": 1010.0,
+   "y": 805.0,
+   "w": 74.0,
+   "h": 74.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 1021.0,
+   "y": 915.0,
+   "w": 52.0,
+   "h": 26.0,
+   "text": "Spin!",
+   "px": 26.0
+  },
+  {
+   "k": "text",
+   "name": "Label",
+   "x": 1019.0,
+   "y": 886.0,
+   "w": 56.0,
+   "h": 20.0,
+   "text": "Ready!",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "CustomizeButton",
+   "x": 1283.0,
+   "y": 70.0,
+   "w": 80.0,
+   "h": 92.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Hud.Doors"
+  },
+  {
+   "k": "icon",
+   "name": "Sticker",
+   "x": 1295.0,
+   "y": 74.0,
+   "w": 56.0,
+   "h": 56.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 1301.5,
+   "y": 140.0,
+   "w": 43.0,
+   "h": 20.0,
+   "text": "Style",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "EmotesButton",
+   "x": 1191.0,
+   "y": 70.0,
+   "w": 80.0,
+   "h": 92.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Hud.Doors"
+  },
+  {
+   "k": "icon",
+   "name": "Sticker",
+   "x": 1203.0,
+   "y": 74.0,
+   "w": 56.0,
+   "h": 56.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 1200.5,
+   "y": 140.0,
+   "w": 61.0,
+   "h": 20.0,
+   "text": "Emotes",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "MogButton",
+   "x": 1099.0,
+   "y": 70.0,
+   "w": 80.0,
+   "h": 92.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Hud.Doors"
+  },
+  {
+   "k": "icon",
+   "name": "Sticker",
+   "x": 1111.0,
+   "y": 74.0,
+   "w": 56.0,
+   "h": 56.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 1114.0,
+   "y": 140.0,
+   "w": 50.0,
+   "h": 20.0,
+   "text": "Battle",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "HowtoPlayButton",
+   "x": 1007.0,
+   "y": 70.0,
+   "w": 80.0,
+   "h": 92.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Hud.Doors"
+  },
+  {
+   "k": "icon",
+   "name": "Sticker",
+   "x": 1019.0,
+   "y": 74.0,
+   "w": 56.0,
+   "h": 56.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 1028.0,
+   "y": 140.0,
+   "w": 38.0,
+   "h": 20.0,
+   "text": "Help",
+   "px": 20.0
+  },
+  {
+   "k": "control",
+   "name": "GoalsButton",
+   "x": 245.0,
+   "y": 818.0,
+   "w": 104.0,
+   "h": 124.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "Hud.Doors"
+  },
+  {
+   "k": "icon",
+   "name": "Sticker",
+   "x": 257.0,
+   "y": 822.0,
+   "w": 80.0,
+   "h": 80.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 267.0,
+   "y": 916.0,
+   "w": 60.0,
+   "h": 26.0,
+   "text": "Goals",
+   "px": 26.0
+  },
+  {
+   "k": "text",
+   "name": "TextLabel",
+   "x": 328.5,
+   "y": 817.0,
+   "w": 5.0,
+   "h": 22.0,
+   "text": "!",
+   "px": 22.0
+  },
+  {
+   "k": "control",
+   "name": "EarnedTodayBar",
+   "x": 12.0,
+   "y": 133.0,
+   "w": 233.0,
+   "h": 55.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Hud"
+  },
+  {
+   "k": "text",
+   "name": "Label",
+   "x": 84.0,
+   "y": 147.5,
+   "w": 125.0,
+   "h": 26.0,
+   "text": "Today 0/90",
+   "px": 26.0
+  },
+  {
+   "k": "text",
+   "name": "Title",
+   "x": -74.5,
+   "y": 66.0,
+   "w": 149.0,
+   "h": 30.0,
+   "text": "Aura Rookie",
+   "px": 30.0
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 100.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 103.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "ContextActionButton",
+   "x": 1242.5,
+   "y": 765.0,
+   "w": 45.0,
+   "h": 45.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "ContextActionGui.ContextButtonFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ActionIcon",
+   "x": 1250.4,
+   "y": 772.9,
+   "w": 29.2,
+   "h": 29.2
+  },
+  {
+   "k": "text",
+   "name": "ActionTitle",
+   "x": 1244.0,
+   "y": 778.5,
+   "w": 42.0,
+   "h": 18.0,
+   "text": "Sprint",
+   "px": 18.0
+  },
+  {
+   "k": "control",
+   "name": "JumpButton",
+   "x": 1205.0,
+   "y": 822.0,
+   "w": 120.0,
+   "h": 120.0,
+   "word": false,
+   "icon": true,
+   "chip": false,
+   "group": "TouchGui.TouchControlFrame"
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickStart",
+   "x": 58.0,
+   "y": 846.0,
+   "w": 148.0,
+   "h": 148.0
+  },
+  {
+   "k": "icon",
+   "name": "ThumbstickEnd",
+   "x": 96.0,
+   "y": 884.0,
+   "w": 72.0,
+   "h": 72.0
+  }
+ ],
+ "shot": "hud-tab"
+}

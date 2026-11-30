@@ -1,0 +1,145 @@
+{
+ "offset": [
+  0,
+  0
+ ],
+ "shot": "shop-land",
+ "viewport": [
+  750,
+  381
+ ],
+ "rects": [
+  {
+   "y": 97.5,
+   "x": 145,
+   "k": "text",
+   "h": 26,
+   "px": 26,
+   "text": "Shop",
+   "w": 53,
+   "name": "Title"
+  },
+  {
+   "word": false,
+   "chip": false,
+   "group": "Menus.Shop.Content",
+   "w": 44,
+   "y": 87.5,
+   "h": 44,
+   "name": "Close",
+   "x": 579,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 321.5,
+   "x": 133.5,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "Spend tickets on prize wheels. You can e",
+   "w": 483,
+   "name": "Footer"
+  },
+  {
+   "y": 151.5,
+   "x": 203,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "Ticket Pack (Small)",
+   "w": 160,
+   "name": "PackName"
+  },
+  {
+   "y": 183.5,
+   "x": 203,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "+100 tickets",
+   "w": 83,
+   "name": "Tickets"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Buy R$ 50",
+   "w": 144,
+   "y": 147.5,
+   "h": 56,
+   "name": "BuyTicketsSmall",
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsSmall",
+   "x": 471,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 235.5,
+   "x": 203,
+   "k": "text",
+   "h": 20,
+   "px": 20,
+   "text": "Ticket Pack (Medium)",
+   "w": 179,
+   "name": "PackName"
+  },
+  {
+   "y": 267.5,
+   "x": 203,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "+350 tickets",
+   "w": 85,
+   "name": "Tickets"
+  },
+  {
+   "y": 267.5,
+   "x": 304,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "+50 bonus",
+   "w": 68,
+   "name": "TextLabel"
+  },
+  {
+   "word": true,
+   "chip": false,
+   "px": 20,
+   "text": "Buy R$ 150",
+   "w": 144,
+   "y": 231.5,
+   "h": 56,
+   "name": "BuyTicketsMedium",
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsMedium",
+   "x": 471,
+   "icon": false,
+   "k": "control"
+  },
+  {
+   "y": 67,
+   "x": -20,
+   "k": "text",
+   "h": 22,
+   "px": 22,
+   "text": "10",
+   "w": 20,
+   "name": "Number"
+  },
+  {
+   "y": 70,
+   "x": 4,
+   "k": "text",
+   "h": 16,
+   "px": 16,
+   "text": "AURA",
+   "w": 40,
+   "name": "Word"
+  }
+ ],
+ "count": 12,
+ "scale": 0.836
+}

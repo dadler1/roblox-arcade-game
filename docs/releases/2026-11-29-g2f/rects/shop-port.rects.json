@@ -1,0 +1,155 @@
+{
+ "viewport": [
+  401.0,
+  778.0
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "scale": 0.7182,
+ "count": 13,
+ "rects": [
+  {
+   "k": "text",
+   "name": "Title",
+   "x": 38.0,
+   "y": 240.0,
+   "w": 53.0,
+   "h": 26.0,
+   "text": "Shop",
+   "px": 26.0
+  },
+  {
+   "k": "control",
+   "name": "Close",
+   "x": 337.0,
+   "y": 230.0,
+   "w": 44.0,
+   "h": 44.0,
+   "word": false,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content"
+  },
+  {
+   "k": "text",
+   "name": "Footer",
+   "x": 41.5,
+   "y": 568.0,
+   "w": 318.0,
+   "h": 32.0,
+   "text": "Spend tickets on prize wheels. You can e",
+   "px": 32.0
+  },
+  {
+   "k": "text",
+   "name": "PackName",
+   "x": 96.0,
+   "y": 294.0,
+   "w": 160.0,
+   "h": 20.0,
+   "text": "Ticket Pack (Small)",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Tickets",
+   "x": 96.0,
+   "y": 326.0,
+   "w": 83.0,
+   "h": 16.0,
+   "text": "+100 tickets",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "BuyTicketsSmall",
+   "x": 28.0,
+   "y": 354.0,
+   "w": 345.0,
+   "h": 48.0,
+   "text": "Buy R$ 50",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsSmall"
+  },
+  {
+   "k": "text",
+   "name": "PackName",
+   "x": 96.0,
+   "y": 434.0,
+   "w": 179.0,
+   "h": 20.0,
+   "text": "Ticket Pack (Medium)",
+   "px": 20.0
+  },
+  {
+   "k": "text",
+   "name": "Tickets",
+   "x": 96.0,
+   "y": 466.0,
+   "w": 85.0,
+   "h": 16.0,
+   "text": "+350 tickets",
+   "px": 16.0
+  },
+  {
+   "k": "text",
+   "name": "TextLabel",
+   "x": 197.0,
+   "y": 466.0,
+   "w": 68.0,
+   "h": 16.0,
+   "text": "+50 bonus",
+   "px": 16.0
+  },
+  {
+   "k": "control",
+   "name": "BuyTicketsMedium",
+   "x": 28.0,
+   "y": 494.0,
+   "w": 345.0,
+   "h": 48.0,
+   "text": "Buy R$ 150",
+   "px": 20.0,
+   "word": true,
+   "icon": false,
+   "chip": false,
+   "group": "Menus.Shop.Content.Body.Packs.PackTicketsMedium"
+  },
+  {
+   "k": "text",
+   "name": "Title",
+   "x": -74.5,
+   "y": 66.0,
+   "w": 149.0,
+   "h": 30.0,
+   "text": "Aura Rookie",
+   "px": 30.0
+  },
+  {
+   "k": "text",
+   "name": "Number",
+   "x": -20.0,
+   "y": 100.0,
+   "w": 20.0,
+   "h": 22.0,
+   "text": "10",
+   "px": 22.0
+  },
+  {
+   "k": "text",
+   "name": "Word",
+   "x": 4.0,
+   "y": 103.0,
+   "w": 40.0,
+   "h": 16.0,
+   "text": "AURA",
+   "px": 16.0
+  }
+ ],
+ "shot": "shop-port"
+}

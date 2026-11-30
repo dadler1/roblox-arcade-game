@@ -145,3 +145,64 @@ Lane: Standard · Risk: normal · Trends brief: current (review again by 2026-12
 | V6 camera and HUD cover (A4, A5) | capture fails | same | V6 capture passes |
 | Dust does not resume after gate off | Minor above | same | A spec turns the gate on and off |
 | 16 screen shots not captured on `1dc4f67` | not done | same | A set with 24 shots |
+
+## Review of 9058aa7
+
+This review covers commit 9058aa7 and the script and test part of commit 4b23a76.
+
+Lane: Standard · Risk: normal · Trends brief: current (review again by 2026-12-31)
+
+**Verdict**: fix first for the card, because A6 has no run that passes. The code has no Blocker and no Major. There is 1 Major (evidence) and 4 Minors.
+
+**Checks**: `scripts/check.sh --summary` passed (231451 checks, 0 failed, 201 spec files). I did not use Studio.
+
+| Severity | file:line | Problem | Failure scenario | Fix |
+|---|---|---|---|---|
+| Major | `docs/cards/gate-g2-shot-states.md` (Test plan, row A6) | Row A6 has no run that passes. The newest sets, g2e and g2f, give 23 same and 1 changed (`arcade-port`). They use the build 4b23a76, which does not have the Snake fix. | The card closes, but the gate can still flag `arcade-port`. | Capture 2 sets on 9058aa7. Run `python scripts/visual-diff.py diff`. Record the result in row A6. |
+| Minor | `scripts/studio/gate-mode.luau:166` and `:8` | Mode `on` sets the quality to `Level21`. Mode `restore` does not give it back, but the header says that it gives everything back. | A person runs `gate-mode` without `gate-render`. Studio possibly stays at `Level21`. | In the header, name `gate-render.luau` with `restore` as the way back. |
+| Minor | `scripts/studio/gate-render.luau:12` to `:14` | Mode `restore` writes fixed default values. It does not write the values that Studio had before. | The user has a manual quality level. The restore changes it to `Automatic`. | Keep the old values in `plugin` settings or a place-free store. As an alternative, make the operator copy them into `BEFORE`. The README step must say this. |
+| Minor | `tests/golden-shots.json:13` to `:15` | The step `dev tickets 500` adds tickets. It does not set the balance. | An operator takes a HUD shot again in the same playtest. The balance is 500 higher, and the diff flags the shot. | Run `dev resetProfile` before a second try, or add a command that sets the balance. |
+| Minor | `scripts/studio/gate-mode.luau:207` | The `ChildAdded` listener stays after `restore`. Each `on` adds one more. This code is older than these 2 commits. | A toast gui that the game adds after `restore` stays hidden in that playtest. | Keep the connection and disconnect it in `restore`. |
+
+**Checked and found correct**
+- Live play, `Boards`: without `GateMode`, the loop rotates after `RotateSeconds` as before, and `rotate` runs the old code.
+- Live play, Snake: without `GateMode`, the fruit bobs as before. Reduced motion still stops it. The cost is 1 attribute read in each draw.
+- `GateClock` guard: a real `ReplicatedStorage` always has `GetAttribute`, so the result in the engine does not change. Only the server sets the attribute, through `DevCommands`.
+- Gate mode on a board: each board goes to `Today` and draws only when the tab changes. After the gate goes off, the rotation starts again.
+- `gate-mode` restore: it removes the hide step before it shows the showcase prizes and the walkers again. It removes the camera pin and sets the camera to `Custom`. `FirstHint` and `AuraTags` set their own parts again. The script sets `Tournament` to on.
+- `gate-shots`: each run removes the old pin first, so 2 pins cannot stay. `restore` works without a pin.
+- Studio only: these scripts run through `execute_luau`. The game does not load them.
+- Shot list: the HUD setups reset the goals and the gift before the picture. The changes to the venue masks agree with the HUD parts that gate mode now hides, but only a capture can prove this.
+
+**Acceptance criteria (these commits)**
+
+| Criterion | Status | Where |
+|---|---|---|
+| A1 to A5 | needs Studio, no new proof from this review | capture reports |
+| A6 two captures give 0 changed shots | needs Studio on 9058aa7 | `src/client/Games/Snake.luau:318`, `src/client/Boards.luau:248` |
+
+**Missing or untestable criteria**: no criterion says that mode `restore` gives back each changed setting.
+
+**Risk checks**: not applicable (risk normal).
+
+**Missing tests**: `gatemode.spec` finds text in the source files only. No spec runs `Boards` rotation with the gate on and off. No spec names `gate-render.luau`.
+
+**Test plan**
+
+| Row | Layer | Exists | Passes |
+|---|---|---|---|
+| A1 to A3 | L4 | yes | pass in the pack (set g2b), not run again |
+| A4, A5 | L4 | yes | the pack records a fail, not run again |
+| A6 | L1 and 2 Studio sets | yes | no pass: 1 changed shot in g2f before this commit |
+| `gatemode.spec`, `visualgate.spec` | L1 | yes, no pack row | pass in the full run |
+
+**Trends and lessons**: no trend changed a check. Lessons applied: 2026-11-04 (motion must not stop for a visible thing, which holds in live play) and 2026-11-25 (gate shots in the right state). These commits change no live UI design or art. I did not use the `frontend-design` skill.
+
+**Outstanding items**
+
+| Item | Why not closed | Pack path | Check that closes it |
+|---|---|---|---|
+| A6 on 9058aa7 | no capture after the commit | `docs/cards/gate-g2-shot-states.md` | `visual-diff.py diff` gives 0 changed |
+| Quality restore and `BEFORE` values | Minors above | same | after a gate run, Studio shows the old values |
+| HUD balance on a second try | Minor above | same | 2 tries give the same balance |
+| `ChildAdded` listener | Minor above | same | a toast shows after `restore` |

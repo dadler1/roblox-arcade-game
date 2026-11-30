@@ -1,0 +1,156 @@
+{
+ "baseline": "docs/releases/2026-11-29-g2e/shots",
+ "new": "docs/releases/2026-11-29-g2f/shots",
+ "pixelThreshold": 24,
+ "minShare": 0.0005,
+ "summary": {
+  "same": 6,
+  "changed": 2,
+  "new": 0,
+  "removed": 0,
+  "size-changed": 0
+ },
+ "shots": [
+  {
+   "id": "venue-lobby",
+   "label": "Lobby, the first view",
+   "status": "same",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 86,
+   "share": 7.3e-05,
+   "maxDelta": 138,
+   "bbox": [
+    49,
+    102,
+    1113,
+    641
+   ]
+  },
+  {
+   "id": "venue-arcade",
+   "label": "Arcade floor",
+   "status": "same",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 117,
+   "share": 9.9e-05,
+   "maxDelta": 71,
+   "bbox": [
+    23,
+    154,
+    1540,
+    251
+   ]
+  },
+  {
+   "id": "venue-raceway",
+   "label": "Raceway",
+   "status": "same",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 0,
+   "share": 0.0,
+   "maxDelta": 0,
+   "bbox": null
+  },
+  {
+   "id": "venue-prizehall",
+   "label": "Prize Hall",
+   "status": "changed",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 3922,
+   "share": 0.003326,
+   "maxDelta": 251,
+   "bbox": [
+    460,
+    297,
+    1087,
+    177
+   ],
+   "diffImage": "diff/venue-prizehall.png"
+  },
+  {
+   "id": "venue-boardcafe",
+   "label": "Board Cafe",
+   "status": "same",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 366,
+   "share": 0.00031,
+   "maxDelta": 69,
+   "bbox": [
+    51,
+    203,
+    1274,
+    348
+   ]
+  },
+  {
+   "id": "venue-foodcourt",
+   "label": "Food Court",
+   "status": "same",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 171,
+   "share": 0.000145,
+   "maxDelta": 182,
+   "bbox": [
+    147,
+    250,
+    1410,
+    136
+   ]
+  },
+  {
+   "id": "venue-partyroom",
+   "label": "Party Room",
+   "status": "same",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 82,
+   "share": 7e-05,
+   "maxDelta": 210,
+   "bbox": [
+    1299,
+    312,
+    80,
+    160
+   ]
+  },
+  {
+   "id": "venue-videoalley",
+   "label": "Video Alley",
+   "status": "changed",
+   "size": [
+    1566,
+    753
+   ],
+   "changedPixels": 2476,
+   "share": 0.0021,
+   "maxDelta": 209,
+   "bbox": [
+    493,
+    124,
+    1047,
+    192
+   ],
+   "diffImage": "diff/venue-videoalley.png"
+  }
+ ]
+}
