@@ -1,6 +1,6 @@
 # PO progress note
 
-The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-30 by PO 3 (`local_1e421b44-6b2a-411f-b8fc-49e889a17639`). The long note before this date is in git history (`c7ccda7`).
+The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-30 by PO 4 (`local_4bbddc83-d436-4f32-bca6-bd4d0f9a6f44`). The long note before this date is in git history (`c7ccda7`).
 
 ## State
 
@@ -18,7 +18,8 @@ Plan: `C:\Users\danie\.claude\plans\temporal-tumbling-raven-of-8b48d498-e93b-4f7
 - One builder session and one Studio user at a time. Code review only for `DataService`, `ShopService`, `ProcessReceipt` or remotes. No UI re-review loop and no verifier before launch.
 - Parked until after launch: G2 (R-0058), G3 (R-0059), the verifier for R-0057 to R-0065, cards 440 and 447.
 - Daniel 2026-11-30: the shop opens at launch. Bumper cars are off for launch.
-- Claude: C1 sign (card 424), C2 shop audit, C3 report log (G21), C4 bumper cars off, C5 smoke rehearsal, C6 backup and `save_place`, C7 digest.
+- Claude: C1 to C7 done on 2026-11-30. Digest: `docs/releases/2026-11-30-launch-digest.md`. Place saved as version 728, not published.
+- Daniel 2026-11-30: aura battles hidden (R-0066, `Config.AuraBattles.Live = false`, built). Pets give aura, starter pet DicePup, cyan aura pill (R-0067, built).
 - Daniel: D1 questionnaire, D2 store page, D3 Max Players 12, D4 private publish, D5 two-player test with one Small pack purchase. Then go public.
 
 ## In flight (gate wave)
