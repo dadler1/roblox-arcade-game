@@ -26,6 +26,8 @@ return function(t)
 				["src/client/ArcadeAttract.luau"] = "ArcadeAttract.step(GateClock.now()",
 				["src/client/ArcadeSigns.luau"] = "ArcadeSigns.step(GateClock.now()",
 				["src/client/ArenaCrowd.luau"] = "ArenaCrowd.step(GateClock.now()",
+				["src/client/Boards.luau"] = "if GateClock.frozen() then",
+				["src/client/Games/Snake.luau"] = "not GateClock.frozen()",
 				["src/client/CeilingDrift.luau"] = "Drift.step(GateClock.now()",
 				["src/client/Door.luau"] = "if GateClock.frozen() then",
 				["src/client/LightShafts.luau"] = "not GateClock.frozen()",

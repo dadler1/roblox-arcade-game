@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local BestScores = require(Shared.BestScores)
 local Config = require(Shared.Config)
+local GateClock = require(Shared.GateClock)
 local Net = require(Shared.Net)
 local ScoreboardPlan = require(Shared.ScoreboardPlan)
 local State = require(script.Parent.State)
@@ -244,6 +245,13 @@ local function build(model: Model)
 	-- From a distance the tabs are hard to tap, so a board nobody has touched
 	-- flips between Today and All-time by itself.
 	local function rotate()
+		if GateClock.frozen() then -- a capture: every board shows Today
+			if tab ~= "today" then
+				tab = "today"
+				render()
+			end
+			return
+		end
 		if os.clock() - clickedAt > Config.BestScores.IdleSeconds then
 			tab = if tab == "today" then "all" else "today"
 			render()
@@ -311,7 +319,7 @@ function Boards.start()
 			level = settings().Rendering.QualityLevel.Value
 		end)
 		Boards.step(camera.CFrame.Position, ScoreboardPlan.enabled(level, cfg.MinQuality))
-		if sinceRotate >= Config.BestScores.RotateSeconds then
+		if GateClock.frozen() or sinceRotate >= Config.BestScores.RotateSeconds then
 			sinceRotate = 0
 			for _, board in boards do
 				board.rotate()

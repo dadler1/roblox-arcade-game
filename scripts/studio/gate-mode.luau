@@ -110,14 +110,6 @@ elseif MODE == "armsnake" then
 	return "gate: snake freeze armed"
 end
 
-local function hideModel(model: Instance, hide: boolean)
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.LocalTransparencyModifier = if hide then 1 else 0
-		end
-	end
-end
-
 local function toastGuis()
 	local list = {}
 	for _, g in playerGui:GetChildren() do
@@ -126,6 +118,15 @@ local function toastGuis()
 		end
 	end
 	return list
+end
+
+local function hideModel(model: Instance, hide: boolean)
+	local value = if hide then 1 else 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.LocalTransparencyModifier ~= value then
+			d.LocalTransparencyModifier = value
+		end
+	end
 end
 
 local function setEnabled(instance: any, value: boolean)
@@ -148,11 +149,21 @@ local function hideSelfShown()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	setEnabled(root and root:FindFirstChild("FirstHintBeam"), false)
+	-- the client shows the showcase prizes and the walkers again
+	for _, model in CollectionService:GetTagged("WheelShowcaseModel") do
+		hideModel(model, true)
+	end
+	local walkers = workspace:FindFirstChild("Regulars")
+	if walkers then
+		hideModel(walkers, true)
+	end
 end
 
 local RunService = game:GetService("RunService")
 RunService:UnbindFromRenderStep(HIDE_STEP) -- "on" twice binds once
 if on then
+	-- gate-render.luau sets the level in Edit, but a playtest can start on Automatic
+	settings().Rendering.QualityLevel = Enum.QualityLevel.Level21
 	RunService:BindToRenderStep(HIDE_STEP, Enum.RenderPriority.Last.Value + 1, hideSelfShown)
 else
 	RunService:UnbindFromRenderStep(CAMERA_STEP)

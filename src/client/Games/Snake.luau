@@ -26,6 +26,7 @@ local Config = require(Shared.Config)
 local ArcadePalette = require(Shared.ArcadePalette)
 local ArcadeLayout = require(Shared.ArcadeLayout)
 local GameCopy = require(Shared.GameCopy)
+local GateClock = require(Shared.GateClock)
 local GameHud = require(script.Parent.Parent.GameHud)
 local UI = require(script.Parent.Parent.UI)
 local Sfx = require(script.Parent.Parent.Sfx)
@@ -313,8 +314,8 @@ return {
 			fruitSprite.Visible = s.fruitCell > 0
 			if s.fruitCell > 0 then
 				local fx, fy = cellXY(s.fruitCell, n)
-				-- the fruit bobs one art pixel up and down, in whole steps (still under reduced motion)
-				local bob = if not UI.reducedMotion() and math.floor(os.clock() * 2.5) % 2 == 0 then 3 else 0
+				-- the fruit bobs one art pixel up and down, in whole steps (still under reduced motion and in gate mode)
+				local bob = if not UI.reducedMotion() and not GateClock.frozen() and math.floor(os.clock() * 2.5) % 2 == 0 then 3 else 0
 				show(fruitSprite, FRUITS[s.fruit % #FRUITS + 1])
 				fruitSprite.Size = UDim2.fromOffset(cellPx, cellPx)
 				fruitSprite.Position = UDim2.fromOffset(originX + math.floor(fx * cell + 0.5), originY + math.floor(fy * cell + 0.5) - bob)

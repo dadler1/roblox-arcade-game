@@ -11,7 +11,8 @@ local STILL_TIME = 0 -- the moment the motions show (seconds on their own clock)
 local STILL_COUNTDOWN = "2:00" -- the text a running countdown shows
 
 function GateClock.frozen(): boolean
-	return ReplicatedStorage:GetAttribute("GateMode") == true
+	-- a test fake of the service can lack the method
+	return ReplicatedStorage.GetAttribute ~= nil and ReplicatedStorage:GetAttribute("GateMode") == true
 end
 
 -- `time()` for a motion that only draws.
