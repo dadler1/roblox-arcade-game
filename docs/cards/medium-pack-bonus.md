@@ -24,12 +24,12 @@ Decided by Daniel in chat on 2026-11-29 (PO 3 session): "Give Medium a bonus". T
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat, 2026-11-29: "Give Medium a bonus") | [x] |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/medium-pack-bonus-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked | [ ] |
+| Built (commit hash) | [x] 139feaa |
+| Code review (docs/reviews/medium-pack-bonus-code.md) | [x] ready: 0 Blocker, 0 Major, 2 Minor |
+| Fixes re-reviewed | [x] not needed: no Blocker or Major |
+| UI checked | [x] Part 1 ready (docs/reviews/medium-pack-bonus-ui.md, 3 Minor). Captures at 3 sizes in `docs/reviews/medium-pack-bonus-shots/` |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [x] cards 435 (Needs Human), 436, 437, 438, 439 |
 
 ## Files this ticket will touch
 - `src/shared/Config.luau`: `TicketsMedium` amount and the comment at lines 2425 to 2429
@@ -39,21 +39,21 @@ Decided by Daniel in chat on 2026-11-29 (PO 3 session): "Give Medium a bonus". T
 - Shared files: `Config.luau` and the Shop. Do not run at the same time as `aura-arcade-name`.
 
 ## Acceptance criteria
-- [ ] Medium gives 350 tickets for 150 Robux, Small 100 for 50 [spec] (R-0065)
-- [ ] Only Medium shows `+50 bonus`, and no text clips on 750x381, 401x778 and 1375x1032 [ui] (R-0065)
-- [ ] A purchase of Medium grants 350 tickets through `DataService.addTickets` [spec] (R-0065)
-- [ ] A `Needs Human` card asks Daniel to check the dashboard text for Medium (R-0065)
+- [x] Medium gives 350 tickets for 150 Robux, Small 100 for 50 [spec] (R-0065)
+- [x] Only Medium shows `+50 bonus`, and no text clips on 750x381, 401x778 and 1375x1032 [ui] (R-0065)
+- [x] A purchase of Medium grants 350 tickets through `DataService.addTickets` [spec] (R-0065)
+- [x] A `Needs Human` card asks Daniel to check the dashboard text for Medium (R-0065)
 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L1 | `lune run tests/run shop` | build report | open |
-| A2 | L4 | Shop captures at 3 sizes | to be set by the builder | open |
-| A3 | L2 | purchase grant scenario or spec | build report | open |
-| A4 | manual | Trello card id in the build report | build report | open |
+| A1 | L1 | `lune run tests/run shop` (shop.spec: Small 100/50, Medium 350/150) | build report | pass |
+| A2 | L4 | Shop captures at 3 sizes. Measured: the tag ends 91 px left of Buy at 750x381; Buy is under the words at 401x778 | `docs/reviews/medium-pack-bonus-shots/shop-750x381.jpg`, `shop-401x778.jpg`, `shop-1375x1032.jpg` | pass |
+| A3 | L2 | `tests/scenarios/shop.scenario.luau` "a Medium purchase grants 350 tickets through addTickets" | build report | pass |
+| A4 | manual | Trello card 435 (`Needs Human`) | build report | pass |
 
 ## Hand-off
-- Files held:
+- Files held: none (released after the close-out commit).
 
 ## Verdict
 Ready to build after `aura-arcade-name` commits.
