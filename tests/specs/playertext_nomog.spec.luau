@@ -1,7 +1,7 @@
 -- R-0064 (card aura-arcade-name): the public name is "Aura Arcade" and no player-facing text says "mog". Every string
 -- literal in src/ is read (comments are not). Internal names keep the word: ids such as "mog", instance names, remotes
--- ("MogState"), module paths and log lines that start with "[". src/shared/VenueText.luau holds the retired sign words
--- as keys, so it is read apart and only its replacements are checked.
+-- ("MogState"), module paths and log lines that start with a tag such as "[Mog]". A "Mog" on a "Text =" line is player text.
+-- src/shared/VenueText.luau holds the retired sign words as keys, so it is read apart and only its replacements are checked.
 
 local fs = require("@lune/fs")
 
@@ -56,8 +56,14 @@ local function literals(source: string): { { text: string, line: number } }
 	return out
 end
 
-local function saysMog(text: string): boolean
-	if INTERNAL[text] or string.sub(text, 1, 1) == "[" then
+-- True when the source line gives the literal to a Text property, so a player reads it.
+local function isTextLine(line: string): boolean
+	return string.match(line, "%f[%a]%a*Text%s*=") ~= nil
+end
+
+local function saysMog(text: string, sourceLine: string?): boolean
+	local internal = INTERNAL[text] and not (text == "Mog" and sourceLine ~= nil and isTextLine(sourceLine))
+	if internal or string.match(text, "^%[%a+%]") then
 		return false
 	end
 	for word in string.gmatch(string.lower(text), "[%w_]+") do
@@ -130,14 +136,19 @@ return function(t)
 		for _, text in { "mog", "Mog", "MogState", "door_mog", "finishMog", "MogArena", "[Mog] report", "among us" } do
 			t.check("internal or other: " .. text, not saysMog(text))
 		end
+		t.check("a Text label that says Mog", saysMog("Mog", 'Text = "Mog",'))
+		t.check("a gui name that says Mog", not saysMog("Mog", 'Name = "Mog",'))
+		t.check("a bracket that is not a log tag", saysMog("[ mog ] now"))
 	end)
 
 	t.test('no player-facing string in src says "mog" or an old game name (R-0064)', function()
 		local bad = {}
 		for _, path in sources("src", {}) do
 			if path ~= RETIRED_MODULE then
-				for _, entry in literals(fs.readFile(path)) do
-					if saysMog(entry.text) or oldName(entry.text) then
+				local source = fs.readFile(path)
+				local lines = string.split(source, "\n")
+				for _, entry in literals(source) do
+					if saysMog(entry.text, lines[entry.line]) or oldName(entry.text) then
 						table.insert(bad, ("%s:%d %q"):format(path, entry.line, entry.text))
 					end
 				end

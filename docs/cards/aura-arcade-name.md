@@ -26,12 +26,12 @@ Lessons: 2026-11-25 (`docs/quality-lessons.md`): "Before any build reaches Danie
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (in chat, 2026-11-29: the name and the text change) | [x] |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/aura-arcade-name-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked | [ ] |
+| Built (commit hash `693195f`) | [x] |
+| Code review (docs/reviews/aura-arcade-name-code.md): 0 Blockers, 1 Major, 1 Minor | [x] |
+| Fixes re-reviewed: ready, 0 Blockers, 0 Majors | [x] |
+| UI checked: NOT VERIFIED (docs/reviews/aura-arcade-name-ui.md), cards 424 and 427 to 434 | [ ] |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card (412, 424 to 434) | [x] |
 
 ## Files this ticket will touch
 - Player-facing strings in `src/client/` (`Mog.luau`, `MogSigns.luau`, `FirstHint.luau`, `Quests.luau`, `Menus.luau`, `Main.client.luau` door label) and `src/shared/` (`GameCopy.luau`, HowToPlay text, `Config.luau` names if any)
@@ -40,21 +40,35 @@ Lessons: 2026-11-25 (`docs/quality-lessons.md`): "Before any build reaches Danie
 - Shared files: `Menus.luau`, `Quests.luau`, `Main.client.luau` and `Config.luau`. Do not run at the same time as `gate-hud-fixes` or `gate-panel-fixes`.
 
 ## Acceptance criteria
-- [ ] No player-facing string says "mog" [spec] (R-0064)
+- [x] No player-facing string says "mog" [spec] (R-0064)
 - [ ] The game name shows as "Aura Arcade" where the game names itself [ui] (R-0064)
 - [ ] No label, sign or button clips after the change on 750x381, 401x778 and 1375x1032 [ui] (R-0064)
-- [ ] A `Needs Human` card asks Daniel to rename the place in Creator Hub at publish (R-0064)
+- [x] A `Needs Human` card asks Daniel to rename the place in Creator Hub at publish (R-0064)
 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L1 | `lune run tests/run playertext_nomog` | to be set by the builder | open |
-| A2 | L0 | `grep -rn -i "mog arcade" src/` gives 0 lines | build report | open |
-| A3 | L4 | captures of the changed screens at 3 sizes | to be set by the builder | open |
-| A4 | manual | Trello card id in the build report | build report | open |
+| A1 | L1 | `lune run tests/run playertext_nomog` | `playertext_nomog`: 43 checks, 0 failed | pass |
+| A2 | L0 | `grep -rn -i "mog arcade" src/ --exclude=VenueText.luau` gives 0 lines | 0 lines at close-out | pass |
+| A3 | L4 | captures of the changed screens at 3 sizes | `reports/2026-11-29/aura-arcade-name/` (git ignores the folder). Facade and arena only. | partial (cards 432 to 434) |
+| A4 | manual | Trello card 412, label `Needs Human` | card 412 | card filed, open until Done |
 
 ## Hand-off
-- Files held:
+- Files held: none after the close-out commit.
+- Studio: the builder pushed `Venue.luau` and `VenueText.luau` into the open place. Nobody saved or published the place.
+
+## Outstanding cards
+| Card | Item |
+|---|---|
+| 412 | Daniel renames the place in Creator Hub at publish. The same card holds the publish check: the live sign shows "AURA ARCADE". |
+| 424 | UI Blocker B1: the lobby ceiling hides the facade name (the fault is older than this card) |
+| 425 | Old words in the saved venue |
+| 426 | Images and store page |
+| 427 | UI Major M1: arena screen layout and HIGHLIGHTS column |
+| 428 to 431 | UI Minors m1 to m4 |
+| 432 | Overlap audit, centres, contrast, capture with no hidden trusses |
+| 433 | Scoreboard and ribbon mirrors |
+| 434 | Tournament states with long player names |
 
 ## Verdict
-Ready to build after `gate-hud-fixes` and `gate-panel-fixes` commit.
+Built in `693195f`. The UI gate is NOT VERIFIED. Fix card 424 before the next publish, or get approval from the PO for the risk.
