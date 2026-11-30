@@ -35,14 +35,14 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 ## Status
 | Step | Done |
 |---|---|
-| Designed (this pack) | [ ] |
+| Designed (this pack) | [x] |
 | Approved by Daniel (plan, 2026-11-25) | [x] |
-| Built (commit hash) | [x] offline parts only, see git log "R-0058" |
-| Code review (docs/reviews/gate-g2-shot-states-code.md) | [ ] |
-| Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| Built (commit hash) | [x] `a3b547b`, `cf0c8a5`, `1dc4f67`. A4, A5 and A6 are not all met |
+| Code review (docs/reviews/gate-g2-shot-states-code.md) | [x] |
+| Fixes re-reviewed | [x] `cf0c8a5` ready. `1dc4f67` has no review |
+| UI checked, if UI lane | not UI lane |
 | Verified by the verifier lane (evidence paths in the ledger) | [ ] |
-| Close-out: every outstanding item is its own Backlog card | [ ] |
+| Close-out: every outstanding item is its own Backlog card | [x] |
 
 ## Files this ticket will touch
 - `tests/golden-shots.json`
@@ -63,19 +63,19 @@ The wheel menu state needs card R-0056 (the 4th wheel, built in f73d79b).
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| A1 | L4 | capture of P1 and P2 | to be set by the builder | open |
-| A2 | L4 | capture of G2, G3 and G4 | to be set by the builder | open |
-| A3 | L4 | capture of P9 and P3 | to be set by the builder | open |
-| A4 | L4 | one table row for each of the 8 views in the build report | to be set by the builder | open |
-| A5 | L4 | captures of V1 to V8 and the hud shots | to be set by the builder | open |
-| A6 | L1 | `python scripts/visual-diff.py diff` on 2 sets | to be set by the builder | open |
+| A1 | L4 | capture of P1 and P2 | `docs/releases/2026-11-29-g2b/what-i-saw.md` | pass |
+| A2 | L4 | capture of G2, G3 and G4 | `docs/releases/2026-11-29-g2b/what-i-saw.md` | pass |
+| A3 | L4 | capture of P9 and P3 | `docs/releases/2026-11-29-g2b/what-i-saw.md` | pass |
+| A4 | L4 | one table row for each of the 8 views in the build report | `docs/releases/2026-11-29-g2d/what-i-saw.md` | fail: V6 |
+| A5 | L4 | captures of V1 to V8 and the hud shots | `docs/releases/2026-11-29-g2d/what-i-saw.md`, `docs/releases/2026-11-29-g2b/what-i-saw.md` | fail: V6, H1, H3 |
+| A6 | L1 | `python scripts/visual-diff.py diff` on 2 sets | `docs/releases/2026-11-29-g2d/diff.json` | fail: 8 of 8 venue shots change |
 
 ## Hand-off
-- Done: the offline parts. The new DevCommands `results`, `snakepose` and `aurapose` make the states. The goals shot unlocks 3 goals. `gate-mode.luau` has the modes `armclash`, `armsnake` and `thaw`. Each venue camera has a fixed anchor (comment on Trello card 375) and a reason row in `docs/releases/README.md`, section "Venue cameras". The old venue masks are gone, except the common mask.
-- Tests: `scripts/check.sh --fix` passed (230904 checks, 0 failed) before the commit. `devcommands_gate.spec` covers the win payout, the Snake seed, 3 goals and 4 wheels. `visualgate.spec` makes sure that each eye is in its zone and outside each station.
-- Unverified: all criteria in Studio. On 2026-11-29 Studio drew the 3D view white, so the builder made no capture. Nobody ran `gate-mode.luau`, `aurapose` with a real regular, or the 8 cameras. There are no "What I saw" lines and no visual diff. The spec checks only stations, not props, so a camera can still be inside a model.
-- Files held: none after the commit.
-- Next session needs: a Studio window that draws. Capture 2 sets, run `python scripts/visual-diff.py diff`, open each shot and write 1 "What I saw" line. Tune the cameras and add masks only where the 2 sets differ.
+- Done: the offline parts, the review fixes (`cf0c8a5`) and the still clock for gate mode (`1dc4f67`).
+- Tests: the full suite passed before `1dc4f67` (231446 checks, 0 failed).
+- Studio: 2 captures of 24 shots on `2b85003`/`6bbf52f`, then 3 venue sets on `1dc4f67`. The venue sets used the current cameras. The first venue sets used old cameras.
+- Open: A6 fails because the Studio render differs between playtests. See `docs/releases/2026-11-29-g2d/what-i-saw.md`.
+- Gate G3 (R-0059) must not start: G2 is not closed.
 - Outstanding items: see the Backlog cards.
 
 ## Verdict
