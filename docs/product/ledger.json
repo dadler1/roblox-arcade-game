@@ -2186,7 +2186,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "venue",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "With Config.AuraBattles.Live false, no stadium (MogArena) is in the Workspace and the floor where it stood is closed and walkable",
@@ -2201,8 +2201,12 @@
           "check": "studio-rehearsal table"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "remove-stadium-and-ball-pit"
+      ],
+      "supporting": [
+        "docs/cards/remove-stadium-and-ball-pit.md"
+      ],
       "evidence": [],
       "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     },
@@ -2213,7 +2217,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The HUD has no aura pill on phone, tablet and desktop",
@@ -2224,8 +2228,12 @@
           "check": "auralayout spec; one Studio capture"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "remove-aura-pill"
+      ],
+      "supporting": [
+        "docs/cards/remove-aura-pill.md"
+      ],
       "evidence": [],
       "notes": "Ticket T2 remove-aura-pill. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     },
@@ -2236,7 +2244,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Every non-pet Catalog item is retired: not in any wheel pool, not worn, ids kept",
@@ -2255,8 +2263,12 @@
           "check": "wheel spec; economy-analyst report"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "pets-only"
+      ],
+      "supporting": [
+        "docs/cards/pets-only.md"
+      ],
       "evidence": [],
       "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     },
@@ -2375,7 +2387,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "venue",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "With Config.BallPit.Enabled false, the Party Room has no ball pit and its floor is clean",
@@ -2386,8 +2398,12 @@
           "check": "Lune spec on the switch; code review"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "remove-stadium-and-ball-pit"
+      ],
+      "supporting": [
+        "docs/cards/remove-stadium-and-ball-pit.md"
+      ],
       "evidence": [],
       "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     }
@@ -2877,6 +2893,28 @@
         "R-0067"
       ],
       "notes": "Launch mode Part 3. Risk high. Opus builder, Opus code review of the ProfileSchema and AuraService change."
+    },
+    "remove-stadium-and-ball-pit": {
+      "pack": "docs/cards/remove-stadium-and-ball-pit.md",
+      "requirements": [
+        "R-0068",
+        "R-0075"
+      ],
+      "notes": "T1. Sonnet builder, short code review, one Studio check."
+    },
+    "remove-aura-pill": {
+      "pack": "docs/cards/remove-aura-pill.md",
+      "requirements": [
+        "R-0069"
+      ],
+      "notes": "T2. Sonnet builder, no review, measure only."
+    },
+    "pets-only": {
+      "pack": "docs/cards/pets-only.md",
+      "requirements": [
+        "R-0070"
+      ],
+      "notes": "T3. Risk high. Opus builder, Opus code review, economy-analyst."
     }
   }
 }
