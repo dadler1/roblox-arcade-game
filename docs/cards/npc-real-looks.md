@@ -49,3 +49,6 @@ Do not touch `Catalog.luau`, `Menus.luau`, `PetBook`, `CosmeticService` or `Venu
 - Studio: `studio-lock.py acquire t6 --wait 600`, stretches of at most 5 minutes. Rojo is often not connected: the fallback is `scripts/studio/README.md` step 5. Never require DataService from a Server `execute_luau` call. Do not save the place.
 - Use `search_asset` or the catalog API from Studio to find Roblox-made items. Prefer the classic free Roblox hair, faces and the Roblox-made shirts and pants. No user uploads.
 - Venue preference: crowds mix presentation (never below 35%), even skin tones, varied builds and hair.
+- PO 6 accepts 9 pants, not 10 (Roblox lists only 9 free classic pants).
+- PO 6 removed the faces Stitchface, Sinister and "Err..." because they do not suit a young audience. 5 faces stay.
+- Open: the off-sale classic faces need a load check on a live server in Daniel's private test. If a face fails to load, `RegularService` uses the default face (`Config.Regulars.Face`) and warns once. A spec covers this (fake failed id). Not tested live.

@@ -157,7 +157,7 @@ return function(t)
 		return n, set
 	end
 	t.check("at least 10 different hairs", distinct("hair") >= 10)
-	t.check("at least 8 different faces", distinct("face") >= 8)
+	t.check("at least 5 different faces", distinct("face") >= 5)
 	t.check("at least 10 different shirts", distinct("shirt") >= 10)
 	t.check("at least 7 different pants", distinct("pants") >= 7)
 	t.check("at least 10 different tops", distinct("top") >= 10)

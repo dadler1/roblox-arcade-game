@@ -44,9 +44,6 @@ NpcWardrobe.Faces = {
 	{ id = 7074786, name = "Check It", presentation = "neutral" },
 	{ id = 8560971, name = "Stare", presentation = "neutral" },
 	{ id = 31117267, name = "Skeptic", presentation = "neutral" },
-	{ id = 20418658, name = "Err...", presentation = "neutral" },
-	{ id = 8329679, name = "Stitchface", presentation = "neutral" },
-	{ id = 8329686, name = "Sinister", presentation = "neutral" },
 }
 
 NpcWardrobe.Shirts = {

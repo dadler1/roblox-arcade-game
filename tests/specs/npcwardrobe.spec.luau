@@ -8,7 +8,7 @@ return function(t)
 	local Regulars = t.load("src/shared/Regulars.luau")
 
 	local pools = { hair = Wardrobe.Hair, face = Wardrobe.Faces, shirt = Wardrobe.Shirts, pants = Wardrobe.Pants }
-	local minimum = { hair = 12, face = 8, shirt = 12, pants = 9 } -- pants: Roblox lists only 9 free classic pants (the card asked for 10)
+	local minimum = { hair = 12, face = 5, shirt = 12, pants = 9 } -- pants: Roblox lists only 9 free classic pants (the card asked for 10)
 	for slot, pool in pools do
 		t.check(("at least %d %s items"):format(minimum[slot], slot), #pool >= minimum[slot])
 		local seen = {}
