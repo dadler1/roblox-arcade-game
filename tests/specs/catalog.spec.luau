@@ -6,7 +6,7 @@
 -- they must never be renamed or removed. Add each id here when it launches.
 local RELEASED = {}
 
--- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor), 2 (Snack Bar), 3 (Cafe Corner) and 4 (Game Night).
+-- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor), 2 (Snack Bar), 3 (Cafe Corner), 4 (Game Night) and 5 (Bold and Sporty).
 local LAUNCH_PETS = {
 	{ "JoystickNewt", "Joystick Newt", "Common" },
 	{ "TokenGecko", "Token Gecko", "Common" },
@@ -71,6 +71,22 @@ local LAUNCH_PETS = {
 	{ "StorybookStoat", "Storybook Stoat", "Epic" },
 	{ "CrownLion", "Crown Lion", "Legendary" },
 	{ "GildedDodo", "Gilded Dodo", "Legendary" },
+	-- Batch 5: Bold and Sporty.
+	{ "HelmetBison", "Helmet Bison", "Common" },
+	{ "GoggleEmu", "Goggle Emu", "Common" },
+	{ "ScarfRam", "Scarf Ram", "Common" },
+	{ "SkateIguana", "Skate Iguana", "Common" },
+	{ "KickKiwi", "Kick Kiwi", "Common" },
+	{ "DashKangaroo", "Dash Kangaroo", "Rare" },
+	{ "BoltCheetah", "Bolt Cheetah", "Rare" },
+	{ "SurfDolphin", "Surf Dolphin", "Rare" },
+	{ "VisorOstrich", "Visor Ostrich", "Rare" },
+	{ "ThrusterTerrapin", "Thruster Terrapin", "Epic" },
+	{ "SummitIbex", "Summit Ibex", "Epic" },
+	{ "LeapSpringbok", "Leap Springbok", "Epic" },
+	{ "VisorCondor", "Visor Condor", "Epic" },
+	{ "ChromeStallion", "Chrome Stallion", "Legendary" },
+	{ "ChampionOx", "Champion Ox", "Legendary" },
 }
 
 -- Roblox's own R15 animations, allowed only as placeholders on test items.

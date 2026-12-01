@@ -311,6 +311,128 @@ add({
 	model = "GildedDodo",
 	icon = "rbxassetid://127705819432126",
 })
+
+-- Launch pets, batch 5: Bold and Sporty (R-0071, pack pets-90). Models under ServerStorage.Assets.Cosmetics.
+add({
+	id = "HelmetBison",
+	name = "Helmet Bison",
+	kind = "Pet",
+	rarity = "Common",
+	model = "HelmetBison",
+	icon = "rbxassetid://71564332559756",
+})
+add({
+	id = "GoggleEmu",
+	name = "Goggle Emu",
+	kind = "Pet",
+	rarity = "Common",
+	model = "GoggleEmu",
+	icon = "rbxassetid://120764802888455",
+})
+add({
+	id = "ScarfRam",
+	name = "Scarf Ram",
+	kind = "Pet",
+	rarity = "Common",
+	model = "ScarfRam",
+	icon = "rbxassetid://80707899004327",
+})
+add({
+	id = "SkateIguana",
+	name = "Skate Iguana",
+	kind = "Pet",
+	rarity = "Common",
+	model = "SkateIguana",
+	icon = "rbxassetid://92020347823440",
+})
+add({
+	id = "KickKiwi",
+	name = "Kick Kiwi",
+	kind = "Pet",
+	rarity = "Common",
+	model = "KickKiwi",
+	icon = "rbxassetid://93703793683454",
+})
+add({
+	id = "DashKangaroo",
+	name = "Dash Kangaroo",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "DashKangaroo",
+	icon = "rbxassetid://106810862458597",
+})
+add({
+	id = "BoltCheetah",
+	name = "Bolt Cheetah",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "BoltCheetah",
+	icon = "rbxassetid://129498864261421",
+})
+add({
+	id = "SurfDolphin",
+	name = "Surf Dolphin",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "SurfDolphin",
+	icon = "rbxassetid://101718778413992",
+})
+add({
+	id = "VisorOstrich",
+	name = "Visor Ostrich",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "VisorOstrich",
+	icon = "rbxassetid://73297243166379",
+})
+add({
+	id = "ThrusterTerrapin",
+	name = "Thruster Terrapin",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "ThrusterTerrapin",
+	icon = "rbxassetid://137782305274215",
+})
+add({
+	id = "SummitIbex",
+	name = "Summit Ibex",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "SummitIbex",
+	icon = "rbxassetid://114128858806688",
+})
+add({
+	id = "LeapSpringbok",
+	name = "Leap Springbok",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "LeapSpringbok",
+	icon = "rbxassetid://94654994350299",
+})
+add({
+	id = "VisorCondor",
+	name = "Visor Condor",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "VisorCondor",
+	icon = "rbxassetid://130008930478337",
+})
+add({
+	id = "ChromeStallion",
+	name = "Chrome Stallion",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "ChromeStallion",
+	icon = "rbxassetid://128455952571881",
+})
+add({
+	id = "ChampionOx",
+	name = "Champion Ox",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "ChampionOx",
+	icon = "rbxassetid://126097299557966",
+})
 -- Hats
 add({
 	id = "EspressoBeanie",

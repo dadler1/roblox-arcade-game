@@ -12,7 +12,7 @@ Requirement: R-0071 (90 new pets before launch: 58 today, 148 after). Ticket T5 
 | Batch 2 Snack Bar | [x] t5b2, 2026-11-30: 15 pets, 4 of 15 equipped in a Studio play session |
 | Batch 3 Cafe Corner | [x] t5b3, 2026-12-01: 15 pets, 4 of 15 equipped in a Studio play session |
 | Batch 4 Game Night | [x] t5b4, 2026-12-01: 15 pets, 4 of 15 equipped in a Studio play session |
-| Batch 5 Bold and Sporty | [ ] |
+| Batch 5 Bold and Sporty | [x] t5b5, 2026-12-01: 15 pets, 4 of 15 equipped in a Studio play session |
 | Batch 6 Sky, Space and Snow | [ ] |
 | Economy check | [ ] |
 | Studio asset check | [ ] |
