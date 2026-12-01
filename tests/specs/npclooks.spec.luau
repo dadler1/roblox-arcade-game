@@ -7,7 +7,7 @@ return function(t)
 	t.tag("regulars", "looks")
 	local NpcLooks = t.load("src/shared/NpcLooks.luau")
 	local Regulars = t.load("src/shared/Regulars.luau")
-	local Catalog = t.load("src/shared/Catalog.luau")
+	local Wardrobe = t.load("src/shared/NpcWardrobe.luau")
 	local Palette = t.load("src/shared/VenuePalette.luau")
 
 	local roster = Regulars.roster()
@@ -35,7 +35,7 @@ return function(t)
 		NpcLooks.hash("PixelPete") == NpcLooks.hash("PixelPete") and NpcLooks.hash("a") ~= NpcLooks.hash("b")
 	)
 	t.equal("the named regulars are pinned to their outfit", looks.PixelPete.top, "Lime")
-	t.equal("...and their hat", looks.PixelPete.hat, "SnackBarCap")
+	t.equal("...and they wear real hair, not their old hat", looks.PixelPete.hat, nil)
 	t.equal("Pete is still the tutorial regular", t.load("src/shared/Config.luau").FirstSteps.TutorialRegulars[1], "PixelPete")
 	t.check("a bigger roster is not asked of this spec but still resolves", grown.PixelPete ~= nil)
 
@@ -111,36 +111,39 @@ return function(t)
 	t.check("each of the eight skin tones is used exactly three times in 24", evenSkin)
 	t.equal("the skin set has eight tones", #NpcLooks.Skin, 8)
 
-	-- Items -----------------------------------------------------------------
-	local seen, hats, backs = {}, {}, {}
-	local topUse = {}
+	-- Wardrobe (R-0072) -------------------------------------------------------
+	local byId = {}
+	for _, row in Wardrobe.all() do
+		byId[row.slot .. row.id] = row
+	end
+	local sets, topUse = {}, {}
+	local mixCount = { masculine = 0, feminine = 0 }
+	local slotUse = { hair = {}, face = {}, shirt = {}, pants = {} }
 	for key, look in looks do
-		for _, slot in { { look.hat, "Hat" }, { look.back, "Back" } } do
-			local id, kind = slot[1], slot[2]
-			if id then
-				local item = Catalog.get(id)
-				t.check(key .. " " .. id .. " is a catalog " .. kind, item ~= nil and item.kind == kind)
-				t.check(key .. " " .. id .. " has a model and is not a placeholder or seasonal", item.model ~= nil and not item.test and not item.season)
-				t.check(key .. " does not wear a Legendary", item.rarity ~= "Legendary")
-				if not look.named then
-					t.check(key .. " (an extra) wears Common or Rare only", item.rarity == "Common" or item.rarity == "Rare")
-				else
-					t.check(key .. " (named) wears Epic at most", item.rarity ~= "Legendary")
-				end
-				t.check("nobody else wears " .. id, not seen[id])
-				seen[id] = true
-				if kind == "Hat" then
-					hats[id] = true
-				else
-					backs[id] = true
-				end
+		t.equal(key .. " wears no catalog hat", look.hat, nil)
+		t.equal(key .. " wears no catalog back item", look.back, nil)
+		t.check(key .. " has a presentation", look.presentation == "masculine" or look.presentation == "feminine")
+		mixCount[look.presentation] += 1
+		for _, slot in { "hair", "face", "shirt", "pants" } do
+			local row = byId[slot .. tostring(look[slot])]
+			t.check(key .. " " .. slot .. " is in the wardrobe table", row ~= nil)
+			if row then
+				t.check(key .. " " .. slot .. " suits the presentation", row.presentation == "neutral" or row.presentation == look.presentation)
+				slotUse[slot][look[slot]] = (slotUse[slot][look[slot]] or 0) + 1
 			end
 		end
+		local setKey = ("%d|%d|%d"):format(look.hair, look.shirt, look.pants)
+		t.check("nobody else wears the set of " .. key, not sets[setKey])
+		sets[setKey] = true
+		t.check(key .. " builds are inside the engine range", look.bodyType >= 0 and look.bodyType <= 1 and look.proportion >= 0 and look.proportion <= 1)
 		topUse[look.top] = (topUse[look.top] or 0) + 1
 	end
 	for top, n in topUse do
 		t.check("top colour " .. top .. " is on at most two walkers", n <= NpcLooks.Defaults.MaxPerTop)
 	end
+	t.check("at least 35 percent masculine", mixCount.masculine / count >= 0.35)
+	t.check("at least 35 percent feminine", mixCount.feminine / count >= 0.35)
+	t.equal("the named regulars keep their presentation", looks.TicketTess.presentation, "feminine")
 
 	-- Variety ---------------------------------------------------------------
 	local function distinct(field)
@@ -153,11 +156,10 @@ return function(t)
 		end
 		return n, set
 	end
-	local accessories = 0
-	for _ in seen do
-		accessories += 1
-	end
-	t.check("at least 20 different accessories", accessories >= 20)
+	t.check("at least 10 different hairs", distinct("hair") >= 10)
+	t.check("at least 8 different faces", distinct("face") >= 8)
+	t.check("at least 10 different shirts", distinct("shirt") >= 10)
+	t.check("at least 7 different pants", distinct("pants") >= 7)
 	t.check("at least 10 different tops", distinct("top") >= 10)
 	t.check("at least 5 different bottoms", distinct("bottom") >= 5)
 	local _, sleeves = distinct("sleeve")
@@ -169,11 +171,8 @@ return function(t)
 		heights[look.height] = true
 	end
 	t.check("all three height bands are present", heights[0.94] and heights[1.0] and heights[1.05])
-	local classes = {}
-	for _, look in looks do
-		classes[look.silhouette:match("^(%a+)/")] = true
-	end
-	t.check("all four headwear classes are present", classes.hat and classes.back and classes.both and classes.none)
+	t.check("at least two body types", distinct("bodyType") >= 2)
+	t.check("at least two proportions", distinct("proportion") >= 2)
 	local speeds = {}
 	for key, look in looks do
 		t.check(key .. " walks at a believable speed", look.walkSpeed >= 8.5 and look.walkSpeed <= 11)

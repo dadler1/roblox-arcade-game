@@ -8,6 +8,7 @@
 --   2. every real crowd is run through `audit`. A crowd that declares `presentation` on every member must keep each value at 35 percent or more.
 --      A crowd that does not is pinned as UNMEASURED: when the field lands, the pin fails and forces the author to move the crowd out of
 --      UNMEASURED, which turns the floor on. Card: docs/cards/arena-crowd-diversity.md (not built).
+-- (The 24 walkers declare presentation since card npc-real-looks, R-0072, so their floor applies.)
 -- The skin-tone evenness of the 24 walkers stays in npclooks.spec (each of 8 tones exactly 3 times); this spec adds the floor for any crowd that
 -- declares `skinIndex` (no tone above half the crowd, at least three tones).
 
@@ -15,7 +16,6 @@ local FLOOR = 0.35 -- the lesson: never below 35 percent of the crowd for either
 
 -- Crowds that cannot be measured yet. Remove a name when its members declare `presentation`.
 local UNMEASURED: { [string]: boolean } = {
-	walkers = true, -- NpcLooks.assign: Look has no presentation field
 	arena = true, -- CrowdPlan members have variant and tint only
 }
 

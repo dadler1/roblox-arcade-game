@@ -7,11 +7,13 @@ Requirement: R-0072. Ticket T6 of the public launch plan. Lane: venue. Risk: med
 |---|---|
 | Designed (this pack, PO 5) | [x] |
 | Approved by Daniel (plan, 2026-11-30) | [x] |
-| Asset list checked (creator Roblox, free, on sale) | [ ] |
-| Built | [ ] |
-| Code review | [ ] |
-| Studio check and captures | [ ] |
+| Asset list checked (creator Roblox, free, on sale) | [x] |
+| Built | [x] |
+| Code review | [x] |
+| Studio check and captures | [x] |
 | Close-out cards | [ ] |
+
+Builder notes (T6, 2026-11-30): 9 pants not 10 and faces off sale (see `reports/2026-11-30-npc-real-looks/assets.md`). Studio run used the check script, not the live service.
 
 ## Summary
 

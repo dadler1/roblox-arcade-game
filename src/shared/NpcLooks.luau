@@ -4,15 +4,19 @@
 --
 --  * A look is stable: the same roster and seed give the same look on every server and every visit. It uses its own tiny
 --    random generator (FNV-1a seed, xorshift), not Roblox's Random, so the result never depends on the engine.
---  * No outside assets: sleeves, shorts and shoes are R15 parts recoloured with palette tokens (VenuePalette), plus a few
---    size bands and catalog hats and back items. The only colours that are not palette tokens are the skin tones below.
---  * No two neighbours alike: rigs within two places of each other in the roster ring never share a top colour, an
---    accessory or a silhouette (headwear class and height band). Nobody wears an item twice, nobody wears a Legendary.
+--  * Painted base: sleeves, shorts and shoes are R15 parts recoloured with palette tokens (VenuePalette), plus a few size
+--    bands. That is also the fallback when a worn item fails to load. The only colours that are not palette tokens are the
+--    skin tones below.
+--  * Real-player wardrobe (card npc-real-looks, R-0072): each look also names a hair, a face, a shirt and pants from
+--    Shared.NpcWardrobe (free Roblox-made items) and a presentation. Nobody wears a Catalog hat or back item (T3 retired them).
+--  * No two neighbours alike: rigs within two places of each other in the roster ring never share a top colour, a hair, a
+--    face, a shirt or a pair of pants. No two rigs share the same hair, shirt and pants set.
 --
---   Look = { key, skinIndex, skin, top, sleeve ("short" | "long" | "raglan"), sleeveTone?, bottom, legs ("shorts" |
---            "trousers"), shoes, hat?, back?, height, width, head, walkSpeed, silhouette }
+--   Look = { key, skinIndex, skin, presentation ("masculine" | "feminine"), top, sleeve ("short" | "long" | "raglan"),
+--            sleeveTone?, bottom, legs ("shorts" | "trousers"), shoes, hair, face, shirt, pants (asset ids), height, width,
+--            head, bodyType, proportion, walkSpeed, silhouette }
 
-local Catalog = require(script.Parent.Catalog)
+local NpcWardrobe = require(script.Parent.NpcWardrobe)
 local VenuePalette = require(script.Parent.VenuePalette)
 
 local NpcLooks = {}
@@ -41,16 +45,27 @@ NpcLooks.Heights = { low = 0.94, mid = 1.0, tall = 1.05 }
 NpcLooks.HeightBands = { "low", "mid", "tall" }
 NpcLooks.Widths = { 0.95, 1.0, 1.05 }
 NpcLooks.Heads = { 0.95, 1.0 }
+NpcLooks.BodyTypes = { 0, 0.2, 0.4 } -- HumanoidDescription.BodyTypeScale (0 to 1 is the engine range)
+NpcLooks.Proportions = { 0, 0.25, 0.5 } -- HumanoidDescription.ProportionScale (0 to 1)
+
+-- How the six named regulars present (the extras are dealt half and half).
+NpcLooks.NamedPresentation = {
+	PixelPete = "masculine",
+	JoystickJo = "feminine",
+	TicketTess = "feminine",
+	ComboCarl = "masculine",
+	RetroRae = "feminine",
+	BonusBenny = "masculine",
+}
 
 -- The tokens that count as an accent (a loud colour): an outfit holds at most MaxAccents of them.
 NpcLooks.Accents = { Magenta = true, Coral = true, Peach = true, Pink = true, Lime = true, Sun = true, Purple = true, Orange = true }
 
 NpcLooks.Defaults = {
 	Seed = 1103,
-	ExtraRarities = { Common = true, Rare = true },
-	Mix = { hat = 7, back = 5, both = 4, none = 2 }, -- headwear classes of 18 extras (scaled to the count)
 	MaxPerTop = 2, -- one top colour on at most this many walkers
 	MaxAccents = 2,
+	HairFootprint = 1.15, -- head widths: the widest a worn hair may be (the hat rule, WearScale.SceneryHatFootprint)
 	NeighbourRing = 2, -- places either side in the roster ring that must differ
 	WalkSpeedMin = 8.5,
 	WalkSpeedMax = 11,
@@ -121,36 +136,15 @@ function NpcLooks.neighbours(i: number, j: number, count: number, ring: number?)
 	return math.min(d, count - d) <= (ring or NpcLooks.Defaults.NeighbourRing)
 end
 
-local function headwearClass(hat: string?, back: string?): string
-	if hat and back then
-		return "both"
-	elseif hat then
-		return "hat"
-	elseif back then
-		return "back"
-	end
-	return "none"
-end
-
-local function heightBand(height: number): string
-	for _, band in NpcLooks.HeightBands do
-		if math.abs(NpcLooks.Heights[band] - height) < 0.001 then
-			return band
-		end
-	end
-	return "mid"
-end
-
--- Two looks that must not stand next to each other: the same top colour, a shared accessory or the same silhouette.
+-- Two looks that must not stand next to each other: the same top colour, hair, face, shirt or pants.
 function NpcLooks.conflict(a: any, b: any): boolean
 	if a.top == b.top then
 		return true
 	end
-	if a.silhouette == b.silhouette then
-		return true
-	end
-	if (a.hat and a.hat == b.hat) or (a.back and a.back == b.back) or (a.hat and a.hat == b.back) or (a.back and a.back == b.hat) then
-		return true
+	for _, field in { "hair", "face", "shirt", "pants" } do
+		if a[field] ~= nil and a[field] == b[field] then
+			return true
+		end
 	end
 	return false
 end
@@ -165,69 +159,93 @@ local function accentCount(top: string, sleeve: string, sleeveTone: string?, sho
 	return n
 end
 
--- The items an extra may wear: a Hat or Back from the catalog with a model, not a placeholder, not seasonal and of an
--- allowed rarity (never Legendary unless the options allow it), sorted by id.
-function NpcLooks.itemPool(kind: string, allowed: { [string]: boolean }, taken: { [string]: boolean }): { string }
-	local out = {}
-	for _, item in Catalog.Items do
-		if item.kind == kind and item.model and not item.test and not item.season and allowed[item.rarity] and not taken[item.id] then
-			table.insert(out, item.id)
-		end
-	end
-	table.sort(out)
-	return out
-end
-
-local function dealClasses(count: number, mix: { [string]: number }, rng: any): { string }
-	local total = 0
-	for _, n in mix do
-		total += n
-	end
-	local order = { "hat", "back", "both", "none" }
-	local counts, used = {}, 0
-	for _, c in order do
-		counts[c] = math.floor((mix[c] or 0) * count / total)
-		used += counts[c]
-	end
-	local k = 1
-	while used < count do
-		counts[order[k]] += 1
-		used += 1
-		k = k % #order + 1
-	end
+-- Half the extras masculine and half feminine (the odd one out is dealt at random), in a shuffled order.
+local function dealPresentation(count: number, rng: any): { string }
 	local list = {}
-	for _, c in order do
-		for _ = 1, counts[c] do
-			table.insert(list, c)
-		end
+	local first = if rng:next() < 0.5 then "masculine" else "feminine"
+	local second = if first == "masculine" then "feminine" else "masculine"
+	for n = 1, count do
+		table.insert(list, if n % 2 == 1 then first else second)
 	end
 	return rng:shuffled(list)
 end
 
--- Fills in a pinned (named) look: what the caller leaves out gets the plain default.
+-- Fills in a pinned (named) look: what the caller leaves out gets the plain default. A named regular's catalog hat and back item
+-- (Shared.Regulars) are not worn by the walker any more: its hair is real hair.
 local function pinnedLook(entry: any, index: number, opts: any): any
 	local pin = entry.pin
 	local look = {
 		key = entry.key,
 		index = index,
 		skinIndex = pin.skinIndex or 1,
+		presentation = NpcLooks.NamedPresentation[entry.key] or "masculine",
 		top = pin.top,
 		sleeve = pin.sleeve or "long",
 		sleeveTone = pin.sleeveTone,
 		bottom = pin.bottom,
 		legs = pin.legs or "trousers",
 		shoes = pin.shoes,
-		hat = pin.hat,
-		back = pin.back,
 		height = pin.height or 1.0,
 		width = pin.width or 1.0,
 		head = pin.head or 1.0,
+		bodyType = pin.bodyType or 0,
+		proportion = pin.proportion or 0,
 		walkSpeed = pin.walkSpeed or opts.NamedWalkSpeed,
 		named = true,
 	}
 	look.skin = NpcLooks.Skin[look.skinIndex]
-	look.silhouette = headwearClass(look.hat, look.back) .. "/" .. heightBand(look.height)
 	return look
+end
+
+-- Hair, face, shirt and pants for every look, in ring order. Each pick is the least used item of the look's presentation that no
+-- neighbour wears (the shuffle breaks ties). Returns whether every rule held.
+local function dealWardrobe(looks: { any }, count: number, opts: any, rng: any): boolean
+	local ok = true
+	local use: { [string]: { [number]: number } } = { hair = {}, face = {}, shirt = {}, pants = {} }
+	local pools = { hair = NpcWardrobe.Hair, face = NpcWardrobe.Faces, shirt = NpcWardrobe.Shirts, pants = NpcWardrobe.Pants }
+	local sets: { [string]: boolean } = {}
+	for i = 1, count do
+		local look = looks[i]
+		for _, slot in { "hair", "face", "shirt", "pants" } do
+			local candidates = {}
+			for _, item in rng:shuffled(NpcWardrobe.usable(pools[slot], look.presentation)) do
+				table.insert(candidates, item)
+			end
+			table.sort(candidates, function(x, y)
+				return (use[slot][x.id] or 0) < (use[slot][y.id] or 0)
+			end)
+			local chosen = nil
+			for _, item in candidates do
+				local clash = false
+				for j = 1, i - 1 do
+					if NpcLooks.neighbours(i, j, count, opts.NeighbourRing) and looks[j][slot] == item.id then
+						clash = true
+						break
+					end
+				end
+				if not clash then
+					chosen = item
+					break
+				end
+			end
+			if not chosen then
+				chosen = candidates[1]
+				ok = false
+			end
+			-- A pool with nothing usable left (every id failed to load): the walker keeps the painted look for that part.
+			look[slot] = if chosen then chosen.id else nil
+			if chosen then
+				use[slot][chosen.id] = (use[slot][chosen.id] or 0) + 1
+			end
+		end
+		local setKey = ("%s|%s|%s"):format(tostring(look.hair), tostring(look.shirt), tostring(look.pants))
+		if sets[setKey] and look.hair and look.shirt and look.pants then
+			ok = false
+		end
+		sets[setKey] = true
+		look.silhouette = ("%s/%s"):format(tostring(look.hair), tostring(look.height))
+	end
+	return ok
 end
 
 -- One try at the whole roster. Returns the looks and whether every rule held.
@@ -237,7 +255,6 @@ local function attempt(roster: { any }, opts: any, tries: number, seed: string):
 	local looks: { any } = {}
 	local topUse: { [string]: number } = {}
 	local bottomUse: { [string]: number } = {}
-	local takenItems: { [string]: boolean } = {}
 	local skinUse: { [number]: number } = {}
 	local extras = 0
 	for i, entry in roster do
@@ -247,12 +264,6 @@ local function attempt(roster: { any }, opts: any, tries: number, seed: string):
 			topUse[look.top] = (topUse[look.top] or 0) + 1
 			bottomUse[look.bottom] = (bottomUse[look.bottom] or 0) + 1
 			skinUse[look.skinIndex] = (skinUse[look.skinIndex] or 0) + 1
-			if look.hat then
-				takenItems[look.hat] = true
-			end
-			if look.back then
-				takenItems[look.back] = true
-			end
 		else
 			extras += 1
 		end
@@ -260,7 +271,7 @@ local function attempt(roster: { any }, opts: any, tries: number, seed: string):
 
 	-- Skin tones dealt as evenly as the roster allows: the least used tone first, ties by the shuffle.
 	local skinOrder = rng:shuffled({ 1, 2, 3, 4, 5, 6, 7, 8 })
-	local classes = dealClasses(extras, opts.Mix, rng)
+	local presentations = dealPresentation(extras, rng)
 	local sleeves = {}
 	local legStyles = {}
 	do
@@ -277,15 +288,13 @@ local function attempt(roster: { any }, opts: any, tries: number, seed: string):
 			end
 		end
 	end
-	local hatPool = rng:shuffled(NpcLooks.itemPool("Hat", opts.ExtraRarities, takenItems))
-	local backPool = rng:shuffled(NpcLooks.itemPool("Back", opts.ExtraRarities, takenItems))
 	local ok = true
 
 	local n = 0
 	for i, entry in roster do
 		if not entry.pin then
 			n += 1
-			local look: any = { key = entry.key, index = i, named = false }
+			local look: any = { key = entry.key, index = i, named = false, presentation = presentations[n] }
 			-- The tone used least so far.
 			local bestSkin, bestUse = skinOrder[1], math.huge
 			for _, s in skinOrder do
@@ -296,43 +305,11 @@ local function attempt(roster: { any }, opts: any, tries: number, seed: string):
 			skinUse[bestSkin] = (skinUse[bestSkin] or 0) + 1
 			look.skinIndex, look.skin = bestSkin, NpcLooks.Skin[bestSkin]
 
-			local class = classes[n]
-			if class == "hat" or class == "both" then
-				look.hat = table.remove(hatPool)
-			end
-			if class == "back" or class == "both" then
-				look.back = table.remove(backPool)
-			end
-			if (class == "hat" or class == "both") and not look.hat or (class == "back" or class == "both") and not look.back then
-				ok = false
-			end
-
-			-- A height band that does not repeat a neighbour's silhouette.
-			local cls = headwearClass(look.hat, look.back)
-			local bands = rng:shuffled(NpcLooks.HeightBands)
-			local chosenBand = nil
-			for _, band in bands do
-				local sil = cls .. "/" .. band
-				local clash = false
-				for j, other in looks do
-					if NpcLooks.neighbours(i, j, count, opts.NeighbourRing) and other.silhouette == sil then
-						clash = true
-						break
-					end
-				end
-				if not clash then
-					chosenBand = band
-					break
-				end
-			end
-			if not chosenBand then
-				chosenBand = bands[1]
-				ok = false
-			end
-			look.height = NpcLooks.Heights[chosenBand]
-			look.silhouette = cls .. "/" .. chosenBand
+			look.height = NpcLooks.Heights[NpcLooks.HeightBands[rng:int(1, #NpcLooks.HeightBands)]]
 			look.width = NpcLooks.Widths[rng:int(1, #NpcLooks.Widths)]
 			look.head = NpcLooks.Heads[rng:int(1, #NpcLooks.Heads)]
+			look.bodyType = NpcLooks.BodyTypes[rng:int(1, #NpcLooks.BodyTypes)]
+			look.proportion = NpcLooks.Proportions[rng:int(1, #NpcLooks.Proportions)]
 
 			-- A top colour that is used least, within the per-colour cap, that no neighbour wears.
 			local tops = rng:shuffled(NpcLooks.Tops)
@@ -400,6 +377,10 @@ local function attempt(roster: { any }, opts: any, tries: number, seed: string):
 		end
 	end
 
+	if not dealWardrobe(looks, count, opts, rng) then
+		ok = false
+	end
+
 	-- Do the rules hold across the whole ring (the wrap-around included)?
 	for i = 1, count do
 		for j = i + 1, count do
@@ -446,8 +427,10 @@ local function token(name: string): Color3
 	return color
 end
 
--- The colour of each R15 body part for a look: { [partName] = Color3 }.
-function NpcLooks.partColors(look: any): { [string]: Color3 }
+-- The colour of each R15 body part for a look: { [partName] = Color3 }. With `clothed` true the look's worn shirt and pants (classic
+-- clothing, drawn over the part colour, with see-through gaps) get skin under them like a real avatar, and the painted colour stays only for
+-- a part whose item is missing or marked bad (the fallback of card npc-real-looks).
+function NpcLooks.partColors(look: any, clothed: boolean?): { [string]: Color3 }
 	local top, bottom, shoes, skin = token(look.top), token(look.bottom), token(look.shoes), look.skin
 	local sleeve = if look.sleeve == "raglan" and look.sleeveTone then token(look.sleeveTone) else top
 	local out = { Head = skin, UpperTorso = top, LowerTorso = bottom }
@@ -458,6 +441,16 @@ function NpcLooks.partColors(look: any): { [string]: Color3 }
 		out[side .. "UpperLeg"] = bottom
 		out[side .. "LowerLeg"] = if look.legs == "shorts" then skin else bottom
 		out[side .. "Foot"] = shoes
+	end
+	if clothed then
+		local shirt = look.shirt ~= nil and not NpcWardrobe.isBad(look.shirt)
+		local pants = look.pants ~= nil and not NpcWardrobe.isBad(look.pants)
+		for partName in out do
+			local onTop = partName == "UpperTorso" or partName:find("Arm$") or partName:find("Hand$")
+			if (shirt and onTop) or (pants and not onTop and partName ~= "Head") then
+				out[partName] = skin
+			end
+		end
 	end
 	return out
 end

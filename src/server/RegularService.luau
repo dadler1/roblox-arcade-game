@@ -15,6 +15,7 @@
 --    extras carry no tag and are in no list and no bracket, and play a plain habit (Regulars.Extras). Their aura lines are the same neutral presets (MogMoves.Callouts); no free text.
 --  * A walker at a cabinet steps away when a player sits at it or comes close.
 
+local InsertService = game:GetService("InsertService")
 local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
 local RunService = game:GetService("RunService")
@@ -25,7 +26,9 @@ local Config = require(Shared.Config)
 local AisleWalkPlan = require(Shared.AisleWalkPlan)
 local MogMoves = require(Shared.MogMoves)
 local Net = require(Shared.Net)
+local HairFit = require(Shared.HairFit)
 local NpcLooks = require(Shared.NpcLooks)
+local NpcWardrobe = require(Shared.NpcWardrobe)
 local Regulars = require(Shared.Regulars)
 local WalkClock = require(Shared.WalkClock)
 local VenueLayout = require(Shared.VenueLayout)
@@ -407,30 +410,95 @@ local UNUSED_STATES = {
 	Enum.HumanoidStateType.Seated,
 }
 
-local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any?
+-- Builds the rig from a description. Returns the model or nil.
+local function createModel(desc: HumanoidDescription): Model?
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if ok and model then
+		return model
+	end
+	return nil
+end
+
+-- The wardrobe items a description can carry, by slot (hair, face, shirt, pants).
+local function setWardrobe(desc: HumanoidDescription, look: any, skip: { [string]: boolean }?)
+	local function worn(slot: string): number?
+		local id = look[slot]
+		if id and not NpcWardrobe.isBad(id) and not (skip and skip[slot]) then
+			return id
+		end
+		return nil
+	end
+	desc.Face = worn("face") or Config.Regulars.Face
+	desc.HairAccessory = if worn("hair") then tostring(worn("hair")) else ""
+	desc.Shirt = worn("shirt") or 0
+	desc.Pants = worn("pants") or 0
+end
+
+-- The description for a look. `skip` leaves wardrobe slots out (used to find the item that fails).
+local function describe(look: any, skip: { [string]: boolean }?): HumanoidDescription
 	local desc = Instance.new("HumanoidDescription")
-	local colors = NpcLooks.partColors(look)
+	local colors = NpcLooks.partColors(look, true)
 	desc.HeadColor = look.skin
 	desc.TorsoColor = colors.UpperTorso
 	desc.LeftArmColor = colors.LeftUpperArm
 	desc.RightArmColor = colors.RightUpperArm
 	desc.LeftLegColor = colors.LeftUpperLeg
 	desc.RightLegColor = colors.RightUpperLeg
-	desc.Face = Config.Regulars.Face
 	desc.HeightScale = look.height
 	desc.WidthScale = look.width
 	desc.DepthScale = look.width
 	desc.HeadScale = look.head
-	desc.BodyTypeScale = 0
-	desc.ProportionScale = 0
-	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
-	end)
+	desc.BodyTypeScale = look.bodyType or 0
+	desc.ProportionScale = look.proportion or 0
+	setWardrobe(desc, look, skip)
+	return desc
+end
+
+-- Builds the model for a look with its hair, face, shirt and pants. An item that fails to load costs only that part: the loader finds
+-- which slots fail (one build per slot), marks their ids bad (one warning per id per server) and builds again without them, so that
+-- part keeps the painted base look.
+local function buildModel(look: any, key: string): Model?
+	local desc = describe(look)
+	local model = createModel(desc)
 	desc:Destroy()
-	if not ok or not model then
-		warn("[RegularService] could not build", def.key, model)
+	if model then
+		return model
+	end
+	local skip: { [string]: boolean } = {}
+	for _, slot in NpcWardrobe.Slots do
+		local only = {}
+		for _, other in NpcWardrobe.Slots do
+			only[other] = other ~= slot
+		end
+		local probe = describe(look, only)
+		local fine = createModel(probe)
+		probe:Destroy()
+		if fine then
+			fine:Destroy()
+		else
+			skip[slot] = true
+			if look[slot] and NpcWardrobe.markBad(look[slot]) then
+				warn("[RegularService] wardrobe item failed, using the painted look for that part:", slot, look[slot])
+			end
+		end
+	end
+	local plain = describe(look, skip)
+	model = createModel(plain)
+	plain:Destroy()
+	if not model then
+		warn("[RegularService] could not build", key)
+	end
+	return model
+end
+
+local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any?
+	local model = buildModel(look, def.key)
+	if not model then
 		return nil
 	end
+	HairFit.fit(model, NpcLooks.Defaults.HairFootprint)
 	model.Name = if isExtra then "Walker_" .. def.key else "Regular_" .. def.key
 	model:SetAttribute(if isExtra then "Extra" else "Regular", true)
 	if not isExtra then
@@ -454,6 +522,7 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 		end)
 	end
 	-- Sleeves, shorts and shoes: colour the individual body parts of the look.
+	local colors = NpcLooks.partColors(look, true) -- after the build: an item that failed is marked bad, so its part keeps the painted colour
 	for partName, color in colors do
 		local part = model:FindFirstChild(partName)
 		if part and part:IsA("BasePart") then
@@ -465,7 +534,14 @@ local function buildNpc(def: any, look: any, at: Vector3, isExtra: boolean): any
 		local face = Instance.new("Decal")
 		face.Name = "face"
 		face.Face = Enum.NormalId.Front
-		face.Texture = "rbxassetid://" .. Config.Regulars.Face
+		local texture, firstFailure = nil, false
+		if look.face then
+			texture, firstFailure = NpcWardrobe.resolveFace(look.face, InsertService)
+		end
+		if firstFailure then
+			warn("[RegularService] wardrobe face failed, using the painted look for that part:", look.face)
+		end
+		face.Texture = texture or ("rbxassetid://" .. Config.Regulars.Face)
 		face.Parent = head
 	end
 	NpcRig.addAccessory(humanoid, look.hat, "Hat")
@@ -1391,7 +1467,7 @@ function RegularService.stats(): any
 		end
 		-- The rig wears its look: every body part colour, the four scales, and a worn hat / back item where the look has one.
 		local matches = true
-		for partName, color in NpcLooks.partColors(npc.look) do
+		for partName, color in NpcLooks.partColors(npc.look, true) do
 			local part = npc.model:FindFirstChild(partName)
 			if not part or math.abs(part.Color.R - color.R) + math.abs(part.Color.G - color.G) + math.abs(part.Color.B - color.B) > 0.02 then
 				matches = false
