@@ -1,6 +1,6 @@
 {
-  "session_id": "local_4bbddc83-d436-4f32-bca6-bd4d0f9a6f44",
-  "name": "PO 4: launch Aura Arcade with pet aura",
+  "session_id": "local_a5864a8d-0259-4214-9224-59f37f39494b",
+  "name": "PO 5: pets, claw machines, co-op games for launch",
   "since": "2026-11-30",
   "about": "The product-owner session that is active now. Every Board Game Hangout session sends its process decisions here with SendMessage (to = session_id), not to Daniel. Only the hard limits go to Daniel: a push, a publish, a live venue design edit, spend outside the plan, a product choice only he can make. A new PO session writes its own id here first (docs/product/README.md)."
 }

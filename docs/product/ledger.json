@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 68,
+  "nextId": 76,
   "requirements": [
     {
       "id": "R-0001",
@@ -2178,6 +2178,218 @@
       ],
       "evidence": [],
       "notes": "Launch mode, Part 3. Daniel's choice overrides the launch-window ban on save schema work for this one change. Today a worn pet already adds Config.Aura.Passive.Pet per 30 s tick (cap 100 a day). The pack decides what changes. Daniel approves the design in chat; Opus builder and Opus review. Daniel approved 2026-11-30 in chat: option B (collection counts), free starter pet DicePup, lower title ladder. No save schema field change; data change is a DicePup grant and equip. Built 2026-11-30 in d2ce9f6 and 845dbd6; Opus review ready (0 Blocker, 0 Major, 6 Minor, 2 Nit). Studio checks go into the C5 run."
+    },
+    {
+      "id": "R-0068",
+      "date": "2026-11-30",
+      "words": "1. I want the stadium removed for now. Its redundant since the mog battles are not in right now.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "venue",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "With Config.AuraBattles.Live false, no stadium (MogArena) is in the Workspace and the floor where it stood is closed and walkable",
+          "check": "Studio check: no Workspace MogArena, a player walks over the old pit; capture of the lobby"
+        },
+        {
+          "text": "The arena code stays; turning Live back on builds the stadium again",
+          "check": "Lune spec on the switch; code review"
+        },
+        {
+          "text": "Arena crowd, signs, mirrors, camera spots and arena audio do not start; rehearsal arena rows show skipped",
+          "check": "studio-rehearsal table"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0069",
+      "date": "2026-11-30",
+      "words": "2. The aura widget on the hud is unnecessary since it already hovers above the player's head at all times.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The HUD has no aura pill on phone, tablet and desktop",
+          "check": "doorlayout and auralayout specs; measure-ui at 750x381"
+        },
+        {
+          "text": "The aura plate above the head (AuraTags) and the +N pulse stay",
+          "check": "auralayout spec; one Studio capture"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T2 remove-aura-pill. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0070",
+      "date": "2026-11-30",
+      "words": "3. I want non-pet cosmetics removed from the game. Let's shift the focus to collecting pets so we don't compromise player's abilities to express themselves by forcing new clothing items on them. Change the style menu into a \"pokedex\" for pets, and lets add a bunch more prior to launch.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Every non-pet Catalog item is retired: not in any wheel pool, not worn, ids kept",
+          "check": "catalog and wheel specs"
+        },
+        {
+          "text": "Old saves load; no profile field is removed or renamed; non-pet equipped slots are cleared at load",
+          "check": "profileschema spec; Opus code review in docs/reviews/"
+        },
+        {
+          "text": "The Style menu is the \"Pet Book\": every pet shown, owned in colour, unowned as dark shapes with rarity and source wheel, count N of total, equip from the book",
+          "check": "stylemenulayout spec; captures at 750x381, 401x778 and tablet; one UI review"
+        },
+        {
+          "text": "The wheel odds list shows every prize (pets only) with its odds",
+          "check": "wheel spec; economy-analyst report"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0071",
+      "date": "2026-11-30",
+      "words": "3. ... lets add a bunch more prior to launch. Daniel's answer to the count question: 90 new pets (58 today, 148 after).",
+      "verbatim": false,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "90 new original pets are in the Catalog (Common 30, Rare 27, Epic 21, Legendary 12), each with a model and a 512 px icon with rarity glow",
+          "check": "catalog spec (148 pets); Studio asset check; asset id list in the T5 report"
+        },
+        {
+          "text": "The PO approves the name and look list before art starts",
+          "check": "pack docs/cards/pets-90.md"
+        },
+        {
+          "text": "Wheel odds stay fair after the new pets; every rarity has items",
+          "check": "economy-analyst report in docs/reviews/"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T5 pets-90. First sentence from point 3 of Daniel's message; the count is his answer to a PO question (AskUserQuestion), not his own words. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0072",
+      "date": "2026-11-30",
+      "words": "5. I'd like you to make it so that NPCs look more varied like real players as opposed to bald, basic NPCs wearing hats",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "venue",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "NPCs wear hair, faces, shirts and pants that Roblox itself made, free and on sale; each asset id checked",
+          "check": "asset list in the T6 report; Studio check"
+        },
+        {
+          "text": "Presentation mix at least 35% each, skin tones even, builds varied; no Catalog hats on NPCs",
+          "check": "npclooks spec"
+        },
+        {
+          "text": "A missing asset falls back to today's look without an error",
+          "check": "npclooks spec; console clean in the rehearsal"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T6 npc-real-looks. Daniel answer 2026-11-30: use free items that Roblox itself made. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0073",
+      "date": "2026-11-30",
+      "words": "4. We need more arcade machines with new games to fill the remaining negative space. There are some ideas for new games in the backlog, but i'd like you to come up with a few more co-op ones that fit into our economy.",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Claude designs 3 new co-op games and lists 2 backlog games; Daniel picks the build list",
+          "check": "game list in docs/cards/coop-games.md with Daniel's choice recorded"
+        },
+        {
+          "text": "Each approved game is built in a reserved arcade slot with its own spec and commit",
+          "check": "one spec per game; station in VenueLayout"
+        },
+        {
+          "text": "Each approved game has an economy-analyst check against the 60 a day versus cap (co-op) or the 90 a day arcade pool (solo)",
+          "check": "economy report per game in docs/reviews/"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T7 coop-games, then one build ticket per approved game. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0074",
+      "date": "2026-11-30",
+      "words": "... you to replace the spinning wheel with a claw machine. The spinning animation should be replaced with an animation of a claw grabbing a gacha ball with the won pet inside. Make the animation flashy, clean, and engagin.",
+      "verbatim": false,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The prize wheels are claw machines in the Prize Hall; server rules, prices and odds do not change",
+          "check": "wheel spec unchanged; code review"
+        },
+        {
+          "text": "The reveal: the claw drops, grabs a gacha ball in the rarity colour, lifts it, the ball opens and the pet pops out with a rarity flash",
+          "check": "motion capture with the playtest-rig skill; one UI review"
+        },
+        {
+          "text": "The claw always grabs a ball (no fake near-miss); the odds list shows before each play",
+          "check": "UI review; wheel odds spec"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T8 claw-machine. Daniel's point 7. The start of his sentence is cut off in the transcript search (snippets only), so verbatim is false. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+    },
+    {
+      "id": "R-0075",
+      "date": "2026-11-30",
+      "words": "8. remove the ball pit for now. it doesn't look like a real ball pit",
+      "verbatim": true,
+      "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
+      "lane": "venue",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "With Config.BallPit.Enabled false, the Party Room has no ball pit and its floor is clean",
+          "check": "Studio check and one capture of the Party Room"
+        },
+        {
+          "text": "The ball pit code stays; the switch on restores it",
+          "check": "Lune spec on the switch; code review"
+        }
+      ],
+      "tickets": [],
+      "supporting": [],
+      "evidence": [],
+      "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     }
   ],
   "tickets": {
