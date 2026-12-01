@@ -29,6 +29,8 @@ Economy.ASSUMPTIONS = {
 	FourInRow = { minutes = 4, winRate = 0.5 },
 	SpellVolley = { minutes = 3, winRate = 0.5 },
 	BrickBuddies = { minutes = 4, levels = 2 },
+	-- Bottle Splash Team (R-0073): a round is at most 90 s plus the intro and the card, about 2 minutes; a typical pair clears 3 waves.
+	BottleSplash = { minutes = 2, waves = 3 },
 	Snake = { minutes = 2, fruit = 12 },
 	SnackDrop = { minutes = 1.25, score = 400 },
 	BasketToss = { minutes = 1, score = 40 },
@@ -216,7 +218,7 @@ end
 
 -- Games of kind "coop" (shared/GameRegistry): they pay through payMatch (VersusDailyCap) and use DiminishingReturns.CoopSteps for the
 -- same partner. A new co-op game adds its id here, to ASSUMPTIONS and to basePayout.
-Economy.COOP_GAMES = { BrickBuddies = true }
+Economy.COOP_GAMES = { BrickBuddies = true, BottleSplash = true }
 
 -- Minutes for one play, including sitting down and the results screen.
 local function minutesFor(Config: any, game: string, skill: number): number
@@ -241,6 +243,8 @@ local function basePayout(Config: any, game: string, profile: any): number
 		return (profile.winRate or A.winRate) * P[game].win
 	elseif game == "BrickBuddies" then
 		return A.levels * P.BrickBuddies.perLevel
+	elseif game == "BottleSplash" then
+		return math.min(math.floor(A.waves * skill) * P.BottleSplash.perWave, P.BottleSplash.maxTickets)
 	elseif game == "Snake" then
 		return math.floor(A.fruit * skill) // P.Snake.fruitPerTicket
 	elseif game == "SnackDrop" or game == "BasketToss" or game == "FizzFloat" then

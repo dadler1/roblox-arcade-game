@@ -419,6 +419,23 @@ return {
 				ticket = { 200, 0, 9, 7 },
 			},
 		},
+		rsplash = {
+			id = nil,
+			drawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image
+			size = { 92, 17 },
+			rects = {
+				flaskBlue = { 0, 0, 10, 17 },
+				flaskOrange = { 11, 0, 10, 17 },
+				flaskGold = { 22, 0, 10, 17 },
+				squirter = { 33, 0, 8, 8 },
+				splash = { 42, 0, 9, 5 },
+				drop = { 52, 0, 5, 5 },
+				plug = { 58, 0, 4, 4 },
+				star = { 63, 0, 7, 7 },
+				ticket = { 71, 0, 9, 7 },
+				ripple = { 81, 0, 11, 3 },
+			},
+		},
 		rmole = {
 			id = nil,
 			drawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image

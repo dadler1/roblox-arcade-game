@@ -299,6 +299,7 @@ Config.GameNames = {
 	MountainRacers = "Mountain Racers",
 	FizzFloat = "Fizz Float",
 	MoleMallet = "Mole Mallet",
+	BottleSplash = "Bottle Splash",
 }
 
 -- Seats needed before a match starts.
@@ -315,6 +316,7 @@ Config.SeatsRequired = {
 	MountainRacers = 4, -- up to 4; the race starts after a join countdown (Config.LobbySeconds)
 	FizzFloat = 1,
 	MoleMallet = 1,
+	BottleSplash = 2,
 }
 
 -- Stations that start with whoever has sat down once a join countdown ends
@@ -657,6 +659,9 @@ Config.Payouts = {
 	FizzFloat = { pointsPerTicket = 8 },
 	-- Mole Mallet (R-0073): 1 ticket per 5 boops (a gold mole is 3), at most 50 boops count in a round; pays through the shared pool.
 	MoleMallet = { boopsPerTicket = 5, maxBoops = 50 },
+	-- Bottle Splash Team (R-0073, co-op): 1 ticket per wave of 8 splashes, at most 4 a round, for both players (a pair round pays through
+	-- payMatch: VersusDailyCap and CoopSteps; one player alone is practice, paid from CoopPractice).
+	BottleSplash = { perWave = 1, maxTickets = 4 },
 	-- By finishing place; a solo practice run pays `practice` per finish (its daily share is ArcadePool.Share).
 	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1 },
 	-- Tickets one player can earn in a day from matches with other players:
@@ -678,7 +683,7 @@ Config.Payouts.CoopPractice = { divisor = 2 }
 -- WaitSeconds: how long a lone player waits before a practice round. Games: the co-op games that can be played by one player
 -- (a game lists itself here when its own rules allow a lone player; Brick Buddies' paddles do not). MinInputs (pair rounds too, not only practice): valid inputs the
 -- server must count from a player in a round before that player is paid (the idle-partner gate).
-Config.CoopPractice = { WaitSeconds = 20, Games = {}, MinInputs = 3 }
+Config.CoopPractice = { WaitSeconds = 20, Games = { BottleSplash = true }, MinInputs = 3 }
 
 Config.Payouts.ArcadePool = {
 	Window = "day",
@@ -975,6 +980,34 @@ Config.FizzFloat = {
 	Steer = 320, -- sideways acceleration while steering in a bubble
 	Drag = 1.2, -- per second, sideways, in a bubble
 	BounceSpeed = 230,
+}
+
+-- Bottle Splash Team (R-0073): two players at squirters, two belts of bottles. Blue bottles are player 1's, orange are player 2's, gold
+-- bottles need both players within GoldWindow seconds. A splash is 1 toward the wave, a double is 2; a wave is WaveSplashes; a round is
+-- Waves waves or RoundSeconds. A miss costs nothing. The client sends { id, t } (t is round time); the server judges every tap itself.
+-- Belt times are seconds: a bottle spawns at the belt's start and crosses in BeltSeconds.
+Config.BottleSplash = {
+	RoundSeconds = 90,
+	IntroSeconds = 4, -- the shell's 3, 2, 1, Go over this long
+	Waves = 4,
+	WaveSplashes = 8,
+	BeltSeconds = 5.0,
+	FirstAt = 0.8, -- the first bottle spawns this far into the round
+	LaneGap = 1.8, -- seconds between two bottles on one belt, each jittered by JitterLow..JitterHigh
+	JitterLow = 0.9,
+	JitterHigh = 1.2,
+	GoldChance = 0.2,
+	EdgeSlack = 0.02, -- a bottle can be tapped from this far along the belt (share of its length) to this far from the end
+	GoldWindow = 0.5, -- seconds between the two taps of a double
+	LagSlack = 0.2, -- the server judges the window this much wider than the screen, for lag
+	MinTapGap = 0.07, -- the server drops a tap closer than this to the player's last accepted one
+	MaxTaps = 300, -- accepted taps from one player in a round
+	TimeSlack = 0.5, -- a tap may be stamped this far ahead of the server clock
+	PastSlack = 1.0, -- and this far behind it
+	GraceSeconds = 0.3,
+	LastSeconds = 5, -- the water bar blinks in the last seconds
+	Segments = 18, -- segments of the water bar (5 s each)
+	Visible = 5, -- bottles on a belt at once on a wide field
 }
 
 -- Mole Mallet (R-0073): a one-seat cabinet. Nine holes in a 3 x 3 grid; moles (1 boop), gold moles (3) and sleepy cats (end the combo,
@@ -1653,6 +1686,7 @@ Config.ArcadeHud = {
 		SpellVolley = { near = "SMASH!", score = "PaddleHit" },
 		FizzFloat = { near = "BOING!", score = "Collect" },
 		MoleMallet = { near = "CLOSE!", score = "Collect" },
+		BottleSplash = { near = "CLOSE!", score = "Collect" },
 	},
 	-- Feel of the juice on the three client-replay games (card arcade-replay-2d). Presentation only: none of these is read by a sim,
 	-- a server module or a payout, and `replaycontract` does not hash this table.

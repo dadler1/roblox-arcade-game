@@ -36,6 +36,7 @@ local GameModules: { [string]: any } = {
 	Snake = require(Games.Snake),
 	SpellVolley = require(Games.SpellVolley),
 	BrickBuddies = require(Games.BrickBuddies),
+	BottleSplash = require(Games.BottleSplash),
 	SnackDrop = require(Games.SnackDrop),
 	BasketToss = require(Games.BasketToss),
 	RunEscape = require(Games.RunEscape),
@@ -266,6 +267,37 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 				messages[i] = {
 					title = if result.leaver and result.leaver ~= i then "Your partner left" else "Game over",
 					detail = ("Levels cleared: %d"):format(result.levelsCleared),
+					tickets = pay.tickets,
+					note = if result.leaver == i then nil else note or pay.note,
+					done = pay.done,
+					half = pay.half,
+				}
+			end
+		end
+	elseif row and row.payout == "waves" then
+		-- Bottle Splash Team (R-0073): Payouts.perWave tickets for each wave, at most maxTickets, for both players; the one who left gets 0.
+		local a, b = players[1], players[2]
+		local m1, m2 = 1, 1
+		if a and b then
+			m1, m2 = TicketService.recordPair(a, b, gameType)
+		end
+		local mults = { m1, m2 }
+		local base = math.min(cfg.perWave * result.waves, cfg.maxTickets)
+		for i = 1, 2 do
+			local p = players[i]
+			if p then
+				local mine = if result.leaver == i then 0 else base
+				outcomes[i] = if result.leaver == i then "forfeit" else "done"
+				scores[i] = result.waves
+				local pay, note = payCoopSeat(station, p, i, mine, mults[i])
+				local title = if result.leaver and result.leaver ~= i
+					then GameCopy.bottleSplash.palLeft
+					elseif station.practice then GameCopy.bottleSplash.practiceTitle
+					elseif result.waves >= Config.BottleSplash.Waves then GameCopy.bottleSplash.allWaves
+					else GameCopy.waves(result.waves)
+				messages[i] = {
+					title = title,
+					detail = GameCopy.bottleSplash.doublesFormat:format(result.doubles),
 					tickets = pay.tickets,
 					note = if result.leaver == i then nil else note or pay.note,
 					done = pay.done,

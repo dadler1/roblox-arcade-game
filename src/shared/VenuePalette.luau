@@ -205,6 +205,7 @@ VenuePalette.GameColors = {
 	MountainRacers = "Cyan", -- the racers keep cyan: their identity glow, a thin marquee line
 	SpellVolley = "Coral",
 	MoleMallet = "Orange", -- R-0073: the dirt and the hard hats
+	BottleSplash = "Orange", -- R-0073: the Sports Court accent (Basket Toss wears it too)
 	FizzFloat = "Pink", -- decision D6 (R-0027): Magenta is the Arcade and Lobby zone colour, so the bank wears Pink
 }
 

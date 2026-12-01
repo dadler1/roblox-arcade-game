@@ -51,6 +51,8 @@ local PICTOS = {
 	FizzFloat = { { { "rhud", "hand" }, { "rhud", "padJump" } }, { { "rhud", "padMove" } }, { { "rhud", "iStar" } } },
 	-- until the game's own rmole sheet is cut and uploaded the cards show the kit's pictures: a tapping hand, a star, a cross
 	MoleMallet = { { { "rhud", "hand" } }, { { "rhud", "iStar" } }, { { "rhud", "iX" } } },
+	-- until the game's own pictures are uploaded the cards show the kit's: a tapping hand, a star, a heart
+	BottleSplash = { { { "rhud", "hand" } }, { { "rhud", "iStar" } }, { { "rhud", "iHeart" } } },
 	SpellVolley = { { { "rbagel", "paddleCyanV" }, { "rbagel", "bagel" } }, { { "rbagel", "bagel" }, { "rbagel", "goalSlotR" } }, { { "rhud", "iPadCyan" } } },
 }
 
@@ -63,6 +65,7 @@ local CELL_PICTOS = {
 	Snake = { 1, 2, 3 },
 	FizzFloat = { 1, 2, 3 },
 	MoleMallet = { 1, 2, 3 },
+	BottleSplash = { 1, 2, 3 },
 }
 
 -- Where addPill's icon names go.

@@ -81,7 +81,7 @@ return function(t)
 	t.equal("401x778: four rows and a More button", narrow.rows .. "/" .. tostring(narrow.more), "4/true")
 	t.equal("401x778: two columns", narrow.columns, 2)
 	local wide = ListSnap.howToPlay(1375, 974, #HowToPlay)
-	t.equal("1375x1032: four columns, three rows, no More button", wide.columns .. "x" .. wide.totalRows .. "/" .. tostring(wide.more), "4x3/false")
+	t.equal("1375x1032: four columns, three rows, no More button", wide.columns .. "x" .. wide.totalRows .. "/" .. tostring(wide.more), "4x4/false") -- thirteen guides (Bottle Splash Team, R-0073) make a fourth row
 	t.equal("a wide window is 694 wide (four 161 px tiles)", wide.windowSize.w, 694)
 
 	-- the client calls the module

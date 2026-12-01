@@ -244,6 +244,23 @@ local guides: { Guide } = {
 		controls = "Tap a hole. On a keyboard: Q W E, A S D and Z X C.",
 		tickets = ("1 ticket per %d boops. Full rate for the first %d tickets a day, then half."):format(P.MoleMallet.boopsPerTicket, POOL.Share.MoleMallet),
 	},
+	{
+		gameType = "BottleSplash",
+		art = { sheet = "common", sprite = "star" }, -- until the game's own rbottle sheet is cut and uploaded
+		icon = "star",
+		players = "2 players",
+		where = "Sports Court · 2 players, team up",
+		goal = "Splash the bottles together. Eight splashes make a wave.",
+		steps = {
+			"Tap the bottles that match your colour. Your pal taps the other colour.",
+			"A gold bottle needs you both. Tap it within half a second of each other for a double.",
+			"A double counts as 2 splashes. A bottle that floats past costs nothing.",
+			"Alone, you can practise: a gold bottle needs just one tap.",
+		},
+		win = ("Fill %d waves before the water tank runs dry."):format(Config.BottleSplash.Waves),
+		controls = "Tap a bottle.",
+		tickets = ("%d ticket per wave, up to %d, for both players. Practice pays half."):format(P.BottleSplash.perWave, P.BottleSplash.maxTickets),
+	},
 }
 
 return guides

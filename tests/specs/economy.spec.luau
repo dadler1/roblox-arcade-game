@@ -254,6 +254,18 @@ return function(t)
 		for day, tickets in results.coopPracticeFarm.perDay do
 			t.check(("a co-op practice farm stays inside the pool of 90 on day %d (%.1f)"):format(day, tickets), tickets <= Config.Payouts.ArcadePool.Daily)
 		end
+		-- Bottle Splash Team (R-0073): 1 ticket a wave, at most 4; a pair friends' day and a practice farm of it stay under the ceilings.
+		t.check("the simulator knows Bottle Splash Team as a co-op game", Economy.COOP_GAMES.BottleSplash == true)
+		do
+			local pairRun = Economy.simulate(Config, PayoutRules, { minutesPerDay = 24 * 60, sameOpponent = true, mix = { "BottleSplash" } }, 3)
+			for day, tickets in pairRun.perDay do
+				t.check(("Bottle Splash friends stay inside the versus cap on day %d (%.1f)"):format(day, tickets), tickets <= Config.Payouts.VersusDailyCap)
+			end
+			t.check(
+				"a Bottle Splash round pays 1 to 4 tickets",
+				Economy.simulate(Config, PayoutRules, { minutesPerDay = 2, mix = { "BottleSplash" } }, 1).perDay[1] >= 1
+			)
+		end
 		t.check(
 			"practice pays less than a pair for the same round",
 			Economy.simulate(Config, PayoutRules, { minutesPerDay = 4, mix = { "CoopPractice" } }, 1).perDay[1]

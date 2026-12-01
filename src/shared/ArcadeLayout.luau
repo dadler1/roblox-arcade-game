@@ -109,6 +109,14 @@ local GAMES = {
 		narrow = { tl = { { "score", "iStar", 3 } }, bl = { { "streak", "iFlame", 2 } }, br = { { "best", "iCrown", 3 } } },
 		band = { marquee = "plate", deck = "cells" },
 	},
+	-- Bottle Splash Team (R-0073): tap a bottle in the field, so no pad. The water bar and the wave pips are the game's own, inside the
+	-- field; the strip holds the splashes (SCORE); the waves are the pips.
+	BottleSplash = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 } },
+		narrow = { tl = { { "score", "iStar", 3 } } },
+		band = { marquee = "plate", deck = "cells" },
+	},
 	MountainRacers = {
 		frame = "rig",
 		tl = { { "place", "iTrophy", 1 } },

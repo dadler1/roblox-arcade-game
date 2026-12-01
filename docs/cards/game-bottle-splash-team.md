@@ -9,9 +9,9 @@ Risk: normal (new co-op game on the shared co-op rules; no `DataService`, `ShopS
 |---|---|
 | Designed (parent pack, Daniel picked it 2026-11-30) | [x] |
 | UI mockup (`docs/ui/bottle-splash-team.md`, `.html`) | [x] not rendered by eye; tablet keep-out boxes in the html are drawn at phone size (the brief has the right values) |
-| Built | [ ] |
-| Code review (`docs/reviews/game-bottle-splash-team-code.md`) | [ ] |
-| Economy checked after build | [ ] |
+| Built (2026-12-01, owner `bst`) | [x] |
+| Code review (`docs/reviews/game-bottle-splash-team-code.md`) | [x] 0 Blocker, 0 Major |
+| Economy checked after build | [x] simulator row added |
 | Playtested (cabinet in SportsCourt, screen at 750x381) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
 
@@ -34,9 +34,9 @@ Risk: normal (new co-op game on the shared co-op rules; no `DataService`, `ShopS
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| B1, B5 | L1 | `lune run tests/run bottlesplash` | tests/specs/bottlesplash.spec.luau | todo |
-| B3 | L1 | `lune run tests/run gameregistry` | tests/specs | todo |
-| B2, B4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios | todo |
-| B4 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | todo |
-| B6 | L1 | `lune run tests/run venuelayout` | tests/specs | todo |
-| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/bottle-splash-team.md | todo |
+| B1, B5 | L1 | `lune run tests/run bottlesplash` | tests/specs/bottlesplash.spec.luau | pass |
+| B3 | L1 | `lune run tests/run gameregistry` | tests/specs | pass |
+| B2, B4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios | pass |
+| B4 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | pass |
+| B6 | L1 | `lune run tests/run venuelayout` | tests/specs | pass |
+| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/bottle-splash-team.md | todo (Studio) |

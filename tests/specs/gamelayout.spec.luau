@@ -1,5 +1,5 @@
 -- The game screens' layout on the three project sizes (card games-ui-overhaul, slice GS0; criteria GG-a, GG-c, GG-k, GS0-a,
--- GS1-a, GS2-a): the pure GameLayout rectangles for all twelve games, every view and the options that change a rect, run
+-- GS1-a, GS2-a): the pure GameLayout rectangles for all thirteen games, every view and the options that change a rect, run
 -- through the overlap audit. Every region tiles its parent with a gap of 8 or more, the only overlaps are the declared
 -- layers (with the brief's reason strings), every tap target is 44 px or more, nothing leaves the safe area or the panel,
 -- every Play area is at or above the minimum table, and Leave is top-right in every mode. Checkers' hit circles and the
@@ -28,6 +28,7 @@ local FAMILIES = {
 	RunEscape = "solo",
 	FizzFloat = "solo",
 	MoleMallet = "solo",
+	BottleSplash = "solo",
 	MountainRacers = "race",
 	SnackDrop = "world",
 }
@@ -151,6 +152,7 @@ local EXPECT = {
 		SnackDrop = "Score 8 8 180 64|Timer 300 8 150 48|Leave 622 8 120 44|Stick 8 175 140 140",
 		FizzFloat = "Play 148 25.5 454 272|Leave 622 8 120 44",
 		MoleMallet = "Play 148 25.5 454 272|Leave 622 8 120 44",
+		BottleSplash = "Play 148 25.5 454 272|Leave 622 8 120 44",
 	},
 	narrow = {
 		Checkers = "Bar 8 7 385 52|Marquee 8 7 265 52|Leave 281 11 112 44|Card1 8 67 385 72|Play 8 147 385 385|Field 16.5 155.5 368 368|Card2 8 540 385 72|Action 8 620 385 52|Hint 8 620 217 52|Done 233 620 160 52|ChipRow 8 680 385 33|TournamentChipSlot 237 680 156 33",
@@ -165,6 +167,7 @@ local EXPECT = {
 		SnackDrop = "Score 8 8 180 64|Leave 281 8 112 44|Timer 125.5 80 150 48|Stick 8 572 140 140",
 		FizzFloat = "Play 8 314.5 385 231",
 		MoleMallet = "Play 8 237.5 385 385",
+		BottleSplash = "Play 8 280 385 300",
 	},
 	wide = {
 		Checkers = "GamePanel 167.5 37 1040 900|Header 179.5 49 1016 72|Card1 179.5 49 300 72|Marquee 487.5 49 272 72|Card2 767.5 49 300 72|Leave 1075.5 63 120 44|Play 327.5 129 720 720|Footer 179.5 857 1016 64|Hint 179.5 857 400 64|Done 607.5 863 160 52|TournamentChipSlot 1039.5 872.5 156 33",
@@ -179,6 +182,7 @@ local EXPECT = {
 		SnackDrop = "Score 16 16 200 72|Timer 612.5 16 150 56|Leave 1239 16 120 44|Stick 16 818 140 140",
 		FizzFloat = "Play 187.5 189 1000 600",
 		MoleMallet = "Play 327.5 129 720 720",
+		BottleSplash = "Play 237.5 189 900 600",
 	},
 }
 
@@ -245,7 +249,7 @@ return function(t)
 	t.equal("one pixel more is not short", GameLayout.mode({ w = 1200, h = Config.UIKit.CompactHeight - 58 }), "wide")
 	t.equal("599 wide is narrow", GameLayout.mode({ w = 599, h = 800 }), "narrow")
 	t.equal("600 wide is wide", GameLayout.mode({ w = 600, h = 800 }), "wide")
-	t.equal("twelve games", #games, 12)
+	t.equal("thirteen games", #games, 13)
 	for _, game in games do
 		t.equal(game .. " family", GameLayout.family(game), FAMILIES[game])
 		t.check(game .. " is a real game", Config.GameNames[game] ~= nil)

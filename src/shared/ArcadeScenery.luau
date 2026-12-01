@@ -137,6 +137,19 @@ function BUILD.MoleMallet(sw, sh, f, ops: Ops)
 	bevel(ops, "Orange", f)
 end
 
+-- Bottle Splash Team: the court wall in the dark, with Plum court lines across it and a Cyan strip of water under the field.
+function BUILD.BottleSplash(sw, sh, f, ops: Ops)
+	table.insert(ops, { op = "rect", color = "Night", x = 0, y = 0, w = sw, h = sh })
+	for i = 0, 5 do
+		table.insert(ops, { op = "rect", color = "Plum", x = 0, y = snap(i * sh / 6), w = sw, h = AP })
+	end
+	local waterY = snap(f.y + f.h + 3 * AP)
+	if waterY + AP <= sh then
+		table.insert(ops, { op = "rect", color = "Cyan", x = 0, y = waterY, w = sw, h = AP })
+	end
+	bevel(ops, "Orange", f)
+end
+
 function BUILD.MountainRacers(sw, sh, f, ops: Ops)
 	local hz = 96
 	table.insert(ops, { op = "rect", color = { "Night", "Void", 0.55 }, x = 0, y = 0, w = sw, h = hz })

@@ -52,6 +52,7 @@ ArcadePalette.Identity = {
 	SpellVolley = "Red",
 	FizzFloat = "Pink",
 	MoleMallet = "Orange",
+	BottleSplash = "Orange",
 }
 
 -- A palette colour mixed toward another (t = 0 is `a`): the dim of the stage, the shade of a lip.

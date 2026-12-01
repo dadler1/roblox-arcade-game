@@ -23,8 +23,9 @@ return function(t)
 		MountainRacers = "racers.carCoral",
 		FizzFloat = "common.bulbOn", -- placeholder tile art until the rfizz sheet is cut and uploaded
 		MoleMallet = "common.coin", -- placeholder tile art until the rmole sheet is cut and uploaded (R-0073)
+		BottleSplash = "common.star", -- placeholder tile art until the rbottle sheet is cut and uploaded (R-0073)
 	}
-	t.equal("twelve guides", #HowToPlay, 12)
+	t.equal("thirteen guides", #HowToPlay, 13)
 	local seen, seenArt = {}, {}
 	for _, guide in HowToPlay do
 		local label = guide.gameType .. ": "

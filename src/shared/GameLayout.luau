@@ -248,6 +248,14 @@ local GAMES = {
 		wide = { w = 720, h = 720 },
 		pills = { "ScorePill", "TimePill" },
 	},
+	-- Bottle Splash Team (R-0073): two belts of bottles; the screen is laid out by ArcadeLayout.Games.BottleSplash.
+	BottleSplash = {
+		family = "solo",
+		short = { left = 132, right = 132, w = 454, h = 272 },
+		narrow = { w = 385, h = 300 },
+		wide = { w = 900, h = 600 },
+		pills = { "ScorePill", "TimePill" },
+	},
 	SnackDrop = { family = "world" },
 }
 
@@ -267,10 +275,22 @@ GameLayout.MinPlay = {
 	SnackDrop = { short = { 454, 225 }, narrow = { 375, 231 }, wide = { 1000, 600 } },
 	FizzFloat = { short = { 454, 272 }, narrow = { 385, 231 }, wide = { 1000, 600 } },
 	MoleMallet = { short = { 454, 272 }, narrow = { 385, 385 }, wide = { 720, 720 } },
+	BottleSplash = { short = { 454, 272 }, narrow = { 385, 300 }, wide = { 900, 600 } },
 }
 
 -- Intro pictograms shown per game (up to 3 cells), unless opts.pictos says otherwise.
-local PICTOS = { Snake = 1, SpellVolley = 1, BrickBuddies = 1, BasketToss = 3, RunEscape = 3, MountainRacers = 1, SnackDrop = 2, FizzFloat = 3, MoleMallet = 3 }
+local PICTOS = {
+	Snake = 1,
+	SpellVolley = 1,
+	BrickBuddies = 1,
+	BasketToss = 3,
+	RunEscape = 3,
+	MountainRacers = 1,
+	SnackDrop = 2,
+	FizzFloat = 3,
+	MoleMallet = 3,
+	BottleSplash = 3,
+}
 
 type Safe = { w: number, h: number }
 type Rect = {
