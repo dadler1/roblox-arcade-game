@@ -193,11 +193,11 @@ return function(t)
 			end)[1].shut,
 			true
 		)
-		-- the menu builds Spin only after the shut branch, so a shut cabinet has none
+		-- the menu builds Play only after the shut branch, so a shut cabinet has none
 		local menu = require("@lune/fs").readFile("src/client/WheelMenu.luau")
-		local slots = menu:match('local function renderSlots.-text = "Spin"') or ""
+		local slots = menu:match('local function renderSlots.-text = "Play"') or ""
 		t.check(
-			"renderSlots takes the shut branch before it builds Spin",
+			"renderSlots takes the shut branch before it builds Play",
 			slots:find("if e.shut then", 1, true) ~= nil and slots:find("elseif spinnable >= wheel.cost then", 1, true) ~= nil
 		)
 		-- the real catalogue: no season item yet, and no ticket pool holds a season item

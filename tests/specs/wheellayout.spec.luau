@@ -473,24 +473,23 @@ return function(t)
 		t.equal("one cabinet for each listed wheel", WheelLayout.Cabinets, #WheelRules.listed())
 	end
 
-	-- WheelMenu draws every list pie through listWheel (rim, hub, sheen; the full wheel from 100 px) and the short cabinet has a 2 x 2 chip grid
+	-- WheelMenu draws every list cabinet through listCabinet (the claw art in the tier look, R-0074) and the short cabinet has a 2 x 2 chip grid
 	do
 		local fs = require("@lune/fs")
 		local menu = fs.readFile("src/client/WheelMenu.luau")
-		local count = select(2, menu:gsub("listWheel%(", ""))
-		t.equal("the list draws its three layouts through listWheel (1 definition and 3 calls)", count, 4)
-		t.check("the old flat pie call is gone from the list", menu:find("rimWidth = 0.06 })", 1, true) == nil)
-		-- the list wheel's own function (the reveal wheel has a hub too, so the whole file proves nothing)
-		local from = menu:find("local function listWheel(", 1, true)
-		local to = menu:find("-- The title tab ---", 1, true)
-		local listWheel = if from and to then menu:sub(from, to) else ""
+		local count = select(2, menu:gsub("listCabinet%(", ""))
+		t.equal("the list draws its three layouts through listCabinet (1 definition and 3 calls)", count, 4)
+		t.check("the old pie and wheel art is gone from the list", menu:find("oddsPie", 1, true) == nil and menu:find("listWheel", 1, true) == nil)
+		local art = fs.readFile("src/client/ClawArt.luau")
 		t.check(
-			"the list wheel draws a hub, a sheen and the rim in the tier colour",
-			listWheel:find('Name = "Hub"', 1, true) ~= nil
-				and listWheel:find('Name = "Sheen"', 1, true) ~= nil
-				and listWheel:find("rim = TIER_TRIM[tier]", 1, true) ~= nil
+			"the cabinet art has a window, claw, deck and chute in the tier trim",
+			art:find('"Window"', 1, true) ~= nil
+				and art:find('"Prong"', 1, true) ~= nil
+				and art:find('"Stick"', 1, true) ~= nil
+				and art:find('"Chute"', 1, true) ~= nil
+				and art:find("look.trim", 1, true) ~= nil
 		)
-		t.check("the wide list is the full reveal wheel", listWheel:find("WheelLayout.fullWheel(size)", 1, true) ~= nil)
+		t.check("a shut cabinet is empty", art:find("if shut then", 1, true) ~= nil)
 		-- the tiers: blue, purple, gold, one each (the mockup's cabinet edge)
 		t.check(
 			"the tier trims are cyan, purple, gold and the season colour",

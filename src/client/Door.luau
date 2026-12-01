@@ -60,11 +60,17 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		Parent = hit,
 	})
 	local artScale = UI.make("UIScale", { Parent = art })
-	local sticker = UI.icon(opts.icon, spec.sticker)
-	sticker.Name = "Sticker"
-	sticker.AnchorPoint = Vector2.new(0.5, 0.5)
-	sticker.Position = UDim2.fromScale(0.5, 0.5)
-	sticker.Parent = art
+	-- A drawn sticker (the Claw! door, R-0074) is a Frame of bars sized at build time: it is drawn again at each device's size.
+	local stickerPx = spec.sticker
+	local function makeSticker(size: number)
+		local made = UI.icon(opts.icon, size)
+		made.Name = "Sticker"
+		made.AnchorPoint = Vector2.new(0.5, 0.5)
+		made.Position = UDim2.fromScale(0.5, 0.5)
+		made.Parent = art
+		return made
+	end
+	local sticker = makeSticker(spec.sticker)
 
 	if primary then
 		-- The meter: 10 dashes around the wheel, one per 5 earned tickets (client/Doors fills it).
@@ -258,7 +264,15 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 		local box, px, wordH, font = dims(d)
 		art.Position = UDim2.fromOffset(slot.size.X / 2, box / 2)
 		art.Size = UDim2.fromOffset(box, box)
-		sticker.Size = UDim2.fromOffset(px, px)
+		if sticker:IsA("Frame") then
+			if px ~= stickerPx then
+				sticker:Destroy()
+				stickerPx = px
+				sticker = makeSticker(px)
+			end
+		else
+			sticker.Size = UDim2.fromOffset(px, px)
+		end
 		if sticker:IsA("TextLabel") then
 			sticker.TextSize = math.max(px - 4, Config.UIKit.MinText)
 		end
@@ -458,14 +472,16 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 					Active = false,
 				}),
 			})
-			api.meterTag:SetAttribute("IntendedOverlap", "the count sits on the wheel's lower edge")
+			api.meterTag:SetAttribute("IntendedOverlap", "the count sits on the claw's lower edge")
 		end
 		api.placeMeter()
 	end
 
 	function api.setEnabled(on: boolean)
 		enabled = on
-		if sticker:IsA("ImageLabel") then
+		if sticker:IsA("Frame") then
+			UI.fadeIcon(sticker, if on then 0 else 0.55)
+		elseif sticker:IsA("ImageLabel") then
 			sticker.ImageTransparency = if on then 0 else 0.55
 		else
 			sticker.TextTransparency = if on then 0 else 0.55
@@ -512,7 +528,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 				Active = false,
 				Parent = art,
 			}, { UI.corner(999) })
-			made:SetAttribute("IntendedOverlap", "the halo breathes behind the wheel")
+			made:SetAttribute("IntendedOverlap", "the halo breathes behind the claw")
 			glow = made
 		end
 		local halo = glow :: Frame

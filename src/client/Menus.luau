@@ -119,12 +119,12 @@ end
 
 local function spin(wheel: any)
 	if busySpinning then
-		toast("Wait for the wheel to stop.")
+		toast("Wait for the claw to stop.")
 		return
 	end
 	local ok, message = Net.func("SpinWheel"):InvokeServer(wheel.id)
 	if not ok then
-		toast(message or "Can't spin right now.")
+		toast(WheelMenu.messageVariants(message or "")[1]) -- the server's sentence says "wheel": the claw words replace it
 	end
 end
 
@@ -323,7 +323,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 	local spinButton = UI.chunkyButton(footer, {
 		role = "primary",
 		icon = "ticket",
-		text = "Spin",
+		text = "Play",
 		anchorPoint = Vector2.new(0, 1),
 		position = UDim2.fromScale(0, 1),
 		size = UDim2.new(1, 0, 0, 44),
@@ -341,7 +341,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		elseif need > 0 then
 			spinButton.Text = ("Need %d more"):format(need) -- the drawn ticket icon sits left of the words
 		else
-			spinButton.Text = ("Spin %d"):format(wheel.cost)
+			spinButton.Text = ("Play %d"):format(wheel.cost)
 		end
 		setEnabled(spinButton, available and need <= 0)
 	end
@@ -1283,7 +1283,7 @@ end
 -- Shop -------------------------------------------------------------------------
 
 local SHOP_ORDER = { "TicketsSmall", "TicketsMedium" }
-local SHOP_FOOTER = "Spend tickets on prize wheels. You can earn everything by playing." -- 11 words (ticket ui-art-and-content: under 12)
+local SHOP_FOOTER = "Spend tickets on prize claws. You can earn everything by playing." -- 11 words (ticket ui-art-and-content: under 12)
 
 -- Ticket packs. The Buy buttons are the coral primary (the one action of this window). A pack is marked only when it gives
 -- strictly more tickets for each Robux than every other pack (WindowLayout.bestValue). The tag names the exact bonus, "+50 bonus"
