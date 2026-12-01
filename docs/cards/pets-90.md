@@ -7,8 +7,8 @@ Requirement: R-0071 (90 new pets before launch: 58 today, 148 after). Ticket T5 
 |---|---|
 | Designed (this pack) | [x] |
 | PO approves the name and look list (standing rule, card 105) | [x] PO 5, 2026-11-30 |
-| Batch 1 Arcade Floor: art, Catalog, commit | [ ] |
-| Check: batch 1 pets load in a Studio play session (server clone) | [ ] |
+| Batch 1 Arcade Floor: art, Catalog, commit | [x] t5, 2026-11-30 |
+| Check: batch 1 pets load in a Studio play session (server clone) | [x] 4 of 15 equipped (Common, Rare, Epic, Legendary); published-server check is Daniel's |
 | Batch 2 Snack Bar | [ ] |
 | Batch 3 Cafe Corner | [ ] |
 | Batch 4 Game Night | [ ] |

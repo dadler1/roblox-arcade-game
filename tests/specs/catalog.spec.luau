@@ -6,6 +6,25 @@
 -- they must never be renamed or removed. Add each id here when it launches.
 local RELEASED = {}
 
+-- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batch 1: Arcade Floor.
+local LAUNCH_PETS = {
+	{ "JoystickNewt", "Joystick Newt", "Common" },
+	{ "TokenGecko", "Token Gecko", "Common" },
+	{ "PixelPig", "Pixel Pig", "Common" },
+	{ "ScoreSeal", "Score Seal", "Common" },
+	{ "ButtonBeetle", "Button Beetle", "Common" },
+	{ "TicketTapir", "Ticket Tapir", "Rare" },
+	{ "PrizePug", "Prize Pug", "Rare" },
+	{ "BumperPuffin", "Bumper Puffin", "Rare" },
+	{ "RhythmRaccoon", "Rhythm Raccoon", "Rare" },
+	{ "QuarterLlama", "Quarter Llama", "Rare" },
+	{ "JoystickOctopus", "Joystick Octopus", "Epic" },
+	{ "MarqueeManta", "Marquee Manta", "Epic" },
+	{ "CartSalamander", "Cart Salamander", "Epic" },
+	{ "GildedClawMoose", "Gilded Claw Moose", "Legendary" },
+	{ "HighscoreGiraffe", "Highscore Giraffe", "Legendary" },
+}
+
 -- Roblox's own R15 animations, allowed only as placeholders on test items.
 local STOCK_ANIMATIONS = {
 	["rbxassetid://507770239"] = true,
@@ -116,7 +135,25 @@ return function(t)
 	t.equal("38 back items retired", retired.Back, 38)
 	t.equal("2 animations retired", retired.Animation, 2)
 	t.equal("3 emotes retired", retired.Emote, 3)
-	t.equal("58 pets stay", live, 58)
+	t.equal("58 first pets stay, plus the launch pets", live, 58 + #LAUNCH_PETS)
+
+	-- R-0071 launch pets (pack pets-90): each batch adds its rows here. The spec checks name, rarity and the art fields.
+	local seen = {}
+	for _, row in LAUNCH_PETS do
+		local id, name, rarity = row[1], row[2], row[3]
+		local item = Catalog.get(id)
+		t.check("launch pet " .. id .. " exists once", item ~= nil and not seen[id])
+		seen[id] = true
+		if item then
+			t.equal(id .. ": name", item.name, name)
+			t.equal(id .. ": rarity", item.rarity, rarity)
+			t.equal(id .. ": a pet", item.kind, "Pet")
+			t.equal(id .. ": model equals id", item.model, id)
+			t.check(id .. ": icon is an asset id", type(item.icon) == "string" and item.icon:sub(1, 13) == "rbxassetid://")
+			t.check(id .. ": name fits 18 characters", #item.name <= 18)
+			t.check(id .. ": no season, test, perk or starter", item.season == nil and item.test == nil and item.perk == nil and item.starter == nil)
+		end
+	end
 	t.equal("an unknown id is not retired", Catalog.isRetired("NoSuchItem"), false)
 	t.equal("a non-string is not retired", Catalog.isRetired(42), false)
 	for _, poolId in { nil, Config.Season.id } do
