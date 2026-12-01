@@ -19,9 +19,10 @@ function PayoutRules.pairKey(gameType: string, opponentUserId: number): string
 	return gameType .. ":" .. opponentUserId
 end
 
-function PayoutRules.multiplierFor(previousMatches: number): number
+-- `steps` defaults to Config.DiminishingReturns.Steps; co-op games pass Config.DiminishingReturns.CoopSteps.
+function PayoutRules.multiplierFor(previousMatches: number, steps: { { upTo: number, multiplier: number } }?): number
 	local nth = previousMatches + 1
-	for _, step in Config.DiminishingReturns.Steps do
+	for _, step in steps or Config.DiminishingReturns.Steps do
 		if nth <= step.upTo then
 			return step.multiplier
 		end
@@ -32,13 +33,13 @@ end
 -- Records a finished match in `pairs` and returns the multiplier for it,
 -- based on the matches before it. Starts a fresh window when the old one
 -- has expired.
-function PayoutRules.record(pairs: { [string]: PairRecord }, key: string, now: number): number
+function PayoutRules.record(pairs: { [string]: PairRecord }, key: string, now: number, steps: { { upTo: number, multiplier: number } }?): number
 	local rec = pairs[key]
 	if not rec or now - rec.t >= Config.DiminishingReturns.WindowSeconds then
 		rec = { t = now, n = 0 }
 		pairs[key] = rec
 	end
-	local mult = PayoutRules.multiplierFor(rec.n)
+	local mult = PayoutRules.multiplierFor(rec.n, steps)
 	rec.n += 1
 	return mult
 end

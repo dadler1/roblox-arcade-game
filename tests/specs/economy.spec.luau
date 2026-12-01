@@ -228,6 +228,39 @@ return function(t)
 		t.check(("a board-only player reaches the versus cap within 60 minutes (the old rates took about 78): %.1f"):format(minutesToCap), minutesToCap <= 60)
 	end
 
+	-- Co-op rules (R-0073, docs/reviews/coop-games-economy.md): friends get 6 full and 4 half rounds, no ceiling rises, practice pays
+	-- half from its own share inside the pool of 90.
+	do
+		local steps = Config.DiminishingReturns.CoopSteps
+		t.check(
+			"CoopSteps are 6 full, 4 half, then 0",
+			steps[1].upTo == 6 and steps[1].multiplier == 1 and steps[2].upTo == 10 and steps[2].multiplier == 0.5 and steps[3].multiplier == 0
+		)
+		t.check(
+			"the versus-game steps are unchanged (3 full, 3 half)",
+			Config.DiminishingReturns.Steps[1].upTo == 3 and Config.DiminishingReturns.Steps[2].upTo == 6
+		)
+		t.equal("the 6th co-op round with a partner is still full", PayoutRules.multiplierFor(5, steps), 1)
+		t.equal("the 7th co-op round is half", PayoutRules.multiplierFor(6, steps), 0.5)
+		t.equal("the 11th co-op round pays 0", PayoutRules.multiplierFor(10, steps), 0)
+		t.equal("the 4th versus round is half (Steps)", PayoutRules.multiplierFor(3), 0.5)
+		t.equal("the versus cap stays 60", Config.Payouts.VersusDailyCap, 60)
+		t.equal("the pool stays 90", Config.Payouts.ArcadePool.Daily, 90)
+		t.equal("CoopPractice has a share of 10", Config.Payouts.ArcadePool.Share.CoopPractice, 10)
+		t.equal("practice pays half", Config.Payouts.CoopPractice.divisor, 2)
+		for day, tickets in results.coopFriends.perDay do
+			t.check(("co-op friends stay inside the versus cap of 60 on day %d (%.1f)"):format(day, tickets), tickets <= Config.Payouts.VersusDailyCap)
+		end
+		for day, tickets in results.coopPracticeFarm.perDay do
+			t.check(("a co-op practice farm stays inside the pool of 90 on day %d (%.1f)"):format(day, tickets), tickets <= Config.Payouts.ArcadePool.Daily)
+		end
+		t.check(
+			"practice pays less than a pair for the same round",
+			Economy.simulate(Config, PayoutRules, { minutesPerDay = 4, mix = { "CoopPractice" } }, 1).perDay[1]
+				< Economy.simulate(Config, PayoutRules, { minutesPerDay = 4, mix = { "BrickBuddies" } }, 1).perDay[1]
+		)
+	end
+
 	-- The shared arcade pool (R-0048 P2, decided 2026-11-13): one pool of 90 tickets a UTC day for every solo cabinet, so the
 	-- week holds at most 7 x 90 = 630 (the old sum of the per-game caps), whatever the mix or the hour of play.
 	do
@@ -241,7 +274,7 @@ return function(t)
 		local shares = 0
 		for game, share in pool.Share do
 			t.check(game .. " share is a whole, positive number inside the pool", share > 0 and share % 1 == 0 and share <= pool.Daily)
-			if game ~= "FizzFloat" and game ~= "MoleMallet" then
+			if game ~= "FizzFloat" and game ~= "MoleMallet" and game ~= "CoopPractice" then
 				shares += share
 			end
 		end

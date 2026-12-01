@@ -241,11 +241,16 @@ function BrickBuddies:start()
 	end)
 end
 
-function BrickBuddies:arcadeInput(index: number, payload: any)
+-- Returns true when the paddle target moved: StationService counts these as the player's valid inputs (the co-op idle gate).
+function BrickBuddies:arcadeInput(index: number, payload: any): boolean
 	local x = payload.x
-	if type(x) == "number" and x == x then
-		self.target[index] = math.clamp(x, 0, C.Width)
+	if type(x) == "number" and x == x and self.target[index] ~= nil then
+		local target = math.clamp(x, 0, C.Width)
+		local moved = target ~= self.target[index]
+		self.target[index] = target
+		return moved
 	end
+	return false
 end
 
 function BrickBuddies:input(index: number, payload: any)

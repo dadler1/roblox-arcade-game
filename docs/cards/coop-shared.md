@@ -8,10 +8,10 @@ Risk: high (changes `StationService` payout paths and the diminishing-returns ru
 | Step | Done |
 |---|---|
 | Designed (parent pack; PO 5 decisions 2026-11-30) | [x] |
-| Built | [ ] |
-| Code review on Opus (`docs/reviews/coop-shared-code.md`) | [ ] |
+| Built (2026-12-01, owner `cs`) | [x] |
+| Code review on Opus (`docs/reviews/coop-shared-code.md`) | [x] |
 | Fixes re-reviewed | [ ] |
-| Economy checked after build | [ ] |
+| Economy checked after build (simulator: `coopFriends` and `coopPracticeFarm` profiles hold the ceilings) | [x] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
 
 ## What
@@ -29,7 +29,13 @@ The rules that the 3 co-op games (Snack Tray Tilt, Bottle Splash Team, Tower Sta
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| C1 | L1/L2 | `lune run tests/run diminishing` or the StationService scenario | tests/specs, tests/scenarios | todo |
-| C2, C3, C4 | L2 | `lune run tests/run --layer L2` (new `coop` scenario, Brick Buddies as the sample game) | tests/scenarios/coop.scenario.luau | todo |
-| C5 | review | code-reviewer on Opus | docs/reviews/coop-shared-code.md | todo |
-| C6 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | todo |
+| C1 | L1/L2 | `lune run tests/run coop` (spec and scenario) | tests/specs/coop.spec.luau, tests/scenarios/coop.scenario.luau | pass |
+| C2, C3, C4 | L2 | `lune run tests/run coop` (Brick Buddies as the sample game; it lists itself in `Config.CoopPractice.Games` only inside the scenario) | tests/scenarios/coop.scenario.luau | pass |
+| C5 | review | code-reviewer on Opus | docs/reviews/coop-shared-code.md | pass |
+| C6 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | pass |
+| C7 | L1 (copy), L4 (screen) | `lune run tests/run coop` checks the server message and copy; `WaitingPanel` shows the line above the panel | tests/specs/coop.spec.luau | copy pass; screen not checked in Studio |
+
+## Notes from the build
+- A lone player starts practice after `Config.CoopPractice.WaitSeconds` (20) only for a game listed in `Config.CoopPractice.Games`. Each new co-op game adds itself when one player can play it. Brick Buddies does not (its paddles keep to one half each).
+- The idle gate needs `Config.CoopPractice.MinInputs` (3) valid inputs. A game returns true from `input` or `arcadeInput` for an input that changed something.
+- `CoopPractice` has no tile on the pool card (spec exempts it). The results note shows it.

@@ -127,7 +127,8 @@ return function(t)
 		t.check("Mole Mallet's tile turns half at its configured share", mole[7].game == "MoleMallet" and mole[7].half)
 	end
 	for game in Config.Payouts.ArcadePool.Share do
-		t.check(game .. " pays through the pool, so the card has a tile for it", table.find(Layout.Games, game) ~= nil)
+		-- CoopPractice (R-0073) is the half-rate side pool of the co-op games: the results note shows it, so it has no tile.
+		t.check(game .. " pays through the pool, so the card has a tile for it", game == "CoopPractice" or table.find(Layout.Games, game) ~= nil)
 	end
 	for _, game in Layout.Games do
 		t.check(game .. " has a display name and a share", type(Layout.GameNames[game]) == "string" and Config.Payouts.ArcadePool.Share[game] ~= nil)

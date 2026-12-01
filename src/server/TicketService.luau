@@ -7,6 +7,8 @@ local Analytics = require(script.Parent.Analytics)
 local AnalyticsEvents = require(script.Parent.AnalyticsEvents)
 local DataService = require(script.Parent.DataService)
 local PayoutRules = require(script.Parent.PayoutRules)
+local CoopRules = require(script.Parent.CoopRules)
+local GameCopy = require(game.ReplicatedStorage.Shared.GameCopy)
 
 local TicketService = {}
 
@@ -22,7 +24,8 @@ function TicketService.recordPair(a: Player, b: Player, gameType: string): (numb
 		if not p then
 			return 0
 		end
-		return PayoutRules.record(p.pairs, PayoutRules.pairKey(gameType, them.UserId), now)
+		-- A co-op game uses the relaxed CoopSteps; every other game keeps Steps.
+		return PayoutRules.record(p.pairs, PayoutRules.pairKey(gameType, them.UserId), now, CoopRules.stepsFor(gameType))
 	end
 	return bump(a, b), bump(b, a)
 end
@@ -55,6 +58,10 @@ function TicketService.payMatch(player: Player, base: number, multiplier: number
 		note = "No tickets: you've played this opponent a lot today."
 	elseif multiplier < 1 then
 		note = ("Reduced to %d%%: you've played this opponent a lot today."):format(math.floor(multiplier * 100))
+	end
+	-- Friends who cooperate are not opponents: the repeat notes of a co-op game say "together" (the cap note stays).
+	if note and wanted <= amount and CoopRules.isCoop(gameType) then
+		note = if multiplier <= 0 or amount == 0 then GameCopy.coop.noneNote else GameCopy.coop.repeatNote:format(math.floor(multiplier * 100))
 	end
 	return { tickets = amount, note = note }
 end
@@ -149,6 +156,13 @@ function TicketService.payMoleMallet(player: Player, boops: number): Payout
 	local cfg = Config.Payouts.MoleMallet
 	local counted = if type(boops) == "number" and boops == boops then math.min(boops, cfg.maxBoops) else 0
 	return payPooled(player, unitsOf(counted, cfg.boopsPerTicket), "Mole Mallet", "MoleMallet")
+end
+
+-- Co-op practice (R-0073): one player alone in a co-op game. `coopTickets` is what the pair would have earned for the same
+-- progress; the pool key CoopPractice pays half of it, rounded down. It never writes a pair record and never touches
+-- VersusDailyCap. 0 progress (or a base of 1 that rounds to 0) pays 0.
+function TicketService.payCoopPractice(player: Player, coopTickets: number): Payout
+	return payPooled(player, CoopRules.practiceTickets(coopTickets), "Co-op practice", "CoopPractice")
 end
 
 function TicketService.payBasketToss(player: Player, score: number): Payout

@@ -106,6 +106,22 @@ function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Fra
 		end
 	end
 
+	-- A co-op game that can start alone (R-0073, C7): the soft practice line sits just above the panel, no loss words.
+	if type(data.practiceLine) == "string" then
+		local line = UI.label({
+			Name = "PracticeLine",
+			Text = data.practiceLine,
+			TextColor3 = UI.Colors.Muted,
+			Font = UI.BodyFont,
+			MaxTextSize = 18,
+			MinTextSize = Config.UIKit.MinText,
+			Parent = stageParts.stage,
+		})
+		line.AnchorPoint = Vector2.zero
+		line.Position = UDim2.fromOffset(rect.x, rect.y - 30)
+		line.Size = UDim2.fromOffset(rect.w, 26)
+	end
+
 	-- Lobby games start after a join countdown.
 	if data.startsAt then
 		task.spawn(function()

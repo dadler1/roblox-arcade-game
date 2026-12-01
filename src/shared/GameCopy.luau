@@ -159,6 +159,15 @@ GameCopy.moleMallet = {
 	ended = "Round ended",
 }
 
+-- Co-op games (R-0073): the soft line a lone player reads before a practice round, and the notes on the results card.
+GameCopy.coop = {
+	practiceLine = "Practice: half tickets. Bring a friend for full tickets.",
+	idleNote = "No tickets: no moves made.",
+	repeatNote = "Reduced to %d%%: same partner today.", -- the percent as TicketService.payMatch gives it
+	noneNote = "No tickets: same partner today.",
+	practiceNoProgress = "Practice needs a cleared step.",
+}
+
 GameCopy.runEscape = {
 	jump = "Jump",
 	blast = "Blast",
@@ -429,6 +438,11 @@ function GameCopy.shortNote(note: string?): string?
 	local percent = note:match("^Reduced to (%d+)%%: you've played this opponent a lot today%.$")
 	if percent then
 		return ("Reduced to %s%%: same opponent today"):format(percent)
+	end
+	-- The co-op repeat note (GameCopy.coop.repeatNote) is 6 words with its percent; the card shows it as "Reduced to 50%: same partner".
+	local coopPercent = note:match("^Reduced to (%d+)%%: same partner today%.$")
+	if coopPercent then
+		return ("Reduced to %s%%: same partner"):format(coopPercent)
 	end
 	if note:match("^Half rate for .+ today%.$") then
 		return "Half rate today"

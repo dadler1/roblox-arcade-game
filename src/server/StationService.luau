@@ -14,10 +14,12 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local GameRegistry = require(Shared.GameRegistry)
+local GameCopy = require(Shared.GameCopy)
 local Analytics = require(script.Parent.Analytics)
 local Telemetry = require(script.Parent.Telemetry)
 local BoardService = require(script.Parent.BoardService)
 local DataService = require(script.Parent.DataService)
+local CoopRules = require(script.Parent.CoopRules)
 local GamePayouts = require(script.Parent.GamePayouts)
 local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
@@ -58,6 +60,8 @@ type Station = {
 	published: { [string]: boolean }?, -- the attributes ctx.publish put on the model (the live match board)
 	boardToken: number?, -- bumps when a match publishes or ends, so a late clear of the board is skipped
 	botSeat: number?, -- Studio only (seatBot): the seat a scripted bot holds until the match ends
+	inputs: { [number]: number }?, -- valid inputs the server counted for each match seat this round (the co-op idle gate)
+	practice: boolean?, -- a co-op round with one player (R-0073): it pays from the CoopPractice pool key
 }
 
 local StationService = {}
@@ -147,6 +151,22 @@ end
 
 local function displayName(player: Player?): string
 	return if player then player.DisplayName else "Your opponent"
+end
+
+-- Pays one seat of a co-op round (R-0073). "base" is the tickets for the round's progress. The idle-partner gate zeroes a
+-- player with no valid input; a practice round (one player) pays half from the CoopPractice pool key and writes no pair record;
+-- a pair round goes through payMatch with the CoopSteps multiplier. Returns the payout and a note that replaces the pool's own.
+local function payCoopSeat(station: Station, player: Player, index: number, base: number, multiplier: number): (TicketService.Payout, string?)
+	if base > 0 and not CoopRules.hasInput(station.inputs, index) then
+		return { tickets = 0 }, GameCopy.coop.idleNote
+	end
+	if station.practice then
+		if base <= 0 then
+			return { tickets = 0 }, GameCopy.coop.practiceNoProgress
+		end
+		return TicketService.payCoopPractice(player, base), nil
+	end
+	return TicketService.payMatch(player, base, multiplier, station.gameType), nil
 end
 
 -- Pays each player and shows their results. Returns each player's outcome
@@ -242,12 +262,14 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 				local base = if result.leaver == i then 0 else cfg.perLevel * result.levelsCleared
 				outcomes[i] = if result.leaver == i then "forfeit" else "done"
 				scores[i] = result.levelsCleared
-				local pay = TicketService.payMatch(p, base, mults[i], gameType)
+				local pay, note = payCoopSeat(station, p, i, base, mults[i])
 				messages[i] = {
 					title = if result.leaver and result.leaver ~= i then "Your partner left" else "Game over",
 					detail = ("Levels cleared: %d"):format(result.levelsCleared),
 					tickets = pay.tickets,
-					note = if result.leaver == i then nil else pay.note,
+					note = if result.leaver == i then nil else note or pay.note,
+					done = pay.done,
+					half = pay.half,
 				}
 			end
 		end
@@ -380,6 +402,8 @@ local function endMatch(station: Station, result: any)
 	station.roster = nil
 	station.rosterIndex = nil
 	local outcomes, scores = payout(station, result, players, botMatch)
+	station.inputs = nil
+	station.practice = nil
 	local key = analyticsKey(station.gameType, #roster)
 	local seconds = math.floor(os.clock() - (station.startedAt or os.clock()))
 	local humans = 0 -- players still here at the end: a "together" quest needs another one
@@ -506,6 +530,8 @@ local function startMatch(station: Station)
 		})
 	end
 	station.startedAt = os.clock()
+	station.inputs = {}
+	station.practice = CoopRules.canPractice(station.gameType) and #roster == 1 and not botIndex
 	local key = analyticsKey(station.gameType, #roster)
 	for _, p in roster do
 		local bucket = Analytics.bucket(p)
@@ -610,7 +636,10 @@ local function sit(station: Station, index: number, player: Player, source: stri
 		satAt[player] = os.clock()
 	end
 	Analytics.step(player, "FirstSit")
+	-- A co-op station also waits for a partner for a short time; alone after that, the round starts as practice (R-0073).
 	local lobby = (Config.LobbySeconds :: any)[station.gameType]
+	local coopWait = if CoopRules.canPractice(station.gameType) and seatCount(station) > 1 then Config.CoopPractice.WaitSeconds else nil
+	lobby = lobby or coopWait
 	if lobby and not station.lobbyEndsAt then
 		station.lobbyEndsAt = workspace:GetServerTimeNow() + lobby
 		station.lobbyToken += 1
@@ -624,7 +653,12 @@ local function sit(station: Station, index: number, player: Player, source: stri
 	if seatCount(station) > 1 then
 		-- Everyone waiting sees the same countdown.
 		for _, p in station.occupants do
-			StationState:FireClient(p, { state = "waiting", game = Config.GameNames[station.gameType], startsAt = station.lobbyEndsAt })
+			StationState:FireClient(p, {
+				state = "waiting",
+				game = Config.GameNames[station.gameType],
+				startsAt = station.lobbyEndsAt,
+				practiceLine = if coopWait then GameCopy.coop.practiceLine else nil,
+			})
 		end
 	end
 	checkStart(station)
@@ -801,7 +835,11 @@ function StationService.start()
 			return
 		end
 		local station = entry.station
-		station.match:input(if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index, payload)
+		local matchIndex = if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index
+		-- A game answers true for an input that changed something; the server counts those for the co-op idle gate.
+		if station.match:input(matchIndex, payload) == true and station.inputs then
+			station.inputs[matchIndex] = (station.inputs[matchIndex] or 0) + 1
+		end
 	end)
 
 	ArcadeInput.OnServerEvent:Connect(function(player, matchId, payload)
@@ -812,7 +850,10 @@ function StationService.start()
 		local match = entry.station.match
 		if match.arcadeInput and inputAllowed(arcadeLimiter, player, payload) then
 			local station = entry.station
-			match:arcadeInput(if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index, payload)
+			local matchIndex = if station.rosterIndex then station.rosterIndex[entry.index] or entry.index else entry.index
+			if match:arcadeInput(matchIndex, payload) == true and station.inputs then
+				station.inputs[matchIndex] = (station.inputs[matchIndex] or 0) + 1
+			end
 		end
 	end)
 

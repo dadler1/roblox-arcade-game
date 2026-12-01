@@ -36,6 +36,9 @@ Economy.ASSUMPTIONS = {
 	FizzFloat = { minutes = 1, score = 40 },
 	-- Mole Mallet (R-0073): a round is 45 s plus the intro, so a play is about a minute; a typical player boops 25 (docs/reviews/coop-games-economy.md, "Solo").
 	MoleMallet = { minutes = 1, boops = 25 },
+	-- Co-op practice (R-0073): one player alone in the co-op game `game` earns that game's pair tickets halved (Payouts.CoopPractice.divisor)
+	-- from the pool key CoopPractice. Point `game` at another co-op row to model it; a new co-op game adds its own row here and to COOP_GAMES.
+	CoopPractice = { minutes = 4, game = "BrickBuddies" },
 	-- Mountain Racers (S5): a race is the join countdown (Config.LobbySeconds),
 	-- the 3-2-1-GO intro, a clean run of Gen.TargetSeconds (about 70 s), plus
 	-- extra seconds for the crashes an average player has (a crash costs
@@ -146,6 +149,19 @@ Economy.PROFILES = {
 		minutesPerDay = 24 * 60,
 		mix = { "BasketToss", "RunEscape", "SnackDrop", "Snake", "MountainRacersPractice" },
 	},
+	-- Co-op (R-0073): two friends who only play the co-op game, round the clock. CoopSteps (6 full, 4 half) apply, VersusDailyCap holds.
+	coopFriends = {
+		label = "Co-op friends, one partner, 24 hours a day",
+		minutesPerDay = 24 * 60,
+		sameOpponent = true,
+		mix = { "BrickBuddies" },
+	},
+	-- One player who only does co-op practice, round the clock: the CoopPractice share and the pool of 90 hold.
+	coopPracticeFarm = {
+		label = "Co-op practice farm, 24 hours a day",
+		minutesPerDay = 24 * 60 - 1, -- a whole number of 4-minute plays would put the last one at midnight, in the next UTC day
+		mix = { "CoopPractice" },
+	},
 	-- With the quest board and the provisional daily gift, playing every day.
 	casualQuests = {
 		label = "Casual, 20 min a day, with quests and the daily gift",
@@ -198,6 +214,10 @@ local function runEscapeRun(Config: any, skill: number): (number, number)
 	return runSeconds, points + bonus
 end
 
+-- Games of kind "coop" (shared/GameRegistry): they pay through payMatch (VersusDailyCap) and use DiminishingReturns.CoopSteps for the
+-- same partner. A new co-op game adds its id here, to ASSUMPTIONS and to basePayout.
+Economy.COOP_GAMES = { BrickBuddies = true }
+
 -- Minutes for one play, including sitting down and the results screen.
 local function minutesFor(Config: any, game: string, skill: number): number
 	local A = Economy.ASSUMPTIONS[game]
@@ -237,6 +257,10 @@ local function basePayout(Config: any, game: string, profile: any): number
 		return (places[lo] + places[hi]) / 2
 	elseif game == "MountainRacersPractice" then
 		return P.MountainRacers.practice
+	elseif game == "CoopPractice" then
+		-- Half of the co-op tickets for the same progress, rounded down; 0 progress pays 0.
+		local coop = math.floor(basePayout(Config, A.game, profile))
+		return if coop < 1 then 0 else coop // P.CoopPractice.divisor
 	end
 	error("No payout model for " .. game)
 end
@@ -245,7 +269,12 @@ end
 -- the same opponent and the shared VersusDailyCap. A Mountain Racers race
 -- with 2+ players does too (a solo run is practice, paid by its own cap).
 local function isVersus(game: string): boolean
-	return game == "Checkers" or game == "Mancala" or game == "FourInRow" or game == "SpellVolley" or game == "BrickBuddies" or game == "MountainRacers"
+	return game == "Checkers"
+		or game == "Mancala"
+		or game == "FourInRow"
+		or game == "SpellVolley"
+		or game == "MountainRacers"
+		or Economy.COOP_GAMES[game] == true
 end
 
 -- Simulates a number of days for a profile. Returns per-day tickets from play
@@ -293,7 +322,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 				local multiplier = 1
 				if profile.sameOpponent then
 					local n = pairCounts[game] or 0
-					multiplier = PayoutRules.multiplierFor(n)
+					multiplier = PayoutRules.multiplierFor(n, if Economy.COOP_GAMES[game] then Config.DiminishingReturns.CoopSteps else nil)
 					pairCounts[game] = n + 1
 				end
 				-- PayoutRules.amount floors whole matches; keep the average here.

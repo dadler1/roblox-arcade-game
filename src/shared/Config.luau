@@ -671,11 +671,20 @@ Config.Payouts = {
 -- `Share` tickets of the day, then TaperRate of the wanted amount (rounded down, at least 1 per paying play, so play never
 -- pays 0 while the pool has room). Versus (VersusDailyCap) stays a separate daily cap outside the pool. Window "day" is the
 -- only mode; no weekly window exists. Edit these numbers only with an economy-analyst run (tests/specs/economy.spec).
+-- Co-op practice (R-0073, docs/reviews/coop-games-economy.md finding 5): one player alone in a co-op game earns the co-op tickets
+-- divided by `divisor`, rounded down, from the pool key CoopPractice (Share 10). WaitSeconds is how long a lone player waits
+-- for a partner before the practice round starts.
+Config.Payouts.CoopPractice = { divisor = 2 }
+-- WaitSeconds: how long a lone player waits before a practice round. Games: the co-op games that can be played by one player
+-- (a game lists itself here when its own rules allow a lone player; Brick Buddies' paddles do not). MinInputs (pair rounds too, not only practice): valid inputs the
+-- server must count from a player in a round before that player is paid (the idle-partner gate).
+Config.CoopPractice = { WaitSeconds = 20, Games = {}, MinInputs = 3 }
+
 Config.Payouts.ArcadePool = {
 	Window = "day",
 	Daily = 90,
 	TaperRate = 0.5,
-	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20, MoleMallet = 20 },
+	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20, MoleMallet = 20, CoopPractice = 10 },
 }
 
 -- Mastery (R-0048 P3, decided 2026-11-13; src/shared/MasteryRules, docs/cards/progression-without-a-wall.md): one uncapped
@@ -744,6 +753,12 @@ Config.DiminishingReturns = {
 	Steps = {
 		{ upTo = 3, multiplier = 1 },
 		{ upTo = 6, multiplier = 0.5 },
+		{ upTo = math.huge, multiplier = 0 },
+	},
+	-- Games of kind "coop" (shared/GameRegistry) use these steps for the same partner: friends cooperate, so 6 full, 4 half (R-0073).
+	CoopSteps = {
+		{ upTo = 6, multiplier = 1 },
+		{ upTo = 10, multiplier = 0.5 },
 		{ upTo = math.huge, multiplier = 0 },
 	},
 }
