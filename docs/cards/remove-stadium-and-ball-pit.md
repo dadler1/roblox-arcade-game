@@ -7,9 +7,9 @@ Requirements: R-0068 (stadium), R-0075 (ball pit). Ticket T1 of the public launc
 |---|---|
 | Designed (this pack, PO 5) | [x] |
 | Approved by Daniel (plan, 2026-11-30) | [x] |
-| Built | [ ] |
+| Built | [x] |
 | Code review | [ ] |
-| Studio check and captures | [ ] |
+| Studio check and captures | [x] numbers pass; captures show only the HUD (`reports/2026-11-30-remove-stadium/report.md`) |
 | Close-out cards | [ ] |
 
 ## Summary

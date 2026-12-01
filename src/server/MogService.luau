@@ -2196,32 +2196,13 @@ function MogService.activeClones(): number
 	return activeClones
 end
 
--- R-0066: with battles hidden the arena's main entrance (the mouth, where the ramp goes down into the pit) gets an invisible wall at
--- run time, so nobody walks into an arena with nothing to do. It is a plain part made from the layout; the saved place does not change.
-function MogService.closeArena(): Part?
-	if battlesLive() then
-		return nil
-	end
-	local ok, layout = pcall(VenueLayout.get, Config.Venue.Layout)
-	local mouth = if ok and layout and layout.arena then layout.arena.mouth else nil
-	if not mouth then
-		return nil
-	end
+-- R-0066, R-0068: the arena's mouth no longer needs a wall. With battles hidden VenueRemovals moves the stadium away and fills the
+-- pit, so this only deletes a wall that an older build left in the saved place. It builds nothing.
+function MogService.closeArena()
 	local old = workspace:FindFirstChild("AuraArenaClosed")
 	if old then
 		old:Destroy()
 	end
-	local wall = Instance.new("Part")
-	wall.Name = "AuraArenaClosed"
-	wall.Anchored = true
-	wall.CanCollide = true
-	wall.CanQuery = false
-	wall.CanTouch = false
-	wall.Transparency = 1
-	wall.Size = Vector3.new(mouth.x1 - mouth.x0, 14, 1)
-	wall.Position = Vector3.new((mouth.x0 + mouth.x1) / 2, 7, mouth.z)
-	wall.Parent = workspace
-	return wall
 end
 
 function MogService.start()

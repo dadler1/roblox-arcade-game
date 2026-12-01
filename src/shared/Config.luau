@@ -215,7 +215,7 @@ Config.Movement = {
 -- VenueLayout's `ballPit`; the maths is Shared/BallPitPlan (the pit, wading) and Shared/BallPitSim (landings, bounce, throttle).
 -- The balls and the splash are built on each client only (client/BallPit). Colours are VenuePalette token names (partyBay + Lime).
 Config.BallPit = {
-	Enabled = true, -- one-line removal switch: false builds no pit, starts no service and no client code
+	Enabled = false, -- R-0075: off for launch ("does not look like a real ball pit"); true brings the pit back. False builds no pit, starts no service and no client code
 	Tag = "BallPit", -- on the Model Workspace.Venue.BallPit, so clients find it under streaming
 	KerbHeight = 1.0,
 	KerbWidth = 1.0,

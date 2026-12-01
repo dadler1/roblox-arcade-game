@@ -27,11 +27,15 @@ local GiftService = require(script.Parent.GiftService)
 local PerkService = require(script.Parent.PerkService)
 local WheelShowcaseService = require(script.Parent.WheelShowcaseService)
 local BallPitService = require(script.Parent.BallPitService)
+local VenueRemovals = require(script.Parent.VenueRemovals)
 local DevCommands = require(script.Parent.DevCommands)
 
 Players.CharacterAutoLoads = true
 
 Venue.ensure()
+VenueRemovals.apply(nil, function(v) -- R-0068, R-0075: the stadium and the ball pit are off for launch (their switches); this moves a saved model away
+	return require(script.Parent.VenueV2).closeBowl(v)
+end)
 Analytics.start() -- before DataService, so it sees every profile load
 Telemetry.start() -- before DataService too: its leave handler runs while the profile still exists (off unless Config.Telemetry.Enabled)
 DataService.start()

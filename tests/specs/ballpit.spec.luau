@@ -14,6 +14,7 @@ return function(t)
 	local AnalyticsEvents = t.load("src/server/AnalyticsEvents.luau")
 	local Build = t.load("src/server/BallPitBuild.luau")
 
+	Config.BallPit.Enabled = true -- R-0075: the pit ships off; this spec tests it with its switch on (venue-removals.spec tests the off state)
 	local cfg = Config.BallPit
 	local layout = VenueLayout.get("redesign")
 	local entry = layout.ballPit

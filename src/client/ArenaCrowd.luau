@@ -134,7 +134,7 @@ function ArenaCrowd.step(now: number, cameraPosition: Vector3)
 end
 
 function ArenaCrowd.start()
-	if started then
+	if started or Config.AuraBattles.Live ~= true then -- R-0068: no stadium, no crowd
 		return
 	end
 	started = true

@@ -1339,8 +1339,9 @@ end
 
 -- Adds the arena to an existing saved Arcade if it is missing; delete
 -- Arcade.MogArena in Studio to have it rebuilt from this code.
+-- R-0068: with the stadium off (Config.AuraBattles.Live false) it adds nothing.
 function Venue.addMogArena(arcade: Instance)
-	if not arcade:FindFirstChild("MogArena") then
+	if Config.AuraBattles.Live == true and not arcade:FindFirstChild("MogArena") then
 		Venue.buildMogArena(arcade, Vector3.zero, false)
 	end
 end

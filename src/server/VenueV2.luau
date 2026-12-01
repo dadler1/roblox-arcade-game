@@ -237,7 +237,7 @@ local function innerPoint(poly: { any }, holes: { any }?, cuts: { any }?, accept
 	return bx, bz
 end
 
-type Ctx = { off: number, layout: any, staged: boolean, markerZone: string?, shell: Instance? }
+type Ctx = { off: number, layout: any, staged: boolean, markerZone: string?, shell: Instance?, arena: boolean }
 
 -- A box from an x0..x1, y0..y1, z0..z1 range (layout coordinates).
 local function rangeBox(ctx: Ctx, parent: Instance, name: string, r: any, y0: number, y1: number, color: Color3, extra: { [string]: any }?): Part
@@ -535,7 +535,7 @@ end
 
 -- Every floor in the venue is cut where the walk-on tunnel's trench runs.
 local function trenchCuts(ctx: Ctx, poly: { any }): { any }
-	local trench = VenueBlockout.trench(ctx.layout)
+	local trench = if ctx.arena then VenueBlockout.trench(ctx.layout) else nil -- R-0068: no arena, no tunnel trench
 	if trench and VenueBlockout.rectTouches(poly, trench.cut) then
 		return { trench.cut }
 	end
@@ -547,7 +547,7 @@ local function buildZones(ctx: Ctx, parent: Instance): { [string]: Model }
 	local polys = VenueBlockout.zonePolygons(layout)
 	local nested = VenueBlockout.nestedZones(layout)
 	local cutouts = VenueBlockout.cutouts(layout)
-	local bowl = VenueBlockout.bowlHole(layout)
+	local bowl = if ctx.arena then VenueBlockout.bowlHole(layout) else nil -- R-0068: no arena, no pit hole; the arena zone gets a plain floor
 	local models = {}
 	for _, name in VenueBlockout.zoneNames(layout) do
 		local model = newModel(VenueBlockout.zoneModelName(name), parent)
@@ -1013,9 +1013,16 @@ end
 -- named MogArena_Staged. A staged=false build at offset 0 is the finished venue as the cutover would
 -- leave it. `layoutOverride` builds from another layout table (tests build reshaped ones).
 -- Returns the root folder (Workspace.VenueV2 when staged).
-function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, layoutOverride: any?): Folder
+-- `opts.arena = false` (R-0068: the stadium is off for launch, Config.AuraBattles.Live) builds no MogArena, no pit hole and no
+-- tunnel trench, and the arena zone gets a plain floor; the default builds the arena.
+function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, layoutOverride: any?, opts: { arena: boolean? }?): Folder
 	local layout = layoutOverride or VenueLayout.get("redesign")
-	local ctx: Ctx = { off = if offsetX == nil then Config.Venue.StagedOffsetX else offsetX, layout = layout, staged = staged ~= false }
+	local ctx: Ctx = {
+		off = if offsetX == nil then Config.Venue.StagedOffsetX else offsetX,
+		layout = layout,
+		staged = staged ~= false,
+		arena = not (opts and opts.arena == false),
+	}
 	local root = Instance.new("Folder")
 	root.Name = if ctx.staged then Config.Venue.StagedFolder else "Venue"
 	root:SetAttribute("Blockout", true)
@@ -1030,10 +1037,10 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 
 	local shell = newFolder("Shell", root)
 	ctx.shell = shell
-	local trench = VenueBlockout.trench(layout)
+	local trench = if ctx.arena then VenueBlockout.trench(layout) else nil
 	-- Ground under everything, so gaps between zones can be walked; the arena bowl is cut out of it.
 	local outline = VenueBlockout.polygon(layout.shell or layout.bounds)
-	local bowl = VenueBlockout.bowlHole(layout)
+	local bowl = if ctx.arena then VenueBlockout.bowlHole(layout) else nil
 	fillPolygon(ctx, shell, "Ground", outline, if bowl then { bowl } else {}, -0.05, 1, GROUND, nil, trenchCuts(ctx, outline))
 
 	local zones = newFolder("Zones", root)
@@ -1044,7 +1051,9 @@ function VenueV2.build(parent: Instance, offsetX: number?, staged: boolean?, lay
 	buildColumns(ctx, newFolder("Columns", root))
 
 	local arcade = folderAt(root, VenueBlockout.ARCADE)
-	buildArena(ctx, arcade, models.MogArena, trench)
+	if ctx.arena then
+		buildArena(ctx, arcade, models.MogArena, trench)
+	end
 	buildAisles(ctx, newFolder("Aisles", root))
 	buildSpawn(ctx, newFolder("Lobby", root))
 	buildSlots(ctx, root)
@@ -1097,6 +1106,26 @@ end
 -- Tags --------------------------------------------------------------------------------------------------
 
 -- Gives every station the GameStation tag (StationService, Boards and FirstHint then register it).
+-- R-0068: closes the arena's hole in a venue that was saved with it. A plain Arcade floor slab fills the rim octagon and the
+-- walk-on tunnel's cut, so a player crosses where the pit was. Returns the folder it made (nil when it was already there or
+-- the layout has no arena). It does nothing else: the caller moves the MogArena model away.
+function VenueV2.closeBowl(venue: Instance, layoutOverride: any?): Folder?
+	local layout = layoutOverride or VenueLayout.get(Config.Venue.Layout)
+	local bowl = VenueBlockout.bowlHole(layout)
+	if not bowl or venue:FindFirstChild("ArenaFloorPatch") then
+		return nil
+	end
+	local ctx: Ctx = { off = 0, layout = layout, staged = false, arena = false }
+	local folder = newFolder("ArenaFloorPatch", venue)
+	local color = Palette[Palette.Floors.Arcade or "Carpet"]
+	fillPolygon(ctx, folder, "BowlFloor", bowl, nil, 0, 2, color)
+	local trench = VenueBlockout.trench(layout)
+	if trench then
+		fillPolygon(ctx, folder, "TunnelFloor", VenueBlockout.polygon(trench.cut), nil, 0, 2, color)
+	end
+	return folder
+end
+
 function VenueV2.tagStations(root: Instance)
 	for _, d in root:GetDescendants() do
 		if d:IsA("Model") and type(d:GetAttribute("GameType")) == "string" then

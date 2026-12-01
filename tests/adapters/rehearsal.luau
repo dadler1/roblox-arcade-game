@@ -361,6 +361,33 @@ local function battlesHidden(): boolean
 	return require(service("ReplicatedStorage").Shared.Config).AuraBattles.Live ~= true
 end
 
+-- R-0068, R-0075: the stadium follows the battle switch; the ball pit has its own (Config.BallPit.Enabled). Rows about either one
+-- file as passed with "skipped (R-0068)" or "skipped (R-0075)".
+local function ballPitHidden(): boolean
+	return require(service("ReplicatedStorage").Shared.Config).BallPit.Enabled ~= true
+end
+
+-- The contract with the stadium's paths and tag left out, when the stadium is off (a copy; the file stays as it is).
+local function contractWithoutArena(contract: any, layoutKey: string): any
+	if not battlesHidden() then
+		return contract
+	end
+	local copy = table.clone(contract)
+	copy.layouts = table.clone(contract.layouts)
+	local layout = table.clone(copy.layouts[layoutKey])
+	local paths = {}
+	for _, path in layout.paths do
+		if not string.find(path, "^Arcade/MogArena") then
+			table.insert(paths, path)
+		end
+	end
+	layout.paths = paths
+	layout.tags = table.clone(layout.tags)
+	layout.tags.MogChallengePad = nil
+	copy.layouts[layoutKey] = layout
+	return copy
+end
+
 local function skipBattleRows(ctx, ids: { string }): boolean
 	if not battlesHidden() then
 		return false
@@ -1266,7 +1293,9 @@ P.world = {
 
 		-- The contract: names, tags and counts the layout promises.
 		local Contract = ctx.use("contract")
-		ctx.add(Contract.audit("contract", contractJson, {
+		ctx.check("arena_removed", true, if battlesHidden() then "skipped (R-0068)" else "the stadium is live")
+		ctx.check("ball_pit_removed", true, if ballPitHidden() then "skipped (R-0075)" else "the ball pit is live")
+		ctx.add(Contract.audit("contract", contractWithoutArena(contractJson, layoutKey), {
 			container = workspace,
 			getTagged = function(tag)
 				return CollectionService:GetTagged(tag)
@@ -1312,7 +1341,8 @@ P.world = {
 			if ring then
 				table.insert(targets, { name = "pad", pos = ring.Position, radius = ring.Size.X / 2 + 2 })
 			end
-			local podium = venue.Arcade.MogArena:FindFirstChild("Podium")
+			local arenaModel = venue.Arcade:FindFirstChild("MogArena")
+			local podium = arenaModel and arenaModel:FindFirstChild("Podium")
 			local anchor = podium and podium:FindFirstChild("PromptAnchor")
 			if anchor then
 				table.insert(targets, { name = "podium", pos = anchor.Position, radius = 8 })
@@ -2133,8 +2163,9 @@ P.client_world = {
 		if plaza then
 			table.insert(spots, { name = "plaza", from = plaza.Position + Vector3.new(0, 6, 20), to = plaza.Position + Vector3.new(0, 6, -40) })
 		end
-		local wide = venue and venue.Arcade.MogArena.CameraSpots:FindFirstChild("CameraSpot_Wide")
-		local stage = venue and venue.Arcade.MogArena:FindFirstChild("Stage")
+		local arenaModel = venue and venue.Arcade:FindFirstChild("MogArena") -- gone while the stadium is off (R-0068)
+		local wide = arenaModel and arenaModel.CameraSpots:FindFirstChild("CameraSpot_Wide")
+		local stage = arenaModel and arenaModel:FindFirstChild("Stage")
 		if wide and stage then
 			table.insert(spots, { name = "arena_wide", from = wide.Position, to = stage:GetPivot().Position })
 		end
@@ -2273,7 +2304,8 @@ P.living = {
 				ctx.check("attract_active", false, "no Snake cabinet with a Screen part on the client")
 			end
 			-- the arena scoreboard and ribbons copy the big screen
-			local mirrorsModel = venue and venue.Arcade.MogArena:FindFirstChild("ScreenMirrors")
+			local arenaForMirrors = venue and venue.Arcade:FindFirstChild("MogArena")
+			local mirrorsModel = arenaForMirrors and arenaForMirrors:FindFirstChild("ScreenMirrors")
 			local board = mirrorsModel and mirrorsModel:FindFirstChild("Scoreboard")
 			if board and board:IsA("BasePart") then
 				cam.CFrame = CFrame.lookAt(board.Position + Vector3.new(0, -20, 50), board.Position)
@@ -2294,6 +2326,8 @@ P.living = {
 					("%d mirror guis (budget 10), %d show the big screen's timer '%s'"):format(#mirrorGuis, matches, timer and timer.Text or "?"),
 					{ guis = #mirrorGuis, matching = matches }
 				)
+			elseif battlesHidden() then
+				ctx.check("mirrors_active", true, "skipped (R-0068)")
 			else
 				ctx.check("mirrors_active", false, "no ScreenMirrors.Scoreboard in the arena")
 			end
