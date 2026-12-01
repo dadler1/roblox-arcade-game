@@ -59,6 +59,7 @@ GameCopy.arcade = {
 		SpellVolley = { "FIRST TO 3" },
 		Snake = { "SWIPE", "EAT", "AVOID" },
 		FizzFloat = { "SHAKE", "FLOAT", "LAND" },
+		MoleMallet = { "BOOP", "GOLD", "SHH" },
 	},
 	power = "POWER",
 }
@@ -144,6 +145,18 @@ GameCopy.fizzFloat = {
 	tasty = "Tasty run!",
 	goodFizz = "Good fizz!",
 	ended = "Run ended",
+}
+
+-- Mole Mallet (R-0073): soft words. A moles squeaks and pops back down, a cat sleeps on; nothing is ever lost.
+GameCopy.moleMallet = {
+	intro = "Boop the moles",
+	boop = "Boop",
+	gold = "Gold",
+	shh = "Shh",
+	goldFlash = "Gold!",
+	boopsFormat = "You booped %d moles!", -- the result card
+	timeUp = "Time's up!",
+	ended = "Round ended",
 }
 
 GameCopy.runEscape = {
@@ -254,6 +267,10 @@ function GameCopy.speed(mph: number): string
 	return GameCopy.mountainRacers.speedFormat:format(mph)
 end
 
+function GameCopy.boops(n: number): string
+	return GameCopy.moleMallet.boopsFormat:format(n)
+end
+
 function GameCopy.streak(n: number): string
 	return GameCopy.snackDrop.streakFormat:format(n)
 end
@@ -297,6 +314,8 @@ function GameCopy.pictos(gameType: string, device: string?, points: number?): { 
 		return { GameCopy.snackDrop.catch, GameCopy.snackDrop.dodge }
 	elseif gameType == "FizzFloat" then
 		return { GameCopy.fizzFloat.shake, GameCopy.fizzFloat.float, GameCopy.fizzFloat.land }
+	elseif gameType == "MoleMallet" then
+		return { GameCopy.moleMallet.boop, GameCopy.moleMallet.gold, GameCopy.moleMallet.shh }
 	end
 	return {}
 end
@@ -348,6 +367,7 @@ function GameCopy.entries(): { { key: string, text: string, kind: string } }
 		["mountainRacers.placeFormat"] = GameCopy.place(4, 4),
 		["mountainRacers.speedFormat"] = GameCopy.speed(88),
 		["snackDrop.streakFormat"] = GameCopy.streak(5),
+		["moleMallet.boopsFormat"] = GameCopy.boops(27),
 	}
 	for _, group in
 		{
@@ -362,6 +382,7 @@ function GameCopy.entries(): { { key: string, text: string, kind: string } }
 			"basketToss",
 			"runEscape",
 			"fizzFloat",
+			"moleMallet",
 			"mountainRacers",
 			"snackDrop",
 			"results",

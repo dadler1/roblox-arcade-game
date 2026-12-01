@@ -190,9 +190,33 @@ local CONTRACT: { [string]: Entry } = {
 			["src/shared/Sim/SeedMix.luau"] = "f26a49e07a9365ec8ea2455e5d95c81b8b5434ab4f7c7eba4646564ba5e71bae",
 		},
 	},
+	MoleMallet = {
+		client = "src/client/Games/MoleMallet.luau",
+		server = "src/server/Games/MoleMallet.luau",
+		base = "src/server/SoloReplay.luau",
+		sims = { "MoleMallet" },
+		configKeys = { "MoleMallet" },
+		markers = {
+			"local Sim = require(Shared.Sim.MoleMallet)",
+			"local SEND_EVERY = 0.25 -- seconds between reports of the taps",
+			"local schedule = Sim.schedule(seed)",
+			"table.insert(pending, { t, h })",
+			"local payload: any = { taps = pending }",
+			"payload.done = true",
+			"ctx.send(payload)",
+			"state = Sim.new(seed)",
+		},
+		hashes = {
+			["Config.MoleMallet"] = "1297b5be5bfc73f6f299ef7cf30315e5aa773e3495ec403f6823fab0cbd7c828",
+			["Config.Payouts.MoleMallet"] = "e810b35c091afa8e8b6de93116ca98d4e20353e9bc6b8471033dd43bc8a64679",
+			["src/server/Games/MoleMallet.luau"] = "72c66ada0220e16673a25d3c34b373b27e78f35096b8a25b7439a13c6a2a17a2",
+			["src/server/SoloReplay.luau"] = "3335a7bd0647c0f5d84ae6bc36fe801715126ddac68264ace8d0be9531fcd1cb",
+			["src/shared/Sim/MoleMallet.luau"] = "97bd13ae604f6eb3262b33f86cb9cde8ac3966f69b1968da84e73e0afa3648ec",
+		},
+	},
 }
 
-local GAMES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "FizzFloat" }
+local GAMES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "FizzFloat", "MoleMallet" }
 
 local function normalise(text: string): string
 	return (string.gsub(text, "\r", ""))

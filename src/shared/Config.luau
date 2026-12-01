@@ -298,6 +298,7 @@ Config.GameNames = {
 	RunEscape = "Run and Escape",
 	MountainRacers = "Mountain Racers",
 	FizzFloat = "Fizz Float",
+	MoleMallet = "Mole Mallet",
 }
 
 -- Seats needed before a match starts.
@@ -313,6 +314,7 @@ Config.SeatsRequired = {
 	RunEscape = 1,
 	MountainRacers = 4, -- up to 4; the race starts after a join countdown (Config.LobbySeconds)
 	FizzFloat = 1,
+	MoleMallet = 1,
 }
 
 -- Stations that start with whoever has sat down once a join countdown ends
@@ -653,6 +655,8 @@ Config.Payouts = {
 	RunEscape = { pointsPerTicket = 6 },
 	-- Fizz Float (R-0027, FF-1): pays through the shared arcade pool (ArcadePool.Share.FizzFloat).
 	FizzFloat = { pointsPerTicket = 8 },
+	-- Mole Mallet (R-0073): 1 ticket per 5 boops (a gold mole is 3), at most 50 boops count in a round; pays through the shared pool.
+	MoleMallet = { boopsPerTicket = 5, maxBoops = 50 },
 	-- By finishing place; a solo practice run pays `practice` per finish (its daily share is ArcadePool.Share).
 	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1 },
 	-- Tickets one player can earn in a day from matches with other players:
@@ -671,7 +675,7 @@ Config.Payouts.ArcadePool = {
 	Window = "day",
 	Daily = 90,
 	TaperRate = 0.5,
-	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20 },
+	Share = { Snake = 20, SnackDrop = 20, BasketToss = 20, RunEscape = 20, MountainRacersPractice = 10, FizzFloat = 20, MoleMallet = 20 },
 }
 
 -- Mastery (R-0048 P3, decided 2026-11-13; src/shared/MasteryRules, docs/cards/progression-without-a-wall.md): one uncapped
@@ -956,6 +960,36 @@ Config.FizzFloat = {
 	Steer = 320, -- sideways acceleration while steering in a bubble
 	Drag = 1.2, -- per second, sideways, in a bubble
 	BounceSpeed = 230,
+}
+
+-- Mole Mallet (R-0073): a one-seat cabinet. Nine holes in a 3 x 3 grid; moles (1 boop), gold moles (3) and sleepy cats (end the combo,
+-- no points lost) rise from the round seed. The client plays the round with Shared.Sim.MoleMallet and reports each tap as { t, hole };
+-- the server replays the taps against the same schedule and pays for the score it computes itself. Times are seconds into the round.
+Config.MoleMallet = {
+	RoundSeconds = 45,
+	IntroSeconds = 4, -- the shell's 3, 2, 1, Go over this long
+	Holes = 9,
+	FirstAt = 0.8, -- the first mole rises this far into the round
+	StartGap = 1.0, -- seconds between two risers at the start (and EndGap at the end; the gap shrinks in a straight line), each jittered by JitterLow..JitterHigh
+	EndGap = 0.45,
+	JitterLow = 0.85,
+	JitterHigh = 1.15,
+	StartUp = 1.5, -- seconds a riser stays up at the start (EndUp at the end)
+	EndUp = 0.8,
+	RestSeconds = 0.25, -- a hole is empty this long between two risers
+	RiseSeconds = 0.2, -- the rise and the sink on the screen (looks only)
+	GoldenChance = 0.08,
+	CatChance = 0.12,
+	MolePoints = 1,
+	GoldenPoints = 3,
+	ComboEvery = 3, -- the combo number steps up every this many boops in a row
+	MinTapGap = 0.07, -- the server drops a tap closer than this to the last accepted one (about 14 taps a second)
+	MaxTaps = 400, -- accepted taps in a round (a fast hand makes about 200)
+	MaxBatch = 100, -- entries read from one message
+	TimeSlack = 1.0, -- a tap may be stamped this far ahead of the server clock
+	GraceSeconds = 0.5, -- extra round time replayed for taps still in flight when the round ends
+	LastSeconds = 5, -- the time bar blinks in the last seconds
+	Segments = 15, -- segments of the time bar (3 s each)
 }
 
 -- Mountain Racers: a downhill car race. Distances are track units: d along
@@ -1588,7 +1622,7 @@ Config.ArcadeHud = {
 	-- Streak and combo display (Daniel, 2026-11-04: only the games that suit it). `Tiers` are the streak lengths at which the
 	-- flame plate flashes and ComboUp plays; a miss after `BreakAt` or more in a row plays ComboBreak once.
 	Streak = {
-		Games = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true, BrickBuddies = true },
+		Games = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true, BrickBuddies = true, MoleMallet = true },
 		ShowFrom = 2, -- the flame shows from this streak
 		Tiers = { 3, 5, 8, 12, 20 },
 		BreakAt = 3,
@@ -1603,6 +1637,7 @@ Config.ArcadeHud = {
 		BrickBuddies = { near = "SAVED!", score = "BrickPop" },
 		SpellVolley = { near = "SMASH!", score = "PaddleHit" },
 		FizzFloat = { near = "BOING!", score = "Collect" },
+		MoleMallet = { near = "CLOSE!", score = "Collect" },
 	},
 	-- Feel of the juice on the three client-replay games (card arcade-replay-2d). Presentation only: none of these is read by a sim,
 	-- a server module or a payout, and `replaycontract` does not hash this table.

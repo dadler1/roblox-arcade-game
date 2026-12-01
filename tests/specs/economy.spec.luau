@@ -241,12 +241,13 @@ return function(t)
 		local shares = 0
 		for game, share in pool.Share do
 			t.check(game .. " share is a whole, positive number inside the pool", share > 0 and share % 1 == 0 and share <= pool.Daily)
-			if game ~= "FizzFloat" then
+			if game ~= "FizzFloat" and game ~= "MoleMallet" then
 				shares += share
 			end
 		end
 		t.equal("the shares of the five shipped cabinets add to the old caps' sum (90)", shares, 90)
 		t.check("Fizz Float joins the pool with a share, not a cap of its own", pool.Share.FizzFloat == 20)
+		t.check("Mole Mallet joins the pool with a share of 20 and no ceiling rises (R-0073)", pool.Share.MoleMallet == 20 and pool.Daily == 90)
 		-- Every solo profile, including a script that plays all day, stays inside the pool, day by day and over the week.
 		for _, key in { "arcadeGrinder", "arcadeGrinderQuests", "newPlayerSolo", "scriptedFarm" } do
 			local weekTotal = 0

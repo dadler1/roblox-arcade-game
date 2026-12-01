@@ -419,6 +419,23 @@ return {
 				ticket = { 200, 0, 9, 7 },
 			},
 		},
+		rmole = {
+			id = nil,
+			drawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image
+			size = { 140, 12 },
+			rects = {
+				mole = { 0, 0, 14, 12 },
+				goldMole = { 15, 0, 14, 12 },
+				cat = { 30, 0, 14, 10 },
+				holeBack = { 45, 0, 22, 6 },
+				moundFront = { 68, 0, 22, 4 },
+				dizzyA = { 91, 0, 11, 3 },
+				dizzyB = { 103, 0, 11, 3 },
+				zzz = { 115, 0, 7, 4 },
+				star = { 123, 0, 7, 7 },
+				ticket = { 131, 0, 9, 7 },
+			},
+		},
 		rframes = {
 			id = "rbxassetid://138280032467614",
 			size = { 1024, 32 },

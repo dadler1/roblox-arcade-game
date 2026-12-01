@@ -155,6 +155,34 @@ function DrawnSprites.lean(rows: { string }, k: number, dir: number): { string }
 	return out
 end
 
+-- A sprite with letters swapped for others in one pass (a gold mole is the mole with a gold body and a pink hat).
+local function recolour(rows: { string }, map: { [string]: string }): { string }
+	local out = {}
+	for i, row in rows do
+		out[i] = (string.gsub(row, ".", function(ch)
+			return map[ch]
+		end))
+	end
+	return out
+end
+
+-- Mole Mallet (R-0073): a mole in a hard hat, a sleepy cat, the hole and the lip of dirt in front of it, the dizzy stars (two steps of a
+-- spin), the cat's Z, a star and a ticket. The mole and the cat rise behind the lip and are clipped at the lip's top.
+local MOLE = {
+	"....KKKKKK....",
+	"...KYYYYYYK...",
+	"..KYYWWYYYYK..",
+	".KOOOOOOOOOOK.",
+	".KKKKKKKKKKKK.",
+	"KBBBBBBBBBBBBK",
+	"KBBKKBBBBKKBBK",
+	"KBBBBBPPBBBBBK",
+	"KBBBBBBBBBBBBK",
+	"KBBBBWWWWBBBBK",
+	".KBBBBBBBBBBK.",
+	"..KKKKKKKKKK..",
+}
+
 -- name -> rows. Sizes are in AP; the manifest rects of the sheet `rfizz` repeat them.
 DrawnSprites.Sheets = {
 	rfizz = {
@@ -176,6 +204,41 @@ DrawnSprites.Sheets = {
 		cloud = { "..KKK.KK..", ".KWWWKWWK.", "KWWWWWWWWK", "KggggggggK", ".KKKKKKKK." },
 		dot = { "WW.", "WWK", ".KK" },
 		shard = { ".K.", "K~K", ".K." },
+		star = { "...K...", "..KYK..", "KKKYKKK", "KYYYYYK", ".KYYYK.", ".KYKYK.", "..K.K.." },
+		ticket = { "KKKKKKKKK", "KYYYYYYYK", "KYYYYYYYK", ".KYYYYYK.", "KYYYYYYYK", "KYYYYYYYK", "KKKKKKKKK" },
+	},
+	rmole = {
+		mole = MOLE,
+		goldMole = recolour(MOLE, { K = "K", Y = "P", W = "W", O = "p", B = "Y", P = "R" }),
+		cat = {
+			".KK........KK.",
+			".KgK......KgK.",
+			"KKggKKKKKKggKK",
+			"KggggggggggggK",
+			"KgggKKgggKKggK",
+			"KgggggPPgggggK",
+			"KWWggggggggWWK",
+			"KggggggggggggK",
+			".KggggggggggK.",
+			"..KKKKKKKKKK..",
+		},
+		holeBack = {
+			"...KKKKKKKKKKKKKKKK...",
+			"..KKKKKKKKKKKKKKKKKK..",
+			".KKKKKKKKKKKKKKKKKKKK.",
+			".KKKKKKKKKKKKKKKKKKKK.",
+			"..KKKKKKKKKKKKKKKKKK..",
+			"...KKKKKKKKKKKKKKKK...",
+		},
+		moundFront = {
+			".KBBBBBBBBBBBBBBBBBBK.",
+			"KBBbbbbbbbbbbbbbbbbBBK",
+			".KbbbbbbbbbbbbbbbbbbK.",
+			"..KKKKKKKKKKKKKKKKKK..",
+		},
+		dizzyA = { ".Y...Y...Y.", "YYY.YYY.YYY", ".Y...Y...Y." },
+		dizzyB = { "..Y...Y...Y", ".YYY.YYY.YY", "..Y...Y...Y" },
+		zzz = { "WWWW...", "..W....", ".W.....", "WWWW..." },
 		star = { "...K...", "..KYK..", "KKKYKKK", "KYYYYYK", ".KYYYK.", ".KYKYK.", "..K.K.." },
 		ticket = { "KKKKKKKKK", "KYYYYYYYK", "KYYYYYYYK", ".KYYYYYK.", "KYYYYYYYK", "KYYYYYYYK", "KKKKKKKKK" },
 	},

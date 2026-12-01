@@ -5,7 +5,7 @@ local fs = require("@lune/fs")
 
 local KINDS = { turn = true, solo = true, race = true, coop = true }
 local PAYOUTS = { match = true, pooled = true, places = true, levels = true }
-local SOLO_MODULES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat" }
+local SOLO_MODULES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat", "MoleMallet" }
 
 return function(t)
 	local Config = t.load("src/shared/Config.luau")
@@ -81,8 +81,9 @@ return function(t)
 			BasketToss = { score = 14, baskets = 7, shots = 12 },
 			RunEscape = { score = 55, counts = { 1, 2, 3, 4 }, points = 40, bonus = 15, escaped = true },
 			FizzFloat = { score = 21, landed = 3, launches = 6, idle = false },
+			MoleMallet = { score = 31, moles = 28, golds = 1, cats = 2, taps = 40, bestCombo = 9, idle = false },
 		}
-		local scoreOf = { Snake = 12, SnackDrop = 30, BasketToss = 14, RunEscape = 55, FizzFloat = 21 }
+		local scoreOf = { Snake = 12, SnackDrop = 30, BasketToss = 14, RunEscape = 55, FizzFloat = 21, MoleMallet = 31 }
 		for id, result in results do
 			calls = {}
 			local outcome, score, message = GamePayouts.solo[id]({}, result, tickets)

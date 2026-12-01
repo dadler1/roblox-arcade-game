@@ -227,6 +227,23 @@ local guides: { Guide } = {
 		controls = "Space or the SHAKE key to shake and hold; A/D or arrows to steer. On a phone, the two keys beside the screen.",
 		tickets = ("1 ticket per %d points. Full rate for the first %d tickets a day, then half."):format(P.FizzFloat.pointsPerTicket, POOL.Share.FizzFloat),
 	},
+	{
+		gameType = "MoleMallet",
+		art = { sheet = "common", sprite = "coin" }, -- until the game's own rmole sheet is cut and uploaded
+		icon = "star",
+		players = "1 player",
+		where = "Arcade · 1 player",
+		goal = ("Boop the moles before they duck. The round is %d seconds."):format(Config.MoleMallet.RoundSeconds),
+		steps = {
+			"Moles in hard hats pop up from nine holes. Tap a hole to boop the mole.",
+			"A gold mole is worth 3 boops.",
+			"A sleepy cat ends your combo. Tap it by mistake and nothing else is lost.",
+			"Moles come faster and stay up less as the round goes on.",
+		},
+		win = "Boop as many moles as you can before time is up.",
+		controls = "Tap a hole. On a keyboard: Q W E, A S D and Z X C.",
+		tickets = ("1 ticket per %d boops. Full rate for the first %d tickets a day, then half."):format(P.MoleMallet.boopsPerTicket, POOL.Share.MoleMallet),
+	},
 }
 
 return guides

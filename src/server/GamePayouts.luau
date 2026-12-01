@@ -52,6 +52,20 @@ GamePayouts.solo = {
 		}
 		return if result.idle then "idle" else "done", if result.idle then nil else result.score, message
 	end,
+	MoleMallet = function(player, result, tickets)
+		-- A round with no accepted tap pays nothing and is not a finished match for quests or the gift.
+		local pay = if result.idle then { tickets = 0 } else tickets.payMoleMallet(player, result.score)
+		local message = {
+			title = if result.idle then GameCopy.moleMallet.ended else GameCopy.moleMallet.timeUp,
+			detail = GameCopy.boops(result.score),
+			tickets = pay.tickets,
+			note = pay.note,
+			done = pay.done,
+			half = pay.half,
+			replay = true,
+		}
+		return if result.idle then "idle" else "done", if result.idle then nil else result.score, message
+	end,
 	RunEscape = function(player, result, tickets)
 		local pay = tickets.payRunEscape(player, result.score)
 		local c = result.counts

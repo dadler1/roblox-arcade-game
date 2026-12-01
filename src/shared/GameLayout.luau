@@ -240,6 +240,14 @@ local GAMES = {
 		wide = { w = 1000, h = 600 },
 		pills = { "ScorePill", "TimePill" },
 	},
+	-- Mole Mallet (R-0073): a tap game on a square-ish field; the screen is laid out by ArcadeLayout.Games.MoleMallet.
+	MoleMallet = {
+		family = "solo",
+		short = { left = 132, right = 132, w = 454, h = 272 },
+		narrow = { w = 385, h = 385 },
+		wide = { w = 720, h = 720 },
+		pills = { "ScorePill", "TimePill" },
+	},
 	SnackDrop = { family = "world" },
 }
 
@@ -258,10 +266,11 @@ GameLayout.MinPlay = {
 	-- these are the least that region may be (tests/specs/billboard.spec).
 	SnackDrop = { short = { 454, 225 }, narrow = { 375, 231 }, wide = { 1000, 600 } },
 	FizzFloat = { short = { 454, 272 }, narrow = { 385, 231 }, wide = { 1000, 600 } },
+	MoleMallet = { short = { 454, 272 }, narrow = { 385, 385 }, wide = { 720, 720 } },
 }
 
 -- Intro pictograms shown per game (up to 3 cells), unless opts.pictos says otherwise.
-local PICTOS = { Snake = 1, SpellVolley = 1, BrickBuddies = 1, BasketToss = 3, RunEscape = 3, MountainRacers = 1, SnackDrop = 2, FizzFloat = 3 }
+local PICTOS = { Snake = 1, SpellVolley = 1, BrickBuddies = 1, BasketToss = 3, RunEscape = 3, MountainRacers = 1, SnackDrop = 2, FizzFloat = 3, MoleMallet = 3 }
 
 type Safe = { w: number, h: number }
 type Rect = {

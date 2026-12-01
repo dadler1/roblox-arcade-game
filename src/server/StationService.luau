@@ -39,6 +39,7 @@ local GameModules: { [string]: any } = {
 	RunEscape = require(Games.RunEscape),
 	MountainRacers = require(Games.MountainRacers),
 	FizzFloat = require(Games.FizzFloat),
+	MoleMallet = require(Games.MoleMallet),
 }
 
 type Station = {

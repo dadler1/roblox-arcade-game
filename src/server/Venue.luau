@@ -336,7 +336,8 @@ local CAR_SEAT_COLORS = {
 	Color3.fromRGB(250, 200, 50),
 }
 
-local CABINET_GLOW = { Snake = NEON_GREEN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60), RunEscape = NEON_PURPLE }
+local CABINET_GLOW =
+	{ Snake = NEON_GREEN, BrickBuddies = NEON_ORANGE, SnackDrop = Color3.fromRGB(255, 210, 60), RunEscape = NEON_PURPLE, MoleMallet = NEON_ORANGE }
 
 -- The screen faces +Z of `cf`; players sit on the +Z side facing it.
 local function cabinet(parent: Instance, gameType: string, n: number, cf: CFrame)
@@ -1025,6 +1026,26 @@ function Venue.addSnackDropCabinets(arcade: Instance)
 	deco(arcade, "SnackDropStrip", Vector3.new(44, 0.1, 0.5), CFrame.new(98, 0.12, -96), Color3.fromRGB(255, 210, 60), Enum.Material.Neon)
 end
 
+-- Mole Mallet (R-0073): a cabinet in each reserved MoleMallet slot of the redesign layout (VideoAlley). The invisible reserved marker
+-- stays (the contract reads it). Idempotent: a slot whose cabinet stands is skipped. Returns how many cabinets it added.
+function Venue.addMoleMalletCabinets(venue: Instance): number
+	local arcade = venue:FindFirstChild("Arcade")
+	if not arcade then
+		return 0
+	end
+	local added = 0
+	for _, slot in VenueLayout.get(Config.Venue.Layout).reserved or {} do
+		if slot.gameType == "MoleMallet" then
+			local n = tonumber(string.match(slot.name, "(%d+)$"))
+			if n and not venue:FindFirstChild("MoleMallet_" .. n, true) then
+				cabinet(arcade:FindFirstChild(slot.zone) or arcade, "MoleMallet", n, VenueLayout.toCFrame(slot.cf))
+				added += 1
+			end
+		end
+	end
+	return added
+end
+
 -- The bumper rink (R-0044): built into the Sky Climb atrium of a saved redesign venue that lacks it, and the Sky door's panel goes.
 -- Idempotent; nothing happens when Config.BumperCars.Enabled is false.
 function Venue.addBumperRink(venue: Instance): Instance?
@@ -1680,6 +1701,7 @@ function Venue.ensure()
 		BallPitBuild.ensure(venue) -- the Party Room's ball pit (R-0045): added to the saved redesign venue that lacks it
 		Venue.addBumperRink(venue) -- the bumper rink (R-0044) in the Sky Climb atrium; before WestAnnexBuild, so the Sky door is open when it checks the panel
 		WestAnnexBuild.ensure(venue, Venue) -- the west arcade annex (R-0026): its stations, wall, Jam gap fill and Sky door panel, added when missing
+		Venue.addMoleMalletCabinets(venue) -- Mole Mallet (R-0073): three cabinets in the reserved VideoAlley slots, added when missing
 		return
 	end
 	local lobby = venue:FindFirstChild("Lobby")

@@ -34,6 +34,8 @@ Economy.ASSUMPTIONS = {
 	BasketToss = { minutes = 1, score = 40 },
 	-- Fizz Float (R-0027, FF-1): a play is about a minute; a median run lands two plates for 40 points (docs/reviews/fizzfloat-economy.md).
 	FizzFloat = { minutes = 1, score = 40 },
+	-- Mole Mallet (R-0073): a round is 45 s plus the intro, so a play is about a minute; a typical player boops 25 (docs/reviews/coop-games-economy.md, "Solo").
+	MoleMallet = { minutes = 1, boops = 25 },
 	-- Mountain Racers (S5): a race is the join countdown (Config.LobbySeconds),
 	-- the 3-2-1-GO intro, a clean run of Gen.TargetSeconds (about 70 s), plus
 	-- extra seconds for the crashes an average player has (a crash costs
@@ -223,6 +225,9 @@ local function basePayout(Config: any, game: string, profile: any): number
 		return math.floor(A.fruit * skill) // P.Snake.fruitPerTicket
 	elseif game == "SnackDrop" or game == "BasketToss" or game == "FizzFloat" then
 		return math.floor(A.score * skill) // P[game].pointsPerTicket
+	elseif game == "MoleMallet" then
+		local cfg = P.MoleMallet
+		return math.min(math.floor(A.boops * skill), cfg.maxBoops) // cfg.boopsPerTicket
 	elseif game == "RunEscape" then
 		local _, score = runEscapeRun(Config, skill)
 		return score // P.RunEscape.pointsPerTicket

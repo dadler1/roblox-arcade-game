@@ -48,7 +48,7 @@ return function(t)
 	t.equal("a letter of a word takes 18 px", H.WordW, 18)
 	t.equal("the purpose share floor is 0.40", H.Band.PurposeMin, 0.40)
 
-	t.equal("eight arcade games are laid out", #Layout.games(), 8)
+	t.equal("nine arcade games are laid out", #Layout.games(), 9)
 	for _, dev in DEVICES do
 		for _, game in Layout.games() do
 			local tag = ("%s on %s: "):format(game, dev.name)

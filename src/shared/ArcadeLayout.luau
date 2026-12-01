@@ -100,6 +100,15 @@ local GAMES = {
 		pads = { { "PadL", "L", "padMove", "steer" }, { "PadR", "R", "padJump", "shake" } },
 		band = { marquee = "cells", deck = "keys" },
 	},
+	-- Mole Mallet (R-0073): tap a hole in the field, so no pad. The time bar is the game's own, inside the field; the strips hold the
+	-- boops (SCORE), the combo (COMBO) and the best.
+	MoleMallet = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 }, { "streak", "iFlame", 2 } },
+		br = { { "best", "iCrown", 3 } },
+		narrow = { tl = { { "score", "iStar", 3 } }, bl = { { "streak", "iFlame", 2 } }, br = { { "best", "iCrown", 3 } } },
+		band = { marquee = "plate", deck = "cells" },
+	},
 	MountainRacers = {
 		frame = "rig",
 		tl = { { "place", "iTrophy", 1 } },

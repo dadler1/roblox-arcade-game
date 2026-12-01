@@ -27,6 +27,7 @@ GameRegistry.games = {
 	{ id = "BasketToss", kind = "solo", payout = "pooled" },
 	{ id = "RunEscape", kind = "solo", payout = "pooled" },
 	{ id = "FizzFloat", kind = "solo", payout = "pooled" },
+	{ id = "MoleMallet", kind = "solo", payout = "pooled" },
 	{ id = "MountainRacers", kind = "race", payout = "places" },
 } :: { Descriptor }
 

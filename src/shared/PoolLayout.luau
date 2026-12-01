@@ -12,7 +12,7 @@ local DoorLayout = require(script.Parent.DoorLayout)
 local PoolLayout = {}
 
 -- The cabinets in the pool, in the order the card shows them, with the name the card prints.
-PoolLayout.Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice", "FizzFloat" }
+PoolLayout.Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacersPractice", "FizzFloat", "MoleMallet" }
 PoolLayout.GameNames = {
 	Snake = "Snake",
 	SnackDrop = "Snack Drop",
@@ -20,6 +20,7 @@ PoolLayout.GameNames = {
 	RunEscape = "Run and Escape",
 	MountainRacersPractice = "Racers",
 	FizzFloat = "Fizz Float",
+	MoleMallet = "Mole Mallet",
 }
 
 -- Every string the earned-today surfaces print (U9: short, kid-friendly, no loss words, no shop words).
@@ -130,7 +131,8 @@ end
 -- stacked: title row 44, hero bar 44, the tile grid and the legend 28, 8 px between, inside a 12 px margin.
 function PoolLayout.card(size: Vector2): any
 	local width = math.min(580, size.X - 16)
-	local columns = if width >= 540 then 3 else 2
+	-- Seven tiles (Mole Mallet joined, R-0073) take 4 columns on the wide card so the landscape phone keeps its 2 rows.
+	local columns = if width >= 540 then (if #PoolLayout.Games > 6 then 4 else 3) else 2
 	local rows = math.ceil(#PoolLayout.Games / columns)
 	local tileH = 56
 	local grid = rows * tileH + (rows - 1) * 8

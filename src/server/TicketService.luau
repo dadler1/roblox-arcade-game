@@ -144,6 +144,13 @@ function TicketService.payFizzFloat(player: Player, score: number): Payout
 	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Fizz Float", "FizzFloat")
 end
 
+-- Mole Mallet: 1 ticket per boopsPerTicket boops, and at most maxBoops boops count in a round.
+function TicketService.payMoleMallet(player: Player, boops: number): Payout
+	local cfg = Config.Payouts.MoleMallet
+	local counted = if type(boops) == "number" and boops == boops then math.min(boops, cfg.maxBoops) else 0
+	return payPooled(player, unitsOf(counted, cfg.boopsPerTicket), "Mole Mallet", "MoleMallet")
+end
+
 function TicketService.payBasketToss(player: Player, score: number): Payout
 	local cfg = Config.Payouts.BasketToss
 	return payPooled(player, unitsOf(score, cfg.pointsPerTicket), "Basket Toss", "BasketToss")

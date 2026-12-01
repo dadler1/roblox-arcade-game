@@ -57,6 +57,7 @@ local GameUIs: { [string]: any } = {
 	RunEscape = require(script.Parent.Games.RunEscape),
 	MountainRacers = require(script.Parent.Games.MountainRacers),
 	FizzFloat = require(script.Parent.Games.FizzFloat),
+	MoleMallet = require(script.Parent.Games.MoleMallet),
 }
 
 -- HUD ---------------------------------------------------------------------------

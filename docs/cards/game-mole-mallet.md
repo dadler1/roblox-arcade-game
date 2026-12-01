@@ -8,9 +8,9 @@ Risk: normal (new solo game on `SoloReplay`; tickets only through the existing `
 | Step | Done |
 |---|---|
 | Designed (parent pack, Daniel picked it 2026-11-30) | [x] |
-| UI mockup (`docs/ui/mole-mallet.md`, `docs/ui/mole-mallet.html`) | [ ] |
-| Built | [ ] |
-| Code review (`docs/reviews/game-mole-mallet-code.md`) | [ ] |
+| UI mockup (`docs/ui/mole-mallet.md`, `docs/ui/mole-mallet.html`) | [x] |
+| Built | [x] |
+| Code review (`docs/reviews/game-mole-mallet-code.md`) | [x] |
 | Economy checked after build | [ ] |
 | Playtested (cabinet in VideoAlley, screen at 750x381) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
@@ -32,9 +32,9 @@ Boop cheeky moles in hard hats with a squeaky mallet before they duck. 9 holes i
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| M1, M5 | L1 | `lune run tests/run molemallet` | tests/specs/molemallet.spec.luau | todo |
-| M3 | L1 | `lune run tests/run gameregistry` | tests/specs | todo |
-| M2, M4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios | todo |
-| M4 | L1 | `lune run tests/run economy` | docs/reviews/coop-games-economy.md | todo |
-| M6 | L1 | `lune run tests/run venuelayout` | tests/specs | todo |
-| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/mole-mallet.md | todo |
+| M1, M5 | L1 | `lune run tests/run molemallet` | tests/specs/molemallet.spec.luau | built |
+| M3 | L1 | `lune run tests/run gameregistry` | tests/specs | built |
+| M2, M4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios | built |
+| M4 | L1 | `lune run tests/run economy` | docs/reviews/coop-games-economy.md | built |
+| M6 | L1 | `lune run tests/run venuelayout` | tests/specs | built |
+| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/mole-mallet.md | todo (Studio) |

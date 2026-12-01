@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mole Mallet - UI mockup</title>
+<style>
+:root{--ink:#0b0618;--ink2:#160c2e;--carpet:#241347;--purple:#7a3cff;--purple-d:#4a1fa8;--lime:#b6ff3c;--magenta:#ff3fb4;--cream:#fff4dc;--gold:#ffd23f;--dirt:#5b3a86;--dirt-hi:#7b55ad;--red:#ff4f4f;--coral:#ff6b57}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05030c;color:var(--cream);font:14px/1.3 "Courier New",ui-monospace,monospace;padding:16px}
+h1{font-size:18px;margin-bottom:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar button{font:700 14px "Courier New",monospace;background:var(--purple-d);color:var(--cream);border:3px solid var(--ink);padding:8px 12px;cursor:pointer;min-height:44px;box-shadow:0 3px 0 #000}
+.bar button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+.bar button:active{transform:translateY(3px);box-shadow:none}
+.wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:12px;color:#b9a8ff;margin:4px 0}
+.frame{position:relative;background:#000;overflow:hidden;flex:none}
+.inset{position:absolute;left:0;top:0;right:0;background:#111;color:#666;font-size:10px;padding:2px 6px}
+.stage{position:absolute;left:0;right:0;bottom:0;background:var(--ink);image-rendering:pixelated;
+ background-image:linear-gradient(var(--ink2) 50%,transparent 50%),linear-gradient(90deg,var(--ink2) 50%,transparent 50%);}
+.stage .bez{position:absolute;inset:0;pointer-events:none;border-style:solid;border-color:var(--purple-d)}
+.abs{position:absolute}
+canvas{image-rendering:pixelated;display:block}
+.plaque{position:absolute;background:var(--carpet);outline-style:solid;outline-color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;text-shadow:var(--sh) var(--sh) 0 #000;font-weight:900;letter-spacing:0}
+.plaque .w{color:var(--cream)}.plaque .n{color:var(--gold)}
+.hole{position:absolute;cursor:pointer}
+.hole:active canvas{transform:translateY(var(--ap3))}
+.wc{position:absolute;right:4px;bottom:2px;font-size:11px;color:#8f7bd6;background:#000a;padding:1px 4px;z-index:9}
+.pip{display:inline-block;margin:0 var(--pm)}
+.timeseg{position:absolute;top:0;background:var(--lime)}
+.pop{position:absolute;color:var(--gold);font-weight:900;pointer-events:none;text-shadow:var(--sh) var(--sh) 0 #000}
+.card{position:absolute;background:var(--carpet);display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:var(--sh) var(--sh) 0 #000;font-weight:900;z-index:5}
+.btn{background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;text-shadow:var(--sh) var(--sh) 0 #000;cursor:pointer}
+.btn.q{background:var(--purple-d)}
+.btn:active{transform:translateY(var(--ap3))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--ap)*-1))}}
+@keyframes popup{0%{transform:translateY(0);opacity:1}100%{transform:translateY(calc(var(--ap)*-8));opacity:0}}
+.anim .pop{animation:popup .8s steps(8) forwards}
+</style></head><body>
+<h1>Mole Mallet - game screen (pixel grid: 1 art pixel = AP px; 3 phone sideways, 4 phone upright, 6 tablet)</h1>
+<div class="bar" id="bar"></div>
+<p class="cap">Fonts: the build uses the Arcade pixel font at TextSize 24 (AP 3); this file uses a monospace stand-in. Colours map to VenuePalette tokens (Ink, Carpet, Purple, Lime, Magenta, Gold). Red dashed box = jump button keep-out. Tap a hole to boop it.</p>
+<div class="wrap" id="wrap"></div>
+<script>
+const DEV={
+ land:{n:'Phone sideways 750x381 (323 usable)',w:750,h:381,uh:323,ap:3,hole:26,mode:'side'},
+ port:{n:'Phone upright 401x778 (720 usable)',w:401,h:778,uh:720,ap:4,hole:28,mode:'row'},
+ tab:{n:'Tablet 1375x1032 (974 usable)',w:1375,h:1032,uh:974,ap:6,hole:28,mode:'side'}};
+const STATES=['intro','play','hit','gold','cat','result'];
+let state='play';
+const C={ink:'#0b0618',fur:'#9a6a3a',furd:'#6e4724',hat:'#ffd23f',hatd:'#c99a12',gold:'#ffd23f',goldd:'#c98a00',mag:'#ff3fb4',grey:'#9aa3b8',greyd:'#5f6880',pink:'#ff8fb8',white:'#fff',dirt:'#5b3a86',dirth:'#7b55ad',pit:'#07030f'};
+// ---- pixel sprites on a 26x26 grid, integer rects only
+function sprite(kind,lift){const cv=document.createElement('canvas');cv.width=26;cv.height=26;const x=cv.getContext('2d');
+ const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+ // back of mound and pit
+ R(6,11,14,1,C.dirt);R(4,12,18,1,C.dirt);R(2,13,22,9,C.dirt);R(3,22,20,1,C.dirt);R(5,23,16,1,C.dirt);R(8,24,10,1,C.dirt);
+ R(6,11,14,1,C.dirth);R(4,12,18,1,C.dirth);
+ R(6,13,14,1,C.pit);R(4,14,18,5,C.pit);R(5,19,16,1,C.pit);
+ if(kind!=='empty'){
+  const t=3+Math.round((1-lift)*12);const shapes=[];const S=(a,b,w,h,c)=>shapes.push([a,b,w,h,c]);
+  if(kind==='cat'){
+   S(7,t,3,4,C.grey);S(16,t,3,4,C.grey);S(8,t+1,1,2,C.pink);S(17,t+1,1,2,C.pink);
+   S(6,t+3,14,10,C.grey);S(7,t+13,12,10,C.grey);S(9,t+7,3,1,C.ink);S(15,t+7,3,1,C.ink);S(12,t+9,2,1,C.pink);
+   S(3,t+9,3,1,C.greyd);S(20,t+9,3,1,C.greyd);S(11,t+11,4,1,C.greyd);
+   S(20,t-2,3,1,C.white);S(22,t-1,1,1,C.white);S(20,t,3,1,C.white);
+  }else{
+   const g=kind==='gold',fur=g?C.gold:C.fur,hat=g?C.mag:C.hat,dz=kind==='dizzy',o=dz?1:0;
+   S(7+o,t,12,3,hat);S(6+o,t+3,14,1,g?'#b81f80':C.hatd);S(12+o,t-1,2,1,hat);
+   S(7,t+4,12,9,fur);S(6,t+6,14,6,fur);S(8,t+13,10,10,fur);S(5,t+14,3,3,fur);S(18,t+14,3,3,fur);
+   if(dz){[[9,t+6],[14,t+6]].forEach(([a,b])=>{S(a,b,1,1,C.ink);S(a+2,b,1,1,C.ink);S(a+1,b+1,1,1,C.ink);S(a,b+2,1,1,C.ink);S(a+2,b+2,1,1,C.ink)});
+    S(11,t+10,4,1,C.ink)}
+   else{S(9,t+6,3,3,C.white);S(14,t+6,3,3,C.white);S(10,t+7,2,2,C.ink);S(15,t+7,2,2,C.ink);S(12,t+11,2,2,C.white)}
+   S(12,t+9,2,2,C.pink);S(8,t+10,2,1,C.pink);S(16,t+10,2,1,C.pink);
+   if(dz){[[3,t-1],[11,t-4],[19,t-2]].forEach(([a,b])=>{S(a+1,b,1,3,C.gold);S(a,b+1,3,1,C.gold)})}
+   if(g){[[2,t+2],[21,t+6],[3,t+13]].forEach(([a,b])=>{S(a+1,b,1,3,C.white);S(a,b+1,3,1,C.white)})}
+  }
+  shapes.forEach(([a,b,w,h])=>R(a-1,b-1,w+2,h+2,C.ink));shapes.forEach(([a,b,w,h,c])=>R(a,b,w,h,c));
+  // front lip hides the lower body
+  R(2,19+1,22,3,C.dirt);R(3,22,20,1,C.dirt);R(5,23,16,1,C.dirt);R(8,24,10,1,C.dirt);R(2,20,22,1,C.dirth);R(3,21,1,1,C.dirth);R(22,21,1,1,C.dirth);
+ }
+ return cv}
+function px(cv,s){const c=document.createElement('canvas');c.width=cv.width*s;c.height=cv.height*s;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(cv,0,0,c.width,c.height);c.style.width=c.width+'px';c.style.height=c.height+'px';return c}
+function ticketIcon(a){const cv=document.createElement('canvas');cv.width=12;cv.height=8;const x=cv.getContext('2d');
+ x.fillStyle=C.ink;x.fillRect(0,0,12,8);x.fillStyle=C.gold;x.fillRect(1,1,10,6);x.fillStyle=C.ink;x.fillRect(5,0,1,1);x.fillRect(5,7,1,1);x.fillRect(5,2,1,1);x.fillRect(5,4,1,1);x.fillRect(0,3,1,2);x.fillRect(11,3,1,2);x.fillStyle=C.goldd;x.fillRect(7,2,3,4);return px(cv,a)}
+function el(tag,cls,st,par){const e=document.createElement(tag);if(cls)e.className=cls;Object.assign(e.style,st||{});if(par)par.appendChild(e);return e}
+const COPY={play:'moles'};
+function build(key){const d=DEV[key],a=d.ap;const f=el('div','frame',{width:d.w+'px',height:d.h+'px','--ap':a+'px','--ap3':a+'px','--sh':a+'px','--pm':a+'px'});
+ el('div','inset',{height:(d.h-d.uh)+'px'},f).textContent='Roblox top bar';
+ const st=el('div','stage',{height:d.uh+'px',backgroundSize:(a*6)+'px '+(a*6)+'px'},f);
+ el('div','bez',{borderWidth:(a*2)+'px'},st);
+ const H=d.hole*a,g=3*a,G=3*H+2*g,strip=13*a,fs=8*a;
+ let gx=Math.round((d.w-G)/2),gy,L={};
+ if(d.mode==='side'){gy=Math.round(strip+(d.uh-strip-G)/2);const pw=38*a;
+  L.boops=[gx-6*a-pw,gy,pw,20*a];L.combo=[gx+G+6*a,gy,pw,20*a];L.tick=[gx+G+6*a,gy+23*a,pw,18*a]}
+ else{gy=38*a;const pw=28*a,x0=Math.round((d.w-(3*pw+2*g))/2);const y=16*a;
+  L.boops=[x0,y,pw,18*a];L.combo=[x0+pw+g,y,pw,18*a];L.tick=[x0+2*(pw+g),y,pw,18*a]}
+ f.G={gx,gy,G,H,g,L,strip,fs,a};
+ // top strip: leave key, time bar
+ const lk=el('div','abs',{left:3*a+'px',top:3*a+'px',width:14*a+'px',height:14*a+'px',background:C.mag,outline:a+'px solid '+C.ink,color:'#fff',font:'900 '+fs*0.75+'px "Courier New"',display:'flex',alignItems:'center',justifyContent:'center'},st);lk.textContent='<';lk.title='Leave key (existing, 42 px)';
+ const tx=20*a,tw=d.w-tx-6*a;const tb=el('div','abs',{left:tx+'px',top:4*a+'px',width:tw+'px',height:5*a+'px',background:C.ink,outline:a+'px solid '+C.purple},st);
+ const segs=15,sw=Math.floor((tw-a)/segs);const live=state==='intro'?15:state==='result'?0:state==='cat'?7:10;
+ for(let i=0;i<segs;i++){const s=el('div','timeseg',{left:a/2+i*sw+'px',top:a+'px',width:sw-a+'px',height:3*a+'px',background:i<live?C.lime:'#2b1a55'},tb)}
+ // holes
+ const play=state!=='intro'&&state!=='result';
+ const kinds={play:['mole','empty','mole','empty','empty','mole','empty','mole','empty'],hit:['dizzy','empty','mole','empty','mole','empty','empty','empty','mole'],gold:['empty','gold','empty','mole','empty','empty','mole','empty','empty'],cat:['mole','empty','cat','empty','dizzy','empty','mole','empty','empty'],intro:Array(9).fill('empty'),result:Array(9).fill('empty')}[state];
+ const lifts={mole:1,gold:1,cat:1,dizzy:.7,empty:0};
+ const keys='QWEASDZXC';
+ for(let i=0;i<9;i++){const r=Math.floor(i/3),c=i%3;const h=el('div','hole',{left:gx+c*(H+g)+'px',top:gy+r*(H+g)+'px',width:H+'px',height:H+'px'},st);
+  const k=kinds[i];h.appendChild(px(sprite(k,lifts[k]),H/26));h.dataset.i=i;
+  if(d.mode==='side'&&key!=='port'){const kc=el('div','abs',{left:a+'px',top:a+'px',width:7*a+'px',height:7*a+'px',background:C.ink,color:C.cream,font:'900 '+(a*4.5)+'px "Courier New"',display:'flex',alignItems:'center',justifyContent:'center',opacity:.85},h);kc.textContent=keys[i];kc.title='keyboard only'}
+  h.onclick=()=>{if(!play)return;const pop=el('div','pop',{left:H/2-a*4+'px',top:'0px',fontSize:fs+'px'},h);pop.textContent='+1';f.classList.add('anim');setTimeout(()=>pop.remove(),800)};
+ }
+ // plaques
+ const plaq=(box,w,n,col)=>{const p=el('div','plaque',{left:box[0]+'px',top:box[1]+'px',width:box[2]+'px',height:box[3]+'px',outlineWidth:a+'px',fontSize:fs+'px',lineHeight:fs+'px',borderTop:a+'px solid '+C.purple},st);
+  const ww=el('div','w',{},p);ww.textContent=w;const nn=el('div','n',{},p);nn.textContent=n;if(col)nn.style.color=col;return p};
+ const boops=state==='hit'||state==='gold'?'18':state==='cat'?'12':'17';
+ const combo=state==='cat'?'x1':state==='hit'?'x4':'x3';
+ if(state!=='result'&&state!=='intro'){
+  plaq(L.boops,'BOOPS',boops);plaq(L.combo,'COMBO',combo,state==='cat'?'#9aa3b8':C.gold);
+  const t=el('div','plaque',{left:L.tick[0]+'px',top:L.tick[1]+'px',width:L.tick[2]+'px',height:L.tick[3]+'px',outlineWidth:a+'px',flexDirection:'column',borderTop:a+'px solid '+C.purple,gap:a+'px'},st);
+  const rowt=el('div','',{display:'flex',alignItems:'center',gap:2*a+'px'},t);rowt.appendChild(ticketIcon(a));const nn=el('span','',{fontSize:fs+'px',color:C.gold,lineHeight:fs+'px'},rowt);nn.textContent=Math.floor(+boops/5);
+  const pr=el('div','',{display:'flex',gap:a+'px'},t);const fill=+boops%5;for(let i=0;i<5;i++)el('div','',{width:3*a+'px',height:3*a+'px',background:i<fill?C.lime:'#2b1a55',outline:Math.max(1,a/3)+'px solid '+C.ink},pr);
+ }
+ // state overlays
+ if(state==='hit'||state==='gold'){const p=f.querySelectorAll('.hole')[state==='hit'?0:1];const pop=el('div','pop',{left:H/2-a*5+'px',top:'0px',fontSize:fs+'px'},p);pop.textContent=state==='gold'?'+3':'+1';if(state==='gold')pop.style.color='#fff'}
+ if(state==='cat'){const p=f.querySelectorAll('.hole')[2];const m=el('div','pop',{left:H/2-a*4+'px',top:'0px',fontSize:fs+'px',color:C.grey},p);m.textContent='x1'}
+ const mkCard=(w,h)=>el('div','card',{left:(d.w-w)/2+'px',top:(d.uh-h)/2+'px',width:w+'px',height:h+'px',outline:a+'px solid '+C.ink,borderTop:2*a+'px solid '+C.purple,fontSize:fs+'px',lineHeight:fs+'px',gap:2*a+'px','--sh':a+'px'},st);
+ const btn=(par,t,cls,w,h)=>{const b=el('div','btn '+cls,{width:w+'px',height:h+'px',outline:a+'px solid '+C.ink,fontSize:fs+'px'},par);b.textContent=t;return b};
+ if(state==='intro'){const cw=Math.min(d.w-6*a*2,d.mode==='row'?360:120*a),cell=34*a;const cd=mkCard(cw>360?Math.max(cw,0):cw,d.mode==='row'?64*a:54*a);
+  const row=el('div','',{display:'flex',gap:3*a+'px'},cd);
+  [['mole','BOOP'],['gold','x3'],['cat','SHH']].forEach(([k,w])=>{const c=el('div','',{width:(d.mode==='row'?(cw-12*a)/3:34*a)+'px',display:'flex',flexDirection:'column',alignItems:'center',gap:a+'px'},row);const cv=sprite(k,1);c.appendChild(px(cv,a*(d.mode==='row'?3:2)));const t=el('div','',{fontSize:fs+'px',lineHeight:fs+'px',color:k==='gold'?C.gold:C.cream},c);t.textContent=w});
+  btn(cd,'START','',cw>200?Math.min(cw-12*a,64*a):40*a,15*a)}
+ if(state==='result'){const cd=mkCard(d.mode==='row'?Math.min(d.w-8*a,360):130*a,d.mode==='row'?64*a:54*a);
+  const t1=el('div','',{textAlign:'center',lineHeight:(fs*1.25)+'px'},cd);t1.textContent='You booped 27 moles!';
+  const rw=el('div','',{display:'flex',alignItems:'center',gap:2*a+'px',color:C.gold},cd);rw.appendChild(ticketIcon(a*1.5|0||a));const n=el('span','',{fontSize:fs*2+'px',lineHeight:fs*2+'px'},rw);n.textContent='+5';
+  const nx=el('div','',{color:C.lime,textAlign:'center',lineHeight:(fs*1.25)+'px'},cd);nx.textContent='3 boops to the next ticket';
+  const br=el('div','',{display:'flex',gap:3*a+'px'},cd);btn(br,'AGAIN','',46*a,15*a);btn(br,'LEAVE','q',38*a,15*a)}
+ // jump keep-out (landscape only: real size 70 at Right 25 Bottom 20, + Margin 9)
+ if(key==='land'||key==='tab'){const j=70,m=9,r=25,b=20;const k=el('div','abs',{left:d.w-r-j-m+'px',top:d.uh-b-j-m+'px',width:j+2*m+'px',height:j+2*m+'px',border:'1px dashed #ff5a5a',color:'#ff5a5a',fontSize:'10px',pointerEvents:'none'},st);k.textContent='jump keep-out'}
+ const wc=el('div','wc',{},f);wc.textContent='words: '+(state==='intro'?'4':state==='result'?'8':'2')+' | AP '+a;
+ return f}
+function render(){const w=document.getElementById('wrap');w.innerHTML='';
+ Object.keys(DEV).forEach(k=>{const box=el('div','',{},w);const c=el('div','cap',{},box);c.textContent=DEV[k].n+' - '+state;box.appendChild(build(k))})}
+const bar=document.getElementById('bar');
+STATES.forEach(s=>{const b=el('button','',{},bar);b.textContent=s;b.setAttribute('aria-pressed',s===state);b.onclick=()=>{state=s;[...bar.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===s));render()}});
+render();
+</script></body></html>
