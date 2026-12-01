@@ -6,7 +6,7 @@
 -- they must never be renamed or removed. Add each id here when it launches.
 local RELEASED = {}
 
--- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor), 2 (Snack Bar), 3 (Cafe Corner), 4 (Game Night) and 5 (Bold and Sporty).
+-- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor), 2 (Snack Bar), 3 (Cafe Corner), 4 (Game Night), 5 (Bold and Sporty) and 6 (Sky, Space and Snow).
 local LAUNCH_PETS = {
 	{ "JoystickNewt", "Joystick Newt", "Common" },
 	{ "TokenGecko", "Token Gecko", "Common" },
@@ -87,6 +87,22 @@ local LAUNCH_PETS = {
 	{ "VisorCondor", "Visor Condor", "Epic" },
 	{ "ChromeStallion", "Chrome Stallion", "Legendary" },
 	{ "ChampionOx", "Champion Ox", "Legendary" },
+	-- Batch 6: Sky, Space and Snow.
+	{ "SnowGoose", "Snow Goose", "Common" },
+	{ "MittenMarmot", "Mitten Marmot", "Common" },
+	{ "SatelliteSheep", "Satellite Sheep", "Common" },
+	{ "KitePigeon", "Kite Pigeon", "Common" },
+	{ "OrbitQuail", "Orbit Quail", "Common" },
+	{ "AuroraNarwhal", "Aurora Narwhal", "Rare" },
+	{ "CometPika", "Comet Pika", "Rare" },
+	{ "SnowYeti", "Snow Yeti", "Rare" },
+	{ "LunarLoris", "Lunar Loris", "Rare" },
+	{ "SnowglobeLemming", "Snowglobe Lemming", "Epic" },
+	{ "PlanetPlatypus", "Planet Platypus", "Epic" },
+	{ "AuroraCaribou", "Aurora Caribou", "Epic" },
+	{ "WindmillStork", "Windmill Stork", "Epic" },
+	{ "EclipsePanther", "Eclipse Panther", "Legendary" },
+	{ "GoldenCometHare", "Golden Comet Hare", "Legendary" },
 }
 
 -- Roblox's own R15 animations, allowed only as placeholders on test items.

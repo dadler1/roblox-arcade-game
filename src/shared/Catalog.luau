@@ -433,6 +433,126 @@ add({
 	model = "ChampionOx",
 	icon = "rbxassetid://126097299557966",
 })
+add({
+	id = "SnowGoose",
+	name = "Snow Goose",
+	kind = "Pet",
+	rarity = "Common",
+	model = "SnowGoose",
+	icon = "rbxassetid://107716184538676",
+})
+add({
+	id = "MittenMarmot",
+	name = "Mitten Marmot",
+	kind = "Pet",
+	rarity = "Common",
+	model = "MittenMarmot",
+	icon = "rbxassetid://89263406728517",
+})
+add({
+	id = "SatelliteSheep",
+	name = "Satellite Sheep",
+	kind = "Pet",
+	rarity = "Common",
+	model = "SatelliteSheep",
+	icon = "rbxassetid://134910895625926",
+})
+add({
+	id = "KitePigeon",
+	name = "Kite Pigeon",
+	kind = "Pet",
+	rarity = "Common",
+	model = "KitePigeon",
+	icon = "rbxassetid://130275204225006",
+})
+add({
+	id = "OrbitQuail",
+	name = "Orbit Quail",
+	kind = "Pet",
+	rarity = "Common",
+	model = "OrbitQuail",
+	icon = "rbxassetid://126750647536805",
+})
+add({
+	id = "AuroraNarwhal",
+	name = "Aurora Narwhal",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "AuroraNarwhal",
+	icon = "rbxassetid://83855084013241",
+})
+add({
+	id = "CometPika",
+	name = "Comet Pika",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "CometPika",
+	icon = "rbxassetid://117154335414718",
+})
+add({
+	id = "SnowYeti",
+	name = "Snow Yeti",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "SnowYeti",
+	icon = "rbxassetid://86035112733092",
+})
+add({
+	id = "LunarLoris",
+	name = "Lunar Loris",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "LunarLoris",
+	icon = "rbxassetid://125867243532716",
+})
+add({
+	id = "SnowglobeLemming",
+	name = "Snowglobe Lemming",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "SnowglobeLemming",
+	icon = "rbxassetid://107018513617248",
+})
+add({
+	id = "PlanetPlatypus",
+	name = "Planet Platypus",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "PlanetPlatypus",
+	icon = "rbxassetid://137646041780396",
+})
+add({
+	id = "AuroraCaribou",
+	name = "Aurora Caribou",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "AuroraCaribou",
+	icon = "rbxassetid://107707912478949",
+})
+add({
+	id = "WindmillStork",
+	name = "Windmill Stork",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "WindmillStork",
+	icon = "rbxassetid://110949194510560",
+})
+add({
+	id = "EclipsePanther",
+	name = "Eclipse Panther",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "EclipsePanther",
+	icon = "rbxassetid://124530550966974",
+})
+add({
+	id = "GoldenCometHare",
+	name = "Golden Comet Hare",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "GoldenCometHare",
+	icon = "rbxassetid://122567319127013",
+})
 -- Hats
 add({
 	id = "EspressoBeanie",
