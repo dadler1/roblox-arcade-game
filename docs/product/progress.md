@@ -24,7 +24,7 @@ Plan: `C:\Users\danie\.claude\plans\we-re-on-the-right-goofy-pizza-of-e0af458f-3
 | T5 `pets-90` | R-0071 | batch 1 of 6 built (e172812, place v736); batch 2 stopped (Studio 3D view blank), 9 meshes made |
 | T6 `npc-real-looks` | R-0072 | built (8721161); fix open: drop 3 faces not right for kids; 9 pants accepted; live face load in Daniel's private test |
 | T7 `coop-games` | R-0073 | Daniel picked Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together |
-| T8 `claw-machine` | R-0074 | pack ready (9835a54), PO answered Q1 to Q9; builds after T4 |
+| T8 `claw-machine` | R-0074 | slices A and B built (6ca96bc, 885cb97); slice C (venue) open; Studio motion check open |
 
 Next: Wave B after T3 (T4, T6, T5 art), then T8, then the games, then the close (rehearsal, backup, save, digest). No push, no publish.
 
