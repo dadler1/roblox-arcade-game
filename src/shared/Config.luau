@@ -466,7 +466,7 @@ Config.Doors = {
 	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
 	LeftBound = 206, -- px: a top door never starts left of this (the ticket readout and the shop + end at 200)
 	-- The word under every door (Daniel, 2026-11-03: some had one and some did not). It sits at the bottom of the door's box.
-	Words = { spin = "Spin!", style = "Pets", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Battle", help = "Help" }, -- "Battle" (Daniel, 2026-11-03): "Arena" was ambiguous
+	Words = { spin = "Claw!", style = "Pets", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Battle", help = "Help" }, -- "Battle" (Daniel, 2026-11-03): "Arena" was ambiguous
 	-- The name a door shows on hover and press-and-hold, only where it says more than the word under the door (Daniel, 2026-11-03:
 	-- "How to play" under "Help" and "Aura Arena" under "Battle" were noise, and the pill ran off the screen at the bottom). Empty
 	-- on purpose: a door with no entry has no tooltip, and a touch hold on it still taps.
@@ -1351,6 +1351,53 @@ Config.WheelArt = {
 -- The prize wheel menu's spin and reveal (client/WheelMenu, shared/WheelArt; card wheel-engaging). The stop is
 -- computed: it sits inside the rolled rarity's arc, at least EdgeDegrees from a higher arc, and the last
 -- QuietDegrees of travel cross only that rarity or lower ones (no near miss). Speed only falls after the wind-up.
+-- The claw reveal (R-0074, slice A): the times of the claw's steps in seconds, at perk factor 1 (client/ClawArt draws them,
+-- shared/ClawReveal holds the timeline). The claw always grabs and lifts: no step is longer for a rarer prize, and the Legendary extra
+-- starts only after the capsule shows its colour. Grid units are 1/200 of the claw box.
+Config.ClawReveal = {
+	MoveSeconds = 0.6,
+	DropSeconds = 0.55, -- the claw going down onto the capsule (a step of the claw, never a capsule falling)
+	GrabSeconds = 0.3,
+	LiftSeconds = 0.65,
+	CarrySeconds = 0.35,
+	CrackSeconds = 0.35,
+	PopSeconds = 0.45,
+	AnticipationSeconds = 0.12, -- the first part of the crack: the capsule squashes before it opens
+	LightDelaySeconds = 0.1, -- the capsule starts to light this long after the lift starts (1.55 s from the start)
+	LightSeconds = 0.4,
+	LegendaryExtraSeconds = 1.6, -- gold rays and sparks between the crack and the pop
+	SkipAfterSeconds = 1.0, -- the Skip button shows from here
+	HoldSeconds = 0.8, -- reduced motion: one still frame this long, then the card
+	MaxSeconds = 5.0, -- claw steps plus RevealGuardSeconds, at perk factor 1, for Common, Rare and Epic
+	LegendaryMaxSeconds = 6.5,
+	MaxFlashesPerSecond = 3,
+	FlashSeconds = 0.3, -- one pulse (fade in, fade out)
+	FlashMinGap = 0.34,
+	FlashPulses = { Common = 1, Rare = 1, Epic = 2, Legendary = 3 },
+	FlashPeak = { Common = 0.28, Rare = 0.34, Epic = 0.4, Legendary = 0.45 }, -- peak alpha: never above 0.5, never white
+	PileCapsules = 12,
+	PileRows = { 3, 4, 5 }, -- capsules in each row, top row first
+	PileRowY = { 113, 134, 155 }, -- grid units
+	PileSpacing = 29,
+	CapsuleSize = 28, -- grid units
+	MaxConfetti = 16, -- pieces in the pool (the burst of Config.WheelSpin.Burst is capped to keep the box under MaxInstances)
+	MaxInstances = 220, -- the claw box at its busiest
+	Grid = 200,
+	RestHubY = 52,
+	RailY = 30,
+	GrabDepth = 22, -- the hub stops this far above the capsule centre
+	CarryY = 92, -- where the lit capsule is shown (grid units)
+	PetY = 96,
+	ProngOpen = 34, -- degrees
+	ProngClosed = 4,
+	ProngRest = 12,
+	PartLift = 18, -- the dome rises, the base sinks (grid units)
+	PartSink = 12,
+	RayCount = 10,
+	RayTurnDegrees = 24, -- a second
+	Sounds = { Grab = "BrickPop", Crack = "BrickPop", Pop = "Collect", Legendary = "LevelUp" }, -- Daily Sounds stand-ins (client/Sfx); no new clip
+}
+
 Config.WheelSpin = {
 	WindUpDegrees = 8, -- the wheel turns back this far first...
 	WindUpSeconds = 0.15, -- ...in this long
@@ -1642,19 +1689,19 @@ Config.WheelShowcase = {
 Config.Wheels = {
 	{
 		id = "Basic",
-		name = "Basic Wheel",
+		name = "Basic Claw",
 		cost = 50,
 		odds = { Common = 70, Rare = 25, Epic = 4.5, Legendary = 0.5 },
 	},
 	{
 		id = "Epic",
-		name = "Epic Wheel",
+		name = "Epic Claw",
 		cost = 100,
 		odds = { Common = 40, Rare = 40, Epic = 17, Legendary = 3 },
 	},
 	{
 		id = "SuperEpic",
-		name = "Super Epic Wheel",
+		name = "Super Epic Claw",
 		cost = 250,
 		odds = { Common = 10, Rare = 40, Epic = 38, Legendary = 12 },
 	},
@@ -1667,7 +1714,7 @@ Config.Wheels = {
 -- (docs/reviews/season-wheel-price-economy.md). Daniel must confirm the price.
 Config.Season = {
 	id = "Season1",
-	name = "Season 1 Wheel",
+	name = "Season 1 Claw",
 	cost = 150,
 	odds = { Common = 40, Rare = 35, Epic = 20, Legendary = 5 },
 	-- The season is closed until Daniel decides where its cabinet stands. WheelRules.find returns the season wheel only when
@@ -1702,9 +1749,9 @@ Config.PetBook = {
 	DimPending = 0.18, -- a card waiting for the push shows at 82 percent (this much transparent)
 	RateFormat = "%.1f/min", -- "1.2/min": one decimal and a unit
 	EmptyLine = "No pets yet", -- an empty Mine (a fixture profile): one line and the Wheels button
-	EmptyButton = "Wheels",
+	EmptyButton = "Claws",
 	SlotLift = 0.18, -- how far a dark card's face is lifted from the card violet towards white, so the Ink shape reads at 3:1
-	SourceWords = { wheels = "Prize wheels", starter = "Free pet", unknown = "?" }, -- the season word is Config.Season.name
+	SourceWords = { wheels = "Prize claws", starter = "Free pet", unknown = "?" }, -- the season word is Config.Season.name
 }
 
 -- Wins announced to the whole server. Only Legendary: Epic wins are common

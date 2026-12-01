@@ -9,10 +9,10 @@ Risk: normal (client, Config text and venue build code only; if `WheelService`, 
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [ ] |
-| Built | [ ] |
-| Code review (docs/reviews/claw-machine-code.md) | [ ] |
+| Built | [x] slices A and B built (T8). Slice C not built. |
+| Code review (docs/reviews/claw-machine-code.md) | [x] Blocker (format) and Major (instances) fixed |
 | Fixes re-reviewed | [ ] |
-| UI checked, if UI lane | [ ] |
+| UI checked, if UI lane | [ ] not checked: Studio 3D view blank. Mockup opened at 750x381, 1024x768, 1920x1080: no console errors (static snapshot, solo hash not verified). Skip sits in the LEFT half of the column on phone landscape (clear of the jump button, brief risk 3). |
 | Economy checked after build, if Economy lane (n/a: no economy change) | [ ] |
 | Playtested, if player-facing (motion capture with the `playtest-rig` skill) | [ ] |
 | Close-out: every outstanding item is its own Backlog card (`docs/workflow.md`) | [ ] |

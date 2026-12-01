@@ -276,8 +276,8 @@ return function(t)
 	end
 	local wheel = code("src/client/WheelMenu.luau")
 	t.check(
-		"the reveal's Wheels button carries the drawn left arrow",
-		wheel:find('icon = "left"', 1, true) ~= nil and wheel:find('role = "secondary",\n\t\ttext = "Wheels"', 1, true) ~= nil
+		"the reveal's Claws button carries the drawn left arrow",
+		wheel:find('icon = "left"', 1, true) ~= nil and wheel:find('role = "secondary",\n\t\ttext = "Claws"', 1, true) ~= nil
 	)
 	t.check("the reveal's Done is the primary button", wheel:find('role = "primary",\n\t\ttext = "Done"', 1, true) ~= nil)
 

@@ -40,6 +40,8 @@ return {
 	aura = { glyph = "💫", id = nil }, -- the pick pedestals (docs/mog-cutscene.md section 2): a halo,
 	zap = { glyph = "⚡", id = nil }, -- a lightning zap,
 	spring = { glyph = "🌀", id = nil }, -- and a spring squiggle
+	claw = { drawn = "claw", color = "Text", accent = "Primary" }, -- the Prize Claws icon (R-0074)
+	skip = { drawn = "skip", color = "Text" }, -- the claw reveal's Skip button
 	spinner = { drawn = "spinner", color = "Text" }, -- the loading mark of a button (UI.setButtonState)
 	customize = { glyph = "👤", id = nil }, -- the HUD dock
 	emote = { drawn = "emote", color = "Accent", accent = "Ink" },
@@ -68,7 +70,7 @@ return {
 	-- ImageLabel) and `white` is a white silhouette of each for the disabled and pressed tint. The glyphs are the
 	-- fallback.
 	lock = { drawn = "lock", color = "Text", accent = "Ink" }, -- a badge on a locked door, and the locked Goals card (card d656dd)
-	door_spin = { glyph = "🎡", id = "rbxassetid://87406242103197", white = "rbxassetid://83220759133373" },
+	door_spin = { drawn = "claw", color = "Text", accent = "Primary" }, -- the HUD door (id "spin"): a drawn claw gripping a coral capsule (R-0074)
 	door_style = { glyph = "👕", id = "rbxassetid://104028042211673", white = "rbxassetid://110541604724060" },
 	door_emotes = { glyph = "💃", id = "rbxassetid://77807563940253", white = "rbxassetid://107109266729738" },
 	door_gift = { id = "rbxassetid://92412737016541", white = "rbxassetid://133500927046048" },

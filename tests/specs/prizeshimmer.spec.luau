@@ -360,7 +360,7 @@ return function(t)
 			calls += 1
 			t.check("a call passes the index and the count: " .. call, call:find("Index", 1, true) ~= nil and call:find("Tiles", 1, true) ~= nil)
 		end
-		t.equal("the chip, the face chip and nothing else add a tile", calls, 2)
+		t.equal("the chip and nothing else add a tile (the claw cabinet has no face chips)", calls, 1)
 		t.check("the strip counts its own tiles", source:find("stripIndex,", 1, true) ~= nil and source:find("stripTiles", 1, true) ~= nil)
 		-- the phases over 20 tiles (a 5 degree wedge each) are all different, so no two neighbours peak together
 		local seen, distinct = {}, 0

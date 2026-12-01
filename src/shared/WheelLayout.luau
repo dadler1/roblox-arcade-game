@@ -141,6 +141,10 @@ WheelLayout.RevealPad = 8 -- px: the card's padding on a screen too low for the 
 WheelLayout.HeaderH = WindowLayout.BodyTop -- the header row: the 44 px Close and 8 px under it
 WheelLayout.CloseInset = 0 -- px: the X sits in the content's own corner (UI.window passes inset 0; the panel already pads 12)
 WheelLayout.Gap = 8 -- between regions
+function WheelLayout.skipLeft(mode: string): boolean
+	return mode == "short" -- on a phone held sideways the right half of the column lies next to the touch jump button (R-0074 risk 3)
+end
+WheelLayout.SkipGap = 12 -- between the prize strip and the Skip button of the claw view
 WheelLayout.Tap = 44 -- the smallest tap target
 WheelLayout.CloseSize = 44
 WheelLayout.StubSize = { w = 112, h = 36 } -- the header's ticket stub (title size)
@@ -532,8 +536,12 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts): number
 	if not reveal then
 		local chipH = S.stripDisc + 4 + S.pct
 		local rowW = 4 * S.stripW + 3 * gap
+		-- The claw view's Skip (R-0074): half the column wide, right-aligned, WheelLayout.SkipGap under the strip. The strip and Skip are one
+		-- block, centred in the column.
+		local skipH = if mode == "wide" then S.spinH else WheelLayout.Tap
+		local blockH = chipH + WheelLayout.SkipGap + skipH
 		local sx = side.x + (side.w - rowW) / 2
-		local sy = side.y + (side.h - chipH) / 2
+		local sy = side.y + (side.h - blockH) / 2
 		for k, rarity in RARITIES do
 			local cx = sx + (k - 1) * (S.stripW + gap)
 			local chip = "Strip" .. rarity
@@ -552,6 +560,17 @@ function WheelLayout._spin(rects, body, mode, S, reveal, opts): number
 			)
 			add(rects, chip .. "Pct", chip, cx, sy + S.stripDisc + 4, S.stripW, S.pct, "text")
 		end
+		local skipW = (side.w - gap) / 2
+		add(
+			rects,
+			"Skip",
+			"SideColumn",
+			if WheelLayout.skipLeft(mode) then side.x else side.x + side.w - skipW,
+			sy + chipH + WheelLayout.SkipGap,
+			skipW,
+			skipH,
+			"button"
+		)
 		return WheelLayout.Space.card
 	end
 	-- Reveal: the card and the way out are one block, centred in the column, with a 12 px gap between them.

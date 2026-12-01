@@ -73,6 +73,8 @@ DrawnIcons.Kinds = {
 	"frame",
 	"note",
 	"heart",
+	"claw",
+	"skip",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -455,6 +457,26 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 			local angle = math.rad(i * 45 - 90)
 			local d = 4 - i * 0.25
 			bar("Dot" .. i, 10 + math.cos(angle) * 7, 10 + math.sin(angle) * 7, d, d, 0, true)
+		end
+	elseif kind == "claw" then
+		-- a prize claw (R-0074): a cable, a hub, a centre prong and, each side, an arm, a bow and a hook; the capsule it grips (`style.accent`)
+		-- sits between the prongs
+		local accent = style and style.accent or color
+		bar("Cable", 10, 2.6, 2.2, 5.2)
+		bar("Hub", 10, 6, 8, 3.2)
+		bar("Capsule", 10, 14.6, 5.8, 5.8, 0, true, accent)
+		for _, side in { -1, 1 } do
+			local name = if side < 0 then "L" else "R"
+			bar("Arm" .. name, 10 + side * 5, 9.6, 6.4, 2.2, side * -112)
+			bar("Bow" .. name, 10 + side * 5.6, 13.8, 4, 2.2, side * -70)
+			bar("Hook" .. name, 10 + side * 3.6, 17, 3.6, 2.2, side * 20)
+		end
+		bar("Prong", 10, 10, 2.2, 3.4)
+	elseif kind == "skip" then
+		-- two chevrons pointing right (jump to the card)
+		for i, x in { 6, 12 } do
+			bar("ArmUp" .. i, x, 6.8, 7, 3.2, 52)
+			bar("ArmDown" .. i, x, 13.2, 7, 3.2, -52)
 		end
 	elseif kind == "gauge" then
 		-- a dial with a needle (a daily maximum)
