@@ -68,6 +68,127 @@ add({ id = "GumballSnail", name = "Gumball Snail", kind = "Pet", rarity = "Rare"
 add({ id = "ClawCrab", name = "Claw Crab", kind = "Pet", rarity = "Epic", model = "ClawCrab", icon = "rbxassetid://93532495837019" })
 add({ id = "ArcadeDragon", name = "Arcade Dragon", kind = "Pet", rarity = "Legendary", model = "ArcadeDragon", icon = "rbxassetid://127136571007158" })
 
+-- Launch pets, batch 3: Cafe Corner (R-0071, pack pets-90). Models under ServerStorage.Assets.Cosmetics.
+add({
+	id = "BiscuitBeagle",
+	name = "Biscuit Beagle",
+	kind = "Pet",
+	rarity = "Common",
+	model = "BiscuitBeagle",
+	icon = "rbxassetid://119969620378999",
+})
+add({
+	id = "MuffinMole",
+	name = "Muffin Mole",
+	kind = "Pet",
+	rarity = "Common",
+	model = "MuffinMole",
+	icon = "rbxassetid://103884224700252",
+})
+add({
+	id = "CocoaGoat",
+	name = "Cocoa Goat",
+	kind = "Pet",
+	rarity = "Common",
+	model = "CocoaGoat",
+	icon = "rbxassetid://139510737489077",
+})
+add({
+	id = "HoneyHamster",
+	name = "Honey Hamster",
+	kind = "Pet",
+	rarity = "Common",
+	model = "HoneyHamster",
+	icon = "rbxassetid://124369156676572",
+})
+add({
+	id = "ChaiChinchilla",
+	name = "Chai Chinchilla",
+	kind = "Pet",
+	rarity = "Common",
+	model = "ChaiChinchilla",
+	icon = "rbxassetid://83682730854121",
+})
+add({
+	id = "BaristaBadger",
+	name = "Barista Badger",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "BaristaBadger",
+	icon = "rbxassetid://95256298977166",
+})
+add({
+	id = "MatchaDormouse",
+	name = "Matcha Dormouse",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "MatchaDormouse",
+	icon = "rbxassetid://123383631368932",
+})
+add({
+	id = "PastryParrot",
+	name = "Pastry Parrot",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "PastryParrot",
+	icon = "rbxassetid://106487170157730",
+})
+add({
+	id = "KettleKoala",
+	name = "Kettle Koala",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "KettleKoala",
+	icon = "rbxassetid://95271213022482",
+})
+add({
+	id = "FoamManatee",
+	name = "Foam Manatee",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "FoamManatee",
+	icon = "rbxassetid://96277213279038",
+})
+add({
+	id = "ChandelierMoth",
+	name = "Chandelier Moth",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "ChandelierMoth",
+	icon = "rbxassetid://114382644610179",
+})
+add({
+	id = "TeapotSeahorse",
+	name = "Teapot Seahorse",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "TeapotSeahorse",
+	icon = "rbxassetid://84981049499161",
+})
+add({
+	id = "LatteArtLynx",
+	name = "Latte Art Lynx",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "LatteArtLynx",
+	icon = "rbxassetid://105752142995353",
+})
+add({
+	id = "BruleeTortoise",
+	name = "Brulee Tortoise",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "BruleeTortoise",
+	icon = "rbxassetid://124332523270825",
+})
+add({
+	id = "GildedHeron",
+	name = "Gilded Heron",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "GildedHeron",
+	icon = "rbxassetid://73889691153205",
+})
 -- Hats
 add({
 	id = "EspressoBeanie",
