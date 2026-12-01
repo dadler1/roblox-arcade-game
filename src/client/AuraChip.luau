@@ -1,8 +1,6 @@
 --!nonstrict
--- The aura pill, pulse and toasts on the HUD (card aura-battles, P3; docs/ui/aura-battles.md; R-0067, docs/ui/pet-aura.md). The aura
+-- The aura pulse and toasts on the HUD (card aura-battles, P3; docs/ui/aura-battles.md; R-0069 removed the resting pill). The aura
 -- shows on the plate over every head (Daniel, 2026-11-03); the HUD adds what a plate cannot say:
---  * R-0067: a resting pill under the earned-today bar with the owner's own total (the ticket readout's stub size, cyan outline,
---    flame and number centred). It shows while the HUD shows, also with Hide aura on, and rests (muted) at the daily maximum.
 --  * Passive ticks are silent. A "+N" pill under the ticket readout shows the whole aura added since the last one, at most once a
 --    minute (AuraLayout.pulseDue) and never while another thing holds that slot. A new title rung shows its name there too.
 --  * Battle toasts: "You took N aura", "You kept N aura", "It's a draw"; one "Daily aura max reached"; a title toast on a new rung;
@@ -52,10 +50,6 @@ local view = { aura = nil :: number?, best = 0, rest = false, hidden = false, sh
 
 local deps: any = nil
 local slot: CanvasGroup? = nil
-local pill: Frame? = nil
-local pillStroke: UIStroke? = nil
-local pillFlame: Frame? = nil
-local pillLabel: TextLabel? = nil
 local slotLabel: TextLabel? = nil
 local slotFlame: Frame? = nil
 
@@ -74,53 +68,11 @@ local function rungOf(best: number): number?
 	return if r then r.index else nil
 end
 
--- The resting pill's rect and content sizes for the HUD's size (AuraLayout.restPill).
-local function pillLayout()
-	return AuraLayout.restPill(if hudGui then hudGui.AbsoluteSize else Vector2.new(750, 323))
-end
-
--- The pill follows the view: hidden until the server's first number (never a "0" while loading), with the HUD, and muted at rest.
-local function refreshPill()
-	if not pill or not pillLabel or not pillStroke or not pillFlame then
-		return
-	end
-	local L = pillLayout()
-	pill.Position = UDim2.fromOffset(L.pos.X, L.pos.Y)
-	pill.Size = UDim2.fromOffset(L.size.X, L.size.Y)
-	pill.Visible = hudVisible and view.aura ~= nil
-	pillLabel.TextSize = L.text
-	pillLabel.Size = UDim2.fromOffset(0, L.text + 4)
-	pillLabel.Text = AuraRules.format(view.aura or 0)
-	pillLabel.TextColor3 = if view.rest then UI.Colors.Muted else UI.Colors.Text
-	pillStroke.Color = if view.rest then UI.Colors.Border else UI.Colors.Cyan
-	local flame = pillFlame:FindFirstChild("Icon")
-	if not flame or pillFlame.Size.X.Offset ~= L.flame then
-		pillFlame:ClearAllChildren()
-		pillFlame.Size = UDim2.fromOffset(L.flame, L.flame)
-		flame = UI.icon("flame", L.flame)
-		flame.Name = "Icon"
-		flame.Parent = pillFlame
-		pillFlame:SetAttribute("Rest", nil)
-	end
-	-- the flame is tinted only once it rests (a lit flame keeps its own colours); a new day rebuilds it lit
-	if view.rest and pillFlame:GetAttribute("Rest") ~= true then
-		UI.tintIcon(flame, UI.Colors.Muted)
-		pillFlame:SetAttribute("Rest", true)
-	elseif not view.rest and pillFlame:GetAttribute("Rest") == true then
-		pillFlame:ClearAllChildren()
-		local lit = UI.icon("flame", L.flame)
-		lit.Name = "Icon"
-		lit.Parent = pillFlame
-		pillFlame:SetAttribute("Rest", nil)
-	end
-end
-
--- The slot hides with the HUD (a game, a results card, a phone menu); the pill follows the view.
+-- The slot hides with the HUD (a game, a results card, a phone menu).
 local function refresh()
 	if slot and not hudVisible then
 		slot.Visible = false
 	end
-	refreshPill()
 end
 
 -- The drop slot (the title popover and the +N pulse take turns) -------------------------------------------------------------
@@ -136,9 +88,8 @@ local function showSlot(text: string, color: Color3, seconds: number)
 	slotLabel.TextColor3 = color
 	slotFlame:ClearAllChildren()
 	UI.icon("flame", P.FlameSize).Parent = slotFlame
-	-- the pulse drops into the resting pill: its 28 px slot is centred on the pill's height
 	local rest = restPos()
-	local y = rest.Y + math.floor((pillLayout().size.Y - P.SlotHeight) / 2)
+	local y = rest.Y
 	local reduce = UI.reducedMotion()
 	-- it starts Rise px lower and drifts up to the resting gap, so it never closes in on the ticket readout
 	slot.Position = UDim2.fromOffset(rest.X, if reduce then y else y + P.Rise)
@@ -448,47 +399,6 @@ function AuraChip.start(parent: ScreenGui, d: any)
 	deps = d
 	hudGui = parent
 
-	-- the resting pill (R-0067): a dark glass capsule like the ticket readout, with a cyan outline (gold is tickets only), the flame and
-	-- the number as one centred group. Not a button: the HUD's top left is read-only.
-	local L = pillLayout()
-	pill = make("Frame", {
-		Name = "AuraPill",
-		Position = UDim2.fromOffset(L.pos.X, L.pos.Y),
-		Size = UDim2.fromOffset(L.size.X, L.size.Y),
-		BackgroundColor3 = UI.Colors.White,
-		Active = false,
-		Visible = false,
-		Parent = parent,
-	}, {
-		UI.corner(999),
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.PanelLight, UI.Colors.Ink) }),
-		make("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, L.gap),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local stroke = UI.stroke(UI.Colors.Cyan, 2)
-	stroke.Parent = pill
-	pillStroke = stroke
-	pillFlame =
-		make("Frame", { Name = "Flame", LayoutOrder = 1, Size = UDim2.fromOffset(L.flame, L.flame), BackgroundTransparency = 1, Active = false, Parent = pill })
-	pillLabel = make("TextLabel", {
-		Name = "Value",
-		LayoutOrder = 2,
-		Size = UDim2.fromOffset(0, L.text + 4),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		Font = UI.Font,
-		TextSize = L.text,
-		TextColor3 = UI.Colors.Text,
-		Text = "",
-		Parent = pill,
-	})
-	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshPill)
-
 	-- the drop slot under the ticket readout: the title popover and the +N pulse, one at a time
 	slot = make("CanvasGroup", {
 		Name = "AuraSlot",
@@ -502,9 +412,6 @@ function AuraChip.start(parent: ScreenGui, d: any)
 		ZIndex = 2,
 		Parent = parent,
 	}, { UI.corner(999), UI.stroke(UI.Colors.Outline, 2), make("UISizeConstraint", { MaxSize = Vector2.new(C.MaxWidth, P.SlotHeight) }) })
-	if slot then
-		slot:SetAttribute("IntendedOverlap", "aura pulse over resting pill")
-	end
 	make("UIPadding", { PaddingLeft = UDim.new(0, P.PadX), PaddingRight = UDim.new(0, P.PadX), Parent = slot })
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
@@ -533,7 +440,6 @@ function AuraChip.start(parent: ScreenGui, d: any)
 			local v = player:GetAttribute("Aura")
 			if type(v) == "number" then
 				view.aura = v
-				refreshPill()
 			end
 		end
 	end)
@@ -560,7 +466,7 @@ end
 
 -- Numbers for the budget and layout checks.
 function AuraChip.stats(): { instances: number, shownValue: number, rest: boolean, hidden: boolean }
-	local count = (if slot then 1 + #slot:GetDescendants() else 0) + (if pill then 1 + #pill:GetDescendants() else 0)
+	local count = (if slot then 1 + #slot:GetDescendants() else 0)
 	return { instances = count, shownValue = view.aura or 0, rest = view.rest, hidden = view.hidden }
 end
 

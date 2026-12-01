@@ -225,65 +225,17 @@ return function(t)
 		t.equal("the top rung is Magenta", AuraLayout.titleTier(10), 5)
 	end
 
-	-- The resting aura pill (R-0067 AC7, docs/ui/pet-aura.md "Numbers that must hold") on the three safe areas and the 750x381 phone.
+	-- R-0069: the HUD has no resting pill. The +N pulse rests at chipPos, ChipGap under the earned-today bar.
 	do
 		local DoorLayout = t.load("src/shared/DoorLayout.luau")
-		local AuraRules = t.load("src/shared/AuraRules.luau")
 		local V2 = t.Vector2
-		local all = {}
-		for _, id in Config.Doors.Order do
-			all[id] = true
-		end
-		local function gapBetween(a, b) -- the larger of the x and y gaps between two rects (negative when they overlap)
-			return math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1)
-		end
-		local function rect(pos, size)
-			return { x0 = pos.X, y0 = pos.Y, x1 = pos.X + size.X, y1 = pos.Y + size.Y }
-		end
+		t.check("AuraLayout has no restPill", AuraLayout.restPill == nil)
 		t.check("ChipGap is at least 8", Config.Doors.ChipGap >= 8)
-		for _, case in
-			{
-				{ "phone landscape", V2.new(750, 323) },
-				{ "phone 750x381", V2.new(750, 381) },
-				{ "phone portrait", V2.new(401, 720) },
-				{ "tablet", V2.new(1375, 974) },
-			}
-		do
-			local label, size = case[1], case[2]
-			local pill = AuraLayout.restPill(size)
+		for _, size in { V2.new(750, 323), V2.new(750, 381), V2.new(401, 720), V2.new(1375, 974) } do
 			local readout = DoorLayout.readout(size)
-			t.equal(label .. ": the pill is the readout's stub size", pill.size, readout.stubSize)
-			t.equal(label .. ": its top-left is chipPos", pill.pos, readout.chipPos)
-			t.equal(label .. ": its left edge is the readout's", pill.pos.X, readout.pos.X)
-			t.equal(label .. ": its bottom is pillBottom", pill.pos.Y + pill.size.Y, readout.pillBottom)
-			local r = rect(pill.pos, pill.size)
-			t.check(label .. ": 8 px from the ticket readout", gapBetween(r, rect(readout.pos, readout.stubSize)) >= 8)
-			t.check(label .. ": 8 px from the +", gapBetween(r, rect(readout.plusPos, readout.plusSize)) >= 8)
-			t.check(label .. ": 8 px from the earned-today bar", gapBetween(r, rect(readout.poolPos, readout.poolSize)) >= 8)
-			for _, touch in { true, false } do
-				for id, slot in DoorLayout.slots(size, all, touch).slots do
-					t.check(("%s: 8 px from the %s door (touch %s)"):format(label, id, tostring(touch)), gapBetween(r, rect(slot.pos, slot.size)) >= 8)
-				end
-			end
-			t.check(label .. ": inside the screen", r.x1 <= size.X and r.y1 <= size.Y)
-			-- The flame and the longest number (Config.Aura.Format gives at most 4 characters, "999K") fit with 8 px of edge room on each
-			-- side, using a generous 0.7 x text size per character.
-			local longest = 0
-			for _, n in { 9, 999, 9999, 99999, 999999, 9999999, 99999999 } do
-				longest = math.max(longest, #AuraRules.format(n))
-			end
-			t.check(label .. ": a number is at most 6 characters", longest <= 6)
-			local group = pill.flame + pill.gap + longest * pill.text * 0.7
-			t.check(label .. ": the flame and number fit with 8 px each side", group + 16 <= pill.size.X)
-			t.check(label .. ": the flame fits the height with 8 px room", pill.flame + 16 <= pill.size.Y)
-			t.check(label .. ": the number is at least 16 px", pill.text >= 16)
+			t.equal("the pulse rests ChipGap under the bar", readout.chipPos.Y, readout.poolBottom + Config.Doors.ChipGap)
+			t.equal("the pulse is flush with the readout's left edge", readout.chipPos.X, readout.pos.X)
+			t.check("the readout has no pillBottom", readout.pillBottom == nil)
 		end
-		local phone, tablet = AuraLayout.restPill(V2.new(750, 323)), AuraLayout.restPill(V2.new(1375, 974))
-		t.equal("the phone pill is 136 x 44", phone.size, V2.new(136, 44))
-		t.equal("the tablet pill is 170 x 55", tablet.size, V2.new(170, 55))
-		t.equal("the phone number is 20 px", phone.text, 20)
-		-- The pill is beside the bottom-left column, never over it, at 750x381 (the 44 px pill fits: no 28 px fallback is needed).
-		local column = DoorLayout.leftColumn(V2.new(750, 381), all, true)
-		t.check("the 44 px pill ends left of the Gift and Goals column", phone.pos.X + phone.size.X + 8 <= column.x0)
 	end
 end

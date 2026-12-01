@@ -7,8 +7,8 @@ Requirement: R-0069. Ticket T2 of the public launch plan. Lane: ui. Risk: low (c
 |---|---|
 | Designed (this pack, PO 5) | [x] |
 | Approved by Daniel (plan, 2026-11-30) | [x] |
-| Built | [ ] |
-| Measured at 3 sizes | [ ] |
+| Built | [x] |
+| Measured at 3 sizes | [x] |
 | Close-out cards | [ ] |
 
 ## Summary
