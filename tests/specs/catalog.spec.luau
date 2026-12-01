@@ -6,7 +6,7 @@
 -- they must never be renamed or removed. Add each id here when it launches.
 local RELEASED = {}
 
--- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor), 2 (Snack Bar) and 3 (Cafe Corner).
+-- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor), 2 (Snack Bar), 3 (Cafe Corner) and 4 (Game Night).
 local LAUNCH_PETS = {
 	{ "JoystickNewt", "Joystick Newt", "Common" },
 	{ "TokenGecko", "Token Gecko", "Common" },
@@ -55,6 +55,22 @@ local LAUNCH_PETS = {
 	{ "LatteArtLynx", "Latte Art Lynx", "Epic" },
 	{ "BruleeTortoise", "Brulee Tortoise", "Legendary" },
 	{ "GildedHeron", "Gilded Heron", "Legendary" },
+	-- Batch 4: Game Night.
+	{ "CardMagpie", "Card Magpie", "Common" },
+	{ "DominoDalmatian", "Domino Dalmatian", "Common" },
+	{ "SpinnerHare", "Spinner Hare", "Common" },
+	{ "CheckerZebra", "Checker Zebra", "Common" },
+	{ "MeepleFerret", "Meeple Ferret", "Common" },
+	{ "KnightPony", "Knight Pony", "Rare" },
+	{ "JigsawJaguar", "Jigsaw Jaguar", "Rare" },
+	{ "TileTanuki", "Tile Tanuki", "Rare" },
+	{ "RiddleRaven", "Riddle Raven", "Rare" },
+	{ "QuestQuokka", "Quest Quokka", "Rare" },
+	{ "WizardWallaby", "Wizard Wallaby", "Epic" },
+	{ "DiceDragonfly", "Dice Dragonfly", "Epic" },
+	{ "StorybookStoat", "Storybook Stoat", "Epic" },
+	{ "CrownLion", "Crown Lion", "Legendary" },
+	{ "GildedDodo", "Gilded Dodo", "Legendary" },
 }
 
 -- Roblox's own R15 animations, allowed only as placeholders on test items.
